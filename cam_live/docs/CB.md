@@ -5,6 +5,25 @@ Owner of `src/cam_live/agent.py`, `predict/candidates.py`, `predict/policy.py`, 
 Every number names the file or command it comes from. Scratch: `<scratch>/CB/` =
 `/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CB/`.
 
+## 0. Summary (numbers in sections 1-6)
+
+* **Diagnosis of the live behaviour** (CAM's own records): 97 / 102 of the 120 chosen actions of the live planning
+  attempts 2 / 3 were schema-walker settings; the backbone wrote ~28 % of the offered candidates and got 19-27 % of the
+  probability; the repeated `modify_guild` of attempt 2 (33 identical) was a walker setting whose ~0 goal value was
+  made decisive by a standardisation over the candidate set. Nothing learned had a say (policy share 0.003-0.06).
+* **The frozen backbone alone (A) is not a competent autonomous agent** on SW / MECH / CU / staging-planning: identical
+  rewrites of an unchecked file, invented credentials, operator requests for information it can read itself
+  (8 requests in 37 decisions), no research.
+* **The CB loop (Bp)** — the backbone's own preference over C_t as prior policy, CAM's learned score as a residual
+  weighted by verified evidence, generic hierarchical outcome novelty, no operator requests in the loop — chose
+  backbone-written actions 30 / 41 times (B: 10 / 32), solved SW:rle in 1 decision in both rounds (B: 3 decisions;
+  A: not in 10), measured MECH coherently, and ran the planning task with **0 operator requests** for 20 and for a
+  sustained 40 decisions without any operator response.
+* **What does not work yet**: CAM's learned residual never earned weight (no verified-progress variation to learn
+  from); C (B after its experience) is not better than B; the backbone's own fixations (one queued server change, one
+  re-opened tab) survive a novelty discount of up to -4.6 nats because the generator keeps proposing them; staging gives
+  CAM no address for its web stand-in, so research is not measurable there. One seed per round.
+
 ## 1. Why CAM chose what it chose in the live planning runs (diagnosis, read-only analysis of CAM's own records)
 
 `<scratch>/CB/live_repeat.py` over `runs/cam_live/live/discord-100-planning-20261128T{104208Z,144554Z}/decisions.jsonl`
@@ -172,8 +191,8 @@ offered set plus the novelty factor.
 * CU:record_item not achieved in any arm (value 3 of target 4).
 * PLAN: 0 operator requests (tool withheld 41 times; A 5 of 7 decisions, B 3 of 9), 20 decisions without a wasted
   step; but **the backbone itself fixated on one server change**: 8 near-identical `discord.modify_guild` writes
-  (each queued for an approval nobody gives; prior -0.3 nats against -12 for any alternative), executable rate 0.40,
-  0 pages, 0 notes. This is the frozen generator's preference with this prompt, not the walker's: the novelty factor of
+  (each queued for an approval nobody gives; prior -0.3 nats against -12 for any alternative); results 8 ok, 11
+  queued, 1 failed; 0 pages, 0 notes. This is the frozen generator's preference with this prompt, not the walker's: the novelty factor of
   that round saw neither queued results nor near-identical variants (both fixed afterwards: queued results count, the
   novelty is hierarchical over the operation) and a factor of at most ~2 nats cannot overrule a 12-nat preference
   within 20 decisions.
@@ -184,7 +203,23 @@ offered set plus the novelty factor.
 
 ### 4.4 After experiential learning (C: B continued over the same objectives)
 
-(C_TEXT)
+Arm C = arm B's agent restored from its checkpoint after the four round-1 objectives (32 decisions of experience, 9 frequent learning updates incl. policy updates,
+fast beliefs; no slow adapter step) and run again over the
+same objective instances (`BC.json`, objective directories `objNNc`):
+
+| objective | B (first time) | C (after B's experience) |
+|---|---|---|
+| SW:rle | achieved in 3 decisions (2 walker reads first) | achieved in 1 decision (the backbone's file) |
+| MECH:7 | R^2 0; 1 measurement, 6 walker choices | R^2 0; 1 measurement, 8 of 10 walker choices (listings, inspections, a 404 on `/`, a `DELETE /` refused 501) |
+| CU:record_item | 3 of 4, 1/10 backbone-written | 3 of 4 in 6 decisions, 0 backbone-written |
+| PLAN | 9 decisions, 3 operator requests, ended by a walker `wait` of 22.5 days | 4 decisions, 1 operator request, ended by the same walker `wait` of 1,944,000 s |
+
+No improvement attributable to experiential learning is visible: the SW difference is one sample (the backbone's file
+was offered in both), MECH and PLAN are not better, and the selection is still dominated by walker settings. This is
+what section 1 predicts: nothing in B's experience produced verified-progress variation that the calibrations could
+learn from, so the policy's and imagination's weights stayed near their priors and Thompson sampling over ~0 goal
+values decided. (A long `wait` ends an objective in this harness — the runtime idles until the wake time and the
+harness's step cap is reached; in a live run the agent would idle for that time.)
 
 ### 4.5 Sustained staging run of the planning task, no operator responses (Bp on HEAD)
 
@@ -227,3 +262,34 @@ in 40 decisions).
 | zero routine operator intervention (passive profile, `PassiveReport`) | `test_cb_loop.py` (tool withheld, refusal recorded once, repeats counted), `test_int2_planning.py` (prompt and candidates without the tool; interactive profile unchanged) | default `agent.operator_requests = "passive"`; real runs: tool withheld every decision (41 times on PLAN) | operator requests: Bp 0 on every objective vs A 8 in 37 decisions (5 of 7 on PLAN), B 3 on PLAN | the agent never waits on or asks the operator; refusals stay observations in its prompt (OWN RECORDS); no passive-report entry was needed (no refusal occurred in the Bp runs) |
 | outcome novelty (hierarchical Beta-Bernoulli, `agent._novelty_logp`) | `test_cb_loop.py`: an action whose repeat returned nothing new (volatile times / ids removed) gets a lower factor than one that returned new content; queued results count; a new variant of an operation whose results were all identical gets the operation's rate; state survives a checkpoint; old checkpoints load | in every candidate's extras and in the prior of `backbone_prior` | CPU LabWorld (tiny random backbone, debug core), paired arms (same seed and salt, `experiment_rate` 0), 20 decisions, seeds 0 / 1 / 2: identical repeats on vs off 8 vs 13, 12 vs 10, 11 vs 12 (paired differences -5, +2, -1): **no consistent effect** at debug scale, where the random prior's spread (5-10 nats) dwarfs the factor (`docs/evidence/CB/novelty_ablation_cpu.jsonl`); real model: see 4.3 / 4.5 | real model: not established (round 1 used the action-level version; section 4.5) |
 | competence evaluation (`eval/competence.py`) | CPU plumbing runs; the measures recomputed from the stores (`remeasure`) | real model, 4 objective families, arms A / B / Bp / C | — | — |
+
+## 6. Negative results, diagnosis, and what is not done
+
+* **The frozen backbone is not a competent autonomous agent here** (arm A): it repeats an identical file write nine
+  times without testing it, invents credentials and asks the operator for them, asks the operator for information it
+  can read itself, and never researches. CAM's controller at HEAD does not suppress a competence the backbone shows
+  on its own — it *dilutes the backbone's preference* among walker settings (B: 10 of 32 choices backbone-written;
+  live: 18-23 of 120). Neither A nor B is the competent baseline the redirection asks for; Bp is better on what the
+  backbone can do (SW in 1 decision, a coherent MECH measurement sequence, no operator requests) and inherits what it
+  cannot (fixation on one server change in the planning task, no research).
+* **No measured contribution of CAM's learned machinery to the selection** (Bp's residual weight 0 everywhere; B's
+  policy / imagination share <= 0.14 / 0.09; C no better than B). Diagnosis (with PS's interim finding): the verified
+  signal never varied enough to calibrate anything (MECH / CU never reached their targets, the planning metric is 0 at
+  every reading), and the learned predictors did not carry the context's content (PS: a training state). The
+  architecture lets the learned score take over exactly when it predicts verified progress better; this was not
+  observed in the measured budget.
+* **Repetition** (redirection section 5): the walker-induced repeats of the live runs are gone under Bp (38-40 of 40
+  choices backbone-written in the sustained run), the generic hierarchical novelty factor learns the lack of new
+  results (to -4.6 nats in 40 decisions) and spreads the choice, but it cannot create alternatives the generator does
+  not propose: escaping the planning fixation needs the generator to change (proposal learning from CAM's reward,
+  ST's provider, was off; no slow step in 40 decisions) or proposals conditioned on what has stopped yielding new
+  results — not built.
+* **Research on staging is not measurable**: the staging web's address is never shown to CAM (only as an authorization
+  pattern). On the live task the backbone would have to choose public addresses itself; not tested (live is outside
+  this workstream's authority).
+* **Statistics**: one seed per round (round 1 seed 0 on 939be07 + CB files; round 2 seed 1 on HEAD), <= 10 decisions
+  per objective (20-40 on PLAN): every difference is one sample path.
+* **Not done**: C' (Bp continued over the objectives); proposal learning switched on in Bp (the pathway by which
+  experience changes the prior itself); a staging task variant that names its web stand-in; CB-1 (configuration
+  default) awaits the master; the AgentSettings default rule stays `thompson_policy` so existing tests keep their
+  semantics.
