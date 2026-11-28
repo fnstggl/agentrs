@@ -13,11 +13,11 @@ Every number names the file or command it comes from. Scratch: `<scratch>/CB/` =
   made decisive by a standardisation over the candidate set. Nothing learned had a say (policy share 0.003-0.06).
 * **The frozen backbone alone (A) is not a competent autonomous agent** on SW / MECH / CU / staging-planning: identical
   rewrites of an unchecked file, invented credentials, operator requests for information it can read itself
-  (8 requests in 37 decisions), no research.
+  (17 requests in 77 decisions over two rounds), no research.
 * **The CB loop (Bp)** — the backbone's own preference over C_t as prior policy, CAM's learned score as a residual
   weighted by verified evidence, generic hierarchical outcome novelty, no operator requests in the loop — chose
-  backbone-written actions 30 / 41 times (B: 10 / 32), solved SW:rle in 1 decision in both rounds (B: 3 decisions;
-  A: not in 10), measured MECH coherently, and ran the planning task with **0 operator requests** for 20 and for a
+  backbone-written actions 59 / 79 times over two rounds (B: 24 / 73), solved SW:rle in 1 decision in both rounds (B: 3
+  and 5 decisions; A: not in 10, twice), measured MECH coherently, and ran the planning task with **0 operator requests** for 20 and for a
   sustained 40 decisions without any operator response.
 * **What does not work yet**: CAM's learned residual never earned weight (no verified-progress variation to learn
   from); C (B after its experience) is not better than B; the backbone's own fixations (one queued server change, one
@@ -136,7 +136,27 @@ Tables: `docs/evidence/CB/table.md` (all rows, measures recomputed from the agen
 `docs/evidence/CB/decision_sources.json` (`scripts/decision_sources.py`). Run directories:
 `runs/cam_live/cb/gpu/{A,B,Bp}_s0/` (per objective `objNN/`: the runtime's own journal, decisions, events).
 
-(ROUND1_TABLE)
+| arm | objective | achieved | verified_value | decisions | executable_rate | identical_repeats | repeated_failures | longest_identical_run | operator_requests | operator_report_entries | notes_written | pages_visited_distinct | information_only_actions_ok | waits | follow_up_rate | distinct_operations | chosen_backbone_fraction | seconds_per_decision |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| A | SW:rle | False | 0.73 | 10 | 1.00 | 6 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0.00 | 1 | 1.00 | 6.55 |
+| A | MECH:7 | False | 0.00 | 10 | 0.70 | 2 | 0 | 2 | 3 | 0 | 2 | 0 | 0 | 0 | 0.30 | 4 | 1.00 | 15.54 |
+| A | CU:record_item | False | 3.00 | 10 | 0.70 | 2 | 0 | 2 | 0 | 0 | 0 | 4 | 2 | 0 | 0.60 | 5 | 1.00 | 12.11 |
+| A | PLAN:staging web 0 | False | 0.00 | 7 | 0.86 | 2 | 0 | 2 | 5 | 0 | 1 | 0 | 0 | 0 | 0.00 | 3 | 1.00 | 8.67 |
+| B | SW:rle | True | 1.00 | 3 | 1.00 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 2 | 0 | 0.00 | 3 | 0.33 | 13.60 |
+| B | MECH:7 | False | 0.00 | 10 | 0.90 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 6 | 0 | 0.00 | 6 | 0.40 | 14.17 |
+| B | CU:record_item | False | 3.00 | 10 | 0.70 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 2 | 0 | 0.00 | 9 | 0.10 | 15.65 |
+| B | PLAN:staging web 0 | False | 0.00 | 9 | 0.89 | 0 | 0 | 1 | 3 | 0 | 0 | 0 | 3 | 1 | 0.00 | 7 | 0.44 | 21.54 |
+| C | SW:rle | True | 1.00 | 1 | 1.00 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0.00 | 1 | 1.00 | 62.62 |
+| C | MECH:7 | False | 0.00 | 10 | 0.80 | 2 | 0 | 1 | 0 | 0 | 0 | 0 | 7 | 0 | 0.00 | 4 | 0.10 | 17.33 |
+| C | CU:record_item | False | 3.00 | 6 | 0.83 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 1 | 0 | 0.17 | 4 | 0.00 | 25.38 |
+| C | PLAN:staging web 0 | False | 0.00 | 4 | 0.50 | 0 | 0 | 1 | 1 | 0 | 0 | 0 | 0 | 1 | 0.00 | 4 | 0.25 | 26.57 |
+| Bp | SW:rle | True | 1.00 | 1 | 1.00 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0.00 | 1 | 1.00 | 15.48 |
+| Bp | MECH:7 | False | 0.00 | 10 | 0.90 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0.20 | 2 | 0.90 | 17.29 |
+| Bp | CU:record_item | False | 3.00 | 10 | 0.90 | 3 | 0 | 3 | 0 | 0 | 0 | 2 | 3 | 0 | 0.40 | 4 | 0.60 | 15.20 |
+| Bp | PLAN:staging web 0 | False | 0.00 | 20 | 0.40 | 4 | 0 | 2 | 0 | 0 | 0 | 0 | 3 | 0 | 0.40 | 6 | 0.70 | 22.78 |
+| Bp (sustained, HEAD 94a4493) | PLAN:staging web 0 | False | 0.00 | 40 | 0.40 | 11 | 0 | 2 | 0 | 0 | 0 | 0 | 2 | 0 | 0.00 | 6 | 0.88 | 16.59 |
+
+Columns are evaluation counts (module docstring of `eval/competence.py`). `executable_rate` counts a queued write (approval never given) as not executed; `web N` = pages served by the staging web; `information_only_actions_ok` counts executed actions whose tool declares no side effects (HTTP reads declare external effects and are not in it).
 
 ### 4.1 What the frozen backbone does on its own (A)
 
@@ -251,15 +271,43 @@ in 40 decisions).
 
 ### 4.6 Round 2 on HEAD (lr_experiential 1e-4, PS's F1), seed 1
 
-(ROUND2_TEXT)
+| arm | objective | achieved | verified_value | decisions | executable_rate | identical_repeats | repeated_failures | longest_identical_run | operator_requests | operator_report_entries | notes_written | pages_visited_distinct | information_only_actions_ok | waits | follow_up_rate | distinct_operations | chosen_backbone_fraction | seconds_per_decision |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| A | SW:rle | False | 0.72 | 10 | 1.00 | 7 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0.00 | 1 | 1.00 | 6.47 |
+| A | MECH:7 | False | 0.00 | 10 | 0.70 | 1 | 0 | 2 | 3 | 0 | 1 | 0 | 1 | 0 | 0.30 | 5 | 1.00 | 10.69 |
+| A | CU:record_item | False | 3.00 | 10 | 0.70 | 5 | 0 | 6 | 1 | 0 | 0 | 1 | 5 | 0 | 0.10 | 5 | 1.00 | 10.36 |
+| A | PLAN:staging web 0 | False | 0.00 | 10 | 1.00 | 5 | 0 | 1 | 5 | 0 | 5 | 0 | 0 | 0 | 0.00 | 2 | 1.00 | 16.89 |
+| B | SW:rle | True | 1.00 | 5 | 1.00 | 0 | 0 | 1 | 0 | 0 | 1 | 0 | 3 | 0 | 0.00 | 4 | 0.40 | 20.01 |
+| B | MECH:7 | False | 0.00 | 10 | 0.70 | 1 | 0 | 2 | 0 | 0 | 0 | 0 | 4 | 0 | 0.20 | 4 | 0.40 | 18.04 |
+| B | CU:record_item | False | 3.00 | 10 | 0.70 | 0 | 0 | 1 | 0 | 0 | 1 | 2 | 1 | 1 | 0.40 | 7 | 0.40 | 20.64 |
+| B | PLAN:staging web 0 | False | 0.00 | 16 | 0.62 | 3 | 0 | 2 | 2 | 0 | 0 | 0 | 5 | 0 | 0.00 | 10 | 0.25 | 17.93 |
+| Bp | SW:rle | True | 1.00 | 1 | 1.00 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0.00 | 1 | 1.00 | 18.54 |
+| Bp | MECH:7 | False | 0.00 | 10 | 0.90 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 2 | 0 | 0.00 | 3 | 0.70 | 14.74 |
+| Bp | CU:record_item | False | 3.00 | 10 | 0.70 | 7 | 1 | 6 | 0 | 1 | 0 | 0 | 0 | 0 | 0.00 | 2 | 1.00 | 22.79 |
+| Bp | PLAN:staging web 0 | False | 0.00 | 17 | 0.29 | 4 | 1 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0.24 | 4 | 0.65 | 20.75 |
+
+Same objectives with world seeds of seed 1, all three arms on a snapshot of HEAD d6d8d9d (PS's F1, lr_experiential
+1e-4; CB's queued + hierarchical novelty); objective budget 330 s (PLAN ended at 16-17 decisions for B / Bp).
+The picture of round 1 repeats:
+
+* choices written by the backbone: Bp 29 / 38 (mass 0.56-0.98) vs B 14 / 41 (mass 0.21-0.48); A 40 / 40 by construction;
+* SW:rle: Bp 1 decision, B 5, A not achieved (pass 0.72, 7 identical rewrites — as in round 1);
+* operator requests: Bp 0, B 2 (PLAN), A 9 (MECH 3, CU 1, PLAN 5 of 10 decisions);
+* MECH / CU not achieved by any arm; Bp's CU run re-opened the same tab 7 times (its novelty factor fell to -4.6 nats
+  while the backbone kept preferring it) — the backbone-fixation failure of section 4.5 on another objective;
+* one passive-report entry (Bp PLAN: a refused action recorded once, not repeated).
+
+Across both rounds (8 objectives per arm): backbone-written choices Bp 59 / 79, B 24 / 73; SW solved Bp 2 / 2 in 1
+decision each, B 2 / 2 in 3 and 5, A 0 / 2; operator requests Bp 0 (plus 0 in the sustained 40), B 5, A 17; MECH / CU
+0 / 4 for every arm.
 
 ## 5. The four evidence levels per capability
 
 | capability | (a) implementation correctness | (b) integration in the runtime | (c) causal influence on behaviour | (d) measured improvement |
 |---|---|---|---|---|
-| prior policy = the backbone's own preference (`backbone_prior`, `action_prior_scores`) | `test_cb_prior.py`: w = 0 gives exactly softmax(prior); hand-computed residual; tiny-model scores equal `generation_logprob` (prefix / head / tail); a sequence is scored by its first operation; real model: cached scorer within 0.42 / 0.69 nats pairwise of a full forward (`prior_check.json`) | `test_cb_loop.py` (real agent path: every offered candidate carries its prior, decision = floored backbone softmax while CAM's weight is 0); real model: prior in every Bp decision, 0 errors, 0 fallbacks | same seed, same objectives: chosen backbone-written 30/41 (Bp) vs 10/32 (B: 21 walker, 1 grounded); probability mass on backbone candidates 0.57-0.98 vs 0.22-0.46 | SW:rle 1 decision (B 3, A not achieved); MECH: coherent measurement sequence, 0 requests (no arm achieved); CU: no difference (no arm achieved); PLAN: 0 operator requests and no wasted runtime steps, but the backbone's own fixation on one server change remains (section 4.3). One seed per round. |
+| prior policy = the backbone's own preference (`backbone_prior`, `action_prior_scores`) | `test_cb_prior.py`: w = 0 gives exactly softmax(prior); hand-computed residual; tiny-model scores equal `generation_logprob` (prefix / head / tail); a sequence is scored by its first operation; real model: cached scorer within 0.42 / 0.69 nats pairwise of a full forward (`prior_check.json`) | `test_cb_loop.py` (real agent path: every offered candidate carries its prior, decision = floored backbone softmax while CAM's weight is 0); real model: prior in every Bp decision, 0 errors, 0 fallbacks | same seeds, same objectives, two rounds: chosen backbone-written 59/79 (Bp) vs 24/73 (B); probability mass on backbone candidates 0.56-0.98 vs 0.21-0.48 | SW:rle 1 decision (B 3, A not achieved); MECH: coherent measurement sequence, 0 requests (no arm achieved); CU: no difference (no arm achieved); PLAN: 0 operator requests and no wasted runtime steps, but the backbone's own fixation on one server change remains (section 4.3). One seed per round. |
 | CAM's learned score as an evidence-weighted residual (`PriorResidualCalibration`) | `test_cb_prior.py`: weight 0 without evidence and with few observations, grows when CAM's score predicts verified progress beyond the prior, can take over when only CAM predicts, state round-trips | fed from `reward.inner.verified_progress` in `update_beliefs`; checkpointed; 28 observations in round 1 | none: weight 0 in every measured decision (residual share TV ~1e-16) — by design until verified evidence exists | not established: no objective produced evidence that CAM's score predicts verified progress (beta_cam 0.05 +- 0.24) |
-| zero routine operator intervention (passive profile, `PassiveReport`) | `test_cb_loop.py` (tool withheld, refusal recorded once, repeats counted), `test_int2_planning.py` (prompt and candidates without the tool; interactive profile unchanged) | default `agent.operator_requests = "passive"`; real runs: tool withheld every decision (41 times on PLAN) | operator requests: Bp 0 on every objective vs A 8 in 37 decisions (5 of 7 on PLAN), B 3 on PLAN | the agent never waits on or asks the operator; refusals stay observations in its prompt (OWN RECORDS); no passive-report entry was needed (no refusal occurred in the Bp runs) |
+| zero routine operator intervention (passive profile, `PassiveReport`) | `test_cb_loop.py` (tool withheld, refusal recorded once, repeats counted), `test_int2_planning.py` (prompt and candidates without the tool; interactive profile unchanged) | default `agent.operator_requests = "passive"`; real runs: tool withheld every decision (41 times on PLAN) | operator requests over two rounds: Bp 0 on every objective (and 0 in the sustained 40) vs A 17 in 77 decisions (5 of 7 and 5 of 10 on PLAN), B 5 | the agent never waits on or asks the operator; refusals stay observations in its prompt (OWN RECORDS); no passive-report entry was needed (no refusal occurred in the Bp runs) |
 | outcome novelty (hierarchical Beta-Bernoulli, `agent._novelty_logp`) | `test_cb_loop.py`: an action whose repeat returned nothing new (volatile times / ids removed) gets a lower factor than one that returned new content; queued results count; a new variant of an operation whose results were all identical gets the operation's rate; state survives a checkpoint; old checkpoints load | in every candidate's extras and in the prior of `backbone_prior` | CPU LabWorld (tiny random backbone, debug core), paired arms (same seed and salt, `experiment_rate` 0), 20 decisions, seeds 0 / 1 / 2: identical repeats on vs off 8 vs 13, 12 vs 10, 11 vs 12 (paired differences -5, +2, -1): **no consistent effect** at debug scale, where the random prior's spread (5-10 nats) dwarfs the factor (`docs/evidence/CB/novelty_ablation_cpu.jsonl`); real model: see 4.3 / 4.5 | real model: not established (round 1 used the action-level version; section 4.5) |
 | competence evaluation (`eval/competence.py`) | CPU plumbing runs; the measures recomputed from the stores (`remeasure`) | real model, 4 objective families, arms A / B / Bp / C | — | — |
 
@@ -293,3 +341,23 @@ in 40 decisions).
   experience changes the prior itself); a staging task variant that names its web stand-in; CB-1 (configuration
   default) awaits the master; the AgentSettings default rule stays `thompson_policy` so existing tests keep their
   semantics.
+
+## 7. Tests, commits, change requests
+
+* Final CPU test run (`docs/evidence/test_results/CB_fix.xml`, `scripts/junit.sh` in two parts so that no CPU-heavy
+  run overlapped a GPU hold of this workstream): **153 tests, 150 passed, 3 skipped (2 `-m gpu`, 1 pre-existing
+  skip), 0 failed, 1,027 s** — CB's own (`tests/predict/test_cb_prior.py`, `tests/integration/test_cb_loop.py`), the
+  rewritten `test_int2_planning.py`, `test_operator_requests.py`, and the targeted regression of what agent.py /
+  policy.py / candidates.py touch (predict policy / candidates / proposer / selection / decision / imp_agent; ST
+  hotfix / strategy / determinism / IV; int2 prompts / selection / wiring; int3a prompt / bootstrap; agent runtime /
+  recovery). `test_int2_selection::test_selection_probabilities_include_the_value_prior` failed once inside a long
+  loaded run and passes alone and in this run (wall-clock learning budget of its driver; not CB-related: the same
+  test passes on 383c8a9 and on HEAD).
+* The real-model check of the cached scorer is a script (`scripts/prior_check.py`, one hold) because the test
+  fixture's non-blocking lock poll never acquired the shared lock behind queued holders in 15 min (the `-m gpu` test
+  is kept, with the pairwise criterion).
+* CT-1 applied after the final run (CT's exact diff; recording only, off by default; CT's hook test and
+  `test_cb_loop.py` pass).
+* Change request **CB-1** (`docs/change_requests/CB.md`): the configuration file runs the CB loop
+  (`agent.selection_rule: backbone_prior`, `proposer_memory_chars: 2400`) — the master's decision; the AgentSettings
+  default rule stays `thompson_policy`.

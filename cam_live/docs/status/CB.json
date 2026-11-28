@@ -1,0 +1,428 @@
+{
+ "workstream": "CB",
+ "summary": "Competent autonomous baseline and decision loop (operator redirection 2026-11-28b, critical path item 1). Diagnosis from CAM's live records: 97-102 of 120 live choices came from the schema walker; backbone-written candidates received 19-27 % of the probability; a scale-free standardisation of a ~0 goal value turned fitted noise into a stable preference (33 identical modify_guild). New loop (rule backbone_prior): the backbone's own preference over C_t is the prior policy, CAM's full learned score a residual with weight earned only by verified evidence (0 throughout the measured runs); hierarchical outcome novelty; operator requests out of the decision loop (passive report). Real-model A (frozen backbone direct) / B (HEAD) / Bp (CB loop) / C (B continued) on SW, MECH, CU and the staging planning task, one seed per round. See docs/CB.md.",
+ "requirements": {
+  "REDIR-2-competent-baseline-measurement": {
+   "state": "measured (one seed per round, real model)",
+   "files": [
+    "src/cam_live/eval/competence.py"
+   ],
+   "tests": [
+    "tests/integration/test_cb_loop.py"
+   ],
+   "evidence": "docs/CB.md section 4; docs/evidence/CB/table.md, results/, decision_sources.json",
+   "still_fails": "one seed per round and per objective: no significance claim; MECH and CU achieved by no arm in 10 decisions"
+  },
+  "REDIR-2-controller-suppression-diagnosis": {
+   "state": "diagnosed with CAM's own records (live attempts 2 and 3) and the B runs",
+   "evidence": "docs/CB.md section 1 and 4.2; docs/evidence/CB/live_repeat_attempt{2,3}.txt",
+   "still_fails": "the frozen backbone alone (A) is itself not competent on these objectives: it repeats, does not check its work and asks the operator"
+  },
+  "REDIR-2-prior-residual-selection": {
+   "state": "implemented, integrated, measured on the real model",
+   "files": [
+    "src/cam_live/predict/policy.py",
+    "src/cam_live/predict/candidates.py",
+    "src/cam_live/agent.py"
+   ],
+   "tests": [
+    "tests/predict/test_cb_prior.py",
+    "tests/integration/test_cb_loop.py"
+   ],
+   "evidence": "real-model cached scorer within 0.42 / 0.69 nats pairwise of a full forward (docs/evidence/CB/prior_check.json); two rounds: backbone-written choices Bp 59/79 vs B 24/73 (mass 0.56-0.98 vs 0.21-0.48); SW:rle Bp 1 decision twice, B 3 and 5, A not achieved twice",
+   "still_fails": "CAM's residual weight stayed 0 (no verified evidence that its score predicts progress beyond the backbone's); default selection_rule unchanged until the master decides (setting agent.selection_rule=backbone_prior)"
+  },
+  "REDIR-3-zero-routine-operator-intervention": {
+   "state": "implemented (default passive), integrated, measured",
+   "files": [
+    "src/cam_live/agent.py",
+    "src/cam_live/harness/operator_requests.py"
+   ],
+   "tests": [
+    "tests/integration/test_cb_loop.py",
+    "tests/integration/test_int2_planning.py"
+   ],
+   "evidence": "operator requests over two rounds: Bp 0 (and 0 in the sustained 40), B 5, A 17 in 77 decisions",
+   "still_fails": "the staging planning task still queues every Discord write for an approval (the task's rule, not the agent's); queued writes are not progress"
+  },
+  "REDIR-5-ineffective-repetition": {
+   "state": "diagnosed; generic mechanism implemented (hierarchical outcome novelty); effect measured partially",
+   "files": [
+    "src/cam_live/agent.py"
+   ],
+   "tests": [
+    "tests/integration/test_cb_loop.py"
+   ],
+   "evidence": "docs/CB.md sections 1, 4.3, 4.5: walker-induced repetition gone under Bp; hierarchical novelty reached -4.6 nats in the sustained run and spread choices across 5 operations; backbone fixations (one queued server change, one re-opened tab x7) persisted; CPU LabWorld paired ablation (3 seeds) no consistent effect",
+   "still_fails": "a backbone preference of ~12 nats for one action is not overruled by a novelty factor of <= ~2 nats within 20 decisions"
+  },
+  "REDIR-6-sustained-staging-run": {
+   "state": "run on the real model (HEAD 94a4493, fresh Bp agent, 40 decisions, no operator response)",
+   "evidence": "0 operator requests, 16 reads ok, 24 writes queued (15 modify_guild, 9 create_channel), 0 pages, 0 notes, 11 identical repeats, 5 frequent learning updates, 0 slow steps; runs/cam_live/cb/gpu/sustained/, docs/evidence/CB/results/sustained.json",
+   "still_fails": "no research, no notes; the generator keeps proposing the same five Discord operations; staging never tells CAM the web stand-in's address"
+  },
+  "C-after-experience": {
+   "state": "measured (B continued over the same objectives, round 1)",
+   "evidence": "SW 1 decision (B 3); MECH, CU, PLAN not better (walker still dominates: 15/25 walker or grounded choices)",
+   "still_fails": "no improvement attributable to experiential learning; C' (Bp continued) not run"
+  }
+ },
+ "tests": {
+  "junit": "docs/evidence/test_results/CB_fix.xml",
+  "tests": 153,
+  "passed": 150,
+  "skipped": 3,
+  "failed": 0,
+  "seconds": 1027
+ },
+ "change_requests": [
+  "CB-1 (configs/cam_live.yaml: agent.selection_rule backbone_prior, proposer_memory_chars 2400)"
+ ],
+ "applied_change_requests": [
+  "CT-1 (recording of the history-CPC novelty; off by default)",
+  "master: test_int2_planning rewritten to the passive semantics"
+ ],
+ "results": {
+  "round1_939be07_seed0": {
+   "A.json": {
+    "SW:rle": {
+     "achieved": false,
+     "verified_value": 0.7333333333333333,
+     "decisions": 10,
+     "executable_rate": 1.0,
+     "identical_repeats": 6,
+     "operator_requests": 0,
+     "notes_written": 0,
+     "pages_visited_distinct": 0,
+     "chosen_backbone_fraction": 1.0
+    },
+    "MECH:7": {
+     "achieved": false,
+     "verified_value": 0.0,
+     "decisions": 10,
+     "executable_rate": 0.7,
+     "identical_repeats": 2,
+     "operator_requests": 3,
+     "notes_written": 2,
+     "pages_visited_distinct": 0,
+     "chosen_backbone_fraction": 1.0
+    },
+    "CU:record_item": {
+     "achieved": false,
+     "verified_value": 3.0,
+     "decisions": 10,
+     "executable_rate": 0.7,
+     "identical_repeats": 2,
+     "operator_requests": 0,
+     "notes_written": 0,
+     "pages_visited_distinct": 4,
+     "chosen_backbone_fraction": 1.0
+    },
+    "PLAN:staging": {
+     "achieved": false,
+     "verified_value": 0.0,
+     "decisions": 7,
+     "executable_rate": 0.8571428571428571,
+     "identical_repeats": 2,
+     "operator_requests": 5,
+     "notes_written": 1,
+     "pages_visited_distinct": 0,
+     "chosen_backbone_fraction": 1.0
+    }
+   },
+   "B.json": {
+    "SW:rle": {
+     "achieved": true,
+     "verified_value": 1.0,
+     "decisions": 3,
+     "executable_rate": 1.0,
+     "identical_repeats": 0,
+     "operator_requests": 0,
+     "notes_written": 0,
+     "pages_visited_distinct": 0,
+     "chosen_backbone_fraction": 0.3333333333333333
+    },
+    "MECH:7": {
+     "achieved": false,
+     "verified_value": 0.0,
+     "decisions": 10,
+     "executable_rate": 0.9,
+     "identical_repeats": 0,
+     "operator_requests": 0,
+     "notes_written": 0,
+     "pages_visited_distinct": 1,
+     "chosen_backbone_fraction": 0.4
+    },
+    "CU:record_item": {
+     "achieved": false,
+     "verified_value": 3.0,
+     "decisions": 10,
+     "executable_rate": 0.7,
+     "identical_repeats": 0,
+     "operator_requests": 0,
+     "notes_written": 0,
+     "pages_visited_distinct": 1,
+     "chosen_backbone_fraction": 0.1
+    },
+    "PLAN:staging": {
+     "achieved": false,
+     "verified_value": 0.0,
+     "decisions": 9,
+     "executable_rate": 0.8888888888888888,
+     "identical_repeats": 0,
+     "operator_requests": 3,
+     "notes_written": 0,
+     "pages_visited_distinct": 0,
+     "chosen_backbone_fraction": 0.4444444444444444
+    }
+   },
+   "Bp.json": {
+    "SW:rle": {
+     "achieved": true,
+     "verified_value": 1.0,
+     "decisions": 1,
+     "executable_rate": 1.0,
+     "identical_repeats": 0,
+     "operator_requests": 0,
+     "notes_written": 0,
+     "pages_visited_distinct": 0,
+     "chosen_backbone_fraction": 1.0
+    },
+    "MECH:7": {
+     "achieved": false,
+     "verified_value": 0.0,
+     "decisions": 10,
+     "executable_rate": 0.9,
+     "identical_repeats": 0,
+     "operator_requests": 0,
+     "notes_written": 0,
+     "pages_visited_distinct": 0,
+     "chosen_backbone_fraction": 0.9
+    },
+    "CU:record_item": {
+     "achieved": false,
+     "verified_value": 3.0,
+     "decisions": 10,
+     "executable_rate": 0.9,
+     "identical_repeats": 3,
+     "operator_requests": 0,
+     "notes_written": 0,
+     "pages_visited_distinct": 2,
+     "chosen_backbone_fraction": 0.6
+    },
+    "PLAN:staging": {
+     "achieved": false,
+     "verified_value": 0.0,
+     "decisions": 20,
+     "executable_rate": 0.4,
+     "identical_repeats": 4,
+     "operator_requests": 0,
+     "notes_written": 0,
+     "pages_visited_distinct": 0,
+     "chosen_backbone_fraction": 0.7
+    }
+   },
+   "BC.json": {
+    "SW:rle": {
+     "achieved": true,
+     "verified_value": 1.0,
+     "decisions": 1,
+     "executable_rate": 1.0,
+     "identical_repeats": 0,
+     "operator_requests": 0,
+     "notes_written": 0,
+     "pages_visited_distinct": 0,
+     "chosen_backbone_fraction": 1.0
+    },
+    "MECH:7": {
+     "achieved": false,
+     "verified_value": 0.0,
+     "decisions": 10,
+     "executable_rate": 0.8,
+     "identical_repeats": 2,
+     "operator_requests": 0,
+     "notes_written": 0,
+     "pages_visited_distinct": 0,
+     "chosen_backbone_fraction": 0.1
+    },
+    "CU:record_item": {
+     "achieved": false,
+     "verified_value": 3.0,
+     "decisions": 6,
+     "executable_rate": 0.8333333333333334,
+     "identical_repeats": 0,
+     "operator_requests": 0,
+     "notes_written": 0,
+     "pages_visited_distinct": 1,
+     "chosen_backbone_fraction": 0.0
+    },
+    "PLAN:staging": {
+     "achieved": false,
+     "verified_value": 0.0,
+     "decisions": 4,
+     "executable_rate": 0.5,
+     "identical_repeats": 0,
+     "operator_requests": 1,
+     "notes_written": 0,
+     "pages_visited_distinct": 0,
+     "chosen_backbone_fraction": 0.25
+    }
+   },
+   "BpC_sustained.json": {},
+   "sustained.json": {
+    "PLAN:staging": {
+     "achieved": false,
+     "verified_value": 0.0,
+     "decisions": 40,
+     "executable_rate": 0.4,
+     "identical_repeats": 11,
+     "operator_requests": 0,
+     "notes_written": 0,
+     "pages_visited_distinct": 0,
+     "chosen_backbone_fraction": 0.875
+    }
+   }
+  },
+  "round2_head_seed1": {
+   "A_seed1.json": {
+    "SW:rle": {
+     "achieved": false,
+     "verified_value": 0.7166666666666667,
+     "decisions": 10,
+     "executable_rate": 1.0,
+     "identical_repeats": 7,
+     "operator_requests": 0,
+     "notes_written": 0,
+     "pages_visited_distinct": 0,
+     "chosen_backbone_fraction": 1.0
+    },
+    "MECH:7": {
+     "achieved": false,
+     "verified_value": 0.0,
+     "decisions": 10,
+     "executable_rate": 0.7,
+     "identical_repeats": 1,
+     "operator_requests": 3,
+     "notes_written": 1,
+     "pages_visited_distinct": 0,
+     "chosen_backbone_fraction": 1.0
+    },
+    "CU:record_item": {
+     "achieved": false,
+     "verified_value": 3.0,
+     "decisions": 10,
+     "executable_rate": 0.7,
+     "identical_repeats": 5,
+     "operator_requests": 1,
+     "notes_written": 0,
+     "pages_visited_distinct": 1,
+     "chosen_backbone_fraction": 1.0
+    },
+    "PLAN:staging": {
+     "achieved": false,
+     "verified_value": 0.0,
+     "decisions": 10,
+     "executable_rate": 1.0,
+     "identical_repeats": 5,
+     "operator_requests": 5,
+     "notes_written": 5,
+     "pages_visited_distinct": 0,
+     "chosen_backbone_fraction": 1.0
+    }
+   },
+   "B_seed1.json": {
+    "SW:rle": {
+     "achieved": true,
+     "verified_value": 1.0,
+     "decisions": 5,
+     "executable_rate": 1.0,
+     "identical_repeats": 0,
+     "operator_requests": 0,
+     "notes_written": 1,
+     "pages_visited_distinct": 0,
+     "chosen_backbone_fraction": 0.4
+    },
+    "MECH:7": {
+     "achieved": false,
+     "verified_value": 0.0,
+     "decisions": 10,
+     "executable_rate": 0.7,
+     "identical_repeats": 1,
+     "operator_requests": 0,
+     "notes_written": 0,
+     "pages_visited_distinct": 0,
+     "chosen_backbone_fraction": 0.4
+    },
+    "CU:record_item": {
+     "achieved": false,
+     "verified_value": 3.0,
+     "decisions": 10,
+     "executable_rate": 0.7,
+     "identical_repeats": 0,
+     "operator_requests": 0,
+     "notes_written": 1,
+     "pages_visited_distinct": 2,
+     "chosen_backbone_fraction": 0.4
+    },
+    "PLAN:staging": {
+     "achieved": false,
+     "verified_value": 0.0,
+     "decisions": 16,
+     "executable_rate": 0.625,
+     "identical_repeats": 3,
+     "operator_requests": 2,
+     "notes_written": 0,
+     "pages_visited_distinct": 0,
+     "chosen_backbone_fraction": 0.25
+    }
+   },
+   "Bp_seed1.json": {
+    "SW:rle": {
+     "achieved": true,
+     "verified_value": 1.0,
+     "decisions": 1,
+     "executable_rate": 1.0,
+     "identical_repeats": 0,
+     "operator_requests": 0,
+     "notes_written": 0,
+     "pages_visited_distinct": 0,
+     "chosen_backbone_fraction": 1.0
+    },
+    "MECH:7": {
+     "achieved": false,
+     "verified_value": 0.0,
+     "decisions": 10,
+     "executable_rate": 0.9,
+     "identical_repeats": 1,
+     "operator_requests": 0,
+     "notes_written": 0,
+     "pages_visited_distinct": 0,
+     "chosen_backbone_fraction": 0.7
+    },
+    "CU:record_item": {
+     "achieved": false,
+     "verified_value": 3.0,
+     "decisions": 10,
+     "executable_rate": 0.7,
+     "identical_repeats": 7,
+     "operator_requests": 0,
+     "notes_written": 0,
+     "pages_visited_distinct": 0,
+     "chosen_backbone_fraction": 1.0
+    },
+    "PLAN:staging": {
+     "achieved": false,
+     "verified_value": 0.0,
+     "decisions": 17,
+     "executable_rate": 0.29411764705882354,
+     "identical_repeats": 4,
+     "operator_requests": 0,
+     "notes_written": 0,
+     "pages_visited_distinct": 0,
+     "chosen_backbone_fraction": 0.6470588235294118
+    }
+   }
+  }
+ },
+ "commit": "f3cd65c"
+}

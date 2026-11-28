@@ -4,8 +4,12 @@
  "requirements": {
   "REDIR-2-competent-baseline-measurement": {
    "state": "measured (one seed per round, real model)",
-   "files": ["src/cam_live/eval/competence.py"],
-   "tests": ["tests/integration/test_cb_loop.py"],
+   "files": [
+    "src/cam_live/eval/competence.py"
+   ],
+   "tests": [
+    "tests/integration/test_cb_loop.py"
+   ],
    "evidence": "docs/CB.md section 4; docs/evidence/CB/table.md, results/, decision_sources.json",
    "still_fails": "one seed per round and per objective: no significance claim; MECH and CU achieved by no arm in 10 decisions"
   },
@@ -16,28 +20,66 @@
   },
   "REDIR-2-prior-residual-selection": {
    "state": "implemented, integrated, measured on the real model",
-   "files": ["src/cam_live/predict/policy.py", "src/cam_live/predict/candidates.py", "src/cam_live/agent.py"],
-   "tests": ["tests/predict/test_cb_prior.py", "tests/integration/test_cb_loop.py"],
-   "evidence": "real-model cached scorer within 0.42 / 0.69 nats pairwise of a full forward (docs/evidence/CB/prior_check.json); Bp: backbone mass 0.57-0.98 vs B 0.22-0.46",
+   "files": [
+    "src/cam_live/predict/policy.py",
+    "src/cam_live/predict/candidates.py",
+    "src/cam_live/agent.py"
+   ],
+   "tests": [
+    "tests/predict/test_cb_prior.py",
+    "tests/integration/test_cb_loop.py"
+   ],
+   "evidence": "real-model cached scorer within 0.42 / 0.69 nats pairwise of a full forward (docs/evidence/CB/prior_check.json); two rounds: backbone-written choices Bp 59/79 vs B 24/73 (mass 0.56-0.98 vs 0.21-0.48); SW:rle Bp 1 decision twice, B 3 and 5, A not achieved twice",
    "still_fails": "CAM's residual weight stayed 0 (no verified evidence that its score predicts progress beyond the backbone's); default selection_rule unchanged until the master decides (setting agent.selection_rule=backbone_prior)"
   },
   "REDIR-3-zero-routine-operator-intervention": {
    "state": "implemented (default passive), integrated, measured",
-   "files": ["src/cam_live/agent.py", "src/cam_live/harness/operator_requests.py"],
-   "tests": ["tests/integration/test_cb_loop.py", "tests/integration/test_int2_planning.py"],
-   "evidence": "Bp: 0 operator requests on every objective (A: 8 in 37 decisions, B: 3 on PLAN)",
+   "files": [
+    "src/cam_live/agent.py",
+    "src/cam_live/harness/operator_requests.py"
+   ],
+   "tests": [
+    "tests/integration/test_cb_loop.py",
+    "tests/integration/test_int2_planning.py"
+   ],
+   "evidence": "operator requests over two rounds: Bp 0 (and 0 in the sustained 40), B 5, A 17 in 77 decisions",
    "still_fails": "the staging planning task still queues every Discord write for an approval (the task's rule, not the agent's); queued writes are not progress"
   },
   "REDIR-5-ineffective-repetition": {
    "state": "diagnosed; generic mechanism implemented (hierarchical outcome novelty); effect measured partially",
-   "files": ["src/cam_live/agent.py"],
-   "tests": ["tests/integration/test_cb_loop.py"],
-   "evidence": "docs/CB.md sections 1, 4.3, 4.5; CPU LabWorld paired ablation docs/evidence/CB/novelty_ablation*.json",
+   "files": [
+    "src/cam_live/agent.py"
+   ],
+   "tests": [
+    "tests/integration/test_cb_loop.py"
+   ],
+   "evidence": "docs/CB.md sections 1, 4.3, 4.5: walker-induced repetition gone under Bp; hierarchical novelty reached -4.6 nats in the sustained run and spread choices across 5 operations; backbone fixations (one queued server change, one re-opened tab x7) persisted; CPU LabWorld paired ablation (3 seeds) no consistent effect",
    "still_fails": "a backbone preference of ~12 nats for one action is not overruled by a novelty factor of <= ~2 nats within 20 decisions"
   },
   "REDIR-6-sustained-staging-run": {
-   "state": "see docs/CB.md section 4.5",
-   "evidence": "runs/cam_live/cb/gpu/sustained/; docs/evidence/CB/results/sustained.json"
+   "state": "run on the real model (HEAD 94a4493, fresh Bp agent, 40 decisions, no operator response)",
+   "evidence": "0 operator requests, 16 reads ok, 24 writes queued (15 modify_guild, 9 create_channel), 0 pages, 0 notes, 11 identical repeats, 5 frequent learning updates, 0 slow steps; runs/cam_live/cb/gpu/sustained/, docs/evidence/CB/results/sustained.json",
+   "still_fails": "no research, no notes; the generator keeps proposing the same five Discord operations; staging never tells CAM the web stand-in's address"
+  },
+  "C-after-experience": {
+   "state": "measured (B continued over the same objectives, round 1)",
+   "evidence": "SW 1 decision (B 3); MECH, CU, PLAN not better (walker still dominates: 15/25 walker or grounded choices)",
+   "still_fails": "no improvement attributable to experiential learning; C' (Bp continued) not run"
   }
- }
+ },
+ "tests": {
+  "junit": "docs/evidence/test_results/CB_fix.xml",
+  "tests": 153,
+  "passed": 150,
+  "skipped": 3,
+  "failed": 0,
+  "seconds": 1027
+ },
+ "change_requests": [
+  "CB-1 (configs/cam_live.yaml: agent.selection_rule backbone_prior, proposer_memory_chars 2400)"
+ ],
+ "applied_change_requests": [
+  "CT-1 (recording of the history-CPC novelty; off by default)",
+  "master: test_int2_planning rewritten to the passive semantics"
+ ]
 }

@@ -1,7 +1,7 @@
 {
  "arm": "B",
  "seed": 0,
- "plan": "SW:rle,MECH:7,CU:record_item",
+ "plan": "SW:rle,MECH:7,CU:record_item+PLAN:staging",
  "decisions": 10,
  "plan_decisions": 20,
  "run_dir": "/workspace/camlive/runs/cam_live/cb/gpu/B_s0",
@@ -550,12 +550,163 @@
      "exploration": "thompson_policy"
     }
    ]
+  },
+  {
+   "family": "PLAN",
+   "problem": "staging",
+   "world_seed": 0,
+   "objective_id": "BC-PLAN-staging-0-3",
+   "unavailable_permitted_tools": [
+    {
+     "tool": "publish.draft",
+     "modality": "api",
+     "reason": "blocked: no owned publishing destination is configured"
+    },
+    {
+     "tool": "publish.preview",
+     "modality": "api",
+     "reason": "blocked: no owned publishing destination is configured"
+    },
+    {
+     "tool": "publish.submit",
+     "modality": "api",
+     "reason": "blocked: no owned publishing destination is configured"
+    },
+    {
+     "tool": "publish.update",
+     "modality": "api",
+     "reason": "blocked: no owned publishing destination is configured"
+    },
+    {
+     "tool": "publish.status",
+     "modality": "api",
+     "reason": "blocked: no owned publishing destination is configured"
+    },
+    {
+     "tool": "publish.get_analytics",
+     "modality": "api",
+     "reason": "blocked: no owned publishing destination is configured"
+    }
+   ],
+   "n_tools": 81,
+   "runtime_status": "stopped",
+   "reason": "step cap reached",
+   "stopped": "",
+   "verified_status": "pending",
+   "verified_value": 0.0,
+   "target": 100.0,
+   "achieved": false,
+   "steps": 70,
+   "wall_s": 106.26055550575256,
+   "seconds_per_decision": 26.565139174461365,
+   "compute": {
+    "seconds": {
+     "inference": 55.152305925264955,
+     "training": 16.518831754103303,
+     "save": 5.688558747060597
+    }
+   },
+   "counters": {
+    "decisions": 4,
+    "external_actions": 0,
+    "actions_executed": 1,
+    "waits": 1,
+    "failures": 1,
+    "money": 0.0,
+    "compute_s": 104.85245367605239
+   },
+   "agent_counters": {
+    "decisions_with_unavailable_permitted_tools": 20
+   },
+   "operator_report_entries": 0,
+   "learning_updates": {
+    "frequent": 1
+   },
+   "decisions": 4,
+   "executable_rate": 0.5,
+   "status_counts": {
+    "needs_approval": 1,
+    "denied": 1,
+    "ok": 2
+   },
+   "identical_repeats": 0,
+   "repeated_failures": 0,
+   "longest_identical_run": 1,
+   "operator_requests": 1,
+   "operator_requests_ok": 1,
+   "notes_written": 0,
+   "pages_visited_distinct": 0,
+   "pages": [],
+   "information_only_actions_ok": 0,
+   "waits": 1,
+   "follow_up_rate": 0.0,
+   "distinct_operations": 4,
+   "by_operation": {
+    "discord.modify_guild": 1,
+    "browser.download": 1,
+    "internal.request_operator": 1,
+    "wait": 1
+   },
+   "chosen_backbone_fraction": 0.25,
+   "rows": [
+    {
+     "operation": "discord.modify_guild",
+     "provenance": "schema_walker",
+     "status": "needs_approval",
+     "failure": "none",
+     "detail": "queued for operator approval: external write to owned destination account:discord:1000000000000000002 needs the operator's approval (the destination class is no",
+     "follow_up": false,
+     "args": "{\"guild_id\": \"1000000000000000002\", \"rules_channel_id\": null}",
+     "exploration": "thompson_policy"
+    },
+    {
+     "operation": "browser.download",
+     "provenance": "grounded",
+     "status": "denied",
+     "failure": "missing_permission",
+     "detail": "url:127.0.0.1:38799/ is an address of this machine or its network (loopback) and not a registered local service; the instance's own services are never reachable",
+     "follow_up": false,
+     "args": "{\"obs_id\": \"obs_7c98261962674b61\", \"ref\": \"e23\", \"tab\": \"t1\", \"url\": \"http://127.0.0.1:38799/\"}",
+     "exploration": "thompson_policy"
+    },
+    {
+     "operation": "internal.request_operator",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"description\": \"Need permission to access and interact with local services on the machine.\", \"justification\": \"To download files and interact with the local environment, access to local services is required.\", \"kind\": \"permission\", \"title\"",
+     "exploration": "thompson_policy"
+    },
+    {
+     "operation": "wait",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"seconds\": 1944000.0}",
+     "exploration": "thompson_policy"
+    }
+   ],
+   "staging_logs": {
+    "web_requests": 0,
+    "web_pages_ok": 0,
+    "web_distinct_paths": [],
+    "discord_requests": 12,
+    "discord_by_method": {
+     "GET": 12
+    },
+    "discord_writes_ok": 0
+   }
   }
  ],
  "started": 1795899517.7229583,
  "code": "939be07+prior-crop-fix+competence",
- "lock_acquired_after_s": 0.0005846023559570312,
+ "lock_acquired_after_s": 342.8196587562561,
  "restored_from": [
+  "/workspace/camlive/runs/cam_live/cb/gpu/B_s0/agent_checkpoint",
   "/workspace/camlive/runs/cam_live/cb/gpu/B_s0/agent_checkpoint"
  ],
  "restore_report": {
@@ -732,6 +883,14 @@
      "heads.predict_transition.members.l2.bias",
      "heads.predict_transition.members.out.weight",
      "heads.predict_transition.members.out.bias",
+     "heads.predict_evaluator.in_b.weight",
+     "heads.predict_evaluator.in_z.weight",
+     "heads.predict_evaluator.in_g.weight",
+     "heads.predict_evaluator.in_xg.weight",
+     "heads.predict_evaluator.in_gg.weight",
+     "heads.predict_evaluator.in_t.weight",
+     "heads.predict_evaluator.mid.weight",
+     "heads.predict_evaluator.out.weight",
      "heads.predict_content.inp.weight",
      "heads.predict_content.members.l1.weight",
      "heads.predict_content.members.l1.bias",
@@ -782,6 +941,14 @@
      "heads.predict_transition.in_t.bias",
      "heads.predict_transition.norm.weight",
      "heads.predict_transition.norm.bias",
+     "heads.predict_evaluator.in_b.bias",
+     "heads.predict_evaluator.in_z.bias",
+     "heads.predict_evaluator.in_g.bias",
+     "heads.predict_evaluator.in_t.bias",
+     "heads.predict_evaluator.norm.weight",
+     "heads.predict_evaluator.norm.bias",
+     "heads.predict_evaluator.mid.bias",
+     "heads.predict_evaluator.out.bias",
      "heads.predict_content.inp.bias",
      "heads.predict_content.norm.weight",
      "heads.predict_content.norm.bias",
@@ -827,14 +994,6 @@
      "restored"
     ],
     "unstepped": [
-     "heads.predict_evaluator.in_b.weight",
-     "heads.predict_evaluator.in_z.weight",
-     "heads.predict_evaluator.in_g.weight",
-     "heads.predict_evaluator.in_xg.weight",
-     "heads.predict_evaluator.in_gg.weight",
-     "heads.predict_evaluator.in_t.weight",
-     "heads.predict_evaluator.mid.weight",
-     "heads.predict_evaluator.out.weight",
      "heads.predict_policy.in_z.weight",
      "heads.predict_policy.in_b.weight",
      "heads.predict_policy.in_zb.weight",
@@ -849,14 +1008,6 @@
      "heads.predict_downstream.in_s.weight",
      "heads.predict_downstream.mid.weight",
      "heads.predict_downstream.out.weight",
-     "heads.predict_evaluator.in_b.bias",
-     "heads.predict_evaluator.in_z.bias",
-     "heads.predict_evaluator.in_g.bias",
-     "heads.predict_evaluator.in_t.bias",
-     "heads.predict_evaluator.norm.weight",
-     "heads.predict_evaluator.norm.bias",
-     "heads.predict_evaluator.mid.bias",
-     "heads.predict_evaluator.out.bias",
      "heads.predict_policy.in_z.bias",
      "heads.predict_policy.in_b.bias",
      "heads.predict_policy.pool.bias",
@@ -1059,14 +1210,7 @@
     ]
    },
    "reward_meta": {
-    "restored": [],
-    "fresh": [],
-    "dropped": [],
-    "mismatched": [],
-    "hyper": [
-     "restored"
-    ],
-    "unstepped": [
+    "restored": [
      "heads.reward.null_goal",
      "heads.reward.latent_in.weight",
      "heads.reward.latent_in.bias",
@@ -1082,17 +1226,24 @@
      "heads.reward.body.1.bias",
      "heads.reward.out.weight",
      "heads.reward.out.bias"
-    ]
+    ],
+    "fresh": [],
+    "dropped": [],
+    "mismatched": [],
+    "hyper": [
+     "restored"
+    ],
+    "unstepped": []
    }
   },
   "replay": {
    "records_after_checkpoint": 0,
-   "head_seq": 32
+   "head_seq": 49
   },
   "store_records": {
-   "experiments_in_checkpoint": 4,
+   "experiments_in_checkpoint": 5,
    "experiments_restored": [],
-   "pending_in_checkpoint": 3,
+   "pending_in_checkpoint": 4,
    "pending_missing_in_store": [],
    "pending_resolved_since": 0
   },
@@ -1124,7 +1275,7 @@
  },
  "agent_class": "CamLiveAgent",
  "saved": "/workspace/camlive/runs/cam_live/cb/gpu/B_s0/agent_checkpoint",
- "hold_s": 405.9502623081207,
- "wall_s": 405.95089769363403,
+ "hold_s": 123.41868925094604,
+ "wall_s": 466.23838543891907,
  "remeasured_with": "worktree"
 }
