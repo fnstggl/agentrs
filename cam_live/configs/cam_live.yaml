@@ -55,3 +55,10 @@ runtime:
   gpu_lock: auto
   gpu_hold_s: 840
   gpu_yield_s: 15
+
+# CB (operator redirection 2026-11-28b section 2): the backbone's own preference over the candidate set is the prior
+# policy; CAM's learned score corrects it only with verified evidence (predict.policy rule backbone_prior); the
+# agent's executed actions with their results are a data section of the proposer prompt (OWN RECORDS). CB-1.
+agent:
+  selection_rule: backbone_prior
+  proposer_memory_chars: 2400
