@@ -31,7 +31,7 @@ core:
   max_context: 256
 
 optim:
-  lr_experiential: 3.0e-4
+  lr_experiential: 1.0e-4      # PS-2 (2026-11-28): at 3e-4 the full-size core learns to suppress older context (docs/PS.md §7)
   lr_heads: 3.0e-4
   lr_adapters: 5.0e-5
   lr_reward: 1.0e-4
