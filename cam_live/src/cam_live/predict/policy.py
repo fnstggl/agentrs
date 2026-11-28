@@ -22,6 +22,16 @@ influence therefore starts at its prior (a near-uniform, untrained policy has no
 only as its preferences prove predictive of verified progress beyond the world model's. Nothing in it names an
 action or a task.
 
+``backbone_prior`` (CB, operator redirection 2026-11-28b section 2: experiential learning must progressively improve a
+competent initial policy, not replace it by an unreliable one) starts from the pretrained backbone's own preference
+over the candidate set (``extras["prior_logp"]``: ``predict.candidates.action_prior_scores`` from the prompt it
+proposes from, plus the agent's generic outcome-novelty factor) and adds CAM's learned score — the complete
+``thompson_policy`` score: world-model value samples, calibrated policy preference, calibrated imagination — as a
+residual whose weight is earned only by verified evidence (:class:`PriorResidualCalibration`: verified progress
+regressed on the backbone's and CAM's standardised preferences of the chosen candidate; weight = lower confidence
+bound of beta_cam / beta_bb). An untrained or poorly trained controller therefore has no say; a calibrated one takes
+over in proportion to what it has been shown to predict.
+
 ``functional_forward`` evaluates the policy with an explicit parameter dictionary (``torch.func.functional_call``)
 so the reward workstream can differentiate through policy updates.
 
@@ -46,7 +56,9 @@ RULE_GREEDY = "greedy"
 RULE_INFO_GAIN = "voi"
 RULE_THOMPSON_POLICY = "thompson_policy"
 RULE_RANDOMIZED = "randomized"
-RULES = (RULE_POLICY, RULE_THOMPSON, RULE_UCB, RULE_GREEDY, RULE_INFO_GAIN, RULE_THOMPSON_POLICY, RULE_RANDOMIZED)
+RULE_BACKBONE_PRIOR = "backbone_prior"
+RULES = (RULE_POLICY, RULE_THOMPSON, RULE_UCB, RULE_GREEDY, RULE_INFO_GAIN, RULE_THOMPSON_POLICY, RULE_RANDOMIZED,
+         RULE_BACKBONE_PRIOR)
 
 
 @dataclass
@@ -483,6 +495,119 @@ IM_SAMPLE = "imc_"                   # extras["imc_<p>"]: the same value in imag
 IM_HORIZON = "im_horizon"            # extras: imagined transitions behind it (the horizon controller's allowance)
 
 
+# ----------------------------------------------------------------------------------------------------------------
+# CB: the backbone's preference as the prior policy, CAM's learned score as an evidence-weighted residual
+# ----------------------------------------------------------------------------------------------------------------
+PRIOR_RESIDUAL_KAPPA = 1.0           # lower confidence bound (in posterior sd) of beta_cam that the weight uses
+BETA_BB_FLOOR = 0.05                 # numeraire floor of the backbone coefficient (as BETA_Q_MIN)
+
+
+def _std_over(x: Tensor, a_mask: Tensor) -> Tuple[Tensor, Tensor]:
+    """(x standardised over the feasible candidates of the last axis, its spread [.., 1]); spread 1 when all equal."""
+    m = a_mask.to(torch.float64)
+    while m.dim() < x.dim():
+        m = m.unsqueeze(0)
+    m = m.expand_as(x)
+    n = m.sum(-1, keepdim=True).clamp_min(1.0)
+    xx = torch.where(m > 0, x.to(torch.float64), torch.zeros_like(x, dtype=torch.float64))
+    mu = xx.sum(-1, keepdim=True) / n
+    sd = torch.sqrt((torch.where(m > 0, (xx - mu) ** 2, torch.zeros_like(xx))).sum(-1, keepdim=True) / n)
+    sd1 = torch.where(sd > 1e-9, sd, torch.ones_like(sd))
+    return torch.where(m > 0, (xx - mu) / sd1, torch.zeros_like(xx)), sd
+
+
+class PriorResidualCalibration(SelectionCalibration):
+    """How much the backbone's prior preference and CAM's learned score are worth in *verified* progress (rule
+    ``backbone_prior``). For every executed decision with a final verified progress ``y`` it fits
+
+        y / s = beta_0 + beta_bb * z_bb + beta_cam * z_cam + noise
+
+    with ``z_bb`` / ``z_cam`` the chosen candidate's backbone prior and CAM score standardised over the decision's
+    feasible candidates (recorded before acting, in ``decision.diagnostics["selection"]["prior_residual"]``), by the
+    Bayesian linear regression of :class:`SelectionCalibration` with prior mean (0, 1, 0): the pretrained preference is
+    initially trusted, CAM's learned score is not. :meth:`residual_weight` is the lower confidence bound of beta_cam
+    over the posterior mean of beta_bb, so CAM's score enters only with verified evidence that it predicts progress
+    beyond the backbone's preference, and it can take over (up to ``LAMBDA_MAX``) where the backbone's preference does
+    not predict progress and CAM's does."""
+
+    PRIOR_MEAN = (0.0, 1.0, 0.0)
+
+    def __init__(self, *, prior_sd_q: float = 0.5, prior_sd_pi: float = 0.25, kappa: float = PRIOR_RESIDUAL_KAPPA,
+                 **kw: Any):
+        super().__init__(prior_sd_q=prior_sd_q, prior_sd_pi=prior_sd_pi, **kw)
+        self.kappa = float(kappa)
+
+    @staticmethod
+    def features(decision: Any) -> Optional[Tuple[float, float]]:
+        d = getattr(decision, "diagnostics", None)
+        sel = d.get("selection") if isinstance(d, dict) else None
+        pr = sel.get("prior_residual") if isinstance(sel, dict) else None
+        if not isinstance(pr, dict):
+            return None
+        try:
+            z, c = float(pr["z_bb_chosen"]), float(pr["z_cam_chosen"])
+        except (KeyError, TypeError, ValueError):
+            return None
+        if not (math.isfinite(z) and math.isfinite(c)):
+            return None
+        return (max(-Z_CLIP, min(Z_CLIP, z)), max(-C_CLIP, min(C_CLIP, c)))
+
+    def residual_weight(self) -> Dict[str, float]:
+        """{"weight", "beta_bb", "beta_cam", "beta_cam_sd", "beta_cam_lcb", "n"}: weight = max(0, LCB(beta_cam)) /
+        max(beta_bb, BETA_BB_FLOOR), clipped at LAMBDA_MAX; 0 without verified observations (prior mean 0)."""
+        p = self.posterior()
+        cov = p["cov"]
+        bb, bc = float(p["mean"][1]), float(p["mean"][2])
+        sd = math.sqrt(max(float(cov[2][2]), 0.0))
+        lcb = bc - self.kappa * sd
+        w = 0.0 if lcb <= 0 else min(LAMBDA_MAX, lcb / max(bb, BETA_BB_FLOOR))
+        return {"weight": float(w), "beta_bb": bb, "beta_cam": bc, "beta_cam_sd": sd, "beta_cam_lcb": float(lcb),
+                "n": float(p["n"]), "kappa": self.kappa}
+
+    def state_dict(self) -> Dict[str, Any]:
+        return {**super().state_dict(), "kappa": self.kappa}
+
+    def load_state_dict(self, d: Dict[str, Any]) -> None:
+        super().load_state_dict(d)
+        self.kappa = float(d.get("kappa", PRIOR_RESIDUAL_KAPPA))
+
+
+PRIOR_CALIBRATION_ATTR = "prior_residual_calibration"
+
+
+def prior_calibration(policy: nn.Module) -> PriorResidualCalibration:
+    """The one :class:`PriorResidualCalibration` of a policy head (kept on the module like the selection
+    calibration)."""
+    cal = getattr(policy, PRIOR_CALIBRATION_ATTR, None)
+    if not isinstance(cal, PriorResidualCalibration):
+        cal = PriorResidualCalibration()
+        object.__setattr__(policy, PRIOR_CALIBRATION_ATTR, cal)
+    return cal
+
+
+def prior_residual_probs(prior: Tensor, cam_samples: Tensor, a_mask: Tensor, weight: float,
+                         temperature: float = 1.0) -> Tuple[Tensor, Dict[str, Any]]:
+    """[1, N] probabilities of rule ``backbone_prior`` before the floor:
+
+        p = mean_s softmax( (l + w * sd(l) * zc[s]) / T )        over the feasible candidates
+
+    ``prior`` [1, N] the backbone's log-preference l (nats), ``cam_samples`` [S, 1, N] CAM's score in each Thompson
+    sample, standardised per sample (zc), ``weight`` w from :meth:`PriorResidualCalibration.residual_weight` (units:
+    the backbone preference's own spread sd(l) per standard unit of CAM's score). With w = 0 this is exactly the
+    backbone's preference softmax(l / T); every candidate keeps a positive probability. Returns the probabilities and
+    the prior-only / CAM-standardised numbers used."""
+    neg = torch.full_like(prior, float("-inf"), dtype=torch.float64)
+    lp = torch.where(a_mask, prior.to(torch.float64), neg)
+    _, sd_l = _std_over(torch.where(a_mask, prior.to(torch.float64), torch.zeros_like(lp)), a_mask)
+    zc, _ = _std_over(cam_samples.to(torch.float64), a_mask)
+    T = max(float(temperature), 1e-6)
+    score = (lp.unsqueeze(0) + float(weight) * sd_l.unsqueeze(0) * zc) / T
+    score = torch.where(a_mask.unsqueeze(0), score, torch.full_like(score, float("-inf")))
+    p = torch.softmax(score, -1).mean(0)
+    p_prior = torch.softmax(torch.where(a_mask, lp / T, neg), -1)
+    return p, {"prior_only": p_prior, "cam_z_mean": zc.mean(0), "prior_spread": float(sd_l.reshape(-1)[0])}
+
+
 def imagined_preference(cont: Tensor, q_mean: Tensor, a_mask: Tensor) -> Tuple[Tensor, Tensor]:
     """What imagination adds to the one-step world model, in the units of the selection rule.
 
@@ -774,6 +899,8 @@ class DecisionMaker:
         self.experiments = experiments
         self.generator = torch.Generator().manual_seed(int(seed))
         self.calibration = selection_calibration(self.heads.policy)
+        self.prior_calibration = prior_calibration(self.heads.policy)       # rule backbone_prior (CB)
+        self.prior_temperature = 1.0
         tr = getattr(self.heads, "transition", None)
         self.imagination = imagination_calibration(tr) if tr is not None else ImaginationCalibration()
 
@@ -849,6 +976,7 @@ class DecisionMaker:
             lam_im = imagination_weight(im_coef)
             with_im = _tie_share(base + lam_im.view(S, 1, 1) * m_s[torch.arange(S) % P], a_mask)
             on = bool(getattr(self.cfg, "imagination_select", True))
+            scores_im = base + lam_im.view(S, 1, 1) * m_s[torch.arange(S) % P]
             diag["imagination"] = {
                 "enabled": on, "horizon": int(im["horizon"]), "particles": int(P),
                 "calibration": self.imagination.summary(im["horizon"]),
@@ -859,7 +987,44 @@ class DecisionMaker:
                 "with_probabilities": [float(x) for x in with_im[0]]}
             if on:
                 full = with_im
-        return full, {"diag": diag, "log_policy": lp}
+                base = scores_im
+        return full, {"diag": diag, "log_policy": lp, "scores": base}
+
+    def backbone_prior(self, sc: Dict[str, Any], evaluations: Sequence[Any]) -> Tuple[Tensor, Dict[str, Any]]:
+        """[1, N] probabilities of rule ``backbone_prior`` (before the floor) and what was used. The prior is
+        ``extras["prior_logp"]`` of each candidate (a candidate without one gets the lowest prior of the set: the
+        backbone did not express a preference for it); CAM's residual is the complete ``thompson_policy`` score of
+        :meth:`thompson_policy` (value samples, calibrated policy preference, calibrated imagination) and its weight
+        :meth:`PriorResidualCalibration.residual_weight`. Without any prior in the set the rule is
+        ``thompson_policy`` (recorded as ``fallback``)."""
+        a_mask = sc["a_mask"]
+        raw_cam, extra = self.thompson_policy(sc)
+        vals = [e.extras.get("prior_logp") for e in evaluations]
+        known = [float(v) for v, f in zip(vals, a_mask[0].tolist()) if f and isinstance(v, (int, float))
+                 and math.isfinite(float(v))]
+        if not known:
+            return raw_cam, {"diag": {**extra["diag"], "prior_residual": {"fallback": "no backbone prior in the "
+                                                                          "candidate set: thompson_policy"}},
+                             "log_policy": extra["log_policy"], "z_bb": None, "z_cam": None}
+        lo = min(known)
+        prior = torch.tensor([[float(v) if isinstance(v, (int, float)) and math.isfinite(float(v)) else lo
+                               for v in vals]], dtype=torch.float64)
+        w = self.prior_calibration.residual_weight()
+        T = float(getattr(self, "prior_temperature", 1.0))
+        p, info = prior_residual_probs(prior, extra["scores"], a_mask, w["weight"], T)
+        z_bb, _ = _std_over(torch.where(a_mask, prior, torch.zeros_like(prior)), a_mask)
+        z_cam = info["cam_z_mean"]
+        nov = [e.extras.get("novelty_logp") for e in evaluations]
+        diag = dict(extra["diag"])
+        diag["prior_residual"] = {
+            "weight": w, "temperature": T, "prior_spread": info["prior_spread"],
+            "prior_only_probabilities": [float(x) for x in info["prior_only"][0]],
+            "cam_only_probabilities": [float(x) for x in raw_cam[0]],
+            "share_tv": float(0.5 * (p - info["prior_only"]).abs().sum()),
+            "prior_logp": [float(x) for x in prior[0]],
+            "novelty_logp": [float(x) if isinstance(x, (int, float)) else None for x in nov],
+            "n_without_prior": sum(1 for v in vals if not isinstance(v, (int, float)))}
+        return p, {"diag": diag, "log_policy": extra["log_policy"], "z_bb": z_bb, "z_cam": z_cam}
 
     @staticmethod
     def _decision_id(evaluations: Sequence[Any]) -> str:
@@ -921,6 +1086,13 @@ class DecisionMaker:
             sc["selection"] = extra["diag"]
             sc["log_policy"] = extra["log_policy"]
             return p[0], sc
+        if mode == RULE_BACKBONE_PRIOR:
+            raw, extra = self.backbone_prior(sc, evaluations)
+            p = apply_floor(raw, sc["a_mask"], cfg.eps_floor)
+            sc["selection"] = extra["diag"]
+            sc["log_policy"] = extra["log_policy"]
+            sc["prior_z"] = (extra["z_bb"], extra["z_cam"])
+            return p[0], sc
         p = selection_probs(mode, a_mask=sc["a_mask"], logits=sc["logits"], q_mean=sc["q"], q_std=sc["sd"],
                             q_samples=sc["samples"], info_gain=sc["voi"], eps_floor=cfg.eps_floor,
                             temperature=cfg.temperature, ucb_c=cfg.ucb_c, ig_weight=cfg.ig_weight)
@@ -942,6 +1114,11 @@ class DecisionMaker:
                 im["preference_chosen"] = im["preference"][idx]
                 im["changed_choice_probability"] = float(im["with_probabilities"][idx] - im["without_probabilities"][idx])
                 sel["imagination"] = im
+            zz = sc.get("prior_z")
+            if zz is not None and zz[0] is not None and isinstance(sel.get("prior_residual"), dict):
+                pr = dict(sel["prior_residual"])
+                pr.update(z_bb_chosen=float(zz[0][0, idx]), z_cam_chosen=float(zz[1][0, idx]))
+                sel["prior_residual"] = pr
             extra = {"selection": {"rule": mode, **sel}}
         return self._decision(evaluations, idx, [float(x) for x in p], mode, sc, objective_id=objective_id,
                               decision_id=decision_id, ts=ts, extra_diag=extra, **fields)

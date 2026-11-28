@@ -64,7 +64,7 @@ from .predict.candidates import BackboneProposer
 from .predict.heads import attach_heads, canonical_query
 from .predict.imagination import is_imagined
 from .predict.planner import LatentPlanner
-from .predict.policy import RULES, DecisionMaker
+from .predict.policy import RULE_BACKBONE_PRIOR, RULES, DecisionMaker
 from .predict.predictor import Predictor
 from .predict.providers import default_providers
 from .predict.registry import ExperimentRegistry, PredictionRegistry, RegistryError
@@ -170,6 +170,20 @@ class AgentSettings:
     induce_max_steps: int = 12
     learning: bool = True                    # False: no weight / belief / reward update at all (controlled
                                              # experiments only: the "frozen" comparison arm)
+    # ---- CB (operator redirection 2026-11-28b: competent baseline, zero routine operator intervention, repetition) ----
+    prior_temperature: float = 1.0           # rule backbone_prior: temperature of the backbone's own preference
+    prior_kappa: float = 1.0                 # ... CAM's residual weight uses LCB = mean - kappa * sd of its coefficient
+    prior_max_tokens: int = 768              # argument tokens scored per candidate (longer ones are cut, counted)
+    novelty: bool = True                     # outcome-novelty factor of rule backbone_prior: the posterior predictive
+                                             # probability that executing an action again yields a result not
+                                             # observed after its earlier executions in this objective (Beta-Bernoulli
+                                             # per action, prior pooled over all of the agent's own repeats)
+    novelty_strength: float = 2.0            # pseudo-observations of the pooled prior
+    operator_requests: str = "passive"       # "passive" (redirection section 3): the operator-request tool is not in
+                                             # the decision loop's action space; refusals and unavailable capabilities
+                                             # are environmental observations and are recorded once each in the passive
+                                             # operator report (harness.operator_requests.PassiveReport), which nothing
+                                             # waits on; "interactive": the earlier behaviour (the tool is offered)
     # ---- checkpoint promotion (spec 10.3, 15.2) ----
     promotion: bool = True                   # CheckpointManager promotion gated on held-out validation + retention
     promote_every: int = 24                  # frequent updates between promotion attempts (and at objective ends)
@@ -188,6 +202,8 @@ class AgentSettings:
         s = cls(**sec)
         if s.selection_rule not in RULES or s.selection_rule == "randomized":
             raise ValueError(f"agent.selection_rule must be one of {[r for r in RULES if r != 'randomized']}")
+        if s.operator_requests not in ("passive", "interactive"):
+            raise ValueError("agent.operator_requests must be 'passive' or 'interactive'")
         return s
 
 
@@ -852,6 +868,8 @@ class CamLiveAgent:
                                    heads=self.heads)
         self.decider = DecisionMaker(self.model, cfg, heads=self.heads, clock=self.clock,
                                      experiments=self.experiments, seed=cfg.seed)
+        self.decider.prior_temperature = float(s.prior_temperature)
+        self.decider.prior_calibration.kappa = float(s.prior_kappa)
         self.planner = LatentPlanner(self.model, cfg, heads=self.heads)
         self.proposer = AgentProposer(self.model, k=s.proposer_k, max_new_tokens=s.proposer_max_new_tokens,
                                       temperature=s.proposer_temperature, per_tool=s.proposer_per_tool,
@@ -920,6 +938,12 @@ class CamLiveAgent:
         self.offer: Dict[str, Any] = {}                   # inclusion probabilities of the last offered set
         self.level_before: Dict[str, float] = {}         # exp id -> last signed objective reading before it
         self.attributing: set = set()                     # objectives whose environment attributes outcomes
+        # ---- CB: outcome novelty, backbone prior, passive operator report ----
+        self.novelty_hist: Dict[str, List[str]] = {}      # content key -> result signatures in this objective
+        self.novelty_pool: List[float] = [0.0, 0.0]       # [repeats with a novel result, repeats] over all objectives
+        self.prior_pending: List[str] = []                # exp ids decided under backbone_prior, awaiting progress
+        from .harness.operator_requests import PassiveReport
+        self.operator_report = PassiveReport(self.run_dir, now=lambda: float(self.clock.now()))
         # ---- checkpoint promotion (spec 10.3, 15.2) ----
         self.ckpts: Any = None
         self.retention_sets: Dict[str, List[str]] = {}    # family -> fixed record ids measured for forgetting
@@ -1057,6 +1081,7 @@ class CamLiveAgent:
         self.recent_obs.clear()
         self.active_goals = {}
         self.objective_ops, self.progress_mark, self.goal_level = [], 0, None
+        self.novelty_hist = {}                             # CB: per objective (the pooled prior carries over)
         goal = ExperienceItem(kind=ItemKind.GOAL, text=task.objective or "no assigned objective", ts=now,
                               ref=f"goal:{task.objective_id}", trust=Trust.OPERATOR,
                               quantities=[Quantity("goal.target", self._scale())])
@@ -1364,6 +1389,8 @@ class CamLiveAgent:
     # ============================================================================================ step 5
     def update_beliefs(self) -> Dict[str, Any]:
         out: Dict[str, Any] = {"n_outcomes": len(self.buffer)}
+        if self.settings.learning:
+            out["prior_calibration_added"] = self._refresh_prior_calibration()
         if self.buffer and not self.settings.learning:
             self.buffer = []
         if self.buffer:
@@ -1396,6 +1423,14 @@ class CamLiveAgent:
         s = self.settings
         now = float(self.clock.now())
         given = list(tools)
+        if s.operator_requests == "passive":
+            # CB (redirection section 3): asking the operator is not part of ordinary execution; what CAM cannot do
+            # is an environmental observation (the refusal it receives) and goes to the passive operator report
+            from .harness.operator_requests import REQUEST_TOOL
+            n0 = len(given)
+            given = [t for t in given if t.name != REQUEST_TOOL]
+            if len(given) != n0:
+                self.counters["operator_request_tool_withheld"] += 1
         tools = [t for t in given if t.available]
         for t in given:
             self.tool_meta[t.name] = (str(t.modality), str(t.side_effects))
@@ -1442,6 +1477,7 @@ class CamLiveAgent:
                 ptools = ptools[:s.proposer_tools]
             digest, memory, fit = self._fitted_digest(ptools)
             try:
+                prior_prompt = self.proposer.prompt(ptools, digest, self._goal_text(), s.proposer_k, memory=memory)
                 res = self.proposer.propose(ptools, digest, objective=self._goal_text(), latent=b, vocab=vocab,
                                             k=s.proposer_k, id_prefix=prefix, seed=self.rng.randrange(1 << 30),
                                             memory=memory)
@@ -1462,6 +1498,18 @@ class CamLiveAgent:
         cands = self._offer(backbone, pool, probs, k_max)
         if self._goal_free_active():
             cands = self._goal_free_candidates(b, cands)
+        self.last["prior"] = {}
+        if s.use_backbone and self._prior_rule() and cands:
+            # CB: the backbone's own preference over C_t, read from the prompt it proposed from (rule backbone_prior)
+            from .predict.candidates import action_prior_scores
+            t0 = time.perf_counter()
+            try:
+                sc = action_prior_scores(self.model, prior_prompt, cands, latent=b, max_tokens=s.prior_max_tokens)
+                self.last["prior"] = {a.action_id: x for a, x in zip(cands, sc)}
+            except Exception as e:  # noqa: BLE001 — without a prior the rule falls back to thompson_policy (recorded)
+                self.last["prior_error"] = f"{type(e).__name__}: {e}"
+                self.counters["prior_errors"] += 1
+            stats["prior_seconds"] = time.perf_counter() - t0
         by_prov: Dict[str, int] = {}
         for a in cands:
             for p in a.provenance.split("+"):
@@ -1872,6 +1920,97 @@ class CamLiveAgent:
                         v[key].append(x)
         return {k: vals[-24:] for k, vals in v.items()}
 
+    # ============================================================================================ CB helpers
+    def _prior_rule(self) -> bool:
+        return (self.settings.selection_rule == RULE_BACKBONE_PRIOR and not self._goal_free_active())
+
+    @staticmethod
+    def _novelty_key(a: ActionSpec) -> str:
+        from .predict.candidates import content_key
+        return content_key(a)
+
+    @staticmethod
+    def result_signature(result: ActionResult) -> str:
+        """What an execution produced, for the novelty factor: status, failure class and detail, and the text and
+        quantities of its observations, with volatile parts (times, ids, long numbers, timing decimals) removed. Two
+        executions with the same signature told the agent nothing new."""
+        from .harness.operator_requests import _VOLATILE
+        parts = [str(result.status), str(result.failure_class), str(result.failure_detail or "")]
+        for o in list(result.observations)[:3]:
+            parts.append(str(o.text or "")[:1500])
+            parts += [f"{q.name}={q.value}" for q in list(o.quantities)[:12]]
+        text = _VOLATILE.sub("#", "\n".join(parts))
+        return hashlib.sha256(" ".join(text.split()).encode("utf-8", "replace")).hexdigest()[:20]
+
+    def _novelty_prior(self) -> Tuple[float, float]:
+        """(a, b) of the pooled Beta prior of 'a repeated execution yields a novel result': mean (1 + novel) /
+        (2 + repeats) over every repeat the agent has made (all objectives), strength ``novelty_strength``."""
+        nov, rep = self.novelty_pool
+        m = (1.0 + nov) / (2.0 + rep)
+        k = max(1e-6, float(self.settings.novelty_strength))
+        return k * m, k * (1.0 - m)
+
+    def _novelty_logp(self, a: ActionSpec) -> float:
+        """log P(executing ``a`` again yields a result not observed after its earlier executions in this objective)
+        under the Beta-Bernoulli model (0 for an action not executed yet: its result has never been observed).
+        Generic: the same for every operation; learned from the agent's own repeats and what they returned."""
+        hist = self.novelty_hist.get(self._novelty_key(a))
+        if not hist:
+            return 0.0
+        rep = len(hist) - 1                                  # executions after the first
+        nov = len(set(hist)) - 1                             # ... that returned something not seen before
+        pa, pb = self._novelty_prior()
+        return math.log(max(1e-6, (pa + nov) / (pa + pb + rep)))
+
+    def _note_novelty(self, a: ActionSpec, result: ActionResult) -> None:
+        if result.status == ResultStatus.NEEDS_APPROVAL:
+            return                                       # not executed: nothing was observed
+        key = self._novelty_key(a)
+        sig = self.result_signature(result)
+        hist = self.novelty_hist.setdefault(key, [])
+        if hist:
+            self.novelty_pool[1] += 1.0
+            self.novelty_pool[0] += float(sig not in hist)
+        hist.append(sig)
+        if len(self.novelty_hist) > 4096:
+            self.novelty_hist.pop(next(iter(self.novelty_hist)))
+
+    def _report_limitation(self, decision: Decision, result: ActionResult) -> None:
+        """CB (redirection section 3): a refusal or a resource limit is recorded once in the passive operator
+        report; the agent does not wait for anything and the entry is never progress."""
+        if result.status == ResultStatus.OK or result.status == ResultStatus.NEEDS_APPROVAL:
+            return
+        if result.status != ResultStatus.DENIED and result.failure_class not in (
+                FailureClass.MISSING_PERMISSION, FailureClass.PLATFORM_RESTRICTION, FailureClass.RESOURCE_LIMIT):
+            return
+        rec = self.operator_report.add(decision.chosen.operation, str(result.failure_class),
+                                       str(result.failure_detail or ""), status=str(result.status),
+                                       action_id=decision.chosen.action_id, objective_id=decision.objective_id)
+        self.counters["operator_report_new" if rec.get("new") else "operator_report_repeat"] += 1
+
+    def _refresh_prior_calibration(self) -> int:
+        """Feed :class:`predict.policy.PriorResidualCalibration` with every decision taken under rule
+        ``backbone_prior`` whose verified progress became final (``reward.inner.verified_progress``)."""
+        if not self.prior_pending:
+            return 0
+        from .reward.inner import verified_progress
+        cal = self.decider.prior_calibration
+        n, keep = 0, []
+        for i, exp_id in enumerate(self.prior_pending):
+            rec = self.store.get(exp_id)
+            if rec is None:
+                continue
+            y = verified_progress(rec)
+            if y is None:
+                if len(self.prior_pending) - i <= 256:
+                    keep.append(exp_id)
+                continue
+            n += int(cal.observe_decision(exp_id, rec.decision, y))
+        self.prior_pending = keep
+        if n:
+            self.counters["prior_calibration_observations"] += n
+        return n
+
     def _goal_free_candidates(self, b: torch.Tensor, cands: List[ActionSpec]) -> List[ActionSpec]:
         for k in list(self.active_goals):                  # goals of an earlier proposal that never got a result
             self._abandon_goal(self.active_goals.pop(k))
@@ -1974,6 +2113,15 @@ class CamLiveAgent:
             evals = self.predictor.evaluate_candidates(
                 items, self._goal_text(), cands, queries=self._queries_for, decision_id=did, objective_id=objective,
                 deadline=self._deadline(), objective_scale=self._scale(), compute_voi=True, generator=self.gen)
+        prior = self.last.get("prior") or {}
+        for ev in evals:                                   # CB: inputs of rule backbone_prior (recorded always)
+            nov = self._novelty_logp(ev.action)
+            ev.extras["novelty_logp"] = nov
+            ev.extras["novelty_repeats"] = float(len(self.novelty_hist.get(self._novelty_key(ev.action), [])))
+            pr = prior.get(ev.action.action_id)
+            if pr is not None:
+                ev.extras["prior_raw"] = float(pr["prior"])
+                ev.extras["prior_logp"] = float(pr["prior"]) + (nov if self.settings.novelty else 0.0)
         imagined = None
         allowed = self.planner.controller.allowed() if self.settings.planner else 0
         if allowed >= 1:                                   # only where multi-step accuracy has been measured
@@ -2188,6 +2336,12 @@ class CamLiveAgent:
         if result.status != ResultStatus.OK:
             fc = self.failure_counts.setdefault(a.operation, {})
             fc[result.failure_class] = fc.get(result.failure_class, 0) + 1
+        if not replay:                                     # CB: novelty evidence, passive report, calibration
+            self._note_novelty(a, result)
+            if self.settings.operator_requests == "passive":
+                self._report_limitation(decision, result)
+            if decision.exploration == RULE_BACKBONE_PRIOR and exp_id not in self.prior_pending:
+                self.prior_pending = (self.prior_pending + [exp_id])[-1024:]
         for k in [k for k in self.active_goals if k != a.action_id]:      # proposed, not chosen
             self._abandon_goal(self.active_goals.pop(k))
         g = self.active_goals.get(a.action_id)
@@ -2804,7 +2958,10 @@ class CamLiveAgent:
             "induced": self.induced, "offer": self.offer, "retention_sets": self.retention_sets,
             "retention_ref": self.retention_ref, "frequent_since_promotion": self.frequent_since_promotion,
             "promotions": self.promotions, "level_before": self.level_before,
-            "attributing": sorted(self.attributing)})
+            "attributing": sorted(self.attributing),
+            "novelty_hist": self.novelty_hist, "novelty_pool": list(self.novelty_pool),
+            "prior_pending": self.prior_pending,
+            "prior_calibration": self.decider.prior_calibration.state_dict()})
 
     def _load_json_state(self, d: Dict[str, Any]) -> None:
         if not d:
@@ -2844,6 +3001,14 @@ class CamLiveAgent:
         self.promotions = list(d.get("promotions") or [])
         self.level_before = {k: float(v) for k, v in (d.get("level_before") or {}).items()}
         self.attributing = set(d.get("attributing") or [])
+        # CB (absent in earlier checkpoints: fresh, reported by restore_report's caller as defaults)
+        self.novelty_hist = {k: list(v) for k, v in (d.get("novelty_hist") or {}).items()}
+        self.novelty_pool = [float(x) for x in (d.get("novelty_pool") or [0.0, 0.0])][:2]
+        self.prior_pending = list(d.get("prior_pending") or [])
+        if d.get("prior_calibration"):
+            self.decider.prior_calibration.load_state_dict(d["prior_calibration"])
+        else:
+            self.counters["prior_calibration_fresh_on_load"] += 1
 
     def _meta_batches(self) -> Dict[str, Any]:
         """The support latents each policy-update event cached when it happened. ``MetaLearner.state_dict`` leaves

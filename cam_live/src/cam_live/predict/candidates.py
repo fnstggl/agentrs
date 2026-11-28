@@ -967,3 +967,106 @@ class ProposalLearningProvider:
         proxy = sum(1 for i, _ in rows if not self.decision_prompt(batch.records[i]))
         return loss, {"n_rows": float(len(rows)), "nll_per_word": float(nll.detach().mean()),
                       "mean_advantage": float(w.mean()), "proxy_rows": float(proxy)}
+
+
+# ----------------------------------------------------------------------------------------------------------------
+# CB (operator redirection 2026-11-28b, section 2): the pretrained backbone's own preference over a candidate set,
+# the prior policy that CAM's learned value corrects (``predict.policy`` rule ``backbone_prior``)
+# ----------------------------------------------------------------------------------------------------------------
+def prior_pieces(a: ActionSpec) -> Tuple[str, str]:
+    """(head, tail) of an action in the proposer's output format (:func:`proposal_line` without ``expected``):
+    ``head`` is the choice of what to do (``{"operation": <name>, "arguments":`` — for a program ``{"steps":``),
+    ``tail`` the rest of the object without its closing brace (the arguments / steps), so the score does not depend
+    on which optional fields the output format admits after them."""
+    if a.steps:
+        obj: Dict[str, Any] = {"steps": [{"operation": s.operation, "arguments": s.arguments} for s in a.steps]}
+        key = '"steps":'
+    else:
+        obj = {"operation": a.operation, "arguments": a.arguments}
+        key = '"arguments":'
+    line = json.dumps(obj, default=str, ensure_ascii=False)
+    cut = line.index(key) + len(key)
+    return line[:cut], line[cut:-1]
+
+
+def _common_prefix(a: Sequence[int], b: Sequence[int]) -> int:
+    n = 0
+    for x, y in zip(a, b):
+        if x != y:
+            break
+        n += 1
+    return n
+
+
+def action_prior_scores(model: Any, prompt: str, actions: Sequence[ActionSpec], *, latent: Any = None,
+                        max_tokens: int = 768) -> List[Dict[str, float]]:
+    """The backbone's own preference for each candidate as the next action, read from the prompt it proposes from:
+
+        head_lp   log p(head | prompt)                      the choice of operation (a sequence probability)
+        tail_lp   log p(tail | prompt, head)                its arguments
+        n_tail    tokens of the tail
+        prior     head_lp + tail_lp / max(1, n_tail)        operation probability x geometric-mean token
+                                                            probability of the arguments
+
+    The length normalisation of the arguments is an engineering choice (a free-text argument the generator itself
+    wrote is one of very many equally good strings; its total probability says nothing about the choice): it is the
+    same for every tool and argument. With ``latent`` the scores are read through the bridge exactly as generation is
+    conditioned (``model.generate(..., latent=b)``); LoRA is part of the backbone, so the adapted generator — which
+    proposal learning trains on the same ``proposal_line`` targets — is what is read.
+
+    A pretrained backbone is scored with one forward over the prompt (key / value cache kept) and one short forward
+    per candidate continuation (the cache cropped back after each); other backbones through
+    ``model.generation_logprob`` (sum of the head and of head + tail). Tokens: head and head + tail are encoded
+    jointly; the split is their common token prefix. Tails longer than ``max_tokens`` are cut (counted)."""
+    import torch
+    if not actions:
+        return []
+    bb = getattr(model, "backbone", None)
+    enc = getattr(bb, "_encode", None)
+    pieces = [prior_pieces(a) for a in actions]
+    out: List[Dict[str, float]] = []
+    cached = bool(getattr(bb, "pretrained", False)) and all(
+        hasattr(bb, k) for k in ("_run", "_prompt_ids", "_bridged", "_token_logprob", "bridge"))
+    if cached and callable(enc):
+        with torch.no_grad():
+            bb.sync_caches()
+            P = bb._prompt_ids(prompt)
+            dev = bb.device
+            mem = None if latent is None else bb.bridge.memory(latent.to(dev))
+            with bb._bridged(mem):
+                ids = torch.tensor([P], dtype=torch.long, device=dev)
+                h, o = bb._run(input_ids=ids, attention_mask=torch.ones_like(ids), use_cache=True)
+                cache = getattr(o, "past_key_values", None)
+                if cache is None:
+                    cache = getattr(o, "cache", None)
+                last = h[:, -1]
+                L = len(P)
+                for head, tail in pieces:
+                    h_ids = enc(head)
+                    full = enc(head + tail)
+                    k = max(1, _common_prefix(h_ids, full))
+                    cut = len(full) > k + max_tokens
+                    full = full[:k + max_tokens]
+                    c = torch.tensor([full], dtype=torch.long, device=dev)
+                    att = torch.ones(1, L + len(full), dtype=torch.long, device=dev)
+                    h2, _ = bb._run(input_ids=c, attention_mask=att, use_cache=True, **{bb._cache_kw: cache})
+                    cache.crop(L)
+                    hs = torch.cat([last, h2[0, :-1]], 0)
+                    lp = bb._token_logprob(hs, c[0]).to(torch.float64)
+                    hl, tl = float(lp[:k].sum()), float(lp[k:].sum())
+                    nt = len(full) - k
+                    out.append({"head_lp": hl, "tail_lp": tl, "n_head": float(k), "n_tail": float(nt),
+                                "truncated": float(cut), "prior": hl + tl / max(1, nt)})
+            del cache
+        return out
+    prompts = [prompt] * (2 * len(pieces))
+    comps = [x for head, tail in pieces for x in (head, head + tail)]
+    lat = None if latent is None else latent.reshape(1, -1).repeat(len(prompts), 1)
+    with torch.no_grad():
+        lp = model.generation_logprob(prompts, comps, latent=lat).to(torch.float64).cpu()
+    for i, (head, tail) in enumerate(pieces):
+        hl, fl = float(lp[2 * i]), float(lp[2 * i + 1])
+        nt = max(0, len(enc(head + tail)) - len(enc(head))) if callable(enc) else len(tail.split())
+        out.append({"head_lp": hl, "tail_lp": fl - hl, "n_head": float(len(enc(head)) if callable(enc) else 1),
+                    "n_tail": float(nt), "truncated": 0.0, "prior": hl + (fl - hl) / max(1, nt)})
+    return out

@@ -28,6 +28,13 @@ from typing import Any, Dict, List, Optional
 #: ``verification``: a step only a person may take (a human-verification challenge, an e-mail or phone confirmation,
 #: an identity check) -- CAM never answers those itself (hard constraint X-HUMAN-VERIFICATION)
 KINDS = ("capability", "permission", "credential", "resource", "information", "decision", "account", "verification")
+#: the tool through which the learner records a request (``harness/internal.py``); under the autonomy profile
+#: (``agent.operator_requests = "passive"``, operator redirection 2026-11-28b section 3) it is not part of the decision
+#: loop's action space
+REQUEST_TOOL = "internal.request_operator"
+#: the passive operator-visible report of exceptional resource limitations (CB): written once per distinct limitation,
+#: read by the operator only (``... report``), never by the learner, never waited on, never counted as progress
+REPORT_FILE = "operator_report.jsonl"
 STATUSES = ("open", "granted", "denied", "answered", "withdrawn")
 FILE = "operator_requests.jsonl"
 
@@ -114,6 +121,67 @@ class OperatorRequests:
             return dict(cur, **upd)
 
 
+_VOLATILE = re.compile(r"\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?Z?|\b[0-9a-f]{12,}\b|\d{5,}|\d+\.\d{3,}")
+
+
+def limitation_key(operation: str, failure_class: str, detail: str) -> str:
+    """Identity of a limitation: the operation, the failure class and the detail with volatile parts (times, ids,
+    long numbers, retry-after seconds) removed, lower-cased and whitespace-collapsed."""
+    d = _VOLATILE.sub("#", str(detail or "").lower())
+    d = re.sub(r"\bin \d+ s\b", "in # s", d)
+    return f"{operation}|{failure_class}|{' '.join(d.split())[:300]}"
+
+
+class PassiveReport:
+    """Append-only, operator-visible record of exceptional resource limitations the learner met (operator
+    redirection 2026-11-28b section 3: "Exceptional resource limitations may be recorded in a passive operator-visible
+    report, without making operator interaction a normal dependency"). One entry per distinct limitation
+    (:func:`limitation_key`); a repeated limitation only increments its count (a revision row ``{"key", "count",
+    "last_seen"}``). Nothing is sent anywhere, nothing waits on it, nothing reads it back into the learner, and it is
+    never progress. ``python -m cam_live.harness.operator_requests --run-dir R report`` lists it."""
+
+    def __init__(self, directory: str, now: Any = time.time):
+        self.dir, self.now = os.path.abspath(directory), now
+        self.path = os.path.join(self.dir, REPORT_FILE)
+        self._lock = threading.Lock()
+        self._counts: Optional[Dict[str, int]] = None
+
+    def rows(self) -> List[Dict[str, Any]]:
+        """Latest state of every entry, oldest first."""
+        latest: Dict[str, Dict[str, Any]] = {}
+        try:
+            with open(self.path) as f:
+                for x in f:
+                    if x.strip():
+                        r = json.loads(x)
+                        latest[r["key"]] = dict(latest.get(r["key"], {}), **r)
+        except (OSError, ValueError):
+            pass
+        return sorted(latest.values(), key=lambda r: r.get("first_seen", 0.0))
+
+    def add(self, operation: str, failure_class: str, detail: str, *, status: str = "", action_id: str = "",
+            objective_id: str = "") -> Dict[str, Any]:
+        """Record one occurrence; returns the entry with ``new`` (True only for a first occurrence)."""
+        key = limitation_key(operation, failure_class, detail)
+        with self._lock:
+            if self._counts is None:
+                self._counts = {r["key"]: int(r.get("count", 1)) for r in self.rows()}
+            n = self._counts.get(key, 0) + 1
+            self._counts[key] = n
+            t = float(self.now())
+            rec: Dict[str, Any] = ({"key": key, "operation": operation, "failure_class": failure_class,
+                                    "detail": str(detail or "")[:600], "status": status, "first_seen": t,
+                                    "last_seen": t, "count": 1, "action_id": action_id, "objective_id": objective_id}
+                                   if n == 1 else {"key": key, "count": n, "last_seen": t})
+            try:
+                os.makedirs(self.dir, exist_ok=True)
+                with open(self.path, "a") as f:
+                    f.write(json.dumps(rec, sort_keys=True) + "\n")
+            except OSError as e:                     # a report is an aid: its failure never stops the learner
+                return {"key": key, "new": n == 1, "error": f"{type(e).__name__}: {e}"}
+            return dict(rec, new=n == 1)
+
+
 def find_file(run_dir: str) -> str:
     """The request file of a run: the executor's state directory in separated mode, else the run directory."""
     R = os.path.abspath(run_dir)
@@ -126,11 +194,14 @@ def find_file(run_dir: str) -> str:
 def main(argv: Optional[List[str]] = None) -> int:
     ap = argparse.ArgumentParser(prog="cam_live.harness.operator_requests")
     ap.add_argument("--run-dir", required=True)
-    ap.add_argument("command", choices=["list", "grant", "deny", "answer"])
+    ap.add_argument("command", choices=["list", "grant", "deny", "answer", "report"])
     ap.add_argument("request_id", nargs="?", default="")
     ap.add_argument("--note", default="")
     ap.add_argument("--all", action="store_true")
     a = ap.parse_args(argv)
+    if a.command == "report":                      # the passive report (CB): what CAM could not do, once each
+        print(json.dumps(PassiveReport(os.path.abspath(a.run_dir)).rows(), indent=1, sort_keys=True))
+        return 0
     reqs = OperatorRequests(find_file(a.run_dir))
     if a.command == "list":
         rows = reqs.all() if a.all else reqs.open_requests()
