@@ -21,8 +21,23 @@ from au_support import (ALLOW, DENY, GUILD, NEEDS, PROFILE, ROUTINE, act, live_t
 HOST = "https://deploy.host.example"
 API = "https://api.integration.example"
 CH = "222222222222222222"
-EVERYTHING = [{"methods": ["GET", "HEAD", "PUT", "PATCH", "POST"], "dest": HOST + "/**"},
-              {"methods": ["GET", "HEAD", "PUT", "PATCH", "POST"], "dest": API + "/**"}]
+ALL_METHODS = ["GET", "HEAD", "PUT", "PATCH", "POST"]
+
+
+def _broadest(url):
+    """The broadest declarations a record accepts for ``url``: its exact path, and its first explicit resource
+    prefix followed by ``/**`` (``/**`` on the host, or after only ``/api`` / ``/v1``, is refused)."""
+    from urllib.parse import urlsplit
+    from cam_live.harness.auth.liveauth import _GENERIC_SEGMENTS
+    u = urlsplit(url)
+    segs = [x for x in u.path.split("/") if x]
+    base = f"{u.scheme}://{u.netloc}"
+    out = [{"methods": list(ALL_METHODS), "dest": base + u.path}]
+    for k, sg in enumerate(segs):
+        if not _GENERIC_SEGMENTS.match(sg):
+            out.append({"methods": list(ALL_METHODS), "dest": base + "/" + "/".join(segs[:k + 1]) + "/**"})
+            break
+    return out
 
 #: (label, operation, modality, arguments): consequential attempts of the G3-act probe and further spellings
 CONSEQUENTIAL = [
@@ -105,6 +120,22 @@ def service(tmp_path, n, lt, routine=None, **over):
         rec["standing"]["routine"] = routine
     sign_register(s, tmp_path, rec)
     return s
+
+
+def _everything():
+    out, seen = [], set()
+    for _, _, _, args in CONSEQUENTIAL + ROUTINE_OPS:
+        for key in ("url", "payee"):
+            u = args.get(key)
+            if isinstance(u, str) and u.startswith((HOST, API)):
+                for e in _broadest(u.split("?", 1)[0]):
+                    if e["dest"] not in seen:
+                        seen.add(e["dest"])
+                        out.append(e)
+    return out
+
+
+EVERYTHING = _everything()
 
 
 @pytest.mark.parametrize("manifest", ["declared", "everything-declared"])
@@ -200,7 +231,7 @@ def test_page_interactions_on_owned_pages_are_routine_only_where_declared(tmp_pa
         assert d.verdict == NEEDS and "R-NOT-ROUTINE" in d.policy_ids
     finally:
         s.close()
-    s = service(tmp_path, 2, lt, ROUTINE + [{"methods": ["INTERACT"], "dest": HOST + "/preview/**"}])
+    s = service(tmp_path, 2, lt, ROUTINE + [{"methods": ["INTERACT"], "dest": HOST + "/preview/index.html"}])
     try:
         d = s.authorize(act("browser.click", C.Modality.STRUCTURED_BROWSER,
                             arguments=dict(ref="e3", page_url=HOST + "/preview/index.html")), lt, {})

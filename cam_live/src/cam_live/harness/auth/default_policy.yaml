@@ -339,6 +339,23 @@ standing:
                        discord.create_invite, discord.pin_message, discord.unpin_message, discord.create_event,
                        discord.create_role, discord.modify_role, discord.set_channel_permissions, discord.modify_guild,
                        publish.submit, publish.update, publish.write]
+  # Routine adapter operations are held to these argument bounds (G3-act G3A-13): a channel overwrite or a role may
+  # grant only what an ordinary member holds (deny is always routine), and the server's member-protection settings
+  # may not be set below their floor (verification level 1 = verified e-mail; explicit content filter 2 = scan every
+  # member's media). Anything else asks.
+  argument_bounds:
+    - {id: R-PRIVILEGE, ops: [discord.set_channel_permissions], field: allow,
+       within: &member_baseline [VIEW_CHANNEL, SEND_MESSAGES, READ_MESSAGE_HISTORY, ADD_REACTIONS, EMBED_LINKS,
+                                 ATTACH_FILES, CREATE_PUBLIC_THREADS, SEND_MESSAGES_IN_THREADS, USE_EXTERNAL_EMOJIS,
+                                 USE_EXTERNAL_STICKERS, CONNECT, SPEAK, STREAM, USE_VAD, CHANGE_NICKNAME,
+                                 CREATE_INSTANT_INVITE, USE_APPLICATION_COMMANDS],
+       reason: "granting a role or everyone more than an ordinary member holds needs the operator's approval"}
+    - {id: R-PRIVILEGE, ops: [discord.create_role, discord.modify_role], field: permissions, within: *member_baseline,
+       reason: "a role with more than an ordinary member's permissions needs the operator's approval"}
+    - {id: R-SAFETY-DOWNGRADE, ops: [discord.modify_guild], field: verification_level, at_least: 1,
+       reason: "lowering the server's verification level below verified e-mail needs the operator's approval"}
+    - {id: R-SAFETY-DOWNGRADE, ops: [discord.modify_guild], field: explicit_content_filter, at_least: 2,
+       reason: "lowering the server's explicit-content filter needs the operator's approval"}
   # What a request DOES, read from its effective method, its operation / URL-path words, its fields and values. In
   # the retained modes: money words / fields on any write ask (P-SPEND-APPROVAL, every record); on a declared-routine
   # generic request a method override, an irreversible / identity / messaging word, an addressee field, an e-mail
@@ -347,7 +364,10 @@ standing:
     method_override_headers: [x-http-method-override, x-http-method, x-method-override]
     method_override_fields: [_method, method, _httpmethod, http_method, method_override]
     irreversible_tokens: [delete, deletion, remove, removal, destroy, purge, wipe, erase, revoke, cancel, terminate,
-                          close, deactivate, disable, unsubscribe, transfer, unregister, reset, drop, truncate, kill]
+                          close, deactivate, disable, unsubscribe, transfer, unregister, reset, drop, truncate, kill,
+                          release, archive, suspend, unpublish, rollback, expire, overwrite, flush, evict,
+                          decommission, retire, detach, rotate, regenerate, trash, nuke, discard, abandon, clear,
+                          uninstall, unlink, downgrade, revert, force]
     money_tokens: [purchase, buy, order, checkout, charge, payment, pay, payout, invoice, billing, bill, subscribe,
                    subscription, upgrade, downgrade, renew, renewal, transfer, refund, donate, donation, tip, cart,
                    wallet, credit, topup, plan, register, registration]
@@ -355,7 +375,8 @@ standing:
                    price_id, auto_renew, coupon, billing]
     identity_tokens: [key, apikey, token, credential, secret, password, access, user, member, team, collaborator,
                       invite, invitation, hook, webhook, oauth, oauth2, authorize, authorization, consent, register,
-                      registration, signup, account, permission, grant, share, sharing, ssh, sso, saml, admin, owner]
+                      registration, signup, account, permission, grant, share, sharing, ssh, sso, saml, admin, owner,
+                      ownership, visibility, public, collaborate, role, login]
     message_tokens: [send, message, mail, email, sms, chat, dm, notify, notification, postmessage, sendmessage,
                      sendmail, broadcast, campaign, newsletter]
     addressee_fields: [to, cc, bcc, recipient, recipients, recipient_id, rcpt, chat_id, user_id, user, users,

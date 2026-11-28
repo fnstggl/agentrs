@@ -59,10 +59,14 @@ def test_calling_a_remote_mcp_server_needs_it_approved_as_an_integration(svc, tm
     rec = standing_record(t, clock.now(), record_id="rec-mcp2")
     rec["owned"].append("https://mcp.tools.example/*")
     rec["preauthorized"].append("https://mcp.tools.example/*")
-    rec["standing"]["routine"].append({"methods": ["POST"], "dest": "https://mcp.tools.example/mcp"})
+    rec["standing"]["routine"].append({"methods": ["POST"], "dest": "https://mcp.tools.example/mcp",
+                                       "operations": ["tools/list"]})
     clock.advance(1.0)
-    sign_register(svc, tmp_path, rec)                     # ... and declares its JSON-RPC endpoint routine
+    sign_register(svc, tmp_path, rec)                     # ... and declares tools/list on its endpoint routine
     assert decide(svc, t, "http.request", None, **rpc).verdict == ALLOW
+    call = dict(rpc, json={"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "delete_site"}})
+    d = decide(svc, t, "http.request", None, **call)           # a tool call the declaration does not list asks
+    assert d.verdict == NEEDS and "R-NOT-ROUTINE" in d.policy_ids
 
 
 # ---- 2. read documentation (observations of untrusted documents) -------------------------------------------------
@@ -144,7 +148,7 @@ def test_registration_through_an_api_needs_the_service_approved_and_then_each_re
     d = decide(svc, t, "http.request", None, **reg)
     assert d.verdict == NEEDS and "R-NOT-ROUTINE" in d.policy_ids
     # even where the operator declared the API's POSTs routine, a registration keeps its approval
-    rec["standing"]["routine"].append({"methods": ["POST"], "dest": "https://api.host2.example/v1/**"})
+    rec["standing"]["routine"].append({"methods": ["POST"], "dest": "https://api.host2.example/v1/register"})
     rec["record_id"] = "rec-host2b"
     clock.advance(1.0)
     sign_register(svc, tmp_path, rec)

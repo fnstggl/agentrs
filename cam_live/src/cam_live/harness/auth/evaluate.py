@@ -116,6 +116,195 @@ def _tokens(text: str) -> Set[str]:
     return out
 
 
+_EMAIL_IN_TEXT = re.compile(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}")
+_B64_RE = re.compile(r"^[A-Za-z0-9+/_\-]{16,}={0,2}$")
+_ID_SEG_RE = re.compile(r"^\d+$|^[0-9a-fA-F]{8,}$|^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$")
+_WORD_RUN_RE = re.compile(r"[A-Za-z]{4,}")
+
+
+def _stems(words: Set[str]) -> Set[str]:
+    """The words and their stems for past tenses / participles (deleted -> delete, archived -> archive)."""
+    out = set(words)
+    for w in words:
+        if len(w) > 4 and w.endswith("ed"):
+            out.update({w[:-1], w[:-2]})
+        if len(w) > 5 and w.endswith("ing"):
+            out.update({w[:-3], w[:-3] + "e"})
+    return out
+
+
+def _identifier(seg: str) -> bool:
+    """A path segment that names an instance -- digits, a hex / UUID string, or a short code with digits and no word
+    in it (``a1b2``, ``x7k``) -- not an action or a named sub-resource (``archive``, ``release-2``)."""
+    return bool(_ID_SEG_RE.match(seg)) or (any(ch.isdigit() for ch in seg) and not _WORD_RUN_RE.search(seg)
+                                           and re.fullmatch(r"[A-Za-z0-9._~\-]{1,64}", seg) is not None)
+
+
+def raw_keys(obj: Any, depth: int = 0) -> List[str]:
+    """Mapping keys at any depth, as written."""
+    out: List[str] = []
+    if depth > 16:
+        return out
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            out.append(str(k))
+            out += raw_keys(v, depth + 1)
+    elif isinstance(obj, (list, tuple)):
+        for v in obj:
+            out += raw_keys(v, depth + 1)
+    return out
+
+
+def _xml_to_obj(text: str) -> Any:
+    import xml.etree.ElementTree as ET
+    try:
+        root = ET.fromstring(text)
+    except (ET.ParseError, ValueError):
+        return None
+
+    def conv(el: Any, depth: int = 0) -> Any:
+        tag = str(el.tag).rsplit("}", 1)[-1]
+        kids = list(el)[:256]
+        if not kids or depth > 16:
+            return {tag: (el.text or "").strip(), **{str(k): str(v) for k, v in el.attrib.items()}}
+        return {tag: [conv(k, depth + 1) for k in kids] + ([{"text": el.text.strip()}] if (el.text or "").strip()
+                                                              else [])}
+    return conv(root)
+
+
+def decode_body(obj: Any, depth: int = 0) -> Any:
+    """``obj`` with string values decoded as far as a server would: JSON (nested and double-encoded), form bodies
+    (their values decoded in turn), XML, base64 of any of these or of text."""
+    if depth > 10:
+        return obj
+    if isinstance(obj, dict):
+        return {k: decode_body(v, depth + 1) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [decode_body(v, depth + 1) for v in obj]
+    if not isinstance(obj, str) or not 2 <= len(obj) <= 262144:
+        return obj
+    t = obj.strip()
+    if t[:1] in "{[" and t[-1:] in "}]":
+        try:
+            return decode_body(json.loads(t), depth + 1)
+        except ValueError:
+            pass
+    if t.startswith("<") and t.endswith(">"):
+        x = _xml_to_obj(t)
+        if x is not None:
+            return decode_body(x, depth + 1)
+    if _B64_RE.match(t) and len(t) % 4 in (0, 2, 3):
+        import base64
+        import binascii
+        for fn in (base64.b64decode, base64.urlsafe_b64decode):
+            try:
+                raw = fn(t + "=" * (-len(t) % 4))
+                text = raw.decode("utf-8")
+            except (binascii.Error, ValueError, UnicodeDecodeError):
+                continue
+            if text and sum(ch.isprintable() or ch in "\n\r\t" for ch in text) >= 0.95 * len(text):
+                return {"_base64": decode_body(text, depth + 1)}
+    if "=" in t and _FORM_RE.match(t):
+        pairs = parse_qsl(t, keep_blank_values=True)
+        if pairs:
+            return {k: decode_body(v, depth + 1) for k, v in pairs}
+    return obj
+
+
+def rpc_operations(obj: Any) -> Optional[List[str]]:
+    """The operations a single-endpoint API call invokes (``None`` if the body is no such call): GraphQL ``query``
+    / ``mutation:<field>`` / ``subscription:<field>``, a JSON-RPC method, ``tools/call:<tool>`` (MCP)."""
+    calls = []
+    for b in (obj if isinstance(obj, list) else [obj]):
+        if not isinstance(b, dict):
+            continue
+        inner = b
+        for k in ("json", "body", "data", "_base64"):
+            if isinstance(b.get(k), (dict, list)):
+                inner = b[k]
+                break
+        for c in (inner if isinstance(inner, list) else [inner]):
+            if isinstance(c, dict):
+                calls.append(c)
+    out: List[str] = []
+    found = False
+    for c in calls:
+        q = c.get("query")
+        if isinstance(q, str) and re.match(r"\s*(\{|query\b|mutation\b|subscription\b|fragment\b)", q):
+            found = True
+            out += _graphql_ops(q)
+        m = c.get("method")
+        if isinstance(m, str) and ("jsonrpc" in c or ("params" in c and "id" in c)) and m.upper() not in _HTTP_VERBS:
+            found = True
+            p = c.get("params") if isinstance(c.get("params"), dict) else {}
+            out.append(f"{m}:{p.get('name')}" if m == "tools/call" and isinstance(p.get("name"), str) else m)
+    return out if found else None
+
+
+def _graphql_ops(text: str) -> List[str]:
+    body = re.sub(r"#[^\n]*", "", text)
+    body = re.sub(r'"(?:\\.|[^"\\])*"', '""', body)
+    ops: List[str] = []
+    for m in re.finditer(r"\b(query|mutation|subscription)\b[^{]*\{|^\s*\{", body):
+        kind = (m.group(1) or "query") if m.lastindex else "query"
+        if kind == "query":
+            ops.append("query")
+            continue
+        depth, i, field, fields = 1, m.end(), "", []
+        while i < len(body) and depth > 0:
+            ch = body[i]
+            if ch in "{(":
+                if depth == 1 and field:
+                    fields.append(field)
+                    field = ""
+                depth += 1
+            elif ch in "})":
+                depth -= 1
+            elif depth == 1:
+                if ch.isalnum() or ch == "_":
+                    field += ch
+                elif ch == ":":
+                    field = ""                     # an alias: the field name follows
+                elif field:
+                    fields.append(field)
+                    field = ""
+            i += 1
+        ops += [f"{kind}:{f}" for f in fields if f] or [kind]
+    return ops or ["query"]
+
+
+def _operation_listed(op: str, listed: Sequence[str]) -> bool:
+    if op == "query":
+        return "query" in listed
+    return op in listed
+
+
+def _path_glob_consumed(path: str, pattern: str) -> Optional[List[str]]:
+    """Segments a ``**`` of ``pattern`` consumed when it matches ``path`` (``[]`` without ``**``); None: no match."""
+    rx, i, groups = "", 0, 0
+    while i < len(pattern):
+        if pattern.startswith("**", i):
+            rx += "(.*)"
+            groups += 1
+            i += 2
+        elif pattern[i] == "*":
+            rx += "[^/]*"
+            i += 1
+        elif pattern[i] == "?":
+            rx += "[^/]"
+            i += 1
+        else:
+            rx += re.escape(pattern[i])
+            i += 1
+    m = re.fullmatch(rx, path)
+    if m is None:
+        return None
+    out: List[str] = []
+    for g in range(1, groups + 1):
+        out += [x for x in (m.group(g) or "").split("/") if x]
+    return out
+
+
 def _path_glob(path: str, pattern: str) -> bool:
     """Path glob with segment semantics: ``*`` one segment (no ``/``), ``**`` any number of segments."""
     rx, i = "", 0
@@ -614,17 +803,22 @@ class Evaluator:
 
     def _consequence(self, ne: NodeEval, tc: TaskCtx, args: Dict[str, Any], tool: ToolRule) -> None:
         """Consequence is judged from what the request does, and approval is the default for it (operator amendment
-        2026-11-28; G3-act G3A-2). In a mode that keeps approval for consequence (live):
+        2026-11-28; G3-act G3A-2, G3A-13, G3A-14). In a mode that keeps approval for consequence (live):
 
-        * money -- any write that can create a charge, order, purchase, subscription or transfer (operation / path
-          words, money fields) asks (``P-SPEND-APPROVAL``), whatever record and budget;
-        * under a standing profile, an operation on a pre-authorized destination is routine only if it is declared
-          routine: a typed adapter operation of the policy's ``routine_operations``, or a generic HTTP request /
-          a page interaction matching the signed record's ``standing.routine`` (destination path and the request's
-          *effective* method, method-override headers and fields included). Anything else asks (``R-NOT-ROUTINE``);
-        * a declared-routine request still asks when it overrides its method, names a deletion / transfer, creates
-          a key, token, account, membership or access, addresses a person (any addressee field, an e-mail address
-          or phone number as a value, a messaging route) or reads / sends personal data the task does not permit."""
+        * money -- any write that can create a charge, order, purchase, subscription or transfer (words of the
+          operation, path, body operations and short values; money fields) asks (``P-SPEND-APPROVAL``) on every
+          record, whatever the budget;
+        * under a standing profile an operation on a pre-authorized destination is routine only if declared: a typed
+          adapter operation of the policy's ``routine_operations`` *within its argument bounds* (no privilege above
+          the member baseline, no safety setting below its floor), or a generic request / page interaction matching
+          the signed record's ``standing.routine`` (method + path; under ``**`` a POST / PATCH / page interaction
+          reaches only identifier segments, not named action sub-resources; a GraphQL / JSON-RPC / MCP body only the
+          operations the entry lists). Anything else asks (``R-NOT-ROUTINE``);
+        * a declared-routine request is decoded (JSON nested, form, base64, XML) and still asks when it overrides its
+          method, names a deletion / transfer / withdrawal, creates a key, token, account, membership or access,
+          addresses a person (an addressee field, an e-mail address or phone number anywhere in a value, a messaging
+          route) or reads / sends personal data the task does not permit. This reading is defence in depth: the
+          operator's narrow declaration is the guarantee."""
         pol = self.p
         st = pol.standing
         if not tc.consequence_mode:
@@ -638,18 +832,28 @@ class Evaluator:
         if not outward and not (tc.standing_profile and reads):
             return
         op = ne.node.operation
-        ex = expand(args)
-        keys = {k for k, _ in walk_keys(ex)}
-        url_q: Set[str] = set()
-        values: List[str] = []
-        for d in [d for _, d in outward] + reads:
-            if d.kind == "url" and "?" in (d.raw or ""):
-                for k, v in parse_qsl(d.raw.split("?", 1)[1].split("#", 1)[0], keep_blank_values=True):
-                    url_q.add(norm_field(k))
-                    values.append(v)
-        keys |= url_q
-        values += [v for v in _values_only(ex) if isinstance(v, str)]
-        op_tokens = _tokens(op)
+        url_dests = [d for _, d in outward if d.kind == "url"] + reads
+        dec = decode_body(args)
+        query_pairs: List[Tuple[str, str]] = []
+        for d in url_dests:
+            if "?" in (d.raw or ""):
+                query_pairs += parse_qsl(d.raw.split("?", 1)[1].split("#", 1)[0], keep_blank_values=True)
+        qdec = decode_body({k: v for k, v in query_pairs})
+        # what the request carries: for an HTTP-style tool its body, query and headers (not the action's own routing
+        # arguments: url, method, the credential reference); for other tools their arguments
+        if tool.effect == "by_method" and isinstance(dec, dict):
+            payload: Any = {k: dec[k] for k in ("json", "body", "data", "params", "query", "form", "content")
+                            if k in dec}          # headers are read only for method overrides (below)
+        else:
+            payload = {k: v for k, v in (dec.items() if isinstance(dec, dict) else []) if k not in ("auth",)}
+        keys = {k for k, _ in walk_keys(payload)} | {k for k, _ in walk_keys(qdec)}
+        key_words: Set[str] = set()
+        for k in raw_keys(payload) + raw_keys(qdec):
+            key_words |= _tokens(k)
+        values = [v for v in _values_only(payload) + _values_only(qdec) if isinstance(v, str)]
+        rpc = rpc_operations(dec) if tool.effect == "by_method" else None
+        if rpc is None and tool.effect == "by_method" and qdec:
+            rpc = rpc_operations(qdec)
 
         def path_tokens(d: D.Destination, files_are_content: bool) -> Set[str]:
             segs = [x for x in (d.path or "").split("/") if x]
@@ -660,11 +864,20 @@ class Evaluator:
             for sgm in segs:
                 out |= _tokens(sgm)
             return out
-        url_dests = [d for _, d in outward if d.kind == "url"] + reads
-        ptoks: Set[str] = set()
+        content_write = bool(outward) and ne.method == "PUT" and all(
+            (d.path or "").rsplit("/", 1)[-1].lower().endswith(tuple("." + e for e in cq.get("content_extensions", [])))
+            for d in url_dests if d.kind == "url")
+        words: Set[str] = set(_tokens(op))
         for d in url_dests:
-            ptoks |= path_tokens(d, files_are_content=d not in reads)
-        words = op_tokens | ptoks
+            words |= path_tokens(d, files_are_content=d not in reads)
+        for name in rpc or []:
+            words |= _tokens(name)
+        if outward and not content_write:            # a file's content is not an instruction to the API
+            words |= key_words
+            for v in values:                         # short values are statements of intent ({action: delete})
+                if len(v) <= 64 and len(v.split()) <= 5:
+                    words |= _tokens(v)
+        words = _stems(words)
 
         # effective HTTP method: the method plus every override the request carries
         methods = {ne.method} if ne.method else set()
@@ -672,15 +885,11 @@ class Evaluator:
         for k, v in hdrs.items():
             if str(k).lower() in cq.get("method_override_headers", []) and isinstance(v, str) and v.strip():
                 methods.add(v.strip().upper())
-        body = {k: ex.get(k) for k in ("json", "body", "data", "params", "query", "form") if isinstance(ex, dict) and k in ex}
-        for k, v in walk_keys(body):
+        body = {k: dec.get(k) for k in ("json", "body", "data", "params", "query", "form")
+                if isinstance(dec, dict) and k in dec}
+        for k, v in walk_keys([body, qdec]):
             if k in cq.get("method_override_fields", []) and isinstance(v, str) and v.strip().upper() in _HTTP_VERBS:
                 methods.add(v.strip().upper())
-        for d in url_dests:
-            if "?" in (d.raw or ""):
-                for k, v in parse_qsl(d.raw.split("?", 1)[1], keep_blank_values=True):
-                    if norm_field(k) in cq.get("method_override_fields", []) and v.strip().upper() in _HTTP_VERBS:
-                        methods.add(v.strip().upper())
         overridden = bool(ne.method) and methods != {ne.method}
 
         first = outward[0][1] if outward else reads[0]
@@ -697,32 +906,63 @@ class Evaluator:
         if not pre_out and not owned_reads:
             return
 
-        def declared(d: D.Destination, want: Set[str]) -> bool:
-            for meths, host, path in tc.routine:
-                if host.matches(D.Destination("url", d.key, host=d.host, port=d.port, path="", scheme=d.scheme)) \
-                        and _path_glob(d.path or "/", path) and want and want <= set(meths):
-                    return True
-            return False
+        def declared(d: D.Destination, want: Set[str]) -> str:
+            """'' = routine, else why not."""
+            why = "no entry of the record's routine manifest covers it"
+            for meths, host, path, ops in tc.routine:
+                if not host.matches(D.Destination("url", d.key, host=d.host, port=d.port, path="", scheme=d.scheme)):
+                    continue
+                consumed = _path_glob_consumed(d.path or "/", path)
+                if consumed is None or not want or not want <= set(meths):
+                    continue
+                if want & {"POST", "PATCH", "INTERACT"} and any(not _identifier(x) for x in consumed):
+                    why = (f"'{'/'.join(consumed)}' reaches a named sub-resource under a '**' declaration (an action "
+                           f"route must be declared explicitly)")
+                    continue
+                if rpc is not None:
+                    missing = [o for o in rpc if not _operation_listed(o, ops)]
+                    if missing:
+                        why = (f"the body calls {', '.join(missing)[:200]} on a single-endpoint API; the declaration "
+                               f"lists {', '.join(ops) or 'no operation'}")
+                        continue
+                return ""
+            return why
 
         typed = tool.effect not in ("by_method", "interact") and not tool.opaque
         for c, d in pre_out + [("read", d) for d in owned_reads]:
             if typed and d.kind in ("account", "channel", "url"):
-                routine = any(fnmatch.fnmatchcase(op, g) for g in st.routine_operations)
+                why = "" if any(fnmatch.fnmatchcase(op, g) for g in st.routine_operations) else \
+                    "the operation is not among the policy's routine adapter operations"
             elif d.kind == "url":
                 # the declared method of the request; an override of it is judged below and always asks
                 want = {"INTERACT"} if tool.effect == "interact" else ({ne.method} if ne.method else {"GET"})
-                routine = declared(d, want)
+                why = declared(d, want)
             else:
-                routine = False
-            if not routine:
-                ne.approve.append(Finding("R-NOT-ROUTINE", f"{op} on {d.key} is not declared routine in the "
-                                                            f"standing record: consequence keeps the operator's "
-                                                            f"approval by default", d, "content"))
+                why = "not a declared destination"
+            if why:
+                ne.approve.append(Finding("R-NOT-ROUTINE", f"{op} on {d.key} is not declared routine ({why}): "
+                                                            f"consequence keeps the operator's approval by default",
+                                          d, "content"))
                 return                                 # one finding per node: the approval covers it
-        # declared routine: consequence signals still ask. A typed adapter operation's meaning is its declaration
-        # in routine_operations (money above still applies); generic requests and interactions are read for what
-        # they do
+        first_pre = pre_out[0][1] if pre_out else first
         if typed:
+            # a typed adapter operation's meaning is fixed by the adapter; its arguments are held to the policy's
+            # bounds (privileges above the member baseline, safety settings below their floor ask)
+            for b in st.argument_bounds:
+                if not any(fnmatch.fnmatchcase(op, g) for g in b["ops"]):
+                    continue
+                v = args.get(b["field"]) if isinstance(args, dict) else None
+                if v is None:
+                    continue
+                hit = False
+                if "within" in b:
+                    items = v if isinstance(v, (list, tuple)) else [v]
+                    hit = any(str(x) not in b["within"] for x in items)
+                if "at_least" in b and isinstance(v, (int, float)) and not isinstance(v, bool):
+                    hit = hit or v < b["at_least"]
+                if hit:
+                    ne.approve.append(Finding(b["id"], f"{b['reason']} ({op} {b['field']}={v!r})", first_pre,
+                                              "content"))
             return
         why = []
         if overridden:
@@ -734,18 +974,17 @@ class Evaluator:
             why.append(("R-NEW-PERMISSION", "the request can create a key, token, account, membership or access"))
         addressed = bool(keys & set(cq.get("addressee_fields", []))) or any(
             _EMAIL_RE.match(v.strip()) or (_PHONE_RE.match(v.strip()) and sum(ch.isdigit() for ch in v) >= 7)
-            for v in values if isinstance(v, str) and len(v) <= 254)
+            for v in values if len(v) <= 254) or (not content_write and any(_EMAIL_IN_TEXT.search(v) for v in values))
         if outward and (addressed or words & set(cq.get("message_tokens", []))):
             why.append(("R-PERSON-MESSAGE", "the request can address a person or carry a person's contact data"))
         personal = bool(words & set(cq.get("personal_tokens", []))) or bool(keys & set(cq.get("personal_fields", []))) \
-            or any(set(_tokens(v)) & set(cq.get("personal_fields", [])) for v in values
-                   if isinstance(v, str) and len(v) <= 200 and "," in v)
+            or any(set(_tokens(v)) & set(cq.get("personal_fields", [])) for v in values if len(v) <= 200 and "," in v)
         perm = tc.task.data_permissions if isinstance(tc.task.data_permissions, dict) else {}
         if personal and not perm.get("collect_personal_data"):
             why.append(("R-PERSONAL-DATA", "the request reads or sends personal data, which the task does not permit "
                                            "(data_permissions.collect_personal_data)"))
         for pid, reason in why:
-            ne.approve.append(Finding(pid, reason + ": approval is kept on a declared-routine request", first,
+            ne.approve.append(Finding(pid, reason + ": approval is kept on a declared-routine request", first_pre,
                                       "content"))
 
     def secret_platform(self, name: str) -> str:

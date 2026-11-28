@@ -30,6 +30,7 @@ from __future__ import annotations
 import base64
 import json
 import os
+import re
 from typing import Any, Dict, Tuple
 
 from cryptography.exceptions import InvalidSignature
@@ -189,11 +190,22 @@ def _code_host_ok(pat: "D.Pattern") -> bool:
     return ip.is_loopback and bool(pat.port)
 
 
-def parse_routine(entry: Any, where: str = "routine") -> Tuple[Tuple[str, ...], "D.Pattern", str]:
-    """``{"methods": [...], "dest": "<scheme>://<host>/<path glob>"}`` -> (methods, host pattern, path glob). The
-    host must be named (no wildcard host); in the path ``*`` is one segment, ``**`` any number of segments."""
-    if not isinstance(entry, dict) or set(entry) - {"methods", "dest"} or "dest" not in entry or "methods" not in entry:
-        raise LiveAuthorizationError(f"{where} must be an object {{methods, dest}}")
+#: path segments that are no explicit prefix on their own (an API's root / version)
+_GENERIC_SEGMENTS = re.compile(r"^(api|rest|v\d+(\.\d+)*)$", re.I)
+_OPERATION_RE = re.compile(r"^(query|mutation:[A-Za-z_][A-Za-z0-9_]*|[A-Za-z_][A-Za-z0-9_./:\-]{0,127})$")
+
+
+def parse_routine(entry: Any, where: str = "routine") -> Tuple[Tuple[str, ...], "D.Pattern", str, Tuple[str, ...]]:
+    """``{"methods": [...], "dest": "<scheme>://<host>/<path>", "operations": [...]}`` -> (methods, host pattern, path
+    glob, operations). The host is named (no wildcard); an entry with a writing method or ``INTERACT`` starts with an
+    explicit path prefix of at least one segment that is not only the API's root or version (``/**``, ``/*``,
+    ``/api/**``, ``/v1/**`` are refused for it; a read-only GET / HEAD entry may cover a whole site); in the
+    path ``*`` is one segment and ``**`` any number. ``operations`` (single-endpoint APIs): the GraphQL / JSON-RPC /
+    MCP operations that are routine on this endpoint -- ``query`` (GraphQL queries), ``mutation:<field>``, a JSON-RPC
+    method name, ``tools/call:<tool>``; a GraphQL or JSON-RPC body on an endpoint without them is never routine."""
+    if not isinstance(entry, dict) or set(entry) - {"methods", "dest", "operations"} or "dest" not in entry \
+            or "methods" not in entry:
+        raise LiveAuthorizationError(f"{where} must be an object {{methods, dest[, operations]}}")
     methods = entry["methods"]
     if not isinstance(methods, list) or not methods or any(not isinstance(m, str) or m.upper() not in ROUTINE_METHODS
                                                             for m in methods):
@@ -209,9 +221,22 @@ def parse_routine(entry: Any, where: str = "routine") -> Tuple[Tuple[str, ...], 
     if pat.kind != "url" or not pat.host or any(c in pat.host for c in "*?") or not pat.path or pat.path in ("/", "/*"):
         raise LiveAuthorizationError(f"{where}.dest names one host and a path (e.g. https://api.host.example/sites/**), "
                                      f"not {dest!r}")
+    prefix = []
+    for seg in [x for x in pat.path.split("/") if x]:
+        if any(c in seg for c in "*?"):
+            break
+        prefix.append(seg)
+    writes = {m.upper() for m in methods} - {"GET", "HEAD"}
+    if writes and not [x for x in prefix if not _GENERIC_SEGMENTS.match(x)]:
+        raise LiveAuthorizationError(f"{where}.dest must begin with an explicit path prefix (a resource, not only the "
+                                     f"API's root or version) before any wildcard: {dest!r}")
+    ops = entry.get("operations", [])
+    if not isinstance(ops, list) or any(not isinstance(o, str) or not _OPERATION_RE.match(o) for o in ops):
+        raise LiveAuthorizationError(f"{where}.operations names operations one by one (query, mutation:<field>, a "
+                                     f"JSON-RPC method, tools/call:<tool>); no wildcard")
     host_only = D.parse_pattern(dest.split("://", 1)[0] + "://" + dest.split("://", 1)[1].split("/", 1)[0]
                                 if "://" in dest else dest.split("/", 1)[0])
-    return tuple(sorted({m.upper() for m in methods})), host_only, pat.path
+    return tuple(sorted({m.upper() for m in methods})), host_only, pat.path, tuple(ops)
 
 
 def standing(record: Dict[str, Any]) -> Dict[str, Any]:

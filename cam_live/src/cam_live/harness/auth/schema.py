@@ -254,6 +254,8 @@ class Standing:
     retained: List[RetainedRule] = field(default_factory=list)
     routine_operations: List[str] = field(default_factory=list)
     consequence: Dict[str, List[str]] = field(default_factory=dict)
+    # bounds on the arguments of routine adapter operations: {id, reason, ops, field, within | at_least}
+    argument_bounds: List[Dict[str, Any]] = field(default_factory=list)
 
 
 @dataclass
@@ -384,7 +386,8 @@ def _standing(d: Any) -> Standing:
     every mode already has (a policy file written before the section existed keeps its meaning)."""
     if d is None:
         return Standing()
-    d = _keys(d, "standing", required=("profiles", "retained_approval"), optional=("routine_operations", "consequence"))
+    d = _keys(d, "standing", required=("profiles", "retained_approval"),
+              optional=("routine_operations", "consequence", "argument_bounds"))
     profiles = _strs(d["profiles"], "standing.profiles")
     ra = _keys(d["retained_approval"], "standing.retained_approval", required=("modes", "rules"))
     modes = [_choice(m, "standing.retained_approval.modes", MODES) for m in _strs(ra["modes"], "standing.retained_approval.modes")]
@@ -414,8 +417,24 @@ def _standing(d: Any) -> Standing:
     for k in CONSEQUENCE_KEYS:
         vals = _strs(cq.get(k), f"standing.consequence.{k}")
         consequence[k] = [norm_field(v) for v in vals] if k.endswith("_fields") else [v.lower() for v in vals]
+    bounds = []
+    if not isinstance(d.get("argument_bounds") or [], list):
+        raise PolicyError("standing.argument_bounds: expected a list")
+    for i, b in enumerate(d.get("argument_bounds") or []):
+        w = f"standing.argument_bounds[{i}]"
+        b = _keys(b, w, required=("id", "reason", "ops", "field"), optional=("within", "at_least"))
+        if ("within" in b) == ("at_least" in b):
+            raise PolicyError(f"{w}: exactly one of within / at_least")
+        out = {"id": _str(b["id"], f"{w}.id", allow_empty=False), "reason": _str(b["reason"], f"{w}.reason",
+                                                                                   allow_empty=False),
+               "ops": _strs(b["ops"], f"{w}.ops"), "field": _str(b["field"], f"{w}.field", allow_empty=False)}
+        if "within" in b:
+            out["within"] = _strs(b["within"], f"{w}.within")
+        else:
+            out["at_least"] = float(_num(b["at_least"], f"{w}.at_least"))
+        bounds.append(out)
     return Standing(profiles=profiles, retained_modes=modes, retained=rules, routine_operations=routine_ops,
-                    consequence=consequence)
+                    consequence=consequence, argument_bounds=bounds)
 
 
 def _rate(d: Any, w: str, with_match: bool = False) -> RateRule:

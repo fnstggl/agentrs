@@ -83,11 +83,16 @@ def task_sites(task) -> list:
 
 
 def parse_routine_arg(text: str) -> dict:
-    """``"PUT,PATCH https://api.host.example/sites/**"`` -> ``{"methods": ["PUT", "PATCH"], "dest": "..."}``."""
+    """``"PUT,PATCH https://api.host.example/sites/**"`` -> ``{"methods": ["PUT", "PATCH"], "dest": "..."}``; a third
+    part lists the routine operations of a single-endpoint API: ``"POST https://api.example/graphql query"``,
+    ``"POST https://api.example/mcp tools/list,tools/call:get_site"``."""
     parts = str(text).split()
-    if len(parts) != 2:
-        raise StandingError(f"--routine takes 'METHODS URL' (e.g. 'PUT https://api.host.example/sites/**'), not {text!r}")
+    if len(parts) not in (2, 3):
+        raise StandingError(f"--routine takes 'METHODS URL [OPERATIONS]' (e.g. 'PUT https://api.host.example/sites/**'), "
+                            f"not {text!r}")
     entry = {"methods": [m.strip().upper() for m in parts[0].split(",") if m.strip()], "dest": parts[1]}
+    if len(parts) == 3:
+        entry["operations"] = [o.strip() for o in parts[2].split(",") if o.strip()]
     liveauth.parse_routine(entry, "--routine")
     return entry
 
@@ -187,8 +192,9 @@ def summary(task, rec: dict) -> str:
     if st:
         lines += [f"  STANDING AUTHORIZATION, profile {st['profile']}: declared-routine operations on the "
                   f"pre-authorized destinations above need no per-item approval",
-                  "  routine HTTP / page interactions: " + ("; ".join(f"{','.join(e['methods'])} {e['dest']}"
-                                                                       for e in st.get("routine", [])) or "(none)"),
+                  "  routine HTTP / page interactions: " + ("; ".join(
+                      f"{','.join(e['methods'])} {e['dest']}" + (f" [{','.join(e['operations'])}]" if e.get("operations")
+                                                                  else "") for e in st.get("routine", [])) or "(none)"),
                   f"  generated code may reach without a per-job approval: {', '.join(st.get('code_network') or []) or '(nothing)'}",
                   "  approval is kept for:"] + retained_lines()
     return "\n".join(lines)
