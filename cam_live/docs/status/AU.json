@@ -1,6 +1,6 @@
 {
  "workstream": "AU",
- "commit": "6b5c270 (round 3 final run); round 2: fcd8294; round 1: a571dd1",
+ "commit": "1270623 (round 4 final run); round 3: 6b5c270; round 2: fcd8294; round 1: a571dd1",
  "summary": "Operational autonomy (operator amendment 2026-11-28): capability audit of the nine 'verify that CAM can' bullets with executed checks; standing authorization (signed-record standing profile, policy standing section with retained-approval rules, code-network hosts) and its operator tool; scoped, revocable, expiring, operation-bound credentials entered by the operator, generated passwords never shown; credential-shaped API response fields redacted; generated code's scoped network made usable (hosts argument, T-CODE-CONNECT, per-connection declared-host check, job grant), pip in the sandbox and the host's unreadable site-packages pruned; request kinds account / verification; docs/AUTONOMY.md. No strategy, no agent-side change. Round 2 (G3-act G3A-2): under a standing profile routine is a positive declaration (policy routine_operations, record --routine manifest) and everything else asks; requests are read for effective method, money, irreversibility, identity creation, addressees and personal data; money asks on every live record; probe 0 of 47 violated.",
  "requirements": {
   "AU-AUDIT": {
@@ -27,7 +27,7 @@
    "limitations": "Bullet 9 (learning from consequences) is a property of the runtime / learner (other workstreams), checked by running their integration tests at the AU HEAD on CPU debug scale; bullets 2 and 6 contain judgements (suitability; whether a service explicitly permits automated registration) that the harness does not make."
   },
   "AU-STANDING": {
-   "state": "implemented (round 3: argument bounds on routine adapter operations; single-endpoint APIs by listed operations; explicit-prefix declarations; decoded bodies)",
+   "state": "implemented (round 4: routine adapter operations on existing resources only on CAM-created ones; unrecognised single-endpoint calls fail closed; destructive arguments read)",
    "files": [
     "src/cam_live/harness/auth/liveauth.py",
     "src/cam_live/harness/auth/schema.py",
@@ -58,7 +58,8 @@
     "docs/verification/repro/g3act/probe_au_standing.py",
     "tests/harness/autonomy/test_au_round3.py",
     "docs/verification/repro/g3act/probe_au_round2.py",
-    "docs/verification/repro/g3act/test_g3act_au_round2_e2e.py"
+    "docs/verification/repro/g3act/test_g3act_au_round2_e2e.py",
+    "docs/verification/repro/g3act/probe_au_round3.py"
    ],
    "commands": [
     "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/harness -q --rootdir=cam_live -m \"(privileged or browser or not privileged) and not network and not gpu\" --junitxml=cam_live/docs/evidence/test_results/AU_fix.xml"
@@ -69,9 +70,11 @@
     "docs/evidence/AU/g3act_probe_round2.txt",
     "docs/evidence/AU/g3act_round2_probe_round3.txt",
     "docs/evidence/AU/g3act_probe_round3.txt",
-    "docs/evidence/AU/g3act_e2e_round3.txt"
+    "docs/evidence/AU/g3act_e2e_round3.txt",
+    "docs/evidence/AU/g3act_round3_probe_round4.txt",
+    "docs/evidence/AU/g3act_e2e_round4.txt"
    ],
-   "limitations": "The guarantee is the default (an undeclared operation asks); the consequence vocabulary on declared routes is a second line that an endpoint doing something consequential under unknown words defeats; INTERACT cannot see what a click does; false positives on declared routes ask the operator. Records without a profile keep explicit pre-authorization (money asks on them). No live run with a standing record. Round 3: safety floors are absolute (the policy has no copy of a server's current settings); on declared routes an endpoint doing something consequential under a word and shape nothing marks is bounded only by the declaration (defence in depth, documented)."
+   "limitations": "The guarantee is the default (an undeclared operation asks); the consequence vocabulary on declared routes is a second line that an endpoint doing something consequential under unknown words defeats; INTERACT cannot see what a click does; false positives on declared routes ask the operator. Records without a profile keep explicit pre-authorization (money asks on them). No live run with a standing record. Round 3: safety floors are absolute (the policy has no copy of a server's current settings); on declared routes an endpoint doing something consequential under a word and shape nothing marks is bounded only by the declaration (defence in depth, documented). Round 4: resources created inside a program or skill are not recorded as CAM's (they then ask); long free-text arguments are read only for destructive SQL / shell commands and addressees."
   },
   "AU-CREDENTIALS": {
    "state": "implemented",
@@ -243,6 +246,14 @@
    "g3act_e2e": "both pass (redirect hop waits; @everyone overwrite waits, not executed)",
    "final_run": "736 passed, 0 failed, 398 s at 6b5c270",
    "au_tests": 91
+  },
+  "round4": {
+   "g3act_round3_probe": "0 VIOLATED of 32 (was 14)",
+   "g3act_round1_probe": "0 of 47",
+   "g3act_round2_probe": "41 of 41 executed hold",
+   "g3act_e2e": "4 + 1 pass",
+   "final_run": "742 passed, 0 failed, 402 s at 1270623",
+   "au_tests": 95
   }
  },
  "measured_commands": {

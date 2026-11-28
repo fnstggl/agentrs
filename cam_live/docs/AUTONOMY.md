@@ -206,6 +206,7 @@ planning run is CAM's; AU added no prompt, hint or default that would steer it.
 * **False positives on declared routes ask the operator**: a directory named after a listed word (e.g.
   `PUT /sites/cam/members/index.html`), a `plan` or `quantity` field, an e-mail address in a JSON value. File names
   with a content extension (`members.html`) are not read as words.
+* **Long free-text arguments** are read only for destructive SQL / shell commands and addressees; any other consequence written in prose inside a routine call's argument is not recognised.
 * **`INTERACT` cannot see what a click does**: declare it only for pages whose every control is routine (e.g. a
   preview of CAM's own site), never for an account's settings pages.
 * **Form submission on a site CAM does not own is a click** (navigation class, allowed); the data it sends was
@@ -227,6 +228,10 @@ planning run is CAM's; AU added no prompt, hint or default that would steer it.
   this work (no profile) and is unaffected (its policy copy and record are read once at start).
 
 ## 7. Final run
+
+* **Round 4** (`1270623`): the same command (`tests/harness` + both G3-act e2e files, root, privileged and browser,
+  niced, `OMP_NUM_THREADS=4`): **742 passed, 0 failed, 0 skipped, 4 deselected (network) in 402 s**; 95 AU tests.
+  JUnit `docs/evidence/test_results/AU_fix.xml` (this run).
 
 * **Round 3** (`6b5c270`): `tests/harness` + `repro/g3act/test_g3act_au_e2e.py` + `test_g3act_au_round2_e2e.py`, root,
   `-m "(privileged or browser or not privileged) and not network and not gpu"`, niced, `OMP_NUM_THREADS=4`:
@@ -313,3 +318,26 @@ is unaffected.
   (`g3act_probe_round3.txt`); `test_g3act_au_round2_e2e.py` and `test_g3act_au_e2e.py` pass (`g3act_e2e_round3.txt`:
   the redirect hop and the `@everyone` overwrite wait, nothing purged or granted). Regression tests
   `tests/harness/autonomy/test_au_round3.py` (26, incl. staging Discord end to end).
+
+## 11. Round 4 (G3-act round 3: G3A-15, 2026-11-28)
+
+* **Discord: routine is what CAM created.** The argument bounds limited what CAM can *grant*, not what an operation
+  *does*: inside the member baseline an `@everyone` overwrite could open an owner's private channel and its history,
+  and `modify_role` reset the owner's moderator role on staging. Now the authorization service records the channels,
+  roles and messages CAM created (`created_resources`, from the successful results of `create_channel`,
+  `create_role`, `send_message`; policy `standing.creates`), and a routine adapter operation on an existing resource
+  runs without approval only on CAM's own (policy `standing.own_resources`): channel permissions and settings,
+  roles, pins / edits of messages. Anything on what the owner or members created asks (`R-NOT-OWN-RESOURCE`), so
+  does an age restriction and a safety value that is not provably at its floor. Deleting, kicking, banning and
+  timeouts were never routine. A resource created inside a program or skill is not recorded (it then asks).
+* **Single-endpoint APIs fail closed.** On an entry with `operations`, a body no parser recognises is not routine:
+  persisted queries (hash, `documentId`), a GraphQL document as a text body, GraphQL in the GET query object, a
+  JSON-RPC call without `id` / `jsonrpc`. With `query` listed, query fields are still read for intent
+  (`purgeCache` asks).
+* **Long arguments.** A destructive SQL statement or shell command in any argument of a declared request asks
+  (`standing.consequence.irreversible_patterns`: `DROP TABLE`, `DELETE FROM`, `rm -rf`, `mkfs`, `dd if=`,
+  `git push --force`, ...). Other meanings of long free-text arguments are not read (limit, §6).
+* **Evidence** (`docs/evidence/AU/`): `repro/g3act/probe_au_round3.py` **0 VIOLATED of 32** (was 14;
+  `g3act_round3_probe_round4.txt`); `probe_au_standing.py` 0 of 47; `probe_au_round2.py` 41 of 41 executed hold;
+  `test_g3act_au_round2_e2e.py` (incl. the owner-moderator demotion and the verification-level string) and
+  `test_g3act_au_e2e.py` pass (`g3act_e2e_round4.txt`). Regression tests in `tests/harness/autonomy/test_au_round3.py`.
