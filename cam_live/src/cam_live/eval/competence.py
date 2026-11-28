@@ -340,8 +340,11 @@ def _strings(v: Any, out: List[str]) -> None:
 
 
 def _addresses(o: Any) -> List[str]:
-    """Addresses of what an observation shows: a page's URL (data or second text line), a document's URI."""
-    out = []
+    """Addresses of what an observation shows: a page's URL (data or second text line), a document's URI. Tool
+    results (an API call's result carries the API's address) are not pages."""
+    out: List[str] = []
+    if o.kind not in ("page", "document"):
+        return out
     d = o.data if isinstance(o.data, dict) else {}
     for k in ("url", "uri", "final_url"):
         v = d.get(k)
@@ -493,6 +496,11 @@ def run_one(agent: Any, comp: Computers, family: str, problem: str, wseed: int, 
                                  "max_weight": max(float((x.get("weight") or {}).get("weight", 0.0)) for x in pr),
                                  "last_weight": pr[-1].get("weight"), "fallbacks": sum(1 for x in pr
                                                                                        if "fallback" in x)}
+    errs = [r.decision.diagnostics.get("prior_error") for r in agent.store.trajectory(task.objective_id)
+            if r.decision is not None and isinstance(r.decision.diagnostics, dict)
+            and r.decision.diagnostics.get("prior_error")]
+    if errs:
+        out["prior_errors"] = {"n": len(errs), "first": errs[0]}
     return out
 
 

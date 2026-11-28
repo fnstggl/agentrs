@@ -1499,6 +1499,7 @@ class CamLiveAgent:
         if self._goal_free_active():
             cands = self._goal_free_candidates(b, cands)
         self.last["prior"] = {}
+        self.last.pop("prior_error", None)
         if s.use_backbone and self._prior_rule() and cands:
             # CB: the backbone's own preference over C_t, read from the prompt it proposed from (rule backbone_prior)
             from .predict.candidates import action_prior_scores
@@ -2189,6 +2190,8 @@ class CamLiveAgent:
             if ps.get("prompt_text"):                  # G3A-4: what proposal learning trains on (the real prompt)
                 decision.diagnostics["generation"]["prompt"] = ps["prompt_text"]
         decision.diagnostics["planner_horizon"] = self.pending_eval.get("planner_horizon", 0)
+        if self.last.get("prior_error"):                  # CB: a failed prior is visible in the decision record
+            decision.diagnostics["prior_error"] = str(self.last["prior_error"])[:500]
         if rec is not None:
             self.exp_out[rec.experiment_id] = rec
         self.n_decisions += 1

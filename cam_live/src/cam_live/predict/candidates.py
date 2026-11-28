@@ -998,6 +998,17 @@ def _common_prefix(a: Sequence[int], b: Sequence[int]) -> int:
     return n
 
 
+def _crop_cache(cache: Any, keep: int) -> None:
+    """Drop everything after the first ``keep`` positions of a key / value cache. ``crop`` with a negative count
+    (remove that many) is understood by every transformers version used here; a positive maximum length is refused
+    by newer ones (transformers 5: "Calling `crop` with a positive value ... is not supported")."""
+    cur = int(cache.get_seq_length())
+    if cur > keep:
+        cache.crop(-(cur - keep))
+    if int(cache.get_seq_length()) != keep:
+        raise RuntimeError(f"key / value cache not cropped to {keep} (has {int(cache.get_seq_length())})")
+
+
 def action_prior_scores(model: Any, prompt: str, actions: Sequence[ActionSpec], *, latent: Any = None,
                         max_tokens: int = 768) -> List[Dict[str, float]]:
     """The backbone's own preference for each candidate as the next action, read from the prompt it proposes from:
@@ -1050,7 +1061,7 @@ def action_prior_scores(model: Any, prompt: str, actions: Sequence[ActionSpec], 
                     c = torch.tensor([full], dtype=torch.long, device=dev)
                     att = torch.ones(1, L + len(full), dtype=torch.long, device=dev)
                     h2, _ = bb._run(input_ids=c, attention_mask=att, use_cache=True, **{bb._cache_kw: cache})
-                    cache.crop(L)
+                    _crop_cache(cache, L)
                     hs = torch.cat([last, h2[0, :-1]], 0)
                     lp = bb._token_logprob(hs, c[0]).to(torch.float64)
                     hl, tl = float(lp[:k].sum()), float(lp[k:].sum())
