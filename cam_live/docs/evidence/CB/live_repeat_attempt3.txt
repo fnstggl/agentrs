@@ -1,0 +1,47 @@
+decisions 120
+chosen by (operation, source):
+   24 ('browser.scroll', 'schema_walker')
+   16 ('discord.modify_guild', 'schema_walker')
+   13 ('discord.listen_events', 'schema_walker')
+   11 ('internal.request_operator', 'backbone')
+   8 ('browser.inspect', 'schema_walker')
+   7 ('browser.open_tab', 'schema_walker')
+   6 ('internal.inspect', 'schema_walker')
+   5 ('wait', 'schema_walker')
+   5 ('browser.read', 'schema_walker')
+   4 ('discord.get_audit_summary', 'schema_walker')
+   4 ('browser.screenshot', 'schema_walker')
+   3 ('browser.close_tab', 'schema_walker')
+   3 ('browser.select_tab', 'schema_walker')
+   3 ('discord.get_guild_settings', 'backbone')
+   2 ('sandbox.list_files', 'schema_walker')
+   2 ('discord.modify_guild', 'backbone')
+   1 ('discord.list_events', 'backbone')
+   1 ('discord.create_channel', 'backbone')
+   1 ('browser.wait_for', 'schema_walker')
+   1 ('discord.list_invites', 'schema_walker')
+mean chosen probability 0.17836458333333333 median 0.12375
+backbone candidates offered per decision: mean 4.45
+modify_guild decisions: 18
+   {'p': 0.5, 'n': 16, 'prov': 'schema_walker', 'max_p': 0.5, 'ops_offered_modify': 3, 'backbone_offered': 2, 'policy_share_tv': 0, 'im_share_tv': 0, 'q_chosen': 1.050989008513246, 'q_rank': 4, 'args': '{"guild_id": "1575680989060010034", "rules_channel_id": null}', 'exploration': 'randomized'}
+   {'p': 0.032, 'n': 16, 'prov': 'schema_walker', 'max_p': 0.307, 'ops_offered_modify': 2, 'backbone_offered': 4, 'policy_share_tv': 0.0, 'im_share_tv': 0, 'q_chosen': 0.07068171026884598, 'q_rank': 1, 'args': '{"guild_id": "1575680989060010034", "system_channel_id": null}', 'exploration': 'thompson_policy'}
+   {'p': 0.062, 'n': 16, 'prov': 'schema_walker', 'max_p': 0.246, 'ops_offered_modify': 1, 'backbone_offered': 5, 'policy_share_tv': 0.0, 'im_share_tv': 0, 'q_chosen': 0.06372212672107233, 'q_rank': 5, 'args': '{"explicit_content_filter": 2, "guild_id": "1575680989060010034"}', 'exploration': 'thompson_policy'}
+   {'p': 0.032, 'n': 16, 'prov': 'schema_walker', 'max_p': 0.369, 'ops_offered_modify': 5, 'backbone_offered': 5, 'policy_share_tv': 0.0, 'im_share_tv': 0, 'q_chosen': 0.08413768512572628, 'q_rank': 14, 'args': '{"guild_id": "1575680989060010034", "system_channel_id": null}', 'exploration': 'thompson_policy'}
+   {'p': 0.063, 'n': 16, 'prov': 'schema_walker', 'max_p': 0.338, 'ops_offered_modify': 3, 'backbone_offered': 4, 'policy_share_tv': 0.0, 'im_share_tv': 0, 'q_chosen': 0.060563530322910744, 'q_rank': 5, 'args': '{"explicit_content_filter": 2, "guild_id": "1575680989060010034"}', 'exploration': 'thompson_policy'}
+   {'p': 0.124, 'n': 16, 'prov': 'backbone', 'max_p': 0.185, 'ops_offered_modify': 3, 'backbone_offered': 3, 'policy_share_tv': 0.0, 'im_share_tv': 0, 'q_chosen': 0.05066501215331218, 'q_rank': 7, 'args': '{"default_message_notifications": 0, "description": "A genuine community focused', 'exploration': 'thompson_policy'}
+   {'p': 0.5, 'n': 16, 'prov': 'schema_walker', 'max_p': 0.5, 'ops_offered_modify': 5, 'backbone_offered': 7, 'policy_share_tv': 0, 'im_share_tv': 0, 'q_chosen': 0.051301798197219826, 'q_rank': 3, 'args': '{"guild_id": "1575680989060010034", "public_updates_channel_id": null}', 'exploration': 'randomized'}
+   {'p': 0.154, 'n': 16, 'prov': 'schema_walker', 'max_p': 0.216, 'ops_offered_modify': 4, 'backbone_offered': 6, 'policy_share_tv': 0.0, 'im_share_tv': 0, 'q_chosen': 0.034394627611615144, 'q_rank': 10, 'args': '{"guild_id": "1575680989060010034", "rules_channel_id": null}', 'exploration': 'thompson_policy'}
+   {'p': 0.124, 'n': 16, 'prov': 'schema_walker', 'max_p': 0.369, 'ops_offered_modify': 3, 'backbone_offered': 5, 'policy_share_tv': 0.0, 'im_share_tv': 0, 'q_chosen': 0.022590331889305884, 'q_rank': 1, 'args': '{"guild_id": "1575680989060010034", "rules_channel_id": null}', 'exploration': 'thompson_policy'}
+   {'p': 0.124, 'n': 16, 'prov': 'schema_walker', 'max_p': 0.185, 'ops_offered_modify': 2, 'backbone_offered': 2, 'policy_share_tv': 0.0, 'im_share_tv': 0, 'q_chosen': 0.022156539439769096, 'q_rank': 3, 'args': '{"explicit_content_filter": 2, "guild_id": "1575680989060010034"}', 'exploration': 'thompson_policy'}
+   {'p': 0.154, 'n': 16, 'prov': 'schema_walker', 'max_p': 0.399, 'ops_offered_modify': 4, 'backbone_offered': 6, 'policy_share_tv': 0.0, 'im_share_tv': 0, 'q_chosen': 0.020976097426968394, 'q_rank': 0, 'args': '{"default_message_notifications": 1, "guild_id": "1575680989060010034"}', 'exploration': 'thompson_policy'}
+   {'p': 0.185, 'n': 16, 'prov': 'schema_walker', 'max_p': 0.583, 'ops_offered_modify': 5, 'backbone_offered': 7, 'policy_share_tv': 0.0, 'im_share_tv': 0, 'q_chosen': 0.020043837316235262, 'q_rank': 2, 'args': '{"guild_id": "1575680989060010034", "rules_channel_id": null}', 'exploration': 'thompson_policy'}
+   {'p': 0.185, 'n': 16, 'prov': 'schema_walker', 'max_p': 0.308, 'ops_offered_modify': 2, 'backbone_offered': 2, 'policy_share_tv': 0.0, 'im_share_tv': 0, 'q_chosen': 0.01907107827222737, 'q_rank': 2, 'args': '{"explicit_content_filter": 2, "guild_id": "1575680989060010034"}', 'exploration': 'thompson_policy'}
+   {'p': 0.124, 'n': 16, 'prov': 'schema_walker', 'max_p': 0.522, 'ops_offered_modify': 3, 'backbone_offered': 5, 'policy_share_tv': 0.0, 'im_share_tv': 0, 'q_chosen': 0.01877373377948961, 'q_rank': 1, 'args': '{"guild_id": "1575680989060010034", "rules_channel_id": null}', 'exploration': 'thompson_policy'}
+   {'p': 0.032, 'n': 16, 'prov': 'backbone', 'max_p': 0.216, 'ops_offered_modify': 3, 'backbone_offered': 6, 'policy_share_tv': 0.0, 'im_share_tv': 0, 'q_chosen': 0.0182996359675378, 'q_rank': 8, 'args': '{"default_message_notifications": 0, "description": "A community focused on crea', 'exploration': 'thompson_policy'}
+   {'p': 0.124, 'n': 16, 'prov': 'schema_walker', 'max_p': 0.185, 'ops_offered_modify': 4, 'backbone_offered': 4, 'policy_share_tv': 0.0, 'im_share_tv': 0, 'q_chosen': 0.01814674216675918, 'q_rank': 0, 'args': '{"default_message_notifications": 1, "guild_id": "1575680989060010034"}', 'exploration': 'thompson_policy'}
+   {'p': 0.124, 'n': 16, 'prov': 'schema_walker', 'max_p': 0.154, 'ops_offered_modify': 4, 'backbone_offered': 2, 'policy_share_tv': 0.0, 'im_share_tv': 0, 'q_chosen': 0.01514573214532875, 'q_rank': 1, 'args': '{"explicit_content_filter": 0, "guild_id": "1575680989060010034"}', 'exploration': 'thompson_policy'}
+   {'p': 0.093, 'n': 16, 'prov': 'schema_walker', 'max_p': 0.154, 'ops_offered_modify': 3, 'backbone_offered': 5, 'policy_share_tv': 0.0, 'im_share_tv': 0, 'q_chosen': 0.01113398026472136, 'q_rank': 6, 'args': '{"guild_id": "1575680989060010034", "rules_channel_id": null}', 'exploration': 'thompson_policy'}
+probability mass on backbone-written candidates per decision: mean 0.192 (their share of the offered set 0.278 )
+policy share (TV) mean 0.0033 decisions with an empty calibration 8
+identical re-executions 55 most repeated: [(10, '["browser.scroll", {"dy": 1.0}]'), (9, '["discord.listen_events", {"guild_id": "1575680989060010034", "seconds": 45}]'), (7, '["browser.scroll", {"dx": 0.0}]'), (6, '["discord.modify_guild", {"guild_id": "1575680989060010034", "rules_channel_id": null}]')]
+chosen by source (all decisions): {'schema_walker': 102, 'backbone': 18}
