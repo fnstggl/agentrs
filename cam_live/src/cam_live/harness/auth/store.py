@@ -48,6 +48,8 @@ CREATE TABLE IF NOT EXISTS session (task_id TEXT NOT NULL, k TEXT NOT NULL, v TE
 CREATE TABLE IF NOT EXISTS grant_meter (nonce TEXT NOT NULL, k TEXT NOT NULL, v REAL NOT NULL, PRIMARY KEY (nonce, k));
 CREATE TABLE IF NOT EXISTS local_services (address TEXT PRIMARY KEY, host TEXT NOT NULL, port INTEGER NOT NULL,
     registered_at REAL NOT NULL, registered_by TEXT NOT NULL, note TEXT NOT NULL DEFAULT '');
+CREATE TABLE IF NOT EXISTS created_resources (task_id TEXT NOT NULL, kind TEXT NOT NULL, ident TEXT NOT NULL,
+    created_at REAL NOT NULL, action_id TEXT NOT NULL DEFAULT '', PRIMARY KEY (task_id, kind, ident));
 """
 
 

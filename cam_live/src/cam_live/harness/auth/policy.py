@@ -374,7 +374,28 @@ class PolicyService:
                        # the retained classes are the exceptions of a standing profile: a record without one keeps
                        # exactly the meaning of its explicit pre-authorizations (e.g. the Discord live check)
                        retained=list(pol.standing.retained) if profile and mode.name in pol.standing.retained_modes
-                       else [], routine=routine, consequence_mode=mode.name in pol.standing.retained_modes), []
+                       else [], routine=routine, consequence_mode=mode.name in pol.standing.retained_modes,
+                       created=self._created(tid) if profile else {}), []
+
+    def _created(self, task_id: str) -> Dict[str, set]:
+        """Resources CAM created itself under this task (recorded from successful results), by kind."""
+        out: Dict[str, set] = {}
+        for r in self.store.q("SELECT kind, ident FROM created_resources WHERE task_id=?", (task_id,)):
+            out.setdefault(r["kind"], set()).add(r["ident"])
+        return out
+
+    def _note_created(self, task_id: str, action: C.ActionSpec, result: C.ActionResult, now: float) -> None:
+        pol = self.policy
+        if pol is None or result.status != C.ResultStatus.OK or not isinstance(result.artifacts, dict):
+            return
+        for c in pol.standing.creates:
+            if any(fnmatch.fnmatchcase(action.operation, g) for g in c["ops"]):
+                ident = result.artifacts.get(c["artifact"])
+                if isinstance(ident, str) and ident and len(ident) <= 200:
+                    self.store.x("INSERT OR IGNORE INTO created_resources(task_id, kind, ident, created_at, action_id) "
+                                 "VALUES(?,?,?,?,?)", (task_id, c["kind"], ident, now, action.action_id[:200]))
+                    self._log("resource_created", task_id=task_id, kind=c["kind"], ident=ident[:200],
+                              action_id=action.action_id[:200])
 
     @staticmethod
     def _authorized_tools(task: C.TaskSpec) -> Optional[List[str]]:
@@ -1262,6 +1283,8 @@ class PolicyService:
             job = executed and result.status == C.ResultStatus.OK and isinstance(result.artifacts, dict) and \
                 bool(result.artifacts.get("job")) and isinstance(action.arguments, dict) and \
                 network_requested(action.arguments.get("network"))
+            if executed:
+                self._note_created(row["task_id"], action, result, now)
             with self.store.tx():
                 self.ledger.add(row["task_id"], actual, now)
                 if not job:

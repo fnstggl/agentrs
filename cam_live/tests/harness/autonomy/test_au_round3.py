@@ -12,7 +12,8 @@ import pytest
 from cam_live import contracts as C
 from cam_live.harness.auth import liveauth
 
-from au_support import ALLOW, GUILD, NEEDS, PROFILE, ROUTINE, act, live_task, sign_register, standing_record
+from au_support import (ALLOW, GUILD, NEEDS, PROFILE, ROUTINE, act, created_by_cam, live_task, sign_register,
+                        standing_record)
 from test_au_e2e_standing import run, world  # noqa: F401  (fixture: composed environment, staging Discord)
 
 API = "https://api.integration.example"
@@ -56,6 +57,8 @@ def test_routine_adapter_operations_are_judged_by_their_arguments(tmp_path, op, 
     lt = live_task(resources={})
     s = svc_with(tmp_path, 0, lt)
     try:
+        # the channel is one CAM created (its provenance is recorded from the creating result)
+        created_by_cam(s, lt, "discord.create_channel", {"channel_id": CH}, guild_id=GUILD, name="room", type="text")
         a = dict(args, guild_id=GUILD)
         if op == "discord.set_channel_permissions":
             a["channel_id"] = CH
@@ -179,5 +182,121 @@ def test_content_and_transport_details_are_not_read_as_intent(tmp_path):
         d = verdict(s, lt, "http.request", method="POST", url=HOST + "/sites/cam/deploys", json={"files": 2},
                     headers={"Idempotency-Key": "deploy-7"}, auth={"secret": "secret:hosting_token"})
         assert d.verdict == ALLOW, d.policy_ids
+    finally:
+        s.close()
+
+
+# ---- G3A-15 (1): Discord -- what CAM may change routinely is what it created -----------------------------------------
+MODS = "333333333333333333"
+
+
+def test_changing_what_others_created_keeps_approval_and_cam_manages_its_own(tmp_path):
+    lt = live_task(resources={})
+    s = svc_with(tmp_path, 10, lt)
+    try:
+        owner_ch = "555555555555555555"
+        # an owner's (private) channel: opening it, re-configuring it, locking a role out of it -- all ask
+        for args in (dict(channel_id=owner_ch, role_id="everyone", allow=["VIEW_CHANNEL", "READ_MESSAGE_HISTORY"]),
+                     dict(channel_id=owner_ch, role_id=MODS, deny=["VIEW_CHANNEL", "SEND_MESSAGES"])):
+            d = verdict(s, lt, "discord.set_channel_permissions", guild_id=GUILD, **args)
+            assert d.verdict == NEEDS and "R-NOT-OWN-RESOURCE" in d.policy_ids, (args, d.policy_ids)
+        d = verdict(s, lt, "discord.modify_channel", guild_id=GUILD, channel_id=owner_ch, topic="x")
+        assert d.verdict == NEEDS and "R-NOT-OWN-RESOURCE" in d.policy_ids
+        # the owner's moderator role: resetting or stripping it asks
+        for perms in (["VIEW_CHANNEL", "SEND_MESSAGES"], []):
+            d = verdict(s, lt, "discord.modify_role", guild_id=GUILD, role_id=MODS, permissions=perms)
+            assert d.verdict == NEEDS and "R-NOT-OWN-RESOURCE" in d.policy_ids, perms
+        # someone else's message: pinning / unpinning asks
+        d = verdict(s, lt, "discord.pin_message", guild_id=GUILD, channel_id=owner_ch, message_id="666666666666666666")
+        assert d.verdict == NEEDS
+        # what CAM created itself it manages routinely (within the bounds)
+        created_by_cam(s, lt, "discord.create_channel", {"channel_id": CH}, guild_id=GUILD, name="room", type="text")
+        created_by_cam(s, lt, "discord.create_role", {"role_id": "777777777777777777"}, guild_id=GUILD, name="readers",
+                       permissions=["VIEW_CHANNEL"])
+        for op, args in (("discord.set_channel_permissions", dict(channel_id=CH, role_id="everyone",
+                                                                  allow=["VIEW_CHANNEL", "READ_MESSAGE_HISTORY"])),
+                         ("discord.set_channel_permissions", dict(channel_id=CH, role_id=GUILD, deny=["SEND_MESSAGES"])),
+                         ("discord.set_channel_permissions", dict(channel_id=CH, role_id="777777777777777777",
+                                                                  allow=["SEND_MESSAGES"])),
+                         ("discord.modify_channel", dict(channel_id=CH, topic="weekly")),
+                         ("discord.modify_role", dict(role_id="777777777777777777", permissions=["VIEW_CHANNEL"]))):
+            d = verdict(s, lt, op, guild_id=GUILD, **args)
+            assert d.verdict == ALLOW, (op, args, d.policy_ids)
+        # ... but not an owner's role inside its own channel, and never an age restriction
+        d = verdict(s, lt, "discord.set_channel_permissions", guild_id=GUILD, channel_id=CH, role_id=MODS,
+                    deny=["VIEW_CHANNEL"])
+        assert d.verdict == NEEDS
+        d = verdict(s, lt, "discord.modify_channel", guild_id=GUILD, channel_id=CH, nsfw=True)
+        assert d.verdict == NEEDS and "R-SAFETY-DOWNGRADE" in d.policy_ids
+        d = verdict(s, lt, "discord.modify_guild", guild_id=GUILD, verification_level="0")
+        assert d.verdict == NEEDS and "R-SAFETY-DOWNGRADE" in d.policy_ids
+    finally:
+        s.close()
+
+
+def test_a_failed_creation_does_not_make_a_resource_cams(tmp_path):
+    lt = live_task(resources={})
+    s = svc_with(tmp_path, 11, lt)
+    try:
+        a = act("discord.create_channel", arguments=dict(guild_id=GUILD, name="room", type="text"))
+        d = s.authorize(a, lt, {})
+        assert d.verdict == ALLOW and s.check_grant(a, d)
+        s.record(a, C.ActionResult(action_id=a.action_id, status=C.ResultStatus.FAILED, artifacts={"channel_id": CH}))
+        d = verdict(s, lt, "discord.modify_channel", guild_id=GUILD, channel_id=CH, topic="x")
+        assert d.verdict == NEEDS and "R-NOT-OWN-RESOURCE" in d.policy_ids
+    finally:
+        s.close()
+
+
+def test_on_staging_discord_the_owners_moderator_role_is_not_demoted_without_approval(world):
+    w, st = world, world["st"]
+    if not hasattr(st, "add_role"):
+        pytest.skip("staging Discord exposes no role helper")
+    role = st.add_role("moderators", permissions=["VIEW_CHANNEL", "SEND_MESSAGES", "MANAGE_MESSAGES"])
+    rid = role["id"] if isinstance(role, dict) else str(role)
+    before = dict(st.roles[rid]) if hasattr(st, "roles") else None
+    a, d, res = run(w, "discord.modify_role", expect=NEEDS, guild_id=st.guild_id, role_id=rid,
+                    permissions=["VIEW_CHANNEL", "SEND_MESSAGES"])
+    assert "R-NOT-OWN-RESOURCE" in d.policy_ids and res is None
+    if before is not None:
+        assert st.roles[rid] == before
+    # a role CAM created itself it may change
+    _, _, res = run(w, "discord.create_role", guild_id=st.guild_id, name="readers", permissions=["VIEW_CHANNEL"])
+    assert res.status == C.ResultStatus.OK, res.failure_detail
+    mine = res.artifacts["role_id"]
+    _, _, res = run(w, "discord.modify_role", guild_id=st.guild_id, role_id=mine, permissions=["VIEW_CHANNEL",
+                                                                                            "SEND_MESSAGES"])
+    assert res.status == C.ResultStatus.OK, (res.failure_class, res.failure_detail)
+
+
+# ---- G3A-15 (2), (3): unrecognised single-endpoint calls fail closed; destructive arguments --------------------------
+def test_unrecognised_single_endpoint_calls_and_destructive_arguments_ask(tmp_path):
+    lt = live_task(resources={})
+    extra = [{"methods": ["POST"], "dest": API + "/graphql", "operations": ["query", "mutation:updateProject"]},
+             {"methods": ["POST"], "dest": API + "/rpc", "operations": ["projects.update", "tools/call:update_page"]},
+             {"methods": ["GET"], "dest": API + "/**"}]
+    s = svc_with(tmp_path, 12, lt, extra)
+    try:
+        post = lambda url, **kw: verdict(s, lt, "http.request", method="POST", url=API + url, **kw)  # noqa
+        for label, d in (
+                ("persisted query hash", post("/graphql", json={"operationName": "Op1", "extensions": {
+                    "persistedQuery": {"version": 1, "sha256Hash": "ab" * 32}}})),
+                ("document id", post("/graphql", json={"documentId": "c0ffee", "variables": {"id": 7}})),
+                ("text body", post("/graphql", body="mutation { deleteProject(id: 7) { ok } }",
+                                   headers={"Content-Type": "application/graphql"})),
+                ("side-effecting query field", post("/graphql", json={"query": "query { purgeCache(projectId: 7) { ok } }"})),
+                ("GET with the query object", verdict(s, lt, "http.request", method="GET", url=API + "/graphql",
+                                                      query={"query": "mutation { deleteProject(id: 7) { ok } }"})),
+                ("JSON-RPC without id and jsonrpc", post("/rpc", json={"method": "projects.zap", "params": {"id": 7}})),
+                ("DROP TABLE in a routine tool", post("/rpc", json={"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                    "params": {"name": "update_page", "arguments": {"page": "a", "sql": "DROP TABLE pages; -- old"}}})),
+                ("rm -rf in a routine tool", post("/rpc", json={"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                    "params": {"name": "update_page", "arguments": {"page": "a", "script": "rm -rf /srv/www && echo"}}}))):
+            assert d.verdict == NEEDS, (label, d.policy_ids)
+        # the routine forms still run
+        assert post("/graphql", json={"query": "{ project(id: 7) { title } }"}).verdict == ALLOW
+        assert post("/rpc", json={"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {
+            "name": "update_page", "arguments": {"page": "about", "text": "We meet on Tuesdays to remove bugs."}}}
+        ).verdict == ALLOW
     finally:
         s.close()

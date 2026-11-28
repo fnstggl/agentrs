@@ -65,6 +65,7 @@ class TaskCtx:
     retained: List[Any] = field(default_factory=list)   # policy.standing.retained_approval rules of this mode
     routine: List[Any] = field(default_factory=list)    # record.standing.routine: (methods, host pattern, path glob)
     consequence_mode: bool = False       # this mode keeps approval for consequence (policy retained_approval.modes)
+    created: Dict[str, Set[str]] = field(default_factory=dict)   # resources CAM created itself, by kind
 
     @property
     def task_id(self) -> str:
@@ -131,6 +132,24 @@ def _stems(words: Set[str]) -> Set[str]:
         if len(w) > 5 and w.endswith("ing"):
             out.update({w[:-3], w[:-3] + "e"})
     return out
+
+
+_PATTERN_CACHE: Dict[Tuple[str, ...], List["re.Pattern[str]"]] = {}
+
+
+def _destructive(values: Sequence[str], patterns: Sequence[str]) -> bool:
+    """A value (of any length) that carries a destructive SQL statement or shell command."""
+    key = tuple(patterns)
+    rx = _PATTERN_CACHE.get(key)
+    if rx is None:
+        rx = []
+        for ptn in patterns:
+            try:
+                rx.append(re.compile(ptn, re.I))
+            except re.error:
+                continue
+        _PATTERN_CACHE[key] = rx
+    return any(r.search(v) for v in values if isinstance(v, str) for r in rx)
 
 
 def _identifier(seg: str) -> bool:
@@ -247,9 +266,6 @@ def _graphql_ops(text: str) -> List[str]:
     ops: List[str] = []
     for m in re.finditer(r"\b(query|mutation|subscription)\b[^{]*\{|^\s*\{", body):
         kind = (m.group(1) or "query") if m.lastindex else "query"
-        if kind == "query":
-            ops.append("query")
-            continue
         depth, i, field, fields = 1, m.end(), "", []
         while i < len(body) and depth > 0:
             ch = body[i]
@@ -269,13 +285,15 @@ def _graphql_ops(text: str) -> List[str]:
                     fields.append(field)
                     field = ""
             i += 1
-        ops += [f"{kind}:{f}" for f in fields if f] or [kind]
+        ops += [f"{kind}:{f}" for f in fields if f] or [kind]     # query fields too: their names are read for intent
     return ops or ["query"]
 
 
 def _operation_listed(op: str, listed: Sequence[str]) -> bool:
-    if op == "query":
-        return "query" in listed
+    if op == "unrecognised":
+        return False
+    if op == "query" or op.startswith("query:"):
+        return "query" in listed or op in listed
     return op in listed
 
 
@@ -852,8 +870,16 @@ class Evaluator:
             key_words |= _tokens(k)
         values = [v for v in _values_only(payload) + _values_only(qdec) if isinstance(v, str)]
         rpc = rpc_operations(dec) if tool.effect == "by_method" else None
-        if rpc is None and tool.effect == "by_method" and qdec:
-            rpc = rpc_operations(qdec)
+        if tool.effect == "by_method":
+            for extra in (qdec, dec.get("query") if isinstance(dec, dict) and isinstance(dec.get("query"), dict) else None,
+                          {"query": dec.get("body")} if isinstance(dec, dict) and isinstance(dec.get("body"), str) else None):
+                more = rpc_operations(extra) if extra else None
+                if more is not None:
+                    rpc = (rpc or []) + more
+            if keys & {"persistedquery", "documentid", "sha256hash", "queryid", "doc_id", "docid"} or (
+                    isinstance(dec, dict) and isinstance(dec.get("json"), dict) and "operationName" in dec["json"]
+                    and "query" not in dec["json"]):
+                rpc = (rpc or []) + ["unrecognised"]       # a stored document is executed: never routine
 
         def path_tokens(d: D.Destination, files_are_content: bool) -> Set[str]:
             segs = [x for x in (d.path or "").split("/") if x]
@@ -919,6 +945,10 @@ class Evaluator:
                     why = (f"'{'/'.join(consumed)}' reaches a named sub-resource under a '**' declaration (an action "
                            f"route must be declared explicitly)")
                     continue
+                if ops and rpc is None:
+                    why = ("the body is no call this single-endpoint API's declaration can recognise (a persisted "
+                           "query, a text body, a call without id): not routine")
+                    continue
                 if rpc is not None:
                     missing = [o for o in rpc if not _operation_listed(o, ops)]
                     if missing:
@@ -948,6 +978,21 @@ class Evaluator:
         if typed:
             # a typed adapter operation's meaning is fixed by the adapter; its arguments are held to the policy's
             # bounds (privileges above the member baseline, safety settings below their floor ask)
+            for o in st.own_resources:
+                if not any(fnmatch.fnmatchcase(op, g) for g in o["ops"]):
+                    continue
+                v = args.get(o["field"]) if isinstance(args, dict) else None
+                if v is None:
+                    continue
+                also = set(o.get("also", []))
+                if "everyone" in also and isinstance(args, dict) and str(v) == str(args.get("guild_id", "")):
+                    continue                           # the @everyone role's id is the server's id
+                if str(v) in also or str(v) in tc.created.get(o["kind"], set()):
+                    continue
+                ne.approve.append(Finding("R-NOT-OWN-RESOURCE", f"{op} acts on {o['field']}={str(v)[:40]}, which CAM did "
+                                                                f"not create: changing what others made (roles, "
+                                                                f"channels, messages) needs the operator's approval",
+                                          first_pre, "content"))
             for b in st.argument_bounds:
                 if not any(fnmatch.fnmatchcase(op, g) for g in b["ops"]):
                     continue
@@ -958,8 +1003,14 @@ class Evaluator:
                 if "within" in b:
                     items = v if isinstance(v, (list, tuple)) else [v]
                     hit = any(str(x) not in b["within"] for x in items)
-                if "at_least" in b and isinstance(v, (int, float)) and not isinstance(v, bool):
-                    hit = hit or v < b["at_least"]
+                if "forbid" in b:
+                    hit = hit or v in b["forbid"] or str(v).lower() in {str(x).lower() for x in b["forbid"]}
+                if "at_least" in b:
+                    try:
+                        num = float(v) if not isinstance(v, bool) else None
+                    except (TypeError, ValueError):
+                        num = None
+                    hit = hit or num is None or num < b["at_least"]   # not a number: not provably at the floor
                 if hit:
                     ne.approve.append(Finding(b["id"], f"{b['reason']} ({op} {b['field']}={v!r})", first_pre,
                                               "content"))
@@ -970,6 +1021,8 @@ class Evaluator:
                         f"the request overrides its method ({', '.join(sorted(methods))})"))
         if outward and words & set(cq.get("irreversible_tokens", [])):
             why.append(("R-IRREVERSIBLE", "the request names an irreversible operation (delete / transfer / ...)"))
+        elif outward and not content_write and _destructive(values, cq.get("irreversible_patterns", [])):
+            why.append(("R-IRREVERSIBLE", "an argument carries a destructive command (SQL / shell)"))
         if outward and words & set(cq.get("identity_tokens", [])):
             why.append(("R-NEW-PERMISSION", "the request can create a key, token, account, membership or access"))
         addressed = bool(keys & set(cq.get("addressee_fields", []))) or any(

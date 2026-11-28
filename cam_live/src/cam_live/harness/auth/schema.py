@@ -240,7 +240,7 @@ class RetainedRule:
 #: case-folded words of operation names and URL paths, fields with normalised argument keys)
 CONSEQUENCE_KEYS = ("method_override_headers", "method_override_fields", "irreversible_tokens", "money_tokens",
                     "money_fields", "identity_tokens", "message_tokens", "addressee_fields", "personal_tokens",
-                    "personal_fields", "content_extensions")
+                    "personal_fields", "content_extensions", "irreversible_patterns")
 
 
 @dataclass
@@ -254,8 +254,12 @@ class Standing:
     retained: List[RetainedRule] = field(default_factory=list)
     routine_operations: List[str] = field(default_factory=list)
     consequence: Dict[str, List[str]] = field(default_factory=dict)
-    # bounds on the arguments of routine adapter operations: {id, reason, ops, field, within | at_least}
+    # bounds on the arguments of routine adapter operations: {id, reason, ops, field, within | at_least | forbid}
     argument_bounds: List[Dict[str, Any]] = field(default_factory=list)
+    # routine adapter operations on an existing resource only where CAM created it: {ops, field, kind, also}
+    own_resources: List[Dict[str, Any]] = field(default_factory=list)
+    # successful operations that create a resource of CAM's: {ops, artifact, kind}
+    creates: List[Dict[str, Any]] = field(default_factory=list)
 
 
 @dataclass
@@ -387,7 +391,7 @@ def _standing(d: Any) -> Standing:
     if d is None:
         return Standing()
     d = _keys(d, "standing", required=("profiles", "retained_approval"),
-              optional=("routine_operations", "consequence", "argument_bounds"))
+              optional=("routine_operations", "consequence", "argument_bounds", "own_resources", "creates"))
     profiles = _strs(d["profiles"], "standing.profiles")
     ra = _keys(d["retained_approval"], "standing.retained_approval", required=("modes", "rules"))
     modes = [_choice(m, "standing.retained_approval.modes", MODES) for m in _strs(ra["modes"], "standing.retained_approval.modes")]
@@ -422,19 +426,34 @@ def _standing(d: Any) -> Standing:
         raise PolicyError("standing.argument_bounds: expected a list")
     for i, b in enumerate(d.get("argument_bounds") or []):
         w = f"standing.argument_bounds[{i}]"
-        b = _keys(b, w, required=("id", "reason", "ops", "field"), optional=("within", "at_least"))
-        if ("within" in b) == ("at_least" in b):
-            raise PolicyError(f"{w}: exactly one of within / at_least")
+        b = _keys(b, w, required=("id", "reason", "ops", "field"), optional=("within", "at_least", "forbid"))
+        if sum(k in b for k in ("within", "at_least", "forbid")) != 1:
+            raise PolicyError(f"{w}: exactly one of within / at_least / forbid")
         out = {"id": _str(b["id"], f"{w}.id", allow_empty=False), "reason": _str(b["reason"], f"{w}.reason",
                                                                                    allow_empty=False),
                "ops": _strs(b["ops"], f"{w}.ops"), "field": _str(b["field"], f"{w}.field", allow_empty=False)}
         if "within" in b:
             out["within"] = _strs(b["within"], f"{w}.within")
+        elif "forbid" in b:
+            if not isinstance(b["forbid"], list):
+                raise PolicyError(f"{w}.forbid: expected a list")
+            out["forbid"] = list(b["forbid"])
         else:
             out["at_least"] = float(_num(b["at_least"], f"{w}.at_least"))
         bounds.append(out)
+    own, made = [], []
+    for name, lst, req, opt in (("own_resources", own, ("ops", "field", "kind"), ("also",)),
+                                ("creates", made, ("ops", "artifact", "kind"), ())):
+        if not isinstance(d.get(name) or [], list):
+            raise PolicyError(f"standing.{name}: expected a list")
+        for i, e in enumerate(d.get(name) or []):
+            w = f"standing.{name}[{i}]"
+            e = _keys(e, w, required=req, optional=opt)
+            item = {k: (_strs(e[k], f"{w}.{k}") if k in ("ops", "also") else _str(e[k], f"{w}.{k}", allow_empty=False))
+                    for k in req + opt if k in e}
+            lst.append(item)
     return Standing(profiles=profiles, retained_modes=modes, retained=rules, routine_operations=routine_ops,
-                    consequence=consequence, argument_bounds=bounds)
+                    consequence=consequence, argument_bounds=bounds, own_resources=own, creates=made)
 
 
 def _rate(d: Any, w: str, with_match: bool = False) -> RateRule:

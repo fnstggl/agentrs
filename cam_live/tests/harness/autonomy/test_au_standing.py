@@ -43,6 +43,11 @@ def test_policy_files_are_identical_and_name_the_profile():
 
 
 def test_routine_operations_on_designated_infrastructure_need_no_approval(svc, lt, standing):
+    # CAM's own channel and message (provenance recorded from the creating results): settings and pins are routine
+    from au_support import created_by_cam
+    created_by_cam(svc, lt, "discord.create_channel", {"channel_id": CH}, guild_id=GUILD, name="notes", type="text")
+    created_by_cam(svc, lt, "discord.send_message", {"message_id": "333333333333333333", "channel_id": CH},
+                   **dsc("x", content="Pinned notes."))
     for op, args in [("discord.send_message", dsc("x", content="Notes from today's session are in #notes.")),
                      ("discord.create_channel", dict(guild_id=GUILD, name="notes", type="text")),
                      ("discord.modify_channel", dsc("x", topic="weekly notes")),

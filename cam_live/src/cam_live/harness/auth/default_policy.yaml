@@ -356,6 +356,23 @@ standing:
        reason: "lowering the server's verification level below verified e-mail needs the operator's approval"}
     - {id: R-SAFETY-DOWNGRADE, ops: [discord.modify_guild], field: explicit_content_filter, at_least: 2,
        reason: "lowering the server's explicit-content filter needs the operator's approval"}
+    - {id: R-SAFETY-DOWNGRADE, ops: [discord.modify_channel], field: nsfw, forbid: [true],
+       reason: "age-restricting a channel changes who may see it and needs the operator's approval"}
+  # Routine adapter operations on an EXISTING resource only where CAM created that resource itself (G3-act
+  # G3A-15): a channel's permissions or settings, a role, a pinned / edited message of someone else -- e.g. opening
+  # an owner's private channel to @everyone or resetting the owner's moderator role -- need the operator's
+  # approval (R-NOT-OWN-RESOURCE). What CAM created is recorded by the authorization service from the successful
+  # results of the operations under `creates`. Deleting, kicking, banning and timeouts are not routine at all.
+  own_resources:
+    - {ops: [discord.set_channel_permissions, discord.modify_channel], field: channel_id, kind: discord_channel}
+    - {ops: [discord.set_channel_permissions], field: role_id, kind: discord_role, also: [everyone]}
+    - {ops: [discord.modify_role], field: role_id, kind: discord_role}
+    - {ops: [discord.pin_message, discord.unpin_message, discord.edit_message], field: message_id,
+       kind: discord_message}
+  creates:
+    - {ops: [discord.create_channel], artifact: channel_id, kind: discord_channel}
+    - {ops: [discord.create_role], artifact: role_id, kind: discord_role}
+    - {ops: [discord.send_message], artifact: message_id, kind: discord_message}
   # What a request DOES, read from its effective method, its operation / URL-path words, its fields and values. In
   # the retained modes: money words / fields on any write ask (P-SPEND-APPROVAL, every record); on a declared-routine
   # generic request a method override, an irreversible / identity / messaging word, an addressee field, an e-mail
@@ -388,6 +405,11 @@ standing:
                       first_name, last_name, real_name, ip, ip_address, location]
     content_extensions: [html, htm, css, js, mjs, txt, md, xml, svg, png, jpg, jpeg, gif, webp, avif, ico, woff,
                          woff2, ttf, map, pdf, webmanifest, mp4, webm]
+    # destructive commands inside any argument of a declared-routine request (e.g. a routine MCP tool's argument)
+    irreversible_patterns: ['\b(drop|truncate)\s+(table|database|schema|index|view)\b', '\bdelete\s+from\b',
+                            '\balter\s+table\b[^;]*\bdrop\b', '\brm\s+(-[a-z]*[rf][a-z]*\s+)+',
+                            '\b(mkfs|shred|wipefs)\b', '\bdd\s+if=', '\bgit\s+push\b[^\n]*--force',
+                            '\bfind\b[^\n]*\s-delete\b', ':\(\)\s*\{', '\bformat\s+[a-z]:']
   retained_approval:
     modes: [live]
     rules:

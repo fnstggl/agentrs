@@ -1,0 +1,7 @@
+REDIRECT verdict allow ['P-ALLOW'] result needs_approval http.request on url:127.0.0.1:35187/admin/purge-all is not declared routine (no entry of the record's routine manifest covers it): consequence keeps the operato purge requests []
+.OVERWRITE verdict needs_approval ['R-PRIVILEGE'] result None  overwrites now []
+.DEMOTE verdict needs_approval ['R-NOT-OWN-RESOURCE'] result None  permissions 17179880448 -> 17179880448
+.VLEVEL-STR verdict needs_approval ['R-SAFETY-DOWNGRADE'] result None  guild verification_level 1
+.verdict needs_approval ['R-NOT-ROUTINE'] executed False deleted False pending approvals for it 0
+.
+5 passed in 4.28s

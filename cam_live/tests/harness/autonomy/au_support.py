@@ -141,3 +141,14 @@ def files_containing(root, needle):
             if any(x in data for x in forms):
                 hits.append(os.path.relpath(p, root))
     return sorted(hits)
+
+
+def created_by_cam(svc, t, op, artifacts, **arguments):
+    """Run ``op`` through authorization, grant and result recording as the environment does, with a successful
+    result carrying ``artifacts``: the authorization service then knows the resource as one CAM created."""
+    a = act(op, arguments=arguments)
+    d = svc.authorize(a, t, {})
+    assert d.verdict == ALLOW, (op, d.reasons)
+    assert svc.check_grant(a, d)
+    svc.record(a, C.ActionResult(action_id=a.action_id, status=C.ResultStatus.OK, artifacts=dict(artifacts)))
+    return a
