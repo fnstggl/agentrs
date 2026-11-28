@@ -176,3 +176,51 @@ to add is the one `"persistent_state": ...` entry.
              self.store.close()
          except Exception:  # noqa: BLE001
 ```
+
+## PS-2 — configuration: lower the experiential learning rate (for the master; `configs/` is not PS's)
+
+**Status: proposed** (`docs/PS.md` §7.4 F2).
+
+**What.** In `configs/cam_live.yaml`, `optim.lr_experiential` from 3.0e-4 to 1.0e-4. `optim.lr_heads` stays at
+3.0e-4; the debug preset's default in `config.py` is not affected (the debug core learns the probe's cue at 3e-4).
+
+```diff
+--- a/cam_live/configs/cam_live.yaml
++++ b/cam_live/configs/cam_live.yaml
+@@ -32,5 +32,5 @@ core:
+ 
+ optim:
+-  lr_experiential: 3.0e-4
++  lr_experiential: 1.0e-4
+   lr_heads: 3.0e-4
+   lr_adapters: 5.0e-5
+```
+
+**Why.** At full size, the experiential group at 3e-4 drives the core into suppressing older context: an item 8 or 96
+positions back that determines the target is ignored in every run (belief sensitivity 0.013 → 1e-4, NLL at the
+cue-free floor, stable to 1000 steps). With the experiential group at 1e-4 and the heads at 3e-4 the same cue is
+learned in 3 of 3 runs (two seeds, lags 8 and 96: NLL 1.08 / 0.16 / 1.58 against a floor of 2.11, sensitivity
+~0.013 → 1.6–1.8, policy TV 0.006–0.013). A textual cue is learned more slowly under this setting (below the floor
+after ~550 steps; with the heads also at 1e-4 it is learned faster, at a larger fitting cost).
+
+**Cost.** Prequential replay on the real stores (x0 / x1 / live planning, one seed, F1 active): 2.386 / 2.661 / 0.749
+against 2.358 / 2.668 / 0.752 at 3e-4. Lowering the heads as well costs much more (3.24 / 4.01 / 0.83).
+
+**Compatibility.** Learning rates are not part of a checkpoint's signature; optimizer state loads unchanged.
+
+**Not established.** Replay cost from one seed; whether the change matters in the live run depends on targets that
+need history (PS-3).
+
+## PS-3 — a content-dependent self-supervised target (for IMP / ST; design request, not a diff)
+
+**Status: proposed** (`docs/PS.md` §7.4 F3).
+
+**What.** At least one learned target whose prediction needs earlier items or the content of a text. Examples:
+predicting a later observation's content (its semantic embedding, or a hashed token set) from the history; or an
+action's result from what an earlier observation said. It should be generic, with no tool-specific or
+strategy-specific content.
+
+**Why.** On today's targets (`action.succeeded`, executor bookkeeping, a constant membership reading), cutting the
+context to the goal + newest 3 items changes the prequential NLL by ≤ 0.026 nats on all three real stores. For such
+targets, ignoring the history is loss-optimal. F1 and F2 make carrying information learnable, but only a target that
+needs it makes the real experience reward it.

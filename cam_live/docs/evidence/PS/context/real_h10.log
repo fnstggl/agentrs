@@ -1,0 +1,14 @@
+[19:58:40] lock held
+[19:58:40] run (810 s left): /workspace/camlive/.venv/bin/python -m cam_live.nn.context_probe --scale real --n-items 120 --threads 4 --lr 3e-4 --exp-lr-scale 0.3333 --steps 600 --lags 8 --channel text --out /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/PS/ctx/real_h10_t8_exp1e-4_600.json
+Loading weights:   0%|          | 0/398 [00:00<?, ?it/s]Loading weights: 100%|██████████| 398/398 [00:00<00:00, 5196.45it/s]
+{"scale": "real", "seed": 0, "lr": 0.0003, "lag": 8, "channel": "text", "readout": "", "cue_free_floor_nll": 1.8308833827714743, "final_nll": 1.651540756225586, "best_nll": 1.651540756225586, "seconds": 191.79407262802124, "rel_b_before": 0.0046989633701741695, "rel_b_after": 0.02086055278778076}
+exit 0
+[20:02:06] run (604 s left): /workspace/camlive/.venv/bin/python -m cam_live.nn.context_probe --scale real --n-items 120 --threads 4 --lr 3e-4 --exp-lr-scale 0.3333 --steps 300 --lags 8 --channel value --seeds 1 --out /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/PS/ctx/real_h10_v8_exp1e-4_s1.json
+Loading weights:   0%|          | 0/398 [00:00<?, ?it/s]Loading weights: 100%|██████████| 398/398 [00:00<00:00, 4535.00it/s]
+{"scale": "real", "seed": 1, "lr": 0.0003, "lag": 8, "channel": "value", "readout": "", "cue_free_floor_nll": 2.11259435825737, "final_nll": 0.16381140984594822, "best_nll": 0.16381140984594822, "seconds": 98.77639961242676, "rel_b_before": 0.011697519570589066, "rel_b_after": 1.6770718097686768}
+exit 0
+[20:03:59] run (492 s left): /workspace/camlive/.venv/bin/python -m cam_live.nn.context_probe --scale real --n-items 120 --threads 4 --lr 3e-4 --exp-lr-scale 0.3333 --steps 300 --lags 96 --channel value --out /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/PS/ctx/real_h10_v96_exp1e-4.json
+Loading weights:   0%|          | 0/398 [00:00<?, ?it/s]Loading weights: 100%|██████████| 398/398 [00:00<00:00, 4340.70it/s]
+{"scale": "real", "seed": 0, "lr": 0.0003, "lag": 96, "channel": "value", "readout": "", "cue_free_floor_nll": 2.11259435825737, "final_nll": 1.5774335861206055, "best_nll": 1.5774335861206055, "seconds": 96.63122248649597, "rel_b_before": 0.012849219143390656, "rel_b_after": 1.8287421464920044}
+exit 0
+[20:05:49] released after 429 s

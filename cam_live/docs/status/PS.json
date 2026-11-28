@@ -1,7 +1,7 @@
 {
  "workstream": "PS",
- "commit": "1cb4bda",
- "summary": "Persistent internal representations (amendment item 3, KF-E04). Before PS every core call passed state=None: no recurrent / persistent latent state (spec 1.3), b depended on the re-encoded window only. PS: nn/persist.py PersistentStateChain carries the core slots across decisions (positions = committed decisions; the state of a position is recomputed from the stored anchor K=2 decisions back with the current weights, so decision-time and replayed beliefs are one function and gradients cross K decision boundaries); CamLiveModel.core_forward resolves state=None through the attached chain; learned per-slot retention rho (0 = the pre-PS computation, set for legacy checkpoints). Agent threading PS-1 applied by ST in dde7d2d. Default OFF since 551ff3b (persistent_state.enabled: false): no measurable benefit on the evaluated experience; initial()/reset() API, weights-only export starts at the initial chain state.",
+ "commit": "ccecf59",
+ "summary": "Persistent internal representations (amendment item 3, KF-E04). Before PS every core call passed state=None: no recurrent / persistent latent state (spec 1.3), b depended on the re-encoded window only. PS: nn/persist.py PersistentStateChain carries the core slots across decisions (positions = committed decisions; the state of a position is recomputed from the stored anchor K=2 decisions back with the current weights, so decision-time and replayed beliefs are one function and gradients cross K decision boundaries); CamLiveModel.core_forward resolves state=None through the attached chain; learned per-slot retention rho (0 = the pre-PS computation, set for legacy checkpoints). Agent threading PS-1 applied by ST in dde7d2d. Default OFF since 551ff3b (persistent_state.enabled: false): no measurable benefit on the evaluated experience; initial()/reset() API, weights-only export starts at the initial chain state. Context use (operator redirection 2026-11-28b §1, G3-act's insensitivity finding): a training state, not an architectural inability. The full-size core learns an item 8 / 96 back through the real prediction path when a target needs it; it is suppressed at the default lr 3e-4. The learned semantic projection collapses text distinctions, also in 3 real checkpoints. Real targets need no history. F1 (semantic projection fixed by default) done in ccecf59; F2 lr and F3 target proposed (PS-2, PS-3).",
  "requirements": {
   "AM3-audit": {
    "state": "done",
@@ -36,10 +36,27 @@
   "AM3-compatibility": {
    "state": "verified on the live run's checkpoint",
    "evidence": "ckpt_00000039 of the live planning run restored by the PS agent on the real configuration: no missing / unexpected weights, no signature difference, legacy path closes rho, b and b_next of 24 stored decisions bit-identical with and without the chain; opening rho at once would move them 7.2 %"
+  },
+  "R1-context-use": {
+   "state": "diagnosed; F1 implemented; F2 / F3 proposed",
+   "claim": "architecture can use older context (full size: value cue lag 8/96 learned at lr 1e-4, NLL 1.57/1.51 vs floor 2.11, belief sensitivity 0.013 -> 1.34/0.80; text cue with F1 at 1e-4, 600 steps, NLL 1.08 vs 1.83; with experiential 1e-4 / heads 3e-4 (PS-2) the value cue is learned 3/3 (NLL 1.08 / 0.16 / 1.58), the text cue slowly (1.65 at 600)); insensitivity explained by (a) real targets solvable without history (cut to newest 3 items: <= 0.026 nats on 3 real stores), (b) suppression at lr 3e-4 (4/4 value-cue runs, sensitivity -> 1e-4), (c) collapse of the learned semantic projection (cue texts 0.42 -> 0.02-0.06; real checkpoints content 0.67-0.70 -> 0.06-0.17, beliefs 0.64-0.67 -> 0.013-0.054); masks / attention / positions / truncation not defective",
+   "files": [
+    "src/cam_live/nn/context_probe.py",
+    "src/cam_live/nn/tokens.py",
+    "src/cam_live/nn/model.py"
+   ],
+   "tests": [
+    "tests/nn/test_ps_context.py (3)",
+    "tests/nn/test_core.py gradient-reach test (projection excluded)"
+   ],
+   "evidence": "docs/PS.md section 7; docs/evidence/PS/context/; docs/evidence/test_results/PS_context_nn.xml (tests/nn 126 passed, 13 skipped)",
+   "not_established": "consequential history in the real open-ended environment (no real target needs it; PS-3); PS-2 replay cost from one seed; text cue slow under PS-2"
   }
  },
  "change_requests": [
-  "PS-1 agent.py threading (applied by ST in dde7d2d)"
+  "PS-1 agent.py threading (applied by ST in dde7d2d)",
+  "PS-2 configs/cam_live.yaml optim.lr_experiential 3e-4 -> 1e-4 (proposed, for the master)",
+  "PS-3 content-dependent self-supervised target that needs history (proposed, for IMP / ST)"
  ],
  "measured": {
   "experiential_parameters_50m": 50953773,
@@ -51,10 +68,14 @@
   "re-anchoring pass for old anchors (staleness beyond K)",
   "evidence on experience with dependencies longer than the window from a real objective (none available yet)",
   "the live run uses PS only after a restart with PS-1, and then starts with rho closed",
-  "full-size competence comparison: one paired pair of objectives only (SW:rle both achieved in 2 decisions; MECH:7 neither reached), not attributable"
+  "full-size competence comparison: one paired pair of objectives only (SW:rle both achieved in 2 decisions; MECH:7 neither reached), not attributable",
+  "context use in the real open-ended environment not demonstrated (needs PS-3)",
+  "F1 keeps an existing checkpoint's projection as loaded: it stops further collapse, does not undo it in 083454Z / 104208Z / ST long run"
  ],
  "scientific_failures": [
   "no measurable improvement of prediction / retention on LabWorld, codec, SW / MECH and the live run's experience, debug and full size (diagnosis in docs/PS.md section 5)",
-  "on-line on/off comparisons at affordable sample sizes measure trajectory divergence"
+  "on-line on/off comparisons at affordable sample sizes measure trajectory divergence",
+  "at lr 3e-4 the full-size core never learned an older cue (4/4 value-cue runs; also with the core blocks alone at 1e-4)",
+  "readout-head prototype (context_probe --readout) written but not evaluated and not adopted (operator: another head is not the fix; the core itself learns the cue)"
  ]
 }

@@ -24,6 +24,19 @@ limitation of the evidence, not a defect found in the mechanism. Accordingly the
 (`persistent_state.enabled: false`, §3): implemented, integrated, tested and one configuration line away, but not
 switched on without evidence that it helps.
 
+**Context use (§7, operator redirection 2026-11-28b §1).** G3-act found CAM's beliefs insensitive to older context.
+That is a *training state*, not an architectural inability. Through the real prediction path at full size, the core
+learns to use an item 8 or 96 positions back when a target needs it, and this changes its predictions and its
+policy. Three things prevent it in CAM's runs:
+- the default experiential learning rate (3e-4) drives the core into suppressing context;
+- the learned semantic projection collapses the distinctions between texts, which is measured in CAM's own
+  checkpoints (content 4–11× and beliefs 12–51× less distinguishable);
+- the real targets need no history (cutting the window to the newest 3 items costs ≤ 0.026 nats).
+
+F1, which fixes the projection by default, is implemented (`ccecf59`). A lower experiential learning rate (PS-2) and
+a target that needs history (PS-3) are proposed. Not yet shown: consequential history in the real open-ended
+environment.
+
 ## 1. Does the design before PS satisfy the specification? (audit at 87eab34)
 
 What the code did (KF-E04, MODEL_ARCHITECTURE §3 and §11.1, grep of `core_forward(` at 87eab34): every one of the 13
@@ -503,7 +516,7 @@ the retention closed if its checkpoint predates the chain, so the switch itself 
 All CPU commands with `OMP_NUM_THREADS=4 nice -n 10`, `CUDA_VISIBLE_DEVICES=`, one at a time; `S=cam_live/docs/evidence/PS/scripts`.
 
 ```
-.venv/bin/python -m pytest cam_live/tests/nn -q --rootdir=cam_live                    # 119 passed, 13 skipped
+.venv/bin/python -m pytest cam_live/tests/nn -q --rootdir=cam_live                    # 126 passed, 13 skipped (at ccecf59)
 .venv/bin/python $S/check_bitident.py                                                 # vs the pre-PS core
 PYTHONPATH=cam_live/src .venv/bin/python $S/ps_recall.py --out OUT --steps 300 --seeds 0 --conds off,K1,K2
 PYTHONPATH=cam_live/src .venv/bin/python $S/ps_recall.py --out OUT --steps 300 --seeds 0 --conds K2 --rho-init 0
@@ -514,4 +527,191 @@ PYTHONPATH=cam_live/src .venv/bin/python $S/ps_recall.py --out OUT --steps 300 -
 .venv/bin/python $S/ps_oe_paired.py --plan SW:rle,MECH:7 --objective 0 --decisions 12 --root ROOT --out P.json
 .venv/bin/python $S/ps_replay.py --real --source STORE[,STORE] --cond on,off --seed 0 --out RR.json
 .venv/bin/python $S/ps_compat_live.py --run-dir RUN --work WORK --out C.json
+```
+
+## 7. Why CAM's beliefs ignore their context: architectural inability or training state? (G3-act; operator redirection 2026-11-28b §1)
+
+Code and evidence: `ccecf59` (`nn/context_probe.py`, F1 in `nn/tokens.py` / `nn/model.py`, `tests/nn/test_ps_context.py`;
+results `docs/evidence/PS/context/`, scripts `docs/evidence/PS/scripts/{ps_collapse,text_diag,chan_diag,ps_replay}.py`).
+
+**The finding.** G3-act measured on the real model (ST's long-run checkpoint): removing a decision's items moves the
+later beliefs by a median 3.3e-4 relative (0.19 between consecutive decisions); keeping only the newest 3 of ~119
+items changes the world model's NLL by 7e-5 nats.
+
+**Separating test** (`nn/context_probe.py`). Everything runs on the real prediction path: tokenizer → experiential
+core → decision trunk → feature map → world-model heads, with the agent's world-model NLL
+(`predict.heads.world_batch`, `predict.world.world_nll`), reported in target units.
+- **Context.** N = 120 items: the goal, distractors (their own metrics, texts and random values), and one **cue**
+  `lag` positions before the newest.
+- **Target.** One real outcome of the executed action, `2c + noise`, where c is set by the cue. Action, goal and
+  newest item are identical in every sample, so any NLL below the cue-free floor (the targets' marginal) requires
+  the older item.
+- **Cue.** Either a quantity (value channel) or a text naming one of four codes (semantic channel).
+- **Training.** AdamW on the experiential and heads groups (as the learner), batch 16, 300 steps unless stated.
+- **Measured on held-out samples.** NLL; the belief's relative change when only the cue changes (G3-act's metric);
+  the policy head's total-variation change over a fixed candidate set when only the cue changes; the gradient
+  reaching the cue token relative to the newest token; the newest position's attention on the cue.
+
+Runs h2–h6 below used the pre-F1 tokenizer (projection trainable unless the row says frozen); h8 onwards ran with
+F1 (§7.4) as the default. `--train-semantic-projection` restores the pre-F1 behaviour.
+
+### 7.1 Results (full size = Qwen3-4B + 50m core on the GPU, 120 items, lag 8 unless stated, seed 0 unless stated)
+
+"lr" is the learner's experiential / heads learning rate (the configuration's `optim.lr_experiential` /
+`optim.lr_heads`; both are 3e-4 today).
+
+| configuration | lr exp / heads | NLL at 300 (floor) | belief sensitivity to the cue, start → end | reading |
+|---|---:|---:|---:|---|
+| value cue, lag 1 (the newest item) | 3e-4 / 3e-4 | 0.74 (2.11) | 1.01 → 1.57 | the newest item is used |
+| value cue, lag 8 / 96 | 3e-4 / 3e-4 | 2.14 / 2.14 (2.11) | 0.013 → 8.6e-5 / 1.0e-4 | **suppressed** (G3-act's state) |
+| value cue, lag 8, seed 1 | 3e-4 / 3e-4 | 2.15 (2.11) | 0.012 → 3.6e-5 | suppressed |
+| value cue, lag 8, 1000 steps | 3e-4 / 3e-4 | 2.14 (2.11) | 0.013 → 2.6e-4 | stays suppressed |
+| value cue, lag 8 / 96 | 1e-4 / 1e-4 | **1.57 / 1.51** (2.11) | 0.013 → **1.34 / 0.80** | **learned**; attention on the cue 33× / 9× uniform; policy TV 0.011 / 0.006 |
+| value cue, lag 8, seed 1 | 1e-4 / 1e-4 | 2.17 (2.11) | 0.012 → 0.96 | becoming sensitive, NLL not yet down at 300 |
+| value cue, lag 8 | 3e-5 / 3e-5 | 2.17 (2.11) | 0.013 → 0.012 | too slow |
+| text cue | 1e-4 / 1e-4 and 3e-4 / 3e-4 | 1.89 / 1.86 (1.83) | 0.0047 → 2.3e-5 / 3.3e-6 | suppressed; the cue texts' content vectors collapsed 0.42 → 0.02–0.06 |
+| text cue, semantic projection frozen | 1e-4 / 1e-4 | **1.68** (1.83) | 0.0047 → **1.17** | **learning starts** |
+| text cue, semantic projection frozen | 3e-4 / 3e-4 | 1.86 (1.83) | 0.0047 → 5e-5 | suppressed by the learning-rate regime |
+| text cue, whole tokenizer frozen | 1e-4 / 1e-4 | 1.90 (1.83) | 0.0047 → 0.012 | no collapse, no learning in 300 steps |
+| value cue, semantic projection frozen | 3e-4 / 3e-4 | 2.14 (2.11) | 0.013 → 0.0026 | suppressed |
+| value cue, core blocks only at 1e-4 (rest of the experiential group 3e-4), F1 | 3e-4 / 3e-4 | 2.14 (2.11) | 0.013 → 0.0021 | suppressed |
+| text cue, core blocks only at 1e-4, projection frozen | 3e-4 / 3e-4 | 1.85 (1.83) | 0.0047 → 3.7e-4 | suppressed |
+| **text cue, F1, 600 steps** | **1e-4 / 1e-4** | **1.08** at 600 (1.83) | 0.0047 → **1.47** | **learned**; attention on the cue 3.7× uniform; policy TV 0.003 |
+| **value cue, F1** | **1e-4 / 3e-4** | **1.08** (2.11) | 0.013 → **1.57** | **learned**; attention on the cue 37× uniform; policy TV 0.013 |
+| text cue, F1 | 1e-4 / 3e-4 | 1.85 (1.83) | 0.0047 → 3.0e-4 | suppressed at 300 steps |
+| value cue, F1, seed 1 | 1e-4 / 3e-4 | **0.16** (2.11) | 0.012 → **1.68** | **learned**; attention on the cue 8× uniform; policy TV 0.006 |
+| value cue, F1, lag 96 | 1e-4 / 3e-4 | **1.58** (2.11) | 0.013 → **1.83** | **learned**; attention on the cue 11× uniform; policy TV 0.011 |
+| text cue, F1, 600 steps | 1e-4 / 3e-4 | 1.65 at 600 (1.83) | 0.0047 → 0.021 | learning starts after ~550 steps; attention on the cue 6× uniform; policy TV 3e-5 |
+
+Debug core on CPU (d = 64, two layers, the same path), 40 or 120 items: the cue is learned at lr 3e-4 at lag 8, 32 and
+96 (NLL 0.46 against 2.11; sensitivity 0.04 → 1.1), and suppressed at 3e-3. The 50m core with the tiny CPU backbone
+reproduces the full-size failure at 3e-4 (lag 8: NLL 2.14, sensitivity 0.014 → 0.0014) and learns at 1e-4 (NLL 0.82,
+sensitivity 0.014 → 1.60). The failure is a property of the step size relative to the model's scale, not of the
+mechanism.
+
+### 7.2 What the mechanism shows
+
+* **Attention, masks and positions are not defective.** The causal mask allows every earlier item. Rotary
+  positions are relative, and the time bias is learned from zero. With a target that needs it, the full-size core
+  learns to attend to the cue 8 or 96 positions back (attention on the cue 0.275 / 0.074 / 0.312 against a uniform
+  0.0083), and the belief becomes ~100× more sensitive to it. Nothing truncates the window below `max_context`
+  (the real windows are ~119 of 256).
+* **Gradients reach older items, but weakly at first.** At initialisation the gradient of the belief with respect
+  to the cue token is 1.1 % (value) / 1.4 % (text) of that to the newest token. The newest event dominates the
+  belief by design (direct path `0.5·I`, the newest token's residual stream), and attention starts uniform (1/N).
+  After successful learning the ratio is 0.45–0.5 (debug).
+* **Training on noisy context suppresses it (the main dynamic).** With one informative item among ~119 noisy ones,
+  the fastest way down the world-model loss is to *damp everything the context contributes*: belief sensitivity fell
+  to 2e-5 – 1e-4 and the old item's gradient share fell 40-fold (0.011 → 0.0003). At 3e-4 this happened in all four
+  value-cue runs at lag ≥ 8 (two seeds, lags 8 and 96, up to 1000 steps), and the state is stable. At 1e-4 the weak
+  but consistent cue signal is picked up before the suppression: learned in 2 of 3 runs (the third had become
+  sensitive, 0.012 → 0.96, before its NLL fell).
+* **The semantic content channel collapses.** Whenever texts do not predict the targets, the tokenizer's learned
+  semantic projection (7680 → 384 → 768, low rank) removes the distinctions between them: the content vectors of the
+  four cue texts differ by 0.42 relative at initialisation and by 0.02–0.06 after 300 steps. This holds at both
+  learning rates and in the value-cue runs, where text is irrelevant. Qwen's own embeddings of the four texts differ
+  by 0.47 throughout: the backbone keeps the semantics and the experiential projection destroys them. With the
+  projection detached, the core learns the textual cue; freezing the whole tokenizer prevents the collapse but also
+  the learning.
+* **Real targets do not need history** (full-size prequential replay on the two substantive-evaluation stores
+  `x0_E_s0` / `x1_E_s0` and CAM's live planning store `083454Z`). Context cut to the goal + newest 3 items against
+  the full window: x0 2.369 / 2.395, x1 2.602 / 2.583, live 0.732 / 0.728 at 3e-4; at 1e-4, 3.262 / 3.236, 4.016 /
+  4.012, 0.825 / 0.825. The differences are ≤ 0.026 nats in both directions. With G3-act's target inventory
+  (`action.succeeded`, three executor-bookkeeping metrics, a constant membership reading) the targets are solvable
+  without earlier information. For such targets, ignoring the context is the loss-optimal response.
+* **Real checkpoints.** The same collapse is present in CAM's own checkpoints (`scripts/ps_collapse.py`, full size,
+  each run's own distinct texts, initial → checkpoint weights):
+
+  | run (checkpoint) | texts | content vectors: mean pairwise relative distance | effective rank | single-item beliefs: pairwise distance |
+  |---|---:|---:|---:|---:|
+  | live planning `083454Z` (`ckpt_00000039`, 36 decisions) | 81 | 0.70 → **0.17** | 4.6 → 3.9 | 0.67 → **0.054** |
+  | live planning `104208Z` (`ckpt_00000124`) | 96 | 0.67 → **0.062** | 5.0 → 2.4 | 0.64 → **0.013** |
+  | ST long run (`ckpt_00000054`, G3-act's checkpoint) | 96 | 0.68 → **0.13** | 4.0 → 3.2 | 0.65 → **0.037** |
+
+  The texts CAM saw became 4–11 times less distinguishable in its content vectors and 12–51 times less in its
+  beliefs. This is the measured "insensitivity to the semantic content of its experiences".
+
+### 7.3 Diagnosis (the operator's checklist)
+
+- **Defective attention, masking, positioning or context construction:** no. The full-size architecture learns to
+  retrieve an item 8 or 96 positions back.
+- **Weak semantic grounding or representation collapse:** **yes, collapse.** The learned semantic projection erases
+  text distinctions whenever texts are not predictive, so the backbone's semantics never reach the core. Fixed by F1.
+- **Inadequate gradient propagation across historical experiences:** partly. Older items start with ~1 % of the
+  newest item's gradient (the inductive bias of the direct path and uniform attention). This is not an inability:
+  it is overcome at 1e-4.
+- **Predictive targets solvable without previous information:** **yes**, measured on the real stores.
+- **Objectives that encourage ignoring semantic content:** **yes, as the dynamics.** Under such targets, and with
+  noisy contexts, the world-model loss at the default learning rate actively suppresses context and content.
+- **Action-conditioned representation learning:** not separately tested. The probe's action is fixed; the real
+  experience contains no target whose prediction needs an earlier item or the content of a text.
+- **Insufficient informative experience:** yes, in the sense above (no target needs history).
+- **Conclusion:** the measured insensitivity is a *training state*, not an architectural inability. The same
+  full-size architecture learns to carry and use an older item when (a) a target requires it, (b) the learning-rate
+  regime does not drive it into suppression and (c) the semantic projection cannot collapse. (a) is missing in the
+  real experience; (b) and (c) are properties of the current configuration and parametrisation. No recurrence,
+  window or head was added. A readout-head prototype in `context_probe.py` (`--readout`) was written but not
+  evaluated: the core itself learns the cue, so it is not needed.
+
+### 7.4 Changes and recommendations
+
+* **F1 (done, `nn/tokens.py`, `nn/model.py`): the semantic projection is fixed by default.** Configuration:
+  `representation.train_semantic_projection: false`. The projection is applied with detached weights, so
+  experiential losses cannot collapse the backbone's semantic distinctions. Gradients still flow *through* it to the
+  LoRA adapters. It is not a parameter or signature change: checkpoints load and compute exactly as before.
+  Evidence: with F1 a purely textual cue 8 items back is learned at full size (NLL 1.08 against a floor of 1.83 at
+  1e-4, 600 steps). Without it the cue texts' content collapses and the sensitivity falls to 2e-5. Cost on the real
+  stores (prequential replay, 3e-4, one seed): 2.358 / 2.668 / 0.752 against 2.395 / 2.583 / 0.728 before (x0 / x1 /
+  live), mixed sign, within ±0.09 nats. Tests: `tests/nn/test_ps_context.py` (the projection gets no gradient by
+  default, gets one on request, and the function is identical); `test_core.py`'s gradient-reach test excludes the
+  fixed projection. A run that wants the old behaviour sets `representation.train_semantic_projection: true`.
+  **Limitation:** a run resumed from an existing checkpoint keeps the projection *as loaded*. F1 stops further
+  collapse but does not undo it in `083454Z`, `104208Z` or ST's long run. A fresh run starts from the backbone's
+  distinctions.
+* **F2 (recommendation, configuration — not PS's file): `optim.lr_experiential: 1.0e-4`, `optim.lr_heads` unchanged
+  at 3e-4.** At full size, 3e-4 suppresses an older item in every run, and this setting learns the value cue (NLL
+  1.08, sensitivity 1.57, attention on the cue 37× uniform). Its cost on the real stores is small: 2.386 / 2.661 /
+  0.749 against F1 alone at 3e-4 2.358 / 2.668 / 0.752. By contrast, lowering the heads too (everything at 1e-4)
+  slows ordinary fitting considerably (3.24 / 4.01 / 0.83), and lowering only the core blocks does not prevent the
+  suppression. Under this setting the value cue was learned in 3 of 3 runs (two seeds, lags 8 and 96: NLL 1.08 / 0.16 / 1.58
+  against 2.11). The text cue is learned more slowly: its NLL fell below the floor only after ~550 steps (1.65
+  against 1.83 at 600 steps), whereas with the heads also at 1e-4 it reached 1.08 at 600 steps. The semantic channel
+  would gain from a lower heads rate as well, at the fitting cost above. That trade-off is open.
+* **F3 (for IMP / ST — what the experience lacks): a self-supervised, content-dependent target whose prediction needs
+  earlier items**, so that real experience rewards carrying information. Examples: predicting a later observation's
+  content from the history, or an action's result from what an earlier observation said. Without such a target,
+  (a) stays unmet however the core is built: on today's targets ignoring the history is optimal (§7.2).
+
+### 7.5 What is established and what is not
+
+Established at full size (real core and prediction path; probe targets): the architecture can carry an older item's
+quantity or text into its beliefs; this lowers prediction loss well below the cue-free floor and changes the policy's
+distribution (TV 0.003–0.013 when only the cue changes). The insensitivity G3-act measured is explained by the
+learning-rate regime, by the collapse of the semantic projection (present in CAM's real checkpoints) and by real
+targets that need no history.
+
+Not established:
+- That CAM's beliefs incorporate consequential history **in the real open-ended environment**. The real experience
+  has no target that needs it (F3 is the missing piece); F1 and F2 were measured there only for their cost.
+- F2 rests on one seed per configuration; under F2 the text cue is learned only slowly (below the floor after ~550
+  steps).
+- Whether the probe's policy changes improve decisions: the probe trains only the world-model loss, and the policy
+  change is the downstream effect of a changed belief.
+- Interference with other learning, and action-conditioned representation learning, were not measured.
+
+Process note: twice during the earlier holds of this investigation, a CPU job of mine ran for ~30–40 s while I held
+the GPU lock (a pause watcher stopped the wrong process); both were corrected at once. During the final hold
+(h10) no CPU job of mine ran.
+
+### 7.6 Reproduce
+
+```
+.venv/bin/python -m pytest cam_live/tests/nn/test_ps_context.py -q --rootdir=cam_live         # debug, CPU
+OMP_NUM_THREADS=4 nice -n 10 .venv/bin/python -m cam_live.nn.context_probe --scale debug --lags 8,32 --n-items 120 --steps 300 --lr 3e-4 --out D.json
+# full size inside the shared GPU lock (--gpu-lock, or children of ps_gpu_hold.py):
+.venv/bin/python -m cam_live.nn.context_probe --scale real --gpu-lock --n-items 120 --lags 8 --steps 300 --lr 3e-4 --exp-lr-scale 0.3333 --channel value --out V.json
+.venv/bin/python -m cam_live.nn.context_probe --scale real --gpu-lock --n-items 120 --lags 8 --steps 600 --lr 1e-4 --channel text --out T.json
+.venv/bin/python -m cam_live.nn.context_probe ... --train-semantic-projection     # pre-F1 tokenizer
+.venv/bin/python $S/ps_collapse.py --run RUN_DIR[,RUN_DIR] --out C.json         # real checkpoints
+.venv/bin/python $S/ps_replay.py --real --source STORE[,STORE] --cond off --keep-newest 3 --out K3.json   # truncation
 ```

@@ -1,0 +1,112 @@
+{
+ "args": {
+  "scale": "real",
+  "lags": "8",
+  "n_items": 120,
+  "steps": 600,
+  "lr": "3e-4",
+  "channel": "text",
+  "time_limit_s": 0.0,
+  "seeds": "0",
+  "out": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/PS/ctx/real_h10_t8_exp1e-4_600.json",
+  "threads": 4,
+  "gpu_lock": false,
+  "readout": "",
+  "core_lr_scale": 1.0,
+  "exp_lr_scale": 0.3333,
+  "train_semantic_projection": false,
+  "freeze": ""
+ },
+ "results": [
+  {
+   "scale": "real",
+   "seed": 0,
+   "lag": 8,
+   "n_items": 120,
+   "steps": 600,
+   "lr": 0.0003,
+   "channel": "text",
+   "batch": 16,
+   "cue_free_floor_nll": 1.8308833827714743,
+   "nll_curve": [
+    [
+     0,
+     2.039758801460266
+    ],
+    [
+     50,
+     1.9221046566963196
+    ],
+    [
+     100,
+     1.9020618796348572
+    ],
+    [
+     150,
+     1.9029918015003204
+    ],
+    [
+     200,
+     1.8586795032024384
+    ],
+    [
+     250,
+     1.8790406286716461
+    ],
+    [
+     300,
+     1.8537764251232147
+    ],
+    [
+     350,
+     1.8589628636837006
+    ],
+    [
+     400,
+     1.864159107208252
+    ],
+    [
+     450,
+     1.851427048444748
+    ],
+    [
+     500,
+     1.849972665309906
+    ],
+    [
+     550,
+     1.664432555437088
+    ],
+    [
+     600,
+     1.651540756225586
+    ]
+   ],
+   "final_nll": 1.651540756225586,
+   "best_nll": 1.651540756225586,
+   "uses_cue": true,
+   "sensitivity_before": {
+    "rel_belief_change_median": 0.0046989633701741695,
+    "grad_cue_over_newest_median": 0.0136141087859869,
+    "attention_on_cue_mean": 0.008348875727582103,
+    "uniform_attention": 0.008333333333333333,
+    "policy_tv_median": 7.063895463943481e-05
+   },
+   "sensitivity_after": {
+    "rel_belief_change_median": 0.02086055278778076,
+    "grad_cue_over_newest_median": 0.00022191699827089906,
+    "attention_on_cue_mean": 0.05275317409446511,
+    "uniform_attention": 0.008333333333333333,
+    "policy_tv_median": 2.857297658920288e-05
+   },
+   "seconds": 191.79407262802124,
+   "max_context": 256,
+   "d_model": 768,
+   "readout": "",
+   "frozen": [],
+   "core_lr_scale": 1.0,
+   "exp_lr_scale": 0.3333,
+   "semantic_projection_frozen": true
+  }
+ ]
+}
