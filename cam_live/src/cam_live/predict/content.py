@@ -207,14 +207,22 @@ def ensure_content_head(model: Any, seed: int = 0) -> ContentHead:
     """The model's content head, registered (group heads) on first use. Older checkpoints have no weights for it:
     the non-strict restore reports them missing and it starts from its initialisation."""
     try:
-        return model.head(HEAD_CONTENT)
+        head = model.head(HEAD_CONTENT)
     except (KeyError, AttributeError):
-        pass
-    from ..nn.api import GROUP_HEADS
-    with torch.random.fork_rng(devices=[]):
-        torch.manual_seed(3_000_017 + int(seed))
-        head = ContentHead(model.d_model, seed=seed)
-    return model.register_head(HEAD_CONTENT, head, GROUP_HEADS)
+        from ..nn.api import GROUP_HEADS
+        with torch.random.fork_rng(devices=[]):
+            torch.manual_seed(3_000_017 + int(seed))
+            head = model.register_head(HEAD_CONTENT, ContentHead(model.d_model, seed=seed), GROUP_HEADS)
+    # the model's configuration, for providers built from the heads alone (predict.cpc.history_cpc_provider, CT);
+    # a plain attribute: not a parameter, not in any state dict
+    head.model_cfg = getattr(model, "cfg", None)
+    # the history-CPC head (CT) is created with the other heads when its section enables it, so a checkpoint's
+    # weights for it are restored (a head created lazily at the first loss would find its saved weights unexpected)
+    from .cpc import HistoryCPCConfig, ensure_history_cpc_head
+    hcfg = HistoryCPCConfig.from_cfg(head.model_cfg)
+    if hcfg.enabled:
+        ensure_history_cpc_head(model, hcfg)
+    return head
 
 
 def content_target_for(model: Any, seed: int = 0) -> ContentTarget:

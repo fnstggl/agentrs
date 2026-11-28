@@ -475,4 +475,8 @@ def default_providers(heads: PredictHeads, check_signature: Optional[Callable[[V
     if getattr(heads, "content", None) is not None:              # what actions return (predict.content)
         from .content import ContentLoss
         out.append(ContentLoss(heads))
+        from .cpc import history_cpc_provider                     # history-dependent target (predict.cpc, CT): only
+        hcpc = history_cpc_provider(heads)                        # when section history_cpc enables it
+        if hcpc is not None:
+            out.append(hcpc)
     return out
