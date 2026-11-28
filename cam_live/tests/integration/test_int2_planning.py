@@ -15,6 +15,7 @@ import os
 
 from cam_live.agent import CamLiveAgent
 from cam_live.contracts import SimClock
+from cam_live.harness.operator_requests import REQUEST_TOOL
 from cam_live.runtime.tasks import check_runnable, learner_view, load_task, load_task_raw, strategy_findings
 from int_helpers import agent_config
 
@@ -48,26 +49,43 @@ def test_planning_task_file():
     assert learner_view(t).objective == AMENDMENT_OBJECTIVE                           # CAM receives it verbatim
 
 
-def test_backbone_notes_and_operator_requests_become_candidates(tmp_path):
+def test_backbone_notes_become_candidates_and_operator_requests_stay_out_of_the_normal_loop(tmp_path):
+    """Operator redirection 2026-11-28b section 3 (CB): asking the operator is not part of ordinary execution. Under
+    the default autonomy profile (``agent.operator_requests = "passive"``) the request tool is not offered — the
+    backbone never sees it in its prompt and nothing it writes for it becomes a candidate — while its notes still do;
+    exceptional limitations are recorded in the passive operator report instead (tests/integration/test_cb_loop.py).
+    The interactive profile (the earlier behaviour) still offers both."""
     from cam_live.harness.internal import InternalExecutor
     t = load_task(TASK, for_run=False)
     lv = learner_view(t)
     clock = SimClock(start=1000.0)
-    agent = CamLiveAgent(agent_config(use_backbone=True, planner=False), str(tmp_path / "a"), clock=clock, task=lv)
-    ix = InternalExecutor(str(tmp_path / "ix"), clock=clock)
     written = [json.dumps({"operation": "internal.request_operator", "arguments": {
                    "kind": "resource", "title": "an example request",
                    "description": "what is requested", "justification": "why it is expected to be useful"}}),
                json.dumps({"operation": "internal.note", "arguments": {"text": "a hypothesis to test",
                                                                        "tags": ["hypothesis"]}})]
-    agent.model.generate = lambda prompts, **kw: [["\n".join(written)] for _ in prompts]
-    try:
-        cands = agent.propose(ix.tools(), 8)
-        bb = [c for c in cands if "backbone" in c.provenance.split("+")]
-        ops = {c.operation for c in bb}
-        assert ops == {"internal.request_operator", "internal.note"}, [c.render() for c in cands]
-        assert all(ix.validate(c) == [] for c in bb)
-        req = next(c for c in bb if c.operation == "internal.request_operator")
-        assert req.arguments["justification"]
-    finally:
-        agent.close()
+    for mode, expected in (("passive", {"internal.note"}), ("interactive", {"internal.request_operator",
+                                                                            "internal.note"})):
+        agent = CamLiveAgent(agent_config(use_backbone=True, planner=False, operator_requests=mode),
+                             str(tmp_path / mode), clock=clock, task=lv)
+        ix = InternalExecutor(str(tmp_path / f"ix_{mode}"), clock=clock)
+        seen = []
+
+        def gen(prompts, **kw):
+            seen.extend(prompts)
+            return [["\n".join(written)] for _ in prompts]
+        agent.model.generate = gen
+        try:
+            cands = agent.propose(ix.tools(), 8)
+            bb = [c for c in cands if "backbone" in c.provenance.split("+")]
+            ops = {c.operation for c in bb}
+            assert ops == expected, (mode, [c.render() for c in cands])
+            assert all(ix.validate(c) == [] for c in bb)
+            assert ("internal.request_operator" in seen[0]) == (mode == "interactive")      # what the prompt lists
+            if mode == "interactive":
+                req = next(c for c in bb if c.operation == "internal.request_operator")
+                assert req.arguments["justification"]
+            else:
+                assert REQUEST_TOOL not in {c.operation for c in cands}                     # no walker copy either
+        finally:
+            agent.close()

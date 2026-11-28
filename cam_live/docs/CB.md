@@ -84,3 +84,28 @@ and the neutral staging web, loopback only; every Discord write and any page inp
 gives; no operator response of any kind), <= 20 decisions. Waits advance the evaluation clock (`OffsetClock`, as
 `eval.oe_runner`). Measures are evaluation-only counts from the agent's own records (module docstring); one seed:
 every difference below is one sample path, no significance claim.
+
+### 3.1 Discarded holds (recorded, not used)
+
+Three defects of the evaluation / the new code were found from the first holds' own records and fixed before the
+measured round; every number in section 4 comes from the rerun (`runs/cam_live/cb/gpu/`):
+
+1. **No sandbox in any arm** (all first-round SW / MECH / PLAN objectives of A, B and Bp): the run root lay below the
+   private scratch directory (`/tmp/claude-0`, mode 700), which the sandbox uid cannot traverse; every `sandbox.*`
+   tool was reported unavailable and the agents saw only internal / HTTP / browser tools (A and Bp then wrote notes
+   about writing `solution.py` for ten decisions). `eval/competence.py` now refuses an objective whose essential tools
+   are unavailable (as `eval.oe_runner`, INT3A-2) and records the unavailable permitted tools. First-round files:
+   `<scratch>/CB/gpu_invalid_no_sandbox/`.
+2. **Prior never computed on the real model** (first Bp hold): transformers 5 refuses `DynamicCache.crop(positive)`;
+   every decision fell back to `thompson_policy` (counted: `prior_errors` 10). Fixed (`_crop_cache`, negative count,
+   length checked); a failed prior is now written into the decision record.
+3. **Sequences scored by their format** (second Bp hold): the prior of a `{"steps": ...}` line included the token
+   `steps` as a first line, ~17 nats below `{"operation": ...` under the output format's own instruction, so the
+   backbone's programs lost to walker reads. The prior now scores the choice of operation after the format's
+   structural opening (`prior_pieces`: prefix / head / tail; test
+   `test_a_sequence_is_scored_by_its_first_operation_not_by_the_format_choice`).
+
+Real-model check of the cached scorer (`docs/evidence/CB/prior_check.json`, `scripts/prior_check.py`, one hold): on a
+5,926-token prompt the cached path (0.96 s for 4 candidates) and the full bf16 forward (8.7 s) differ by 0.42-0.84
+nats per head and 0.47-1.16 per sequence, almost uniformly (pairwise differences within 0.42 / 0.69 nats, candidate
+spread 14 nats): bf16 noise of the split attention, ranking unchanged.
