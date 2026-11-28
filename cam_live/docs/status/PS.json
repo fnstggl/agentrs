@@ -50,7 +50,8 @@
     "tests/nn/test_core.py gradient-reach test (projection excluded)"
    ],
    "evidence": "docs/PS.md section 7; docs/evidence/PS/context/; docs/evidence/test_results/PS_context_nn.xml (tests/nn 126 passed, 13 skipped)",
-   "not_established": "consequential history in the real open-ended environment (no real target needs it; PS-3); PS-2 replay cost from one seed; text cue slow under PS-2"
+   "not_established": "consequential history in the real open-ended environment (no real target needs it; PS-3); PS-2 replay cost from one seed; text cue slow under PS-2",
+   "integration": "tests/integration on a clean git-archive snapshot of 8a2a483 (CPU): 96 passed, 1 failed, 3 skipped, 1254 s (docs/evidence/test_results/PS_context_integration.xml); the failure test_int2_planning.py::test_backbone_notes_and_operator_requests_become_candidates fails identically at c8024ad (before PS's commits): internal.request_operator is no longer proposed - not caused by F1"
   }
  },
  "change_requests": [
