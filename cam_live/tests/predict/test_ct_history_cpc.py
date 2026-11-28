@@ -287,3 +287,42 @@ def test_counterfactual_twin_drops_the_repeated_items_and_its_target_says_new():
     # the goal (first item) is never dropped, even when the result repeats it
     g = _record(st, ["the code is amber", "x status"], ["the code is amber"], i=2)
     assert cpc.counterfactual_twins(cpc.layout(m, st, [g]), [g], 0.95, 1.0, "k") == ([], [])
+
+
+def _hooked():
+    import inspect
+    from cam_live.agent import CamLiveAgent
+    return hasattr(CamLiveAgent, "_hcpc_novelty") and "hcpc_novelty" in inspect.getsource(CamLiveAgent.evaluate)
+
+
+@pytest.mark.skipif(not _hooked(), reason="change request docs/change_requests/CT.md CT-1 (agent.py hook) not applied")
+def test_hook_records_the_learned_novelty_of_every_candidate_at_decision_time(tmp_path):
+    from cam_live.agent import CamLiveAgent
+    from cam_live.contracts import SimClock
+    from cam_live.eval.conditions import base_config, eval_config
+    from cam_live.eval.runner import run_lifetime
+    torch.set_num_threads(2)
+    cfg = eval_config(base_config(real=False, seed=4), "E", seed=4)
+    cfg.sections["history_cpc"] = {"enabled": True}
+    clock = SimClock()
+    agent = CamLiveAgent(cfg, str(tmp_path / "agent"), clock=clock)
+    try:
+        lt = run_lifetime(agent, "T1", 9_400, str(tmp_path / "lt0"), clock, max_decisions=4, k=16)
+        n = 0
+        for row in lt["decision_rows"]:
+            rec = agent.store.by_decision(row["decision_id"])
+            for ev in rec.decision.candidates:
+                assert "hcpc_novelty" in ev.extras and math.isfinite(ev.extras["hcpc_novelty"])
+                assert ev.extras["hcpc_novelty_sd"] > 0
+                n += 1
+        assert n > 0 and "hcpc_error" not in agent.last
+    finally:
+        agent.close()
+    # off: nothing recorded, nothing created
+    cfg2 = eval_config(base_config(real=False, seed=4), "E", seed=4)
+    agent = CamLiveAgent(cfg2, str(tmp_path / "agent_off"), clock=SimClock())
+    try:
+        assert cpc.HEAD_HCPC not in agent.model.head_names()
+        assert agent._hcpc_novelty([], []) == ([], [])
+    finally:
+        agent.close()

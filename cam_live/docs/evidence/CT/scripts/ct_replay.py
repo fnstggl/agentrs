@@ -327,6 +327,13 @@ def run_arm(a: Any, cfg: Any, sources: List[str], arm: str, shared: Dict[str, An
                   flush=True)
         rows: List[Dict[str, Any]] = []
         trained: List[int] = []
+        if si > 0 and a.stop_after_heldout and si == len(sources) - 1:
+            out["stores"].append(st_out)
+            print(json.dumps({"arm": arm, "store": si, "stopped_after_heldout": True, "t": round(time.time() - t0, 1)}),
+                  flush=True)
+            store.close()
+            shutil.rmtree(work, ignore_errors=True)
+            break
         for i, r in enumerate(recs):
             model.eval()
             with Cut(model, cut_n), torch.no_grad():
@@ -442,6 +449,66 @@ def run_arm(a: Any, cfg: Any, sources: List[str], arm: str, shared: Dict[str, An
     return out
 
 
+def eval_only(a: Any, cfg: Any, sources: List[str], weights: str, shared: Dict[str, Any]) -> Dict[str, Any]:
+    """Held-out measurement with saved weights (``--load-weights``): no training; every measure of the final phase
+    on each source (stores the weights never saw)."""
+    from cam_live.learning_api import encode_decisions
+    from cam_live.nn.model import CamLiveModel, build_model
+    from cam_live.predict import cpc
+    from cam_live.predict.content import ensure_content_head
+    from cam_live.predict.heads import attach_heads
+    t0 = time.time()
+    torch.manual_seed(a.seed)
+    if shared.get("bb") is None:
+        model = build_model(cfg)
+        shared["bb"] = model.backbone
+    else:
+        model = CamLiveModel(cfg, backbone=shared["bb"])
+    model.exp.tokenizer.freeze_semantic_projection = True
+    heads = attach_heads(model)
+    ensure_content_head(model)
+    cpc.ensure_history_cpc_head(model, dataclasses.replace(cpc.HistoryCPCConfig.from_cfg(cfg), enabled=True))
+    init = {k: v.detach().clone() for k, v in model.trainable_state().items()}
+    st = torch.load(weights, map_location="cpu") if weights != "init" else None
+    rep = model.load_trainable_state(st, strict=False) if st is not None else {"missing": [], "unexpected": []}
+    model.eval()
+    cut_n = 3 if "cut3" in os.path.basename(weights) else 0
+    out: Dict[str, Any] = {"weights": weights, "cut_n": cut_n, "missing": len(rep.get("missing", [])),
+                           "unexpected": len(rep.get("unexpected", [])), "stores": []}
+    for source in sources:
+        work, store = _open_store(source)
+        recs = sorted([r for r in store.all() if r.result is not None and r.decision is not None], key=lambda r: r.seq)
+        if a.max_records:
+            recs = recs[:a.max_records]
+        texts = _texts(store, recs, a.n_texts)
+        rep_counts = [sum(1 for x in recs[:i] if action_key(x) == action_key(r)
+                          and set(x.post_item_refs or []) & set(r.context_item_refs or [])) for i, r in enumerate(recs)]
+        so: Dict[str, Any] = {"source": source, "n_records": len(recs)}
+        cache: Dict[str, Any] = {}
+        so["heldout"] = window_measure(model, heads, store, recs, cut_n, cache)
+        with torch.no_grad(), Cut(model, cut_n):
+            so["collapse"] = collapse(model, texts)
+            so["sensitivity"] = sensitivity(model, store, recs) if not cut_n else None
+            so["information_value"] = information_values(model, heads, store, recs) if not cut_n else None
+            so["candidate_novelty"] = candidate_novelty(model, store, recs, rep_counts)
+            bt = torch.cat([encode_decisions(model, store, recs[s:s + 8], grad=False).b.float().cpu()
+                            for s in range(0, len(recs), 8)], 0)
+        so["decision_beliefs"] = stats(bt)
+        out["stores"].append(so)
+        print(json.dumps({"weights": os.path.basename(weights), "src": os.path.basename(os.path.dirname(source)),
+                          "heldout": {c: {k: v for k, v in d.items() if not isinstance(v, list)}
+                                      for c, d in so["heldout"].items() if isinstance(d, dict)},
+                          "sens": so["sensitivity"], "collapse": so["collapse"], "beliefs": so["decision_beliefs"],
+                          "iv": {k: v for k, v in (so["information_value"] or {}).items() if k != "rows"},
+                          "cand": so["candidate_novelty"]["by_repeats"],
+                          "cand_spearman": so["candidate_novelty"]["spearman_chosen_pred_vs_repeats"],
+                          "t": round(time.time() - t0, 1)}), flush=True)
+        store.close()
+        shutil.rmtree(work, ignore_errors=True)
+    model.load_trainable_state(init, strict=False)
+    return out
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--source", required=True)
@@ -457,6 +524,8 @@ def main() -> int:
     ap.add_argument("--budget-s", type=float, default=0.0, help="no further arm starts after this many seconds")
     ap.add_argument("--chain", action="store_true", help="the sources in order with the same weights (continual)")
     ap.add_argument("--save-weights", default="", help="directory for each arm's trained weights")
+    ap.add_argument("--stop-after-heldout", action="store_true", help="chain: no training on the last store")
+    ap.add_argument("--load-weights", default="", help="comma-separated weight files (or 'init'): evaluation only")
     ap.add_argument("--set", action="append", default=[], help="history_cpc.KEY=VALUE")
     a = ap.parse_args()
     from cam_live.config import CamLiveConfig
@@ -479,6 +548,11 @@ def main() -> int:
     shared: Dict[str, Any] = {}
     t0 = time.time()
     try:
+        if a.load_weights:
+            for w in a.load_weights.split(","):
+                results.append(eval_only(a, cfg, a.source.split(","), w, shared))
+                json.dump(results, open(a.out, "w"), indent=1, default=str)
+            return 0
         groups_src = [a.source.split(",")] if a.chain else [[x] for x in a.source.split(",")]
         for srcs in groups_src:
             for arm in a.arms.split(","):
