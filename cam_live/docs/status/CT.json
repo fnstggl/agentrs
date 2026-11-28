@@ -1,6 +1,6 @@
 {
  "workstream": "CT",
- "commit": "see git log --grep 'cam live \\[CT\\]'",
+ "commit": "81ded9f (code 94a4493 + cpc.py action-readout diagnostic in 81ded9f)",
  "summary": "History-dependent self-supervised predictive target (operator redirection 2026-11-28b critical-path items 2-3; PS-3). predict.cpc: novelty ('what is new': 1 - max cosine of the returned items to the decision context under the frozen base embedding, Gaussian from the decision latent), result InfoNCE ('what will I find', an identical earlier result in the window is the answer), recall InfoNCE ('what I know', belief -> older items of its own window), counterfactual-history twins (context without the items the result repeats, targets recomputed) so the executed action's identity cannot stand in for the window. Section history_cpc, off by default; registered by default_providers and trained by the agent's continual learner when on. Full size on CAM's real live-planning stores: the belief now depends on older decisions (G3-act measure 0.020-0.028 vs 0.00087 for the same training without CT), but held out a model that never sees the older items predicts the novelty target almost as well (0.12 nats, CI includes 0) and the world model's targets better; the history adds only a weak ranking signal (repeat AUROC 0.58 vs 0.51). Not used by any selection rule (CT-1 records it); no improvement of decisions or competence measured.",
  "requirements": {
   "CT-1 generic history-dependent self-supervised objective": {
