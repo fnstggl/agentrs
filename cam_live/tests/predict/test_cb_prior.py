@@ -110,13 +110,28 @@ def test_action_prior_scores_equal_the_backbones_own_log_likelihoods_on_the_tiny
     prompt = "Write candidate actions.\nCandidate actions (JSON Lines):\n"
     sc = action_prior_scores(model, prompt, acts)
     for a, s in zip(acts, sc):
-        head, tail = prior_pieces(a)
-        assert head.endswith('"arguments":') and tail.startswith(" {")
+        prefix, head, tail = prior_pieces(a)
+        assert prefix == '{"operation": "' and head.endswith('"arguments":') and tail.startswith(" {")
         with torch.no_grad():
-            lp = model.generation_logprob([prompt, prompt], [head, head + tail]).double()
-        assert abs(s["head_lp"] - float(lp[0])) < 1e-4
-        assert abs(s["tail_lp"] - float(lp[1] - lp[0])) < 1e-4
+            lp = model.generation_logprob([prompt] * 3, [prefix, prefix + head, prefix + head + tail]).double()
+        assert abs(s["prefix_lp"] - float(lp[0])) < 1e-4
+        assert abs(s["head_lp"] - float(lp[1] - lp[0])) < 1e-4
+        assert abs(s["tail_lp"] - float(lp[2] - lp[1])) < 1e-4
         assert abs(s["prior"] - (s["head_lp"] + s["tail_lp"] / max(1, s["n_tail"]))) < 1e-9
+
+
+def test_a_sequence_is_scored_by_its_first_operation_not_by_the_format_choice():
+    from cam_live.contracts import ActionSpec
+    from cam_live.predict.candidates import prior_pieces
+    prog = ActionSpec(action_id="p", operation="program", steps=[
+        ActionSpec(action_id="s1", operation="sandbox.write_file", arguments={"path": "a.py"}),
+        ActionSpec(action_id="s2", operation="sandbox.run", arguments={"argv": ["python", "a.py"]})])
+    one = ActionSpec(action_id="o", operation="sandbox.write_file", arguments={"path": "a.py"})
+    pp, hp, tp = prior_pieces(prog)
+    po, ho, to = prior_pieces(one)
+    assert pp == '{"steps": [{"operation": "' and po == '{"operation": "'
+    assert hp == ho == 'sandbox.write_file", "arguments":'                 # the same choice of what to do first
+    assert tp.startswith(' {"path": "a.py"}}, {"operation": "sandbox.run"') and to == ' {"path": "a.py"}'
 
 
 @pytest.mark.gpu
@@ -136,9 +151,15 @@ def test_cached_scores_equal_full_forward_log_likelihoods_on_the_real_backbone(g
             ActionSpec(action_id="a2", operation="internal.note", arguments={"text": "first observation: blank"}),
             ActionSpec(action_id="a3", operation="wait", arguments={"seconds": 60})]
     sc = action_prior_scores(model, prompt, acts)
+    dh, dt = [], []
     for a, s in zip(acts, sc):
-        head, tail = prior_pieces(a)
+        prefix, head, tail = prior_pieces(a)
         with torch.no_grad():
-            lp = model.generation_logprob([prompt, prompt], [head, head + tail]).double().cpu()
-        assert abs(s["head_lp"] - float(lp[0])) < 0.25, (s, lp)
-        assert abs((s["head_lp"] + s["tail_lp"]) - float(lp[1])) < 0.5, (s, lp)
+            lp = model.generation_logprob([prompt] * 3, [prefix, prefix + head, prefix + head + tail]).double().cpu()
+        dh.append(s["head_lp"] - float(lp[1] - lp[0]))
+        dt.append(s["prefix_lp"] + s["head_lp"] + s["tail_lp"] - float(lp[2]))
+    # bf16: the split (cached prompt + continuation) and the single forward differ by up to ~1 nat per sequence on a
+    # 6 k-token prompt (measured: docs/evidence/CB/prior_check.json), almost the same for every candidate; what the
+    # rule uses are differences between candidates
+    assert max(dh) - min(dh) < 1.0 and max(dt) - min(dt) < 1.5, (dh, dt)
+    assert max(abs(x) for x in dh) < 2.0, dh

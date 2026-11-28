@@ -121,7 +121,9 @@ class OperatorRequests:
             return dict(cur, **upd)
 
 
-_VOLATILE = re.compile(r"\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?Z?|\b[0-9a-f]{12,}\b|\d{5,}|\d+\.\d{3,}")
+#: volatile parts of a text: ISO times, hex ids of >= 8 characters with a digit (also inside identifiers such as
+#: ``note_3fa2...``), numbers of >= 5 digits, decimals with >= 3 places
+_VOLATILE = re.compile(r"\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?Z?|(?=[0-9a-f]*\d)[0-9a-f]{8,}|\d{5,}|\d+\.\d{3,}")
 
 
 def limitation_key(operation: str, failure_class: str, detail: str) -> str:

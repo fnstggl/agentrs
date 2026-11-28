@@ -973,20 +973,27 @@ class ProposalLearningProvider:
 # CB (operator redirection 2026-11-28b, section 2): the pretrained backbone's own preference over a candidate set,
 # the prior policy that CAM's learned value corrects (``predict.policy`` rule ``backbone_prior``)
 # ----------------------------------------------------------------------------------------------------------------
-def prior_pieces(a: ActionSpec) -> Tuple[str, str]:
-    """(head, tail) of an action in the proposer's output format (:func:`proposal_line` without ``expected``):
-    ``head`` is the choice of what to do (``{"operation": <name>, "arguments":`` — for a program ``{"steps":``),
-    ``tail`` the rest of the object without its closing brace (the arguments / steps), so the score does not depend
-    on which optional fields the output format admits after them."""
+def prior_pieces(a: ActionSpec) -> Tuple[str, str, str]:
+    """(prefix, head, tail) of an action in the proposer's output format (:func:`proposal_line` without
+    ``expected``). ``prefix`` is the format's structural opening (``{"operation": "`` for one action,
+    ``{"steps": [{"operation": "`` for a sequence: the output format offers both, and which of them a line starts
+    with is a format choice, not a preference about what to do — measured on the real model, a sequence written
+    as an alternative scored ~17 nats below single actions as a first line only because of ``{"steps"``); ``head``
+    is the choice of operation (its name up to ``"arguments":``, for a sequence the first step's), ``tail`` the
+    rest of the object without its closing brace (arguments, further steps), so the score does not depend on which
+    optional fields the format admits after them."""
     if a.steps:
         obj: Dict[str, Any] = {"steps": [{"operation": s.operation, "arguments": s.arguments} for s in a.steps]}
-        key = '"steps":'
+        prefix = '{"steps": [{"operation": "'
     else:
         obj = {"operation": a.operation, "arguments": a.arguments}
-        key = '"arguments":'
+        prefix = '{"operation": "'
     line = json.dumps(obj, default=str, ensure_ascii=False)
-    cut = line.index(key) + len(key)
-    return line[:cut], line[cut:-1]
+    if not line.startswith(prefix):
+        raise ValueError(f"unexpected rendering of an action: {line[:60]!r}")
+    key = '"arguments":'
+    cut = line.index(key, len(prefix)) + len(key)
+    return prefix, line[len(prefix):cut], line[cut:-1]
 
 
 def _common_prefix(a: Sequence[int], b: Sequence[int]) -> int:
@@ -1011,13 +1018,15 @@ def _crop_cache(cache: Any, keep: int) -> None:
 
 def action_prior_scores(model: Any, prompt: str, actions: Sequence[ActionSpec], *, latent: Any = None,
                         max_tokens: int = 768) -> List[Dict[str, float]]:
-    """The backbone's own preference for each candidate as the next action, read from the prompt it proposes from:
+    """The backbone's own preference for each candidate as the next action, read from the prompt it proposes from
+    (:func:`prior_pieces`):
 
-        head_lp   log p(head | prompt)                      the choice of operation (a sequence probability)
-        tail_lp   log p(tail | prompt, head)                its arguments
+        head_lp   log p(head | prompt, prefix)             the choice of operation (a sequence probability)
+        tail_lp   log p(tail | prompt, prefix, head)       its arguments / further steps
         n_tail    tokens of the tail
-        prior     head_lp + tail_lp / max(1, n_tail)        operation probability x geometric-mean token
-                                                            probability of the arguments
+        prior     head_lp + tail_lp / max(1, n_tail)       operation probability x geometric-mean token
+                                                           probability of the arguments
+        prefix_lp log p(prefix | prompt)                   the format's structural opening (recorded, not used)
 
     The length normalisation of the arguments is an engineering choice (a free-text argument the generator itself
     wrote is one of very many equally good strings; its total probability says nothing about the choice): it is the
@@ -1026,9 +1035,10 @@ def action_prior_scores(model: Any, prompt: str, actions: Sequence[ActionSpec], 
     proposal learning trains on the same ``proposal_line`` targets — is what is read.
 
     A pretrained backbone is scored with one forward over the prompt (key / value cache kept) and one short forward
-    per candidate continuation (the cache cropped back after each); other backbones through
-    ``model.generation_logprob`` (sum of the head and of head + tail). Tokens: head and head + tail are encoded
-    jointly; the split is their common token prefix. Tails longer than ``max_tokens`` are cut (counted)."""
+    per candidate continuation (the cache cropped back after each; bf16: within ~1 nat of a single full forward, the
+    offset nearly equal across candidates, docs/evidence/CB/prior_check.json); other backbones through
+    ``model.generation_logprob``. Tokens: prefix, prefix + head and prefix + head + tail are encoded jointly; the
+    splits are their common token prefixes. Tails longer than ``max_tokens`` are cut (counted)."""
     import torch
     if not actions:
         return []
@@ -1037,7 +1047,7 @@ def action_prior_scores(model: Any, prompt: str, actions: Sequence[ActionSpec], 
     pieces = [prior_pieces(a) for a in actions]
     out: List[Dict[str, float]] = []
     cached = bool(getattr(bb, "pretrained", False)) and all(
-        hasattr(bb, k) for k in ("_run", "_prompt_ids", "_bridged", "_token_logprob", "bridge"))
+        hasattr(bb, k) for k in ("_run", "_prompt_ids", "_bridged", "_token_logprob", "bridge", "_cache_kw"))
     if cached and callable(enc):
         with torch.no_grad():
             bb.sync_caches()
@@ -1052,32 +1062,36 @@ def action_prior_scores(model: Any, prompt: str, actions: Sequence[ActionSpec], 
                     cache = getattr(o, "cache", None)
                 last = h[:, -1]
                 L = len(P)
-                for head, tail in pieces:
-                    h_ids = enc(head)
-                    full = enc(head + tail)
-                    k = max(1, _common_prefix(h_ids, full))
-                    cut = len(full) > k + max_tokens
-                    full = full[:k + max_tokens]
+                for prefix, head, tail in pieces:
+                    full = enc(prefix + head + tail)
+                    k0 = _common_prefix(enc(prefix), full)
+                    k1 = max(k0 + 1, _common_prefix(enc(prefix + head), full))
+                    cut = len(full) > k1 + max_tokens
+                    full = full[:k1 + max_tokens]
                     c = torch.tensor([full], dtype=torch.long, device=dev)
                     att = torch.ones(1, L + len(full), dtype=torch.long, device=dev)
                     h2, _ = bb._run(input_ids=c, attention_mask=att, use_cache=True, **{bb._cache_kw: cache})
                     _crop_cache(cache, L)
                     hs = torch.cat([last, h2[0, :-1]], 0)
                     lp = bb._token_logprob(hs, c[0]).to(torch.float64)
-                    hl, tl = float(lp[:k].sum()), float(lp[k:].sum())
-                    nt = len(full) - k
-                    out.append({"head_lp": hl, "tail_lp": tl, "n_head": float(k), "n_tail": float(nt),
-                                "truncated": float(cut), "prior": hl + tl / max(1, nt)})
+                    pl, hl, tl = float(lp[:k0].sum()), float(lp[k0:k1].sum()), float(lp[k1:].sum())
+                    nt = len(full) - k1
+                    out.append({"prefix_lp": pl, "head_lp": hl, "tail_lp": tl, "n_head": float(k1 - k0),
+                                "n_tail": float(nt), "truncated": float(cut), "prior": hl + tl / max(1, nt)})
             del cache
         return out
-    prompts = [prompt] * (2 * len(pieces))
-    comps = [x for head, tail in pieces for x in (head, head + tail)]
+    prompts = [prompt] * (3 * len(pieces))
+    comps = [x for prefix, head, tail in pieces for x in (prefix, prefix + head, prefix + head + tail)]
     lat = None if latent is None else latent.reshape(1, -1).repeat(len(prompts), 1)
     with torch.no_grad():
         lp = model.generation_logprob(prompts, comps, latent=lat).to(torch.float64).cpu()
-    for i, (head, tail) in enumerate(pieces):
-        hl, fl = float(lp[2 * i]), float(lp[2 * i + 1])
-        nt = max(0, len(enc(head + tail)) - len(enc(head))) if callable(enc) else len(tail.split())
-        out.append({"head_lp": hl, "tail_lp": fl - hl, "n_head": float(len(enc(head)) if callable(enc) else 1),
-                    "n_tail": float(nt), "truncated": 0.0, "prior": hl + (fl - hl) / max(1, nt)})
+    for i, (prefix, head, tail) in enumerate(pieces):
+        pl, ph, fl = float(lp[3 * i]), float(lp[3 * i + 1]), float(lp[3 * i + 2])
+        if callable(enc):
+            nh = max(0, len(enc(prefix + head)) - len(enc(prefix)))
+            nt = max(0, len(enc(prefix + head + tail)) - len(enc(prefix + head)))
+        else:
+            nh, nt = 1, len(tail.split())
+        out.append({"prefix_lp": pl, "head_lp": ph - pl, "tail_lp": fl - ph, "n_head": float(nh), "n_tail": float(nt),
+                    "truncated": 0.0, "prior": (ph - pl) + (fl - ph) / max(1, nt)})
     return out

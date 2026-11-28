@@ -25,12 +25,12 @@ with gpu_lock(timeout_s=7200):
     rows = []
     t0 = time.time()
     for a, s in zip(acts, sc):
-        head, tail = prior_pieces(a)
+        prefix, head, tail = prior_pieces(a)
         with torch.no_grad():
-            lp = model.generation_logprob([prompt, prompt], [head, head + tail]).double().cpu()
-        rows.append({"op": a.operation, "cached_head": s["head_lp"], "full_head": float(lp[0]),
-                     "cached_total": s["head_lp"] + s["tail_lp"], "full_total": float(lp[1]), "n_tail": s["n_tail"],
-                     "prior": s["prior"]})
+            lp = model.generation_logprob([prompt] * 3, [prefix, prefix + head, prefix + head + tail]).double().cpu()
+        rows.append({"op": a.operation, "cached_head": s["head_lp"], "full_head": float(lp[1] - lp[0]),
+                     "cached_total": s["prefix_lp"] + s["head_lp"] + s["tail_lp"], "full_total": float(lp[2]),
+                     "n_tail": s["n_tail"], "prior": s["prior"]})
     out = {"prompt_tokens": len(bb._prompt_ids(prompt)), "seconds_cached_4": t_cached,
            "seconds_full_4x2": time.time() - t0, "rows": rows,
            "max_abs_diff_head": max(abs(r["cached_head"] - r["full_head"]) for r in rows),
