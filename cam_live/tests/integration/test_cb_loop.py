@@ -141,6 +141,9 @@ def test_novelty_falls_for_a_repeat_that_returns_nothing_new_and_survives_a_chec
             a._note_novelty(queued, ActionResult(action_id="q", status=ResultStatus.NEEDS_APPROVAL,
                                                  failure_detail="queued for operator approval: external write"))
         assert a._novelty_logp(queued) < a._novelty_logp(moving)
+        variant = ActionSpec(action_id="v", operation="lab.act", modality="api", arguments={"channel": 2})
+        fresh_op = ActionSpec(action_id="f", operation="lab.unlock", modality="api", arguments={})
+        assert a._novelty_logp(variant) < 0.0 == a._novelty_logp(fresh_op)     # operation level: only "queued"
         a.novelty_pool = [3.0, 6.0]
         p = str(tmp_path / "ck")
         a.save(p)

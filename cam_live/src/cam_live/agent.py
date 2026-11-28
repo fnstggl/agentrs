@@ -1951,17 +1951,32 @@ class CamLiveAgent:
         k = max(1e-6, float(self.settings.novelty_strength))
         return k * m, k * (1.0 - m)
 
+    @staticmethod
+    def _op_key(a: ActionSpec) -> str:
+        return "op:" + a.operation                           # never a content key (those are canonical JSON)
+
     def _novelty_logp(self, a: ActionSpec) -> float:
-        """log P(executing ``a`` again yields a result not observed after its earlier executions in this objective)
-        under the Beta-Bernoulli model (0 for an action not executed yet: its result has never been observed).
-        Generic: the same for every operation; learned from the agent's own repeats and what they returned."""
+        """log P(executing ``a`` yields a result not observed before), hierarchical Beta-Bernoulli:
+
+            operation level   m_op = (k m + nov_op) / (k + rep_op)     over the operation's executions in this
+                                                                       objective (any arguments)
+            action level      P    = (k m_op + nov_a) / (k + rep_a)    over the identical action's executions
+
+        m = the pooled rate over all of the agent's repeats, k = ``novelty_strength``; rep = executions after the
+        first, nov = those that returned a result signature not seen before at that level. 0 (P = 1) for an operation
+        not executed yet in this objective; a new argument setting of an executed operation gets P = m_op (measured:
+        near-identical variants of one queued server change each looked new at the action level). Generic: the same
+        for every operation; learned from what the agent's own executions returned."""
+        op_hist = self.novelty_hist.get(self._op_key(a))
+        if not op_hist:
+            return 0.0
+        pa, pb = self._novelty_prior()
+        k = pa + pb
+        m_op = (pa + len(set(op_hist)) - 1) / (k + len(op_hist) - 1)
         hist = self.novelty_hist.get(self._novelty_key(a))
         if not hist:
-            return 0.0
-        rep = len(hist) - 1                                  # executions after the first
-        nov = len(set(hist)) - 1                             # ... that returned something not seen before
-        pa, pb = self._novelty_prior()
-        return math.log(max(1e-6, (pa + nov) / (pa + pb + rep)))
+            return math.log(max(1e-6, m_op))
+        return math.log(max(1e-6, (k * m_op + len(set(hist)) - 1) / (k + len(hist) - 1)))
 
     def _note_novelty(self, a: ActionSpec, result: ActionResult) -> None:
         # every result is what the environment answered, a queued one included (measured on the staging planning
@@ -1973,6 +1988,7 @@ class CamLiveAgent:
             self.novelty_pool[1] += 1.0
             self.novelty_pool[0] += float(sig not in hist)
         hist.append(sig)
+        self.novelty_hist.setdefault(self._op_key(a), []).append(sig)
         if len(self.novelty_hist) > 4096:
             self.novelty_hist.pop(next(iter(self.novelty_hist)))
 
