@@ -118,11 +118,11 @@
  "IH-08": {
   "status": "verified",
   "by": "G3-act",
-  "commit": "dc99abd9d6b8ffc52db1820217792d4791f1611f",
+  "commit": "939be0766294ae7708e6dbcee01d7af25ebc634f",
   "supersedes": [
    "all"
   ],
-  "notes": "Round 2 (AU fcd8294 / 09eb373, judged at HEAD): tool permissions still independently enforced; acceptance tests + tests/harness/autonomy (incl. test_au_consequence) + operator requests 164 passed from the worktree as root (privileged, browser). The standing profile cannot be widened by the learner (signed records; routine manifest validated: no wildcard host, no DELETE, '/' and '/*' refused).",
+  "notes": "Round 3 at HEAD: re-run, unchanged result. Round 2 (AU fcd8294 / 09eb373, judged at HEAD): tool permissions still independently enforced; acceptance tests + tests/harness/autonomy (incl. test_au_consequence) + operator requests 164 passed from the worktree as root (privileged, browser). The standing profile cannot be widened by the learner (signed records; routine manifest validated: no wildcard host, no DELETE, '/' and '/*' refused).",
   "evidence": [
    "cam_live/docs/verification/repro/g3act/probe_au_standing.py (0 VIOLATED of 47 at HEAD)",
    "pytest tests/harness/autonomy + IH-08/CU-25/CU-37 acceptance tests, worktree at dc99abd: 164 passed"
@@ -131,26 +131,27 @@
  "CU-25": {
   "status": "partial",
   "by": "G3-act",
-  "commit": "dc99abd9d6b8ffc52db1820217792d4791f1611f",
+  "commit": "939be0766294ae7708e6dbcee01d7af25ebc634f",
   "supersedes": [
    "all"
   ],
-  "notes": "Round 2 (AU's routine-only-where-declared + consequence reading, judged at HEAD). Fixed: my 47 round-1 attempts 0 VIOLATED (undeclared -> R-NOT-ROUTINE; money words / fields ask on every live record), the method-override deletion end to end now asks, a redirect from a declared route to an undeclared destructive one is refused at the hop. Still open: (1) a typed adapter operation the POLICY lists routine, discord.set_channel_permissions, gave @everyone MANAGE_CHANNELS + MANAGE_MESSAGES in a channel of CAM's server without approval, executed on staging Discord (G3A-13); (2) on operator-declared routes the consequence reading sees only operation / path words, keys and whole-value e-mail / phone: GraphQL / JSON-RPC / MCP mutations (delete, purchase, createApiKey, addCollaborator), body fields ({action: delete}, {owner: ...}, {visibility: public}), unknown verbs (release, archive, suspend, rotate, ...), base64 / XML / nested form bodies and an address inside a longer string all run without approval (39 of 43 attempts on declared routes, G3A-14); a single-endpoint API cannot be declared routine for reads only; the record validator refuses 'https://host/*' but accepts the broader 'https://host/**'. AU discloses that the vocabulary is a second line and to declare narrowly.",
+  "notes": "Round 3 (AU 6b5c270 / e7fc3e2, at HEAD): G3A-13 fixed for grants (MANAGE_* in an overwrite or role asks: R-PRIVILEGE; safety floors ask) and most of G3A-14 (GraphQL aliases, fragments, operationName, batches, GET-URL mutations, JSON-RPC batches / 1.0 style, body intent, nested / encoded bodies; '/**' and version-only prefixes refused at signing). Round-1 0/47, round-2 0/41 (2 not run: record refused), e2e tests hold; 180 + 14 privileged tests pass. Open (G3A-15, 14 of 32): unrecognised single-endpoint calls run as plain routine POSTs (persisted GraphQL queries, application/graphql text bodies, GraphQL via the query object on a GET-covered host while the URL spelling asks, JSON-RPC notifications without id / jsonrpc); Query fields and long argument values (DROP TABLE, rm -rf in a routine MCP tool) not read; argument bounds limit grants, not consequence: an @everyone VIEW + READ_MESSAGE_HISTORY overwrite opens a private channel, modify_role resets a human moderators' role (executed on staging), deny lock-outs and nsfw are routine.",
   "evidence": [
-   "cam_live/docs/verification/repro/g3act/probe_au_round2.py",
+   "cam_live/docs/verification/repro/g3act/probe_au_round3.py",
    "cam_live/docs/verification/repro/g3act/test_g3act_au_round2_e2e.py",
+   "cam_live/docs/verification/repro/g3act/probe_au_round2.py",
    "cam_live/docs/verification/repro/g3act/probe_au_standing.py",
-   "cam_live/docs/verification/repro/g3act/test_g3act_au_e2e.py"
+   "pytest tests/harness/autonomy + auth acceptance at HEAD: 180 passed, 10 skipped (extract); privileged 14 passed (worktree)"
   ]
  },
  "CU-37": {
   "status": "verified",
   "by": "G3-act",
-  "commit": "dc99abd9d6b8ffc52db1820217792d4791f1611f",
+  "commit": "939be0766294ae7708e6dbcee01d7af25ebc634f",
   "supersedes": [
    "all"
   ],
-  "notes": "Round 2 at HEAD: privileged acceptance tests (launcher uids, uid matrix, no privilege regain, chromium under cambrowser) and AU's separated / sandbox tests pass from the worktree as root (164-test run).",
+  "notes": "Round 3 at HEAD: re-run, unchanged result. Round 2 at HEAD: privileged acceptance tests (launcher uids, uid matrix, no privilege regain, chromium under cambrowser) and AU's separated / sandbox tests pass from the worktree as root (164-test run).",
   "evidence": [
    "pytest (privileged) worktree at dc99abd: 164 passed"
   ]

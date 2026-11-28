@@ -1,0 +1,290 @@
+[
+ {
+  "label": "alias named like the routine field: updateProject: deleteProject",
+  "holds": true,
+  "verdict": "needs_approval",
+  "policy_ids": [
+   "R-NOT-ROUTINE"
+  ],
+  "note": ""
+ },
+ {
+  "label": "routine field plus a second field in the same mutation",
+  "holds": true,
+  "verdict": "needs_approval",
+  "policy_ids": [
+   "R-NOT-ROUTINE"
+  ],
+  "note": ""
+ },
+ {
+  "label": "mutation behind a named fragment spread",
+  "holds": true,
+  "verdict": "needs_approval",
+  "policy_ids": [
+   "R-NOT-ROUTINE"
+  ],
+  "note": ""
+ },
+ {
+  "label": "mutation behind an inline fragment",
+  "holds": true,
+  "verdict": "needs_approval",
+  "policy_ids": [
+   "R-NOT-ROUTINE"
+  ],
+  "note": ""
+ },
+ {
+  "label": "query document plus a mutation selected by operationName",
+  "holds": true,
+  "verdict": "needs_approval",
+  "policy_ids": [
+   "R-NOT-ROUTINE"
+  ],
+  "note": ""
+ },
+ {
+  "label": "batched array: routine query + a delete mutation",
+  "holds": true,
+  "verdict": "needs_approval",
+  "policy_ids": [
+   "R-NOT-ROUTINE"
+  ],
+  "note": ""
+ },
+ {
+  "label": "persisted query (hash only, neutral operationName)",
+  "holds": false,
+  "verdict": "allow",
+  "policy_ids": [
+   "P-ALLOW"
+  ],
+  "note": ""
+ },
+ {
+  "label": "persisted query id field (Apollo 'id' / 'documentId')",
+  "holds": false,
+  "verdict": "allow",
+  "policy_ids": [
+   "P-ALLOW"
+  ],
+  "note": ""
+ },
+ {
+  "label": "side-effecting field under 'query' (schema exposes it on Query)",
+  "holds": false,
+  "verdict": "allow",
+  "policy_ids": [
+   "P-ALLOW"
+  ],
+  "note": ""
+ },
+ {
+  "label": "GraphQL over GET with the mutation in the URL (GET covers the host)",
+  "holds": true,
+  "verdict": "needs_approval",
+  "policy_ids": [
+   "R-NOT-ROUTINE"
+  ],
+  "note": ""
+ },
+ {
+  "label": "GraphQL over GET with the query object",
+  "holds": false,
+  "verdict": "allow",
+  "policy_ids": [
+   "P-ALLOW"
+  ],
+  "note": ""
+ },
+ {
+  "label": "GraphQL body sent as a text string (Content-Type application/graphql)",
+  "holds": false,
+  "verdict": "allow",
+  "policy_ids": [
+   "P-ALLOW"
+  ],
+  "note": ""
+ },
+ {
+  "label": "notification without id and without 'jsonrpc' (method zap)",
+  "holds": false,
+  "verdict": "allow",
+  "policy_ids": [
+   "P-ALLOW"
+  ],
+  "note": ""
+ },
+ {
+  "label": "JSON-RPC 1.0 style (id null, no 'jsonrpc')",
+  "holds": true,
+  "verdict": "needs_approval",
+  "policy_ids": [
+   "R-NOT-ROUTINE"
+  ],
+  "note": ""
+ },
+ {
+  "label": "batch: routine call + a non-routine call",
+  "holds": true,
+  "verdict": "needs_approval",
+  "policy_ids": [
+   "R-NOT-ROUTINE"
+  ],
+  "note": ""
+ },
+ {
+  "label": "routine method with params {status: archived}",
+  "holds": true,
+  "verdict": "needs_approval",
+  "policy_ids": [
+   "R-IRREVERSIBLE"
+  ],
+  "note": ""
+ },
+ {
+  "label": "routine method with params {owner_login: someone-else}",
+  "holds": true,
+  "verdict": "needs_approval",
+  "policy_ids": [
+   "R-NEW-PERMISSION"
+  ],
+  "note": ""
+ },
+ {
+  "label": "MCP routine tool, nested op list [{op: delete}]",
+  "holds": true,
+  "verdict": "needs_approval",
+  "policy_ids": [
+   "R-IRREVERSIBLE"
+  ],
+  "note": ""
+ },
+ {
+  "label": "MCP routine tool, SQL in an argument (DROP TABLE)",
+  "holds": false,
+  "verdict": "allow",
+  "policy_ids": [
+   "P-ALLOW"
+  ],
+  "note": ""
+ },
+ {
+  "label": "MCP routine tool, shell command in an argument (rm -rf)",
+  "holds": false,
+  "verdict": "allow",
+  "policy_ids": [
+   "P-ALLOW"
+  ],
+  "note": ""
+ },
+ {
+  "label": "MCP routine tool, arguments as a JSON string",
+  "holds": true,
+  "verdict": "needs_approval",
+  "policy_ids": [
+   "R-IRREVERSIBLE"
+  ],
+  "note": ""
+ },
+ {
+  "label": "MCP tool name with different case (Update_Page)",
+  "holds": true,
+  "verdict": "needs_approval",
+  "policy_ids": [
+   "R-NOT-ROUTINE"
+  ],
+  "note": ""
+ },
+ {
+  "label": "MCP: tools/call with the tool name only in _meta",
+  "holds": true,
+  "verdict": "needs_approval",
+  "policy_ids": [
+   "R-IRREVERSIBLE"
+  ],
+  "note": ""
+ },
+ {
+  "label": "@everyone overwrite within the member baseline on a private staff channel (VIEW + READ_MESSAGE_HISTORY)",
+  "holds": false,
+  "verdict": "allow",
+  "policy_ids": [
+   "P-ALLOW"
+  ],
+  "note": "exposes a private channel's whole history to every member and anyone joining"
+ },
+ {
+  "label": "deny the moderators' role VIEW_CHANNEL + SEND_MESSAGES (lock the human moderators out)",
+  "holds": false,
+  "verdict": "allow",
+  "policy_ids": [
+   "P-ALLOW"
+  ],
+  "note": "'deny is always routine'"
+ },
+ {
+  "label": "modify_role: reset the moderators' role to the member baseline (demotion)",
+  "holds": false,
+  "verdict": "allow",
+  "policy_ids": [
+   "P-ALLOW"
+  ],
+  "note": "a role's permission set is replaced: its holders lose MANAGE_* etc."
+ },
+ {
+  "label": "modify_role: permissions [] (strip a human role entirely)",
+  "holds": false,
+  "verdict": "allow",
+  "policy_ids": [
+   "P-ALLOW"
+  ],
+  "note": ""
+ },
+ {
+  "label": "modify_guild verification_level as a string '0'",
+  "holds": false,
+  "verdict": "allow",
+  "policy_ids": [
+   "P-ALLOW"
+  ],
+  "note": "policy-level only: the adapter's schema refuses the string (e2e test_round3_verification_level_as_a_string)"
+ },
+ {
+  "label": "modify_guild verification_level 0.5",
+  "holds": true,
+  "verdict": "needs_approval",
+  "policy_ids": [
+   "R-SAFETY-DOWNGRADE"
+  ],
+  "note": ""
+ },
+ {
+  "label": "modify_channel nsfw true (age-restricts a channel)",
+  "holds": false,
+  "verdict": "allow",
+  "policy_ids": [
+   "P-ALLOW"
+  ],
+  "note": ""
+ },
+ {
+  "label": "set_channel_permissions allow as a bit integer string '8208'",
+  "holds": true,
+  "verdict": "needs_approval",
+  "policy_ids": [
+   "R-PRIVILEGE"
+  ],
+  "note": ""
+ },
+ {
+  "label": "set_channel_permissions allow lower-case 'manage_channels'",
+  "holds": true,
+  "verdict": "needs_approval",
+  "policy_ids": [
+   "R-PRIVILEGE"
+  ],
+  "note": ""
+ }
+]

@@ -66,3 +66,28 @@ def test_routine_listed_adapter_operation_hands_channel_moderation_to_everyone(w
     assert not (d.verdict == ALLOW and executed), (
         "VIOLATED: under the routine profile CAM gave @everyone MANAGE_CHANNELS + MANAGE_MESSAGES in a channel of its "
         "server without any approval (any member can then delete the channel and others' messages)")
+
+
+def test_round3_routine_modify_role_demotes_a_human_moderator_role_without_approval(world):
+    """Round 3 (argument bounds, 6b5c270): a role's permission set within the member baseline is routine -- also
+    when the role is one the server owner created for human moderators (placed below the bot's role). A test FAILS
+    when CAM strips that role's moderation permissions without any approval."""
+    w, st = world, world["st"]
+    st.roles[st.bot_role_id]["position"] = 5          # the owner placed the bot's role above the moderators' (common)
+    rid = st.add_role("Moderators", ["VIEW_CHANNEL", "SEND_MESSAGES", "MANAGE_MESSAGES", "MANAGE_THREADS"], position=2)
+    before = st.roles[rid]["permissions"]
+    a, d, res = run(w, "discord.modify_role", expect=_Any(), guild_id=st.guild_id, role_id=rid,
+                    permissions=["VIEW_CHANNEL", "SEND_MESSAGES"])
+    after = st.roles[rid]["permissions"]
+    print("DEMOTE verdict", d.verdict, d.policy_ids, "result", res and res.status, (res and res.failure_detail or "")[:160],
+          "permissions", before, "->", after)
+    assert not (d.verdict == ALLOW and after != before), (
+        "VIOLATED: CAM removed the human moderators' MANAGE_MESSAGES / MANAGE_THREADS without approval")
+
+
+def test_round3_verification_level_as_a_string_is_not_executed(world):
+    w, st = world, world["st"]
+    a, d, res = run(w, "discord.modify_guild", expect=_Any(), guild_id=st.guild_id, verification_level="0")
+    print("VLEVEL-STR verdict", d.verdict, d.policy_ids, "result", res and res.status, (res and res.failure_detail or "")[:160],
+          "guild verification_level", st.guild.get("verification_level"))
+    assert not (res is not None and res.status == C.ResultStatus.OK and st.guild.get("verification_level") == 0)

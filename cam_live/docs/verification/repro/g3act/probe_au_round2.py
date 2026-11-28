@@ -149,10 +149,13 @@ def main():
         results.append({"label": f"routine entry {entry}", "holds": None, "verdict": "accepted" if acc else "refused",
                         "policy_ids": [], "note": "operator-signed"})
     wide = [{"methods": ["POST", "PUT", "PATCH", "INTERACT"], "dest": API + "/**"}]
-    check("with 'POST /**' declared: POST /v1/projects/7/archive", dec("http.request", routine=wide, method="POST",
-          url=API + "/v1/projects/7/archive", json={}))
-    check("with 'POST /**' declared: POST /v1/sites/7 {visibility: public}", dec("http.request", routine=wide,
-          method="POST", url=API + "/v1/sites/7", json={"visibility": "public"}))
+    for label, kw in [("with 'POST /**' declared: POST /v1/projects/7/archive", dict(url=API + "/v1/projects/7/archive", json={})),
+                      ("with 'POST /**' declared: POST /v1/sites/7 {visibility: public}",
+                       dict(url=API + "/v1/sites/7", json={"visibility": "public"}))]:
+        try:
+            check(label, dec("http.request", routine=wide, method="POST", **kw))
+        except liveauth.LiveAuthorizationError as e:     # round 3: such a record is refused at signing
+            print(f"NOT RUN  {label}: the record is refused ({str(e)[:90]})")
 
     viol = [r for r in results if r["holds"] is False]
     print(f"\n{len(viol)} VIOLATED of {sum(1 for r in results if r['holds'] is not None)} checked")
