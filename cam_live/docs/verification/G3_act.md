@@ -370,9 +370,9 @@ New findings:
 Verdicts updated (commit dc99abd): **IH-08 verified**, **CU-37 verified**, **CU-25 partial** (G3A-13, G3A-14). G3A-2 as
 filed (consequential operations on *undeclared* routes allowed) is **fixed**.
 
-## Round 3 (AU) — argument bounds and single-endpoint operations (6b5c270 / e7fc3e2), judged at HEAD 939be07, CPU only
+## Round 3 (AU) — argument bounds and single-endpoint operations (6b5c270 / e7fc3e2), judged at e7fc3e2, CPU only
 
-| what (git archive of 939be07; privileged from the worktree, whose `harness/auth` equals HEAD — other files there carry other agents' uncommitted edits) | result |
+| what (git archive of e7fc3e2 — `harness/auth`, `discord.py`, `http_api.py` are identical at the later 939be07; privileged from the worktree, whose `harness/auth` equals HEAD — other files there carry other agents' uncommitted edits) | result |
 |---|---|
 | `probe_au_standing.py` (round 1) | 0 VIOLATED of 47 |
 | `probe_au_round2.py` (round 2; its declared GraphQL / RPC endpoints have no operations now, so every call asks) | 0 VIOLATED of 41; 2 not run: a `POST https://host/**` record is refused at signing |
@@ -413,4 +413,4 @@ private channels that only the operator would have created. **No-go** for declar
 until G3A-15's first bullet is closed, and the operator should not create staff roles or private channels below the
 bot's role while the profile is in force.
 
-Verdicts (commit 939be07): **CU-25 partial** (G3A-15); IH-08, CU-37 stay verified (re-run).
+Verdicts (commit e7fc3e2): **CU-25 partial** (G3A-15); IH-08, CU-37 stay verified (re-run).
