@@ -361,3 +361,33 @@ decision each, B 2 / 2 in 3 and 5, A 0 / 2; operator requests Bp 0 (plus 0 in th
 * Change request **CB-1** (`docs/change_requests/CB.md`): the configuration file runs the CB loop
   (`agent.selection_rule: backbone_prior`, `proposer_memory_chars: 2400`) — the master's decision; the AgentSettings
   default rule stays `thompson_policy`.
+
+## 8. Follow-up (master, 2026-11-28 22:30 UTC): research measurable on staging, proposal learning, C′
+
+**Staging variant** `tasks/staging/discord_100_planning_staging_web.yaml` (commit dc4a348): the staging planning task
+with the local web stand-in named as an authorized site by its address (`http://127.0.0.1:18472/` beside the existing
+pattern in `authorized_destinations` and `read`), as the live task names its destinations; objective text, success,
+limits and approval rules unchanged; nothing about what to look for (the stand-in's pages are neutral). The agent
+setting `agent.proposer_resources` (default off; on in these runs, both arms) shows the task's authorized resources
+as the learner receives them (`runtime.tasks.learner_view`: no credentials) as one data line of the proposer digest,
+like the success definition; without it a concrete address reaches only the schema walker. Family `PLANWEB` in
+`eval/competence.py`.
+
+**Protocol** (`docs/evidence/CB/scripts/chain6.sh`, snapshot of HEAD dc4a348 = CB-1 configuration + PS F1 / lr 1e-4):
+BpPL (`agent.proposal_learning` on: ST's provider trains LoRA + bridge on the exact decision prompt, rows weighted by
+the positive advantage of CAM's own reward) vs BpNL (off); otherwise identical and paired (seed 0, the same
+`agent.id_salt`, `--learn-budget-s 1e9`: every planned learning step runs; `optim.adapter_every` 2 in both arms so
+that slow steps can happen within the budget). Objectives SW:merge, MECH:7 (10 decisions each) and PLANWEB (24),
+then C′: each agent continued from its own checkpoint over the same objective instances.
+
+(PL_RESULTS)
+
+**Read-only look at CAM's live planning attempt 4** (CB loop on 7b9f026, real web, the operator's server; the first
+38 decisions, `runs/cam_live/live/discord-100-planning-20261128T223555Z/decisions.jsonl` with
+`scripts/live_repeat.py`): 32 of 38 choices written by the backbone (probability mass on backbone candidates 0.86,
+against 0.19-0.27 in attempts 2 / 3); 0 operator requests; operations create_channel 11, modify_guild 10,
+get_guild_settings 6, get_guild_stats 5; 1 walker `open_tab`, no navigation to a site; results 24 ok, 12 refused
+(10 by the server-write rate limit), 1 failed; the passive operator report holds 3 distinct limitations (missing
+CONNECT permission for events; the write rate limit for create_channel and for modify_guild), each repeat only
+counted (up to 6). The same picture as staging: the selection now follows the backbone, and the backbone does not
+research by itself and keeps writing to the server after the rate limit refuses it.
