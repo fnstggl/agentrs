@@ -1,0 +1,133 @@
+{
+ "args": {
+  "scale": "50m",
+  "lags": "1,8,96",
+  "n_items": 120,
+  "steps": 300,
+  "lr": "3e-4",
+  "channel": "value",
+  "seeds": "0",
+  "out": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/PS/ctx/m50_v1.json",
+  "threads": 4
+ },
+ "results": [
+  {
+   "scale": "50m",
+   "seed": 0,
+   "lag": 1,
+   "n_items": 120,
+   "steps": 300,
+   "lr": 0.0003,
+   "channel": "value",
+   "batch": 16,
+   "cue_free_floor_nll": 2.11259435825737,
+   "nll_curve": [
+    [
+     0,
+     2.3007178902626038
+    ],
+    [
+     50,
+     0.8689190745353699
+    ],
+    [
+     100,
+     1.4199758470058441
+    ],
+    [
+     150,
+     0.6983200013637543
+    ],
+    [
+     200,
+     1.2595714330673218
+    ],
+    [
+     250,
+     0.4296420067548752
+    ],
+    [
+     300,
+     0.4612589180469513
+    ]
+   ],
+   "final_nll": 0.4612589180469513,
+   "best_nll": 0.4296420067548752,
+   "uses_cue": true,
+   "sensitivity_before": {
+    "rel_belief_change_median": 1.0069242715835571,
+    "grad_cue_over_newest_median": 1.0,
+    "attention_on_cue_mean": 0.008310061966767535,
+    "uniform_attention": 0.008333333333333333
+   },
+   "sensitivity_after": {
+    "rel_belief_change_median": 1.7187867164611816,
+    "grad_cue_over_newest_median": 1.0,
+    "attention_on_cue_mean": 0.0044862536766837975,
+    "uniform_attention": 0.008333333333333333
+   },
+   "seconds": 886.3160200119019,
+   "max_context": 120,
+   "d_model": 768
+  },
+  {
+   "scale": "50m",
+   "seed": 0,
+   "lag": 8,
+   "n_items": 120,
+   "steps": 300,
+   "lr": 0.0003,
+   "channel": "value",
+   "batch": 16,
+   "cue_free_floor_nll": 2.11259435825737,
+   "nll_curve": [
+    [
+     0,
+     2.316999316215515
+    ],
+    [
+     50,
+     2.152711570262909
+    ],
+    [
+     100,
+     2.023839682340622
+    ],
+    [
+     150,
+     2.1411356925964355
+    ],
+    [
+     200,
+     2.16392058134079
+    ],
+    [
+     250,
+     2.2141712307929993
+    ],
+    [
+     300,
+     2.144132971763611
+    ]
+   ],
+   "final_nll": 2.144132971763611,
+   "best_nll": 2.023839682340622,
+   "uses_cue": false,
+   "sensitivity_before": {
+    "rel_belief_change_median": 0.013994150795042515,
+    "grad_cue_over_newest_median": 0.01614217646420002,
+    "attention_on_cue_mean": 0.008347555849468336,
+    "uniform_attention": 0.008333333333333333
+   },
+   "sensitivity_after": {
+    "rel_belief_change_median": 0.0013689508195966482,
+    "grad_cue_over_newest_median": 0.0004603235574904829,
+    "attention_on_cue_mean": 0.03263697693910217,
+    "uniform_attention": 0.008333333333333333
+   },
+   "seconds": 880.3314096927643,
+   "max_context": 120,
+   "d_model": 768
+  }
+ ]
+}

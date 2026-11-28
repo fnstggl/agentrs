@@ -1,0 +1,48 @@
+[18:59:25] lock held
+[18:59:25] run (810 s left): /workspace/camlive/.venv/bin/python /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/PS/text_diag.py real 1e-4 300 120 8
+before {'sem_rel_diff': 0.4720990061759949, 'content_rel_diff': 0.42195791006088257, 'token_rel_diff': 0.39129382371902466} {'rel_belief_change_median': 0.0046989633701741695, 'grad_cue_over_newest_median': 0.0136141087859869, 'attention_on_cue_mean': 0.008348875727582103, 'uniform_attention': 0.008333333333333333, 'policy_tv_median': 7.063895463943481e-05}
+after {'sem_rel_diff': 0.4720990061759949, 'content_rel_diff': 0.062088701874017715, 'token_rel_diff': 0.05790969356894493} {'rel_belief_change_median': 2.3303215129999444e-05, 'grad_cue_over_newest_median': 0.0009619705961085856, 'attention_on_cue_mean': 0.00785814569098875, 'uniform_attention': 0.008333333333333333, 'policy_tv_median': 5.960464477539063e-08}
+largest relative parameter changes: [('core.fresh_emb', 22452137984.0), ('core.blocks.3.attn.time_bias.weight', 11036622848.0), ('core.blocks.0.attn.time_bias.weight', 11015610368.0), ('core.blocks.5.attn.time_bias.weight', 10105853952.0), ('core.blocks.2.attn.time_bias.weight', 9829964800.0), ('core.blocks.4.attn.time_bias.weight', 9460562944.0), ('core.blocks.1.attn.time_bias.weight', 9366188032
+Consider using tensor.detach() first. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:820.)
+  print("content_norm weight rms", float(tok.content_norm.weight.pow(2).mean().sqrt()) if tok.content_norm.weight is not None else None)
+content_norm weight rms 0.9999447464942932
+exit 0
+[19:01:04] run (710 s left): /workspace/camlive/.venv/bin/python /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/PS/chan_diag.py real 3e-4 300 120 8 value
+before {'sem_rel_diff': 0.4720990061759949, 'content_rel_diff': 0.42195791006088257, 'token_rel_diff': 0.39129382371902466} {'rel_belief_change_median': 0.012587429955601692, 'grad_cue_over_newest_median': 0.010988411493599415, 'attention_on_cue_mean': 0.008681499738789473, 'uniform_attention': 0.008333333333333333, 'policy_tv_median': 0.0001217573881149292}
+after {'sem_rel_diff': 0.4720990061759949, 'content_rel_diff': 0.019644759595394135, 'token_rel_diff': 0.01819101721048355} {'rel_belief_change_median': 0.03710512816905975, 'grad_cue_over_newest_median': 0.0037871410604566336, 'attention_on_cue_mean': 0.04098111627778659, 'uniform_attention': 0.008333333333333333, 'policy_tv_median': 8.296221494674683e-05}
+largest relative parameter changes: [('core.blocks.0.attn.time_bias.weight', 89102376960.0), ('core.fresh_emb', 70298427392.0), ('core.blocks.1.attn.time_bias.weight', 57445662720.0), ('core.blocks.3.attn.time_bias.weight', 37107179520.0), ('core.blocks.2.attn.time_bias.weight', 33699866624.0), ('core.blocks.5.attn.time_bias.weight', 28325437440.0), ('core.blocks.4.attn.time_bias.weight', 25451626
+Consider using tensor.detach() first. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:820.)
+  print("content_norm weight rms", float(tok.content_norm.weight.pow(2).mean().sqrt()) if tok.content_norm.weight is not None else None)
+content_norm weight rms 0.999983549118042
+blocks.0.attn.out.weight norm 4.4353 -> 4.9538
+blocks.5.attn.out.weight norm 4.4302 -> 4.9177
+blocks.0.attn.qkv.weight norm 26.6167 -> 26.7857
+write_attn.out.weight norm 27.7144 -> 27.7824
+state_read.weight norm 27.7377 -> 27.8399
+direct.weight norm 20.6746 -> 20.7644
+gate_cand.bias norm 55.4256 -> 55.4336
+tokenizer value_gain 1.0 -> 0.9944
+tokenizer value_out.weight 27.6944 -> 27.7173
+tokenizer sem_proj.0.weight 11.3157 -> 11.8245
+tokenizer content_norm.weight 27.7128 -> 27.7124
+exit 0
+[19:02:46] run (609 s left): /workspace/camlive/.venv/bin/python /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/PS/chan_diag.py real 1e-4 300 120 8 value
+before {'sem_rel_diff': 0.4720990061759949, 'content_rel_diff': 0.42195791006088257, 'token_rel_diff': 0.39129382371902466} {'rel_belief_change_median': 0.012587429955601692, 'grad_cue_over_newest_median': 0.010988411493599415, 'attention_on_cue_mean': 0.008681499738789473, 'uniform_attention': 0.008333333333333333, 'policy_tv_median': 0.0001217573881149292}
+after {'sem_rel_diff': 0.4720990061759949, 'content_rel_diff': 0.03701017424464226, 'token_rel_diff': 0.03434830904006958} {'rel_belief_change_median': 1.083964467048645, 'grad_cue_over_newest_median': 0.02518083155155182, 'attention_on_cue_mean': 0.14889797296685478, 'uniform_attention': 0.008333333333333333, 'policy_tv_median': 0.001398727297782898}
+largest relative parameter changes: [('core.blocks.1.attn.time_bias.weight', 108131319808.0), ('core.blocks.0.attn.time_bias.weight', 88689778688.0), ('core.blocks.2.attn.time_bias.weight', 82826772480.0), ('core.fresh_emb', 71557185536.0), ('core.blocks.3.attn.time_bias.weight', 68383186944.0), ('core.blocks.4.attn.time_bias.weight', 67407110144.0), ('core.blocks.5.attn.time_bias.weight', 3219853
+Consider using tensor.detach() first. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:820.)
+  print("content_norm weight rms", float(tok.content_norm.weight.pow(2).mean().sqrt()) if tok.content_norm.weight is not None else None)
+content_norm weight rms 0.9992652535438538
+blocks.0.attn.out.weight norm 4.4353 -> 4.6206
+blocks.5.attn.out.weight norm 4.4302 -> 4.6561
+blocks.0.attn.qkv.weight norm 26.6167 -> 26.7153
+write_attn.out.weight norm 27.7144 -> 27.7388
+state_read.weight norm 27.7377 -> 27.7441
+direct.weight norm 20.6746 -> 20.6475
+gate_cand.bias norm 55.4256 -> 55.4473
+tokenizer value_gain 1.0 -> 0.9982
+tokenizer value_out.weight 27.6944 -> 27.7076
+tokenizer sem_proj.0.weight 11.3157 -> 11.5589
+tokenizer content_norm.weight 27.7128 -> 27.6925
+exit 0
+[19:04:27] released after 303 s

@@ -215,8 +215,11 @@ def test_gradients_reach_every_experiential_parameter(model, items):
     loss.backward()
     named = {n: p for n, p in model.exp.named_parameters()}
     dead = [n for n, p in named.items() if p.grad is None or float(p.grad.abs().sum()) == 0.0]
-    # every experiential tensor (tokenizer, core, encoders, trunk, feature map, learned prior) is on the loss path
-    assert dead == [], dead
+    # every experiential tensor (tokenizer, core, encoders, trunk, feature map, learned prior) is on the loss path,
+    # except the semantic projection, which PS keeps fixed by default (representation.train_semantic_projection;
+    # test_semantic_projection_is_fixed_by_default_and_trainable_on_request in test_ps_context.py)
+    frozen = ["tokenizer.sem_proj.weight", "tokenizer.sem_proj.0.weight", "tokenizer.sem_proj.1.weight"]
+    assert [n for n in dead if n not in frozen] == [], dead
     norms = model.grad_norms()
     assert norms[GROUP_EXPERIENTIAL] > 0 and norms["semantic_adapters"] == 0.0 and norms["backbone_frozen"] == 0.0
     # double backward through the core (needed for meta-gradients on cached latents)

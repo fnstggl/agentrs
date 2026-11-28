@@ -48,6 +48,14 @@ def main() -> int:
     ap.add_argument("--rho-init", type=float, default=None)
     ap.add_argument("--max-records", type=int, default=0)
     ap.add_argument("--no-lock", action="store_true")
+    ap.add_argument("--lr-scale", type=float, default=1.0, help="multiplies the experiential and heads learning rates")
+    ap.add_argument("--core-lr-scale", type=float, default=1.0, help="extra multiplier for the experiential core")
+    ap.add_argument("--exp-lr-scale", type=float, default=1.0, help="extra multiplier for the experiential group")
+    ap.add_argument("--train-semantic-projection", action="store_true", help="the pre-PS behaviour")
+    ap.add_argument("--freeze", default="", help="parameter-name prefixes not trained (e.g. exp.tokenizer.sem_proj)")
+    ap.add_argument("--keep-newest", type=int, default=0,
+                    help="diagnostic: every context the model reads is cut to its goal item + its newest N items "
+                         "(0 = the full window); tests whether the targets need anything older")
     a = ap.parse_args()
     from cam_live.config import CamLiveConfig
     cfg = CamLiveConfig.load() if a.real else CamLiveConfig.debug()
@@ -73,6 +81,17 @@ def main() -> int:
     return 0
 
 
+def _cut_contexts(model: Any, n: int) -> None:
+    """Every ``model.tokenize`` call sees only the first item (the goal) and the newest ``n`` items of a context of
+    more than n + 1 items (the action / goal / query encoders do not go through it)."""
+    orig = model.tokenize
+
+    def tokenize(contexts: Any, **kw: Any) -> Any:
+        cut = [list(c) if len(c) <= n + 1 else [c[0]] + list(c)[-n:] for c in contexts]
+        return orig(cut, **kw)
+    model.tokenize = tokenize
+
+
 def _one(a: Any, cfg: Any, source: str, cond: str, shared: Dict[str, Any]) -> Dict[str, Any]:
     from cam_live.credit.replay import SqliteExperienceStore
     from cam_live.learning_api import encode_decisions
@@ -96,6 +115,8 @@ def _one(a: Any, cfg: Any, source: str, cond: str, shared: Dict[str, Any]) -> Di
         else:
             model = CamLiveModel(cfg, backbone=shared["bb"])
         heads = attach_heads(model)
+        if a.keep_newest:
+            _cut_contexts(model, int(a.keep_newest))
         store = SqliteExperienceStore(os.path.join(work, "experience.sqlite"), durable=False)
         chain = None
         if cond == "on":
@@ -111,8 +132,18 @@ def _one(a: Any, cfg: Any, source: str, cond: str, shared: Dict[str, Any]) -> Di
         o = cfg.optim
         params = {GROUP_EXPERIENTIAL: [p for p in groups[GROUP_EXPERIENTIAL] if p.requires_grad],
                   GROUP_HEADS: [p for p in groups[GROUP_HEADS] if p.requires_grad]}
-        opt = torch.optim.AdamW([{"params": params[GROUP_EXPERIENTIAL], "lr": o.lr_experiential},
-                                 {"params": params[GROUP_HEADS], "lr": o.lr_heads}], weight_decay=0.0)
+        for prefix in [f for f in a.freeze.split(",") if f]:
+            for n, p in model.named_parameters():
+                if n.startswith(prefix):
+                    p.requires_grad_(False)
+        core_ids = {id(p) for p in model.exp.core.parameters()}
+        params = {g: [p for p in ps if p.requires_grad] for g, ps in params.items()}
+        model.exp.tokenizer.freeze_semantic_projection = not a.train_semantic_projection
+        opt = torch.optim.AdamW([{"params": [p for p in params[GROUP_EXPERIENTIAL] if id(p) not in core_ids],
+                                  "lr": o.lr_experiential * a.lr_scale * a.exp_lr_scale},
+                                 {"params": [p for p in params[GROUP_EXPERIENTIAL] if id(p) in core_ids],
+                                  "lr": o.lr_experiential * a.lr_scale * a.exp_lr_scale * a.core_lr_scale},
+                                 {"params": params[GROUP_HEADS], "lr": o.lr_heads * a.lr_scale}], weight_decay=0.0)
         rng = random.Random(a.seed)
         fam = [r.objective_family or r.objective_id for r in recs]
         blocks: List[List[int]] = []
@@ -168,7 +199,9 @@ def _one(a: Any, cfg: Any, source: str, cond: str, shared: Dict[str, Any]) -> Di
             by_block.append({"block": bi, "family": fam[blk[0]], "n_records": len(blk), "n_scored": len(v),
                              "prequential_nll": (sum(v) / len(v)) if v else None})
         allv = [x["nll"] for x in rows_out if x["nll"] is not None and math.isfinite(x["nll"])]
-        out = {"source": source, "cond": cond, "seed": a.seed, "real": a.real, "steps": a.steps,
+        out = {"source": source, "cond": cond, "keep_newest": a.keep_newest, "lr_scale": a.lr_scale,
+               "core_lr_scale": a.core_lr_scale, "exp_lr_scale": a.exp_lr_scale, "freeze": a.freeze,
+               "semantic_projection_frozen": not a.train_semantic_projection, "seed": a.seed, "real": a.real, "steps": a.steps,
                "batch": a.batch, "unroll": a.unroll, "rho_init": a.rho_init, "n_records": len(recs),
                "prequential_nll": (sum(allv) / len(allv)) if allv else None, "n_scored": len(allv),
                "by_block": by_block, "retention": retention, "records": rows_out,

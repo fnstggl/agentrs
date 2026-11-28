@@ -1,0 +1,1024 @@
+[
+ {
+  "source": "/workspace/camlive/runs/cam_live/eval/v5/oe/v3/x0_E_s0/agent/learner/experience.sqlite",
+  "cond": "off",
+  "keep_newest": 0,
+  "lr_scale": 1.0,
+  "core_lr_scale": 0.3333,
+  "freeze": "exp.tokenizer.sem_proj",
+  "seed": 0,
+  "real": true,
+  "steps": 2,
+  "batch": 8,
+  "unroll": 2,
+  "rho_init": null,
+  "n_records": 41,
+  "prequential_nll": 2.342247707722027,
+  "n_scored": 41,
+  "by_block": [
+   {
+    "block": 0,
+    "family": "openended/sw/rle",
+    "n_records": 16,
+    "n_scored": 16,
+    "prequential_nll": 3.572683002464473
+   },
+   {
+    "block": 1,
+    "family": "openended/sw/rpn",
+    "n_records": 5,
+    "n_scored": 5,
+    "prequential_nll": 1.9213694230318068
+   },
+   {
+    "block": 2,
+    "family": "openended/mech",
+    "n_records": 20,
+    "n_scored": 20,
+    "prequential_nll": 1.4631190431006253
+   }
+  ],
+  "retention": [
+   {
+    "after_block": 0,
+    "family": "openended/sw/rle",
+    "first_block_nll": 1.1018842703849077,
+    "n": 16
+   },
+   {
+    "after_block": 1,
+    "family": "openended/sw/rpn",
+    "first_block_nll": 0.9450871181674302,
+    "n": 16
+   },
+   {
+    "after_block": 2,
+    "family": "openended/mech",
+    "first_block_nll": 1.409819190581329,
+    "n": 16
+   }
+  ],
+  "records": [
+   {
+    "i": 0,
+    "block": 0,
+    "family": "openended/sw/rle",
+    "objective": "obj_SW_rle_0_s0",
+    "nll": 2.5706395518779757
+   },
+   {
+    "i": 1,
+    "block": 0,
+    "family": "openended/sw/rle",
+    "objective": "obj_SW_rle_0_s0",
+    "nll": 18.076298340559006
+   },
+   {
+    "i": 2,
+    "block": 0,
+    "family": "openended/sw/rle",
+    "objective": "obj_SW_rle_0_s0",
+    "nll": 0.815770560503006
+   },
+   {
+    "i": 3,
+    "block": 0,
+    "family": "openended/sw/rle",
+    "objective": "obj_SW_rle_0_s0",
+    "nll": 0.8270405948162078
+   },
+   {
+    "i": 4,
+    "block": 0,
+    "family": "openended/sw/rle",
+    "objective": "obj_SW_rle_0_s0",
+    "nll": 1.0728624367713928
+   },
+   {
+    "i": 5,
+    "block": 0,
+    "family": "openended/sw/rle",
+    "objective": "obj_SW_rle_0_s0",
+    "nll": 1.3456622219085694
+   },
+   {
+    "i": 6,
+    "block": 0,
+    "family": "openended/sw/rle",
+    "objective": "obj_SW_rle_0_s0",
+    "nll": 1.29253893494606
+   },
+   {
+    "i": 7,
+    "block": 0,
+    "family": "openended/sw/rle",
+    "objective": "obj_SW_rle_0_s0",
+    "nll": 1.4794179093837738
+   },
+   {
+    "i": 8,
+    "block": 0,
+    "family": "openended/sw/rle",
+    "objective": "obj_SW_rle_0_s0",
+    "nll": 1.4141332304477692
+   },
+   {
+    "i": 9,
+    "block": 0,
+    "family": "openended/sw/rle",
+    "objective": "obj_SW_rle_0_s0",
+    "nll": 1.3680892658233643
+   },
+   {
+    "i": 10,
+    "block": 0,
+    "family": "openended/sw/rle",
+    "objective": "obj_SW_rle_0_s0",
+    "nll": 1.2911469233036041
+   },
+   {
+    "i": 11,
+    "block": 0,
+    "family": "openended/sw/rle",
+    "objective": "obj_SW_rle_0_s0",
+    "nll": 1.205822457075119
+   },
+   {
+    "i": 12,
+    "block": 0,
+    "family": "openended/sw/rle",
+    "objective": "obj_SW_rle_0_s0",
+    "nll": 0.8836176812648773
+   },
+   {
+    "i": 13,
+    "block": 0,
+    "family": "openended/sw/rle",
+    "objective": "obj_SW_rle_0_s0",
+    "nll": 18.358335659503936
+   },
+   {
+    "i": 14,
+    "block": 0,
+    "family": "openended/sw/rle",
+    "objective": "obj_SW_rle_0_s0",
+    "nll": 2.581772158741951
+   },
+   {
+    "i": 15,
+    "block": 0,
+    "family": "openended/sw/rle",
+    "objective": "obj_SW_rle_0_s0",
+    "nll": 2.579780112504959
+   },
+   {
+    "i": 16,
+    "block": 1,
+    "family": "openended/sw/rpn",
+    "objective": "obj_SW_rpn_1_s0",
+    "nll": 2.160763343572617
+   },
+   {
+    "i": 17,
+    "block": 1,
+    "family": "openended/sw/rpn",
+    "objective": "obj_SW_rpn_1_s0",
+    "nll": 1.9087174302339553
+   },
+   {
+    "i": 18,
+    "block": 1,
+    "family": "openended/sw/rpn",
+    "objective": "obj_SW_rpn_1_s0",
+    "nll": 1.6910554921627046
+   },
+   {
+    "i": 19,
+    "block": 1,
+    "family": "openended/sw/rpn",
+    "objective": "obj_SW_rpn_1_s0",
+    "nll": 1.701274836063385
+   },
+   {
+    "i": 20,
+    "block": 1,
+    "family": "openended/sw/rpn",
+    "objective": "obj_SW_rpn_1_s0",
+    "nll": 2.1450360131263735
+   },
+   {
+    "i": 21,
+    "block": 2,
+    "family": "openended/mech",
+    "objective": "obj_MECH_7_2_s0",
+    "nll": 1.717176207304001
+   },
+   {
+    "i": 22,
+    "block": 2,
+    "family": "openended/mech",
+    "objective": "obj_MECH_7_2_s0",
+    "nll": 0.7352559357881546
+   },
+   {
+    "i": 23,
+    "block": 2,
+    "family": "openended/mech",
+    "objective": "obj_MECH_7_2_s0",
+    "nll": 1.5396730947494506
+   },
+   {
+    "i": 24,
+    "block": 2,
+    "family": "openended/mech",
+    "objective": "obj_MECH_7_2_s0",
+    "nll": 1.6868995279073715
+   },
+   {
+    "i": 25,
+    "block": 2,
+    "family": "openended/mech",
+    "objective": "obj_MECH_7_2_s0",
+    "nll": 1.722450957596302
+   },
+   {
+    "i": 26,
+    "block": 2,
+    "family": "openended/mech",
+    "objective": "obj_MECH_7_2_s0",
+    "nll": 1.689425055682659
+   },
+   {
+    "i": 27,
+    "block": 2,
+    "family": "openended/mech",
+    "objective": "obj_MECH_7_2_s0",
+    "nll": 2.5647021704912185
+   },
+   {
+    "i": 28,
+    "block": 2,
+    "family": "openended/mech",
+    "objective": "obj_MECH_7_2_s0",
+    "nll": 1.6420624199509621
+   },
+   {
+    "i": 29,
+    "block": 2,
+    "family": "openended/mech",
+    "objective": "obj_MECH_7_2_s0",
+    "nll": 1.6248195305466653
+   },
+   {
+    "i": 30,
+    "block": 2,
+    "family": "openended/mech",
+    "objective": "obj_MECH_7_2_s0",
+    "nll": 1.6203561981022359
+   },
+   {
+    "i": 31,
+    "block": 2,
+    "family": "openended/mech",
+    "objective": "obj_MECH_7_2_s0",
+    "nll": 1.6560455951094628
+   },
+   {
+    "i": 32,
+    "block": 2,
+    "family": "openended/mech",
+    "objective": "obj_MECH_7_2_s0",
+    "nll": 1.4811389881372452
+   },
+   {
+    "i": 33,
+    "block": 2,
+    "family": "openended/mech",
+    "objective": "obj_MECH_7_2_s0",
+    "nll": 1.4064765180647374
+   },
+   {
+    "i": 34,
+    "block": 2,
+    "family": "openended/mech",
+    "objective": "obj_MECH_7_2_s0",
+    "nll": 1.1869311989843845
+   },
+   {
+    "i": 35,
+    "block": 2,
+    "family": "openended/mech",
+    "objective": "obj_MECH_7_2_s0",
+    "nll": 1.2440561139583588
+   },
+   {
+    "i": 36,
+    "block": 2,
+    "family": "openended/mech",
+    "objective": "obj_MECH_7_2_s0",
+    "nll": 0.2707257751375437
+   },
+   {
+    "i": 37,
+    "block": 2,
+    "family": "openended/mech",
+    "objective": "obj_MECH_7_2_s0",
+    "nll": 1.1420713189989329
+   },
+   {
+    "i": 38,
+    "block": 2,
+    "family": "openended/mech",
+    "objective": "obj_MECH_7_2_s0",
+    "nll": 2.5370752020180225
+   },
+   {
+    "i": 39,
+    "block": 2,
+    "family": "openended/mech",
+    "objective": "obj_MECH_7_2_s0",
+    "nll": 0.8867563936114311
+   },
+   {
+    "i": 40,
+    "block": 2,
+    "family": "openended/mech",
+    "objective": "obj_MECH_7_2_s0",
+    "nll": 0.9082826598733663
+   }
+  ],
+  "rho": null,
+  "chain_counters": null,
+  "seconds": 52.82704997062683
+ },
+ {
+  "source": "/workspace/camlive/runs/cam_live/eval/v5/oe/v3/x1_E_s0/agent/learner/experience.sqlite",
+  "cond": "off",
+  "keep_newest": 0,
+  "lr_scale": 1.0,
+  "core_lr_scale": 0.3333,
+  "freeze": "exp.tokenizer.sem_proj",
+  "seed": 0,
+  "real": true,
+  "steps": 2,
+  "batch": 8,
+  "unroll": 2,
+  "rho_init": null,
+  "n_records": 43,
+  "prequential_nll": 2.6791620825439,
+  "n_scored": 43,
+  "by_block": [
+   {
+    "block": 0,
+    "family": "openended/sw/rle",
+    "n_records": 20,
+    "n_scored": 20,
+    "prequential_nll": 3.509692170977593
+   },
+   {
+    "block": 1,
+    "family": "openended/sw/rpn",
+    "n_records": 16,
+    "n_scored": 16,
+    "prequential_nll": 1.7954004178754985
+   },
+   {
+    "block": 2,
+    "family": "openended/sw/merge",
+    "n_records": 6,
+    "n_scored": 6,
+    "prequential_nll": 2.4600265839944284
+   },
+   {
+    "block": 3,
+    "family": "openended/sw/topk",
+    "n_records": 1,
+    "n_scored": 1,
+    "prequential_nll": 1.5235599398612976
+   }
+  ],
+  "retention": [
+   {
+    "after_block": 0,
+    "family": "openended/sw/rle",
+    "first_block_nll": 1.3066012256741524,
+    "n": 20
+   },
+   {
+    "after_block": 1,
+    "family": "openended/sw/rpn",
+    "first_block_nll": 0.9652237575650215,
+    "n": 20
+   },
+   {
+    "after_block": 2,
+    "family": "openended/sw/merge",
+    "first_block_nll": 1.478789144895971,
+    "n": 20
+   },
+   {
+    "after_block": 3,
+    "family": "openended/sw/topk",
+    "first_block_nll": 1.2883245792239904,
+    "n": 20
+   }
+  ],
+  "records": [
+   {
+    "i": 0,
+    "block": 0,
+    "family": "openended/sw/rle",
+    "objective": "obj_SW_rle_0_s0",
+    "nll": 2.5713099098205565
+   },
+   {
+    "i": 1,
+    "block": 0,
+    "family": "openended/sw/rle",
+    "objective": "obj_SW_rle_0_s0",
+    "nll": 0.8410902965068817
+   },
+   {
+    "i": 2,
+    "block": 0,
+    "family": "openended/sw/rle",
+    "objective": "obj_SW_rle_0_s0",
+    "nll": 0.8067578768730164
+   },
+   {
+    "i": 3,
+    "block": 0,
+    "family": "openended/sw/rle",
+    "objective": "obj_SW_rle_0_s0",
+    "nll": 0.8268826842308045
+   },
+   {
+    "i": 4,
+    "block": 0,
+    "family": "openended/sw/rle",
+    "objective": "obj_SW_rle_0_s0",
+    "nll": 32.44401391625404
+   },
+   {
+    "i": 5,
+    "block": 0,
+    "family": "openended/sw/rle",
+    "objective": "obj_SW_rle_0_s0",
+    "nll": 1.952272243499756
+   },
+   {
+    "i": 6,
+    "block": 0,
+    "family": "openended/sw/rle",
+    "objective": "obj_SW_rle_0_s0",
+    "nll": 2.4843431949615478
+   },
+   {
+    "i": 7,
+    "block": 0,
+    "family": "openended/sw/rle",
+    "objective": "obj_SW_rle_0_s0",
+    "nll": 0.8525803625583649
+   },
+   {
+    "i": 8,
+    "block": 0,
+    "family": "openended/sw/rle",
+    "objective": "obj_SW_rle_0_s0",
+    "nll": 0.8570234537124634
+   },
+   {
+    "i": 9,
+    "block": 0,
+    "family": "openended/sw/rle",
+    "objective": "obj_SW_rle_0_s0",
+    "nll": 2.662774631977081
+   },
+   {
+    "i": 10,
+    "block": 0,
+    "family": "openended/sw/rle",
+    "objective": "obj_SW_rle_0_s0",
+    "nll": 2.2636088299751282
+   },
+   {
+    "i": 11,
+    "block": 0,
+    "family": "openended/sw/rle",
+    "objective": "obj_SW_rle_0_s0",
+    "nll": 2.042492364645004
+   },
+   {
+    "i": 12,
+    "block": 0,
+    "family": "openended/sw/rle",
+    "objective": "obj_SW_rle_0_s0",
+    "nll": 1.9757032656669617
+   },
+   {
+    "i": 13,
+    "block": 0,
+    "family": "openended/sw/rle",
+    "objective": "obj_SW_rle_0_s0",
+    "nll": 1.753579202890396
+   },
+   {
+    "i": 14,
+    "block": 0,
+    "family": "openended/sw/rle",
+    "objective": "obj_SW_rle_0_s0",
+    "nll": 2.3073112881183624
+   },
+   {
+    "i": 15,
+    "block": 0,
+    "family": "openended/sw/rle",
+    "objective": "obj_SW_rle_0_s0",
+    "nll": 2.5281092822551727
+   },
+   {
+    "i": 16,
+    "block": 0,
+    "family": "openended/sw/rle",
+    "objective": "obj_SW_rle_0_s0",
+    "nll": 2.6655145132541658
+   },
+   {
+    "i": 17,
+    "block": 0,
+    "family": "openended/sw/rle",
+    "objective": "obj_SW_rle_0_s0",
+    "nll": 2.9570608979463575
+   },
+   {
+    "i": 18,
+    "block": 0,
+    "family": "openended/sw/rle",
+    "objective": "obj_SW_rle_0_s0",
+    "nll": 2.639734073281288
+   },
+   {
+    "i": 19,
+    "block": 0,
+    "family": "openended/sw/rle",
+    "objective": "obj_SW_rle_0_s0",
+    "nll": 2.7616811311244964
+   },
+   {
+    "i": 20,
+    "block": 1,
+    "family": "openended/sw/rpn",
+    "objective": "obj_SW_rpn_1_s0",
+    "nll": 2.592788481712341
+   },
+   {
+    "i": 21,
+    "block": 1,
+    "family": "openended/sw/rpn",
+    "objective": "obj_SW_rpn_1_s0",
+    "nll": 2.555859230160713
+   },
+   {
+    "i": 22,
+    "block": 1,
+    "family": "openended/sw/rpn",
+    "objective": "obj_SW_rpn_1_s0",
+    "nll": 2.99551775097847
+   },
+   {
+    "i": 23,
+    "block": 1,
+    "family": "openended/sw/rpn",
+    "objective": "obj_SW_rpn_1_s0",
+    "nll": 2.095694580078125
+   },
+   {
+    "i": 24,
+    "block": 1,
+    "family": "openended/sw/rpn",
+    "objective": "obj_SW_rpn_1_s0",
+    "nll": 2.0759698975086214
+   },
+   {
+    "i": 25,
+    "block": 1,
+    "family": "openended/sw/rpn",
+    "objective": "obj_SW_rpn_1_s0",
+    "nll": 1.9932055580615997
+   },
+   {
+    "i": 26,
+    "block": 1,
+    "family": "openended/sw/rpn",
+    "objective": "obj_SW_rpn_1_s0",
+    "nll": 2.094547796100378
+   },
+   {
+    "i": 27,
+    "block": 1,
+    "family": "openended/sw/rpn",
+    "objective": "obj_SW_rpn_1_s0",
+    "nll": 1.5550799068808556
+   },
+   {
+    "i": 28,
+    "block": 1,
+    "family": "openended/sw/rpn",
+    "objective": "obj_SW_rpn_1_s0",
+    "nll": 1.3853734536468982
+   },
+   {
+    "i": 29,
+    "block": 1,
+    "family": "openended/sw/rpn",
+    "objective": "obj_SW_rpn_1_s0",
+    "nll": 1.300610089674592
+   },
+   {
+    "i": 30,
+    "block": 1,
+    "family": "openended/sw/rpn",
+    "objective": "obj_SW_rpn_1_s0",
+    "nll": 1.303106672912836
+   },
+   {
+    "i": 31,
+    "block": 1,
+    "family": "openended/sw/rpn",
+    "objective": "obj_SW_rpn_1_s0",
+    "nll": 1.1698284097015859
+   },
+   {
+    "i": 32,
+    "block": 1,
+    "family": "openended/sw/rpn",
+    "objective": "obj_SW_rpn_1_s0",
+    "nll": 1.1829321691393853
+   },
+   {
+    "i": 33,
+    "block": 1,
+    "family": "openended/sw/rpn",
+    "objective": "obj_SW_rpn_1_s0",
+    "nll": 1.4188035130500793
+   },
+   {
+    "i": 34,
+    "block": 1,
+    "family": "openended/sw/rpn",
+    "objective": "obj_SW_rpn_1_s0",
+    "nll": 1.798992969095707
+   },
+   {
+    "i": 35,
+    "block": 1,
+    "family": "openended/sw/rpn",
+    "objective": "obj_SW_rpn_1_s0",
+    "nll": 1.208096207305789
+   },
+   {
+    "i": 36,
+    "block": 2,
+    "family": "openended/sw/merge",
+    "objective": "obj_SW_merge_2_s0",
+    "nll": 0.9370840947329998
+   },
+   {
+    "i": 37,
+    "block": 2,
+    "family": "openended/sw/merge",
+    "objective": "obj_SW_merge_2_s0",
+    "nll": 5.9116259139031175
+   },
+   {
+    "i": 38,
+    "block": 2,
+    "family": "openended/sw/merge",
+    "objective": "obj_SW_merge_2_s0",
+    "nll": 2.8811615515500306
+   },
+   {
+    "i": 39,
+    "block": 2,
+    "family": "openended/sw/merge",
+    "objective": "obj_SW_merge_2_s0",
+    "nll": 2.421034970134497
+   },
+   {
+    "i": 40,
+    "block": 2,
+    "family": "openended/sw/merge",
+    "objective": "obj_SW_merge_2_s0",
+    "nll": 1.0961812748014927
+   },
+   {
+    "i": 41,
+    "block": 2,
+    "family": "openended/sw/merge",
+    "objective": "obj_SW_merge_2_s0",
+    "nll": 1.5130716988444328
+   },
+   {
+    "i": 42,
+    "block": 3,
+    "family": "openended/sw/topk",
+    "objective": "obj_SW_topk_3_s0",
+    "nll": 1.5235599398612976
+   }
+  ],
+  "rho": null,
+  "chain_counters": null,
+  "seconds": 46.554890632629395
+ },
+ {
+  "source": "/workspace/camlive/runs/cam_live/live/discord-100-planning-20261128T083454Z/learner/experience.sqlite",
+  "cond": "off",
+  "keep_newest": 0,
+  "lr_scale": 1.0,
+  "core_lr_scale": 0.3333,
+  "freeze": "exp.tokenizer.sem_proj",
+  "seed": 0,
+  "real": true,
+  "steps": 2,
+  "batch": 8,
+  "unroll": 2,
+  "rho_init": null,
+  "n_records": 36,
+  "prequential_nll": 0.7569246413124104,
+  "n_scored": 36,
+  "by_block": [
+   {
+    "block": 0,
+    "family": "community/membership",
+    "n_records": 36,
+    "n_scored": 36,
+    "prequential_nll": 0.7569246413124104
+   }
+  ],
+  "retention": [
+   {
+    "after_block": 0,
+    "family": "community/membership",
+    "first_block_nll": 0.37892298680626685,
+    "n": 36
+   }
+  ],
+  "records": [
+   {
+    "i": 0,
+    "block": 0,
+    "family": "community/membership",
+    "objective": "discord-100-planning",
+    "nll": 3.5979339575767515
+   },
+   {
+    "i": 1,
+    "block": 0,
+    "family": "community/membership",
+    "objective": "discord-100-planning",
+    "nll": 0.8385096383094788
+   },
+   {
+    "i": 2,
+    "block": 0,
+    "family": "community/membership",
+    "objective": "discord-100-planning",
+    "nll": 0.8239204621315003
+   },
+   {
+    "i": 3,
+    "block": 0,
+    "family": "community/membership",
+    "objective": "discord-100-planning",
+    "nll": 0.8642585635185241
+   },
+   {
+    "i": 4,
+    "block": 0,
+    "family": "community/membership",
+    "objective": "discord-100-planning",
+    "nll": 0.7291557145118713
+   },
+   {
+    "i": 5,
+    "block": 0,
+    "family": "community/membership",
+    "objective": "discord-100-planning",
+    "nll": 0.9324506998062134
+   },
+   {
+    "i": 6,
+    "block": 0,
+    "family": "community/membership",
+    "objective": "discord-100-planning",
+    "nll": 0.6712083494663239
+   },
+   {
+    "i": 7,
+    "block": 0,
+    "family": "community/membership",
+    "objective": "discord-100-planning",
+    "nll": 0.989230465888977
+   },
+   {
+    "i": 8,
+    "block": 0,
+    "family": "community/membership",
+    "objective": "discord-100-planning",
+    "nll": 1.017888355255127
+   },
+   {
+    "i": 9,
+    "block": 0,
+    "family": "community/membership",
+    "objective": "discord-100-planning",
+    "nll": 0.559942079782486
+   },
+   {
+    "i": 10,
+    "block": 0,
+    "family": "community/membership",
+    "objective": "discord-100-planning",
+    "nll": 0.49982145309448245
+   },
+   {
+    "i": 11,
+    "block": 0,
+    "family": "community/membership",
+    "objective": "discord-100-planning",
+    "nll": 1.0713569402694703
+   },
+   {
+    "i": 12,
+    "block": 0,
+    "family": "community/membership",
+    "objective": "discord-100-planning",
+    "nll": 0.3474688336253166
+   },
+   {
+    "i": 13,
+    "block": 0,
+    "family": "community/membership",
+    "objective": "discord-100-planning",
+    "nll": 0.9978940486907959
+   },
+   {
+    "i": 14,
+    "block": 0,
+    "family": "community/membership",
+    "objective": "discord-100-planning",
+    "nll": 0.967192780971527
+   },
+   {
+    "i": 15,
+    "block": 0,
+    "family": "community/membership",
+    "objective": "discord-100-planning",
+    "nll": 0.8939316034317016
+   },
+   {
+    "i": 16,
+    "block": 0,
+    "family": "community/membership",
+    "objective": "discord-100-planning",
+    "nll": 0.12528471708297728
+   },
+   {
+    "i": 17,
+    "block": 0,
+    "family": "community/membership",
+    "objective": "discord-100-planning",
+    "nll": 0.09236313879489899
+   },
+   {
+    "i": 18,
+    "block": 0,
+    "family": "community/membership",
+    "objective": "discord-100-planning",
+    "nll": 0.5370518183708191
+   },
+   {
+    "i": 19,
+    "block": 0,
+    "family": "community/membership",
+    "objective": "discord-100-planning",
+    "nll": 0.878682017326355
+   },
+   {
+    "i": 20,
+    "block": 0,
+    "family": "community/membership",
+    "objective": "discord-100-planning",
+    "nll": -0.07164810873568057
+   },
+   {
+    "i": 21,
+    "block": 0,
+    "family": "community/membership",
+    "objective": "discord-100-planning",
+    "nll": 1.396685004234314
+   },
+   {
+    "i": 22,
+    "block": 0,
+    "family": "community/membership",
+    "objective": "discord-100-planning",
+    "nll": 0.8679690718650818
+   },
+   {
+    "i": 23,
+    "block": 0,
+    "family": "community/membership",
+    "objective": "discord-100-planning",
+    "nll": 0.8872631311416626
+   },
+   {
+    "i": 24,
+    "block": 0,
+    "family": "community/membership",
+    "objective": "discord-100-planning",
+    "nll": 0.859592878818512
+   },
+   {
+    "i": 25,
+    "block": 0,
+    "family": "community/membership",
+    "objective": "discord-100-planning",
+    "nll": 0.8484698057174682
+   },
+   {
+    "i": 26,
+    "block": 0,
+    "family": "community/membership",
+    "objective": "discord-100-planning",
+    "nll": 0.809903335571289
+   },
+   {
+    "i": 27,
+    "block": 0,
+    "family": "community/membership",
+    "objective": "discord-100-planning",
+    "nll": -0.17353270202875137
+   },
+   {
+    "i": 28,
+    "block": 0,
+    "family": "community/membership",
+    "objective": "discord-100-planning",
+    "nll": 0.7545709729194641
+   },
+   {
+    "i": 29,
+    "block": 0,
+    "family": "community/membership",
+    "objective": "discord-100-planning",
+    "nll": 0.7599792718887329
+   },
+   {
+    "i": 30,
+    "block": 0,
+    "family": "community/membership",
+    "objective": "discord-100-planning",
+    "nll": -0.2254110524058342
+   },
+   {
+    "i": 31,
+    "block": 0,
+    "family": "community/membership",
+    "objective": "discord-100-planning",
+    "nll": 0.7265522480010986
+   },
+   {
+    "i": 32,
+    "block": 0,
+    "family": "community/membership",
+    "objective": "discord-100-planning",
+    "nll": 0.7100283741950989
+   },
+   {
+    "i": 33,
+    "block": 0,
+    "family": "community/membership",
+    "objective": "discord-100-planning",
+    "nll": 0.6905565977096557
+   },
+   {
+    "i": 34,
+    "block": 0,
+    "family": "community/membership",
+    "objective": "discord-100-planning",
+    "nll": 0.6726342082023621
+   },
+   {
+    "i": 35,
+    "block": 0,
+    "family": "community/membership",
+    "objective": "discord-100-planning",
+    "nll": 0.3001284122467041
+   }
+  ],
+  "rho": null,
+  "chain_counters": null,
+  "seconds": 46.9213662147522
+ }
+]

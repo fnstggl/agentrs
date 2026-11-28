@@ -1,0 +1,18 @@
+before {'sem_rel_diff': 0.4263271987438202, 'content_rel_diff': 0.3814823627471924, 'token_rel_diff': 0.3536197245121002} {'rel_belief_change_median': 0.013994150795042515, 'grad_cue_over_newest_median': 0.01614217646420002, 'attention_on_cue_mean': 0.008347555849468336, 'uniform_attention': 0.008333333333333333, 'policy_tv_median': 0.0002435743808746338}
+after {'sem_rel_diff': 0.4263271987438202, 'content_rel_diff': 0.38351917266845703, 'token_rel_diff': 0.35582172870635986} {'rel_belief_change_median': 1.849848985671997, 'grad_cue_over_newest_median': 0.013423281721770763, 'attention_on_cue_mean': 0.011497564520027334, 'uniform_attention': 0.008333333333333333, 'policy_tv_median': 0.001668974757194519}
+largest relative parameter changes: [('core.fresh_emb', 113708351488.0), ('core.blocks.3.attn.time_bias.weight', 71553032192.0), ('core.blocks.2.attn.time_bias.weight', 66233053184.0), ('core.blocks.1.attn.time_bias.weight', 62857351168.0), ('core.blocks.5.attn.time_bias.weight', 61386084352.0), ('core.blocks.4.attn.time_bias.weight', 59282219008.0), ('core.blocks.0.attn.time_bias.weight', 54177570816.0), ('core.blocks.0.ff.w3.weight', 0.568), ('core.blocks.1.ff.w3.weight', 0.567), ('core.blocks.2.xattn.out.weight', 0.559), ('core.blocks.2.ff.w3.weight', 0.558), ('core.blocks.4.attn.out.weight', 0.552)]
+/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/PS/chan_diag.py:32: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:820.)
+  print("content_norm weight rms", float(tok.content_norm.weight.pow(2).mean().sqrt()) if tok.content_norm.weight is not None else None)
+content_norm weight rms 0.9996583461761475
+blocks.0.attn.out.weight norm 4.4317 -> 5.0042
+blocks.5.attn.out.weight norm 4.4381 -> 5.0564
+blocks.0.attn.qkv.weight norm 26.5993 -> 26.8857
+write_attn.out.weight norm 27.6842 -> 27.7538
+state_read.weight norm 27.6832 -> 27.9623
+direct.weight norm 20.7095 -> 20.7648
+gate_cand.bias norm 55.4256 -> 55.418
+tokenizer value_gain 1.0 -> 1.0008
+tokenizer value_out.weight 27.7543 -> 27.7842
+tokenizer sem_proj.0.weight 11.3695 -> 11.411
+tokenizer content_norm.weight 27.7128 -> 27.7033

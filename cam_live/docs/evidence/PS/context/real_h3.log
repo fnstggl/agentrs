@@ -1,0 +1,49 @@
+[18:50:42] lock held
+[18:50:42] run (810 s left): /workspace/camlive/.venv/bin/python /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/PS/text_diag.py real 1e-4 300 120 8
+Traceback (most recent call last):
+  File "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/PS/text_diag.py", line 22, in <module>
+    print("before", probe_texts(), cp.sensitivity(model, random.Random(5), n_items, lag, "text", n=8, heads=heads))
+                    ^^^^^^^^^^^^^
+  File "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/PS/text_diag.py", line 18, in probe_texts
+    content = model.exp.tokenizer.content(sem, torch.ones(4, 1, dtype=torch.bool))
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/camlive/cam_live/src/cam_live/nn/tokens.py", line 214, in content
+    c = torch.where(has_text.unsqueeze(-1), c, self.no_text.expand_as(c))
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: Expected all tensors to be on the same device, but found at least two devices, cuda:0 and cpu!
+exit 1
+[18:50:53] run (799 s left): /workspace/camlive/.venv/bin/python /workspace/camlive/cam_live/docs/evidence/PS/scripts/ps_replay.py --real --no-lock --source /workspace/camlive/runs/cam_live/eval/v5/oe/v3/x0_E_s0/agent/learner/experience.sqlite,/workspace/camlive/runs/cam_live/eval/v5/oe/v3/x1_E_s0/agent/learner/experience.sqlite,/workspace/camlive/runs/cam_live/live/discord-100-planning-20261128T0
+  warn_once(FP_FUSION_DEFAULT_WARNING)
+{"after_block": 0, "family": "openended/sw/rle", "first_block_nll": 1.105133578851819, "n": 16}
+{"after_block": 1, "family": "openended/sw/rpn", "first_block_nll": 0.964146055020392, "n": 16}
+{"after_block": 2, "family": "openended/mech", "first_block_nll": 1.275674286186695, "n": 16}
+{"source": "/workspace/camlive/runs/cam_live/eval/v5/oe/v3/x0_E_s0/agent/learner/experience.sqlite", "cond": "off", "seed": 0, "prequential_nll": 2.3690778955235716, "n_scored": 41, "seconds": 47.99734687805176}
+{"after_block": 0, "family": "openended/sw/rle", "first_block_nll": 1.22889732734859, "n": 20}
+{"after_block": 1, "family": "openended/sw/rpn", "first_block_nll": 1.1321327232159675, "n": 20}
+{"after_block": 2, "family": "openended/sw/merge", "first_block_nll": 0.9810334508540108, "n": 20}
+{"after_block": 3, "family": "openended/sw/topk", "first_block_nll": 0.9037834355607629, "n": 20}
+{"source": "/workspace/camlive/runs/cam_live/eval/v5/oe/v3/x1_E_s0/agent/learner/experience.sqlite", "cond": "off", "seed": 0, "prequential_nll": 2.6016034040807985, "n_scored": 43, "seconds": 40.04249095916748}
+{"after_block": 0, "family": "community/membership", "first_block_nll": 0.2687160504857699, "n": 36}
+{"source": "/workspace/camlive/runs/cam_live/live/discord-100-planning-20261128T083454Z/learner/experience.sqlite", "cond": "off", "seed": 0, "prequential_nll": 0.7315155497110553, "n_scored": 36, "seconds": 40.02522659301758}
+exit 0
+[18:53:05] run (668 s left): /workspace/camlive/.venv/bin/python /workspace/camlive/cam_live/docs/evidence/PS/scripts/ps_replay.py --real --no-lock --source /workspace/camlive/runs/cam_live/eval/v5/oe/v3/x0_E_s0/agent/learner/experience.sqlite,/workspace/camlive/runs/cam_live/eval/v5/oe/v3/x1_E_s0/agent/learner/experience.sqlite,/workspace/camlive/runs/cam_live/live/discord-100-planning-20261128T0
+  warn_once(FP_FUSION_DEFAULT_WARNING)
+{"after_block": 0, "family": "openended/sw/rle", "first_block_nll": 1.0797709533944726, "n": 16}
+{"after_block": 1, "family": "openended/sw/rpn", "first_block_nll": 0.9627993953414261, "n": 16}
+{"after_block": 2, "family": "openended/mech", "first_block_nll": 1.3625088164559565, "n": 16}
+{"source": "/workspace/camlive/runs/cam_live/eval/v5/oe/v3/x0_E_s0/agent/learner/experience.sqlite", "cond": "off", "seed": 0, "prequential_nll": 2.3953674016093336, "n_scored": 41, "seconds": 53.23469638824463}
+{"after_block": 0, "family": "openended/sw/rle", "first_block_nll": 1.2428706080168486, "n": 20}
+{"after_block": 1, "family": "openended/sw/rpn", "first_block_nll": 1.1509658428281546, "n": 20}
+{"after_block": 2, "family": "openended/sw/merge", "first_block_nll": 1.0761878088843078, "n": 20}
+{"after_block": 3, "family": "openended/sw/topk", "first_block_nll": 0.9369127349741756, "n": 20}
+{"source": "/workspace/camlive/runs/cam_live/eval/v5/oe/v3/x1_E_s0/agent/learner/experience.sqlite", "cond": "off", "seed": 0, "prequential_nll": 2.5830624388764765, "n_scored": 43, "seconds": 46.61101245880127}
+{"after_block": 0, "family": "community/membership", "first_block_nll": 0.3389084368613031, "n": 36}
+{"source": "/workspace/camlive/runs/cam_live/live/discord-100-planning-20261128T083454Z/learner/experience.sqlite", "cond": "off", "seed": 0, "prequential_nll": 0.7282897570977609, "n_scored": 36, "seconds": 47.744983434677124}
+exit 0
+[18:55:36] run (517 s left): /workspace/camlive/.venv/bin/python -m cam_live.nn.context_probe --scale real --n-items 120 --steps 300 --threads 4 --lags 8 --lr 1e-4 --seeds 1 --channel value --out /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/PS/ctx/real_h3_v8_1e-4_s1.json
+{"scale": "real", "seed": 1, "lr": 0.0001, "lag": 8, "channel": "value", "readout": "", "cue_free_floor_nll": 2.11259435825737, "final_nll": 2.165432095527649, "best_nll": 2.150040239095688, "seconds": 99.01376366615295, "rel_b_before": 0.011697519570589066, "rel_b_after": 0.9622178673744202}
+exit 0
+[18:57:28] run (404 s left): /workspace/camlive/.venv/bin/python -m cam_live.nn.context_probe --scale real --n-items 120 --steps 300 --threads 4 --lags 8 --lr 3e-4 --seeds 1 --channel value --out /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/PS/ctx/real_h3_v8_3e-4_s1.json
+{"scale": "real", "seed": 1, "lr": 0.0003, "lag": 8, "channel": "value", "readout": "", "cue_free_floor_nll": 2.11259435825737, "final_nll": 2.154236674308777, "best_nll": 2.146072953939438, "seconds": 100.66887974739075, "rel_b_before": 0.011697519570589066, "rel_b_after": 3.569876935216598e-05}
+exit 0
+[18:59:23] released after 521 s

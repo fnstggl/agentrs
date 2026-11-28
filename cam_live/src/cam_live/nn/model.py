@@ -94,6 +94,14 @@ class CamLiveModel(LatentModelAPI):
         self.backbone = backbone
         self.exp = build_experiential(self.core_cfg, self.nn_cfg, backbone.d_sem, backbone.n_taps, cfg.seed)
         self.exp.to(backbone.device)
+        # PS: the semantic projection is kept fixed by default (``representation.train_semantic_projection``,
+        # default false; ``nn.tokens.ExperienceTokenizer.freeze_semantic_projection``). Not part of the
+        # architecture signature: it changes which parameters experiential losses move, not what is computed.
+        rep = cfg.section("representation") if hasattr(cfg, "section") else {}
+        unknown = sorted(set(rep) - {"train_semantic_projection"})
+        if unknown:
+            raise KeyError(f"unknown keys in the 'representation' config section: {unknown}")
+        self.exp.tokenizer.freeze_semantic_projection = not bool(rep.get("train_semantic_projection", False))
         self.heads = nn.ModuleDict()
         self._head_group: Dict[str, str] = {}
         self.d_model = self.core_cfg.d_model

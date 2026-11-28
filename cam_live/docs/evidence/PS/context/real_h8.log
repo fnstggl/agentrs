@@ -1,0 +1,25 @@
+[19:29:16] lock held
+[19:29:16] run (810 s left): /workspace/camlive/.venv/bin/python -m cam_live.nn.context_probe --scale real --n-items 120 --threads 4 --steps 300 --lags 8 --lr 3e-4 --core-lr-scale 0.3333 --channel value --out /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/PS/ctx/real_h8_v8_3e-4_core3.json
+{"scale": "real", "seed": 0, "lr": 0.0003, "lag": 8, "channel": "value", "readout": "", "cue_free_floor_nll": 2.11259435825737, "final_nll": 2.1432806849479675, "best_nll": 2.1345550417900085, "seconds": 99.26680970191956, "rel_b_before": 0.012587429955601692, "rel_b_after": 0.0020954825449734926}
+exit 0
+[19:31:09] run (697 s left): /workspace/camlive/.venv/bin/python -m cam_live.nn.context_probe --scale real --n-items 120 --threads 4 --steps 300 --lags 8 --lr 3e-4 --core-lr-scale 0.3333 --channel text --freeze exp.tokenizer.sem_proj --out /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/PS/ctx/real_h8_t8_3e-4_core3_fsem.json
+{"scale": "real", "seed": 0, "lr": 0.0003, "lag": 8, "channel": "text", "readout": "", "cue_free_floor_nll": 1.8308833827714743, "final_nll": 1.854242205619812, "best_nll": 1.854242205619812, "seconds": 98.96703553199768, "rel_b_before": 0.0046989633701741695, "rel_b_after": 0.0003706949355546385}
+exit 0
+[19:33:02] run (584 s left): /workspace/camlive/.venv/bin/python /workspace/camlive/cam_live/docs/evidence/PS/scripts/ps_replay.py --real --no-lock --source /workspace/camlive/runs/cam_live/eval/v5/oe/v3/x0_E_s0/agent/learner/experience.sqlite,/workspace/camlive/runs/cam_live/eval/v5/oe/v3/x1_E_s0/agent/learner/experience.sqlite,/workspace/camlive/runs/cam_live/live/discord-100-planning-20261128T0
+  warn_once(FP_FUSION_DEFAULT_WARNING)
+{"after_block": 0, "family": "openended/sw/rle", "first_block_nll": 1.1018842703849077, "n": 16}
+{"after_block": 1, "family": "openended/sw/rpn", "first_block_nll": 0.9450871181674302, "n": 16}
+{"after_block": 2, "family": "openended/mech", "first_block_nll": 1.409819190581329, "n": 16}
+{"source": "/workspace/camlive/runs/cam_live/eval/v5/oe/v3/x0_E_s0/agent/learner/experience.sqlite", "cond": "off", "seed": 0, "prequential_nll": 2.342247707722027, "n_scored": 41, "seconds": 52.82704997062683}
+{"after_block": 0, "family": "openended/sw/rle", "first_block_nll": 1.3066012256741524, "n": 20}
+{"after_block": 1, "family": "openended/sw/rpn", "first_block_nll": 0.9652237575650215, "n": 20}
+{"after_block": 2, "family": "openended/sw/merge", "first_block_nll": 1.478789144895971, "n": 20}
+{"after_block": 3, "family": "openended/sw/topk", "first_block_nll": 1.2883245792239904, "n": 20}
+{"source": "/workspace/camlive/runs/cam_live/eval/v5/oe/v3/x1_E_s0/agent/learner/experience.sqlite", "cond": "off", "seed": 0, "prequential_nll": 2.6791620825439, "n_scored": 43, "seconds": 46.554890632629395}
+{"after_block": 0, "family": "community/membership", "first_block_nll": 0.37892298680626685, "n": 36}
+{"source": "/workspace/camlive/runs/cam_live/live/discord-100-planning-20261128T083454Z/learner/experience.sqlite", "cond": "off", "seed": 0, "prequential_nll": 0.7569246413124104, "n_scored": 36, "seconds": 46.9213662147522}
+exit 0
+[19:35:31] run (434 s left): /workspace/camlive/.venv/bin/python -m cam_live.nn.context_probe --scale real --n-items 120 --threads 4 --steps 600 --lags 8 --lr 1e-4 --channel text --freeze exp.tokenizer.sem_proj --out /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/PS/ctx/real_h8_t8_1e-4_fsem_600.json
+{"scale": "real", "seed": 0, "lr": 0.0001, "lag": 8, "channel": "text", "readout": "", "cue_free_floor_nll": 1.8308833827714743, "final_nll": 1.082715630531311, "best_nll": 1.082715630531311, "seconds": 195.21894812583923, "rel_b_before": 0.0046989633701741695, "rel_b_after": 1.466400146484375}
+exit 0
+[19:39:01] released after 585 s

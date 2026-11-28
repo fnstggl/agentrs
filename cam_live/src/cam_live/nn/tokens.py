@@ -105,6 +105,14 @@ class ExperienceTokenizer(nn.Module):
             self.sem_proj = nn.Linear(d_sem, d_model, bias=False)
         self.no_text = nn.Parameter(torch.randn(d_model) * 0.5)
         self.content_norm = RMSNorm(d_model)
+        #: PS (context use, operator redirection 2026-11-28b §1): when True the semantic projection is applied with
+        #: its weights detached, so experiential losses cannot change it. Measured: when texts do not predict the
+        #: targets (every real target so far), the learned projection collapses text distinctions (relative content
+        #: difference of four cue texts 0.42 -> 0.02-0.06 in 300 steps at full size) and a semantic cue can no longer
+        #: be learned; detached, the core learns it (docs/PS.md §7). Gradients still flow *through* the projection
+        #: to the semantic adapters (LoRA); the weights stay as initialised / as loaded. Set by the model from the
+        #: ``representation`` configuration section (not a parameter: checkpoints are unchanged).
+        self.freeze_semantic_projection = False
         self.kind_emb = nn.Embedding(len(ItemKind.ALL), d_model)
         self.trust_emb = nn.Embedding(len(TRUST_ALL), d_model)
         # value channel
@@ -210,7 +218,14 @@ class ExperienceTokenizer(nn.Module):
         s = sem.to(torch.float32)
         taps = s.view(*s.shape[:-1], self.n_taps, -1)
         taps = taps * torch.rsqrt(taps.pow(2).mean(-1, keepdim=True) + 1e-6)
-        c = self.sem_proj(taps.flatten(-2))
+        flat = taps.flatten(-2)
+        if self.freeze_semantic_projection:
+            layers = list(self.sem_proj) if isinstance(self.sem_proj, nn.Sequential) else [self.sem_proj]
+            c = flat
+            for lin in layers:
+                c = torch.nn.functional.linear(c, lin.weight.detach())
+        else:
+            c = self.sem_proj(flat)
         c = torch.where(has_text.unsqueeze(-1), c, self.no_text.expand_as(c))
         return self.content_norm(c)
 

@@ -1,0 +1,20 @@
+[19:22:20] lock held
+[19:22:20] run (810 s left): /workspace/camlive/.venv/bin/python /workspace/camlive/cam_live/docs/evidence/PS/scripts/ps_collapse.py --no-lock --run /workspace/camlive/runs/cam_live/live/discord-100-planning-20261128T083454Z,/workspace/camlive/runs/cam_live/live/discord-100-planning-20261128T104208Z,/workspace/camlive/runs/cam_live/st/long/run --out /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584
+Traceback (most recent call last):
+  File "/workspace/camlive/cam_live/docs/evidence/PS/scripts/ps_collapse.py", line 118, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/workspace/camlive/cam_live/docs/evidence/PS/scripts/ps_collapse.py", line 96, in main
+    texts = texts_of(store, a.n_texts)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/camlive/cam_live/docs/evidence/PS/scripts/ps_collapse.py", line 32, in texts_of
+    shutil.copytree(store + ".blobs", os.path.join(work, "s.sqlite.blobs"))
+  File "/venv/main/lib/python3.12/shutil.py", line 600, in copytree
+    return _copytree(entries=entries, src=src, dst=dst, symlinks=symlinks,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/venv/main/lib/python3.12/shutil.py", line 498, in _copytree
+    os.makedirs(dst, exist_ok=dirs_exist_ok)
+  File "<frozen os>", line 225, in makedirs
+FileExistsError: [Errno 17] File exists: '/tmp/ps_collapse_ge04k65t/s.sqlite.blobs'
+exit 1
+[19:22:31] released after 11 s
