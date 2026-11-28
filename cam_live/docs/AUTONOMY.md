@@ -52,11 +52,23 @@ profile and ignores one a later policy no longer knows (fail-closed). With the p
   operation runs without per-item approval only when it is *declared* routine:
   * a **typed adapter operation** in the policy's `standing.routine_operations` (Discord: send / edit message,
     create / modify channel, create invite, pin / unpin, create event, create / modify role, set channel permissions,
-    modify server settings; publishing: submit / update) -- the adapter fixes its meaning;
+    modify server settings; publishing: submit / update) -- the adapter fixes its meaning -- **within the policy's
+    `standing.argument_bounds`** (round 3, G3A-13): a channel overwrite's `allow` and a role's `permissions` may hold
+    only an ordinary member's permissions (view, send, history, reactions, links, files, threads, voice, invites,
+    ...); a `deny` is always routine; the server's verification level may not go below 1 and the explicit-content
+    filter not below 2. Anything beyond asks (`R-PRIVILEGE`, `R-SAFETY-DOWNGRADE`);
   * a **generic HTTP request or page interaction** matching the record's `standing.routine` manifest, which the
     operator writes with `--routine 'METHODS URL'` (e.g. `--routine 'PUT https://api.host.example/sites/**'`; `*` is
     one path segment, `**` any number; methods `GET HEAD PUT PATCH POST`, `INTERACT` for clicks / input on pages; a
     `DELETE` is never routine). Reading the task's own sites (`GET HEAD <site>/**`) is declared automatically.
+    Round 3 (G3A-14) narrows what a declaration can mean: an entry with a writing method or `INTERACT` must start
+    with an explicit resource prefix (`/**`, `/*`, `/api/**`, `/v1/**` are refused; only a read-only `GET HEAD`
+    entry may cover a whole site); under `**` a `POST` / `PATCH` / `INTERACT` reaches only identifier segments
+    (digits, hex / UUID, short codes), so `POST /v1/projects/7/archive` needs its own declaration; and a
+    **single-endpoint API** (GraphQL, JSON-RPC, MCP) is routine only for the operations its entry lists
+    (`--routine 'POST https://api.example/graphql query,mutation:updateProject'`, `... /mcp tools/list,tools/call:get_site'`;
+    GraphQL `query`, `mutation:<field>`, a JSON-RPC method, `tools/call:<tool>`; batches are judged call by call);
+    an endpoint declared without operations answers no GraphQL / JSON-RPC call routinely.
 
   **Everything else on those destinations asks** (`R-NOT-ROUTINE`): an undeclared method or path, a sub-resource
   outside a one-segment wildcard, any other adapter operation (deletions included), a click on a pre-authorized
@@ -68,7 +80,12 @@ profile and ignores one a later policy no longer knows (fail-closed). With the p
   `--code-host pypi.org --code-host files.pythonhosted.org`) generated code may reach exactly those hosts without a
   per-job approval. The record refuses wildcards (`*`, `https://*`, `*.com`); every connection is still checked.
 * **Consequence read from what the request does** (`harness/auth/evaluate.py:Evaluator._consequence`, vocabulary in
-  the policy's `standing.consequence`). Even a declared-routine generic request asks when:
+  the policy's `standing.consequence`). The body is decoded first (nested and double-encoded JSON, form bodies and
+  their values, base64, XML) and read in full: keys, short values as statements of intent (`{action: delete}`,
+  `{status: deleted}`, `?op=destroy`; past-tense stems), addressees and e-mail addresses inside longer values. The
+  content of a file being written (`PUT` of a `.html` / `.css` / ...) and transport headers (`Idempotency-Key`,
+  `Content-Type`) are not read as intent. **On a declared route this reading is defence in depth: the operator's
+  narrow declaration is the guarantee.** Even a declared-routine generic request asks when:
   * its **effective method** differs from its declared one -- `X-HTTP-Method-Override` / `X-HTTP-Method` /
     `X-Method-Override` headers (any case), `_method` / `method` fields with an HTTP verb in the body, JSON, form or
     query (`R-IRREVERSIBLE-HTTP` for a DELETE, `R-METHOD-OVERRIDE` otherwise);
@@ -181,7 +198,7 @@ planning run is CAM's; AU added no prompt, hint or default that would steer it.
 
 ## 6. Limitations (open)
 
-* **The guarantee is the default, not the vocabulary.** An undeclared operation always asks. The consequence
+* **The guarantee is the default and the narrow declaration, not the vocabulary.** An undeclared operation always asks. The consequence
   vocabulary (§3.1) is a second line on *declared* routes: an API whose declared-routine endpoint does something
   consequential under a word the lists do not know (e.g. `PUT /sites/7` whose body flag `{"live": false}` takes the
   site offline) is not recognised. Declare narrowly (`*` rather than `**` where sub-resources exist), and only
@@ -210,6 +227,11 @@ planning run is CAM's; AU added no prompt, hint or default that would steer it.
   this work (no profile) and is unaffected (its policy copy and record are read once at start).
 
 ## 7. Final run
+
+* **Round 3** (`6b5c270`): `tests/harness` + `repro/g3act/test_g3act_au_e2e.py` + `test_g3act_au_round2_e2e.py`, root,
+  `-m "(privileged or browser or not privileged) and not network and not gpu"`, niced, `OMP_NUM_THREADS=4`:
+  **736 passed, 0 failed, 0 skipped, 4 deselected (network) in 398 s**; 91 AU tests. JUnit
+  `docs/evidence/test_results/AU_fix.xml` (this run).
 
 * **Round 2** (`fcd8294`): the same command plus `docs/verification/repro/g3act/test_g3act_au_e2e.py`: **708 passed,
   0 failed, 0 skipped, 4 deselected (network) in 389 s**, privileged and browser tests included; 65 AU tests
@@ -270,3 +292,24 @@ unless the task permits it; an older policy copy without `routine_operations` ke
 approval. `code_network` now names hosts one by one (no `*.co.uk` / `*.github.io` / `*.ngrok.io`, no public IP
 literal, no single-label name; loopback only with its port). The live planning run's record has no profile and
 is unaffected.
+
+## 10. Round 3 (G3-act round 2: G3A-13, G3A-14, 2026-11-28)
+
+* **G3A-13** (the policy's own routine list): `discord.set_channel_permissions` gave `@everyone` `MANAGE_CHANNELS` +
+  `MANAGE_MESSAGES` without approval, and `modify_guild` could switch the content filter and verification off. Now
+  routine adapter operations are held to `standing.argument_bounds`: grants above an ordinary member's set ask
+  (`R-PRIVILEGE`), restrictions (`deny`) run, safety settings below their floor ask (`R-SAFETY-DOWNGRADE`). The
+  policy holds no copy of a server's *current* settings: the floors are absolute (verification >= 1, content filter
+  = 2), so raising a level that is below the floor to another level below it also asks.
+* **G3A-14** (declared routes): fixed at the design level -- single-endpoint APIs declare their routine operations;
+  writing declarations need an explicit resource prefix and under `**` reach identifiers only; bodies are decoded
+  and read for intent and addressees. What stays out of reach of any reading is an endpoint that does something
+  consequential under a word and shape nothing marks (e.g. `PATCH /v1/projects/7 {"tier": 3}` where tier 3 is paid);
+  only the declaration bounds it.
+* **Evidence** (`docs/evidence/AU/`): `repro/g3act/probe_au_round2.py` -- 41 of 41 executed checks hold (every
+  GraphQL / JSON-RPC / MCP mutation, body field, unknown verb, encoded body, INTERACT click / fill and both Discord
+  cases); its last 2 checks (with `POST /**` declared) cannot run because that record is refused at signing
+  (`LiveAuthorizationError`), so 0 violated of 43 (`g3act_round2_probe_round3.txt`); `probe_au_standing.py` 0 of 47
+  (`g3act_probe_round3.txt`); `test_g3act_au_round2_e2e.py` and `test_g3act_au_e2e.py` pass (`g3act_e2e_round3.txt`:
+  the redirect hop and the `@everyone` overwrite wait, nothing purged or granted). Regression tests
+  `tests/harness/autonomy/test_au_round3.py` (26, incl. staging Discord end to end).

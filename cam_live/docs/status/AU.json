@@ -1,6 +1,6 @@
 {
  "workstream": "AU",
- "commit": "fcd8294 (round 2 final run); round 1: a571dd1",
+ "commit": "6b5c270 (round 3 final run); round 2: fcd8294; round 1: a571dd1",
  "summary": "Operational autonomy (operator amendment 2026-11-28): capability audit of the nine 'verify that CAM can' bullets with executed checks; standing authorization (signed-record standing profile, policy standing section with retained-approval rules, code-network hosts) and its operator tool; scoped, revocable, expiring, operation-bound credentials entered by the operator, generated passwords never shown; credential-shaped API response fields redacted; generated code's scoped network made usable (hosts argument, T-CODE-CONNECT, per-connection declared-host check, job grant), pip in the sandbox and the host's unreadable site-packages pruned; request kinds account / verification; docs/AUTONOMY.md. No strategy, no agent-side change. Round 2 (G3-act G3A-2): under a standing profile routine is a positive declaration (policy routine_operations, record --routine manifest) and everything else asks; requests are read for effective method, money, irreversibility, identity creation, addressees and personal data; money asks on every live record; probe 0 of 47 violated.",
  "requirements": {
   "AU-AUDIT": {
@@ -27,7 +27,7 @@
    "limitations": "Bullet 9 (learning from consequences) is a property of the runtime / learner (other workstreams), checked by running their integration tests at the AU HEAD on CPU debug scale; bullets 2 and 6 contain judgements (suitability; whether a service explicitly permits automated registration) that the harness does not make."
   },
   "AU-STANDING": {
-   "state": "implemented (round 2: routine only where declared; consequence default approval)",
+   "state": "implemented (round 3: argument bounds on routine adapter operations; single-endpoint APIs by listed operations; explicit-prefix declarations; decoded bodies)",
    "files": [
     "src/cam_live/harness/auth/liveauth.py",
     "src/cam_live/harness/auth/schema.py",
@@ -55,7 +55,10 @@
     "tests/harness/autonomy/test_au_separated.py",
     "tests/harness/autonomy/test_au_operator_tools.py",
     "tests/harness/autonomy/test_au_consequence.py",
-    "docs/verification/repro/g3act/probe_au_standing.py"
+    "docs/verification/repro/g3act/probe_au_standing.py",
+    "tests/harness/autonomy/test_au_round3.py",
+    "docs/verification/repro/g3act/probe_au_round2.py",
+    "docs/verification/repro/g3act/test_g3act_au_round2_e2e.py"
    ],
    "commands": [
     "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/harness -q --rootdir=cam_live -m \"(privileged or browser or not privileged) and not network and not gpu\" --junitxml=cam_live/docs/evidence/test_results/AU_fix.xml"
@@ -63,9 +66,12 @@
    "evidence": [
     "docs/AUTONOMY.md",
     "docs/evidence/test_results/AU_fix.xml",
-    "docs/evidence/AU/g3act_probe_round2.txt"
+    "docs/evidence/AU/g3act_probe_round2.txt",
+    "docs/evidence/AU/g3act_round2_probe_round3.txt",
+    "docs/evidence/AU/g3act_probe_round3.txt",
+    "docs/evidence/AU/g3act_e2e_round3.txt"
    ],
-   "limitations": "The guarantee is the default (an undeclared operation asks); the consequence vocabulary on declared routes is a second line that an endpoint doing something consequential under unknown words defeats; INTERACT cannot see what a click does; false positives on declared routes ask the operator. Records without a profile keep explicit pre-authorization (money asks on them). No live run with a standing record."
+   "limitations": "The guarantee is the default (an undeclared operation asks); the consequence vocabulary on declared routes is a second line that an endpoint doing something consequential under unknown words defeats; INTERACT cannot see what a click does; false positives on declared routes ask the operator. Records without a profile keep explicit pre-authorization (money asks on them). No live run with a standing record. Round 3: safety floors are absolute (the policy has no copy of a server's current settings); on declared routes an endpoint doing something consequential under a word and shape nothing marks is bounded only by the declaration (defence in depth, documented)."
   },
   "AU-CREDENTIALS": {
    "state": "implemented",
@@ -230,6 +236,13 @@
    "everything_declared_manifest": "38 consequential attempts all ask, routine set of 7 allowed",
    "final_run": "708 passed, 0 failed, 389 s at fcd8294",
    "au_tests": 65
+  },
+  "round3": {
+   "g3act_round2_probe": "41 of 41 executed checks hold; 2 'POST /**' checks not runnable (record refused at signing) -> 0 violated of 43 (was 39)",
+   "g3act_round1_probe": "0 VIOLATED of 47",
+   "g3act_e2e": "both pass (redirect hop waits; @everyone overwrite waits, not executed)",
+   "final_run": "736 passed, 0 failed, 398 s at 6b5c270",
+   "au_tests": 91
   }
  },
  "measured_commands": {
@@ -237,7 +250,8 @@
   "job_probe": "docs/evidence/AU/job_probe.py (unpatched / patched jobs.py)",
   "learning_check": "docs/evidence/AU/learning_check_summary.txt (PYTHONPATH = git archive of 605f2bf)",
   "runtime_ablation": "docs/evidence/AU/runtime_probe.py 12 0 -> docs/evidence/AU/runtime_probe_out.txt",
-  "g3act_probe": "PYTHONPATH=cam_live/src .venv/bin/python cam_live/docs/verification/repro/g3act/probe_au_standing.py -> docs/evidence/AU/g3act_probe_round2.txt"
+  "g3act_probe": "PYTHONPATH=cam_live/src .venv/bin/python cam_live/docs/verification/repro/g3act/probe_au_standing.py -> docs/evidence/AU/g3act_probe_round2.txt",
+  "g3act_round2_probe": "PYTHONPATH=cam_live/src .venv/bin/python cam_live/docs/verification/repro/g3act/probe_au_round2.py -> docs/evidence/AU/g3act_round2_probe_round3.txt"
  },
  "not_done": [
   "CR AU-1 (jobs.py) not applied (EC-owned file).",
