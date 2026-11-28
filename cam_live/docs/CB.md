@@ -64,6 +64,23 @@ produced the same picture. Diagnosis:
   only increments a count, nothing waits on it, nothing reads it back into the learner, it is never progress.
   `"interactive"` restores the earlier behaviour.
 
-## 3. Evaluation (eval/competence.py)
+## 3. Evaluation protocol (`eval/competence.py`)
 
-(filled in below with the measured numbers)
+Same tools, observations, objective texts, open-ended generation, seed 0, id salt `competence-0`, one GPU-lock hold
+per chunk (`docs/evidence/CB/scripts/gpu_chain.sh`, code snapshot `git archive 939be07` run with `PYTHONPATH`; the
+worktree changed afterwards only in evaluation measures and tests):
+
+| arm | what chooses | settings beyond the configuration file (what the live run uses) |
+|---|---|---|
+| A | the frozen backbone writes the next action itself (1 sample, k = 1, no latent conditioning; first valid line executed; up to 3 samples when none is valid); no learning | `proposer_memory_chars` 2400 (its own history), operator-request tool offered (as B) |
+| B | CAM at HEAD: `thompson_policy` over 16 offered candidates (backbone proposals 4 x 2 x 384 tokens + walker + grounded + skills), full learning | `operator_requests` interactive (HEAD behaviour) |
+| Bp | the CB loop: `backbone_prior` over the same offered set, CAM's score as an evidence-weighted residual, outcome novelty, full learning | `selection_rule` backbone_prior, `proposer_memory_chars` 2400, `operator_requests` passive |
+| C | arm B's agent (its checkpoint) continued over the same objectives once more, re-measured | as B |
+
+Objectives (world seeds fixed by position; the same instances for every arm): `SW:rle` (hidden-test verifier,
+achieved at pass >= 0.9), `MECH:7` (held-out R^2 >= 0.9), `CU:record_item` (staging records site, metric threshold),
+each <= 10 decisions; `PLAN:staging` (the operator's planning objective verbatim against the blank staging Discord
+and the neutral staging web, loopback only; every Discord write and any page input is queued for an approval nobody
+gives; no operator response of any kind), <= 20 decisions. Waits advance the evaluation clock (`OffsetClock`, as
+`eval.oe_runner`). Measures are evaluation-only counts from the agent's own records (module docstring); one seed:
+every difference below is one sample path, no significance claim.

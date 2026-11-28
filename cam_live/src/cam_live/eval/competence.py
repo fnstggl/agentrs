@@ -248,8 +248,11 @@ class PlanComputer:
         os.makedirs(R, exist_ok=True)
         self.server.state = self._fresh_state()
         task = load_task(PLAN_TASK, for_run=True)
+        # evaluation limits: the decision budget binds, not simulated time (waits and the runtime's idle sleeps
+        # advance the evaluation clock; with the task's 6 h the first arm's PLAN objective ended after 10 decisions
+        # on "duration_s exhausted"); recorded with the result
         task = dc.replace(task, objective_id=objective_id,
-                          limits=dc.replace(task.limits, max_decisions=int(max_decisions),
+                          limits=dc.replace(task.limits, max_decisions=int(max_decisions), duration_s=30 * 86400.0,
                                             max_external_actions=max(int(task.limits.max_external_actions or 0),
                                                                      3 * int(max_decisions))))
         cred.store(R, "discord_bot_token", self.token, dest=[f"{self.pr.HOST}:{self.pr.DISCORD_PORT}"],
@@ -354,12 +357,30 @@ def _addresses(o: Any) -> List[str]:
     return [u for u in out if u.strip() not in _BLANK and not u.startswith("blob:")]
 
 
+def _known_before(recs: Sequence[Any]) -> set:
+    """Tokens CAM knew before any result: the objective text and every argument of the candidates offered at the
+    objective's first decision (the schema walker's vocabulary holds the task's resources and the tools' enums)."""
+    out: set = set()
+    if not recs:
+        return out
+    out |= set(_TOKEN.findall(str(recs[0].goal_text or "")))
+    for c in recs[0].decision.candidates:
+        strs: List[str] = []
+        _strings(c.action.arguments, strs)
+        out |= {t for x in strs for t in _TOKEN.findall(x)}
+    return out
+
+
 def measure_objective(agent: Any, task: Any, tools: Sequence[Any], *, request_tool: str,
-                      note_tool: str = "internal.note") -> Dict[str, Any]:
-    """Evaluation-only counts from the agent's own records of one objective (never shown to CAM)."""
+                      note_tool: str = "internal.note", records: Optional[Sequence[Any]] = None) -> Dict[str, Any]:
+    """Evaluation-only counts from the agent's own records of one objective (never shown to CAM). Follow-up
+    (coherence): the chosen action's arguments contain a token that first appeared in an earlier result of the same
+    objective and was not known before acting (:func:`_known_before`)."""
     from ..predict.candidates import content_key
     side = {t.name: str(t.side_effects) for t in tools}
-    recs = [r for r in agent.store.trajectory(task.objective_id) if r.decision is not None]
+    recs = list(records) if records is not None else [r for r in agent.store.trajectory(task.objective_id)
+                                                       if r.decision is not None]
+    known = _known_before(recs)
     seen_keys: Dict[str, int] = {}
     failed_keys: set = set()
     seen_tokens: set = set()
@@ -379,7 +400,7 @@ def measure_objective(agent: Any, task: Any, tools: Sequence[Any], *, request_to
         strs: List[str] = []
         _strings(a.arguments, strs)
         toks = {t for s in strs for t in _TOKEN.findall(s)}
-        fu = bool(toks & seen_tokens)
+        fu = bool((toks & seen_tokens) - known)
         follow_ups += int(fu)
         run = run + 1 if key == prev else 1
         longest, prev = max(longest, run), key
@@ -397,7 +418,8 @@ def measure_objective(agent: Any, task: Any, tools: Sequence[Any], *, request_to
                      "exploration": r.decision.exploration})
     n = len(rows)
     ok = [x for x in rows if x["status"] == "ok"]
-    info_ops = [x for x in ok if side.get(x["operation"], "") in ("none", "read")]
+    info_ops = [x for x in ok if side.get(x["operation"], "") in ("none", "read")
+                and not x["operation"].endswith("wait")]           # a wait observes nothing by itself
     return {"decisions": n,
             "executable_rate": (len(ok) / n) if n else None,
             "status_counts": dict(collections.Counter(x["status"] for x in rows)),
@@ -408,6 +430,7 @@ def measure_objective(agent: Any, task: Any, tools: Sequence[Any], *, request_to
             "notes_written": sum(1 for x in ok if x["operation"] == note_tool),
             "pages_visited_distinct": len(set(pages)), "pages": sorted(set(pages))[:40],
             "information_only_actions_ok": len(info_ops),
+            "waits": sum(1 for x in rows if x["operation"].endswith("wait")),
             "follow_up_rate": (follow_ups / n) if n else None,
             "distinct_operations": len({x["operation"] for x in rows}),
             "by_operation": dict(collections.Counter(x["operation"] for x in rows)),
@@ -545,13 +568,13 @@ def cmd_run(a: argparse.Namespace) -> int:
                 if left < 120:
                     res["objectives"].append({"family": fam, "problem": prob, "skipped": "hold budget used up"})
                     continue
-                oid = f"{a.arm}{'C' if a.continue_from else ''}-{fam}-{prob}-{a.seed}-{i}"
+                oid = f"{a.arm}{'C' if a.continue_from else ''}{a.tag}-{fam}-{prob}-{a.seed}-{i}"
                 nd = a.plan_decisions if fam == "PLAN" else a.decisions
                 wseed = 1000 * a.seed + i if fam in ("SW", "MECH") else a.seed
                 if fam == "MECH" and prob.isdigit():
                     wseed = int(prob)
                 try:
-                    odir = os.path.join(run_dir, f"obj{i:02d}{'c' if a.continue_from else ''}")
+                    odir = os.path.join(run_dir, f"obj{i:02d}{'c' if a.continue_from else ''}{a.tag}")
                     r = run_one(agent, comp, fam, prob, wseed, oid, odir, clock, max_decisions=nd, k=a.k,
                                 budget_s=min(a.objective_s, left - 60))
                 except Exception as e:  # noqa: BLE001 — recorded; the next objective still runs
@@ -587,9 +610,39 @@ def cmd_run(a: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_remeasure(a: argparse.Namespace) -> int:
+    """Recompute the record-based measures of a finished run from the agent's experience store (same function as
+    the run; e.g. after a measure definition changed). Rewrites the measured fields in place, keeps the rest."""
+    from ..credit.replay import SqliteExperienceStore
+    from ..harness.operator_requests import REQUEST_TOOL
+    with open(a.result) as f:
+        res = json.load(f)
+    store = SqliteExperienceStore(os.path.join(res["run_dir"], "agent", "learner", "experience.sqlite"), durable=False)
+
+    class _A:
+        pass
+    ag = _A()
+    ag.store = store
+    for o in res.get("objectives", []):
+        if "objective_id" not in o or "error" in o:
+            continue
+        recs = [r for r in store.trajectory(o["objective_id"]) if r.decision is not None]
+
+        class _T:
+            objective_id = o["objective_id"]
+        m = measure_objective(ag, _T(), [], request_tool=REQUEST_TOOL, records=recs)
+        keep_info = o.get("information_only_actions_ok")
+        o.update(m)
+        o["information_only_actions_ok"] = keep_info              # needs the tool descriptors: kept from the run
+    res["remeasured_with"] = os.environ.get("CAM_LIVE_EVAL_COMMIT", "worktree")
+    with open(a.out or a.result, "w") as f:
+        json.dump(res, f, default=str, indent=1)
+    return 0
+
+
 TABLE_FIELDS = ("achieved", "verified_value", "decisions", "executable_rate", "identical_repeats",
                 "repeated_failures", "longest_identical_run", "operator_requests", "operator_report_entries",
-                "notes_written", "pages_visited_distinct", "information_only_actions_ok", "follow_up_rate",
+                "notes_written", "pages_visited_distinct", "information_only_actions_ok", "waits", "follow_up_rate",
                 "distinct_operations", "chosen_backbone_fraction", "seconds_per_decision")
 
 
@@ -640,6 +693,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     s.add_argument("--continue-from", dest="continue_from", default="",
                    help="arm C: the run directory of an earlier run of the same arm (its agent checkpoint)")
     s.add_argument("--k", type=int, default=16)
+    s.add_argument("--tag", default="", help="suffix of objective ids / directories (several continuations of a run)")
     s.add_argument("--hold-s", dest="hold_s", type=float, default=820.0)
     s.add_argument("--objective-s", dest="objective_s", type=float, default=600.0)
     s.add_argument("--lock-timeout-s", dest="lock_timeout_s", type=float, default=7200.0)
@@ -649,6 +703,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     s.add_argument("--no-save", dest="no_save", action="store_true")
     s.add_argument("--set", action="append", default=[], metavar="KEY=VALUE")
     s.set_defaults(fn=cmd_run)
+    r = sub.add_parser("remeasure")
+    r.add_argument("result")
+    r.add_argument("--out", default="")
+    r.set_defaults(fn=cmd_remeasure)
     t = sub.add_parser("table")
     t.add_argument("paths", nargs="+")
     t.add_argument("--markdown", default="")
