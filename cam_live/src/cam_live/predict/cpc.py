@@ -69,6 +69,8 @@ class HistoryCPCConfig:
     tau_init: float = 0.1
     counterfactual: float = 1.0          # probability that a row whose returned content is already in its window gets a
                                          # twin without those items (novelty / result terms; 0 = off)
+    action_readout: bool = False         # diagnostic (docs/CT.md §5): the novelty head also reads the window's token
+                                         # latents with the candidate action as the attention query
     seed: int = 0
 
     @classmethod
@@ -91,6 +93,38 @@ def _mlp(d_in: int, hidden: int, d_out: int) -> nn.Sequential:
     return nn.Sequential(nn.LayerNorm(d_in), nn.Linear(d_in, hidden), nn.SiLU(), nn.Linear(hidden, d_out))
 
 
+class ActionReadout(nn.Module):
+    """Diagnostic: multi-head attention from a candidate's action embedding to the window's token latents ``h`` —
+    an action-conditioned read of the history that does not pass through the candidate-independent belief ``b``.
+    The output projection starts at zero, so at initialisation the novelty head reads exactly ``z``."""
+
+    def __init__(self, d: int, n_heads: int = 4, d_head: int = 32):
+        super().__init__()
+        self.nh, self.dh = int(n_heads), int(d_head)
+        self.nq, self.nk = nn.LayerNorm(d), nn.LayerNorm(d)
+        self.q = nn.Linear(d, self.nh * self.dh)
+        self.k = nn.Linear(d, self.nh * self.dh)
+        self.v = nn.Linear(d, self.nh * self.dh)
+        self.o = nn.Linear(self.nh * self.dh, d)
+        nn.init.zeros_(self.o.weight)
+        nn.init.zeros_(self.o.bias)
+
+    def forward(self, e_a: Tensor, h: Tensor, pad: Tensor) -> Tensor:
+        one = e_a.dim() == 2
+        ea = e_a[:, None] if one else e_a                                     # [B, N, D]
+        B, N, _ = ea.shape
+        T = h.shape[1]
+        q = self.q(self.nq(ea)).view(B, N, self.nh, self.dh).transpose(1, 2)      # [B, H, N, dh]
+        hk = self.nk(h.to(ea.dtype))
+        k = self.k(hk).view(B, T, self.nh, self.dh).transpose(1, 2)               # [B, H, T, dh]
+        v = self.v(hk).view(B, T, self.nh, self.dh).transpose(1, 2)
+        att = (q @ k.transpose(-1, -2)) / math.sqrt(self.dh)                    # [B, H, N, T]
+        att = att.masked_fill(~pad.bool()[:, None, None, :], float("-inf"))
+        w = torch.nan_to_num(torch.softmax(att, -1))
+        o = self.o((w @ v).transpose(1, 2).reshape(B, N, self.nh * self.dh))
+        return o[:, 0] if one else o
+
+
 class HistoryCPCHead(nn.Module):
     """Query maps from ``z`` (result, novelty) and ``b`` (recall), the learned key map on fixed text features."""
 
@@ -105,6 +139,7 @@ class HistoryCPCHead(nn.Module):
         self.q_recall = _mlp(d_model, cfg.hidden, cfg.d_key)
         self.novelty = _mlp(d_model, cfg.hidden, 2)
         self.log_tau = nn.Parameter(torch.tensor(math.log(cfg.tau_init)))
+        self.readout = ActionReadout(d_model) if cfg.action_readout else None
         with torch.no_grad():                                        # start at the marginal: mean 0.5, sd ~0.37
             self.novelty[-1].weight.mul_(0.1)
             self.novelty[-1].bias.copy_(torch.tensor([0.5, -2.0]))
@@ -117,6 +152,13 @@ class HistoryCPCHead(nn.Module):
         f = u.to(self.proj.device, self.proj.dtype) @ self.proj
         f = f / f.norm(dim=-1, keepdim=True).clamp_min(1e-8)
         return F.normalize(self.key(f), dim=-1)
+
+    def novelty_in(self, z: Tensor, e_a: Optional[Tensor] = None, h: Optional[Tensor] = None,
+                   pad: Optional[Tensor] = None) -> Tensor:
+        """The novelty head's input: ``z``, plus the action-conditioned read of the window when enabled."""
+        if self.readout is None or e_a is None or h is None or pad is None:
+            return z
+        return z + self.readout(e_a.to(self.proj.dtype), h, pad).to(z.dtype)
 
     def novelty_dist(self, z: Tensor) -> Tuple[Tensor, Tensor]:
         o = self.novelty(z.to(self.proj.dtype))
@@ -368,14 +410,15 @@ class HistoryCPCLoss:
         if twins and (c.novelty > 0 or c.result > 0):
             from ..learning_api import encode_decisions
             tlay = layout(model, store, twins)
-            tw = (tlay, head.keys(tlay.u), encode_decisions(model, store, twins, grad=True).z_chosen)
+            tb = encode_decisions(model, store, twins, grad=True)
+            tw = (tlay, head.keys(tlay.u), tb.z_chosen, head.novelty_in(tb.z_chosen, tb.e_a_chosen, tb.h, tb.pad_mask))
             m["hcpc_twins"] = float(len(twins))
         if c.novelty > 0 and bool(nmask.any()):
-            nl, mu, _sd = novelty_nll(head, z, nu)
+            nl, mu, _sd = novelty_nll(head, head.novelty_in(z, batch.e_a_chosen, batch.h, batch.pad_mask), nu)
             terms = [nl[nmask]]
             if tw is not None:
                 tnu, tmask = novelty_targets(tw[0])
-                tnl, tmu, _ = novelty_nll(head, tw[2], tnu)
+                tnl, tmu, _ = novelty_nll(head, tw[3], tnu)
                 terms.append(tnl[tmask.to(z.device)])
                 m["hcpc_twin_novelty_target"] = float(tnu[tmask].mean()) if bool(tmask.any()) else float("nan")
             parts.append(c.novelty * torch.cat(terms).mean())
@@ -448,7 +491,7 @@ def evaluate_records(model: Any, store: ExperienceStore, records: Sequence[Exper
         bt = encode_decisions(model, store, part, grad=False)
         z, b = bt.z_chosen, bt.b
         nu = nu_all[ids]
-        nl, mu, sd = novelty_nll(head, z, nu)
+        nl, mu, sd = novelty_nll(head, head.novelty_in(z, bt.e_a_chosen, bt.h, bt.pad_mask), nu)
         rl, rmask = result_terms(head, z, sub, keys, bank=ret_pool)
         ml, mmask = recall_terms(head, b, sub, keys, [r.exp_id for r in part], anchors=anchors, pool=ctx_pool)
         for j, r in enumerate(part):
@@ -474,22 +517,13 @@ def candidate_novelty_for(model: Any, items: Sequence[ExperienceItem], goal_text
     acts = list(actions)
     if not acts:
         return [], []
-    out = model.core_forward(model.tokenize([list(items)]), None)
+    tok = model.tokenize([list(items)])
+    out = model.core_forward(tok, None)
     e_a, _mask = model.encode_actions([acts])
     e_g = model.encode_goals([goal_text or ""])
-    z = model.decision_latent(out.b, e_a, e_g)[0]
-    mu, lv = head.novelty_dist(z)
+    z = model.decision_latent(out.b, e_a, e_g)
+    mu, lv = head.novelty_dist(head.novelty_in(z, e_a, out.h, tok.pad_mask)[0])
     return [float(x) for x in mu.cpu()], [float(x) for x in torch.exp(0.5 * lv).cpu()]
-
-
-@torch.no_grad()
-def candidate_novelty(model: Any, z: Tensor) -> Tuple[Tensor, Tensor]:
-    """(mean [.., N], sd [.., N]) of the predicted novelty of each candidate's result from its decision latent — the
-    expected share of new content (0: the agent already has what the action would return). None of it is used by
-    a selection rule unless the agent's hook asks for it (docs/change_requests/CT.md)."""
-    head = ensure_history_cpc_head(model)
-    mu, lv = head.novelty_dist(z)
-    return mu, torch.exp(0.5 * lv)
 
 
 @torch.no_grad()

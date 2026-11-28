@@ -4,7 +4,9 @@
 
 **Status: proposed** (tested on a patched copy of the tree: `tests/predict/test_ct_history_cpc.py::
 test_hook_records_the_learned_novelty_of_every_candidate_at_decision_time` passes with PYTHONPATH on the copy and is
-skipped with this reason on the unpatched tree; the full-size staging run of docs/CT.md §4.2 ran on that copy).
+skipped with this reason on the unpatched tree; the full-size staging run of docs/CT.md §4.2 ran on that copy —
+`runs/cam_live/ct/code_94a4493_ct1`, 20 of 20 decisions with a recorded learned novelty for every candidate, no
+`hcpc_error`).
 
 **What.** In `CamLiveAgent.evaluate`, after `predictor.evaluate_candidates`, ask `predict.cpc.candidate_novelty_for`
 for the history-CPC head's predicted share of new content in each candidate's result (read from the current window,
@@ -19,8 +21,8 @@ own experience. Its decision-time values are needed to judge whether it is sound
 
 **Cost.** One extra core forward over the window per decision (the item embeddings are cached; the 50m core on the GPU).
 
-**Exact diff** (against `agent.py` at `bd26a0e`, the HEAD version of 2026-11-28 21:00 UTC; `patch -p1` from the
-worktree root):
+**Exact diff** (against `agent.py` at `bd26a0e`; agent.py is unchanged up to `d1926c4`, where `patch -p1 --dry-run`
+from the worktree root applies it cleanly):
 
 ```diff
 --- a/cam_live/src/cam_live/agent.py

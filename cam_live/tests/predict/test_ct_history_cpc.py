@@ -326,3 +326,24 @@ def test_hook_records_the_learned_novelty_of_every_candidate_at_decision_time(tm
         assert agent._hcpc_novelty([], []) == ([], [])
     finally:
         agent.close()
+
+
+def test_action_readout_diagnostic_starts_as_the_identity_ignores_padding_and_learns():
+    torch.manual_seed(2)
+    d = 16
+    head = cpc.HistoryCPCHead(d, 24, cpc.HistoryCPCConfig(d_key=8, d_proj=12, hidden=16, action_readout=True))
+    z, e_a = torch.randn(3, d), torch.randn(3, d)
+    h = torch.randn(3, 5, d)
+    pad = torch.tensor([[1, 1, 1, 0, 0], [1, 1, 1, 1, 1], [1, 0, 0, 0, 0]], dtype=torch.bool)
+    assert torch.equal(head.novelty_in(z, e_a, h, pad), z)                     # zero output projection at init
+    assert torch.equal(head.novelty_in(z), z)                                  # no window given: z itself
+    torch.nn.init.normal_(head.readout.o.weight)
+    h2 = h.clone()
+    h2[0, 3:] = 100.0                                                           # padded positions: no influence
+    assert torch.allclose(head.novelty_in(z, e_a, h, pad), head.novelty_in(z, e_a, h2, pad))
+    assert not torch.allclose(head.novelty_in(z, e_a, h, pad), z)
+    hh = h.clone().requires_grad_(True)
+    head.novelty_dist(head.novelty_in(z, e_a, hh, pad))[0].sum().backward()
+    assert float(hh.grad[1].abs().sum()) > 0 and float(hh.grad[0, 3:].abs().sum()) == 0.0
+    off = cpc.HistoryCPCHead(d, 24, cpc.HistoryCPCConfig(d_key=8, d_proj=12, hidden=16))
+    assert off.readout is None and torch.equal(off.novelty_in(z, e_a, h, pad), z)

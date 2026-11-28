@@ -193,7 +193,7 @@ def candidate_novelty(model: Any, store: Any, recs: List[Any], repeats: List[int
     for s in range(0, len(recs), 4):
         part = recs[s:s + 4]
         bt = encode_decisions(model, store, part, grad=False)
-        mu, _lv = head.novelty_dist(bt.z)
+        mu, _lv = head.novelty_dist(head.novelty_in(bt.z, bt.e_a, bt.h, bt.pad_mask))
         for j, r in enumerate(part):
             n = int(bt.a_mask[j].sum())
             m = mu[j, :n].float().cpu().tolist()
@@ -289,7 +289,8 @@ def run_arm(a: Any, cfg: Any, sources: List[str], arm: str, shared: Dict[str, An
     ensure_content_head(model)
     ccfg = cpc.HistoryCPCConfig.from_cfg(cfg)
     ccfg = dataclasses.replace(ccfg, enabled=True, recall=0.0 if "norecall" in arm else ccfg.recall,
-                               counterfactual=0.0 if "nocf" in arm else ccfg.counterfactual)
+                               counterfactual=0.0 if "nocf" in arm else ccfg.counterfactual,
+                               action_readout=("xattn" in arm) or ccfg.action_readout)
     cpc.ensure_history_cpc_head(model, ccfg)               # created in every arm (same init), trained only in ct*
     cut_n = 3 if "cut3" in arm else 0
     provs: List[Any] = [WorldModelLoss(heads), ContentLoss(heads)]
@@ -467,7 +468,8 @@ def eval_only(a: Any, cfg: Any, sources: List[str], weights: str, shared: Dict[s
     model.exp.tokenizer.freeze_semantic_projection = True
     heads = attach_heads(model)
     ensure_content_head(model)
-    cpc.ensure_history_cpc_head(model, dataclasses.replace(cpc.HistoryCPCConfig.from_cfg(cfg), enabled=True))
+    cpc.ensure_history_cpc_head(model, dataclasses.replace(cpc.HistoryCPCConfig.from_cfg(cfg), enabled=True,
+                                                           action_readout="xattn" in os.path.basename(weights)))
     init = {k: v.detach().clone() for k, v in model.trainable_state().items()}
     st = torch.load(weights, map_location="cpu") if weights != "init" else None
     rep = model.load_trainable_state(st, strict=False) if st is not None else {"missing": [], "unexpected": []}

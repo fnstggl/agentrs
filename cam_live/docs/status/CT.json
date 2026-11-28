@@ -1,0 +1,82 @@
+{
+ "workstream": "CT",
+ "commit": "see git log --grep 'cam live \\[CT\\]'",
+ "summary": "History-dependent self-supervised predictive target (operator redirection 2026-11-28b critical-path items 2-3; PS-3). predict.cpc: novelty ('what is new': 1 - max cosine of the returned items to the decision context under the frozen base embedding, Gaussian from the decision latent), result InfoNCE ('what will I find', an identical earlier result in the window is the answer), recall InfoNCE ('what I know', belief -> older items of its own window), counterfactual-history twins (context without the items the result repeats, targets recomputed) so the executed action's identity cannot stand in for the window. Section history_cpc, off by default; registered by default_providers and trained by the agent's continual learner when on. Full size on CAM's real live-planning stores: the belief now depends on older decisions (G3-act measure 0.020-0.028 vs 0.00087 for the same training without CT), but held out a model that never sees the older items predicts the novelty target almost as well (0.12 nats, CI includes 0) and the world model's targets better; the history adds only a weak ranking signal (repeat AUROC 0.58 vs 0.51). Not used by any selection rule (CT-1 records it); no improvement of decisions or competence measured.",
+ "requirements": {
+  "CT-1 generic history-dependent self-supervised objective": {
+   "state": "implemented (off by default)",
+   "files": [
+    "src/cam_live/predict/cpc.py",
+    "src/cam_live/predict/content.py",
+    "src/cam_live/predict/providers.py"
+   ],
+   "tests": [
+    "tests/predict/test_ct_history_cpc.py (9: 8 passed, 1 skipped until CR CT-1 is applied)"
+   ],
+   "evidence": "docs/CT.md \u00a72, \u00a74.1; separating test (debug scale): held-out novelty NLL -0.97 full vs 0.29 goal + newest 3, belief change 1.76 when the older item is removed; gradcheck of all terms",
+   "limitations": "novelty lives on a compressed scale (cosines of mean-pooled frozen-backbone states are high for most texts of a window: median target 0.003, 90th percentile 0.09); items without text carry no content"
+  },
+  "CT-2 integration (learner, checkpoints, decision time)": {
+   "state": "learner + checkpoints integrated without agent change; decision-time recording is change request CT-1 (agent.py, CB)",
+   "tests": [
+    "test_the_agents_continual_learner_trains_it_on_the_runtime_path",
+    "test_provider_is_registered_only_when_enabled_and_old_checkpoints_load",
+    "test_hook_records_the_learned_novelty_of_every_candidate_at_decision_time (patched copy)"
+   ],
+   "evidence": "docs/CT.md \u00a74.2; full-size staging run (PLAN:staging, arm Bp, 20 decisions, CT on, CT-1 copy): 2 frequent learner updates with history_cpc, learned novelty recorded for every candidate of all 20 decisions (docs/evidence/CT/staging/)",
+   "limitations": "online in 20 decisions the head stays at its initialisation (0.50); no selection rule / VOI / information value reads it"
+  },
+  "CT-3 history matters on the real stores (level c)": {
+   "state": "partly: the belief carries history; the history barely improves held-out prediction",
+   "evidence": "docs/CT.md \u00a74.3 (h1-h3, h5); docs/evidence/CT/full_size/",
+   "measured": {
+    "belief_sensitivity_base_vs_ct": "0.00087 (base, 104208Z) vs 0.028 held out / 0.020 final (ct, 144554Z); G3-act checkpoint 3.3e-4",
+    "novelty_nll_heldout_ct_full_vs_cut3_eval": "-1.476 vs -0.359 (mostly distribution shift of the cut window)",
+    "novelty_nll_heldout_ct_vs_history_free_model": "-1.476 vs -1.353, difference 0.12 nats, bootstrap 95% CI [-0.03, 0.27]",
+    "repeat_detection_auroc_heldout": "0.58 (ct) vs 0.51 (history-free)",
+    "world_nll_heldout": "-0.027 (ct) vs -0.053 (history-free model)",
+    "single_item_belief_collapse": "0.63 -> 0.17-0.19 (ct) vs 0.14 (base): not prevented",
+    "experiential_gradient_share": "world 0.69, CT 0.28, IMP content 0.03",
+    "action_conditioned_readout_diagnostic_heldout": "ct_xattn: novelty NLL -1.012 (worse than ct -1.476), repeat AUROC 0.71 (better than 0.58), world NLL 0.049",
+    "unseen_stores_ct_weights_auroc": "083454Z 0.80, ST long staging 0.47, x0 software 0.16, CT staging run 0.58 (history-free ct_cut3: 0.41 / 0.69 / 0.28 / 0.41)",
+    "unseen_stores_novelty_nll_ct_vs_history_free": "083454Z -0.84 vs -0.98, ST long 0.40 vs -1.22, x0 1.78 vs 3.12, CT staging 0.62 vs -1.16 (history-free trained on one store only)"
+   }
+  },
+  "CT-4 decisions / improvement (level d)": {
+   "state": "not established",
+   "evidence": "docs/CT.md \u00a74.4",
+   "measured": {
+    "offline_candidate_ranking_144554Z_in_sample": "chosen action's predicted novelty 0.096 (first time) -> 0.054 (2-4 identical earlier executions in the window); Spearman with repeat count -0.50",
+    "realised_information_value_ct_result_term": "mean -1e-4 nats, 55% positive: noise, not proposed for ST's information value",
+    "world_model_prequential_cost": "104208Z: 0.345 (base) -> 0.444 (ct) nats",
+    "unseen_083454Z_chosen_novelty_by_repeats": "0.132 / 0.106 / 0.077 / 0.069 for 0 / 1 / 2-4 / >=5 earlier identical executions (Spearman -0.61)",
+    "realised_iv_ct_result_term_unseen": "|mean| <= 1.1e-3 nats on 4 unseen stores"
+   }
+  }
+ },
+ "change_requests": [
+  "CT-1 agent.py: record the learned novelty per candidate (docs/change_requests/CT.md; tested on a patched copy; recording only)",
+  "CT-2 configuration history_cpc.enabled (not proposed: evidence does not support turning it on yet)"
+ ],
+ "full_size": [
+  "h1 104208Z base/ct (13 min)",
+  "h2 chain ct 104208Z->144554Z (15.5 min, 1.5 over the rule)",
+  "h3 chain ct_cut3 control, stopped after the held-out measurement (7 min)",
+  "h4 staging PLAN arm Bp, CT on, CT-1 copy, 20 decisions (8 min)",
+  "h5 ct_xattn diagnostic + held-out evaluation of the h2/h3 weights on 4 unseen stores (12.5 min, one hold via ps_gpu_hold.py)"
+ ],
+ "not_done": [
+  "a paired staging comparison CT on / off",
+  "a selection or VOI rule that uses the learned novelty (its held-out ranking is weak)",
+  "more training on more experience (each store was replayed with 2 steps per record)",
+  "repeated seeds"
+ ],
+ "scientific_failures": [
+  "on CAM's real experience the history-dependent target is nearly as predictable from the goal + newest 3 items as from the full window held out (0.12 nats, not significant); the large full-vs-cut gaps of a model trained on full windows were mostly distribution shift (separated by the ct_cut3 control)"
+ ],
+ "test_results": "docs/evidence/test_results/CT_fix.xml",
+ "tests": {
+  "own": "tests/predict/test_ct_history_cpc.py: 8 passed, 1 skipped (CT-1 not applied) on HEAD, 49 s; 9 passed on a copy with CT-1 (docs/evidence/test_results/CT_fix_patched_copy.xml)",
+  "regression": "tests/predict (other files): 194 passed, 11 skipped, 1 failed (test_int3a_eligibility::test_a_record_checked_before_its_verdict_becomes_eligible_for_the_evaluator, fails identically on a clean snapshot of bd26a0e before CT's commits); tests/nn/test_ps_agent_integration.py 3 passed; tests/predict/test_imp_g3.py + test_imp_agent.py 5 passed"
+ }
+}
