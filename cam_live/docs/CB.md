@@ -109,3 +109,121 @@ Real-model check of the cached scorer (`docs/evidence/CB/prior_check.json`, `scr
 5,926-token prompt the cached path (0.96 s for 4 candidates) and the full bf16 forward (8.7 s) differ by 0.42-0.84
 nats per head and 0.47-1.16 per sequence, almost uniformly (pairwise differences within 0.42 / 0.69 nats, candidate
 spread 14 nats): bf16 noise of the split attention, ranking unchanged.
+
+## 4. Results (round 1: snapshot 939be07 + the CB files; seed 0; real model Qwen3-4B + 50m, open-ended generation on)
+
+Tables: `docs/evidence/CB/table.md` (all rows, measures recomputed from the agents' own experience stores with
+`python -m cam_live.eval.competence remeasure`), raw results `docs/evidence/CB/results/*.json`, decision sources
+`docs/evidence/CB/decision_sources.json` (`scripts/decision_sources.py`). Run directories:
+`runs/cam_live/cb/gpu/{A,B,Bp}_s0/` (per objective `objNN/`: the runtime's own journal, decisions, events).
+
+(ROUND1_TABLE)
+
+### 4.1 What the frozen backbone does on its own (A)
+
+Arm A (`runs/cam_live/cb/gpu/A_s0`, 37 decisions over the four objectives, 6.6-15.5 s per decision) is **not a
+competent autonomous agent** on these objectives, and its failures are the backbone's own:
+
+* SW:rle — it wrote a nearly correct `solution.py` at the first decision (hidden-test pass 0.73) and then wrote **the
+  identical file nine more times** (6 identical repeats counted, longest identical run 3; no test run, no read-back,
+  no correction): no use of the result.
+* MECH:7 — after measuring, it invented an authentication secret for `http.get` (refused: no such secret), then asked
+  the operator for "a secret token" 3 times; R^2 0.
+* CU:record_item — tab bookkeeping errors ("no such tab"), 0.7 of its actions executable; not achieved.
+* PLAN (staging) — 7 decisions before the runtime's step cap (its single candidate was repeatedly identical to an
+  action already queued for approval and was withheld), **5 of 7 decisions were operator requests** (e.g. asking the
+  operator "to list available tabs in the browser"), 1 note, 0 pages, 0 executed writes.
+
+So the pretrained model alone does not research, does not check its work, repeats itself and asks the operator for
+things it can find out itself: the operator's observations of CAM's live runs are, to a large part, the frozen
+backbone's own behaviour with this prompt (Qwen3-4B, thinking off, temperature 0.7).
+
+### 4.2 Where B's choices come from, and what is lost relative to A (redirection section 2)
+
+Arm B (HEAD selection; `scripts/decision_sources.py` over `B_s0`): of 32 chosen actions **21 were schema-walker
+candidates** (SW 2/3, MECH 6/10, CU 8/10, PLAN 5/9), while the backbone wrote 3.6-5.3 of the 16 offered candidates
+per decision; the rule gave the backbone-written candidates **0.22-0.46 of the probability**. The learned parts had
+almost no say: the policy's share of the decision (TV between `thompson_policy` with and without the policy term)
+0.00-0.14, imagination's 0.04-0.09; what decided was Thompson sampling over the world model's standardised goal
+values, which on these objectives are ~0 everywhere (section 1). B solved SW:rle in 3 decisions (the backbone's file
+was among the candidates and won), MECH and CU not; on PLAN it made 3 operator requests in 9 decisions and spent the
+objective's step budget after a walker `wait` of 1,944,000 s (22.5 days, an arbitrary valid setting of the schema
+walker) - 9 decisions in 70 runtime steps.
+
+What is lost relative to A: not competence that A has (A is weak too), but the *backbone's preference* — B replaces it
+by a near-uniform draw dominated by walker settings (the live runs' 97-102 of 120 walker choices). What B adds
+over A: candidates the backbone would not write itself (useful only where they win on evidence, which never
+happened here), and a more varied action set (fewer identical repeats than A on SW: 0 vs 6).
+
+### 4.3 The CB loop (Bp)
+
+Arm Bp: **30 of 41 chosen actions were backbone-written** (SW 1/1, MECH 9/10, CU 6/10 + 4 grounded, PLAN 14/20),
+probability mass on backbone candidates 0.57-0.98; the prior was computed for every decision on the real model (0
+errors, 0 fallbacks; ~1 s per decision for 16 candidates); CAM's residual weight stayed **0** in every decision (no
+objective gave the calibration evidence that CAM's score predicts verified progress beyond the backbone's: 28
+observations, beta_cam 0.05 +- 0.24 at the end of PLAN), so Bp's choices are the backbone's preference over the
+offered set plus the novelty factor.
+
+* SW:rle achieved in **1 decision** (A: not achieved, pass 0.73 in 10; B: 3 decisions).
+* MECH:7 not achieved (R^2 0 in all arms), but a coherent measurement sequence: `write model.py`, measure (0,0),
+  (1,1), (0,1), (2,2), (3,3), rewrite the model from the observations twice - 9/10 executable, 0 identical repeats,
+  0 operator requests (A: 3 requests, invented credentials; B: one measurement in 10 decisions, the other 6 walker
+  choices were record inspections, directory listings and a 404 on `/`).
+* CU:record_item not achieved in any arm (value 3 of target 4).
+* PLAN: 0 operator requests (tool withheld 41 times; A 5 of 7 decisions, B 3 of 9), 20 decisions without a wasted
+  step; but **the backbone itself fixated on one server change**: 8 near-identical `discord.modify_guild` writes
+  (each queued for an approval nobody gives; prior -0.3 nats against -12 for any alternative), executable rate 0.40,
+  0 pages, 0 notes. This is the frozen generator's preference with this prompt, not the walker's: the novelty factor of
+  that round saw neither queued results nor near-identical variants (both fixed afterwards: queued results count, the
+  novelty is hierarchical over the operation) and a factor of at most ~2 nats cannot overrule a 12-nat preference
+  within 20 decisions.
+* No arm visited a page of the staging web: its address (127.0.0.1:18472) is in the task's authorization patterns
+  only, which are never shown to CAM (ST's hotfix removed patterns from the walker's vocabulary), so on staging the
+  agent cannot know where the stand-in for the public web is; the live task's public web needs no address from the
+  task. "0 pages" on staging is therefore not evidence about research on the live task.
+
+### 4.4 After experiential learning (C: B continued over the same objectives)
+
+(C_TEXT)
+
+### 4.5 Sustained staging run of the planning task, no operator responses (Bp on HEAD)
+
+Arm Bp, fresh agent, snapshot of HEAD 94a4493 (PS's F1 and `optim.lr_experiential` 1e-4, CB's hierarchical novelty
+with queued results), the staging planning task, 40 decisions in one hold (663 s, 16.6 s per decision), no operator
+response of any kind (`runs/cam_live/cb/gpu/sustained/`, `docs/evidence/CB/results/sustained.json`):
+
+| measure | value |
+|---|---|
+| decisions / runtime steps | 40 / 41 (no step without a decision) |
+| operator requests | **0** (tool withheld in all 40 decisions); passive-report entries 0 (no refusal occurred) |
+| results | 16 ok (reads), 24 queued for an approval that never came (15 `modify_guild`, 9 `create_channel`) |
+| actions by operation | modify_guild 15, create_channel 9, get_guild_settings 8, get_guild_stats 5, internal.inspect 2, list_channels 1 |
+| identical repeats / longest identical run | 11 / 2 |
+| notes, pages of the staging web, sandbox actions | 0, 0, 0 |
+| chosen written by the backbone | 38 of 40 |
+| learning updates | 5 frequent, 0 slow (adapter) steps; prior-calibration observations 14 (all y = 0: membership stays 0), CAM residual weight 0 throughout |
+
+**The novelty mechanism learns what it is meant to learn, and it is not enough.** Its factor for the repeatedly
+queued / re-read operations fell from 0 to -4.4 / -4.6 nats over the 40 decisions (decision records,
+`prior_residual.novelty_logp`) and spread the choice across the backbone's five Discord operations (longest identical
+run 2), but every candidate the backbone wrote was one of those operations, and the walker's settings of other tools
+(browser, sandbox, notes) sat 6-12 nats lower in the backbone's own preference. The escape from the loop would need
+*different proposals* — the generator does not see the novelty estimate and the frozen backbone kept writing the same
+five operations — or verified evidence for CAM's residual (impossible here: the objective metric is 0 at every
+reading). Diagnosis: a property of the generator and of the candidate set, not of the selection rule; the
+architectural pathways that could change it exist but were not active (proposal learning off; no slow step happened
+in 40 decisions).
+
+### 4.6 Round 2 on HEAD (lr_experiential 1e-4, PS's F1), seed 1
+
+(ROUND2_TEXT)
+
+## 5. The four evidence levels per capability
+
+| capability | (a) implementation correctness | (b) integration in the runtime | (c) causal influence on behaviour | (d) measured improvement |
+|---|---|---|---|---|
+| prior policy = the backbone's own preference (`backbone_prior`, `action_prior_scores`) | `test_cb_prior.py`: w = 0 gives exactly softmax(prior); hand-computed residual; tiny-model scores equal `generation_logprob` (prefix / head / tail); a sequence is scored by its first operation; real model: cached scorer within 0.42 / 0.69 nats pairwise of a full forward (`prior_check.json`) | `test_cb_loop.py` (real agent path: every offered candidate carries its prior, decision = floored backbone softmax while CAM's weight is 0); real model: prior in every Bp decision, 0 errors, 0 fallbacks | same seed, same objectives: chosen backbone-written 30/41 (Bp) vs 10/32 (B: 21 walker, 1 grounded); probability mass on backbone candidates 0.57-0.98 vs 0.22-0.46 | SW:rle 1 decision (B 3, A not achieved); MECH: coherent measurement sequence, 0 requests (no arm achieved); CU: no difference (no arm achieved); PLAN: 0 operator requests and no wasted runtime steps, but the backbone's own fixation on one server change remains (section 4.3). One seed per round. |
+| CAM's learned score as an evidence-weighted residual (`PriorResidualCalibration`) | `test_cb_prior.py`: weight 0 without evidence and with few observations, grows when CAM's score predicts verified progress beyond the prior, can take over when only CAM predicts, state round-trips | fed from `reward.inner.verified_progress` in `update_beliefs`; checkpointed; 28 observations in round 1 | none: weight 0 in every measured decision (residual share TV ~1e-16) — by design until verified evidence exists | not established: no objective produced evidence that CAM's score predicts verified progress (beta_cam 0.05 +- 0.24) |
+| zero routine operator intervention (passive profile, `PassiveReport`) | `test_cb_loop.py` (tool withheld, refusal recorded once, repeats counted), `test_int2_planning.py` (prompt and candidates without the tool; interactive profile unchanged) | default `agent.operator_requests = "passive"`; real runs: tool withheld every decision (41 times on PLAN) | operator requests: Bp 0 on every objective vs A 8 in 37 decisions (5 of 7 on PLAN), B 3 on PLAN | the agent never waits on or asks the operator; refusals stay observations in its prompt (OWN RECORDS); no passive-report entry was needed (no refusal occurred in the Bp runs) |
+| outcome novelty (hierarchical Beta-Bernoulli, `agent._novelty_logp`) | `test_cb_loop.py`: an action whose repeat returned nothing new (volatile times / ids removed) gets a lower factor than one that returned new content; queued results count; a new variant of an operation whose results were all identical gets the operation's rate; state survives a checkpoint; old checkpoints load | in every candidate's extras and in the prior of `backbone_prior` | CPU LabWorld (tiny random backbone, debug core), paired arms (same seed and salt, `experiment_rate` 0), 20 decisions, seeds 0 / 1 / 2: identical repeats on vs off 8 vs 13, 12 vs 10, 11 vs 12 (paired differences -5, +2, -1): **no consistent effect** at debug scale, where the random prior's spread (5-10 nats) dwarfs the factor (`docs/evidence/CB/novelty_ablation_cpu.jsonl`); real model: see 4.3 / 4.5 | real model: not established (round 1 used the action-level version; section 4.5) |
+| competence evaluation (`eval/competence.py`) | CPU plumbing runs; the measures recomputed from the stores (`remeasure`) | real model, 4 objective families, arms A / B / Bp / C | — | — |

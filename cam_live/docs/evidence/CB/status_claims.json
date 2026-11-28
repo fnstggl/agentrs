@@ -1,0 +1,43 @@
+{
+ "workstream": "CB",
+ "summary": "Competent autonomous baseline and decision loop (operator redirection 2026-11-28b, critical path item 1). Diagnosis from CAM's live records: 97-102 of 120 live choices came from the schema walker; backbone-written candidates received 19-27 % of the probability; a scale-free standardisation of a ~0 goal value turned fitted noise into a stable preference (33 identical modify_guild). New loop (rule backbone_prior): the backbone's own preference over C_t is the prior policy, CAM's full learned score a residual with weight earned only by verified evidence (0 throughout the measured runs); hierarchical outcome novelty; operator requests out of the decision loop (passive report). Real-model A (frozen backbone direct) / B (HEAD) / Bp (CB loop) / C (B continued) on SW, MECH, CU and the staging planning task, one seed per round. See docs/CB.md.",
+ "requirements": {
+  "REDIR-2-competent-baseline-measurement": {
+   "state": "measured (one seed per round, real model)",
+   "files": ["src/cam_live/eval/competence.py"],
+   "tests": ["tests/integration/test_cb_loop.py"],
+   "evidence": "docs/CB.md section 4; docs/evidence/CB/table.md, results/, decision_sources.json",
+   "still_fails": "one seed per round and per objective: no significance claim; MECH and CU achieved by no arm in 10 decisions"
+  },
+  "REDIR-2-controller-suppression-diagnosis": {
+   "state": "diagnosed with CAM's own records (live attempts 2 and 3) and the B runs",
+   "evidence": "docs/CB.md section 1 and 4.2; docs/evidence/CB/live_repeat_attempt{2,3}.txt",
+   "still_fails": "the frozen backbone alone (A) is itself not competent on these objectives: it repeats, does not check its work and asks the operator"
+  },
+  "REDIR-2-prior-residual-selection": {
+   "state": "implemented, integrated, measured on the real model",
+   "files": ["src/cam_live/predict/policy.py", "src/cam_live/predict/candidates.py", "src/cam_live/agent.py"],
+   "tests": ["tests/predict/test_cb_prior.py", "tests/integration/test_cb_loop.py"],
+   "evidence": "real-model cached scorer within 0.42 / 0.69 nats pairwise of a full forward (docs/evidence/CB/prior_check.json); Bp: backbone mass 0.57-0.98 vs B 0.22-0.46",
+   "still_fails": "CAM's residual weight stayed 0 (no verified evidence that its score predicts progress beyond the backbone's); default selection_rule unchanged until the master decides (setting agent.selection_rule=backbone_prior)"
+  },
+  "REDIR-3-zero-routine-operator-intervention": {
+   "state": "implemented (default passive), integrated, measured",
+   "files": ["src/cam_live/agent.py", "src/cam_live/harness/operator_requests.py"],
+   "tests": ["tests/integration/test_cb_loop.py", "tests/integration/test_int2_planning.py"],
+   "evidence": "Bp: 0 operator requests on every objective (A: 8 in 37 decisions, B: 3 on PLAN)",
+   "still_fails": "the staging planning task still queues every Discord write for an approval (the task's rule, not the agent's); queued writes are not progress"
+  },
+  "REDIR-5-ineffective-repetition": {
+   "state": "diagnosed; generic mechanism implemented (hierarchical outcome novelty); effect measured partially",
+   "files": ["src/cam_live/agent.py"],
+   "tests": ["tests/integration/test_cb_loop.py"],
+   "evidence": "docs/CB.md sections 1, 4.3, 4.5; CPU LabWorld paired ablation docs/evidence/CB/novelty_ablation*.json",
+   "still_fails": "a backbone preference of ~12 nats for one action is not overruled by a novelty factor of <= ~2 nats within 20 decisions"
+  },
+  "REDIR-6-sustained-staging-run": {
+   "state": "see docs/CB.md section 4.5",
+   "evidence": "runs/cam_live/cb/gpu/sustained/; docs/evidence/CB/results/sustained.json"
+  }
+ }
+}

@@ -38,7 +38,8 @@ def arm(seed, novelty, n=20):
         a.close()
 
 out = {}
-for seed in (0, 1, 2):
+seeds = [int(x) for x in sys.argv[2].split(",")] if len(sys.argv) > 2 else [0, 1, 2]
+for seed in seeds:
     out[seed] = {"on": arm(seed, True), "off": arm(seed, False)}
     print(seed, json.dumps(out[seed]), flush=True)
 json.dump(out, open(sys.argv[1], "w"), indent=1)
