@@ -1964,8 +1964,8 @@ class CamLiveAgent:
         return math.log(max(1e-6, (pa + nov) / (pa + pb + rep)))
 
     def _note_novelty(self, a: ActionSpec, result: ActionResult) -> None:
-        if result.status == ResultStatus.NEEDS_APPROVAL:
-            return                                       # not executed: nothing was observed
+        # every result is what the environment answered, a queued one included (measured on the staging planning
+        # task: the backbone re-proposed the same queued server change 8 times; "queued again" told it nothing new)
         key = self._novelty_key(a)
         sig = self.result_signature(result)
         hist = self.novelty_hist.setdefault(key, [])

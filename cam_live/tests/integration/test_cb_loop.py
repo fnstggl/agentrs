@@ -136,6 +136,12 @@ def test_novelty_falls_for_a_repeat_that_returns_nothing_new_and_survives_a_chec
             a._note_novelty(moving, res(f"reading: {i}"))
         assert a._novelty_logp(same) < a._novelty_logp(moving) < 0.0
         assert a.novelty_pool == [3.0, 6.0]
+        queued = ActionSpec(action_id="q", operation="lab.act", modality="api", arguments={"channel": 1})
+        for _ in range(3):                                   # queued for an approval that does not come
+            a._note_novelty(queued, ActionResult(action_id="q", status=ResultStatus.NEEDS_APPROVAL,
+                                                 failure_detail="queued for operator approval: external write"))
+        assert a._novelty_logp(queued) < a._novelty_logp(moving)
+        a.novelty_pool = [3.0, 6.0]
         p = str(tmp_path / "ck")
         a.save(p)
         b, *_ = _agent(tmp_path, selection_rule="backbone_prior")
