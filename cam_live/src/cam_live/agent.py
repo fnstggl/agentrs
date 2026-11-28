@@ -179,6 +179,11 @@ class AgentSettings:
                                              # observed after its earlier executions in this objective (Beta-Bernoulli
                                              # per action, prior pooled over all of the agent's own repeats)
     novelty_strength: float = 2.0            # pseudo-observations of the pooled prior
+    proposer_resources: bool = False         # CB: the task's authorized resources as the learner receives them
+                                             # (runtime.tasks.learner_view: destinations, tools, owned / read sites,
+                                             # Discord ids; never credentials) are a data line of the proposer's
+                                             # observation digest, as the success definition is: what the operator
+                                             # authorized, nothing about what to do with it
     operator_requests: str = "passive"       # "passive" (redirection section 3): the operator-request tool is not in
                                              # the decision loop's action space; refusals and unavailable capabilities
                                              # are environmental observations and are recorded once each in the passive
@@ -1785,6 +1790,10 @@ class CamLiveAgent:
         task_line = ""
         if self.task is not None and self.task.success:
             task_line = "[task] success definition: " + json.dumps(self.task.success, sort_keys=True, default=str)
+        if self.settings.proposer_resources and self.task is not None and isinstance(self.task.resources, dict) \
+                and self.task.resources:
+            res = json.dumps(self.task.resources, sort_keys=True, default=str)
+            task_line = (task_line + "\n" if task_line else "") + "[task] authorized resources: " + res[:1500]
         lines, n = [], len(head) + len(task_line)
         for o in reversed(self.recent_obs):
             if o["obs_id"] == skip:

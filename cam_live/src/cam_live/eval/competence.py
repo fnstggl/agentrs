@@ -56,6 +56,9 @@ B_AGENT = {"operator_requests": "interactive"}
 A_AGENT = {"proposer_memory_chars": 2400, "operator_requests": "interactive", "learning": False}
 PROJECT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 PLAN_TASK = os.path.join(PROJECT, "tasks", "staging", "discord_100_planning_staging.yaml")
+#: the same task with the local web stand-in named as an authorized site (a concrete address beside the pattern, as
+#: the live task names its authorized destinations): research becomes measurable on staging (family PLANWEB)
+PLANWEB_TASK = os.path.join(PROJECT, "tasks", "staging", "discord_100_planning_staging_web.yaml")
 
 
 # ================================================================================================ arm A
@@ -247,7 +250,7 @@ class PlanComputer:
         R = os.path.abspath(run_dir or os.path.join(self.root, objective_id))
         os.makedirs(R, exist_ok=True)
         self.server.state = self._fresh_state()
-        task = load_task(PLAN_TASK, for_run=True)
+        task = load_task(PLANWEB_TASK if family == "PLANWEB" else PLAN_TASK, for_run=True)
         # evaluation limits: the decision budget binds, not simulated time (waits and the runtime's idle sleeps
         # advance the evaluation clock; with the task's 6 h the first arm's PLAN objective ended after 10 decisions
         # on "duration_s exhausted"); recorded with the result
@@ -302,7 +305,7 @@ class Computers:
 
     def open(self, family: str, problem: str, seed: int, objective_id: str, *, max_decisions: int,
              run_dir: str = "") -> Tuple[Any, Any, Any, Any]:
-        if family == "PLAN":
+        if family in ("PLAN", "PLANWEB"):
             if self.plan is None:
                 self.plan = PlanComputer(os.path.join(self.root, "plan"), self.clock)
             return self.plan.open(family, problem, seed, objective_id, max_decisions=max_decisions, run_dir=run_dir)
@@ -443,16 +446,17 @@ def measure_objective(agent: Any, task: Any, tools: Sequence[Any], *, request_to
 
 
 def run_one(agent: Any, comp: Computers, family: str, problem: str, wseed: int, objective_id: str, run_dir: str,
-            clock: Any, *, max_decisions: int, k: int, budget_s: float) -> Dict[str, Any]:
+            clock: Any, *, max_decisions: int, k: int, budget_s: float, learn_budget_s: float = 30.0) -> Dict[str, Any]:
     from ..harness.operator_requests import REQUEST_TOOL
     from ..runtime.loop import LiveRuntime, RuntimeConfig
     from .conditions import Timed
     env, policy, verifier, task = comp.open(family, problem, wseed, objective_id, max_decisions=max_decisions,
-                                            **({"run_dir": run_dir} if family == "PLAN" else {}))
+                                            **({"run_dir": run_dir} if family in ("PLAN", "PLANWEB") else {}))
     tools = list(env.discover_tools())
     from .oe_runner import ESSENTIAL_PREFIXES, unavailable_permitted_tools
     unavailable = unavailable_permitted_tools(env, task)
-    essential = {**ESSENTIAL_PREFIXES, "PLAN": ("sandbox.", "browser.", "discord.")}.get(family, ())
+    essential = {**ESSENTIAL_PREFIXES, "PLAN": ("sandbox.", "browser.", "discord."),
+                 "PLANWEB": ("sandbox.", "browser.", "discord.")}.get(family, ())
     missing = [u for u in unavailable if u["tool"].startswith(essential)]
     if missing:
         # INT3A-2: a run without the tools the objective needs does not test the agent (measured here: a root
@@ -462,7 +466,8 @@ def run_one(agent: Any, comp: Computers, family: str, problem: str, wseed: int, 
     timed = Timed(agent)
     rt = LiveRuntime(timed, env, policy, verifier, task, run_dir, clock,
                      RuntimeConfig(fsync=False, candidates_k=k, keep_checkpoints=1, verify_every_s=0.0,
-                                   checkpoint_every_s=1e12, journal_every=10 ** 9, journal_min_interval_s=1e12))
+                                   checkpoint_every_s=1e12, journal_every=10 ** 9, journal_min_interval_s=1e12,
+                                   learn_budget_s=float(learn_budget_s), meta_budget_s=float(learn_budget_s)))
     t0 = time.time()
     rep0 = len(agent.operator_report.rows()) if hasattr(agent, "operator_report") else 0
     rt.start()
@@ -492,7 +497,7 @@ def run_one(agent: Any, comp: Computers, family: str, problem: str, wseed: int, 
            "operator_report_entries": (len(agent.operator_report.rows()) - rep0) if hasattr(agent,
                                                                                             "operator_report") else 0,
            "learning_updates": _learning_counts(agent.run_dir, t0), **m}
-    if family == "PLAN" and comp.plan is not None:
+    if family in ("PLAN", "PLANWEB") and comp.plan is not None:
         out["staging_logs"] = comp.plan.logs_since(objective_id)
     if hasattr(agent, "direct_stats"):
         out["direct_stats"] = dict(agent.direct_stats)
@@ -547,11 +552,12 @@ def cmd_run(a: argparse.Namespace) -> int:
     from ..validation import OffsetClock
     torch.set_num_threads(max(1, int(a.threads)))
     root = os.path.abspath(a.root)
-    run_dir = os.path.abspath(a.continue_from) if a.continue_from else os.path.join(root, f"{a.arm}_s{a.seed}")
+    name = a.arm_name or a.arm
+    run_dir = os.path.abspath(a.continue_from) if a.continue_from else os.path.join(root, f"{name}_s{a.seed}")
     os.makedirs(run_dir, exist_ok=True)
     clock = OffsetClock()            # wall time that jumps on waits (as eval.oe_runner): a wait costs no hold time
     cfg = arm_config(a.arm, a.seed, real=not a.cpu, sets=a.set)
-    res: Dict[str, Any] = {"arm": a.arm, "seed": a.seed, "plan": a.plan, "decisions": a.decisions,
+    res: Dict[str, Any] = {"arm": a.arm, "arm_name": name, "learn_budget_s": a.learn_budget_s, "seed": a.seed, "plan": a.plan, "decisions": a.decisions,
                            "plan_decisions": a.plan_decisions, "run_dir": run_dir, "continued": bool(a.continue_from),
                            "overrides": list(a.set), "objectives": [], "started": time.time(),
                            "code": os.environ.get("CAM_LIVE_EVAL_COMMIT", "")}
@@ -576,24 +582,27 @@ def cmd_run(a: argparse.Namespace) -> int:
             res["restore_report"] = getattr(agent, "restore_report", None)
         res["agent_settings"] = {k: getattr(agent.settings, k) for k in (
             "selection_rule", "use_backbone", "proposer_samples", "proposer_k", "proposer_max_new_tokens",
-            "proposer_memory_chars", "operator_requests", "novelty", "learning", "planner")}
+            "proposer_memory_chars", "operator_requests", "novelty", "learning", "planner", "proposal_learning",
+            "proposer_resources", "adapters")}
+        res["learner_settings"] = {k: getattr(agent.learner.settings, k, None) for k in ("adapter_every",
+                                                                                      "slow_batch_size")}
         res["agent_class"] = type(agent).__name__
-        comp = Computers(os.path.join(root, f"computers_{a.arm}_s{a.seed}"), clock)
+        comp = Computers(os.path.join(root, f"computers_{name}{a.tag}_s{a.seed}"), clock)
         try:
             for i, (fam, prob) in enumerate(_plan(a.plan), start=first_index):
                 left = a.hold_s - (time.time() - t_hold)
                 if left < 120:
                     res["objectives"].append({"family": fam, "problem": prob, "skipped": "hold budget used up"})
                     continue
-                oid = f"{a.arm}{'C' if a.continue_from else ''}{a.tag}-{fam}-{prob}-{a.seed}-{i}"
-                nd = a.plan_decisions if fam == "PLAN" else a.decisions
+                oid = f"{name}{'C' if a.continue_from else ''}{a.tag}-{fam}-{prob}-{a.seed}-{i}"
+                nd = a.plan_decisions if fam in ("PLAN", "PLANWEB") else a.decisions
                 wseed = 1000 * a.seed + i if fam in ("SW", "MECH") else a.seed
                 if fam == "MECH" and prob.isdigit():
                     wseed = int(prob)
                 try:
                     odir = os.path.join(run_dir, f"obj{i:02d}{'c' if a.continue_from else ''}{a.tag}")
                     r = run_one(agent, comp, fam, prob, wseed, oid, odir, clock, max_decisions=nd, k=a.k,
-                                budget_s=min(a.objective_s, left - 60))
+                                budget_s=min(a.objective_s, left - 60), learn_budget_s=a.learn_budget_s)
                 except Exception as e:  # noqa: BLE001 — recorded; the next objective still runs
                     import traceback
                     r = {"family": fam, "problem": prob, "objective_id": oid, "error": f"{type(e).__name__}: {e}",
@@ -670,7 +679,7 @@ def table(paths: Sequence[str]) -> str:
             r = json.load(f)
         for o in r.get("objectives", []):
             if "error" in o or "skipped" in o:
-                rows.append(f"| {r['arm']}{'C' if r.get('continued') else ''} | {o.get('family')}:{o.get('problem')} | "
+                rows.append(f"| {r.get('arm_name') or r['arm']}{'C' if r.get('continued') else ''} | {o.get('family')}:{o.get('problem')} | "
                             + (o.get("error") or o.get("skipped") or "")[:80] + " |" + " |" * (len(TABLE_FIELDS) - 1))
                 continue
             vals = []
@@ -680,7 +689,7 @@ def table(paths: Sequence[str]) -> str:
             extra = ""
             if o.get("staging_logs"):
                 extra = f" web {o['staging_logs'].get('web_pages_ok')}"
-            rows.append(f"| {r['arm']}{'C' if r.get('continued') else ''} | {o['family']}:{o['problem']}{extra} | "
+            rows.append(f"| {r.get('arm_name') or r['arm']}{'C' if r.get('continued') else ''} | {o['family']}:{o['problem']}{extra} | "
                         + " | ".join(vals) + " |")
     head = "| arm | objective | " + " | ".join(TABLE_FIELDS) + " |\n|" + "---|" * (len(TABLE_FIELDS) + 2)
     return head + "\n" + "\n".join(rows)
@@ -711,6 +720,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                    help="arm C: the run directory of an earlier run of the same arm (its agent checkpoint)")
     s.add_argument("--k", type=int, default=16)
     s.add_argument("--tag", default="", help="suffix of objective ids / directories (several continuations of a run)")
+    s.add_argument("--learn-budget-s", dest="learn_budget_s", type=float, default=30.0,
+                   help="the runtime's per-step learning budget (wall seconds); large = every planned step runs")
+    s.add_argument("--arm-name", dest="arm_name", default="", help="label of the arm in ids / outputs (ablations)")
     s.add_argument("--hold-s", dest="hold_s", type=float, default=820.0)
     s.add_argument("--objective-s", dest="objective_s", type=float, default=600.0)
     s.add_argument("--lock-timeout-s", dest="lock_timeout_s", type=float, default=7200.0)

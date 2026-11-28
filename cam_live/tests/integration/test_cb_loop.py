@@ -170,3 +170,16 @@ def test_a_checkpoint_without_cb_state_loads_fresh(tmp_path):
         assert a.counters["prior_calibration_fresh_on_load"] == 1
     finally:
         a.close()
+
+
+def test_authorized_resources_are_a_data_line_of_the_digest_only_when_switched_on(tmp_path):
+    for on in (False, True):
+        a, world, clock, ver, task = _agent(tmp_path, proposer_resources=on)
+        try:
+            a.task.resources = {"authorized_destinations": ["http://127.0.0.1:18472/", "http://127.0.0.1:18472/*"]}
+            d = a._digest()
+            assert ("[task] authorized resources: " in d) == on
+            if on:
+                assert "http://127.0.0.1:18472/" in d
+        finally:
+            a.close()
