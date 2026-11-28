@@ -450,6 +450,14 @@ def run_one(agent: Any, comp: Computers, family: str, problem: str, wseed: int, 
     env, policy, verifier, task = comp.open(family, problem, wseed, objective_id, max_decisions=max_decisions,
                                             **({"run_dir": run_dir} if family == "PLAN" else {}))
     tools = list(env.discover_tools())
+    from .oe_runner import ESSENTIAL_PREFIXES, unavailable_permitted_tools
+    unavailable = unavailable_permitted_tools(env, task)
+    essential = {**ESSENTIAL_PREFIXES, "PLAN": ("sandbox.", "browser.", "discord.")}.get(family, ())
+    missing = [u for u in unavailable if u["tool"].startswith(essential)]
+    if missing:
+        # INT3A-2: a run without the tools the objective needs does not test the agent (measured here: a root
+        # below a directory the sandbox uid cannot traverse left SW / MECH / PLAN without any sandbox tool)
+        raise RuntimeError(f"{objective_id}: tools the objective needs are unavailable: {missing[:4]}")
     agent.attach_verifier(verifier)
     timed = Timed(agent)
     rt = LiveRuntime(timed, env, policy, verifier, task, run_dir, clock,
@@ -473,6 +481,7 @@ def run_one(agent: Any, comp: Computers, family: str, problem: str, wseed: int, 
     final = verifier.verify(task)
     m = measure_objective(agent, task, tools, request_tool=REQUEST_TOOL)
     out = {"family": family, "problem": problem, "world_seed": wseed, "objective_id": objective_id,
+           "unavailable_permitted_tools": unavailable, "n_tools": len(tools),
            "runtime_status": rt.status, "reason": str(rt.status_reason)[:200], "stopped": stopped,
            "verified_status": final.status, "verified_value": float(final.value), "target": float(final.target),
            "achieved": final.status == "achieved", "steps": steps, "wall_s": time.time() - t0,
