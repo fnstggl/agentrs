@@ -230,7 +230,7 @@ same objective instances (`BC.json`, objective directories `objNNc`):
 | objective | B (first time) | C (after B's experience) |
 |---|---|---|
 | SW:rle | achieved in 3 decisions (2 walker reads first) | achieved in 1 decision (the backbone's file) |
-| MECH:7 | R^2 0; 1 measurement, 6 walker choices | R^2 0; 1 measurement, 8 of 10 walker choices (listings, inspections, a 404 on `/`, a `DELETE /` refused 501) |
+| MECH:7 | R^2 0; 1 measurement, 6 walker choices | R^2 0; 1 measurement, 9 of 10 walker choices (listings, inspections, a 404 on `/`, a `DELETE /` refused 501) |
 | CU:record_item | 3 of 4, 1/10 backbone-written | 3 of 4 in 6 decisions, 0 backbone-written |
 | PLAN | 9 decisions, 3 operator requests, ended by a walker `wait` of 22.5 days | 4 decisions, 1 operator request, ended by the same walker `wait` of 1,944,000 s |
 
