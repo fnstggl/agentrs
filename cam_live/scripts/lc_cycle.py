@@ -99,7 +99,8 @@ class Lifetime:
         self.prior = prior
         self.rng = random.Random(f"lc-train:{seed}")
         self.replay: List[Episode] = []
-        self.gate = LC.AuthorityGate(lc.authority_full, lc.authority_min_n, lc.authority_conf)
+        self.gate = LC.AuthorityGate(lc.authority_full, lc.authority_min_n, lc.authority_conf,
+                                     lc.authority_min_clusters, lc.authority_recent)
         self.G_hist: List[float] = []
         self.count_sum = [0.0] * len(self.actions)
         self.count_n = [0] * len(self.actions)
@@ -110,11 +111,20 @@ class Lifetime:
 
     # ------------------------------------------------------------------------------------------------ state
     def _build_opt(self) -> None:
+        if not self.lc.train_core:                 # heads only: the experiential network stays as loaded
+            for p in self.model.exp.parameters():
+                p.requires_grad_(False)
+        att = self.heads.get("lc_attend")
+        if att is not None and not self.lc.train_core:
+            for p in att.parameters():
+                p.requires_grad_(False)
         exp_p = [p for p in self.model.exp.parameters() if p.requires_grad]
-        head_p = [p for h in self.heads.values() for p in h.parameters() if p.requires_grad]
+        head_p = [p for k, h in self.heads.items() if k != "lc_attend" for p in h.parameters() if p.requires_grad]
         groups = [{"params": head_p, "lr": self.lc.lr_heads}]
         if self.lc.train_core:
             groups.append({"params": exp_p, "lr": self.lc.lr_core})
+            if att is not None:                    # part of E, new: it starts at the heads' rate
+                groups.append({"params": list(att.parameters()), "lr": self.lc.lr_heads})
         self.opt = torch.optim.AdamW(groups, weight_decay=0.0)
         self.target = LC.EMATarget({"exp": self.model.exp, **self.heads})
 
@@ -128,7 +138,8 @@ class Lifetime:
         n = {"exp": 0, "heads": 0}
         with torch.no_grad():
             for k, v in state.items():
-                grp = "exp" if k.startswith("exp.") else "heads" if k.startswith("heads.") else None
+                grp = "exp" if (k.startswith("exp.") or k.startswith("heads.lc_attend.")) else \
+                    "heads" if k.startswith("heads.") else None
                 if grp in groups and k in own:
                     own[k].copy_(v)
                     n[grp] += 1
@@ -148,6 +159,19 @@ class Lifetime:
         tok = self.model.tokenize(windows)
         return self.model.core_forward(tok).b
 
+    def _encode(self, windows: Sequence[Sequence[Any]]) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        tok = self.model.tokenize(windows)
+        out = self.model.core_forward(tok)
+        return out.b, out.h, tok.pad_mask
+
+    def _z(self, b: torch.Tensor, h: torch.Tensor, pad: torch.Tensor, e_a: torch.Tensor, e_g: torch.Tensor,
+           attend: Any) -> torch.Tensor:
+        """z_t(a) [B, N, D] = DecisionTrunk(b, e_a, e_g) (+ CandidateAttention over the core's token states)."""
+        z = self.model.decision_latent(b, e_a, e_g)
+        if attend is not None:
+            z = z + attend(e_a, h, pad)
+        return z
+
     def _q(self, z: torch.Tensor, head: Any) -> torch.Tensor:
         return torch.sigmoid(head(z))                     # [..., M]
 
@@ -166,10 +190,10 @@ class Lifetime:
     @torch.no_grad()
     def decide(self, ep: Episode, feature: str, rng: random.Random) -> Dict[str, Any]:
         m = self.model
-        b = self._beliefs([ep.window(ep.T)])                                      # [1, D]
+        b, h, pad = self._encode([ep.window(ep.T)])                                # [1, D]
         e_a, _ = m.encode_actions([self.specs])                                    # [1, N, D]
         e_g = m.encode_goals([LC.goal_text(ep.objective_outcome)])                 # [1, D]
-        z = m.decision_latent(b, e_a, e_g)                                         # [1, N, D]
+        z = self._z(b, h, pad, e_a, e_g, self.heads.get("lc_attend"))             # [1, N, D]
         qm = self._q(z, self.heads["lc_value"])[0]                                 # [N, M]
         q, q_sd = qm.mean(-1), qm.std(-1)
         if self.count:
@@ -179,12 +203,18 @@ class Lifetime:
         tr = self.heads["lc_transition"](z[0], torch.full((z.shape[1],), self.lc.decision_s), b.expand(z.shape[1], -1))
         sens = LC.action_sensitivity(tr.mean - b)
         pri = torch.tensor([float(self.prior[feature][s.action_id]["prior"]) for s in self.specs])
-        logp0 = torch.log_softmax(pri, -1)
+        logp0 = torch.log_softmax(pri / self.lc.prior_temp, -1)
         beta = self.authority()
         p, pi = LC.select_probs(logp0, q, beta, self.sigma(), self.lc.explore_eps, q_sd, self.lc.explore_ig)
+        experiment = self.lc.explore_rate > 0 and rng.random() < self.lc.explore_rate
+        if experiment:
+            member = rng.randrange(qm.shape[-1])
+            qs = q if self.count else qm[:, member]
+            p = LC.experiment_probs(logp0, qs, self.lc.explore_beta, self.sigma())
+            p = (1.0 - self.lc.explore_eps) * p + self.lc.explore_eps / p.shape[-1]
         a = int(torch.multinomial(p, 1, generator=torch.Generator().manual_seed(rng.randrange(2 ** 31))))
         v_hat = float((pi * q).sum())
-        return {"a": a, "q": q.tolist(), "q_sd": q_sd.tolist(), "p": p.tolist(), "p0": logp0.exp().tolist(),
+        return {"a": a, "experiment": experiment, "q": q.tolist(), "q_sd": q_sd.tolist(), "p": p.tolist(), "p0": logp0.exp().tolist(),
                 "beta": beta, "sigma": self.sigma(), "gate": self.gate.level(), "gate_corr": self.gate.corr(),
                 "gate_n": len(self.gate.pairs), "v_hat": v_hat, "q_a": float(q[a]), "adv_pred": float(q[a]) - v_hat,
                 "p_class": oc[a].tolist(), "sens": sens, "b_norm": float(b.norm()), "b": b[0].tolist()}
@@ -200,7 +230,7 @@ class Lifetime:
             if not final and ep.T - t < horizon:
                 continue
             G = LC.realised_return(t, ep.rewards, ep.j_obj, gamma, horizon)   # truncated return G^(H)
-            self.gate.add(r["adv_pred"], r["v_hat"], G)
+            self.gate.add(r["adv_pred"], r["v_hat"], G, ep.objective_id)
             self.G_hist.append(G)
             if self.count:
                 self.count_sum[r["a"]] += G
@@ -252,11 +282,11 @@ class Lifetime:
             kk.append(k)
             tr_w.append(ep.window(t + k, g))
         m.train(True)
-        b = self._beliefs(wins)                                                    # [B, D]
+        b, h, pad = self._encode(wins)                                             # [B, D]
         e_a, _ = m.encode_actions([self.specs])
         e_g = m.encode_goals(goals)
         ea = e_a[0, torch.tensor(a_idx)].unsqueeze(1)                              # [B, 1, D]
-        z = m.decision_latent(b, ea, e_g)[:, 0]                                    # [B, D]
+        z = self._z(b, h, pad, ea, e_g, self.heads.get("lc_attend"))[:, 0]        # [B, D]
         q_logit = self.heads["lc_value"](z)                                        # [B, M]
         with torch.no_grad():
             tgt_exp = self.target.target["exp"]
@@ -264,10 +294,11 @@ class Lifetime:
             bi_rows = [i for i, x in enumerate(boot_idx) if x is not None]
             if bi_rows:
                 with swapped(m, tgt_exp):
-                    bb = self._beliefs([boot_w[i] for i in bi_rows])
+                    bb, hb, pb = self._encode([boot_w[i] for i in bi_rows])
                     ea_t, _ = m.encode_actions([self.specs])
                     eg_t = m.encode_goals([goals[i] for i in bi_rows])
-                    zt = m.decision_latent(bb, ea_t.expand(len(bi_rows), -1, -1), eg_t)
+                    zt = self._z(bb, hb, pb, ea_t.expand(len(bi_rows), -1, -1), eg_t,
+                                 self.target.target.get("lc_attend"))
                 qt = self._q(zt, self.target.target["lc_value"]).mean(-1).max(-1).values    # [R]
                 for r, i in enumerate(bi_rows):
                     y[i] = y[i] + gamma ** (boot_idx[i] - batch[i][1]) * qt[r]
@@ -387,7 +418,8 @@ def run_lifetime(a: argparse.Namespace) -> Dict[str, Any]:
             os.remove(os.path.join(a.out, "ckpt_latest.pt"))
     out = {"arm": a.arm, "world": a.world, "seed": a.seed, "objectives": feats, "summary": summary,
            "lc": lc.__dict__, "learn": learn, "count": count, "init": a.init, "init_groups": a.init_groups,
-           "init_loaded": init_note, "wall_s": time.time() - t_start}
+           "init_loaded": init_note, "wall_s": time.time() - t_start, "code": os.path.abspath(__file__),
+           "emb": os.path.abspath(a.emb), "budget": a.budget}
     json.dump(out, open(os.path.join(a.out, "summary.json"), "w"), indent=1, default=str)
     return out
 

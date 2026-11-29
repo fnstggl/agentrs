@@ -38,7 +38,8 @@ pi0(a) exp(beta_t (Q(a) - max Q) / sigma_t), executed with an epsilon floor. pi0
 ``authority_max`` x the gate's level. The **authority gate** (``AuthorityGate``) is fed only matured, executed
 decisions: the correlation between the *predicted advantage* Q(a_t) - sum_a pi(a) Q(a) and the realised return
 G_t (the realised discounted return of the objective), controlling for the predicted state value sum_a pi(a) Q(a)
-(a partial correlation). Its level is a one-sided lower confidence bound (Fisher z) scaled to [0, 1]: a value whose
+(a partial correlation; standard error at least the leave-one-objective-out jackknife's, >= 3 objectives). Its
+level is a one-sided lower confidence bound scaled to [0, 1]: a value whose
 preferences between actions do not predict realised returns gets no authority however large it is, and authority
 grows only as they demonstrably do.
 
@@ -96,8 +97,14 @@ class LCConfig:
     authority_full: float = 0.5              # LCB of the advantage correlation at which authority is full
     authority_min_n: int = 8
     authority_conf: float = 1.645            # one-sided 95 %
+    authority_recent: int = 4                # the gate judges the newest 4 objectives (an improving model recovers)
+    authority_min_clusters: int = 3
     explore_eps: float = 0.05
     explore_ig: float = 0.0                  # weight of the value ensemble's spread in selection (exploration only)
+    explore_rate: float = 0.0                # share of decisions that are experiments (LA's experimental policy)
+    explore_beta: float = 10.0               # authority of the *untrusted* value sample inside an experiment
+    prior_temp: float = 1.0                  # pi0 = softmax(prior / prior_temp)
+    attend: bool = False                     # CandidateAttention: candidates read the core's own token states into z
 
     @classmethod
     def from_cfg(cls, cfg: Any) -> "LCConfig":
@@ -130,6 +137,38 @@ class GoalValueHead(nn.Module):
         return o.movedim(0, -1)                                                          # [..., M]
 
 
+class CandidateAttention(nn.Module):
+    """z_t(a) += W_o Attn(q = e_a, k = v = H_t): each candidate reads the experiential core's OWN contextualised token
+    states H_t [B, T, D] (``CoreOutput.h``), not the raw items - "what happened when I did something like this", inside
+    the central representation. EU's readout bypassed the core (it read the items' fixed content channel); this
+    reads the core's output and writes into z, so everything downstream (value, outcome, transition) is a function of
+    z. Registered in the experiential group (it is part of E, not a head). The output projection starts at zero, so
+    z is unchanged at initialisation (``lc.attend``, off by default)."""
+
+    def __init__(self, d: int, n_heads: int = 4):
+        super().__init__()
+        self.n_heads, self.dh = n_heads, d // n_heads
+        self.nq, self.nk = nn.LayerNorm(d), nn.LayerNorm(d)
+        self.q = nn.Linear(d, d, bias=False)
+        self.k = nn.Linear(d, d, bias=False)
+        self.v = nn.Linear(d, d, bias=False)
+        self.o = nn.Linear(d, d, bias=False)
+        nn.init.zeros_(self.o.weight)
+
+    def forward(self, e_a: Tensor, h: Tensor, pad: Tensor) -> Tensor:
+        """e_a [B, N, D], h [B, T, D], pad [B, T] (True = real) -> [B, N, D] residual for z."""
+        B, N, D = e_a.shape
+        T = h.shape[1]
+        q = self.q(self.nq(e_a)).view(B, N, self.n_heads, self.dh).transpose(1, 2)
+        kv = self.nk(h)
+        k = self.k(kv).view(B, T, self.n_heads, self.dh).transpose(1, 2)
+        v = self.v(kv).view(B, T, self.n_heads, self.dh).transpose(1, 2)
+        att = (q @ k.transpose(-1, -2)) / math.sqrt(self.dh)                       # [B, H, N, T]
+        att = att.masked_fill(~pad.view(B, 1, 1, T), float("-inf")).softmax(-1)
+        o = (att @ v).transpose(1, 2).reshape(B, N, D)
+        return self.o(o)
+
+
 class OutcomeHead(nn.Module):
     """p(result class of the executed action | z): how the world responds, goal-free."""
 
@@ -151,6 +190,10 @@ def attach_lc_heads(model: Any, lc: LCConfig, seed: int = 0) -> Dict[str, nn.Mod
     }
     for k, m in heads.items():
         model.register_head(k, m.to(model.device))
+    if lc.attend:
+        att = CandidateAttention(d)
+        model.register_head("lc_attend", att.to(model.device), group="experiential")
+        heads["lc_attend"] = att
     return heads
 
 
@@ -293,26 +336,49 @@ def select_probs(logp0: Tensor, q: Tensor, beta: float, sigma: float, eps: float
     return (1.0 - eps) * pi + eps / n, pi
 
 
+def experiment_probs(logp0: Tensor, q_sample: Tensor, beta_x: float, sigma: float) -> Tensor:
+    """LA's experimental policy (docs/LA.md 2.4): pi_X ~ pi0 exp(beta_x (Q_sample - max) / sigma) from ONE posterior
+    sample of the untrusted value (an ensemble member); the action is drawn from (pi_X + pi0) / 2, so the importance
+    weights of both policies stay <= 2. Exploration only: it never enters the authority gate's level."""
+    v = (q_sample - q_sample.max()) / max(float(sigma), 1e-6)
+    px = torch.softmax(logp0 + float(beta_x) * v, -1)
+    return 0.5 * (px + logp0.exp())
+
+
 class AuthorityGate:
     """Authority from matured, executed decisions only. Each decision contributes (predicted advantage A = Q(a_t) -
-    V_t, predicted state value V_t = sum_a pi(a) Q(a), realised return G_t). The statistic is the partial correlation
-    of G with A controlling for V: does the action CAM prefers lead to a better realised return than the situation
-    alone predicts? (A raw correlation of A with G - V would share the model's own -V term and pass spuriously.) Its
-    one-sided lower confidence bound (Fisher z, n - 4 degrees of freedom) scaled to [0, 1] at ``full`` is the level.
-    Realised returns without variance (nothing achieved yet) give no authority. State: the triples (reset = new
-    calibration)."""
+    V_t, predicted state value V_t = sum_a pi(a) Q(a), realised return G_t, its objective as the cluster). The
+    statistic is the partial correlation of G with A controlling for V: does the action CAM prefers lead to a better
+    realised return than the situation alone predicts? (A raw correlation of A with G - V would share the model's
+    own -V term and pass spuriously.) Decisions of one objective are not independent (one achievement raises the
+    return of every earlier decision; a repeated action repeats its A), so the standard error is the larger of the
+    Fisher one and a leave-one-objective-out jackknife, and at least ``min_clusters`` objectives must contribute.
+    The one-sided lower confidence bound scaled to [0, 1] at ``full`` is the level. Realised returns without variance
+    (nothing achieved yet) give no authority. State: the rows (reset = new calibration)."""
 
-    def __init__(self, full: float = 0.5, min_n: int = 8, conf: float = 1.645):
-        self.full, self.min_n, self.conf = float(full), int(min_n), float(conf)
-        self.rows: List[Tuple[float, float, float]] = []
+    def __init__(self, full: float = 0.5, min_n: int = 8, conf: float = 1.645, min_clusters: int = 3,
+                 recent: int = 0):
+        self.full, self.min_n, self.conf, self.min_clusters = float(full), int(min_n), float(conf), int(min_clusters)
+        self.recent = int(recent)            # > 0: only the newest ``recent`` objectives (an improving model is judged
+        self.rows: List[Tuple[float, float, float, str]] = []    # on what it predicts now, not on its first steps)
+
+    def _active(self) -> List[Tuple[float, float, float, str]]:
+        if self.recent <= 0:
+            return self.rows
+        order: List[str] = []
+        for r in self.rows:
+            if r[3] not in order:
+                order.append(r[3])
+        keep = set(order[-self.recent:])
+        return [r for r in self.rows if r[3] in keep]
 
     @property
-    def pairs(self) -> List[Tuple[float, float, float]]:
+    def pairs(self) -> List[Tuple[float, float, float, str]]:
         return self.rows
 
-    def add(self, pred_adv: float, v_hat: float, realised: float) -> None:
+    def add(self, pred_adv: float, v_hat: float, realised: float, cluster: str = "") -> None:
         if all(math.isfinite(x) for x in (pred_adv, v_hat, realised)):
-            self.rows.append((float(pred_adv), float(v_hat), float(realised)))
+            self.rows.append((float(pred_adv), float(v_hat), float(realised), str(cluster)))
 
     @staticmethod
     def _r(xs: Sequence[float], ys: Sequence[float]) -> Optional[float]:
@@ -324,30 +390,48 @@ class AuthorityGate:
             return None
         return sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / (sx * sy)
 
-    def corr(self) -> Optional[float]:
-        """Partial correlation r(G, A | V) (None below 5 rows; 0 when G or A has no variance)."""
-        n = len(self.rows)
-        if n < 5:
-            return None
-        A = [r[0] for r in self.rows]
-        V = [r[1] for r in self.rows]
-        G = [r[2] for r in self.rows]
-        r_ga = self._r(G, A)
+    @classmethod
+    def _partial(cls, rows: Sequence[Tuple[float, float, float, str]]) -> float:
+        A = [r[0] for r in rows]
+        V = [r[1] for r in rows]
+        G = [r[2] for r in rows]
+        r_ga = cls._r(G, A)
         if r_ga is None:
             return 0.0
-        r_gv, r_av = self._r(G, V), self._r(A, V)
+        r_gv, r_av = cls._r(G, V), cls._r(A, V)
         if r_gv is None or r_av is None:
             return r_ga
         den = math.sqrt(max(1e-12, (1.0 - r_gv ** 2) * (1.0 - r_av ** 2)))
         return max(-1.0, min(1.0, (r_ga - r_gv * r_av) / den))
 
+    def corr(self) -> Optional[float]:
+        """Partial correlation r(G, A | V) (None below 5 rows; 0 when G or A has no variance)."""
+        rows = self._active()
+        if len(rows) < 5:
+            return None
+        return self._partial(rows)
+
+    def clusters(self) -> List[str]:
+        n: Dict[str, int] = {}
+        for r in self._active():
+            n[r[3]] = n.get(r[3], 0) + 1
+        return [c for c, k in n.items() if k >= 3]
+
     def lcb(self) -> Optional[float]:
         r = self.corr()
-        n = len(self.rows)
-        if r is None or n < max(6, self.min_n):
+        rows = self._active()
+        n = len(rows)
+        cl = self.clusters()
+        if r is None or n < max(6, self.min_n) or len(cl) < self.min_clusters:
             return None
-        r = max(min(r, 0.999999), -0.999999)
-        return math.tanh(math.atanh(r) - self.conf / math.sqrt(n - 4))
+        clamp = lambda x: max(min(x, 0.999999), -0.999999)        # noqa: E731
+        z = math.atanh(clamp(r))
+        zs = [math.atanh(clamp(self._partial([x for x in rows if x[3] != c]))) for c in cl]
+        K = len(zs)
+        mz = sum(zs) / K
+        se_j = math.sqrt((K - 1) / K * sum((x - mz) ** 2 for x in zs))
+        se = max(se_j, 1.0 / math.sqrt(n - 4))
+        return math.tanh(z - self.conf * se)
 
     def level(self) -> float:
         lo = self.lcb()
@@ -356,7 +440,8 @@ class AuthorityGate:
         return float(min(1.0, max(0.0, lo / self.full)))
 
     def state_dict(self) -> Dict[str, Any]:
-        return {"rows": list(self.rows), "full": self.full, "min_n": self.min_n, "conf": self.conf}
+        return {"rows": list(self.rows), "full": self.full, "min_n": self.min_n, "conf": self.conf,
+                "min_clusters": self.min_clusters, "recent": self.recent}
 
     def load_state_dict(self, d: Dict[str, Any]) -> None:
         self.rows = [tuple(p) for p in d.get("rows", [])]

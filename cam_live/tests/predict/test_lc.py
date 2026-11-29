@@ -100,32 +100,53 @@ def test_realised_return():
 
 
 def test_authority_gate_null_and_signal():
-    # under the null (the realised return depends on the predicted state value, not on the preferred action) the
-    # level is positive rarely - even though A and G - V would share the -V term
     rng = random.Random(2)
+    # null 1: the realised return depends on the predicted state value, not on the preferred action - even though A
+    # and G - V would share the -V term
     pos = 0
-    for rep in range(400):
+    for rep in range(300):
         g = LC.AuthorityGate(full=0.5, min_n=8)
-        for _ in range(40):
+        for i in range(60):
             v = rng.random()
-            g.add(rng.gauss(0, 0.1) - 0.3 * v, v, v + rng.gauss(0, 0.2))
+            g.add(rng.gauss(0, 0.1) - 0.3 * v, v, v + rng.gauss(0, 0.2), f"o{i // 12}")
         pos += g.level() > 0
-    assert pos / 400 < 0.08
+    assert pos / 300 < 0.08
+    # null 2: an association that holds inside one objective with a random sign (a repeated action that happened to
+    # pay there) does not replicate across objectives: the jackknife over objectives keeps the level at zero mostly
+    pos = 0
+    for rep in range(300):
+        g = LC.AuthorityGate(full=0.5, min_n=8)
+        for k in range(5):
+            c = rng.gauss(0, 1)
+            for _ in range(15):
+                x = rng.gauss(0, 1)
+                g.add(x, 0.5, c * x + 0.5 * rng.gauss(0, 1), f"o{k}")
+        pos += g.level() > 0
+    assert pos / 300 < 0.15
     # nothing achieved (G = 0 throughout): no authority, however the predictions move
     g = LC.AuthorityGate(full=0.5, min_n=8)
     for i in range(40):
         v = 0.5 - 0.01 * i
-        g.add(0.2 - v, v, 0.0)
+        g.add(0.2 - v, v, 0.0, f"o{i // 10}")
     assert g.level() == 0.0
+    # a replicated association earns full authority, but only once >= 3 objectives and >= min_n decisions contribute
     g = LC.AuthorityGate(full=0.5, min_n=8)
-    for _ in range(7):
+    for i in range(30):
         x, v = rng.gauss(0, 1), rng.random()
-        g.add(x, v, x + v)
-    assert g.level() == 0.0                                    # fewer than min_n matured decisions: no authority
-    for _ in range(40):
+        g.add(x, v, v + x + 0.3 * rng.gauss(0, 1), "o0" if i < 15 else "o1")
+    assert g.level() == 0.0                                    # two objectives only
+    for _ in range(15):
         x, v = rng.gauss(0, 1), rng.random()
-        g.add(x, v, v + x + 0.3 * rng.gauss(0, 1))
+        g.add(x, v, v + x + 0.3 * rng.gauss(0, 1), "o2")
     assert g.level() == 1.0
+    # a sliding window over the newest objectives forgets an early, uninformative period
+    r = LC.AuthorityGate(full=0.5, min_n=8, recent=3)
+    for k in range(6):
+        for _ in range(15):
+            x, v = rng.gauss(0, 1), rng.random()
+            y = v + rng.gauss(0, 1) if k < 3 else v + x + 0.3 * rng.gauss(0, 1)
+            r.add(x, v, y, f"o{k}")
+    assert len(r._active()) == 45 and r.level() == 1.0
     st = g.state_dict()
     h = LC.AuthorityGate()
     h.load_state_dict(st)
@@ -209,3 +230,20 @@ def test_servicelab_hidden_mechanics_reach_the_learner_only_through_observation(
             # verified outcomes are exactly the state changes that happened; the objective's rewards sum to its share
             assert sum(t.startswith("component healthy: ") for t in texts) == len(env.installed)
             assert ("feature check passed: " + f) in texts if env.pass_share() >= 1.0 else True
+
+
+def test_candidate_attention_starts_neutral_and_reads_the_core_states():
+    torch.manual_seed(0)
+    att = LC.CandidateAttention(16, n_heads=4)
+    e_a, h = torch.randn(2, 5, 16), torch.randn(2, 7, 16)
+    pad = torch.ones(2, 7, dtype=torch.bool)
+    pad[1, 4:] = False
+    assert torch.allclose(att(e_a, h, pad), torch.zeros(2, 5, 16))        # z unchanged at initialisation
+    torch.nn.init.normal_(att.o.weight)
+    o1 = att(e_a, h, pad)
+    h2 = h.clone()
+    h2[1, 5:] = 100.0                                                       # padded positions are never read
+    assert torch.allclose(att(e_a, h2, pad)[1], o1[1], atol=1e-5)
+    h3 = h.clone()
+    h3[0, 2] += 1.0                                                         # a real token's state is read
+    assert not torch.allclose(att(e_a, h3, pad)[0], o1[0])
