@@ -100,3 +100,15 @@ action / the oracle's, per decision.
 ### 4.2 Paired demonstration (B / C / D / C0, 6 objectives x 15 decisions, `<LA>/runs6`)
 
 (running)
+
+## 5. Next
+
+* Experienced consequence head (EU's checkpoint, weights only, LL's `init_from`): C-experienced vs C-fresh vs
+  C-experienced with learning off, paired (`<LA>/chain7.sh`).
+* Delayed consequences: Q is one-step (an action's own attributed / level consequences). Information and preparation
+  actions get no credit for what they enable; multi-horizon value from EU's horizon model once it beats its
+  baselines, or retrospective credit over verified segments.
+* Generation: `la.digest` passes reliable predictions to the proposer as data (BB's `set_digest_block`); a request
+  for candidates that test the most uncertain relevant prediction needs a proposer hook (BB).
+* Strong backbone priors (0.98 on one action) keep a 0.1-nat budget from moving much; the budget grows only with
+  the off-policy evidence (W+), which accrues at roughly 0.03 nats of log-wealth per decision here.

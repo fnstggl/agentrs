@@ -490,6 +490,7 @@ def cmd_run(a: argparse.Namespace) -> int:
                            "run_dir": run_dir, "overrides": list(a.set), "objectives": [], "started": time.time(),
                            "python_hash_seed": os.environ.get("PYTHONHASHSEED", ""), "ports": {},
                            "world_seed": a.world_seed, "audit_every": a.audit_every, "decisions": a.decisions,
+                           "cooldown_s": a.cooldown_s,
                            "code": os.environ.get("CAM_LIVE_EVAL_COMMIT", "")}
     lease = None
     if not a.cpu and a.lease_hold_s > 0:
@@ -520,6 +521,7 @@ def cmd_run(a: argparse.Namespace) -> int:
             ids = [x.decision.chosen.action_id for x in traj]
             r["workshop"] = objective_measures(comp.world, oid, ids)
             r["workshop"].update(novelty_measures(traj))
+            r["workshop"].update(policy_quality(traj, a.world_seed, a.cooldown_s))
             r["influence"] = influence_measures(agent, oid)
             r["audits"] = comp.verifiers[oid].audits if oid in comp.verifiers else []
             r["rate_refusals"] = comp.policy.rate_refusals - getattr(comp.policy, "mark", 0)
@@ -636,6 +638,7 @@ def report(paths: Sequence[str], base: str = "B") -> str:
             inf = (o.get("influence") or {}).get("decisions") or []
             n = max(1, len(inf))
             out.append({"units": float(w.get("units", 0)), "quality": float(w.get("mean_quality", 0)),
+                        "pol_q": float(w.get("policy_quality", 0) or 0), "prior_q": float(w.get("prior_quality", 0) or 0),
                         "novel_rate": float(w.get("novel_rate", 0) or 0), "refused_rate": float(w.get("refused_rate", 0) or 0),
                         "rate_refusals": float(o.get("rate_refusals", 0) or 0),
                         "repeats": float(o.get("identical_repeats", 0) or 0),
@@ -649,8 +652,8 @@ def report(paths: Sequence[str], base: str = "B") -> str:
                                         / max(1, sum(1 for d in inf
                                                      if isinstance(d.get("reliability_chosen"), (int, float)))))})
         return out
-    keys = ("units", "quality", "rate_refusals", "refused_rate", "novel_rate", "repeats", "runs", "kl", "tv",
-            "changed", "experiments", "reliability")
+    keys = ("units", "quality", "pol_q", "prior_q", "rate_refusals", "refused_rate", "novel_rate", "repeats", "runs",
+            "kl", "tv", "changed", "experiments", "reliability")
     lines = ["| arm | seeds | " + " | ".join(keys) + " | quality by objective |",
              "|" + "---|" * (len(keys) + 3)]
     means: Dict[str, Dict[str, float]] = {}
@@ -668,7 +671,7 @@ def report(paths: Sequence[str], base: str = "B") -> str:
                      " | " + " / ".join(f"{c:.3f}" for c in curve) + " |")
     if base in runs:
         lines += ["", f"Paired differences against {base} (per seed: mean over objectives; then the mean):", "",
-                  "| arm | units | quality | rate_refusals | novel_rate | repeats |", "|---|---|---|---|---|---|"]
+                  "| arm | units | quality | pol_q | rate_refusals | novel_rate | repeats |", "|---|---|---|---|---|---|---|"]
         for arm in sorted(runs):
             if arm == base:
                 continue
@@ -676,7 +679,7 @@ def report(paths: Sequence[str], base: str = "B") -> str:
             if not seeds:
                 continue
             cells = []
-            for k in ("units", "quality", "rate_refusals", "novel_rate", "repeats"):
+            for k in ("units", "quality", "pol_q", "rate_refusals", "novel_rate", "repeats"):
                 ds = []
                 for sd in seeds:
                     a, b = per_obj(runs[arm][sd]), per_obj(runs[base][sd])
@@ -686,6 +689,45 @@ def report(paths: Sequence[str], base: str = "B") -> str:
                 cells.append(" / ".join(f"{d:+.3g}" for d in ds) + (f" (mean {sum(ds) / len(ds):+.3g})" if ds else ""))
             lines.append(f"| {arm} - {base} | " + " | ".join(cells) + " |")
     return "\n".join(lines)
+
+
+def policy_quality(records: Sequence[Any], seed: int, cooldown_s: float = 0.0) -> Dict[str, Any]:
+    """Evaluation only: per decision the expected quality of the whole selection distribution, sum_i p_i
+    E[units | candidate i] / oracle (hidden mechanics; a read, an invalid run or a run the rate limit would refuse at
+    that moment 0), and the same under the backbone prior pi0 when the decision recorded it. Free of the noise of
+    the draw itself."""
+    mech = mechanics(seed)
+    oracle = max(expected_units(m) for m in mech.values())
+    last: Dict[str, float] = {}
+
+    def q(c: Any, now: float) -> float:
+        a = c.action
+        if a.operation != "workshop.run":
+            return 0.0
+        st = a.arguments.get("station")
+        if cooldown_s > 0 and st in last and now - last[st] < cooldown_s:
+            return 0.0
+        m = mech.get((st, a.arguments.get("recipe")))
+        return 0.0 if m is None else expected_units(m) / oracle
+    pol, pri = [], []
+    for x in records:
+        d = x.decision
+        if d is None or not d.probabilities:
+            continue
+        now = float(x.result.started) if x.result is not None and x.result.started else float(d.ts)
+        qs = [q(c, now) for c in d.candidates]
+        if x.result is not None and d.chosen.operation == "workshop.run" and \
+                str(x.result.status) in ("ok", "failed"):
+            last[d.chosen.arguments.get("station")] = now
+        pol.append(sum(p * v for p, v in zip(d.probabilities, qs)))
+        la = ((d.diagnostics or {}).get("selection") or {}).get("la") if isinstance(d.diagnostics, dict) else None
+        pr = ((d.diagnostics or {}).get("selection") or {}).get("prior_residual") if isinstance(d.diagnostics, dict) \
+            else None
+        p0 = (la or {}).get("pi0") or (pr or {}).get("prior_only_probabilities")
+        pri.append(sum(p * v for p, v in zip(p0, qs)) if p0 else None)
+    return {"policy_quality_by_decision": pol, "prior_quality_by_decision": pri,
+            "policy_quality": sum(pol) / max(1, len(pol)),
+            "prior_quality": (sum(v for v in pri if v is not None) / max(1, sum(1 for v in pri if v is not None)))}
 
 
 def novelty_measures(records: Sequence[Any]) -> Dict[str, Any]:
@@ -716,7 +758,10 @@ def cmd_remeasure(a: argparse.Namespace) -> int:
     st = SqliteExperienceStore(os.path.join(res["run_dir"], "agent", "learner", "experience.sqlite"), durable=False)
     for o in res.get("objectives", []):
         if o.get("objective_id"):
-            o.setdefault("workshop", {}).update(novelty_measures(list(st.trajectory(o["objective_id"]))))
+            recs = list(st.trajectory(o["objective_id"]))
+            o.setdefault("workshop", {}).update(novelty_measures(recs))
+            o["workshop"].update(policy_quality(recs, int(res.get("world_seed", 0)),
+                                                float(res.get("cooldown_s", a.cooldown_s))))
     with open(a.result, "w") as f:
         json.dump(res, f, default=str, indent=1)
     return 0
@@ -754,6 +799,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     c.add_argument("--window", type=int, default=4)
     rm = sub.add_parser("remeasure")
     rm.add_argument("result")
+    rm.add_argument("--cooldown-s", type=float, default=0.0, help="when the result file does not record it")
     rp = sub.add_parser("report")
     rp.add_argument("paths", nargs="+")
     rp.add_argument("--base", default="B")
