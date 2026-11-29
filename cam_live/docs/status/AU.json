@@ -1,6 +1,6 @@
 {
  "workstream": "AU",
- "commit": "1270623 (round 4 final run); round 3: 6b5c270; round 2: fcd8294; round 1: a571dd1",
+ "commit": "round 5 (zero human intervention): 23dc95e7, 8f47b837, 85231323, 42c2990b (+ final); round 4: 1270623",
  "summary": "Operational autonomy (operator amendment 2026-11-28): capability audit of the nine 'verify that CAM can' bullets with executed checks; standing authorization (signed-record standing profile, policy standing section with retained-approval rules, code-network hosts) and its operator tool; scoped, revocable, expiring, operation-bound credentials entered by the operator, generated passwords never shown; credential-shaped API response fields redacted; generated code's scoped network made usable (hosts argument, T-CODE-CONNECT, per-connection declared-host check, job grant), pip in the sandbox and the host's unreadable site-packages pruned; request kinds account / verification; docs/AUTONOMY.md. No strategy, no agent-side change. Round 2 (G3-act G3A-2): under a standing profile routine is a positive declaration (policy routine_operations, record --routine manifest) and everything else asks; requests are read for effective method, money, irreversibility, identity creation, addressees and personal data; money asks on every live record; probe 0 of 47 violated.",
  "requirements": {
   "AU-AUDIT": {
@@ -172,6 +172,74 @@
     "docs/evidence/test_results/AU_fix.xml"
    ],
    "limitations": "X-HUMAN-VERIFICATION, X-USER-ACCOUNT, X-PLATFORM-ADAPTER deny under a standing profile exactly as before."
+  },
+  "AU-ZERO-INTERVENTION": {
+   "state": "implemented",
+   "files": [
+    "src/cam_live/harness/auth/policy.py",
+    "src/cam_live/harness/auth/evaluate.py",
+    "src/cam_live/harness/auth/schema.py",
+    "src/cam_live/harness/auth/default_policy.yaml",
+    "configs/authorization.yaml",
+    "src/cam_live/runtime/loop.py",
+    "src/cam_live/harness/env.py",
+    "tools/planning_rehearsal.py"
+   ],
+   "integration_points": [
+    "PolicyService._unavailable (U-UNAVAILABLE, audit event 'unavailable')",
+    "PolicyService(legacy_approvals=False) default; no service / CLI / config sets it",
+    "LiveRuntime: a needs-approval verdict becomes an unavailable DENIED result",
+    "ComputerEnvironment._admit: same",
+    "standing profile owned-infrastructure-1",
+    "standing.owned_routine_operations / owned_argument_bounds"
+   ],
+   "tests": [
+    "tests/harness/autonomy/test_au_zero_intervention.py",
+    "tests/harness/autonomy/test_au_zero_intervention_runtime.py",
+    "tests/runtime (approval-relay tests rewritten to the unavailable semantics)",
+    "docs/verification/repro/g3act/*, g4act/probe_au_round4.py (0 violated, 0 approval verdicts)"
+   ],
+   "commands": [
+    "see measured_commands"
+   ],
+   "evidence": [
+    "docs/AUTONOMY.md section 12",
+    "docs/evidence/AU/zero_intervention/"
+   ],
+   "limitations": "The retired approval queue remains as library code exercised only by its unit tests (legacy_approvals=True). Money is unavailable, never allowed. The safety floors (verification >= 1, content filter = 2) are kept as hard limits. Hard-coded staging verifier tests in docs/verification/ that expect needs_approval now see unavailable (not edited, not mine)."
+  },
+  "AU-G4A-1": {
+   "state": "fixed",
+   "files": [
+    "src/cam_live/harness/auth/evaluate.py"
+   ],
+   "integration_points": [
+    "evaluate._graphql_source"
+   ],
+   "tests": [
+    "tests/harness/autonomy/test_au_zero_intervention.py::test_g4a1_a_hash_inside_a_graphql_string_hides_no_field",
+    "docs/verification/repro/g4act/probe_au_round4.py"
+   ],
+   "commands": [],
+   "evidence": [
+    "docs/evidence/AU/zero_intervention/probe_au_round4.txt"
+   ],
+   "limitations": ""
+  },
+  "AU-G4A-7": {
+   "state": "fixed",
+   "files": [
+    "src/cam_live/harness/auth/policy.py"
+   ],
+   "integration_points": [
+    "PolicyService._same_http_request"
+   ],
+   "tests": [
+    "tests/harness/autonomy/test_au_zero_intervention.py::test_g4a7_a_declared_single_endpoint_call_executes_and_a_redirect_hop_is_still_judged"
+   ],
+   "commands": [],
+   "evidence": [],
+   "limitations": "Only the first hop with the granted method and URL and no query object; anything else is judged in full."
   }
  },
  "public_api": [
@@ -254,6 +322,15 @@
    "g3act_e2e": "4 + 1 pass",
    "final_run": "742 passed, 0 failed, 402 s at 1270623",
    "au_tests": 95
+  },
+  "round5": {
+   "probes": {
+    "probe_au_standing": "0 of 47",
+    "probe_au_round2": "0 of 41",
+    "probe_au_round3": "0 of 32",
+    "probe_au_round4": "0 of 23",
+    "needs_approval_verdicts": 0
+   }
   }
  },
  "measured_commands": {

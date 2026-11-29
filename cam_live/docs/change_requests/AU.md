@@ -41,3 +41,18 @@ AU needs no agent-side hook: the standing profile, retained approvals, scoped cr
 act in the authorization service, the sandbox and the operator tools. The learner sees the new `hosts` argument
 and the two new request kinds (`account`, `verification`) through `discover_tools()` like every other tool
 description.
+
+## AU-2 — `tests/harness/skills/test_e_fix_api.py` (SG-owned): the approval-preview test exercises the retired queue
+
+**What / why.** Zero human intervention (operator directive 2026-11-29, AU round 5): `PolicyService` has no approval
+pathway; what needed the operator is refused at once as unavailable (`U-UNAVAILABLE`). The test
+`test_the_real_authorization_service_shows_the_text_of_a_publication_awaiting_approval` checks the preview text of
+the retired approval queue, which only exists with `legacy_approvals=True` (the queue's own unit tests). It now fails
+with `deny` instead of `needs_approval`.
+
+**Exact diff:**
+
+```diff
+-    svc = PolicyService(str(tmp_path / "run"), str(custom), fsync=False)
++    svc = PolicyService(str(tmp_path / "run"), str(custom), legacy_approvals=True, fsync=False)
+```
