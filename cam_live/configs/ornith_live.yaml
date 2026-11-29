@@ -29,6 +29,12 @@ agent:
 
 la:
   interactions: true
+  # LA (2cc23035): pi0 pooled over operation classes with the generator's own calls as the evidence of a Dirichlet
+  # posterior, and the executed distribution sharpened (OC's selection defect: near-duplicate walker calls took the
+  # prior's mass - replayed on OC: mass on Ornith's own calls 0.56 -> 0.96, no-ops 0.28 -> 0.04)
+  prior_pool: generated
+  prior_strength: 1.0
+  follow_temperature: 0.5
 
 consequence:                          # EU (predict.consequence): the consequence head with the per-decision refresh
   enabled: true
