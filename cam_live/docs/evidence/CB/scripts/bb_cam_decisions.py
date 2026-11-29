@@ -19,6 +19,10 @@ def rows(run_dir):
             la = sel.get("la") or {}
             pi0 = la.get("pi0") or []
             plp = la.get("prior_logp") or []
+            if not pi0:          # rule backbone_prior: the executed distribution is the prior (+ the residual's share)
+                import math
+                pi0 = list(x.get("probabilities") or [])
+                plp = [math.log(p) if p > 0 else -99.0 for p in pi0]
             cands = x.get("candidates") or []
             prov = [(c.get("action") or {}).get("provenance") for c in cands]
             ci = x.get("chosen_index")

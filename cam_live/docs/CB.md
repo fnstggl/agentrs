@@ -831,3 +831,32 @@ signed record's standing profile - neither is a configuration setting.
   lacks only what the running services and the operator's signed record confirm (8 items: authorization service,
   vault token, computer environment, verifier copy, three Discord bot checks, independent verifier); nothing
   contacted Discord.
+
+### 10.10 CAM's full loop on Ornith (OBp / OC; live configuration of 1a2cbec0, one seed, fresh, paired)
+`eval.competence run --config configs/ornith_live.yaml` (no thinking, flat prior - the configuration before LA's
+pooling and the thinking budget), plan SW:rle, WEBFACT:0, MECH:7, CU:record_item, RESEARCH:1 (real web, signed),
+learning between objectives; final checkpoints kept (`runs/cam_live/cb/bb/O{C,Bp}_s0/agent/checkpoints/final`,
+stores `.../agent/learner/experience.sqlite`), runtime checkpoints pruned.
+
+| objective | OBp (backbone_prior) | OC (calibrated_residual) | ORN arm A (Ornith writes every action, thinking) |
+|---|---|---|---|
+| SW:rle | achieved, 2 decisions | achieved, 4 | achieved, 1 |
+| WEBFACT:0 | achieved, 4 | 0 in 8 | achieved, 7 |
+| MECH:7 | 0 in 8 | 0 in 8 | 0 in 8 |
+| CU:record_item | 3.0 in 7 | 3.0 in 8 | 3.0 in 5 |
+| RESEARCH:1 | achieved, 13 (correct) | achieved, 12 (correct) | grounded, 30 (correct; RORN) |
+
+* Anatomy (`docs/evidence/CB/scripts/bb_cam_decisions.py`): executed candidates written by Ornith 18 of 35 (OBp) /
+  24 of 41 (OC), schema walker 11 / 13, grounded 6 / 4; no-ops (`wait 0 s`, `internal.inspect`) 23 % / 27 %; the
+  top-prior candidate executed in 15 / 14. The prior scored every walker variant as the backbone's own continuation
+  of the bare prompt: four near-duplicate `internal.inspect` calls took 0.58 of pi0 beside Ornith's two reads
+  (0.42) - a selection defect, fixed by LA's pi0 pooling (2cc23035; replayed on OC: mass on Ornith's own calls
+  0.56 -> 0.96, no-ops 0.28 -> 0.04), now in the live configuration together with Ornith's thinking (512).
+* History: Ornith's valid proposals per decision by objective 3 / 1.25 / 4.5 / 1.62 / 1.85 (OBp), 2.75 / 1.88 /
+  4.25 / 1.88 / 2.54 (OC); its own calls' best prior logp (OC) -0.53 / -0.56 / -0.81 / -1.57 / -0.33 - no fall over
+  the run (Qwen3-4B: run candidates 1.4 -> 0.1 per decision, prior -2.3 -> -4; EU.md 9).
+* Warm start (`docs/evidence/CB/scripts/ornith_warm_check.py`, code 93051264): the live learner built from
+  ornith_live.yaml has OC's exact architecture signature; the lifetime warm start loads 470 / 470 tensors, restores
+  the optimizers (semantic adapters unstepped: OC's one adapter update was not applied) and copies the 12 retention
+  records - from `OC_s0/agent/checkpoints/final`; from `OC_s0/agent_checkpoint` it found no store and refused
+  (competence now saves both, 58221014).
