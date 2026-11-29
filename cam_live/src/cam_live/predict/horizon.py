@@ -132,16 +132,17 @@ class Timeline:
     """Per objective, the executed records in decision order (rebuilt from the store when a record is not covered)."""
 
     def __init__(self) -> None:
-        self._obj: Dict[str, Tuple[List[ExperienceRecord], Dict[str, int]]] = {}
+        self._obj: Dict[Any, Tuple[List[ExperienceRecord], Dict[str, int]]] = {}
 
     def later(self, store: ExperienceStore, rec: ExperienceRecord, k: int) -> Optional[List[ExperienceRecord]]:
         """Records t, ..., t+k-1 and t+k (the state reached) of rec's objective, or None if t+k is not stored yet."""
-        tab = self._obj.get(rec.objective_id)
+        key = (id(store), rec.objective_id)              # per store: replays mix stores whose ids repeat
+        tab = self._obj.get(key)
         if tab is None or rec.exp_id not in tab[1] or tab[1][rec.exp_id] + k >= len(tab[0]):
             recs = [r for r in store.iter_records(objective_id=rec.objective_id) if r.result is not None]
             recs.sort(key=lambda r: (float(r.decision.ts), r.exp_id))
             tab = (recs, {r.exp_id: i for i, r in enumerate(recs)})
-            self._obj[rec.objective_id] = tab
+            self._obj[key] = tab
         recs, idx = tab
         i = idx.get(rec.exp_id)
         if i is None or i + k >= len(recs):

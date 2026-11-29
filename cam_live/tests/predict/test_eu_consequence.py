@@ -387,3 +387,13 @@ def test_temperature_fit_recovers_an_overconfident_scale():
     y = torch.multinomial(torch.softmax(true[0], -1), 1, generator=g)[:, 0]
     tc, tn = C.fit_temperature(true * 3.0, y, nov * 3.0, yn)          # logits 3x too confident
     assert 2.5 < tc < 3.6 and 2.5 < tn < 3.6
+
+
+def test_novelty_labels_are_kept_per_store():
+    """Two stores whose objective and record ids repeat (paired replays) get their own labels."""
+    a, b = MemoryStore(), MemoryStore()
+    ra = [_rec(a, 0, ResultStatus.OK), _rec(a, 1, ResultStatus.OK)]                    # repeat in a
+    rb = [_rec(b, 0, ResultStatus.OK), _rec(b, 1, ResultStatus.DENIED)]                # new in b
+    lab = C.NoveltyLabels()
+    assert [lab(a, r) for r in ra] == [1.0, 0.0]
+    assert [lab(b, r) for r in rb] == [1.0, 1.0]

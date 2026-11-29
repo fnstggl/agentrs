@@ -228,7 +228,7 @@ class NoveltyLabels:
     objective and rebuilt from the store when a record is not covered yet."""
 
     def __init__(self) -> None:
-        self._obj: Dict[str, Dict[str, Optional[float]]] = {}
+        self._obj: Dict[Any, Dict[str, Optional[float]]] = {}
 
     def _build(self, store: ExperienceStore, objective_id: str) -> Dict[str, Optional[float]]:
         recs = [r for r in store.iter_records(objective_id=objective_id) if r.result is not None]
@@ -245,10 +245,11 @@ class NoveltyLabels:
         return out
 
     def __call__(self, store: ExperienceStore, record: ExperienceRecord) -> Optional[float]:
-        tab = self._obj.get(record.objective_id)
+        key = (id(store), record.objective_id)       # per store: replays mix stores whose ids repeat
+        tab = self._obj.get(key)
         if tab is None or record.exp_id not in tab:
             tab = self._build(store, record.objective_id)
-            self._obj[record.objective_id] = tab
+            self._obj[key] = tab
         return tab.get(record.exp_id)
 
 
