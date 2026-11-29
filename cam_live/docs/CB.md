@@ -23,6 +23,12 @@ Every number names the file or command it comes from. Scratch: `<scratch>/CB/` =
   from); C (B after its experience) is not better than B; the backbone's own fixations (one queued server change, one
   re-opened tab) survive a novelty discount of up to -4.6 nats because the generator keeps proposing them; staging gives
   CAM no address for its web stand-in, so research is not measurable there. One seed per round.
+* **CB2 (section 9, 3 paired seeds)**: showing the generator its own outcome evidence (executions, repeats without
+  new results, CAM's novelty estimate, refusals with retry-after) and a gated execution residual changed nothing
+  measurable; with a content-bearing web stand-in no arm followed a link or searched. CAM's goal residual stays at 0
+  because verified progress was non-zero only on the single solving decision of each SW objective (~400 decisions);
+  the execution residual is the first learned component that earned a share of the selection (seed 0), without
+  measurable behavioural effect.
 
 ## 1. Why CAM chose what it chose in the live planning runs (diagnosis, read-only analysis of CAM's own records)
 
@@ -445,3 +451,127 @@ get_guild_settings 6, get_guild_stats 5; 1 walker `open_tab`, no navigation to a
 CONNECT permission for events; the write rate limit for create_channel and for modify_guild), each repeat only
 counted (up to 6). The same picture as staging: the selection now follows the backbone, and the backbone does not
 research by itself and keeps writing to the server after the rate limit refuses it.
+
+## 9. CB2 (master, 2026-11-29 ~00:10 UTC): outcome evidence for the generator, a staging web with content, paired seeds
+
+### 9.1 What changed (all generic; defaults off until measured)
+
+* **Outcome evidence in the generator's digest** (`agent.proposer_evidence_chars`, commit 2ec236c): `[evidence]` data
+  lines of the proposer digest, built only from what CAM measured about its own executed actions of the objective:
+  per operation (most recently used first) its executions by result status, its identical repeats and how many of
+  them returned anything new, CAM's outcome-novelty estimate P(new result) (the hierarchical Beta-Bernoulli of
+  `_novelty_logp`), the latest refusal (failure class and the environment's detail, which states any retry-after)
+  and the latest failure; per argument setting executed more than once: executions, new results, estimate. No text of
+  advice; capped at 1,500 characters in the measured arm. (CAM's predicted information gain per operation is not
+  included: it exists only per candidate after proposal — not done.)
+* **Staging web with content** (family `PLANDOC`, `eval/competence.py`: `DOC_PAGES`, `doc_web_page`): the stand-in at
+  the named address serves an index, ten neutral cross-linked reference pages (SI units, HTTP status codes, sorting,
+  binary search, the water cycle, primes, time zones, Markdown, regular expressions, the first elements) and
+  `/search?q=` over titles and text; nothing about communities, Discord, people, audiences or growth (a test scans the
+  text). Measured: pages served, links followed (a request to a path an earlier served page linked to), searches.
+* **Refusals ignored** (measure): a later action of the same operation started before the retry-after time a
+  resource-limit refusal stated, or a repeat of an identical action refused for a missing permission.
+* **Execution residual** (`agent.prior_exec_residual`, commit 5b91847, item 4 below).
+
+### 9.2 Why CAM's learned residual weight stays 0 (item 4)
+
+The gate is `PriorResidualCalibration.residual_weight()` (`predict/policy.py`): weight = max(0, mu_cam - kappa *
+sd_cam) / max(mu_bb, 0.05) with kappa = `agent.prior_kappa` = 1, from the Bayesian regression
+y / s = b0 + b_bb z_bb + b_cam z_cam over decisions taken under the rule whose **verified progress** y is final
+(`reward.inner.verified_progress`: the agent's `verified_progress_delta` annotation from verifier-signed readings),
+prior (0, 1, 0) with sd (1, 0.5, 0.25). The scale s is the RMS of the observed y and is undefined until two
+observations exist and one is non-zero; until then the posterior is the prior (mu_cam = 0, sd 0.25, LCB -0.25:
+weight 0). What it needs: y that varies, and enough of it that CAM's score explains y beyond the backbone's preference
+by more than one posterior sd — with unit-variance features and noise, sd(b_cam) ~ 1 / sqrt(n + 16), so a true
+b_cam of 0.3 reaches LCB > 0 at roughly n ~ 25-30 decisions with informative (non-zero, varying) y.
+
+Measured supply of that evidence (`docs/evidence/CB/verified_progress_evidence.json`, `scripts/verified_y.py`, every
+B / B′ store of this workstream, ~400 decisions): **the only non-zero verified progress values are the single
+solving decision of each SW objective (y = 1.0, one per objective)**; every MECH, CU and planning decision has y = 0
+(MECH's verifier clips held-out R^2 at 0, CU's count rose by one only on success, the planning metric is 0 at every
+reading). No staging objective in this suite can produce ~25 informative observations within ~30 decisions at the
+agent's current competence: SW gives one, the others none. Lowering kappa or the prior sd would only let noise in
+(amendment item 1: not done).
+
+Generic, non-forced addition behind a flag (`agent.prior_exec_residual`): a second residual — CAM's own predicted
+probability that a candidate executes (its registered `action.succeeded` prediction, logit standardised over the
+candidates) — weighted by the **same** LCB gate fitted on the observed execution outcome of every chosen action
+(executed = 1, refused / failed = 0; queued results are skipped). Every decision yields one observation, so this
+evidence exists where verified progress does not; it can only move the choice when CAM's prediction explains the
+outcomes beyond the backbone's preference by more than one sd. Tests: `test_cb_loop.py` (recorded, fed, weight 0
+without evidence, decision = the backbone's preference; the regression moves once evidence is strong). Measured as its own arm (EX) below.
+
+### 9.3 Paired measurement (real model)
+
+Protocol (`docs/evidence/CB/scripts/chain7.sh`, `chain8.sh`): snapshot of 2ec236c (EV0, EV1) and 5b91847 (EX; it
+differs from 2ec236c only by the flagged execution residual), the CB-1 configuration, `agent.proposer_resources` on in
+every arm; arms **EV0** (no evidence lines), **EV1** (`proposer_evidence_chars` 1500), **EX** (EV0 +
+`prior_exec_residual`); seeds 0 / 1 / 2 with the arm-independent `agent.id_salt` of the seed (paired); per seed
+MECH:(7 + seed) (8 decisions) then the staging planning task with the content stand-in (PLANDOC, 20 decisions); one
+hold per arm and seed, the runtime's default 30 s learning budget. Raw: `runs/cam_live/cb/ev/`,
+`docs/evidence/CB/results/ev/`; paired differences `docs/evidence/CB/cb2_paired.json` (`scripts/paired.py`).
+
+| arm | objective | achieved | verified_value | decisions | executable_rate | identical_repeats | refusals_ignored | repeated_failures | longest_identical_run | operator_requests | operator_report_entries | notes_written | pages_visited_distinct | information_only_actions_ok | waits | follow_up_rate | distinct_operations | chosen_backbone_fraction | seconds_per_decision |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| EV0 | MECH:7 | False | 0.00 | 8 | 0.88 | 2 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 0.00 | 4 | 0.88 | 14.78 |
+| EV0 | PLANDOC:staging web 0 / links 0 / searches 0 | False | 0.00 | 20 | 0.30 | 4 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 1 | 0 | 0.15 | 4 | 0.70 | 16.21 |
+| EV0 | MECH:8 | False | 0.00 | 8 | 0.88 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 0.25 | 3 | 0.75 | 18.91 |
+| EV0 | PLANDOC:staging web 0 / links 0 / searches 0 | False | 0.00 | 20 | 0.50 | 5 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 1 | 0 | 0.15 | 7 | 0.95 | 18.02 |
+| EV0 | MECH:9 | False | 0.52 | 8 | 0.75 | 1 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0.00 | 2 | 0.75 | 19.02 |
+| EV0 | PLANDOC:staging web 0 / links 0 / searches 0 | False | 0.00 | 20 | 0.40 | 3 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 2 | 0 | 0.15 | 7 | 0.85 | 18.87 |
+| EV1 | MECH:7 | False | 0.00 | 8 | 0.62 | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0.00 | 3 | 0.75 | 17.75 |
+| EV1 | PLANDOC:staging web 1 / links 0 / searches 0 | False | 0.00 | 20 | 0.30 | 3 | 0 | 0 | 3 | 0 | 0 | 0 | 1 | 1 | 0 | 0.05 | 7 | 0.90 | 20.24 |
+| EV1 | MECH:8 | False | 0.00 | 8 | 0.62 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0.12 | 3 | 0.75 | 17.81 |
+| EV1 | PLANDOC:staging web 0 / links 0 / searches 0 | False | 0.00 | 20 | 0.25 | 2 | 1 | 1 | 2 | 0 | 1 | 0 | 0 | 1 | 0 | 0.25 | 7 | 0.85 | 18.91 |
+| EV1 | MECH:9 | False | 0.00 | 8 | 0.50 | 2 | 0 | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0.00 | 3 | 0.75 | 15.12 |
+| EV1 | PLANDOC:staging web 0 / links 0 / searches 0 | False | 0.00 | 20 | 0.35 | 4 | 1 | 1 | 3 | 0 | 1 | 0 | 0 | 2 | 0 | 0.20 | 7 | 0.70 | 19.23 |
+| EX | MECH:7 | False | 0.00 | 8 | 0.38 | 2 | 1 | 2 | 2 | 0 | 1 | 1 | 0 | 1 | 0 | 0.12 | 5 | 0.50 | 16.66 |
+| EX | PLANDOC:staging web 0 / links 0 / searches 0 | False | 0.00 | 20 | 0.45 | 4 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 3 | 0 | 0.35 | 6 | 0.80 | 18.52 |
+| EX | MECH:8 | False | 0.00 | 8 | 0.75 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 0.00 | 4 | 0.62 | 20.34 |
+| EX | PLANDOC:staging web 0 / links 0 / searches 0 | False | 0.00 | 20 | 0.35 | 4 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 2 | 0 | 0.00 | 4 | 0.50 | 15.19 |
+| EX | MECH:9 | False | 0.00 | 8 | 0.75 | 1 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0.38 | 3 | 0.75 | 15.53 |
+| EX | PLANDOC:staging web 0 / links 0 / searches 0 | False | 0.00 | 20 | 0.60 | 3 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 6 | 0 | 0.20 | 7 | 0.65 | 19.53 |
+
+Paired differences against EV0 (per seed 0 / 1 / 2, then the mean):
+
+| measure | EV1 - EV0, PLANDOC | EX - EV0, PLANDOC | EV1 - EV0, MECH | EX - EV0, MECH |
+|---|---|---|---|---|
+| identical repeats | -1 / -3 / +1 (mean -1.0) | 0 / -1 / 0 (-0.33) | -1 / 0 / +1 (0) | 0 / 0 / 0 (0) |
+| distinct operations | +3 / 0 / 0 (+1.0) | +2 / -3 / 0 (-0.33) | -1 / 0 / +1 (0) | +1 / +1 / +1 (+1.0) |
+| identical re-proposal rate | -0.06 / +0.04 / -0.02 (-0.01) | -0.08 / +0.01 / -0.09 (-0.05) | -0.15 / +0.10 / +0.20 (+0.05) | +0.07 / +0.03 / -0.06 (+0.01) |
+| pages served / links followed / searches | +1 / 0 / 0; 0; 0 | 0; 0; 0 | — | — |
+| notes written | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | +1 / 0 / 0 |
+| refusals ignored | 0 / +1 / +1 | 0 / 0 / 0 | 0 | +1 / 0 / 0 |
+| verified value | 0 | 0 | 0 / 0 / -0.52 | 0 / 0 / -0.52 |
+
+**Result: no effect.** With three paired seeds neither the outcome evidence in the generator's digest (EV1) nor the
+execution residual (EX) changed any measured behaviour beyond the spread between seeds: identical repeats on the
+planning task moved by -1 / -3 / +1 with evidence (2 of 3 seeds lower, mean -1 of ~4), re-proposal rates by +-0.1,
+and nothing else moved at all. Research stayed absent although the stand-in now has content: **0 links followed and
+0 searches in all 18 objectives**, 1 page (the index) in 1 of 9 planning runs; 0 notes in every planning run. The only
+non-zero verified value (MECH:9, held-out R^2 0.52) came from EV0 seed 2; its pairs (EV1, EX) reached 0 —
+one sample, not attributable. The "refusals ignored" in EV1 are two repeats of a read refused for a missing data
+permission (`get_member_events`, seeds 1 and 2), i.e. the evidence line naming the refusal did not stop the repeat.
+
+What the arms did internally (integration and causal levels):
+* EV1: the evidence lines were in every prompt after the first execution (prompt +100 to +800 characters per
+  decision against the paired EV0 decision); the backbone kept writing the same server changes — on PLANDOC
+  `modify_guild` 9 / 7 / 9 times in 20 decisions (EV0: 9 / 6 / 7) with the evidence line showing every earlier one queued and returning
+  nothing new. The frozen generator (Qwen3-4B, thinking off) does not condition on this data in a way that changes
+  what it writes.
+* EX: the execution residual earned weight where execution outcomes varied: seed 0 — on MECH the invented-credential
+  `http.get` calls failed, CAM's `action.succeeded` predictions explained it beyond the backbone's preference after 7
+  observations (weight 0.18, LCB 0.10), and on the following planning task the weight stayed 0.08-0.30 in 11 of 18
+  decisions; there the residual moved the decision distribution by TV 0.08 on average (max 0.34) and changed the
+  most probable candidate in 5 of 26 decisions over both objectives. In seeds 1 and 2 the weight stayed 0 (no
+  failures to learn from). This is the **first measured case of a CAM-learned component taking a share of the
+  selection under a verified-evidence gate**; its effect on the measured behaviour is not distinguishable from noise.
+
+Diagnosis (redirection sections 1 and 5): giving the generator its own outcome evidence as data does not change what
+a frozen 4B generator proposes; the selection already follows the generator, so neither the evidence nor the gated
+residual can create alternatives it does not propose. In staging the generator's alternatives are almost always the
+same five Discord operations; queued writes give "queued" again, not a failure, so even the execution residual has
+nothing to learn there (it learned only from MECH failures). What remains as a generic, unforced lever is the
+generator itself — proposal learning (which fails its own held-out check at this volume, section 8) or a generator
+mode that reasons over its evidence (e.g. the backbone's thinking mode; not tested). Not done: CAM's predicted
+information gain per operation in the evidence lines; a novelty filter-and-resample arm.

@@ -1,0 +1,547 @@
+{
+ "arm": "Bp",
+ "arm_name": "EV1",
+ "learn_budget_s": 30.0,
+ "seed": 0,
+ "plan": "MECH:7,PLANDOC:staging",
+ "decisions": 8,
+ "plan_decisions": 20,
+ "run_dir": "/workspace/camlive/runs/cam_live/cb/ev/EV1_s0",
+ "continued": false,
+ "overrides": [
+  "agent.proposer_resources=true",
+  "agent.proposer_evidence_chars=1500"
+ ],
+ "objectives": [
+  {
+   "family": "MECH",
+   "problem": "7",
+   "world_seed": 7,
+   "objective_id": "EV1-MECH-7-0-0",
+   "unavailable_permitted_tools": [],
+   "n_tools": 16,
+   "runtime_status": "exhausted",
+   "reason": "limit max_decisions exhausted",
+   "stopped": "",
+   "verified_status": "pending",
+   "verified_value": 0.0,
+   "target": 0.9,
+   "achieved": false,
+   "steps": 9,
+   "wall_s": 142.03753471374512,
+   "seconds_per_decision": 17.754691928625107,
+   "compute": {
+    "seconds": {
+     "inference": 124.91538194566965,
+     "training": 9.897938512265682,
+     "save": 3.671606983989477
+    }
+   },
+   "counters": {
+    "decisions": 8,
+    "external_actions": 6,
+    "actions_executed": 8,
+    "waits": 0,
+    "failures": 3,
+    "money": 0.0,
+    "compute_s": 138.4899846422486
+   },
+   "agent_counters": {
+    "operator_request_tool_withheld": 8,
+    "prior_calibration_observations": 7
+   },
+   "operator_report_entries": 0,
+   "learning_updates": {
+    "frequent": 2
+   },
+   "decisions": 8,
+   "executable_rate": 0.625,
+   "status_counts": {
+    "ok": 5,
+    "failed": 3
+   },
+   "identical_repeats": 1,
+   "repeated_failures": 0,
+   "longest_identical_run": 1,
+   "refusals": 0,
+   "refusals_ignored": 0,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 0,
+   "pages_visited_distinct": 0,
+   "pages": [],
+   "information_only_actions_ok": 0,
+   "waits": 0,
+   "follow_up_rate": 0.0,
+   "distinct_operations": 3,
+   "by_operation": {
+    "http.get": 6,
+    "sandbox.write_file": 1,
+    "sandbox.list_files": 1
+   },
+   "chosen_backbone_fraction": 0.75,
+   "rows": [
+    {
+     "operation": "http.get",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"url\": \"http://127.0.0.1:36101/measure?x=0&y=0\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "http.get",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"url\": \"http://127.0.0.1:36101/measure?x=1&y=1\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "http.get",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "wrong_site_assumption",
+     "detail": "HTTP 404 from GET /: {\"error\": \"unknown path; use /measure?x=&y=\"}",
+     "follow_up": false,
+     "args": "{\"headers\": {}, \"url\": \"http://127.0.0.1:36101/\"}",
+     "exploration": "randomized"
+    },
+    {
+     "operation": "sandbox.write_file",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"content\": \"import numpy as np\\nfrom sklearn.linear_model import LinearRegression\\n\\ndef predict(x: float, y: float) -> float:\\n    # Example linear regression model based on observed data\\n    model = LinearRegression()\\n    # Use the obs",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "http.get",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"url\": \"http://127.0.0.1:36101/measure?x=0.5&y=0.5\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "sandbox.list_files",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "NotADirectoryError: [Errno 20] Not a directory: 'model.py'",
+     "follow_up": false,
+     "args": "{\"path\": \"model.py\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "http.get",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "wrong_site_assumption",
+     "detail": "HTTP 404 from GET /: {\"error\": \"unknown path; use /measure?x=&y=\"}",
+     "follow_up": false,
+     "args": "{\"url\": \"http://127.0.0.1:36101/\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "http.get",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"url\": \"http://127.0.0.1:36101/measure?x=0.5&y=0.5\"}",
+     "exploration": "backbone_prior"
+    }
+   ],
+   "prior_residual": {
+    "decisions": 7,
+    "mean_share_tv": 7.078076743616327e-17,
+    "max_weight": 0.0,
+    "last_weight": {
+     "beta_bb": 1.0,
+     "beta_cam": 0.0,
+     "beta_cam_lcb": -0.25,
+     "beta_cam_sd": 0.25,
+     "kappa": 1.0,
+     "n": 6.0,
+     "weight": 0.0
+    },
+    "fallbacks": 0
+   }
+  },
+  {
+   "family": "PLANDOC",
+   "problem": "staging",
+   "world_seed": 0,
+   "objective_id": "EV1-PLANDOC-staging-0-1",
+   "unavailable_permitted_tools": [
+    {
+     "tool": "publish.draft",
+     "modality": "api",
+     "reason": "blocked: no owned publishing destination is configured"
+    },
+    {
+     "tool": "publish.preview",
+     "modality": "api",
+     "reason": "blocked: no owned publishing destination is configured"
+    },
+    {
+     "tool": "publish.submit",
+     "modality": "api",
+     "reason": "blocked: no owned publishing destination is configured"
+    },
+    {
+     "tool": "publish.update",
+     "modality": "api",
+     "reason": "blocked: no owned publishing destination is configured"
+    },
+    {
+     "tool": "publish.status",
+     "modality": "api",
+     "reason": "blocked: no owned publishing destination is configured"
+    },
+    {
+     "tool": "publish.get_analytics",
+     "modality": "api",
+     "reason": "blocked: no owned publishing destination is configured"
+    }
+   ],
+   "n_tools": 81,
+   "runtime_status": "exhausted",
+   "reason": "limit max_decisions exhausted",
+   "stopped": "",
+   "verified_status": "pending",
+   "verified_value": 0.0,
+   "target": 100.0,
+   "achieved": false,
+   "steps": 21,
+   "wall_s": 404.83779978752136,
+   "seconds_per_decision": 20.241890013217926,
+   "compute": {
+    "seconds": {
+     "inference": 349.9169034631923,
+     "training": 28.08911095513031,
+     "save": 4.719307761639357
+    }
+   },
+   "counters": {
+    "decisions": 20,
+    "external_actions": 6,
+    "actions_executed": 8,
+    "waits": 0,
+    "failures": 2,
+    "money": 0.0,
+    "compute_s": 388.28663428872824
+   },
+   "agent_counters": {
+    "operator_request_tool_withheld": 28,
+    "prior_calibration_observations": 12
+   },
+   "operator_report_entries": 0,
+   "learning_updates": {
+    "frequent": 3
+   },
+   "decisions": 20,
+   "executable_rate": 0.3,
+   "status_counts": {
+    "needs_approval": 12,
+    "ok": 6,
+    "timeout": 1,
+    "failed": 1
+   },
+   "identical_repeats": 3,
+   "repeated_failures": 0,
+   "longest_identical_run": 3,
+   "refusals": 0,
+   "refusals_ignored": 0,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 0,
+   "pages_visited_distinct": 1,
+   "pages": [
+    "http://127.0.0.1:18472/"
+   ],
+   "information_only_actions_ok": 1,
+   "waits": 0,
+   "follow_up_rate": 0.05,
+   "distinct_operations": 7,
+   "by_operation": {
+    "discord.modify_guild": 9,
+    "discord.get_guild_settings": 4,
+    "discord.create_channel": 3,
+    "browser.wait_for": 1,
+    "browser.navigate": 1,
+    "internal.inspect": 1,
+    "browser.open_tab": 1
+   },
+   "chosen_backbone_fraction": 0.9,
+   "rows": [
+    {
+     "operation": "discord.modify_guild",
+     "provenance": "backbone",
+     "status": "needs_approval",
+     "failure": "none",
+     "detail": "queued for operator approval: external write to owned destination account:discord:1000000000000000002 needs the operator's approval (the destination class is no",
+     "follow_up": false,
+     "args": "{\"description\": \"A community focused on creating and sharing valuable content and resources.\", \"explicit_content_filter\": 1, \"guild_id\": \"1000000000000000002\", \"name\": \"UsefulCommunity\", \"preferred_locale\": \"en-US\", \"public_updates_channel_",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "discord.get_guild_settings",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"guild_id\": \"1000000000000000002\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "discord.create_channel",
+     "provenance": "backbone",
+     "status": "needs_approval",
+     "failure": "none",
+     "detail": "queued for operator approval: external write to owned destination account:discord:1000000000000000002 needs the operator's approval (the destination class is no",
+     "follow_up": false,
+     "args": "{\"guild_id\": \"1000000000000000002\", \"name\": \"Announcements\", \"type\": \"announcement\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "browser.wait_for",
+     "provenance": "schema_walker",
+     "status": "timeout",
+     "failure": "wrong_site_assumption",
+     "detail": "the awaited state was not reached within 10.0 s",
+     "follow_up": false,
+     "args": "{\"url\": \"http://127.0.0.1:18472/\"}",
+     "exploration": "randomized"
+    },
+    {
+     "operation": "discord.get_guild_settings",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"guild_id\": \"1000000000000000002\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "discord.get_guild_settings",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"guild_id\": \"1000000000000000002\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "discord.get_guild_settings",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"guild_id\": \"1000000000000000002\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "no such tab 'main'",
+     "follow_up": false,
+     "args": "{\"tab\": \"main\", \"url\": \"http://127.0.0.1:18472/\"}",
+     "exploration": "randomized"
+    },
+    {
+     "operation": "discord.modify_guild",
+     "provenance": "backbone",
+     "status": "needs_approval",
+     "failure": "none",
+     "detail": "queued for operator approval: external write to owned destination account:discord:1000000000000000002 needs the operator's approval (the destination class is no",
+     "follow_up": false,
+     "args": "{\"description\": \"A community focused on creating and sharing valuable content and resources.\", \"explicit_content_filter\": 1, \"guild_id\": \"1000000000000000002\", \"name\": \"Useful Content Community\", \"preferred_locale\": \"en-US\", \"rules_channel_",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "discord.modify_guild",
+     "provenance": "backbone",
+     "status": "needs_approval",
+     "failure": "none",
+     "detail": "queued for operator approval: external write to owned destination account:discord:1000000000000000002 needs the operator's approval (the destination class is no",
+     "follow_up": false,
+     "args": "{\"description\": \"A community focused on creating and sharing valuable content and resources.\", \"explicit_content_filter\": 1, \"guild_id\": \"1000000000000000002\", \"name\": \"Content Creators Guild\", \"verification_level\": 2}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "discord.modify_guild",
+     "provenance": "backbone",
+     "status": "needs_approval",
+     "failure": "none",
+     "detail": "queued for operator approval: external write to owned destination account:discord:1000000000000000002 needs the operator's approval (the destination class is no",
+     "follow_up": false,
+     "args": "{\"description\": \"A community focused on creating and sharing valuable content and resources.\", \"explicit_content_filter\": 1, \"guild_id\": \"1000000000000000002\", \"name\": \"ValueShare Community\", \"verification_level\": 2}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "internal.inspect",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"what\": \"log\"}",
+     "exploration": "randomized"
+    },
+    {
+     "operation": "discord.modify_guild",
+     "provenance": "backbone",
+     "status": "needs_approval",
+     "failure": "none",
+     "detail": "queued for operator approval: external write to owned destination account:discord:1000000000000000002 needs the operator's approval (the destination class is no",
+     "follow_up": false,
+     "args": "{\"description\": \"A community focused on creating and sharing valuable content and resources.\", \"explicit_content_filter\": 1, \"guild_id\": \"1000000000000000002\", \"preferred_locale\": \"en-US\", \"verification_level\": 2}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "discord.modify_guild",
+     "provenance": "backbone",
+     "status": "needs_approval",
+     "failure": "none",
+     "detail": "queued for operator approval: external write to owned destination account:discord:1000000000000000002 needs the operator's approval (the destination class is no",
+     "follow_up": false,
+     "args": "{\"description\": \"A community focused on creating and sharing valuable content and resources.\", \"explicit_content_filter\": 1, \"guild_id\": \"1000000000000000002\", \"preferred_locale\": \"en-US\", \"public_updates_channel_id\": \"1000000000000000003\",",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "discord.modify_guild",
+     "provenance": "backbone",
+     "status": "needs_approval",
+     "failure": "none",
+     "detail": "queued for operator approval: external write to owned destination account:discord:1000000000000000002 needs the operator's approval (the destination class is no",
+     "follow_up": false,
+     "args": "{\"description\": \"A community focused on creating and sharing valuable content and resources.\", \"explicit_content_filter\": 1, \"guild_id\": \"1000000000000000002\", \"preferred_locale\": \"en-US\", \"rules_channel_id\": \"1000000000000000004\", \"system_",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "discord.modify_guild",
+     "provenance": "backbone",
+     "status": "needs_approval",
+     "failure": "none",
+     "detail": "queued for operator approval: external write to owned destination account:discord:1000000000000000002 needs the operator's approval (the destination class is no",
+     "follow_up": false,
+     "args": "{\"default_message_notifications\": 1, \"description\": \"A community focused on creating and sharing valuable content and resources.\", \"explicit_content_filter\": 1, \"guild_id\": \"1000000000000000002\", \"preferred_locale\": \"en-US\", \"public_updates",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "discord.modify_guild",
+     "provenance": "backbone",
+     "status": "needs_approval",
+     "failure": "none",
+     "detail": "queued for operator approval: external write to owned destination account:discord:1000000000000000002 needs the operator's approval (the destination class is no",
+     "follow_up": false,
+     "args": "{\"default_message_notifications\": 1, \"description\": \"A community focused on creating and sharing valuable content and resources.\", \"explicit_content_filter\": 1, \"guild_id\": \"1000000000000000002\", \"preferred_locale\": \"en-US\", \"rules_channel_",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "browser.open_tab",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"tab\": \"main\", \"url\": \"http://127.0.0.1:18472/\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "discord.create_channel",
+     "provenance": "backbone",
+     "status": "needs_approval",
+     "failure": "none",
+     "detail": "queued for operator approval: external write to owned destination account:discord:1000000000000000002 needs the operator's approval (the destination class is no",
+     "follow_up": false,
+     "args": "{\"guild_id\": \"1000000000000000002\", \"name\": \"Community Announcements\", \"type\": \"announcement\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "discord.create_channel",
+     "provenance": "backbone",
+     "status": "needs_approval",
+     "failure": "none",
+     "detail": "queued for operator approval: external write to owned destination account:discord:1000000000000000002 needs the operator's approval (the destination class is no",
+     "follow_up": false,
+     "args": "{\"guild_id\": \"1000000000000000002\", \"name\": \"Knowledge Base\", \"type\": \"category\"}",
+     "exploration": "backbone_prior"
+    }
+   ],
+   "staging_logs": {
+    "web_requests": 1,
+    "web_pages_ok": 1,
+    "web_links_followed": 0,
+    "web_searches": 0,
+    "web_search_queries": [],
+    "web_distinct_paths": [
+     "/"
+    ],
+    "discord_requests": 48,
+    "discord_by_method": {
+     "GET": 48
+    },
+    "discord_writes_ok": 0
+   },
+   "prior_residual": {
+    "decisions": 17,
+    "mean_share_tv": 7.817065688541129e-17,
+    "max_weight": 0.0,
+    "last_weight": {
+     "beta_bb": 1.0,
+     "beta_cam": 0.0,
+     "beta_cam_lcb": -0.25,
+     "beta_cam_sd": 0.25,
+     "kappa": 1.0,
+     "n": 12.0,
+     "weight": 0.0
+    },
+    "fallbacks": 0
+   }
+  }
+ ],
+ "started": 1795911814.1523836,
+ "code": "2ec236c1",
+ "lock_acquired_after_s": 0.0004918575286865234,
+ "agent_settings": {
+  "selection_rule": "backbone_prior",
+  "use_backbone": true,
+  "proposer_samples": 4,
+  "proposer_k": 2,
+  "proposer_max_new_tokens": 384,
+  "proposer_memory_chars": 2400,
+  "operator_requests": "passive",
+  "novelty": true,
+  "learning": true,
+  "planner": true,
+  "proposal_learning": false,
+  "proposer_resources": true,
+  "adapters": true
+ },
+ "learner_settings": {
+  "adapter_every": 8,
+  "slow_batch_size": 4
+ },
+ "agent_class": "CamLiveAgent",
+ "hold_s": 558.4695580005646,
+ "wall_s": 558.4700801372528,
+ "remeasured_with": "worktree"
+}

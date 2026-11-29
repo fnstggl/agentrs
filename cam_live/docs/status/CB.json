@@ -1,6 +1,6 @@
 {
  "workstream": "CB",
- "summary": "Competent autonomous baseline and decision loop (operator redirection 2026-11-28b, critical path item 1). Diagnosis from CAM's live records: 97-102 of 120 live choices came from the schema walker; backbone-written candidates received 19-27 % of the probability; a scale-free standardisation of a ~0 goal value turned fitted noise into a stable preference (33 identical modify_guild). New loop (rule backbone_prior): the backbone's own preference over C_t is the prior policy, CAM's full learned score a residual with weight earned only by verified evidence (0 throughout the measured runs); hierarchical outcome novelty; operator requests out of the decision loop (passive report). Real-model A (frozen backbone direct) / B (HEAD) / Bp (CB loop) / C (B continued) on SW, MECH, CU and the staging planning task, one seed per round. See docs/CB.md.",
+ "summary": "Competent autonomous baseline and decision loop (operator redirection 2026-11-28b, critical path item 1). Diagnosis from CAM's live records: 97-102 of 120 live choices came from the schema walker; backbone-written candidates received 19-27 % of the probability; a scale-free standardisation of a ~0 goal value turned fitted noise into a stable preference (33 identical modify_guild). New loop (rule backbone_prior): the backbone's own preference over C_t is the prior policy, CAM's full learned score a residual with weight earned only by verified evidence (0 throughout the measured runs); hierarchical outcome novelty; operator requests out of the decision loop (passive report). Real-model A (frozen backbone direct) / B (HEAD) / Bp (CB loop) / C (B continued) on SW, MECH, CU and the staging planning task, one seed per round. See docs/CB.md. CB2: outcome evidence in the generator's digest and a gated execution residual measured on 3 paired seeds (MECH + staging planning with a content web): no measurable effect; no links followed or searches in any arm.",
  "requirements": {
   "REDIR-2-competent-baseline-measurement": {
    "state": "measured (one seed per round, real model)",
@@ -88,6 +88,38 @@
    "state": "measured",
    "evidence": "both arms continued over the same instances: SW 1 decision before and after, MECH 0 before and after, PLANWEB unchanged in kind; CAM residual weight 0",
    "still_fails": "no improvement from experience"
+  },
+  "CB2-1-outcome-evidence-for-the-generator": {
+   "state": "implemented (off by default), integrated, measured on paired seeds",
+   "files": [
+    "src/cam_live/agent.py (agent.proposer_evidence_chars, _evidence_digest)"
+   ],
+   "tests": [
+    "tests/integration/test_cb_loop.py::test_outcome_evidence_lines_report_what_the_agent_measured_and_are_off_by_default"
+   ],
+   "evidence": "3 paired seeds, MECH + PLANDOC: identical repeats PLANDOC -1/-3/+1 (mean -1 of ~4), re-proposal rate +-0.1, links/searches 0 in every arm; modify_guild 9/7/9 (EV1) vs 9/6/7 (EV0) per 20 decisions",
+   "still_fails": "no measurable effect: the frozen generator does not change what it proposes when shown its own outcome evidence"
+  },
+  "CB2-2-staging-web-with-content": {
+   "state": "implemented, measured",
+   "files": [
+    "src/cam_live/eval/competence.py (DOC_PAGES, doc_web_page, family PLANDOC)"
+   ],
+   "tests": [
+    "tests/predict/test_cb_prior.py::test_content_stand_in_links_pages_and_searches_without_objective_content"
+   ],
+   "evidence": "0 links followed and 0 searches in all 18 objectives; the index page once",
+   "still_fails": "no research behaviour emerged"
+  },
+  "CB2-4-residual-weight-gate": {
+   "state": "diagnosed; generic execution residual implemented behind agent.prior_exec_residual and measured as arm EX",
+   "evidence": "docs/CB.md section 9.2; docs/evidence/CB/verified_progress_evidence.json: in ~400 measured decisions the only non-zero verified progress values were the single solving decision of each SW objective; execution residual (EX): weight > 0 in seed 0 (MECH failures explained by CAM's action.succeeded prediction; weight up to 0.30, TV 0.08 mean, argmax changed in 5 of 26 decisions), 0 in seeds 1-2; no measurable behavioural effect",
+   "still_fails": "no staging objective of the suite supplies ~25 informative verified observations within ~30 decisions"
+  },
+  "CB2-3-paired-measurement": {
+   "state": "done (real model, 3 paired seeds, 3 arms, 18 objectives)",
+   "evidence": "docs/CB.md section 9.3; docs/evidence/CB/cb2_paired.json, table_cb2.md",
+   "still_fails": "3 seeds x <= 20 decisions: effects of the size measured are within the between-seed spread"
   }
  },
  "tests": {
@@ -447,5 +479,5 @@
    }
   }
  },
- "commit": "dc4a3481"
+ "commit": "5b918470"
 }
