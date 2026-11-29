@@ -163,6 +163,22 @@ Authority now grows with evidence from intermediate consequences, as designed; r
 within the noise of one seed (15 draws per objective). Fresh-weight arms (Cr2, Cr, C0) give the like-for-like
 contrast with B.
 
+**Cr2** (fresh weights - the like-for-like contrast with B; in-run head refresh, interactions, per-run readings):
+
+| objective | 0 | 1 | 2 | 3 | 4 | 5 | mean |
+|---|---|---|---|---|---|---|---|
+| W+ | 1.0 | 1.5 | 1.3 | 3.6 | 8.7 | 28.3 | |
+| KL budget / used | 0.10 / 0.00 | 0.15 / 0.06 | 0.21 / 0.13 | 0.38 / 0.21 | 0.87 / 0.36 | 1.00 / 0.35 | |
+| AUC p(ok) (fresh head) | 0.52 | 0.56 | 0.60 | 0.64 | 0.67 | 0.70 | |
+| realised quality Cr2 | 0.048 | 0.196 | 0.148 | 0.272 | 0.174 | 0.477 | 0.219 |
+| realised quality B | 0.117 | 0.237 | 0.215 | 0.141 | 0.000 | 0.083 | 0.132 |
+
+Verified units per objective 22.7 vs 15.8 (+6.8, t95 -10.8..+24.5), new results per decision 0.72 vs 0.58, refused
+0.20 vs 0.10 (more runs attempted under the rate limit); relevance validated: p(ok) x declared +0.59 +- 0.18,
+refused x declared -0.60 +- 0.21; own gain over pi0 +0.052 (t95 0.011..0.092). One seed: the anytime-valid paired
+test is open (e = 1.0 / 0.76). `la.interactions` and per-run readings are now the defaults; the powered paired
+test (B vs Cr2, world seeds 1-5, 36 paired objectives) is running (`<LA>/chain14.sh`).
+
 ## 5. Next
 
 * Experienced consequence head (EU's checkpoint, weights only, LL's `init_from`): C-experienced vs C-fresh vs

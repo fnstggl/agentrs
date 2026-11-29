@@ -843,7 +843,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     r.add_argument("--world-seed", type=int, default=0)
     r.add_argument("--objectives", type=int, default=3)
     r.add_argument("--decisions", type=int, default=15)
-    r.add_argument("--audit-every", type=int, default=5)
+    r.add_argument("--audit-every", type=int, default=1, help="executed runs between the verifier's signed readings "
+                   "of the objective metric (1 since Cwr2 / Cr2; never a per-run verified value)")
     r.add_argument("--cooldown-s", type=float, default=0.0, help="per-station rate limit (clock seconds; 0 = none)")
     r.add_argument("--k", type=int, default=8)
     r.add_argument("--root", required=True)

@@ -106,7 +106,8 @@ class TrustConfig:
     zero_point: str = "absolute"     # Q of an attributed family: "absolute" expected consequence (an action without a
                                      # goal-relevant outcome has 0) or "family" (relative to the family's mean)
     value_min_obs: int = 8           # decisions before an undeclared consequence's relevance can be validated
-    interactions: bool = False       # also test / use undeclared binary families times the declared prediction
+    interactions: bool = True        # also test / use undeclared binary families times the declared prediction
+                                     # (default since Cwr2 / Cr2: without it p(ok) never earned relevance)
     relevance_kappa: float = 2.0     # an undeclared family is relevant when its coefficient's +-kappa sd excludes 0
     digest: bool = False             # give the proposer CAM's reliable goal-relevant predictions as data lines
     digest_min_reliability: float = 0.3
