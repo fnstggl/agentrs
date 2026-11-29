@@ -192,12 +192,18 @@ def test_architecture_mismatch_is_refused_before_anything_is_loaded(source, tmp_
         assert ck.tensor_hash(_flat(a.model)) == before
     finally:
         a.close()
-    sig = {"backbone": {"name": "Qwen/Qwen3-4B"}, "d_sem": 7680, "heads": {"a": {"type": "X", "params": 3}}}
-    cur = {"backbone": {"name": "ornith-ai/Ornith-1.5-9B"}, "d_sem": 8192,
-           "heads": {"a": {"type": "X", "params": 3}, "b": {"type": "Y", "params": 1}}}
+    sig = {"backbone": {"name": "Qwen/Qwen3-4B"}, "d_sem": 7680, "heads": {"a": {"type": "X", "params": 3}},
+           "nn": {"gen_batch": 16}, "core": {"n_layers": 6}}
+    cur = {"backbone": {"name": "ornith-ai/Ornith-1.5-9B"}, "d_sem": 8192, "nn": {"gen_batch": 8, "new_opt": 1},
+           "core": {"n_layers": 6, "added": 0},
+           "heads": {"a": {"type": "X", "params": 5}, "b": {"type": "Y", "params": 1}}}
     problems, notes, heads = ck.warm_signature_check(sig, cur)
     assert heads == {"new": ["b"], "dropped": []} and any("new head b" in n for n in notes)
-    assert sorted(p.split(":")[0] for p in problems) == ["backbone.name", "d_sem"]
+    assert sorted(p.split(":")[0] for p in problems) == ["backbone.name", "d_sem"]     # only real incompatibilities
+    assert any(n.startswith("added setting nn.new_opt") for n in notes)              # additions are noted
+    assert any(n.startswith("added setting core.added") for n in notes)
+    assert any(n.startswith("changed setting nn.gen_batch") for n in notes) and any("head a changed" in n for n in notes)
+    assert ck.warm_signature_check({"heads": {"a": {"type": "X"}}}, {"heads": {"a": {"type": "Z"}}})[0]
     src = ck.WarmSource("/x", "checkpoint", "ckpt_1", "", sig)
     assert "migration, not a warm start" in ck.warm_mismatch_message(src, problems)
     assert ck.warm_signature_check(sig, cur, allow=("backbone.", "d_sem"))[0] == []
@@ -218,6 +224,14 @@ def test_staged_copy_and_the_learner_process_apply_the_warm_start(source, tmp_pa
     assert os.path.isfile(run / "init" / "weights" / "weights.safetensors")
     assert not os.path.exists(run / "init" / "weights" / "aux.pt")      # weights only: nothing else is copied
     assert json.load(open(run / "init" / "source.json"))["path"] == source["path"]
+    from cam_live.runtime.cli import _warm_check                       # what --preflight-only reports (no copy)
+    chk = _warm_check(argparse.Namespace(init_from=source["path"], init_mode="lifetime", init_allow=[]), cfg)
+    assert chk["ok"] and chk["checkpoint_id"] == "ckpt_00000004" and chk["verified"]
+    assert _warm_check(argparse.Namespace(init_from=str(run / "init" / "weights"), init_mode="lifetime",
+                                          init_allow=[]), cfg) == 3      # lifetime needs a complete checkpoint
+    other = agent_config()
+    other.backbone.name = "ornith-ai/Ornith-1.5-9B"
+    assert _warm_check(argparse.Namespace(init_from=source["path"], init_mode="weights", init_allow=[]), other) == 3
     with pytest.raises(ck.WarmStartError):
         ck.stage_warm_source(source["path"], str(run), "weights")       # once per run
     with open(run / "run.json", "w") as f:
@@ -249,3 +263,41 @@ def test_staged_copy_and_the_learner_process_apply_the_warm_start(source, tmp_pa
     open(st / "state.json", "w").write("{}")
     assert _stage_warm_start(argparse.Namespace(init_from=source["path"], init_mode="lifetime", init_allow=[]),
                              cfg, str(st), False) == 3
+
+
+def test_a_superset_architecture_continues_the_lifetime(source, tmp_path):
+    """Code improvements add heads / modules (EU's consequence and horizon heads, here): every pre-existing tensor
+    loads, the added ones keep their fresh initial values, both are recorded; nothing is refused."""
+    def grown(path):
+        clock = SimClock()
+        cfg = agent_config(0, use_backbone=False, planner=False)
+        cfg.sections["consequence"] = {"enabled": True, "exec_source": True, "record_cut": 3}
+        cfg.sections["horizon"] = {"enabled": True}
+        world = LabWorld(lab_config(3), clock)
+        a = CamLiveAgent(cfg, str(path), clock=clock)
+        a.attach_verifier(LabVerifier(world))
+        a.set_objective(lab_task(world, "obj_grown"))
+        return a, world, clock
+    fresh, _, _ = grown(tmp_path / "fresh")
+    try:
+        for mode in ("weights", "lifetime"):
+            a, world, clock = grown(tmp_path / mode)
+            try:
+                rep = a.init_from(source["path"], mode)
+                got, ff = _flat(a.model), _flat(fresh.model)
+                added = sorted(set(got) - set(source["weights"]))
+                assert added and all(n.startswith(("heads.predict_consequence.", "heads.predict_horizon."))
+                                     for n in added)
+                assert sorted(rep["weights"]["new"]) == added and rep["weights"]["dropped"] == []
+                assert all(torch.equal(got[n], ff[n]) for n in added)             # fresh initial values
+                assert all(torch.equal(got[n], t) for n, t in source["weights"].items()
+                           if mode == "lifetime" or n not in LIFE_BUFFERS)          # every pre-existing tensor
+                tens = a.init_provenance["tensors"]
+                assert tens["loaded"] == len(source["weights"]) and "heads.predict_consequence.inp" in \
+                    tens["initialised_fresh"]
+                assert any("new head predict_consequence" in n for n in a.init_provenance["signature_notes"])
+                drive(a, world, clock, LabVerifier(world), DriverState(), 2)
+            finally:
+                a.close()
+    finally:
+        fresh.close()

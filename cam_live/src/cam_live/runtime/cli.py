@@ -399,8 +399,13 @@ def cmd_run(a: argparse.Namespace) -> int:
     mode = raw.get("mode", "staging")
     rep = _preflight.preflight(a.task, cfg, with_doctor=not a.no_doctor, accept_risks=_accepted_risks(a))
     if a.preflight_only:
-        _out(rep, a.json, _preflight.render(rep))
-        return 0 if (rep["live"]["ready"] if mode == "live" else rep["staging"]["ready"]) else 3
+        warm_ok = True
+        if a.init_from or a.init_mode:                 # LL: the warm start is checked too (nothing is copied)
+            w = _warm_check(a, cfg)
+            warm_ok = not isinstance(w, int)
+            rep["warm_start"] = w if warm_ok else {"ok": False, "exit": w}
+        _out(rep, a.json, _preflight.render(rep) + (f"\nwarm start: {rep['warm_start']}" if "warm_start" in rep else ""))
+        return 0 if warm_ok and (rep["live"]["ready"] if mode == "live" else rep["staging"]["ready"]) else 3
     try:
         task = load_task(a.task, for_run=True)
     except TaskValidationError as e:
@@ -489,28 +494,48 @@ def cmd_run(a: argparse.Namespace) -> int:
     return 0
 
 
+def _warm_check(a: argparse.Namespace, cfg: CamLiveConfig) -> Any:
+    """LL: the warm-start source of ``--init-from`` resolves, verifies (every file's sha256) and was trained with this
+    configuration's backbone (the complete signature is compared when the learner builds its model). Returns a
+    summary, or an exit code after printing why not."""
+    from ..credit.checkpoint import WARM_MODES, WarmStartError, resolve_warm_source, warm_mismatch_message
+    if not a.init_from or a.init_mode not in WARM_MODES:
+        print(f"cam-live run: --init-from needs --init-mode ({' | '.join(WARM_MODES)}) and vice versa", file=sys.stderr)
+        return 2
+    try:
+        src = resolve_warm_source(a.init_from)
+    except WarmStartError as e:
+        print(f"cam-live run: {e}", file=sys.stderr)
+        return 3
+    if a.init_mode == "lifetime" and src.kind != "checkpoint":
+        print(f"cam-live run: --init-mode lifetime needs a complete checkpoint; {src.path} is a weights-only export",
+              file=sys.stderr)
+        return 3
+    sb = (src.arch_signature.get("backbone") or {}).get("name")
+    if sb and sb != cfg.backbone.name and not any(x.startswith("backbone") for x in a.init_allow):
+        print(warm_mismatch_message(src, [f"backbone.name: {sb!r} -> {cfg.backbone.name!r}"]), file=sys.stderr)
+        return 3
+    return {"ok": True, "path": src.path, "kind": src.kind, "checkpoint_id": src.checkpoint_id, "mode": a.init_mode,
+            "source_run": src.source_run, "backbone": sb, "verified": True}
+
+
 def _stage_warm_start(a: argparse.Namespace, cfg: CamLiveConfig, run_dir: str, separated: bool) -> Any:
     """LL: ``--init-from`` / ``--init-mode``: verify the source, refuse a backbone it was not trained with, and make the
     run's private copy (``<run>/init``; the original is only read). Returns the provenance for run.json, or an exit
     code."""
-    from ..credit.checkpoint import (WARM_MODES, WarmStartError, resolve_warm_source, stage_warm_source,
-                                     warm_mismatch_message)
-    if not a.init_from or a.init_mode not in WARM_MODES:
-        print(f"cam-live run: --init-from needs --init-mode ({' | '.join(WARM_MODES)}) and vice versa", file=sys.stderr)
-        return 2
+    from ..credit.checkpoint import WarmStartError, stage_warm_source
     if os.path.exists(os.path.join(run_dir, RunFiles.STATE)):
         print(f"cam-live run: REFUSED — {run_dir} already holds a run; a warm start begins a new run "
               "(use a new --run-dir)", file=sys.stderr)
         return 3
+    chk = _warm_check(a, cfg)
+    if isinstance(chk, int):
+        return chk
     try:
-        src = resolve_warm_source(a.init_from)
-        sb = (src.arch_signature.get("backbone") or {}).get("name")
-        if sb and sb != cfg.backbone.name and not any(x.startswith("backbone") for x in a.init_allow):
-            print(warm_mismatch_message(src, [f"backbone.name: {sb!r} -> {cfg.backbone.name!r}"]), file=sys.stderr)
-            return 3
+        src_path = chk["path"]
         from ..harness import uid_of
         os.makedirs(run_dir, exist_ok=True)
-        prov = stage_warm_source(src.path, run_dir, a.init_mode, owner_uid=uid_of("learner") if separated else None)
+        prov = stage_warm_source(src_path, run_dir, a.init_mode, owner_uid=uid_of("learner") if separated else None)
     except WarmStartError as e:
         print(f"cam-live run: {e}", file=sys.stderr)
         return 3

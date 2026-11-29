@@ -31,6 +31,7 @@ Guarantees:
 """
 from __future__ import annotations
 
+import collections
 import hashlib
 import json
 import math
@@ -1397,13 +1398,29 @@ def _flat(d: Any, prefix: str = "") -> Dict[str, Any]:
     return {prefix[:-1]: d}
 
 
+#: signature entries whose *changed* value is a real incompatibility (the acquired weights would mean something else):
+#: the backbone's identity and layout, the semantic width, the experiential core. A value present only in the current
+#: signature is an addition (a new option) and is noted, not refused. Any tensor whose shape changed is refused too.
+WARM_GUARDED = ("backbone.name", "backbone.revision", "backbone.hidden", "backbone.n_layers", "backbone.vocab",
+                "backbone.d_sem", "backbone.pretrained", "backbone.tap_layer_ids", "backbone.bridge.layer_ids",
+                "backbone_config.name", "backbone_config.revision", "d_sem", "core.")
+
+
+def _guarded(path: str) -> bool:
+    return any(path == g or (g.endswith(".") and path.startswith(g)) for g in WARM_GUARDED)
+
+
 def warm_signature_check(saved: Dict[str, Any], current: Dict[str, Any], *, allow: Sequence[str] = ()
                          ) -> Tuple[List[str], List[str], Dict[str, List[str]]]:
     """Compare the source's architecture signature with the model's. Returns (problems, notes, heads) where
-    ``heads`` = {"new": heads only in the model, "dropped": heads only in the source}. A head added since the source
-    was written starts from its initial values and a head the model no longer has is dropped (both noted); any
-    other difference — backbone identity or layout, d_sem, core / nn configuration, encodings, a changed head — is a
-    problem unless its dotted path starts with one of ``allow``."""
+    ``heads`` = {"new": heads only in the model, "dropped": heads only in the source}.
+
+    The lifetime survives architecture additions: added heads, modules and options are noted (their tensors start
+    from their initial values), removed heads are noted (their tensors are dropped), other changed settings are
+    noted. A problem (refused) is only a real incompatibility: a changed value of a :data:`WARM_GUARDED` entry (another
+    backbone or backbone layout, another d_sem, another core) or an existing head that is now another module type;
+    tensor shapes are checked separately (:func:`warm_load_weights`). ``allow``: dotted paths whose difference is
+    accepted anyway (noted)."""
     s, c = _jsonish(saved or {}), _jsonish(current or {})
     sh, ch = dict(s.pop("heads", {}) or {}), dict(c.pop("heads", {}) or {})
     heads = {"new": sorted(set(ch) - set(sh)), "dropped": sorted(set(sh) - set(ch))}
@@ -1411,16 +1428,24 @@ def warm_signature_check(saved: Dict[str, Any], current: Dict[str, Any], *, allo
             [f"head {h} of the source is not in this model: its tensors are dropped" for h in heads["dropped"]]
     problems = []
     for h in sorted(set(sh) & set(ch)):
-        if sh[h] != ch[h]:
-            problems.append(f"heads.{h}: {sh[h]} -> {ch[h]}")
+        if (sh[h] or {}).get("type") != (ch[h] or {}).get("type"):
+            problems.append(f"heads.{h}.type: {sh[h].get('type')!r} -> {ch[h].get('type')!r}")
+        elif sh[h] != ch[h]:
+            notes.append(f"head {h} changed {sh[h]} -> {ch[h]}: matching tensors load, added ones start fresh")
     fs, fc = _flat(s), _flat(c)
     for k in sorted(set(fs) | set(fc)):
-        if fs.get(k, "<absent>") != fc.get(k, "<absent>"):
-            problems.append(f"{k}: {fs.get(k, '<absent>')!r} -> {fc.get(k, '<absent>')!r}")
+        a, b = fs.get(k, "<absent>"), fc.get(k, "<absent>")
+        if a == b:
+            continue
+        d = f"{k}: {a!r} -> {b!r}"
+        if _guarded(k) and a != "<absent>":
+            problems.append(d)
+        else:
+            notes.append(("added setting " if a == "<absent>" else "changed setting ") + d)
     if allow:
         kept = []
         for p in problems:
-            if any(p.startswith(a) for a in allow):
+            if any(p.startswith(x) for x in allow):
                 notes.append("allowed difference " + p)
             else:
                 kept.append(p)
@@ -1438,8 +1463,9 @@ def warm_mismatch_message(src: WarmSource, problems: Sequence[str]) -> str:
         lines.append(f"The acquired weights belong to backbone {sb.get('name', '?')} (d_sem {src.arch_signature.get('d_sem')}); "
                      "backbone-specific weights (semantic adapters, latent bridge, the core's semantic input) do not "
                      "transfer unchanged to another backbone. That needs a migration, not a warm start.")
-    lines.append("Nothing was loaded. Use the configuration the source was trained with, or name the differences that "
-                 "are known to be harmless with --init-allow (dotted signature paths).")
+    lines.append("Nothing was loaded. Added heads, modules and settings are accepted (they start fresh); refused are "
+                 "only another backbone / layout / d_sem / core or a changed tensor shape. Use the configuration the "
+                 "source was trained with, or name a difference known to be harmless with --init-allow (dotted path).")
     return "\n".join(lines)
 
 
@@ -1447,26 +1473,31 @@ def _under(name: str, heads: Sequence[str]) -> bool:
     return any(name.startswith(f"heads.{h}.") for h in heads)
 
 
-def warm_load_weights(model: nn.Module, weights: Dict[str, Dict[str, Tensor]], heads: Dict[str, List[str]]
-                      ) -> LoadReport:
-    """Load the source's tensors into ``model``. Checked completely before anything is copied: a tensor of a
-    different shape, a model tensor the source lacks or a source tensor the model lacks refuses the warm start,
-    except the tensors of heads added to (``heads["new"]``) or removed from (``heads["dropped"]``) the model."""
+def warm_load_weights(model: nn.Module, weights: Dict[str, Dict[str, Tensor]],
+                      heads: Optional[Dict[str, List[str]]] = None) -> LoadReport:
+    """Load the source's tensors into ``model`` by name. Checked completely before anything is copied: a tensor whose
+    shape differs between the source and the model refuses the warm start (named). Model tensors the source lacks
+    (added modules) keep their fresh initial values (``LoadReport.missing``); source tensors the model lacks (removed
+    modules) are dropped (``LoadReport.unexpected``); both are recorded by the caller."""
     flat = {n: t for d in weights.values() for n, t in d.items()}
     target = {n: p for n, p in model.named_parameters() if p.requires_grad}
     persistent = set(model.state_dict().keys())
     target.update({n: b for n, b in model.named_buffers() if n in persistent and BUFFER_GROUP in weights})
     bad = [f"{n}: shape {tuple(t.shape)} in the source, {tuple(target[n].shape)} in the model"
            for n, t in flat.items() if n in target and tuple(target[n].shape) != tuple(t.shape)]
-    bad += [f"{n}: not in the source" for n in sorted(target) if n not in flat and not _under(n, heads["new"])]
-    bad += [f"{n}: not in the model" for n in sorted(flat) if n not in target and not _under(n, heads["dropped"])]
     if bad:
-        raise WarmStartMismatch("warm start REFUSED: the source's tensors do not fit the model:\n  - " +
+        raise WarmStartMismatch("warm start REFUSED: existing tensors changed shape (nothing was loaded):\n  - " +
                                 "\n  - ".join(bad[:12]) + (f"\n  ... and {len(bad) - 12} more" if len(bad) > 12 else ""),
                                 bad)
     with warnings.catch_warnings():
-        warnings.simplefilter("ignore")                    # new / dropped heads are reported by the caller
+        warnings.simplefilter("ignore")                    # added / removed modules are recorded by the caller
         return load_weights(model, weights, strict=False)
+
+
+def module_prefixes(names: Sequence[str], depth: int = 3) -> Dict[str, int]:
+    """Tensor names grouped by their first ``depth`` dotted components (a compact record of added / dropped modules)."""
+    out: Dict[str, int] = collections.Counter(".".join(n.split(".")[:depth]) for n in names)
+    return dict(sorted(out.items()))
 
 
 def overlay(fresh: Dict[str, Any], saved: Optional[Dict[str, Any]], keys: Sequence[str]) -> Dict[str, Any]:

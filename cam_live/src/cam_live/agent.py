@@ -3313,8 +3313,8 @@ class CamLiveAgent:
         _generator_states_to_cpu(st.aux_state)     # generator byte states mapped to the GPU (as in load)
         rep: Dict[str, Any] = {"mode": mode, "source": src.path, "checkpoint_id": src.checkpoint_id,
                                "signature_notes": notes}
-        w = warm_load_weights(self.model, st.weights, heads)
-        rep["weights"] = {"loaded": len(w.loaded), "new": w.missing, "dropped": w.unexpected}
+        w = warm_load_weights(self.model, st.weights)
+        rep["weights"] = {"loaded": len(w.loaded), "new": w.missing, "dropped": w.unexpected}   # new: fresh init
         if hasattr(self.model, "mark_adapters_updated"):
             self.model.mark_adapters_updated()
         from .reward.selfgoals import GoalFreeBudget, GoalFreeMode
@@ -3407,14 +3407,18 @@ class CamLiveAgent:
                 for pn, s0 in saved.items():
                     for k, v in s0.items():
                         if isinstance(v, torch.Tensor):
-                            w = (now.get(pn) or {}).get(k)
-                            if isinstance(w, torch.Tensor) and torch.equal(w, v.detach().cpu()):
+                            cur_v = (now.get(pn) or {}).get(k)
+                            if isinstance(cur_v, torch.Tensor) and torch.equal(cur_v, v.detach().cpu()):
                                 n_eq += 1
                             else:
                                 bad.append(f"{name}:{pn}:{k}")
             rep["optimizer_tensors_at_start"] = {"equal": n_eq, "differ": bad[:20], "n_differ": len(bad)}
         restore_rng(rng0)
-        self.init_provenance = warm_provenance(src, mode, applied_at=float(self.clock.now()))
+        from .credit.checkpoint import module_prefixes
+        self.init_provenance = warm_provenance(
+            src, mode, applied_at=float(self.clock.now()), signature_notes=notes[:40],
+            tensors={"loaded": len(w.loaded), "initialised_fresh": module_prefixes(w.missing),
+                     "dropped": module_prefixes(w.unexpected)})
         self.init_provenance.pop("contents", None)
         rep["provenance"] = self.init_provenance
         self.restore_report = {"init_from": rep}
