@@ -121,7 +121,12 @@ class RuntimeConfig:
     min_cycle_interval_s: float = 0.0    # pause between cycles whose decision did not execute successfully
     pending_retry_s: float = 300.0       # re-ask for an outcome the environment says is not available yet
     error_backoff_s: float = 30.0
-    max_consecutive_errors: int = 5      # service or learner errors in a row before the run pauses itself
+    max_consecutive_errors: int = 5      # service or learner errors in a row before the run backs off (it never
+                                         # pauses itself: zero human intervention, operator directive 2026-11-29)
+    max_error_backoff_s: float = 1800.0  # longest back-off of an error streak (doubling from error_backoff_s)
+    retry_failed_decision_s: float = 60.0   # a decision cycle that produced nothing (no candidate, a learner error)
+                                         # is retried after this, doubling up to max_error_backoff_s, even when no
+                                         # event or outcome arrives: the run never idles waiting for anyone
     journal_every: int = 200             # cycles between journal regenerations (always at pause / finish / stop) ...
     journal_min_interval_s: float = 600.0   # ... and not more often than this (clock seconds): it re-reads the logs
     fsync: bool = True                   # False keeps atomic renames but skips fsync (fast tests; never for live runs)
@@ -1957,8 +1962,17 @@ class LiveRuntime:
                 rep["slept"] = self.sleeper.sleep_until(None, self._interrupted)
             return rep
         if self._consecutive_errors >= self.cfg.max_consecutive_errors:
-            self._pause(f"paused after {self._consecutive_errors} consecutive errors; last: "
-                        f"{(self._errors[-1] if self._errors else {}).get('error', '')}")
+            # zero human intervention: an error streak backs off and the run goes on -- it never pauses itself
+            # waiting for an operator's resume
+            self._error_streaks = getattr(self, "_error_streaks", 0) + 1
+            wait_s = min(self.cfg.error_backoff_s * (2 ** (self._error_streaks - 1)), self.cfg.max_error_backoff_s)
+            self.log.event("error_backoff", {"consecutive_errors": self._consecutive_errors, "backoff_s": wait_s,
+                                             "last": (self._errors[-1] if self._errors else {}).get("error", "")[:300]},
+                           consequential=True)
+            self._consecutive_errors = 0
+            self._set_activity("backoff", f"{wait_s:g} s after an error streak")
+            self._save_state()
+            rep["slept"] = self.sleeper.sleep_until(self.clock.now() + wait_s, self._interrupted)
             rep["status"] = self.status
             return rep
 
@@ -2051,11 +2065,15 @@ class LiveRuntime:
         self.log.event("beliefs_updated", {"learner_report": beliefs if isinstance(beliefs, dict) else
                                            {"value": str(beliefs)[:500]}})
         acted = False
+        self._decision_failed_now = False
         if not terminal and not exhausted and not settling:
             try:
                 acted = self._process_approvals()
                 if not self._exhausted() and not self._policy_stopped():
-                    acted = self._decide_and_act() or acted                        # steps 6-12
+                    decided = self._decide_and_act()                               # steps 6-12
+                    self._failed_decisions = 0 if decided else getattr(self, "_failed_decisions", 0) + 1
+                    self._decision_failed_now = not decided
+                    acted = decided or acted
             except Exception as e:  # noqa: BLE001
                 self._note_error("runtime", "decide_and_act", e)
         rep["acted"] = acted
@@ -2115,6 +2133,13 @@ class LiveRuntime:
             return rep
         if self._waiting is None:
             nw = _finite(self._agent_try("next_wake"))
+            k = getattr(self, "_failed_decisions", 0)
+            if not acted and k > 0 and getattr(self, "_decision_failed_now", False):
+                # the cycle produced no decision (no candidate, a learner error): try again after a bounded back-off
+                # instead of waiting for an event that may never come
+                retry = self.clock.now() + min(self.cfg.retry_failed_decision_s * (2 ** (k - 1)),
+                                               self.cfg.max_error_backoff_s)
+                nw = retry if nw is None else min(nw, retry)
             self._agent_wake_at = nw
         self._sleep(rep)
         return rep

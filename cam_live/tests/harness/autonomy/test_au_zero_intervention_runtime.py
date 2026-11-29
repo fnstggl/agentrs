@@ -103,3 +103,34 @@ def test_runtime_runs_n_decisions_with_no_operator_and_never_blocks(tmp_path, en
         env.close()
         svc.close()
         sites.stop()
+
+
+def test_a_failed_decision_cycle_is_retried_and_an_error_streak_never_pauses(tmp_path):
+    """Found by the AU5 staging demonstration: after one learner error (CUDA out of memory in propose) the runtime
+    found no candidate, slept until the next poll and then for ever (no event, no outcome on a blank server). A
+    failed decision cycle is now retried after a bounded back-off, and an error streak backs off instead of
+    pausing the run for an operator's resume."""
+    sys.path.insert(0, os.path.normpath(os.path.join(HERE, "..", "..", "runtime")))
+    from rt_helpers import make_lab
+    from cam_live.diagnostics.world import LabConfig
+    from cam_live.runtime.loop import RuntimeConfig
+    lab = make_lab(str(tmp_path / "run"), lab_cfg=LabConfig(seed=3, target=10000),
+                   rt_cfg=RuntimeConfig(fsync=False, evidence_poll_s=900.0, retry_failed_decision_s=60.0))
+    real = lab.agent.propose
+    fails = {"n": 7}                                        # more than max_consecutive_errors in a row
+
+    def flaky(tools, k):
+        if fails["n"] > 0:
+            fails["n"] -= 1
+            raise RuntimeError("CUDA out of memory (simulated)")
+        return real(tools, k)
+    lab.agent.propose = flaky
+    statuses = []
+    for _ in range(80):
+        lab.rt.step()
+        statuses.append(lab.rt.status)
+        if lab.rt.counters["decisions"] >= 3:
+            break
+    assert "paused" not in statuses and lab.rt.status == "running", statuses[-5:]
+    assert lab.rt.counters["decisions"] >= 3                # it went on deciding without any event or operator
+    assert fails["n"] == 0
