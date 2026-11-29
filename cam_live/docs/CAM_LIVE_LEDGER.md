@@ -371,3 +371,21 @@ made the New default moving forward." Commits `566917f4` (configs, launcher, doc
   `PYTHONPATH=cam_live/src .venv_ornith/bin/python -m cam_live.runtime.cli …`. The Backbone and Interpreter rows of
   the Locations table above are superseded by this entry.
 - Live attempt 6 runs from its frozen code snapshot and is not affected.
+
+### 2026-11-29 ~20:55 UTC — process restart recovered; live attempt 6 ended; attempt 7 started
+
+The Claude Code process restarted, and every workstream's background jobs died:
+- LC's main chain stopped at 19:34;
+- XA's last outputs are from 20:10;
+- LA's guard-pair scoring never ran;
+- BK's waiter died.
+The live run's services survived: they are detached processes.
+
+M resumed XA, LC, LA and BK from their transcripts, with their on-disk state and revised deadlines.
+
+Live attempt 6 reached the task's compute budget at 20:20. M stopped it with a learner checkpoint at 20:51. The
+evidence README has its outcome: a self-chosen coding-challenge niche, a planned site never built, a
+`sandbox.list_files` loop, and zero learned influence.
+
+Attempt 7 (`discord-100-planning-20261129T205254Z`) continues the lifetime from attempt 6's `ckpt_00000061`, with
+the same snapshot and configuration.

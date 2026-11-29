@@ -64,3 +64,39 @@ Setup:
 
 Lifetime mode carries weights, optimizer states, calibration and retention replay. CAM's experience store and notes
 from attempt 5 are not carried: CAM sees the server as attempt 5 left it.
+
+### Attempt 6 outcome (stopped 20:51 UTC; ended its decisions at 20:20)
+
+Files: `attempt6_plan_report.md`, `attempt6_plan_report.json.gz`.
+
+The run reached the task's compute budget (`compute_s` 7200, used 7216) at 20:20 UTC. M stopped it with a learner
+checkpoint (`ckpt_00000061`).
+
+Counts:
+- 53 decisions: 52 executed, 1 refused.
+- 19 external actions.
+- 0 operator requests, no money spent.
+- 6 notes.
+
+The browser worked: 14 navigations, 3 clicks, 1 read, 1 inspect, all on CAM's own initiative.
+
+What CAM did:
+- Searched DuckDuckGo and Bing for community niches and free hosting (Netlify Drop, GitHub Pages docs).
+- Chose a new niche itself, a "Daily Coding Challenge Community".
+- Planned its first experiment: E1, a free daily-challenge site.
+- Never wrote a file. It looped instead: 16 `sandbox.list_files` calls, mostly on unchanged directories, and 7
+  `internal.inspect` calls of its own notes and actions.
+
+Influence of acquired intelligence: KL ≤ 2.2e-5 nats, and 0 of 53 choices would change even with unshrunk values.
+`membership.confirmed` stayed unvalidated.
+
+The repetition is a live case where the consequence head's `p_new` (a repeated listing returns nothing new)
+carries the needed distinction, and the selection rule does not use it.
+
+## Attempt 7: `discord-100-planning-20261129T205254Z`
+
+Started 20:53 UTC. It continues CAM's lifetime:
+- lifetime warm start from attempt 6's final `ckpt_00000061`;
+- the same code snapshot `code_2865f19` and `configs/ornith_live6.yaml`, which resolves identically to the new
+  default `configs/cam_live.yaml`;
+- a 4-hour authorization window.
