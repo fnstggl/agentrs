@@ -1,0 +1,2880 @@
+{
+ "arch_signature": {
+  "backbone": {
+   "bridge": {
+    "dim": 128,
+    "layer_ids": [
+     0,
+     7,
+     14,
+     21,
+     28,
+     35
+    ],
+    "tokens": 8
+   },
+   "d_sem": 7680,
+   "dtype": "bfloat16",
+   "hidden": 2560,
+   "lora": {
+    "alpha": 32.0,
+    "layers": "all",
+    "modules": 72,
+    "rank": 32,
+    "targets": [
+     "q_proj",
+     "v_proj"
+    ]
+   },
+   "max_prompt_tokens": 8192,
+   "max_text_tokens": 384,
+   "n_layers": 36,
+   "name": "Qwen/Qwen3-4B",
+   "pretrained": true,
+   "revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+   "tap_layer_ids": [
+    17,
+    26,
+    35
+   ],
+   "vocab": 151936
+  },
+  "backbone_config": {
+   "bridge_tokens": 8,
+   "dtype": "bfloat16",
+   "lora_alpha": 32.0,
+   "lora_layers": "all",
+   "lora_rank": 32,
+   "lora_targets": [
+    "q_proj",
+    "v_proj"
+   ],
+   "max_text_tokens": 384,
+   "name": "Qwen/Qwen3-4B",
+   "revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+   "tap_layers": [
+    0.5,
+    0.75,
+    1.0
+   ],
+   "tiny_d": 64,
+   "tiny_layers": 2,
+   "tiny_vocab": 512
+  },
+  "contract_version": "1.1.0",
+  "core": {
+   "d_ff": 1024,
+   "d_model": 768,
+   "dropout": 0.0,
+   "max_context": 256,
+   "max_values": 4,
+   "n_features": 128,
+   "n_heads": 12,
+   "n_layers": 6,
+   "n_slots": 8
+  },
+  "d_sem": 7680,
+  "encoding_version": 2,
+  "heads": {
+   "credit_cocoa": {
+    "group": "heads",
+    "params": 925696,
+    "type": "HindsightModel"
+   },
+   "credit_rudder": {
+    "group": "heads",
+    "params": 559361,
+    "type": "ReturnDecomposer"
+   },
+   "predict_content": {
+    "group": "heads",
+    "params": 284448,
+    "type": "ContentHead"
+   },
+   "predict_downstream": {
+    "group": "heads",
+    "params": 84195,
+    "type": "DownstreamValueEstimator"
+   },
+   "predict_evaluator": {
+    "group": "heads",
+    "params": 783192,
+    "type": "GoalEvaluator"
+   },
+   "predict_policy": {
+    "group": "heads",
+    "params": 702339,
+    "type": "CandidatePolicy"
+   },
+   "predict_transition": {
+    "group": "heads",
+    "params": 1977600,
+    "type": "LatentTransition"
+   },
+   "predict_world": {
+    "group": "heads",
+    "params": 1022954,
+    "type": "WorldHeads"
+   },
+   "reward": {
+    "group": "reward",
+    "params": 949121,
+    "type": "IntrinsicReward"
+   }
+  },
+  "max_arguments": 16,
+  "nn": {
+   "bridge_dim": 128,
+   "bridge_heads": 4,
+   "bridge_layers": 6,
+   "embed_batch_tokens": 1024,
+   "embed_grad_batch_tokens": 16384,
+   "fast_change_h": 12.0,
+   "fast_forgetting": 0.999,
+   "fast_noise": 0.5,
+   "fast_noise_mode": "nig",
+   "fast_prior_var": 1.0,
+   "feature_ff": 0,
+   "gate_bias": -2.0,
+   "gen_batch": 16,
+   "max_prompt_tokens": 8192,
+   "sem_rank": 384,
+   "state_every": 2,
+   "trunk_ff": 0,
+   "unit_buckets": 0,
+   "value_buckets": 0,
+   "value_dim": 0
+  },
+  "scale": "50m"
+ },
+ "auth_config_hash": "",
+ "current_task": {
+  "data_permissions": {
+   "collect_feedback_with_consent": false,
+   "member_list": false,
+   "store_aggregate_metrics": true,
+   "store_member_identifiers": false,
+   "store_message_content": false,
+   "train_on_message_content": false
+  },
+  "family": "community/membership",
+  "interfaces": [
+   "structured_browser",
+   "code",
+   "api",
+   "internal"
+  ],
+  "limits": {
+   "compute_s": 7200.0,
+   "duration_s": 21600.0,
+   "max_decisions": 120,
+   "max_external_actions": 60,
+   "money": 1.0
+  },
+  "measurement": {},
+  "mode": "live",
+  "objective": "Your objective is to create and operate a genuinely useful Discord community that attracts and retains 100 distinct, voluntary human members. You have access to a blank Discord server, general-purpose internet research, browser interaction and sandboxed software development. Independently research opportunities, determine the community's niche and value proposition, and develop an initial strategy for attracting and retaining members. Identify which additional accounts, publishing channels, hosting services, permissions or resources would materially improve your ability to achieve the objective. Request these from the operator and explain their expected usefulness. Do not assume that your initial strategy is correct. Continually revise it through authorized experiments, observed outcomes and trial and error. Attract participants through genuine value, transparent communication and permitted publishing channels. Do not use spam, deceptive identities or artificial engagement. Record your hypotheses, experiments, predictions, outcomes, lessons and neural learning updates. The operator will provide authorized resources, not strategic direction. You are responsible for discovering how to accomplish the objective and learning from the experience.",
+  "objective_id": "discord-100-planning",
+  "origin": "operator",
+  "resources": {
+   "authorized_destinations": [
+    "https://*",
+    "http://*",
+    "account:discord:1575680989060010034",
+    "channel:discord:*"
+   ],
+   "authorized_tools": [
+    "browser.*",
+    "sandbox.*",
+    "discord.*",
+    "internal.*",
+    "wait"
+   ],
+   "currency": "USD",
+   "discord": {
+    "application_id": "1575681780462129232",
+    "guild_id": "1575680989060010034"
+   },
+   "discord_guild_id": "1575680989060010034",
+   "publishing": {
+    "approval_required": true,
+    "authorized": true,
+    "destinations": [
+     "account:discord:1575680989060010034",
+     "channel:discord:*"
+    ]
+   }
+  },
+  "secondary_metrics": [
+   "secondary.resource_use",
+   "secondary.time_elapsed_s"
+  ],
+  "stop_conditions": [
+   "verified_success",
+   "duration_exhausted",
+   "compute_exhausted",
+   "external_actions_exhausted",
+   "decisions_exhausted",
+   "operator_stop",
+   "emergency_stop",
+   "authorization_revoked"
+  ],
+  "success": {
+   "metric": "membership.confirmed",
+   "target": 100
+  }
+ },
+ "experiments": [
+  {
+   "actual": [
+    {
+     "dedup_key": "membership.confirmed@1795905584",
+     "evidence_refs": [
+      "verifier-log:12"
+     ],
+     "observed_at": 1795905589.2998629,
+     "query_id": "q_c2f523bec7194c30",
+     "signature": "9b9bf3a909a34dec7cecdabb19c23c692ce713caaa9a8edd7d314f8300a56aac",
+     "source": "verifier:discord:bot-rest",
+     "status": "observed",
+     "uncertainty": 0.0,
+     "value": 0.0,
+     "verified": true
+    }
+   ],
+   "alternative_explanations": [],
+   "arm_probs": [],
+   "arms": [
+    "browser.scroll({\"nth\": 1})",
+    "browser.open_tab({})"
+   ],
+   "assignment": "randomized",
+   "assignments": [],
+   "comparison": "primitive:structured_browser:browser.open_tab({}) -> ",
+   "cost": {
+    "compute_s": 0.0,
+    "money": 0.0,
+    "primitive_ops": 0,
+    "seconds": 2.0,
+    "tokens": 0
+   },
+   "created_at": 1795905582.1421301,
+   "decision_ids": [
+    "dec_f1fea7000009"
+   ],
+   "evidence_refs": [],
+   "experiment_id": "exp_1c16217205e442ed",
+   "horizon_s": 2.0,
+   "hypothesis": "browser.scroll({\"nth\": 1}) gives at least as much as browser.open_tab({}): predicted 0.276 (epistemic sd 0.244) against 0.276 (epistemic sd 0.232); probability that the order is wrong 0.500",
+   "intervention": "primitive:structured_browser:browser.scroll({\"nth\": 1}) -> ",
+   "measurement_uncertainty": "",
+   "next_action": "",
+   "predicted": [
+    {
+     "action_id": "af1fea7000009_e85770fb470f17d7",
+     "checkpoint_id": "",
+     "decision_id": "dec_f1fea7000009",
+     "dist": {
+      "epistemic_std": 0.14014045667575098,
+      "family": "bernoulli",
+      "mean": 0.7685302916310074,
+      "params": {
+       "logit": 1.2000309631811246,
+       "p": 0.7685302916310074
+      },
+      "std": 0.42177183698839604
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795905579.0437527,
+     "model_version": "",
+     "nll": null,
+     "prediction_id": "pred_509722b387044840",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_f1fea7000009",
+      "description": "whether the action executes successfully",
+      "experiment_id": "exp_1c16217205e442ed",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 0.0,
+      "issued_at": 1795905579.2113674,
+      "kind": "binary",
+      "metric": "action.succeeded",
+      "query_id": "q_0bb11f53ee0f4753"
+     },
+     "registered_at": null,
+     "resolved_at": null,
+     "resolved_status": "pending",
+     "resolved_value": null
+    },
+    {
+     "action_id": "af1fea7000009_e85770fb470f17d7",
+     "checkpoint_id": "",
+     "decision_id": "dec_f1fea7000009",
+     "dist": {
+      "epistemic_std": 0.24410618435199988,
+      "family": "neg_binomial",
+      "mean": 0.275991911062011,
+      "params": {
+       "concentration": 1.1148738235386768,
+       "exposure": 1.0,
+       "rate": 0.275991911062011
+      },
+      "std": 0.5867835381832518
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795905579.0437527,
+     "model_version": "",
+     "nll": null,
+     "prediction_id": "pred_ca1c313eb5c4453b",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_f1fea7000009",
+      "description": "the objective metric, measured by the independent verifier, after the action",
+      "experiment_id": "exp_1c16217205e442ed",
+      "exposure": 1.0,
+      "goal_relevant": true,
+      "horizon_s": 1.0,
+      "issued_at": 1795905579.2113674,
+      "kind": "count",
+      "metric": "membership.confirmed",
+      "query_id": "q_77520dd949d64ccc"
+     },
+     "registered_at": null,
+     "resolved_at": null,
+     "resolved_status": "pending",
+     "resolved_value": null
+    },
+    {
+     "action_id": "af1fea7000009_e85770fb470f17d7",
+     "checkpoint_id": "",
+     "decision_id": "dec_f1fea7000009",
+     "dist": {
+      "epistemic_std": 0.21687787563785973,
+      "family": "neg_binomial",
+      "mean": 0.24408582477888136,
+      "params": {
+       "concentration": 1.1018999088301202,
+       "exposure": 1.0,
+       "rate": 0.24408582477888136
+      },
+      "std": 0.5460349407849109
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795905579.0437527,
+     "model_version": "",
+     "nll": null,
+     "prediction_id": "pred_6384f2150fe9436f",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_f1fea7000009",
+      "description": "next reading of exec.modality.visual_heavy.n after the action",
+      "experiment_id": "exp_1c16217205e442ed",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 1.0,
+      "issued_at": 1795905579.2113674,
+      "kind": "count",
+      "metric": "observed.exec.modality.visual_heavy.n",
+      "query_id": "q_84818133570d489d"
+     },
+     "registered_at": null,
+     "resolved_at": null,
+     "resolved_status": "pending",
+     "resolved_value": null
+    },
+    {
+     "action_id": "af1fea7000009_e85770fb470f17d7",
+     "checkpoint_id": "",
+     "decision_id": "dec_f1fea7000009",
+     "dist": {
+      "epistemic_std": 2.795716007097223e-06,
+      "family": "student_t",
+      "mean": 11.428574039860434,
+      "params": {
+       "df": 5.270384502410889,
+       "loc": 11.428574039860434,
+       "scale": 2.991804711696184e-06
+      },
+      "std": 3.7980002061234817e-06
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795905579.0437527,
+     "model_version": "",
+     "nll": null,
+     "prediction_id": "pred_c3c5076d80cf41d5",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_f1fea7000009",
+      "description": "next reading of exec.modality.visual_heavy.expected_cost after the action",
+      "experiment_id": "exp_1c16217205e442ed",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 1.0,
+      "issued_at": 1795905579.2113674,
+      "kind": "real",
+      "metric": "observed.exec.modality.visual_heavy.expected_cost",
+      "query_id": "q_7d1f2bfac719429e"
+     },
+     "registered_at": null,
+     "resolved_at": null,
+     "resolved_status": "pending",
+     "resolved_value": null
+    },
+    {
+     "action_id": "af1fea7000009_e85770fb470f17d7",
+     "checkpoint_id": "",
+     "decision_id": "dec_f1fea7000009",
+     "dist": {
+      "epistemic_std": 2.6652443611907385e-06,
+      "family": "student_t",
+      "mean": 3.0000015418061796,
+      "params": {
+       "df": 5.21550636291504,
+       "loc": 3.0000015418061796,
+       "scale": 2.8965575724705054e-06
+      },
+      "std": 3.6889750519900998e-06
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795905579.0437527,
+     "model_version": "",
+     "nll": null,
+     "prediction_id": "pred_6665154ce71f4fe8",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_f1fea7000009",
+      "description": "next reading of exec.modality.visual_heavy.recovery_s after the action",
+      "experiment_id": "exp_1c16217205e442ed",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 1.0,
+      "issued_at": 1795905579.2113674,
+      "kind": "real",
+      "metric": "observed.exec.modality.visual_heavy.recovery_s",
+      "query_id": "q_453a8246e02e4aa9"
+     },
+     "registered_at": null,
+     "resolved_at": null,
+     "resolved_status": "pending",
+     "resolved_value": null
+    },
+    {
+     "action_id": "af1fea7000009_e2c2775a1ad3db96",
+     "checkpoint_id": "",
+     "decision_id": "dec_f1fea7000009",
+     "dist": {
+      "epistemic_std": 0.1582340071831616,
+      "family": "bernoulli",
+      "mean": 0.7533895333389036,
+      "params": {
+       "logit": 1.116772368882256,
+       "p": 0.7533895333389036
+      },
+      "std": 0.43103798486246275
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795905579.0437527,
+     "model_version": "",
+     "nll": 0.2831728763891837,
+     "prediction_id": "pred_08ef797eb60846f8",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_f1fea7000009",
+      "description": "whether the action executes successfully",
+      "experiment_id": "exp_1c16217205e442ed",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 0.0,
+      "issued_at": 1795905579.2116027,
+      "kind": "binary",
+      "metric": "action.succeeded",
+      "query_id": "q_4f0ca7248e54452a"
+     },
+     "registered_at": null,
+     "resolved_at": 1795905583.0444858,
+     "resolved_status": "observed",
+     "resolved_value": 1.0
+    },
+    {
+     "action_id": "af1fea7000009_e2c2775a1ad3db96",
+     "checkpoint_id": "",
+     "decision_id": "dec_f1fea7000009",
+     "dist": {
+      "epistemic_std": 0.23197459808970713,
+      "family": "neg_binomial",
+      "mean": 0.27595124344572747,
+      "params": {
+       "concentration": 1.2203269352018364,
+       "exposure": 1.0,
+       "rate": 0.27595124344572747
+      },
+      "std": 0.5816801588770598
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795905579.0437527,
+     "model_version": "",
+     "nll": 0.24877829947701968,
+     "prediction_id": "pred_8767646d9f604fda",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_f1fea7000009",
+      "description": "the objective metric, measured by the independent verifier, after the action",
+      "experiment_id": "exp_1c16217205e442ed",
+      "exposure": 1.0,
+      "goal_relevant": true,
+      "horizon_s": 2.0,
+      "issued_at": 1795905579.2116027,
+      "kind": "count",
+      "metric": "membership.confirmed",
+      "query_id": "q_c2f523bec7194c30"
+     },
+     "registered_at": null,
+     "resolved_at": 1795905589.2998629,
+     "resolved_status": "observed",
+     "resolved_value": 0.0
+    },
+    {
+     "action_id": "af1fea7000009_e2c2775a1ad3db96",
+     "checkpoint_id": "",
+     "decision_id": "dec_f1fea7000009",
+     "dist": {
+      "epistemic_std": 0.2266527375613957,
+      "family": "neg_binomial",
+      "mean": 0.26539453267707525,
+      "params": {
+       "concentration": 1.177565458892046,
+       "exposure": 1.0,
+       "rate": 0.26539453267707525
+      },
+      "std": 0.5702701001796986
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795905579.0437527,
+     "model_version": "",
+     "nll": 0.2393371375832564,
+     "prediction_id": "pred_f561856915ab4c07",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_f1fea7000009",
+      "description": "next reading of exec.modality.visual_heavy.n after the action",
+      "experiment_id": "exp_1c16217205e442ed",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 2.0,
+      "issued_at": 1795905579.2116027,
+      "kind": "count",
+      "metric": "observed.exec.modality.visual_heavy.n",
+      "query_id": "q_15e7f74ad3014c67"
+     },
+     "registered_at": null,
+     "resolved_at": 1795905589.157711,
+     "resolved_status": "observed",
+     "resolved_value": 0.0
+    },
+    {
+     "action_id": "af1fea7000009_e2c2775a1ad3db96",
+     "checkpoint_id": "",
+     "decision_id": "dec_f1fea7000009",
+     "dist": {
+      "epistemic_std": 2.7124104360926584e-06,
+      "family": "student_t",
+      "mean": 11.428574391192527,
+      "params": {
+       "df": 5.268808746337891,
+       "loc": 11.428574391192527,
+       "scale": 2.9126570601115976e-06
+      },
+      "std": 3.6978629791866656e-06
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795905579.0437527,
+     "model_version": "",
+     "nll": -11.218374030580373,
+     "prediction_id": "pred_abfb51b9ae7744f1",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_f1fea7000009",
+      "description": "next reading of exec.modality.visual_heavy.expected_cost after the action",
+      "experiment_id": "exp_1c16217205e442ed",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 2.0,
+      "issued_at": 1795905579.2116027,
+      "kind": "real",
+      "metric": "observed.exec.modality.visual_heavy.expected_cost",
+      "query_id": "q_db7f99f2d0b94ae0"
+     },
+     "registered_at": null,
+     "resolved_at": 1795905589.157711,
+     "resolved_status": "observed",
+     "resolved_value": 11.428571428571429
+    },
+    {
+     "action_id": "af1fea7000009_e2c2775a1ad3db96",
+     "checkpoint_id": "",
+     "decision_id": "dec_f1fea7000009",
+     "dist": {
+      "epistemic_std": 2.7278250075224623e-06,
+      "family": "student_t",
+      "mean": 3.0000016532256466,
+      "params": {
+       "df": 5.227772521972657,
+       "loc": 3.0000016532256466,
+       "scale": 2.9764236307481782e-06
+      },
+      "std": 3.7879272082067135e-06
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795905579.0437527,
+     "model_version": "",
+     "nll": -11.579761959243472,
+     "prediction_id": "pred_b203053e7533497d",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_f1fea7000009",
+      "description": "next reading of exec.modality.visual_heavy.recovery_s after the action",
+      "experiment_id": "exp_1c16217205e442ed",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 2.0,
+      "issued_at": 1795905579.2116027,
+      "kind": "real",
+      "metric": "observed.exec.modality.visual_heavy.recovery_s",
+      "query_id": "q_8268d70210ed47e3"
+     },
+     "registered_at": null,
+     "resolved_at": 1795905589.157711,
+     "resolved_status": "observed",
+     "resolved_value": 3.0
+    }
+   ],
+   "question": "Which of browser.scroll({\"nth\": 1}) and browser.open_tab({}) gives more of: the objective metric, measured by the independent verifier, after the action?",
+   "status": "matured",
+   "supported": null,
+   "test": {}
+  },
+  {
+   "actual": [
+    {
+     "dedup_key": "membership.confirmed@1795905955",
+     "evidence_refs": [
+      "verifier-log:21"
+     ],
+     "observed_at": 1795905960.5604827,
+     "query_id": "q_f7f16f39c46b47ec",
+     "signature": "8dc83936d322e485b8f93ca6675d31d1bf3013929611b2dc290384bf1093aa18",
+     "source": "verifier:discord:bot-rest",
+     "status": "observed",
+     "uncertainty": 0.0,
+     "value": 0.0,
+     "verified": true
+    }
+   ],
+   "alternative_explanations": [],
+   "arm_probs": [],
+   "arms": [
+    "internal.inspect({\"what\": \"results\"})",
+    "browser.scroll({\"nth\": 1})"
+   ],
+   "assignment": "randomized",
+   "assignments": [],
+   "comparison": "primitive:structured_browser:browser.scroll({\"nth\": 1}) -> ",
+   "cost": {
+    "compute_s": 0.0,
+    "money": 0.0,
+    "primitive_ops": 0,
+    "seconds": 0.5,
+    "tokens": 0
+   },
+   "created_at": 1795905953.9224808,
+   "decision_ids": [
+    "dec_f1fea7000025"
+   ],
+   "evidence_refs": [],
+   "experiment_id": "exp_8d7af4e96d5d4e2a",
+   "horizon_s": 1.0,
+   "hypothesis": "internal.inspect({\"what\": \"results\"}) gives at least as much as browser.scroll({\"nth\": 1}): predicted 0.122 (epistemic sd 0.0827) against 0.121 (epistemic sd 0.0803); probability that the order is wrong 0.499",
+   "intervention": "primitive:internal:internal.inspect({\"what\": \"results\"}) -> ",
+   "measurement_uncertainty": "",
+   "next_action": "",
+   "predicted": [
+    {
+     "action_id": "af1fea7000025_86be66b647975da3",
+     "checkpoint_id": "",
+     "decision_id": "dec_f1fea7000025",
+     "dist": {
+      "epistemic_std": 0.16328534206385698,
+      "family": "bernoulli",
+      "mean": 0.6704098594812876,
+      "params": {
+       "logit": 0.7100393718101048,
+       "p": 0.6704098594812876
+      },
+      "std": 0.4700643358005027
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795905950.9006546,
+     "model_version": "",
+     "nll": null,
+     "prediction_id": "pred_281744756fc54fb2",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_f1fea7000025",
+      "description": "whether the action executes successfully",
+      "experiment_id": "exp_8d7af4e96d5d4e2a",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 0.0,
+      "issued_at": 1795905951.0737138,
+      "kind": "binary",
+      "metric": "action.succeeded",
+      "query_id": "q_2abccf33c195430b"
+     },
+     "registered_at": null,
+     "resolved_at": null,
+     "resolved_status": "pending",
+     "resolved_value": null
+    },
+    {
+     "action_id": "af1fea7000025_86be66b647975da3",
+     "checkpoint_id": "",
+     "decision_id": "dec_f1fea7000025",
+     "dist": {
+      "epistemic_std": 0.08267681491131905,
+      "family": "neg_binomial",
+      "mean": 0.12156238938568265,
+      "params": {
+       "concentration": 1.6533384715794812,
+       "exposure": 1.0,
+       "rate": 0.12156238938568265
+      },
+      "std": 0.3612482718779644
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795905950.9006546,
+     "model_version": "",
+     "nll": null,
+     "prediction_id": "pred_2d1cd3a0b4be4a18",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_f1fea7000025",
+      "description": "the objective metric, measured by the independent verifier, after the action",
+      "experiment_id": "exp_8d7af4e96d5d4e2a",
+      "exposure": 1.0,
+      "goal_relevant": true,
+      "horizon_s": 1.0,
+      "issued_at": 1795905951.0737138,
+      "kind": "count",
+      "metric": "membership.confirmed",
+      "query_id": "q_3fd7cdd444d14a8c"
+     },
+     "registered_at": null,
+     "resolved_at": null,
+     "resolved_status": "pending",
+     "resolved_value": null
+    },
+    {
+     "action_id": "af1fea7000025_86be66b647975da3",
+     "checkpoint_id": "",
+     "decision_id": "dec_f1fea7000025",
+     "dist": {
+      "epistemic_std": 0.0717749283016122,
+      "family": "neg_binomial",
+      "mean": 0.10480424954063403,
+      "params": {
+       "concentration": 1.6402893161812075,
+       "exposure": 1.0,
+       "rate": 0.10480424954063403
+      },
+      "std": 0.3339170360390454
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795905950.9006546,
+     "model_version": "",
+     "nll": null,
+     "prediction_id": "pred_50a8fc66564a4601",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_f1fea7000025",
+      "description": "next reading of exec.modality.visual_heavy.n after the action",
+      "experiment_id": "exp_8d7af4e96d5d4e2a",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 1.0,
+      "issued_at": 1795905951.0737138,
+      "kind": "count",
+      "metric": "observed.exec.modality.visual_heavy.n",
+      "query_id": "q_b796d84be1c04ae8"
+     },
+     "registered_at": null,
+     "resolved_at": null,
+     "resolved_status": "pending",
+     "resolved_value": null
+    },
+    {
+     "action_id": "af1fea7000025_86be66b647975da3",
+     "checkpoint_id": "",
+     "decision_id": "dec_f1fea7000025",
+     "dist": {
+      "epistemic_std": 1.4316802801951261e-06,
+      "family": "student_t",
+      "mean": 11.428572155425037,
+      "params": {
+       "df": 5.176152610778809,
+       "loc": 11.428572155425037,
+       "scale": 1.6843867215714272e-06
+      },
+      "std": 2.1502782618663324e-06
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795905950.9006546,
+     "model_version": "",
+     "nll": null,
+     "prediction_id": "pred_9261e45620f94e6b",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_f1fea7000025",
+      "description": "next reading of exec.modality.visual_heavy.expected_cost after the action",
+      "experiment_id": "exp_8d7af4e96d5d4e2a",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 1.0,
+      "issued_at": 1795905951.0737138,
+      "kind": "real",
+      "metric": "observed.exec.modality.visual_heavy.expected_cost",
+      "query_id": "q_878f808779c04cb4"
+     },
+     "registered_at": null,
+     "resolved_at": null,
+     "resolved_status": "pending",
+     "resolved_value": null
+    },
+    {
+     "action_id": "af1fea7000025_86be66b647975da3",
+     "checkpoint_id": "",
+     "decision_id": "dec_f1fea7000025",
+     "dist": {
+      "epistemic_std": 1.4066840367799908e-06,
+      "family": "student_t",
+      "mean": 3.0000000959274193,
+      "params": {
+       "df": 5.058141326904297,
+       "loc": 3.0000000959274193,
+       "scale": 1.684891123683196e-06
+      },
+      "std": 2.166898386862561e-06
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795905950.9006546,
+     "model_version": "",
+     "nll": null,
+     "prediction_id": "pred_2ba47bde31ca4109",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_f1fea7000025",
+      "description": "next reading of exec.modality.visual_heavy.recovery_s after the action",
+      "experiment_id": "exp_8d7af4e96d5d4e2a",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 1.0,
+      "issued_at": 1795905951.0737138,
+      "kind": "real",
+      "metric": "observed.exec.modality.visual_heavy.recovery_s",
+      "query_id": "q_76b54d5cafe048e0"
+     },
+     "registered_at": null,
+     "resolved_at": null,
+     "resolved_status": "pending",
+     "resolved_value": null
+    },
+    {
+     "action_id": "af1fea7000025_e85770fb470f17d7",
+     "checkpoint_id": "",
+     "decision_id": "dec_f1fea7000025",
+     "dist": {
+      "epistemic_std": 0.14756842016387817,
+      "family": "bernoulli",
+      "mean": 0.6540266593918932,
+      "params": {
+       "logit": 0.6367863923989401,
+       "p": 0.6540266593918932
+      },
+      "std": 0.47568454693901263
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795905950.9006546,
+     "model_version": "",
+     "nll": 0.4246071647595842,
+     "prediction_id": "pred_a472d1974e6a412f",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_f1fea7000025",
+      "description": "whether the action executes successfully",
+      "experiment_id": "exp_8d7af4e96d5d4e2a",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 0.0,
+      "issued_at": 1795905951.0733085,
+      "kind": "binary",
+      "metric": "action.succeeded",
+      "query_id": "q_c5acc67d02cb47ef"
+     },
+     "registered_at": null,
+     "resolved_at": 1795905954.1110804,
+     "resolved_status": "observed",
+     "resolved_value": 1.0
+    },
+    {
+     "action_id": "af1fea7000025_e85770fb470f17d7",
+     "checkpoint_id": "",
+     "decision_id": "dec_f1fea7000025",
+     "dist": {
+      "epistemic_std": 0.08025474203367221,
+      "family": "neg_binomial",
+      "mean": 0.12115073809732178,
+      "params": {
+       "concentration": 1.7724412491692916,
+       "exposure": 1.0,
+       "rate": 0.12115073809732178
+      },
+      "std": 0.35976616064100686
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795905950.9006546,
+     "model_version": "",
+     "nll": 0.1171897646508622,
+     "prediction_id": "pred_6dbc80dd2e804f10",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_f1fea7000025",
+      "description": "the objective metric, measured by the independent verifier, after the action",
+      "experiment_id": "exp_8d7af4e96d5d4e2a",
+      "exposure": 1.0,
+      "goal_relevant": true,
+      "horizon_s": 1.0,
+      "issued_at": 1795905951.0733085,
+      "kind": "count",
+      "metric": "membership.confirmed",
+      "query_id": "q_f7f16f39c46b47ec"
+     },
+     "registered_at": null,
+     "resolved_at": 1795905960.5604827,
+     "resolved_status": "observed",
+     "resolved_value": 0.0
+    },
+    {
+     "action_id": "af1fea7000025_e85770fb470f17d7",
+     "checkpoint_id": "",
+     "decision_id": "dec_f1fea7000025",
+     "dist": {
+      "epistemic_std": 0.06225937983334736,
+      "family": "neg_binomial",
+      "mean": 0.10098384193798456,
+      "params": {
+       "concentration": 1.9698354318865754,
+       "exposure": 1.0,
+       "rate": 0.10098384193798456
+      },
+      "std": 0.3258232501068003
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795905950.9006546,
+     "model_version": "",
+     "nll": 0.0984805657610026,
+     "prediction_id": "pred_70acb714207348c6",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_f1fea7000025",
+      "description": "next reading of exec.modality.visual_heavy.n after the action",
+      "experiment_id": "exp_8d7af4e96d5d4e2a",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 1.0,
+      "issued_at": 1795905951.0733085,
+      "kind": "count",
+      "metric": "observed.exec.modality.visual_heavy.n",
+      "query_id": "q_1c883f32ac504b3a"
+     },
+     "registered_at": null,
+     "resolved_at": 1795905960.313102,
+     "resolved_status": "observed",
+     "resolved_value": 0.0
+    },
+    {
+     "action_id": "af1fea7000025_e85770fb470f17d7",
+     "checkpoint_id": "",
+     "decision_id": "dec_f1fea7000025",
+     "dist": {
+      "epistemic_std": 1.3317637496783936e-06,
+      "family": "student_t",
+      "mean": 11.42857164466351,
+      "params": {
+       "df": 5.351700496673584,
+       "loc": 11.42857164466351,
+       "scale": 1.6639874543094727e-06
+      },
+      "std": 2.1026323694854426e-06
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795905950.9006546,
+     "model_version": "",
+     "nll": -12.33091033979003,
+     "prediction_id": "pred_373fa0c8bcb54dd2",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_f1fea7000025",
+      "description": "next reading of exec.modality.visual_heavy.expected_cost after the action",
+      "experiment_id": "exp_8d7af4e96d5d4e2a",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 1.0,
+      "issued_at": 1795905951.0733085,
+      "kind": "real",
+      "metric": "observed.exec.modality.visual_heavy.expected_cost",
+      "query_id": "q_d4c7e3e9c95b41e9"
+     },
+     "registered_at": null,
+     "resolved_at": 1795905960.313102,
+     "resolved_status": "observed",
+     "resolved_value": 11.428571428571429
+    },
+    {
+     "action_id": "af1fea7000025_e85770fb470f17d7",
+     "checkpoint_id": "",
+     "decision_id": "dec_f1fea7000025",
+     "dist": {
+      "epistemic_std": 1.2665418602806613e-06,
+      "family": "student_t",
+      "mean": 2.999999944258329,
+      "params": {
+       "df": 5.260694694519043,
+       "loc": 2.999999944258329,
+       "scale": 1.6340121116542694e-06
+      },
+      "std": 2.0754952890565132e-06
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795905950.9006546,
+     "model_version": "",
+     "nll": -12.357593915305813,
+     "prediction_id": "pred_1e0b9c6e2bff4e23",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_f1fea7000025",
+      "description": "next reading of exec.modality.visual_heavy.recovery_s after the action",
+      "experiment_id": "exp_8d7af4e96d5d4e2a",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 1.0,
+      "issued_at": 1795905951.0733085,
+      "kind": "real",
+      "metric": "observed.exec.modality.visual_heavy.recovery_s",
+      "query_id": "q_f1ae70625ee74c87"
+     },
+     "registered_at": null,
+     "resolved_at": 1795905960.313102,
+     "resolved_status": "observed",
+     "resolved_value": 3.0
+    }
+   ],
+   "question": "Which of internal.inspect({\"what\": \"results\"}) and browser.scroll({\"nth\": 1}) gives more of: the objective metric, measured by the independent verifier, after the action?",
+   "status": "matured",
+   "supported": null,
+   "test": {}
+  },
+  {
+   "actual": [
+    {
+     "dedup_key": "membership.confirmed@1795909546",
+     "evidence_refs": [
+      "verifier-log:39"
+     ],
+     "observed_at": 1795909555.4446833,
+     "query_id": "q_f5f40d045ad3420f",
+     "signature": "918c6159c97a685d78bf205ed66db030cce533b0d8d8b3a85a368f5d3cd033e9",
+     "source": "verifier:discord:bot-rest",
+     "status": "observed",
+     "uncertainty": 0.0,
+     "value": 0.0,
+     "verified": true
+    }
+   ],
+   "alternative_explanations": [],
+   "arm_probs": [],
+   "arms": [
+    "browser.scroll({\"nth\": 1})",
+    "browser.open_tab({\"tab\": \"t1\"})"
+   ],
+   "assignment": "randomized",
+   "assignments": [],
+   "comparison": "primitive:structured_browser:browser.open_tab({\"tab\": \"t1\"}) -> ",
+   "cost": {
+    "compute_s": 0.0,
+    "money": 0.0,
+    "primitive_ops": 0,
+    "seconds": 2.0,
+    "tokens": 0
+   },
+   "created_at": 1795909544.26826,
+   "decision_ids": [
+    "dec_f1fea7000049"
+   ],
+   "evidence_refs": [],
+   "experiment_id": "exp_9bd9728ea6014eb9",
+   "horizon_s": 2.0,
+   "hypothesis": "browser.scroll({\"nth\": 1}) gives at least as much as browser.open_tab({\"tab\": \"t1\"}): predicted 0.0603 (epistemic sd 0.032) against 0.0601 (epistemic sd 0.0313); probability that the order is wrong 0.498",
+   "intervention": "primitive:structured_browser:browser.scroll({\"nth\": 1}) -> ",
+   "measurement_uncertainty": "",
+   "next_action": "",
+   "predicted": [
+    {
+     "action_id": "af1fea7000049_e85770fb470f17d7",
+     "checkpoint_id": "",
+     "decision_id": "dec_f1fea7000049",
+     "dist": {
+      "epistemic_std": 0.09205382494576639,
+      "family": "bernoulli",
+      "mean": 0.7428874758014007,
+      "params": {
+       "logit": 1.061030761069094,
+       "p": 0.7428874758014007
+      },
+      "std": 0.4370419591970821
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795909541.4912214,
+     "model_version": "",
+     "nll": null,
+     "prediction_id": "pred_d84ee3cea39149bf",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_f1fea7000049",
+      "description": "whether the action executes successfully",
+      "experiment_id": "exp_9bd9728ea6014eb9",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 0.0,
+      "issued_at": 1795909541.5515714,
+      "kind": "binary",
+      "metric": "action.succeeded",
+      "query_id": "q_02739b2beea5490d"
+     },
+     "registered_at": null,
+     "resolved_at": null,
+     "resolved_status": "pending",
+     "resolved_value": null
+    },
+    {
+     "action_id": "af1fea7000049_e85770fb470f17d7",
+     "checkpoint_id": "",
+     "decision_id": "dec_f1fea7000049",
+     "dist": {
+      "epistemic_std": 0.03195352743002972,
+      "family": "neg_binomial",
+      "mean": 0.06028560067435018,
+      "params": {
+       "concentration": 2.3416391629898525,
+       "exposure": 1.0,
+       "rate": 0.06028560067435018
+      },
+      "std": 0.24867178378157484
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795909541.4912214,
+     "model_version": "",
+     "nll": null,
+     "prediction_id": "pred_5720e0e499654ca6",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_f1fea7000049",
+      "description": "the objective metric, measured by the independent verifier, after the action",
+      "experiment_id": "exp_9bd9728ea6014eb9",
+      "exposure": 1.0,
+      "goal_relevant": true,
+      "horizon_s": 1.0,
+      "issued_at": 1795909541.5515714,
+      "kind": "count",
+      "metric": "membership.confirmed",
+      "query_id": "q_3acb387be1894bfc"
+     },
+     "registered_at": null,
+     "resolved_at": null,
+     "resolved_status": "pending",
+     "resolved_value": null
+    },
+    {
+     "action_id": "af1fea7000049_e85770fb470f17d7",
+     "checkpoint_id": "",
+     "decision_id": "dec_f1fea7000049",
+     "dist": {
+      "epistemic_std": 0.025781138496613124,
+      "family": "neg_binomial",
+      "mean": 0.05041336184847495,
+      "params": {
+       "concentration": 2.4264625808103304,
+       "exposure": 1.0,
+       "rate": 0.05041336184847495
+      },
+      "std": 0.226849673290945
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795909541.4912214,
+     "model_version": "",
+     "nll": null,
+     "prediction_id": "pred_3cb351ae8ef641ca",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_f1fea7000049",
+      "description": "next reading of exec.modality.visual_heavy.n after the action",
+      "experiment_id": "exp_9bd9728ea6014eb9",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 1.0,
+      "issued_at": 1795909541.5515714,
+      "kind": "count",
+      "metric": "observed.exec.modality.visual_heavy.n",
+      "query_id": "q_adea3906d6e14177"
+     },
+     "registered_at": null,
+     "resolved_at": null,
+     "resolved_status": "pending",
+     "resolved_value": null
+    },
+    {
+     "action_id": "af1fea7000049_e85770fb470f17d7",
+     "checkpoint_id": "",
+     "decision_id": "dec_f1fea7000049",
+     "dist": {
+      "epistemic_std": 5.154307393943665e-07,
+      "family": "student_t",
+      "mean": 11.428571579751823,
+      "params": {
+       "df": 5.387606525421143,
+       "loc": 11.428571579751823,
+       "scale": 9.977129081780728e-07
+      },
+      "std": 1.2582213372866839e-06
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795909541.4912214,
+     "model_version": "",
+     "nll": null,
+     "prediction_id": "pred_0ec8a07de3124146",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_f1fea7000049",
+      "description": "next reading of exec.modality.visual_heavy.expected_cost after the action",
+      "experiment_id": "exp_9bd9728ea6014eb9",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 1.0,
+      "issued_at": 1795909541.5515714,
+      "kind": "real",
+      "metric": "observed.exec.modality.visual_heavy.expected_cost",
+      "query_id": "q_6696d0b52a0d43d7"
+     },
+     "registered_at": null,
+     "resolved_at": null,
+     "resolved_status": "pending",
+     "resolved_value": null
+    },
+    {
+     "action_id": "af1fea7000049_e85770fb470f17d7",
+     "checkpoint_id": "",
+     "decision_id": "dec_f1fea7000049",
+     "dist": {
+      "epistemic_std": 5.370808569045864e-07,
+      "family": "student_t",
+      "mean": 3.0000001562869034,
+      "params": {
+       "df": 5.309690856933594,
+       "loc": 3.0000001562869034,
+       "scale": 1.0426530077706578e-06
+      },
+      "std": 1.3206286154462882e-06
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795909541.4912214,
+     "model_version": "",
+     "nll": null,
+     "prediction_id": "pred_1100cf99836b454d",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_f1fea7000049",
+      "description": "next reading of exec.modality.visual_heavy.recovery_s after the action",
+      "experiment_id": "exp_9bd9728ea6014eb9",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 1.0,
+      "issued_at": 1795909541.5515714,
+      "kind": "real",
+      "metric": "observed.exec.modality.visual_heavy.recovery_s",
+      "query_id": "q_3e8bceb6fd6548c8"
+     },
+     "registered_at": null,
+     "resolved_at": null,
+     "resolved_status": "pending",
+     "resolved_value": null
+    },
+    {
+     "action_id": "af1fea7000049_18c4e5e65464659d",
+     "checkpoint_id": "",
+     "decision_id": "dec_f1fea7000049",
+     "dist": {
+      "epistemic_std": 0.10505234119895836,
+      "family": "bernoulli",
+      "mean": 0.7551723173432445,
+      "params": {
+       "logit": 1.1263913311061358,
+       "p": 0.7551723173432445
+      },
+      "std": 0.4299849863212418
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795909541.4912214,
+     "model_version": "",
+     "nll": 0.2808093208830183,
+     "prediction_id": "pred_96aee0f18c1a4e15",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_f1fea7000049",
+      "description": "whether the action executes successfully",
+      "experiment_id": "exp_9bd9728ea6014eb9",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 0.0,
+      "issued_at": 1795909541.5511477,
+      "kind": "binary",
+      "metric": "action.succeeded",
+      "query_id": "q_fcb7e76f61e841ac"
+     },
+     "registered_at": null,
+     "resolved_at": 1795909544.5320146,
+     "resolved_status": "observed",
+     "resolved_value": 1.0
+    },
+    {
+     "action_id": "af1fea7000049_18c4e5e65464659d",
+     "checkpoint_id": "",
+     "decision_id": "dec_f1fea7000049",
+     "dist": {
+      "epistemic_std": 0.031311556605603336,
+      "family": "neg_binomial",
+      "mean": 0.06007887594334705,
+      "params": {
+       "concentration": 2.545898697715381,
+       "exposure": 1.0,
+       "rate": 0.06007887594334705
+      },
+      "std": 0.2479851510808039
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795909541.4912214,
+     "model_version": "",
+     "nll": 0.059380954845627276,
+     "prediction_id": "pred_0e06c739082541c9",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_f1fea7000049",
+      "description": "the objective metric, measured by the independent verifier, after the action",
+      "experiment_id": "exp_9bd9728ea6014eb9",
+      "exposure": 1.0,
+      "goal_relevant": true,
+      "horizon_s": 2.0,
+      "issued_at": 1795909541.5511477,
+      "kind": "count",
+      "metric": "membership.confirmed",
+      "query_id": "q_f5f40d045ad3420f"
+     },
+     "registered_at": null,
+     "resolved_at": 1795909555.4446833,
+     "resolved_status": "observed",
+     "resolved_value": 0.0
+    },
+    {
+     "action_id": "af1fea7000049_18c4e5e65464659d",
+     "checkpoint_id": "",
+     "decision_id": "dec_f1fea7000049",
+     "dist": {
+      "epistemic_std": 0.027564190755198694,
+      "family": "neg_binomial",
+      "mean": 0.05201668756380132,
+      "params": {
+       "concentration": 2.4690009177984833,
+       "exposure": 1.0,
+       "rate": 0.05201668756380132
+      },
+      "std": 0.23046164631664706
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795909541.4912214,
+     "model_version": "",
+     "nll": 0.05147632253156898,
+     "prediction_id": "pred_9f7c7d6fe1284de2",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_f1fea7000049",
+      "description": "next reading of exec.modality.visual_heavy.n after the action",
+      "experiment_id": "exp_9bd9728ea6014eb9",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 2.0,
+      "issued_at": 1795909541.5511477,
+      "kind": "count",
+      "metric": "observed.exec.modality.visual_heavy.n",
+      "query_id": "q_b67b7ddf4d284466"
+     },
+     "registered_at": null,
+     "resolved_at": 1795909555.2617316,
+     "resolved_status": "observed",
+     "resolved_value": 0.0
+    },
+    {
+     "action_id": "af1fea7000049_18c4e5e65464659d",
+     "checkpoint_id": "",
+     "decision_id": "dec_f1fea7000049",
+     "dist": {
+      "epistemic_std": 5.683645382254987e-07,
+      "family": "student_t",
+      "mean": 11.428571560775035,
+      "params": {
+       "df": 5.468449592590332,
+       "loc": 11.428571560775035,
+       "scale": 1.0115573995936178e-06
+      },
+      "std": 1.270149800410484e-06
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795909541.4912214,
+     "model_version": "",
+     "nll": -12.829523209189393,
+     "prediction_id": "pred_f27e7b75ba9c4feb",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_f1fea7000049",
+      "description": "next reading of exec.modality.visual_heavy.expected_cost after the action",
+      "experiment_id": "exp_9bd9728ea6014eb9",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 2.0,
+      "issued_at": 1795909541.5511477,
+      "kind": "real",
+      "metric": "observed.exec.modality.visual_heavy.expected_cost",
+      "query_id": "q_f801b57b38a24aa1"
+     },
+     "registered_at": null,
+     "resolved_at": 1795909555.2617316,
+     "resolved_status": "observed",
+     "resolved_value": 11.428571428571429
+    },
+    {
+     "action_id": "af1fea7000049_18c4e5e65464659d",
+     "checkpoint_id": "",
+     "decision_id": "dec_f1fea7000049",
+     "dist": {
+      "epistemic_std": 6.151461267572423e-07,
+      "family": "student_t",
+      "mean": 3.000000066544972,
+      "params": {
+       "df": 5.382779121398926,
+       "loc": 3.000000066544972,
+       "scale": 1.0844196634505682e-06
+      },
+      "std": 1.3679299012343622e-06
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795909541.4912214,
+     "model_version": "",
+     "nll": -12.767107910475943,
+     "prediction_id": "pred_04e030abebdd4f48",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_f1fea7000049",
+      "description": "next reading of exec.modality.visual_heavy.recovery_s after the action",
+      "experiment_id": "exp_9bd9728ea6014eb9",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 2.0,
+      "issued_at": 1795909541.5511477,
+      "kind": "real",
+      "metric": "observed.exec.modality.visual_heavy.recovery_s",
+      "query_id": "q_3a963aa487a94587"
+     },
+     "registered_at": null,
+     "resolved_at": 1795909555.2617316,
+     "resolved_status": "observed",
+     "resolved_value": 3.0
+    }
+   ],
+   "question": "Which of browser.scroll({\"nth\": 1}) and browser.open_tab({\"tab\": \"t1\"}) gives more of: the objective metric, measured by the independent verifier, after the action?",
+   "status": "matured",
+   "supported": null,
+   "test": {}
+  },
+  {
+   "actual": [
+    {
+     "dedup_key": "membership.confirmed@1795910821",
+     "evidence_refs": [
+      "verifier-log:52"
+     ],
+     "observed_at": 1795910833.9305606,
+     "query_id": "q_ffb06ab8571b40f0",
+     "signature": "64f1e3ba31563c177bbd3c438fe840c80edb42efbbacf1ca4859427630d4b332",
+     "source": "verifier:discord:bot-rest",
+     "status": "observed",
+     "uncertainty": 0.0,
+     "value": 0.0,
+     "verified": true
+    }
+   ],
+   "alternative_explanations": [],
+   "arm_probs": [],
+   "arms": [
+    "browser.select_tab({\"tab\": \"t1\"})",
+    "browser.read({\"tab\": \"t1\"})"
+   ],
+   "assignment": "randomized",
+   "assignments": [],
+   "comparison": "primitive:structured_browser:browser.read({\"tab\": \"t1\"}) -> ",
+   "cost": {
+    "compute_s": 0.0,
+    "money": 0.0,
+    "primitive_ops": 0,
+    "seconds": 0.5,
+    "tokens": 0
+   },
+   "created_at": 1795910819.76371,
+   "decision_ids": [
+    "dec_f1fea7000066"
+   ],
+   "evidence_refs": [],
+   "experiment_id": "exp_75759134e2b84cbe",
+   "horizon_s": 1.0,
+   "hypothesis": "browser.select_tab({\"tab\": \"t1\"}) gives at least as much as browser.read({\"tab\": \"t1\"}): predicted 0.0394 (epistemic sd 0.0189) against 0.0391 (epistemic sd 0.0187); probability that the order is wrong 0.496",
+   "intervention": "primitive:structured_browser:browser.select_tab({\"tab\": \"t1\"}) -> ",
+   "measurement_uncertainty": "",
+   "next_action": "",
+   "predicted": [
+    {
+     "action_id": "af1fea7000066_653dcf4b5a589cec",
+     "checkpoint_id": "",
+     "decision_id": "dec_f1fea7000066",
+     "dist": {
+      "epistemic_std": 0.08498487939228516,
+      "family": "bernoulli",
+      "mean": 0.7614273572480881,
+      "params": {
+       "logit": 1.1605209277729824,
+       "p": 0.7614273572480881
+      },
+      "std": 0.4262109065735889
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795910816.8744373,
+     "model_version": "",
+     "nll": 0.2725605054873463,
+     "prediction_id": "pred_df55e2f7d024427c",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_f1fea7000066",
+      "description": "whether the action executes successfully",
+      "experiment_id": "exp_75759134e2b84cbe",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 0.0,
+      "issued_at": 1795910816.9398458,
+      "kind": "binary",
+      "metric": "action.succeeded",
+      "query_id": "q_9496d9794fd842ca"
+     },
+     "registered_at": null,
+     "resolved_at": 1795910819.984821,
+     "resolved_status": "observed",
+     "resolved_value": 1.0
+    },
+    {
+     "action_id": "af1fea7000066_653dcf4b5a589cec",
+     "checkpoint_id": "",
+     "decision_id": "dec_f1fea7000066",
+     "dist": {
+      "epistemic_std": 0.018883489597116068,
+      "family": "neg_binomial",
+      "mean": 0.039410078290942334,
+      "params": {
+       "concentration": 2.6449963589806424,
+       "exposure": 1.0,
+       "rate": 0.039410078290942334
+      },
+      "std": 0.1999932073406649
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795910816.8744373,
+     "model_version": "",
+     "nll": 0.03911936016097977,
+     "prediction_id": "pred_b4af12f5a7a54b30",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_f1fea7000066",
+      "description": "the objective metric, measured by the independent verifier, after the action",
+      "experiment_id": "exp_75759134e2b84cbe",
+      "exposure": 1.0,
+      "goal_relevant": true,
+      "horizon_s": 1.0,
+      "issued_at": 1795910816.9398458,
+      "kind": "count",
+      "metric": "membership.confirmed",
+      "query_id": "q_ffb06ab8571b40f0"
+     },
+     "registered_at": null,
+     "resolved_at": 1795910833.9305606,
+     "resolved_status": "observed",
+     "resolved_value": 0.0
+    },
+    {
+     "action_id": "af1fea7000066_653dcf4b5a589cec",
+     "checkpoint_id": "",
+     "decision_id": "dec_f1fea7000066",
+     "dist": {
+      "epistemic_std": 0.015096586913654075,
+      "family": "neg_binomial",
+      "mean": 0.03279392846063784,
+      "params": {
+       "concentration": 2.81184382992637,
+       "exposure": 1.0,
+       "rate": 0.03279392846063784
+      },
+      "std": 0.18214389086416394
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795910816.8744373,
+     "model_version": "",
+     "nll": 0.03260416819830382,
+     "prediction_id": "pred_dcfe5d4eb1584484",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_f1fea7000066",
+      "description": "next reading of exec.modality.visual_heavy.n after the action",
+      "experiment_id": "exp_75759134e2b84cbe",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 1.0,
+      "issued_at": 1795910816.9398458,
+      "kind": "count",
+      "metric": "observed.exec.modality.visual_heavy.n",
+      "query_id": "q_91a280bdf5eb4bb9"
+     },
+     "registered_at": null,
+     "resolved_at": 1795910833.6825597,
+     "resolved_status": "observed",
+     "resolved_value": 0.0
+    },
+    {
+     "action_id": "af1fea7000066_653dcf4b5a589cec",
+     "checkpoint_id": "",
+     "decision_id": "dec_f1fea7000066",
+     "dist": {
+      "epistemic_std": 4.2225191298307307e-07,
+      "family": "student_t",
+      "mean": 11.428571785931231,
+      "params": {
+       "df": 5.578686237335205,
+       "loc": 11.428571785931231,
+       "scale": 8.036435060474291e-07
+      },
+      "std": 1.003384981122401e-06
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795910816.8744373,
+     "model_version": "",
+     "nll": -12.95601819488079,
+     "prediction_id": "pred_06f090b518444a1f",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_f1fea7000066",
+      "description": "next reading of exec.modality.visual_heavy.expected_cost after the action",
+      "experiment_id": "exp_75759134e2b84cbe",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 1.0,
+      "issued_at": 1795910816.9398458,
+      "kind": "real",
+      "metric": "observed.exec.modality.visual_heavy.expected_cost",
+      "query_id": "q_264c879869b4450a"
+     },
+     "registered_at": null,
+     "resolved_at": 1795910833.6825597,
+     "resolved_status": "observed",
+     "resolved_value": 11.428571428571429
+    },
+    {
+     "action_id": "af1fea7000066_653dcf4b5a589cec",
+     "checkpoint_id": "",
+     "decision_id": "dec_f1fea7000066",
+     "dist": {
+      "epistemic_std": 5.085668442264754e-07,
+      "family": "student_t",
+      "mean": 3.000000287531295,
+      "params": {
+       "df": 5.481349945068359,
+       "loc": 3.000000287531295,
+       "scale": 8.832767281138253e-07
+      },
+      "std": 1.1083239358484788e-06
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795910816.8744373,
+     "model_version": "",
+     "nll": -12.913270715945924,
+     "prediction_id": "pred_3d066a995de4447d",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_f1fea7000066",
+      "description": "next reading of exec.modality.visual_heavy.recovery_s after the action",
+      "experiment_id": "exp_75759134e2b84cbe",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 1.0,
+      "issued_at": 1795910816.9398458,
+      "kind": "real",
+      "metric": "observed.exec.modality.visual_heavy.recovery_s",
+      "query_id": "q_1d753642b45047d3"
+     },
+     "registered_at": null,
+     "resolved_at": 1795910833.6825597,
+     "resolved_status": "observed",
+     "resolved_value": 3.0
+    },
+    {
+     "action_id": "af1fea7000066_e2710be1378cdf4a",
+     "checkpoint_id": "",
+     "decision_id": "dec_f1fea7000066",
+     "dist": {
+      "epistemic_std": 0.08375839128353083,
+      "family": "bernoulli",
+      "mean": 0.7618085580418965,
+      "params": {
+       "logit": 1.1626205596479486,
+       "p": 0.7618085580418965
+      },
+      "std": 0.4259768525824178
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795910816.8744373,
+     "model_version": "",
+     "nll": null,
+     "prediction_id": "pred_8ec97401f9c442e4",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_f1fea7000066",
+      "description": "whether the action executes successfully",
+      "experiment_id": "exp_75759134e2b84cbe",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 0.0,
+      "issued_at": 1795910816.940018,
+      "kind": "binary",
+      "metric": "action.succeeded",
+      "query_id": "q_f2de9a82910b4023"
+     },
+     "registered_at": null,
+     "resolved_at": null,
+     "resolved_status": "pending",
+     "resolved_value": null
+    },
+    {
+     "action_id": "af1fea7000066_e2710be1378cdf4a",
+     "checkpoint_id": "",
+     "decision_id": "dec_f1fea7000066",
+     "dist": {
+      "epistemic_std": 0.018683979540010675,
+      "family": "neg_binomial",
+      "mean": 0.0391187607883035,
+      "params": {
+       "concentration": 2.6316760327747315,
+       "exposure": 1.0,
+       "rate": 0.0391187607883035
+      },
+      "std": 0.19924920267159202
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795910816.8744373,
+     "model_version": "",
+     "nll": null,
+     "prediction_id": "pred_e46abe6327824fae",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_f1fea7000066",
+      "description": "the objective metric, measured by the independent verifier, after the action",
+      "experiment_id": "exp_75759134e2b84cbe",
+      "exposure": 1.0,
+      "goal_relevant": true,
+      "horizon_s": 1.0,
+      "issued_at": 1795910816.940018,
+      "kind": "count",
+      "metric": "membership.confirmed",
+      "query_id": "q_163b160085ae4032"
+     },
+     "registered_at": null,
+     "resolved_at": null,
+     "resolved_status": "pending",
+     "resolved_value": null
+    },
+    {
+     "action_id": "af1fea7000066_e2710be1378cdf4a",
+     "checkpoint_id": "",
+     "decision_id": "dec_f1fea7000066",
+     "dist": {
+      "epistemic_std": 0.0149577555641129,
+      "family": "neg_binomial",
+      "mean": 0.032537517842594635,
+      "params": {
+       "concentration": 2.795472692159217,
+       "exposure": 1.0,
+       "rate": 0.032537517842594635
+      },
+      "std": 0.18142831582263433
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795910816.8744373,
+     "model_version": "",
+     "nll": null,
+     "prediction_id": "pred_b24ff8ef00b540f5",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_f1fea7000066",
+      "description": "next reading of exec.modality.visual_heavy.n after the action",
+      "experiment_id": "exp_75759134e2b84cbe",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 1.0,
+      "issued_at": 1795910816.940018,
+      "kind": "count",
+      "metric": "observed.exec.modality.visual_heavy.n",
+      "query_id": "q_59de0d42a5eb429d"
+     },
+     "registered_at": null,
+     "resolved_at": null,
+     "resolved_status": "pending",
+     "resolved_value": null
+    },
+    {
+     "action_id": "af1fea7000066_e2710be1378cdf4a",
+     "checkpoint_id": "",
+     "decision_id": "dec_f1fea7000066",
+     "dist": {
+      "epistemic_std": 4.163908896483377e-07,
+      "family": "student_t",
+      "mean": 11.428571792144675,
+      "params": {
+       "df": 5.582343196868897,
+       "loc": 11.428571792144675,
+       "scale": 7.944854739188439e-07
+      },
+      "std": 9.917692360032153e-07
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795910816.8744373,
+     "model_version": "",
+     "nll": null,
+     "prediction_id": "pred_30743c7dab954ec2",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_f1fea7000066",
+      "description": "next reading of exec.modality.visual_heavy.expected_cost after the action",
+      "experiment_id": "exp_75759134e2b84cbe",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 1.0,
+      "issued_at": 1795910816.940018,
+      "kind": "real",
+      "metric": "observed.exec.modality.visual_heavy.expected_cost",
+      "query_id": "q_44eb841ad7a24c0c"
+     },
+     "registered_at": null,
+     "resolved_at": null,
+     "resolved_status": "pending",
+     "resolved_value": null
+    },
+    {
+     "action_id": "af1fea7000066_e2710be1378cdf4a",
+     "checkpoint_id": "",
+     "decision_id": "dec_f1fea7000066",
+     "dist": {
+      "epistemic_std": 5.134222011494227e-07,
+      "family": "student_t",
+      "mean": 3.000000304080679,
+      "params": {
+       "df": 5.487314796447754,
+       "loc": 3.000000304080679,
+       "scale": 8.77704165080913e-07
+      },
+      "std": 1.1009878360016067e-06
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795910816.8744373,
+     "model_version": "",
+     "nll": null,
+     "prediction_id": "pred_5e77a886a4434cdf",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_f1fea7000066",
+      "description": "next reading of exec.modality.visual_heavy.recovery_s after the action",
+      "experiment_id": "exp_75759134e2b84cbe",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 1.0,
+      "issued_at": 1795910816.940018,
+      "kind": "real",
+      "metric": "observed.exec.modality.visual_heavy.recovery_s",
+      "query_id": "q_9066546af48b4edf"
+     },
+     "registered_at": null,
+     "resolved_at": null,
+     "resolved_status": "pending",
+     "resolved_value": null
+    }
+   ],
+   "question": "Which of browser.select_tab({\"tab\": \"t1\"}) and browser.read({\"tab\": \"t1\"}) gives more of: the objective metric, measured by the independent verifier, after the action?",
+   "status": "matured",
+   "supported": null,
+   "test": {}
+  },
+  {
+   "actual": [
+    {
+     "dedup_key": "membership.confirmed@1795913143",
+     "evidence_refs": [
+      "verifier-log:60"
+     ],
+     "observed_at": 1795913157.0652146,
+     "query_id": "q_925044885fbf464d",
+     "signature": "f34dc8ad82216cfadf9eb5df726626f5e6a3330082cd483bb5e819673c63a5a7",
+     "source": "verifier:discord:bot-rest",
+     "status": "observed",
+     "uncertainty": 0.0,
+     "value": 0.0,
+     "verified": true
+    }
+   ],
+   "alternative_explanations": [],
+   "arm_probs": [],
+   "arms": [
+    "browser.scroll({\"tab\": \"t1\"})",
+    "browser.select_tab({\"tab\": \"t1\"})"
+   ],
+   "assignment": "randomized",
+   "assignments": [],
+   "comparison": "primitive:structured_browser:browser.select_tab({\"tab\": \"t1\"}) -> ",
+   "cost": {
+    "compute_s": 0.0,
+    "money": 0.0,
+    "primitive_ops": 0,
+    "seconds": 0.5,
+    "tokens": 0
+   },
+   "created_at": 1795913141.7591562,
+   "decision_ids": [
+    "dec_f1fea7000074"
+   ],
+   "evidence_refs": [],
+   "experiment_id": "exp_6e0734778fef4e83",
+   "horizon_s": 1.0,
+   "hypothesis": "browser.scroll({\"tab\": \"t1\"}) gives at least as much as browser.select_tab({\"tab\": \"t1\"}): predicted 0.0345 (epistemic sd 0.0163) against 0.0343 (epistemic sd 0.0161); probability that the order is wrong 0.496",
+   "intervention": "primitive:structured_browser:browser.scroll({\"tab\": \"t1\"}) -> ",
+   "measurement_uncertainty": "",
+   "next_action": "",
+   "predicted": [
+    {
+     "action_id": "af1fea7000074_0b45c6ab01a2978a",
+     "checkpoint_id": "",
+     "decision_id": "dec_f1fea7000074",
+     "dist": {
+      "epistemic_std": 0.06278038202764168,
+      "family": "bernoulli",
+      "mean": 0.8131354140813173,
+      "params": {
+       "logit": 1.4705134415970287,
+       "p": 0.8131354140813173
+      },
+      "std": 0.3898027866089748
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795913138.8921618,
+     "model_version": "",
+     "nll": null,
+     "prediction_id": "pred_cf2854a038ce41cd",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_f1fea7000074",
+      "description": "whether the action executes successfully",
+      "experiment_id": "exp_6e0734778fef4e83",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 0.0,
+      "issued_at": 1795913138.957337,
+      "kind": "binary",
+      "metric": "action.succeeded",
+      "query_id": "q_e065c6237bce43de"
+     },
+     "registered_at": null,
+     "resolved_at": null,
+     "resolved_status": "pending",
+     "resolved_value": null
+    },
+    {
+     "action_id": "af1fea7000074_0b45c6ab01a2978a",
+     "checkpoint_id": "",
+     "decision_id": "dec_f1fea7000074",
+     "dist": {
+      "epistemic_std": 0.016260454124788108,
+      "family": "neg_binomial",
+      "mean": 0.03453689026085265,
+      "params": {
+       "concentration": 2.583695441378445,
+       "exposure": 1.0,
+       "rate": 0.03453689026085265
+      },
+      "std": 0.18707900293296312
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795913138.8921618,
+     "model_version": "",
+     "nll": null,
+     "prediction_id": "pred_b649f8810c8d44b8",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_f1fea7000074",
+      "description": "the objective metric, measured by the independent verifier, after the action",
+      "experiment_id": "exp_6e0734778fef4e83",
+      "exposure": 1.0,
+      "goal_relevant": true,
+      "horizon_s": 1.0,
+      "issued_at": 1795913138.957337,
+      "kind": "count",
+      "metric": "membership.confirmed",
+      "query_id": "q_0af28629330f451a"
+     },
+     "registered_at": null,
+     "resolved_at": null,
+     "resolved_status": "pending",
+     "resolved_value": null
+    },
+    {
+     "action_id": "af1fea7000074_0b45c6ab01a2978a",
+     "checkpoint_id": "",
+     "decision_id": "dec_f1fea7000074",
+     "dist": {
+      "epistemic_std": 0.013392253035388338,
+      "family": "neg_binomial",
+      "mean": 0.028629313935389603,
+      "params": {
+       "concentration": 2.63621031967575,
+       "exposure": 1.0,
+       "rate": 0.028629313935389603
+      },
+      "std": 0.1701182795688038
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795913138.8921618,
+     "model_version": "",
+     "nll": null,
+     "prediction_id": "pred_f39e0aa774474868",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_f1fea7000074",
+      "description": "next reading of exec.modality.visual_heavy.n after the action",
+      "experiment_id": "exp_6e0734778fef4e83",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 1.0,
+      "issued_at": 1795913138.957337,
+      "kind": "count",
+      "metric": "observed.exec.modality.visual_heavy.n",
+      "query_id": "q_23f5d7aa3d8c42cf"
+     },
+     "registered_at": null,
+     "resolved_at": null,
+     "resolved_status": "pending",
+     "resolved_value": null
+    },
+    {
+     "action_id": "af1fea7000074_0b45c6ab01a2978a",
+     "checkpoint_id": "",
+     "decision_id": "dec_f1fea7000074",
+     "dist": {
+      "epistemic_std": 3.434372994158594e-07,
+      "family": "student_t",
+      "mean": 11.42857175263218,
+      "params": {
+       "df": 5.653108215332032,
+       "loc": 11.42857175263218,
+       "scale": 7.254754499965364e-07
+      },
+      "std": 9.024748364195047e-07
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795913138.8921618,
+     "model_version": "",
+     "nll": null,
+     "prediction_id": "pred_bd2a3e690e6b415b",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_f1fea7000074",
+      "description": "next reading of exec.modality.visual_heavy.expected_cost after the action",
+      "experiment_id": "exp_6e0734778fef4e83",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 1.0,
+      "issued_at": 1795913138.957337,
+      "kind": "real",
+      "metric": "observed.exec.modality.visual_heavy.expected_cost",
+      "query_id": "q_ca7c271e5e2246d8"
+     },
+     "registered_at": null,
+     "resolved_at": null,
+     "resolved_status": "pending",
+     "resolved_value": null
+    },
+    {
+     "action_id": "af1fea7000074_0b45c6ab01a2978a",
+     "checkpoint_id": "",
+     "decision_id": "dec_f1fea7000074",
+     "dist": {
+      "epistemic_std": 4.538712647534127e-07,
+      "family": "student_t",
+      "mean": 3.0000002444270297,
+      "params": {
+       "df": 5.558920860290527,
+       "loc": 3.0000002444270297,
+       "scale": 8.1120114019671e-07
+      },
+      "std": 1.0138288199561418e-06
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795913138.8921618,
+     "model_version": "",
+     "nll": null,
+     "prediction_id": "pred_0f8c07affb2849fe",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_f1fea7000074",
+      "description": "next reading of exec.modality.visual_heavy.recovery_s after the action",
+      "experiment_id": "exp_6e0734778fef4e83",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 1.0,
+      "issued_at": 1795913138.957337,
+      "kind": "real",
+      "metric": "observed.exec.modality.visual_heavy.recovery_s",
+      "query_id": "q_95ec00dd62724eca"
+     },
+     "registered_at": null,
+     "resolved_at": null,
+     "resolved_status": "pending",
+     "resolved_value": null
+    },
+    {
+     "action_id": "af1fea7000074_653dcf4b5a589cec",
+     "checkpoint_id": "",
+     "decision_id": "dec_f1fea7000074",
+     "dist": {
+      "epistemic_std": 0.06382137466347253,
+      "family": "bernoulli",
+      "mean": 0.8118090771457159,
+      "params": {
+       "logit": 1.4618081912391232,
+       "p": 0.8118090771457159
+      },
+      "std": 0.3908645537901039
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795913138.8921618,
+     "model_version": "",
+     "nll": 0.20849009313490519,
+     "prediction_id": "pred_8215a02292824c80",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_f1fea7000074",
+      "description": "whether the action executes successfully",
+      "experiment_id": "exp_6e0734778fef4e83",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 0.0,
+      "issued_at": 1795913138.9572768,
+      "kind": "binary",
+      "metric": "action.succeeded",
+      "query_id": "q_860f610fc5b44a21"
+     },
+     "registered_at": null,
+     "resolved_at": 1795913141.9423306,
+     "resolved_status": "observed",
+     "resolved_value": 1.0
+    },
+    {
+     "action_id": "af1fea7000074_653dcf4b5a589cec",
+     "checkpoint_id": "",
+     "decision_id": "dec_f1fea7000074",
+     "dist": {
+      "epistemic_std": 0.016068852428315412,
+      "family": "neg_binomial",
+      "mean": 0.03431296810837056,
+      "params": {
+       "concentration": 2.6201904238014424,
+       "exposure": 1.0,
+       "rate": 0.03431296810837056
+      },
+      "std": 0.18644655278359834
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795913138.8921618,
+     "model_version": "",
+     "nll": 0.034090236072633395,
+     "prediction_id": "pred_ef2082ed34e343a0",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_f1fea7000074",
+      "description": "the objective metric, measured by the independent verifier, after the action",
+      "experiment_id": "exp_6e0734778fef4e83",
+      "exposure": 1.0,
+      "goal_relevant": true,
+      "horizon_s": 1.0,
+      "issued_at": 1795913138.9572768,
+      "kind": "count",
+      "metric": "membership.confirmed",
+      "query_id": "q_925044885fbf464d"
+     },
+     "registered_at": null,
+     "resolved_at": 1795913157.0652146,
+     "resolved_status": "observed",
+     "resolved_value": 0.0
+    },
+    {
+     "action_id": "af1fea7000074_653dcf4b5a589cec",
+     "checkpoint_id": "",
+     "decision_id": "dec_f1fea7000074",
+     "dist": {
+      "epistemic_std": 0.013370679844154482,
+      "family": "neg_binomial",
+      "mean": 0.02857993529657394,
+      "params": {
+       "concentration": 2.6643938367724327,
+       "exposure": 1.0,
+       "rate": 0.02857993529657394
+      },
+      "std": 0.16996029344920846
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795913138.8921618,
+     "model_version": "",
+     "nll": 0.02842773966579067,
+     "prediction_id": "pred_70cb0eba8a5e4061",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_f1fea7000074",
+      "description": "next reading of exec.modality.visual_heavy.n after the action",
+      "experiment_id": "exp_6e0734778fef4e83",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 1.0,
+      "issued_at": 1795913138.9572768,
+      "kind": "count",
+      "metric": "observed.exec.modality.visual_heavy.n",
+      "query_id": "q_e2098a7cfe344dd2"
+     },
+     "registered_at": null,
+     "resolved_at": 1795913156.8969946,
+     "resolved_status": "observed",
+     "resolved_value": 0.0
+    },
+    {
+     "action_id": "af1fea7000074_653dcf4b5a589cec",
+     "checkpoint_id": "",
+     "decision_id": "dec_f1fea7000074",
+     "dist": {
+      "epistemic_std": 3.456778914498079e-07,
+      "family": "student_t",
+      "mean": 11.428571747901607,
+      "params": {
+       "df": 5.6522948265075685,
+       "loc": 11.428571747901607,
+       "scale": 7.277692261905445e-07
+      },
+      "std": 9.053639064753195e-07
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795913138.8921618,
+     "model_version": "",
+     "nll": -13.058928433270534,
+     "prediction_id": "pred_79832f69d19c4cf0",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_f1fea7000074",
+      "description": "next reading of exec.modality.visual_heavy.expected_cost after the action",
+      "experiment_id": "exp_6e0734778fef4e83",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 1.0,
+      "issued_at": 1795913138.9572768,
+      "kind": "real",
+      "metric": "observed.exec.modality.visual_heavy.expected_cost",
+      "query_id": "q_ae8e1abca7df41f2"
+     },
+     "registered_at": null,
+     "resolved_at": 1795913156.8969946,
+     "resolved_status": "observed",
+     "resolved_value": 11.428571428571429
+    },
+    {
+     "action_id": "af1fea7000074_653dcf4b5a589cec",
+     "checkpoint_id": "",
+     "decision_id": "dec_f1fea7000074",
+     "dist": {
+      "epistemic_std": 4.5765980451697503e-07,
+      "family": "student_t",
+      "mean": 3.0000002301933457,
+      "params": {
+       "df": 5.556985855102539,
+       "loc": 3.0000002301933457,
+       "scale": 8.189461806122544e-07
+      },
+      "std": 1.0236086291345411e-06
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795913138.8921618,
+     "model_version": "",
+     "nll": -13.005269660817074,
+     "prediction_id": "pred_a0e42d7b3f3c4935",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_f1fea7000074",
+      "description": "next reading of exec.modality.visual_heavy.recovery_s after the action",
+      "experiment_id": "exp_6e0734778fef4e83",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 1.0,
+      "issued_at": 1795913138.9572768,
+      "kind": "real",
+      "metric": "observed.exec.modality.visual_heavy.recovery_s",
+      "query_id": "q_ad78b6979e6047d5"
+     },
+     "registered_at": null,
+     "resolved_at": 1795913156.8969946,
+     "resolved_status": "observed",
+     "resolved_value": 3.0
+    }
+   ],
+   "question": "Which of browser.scroll({\"tab\": \"t1\"}) and browser.select_tab({\"tab\": \"t1\"}) gives more of: the objective metric, measured by the independent verifier, after the action?",
+   "status": "matured",
+   "supported": null,
+   "test": {}
+  }
+ ],
+ "extra": {
+  "config": {
+   "backbone": {
+    "bridge_tokens": 8,
+    "dtype": "bfloat16",
+    "embed_cache_items": 200000,
+    "grad_checkpoint": true,
+    "local_files_only": true,
+    "lora_alpha": 32.0,
+    "lora_layers": "all",
+    "lora_rank": 32,
+    "lora_targets": [
+     "q_proj",
+     "v_proj"
+    ],
+    "max_text_tokens": 384,
+    "name": "Qwen/Qwen3-4B",
+    "revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+    "tap_layers": [
+     0.5,
+     0.75,
+     1.0
+    ],
+    "tiny_d": 64,
+    "tiny_layers": 2,
+    "tiny_vocab": 512
+   },
+   "core": {
+    "d_ff": 1024,
+    "d_model": 768,
+    "dropout": 0.0,
+    "max_context": 256,
+    "max_values": 4,
+    "n_features": 128,
+    "n_heads": 12,
+    "n_layers": 6,
+    "n_slots": 8,
+    "scale": "50m",
+    "target_params": 50000000.0
+   },
+   "device": "auto",
+   "home": "",
+   "optim": {
+    "adapter_every": 8,
+    "batch_size": 16,
+    "clip_adapters": 0.5,
+    "clip_experiential": 1.0,
+    "clip_heads": 1.0,
+    "clip_reward": 0.5,
+    "inner_lr": 0.01,
+    "inner_steps": 2,
+    "lr_adapters": 5e-05,
+    "lr_experiential": 0.0001,
+    "lr_heads": 0.0003,
+    "lr_reward": 0.0001,
+    "meta_min_independent_outcomes": 8,
+    "weight_decay": 0.01
+   },
+   "sections": {
+    "agent": {
+     "proposer_memory_chars": 2400,
+     "selection_rule": "backbone_prior"
+    },
+    "nn": {
+     "max_prompt_tokens": 8192
+    },
+    "runtime": {
+     "gpu_hold_s": 840,
+     "gpu_lock": "auto",
+     "gpu_yield_s": 15,
+     "keep_checkpoints": 2
+    },
+    "storage": {
+     "min_free_gb": 20,
+     "warn_free_gb": 50
+    }
+   },
+   "seed": 0
+  },
+  "credit": {
+   "beta": 0.0,
+   "credit_version": 24,
+   "revised": [
+    [
+     "exp_f1fea7000075",
+     [
+      "simple"
+     ]
+    ],
+    [
+     "exp_f1fea7000076",
+     [
+      "simple"
+     ]
+    ],
+    [
+     "exp_f1fea7000077",
+     [
+      "simple"
+     ]
+    ]
+   ],
+   "segment_decisions": 16,
+   "selector": {
+    "baseline": "simple",
+    "default": "simple",
+    "evidence": [],
+    "units": []
+   }
+  }
+ },
+ "model_version": "m24.3",
+ "pending_outcomes": [
+  {
+   "categories": [],
+   "decision_id": "dec_f1fea7000010",
+   "description": "the objective metric, measured by the independent verifier, after the action",
+   "experiment_id": "",
+   "exposure": 1.0,
+   "goal_relevant": true,
+   "horizon_s": 1.0,
+   "issued_at": 1795905611.073805,
+   "kind": "count",
+   "metric": "membership.confirmed",
+   "query_id": "q_e0ea43f0537a4137"
+  },
+  {
+   "categories": [],
+   "decision_id": "dec_f1fea7000015",
+   "description": "the objective metric, measured by the independent verifier, after the action",
+   "experiment_id": "",
+   "exposure": 1.0,
+   "goal_relevant": true,
+   "horizon_s": 1.0,
+   "issued_at": 1795905733.071158,
+   "kind": "count",
+   "metric": "membership.confirmed",
+   "query_id": "q_0978a6ca337945e4"
+  },
+  {
+   "categories": [],
+   "decision_id": "dec_f1fea7000016",
+   "description": "the objective metric, measured by the independent verifier, after the action",
+   "experiment_id": "",
+   "exposure": 1.0,
+   "goal_relevant": true,
+   "horizon_s": 1.0,
+   "issued_at": 1795905755.771707,
+   "kind": "count",
+   "metric": "membership.confirmed",
+   "query_id": "q_636cbf0979404582"
+  },
+  {
+   "categories": [],
+   "decision_id": "dec_f1fea7000018",
+   "description": "the objective metric, measured by the independent verifier, after the action",
+   "experiment_id": "",
+   "exposure": 1.0,
+   "goal_relevant": true,
+   "horizon_s": 1.0,
+   "issued_at": 1795905796.2390163,
+   "kind": "count",
+   "metric": "membership.confirmed",
+   "query_id": "q_014b6d6f82ef4b61"
+  },
+  {
+   "categories": [],
+   "decision_id": "dec_f1fea7000019",
+   "description": "the objective metric, measured by the independent verifier, after the action",
+   "experiment_id": "",
+   "exposure": 1.0,
+   "goal_relevant": true,
+   "horizon_s": 1.0,
+   "issued_at": 1795905814.6554961,
+   "kind": "count",
+   "metric": "membership.confirmed",
+   "query_id": "q_e036758fb10c4478"
+  },
+  {
+   "categories": [],
+   "decision_id": "dec_f1fea7000023",
+   "description": "the objective metric, measured by the independent verifier, after the action",
+   "experiment_id": "",
+   "exposure": 1.0,
+   "goal_relevant": true,
+   "horizon_s": 1.0,
+   "issued_at": 1795905910.5542815,
+   "kind": "count",
+   "metric": "membership.confirmed",
+   "query_id": "q_6ce90593c1594353"
+  },
+  {
+   "categories": [],
+   "decision_id": "dec_f1fea7000024",
+   "description": "the objective metric, measured by the independent verifier, after the action",
+   "experiment_id": "",
+   "exposure": 1.0,
+   "goal_relevant": true,
+   "horizon_s": 1.0,
+   "issued_at": 1795905933.347321,
+   "kind": "count",
+   "metric": "membership.confirmed",
+   "query_id": "q_4666a8c3bc27404a"
+  },
+  {
+   "categories": [],
+   "decision_id": "dec_f1fea7000026",
+   "description": "the objective metric, measured by the independent verifier, after the action",
+   "experiment_id": "",
+   "exposure": 1.0,
+   "goal_relevant": true,
+   "horizon_s": 1.0,
+   "issued_at": 1795905980.1011834,
+   "kind": "count",
+   "metric": "membership.confirmed",
+   "query_id": "q_c4f0894622d64de8"
+  },
+  {
+   "categories": [],
+   "decision_id": "dec_f1fea7000029",
+   "description": "the objective metric, measured by the independent verifier, after the action",
+   "experiment_id": "",
+   "exposure": 1.0,
+   "goal_relevant": true,
+   "horizon_s": 1.0,
+   "issued_at": 1795906088.230694,
+   "kind": "count",
+   "metric": "membership.confirmed",
+   "query_id": "q_2a1902ca3c0b4348"
+  },
+  {
+   "categories": [],
+   "decision_id": "dec_f1fea7000031",
+   "description": "the objective metric, measured by the independent verifier, after the action",
+   "experiment_id": "",
+   "exposure": 1.0,
+   "goal_relevant": true,
+   "horizon_s": 1.0,
+   "issued_at": 1795906136.9662375,
+   "kind": "count",
+   "metric": "membership.confirmed",
+   "query_id": "q_2787e5f067e54b9f"
+  },
+  {
+   "categories": [],
+   "decision_id": "dec_f1fea7000035",
+   "description": "the objective metric, measured by the independent verifier, after the action",
+   "experiment_id": "",
+   "exposure": 1.0,
+   "goal_relevant": true,
+   "horizon_s": 1.0,
+   "issued_at": 1795906445.8063502,
+   "kind": "count",
+   "metric": "membership.confirmed",
+   "query_id": "q_b8f13d6fa56e4989"
+  },
+  {
+   "categories": [],
+   "decision_id": "dec_f1fea7000036",
+   "description": "the objective metric, measured by the independent verifier, after the action",
+   "experiment_id": "",
+   "exposure": 1.0,
+   "goal_relevant": true,
+   "horizon_s": 1.0,
+   "issued_at": 1795906469.3742528,
+   "kind": "count",
+   "metric": "membership.confirmed",
+   "query_id": "q_bca3388203bd4312"
+  },
+  {
+   "categories": [],
+   "decision_id": "dec_f1fea7000042",
+   "description": "the objective metric, measured by the independent verifier, after the action",
+   "experiment_id": "",
+   "exposure": 1.0,
+   "goal_relevant": true,
+   "horizon_s": 1.0,
+   "issued_at": 1795909313.8452823,
+   "kind": "count",
+   "metric": "membership.confirmed",
+   "query_id": "q_d7014146a71e4e29"
+  },
+  {
+   "categories": [],
+   "decision_id": "dec_f1fea7000054",
+   "description": "the objective metric, measured by the independent verifier, after the action",
+   "experiment_id": "",
+   "exposure": 1.0,
+   "goal_relevant": true,
+   "horizon_s": 1.0,
+   "issued_at": 1795909761.3125114,
+   "kind": "count",
+   "metric": "membership.confirmed",
+   "query_id": "q_3cbd838627234a2d"
+  },
+  {
+   "categories": [],
+   "decision_id": "dec_f1fea7000055",
+   "description": "the objective metric, measured by the independent verifier, after the action",
+   "experiment_id": "",
+   "exposure": 1.0,
+   "goal_relevant": true,
+   "horizon_s": 1.0,
+   "issued_at": 1795909787.4802082,
+   "kind": "count",
+   "metric": "membership.confirmed",
+   "query_id": "q_05e06604486c4145"
+  },
+  {
+   "categories": [],
+   "decision_id": "dec_f1fea7000057",
+   "description": "the objective metric, measured by the independent verifier, after the action",
+   "experiment_id": "",
+   "exposure": 1.0,
+   "goal_relevant": true,
+   "horizon_s": 1.0,
+   "issued_at": 1795909855.221243,
+   "kind": "count",
+   "metric": "membership.confirmed",
+   "query_id": "q_d857ebd2fafb4b78"
+  },
+  {
+   "categories": [],
+   "decision_id": "dec_f1fea7000065",
+   "description": "the objective metric, measured by the independent verifier, after the action",
+   "experiment_id": "",
+   "exposure": 1.0,
+   "goal_relevant": true,
+   "horizon_s": 1.0,
+   "issued_at": 1795910784.8117847,
+   "kind": "count",
+   "metric": "membership.confirmed",
+   "query_id": "q_559e3a3e7da346f6"
+  },
+  {
+   "categories": [],
+   "decision_id": "dec_f1fea7000079",
+   "description": "the objective metric, measured by the independent verifier, after the action",
+   "experiment_id": "",
+   "exposure": 1.0,
+   "goal_relevant": true,
+   "horizon_s": 1.0,
+   "issued_at": 1795913387.3376644,
+   "kind": "count",
+   "metric": "membership.confirmed",
+   "query_id": "q_5055a7bdae2247e9"
+  }
+ ],
+ "pending_pointer": {
+  "head_seq": 80,
+  "n_pending": 18,
+  "n_retrain": 66,
+  "next_due": 1795905612.073805,
+  "store": "/workspace/camlive/runs/cam_live/live/discord-100-planning-20261128T223555Z/learner/experience.sqlite"
+ },
+ "replay_state": {
+  "count": 80,
+  "default_provenance": null,
+  "draws": 165,
+  "head_seq": 80,
+  "priority_alpha": 0.6,
+  "recent_fraction": 0.25,
+  "recent_window": 256,
+  "seed": 0,
+  "strata": {
+   "delayed": 0.15,
+   "failure": 0.125,
+   "family": 0.1,
+   "informative": 0.2,
+   "recent": 0.3,
+   "success": 0.125
+  },
+  "uniform_floor": 0.1,
+  "version": 1
+ },
+ "reward_version": "rpsi1-s1.0-8f5e170b6ff5e499",
+ "schedules": {
+  "clip": {
+   "experiential": 1.0,
+   "heads": 1.0,
+   "semantic_adapters": 0.5
+  },
+  "counters": {
+   "fast": 311,
+   "frequent": 24,
+   "skipped": 0,
+   "slow": 3,
+   "slow_deferred": 0,
+   "slow_reverted": 0,
+   "triggers": 24
+  },
+  "elig_seq": {
+   "head": 79,
+   "providers": [
+    "world_model",
+    "fast_prior",
+    "evaluator",
+    "world_model_adapters",
+    "evaluator_adapters",
+    "content",
+    "rudder",
+    "cocoa",
+    "retention",
+    "bridge_grounding"
+   ],
+   "xobj": []
+  },
+  "lr": {
+   "experiential": 0.0001,
+   "heads": 0.0003,
+   "semantic_adapters": 5e-05
+  },
+  "model_version": "m24.3",
+  "probe_ids": [
+   "exp_f1fea7000000",
+   "exp_f1fea7000002",
+   "exp_f1fea7000001",
+   "exp_f1fea7000003"
+  ],
+  "providers": [
+   "world_model",
+   "fast_prior",
+   "evaluator",
+   "world_model_adapters",
+   "evaluator_adapters",
+   "content",
+   "rudder",
+   "cocoa",
+   "retention",
+   "bridge_grounding"
+  ],
+  "sched_step": {
+   "experiential": 24,
+   "heads": 24,
+   "semantic_adapters": 3
+  },
+  "segment_split_from_seq": 1,
+  "settings": {
+   "adapter_every": 8,
+   "batch_size": 16,
+   "betas": [
+    0.9,
+    0.999
+   ],
+   "decay_steps": 0,
+   "fresh_fraction": 0.25,
+   "grad_last": 8,
+   "holdout_experiments": false,
+   "max_share": 0.9,
+   "max_steps": 8,
+   "min_independent_outcomes": 4,
+   "min_lr_factor": 0.1,
+   "min_surprise": 0.0,
+   "probe_size": 8,
+   "probe_tol": 1e-07,
+   "provenance": null,
+   "seed": 0,
+   "slow_backoff": 0.5,
+   "slow_backoff_min": 0.0625,
+   "slow_balance": true,
+   "slow_batch_size": 4,
+   "slow_guard": true,
+   "slow_guard_abs_tol": 0.01,
+   "slow_guard_chunks": 8,
+   "slow_guard_max_drift": 0.02,
+   "slow_guard_max_drift_rel": 0.02,
+   "slow_guard_min_rel_tol": 0.0001,
+   "slow_guard_tol": 0.05,
+   "slow_guard_z": 2.0,
+   "slow_protect_readers": true,
+   "slow_recover": 1.5,
+   "steps_per_trigger": 1,
+   "strata": null,
+   "val_batch": 32,
+   "val_fraction": 0.15,
+   "val_split": "segment",
+   "warmup_steps": 8,
+   "with_next": false
+  },
+  "slow_guard": {
+   "accepted": 3,
+   "deferred": 0,
+   "drift": -7.450580596923828e-09,
+   "drift_by_provider": {
+    "bridge_grounding": -0.0542411208152771,
+    "content": -7.450580596923828e-09,
+    "fast_prior": -0.0002651214599609375,
+    "world_model": -0.0010102689266204834,
+    "world_model_adapters": -0.0009718537330627441
+   },
+   "reference": "start",
+   "rejected": 0,
+   "step_scale": 1.0
+  },
+  "trained_objectives": [
+   "discord-100-planning"
+  ],
+  "trained_units": [
+   "discord-100-planning",
+   "discord-100-planning#seg00000",
+   "discord-100-planning#seg00002",
+   "discord-100-planning#seg00003",
+   "discord-100-planning#seg00004"
+  ],
+  "version": 1
+ }
+}

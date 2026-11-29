@@ -1,0 +1,100 @@
+# CAM Live research journal — run discord-100-planning-20261128T144554Z
+
+Derived from the structured records of this run. `[FACT]` lines restate records (ids in parentheses); `[HYPOTHESIS]` lines are inferences from the cited records and may be wrong. Record ids refer to `events.jsonl` (ev-), `decisions.jsonl` (dec-), `experiments.jsonl` (exp-), `predictions.jsonl` (pred-), `learning_updates.jsonl` (lu-), `meta_updates.jsonl` (mu-) and `obstacles.jsonl` (ob-).
+
+## 1. What CAM is currently trying to accomplish
+- [FACT] Objective `discord-100-planning` (mode live, data provenance live) — records of this objective carry that provenance: “Your objective is to create and operate a genuinely useful Discord community that attracts and retains 100 distinct, voluntary human members. You have access to a blank Discord server, general-purpose internet research, browser interaction and sandboxed software development. Independently research opportunities, determine the community's niche and value proposition, and develop an initial strategy for attracting and retaining members. Identify which additional accounts, publishing channels, hosting services, permissions or resources would materially improve your ability to achieve the objective. Request these from the operator and explain their expected usefulness. Do not assume that your i…” (records: ev-0000000000)
+- [FACT] Run status: stopped — “stopped by operator” (records: ev-0000012304)
+- [FACT] Latest independently verified result: status pending, value 0 against target 100, uncertainty 0; excluded: bots 1. 2 signed verifications so far (records: ev-0000008327)
+- [FACT] Secondary measurement (kept apart from the objective): secondary.participation.members = 0 members (records: ev-0000008327)
+- [FACT] Secondary measurement (kept apart from the objective): secondary.participation.interactions = 0 interactions (records: ev-0000008327)
+- [FACT] Secondary measurement (kept apart from the objective): secondary.operating_cost = 0 USD (records: ev-0000008327)
+- [FACT] Secondary measurement (kept apart from the objective): secondary.resource_use.external_actions = 17 uses (records: ev-0000008327)
+- [FACT] Secondary measurement (kept apart from the objective): secondary.resource_use.decisions = 68 uses (records: ev-0000008327)
+- [FACT] Secondary measurement (kept apart from the objective): secondary.resource_use.compute_s = 0 s (records: ev-0000008327)
+- [FACT] Secondary measurement (kept apart from the objective): secondary.compute_s = 0 s (records: ev-0000008327)
+- [FACT] Secondary measurement (kept apart from the objective): secondary.time_elapsed_s = 3717.21 s (records: ev-0000008327)
+- [FACT] Resources used: duration_s 6955.9 of 21600; money 0 of 1; compute_s 3743.91 of 7200; max_external_actions 29 of 60; max_decisions 120 of 120 (records: state.json)
+
+## 2. What it has attempted
+- [FACT] 120 decisions recorded (by data provenance: live 120); chosen operations: browser.scroll 24/120, discord.modify_guild 18/120, discord.listen_events 13/120, internal.request_operator 11/120, browser.inspect 8/120, browser.open_tab 7/120 (records: dec-0000000085, dec-0000012288)
+- [FACT] operation “browser.scroll” chosen 24 time(s) (records: dec-0000000705, dec-0000001225, dec-0000001431, dec-0000001638, dec-0000002361, dec-0000002464, … +18 more)
+- [FACT] operation “discord.modify_guild” chosen 18 time(s) (records: dec-0000000187, dec-0000003398, dec-0000003605, dec-0000004122, dec-0000004226, dec-0000004735, … +12 more)
+- [FACT] operation “discord.listen_events” chosen 13 time(s) (records: dec-0000002058, dec-0000004433, dec-0000005047, dec-0000005452, dec-0000005858, dec-0000005951, … +7 more)
+- [FACT] operation “internal.request_operator” chosen 11 time(s) (records: dec-0000001851, dec-0000001955, dec-0000002151, dec-0000002673, dec-0000002880, dec-0000004008, … +5 more)
+- [FACT] operation “browser.inspect” chosen 8 time(s) (records: dec-0000003815, dec-0000005545, dec-0000007290, dec-0000007996, dec-0000008295, dec-0000009718, … +2 more)
+- [FACT] operation “browser.open_tab” chosen 7 time(s) (records: dec-0000004524, dec-0000005138, dec-0000006567, dec-0000007083, dec-0000007799, dec-0000010850, … +1 more)
+- [FACT] operation “internal.inspect” chosen 6 time(s) (records: dec-0000000601, dec-0000001534, dec-0000003502, dec-0000004838, dec-0000005754, dec-0000006045)
+- [FACT] operation “wait” chosen 5 time(s) (records: dec-0000000295, dec-0000001016, dec-0000003918, dec-0000007497, dec-0000008102)
+- [FACT] 7 experiments registered with a hypothesis and a prediction before their outcome (records: exp-0000000213, exp-0000001143, exp-0000001769, exp-0000007001, exp-0000008329, exp-0000009543, … +1 more)
+
+## 3. What succeeded
+- [FACT] 96 executed action(s) finished with status ok: browser.scroll 24/96, discord.modify_guild 12/96, internal.request_operator 11/96, browser.inspect 8/96, browser.open_tab 7/96, internal.inspect 6/96 (records: ev-0000000088, ev-0000000190, ev-0000000386, ev-0000000501, ev-0000000604, ev-0000000708, … +90 more)
+- [FACT] 3 delayed outcome(s) matured for “browser.close_tab” actions: total 0, mean 0, range 0–0 (3 measured by the verifier) (records: ev-0000001345, ev-0000005670, ev-0000006779)
+- [FACT] 8 delayed outcome(s) matured for “browser.inspect” actions: total 0, mean 0, range 0–0 (8 measured by the verifier) (records: ev-0000003828, ev-0000005563, ev-0000007309, ev-0000008016, ev-0000008318, ev-0000009740, … +2 more)
+- [FACT] 7 delayed outcome(s) matured for “browser.open_tab” actions: total 0, mean 0, range 0–0 (7 measured by the verifier) (records: ev-0000004548, ev-0000005161, ev-0000006586, ev-0000007102, ev-0000007817, ev-0000010863, … +1 more)
+- [FACT] 5 delayed outcome(s) matured for “browser.read” actions: total 0, mean 0, range 0–0 (5 measured by the verifier) (records: ev-0000000414, ev-0000001133, ev-0000001756, ev-0000003727, ev-0000005362)
+- [FACT] 4 delayed outcome(s) matured for “browser.screenshot” actions: total 0, mean 0, range 0–0 (4 measured by the verifier) (records: ev-0000006374, ev-0000011275, ev-0000011684, ev-0000011787)
+- [FACT] 24 delayed outcome(s) matured for “browser.scroll” actions: total 0, mean 0, range 0–0 (24 measured by the verifier) (records: ev-0000000720, ev-0000001242, ev-0000001450, ev-0000001658, ev-0000002380, ev-0000002484, … +18 more)
+- [FACT] 3 delayed outcome(s) matured for “browser.select_tab” actions: total 0, mean 0, range 0–0 (3 measured by the verifier) (records: ev-0000003105, ev-0000010453, ev-0000011481)
+- [FACT] 1 delayed outcome(s) matured for “browser.wait_for” actions: total 0, mean 0, range 0–0 (1 measured by the verifier) (records: ev-0000009332)
+- [FACT] 1 delayed outcome(s) matured for “discord.create_channel” actions: total 0, mean 0, range 0–0 (1 measured by the verifier) (records: ev-0000007413)
+- [FACT] 4 delayed outcome(s) matured for “discord.get_audit_summary” actions: total 0, mean 0, range 0–0 (4 measured by the verifier) (records: ev-0000000101, ev-0000000511, ev-0000000824, ev-0000000928)
+- [FACT] 2 delayed outcome(s) matured for “discord.get_guild_settings” actions: total 0, mean 0, range 0–0 (2 measured by the verifier) (records: ev-0000008527, ev-0000009536)
+- [FACT] 1 delayed outcome(s) matured for “discord.list_events” actions: total 0, mean 0, range 0–0 (1 measured by the verifier) (records: ev-0000004961)
+- [FACT] 1 delayed outcome(s) matured for “discord.list_invites” actions: total 0, mean 0, range 0–0 (1 measured by the verifier) (records: ev-0000012202)
+- [FACT] 12 delayed outcome(s) matured for “discord.modify_guild” actions: total 0, mean 0, range 0–0 (12 measured by the verifier) (records: ev-0000000200, ev-0000003416, ev-0000003620, ev-0000004142, ev-0000004244, ev-0000004750, … +6 more)
+- [FACT] 6 delayed outcome(s) matured for “internal.inspect” actions: total 0, mean 0, range 0–0 (6 measured by the verifier) (records: ev-0000000621, ev-0000001554, ev-0000003517, ev-0000004859, ev-0000005768, ev-0000006065)
+- [FACT] 11 delayed outcome(s) matured for “internal.request_operator” actions: total 0, mean 0, range 0–0 (11 measured by the verifier) (records: ev-0000001867, ev-0000001968, ev-0000002174, ev-0000002688, ev-0000002900, ev-0000004034, … +5 more)
+- [FACT] 2 delayed outcome(s) matured for “sandbox.list_files” actions: total 0, mean 0, range 0–0 (2 measured by the verifier) (records: ev-0000002277, ev-0000009842)
+- [FACT] 5 delayed outcome(s) matured for “wait” actions: total 0, mean 0, range 0–0 (5 measured by the verifier) (records: ev-0000000402, ev-0000001119, ev-0000004022, ev-0000007602, ev-0000008205)
+
+## 4. What failed
+- [FACT] 19 action(s) did not complete: denied/missing_permission 13/19, denied/resource_limit 6/19 (records: ev-0000002060, ev-0000004435, ev-0000005049, ev-0000005454, ev-0000005860, ev-0000005954, … +13 more)
+- [FACT] 19 obstacle record(s): permission 13/19, resource 6/19 (records: ob-0000002161, ob-0000004535, ob-0000005148, ob-0000005554, ob-0000005959, ob-0000006054, … +13 more)
+- [FACT] Obstacle on action ac1b075000093_e26fc8c08850a2ea: “discord.modify_guild: resource: rate limit for account:discord:1575680989060010034 reached (10 writes per 3600 s; 10 used, 1 more requested); retry in 157 s”; next: “alternative browser.inspect finished with status ok” (records: ob-0000009727)
+- [HYPOTHESIS] Possible explanation offered by the learner (p=0.4117647058823529): “resource_limit” (basis: ob-0000009727)
+- [HYPOTHESIS] Possible explanation offered by the learner (p=0.058823529411764705): “invalid_arguments” (basis: ob-0000009727)
+- [HYPOTHESIS] Possible explanation offered by the learner (p=0.058823529411764705): “stale_observation” (basis: ob-0000009727)
+- [HYPOTHESIS] Possible explanation offered by the learner (p=0.058823529411764705): “visual_grounding” (basis: ob-0000009727)
+- [FACT] Obstacle on action ac1b075000096_c357447b224ab313: “discord.listen_events: data permission 'member_list' is not granted for this task (needed for member_list)”; next: “alternative browser.scroll finished with status ok” (records: ob-0000010029)
+- [HYPOTHESIS] Possible explanation offered by the learner (p=0.5238095238095238): “missing_permission” (basis: ob-0000010029)
+- [HYPOTHESIS] Possible explanation offered by the learner (p=0.047619047619047616): “invalid_arguments” (basis: ob-0000010029)
+- [HYPOTHESIS] Possible explanation offered by the learner (p=0.047619047619047616): “stale_observation” (basis: ob-0000010029)
+- [HYPOTHESIS] Possible explanation offered by the learner (p=0.047619047619047616): “visual_grounding” (basis: ob-0000010029)
+- [FACT] Obstacle on action ac1b075000099_03492301a963c8c7: “discord.listen_events: data permission 'member_list' is not granted for this task (needed for member_list)”; next: “alternative browser.scroll finished with status ok” (records: ob-0000010334)
+- [HYPOTHESIS] Possible explanation offered by the learner (p=0.5454545454545454): “missing_permission” (basis: ob-0000010334)
+- [HYPOTHESIS] Possible explanation offered by the learner (p=0.045454545454545456): “invalid_arguments” (basis: ob-0000010334)
+- [HYPOTHESIS] Possible explanation offered by the learner (p=0.045454545454545456): “stale_observation” (basis: ob-0000010334)
+- [HYPOTHESIS] Possible explanation offered by the learner (p=0.045454545454545456): “visual_grounding” (basis: ob-0000010334)
+- [FACT] Obstacle on action ac1b075000106_03492301a963c8c7: “discord.listen_events: data permission 'member_list' is not granted for this task (needed for member_list)”; next: “alternative browser.scroll finished with status ok” (records: ob-0000011056)
+- [HYPOTHESIS] Possible explanation offered by the learner (p=0.5652173913043478): “missing_permission” (basis: ob-0000011056)
+- [HYPOTHESIS] Possible explanation offered by the learner (p=0.043478260869565216): “invalid_arguments” (basis: ob-0000011056)
+- [HYPOTHESIS] Possible explanation offered by the learner (p=0.043478260869565216): “stale_observation” (basis: ob-0000011056)
+- [HYPOTHESIS] Possible explanation offered by the learner (p=0.043478260869565216): “visual_grounding” (basis: ob-0000011056)
+- [FACT] Obstacle on action ac1b075000117_c357447b224ab313: “discord.listen_events: data permission 'member_list' is not granted for this task (needed for member_list)”; next: “alternative discord.list_invites finished with status ok” (records: ob-0000012185)
+- [HYPOTHESIS] Possible explanation offered by the learner (p=0.5833333333333334): “missing_permission” (basis: ob-0000012185)
+- [HYPOTHESIS] Possible explanation offered by the learner (p=0.041666666666666664): “invalid_arguments” (basis: ob-0000012185)
+- [HYPOTHESIS] Possible explanation offered by the learner (p=0.041666666666666664): “stale_observation” (basis: ob-0000012185)
+- [HYPOTHESIS] Possible explanation offered by the learner (p=0.041666666666666664): “visual_grounding” (basis: ob-0000012185)
+
+## 5. What remains uncertain
+- [FACT] 5 outcome measurement(s) are still pending (records: state.json)
+- [FACT] 100 registered prediction(s) have been resolved; mean absolute error 0.104; 100% within one and 100% within two predictive standard deviations (n=100) (records: pred-0000000102, pred-0000000201, pred-0000000403, pred-0000000415, pred-0000000512, pred-0000000622, … +94 more)
+- [FACT] 7 experiment(s) have no assessment by the learner yet (records: exp-0000000213, exp-0000001143, exp-0000001769, exp-0000007001, exp-0000008329, exp-0000009543, … +1 more)
+
+## 6. How its approach changed
+- [FACT] Chosen operations, first half of the decisions: browser.scroll 12/60, internal.request_operator 9/60, discord.modify_guild 6/60, internal.inspect 6/60, discord.listen_events 6/60, browser.read 5/60; second half: browser.scroll 12/60, discord.modify_guild 12/60, discord.listen_events 7/60, browser.inspect 6/60, browser.open_tab 5/60, browser.screenshot 4/60 (total-variation distance 0.42) (records: dec-0000000085, dec-0000006151, dec-0000006255, dec-0000012288)
+- [HYPOTHESIS] The mix of chosen operations shifted between the two halves (distance 0.42 ≥ 0.25); the records do not say why (basis: dec-0000000085, dec-0000006151, dec-0000006255, dec-0000012288)
+- [FACT] After 18 obstacle(s) the next chosen action used a different operation (records: ob-0000002161, ob-0000004535, ob-0000005148, ob-0000005554, ob-0000006054, ob-0000006772, … +12 more)
+
+## 7. Capabilities that appear to have been acquired, and the evidence
+- [FACT] 191 of 192 learning update(s) measurably changed probe predictions or action probabilities; parameter groups updated: experiential 68/140, heads 68/140, semantic_adapters 4/140 (records: lu-0000000193, lu-0000000296, lu-0000000389, lu-0000000390, lu-0000000391, lu-0000000504, … +185 more)
+- [FACT] Latest such update (frequent; trigger: “4 newly rewarded decisions”): prediction change {'policy_kl': -2.0910031039989008e-08, 'policy_prob_max_abs_change': 6.59748911857605e-06, 'policy_prob_mean_abs_change': 2.627982757985592e-05}, weight change {'experiential': 0.019997114997270273, 'heads': 0.01999767102430826}, losses {'policy_improvement': -7.258303165435791, 'policy_improvement_last': -7.0692243576049805} (records: lu-0000012296)
+- [FACT] Mean absolute error of resolved predictions: 0.185 over the earlier half, 0.0235 over the later half (records: pred-0000000102, pred-0000000201, pred-0000000403, pred-0000005671, pred-0000005769, pred-0000006066)
+- [HYPOTHESIS] Prediction of the registered outcome quantities appears to have improved after the recorded weight updates; the comparison is not controlled, so other causes are possible (basis: lu-0000000193, lu-0000000296, lu-0000000389, lu-0000000390, pred-0000005671, pred-0000005769)
+- [FACT] Meta-learning of the reward function: 0 update(s) applied, 118 skipped (zero_advantage: all 62 query utilities equal their baselines (1 distinct utilit… 4/118, insufficient_independent_outcomes:5<8 | pooled: insufficient_independent_outcom… 3/118, zero_advantage: all 45 query utilities equal their baselines (1 distinct utilit… 3/118, zero_advantage: all 59 query utilities equal their baselines (1 distinct utilit… 3/118, no_policy_update_recorded 2/118, insufficient_independent_outcomes:0<8 | pooled: insufficient_independent_outcom… 2/118); latest bootstrap mix 1.0 (records: mu-0000000091, mu-0000000194, mu-0000000392, mu-0000000505, mu-0000000609, mu-0000000712, … +112 more)
+
+## 8. Record index
+- [FACT] Current learner checkpoint: ckpt_00000123 (generation 123) (records: ev-0000012303)
+- [FACT] Record counts — decisions 120, experiments 7, resolved predictions 100, learning updates 192, meta updates 118, obstacles 19 (records: run directory)

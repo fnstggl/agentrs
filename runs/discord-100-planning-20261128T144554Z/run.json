@@ -1,0 +1,20 @@
+{
+ "accept_ephemeral_storage_given": true,
+ "accepted_risks": [
+  {
+   "accepted_at": 1795877175.6601214,
+   "accepted_by": "operator (command line --accept-ephemeral-storage)",
+   "check": "persistent_storage",
+   "finding": "the instance manifest reports workspace_is_volume=False; state root is under /workspace. State on this machine is lost on recycle/destroy: checkpoints and logs must be synced off-box (git, object storage) to be durable.",
+   "reason": "operator acknowledgement on the command line: the state root is not on a persistent volume; checkpoints and logs must be copied off the machine to survive it"
+  }
+ ],
+ "agent_factory": "",
+ "authorization": "/workspace/camlive/runs/cam_live/live/discord-100-planning-20261128T144554Z.signed.json",
+ "config": "",
+ "created_at": 1795877175.6601195,
+ "mode": "live",
+ "separated": true,
+ "task_file": "/workspace/camlive/cam_live/tasks/discord_100_planning.yaml",
+ "verifier_source": ""
+}
