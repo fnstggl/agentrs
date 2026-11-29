@@ -367,8 +367,11 @@ class PlanComputer:
     """The staging planning task against the local staging Discord (127.0.0.1:18471) and the neutral staging web
     (127.0.0.1:18472) of ``tools/planning_rehearsal.py``, both served by this process; a blank Discord server per
     objective (the previous objective's channels / settings do not carry over). The authorization policy is the
-    rehearsal's (loopback not owned: navigation allowed, input on a page and every Discord write queued for
-    approval); the staging token is a run-time random string stored through ``harness.credentials``."""
+    rehearsal's ``staging_policy``, which mirrors the deployment (AU, 2e45f8b8): the neutral web is a non-owned site
+    (navigation allowed, input on a page unavailable), and the staging guild is managed as the live guild under the
+    standing profile ``owned-infrastructure-1`` - routine writes execute against the staging Discord with the live
+    rate limits, floors and unavailable list; nothing is queued and nothing waits for an operator. The staging
+    token is a run-time random string stored through ``harness.credentials``."""
 
     def __init__(self, root: str, clock: Any, *, content: bool = False):
         sys.path.insert(0, os.path.join(PROJECT, "tools"))
@@ -1022,7 +1025,11 @@ def run_one(agent: Any, comp: Computers, family: str, problem: str, wseed: int, 
     if lease is not None:                 # the runtime's bounded GPU hold (runtime.gpu_cycle, as a live run uses it)
         from ..runtime import gpu_cycle
         lease.acquire()
-        gpu_cycle.attach(rt, lease)
+        # AU (dae13ef3): while the lease is not held for long, the agent's modules - for arm A the frozen generator,
+        # found through the proposer - leave the GPU and come back exactly (runtime.gpu_offload, default on)
+        offload = gpu_cycle.offload_settings(getattr(agent, "cfg", None)) if hasattr(gpu_cycle, "offload_settings") \
+            else {}
+        gpu_cycle.attach(rt, lease, **offload)
     t0 = time.time()
     rep0 = len(agent.operator_report.rows()) if hasattr(agent, "operator_report") else 0
     rt.start()
