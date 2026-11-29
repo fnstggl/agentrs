@@ -208,6 +208,69 @@ def test_read_text_shows_the_newest_document_in_full_only_when_switched_on(tmp_p
     assert len(older_line) <= len("[document] ") + 600                               # older reads as before
 
 
+def test_objective_lease_offloads_while_waiting_and_walks_the_generator_first(monkeypatch):
+    """RORN: 0 offloads in four objectives (waits of 136-297 s with 18 GB resident); the objective-start wait ran
+    before attach() without the offload hook. attach_lease: the wait carries gpu_cycle's waiter, what an earlier
+    objective left on the host is restored before attach, and the offload walks OffloadRoot (generator at depth 1)."""
+    import torch
+    from cam_live.runtime import gpu_cycle as G
+    calls = []
+
+    class Lease:
+        held, offload, offload_after_s = False, None, 0.0
+
+        def acquire(self, should_abort=None, on_wait=None):
+            calls.append(("acquire", on_wait is not None, type(self.offload).__name__))
+            self.held = True
+            return 0.0
+
+        def status(self):
+            return {}
+
+    class Off:
+        def __init__(self, root):
+            self.root, self.offloaded = root, False
+    monkeypatch.setattr(G, "GpuOffload", Off)
+    monkeypatch.setattr(G, "_waiter", lambda rt, lease: (lambda w: None))
+    monkeypatch.setattr(G, "_restore", lambda rt, lease: calls.append(("restore", lease.offload)))
+    monkeypatch.setattr(G, "attach", lambda rt, lease, **kw: calls.append(("attach", kw)))
+
+    class LM:
+        def __init__(self):
+            self.lm = torch.nn.Linear(2, 2)
+
+    class Agent:
+        cfg = None
+
+        def __init__(self):
+            self.proposer = type("P", (), {})()
+            self.proposer.lm = LM()
+
+    class Off:                                                   # (redefined: the scan the start logs)
+        def __init__(self, root):
+            self.root, self.offloaded = root, False
+
+        def _scan(self):
+            return []
+    monkeypatch.setattr(G, "GpuOffload", Off)
+    events = []
+
+    class RT:
+        gpu = None
+        log = type("L", (), {"event": staticmethod(lambda t, d: events.append((t, d)))})()
+    agent, lease = Agent(), Lease()
+    C.attach_lease(RT(), lease, agent)
+    assert calls[0] == ("acquire", True, "Off") and calls[1][0] == "restore" and calls[2][0] == "attach"
+    assert calls[2][1]["offload"] is True
+    assert isinstance(lease.offload.root, C.OffloadRoot) and lease.offload.root.generator is agent.proposer.lm.lm
+    first = next(iter(vars(lease.offload.root)))
+    assert first == "generator"                                  # reached first, at depth 1
+    assert events and events[0][1]["what"] == "offload_scan" and "offload_root" in events[0][1]
+    calls.clear()
+    C.attach_lease(RT(), lease, agent)                           # the lease is still held: no wait
+    assert [c[0] for c in calls] == ["restore", "attach"]
+
+
 def test_oom_guard_repeats_a_gpu_call_and_counts_it():
     import torch
 

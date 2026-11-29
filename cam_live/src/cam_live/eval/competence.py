@@ -944,6 +944,61 @@ def measure_objective(agent: Any, task: Any, tools: Sequence[Any], *, request_to
 _GPU_CALLS = ("propose", "evaluate", "update_beliefs", "internal_rewards", "learn", "meta_learn")
 
 
+class OffloadRoot:
+    """What the runtime's GPU offload (runtime.gpu_cycle.GpuOffload, AU) walks in this harness: arm A's frozen
+    generator module first, then the agent itself - not through the Timed / OomGuard proxies around it. Walked from
+    the runtime's agent (``Timed(OomGuard(agent))``), the generator's module sits at depth 5 = the walk's limit
+    (RORN, 2026-11-29: 0 offloads in four objectives although it waited 136-297 s for the lock with 18 GB
+    resident); from here it is at depth 1, the agent's own model at 2, its learner's optimizers at 4."""
+
+    def __init__(self, agent: Any):
+        lm = getattr(getattr(agent, "proposer", None), "lm", None)
+        self.generator = getattr(lm, "lm", None)
+        self.agent = agent
+
+
+def attach_lease(rt: Any, lease: Any, agent: Any) -> Dict[str, Any]:
+    """The bounded GPU hold of one objective's runtime (runtime.gpu_cycle.attach) with AU's offload while the lease
+    is not held for long (runtime.gpu_offload, default on): the objective-start wait for the lock offloads too (the
+    lease is attached after it; before, this wait kept the model resident), whatever a previous objective's runtime
+    left on the host is restored first (attach starts a fresh GpuOffload, which would not know it), and the offload
+    walks :class:`OffloadRoot`. Returns the offload settings."""
+    from ..runtime import gpu_cycle
+    offload = gpu_cycle.offload_settings(getattr(agent, "cfg", None)) if hasattr(gpu_cycle, "offload_settings") \
+        else {}
+    on = bool(offload.get("offload"))
+    if on:
+        lease.offload_after_s = float(offload.get("offload_after_s", gpu_cycle.DEFAULT_OFFLOAD_AFTER_S))
+        if getattr(lease, "offload", None) is None:
+            lease.offload = gpu_cycle.GpuOffload(OffloadRoot(agent))
+    if not lease.held:
+        lease.acquire(on_wait=gpu_cycle._waiter(rt, lease) if on else None)
+    if on:
+        for i in range(10):                            # (a no-op unless something is on the host)
+            try:
+                gpu_cycle._restore(rt, lease)
+                break
+            except Exception:  # noqa: BLE001 — e.g. out of memory: another tenant still resident (restore_failed)
+                if i == 9:
+                    raise
+                time.sleep(30.0)
+    gpu_cycle.attach(rt, lease, **offload)
+    if on:
+        walked_by_attach = lease.offload
+        lease.offload = gpu_cycle.GpuOffload(OffloadRoot(agent))
+        rt.gpu = lease.status()
+        # what each walk would move (logged: RORN's offload never moved anything; this shows it at every start)
+        try:
+            n = {}
+            for name, off in (("offload_root", lease.offload), ("runtime_agent", walked_by_attach)):
+                ts = off._scan() if off is not None else []
+                n[name] = {"cuda_tensors": len(ts), "bytes": int(sum(t.numel() * t.element_size() for t in ts))}
+            rt.log.event("gpu_lock", {"what": "offload_scan", **n})
+        except Exception as e:  # noqa: BLE001 — a diagnostic only
+            rt.log.event("gpu_lock", {"what": "offload_scan", "error": f"{type(e).__name__}: {e}"[:300]})
+    return offload
+
+
 class OomGuard:
     """Transparent proxy (like ``eval.conditions.Timed``): a CUDA out-of-memory error in a GPU-bound agent call -
     another tenant of the shared GPU holding memory the lock does not cover - empties the allocator cache, waits
@@ -1023,13 +1078,7 @@ def run_one(agent: Any, comp: Computers, family: str, problem: str, wseed: int, 
                                    checkpoint_every_s=1e12, journal_every=10 ** 9, journal_min_interval_s=1e12,
                                    learn_budget_s=float(learn_budget_s), meta_budget_s=float(learn_budget_s)))
     if lease is not None:                 # the runtime's bounded GPU hold (runtime.gpu_cycle, as a live run uses it)
-        from ..runtime import gpu_cycle
-        lease.acquire()
-        # AU (dae13ef3): while the lease is not held for long, the agent's modules - for arm A the frozen generator,
-        # found through the proposer - leave the GPU and come back exactly (runtime.gpu_offload, default on)
-        offload = gpu_cycle.offload_settings(getattr(agent, "cfg", None)) if hasattr(gpu_cycle, "offload_settings") \
-            else {}
-        gpu_cycle.attach(rt, lease, **offload)
+        attach_lease(rt, lease, agent)
     t0 = time.time()
     rep0 = len(agent.operator_report.rows()) if hasattr(agent, "operator_report") else 0
     rt.start()
