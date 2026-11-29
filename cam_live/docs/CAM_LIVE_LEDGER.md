@@ -457,3 +457,18 @@ values="event" plus e_a/z and trained with per-decision refresh and retention. Q
 ranking exceeds about 0.65. Live additionally needs hindsight or intermediate verifiable goals as the value target.
 
 Forwarded to LC, which adapts its cycle. XA is testing the event readout on unseen mechanics.
+
+### 2026-11-29 ~21:40 UTC — CAM's lifetime relaunched on the adaptive task
+
+AR landed in `883741b1` (docs `65143389`, `9a364849`).
+
+Attempt 7's first run (`…205254Z`) made no decision. Its learner got one full 868 s GPU hold but could not finish an
+Ornith decision: LC's 8 experiment processes (about 2 GB each, under the lock threshold) used about 65 % of GPU
+compute. LC was asked to cap concurrent GPU arms at 3 and to leave gaps between locked holds.
+
+M stopped that run at 21:38 (`ckpt_00000002`) and relaunched the lifetime from it as
+`discord-100-planning-20261129T213850Z`:
+- code snapshot `code_692db1a`, the default configuration (Ornith);
+- the adaptive planning task: starting budgets extend on progress; stalls get probation, then a checkpointed stop;
+- hard money, window and rate bounds of 20 external actions per hour;
+- the signed window ends at 02:20 UTC, and the run stops itself at about 02:05 for the final backup.
