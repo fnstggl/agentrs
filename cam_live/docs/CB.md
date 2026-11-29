@@ -380,7 +380,61 @@ the positive advantage of CAM's own reward) vs BpNL (off); otherwise identical a
 that slow steps can happen within the budget). Objectives SW:merge, MECH:7 (10 decisions each) and PLANWEB (24),
 then C′: each agent continued from its own checkpoint over the same objective instances.
 
-(PL_RESULTS)
+Results (`docs/evidence/CB/table_pl.md`, `results/pl/`, `proposal_repeats_pl.json` from `scripts/proposal_repeats.py`;
+run directories `runs/cam_live/cb/pl/{BpPL,BpNL}_s0/`, continued objectives `objNNc`):
+
+| arm | objective | achieved | verified_value | decisions | executable_rate | identical_repeats | repeated_failures | longest_identical_run | operator_requests | operator_report_entries | notes_written | pages_visited_distinct | information_only_actions_ok | waits | follow_up_rate | distinct_operations | chosen_backbone_fraction | seconds_per_decision |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| BpNL | SW:merge | True | 1.00 | 1 | 1.00 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0.00 | 1 | 1.00 | 17.76 |
+| BpNL | MECH:7 | False | 0.00 | 10 | 1.00 | 1 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 1 | 0.20 | 3 | 0.80 | 21.50 |
+| BpNL | PLANWEB:staging web 0 | False | 0.00 | 24 | 0.46 | 4 | 0 | 1 | 0 | 0 | 0 | 0 | 4 | 0 | 0.29 | 8 | 0.75 | 23.58 |
+| BpNLC | SW:merge | True | 1.00 | 1 | 1.00 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0.00 | 1 | 1.00 | 50.60 |
+| BpNLC | MECH:7 | False | 0.00 | 10 | 0.60 | 2 | 2 | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 0.10 | 4 | 0.70 | 22.70 |
+| BpNLC | PLANWEB:staging web 1 | False | 0.00 | 24 | 0.46 | 5 | 0 | 2 | 0 | 0 | 0 | 1 | 3 | 0 | 0.21 | 7 | 0.71 | 26.51 |
+| BpPL | SW:merge | True | 1.00 | 1 | 1.00 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0.00 | 1 | 1.00 | 17.63 |
+| BpPL | MECH:7 | False | 0.00 | 10 | 0.60 | 3 | 1 | 2 | 0 | 1 | 3 | 0 | 1 | 1 | 0.10 | 5 | 0.70 | 17.35 |
+| BpPL | PLANWEB:staging web 1 | False | 0.00 | 24 | 0.42 | 3 | 0 | 2 | 0 | 0 | 0 | 1 | 3 | 0 | 0.25 | 9 | 0.88 | 23.76 |
+| BpPLC | SW:merge | True | 1.00 | 1 | 1.00 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0.00 | 1 | 1.00 | 60.14 |
+| BpPLC | MECH:7 | False | 0.00 | 10 | 0.80 | 4 | 0 | 3 | 0 | 1 | 4 | 0 | 2 | 0 | 0.40 | 5 | 0.80 | 29.15 |
+| BpPLC | PLANWEB:staging web 0 | False | 0.00 | 24 | 0.29 | 1 | 0 | 1 | 0 | 2 | 0 | 0 | 1 | 0 | 0.12 | 10 | 0.79 | 23.50 |
+
+**Research on the staging web is now measurable — and minimal.** With the address named and shown, the backbone
+navigated to the stand-in in 2 of the 4 PLANWEB objectives (BpPL: `browser.navigate` + `open_tab` to
+`http://127.0.0.1:18472/`, 1 page served; BpNL-C: 1 page) and never followed a link, searched or read further; the
+rest of each objective went to the same Discord reads and queued writes as before (modify_guild 7-8 and
+create_channel 5-8 per 24 decisions, 13-15 of 24 results queued). 0 operator requests and 0 notes in all four.
+
+**Proposal learning acted, and its effect is below this design's noise.**
+
+| | BpPL (proposal learning on) | BpNL (off) |
+|---|---|---|
+| slow (adapter) steps, both rounds | 7: 2 accepted, 5 reverted by the slow-step guard | 7: 7 accepted |
+| steps with proposal-learning rows | 5 (loss 1.0-17.2 nats/word, gradient norm up to 60, the largest of all providers) | — |
+| ... reverted because proposal learning's **own** held-out loss rose | 3 (4.58 -> 4.63, 4.52 -> 4.60, 4.60 -> 4.65 nats/word) | — |
+| ... accepted with its gradient in the step | 2 (one lowered its held-out loss 4.68 -> 4.55; behaviour changed) | — |
+| identical re-proposals of an executed action, MECH / MECH continued | 0.385 / 0.306 | 0.089 / 0.152 |
+| identical re-proposals, PLANWEB / PLANWEB continued | 0.154 / 0.078 | 0.078 / 0.177 |
+| chosen action identical to an executed one, PLANWEB / continued | 3 / 1 | 4 / 5 |
+
+The pairing check fails before any proposal-learning gradient existed: the two arms diverged at the **first** MECH
+decision (`http.get` with an invented credential vs `sandbox.write_file`), after a single SW decision and slow steps
+with 0 proposal-learning rows (GPU sampling and the extra provider's draws make equal seeds unequal paths). That
+MECH difference (re-proposal rate 0.385 vs 0.089) is therefore **noise**, and it is larger than every difference that
+followed; so whether proposal learning changes the repetition of identical proposals is **not established** — in the
+measured runs it neither reduced it consistently (PLANWEB 0.154 -> 0.078 continued vs 0.078 -> 0.177 without it) nor
+increased it. What is established: (a) the pathway runs on the real model and trains on the exact decision prompt
+(G3A-4), (b) on 3 of its 5 steps the generator's own held-out likelihood got worse, so the guard reverted the whole
+adapter step — learning on 1-4 positive-advantage rows per step does not generalise to held-out decisions; the arm
+kept 2 of its 7 slow steps (3 reverted by proposal learning's own held-out loss, 2 by bridge grounding before it had
+any rows), the arm without it 7 of 7.
+
+**C′ (each agent continued over the same objective instances)**: no improvement in either arm. SW:merge was solved in
+1 decision before and after; MECH:7 not achieved before or after (BpPL executable 0.6 -> 0.8, identical repeats 3 ->
+4; BpNL 1.0 -> 0.6, 1 -> 2); PLANWEB unchanged in kind (BpPL: 1 page -> 0, queued 13 -> 15; BpNL: 0 pages -> 1,
+identical repeats 4 -> 5). The CAM residual weight stayed 0 (no verified progress to calibrate on). Diagnosis: the
+experience these objectives give (Discord writes queued for an approval that never comes, a metric at 0, a mechanism
+not identified in 10 decisions) carries almost no signal that could improve the policy, and the one pathway that can
+change what the generator proposes (proposal learning) did not survive its own validation at this volume.
 
 **Read-only look at CAM's live planning attempt 4** (CB loop on 7b9f026, real web, the operator's server; the first
 38 decisions, `runs/cam_live/live/discord-100-planning-20261128T223555Z/decisions.jsonl` with

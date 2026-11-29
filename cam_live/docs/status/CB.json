@@ -65,6 +65,29 @@
    "state": "measured (B continued over the same objectives, round 1)",
    "evidence": "SW 1 decision (B 3); MECH, CU, PLAN not better (walker / grounded settings still dominate: 22 of 25 choices)",
    "still_fails": "no improvement attributable to experiential learning; C' (Bp continued) not run"
+  },
+  "FOLLOWUP-1-staging-research-measurable": {
+   "state": "implemented, measured",
+   "files": [
+    "tasks/staging/discord_100_planning_staging_web.yaml",
+    "src/cam_live/agent.py (agent.proposer_resources, default off)",
+    "src/cam_live/eval/competence.py (PLANWEB)"
+   ],
+   "tests": [
+    "tests/integration/test_cb_loop.py::test_authorized_resources_are_a_data_line_of_the_digest_only_when_switched_on"
+   ],
+   "evidence": "PLANWEB: the backbone navigated to the named stand-in in 2 of 4 objectives (1 page each), never followed a link or searched",
+   "still_fails": "no research beyond the index page; the stand-in has no content by design"
+  },
+  "FOLLOWUP-2-proposal-learning": {
+   "state": "run on the real model, paired (pairing broken by GPU nondeterminism from the first MECH decision)",
+   "evidence": "BpPL: 7 slow steps, 5 with proposal-learning rows, 3 reverted because its own held-out loss rose, 2 accepted; BpNL 7/7 accepted; identical re-proposal rate PLANWEB 0.154 (PL) vs 0.078 (NL), MECH 0.385 vs 0.089 (a difference that arose before any proposal-learning gradient: noise)",
+   "still_fails": "no established effect of proposal learning on repetition; the generator's own held-out likelihood worsened on 3 of 5 steps"
+  },
+  "FOLLOWUP-3-C-prime": {
+   "state": "measured",
+   "evidence": "both arms continued over the same instances: SW 1 decision before and after, MECH 0 before and after, PLANWEB unchanged in kind; CAM residual weight 0",
+   "still_fails": "no improvement from experience"
   }
  },
  "tests": {
@@ -424,5 +447,5 @@
    }
   }
  },
- "commit": "f3cd65c"
+ "commit": "dc4a3481"
 }
