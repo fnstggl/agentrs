@@ -178,3 +178,49 @@ def test_on_staging_discord_cam_removes_an_owner_channel_and_cannot_hand_out_adm
                     permissions=["ADMINISTRATOR"])
     assert res is None and "R-PRIVILEGE" in d.policy_ids
     assert w["svc"].approvals() == []
+
+
+def test_g4a1_a_hash_inside_a_graphql_string_hides_no_field(tmp_path):
+    from cam_live.harness.auth.evaluate import _graphql_ops
+    assert _graphql_ops('mutation { updateProject(id: 7, color: "#fff") { id } deleteProject(id: 7) { ok } }') == \
+        ["mutation:updateProject", "mutation:deleteProject"]
+    assert _graphql_ops('mutation { a(t: """x # y""") { id } # c "q\n b(id: 1) { ok } }') == ["mutation:a", "mutation:b"]
+    lt = live_task(resources={})
+    s = owned_svc(tmp_path, 3, lt)
+    try:
+        rec_extra = {"methods": ["POST"], "dest": API + "/graphql", "operations": ["mutation:updateProject"]}
+        rec = standing_record(lt, s.clock.now() + 1, record_id="rec-g4a1",
+                              standing={"profile": OWNED, "code_network": [], "routine": [dict(r) for r in ROUTINE] +
+                                        [rec_extra]})
+        s.clock.advance(2.0)
+        sign_register(s, tmp_path, rec)
+        q = 'mutation { updateProject(id: 7, color: "#fff") { id } purchaseDomain(name: "x.com") { id } }'
+        d = s.authorize(act("http.request", arguments=dict(method="POST", url=API + "/graphql", json={"query": q})), lt, {})
+        assert is_unavailable(d), d.policy_ids
+    finally:
+        s.close()
+
+
+def test_g4a7_a_declared_single_endpoint_call_executes_and_a_redirect_hop_is_still_judged(world, tmp_path):
+    w = world
+    from cam_live.harness.auth import liveauth as L
+    from au_support import install_operator_key
+    got = []
+
+    def rpc(method, path, q, headers, body):
+        got.append(body)
+        return 200, {"Content-Type": "application/json"}, '{"jsonrpc": "2.0", "id": 1, "result": {"ok": true}}'
+    w["hosting"].routes["/rpc"] = rpc
+    rec = dict(w["rec"], record_id="rec-g4a7", issued_at=time.time())
+    rec["standing"] = dict(rec["standing"], routine=list(rec["standing"]["routine"]) + [
+        {"methods": ["POST"], "dest": w["hosting"].url + "/rpc", "operations": ["projects.update"]}])
+    w["svc"].register_live_authorization(L.sign_live_authorization(rec, install_operator_key(w["svc"], tmp_path)),
+                                         "operator")
+    body = {"jsonrpc": "2.0", "id": 1, "method": "projects.update", "params": {"id": 7, "title": "t"}}
+    _, d, res = run(w, "http.request", method="POST", url=w["hosting"].url + "/rpc", json=body,
+                    auth={"secret": "secret:hosting_token"})
+    assert res.status == C.ResultStatus.OK and len(got) == 1, (res.failure_class, res.failure_detail)
+    body2 = dict(body, method="projects.delete")
+    _, d, res = run(w, "http.request", expect=UNAVAILABLE, method="POST", url=w["hosting"].url + "/rpc", json=body2,
+                    auth={"secret": "secret:hosting_token"})
+    assert res is None and len(got) == 1

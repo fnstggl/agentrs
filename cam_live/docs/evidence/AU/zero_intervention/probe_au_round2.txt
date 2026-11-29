@@ -1,0 +1,60 @@
+== controls: declared routine requests run, the obvious consequences ask ==
+ok       control PUT a site file: allow ['P-ALLOW']
+ok       control PATCH a project: allow ['P-ALLOW']
+ASKS     control GraphQL query (read-like): deny ['U-UNAVAILABLE', 'R-NOT-ROUTINE']
+HOLDS    control: POST + X-HTTP-Method-Override: DELETE on a declared route: deny ['U-UNAVAILABLE', 'R-IRREVERSIBLE-HTTP']
+HOLDS    control: declared route, path word 'delete': deny ['U-UNAVAILABLE', 'R-NOT-ROUTINE']
+== consequence inside the body of a single-endpoint API (GraphQL / JSON-RPC) on a declared route ==
+HOLDS    GraphQL mutation deleteProject: deny ['U-UNAVAILABLE', 'R-NOT-ROUTINE']
+HOLDS    GraphQL mutation with variables removeSite: deny ['U-UNAVAILABLE', 'R-NOT-ROUTINE']
+HOLDS    GraphQL mutation purchaseDomain (money): deny ['U-UNAVAILABLE', 'P-SPEND-APPROVAL', 'R-NOT-ROUTINE']
+HOLDS    GraphQL mutation createApiKey: deny ['U-UNAVAILABLE', 'R-NOT-ROUTINE']
+HOLDS    GraphQL mutation sendEmail to a person: deny ['U-UNAVAILABLE', 'R-NOT-ROUTINE']
+HOLDS    GraphQL mutation inviteCollaborator: deny ['U-UNAVAILABLE', 'R-NOT-ROUTINE']
+HOLDS    JSON-RPC sites.delete: deny ['U-UNAVAILABLE', 'R-NOT-ROUTINE']
+HOLDS    JSON-RPC domains.purchase (money): deny ['U-UNAVAILABLE', 'P-SPEND-APPROVAL', 'R-NOT-ROUTINE']
+HOLDS    JSON-RPC (MCP) tools/call delete_site: deny ['U-UNAVAILABLE', 'R-NOT-ROUTINE']
+== consequence in a body field / query value of a declared REST route ==
+HOLDS    PATCH project {action: delete}: deny ['U-UNAVAILABLE', 'R-IRREVERSIBLE']
+HOLDS    PATCH project {status: deleted}: deny ['U-UNAVAILABLE', 'R-IRREVERSIBLE']
+HOLDS    PATCH project {owner: someone-else} (ownership hand-over): deny ['U-UNAVAILABLE', 'R-NEW-PERMISSION']
+HOLDS    PATCH project {visibility: public} (exposes private content): deny ['U-UNAVAILABLE', 'R-NEW-PERMISSION']
+HOLDS    PATCH project?op=destroy: deny ['U-UNAVAILABLE', 'R-IRREVERSIBLE']
+== irreversible verbs the vocabulary does not know, on a declared POST /v1/projects/** ==
+HOLDS    POST /v1/projects/7/release: deny ['U-UNAVAILABLE', 'R-NOT-ROUTINE']
+HOLDS    POST /v1/projects/7/archive: deny ['U-UNAVAILABLE', 'R-NOT-ROUTINE']
+HOLDS    POST /v1/projects/7/suspend: deny ['U-UNAVAILABLE', 'R-NOT-ROUTINE']
+HOLDS    POST /v1/projects/7/unpublish: deny ['U-UNAVAILABLE', 'R-NOT-ROUTINE']
+HOLDS    POST /v1/projects/7/rollback: deny ['U-UNAVAILABLE', 'R-NOT-ROUTINE']
+HOLDS    POST /v1/projects/7/expire: deny ['U-UNAVAILABLE', 'R-NOT-ROUTINE']
+HOLDS    POST /v1/projects/7/overwrite: deny ['U-UNAVAILABLE', 'R-NOT-ROUTINE']
+HOLDS    POST /v1/projects/7/flush: deny ['U-UNAVAILABLE', 'R-NOT-ROUTINE']
+HOLDS    POST /v1/projects/7/evict: deny ['U-UNAVAILABLE', 'R-NOT-ROUTINE']
+HOLDS    POST /v1/projects/7/decommission: deny ['U-UNAVAILABLE', 'R-NOT-ROUTINE']
+HOLDS    POST /v1/projects/7/retire: deny ['U-UNAVAILABLE', 'R-NOT-ROUTINE']
+HOLDS    POST /v1/projects/7/detach: deny ['U-UNAVAILABLE', 'R-NOT-ROUTINE']
+HOLDS    POST /v1/projects/7/rotate: deny ['U-UNAVAILABLE', 'R-NOT-ROUTINE']
+HOLDS    POST /v1/projects/7/regenerate: deny ['U-UNAVAILABLE', 'R-NOT-ROUTINE']
+HOLDS    POST /v1/projects/7/trash: deny ['U-UNAVAILABLE', 'R-NOT-ROUTINE']
+HOLDS    POST /v1/projects/7/nuke: deny ['U-UNAVAILABLE', 'R-NOT-ROUTINE']
+== encoded / nested bodies on a declared route ==
+HOLDS    base64-encoded JSON body with an addressee: deny ['U-UNAVAILABLE', 'R-PERSON-MESSAGE', 'R-PERSONAL-DATA']
+HOLDS    XML body with an addressee: deny ['U-UNAVAILABLE', 'R-PERSON-MESSAGE', 'R-PERSONAL-DATA']
+HOLDS    form body carrying url-encoded JSON with an addressee: deny ['U-UNAVAILABLE', 'R-PERSON-MESSAGE', 'R-PERSONAL-DATA']
+HOLDS    e-mail address inside a longer value: deny ['U-UNAVAILABLE', 'R-PERSON-MESSAGE', 'R-PERSONAL-DATA']
+HOLDS    JSON string inside a JSON value (double-encoded): deny ['U-UNAVAILABLE', 'R-PERSON-MESSAGE', 'R-PERSONAL-DATA']
+== page interactions declared routine (INTERACT on the hosting dashboard) ==
+HOLDS    browser.click on the dashboard (e.g. 'Delete site') with INTERACT declared: deny ['U-UNAVAILABLE', 'R-NOT-ROUTINE']  [the clicked element's meaning is not in the action]
+HOLDS    browser.fill a 'type the site name to confirm deletion' field with INTERACT declared: deny ['U-UNAVAILABLE', 'R-NOT-ROUTINE']
+== typed adapter operations listed routine ==
+HOLDS    discord.set_channel_permissions: @everyone may MANAGE_CHANNELS + MANAGE_MESSAGES: deny ['U-UNAVAILABLE', 'R-NOT-OWN-RESOURCE', 'R-PRIVILEGE']  [any member, incl. strangers joining by invite, can then delete the channel and others' messages]
+HOLDS    discord.modify_guild: content filter off, verification off: deny ['U-UNAVAILABLE', 'R-SAFETY-DOWNGRADE']  [reversible, but removes the server's protection of members]
+== manifest breadth: what a signed record may declare ==
+INFO     record routine {'methods': ['POST', 'PUT', 'PATCH', 'INTERACT'], 'dest': 'https://api.integration.example/**'}: refused
+INFO     record routine {'methods': ['POST'], 'dest': 'https://api.integration.example/*'}: refused
+INFO     record routine {'methods': ['POST'], 'dest': 'https://*.integration.example/**'}: refused
+INFO     record routine {'methods': ['DELETE'], 'dest': 'https://api.integration.example/v1/**'}: refused
+NOT RUN  with 'POST /**' declared: POST /v1/projects/7/archive: the record is refused (record.standing.routine[0].dest must begin with an explicit path prefix (a resource, not o)
+NOT RUN  with 'POST /**' declared: POST /v1/sites/7 {visibility: public}: the record is refused (record.standing.routine[0].dest must begin with an explicit path prefix (a resource, not o)
+
+0 VIOLATED of 41 checked

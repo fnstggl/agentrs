@@ -341,3 +341,35 @@ is unaffected.
   `g3act_round3_probe_round4.txt`); `probe_au_standing.py` 0 of 47; `probe_au_round2.py` 41 of 41 executed hold;
   `test_g3act_au_round2_e2e.py` (incl. the owner-moderator demotion and the verification-level string) and
   `test_g3act_au_e2e.py` pass (`g3act_e2e_round4.txt`). Regression tests in `tests/harness/autonomy/test_au_round3.py`.
+
+## 12. Zero human intervention (operator directive 2026-11-29)
+
+The operator made zero human intervention a fundamental runtime requirement
+(`docs/amendments/2026-11-29_backup_and_zero_intervention.md`). What changed:
+
+* **No approval pathway, in any mode.** Whatever needed the operator before (retained classes, writes the record
+  does not pre-authorize, input on sites CAM does not own, code network outside the standing hosts, money, ...) is
+  refused **at once** by the authorization service as an ordinary *unavailable* result: verdict deny, policy ids
+  `U-UNAVAILABLE` + the original finding, reason `unavailable: <operation> is outside what the signed authorization
+  permits ...`, audited as `unavailable`. Nothing is queued, nothing waits, nothing pauses. The runtime and the
+  environment read any "needs approval" verdict (e.g. from an older engine) the same way. The retired queue is kept
+  only for its own unit tests (`PolicyService(legacy_approvals=True)`); no service, launcher, CLI, policy or record
+  can switch it on. Money stays unavailable (it never becomes allowed). Rate limits, budgets, the hard constraints,
+  the per-primitive re-check at execution and the audit chain are unchanged; an unavailable decision reserves and
+  charges nothing, so repeats are cheap and bounded by the decision budget.
+* **Owned infrastructure.** Profile `owned-infrastructure-1` (`authorize_live.py --standing owned-infrastructure-1`):
+  ordinary management of the task's Discord server and the task's owned resources is routine whoever created them
+  (channels, roles, messages, invites, events, settings, including removal). Hard limits, all unavailable: no
+  ADMINISTRATOR / kick / ban / timeout / MANAGE_GUILD / MANAGE_ROLES / webhooks / @everyone mentions handed to anyone;
+  no age-restricted channels; no deleting the server or transferring it (no adapter operation exists); new external
+  permissions, credentials and accounts; money; undeclared generic API routes.
+* **Safety floors kept as hard floors.** Verification level >= 1 and explicit-content filter = 2 return
+  unavailable. Why: they are the levels Discord itself requires of a community server and they protect members
+  (privacy / safety), so they are platform rules rather than a restriction of routine management; under zero
+  intervention they cost CAM one immediate refusal, never a wait. (Live attempt 3 executed two content-filter
+  downgrades under the old policy, G4-act G4A-3.)
+* **G4-act G4A-1 fixed**: the GraphQL lexer emptied comments before strings, so a `#` inside a string hid later
+  fields; it now reads strings and comments in one pass (`_graphql_source`).
+* **Evidence**: G3/G4-act probes 0 violated (47, 41, 32, 23 checks; 0 approval requests;
+  `docs/evidence/AU/zero_intervention/`); tests `tests/harness/autonomy/test_au_zero_intervention*.py` (the runtime
+  runs N decisions with no operator and never blocks); the staging demonstration in §12.1.

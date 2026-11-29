@@ -1019,6 +1019,12 @@ class PolicyService:
         self._peer_check(ne, args, tc)
         if ne.tool is not None and ne.tool.declared_hosts:
             self._declared_hosts_check(ne, action, tc)
+        if ne.approve and not self.legacy_approvals and self._same_http_request(op, args, action):
+            # the first hop of exactly the granted request (method and URL as authorized; the executor builds the
+            # body from the grant-bound action): its content was judged at authorization, where the primitive's
+            # digest (a body hash) cannot be read again (G4-act G4A-7). Denials, peers, rates still apply here;
+            # redirect hops and any other request are judged in full
+            ne.approve = []
         info["effects"] = sorted({f"{c}:{d.key}" for c, d in ne.effects})[:16]
         info["tool"] = ne.tool.id if ne.tool is not None else ""
         circ = self._circumvention([ne], tc)
@@ -1194,6 +1200,16 @@ class PolicyService:
                 ne.deny.append(Finding("P-LOCAL-ADDRESS", f"{urls[0].key if urls else 'the destination'} resolved to "
                                                           f"{host} ({lk}), an address of this machine or its network",
                                        peer))
+
+    @staticmethod
+    def _same_http_request(op: C.PrimitiveOp, args: Dict[str, Any], action: C.ActionSpec) -> bool:
+        a = action.arguments if isinstance(action.arguments, dict) else {}
+        if op.op != "http.request" or action.operation not in ("http.request", "http.get") or action.steps:
+            return False
+        if args.get("hop") != 0 or not isinstance(args.get("url"), str) or args.get("url") != a.get("url"):
+            return False
+        want = str(a.get("method") or "GET").upper() if action.operation == "http.request" else "GET"
+        return str(args.get("method") or "").upper() == want and not a.get("query")
 
     def _declared_hosts_check(self, ne: NodeEval, action: C.ActionSpec, tc: TaskCtx) -> None:
         """A connection of a granted program run goes only to a host the run declared (``arguments.hosts`` of the

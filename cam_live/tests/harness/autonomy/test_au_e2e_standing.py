@@ -102,7 +102,7 @@ def run(w, op, modality=C.Modality.API, expect=ALLOW, **args):
     a = C.ActionSpec(action_id=C.new_id("act"), operation=op, modality=modality, arguments=args,
                      verify=C.VerificationCondition())
     d = w["svc"].authorize(a, w["task"], {})
-    ok = is_unavailable(d) if expect == UNAVAILABLE else d.verdict == expect
+    ok = is_unavailable(d) if (isinstance(expect, str) and expect == UNAVAILABLE) else d.verdict == expect
     assert ok, (op, args, d.verdict, d.policy_ids, d.reasons)
     if d.verdict != ALLOW:
         return a, d, None
