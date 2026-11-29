@@ -423,7 +423,7 @@ Commit `883741b1`; design and thresholds in `docs/AR.md`.
 - `tasks/discord_100_planning.yaml` is in the adaptive form with the same initial budgets. Tasks without the block,
   including every matched-budget comparison, behave as before.
 - Tests: 17 new unit tests. From a `git archive` copy of `883741b1`, `CUDA_VISIBLE_DEVICES=`:
-  - loop / tasks / crash / settle / int3b and `test_ea_limits` / `test_ea_fix_limits`: 295 passed;
+  - the AR tests, loop / tasks / crash / settle / int3b and `test_ea_limits` / `test_ea_fix_limits`: 260 passed;
   - `tests/harness/auth` (whole directory, privileged skipped) and the planning-task consumers
     `test_au_zero_intervention`, `test_au_operator_tools`, `test_int2_planning`: 352 passed, 10 skipped;
   - one failure, `test_int3b_round2.py::test_a_hold_is_bounded_between_learner_calls_not_only_between_cycles`: a
