@@ -538,3 +538,8 @@ adapters (a big-model step, deferred while the live run uses the GPU).
 **Verdict.** The floor is right; the composition of the tolerance is not. The calibrated rule keeps the guard's purpose
 (no significant, material degradation of any provider; the hard bound and the drift bound stay) and removes the
 non-significant and immaterial vetoes. Recommended for a paired A/B (legacy vs calibrated) before any default change.
+
+**Paired A/B (queued for after the live run).** `scripts/chain_guard_ab.sh` runs Cr2 on LA's workshop, world /
+seed 1, 6 × 15 decisions. It uses snapshot snapG = LA's snapshot 10b plus this change, one arm at a time. Arms are GL
+(legacy) and GC (calibrated, m = 1e-3), paired at decision 0. Both arms' final adapters are then scored on the fixed
+Cr2-state and other-family prompts.
