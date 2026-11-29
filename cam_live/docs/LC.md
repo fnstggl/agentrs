@@ -246,85 +246,33 @@ counting the same consequence per action, and the gain grows with experience. Wh
 value did not learn to rank in v2 (0.49; v1 reached 0.72 without the verified head and prioritised replay), and the
 authority gate gave the main policy little influence (beta 0.09), so the gain is carried by the 30 % experiments.
 
-## 9. Next steps (for the new instance)
+## 9. Next steps for the new instance (priority order)
 
-1. **Into the agent (XA's (1) + (2)).** `predict.lc`'s value head is XA's lifetime z-head with in-run refresh and
-   same-mechanism retention; register it as a learner provider (frequent timescale, EU's refresh + retention
-   restricted to the current run / family) and give LA's Q its prediction as the declared family's x_f(a). Replace
-   the LC gate by an LA authority signal that sees ranking evidence: the calibration map's slope with LA's
-   propensities and betting (W+-) tests (anytime-valid, off-policy aware) - LC's gate is prequential and
-   jackknifed but neither. Then the workshop arms B / LA / LA+(1) / LA+(1)+(2), updates on vs off, several seeds.
-2. **Authority before final-goal success.** v1 / v2 show the binding limit is evidence: knowledge acts only in
-   experiments. v3 (hindsight-evidence gate) tests whether verifiable intermediate outcomes can supply it; whatever
-   its result, the live run needs the same thing (membership never varies).
-3. **History in b.** Training moved the history out of the belief (probe 0.85 -> 0.52); the value used it through
-   the core's token states (CandidateAttention). The goal-free verified-outcome head steered experiments into
-   repeats of already-installed components (no-ops 2-8 per objective in v2): its history sensitivity is the next
-   thing to fix (it reads z, which does carry CandidateAttention; it needs the same per-candidate read of history).
-4. **Learned intentions (D1 §7).** The substrate exists: a goal-conditioned value over verified-outcome goals from
-   CAM's own repertoire. An intention u = a goal from that repertoire chosen by pi(u | z, g) ~ exp V(z, g | u
-   achieved) (trained on hindsight), given to Ornith as a digest line ("CAM intends: achieve <outcome>") or through
-   the latent bridge, and graded by the realised outcome. Not built.
-5. **ServiceLab with Ornith per decision.** The history-free prior is the main artefact of this harness (P(install)
-   1.6e-5 untempered); with a GPU per decision the real proposer / prior with OWN RECORDS replaces it.
-
-## 8. v3: hindsight-evidence authority (coordinator's proposal; `runs/cam_live/lc/v3`, configs/lc_cycle3.yaml)
-
-Identical to v2 except the gate's evidence: at every decision the same goal-conditioned value's prequential
-predictions for the chosen action and the state, for each pre-declared verifiable outcome template not yet
-verified in the objective (the 8 "component healthy: X"; other features' checks are not run by the environment, so
-they are not in the set), are logged before the outcome; when they mature (8 decisions or the objective's end) the
-predicted advantage vs the verifier-established truncated return enters the gate for achieved and unachieved goals
-alike (~1000 rows per lifetime instead of ~160). Not propensity-weighted (limitation).
-
-Result (8 worlds, paired, `runs/cam_live/lc/cmp/report_from0.md`): v3 - v2: authority beta +0.001 [-0.126, 0.153],
-chosen-action progress outside experiments +0.001 [-0.004, 0.007], return -0.003 [-0.009, 0.000], achieved 5 vs 5 of
-64; the gate's partial correlation over ~1000 rows per lifetime stayed at -0.09 ... +0.08 (v2's objective-only
-statistic: -0.04 ... +0.34). v3 - its own no-update twin: return +0.067 [0.025, 0.108] (p 0.031), chosen-action
-progress +0.049 [0.025, 0.077], achieved 5 vs 1 of 64 (v2's result replicated with the other gate). **Reading:** the
-extra, unbiased evidence gives no authority because the goal-conditioned value does not predict which chosen actions
-lead to verified intermediate outcomes either - the value's goal conditioning is the weak part in v2 / v3 (its
-objective ranking 0.49-0.51), not the amount of evidence. With v1's value (ranking 0.72, no prioritised replay) the
-same test could come out differently; v2's LnoP ablation is the first step.
-
-### v2, weights-only transfer and where the knowledge lives (`v2/p3`, `v2/p4`, `v2/report_transfer.md`)
-
-Source: each world's final v2 L weights. Reset: replay, optimizer, target, authority gate, return scale, every
-window. Test: the 4 held-out features (4 objectives x 20 decisions), in-run learning on, matched budgets.
-
-| contrast | worlds | return | achieved | chosen progress in experiments | outside experiments | value ranking |
-|---|---:|---|---|---|---|---|
-| E (trained) - Ef (fresh), same mechanics | 8 | **+0.112 [0.061, 0.170], p 0.008** | 4 vs 0 of 32 | +0.178 [0.071, 0.289] | -0.001 [-0.027, 0.029] | +0.016 |
-| Ec (trained network, fresh heads) - Ef | 4 | +0.057 [0.010, 0.115] | 0 vs 0 | +0.043 | -0.010 | +0.021 |
-| Eh (fresh network, trained heads) - Ef | 4 | +0.047 [0.006, 0.101] | 0 vs 0 | +0.011 | -0.016 | +0.029 |
-| Ex (trained) - Efx (fresh), **other mechanics** | 4 | +0.006 [-0.045, 0.066] | 0 vs 1 of 16 | -0.083 [-0.171, 0.004] | -0.028 [-0.048, -0.009] | **-0.078 [-0.136, -0.021]** |
-
-Reading: what CAM acquired transfers through its weights alone to objectives it never pursued **in the same
-mechanics** (return almost doubled, 3 vs 0 objectives achieved), again through the experiments; neither the
-experiential network alone nor the heads alone carries all of it (each about half of E's gain over Ef, four worlds),
-so the knowledge is distributed over the core and the heads that read it. In a world with **other hidden mechanics**
-the same weights do not help and slightly hurt the choices (ranking -0.078, chosen progress outside experiments
--0.028): what was learned is mechanism knowledge, not a general strategy - as XA predicted from the workshop (0.40).
-
-### v2 ablations: which part of the mechanism carries the gain (`cmp/report_ablations.md`, 8 worlds each)
-
-| arm (v2 otherwise) | return | - L | - NL | goal value's ranking | outcome log-loss |
-|---|---:|---|---|---:|---:|
-| L (n-step TD, core + heads trained) | 0.125 | | +0.070 [0.027, 0.111] | 0.495 | 1.12 |
-| L1: one-step value (no bootstrap; LA's Q) | 0.124 | +0.000 [-0.024, 0.022] | +0.070 [0.024, 0.112] | **0.634** (L - L1: -0.139 [-0.228, -0.057], p 0.016) | 1.26 |
-| Lh: heads only (experiential network frozen at its seeded initialisation) | 0.114 | +0.010 [-0.014, 0.038] | +0.059 [0.008, 0.116] | 0.584 | 0.99 |
-| LnoP: no prioritised replay | 0.131 | -0.007 [-0.033, 0.019] | +0.077 [0.031, 0.126], p 0.023 | 0.545 (L - LnoP: -0.049 [-0.107, 0.005]) | 1.08 |
-| NL: no updates | 0.055 | | | 0.536 | 2.08 |
-
-Reading, honestly: **neither the long-horizon value nor in-lifetime core training is needed for the v2 gain.** The
-one-step value behaves the same and ranks better (bootstrapping from the EMA target on ~500 steps of sparse,
-prioritised data adds noise here); a heads-only learner on the frozen Ornith-embedded core gets about 85 % of the
-gain (core training adds +0.010 [0.002, 0.023] in chosen-action progress). What carries the gain is the goal-free
-consequence prediction (which actions yield a verified outcome) acting through the experiments. Delayed credit (a)
-is not what limits ServiceLab within 8 objectives; the anti-collapse / transition term (c) did not keep the history
-in b (probe 0.85 -> 0.52 / 0.67); hindsight (b) supplies the goal value's targets, but the value's goal conditioning
-stays weak (v3); prioritised replay is not the main reason for that (LnoP ranks 0.545). The transfer swap still shows knowledge in the trained network: Ec (trained network, fresh heads)
-+0.057 [0.010, 0.115] over fresh (4 worlds).
+1. **A goal-family value that ranks, feeding an evidence-aware gate (the missing step 7 in exploit choices).**
+   v1-v3 show where the cycle breaks: knowledge acts only in experiments because the gate gets no usable evidence.
+   On ServiceLab first (cheap, CPU / GPU-light, paired worlds), build XA's in-run refreshed z-head for the goal
+   family (a GLM on standardised z refit each decision on this objective's executed outcomes, retention restricted to
+   the current mechanism; XA: 0.74 prequential) and feed it - and LC's one-step value (0.63) - to the hindsight-
+   evidence gate (v3 / v5). Success: beta > 0 and exploit-choice progress above v2 without hurting return.
+2. **The same in LA's agent (XA's (1) + (2)).** Register the head as a learner provider (frequent timescale, EU's
+   refresh + same-family retention) and give its prediction to LA's Q as the declared family's x_f(a); give LA an
+   authority signal that sees ranking evidence (calibration-map slope with LA's propensities and betting tests:
+   anytime-valid, off-policy aware - LC's gate is prequential and jackknifed but neither); raise the alpha cap only
+   with that reliability. Arms on the workshop: B / LA / LA+(1) / LA+(1)+(2), updates on vs off, several seeds.
+3. **Keep the goal-free consequence head (v2's verified-outcome head) and fix its history blindness.** It carries
+   the v2 / transfer gains, but steers experiments into repeats of already-installed components (2-8 no-ops per
+   objective): give it the per-candidate history read (CandidateAttention or EU's readout) and test it against
+   counting, as here. For the live run this is the analogue of p_new separating attempt 6's repeated listings.
+4. **Live needs a varying goal signal:** verifiable intermediate outcomes as hindsight goals (v3's machinery: a fixed,
+   pre-declared set of verifiable outcome templates, predictions logged before outcomes) - membership never moves.
+5. **History in b.** Training moved "what was installed" out of the belief (probe 0.85 -> 0.52 / 0.67); the value used
+   it through the core's token states. VICReg / transition terms did not prevent it; XA finds no collapse on its
+   Ornith weights - measure on the live checkpoints before investing in anti-collapse.
+6. **Learned intentions (D1 §7).** The substrate exists (a goal-conditioned value over verified-outcome goals from
+   CAM's own repertoire): u from that repertoire chosen by pi(u | z, g) ~ exp V(z, g | u achieved), given to Ornith as
+   a digest line or through the latent bridge, graded by the realised outcome. Not built; it needs item 1 first.
+7. **ServiceLab with Ornith per decision** (history-aware prior with OWN RECORDS instead of the tempered history-free
+   one) when a GPU slot per decision is available; then the software / research families.
 
 ## 10. Reproduce, resume, paths
 
