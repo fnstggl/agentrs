@@ -132,3 +132,21 @@ Prioritize restoring and preserving the complete learning state before the curre
 The deliverable is not another research report documenting why CAM failed.
 The deliverable is a functioning, autonomous, continually learning architecture that can enter the real world, generate meaningful experiences, understand their consequences and progressively improve its intelligence through those experiences.
 Continue development toward that objective.
+
+---
+
+## Addendum (same day, ~04:20 UTC, verbatim): learning-to-action
+
+The fact that CAM's experiential intelligence received zero weight in all 86 normal decisions of live attempt 4 reveals a fundamental problem with the current learning-to-action mechanism.
+
+Investigate and redesign the evidence-gated integration of acquired intelligence into decision-making. CAM must not require externally verified final-goal progress before its experiential knowledge can begin meaningfully influencing its behavior.
+
+Develop a general-purpose mechanism through which acquired predictive understanding, uncertainty reduction, experimentally validated relationships and meaningful intermediate consequences can progressively inform action selection, planning and action generation.
+
+Investigate controlled exploration as a means of evaluating newly acquired knowledge before sufficient evidence exists to establish its long-term usefulness.
+
+Do not simply remove all calibration or force an untrained network to override the pretrained backbone. Instead, resolve the circular dependency that currently prevents acquired intelligence from demonstrating its usefulness.
+
+Demonstrate experimentally that CAM can acquire knowledge, use that knowledge to change its decisions, observe the consequences and progressively improve its competence before achieving its ultimate objective.
+
+This is a central architectural priority, not a secondary optimization.
