@@ -136,24 +136,24 @@
    "still_fails": "arms diverge after decision 0 (policy-ranked tool order, sampled generation); python -I runs keep string hashing randomized"
   },
   "BB-Q1-information-and-interface": {
-   "state": "measured offline on 6 decision-time prompts (one paired B' run)",
+   "state": "measured offline (6 prompts) and live: on the real web the digest's 600-character cut of reads was Ornith's binding failure (RORN grounded 1/4 -> RORNT 3/4 with page text + newest read in full + bookkeeping out); on Qwen3-4B B' the same settings were worse on one seed (0/5 vs 1/5, repeats 6 -> 14): Ornith only (configs/ornith_live.yaml)",
    "files": [
     "docs/evidence/CB/scripts/bb_offline.py"
    ],
-   "evidence": "docs/CB.md sections 10.3-10.4; docs/evidence/CB/bb/anatomy.json, score_all.md",
-   "still_fails": "6 prompts, 4 samples each: indicative, not significant; Nanbeige / Ornith offline passes pending GPU memory"
+   "evidence": "docs/CB.md sections 10.3-10.4, 10.8, 10.11",
+   "still_fails": "one seed per arm; RORN / RORNT research 2-4 not decision-0 paired (previous page carried over; fixed c79a8835)"
   },
   "BB-Q2-frozen-backbone-comparison": {
-   "state": "running (paired arm A, seed 0)",
+   "state": "measured (paired arm A, seed 0): Ornith-1.5-9B completes WEBFACT and SW where Qwen3-4B (native + thinking, F4N) completes nothing; real-web research RF4N (Qwen3-4B) no answer on 1-2 (stopped), RORN grounded 1/4; Nanbeige / RF4C pending",
    "files": [
     "src/cam_live/eval/frozen.py",
     "src/cam_live/native_format.py"
    ],
-   "evidence": "docs/CB.md section 10.5; docs/evidence/CB/bb/live_table.md",
-   "still_fails": "one seed; shared-GPU memory limits which arms run when"
+   "evidence": "docs/CB.md sections 10.5, 10.6, 10.8",
+   "still_fails": "one seed; NBN and RF4C still running"
   },
   "BB-Q3-native-agent-format": {
-   "state": "implemented behind agent.proposer_format (default cam); paired full-size B' comparison queued",
+   "state": "implemented behind agent.proposer_format (default cam); Ornith's live configuration uses native; Qwen3-4B B' paired native vs CAM format: same outcomes (1/5 each), fewer repeats (6 -> 2), CU executable 0.38 -> 0.75 - the Qwen3-4B default held (coordinator)",
    "files": [
     "src/cam_live/agent.py",
     "src/cam_live/native_format.py"
@@ -161,8 +161,8 @@
    "tests": [
     "tests/integration/test_bb_pairing.py"
    ],
-   "evidence": "docs/CB.md sections 10.4 and 10.6",
-   "still_fails": "not yet measured live in the full CAM loop"
+   "evidence": "docs/CB.md sections 10.4, 10.6, 10.11",
+   "still_fails": "one seed for the Qwen3-4B comparison"
   },
   "WA-readonly-research-objectives": {
    "state": "four read-only research tasks signed by the operator and run live on the public web (RESEARCH family in eval/competence, ResearchComputer); Ornith arm A: RORN (600-character digest) grounded 1/4, RORNT (page text + newest read in full + bookkeeping lines out) grounded 3/4, clearly correct 1/4 each (docs/CB.md 10.8); verifier as the signed definitions read (3003580b)",
@@ -556,5 +556,5 @@
    }
   }
  },
- "commit": "79fde428"
+ "commit": "7d77f4ee"
 }
