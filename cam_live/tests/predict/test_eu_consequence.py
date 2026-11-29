@@ -397,3 +397,17 @@ def test_novelty_labels_are_kept_per_store():
     lab = C.NoveltyLabels()
     assert [lab(a, r) for r in ra] == [1.0, 0.0]
     assert [lab(b, r) for r in rb] == [1.0, 1.0]
+
+
+def test_sim_temp_scales_every_heads_content_match_sharpness():
+    """Section 8: the content-match temperature (fitted per backbone) multiplies sim_init .. sim_max of every head;
+    1.0 is the earlier head exactly."""
+    import torch
+    from cam_live.predict.consequence import ConsequenceConfig, ConsequenceHead
+    torch.manual_seed(0)
+    a = ConsequenceHead(64, ConsequenceConfig(enabled=True, n_heads=4, d_head=8))
+    torch.manual_seed(0)
+    b = ConsequenceHead(64, ConsequenceConfig(enabled=True, n_heads=4, d_head=8, sim_temp=0.5))
+    assert torch.allclose(b.readout.sim_scale, 0.5 * a.readout.sim_scale)
+    assert abs(float(a.readout.sim_scale[0]) - 4.0) < 1e-5 and abs(float(a.readout.sim_scale[-1]) - 64.0) < 1e-4
+    assert ConsequenceConfig().sim_temp == 1.0

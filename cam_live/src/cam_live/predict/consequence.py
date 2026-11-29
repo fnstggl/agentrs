@@ -59,6 +59,10 @@ class ConsequenceConfig:
     d_head: int = 8
     sim_init: float = 4.0           # sharpness of the content match, head 1 .. sim_max for the last head
     sim_max: float = 64.0
+    sim_temp: float = 1.0           # multiplies every head's content-match sharpness (sim_init .. sim_max): the cosine
+                                    # geometry is the backbone's (same-operation cosines 0.97 +- 0.04 on Qwen3-4B,
+                                    # 0.93 +- 0.08 on Ornith-1.5-9B), so it is fitted per backbone on the inner
+                                    # validation split of a replay (docs/EU.md section 8), not tied to one backbone
     recency_max: float = 2.0        # initial recency per log-second of the broadest head (0 for the sharpest)
     values: str = "kind"            # readout values: "kind" (item kind and age only), "event" (the token without its
                                     # text content: kind, trust, exact quantities, time gap) or "full" (core output +
@@ -155,7 +159,8 @@ class ConsequenceHead(nn.Module):
         from ..nn.readout import ActionHistoryReadout
         self.cfg = cfg
         self.d_model = int(d_model)
-        self.readout = ActionHistoryReadout(d_model, cfg.n_heads, cfg.d_head, cfg.sim_init, sim_max=cfg.sim_max,
+        self.readout = ActionHistoryReadout(d_model, cfg.n_heads, cfg.d_head, cfg.sim_init * cfg.sim_temp,
+                                            sim_max=cfg.sim_max * cfg.sim_temp,
                                             recency_max=cfg.recency_max, values=cfg.values) if cfg.readout else None
         if cfg.head_input not in ("z", "action"):
             raise ValueError("head_input must be 'z' or 'action'")

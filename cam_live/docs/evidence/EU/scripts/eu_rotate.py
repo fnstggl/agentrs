@@ -58,7 +58,8 @@ def predict(head: Any, rows: List[Dict[str, Any]], cut: Any) -> Dict[str, Dict[s
 
 def train(rows: List[Dict[str, Any]], ccfg: Any, cut: Any, epochs: int, lr: float, wd: float, seed: int,
           d_model: int, val: Any = None) -> Any:
-    """Train a fresh head; with ``val`` = (rows, labels) also return the validation NLL of p(ok) after each epoch."""
+    """Train a fresh head; with ``val`` = (rows, labels) also return the validation NLL of p(ok) after each epoch
+    (and, in ``train.last_new``, the validation NLL of p(new))."""
     from cam_live.predict.consequence import ConsequenceHead
     torch.manual_seed(seed)
     rng = random.Random(seed)
@@ -66,6 +67,7 @@ def train(rows: List[Dict[str, Any]], ccfg: Any, cut: Any, epochs: int, lr: floa
     opt = torch.optim.AdamW(head.parameters(), lr=lr, weight_decay=wd)
     tr = list(rows)
     curve = []
+    train.last_new = []
     for ep in range(epochs):
         head.train()
         rng.shuffle(tr)
@@ -88,6 +90,7 @@ def train(rows: List[Dict[str, Any]], ccfg: Any, cut: Any, epochs: int, lr: floa
             vrows, vy = val
             p = predict(head, vrows, cut)
             curve.append(nll_bin([(p[r["exp_id"]]["ok"], vy[r["exp_id"]]) for r in vrows]))
+            train.last_new.append(nll_bin([(p[r["exp_id"]]["new"], int(r["new"])) for r in vrows]))
     return head, curve
 
 
@@ -170,6 +173,10 @@ def main() -> int:
     ap.add_argument("--stores", default=",".join(LIVE), help="store names (eu_replay.store_path)")
     ap.add_argument("--ds-dirs", default="/workspace/camlive/runs/cam_live/eu/ds,/workspace/camlive/runs/cam_live/eu/ds_la,"
                     "/workspace/camlive/runs/cam_live/eu/ornith/ds_orn", help="where each store's eu_extract dataset is")
+    ap.add_argument("--sim-temps", default="1", help="content-match temperatures tried (consequence.sim_temp); the "
+                    "one chosen is the inner-validation minimum (with the epochs), per held-out unit")
+    ap.add_argument("--select", default="ok", choices=("ok", "ok+new"),
+                    help="inner-validation criterion: NLL of p(ok), or NLL of p(ok) + NLL of p(new)")
     ap.add_argument("--unit", default="run", choices=("run", "objective"),
                     help="held-out unit: a whole run (store), or one objective of a store (one-run families)")
     a = ap.parse_args()
@@ -238,18 +245,31 @@ def main() -> int:
                 dB = [x for n in B for x in data[n]]
                 yA = {k: v for n in A for k, v in yok[n].items()}
                 yB = {k: v for n in B for k, v in yok[n].items()}
-                _, c1 = train(dA, ccfg, cut, a.max_epochs, a.lr, a.wd, seed, model.d_model, (dB, yB))
-                _, c2 = train(dB, ccfg, cut, a.max_epochs, a.lr, a.wd, seed, model.d_model, (dA, yA))
-                mean = [(x + y) / 2 for x, y in zip(c1, c2)]
-                e_star = 1 + min(range(len(mean)), key=lambda i: mean[i])
-                head, _ = train(dA + dB, ccfg, cut, e_star, a.lr, a.wd, seed, model.d_model)
+                import dataclasses as _dc
+                best, by_temp = None, {}
+                for tau in [float(t) for t in a.sim_temps.split(",")]:
+                    cc = _dc.replace(ccfg, sim_temp=tau)
+                    _, c1 = train(dA, cc, cut, a.max_epochs, a.lr, a.wd, seed, model.d_model, (dB, yB))
+                    n1 = list(train.last_new)
+                    _, c2 = train(dB, cc, cut, a.max_epochs, a.lr, a.wd, seed, model.d_model, (dA, yA))
+                    n2 = list(train.last_new)
+                    ok = [(x + y) / 2 for x, y in zip(c1, c2)]
+                    crit = ok if a.select == "ok" else [o + (u + v) / 2 for o, u, v in zip(ok, n1, n2)]
+                    e = min(range(len(crit)), key=lambda i: crit[i])
+                    by_temp[tau] = {"epochs": e + 1, "criterion": crit[e], "ok_nll": ok[e], "curve": crit}
+                    if best is None or crit[e] < best[0]:
+                        best = (crit[e], tau, e + 1, ok)
+                _, tau_star, e_star, mean = best
+                head, _ = train(dA + dB, _dc.replace(ccfg, sim_temp=tau_star), cut, e_star, a.lr, a.wd, seed,
+                                model.d_model)
                 res = score(recs[T], raw[T], predict(head, data[T], cut))
-                row = {"arm": arm, "seed": seed, "test": T, "train": [A, B], "epochs": e_star,
+                row = {"arm": arm, "seed": seed, "test": T, "train": [A, B], "epochs": e_star, "sim_temp": tau_star,
+                       "inner_by_temp": by_temp, "select": a.select,
                        "inner_val_nll": mean, "cfg": ccfg.__dict__, **res}
                 results.append(row)
                 show = {k: (round(v, 3) if isinstance(v, float) else v) for k, v in res.items()
                         if isinstance(v, (int, float)) and (k.startswith(("ok_auc", "new_auc", "refused_auc")))}
-                print(json.dumps({"arm": arm, "seed": seed, "test": T, "epochs": e_star, **show,
+                print(json.dumps({"arm": arm, "seed": seed, "test": T, "epochs": e_star, "sim_temp": tau_star, **show,
                                   "diff_op_last": [round(x, 3) for x in [res["ok_auc_diff_vs_op_last"]["diff"]]
                                                    + res["ok_auc_diff_vs_op_last"]["ci95"]]}), flush=True)
                 json.dump(results, open(a.out, "w"), indent=1, default=str)

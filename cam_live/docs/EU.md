@@ -332,6 +332,12 @@ runs, attempt 4 held out). Each cell is Ornith / Qwen after 2 / 4 / 6 / 8 epochs
   - Novelty 0.884 / 0.880 / 0.843 / 0.860 vs 0.881 / 0.848 / 0.873 / 0.874.
   - cut3 p(ok) 0.892 / 0.903 / 0.924 / 0.897 vs 0.874 / 0.898 / 0.865 / 0.844.
   - op_last 0.904.
+- 144554Z held out, same order:
+  - p(ok) 0.960 / 0.970 / 0.976 / 0.978 vs 0.950 / 0.968 / 0.977 / 0.977.
+  - Refusal 0.960 / 0.972 / 0.975 / 0.978 vs 0.950 / 0.964 / 0.974 / 0.974.
+  - Novelty 0.662 / 0.737 / 0.837 / 0.777 vs 0.659 / 0.696 / 0.757 / 0.727.
+- Over the three held-out runs with the core trained, Ornith ties on p(ok) and is better on refusal. Novelty is worse
+  on attempt 4 only.
 - Heuristics on the same records: op_last 0.839, rule 0.825.
 
 **Second family: the workshop** (LA's 6 HMX runs, each held out by run, seeds 0-1, frozen seeded core;
@@ -342,6 +348,20 @@ runs, attempt 4 held out). Each cell is Ornith / Qwen after 2 / 4 / 6 / 8 epochs
   by 0.03-0.09.
 - No refusals occurred in runs2, so refusal is only defined on the other four runs (0.78-0.97, within ±0.02 of each
   other).
+
+**Content-match temperature, fitted per backbone** (`consequence.sim_temp`, default 1.0). It multiplies every readout
+head's cosine sharpness; the rotation now chooses it with the epochs on the inner validation split (`eu_rotate.py
+--sim-temps 0.25,0.5,1,2 --select ok+new`; `evidence/EU/simtemp_*.json`). The aim was to close Ornith's novelty gap
+on attempt 4: Ornith's same-operation cosines are 0.93 ± 0.08 vs Qwen's 0.97 ± 0.04. Held out, mean of 3 seeds,
+fixed at 1 / control (fixed, same criterion) / fitted:
+- **Qwen.** The fit chooses 2 in 8 of 9 cases. Attempt 4: p(ok) 0.787 / 0.794 / **0.830**, refusal 0.755 / 0.762 /
+  **0.800**, novelty 0.810 / 0.809 / 0.813. The other runs move within ±0.004.
+- **Ornith.** The fit chooses 2 / 1 / 0.5 mixed. Attempt 4: novelty 0.753 / 0.765 / 0.742, p(ok) 0.828 / 0.818 /
+  0.826. The other runs move within ±0.005.
+- **Verdict: the gap is not closed.** Ornith's fit does not move toward a softer kernel, so the gap is not the
+  kernel's scale. The recipe is unchanged (`sim_temp` stays 1.0).
+- The mechanism stays available. On Qwen a fitted sharper kernel helps attempt 4 (+0.04 p(ok) and refusal), but
+  that is outside this change's criterion and is not adopted here.
 
 **Reading so far.**
 - On CAM's own Discord records, the consequence head on Ornith's representations matches Qwen3-4B on p(ok).
