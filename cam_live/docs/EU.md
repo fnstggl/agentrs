@@ -326,6 +326,12 @@ runs, attempt 4 held out). Each cell is Ornith / Qwen after 2 / 4 / 6 / 8 epochs
 - Novelty: 0.755 / 0.697 / 0.629 / 0.660 vs 0.807 / 0.723 / 0.640 / 0.776.
 - cut3 p(ok): 0.661 / 0.765 / 0.793 / 0.788 vs 0.684 / 0.722 / 0.764 / 0.744.
 - The world model's own `action.succeeded` (arm wm): 0.289 / 0.572 / 0.681 / 0.673 vs 0.670 / 0.460 / 0.477 / 0.575.
+- 104208Z held out, same order:
+  - p(ok) 0.915 / 0.922 / 0.927 / 0.936 vs 0.900 / 0.924 / 0.924 / 0.921.
+  - Refusal 0.917 / 0.925 / 0.928 / 0.937 vs 0.902 / 0.926 / 0.930 / 0.924.
+  - Novelty 0.884 / 0.880 / 0.843 / 0.860 vs 0.881 / 0.848 / 0.873 / 0.874.
+  - cut3 p(ok) 0.892 / 0.903 / 0.924 / 0.897 vs 0.874 / 0.898 / 0.865 / 0.844.
+  - op_last 0.904.
 - Heuristics on the same records: op_last 0.839, rule 0.825.
 
 **Second family: the workshop** (LA's 6 HMX runs, each held out by run, seeds 0-1, frozen seeded core;
