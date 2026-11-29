@@ -370,6 +370,11 @@ The operator made zero human intervention a fundamental runtime requirement
   downgrades under the old policy, G4-act G4A-3.)
 * **G4-act G4A-1 fixed**: the GraphQL lexer emptied comments before strings, so a `#` inside a string hid later
   fields; it now reads strings and comments in one pass (`_graphql_source`).
+* **The runtime never idles or pauses for anyone** (`runtime/loop.py`, `LiveRuntime.step`): a decision cycle that
+  produced nothing (no candidate, a learner error) is retried after a bounded back-off even when no event or outcome
+  arrives, and an error streak backs off instead of pausing the run for an operator's resume. Found by the staging
+  demonstration: one CUDA out-of-memory error in `propose` (the GPU was full with other tenants' processes) left the
+  run sleeping poll after poll for 2.5 h on a blank server.
 * **Evidence**: G3/G4-act probes 0 violated (47, 41, 32, 23 checks; 0 approval requests;
   `docs/evidence/AU/zero_intervention/`); tests `tests/harness/autonomy/test_au_zero_intervention*.py` (the runtime
   runs N decisions with no operator and never blocks); the staging demonstration in §12.1.

@@ -191,13 +191,15 @@
     "LiveRuntime: a needs-approval verdict becomes an unavailable DENIED result",
     "ComputerEnvironment._admit: same",
     "standing profile owned-infrastructure-1",
-    "standing.owned_routine_operations / owned_argument_bounds"
+    "standing.owned_routine_operations / owned_argument_bounds",
+    "LiveRuntime.step: failed decision cycles retried (retry_failed_decision_s); error streaks back off (max_error_backoff_s), never pause"
    ],
    "tests": [
     "tests/harness/autonomy/test_au_zero_intervention.py",
     "tests/harness/autonomy/test_au_zero_intervention_runtime.py",
     "tests/runtime (approval-relay tests rewritten to the unavailable semantics)",
-    "docs/verification/repro/g3act/*, g4act/probe_au_round4.py (0 violated, 0 approval verdicts)"
+    "docs/verification/repro/g3act/*, g4act/probe_au_round4.py (0 violated, 0 approval verdicts)",
+    "tests/harness/autonomy/test_au_zero_intervention_runtime.py::test_a_failed_decision_cycle_is_retried_and_an_error_streak_never_pauses (fails at the previous commit)"
    ],
    "commands": [
     "see measured_commands"
@@ -330,7 +332,9 @@
     "probe_au_round3": "0 of 32",
     "probe_au_round4": "0 of 23",
     "needs_approval_verdicts": 0
-   }
+   },
+   "final_run": "tests/harness/auth + autonomy + runtime (privileged, browser): 735 passed, 0 failed, 321 s",
+   "integration": "tests/integration: 105 passed, 3 skipped (1211 s)"
   }
  },
  "measured_commands": {
