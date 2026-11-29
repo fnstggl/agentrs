@@ -806,3 +806,24 @@ right.
   the lease was attached; the walk from `Timed(OomGuard(agent))` found 0 CUDA tensors - RF4N's start log: 0 vs 400
   tensors / 8.04 GB from `OffloadRoot`; 4b13a738); the arm-A path honours the bounded hold at decision boundaries
   (test, 0c81843a).
+
+### 10.9 The live configuration of CAM on Ornith (live attempt 5; coordinator 2026-11-29)
+`configs/ornith_live.yaml` holds only the overrides on `configs/cam_live.yaml` (configuration files may name the file
+they `extends`): Ornith @489cb979 through `backbone.loader: qwen3_5`, LoRA option (b), `nn.max_prompt_tokens`
+16384; the native proposer with the RORNT information settings (page text 1500, newest read 4000, bookkeeping lines
+out of the generator's digest); LA's `calibrated_residual` with `la.interactions`; EU's consequence head
+(`enabled`, `exec_source`, `record_cut` 3 as EU's arms use it, per-decision refresh 4 steps / lr 1e-3 / retain 0.5).
+Zero intervention is the runtime's and the authorization service's fixed behaviour and `owned-infrastructure-1` the
+signed record's standing profile - neither is a configuration setting.
+* The CAM-on-Ornith pair runs exactly this file (`eval.competence run --config`; OBp takes backbone_prior from its
+  arm, OC the file's calibrated_residual; the model sections are identical - test), so OC's final checkpoint
+  warm-starts the live run in lifetime mode without a signature mismatch. CPU smoke on a tiny random qwen3_5
+  checkpoint through the same arm configuration: the agent builds with the consequence head among its heads and
+  decides natively under calibrated_residual.
+* `tools/launch_live.sh --config FILE --preflight-only` (a dry run of `cam-live run --preflight-only`, with the warm
+  start's signature check when `--init-from` is given: nothing stored, signed, copied or started) and
+  `CAM_LIVE_PYTHON` - the supervisor starts every service with its own interpreter, and Ornith needs `.venv_ornith`.
+  Dry run (no `--init-from`): the doctor is green for the Ornith configuration in `.venv_ornith`; live readiness
+  lacks only what the running services and the operator's signed record confirm (8 items: authorization service,
+  vault token, computer environment, verifier copy, three Discord bot checks, independent verifier); nothing
+  contacted Discord.
