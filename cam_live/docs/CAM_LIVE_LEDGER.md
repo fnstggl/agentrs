@@ -429,3 +429,31 @@ Commit `883741b1`; design and thresholds in `docs/AR.md`.
   - one failure, `test_int3b_round2.py::test_a_hold_is_bounded_between_learner_calls_not_only_between_cycles`: a
     wall-clock GPU-lease timing test that fails the same way on the parent commit `4d9628be` (machine load ~25).
 - Relaunch: the signed record needs nothing new. Choose the window so that it ends before the rental deadline.
+
+### 2026-11-29 ~21:30 UTC — XA's first diagnosis: the failing stage is goal-relevant consequence prediction
+
+Full-size Ornith CAM, recomputed on identical recorded situations and candidates. Weights fresh, cq1o, cq2o and
+ck64; history controls; the workshop's hidden mechanics as an evaluation-only oracle.
+
+- **Representation works on Ornith.** No collapse: belief distance 1.04 fresh vs 0.78 trained; live 0.74 vs 0.56.
+  EU's collapse was on Qwen.
+- **The knowledge is in the experience and partly in z.**
+  - History probes: 0.73–0.74.
+  - With a fixed mechanism, a linear read-out of z trained on realised outcomes ranks held-out actions at
+    0.85–0.88.
+- **No head turns it into per-action goal value.**
+  - Units heads rank at 0.47–0.55 for every weight set, fresh included. Counting over the same experience: 0.74.
+  - Q is uninformative (0.52–0.55; within-decision slope −0.68), not mis-scaled.
+  - Live Q is flat because membership never varies.
+- **Selection and calibration work on what they are given.**
+  - Ablating the learned predictions changes nothing (+0.050 vs +0.053).
+  - Injected oracle values: +0.071 at the earned budget, +0.123 at 1 nat.
+  - Calibration gives the useless predictions ρ 0.07, the oracle 0.43.
+- **Candidate generation is not yet binding.** The in-set ceiling is 0.785; the rule realises 0.32.
+- **Attempt 6's loop:** p_new partly separates the repeats (AUC 0.62); Q is inverted (0.20).
+
+Smallest intervention, per XA: a goal-consequence head, built on EU's action-conditioned history readout with
+values="event" plus e_a/z and trained with per-decision refresh and retention. Q reads it. Authority is raised once
+ranking exceeds about 0.65. Live additionally needs hindsight or intermediate verifiable goals as the value target.
+
+Forwarded to LC, which adapts its cycle. XA is testing the event readout on unseen mechanics.
