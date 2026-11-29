@@ -14,7 +14,10 @@ LA's calibrated rule scores; experienced checkpoints for LA / LL (`runs/cam_live
 per-decision refresh and retention replay it beats the best heuristic prequentially on attempt 4 (0.87 vs 0.84) and
 keeps earlier knowledge. (§1) Multi-horizon content prediction uses the history (history-free / shuffled worse) and
 beats copy-last, but beats the unconditional baseline on only 1 of 3 held-out runs: not yet usable. (3A) z loses history under training (beliefs collapse); the readout
-bypasses it; not fixed.
+bypasses it; not fixed. (§7) With the prompt held fixed, attempt 4's adapters move the prior on other families by
+0.004-0.017 nats per decision, with no argmax change (negligible; no fix). (§8) On Ornith-1.5-9B embeddings of the same
+records, the consequence head ties Qwen3-4B on p(ok), is better on refusals and worse on novelty (in progress: Ornith's
+own stores).
 
 ## A. Why CAM's execution predictions are worse than chance (investigation 5)
 
