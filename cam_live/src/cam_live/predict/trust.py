@@ -1340,6 +1340,26 @@ class EarnedTrust:
             "alpha": float(info["alpha"]), "kl": float(info["kl"]), "experiment": bool(info.get("experiment"))}
 
     # ---- outcomes ---------------------------------------------------------------------------------------------
+    def result(self, decision_id: str, issued: Iterable[str]) -> int:
+        """The executed result of a noted decision: ``issued`` = the canonical metrics of the outcomes the environment
+        declared for it. An attributed goal family (with an action placeholder) the environment did not declare is
+        an outcome that will never be reported because nothing was produced: its realised value is 0 (a level
+        family is left to its reading). Returns the number of goal predictions closed this way."""
+        st = self.pending.get(decision_id)
+        if st is None:
+            return 0
+        issued = set(issued)
+        n = 0
+        for pid in st["goal_pids"]:
+            f = st["comps"][pid]["family"]
+            if pid not in st["done"] and not is_level(f) and f not in issued:
+                st["done"].append(pid)
+                st["values"][pid] = 0.0
+                n += 1
+        if n:
+            self._count("attributed_absent", n)
+        return n
+
     def refresh(self, registry: Any) -> int:
         """Score every newly resolved prediction of a pending decision; close a decision when its goal-relevant
         predictions are final (its realised goal consequence y feeds the scale, the relevance checks and the

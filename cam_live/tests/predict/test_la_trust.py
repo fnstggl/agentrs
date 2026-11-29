@@ -513,3 +513,17 @@ def test_q_is_fitted_on_its_own_families_so_an_excluded_collinear_one_does_not_t
     vm._rel_cache = None
     coef = vm.coefficients()
     assert set(coef) == {"units.{action}"} and coef["units.{action}"] == pytest.approx(1.0, abs=0.25)
+
+
+def test_an_attributed_outcome_the_environment_never_declares_is_zero_not_pending():
+    la = T.EarnedTrust(T.TrustConfig())
+    evs = _evs([1.0, 3.0], [0.0, -0.5])
+    p, info = la.decide(evs, [0.0, -0.5], [True, True])
+    la.note("refused", 1, p, evs, info)
+    assert la.result("refused", set()) == 1                # a refused run: no outcome declared, nothing produced
+
+    class Reg:
+        def get(self, pid):
+            return SimpleNamespace(resolved_at=1.0, resolved_value=1.0, resolved_status="observed", nll=0.5)
+    la.refresh(Reg())
+    assert "refused" not in la.pending and la.history[-1]["y"] == 0.0

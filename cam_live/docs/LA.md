@@ -95,7 +95,10 @@ action / the oracle's, per decision.
   `UNOBSERVABLE` answer with the default `observed_at = 0` made `Predictor.resolve` raise and drop the rest of the
   batch (7 of 10 attributed predictions never resolved; reported to EU); Q lost the declared family whenever it was
   missing from the first observations, and an unobservable level reading blocked the decision's observed attributed
-  outcome (KL 0 in 15 of 15 decisions).
+  outcome (KL 0 in 15 of 15 decisions); a decision whose goal outcome never arrived stalled the decision-ordered
+  tests and Q's learning (W+ flat for 30 decisions; now closed without an increment after 12 later decisions); Q
+  fitted on every family let collinear unvalidated families (excluded from Q) take the declared family's weight
+  (0.03 instead of ~1; now fitted on its own families).
 
 ### 4.2 Paired demonstration (B / C / D / C0, 6 objectives x 15 decisions, `<LA>/runs6`)
 
