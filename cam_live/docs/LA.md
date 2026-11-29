@@ -100,7 +100,23 @@ action / the oracle's, per decision.
   fitted on every family let collinear unvalidated families (excluded from Q) take the declared family's weight
   (0.03 instead of ~1; now fitted on its own families).
 
-### 4.2 Paired demonstration (B / C / D / C0, 6 objectives x 15 decisions, `<LA>/runs6`)
+### 4.2 Offline replay of the final rule over the recorded real-model runs (`tools/la_replay_rule.py`)
+
+The rule (current code) recomputed at every recorded decision from the recorded candidates, predictions and prior,
+fed with the run's own outcomes in decision order; expected quality (hidden mechanics, rate-limit aware) of its
+distribution against the backbone prior's on the SAME decisions:
+
+| recorded run | decisions | rule | prior | difference | mean KL |
+|---|---|---|---|---|---|
+| runs6_old/Cx_s0 (EU experienced head) | 53 | 0.136 | 0.109 | +0.028 | 0.084 |
+| runs6_old/C_s0 (fresh head) | 30 | 0.109 | 0.085 | +0.024 | 0.077 |
+| runs4/C_s0 | 45 | 0.090 | 0.066 | +0.023 | 0.095 |
+| runs6_stalled/C_s0 | 51 | 0.148 | 0.104 | +0.043 | 0.085 |
+
++25-40 % expected decision quality at KL <= 0.1 nats per decision, in every run. Not interactive (the states are
+those the recorded policy visited); the paired online arms below are the test.
+
+### 4.3 Paired demonstration (Cxr / B / Cr / Cx0 / C0 / Dxr, 6 objectives x 15 decisions, `<LA>/runs7`)
 
 (running)
 
