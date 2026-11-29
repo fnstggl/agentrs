@@ -472,3 +472,21 @@ M stopped that run at 21:38 (`ckpt_00000002`) and relaunched the lifetime from i
 - the adaptive planning task: starting budgets extend on progress; stalls get probation, then a checkpointed stop;
 - hard money, window and rate bounds of 20 external actions per hour;
 - the signed window ends at 02:20 UTC, and the run stops itself at about 02:05 for the final backup.
+
+### 2026-11-29 ~21:45 UTC — XA follow-up: revised smallest intervention
+
+The quantity readout (EU, `values="event"`) does not learn in-context value at about 100–160 runs: 0.43–0.50 on unseen
+mechanics. XA withdrew it.
+
+What does work:
+- **In context:** Bayesian linear regression on z, the fast layer's own computation on z-PCA features instead of
+  phi, ranks at 0.59 [0.57, 0.63] on unseen worlds, fresh and trained alike. CAM's fast layer + world head scores
+  0.52. phi's collinearity defeats the designed in-context mechanism.
+- **Through the weights (fixed mechanism):** a z head reaches 0.85–0.88, where the current world-model objective
+  reaches 0.45–0.64.
+
+Revised recommendation, forwarded to LC:
+- the goal family's fast posterior on discriminative features (a standardised z projection, or de-collinearised
+  phi);
+- plus a z head trained with per-decision refresh and retention;
+- both fed to LA's Q, with authority following reliability.
