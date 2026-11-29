@@ -389,3 +389,19 @@ evidence README has its outcome: a self-chosen coding-challenge niche, a planned
 
 Attempt 7 (`discord-100-planning-20261129T205254Z`) continues the lifetime from attempt 6's `ckpt_00000061`, with
 the same snapshot and configuration.
+
+### 2026-11-29 ~21:10 UTC — directive 2026-11-29e: adaptive resource management
+
+Directive saved verbatim: `docs/amendments/2026-11-29e_adaptive_resource_management.md`.
+
+Workstream **AR** (deadline 22:30) replaces the live task's hard internal cutoffs (`compute_s`, `max_decisions`,
+`duration_s`, total external actions) with initial budgets:
+- they extend on measured progress: new results, low repetition, verified effects;
+- persistent stalls stop the run at a checkpoint, after factual feedback to CAM and one probation extension;
+- the authorization service keeps the hard bounds the learner cannot raise: money, the signed window (which
+  carries the rental deadline), rate limits, and a new hourly external-action rate.
+
+Matched budgets in controlled comparisons are unchanged. XA, LC and BK were told how the rule applies to their own
+jobs.
+
+Attempt 7 will be stopped at a checkpoint and CAM's lifetime relaunched on the adaptive task once AR lands.
