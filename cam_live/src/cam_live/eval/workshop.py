@@ -787,6 +787,51 @@ def cmd_remeasure(a: argparse.Namespace) -> int:
     return 0
 
 
+def paired(paths: Sequence[str], arm: str, base: str = "B", bound_units: float = 60.0,
+           alpha: float = 0.05) -> Dict[str, Any]:
+    """Paired comparison of ``arm`` against ``base`` objective by objective (same seed, same objective index), in
+    seed order, with an anytime-valid sequential test (valid under optional stopping, so a run may stop early):
+    d_k = verified units of the arm - of the base, x_k = clip(d_k / ``bound_units``, -1, 1) (the bound is fixed
+    in advance); betting tests of E[x] <= 0 and >= 0 (``reward.validity.BettingTest``) and the empirical-Bernstein
+    confidence sequence of the mean of x (``ConfidenceSequence``), next to the classical paired t interval. The same
+    for the realised decision quality and the off-policy expected quality of the selection."""
+    from ..reward.validity import BettingTest, ConfidenceSequence
+    runs: Dict[str, Dict[int, Dict[str, Any]]] = {}
+    for p in paths:
+        with open(p) as f:
+            r = json.load(f)
+        runs.setdefault(r["arm"], {})[int(r["seed"])] = r
+    out: Dict[str, Any] = {"arm": arm, "base": base, "bound_units": bound_units, "pairs": []}
+    better, worse = BettingTest(alpha, 1), BettingTest(alpha, -1)
+    cs = ConfidenceSequence(alpha)
+    for sd in sorted(set(runs.get(arm, {})) & set(runs.get(base, {}))):
+        a, b = runs[arm][sd]["objectives"], runs[base][sd]["objectives"]
+        for i in range(min(len(a), len(b))):
+            wa, wb = a[i].get("workshop") or {}, b[i].get("workshop") or {}
+            d = float(wa.get("units", 0)) - float(wb.get("units", 0))
+            x = max(-1.0, min(1.0, d / bound_units))
+            better.update(x)
+            worse.update(x)
+            cs.update(x)
+            out["pairs"].append({"seed": sd, "objective": i, "d_units": d,
+                                 "d_quality": float(wa.get("mean_quality", 0)) - float(wb.get("mean_quality", 0)),
+                                 "d_expected": float(wa.get("policy_quality", 0)) - float(wb.get("policy_quality", 0)),
+                                 "own_gain": float(wa.get("policy_quality", 0)) - float(wa.get("prior_quality", 0))})
+    n = len(out["pairs"])
+    if n:
+        import statistics as st
+        for k in ("d_units", "d_quality", "d_expected", "own_gain"):
+            v = [p[k] for p in out["pairs"]]
+            m = st.mean(v)
+            se = st.stdev(v) / math.sqrt(n) if n > 1 else float("nan")
+            out[k] = {"mean": m, "t95": [m - 1.96 * se, m + 1.96 * se] if n > 1 else None}
+        lo, hi = cs.bounds()
+        out["sequential"] = {"n": n, "e_better": better.wealth, "e_worse": worse.wealth,
+                             "decided": "better" if better.rejected else ("worse" if worse.rejected else "open"),
+                             "cs_units": [lo * bound_units, hi * bound_units]}
+    return out
+
+
 def main(argv: Optional[Sequence[str]] = None) -> int:
     ap = argparse.ArgumentParser(prog="cam_live.eval.workshop")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -819,6 +864,11 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     c = sub.add_parser("curves")
     c.add_argument("paths", nargs="+")
     c.add_argument("--window", type=int, default=4)
+    pa = sub.add_parser("paired")
+    pa.add_argument("paths", nargs="+")
+    pa.add_argument("--arm", required=True)
+    pa.add_argument("--base", default="B")
+    pa.add_argument("--bound-units", type=float, default=60.0)
     rm = sub.add_parser("remeasure")
     rm.add_argument("result")
     rm.add_argument("--cooldown-s", type=float, default=0.0, help="when the result file does not record it")
@@ -828,6 +878,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     a = ap.parse_args(argv)
     if a.cmd == "run":
         return cmd_run(a)
+    if a.cmd == "paired":
+        r = paired(a.paths, a.arm, a.base, a.bound_units)
+        print(json.dumps({k: v for k, v in r.items() if k != "pairs"}, indent=1, default=str))
+        return 0
     if a.cmd == "remeasure":
         return cmd_remeasure(a)
     if a.cmd == "report":
