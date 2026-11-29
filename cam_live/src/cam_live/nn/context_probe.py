@@ -254,6 +254,10 @@ def attach_readout(model: Any, gate_init: float = 0.0, n_heads: int = 4) -> Cont
     return ro
 
 
+#: KEY=VALUE configuration overrides of scale "real" (``--set``; eval.oe_runner.apply_overrides)
+OVERRIDES: List[str] = []
+
+
 def build(scale: str, seed: int, max_context: int = 0) -> Tuple[Any, Any]:
     """``scale`` = "debug" | a preset (tiny random backbone, CPU) | "real" (the default configuration: Qwen3-4B + 50m
     core on the GPU; call inside the shared GPU lock)."""
@@ -263,6 +267,9 @@ def build(scale: str, seed: int, max_context: int = 0) -> Tuple[Any, Any]:
     if scale == "real":
         cfg = CamLiveConfig.load()
         cfg.device = "cuda"
+        if OVERRIDES:                              # BB: e.g. the qwen3_5 backbone (backbone.loader=qwen3_5, ...)
+            from ..eval.oe_runner import apply_overrides
+            apply_overrides(cfg, OVERRIDES)
     else:
         cfg = CamLiveConfig.debug()
         cfg.backbone.tiny_vocab = 4096
@@ -348,6 +355,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     ap.add_argument("--out", required=True)
     ap.add_argument("--threads", type=int, default=4)
     ap.add_argument("--gpu-lock", action="store_true", help="hold the shared GPU lock for the whole run (scale real)")
+    ap.add_argument("--set", action="append", default=[], metavar="KEY=VALUE",
+                    help="configuration override of scale real (e.g. another backbone), recorded")
     ap.add_argument("--readout", default="", help="probe prototype: '' | 'gate=0' | 'gate=0.1' ...")
     ap.add_argument("--core-lr-scale", type=float, default=1.0, help="intervention: learning-rate multiplier of the "
                                                                        "experiential core's parameters")
@@ -357,6 +366,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     ap.add_argument("--freeze", default="", help="intervention: comma-separated parameter-name prefixes not trained, "
                                                   "e.g. exp.tokenizer.sem_proj")
     a = ap.parse_args(list(argv) if argv is not None else None)
+    OVERRIDES[:] = list(a.set)
     torch.set_num_threads(a.threads)
     import contextlib
     lock = contextlib.nullcontext()
