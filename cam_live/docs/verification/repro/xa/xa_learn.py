@@ -238,6 +238,7 @@ def main():
     ap.add_argument("--precompute-only", default="", help="NAME[,NAME]: save the readout inputs of these runs and exit")
     ap.add_argument("--conds", default="full,free,shuf")
     ap.add_argument("--rotation", action="store_true", help="train on two worlds, test on the third")
+    ap.add_argument("--wm-only", action="store_true", help="only the world-model arms")
     a = ap.parse_args()
     torch.set_num_threads(a.threads)
     from eu_replay import executed
@@ -279,7 +280,7 @@ def main():
         res["baselines"][g]["n_train_units"] = sum(1 for n in TRAIN for p in feats["full"][n] if p["y"] is not None)
     specs = [("a_lin", "event", "full"), ("z_lin", "event", "full"), ("r_kind", "kind", "full"),
              ("r_event", "event", "full"), ("r_event", "event", "free"), ("r_event", "event", "shuf")]
-    for src, values, cond in specs:
+    for src, values, cond in ([] if a.wm_only else specs):
         name = f"{src}:{cond}"
         out = defaultdict(list)
         for seed in [int(s) for s in a.seeds.split(",")]:
