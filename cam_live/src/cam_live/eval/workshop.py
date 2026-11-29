@@ -537,10 +537,25 @@ def cmd_run(a: argparse.Namespace) -> int:
                 import traceback
                 r = {"family": "HMX", "problem": str(a.world_seed), "objective_id": oid,
                      "error": f"{type(e).__name__}: {e}", "traceback": traceback.format_exc()[-3000:]}
-            if lease is not None:                          # every objective boundary yields the shared GPU lock (the
-                with contextlib.suppress(Exception):       # next run_one re-acquires it, queued behind other tenants)
-                    lease.release()
-                time.sleep(float(getattr(lease, "yield_s", 15.0)))
+            if lease is not None and i + 1 < a.objectives:  # every objective boundary yields the shared GPU lock,
+                with contextlib.suppress(Exception):          # then re-acquires it queued behind other tenants; a wait
+                    lease.release()                           # longer than offload_after_s moves the model to host
+                time.sleep(float(getattr(lease, "yield_s", 15.0)))   # memory (AU's GpuOffload) until the lock is ours
+                off = None
+                if res.get("gpu_offload", {}).get("offload"):
+                    from ..runtime.gpu_cycle import GpuOffload
+                    off = GpuOffload(agent)
+                after = float(res.get("gpu_offload", {}).get("offload_after_s", 120.0))
+
+                def on_wait(waited: float, off: Any = off, after: float = after) -> None:
+                    if off is not None and not off.offloaded and waited >= after:
+                        info = off.offload()
+                        res.setdefault("offloads", []).append({"objective": i, "waited_s": round(waited, 1),
+                                                                **{k: v for k, v in (info or {}).items()
+                                                                   if isinstance(v, (int, float, str))}})
+                lease.acquire(on_wait=on_wait)
+                if off is not None and off.offloaded:
+                    off.restore()
             traj = [x for x in agent.store.trajectory(oid) if x.decision is not None]
             ids = [x.decision.chosen.action_id for x in traj]
             r["workshop"] = objective_measures(comp.world, oid, ids)
