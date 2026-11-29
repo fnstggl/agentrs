@@ -332,3 +332,18 @@ def test_the_agent_trains_the_heads_registers_and_resolves_and_checkpoints_them(
         assert H.HEAD_HORIZON in fresh.model.head_names()
     finally:
         fresh.close()
+
+
+def test_refusal_detail_becomes_an_item_with_its_numbers():
+    """D-EU-3: a refusal without observations keeps its detail in the experience (text + exact numbers)."""
+    from cam_live.agent import refusal_item
+    a = ActionSpec("a1", "probe.write")
+    r = ActionResult(action_id="a1", status=ResultStatus.DENIED, failure_class="resource_limit", ended=5.0,
+                     failure_detail="rate limit for account:x:1575680989060010034 reached (10 writes per 3600 s); "
+                                    "retry in 3278 s")
+    it = refusal_item(a, 1.0, r)
+    q = {(x.name, x.unit): x.value for x in it.quantities}
+    assert it.kind == ItemKind.FAILURE and it.ref == "a1:detail" and it.ts == 5.0 and "retry in 3278 s" in it.text
+    assert q[("detail.in", "s")] == 3278.0 and q[("detail.per", "s")] == 3600.0
+    assert all(v < 1e9 for v in q.values())                                  # the 19-digit id is not a quantity
+    assert refusal_item(a, 1.0, ActionResult(action_id="a1", status=ResultStatus.OK)) is None
