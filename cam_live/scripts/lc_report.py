@@ -56,11 +56,13 @@ def per_objective(run: Dict[str, Any], gamma: float = 0.9) -> List[Dict[str, Any
             "mass_good": mean([r["eval"]["mass_good"] for r in rr]),
             "mass_good_exploit": mean([r["eval"]["mass_good"] for r in exp_rows]),
             "mass0_good": mean([r["eval"]["mass0_good"] for r in rr]),
+            "lift": mean([r["eval"]["mass_good"] - r["eval"]["mass0_good"] for r in rr]),       # same state: pi - pi0
+            "lift_exploit": mean([r["eval"]["mass_good"] - r["eval"]["mass0_good"] for r in exp_rows]),
             "chosen_good": mean([float(r["eval"]["chosen_good"]) for r in rr]),
             "q_auc": mean(aucs), "outcome_ll": mean(ll), "beta": mean([r["beta"] for r in rr]),
             "gate_end": s.get("gate"), "sens": mean([r["sens"] for r in rr if r.get("sens") == r.get("sens")]),
-            "argmax_changed": mean([float(max(range(len(r["p"])), key=r["p"].__getitem__)
-                                          != max(range(len(r["p0"])), key=r["p0"].__getitem__)) for r in rr]),
+            "argmax_changed": mean([float(max(range(len(r["p"])), key=r["p"].__getitem__)       # exploit decisions
+                                          != max(range(len(r["p0"])), key=r["p0"].__getitem__)) for r in exp_rows]),
             "experiments": mean([float(bool(r.get("experiment"))) for r in rr]),
         })
     return out
@@ -91,8 +93,8 @@ def signflip_p(diffs: Sequence[float]) -> float:
     return hits / 2 ** k
 
 
-METRICS = ["achieved", "return", "to_goal", "share", "mass_good", "chosen_good", "q_auc", "outcome_ll", "beta",
-           "argmax_changed"]
+METRICS = ["achieved", "return", "to_goal", "share", "mass_good", "lift", "chosen_good", "q_auc", "outcome_ll",
+           "beta", "argmax_changed"]
 
 
 def main() -> int:
@@ -123,11 +125,11 @@ def main() -> int:
                                                                    for m in METRICS) + " |")
         K = max(o["obj"] for o in objs) + 1 if objs else 0
         report["curves"][arm] = {m: [mean([o[m] for w in runs[arm].values() for o in w if o["obj"] == k])
-                                     for k in range(K)] for m in ("achieved", "return", "mass_good", "q_auc", "beta",
-                                                                  "outcome_ll", "to_goal")}
+                                     for k in range(K)] for m in ("achieved", "return", "mass_good", "lift", "q_auc",
+                                                                  "beta", "outcome_ll", "to_goal", "chosen_good")}
     lines += ["", "## Learning curves (mean over worlds, by objective index)", ""]
     for arm, c in sorted(report["curves"].items()):
-        for m in ("achieved", "return", "mass_good", "q_auc", "beta"):
+        for m in ("achieved", "return", "chosen_good", "lift", "q_auc", "outcome_ll", "beta"):
             lines.append(f"- {arm} {m}: " + " ".join("-" if x is None else f"{x:.2f}" for x in c[m]))
     lines += ["", "## Paired contrasts (per-world means, worlds resampled)", ""]
     lines.append("| X - Y | worlds | metric | mean diff | 95 % CI | sign-flip p | X | Y |")

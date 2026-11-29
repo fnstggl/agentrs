@@ -1,0 +1,126 @@
+# LC — the complete learning cycle (amendment 2026-11-29d, Directive 1 §4-§7, §9; Directive 2 §1, §3, §5)
+
+Owner: workstream LC. Code: `src/cam_live/predict/lc.py` (section `lc`, off by default), `scripts/lc_env.py`
+(ServiceLab), `scripts/lc_items.py`, `scripts/lc_embed.py` (the one GPU job), `scripts/lc_cycle.py` (harness),
+`scripts/lc_report.py`, `scripts/lc_probe.py`, `scripts/lc_batch.sh`; config `configs/lc_cycle.yaml` (extends
+`ornith_live6.yaml`); tests `tests/predict/test_lc.py`. Outputs: `/workspace/camlive/runs/cam_live/lc/`.
+
+## 1. The question and the smallest intervention
+
+Attempt 5's counterfactual: unshrunk learned values would have changed 0 of 58 choices (Q spread 0.003 vs prior gap
+0.43). EU: beliefs collapse in training and the consequence readout bypasses z. LA: Q is one-step. The three gaps are
+treated as hypotheses; LC adds three loss terms on the *same* central latent z_t(a) = DecisionTrunk(E(h_t), e(a), e(g))
+of the existing experiential core, and two small heads (nothing bypasses z):
+
+* **(a) long-horizon goal-conditioned value** `GoalValueHead`: Q(z_t(a), g) ~ E[sum gamma^k r_{t+k}], trained by
+  sequence replay over the actual trajectories with n-step targets (n = 4, gamma 0.9) bootstrapped from an EMA target
+  copy of the whole network (core, trunk, encoders, heads; tau 0.02 per step). Imagined rollouts never become labels.
+* **(b) hindsight relabelling to verified outcomes** (`her_goal`): half of the replayed decisions are relabelled to
+  an outcome the environment verified later in the same trajectory, phrased in the objective's own template
+  ("Achieve the verified outcome: <outcome>"), reward 1 at the verifying decision. Information actions are never
+  achievement. How the world works is learned goal-free by `OutcomeHead` (result class of every executed action) and
+  by (c).
+* **(c) action-conditioned multi-horizon latent transition with anti-collapse**: the existing
+  `predict.world.LatentTransition(z_t(a), dt = k x 60 s, b_t)` predicts the EMA target's belief k = 1 / 4 / 16
+  decisions later (cosine, stop-gradient target), VICReg variance / covariance on the online beliefs.
+
+Selection (rule `lc_value`, harness only): pi ~ pi0 exp(beta_t (Q - max Q) / sigma_t), executed with a 5 % floor;
+pi0 = Ornith's prior over the candidates; sigma_t a historical scale of realised returns (never the candidate set's
+spread). **Authority** beta_t = 20 x level of `AuthorityGate`: the one-sided 95 % lower bound (Fisher z) of the
+partial correlation between the predicted advantage Q(a_t) - V_t and the realised return G_t given the predicted
+state value V_t, over matured executed decisions, scaled to 1 at 0.5. A value whose preferences between actions do
+not predict realised returns gets none, however large. Experiments (10 % of decisions, LA's experimental policy):
+(pi_X + pi0) / 2 with pi_X from one ensemble member's *untrusted* value; never enters the gate.
+
+## 2. Environment: ServiceLab (`scripts/lc_env.py`)
+
+Why not the workshop: its consequences are immediate (units per run) and it has no preparation actions; the operator
+asked not to optimise it. Why not SW / MECH / research directly: their actions are code or free text that Ornith must
+generate per decision - a GPU hold per decision on a GPU shared with live attempt 6, XA and LA (one LC hold in
+~6.5 h was all that was available). The Crucible open-world branches are a separate framework (`crucible/src/crucible`
+with its own services, social, commerce and runtime packages; 1654 files on `feat/crucible-5-openworld`): a major new
+dependency, not used.
+
+ServiceLab: getting features of a software service working. Eight components (database, cache, message queue, auth
+service, tls certificate, search index, web server, object storage), three implementation variants each, of which one
+is compatible in a world; a hidden prerequisite DAG; each feature (user login, full-text search, ...) requires its
+named component plus one drawn per world. `install(component, variant)` succeeds iff the prerequisites are installed
+and the variant is the compatible one (the failure says "dependency error" or "incompatible", never which);
+`inspect(component)` returns the prerequisites (information only, never achievement). After every action the
+environment's checks verify newly healthy components and the objective's acceptance check reports k of 2 tests
+passing (Trust.VERIFIER items). The objective's reward is the verified change of that share; prerequisites have no
+test of their own, so preparing them earns nothing immediately (the delayed credit LA's one-step Q cannot give).
+Closure of a feature: 4.1 components on average (2-8); a uniformly random policy achieves 2.5 % of objectives in
+20 decisions. Mechanics are fixed per world and shared by its objectives; each objective starts from an empty
+installation and an empty context window. Train features: user login, full-text search, file uploads, background
+jobs; held-out (unfamiliar) features: page caching, https access, public website, order history.
+
+Ornith's part: every text CAM sees (463: actions, results, verified outcomes, goals, documentation for worlds 0-31)
+embedded once by Ornith-1.5-9B through CAM's qwen3_5 path (`lc_embed.py`, one GPU-lock hold), and Ornith's prior over
+the complete action set for each objective (`predict.candidates.action_prior_scores`, native call syntax, native
+prompt with the objective and the tools; history-free: the OWN RECORDS are empty, so pi0 does not react to results -
+a limitation of running without a GPU per decision). Everything else - the 52.7 M experiential network of
+`configs/lc_cycle.yaml`, heads, learning - is the real module code on CPU. The proposer is replaced by the complete
+action set (32 candidates, the schema walker's offer); LoRA / bridge are at zero and not trained.
+
+## 3. Arms and protocol (`scripts/lc_cycle.py`, `scripts/lc_jobs.sh`)
+
+A *lifetime* is 8 objectives in one world (the 4 train features twice), 20 decisions each, an objective ending at
+achievement. Arms share the seeded initial weights, the action-sampling stream and the training stream, so decision 0
+of every arm is identical.
+
+| arm | what differs |
+|---|---|
+| L | the full mechanism (n-step TD value, hindsight goals, transition + VICReg, core and heads trained, 3 steps per decision) |
+| NL | identical, gradient updates disabled (same gate, experiments, pi0) |
+| R | non-neural competitor: tabular Monte-Carlo value of each action over the lifetime ("counting"), same gate |
+| L1 | one-step value (n = 1, no bootstrap: LA's Q) |
+| LnoH | no hindsight relabelling |
+| LnoT | no transition objective / anti-collapse |
+| Lh | heads only (the experiential network stays at its seeded initialisation) |
+
+Transfer (weights only) and where the knowledge lives: from each world's final L weights, the 4 held-out features of
+the same world. Reset: replay (written memory / experience), optimizer, target network (= the loaded weights), the
+authority gate and the return scale (task calibration), every context window. E = trained experiential network +
+trained heads, Ec = trained network + fresh heads, Eh = fresh network + trained heads, Ef = fresh (the same backbone,
+tools, context and budget), all with in-run learning; Enl = trained weights without learning; NLf = fresh without
+learning. Heads-only in-run learning (Hb / Hc / Hh / Hf, the same four weight combinations) isolates the network's
+representation from what in-run core learning would add. Other world (p4): E's weights in a world with other hidden
+mechanics (Ex) vs fresh (Efx).
+
+Measures (evaluation only, never given to the learner): achievement; discounted return of the verified rewards;
+decisions to achievement; the mass of the executed distribution on the oracle's progress actions (`mass_good`;
+under pi0: `mass0_good`); chosen-action quality; AUC of Q over the 32 candidates against the oracle's labels
+(action-value accuracy); prequential log-loss of the outcome head on the executed action (understanding); authority
+(beta, gate); argmax changes against pi0 (influence). Paired contrasts: per world the mean over objectives, then the
+mean over worlds with a cluster-bootstrap 95 % interval and an exact sign-flip p (`scripts/lc_report.py`).
+Representation (`scripts/lc_probe.py`): held-out-by-world linear probes of b for "component c installed earlier in
+this objective" and EU's belief-spread measure.
+
+## 4. What development found (before the main runs)
+
+* **Ornith's history-free prior is degenerate as a policy.** For every objective it puts 0.98 on `inspect` (head
+  log-probability of `install` -11 nats: "inspect first" is a sensible first step, but without OWN RECORDS the prior
+  cannot know it already inspected). pi0 alone, untempered: 0 of 64 objectives, 0 verified progress in 320 decisions
+  (`runs/cam_live/lc/dev/p_v2_untempered`). All arms therefore use pi0 = softmax(prior / 5) (P(install) 0.24); this
+  is the backbone component of every arm and is not learned. It reproduces LA's finding that Ornith's prior is
+  peaked on an information-only action, in a form CAM has to overcome.
+* **The first authority gate passed spuriously.** A raw correlation of the predicted advantage with G - V shares the
+  model's own -V term (it passed at 0.95 on an untrained network that never achieved anything). Then a partial
+  correlation still opened for an untrained network (0.29) because decisions inside an objective are dependent (one
+  achievement raises the return of every earlier decision; a repeated action repeats its prediction). The gate now
+  uses the partial correlation with a leave-one-objective-out jackknife and >= 3 objectives (tests: two nulls).
+* **Exploration is the bottleneck of the cycle, not the value.** With experiments from the untrusted value alone,
+  the tempered pi0 found almost no verified progress (4 successful installs in 160 decisions, most attempts failing on
+  missing prerequisites), so no learning signal reaches the objective's value. Experiments now add the transition
+  ensemble's disagreement (IMP's randomised prior functions: members disagree about actions never tried; training
+  makes them agree where there are data) - information gain used for exploration only, never as achievement.
+* **Q learns to rank, the gate refuses it correctly when it is wrong.** On a debugging cache (random embeddings)
+  the value's AUC against the oracle reached 0.85-0.93 by the third objective, but it kept preferring a component
+  it had already installed (history-insensitive): experiments executed those no-ops and the gate's statistic went
+  negative. This is EU's "z loses the history" in action. `CandidateAttention` (each candidate attends to the core's
+  own token states, writing into z) is the minimal change; it is on in the main runs and ablated (LnoA).
+* **Informative errors.** Uninformative "dependency error" messages made the world unlearnable in 160 decisions for
+  any arm; real package managers name the missing dependency, so ServiceLab's errors now do (an oracle-free scripted
+  reference that follows them achieves 98 % in 10.6 decisions; a uniformly random policy 2 %; a policy that knows
+  the world's mechanics needs ~4).
