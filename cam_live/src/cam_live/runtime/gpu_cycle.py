@@ -34,6 +34,7 @@ the learner call, which the runtime retries. Every move is a ``gpu_lock`` event 
 from __future__ import annotations
 
 import fcntl
+import gc
 import os
 import threading
 import time
@@ -93,18 +94,17 @@ class GpuOffload:
 
     Found from ``root`` (attributes of cam_live objects, dict values and list items, a few levels deep): every
     ``torch.nn.Module`` (all its parameters, their gradients and its buffers) and every ``torch.optim.Optimizer``
-    (its per-parameter state). Each tensor is moved in place (``tensor.data``), so every reference to a parameter or
-    buffer -- an optimizer's parameter groups, tied weights, a module holding another's buffer -- stays valid, and
-    each goes back to the device it came from. A device copy is exact, so the learner's state and its next decision
-    are bitwise unchanged. Plain tensors held elsewhere (small caches) stay where they are. Nothing touches CUDA when
-    nothing found is on a GPU."""
+    (its per-parameter state). Each tensor is moved in place (``tensor.data``), so every reference to it -- an
+    optimizer's parameter groups and state, tied weights, a module holding another's buffer, a caller holding a state
+    tensor -- stays valid and follows it, and each goes back to the device it came from. A device copy is exact, so
+    the learner's state and its next decision are bitwise unchanged. Plain tensors held elsewhere (small caches) stay
+    where they are. Nothing touches CUDA when nothing found is on a GPU."""
 
     def __init__(self, root: Any, *, max_depth: int = 5):
         self.root, self.max_depth = root, max_depth
         self.offloaded = False
-        self._moved: list = []             # (tensor whose .data moved, device) -- parameters, gradients, buffers
-        self._optim: list = []             # (optimizer state dict, key, device)
-        self._last_skip = 0.0
+        self._moved: list = []             # (tensor whose .data moved, its device): parameters, gradients, buffers,
+        self._last_skip = 0.0              # optimizer states
         self.stats: Dict[str, Any] = {"offloads": 0, "restores": 0, "skipped": 0, "offload_s_total": 0.0,
                                       "restore_s_total": 0.0, "longest_restore_s": 0.0, "last_restore_s": 0.0,
                                       "moved_bytes_last": 0, "freed_bytes_last": 0, "resident_bytes_last": 0}
@@ -114,7 +114,7 @@ class GpuOffload:
         measured costs at most ``MAX_RELOAD_FRACTION`` of it."""
         return max(float(base), self.stats["longest_restore_s"] / MAX_RELOAD_FRACTION)
 
-    def _scan(self) -> tuple:
+    def _scan(self) -> list:
         import torch
         mods, opts, seen = [], [], set()
 
@@ -144,32 +144,44 @@ class GpuOffload:
                     visit(v, depth + 1)
         visit(self.root, 0)
         tensors, ids = [], set()
+
+        def add(x: Any) -> None:
+            if isinstance(x, torch.Tensor) and x.is_cuda and id(x) not in ids:
+                ids.add(id(x))
+                tensors.append(x)
         for m in mods:
             for sub in m.modules():
                 for t in list(sub._parameters.values()) + list(sub._buffers.values()):
-                    for x in (t, getattr(t, "grad", None) if isinstance(t, torch.nn.Parameter) else None):
-                        if x is not None and x.is_cuda and id(x) not in ids:
-                            ids.add(id(x))
-                            tensors.append(x)
-        states = []
+                    add(t)
+                    if isinstance(t, torch.nn.Parameter):
+                        add(t.grad)               # after its parameter, as Module._apply moves them
         for o in opts:
             for st in o.state.values():
-                for k, v in st.items():
-                    if isinstance(v, torch.Tensor) and v.is_cuda:
-                        states.append((st, k))
-        return tensors, states
+                for v in st.values():
+                    add(v)
+        return tensors
+
+    @staticmethod
+    def _move(pairs: list) -> list:
+        """Move each ``(tensor, device)`` in place; returns the ``(tensor, previous device)`` pairs moved."""
+        done = []
+        for t, dev in pairs:
+            if t.device != dev:
+                prev = t.device
+                t.data = t.data.to(dev)
+                done.append((t, prev))
+        return done
 
     def offload(self) -> Dict[str, Any]:
         """Move to host memory. {} when already offloaded or nothing is on a GPU; ``{"skipped": why}`` when the
         host has no room for it (the model then stays resident)."""
         if self.offloaded:
             return {}
-        tensors, states = self._scan()
-        if not tensors and not states:
+        tensors = self._scan()
+        if not tensors:
             return {}
         import torch
-        need = sum(t.numel() * t.element_size() for t in tensors) + \
-            sum(st[k].numel() * st[k].element_size() for st, k in states)
+        need = sum(t.numel() * t.element_size() for t in tensors)
         room = host_room_bytes()
         if room is not None and room < need + HOST_MARGIN_BYTES:
             self.stats["skipped"] += 1
@@ -179,38 +191,27 @@ class GpuOffload:
             return {"skipped": f"host memory: {room >> 20} MiB free, {need >> 20} MiB to move"}
         t0 = time.time()
         before = torch.cuda.memory_allocated()
-        moved, optim = [], []
+        cpu = torch.device("cpu")
+        done: list = []
         try:
             for t in tensors:
-                dev = t.device
-                t.data = t.data.to("cpu")
-                moved.append((t, dev))
-            for st, k in states:
-                dev = st[k].device
-                st[k] = st[k].to("cpu")
-                optim.append((st, k, dev))
+                done += self._move([(t, cpu)])
         except BaseException:
-            self._move_back(moved, optim)         # all or nothing: the learner never runs half on the host
+            self._move(done)                      # all or nothing: the learner never runs half on the host
             raise
         torch.cuda.synchronize()
+        # old device storage can still be held by unreachable reference cycles (e.g. a finished autograd graph);
+        # measured on the debug agent: without a collection 15 % of what was moved stayed allocated
+        gc.collect()
         torch.cuda.empty_cache()
-        self._moved, self._optim, self.offloaded = moved, optim, True
+        self._moved, self.offloaded = done, True
         dt = time.time() - t0
         after = torch.cuda.memory_allocated()
         self.stats.update(offloads=self.stats["offloads"] + 1, offload_s_total=self.stats["offload_s_total"] + dt,
                           moved_bytes_last=int(need), freed_bytes_last=int(max(0, before - after)),
                           resident_bytes_last=int(after))
         return {"seconds": round(dt, 3), "moved_bytes": int(need), "freed_bytes": int(max(0, before - after)),
-                "still_allocated_bytes": int(after), "tensors": len(moved) + len(optim)}
-
-    @staticmethod
-    def _move_back(moved: list, optim: list) -> None:
-        for t, dev in moved:
-            if t.device != dev:
-                t.data = t.data.to(dev)
-        for st, k, dev in optim:
-            if st[k].device != dev:
-                st[k] = st[k].to(dev)
+                "still_allocated_bytes": int(after), "tensors": len(done)}
 
     def restore(self) -> Dict[str, Any]:
         """Move everything back to the device it came from ({} when not offloaded). On a failure (e.g. CUDA out of
@@ -221,20 +222,15 @@ class GpuOffload:
         import torch
         t0 = time.time()
         done: list = []
-        done_o: list = []
         try:
-            for t, dev in self._moved:
-                t.data = t.data.to(dev)
-                done.append((t, torch.device("cpu")))
-            for st, k, dev in self._optim:
-                st[k] = st[k].to(dev)
-                done_o.append((st, k, torch.device("cpu")))
+            for pair in self._moved:
+                done += self._move([pair])
             torch.cuda.synchronize()
         except BaseException:
-            self._move_back(done, done_o)
+            self._move(done)
             torch.cuda.empty_cache()
             raise
-        self._moved, self._optim, self.offloaded = [], [], False
+        self._moved, self.offloaded = [], False
         dt = time.time() - t0
         self.stats.update(restores=self.stats["restores"] + 1, restore_s_total=self.stats["restore_s_total"] + dt,
                           longest_restore_s=max(self.stats["longest_restore_s"], dt), last_restore_s=dt)

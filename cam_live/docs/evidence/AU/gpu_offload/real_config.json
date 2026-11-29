@@ -1,0 +1,38 @@
+{
+ "backbone": "Qwen/Qwen3-4B",
+ "load_seconds": 6.3,
+ "allocated_before": 9349630464,
+ "reserved_before": 9716105216,
+ "rounds": [
+  {
+   "offload_s": 6.626,
+   "restore_s": 2.093,
+   "moved_bytes": 9210506545,
+   "freed_bytes": 9301395968,
+   "allocated_while_offloaded": 48234496,
+   "reserved_while_offloaded": 48234496
+  },
+  {
+   "offload_s": 6.59,
+   "restore_s": 2.088,
+   "moved_bytes": 9210506545,
+   "freed_bytes": 9291172352,
+   "allocated_while_offloaded": 48234496,
+   "reserved_while_offloaded": 48234496
+  },
+  {
+   "offload_s": 6.58,
+   "restore_s": 2.095,
+   "moved_bytes": 9210506545,
+   "freed_bytes": 9291172352,
+   "allocated_while_offloaded": 48234496,
+   "reserved_while_offloaded": 48234496
+  }
+ ],
+ "longest_restore_s": 2.095,
+ "reload_bound": "GpuOffload.after_s: offload only after max(gpu_offload_after_s, longest_restore_s / 0.05) without the lock",
+ "outputs_bitwise_identical_after_reload": true,
+ "gpu": "NVIDIA RTX A6000",
+ "torch": "2.15.0+cu132",
+ "measured_at": "2026-11-29T08:22:17Z"
+}

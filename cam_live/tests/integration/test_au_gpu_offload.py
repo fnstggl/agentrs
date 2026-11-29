@@ -12,9 +12,11 @@ from __future__ import annotations
 
 import json
 import os
+import random
 import tempfile
 import time
 
+import numpy as np
 import pytest
 import torch
 
@@ -49,8 +51,8 @@ def _learner_tensors(agent) -> dict:
     out = {f"model.{k}": v for k, v in agent.model.state_dict(keep_vars=True).items()}
     out.update({f"grad.{k}": p.grad for k, p in agent.model.named_parameters() if p.grad is not None})
     opts = {f"learner.{g}": o for g, o in agent.learner.optimizers.items()}
-    cq = getattr(agent, "_cq_refresher", None)
-    if cq is not None:
+    cq = getattr(agent, "_cq_refresher", None)          # False until the consequence refresher is built
+    if getattr(cq, "opt", None) is not None:
         opts["consequence"] = cq.opt
     for name, o in opts.items():
         for i, st in enumerate(o.state.values()):
@@ -107,7 +109,7 @@ def _episode(root, *, offload: bool, n1: int = 8, n2: int = 8):
             assert alloc0 - alloc1 >= 0.9 * info["moved_bytes"]                      # and the memory is given back
             back = off.restore()
             _assert_same(before, _learner_tensors(agent))                             # bitwise, same devices
-            assert torch.cuda.memory_allocated() == alloc0
+            assert abs(torch.cuda.memory_allocated() - alloc0) <= 64 << 10          # all back (allocator rounding)
             report = {"offload": info, "restore": back, "allocated_before": alloc0, "allocated_offloaded": alloc1}
         out += drive(agent, world, clock, ver, state, n2)
         seq = [(d["operation"], d["arguments"], [float(x).hex() for x in d["probabilities"]], d["rule"],
@@ -174,6 +176,9 @@ def test_real_configuration_reload_cost_and_identical_outputs(shared_gpu):
 
         def decide():
             model.backbone._cache.clear()                     # the backbone itself runs (no cached embeddings)
+            torch.manual_seed(0)                              # the Thompson draws use the global generators
+            random.seed(0)
+            np.random.seed(0)
             pred = Predictor(model, model.new_fast_state(), registry, clock, heads=heads)
             evs = pred.evaluate_candidates(ctx, task.objective, cands, queries, validate=world.validate_action)
             acts = [e for e in evs if e.action.operation == "lab.act"]
@@ -250,8 +255,8 @@ def test_no_room_on_the_host_keeps_the_model_resident_and_a_failed_reload_leaves
     off._last_skip = 0.0
     assert off.offload()["moved_bytes"] > 0 and off.offloaded
 
-    class Unmovable:                                       # a tensor whose copy back fails (as on out of memory)
-        device = torch.device("cuda")
+    class Unmovable:                                       # an offloaded tensor whose copy back fails (as on OOM)
+        device = torch.device("cpu")
 
         @property
         def data(self):
