@@ -80,6 +80,25 @@ have the log checkpointed into the file (made on a copy; corrected at ~19:20 UTC
 | `scratchpad/{G4,G_pr,g_rt,work,realwork,realwork2,briefs,_files}/` (added ~19:20 UTC) | the coordinator's earlier probes and diagnostics (G4 / G_pr gate checks, runtime probes, real-model smoke stores), the workstream briefs, and the scratchpad's loose result files (`_files`: its top-level JSON / logs / scripts) |
 | `IN_EVIDENCE.txt` | 208 result files of these trees (7.7 MB) that are byte-identical to files committed under `cam_live/docs/evidence/` on `feat/cam-live` (checked against the pushed branch): left out here, listed with their sha256 and the evidence path to copy back |
 
+### Added 2026-11-29 ~21:00 UTC: live attempt 6 (CAM on Ornith-1.5-9B, warm start from attempt 5)
+
+| Path | What | Size |
+|---|---|---|
+| `runs/discord-100-planning-20261129T171241Z/checkpoints/ckpt_00000061/` | live attempt 6's final learner checkpoint (model version m46.3, 53 decisions), written at 20:20 UTC when the task's compute budget was exhausted (compute_s 7200); the run was then stopped (20:51). Weights of every trainable group on the Ornith-1.5-9B backbone, optimizer states, auxiliary state, fast state, lifetime context and RNG. Attempt 6 was warm-started in lifetime mode from attempt 5's `ckpt_00000064`, so this is CAM's newest lifetime state in this backup (live attempt 7 continues from it). | 1.3 GB |
+| `runs/discord-100-planning-20261129T171241Z/learner/` | experience store, prediction registry, outcome ledger and head, credit selection, learner updates, `init_from.json` | 26 MB |
+| `runs/discord-100-planning-20261129T171241Z/init/source.json`, `init/store/` | the warm-start source (attempt 5's `ckpt_00000064`, lifetime mode, identity sha256 `05e055a6...`) and the 28 retention-replay records copied with it | 2 MB |
+| `runs/discord-100-planning-20261129T171241Z/*.jsonl` etc., `runs/discord-100-planning-20261129T171241Z.signed.json` | the run's records and signed authorization record, the same file set as attempt 5 | 30 MB |
+
+One edit in this copy: `exec/events.jsonl` held a third-party web app's public client SDK key in 4 request URLs
+(a feature-flag fetch of a site CAM browsed), which GitHub's push protection rejects; the copy has it replaced by
+`[REDACTED:third-party-client-key]` (the source file on the machine is unchanged, so that file's checksum differs from
+the original's).
+
+Attempt 6 ran code `2865f19` on `feat/cam-live` with `configs/ornith_live6.yaml`. Left out as for attempt 5: its
+superseded `ckpt_00000060`, its warm-start copy `init/checkpoint` (= attempt 5's `ckpt_00000064`, in this backup), keys,
+salts, vault, browser profile and sandbox. Lineage: OC (CB) -> EU's v1o `ckpt_orn_cq1o` -> attempt 5 `ckpt_00000064`
+-> attempt 6 `ckpt_00000061` -> attempt 7.
+
 ## Not included, and why
 
 The complete list, with paths, sizes and how to regenerate each item, is `UNBACKED.md`. In short:

@@ -87,23 +87,27 @@ directory; for a run directory, its newest intact checkpoint is used. Lifetime m
 The new run keeps its own experience store and records. The source is verified, file by file, and only read: the
 run gets a private copy in `<run>/init`.
 
-The newest lifetime state is live attempt 5's final checkpoint, on Ornith-1.5-9B. It needs the separate Ornith
+The newest lifetime state in this backup is live attempt 6's final checkpoint (`discord-100-planning-20261129T171241Z`,
+`ckpt_00000061`, added ~21:00 UTC), on Ornith-1.5-9B; attempt 6 was warm-started from attempt 5's `ckpt_00000064`, so
+it carries attempt 5's lifetime too. (Live attempt 7, warm-started from attempt 6, is added in the final sweep if it
+ends before the machine does; README says which run is newest.) It needs the separate Ornith
 environment: `.venv_ornith`. On the source machine this was a uv venv (Python 3.12.15) whose `_shared_base.pth` adds the shared base environment's site-packages (on the source machine `/workspace/agentrs/.venv`, the same base `.venv` layers on: torch 2.15.0+cu132, transformers 5.24.0), plus its own `einops==0.8.1`, `fla-core==0.6.0` and `flash-linear-attention==0.6.0`. See `cam_live/docs/REPRODUCE.md` and `docs/CB.md` on `feat/cam-live`. It also needs the backbone at revision
 `489cb97981b8654bcfcf30ce1f94ed1b62e07b53`, and the shared Chromium for that interpreter,
 `.venv_ornith/bin/python -m cam_live.harness.browser --install-shared`.
 
 ```bash
 cd ../camlive
-R5=runs/cam_live/live/discord-100-planning-20261129T131315Z        # restored in section 3
+R6=runs/cam_live/live/discord-100-planning-20261129T171241Z        # restored in section 3 (newest; R5 = ...T131315Z)
 CAM_LIVE_PYTHON=.venv_ornith/bin/python bash cam_live/tools/launch_live.sh --preflight-only \
-    --config cam_live/configs/ornith_live6.yaml --init-from $R5 --init-mode lifetime \
+    --config cam_live/configs/ornith_live6.yaml --init-from $R6 --init-mode lifetime \
     cam_live/tasks/discord_100_planning.yaml                         # checks the source and its backbone signature
 # a live run additionally needs the operator's authorization (launch_live.sh without --preflight-only, in a terminal)
 ```
 
 Checked on the source machine before the upload: `cam-live run --preflight-only ... --init-from <attempt 5 run dir>
 --init-mode lifetime` resolved `ckpt_00000064`, verified every file and matched the backbone. Live attempt 6
-(`discord-100-planning-20261129T171241Z`) was started from it in this way.
+(`discord-100-planning-20261129T171241Z`) was started from it in this way, and live attempt 7 from attempt 6. The
+anonymous-clone check of attempt 6's checkpoint is in `VERIFIED.txt`.
 
 ### 4c. The workstreams' checkpoints and records (`experiments/`, added 2026-11-29 ~19:00 UTC)
 

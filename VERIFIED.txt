@@ -29,3 +29,11 @@ Restore check of branch backup/cam-live, commit cbe324f, made 2026-11-29T03:34Z 
    (946 MB, 2 min 19 s): its MANIFEST.sha256 entries match; verify_checkpoint (CPU, .venv_ornith) -> [] (no problems);
    resolve_warm_source(<cloned OC_cq_v2 run dir>) -> checkpoint ckpt_orn_cq2o, kind checkpoint, the path
    `cam-live run --init-from` takes. LFS download used by this check: 0.95 GB.
+
+== 2026-11-29 ~19:05 UTC: LA's Cwh arm, earlier scratch records, WAL fix (commit fa0fe9c) ==
+1. Anonymous clone (GIT_LFS_SKIP_SMUDGE=1) at fa0fe9c; sha256sum -c of the whole MANIFEST.sha256: every non-LFS entry
+   matches (incl. the 1,181 files this commit added or corrected).
+2. LFS batch API (anonymous, download) for the 13 objects of LA's Cwh checkpoint: 13 / 13 downloadable, 0.723 GB.
+3. Not fully downloaded again, to save LFS download bandwidth for the restore: the checkpoint format and the download
+   path were checked on 022b50e (ckpt_orn_cq2o above); the uploaded objects carry the sha256 of the local files, which
+   pass verify_checkpoint (Cwh promoted ckpt_000007_80e34d06 -> [], checked after the push on the unchanged files).
