@@ -111,6 +111,7 @@ def main():
     ap.add_argument("--cache", default="/workspace/camlive/runs/cam_live/eu/emb_cache.pt")
     ap.add_argument("--out", required=True)
     ap.add_argument("--pca", type=int, default=32)
+    ap.add_argument("--center", action="store_true")
     a = ap.parse_args()
     global PCA
     PCA = a.pca
@@ -135,7 +136,19 @@ def main():
         ensure_content_head(model)
         rep = model.load_trainable_state(sd, strict=False)
         loaded = {k: len(v) for k, v in rep.items()}
+    if a.center:                       # 3A: the trunk centred on the mean belief of these stores (as trained)
+        model.exp.trunk.center_belief = True
     model.eval()
+    if a.center:
+        from cam_live.learning_api import encode_decisions
+        bs = []
+        with torch.no_grad():
+            for n in LIVE:
+                st0 = open_store(store_path(n))
+                rr = executed(sorted(st0.all(), key=lambda r: (r.decision.ts, r.exp_id)))
+                for i in range(0, len(rr), 16):
+                    bs.append(encode_decisions(model, st0, rr[i:i + 16], grad=False).b.float())
+        model.exp.trunk.b_mean.copy_(torch.cat(bs).mean(0))
     feats = {}
     F = {}
     recs = {}

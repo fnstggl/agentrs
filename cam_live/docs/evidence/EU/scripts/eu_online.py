@@ -21,6 +21,8 @@ import sys
 
 import torch
 
+DEV = os.environ.get("EU_DEVICE", "cuda")
+
 sys.path.insert(0, os.path.dirname(__file__))
 from eu_common import auc, brier, build, open_store  # noqa: E402
 from eu_probe import collate, precompute  # noqa: E402
@@ -31,11 +33,11 @@ W4 = "/workspace/camlive/runs/cam_live/eu/data/live/discord-100-planning-2026112
 
 
 def step(head, opt, rows):
-    c_a, e_a, c, h, x, pad, dt, z, kind = collate(rows, None, "cuda")
+    c_a, e_a, c, h, x, pad, dt, z, kind = collate(rows, None, DEV)
     r_a = head.readout(c_a, e_a, c, h, x, pad, dt, kind)
     o = head(head.first_input(z, e_a), r_a)
-    yc = torch.tensor([r["y"] for r in rows], device="cuda")
-    yn = torch.tensor([r["new"] for r in rows], device="cuda", dtype=torch.float64)
+    yc = torch.tensor([r["y"] for r in rows], device=DEV)
+    yn = torch.tensor([r["new"] for r in rows], device=DEV, dtype=torch.float64)
     lc = -torch.log_softmax(o.cls[:, :, 0].double(), -1).gather(-1, yc[None, :, None].expand(o.n_members, -1, 1)).mean()
     ln = torch.nn.functional.binary_cross_entropy_with_logits(o.novel[:, :, 0].double(), yn[None].expand(o.n_members, -1))
     opt.zero_grad()
@@ -47,7 +49,7 @@ def step(head, opt, rows):
 @torch.no_grad()
 def pred(head, rows):
     head.eval()
-    c_a, e_a, c, h, x, pad, dt, z, kind = collate(rows, None, "cuda")
+    c_a, e_a, c, h, x, pad, dt, z, kind = collate(rows, None, DEV)
     o = head(head.first_input(z, e_a), head.readout(c_a, e_a, c, h, x, pad, dt, kind))
     head.train()
     return o.p_ok()[:, 0].cpu().tolist(), o.p_new()[:, 0].cpu().tolist()
@@ -72,10 +74,10 @@ def main():
     from cam_live.config import CamLiveConfig
     from cam_live.predict.consequence import ConsequenceHead
     cfg = CamLiveConfig.load()
-    cfg.device = "cuda"
-    model = build(cfg, a.cache, "cuda")
+    cfg.device = DEV
+    model = build(cfg, a.cache, DEV)
     model.keep_content = True
-    sd = load_file(os.path.join(W4, "experiential.safetensors"), device="cuda")
+    sd = load_file(os.path.join(W4, "experiential.safetensors"), device=DEV)
     model.load_trainable_state(sd, strict=False)
     model.eval()
     data = {}
@@ -93,8 +95,8 @@ def main():
     results = []
     for seed in [int(s) for s in a.seeds.split(",")]:
         torch.manual_seed(seed)
-        base = ConsequenceHead(model.d_model, ccfg).cuda()
-        pre = ConsequenceHead(model.d_model, ccfg).cuda()
+        base = ConsequenceHead(model.d_model, ccfg).to(DEV)
+        pre = ConsequenceHead(model.d_model, ccfg).to(DEV)
         pre.load_state_dict(base.state_dict())
         opt = torch.optim.AdamW(pre.parameters(), lr=2e-4, weight_decay=0.1)
         rng = random.Random(seed)
@@ -108,7 +110,7 @@ def main():
                                                           (0.0, 0.5)):
             if start == "fresh" and retain > 0:
                 continue
-            head = ConsequenceHead(model.d_model, ccfg).cuda()
+            head = ConsequenceHead(model.d_model, ccfg).to(DEV)
             head.load_state_dict((base if start == "fresh" else pre).state_dict())
             opt = torch.optim.AdamW(head.parameters(), lr=lr, weight_decay=0.0)
             rng = random.Random(seed + 7)

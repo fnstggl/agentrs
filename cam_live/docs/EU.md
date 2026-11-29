@@ -4,6 +4,18 @@ Workstream EU, 2026-11-29. Code: `predict/consequence.py`, `nn/readout.py`, `nn/
 `agent.py:result_signature` (3 lines). Evidence scripts: `docs/evidence/EU/scripts/`; numbers: `docs/evidence/EU/*.json`.
 All new behaviour is off by default unless stated.
 
+**Status (2026-11-29).** (A) The registered `action.succeeded` prediction was a shared, momentum-like intercept of the
+binary fast layer, anti-predictive in CAM's environment (D-EU-2), with the base rate counted twice (D-EU-1, fixed, on
+by default since 2a4b2e3); refusal details never entered the experience (D-EU-3, fixed behind a flag, no held-out
+gain); refused retries looked novel (D-EU-4, fixed). (B) A history-dependent consequence head (outcome class + result
+novelty, action-conditioned readout of the window) beats the heuristics held out on 2 of 3 live runs, ties on attempt
+4, and needs the history (cut window −0.04 to −0.18 AUC). (C) Its predictions are registered PredictionRecords that
+LA's calibrated rule scores; experienced checkpoints for LA / LL (`runs/cam_live/eu/experienced/`). (§6) With a
+per-decision refresh and retention replay it beats the best heuristic prequentially on attempt 4 (0.87 vs 0.84) and
+keeps earlier knowledge. (§1) Multi-horizon content prediction: history matters, anti-collapse on the beliefs beats
+copy-last at k = 4 / 16, not yet at k = 1. (3A) z loses history under training (beliefs collapse); the readout
+bypasses it; not fixed.
+
 ## A. Why CAM's execution predictions are worse than chance (investigation 5)
 
 **Trace.** `agent.py:_queries_for` asks `action.succeeded` (binary) of every candidate; `Predictor.evaluate_candidates`
@@ -181,6 +193,12 @@ rate 0.22). v2's temperatures fitted on the inner held-out split are 1.07 / 1.18
 training, which an in-distribution temperature cannot fix; use the predictions' epistemic sd. Load: section
 `consequence: {enabled: true}`, `agent.init_from(<ckpt>, "weights")` / `--init-from <ckpt> --init-mode weights`;
 verified with `scripts/eu_verify_ckpt.py` (0 damaged files; the head's 22 tensors + `temp` load into a fresh head).
+
+**Workshop-experienced** `ckpt_00000096` (+ 6 of LA's workshop runs, per-store labels, inner split incl. a workshop
+run, temperatures 1.30 / 1.73): on a workshop run it never saw (n = 51) p(ok) AUC 0.923 (op_last 0.707), Brier 0.120
+(base rate 0.190), refused 0.917, result.new 0.963 (repeat rule 0.926); after the first 6 decisions (which paired runs
+can share) 0.918 / 0.134 / 0.911 / 0.953; attempt 4 Brier now 0.185, below its base rate 0.221
+(`evidence/EU/held_out_report_ckpt_00000096.json`).
 
 ## §6 of the amendment of 2026-11-29c: learning within a run
 

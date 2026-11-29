@@ -38,6 +38,8 @@ DS = "/workspace/camlive/runs/cam_live/eu/data"
 
 
 def store_path(name: str) -> str:
+    if name.startswith("la_"):                       # LA's workshop runs (read-only copies)
+        return f"{DS}/la/{name[3:]}/experience.sqlite"
     if name.startswith("live_"):
         return f"{DS}/live/discord-100-planning-20261128T{name[5:]}/learner/experience.sqlite"
     rest = name[4:]
@@ -178,18 +180,22 @@ def run_arm(a: Any, cfg: Any, arm: str, train: List[str], test: List[str]) -> Di
     from cam_live.predict.providers import FastPriorLoss, WorldModelLoss
     torch.manual_seed(a.seed)
     random.seed(a.seed)
+    if "_cb" in arm:                                        # 3A: belief centering before the trunk
+        import copy as _copy
+        cfg = _copy.deepcopy(cfg)
+        cfg.sections["representation"] = {**dict(cfg.sections.get("representation", {})), "center_belief": True}
     model = build(cfg, a.cache, a.device)
     heads = attach_heads(model)
     ensure_content_head(model)
     use_cq = arm.startswith("cq")
     ccfg = ConsequenceConfig.from_cfg(cfg)
-    ccfg = ConsequenceConfig(**{**ccfg.__dict__, "enabled": True, "readout": arm != "cq_z",
+    ccfg = ConsequenceConfig(**{**ccfg.__dict__, "enabled": True, "readout": not arm.startswith("cq_z"),
                                 "collapse_weight": 0.04 if arm.endswith(("_ac", "_acb")) else 0.0,
                                 "collapse_on": "b" if arm.endswith("_acb") else "z"})
     if use_cq:
         ensure_consequence_head(model, ccfg)
     cut = {"cq_cut3": 3, "cq_free": 0}.get(arm)
-    if arm.startswith("cq") and arm.endswith(("_ac", "_acb")):
+    if arm.startswith("cq") and arm.endswith(("_ac", "_acb", "_cb")):
         cut = None
     provs: List[Any] = [WorldModelLoss(heads), FastPriorLoss(heads), ContentLoss(heads)]
     if use_cq:

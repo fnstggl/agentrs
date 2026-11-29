@@ -43,7 +43,7 @@ INNER = ["live_144554Z", "stg_gpu_B_s0", "stg_ev_EX_s1"]
 
 def family(r: Any, store: str) -> str:
     f = r.objective_family or "?"
-    return ("live:" if store.startswith("live") else "staging:") + f
+    return ("live:" if store.startswith("live") else "workshop:" if store.startswith("la_") else "staging:") + f
 
 
 def train_head(model, heads, stores, recs, names, epochs, lr, wd, seed, ccfg, eval_sets=None):
@@ -99,7 +99,7 @@ def measure(model, stores, recs, names):
         pr = predict(model, stores[n], recs[n])
         hh = heuristics(recs[n])
         nov = novelty_targets(recs[n])
-        for r in recs[n]:
+        for idx, r in enumerate(recs[n]):
             f = family(r, n)
             y = int(str(r.result.status) == "ok")
             yr = int(str(r.result.status) == "denied")
@@ -109,6 +109,8 @@ def measure(model, stores, recs, names):
                              ("h_rep", (hh[e]["rep_seen_new"], int(nov[e])))):
                 fam[f][key].append(val)
                 fam["_pooled"][key].append(val)
+                if n.startswith("la_") and idx >= 6:      # past the decisions paired runs can share
+                    fam[f + ":after_first_6"][key].append(val)
     res = {}
     for f, d in fam.items():
         res[f] = {"n": len(d["ok"]), "base_ok": sum(y for _, y in d["ok"]) / len(d["ok"]),
@@ -131,7 +133,14 @@ def main():
     ap.add_argument("--cache", default="/workspace/camlive/runs/cam_live/eu/emb_cache.pt")
     ap.add_argument("--name", default="ckpt_00000094")
     ap.add_argument("--calibrate", action="store_true", help="temperatures fitted on the inner held-out split")
+    ap.add_argument("--add", default="", help="further stores (comma-separated names)")
+    ap.add_argument("--held-add", default="", help="further held-out stores")
+    ap.add_argument("--inner-add", default="", help="further inner-validation stores")
     a = ap.parse_args()
+    global ALL, HELD, INNER
+    ALL = ALL + [x for x in a.add.split(",") if x]
+    HELD = HELD + [x for x in a.held_add.split(",") if x]
+    INNER = INNER + [x for x in a.inner_add.split(",") if x]
     from cam_live.config import CamLiveConfig
     from cam_live.credit.checkpoint import export_weights, load_checkpoint, load_weights, save_checkpoint_at
     from cam_live.predict.consequence import ConsequenceConfig, HEAD_CONSEQUENCE
@@ -212,7 +221,8 @@ def main():
     sig["heads"] = hs
     state.arch_signature = sig
     state.extra = dict(state.extra or {})
-    state.extra["eu_experienced"] = {"consequence_config": ccfg.__dict__, "trained_on": ALL, "epochs": e_star,
+    state.extra["eu_experienced"] = {"consequence_config": ccfg.__dict__, "trained_on": ALL, "held_out": HELD,
+                                     "inner": INNER, "epochs": e_star,
                                      "held_out_report": "held_out_report.json", "frozen": "experiential network"}
     path = os.path.join(a.out_root, a.name)
     if os.path.exists(path):

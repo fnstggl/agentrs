@@ -39,36 +39,48 @@ def all_texts(ds_dir):
     return texts
 
 
-def main(ds_dir, out):
+def main(ds_dir, out, base=None):
     from cam_live.config import CamLiveConfig
     from cam_live.nn.backbone import _sha, build_backbone
     from cam_live.nn.gpu import free_gpu_memory, gpu_lock
     from cam_live.nn.presets import NNConfig, resolve_core
-    texts = all_texts(ds_dir)
-    print(len(texts), "texts", flush=True)
+    texts = []
+    for d in ds_dir.split(","):
+        texts += [t for t in all_texts(d) if t not in set(texts)]
+    old = {}
+    if base:
+        old = torch.load(base, map_location="cpu", weights_only=False)["cache"]
+    from cam_live.nn.backbone import _sha as _s
+    todo_texts = [t for t in texts if _s(t) not in old]
+    print(len(texts), "texts,", len(todo_texts), "to embed", flush=True)
+    full_texts, texts = texts, todo_texts
+    import contextlib
+    dev = os.environ.get("EU_DEVICE", "cuda")
     cfg = CamLiveConfig.load()
-    cfg.device = "cuda"
+    cfg.device = dev
     cfg.backbone.embed_cache_items = 10 ** 7
     t0 = time.time()
-    with gpu_lock(min_free_gb=10.0, timeout_s=4 * 3600.0, poll_s=2.0):
+    lock = gpu_lock(min_free_gb=10.0, timeout_s=4 * 3600.0, poll_s=2.0) if dev == "cuda" else contextlib.nullcontext()
+    with lock:
         print("lock after", round(time.time() - t0, 1), "s", flush=True)
         bb = build_backbone(cfg.backbone, NNConfig.from_cfg(cfg), resolve_core(cfg.core).d_model,
-                            torch.device("cuda"), cfg.seed)
+                            torch.device(dev), cfg.seed)
         t1 = time.time()
         bs = 64
         for i in range(0, len(texts), bs):
             bb.embed(texts[i:i + bs])
             if i % (bs * 20) == 0:
                 print(i, round(time.time() - t1, 1), flush=True)
-        cache = {k: v.clone() for k, v in bb._cache.items()}
+        cache = dict(old)
+        cache.update({k: v.clone() for k, v in bb._cache.items()})
         info = {"d_sem": bb.d_sem, "n_taps": bb.n_taps, "d_latent": bb.d_latent, "info": bb.info()}
         del bb
         free_gpu_memory()
-    keys = {_sha(t) for t in texts}
+    keys = {_sha(t) for t in full_texts}
     assert keys <= set(cache), "missing embeddings"
     torch.save({"cache": cache, "meta": info, "n_texts": len(texts)}, out)
     print("saved", out, len(cache), "embed s", round(time.time() - t1, 1), flush=True)
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2])
+    main(sys.argv[1], sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else None)
