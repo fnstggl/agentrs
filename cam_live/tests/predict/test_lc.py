@@ -250,3 +250,40 @@ def test_candidate_attention_starts_neutral_and_reads_the_core_states():
     h3 = h.clone()
     h3[0, 2] += 1.0                                                         # a real token's state is read
     assert not torch.allclose(att(e_a, h3, pad)[0], o1[0])
+
+
+def test_inrun_glm_learns_and_forgets_toward_the_prior():
+    torch.manual_seed(0)
+    g = LC.InRunGLM(24, k=8, prior_var=1.0, noise=0.05, forget=1.0, seed=1)
+    z = torch.randn(200, 24)
+    x = g.features(z)
+    w = torch.randn(9, dtype=torch.float64)
+    y = (x @ w).float()
+    for i in range(150):
+        g.update(x[i], float(y[i]))
+    mu, var = g.predict(x[150:])
+    assert float(torch.corrcoef(torch.stack([mu, y[150:]]))[0, 1]) > 0.95       # prequential fit of a linear target
+    assert bool((var > 0).all())
+    h = LC.InRunGLM(24, k=8, forget=0.5, seed=1)
+    h.update(x[0], 1.0)
+    for _ in range(40):
+        h.update(torch.zeros(9, dtype=torch.float64), 0.0)                      # no information: back to the prior
+    assert float(h.predict(x[:1])[0].abs()) < 1e-6
+
+
+def test_betting_increment_bounded_and_null():
+    rng = random.Random(4)
+    for _ in range(500):
+        n = 6
+        pl = torch.softmax(torch.randn(n), -1)
+        p0 = torch.softmax(torch.randn(n), -1)
+        pb = 0.9 * torch.softmax(torch.randn(n), -1) + 0.1 / n
+        a, r = rng.randrange(n), rng.random()
+        x = LC.betting_increment(pl, p0, pb, a, r)
+        assert -1.0 - 1e-9 <= x <= 1.0 + 1e-9
+        assert LC.betting_increment(p0, p0, pb, a, r) == 0.0                     # pi_L = pi0: no evidence either way
+        # E_b[x] = sum_a (pl - p0)(a) r(a) / B: equals (V_L - V_0) / B for any reward function r(a)
+        rv = torch.rand(n)
+        ex = sum(float(pb[i]) * LC.betting_increment(pl, p0, pb, i, float(rv[i])) for i in range(n))
+        B = float(((pl - p0) / pb).abs().max())
+        assert ex == pytest.approx(float(((pl - p0) * rv).sum()) / B, abs=1e-6)

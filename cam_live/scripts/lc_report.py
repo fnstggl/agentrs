@@ -62,6 +62,7 @@ def per_objective(run: Dict[str, Any], gamma: float = 0.9) -> List[Dict[str, Any
             "good_exp": mean([float(r["eval"]["chosen_good"]) for r in rr if r.get("experiment")]),
             "good_exploit": mean([float(r["eval"]["chosen_good"]) for r in exp_rows]),
             "q_auc": mean(aucs), "outcome_ll": mean(ll), "beta": mean([r["beta"] for r in rr]),
+            "glm_auc": mean([r["eval"].get("glm_auc") for r in rr]),
             "gate_end": s.get("gate"), "sens": mean([r["sens"] for r in rr if r.get("sens") == r.get("sens")]),
             "argmax_changed": mean([float(max(range(len(r["p"])), key=r["p"].__getitem__)       # exploit decisions
                                           != max(range(len(r["p0"])), key=r["p0"].__getitem__)) for r in exp_rows]),
@@ -96,7 +97,7 @@ def signflip_p(diffs: Sequence[float]) -> float:
 
 
 METRICS = ["achieved", "return", "to_goal", "share", "mass_good", "lift", "chosen_good", "good_exp", "good_exploit",
-           "q_auc", "outcome_ll", "beta", "argmax_changed"]
+           "q_auc", "glm_auc", "outcome_ll", "beta", "argmax_changed"]
 
 
 def main() -> int:
@@ -128,10 +129,11 @@ def main() -> int:
         K = max(o["obj"] for o in objs) + 1 if objs else 0
         report["curves"][arm] = {m: [mean([o[m] for w in runs[arm].values() for o in w if o["obj"] == k])
                                      for k in range(K)] for m in ("achieved", "return", "mass_good", "lift", "q_auc",
-                                                                  "beta", "outcome_ll", "to_goal", "chosen_good")}
+                                                                  "beta", "outcome_ll", "to_goal", "chosen_good",
+                                                                  "good_exploit", "glm_auc")}
     lines += ["", "## Learning curves (mean over worlds, by objective index)", ""]
     for arm, c in sorted(report["curves"].items()):
-        for m in ("achieved", "return", "chosen_good", "lift", "q_auc", "outcome_ll", "beta"):
+        for m in ("achieved", "return", "chosen_good", "good_exploit", "lift", "q_auc", "glm_auc", "beta"):
             lines.append(f"- {arm} {m}: " + " ".join("-" if x is None else f"{x:.2f}" for x in c[m]))
     lines += ["", "## Paired contrasts (per-world means, worlds resampled)", ""]
     lines.append("| X - Y | worlds | metric | mean diff | 95 % CI | sign-flip p | X | Y |")
@@ -143,7 +145,7 @@ def main() -> int:
         ws = sorted(set(runs[x]) & set(runs[y]))
         res = {}
         for m in ("achieved", "return", "to_goal", "mass_good", "chosen_good", "good_exp", "good_exploit", "q_auc",
-                  "outcome_ll", "beta"):
+                  "glm_auc", "outcome_ll", "beta"):
             diffs, xs, ys = [], [], []
             for w in ws:
                 ox = {o["obj"]: o for o in runs[x][w] if a.from_obj <= o["obj"] <= a.to_obj}

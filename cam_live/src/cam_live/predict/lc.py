@@ -110,6 +110,12 @@ class LCConfig:
     attend: bool = False                     # CandidateAttention: candidates read the core's own token states into z
     w_verified: float = 0.0                  # > 0: head "will this action yield an independently verified outcome"
     explore_verified: float = 0.0            # its logit's weight inside an experiment (exploration only)
+    glm_authority: bool = False              # v6: in-run GLM head on z for the goal family + betting authority
+    glm_k: int = 32                          # random-projection features of the normalised z(a)
+    glm_prior_var: float = 1.0
+    glm_noise: float = 0.05                  # observation noise variance of the goal reward
+    glm_forget: float = 0.98                 # per-update forgetting (retention dominated by the current run)
+    bet_alpha: float = 0.05                  # authority is full when the betting wealth reaches 1 / alpha
     hindsight_gate: bool = False             # the gate also sees the value's prequential predictions for a fixed,
                                              # pre-declared set of verifiable outcome goals (achieved or not)
     prio_share: float = 0.0                  # share of each batch drawn from decisions <= n_step before a verified
@@ -472,6 +478,63 @@ class AuthorityGate:
 
     def load_state_dict(self, d: Dict[str, Any]) -> None:
         self.rows = [tuple(p) for p in d.get("rows", [])]
+
+
+class InRunGLM:
+    """XA's in-run goal-family head on z (v6): Bayesian linear regression of the executed action's verified goal
+    reward on fixed random-projection features of its layer-normalised decision latent z_t(a) (+ bias), updated after
+    every executed decision (prequential: a prediction is made before its outcome), with exponential forgetting so
+    that the current run dominates. Not reset between the objectives of a lifetime (one world); a new lifetime /
+    weights-only transfer starts it from the prior. State, not parameters."""
+
+    def __init__(self, d: int, k: int = 32, prior_var: float = 1.0, noise: float = 0.05, forget: float = 0.98,
+                 seed: int = 0):
+        g = torch.Generator().manual_seed(int(seed) * 131 + 17)
+        self.P = torch.randn(d, k, generator=g, dtype=torch.float64) / math.sqrt(d)
+        self.k, self.noise, self.forget, self.prior_var = k + 1, float(noise), float(forget), float(prior_var)
+        self.A = torch.eye(self.k, dtype=torch.float64) / self.prior_var
+        self.b = torch.zeros(self.k, dtype=torch.float64)
+        self.n = 0
+
+    def features(self, z: Tensor) -> Tensor:
+        """z [..., D] -> [..., k + 1]"""
+        z = z.detach().to("cpu", torch.float64)
+        z = (z - z.mean(-1, keepdim=True)) / (z.std(-1, keepdim=True) + 1e-9)
+        x = z @ self.P
+        return torch.cat([x, torch.ones(x.shape[:-1] + (1,), dtype=torch.float64)], -1)
+
+    def predict(self, x: Tensor) -> Tuple[Tensor, Tensor]:
+        S = torch.linalg.inv(self.A)
+        m = S @ self.b
+        mu = x @ m
+        var = (x @ S * x).sum(-1) + self.noise
+        return mu.float(), var.float()
+
+    def update(self, x: Tensor, y: float) -> None:
+        prior = torch.eye(self.k, dtype=torch.float64) / self.prior_var
+        self.A = prior + self.forget * (self.A - prior)
+        self.b = self.forget * self.b
+        x = x.to(torch.float64)
+        self.A = self.A + torch.outer(x, x) / self.noise
+        self.b = self.b + x * float(y) / self.noise
+        self.n += 1
+
+    def state_dict(self) -> Dict[str, Any]:
+        return {"A": self.A.clone(), "b": self.b.clone(), "n": self.n}
+
+    def load_state_dict(self, d: Dict[str, Any]) -> None:
+        self.A, self.b, self.n = d["A"].clone(), d["b"].clone(), int(d["n"])
+
+
+def betting_increment(pi_l: Tensor, pi0: Tensor, p_exec: Tensor, a: int, reward: float) -> float:
+    """Off-policy, propensity-weighted increment of the test "the head's policy pi_L beats pi0" (LA's construction,
+    docs/LA.md 2.5): x = (pi_L(a) - pi0(a)) / p(a) * r / B with B = max_a' |pi_L - pi0| / p (predictable), r in
+    [0, 1] the verified goal reward; E[x | past] = (V_L - V_0) / B <= 0 under H0, |x| <= 1."""
+    ratio = (pi_l - pi0) / p_exec.clamp_min(1e-12)
+    B = float(ratio.abs().max())
+    if B <= 1e-12:
+        return 0.0
+    return float(ratio[a]) * max(0.0, min(1.0, float(reward))) / B
 
 
 def action_sensitivity(pred: Tensor) -> float:

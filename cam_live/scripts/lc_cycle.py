@@ -116,6 +116,10 @@ class Lifetime:
         self.ver_k = [0] * len(self.actions)          # counting competitor of the verified head
         self.ver_n = [0] * len(self.actions)
         self.pending: List[Dict[str, Any]] = []
+        self.glm = LC.InRunGLM(self.model.d_model, lc.glm_k, lc.glm_prior_var, lc.glm_noise, lc.glm_forget, seed) \
+            if lc.glm_authority else None
+        from cam_live.reward.validity import BettingTest
+        self.bet = BettingTest(alpha=lc.bet_alpha, sign=1)
         #: the pre-declared verifiable outcome templates of the world (hindsight-evidence gate)
         self.hindsight_goals = [lc_env.component_outcome(c) for c in lc_env.NAMES]
         self.n_steps = 0
@@ -182,7 +186,8 @@ class Lifetime:
              "opt": self.opt.state_dict(), "gate": self.gate.state_dict(), "G_hist": self.G_hist,
              "count_sum": self.count_sum, "count_n": self.count_n, "ver_k": self.ver_k, "ver_n": self.ver_n, "replay": self.replay, "n_steps": self.n_steps,
              "rng": self.rng.getstate(), "act_rng": act_rng.getstate(), "torch_rng": torch.get_rng_state(),
-             "next_obj": next_obj, "summary": summary, "wall": wall}
+             "next_obj": next_obj, "summary": summary, "wall": wall, "bet": self.bet.state_dict(),
+             "glm": None if self.glm is None else self.glm.state_dict()}
         tmp = path + ".tmp"
         torch.save(d, tmp)
         os.replace(tmp, path)
@@ -204,6 +209,10 @@ class Lifetime:
         self.rng.setstate(d["rng"])
         act_rng.setstate(d["act_rng"])
         torch.set_rng_state(d["torch_rng"])
+        if d.get("bet"):
+            self.bet.load_state_dict(d["bet"])
+        if self.glm is not None and d.get("glm"):
+            self.glm.load_state_dict(d["glm"])
         return int(d["next_obj"]), d["summary"], float(d["wall"])
 
     # ------------------------------------------------------------------------------------------------ encoding
@@ -266,7 +275,19 @@ class Lifetime:
         pri = torch.tensor([float(self.prior[feature][s.action_id]["prior"]) for s in self.specs])
         logp0 = torch.log_softmax(pri / self.lc.prior_temp, -1)
         beta = self.authority()
-        p, pi = LC.select_probs(logp0, q, beta, self.sigma(), self.lc.explore_eps, q_sd, self.lc.explore_ig)
+        glm = {}
+        if self.glm is not None:
+            # v6: the in-run goal-family head decides the exploit choice, with authority from its betting evidence
+            xg = self.glm.features(z[0])
+            mu, _ = self.glm.predict(xg)
+            level = max(0.0, min(1.0, self.bet.log_w / math.log(1.0 / self.lc.bet_alpha)))
+            beta = self.lc.authority_max * level
+            _, pi_l = LC.select_probs(logp0, mu, self.lc.authority_max, self.sigma(), 0.0)
+            p, pi = LC.select_probs(logp0, mu, beta, self.sigma(), self.lc.explore_eps)
+            glm = {"_x": xg, "_piL": pi_l, "_pi0": logp0.exp(), "glm_mu": mu.tolist(), "bet_logw": self.bet.log_w,
+                   "glm_n": self.glm.n}
+        else:
+            p, pi = LC.select_probs(logp0, q, beta, self.sigma(), self.lc.explore_eps, q_sd, self.lc.explore_ig)
         experiment = self.lc.explore_rate > 0 and rng.random() < self.lc.explore_rate
         if experiment:
             member = rng.randrange(qm.shape[-1])
@@ -290,7 +311,9 @@ class Lifetime:
                 zh = self._z(bh, hh, ph, e_a.expand(len(goals), -1, -1), eg, self.heads.get("lc_attend"))
                 qh = self._q(zh, self.heads["lc_value"]).mean(-1).cpu()             # [G, N]
                 hg = {g: (float(qh[i, a]), float((p * qh[i]).sum())) for i, g in enumerate(goals)}
-        return {"hg": hg, "a": a, "experiment": experiment, "ver_logit": None if ver is None else ver.tolist(), "info_var": tr_var.tolist(), "q": q.tolist(), "q_sd": q_sd.tolist(), "p": p.tolist(), "p0": logp0.exp().tolist(),
+        if glm:
+            glm["_p"] = p
+        return {**glm, "hg": hg, "a": a, "experiment": experiment, "ver_logit": None if ver is None else ver.tolist(), "info_var": tr_var.tolist(), "q": q.tolist(), "q_sd": q_sd.tolist(), "p": p.tolist(), "p0": logp0.exp().tolist(),
                 "beta": beta, "sigma": self.sigma(), "gate": self.gate.level(), "gate_corr": self.gate.corr(),
                 "gate_n": len(self.gate.pairs), "v_hat": v_hat, "q_a": float(q[a]), "adv_pred": float(q[a]) - v_hat,
                 "p_class": oc[a].tolist(), "sens": sens, "b_norm": float(b.norm()), "b": b[0].tolist()}
@@ -488,6 +511,9 @@ def run_lifetime(a: argparse.Namespace) -> Dict[str, Any]:
             ep.steps.append(lc_items.step_items(L.specs[r["a"]], res.status, res.failure_class, res.text, res.verified,
                                                 ts, len(env.installed), t, res.readings, env.pass_share()))
             ep.rewards.append(float(res.reward))
+            if L.glm is not None:               # prequential: predicted before this outcome, updated after it
+                L.bet.update(LC.betting_increment(r["_piL"], r["_pi0"], r["_p"], r["a"], res.reward))
+                L.glm.update(r["_x"][r["a"]], res.reward)
             ep.verified.append(1.0 if res.verified else 0.0)
             L.ver_n[r["a"]] += 1
             L.ver_k[r["a"]] += 1 if res.verified else 0
@@ -500,7 +526,8 @@ def run_lifetime(a: argparse.Namespace) -> Dict[str, Any]:
             ev = {"good": good, "chosen_good": bool(good[r["a"]]), "dist_before": dist0, "dist_after": env.distance(),
                   "mass_good": float(sum(p for p, g in zip(r["p"], good) if g)),
                   "mass0_good": float(sum(p for p, g in zip(r["p0"], good) if g)),
-                  "q_auc": auc_of(r["q"], good)}
+                  "q_auc": auc_of(r["q"], good),
+                  "glm_auc": auc_of(r["glm_mu"], good) if "glm_mu" in r else None}
             recs.append(r)
             L.mature(ep, recs, final=False)
             losses = []
@@ -509,7 +536,7 @@ def run_lifetime(a: argparse.Namespace) -> Dict[str, Any]:
                     x = L.train_step(ep)
                     if x:
                         losses.append(x)
-            row = {k2: v for k2, v in r.items() if k2 not in ("b",)}
+            row = {k2: v for k2, v in r.items() if k2 not in ("b",) and not k2.startswith("_")}
             row.update(obj=k, feature=f, t=t, op=op, args=args, status=res.status, fc=res.failure_class,
                        verified=res.verified, readings=res.readings, reward=res.reward, achieved=res.achieved, eval=ev, loss=mean_dicts(losses),
                        n_steps=L.n_steps, wall=round(time.time() - t_start, 1))

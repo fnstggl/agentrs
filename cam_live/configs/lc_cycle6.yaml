@@ -1,0 +1,9 @@
+# LC v6 (docs/LC.md 11): v2 with the exploit choice decided by XA's in-run goal-family head on z (InRunGLM: Bayesian
+# linear regression of the verified goal reward on random-projection features of z_t(a), updated after every executed
+# decision, forgetting 0.98, not reset within a lifetime) and its authority from an anytime-valid, propensity-weighted
+# betting test (LA's BettingTest on the off-policy increment of "pi_L beats pi0"): beta = authority_max x
+# clip(log W / log(1 / alpha), 0, 1). The LC value / gate are still trained and logged, but give no authority.
+extends: lc_cycle2.yaml
+
+lc:
+  glm_authority: true
