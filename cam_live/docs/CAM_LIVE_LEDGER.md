@@ -550,3 +550,27 @@ Proposed to LC: v3, hindsight-evidence authority. The gate takes prequential evi
 verifiable goal templates, achieved or not, instead of only the current objective's rare progress.
 
 Integration into LA's live agent is the next step, after the rental.
+
+### 2026-11-29 ~23:20 UTC — LC v2 / v3: transfer, where the knowledge lives, ablations
+
+**Weights-only transfer** of v2 (memory, replay, optimizer, target, gate and calibration reset) to unfamiliar
+objectives, against a fresh agent with the same backbone, tools, context and budget:
+- **same mechanics:** return +0.112 [0.061, 0.170] (p 0.008), 4 vs 0 of 32 achieved. The gain again comes through the
+  experiments.
+- **other hidden mechanics:** no gain, and ranking −0.078 [−0.136, −0.021]. What was learned is mechanism knowledge,
+  not a general strategy.
+
+**Where the knowledge lives:** distributed. A trained network with fresh heads gives +0.057, a fresh network with
+trained heads +0.047, both together +0.108 over fresh (4 worlds).
+
+**Ablations:**
+- a one-step value gives the same return as n-step TD and ranks better (0.63 vs 0.50);
+- a heads-only learner gets about 85 % of the in-lifetime gain;
+- the gain is carried by the goal-free verified-outcome consequence prediction steering experiments.
+
+**v3, hindsight-evidence authority:** no more authority than v2 (β +0.001 [−0.126, 0.153]). The goal-conditioned value
+does not rank intermediate verifiable goals either; the value's goal conditioning is the weak part, not the amount of
+evidence. v3 against its own no-update twin replicates v2: return +0.067 [0.025, 0.108], 5 vs 1 of 64.
+
+Final optional arm suggested: the v3 gate with the one-step value. Otherwise the next-instance plan is XA's in-run
+refreshed z-head for the goal family feeding the gate.
