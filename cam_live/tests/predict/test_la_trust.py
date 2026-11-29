@@ -628,3 +628,18 @@ def test_a_transferred_prior_contradicted_by_the_new_objective_is_dropped():
     assert "ok" + T.INTERACTION in new.value.dropped
     assert not rel["ok" + T.INTERACTION]["status"].startswith("transferred")
     assert rel["ok" + T.INTERACTION]["status"] in ("validated-", "unvalidated")
+
+
+def test_digest_lists_only_reliable_predictions_as_data():
+    la = T.EarnedTrust(T.TrustConfig(digest=True))
+    evs = _evs([1.0, 8.0], [0.0, 0.0])
+    la.decide(evs, [0.0, 0.0], [True, True])
+    assert la.digest_text() == ""                          # nothing reliable yet
+    r = random.Random(22)
+    for t in range(80):                                    # a reliable count model of the attributed family
+        y = r.choice([0, 1, 7, 8])
+        la.cal.observe("units.from.{action}", "count", "run", f"k{y}", 0, T.count_logp(y + 0.1, y + 0.5, y), y, y)
+    la.decide(evs, [0.0, 0.0], [True, True])
+    txt = la.digest_text()
+    assert "predicted goal-relevant outcome of run" in txt and "reliability" in txt
+    assert txt.splitlines()[0].find('{"k": 1}') > 0          # the highest predicted consequence first
