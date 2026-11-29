@@ -860,3 +860,7 @@ stores `.../agent/learner/experience.sqlite`), runtime checkpoints pruned.
   the optimizers (semantic adapters unstepped: OC's one adapter update was not applied) and copies the 12 retention
   records - from `OC_s0/agent/checkpoints/final`; from `OC_s0/agent_checkpoint` it found no store and refused
   (competence now saves both, 58221014).
+* Smoke of the configuration after both fixes (OCT: thinking 512, 4 samples, LA's pooling generated / 1 / 0.5; code
+  93051264; arm C, fresh, WEBFACT:0 only): achieved in 7 decisions, every executed action Ornith's own call (7 / 7,
+  no walker candidate, no no-op; executed probability of the chosen call 0.41-0.98), **32 s per decision** without
+  waits for the GPU (224 s wall for 7 decisions incl. learning) - about 110 decisions per hour uncontended.
