@@ -13,7 +13,7 @@ import copy
 import dataclasses
 import os
 from dataclasses import dataclass, field
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Optional, Sequence
 
 import yaml
 
@@ -159,8 +159,7 @@ class CamLiveConfig:
     @classmethod
     def load(cls, path: Optional[str] = None) -> "CamLiveConfig":
         path = path or os.path.join(PROJECT_ROOT, "configs", "cam_live.yaml")
-        with open(path) as f:
-            return cls.from_dict(yaml.safe_load(f) or {})
+        return cls.from_dict(load_config_dict(path))
 
     @classmethod
     def debug(cls, **over: Any) -> "CamLiveConfig":
@@ -180,3 +179,26 @@ def _tuplify(d: Dict[str, Any], cls) -> Dict[str, Any]:
         if f.name in out and isinstance(out[f.name], list):
             out[f.name] = tuple(out[f.name])
     return out
+
+
+def _deep_merge(base: Dict[str, Any], over: Dict[str, Any]) -> Dict[str, Any]:
+    out = dict(base)
+    for k, v in over.items():
+        out[k] = _deep_merge(out[k], v) if isinstance(v, dict) and isinstance(out.get(k), dict) else v
+    return out
+
+
+def load_config_dict(path: str, _seen: Optional[Sequence[str]] = None) -> Dict[str, Any]:
+    """A configuration file as a mapping. ``extends: FILE`` (relative to this file's directory) names the file this
+    one overrides: mappings are merged key by key, anything else is replaced (BB, 2026-11-29: configs/ornith_live.yaml
+    is the live configuration's backbone / proposer / prediction overrides on configs/cam_live.yaml)."""
+    path = os.path.abspath(path)
+    seen = list(_seen or [])
+    if path in seen:
+        raise ValueError(f"configuration files extend each other in a cycle: {seen + [path]}")
+    with open(path) as f:
+        d = yaml.safe_load(f) or {}
+    base = d.pop("extends", None)
+    if base:
+        d = _deep_merge(load_config_dict(os.path.join(os.path.dirname(path), str(base)), seen + [path]), d)
+    return d

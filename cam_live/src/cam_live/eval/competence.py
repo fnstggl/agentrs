@@ -188,12 +188,13 @@ def _backbone_direct_class() -> Any:
 
 
 # ================================================================================================ configuration
-def arm_config(arm: str, seed: int, *, real: bool = True, sets: Sequence[str] = ()) -> Any:
-    """The configuration file's defaults (what the live run uses) plus the arm's agent settings; ``sets`` are
-    further ``KEY=VALUE`` overrides (``eval.oe_runner.apply_overrides``), recorded."""
+def arm_config(arm: str, seed: int, *, real: bool = True, sets: Sequence[str] = (), config: str = "") -> Any:
+    """The configuration file's defaults (what the live run uses; ``config``: another configuration file, e.g.
+    configs/ornith_live.yaml - a live configuration whose checkpoints the live run warm-starts from) plus the arm's
+    agent settings; ``sets`` are further ``KEY=VALUE`` overrides (``eval.oe_runner.apply_overrides``), recorded."""
     from ..config import CamLiveConfig
     from .oe_runner import apply_overrides
-    cfg = CamLiveConfig.load() if real else CamLiveConfig.debug()
+    cfg = CamLiveConfig.load(config or None) if real else CamLiveConfig.debug()
     cfg.device = "cuda" if real else "cpu"
     if not real:
         cfg.backbone.tiny_vocab = 4096
@@ -225,11 +226,11 @@ def build_arm(arm: str, cfg: Any, run_dir: str, clock: Any, generator: Optional[
     return agent
 
 
-def generator_config(seed: int, sets: Sequence[str] = ()) -> Any:
+def generator_config(seed: int, sets: Sequence[str] = (), config: str = "") -> Any:
     """Arm A's agent around an external frozen generator: the configuration file's agent settings (what the live
     run uses) with the tiny backbone and debug core on the CPU - arm A uses neither for its decisions (no learning,
     no latent, no prior); the generator holds the GPU."""
-    cfg = arm_config("A", seed, real=True, sets=sets)
+    cfg = arm_config("A", seed, real=True, sets=sets, config=config)
     cfg.device = "cpu"
     cfg.backbone.name, cfg.backbone.revision, cfg.backbone.tiny_vocab = "tiny", "", 4096
     cfg.core = cfg.core.apply_scale("debug")
@@ -1218,10 +1219,12 @@ def cmd_run(a: argparse.Namespace) -> int:
         repo, _, rev = a.generator.partition("@")
         generator = {"repo": repo, "revision": rev, "format": a.gen_format, "think": a.gen_think,
                      "tokens": a.gen_tokens, "remote_code": a.gen_remote_code, "device": "cpu" if a.cpu else "cuda"}
-    cfg = generator_config(a.seed, a.set) if generator else arm_config(a.arm, a.seed, real=not a.cpu, sets=a.set)
+    cfg = generator_config(a.seed, a.set, a.config) if generator else arm_config(a.arm, a.seed, real=not a.cpu,
+                                                                                  sets=a.set, config=a.config)
     res: Dict[str, Any] = {"arm": a.arm, "arm_name": name, "learn_budget_s": a.learn_budget_s, "seed": a.seed, "plan": a.plan, "decisions": a.decisions,
                            "plan_decisions": a.plan_decisions, "run_dir": run_dir, "continued": bool(a.continue_from),
-                           "overrides": list(a.set), "objectives": [], "started": time.time(),
+                           "overrides": list(a.set), "config": os.path.abspath(a.config) if a.config else "",
+                           "objectives": [], "started": time.time(),
                            "code": os.environ.get("CAM_LIVE_EVAL_COMMIT", ""),
                            # BB / G4L-6: what a paired comparison needs identical across arms
                            "python_hash_seed": os.environ.get("PYTHONHASHSEED", ""),
@@ -1538,6 +1541,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     s.add_argument("--no-lock", dest="no_lock", action="store_true")
     s.add_argument("--no-save", dest="no_save", action="store_true")
     s.add_argument("--set", action="append", default=[], metavar="KEY=VALUE")
+    s.add_argument("--config", default="", help="configuration file instead of configs/cam_live.yaml (e.g. "
+                   "configs/ornith_live.yaml: the live configuration a later live run warm-starts from)")
     s.add_argument("--port-base", dest="port_base", type=int, default=18480,
                    help="fixed ports of the MECH / WEBFACT / CU services (offsets PORT_OFFSETS); 0 = any free port")
     s.add_argument("--lease-hold-s", dest="lease_hold_s", type=float, default=0.0,

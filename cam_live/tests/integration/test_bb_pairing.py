@@ -514,3 +514,35 @@ def test_research_family_refuses_without_a_signed_live_task(tmp_path):
                             operator_pub=str(pub))
     with pytest.raises(RuntimeError, match="live"):
         rc.open("RESEARCH", "", 0, "o", max_decisions=3)
+
+
+def test_config_extends_and_the_ornith_live_configuration_is_what_oc_runs(tmp_path):
+    """configs/ornith_live.yaml overrides configs/cam_live.yaml (``extends``); OBp / OC (eval.competence --config)
+    run exactly the live configuration's model (backbone, core, nn, prediction sections), so OC's checkpoint
+    warm-starts the live run without an architecture-signature mismatch."""
+    import dataclasses
+    from cam_live.config import PROJECT_ROOT, CamLiveConfig
+    base = tmp_path / "base.yaml"
+    base.write_text("seed: 1\nbackbone:\n  name: a\n  lora_rank: 8\nagent:\n  x: 1\n  y: 2\n")
+    (tmp_path / "over.yaml").write_text("extends: base.yaml\nbackbone:\n  name: b\nagent:\n  y: 3\n")
+    c = CamLiveConfig.load(str(tmp_path / "over.yaml"))
+    assert c.seed == 1 and c.backbone.name == "b" and c.backbone.lora_rank == 8
+    assert c.section("agent") == {"x": 1, "y": 3}
+    (tmp_path / "loop.yaml").write_text("extends: loop.yaml\n")
+    with pytest.raises(ValueError):
+        CamLiveConfig.load(str(tmp_path / "loop.yaml"))
+    path = os.path.join(PROJECT_ROOT, "configs", "ornith_live.yaml")
+    live = CamLiveConfig.load(path)
+    assert live.backbone.loader == "qwen3_5" and live.backbone.lora_targets_linear == ("in_proj_qkv",)
+    assert live.section("agent")["selection_rule"] == "calibrated_residual"
+    assert live.section("consequence")["enabled"] is True
+    for arm in ("C", "Bp"):
+        oc = C.arm_config(arm, 0, config=path)
+        assert dataclasses.asdict(oc.backbone) == dataclasses.asdict(live.backbone)
+        assert dataclasses.asdict(oc.core) == dataclasses.asdict(live.core)
+        for sec in ("nn", "predict", "consequence", "la", "runtime"):
+            assert oc.section(sec) == live.section(sec), sec
+        a = oc.section("agent")
+        for k in ("proposer_format", "proposer_page_text_chars", "proposer_read_text_chars", "proposer_digest_exclude"):
+            assert a[k] == live.section("agent")[k], k
+    assert C.arm_config("C", 0, config=path).section("agent")["selection_rule"] == "calibrated_residual"
