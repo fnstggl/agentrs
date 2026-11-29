@@ -5,6 +5,24 @@ Owner: workstream LC. Code: `src/cam_live/predict/lc.py` (section `lc`, off by d
 `scripts/lc_report.py`, `scripts/lc_probe.py`, `scripts/lc_batch.sh`; config `configs/lc_cycle.yaml` (extends
 `ornith_live6.yaml`); tests `tests/predict/test_lc.py`. Outputs: `/workspace/camlive/runs/cam_live/lc/`.
 
+**Status (2026-11-29 ~22:30 UTC; numbers in §6-§8).** On the full-size Ornith CAM (Ornith-1.5-9B embeddings,
+52.7 M experiential network) in ServiceLab, 8 worlds x 8 objectives x 20 decisions, paired by world:
+* **v1** (n-step goal-conditioned value + hindsight + CandidateAttention + authority gate): understanding improves
+  (outcome log-loss 2.12 -> 0.39; the value's ranking against the oracle 0.45 -> 0.72, +0.109 [0.014, 0.203] over the
+  no-update twin and +0.149 [0.089, 0.202] over counting in objectives 4-7) and transfers through the weights alone to
+  unfamiliar objectives (ranking 0.73 vs 0.52, +0.211 [0.064, 0.328]); but the gate never gave authority (beta 0 in
+  1279 decisions: 10 decisions produced objective progress, too little realised-return evidence), so the learned
+  value changed only the experiments (chosen-action progress there +0.106 [0.029, 0.196]); objectives 1 vs 0 of 64.
+* **v2** (+ a goal-free head "this action yields a verified outcome" steering 30 % experiments, prioritised replay,
+  flatter history-free prior): **better verified outcomes caused by neural learning** - return +0.070
+  [0.027, 0.111] (p 0.031) over the identical network without updates, +0.123 [0.052, 0.192] in objectives 4-7,
+  +0.035 [0.003, 0.072] over counting; 5 vs 1 vs 2 of 64 objectives; growing with experience. **Caveat: carried by
+  the experiments** (+0.160 there, +0.010 n.s. outside them); authority stayed small (beta 0.09) and the goal value
+  itself did not learn to rank in v2 (0.49; the prioritised replay is the suspect, ablation LnoP).
+* **v3** (v2 + hindsight-evidence authority): no more authority than v2 (partial correlation of the value's
+  predicted advantage with realised hindsight-goal returns ~0.0-0.08 over ~1000 rows per lifetime): the value does
+  not rank the intermediate verifiable goals either - an informative negative.
+
 ## 1. The question and the smallest intervention
 
 Attempt 5's counterfactual: unshrunk learned values would have changed 0 of 58 choices (Q spread 0.003 vs prior gap
@@ -185,7 +203,10 @@ decisions); replay, optimizer, target, authority gate and return scale reset. Fr
 fresh frozen (NLf), 8 worlds: value ranking 0.727 vs 0.517 (**+0.211 [0.064, 0.328], p 0.023**), outcome log-loss
 0.50 vs 2.12 (p 0.008), discounted return 0.106 vs 0.067 (+0.039 [0.005, 0.090]), authority 0.15 vs 0.00 (the gate
 opened in some worlds on objectives the weights never saw); no objective achieved by either. With in-run learning
-(E vs Ef, worlds 0-3 so far): ranking +0.178 [0.081, 0.313], return +0.056 [0.000, 0.113]. What transfers through
+(E vs Ef, 8 worlds, `report_p3.md`): ranking 0.608 vs 0.454 (+0.153 [0.028, 0.277], p 0.070), outcome log-loss 0.35
+vs 0.65 (-0.30 [-0.50, -0.04]), return +0.004 [-0.042, 0.055], 2 vs 2 of 32 achieved, authority 0 in both. In-run
+updates on the new objectives *lower* the transferred ranking (E 0.608 vs frozen Enl 0.727, -0.119 [-0.240, 0.013])
+and the gate never opens for E (0.15 for Enl): new-objective updates interfere with what was transferred. What transfers through
 the weights alone is the mechanism knowledge (which installs work, what follows what) as value ranking and outcome
 prediction; it is not yet enough to achieve the unfamiliar objectives in 20 decisions under pi0 with a starving gate.
 
@@ -238,3 +259,12 @@ authority gate gave the main policy little influence (beta 0.09), so the gain is
    the latent bridge, and graded by the realised outcome. Not built.
 5. **ServiceLab with Ornith per decision.** The history-free prior is the main artefact of this harness (P(install)
    1.6e-5 untempered); with a GPU per decision the real proposer / prior with OWN RECORDS replaces it.
+
+## 8. v3: hindsight-evidence authority (coordinator's proposal; `runs/cam_live/lc/v3`, configs/lc_cycle3.yaml)
+
+Identical to v2 except the gate's evidence: at every decision the same goal-conditioned value's prequential
+predictions for the chosen action and the state, for each pre-declared verifiable outcome template not yet
+verified in the objective (the 8 "component healthy: X"; other features' checks are not run by the environment, so
+they are not in the set), are logged before the outcome; when they mature (8 decisions or the objective's end) the
+predicted advantage vs the verifier-established truncated return enters the gate for achieved and unachieved goals
+alike (~1000 rows per lifetime instead of ~160). Not propensity-weighted (limitation).
