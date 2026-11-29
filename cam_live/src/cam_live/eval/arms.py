@@ -286,6 +286,8 @@ def measure_arm(path: str) -> Dict[str, Any]:
         row["influence"] = influence(decs)
         pq = prediction_quality(os.path.join(res["run_dir"], "agent"), {d.get("decision_id") for d in decs})
         row["history"] = history_sensitivity(decs, pq.pop("_resolved", {}))
+        for metric, short in (("result.new", "new"), ("action.ok.consequence", "ok")):    # flat: metric names have dots
+            row[f"history_gain_{short}"] = (row["history"].get(metric) or {}).get("history_gain")
         row["prediction"] = pq
         rows.append(row)
     return {"arm": res.get("arm_name") or res.get("arm"), "seed": res.get("seed"), "init_from": res.get("init_from"),
@@ -305,8 +307,7 @@ SUMMARY_KEYS = ("achieved", "verified_value", "executable_rate", "follow_up_rate
                 "distinct_operations", "chosen_backbone_fraction", "influence.share_tv", "influence.argmax_changed",
                 "influence.kl", "influence.experiment_share", "prediction.nll_goal", "prediction.nll_consequence",
                 "prediction.nll_tool_success", "prediction.brier_binary", "prediction.brier_binary_running_frequency",
-                "seconds_per_decision", "history.result.new.history_gain",
-                "history.action.ok.consequence.history_gain")
+                "seconds_per_decision", "history_gain_new", "history_gain_ok")
 
 
 def summarise(measured: Sequence[Dict[str, Any]], pairing: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
@@ -364,7 +365,7 @@ def pairing(root: str, names: Sequence[str], seeds: Sequence[int]) -> Dict[str, 
 def table_markdown(summary: Dict[str, Any], pair: Dict[str, Any]) -> str:
     cols = ("units", "achieved", "verified_value", "executable_rate", "influence.share_tv", "influence.argmax_changed",
             "prediction.nll_goal", "prediction.nll_consequence", "prediction.brier_binary",
-            "prediction.brier_binary_running_frequency")
+            "prediction.brier_binary_running_frequency", "history_gain_new")
     f = lambda v: "-" if v is None else (f"{v:.3g}" if isinstance(v, float) else str(v))
     lines = ["| arm | " + " | ".join(cols) + " |", "|" + "---|" * (len(cols) + 1)]
     for arm, d in summary["arms"].items():

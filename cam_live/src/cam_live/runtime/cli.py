@@ -630,6 +630,9 @@ def cmd_status(a: argparse.Namespace) -> int:
            "learning": {k: learn[k] for k in ("n_updates", "n_with_behavioural_change")},
            "meta_learning": {k: meta[k] for k in ("n_updates", "n_applied", "skipped_reasons", "bootstrap_mix")},
            "calibration": v.calibration(), "process": health["process"]}
+    init = (read_json(os.path.join(run_dir, "run.json"), {}) or {}).get("init_from") or {}
+    if init:                                              # LL: where this run's intellectual lifetime began
+        rep["init_from"] = {k: init.get(k) for k in ("mode", "checkpoint_id", "path", "source_run")}
     vo = st["verified"]
     text = _clean("\n".join([
         f"run:        {run_dir}",
@@ -642,7 +645,9 @@ def cmd_status(a: argparse.Namespace) -> int:
         "resources:  " + "; ".join(f"{k} {r['used']:.6g}/{r['limit']:.6g}" for k, r in st["resources"].items()),
         f"learning:   {learn['n_updates']} updates ({learn['n_with_behavioural_change']} with a measured behavioural "
         f"change); meta: {meta['n_applied']} applied of {meta['n_updates']}, bootstrap mix {meta['bootstrap_mix']}",
-        f"checkpoint: {(st['checkpoint'] or {}).get('id', 'none')}",
+        f"checkpoint: {(st['checkpoint'] or {}).get('id', 'none')}"
+        + (f" (lifetime began from {init.get('checkpoint_id')} of {init.get('source_run') or init.get('path')}, "
+           f"{init.get('mode')} warm start)" if init else ""),
         f"pending:    {st['pending_outcomes']} outcomes, {st['pending_approvals']} approvals",
     ] + [f"GPU lock:   {'held' if (st.get('gpu') or {}).get('held') else 'not held'}"
          + (f", waiting {st['gpu']['waiting_for_s']} s" if (st.get('gpu') or {}).get('waiting_for_s') is not None else "")
