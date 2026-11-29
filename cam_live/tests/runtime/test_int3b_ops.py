@@ -174,7 +174,7 @@ def test_the_run_service_leases_the_lock_with_a_real_backbone_by_default(tmp_pat
     from cam_live.runtime.gpu_cycle import lease_settings
     cfg = CamLiveConfig.load(os.path.join(PROJECT, "configs", "cam_live.yaml"))
     monkeypatch.setattr(type(cfg), "resolved_device", lambda self: "cuda")
-    assert loop_service.needs_gpu_lock(cfg)                            # Qwen3-4B on CUDA: the lease is used
+    assert loop_service.needs_gpu_lock(cfg)                            # Ornith-1.5-9B on CUDA: the lease is used
     assert lease_settings(cfg)["hold_s"] == 840.0 and lease_settings(cfg)["yield_s"] == 15.0
     assert lease_settings(CamLiveConfig())["hold_s"] == 840.0          # default when the file does not say
     assert not loop_service.needs_gpu_lock(CamLiveConfig.debug())

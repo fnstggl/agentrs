@@ -23,6 +23,7 @@ from urllib.parse import urlsplit
 from ..config import CamLiveConfig
 from ..contracts import ActionSpec, AuthVerdict, Modality, TaskSpec, new_id
 from ..harness import users_exist
+from .defaults import default_config
 from .doctor import run_doctor
 from .tasks import (TaskValidationError, has_discord, live_requirements, load_task_raw, parse_task, strategy_findings,
                     structural_problems, unset_paths, is_unset)
@@ -342,7 +343,7 @@ def preflight(task_path: str, cfg: Optional[CamLiveConfig] = None, *, policy: An
     ``accept_risks``: names of ``ACCEPTABLE_RISKS`` the operator acknowledged on the command line. Only in mode live
     (outside it these checks do not block anything); an accepted check is still run and reported, under
     ``live.accepted_risks`` with its finding, instead of blocking."""
-    cfg = cfg or CamLiveConfig()
+    cfg = cfg or default_config()           # configs/cam_live.yaml, as the command line and the doctor without one
     try:
         raw = load_task_raw(task_path)
     except (OSError, TaskValidationError) as e:

@@ -517,9 +517,10 @@ def test_research_family_refuses_without_a_signed_live_task(tmp_path):
 
 
 def test_config_extends_and_the_ornith_live_configuration_is_what_oc_runs(tmp_path):
-    """configs/ornith_live.yaml overrides configs/cam_live.yaml (``extends``); OBp / OC (eval.competence --config)
-    run exactly the live configuration's model (backbone, core, nn, prediction sections), so OC's checkpoint
-    warm-starts the live run without an architecture-signature mismatch."""
+    """configs/ornith_live.yaml overrides configs/qwen3_4b.yaml (``extends``; the configs/cam_live.yaml it was written
+    against, renamed when Ornith became the default: tests/runtime/test_od_default_backbone.py); OBp / OC
+    (eval.competence --config) run exactly the live configuration's model (backbone, core, nn, prediction sections),
+    so OC's checkpoint warm-starts the live run without an architecture-signature mismatch."""
     import dataclasses
     from cam_live.config import PROJECT_ROOT, CamLiveConfig
     base = tmp_path / "base.yaml"

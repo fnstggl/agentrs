@@ -1,12 +1,15 @@
 # CAM Live on Ornith-1.5-9B - the configuration of live attempt 5 (coordinator, 2026-11-29; docs/CB.md 10.7-10.8):
-# overrides on configs/cam_live.yaml (everything not named here is that file's). The CAM-on-Ornith runs OBp / OC
+# overrides on configs/qwen3_4b.yaml (everything not named here is that file's; it is the configs/cam_live.yaml
+# this record was written against - OD, 2026-11-29d: cam_live.yaml is now Ornith, so the base was renamed and
+# this file resolves exactly as before). The CAM-on-Ornith runs OBp / OC
 # (eval.competence --config) use exactly this file, so OC's final checkpoint warm-starts the live run (lifetime
 # mode) without an architecture-signature mismatch. The model needs the flash-linear-attention kernels: run the
-# stack with /workspace/camlive/.venv_ornith/bin/python (CAM_LIVE_PYTHON for tools/launch_live.sh).
+# stack with /workspace/camlive/.venv_ornith/bin/python (tools/launch_live.sh picks it for a qwen3_5 backbone;
+# CAM_LIVE_PYTHON overrides it).
 # Zero intervention is the runtime's and the authorization service's fixed behaviour (docs/AUTONOMY.md 12) and
 # owned-infrastructure-1 is the signed record's standing profile (authorize_live.py --standing
 # owned-infrastructure-1): neither is a configuration setting.
-extends: cam_live.yaml
+extends: qwen3_4b.yaml
 
 backbone:
   name: ornith-ai/Ornith-1.5-9B

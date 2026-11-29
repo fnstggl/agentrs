@@ -20,6 +20,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from ..config import GPU_LOCK_PATH, PROJECT_ROOT, CamLiveConfig
 from ..harness import SERVICE_MODULES, SERVICE_USERS
+from .defaults import default_config, kernel_check
 
 DEPENDENCIES = ("torch", "transformers", "safetensors", "numpy", "yaml", "httpx", "fastapi", "uvicorn",
                 "playwright", "PIL", "cryptography")
@@ -162,6 +163,10 @@ def model_checks(cfg: CamLiveConfig) -> List[Dict[str, Any]]:
         else:
             out.append(_check("backbone", False, f"{bb.name}@{bb.revision[:12]} is not in the local cache ({snap})",
                               "staging"))
+        # OD (2026-11-29d): the kernels the backbone's loader needs, in THIS interpreter - the one the supervisor
+        # starts every service with (Ornith-1.5-9B, loader qwen3_5: flash-linear-attention, <repo>/.venv_ornith;
+        # runtime/defaults.py, which tools/launch_live.sh asks for its default interpreter)
+        out.append(_check("backbone_kernels", *kernel_check(cfg), "staging"))
     try:
         g = importlib.import_module("cam_live.harness.grounding")
         lister = getattr(g, "doctor", None) or getattr(g, "available_grounders", None)
@@ -277,7 +282,7 @@ def harness_checks(cfg: CamLiveConfig, config_path: str = "") -> List[Dict[str, 
 
 
 def run_doctor(cfg: Optional[CamLiveConfig] = None, config_path: str = "") -> Dict[str, Any]:
-    cfg = cfg or CamLiveConfig()
+    cfg = cfg or default_config()           # configs/cam_live.yaml, as the command line without --config
     sections = {"hardware": hardware_checks(cfg), "storage": storage_checks(cfg), "models": model_checks(cfg),
                 "dependencies": dependency_checks(), "sandbox": sandbox_checks(), "service_users": service_user_checks(),
                 "harness": harness_checks(cfg, config_path)}

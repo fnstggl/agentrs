@@ -137,12 +137,15 @@ def test_a_sequence_is_scored_by_its_first_operation_not_by_the_format_choice():
 @pytest.mark.gpu
 def test_cached_scores_equal_full_forward_log_likelihoods_on_the_real_backbone(gpu_heavy):
     """The prefix-cached path (one prompt forward, one short forward per candidate) gives the same numbers as the
-    backbone's full-forward ``generation_logprob`` of head and head + tail (bf16 tolerance)."""
-    from cam_live.config import CamLiveConfig
+    backbone's full-forward ``generation_logprob`` of head and head + tail (bf16 tolerance). Measured on Qwen3-4B:
+    pinned to its configuration (configs/qwen3_4b.yaml; the default is Ornith since 2026-11-29d, whose hybrid
+    prefix cache tests/nn/test_bb_qwen35.py checks)."""
+    import os
+    from cam_live.config import PROJECT_ROOT, CamLiveConfig
     from cam_live.contracts import ActionSpec
     from cam_live.nn.model import build_model
     from cam_live.predict.candidates import action_prior_scores, prior_pieces
-    cfg = CamLiveConfig.load()
+    cfg = CamLiveConfig.load(os.path.join(PROJECT_ROOT, "configs", "qwen3_4b.yaml"))
     cfg.device = "cuda"
     model = build_model(cfg)
     bb = model.backbone

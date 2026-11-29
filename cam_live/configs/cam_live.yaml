@@ -1,4 +1,11 @@
-# CAM Live 1.0 — default configuration (the full candidate: Qwen3-4B backbone + ~50M experiential core).
+# CAM Live 1.0 — default configuration: Ornith-1.5-9B backbone + ~50M experiential core (52.7 M on Ornith's taps).
+# Operator instruction 2026-11-29d ("Continue using Ornith as CAM Live's primary backbone. This should be made the New
+# default moving forward."): this file is live attempt 6's configuration (configs/ornith_live6.yaml, resolved through
+# configs/ornith_live.yaml and configs/qwen3_4b.yaml) written out in full, so the default needs no chain of files
+# (tools/planning_rehearsal.py reads this file directly). Records, unchanged: configs/qwen3_4b.yaml (the Qwen3-4B
+# default until 2026-11-29), configs/ornith_live.yaml (attempt 5), configs/ornith_live6.yaml (attempt 6).
+# Interpreter: Ornith needs the flash-linear-attention kernels - <repo>/.venv_ornith/bin/python (tools/launch_live.sh
+# picks it for a qwen3_5 backbone, cam_live.runtime.defaults; the doctor's backbone_kernels check reports it).
 # Any top-level mapping other than seed/device/home/backbone/core/optim is a subpackage section, read with
 # CamLiveConfig.section("<name>") by the subpackage that owns it.
 seed: 0
@@ -6,25 +13,26 @@ device: auto
 home: ""                      # default: <repo>/runs/cam_live ; set CAM_LIVE_HOME to a persistent volume for live runs
 
 backbone:
-  name: Qwen/Qwen3-4B
-  revision: 1cfa9a7208912126459214e8b04321603b3df60c
+  name: ornith-ai/Ornith-1.5-9B
+  revision: 489cb97981b8654bcfcf30ce1f94ed1b62e07b53
+  loader: qwen3_5                     # nn.backbone.Qwen35Backbone (text path, hybrid cache, zero-centred norm)
   local_files_only: true
   dtype: bfloat16
-  tap_layers: [0.5, 0.75, 1.0]
+  tap_layers: [0.5, 0.75, 1.0]        # layers 15 / 23 / 31: all three full-attention layers (docs/CB.md 10.7)
   max_text_tokens: 384
   lora_rank: 32
   lora_alpha: 32.0
-  lora_targets: [q_proj, v_proj]
+  lora_targets: [q_proj, v_proj]      # the 8 softmax-attention layers
+  lora_targets_linear: [in_proj_qkv]  # the 24 Gated DeltaNet layers (option b: 13.9 M LoRA parameters)
   lora_layers: all
   bridge_tokens: 8
   grad_checkpoint: true
 
 # backbone runtime (nn section, read by nn.presets.NNConfig): the proposer prompt lists every tool the task permits
-# (S-6b); on the planning task it is 4.1-5.3 k tokens, so the 2048-token preset window cut the instructions, the
-# objective and most tools (INT3B-4: 12 of 12 decisions without a backbone proposal). Qwen3-4B's context is 32 k.
-# 8192 (ST-1, 2026-11-28): the OWN RECORDS section of the proposer prompt (CAM sees its own recent records) needs room.
+# (S-6b) and the OWN RECORDS section (ST-1); the native prompt with the information settings of section agent is up
+# to ~7.5 k tokens (RORNT), so 16384 (Qwen3-4B's record: 8192).
 nn:
-  max_prompt_tokens: 8192
+  max_prompt_tokens: 16384
 
 # prediction (predict.heads.PredictConfig). EU (D-EU-1, 2026-11-29): the binary fast posterior is fitted with the
 # world head's logit as an offset - without it the base rate is counted twice (p 0.8 -> 0.93); held out on the three
@@ -66,12 +74,43 @@ runtime:
   gpu_offload: true
   gpu_offload_after_s: 120
 
-# CB (operator redirection 2026-11-28b section 2): the backbone's own preference over the candidate set is the prior
-# policy; CAM's learned score corrects it only with verified evidence (predict.policy rule backbone_prior); the
-# agent's executed actions with their results are a data section of the proposer prompt (OWN RECORDS). CB-1.
+# agent (agent.AgentSettings). The candidate set comes from the backbone's proposals; the agent's executed actions
+# with their results are a data section of the proposer prompt (OWN RECORDS, CB-1).
 agent:
-  selection_rule: backbone_prior
+  # LA (predict.policy): the backbone's prior pooled over operation classes, corrected by CAM's learned residual only
+  # with calibrated reliability (section la); the Qwen3-4B record selects with backbone_prior (CB)
+  selection_rule: calibrated_residual
   proposer_memory_chars: 2400
   # LL (2026-11-29): the proposer lists the tools in the environment's order. Ordering them by the trainable policy
   # (true) would let learned weights shape generation without LA's calibrated reliability.
   proposer_policy_order: false
+  proposer_format: native             # Ornith's own tool-call format (BB question 3)
+  proposer_think_tokens: 512          # Ornith reasons in its thinking format first (as ORN / RORNT, which solved
+                                      # WEBFACT and the research tasks; OC without it: docs/CB.md 10.9)
+  proposer_page_text_chars: 1500      # the information settings of RORNT (real-web research grounded 3/4 vs 1/4)
+  proposer_read_text_chars: 4000
+  proposer_digest_exclude: metric
+  # BB (e9c321bd, docs/CB.md 10.12): each tool's description states its reach in this run as data from the signed
+  # resources (the browser's authorized read addresses; the sandbox's network) - attempt 5 concluded "cannot browse
+  # the internet" from the sandbox's "no network" description alone
+  proposer_tool_reach: true
+
+la:
+  interactions: true
+  # LA (2cc23035): pi0 pooled over operation classes with the generator's own calls as the evidence of a Dirichlet
+  # posterior, and the executed distribution sharpened (OC's selection defect: near-duplicate walker calls took the
+  # prior's mass - replayed on OC: mass on Ornith's own calls 0.56 -> 0.96, no-ops 0.28 -> 0.04)
+  prior_pool: generated
+  prior_strength: 1.0
+  follow_temperature: 0.5
+  # LA (c602daec, docs/LA.md): sharpened over operation classes, then within a class (attempt 5's decision 11 executed
+  # a minority class although browser.navigate held the largest class mass; replay: majority-class mass 0.628 -> 0.750)
+  sharpen_level: class
+
+consequence:                          # EU (predict.consequence): the consequence head with the per-decision refresh
+  enabled: true
+  exec_source: true
+  record_cut: 3
+  refresh_steps: 4
+  refresh_lr: 1.0e-3
+  refresh_retain: 0.5

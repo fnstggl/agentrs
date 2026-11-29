@@ -16,16 +16,19 @@
 #           PATH a checkpoint or an earlier run directory (its newest checkpoint), copied into <run>/init; MODE
 #           lifetime (weights, optimizer states, learned calibration, retention replay; this run's own ledger and
 #           records) or weights (neural weights only). Passed to `cam-live run`; recorded in run.json.
-#   --config FILE  the configuration file instead of configs/cam_live.yaml (e.g. configs/ornith_live.yaml: CAM on
-#           Ornith-1.5-9B); passed to `cam-live run`, recorded in run.json.
+#   --config FILE  the configuration file instead of configs/cam_live.yaml (CAM on Ornith-1.5-9B, the default since
+#           2026-11-29d; e.g. configs/qwen3_4b.yaml: the Qwen3-4B default before it); passed to `cam-live run`,
+#           recorded in run.json.
 #   --preflight-only  a dry run: `cam-live run --preflight-only` (readiness report, and the warm start's signature
 #           check when --init-from is given). Nothing is stored, signed, copied or started; HOURS may be left out and
 #           no terminal is needed.
 #   HOURS   length of the authorization window (the task's own limits still bound the run)
 # environment: CAM_LIVE_RUN_DIR (default runs/cam_live/live/<objective>-<UTC time>), CAM_LIVE_OPERATOR_KEY
 #   (default /root/.config/camlive/operator_ed25519), CAM_LIVE_CONF (default /root/.config/camlive),
-#   CAM_LIVE_PYTHON (default <repo>/.venv/bin/python; Ornith-1.5-9B needs <repo>/.venv_ornith/bin/python - the
-#   supervisor starts every service with the interpreter it runs under)
+#   CAM_LIVE_PYTHON (default: the interpreter the configuration's backbone needs, `python -m cam_live.runtime.defaults
+#   --config FILE`: <repo>/.venv_ornith/bin/python for Ornith-1.5-9B (flash-linear-attention; the default
+#   configuration), <repo>/.venv/bin/python otherwise - the supervisor starts every service with the interpreter it
+#   runs under; the doctor's backbone_kernels check, in the preflight, refuses one without the kernels)
 #
 # What it does:
 #   1. stores the Discord bot credential in the run's vault and the verifier's own copy (cam_live.harness.credentials,
@@ -40,6 +43,7 @@
 #   `python -m cam_live.harness.operator_requests --run-dir R list`.
 set -euo pipefail
 RUNOPT=()
+CFGOPT=()
 PREFLIGHT_ONLY=0
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -47,7 +51,7 @@ while [ $# -gt 0 ]; do
     --init-from|--init-mode) [ $# -ge 2 ] || { echo "launch_live.sh: $1 needs a value" >&2; exit 2; }
                              RUNOPT+=("$1" "$2"); shift 2 ;;
     --config) [ $# -ge 2 ] || { echo "launch_live.sh: $1 needs a value" >&2; exit 2; }
-              RUNOPT+=(--config "$(readlink -f "$2")"); shift 2 ;;
+              CFGOPT=(--config "$(readlink -f "$2")"); RUNOPT+=("${CFGOPT[@]}"); shift 2 ;;
     --preflight-only) PREFLIGHT_ONLY=1; shift ;;
     *) break ;;
   esac
@@ -56,7 +60,16 @@ CONF=${CAM_LIVE_CONF:-/root/.config/camlive}
 KEY=${CAM_LIVE_OPERATOR_KEY:-$CONF/operator_ed25519}
 REPO=$(cd "$(dirname "$0")/../.." && pwd)
 export PYTHONPATH=$REPO/cam_live/src
-PY=${CAM_LIVE_PYTHON:-$REPO/.venv/bin/python}
+# the stack's interpreter (OD, 2026-11-29d): CAM_LIVE_PYTHON, else the one the configuration's backbone needs (any
+# interpreter with PyYAML can read the configuration; .venv_ornith if .venv is absent)
+if [ -n "${CAM_LIVE_PYTHON:-}" ]; then
+  PY=$CAM_LIVE_PYTHON
+else
+  BOOT=$REPO/.venv/bin/python; [ -x "$BOOT" ] || BOOT=$REPO/.venv_ornith/bin/python
+  PY=$("$BOOT" -m cam_live.runtime.defaults "${CFGOPT[@]}")
+fi
+command -v "$PY" >/dev/null || { echo "launch_live.sh: interpreter $PY not found (set CAM_LIVE_PYTHON)" >&2; exit 4; }
+echo "interpreter: $PY" >&2
 if [ "$PREFLIGHT_ONLY" = 1 ]; then
   [ $# -ge 1 ] || { sed -n '2,32p' "$0"; exit 2; }
   exec $PY -m cam_live.runtime.cli run --preflight-only --task "$(readlink -f "$1")" "${RUNOPT[@]}"
