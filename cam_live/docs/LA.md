@@ -197,7 +197,85 @@ refused x declared -0.60 +- 0.21; own gain over pi0 +0.052 (t95 0.011..0.092). O
 test is open (e = 1.0 / 0.76). `la.interactions` and per-run readings are now the defaults; the powered paired
 test (B vs Cr2, world seeds 1-5, 36 paired objectives) is running (`<LA>/chain14.sh`).
 
+**Powered B vs Cr2, world seeds 0-2** (snapshot 9, the old prior; 18 paired objectives). Each figure is the mean
+difference, Cr2 minus B (t95):
+- d_units: +2.8 (-3.9..+9.5).
+- d_quality: +0.036 (-0.021..+0.094).
+- d_expected: +0.031 (+0.003..+0.060).
+- Own gain: +0.049 (+0.026..+0.073).
+- The anytime-valid sequential test is still open (e = 0.88 / 0.76).
+
+Seeds 3-5 were not run: directive 2026-11-29d deprioritised the workshop and moved experiments to Ornith.
+
+### 4.4 World 0 on the deployed rule (snapshot 10b = snapshot 10 + d09300d8's trust.py; `<LA>/runs10`)
+
+Settings: prior pool generated, m = 1, t = 0.5 with sharpening per candidate. Cr2o is Cr2 on the old prior (flat,
+sample). There are 6 paired objectives per arm, and the decision-0 prompts are identical, except Cr2g's in
+objective 2: that difference is its digest block, the treatment itself.
+
+| arm | units | d_units / objective vs B (t95) | d_quality vs B (t95) | d_expected vs B (t95) |
+|---|---|---|---|---|
+| B | 54 | | | |
+| Cr2o (old prior) | 90 | +6.0 (-4.3..+16.3) | +0.060 (-0.029..+0.149) | +0.034 (-0.021..+0.088) |
+| Cr2 (fresh) | 119 | +10.8 (+1.5..+20.1) | +0.127 (+0.072..+0.181) | +0.099 (+0.035..+0.164) |
+| Cwr2 (experienced) | 140 | +14.3 (+3.3..+25.4) | +0.130 (+0.047..+0.213) | +0.146 (+0.099..+0.193) |
+| Cwh (experienced head, fresh adapters) | 147 | +15.5 (+7.1..+23.9) | +0.140 (+0.072..+0.208) | +0.152 (+0.083..+0.220) |
+| Cr2g (digest) | 124 | +11.7 (+2.0..+21.4) | +0.114 (+0.024..+0.204) | +0.111 (+0.032..+0.191) |
+
+Contrasts (d_units / d_quality / d_expected):
+- New prior vs old, Cr2 vs Cr2o: +4.8 / +0.067 / +0.066 (only d_expected excludes 0: +0.003..+0.129).
+- Experienced vs fresh, Cwr2 vs Cr2: +3.5 / +0.003 / +0.047. Nothing excludes 0.
+- Experienced head vs fresh, Cwh vs Cr2: +4.7 / +0.013 / +0.052 (only d_expected excludes 0: +0.009..+0.096).
+- Digest vs none, Cr2g vs Cr2: +0.8 / -0.013 / +0.012. No effect.
+
+This is the first paired, realised competence gain of the learned rule over B with intervals excluding zero. It is
+one world seed: it confirms the replay of §2.7, but it is not proof. Under the new prior the learned value changed
+the argmax in 6-12 of 15 decisions per objective; under the old prior it changed it in 0-5.
+
+### 4.5 Slow-step guard: legacy vs calibrated (EU 194ed57a; snapshot 11 = 931ef838; world 0, seed 0)
+
+The two arms are Cr2sl (`credit.learner.slow_guard_rule=legacy`) and Cr2sc (`calibrated`). The pair check passed.
+
+**Acceptance.**
+- Each arm took 3 slow adapter steps, and both rules applied all of them, with no vetoes. The rule never changed a
+  decision.
+- The legacy 0.01 absolute cap on bridge grounding was below 2 paired SE in all 3 of its steps.
+- The closest legacy call was a consequence step: a rise of 5.8e-4 against a tolerance of 7.3e-4 (1.6 SE). The
+  calibrated rule's smallest margin was 4.6e-4.
+
+**Measurement noise** (paired SE / held-out loss, 5-8 validation chunks):
+
+| provider | median | max |
+|---|---|---|
+| bridge grounding | 7.6e-4 | 1.2e-3 |
+| consequence | 8.9e-4 | 3.1e-3 |
+| world model | 3.0e-4 | 4.4e-4 |
+| fast prior | 1.3e-4 | 1.8e-4 |
+| content | ~1e-8 | |
+
+The largest change any step made was 2.5e-3 of its loss.
+
+**Retention and interference.** The final adapters were scored by EU's `eu_interf_score.py` on Qwen3-4B, in two
+holds of 13 min or less. Scores are KL(base || adapters):
+- 24 captured world-0 prompts: 0.009 (calibrated) vs 0.016 (legacy). The argmax changed in at most 4 %, and the
+  expected HMX quality of pi0 was 0.113 / 0.114 vs 0.120 for base.
+- 41 other-family prompts: 0.005-0.012 (calibrated) and 0.001-0.037 (legacy, largest on WEBFACT).
+- The adapters barely move the prior, under either rule.
+
+**Realised outcome.** Units were 120 (legacy) vs 89 (calibrated): d_units -5.2 / objective (-24..+14), d_quality
+-0.043 (-0.168..+0.082). The guard made identical decisions in both arms, so this is in effect an A/A pair. It
+measures run-to-run divergence (sampling paths, wall-clock learning budgets under a shared GPU), and it shows that
+one-seed pairs carry about +-19 units / objective of noise.
+
+Records are in `runs/cam_live/eu/guard_la/` (score_w0.json, score_other.json, report_*.md, scan.json). The 1.38 GB
+checkpoints are likely to stay unbacked; the conclusions above are what remains of them.
+
 ## 5. Next
+
+* Directive 2026-11-29d: learning-to-action research continues on Ornith in new workstreams.
+  - The deployed rule is generated / m = 1 / t = 0.5 / class-level sharpening.
+  - The live-run question is in §2.7: what Ornith writes, e.g. "sandbox has no network", is a generation problem.
+    BB's `agent.proposer_tool_reach` targets it.
 
 * Experienced consequence head (EU's checkpoint, weights only, LL's `init_from`): C-experienced vs C-fresh vs
   C-experienced with learning off, paired (`<LA>/chain7.sh`).
