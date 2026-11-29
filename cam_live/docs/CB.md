@@ -864,3 +864,21 @@ stores `.../agent/learner/experience.sqlite`), runtime checkpoints pruned.
   93051264; arm C, fresh, WEBFACT:0 only): achieved in 7 decisions, every executed action Ornith's own call (7 / 7,
   no walker candidate, no no-op; executed probability of the chosen call 0.41-0.98), **32 s per decision** without
   waits for the GPU (224 s wall for 7 decisions incl. learning) - about 110 decisions per hour uncontended.
+
+### 10.11 Qwen3-4B B' pairs on the current staging (format and information; code 1a2cbec0, seed 0, paired)
+
+| objective | BB0 (CAM format, default) | BBN (native format) | BBT (CAM format + page text 1500 + newest read 4000 + bookkeeping out) |
+|---|---|---|---|
+| MECH:7 | 0 (executable 0.62, 0 repeats) | 0 (0.62, 1) | 0 (0.62, 0) |
+| CU:record_item | 3.0 (0.38, 2) | 3.0 (0.75, 0) | 3.0 (0.12, 4) |
+| SW:rle | achieved in 1 | achieved in 1 | 0.88 in 8 (3 repeats) |
+| WEBFACT:0 | 0 (0.62, 1) | 0 (0.62, 0) | 0 (0.62, 1) |
+| PLANDOC:staging | 0 (1.0, 3) | 0 (1.0, 1) | 0 (0.92, 6) |
+| achieved / identical repeats | 1 / 5, 6 | 1 / 5, 2 | 0 / 5, 14 |
+
+* The information settings help Ornith (real-web research grounded 1/4 -> 3/4) and hurt Qwen3-4B here (SW lost,
+  repeats 6 -> 14): they stay in `configs/ornith_live.yaml`, not in the Qwen3-4B default. The native format is
+  neutral in outcomes for Qwen3-4B and better in process (repeats 6 -> 2, CU executable 0.38 -> 0.75); one seed.
+* Pairing: identical at decision 0 except where the previous objective leaks into the next - observation ids (CU:
+  the computer's id stream depends on MECH's trajectory) and the executors' bookkeeping lines that the digest's
+  recent observations carry across the objective boundary (SW, BB0 vs BBN; identical with `[metric]` stripped).
