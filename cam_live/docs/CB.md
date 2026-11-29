@@ -914,3 +914,17 @@ destinations in this run: ..."; nothing for tools that address nothing outside. 
 words, the flag reaches the kept prompt.
 * NBN (Nanbeige4.2-3B arm A on the staging families) was cancelled before completion (coordinator: Ornith is the
   chosen backbone, Nanbeige's arm-A numbers change no decision, the GPU turns go to live attempt 5) - not run.
+* Offline A/B on the rebuilt prompts (Ornith, its thinking 512, the card's sampling, 6 samples per cell; one lease,
+  647 s; `docs/evidence/CB/scripts/bb_reach_gen.py` -> `runs/cam_live/cb/bb/reach_gen.json`): first calls that
+  are browser navigation with a web URL - decision 12: 3 / 6 without reach, 4 / 6 with; decision 17: 1 / 6
+  without, 0 / 6 with; 4 / 12 either way - no effect measurable at this size. The reach texts are statements of
+  addresses and hosts only (no advice word; tested).
+* What the run's own records show (`generation.raw`, 4 samples per decision): Ornith did propose browsing - at
+  decision 11 two of four samples were browser.navigate (a web search, DuckDuckGo; one began "Let me test the
+  browser's network access"), at decision 12 two of four (a search, a Wikipedia article), later 19, 25, 26 one each.
+  The pooled prior gave the browser.navigate class the largest mass (0.48 / 0.55), but split over two candidates
+  with different URLs, and the executed distribution (pi0^(1/0.5), per candidate) still left 0.44 / 0.39 to the
+  other classes: decision 11 executed discord.get_guild_stats (p 0.14), decision 12 a note "Constraints confirmed:
+  Sandbox network: NO network ... cannot browse" (p 0.19) - which then stood in OWN RECORDS. So the binding failure
+  was selection by sampling against the generator's majority class (sharpening per candidate, not per operation
+  class), with the missing reach statement as the cause of the minority belief; reported to LA.
