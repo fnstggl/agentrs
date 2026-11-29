@@ -219,7 +219,11 @@ scored before training on it; `evidence/EU/online.json`, seed 0):
 A fresh head learns within the run at 4-8 steps per decision (second half 0.79-0.90); an experienced head with
 retention replay beats the best heuristic on attempt 4 prequentially (0.87 vs op_last 0.84) and keeps what it knew
 (0.90-0.95 on the earlier runs' held-out records), while the same refresh without retention forgets (0.50-0.93).
-Recommended: `refresh_steps: 4, refresh_lr: 1e-3, refresh_retain: 0.5` (or 1 step at 2e-4, retain 0.5). Implemented:
+Recommended: `refresh_steps: 4, refresh_lr: 1e-3, refresh_retain: 0.5` (or 1 step at 2e-4, retain 0.5). The same
+study on the workshop (held-out run la_runs6_stalled_C_s0; experienced = 70 % of 4 other workshop runs;
+`evidence/EU/online_workshop.json`): fresh head without learning 0.36, fresh + refresh 0.68 (second half 0.78);
+experienced without in-run learning 0.86; experienced + refresh + retention **0.90** (0.92), earlier runs 0.88 (before
+0.87); result.new 0.90-0.97. Implemented:
 `ConsequenceRefresher` (section consequence `refresh_steps`, off): after every executed decision, head-only steps on the
 newest record + recent records of the objective + a retention share of other objectives, with a revert guard on the
 learner's validation split (`agent.py:_consequence_refresh`).
