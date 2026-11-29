@@ -290,3 +290,28 @@ Notes CAM wrote by then (its own records):
 - a resource request (publishing platforms, transparent accounts, confirmation of web research);
 - the belief, which is wrong, that it "cannot browse the internet": the prompt never stated browser reach (BB
   e9c321bd, flag `agent.proposer_tool_reach`).
+
+### 2026-11-29 ~17:12 UTC — live attempt 5 stopped; attempt 6 warm-started from it
+
+The symlink repair at 15:21 did not reach the running browser service. It had resolved its browser path when it
+started, so CAM's second `browser.navigate` (15:41) failed the same way. CAM concluded "NO internet access, EVER".
+It then worked only inside Discord:
+- cleaned up 10 duplicate channels;
+- renamed the remaining channels for a focus and deep-work niche;
+- left the server description on a makers-and-builders niche;
+- lowered verification from 4 to 2.
+
+M stopped the run at 17:11 (`cam-live stop`; learner checkpointed, `ckpt_00000064`). By then: 58 decisions, 41
+external actions, 0 operator requests or responses, no money spent.
+
+Acquired intelligence had no influence: KL ≤ 5.3e-6 nats against a 0.1 budget, no argmax change, and
+`membership.confirmed` never validated. Q varied across candidates by only about 1e-4. In live runs the binding
+limit is the learned signal's magnitude for the one objective measure, not only the KL cap.
+
+Evidence: `docs/evidence/live/planning_20261129/` (plan report md + json.gz, README).
+
+Attempt 6 (`discord-100-planning-20261129T171241Z`):
+- snapshot of `2865f198`, `configs/ornith_live6.yaml`;
+- tool reach on, class sharpening;
+- browser Chromium verified for cambrowser under `.venv_ornith` before the launch;
+- lifetime warm start from `ckpt_00000064`, 7-hour authorization window; the task's 6-hour limit governs.

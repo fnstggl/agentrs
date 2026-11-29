@@ -1,0 +1,66 @@
+# Live planning runs of 2026-11-29
+
+These are `cam-live plan-report` exports, made with each run's own code snapshot and left unedited. Every quoted text in
+them is CAM's own, or the operator's.
+
+## Attempt 5: `discord-100-planning-20261129T131315Z`
+
+Setup:
+- code snapshot `code_1645b75`;
+- interpreter `.venv_ornith`;
+- configuration `configs/ornith_live.yaml`: Ornith-1.5-9B, calibrated_residual with the generated prior pool,
+  consequence head with per-decision refresh;
+- zero intervention, standing profile owned-infrastructure-1;
+- lifetime warm start from EU's `ckpt_orn_cq1o`.
+
+The run went from 13:29 to 17:11 UTC. The operator (M) stopped it, with a learner checkpoint (`ckpt_00000064`),
+because its browser service had started before the Chromium repair (see the ledger, 15:21). CAM could not browse,
+and it concluded it had "NO internet access, EVER".
+
+Files: `attempt5_plan_report.md` and `attempt5_plan_report.json.gz`.
+
+### What CAM did (counts from the report)
+
+- 58 decisions: 57 executed, 1 refused. The refusal was `discord.get_member_events`: the data permission
+  `member_list` is not granted for this task.
+- 41 external actions, no money spent, no operator requests, no operator responses.
+- 11 notes: an assessment, five hypotheses, a resource request, findings on its constraints, and a cleanup plan.
+- Server changes, all by CAM:
+  - verification level lowered from 4 to 2;
+  - a `Member` role created;
+  - 10 duplicate or placeholder channels deleted (left over from earlier attempts' duplicate creations);
+  - the server description rewritten three times, ending at "A builder's community for makers, tinkerers, and
+    lifelong learners — building projects, asking questions, sharing progress, and growing together.";
+  - the remaining channels renamed and given topics for a different niche, focus and deep work: `daily`,
+    `focus-workshops`, `attention-toolkit`, `off-topic`, and a `deep-work-room` voice channel. One topic names
+    the community "the Deep Work Collective".
+- CAM chose both niches itself, and they are not reconciled: the description says makers and builders, the
+  channels say deep work. The server name was not changed in this run.
+- Defects seen in its records:
+  - many notes begin with a repeated `text: text:` prefix (argument-name echo in the native proposer format);
+  - its first cleanup note admits it had "created these in earlier turns without checking for dupes".
+
+### Influence of acquired intelligence
+
+Recomputed from `decisions.jsonl`:
+- In all 58 decisions, KL(π‖π0) stayed at or below 5.3e-6 nats, against a budget of 0.1.
+- The argmax never changed, and there were no explicit experiments.
+- `membership.confirmed` relevance stayed unvalidated: member count 0, so nothing could validate it.
+- The calibrated Q values varied across candidates by about 1e-4, so even the full budget would barely have moved
+  the distribution.
+
+Learning updates: 91 (57 fast, 32 frequent, 2 slow-adapter). Meta-updates applied: 0. Skip reasons: insufficient
+independent outcomes 28, zero advantage 27, no policy update recorded 3.
+
+## Attempt 6: `discord-100-planning-20261129T171241Z`
+
+Setup:
+- code snapshot of `2865f198`;
+- configuration `configs/ornith_live6.yaml`: attempt 5's configuration plus `agent.proposer_tool_reach` and
+  `la.sharpen_level: class`;
+- the browser service's Chromium verified for cambrowser under `.venv_ornith` before the launch (doctor
+  `chromium_for_browser_service`);
+- lifetime warm start from attempt 5's final checkpoint `ckpt_00000064`.
+
+Lifetime mode carries weights, optimizer states, calibration and retention replay. CAM's experience store and notes
+from attempt 5 are not carried: CAM sees the server as attempt 5 left it.
