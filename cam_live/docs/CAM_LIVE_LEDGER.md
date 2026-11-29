@@ -324,3 +324,23 @@ Counterfactual on attempt 5's recorded selection fields, CPU, from `decisions.js
   CAM's learned value of its candidates for the one live objective measure is nearly flat.
 - The signals that do vary by candidate are the consequence head's predictions, `cq_p_new` and `cq_p_ok`, which
   would flag duplicate creations and refusals. They enter Q only once validated against achievement.
+
+### 2026-11-29 ~18:30 UTC — directive 2026-11-29d: continual intelligence acquisition
+
+Directive saved verbatim: `docs/amendments/2026-11-29d_continual_intelligence_acquisition.md`. Workstreams started
+by M:
+- **XA**: diagnoses the experience-to-action pipeline. Read-only on code; full-size Ornith, with action-free,
+  history-free, shuffled-history, untrained and trained controls; an evaluation-only oracle in a controlled
+  environment. First diagnosis due 22:30.
+- **LC**: builds the smallest intervention that closes the complete learning cycle (§9) on full-size Ornith:
+  updates enabled vs disabled, core vs heads, weights-only transfer vs fresh. Candidate mechanisms are
+  long-horizon goal-conditioned value, hindsight relabelling to verified outcomes, and an action-conditioned
+  anti-collapse latent; XA's findings decide.
+- **OD**: makes Ornith the default backbone (configs, launcher interpreter, docs; Qwen3-4B kept as its own config).
+- **BK**: backs up the remaining non-reproducible learning state and records, then live attempt 6's final state,
+  before the rental ends at 03:00; writes `UNBACKED.md`.
+
+LA was told to finish the adapter-guard pair, drop the workshop replication seeds 3-5 (the directive deprioritises
+workshop optimisation and asks for full-size Ornith), then hand off.
+
+Live attempt 6 continues uninterrupted.
