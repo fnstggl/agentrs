@@ -884,10 +884,17 @@ class ValueModel:
             L = torch.linalg.cholesky(cv + 1e-12 * torch.eye(len(names), dtype=torch.float64))
             g = torch.Generator().manual_seed((rng or random).randrange(1 << 30))
             draw = mu + L @ torch.randn(len(names), generator=g, dtype=torch.float64)
-            return {f: float(v) for f, v in zip(names, draw)}
+            out = {f: float(v) for f, v in zip(names, draw)}
+            for f in self.declared:                       # a declared family not yet in any observation: its prior
+                if f not in out:
+                    out[f] = (rng or random).gauss(1.0, 0.5)
+            return out
         rel = self.relevance()
-        return {f: float(mean[j + 1]) for j, f in enumerate(names)
-                if f in self.declared or rel.get(f, {}).get("status", "").startswith("validated")}
+        out = {f: float(mean[j + 1]) for j, f in enumerate(names)
+               if f in self.declared or rel.get(f, {}).get("status", "").startswith("validated")}
+        for f in self.declared:                           # a declared family not yet in any observation: prior mean
+            out.setdefault(f, 1.0)
+        return out
 
     def param_var(self, x: Mapping[str, float], keep: Iterable[str]) -> float:
         """Posterior variance of sum_f w_f x_f over the families in ``keep`` (parameter uncertainty of Q)."""
@@ -1219,6 +1226,8 @@ class EarnedTrust:
                     continue                              # a declared family the verifier contradicts
                 lvl = is_level(f)
                 tgt = self.cal.target(f, level=lvl)
+                if declared:
+                    self.value.note_family(f, True, 0.0)  # known as goal-relevant from its first prediction
                 if tgt is None:
                     continue                              # no outcome of the family observed yet: nothing known
                 r_raw, r_cal = self.cal.reliabilities(f, op, regions[i])
@@ -1385,7 +1394,10 @@ class EarnedTrust:
                 self.raw.update(xx)
         if st["goal_pids"] or self.value.declared:
             self.scale.add(y)
-        observed = all(pid in st["values"] for pid in st["goal_pids"])
+        # the goal signal is known when the decision has no goal-relevant outcome (an action without an attributed
+        # outcome contributes 0) or when at least one of its goal-relevant outcomes was observed (an unobservable one,
+        # e.g. the objective metric the verifier reads only at its audits, is unknown, not 0)
+        observed = (not st["goal_pids"]) or any(pid in st["values"] for pid in st["goal_pids"])
         if self.value.declared and observed:             # a goal signal exists and this decision's is known: Q learns
             real: Dict[str, float] = {}
             for pid, v in st["values"].items():

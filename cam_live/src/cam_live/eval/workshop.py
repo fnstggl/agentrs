@@ -498,6 +498,9 @@ def cmd_run(a: argparse.Namespace) -> int:
         lease.acquire()
     try:
         agent = build_arm(a.base, cfg, os.path.join(run_dir, "agent"), clock)
+        if a.init_from:                                   # LL's warm start: acquired weights (or the lifetime)
+            res["init_from"] = {"path": a.init_from, "mode": a.init_mode,
+                                "report": agent.init_from(a.init_from, a.init_mode)}
         res["agent_settings"] = {k: getattr(agent.settings, k) for k in ("selection_rule", "learning", "novelty",
                                                                          "experiment_rate", "proposer_k")}
         res["la_config"] = dict(vars(agent.decider.la.cfg))
@@ -530,6 +533,13 @@ def cmd_run(a: argparse.Namespace) -> int:
             print(json.dumps({"objective": oid, "units": w["units"], "mean_quality": round(w["mean_quality"], 3),
                               "runs": w["n_runs"], "jams": w["jams"], "error": r.get("error"),
                               "spd": r.get("seconds_per_decision")}), flush=True)
+        if a.save:
+            try:
+                ck = os.path.join(run_dir, "agent_checkpoint")
+                agent.save(ck)
+                res["saved"] = ck
+            except Exception as e:  # noqa: BLE001 — recorded
+                res["save_error"] = f"{type(e).__name__}: {e}"
         with contextlib.suppress(Exception):
             agent.close()
     finally:
@@ -729,6 +739,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     r.add_argument("--root", required=True)
     r.add_argument("--out", required=True)
     r.add_argument("--set", action="append", default=[])
+    r.add_argument("--save", action="store_true", help="save the agent's checkpoint at the end")
+    r.add_argument("--init-from", default="", help="warm start (CamLiveAgent.init_from) from this checkpoint")
+    r.add_argument("--init-mode", default="weights", choices=("weights", "lifetime"))
     r.add_argument("--cpu", action="store_true")
     r.add_argument("--threads", type=int, default=4)
     r.add_argument("--objective-s", type=float, default=3600.0)

@@ -437,3 +437,35 @@ def test_tests_apply_increments_in_decision_order():
     la.pending["d0"] = first
     la.refresh(reg)
     assert [h["decision_id"] for h in la.history] == ["d0", "d1", "d2"]
+
+
+def test_a_declared_family_keeps_its_prior_weight_before_it_appears_in_an_observation():
+    vm = T.ValueModel()
+    vm.note_family("level", True, 0.0)
+    for k in range(5):                                    # decisions without the attributed family (e.g. reads)
+        vm.add({"level": 0.0}, {}, 0.0)
+    vm.note_family("units.{action}", True, 0.0)
+    assert vm.coefficients()["units.{action}"] == 1.0
+    assert "units.{action}" in vm.coefficients(sample=True, rng=random.Random(0))
+
+
+def test_unobservable_level_outcome_does_not_hide_the_observed_attributed_one():
+    la = T.EarnedTrust(T.TrustConfig())
+    ev = _ev("run", {"k": 1}, [(True, 3.0, 0.5)], 0.0)
+    # a second declared goal prediction of the objective metric's level (no action placeholder)
+    lvl = SimpleNamespace(prediction_id="p_level", query=OutcomeQuery(query_id="ql", kind="count", horizon_s=0.0,
+                                                                     issued_at=0.0, goal_relevant=True,
+                                                                     metric="total"),
+                          dist=SimpleNamespace(family="neg_binomial", mean=10.0, epistemic_std=1.0), action_id="x")
+    ev.predictions.append(lvl)
+    p, info = la.decide([ev], [0.0], [True])
+    la.note("d", 0, p, [ev], info)
+
+    class Reg:
+        def get(self, pid):
+            if pid == "p_level":
+                return SimpleNamespace(resolved_at=1.0, resolved_value=None, resolved_status="unobservable", nll=None)
+            return SimpleNamespace(resolved_at=1.0, resolved_value=4.0, resolved_status="observed", nll=1.5)
+    la.refresh(Reg())
+    assert la.history and la.history[-1]["y"] == 4.0
+    assert len(la.value.val) == 1                          # the decision taught Q (the level part unknown, not 0)
