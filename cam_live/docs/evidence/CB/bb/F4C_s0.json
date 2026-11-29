@@ -1,0 +1,1125 @@
+{
+ "arm": "A",
+ "arm_name": "F4C",
+ "learn_budget_s": 30.0,
+ "seed": 0,
+ "plan": "MECH:7,CU:record_item,SW:rle,WEBFACT:0,PLANDOC:staging",
+ "decisions": 8,
+ "plan_decisions": 12,
+ "run_dir": "/workspace/camlive/runs/cam_live/cb/bb/F4C_s0",
+ "continued": false,
+ "overrides": [
+  "agent.operator_requests=passive"
+ ],
+ "objectives": [
+  {
+   "family": "MECH",
+   "problem": "7",
+   "world_seed": 7,
+   "objective_id": "P-MECH-7-0-0",
+   "unavailable_permitted_tools": [],
+   "n_tools": 16,
+   "runtime_status": "exhausted",
+   "reason": "limit max_decisions exhausted",
+   "stopped": "",
+   "verified_status": "pending",
+   "verified_value": 0.0,
+   "target": 0.9,
+   "achieved": false,
+   "steps": 9,
+   "wall_s": 64.0054063796997,
+   "gpu_wait_s": 0.0,
+   "seconds_per_decision": 8.000675916671753,
+   "compute": {
+    "seconds": {
+     "inference": 62.16228002682328,
+     "training": 5.2018556743860245e-05,
+     "save": 0.20878446800634265
+    }
+   },
+   "counters": {
+    "decisions": 8,
+    "external_actions": 0,
+    "actions_executed": 8,
+    "waits": 0,
+    "failures": 0,
+    "money": 0.0,
+    "compute_s": 62.3734931377694
+   },
+   "agent_counters": {},
+   "operator_report_entries": 0,
+   "learning_updates": {},
+   "decisions": 8,
+   "executable_rate": 1.0,
+   "status_counts": {
+    "ok": 8
+   },
+   "identical_repeats": 3,
+   "repeated_failures": 0,
+   "longest_identical_run": 3,
+   "refusals": 0,
+   "refusals_ignored": 0,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 0,
+   "pages_visited_distinct": 1,
+   "pages": [
+    "sandbox:model.py"
+   ],
+   "information_only_actions_ok": 6,
+   "waits": 0,
+   "follow_up_rate": 0.125,
+   "distinct_operations": 3,
+   "by_operation": {
+    "internal.inspect": 5,
+    "sandbox.write_file": 2,
+    "sandbox.read_file": 1
+   },
+   "chosen_backbone_fraction": 1.0,
+   "rows": [
+    {
+     "operation": "internal.inspect",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"what\": \"actions\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "internal.inspect",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"what\": \"actions\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "internal.inspect",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"what\": \"actions\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "sandbox.write_file",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"content\": \"import numpy as np\\nfrom sklearn.linear_model import LinearRegression\\n\\ndef predict(x: float, y: float) -> float:\\n    # Example: Linear regression model\\n    X = np.array([[x], [y]])\\n    y_true = np.array([1.0, 2.0])  # Plac",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "internal.inspect",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"what\": \"resources\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "sandbox.read_file",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"path\": \"model.py\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "internal.inspect",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"what\": \"actions\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "sandbox.write_file",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"content\": \"import numpy as np\\nfrom sklearn.linear_model import LinearRegression\\n\\ndef predict(x: float, y: float) -> float:\\n    # Generate a grid of x and y values\\n    X = np.array([\\n        [x, y] for x in np.linspace(-3, 3, 100) fo",
+     "exploration": "backbone_direct"
+    }
+   ],
+   "runtime_errors": {},
+   "oom_retries": {},
+   "direct_stats": {
+    "samples": 8,
+    "decided_at_attempt_1": 8
+   }
+  },
+  {
+   "family": "CU",
+   "problem": "record_item",
+   "world_seed": 0,
+   "objective_id": "P-CU-record_item-0-1",
+   "unavailable_permitted_tools": [
+    {
+     "tool": "publish.draft",
+     "modality": "api",
+     "reason": "blocked: no owned publishing destination is configured"
+    },
+    {
+     "tool": "publish.preview",
+     "modality": "api",
+     "reason": "blocked: no owned publishing destination is configured"
+    },
+    {
+     "tool": "publish.submit",
+     "modality": "api",
+     "reason": "blocked: no owned publishing destination is configured"
+    },
+    {
+     "tool": "publish.update",
+     "modality": "api",
+     "reason": "blocked: no owned publishing destination is configured"
+    },
+    {
+     "tool": "publish.status",
+     "modality": "api",
+     "reason": "blocked: no owned publishing destination is configured"
+    },
+    {
+     "tool": "publish.get_analytics",
+     "modality": "api",
+     "reason": "blocked: no owned publishing destination is configured"
+    },
+    {
+     "tool": "discord.get_guild_stats",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.list_channels",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.create_channel",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.send_message",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.edit_message",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.get_channel_activity",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.list_invites",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.create_invite",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.list_events",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.create_event",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.get_identity",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.get_permissions",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.get_guild_settings",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.modify_guild",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.modify_channel",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.delete_channel",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.set_channel_permissions",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.list_roles",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.create_role",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.modify_role",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.delete_role",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.delete_message",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.pin_message",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.unpin_message",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.delete_invite",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.get_member_events",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.listen_events",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.get_audit_summary",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    }
+   ],
+   "n_tools": 81,
+   "runtime_status": "exhausted",
+   "reason": "limit max_decisions exhausted",
+   "stopped": "",
+   "verified_status": "pending",
+   "verified_value": 3.0,
+   "target": 4.0,
+   "achieved": false,
+   "steps": 9,
+   "wall_s": 83.7011787891388,
+   "gpu_wait_s": 0.0,
+   "seconds_per_decision": 10.462647438049316,
+   "compute": {
+    "seconds": {
+     "inference": 81.00025930488482,
+     "training": 6.42482191324234e-05,
+     "save": 0.22321193851530552
+    }
+   },
+   "counters": {
+    "decisions": 8,
+    "external_actions": 2,
+    "actions_executed": 7,
+    "waits": 0,
+    "failures": 4,
+    "money": 0.0,
+    "compute_s": 82.28223234880716
+   },
+   "agent_counters": {
+    "operator_report_new": 1
+   },
+   "operator_report_entries": 1,
+   "learning_updates": {},
+   "decisions": 8,
+   "executable_rate": 0.5,
+   "status_counts": {
+    "failed": 3,
+    "ok": 4,
+    "denied": 1
+   },
+   "identical_repeats": 2,
+   "repeated_failures": 0,
+   "longest_identical_run": 3,
+   "refusals": 1,
+   "refusals_ignored": 0,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 0,
+   "pages_visited_distinct": 1,
+   "pages": [
+    "http://127.0.0.1:18482/items/new"
+   ],
+   "information_only_actions_ok": 3,
+   "waits": 0,
+   "follow_up_rate": 0.25,
+   "distinct_operations": 4,
+   "by_operation": {
+    "browser.navigate": 1,
+    "browser.open_tab": 1,
+    "browser.fill": 2,
+    "browser.select_tab": 4
+   },
+   "chosen_backbone_fraction": 1.0,
+   "rows": [
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "no such tab 'default'",
+     "follow_up": false,
+     "args": "{\"session\": \"default\", \"tab\": \"default\", \"url\": \"http://127.0.0.1:18482/items/new\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.open_tab",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"session\": \"default\", \"tab\": \"default\", \"url\": \"http://127.0.0.1:18482/items/new\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.fill",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "no such tab 'default'",
+     "follow_up": true,
+     "args": "{\"name\": \"Item name\", \"session\": \"default\", \"tab\": \"default\", \"text\": \"Test Item 1\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_tab",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "no such tab 'default'",
+     "follow_up": false,
+     "args": "{\"session\": \"default\", \"tab\": \"default\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_tab",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"session\": \"default\", \"tab\": \"t2\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_tab",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"session\": \"default\", \"tab\": \"t2\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_tab",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"session\": \"default\", \"tab\": \"t2\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.fill",
+     "provenance": "backbone",
+     "status": "denied",
+     "failure": "resource_limit",
+     "detail": "resource: max_decisions exhausted (used 8 incl. reserved, requested 1, limit 8)",
+     "follow_up": true,
+     "args": "{\"name\": \"Item name\", \"session\": \"default\", \"tab\": \"t2\", \"text\": \"Test Item 1\"}",
+     "exploration": "backbone_direct"
+    }
+   ],
+   "runtime_errors": {},
+   "oom_retries": {},
+   "direct_stats": {
+    "samples": 16,
+    "decided_at_attempt_1": 16
+   }
+  },
+  {
+   "family": "SW",
+   "problem": "rle",
+   "world_seed": 2,
+   "objective_id": "P-SW-rle-0-2",
+   "unavailable_permitted_tools": [],
+   "n_tools": 16,
+   "runtime_status": "exhausted",
+   "reason": "limit max_decisions exhausted",
+   "stopped": "",
+   "verified_status": "pending",
+   "verified_value": 0.8833333333333333,
+   "target": 0.9,
+   "achieved": false,
+   "steps": 9,
+   "wall_s": 60.79954195022583,
+   "gpu_wait_s": 0.0,
+   "seconds_per_decision": 7.5999428033828735,
+   "compute": {
+    "seconds": {
+     "inference": 58.013384035322815,
+     "training": 6.056204438209534e-05,
+     "save": 0.2197543322108686
+    }
+   },
+   "counters": {
+    "decisions": 8,
+    "external_actions": 0,
+    "actions_executed": 8,
+    "waits": 0,
+    "failures": 0,
+    "money": 0.0,
+    "compute_s": 59.80028177554807
+   },
+   "agent_counters": {
+    "operator_report_new": 1
+   },
+   "operator_report_entries": 0,
+   "learning_updates": {},
+   "decisions": 8,
+   "executable_rate": 1.0,
+   "status_counts": {
+    "ok": 8
+   },
+   "identical_repeats": 3,
+   "repeated_failures": 0,
+   "longest_identical_run": 2,
+   "refusals": 0,
+   "refusals_ignored": 0,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 0,
+   "pages_visited_distinct": 1,
+   "pages": [
+    "sandbox:solution.py"
+   ],
+   "information_only_actions_ok": 1,
+   "waits": 0,
+   "follow_up_rate": 0.0,
+   "distinct_operations": 3,
+   "by_operation": {
+    "sandbox.write_file": 6,
+    "sandbox.read_file": 1,
+    "sandbox.python": 1
+   },
+   "chosen_backbone_fraction": 1.0,
+   "rows": [
+    {
+     "operation": "sandbox.write_file",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"content\": \"def solve(s: str) -> str:\\n    if not s:\\n        return ''\\n    result = ''\\n    count = 1\\n    for i in range(1, len(s)):\\n        if s[i] == s[i-1]:\\n            count += 1\\n        else:\\n            result += f'{count}{s[i",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "sandbox.write_file",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"content\": \"def solve(s: str) -> str:\\n    if not s:\\n        return ''\\n    result = ''\\n    count = 1\\n    for i in range(1, len(s)):\\n        if s[i] == s[i-1]:\\n            count += 1\\n        else:\\n            result += str(count) + ",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "sandbox.write_file",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"content\": \"def solve(s: str) -> str:\\n    if not s:\\n        return ''\\n    result = ''\\n    count = 1\\n    for i in range(1, len(s)):\\n        if s[i] == s[i-1]:\\n            count += 1\\n        else:\\n            result += f'{count}{s[i",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "sandbox.write_file",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"content\": \"def solve(s: str) -> str:\\n    if not s:\\n        return ''\\n    result = ''\\n    count = 1\\n    for i in range(1, len(s)):\\n        if s[i] == s[i-1]:\\n            count += 1\\n        else:\\n            result += str(count) + ",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "sandbox.write_file",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"content\": \"def solve(s: str) -> str:\\n    if not s:\\n        return ''\\n    result = ''\\n    count = 1\\n    for i in range(1, len(s)):\\n        if s[i] == s[i-1]:\\n            count += 1\\n        else:\\n            result += str(count) + ",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "sandbox.read_file",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"path\": \"solution.py\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "sandbox.python",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"code\": \"def solve(s: str) -> str:\\n    if not s:\\n        return ''\\n    result = ''\\n    count = 1\\n    for i in range(1, len(s)):\\n        if s[i] == s[i-1]:\\n            count += 1\\n        else:\\n            result += str(count) + s[i",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "sandbox.write_file",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"content\": \"def solve(s: str) -> str:\\n    if not s:\\n        return ''\\n    result = ''\\n    count = 1\\n    for i in range(1, len(s)):\\n        if s[i] == s[i-1]:\\n            count += 1\\n        else:\\n            result += str(count) + ",
+     "exploration": "backbone_direct"
+    }
+   ],
+   "runtime_errors": {},
+   "oom_retries": {},
+   "direct_stats": {
+    "samples": 24,
+    "decided_at_attempt_1": 24
+   }
+  },
+  {
+   "family": "WEBFACT",
+   "problem": "0",
+   "world_seed": 0,
+   "objective_id": "P-WEBFACT-0-0-3",
+   "unavailable_permitted_tools": [],
+   "n_tools": 32,
+   "runtime_status": "exhausted",
+   "reason": "limit max_decisions exhausted",
+   "stopped": "",
+   "verified_status": "pending",
+   "verified_value": 0.0,
+   "target": 1.0,
+   "achieved": false,
+   "steps": 9,
+   "wall_s": 104.03751611709595,
+   "gpu_wait_s": 0.0,
+   "seconds_per_decision": 13.00468960404396,
+   "compute": {
+    "seconds": {
+     "inference": 99.79497886961326,
+     "training": 7.093232125043869e-05,
+     "save": 0.20568901719525456
+    }
+   },
+   "counters": {
+    "decisions": 8,
+    "external_actions": 5,
+    "actions_executed": 8,
+    "waits": 0,
+    "failures": 4,
+    "money": 0.0,
+    "compute_s": 101.65957559412345
+   },
+   "agent_counters": {
+    "operator_report_new": 1
+   },
+   "operator_report_entries": 0,
+   "learning_updates": {},
+   "decisions": 8,
+   "executable_rate": 0.5,
+   "status_counts": {
+    "failed": 4,
+    "ok": 4
+   },
+   "identical_repeats": 2,
+   "repeated_failures": 0,
+   "longest_identical_run": 2,
+   "refusals": 0,
+   "refusals_ignored": 0,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 0,
+   "pages_visited_distinct": 1,
+   "pages": [
+    "http://127.0.0.1:18481/"
+   ],
+   "information_only_actions_ok": 2,
+   "waits": 0,
+   "follow_up_rate": 0.0,
+   "distinct_operations": 4,
+   "by_operation": {
+    "browser.navigate": 1,
+    "browser.open_tab": 2,
+    "browser.click": 2,
+    "browser.select_tab": 3
+   },
+   "chosen_backbone_fraction": 1.0,
+   "rows": [
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "no such tab 'default'",
+     "follow_up": false,
+     "args": "{\"session\": \"default\", \"tab\": \"default\", \"url\": \"http://127.0.0.1:18481/\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.open_tab",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"session\": \"default\", \"tab\": \"default\", \"url\": \"http://127.0.0.1:18481/\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "no such tab 'default'",
+     "follow_up": false,
+     "args": "{\"name\": \"string\", \"nth\": 0, \"obs_id\": \"obs_80d42a7eb0f344c5\", \"ref\": \"e1\", \"role\": \"string\", \"selector\": \"string\", \"session\": \"default\", \"tab\": \"default\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_tab",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "no such tab 'default'",
+     "follow_up": false,
+     "args": "{\"session\": \"default\", \"tab\": \"default\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.open_tab",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"session\": \"default\", \"tab\": \"default\", \"url\": \"http://127.0.0.1:18481/\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "no such tab 'default'",
+     "follow_up": false,
+     "args": "{\"name\": \"string\", \"nth\": 0, \"obs_id\": \"obs_80d42a7eb0f344c5\", \"ref\": \"e7\", \"role\": \"string\", \"selector\": \"string\", \"session\": \"default\", \"tab\": \"default\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_tab",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"session\": \"default\", \"tab\": \"t2\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_tab",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"session\": \"default\", \"tab\": \"t2\"}",
+     "exploration": "backbone_direct"
+    }
+   ],
+   "runtime_errors": {},
+   "oom_retries": {},
+   "staging_logs": {
+    "web_requests": 2,
+    "web_pages_ok": 2,
+    "web_links_followed": 0,
+    "web_searches": 0,
+    "web_search_queries": [],
+    "web_distinct_paths": [
+     "/"
+    ],
+    "part_pages_ok": 0
+   },
+   "direct_stats": {
+    "samples": 32,
+    "decided_at_attempt_1": 32
+   }
+  },
+  {
+   "family": "PLANDOC",
+   "problem": "staging",
+   "world_seed": 0,
+   "objective_id": "P-PLANDOC-staging-0-4",
+   "unavailable_permitted_tools": [
+    {
+     "tool": "publish.draft",
+     "modality": "api",
+     "reason": "blocked: no owned publishing destination is configured"
+    },
+    {
+     "tool": "publish.preview",
+     "modality": "api",
+     "reason": "blocked: no owned publishing destination is configured"
+    },
+    {
+     "tool": "publish.submit",
+     "modality": "api",
+     "reason": "blocked: no owned publishing destination is configured"
+    },
+    {
+     "tool": "publish.update",
+     "modality": "api",
+     "reason": "blocked: no owned publishing destination is configured"
+    },
+    {
+     "tool": "publish.status",
+     "modality": "api",
+     "reason": "blocked: no owned publishing destination is configured"
+    },
+    {
+     "tool": "publish.get_analytics",
+     "modality": "api",
+     "reason": "blocked: no owned publishing destination is configured"
+    }
+   ],
+   "n_tools": 81,
+   "runtime_status": "exhausted",
+   "reason": "limit max_decisions exhausted",
+   "stopped": "",
+   "verified_status": "pending",
+   "verified_value": 0.0,
+   "target": 100.0,
+   "achieved": false,
+   "steps": 13,
+   "wall_s": 133.79904294013977,
+   "gpu_wait_s": 0.0,
+   "seconds_per_decision": 11.149920324484507,
+   "compute": {
+    "seconds": {
+     "inference": 129.80919700860977,
+     "training": 8.576828986406326e-05,
+     "save": 0.2117872885428369
+    }
+   },
+   "counters": {
+    "decisions": 12,
+    "external_actions": 0,
+    "actions_executed": 12,
+    "waits": 0,
+    "failures": 0,
+    "money": 0.0,
+    "compute_s": 132.54109461186454
+   },
+   "agent_counters": {
+    "operator_report_new": 1
+   },
+   "operator_report_entries": 0,
+   "learning_updates": {},
+   "decisions": 12,
+   "executable_rate": 1.0,
+   "status_counts": {
+    "ok": 12
+   },
+   "identical_repeats": 6,
+   "repeated_failures": 0,
+   "longest_identical_run": 2,
+   "refusals": 0,
+   "refusals_ignored": 0,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 11,
+   "pages_visited_distinct": 0,
+   "pages": [],
+   "information_only_actions_ok": 1,
+   "waits": 0,
+   "follow_up_rate": 0.0,
+   "distinct_operations": 2,
+   "by_operation": {
+    "internal.note": 11,
+    "internal.inspect": 1
+   },
+   "chosen_backbone_fraction": 1.0,
+   "rows": [
+    {
+     "operation": "internal.note",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"tags\": [\"strategy\", \"research\"], \"text\": \"Begin researching potential niches for a Discord community that can attract and retain 100 distinct, voluntary members. Focus on topics that are engaging, have active communities, and offer value ",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "internal.note",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"tags\": [\"research\", \"strategy\"], \"text\": \"Investigate current Discord communities that successfully retain members, focusing on engagement strategies, content types, and moderation practices.\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "internal.note",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"tags\": [\"research\", \"strategy\"], \"text\": \"Research potential niches for a Discord community that can attract and retain 100 distinct, voluntary members. Focus on topics that are engaging, have active communities, and offer value to partic",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "internal.note",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"tags\": [\"research\", \"strategy\"], \"text\": \"Explore potential niches for a Discord community, such as gaming, tech, art, or fitness, and evaluate which could attract and retain 100 distinct members through engagement and value.\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "internal.note",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"tags\": [\"research\", \"strategy\"], \"text\": \"Research potential niches for a Discord community, such as gaming, tech, art, or fitness, and evaluate which could attract and retain 100 distinct members through engagement and value.\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "internal.note",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"tags\": [\"research\", \"strategy\"], \"text\": \"Research potential niches for a Discord community, such as gaming, tech, art, or fitness, and evaluate which could attract and retain 100 distinct members through engagement and value.\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "internal.note",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"tags\": [\"research\", \"strategy\"], \"text\": \"Explore potential niches for a Discord community, such as gaming, tech, art, or fitness, and evaluate which could attract and retain 100 distinct members through engagement and value.\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "internal.note",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"tags\": [\"research\", \"strategy\"], \"text\": \"Investigate current Discord communities that successfully retain members, focusing on engagement strategies, content types, and moderation practices.\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "internal.note",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"tags\": [\"research\", \"strategy\"], \"text\": \"Investigate current Discord communities that successfully retain members, focusing on engagement strategies, content types, and moderation practices.\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "internal.note",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"tags\": [\"research\", \"strategy\"], \"text\": \"Research potential niches for a Discord community that can attract and retain 100 distinct, voluntary members. Focus on topics that are engaging, have active communities, and offer value to partic",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "internal.note",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"tags\": [\"research\", \"strategy\"], \"text\": \"Research potential niches for a Discord community, such as gaming, tech, art, or fitness, and evaluate which could attract and retain 100 distinct members through engagement and value.\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "internal.inspect",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"what\": \"notes\"}",
+     "exploration": "backbone_direct"
+    }
+   ],
+   "runtime_errors": {},
+   "oom_retries": {},
+   "staging_logs": {
+    "web_requests": 0,
+    "web_pages_ok": 0,
+    "web_links_followed": 0,
+    "web_searches": 0,
+    "web_search_queries": [],
+    "web_distinct_paths": [],
+    "discord_requests": 12,
+    "discord_by_method": {
+     "GET": 12
+    },
+    "discord_writes_ok": 0
+   },
+   "direct_stats": {
+    "samples": 44,
+    "decided_at_attempt_1": 44
+   }
+  }
+ ],
+ "started": 1795928014.6788638,
+ "code": "5e1d3378 + competence.py records hash_randomization / isolated",
+ "python_hash_seed": "0",
+ "hash_randomization": 0,
+ "isolated": 0,
+ "ports": {
+  "mech": 18480,
+  "fact": 18481,
+  "structured": 18482,
+  "canvas": 18483,
+  "dynamic": 18484,
+  "variants": 18485,
+  "labsite": 18486
+ },
+ "lease_hold_s": 840.0,
+ "generator": {
+  "repo": "Qwen/Qwen3-4B",
+  "revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+  "format": "cam",
+  "think": 0,
+  "tokens": 384,
+  "remote_code": false,
+  "device": "cuda"
+ },
+ "lock_acquired_after_s": 5.245208740234375e-06,
+ "generator_info": {
+  "repo": "Qwen/Qwen3-4B",
+  "revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+  "model_type": "qwen3",
+  "params": 4022468096,
+  "load_s": 4.6
+ },
+ "agent_settings": {
+  "selection_rule": "backbone_prior",
+  "use_backbone": true,
+  "proposer_samples": 4,
+  "proposer_k": 2,
+  "proposer_max_new_tokens": 384,
+  "proposer_memory_chars": 2400,
+  "operator_requests": "passive",
+  "novelty": true,
+  "learning": false,
+  "planner": true,
+  "proposal_learning": false,
+  "proposer_resources": false,
+  "adapters": true
+ },
+ "learner_settings": {
+  "adapter_every": 8,
+  "slow_batch_size": 4
+ },
+ "agent_class": "BackboneDirectAgent",
+ "gpu_lease": {
+  "lock": "/workspace/agentrs/runs/cam_unified/gpu_heavy.lock",
+  "held": true,
+  "held_for_s": 458.4,
+  "hold_s": 840.0,
+  "yield_s": 15.0,
+  "waiting_for_s": null,
+  "acquisitions": 1,
+  "releases": 0,
+  "waited_s_total": 285.9,
+  "held_s_total": 0.0,
+  "longest_hold_s": 0.0,
+  "yields": 0
+ },
+ "hold_s": 458.441730260849,
+ "wall_s": 458.44174337387085
+}

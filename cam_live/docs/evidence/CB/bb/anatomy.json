@@ -1,0 +1,285 @@
+[
+ {
+  "pid": "MECH:7#1",
+  "prompt_tokens": 2392,
+  "fit": {
+   "fitted": false,
+   "memory_budget": 2400,
+   "obs_budget": 3000,
+   "over_window": false,
+   "tokens": 2392,
+   "tokens_before_fit": 2392,
+   "window": 8192
+  },
+  "chars": {
+   "instructions": 765,
+   "objective": 321,
+   "tools": 4592,
+   "memory": 120,
+   "observation": 2204
+  },
+  "n_tools": 15,
+  "tools_first": [
+   "sandbox.list_files",
+   "http.request",
+   "internal.inspect",
+   "http.get",
+   "sandbox.job_status",
+   "wait",
+   "internal.note",
+   "sandbox.python"
+  ],
+  "observation_chars_by_kind": {
+   "task": 217,
+   "evidence": 125,
+   "metric": 1656,
+   "result": 24,
+   "tool_result": 183
+  },
+  "memory_lines": 1,
+  "chosen": {
+   "operation": "http.request",
+   "arguments": {
+    "url": "http://127.0.0.1:18480/measure?x=-3&y=-3"
+   }
+  }
+ },
+ {
+  "pid": "MECH:7#3",
+  "prompt_tokens": 2646,
+  "fit": {
+   "fitted": false,
+   "memory_budget": 2400,
+   "obs_budget": 3000,
+   "over_window": false,
+   "tokens": 2646,
+   "tokens_before_fit": 2646,
+   "window": 8192
+  },
+  "chars": {
+   "instructions": 765,
+   "objective": 321,
+   "tools": 4592,
+   "memory": 494,
+   "observation": 2434
+  },
+  "n_tools": 15,
+  "tools_first": [
+   "http.request",
+   "http.get",
+   "sandbox.list_files",
+   "sandbox.job_status",
+   "internal.inspect",
+   "wait",
+   "internal.note",
+   "sandbox.python"
+  ],
+  "observation_chars_by_kind": {
+   "page": 152,
+   "other": 196,
+   "element": 690,
+   "task": 217,
+   "evidence": 233,
+   "result": 61,
+   "metric": 886
+  },
+  "memory_lines": 2,
+  "chosen": {
+   "operation": "http.get",
+   "arguments": {
+    "url": "http://127.0.0.1:18480/measure?x=-3&y=-3"
+   }
+  }
+ },
+ {
+  "pid": "WEBFACT:0#1",
+  "prompt_tokens": 3561,
+  "fit": {
+   "fitted": false,
+   "memory_budget": 2400,
+   "obs_budget": 3000,
+   "over_window": false,
+   "tokens": 3561,
+   "tokens_before_fit": 3561,
+   "window": 8192
+  },
+  "chars": {
+   "instructions": 765,
+   "objective": 199,
+   "tools": 8634,
+   "memory": 234,
+   "observation": 2969
+  },
+  "n_tools": 31,
+  "tools_first": [
+   "http.request",
+   "http.get",
+   "browser.navigate",
+   "browser.download",
+   "browser.scroll",
+   "browser.open_tab",
+   "browser.read",
+   "browser.wait_for"
+  ],
+  "observation_chars_by_kind": {
+   "page": 130,
+   "other": 178,
+   "element": 501,
+   "task": 225,
+   "evidence": 133,
+   "metric": 1771,
+   "result": 32
+  },
+  "memory_lines": 1,
+  "chosen": {
+   "operation": "browser.click",
+   "arguments": {
+    "button": "left",
+    "name": "Fasteners",
+    "nth": 0,
+    "tab": "t2"
+   }
+  }
+ },
+ {
+  "pid": "PLANDOC:staging#1",
+  "prompt_tokens": 5538,
+  "fit": {
+   "fitted": false,
+   "memory_budget": 2400,
+   "obs_budget": 3000,
+   "over_window": false,
+   "tokens": 5538,
+   "tokens_before_fit": 5538,
+   "window": 8192
+  },
+  "chars": {
+   "instructions": 765,
+   "objective": 1260,
+   "tools": 16075,
+   "memory": 245,
+   "observation": 2264
+  },
+  "n_tools": 57,
+  "tools_first": [
+   "discord.get_audit_summary",
+   "discord.modify_guild",
+   "browser.read",
+   "browser.open_tab",
+   "browser.navigate",
+   "discord.listen_events",
+   "browser.download",
+   "browser.scroll"
+  ],
+  "observation_chars_by_kind": {
+   "task": 818,
+   "evidence": 143,
+   "result": 42,
+   "tool_result": 431,
+   "metric": 831
+  },
+  "memory_lines": 1,
+  "chosen": {
+   "operation": "discord.modify_guild",
+   "arguments": {
+    "description": "A welcoming and informative Discord server for like-minded individuals.",
+    "guild_id": "1000000000000000002",
+    "name": "Useful Community",
+    "preferred_locale": "en-US",
+    "rules_channel_id": "987654321098765432",
+    "system_channel_id": "123456789012345678",
+    "verification_level": 0
+   }
+  }
+ },
+ {
+  "pid": "PLANDOC:staging#3",
+  "prompt_tokens": 5848,
+  "fit": {
+   "fitted": false,
+   "memory_budget": 2400,
+   "obs_budget": 3000,
+   "over_window": false,
+   "tokens": 5848,
+   "tokens_before_fit": 5848,
+   "window": 8192
+  },
+  "chars": {
+   "instructions": 765,
+   "objective": 1260,
+   "tools": 16075,
+   "memory": 870,
+   "observation": 2729
+  },
+  "n_tools": 57,
+  "tools_first": [
+   "discord.get_audit_summary",
+   "discord.modify_guild",
+   "browser.read",
+   "browser.navigate",
+   "browser.scroll",
+   "browser.open_tab",
+   "browser.download",
+   "discord.listen_events"
+  ],
+  "observation_chars_by_kind": {
+   "task": 818,
+   "evidence": 608,
+   "result": 42,
+   "tool_result": 431,
+   "metric": 831
+  },
+  "memory_lines": 3,
+  "chosen": {
+   "operation": "discord.get_guild_settings",
+   "arguments": {
+    "guild_id": "1000000000000000002"
+   }
+  }
+ },
+ {
+  "pid": "PLANDOC:staging#6",
+  "prompt_tokens": 6199,
+  "fit": {
+   "fitted": false,
+   "memory_budget": 2400,
+   "obs_budget": 3000,
+   "over_window": false,
+   "tokens": 6199,
+   "tokens_before_fit": 6199,
+   "window": 8192
+  },
+  "chars": {
+   "instructions": 765,
+   "objective": 1260,
+   "tools": 16075,
+   "memory": 1597,
+   "observation": 2528
+  },
+  "n_tools": 57,
+  "tools_first": [
+   "browser.open_tab",
+   "browser.navigate",
+   "browser.wait_for",
+   "internal.inspect",
+   "browser.download",
+   "sandbox.list_files",
+   "browser.scroll",
+   "wait"
+  ],
+  "observation_chars_by_kind": {
+   "page": 107,
+   "other": 49,
+   "element": 814,
+   "task": 818,
+   "evidence": 741
+  },
+  "memory_lines": 6,
+  "chosen": {
+   "operation": "browser.open_tab",
+   "arguments": {
+    "url": "http://127.0.0.1:18472/doc/primes"
+   }
+  }
+ }
+]

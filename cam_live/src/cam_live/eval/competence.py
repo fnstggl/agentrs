@@ -126,6 +126,11 @@ def _backbone_direct_class() -> Any:
                 self.proposer.desc_chars = TOOL_DESCRIPTION_CHARS
             if not out:
                 self.direct_stats["no_valid_action"] += 1
+                # BB: what the generator wrote when nothing was valid (evaluation record; the last 6 per objective)
+                self.direct_failures = (getattr(self, "direct_failures", []) + [{
+                    "raw": [str(x)[:1500] for x in (stats.get("raw") or [])][:3],
+                    "rejection_reasons": stats.get("rejection_reasons"), "n_items": stats.get("n_items"),
+                    "invalid_by_operation": dict(invalid)}])[-6:]
             stats.update(prompt_fit=fit, n_invalid_by_operation=invalid, offered_by_provenance={"backbone": len(out)})
             self.last["proposal"] = {"n": len(out), "stats": stats, "prefix": prefix}
             return out
@@ -1060,6 +1065,8 @@ def run_one(agent: Any, comp: Computers, family: str, problem: str, wseed: int, 
                                                                                             None) else {}
     if hasattr(agent, "direct_stats"):
         out["direct_stats"] = dict(agent.direct_stats)
+        out["direct_failures"] = list(getattr(agent, "direct_failures", []))
+        agent.direct_failures = []
     sel = [r.decision.diagnostics.get("selection") for r in agent.store.trajectory(task.objective_id)
            if r.decision is not None and isinstance(r.decision.diagnostics, dict)]
     pr = [s.get("prior_residual") for s in sel if isinstance(s, dict) and isinstance(s.get("prior_residual"), dict)]

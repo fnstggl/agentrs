@@ -1,6 +1,6 @@
 {
  "workstream": "CB",
- "summary": "Competent autonomous baseline and decision loop (operator redirection 2026-11-28b, critical path item 1). Diagnosis from CAM's live records: 97-102 of 120 live choices came from the schema walker; backbone-written candidates received 19-27 % of the probability; a scale-free standardisation of a ~0 goal value turned fitted noise into a stable preference (33 identical modify_guild). New loop (rule backbone_prior): the backbone's own preference over C_t is the prior policy, CAM's full learned score a residual with weight earned only by verified evidence (0 throughout the measured runs); hierarchical outcome novelty; operator requests out of the decision loop (passive report). Real-model A (frozen backbone direct) / B (HEAD) / Bp (CB loop) / C (B continued) on SW, MECH, CU and the staging planning task, one seed per round. See docs/CB.md. CB2: outcome evidence in the generator's digest and a gated execution residual measured on 3 paired seeds (MECH + staging planning with a content web): no measurable effect; no links followed or searches in any arm.",
+ "summary": "Competent autonomous baseline and decision loop (operator redirection 2026-11-28b, critical path item 1). Diagnosis from CAM's live records: 97-102 of 120 live choices came from the schema walker; backbone-written candidates received 19-27 % of the probability; a scale-free standardisation of a ~0 goal value turned fitted noise into a stable preference (33 identical modify_guild). New loop (rule backbone_prior): the backbone's own preference over C_t is the prior policy, CAM's full learned score a residual with weight earned only by verified evidence (0 throughout the measured runs); hierarchical outcome novelty; operator requests out of the decision loop (passive report). Real-model A (frozen backbone direct) / B (HEAD) / Bp (CB loop) / C (B continued) on SW, MECH, CU and the staging planning task, one seed per round. See docs/CB.md. CB2: outcome evidence in the generator's digest and a gated execution residual measured on 3 paired seeds (MECH + staging planning with a content web): no measurable effect; no links followed or searches in any arm. BB / Workstream A (docs/CB.md section 10): pairing fixed (G4L-6); prompt anatomy, context / generation variants and other generators on the same decision-time prompts offline; frozen backbones (Qwen3-4B in CAM and native format, Ornith-1.5-9B, Nanbeige4.2-3B) as arm A live; CAM's proposer in the backbone's native agent format behind agent.proposer_format.",
  "requirements": {
   "REDIR-2-competent-baseline-measurement": {
    "state": "measured (one seed per round, real model)",
@@ -120,6 +120,65 @@
    "state": "done (real model, 3 paired seeds, 3 arms, 18 objectives)",
    "evidence": "docs/CB.md section 9.3; docs/evidence/CB/cb2_paired.json, table_cb2.md",
    "still_fails": "3 seeds x <= 20 decisions: effects of the size measured are within the between-seed spread"
+  },
+  "BB-pairing-G4L-6": {
+   "state": "fixed and checked (CPU: identical decision-0 prompts and candidates; GPU pair-checks per comparison)",
+   "files": [
+    "src/cam_live/eval/competence.py",
+    "src/cam_live/eval/openended.py",
+    "src/cam_live/validation.py",
+    "src/cam_live/eval/oe_runner.py"
+   ],
+   "tests": [
+    "tests/integration/test_bb_pairing.py"
+   ],
+   "evidence": "docs/CB.md section 10.1; runs/cam_live/cb/bb/pair_*.json",
+   "still_fails": "arms diverge after decision 0 (policy-ranked tool order, sampled generation); python -I runs keep string hashing randomized"
+  },
+  "BB-Q1-information-and-interface": {
+   "state": "measured offline on 6 decision-time prompts (one paired B' run)",
+   "files": [
+    "docs/evidence/CB/scripts/bb_offline.py"
+   ],
+   "evidence": "docs/CB.md sections 10.3-10.4; docs/evidence/CB/bb/anatomy.json, score_all.md",
+   "still_fails": "6 prompts, 4 samples each: indicative, not significant; Nanbeige / Ornith offline passes pending GPU memory"
+  },
+  "BB-Q2-frozen-backbone-comparison": {
+   "state": "running (paired arm A, seed 0)",
+   "files": [
+    "src/cam_live/eval/frozen.py",
+    "src/cam_live/native_format.py"
+   ],
+   "evidence": "docs/CB.md section 10.5; docs/evidence/CB/bb/live_table.md",
+   "still_fails": "one seed; shared-GPU memory limits which arms run when"
+  },
+  "BB-Q3-native-agent-format": {
+   "state": "implemented behind agent.proposer_format (default cam); paired full-size B' comparison queued",
+   "files": [
+    "src/cam_live/agent.py",
+    "src/cam_live/native_format.py"
+   ],
+   "tests": [
+    "tests/integration/test_bb_pairing.py"
+   ],
+   "evidence": "docs/CB.md sections 10.4 and 10.6",
+   "still_fails": "not yet measured live in the full CAM loop"
+  },
+  "WA-readonly-research-objectives": {
+   "state": "task file and evidence source written and validated (load_task for a run); not signed",
+   "files": [
+    "tasks/research/research_readonly_1.yaml",
+    "src/cam_live/eval/research.py"
+   ],
+   "tests": [
+    "tests/integration/test_bb_pairing.py"
+   ],
+   "still_fails": "needs the operator's signed authorization record; the competence family that runs it is not written"
+  },
+  "WA-backbone-integration-plan": {
+   "state": "planned with measured shapes and parameter / memory estimates",
+   "evidence": "docs/CB.md section 10.7",
+   "still_fails": "nn/backbone.py is shared with EU: not changed yet"
   }
  },
  "tests": {
@@ -479,5 +538,5 @@
    }
   }
  },
- "commit": "5b918470"
+ "commit": "27ed1ff3"
 }
