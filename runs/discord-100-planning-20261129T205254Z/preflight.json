@@ -1,0 +1,27 @@
+{
+ "live": {
+  "accepted_risks": [
+   {
+    "accepted_by": "operator (command line --accept-ephemeral-storage)",
+    "consequence": "the run proceeds although this check fails; the risk is the operator's",
+    "detail": "the instance manifest reports workspace_is_volume=False; state root is under /workspace. State on this machine is lost on recycle/destroy: checkpoints and logs must be synced off-box (git, object storage) to be durable.",
+    "item": "persistent_storage",
+    "kind": "system"
+   }
+  ],
+  "blocked": false,
+  "missing": [],
+  "ready": true
+ },
+ "mode": "live",
+ "note": "live readiness is established only from live services and operator records; nothing reported by a staging, diagnostic or simulated component counts towards it",
+ "objective_id": "discord-100-planning",
+ "staging": {
+  "missing": [],
+  "ready": true
+ },
+ "task": "/workspace/camlive/runs/cam_live/live/discord-100-planning-20261129T205254Z/task.yaml",
+ "warnings": [
+  "no CAP_NET_ADMIN: per-destination network filtering cannot be enforced by the kernel here; destinations are enforced by the authorization layer only. A VM is recommended for live operation."
+ ]
+}

@@ -99,6 +99,14 @@ superseded `ckpt_00000060`, its warm-start copy `init/checkpoint` (= attempt 5's
 salts, vault, browser profile and sandbox. Lineage: OC (CB) -> EU's v1o `ckpt_orn_cq1o` -> attempt 5 `ckpt_00000064`
 -> attempt 6 `ckpt_00000061` -> attempt 7.
 
+### Added 2026-11-29 ~21:45 UTC: live attempt 7, first run (records and stores only)
+
+`runs/discord-100-planning-20261129T205254Z/` (+ `.signed.json`): warm-started from attempt 6's `ckpt_00000061`, it
+made 1 decision and was stopped at 21:38 UTC at a checkpoint (`ckpt_00000002`) under operator directive 2026-11-29e,
+so that CAM's lifetime continues on the adaptive task in a relaunched run (`discord-100-planning-20261129T213850Z`,
+added when it ends). Its records, learner stores, `init/source.json` and `init/store` are here; its checkpoint is not
+(superseded by the relaunched run's final checkpoint; `UNBACKED.md`). 4.4 MB, no LFS.
+
 ## Not included, and why
 
 The complete list, with paths, sizes and how to regenerate each item, is `UNBACKED.md`. In short:

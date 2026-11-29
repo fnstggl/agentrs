@@ -1,0 +1,114 @@
+{
+ "accept_ephemeral_storage_given": true,
+ "accepted_risks": [
+  {
+   "accepted_at": 1795985611.8362608,
+   "accepted_by": "operator (command line --accept-ephemeral-storage)",
+   "check": "persistent_storage",
+   "finding": "the instance manifest reports workspace_is_volume=False; state root is under /workspace. State on this machine is lost on recycle/destroy: checkpoints and logs must be synced off-box (git, object storage) to be durable.",
+   "reason": "operator acknowledgement on the command line: the state root is not on a persistent volume; checkpoints and logs must be copied off the machine to survive it"
+  }
+ ],
+ "agent_factory": "",
+ "authorization": "/workspace/camlive/runs/cam_live/live/discord-100-planning-20261129T205254Z.signed.json",
+ "config": "/workspace/camlive/runs/cam_live/live/code_2865f19/cam_live/configs/ornith_live6.yaml",
+ "created_at": 1795985611.836255,
+ "init_from": {
+  "allow": [],
+  "checkpoint_id": "ckpt_00000061",
+  "contents": {
+   "carried": [
+    "weights (all trainable groups + persistent buffers, incl. R_psi's lifetime context)",
+    "optimizer states (learner groups + reward_meta)",
+    "learner schedules / counters",
+    "meta-learner calibration (mixer, gate, selection, validity evidence without pending rows, placebos, u_ema, meta optimizer)",
+    "agent calibration (backbone prior, execution, pooled novelty, lifetime count)",
+    "credit-estimator selection",
+    "outcome scaler",
+    "imagination calibration",
+    "goal-free calibration + fast state",
+    "retention-replay state (+ the records it references)"
+   ],
+   "fresh": [
+    "experience store",
+    "outcome ledger",
+    "prediction / experiment registries",
+    "pending outcomes",
+    "meta-update events and cached batches",
+    "predictor cache / detectors",
+    "objective fast beliefs (reset to the learned prior)",
+    "persistent core state",
+    "RNG (seeded by the configuration)",
+    "run records"
+   ]
+  },
+  "identity_sha256": "68e6e33381c49d4677247fefb2830beb7bb6078f8ab0a234044928ec92ec8a66",
+  "kind": "checkpoint",
+  "lineage": [
+   {
+    "applied_at": 1795958949.6581137,
+    "checkpoint_id": "ckpt_orn_cq1o",
+    "copied_from": {
+     "checkpoint_id": "ckpt_orn_cq1o",
+     "identity_sha256": "d62dfa91e217af8a03fa7dc6c6ca6b3c4fa50d1d130c9803c6e853c45774386b",
+     "kind": "checkpoint",
+     "mode": "lifetime",
+     "path": "/workspace/camlive/runs/cam_live/eu/ornith/attempt5/OC_cq/checkpoints/ckpt_orn_cq1o",
+     "retention_records": 28,
+     "retention_records_copied": 28,
+     "retention_records_missing": [],
+     "source_run": "/workspace/camlive/runs/cam_live/eu/ornith/attempt5/OC_cq"
+    },
+    "identity_sha256": "d62dfa91e217af8a03fa7dc6c6ca6b3c4fa50d1d130c9803c6e853c45774386b",
+    "kind": "checkpoint",
+    "mode": "lifetime",
+    "path": "/workspace/camlive/runs/cam_live/live/discord-100-planning-20261129T131315Z/init/checkpoint",
+    "signature_notes": [],
+    "source_run": "/workspace/camlive/runs/cam_live/eu/ornith/attempt5/OC_cq",
+    "tensors": {
+     "dropped": {},
+     "initialised_fresh": {},
+     "loaded": 470
+    }
+   },
+   {
+    "applied_at": 1795973108.2706077,
+    "checkpoint_id": "ckpt_00000064",
+    "copied_from": {
+     "checkpoint_id": "ckpt_00000064",
+     "identity_sha256": "05e055a61eddc0d6b3f4f0af175f9a29baf42a52c95177fe2305931ebbc2fd0e",
+     "kind": "checkpoint",
+     "mode": "lifetime",
+     "path": "/workspace/camlive/runs/cam_live/live/discord-100-planning-20261129T131315Z/checkpoints/ckpt_00000064",
+     "retention_records": 28,
+     "retention_records_copied": 28,
+     "retention_records_missing": [],
+     "source_run": "/workspace/camlive/runs/cam_live/live/discord-100-planning-20261129T131315Z"
+    },
+    "identity_sha256": "05e055a61eddc0d6b3f4f0af175f9a29baf42a52c95177fe2305931ebbc2fd0e",
+    "kind": "checkpoint",
+    "mode": "lifetime",
+    "path": "/workspace/camlive/runs/cam_live/live/discord-100-planning-20261129T171241Z/init/checkpoint",
+    "signature_notes": [],
+    "source_run": "/workspace/camlive/runs/cam_live/live/discord-100-planning-20261129T131315Z",
+    "tensors": {
+     "dropped": {},
+     "initialised_fresh": {},
+     "loaded": 470
+    }
+   }
+  ],
+  "mode": "lifetime",
+  "path": "/workspace/camlive/runs/cam_live/live/discord-100-planning-20261129T171241Z/checkpoints/ckpt_00000061",
+  "requested": "/workspace/camlive/runs/cam_live/live/discord-100-planning-20261129T171241Z",
+  "retention_records": 28,
+  "retention_records_copied": 28,
+  "retention_records_missing": [],
+  "source_run": "/workspace/camlive/runs/cam_live/live/discord-100-planning-20261129T171241Z",
+  "staged": "/workspace/camlive/runs/cam_live/live/discord-100-planning-20261129T205254Z/init/checkpoint"
+ },
+ "mode": "live",
+ "separated": true,
+ "task_file": "/workspace/camlive/runs/cam_live/live/code_2865f19/cam_live/tasks/discord_100_planning.yaml",
+ "verifier_source": ""
+}

@@ -46,6 +46,7 @@ lineage is in the backup), **quota** (GitHub free Git LFS: 10 GiB storage; the b
 | `<R>/live/discord-100-planning-20261128T223555Z/checkpoints/ckpt_00000092` and older | 0.9 GB | `ckpt_00000093` (backed up) |
 | `<R>/live/discord-100-planning-20261129T131315Z/checkpoints/ckpt_00000063` | 0.7 GB | `ckpt_00000064` (backed up) |
 | `<R>/live/discord-100-planning-20261129T171241Z/checkpoints/ckpt_00000060` | 1.3 GB | `ckpt_00000061` (backed up) |
+| `<R>/live/discord-100-planning-20261129T205254Z/checkpoints/ckpt_00000001`, `ckpt_00000002` (attempt 7's first run, 1 decision) | 1.3 GB each | the relaunched run `discord-100-planning-20261129T213850Z`, which starts from `ckpt_00000002` and whose final checkpoint is backed up |
 | `<R>/eu/ornith/attempt5/OC_cq/checkpoints/ckpt_orn_cq`, `OC_cq_v2/checkpoints/ckpt_orn_cq2` | 543 MB each | `ckpt_orn_cq1o` / `ckpt_orn_cq2o` (backed up): the same tensors plus the source run's optimizer states |
 | `<R>/eu/experienced/ckpt_00000094` (v1) | 881 MB (27 MB unique) | `ckpt_00000095` (v2, temperatures refitted; backed up) |
 | `<R>/cb/bb/OC_s0/agent/checkpoints/final` (= `agent_checkpoint`), `agent/learner/promoted` (3 snapshots) | 947 MB + 945 MB | its descendants `ckpt_orn_cq1o` / `ckpt_orn_cq2o` (OC's experiential core, buffers and optimizer states unchanged, consequence head trained by EU) and live attempts 5-6. About 300 MB of OC's own files (its untrained heads, its aux state) exist only here. |
