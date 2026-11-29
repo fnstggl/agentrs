@@ -466,3 +466,75 @@ under base weights at decision 0 of every objective. The learned adapters are ti
 - LA's frozen-adapter control is the direct test.
 - Pinning down the prompt sections needs one Cr2 seed rerun with `agent.keep_prompts=true`, then Cr2's prompts scored
   against B's under base weights.
+
+## §10 The slow-step guard's tolerance: calibrated to its purpose? (2026-11-29)
+
+**Data.** Every slow adapter step in every learner log (`scripts/eu_guard_scan.py`; 196 logs; full scan `runs/cam_live/eu/guard/scan.json`, summaries `evidence/EU/guard_*.json`):
+- 768 steps in total. Runs were classed by the backbone in their checkpoints; the debug "tiny" backbone is excluded.
+- 351 real-backbone steps: 251 applied, 78 reverted, 22 deferred.
+- 277 of these ran today's guard (tolerance floor 1e-4 |loss|): 236 applied, 41 reverted. The others ran the
+  pre-G2L-9 code, whose floor was 1e-7.
+- The guard is not blocking every step: 85 % are applied. But short lifetimes are often left with no applied step
+  (9 of 63 runs, e.g. OC: 1 step, reverted; OBp: 1 deferred).
+
+**What vetoed the 41 reverted steps** (each step classed by its strongest veto; "relative" = share of that provider's
+held-out loss):
+- 1: a rise > 1 % of the loss.
+- 7: significant (> 2 paired SE) and material (≥ 1e-3 relative).
+- 11: a single validation chunk, so no noise estimate, with a material rise.
+- 8: **not significant**. bridge_grounding (loss about 10-20 nats, paired SE about 2.3e-3 relative) met the absolute
+  cap `slow_guard_abs_tol` = 0.01, which lies below 2 SE: vetoes at 0.5-1.8 SE.
+- 7: **significant but immaterial**. Consistent rises of 1.4e-4 to 5e-4 relative in fast_prior / world_model, whose
+  paired SE is tiny (median 3e-6 / 2e-5 relative), so the 1e-4 floor binds.
+- 7: **one chunk and immaterial** (< 1e-3 relative; the floor alone decides).
+- 22 % of all judged provider terms had one chunk.
+
+**Noise** (`scripts/eu_guard_noise.py`, `eu_embed_noise.py`):
+- **Re-evaluation of an unchanged model is exact.** Attempt 4's weights on its store, the guard's 24 cells: maximum
+  difference 0.0.
+- **Re-embedding noise is below the floor.** A slow step invalidates the embedding cache, and re-embedding in new
+  batch compositions perturbs the embeddings. A null step with every cached embedding perturbed by 1e-4 … 3e-3
+  relative moves the held-out losses by at most 2.6e-5 (fast_prior) and 6.7e-5 (world_model) relative. That is 0 of
+  32 null steps vetoed under either rule.
+- **Reading.** Numerical noise is below the 1e-4 floor, so the floor is right as a noise floor. The vetoes are real,
+  consistent changes caused by the adapter step.
+- **Where the rule is miscalibrated for its stated purpose** (reject harmful updates):
+  - The absolute cap makes the test stricter than its own 2 SE for providers with large losses.
+  - With one chunk there is no noise estimate, and any rise of 0.01 % vetoes.
+  - A significant rise of 0.01-0.05 % vetoes a step while other providers gain several times more.
+  - Such rises are smaller than the drift every provider's held-out loss shows between consecutive slow steps from
+    frequent updates (median 4e-4 … 0.8 relative, DX round 2).
+
+**Calibrated rule** (`credit.learner`, `slow_guard_rule: calibrated`, off by default; test
+`tests/credit/test_eu_guard_calibrated.py`):
+- A provider vetoes only a rise that is significant (> `slow_guard_z` = 2 paired SE) **and** material
+  (> `slow_guard_material_rel` = 1e-3 of its held-out loss).
+- It also vetoes any rise above `slow_guard_max_rel` = 1 % of its loss, however noisy.
+- With a single chunk, materiality alone decides.
+- There is no absolute cap. The drift bound and the deferral without held-out evidence are unchanged.
+
+**Replay on the logged verdicts** (`scripts/eu_guard_replay.py`; the guard's own numbers):
+
+| materiality m | reverted → applied | still reverted | newly reverted |
+|---|---:|---:|---:|
+| 3e-4 | 11 | 30 | 0 |
+| 5e-4 | 15 | 26 | 0 |
+| **1e-3** | **20** | **21** | **0** |
+| 2e-3 | 30 | 11 | 0 |
+
+At m = 1e-3, about the 20 steps it would accept:
+- Largest held-out rise per step: median 7.5e-4 relative, maximum 3.6e-3 (consequence, 0.7 SE, not significant).
+  Other providers gain in the same steps.
+- The steps that stay reverted include every significant-and-material rise and every one-chunk rise ≥ 1e-3 (e.g. OC's
+  world_model +1.2e-3), plus a few kept by other terms.
+- LoRA deltas are 0.007-0.07 (median 0.015), smaller than the typical step today's guard already applies
+  (median 0.082).
+
+**Effect on the prior: inferred, not measured.** §7 / §9 measured the prior under adapters accumulated from accepted
+steps of that size (attempt 4: LoRA B norm 0.074; Cr2: 0.015). They moved it by 0.004-0.019 nats per decision with no
+or rare argmax changes. A direct check needs a run under the calibrated rule, then `eu_interf_score.py` on its
+adapters (a big-model step, deferred while the live run uses the GPU).
+
+**Verdict.** The floor is right; the composition of the tolerance is not. The calibrated rule keeps the guard's purpose
+(no significant, material degradation of any provider; the hard bound and the drift bound stay) and removes the
+non-significant and immaterial vetoes. Recommended for a paired A/B (legacy vs calibrated) before any default change.
