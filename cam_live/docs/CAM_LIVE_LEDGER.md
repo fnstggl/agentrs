@@ -315,3 +315,12 @@ Attempt 6 (`discord-100-planning-20261129T171241Z`):
 - tool reach on, class sharpening;
 - browser Chromium verified for cambrowser under `.venv_ornith` before the launch;
 - lifetime warm start from `ckpt_00000064`, 7-hour authorization window; the task's 6-hour limit governs.
+
+Counterfactual on attempt 5's recorded selection fields, CPU, from `decisions.jsonl`:
+- Even if each candidate's raw value `Q_raw` had been added unshrunk at α = 4, the argmax would have changed in 0 of
+  58 decisions.
+- Median `Q_raw` spread across candidates: 0.003. Median log-prior gap between the top two candidates: 0.43.
+- So validating relevance (or relevance transfer) alone would not have given acquired intelligence influence here:
+  CAM's learned value of its candidates for the one live objective measure is nearly flat.
+- The signals that do vary by candidate are the consequence head's predictions, `cq_p_new` and `cq_p_ok`, which
+  would flag duplicate creations and refusals. They enter Q only once validated against achievement.
