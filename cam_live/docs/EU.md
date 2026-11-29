@@ -354,3 +354,43 @@ runs, attempt 4 held out). Each cell is Ornith / Qwen after 2 / 4 / 6 / 8 epochs
   - Ornith's own CAM-loop stores and checkpoints (BB's OBp_s0 / OC_s0): `scripts/chain_ornith_cq.sh`, which adds
     their texts to the cache, holds them out by run (by objective with fewer than 3 runs), reads their core as the
     frozen encoder, and fully replays each one with the other runs in training.
+
+## §9 In-run prior shift (LA chain14, Cr2 seed 1): which channel? (2026-11-29)
+
+**Question.** In Cr2_s1, the backbone prior's quality falls by objective (0.195 → 0.013-0.088) while B's does not. LA
+suspected CAM's learning, which ran more often in Cr2.
+
+**Measurement** (`scripts/eu_interf_capture2.py`, `eu_interf_score.py`, `eu_interf_report.py` with `EU_WORLD=1`;
+`chain_interf2.sh`; evidence `evidence/EU/interf2_score_cr2.json`):
+- **Capture.** 24 prior inputs from Cr2-like states: an agent warm-started from LA's final Cr2_s1 checkpoint, with
+  learning off, Cr2's rule and consequence settings, world 1, 3 objectives × 8 decisions. Each input records the
+  prompt, every candidate, the learned core's b, and the b the initial core gives (initial experiential weights,
+  base-LoRA embeddings).
+- **Scoring.** The same prompts and candidates are scored under base, learned LoRA, learned bridge (with the learned
+  or the initial b), and all learned.
+
+| channel | KL(base ‖ channel), nats per decision | argmax changed | mean P(non-run) | expected prior quality (world 1) |
+|---|---|---|---|---|
+| base | 0 | 0 / 24 | 0.756 | 0.149 |
+| learned LoRA | 0.019 [0.011, 0.033] | 1 / 24 | 0.730 | 0.166 |
+| learned bridge, learned b | 0.015 [0.009, 0.022] | 2 / 24 | 0.756 | 0.147 |
+| learned bridge, initial b | 0.015 [0.007, 0.025] | 2 / 24 | 0.778 | 0.135 |
+| all learned | 0.016 [0.006, 0.029] | 1 / 24 | 0.757 | 0.145 |
+| all learned, initial b | 0.016 [0.006, 0.028] | 2 / 24 | 0.746 | 0.152 |
+
+**Learned weights.** With the prompt fixed, no learned channel moves the prior materially. P(non-run) is already 1.00
+under base weights at decision 0 of every objective. The learned adapters are tiny (LoRA B norm 0.015, bridge out
+0.009; 3 slow steps, all in warm-up).
+
+**Where the shift is.** LA's recorded decisions, split by candidate provenance:
+- Cr2's backbone writes fewer run candidates: 1.4 per decision in obj0 vs 0.1 in obj3; B stays at 0.7-1.3.
+- Cr2's backbone-written runs fall from prior −2.3 to about −4, and schema-walker runs from −4.9 to −9.3.
+  Non-run candidates are unchanged.
+- B's runs stay at −1.5 to −3.4.
+
+**Conclusion.**
+- The cause is the prompt content Cr2's own decisions produce: own records, observations after productive runs,
+  cooldowns and jams. Learning is not degrading the pretrained prior, so no adapter retention was added.
+- LA's frozen-adapter control is the direct test.
+- Pinning down the prompt sections needs one Cr2 seed rerun with `agent.keep_prompts=true`, then Cr2's prompts scored
+  against B's under base weights.

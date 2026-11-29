@@ -109,6 +109,11 @@ def main():
                 score(f"{tag}:bridge", lat)
                 setw(lw, bw, bbuf)
                 score(f"{tag}:both", lat)
+                lat0 = r.get("latent0")
+                if lat0 is not None:            # the learned bridge read with the INITIAL core's belief
+                    score(f"{tag}:both_b0", lat0)
+                    setw(base_lora, bw, bbuf)
+                    score(f"{tag}:bridge_b0", lat0)
             done["rows"].append({"i": i, "objective_id": r["objective_id"], "family": r["family"],
                                  "n_decision": r["n_decision"], "captured": [float(s["prior"]) for s in r["scores"]],
                                  "actions": [{"operation": a.get("operation"), "arguments": a.get("arguments")}

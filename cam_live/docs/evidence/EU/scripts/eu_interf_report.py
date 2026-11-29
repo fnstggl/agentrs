@@ -31,8 +31,9 @@ def kl(p, q):
 
 
 def quality_fn():
+    import os
     from cam_live.eval.workshop import expected_units, mechanics
-    mech = mechanics(0)
+    mech = mechanics(int(os.environ.get("EU_WORLD", "0")))
     oracle = max(expected_units(m) for m in mech.values())
 
     def q(a):
