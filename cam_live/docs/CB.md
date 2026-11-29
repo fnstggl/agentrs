@@ -879,6 +879,11 @@ stores `.../agent/learner/experience.sqlite`), runtime checkpoints pruned.
 * The information settings help Ornith (real-web research grounded 1/4 -> 3/4) and hurt Qwen3-4B here (SW lost,
   repeats 6 -> 14): they stay in `configs/ornith_live.yaml`, not in the Qwen3-4B default. The native format is
   neutral in outcomes for Qwen3-4B and better in process (repeats 6 -> 2, CU executable 0.38 -> 0.75); one seed.
+* Coordinator's decisions: information settings for Ornith only (Qwen3-4B: worse on one seed, numbers above);
+  native format for Qwen3-4B on hold (a second seed only if GPU time is free after live attempt 5).
 * Pairing: identical at decision 0 except where the previous objective leaks into the next - observation ids (CU:
-  the computer's id stream depends on MECH's trajectory) and the executors' bookkeeping lines that the digest's
-  recent observations carry across the objective boundary (SW, BB0 vs BBN; identical with `[metric]` stripped).
+  the computer's id stream depends on MECH's trajectory) and the shared computer's own bookkeeping in its first
+  observation of a new objective (SW after MECH: env.actions 6 vs 8, api p_success 0.53 vs 0.80; identical with
+  `[metric]` stripped). The agent's recent observations were not the carrier (set_objective clears them): since
+  74331438 every open-ended objective of a competence run gets its own environment (`OpenEndedComputer
+  fresh_env`), test.
