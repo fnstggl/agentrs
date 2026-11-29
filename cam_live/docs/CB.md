@@ -795,6 +795,10 @@ right.
   each, executable-action rates 0.23 / 0.27, 13 / 4 identical repeats, element refs used as tab ids ("no such
   tab") - the arm-A capability result again; stopped after research 2 (coordinator: OC is on the critical path).
   Decision 0 of research 1 identical to RORN's (inputs hash).
+* RF4C (Qwen3-4B in CAM's format, no reasoning - CAM's arm A before the redirection): 0 / 4 grounded, 18-22
+  identical repeats per objective (executable rates 0.17 / 0.93 / 0.37 / 0.13); answers written for research 3
+  ("2001, 2.2" from gnu.org, a page it never retrieved) and 4 ("Slovenia, Longest river" - no value). Research 1
+  identical at decision 0 with RORN / RF4N.
 * The digest's 600-character cut of every observation was the binding failure on reading tasks (with the reads in
   full: research 2 in 7 decisions, research 4 answered in 13) - `agent.proposer_read_text_chars` (f5db96e8, off by
   default). What remains is a reasoning / verification gap: two grounded answers answer a nearby question
