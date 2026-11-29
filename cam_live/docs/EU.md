@@ -176,13 +176,17 @@ MSE per dimension k = 1 / 4 / 16; `evidence/EU/hz_223555Z.json`):
 | **action-free (belief b, `hz_noact`)** | **0.220** | 0.157 | 0.093 |
 | history-free (`hz_free`) | 0.347 | 0.193 | 0.116 |
 | shuffled history (`hz_shuf`) | 0.345 | 0.183 | 0.096 |
-| z_t + actions + VICReg on b (`hz_ac`, 0.04) | 0.256 | **0.143** | **0.079** |
+| z_t + actions + VICReg on b (`hz_ac`, 0.04) | 0.256 | 0.143 | 0.079 |
+| belief b + rank-8 actions (`hzb`) | 0.229 | 0.146 | 0.083 |
+| `hzb` history-free / shuffled | 0.357 / 0.328 | 0.283 / 0.169 | 0.205 / 0.083 |
+| **belief b + rank-8 actions + VICReg on b (`hzb_acb`)** | **0.224** | **0.144** | **0.081** |
 
-History matters (history-free / shuffled are worse than every other arm at k = 1); conditioning on actions through z
-overfits (worse than action-free), so actions now enter through a rank-8 bottleneck on the belief (`inputs:
-"belief"`, 68e9c5f); the anti-collapse term beats copy-last by 23 % / 15 % at k = 4 / 16. Not yet usable by LA: it
-must beat copy-last at every horizon on more than one held-out run (next: `hzb` arms with the belief inputs and VICReg
-on b, the other two rotations, an EMA latent target, the randomised-action check).
+History matters (history-free / shuffled are worse than every other arm at k = 1 and 4); conditioning on actions
+through z overfits (worse than action-free), so actions enter through a rank-8 bottleneck on the belief (`inputs:
+"belief"`, 68e9c5f). With belief inputs and VICReg on the beliefs (`hzb_acb`) the prediction beats copy-last and the
+unconditional baseline at every horizon on attempt 4 (k = 1 by 1 %, k = 4 by 22 %, k = 16 by 13 %;
+`evidence/EU/hzb_223555Z.json`); the other two rotations are below. Not yet given to LA (one held-out run); the EMA
+latent target and the randomised-action causal check are not done.
 
 ## Experienced checkpoint for LA / LL (`scripts/eu_experienced.py`)
 
