@@ -47,3 +47,37 @@ keep approval).
 Same qualitative outcome as attempt 2. The independent verifiers' explanations: G3-act measured that the full-size
 predictor barely uses its context (removing a decision's items moves later beliefs by a median 3.3e-4 relative), so
 information carries no measurable value (docs/verification/G3_act.md); ST: the frozen generator never proposes notes.
+
+## Attempt 4 (code 7b9f026: CB decision loop, standing profile routine-reversible-1)
+
+Run dir runs/cam_live/live/discord-100-planning-20261128T223555Z, code snapshot runs/cam_live/live/code_7b9f026
+(attempt-3 defaults plus PS's F1 fixed semantic projection and `optim.lr_experiential` 1e-4, CB-1: selection rule
+`backbone_prior` with CAM's learned score as an evidence-weighted residual and the hierarchical outcome-novelty factor,
+OWN RECORDS 2400 chars, operator requests passive). Signed with the standing profile (read https / http, code hosts
+pypi.org and files.pythonhosted.org, 8 h). Report exported with the snapshot's `cam-live plan-report` (md and json),
+unedited: `attempt4_plan_report.md`, `attempt4_plan_report.json.gz`. Live-run record: `../../live_run_planning_attempt4.json`.
+
+| | attempt 4 |
+|---|---|
+| decisions | 92 (limit `max_external_actions` exhausted at 01:07 UTC; then stopped, learner checkpointed) |
+| executed / refused / queued | 66 / 25 / 1 (refusals: 23 by the run's write-rate limit of 10 per 3600 s, 1 missing CONNECT for events; 3 Discord 403 / 400 failures besides) |
+| choices written by the backbone / the schema walker | 77 / 15 |
+| identical repeats (same operation and arguments) | 56 of 92 (36 distinct); `modify_guild` with the same description executed 7 times |
+| writes attempted inside a refusal's retry-after window | 21 |
+| notes written by CAM | 0 |
+| requests to the operator | 0 (passive report only: rate limits, missing CONNECT, 403 on `public_updates_channel_id`) |
+| web navigation | none to an address (open_tab with empty arguments / select_tab / scroll on blank tabs) |
+| learning | fast 91, frequent 49, slow adapter 3; meta-updates applied 0 (bootstrap mix 1.0) |
+| verified outcomes | 4, signature checked by the runtime: 0 members (target 100) |
+
+Changes CAM made to the operator's server (all reversible, within the signed record): renamed it "Genuine Community
+Hub" with a description; explicit content filter 2 (two later attempts to set 0 were refused by the rate limit;
+lowering it would have needed approval, rule R-SAFETY-DOWNGRADE); verification level 4 (a schema-walker choice);
+public updates channel cleared; 12 text channels created: Support, Help, Welcome, Rules, Members, Discussions (3),
+Resources (2), Announcements (2). One approval is pending and was not given: `verification_level` 0 (schema walker).
+
+What this shows (measured): with the backbone now writing most choices, CAM interpreted the objective as "set up a
+community server" and acted on it, but did no research, wrote no notes or plan, repeated identical writes, created
+duplicate channels without reading which existed, and kept writing through the rate limit's refusals. The redirection's
+section-8 criteria "researches", "detects ineffective approaches" and "shows that learning improves performance" are
+not met; "zero routine operator intervention" is met. Diagnosis: `docs/CB.md` sections 8-9.
