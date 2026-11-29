@@ -666,9 +666,12 @@ class RelevanceCheck:
     def add_outcome(self, y: float) -> None:
         self.pending += float(y)
 
-    def verified(self, value: float, ts: float) -> bool:
-        """A signed reading of the objective metric; returns True when a segment was closed."""
+    def verified(self, value: float, ts: float, key: str = "") -> bool:
+        """A signed reading of the objective metric (``key``: the objective it belongs to; a new objective starts a
+        new chain of segments, its metric is not a continuation of the last one); True when a segment was closed."""
         v = float(value)
+        if key != getattr(self, "last_key", ""):
+            self.last_key, self.last_value, self.last_ts, self.pending = key, None, None, 0.0
         if self.last_ts is not None and ts <= self.last_ts:
             return False
         closed = False
@@ -709,7 +712,7 @@ class RelevanceCheck:
     def state_dict(self) -> Dict[str, Any]:
         return {"r0": self.r0, "s0": self.s0, "min_segments": self.min_segments,
                 "segments": [list(s) for s in self.segments], "pending": self.pending,
-                "last_value": self.last_value, "last_ts": self.last_ts}
+                "last_value": self.last_value, "last_ts": self.last_ts, "last_key": getattr(self, "last_key", "")}
 
     @classmethod
     def from_state(cls, d: Mapping[str, Any]) -> "RelevanceCheck":
@@ -718,6 +721,7 @@ class RelevanceCheck:
         r.pending = float(d["pending"])
         r.last_value = None if d["last_value"] is None else float(d["last_value"])
         r.last_ts = None if d["last_ts"] is None else float(d["last_ts"])
+        r.last_key = str(d.get("last_key", ""))
         return r
 
 
@@ -1409,10 +1413,11 @@ class EarnedTrust:
                              "experiment": st["experiment"], "x_learned": xl})
         self.history = self.history[-4096:]
 
-    def verified(self, value: float, ts: float) -> None:
-        """A signed reading of the objective metric (closes a segment of every relevance check)."""
+    def verified(self, value: float, ts: float, key: str = "") -> None:
+        """A signed reading of the objective metric of objective ``key`` (closes a segment of every relevance
+        check)."""
         for rc in self.relevance.values():
-            rc.verified(value, ts)
+            rc.verified(value, ts, key)
 
     def digest_text(self) -> str:
         """Data lines for the proposer (``CamLiveAgent.set_digest_block``): the actions whose goal-relevant

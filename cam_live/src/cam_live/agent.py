@@ -1394,7 +1394,8 @@ class CamLiveAgent:
         if verified is not None:
             info["verified"] = self._verified(verified)
             if info["verified"].get("accepted") and verified.objective_id == getattr(self.task, "objective_id", None):
-                self.decider.la.verified(float(verified.value), float(verified.evaluated_at))   # LA: relevance check
+                self.decider.la.verified(float(verified.value), float(verified.evaluated_at),  # LA: relevance check
+                                         verified.objective_id)
             if info["verified"].get("accepted") and self.goal_level is None and \
                     verified.objective_id == getattr(self.task, "objective_id", None):
                 self.goal_level = float(verified.value)

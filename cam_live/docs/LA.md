@@ -75,6 +75,28 @@ all objectives of a run; written memory and the fast layer start empty at each o
 CAM's weights and calibration state. Competence measure (evaluation only): the hidden expected yield of the chosen
 action / the oracle's, per decision.
 
-## 4. Results
+## 4. Results (real model: Qwen3-4B + 50m core, LiveRuntime, workshop with rate limits; scratch `<LA>` =
+`/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/LA`)
 
-(pending: real-model runs)
+### 4.1 What the first real-model runs showed (probes, `<LA>/runs2`, `<LA>/runs4`)
+
+* The backbone's prior is very peaked on an information-only action (the ledger read, often 0.84-0.99), and the
+  agent spends about half of its decisions on reads that produce nothing; competence (expected yield of the chosen
+  action / oracle) 0.09-0.30 per objective.
+* **Fresh neural predictors earn no authority, correctly.** EU's consequence head trained only inside the run
+  (45 decisions): AUC result.new 0.44, action.refused 0.55, action.succeeded 0.48; log-score gain over the
+  no-candidate reference +0.02 to +0.05 nats; reliability 0.06-0.2. The world model's per-run unit predictions:
+  online calibration slope -0.07 (uninformative), reliability 0.07.
+* **What does act is count-level consequence knowledge** kept in the calibration state (runs ~3 units on average,
+  reads 0): the KL budget of 0.1 binds in most decisions (ledger 0.98 -> ~0.85). The off-policy test of "the
+  learned policy is better than the prior" grew W+ 1.0 -> 2.4 in 34 decisions; EU's novelty family `result.new`
+  had its relevance validated (+2 sd) during objective 1 and lost it again.
+* Defects found and fixed on the way (each removed all of the mechanism's input in a real run): a verifier
+  `UNOBSERVABLE` answer with the default `observed_at = 0` made `Predictor.resolve` raise and drop the rest of the
+  batch (7 of 10 attributed predictions never resolved; reported to EU); Q lost the declared family whenever it was
+  missing from the first observations, and an unobservable level reading blocked the decision's observed attributed
+  outcome (KL 0 in 15 of 15 decisions).
+
+### 4.2 Paired demonstration (B / C / D / C0, 6 objectives x 15 decisions, `<LA>/runs6`)
+
+(running)

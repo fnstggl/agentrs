@@ -255,6 +255,9 @@ def test_relevance_check():
     assert good.status == "validated"
     assert bad.status == "contradicted"
     assert noise.posterior()[1] > good.posterior()[1]     # an unrelated family stays uncertain
+    n = len(good.segments)
+    good.verified(0.0, 100.0, "next objective")           # a new objective's metric starts again at 0: no segment
+    assert len(good.segments) == n
     st = T.RelevanceCheck.from_state(json.loads(json.dumps(good.state_dict())))
     assert st.status == "validated" and st.posterior() == pytest.approx(good.posterior())
 
