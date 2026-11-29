@@ -197,6 +197,22 @@
     "tests/integration/test_bb_pairing.py"
    ],
    "still_fails": "one seed; OC's semantic adapters were never updated (its one adapter step was not applied), so the adapter step on Ornith is not re-timed; the partial core migration from Qwen3-4B was not attempted (fresh core on Ornith); the Qwen3-4B B' pairs (native format, information arm) are running"
+  },
+  "LIVE5-tool-reach-and-browser-service": {
+   "state": "live attempt 5 diagnosed from its records (read only): the prompt's only network statement was the sandbox's 'no network', no tool said the browser may read https://*; agent.proposer_tool_reach (off by default) states each tool's reach as data from the task's signed resources; offline A/B on the rebuilt prompts 4/12 vs 4/12 browser web calls (no measurable effect at n=6); the run's own samples show Ornith proposed browsing at decisions 11-12 (2 of 4 each) and the selection executed minority classes (sharpening per candidate, not per operation class: reported to LA); the browser service's Chromium under the live interpreter is checked by the doctor as the browser uid and ensured by launch_live.sh",
+   "evidence": "docs/CB.md section 10.12; runs/cam_live/cb/bb/reach_gen.json",
+   "files": [
+    "src/cam_live/agent.py",
+    "src/cam_live/runtime/doctor.py",
+    "tools/launch_live.sh",
+    "docs/REPRODUCE.md",
+    "docs/evidence/CB/scripts/bb_reach_prompts.py",
+    "docs/evidence/CB/scripts/bb_reach_gen.py"
+   ],
+   "tests": [
+    "tests/integration/test_bb_pairing.py"
+   ],
+   "still_fails": "the reach effect is not measured beyond 12 samples per arm; the selection-level fix is LA's"
   }
  },
  "tests": {
@@ -556,5 +572,5 @@
    }
   }
  },
- "commit": "7d77f4ee"
+ "commit": "8b17107e"
 }
