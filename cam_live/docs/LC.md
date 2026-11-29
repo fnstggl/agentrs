@@ -146,3 +146,34 @@ central representation, where EU's readout bypassed it). Hindsight goals give it
 reward does not vary (the live case). XA's honest baseline - counting over the run's own history - is arm R
 (tabular Monte-Carlo value per action, same gate). XA's point (a) - the anti-collapse objective is not the
 bottleneck on Ornith - is tested by the LnoT ablation rather than assumed.
+
+## 6. Results, v1 (`runs/cam_live/lc/main_gpu/p1`, code 5e0b58ce, configs/lc_cycle.yaml; 8 worlds x 8 objectives x 20 decisions, paired by world)
+
+Over the lifetime (objectives 0-7), and in the second half (objectives 4-7), per-world means, cluster bootstrap 95 %
+over worlds, exact sign-flip p (`report.md`, `report_from4.md`):
+
+| measure | L | NL (no updates) | R (counting) | L - NL (obj 4-7) | L - R (obj 4-7) |
+|---|---:|---:|---:|---|---|
+| objectives achieved | 1 / 64 | 0 / 64 | 0 / 64 | +0.031 [0.000, 0.094] | +0.031 [0.000, 0.094] |
+| value ranking vs oracle (AUC over 32 candidates), obj 4-7 | 0.665 | 0.556 | 0.516 | **+0.109 [0.014, 0.203]**, p 0.086 | **+0.149 [0.089, 0.202]**, p 0.016 |
+| outcome-head log-loss on the executed action, obj 4-7 | 0.385 | 2.120 | 2.119 | **-1.735 [-1.916, -1.553]**, p 0.008 | -1.734 |
+| quality of the chosen action in experiments (oracle progress), obj 4-7 | 0.143 | 0.037 | 0.068 | **+0.106 [0.029, 0.196]**, p 0.125 | +0.075 [-0.034, 0.188] |
+| quality of the chosen action outside experiments | 0.018 | 0.016 | 0.010 | +0.002 [0.000, 0.007] | +0.008 [0.002, 0.016] |
+| authority beta | 0 throughout | 0 | 0 | | |
+
+Learning curve of L's value ranking by pairs of objectives: 0.45, 0.49, 0.61, 0.72 (NL 0.55, 0.53, 0.54, 0.58; R
+0.49-0.52). What the cycle shows in v1: steps 1-6 happen - CAM meets unknown mechanics, predicts each candidate's
+consequence and value, chooses, observes, updates its weights, and its understanding measurably improves (the
+outcome head from every experience; the goal value's ranking from chance to 0.72). Step 7 happens only where the
+untrusted value is allowed to act (experiments: the chosen action makes progress 3.9 x as often as NL's). Outside
+experiments it never acts: **the authority gate never opened** (beta = 0 in all 1279 decisions), because its
+evidence is the realised objective return of executed decisions, and only 10 of 1279 decisions produced any
+objective progress - with no authority the executed policy is pi0, which produces no returns, so no evidence
+accrues (an evidence-starvation loop, not a value or representation failure). Step 8 (better verified outcomes) is
+not established: 1 vs 0 of 64 objectives.
+
+Representation (`lc_probe.py`, held out by world, `probe_p1.json`): "component c was installed earlier in this
+objective" is decodable from the untrained core's belief b at AUC 0.85 and from L's trained b at 0.52 (chance);
+belief spread 0.80 -> 0.55. Training moves the history out of b (EU's finding, here on Ornith embeddings); the value
+still ranks at 0.72 because each candidate reads the core's token states through CandidateAttention, so the
+history is used through h, not through b. The VICReg / transition terms did not keep it in b.

@@ -59,6 +59,8 @@ def per_objective(run: Dict[str, Any], gamma: float = 0.9) -> List[Dict[str, Any
             "lift": mean([r["eval"]["mass_good"] - r["eval"]["mass0_good"] for r in rr]),       # same state: pi - pi0
             "lift_exploit": mean([r["eval"]["mass_good"] - r["eval"]["mass0_good"] for r in exp_rows]),
             "chosen_good": mean([float(r["eval"]["chosen_good"]) for r in rr]),
+            "good_exp": mean([float(r["eval"]["chosen_good"]) for r in rr if r.get("experiment")]),
+            "good_exploit": mean([float(r["eval"]["chosen_good"]) for r in exp_rows]),
             "q_auc": mean(aucs), "outcome_ll": mean(ll), "beta": mean([r["beta"] for r in rr]),
             "gate_end": s.get("gate"), "sens": mean([r["sens"] for r in rr if r.get("sens") == r.get("sens")]),
             "argmax_changed": mean([float(max(range(len(r["p"])), key=r["p"].__getitem__)       # exploit decisions
@@ -93,8 +95,8 @@ def signflip_p(diffs: Sequence[float]) -> float:
     return hits / 2 ** k
 
 
-METRICS = ["achieved", "return", "to_goal", "share", "mass_good", "lift", "chosen_good", "q_auc", "outcome_ll",
-           "beta", "argmax_changed"]
+METRICS = ["achieved", "return", "to_goal", "share", "mass_good", "lift", "chosen_good", "good_exp", "good_exploit",
+           "q_auc", "outcome_ll", "beta", "argmax_changed"]
 
 
 def main() -> int:
@@ -140,7 +142,8 @@ def main() -> int:
             continue
         ws = sorted(set(runs[x]) & set(runs[y]))
         res = {}
-        for m in ("achieved", "return", "to_goal", "mass_good", "chosen_good", "q_auc", "outcome_ll"):
+        for m in ("achieved", "return", "to_goal", "mass_good", "chosen_good", "good_exp", "good_exploit", "q_auc",
+                  "outcome_ll", "beta"):
             diffs, xs, ys = [], [], []
             for w in ws:
                 ox = {o["obj"]: o for o in runs[x][w] if a.from_obj <= o["obj"] <= a.to_obj}
