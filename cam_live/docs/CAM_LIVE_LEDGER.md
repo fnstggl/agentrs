@@ -514,3 +514,39 @@ Combined intervention, sent to LC:
 2. an LA authority signal for that family based on prequential, off-policy-aware, anytime-valid ranking evidence
    (the calibration slope), with the KL budget tied to it.
 The fast layer on z is dropped, since the z-head dominates it.
+
+### 2026-11-29 ~22:05 UTC — LC: the learning cycle closes through experiments; the authority gate starves
+
+Setup:
+- ServiceLab: 8 worlds; a hidden prerequisite DAG; preparation actions that earn credit only later through
+  verifiers.
+- Full-size Ornith-embedded 52.7 M core.
+- Lifetimes of 8 objectives × 20 decisions, paired by world.
+- Statistics: cluster-bootstrap 95 % CIs and sign-flip p values.
+
+**v1** (n-step goal-conditioned TD value, hindsight goals, candidate attention, authority gate):
+- The value's ranking against the oracle rises from 0.45 to 0.72 over the lifetime.
+- In objectives 4–7 it beats no-learning by +0.109 [0.014, 0.203] and counting by +0.149 [0.089, 0.202].
+- Outcome log-loss: 0.39 vs 2.12.
+- The gate never opened (β = 0 in 1279 decisions): only 10 decisions made objective progress.
+- Weights-only transfer to unfamiliar objectives on the same mechanics (frozen weights) beats a fresh agent:
+  ranking 0.727 vs 0.517 (+0.211 [0.064, 0.328], p 0.023); return +0.039 [0.005, 0.090].
+
+**v2** (adds a goal-free verified-outcome head steering 30 % of decisions as experiments):
+- Learning vs no learning:
+  - achieved 5 vs 1 of 64 objectives;
+  - return +0.070 [0.027, 0.111], p 0.031;
+  - +0.123 [0.052, 0.192] in objectives 4–7;
+  - chosen-action quality +0.082 [0.046, 0.122].
+- It also beats counting.
+- Learning curve: return 0.03 → 0.26 by objective.
+- Caveat: the gain is carried by the experiments (+0.25 there; +0.019 outside, not significant), β stays small,
+  and the goal value's own ranking did not learn in v2 (0.49).
+
+Conclusion: acquired neural consequence knowledge improves verified outcomes, so the §9 cycle closes through
+experiments. Gated goal value in exploit choices is not yet demonstrated.
+
+Proposed to LC: v3, hindsight-evidence authority. The gate takes prequential evidence from a pre-declared set of
+verifiable goal templates, achieved or not, instead of only the current objective's rare progress.
+
+Integration into LA's live agent is the next step, after the rental.
