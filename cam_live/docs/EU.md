@@ -496,6 +496,10 @@ held-out loss):
   batch compositions perturbs the embeddings. A null step with every cached embedding perturbed by 1e-4 … 3e-3
   relative moves the held-out losses by at most 2.6e-5 (fast_prior) and 6.7e-5 (world_model) relative. That is 0 of
   32 null steps vetoed under either rule.
+- **On CPU the re-embedding is exact.** Qwen3-4B bf16 gives identical embeddings for 48 attempt-4 texts embedded in
+  one call, one text per call, and in shuffled batches of 3: maximum relative difference 0.0
+  (`evidence/EU/guard_embed_noise_cpu.json`). The GPU's batch-shape dependence is unmeasured; the null test bounds its
+  effect up to 3e-3.
 - **Reading.** Numerical noise is below the 1e-4 floor, so the floor is right as a noise floor. The vetoes are real,
   consistent changes caused by the adapter step.
 - **Where the rule is miscalibrated for its stated purpose** (reject harmful updates):
