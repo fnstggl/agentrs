@@ -2,7 +2,7 @@
 agent writes (``agent.action_item`` / ``observation_item`` / ``outcome_item`` / ``tools_item``)."""
 from __future__ import annotations
 
-from typing import Dict, List
+from typing import Dict, List, Sequence
 
 from cam_live.contracts import (ActionSpec, ExperienceItem, ItemKind, Level, Modality, OutcomeKind, Quantity,
                                 ToolDescriptor, Trust)
@@ -52,7 +52,7 @@ def start_items(goal: str, t0: float, objective_id: str) -> List[ExperienceItem]
 
 
 def step_items(spec: ActionSpec, status: str, failure_class: str, text: str, verified: List[str], ts: float,
-               n_healthy: int, k: int) -> List[ExperienceItem]:
+               n_healthy: int, k: int, readings: Sequence[str] = (), share: float = 0.0) -> List[ExperienceItem]:
     ok = status == "ok"
     items = [ExperienceItem(kind=ItemKind.ACTION if ok else ItemKind.FAILURE,
                             text=executed_action_text(spec, status, failure_class), ts=ts,
@@ -65,4 +65,8 @@ def step_items(spec: ActionSpec, status: str, failure_class: str, text: str, ver
                                     quantities=[Quantity("components.healthy", float(n_healthy),
                                                          kind=OutcomeKind.COUNT)],
                                     ref=f"out:{k}:{j}", trust=Trust.VERIFIER))
+    for j, r in enumerate(readings):
+        items.append(ExperienceItem(kind=ItemKind.OUTCOME, text=r, ts=ts + 3.0,
+                                    quantities=[Quantity("acceptance.pass_share", float(share))],
+                                    ref=f"reading:{k}:{j}", trust=Trust.VERIFIER))
     return items

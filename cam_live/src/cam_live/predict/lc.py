@@ -6,13 +6,14 @@ architecture (the experiential core, its decision trunk z = F(b, e_a, e_g), ``pr
 two small heads added. Three gaps of the evidence (EU, LA, the attempt-5 counterfactual) are addressed by three loss
 terms on the *same* central latent; nothing bypasses z:
 
-(a) **Long-horizon goal-conditioned value.** Q(z_t(a), g) ~ E[sum_k gamma^k r_{t+k}], r = 1 at the decision whose
-    executed action produced the verified outcome g (terminal for g), trained by sequence replay over the actual
-    trajectories with the n-step target
+(a) **Long-horizon goal-conditioned value.** Q(z_t(a), g) ~ E[sum_k gamma^k r_{t+k}], r the goal's verified reward
+    (the objective: the verified change of its own success metric, e.g. the share of its acceptance checks that pass;
+    a relabelled goal: 1 at the decision whose action produced that verified outcome; terminal at completion),
+    trained by sequence replay over the actual trajectories with the n-step target
 
         y_t = sum_{k<m} gamma^k r_{t+k} + gamma^m max_a' Q_target(z_{t+m}(a'), g)       m = min(n, T - t)
 
-    (no bootstrap once g was achieved inside the m steps). Q_target is an exponential moving average of the whole
+    (no bootstrap once g was completed inside the m steps). Q_target is an exponential moving average of the whole
     online network (core, trunk, encoders, heads; ``EMATarget``). Imagined rollouts are never labels: every target
     is built from executed steps and verified outcomes; the only model term is the stabilised bootstrap. ``n_step``
     = 1 with ``bootstrap`` false is the one-step value of LA's Q (the ablation).
@@ -35,10 +36,11 @@ terms on the *same* central latent; nothing bypasses z:
 Selection (rule ``lc_value``, used by the LC harness; the agent's rules are unchanged): pi(a) proportional to
 pi0(a) exp(beta_t (Q(a) - max Q) / sigma_t), executed with an epsilon floor. pi0 is the backbone's prior; beta_t =
 ``authority_max`` x the gate's level. The **authority gate** (``AuthorityGate``) is fed only matured, executed
-decisions: the correlation between the *predicted advantage* Q(a_t) - sum_a pi(a) Q(a) and the realised advantage
-G_t - sum_a pi(a) Q(a) (G_t the realised discounted return of the objective). Its level is a one-sided lower
-confidence bound (Fisher z) scaled to [0, 1]: a value whose preferences between actions do not predict realised
-returns gets no authority however large it is, and authority grows only as they demonstrably do.
+decisions: the correlation between the *predicted advantage* Q(a_t) - sum_a pi(a) Q(a) and the realised return
+G_t (the realised discounted return of the objective), controlling for the predicted state value sum_a pi(a) Q(a)
+(a partial correlation). Its level is a one-sided lower confidence bound (Fisher z) scaled to [0, 1]: a value whose
+preferences between actions do not predict realised returns gets no authority however large it is, and authority
+grows only as they demonstrably do.
 
 All functions that build training targets are pure and unit-tested (``tests/predict/test_lc.py``).
 """
@@ -159,30 +161,40 @@ def outcome_class(status: str, failure_class: str, n: int) -> int:
 
 
 # ================================================================================================ pure target maths
-def td_target(t: int, j_goal: Optional[int], T: int, n: int, gamma: float, v_boot: Optional[float],
+def td_target(t: int, rewards: Sequence[float], term: Optional[int], T: int, n: int, gamma: float,
               bootstrap: bool = True) -> Tuple[float, Optional[int]]:
-    """n-step target of decision ``t`` for a goal achieved by the action of decision ``j_goal`` (None: not achieved
-    in this trajectory), in a trajectory of ``T`` executed decisions. Returns (partial return, bootstrap index):
-    y = partial + gamma^m v_boot(boot index) when the index is not None. ``v_boot`` may be given directly.
+    """n-step target of decision ``t`` in a trajectory of ``T`` executed decisions: ``rewards[k]`` is the goal's
+    verified reward of decision k (k < T), ``term`` the decision whose outcome completed the goal (terminal; None:
+    not completed). Returns (partial return, bootstrap index): the target is partial + gamma^(index - t) *
+    V_target(window index) when the index is not None, with m = min(n, T - t):
 
-    r_k = 1 iff k == j_goal; the goal is terminal after its achievement. Truncation at T is not termination: the
-    window after the last decision is bootstrapped."""
+        partial = sum_{k < m, t + k <= term} gamma^k r_{t+k};  bootstrap at t + m unless the goal terminated before.
+
+    Truncation at T is not termination: the window after the last decision is bootstrapped."""
     if t < 0 or t >= T:
         raise ValueError(f"decision {t} outside a trajectory of {T}")
-    if j_goal is not None and j_goal < t:
-        raise ValueError("the goal was achieved before this decision: not a valid sample for it")
+    if term is not None and term < t:
+        raise ValueError("the goal was completed before this decision: not a valid sample for it")
     m = min(int(n), T - t)
-    if j_goal is not None and j_goal < t + m:
-        return gamma ** (j_goal - t), None
+    part = 0.0
+    for k in range(m):
+        part += gamma ** k * float(rewards[t + k])
+        if term is not None and t + k == term:
+            return part, None
     if not bootstrap:
-        return 0.0, None
-    return 0.0, t + m
+        return part, None
+    return part, t + m
 
 
-def nstep_value(t: int, j_goal: Optional[int], T: int, n: int, gamma: float, v: Sequence[float],
-                bootstrap: bool = True) -> float:
+def indicator_rewards(j: Optional[int], T: int) -> List[float]:
+    """The reward sequence of a goal that is one verified outcome: 1 at the decision that achieved it."""
+    return [1.0 if (j is not None and k == j) else 0.0 for k in range(T)]
+
+
+def nstep_value(t: int, rewards: Sequence[float], term: Optional[int], T: int, n: int, gamma: float,
+                v: Sequence[float], bootstrap: bool = True) -> float:
     """The full target with bootstrap values ``v[k]`` for window k (k = 0..T)."""
-    part, idx = td_target(t, j_goal, T, n, gamma, None, bootstrap)
+    part, idx = td_target(t, rewards, term, T, n, gamma, bootstrap)
     if idx is None:
         return part
     return part + gamma ** (idx - t) * float(v[idx])
@@ -206,11 +218,17 @@ def her_goal(achievements: Sequence[Tuple[int, str]], objective: Tuple[str, Opti
     return objective[0], objective[1], False
 
 
-def realised_return(t: int, j_goal: Optional[int], gamma: float) -> float:
-    """Monte-Carlo discounted return of the objective from decision t (0 when it was not achieved)."""
-    if j_goal is None or j_goal < t:
-        return 0.0
-    return gamma ** (j_goal - t)
+def realised_return(t: int, rewards: Sequence[float], term: Optional[int], gamma: float,
+                    horizon: Optional[int] = None) -> float:
+    """Monte-Carlo discounted return from decision t over the executed decisions (truncated after ``horizon``
+    decisions and at the goal's completion)."""
+    out = 0.0
+    end = len(rewards) if horizon is None else min(len(rewards), t + int(horizon))
+    for k in range(t, end):
+        out += gamma ** (k - t) * float(rewards[k])
+        if term is not None and k == term:
+            break
+    return out
 
 
 # ================================================================================================ anti-collapse
@@ -276,37 +294,60 @@ def select_probs(logp0: Tensor, q: Tensor, beta: float, sigma: float, eps: float
 
 
 class AuthorityGate:
-    """Authority from matured, executed decisions only: corr(predicted advantage, realised advantage), one-sided
-    lower confidence bound (Fisher z), scaled to [0, 1] at ``full``. State: the pairs (reset = new calibration)."""
+    """Authority from matured, executed decisions only. Each decision contributes (predicted advantage A = Q(a_t) -
+    V_t, predicted state value V_t = sum_a pi(a) Q(a), realised return G_t). The statistic is the partial correlation
+    of G with A controlling for V: does the action CAM prefers lead to a better realised return than the situation
+    alone predicts? (A raw correlation of A with G - V would share the model's own -V term and pass spuriously.) Its
+    one-sided lower confidence bound (Fisher z, n - 4 degrees of freedom) scaled to [0, 1] at ``full`` is the level.
+    Realised returns without variance (nothing achieved yet) give no authority. State: the triples (reset = new
+    calibration)."""
 
     def __init__(self, full: float = 0.5, min_n: int = 8, conf: float = 1.645):
         self.full, self.min_n, self.conf = float(full), int(min_n), float(conf)
-        self.pairs: List[Tuple[float, float]] = []
+        self.rows: List[Tuple[float, float, float]] = []
 
-    def add(self, pred_adv: float, real_adv: float) -> None:
-        if math.isfinite(pred_adv) and math.isfinite(real_adv):
-            self.pairs.append((float(pred_adv), float(real_adv)))
+    @property
+    def pairs(self) -> List[Tuple[float, float, float]]:
+        return self.rows
 
-    def corr(self) -> Optional[float]:
-        n = len(self.pairs)
-        if n < 3:
-            return None
-        xs = [p for p, _ in self.pairs]
-        ys = [r for _, r in self.pairs]
+    def add(self, pred_adv: float, v_hat: float, realised: float) -> None:
+        if all(math.isfinite(x) for x in (pred_adv, v_hat, realised)):
+            self.rows.append((float(pred_adv), float(v_hat), float(realised)))
+
+    @staticmethod
+    def _r(xs: Sequence[float], ys: Sequence[float]) -> Optional[float]:
+        n = len(xs)
         mx, my = sum(xs) / n, sum(ys) / n
         sx = math.sqrt(sum((x - mx) ** 2 for x in xs))
         sy = math.sqrt(sum((y - my) ** 2 for y in ys))
         if sx <= 1e-12 or sy <= 1e-12:
+            return None
+        return sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / (sx * sy)
+
+    def corr(self) -> Optional[float]:
+        """Partial correlation r(G, A | V) (None below 5 rows; 0 when G or A has no variance)."""
+        n = len(self.rows)
+        if n < 5:
+            return None
+        A = [r[0] for r in self.rows]
+        V = [r[1] for r in self.rows]
+        G = [r[2] for r in self.rows]
+        r_ga = self._r(G, A)
+        if r_ga is None:
             return 0.0
-        return sum((x - mx) * (y - my) for x, y in self.pairs) / (sx * sy)
+        r_gv, r_av = self._r(G, V), self._r(A, V)
+        if r_gv is None or r_av is None:
+            return r_ga
+        den = math.sqrt(max(1e-12, (1.0 - r_gv ** 2) * (1.0 - r_av ** 2)))
+        return max(-1.0, min(1.0, (r_ga - r_gv * r_av) / den))
 
     def lcb(self) -> Optional[float]:
         r = self.corr()
-        n = len(self.pairs)
-        if r is None or n < max(4, self.min_n):
+        n = len(self.rows)
+        if r is None or n < max(6, self.min_n):
             return None
         r = max(min(r, 0.999999), -0.999999)
-        return math.tanh(math.atanh(r) - self.conf / math.sqrt(n - 3))
+        return math.tanh(math.atanh(r) - self.conf / math.sqrt(n - 4))
 
     def level(self) -> float:
         lo = self.lcb()
@@ -315,10 +356,10 @@ class AuthorityGate:
         return float(min(1.0, max(0.0, lo / self.full)))
 
     def state_dict(self) -> Dict[str, Any]:
-        return {"pairs": list(self.pairs), "full": self.full, "min_n": self.min_n, "conf": self.conf}
+        return {"rows": list(self.rows), "full": self.full, "min_n": self.min_n, "conf": self.conf}
 
     def load_state_dict(self, d: Dict[str, Any]) -> None:
-        self.pairs = [tuple(p) for p in d.get("pairs", [])]
+        self.rows = [tuple(p) for p in d.get("rows", [])]
 
 
 def action_sensitivity(pred: Tensor) -> float:

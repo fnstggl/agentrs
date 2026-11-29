@@ -13,9 +13,13 @@ Actions (the complete action set is offered at every decision, as the schema wal
 * ``inspect(component)``: an information action; returns the component's documentation (its prerequisites, not the
   compatible variant). Never counts as achievement.
 
-Independent verification: after every action the environment's health checks verify each newly healthy component
-and the objective's feature (``verified`` outcomes, Trust.VERIFIER items in the window). Those are the only outcomes
-the learner may treat as achieved (hindsight goals) - consequences before final-goal success.
+Independent verification: after every action the environment's health checks verify each newly healthy component,
+and the objective's acceptance check reports the share of its tests that pass (one test per component the feature
+requires directly; prerequisites have no test of their own, so preparing them earns nothing immediately). These are
+Trust.VERIFIER items in the window. The objective's reward is the verified change of that share (it sums to 1 at
+achievement, like SW's hidden-test pass fraction); the verified outcomes (a component healthy, the feature check
+passed) are the only outcomes the learner may treat as achieved (hindsight goals) - consequences before final-goal
+success.
 
 Evaluation only (never given to the learner): ``oracle_good`` (the actions that install a still-missing required
 component with its compatible variant and its prerequisites present), ``distance`` (installs still needed).
@@ -56,6 +60,10 @@ TEST_FEATURES = ["page caching", "https access", "public website", "order histor
 TOOLS_TEXT = "available tools: inspect, install"
 OBJECTIVE_FMT = "feature check passed: {feature}"
 COMPONENT_OK_FMT = "component healthy: {component}"
+
+
+def progress_reading(f: str, k: int, n: int) -> str:
+    return f"acceptance check ({f}): {k} of {n} tests pass"
 
 
 def feature_outcome(f: str) -> str:
@@ -120,6 +128,8 @@ class StepResult:
     failure_class: str             # none | dependency | incompatible | noop | info
     text: str                      # the environment's observation text
     verified: List[str] = field(default_factory=list)     # outcome descriptions verified at this step
+    readings: List[str] = field(default_factory=list)     # the objective's acceptance-check reading, when it changed
+    reward: float = 0.0            # verified change of the objective's pass share
     achieved: bool = False         # the objective's feature check passed at this step
 
 
@@ -155,10 +165,17 @@ class Episode:
                 res = StepResult("failed", "incompatible",
                                  f"installing {c} ({v}) failed: incompatible with this environment")
             else:
+                before = self.pass_share()
                 self.installed[c] = v
                 res = StepResult("ok", "none", f"{c} ({v}) installed; health check passed",
                                  verified=[component_outcome(c)])
-                if all(x in self.installed for x in w.requires[self.feature]):
+                after = self.pass_share()
+                if after > before:
+                    res.reward = after - before
+                    req = w.requires[self.feature]
+                    k = sum(x in self.installed for x in req)
+                    res.readings.append(progress_reading(self.feature, k, len(req)))
+                if after >= 1.0:
                     res.verified.append(feature_outcome(self.feature))
                     res.achieved = True
         else:
@@ -166,6 +183,10 @@ class Episode:
         if res.achieved or self.t >= self.budget:
             self.done = True
         return res
+
+    def pass_share(self) -> float:
+        req = self.world.requires[self.feature]
+        return sum(x in self.installed for x in req) / len(req)
 
     # ---------------------------------------------------------------- evaluation only (never given to the learner)
     def distance(self) -> int:
@@ -189,6 +210,7 @@ def all_texts(world_seeds: Sequence[int]) -> List[str]:
     for f in FEATURE_NAMES:
         texts.append(goal_for(feature_outcome(f)))
         texts.append(feature_outcome(f))
+        texts += [progress_reading(f, k, 2) for k in (1, 2)]
     for c in NAMES:
         texts.append(goal_for(component_outcome(c)))
         texts.append(component_outcome(c))
