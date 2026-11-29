@@ -307,9 +307,11 @@ def mechanism(seed: int) -> Callable[[float, float], float]:
 
 
 class MechanismService:
-    """Owned local HTTP service: ``GET /measure?x=&y=`` (x, y in [-3, 3]) returns the hidden mechanism's value."""
+    """Owned local HTTP service: ``GET /measure?x=&y=`` (x, y in [-3, 3]) returns the hidden mechanism's value.
+    ``port`` 0 = any free port; a fixed port keeps the service's address (it is part of the objective text, so of
+    every prompt) identical across the arms of a paired comparison (BB, G4L-6)."""
 
-    def __init__(self, seed: int):
+    def __init__(self, seed: int, port: int = 0):
         self.f = mechanism(seed)
         self.queries: List[Tuple[float, float]] = []
         svc = self
@@ -341,7 +343,7 @@ class MechanismService:
 
             def log_message(self, *a: Any) -> None:
                 pass
-        self.httpd = ThreadingHTTPServer(("127.0.0.1", 0), H)
+        self.httpd = ThreadingHTTPServer(("127.0.0.1", int(port)), H)
         self.port = self.httpd.server_address[1]
         self.url = f"http://127.0.0.1:{self.port}"
         threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
@@ -483,8 +485,10 @@ class OpenEndedComputer:
     given to it, like the persistent computer of spec 12A.1. The workspace is emptied between objectives (the
     previous objective's files are not a cached solution for the next)."""
 
-    def __init__(self, root: str, clock: Any, *, modalities: Sequence[str] = ("internal", "code", "api")):
+    def __init__(self, root: str, clock: Any, *, modalities: Sequence[str] = ("internal", "code", "api"),
+                 mech_port: int = 0):
         self.root, self.clock = os.path.abspath(root), clock
+        self.mech_port = int(mech_port)                  # 0 = any free port (see MechanismService)
         self.modalities = tuple(modalities)
         os.makedirs(self.root, exist_ok=True)
         self.workspace = os.path.join(self.root, "sandbox")
@@ -511,7 +515,7 @@ class OpenEndedComputer:
             task = sw_task(problem, objective_id, max_decisions=max_decisions)
             verifier: Any = HiddenTestVerifier(self.workspace, problem, seed, self.clock)
         elif family == "MECH":
-            self.service = MechanismService(seed)
+            self.service = MechanismService(seed, port=self.mech_port)
             task = mech_task(self.service, objective_id, max_decisions=max_decisions)
             verifier = HeldOutVerifier(self.workspace, self.service, seed, self.clock)
         elif family == "GOALFREE":

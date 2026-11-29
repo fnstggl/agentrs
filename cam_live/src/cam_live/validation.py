@@ -249,12 +249,14 @@ class StagingComputer:
     ``exclude``: executor modalities left out (``("skill",)`` = primitive-only operation)."""
 
     def __init__(self, root: str, clock: Any, *, exclude: Sequence[str] = (), browser: bool = True,
-                 approvals: bool = False):
+                 approvals: bool = False, ports: Optional[Dict[str, int]] = None):
         from .harness.staging import StagingSites
         self.root, self.clock, self.exclude, self.browser = os.path.abspath(root), clock, tuple(exclude), browser
         self.approvals = approvals
         os.makedirs(self.root, exist_ok=True)
-        self.sites = StagingSites().start()
+        # ports: site name -> fixed port (default any free port); the sites' addresses enter every prompt, so a
+        # paired comparison fixes them (BB, G4L-6)
+        self.sites = StagingSites(ports=ports).start()
         self.env: Any = None
         self.policy: Any = None
         self.metrics = SiteMetrics(self.sites.structured, "staging-sites", variants=self.sites.variants)

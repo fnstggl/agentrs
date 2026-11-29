@@ -193,6 +193,14 @@ class AgentSettings:
                                              # Discord ids; never credentials) are a data line of the proposer's
                                              # observation digest, as the success definition is: what the operator
                                              # authorized, nothing about what to do with it
+    proposer_think_tokens: int = 0           # BB: > 0 = the backbone first reasons in its own thinking format for at
+                                             # most this many tokens per sample (its records, the observation, what
+                                             # the next action should find out or change), then writes the candidate
+                                             # actions after that reasoning in the same format as without it; the
+                                             # backbone prior is read after the first sample's reasoning. The prompt
+                                             # text is unchanged (no instruction is added); 0 = off (CB3 measured it)
+    keep_prompts: bool = False               # BB: every decision record carries the exact proposer prompt (as with
+                                             # proposal learning, which needs it); diagnostic, no behavioural effect
     operator_requests: str = "passive"       # "passive" (redirection section 3): the operator-request tool is not in
                                              # the decision loop's action space; refusals and unavailable capabilities
                                              # are environmental observations and are recorded once each in the passive
@@ -630,9 +638,11 @@ class AgentProposer(BackboneProposer):
     raw_chars: int = 3000                       # characters of each continuation kept in the stats
     rotate: bool = False                        # samples read the tool list from different starting positions
     keep_prompt: bool = False                   # keep the exact prompt in the stats (proposal learning trains on it)
+    think_tokens: int = 0                       # BB: reasoning budget per sample before the actions (0 = off)
+    think_chars: int = 3000                     # characters of each sample's reasoning kept in the stats
 
     def prompt(self, tools: Sequence[ToolDescriptor], observation_digest: str, objective: str = "",
-               k: Optional[int] = None, memory: str = "") -> str:
+               k: Optional[int] = None, memory: str = "", thinking: bool = False) -> str:
         from .predict.candidates import H_ANSWER, H_END, H_MEMORY, H_OBJECTIVE, H_OBSERVATION, H_TOOLS
         enc = lambda v: json.dumps(v, ensure_ascii=True, sort_keys=True, separators=(",", ":"), default=str)  # noqa
         listed = [compact_tool(t, self.desc_chars) for t in tools if t.available]   # every tool given, in order
@@ -645,8 +655,47 @@ class AgentProposer(BackboneProposer):
         text = "\n".join(parts)
         bb = getattr(self.model, "backbone", None)
         if self.chat and bb is not None and getattr(bb, "pretrained", False) and hasattr(bb, "chat_prompt"):
-            return bb.chat_prompt(text, system="", thinking=False)
+            return bb.chat_prompt(text, system="", thinking=bool(thinking))
         return text
+
+    def _thinking_ready(self) -> bool:
+        bb = getattr(self.model, "backbone", None)
+        return (self.think_tokens > 0 and self.chat and bb is not None and getattr(bb, "pretrained", False)
+                and hasattr(bb, "chat_prompt"))
+
+    def _think_then_act(self, tools: Sequence[ToolDescriptor], observation_digest: str, objective: str,
+                        k: Optional[int], memory: str, latent: Any, n_seq: int, seed: int
+                        ) -> Tuple[List[str], Dict[str, Any]]:
+        """BB: ``n_seq`` samples, each the backbone's own reasoning (its thinking format, at most ``think_tokens``
+        tokens; an unfinished one is closed where the budget ended) followed by its answer to the same prompt. The
+        user text is exactly the non-thinking prompt's; only the assistant turn differs."""
+        p_bare = self.prompt(tools, observation_digest, objective, k, memory=memory)
+        p_think = self.prompt(tools, observation_digest, objective, k, memory=memory, thinking=True)
+        t0 = time.perf_counter()
+        first = self.model.generate([p_think], latent=latent, max_new_tokens=int(self.think_tokens),
+                                    temperature=self.temperature, num_return_sequences=n_seq, seed=seed)[0]
+        t_think = time.perf_counter() - t0
+        bodies, finished, second = [], [], []
+        for t in first:
+            body = str(t).split("</think>")[0].replace("<think>", "").strip()
+            bodies.append(body)
+            finished.append("</think>" in str(t))
+            second.append(p_think + "<think>\n" + body + "\n</think>\n\n")
+        lat = None if latent is None else latent.repeat(n_seq, *([1] * (latent.dim() - 1)))
+        texts = [r[0] for r in self.model.generate(second, latent=lat, max_new_tokens=self.max_new_tokens,
+                                                   temperature=self.temperature, num_return_sequences=1,
+                                                   seed=seed + 1)]
+        self.last_reasoned_prompt = (p_bare, second[0])
+        return texts, {"think_tokens_budget": int(self.think_tokens), "think_finished": finished,
+                       "think_seconds": round(t_think, 3),
+                       "thinking": [b[:max(0, int(self.think_chars))] for b in bodies],
+                       "prompt_think_sha256": hashlib.sha256(p_think.encode("utf-8")).hexdigest()}
+
+    def reasoned_prompt(self, prompt: str) -> str:
+        """The prompt the backbone prior reads: after the first sample's reasoning when this prompt was just
+        reasoned over (BB, ``think_tokens`` > 0), else ``prompt`` itself."""
+        last = getattr(self, "last_reasoned_prompt", None)
+        return last[1] if last is not None and last[0] == prompt else prompt
 
     def propose(self, tools: Sequence[ToolDescriptor], observation_digest: str, *, objective: str = "",
                 latent: Any = None, skills: Any = (), vocab: Any = (), k: Optional[int] = None,
@@ -661,7 +710,12 @@ class AgentProposer(BackboneProposer):
         prompt = self.prompt(tools, observation_digest, objective, k, memory=memory)
         n_seq = max(1, int(self.samples if num_return_sequences is None else num_return_sequences))
         avail = [t for t in tools if t.available]
-        if self.rotate and n_seq > 1 and len(avail) > 1:
+        think_stats: Dict[str, Any] = {}
+        self.last_reasoned_prompt = None
+        if self._thinking_ready():
+            texts, think_stats = self._think_then_act(tools, observation_digest, objective, k, memory, latent, n_seq,
+                                                      seed)
+        elif self.rotate and n_seq > 1 and len(avail) > 1:
             # ST: sample i reads the same complete tool list starting at a different position (deterministic
             # rotation by i * n / samples; every tool stays listed): measured on the real model, n identical-prompt
             # samples at temperature 0.7 wrote the same two actions in most decisions
@@ -740,6 +794,7 @@ class AgentProposer(BackboneProposer):
                  # ST: what it wrote, per sample (raw text kept as data), and the size of its own-records section
                  "samples": len(texts), "per_sample": per_sample, "memory_chars": len(memory or ""),
                  "raw": [str(t)[:max(0, int(self.raw_chars))] for t in texts]}
+        stats.update(think_stats)
         if self.keep_prompt:                    # G3A-4: the exact decision-time prompt, for proposal learning
             stats["prompt_text"] = prompt
         return ProposalResult(actions if max_n is None else actions[:max_n], stats, rejections,
@@ -894,7 +949,8 @@ class CamLiveAgent:
         self.proposer.expected = bool(s.proposer_expected)
         self.proposer.raw_chars = int(s.proposer_raw_chars)
         self.proposer.rotate = bool(s.proposer_rotate_samples)
-        self.proposer.keep_prompt = bool(s.proposal_learning and s.use_backbone and s.adapters)
+        self.proposer.keep_prompt = bool((s.proposal_learning and s.use_backbone and s.adapters) or s.keep_prompts)
+        self.proposer.think_tokens = max(0, int(s.proposer_think_tokens))
         self.tool_meta: Dict[str, Tuple[str, str]] = {}  # operation -> (modality, side effects) as last discovered
         self.goal_free = GoalFreeMode(self.model, self.model.new_fast_state(),
                                       GoalFreeBudget(seconds=s.goal_free_seconds, decisions=s.goal_free_decisions),
@@ -1521,7 +1577,8 @@ class CamLiveAgent:
             from .predict.candidates import action_prior_scores
             t0 = time.perf_counter()
             try:
-                sc = action_prior_scores(self.model, prior_prompt, cands, latent=b, max_tokens=s.prior_max_tokens)
+                sc = action_prior_scores(self.model, self.proposer.reasoned_prompt(prior_prompt), cands, latent=b,
+                                         max_tokens=s.prior_max_tokens)
                 self.last["prior"] = {a.action_id: x for a, x in zip(cands, sc)}
             except Exception as e:  # noqa: BLE001 — without a prior the rule falls back to thompson_policy (recorded)
                 self.last["prior_error"] = f"{type(e).__name__}: {e}"
@@ -2319,6 +2376,9 @@ class CamLiveAgent:
                 "samples": ps.get("samples"), "per_sample": ps.get("per_sample"),
                 "memory_chars": ps.get("memory_chars"), "by_operation": ps.get("by_operation"),
                 "raw": ps.get("raw")}
+            if ps.get("thinking") is not None:             # BB: the backbone's reasoning before its proposals
+                decision.diagnostics["generation"].update({k2: ps.get(k2) for k2 in (
+                    "thinking", "think_finished", "think_seconds", "think_tokens_budget", "prompt_think_sha256")})
             if ps.get("prompt_text"):                  # G3A-4: what proposal learning trains on (the real prompt)
                 decision.diagnostics["generation"]["prompt"] = ps["prompt_text"]
         decision.diagnostics["planner_horizon"] = self.pending_eval.get("planner_horizon", 0)

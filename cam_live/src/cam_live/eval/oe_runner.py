@@ -434,9 +434,10 @@ class CUComputer:
     """The staging computer-use families (``validation.StagingComputer``: one persistent computer, browser and skill
     library across objectives) behind the same ``open`` interface as ``OpenEndedComputer``."""
 
-    def __init__(self, root: str, clock: Any, *, skills: bool = True):
+    def __init__(self, root: str, clock: Any, *, skills: bool = True, ports: Optional[Dict[str, int]] = None):
         from ..validation import StagingComputer
-        self.sc = StagingComputer(os.path.join(root, "cu"), clock, exclude=() if skills else ("skill",))
+        self.sc = StagingComputer(os.path.join(root, "cu"), clock, exclude=() if skills else ("skill",),
+                                  ports=ports)
 
     def open(self, family: str, problem: str, seed: int, objective_id: str, *, max_decisions: int) -> Tuple:
         task = self.sc.task(problem, max_decisions=max_decisions, objective_id=objective_id)

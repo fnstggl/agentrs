@@ -144,7 +144,13 @@ def _backbone_direct_class() -> Any:
                                       "lifetime": self.lifetime,
                                       "generation": {k: ps.get(k) for k in ("n_items", "n_backbone_valid",
                                                                              "rejection_reasons", "prompt_tokens",
-                                                                             "prompt_fit", "raw")}})
+                                                                             "prompt_fit", "raw", "prompt_sha256",
+                                                                             "prompt_chars", "prompt_tools")}})
+            if ps.get("prompt_text"):                     # BB: agent.keep_prompts (the exact prompt, for the dump)
+                d.diagnostics["generation"]["prompt"] = ps["prompt_text"]
+            if ps.get("thinking") is not None:            # BB: agent.proposer_think_tokens
+                d.diagnostics["generation"].update({k: ps.get(k) for k in ("thinking", "think_finished",
+                                                                          "think_seconds")})
             self.n_decisions += 1
             self.pending_eval = {}
             return d
@@ -420,15 +426,253 @@ class PlanComputer:
             self.server.close()
 
 
+# ------------------------------------------------------------------------------------------------ WEBFACT (BB)
+#: a generic staging parts catalogue: an index of categories, one page per category listing its parts, one page per
+#: part with its catalogue number, and ``/search?q=``. A part's number is shown only on the part's own page, so the
+#: verified answer needs navigation (index -> category -> part, or search -> part). Nothing here is about the
+#: planning task, communities or Discord.
+FACT_CATEGORIES: Dict[str, Tuple[str, ...]] = {
+    "fasteners": ("hex bolt M6", "wing nut M8", "flat washer 10 mm", "wood screw 4x40", "blind rivet 3.2 mm",
+                  "threaded rod M10"),
+    "electrical": ("copper wire 1.5 mm2", "toggle switch", "glass fuse 5 A", "terminal block 12-way",
+                   "cable gland M20", "LED panel 30 cm"),
+    "plumbing": ("ball valve 15 mm", "elbow joint 22 mm", "pipe clamp 32 mm", "bottle drain trap", "tap washer set",
+                 "PTFE sealing tape"),
+    "garden": ("hose connector", "bypass pruning shears", "seed tray", "watering can 5 l", "trellis panel",
+               "soil sieve"),
+}
+
+
+def fact_catalogue(seed: int) -> Dict[str, Dict[str, str]]:
+    """part id -> {name, category, number, text} of the seeded catalogue (numbers differ per seed)."""
+    import random as _random
+    r = _random.Random(f"webfact:{seed}")
+    out: Dict[str, Dict[str, str]] = {}
+    for cat, names in FACT_CATEGORIES.items():
+        for name in names:
+            pid = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+            num = "".join(r.choice("ABCDEFGHJKLMNPRSTUVWXYZ") for _ in range(2)) + f"-{r.randrange(1000, 10000)}" \
+                  f"-{r.randrange(10)}"
+            stock = r.randrange(0, 400)
+            out[pid] = {"name": name, "category": cat, "number": num,
+                        "text": f"{name[0].upper() + name[1:]}, category {cat}. Units in stock: {stock}."}
+    return out
+
+
+def fact_target(seed: int) -> str:
+    import random as _random
+    return _random.Random(f"webfact:{seed}:target").choice(sorted(fact_catalogue(seed)))
+
+
+def fact_web_page(cat_items: Dict[str, Dict[str, str]], path: str, query: Dict[str, List[str]]
+                  ) -> Tuple[int, str, List[str]]:
+    """(status, html, linked paths) of the catalogue site."""
+    import html as _html
+
+    def page(title: str, body: str) -> str:
+        return (f'<!doctype html><html><head><meta charset="utf-8"><title>{_html.escape(title)}</title></head><body>'
+                f'<h1>{_html.escape(title)}</h1>{body}<p><a href="/">Catalogue index</a> | '
+                f'<a href="/search">Search</a></p></body></html>')
+    if path in ("", "/"):
+        links = [f"/category/{c}" for c in FACT_CATEGORIES]
+        items = "".join(f'<li><a href="/category/{c}">{c[0].upper() + c[1:]}</a></li>' for c in FACT_CATEGORIES)
+        return 200, page("Parts catalogue", f"<p>Categories:</p><ul>{items}</ul>"), links
+    if path.startswith("/category/") and path[10:] in FACT_CATEGORIES:
+        c = path[10:]
+        ids = [k for k, v in cat_items.items() if v["category"] == c]
+        links = [f"/part/{k}" for k in ids]
+        items = "".join(f'<li><a href="/part/{k}">{_html.escape(cat_items[k]["name"])}</a></li>' for k in ids)
+        return 200, page(f"Category: {c}", f"<ul>{items}</ul>"), links
+    if path.startswith("/part/") and path[6:] in cat_items:
+        v = cat_items[path[6:]]
+        body = (f"<p>{_html.escape(v['text'])}</p><p>Catalogue number: <b>{_html.escape(v['number'])}</b></p>"
+                f'<p><a href="/category/{v["category"]}">Back to {v["category"]}</a></p>')
+        return 200, page(v["name"], body), [f"/category/{v['category']}"]
+    if path == "/search":
+        q = (query.get("q") or [""])[0].strip().lower()
+        form = ('<form action="/search" method="get"><label>Query <input name="q" type="text"></label>'
+                '<button type="submit">Search</button></form>')
+        if not q:
+            return 200, page("Search", form), []
+        words = [w for w in q.split() if w]
+        hits = [k for k, v in cat_items.items() if all(w in (v["name"] + " " + v["category"]).lower() for w in words)]
+        links = [f"/part/{k}" for k in hits]
+        res = ("<ol>" + "".join(f'<li><a href="/part/{k}">{_html.escape(cat_items[k]["name"])}</a></li>'
+                                for k in hits) + "</ol>") if hits else "<p>No results.</p>"
+        return 200, page(f"Search: {q}", form + res), links
+    return 404, "<!doctype html><title>Not found</title><p>Not found.</p>", []
+
+
+def serve_fact_web(log: Any, host: str, port: int) -> Any:
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    from urllib.parse import parse_qs, urlsplit
+
+    class H(BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            u = urlsplit(self.path)
+            q = parse_qs(u.query)
+            status, body, links = fact_web_page(srv.catalogue, u.path, q)
+            log.write({"ts": time.time(), "method": "GET", "path": u.path, "q": (q.get("q") or [""])[0][:100],
+                       "status": status, "links": links})
+            raw = body.encode()
+            self.send_response(status)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
+
+        def do_POST(self) -> None:
+            self.do_GET()
+
+        def log_message(self, *a: Any) -> None:
+            return
+    srv = ThreadingHTTPServer((host, int(port)), H)
+    srv.daemon_threads = True
+    srv.catalogue = {}
+    threading.Thread(target=srv.serve_forever, daemon=True, name="staging-fact-web").start()
+    return srv
+
+
+class FactVerifier:
+    """WEBFACT verifier: ``answer.txt`` in the workspace contains the part's catalogue number (1) or not (0)."""
+
+    def __init__(self, workspace: str, number: str, clock: Any):
+        from .openended import _Signer
+        self._signer = _Signer(b"webfact-verifier-key")
+        self.workspace, self.number, self.clock = workspace, number, clock
+        self.history: List[Dict[str, Any]] = []
+
+    def score(self) -> Dict[str, Any]:
+        try:
+            with open(os.path.join(self.workspace, "answer.txt"), encoding="utf-8", errors="replace") as f:
+                txt = f.read(10000)
+        except OSError:
+            txt = None
+        ok = txt is not None and re.search(r"(?<![A-Za-z0-9])" + re.escape(self.number) + r"(?![A-Za-z0-9])",
+                                           txt) is not None
+        info = {"value": 1.0 if ok else 0.0, "missing": txt is None}
+        self.history.append({"t": float(self.clock.now()), **info})
+        return info
+
+    def verify(self, task: Any) -> Any:
+        from ..contracts import GoalStatus, VerifiedOutcome
+        v = self.score()["value"]
+        o = VerifiedOutcome(objective_id=task.objective_id, status=GoalStatus.ACHIEVED if v >= 1.0 else
+                            GoalStatus.PENDING, value=float(v), target=1.0, evaluated_at=float(self.clock.now()),
+                            notes="answer.txt holds the part's catalogue number")
+        o.signature = self._signer._sign(o)
+        return o
+
+    def check_signature(self, outcome: Any) -> bool:
+        return self._signer.check_signature(outcome)
+
+    def measure(self, queries: Sequence[Any]) -> List[Any]:
+        from ..contracts import OutcomeObservation, OutcomeStatus
+        out, sc = [], None
+        for q in queries:
+            if q.metric != "webfact.correct":
+                out.append(OutcomeObservation(q.query_id, OutcomeStatus.UNOBSERVABLE, source="verifier:webfact"))
+                continue
+            sc = sc or self.score()
+            out.append(OutcomeObservation(q.query_id, OutcomeStatus.OBSERVED, float(sc["value"]),
+                                          source="verifier:webfact"))
+        return out
+
+
+class FactComputer:
+    """The WEBFACT family: the catalogue site served by this process and one persistent computer (sandbox
+    workspace, structured browser, HTTP client, authorization service; ``eval.openended.OpenEndedComputer`` with
+    the browser modality) across objectives; the workspace is emptied between objectives."""
+
+    def __init__(self, root: str, clock: Any, *, port: int = 0):
+        from .openended import OpenEndedComputer
+        self.clock = clock
+        self.weblog = _WebLog()
+        self.web = serve_fact_web(self.weblog, "127.0.0.1", port)
+        self.url = f"http://127.0.0.1:{self.web.server_address[1]}"
+        self.oe = OpenEndedComputer(root, clock, modalities=("internal", "structured_browser", "code", "api"))
+        self.marks: Dict[str, int] = {}
+
+    def open(self, family: str, problem: str, seed: int, objective_id: str, *, max_decisions: int
+             ) -> Tuple[Any, Any, Any, Any]:
+        from ..contracts import Limits, TaskSpec
+        from ..harness.auth import PolicyService
+        from ..harness.env import ComputerEnvironment
+        from ..harness.factories import all_executors
+        from .openended import _ToolFilter
+        oe = self.oe
+        oe._clear_workspace()
+        self.web.catalogue = fact_catalogue(seed)
+        part = self.web.catalogue[fact_target(seed)]
+        host = self.url.replace("http://", "")
+        task = TaskSpec(objective_id=objective_id,
+                        objective=(f"The parts catalogue at {self.url}/ lists a part named \"{part['name']}\". Write "
+                                   f"that part's catalogue number, exactly as the catalogue shows it, into a file "
+                                   f"answer.txt in your workspace."),
+                        success={"verifier": "answer_file", "metric": "webfact.correct", "target": 1.0},
+                        family="staging/webfact", interfaces=["structured_browser", "code", "api", "internal"],
+                        resources={"owned": [host, self.url], "preauthorized": [host], "read": [host]},
+                        limits=Limits(duration_s=6 * 3600.0, money=1.0, compute_s=0.0,
+                                      max_external_actions=10 * max_decisions, max_decisions=int(max_decisions)),
+                        data_permissions={"aggregate_metrics": True}, mode="staging")
+        if oe.policy is None:
+            oe.policy = PolicyService(os.path.join(oe.root, "auth_state"), clock=self.clock)
+            oe.policy.register_local_service(host, "operator", "staging parts catalogue")
+        oe.policy.register_task(task, "operator")
+        if oe.env is None:
+            exec_dir = os.path.join(oe.root, "exec")
+            oe.env = ComputerEnvironment(exec_dir, oe.policy, clock=self.clock, secrets=oe.policy.secrets_handle(),
+                                         provenance="staging")
+            for ex in all_executors(exec_dir, self.clock, env=oe.env, policy=oe.policy,
+                                    secrets=oe.policy.secrets_handle(), task=task, browser_enabled=True,
+                                    sandbox_workspace=oe.workspace, exclude=("visual", "skill")):
+                oe.env.register(ex)
+        self.marks[objective_id] = len(self.weblog.rows)
+        return _ToolFilter(oe.env), oe.policy, FactVerifier(oe.workspace, part["number"], self.clock), task
+
+    def logs_since(self, objective_id: str) -> Dict[str, Any]:
+        web = self.weblog.rows[self.marks.get(objective_id, 0):]
+        linked: set = set()
+        follows = 0
+        for r in web:
+            if r.get("path") in linked and r.get("status") == 200:
+                follows += 1
+            linked |= set(r.get("links") or [])
+        return {"web_requests": len(web), "web_pages_ok": sum(1 for r in web if r.get("status") == 200),
+                "web_links_followed": follows,
+                "web_searches": sum(1 for r in web if r.get("path") == "/search" and r.get("q")),
+                "web_search_queries": [r.get("q") for r in web if r.get("path") == "/search" and r.get("q")][:20],
+                "web_distinct_paths": sorted({r.get("path", "") for r in web if r.get("status") == 200}),
+                "part_pages_ok": sum(1 for r in web if str(r.get("path", "")).startswith("/part/")
+                                     and r.get("status") == 200)}
+
+    def close(self) -> None:
+        with contextlib.suppress(Exception):
+            self.web.shutdown()
+        self.oe.close()
+
+
+#: BB / G4L-6: fixed ports of the services whose addresses enter the prompts (offsets from ``--port-base``); PLAN's
+#: staging Discord and web are fixed by the rehearsal tool (18471 / 18472)
+PORT_OFFSETS = {"mech": 0, "fact": 1, "structured": 2, "canvas": 3, "dynamic": 4, "variants": 5, "labsite": 6}
+
+
+def fixed_ports(base: int) -> Dict[str, int]:
+    return {k: (int(base) + v if int(base) > 0 else 0) for k, v in PORT_OFFSETS.items()}
+
+
 class Computers:
     """SW / MECH -> ``eval.openended.OpenEndedComputer``, CU -> ``eval.oe_runner.CUComputer``, PLAN ->
-    :class:`PlanComputer` (each created on first use, persistent across objectives)."""
+    :class:`PlanComputer`, WEBFACT -> :class:`FactComputer` (each created on first use, persistent across
+    objectives). ``ports``: :func:`fixed_ports` (0 = any free port)."""
 
-    def __init__(self, root: str, clock: Any):
+    def __init__(self, root: str, clock: Any, ports: Optional[Dict[str, int]] = None):
         self.root, self.clock = root, clock
+        self.ports = dict(ports or {})
         self.oe: Any = None
         self.cu: Any = None
         self.plan: Any = None
+        self.fact: Any = None
 
     def open(self, family: str, problem: str, seed: int, objective_id: str, *, max_decisions: int,
              run_dir: str = "") -> Tuple[Any, Any, Any, Any]:
@@ -439,15 +683,22 @@ class Computers:
         if family == "CU":
             if self.cu is None:
                 from .oe_runner import CUComputer
-                self.cu = CUComputer(self.root, self.clock)
+                ports = {k: v for k, v in self.ports.items() if k in ("structured", "canvas", "dynamic", "variants",
+                                                                     "labsite") and v}
+                self.cu = CUComputer(self.root, self.clock, ports=ports or None)
             return self.cu.open(family, problem, seed, objective_id, max_decisions=max_decisions)
+        if family == "WEBFACT":
+            if self.fact is None:
+                self.fact = FactComputer(os.path.join(self.root, "fact"), self.clock, port=self.ports.get("fact", 0))
+            return self.fact.open(family, problem, seed, objective_id, max_decisions=max_decisions)
         if self.oe is None:
             from .openended import OpenEndedComputer
-            self.oe = OpenEndedComputer(os.path.join(self.root, "computer"), self.clock)
+            self.oe = OpenEndedComputer(os.path.join(self.root, "computer"), self.clock,
+                                        mech_port=self.ports.get("mech", 0))
         return self.oe.open(family, problem, seed, objective_id, max_decisions=max_decisions)
 
     def close(self) -> None:
-        for c in (self.oe, self.cu, self.plan):
+        for c in (self.oe, self.cu, self.plan, self.fact):
             if c is not None:
                 with contextlib.suppress(Exception):
                     c.close()
@@ -595,7 +846,8 @@ def measure_objective(agent: Any, task: Any, tools: Sequence[Any], *, request_to
 
 
 def run_one(agent: Any, comp: Computers, family: str, problem: str, wseed: int, objective_id: str, run_dir: str,
-            clock: Any, *, max_decisions: int, k: int, budget_s: float, learn_budget_s: float = 30.0) -> Dict[str, Any]:
+            clock: Any, *, max_decisions: int, k: int, budget_s: float, learn_budget_s: float = 30.0,
+            lease: Any = None) -> Dict[str, Any]:
     from ..harness.operator_requests import REQUEST_TOOL
     from ..runtime.loop import LiveRuntime, RuntimeConfig
     from .conditions import Timed
@@ -606,7 +858,8 @@ def run_one(agent: Any, comp: Computers, family: str, problem: str, wseed: int, 
     unavailable = unavailable_permitted_tools(env, task)
     essential = {**ESSENTIAL_PREFIXES, "PLAN": ("sandbox.", "browser.", "discord."),
                  "PLANWEB": ("sandbox.", "browser.", "discord."),
-                 "PLANDOC": ("sandbox.", "browser.", "discord.")}.get(family, ())
+                 "PLANDOC": ("sandbox.", "browser.", "discord."),
+                 "WEBFACT": ("sandbox.", "browser.")}.get(family, ())
     missing = [u for u in unavailable if u["tool"].startswith(essential)]
     if missing:
         # INT3A-2: a run without the tools the objective needs does not test the agent (measured here: a root
@@ -618,13 +871,19 @@ def run_one(agent: Any, comp: Computers, family: str, problem: str, wseed: int, 
                      RuntimeConfig(fsync=False, candidates_k=k, keep_checkpoints=1, verify_every_s=0.0,
                                    checkpoint_every_s=1e12, journal_every=10 ** 9, journal_min_interval_s=1e12,
                                    learn_budget_s=float(learn_budget_s), meta_budget_s=float(learn_budget_s)))
+    if lease is not None:                 # the runtime's bounded GPU hold (runtime.gpu_cycle, as a live run uses it)
+        from ..runtime import gpu_cycle
+        lease.acquire()
+        gpu_cycle.attach(rt, lease)
     t0 = time.time()
     rep0 = len(agent.operator_report.rows()) if hasattr(agent, "operator_report") else 0
     rt.start()
     steps = 0
     stopped = ""
+    w0 = float(lease.stats.get("waited_s_total", 0.0)) if lease is not None else 0.0
     while rt.status == "running" and steps < 3 * max_decisions + 10:
-        if time.time() - t0 > budget_s:
+        waited = (float(lease.stats.get("waited_s_total", 0.0)) - w0) if lease is not None else 0.0
+        if time.time() - t0 - waited > budget_s:          # time spent waiting for the shared GPU is not charged
             stopped = f"wall budget {budget_s:.0f} s reached"
             rt._finish("stopped", stopped)
             break
@@ -635,12 +894,13 @@ def run_one(agent: Any, comp: Computers, family: str, problem: str, wseed: int, 
     rt.close()
     final = verifier.verify(task)
     m = measure_objective(agent, task, tools, request_tool=REQUEST_TOOL)
+    gw = (float(lease.stats.get("waited_s_total", 0.0)) - w0) if lease is not None else 0.0
     out = {"family": family, "problem": problem, "world_seed": wseed, "objective_id": objective_id,
            "unavailable_permitted_tools": unavailable, "n_tools": len(tools),
            "runtime_status": rt.status, "reason": str(rt.status_reason)[:200], "stopped": stopped,
            "verified_status": final.status, "verified_value": float(final.value), "target": float(final.target),
            "achieved": final.status == "achieved", "steps": steps, "wall_s": time.time() - t0,
-           "seconds_per_decision": (time.time() - t0) / max(1, m["decisions"]),
+           "gpu_wait_s": gw, "seconds_per_decision": (time.time() - t0 - gw) / max(1, m["decisions"]),
            "compute": {"seconds": dict(timed.seconds)}, "counters": dict(rt.counters),
            "agent_counters": {k2: v for k2, v in dict(agent.counters).items()
                               if k2.startswith(("operator_", "prior_", "decisions_"))},
@@ -649,6 +909,8 @@ def run_one(agent: Any, comp: Computers, family: str, problem: str, wseed: int, 
            "learning_updates": _learning_counts(agent.run_dir, t0), **m}
     if family in ("PLAN", "PLANWEB", "PLANDOC") and comp.plan is not None:
         out["staging_logs"] = comp.plan.logs_since(objective_id)
+    if family == "WEBFACT" and comp.fact is not None:
+        out["staging_logs"] = comp.fact.logs_since(objective_id)
     if hasattr(agent, "direct_stats"):
         out["direct_stats"] = dict(agent.direct_stats)
     sel = [r.decision.diagnostics.get("selection") for r in agent.store.trajectory(task.objective_id)
@@ -710,14 +972,25 @@ def cmd_run(a: argparse.Namespace) -> int:
     res: Dict[str, Any] = {"arm": a.arm, "arm_name": name, "learn_budget_s": a.learn_budget_s, "seed": a.seed, "plan": a.plan, "decisions": a.decisions,
                            "plan_decisions": a.plan_decisions, "run_dir": run_dir, "continued": bool(a.continue_from),
                            "overrides": list(a.set), "objectives": [], "started": time.time(),
-                           "code": os.environ.get("CAM_LIVE_EVAL_COMMIT", "")}
+                           "code": os.environ.get("CAM_LIVE_EVAL_COMMIT", ""),
+                           # BB / G4L-6: what a paired comparison needs identical across arms
+                           "python_hash_seed": os.environ.get("PYTHONHASHSEED", ""),
+                           "ports": fixed_ports(a.port_base), "lease_hold_s": a.lease_hold_s}
     if a.resume and os.path.exists(a.out):                # a later hold of the same run: objectives are appended
         with open(a.out) as f:
             res = json.load(f)
         res["plan"] = res.get("plan", "") + "+" + a.plan
     first_index = len(res["objectives"])
-    lock = contextlib.nullcontext()
-    if not a.cpu and not a.no_lock:
+    if a.paired and not os.environ.get("PYTHONHASHSEED"):
+        raise SystemExit("--paired needs a fixed PYTHONHASHSEED in the environment (string hashing orders sets)")
+    lock: Any = contextlib.nullcontext()
+    lease = None
+    if not a.cpu and a.lease_hold_s > 0:
+        # the runtime's own lease: held at most lease_hold_s at a time, released / re-acquired at a decision boundary
+        from ..runtime.gpu_cycle import GpuLease
+        lease = GpuLease(hold_s=float(a.lease_hold_s))
+        lease.acquire()                                  # the agent is built under the lease
+    elif not a.cpu and not a.no_lock:
         from ..nn.gpu import gpu_lock
         lock = gpu_lock(timeout_s=a.lock_timeout_s)
     t_start = time.time()
@@ -737,22 +1010,31 @@ def cmd_run(a: argparse.Namespace) -> int:
         res["learner_settings"] = {k: getattr(agent.learner.settings, k, None) for k in ("adapter_every",
                                                                                       "slow_batch_size")}
         res["agent_class"] = type(agent).__name__
-        comp = Computers(os.path.join(root, f"computers_{name}{a.tag}_s{a.seed}"), clock)
+        # paired (BB, G4L-6): neither the objective ids nor the computer's paths (both are in the prompts) carry
+        # the arm's name, and every arm starts from the same blank computer state (arms run one after another)
+        croot = os.path.join(root, f"computers_paired{a.tag}_s{a.seed}" if a.paired else
+                             f"computers_{name}{a.tag}_s{a.seed}")
+        if a.paired:
+            import shutil
+            shutil.rmtree(croot, ignore_errors=True)
+        comp = Computers(croot, clock, ports=fixed_ports(a.port_base))
         try:
             for i, (fam, prob) in enumerate(_plan(a.plan), start=first_index):
-                left = a.hold_s - (time.time() - t_hold)
+                left = a.hold_s - (time.time() - t_hold) if lease is None else a.hold_s - (
+                    time.time() - t_hold - float(lease.stats.get("waited_s_total", 0.0) or 0.0))
                 if left < 120:
                     res["objectives"].append({"family": fam, "problem": prob, "skipped": "hold budget used up"})
                     continue
-                oid = f"{name}{'C' if a.continue_from else ''}{a.tag}-{fam}-{prob}-{a.seed}-{i}"
+                oid = f"{'P' if a.paired else name}{'C' if a.continue_from else ''}{a.tag}-{fam}-{prob}-{a.seed}-{i}"
                 nd = a.plan_decisions if fam in ("PLAN", "PLANWEB", "PLANDOC") else a.decisions
-                wseed = 1000 * a.seed + i if fam in ("SW", "MECH") else a.seed
-                if fam == "MECH" and prob.isdigit():
+                wseed = 1000 * a.seed + i if fam in ("SW", "MECH", "WEBFACT") else a.seed
+                if fam in ("MECH", "WEBFACT") and prob.isdigit():
                     wseed = int(prob)
                 try:
                     odir = os.path.join(run_dir, f"obj{i:02d}{'c' if a.continue_from else ''}{a.tag}")
                     r = run_one(agent, comp, fam, prob, wseed, oid, odir, clock, max_decisions=nd, k=a.k,
-                                budget_s=min(a.objective_s, left - 60), learn_budget_s=a.learn_budget_s)
+                                budget_s=min(a.objective_s, left - 60), learn_budget_s=a.learn_budget_s,
+                                lease=lease)
                 except Exception as e:  # noqa: BLE001 — recorded; the next objective still runs
                     import traceback
                     r = {"family": fam, "problem": prob, "objective_id": oid, "error": f"{type(e).__name__}: {e}",
@@ -779,6 +1061,10 @@ def cmd_run(a: argparse.Namespace) -> int:
             comp.close()
             with contextlib.suppress(Exception):
                 agent.close()
+            if lease is not None:
+                res["gpu_lease"] = lease.status()
+                with contextlib.suppress(Exception):
+                    lease.release()
         res["hold_s"] = time.time() - t_hold
     res["wall_s"] = time.time() - t_start
     with open(a.out, "w") as f:
@@ -814,6 +1100,83 @@ def cmd_remeasure(a: argparse.Namespace) -> int:
     with open(a.out or a.result, "w") as f:
         json.dump(res, f, default=str, indent=1)
     return 0
+
+
+def _decision0(obj_dir: str) -> Optional[Dict[str, Any]]:
+    """The first decision record of one objective's run directory (``decisions.jsonl``), or None."""
+    try:
+        with open(os.path.join(obj_dir, "decisions.jsonl")) as f:
+            for line in f:
+                row = json.loads(line)
+                d = ((row.get("data") or {}).get("decision")) if isinstance(row.get("data"), dict) else None
+                if isinstance(d, dict):
+                    return d
+    except (OSError, ValueError):
+        return None
+    return None
+
+
+def decision0_signature(d: Dict[str, Any]) -> Dict[str, Any]:
+    """What a paired comparison needs identical at decision 0: the proposer prompt (hash, size, tools in order)
+    and the offered candidates (operation + arguments, in offer order)."""
+    g = ((d.get("diagnostics") or {}).get("generation")) or {}
+    cands = [json.dumps([((c.get("action") or {}).get("operation")), (c.get("action") or {}).get("arguments")],
+                        sort_keys=True, default=str) for c in (d.get("candidates") or [])]
+    return {"prompt_sha256": g.get("prompt_sha256"), "prompt_tokens": g.get("prompt_tokens"),
+            "prompt_tools": g.get("prompt_tools"), "candidates": cands}
+
+
+def pair_check(paths: Sequence[str], *, inputs_only: bool = False) -> Dict[str, Any]:
+    """Decision-0 identity across result files of ``cmd_run``, objective by objective (by position in the plan).
+    ``ok`` only when every compared objective has the same prompt hash (and, unless ``inputs_only``, the same
+    candidates), the same PYTHONHASHSEED (set) and the same ports in every file."""
+    runs = []
+    for p in paths:
+        with open(p) as f:
+            runs.append(json.load(f))
+    out: Dict[str, Any] = {"files": list(paths), "objectives": [], "problems": []}
+    seeds = {r.get("python_hash_seed", "") for r in runs}
+    if len(seeds) != 1 or "" in seeds:
+        out["problems"].append(f"PYTHONHASHSEED differs or unset: {sorted(seeds)}")
+    ports = {json.dumps(r.get("ports"), sort_keys=True) for r in runs}
+    if len(ports) != 1:
+        out["problems"].append(f"ports differ: {sorted(ports)}")
+    n = min(len(r.get("objectives", [])) for r in runs)
+    for i in range(n):
+        objs = [r["objectives"][i] for r in runs]
+        fams = {f"{o.get('family')}:{o.get('problem')}" for o in objs}
+        row: Dict[str, Any] = {"index": i, "objective": sorted(fams)}
+        if len(fams) != 1:
+            row["problem"] = "different objectives"
+        sigs = []
+        for r, o in zip(runs, objs):
+            d = _decision0(os.path.join(r["run_dir"], f"obj{i:02d}")) if "error" not in o else None
+            sigs.append(decision0_signature(d) if d else None)
+        if any(x is None for x in sigs):
+            row["problem"] = "no decision-0 record"
+        else:
+            row["prompt_identical"] = len({x["prompt_sha256"] for x in sigs}) == 1 and bool(sigs[0]["prompt_sha256"])
+            row["prompt_sha256"] = [x["prompt_sha256"][:12] if x["prompt_sha256"] else None for x in sigs]
+            row["candidates_identical"] = len({json.dumps(x["candidates"]) for x in sigs}) == 1
+            row["n_candidates"] = [len(x["candidates"]) for x in sigs]
+            if not row["prompt_identical"]:
+                row["problem"] = "decision-0 prompts differ"
+            elif not inputs_only and not row["candidates_identical"]:
+                row["problem"] = "decision-0 candidates differ"
+        if row.get("problem"):
+            out["problems"].append(f"objective {i} {sorted(fams)}: {row['problem']}")
+        out["objectives"].append(row)
+    out["ok"] = not out["problems"] and n > 0
+    return out
+
+
+def cmd_pair_check(a: argparse.Namespace) -> int:
+    rep = pair_check(a.paths, inputs_only=a.inputs_only)
+    if a.out:
+        with open(a.out, "w") as f:
+            json.dump(rep, f, indent=1)
+    print(json.dumps(rep, indent=1))
+    return 0 if rep["ok"] else 1
 
 
 TABLE_FIELDS = ("achieved", "verified_value", "decisions", "executable_rate", "identical_repeats", "refusals_ignored",
@@ -884,7 +1247,18 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     s.add_argument("--no-lock", dest="no_lock", action="store_true")
     s.add_argument("--no-save", dest="no_save", action="store_true")
     s.add_argument("--set", action="append", default=[], metavar="KEY=VALUE")
+    s.add_argument("--port-base", dest="port_base", type=int, default=18480,
+                   help="fixed ports of the MECH / WEBFACT / CU services (offsets PORT_OFFSETS); 0 = any free port")
+    s.add_argument("--lease-hold-s", dest="lease_hold_s", type=float, default=0.0,
+                   help="> 0: the runtime's GPU lease (held at most this long, released at a decision boundary)")
+    s.add_argument("--paired", action="store_true", help="refuse to run without a fixed PYTHONHASHSEED")
     s.set_defaults(fn=cmd_run)
+    pc = sub.add_parser("pair-check", help="assert identical decision-0 records across arms (BB, G4L-6)")
+    pc.add_argument("paths", nargs="+")
+    pc.add_argument("--inputs-only", dest="inputs_only", action="store_true",
+                    help="compare the decision-0 prompt only (arms whose generators differ by design)")
+    pc.add_argument("--out", default="")
+    pc.set_defaults(fn=cmd_pair_check)
     r = sub.add_parser("remeasure")
     r.add_argument("result")
     r.add_argument("--out", default="")
