@@ -48,6 +48,8 @@ class HorizonConfig:
     collapse_weight: float = 0.0       # VICReg variance + covariance on the batch of beliefs (0: off)
     collapse_gamma: float = 1.0        # target standard deviation per dimension (beliefs are RMS-normalised)
     action_free: bool = False          # baseline: read the belief b instead of z_t and no later actions
+    recent_skip: bool = True           # the mean adds a learned per-dimension gain times the same target computed
+                                       # from the window's own newest k decisions (y of t-k .. t-1, when present)
     seed: int = 0
 
     @classmethod
@@ -77,6 +79,7 @@ class HorizonHead(nn.Module):
         nn.init.zeros_(self.cond.bias)
         self.a_norm = nn.LayerNorm(d_model)
         self.body = ContentHead(d_model, CONTENT_DIM, hidden=cfg.hidden, n_members=cfg.n_members, seed=cfg.seed + 11)
+        self.recent_gain = nn.Parameter(torch.full((self.n_h, CONTENT_DIM), 0.5))
 
     @property
     def n_members(self) -> int:
@@ -86,12 +89,19 @@ class HorizonHead(nn.Module):
     def k(self) -> int:
         return self.body.k
 
-    def forward(self, z: Tensor, k_index: Tensor, dt: Tensor, a_mean: Tensor, has_a: Tensor) -> Any:
+    def forward(self, z: Tensor, k_index: Tensor, dt: Tensor, a_mean: Tensor, has_a: Tensor,
+                y_recent: Optional[Tensor] = None, has_recent: Optional[Tensor] = None) -> Any:
         from ..nn.core import elapsed_features
+        from .content import ContentOutput
         oh = F.one_hot(k_index.long(), self.n_h).to(z.dtype)
         ha = has_a[:, None].to(z.dtype)
         c = torch.cat([oh, elapsed_features(dt).to(z.dtype), self.a_norm(a_mean.to(z.dtype)) * ha, ha], -1)
-        return self.body(z + self.cond(c))
+        out = self.body(z + self.cond(c))
+        if y_recent is None or not self.cfg.recent_skip:
+            return out
+        g = self.recent_gain[k_index.long()].to(out.member_mean.dtype)                    # [R, K]
+        skip = g * y_recent.to(out.member_mean.dtype) * has_recent[:, None].to(out.member_mean.dtype)
+        return ContentOutput(out.member_mean + skip[None], out.member_log_var)
 
 
 def ensure_horizon_head(model: Any, cfg: Optional[HorizonConfig] = None) -> HorizonHead:
@@ -128,6 +138,42 @@ class Timeline:
         return recs[i:i + k + 1]
 
 
+#: replay diagnostics only: a function applied to each record's window before the recent-content summary is read
+#: (the history-free / shuffled baselines must cut or shuffle what this summary sees, as they do for the model)
+CONTEXT_FILTER: Any = None
+
+
+def window_segments(items: Sequence[Any]) -> List[List[Any]]:
+    """The window split into executed decisions: each executed action's item (``ref`` ending in ``:act``) with the
+    items that follow it until the next one (outcome readings left out, as in ``content.returned_items``)."""
+    segs: List[List[Any]] = []
+    for it in items:
+        if str(getattr(it, "ref", "")).endswith(":act"):
+            segs.append([it])
+        elif segs and it.kind != "outcome":
+            segs[-1].append(it)
+    return segs
+
+
+def recent_targets(model: Any, contexts: Sequence[Sequence[Any]], horizons: Sequence[int]) -> Tuple[Tensor, Tensor]:
+    """([B, H, K] the content target of each window's newest k executed decisions, [B, H] present)."""
+    groups, where = [], []
+    for b, ctx in enumerate(contexts):
+        segs = window_segments(CONTEXT_FILTER(list(ctx)) if CONTEXT_FILTER is not None else ctx)
+        for j, k in enumerate(horizons):
+            if len(segs) >= 1:
+                groups.append([it for sg in segs[-k:] for it in sg])
+                where.append((b, j))
+    K = CONTENT_DIM
+    y = torch.zeros(len(contexts), len(horizons), K, dtype=F64)
+    m = torch.zeros(len(contexts), len(horizons), dtype=torch.bool)
+    if groups:
+        yy, mm = content_target_for(model)(model, groups)
+        for n, (b, j) in enumerate(where):
+            y[b, j], m[b, j] = yy[n], mm[n]
+    return y, m
+
+
 def horizon_rows(model: Any, store: ExperienceStore, records: Sequence[ExperienceRecord], cfg: HorizonConfig,
                  timeline: Timeline, *, action_free: bool = False) -> Dict[str, Any]:
     """Flattened (record, horizon) rows with targets: rec index [R], k index [R], dt [R], later-action mean [R, D],
@@ -158,7 +204,11 @@ def horizon_rows(model: Any, store: ExperienceStore, records: Sequence[Experienc
         mf = m.to(e_a.dtype).unsqueeze(-1)
         a_mean[todo] = ((e_a * mf).sum(1) / mf.sum(1).clamp_min(1.0)).detach()
         has_a[todo] = True
-    return {"n": len(rows), "rec": torch.tensor([a for a, _ in rows], device=dev),
+    yr, mr = recent_targets(model, [store.items(r.context_item_refs) for r in records], cfg.horizons)
+    ri = torch.tensor([a for a, _ in rows])
+    ki = torch.tensor([b for _, b in rows])
+    return {"n": len(rows), "y_recent": yr[ri, ki].to(dev), "has_recent": mr[ri, ki].to(dev),
+            "rec": torch.tensor([a for a, _ in rows], device=dev),
             "k": torch.tensor([b for _, b in rows], device=dev), "dt": torch.tensor(dts, dtype=F64, device=dev),
             "a_mean": a_mean, "has_a": has_a, "y": y.to(dev), "mask": mask.to(dev)}
 
@@ -206,7 +256,7 @@ class HorizonLoss:
         total = z.sum() * 0.0
         metrics: Dict[str, float] = {"horizon_n": float(hr["n"])}
         if hr["n"]:
-            out = head(z[hr["rec"]], hr["k"], hr["dt"], hr["a_mean"], hr["has_a"])
+            out = head(z[hr["rec"]], hr["k"], hr["dt"], hr["a_mean"], hr["has_a"], hr["y_recent"], hr["has_recent"])
             nll = out.member_nll(hr["y"]) / head.k                                        # [M, R]
             keys = [f"{recs[int(i)].exp_id}|{int(k)}" for i, k in zip(hr["rec"], hr["k"])]
             w = bootstrap_weights(keys, head.n_members, 37).to(nll.device, nll.dtype) * hr["mask"].to(nll.dtype)[None]
@@ -239,7 +289,7 @@ def horizon_nll(model: Any, store: ExperienceStore, records: Sequence[Experience
             continue
         batch = encode_decisions(model, store, chunk, grad=False)
         z = batch.b if action_free else batch.z_chosen
-        o = head(z[hr["rec"]], hr["k"], hr["dt"], hr["a_mean"], hr["has_a"])
+        o = head(z[hr["rec"]], hr["k"], hr["dt"], hr["a_mean"], hr["has_a"], hr["y_recent"], hr["has_recent"])
         nll = (o.predictive_nll(hr["y"]) / head.k).cpu()
         mean = o.member_mean.mean(0).cpu() if hasattr(o, "member_mean") else None
         for n in range(hr["n"]):
