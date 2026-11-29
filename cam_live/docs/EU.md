@@ -12,8 +12,8 @@ novelty, action-conditioned readout of the window) beats the heuristics held out
 4, and needs the history (cut window −0.04 to −0.18 AUC). (C) Its predictions are registered PredictionRecords that
 LA's calibrated rule scores; experienced checkpoints for LA / LL (`runs/cam_live/eu/experienced/`). (§6) With a
 per-decision refresh and retention replay it beats the best heuristic prequentially on attempt 4 (0.87 vs 0.84) and
-keeps earlier knowledge. (§1) Multi-horizon content prediction: history matters, anti-collapse on the beliefs beats
-copy-last at k = 4 / 16, not yet at k = 1. (3A) z loses history under training (beliefs collapse); the readout
+keeps earlier knowledge. (§1) Multi-horizon content prediction uses the history (history-free / shuffled worse) and
+beats copy-last, but beats the unconditional baseline on only 1 of 3 held-out runs: not yet usable. (3A) z loses history under training (beliefs collapse); the readout
 bypasses it; not fixed.
 
 ## A. Why CAM's execution predictions are worse than chance (investigation 5)
@@ -185,8 +185,12 @@ History matters (history-free / shuffled are worse than every other arm at k = 1
 through z overfits (worse than action-free), so actions enter through a rank-8 bottleneck on the belief (`inputs:
 "belief"`, 68e9c5f). With belief inputs and VICReg on the beliefs (`hzb_acb`) the prediction beats copy-last and the
 unconditional baseline at every horizon on attempt 4 (k = 1 by 1 %, k = 4 by 22 %, k = 16 by 13 %;
-`evidence/EU/hzb_223555Z.json`); the other two rotations are below. Not yet given to LA (one held-out run); the EMA
-latent target and the randomised-action causal check are not done.
+`evidence/EU/hzb_223555Z.json`). **The other two rotations do not confirm it** (`hzb_live_*.json`): held out on run 2
+MSE 0.646 / 0.206 / 0.068 vs unconditional 0.586 / 0.200 / 0.061 (copy-last 1.19 / 0.35 / 0.108), on run 3 0.577 /
+0.218 / 0.097 vs 0.568 / 0.201 / 0.084 (copy-last 1.07 / 0.31 / 0.073): it beats copy-last at k = 1 / 4 and the
+history-free model everywhere (0.80 / 0.24 / 0.106, 0.66 / 0.22 / 0.104), but not the training mean. So it uses the
+history, but with ~240 training records it does not yet predict the 16-dimensional content better than the base rate
+of a new run. Not given to LA. Not done: the EMA latent target, the randomised-action causal check.
 
 ## Experienced checkpoint for LA / LL (`scripts/eu_experienced.py`)
 
