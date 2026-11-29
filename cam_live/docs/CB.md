@@ -688,8 +688,10 @@ native format with its reasoning. `docs/evidence/CB/bb/live_table.md`:
   "default", "tab": "default"` - "no such tab"; 7 of 8 CU actions, every WEBFACT fill / click after reaching the
   Search page) and its SW objective ended after one 0.18 solution with no valid next action. Ornith leaves such
   arguments out and completes WEBFACT (navigate, Search, type the part name, follow the result, write the number)
-  and SW (1 decision). Ornith's PLANDOC produced no valid action (2 decisions x 3 attempts): diagnosis queued with
-  the generator's raw output recorded (ORNP).
+  and SW (1 decision). Ornith's PLANDOC "no valid action" was ours: the native XML-call parser JSON-decoded every
+  parameter, so Discord ids became integers and failed their string schemas (9ae72b06: parameters stay text, the
+  schema-aware normalisation converts). Re-run (ORNP, 6 decisions): 0 identical repeats, 5 distinct operations
+  (identity, channels, a plan note, a research-log script, two navigations to public pages that staging refuses).
 * Speed with the cache on: Qwen3-4B CAM format 8-13 s, Qwen3-4B native + thinking ~25 s, Ornith 14-21 s per
   decision. Ornith's checkpoint config disables the cache (`"use_cache": false`): without forcing it, 48 s instead
   of 3.6 s for 64 tokens.

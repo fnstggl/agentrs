@@ -5,7 +5,7 @@
 # then the Qwen3-4B B' pairs (native vs CAM format; page text + digest exclusion) and Nanbeige.
 CB=/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CB
 R=/workspace/camlive/runs/cam_live/cb/bb
-SNAP=$CB/snapBB6
+SNAP=$CB/snapBB7
 S=/workspace/camlive/cam_live/docs/evidence/CB/scripts
 SEED=0
 until grep -q "chain25 done" $R/chain.log; do sleep 30; done          # the full-size Ornith-in-CAM check first
