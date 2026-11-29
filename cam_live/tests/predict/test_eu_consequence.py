@@ -121,14 +121,26 @@ def test_readout_ignores_padding_matches_by_content_and_handles_an_empty_window(
 
 
 def test_readout_gradients_match_finite_differences():
-    torch.manual_seed(0)
-    ro = ActionHistoryReadout(8, n_heads=2, d_head=4, sim_init=2.0, learned_init_std=0.3).double()
-    c_a, e_a, c, h, x, pad, dt = [t.double() if t.is_floating_point() else t for t in _readout_inputs(D=8)]
-    e_a.requires_grad_(True)
-    h.requires_grad_(True)
-    x.requires_grad_(True)
-    assert torch.autograd.gradcheck(lambda a, b, d: ro(c_a, a, c, b, d, pad, dt).sum(), (e_a, h, x), eps=1e-6,
-                                    atol=1e-5)
+    for values in ("full", "event", "kind"):
+        torch.manual_seed(0)
+        ro = ActionHistoryReadout(8, n_heads=2, d_head=4, sim_init=2.0, learned_init_std=0.3, values=values,
+                                  n_kinds=5).double()
+        with torch.no_grad():
+            ro.kind_bias.weight.normal_()
+        c_a, e_a, c, h, x, pad, dt = [t.double() if t.is_floating_point() else t for t in _readout_inputs(D=8)]
+        kind = torch.randint(0, 5, pad.shape, generator=torch.Generator().manual_seed(3))
+        e_a.requires_grad_(True)
+        h.requires_grad_(True)
+        x.requires_grad_(True)
+        assert torch.autograd.gradcheck(lambda a, b, d: ro(c_a, a, c, b, d, pad, dt, kind).sum(), (e_a, h, x),
+                                        eps=1e-6, atol=1e-5)
+        sc = ro.sim_scale.detach().clone().requires_grad_(True)
+        rec = ro.recency.detach().clone().requires_grad_(True)
+
+        def f(s_, r_):
+            return torch.func.functional_call(ro, {"sim_scale": s_, "recency": r_},
+                                              (c_a, e_a.detach(), c, h.detach(), x.detach(), pad, dt, kind)).sum()
+        assert torch.autograd.gradcheck(f, (sc, rec), eps=1e-6, atol=1e-5)
 
 
 # ----------------------------------------------------------------------------------------- separating test

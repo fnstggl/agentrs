@@ -36,7 +36,7 @@ import torch.nn.functional as F
 from torch import Tensor, nn
 
 from ..contracts import ActionSpec, ExperienceRecord, ExperienceStore, ResultStatus
-from .world import _EnsembleMLP, bootstrap_weights
+from .world import EnsembleLinear, _EnsembleMLP, bootstrap_weights
 
 HEAD_CONSEQUENCE = "predict_consequence"
 SECTION = "consequence"
@@ -50,11 +50,21 @@ class ConsequenceConfig:
     """Section ``consequence`` of the configuration (all off by default)."""
     enabled: bool = False
     readout: bool = True            # the action-conditioned history readout (False: from z alone)
-    hidden: int = 256
+    # defaults = the configuration measured held out on CAM's live stores (docs/EU.md section B): a linear read-out
+    # of what the matched earlier items WERE (kind and age), no hidden layer; the larger variants memorised the stores
+    hidden: int = 0                 # 0: linear read-out per member; > 0: an MLP of that width
     n_members: int = 3
     n_heads: int = 8
-    d_head: int = 64
-    sim_init: float = 8.0
+    d_head: int = 8
+    sim_init: float = 4.0           # sharpness of the content match, head 1 .. sim_max for the last head
+    sim_max: float = 64.0
+    recency_max: float = 2.0        # initial recency per log-second of the broadest head (0 for the sharpest)
+    values: str = "kind"            # readout values: "kind" (item kind and age only), "event" (the token without its
+                                    # text content: kind, trust, exact quantities, time gap) or "full" (core output +
+                                    # input token)
+    head_input: str = "z"           # what the head reads beside the readout: "z" (decision latent, incl. the belief)
+                                    # or "action" (the candidate's action encoding only)
+    z_dropout: float = 0.0          # dropout on that input while training
     weight: float = 0.5             # provider weight in the continual learner
     class_weight: float = 1.0
     novelty_weight: float = 1.0
@@ -134,24 +144,38 @@ class ConsequenceHead(nn.Module):
         from ..nn.readout import ActionHistoryReadout
         self.cfg = cfg
         self.d_model = int(d_model)
-        self.readout = ActionHistoryReadout(d_model, cfg.n_heads, cfg.d_head, cfg.sim_init) if cfg.readout else None
+        self.readout = ActionHistoryReadout(d_model, cfg.n_heads, cfg.d_head, cfg.sim_init, sim_max=cfg.sim_max,
+                                            recency_max=cfg.recency_max, values=cfg.values) if cfg.readout else None
+        if cfg.head_input not in ("z", "action"):
+            raise ValueError("head_input must be 'z' or 'action'")
         d_in = d_model * (2 if cfg.readout else 1)
         self.norm_z = nn.LayerNorm(d_model)
         self.norm_r = nn.LayerNorm(d_model) if cfg.readout else None
-        self.inp = nn.Linear(d_in, cfg.hidden)
-        self.norm = nn.LayerNorm(cfg.hidden)
         g = torch.Generator().manual_seed(int(cfg.seed) + 6_000_011)
         self.n_members = int(cfg.n_members)
-        self.members = _EnsembleMLP(self.n_members, cfg.hidden, cfg.hidden, len(CLASSES) + 1,
-                                    out_std=0.1 / math.sqrt(cfg.hidden), generator=g)
+        if cfg.hidden > 0:
+            self.inp = nn.Linear(d_in, cfg.hidden)
+            self.norm = nn.LayerNorm(cfg.hidden)
+            self.members = _EnsembleMLP(self.n_members, cfg.hidden, cfg.hidden, len(CLASSES) + 1,
+                                        out_std=0.1 / math.sqrt(cfg.hidden), generator=g)
+        else:                                   # hidden 0: a linear read-out per member (low capacity)
+            self.inp = self.norm = None
+            self.members = EnsembleLinear(self.n_members, d_in, len(CLASSES) + 1, std=0.1 / math.sqrt(d_in),
+                                          generator=g)
 
     def forward(self, z: Tensor, r: Optional[Tensor] = None) -> ConsequenceOutput:
-        parts = [self.norm_z(z.float())]
+        parts = [F.dropout(self.norm_z(z.float()), self.cfg.z_dropout, self.training)]
         if self.readout is not None:
             parts.append(self.norm_r(r.float()) if r is not None else torch.zeros_like(parts[0]))
-        x = F.silu(self.norm(self.inp(torch.cat(parts, -1))))
+        x = torch.cat(parts, -1)
+        if self.inp is not None:
+            x = F.silu(self.norm(self.inp(x)))
         o = self.members(x.unsqueeze(0).expand((self.n_members,) + x.shape))
         return ConsequenceOutput(o[..., :len(CLASSES)], o[..., len(CLASSES)])
+
+    def first_input(self, z: Tensor, e_a: Tensor) -> Tensor:
+        """What :meth:`forward` reads beside the readout (``head_input``): the decision latent or the action encoding."""
+        return z if self.cfg.head_input == "z" else e_a
 
     def read(self, model: Any, tokens: Any, h: Tensor, actions: Sequence[Sequence[ActionSpec]], e_a: Tensor,
              now: Tensor) -> Optional[Tensor]:
@@ -161,7 +185,7 @@ class ConsequenceHead(nn.Module):
         from ..nn.readout import window_inputs
         w = window_inputs(model, tokens, now.to(h.device))
         c_a, _ = model.action_content(actions)
-        return self.readout(c_a, e_a, w["c"], h, w["x"], w["pad"], w["dt"])
+        return self.readout(c_a, e_a, w["c"], h, w["x"], w["pad"], w["dt"], w["kind_ids"])
 
 
 def ensure_consequence_head(model: Any, cfg: Optional[ConsequenceConfig] = None) -> ConsequenceHead:
@@ -226,7 +250,7 @@ def consequence_forward(model: Any, head: ConsequenceHead, store: ExperienceStor
     z = model.decision_latent(out.b, e_a, e_g)
     now = torch.tensor([float(r.decision.ts) for r in records], dtype=F64)
     r_a = head.read(model, tokens, out.h, acts, e_a, now)
-    return head(z, r_a)
+    return head(head.first_input(z, e_a), r_a)
 
 
 def consequence_nll(out: ConsequenceOutput, y_cls: Tensor, m_cls: Tensor, y_new: Tensor, m_new: Tensor,

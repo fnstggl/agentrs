@@ -375,6 +375,7 @@ class Predictor:
             co = content(z[0])
             c_ig, c_epi = co.information_gain().cpu(), co.epistemic_var.mean(-1).cpu()
         cq = self._consequences(tok, core_out, cands, e_a, z, now)   # EU: history-dependent consequences
+        hz = self._horizons(cands, z, b)                              # EU: multi-horizon content uncertainty
         for i, a in enumerate(cands):
             preds: List[PredictionRecord] = []
             for j, q in enumerate(concrete[i]):
@@ -401,6 +402,8 @@ class Predictor:
                 extras["q_goal"], extras["q_goal_epistemic_std"] = float(goal[i]), float(goal_epi[i])
             if c_ig is not None:
                 extras["content_ig"], extras["content_epistemic"] = float(c_ig[i]), float(c_epi[i])
+            if hz is not None:
+                extras.update({key: float(v[i]) for key, v in hz.items()})
             if cq is not None:
                 extras.update({"cq_p_ok": float(cq["p_ok"][i]), "cq_p_ok_sd": math.sqrt(float(cq["p_ok_var"][i])),
                                "cq_p_refused": float(cq["p_refused"][i]), "cq_p_failed": float(cq["p_failed"][i]),
@@ -434,12 +437,31 @@ class Predictor:
         except (KeyError, AttributeError):
             return None
         r_a = head.read(self.model, tok, core_out.h, [list(cands)], e_a, torch.tensor([float(now)], dtype=F64))
-        out = head(z, r_a)
+        out = head(head.first_input(z, e_a), r_a)
         cp, pok = out.class_probs()[0].cpu(), out.p_ok_members()[:, 0].cpu()
         pnew = out.p_new_members()[:, 0].cpu()
         var = lambda t: t.var(0) if t.shape[0] > 1 else torch.zeros_like(t[0])               # noqa: E731
         return {"p_ok": cp[:, 0], "p_ok_var": var(pok), "p_refused": cp[:, C_REFUSED], "p_failed": cp[:, C_FAILED],
                 "p_new": pnew.mean(0), "p_new_var": var(pnew), "exec_source": bool(head.cfg.exec_source)}
+
+    def _horizons(self, cands: Sequence[ActionSpec], z: Tensor, b: Tensor) -> Optional[Dict[str, Tensor]]:
+        """EU: per candidate and horizon k, the information gain (``hz_ig_<k>``) and epistemic variance
+        (``hz_epi_<k>``) of the multi-horizon content prediction (``predict.horizon``), read at elapsed time
+        k x max(1 s, the action's estimated duration) without later actions; None without the head."""
+        from .horizon import HEAD_HORIZON
+        try:
+            head = self.model.head(HEAD_HORIZON)
+        except (KeyError, AttributeError):
+            return None
+        n = len(cands)
+        zz = b[0].expand(n, -1) if head.cfg.action_free else z[0]
+        sec = torch.tensor([max(1.0, float(a.est_cost.seconds)) for a in cands], dtype=F64, device=zz.device)
+        out: Dict[str, Tensor] = {}
+        for j, k in enumerate(head.cfg.horizons):
+            o = head(zz, torch.full((n,), j, device=zz.device), sec * k, torch.zeros_like(zz),
+                     torch.zeros(n, dtype=torch.bool, device=zz.device))
+            out[f"hz_ig_{k}"], out[f"hz_epi_{k}"] = o.information_gain().cpu(), o.epistemic_var.mean(-1).cpu()
+        return out
 
     def _goal_columns(self) -> Optional[Dict[str, Any]]:
         """The goal-relevant columns of the latest evaluation's world batch (gmask > 0), [N, G] with padding: only

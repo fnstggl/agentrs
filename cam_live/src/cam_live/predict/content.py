@@ -226,6 +226,10 @@ def ensure_content_head(model: Any, seed: int = 0) -> ContentHead:
     ccfg = ConsequenceConfig.from_cfg(head.model_cfg)
     if ccfg.enabled:
         ensure_consequence_head(model, ccfg)
+    from .horizon import HorizonConfig, ensure_horizon_head
+    hzcfg = HorizonConfig.from_cfg(head.model_cfg)
+    if hzcfg.enabled:
+        ensure_horizon_head(model, hzcfg)
     return head
 
 

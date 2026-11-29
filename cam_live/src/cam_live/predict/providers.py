@@ -487,4 +487,8 @@ def default_providers(heads: PredictHeads, check_signature: Optional[Callable[[V
         cq = consequence_provider(heads)                          # section consequence enables it
         if cq is not None:
             out.append(cq)
+        from .horizon import horizon_provider                     # EU: multi-horizon content (section horizon)
+        hz = horizon_provider(heads)
+        if hz is not None:
+            out.append(hz)
     return out
