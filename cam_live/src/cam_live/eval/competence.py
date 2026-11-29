@@ -145,7 +145,9 @@ def _backbone_direct_class() -> Any:
                                       "generation": {k: ps.get(k) for k in ("n_items", "n_backbone_valid",
                                                                              "rejection_reasons", "prompt_tokens",
                                                                              "prompt_fit", "raw", "prompt_sha256",
-                                                                             "prompt_chars", "prompt_tools")}})
+                                                                             "prompt_chars", "prompt_tools",
+                                                                             "inputs_sha256", "seconds", "format",
+                                                                             "sampling")}})
             if ps.get("prompt_text"):                     # BB: agent.keep_prompts (the exact prompt, for the dump)
                 d.diagnostics["generation"]["prompt"] = ps["prompt_text"]
             if ps.get("thinking") is not None:            # BB: agent.proposer_think_tokens
@@ -194,10 +196,32 @@ def arm_config(arm: str, seed: int, *, real: bool = True, sets: Sequence[str] = 
     return cfg
 
 
-def build_arm(arm: str, cfg: Any, run_dir: str, clock: Any) -> Any:
+def build_arm(arm: str, cfg: Any, run_dir: str, clock: Any, generator: Optional[Dict[str, Any]] = None) -> Any:
     from ..agent import CamLiveAgent
     cls = _backbone_direct_class() if arm == "A" else CamLiveAgent
-    return cls(cfg, run_dir, clock=clock)
+    agent = cls(cfg, run_dir, clock=clock)
+    if generator:
+        # Workstream A (redirection 2026-11-29b): another frozen pretrained model writes arm A's actions, in CAM's
+        # prompt format or in its native tool-call format (eval.frozen); the agent around it (records, digest,
+        # OWN RECORDS, feasibility) is the same
+        from .frozen import FrozenLM, FrozenProposer
+        lm = FrozenLM(generator["repo"], generator.get("revision", ""), remote_code=bool(generator.get("remote_code")),
+                      device=generator.get("device", "cuda"))
+        agent.proposer = FrozenProposer(lm, agent.proposer, fmt=generator.get("format", "native"),
+                                        think_tokens=int(generator.get("think", 0)),
+                                        max_new_tokens=int(generator.get("tokens", 384)))
+    return agent
+
+
+def generator_config(seed: int, sets: Sequence[str] = ()) -> Any:
+    """Arm A's agent around an external frozen generator: the configuration file's agent settings (what the live
+    run uses) with the tiny backbone and debug core on the CPU - arm A uses neither for its decisions (no learning,
+    no latent, no prior); the generator holds the GPU."""
+    cfg = arm_config("A", seed, real=True, sets=sets)
+    cfg.device = "cpu"
+    cfg.backbone.name, cfg.backbone.revision, cfg.backbone.tiny_vocab = "tiny", "", 4096
+    cfg.core = cfg.core.apply_scale("debug")
+    return cfg
 
 
 # ================================================================================================ PLAN (staging)
@@ -845,6 +869,53 @@ def measure_objective(agent: Any, task: Any, tools: Sequence[Any], *, request_to
             "rows": rows}
 
 
+#: agent calls that run the backbone / core on the GPU (guarded against out-of-memory on the shared GPU)
+_GPU_CALLS = ("propose", "evaluate", "update_beliefs", "internal_rewards", "learn", "meta_learn")
+
+
+class OomGuard:
+    """Transparent proxy (like ``eval.conditions.Timed``): a CUDA out-of-memory error in a GPU-bound agent call -
+    another tenant of the shared GPU holding memory the lock does not cover - empties the allocator cache, waits
+    until ``free_mb`` are free (at most ``wait_s``) and repeats the call, at most ``retries`` times; counted in
+    ``stats``. Without it the runtime records the error, finds no candidate and sleeps to the objective's deadline,
+    which ends the objective (measured: 3 of 4 objectives of a B' run on the shared GPU)."""
+
+    def __init__(self, agent: Any, *, retries: int = 6, free_mb: int = 3000, wait_s: float = 600.0):
+        object.__setattr__(self, "_a", agent)
+        object.__setattr__(self, "stats", collections.Counter())
+        object.__setattr__(self, "_cfg", (int(retries), int(free_mb), float(wait_s)))
+
+    def __getattr__(self, name: str) -> Any:
+        attr = getattr(self._a, name)
+        if name not in _GPU_CALLS or not callable(attr):
+            return attr
+
+        def wrapped(*a: Any, **kw: Any) -> Any:
+            import torch
+            retries, free_mb, wait_s = self._cfg
+            for i in range(retries + 1):
+                try:
+                    return attr(*a, **kw)
+                except torch.cuda.OutOfMemoryError:
+                    self.stats[f"oom:{name}"] += 1
+                    if i == retries:
+                        raise
+                    t0 = time.time()
+                    if torch.cuda.is_available():
+                        torch.cuda.empty_cache()
+                        while time.time() - t0 < wait_s:
+                            free, _ = torch.cuda.mem_get_info()
+                            if free >= free_mb * 2 ** 20:
+                                break
+                            time.sleep(5.0)
+                    self.stats["oom_wait_s"] += round(time.time() - t0, 1)
+            return attr(*a, **kw)
+        return wrapped
+
+    def __setattr__(self, name: str, value: Any) -> None:
+        setattr(self._a, name, value)
+
+
 def run_one(agent: Any, comp: Computers, family: str, problem: str, wseed: int, objective_id: str, run_dir: str,
             clock: Any, *, max_decisions: int, k: int, budget_s: float, learn_budget_s: float = 30.0,
             lease: Any = None) -> Dict[str, Any]:
@@ -866,7 +937,15 @@ def run_one(agent: Any, comp: Computers, family: str, problem: str, wseed: int, 
         # below a directory the sandbox uid cannot traverse left SW / MECH / PLAN without any sandbox tool)
         raise RuntimeError(f"{objective_id}: tools the objective needs are unavailable: {missing[:4]}")
     agent.attach_verifier(verifier)
-    timed = Timed(agent)
+    # each family group runs on its own computer (browser, sandbox): the interface the agent last saw belongs to the
+    # previous objective's computer, and its element refs do not exist here (measured: a MECH prompt showed the
+    # parts catalogue page of the WEBFACT computer). The agent keeps its surface across objectives of one computer.
+    kind = {"PLAN": "plan", "PLANWEB": "plan", "PLANDOC": "plan", "CU": "cu", "WEBFACT": "fact"}.get(family, "oe")
+    if getattr(comp, "last_kind", kind) != kind and hasattr(agent, "surface"):
+        agent.surface = None
+    comp.last_kind = kind
+    guard = OomGuard(agent)
+    timed = Timed(guard)
     rt = LiveRuntime(timed, env, policy, verifier, task, run_dir, clock,
                      RuntimeConfig(fsync=False, candidates_k=k, keep_checkpoints=1, verify_every_s=0.0,
                                    checkpoint_every_s=1e12, journal_every=10 ** 9, journal_min_interval_s=1e12,
@@ -907,6 +986,10 @@ def run_one(agent: Any, comp: Computers, family: str, problem: str, wseed: int, 
            "operator_report_entries": (len(agent.operator_report.rows()) - rep0) if hasattr(agent,
                                                                                             "operator_report") else 0,
            "learning_updates": _learning_counts(agent.run_dir, t0), **m}
+    out["runtime_errors"] = _runtime_errors(run_dir)
+    out["oom_retries"] = dict(guard.stats)
+    if out["runtime_errors"].get("OutOfMemoryError"):
+        out["invalid"] = "CUDA out of memory on the shared GPU during the objective"
     if family in ("PLAN", "PLANWEB", "PLANDOC") and comp.plan is not None:
         out["staging_logs"] = comp.plan.logs_since(objective_id)
     if family == "WEBFACT" and comp.fact is not None:
@@ -928,6 +1011,27 @@ def run_one(agent: Any, comp: Computers, family: str, problem: str, wseed: int, 
     if errs:
         out["prior_errors"] = {"n": len(errs), "first": errs[0]}
     return out
+
+
+def _runtime_errors(run_dir: str) -> Dict[str, int]:
+    """Error events of one objective's runtime log by exception type (e.g. a CUDA out-of-memory error on the
+    shared GPU: the decision had no candidate and the runtime slept, which invalidates the objective's measures)."""
+    out: Dict[str, int] = collections.Counter()
+    try:
+        with open(os.path.join(run_dir, "events.jsonl")) as f:
+            for line in f:
+                if '"error"' not in line:
+                    continue
+                try:
+                    r = json.loads(line)
+                except ValueError:
+                    continue
+                if r.get("type") == "error":
+                    e = str((r.get("data") or {}).get("error", ""))
+                    out[e.split(":", 1)[0][:60] or "?"] += 1
+    except OSError:
+        pass
+    return dict(out)
 
 
 def _learning_counts(run_dir: str, since: float) -> Dict[str, int]:
@@ -966,16 +1070,28 @@ def cmd_run(a: argparse.Namespace) -> int:
     root = os.path.abspath(a.root)
     name = a.arm_name or a.arm
     run_dir = os.path.abspath(a.continue_from) if a.continue_from else os.path.join(root, f"{name}_s{a.seed}")
+    if a.paired and not (a.resume or a.continue_from) and os.path.isdir(run_dir):
+        # a paired arm starts from nothing: a runtime directory left by an earlier attempt would be resumed
+        import shutil
+        shutil.rmtree(run_dir)
     os.makedirs(run_dir, exist_ok=True)
     clock = OffsetClock()            # wall time that jumps on waits (as eval.oe_runner): a wait costs no hold time
-    cfg = arm_config(a.arm, a.seed, real=not a.cpu, sets=a.set)
+    generator = None
+    if a.generator:
+        if a.arm != "A":
+            raise SystemExit("--generator is an arm-A setting")
+        repo, _, rev = a.generator.partition("@")
+        generator = {"repo": repo, "revision": rev, "format": a.gen_format, "think": a.gen_think,
+                     "tokens": a.gen_tokens, "remote_code": a.gen_remote_code, "device": "cpu" if a.cpu else "cuda"}
+    cfg = generator_config(a.seed, a.set) if generator else arm_config(a.arm, a.seed, real=not a.cpu, sets=a.set)
     res: Dict[str, Any] = {"arm": a.arm, "arm_name": name, "learn_budget_s": a.learn_budget_s, "seed": a.seed, "plan": a.plan, "decisions": a.decisions,
                            "plan_decisions": a.plan_decisions, "run_dir": run_dir, "continued": bool(a.continue_from),
                            "overrides": list(a.set), "objectives": [], "started": time.time(),
                            "code": os.environ.get("CAM_LIVE_EVAL_COMMIT", ""),
                            # BB / G4L-6: what a paired comparison needs identical across arms
                            "python_hash_seed": os.environ.get("PYTHONHASHSEED", ""),
-                           "ports": fixed_ports(a.port_base), "lease_hold_s": a.lease_hold_s}
+                           "ports": fixed_ports(a.port_base), "lease_hold_s": a.lease_hold_s,
+                           "generator": generator}
     if a.resume and os.path.exists(a.out):                # a later hold of the same run: objectives are appended
         with open(a.out) as f:
             res = json.load(f)
@@ -997,7 +1113,9 @@ def cmd_run(a: argparse.Namespace) -> int:
     with lock:
         res["lock_acquired_after_s"] = time.time() - t_start
         t_hold = time.time()
-        agent = build_arm(a.arm, cfg, os.path.join(run_dir, "agent"), clock)
+        agent = build_arm(a.arm, cfg, os.path.join(run_dir, "agent"), clock, generator)
+        if generator:
+            res["generator_info"] = agent.proposer.lm.info()
         ck = os.path.join(run_dir, "agent_checkpoint")
         if (a.continue_from or a.resume) and os.path.isdir(ck):
             agent.load(ck)
@@ -1045,7 +1163,8 @@ def cmd_run(a: argparse.Namespace) -> int:
                 print(json.dumps({k2: r.get(k2) for k2 in ("objective_id", "achieved", "verified_value", "decisions",
                                                            "executable_rate", "identical_repeats", "operator_requests",
                                                            "notes_written", "pages_visited_distinct",
-                                                           "seconds_per_decision", "error")}, default=str), flush=True)
+                                                           "seconds_per_decision", "error", "invalid")}, default=str),
+                      flush=True)
             if not a.no_save:
                 import shutil
                 try:
@@ -1116,17 +1235,40 @@ def _decision0(obj_dir: str) -> Optional[Dict[str, Any]]:
     return None
 
 
-def decision0_signature(d: Dict[str, Any]) -> Dict[str, Any]:
+def _strip_observation(prompt: str, prefixes: Sequence[str]) -> str:
+    """The prompt with the observation-digest lines that start with one of ``prefixes`` removed (the lines an
+    interface flag adds or removes), so arms that differ only by such a flag can be compared on everything else."""
+    from ..predict.candidates import H_OBSERVATION
+    lines = prompt.split("\n")
+    for i, ln in enumerate(lines[:-1]):
+        if ln.endswith(H_OBSERVATION):
+            try:
+                obs = json.loads(lines[i + 1])
+            except ValueError:
+                break
+            kept = [x for x in str(obs).split("\n") if not x.startswith(tuple(prefixes))]
+            lines[i + 1] = json.dumps("\n".join(kept), ensure_ascii=True)
+            break
+    return "\n".join(lines)
+
+
+def decision0_signature(d: Dict[str, Any], strip: Sequence[str] = ()) -> Dict[str, Any]:
     """What a paired comparison needs identical at decision 0: the proposer prompt (hash, size, tools in order)
-    and the offered candidates (operation + arguments, in offer order)."""
+    and the offered candidates (operation + arguments, in offer order). ``strip``: observation-line prefixes left
+    out of the hash (needs the kept prompt, agent.keep_prompts)."""
+    import hashlib
     g = ((d.get("diagnostics") or {}).get("generation")) or {}
     cands = [json.dumps([((c.get("action") or {}).get("operation")), (c.get("action") or {}).get("arguments")],
                         sort_keys=True, default=str) for c in (d.get("candidates") or [])]
-    return {"prompt_sha256": g.get("prompt_sha256"), "prompt_tokens": g.get("prompt_tokens"),
+    sha = g.get("prompt_sha256")
+    if strip:
+        p = g.get("prompt")
+        sha = hashlib.sha256(_strip_observation(p, strip).encode()).hexdigest() if isinstance(p, str) else None
+    return {"prompt_sha256": sha, "inputs_sha256": g.get("inputs_sha256"), "prompt_tokens": g.get("prompt_tokens"),
             "prompt_tools": g.get("prompt_tools"), "candidates": cands}
 
 
-def pair_check(paths: Sequence[str], *, inputs_only: bool = False) -> Dict[str, Any]:
+def pair_check(paths: Sequence[str], *, inputs_only: bool = False, strip: Sequence[str] = ()) -> Dict[str, Any]:
     """Decision-0 identity across result files of ``cmd_run``, objective by objective (by position in the plan).
     ``ok`` only when every compared objective has the same prompt hash (and, unless ``inputs_only``, the same
     candidates), the same PYTHONHASHSEED (set) and the same ports in every file."""
@@ -1151,11 +1293,13 @@ def pair_check(paths: Sequence[str], *, inputs_only: bool = False) -> Dict[str, 
         sigs = []
         for r, o in zip(runs, objs):
             d = _decision0(os.path.join(r["run_dir"], f"obj{i:02d}")) if "error" not in o else None
-            sigs.append(decision0_signature(d) if d else None)
+            sigs.append(decision0_signature(d, strip) if d else None)
         if any(x is None for x in sigs):
             row["problem"] = "no decision-0 record"
         else:
-            row["prompt_identical"] = len({x["prompt_sha256"] for x in sigs}) == 1 and bool(sigs[0]["prompt_sha256"])
+            key = "inputs_sha256" if inputs_only and all(x.get("inputs_sha256") for x in sigs) else "prompt_sha256"
+            row["compared"] = key                 # frozen generators in different prompt formats: the inputs
+            row["prompt_identical"] = len({x[key] for x in sigs}) == 1 and bool(sigs[0][key])
             row["prompt_sha256"] = [x["prompt_sha256"][:12] if x["prompt_sha256"] else None for x in sigs]
             row["candidates_identical"] = len({json.dumps(x["candidates"]) for x in sigs}) == 1
             row["n_candidates"] = [len(x["candidates"]) for x in sigs]
@@ -1171,7 +1315,8 @@ def pair_check(paths: Sequence[str], *, inputs_only: bool = False) -> Dict[str, 
 
 
 def cmd_pair_check(a: argparse.Namespace) -> int:
-    rep = pair_check(a.paths, inputs_only=a.inputs_only)
+    rep = pair_check(a.paths, inputs_only=a.inputs_only,
+                     strip=[x for x in (a.strip or "").split(",") if x])
     if a.out:
         with open(a.out, "w") as f:
             json.dump(rep, f, indent=1)
@@ -1252,11 +1397,19 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     s.add_argument("--lease-hold-s", dest="lease_hold_s", type=float, default=0.0,
                    help="> 0: the runtime's GPU lease (held at most this long, released at a decision boundary)")
     s.add_argument("--paired", action="store_true", help="refuse to run without a fixed PYTHONHASHSEED")
+    s.add_argument("--generator", default="", help="arm A: REPO@REVISION of another frozen model (eval.frozen)")
+    s.add_argument("--gen-format", dest="gen_format", choices=("native", "cam"), default="native")
+    s.add_argument("--gen-think", dest="gen_think", type=int, default=0, help="reasoning token budget (0 = off)")
+    s.add_argument("--gen-tokens", dest="gen_tokens", type=int, default=384, help="answer token budget")
+    s.add_argument("--gen-remote-code", dest="gen_remote_code", action="store_true",
+                   help="the model's own code from its pinned, reviewed local snapshot")
     s.set_defaults(fn=cmd_run)
     pc = sub.add_parser("pair-check", help="assert identical decision-0 records across arms (BB, G4L-6)")
     pc.add_argument("paths", nargs="+")
     pc.add_argument("--inputs-only", dest="inputs_only", action="store_true",
                     help="compare the decision-0 prompt only (arms whose generators differ by design)")
+    pc.add_argument("--strip", default="", help="comma-separated observation-line prefixes left out of the prompt "
+                                                 "hash (lines an interface flag adds or removes)")
     pc.add_argument("--out", default="")
     pc.set_defaults(fn=cmd_pair_check)
     r = sub.add_parser("remeasure")

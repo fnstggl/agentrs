@@ -160,3 +160,123 @@ def test_think_then_act_reasons_first_and_the_prior_reads_the_reasoning():
     assert [a.operation for a in res.actions] == ["wait"]
     assert res.stats["prompt_sha256"] == __import__("hashlib").sha256(bare.encode()).hexdigest()
     assert p.reasoned_prompt(bare) == second["prompts"][0] and p.reasoned_prompt("other") == "other"
+
+
+def test_page_text_and_excluded_kinds_in_the_digest_only_when_switched_on(tmp_path):
+    from cam_live.agent import CamLiveAgent
+    from cam_live.contracts import Observation
+    from int_helpers import agent_config
+
+    def obs(kind, text, data=None, i=0):
+        return Observation(obs_id=f"obs_{kind}_{i}", ts=float(i), kind=kind, text=text, data=data or {})
+    page = obs("page", "Part page\nhttp://127.0.0.1:1/part/x\nCatalogue number: AB-1234-5\n-- controls --\n[e1] link",
+               {"url": "http://127.0.0.1:1/part/x", "title": "Part page",
+                "elements": [{"ref": "e1", "role": "link", "name": "Back", "href": "/category/c"}]}, 2)
+    metric = obs("metric", "env.actions=3; exec.modality.api.p_success=0.8", i=1)
+    out = {}
+    for name, kw in (("off", {}), ("on", {"proposer_page_text_chars": 400, "proposer_digest_exclude": "metric"})):
+        a = CamLiveAgent(agent_config(seed=0, id_salt="bb", **kw), tempfile.mkdtemp(dir=str(tmp_path)),
+                         clock=SimClock())
+        a._note_obs(metric)
+        a._note_obs(page)
+        out[name] = a._digest()
+    assert "AB-1234-5" not in out["off"] and "[e1] link" in out["off"] and "[metric]" in out["off"]
+    assert out["on"].startswith("[page text] Part page") and "AB-1234-5" in out["on"]
+    assert "-- controls --" not in out["on"] and "[e1] link" in out["on"] and "[metric]" not in out["on"]
+
+
+def test_oom_guard_repeats_a_gpu_call_and_counts_it():
+    import torch
+
+    class A:
+        n = 0
+
+        def propose(self, tools, k):
+            A.n += 1
+            if A.n == 1:
+                raise torch.cuda.OutOfMemoryError("CUDA out of memory (test)")
+            return ["ok", k]
+
+        def select(self, x):
+            raise torch.cuda.OutOfMemoryError("not a guarded call")
+    g = C.OomGuard(A(), retries=2, wait_s=0.0)
+    assert g.propose([], 3) == ["ok", 3] and g.stats["oom:propose"] == 1
+    try:
+        g.select(1)
+        raise AssertionError("select is not retried")
+    except torch.cuda.OutOfMemoryError:
+        pass
+
+
+def test_set_digest_block_is_a_data_section_of_the_digest(tmp_path):
+    from cam_live.agent import CamLiveAgent
+    from int_helpers import agent_config
+    a = CamLiveAgent(agent_config(seed=0, id_salt="bb"), tempfile.mkdtemp(dir=str(tmp_path)), clock=SimClock())
+    base = a._digest()
+    calls = []
+
+    def provider():
+        calls.append(1)
+        return "p(action X succeeds) = 0.31 +- 0.12\n\nuncertain: result of Y"
+    a.set_digest_block("predictions", provider, max_chars=200)
+    a.set_digest_block("note", "static line")
+    d = a._digest()
+    assert "[predictions] p(action X succeeds) = 0.31 +- 0.12\n[predictions] uncertain: result of Y" in d
+    assert "[note] static line" in d and calls == [1]
+    a.set_digest_block("note", None)
+    assert "[note]" not in a._digest()
+    a.set_digest_block("predictions", lambda: 1 / 0)
+    assert a._digest() == base and a.counters["digest_block_errors"] == 1
+    a.set_digest_block("long", "x" * 500, max_chars=50)
+    assert len([ln for ln in a._digest().split("\n") if ln.startswith("[long]")][0]) == 50
+    for bad in ("task", "Bad Name"):
+        try:
+            a.set_digest_block(bad, "x")
+            raise AssertionError(bad)
+        except ValueError:
+            pass
+
+
+def test_grounded_answer_needs_a_retrieved_page_that_states_the_values(tmp_path):
+    from cam_live.eval import research as RS
+    ev = tmp_path / "events.jsonl"
+    rec = {"type": "env.observation", "observation": {"kind": "page", "text": "httpx 0.28.1 released Dec 6, 2024",
+                                                      "data": {"url": "https://pypi.org/project/httpx/"}}}
+    ev.write_text(json.dumps(rec) + "\n")
+    ws = tmp_path / "ws"
+    ws.mkdir()
+    src = RS.GroundedAnswerSource(str(ws), [str(ev)])
+    assert src.read()[0].value == 0.0                                         # no answer yet
+    (ws / "answer.txt").write_text("version 0.28.1, released Dec 6, 2024 - https://pypi.org/project/httpx/\n")
+    assert src.read()[0].value == 1.0 and src.last["cited"] == "https://pypi.org/project/httpx"
+    (ws / "answer.txt").write_text("version 0.29.0 - https://pypi.org/project/httpx/\n")         # not on the page
+    assert src.read()[0].value == 0.0
+    (ws / "answer.txt").write_text("version 0.28.1 - https://example.org/httpx\n")               # never retrieved
+    assert src.read()[0].value == 0.0
+
+
+def test_frozen_native_format_maps_records_and_tool_calls_onto_cam_actions():
+    from cam_live.contracts import Level, Modality, ToolDescriptor
+    from cam_live.eval import frozen as F
+    mem = ('[1] http.get {"url": "http://127.0.0.1:1/"} -> ok | returned: Parts catalogue\n'
+           '[2] internal.note text: a note I wrote -> ok\n'
+           '[3] browser.navigate {"url": "https://x.org/"} -> denied (missing_permission: not authorized)')
+    recs = F.records_of(mem)
+    assert [r["op"] for r in recs] == ["http.get", "internal.note", "browser.navigate"]
+    assert recs[0]["args"] == {"url": "http://127.0.0.1:1/"} and recs[0]["response"].endswith("returned: Parts catalogue")
+    assert recs[1]["args"] == {"text": "text: a note I wrote"} and "denied (missing_permission" in recs[2]["response"]
+    msgs = F.native_messages("find it", mem, "page: x")
+    assert [m["role"] for m in msgs] == ["user"] + ["assistant", "tool"] * 3 + ["user"]
+    assert msgs[0]["content"].endswith("find it") and msgs[-1]["content"].startswith("OBSERVATION")
+    xml = ("<think>x</think><tool_call>\n<function=http.get>\n<parameter=url>\nhttp://127.0.0.1:1/part/a\n"
+           "</parameter>\n<parameter=timeout_s>\n5\n</parameter>\n</function>\n</tool_call>")
+    assert F.native_calls(xml) == [{"operation": "http.get", "arguments": {"url": "http://127.0.0.1:1/part/a",
+                                                                           "timeout_s": 5}}]
+    js = '<tool_call>\n{"name": "wait", "arguments": {"seconds": 1}}\n</tool_call>'
+    assert F.native_calls(js) == [{"operation": "wait", "arguments": {"seconds": 1}}]
+    t = ToolDescriptor(name="wait", modality=Modality.INTERNAL, level=Level.PRIMITIVE, side_effects="none",
+                       description="Wait.", arg_schema={"type": "object", "properties": {"seconds": {"type": "number"}}})
+    fn = F.native_tools([t])[0]["function"]
+    assert fn["name"] == "wait" and fn["parameters"]["properties"]["seconds"]["type"] == "number"
+    h = F.inputs_sha256("o", [t], mem, "obs")
+    assert h == F.inputs_sha256("o", [t], mem, "obs") and h != F.inputs_sha256("o", [t], mem, "obs2")

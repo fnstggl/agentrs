@@ -199,6 +199,14 @@ class AgentSettings:
                                              # actions after that reasoning in the same format as without it; the
                                              # backbone prior is read after the first sample's reasoning. The prompt
                                              # text is unchanged (no instruction is added); 0 = off (CB3 measured it)
+    proposer_page_text_chars: int = 0        # BB: characters of the current page's own text (the page observation:
+                                             # title, address, readable text, as the environment reported it) at
+                                             # the head of the observation digest, before its element list; 0 = off
+                                             # (the digest shows the current page's elements only: its text is
+                                             # skipped with its observation)
+    proposer_digest_exclude: str = ""        # BB: observation kinds left out of the generator's digest (comma-
+                                             # separated, e.g. "metric": the executors' own bookkeeping statistics,
+                                             # which the experiential core still receives); "" = none
     keep_prompts: bool = False               # BB: every decision record carries the exact proposer prompt (as with
                                              # proposal learning, which needs it); diagnostic, no behavioural effect
     operator_requests: str = "passive"       # "passive" (redirection section 3): the operator-request tool is not in
@@ -1000,6 +1008,8 @@ class CamLiveAgent:
         self.counters: Dict[str, int] = collections.Counter()
         # ---- grounding, skills, verified progress (spec 5, 12A.2, 12A.6, 12A.8) ----
         self.surface: Optional[Dict[str, Any]] = None     # latest observed interactive surface
+        #: BB / LA entry point (set_digest_block): named data blocks of the proposer's observation digest
+        self.digest_blocks: Dict[str, Tuple[Any, int]] = {}
         self.skill_catalog: Dict[str, Dict[str, Any]] = {}  # skill id -> summary, as the skill library reported it
         self.validate_fn: Any = None                      # EnvironmentAdapter.validate_action (runtime hook)
         self.objective_ops: List[Dict[str, Any]] = []     # executed actions of the current objective, in order
@@ -1194,6 +1204,8 @@ class CamLiveAgent:
             self.metric_kinds[q.name] = q.kind
         surf = surface_of(o)
         if surf is not None and (self.surface is None or surf["ts"] >= self.surface.get("ts", 0.0)):
+            if self.settings.proposer_page_text_chars > 0:   # BB: what the page itself says, for the digest
+                surf["text"] = str(o.text or "").split("\n-- controls --\n")[0][:8000]
             self.surface = surf
         data = o.data if isinstance(o.data, dict) else {}
         listed = data.get("skills") if isinstance(data.get("skills"), list) else []
@@ -1854,6 +1866,16 @@ class CamLiveAgent:
         (``proposer_max_obs_chars``)."""
         budget = int(self.settings.proposer_max_obs_chars if budget is None else budget)
         head = surface_digest(self.surface, max_chars=int(budget * 0.6))
+        n_page = int(self.settings.proposer_page_text_chars)
+        page_len = 0
+        if n_page > 0 and (self.surface or {}).get("text"):
+            # BB: the current page's own text (its observation is skipped below), within its own budget
+            txt = str(self.surface["text"])
+            txt = txt if len(txt) <= n_page else txt[:max(0, n_page - 4)].rstrip() + " ..."
+            head = "\n".join("[page text] " + ln.strip() for ln in txt.splitlines() if ln.strip()) + \
+                ("\n" + head if head else "")
+            page_len = len(head) - len(surface_digest(self.surface, max_chars=int(budget * 0.6)))
+        excluded = {x.strip() for x in str(self.settings.proposer_digest_exclude or "").split(",") if x.strip()}
         skip = (self.surface or {}).get("obs_id", "")
         task_line = ""
         if self.task is not None and self.task.success:
@@ -1865,9 +1887,10 @@ class CamLiveAgent:
                 and self.task.resources:
             res = json.dumps(self.task.resources, sort_keys=True, default=str)
             task_line = (task_line + "\n" if task_line else "") + "[task] authorized resources: " + res[:1500]
-        lines, n = [], len(head) + len(task_line)
+        blocks = self._digest_block_text()                # set_digest_block: their own budgets
+        lines, n = [], len(head) - page_len + len(task_line)      # the page text has its own budget
         for o in reversed(self.recent_obs):
-            if o["obs_id"] == skip:
+            if o["obs_id"] == skip or o["kind"] in excluded:
                 continue
             q = ", ".join(f"{a}={b:g}" for a, b in o["quantities"][:8])
             line = f"[{o['kind']}] {o['text']}" + (f" ({q})" if q else "")
@@ -1875,7 +1898,43 @@ class CamLiveAgent:
             if n > budget:
                 break
             lines.append(line)
-        return "\n".join(([head] if head else []) + ([task_line] if task_line else []) + list(reversed(lines)))
+        return "\n".join(([head] if head else []) + ([task_line] if task_line else []) + ([blocks] if blocks else [])
+                         + list(reversed(lines)))
+
+    #: digest line prefixes a data block may not take (the digest's own kinds)
+    _RESERVED_BLOCKS = ("task", "evidence", "metric", "page", "result", "tool_result", "surface", "observation")
+
+    def set_digest_block(self, name: str, block: Any, max_chars: int = 600) -> None:
+        """Entry point for other components (LA: CAM's learned predictions and uncertainties) to give the proposer a
+        small data block: ``block`` is text, or a zero-argument callable returning text, read when each decision's
+        observation digest is built; every non-empty line appears as ``[name] <line>`` after the task lines, within
+        ``max_chars`` characters of its own (not taken from the observation budget). ``None`` removes the block.
+        Data only: it is inside the prompt's untrusted-data section and adds no instruction. Not part of a
+        checkpoint (re-register after a restore); an exception of a callable is counted
+        (``counters["digest_block_errors"]``) and the block is left out of that digest."""
+        if block is None:
+            self.digest_blocks.pop(name, None)
+            return
+        if not re.fullmatch(r"[a-z][a-z0-9_]{0,31}", str(name)) or name in self._RESERVED_BLOCKS:
+            raise ValueError(f"digest block name {name!r}: lower-case identifier, not one of {self._RESERVED_BLOCKS}")
+        if not (isinstance(block, str) or callable(block)):
+            raise TypeError("a digest block is text or a callable returning text")
+        self.digest_blocks[str(name)] = (block, max(0, int(max_chars)))
+
+    def _digest_block_text(self) -> str:
+        out = []
+        for name, (block, max_chars) in list(self.digest_blocks.items()):
+            try:
+                txt = block() if callable(block) else block
+            except Exception:  # noqa: BLE001 — a failing provider must not stop the decision
+                self.counters["digest_block_errors"] += 1
+                continue
+            body = "\n".join(f"[{name}] {ln.strip()}" for ln in str(txt or "").splitlines() if ln.strip())
+            if len(body) > max_chars:
+                body = body[:max(0, max_chars - 4)].rstrip() + " ..."
+            if body:
+                out.append(body)
+        return "\n".join(out)
 
     def _authored(self, operation: str) -> bool:
         """An operation that writes into the agent's OWN records (the environment describes it as an internal tool

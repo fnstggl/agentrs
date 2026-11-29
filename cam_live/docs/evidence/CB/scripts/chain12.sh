@@ -13,13 +13,17 @@ mkdir -p $R
 cd /workspace/camlive
 export CAM_LIVE_GPU_LOCK=/workspace/agentrs/runs/cam_unified/gpu_heavy.lock PYTHONPATH=$SNAP/cam_live/src \
   CAM_LIVE_HOME=$CB/home OMP_NUM_THREADS=4 PYTHONHASHSEED=0 HF_HOME=/workspace/.hf_home \
-  CAM_LIVE_EVAL_COMMIT="$(cat $SNAP/COMMIT)"
+  CAM_LIVE_EVAL_COMMIT="$(cat $SNAP/COMMIT)" PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+# the lock serialises compute, not memory (other tenants keep their models resident): wait for room first
+wait_mem() { until [ "$(nvidia-smi --query-gpu=memory.free --format=csv,noheader,nounits | head -1)" -ge "$1" ]; do sleep 30; done; }
 log() { echo "$(date -u +%H:%M:%S) $*" >> $R/chain.log; }
 run() { log "start $*"; nice -n 10 .venv/bin/python -m cam_live.eval.competence run "$@" >> $R/chain.log 2>&1; log "end rc=$? $*"; }
 PLAN="MECH:7,CU:record_item,SW:rle,WEBFACT:0,PLANDOC:staging"
 COMMON="--arm A --paired --seed $SEED --plan $PLAN --decisions 10 --plan-decisions 20 --lease-hold-s 840 --hold-s 9000
   --objective-s 3000 --no-save --set agent.operator_requests=passive --set agent.keep_prompts=true --root $R"
+wait_mem 14000
 run $COMMON --arm-name A4 --out $R/A4_s$SEED.json
+wait_mem 21500
 run $COMMON --arm-name A8 --out $R/A8_s$SEED.json --set backbone.name=Qwen/Qwen3-8B \
   --set backbone.revision=b968826d9c46dd6066d109eabc6255188de91218
 .venv/bin/python -m cam_live.eval.competence pair-check --inputs-only $R/A4_s$SEED.json $R/A8_s$SEED.json \
