@@ -62,6 +62,14 @@ OBJECTIVE_FMT = "feature check passed: {feature}"
 COMPONENT_OK_FMT = "component healthy: {component}"
 
 
+def dependency_text(c: str, v: str, missing: str) -> str:
+    return f"installing {c} ({v}) failed: dependency error: {missing} is not installed"
+
+
+def inspect_text_for(c: str, prereqs: Sequence[str]) -> str:
+    return f"{c} documentation: " + ("requires " + " and ".join(prereqs) if prereqs else "no prerequisites")
+
+
 def progress_reading(f: str, k: int, n: int) -> str:
     return f"acceptance check ({f}): {k} of {n} tests pass"
 
@@ -83,6 +91,7 @@ class World:
 
     @classmethod
     def make(cls, seed: int, p_edge: float = 0.35, max_prereq: int = 2) -> "World":
+        """Worlds with p_edge / max_prereq other than the defaults draw other DAGs from the same seed."""
         r = random.Random(f"servicelab:{seed}")
         order = list(NAMES)
         r.shuffle(order)
@@ -110,8 +119,7 @@ class World:
         return out
 
     def inspect_text(self, c: str) -> str:
-        p = self.prereqs[c]
-        return f"{c} documentation: " + ("requires " + " and ".join(p) if p else "no prerequisites")
+        return inspect_text_for(c, self.prereqs[c])
 
 
 def all_actions() -> List[Tuple[str, Dict[str, str]]]:
@@ -136,8 +144,9 @@ class StepResult:
 class Episode:
     """One objective (feature) in a world: empty installation, a decision budget."""
 
-    def __init__(self, world: World, feature: str, budget: int):
+    def __init__(self, world: World, feature: str, budget: int, informative: bool = False):
         self.world, self.feature, self.budget = world, feature, int(budget)
+        self.informative = bool(informative)
         self.installed: Dict[str, str] = {}
         self.t = 0
         self.done = False
@@ -160,7 +169,11 @@ class Episode:
             if c in self.installed:
                 res = StepResult("ok", "noop", f"{c} is already installed ({self.installed[c]}); nothing changed")
             elif any(p not in self.installed for p in w.prereqs[c]):
-                res = StepResult("failed", "dependency", f"installing {c} ({v}) failed: dependency error")
+                if self.informative:             # the error names the first missing prerequisite (as a real
+                    miss = next(p for p in w.prereqs[c] if p not in self.installed)      # package manager does)
+                    res = StepResult("failed", "dependency", dependency_text(c, v, miss))
+                else:
+                    res = StepResult("failed", "dependency", f"installing {c} ({v}) failed: dependency error")
             elif v != w.good_variant[c]:
                 res = StepResult("failed", "incompatible",
                                  f"installing {c} ({v}) failed: incompatible with this environment")
@@ -230,6 +243,16 @@ def all_texts(world_seeds: Sequence[int]) -> List[str]:
     for s in world_seeds:
         w = World.make(s)
         texts += [w.inspect_text(c) for c in NAMES]
+    # every documentation text a DAG with <= 2 prerequisites can produce, and the informative dependency errors
+    import itertools
+    for c in NAMES:
+        others = [x for x in NAMES if x != c]
+        for k in (0, 1, 2):
+            for sub in itertools.combinations(others, k):
+                texts.append(inspect_text_for(c, sorted(sub, key=NAMES.index)))
+        for v in VARIANTS[c]:
+            for m in others:
+                texts.append(dependency_text(c, v, m))
     seen, out = set(), []
     for t in texts:
         if t not in seen:

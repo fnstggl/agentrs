@@ -44,6 +44,8 @@ def main() -> int:
     ap.add_argument("--device", default="cuda")
     ap.add_argument("--min-free-gb", type=float, default=21.0)
     ap.add_argument("--no-lock", action="store_true")
+    ap.add_argument("--base", default=None, help="an earlier emb_cache.pt: only texts missing from it are embedded")
+    ap.add_argument("--prior-from", default=None, help="copy prior.json from this directory instead of scoring")
     a = ap.parse_args()
     from cam_live.config import CamLiveConfig
     from cam_live.native_format import native_call_style, native_messages, native_tools
@@ -56,7 +58,12 @@ def main() -> int:
 
     os.makedirs(a.out, exist_ok=True)
     texts = lc_env.all_texts(parse_range(a.worlds))
-    print(len(texts), "texts", flush=True)
+    base = {}
+    if a.base:
+        base = torch.load(a.base, map_location="cpu", weights_only=False)["cache"]
+    all_texts = texts
+    texts = [t for t in texts if _sha(t) not in base]
+    print(len(all_texts), "texts,", len(texts), "to embed", flush=True)
     cfg = CamLiveConfig.load(os.path.abspath(a.config))
     cfg.device = a.device
     cfg.backbone.embed_cache_items = 10 ** 7
@@ -78,14 +85,15 @@ def main() -> int:
         for i in range(0, len(texts), 32):
             bb.embed(texts[i:i + 32])
         print("embedded", len(texts), "in", round(time.time() - t1, 1), "s", flush=True)
-        cache = {k: v.detach().to("cpu", torch.float16).clone() for k, v in bb._cache.items()}
+        cache = dict(base)
+        cache.update({k: v.detach().to("cpu", torch.float16).clone() for k, v in bb._cache.items()})
         meta = {"d_sem": bb.d_sem, "n_taps": bb.n_taps, "d_latent": bb.d_latent, "info": bb.info()}
         # the backbone's prior over the complete action set, per objective
         style = native_call_style(bb.tok)
         specs = [lc_items.action_spec(op, args) for op, args in lc_env.all_actions()]
         model = type("M", (), {"backbone": bb})()
         prior = {}
-        for f in lc_env.FEATURE_NAMES:
+        for f in ([] if a.prior_from else lc_env.FEATURE_NAMES):
             prompt = bb.tok.apply_chat_template(
                 native_messages(prior_prompt_text(f), "", "No component is installed yet."),
                 tools=native_tools(lc_items.tools()), tokenize=False, add_generation_prompt=True,
@@ -97,11 +105,15 @@ def main() -> int:
                 raise SystemExit("hold budget reached before the prior was complete")
         del bb, model
         free_gpu_memory()
-    missing = [t for t in texts if _sha(t) not in cache]
+    missing = [t for t in all_texts if _sha(t) not in cache]
     assert not missing, f"{len(missing)} texts not embedded"
-    torch.save({"cache": cache, "meta": meta, "n_texts": len(texts)}, os.path.join(a.out, "emb_cache.pt"))
-    json.dump({"style": style, "prompt_example": prior_prompt_text(lc_env.FEATURE_NAMES[0]), "prior": prior},
-              open(os.path.join(a.out, "prior.json"), "w"), indent=1)
+    torch.save({"cache": cache, "meta": meta, "n_texts": len(all_texts)}, os.path.join(a.out, "emb_cache.pt"))
+    if a.prior_from:
+        import shutil
+        shutil.copyfile(os.path.join(a.prior_from, "prior.json"), os.path.join(a.out, "prior.json"))
+    else:
+        json.dump({"style": style, "prompt_example": prior_prompt_text(lc_env.FEATURE_NAMES[0]), "prior": prior},
+                  open(os.path.join(a.out, "prior.json"), "w"), indent=1)
     print("saved", a.out, flush=True)
     return 0
 

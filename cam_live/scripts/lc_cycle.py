@@ -118,11 +118,19 @@ class Lifetime:
         if att is not None and not self.lc.train_core:
             for p in att.parameters():
                 p.requires_grad_(False)
-        exp_p = [p for p in self.model.exp.parameters() if p.requires_grad]
+        exp_all = [p for p in self.model.exp.parameters() if p.requires_grad]
+        fast = set()
+        if self.lc.lr_trunk > 0:
+            for mod in (self.model.exp.trunk, self.model.exp.action_enc, self.model.exp.goal_enc):
+                fast |= {id(p) for p in mod.parameters() if p.requires_grad}
+        exp_p = [p for p in exp_all if id(p) not in fast]
+        trunk_p = [p for p in exp_all if id(p) in fast]
         head_p = [p for k, h in self.heads.items() if k != "lc_attend" for p in h.parameters() if p.requires_grad]
         groups = [{"params": head_p, "lr": self.lc.lr_heads}]
         if self.lc.train_core:
             groups.append({"params": exp_p, "lr": self.lc.lr_core})
+            if trunk_p:
+                groups.append({"params": trunk_p, "lr": self.lc.lr_trunk})
             if att is not None:                    # part of E, new: it starts at the heads' rate
                 groups.append({"params": list(att.parameters()), "lr": self.lc.lr_heads})
         self.opt = torch.optim.AdamW(groups, weight_decay=0.0)
@@ -210,11 +218,13 @@ class Lifetime:
         if experiment:
             member = rng.randrange(qm.shape[-1])
             qs = q if self.count else qm[:, member]
-            p = LC.experiment_probs(logp0, qs, self.lc.explore_beta, self.sigma())
+            info = LC.standardise(tr.epistemic_var.mean(-1))
+            p = LC.experiment_probs(logp0, qs, self.lc.explore_beta, self.sigma(), info, self.lc.explore_info,
+                                    self.lc.explore_mix)
             p = (1.0 - self.lc.explore_eps) * p + self.lc.explore_eps / p.shape[-1]
         a = int(torch.multinomial(p, 1, generator=torch.Generator().manual_seed(rng.randrange(2 ** 31))))
         v_hat = float((pi * q).sum())
-        return {"a": a, "experiment": experiment, "q": q.tolist(), "q_sd": q_sd.tolist(), "p": p.tolist(), "p0": logp0.exp().tolist(),
+        return {"a": a, "experiment": experiment, "info_var": tr.epistemic_var.mean(-1).tolist(), "q": q.tolist(), "q_sd": q_sd.tolist(), "p": p.tolist(), "p0": logp0.exp().tolist(),
                 "beta": beta, "sigma": self.sigma(), "gate": self.gate.level(), "gate_corr": self.gate.corr(),
                 "gate_n": len(self.gate.pairs), "v_hat": v_hat, "q_a": float(q[a]), "adv_pred": float(q[a]) - v_hat,
                 "p_class": oc[a].tolist(), "sens": sens, "b_norm": float(b.norm()), "b": b[0].tolist()}

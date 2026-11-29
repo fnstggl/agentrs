@@ -17,5 +17,9 @@ lc:
   batch: 24
   lr_core: 1.0e-4
   lr_heads: 1.0e-3
-  explore_rate: 0.2                   # experiments (LA's experimental policy on the untrusted value): exploration and
-                                      # the evidence the authority gate needs; they never raise authority by themselves
+  explore_rate: 0.2                   # experiments (LA's experimental policy on the untrusted value + the transition
+  explore_info: 2.0                   # ensemble's disagreement): exploration and the evidence the authority gate needs;
+  explore_mix: 1.0                    # they never raise authority by themselves
+  # Ornith's history-free prior puts P(install) ~ 1.6e-5 at every decision (head log-prob -11 nats: "inspect first",
+  # with no OWN RECORDS it cannot learn that it has inspected). pi0 = softmax(prior / 5): P(install) ~ 0.24.
+  prior_temp: 5.0

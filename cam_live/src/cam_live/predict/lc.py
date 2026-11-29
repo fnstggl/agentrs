@@ -89,6 +89,7 @@ class LCConfig:
     batch: int = 24
     lr_core: float = 1.0e-4
     lr_heads: float = 1.0e-3
+    lr_trunk: float = 0.0                    # > 0: the decision trunk and the action / goal encoders at this rate
     clip: float = 1.0
     n_value_members: int = 3
     n_outcome_classes: int = 8
@@ -103,6 +104,8 @@ class LCConfig:
     explore_ig: float = 0.0                  # weight of the value ensemble's spread in selection (exploration only)
     explore_rate: float = 0.0                # share of decisions that are experiments (LA's experimental policy)
     explore_beta: float = 10.0               # authority of the *untrusted* value sample inside an experiment
+    explore_info: float = 0.0                # weight of the transition ensemble's disagreement inside an experiment
+    explore_mix: float = 0.5                 # share of pi_X in an experiment (the rest pi0)
     prior_temp: float = 1.0                  # pi0 = softmax(prior / prior_temp)
     attend: bool = False                     # CandidateAttention: candidates read the core's own token states into z
 
@@ -336,13 +339,25 @@ def select_probs(logp0: Tensor, q: Tensor, beta: float, sigma: float, eps: float
     return (1.0 - eps) * pi + eps / n, pi
 
 
-def experiment_probs(logp0: Tensor, q_sample: Tensor, beta_x: float, sigma: float) -> Tensor:
-    """LA's experimental policy (docs/LA.md 2.4): pi_X ~ pi0 exp(beta_x (Q_sample - max) / sigma) from ONE posterior
-    sample of the untrusted value (an ensemble member); the action is drawn from (pi_X + pi0) / 2, so the importance
-    weights of both policies stay <= 2. Exploration only: it never enters the authority gate's level."""
+def experiment_probs(logp0: Tensor, q_sample: Tensor, beta_x: float, sigma: float,
+                     info: Optional[Tensor] = None, kappa: float = 0.0, mix: float = 0.5) -> Tensor:
+    """The experimental policy (LA's, docs/LA.md 2.4, plus an information term): pi_X ~ pi0 exp(beta_x (Q_sample -
+    max) / sigma + kappa info) from ONE posterior sample of the *untrusted* value (an ensemble member) and ``info`` =
+    the standardised epistemic disagreement of the transition ensemble about each candidate's consequence (its
+    randomised prior functions disagree about actions never tried; training makes the members agree where there are
+    data - uncertainty reduction, Plan2Explore-like). The action is drawn from mix pi_X + (1 - mix) pi0 (LA: mix
+    0.5). Exploration only: neither term is ever counted as achievement, and the authority gate's level is fed by
+    realised returns, not by these scores."""
     v = (q_sample - q_sample.max()) / max(float(sigma), 1e-6)
-    px = torch.softmax(logp0 + float(beta_x) * v, -1)
-    return 0.5 * (px + logp0.exp())
+    s = logp0 + float(beta_x) * v
+    if info is not None and kappa > 0:
+        s = s + float(kappa) * info
+    px = torch.softmax(s, -1)
+    return mix * px + (1.0 - mix) * logp0.exp()
+
+
+def standardise(x: Tensor) -> Tensor:
+    return (x - x.mean()) / (x.std() + 1e-9) if x.numel() > 1 else torch.zeros_like(x)
 
 
 class AuthorityGate:
