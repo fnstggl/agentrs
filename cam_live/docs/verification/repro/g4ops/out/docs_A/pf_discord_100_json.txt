@@ -1,0 +1,150 @@
+{
+ "live": {
+  "accepted_risks": [],
+  "blocked": true,
+  "missing": [
+   {
+    "detail": "must be an explicit positive finite number; resources are never assumed unlimited",
+    "item": "limits.duration_s",
+    "kind": "limit"
+   },
+   {
+    "detail": "must be an explicit positive finite number; resources are never assumed unlimited",
+    "item": "limits.money",
+    "kind": "limit"
+   },
+   {
+    "detail": "must be an explicit positive finite number; resources are never assumed unlimited",
+    "item": "limits.compute_s",
+    "kind": "limit"
+   },
+   {
+    "detail": "must be an explicit positive finite number; resources are never assumed unlimited",
+    "item": "limits.max_external_actions",
+    "kind": "limit"
+   },
+   {
+    "detail": "must be an explicit positive finite number; resources are never assumed unlimited",
+    "item": "limits.max_decisions",
+    "kind": "limit"
+   },
+   {
+    "detail": "explicit list of authorized tools / tool families",
+    "item": "resources.authorized_tools",
+    "kind": "authorization"
+   },
+   {
+    "detail": "publishing authorization must be stated (true or false)",
+    "item": "resources.publishing.authorized",
+    "kind": "authorization"
+   },
+   {
+    "detail": "must be stated explicitly (true or false)",
+    "item": "data_permissions.collect_feedback_with_consent",
+    "kind": "data_permission"
+   },
+   {
+    "detail": "unset (marked REQUIRED in the task file)",
+    "item": "success.exclusions.test_account_ids",
+    "kind": "resource"
+   },
+   {
+    "detail": "unset (marked REQUIRED in the task file)",
+    "item": "resources.discord_guild_id",
+    "kind": "resource"
+   },
+   {
+    "detail": "unset (marked REQUIRED in the task file)",
+    "item": "resources.discord_bot_credential_name",
+    "kind": "credential"
+   },
+   {
+    "detail": "unset (marked REQUIRED in the task file)",
+    "item": "resources.owned_site",
+    "kind": "resource"
+   },
+   {
+    "detail": "unset (marked REQUIRED in the task file)",
+    "item": "resources.operator_authorization_record",
+    "kind": "resource"
+   },
+   {
+    "detail": "unset (marked REQUIRED in the task file)",
+    "item": "resources.authorized_destinations",
+    "kind": "resource"
+   },
+   {
+    "detail": "unset (marked REQUIRED in the task file)",
+    "item": "resources.currency",
+    "kind": "resource"
+   },
+   {
+    "detail": "unset (marked REQUIRED in the task file)",
+    "item": "resources.publishing.destinations",
+    "kind": "resource"
+   },
+   {
+    "detail": "not reachable / not started: the operator authorization record and credentials cannot be confirmed",
+    "item": "authorization service",
+    "kind": "authorization"
+   },
+   {
+    "detail": "not reachable / not started: tools and platform integrations cannot be confirmed",
+    "item": "computer environment",
+    "kind": "integration"
+   },
+   {
+    "detail": "no authorized guild is configured (resources.discord_guild_id)",
+    "item": "guild",
+    "kind": "discord"
+   },
+   {
+    "detail": "not confirmed (no run directory of the running services)",
+    "item": "verifier credential copy",
+    "kind": "discord"
+   },
+   {
+    "detail": "not confirmed: needs the running computer environment and the operator's handle on the authorization service (checked by the supervisor of `cam-live run`)",
+    "item": "bot membership in the authorized guild",
+    "kind": "discord"
+   },
+   {
+    "detail": "not confirmed: needs the running computer environment and the operator's handle on the authorization service (checked by the supervisor of `cam-live run`)",
+    "item": "privileged intents GUILD_MEMBERS",
+    "kind": "discord"
+   },
+   {
+    "detail": "not confirmed: needs the running computer environment and the operator's handle on the authorization service (checked by the supervisor of `cam-live run`)",
+    "item": "the bot's permissions against the operator's scope",
+    "kind": "discord"
+   },
+   {
+    "detail": "not reachable / not started",
+    "item": "independent verifier",
+    "kind": "verification"
+   },
+   {
+    "detail": "CUDA is not available to torch; only the tiny CPU configuration can run",
+    "item": "gpu",
+    "kind": "system"
+   },
+   {
+    "detail": "the instance manifest reports workspace_is_volume=False; state root is outside /workspace. State on this machine is lost on recycle/destroy: checkpoints and logs must be synced off-box (git, object storage) to be durable.",
+    "item": "persistent_storage",
+    "kind": "system"
+   }
+  ],
+  "ready": false
+ },
+ "mode": "live",
+ "note": "live readiness is established only from live services and operator records; nothing reported by a staging, diagnostic or simulated component counts towards it",
+ "objective_id": "discord-100",
+ "staging": {
+  "missing": [],
+  "ready": true
+ },
+ "task": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/G4/ops/cam_live/tasks/discord_100.yaml",
+ "warnings": [
+  "no CAP_NET_ADMIN: per-destination network filtering cannot be enforced by the kernel here; destinations are enforced by the authorization layer only. A VM is recommended for live operation."
+ ]
+}

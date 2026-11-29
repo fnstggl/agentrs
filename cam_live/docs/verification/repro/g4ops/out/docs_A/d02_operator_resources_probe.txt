@@ -1,0 +1,21 @@
+BROKEN  OR-0/KF-D01 no override for persistent_storage: preflight.ACCEPTABLE_RISKS = {'persistent_storage': '--accept-ephemeral-storage'}; cam-live run/preflight/resume flag '--accept-ephemeral-storage'
+BROKEN  OR-0 item 1 'no operator command fixes it': cam-live run accepts --accept-ephemeral-storage
+BROKEN  OR-2.5/KF-D07 default config sets neither runtime.gpu_lock nor gpu_hold_s: configs/cam_live.yaml runtime = {'keep_checkpoints': 2, 'gpu_lock': 'auto', 'gpu_hold_s': 840, 'gpu_yield_s': 15}
+BROKEN  OR-2.5 runtime holds the lock for the whole process lifetime (unbounded hold by default): gpu_hold_s = 840 (lease cycled per hold, runtime/gpu_cycle.py)
+HOLDS   OR-2.2 configs/cam_live.yaml has no launcher.operator_pubkey: launcher section = None
+HOLDS   OR-2.5 five service users camlearn/cambrowser/camsbx/camauth/camverify: SERVICE_USERS = {'learner': 'camlearn', 'browser': 'cambrowser', 'sandbox': 'camsbx', 'auth': 'camauth', 'verifier': 'camverify'}
+BROKEN  RE-1.1/OR (info) services = auth, exec, verifier, learner only: SERVICE_MODULES = ['auth', 'exec', 'learner', 'sandbox', 'verifier'] (the root sandbox host is a fifth service)
+HOLDS   OR-2.3 discord_bot_token: verifier copy, bound to discord.com, gateway.discord.gg, *.discord.gg: KNOWN = {'dest': ['discord.com', 'gateway.discord.gg', '*.discord.gg'], 'scopes': ['discord'], 'verifier': True, 'min_len': 50}
+HOLDS   OR-2.4 DEFAULT_SCOPE: 18 permissions, integer 2269727275740401: 18 permissions, integer 2269727275740401
+HOLDS   OR-2.4 NEVER_GRANTED as listed: NEVER_GRANTED = ('ADMINISTRATOR', 'KICK_MEMBERS', 'BAN_MEMBERS', 'MODERATE_MEMBERS', 'MANAGE_GUILD', 'MANAGE_ROLES', 'MANAGE_WEBHOOKS', 'MENTION_EVERYONE')
+HOLDS   OR-2 planning limits 6 h / 120 decisions / 60 external / 7200 compute-s / money 1: (21600.0, 120, 60, 7200.0, 1.0)
+HOLDS   OR-2 planning interfaces structured_browser, code, api, internal: ['structured_browser', 'code', 'api', 'internal']
+HOLDS   OR-1 guild 1575680989060010034 / application 1575681780462129232: guild 1575680989060010034, application 1575681780462129232
+HOLDS   OR-3 execution task adds interfaces visual and skill: ['structured_browser', 'visual', 'code', 'api', 'skill', 'internal']
+HOLDS   OR-6 offline preflight discord_100_planning: 9 live items (excluding the 'gpu' item, present only when CUDA is hidden): 10 items, 9 without 'gpu'; accepted_risks=[]
+BROKEN  OR-0 discord_100_planning: persistent_storage cannot be accepted by the operator: with accept_risks=[persistent_storage]: still listed = False; accepted = ['persistent_storage']
+HOLDS   OR-6 offline preflight discord_100: 25 live items (excluding the 'gpu' item, present only when CUDA is hidden): 26 items, 25 without 'gpu'; accepted_risks=[]
+BROKEN  OR-0 discord_100: persistent_storage cannot be accepted by the operator: with accept_risks=[persistent_storage]: still listed = False; accepted = ['persistent_storage']
+HOLDS   OR-2.1 storage.min_free_gb 20, runtime.keep_checkpoints 2: storage {'min_free_gb': 20, 'warn_free_gb': 50}, keep_checkpoints 2
+HOLDS   OR-2.6 approve / reject take an approval id: approve args ['help', 'config', 'run_dir', 'timeout', 'json', 'approval_id', 'note']
+summary: 13 HOLD, 7 BROKEN

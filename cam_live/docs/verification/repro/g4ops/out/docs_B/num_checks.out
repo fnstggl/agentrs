@@ -1,0 +1,89 @@
+cam_live imported from /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/G4/ops/cam_live/src/cam_live/__init__.py
+
+== 1. rule backbone_prior: prior_residual_probs ==
+[PASS] w=0, T=1.0: p == softmax_A(l/T): code=[0.09030799369683172, 0.6037897131510385, 0.0, 0.29983309813123643, 0.006069195020893667] direct=[0.0903079936968317, 0.6037897131510384, 0.0, 0.2998330981312364, 0.0060691950208936665] maxdiff=1.110e-16
+[PASS] w=0, T=1.0: floored p == 0.98 softmax + 0.02/|A|: code=[0.09350183382289508, 0.5967139188880176, 0.0, 0.29883643616861166, 0.010947811120475793] direct=[0.09350183382289508, 0.5967139188880176, 0.0, 0.29883643616861166, 0.010947811120475794] maxdiff=1.735e-18
+[PASS] w=0, T=1.7: p == softmax_A(l/T): code=[0.1590439479647797, 0.48630092773297745, 0.0, 0.32216470444673484, 0.032490419855508136] direct=[0.15904394796477966, 0.48630092773297745, 0.0, 0.32216470444673484, 0.032490419855508136] maxdiff=2.776e-17
+[PASS] w=0, T=1.7: floored p == 0.98 softmax + 0.02/|A|: code=[0.16086306900548408, 0.4815749091783178, 0.0, 0.3207214103578001, 0.03684061145839796] direct=[0.16086306900548408, 0.4815749091783179, 0.0, 0.32072141035780016, 0.03684061145839797] maxdiff=1.110e-16
+[PASS] w=0.7, T=1.3: p == mean_s softmax((l + w sd(l) zc_s)/T): code=[0.17936756906591778, 0.5144368042744646, 0.0, 0.2768968077994254, 0.02929881886019223] direct=[0.17936756906591775, 0.5144368042744647, 0.0, 0.27689680779942544, 0.029298818860192234] maxdiff=1.110e-16
+[PASS] prior_spread == population sd_A(l): code=1.7535677916750183 direct=1.7535677916750183 maxdiff=0.000e+00
+[PASS] prior_only == softmax_A(l/T): code=[0.12570824719960738, 0.542128026695973, 0.0, 0.3164105713560035, 0.01575315474841624] direct=[0.12570824719960738, 0.542128026695973, 0.0, 0.3164105713560034, 0.015753154748416237] maxdiff=5.551e-17
+
+== 2. DecisionMaker.probabilities(mode=backbone_prior), fake heads, prior calibration at its prior ==
+   residual_weight at the prior: {'weight': 0.0, 'beta_bb': 1.0, 'beta_cam': 0.0, 'beta_cam_sd': 0.25, 'beta_cam_lcb': -0.25, 'n': 0.0, 'kappa': 1.0}
+[PASS] residual_weight at prior: w: code=0.0 direct=0.0 maxdiff=0.000e+00
+[PASS] residual_weight at prior: beta_cam_sd: code=0.25 direct=0.25 maxdiff=0.000e+00
+[PASS] residual_weight at prior: LCB: code=-0.25 direct=-0.25 maxdiff=0.000e+00
+[PASS] backbone_prior at w=0 == floored softmax(prior, missing->min): code=[0.05343777924483151, 0.05343777924483151, 0.595092953120048, 0.29803148839028903] direct=[0.053437779244831514, 0.053437779244831514, 0.595092953120048, 0.298031488390289] maxdiff=5.551e-17
+[PASS] z_bb == (l - mean l)/sd l: code=[-0.9745081595635737, -0.9745081595635737, 1.2917898859331094, 0.6572264331940382] direct=[-0.9745081595635737, -0.9745081595635737, 1.2917898859331094, 0.6572264331940382] maxdiff=0.000e+00
+[PASS] no prior in A: backbone_prior == thompson_policy: code=[0.25, 0.15812500000000002, 0.18875, 0.403125] direct=[0.25, 0.15812500000000002, 0.18875, 0.403125] maxdiff=0.000e+00
+   fallback recorded: {'fallback': 'no backbone prior in the candidate set: thompson_policy'}
+
+== 3. PriorResidualCalibration: posterior and residual weight vs a direct Bayesian regression ==
+[PASS] CAM predictive: weight: code=3.4725824854144696 direct=3.4725824854144696 maxdiff=0.000e+00
+[PASS] CAM predictive: LCB: code=0.8751711795728655 direct=0.8751711795728655 maxdiff=0.000e+00
+[PASS] CAM not predictive: weight: code=0.0 direct=0.0 maxdiff=0.000e+00
+[PASS] CAM not predictive: LCB: code=-0.041492667593503854 direct=-0.041492667593503875 maxdiff=2.082e-17
+[PASS] few obs: weight: code=0.032965587988642235 direct=0.032965587988642235 maxdiff=0.000e+00
+[PASS] few obs: LCB: code=0.02729020966152007 direct=0.02729020966152007 maxdiff=0.000e+00
+[PASS] 2 observations, all y = 0: posterior = prior (w=0, LCB -0.25): code=[0.0, -0.25] direct=[0.0, -0.25] maxdiff=0.000e+00
+[PASS] features winsorised at +-4: code=[4.0, -4.0] direct=[4.0, -4.0] maxdiff=0.000e+00
+
+== 4. outcome novelty: CamLiveAgent._novelty_logp / _note_novelty on a fake agent ==
+[PASS] fresh agent: nu = 0 (no history): code=0.0 direct=0.0 maxdiff=0.000e+00
+[PASS] one execution of op x: nu(new args of x) = log m = log 1/2: code=-0.6931471805599453 direct=-0.6931471805599453 maxdiff=0.000e+00
+   pool [N, R] = [1.0, 2.0]  H_op(x) = ['3ea7babd897f6a15d5fb', '3ea7babd897f6a15d5fb', 'cfdee02f533aa7b10fd8', '886e6a910f68ec1c1528']
+[PASS] pool counts (N, R) after r1, r1(volatile ts), r2 on A: code=[1.0, 2.0] direct=[1.0, 2.0] maxdiff=0.000e+00
+[PASS] nu(A) = log P_a, H_a=[r1,r1,r2]: code=-0.5978370007556204 direct=-0.5978370007556204 maxdiff=0.000e+00
+[PASS] nu(A) numeric value log 0.55: code=-0.5978370007556204 direct=-0.5978370007556204 maxdiff=0.000e+00
+[PASS] nu(B) = log P_a with one execution (= log m_op = log 0.6): code=-0.5108256237659905 direct=-0.5108256237659907 maxdiff=2.220e-16
+[PASS] nu(D) new args of executed op = log m_op: code=-0.5108256237659907 direct=-0.5108256237659907 maxdiff=0.000e+00
+[PASS] nu(C) op never executed in objective = 0: code=0.0 direct=0.0 maxdiff=0.000e+00
+[PASS] _novelty_p_op(x) == m_op (evidence digest): code=0.6 direct=0.6 maxdiff=0.000e+00
+[PASS] 200 identical repeats: nu = log max(1e-6, P_a): code=-13.815510557964274 direct=-13.815510557964274 maxdiff=0.000e+00
+   (200 repeats: m=4.975e-03, m_op=4.950e-05, P_a=4.926e-07, nu=-13.816)
+
+== 5. BettingTest (aGRAPA) vs the document's formula ==
+[PASS] log W_60 (code) vs direct: code=9.484798236981582 direct=9.484798236981582 maxdiff=0.000e+00
+[PASS] first t with W >= 40 (alpha 0.025): code=28 direct=28 maxdiff=0.000e+00
+   [info] SS read as sum x^2 instead: log W_60 = 9.468090 vs code 9.484798 (doc leaves SS undefined)
+[PASS] mix grid (step 0.25): code=[1.0, 0.75, 0.5, 0.25, 0.0] direct=[1.0, 0.75, 0.5, 0.25, 0.0] maxdiff=0.000e+00
+[PASS] up[k] threshold 1/alpha = 40: code=[40.0, 40.0, 40.0, 40.0, 40.0] direct=[40.0, 40.0, 40.0, 40.0, 40.0] maxdiff=0.000e+00
+[PASS] down[k] threshold 1/alpha = 160: code=[160.0, 160.0, 160.0, 160.0, 160.0] direct=[160.0, 160.0, 160.0, 160.0, 160.0] maxdiff=0.000e+00
+[PASS] placebo tests: 40 at 1/alpha = 40: code=[40, 40.0] direct=[40, 40.0] maxdiff=0.000e+00
+[PASS] bet caps (betting 0.75, CS 0.5): code=[0.75, 0.5] direct=[0.75, 0.5] maxdiff=0.000e+00
+[PASS] pair_scores c_m: code=[1, 1, -1, -1, -1] direct=[1, 1, -1, -1, -1] maxdiff=0.000e+00
+
+== 6. ProspectiveValidity.decide on synthetic units ==
+   R_psi tracks y, bootstrap and placebos random: lower prospective_evidence_shows_R_psi_alone_agrees_better_with_verified_outcomes_than_the_mixture_and_than_every_unlearned_reward pairs 200 e_up 1.9161727123484838e+21
+[PASS] good R_psi at mix 1 -> lower to 0.75: code=['lower', 0.75] direct=['lower', 0.75] maxdiff=0.000e+00
+[PASS] frozen R_psi (== placebo 0): placebo-0 test log W stays 0: code=0.0 direct=0.0 maxdiff=0.000e+00
+[PASS] frozen R_psi: decision hold: code=['hold', 'R_psi_not_shown_to_agree_better_than_every_unlearned_reward'] direct=['hold', 'R_psi_not_shown_to_agree_better_than_every_unlearned_reward'] maxdiff=0.000e+00
+[PASS] bootstrap constant, mix 0.75 -> reason mixture_and_R_psi_rank_alike: code=['hold', 'mixture_and_R_psi_rank_alike_at_reward_time'] direct=['hold', 'mixture_and_R_psi_rank_alike_at_reward_time'] maxdiff=0.000e+00
+[PASS] bootstrap good / R_psi anti at mix 0.5 -> raise to 0.75: code=['raise', 0.75] direct=['raise', 0.75] maxdiff=0.000e+00
+[PASS] no pairs -> hold no_scored_pairs: code=['no_scored_pairs'] direct=['no_scored_pairs'] maxdiff=0.000e+00
+
+== 7. ConfidenceSequence vs the document's formula ==
+[PASS] CS bounds on [-1,1] after 80 obs: code=[-0.04912327486858015, 0.3931167041691914] direct=[-0.04912327486858015, 0.3931167041691914] maxdiff=0.000e+00
+[PASS] CS centre: code=0.17199671465030564 direct=0.17199671465030564 maxdiff=0.000e+00
+
+== 8. policy_weight / imagination_weight / imagined_preference ==
+[PASS] policy_weight = clip(bp+/max(bq,0.05),0,10): code=[5.999999999999999, 0.19999999999999998, 0.0, 10.0] direct=[5.999999999999999, 0.19999999999999998, 0.0, 10] maxdiff=0.000e+00
+[PASS] imagination_weight = clip(bi+/max(bq,1),0,10): code=[0.3, 0.19999999999999998, 0.0, 2.0] direct=[0.3, 0.19999999999999998, 0.0, 2.0] maxdiff=0.000e+00
+[PASS] imagined_preference particle 0 = clip((C - mean C)/sd(q), -4, 4): code=[4.0, -4.0, 4.0] direct=[4, -4, 4] maxdiff=0.000e+00
+
+== 9. TransferEstimator.estimate vs T = (2*0.5 + sum w s)/(2 + sum w) ==
+[PASS] TransferEstimator mean: code=0.46804059112798935 direct=0.46804059112798935 maxdiff=0.000e+00
+[PASS] points kept (|gain| < 1e-4 dropped): code=3 direct=3 maxdiff=0.000e+00
+
+== 10. pooled_unit_score vs the document's formula ==
+[PASS] pooled bias / se / CI: code=[0.019513018487080844, 0.042968980980402346, -0.057654322130806485, 0.09668035910496817] direct=[0.019513018487080844, 0.042968980980402346, -0.057654322130806485, 0.09668035910496817] maxdiff=0.000e+00
+[PASS] pooled passes: code=True direct=True maxdiff=0.000e+00
+[PASS] t_{0.95, 11} (known 1.795885): code=1.7958848187040428 direct=1.7958848187 maxdiff=4.043e-12
+
+== 11. CreditUnits.held_out_segment vs floor(u + (k+1) f) > floor(u + k f) ==
+[PASS] held-out segments k = 0..39: code=[False, False, False, False, False, True, False, False, False, False, False, False, True, False, False, False, False, False, True, False, False, False, False, False, False, True, False, False, False, False, False, False, True, False, False, False, False, False, True, False] direct=[False, False, False, False, False, True, False, False, False, False, False, False, True, False, False, False, False, False, True, False, False, False, False, False, False, True, False, False, False, False, False, False, True, False, False, False, False, False, True, False] maxdiff=0.000e+00
+   held out: [5, 12, 18, 25, 32, 38] (6 of 40 = 0.15)
+
+FAILED: none
+exit 0

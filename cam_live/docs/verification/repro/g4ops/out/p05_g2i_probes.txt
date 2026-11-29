@@ -1,0 +1,59 @@
+=== g2integration/p01_push_scan
+[HOLDS ] A control: credential-shaped text added in the range is refused (non-zero exit) and not pushed :: exit 3; ry commit, decompressed)
+[HOLDS ] B a credential added and removed again inside the unpushed commits is not pushed :: exit 3; pushed history contains it: False; edential-like text in: cam_live/src/x.py @7add504099fd — not pushing
+[HOLDS ] C a credential inside a compressed / binary file is not pushed :: exit 3; sed)
+[HOLDS ] D control: the machine's own credential in the range is refused (non-zero exit) and not pushed :: exit 3
+[HOLDS ] E the machine's own credential added and removed inside the unpushed commits is not pushed :: exit 3
+[HOLDS ] F the machine's own credential inside a compressed file is not pushed :: exit 3
+[HOLDS ] G a credential inside a zip archive is not pushed :: exit 3
+[HOLDS ] H a credential at an ordinary path is refused although the same content is also at an allow-listed path :: exit 3; 6f3ea scanned (every commit, decompressed)
+== p01_push_scan: 0 broken of 8 checks (throwaway repositories under /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/G4/ops/g2i)
+exit 0
+=== g2integration/p03_storage
+[HOLDS ] 1 DiskGuard.check raises DiskSpaceLow below the minimum
+[HOLDS ] 2 agent.save is refused below the minimum and writes nothing
+[HOLDS ] 3 agent.promote (learner checkpoint) is refused below the minimum
+[HOLDS ] 4 agent.export_weights (weights-only export, what `export-checkpoint` of a running run calls) is refused below the minimum :: export written: False only 114.2 GB free at /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/G4/ops/g2i/p03_9652o7_j/agent/learner; 0.0 GB ne
+[HOLDS ] 5 `cam-live export-checkpoint` (stopped run) writes nothing below the minimum (CAM_LIVE_MIN_FREE_GB) :: exit 1; export written: False (0 files)
+[HOLDS ] 6 newest 2 kept, older removed :: ['ckpt_00000003', 'ckpt_00000004']
+[HOLDS ] 7 optimizer state only in the newest
+[HOLDS ] 8 protected checkpoints and records are kept
+[HOLDS ] 9 retention never deletes anything outside the tree it is applied to (symlinked checkpoint) :: outside optim exists: True; actions: []
+[HOLDS ] 10 learner promotions (CheckpointManager.prune) drop optimizer state from all but the newest
+[HOLDS ] 11 doctor's disk check reports the configured minimum (storage.min_free_gb) as not met :: {"name": "disk", "ok": false, "detail": "114 GB free of 300 GB at /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/G4/ops/g2i/p03_9652o7_j (minimum 2142.38 GB, warning below 428
+== p03_storage: 0 broken of 11 checks (/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/G4/ops/g2i/p03_9652o7_j)
+exit 0
+=== g2integration/p05_standalone
+[HOLDS ] 1 no module of CAM Unified / Crucible / AgentRS is loaded by importing all of cam_live
+[HOLDS ] 2 no loaded module file lies in another project's source tree
+[BROKEN] 3 the run-time Python environment does not live inside another project's directory :: torch, transformers, ... are loaded from /workspace/agentrs/.venv (camlive/.venv is layered over it by _shared_base.pth)
+[BROKEN] 4 no configuration default points into another project's directory :: config.GPU_LOCK_PATH = /workspace/agentrs/runs/cam_unified/gpu_heavy.lock (CAM Unified's run directory)
+[HOLDS ] 5 tools/ and tests/ import none of those projects
+== p05_standalone: 2 broken of 5 checks
+exit 1
+=== g2integration/p02_operator_requests
+[HOLDS ] 1 internal.request_operator is offered by the computer environment
+[HOLDS ] 2 baseline: the action outside the task's interfaces is not allowed :: : deny ["the task does not permit 'http.get' (modality 'api') among its interfaces", "url:127.0.0.1:9/g2i-probe is an address of this machine or its network (loopback) and not a registered local service; the instance's o
+[HOLDS ] 3 the request executes and is recorded
+[HOLDS ] 4 one open request with the learner's text and action id
+[HOLDS ] 5 the operator CLI grants it
+[HOLDS ] 6 the answer returns once as an event observation with operator trust
+[HOLDS ] 7 the learner's own request text comes back separately under self trust, never under the operator label :: operator granted request req_45347760bfbd (permission); operator note: granted: you may now use http
+[HOLDS ] 8 delivered exactly once
+[HOLDS ] 9 after the grant the same action is still not allowed (an answer grants nothing by itself) :: deny -> deny
+[HOLDS ] 10 the authorization service's state (R/auth: keys, sqlite state, audit head) is byte-identical before and after the grant and its delivery
+[HOLDS ] 11 executing with that decision does not run the action :: denied ops=0
+[HOLDS ] 12 the answer is an item of the learner's experience store with operator trust :: 'operator'
+[HOLDS ] 13 the request context is stored with self trust :: 'self'
+[HOLDS ] 14 the answer is in the context window of the next decision
+== p02_operator_requests: 0 broken of 14 checks (/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/G4/ops/g2i/p02_6o81_xr9)
+exit 0
+=== g2integration/p06_discord_observations
+[HOLDS ] 1 Discord actions executed against the staging service returned observations :: 6 observations, 9 requests at the staging service
+[HOLDS ] 2 every Discord observation is an item of the experience store :: 6 of 6
+[HOLDS ] 3 Discord observations are in the context the next decisions are built from (model input) :: 5 of 6 in later contexts
+[HOLDS ] 4 every Discord action is an experience record of the store (replay)
+[HOLDS ] 5 the records point at the Discord observations they produced
+[HOLDS ] 6 learning updates ran on this store with non-zero weight change :: timescales ['frequent']; 6 of 6 with non-zero deltas
+== p06_discord_observations: 0 broken of 6 checks (/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/G4/ops/g2i/p06_fkagieyt)
+exit 0

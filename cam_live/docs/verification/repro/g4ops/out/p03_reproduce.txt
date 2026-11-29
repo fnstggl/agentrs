@@ -1,0 +1,26 @@
+doctor | exit 0 | 4 s | blocking for live:    gpu, persistent_storage
+doctor_json | exit 0 | 4 s | }
+init_no_agent | exit 0 | 1 s | agent: skipped (--no-agent): no initial checkpoint was written
+validate_live | exit 2 | 0 s | cam-live validate exercises the controlled staging services only. Live readiness is established by `cam-live preflight` / `cam-live run`, never by a validation run.
+test_storage | exit 0 | 2 s | suite storage: pytest exit code 0; JUnit XML: /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/G4/ops/rp/junit/cli_storage.xml
+preflight_lab | exit 0 | 3 s | warning: no CAP_NET_ADMIN: per-destination network filtering cannot be enforced by the kernel here; destinations are enforced by the authorization layer only. A VM is recommended for live operation.
+preflight_planning_accept | exit 3 | 4 s | warning: no CAP_NET_ADMIN: per-destination network filtering cannot be enforced by the kernel here; destinations are enforced by the authorization layer only. A VM is recommended for live operation.
+preflight_staging_planning | exit 0 | 5 s | warning: no CAP_NET_ADMIN: per-destination network filtering cannot be enforced by the kernel here; destinations are enforced by the authorization layer only. A VM is recommended for live operation.
+preflight_utility | exit 3 | 4 s | warning: no CAP_NET_ADMIN: per-destination network filtering cannot be enforced by the kernel here; destinations are enforced by the authorization layer only. A VM is recommended for live operation.
+inspect_lab | exit 0 | 0 s | permissions: {"policy_engine": "AllowAllPolicy", "scopes_requested_by_tools": ["lab.read", "lab.write"], "limits_state": {}, "pending_approvals": 0}
+run_lab | exit 0 | 638 s | learner: run ended with status running
+status | exit 0 | 0 s | pending:    8 outcomes, 0 approvals
+journal | exit 0 | 0 s | /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/G4/ops/rp/run_lab/journal.md
+plan_report | exit 0 | 1 s | /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/G4/ops/rp/plan.md
+export_ckpt | exit 0 | 2 s | exported checkpoint ckpt_00000004 to /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/G4/ops/rp/export1 (cam_live.credit.checkpoint.export_weights_only (weights, adapters and t
+eval_transfer | exit 0 | 12 s | {"T1": {"S_q": 1.0, "reached_initial": 0, "reached_experienced": 0}}
+prune_dry | exit 0 | 0 s | DRY RUN: 0 removals, 0.0 GiB
+secret_scan_noargs | exit 2 | 0 s |     python3 cam_live/tools/secret_scan.py BASE SHA
+launch_live_noargs | exit 2 | 0 s | # What it does:
+verify_completion | exit 1 | 9 s |   5_scientific_hypothesis_supported: no (own criteria do not hold; 0/0 complete)
+competence_help | exit 0 | 0 s |   -h, --help            show this help message and exit
+context_probe_help | exit 0 | 2 s |                         not trained, e.g. exp.tokenizer.sem_proj
+ct_replay_help | exit 0 | 2 s |   --set SET             history_cpc.KEY=VALUE
+authorize_help | exit 0 | 0 s |   --yes                 do not ask for the typed confirmation
+planning_rehearsal_help | exit 0 | 0 s |   -h, --help            show this help message and exit
+validate_debug | exit 1 | 150 s | report: /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/G4/ops/rp/val_debug/staging_report.json

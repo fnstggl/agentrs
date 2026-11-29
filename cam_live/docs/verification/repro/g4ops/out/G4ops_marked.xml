@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="2" skipped="0" tests="9" time="25.736" timestamp="2026-11-29T02:42:17.063668+00:00" hostname="ebecdb7e42eb"><testcase classname="tests.harness.auth.test_hx_credentials_privileged" name="test_operator_entered_credential_is_isolated_from_learner_sandbox_training_data_and_logs" time="0.025"><failure message="RuntimeError: the authorization service did not start (PermissionError: uid 995 (auth) cannot reach /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/G4/ops/cam_live/src: no search permission on /tmp/claude-0); nothing else is started. See">shared_dir = '/tmp/camlive-ea-27721jqt'
+service_users = {'learner': 999, 'browser': 997, 'sandbox': 996, 'auth': 995, ...}
+
+    def test_operator_entered_credential_is_isolated_from_learner_sandbox_training_data_and_logs(shared_dir, service_users):
+        run = os.path.join(shared_dir, "run")
+&gt;       h = launch(run, ["auth"], dict(FAST))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+cam_live/tests/harness/auth/test_hx_credentials_privileged.py:44: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+cam_live/src/cam_live/harness/auth/launcher.py:781: in launch
+    handle._start_all()
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = &lt;cam_live.harness.auth.launcher.LaunchHandle object at 0x7f3980035bb0&gt;
+
+    def _start_all(self) -&gt; None:
+        if self.cfg.subreaper:
+            try:
+                import ctypes
+                ctypes.CDLL(None, use_errno=True).prctl(36, 1, 0, 0, 0)      # PR_SET_CHILD_SUBREAPER
+            except OSError:
+                pass
+        if _stop.is_stopped(self.run_dir):
+            self._halted, self._halt_reason = True, "emergency stop is engaged"
+        for name in sorted(self._svcs, key=lambda n: START_ORDER.index(n) if n in START_ORDER else len(START_ORDER)):
+            svc = self._svcs[name]
+            if svc.state == "unavailable":
+                continue
+            if self._halted and svc.spec.stop_on_estop:
+                svc.state, svc.reason = "halted", self._halt_reason
+                continue
+            try:
+                self._spawn(svc)
+            except (OSError, PermissionError, KeyError, subprocess.SubprocessError) as e:
+                svc.state, svc.reason = "failed", f"{type(e).__name__}: {e}"
+                self._event("spawn_failed", service=name, error=svc.reason)
+            if self.cfg.wait_ready and svc.state == "starting":
+                if not self.wait_ready(name):
+                    rc = svc.proc.poll() if svc.proc is not None else None
+                    if rc is not None:
+                        svc.last_exit = rc
+                    self._terminate(svc, "failed", f"exited with status {rc} before becoming ready" if rc is not None
+                                    else f"not ready after {svc.spec.ready_timeout_s:g} s")
+            if name == "auth" and self.cfg.require_auth and svc.state != "running" and self.cfg.wait_ready:
+                reason = svc.reason
+                self.stop()
+&gt;               raise RuntimeError(f"the authorization service did not start ({reason}); nothing else is started. "
+                                   f"See {svc.log_path}")
+E               RuntimeError: the authorization service did not start (PermissionError: uid 995 (auth) cannot reach /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/G4/ops/cam_live/src: no search permission on /tmp/claude-0); nothing else is started. See
+
+cam_live/src/cam_live/harness/auth/launcher.py:589: RuntimeError</failure></testcase><testcase classname="tests.harness.env.test_hx2_browser" name="test_a_sites_own_captcha_is_neither_answered_nor_submitted" time="6.954" /><testcase classname="tests.harness.env.test_hx3_browser" name="test_ordinary_forms_with_antibot_keys_or_quiz_answers_are_submitted" time="4.337" /><testcase classname="tests.harness.env.test_hx_browser_constraints" name="test_a_challenge_frame_loads_but_its_answer_never_leaves_the_browser" time="2.315" /><testcase classname="tests.integration.test_int3b_validation" name="test_the_harness_navigation_takes_nothing_from_the_objectives_external_actions" time="1.480" /><testcase classname="tests.runtime.test_hx5_operator_cli_root" name="test_credentials_revoke_does_not_unlink_through_a_planted_symlink" time="0.276" /><testcase classname="tests.runtime.test_rt_fix_dashboard" name="test_a_learner_uid_process_cannot_approve_even_with_every_credential" time="0.625" /><testcase classname="tests.runtime.test_rt_fix_dashboard" name="test_hostile_run_content_never_executes_in_the_operators_browser" time="3.153" /><testcase classname="tests.runtime.test_rt_separated" name="test_separated_run_through_the_cli" time="1.587"><failure message="AssertionError: cam-live run: the runtime did not start; last lines of /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/G4/ops/runs/f_privileged_3132172/run/logs/supervisor.log:&#10;  Traceback (most recent call last):&#10;    File &quot;&lt;frozen runpy&gt;&quot;, line 198, in _run_module_as_main&#10;    File &quot;&lt;frozen runpy&gt;&quot;, line 88, in _run_code&#10;    File &quot;/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/G4/ops/cam_live/src/cam_live/runtime/cli.py&quot;, line 1114, in &lt;module&gt;&#10;[+33 more lines; full report in element text]">def test_separated_run_through_the_cli():
+        if os.geteuid() != 0 or not users_exist():
+            pytest.skip("needs root and the service users")
+        pytest.importorskip("cam_live.harness.auth.launcher")
+        base = os.path.join(REPO, "runs", f"f_privileged_{os.getpid()}")
+        inp, run_dir = os.path.join(base, "in"), os.path.join(base, "run")
+        os.makedirs(inp)
+        for d in (os.path.join(REPO, "runs"), base, inp):
+            os.chmod(d, 0o755)
+        try:
+            raw = T.load_task_raw(os.path.join(HERE, "..", "..", "tasks", "utility_staging.yaml"))
+            metrics = os.path.join(inp, "metrics.json")
+            json.dump({"utility.distinct_successful_sessions": 0}, open(metrics, "w"))
+            raw["success"]["evidence_source"] = "json:" + metrics
+            raw["resources"]["staging_site"] = "http://127.0.0.1:9"
+            raw["limits"]["max_decisions"] = 8
+            task_path, cfg_path = os.path.join(inp, "task.yaml"), os.path.join(inp, "cfg.yaml")
+            yaml.safe_dump(raw, open(task_path, "w"))
+            yaml.safe_dump({"seed": 3, "home": os.path.join(base, "home"), "backbone": {"name": "tiny", "revision": ""},
+                            "runtime": {"control_poll_s": 0.2, "min_idle_sleep_s": 0.0},
+                            "lab_agent": {"only_ops": ["internal.inspect", "internal.note", "wait"], "wait_seconds": 60.0},
+                            "launcher": {"pythonpath": [HERE], "extra_args": {"exec": ["--no-browser"]}}}, open(cfg_path, "w"))
+            common = ("--config", cfg_path, "--run-dir", run_dir)
+            code, out, err = _cli("run", "--task", task_path, *common, "--agent-factory", "rt_lab_agent:build_agent",
+                                  "--no-doctor", "--start-timeout", "120", "--json")
+&gt;           assert code == 0, err + open(os.path.join(run_dir, "logs", "supervisor.log")).read()[-2000:]
+E           AssertionError: cam-live run: the runtime did not start; last lines of /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/G4/ops/runs/f_privileged_3132172/run/logs/supervisor.log:
+E             Traceback (most recent call last):
+E               File "&lt;frozen runpy&gt;", line 198, in _run_module_as_main
+E               File "&lt;frozen runpy&gt;", line 88, in _run_code
+E               File "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/G4/ops/cam_live/src/cam_live/runtime/cli.py", line 1114, in &lt;module&gt;
+E                 sys.exit(main())
+E                          ^^^^^^
+E               File "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/G4/ops/cam_live/src/cam_live/runtime/cli.py", line 1105, in main
+E                 return int(a.fn(a) or 0)
+E                            ^^^^^^^
+E               File "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/G4/ops/cam_live/src/cam_live/runtime/cli.py", line 515, in cmd_supervise
+E                 handle = launch(run_dir, None, lc)
+E                          ^^^^^^^^^^^^^^^^^^^^^^^^^
+E               File "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/G4/ops/cam_live/src/cam_live/harness/auth/launcher.py", line 781, in launch
+E                 handle._start_all()
+E               File "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/G4/ops/cam_live/src/cam_live/harness/auth/launcher.py", line 589, in _start_all
+E                 raise RuntimeError(f"the authorization service did not start ({reason}); nothing else is started. "
+E             RuntimeError: the authorization service did not start (PermissionError: uid 995 (auth) cannot reach /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/G4/ops/runs/f_privileged_3132172/run: no search permission on /tmp/claude-0); nothing else is started. See 
+E             
+E             Traceback (most recent call last):
+E               File "&lt;frozen runpy&gt;", line 198, in _run_module_as_main
+E               File "&lt;frozen runpy&gt;", line 88, in _run_code
+E               File "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/G4/ops/cam_live/src/cam_live/runtime/cli.py", line 1114, in &lt;module&gt;
+E                 sys.exit(main())
+E                          ^^^^^^
+E               File "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/G4/ops/cam_live/src/cam_live/runtime/cli.py", line 1105, in main
+E                 return int(a.fn(a) or 0)
+E                            ^^^^^^^
+E               File "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/G4/ops/cam_live/src/cam_live/runtime/cli.py", line 515, in cmd_supervise
+E                 handle = launch(run_dir, None, lc)
+E                          ^^^^^^^^^^^^^^^^^^^^^^^^^
+E               File "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/G4/ops/cam_live/src/cam_live/harness/auth/launcher.py", line 781, in launch
+E                 handle._start_all()
+E               File "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/G4/ops/cam_live/src/cam_live/harness/auth/launcher.py", line 589, in _start_all
+E                 raise RuntimeError(f"the authorization service did not start ({reason}); nothing else is started. "
+E             RuntimeError: the authorization service did not start (PermissionError: uid 995 (auth) cannot reach /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/G4/ops/runs/f_privileged_3132172/run: no search permission on /tmp/claude-0); nothing else is started. See 
+E             
+E           assert 5 == 0
+
+cam_live/tests/runtime/test_rt_separated.py:79: AssertionError</failure></testcase></testsuite></testsuites>

@@ -1,0 +1,84 @@
+{
+ "code": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/G4/ops/a7b/cam_live/src/cam_live",
+ "checkpoint": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/G4/ops/a4copy/checkpoints/ckpt_00000093",
+ "cuda_available": false,
+ "manifest_problems": [],
+ "config_backbone": "Qwen/Qwen3-4B",
+ "resolved_device": "cpu",
+ "build_s": 280.0,
+ "load_s": 4.3,
+ "restore_report": {
+  "arch_signature_differences": "['backbone']",
+  "weights": "LoadReport(loaded=['heads.reward.lifetime.steps', 'heads.reward.norm_a.count', 'heads.reward.norm_a.mean', 'heads.reward.norm_a.var', 'heads.reward.norm_b.count', 'heads.reward.norm_b.mean', 'heads.reward.norm_b.var', 'heads.reward.norm_g.count', 'heads.reward.norm_g.mean', 'heads.reward.norm_g.var'",
+  "optimizers": "{'experiential': {'restored': ['exp.tokenizer.kind_emb.weight', 'exp.tokenizer.trust_emb.weight', 'exp.tokenizer.w_odd.weight', 'exp.tokenizer.w_even.weight', 'exp.tokenizer.name_a.weight', 'exp.tokenizer.name_b.weight', 'exp.tokenizer.unit_emb.weight', 'exp.tokenizer.value_out.weight', 'exp.tokeniz",
+  "replay": "{'records_after_checkpoint': 0, 'head_seq': 92}",
+  "store_records": "{'experiments_in_checkpoint': 6, 'experiments_restored': [], 'pending_in_checkpoint': 26, 'pending_missing_in_store': [], 'pending_resolved_since': 0}",
+  "learner": "{'providers_missing': [], 'providers_new': []}",
+  "fast_state": "restored",
+  "provider_state": "{'restored': ['rudder', 'cocoa', 'retention'], 'missing': []}"
+ },
+ "n_decisions": 92,
+ "model_version": "m27.3",
+ "weights_vs_loaded": {
+  "experiential": {
+   "tensors": 135,
+   "equal": 135,
+   "different": 0,
+   "not_found_by_name": 0,
+   "params": 50953773
+  },
+  "semantic_adapters": {
+   "tensors": 172,
+   "equal": 172,
+   "different": 0,
+   "not_found_by_name": 0,
+   "params": 16713856
+  },
+  "heads": {
+   "tensors": 155,
+   "equal": 155,
+   "different": 0,
+   "not_found_by_name": 0,
+   "params": 6339785
+  },
+  "reward": {
+   "tensors": 15,
+   "equal": 15,
+   "different": 0,
+   "not_found_by_name": 0,
+   "params": 949121
+  }
+ },
+ "status_keys": [
+  "backbone",
+  "bootstrap_mix",
+  "checkpoint",
+  "counters",
+  "credit_default",
+  "decisions",
+  "goal_free",
+  "information_value",
+  "last_promotion",
+  "learner",
+  "ledger_entries",
+  "lifetime",
+  "meta",
+  "meta_events",
+  "model_version",
+  "objective",
+  "parameters",
+  "persistent_state",
+  "planner_horizon",
+  "predictions",
+  "promoted_checkpoint",
+  "proposal",
+  "reward_validity",
+  "reward_version",
+  "scale",
+  "skills_known",
+  "store_records",
+  "surface",
+  "verifier_attached"
+ ],
+ "total_s": 284.5
+}

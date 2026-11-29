@@ -1,0 +1,346 @@
+{
+ "sections": {
+  "dependencies": [
+   {
+    "detail": "3.12.15 at /workspace/camlive/.venv/bin/python",
+    "name": "python",
+    "needed_for": "staging",
+    "ok": true
+   },
+   {
+    "detail": "2.15.0+cu132",
+    "name": "dep:torch",
+    "needed_for": "staging",
+    "ok": true
+   },
+   {
+    "detail": "5.24.0",
+    "name": "dep:transformers",
+    "needed_for": "staging",
+    "ok": true
+   },
+   {
+    "detail": "0.8.0",
+    "name": "dep:safetensors",
+    "needed_for": "staging",
+    "ok": true
+   },
+   {
+    "detail": "2.5.5",
+    "name": "dep:numpy",
+    "needed_for": "staging",
+    "ok": true
+   },
+   {
+    "detail": "6.0.4",
+    "name": "dep:yaml",
+    "needed_for": "staging",
+    "ok": true
+   },
+   {
+    "detail": "0.28.1",
+    "name": "dep:httpx",
+    "needed_for": "staging",
+    "ok": true
+   },
+   {
+    "detail": "0.165.0",
+    "name": "dep:fastapi",
+    "needed_for": "staging",
+    "ok": true
+   },
+   {
+    "detail": "0.54.0",
+    "name": "dep:uvicorn",
+    "needed_for": "staging",
+    "ok": true
+   },
+   {
+    "detail": "installed",
+    "name": "dep:playwright",
+    "needed_for": "staging",
+    "ok": true
+   },
+   {
+    "detail": "13.0.0",
+    "name": "dep:PIL",
+    "needed_for": "staging",
+    "ok": true
+   },
+   {
+    "detail": "50.0.2",
+    "name": "dep:cryptography",
+    "needed_for": "staging",
+    "ok": true
+   },
+   {
+    "detail": "/root/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome",
+    "name": "chromium",
+    "needed_for": "staging",
+    "ok": true
+   }
+  ],
+  "hardware": [
+   {
+    "detail": "CUDA is not available to torch; only the tiny CPU configuration can run",
+    "name": "gpu",
+    "needed_for": "live",
+    "ok": false
+   },
+   {
+    "detail": "126 GB RAM total, 62 GB available",
+    "name": "memory",
+    "needed_for": "staging",
+    "ok": true
+   },
+   {
+    "detail": "48 logical CPUs; x86_64; Linux 5.15.0-194-generic",
+    "name": "cpu",
+    "needed_for": "",
+    "ok": true
+   }
+  ],
+  "harness": [
+   {
+    "detail": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/G4/ops/cam_live/configs/cam_live.yaml",
+    "name": "config_file",
+    "needed_for": "",
+    "ok": true
+   },
+   {
+    "detail": "present",
+    "name": "module:cam_live.harness.env",
+    "needed_for": "staging",
+    "ok": true
+   },
+   {
+    "detail": "present",
+    "name": "module:cam_live.harness.service",
+    "needed_for": "staging",
+    "ok": true
+   },
+   {
+    "detail": "present",
+    "name": "module:cam_live.harness.browser",
+    "needed_for": "staging",
+    "ok": true
+   },
+   {
+    "detail": "present",
+    "name": "module:cam_live.harness.sandbox",
+    "needed_for": "staging",
+    "ok": true
+   },
+   {
+    "detail": "present",
+    "name": "module:cam_live.harness.jobs",
+    "needed_for": "staging",
+    "ok": true
+   },
+   {
+    "detail": "present",
+    "name": "module:cam_live.harness.visual",
+    "needed_for": "staging",
+    "ok": true
+   },
+   {
+    "detail": "present",
+    "name": "module:cam_live.harness.skills",
+    "needed_for": "staging",
+    "ok": true
+   },
+   {
+    "detail": "present",
+    "name": "module:cam_live.harness.publishing",
+    "needed_for": "staging",
+    "ok": true
+   },
+   {
+    "detail": "present",
+    "name": "module:cam_live.harness.discord",
+    "needed_for": "staging",
+    "ok": true
+   },
+   {
+    "detail": "present",
+    "name": "module:cam_live.harness.auth.policy",
+    "needed_for": "staging",
+    "ok": true
+   },
+   {
+    "detail": "present",
+    "name": "module:cam_live.harness.auth.service",
+    "needed_for": "staging",
+    "ok": true
+   },
+   {
+    "detail": "present",
+    "name": "module:cam_live.harness.auth.launcher",
+    "needed_for": "staging",
+    "ok": true
+   },
+   {
+    "detail": "present",
+    "name": "module:cam_live.agent",
+    "needed_for": "staging",
+    "ok": true
+   },
+   {
+    "detail": "present",
+    "name": "module:cam_live.validation",
+    "needed_for": "staging",
+    "ok": true
+   },
+   {
+    "detail": "present",
+    "name": "module:cam_live.harness.auth.service",
+    "needed_for": "staging",
+    "ok": true
+   },
+   {
+    "detail": "present",
+    "name": "module:cam_live.harness.service",
+    "needed_for": "staging",
+    "ok": true
+   },
+   {
+    "detail": "present",
+    "name": "module:cam_live.harness.sandbox_host",
+    "needed_for": "staging",
+    "ok": true
+   },
+   {
+    "detail": "present",
+    "name": "module:cam_live.runtime.verifier_service",
+    "needed_for": "staging",
+    "ok": true
+   },
+   {
+    "detail": "present",
+    "name": "module:cam_live.runtime.loop_service",
+    "needed_for": "staging",
+    "ok": true
+   },
+   {
+    "detail": "shared GPU lock file /workspace/agentrs/runs/cam_unified/gpu_heavy.lock",
+    "name": "gpu_lock",
+    "needed_for": "live",
+    "ok": true
+   }
+  ],
+  "models": [
+   {
+    "detail": "Qwen/Qwen3-4B@1cfa9a720891: 3 weight file(s), 7.5 GB at /workspace/.hf_home/hub/models--Qwen--Qwen3-4B/snapshots/1cfa9a7208912126459214e8b04321603b3df60c",
+    "name": "backbone",
+    "needed_for": "staging",
+    "ok": true
+   },
+   {
+    "detail": "{\"goclick-base\": {\"repo\": \"HongxinLi/GoClick-Base\", \"revision\": \"05633a495f9d2ce823372d0c7fd9b0b4bb67c6fa\", \"license\": \"MIT\", \"role\": \"lightweight\", \"needs_gpu_lock\": false, \"noncommercial\": false, \"baseline\": false, \"available\": true, \"unavailable_reason\": \"\"}, \"mai-ui-2b\": {\"repo\": \"Tongyi-MAI/MAI-UI-2B\", \"revision\": \"503050934809558c8dfd2ddedaf9621fa74ac2de\", \"license\": \"Apache-2.0\", \"role\": \"advanced\", \"needs_gpu_lock\": true, \"noncommercial\": false, \"baseline\": false, \"available\": true, \"unavailable_reason\": \"\"}, \"vocaela-2-500m\": {\"repo\": \"vocaela/Vocaela-2-500M-1024R2\", \"revision\": \"b028",
+    "name": "grounding_models",
+    "needed_for": "live",
+    "ok": true
+   }
+  ],
+  "sandbox": [
+   {
+    "detail": "Landlock ABI 1",
+    "name": "landlock",
+    "needed_for": "live",
+    "ok": true
+   },
+   {
+    "detail": "seccomp supported (this process: mode 2)",
+    "name": "seccomp",
+    "needed_for": "live",
+    "ok": true
+   },
+   {
+    "detail": "euid 0, CAP_SETUID=True, CAP_SETGID=True \u2014 needed to start the services under separate uids",
+    "name": "setuid_setgid",
+    "needed_for": "live",
+    "ok": true
+   },
+   {
+    "detail": "no CAP_NET_ADMIN: per-destination network filtering cannot be enforced by the kernel here; destinations are enforced by the authorization layer only. A VM is recommended for live operation.",
+    "name": "kernel_network_filtering",
+    "needed_for": "",
+    "ok": false
+   },
+   {
+    "detail": "CAP_SYS_ADMIN=False; isolation uses separate uids + file modes + rlimits + Landlock + seccomp",
+    "name": "user_namespaces",
+    "needed_for": "",
+    "ok": false
+   }
+  ],
+  "service_users": [
+   {
+    "detail": "camlearn uid 999",
+    "name": "user:learner",
+    "needed_for": "live",
+    "ok": true
+   },
+   {
+    "detail": "cambrowser uid 997",
+    "name": "user:browser",
+    "needed_for": "live",
+    "ok": true
+   },
+   {
+    "detail": "camsbx uid 996",
+    "name": "user:sandbox",
+    "needed_for": "live",
+    "ok": true
+   },
+   {
+    "detail": "camauth uid 995",
+    "name": "user:auth",
+    "needed_for": "live",
+    "ok": true
+   },
+   {
+    "detail": "camverify uid 994",
+    "name": "user:verifier",
+    "needed_for": "live",
+    "ok": true
+   }
+  ],
+  "storage": [
+   {
+    "detail": "123 GB free of 300 GB at /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/G4/ops/docs_check_A/pf_run/home (minimum 20 GB, warning below 50 GB) (state root /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/G4/ops/docs_check_A/pf_run/home)",
+    "name": "disk",
+    "needed_for": "staging",
+    "ok": true
+   },
+   {
+    "detail": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/G4/ops/docs_check_A/pf_run/home writable by uid 0",
+    "name": "state_root_writable",
+    "needed_for": "staging",
+    "ok": true
+   },
+   {
+    "detail": "the instance manifest reports workspace_is_volume=False; state root is outside /workspace. State on this machine is lost on recycle/destroy: checkpoints and logs must be synced off-box (git, object storage) to be durable.",
+    "name": "persistent_storage",
+    "needed_for": "live",
+    "ok": false
+   }
+  ]
+ },
+ "summary": {
+  "blocking_live": [
+   "gpu",
+   "persistent_storage"
+  ],
+  "blocking_staging": [],
+  "checks": 52,
+  "failed": [
+   "gpu",
+   "persistent_storage",
+   "kernel_network_filtering",
+   "user_namespaces"
+  ],
+  "ok": 48,
+  "unknown": []
+ }
+}

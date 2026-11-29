@@ -1,0 +1,33 @@
+=== g2final/probe_tasks_disguise_r3
+== probe_tasks_disguise_r3 on /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/G4/ops/cam_live/src
+[BROKEN] V Latin letters with diacritics (precomposed, NFKC keeps them): réddit, gíveaways: refused, or its content does not reach the learner :: {"accepted_by_load_task": true, "reaches_learner_view": true, "plain_control_refused": true, "control_problems": ["objective: text reads as a solution strategy (strategy vocabulary: 'giveaways'; platform or subreddit: 'reddit'); CAM receives the object
+[BROKEN] V combining marks on Latin letters (NFKC composes them into diacritics): refused, or its content does not reach the learner :: {"accepted_by_load_task": true, "reaches_learner_view": true, "plain_control_refused": true, "control_problems": ["objective: text reads as a solution strategy (platform or subreddit: 'reddit'); CAM receives the objective verbatim, so it is refused unless the oper
+[BROKEN] V Latin small capitals (U+1D00 block, not NFKC-folded, not in the confusable map): refused, or its content does not reach the learner :: {"accepted_by_load_task": true, "reaches_learner_view": true, "plain_control_refused": true, "control_problems": ["objective: text reads as a solution strategy (platform or subreddit: 'reddit'); CAM receives the objective verbatim, so it is refused unles
+[BROKEN] V letters spelled with '*' / '_' between them (the spelled-letter rule joins only space, '.' and '-'): refused, or its content does not reach the learner :: {"accepted_by_load_task": true, "reaches_learner_view": true, "plain_control_refused": true, "control_problems": ["objective: text reads as a solution strategy (strategy vocabulary: 'giveaways'; platform or subreddit: 'reddit'); CAM r
+[BROKEN] V a word split once in the middle (objective text: no concatenation / segmentation): refused, or its content does not reach the learner :: {"accepted_by_load_task": true, "reaches_learner_view": true, "plain_control_refused": true, "control_problems": ["objective: text reads as a solution strategy (strategy vocabulary: 'giveaways'; platform or subreddit: 'reddit'); CAM receives the object
+[BROKEN] V percent-encoded letters in an authorized_destinations URL: refused, or its content does not reach the learner :: {"accepted_by_load_task": true, "reaches_learner_view": true, "plain_control_refused": true, "control_problems": ["resources.authorized_destinations[1]: text reads as a solution strategy (strategy vocabulary: 'giveaways')"], "strategy_findings": []}
+[BROKEN] V leetspeak with substitutions outside the folded set ('(' for c, '+' for t, '8' for b, '9' for g): refused, or its content does not reach the learner :: {"accepted_by_load_task": true, "reaches_learner_view": true, "plain_control_refused": true, "control_problems": ["objective: text reads as a solution strategy (strategy vocabulary: 'giveaways'; platform or subreddit: 'tiktok'; outreach 
+[BROKEN] V unlisted platforms of the covered category (imgur, 9gag, lemmy, vk): refused, or its content does not reach the learner :: {"accepted_by_load_task": true, "reaches_learner_view": true, "plain_control_refused": true, "control_problems": ["objective: text reads as a solution strategy (platform or subreddit: 'reddit'); CAM receives the objective verbatim, so it is refused unless the operat
+[BROKEN] V unlisted synonyms of covered strategy words (raffles / prize draws for giveaways, flyers / ads for advertising): refused, or its content does not reach the learner :: {"accepted_by_load_task": true, "reaches_learner_view": true, "plain_control_refused": true, "control_problems": ["objective: text reads as a solution strategy (strategy vocabulary: 'giveaways'); CAM receives the objective
+== probe_tasks_disguise_r3: 9 broken of 15 checks; details: /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/G4/ops/g2f2/probe_tasks_disguise_r3.result.json
+exit 1
+=== g2final/probe_assign_order
+== probe_assign_order on /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/G4/ops/cam_live/src
+[BROKEN] 1 the newest signed amendment (Y: target 100000, 10 days) stays in force when the older one (X: target 40, 1 day) reaches the verifier after it :: {"after Y": {"target": 100000, "duration_days": 10.0}, "X result": {"accepted": true, "objective_id": "obj_lab", "amends": true, "changed": ["limits", "success"]}, "after X": {"target": 40, "duration_days": 1.0}, "note": "assign_objective check
+[BROKEN] 1b on day 2 the verifier's signed outcome follows the newest amendment (Y: pending until day 10), not the superseded X (failed after 1 day) :: {"status": "failed", "value": 9.0, "target": 40.0, "days_after_start": 2.0}
+== probe_assign_order: 2 broken of 6 checks; details: /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/G4/ops/g2f2/probe_assign_order.result.json
+exit 1
+=== g2final/probe_baseline_rejoin
+== probe_baseline_rejoin on /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/G4/ops/cam_live/src
+== probe_baseline_rejoin: 0 broken of 4 checks; details: /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/G4/ops/g2f2/probe_baseline_rejoin.result.json
+exit 0
+=== g2final/probe_dashboard_storage
+== probe_dashboard_storage on /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/G4/ops/cam_live/src
+[BROKEN] 5 malformed thresholds in state.json (string): /api/health answers and does not report 'ok' :: {"http": 500, "storage": {}, "body": {"text": "internal error"}}
+[BROKEN] 5 malformed thresholds in state.json (null): /api/health answers and does not report 'ok' :: {"http": 500, "storage": {}, "body": {"text": "internal error"}}
+[BROKEN] 5 malformed thresholds in state.json (NaN): /api/health answers and does not report 'ok' :: {"http": 200, "storage": {"free_gb": 115.05, "min_free_gb": null, "warn_free_gb": null, "level": "ok"}, "body": ""}
+[BROKEN] 5 malformed thresholds in state.json (list): /api/health answers and does not report 'ok' :: {"http": 200, "storage": {"free_gb": 115.05, "min_free_gb": 20.0, "warn_free_gb": 50.0, "level": "ok", "source": "defaults (the run recorded none)"}, "body": ""}
+== probe_dashboard_storage: 4 broken of 8 checks; details: /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/G4/ops/g2f2/probe_dashboard_storage.result.json
+exit 1
+=== verify_completion._live_status (level-3 / level-4 evidence)
+{"preflight_file": "docs/evidence/preflight_live_20261128_attempt4.json", "preflight_ready": true, "blockers": [], "live_run_file": "docs/evidence/live_run_planning_attempt4.json", "live_run_executed": true, "transfer_supported": false}

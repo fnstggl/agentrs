@@ -1,0 +1,395 @@
+===== cam-live  --help
+usage: cam-live [-h]
+                {doctor,init,test,validate,inspect-harness,preflight,run,status,pause,resume,stop,approve,reject,export-checkpoint,journal,plan-report,dashboard,evaluate-transfer,verify-completion,_supervise}
+                ...
+
+CAM Live 1.0 — operator command line
+
+positional arguments:
+  {doctor,init,test,validate,inspect-harness,preflight,run,status,pause,resume,stop,approve,reject,export-checkpoint,journal,plan-report,dashboard,evaluate-transfer,verify-completion,_supervise}
+    doctor              inspect hardware, model availability, storage,
+                        dependencies and harness configuration
+    init                initialise the model and the persistent research state
+    test                run the implementation and mathematical acceptance
+                        tests
+    validate            exercise the complete runtime against controlled
+                        services
+    inspect-harness     list available tools, permissions and missing
+                        integrations
+    preflight           report staging and live readiness for a task
+    run                 start the configured experiment after authorization
+                        and preflight verification
+    status              report current objective, learning state and verified
+                        progress
+    pause               safely pause operation (checkpoints the learner)
+    resume              resume, restoring the complete persistent state if the
+                        process is gone
+    stop                stop the run (checkpoints the learner)
+    approve             approve an action awaiting approval
+    reject              reject an action awaiting approval
+    export-checkpoint   export trained weights, adapters and compatible
+                        configuration
+    journal             regenerate the research journal
+    plan-report         export CAM's objective, notes, predictions,
+                        experiments, operator requests, actions and learning
+                        updates verbatim, with provenance
+    dashboard           serve the monitoring interface on 127.0.0.1
+    evaluate-transfer   run fresh-process transfer evaluations (further
+                        options are passed to cam_live.eval.transfer)
+    verify-completion   run the executable completion checker (every option is
+                        passed to cam_live.verify_completion; `cam-live
+                        verify-completion --help` shows the checker's own
+                        help)
+    _supervise          (internal) supervisor of a separated run
+
+options:
+  -h, --help            show this help message and exit
+exit=0
+===== cam-live preflight --help
+usage: cam-live preflight [-h] [--config CONFIG] [--json] --task TASK
+                          [--no-doctor] [--accept-ephemeral-storage]
+
+report staging and live readiness for a task
+
+options:
+  -h, --help            show this help message and exit
+  --config CONFIG       configuration file (default: configs/cam_live.yaml)
+  --json
+  --task TASK
+  --no-doctor
+  --accept-ephemeral-storage
+                        live mode only: accept that the state root is not on a
+                        persistent volume (recorded)
+exit=0
+===== cam-live run --help
+usage: cam-live run [-h] [--config CONFIG] [--json] --task TASK
+                    [--run-dir RUN_DIR] [--run-id RUN_ID] [--inproc]
+                    [--foreground] [--agent-factory AGENT_FACTORY]
+                    [--authorization AUTHORIZATION]
+                    [--verifier-source VERIFIER_SOURCE] [--preflight-only]
+                    [--no-doctor] [--accept-ephemeral-storage]
+                    [--max-iterations MAX_ITERATIONS]
+                    [--start-timeout START_TIMEOUT]
+
+start the configured experiment after authorization and preflight verification
+
+options:
+  -h, --help            show this help message and exit
+  --config CONFIG       configuration file (default: configs/cam_live.yaml)
+  --json
+  --task TASK
+  --run-dir RUN_DIR
+  --run-id RUN_ID
+  --inproc              single-process mode (never for live tasks)
+  --foreground
+  --agent-factory AGENT_FACTORY
+  --authorization AUTHORIZATION
+                        operator authorization record (required for live
+                        tasks)
+  --verifier-source VERIFIER_SOURCE
+  --preflight-only
+  --no-doctor
+  --accept-ephemeral-storage
+                        live mode only: accept that the state root is not on a
+                        persistent volume (recorded)
+  --max-iterations MAX_ITERATIONS
+  --start-timeout START_TIMEOUT
+exit=0
+===== cam-live resume --help
+usage: cam-live resume [-h] [--config CONFIG] [--run-dir RUN_DIR]
+                       [--timeout TIMEOUT] [--json]
+                       [--agent-factory AGENT_FACTORY]
+                       [--accept-ephemeral-storage]
+
+resume, restoring the complete persistent state if the process is gone
+
+options:
+  -h, --help            show this help message and exit
+  --config CONFIG       configuration file (default: configs/cam_live.yaml)
+  --run-dir RUN_DIR     run directory (default: the run started last)
+  --timeout TIMEOUT
+  --json
+  --agent-factory AGENT_FACTORY
+  --accept-ephemeral-storage
+                        live mode only: accept that the state root is not on a
+                        persistent volume (recorded)
+exit=0
+===== cam-live stop --help
+usage: cam-live stop [-h] [--config CONFIG] [--run-dir RUN_DIR]
+                     [--timeout TIMEOUT] [--json] [--reason REASON]
+                     [--emergency]
+
+stop the run (checkpoints the learner)
+
+options:
+  -h, --help         show this help message and exit
+  --config CONFIG    configuration file (default: configs/cam_live.yaml)
+  --run-dir RUN_DIR  run directory (default: the run started last)
+  --timeout TIMEOUT
+  --json
+  --reason REASON
+  --emergency
+exit=0
+===== cam-live approve --help
+usage: cam-live approve [-h] [--config CONFIG] [--run-dir RUN_DIR]
+                        [--timeout TIMEOUT] [--json] [--note NOTE]
+                        approval_id
+
+approve an action awaiting approval
+
+positional arguments:
+  approval_id
+
+options:
+  -h, --help         show this help message and exit
+  --config CONFIG    configuration file (default: configs/cam_live.yaml)
+  --run-dir RUN_DIR  run directory (default: the run started last)
+  --timeout TIMEOUT
+  --json
+  --note NOTE
+exit=0
+===== cam-live reject --help
+usage: cam-live reject [-h] [--config CONFIG] [--run-dir RUN_DIR]
+                       [--timeout TIMEOUT] [--json] [--note NOTE]
+                       approval_id
+
+reject an action awaiting approval
+
+positional arguments:
+  approval_id
+
+options:
+  -h, --help         show this help message and exit
+  --config CONFIG    configuration file (default: configs/cam_live.yaml)
+  --run-dir RUN_DIR  run directory (default: the run started last)
+  --timeout TIMEOUT
+  --json
+  --note NOTE
+exit=0
+===== cam-live status --help
+usage: cam-live status [-h] [--config CONFIG] [--run-dir RUN_DIR]
+                       [--timeout TIMEOUT] [--json]
+
+report current objective, learning state and verified progress
+
+options:
+  -h, --help         show this help message and exit
+  --config CONFIG    configuration file (default: configs/cam_live.yaml)
+  --run-dir RUN_DIR  run directory (default: the run started last)
+  --timeout TIMEOUT
+  --json
+exit=0
+===== cam-live dashboard --help
+usage: cam-live dashboard [-h] [--config CONFIG] [--run-dir RUN_DIR]
+                          [--timeout TIMEOUT] [--json] [--port PORT]
+                          [--view-only]
+
+serve the monitoring interface on 127.0.0.1
+
+options:
+  -h, --help         show this help message and exit
+  --config CONFIG    configuration file (default: configs/cam_live.yaml)
+  --run-dir RUN_DIR  run directory (default: the run started last)
+  --timeout TIMEOUT
+  --json
+  --port PORT
+  --view-only        no operator actions (no operator credential is loaded)
+exit=0
+===== cam-live journal --help
+usage: cam-live journal [-h] [--config CONFIG] [--run-dir RUN_DIR]
+                        [--timeout TIMEOUT] [--json] [--print]
+
+regenerate the research journal
+
+options:
+  -h, --help         show this help message and exit
+  --config CONFIG    configuration file (default: configs/cam_live.yaml)
+  --run-dir RUN_DIR  run directory (default: the run started last)
+  --timeout TIMEOUT
+  --json
+  --print
+exit=0
+===== cam-live plan-report --help
+usage: cam-live plan-report [-h] [--config CONFIG] [--run-dir RUN_DIR]
+                            [--timeout TIMEOUT] [--json] [--out OUT]
+
+export CAM's objective, notes, predictions, experiments, operator requests,
+actions and learning updates verbatim, with provenance
+
+options:
+  -h, --help         show this help message and exit
+  --config CONFIG    configuration file (default: configs/cam_live.yaml)
+  --run-dir RUN_DIR  run directory (default: the run started last)
+  --timeout TIMEOUT
+  --json
+  --out OUT          output file (.md, or .json with --json; default <run-
+                     dir>/plan_report.*)
+exit=0
+===== cam-live export-checkpoint --help
+usage: cam-live export-checkpoint [-h] [--config CONFIG] [--run-dir RUN_DIR]
+                                  [--timeout TIMEOUT] [--json] [--out OUT]
+                                  [--checkpoint CHECKPOINT]
+
+export trained weights, adapters and compatible configuration
+
+options:
+  -h, --help            show this help message and exit
+  --config CONFIG       configuration file (default: configs/cam_live.yaml)
+  --run-dir RUN_DIR     run directory (default: the run started last)
+  --timeout TIMEOUT
+  --json
+  --out OUT
+  --checkpoint CHECKPOINT
+                        checkpoint directory name (ckpt_<digits>) when no
+                        runtime runs; default: the committed one, else the
+                        newest
+exit=0
+===== cam-live doctor --help
+usage: cam-live doctor [-h] [--config CONFIG] [--json] [--strict]
+
+inspect hardware, model availability, storage, dependencies and harness
+configuration
+
+options:
+  -h, --help       show this help message and exit
+  --config CONFIG  configuration file (default: configs/cam_live.yaml)
+  --json
+  --strict         exit 1 if anything blocks staging
+exit=0
+===== authorize_live.py --help
+usage: authorize_live.py [-h] --task TASK --private PRIVATE --out OUT --hours
+                         HOURS [--owned OWNED] [--read READ]
+                         [--preauthorize PREAUTHORIZE] [--account ACCOUNT]
+                         [--issued-by ISSUED_BY] [--note NOTE]
+                         [--standing STANDING] [--hosting HOSTING]
+                         [--integration INTEGRATION] [--code-host CODE_HOST]
+                         [--routine ROUTINE] [--yes]
+
+Operator tool: write and sign the live authorization record for one task file.
+
+options:
+  -h, --help            show this help message and exit
+  --task TASK
+  --private PRIVATE     operator Ed25519 private key (stays with the operator)
+  --out OUT
+  --hours HOURS         length of the authorization window from now
+  --owned OWNED
+  --read READ
+  --preauthorize PREAUTHORIZE
+  --account ACCOUNT
+  --issued-by ISSUED_BY
+  --note NOTE
+  --standing STANDING   standing authorization profile of the policy (routine-
+                        reversible-1)
+  --hosting HOSTING     operator-provided hosting / deployment API (owned and
+                        pre-authorized; with --standing)
+  --integration INTEGRATION
+                        an approved integration's API (owned and pre-
+                        authorized; with --standing)
+  --code-host CODE_HOST
+                        host generated code may reach without a per-job
+                        approval (with --standing)
+  --routine ROUTINE     'METHODS URL' declared routine on a designated
+                        destination, e.g. 'PUT,PATCH
+                        https://api.host.example/sites/**' (* = one path
+                        segment, ** = any); anything not declared keeps
+                        approval (with --standing)
+  --yes                 do not ask for the typed confirmation
+exit=0
+===== opctl --help
+usage: cam_live.harness.auth.opctl [-h] [--run-dir RUN_DIR] [--note NOTE]
+                                   [--dest DEST] [--scope SCOPE]
+                                   [--private PRIVATE] [--public PUBLIC]
+                                   command [args ...]
+
+positional arguments:
+  command
+  args
+
+options:
+  -h, --help         show this help message and exit
+  --run-dir RUN_DIR
+  --note NOTE
+  --dest DEST
+  --scope SCOPE
+  --private PRIVATE
+  --public PUBLIC
+exit=0
+===== operator_requests --help
+usage: cam_live.harness.operator_requests [-h] --run-dir RUN_DIR [--note NOTE]
+                                          [--all]
+                                          {list,grant,deny,answer,report}
+                                          [request_id]
+
+positional arguments:
+  {list,grant,deny,answer,report}
+  request_id
+
+options:
+  -h, --help            show this help message and exit
+  --run-dir RUN_DIR
+  --note NOTE
+  --all
+exit=0
+===== credentials --help
+usage: cam_live.harness.credentials [-h] --run-dir RUN_DIR [--dest DEST]
+                                    [--scope SCOPE] [--from-file FROM_FILE]
+                                    [--verifier] [--no-verifier] [--note NOTE]
+                                    [--op OP] [--expires-hours EXPIRES_HOURS]
+                                    [--generate]
+                                    {set,list,revoke} [name]
+
+cam_live.harness.credentials — the operator's way of entering a credential.
+MASTER-OWNED.
+
+positional arguments:
+  {set,list,revoke}
+  name
+
+options:
+  -h, --help            show this help message and exit
+  --run-dir RUN_DIR
+  --dest DEST           destination pattern the secret may be sent to
+  --scope SCOPE
+  --from-file FROM_FILE
+                        read the value from a root-only (0600) file
+  --verifier
+  --no-verifier
+  --note NOTE
+  --op OP               operation (glob) the secret may be released for
+  --expires-hours EXPIRES_HOURS
+                        lifetime of the credential
+  --generate            generate a random value here instead of reading one
+                        (it is never printed)
+exit=0
+===== credentials set --help
+usage: cam_live.harness.credentials [-h] --run-dir RUN_DIR [--dest DEST]
+                                    [--scope SCOPE] [--from-file FROM_FILE]
+                                    [--verifier] [--no-verifier] [--note NOTE]
+                                    [--op OP] [--expires-hours EXPIRES_HOURS]
+                                    [--generate]
+                                    {set,list,revoke} [name]
+
+cam_live.harness.credentials — the operator's way of entering a credential.
+MASTER-OWNED.
+
+positional arguments:
+  {set,list,revoke}
+  name
+
+options:
+  -h, --help            show this help message and exit
+  --run-dir RUN_DIR
+  --dest DEST           destination pattern the secret may be sent to
+  --scope SCOPE
+  --from-file FROM_FILE
+                        read the value from a root-only (0600) file
+  --verifier
+  --no-verifier
+  --note NOTE
+  --op OP               operation (glob) the secret may be released for
+  --expires-hours EXPIRES_HOURS
+                        lifetime of the credential
+  --generate            generate a random value here instead of reading one
+                        (it is never printed)
+exit=0
