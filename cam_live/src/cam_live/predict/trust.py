@@ -134,6 +134,11 @@ class TrustConfig:
     prior_strength: float = 1.0      # m of "generated": the scored prior is worth this many generated calls
     follow_temperature: float = 0.5  # the executed distribution is pi^(1/t) (1: sample pi; 0: its mode, ties split);
                                      # experiments are never sharpened (the explicit exploration pathway)
+    sharpen_level: str = "candidate" # "candidate": pi^(1/t) per candidate; "class": per operation class (the class
+                                     # mass sharpened, then the members' shares within it, same t); "class_split":
+                                     # the class mass sharpened, shares within it unchanged - live attempt 5:
+                                     # 2 of 4 samples were browser.navigate with different URLs; per candidate, the
+                                     # class's 0.48 was split before sharpening and a minority call was executed
     seed: int = 0
 
     @classmethod
@@ -1134,6 +1139,29 @@ def sharpen(p: Sequence[float], t: float) -> List[float]:
     return _softmax([math.log(v) / t if v > 0 else -math.inf for v in p])
 
 
+def sharpen_classes(p: Sequence[float], keys: Sequence[str], t: float, within: bool = True) -> List[float]:
+    """The class masses M_c = sum of p over a class, sharpened (:func:`sharpen`), then split within each class by the
+    members' shares p(a) / M_c, themselves sharpened with the same t when ``within`` (otherwise unchanged)."""
+    if t >= 1.0:
+        return list(p)
+    mass: Dict[str, List[int]] = {}
+    for i, k in enumerate(keys):
+        mass.setdefault(k, []).append(i)
+    names = list(mass)
+    tot = [sum(float(p[i]) for i in mass[k]) for k in names]
+    sm = sharpen(tot, t)
+    out = [0.0] * len(p)
+    for k, m, w in zip(names, tot, sm):
+        if m <= 0:
+            continue
+        share = [float(p[i]) / m for i in mass[k]]
+        if within:
+            share = sharpen(share, t)
+        for i, v in zip(mass[k], share):
+            out[i] = w * v
+    return out
+
+
 def kl(p: Sequence[float], q: Sequence[float]) -> float:
     return sum(a * (math.log(a) - math.log(b)) for a, b in zip(p, q) if a > 0)
 
@@ -1512,7 +1540,14 @@ class EarnedTrust:
                 self._count("experiments")
         if not info["experiment"] and c.follow_temperature < 1.0:
             info["pi_rule"] = probs                             # the distribution before sharpening (recorded)
-            probs = sharpen(probs, c.follow_temperature)
+            if c.sharpen_level in ("class", "class_split"):
+                probs = sharpen_classes(probs, [_class_key(e.action) for e in evaluations], c.follow_temperature,
+                                        within=c.sharpen_level == "class")
+            elif c.sharpen_level == "candidate":
+                probs = sharpen(probs, c.follow_temperature)
+            else:
+                raise ValueError(f"unknown la.sharpen_level {c.sharpen_level!r} (candidate | class | class_split)")
+            info["sharpen_level"] = c.sharpen_level
         self._count("decisions")
         return probs, info
 

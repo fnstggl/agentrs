@@ -16,7 +16,7 @@ import json
 import math
 import os
 
-from cam_live.predict.trust import prior_distribution, sharpen, _class_key, _generated
+from cam_live.predict.trust import prior_distribution, sharpen, sharpen_classes, _class_key, _generated
 from cam_live.contracts import CandidateEvaluation
 
 NOOP = {"wait", "internal.inspect"}
@@ -24,7 +24,8 @@ NOOP = {"wait", "internal.inspect"}
 
 def load(run):
     out = []
-    for od in sorted(glob.glob(os.path.join(run, "obj*"))):
+    dirs = sorted(glob.glob(os.path.join(run, "obj*"))) or [run]        # a live run: one decisions.jsonl
+    for od in dirs:
         for line in open(os.path.join(od, "decisions.jsonl")):
             d = (json.loads(line).get("data") or {}).get("decision")
             if d:
@@ -37,11 +38,30 @@ def floor(p, feas, eps):
     return [(1 - eps) * a + (eps / nf if f else 0.0) for a, f in zip(p, feas)]
 
 
+def majority(evs):
+    """The operation classes with the most generated calls (None without a generated call)."""
+    cnt = {}
+    for e in evs:
+        if _generated(e.action) and e.feasible:
+            k = _class_key(e.action)
+            cnt[k] = cnt.get(k, 0) + 1
+    if not cnt:
+        return None
+    top = max(cnt.values())
+    return [k for k, v in cnt.items() if v == top]
+
+
 def stats(p, evs):
     gen = [i for i, e in enumerate(evs) if _generated(e.action) and e.feasible]
     top = max(gen, key=lambda i: float(e_prior(evs[i]))) if gen else None
     prov = lambda i, s: s in str(evs[i].action.provenance).split("+")  # noqa: E731
-    return {"generated": sum(p[i] for i in gen), "top_generated": p[top] if top is not None else None,
+    maj = majority(evs)
+    keys = [_class_key(e.action) for e in evs]
+    uniq = maj is not None and len(maj) == 1
+    return {"majority_class": sum(p[i] for i in range(len(evs)) if maj and keys[i] in maj),
+            "unique_majority": (sum(p[i] for i in range(len(evs)) if keys[i] in maj) if uniq else None),
+            "navigate": sum(p[i] for i in range(len(evs)) if evs[i].action.operation == "browser.navigate"),
+            "generated": sum(p[i] for i in gen), "top_generated": p[top] if top is not None else None,
             "walker": sum(p[i] for i in range(len(evs)) if prov(i, "schema_walker")),
             "grounded": sum(p[i] for i in range(len(evs)) if prov(i, "grounded")),
             "noop": sum(p[i] for i in range(len(evs)) if evs[i].action.operation in NOOP)}
@@ -94,6 +114,10 @@ def main():
     ap.add_argument("--follow", default="1,0")
     ap.add_argument("--temperature", type=float, default=1.0)
     ap.add_argument("--json", default="")
+    ap.add_argument("--level", default="candidate,class_split,class", help="sharpening levels to replay")
+    ap.add_argument("--recorded", action="store_true", help="sharpen the recorded pi_learned (the rule as run) "
+                    "instead of recomputing pi0 from the recorded priors (no learned tilt)")
+    ap.add_argument("--show", default="", help="decision indices (0-based, file order) to print per variant")
     a = ap.parse_args()
     decs = load(a.run)
     variants = [("flat", 1.0), ("classes", 1.0)] + [("generated", float(m)) for m in a.strength.split(",")]
@@ -106,27 +130,43 @@ def main():
         rec["chosen"].append(stats([1.0 if j == i else 0.0 for j in range(len(evs))], evs))
         la = ((d.get("diagnostics") or {}).get("selection") or {}).get("la") or {}
         rec["alpha"].append(float(la.get("kl") or 0.0))
+    levels = a.level.split(",")
+    if a.recorded:
+        variants = [("recorded", 0.0)]
     for pool, m in variants:
         for t in follows:
-            acc = []
-            for _, d in decs:
-                evs = [CandidateEvaluation.from_dict(c) for c in d["candidates"]]
-                feas = [bool(e.feasible) for e in evs]
-                p0, _ = prior_distribution(prior_of(evs), feas, [e.action for e in evs], pool=pool, strength=m,
-                                           temperature=a.temperature)
-                acc.append(stats(floor(sharpen(p0, t), feas, a.eps), evs))
-            rows[f"{pool}{'' if pool != 'generated' else f' m={m:g}'} follow_t={t:g}"] = acc
+            for lev in (levels if t < 1 else ["-"]):
+                acc = []
+                for _, d in decs:
+                    evs = [CandidateEvaluation.from_dict(c) for c in d["candidates"]]
+                    feas = [bool(e.feasible) for e in evs]
+                    if pool == "recorded":
+                        la = ((d.get("diagnostics") or {}).get("selection") or {}).get("la") or {}
+                        p0 = la["pi_learned"]
+                    else:
+                        p0, _ = prior_distribution(prior_of(evs), feas, [e.action for e in evs], pool=pool, strength=m,
+                                                   temperature=a.temperature)
+                    ps = sharpen_classes(p0, [_class_key(e.action) for e in evs], t, within=lev == "class") \
+                        if lev in ("class", "class_split") else sharpen(p0, t)
+                    acc.append(stats(floor(ps, feas, a.eps), evs))
+                rows[f"{pool}{'' if pool != 'generated' else f' m={m:g}'} t={t:g} {lev}"] = acc
     n = len(decs)
 
     def mean(acc, k):
         v = [x[k] for x in acc if x[k] is not None]
         return sum(v) / len(v) if v else float("nan")
-    keys = ["generated", "top_generated", "walker", "grounded", "noop"]
+    keys = ["majority_class", "unique_majority", "navigate", "generated", "top_generated", "walker", "noop"]
     print(f"{n} decisions; recorded KL mean {sum(rec['alpha']) / n:.2g}")
+    nu = sum(1 for x in rec["chosen"] if x["unique_majority"] is not None)
+    print(f"decisions with a unique majority class of the generator's calls: {nu}")
     print(f"{'variant':34s} " + " ".join(f"{k:>13s}" for k in keys))
     print(f"{'recorded choice (OC as run)':34s} " + " ".join(f"{mean(rec['chosen'], k):13.3f}" for k in keys))
     for name, acc in rows.items():
         print(f"{name:34s} " + " ".join(f"{mean(acc, k):13.3f}" for k in keys))
+    for i in [int(x) for x in a.show.split(",") if x.strip()]:
+        print(f"decision {i}: recorded executed op {decs[i][1]['chosen']['operation']}; mass on browser.navigate / majority "
+              f"class: " + "; ".join(f"{name}: {acc[i]['navigate']:.2f} / {acc[i]['majority_class']:.2f}"
+                                     for name, acc in rows.items()))
     ll = eb_strength(decs, [0.125, 0.25, 0.5, 1, 2, 4, 8, 16, 64, 256])
     best = max(ll, key=ll.get)
     print("empirical-Bayes strength m (log marginal likelihood):", {k: round(v, 2) for k, v in ll.items()},

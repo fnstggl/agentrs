@@ -46,7 +46,9 @@ for od in sorted(glob.glob(os.path.join(run, "obj*"))):
             return 0.0 if m is None else expected_units(m) / oracle
         qs = [q(e) for e in evs]
         pol.append(sum(a * b for a, b in zip(pf, qs))); pri.append(sum(a * b for a, b in zip(info["pi0"], qs)))
-        px = T.sharpen(info["pi0"], cfg.follow_temperature)  # the prior as executed (no learned tilt), floored
+        px = (T.sharpen_classes(info["pi0"], [T._class_key(e.action) for e in evs], cfg.follow_temperature,
+                                within=cfg.sharpen_level == "class") if cfg.sharpen_level != "candidate"
+              else T.sharpen(info["pi0"], cfg.follow_temperature))   # the prior as executed (no tilt), floored
         prx.append(sum((1 - eps) * a * b + (eps / nf if f else 0) * b for a, b, f in zip(px, qs, feas)))
         kls.append(info["kl"])
         i = d["chosen_index"]

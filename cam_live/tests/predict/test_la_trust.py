@@ -718,3 +718,31 @@ def test_the_default_rule_follows_the_backbones_own_calls_not_walker_variants():
     p, info = T.EarnedTrust(cfg).decide(evs, lp, [True] * 5)
     assert flat[0] < 0.6 and sum(flat[2:]) > 0.02
     assert p[0] > 0.9 and sum(p[2:]) < 0.001 and info["prior"]["generated"] == 1
+
+
+def test_class_level_sharpening_follows_the_generators_majority_operation():
+    """Live attempt 5, decision 11: two navigate calls (different URLs) held the largest class mass, split in two."""
+    p = [0.239, 0.177, 0.172, 0.168, 0.241, 0.003]
+    keys = ["browser.navigate", "discord.get_guild_settings", "discord.get_guild_stats", "discord.list_channels",
+            "browser.navigate", "internal.inspect"]
+    per_cand = T.sharpen(p, 0.5)
+    hier = T.sharpen_classes(p, keys, 0.5)
+    split = T.sharpen_classes(p, keys, 0.5, within=False)
+    nav = lambda q: q[0] + q[4]  # noqa: E731
+    assert nav(per_cand) < 0.6 < 0.7 < nav(hier) == pytest.approx(nav(split))
+    assert sum(hier) == pytest.approx(1.0) and sum(split) == pytest.approx(1.0)
+    assert split[0] / split[4] == pytest.approx(p[0] / p[4])                        # shares within a class unchanged
+    assert hier[0] / hier[4] == pytest.approx((p[0] / p[4]) ** 2)                    # ... or sharpened with the same t
+    assert T.sharpen_classes(p, keys, 1.0) == p
+    mode = T.sharpen_classes(p, keys, 0.0)
+    assert mode[4] == pytest.approx(1.0) and sum(mode) == pytest.approx(1.0)        # the mode class, its mode member
+    acts = [_act(k, {"i": i}, "backbone") for i, k in enumerate(keys)]
+    evs = [SimpleNamespace(action=a, predictions=[], feasible=True, extras={"prior_logp": 0.0}) for a in acts]
+    lp = [math.log(x) for x in p]
+    for level in ("class", "class_split"):
+        la = T.EarnedTrust(T.TrustConfig(prior_pool="flat", follow_temperature=0.5, sharpen_level=level))
+        q, info = la.decide(evs, lp, [True] * 6)
+        assert q == pytest.approx(T.sharpen_classes(info["pi_learned"], keys, 0.5, within=level == "class"))
+        assert info["sharpen_level"] == level
+    with pytest.raises(ValueError):
+        T.EarnedTrust(T.TrustConfig(sharpen_level="nope")).decide(evs, lp, [True] * 6)
