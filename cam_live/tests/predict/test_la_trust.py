@@ -286,12 +286,13 @@ def test_untrusted_knowledge_barely_moves_the_prior_and_flat_knowledge_not_at_al
     la = T.EarnedTrust(T.TrustConfig())
     evs = _evs([1.0, 1.0, 1.0, 1.0], [0.0, -1.0, -2.0, -0.5])
     p, info = la.decide(evs, [e.extras["prior_logp"] for e in evs], [True] * 4)
-    assert p == info["pi0"]                               # no outcome of the family yet: Q = 0
+    assert info["pi_learned"] == info["pi0"]              # no outcome of the family yet: Q = 0
+    assert p == T.sharpen(info["pi0"], la.cfg.follow_temperature)
     la.cal.observe("units.from.{action}", "count", "run", "x", 0, -2.0, 1.0)      # one outcome, rho ~ pi0
     evs = _evs([1.0, 9.0, 1.0, 1.0], [0.0, -1.0, -2.0, -0.5])
     p, info = la.decide(evs, [e.extras["prior_logp"] for e in evs], [True] * 4)
     assert info["kl"] <= la.cfg.kl0 + 1e-12
-    assert max(abs(a - b) for a, b in zip(p, info["pi0"])) < 0.2
+    assert max(abs(a - b) for a, b in zip(info["pi_learned"], info["pi0"])) < 0.2
     assert all(r == pytest.approx(0.05, abs=0.02) for r in info["reliability"])
 
 
@@ -702,3 +703,18 @@ def test_sharpen_and_the_follow_temperature_of_the_rule():
     p, info = la.decide(evs, [0.0, -1.0, -2.0], [True] * 3)
     assert info["experiment"] and "pi_rule" not in info                # experiments are never sharpened
     assert p == pytest.approx([0.5 * a + 0.5 * b for a, b in zip(info["pi_experimental"], info["pi0"])])
+
+
+def test_the_default_rule_follows_the_backbones_own_calls_not_walker_variants():
+    """OC obj01 decision 0 (CAM on Ornith): one generated call; the walker's http.get and three wait variants."""
+    cfg = T.TrustConfig()
+    assert (cfg.prior_pool, cfg.prior_strength, cfg.follow_temperature) == ("generated", 1.0, 0.5)
+    acts = [_act("browser.navigate", {"url": "u"}, "backbone"), _act("http.get", {"url": "u"}, "schema_walker"),
+            _act("wait", {"seconds": 0.0}, "schema_walker"), _act("wait", {"block": True, "seconds": 0.0}, "schema_walker"),
+            _act("wait", {"block": False, "seconds": 0.0}, "schema_walker")]
+    lp = [-0.70, -1.09, -4.67, -4.82, -4.84]
+    evs = [SimpleNamespace(action=a, predictions=[], feasible=True, extras={"prior_logp": v}) for a, v in zip(acts, lp)]
+    flat = T.EarnedTrust(T.TrustConfig(prior_pool="flat", follow_temperature=1.0)).decide(evs, lp, [True] * 5)[0]
+    p, info = T.EarnedTrust(cfg).decide(evs, lp, [True] * 5)
+    assert flat[0] < 0.6 and sum(flat[2:]) > 0.02
+    assert p[0] > 0.9 and sum(p[2:]) < 0.001 and info["prior"]["generated"] == 1

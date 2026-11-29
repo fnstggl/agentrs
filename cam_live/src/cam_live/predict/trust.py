@@ -128,9 +128,11 @@ class TrustConfig:
     #                with the calls the generator itself wrote (one count each; the scored prior is read without the
     #                generator's reasoning): pi0(a) = (m p_s(a) + n(a)) / (m + N); walker-only candidates keep only
     #                their share m p_s / (m + N) (an exploration source, not prior mass)
-    prior_pool: str = "flat"
+    #   default "generated", m = 1, t = 0.5 since the OC / workshop replays (docs/LA.md §2.7): Ornith's own calls
+    #   0.56 -> 0.96 of the executed mass, no-ops 0.28 -> 0.04; workshop rule quality 0.127 -> 0.168, no run worse
+    prior_pool: str = "generated"
     prior_strength: float = 1.0      # m of "generated": the scored prior is worth this many generated calls
-    follow_temperature: float = 1.0  # the executed distribution is pi^(1/t) (1: sample pi; 0: its mode, ties split);
+    follow_temperature: float = 0.5  # the executed distribution is pi^(1/t) (1: sample pi; 0: its mode, ties split);
                                      # experiments are never sharpened (the explicit exploration pathway)
     seed: int = 0
 
