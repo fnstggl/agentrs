@@ -543,7 +543,11 @@ adapters (a big-model step, deferred while the live run uses the GPU).
 (no significant, material degradation of any provider; the hard bound and the drift bound stay) and removes the
 non-significant and immaterial vetoes. Recommended for a paired A/B (legacy vs calibrated) before any default change.
 
-**Paired A/B (queued for after the live run).** `scripts/chain_guard_ab.sh` runs Cr2 on LA's workshop, world /
-seed 1, 6 × 15 decisions. It uses snapshot snapG = LA's snapshot 10b plus this change, one arm at a time. Arms are GL
-(legacy) and GC (calibrated, m = 1e-3), paired at decision 0. Both arms' final adapters are then scored on the fixed
-Cr2-state and other-family prompts.
+**Paired A/B.** LA runs it inside chain18 on snapshot 11 (HEAD 931ef838, which includes this change): Cr2sl
+(legacy) vs Cr2sc (calibrated, m = 1e-3), Cr2's settings, world 0, seed 0, paired at decision 0. My own
+`chain_guard_ab.sh` is withdrawn so the comparison does not run twice. `scripts/chain_guard_score.sh RUN_L RUN_C`
+then:
+- captures 24 world-0 Cr2-state prior inputs from the legacy arm's final checkpoint (learning off);
+- scores both arms' final adapters on them and on the 41 other-family prompts: KL, argmax, P(non-run) and prior
+  quality vs base, with the LoRA / bridge / core channels;
+- tallies both runs' slow steps with their veto terms.

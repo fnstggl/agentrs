@@ -68,7 +68,8 @@ def main():
         qs = [q(a) for a in r["actions"]] if f == "HMX" else None
         for k, sc in r["scores"].items():
             p = softmax(sc)
-            d = by.setdefault((f, k), {"kl": [], "flip": [], "p_top_base": [], "pmax": [], "quality": []})
+            d = by.setdefault((f, k), {"kl": [], "flip": [], "p_top_base": [], "pmax": [], "quality": [], "p_nonrun": []})
+            d["p_nonrun"].append(sum(pi for pi, a in zip(p, r["actions"]) if a.get("operation") != "workshop.run"))
             d["kl"].append(kl(base, p))
             d["flip"].append(float(max(range(len(p)), key=lambda i: p[i]) != ib))
             d["p_top_base"].append(p[ib])
@@ -77,18 +78,19 @@ def main():
                 d["quality"].append(sum(a * b for a, b in zip(p, qs)))
     out = {}
     print("| family | variant | n | KL(base||variant) mean [95% CI] | argmax changed | P(base's top) | max P | "
-          "expected quality (HMX) |")
-    print("|---|---|---|---|---|---|---|---|")
+          "expected quality (HMX) | P(non-run) |")
+    print("|---|---|---|---|---|---|---|---|---|")
     for (f, k) in sorted(by, key=lambda t: (t[0], t[1] != "base", t[1])):
         d = by[(f, k)]
         n = len(d["kl"])
         mk = sum(d["kl"]) / n
         lo, hi = boot(d["kl"])
         qv = (sum(d["quality"]) / len(d["quality"])) if d["quality"] else float("nan")
-        out[f"{f}|{k}"] = {"n": n, "kl": mk, "kl_ci": [lo, hi], "flip": sum(d["flip"]) / n,
+        pnr = sum(d["p_nonrun"]) / n
+        out[f"{f}|{k}"] = {"n": n, "kl": mk, "kl_ci": [lo, hi], "flip": sum(d["flip"]) / n, "p_nonrun": pnr,
                            "p_top_base": sum(d["p_top_base"]) / n, "pmax": sum(d["pmax"]) / n, "quality": qv}
         print(f"| {f} | {k} | {n} | {mk:.4f} [{lo:.4f}, {hi:.4f}] | {sum(d['flip']) / n:.2f} | "
-              f"{sum(d['p_top_base']) / n:.3f} | {sum(d['pmax']) / n:.3f} | {qv:.3f} |")
+              f"{sum(d['p_top_base']) / n:.3f} | {sum(d['pmax']) / n:.3f} | {qv:.3f} | {pnr:.3f} |")
     print(json.dumps(out), file=sys.stderr)
 
 
