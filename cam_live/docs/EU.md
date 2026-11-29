@@ -128,8 +128,12 @@ initialisation → 0.05-0.08 in every arm), while z stays spread by the action (
 so a collapsed b leaves only a ~6 % history perturbation in z. After training "latest write refused" is at chance
 from z (0.36-0.53; init 0.64-0.70) while b keeps it (0.69-0.80). The consequence objective on z (`cq`) and VICReg on z
 (`cq_ac`: effective rank of z 3-4.5 → 5.5-7.6) do not restore it (0.38-0.53). What reads the history successfully is
-the readout, which bypasses z. Next: VICReg on the beliefs (horizon `collapse_weight`, below it improves the
-multi-horizon prediction) and a standardised situation in the trunk.
+the readout, which bypasses z. Two fixes tried (same protocol, `evidence/EU/repr_cq_acb.json`, `repr_cq_cb.json`,
+`b3a_more.json`): VICReg on the beliefs (`collapse_on: "b"`) leaves them collapsed (0.055-0.086) and z at chance
+(0.36-0.49); **centering the belief before the trunk** (`representation.center_belief`, 93ca1cc) brings "latest write
+refused" in z back to its initialisation level (0.65-0.67) and "executed before" to 0.63-0.75, but held out it does
+not improve the consequence head (p(ok) 0.818 vs 0.846) and costs the world model's own head (0.57 vs 0.72). Both
+stay off; the history reaches the consequence predictions through the readout, not through z.
 
 ## C. Integration and decisions
 
