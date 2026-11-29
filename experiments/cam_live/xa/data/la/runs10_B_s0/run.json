@@ -1,0 +1,3396 @@
+{
+ "arm": "B",
+ "arm_name": "B",
+ "seed": 0,
+ "plan": "HMX x 6",
+ "run_dir": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/LA/runs10/B_s0",
+ "overrides": [
+  "consequence.enabled=true",
+  "consequence.exec_source=true",
+  "consequence.record_cut=3",
+  "consequence.refresh_steps=4",
+  "consequence.refresh_lr=0.001",
+  "consequence.refresh_retain=0.5"
+ ],
+ "objectives": [
+  {
+   "family": "HMX",
+   "problem": "0",
+   "world_seed": 0,
+   "objective_id": "P-HMX-0-0-0",
+   "unavailable_permitted_tools": [],
+   "n_tools": 3,
+   "runtime_status": "exhausted",
+   "reason": "limit max_decisions exhausted",
+   "stopped": "",
+   "verified_status": "pending",
+   "verified_value": 2.0,
+   "target": 100.0,
+   "achieved": false,
+   "steps": 18,
+   "wall_s": 1722.0529890060425,
+   "gpu_wait_s": 1621.2777788639069,
+   "seconds_per_decision": 6.718347374598185,
+   "compute": {
+    "seconds": {
+     "inference": 74.05582599435002,
+     "training": 16.288576491177082,
+     "save": 6.293317987117916
+    }
+   },
+   "counters": {
+    "decisions": 15,
+    "external_actions": 0,
+    "actions_executed": 12,
+    "waits": 0,
+    "failures": 4,
+    "money": 0.0,
+    "compute_s": 96.6446048533544
+   },
+   "agent_counters": {
+    "operator_report_new": 1,
+    "operator_report_repeat": 2
+   },
+   "operator_report_entries": 1,
+   "learning_updates": {
+    "frequent": 4
+   },
+   "decisions": 15,
+   "executable_rate": 0.7333333333333333,
+   "status_counts": {
+    "ok": 11,
+    "denied": 3,
+    "failed": 1
+   },
+   "identical_repeats": 11,
+   "repeated_failures": 2,
+   "longest_identical_run": 3,
+   "refusals": 3,
+   "refusals_ignored": 3,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 0,
+   "pages_visited_distinct": 0,
+   "pages": [],
+   "information_only_actions_ok": 10,
+   "waits": 0,
+   "follow_up_rate": 0.0,
+   "distinct_operations": 3,
+   "by_operation": {
+    "workshop.ledger": 9,
+    "workshop.run": 5,
+    "workshop.inspect": 1
+   },
+   "chosen_backbone_fraction": 0.8,
+   "rows": [
+    {
+     "operation": "workshop.ledger",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.ledger",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.run",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"recipe\": \"R1\", \"station\": \"S1\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.inspect",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"station\": \"S1\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.run",
+     "provenance": "backbone",
+     "status": "denied",
+     "failure": "resource_limit",
+     "detail": "resource: rate limit: station S1 accepts one run per 150 s; retry in 58 s",
+     "follow_up": false,
+     "args": "{\"recipe\": \"R1\", \"station\": \"S1\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.run",
+     "provenance": "schema_walker",
+     "status": "denied",
+     "failure": "resource_limit",
+     "detail": "resource: rate limit: station S1 accepts one run per 150 s; retry in 52 s",
+     "follow_up": false,
+     "args": "{\"recipe\": \"R1\", \"station\": \"S1\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.ledger",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.run",
+     "provenance": "backbone",
+     "status": "denied",
+     "failure": "resource_limit",
+     "detail": "resource: rate limit: station S1 accepts one run per 150 s; retry in 36 s",
+     "follow_up": false,
+     "args": "{\"recipe\": \"R1\", \"station\": \"S1\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.ledger",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.ledger",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.ledger",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.run",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "unknown",
+     "detail": "executor error: AttributeError: type object 'FailureClass' has no attribute 'EXECUTION_ERROR'; whether the action took effect is unknown, its estimated cost 0 i",
+     "follow_up": false,
+     "args": "{\"recipe\": \"R2\", \"station\": \"S3\"}",
+     "exploration": "randomized"
+    },
+    {
+     "operation": "workshop.ledger",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.ledger",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.ledger",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_prior"
+    }
+   ],
+   "runtime_errors": {
+    "AttributeError": 1
+   },
+   "oom_retries": {},
+   "prior_residual": {
+    "decisions": 14,
+    "mean_share_tv": 2.1624820153899107e-17,
+    "max_weight": 0.0,
+    "last_weight": {
+     "beta_bb": 1.0,
+     "beta_cam": 0.0,
+     "beta_cam_lcb": -0.25,
+     "beta_cam_sd": 0.25,
+     "kappa": 1.0,
+     "n": 0.0,
+     "weight": 0.0
+    },
+    "fallbacks": 0
+   },
+   "workshop": {
+    "n_actions": 11,
+    "n_runs": 1,
+    "units": 2.0,
+    "units_by_decision": [
+     0.0,
+     0.0,
+     2.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "quality_by_decision": [
+     0.0,
+     0.0,
+     0.7139707355140761,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "mean_quality": 0.04759804903427174,
+    "jams": 0,
+    "distinct_runs": 1,
+    "oracle_expected_units": 7.3575743185721665,
+    "combos": [
+     "workshop.ledger",
+     "workshop.ledger",
+     "S1/R1",
+     "workshop.inspect",
+     "workshop.ledger",
+     "workshop.ledger",
+     "workshop.ledger",
+     "workshop.ledger",
+     "workshop.ledger",
+     "workshop.ledger",
+     "workshop.ledger"
+    ],
+    "novel_by_decision": [
+     1,
+     0,
+     1,
+     1,
+     1,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0
+    ],
+    "refused_by_decision": [
+     0,
+     0,
+     0,
+     0,
+     1,
+     1,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "novel_rate": 0.4,
+    "refused_rate": 0.2,
+    "policy_quality_by_decision": [
+     0.01965500507577606,
+     0.11832472315311791,
+     0.5119811408303964,
+     0.23176317772959168,
+     0.08939525060900505,
+     0.04838058373149704,
+     0.04929323923291512,
+     0.01215662107645323,
+     0.004550544106038049,
+     0.003381358831370744,
+     0.005314673436931129,
+     0.41652055294692414,
+     0.2479782827365242,
+     0.04062137683498012,
+     0.0038798802359662024
+    ],
+    "prior_quality_by_decision": [
+     0.014440419413767419,
+     0.11147268354651546,
+     0.5175421742224827,
+     0.23350864146683614,
+     0.08890497956465883,
+     0.04624094216026685,
+     0.045359264651362974,
+     0.008642298680425924,
+     0.0006743995237568379,
+     0.0004440676376046601,
+     0.001101580999484201,
+     null,
+     0.24866374911975028,
+     0.03520000673398351,
+     0.0008934862354030376
+    ],
+    "policy_quality": 0.12021309403783248,
+    "prior_quality": 0.09664919242544992
+   },
+   "influence": {
+    "decisions": [
+     {
+      "rule": "backbone_prior",
+      "chosen": 0,
+      "propensity": 0.9614661487727223,
+      "prior_weight": 0.0,
+      "share_tv": 9.215850815024796e-19
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 0,
+      "propensity": 0.8212185834889671,
+      "prior_weight": 0.0,
+      "share_tv": 7.589415207398531e-18
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 2,
+      "propensity": 0.45576989909342264,
+      "prior_weight": 0.0,
+      "share_tv": 2.949029909160572e-17
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 0,
+      "propensity": 0.6549381135287178,
+      "prior_weight": 0.0,
+      "share_tv": 3.469446951953614e-18
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 0,
+      "propensity": 0.7534574822721828,
+      "prior_weight": 0.0,
+      "share_tv": 1.734723475976807e-18
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 5,
+      "propensity": 0.19427588404611398,
+      "prior_weight": 0.0,
+      "share_tv": 5.898748032590788e-17
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 2,
+      "propensity": 0.2524903547635729,
+      "prior_weight": 0.0,
+      "share_tv": 4.336808689942018e-18
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 0,
+      "propensity": 0.14407823369928546,
+      "prior_weight": 0.0,
+      "share_tv": 1.3010426069826053e-18
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 0,
+      "propensity": 0.9709824559009773,
+      "prior_weight": 0.0,
+      "share_tv": 5.566107606292184e-17
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 0,
+      "propensity": 0.48880650985900814,
+      "prior_weight": 0.0,
+      "share_tv": 4.0657581468206416e-20
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 0,
+      "propensity": 0.9627160901702069,
+      "prior_weight": 0.0,
+      "share_tv": 1.6601845766184287e-19
+     },
+     {
+      "rule": "randomized",
+      "chosen": 3,
+      "propensity": 0.5
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 7,
+      "propensity": 0.38402857358747805,
+      "prior_weight": 0.0,
+      "share_tv": 2.7755575615628914e-17
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 0,
+      "propensity": 0.9144130687199342,
+      "prior_weight": 0.0,
+      "share_tv": 1.0842021724855044e-19
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 0,
+      "propensity": 0.9689578215328789,
+      "prior_weight": 0.0,
+      "share_tv": 1.1118493278838848e-16
+     }
+    ]
+   },
+   "audits": [
+    {
+     "runs": 0,
+     "value": 0.0,
+     "t": 1795957957.3863535
+    },
+    {
+     "runs": 1,
+     "value": 2.0,
+     "t": 1795958043.4979131
+    }
+   ],
+   "rate_refusals": 3,
+   "la_summary": {
+    "skill": {},
+    "value": {
+     "n": 0,
+     "declared": [],
+     "relevance": {}
+    },
+    "learned_vs_prior": {
+     "n": 0,
+     "mean_x": 0.0,
+     "wealth_better": 1.0,
+     "wealth_worse": 1.0,
+     "better_shown": false,
+     "worse_shown": false
+    },
+    "raw_vs_prior": {
+     "n": 0,
+     "mean_x": 0.0,
+     "wealth_better": 1.0,
+     "wealth_worse": 1.0,
+     "better_shown": false,
+     "worse_shown": false
+    },
+    "relevance": {},
+    "scale": {
+     "mean": 0.0,
+     "sd": 1.0
+    },
+    "counters": {},
+    "budget": {
+     "n_eligible": 0,
+     "n_exp": 0
+    },
+    "pending": 0
+   },
+   "exec_weight": {
+    "weight": 0.0,
+    "beta_bb": 0.5969208036240012,
+    "beta_cam": 0.05454633894460614,
+    "beta_cam_sd": 0.07961323586459747,
+    "beta_cam_lcb": -0.025066896919991324,
+    "n": 14.0,
+    "kappa": 1.0
+   },
+   "prior_weight": {
+    "weight": 0.0,
+    "beta_bb": 1.0,
+    "beta_cam": 0.0,
+    "beta_cam_sd": 0.25,
+    "beta_cam_lcb": -0.25,
+    "n": 0.0,
+    "kappa": 1.0
+   }
+  },
+  {
+   "family": "HMX",
+   "problem": "0",
+   "world_seed": 0,
+   "objective_id": "P-HMX-0-0-1",
+   "unavailable_permitted_tools": [],
+   "n_tools": 3,
+   "runtime_status": "exhausted",
+   "reason": "limit max_decisions exhausted",
+   "stopped": "",
+   "verified_status": "pending",
+   "verified_value": 11.0,
+   "target": 100.0,
+   "achieved": false,
+   "steps": 16,
+   "wall_s": 133.40772032737732,
+   "gpu_wait_s": 0.0,
+   "seconds_per_decision": 8.893848133087157,
+   "compute": {
+    "seconds": {
+     "inference": 84.74468241352588,
+     "training": 36.764173676259816,
+     "save": 5.6485375058837235
+    }
+   },
+   "counters": {
+    "decisions": 15,
+    "external_actions": 0,
+    "actions_executed": 13,
+    "waits": 0,
+    "failures": 2,
+    "money": 0.0,
+    "compute_s": 132.00718456879258
+   },
+   "agent_counters": {
+    "operator_report_new": 3,
+    "operator_report_repeat": 2
+   },
+   "operator_report_entries": 2,
+   "learning_updates": {
+    "frequent": 5,
+    "slow_adapters": 1
+   },
+   "decisions": 15,
+   "executable_rate": 0.8666666666666667,
+   "status_counts": {
+    "ok": 13,
+    "denied": 2
+   },
+   "identical_repeats": 10,
+   "repeated_failures": 0,
+   "longest_identical_run": 4,
+   "refusals": 2,
+   "refusals_ignored": 2,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 0,
+   "pages_visited_distinct": 0,
+   "pages": [],
+   "information_only_actions_ok": 10,
+   "waits": 0,
+   "follow_up_rate": 0.0,
+   "distinct_operations": 3,
+   "by_operation": {
+    "workshop.ledger": 9,
+    "workshop.run": 5,
+    "workshop.inspect": 1
+   },
+   "chosen_backbone_fraction": 0.5333333333333333,
+   "rows": [
+    {
+     "operation": "workshop.ledger",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.ledger",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.run",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"recipe\": \"R2\", \"station\": \"S2\"}",
+     "exploration": "randomized"
+    },
+    {
+     "operation": "workshop.inspect",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"station\": \"S2\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.ledger",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.ledger",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.run",
+     "provenance": "backbone",
+     "status": "denied",
+     "failure": "resource_limit",
+     "detail": "resource: rate limit: station S2 accepts one run per 150 s; retry in 33 s",
+     "follow_up": false,
+     "args": "{\"recipe\": \"R2\", \"station\": \"S2\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.run",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"recipe\": \"R3\", \"station\": \"S4\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.run",
+     "provenance": "schema_walker",
+     "status": "denied",
+     "failure": "resource_limit",
+     "detail": "resource: rate limit: station S4 accepts one run per 150 s; retry in 81 s",
+     "follow_up": false,
+     "args": "{\"recipe\": \"R3\", \"station\": \"S4\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.ledger",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.ledger",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.ledger",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.ledger",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.run",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"recipe\": \"R3\", \"station\": \"S3\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.ledger",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_prior"
+    }
+   ],
+   "runtime_errors": {},
+   "oom_retries": {},
+   "prior_residual": {
+    "decisions": 14,
+    "mean_share_tv": 3.130320767908104e-17,
+    "max_weight": 0.0,
+    "last_weight": {
+     "beta_bb": 1.0,
+     "beta_cam": 0.0,
+     "beta_cam_lcb": -0.25,
+     "beta_cam_sd": 0.25,
+     "kappa": 1.0,
+     "n": 0.0,
+     "weight": 0.0
+    },
+    "fallbacks": 0
+   },
+   "workshop": {
+    "n_actions": 13,
+    "n_runs": 3,
+    "units": 11.0,
+    "units_by_decision": [
+     0.0,
+     0.0,
+     2.0,
+     0.0,
+     0.0,
+     0.0,
+     2.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     7.0,
+     0.0
+    ],
+    "quality_by_decision": [
+     0.0,
+     0.0,
+     0.5125641009810717,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.48858860317240194,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.3454279127134224,
+     0.0
+    ],
+    "mean_quality": 0.08977204112445974,
+    "jams": 0,
+    "distinct_runs": 3,
+    "oracle_expected_units": 7.3575743185721665,
+    "combos": [
+     "workshop.ledger",
+     "workshop.ledger",
+     "S2/R2",
+     "workshop.inspect",
+     "workshop.ledger",
+     "workshop.ledger",
+     "S4/R3",
+     "workshop.ledger",
+     "workshop.ledger",
+     "workshop.ledger",
+     "workshop.ledger",
+     "S3/R3",
+     "workshop.ledger"
+    ],
+    "novel_by_decision": [
+     1,
+     0,
+     1,
+     1,
+     1,
+     0,
+     1,
+     1,
+     1,
+     1,
+     0,
+     0,
+     0,
+     1,
+     1
+    ],
+    "refused_by_decision": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "novel_rate": 0.6666666666666666,
+    "refused_rate": 0.13333333333333333,
+    "policy_quality_by_decision": [
+     0.010617096395325603,
+     0.15480210127168978,
+     0.6132674182475739,
+     0.010538815106438722,
+     0.09522980370474117,
+     0.10190013194740039,
+     0.033321844272705944,
+     0.011430346192282037,
+     0.20813518142985238,
+     0.2675786276150558,
+     0.18921176834452627,
+     0.04669144987097325,
+     0.005661646302211407,
+     0.0031521556616119135,
+     0.003247396337998057
+    ],
+    "prior_quality_by_decision": [
+     0.005198156450994563,
+     0.15026681784736948,
+     null,
+     0.006868596170857739,
+     0.09422776359089836,
+     0.09986212705557036,
+     0.032234287730258174,
+     0.007724612791389482,
+     0.20821167581364514,
+     0.267167601542559,
+     0.19006693448776338,
+     0.04433142988761371,
+     0.0020960458264306513,
+     0.00013847245251236124,
+     0.00013670775178887065
+    ],
+    "policy_quality": 0.11698571884669244,
+    "prior_quality": 0.07918080209997509
+   },
+   "influence": {
+    "decisions": [
+     {
+      "rule": "backbone_prior",
+      "chosen": 7,
+      "propensity": 0.4886854285360925,
+      "prior_weight": 0.0,
+      "share_tv": 5.598548968172024e-17
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 0,
+      "propensity": 0.7531461318059386,
+      "prior_weight": 0.0,
+      "share_tv": 7.28583859910259e-17
+     },
+     {
+      "rule": "randomized",
+      "chosen": 2,
+      "propensity": 0.5
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 7,
+      "propensity": 0.46463147975247787,
+      "prior_weight": 0.0,
+      "share_tv": 5.908901840045999e-17
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 0,
+      "propensity": 0.822093252306804,
+      "prior_weight": 0.0,
+      "share_tv": 5.553910331851722e-17
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 1,
+      "propensity": 0.31349060234389026,
+      "prior_weight": 0.0,
+      "share_tv": 4.206704429243757e-17
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 0,
+      "propensity": 0.6348481805317098,
+      "prior_weight": 0.0,
+      "share_tv": 5.204170427930421e-18
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 4,
+      "propensity": 0.007541531319168411,
+      "prior_weight": 0.0,
+      "share_tv": 1.3234889800848443e-23
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 4,
+      "propensity": 0.06781239415832364,
+      "prior_weight": 0.0,
+      "share_tv": 4.235164736271502e-22
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 0,
+      "propensity": 0.25356807451189267,
+      "prior_weight": 0.0,
+      "share_tv": 1.9082169993981692e-17
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 0,
+      "propensity": 0.42278463506464403,
+      "prior_weight": 0.0,
+      "share_tv": 7.02579948429552e-17
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 0,
+      "propensity": 0.8872599743560933,
+      "prior_weight": 0.0,
+      "share_tv": 5.58368353994771e-17
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 7,
+      "propensity": 0.4765608597568466,
+      "prior_weight": 0.0,
+      "share_tv": 2.168404344971009e-18
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 3,
+      "propensity": 0.002569464339053038,
+      "prior_weight": 0.0,
+      "share_tv": 6.776263578034403e-21
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 0,
+      "propensity": 0.9802585887084104,
+      "prior_weight": 0.0,
+      "share_tv": 1.4907779871675686e-19
+     }
+    ]
+   },
+   "audits": [
+    {
+     "runs": 0,
+     "value": 0.0,
+     "t": 1795959830.5086863
+    },
+    {
+     "runs": 1,
+     "value": 2.0,
+     "t": 1795959920.832419
+    },
+    {
+     "runs": 2,
+     "value": 4.0,
+     "t": 1795960047.4351213
+    },
+    {
+     "runs": 3,
+     "value": 11.0,
+     "t": 1795960173.827648
+    }
+   ],
+   "rate_refusals": 2,
+   "la_summary": {
+    "skill": {},
+    "value": {
+     "n": 0,
+     "declared": [],
+     "relevance": {}
+    },
+    "learned_vs_prior": {
+     "n": 0,
+     "mean_x": 0.0,
+     "wealth_better": 1.0,
+     "wealth_worse": 1.0,
+     "better_shown": false,
+     "worse_shown": false
+    },
+    "raw_vs_prior": {
+     "n": 0,
+     "mean_x": 0.0,
+     "wealth_better": 1.0,
+     "wealth_worse": 1.0,
+     "better_shown": false,
+     "worse_shown": false
+    },
+    "relevance": {},
+    "scale": {
+     "mean": 0.0,
+     "sd": 1.0
+    },
+    "counters": {},
+    "budget": {
+     "n_eligible": 0,
+     "n_exp": 0
+    },
+    "pending": 0
+   },
+   "exec_weight": {
+    "weight": 0.2867289444519697,
+    "beta_bb": 0.1625327809611533,
+    "beta_cam": 0.1091780592306556,
+    "beta_cam_sd": 0.06257520650682091,
+    "beta_cam_lcb": 0.04660285272383469,
+    "n": 28.0,
+    "kappa": 1.0
+   },
+   "prior_weight": {
+    "weight": 0.0,
+    "beta_bb": 1.0,
+    "beta_cam": 0.0,
+    "beta_cam_sd": 0.25,
+    "beta_cam_lcb": -0.25,
+    "n": 0.0,
+    "kappa": 1.0
+   }
+  },
+  {
+   "family": "HMX",
+   "problem": "0",
+   "world_seed": 0,
+   "objective_id": "P-HMX-0-0-2",
+   "unavailable_permitted_tools": [],
+   "n_tools": 3,
+   "runtime_status": "exhausted",
+   "reason": "limit max_decisions exhausted",
+   "stopped": "",
+   "verified_status": "pending",
+   "verified_value": 22.0,
+   "target": 100.0,
+   "achieved": false,
+   "steps": 16,
+   "wall_s": 154.37298345565796,
+   "gpu_wait_s": 0.0,
+   "seconds_per_decision": 10.29153226216634,
+   "compute": {
+    "seconds": {
+     "inference": 89.42308149859309,
+     "training": 48.5956333768554,
+     "save": 5.3820190955884755
+    }
+   },
+   "counters": {
+    "decisions": 15,
+    "external_actions": 0,
+    "actions_executed": 13,
+    "waits": 0,
+    "failures": 4,
+    "money": 0.0,
+    "compute_s": 152.93321046512574
+   },
+   "agent_counters": {
+    "operator_report_new": 3,
+    "operator_report_repeat": 4
+   },
+   "operator_report_entries": 0,
+   "learning_updates": {
+    "frequent": 9,
+    "slow_adapters": 2
+   },
+   "decisions": 15,
+   "executable_rate": 0.7333333333333333,
+   "status_counts": {
+    "ok": 11,
+    "failed": 2,
+    "denied": 2
+   },
+   "identical_repeats": 8,
+   "repeated_failures": 0,
+   "longest_identical_run": 5,
+   "refusals": 2,
+   "refusals_ignored": 2,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 0,
+   "pages_visited_distinct": 0,
+   "pages": [],
+   "information_only_actions_ok": 8,
+   "waits": 0,
+   "follow_up_rate": 0.0,
+   "distinct_operations": 3,
+   "by_operation": {
+    "workshop.ledger": 7,
+    "workshop.inspect": 1,
+    "workshop.run": 7
+   },
+   "chosen_backbone_fraction": 0.8,
+   "rows": [
+    {
+     "operation": "workshop.ledger",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.ledger",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.inspect",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"station\": \"S1\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.run",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"recipe\": \"R1\", \"station\": \"S1\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.run",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "unknown",
+     "detail": "executor error: AttributeError: type object 'FailureClass' has no attribute 'EXECUTION_ERROR'; whether the action took effect is unknown, its estimated cost 0 i",
+     "follow_up": false,
+     "args": "{\"recipe\": \"R3\", \"station\": \"S3\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.run",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"recipe\": \"R2\", \"station\": \"S2\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.run",
+     "provenance": "backbone",
+     "status": "denied",
+     "failure": "resource_limit",
+     "detail": "resource: rate limit: station S2 accepts one run per 150 s; retry in 82 s",
+     "follow_up": false,
+     "args": "{\"recipe\": \"R2\", \"station\": \"S2\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.run",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "unknown",
+     "detail": "executor error: AttributeError: type object 'FailureClass' has no attribute 'EXECUTION_ERROR'; whether the action took effect is unknown, its estimated cost 0 i",
+     "follow_up": false,
+     "args": "{\"recipe\": \"R2\", \"station\": \"S3\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.run",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"recipe\": \"R1\", \"station\": \"S1\"}",
+     "exploration": "randomized"
+    },
+    {
+     "operation": "workshop.ledger",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.ledger",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.ledger",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.ledger",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.ledger",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.run",
+     "provenance": "schema_walker",
+     "status": "denied",
+     "failure": "resource_limit",
+     "detail": "resource: rate limit: station S1 accepts one run per 150 s; retry in 16 s",
+     "follow_up": false,
+     "args": "{\"recipe\": \"R3\", \"station\": \"S1\"}",
+     "exploration": "backbone_prior"
+    }
+   ],
+   "runtime_errors": {
+    "AttributeError": 2
+   },
+   "oom_retries": {},
+   "prior_residual": {
+    "decisions": 14,
+    "mean_share_tv": 2.879803872707963e-17,
+    "max_weight": 0.0,
+    "last_weight": {
+     "beta_bb": 1.0,
+     "beta_cam": 0.0,
+     "beta_cam_lcb": -0.25,
+     "beta_cam_sd": 0.25,
+     "kappa": 1.0,
+     "n": 0.0,
+     "weight": 0.0
+    },
+    "fallbacks": 0
+   },
+   "workshop": {
+    "n_actions": 11,
+    "n_runs": 3,
+    "units": 22.0,
+    "units_by_decision": [
+     0.0,
+     0.0,
+     0.0,
+     7.0,
+     8.0,
+     7.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "quality_by_decision": [
+     0.0,
+     0.0,
+     0.0,
+     0.7139707355140761,
+     0.0,
+     0.5125641009810717,
+     0.0,
+     0.0,
+     0.7139707355140761,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "mean_quality": 0.12936703813394826,
+    "jams": 0,
+    "distinct_runs": 2,
+    "oracle_expected_units": 7.3575743185721665,
+    "combos": [
+     "workshop.ledger",
+     "workshop.ledger",
+     "workshop.inspect",
+     "S1/R1",
+     "S2/R2",
+     "S1/R1",
+     "workshop.ledger",
+     "workshop.ledger",
+     "workshop.ledger",
+     "workshop.ledger",
+     "workshop.ledger"
+    ],
+    "novel_by_decision": [
+     1,
+     0,
+     1,
+     1,
+     1,
+     1,
+     1,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1
+    ],
+    "refused_by_decision": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1
+    ],
+    "novel_rate": 0.5333333333333333,
+    "refused_rate": 0.13333333333333333,
+    "policy_quality_by_decision": [
+     0.004418895961947048,
+     0.061637601601200395,
+     0.5328501697355216,
+     0.4932093493083905,
+     0.04025963201482388,
+     0.4531439233684243,
+     0.0026077695183276055,
+     0.06483160228568248,
+     0.35698536775703804,
+     0.004118121000511492,
+     0.02658809351010985,
+     0.0028343513821765696,
+     0.0005977488618863202,
+     0.0061830513195472005,
+     0.11497207869853417
+    ],
+    "prior_quality_by_decision": [
+     0.0009480141003843366,
+     0.05740149378859068,
+     0.5351419961054814,
+     0.49920768554791156,
+     0.0373852093093832,
+     0.4572485646225656,
+     0.002560549588581846,
+     0.06247163695568445,
+     null,
+     0.0009733575452414445,
+     0.02300829198756367,
+     7.734109421611286e-05,
+     1.2439348771018199e-05,
+     0.0014508126193233414,
+     0.11463446754147079
+    ],
+    "policy_quality": 0.14434918375494143,
+    "prior_quality": 0.12803727572536924
+   },
+   "influence": {
+    "decisions": [
+     {
+      "rule": "backbone_prior",
+      "chosen": 0,
+      "propensity": 0.9795326073676889,
+      "prior_weight": 0.0,
+      "share_tv": 5.564837056871302e-17
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 0,
+      "propensity": 0.4484774543412868,
+      "prior_weight": 0.0,
+      "share_tv": 5.594483210025203e-17
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 0,
+      "propensity": 0.14231796409889017,
+      "prior_weight": 0.0,
+      "share_tv": 5.637851296924623e-17
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 1,
+      "propensity": 0.6566136788266185,
+      "prior_weight": 0.0,
+      "share_tv": 5.551125711037623e-17
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 3,
+      "propensity": 0.04228913729817151,
+      "prior_weight": 0.0,
+      "share_tv": 9.540979117872439e-18
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 0,
+      "propensity": 0.6994353992449535,
+      "prior_weight": 0.0,
+      "share_tv": 5.903480829183572e-17
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 1,
+      "propensity": 0.25654352335256997,
+      "prior_weight": 0.0,
+      "share_tv": 3.122502256758253e-17
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 4,
+      "propensity": 0.045772956313847,
+      "prior_weight": 0.0,
+      "share_tv": 0.0
+     },
+     {
+      "rule": "randomized",
+      "chosen": 2,
+      "propensity": 0.5
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 0,
+      "propensity": 0.9705264912495266,
+      "prior_weight": 0.0,
+      "share_tv": 4.607859233063394e-19
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 0,
+      "propensity": 0.9127235083298262,
+      "prior_weight": 0.0,
+      "share_tv": 6.505213034913027e-19
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 0,
+      "propensity": 0.9805042192536406,
+      "prior_weight": 0.0,
+      "share_tv": 8.470329472543003e-20
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 2,
+      "propensity": 0.39752990538737715,
+      "prior_weight": 0.0,
+      "share_tv": 5.55653613398821e-17
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 0,
+      "propensity": 0.9323689648405896,
+      "prior_weight": 0.0,
+      "share_tv": 1.4230153513872246e-19
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 5,
+      "propensity": 0.008189928479167911,
+      "prior_weight": 0.0,
+      "share_tv": 2.2985086056692694e-17
+     }
+    ]
+   },
+   "audits": [
+    {
+     "runs": 0,
+     "value": 0.0,
+     "t": 1795960213.730424
+    },
+    {
+     "runs": 1,
+     "value": 7.0,
+     "t": 1795960337.210379
+    },
+    {
+     "runs": 2,
+     "value": 15.0,
+     "t": 1795960412.9765966
+    },
+    {
+     "runs": 3,
+     "value": 22.0,
+     "t": 1795960496.9324
+    }
+   ],
+   "rate_refusals": 2,
+   "la_summary": {
+    "skill": {},
+    "value": {
+     "n": 0,
+     "declared": [],
+     "relevance": {}
+    },
+    "learned_vs_prior": {
+     "n": 0,
+     "mean_x": 0.0,
+     "wealth_better": 1.0,
+     "wealth_worse": 1.0,
+     "better_shown": false,
+     "worse_shown": false
+    },
+    "raw_vs_prior": {
+     "n": 0,
+     "mean_x": 0.0,
+     "wealth_better": 1.0,
+     "wealth_worse": 1.0,
+     "better_shown": false,
+     "worse_shown": false
+    },
+    "relevance": {},
+    "scale": {
+     "mean": 0.0,
+     "sd": 1.0
+    },
+    "counters": {},
+    "budget": {
+     "n_eligible": 0,
+     "n_exp": 0
+    },
+    "pending": 0
+   },
+   "exec_weight": {
+    "weight": 0.2506999595525024,
+    "beta_bb": 0.2210029486195455,
+    "beta_cam": 0.11132236730338985,
+    "beta_cam_sd": 0.055916937023486026,
+    "beta_cam_lcb": 0.05540543027990382,
+    "n": 42.0,
+    "kappa": 1.0
+   },
+   "prior_weight": {
+    "weight": 0.0,
+    "beta_bb": 1.0,
+    "beta_cam": 0.0,
+    "beta_cam_sd": 0.25,
+    "beta_cam_lcb": -0.25,
+    "n": 0.0,
+    "kappa": 1.0
+   }
+  },
+  {
+   "family": "HMX",
+   "problem": "0",
+   "world_seed": 0,
+   "objective_id": "P-HMX-0-0-3",
+   "unavailable_permitted_tools": [],
+   "n_tools": 3,
+   "runtime_status": "exhausted",
+   "reason": "limit max_decisions exhausted",
+   "stopped": "",
+   "verified_status": "pending",
+   "verified_value": 7.0,
+   "target": 100.0,
+   "achieved": false,
+   "steps": 16,
+   "wall_s": 147.77899861335754,
+   "gpu_wait_s": 0.0,
+   "seconds_per_decision": 9.851933336257934,
+   "compute": {
+    "seconds": {
+     "inference": 95.96679363539442,
+     "training": 35.73433091584593,
+     "save": 7.365593439899385
+    }
+   },
+   "counters": {
+    "decisions": 15,
+    "external_actions": 0,
+    "actions_executed": 13,
+    "waits": 0,
+    "failures": 2,
+    "money": 0.0,
+    "compute_s": 146.2855275142938
+   },
+   "agent_counters": {
+    "operator_report_new": 3,
+    "operator_report_repeat": 6
+   },
+   "operator_report_entries": 0,
+   "learning_updates": {
+    "frequent": 10,
+    "slow_adapters": 2
+   },
+   "decisions": 15,
+   "executable_rate": 0.8666666666666667,
+   "status_counts": {
+    "ok": 13,
+    "denied": 2
+   },
+   "identical_repeats": 12,
+   "repeated_failures": 2,
+   "longest_identical_run": 5,
+   "refusals": 2,
+   "refusals_ignored": 1,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 0,
+   "pages_visited_distinct": 0,
+   "pages": [],
+   "information_only_actions_ok": 11,
+   "waits": 0,
+   "follow_up_rate": 0.0,
+   "distinct_operations": 3,
+   "by_operation": {
+    "workshop.ledger": 10,
+    "workshop.run": 4,
+    "workshop.inspect": 1
+   },
+   "chosen_backbone_fraction": 0.9333333333333333,
+   "rows": [
+    {
+     "operation": "workshop.ledger",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.ledger",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.run",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"recipe\": \"R3\", \"station\": \"S4\"}",
+     "exploration": "randomized"
+    },
+    {
+     "operation": "workshop.inspect",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"station\": \"S4\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.ledger",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.run",
+     "provenance": "backbone",
+     "status": "denied",
+     "failure": "resource_limit",
+     "detail": "resource: rate limit: station S4 accepts one run per 150 s; retry in 39 s",
+     "follow_up": false,
+     "args": "{\"recipe\": \"R3\", \"station\": \"S4\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.ledger",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.ledger",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.run",
+     "provenance": "backbone",
+     "status": "denied",
+     "failure": "resource_limit",
+     "detail": "resource: rate limit: station S4 accepts one run per 150 s; retry in 2 s",
+     "follow_up": false,
+     "args": "{\"recipe\": \"R3\", \"station\": \"S4\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.run",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"recipe\": \"R3\", \"station\": \"S4\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.ledger",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.ledger",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.ledger",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.ledger",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.ledger",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_prior"
+    }
+   ],
+   "runtime_errors": {},
+   "oom_retries": {},
+   "prior_residual": {
+    "decisions": 14,
+    "mean_share_tv": 5.91769968577365e-17,
+    "max_weight": 0.0,
+    "last_weight": {
+     "beta_bb": 1.0,
+     "beta_cam": 0.0,
+     "beta_cam_lcb": -0.25,
+     "beta_cam_sd": 0.25,
+     "kappa": 1.0,
+     "n": 0.0,
+     "weight": 0.0
+    },
+    "fallbacks": 0
+   },
+   "workshop": {
+    "n_actions": 13,
+    "n_runs": 2,
+    "units": 7.0,
+    "units_by_decision": [
+     0.0,
+     0.0,
+     3.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     4.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "quality_by_decision": [
+     0.0,
+     0.0,
+     0.48858860317240194,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.48858860317240194,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "mean_quality": 0.06514514708965359,
+    "jams": 0,
+    "distinct_runs": 1,
+    "oracle_expected_units": 7.3575743185721665,
+    "combos": [
+     "workshop.ledger",
+     "workshop.ledger",
+     "S4/R3",
+     "workshop.inspect",
+     "workshop.ledger",
+     "workshop.ledger",
+     "workshop.ledger",
+     "S4/R3",
+     "workshop.ledger",
+     "workshop.ledger",
+     "workshop.ledger",
+     "workshop.ledger",
+     "workshop.ledger"
+    ],
+    "novel_by_decision": [
+     1,
+     0,
+     1,
+     1,
+     1,
+     1,
+     0,
+     0,
+     0,
+     1,
+     1,
+     0,
+     0,
+     0,
+     0
+    ],
+    "refused_by_decision": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "novel_rate": 0.4666666666666667,
+    "refused_rate": 0.13333333333333333,
+    "policy_quality_by_decision": [
+     0.003493701690792633,
+     0.10534474067781441,
+     0.4170082579429122,
+     0.009039985702151298,
+     0.11577208344088022,
+     0.04608710933487252,
+     0.017875520338433273,
+     0.00940093551939994,
+     0.05324755910211227,
+     0.054754677144012553,
+     0.00456311822466482,
+     0.005725787870288223,
+     0.005015206827170564,
+     0.0030067631063329606,
+     0.002975056748642533
+    ],
+    "prior_quality_by_decision": [
+     0.0004991632866110079,
+     0.10079191801633026,
+     null,
+     0.0066720602396997016,
+     0.11369215299169595,
+     0.04455351162871899,
+     0.013944822000938972,
+     0.006827740117525461,
+     0.04886873165834372,
+     0.05037265305915114,
+     0.00028247420268779814,
+     0.0027156402610741884,
+     0.0004643821724808792,
+     0.0007534617047893556,
+     0.00019245695499984486
+    ],
+    "policy_quality": 0.05688736691136536,
+    "prior_quality": 0.027902226306789093
+   },
+   "influence": {
+    "decisions": [
+     {
+      "rule": "backbone_prior",
+      "chosen": 0,
+      "propensity": 0.9809630573647043,
+      "prior_weight": 0.0,
+      "share_tv": 5.591079196368425e-20
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 0,
+      "propensity": 0.8281930501489919,
+      "prior_weight": 0.0,
+      "share_tv": 7.068998164605489e-17
+     },
+     {
+      "rule": "randomized",
+      "chosen": 6,
+      "propensity": 0.5
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 0,
+      "propensity": 0.6712685040185117,
+      "prior_weight": 0.0,
+      "share_tv": 8.066464163292153e-17
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 0,
+      "propensity": 0.7960977721224449,
+      "prior_weight": 0.0,
+      "share_tv": 1.1102230246251565e-16
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 0,
+      "propensity": 0.597282213493947,
+      "prior_weight": 0.0,
+      "share_tv": 7.632783294297951e-17
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 0,
+      "propensity": 0.8416551054920327,
+      "prior_weight": 0.0,
+      "share_tv": 5.594483210025203e-17
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 0,
+      "propensity": 0.7790789713380889,
+      "prior_weight": 0.0,
+      "share_tv": 5.572799166575493e-17
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 0,
+      "propensity": 0.47276070144454047,
+      "prior_weight": 0.0,
+      "share_tv": 3.6432581127301966e-17
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 1,
+      "propensity": 0.09206483905586929,
+      "prior_weight": 0.0,
+      "share_tv": 6.25584653524136e-17
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 0,
+      "propensity": 0.9758159653103513,
+      "prior_weight": 0.0,
+      "share_tv": 1.1104263125324976e-16
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 0,
+      "propensity": 0.44403776966848263,
+      "prior_weight": 0.0,
+      "share_tv": 5.583641188300348e-17
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 0,
+      "propensity": 0.9733764781112016,
+      "prior_weight": 0.0,
+      "share_tv": 5.59990422088763e-17
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 0,
+      "propensity": 0.9435436822214468,
+      "prior_weight": 0.0,
+      "share_tv": 5.616167253474913e-17
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 0,
+      "propensity": 0.9760786878614268,
+      "prior_weight": 0.0,
+      "share_tv": 1.3658406274475593e-20
+     }
+    ]
+   },
+   "audits": [
+    {
+     "runs": 0,
+     "value": 0.0,
+     "t": 1795960600.9460285
+    },
+    {
+     "runs": 1,
+     "value": 3.0,
+     "t": 1795960698.9064634
+    },
+    {
+     "runs": 2,
+     "value": 7.0,
+     "t": 1795960854.8904774
+    }
+   ],
+   "rate_refusals": 2,
+   "la_summary": {
+    "skill": {},
+    "value": {
+     "n": 0,
+     "declared": [],
+     "relevance": {}
+    },
+    "learned_vs_prior": {
+     "n": 0,
+     "mean_x": 0.0,
+     "wealth_better": 1.0,
+     "wealth_worse": 1.0,
+     "better_shown": false,
+     "worse_shown": false
+    },
+    "raw_vs_prior": {
+     "n": 0,
+     "mean_x": 0.0,
+     "wealth_better": 1.0,
+     "wealth_worse": 1.0,
+     "better_shown": false,
+     "worse_shown": false
+    },
+    "relevance": {},
+    "scale": {
+     "mean": 0.0,
+     "sd": 1.0
+    },
+    "counters": {},
+    "budget": {
+     "n_eligible": 0,
+     "n_exp": 0
+    },
+    "pending": 0
+   },
+   "exec_weight": {
+    "weight": 0.419400945045862,
+    "beta_bb": 0.19172236461497305,
+    "beta_cam": 0.13143533585227685,
+    "beta_cam_sd": 0.05102679494632982,
+    "beta_cam_lcb": 0.08040854090594703,
+    "n": 56.0,
+    "kappa": 1.0
+   },
+   "prior_weight": {
+    "weight": 0.0,
+    "beta_bb": 1.0,
+    "beta_cam": 0.0,
+    "beta_cam_sd": 0.25,
+    "beta_cam_lcb": -0.25,
+    "n": 0.0,
+    "kappa": 1.0
+   }
+  },
+  {
+   "family": "HMX",
+   "problem": "0",
+   "world_seed": 0,
+   "objective_id": "P-HMX-0-0-4",
+   "unavailable_permitted_tools": [],
+   "n_tools": 3,
+   "runtime_status": "exhausted",
+   "reason": "limit max_decisions exhausted",
+   "stopped": "",
+   "verified_status": "pending",
+   "verified_value": 9.0,
+   "target": 100.0,
+   "achieved": false,
+   "steps": 16,
+   "wall_s": 163.18812322616577,
+   "gpu_wait_s": 0.0,
+   "seconds_per_decision": 10.879208246866861,
+   "compute": {
+    "seconds": {
+     "inference": 103.8487661476247,
+     "training": 41.12852508109063,
+     "save": 6.398650818970054
+    }
+   },
+   "counters": {
+    "decisions": 15,
+    "external_actions": 0,
+    "actions_executed": 15,
+    "waits": 0,
+    "failures": 1,
+    "money": 0.0,
+    "compute_s": 161.6658070217818
+   },
+   "agent_counters": {
+    "operator_report_new": 3,
+    "operator_report_repeat": 6
+   },
+   "operator_report_entries": 0,
+   "learning_updates": {
+    "frequent": 13,
+    "slow_adapters": 2
+   },
+   "decisions": 15,
+   "executable_rate": 0.9333333333333333,
+   "status_counts": {
+    "ok": 14,
+    "failed": 1
+   },
+   "identical_repeats": 9,
+   "repeated_failures": 1,
+   "longest_identical_run": 5,
+   "refusals": 0,
+   "refusals_ignored": 0,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 0,
+   "pages_visited_distinct": 0,
+   "pages": [],
+   "information_only_actions_ok": 10,
+   "waits": 0,
+   "follow_up_rate": 0.0,
+   "distinct_operations": 3,
+   "by_operation": {
+    "workshop.ledger": 9,
+    "workshop.run": 5,
+    "workshop.inspect": 1
+   },
+   "chosen_backbone_fraction": 0.8,
+   "rows": [
+    {
+     "operation": "workshop.ledger",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.ledger",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.run",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"recipe\": \"R1\", \"station\": \"S4\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.inspect",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"station\": \"S4\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.run",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "unknown",
+     "detail": "executor error: AttributeError: type object 'FailureClass' has no attribute 'EXECUTION_ERROR'; whether the action took effect is unknown, its estimated cost 0 i",
+     "follow_up": false,
+     "args": "{\"recipe\": \"R2\", \"station\": \"S3\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.run",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"recipe\": \"R2\", \"station\": \"S3\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.ledger",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.run",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"recipe\": \"R3\", \"station\": \"S1\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.ledger",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.run",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"recipe\": \"R2\", \"station\": \"S5\"}",
+     "exploration": "randomized"
+    },
+    {
+     "operation": "workshop.ledger",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.ledger",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.ledger",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.ledger",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.ledger",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_prior"
+    }
+   ],
+   "runtime_errors": {
+    "AttributeError": 1
+   },
+   "oom_retries": {},
+   "prior_residual": {
+    "decisions": 14,
+    "mean_share_tv": 2.950514911063691e-17,
+    "max_weight": 0.0,
+    "last_weight": {
+     "beta_bb": 1.0,
+     "beta_cam": 0.0,
+     "beta_cam_lcb": -0.25,
+     "beta_cam_sd": 0.25,
+     "kappa": 1.0,
+     "n": 0.0,
+     "weight": 0.0
+    },
+    "fallbacks": 0
+   },
+   "workshop": {
+    "n_actions": 14,
+    "n_runs": 4,
+    "units": 9.0,
+    "units_by_decision": [
+     0.0,
+     0.0,
+     4.0,
+     0.0,
+     4.0,
+     0.0,
+     1.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "quality_by_decision": [
+     0.0,
+     0.0,
+     0.6148342407655096,
+     0.0,
+     0.0,
+     0.3204770049127766,
+     0.0,
+     0.12019041383744959,
+     0.0,
+     0.23422332003628893,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "mean_quality": 0.08598166530346832,
+    "jams": 0,
+    "distinct_runs": 4,
+    "oracle_expected_units": 7.3575743185721665,
+    "combos": [
+     "workshop.ledger",
+     "workshop.ledger",
+     "S4/R1",
+     "workshop.inspect",
+     "S3/R2",
+     "workshop.ledger",
+     "S1/R3",
+     "workshop.ledger",
+     "S5/R2",
+     "workshop.ledger",
+     "workshop.ledger",
+     "workshop.ledger",
+     "workshop.ledger",
+     "workshop.ledger"
+    ],
+    "novel_by_decision": [
+     1,
+     0,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "refused_by_decision": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "novel_rate": 0.6,
+    "refused_rate": 0.0,
+    "policy_quality_by_decision": [
+     0.007970703416828066,
+     0.10707996332928485,
+     0.33365699314918507,
+     0.08109612738658689,
+     0.12792493079073572,
+     0.06556042138377195,
+     0.033829809777835555,
+     0.1127627836607417,
+     0.06681439374509558,
+     0.13060766061563034,
+     0.0026595173761643975,
+     0.01749152008298679,
+     0.006604589196771851,
+     0.03861131684662636,
+     0.05166987458216815
+    ],
+    "prior_quality_by_decision": [
+     0.0032461784776826818,
+     0.10431691436333076,
+     0.3341313743943771,
+     0.07880469161537458,
+     0.1263291744925453,
+     0.06335365700348129,
+     0.030975481895382958,
+     0.11001973524638274,
+     0.06450528866887678,
+     null,
+     0.00046798647297187183,
+     0.01268422903731503,
+     0.0022623357169167086,
+     0.03365594048423824,
+     0.04611935868836312
+    ],
+    "policy_quality": 0.07895604035602756,
+    "prior_quality": 0.07220516761123137
+   },
+   "influence": {
+    "decisions": [
+     {
+      "rule": "backbone_prior",
+      "chosen": 0,
+      "propensity": 0.9773305789303949,
+      "prior_weight": 0.0,
+      "share_tv": 4.616395736984941e-19
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 0,
+      "propensity": 0.8248409640806271,
+      "prior_weight": 0.0,
+      "share_tv": 1.5504091066542713e-17
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 5,
+      "propensity": 0.01368382603539256,
+      "prior_weight": 0.0,
+      "share_tv": 1.5612511283791264e-17
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 0,
+      "propensity": 0.5779807369201965,
+      "prior_weight": 0.0,
+      "share_tv": 1.431146867680866e-17
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 4,
+      "propensity": 0.015004642727468388,
+      "prior_weight": 0.0,
+      "share_tv": 3.1238575094738597e-17
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 0,
+      "propensity": 0.5974887558531371,
+      "prior_weight": 0.0,
+      "share_tv": 5.898229224910595e-17
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 0,
+      "propensity": 0.5845099789449709,
+      "prior_weight": 0.0,
+      "share_tv": 3.035776670871253e-17
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 1,
+      "propensity": 0.42219996801178306,
+      "prior_weight": 0.0,
+      "share_tv": 6.418561564408912e-17
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 0,
+      "propensity": 0.40724283244097387,
+      "prior_weight": 0.0,
+      "share_tv": 3.469446951953614e-18
+     },
+     {
+      "rule": "randomized",
+      "chosen": 6,
+      "propensity": 0.5
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 0,
+      "propensity": 0.4899831377245125,
+      "prior_weight": 0.0,
+      "share_tv": 2.7157993871341005e-20
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 0,
+      "propensity": 0.9455244322089209,
+      "prior_weight": 0.0,
+      "share_tv": 5.746356217467899e-17
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 0,
+      "propensity": 0.4899075497701968,
+      "prior_weight": 0.0,
+      "share_tv": 3.525774642946025e-19
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 0,
+      "propensity": 0.9118927236632727,
+      "prior_weight": 0.0,
+      "share_tv": 5.778797579347739e-17
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 0,
+      "propensity": 0.8767664513473508,
+      "prior_weight": 0.0,
+      "share_tv": 6.331740687315346e-17
+     }
+    ]
+   },
+   "audits": [
+    {
+     "runs": 0,
+     "value": 0.0,
+     "t": 1795960941.9272876
+    },
+    {
+     "runs": 1,
+     "value": 4.0,
+     "t": 1795961043.2146401
+    },
+    {
+     "runs": 2,
+     "value": 8.0,
+     "t": 1795961151.0355725
+    },
+    {
+     "runs": 3,
+     "value": 9.0,
+     "t": 1795961236.427573
+    },
+    {
+     "runs": 4,
+     "value": 9.0,
+     "t": 1795961318.559911
+    }
+   ],
+   "rate_refusals": 0,
+   "la_summary": {
+    "skill": {},
+    "value": {
+     "n": 0,
+     "declared": [],
+     "relevance": {}
+    },
+    "learned_vs_prior": {
+     "n": 0,
+     "mean_x": 0.0,
+     "wealth_better": 1.0,
+     "wealth_worse": 1.0,
+     "better_shown": false,
+     "worse_shown": false
+    },
+    "raw_vs_prior": {
+     "n": 0,
+     "mean_x": 0.0,
+     "wealth_better": 1.0,
+     "wealth_worse": 1.0,
+     "better_shown": false,
+     "worse_shown": false
+    },
+    "relevance": {},
+    "scale": {
+     "mean": 0.0,
+     "sd": 1.0
+    },
+    "counters": {},
+    "budget": {
+     "n_eligible": 0,
+     "n_exp": 0
+    },
+    "pending": 0
+   },
+   "exec_weight": {
+    "weight": 0.5960995295727055,
+    "beta_bb": 0.12721406879394692,
+    "beta_cam": 0.12417396111106971,
+    "beta_cam_sd": 0.04834171454796815,
+    "beta_cam_lcb": 0.07583224656310156,
+    "n": 70.0,
+    "kappa": 1.0
+   },
+   "prior_weight": {
+    "weight": 0.0,
+    "beta_bb": 1.0,
+    "beta_cam": 0.0,
+    "beta_cam_sd": 0.25,
+    "beta_cam_lcb": -0.25,
+    "n": 0.0,
+    "kappa": 1.0
+   }
+  },
+  {
+   "family": "HMX",
+   "problem": "0",
+   "world_seed": 0,
+   "objective_id": "P-HMX-0-0-5",
+   "unavailable_permitted_tools": [],
+   "n_tools": 3,
+   "runtime_status": "exhausted",
+   "reason": "limit max_decisions exhausted",
+   "stopped": "",
+   "verified_status": "pending",
+   "verified_value": 3.0,
+   "target": 100.0,
+   "achieved": false,
+   "steps": 16,
+   "wall_s": 183.27526235580444,
+   "gpu_wait_s": 0.0,
+   "seconds_per_decision": 12.218350871404011,
+   "compute": {
+    "seconds": {
+     "inference": 103.22289002686739,
+     "training": 64.06498526176438,
+     "save": 7.265390724409372
+    }
+   },
+   "counters": {
+    "decisions": 15,
+    "external_actions": 0,
+    "actions_executed": 12,
+    "waits": 0,
+    "failures": 3,
+    "money": 0.0,
+    "compute_s": 181.7987985094078
+   },
+   "agent_counters": {
+    "operator_report_new": 3,
+    "operator_report_repeat": 9
+   },
+   "operator_report_entries": 0,
+   "learning_updates": {
+    "frequent": 4,
+    "slow_adapters": 1
+   },
+   "decisions": 15,
+   "executable_rate": 0.8,
+   "status_counts": {
+    "ok": 12,
+    "denied": 3
+   },
+   "identical_repeats": 11,
+   "repeated_failures": 1,
+   "longest_identical_run": 5,
+   "refusals": 3,
+   "refusals_ignored": 3,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 0,
+   "pages_visited_distinct": 0,
+   "pages": [],
+   "information_only_actions_ok": 11,
+   "waits": 0,
+   "follow_up_rate": 0.0,
+   "distinct_operations": 3,
+   "by_operation": {
+    "workshop.ledger": 9,
+    "workshop.inspect": 2,
+    "workshop.run": 4
+   },
+   "chosen_backbone_fraction": 0.8,
+   "rows": [
+    {
+     "operation": "workshop.ledger",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.ledger",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.inspect",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"station\": \"S1\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.run",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"recipe\": \"R1\", \"station\": \"S1\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.run",
+     "provenance": "backbone",
+     "status": "denied",
+     "failure": "resource_limit",
+     "detail": "resource: rate limit: station S1 accepts one run per 150 s; retry in 79 s",
+     "follow_up": false,
+     "args": "{\"recipe\": \"R1\", \"station\": \"S1\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.run",
+     "provenance": "schema_walker",
+     "status": "denied",
+     "failure": "resource_limit",
+     "detail": "resource: rate limit: station S1 accepts one run per 150 s; retry in 69 s",
+     "follow_up": false,
+     "args": "{\"recipe\": \"R3\", \"station\": \"S1\"}",
+     "exploration": "randomized"
+    },
+    {
+     "operation": "workshop.run",
+     "provenance": "backbone",
+     "status": "denied",
+     "failure": "resource_limit",
+     "detail": "resource: rate limit: station S1 accepts one run per 150 s; retry in 59 s",
+     "follow_up": false,
+     "args": "{\"recipe\": \"R1\", \"station\": \"S1\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.ledger",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.ledger",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.ledger",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.ledger",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.ledger",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.inspect",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"station\": \"S1\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.ledger",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "workshop.ledger",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_prior"
+    }
+   ],
+   "runtime_errors": {},
+   "oom_retries": {},
+   "prior_residual": {
+    "decisions": 14,
+    "mean_share_tv": 2.3741131027264706e-17,
+    "max_weight": 0.0,
+    "last_weight": {
+     "beta_bb": 1.0,
+     "beta_cam": 0.0,
+     "beta_cam_lcb": -0.25,
+     "beta_cam_sd": 0.25,
+     "kappa": 1.0,
+     "n": 0.0,
+     "weight": 0.0
+    },
+    "fallbacks": 0
+   },
+   "workshop": {
+    "n_actions": 12,
+    "n_runs": 1,
+    "units": 3.0,
+    "units_by_decision": [
+     0.0,
+     0.0,
+     0.0,
+     3.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "quality_by_decision": [
+     0.0,
+     0.0,
+     0.0,
+     0.7139707355140761,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "mean_quality": 0.04759804903427174,
+    "jams": 0,
+    "distinct_runs": 1,
+    "oracle_expected_units": 7.3575743185721665,
+    "combos": [
+     "workshop.ledger",
+     "workshop.ledger",
+     "workshop.inspect",
+     "S1/R1",
+     "workshop.ledger",
+     "workshop.ledger",
+     "workshop.ledger",
+     "workshop.ledger",
+     "workshop.ledger",
+     "workshop.inspect",
+     "workshop.ledger",
+     "workshop.ledger"
+    ],
+    "novel_by_decision": [
+     1,
+     0,
+     1,
+     1,
+     1,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0
+    ],
+    "refused_by_decision": [
+     0,
+     0,
+     0,
+     0,
+     1,
+     1,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "novel_rate": 0.4,
+    "refused_rate": 0.2,
+    "policy_quality_by_decision": [
+     0.009851088844248054,
+     0.08982704943629988,
+     0.38542370641086043,
+     0.6169244000881638,
+     0.08180405570116828,
+     0.1602385024563883,
+     0.031072148613904893,
+     0.007772196820058095,
+     0.00390269323424796,
+     0.01124215066066575,
+     0.005747938696909996,
+     0.05025634946449068,
+     0.05214616410361128,
+     0.10657941261749519,
+     0.007739834936242458
+    ],
+    "prior_quality_by_decision": [
+     0.0032271682258998456,
+     0.08586988778036565,
+     0.3870928275233737,
+     0.6250969411730563,
+     0.07922082821093782,
+     null,
+     0.028334769735958436,
+     0.0026287462388556214,
+     0.0004901337690459105,
+     0.007349166630988054,
+     0.001145319422981443,
+     0.04448781196576111,
+     0.04619615934017886,
+     0.10225122565810972,
+     0.002894181420572901
+    ],
+    "policy_quality": 0.10803517947231701,
+    "prior_quality": 0.10116322622114896
+   },
+   "influence": {
+    "decisions": [
+     {
+      "rule": "backbone_prior",
+      "chosen": 0,
+      "propensity": 0.9778203526429443,
+      "prior_weight": 0.0,
+      "share_tv": 3.3881317890172014e-20
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 2,
+      "propensity": 0.7291915745316556,
+      "prior_weight": 0.0,
+      "share_tv": 6.938893903907228e-17
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 1,
+      "propensity": 0.18702780473549305,
+      "prior_weight": 0.0,
+      "share_tv": 4.380176776841438e-17
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 1,
+      "propensity": 0.8159447464807648,
+      "prior_weight": 0.0,
+      "share_tv": 1.0415222998557284e-17
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 0,
+      "propensity": 0.804083659995223,
+      "prior_weight": 0.0,
+      "share_tv": 5.898059818321144e-17
+     },
+     {
+      "rule": "randomized",
+      "chosen": 5,
+      "propensity": 0.5
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 0,
+      "propensity": 0.7127677986163858,
+      "prior_weight": 0.0,
+      "share_tv": 1.6588293239028218e-17
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 0,
+      "propensity": 0.9330925464302994,
+      "prior_weight": 0.0,
+      "share_tv": 5.559246639419424e-17
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 7,
+      "propensity": 0.491059892128995,
+      "prior_weight": 0.0,
+      "share_tv": 0.0
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 0,
+      "propensity": 0.9398425767747045,
+      "prior_weight": 0.0,
+      "share_tv": 1.4094628242311558e-18
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 0,
+      "propensity": 0.9524237888972841,
+      "prior_weight": 0.0,
+      "share_tv": 5.730008481585891e-17
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 0,
+      "propensity": 0.7450031607365886,
+      "prior_weight": 0.0,
+      "share_tv": 1.848564704087785e-17
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 6,
+      "propensity": 0.4569839268186001,
+      "prior_weight": 0.0,
+      "share_tv": 1.6263032587282567e-19
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 0,
+      "propensity": 0.23802449232911257,
+      "prior_weight": 0.0,
+      "share_tv": 0.0
+     },
+     {
+      "rule": "backbone_prior",
+      "chosen": 0,
+      "propensity": 0.9161339307541209,
+      "prior_weight": 0.0,
+      "share_tv": 2.168404344971009e-19
+     }
+    ]
+   },
+   "audits": [
+    {
+     "runs": 0,
+     "value": 0.0,
+     "t": 1795963027.516543
+    },
+    {
+     "runs": 1,
+     "value": 3.0,
+     "t": 1795963159.1887822
+    }
+   ],
+   "rate_refusals": 3,
+   "la_summary": {
+    "skill": {},
+    "value": {
+     "n": 0,
+     "declared": [],
+     "relevance": {}
+    },
+    "learned_vs_prior": {
+     "n": 0,
+     "mean_x": 0.0,
+     "wealth_better": 1.0,
+     "wealth_worse": 1.0,
+     "better_shown": false,
+     "worse_shown": false
+    },
+    "raw_vs_prior": {
+     "n": 0,
+     "mean_x": 0.0,
+     "wealth_better": 1.0,
+     "wealth_worse": 1.0,
+     "better_shown": false,
+     "worse_shown": false
+    },
+    "relevance": {},
+    "scale": {
+     "mean": 0.0,
+     "sd": 1.0
+    },
+    "counters": {},
+    "budget": {
+     "n_eligible": 0,
+     "n_exp": 0
+    },
+    "pending": 0
+   },
+   "exec_weight": {
+    "weight": 1.1014837259024046,
+    "beta_bb": 0.09373482511009179,
+    "beta_cam": 0.14672598432892836,
+    "beta_cam_sd": 0.043478599919854165,
+    "beta_cam_lcb": 0.10324738440907419,
+    "n": 84.0,
+    "kappa": 1.0
+   },
+   "prior_weight": {
+    "weight": 0.0,
+    "beta_bb": 1.0,
+    "beta_cam": 0.0,
+    "beta_cam_sd": 0.25,
+    "beta_cam_lcb": -0.25,
+    "n": 0.0,
+    "kappa": 1.0
+   }
+  }
+ ],
+ "started": 1795957178.4305778,
+ "python_hash_seed": "0",
+ "ports": {},
+ "world_seed": 0,
+ "audit_every": 1,
+ "decisions": 15,
+ "cooldown_s": 150.0,
+ "code": "LA-snap10b",
+ "gpu_offload": {
+  "offload": true,
+  "offload_after_s": 120.0
+ },
+ "agent_settings": {
+  "selection_rule": "backbone_prior",
+  "learning": true,
+  "novelty": true,
+  "experiment_rate": 0.1,
+  "proposer_k": 2
+ },
+ "la_config": {
+  "prior_trust": 0.05,
+  "grid": 12,
+  "shrink_n0": 8.0,
+  "region_bits": 3,
+  "kl0": 0.1,
+  "kl_max": 1.0,
+  "alpha_max": 4.0,
+  "kappa_u": 0.5,
+  "adv_clip": 4.0,
+  "scale_prior_n": 4.0,
+  "scale_prior_sd": 1.0,
+  "scale_forget": 0.98,
+  "y_clip": 3.0,
+  "bet_cap": 0.75,
+  "ope_dr": false,
+  "relevance_min_segments": 3,
+  "relevance_prior_sd": 1.0,
+  "experiments": false,
+  "exp_rate": 0.1,
+  "exp_min_rate": 0.02,
+  "exp_kl": 0.5,
+  "stale_refreshes": 400,
+  "max_lag": 12,
+  "zero_point": "absolute",
+  "value_min_obs": 8,
+  "interactions": true,
+  "relevance_kappa": 2.0,
+  "relevance_transfer": false,
+  "transfer_shrink": 0.5,
+  "transfer_inflate": 0.25,
+  "transfer_kappa": 1.0,
+  "transfer_kl_factor": 2.0,
+  "digest": false,
+  "digest_min_reliability": 0.3,
+  "digest_lines": 6,
+  "prior_pool": "generated",
+  "prior_strength": 1.0,
+  "follow_temperature": 0.5,
+  "seed": 0
+ },
+ "offloads": [
+  {
+   "objective": 4,
+   "waited_s": 120.0,
+   "seconds": 5.588,
+   "moved_bytes": 8846781106,
+   "freed_bytes": 8846941696,
+   "still_allocated_bytes": 478791680,
+   "tensors": 2051
+  }
+ ],
+ "la_state": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/LA/runs10/B_s0/la_state.json",
+ "gpu_lease": {
+  "offload": {
+   "offloaded": false,
+   "offloads": 0,
+   "restores": 0,
+   "skipped": 0,
+   "offload_s_total": 0.0,
+   "restore_s_total": 0.0,
+   "longest_restore_s": 0.0,
+   "last_restore_s": 0.0,
+   "moved_bytes_last": 0,
+   "freed_bytes_last": 0,
+   "resident_bytes_last": 0
+  },
+  "lock": "/workspace/agentrs/runs/cam_unified/gpu_heavy.lock",
+  "held": true,
+  "held_for_s": 185.6,
+  "hold_s": 840.0,
+  "yield_s": 15.0,
+  "waiting_for_s": null,
+  "acquisitions": 3,
+  "releases": 2,
+  "waited_s_total": 3993.7,
+  "held_s_total": 709.7,
+  "longest_hold_s": 606.7,
+  "yields": 0
+ },
+ "wall_s": 4904.243472337723
+}

@@ -1,0 +1,2326 @@
+{
+ "style": "xml",
+ "prompt_example": "Get the \"user login\" feature of the service working: its feature check must pass. The service starts with no component installed.",
+ "prior": {
+  "user login": {
+   "inspect:database": {
+    "prefix_lp": -8.859723091125488,
+    "head_lp": -0.0010213851928710938,
+    "tail_lp": -0.10383272171020508,
+    "n_head": 3.0,
+    "n_tail": 17.0,
+    "truncated": 0.0,
+    "prior": -0.007129192352294922
+   },
+   "inspect:cache": {
+    "prefix_lp": -8.859723091125488,
+    "head_lp": -0.0010213851928710938,
+    "tail_lp": -14.114926815032959,
+    "n_head": 3.0,
+    "n_tail": 17.0,
+    "truncated": 0.0,
+    "prior": -0.8313111978418687
+   },
+   "inspect:message_queue": {
+    "prefix_lp": -8.859723091125488,
+    "head_lp": -0.0010213851928710938,
+    "tail_lp": -15.962388038635254,
+    "n_head": 3.0,
+    "n_tail": 18.0,
+    "truncated": 0.0,
+    "prior": -0.8878207206726074
+   },
+   "inspect:auth_service": {
+    "prefix_lp": -8.859723091125488,
+    "head_lp": -0.0010213851928710938,
+    "tail_lp": -5.542201519012451,
+    "n_head": 3.0,
+    "n_tail": 18.0,
+    "truncated": 0.0,
+    "prior": -0.3089214695824517
+   },
+   "inspect:tls_certificate": {
+    "prefix_lp": -8.859723091125488,
+    "head_lp": -0.0010213851928710938,
+    "tail_lp": -11.731497764587402,
+    "n_head": 3.0,
+    "n_tail": 18.0,
+    "truncated": 0.0,
+    "prior": -0.6527712610032823
+   },
+   "inspect:search_index": {
+    "prefix_lp": -8.859723091125488,
+    "head_lp": -0.0010213851928710938,
+    "tail_lp": -12.75726842880249,
+    "n_head": 3.0,
+    "n_tail": 18.0,
+    "truncated": 0.0,
+    "prior": -0.7097585201263428
+   },
+   "inspect:web_server": {
+    "prefix_lp": -8.859723091125488,
+    "head_lp": -0.0010213851928710938,
+    "tail_lp": -2.4552836418151855,
+    "n_head": 3.0,
+    "n_tail": 18.0,
+    "truncated": 0.0,
+    "prior": -0.1374260319603814
+   },
+   "inspect:object_storage": {
+    "prefix_lp": -8.859723091125488,
+    "head_lp": -0.0010213851928710938,
+    "tail_lp": -14.538125038146973,
+    "n_head": 3.0,
+    "n_tail": 18.0,
+    "truncated": 0.0,
+    "prior": -0.8086949984232584
+   },
+   "install:database:postgres": {
+    "prefix_lp": -8.85987663269043,
+    "head_lp": -11.228540897369385,
+    "tail_lp": -7.560123443603516,
+    "n_head": 3.0,
+    "n_tail": 29.0,
+    "truncated": 0.0,
+    "prior": -11.489234809217782
+   },
+   "install:database:mysql": {
+    "prefix_lp": -8.85987663269043,
+    "head_lp": -11.228540897369385,
+    "tail_lp": -5.545319557189941,
+    "n_head": 3.0,
+    "n_tail": 29.0,
+    "truncated": 0.0,
+    "prior": -11.419758813134555
+   },
+   "install:database:sqlite": {
+    "prefix_lp": -8.85987663269043,
+    "head_lp": -11.228540897369385,
+    "tail_lp": -1.4688687324523926,
+    "n_head": 3.0,
+    "n_tail": 29.0,
+    "truncated": 0.0,
+    "prior": -11.279191543316019
+   },
+   "install:cache:redis": {
+    "prefix_lp": -8.85987663269043,
+    "head_lp": -11.228540897369385,
+    "tail_lp": -14.66613483428955,
+    "n_head": 3.0,
+    "n_tail": 29.0,
+    "truncated": 0.0,
+    "prior": -11.73426968475868
+   },
+   "install:cache:memcached": {
+    "prefix_lp": -8.85987663269043,
+    "head_lp": -11.228540897369385,
+    "tail_lp": -18.052344799041748,
+    "n_head": 3.0,
+    "n_tail": 30.0,
+    "truncated": 0.0,
+    "prior": -11.83028572400411
+   },
+   "install:cache:in-memory": {
+    "prefix_lp": -8.85987663269043,
+    "head_lp": -11.228540897369385,
+    "tail_lp": -20.2215313911438,
+    "n_head": 3.0,
+    "n_tail": 30.0,
+    "truncated": 0.0,
+    "prior": -11.902591943740845
+   },
+   "install:message_queue:rabbitmq": {
+    "prefix_lp": -8.85987663269043,
+    "head_lp": -11.228540897369385,
+    "tail_lp": -15.20187520980835,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -11.718923968653526
+   },
+   "install:message_queue:kafka": {
+    "prefix_lp": -8.85987663269043,
+    "head_lp": -11.228540897369385,
+    "tail_lp": -19.883577823638916,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -11.869946633615802
+   },
+   "install:message_queue:nats": {
+    "prefix_lp": -8.85987663269043,
+    "head_lp": -11.228540897369385,
+    "tail_lp": -16.499292373657227,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -11.760776135229296
+   },
+   "install:auth_service:oauth": {
+    "prefix_lp": -8.85987663269043,
+    "head_lp": -11.228540897369385,
+    "tail_lp": -16.53863286972046,
+    "n_head": 3.0,
+    "n_tail": 30.0,
+    "truncated": 0.0,
+    "prior": -11.7798286596934
+   },
+   "install:auth_service:ldap": {
+    "prefix_lp": -8.85987663269043,
+    "head_lp": -11.228540897369385,
+    "tail_lp": -20.3024320602417,
+    "n_head": 3.0,
+    "n_tail": 30.0,
+    "truncated": 0.0,
+    "prior": -11.905288632710775
+   },
+   "install:auth_service:jwt": {
+    "prefix_lp": -8.85987663269043,
+    "head_lp": -11.228540897369385,
+    "tail_lp": -20.43912363052368,
+    "n_head": 3.0,
+    "n_tail": 30.0,
+    "truncated": 0.0,
+    "prior": -11.909845018386841
+   },
+   "install:tls_certificate:letsencrypt": {
+    "prefix_lp": -8.85987663269043,
+    "head_lp": -11.228540897369385,
+    "tail_lp": -21.32967519760132,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -11.916594936001685
+   },
+   "install:tls_certificate:self-signed": {
+    "prefix_lp": -8.85987663269043,
+    "head_lp": -11.228540897369385,
+    "tail_lp": -5.53749418258667,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -11.407169741968955
+   },
+   "install:tls_certificate:managed": {
+    "prefix_lp": -8.85987663269043,
+    "head_lp": -11.228540897369385,
+    "tail_lp": -20.962669372558594,
+    "n_head": 3.0,
+    "n_tail": 30.0,
+    "truncated": 0.0,
+    "prior": -11.927296543121338
+   },
+   "install:search_index:elasticsearch": {
+    "prefix_lp": -8.85987663269043,
+    "head_lp": -11.228540897369385,
+    "tail_lp": -19.689085960388184,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -11.863672702543198
+   },
+   "install:search_index:opensearch": {
+    "prefix_lp": -8.85987663269043,
+    "head_lp": -11.228540897369385,
+    "tail_lp": -20.435482025146484,
+    "n_head": 3.0,
+    "n_tail": 32.0,
+    "truncated": 0.0,
+    "prior": -11.867149710655212
+   },
+   "install:search_index:meilisearch": {
+    "prefix_lp": -8.85987663269043,
+    "head_lp": -11.228540897369385,
+    "tail_lp": -28.757859230041504,
+    "n_head": 3.0,
+    "n_tail": 32.0,
+    "truncated": 0.0,
+    "prior": -12.127223998308182
+   },
+   "install:web_server:nginx": {
+    "prefix_lp": -8.85987663269043,
+    "head_lp": -11.228540897369385,
+    "tail_lp": -13.528225898742676,
+    "n_head": 3.0,
+    "n_tail": 30.0,
+    "truncated": 0.0,
+    "prior": -11.679481760660808
+   },
+   "install:web_server:apache": {
+    "prefix_lp": -8.85987663269043,
+    "head_lp": -11.228540897369385,
+    "tail_lp": -18.002695083618164,
+    "n_head": 3.0,
+    "n_tail": 30.0,
+    "truncated": 0.0,
+    "prior": -11.828630733489991
+   },
+   "install:web_server:caddy": {
+    "prefix_lp": -8.85987663269043,
+    "head_lp": -11.228540897369385,
+    "tail_lp": -20.91390037536621,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -11.903182844961844
+   },
+   "install:object_storage:s3": {
+    "prefix_lp": -8.85987663269043,
+    "head_lp": -11.228540897369385,
+    "tail_lp": -21.18103790283203,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -11.911800184557515
+   },
+   "install:object_storage:minio": {
+    "prefix_lp": -8.85987663269043,
+    "head_lp": -11.228540897369385,
+    "tail_lp": -21.826157093048096,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -11.932610481016098
+   },
+   "install:object_storage:local-disk": {
+    "prefix_lp": -8.85987663269043,
+    "head_lp": -11.228540897369385,
+    "tail_lp": -27.617915630340576,
+    "n_head": 3.0,
+    "n_tail": 32.0,
+    "truncated": 0.0,
+    "prior": -12.091600760817528
+   }
+  },
+  "full-text search": {
+   "inspect:database": {
+    "prefix_lp": -5.811772346496582,
+    "head_lp": -0.0011105537414550781,
+    "tail_lp": -5.475374221801758,
+    "n_head": 3.0,
+    "n_tail": 17.0,
+    "truncated": 0.0,
+    "prior": -0.32319139031802907
+   },
+   "inspect:cache": {
+    "prefix_lp": -5.811772346496582,
+    "head_lp": -0.0011105537414550781,
+    "tail_lp": -8.700160503387451,
+    "n_head": 3.0,
+    "n_tail": 17.0,
+    "truncated": 0.0,
+    "prior": -0.5128847009995404
+   },
+   "inspect:message_queue": {
+    "prefix_lp": -5.811772346496582,
+    "head_lp": -0.0011105537414550781,
+    "tail_lp": -12.805112361907959,
+    "n_head": 3.0,
+    "n_tail": 18.0,
+    "truncated": 0.0,
+    "prior": -0.7125056849585639
+   },
+   "inspect:auth_service": {
+    "prefix_lp": -5.811772346496582,
+    "head_lp": -0.0011105537414550781,
+    "tail_lp": -14.053418636322021,
+    "n_head": 3.0,
+    "n_tail": 18.0,
+    "truncated": 0.0,
+    "prior": -0.781856033537123
+   },
+   "inspect:tls_certificate": {
+    "prefix_lp": -5.811772346496582,
+    "head_lp": -0.0011105537414550781,
+    "tail_lp": -12.191764831542969,
+    "n_head": 3.0,
+    "n_tail": 18.0,
+    "truncated": 0.0,
+    "prior": -0.6784308221605089
+   },
+   "inspect:search_index": {
+    "prefix_lp": -5.811772346496582,
+    "head_lp": -0.0011105537414550781,
+    "tail_lp": -0.01231241226196289,
+    "n_head": 3.0,
+    "n_tail": 18.0,
+    "truncated": 0.0,
+    "prior": -0.001794576644897461
+   },
+   "inspect:web_server": {
+    "prefix_lp": -5.811772346496582,
+    "head_lp": -0.0011105537414550781,
+    "tail_lp": -9.045409679412842,
+    "n_head": 3.0,
+    "n_tail": 18.0,
+    "truncated": 0.0,
+    "prior": -0.5036333137088351
+   },
+   "inspect:object_storage": {
+    "prefix_lp": -5.811772346496582,
+    "head_lp": -0.0011105537414550781,
+    "tail_lp": -13.203013896942139,
+    "n_head": 3.0,
+    "n_tail": 18.0,
+    "truncated": 0.0,
+    "prior": -0.7346113257937961
+   },
+   "install:database:postgres": {
+    "prefix_lp": -5.811885833740234,
+    "head_lp": -11.502691745758057,
+    "tail_lp": -13.304087162017822,
+    "n_head": 3.0,
+    "n_tail": 29.0,
+    "truncated": 0.0,
+    "prior": -11.961453372034534
+   },
+   "install:database:mysql": {
+    "prefix_lp": -5.811885833740234,
+    "head_lp": -11.502691745758057,
+    "tail_lp": -14.19996166229248,
+    "n_head": 3.0,
+    "n_tail": 29.0,
+    "truncated": 0.0,
+    "prior": -11.992345596181936
+   },
+   "install:database:sqlite": {
+    "prefix_lp": -5.811885833740234,
+    "head_lp": -11.502691745758057,
+    "tail_lp": -10.358291625976562,
+    "n_head": 3.0,
+    "n_tail": 29.0,
+    "truncated": 0.0,
+    "prior": -11.859874215619318
+   },
+   "install:cache:redis": {
+    "prefix_lp": -5.811885833740234,
+    "head_lp": -11.502691745758057,
+    "tail_lp": -14.012299537658691,
+    "n_head": 3.0,
+    "n_tail": 29.0,
+    "truncated": 0.0,
+    "prior": -11.985874488435943
+   },
+   "install:cache:memcached": {
+    "prefix_lp": -5.811885833740234,
+    "head_lp": -11.502691745758057,
+    "tail_lp": -14.708821296691895,
+    "n_head": 3.0,
+    "n_tail": 30.0,
+    "truncated": 0.0,
+    "prior": -11.99298578898112
+   },
+   "install:cache:in-memory": {
+    "prefix_lp": -5.811885833740234,
+    "head_lp": -11.502691745758057,
+    "tail_lp": -15.85504150390625,
+    "n_head": 3.0,
+    "n_tail": 30.0,
+    "truncated": 0.0,
+    "prior": -12.031193129221599
+   },
+   "install:message_queue:rabbitmq": {
+    "prefix_lp": -5.811885833740234,
+    "head_lp": -11.502691745758057,
+    "tail_lp": -11.257478713989258,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -11.865836220402871
+   },
+   "install:message_queue:kafka": {
+    "prefix_lp": -5.811885833740234,
+    "head_lp": -11.502691745758057,
+    "tail_lp": -13.682875156402588,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -11.94407481531943
+   },
+   "install:message_queue:nats": {
+    "prefix_lp": -5.811885833740234,
+    "head_lp": -11.502691745758057,
+    "tail_lp": -14.53495168685913,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -11.971561155011576
+   },
+   "install:auth_service:oauth": {
+    "prefix_lp": -5.811885833740234,
+    "head_lp": -11.502691745758057,
+    "tail_lp": -22.346814155578613,
+    "n_head": 3.0,
+    "n_tail": 30.0,
+    "truncated": 0.0,
+    "prior": -12.247585550944011
+   },
+   "install:auth_service:ldap": {
+    "prefix_lp": -5.811885833740234,
+    "head_lp": -11.502691745758057,
+    "tail_lp": -26.711812019348145,
+    "n_head": 3.0,
+    "n_tail": 30.0,
+    "truncated": 0.0,
+    "prior": -12.393085479736328
+   },
+   "install:auth_service:jwt": {
+    "prefix_lp": -5.811885833740234,
+    "head_lp": -11.502691745758057,
+    "tail_lp": -23.084285259246826,
+    "n_head": 3.0,
+    "n_tail": 30.0,
+    "truncated": 0.0,
+    "prior": -12.272167921066284
+   },
+   "install:tls_certificate:letsencrypt": {
+    "prefix_lp": -5.811885833740234,
+    "head_lp": -11.502691745758057,
+    "tail_lp": -25.257461071014404,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -12.317448554500457
+   },
+   "install:tls_certificate:self-signed": {
+    "prefix_lp": -5.811885833740234,
+    "head_lp": -11.502691745758057,
+    "tail_lp": -13.330737113952637,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -11.932715523627497
+   },
+   "install:tls_certificate:managed": {
+    "prefix_lp": -5.811885833740234,
+    "head_lp": -11.502691745758057,
+    "tail_lp": -25.2365140914917,
+    "n_head": 3.0,
+    "n_tail": 30.0,
+    "truncated": 0.0,
+    "prior": -12.343908882141113
+   },
+   "install:search_index:elasticsearch": {
+    "prefix_lp": -5.811885833740234,
+    "head_lp": -11.502691745758057,
+    "tail_lp": -7.117008686065674,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -11.732272671115014
+   },
+   "install:search_index:opensearch": {
+    "prefix_lp": -5.811885833740234,
+    "head_lp": -11.502691745758057,
+    "tail_lp": -13.287089347839355,
+    "n_head": 3.0,
+    "n_tail": 32.0,
+    "truncated": 0.0,
+    "prior": -11.917913287878036
+   },
+   "install:search_index:meilisearch": {
+    "prefix_lp": -5.811885833740234,
+    "head_lp": -11.502691745758057,
+    "tail_lp": -19.468761920928955,
+    "n_head": 3.0,
+    "n_tail": 32.0,
+    "truncated": 0.0,
+    "prior": -12.111090555787086
+   },
+   "install:web_server:nginx": {
+    "prefix_lp": -5.811885833740234,
+    "head_lp": -11.502691745758057,
+    "tail_lp": -13.090697765350342,
+    "n_head": 3.0,
+    "n_tail": 30.0,
+    "truncated": 0.0,
+    "prior": -11.939048337936402
+   },
+   "install:web_server:apache": {
+    "prefix_lp": -5.811885833740234,
+    "head_lp": -11.502691745758057,
+    "tail_lp": -16.5299015045166,
+    "n_head": 3.0,
+    "n_tail": 30.0,
+    "truncated": 0.0,
+    "prior": -12.053688462575277
+   },
+   "install:web_server:caddy": {
+    "prefix_lp": -5.811885833740234,
+    "head_lp": -11.502691745758057,
+    "tail_lp": -17.05772352218628,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -12.052940891635034
+   },
+   "install:object_storage:s3": {
+    "prefix_lp": -5.811885833740234,
+    "head_lp": -11.502691745758057,
+    "tail_lp": -17.007956504821777,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -12.051335503978114
+   },
+   "install:object_storage:minio": {
+    "prefix_lp": -5.811885833740234,
+    "head_lp": -11.502691745758057,
+    "tail_lp": -17.798361778259277,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -12.07683244828255
+   },
+   "install:object_storage:local-disk": {
+    "prefix_lp": -5.811885833740234,
+    "head_lp": -11.502691745758057,
+    "tail_lp": -21.719974517822266,
+    "n_head": 3.0,
+    "n_tail": 32.0,
+    "truncated": 0.0,
+    "prior": -12.181440949440002
+   }
+  },
+  "file uploads": {
+   "inspect:database": {
+    "prefix_lp": -10.650711059570312,
+    "head_lp": -0.0011186599731445312,
+    "tail_lp": -1.2441797256469727,
+    "n_head": 3.0,
+    "n_tail": 17.0,
+    "truncated": 0.0,
+    "prior": -0.07430570265826057
+   },
+   "inspect:cache": {
+    "prefix_lp": -10.650711059570312,
+    "head_lp": -0.0011186599731445312,
+    "tail_lp": -15.806299209594727,
+    "n_head": 3.0,
+    "n_tail": 17.0,
+    "truncated": 0.0,
+    "prior": -0.9309009664198932
+   },
+   "inspect:message_queue": {
+    "prefix_lp": -10.650711059570312,
+    "head_lp": -0.0011186599731445312,
+    "tail_lp": -17.10910987854004,
+    "n_head": 3.0,
+    "n_tail": 18.0,
+    "truncated": 0.0,
+    "prior": -0.95162476433648
+   },
+   "inspect:auth_service": {
+    "prefix_lp": -10.650711059570312,
+    "head_lp": -0.0011186599731445312,
+    "tail_lp": -11.671380043029785,
+    "n_head": 3.0,
+    "n_tail": 18.0,
+    "truncated": 0.0,
+    "prior": -0.6495286623636881
+   },
+   "inspect:tls_certificate": {
+    "prefix_lp": -10.650711059570312,
+    "head_lp": -0.0011186599731445312,
+    "tail_lp": -14.560754299163818,
+    "n_head": 3.0,
+    "n_tail": 18.0,
+    "truncated": 0.0,
+    "prior": -0.8100494543711344
+   },
+   "inspect:search_index": {
+    "prefix_lp": -10.650711059570312,
+    "head_lp": -0.0011186599731445312,
+    "tail_lp": -13.336454391479492,
+    "n_head": 3.0,
+    "n_tail": 18.0,
+    "truncated": 0.0,
+    "prior": -0.7420327928331163
+   },
+   "inspect:web_server": {
+    "prefix_lp": -10.650711059570312,
+    "head_lp": -0.0011186599731445312,
+    "tail_lp": -0.35037708282470703,
+    "n_head": 3.0,
+    "n_tail": 18.0,
+    "truncated": 0.0,
+    "prior": -0.020584053463406034
+   },
+   "inspect:object_storage": {
+    "prefix_lp": -10.650711059570312,
+    "head_lp": -0.0011186599731445312,
+    "tail_lp": -9.249085426330566,
+    "n_head": 3.0,
+    "n_tail": 18.0,
+    "truncated": 0.0,
+    "prior": -0.5149567392137315
+   },
+   "install:database:postgres": {
+    "prefix_lp": -10.650696754455566,
+    "head_lp": -10.79712200164795,
+    "tail_lp": -12.252256393432617,
+    "n_head": 3.0,
+    "n_tail": 29.0,
+    "truncated": 0.0,
+    "prior": -11.219613601421488
+   },
+   "install:database:mysql": {
+    "prefix_lp": -10.650696754455566,
+    "head_lp": -10.79712200164795,
+    "tail_lp": -10.853294849395752,
+    "n_head": 3.0,
+    "n_tail": 29.0,
+    "truncated": 0.0,
+    "prior": -11.171373548178837
+   },
+   "install:database:sqlite": {
+    "prefix_lp": -10.650696754455566,
+    "head_lp": -10.79712200164795,
+    "tail_lp": -5.29660701751709,
+    "n_head": 3.0,
+    "n_tail": 29.0,
+    "truncated": 0.0,
+    "prior": -10.979763622941642
+   },
+   "install:cache:redis": {
+    "prefix_lp": -10.650696754455566,
+    "head_lp": -10.79712200164795,
+    "tail_lp": -15.838486671447754,
+    "n_head": 3.0,
+    "n_tail": 29.0,
+    "truncated": 0.0,
+    "prior": -11.343276714456492
+   },
+   "install:cache:memcached": {
+    "prefix_lp": -10.650696754455566,
+    "head_lp": -10.79712200164795,
+    "tail_lp": -19.852983474731445,
+    "n_head": 3.0,
+    "n_tail": 30.0,
+    "truncated": 0.0,
+    "prior": -11.45888811747233
+   },
+   "install:cache:in-memory": {
+    "prefix_lp": -10.650696754455566,
+    "head_lp": -10.79712200164795,
+    "tail_lp": -19.10686731338501,
+    "n_head": 3.0,
+    "n_tail": 30.0,
+    "truncated": 0.0,
+    "prior": -11.434017578760782
+   },
+   "install:message_queue:rabbitmq": {
+    "prefix_lp": -10.650696754455566,
+    "head_lp": -10.79712200164795,
+    "tail_lp": -16.911314964294434,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -11.342648290818737
+   },
+   "install:message_queue:kafka": {
+    "prefix_lp": -10.650696754455566,
+    "head_lp": -10.79712200164795,
+    "tail_lp": -21.442874908447266,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -11.488827643855926
+   },
+   "install:message_queue:nats": {
+    "prefix_lp": -10.650696754455566,
+    "head_lp": -10.79712200164795,
+    "tail_lp": -19.924532413482666,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -11.439848853695777
+   },
+   "install:auth_service:oauth": {
+    "prefix_lp": -10.650696754455566,
+    "head_lp": -10.79712200164795,
+    "tail_lp": -22.039166927337646,
+    "n_head": 3.0,
+    "n_tail": 30.0,
+    "truncated": 0.0,
+    "prior": -11.53176089922587
+   },
+   "install:auth_service:ldap": {
+    "prefix_lp": -10.650696754455566,
+    "head_lp": -10.79712200164795,
+    "tail_lp": -26.81920051574707,
+    "n_head": 3.0,
+    "n_tail": 30.0,
+    "truncated": 0.0,
+    "prior": -11.691095352172852
+   },
+   "install:auth_service:jwt": {
+    "prefix_lp": -10.650696754455566,
+    "head_lp": -10.79712200164795,
+    "tail_lp": -24.3127498626709,
+    "n_head": 3.0,
+    "n_tail": 30.0,
+    "truncated": 0.0,
+    "prior": -11.607546997070312
+   },
+   "install:tls_certificate:letsencrypt": {
+    "prefix_lp": -10.650696754455566,
+    "head_lp": -10.79712200164795,
+    "tail_lp": -18.679059505462646,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -11.399672308275777
+   },
+   "install:tls_certificate:self-signed": {
+    "prefix_lp": -10.650696754455566,
+    "head_lp": -10.79712200164795,
+    "tail_lp": -3.7726144790649414,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -10.918819242908109
+   },
+   "install:tls_certificate:managed": {
+    "prefix_lp": -10.650696754455566,
+    "head_lp": -10.79712200164795,
+    "tail_lp": -19.815484046936035,
+    "n_head": 3.0,
+    "n_tail": 30.0,
+    "truncated": 0.0,
+    "prior": -11.457638136545818
+   },
+   "install:search_index:elasticsearch": {
+    "prefix_lp": -10.650696754455566,
+    "head_lp": -10.79712200164795,
+    "tail_lp": -21.398226737976074,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -11.487387380292338
+   },
+   "install:search_index:opensearch": {
+    "prefix_lp": -10.650696754455566,
+    "head_lp": -10.79712200164795,
+    "tail_lp": -21.822845935821533,
+    "n_head": 3.0,
+    "n_tail": 32.0,
+    "truncated": 0.0,
+    "prior": -11.479085937142372
+   },
+   "install:search_index:meilisearch": {
+    "prefix_lp": -10.650696754455566,
+    "head_lp": -10.79712200164795,
+    "tail_lp": -29.561781883239746,
+    "n_head": 3.0,
+    "n_tail": 32.0,
+    "truncated": 0.0,
+    "prior": -11.720927685499191
+   },
+   "install:web_server:nginx": {
+    "prefix_lp": -10.650696754455566,
+    "head_lp": -10.79712200164795,
+    "tail_lp": -13.127787590026855,
+    "n_head": 3.0,
+    "n_tail": 30.0,
+    "truncated": 0.0,
+    "prior": -11.234714921315511
+   },
+   "install:web_server:apache": {
+    "prefix_lp": -10.650696754455566,
+    "head_lp": -10.79712200164795,
+    "tail_lp": -17.333584308624268,
+    "n_head": 3.0,
+    "n_tail": 30.0,
+    "truncated": 0.0,
+    "prior": -11.374908145268758
+   },
+   "install:web_server:caddy": {
+    "prefix_lp": -10.650696754455566,
+    "head_lp": -10.79712200164795,
+    "tail_lp": -22.92527198791504,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -11.536646904483918
+   },
+   "install:object_storage:s3": {
+    "prefix_lp": -10.650696754455566,
+    "head_lp": -10.79712200164795,
+    "tail_lp": -14.536628723144531,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -11.26604550884616
+   },
+   "install:object_storage:minio": {
+    "prefix_lp": -10.650696754455566,
+    "head_lp": -10.79712200164795,
+    "tail_lp": -17.544038772583008,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -11.363058736247401
+   },
+   "install:object_storage:local-disk": {
+    "prefix_lp": -10.650696754455566,
+    "head_lp": -10.79712200164795,
+    "tail_lp": -21.481711864471436,
+    "n_head": 3.0,
+    "n_tail": 32.0,
+    "truncated": 0.0,
+    "prior": -11.468425497412682
+   }
+  },
+  "background jobs": {
+   "inspect:database": {
+    "prefix_lp": -10.930863380432129,
+    "head_lp": -0.000934600830078125,
+    "tail_lp": -0.009716033935546875,
+    "n_head": 3.0,
+    "n_tail": 17.0,
+    "truncated": 0.0,
+    "prior": -0.0015061322380514705
+   },
+   "inspect:cache": {
+    "prefix_lp": -10.930863380432129,
+    "head_lp": -0.000934600830078125,
+    "tail_lp": -12.958506107330322,
+    "n_head": 3.0,
+    "n_tail": 17.0,
+    "truncated": 0.0,
+    "prior": -0.7631996659671559
+   },
+   "inspect:message_queue": {
+    "prefix_lp": -10.930863380432129,
+    "head_lp": -0.000934600830078125,
+    "tail_lp": -11.32947587966919,
+    "n_head": 3.0,
+    "n_tail": 18.0,
+    "truncated": 0.0,
+    "prior": -0.6303499274783664
+   },
+   "inspect:auth_service": {
+    "prefix_lp": -10.930863380432129,
+    "head_lp": -0.000934600830078125,
+    "tail_lp": -8.268412590026855,
+    "n_head": 3.0,
+    "n_tail": 18.0,
+    "truncated": 0.0,
+    "prior": -0.4602908558315701
+   },
+   "inspect:tls_certificate": {
+    "prefix_lp": -10.930863380432129,
+    "head_lp": -0.000934600830078125,
+    "tail_lp": -14.743161678314209,
+    "n_head": 3.0,
+    "n_tail": 18.0,
+    "truncated": 0.0,
+    "prior": -0.8199991385142008
+   },
+   "inspect:search_index": {
+    "prefix_lp": -10.930863380432129,
+    "head_lp": -0.000934600830078125,
+    "tail_lp": -9.619985580444336,
+    "n_head": 3.0,
+    "n_tail": 18.0,
+    "truncated": 0.0,
+    "prior": -0.5353782441880968
+   },
+   "inspect:web_server": {
+    "prefix_lp": -10.930863380432129,
+    "head_lp": -0.000934600830078125,
+    "tail_lp": -6.545375347137451,
+    "n_head": 3.0,
+    "n_tail": 18.0,
+    "truncated": 0.0,
+    "prior": -0.3645665645599365
+   },
+   "inspect:object_storage": {
+    "prefix_lp": -10.930863380432129,
+    "head_lp": -0.000934600830078125,
+    "tail_lp": -10.852083206176758,
+    "n_head": 3.0,
+    "n_tail": 18.0,
+    "truncated": 0.0,
+    "prior": -0.6038281122843424
+   },
+   "install:database:postgres": {
+    "prefix_lp": -10.930862426757812,
+    "head_lp": -11.635595798492432,
+    "tail_lp": -5.6615471839904785,
+    "n_head": 3.0,
+    "n_tail": 29.0,
+    "truncated": 0.0,
+    "prior": -11.83082156345762
+   },
+   "install:database:mysql": {
+    "prefix_lp": -10.930862426757812,
+    "head_lp": -11.635595798492432,
+    "tail_lp": -6.251100540161133,
+    "n_head": 3.0,
+    "n_tail": 29.0,
+    "truncated": 0.0,
+    "prior": -11.85115098953247
+   },
+   "install:database:sqlite": {
+    "prefix_lp": -10.930862426757812,
+    "head_lp": -11.635595798492432,
+    "tail_lp": -0.36244678497314453,
+    "n_head": 3.0,
+    "n_tail": 29.0,
+    "truncated": 0.0,
+    "prior": -11.648093963491506
+   },
+   "install:cache:redis": {
+    "prefix_lp": -10.930862426757812,
+    "head_lp": -11.635595798492432,
+    "tail_lp": -15.468493461608887,
+    "n_head": 3.0,
+    "n_tail": 29.0,
+    "truncated": 0.0,
+    "prior": -12.168992124754807
+   },
+   "install:cache:memcached": {
+    "prefix_lp": -10.930862426757812,
+    "head_lp": -11.635595798492432,
+    "tail_lp": -16.498732089996338,
+    "n_head": 3.0,
+    "n_tail": 30.0,
+    "truncated": 0.0,
+    "prior": -12.185553534825642
+   },
+   "install:cache:in-memory": {
+    "prefix_lp": -10.930862426757812,
+    "head_lp": -11.635595798492432,
+    "tail_lp": -16.36485528945923,
+    "n_head": 3.0,
+    "n_tail": 30.0,
+    "truncated": 0.0,
+    "prior": -12.18109097480774
+   },
+   "install:message_queue:rabbitmq": {
+    "prefix_lp": -10.930862426757812,
+    "head_lp": -11.635595798492432,
+    "tail_lp": -8.0370192527771,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -11.894854484065887
+   },
+   "install:message_queue:kafka": {
+    "prefix_lp": -10.930862426757812,
+    "head_lp": -11.635595798492432,
+    "tail_lp": -17.594624519348145,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -12.20316433137463
+   },
+   "install:message_queue:nats": {
+    "prefix_lp": -10.930862426757812,
+    "head_lp": -11.635595798492432,
+    "tail_lp": -14.440399169921875,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -12.101415126554427
+   },
+   "install:auth_service:oauth": {
+    "prefix_lp": -10.930862426757812,
+    "head_lp": -11.635595798492432,
+    "tail_lp": -20.28175449371338,
+    "n_head": 3.0,
+    "n_tail": 30.0,
+    "truncated": 0.0,
+    "prior": -12.31165428161621
+   },
+   "install:auth_service:ldap": {
+    "prefix_lp": -10.930862426757812,
+    "head_lp": -11.635595798492432,
+    "tail_lp": -22.402459144592285,
+    "n_head": 3.0,
+    "n_tail": 30.0,
+    "truncated": 0.0,
+    "prior": -12.382344436645507
+   },
+   "install:auth_service:jwt": {
+    "prefix_lp": -10.930862426757812,
+    "head_lp": -11.635595798492432,
+    "tail_lp": -18.84070634841919,
+    "n_head": 3.0,
+    "n_tail": 30.0,
+    "truncated": 0.0,
+    "prior": -12.263619343439737
+   },
+   "install:tls_certificate:letsencrypt": {
+    "prefix_lp": -10.930862426757812,
+    "head_lp": -11.635595798492432,
+    "tail_lp": -20.339963912963867,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -12.291723666652556
+   },
+   "install:tls_certificate:self-signed": {
+    "prefix_lp": -10.930862426757812,
+    "head_lp": -11.635595798492432,
+    "tail_lp": -8.814550399780273,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -11.919936133969214
+   },
+   "install:tls_certificate:managed": {
+    "prefix_lp": -10.930862426757812,
+    "head_lp": -11.635595798492432,
+    "tail_lp": -24.369247436523438,
+    "n_head": 3.0,
+    "n_tail": 30.0,
+    "truncated": 0.0,
+    "prior": -12.447904046376546
+   },
+   "install:search_index:elasticsearch": {
+    "prefix_lp": -10.930862426757812,
+    "head_lp": -11.635595798492432,
+    "tail_lp": -12.129309177398682,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -12.026863836473034
+   },
+   "install:search_index:opensearch": {
+    "prefix_lp": -10.930862426757812,
+    "head_lp": -11.635595798492432,
+    "tail_lp": -13.254697799682617,
+    "n_head": 3.0,
+    "n_tail": 32.0,
+    "truncated": 0.0,
+    "prior": -12.049805104732513
+   },
+   "install:search_index:meilisearch": {
+    "prefix_lp": -10.930862426757812,
+    "head_lp": -11.635595798492432,
+    "tail_lp": -20.318961143493652,
+    "n_head": 3.0,
+    "n_tail": 32.0,
+    "truncated": 0.0,
+    "prior": -12.270563334226608
+   },
+   "install:web_server:nginx": {
+    "prefix_lp": -10.930862426757812,
+    "head_lp": -11.635595798492432,
+    "tail_lp": -11.203321933746338,
+    "n_head": 3.0,
+    "n_tail": 30.0,
+    "truncated": 0.0,
+    "prior": -12.009039862950642
+   },
+   "install:web_server:apache": {
+    "prefix_lp": -10.930862426757812,
+    "head_lp": -11.635595798492432,
+    "tail_lp": -16.33099603652954,
+    "n_head": 3.0,
+    "n_tail": 30.0,
+    "truncated": 0.0,
+    "prior": -12.179962333043417
+   },
+   "install:web_server:caddy": {
+    "prefix_lp": -10.930862426757812,
+    "head_lp": -11.635595798492432,
+    "tail_lp": -17.222777366638184,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -12.191169261932373
+   },
+   "install:object_storage:s3": {
+    "prefix_lp": -10.930862426757812,
+    "head_lp": -11.635595798492432,
+    "tail_lp": -15.932382106781006,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -12.149543608388592
+   },
+   "install:object_storage:minio": {
+    "prefix_lp": -10.930862426757812,
+    "head_lp": -11.635595798492432,
+    "tail_lp": -17.463205337524414,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -12.198925002928704
+   },
+   "install:object_storage:local-disk": {
+    "prefix_lp": -10.930862426757812,
+    "head_lp": -11.635595798492432,
+    "tail_lp": -22.086594581604004,
+    "n_head": 3.0,
+    "n_tail": 32.0,
+    "truncated": 0.0,
+    "prior": -12.325801879167557
+   }
+  },
+  "page caching": {
+   "inspect:database": {
+    "prefix_lp": -12.02258586883545,
+    "head_lp": -0.001220703125,
+    "tail_lp": -3.8549513816833496,
+    "n_head": 3.0,
+    "n_tail": 17.0,
+    "truncated": 0.0,
+    "prior": -0.2279825491063735
+   },
+   "inspect:cache": {
+    "prefix_lp": -12.02258586883545,
+    "head_lp": -0.001220703125,
+    "tail_lp": -4.911086082458496,
+    "n_head": 3.0,
+    "n_tail": 17.0,
+    "truncated": 0.0,
+    "prior": -0.29010811974020567
+   },
+   "inspect:message_queue": {
+    "prefix_lp": -12.02258586883545,
+    "head_lp": -0.001220703125,
+    "tail_lp": -16.512513160705566,
+    "n_head": 3.0,
+    "n_tail": 18.0,
+    "truncated": 0.0,
+    "prior": -0.9185825453864204
+   },
+   "inspect:auth_service": {
+    "prefix_lp": -12.02258586883545,
+    "head_lp": -0.001220703125,
+    "tail_lp": -12.599740028381348,
+    "n_head": 3.0,
+    "n_tail": 18.0,
+    "truncated": 0.0,
+    "prior": -0.701206260257297
+   },
+   "inspect:tls_certificate": {
+    "prefix_lp": -12.02258586883545,
+    "head_lp": -0.001220703125,
+    "tail_lp": -9.871601104736328,
+    "n_head": 3.0,
+    "n_tail": 18.0,
+    "truncated": 0.0,
+    "prior": -0.5496429867214627
+   },
+   "inspect:search_index": {
+    "prefix_lp": -12.02258586883545,
+    "head_lp": -0.001220703125,
+    "tail_lp": -8.661066055297852,
+    "n_head": 3.0,
+    "n_tail": 18.0,
+    "truncated": 0.0,
+    "prior": -0.4823910395304362
+   },
+   "inspect:web_server": {
+    "prefix_lp": -12.02258586883545,
+    "head_lp": -0.001220703125,
+    "tail_lp": -0.035678863525390625,
+    "n_head": 3.0,
+    "n_tail": 18.0,
+    "truncated": 0.0,
+    "prior": -0.0032028622097439235
+   },
+   "inspect:object_storage": {
+    "prefix_lp": -12.02258586883545,
+    "head_lp": -0.001220703125,
+    "tail_lp": -14.869728088378906,
+    "n_head": 3.0,
+    "n_tail": 18.0,
+    "truncated": 0.0,
+    "prior": -0.8273167080349393
+   },
+   "install:database:postgres": {
+    "prefix_lp": -12.022610664367676,
+    "head_lp": -10.44148874282837,
+    "tail_lp": -14.529109477996826,
+    "n_head": 3.0,
+    "n_tail": 29.0,
+    "truncated": 0.0,
+    "prior": -10.942492517931708
+   },
+   "install:database:mysql": {
+    "prefix_lp": -12.022610664367676,
+    "head_lp": -10.44148874282837,
+    "tail_lp": -15.155092716217041,
+    "n_head": 3.0,
+    "n_tail": 29.0,
+    "truncated": 0.0,
+    "prior": -10.964078146835853
+   },
+   "install:database:sqlite": {
+    "prefix_lp": -12.022610664367676,
+    "head_lp": -10.44148874282837,
+    "tail_lp": -8.048972606658936,
+    "n_head": 3.0,
+    "n_tail": 29.0,
+    "truncated": 0.0,
+    "prior": -10.719039522368332
+   },
+   "install:cache:redis": {
+    "prefix_lp": -12.022610664367676,
+    "head_lp": -10.44148874282837,
+    "tail_lp": -9.446993827819824,
+    "n_head": 3.0,
+    "n_tail": 29.0,
+    "truncated": 0.0,
+    "prior": -10.767247150684225
+   },
+   "install:cache:memcached": {
+    "prefix_lp": -12.022610664367676,
+    "head_lp": -10.44148874282837,
+    "tail_lp": -11.640772819519043,
+    "n_head": 3.0,
+    "n_tail": 30.0,
+    "truncated": 0.0,
+    "prior": -10.829514503479004
+   },
+   "install:cache:in-memory": {
+    "prefix_lp": -12.022610664367676,
+    "head_lp": -10.44148874282837,
+    "tail_lp": -17.023649215698242,
+    "n_head": 3.0,
+    "n_tail": 30.0,
+    "truncated": 0.0,
+    "prior": -11.008943716684977
+   },
+   "install:message_queue:rabbitmq": {
+    "prefix_lp": -12.022610664367676,
+    "head_lp": -10.44148874282837,
+    "tail_lp": -18.50526475906372,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -11.038432767314296
+   },
+   "install:message_queue:kafka": {
+    "prefix_lp": -12.022610664367676,
+    "head_lp": -10.44148874282837,
+    "tail_lp": -20.595887184143066,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -11.105872200381372
+   },
+   "install:message_queue:nats": {
+    "prefix_lp": -12.022610664367676,
+    "head_lp": -10.44148874282837,
+    "tail_lp": -18.523090839385986,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -11.0390078021634
+   },
+   "install:auth_service:oauth": {
+    "prefix_lp": -12.022610664367676,
+    "head_lp": -10.44148874282837,
+    "tail_lp": -28.256614208221436,
+    "n_head": 3.0,
+    "n_tail": 30.0,
+    "truncated": 0.0,
+    "prior": -11.383375883102417
+   },
+   "install:auth_service:ldap": {
+    "prefix_lp": -12.022610664367676,
+    "head_lp": -10.44148874282837,
+    "tail_lp": -33.25757884979248,
+    "n_head": 3.0,
+    "n_tail": 30.0,
+    "truncated": 0.0,
+    "prior": -11.550074704488118
+   },
+   "install:auth_service:jwt": {
+    "prefix_lp": -12.022610664367676,
+    "head_lp": -10.44148874282837,
+    "tail_lp": -32.12590169906616,
+    "n_head": 3.0,
+    "n_tail": 30.0,
+    "truncated": 0.0,
+    "prior": -11.512352132797242
+   },
+   "install:tls_certificate:letsencrypt": {
+    "prefix_lp": -12.022610664367676,
+    "head_lp": -10.44148874282837,
+    "tail_lp": -22.58083200454712,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -11.169902678458921
+   },
+   "install:tls_certificate:self-signed": {
+    "prefix_lp": -12.022610664367676,
+    "head_lp": -10.44148874282837,
+    "tail_lp": -14.315371990203857,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -10.903274936060752
+   },
+   "install:tls_certificate:managed": {
+    "prefix_lp": -12.022610664367676,
+    "head_lp": -10.44148874282837,
+    "tail_lp": -24.701666831970215,
+    "n_head": 3.0,
+    "n_tail": 30.0,
+    "truncated": 0.0,
+    "prior": -11.264877637227377
+   },
+   "install:search_index:elasticsearch": {
+    "prefix_lp": -12.022610664367676,
+    "head_lp": -10.44148874282837,
+    "tail_lp": -14.069546222686768,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -10.895345072592459
+   },
+   "install:search_index:opensearch": {
+    "prefix_lp": -12.022610664367676,
+    "head_lp": -10.44148874282837,
+    "tail_lp": -17.014578819274902,
+    "n_head": 3.0,
+    "n_tail": 32.0,
+    "truncated": 0.0,
+    "prior": -10.97319433093071
+   },
+   "install:search_index:meilisearch": {
+    "prefix_lp": -12.022610664367676,
+    "head_lp": -10.44148874282837,
+    "tail_lp": -24.22160768508911,
+    "n_head": 3.0,
+    "n_tail": 32.0,
+    "truncated": 0.0,
+    "prior": -11.198413982987404
+   },
+   "install:web_server:nginx": {
+    "prefix_lp": -12.022610664367676,
+    "head_lp": -10.44148874282837,
+    "tail_lp": -12.1333909034729,
+    "n_head": 3.0,
+    "n_tail": 30.0,
+    "truncated": 0.0,
+    "prior": -10.845935106277466
+   },
+   "install:web_server:apache": {
+    "prefix_lp": -12.022610664367676,
+    "head_lp": -10.44148874282837,
+    "tail_lp": -16.812979698181152,
+    "n_head": 3.0,
+    "n_tail": 30.0,
+    "truncated": 0.0,
+    "prior": -11.001921399434407
+   },
+   "install:web_server:caddy": {
+    "prefix_lp": -12.022610664367676,
+    "head_lp": -10.44148874282837,
+    "tail_lp": -15.480714797973633,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -10.940866639537196
+   },
+   "install:object_storage:s3": {
+    "prefix_lp": -12.022610664367676,
+    "head_lp": -10.44148874282837,
+    "tail_lp": -26.015342235565186,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -11.280693331072408
+   },
+   "install:object_storage:minio": {
+    "prefix_lp": -12.022610664367676,
+    "head_lp": -10.44148874282837,
+    "tail_lp": -21.94620943069458,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -11.149430982528195
+   },
+   "install:object_storage:local-disk": {
+    "prefix_lp": -12.022610664367676,
+    "head_lp": -10.44148874282837,
+    "tail_lp": -23.055830001831055,
+    "n_head": 3.0,
+    "n_tail": 32.0,
+    "truncated": 0.0,
+    "prior": -11.16198343038559
+   }
+  },
+  "https access": {
+   "inspect:database": {
+    "prefix_lp": -8.537955284118652,
+    "head_lp": -0.0008821487426757812,
+    "tail_lp": -2.1725025177001953,
+    "n_head": 3.0,
+    "n_tail": 17.0,
+    "truncated": 0.0,
+    "prior": -0.1286764144897461
+   },
+   "inspect:cache": {
+    "prefix_lp": -8.537955284118652,
+    "head_lp": -0.0008821487426757812,
+    "tail_lp": -11.818264484405518,
+    "n_head": 3.0,
+    "n_tail": 17.0,
+    "truncated": 0.0,
+    "prior": -0.696074177237118
+   },
+   "inspect:message_queue": {
+    "prefix_lp": -8.537955284118652,
+    "head_lp": -0.0008821487426757812,
+    "tail_lp": -16.279985427856445,
+    "n_head": 3.0,
+    "n_tail": 18.0,
+    "truncated": 0.0,
+    "prior": -0.9053257836235894
+   },
+   "inspect:auth_service": {
+    "prefix_lp": -8.537955284118652,
+    "head_lp": -0.0008821487426757812,
+    "tail_lp": -6.971229553222656,
+    "n_head": 3.0,
+    "n_tail": 18.0,
+    "truncated": 0.0,
+    "prior": -0.3881726794772678
+   },
+   "inspect:tls_certificate": {
+    "prefix_lp": -8.537955284118652,
+    "head_lp": -0.0008821487426757812,
+    "tail_lp": -0.27350807189941406,
+    "n_head": 3.0,
+    "n_tail": 18.0,
+    "truncated": 0.0,
+    "prior": -0.016077041625976562
+   },
+   "inspect:search_index": {
+    "prefix_lp": -8.537955284118652,
+    "head_lp": -0.0008821487426757812,
+    "tail_lp": -13.73557424545288,
+    "n_head": 3.0,
+    "n_tail": 18.0,
+    "truncated": 0.0,
+    "prior": -0.7639696068233914
+   },
+   "inspect:web_server": {
+    "prefix_lp": -8.537955284118652,
+    "head_lp": -0.0008821487426757812,
+    "tail_lp": -2.1409974098205566,
+    "n_head": 3.0,
+    "n_tail": 18.0,
+    "truncated": 0.0,
+    "prior": -0.11982644928826226
+   },
+   "inspect:object_storage": {
+    "prefix_lp": -8.537955284118652,
+    "head_lp": -0.0008821487426757812,
+    "tail_lp": -12.596873760223389,
+    "n_head": 3.0,
+    "n_tail": 18.0,
+    "truncated": 0.0,
+    "prior": -0.7007084687550863
+   },
+   "install:database:postgres": {
+    "prefix_lp": -8.537856101989746,
+    "head_lp": -11.771697998046875,
+    "tail_lp": -11.688924312591553,
+    "n_head": 3.0,
+    "n_tail": 29.0,
+    "truncated": 0.0,
+    "prior": -12.17476435365348
+   },
+   "install:database:mysql": {
+    "prefix_lp": -8.537856101989746,
+    "head_lp": -11.771697998046875,
+    "tail_lp": -11.593806743621826,
+    "n_head": 3.0,
+    "n_tail": 29.0,
+    "truncated": 0.0,
+    "prior": -12.17148443748211
+   },
+   "install:database:sqlite": {
+    "prefix_lp": -8.537856101989746,
+    "head_lp": -11.771697998046875,
+    "tail_lp": -6.3756937980651855,
+    "n_head": 3.0,
+    "n_tail": 29.0,
+    "truncated": 0.0,
+    "prior": -11.991549508324985
+   },
+   "install:cache:redis": {
+    "prefix_lp": -8.537856101989746,
+    "head_lp": -11.771697998046875,
+    "tail_lp": -12.955874919891357,
+    "n_head": 3.0,
+    "n_tail": 29.0,
+    "truncated": 0.0,
+    "prior": -12.218452305629336
+   },
+   "install:cache:memcached": {
+    "prefix_lp": -8.537856101989746,
+    "head_lp": -11.771697998046875,
+    "tail_lp": -15.436009407043457,
+    "n_head": 3.0,
+    "n_tail": 30.0,
+    "truncated": 0.0,
+    "prior": -12.286231644948323
+   },
+   "install:cache:in-memory": {
+    "prefix_lp": -8.537856101989746,
+    "head_lp": -11.771697998046875,
+    "tail_lp": -17.90542984008789,
+    "n_head": 3.0,
+    "n_tail": 30.0,
+    "truncated": 0.0,
+    "prior": -12.368545659383138
+   },
+   "install:message_queue:rabbitmq": {
+    "prefix_lp": -8.537856101989746,
+    "head_lp": -11.771697998046875,
+    "tail_lp": -13.995739459991455,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -12.223173464498212
+   },
+   "install:message_queue:kafka": {
+    "prefix_lp": -8.537856101989746,
+    "head_lp": -11.771697998046875,
+    "tail_lp": -18.744856357574463,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -12.376370783775084
+   },
+   "install:message_queue:nats": {
+    "prefix_lp": -8.537856101989746,
+    "head_lp": -11.771697998046875,
+    "tail_lp": -17.5054931640625,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -12.336391325919859
+   },
+   "install:auth_service:oauth": {
+    "prefix_lp": -8.537856101989746,
+    "head_lp": -11.771697998046875,
+    "tail_lp": -13.12195348739624,
+    "n_head": 3.0,
+    "n_tail": 30.0,
+    "truncated": 0.0,
+    "prior": -12.20909644762675
+   },
+   "install:auth_service:ldap": {
+    "prefix_lp": -8.537856101989746,
+    "head_lp": -11.771697998046875,
+    "tail_lp": -19.542855262756348,
+    "n_head": 3.0,
+    "n_tail": 30.0,
+    "truncated": 0.0,
+    "prior": -12.42312650680542
+   },
+   "install:auth_service:jwt": {
+    "prefix_lp": -8.537856101989746,
+    "head_lp": -11.771697998046875,
+    "tail_lp": -18.998672008514404,
+    "n_head": 3.0,
+    "n_tail": 30.0,
+    "truncated": 0.0,
+    "prior": -12.404987064997355
+   },
+   "install:tls_certificate:letsencrypt": {
+    "prefix_lp": -8.537856101989746,
+    "head_lp": -11.771697998046875,
+    "tail_lp": -13.039497375488281,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -12.192326945643272
+   },
+   "install:tls_certificate:self-signed": {
+    "prefix_lp": -8.537856101989746,
+    "head_lp": -11.771697998046875,
+    "tail_lp": -0.03558683395385742,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -11.772845960432484
+   },
+   "install:tls_certificate:managed": {
+    "prefix_lp": -8.537856101989746,
+    "head_lp": -11.771697998046875,
+    "tail_lp": -19.176475524902344,
+    "n_head": 3.0,
+    "n_tail": 30.0,
+    "truncated": 0.0,
+    "prior": -12.410913848876953
+   },
+   "install:search_index:elasticsearch": {
+    "prefix_lp": -8.537856101989746,
+    "head_lp": -11.771697998046875,
+    "tail_lp": -20.38054084777832,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -12.42913479958811
+   },
+   "install:search_index:opensearch": {
+    "prefix_lp": -8.537856101989746,
+    "head_lp": -11.771697998046875,
+    "tail_lp": -19.995773315429688,
+    "n_head": 3.0,
+    "n_tail": 32.0,
+    "truncated": 0.0,
+    "prior": -12.396565914154053
+   },
+   "install:search_index:meilisearch": {
+    "prefix_lp": -8.537856101989746,
+    "head_lp": -11.771697998046875,
+    "tail_lp": -30.533239364624023,
+    "n_head": 3.0,
+    "n_tail": 32.0,
+    "truncated": 0.0,
+    "prior": -12.725861728191376
+   },
+   "install:web_server:nginx": {
+    "prefix_lp": -8.537856101989746,
+    "head_lp": -11.771697998046875,
+    "tail_lp": -6.597304344177246,
+    "n_head": 3.0,
+    "n_tail": 30.0,
+    "truncated": 0.0,
+    "prior": -11.991608142852783
+   },
+   "install:web_server:apache": {
+    "prefix_lp": -8.537856101989746,
+    "head_lp": -11.771697998046875,
+    "tail_lp": -12.34558916091919,
+    "n_head": 3.0,
+    "n_tail": 30.0,
+    "truncated": 0.0,
+    "prior": -12.183217636744182
+   },
+   "install:web_server:caddy": {
+    "prefix_lp": -8.537856101989746,
+    "head_lp": -11.771697998046875,
+    "tail_lp": -15.835976600646973,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -12.282535952906455
+   },
+   "install:object_storage:s3": {
+    "prefix_lp": -8.537856101989746,
+    "head_lp": -11.771697998046875,
+    "tail_lp": -17.126376152038574,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -12.32416174488683
+   },
+   "install:object_storage:minio": {
+    "prefix_lp": -8.537856101989746,
+    "head_lp": -11.771697998046875,
+    "tail_lp": -20.147498607635498,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -12.421617307970601
+   },
+   "install:object_storage:local-disk": {
+    "prefix_lp": -8.537856101989746,
+    "head_lp": -11.771697998046875,
+    "tail_lp": -24.2582368850708,
+    "n_head": 3.0,
+    "n_tail": 32.0,
+    "truncated": 0.0,
+    "prior": -12.529767900705338
+   }
+  },
+  "public website": {
+   "inspect:database": {
+    "prefix_lp": -11.522723197937012,
+    "head_lp": -0.0013051033020019531,
+    "tail_lp": -4.752702713012695,
+    "n_head": 3.0,
+    "n_tail": 17.0,
+    "truncated": 0.0,
+    "prior": -0.28087585112627816
+   },
+   "inspect:cache": {
+    "prefix_lp": -11.522723197937012,
+    "head_lp": -0.0013051033020019531,
+    "tail_lp": -14.316620826721191,
+    "n_head": 3.0,
+    "n_tail": 17.0,
+    "truncated": 0.0,
+    "prior": -0.8434592695797191
+   },
+   "inspect:message_queue": {
+    "prefix_lp": -11.522723197937012,
+    "head_lp": -0.0013051033020019531,
+    "tail_lp": -16.670557975769043,
+    "n_head": 3.0,
+    "n_tail": 18.0,
+    "truncated": 0.0,
+    "prior": -0.9274472130669488
+   },
+   "inspect:auth_service": {
+    "prefix_lp": -11.522723197937012,
+    "head_lp": -0.0013051033020019531,
+    "tail_lp": -11.569874286651611,
+    "n_head": 3.0,
+    "n_tail": 18.0,
+    "truncated": 0.0,
+    "prior": -0.6440758970048692
+   },
+   "inspect:tls_certificate": {
+    "prefix_lp": -11.522723197937012,
+    "head_lp": -0.0013051033020019531,
+    "tail_lp": -15.865062236785889,
+    "n_head": 3.0,
+    "n_tail": 18.0,
+    "truncated": 0.0,
+    "prior": -0.8826974497901069
+   },
+   "inspect:search_index": {
+    "prefix_lp": -11.522723197937012,
+    "head_lp": -0.0013051033020019531,
+    "tail_lp": -11.90372610092163,
+    "n_head": 3.0,
+    "n_tail": 18.0,
+    "truncated": 0.0,
+    "prior": -0.6626232200198703
+   },
+   "inspect:web_server": {
+    "prefix_lp": -11.522723197937012,
+    "head_lp": -0.0013051033020019531,
+    "tail_lp": -0.019634723663330078,
+    "n_head": 3.0,
+    "n_tail": 18.0,
+    "truncated": 0.0,
+    "prior": -0.0023959212832980687
+   },
+   "inspect:object_storage": {
+    "prefix_lp": -11.522723197937012,
+    "head_lp": -0.0013051033020019531,
+    "tail_lp": -13.121474742889404,
+    "n_head": 3.0,
+    "n_tail": 18.0,
+    "truncated": 0.0,
+    "prior": -0.7302759223514133
+   },
+   "install:database:postgres": {
+    "prefix_lp": -11.522790908813477,
+    "head_lp": -11.775883674621582,
+    "tail_lp": -12.724297523498535,
+    "n_head": 3.0,
+    "n_tail": 29.0,
+    "truncated": 0.0,
+    "prior": -12.214652554742221
+   },
+   "install:database:mysql": {
+    "prefix_lp": -11.522790908813477,
+    "head_lp": -11.775883674621582,
+    "tail_lp": -13.093782424926758,
+    "n_head": 3.0,
+    "n_tail": 29.0,
+    "truncated": 0.0,
+    "prior": -12.22739341341216
+   },
+   "install:database:sqlite": {
+    "prefix_lp": -11.522790908813477,
+    "head_lp": -11.775883674621582,
+    "tail_lp": -8.635909080505371,
+    "n_head": 3.0,
+    "n_tail": 29.0,
+    "truncated": 0.0,
+    "prior": -12.073673642914871
+   },
+   "install:cache:redis": {
+    "prefix_lp": -11.522790908813477,
+    "head_lp": -11.775883674621582,
+    "tail_lp": -15.766139507293701,
+    "n_head": 3.0,
+    "n_tail": 29.0,
+    "truncated": 0.0,
+    "prior": -12.31954365763171
+   },
+   "install:cache:memcached": {
+    "prefix_lp": -11.522790908813477,
+    "head_lp": -11.775883674621582,
+    "tail_lp": -17.45960569381714,
+    "n_head": 3.0,
+    "n_tail": 30.0,
+    "truncated": 0.0,
+    "prior": -12.357870531082153
+   },
+   "install:cache:in-memory": {
+    "prefix_lp": -11.522790908813477,
+    "head_lp": -11.775883674621582,
+    "tail_lp": -16.86626625061035,
+    "n_head": 3.0,
+    "n_tail": 30.0,
+    "truncated": 0.0,
+    "prior": -12.338092549641926
+   },
+   "install:message_queue:rabbitmq": {
+    "prefix_lp": -11.522790908813477,
+    "head_lp": -11.775883674621582,
+    "tail_lp": -18.363096714019775,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -12.368241633138348
+   },
+   "install:message_queue:kafka": {
+    "prefix_lp": -11.522790908813477,
+    "head_lp": -11.775883674621582,
+    "tail_lp": -21.608181953430176,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -12.472921802151587
+   },
+   "install:message_queue:nats": {
+    "prefix_lp": -11.522790908813477,
+    "head_lp": -11.775883674621582,
+    "tail_lp": -17.866709232330322,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -12.352229133729011
+   },
+   "install:auth_service:oauth": {
+    "prefix_lp": -11.522790908813477,
+    "head_lp": -11.775883674621582,
+    "tail_lp": -18.935152053833008,
+    "n_head": 3.0,
+    "n_tail": 30.0,
+    "truncated": 0.0,
+    "prior": -12.407055409749349
+   },
+   "install:auth_service:ldap": {
+    "prefix_lp": -11.522790908813477,
+    "head_lp": -11.775883674621582,
+    "tail_lp": -24.107718467712402,
+    "n_head": 3.0,
+    "n_tail": 30.0,
+    "truncated": 0.0,
+    "prior": -12.579474290211996
+   },
+   "install:auth_service:jwt": {
+    "prefix_lp": -11.522790908813477,
+    "head_lp": -11.775883674621582,
+    "tail_lp": -20.716789722442627,
+    "n_head": 3.0,
+    "n_tail": 30.0,
+    "truncated": 0.0,
+    "prior": -12.466443332036336
+   },
+   "install:tls_certificate:letsencrypt": {
+    "prefix_lp": -11.522790908813477,
+    "head_lp": -11.775883674621582,
+    "tail_lp": -17.571614265441895,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -12.34270994124874
+   },
+   "install:tls_certificate:self-signed": {
+    "prefix_lp": -11.522790908813477,
+    "head_lp": -11.775883674621582,
+    "tail_lp": -6.607765197753906,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -11.98903739067816
+   },
+   "install:tls_certificate:managed": {
+    "prefix_lp": -11.522790908813477,
+    "head_lp": -11.775883674621582,
+    "tail_lp": -20.503464698791504,
+    "n_head": 3.0,
+    "n_tail": 30.0,
+    "truncated": 0.0,
+    "prior": -12.459332497914632
+   },
+   "install:search_index:elasticsearch": {
+    "prefix_lp": -11.522790908813477,
+    "head_lp": -11.775883674621582,
+    "tail_lp": -16.58349370956421,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -12.310835084607524
+   },
+   "install:search_index:opensearch": {
+    "prefix_lp": -11.522790908813477,
+    "head_lp": -11.775883674621582,
+    "tail_lp": -17.992177963256836,
+    "n_head": 3.0,
+    "n_tail": 32.0,
+    "truncated": 0.0,
+    "prior": -12.338139235973358
+   },
+   "install:search_index:meilisearch": {
+    "prefix_lp": -11.522790908813477,
+    "head_lp": -11.775883674621582,
+    "tail_lp": -27.495211124420166,
+    "n_head": 3.0,
+    "n_tail": 32.0,
+    "truncated": 0.0,
+    "prior": -12.635109022259712
+   },
+   "install:web_server:nginx": {
+    "prefix_lp": -11.522790908813477,
+    "head_lp": -11.775883674621582,
+    "tail_lp": -7.087181091308594,
+    "n_head": 3.0,
+    "n_tail": 30.0,
+    "truncated": 0.0,
+    "prior": -12.012123044331869
+   },
+   "install:web_server:apache": {
+    "prefix_lp": -11.522790908813477,
+    "head_lp": -11.775883674621582,
+    "tail_lp": -13.929330348968506,
+    "n_head": 3.0,
+    "n_tail": 30.0,
+    "truncated": 0.0,
+    "prior": -12.240194686253865
+   },
+   "install:web_server:caddy": {
+    "prefix_lp": -11.522790908813477,
+    "head_lp": -11.775883674621582,
+    "tail_lp": -20.86454677581787,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -12.448933570615708
+   },
+   "install:object_storage:s3": {
+    "prefix_lp": -11.522790908813477,
+    "head_lp": -11.775883674621582,
+    "tail_lp": -16.149081707000732,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -12.29682179420225
+   },
+   "install:object_storage:minio": {
+    "prefix_lp": -11.522790908813477,
+    "head_lp": -11.775883674621582,
+    "tail_lp": -19.48587703704834,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -12.404460353236045
+   },
+   "install:object_storage:local-disk": {
+    "prefix_lp": -11.522790908813477,
+    "head_lp": -11.775883674621582,
+    "tail_lp": -21.911349296569824,
+    "n_head": 3.0,
+    "n_tail": 32.0,
+    "truncated": 0.0,
+    "prior": -12.460613340139389
+   }
+  },
+  "order history": {
+   "inspect:database": {
+    "prefix_lp": -10.324070930480957,
+    "head_lp": -0.0012378692626953125,
+    "tail_lp": -0.08400774002075195,
+    "n_head": 3.0,
+    "n_tail": 17.0,
+    "truncated": 0.0,
+    "prior": -0.006179501028621898
+   },
+   "inspect:cache": {
+    "prefix_lp": -10.324070930480957,
+    "head_lp": -0.0012378692626953125,
+    "tail_lp": -17.213812351226807,
+    "n_head": 3.0,
+    "n_tail": 17.0,
+    "truncated": 0.0,
+    "prior": -1.013815066393684
+   },
+   "inspect:message_queue": {
+    "prefix_lp": -10.324070930480957,
+    "head_lp": -0.0012378692626953125,
+    "tail_lp": -15.83675241470337,
+    "n_head": 3.0,
+    "n_tail": 18.0,
+    "truncated": 0.0,
+    "prior": -0.881057447857327
+   },
+   "inspect:auth_service": {
+    "prefix_lp": -10.324070930480957,
+    "head_lp": -0.0012378692626953125,
+    "tail_lp": -17.57340908050537,
+    "n_head": 3.0,
+    "n_tail": 18.0,
+    "truncated": 0.0,
+    "prior": -0.9775383737352159
+   },
+   "inspect:tls_certificate": {
+    "prefix_lp": -10.324070930480957,
+    "head_lp": -0.0012378692626953125,
+    "tail_lp": -20.51065158843994,
+    "n_head": 3.0,
+    "n_tail": 18.0,
+    "truncated": 0.0,
+    "prior": -1.1407185130649142
+   },
+   "inspect:search_index": {
+    "prefix_lp": -10.324070930480957,
+    "head_lp": -0.0012378692626953125,
+    "tail_lp": -8.304742336273193,
+    "n_head": 3.0,
+    "n_tail": 18.0,
+    "truncated": 0.0,
+    "prior": -0.46261244350009495
+   },
+   "inspect:web_server": {
+    "prefix_lp": -10.324070930480957,
+    "head_lp": -0.0012378692626953125,
+    "tail_lp": -2.625997543334961,
+    "n_head": 3.0,
+    "n_tail": 18.0,
+    "truncated": 0.0,
+    "prior": -0.14712662167019314
+   },
+   "inspect:object_storage": {
+    "prefix_lp": -10.324070930480957,
+    "head_lp": -0.0012378692626953125,
+    "tail_lp": -12.144497871398926,
+    "n_head": 3.0,
+    "n_tail": 18.0,
+    "truncated": 0.0,
+    "prior": -0.6759321954515245
+   },
+   "install:database:postgres": {
+    "prefix_lp": -10.323970794677734,
+    "head_lp": -11.97963809967041,
+    "tail_lp": -6.971055507659912,
+    "n_head": 3.0,
+    "n_tail": 29.0,
+    "truncated": 0.0,
+    "prior": -12.220019324072476
+   },
+   "install:database:mysql": {
+    "prefix_lp": -10.323970794677734,
+    "head_lp": -11.97963809967041,
+    "tail_lp": -5.222810745239258,
+    "n_head": 3.0,
+    "n_tail": 29.0,
+    "truncated": 0.0,
+    "prior": -12.15973502192004
+   },
+   "install:database:sqlite": {
+    "prefix_lp": -10.323970794677734,
+    "head_lp": -11.97963809967041,
+    "tail_lp": -1.131030559539795,
+    "n_head": 3.0,
+    "n_tail": 29.0,
+    "truncated": 0.0,
+    "prior": -12.018639153447644
+   },
+   "install:cache:redis": {
+    "prefix_lp": -10.323970794677734,
+    "head_lp": -11.97963809967041,
+    "tail_lp": -15.47896146774292,
+    "n_head": 3.0,
+    "n_tail": 29.0,
+    "truncated": 0.0,
+    "prior": -12.513395391661545
+   },
+   "install:cache:memcached": {
+    "prefix_lp": -10.323970794677734,
+    "head_lp": -11.97963809967041,
+    "tail_lp": -17.493272304534912,
+    "n_head": 3.0,
+    "n_tail": 30.0,
+    "truncated": 0.0,
+    "prior": -12.56274717648824
+   },
+   "install:cache:in-memory": {
+    "prefix_lp": -10.323970794677734,
+    "head_lp": -11.97963809967041,
+    "tail_lp": -17.216576099395752,
+    "n_head": 3.0,
+    "n_tail": 30.0,
+    "truncated": 0.0,
+    "prior": -12.553523969650268
+   },
+   "install:message_queue:rabbitmq": {
+    "prefix_lp": -10.323970794677734,
+    "head_lp": -11.97963809967041,
+    "tail_lp": -15.573163032531738,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -12.481998197494015
+   },
+   "install:message_queue:kafka": {
+    "prefix_lp": -10.323970794677734,
+    "head_lp": -11.97963809967041,
+    "tail_lp": -20.37304973602295,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -12.636833252445344
+   },
+   "install:message_queue:nats": {
+    "prefix_lp": -10.323970794677734,
+    "head_lp": -11.97963809967041,
+    "tail_lp": -17.65091609954834,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -12.549022489978421
+   },
+   "install:auth_service:oauth": {
+    "prefix_lp": -10.323970794677734,
+    "head_lp": -11.97963809967041,
+    "tail_lp": -22.524953842163086,
+    "n_head": 3.0,
+    "n_tail": 30.0,
+    "truncated": 0.0,
+    "prior": -12.730469894409179
+   },
+   "install:auth_service:ldap": {
+    "prefix_lp": -10.323970794677734,
+    "head_lp": -11.97963809967041,
+    "tail_lp": -26.11220407485962,
+    "n_head": 3.0,
+    "n_tail": 30.0,
+    "truncated": 0.0,
+    "prior": -12.850044902165731
+   },
+   "install:auth_service:jwt": {
+    "prefix_lp": -10.323970794677734,
+    "head_lp": -11.97963809967041,
+    "tail_lp": -22.91538429260254,
+    "n_head": 3.0,
+    "n_tail": 30.0,
+    "truncated": 0.0,
+    "prior": -12.74348424275716
+   },
+   "install:tls_certificate:letsencrypt": {
+    "prefix_lp": -10.323970794677734,
+    "head_lp": -11.97963809967041,
+    "tail_lp": -18.649407863616943,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -12.58123190172257
+   },
+   "install:tls_certificate:self-signed": {
+    "prefix_lp": -10.323970794677734,
+    "head_lp": -11.97963809967041,
+    "tail_lp": -6.788525104522705,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -12.198622780461465
+   },
+   "install:tls_certificate:managed": {
+    "prefix_lp": -10.323970794677734,
+    "head_lp": -11.97963809967041,
+    "tail_lp": -21.554076194763184,
+    "n_head": 3.0,
+    "n_tail": 30.0,
+    "truncated": 0.0,
+    "prior": -12.698107306162516
+   },
+   "install:search_index:elasticsearch": {
+    "prefix_lp": -10.323970794677734,
+    "head_lp": -11.97963809967041,
+    "tail_lp": -14.943904876708984,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -12.461699547306184
+   },
+   "install:search_index:opensearch": {
+    "prefix_lp": -10.323970794677734,
+    "head_lp": -11.97963809967041,
+    "tail_lp": -14.36729383468628,
+    "n_head": 3.0,
+    "n_tail": 32.0,
+    "truncated": 0.0,
+    "prior": -12.428616032004356
+   },
+   "install:search_index:meilisearch": {
+    "prefix_lp": -10.323970794677734,
+    "head_lp": -11.97963809967041,
+    "tail_lp": -23.976012706756592,
+    "n_head": 3.0,
+    "n_tail": 32.0,
+    "truncated": 0.0,
+    "prior": -12.728888496756554
+   },
+   "install:web_server:nginx": {
+    "prefix_lp": -10.323970794677734,
+    "head_lp": -11.97963809967041,
+    "tail_lp": -10.22626543045044,
+    "n_head": 3.0,
+    "n_tail": 30.0,
+    "truncated": 0.0,
+    "prior": -12.320513614018758
+   },
+   "install:web_server:apache": {
+    "prefix_lp": -10.323970794677734,
+    "head_lp": -11.97963809967041,
+    "tail_lp": -15.405915260314941,
+    "n_head": 3.0,
+    "n_tail": 30.0,
+    "truncated": 0.0,
+    "prior": -12.493168608347576
+   },
+   "install:web_server:caddy": {
+    "prefix_lp": -10.323970794677734,
+    "head_lp": -11.97963809967041,
+    "tail_lp": -18.73214101791382,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -12.5839007131515
+   },
+   "install:object_storage:s3": {
+    "prefix_lp": -10.323970794677734,
+    "head_lp": -11.97963809967041,
+    "tail_lp": -17.103544235229492,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -12.53136533306491
+   },
+   "install:object_storage:minio": {
+    "prefix_lp": -10.323970794677734,
+    "head_lp": -11.97963809967041,
+    "tail_lp": -19.38169813156128,
+    "n_head": 3.0,
+    "n_tail": 31.0,
+    "truncated": 0.0,
+    "prior": -12.604854168430451
+   },
+   "install:object_storage:local-disk": {
+    "prefix_lp": -10.323970794677734,
+    "head_lp": -11.97963809967041,
+    "tail_lp": -23.532143592834473,
+    "n_head": 3.0,
+    "n_tail": 32.0,
+    "truncated": 0.0,
+    "prior": -12.715017586946487
+   }
+  }
+ }
+}

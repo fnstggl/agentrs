@@ -107,6 +107,22 @@ so that CAM's lifetime continues on the adaptive task in a relaunched run (`disc
 added when it ends). Its records, learner stores, `init/source.json` and `init/store` are here; its checkpoint is not
 (superseded by the relaunched run's final checkpoint; `UNBACKED.md`). 4.4 MB, no LFS.
 
+### Added 2026-11-29 ~22:15 UTC: LC's learning-cycle weights and records, XA's records (`experiments/cam_live/{lc,xa}`, `experiments/scratchpad/lc`)
+
+| Path (under `experiments/cam_live/lc/`) | What | New LFS |
+|---|---|---|
+| `v2/p1/L/w0`, `v2/p1/L/w1`, `v2/p1/L/w2` `/weights_final.pt` | LC's full mechanism L (n-step goal-conditioned value, hindsight goals, latent transition + VICReg, core and heads trained) after its 8-objective ServiceLab lifetime in worlds 0-2, version 2 of the main runs: the transfer sources | 0.70 GB |
+| `main_gpu/p1/L/w0`, `main_gpu/p1/L/w1` `/weights_final.pt` | the same arm in the first main runs (GPU), worlds 0-1 | 0.46 GB |
+| `v2/p3/E/w0/weights_final.pt` | transfer arm E (trained network + trained heads, in-run learning) on world 0's held-out features | 0.23 GB |
+| `emb/emb_cache.pt`, `emb2/emb_cache.pt`, `emb*/prior.json` | Ornith-1.5-9B embeddings of every ServiceLab text and Ornith's prior over each objective's action set (the one GPU job, `scripts/lc_embed.py`); with the code they reproduce every LC run | 0.03 GB |
+| everything else under `lc/` | every arm's and world's `decisions.jsonl`, `summary.json`, `run.log`, the job lists, batch / chain logs, reports and probes (`cmp/` holds relative links to the compared runs) | (git) |
+
+The selection is LC's own keep-list, in its priority order. `experiments/cam_live/xa/`: XA's datasets and records (`data`,
+`ds`, `ws_ornith/XAo_s0` records and `XAo_s0.json`, logs). Its checkpoints are not included (`UNBACKED.md`); its findings are
+in `docs/XA.md` and `docs/evidence` on `feat/cam-live`. `experiments/scratchpad/lc/`: LC's scratch records (smoke and
+pre-flight runs) without their weights. Load an LC weights file with LC's harness (`scripts/lc_cycle.py`, `docs/LC.md`
+§3: the transfer arms load a world's final L weights).
+
 ## Not included, and why
 
 The complete list, with paths, sizes and how to regenerate each item, is `UNBACKED.md`. In short:
