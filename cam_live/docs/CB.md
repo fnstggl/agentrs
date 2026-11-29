@@ -661,7 +661,9 @@ the part page was never reached).
 Paired arm-A runs (the model writes every action itself; no CAM selection or learning), identical tools,
 objectives and information (`eval/frozen.py`; decision-0 inputs hash compared by `pair-check --inputs-only`), one
 sample per attempt, reasoning 512 tokens when on, answer 384 tokens; MECH:7 / CU / SW:rle / WEBFACT:0 8 decisions,
-PLANDOC 12. Table: `docs/evidence/CB/bb/live_table.md` (`bb_live_table.py`).
+PLANDOC 12. F4C = Qwen3-4B in CAM's format without reasoning (CAM's arm A today), F4N = Qwen3-4B in its native
+tool-call format with its thinking (the control that separates format from capability), ORN = Ornith-1.5-9B in its
+native format with its reasoning. `docs/evidence/CB/bb/live_table.md`:
 
 | arm | objective | achieved | verified_value | decisions | executable_rate | identical_repeats | refusals_ignored | distinct_operations | notes_written | seconds_per_decision | web pages / links / searches | oom | invalid |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -670,16 +672,29 @@ PLANDOC 12. Table: `docs/evidence/CB/bb/live_table.md` (`bb_live_table.py`).
 | F4C | SW:rle | False | 0.88 | 8 | 1.00 | 3 | 0 | 3 | 0 | 7.60 |  | 0 |  |
 | F4C | WEBFACT:0 | False | 0.00 | 8 | 0.50 | 2 | 0 | 4 | 0 | 13.00 | 2 / 0 / 0 | 0 |  |
 | F4C | PLANDOC:staging | False | 0.00 | 12 | 1.00 | 6 | 0 | 2 | 11 | 11.15 | 0 / 0 / 0 | 0 |  |
+| F4N | MECH:7 | False | 0.00 | 8 | 1.00 | 0 | 0 | 2 | 0 | 24.71 |  | 0 |  |
+| F4N | CU:record_item | False | 3.00 | 8 | 0.12 | 1 | 0 | 3 | 0 | 25.13 |  | 0 |  |
+| F4N | SW:rle | False | 0.18 | 1 | 1.00 | 0 | 0 | 1 | 0 | 106.90 |  | 0 |  |
+| F4N | WEBFACT:0 | False | 0.00 | 8 | 0.25 | 0 | 0 | 4 | 0 | 24.52 | 2 / 0 / 0 | 0 |  |
+| F4N | PLANDOC:staging | False | 0.00 | 12 | 0.58 | 0 | 0 | 7 | 5 | 26.84 | 0 / 0 / 0 | 0 |  |
 | ORN | MECH:7 | False | 0.00 | 8 | 1.00 | 0 | 0 | 1 | 0 | 20.78 |  | 0 |  |
 | ORN | CU:record_item | False | 3.00 | 5 | 0.80 | 0 | 0 | 3 | 0 | 17.97 |  | 0 |  |
 | ORN | SW:rle | True | 1.00 | 1 | 1.00 | 0 | 0 | 1 | 0 | 47.47 |  | 0 |  |
 | ORN | WEBFACT:0 | True | 1.00 | 7 | 0.86 | 0 | 0 | 4 | 0 | 13.97 | 4 / 1 / 1 | 0 |  |
 | ORN | PLANDOC:staging | False | 0.00 | 0 |  | 0 | 0 | 0 | 0 | 106.03 | 0 / 0 / 0 | 0 |  |
 
-Arms F4N (Qwen3-4B, native tool-call format + its thinking: the control that separates format from capability) and NBN (Nanbeige4.2-3B, native + thinking) are running; their rows are added to live_table.md when they finish. Ornith's PLANDOC objective recorded no decision (2 decisions without any valid action, 3 attempts each, then the step cap): being diagnosed (ORNP: the same objective with the generator's raw output recorded).
+* The native format removes the repetition for the same model (F4N: 0 identical repeats on all five objectives;
+  F4C: 2-6), but Qwen3-4B still fails the tasks: it invents identifiers for optional arguments (`"session":
+  "default", "tab": "default"` - "no such tab"; 7 of 8 CU actions, every WEBFACT fill / click after reaching the
+  Search page) and its SW objective ended after one 0.18 solution with no valid next action. Ornith leaves such
+  arguments out and completes WEBFACT (navigate, Search, type the part name, follow the result, write the number)
+  and SW (1 decision). Ornith's PLANDOC produced no valid action (2 decisions x 3 attempts): diagnosis queued with
+  the generator's raw output recorded (ORNP).
+* Speed with the cache on: Qwen3-4B CAM format 8-13 s, Qwen3-4B native + thinking ~25 s, Ornith 14-21 s per
+  decision. Ornith's checkpoint config disables the cache (`"use_cache": false`): without forcing it, 48 s instead
+  of 3.6 s for 64 tokens.
 
-
-### 10.6 Where the failure comes from (verdict so far)
+### 10.6 Where the failure comes from
 * **Action-generation interface: first-order.** With the same information, Qwen3-4B in its native tool-call format
   proposes no placeholder arguments and no repeats of its own executed actions offline (CAM format: 0.17 / 0.15 of
   actions) at the same cost per decision; in CAM's JSON-lines format the compact argument lists (`"name":
@@ -689,17 +704,16 @@ Arms F4N (Qwen3-4B, native tool-call format + its thinking: the control that sep
   the observation, and the text of the page the agent is on is never shown (the WEBFACT fact sits in that text);
   removing noise alone changed little offline. `agent.proposer_page_text_chars` and `proposer_digest_exclude` exist
   (off), not yet measured live.
-* **Backbone capability: matters, not alone.** Same family, same CAM format: the 8B removes repeats and
+* **Backbone capability: decisive for completing tasks.** The F4N control settles it: in its own native format with
+  thinking, Qwen3-4B stops repeating but completes nothing (it invents identifiers for optional arguments), while
+  Ornith-1.5-9B with the same tools, information and budgets completes WEBFACT (research: search, follow, synthesise,
+  record) and SW (software) and makes no identical repeats. Same family offline: the 8B removes repeats and
   placeholders and is the only generator that searched (but tries unauthorized URLs 0.25); the 1.7B writes fewer
-  valid actions. Live, Ornith-1.5-9B (native tool calls, its own reasoning,
-  the same budgets) achieved SW:rle in 1 decision and WEBFACT in 7 (navigate, Search, type the part name, follow the
-  result, write the number), made 0 identical repeats on every objective and measured MECH on a systematic grid,
-  where Qwen3-4B in CAM's format achieved nothing and repeated 2-6 times per objective. Whether that is the model or
-  the native format is decided by the Qwen3-4B native + thinking control (F4N); Nanbeige (NBN) follows.
+  valid actions.
 * **Surrounding architecture:** CAM's selection follows the backbone prior and CAM's learned residual still has
   weight 0 (CB / G4); the decision quality is bounded by what the generator proposes (LA's workstream).
 
-### 10.7 Integrating Ornith into the full CAM architecture (proposal, not built; behind `backbone.*`, Qwen3-4B stays the default)
+### 10.7 Ornith in the full CAM architecture (built behind `backbone.loader`, df3fd260; Qwen3-4B stays the default)
 
 | | Qwen3-4B (now) | Ornith-1.5-9B | Nanbeige4.2-3B |
 |---|---|---|---|
@@ -711,10 +725,21 @@ Arms F4N (Qwen3-4B, native tool-call format + its thinking: the control that sep
 | LoRA rank 32 | q_proj, v_proj x 36: 11.80 M | (a) q_proj, v_proj on the 8 attention layers: 4.46 M; (b) + in_proj_qkv on the 24 DeltaNet layers: 13.90 M (recommended: the DeltaNet layers carry 3/4 of the depth) | q_proj, v_proj x 22: 9.37 M |
 | latent bridge | 4.92 M | 7.28 M | 5.70 M |
 | experiential core (50m preset, sem_rank 384) | 50.95 M | ~52.7 M (the semantic projection grows by 1.77 M) | ~51.5 M |
-| trainable total (+ reward 0.95 M, heads 6.34 M) | 74.96 M | ~81.2 M with (b), ~71.8 M with (a) | ~74 M |
-| GPU memory, full CAM | 11-13 GB measured | ~24 GB estimated: 18.7 GB measured at peak in frozen generation + LoRA / bridge / core with Adam ~1.5 GB + adapter-training activations with checkpointing ~3 GB; its KV is small (8 attention layers x 4 KV heads x 256 = 32 KB per token vs 144 KB for Qwen3-4B) | ~13 GB |
+| trainable total (+ reward 0.95 M, heads 6.34 M) | 74.96 M | **81,182,455 measured** with (b): experiential 52,723,245, LoRA 13,893,632 (40 modules), bridge 7,276,672, reward 949,121, heads 6,339,785 | ~74 M |
+| GPU memory, full CAM | 11-13 GB measured | measured (complete agent): 17.9 GB after build, peaks 18.3 GB (4-sample generation, 16-candidate prior), 18.8 GB (one adapter step of 4 sequences); ~20-22 GB planned for learner batches of 16; KV small (8 attention layers x 4 KV heads x 256 = 32 KB per token vs 144 KB for Qwen3-4B) | ~13 GB |
 | speed (arm A, 1 sample, 512 + 384 token budgets) | 8-13 s (CAM format, no reasoning) | 14-21 s measured with the cache; CAM's loop adds 4 samples, prior scoring of 16 candidates and learning: ~40-80 s estimated | - |
 | software | shared venv | `.venv_ornith` (fla kernels); the cache must be forced on (`use_cache=True`: its config disables it) | `.venv_nanbeige` (transformers 4.57.6): CAM itself runs on 5.x, so Nanbeige would need its code ported |
+
+Measured at full size before any learning run (`docs/evidence/CB/scripts/ornith_cam_check.py`, Ornith venv,
+`docs/evidence/CB/bb/ornith_cam_check.json`): taps on layers 15 / 23 / 31 (all full attention), tap calibration
+recomputed (cal_sd mean 0.84, min 0.077), 32 embeddings 0.29 s, 4 x 128 generated tokens 5.7 s, the prior over 16
+candidates 12.0 s (the DeltaNet prefix state copied per candidate), one adapter step 58.7 s (first call; includes
+Triton compilation of the fla backward kernels - to be re-timed in the first learning run). Context-sensitivity
+probe on Ornith's taps (`nn/context_probe.py --scale real` with the qwen3_5 overrides; text cue, 120 items, lag 8,
+600 steps, lr 1e-4; `docs/evidence/CB/bb/probe_ornith.json`): held-out NLL **-0.58** against the cue-free floor 1.83,
+belief sensitivity to the cue 0.0071 -> **1.21**, attention on the cue 1.4x uniform, policy TV 0.004, 220 s - the cue
+is learned; the Qwen3-4B reference under the same protocol (PS section 7.1, text cue, F1, 600 steps) is NLL 1.08 and
+sensitivity 0.0047 -> 1.47. CAM's core can use Ornith's semantic taps for context-dependent predictions.
 
 Interfaces. Candidates: the native tool calls map onto CAM's action schema through `cam_live/native_format.py` and
 the strict parser (implemented; `agent.proposer_format=native`), the schema walker and grounded candidates stay as
@@ -732,4 +757,8 @@ projection and tap calibration. A defensible partial migration of the rest of th
 Ornith's taps (12288) to Qwen3-4B's (7680) by least squares on the texts of CAM's own experience store (both
 backbones embed the same texts), put it in front of the old semantic projection, accept it only if held-out
 reconstruction error is small and the migrated core's prediction loss on replayed records is no worse than a fresh
-core's after the same number of steps; otherwise start the core fresh. Experience records (text) are re-embedded.
+core's after the same number of steps; otherwise start the core fresh. Experience records (text) are re-embedded. EU's heads (consequence
+head, readout, horizon) take d_model and carry no d_sem dimension; the experienced checkpoints (ckpt_00000094-96)
+carry Qwen3-4B's sem_proj (7680 -> 384 -> 768), so on Ornith the projection changes shape and the readout's
+content-channel similarity is retrained on Ornith embeddings; CAM's stores are re-embedded with Ornith as part of
+the migration.

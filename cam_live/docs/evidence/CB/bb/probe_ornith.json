@@ -1,0 +1,119 @@
+{
+ "args": {
+  "scale": "real",
+  "lags": "8",
+  "n_items": 120,
+  "steps": 600,
+  "lr": "1e-4",
+  "channel": "text",
+  "time_limit_s": 0.0,
+  "seeds": "0",
+  "out": "/workspace/camlive/runs/cam_live/cb/bb/probe_ornith.json",
+  "threads": 4,
+  "gpu_lock": true,
+  "set": [
+   "backbone.name=ornith-ai/Ornith-1.5-9B",
+   "backbone.revision=489cb97981b8654bcfcf30ce1f94ed1b62e07b53",
+   "backbone.loader=qwen3_5",
+   "backbone.lora_targets=[\"q_proj\",\"v_proj\"]",
+   "backbone.lora_targets_linear=[\"in_proj_qkv\"]"
+  ],
+  "readout": "",
+  "core_lr_scale": 1.0,
+  "exp_lr_scale": 1.0,
+  "train_semantic_projection": false,
+  "freeze": ""
+ },
+ "results": [
+  {
+   "scale": "real",
+   "seed": 0,
+   "lag": 8,
+   "n_items": 120,
+   "steps": 600,
+   "lr": 0.0001,
+   "channel": "text",
+   "batch": 16,
+   "cue_free_floor_nll": 1.8308833827714743,
+   "nll_curve": [
+    [
+     0,
+     2.1053809821605682
+    ],
+    [
+     50,
+     1.9205308258533478
+    ],
+    [
+     100,
+     1.826038420200348
+    ],
+    [
+     150,
+     1.1526504158973694
+    ],
+    [
+     200,
+     0.2345828376710415
+    ],
+    [
+     250,
+     2.49861341714859
+    ],
+    [
+     300,
+     -0.4304706007242203
+    ],
+    [
+     350,
+     -0.2024777140468359
+    ],
+    [
+     400,
+     -0.2885633744299412
+    ],
+    [
+     450,
+     -0.12556329974904656
+    ],
+    [
+     500,
+     -0.44074109196662903
+    ],
+    [
+     550,
+     -0.09977494832128286
+    ],
+    [
+     600,
+     -0.5805495083332062
+    ]
+   ],
+   "final_nll": -0.5805495083332062,
+   "best_nll": -0.5805495083332062,
+   "uses_cue": true,
+   "sensitivity_before": {
+    "rel_belief_change_median": 0.007104276213794947,
+    "grad_cue_over_newest_median": 0.01877460442483425,
+    "attention_on_cue_mean": 0.008326184169466918,
+    "uniform_attention": 0.008333333333333333,
+    "policy_tv_median": 9.009242057800293e-05
+   },
+   "sensitivity_after": {
+    "rel_belief_change_median": 1.2124558687210083,
+    "grad_cue_over_newest_median": 0.022917266935110092,
+    "attention_on_cue_mean": 0.01151329400211883,
+    "uniform_attention": 0.008333333333333333,
+    "policy_tv_median": 0.00399298220872879
+   },
+   "seconds": 219.5299756526947,
+   "max_context": 256,
+   "d_model": 768,
+   "readout": "",
+   "frozen": [],
+   "core_lr_scale": 1.0,
+   "exp_lr_scale": 1.0,
+   "semantic_projection_frozen": true
+  }
+ ]
+}

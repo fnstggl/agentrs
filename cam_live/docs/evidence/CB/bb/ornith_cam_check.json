@@ -1,0 +1,105 @@
+{
+ "overrides": [
+  "backbone.name=ornith-ai/Ornith-1.5-9B",
+  "backbone.revision=489cb97981b8654bcfcf30ce1f94ed1b62e07b53",
+  "backbone.loader=qwen3_5",
+  "backbone.lora_targets=[\"q_proj\",\"v_proj\"]",
+  "backbone.lora_targets_linear=[\"in_proj_qkv\"]",
+  "nn.max_prompt_tokens=16384",
+  "agent.proposer_format=native"
+ ],
+ "python": "/workspace/camlive/.venv_ornith/bin/python",
+ "build_s": 16.0,
+ "mem_after_build_gb": 17.91,
+ "count_parameters": {
+  "frozen": 9409813744,
+  "experiential": 52723245,
+  "adapters": 21170304,
+  "adapters_lora": 13893632,
+  "adapters_bridge": 7276672,
+  "reward": 949121,
+  "heads_total": 6339785,
+  "total_persistent_trainable": 81182455,
+  "backbone_pretrained": true,
+  "fast_state_numbers_per_kind": 16512
+ },
+ "requires_grad_per_group": {
+  "backbone_frozen": 0,
+  "semantic_adapters": 21170304,
+  "experiential": 52723245,
+  "reward": 949121,
+  "heads": 6339785
+ },
+ "backbone_info": {
+  "name": "ornith-ai/Ornith-1.5-9B",
+  "revision": "489cb97981b8654bcfcf30ce1f94ed1b62e07b53",
+  "pretrained": true,
+  "hidden": 4096,
+  "n_layers": 32,
+  "vocab": 248320,
+  "d_sem": 12288,
+  "tap_layer_ids": [
+   15,
+   23,
+   31
+  ],
+  "max_text_tokens": 384,
+  "max_prompt_tokens": 16384,
+  "lora": {
+   "rank": 32,
+   "alpha": 32.0,
+   "targets": [
+    "q_proj",
+    "v_proj"
+   ],
+   "layers": "all",
+   "modules": 40
+  },
+  "bridge": {
+   "tokens": 8,
+   "dim": 128,
+   "layer_ids": [
+    0,
+    6,
+    12,
+    19,
+    25,
+    31
+   ]
+  },
+  "dtype": "bfloat16",
+  "loader": "qwen3_5",
+  "layer_types": {
+   "full_attention": 8,
+   "linear_attention": 24
+  },
+  "tap_layer_types": [
+   "full_attention",
+   "full_attention",
+   "full_attention"
+  ],
+  "lora_targets_linear": [
+   "in_proj_qkv"
+  ]
+ },
+ "tap_calibration": {
+  "cal_sd_mean": 0.8449044227600098,
+  "cal_sd_min": 0.07661217451095581,
+  "cal_mu_abs_mean": 0.5182998180389404
+ },
+ "embed_32_s": 0.29,
+ "embed_offdiag_cos_mean": 0.9669486284255981,
+ "generate_4x128_s": 5.66,
+ "peak_generate_gb": 18.26,
+ "generate_sample": "I'll start by exploring the site structure. The page shows a link to \"Plumbing\" which seems relevant for finding pipe parts like an \"elbow joint 22 mm\". Let me click on it.\n\nAction: click link \"Plumbing\"",
+ "prior_16_s": 11.96,
+ "peak_prior_gb": 18.33,
+ "prior_head_lp_first3": [
+  -22.694,
+  -22.694,
+  -22.694
+ ],
+ "adapter_step_4_s": 58.67,
+ "peak_adapter_step_gb": 18.84,
+ "adapter_params_with_grad": 21170304
+}
