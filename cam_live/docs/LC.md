@@ -325,3 +325,24 @@ is not what limits ServiceLab within 8 objectives; the anti-collapse / transitio
 in b (probe 0.85 -> 0.52 / 0.67); hindsight (b) supplies the goal value's targets, but the value's goal conditioning
 stays weak (v3); prioritised replay is not the main reason for that (LnoP ranks 0.545). The transfer swap still shows knowledge in the trained network: Ec (trained network, fresh heads)
 +0.057 [0.010, 0.115] over fresh (4 worlds).
+
+## 10. Reproduce, resume, paths
+
+* Inputs: `runs/cam_live/lc/emb2/emb_cache.pt` + `prior.json` (made by `scripts/lc_embed.py` in one GPU-lock hold;
+  `--base` / `--prior-from` merge an earlier cache). Everything else is CPU / small-GPU work from a frozen
+  `git archive` of an LC commit (`runs/cam_live/lc/code_<sha>/`, the one each run used is in its summary.json).
+* One lifetime: `PYTHONPATH=<code>/src python <code>/scripts/lc_cycle.py run --arm L --world 0 --objectives train2
+  --config <code>/configs/lc_cycle2.yaml --out DIR [--device cuda] [--init W --init-groups exp,heads]`.
+  Many: `scripts/lc_gpu_batch.py CODE JOBS... --slots 3 --hold-s 720 --yield-s 60` (GPU, under the lock; jobs stop
+  at an objective boundary with their complete state in DIR/state.pt and resume in the next hold) or
+  `scripts/lc_batch.sh CODE JOBS P THREADS` (CPU). Both skip finished runs, so re-running a job list resumes it.
+* Reports: `scripts/lc_report.py ROOT --pairs X:Y,...` (per-world means, cluster bootstrap, sign-flip p),
+  `scripts/lc_probe.py ROOT ARM...` (belief probes). `runs/cam_live/lc/report_cmp.sh` builds the v1-v4 comparison
+  from the symlinks in `runs/cam_live/lc/cmp/`.
+* Runs: `main_gpu/` (v1: p1 lifetimes on GPU, p3 transfer on CPU), `v2/` (p1, p2 ablations, p3 transfer / swap, p4
+  other mechanics), `v3/`, `v4/`; `dev/` and `main/` are superseded development / interrupted runs (records only).
+  Weights to keep (priority order): `runs/cam_live/lc/KEEP.txt`.
+* Tests: `tests/predict/test_lc.py` (TD targets against the definition, terminal / truncation, hindsight goals only
+  from verified future outcomes, realised returns, the authority gate under two nulls and with signal, selection,
+  anti-collapse terms, EMA target, candidate attention, and that ServiceLab's hidden mechanics reach the learner only
+  through what was observed).
