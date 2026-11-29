@@ -1,0 +1,6 @@
+#!/bin/bash
+cd /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/G4/core/repro
+R=/workspace/camlive/runs/cam_live/live/discord-100-planning-20261128T223555Z
+export CAM_LIVE_GPU_LOCK=/workspace/agentrs/runs/cam_unified/gpu_heavy.lock HF_HUB_OFFLINE=1 HF_HOME=/workspace/.hf_home PYTHONPATH=/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/G4/core/cam_live/src OMP_NUM_THREADS=4 CAM_LIVE_HOME=/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/G4/core/home
+/workspace/camlive/.venv/bin/python bridge_control.py --config /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/G4/core/cam_live/configs/cam_live.yaml --checkpoint /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/G4/core/ckcopy/ckpt_00000093 --learner-dir $R/learner --objective-from $R/decisions.jsonl --g3act-dir /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/G4/core/cam_live/docs/verification/repro/g3act --home /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/G4/core/home --out out/bridge_control_attempt4.json --bridge-records 10 > out/bridge_control_attempt4.log 2>&1
+echo "exit $?" >> out/bridge_control_attempt4.log

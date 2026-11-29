@@ -1,0 +1,1111 @@
+===== NA-01 docs/status/A.json
+{
+ "state": "implemented",
+ "files": [
+  "src/cam_live/nn/backbone.py",
+  "src/cam_live/nn/model.py",
+  "src/cam_live/nn/gpu.py"
+ ],
+ "integration_points": [
+  "cam_live.nn.model.build_model",
+  "cam_live.nn.model.CamLiveModel.embed_texts",
+  "cam_live.nn.model.CamLiveModel.generate",
+  "cam_live.nn.model.CamLiveModel.generation_logprob",
+  "cam_live.nn.backbone.SemanticBackbone"
+ ],
+ "tests": [
+  "tests/nn/test_gpu_qwen.py::test_parameter_counts_of_the_real_configuration",
+  "tests/nn/test_gpu_qwen.py::test_semantic_embeddings_are_meaningful_and_cached",
+  "tests/nn/test_gpu_qwen.py::test_generate_returns_text",
+  "tests/nn/test_bench.py::test_backbone_width_is_read_without_loading_weights"
+ ],
+ "commands": [
+  "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/nn/test_gpu_qwen.py -q --rootdir=cam_live -m gpu",
+  "cd /workspace/camlive/cam_live && PYTHONPATH=src ../.venv/bin/python -m cam_live.nn.bench"
+ ],
+ "evidence": [
+  "docs/evidence/A/params.json",
+  "docs/evidence/test_results/A_gpu.xml"
+ ],
+ "limitations": "Qwen/Qwen3-4B (4,022,468,096 parameters, bf16, frozen, pinned revision) is the only backbone loaded and tested; Qwen3-8B is a configuration change that was not run. Texts longer than max_text_tokens are cut to head 3/4 + tail 1/4 (counted in backbone.stats), not chunked. Single-stream generation speed is bounded by per-step Python overhead on this shared machine (on par with transformers' own generate, measured)."
+}
+===== NA-02 docs/status/A.json
+{
+ "state": "implemented",
+ "files": [
+  "src/cam_live/nn/core.py",
+  "src/cam_live/nn/tokens.py",
+  "src/cam_live/nn/decision.py",
+  "src/cam_live/nn/model.py",
+  "src/cam_live/nn/presets.py",
+  "src/cam_live/nn/fast.py"
+ ],
+ "integration_points": [
+  "cam_live.nn.model.CamLiveModel.tokenize",
+  "cam_live.nn.model.CamLiveModel.core_forward",
+  "cam_live.nn.model.CamLiveModel.decision_latent",
+  "cam_live.nn.model.CamLiveModel.features",
+  "cam_live.nn.model.build_experiential"
+ ],
+ "tests": [
+  "tests/nn/test_presets.py::test_fifty_million_preset_is_the_default_and_near_768_by_6",
+  "tests/nn/test_gpu_qwen.py::test_parameter_counts_of_the_real_configuration",
+  "tests/nn/test_core.py::test_h_is_causal",
+  "tests/nn/test_core.py::test_gradients_reach_every_experiential_parameter",
+  "tests/nn/test_core.py::test_persistent_state_is_learnable_eight_step_recall"
+ ],
+ "commands": [
+  "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/nn -q --rootdir=cam_live",
+  "cd /workspace/camlive/cam_live && PYTHONPATH=src ../.venv/bin/python -m cam_live.nn.bench"
+ ],
+ "evidence": [
+  "docs/evidence/A/params.json"
+ ],
+ "limitations": "Measured 50,953,765 experiential parameters (d_model 768, 6 blocks, 12 heads, d_ff 1024, 8 slots, 128 features); config.SCALE_PRESETS itself still holds d_ff=1792 (would give 67.8 M) - corrected inside nn/presets.py, change request A-1. The semantic projection of this preset is low-rank (7680 -> 384 -> 768)."
+}
+===== NA-04 docs/status/A.json
+{
+ "state": "implemented",
+ "files": [
+  "src/cam_live/nn/model.py",
+  "src/cam_live/nn/bench.py"
+ ],
+ "integration_points": [
+  "cam_live.nn.model.CamLiveModel.count_parameters",
+  "cam_live.nn.model.CamLiveModel.param_groups",
+  "cam_live.nn.model.CamLiveModel.group_hashes",
+  "cam_live.nn.bench.main"
+ ],
+ "tests": [
+  "tests/nn/test_api.py::test_parameter_groups_are_disjoint_and_cover_everything",
+  "tests/nn/test_api.py::test_group_hashes_change_after_an_optimizer_step",
+  "tests/nn/test_bench.py::test_recorded_parameter_evidence_matches_the_code",
+  "tests/nn/test_gpu_qwen.py::test_parameter_counts_of_the_real_configuration",
+  "tests/nn/test_api.py::test_arch_signature_covers_every_behaviour_relevant_setting",
+  "tests/nn/test_api.py::test_trainable_state_round_trips_into_a_fresh_process"
+ ],
+ "commands": [
+  "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/nn -q --rootdir=cam_live",
+  "cd /workspace/camlive/cam_live && PYTHONPATH=src ../.venv/bin/python -m cam_live.nn.bench"
+ ],
+ "evidence": [
+  "docs/evidence/A/params.json"
+ ],
+ "limitations": "Reward and other-head counts are zero in the evidence file because those modules are registered by Workstreams B/C/D (register_head); count_parameters reports them per head once registered (tested with stand-in heads)."
+}
+===== NA-05 docs/status/A.json
+{
+ "state": "implemented",
+ "files": [
+  "src/cam_live/nn/core.py",
+  "src/cam_live/nn/tokens.py",
+  "src/cam_live/nn/decision.py",
+  "src/cam_live/nn/model.py"
+ ],
+ "integration_points": [
+  "cam_live.nn.model.CamLiveModel",
+  "cam_live.learning_api.encode_decisions"
+ ],
+ "tests": [
+  "tests/nn/test_api.py::test_api_shapes_and_dtypes",
+  "tests/nn/test_api.py::test_permuted_belief_changes_the_decision_latent",
+  "tests/nn/test_api.py::test_experiential_weights_change_decisions_with_the_backbone_fixed",
+  "tests/nn/test_api.py::test_shared_encode_decisions_runs_on_the_model",
+  "tests/nn/test_core.py::test_h_is_causal",
+  "tests/nn/test_core.py::test_belief_reads_the_current_event_directly",
+  "tests/nn/test_core.py::test_state_is_gated_input_dependent_and_carried",
+  "tests/nn/test_gpu_qwen.py::test_real_tokens_keep_numbers_and_the_latent_drives_decisions",
+  "tests/nn/test_api.py::test_features_on_realistic_inputs_conditioning_and_fast_layer_numerics",
+  "tests/nn/test_api.py::test_candidates_differing_in_one_argument_are_distinguishable",
+  "tests/nn/test_gpu_qwen.py::test_one_argument_changes_the_decision_latent_on_the_real_backbone",
+  "tests/nn/test_gpu_qwen.py::test_features_on_realistic_inputs_real_configuration"
+ ],
+ "commands": [
+  "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/nn -q --rootdir=cam_live",
+  "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/nn/test_gpu_qwen.py -q --rootdir=cam_live -m gpu"
+ ],
+ "evidence": [
+  "docs/evidence/A/params.json",
+  "docs/A/DESIGN.md"
+ ],
+ "limitations": "Verified at initialisation and on small synthetic learning problems (8-step recall); whether the representations become useful abstractions is a question for training on real experience (Workstreams D / S). phi is bounded (unit norm) but NOT well-conditioned on realistic inputs at initialisation: real configuration, 2304 realistic combinations: Gram max/min eigenvalue 2.3e4, 90 % of the mass in 23 of 128 directions; one query alone 4.5e5 (participation ratio 2.0). The float64 fast layer stays exact on such features (tested). Candidates that differ in one argument: cos(z) 0.747 on Qwen3-4B (was 0.9997); one of several argument leaves changing moves z less (bag of leaves)."
+}
+===== NA-09 docs/status/A.json
+{
+ "state": "implemented",
+ "files": [
+  "src/cam_live/nn/backbone.py",
+  "src/cam_live/nn/model.py"
+ ],
+ "integration_points": [
+  "cam_live.nn.model.CamLiveModel.embed_texts",
+  "cam_live.nn.model.CamLiveModel.tokenize",
+  "cam_live.nn.model.CamLiveModel.generation_logprob",
+  "cam_live.learning_api.encode_decisions"
+ ],
+ "tests": [
+  "tests/nn/test_backbone.py::test_lora_gets_gradient_from_the_embedding_path",
+  "tests/nn/test_backbone.py::test_lora_and_bridge_get_gradient_from_generation_logprob",
+  "tests/nn/test_backbone.py::test_gradient_checkpointing_gives_the_same_gradients",
+  "tests/nn/test_backbone.py::test_embedding_cache_bypass_and_invalidation",
+  "tests/nn/test_gpu_qwen.py::test_adapters_get_gradient_through_both_paths_and_the_bridge_conditions",
+  "tests/nn/test_backbone.py::test_caches_are_invalidated_by_any_change_of_what_they_depend_on",
+  "tests/nn/test_backbone.py::test_embedding_is_independent_of_the_other_texts_in_the_call",
+  "tests/nn/test_backbone.py::test_float32_head_matches_a_float64_reference_with_its_gradient",
+  "tests/nn/test_gpu_qwen.py::test_generation_logprob_has_a_float32_output_layer",
+  "tests/nn/test_gpu_qwen.py::test_embeddings_and_beliefs_do_not_depend_on_batch_composition",
+  "tests/nn/test_gpu_qwen.py::test_adapter_caches_follow_writes_through_data",
+  "tests/nn/test_gpu_qwen_fp32.py::test_float32_backbone_gradients_and_bf16_logprob_accuracy"
+ ],
+ "commands": [
+  "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/nn -q --rootdir=cam_live",
+  "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/nn/test_gpu_qwen.py -q --rootdir=cam_live -m gpu",
+  "cd /workspace/camlive/cam_live && PYTHONPATH=src ../.venv/bin/python -m cam_live.nn.bench"
+ ],
+ "evidence": [
+  "docs/evidence/A/params.json"
+ ],
+ "limitations": "Shown on Qwen3-4B: all 72 LoRA modules and every bridge tensor receive gradient through the embedding path and through generation_logprob, and with the backbone loaded in float32 central finite differences along the analytic gradient equal its norm to 3 % for every path (embedding -> LoRA-B, generation -> LoRA-B, -> zero-init bridge, -> latent, -> all adapters, -> bridge -> b -> experiential weights). generation_logprob / the sampler use a float32 output layer (head error on the same hidden states 0.0000 nats, was up to 0.143); the bf16 decoder trunk still differs from the float32 model by up to 0.36 nats on a one-token completion, and the KV-cache sampler differs from generation_logprob by up to 0.073 nats per token. Caches follow the adapter content (also .data writes). NOT shown here: adapter updates driven by real experience (Workstream D's schedule)."
+}
+===== NA-10 docs/status/A.json
+{
+ "state": "implemented",
+ "files": [
+  "src/cam_live/nn/presets.py",
+  "src/cam_live/nn/model.py",
+  "src/cam_live/nn/bench.py"
+ ],
+ "integration_points": [
+  "cam_live.nn.presets.NN_PRESETS",
+  "cam_live.nn.presets.resolve_core",
+  "cam_live.nn.model.build_experiential"
+ ],
+ "tests": [
+  "tests/nn/test_presets.py::test_preset_parameter_counts_hit_their_targets",
+  "tests/nn/test_presets.py::test_scales_share_one_algorithm",
+  "tests/nn/test_presets.py::test_real_instantiation_matches_the_shape_only_count",
+  "tests/nn/test_presets.py::test_debug_preset_and_resolution_rules",
+  "tests/nn/test_bench.py::test_bench_cpu_part_runs"
+ ],
+ "commands": [
+  "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/nn -q --rootdir=cam_live",
+  "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/nn -q --rootdir=cam_live -m slow",
+  "cd /workspace/camlive/cam_live && PYTHONPATH=src ../.venv/bin/python -m cam_live.nn.bench"
+ ],
+ "evidence": [
+  "docs/evidence/A/params.json"
+ ],
+ "limitations": "All presets are instantiated and counted on CPU; only the 50m preset was run on GPU (forward/backward step measured). The 150m-1b presets were never trained or benchmarked, and no learning-speed comparison across scales was made here."
+}
+===== NA-11 docs/status/A.json
+{
+ "state": "implemented",
+ "files": [
+  "src/cam_live/nn/tokens.py",
+  "src/cam_live/nn/model.py"
+ ],
+ "integration_points": [
+  "cam_live.nn.tokens.to_items",
+  "cam_live.nn.tokens.ExperienceTokenizer",
+  "cam_live.nn.model.CamLiveModel.tokenize"
+ ],
+ "tests": [
+  "tests/nn/test_tokens.py::test_to_items_covers_every_record_type_and_item_kind",
+  "tests/nn/test_tokens.py::test_value_channel_separates_plus_one_from_minus_one",
+  "tests/nn/test_tokens.py::test_magnitudes_and_metric_names_are_resolved",
+  "tests/nn/test_tokens.py::test_exact_values_survive_in_token_batch",
+  "tests/nn/test_tokens.py::test_time_encoding_resolves_seconds_and_months",
+  "tests/nn/test_tokens.py::test_token_time_and_padding",
+  "tests/nn/test_tokens.py::test_stable_hash_is_process_independent",
+  "tests/nn/test_gpu_qwen.py::test_real_tokens_keep_numbers_and_the_latent_drives_decisions",
+  "tests/nn/test_api.py::test_candidates_differing_in_one_argument_are_distinguishable"
+ ],
+ "commands": [
+  "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/nn -q --rootdir=cam_live",
+  "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/nn/test_gpu_qwen.py -q --rootdir=cam_live -m gpu"
+ ],
+ "evidence": [
+  "docs/evidence/A/params.json"
+ ],
+ "limitations": "A token carries at most max_values (4) quantities; to_items continues longer lists in further items, while the candidate-action encoder keeps the first 4 cost quantities (dropped ones are counted in tokenizer.stats). Action targets / arguments: up to 16 leaves through the value channel (numbers exact + hashed identity of every leaf), further leaves dropped and counted (stats['dropped_arguments']). Metric names are hashed into 2 x 2048 buckets (collisions possible). Relations and entities are text items; there is no graph structure."
+}
+===== NA-12 docs/status/A.json
+{
+ "state": "implemented",
+ "files": [
+  "src/cam_live/nn/backbone.py",
+  "src/cam_live/nn/model.py"
+ ],
+ "integration_points": [
+  "cam_live.nn.model.CamLiveModel.generate",
+  "cam_live.nn.model.CamLiveModel.generation_logprob",
+  "cam_live.nn.backbone.LatentBridge"
+ ],
+ "tests": [
+  "tests/nn/test_backbone.py::test_bridge_is_an_exact_noop_at_init_and_conditions_after_one_step",
+  "tests/nn/test_backbone.py::test_lora_and_bridge_get_gradient_from_generation_logprob",
+  "tests/nn/test_gpu_qwen.py::test_bridge_is_an_exact_noop_at_init_on_the_real_backbone",
+  "tests/nn/test_gpu_qwen.py::test_adapters_get_gradient_through_both_paths_and_the_bridge_conditions"
+ ],
+ "commands": [
+  "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/nn -q --rootdir=cam_live",
+  "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/nn/test_gpu_qwen.py -q --rootdir=cam_live -m gpu",
+  "cd /workspace/camlive/cam_live && PYTHONPATH=src ../.venv/bin/python -m cam_live.nn.bench"
+ ],
+ "evidence": [
+  "docs/evidence/A/params.json"
+ ],
+ "limitations": "The bridge is cross-attention from the decoder's residual stream to bridge_tokens virtual prefix tokens, not tokens placed in the sequence (a literal zero prefix is not a no-op: measured logit change up to 1.0469; change request A-2). Shown: exact no-op at init, non-zero gradient, and that one optimisation step makes next-token probabilities depend on the latent. NOT shown: that a trained bridge improves the quality of generated candidate actions (needs training on experience; Workstreams B / D)."
+}
+===== PI-01 docs/status/B.json
+{
+ "state": "implemented",
+ "files": [
+  "src/cam_live/predict/world.py",
+  "src/cam_live/predict/dists.py",
+  "src/cam_live/predict/heads.py",
+  "src/cam_live/predict/providers.py",
+  "src/cam_live/predict/predictor.py"
+ ],
+ "integration_points": [
+  "cam_live.predict.predictor.Predictor.evaluate_candidates",
+  "cam_live.predict.providers.WorldModelLoss.loss",
+  "cam_live.predict.heads.attach_heads"
+ ],
+ "tests": [
+  "tests/predict/test_world.py::test_recovers_action_conditioned_count_rates_and_delayed_effects",
+  "tests/predict/test_world.py::test_all_kinds_learn_with_pending_entries",
+  "tests/predict/test_world.py::test_candidate_selection_and_per_candidate_queries",
+  "tests/predict/test_flow_labworld.py::test_predict_register_act_resolve_learn_and_recalibrate",
+  "tests/predict/test_predictor.py::test_predictions_are_registered_before_the_method_returns",
+  "tests/predict/test_predictor.py::test_every_outcome_kind_is_predicted_registered_and_absorbed",
+  "tests/predict/test_learning_evidence.py::test_world_model_learns_action_conditioned_counts_at_two_horizons",
+  "tests/predict/test_gpu_real_config.py::test_predictor_decisions_and_providers_on_the_real_configuration"
+ ],
+ "commands": [
+  "cd /workspace/camlive && CAM_LIVE_B_MEASURE=/workspace/camlive/cam_live/docs/evidence/B/measured.json .venv/bin/python -m pytest cam_live/tests/predict -m \"not gpu and not slow\" -q --rootdir=cam_live -p no:cacheprovider -W error::UserWarning --junitxml=cam_live/docs/evidence/test_results/B.xml",
+  "cd /workspace/camlive && CAM_LIVE_B_MEASURE=/workspace/camlive/cam_live/docs/evidence/B/measured_slow.json .venv/bin/python -m pytest cam_live/tests/predict/test_learning_evidence.py -m slow -q --rootdir=cam_live --junitxml=cam_live/docs/evidence/test_results/B_slow.xml",
+  "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/predict/test_gpu_real_config.py -m gpu -q --rootdir=cam_live --junitxml=cam_live/docs/evidence/test_results/B_gpu_real_config.xml",
+  "cd /workspace/camlive && PYTHONPATH=cam_live/src .venv/bin/python -m cam_live.predict.diagnose (run as three processes with --only 1a / --only 1b,2,3,4,5 / --only 4 and merged; see the 'runs' field of docs/evidence/B/diagnostics.json)"
+ ],
+ "evidence": [
+  "docs/evidence/B/diagnostics.json",
+  "docs/evidence/B/real_config.json"
+ ],
+ "limitations": "Beats the action-independent baseline on held-out lifetimes of the *same* mechanism at both horizons; on held-out *new* mechanisms the heads alone do NOT beat it (gain CI includes 0) \u2014 there the gain comes from the fast layer after the first observations. Learning evidence is at debug scale only (tiny random backbone, debug core, LabWorld; provenance 'diagnostic'). On the real Qwen3-4B configuration the path is exercised at initialisation (docs/evidence/B/real_config.json), not trained. Not yet called by the integrated agent / runtime (master integrates)."
+}
+===== PI-02 docs/status/B.json
+{
+ "state": "implemented",
+ "files": [
+  "src/cam_live/predict/registry.py",
+  "src/cam_live/predict/predictor.py",
+  "src/cam_live/predict/calibration.py"
+ ],
+ "integration_points": [
+  "cam_live.predict.predictor.Predictor.evaluate_candidates",
+  "cam_live.predict.registry.PredictionRegistry.register",
+  "cam_live.predict.registry.PredictionRegistry.resolve",
+  "cam_live.predict.predictor.Predictor.resolve"
+ ],
+ "tests": [
+  "tests/predict/test_registry.py::test_register_then_resolve_once_and_score",
+  "tests/predict/test_registry.py::test_predictions_cannot_be_edited_or_registered_resolved",
+  "tests/predict/test_registry.py::test_resolution_must_be_strictly_after_the_prediction",
+  "tests/predict/test_registry.py::test_log_is_append_only_reloadable_and_tamper_evident",
+  "tests/predict/test_flow_labworld.py::test_predict_register_act_resolve_learn_and_recalibrate",
+  "tests/predict/test_predictor.py::test_predictions_are_registered_before_the_method_returns",
+  "tests/predict/test_predictor.py::test_resolve_fills_the_records_once_and_scores_them",
+  "tests/predict/test_predictor.py::test_success_forecasts_resolve_only_with_a_signed_resolved_objective_outcome",
+  "tests/predict/test_learning_evidence.py::test_success_forecasts_are_prospective_and_scored_once"
+ ],
+ "commands": [
+  "cd /workspace/camlive && CAM_LIVE_B_MEASURE=/workspace/camlive/cam_live/docs/evidence/B/measured.json .venv/bin/python -m pytest cam_live/tests/predict -m \"not gpu and not slow\" -q --rootdir=cam_live -p no:cacheprovider -W error::UserWarning --junitxml=cam_live/docs/evidence/test_results/B.xml",
+  "cd /workspace/camlive && CAM_LIVE_B_MEASURE=/workspace/camlive/cam_live/docs/evidence/B/measured_slow.json .venv/bin/python -m pytest cam_live/tests/predict/test_learning_evidence.py -m slow -q --rootdir=cam_live --junitxml=cam_live/docs/evidence/test_results/B_slow.xml"
+ ],
+ "evidence": [
+  "docs/evidence/test_results/B.xml"
+ ],
+ "limitations": "The registry is single-writer; registered_at lives in the registry log, not in the contract record (B-CR-3). The cache that links later outcomes to decision-time features is in memory only."
+}
+===== PI-03 docs/status/B.json
+{
+ "state": "implemented",
+ "files": [
+  "src/cam_live/predict/providers.py",
+  "src/cam_live/predict/world.py",
+  "src/cam_live/predict/heads.py",
+  "src/cam_live/predict/labdata.py"
+ ],
+ "integration_points": [
+  "cam_live.predict.providers.WorldModelLoss",
+  "cam_live.predict.providers.FastPriorLoss",
+  "cam_live.predict.providers.WorldModelAdapterLoss",
+  "cam_live.predict.providers.default_providers"
+ ],
+ "tests": [
+  "tests/predict/test_world.py::test_all_kinds_learn_with_pending_entries",
+  "tests/predict/test_world.py::test_build_targets_masks_pending_and_refuses_imagined",
+  "tests/predict/test_flow_labworld.py::test_predict_register_act_resolve_learn_and_recalibrate",
+  "tests/predict/test_dists.py::test_count_families_match_scipy",
+  "tests/predict/test_dists.py::test_discrete_hazard_matches_geometric_and_brute_force",
+  "tests/predict/test_dists.py::test_normal_and_student_t_match_scipy",
+  "tests/predict/test_dists.py::test_bernoulli_and_categorical_match_scipy",
+  "tests/predict/test_providers.py::test_world_loss_trains_on_matured_outcomes_only",
+  "tests/predict/test_providers.py::test_world_loss_gradient_reaches_core_heads_and_fast_prior_only",
+  "tests/predict/test_providers.py::test_fast_prior_loss_is_prequential_within_an_objective",
+  "tests/predict/test_providers.py::test_adapter_providers_send_prediction_gradient_into_the_semantic_adapters",
+  "tests/predict/test_learning_evidence.py::test_family_training_uses_all_three_providers",
+  "tests/predict/test_world.py::test_build_targets_keeps_values_in_float64"
+ ],
+ "commands": [
+  "cd /workspace/camlive && CAM_LIVE_B_MEASURE=/workspace/camlive/cam_live/docs/evidence/B/measured.json .venv/bin/python -m pytest cam_live/tests/predict -m \"not gpu and not slow\" -q --rootdir=cam_live -p no:cacheprovider -W error::UserWarning --junitxml=cam_live/docs/evidence/test_results/B.xml",
+  "cd /workspace/camlive && CAM_LIVE_B_MEASURE=/workspace/camlive/cam_live/docs/evidence/B/measured_slow.json .venv/bin/python -m pytest cam_live/tests/predict/test_learning_evidence.py -m slow -q --rootdir=cam_live --junitxml=cam_live/docs/evidence/test_results/B_slow.xml",
+  "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/predict/test_gpu_real_config.py -m gpu -q --rootdir=cam_live --junitxml=cam_live/docs/evidence/test_results/B_gpu_real_config.xml",
+  "cd /workspace/camlive && PYTHONPATH=cam_live/src .venv/bin/python -m cam_live.predict.diagnose (run as three processes with --only 1a / --only 1b,2,3,4,5 / --only 4 and merged; see the 'runs' field of docs/evidence/B/diagnostics.json)"
+ ],
+ "evidence": [
+  "docs/evidence/B/diagnostics.json",
+  "docs/evidence/B/real_config.json"
+ ],
+ "limitations": "Trained here with a plain optimiser (predict.labdata.train); running under D's ContinualLearner is integration work. Adapter gradient is demonstrated (non-zero, bounded memory), adapter *learning* from real experience is not. Learning evidence is at debug scale only (tiny random backbone, debug core, LabWorld; provenance 'diagnostic'). On the real Qwen3-4B configuration the path is exercised at initialisation (docs/evidence/B/real_config.json), not trained. Not yet called by the integrated agent / runtime (master integrates). Targets and exposures are kept in float64 by build_targets (G-pr D11)."
+}
+===== PI-04 docs/status/B.json
+{
+ "state": "implemented",
+ "files": [
+  "src/cam_live/predict/world.py",
+  "src/cam_live/predict/predictor.py",
+  "src/cam_live/predict/labdata.py"
+ ],
+ "integration_points": [
+  "cam_live.predict.predictor.at_horizons",
+  "cam_live.predict.predictor.Predictor.evaluate_candidates",
+  "cam_live.predict.labdata.add_horizons"
+ ],
+ "tests": [
+  "tests/predict/test_world.py::test_recovers_action_conditioned_count_rates_and_delayed_effects",
+  "tests/predict/test_predictor.py::test_predictions_are_registered_before_the_method_returns",
+  "tests/predict/test_learning_evidence.py::test_world_model_learns_action_conditioned_counts_at_two_horizons"
+ ],
+ "commands": [
+  "cd /workspace/camlive && CAM_LIVE_B_MEASURE=/workspace/camlive/cam_live/docs/evidence/B/measured.json .venv/bin/python -m pytest cam_live/tests/predict -m \"not gpu and not slow\" -q --rootdir=cam_live -p no:cacheprovider -W error::UserWarning --junitxml=cam_live/docs/evidence/test_results/B.xml",
+  "cd /workspace/camlive && CAM_LIVE_B_MEASURE=/workspace/camlive/cam_live/docs/evidence/B/measured_slow.json .venv/bin/python -m pytest cam_live/tests/predict/test_learning_evidence.py -m slow -q --rootdir=cam_live --junitxml=cam_live/docs/evidence/test_results/B_slow.xml",
+  "cd /workspace/camlive && PYTHONPATH=cam_live/src .venv/bin/python -m cam_live.predict.diagnose (run as three processes with --only 1a / --only 1b,2,3,4,5 / --only 4 and merged; see the 'runs' field of docs/evidence/B/diagnostics.json)"
+ ],
+ "evidence": [
+  "docs/evidence/B/diagnostics.json"
+ ],
+ "limitations": "Two horizons (6 h, 2 d) measured; the horizon is a continuous input, more horizons are a matter of asking. Stored experience keeps extra-horizon queries in result.expected_outcomes (B-CR-6)."
+}
+===== PI-05 docs/status/B.json
+{
+ "state": "implemented",
+ "files": [
+  "src/cam_live/predict/world.py",
+  "src/cam_live/predict/predictor.py",
+  "src/cam_live/predict/heads.py"
+ ],
+ "integration_points": [
+  "cam_live.predict.predictor.Predictor.evaluate_candidates",
+  "cam_live.predict.world.WorldOutput.predictive",
+  "cam_live.predict.predictor.Predictor.observe_outcomes"
+ ],
+ "tests": [
+  "tests/predict/test_world.py::test_epistemic_uncertainty_shrinks_with_data_and_is_larger_off_distribution",
+  "tests/predict/test_world.py::test_to_distribution_for_every_kind",
+  "tests/predict/test_world.py::test_bootstrap_weights_are_deterministic_poisson",
+  "tests/predict/test_world.py::test_thompson_means_draw_whole_members",
+  "tests/predict/test_imagination.py::test_change_detector_and_error_attribution",
+  "tests/predict/test_predictor.py::test_predictions_are_registered_before_the_method_returns",
+  "tests/predict/test_predictor.py::test_outcomes_update_the_fast_belief_without_any_gradient_step",
+  "tests/predict/test_predictor.py::test_every_outcome_kind_is_predicted_registered_and_absorbed"
+ ],
+ "commands": [
+  "cd /workspace/camlive && CAM_LIVE_B_MEASURE=/workspace/camlive/cam_live/docs/evidence/B/measured.json .venv/bin/python -m pytest cam_live/tests/predict -m \"not gpu and not slow\" -q --rootdir=cam_live -p no:cacheprovider -W error::UserWarning --junitxml=cam_live/docs/evidence/test_results/B.xml",
+  "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/predict/test_gpu_real_config.py -m gpu -q --rootdir=cam_live --junitxml=cam_live/docs/evidence/test_results/B_gpu_real_config.xml"
+ ],
+ "evidence": [
+  "docs/evidence/B/real_config.json",
+  "docs/evidence/B/measured.json"
+ ],
+ "limitations": "Epistemic = bootstrapped ensemble with randomised priors (amortised) combined with the fast layer's last-layer posterior (within lifetime) as independent factors; aleatoric from the head. The binary combination is an approximation (logit shift), categorical is head-only (B-CR-10). Calibration of the combined uncertainty on the real model was not measured."
+}
+===== PI-06 docs/status/B.json
+{
+ "state": "implemented",
+ "files": [
+  "src/cam_live/predict/providers.py",
+  "src/cam_live/predict/world.py",
+  "src/cam_live/predict/predictor.py"
+ ],
+ "integration_points": [
+  "cam_live.predict.providers.record_rows",
+  "cam_live.predict.world.build_targets",
+  "cam_live.predict.providers.WorldModelLoss.eligible"
+ ],
+ "tests": [
+  "tests/predict/test_world.py::test_pending_targets_contribute_exactly_zero_gradient",
+  "tests/predict/test_world.py::test_build_targets_masks_pending_and_refuses_imagined",
+  "tests/predict/test_dists.py::test_masked_targets_give_exactly_zero_loss_and_gradient",
+  "tests/predict/test_evaluator.py::test_pending_objective_gives_zero_loss_and_zero_gradient",
+  "tests/predict/test_registry.py::test_statuses_values_and_imagined_outcomes",
+  "tests/predict/test_providers.py::test_world_loss_trains_on_matured_outcomes_only",
+  "tests/predict/test_predictor.py::test_outcomes_update_the_fast_belief_without_any_gradient_step",
+  "tests/predict/test_predictor.py::test_resolve_fills_the_records_once_and_scores_them"
+ ],
+ "commands": [
+  "cd /workspace/camlive && CAM_LIVE_B_MEASURE=/workspace/camlive/cam_live/docs/evidence/B/measured.json .venv/bin/python -m pytest cam_live/tests/predict -m \"not gpu and not slow\" -q --rootdir=cam_live -p no:cacheprovider -W error::UserWarning --junitxml=cam_live/docs/evidence/test_results/B.xml"
+ ],
+ "evidence": [
+  "docs/evidence/test_results/B.xml"
+ ],
+ "limitations": ""
+}
+===== PI-07 docs/status/B.json
+{
+ "state": "partial",
+ "files": [
+  "src/cam_live/predict/planner.py",
+  "src/cam_live/predict/imagination.py",
+  "src/cam_live/predict/world.py"
+ ],
+ "integration_points": [
+  "cam_live.predict.planner.LatentPlanner.plan",
+  "cam_live.predict.planner.LatentPlanner.measure"
+ ],
+ "tests": [
+  "tests/predict/test_imagination.py::test_rollout_is_flagged_tracks_truth_and_spread_grows",
+  "tests/predict/test_imagination.py::test_horizon_grows_only_while_measured_error_is_small",
+  "tests/predict/test_imagination.py::test_imagine_candidates_ranks_alternatives_like_the_true_model",
+  "tests/predict/test_world.py::test_latent_transition_learns_dynamics_and_masks_missing_next",
+  "tests/predict/test_decision.py::test_planner_outputs_are_imagined_and_refused_by_every_outcome_api",
+  "tests/predict/test_decision.py::test_imagination_horizon_follows_measured_error_on_real_transitions"
+ ],
+ "commands": [
+  "cd /workspace/camlive && CAM_LIVE_B_MEASURE=/workspace/camlive/cam_live/docs/evidence/B/measured.json .venv/bin/python -m pytest cam_live/tests/predict -m \"not gpu and not slow\" -q --rootdir=cam_live -p no:cacheprovider -W error::UserWarning --junitxml=cam_live/docs/evidence/test_results/B.xml",
+  "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/predict/test_gpu_real_config.py -m gpu -q --rootdir=cam_live --junitxml=cam_live/docs/evidence/test_results/B_gpu_real_config.xml"
+ ],
+ "evidence": [
+  "docs/evidence/B/measured.json"
+ ],
+ "limitations": "The mechanism is complete (particles, continuation policy, evaluator read-out, horizon controller fed by held-out real transitions). It is NOT shown to be useful: the latent transition's measured error on held-out real LabWorld transitions stays above the no-skill level at debug scale (k=1: 1.44 after a short head-only fit, 1.80 untrained; 1.0 = predicting the mean), so the controller correctly never allows more than one step and imagined values carry little information. No comparison of decisions with and without planning was run."
+}
+===== PI-08 docs/status/B.json
+{
+ "state": "implemented",
+ "files": [
+  "src/cam_live/predict/policy.py",
+  "src/cam_live/predict/predictor.py",
+  "src/cam_live/predict/registry.py"
+ ],
+ "integration_points": [
+  "cam_live.predict.policy.DecisionMaker.select",
+  "cam_live.predict.policy.DecisionMaker.select_experiment",
+  "cam_live.predict.policy.SelectionCalibration",
+  "cam_live.predict.policy.selection_calibration",
+  "cam_live.predict.policy.DecisionMaker.thompson_policy"
+ ],
+ "tests": [
+  "tests/predict/test_policy.py::test_every_rule_returns_exact_propensities",
+  "tests/predict/test_policy.py::test_rule_semantics",
+  "tests/predict/test_policy.py::test_randomised_assignment_over_arms",
+  "tests/predict/test_policy.py::test_select_is_seeded_and_reports_what_it_used",
+  "tests/predict/test_flow_labworld.py::test_registered_randomised_experiment_recovers_the_true_difference",
+  "tests/predict/test_decision.py::test_every_rule_records_the_exact_distribution_it_sampled_from",
+  "tests/predict/test_decision.py::test_randomised_experiment_is_registered_before_assignment",
+  "tests/predict/test_decision.py::test_action_distribution_depends_on_the_belief_latent_on_the_real_model",
+  "tests/predict/test_learning_evidence.py::test_closed_loop_agent_registers_before_acting_and_learns_within_the_lifetime",
+  "tests/predict/test_selection_value.py::test_untrained_policy_follows_the_world_models_predictions_with_exact_propensities",
+  "tests/predict/test_selection_value.py::test_uncertain_predictions_explore_in_proportion_to_the_posterior",
+  "tests/predict/test_selection_value.py::test_policy_influence_grows_only_when_its_preferences_predict_verified_outcomes",
+  "tests/predict/test_selection_value.py::test_calibration_reads_the_recorded_decision_and_round_trips",
+  "tests/predict/test_selection_value.py::test_real_debug_model_choices_track_its_own_predictions",
+  "tests/predict/test_selection_agent.py::test_agent_selects_with_thompson_policy_and_learns_its_calibration_from_verified_outcomes"
+ ],
+ "commands": [
+  "cd /workspace/camlive && CAM_LIVE_B_MEASURE=/workspace/camlive/cam_live/docs/evidence/B/measured.json .venv/bin/python -m pytest cam_live/tests/predict -m \"not gpu and not slow\" -q --rootdir=cam_live -p no:cacheprovider -W error::UserWarning --junitxml=cam_live/docs/evidence/test_results/B.xml",
+  "cd /workspace/camlive && CAM_LIVE_B_MEASURE=/workspace/camlive/cam_live/docs/evidence/B/measured_slow.json .venv/bin/python -m pytest cam_live/tests/predict/test_learning_evidence.py -m slow -q --rootdir=cam_live --junitxml=cam_live/docs/evidence/test_results/B_slow.xml",
+  "cd /workspace/camlive && PYTHONPATH=cam_live/src .venv/bin/python -m cam_live.predict.diagnose (run as three processes with --only 1a / --only 1b,2,3,4,5 / --only 4 and merged; see the 'runs' field of docs/evidence/B/diagnostics.json)",
+  "cd /workspace/camlive && .venv/bin/python cam_live/docs/evidence/B/choice_diagnostic.py --condition E --seed <s> --agent '{\"selection_rule\": \"thompson_policy\"}' --out ...  (8 lifetimes x 16 decisions, seeds 0-2; before: the same script on the snapshot of 6e83bcf)",
+  "cd /workspace/camlive && .venv/bin/python cam_live/docs/evidence/B/summarise_choice.py --out cam_live/docs/evidence/B/choice_summary.json before=... after_E=... after_D=... after_E_mix0=..."
+ ],
+ "evidence": [
+  "docs/evidence/B/diagnostics.json",
+  "docs/evidence/B/measured.json",
+  "docs/evidence/B/choice_summary.json",
+  "docs/C/LRN_S5.md"
+ ],
+ "limitations": "S-5 (LRN round): new rule thompson_policy = Thompson sampling over the world model's joint posterior samples of each candidate's goal value (standardised within the decision) + lambda x the policy's preference beyond the world model's ranking, lambda = beta_pi^+/beta_q drawn from a Bayesian calibration on verified per-decision progress. Debug-scale LabWorld F1, 3 seeds x 8 lifetimes: expected choice quality (sum p_i truth_i / max truth) 0.311 before (HEAD 6e83bcf, rule policy + INT2's value prior) -> 0.375 (uniform 0.216, greedy on the agent's own predictions 0.392); policy head alone 0.196 -> 0.308. Default rule of the agent is INT2's (LRN-1). Engineering diagnostic only: tiny random backbone, LabWorld; not a scientific result."
+}
+===== PI-09 docs/status/B.json
+{
+ "state": "implemented",
+ "files": [
+  "src/cam_live/predict/candidates.py",
+  "src/cam_live/predict/policy.py"
+ ],
+ "integration_points": [
+  "cam_live.predict.candidates.BackboneProposer.propose",
+  "cam_live.predict.policy.DecisionMaker.select"
+ ],
+ "tests": [
+  "tests/predict/test_candidates.py::test_parse_single_array_and_json_lines",
+  "tests/predict/test_candidates.py::test_multi_step_program",
+  "tests/predict/test_candidates.py::test_schema_candidates_cover_every_available_tool_with_provenance",
+  "tests/predict/test_candidates.py::test_merge_keeps_every_provenance",
+  "tests/predict/test_candidates.py::test_rejections_are_recorded_with_reasons",
+  "tests/predict/test_policy.py::test_permuting_belief_changes_the_action_distribution",
+  "tests/predict/test_policy.py::test_variable_candidate_sets_padding_and_permutation",
+  "tests/predict/test_proposer.py::test_tiny_backbone_proposals_are_merged_with_walker_and_skills",
+  "tests/predict/test_proposer.py::test_backbone_text_is_parsed_strictly_and_keeps_its_provenance",
+  "tests/predict/test_proposer.py::test_real_backbone_proposes_schema_valid_actions",
+  "tests/predict/test_proposer.py::test_bridge_is_an_exact_no_op_at_init_and_conditions_proposals_after_an_update"
+ ],
+ "commands": [
+  "cd /workspace/camlive && CAM_LIVE_B_MEASURE=/workspace/camlive/cam_live/docs/evidence/B/measured.json .venv/bin/python -m pytest cam_live/tests/predict -m \"not gpu and not slow\" -q --rootdir=cam_live -p no:cacheprovider -W error::UserWarning --junitxml=cam_live/docs/evidence/test_results/B.xml",
+  "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/predict/test_proposer.py -m gpu -q --rootdir=cam_live --junitxml=cam_live/docs/evidence/test_results/B_gpu_proposer.xml"
+ ],
+ "evidence": [
+  "docs/evidence/B/proposals_real_backbone.json"
+ ],
+ "limitations": "The bridge is an exact no-op at initialisation (zero-initialised cross-attention outputs, by design): log p(proposal | prompt, b) is bit-identical for every belief until the bridge is trained, so 'conditioned on the latent' is structural until then (G-pr D9; documented in BackboneProposer). The path is live: one gradient step on the bridge makes the proposals' log-probabilities change and depend on b (test below); the bridge is trained by D's consequence provider / BridgeGroundingProvider, not by B. Proposal usefulness (as opposed to validity) was not measured. JSON-Schema support is a subset ($ref, if/then/else, patternProperties unchecked)."
+}
+===== PI-10 docs/status/B.json
+{
+ "state": "implemented",
+ "files": [
+  "src/cam_live/predict/planner.py",
+  "src/cam_live/predict/imagination.py",
+  "src/cam_live/predict/registry.py",
+  "src/cam_live/predict/predictor.py",
+  "src/cam_live/predict/providers.py"
+ ],
+ "integration_points": [
+  "cam_live.predict.imagination.refuse_imagined",
+  "cam_live.predict.planner.ImaginedEvaluation"
+ ],
+ "tests": [
+  "tests/predict/test_imagination.py::test_imagined_values_are_refused_as_outcomes",
+  "tests/predict/test_imagination.py::test_rollout_is_flagged_tracks_truth_and_spread_grows",
+  "tests/predict/test_registry.py::test_statuses_values_and_imagined_outcomes",
+  "tests/predict/test_world.py::test_build_targets_masks_pending_and_refuses_imagined",
+  "tests/predict/test_decision.py::test_planner_outputs_are_imagined_and_refused_by_every_outcome_api",
+  "tests/predict/test_providers.py::test_imagined_values_cannot_become_training_targets",
+  "tests/predict/test_predictor.py::test_every_outcome_kind_is_predicted_registered_and_absorbed"
+ ],
+ "commands": [
+  "cd /workspace/camlive && CAM_LIVE_B_MEASURE=/workspace/camlive/cam_live/docs/evidence/B/measured.json .venv/bin/python -m pytest cam_live/tests/predict -m \"not gpu and not slow\" -q --rootdir=cam_live -p no:cacheprovider -W error::UserWarning --junitxml=cam_live/docs/evidence/test_results/B.xml"
+ ],
+ "evidence": [
+  "docs/evidence/test_results/B.xml"
+ ],
+ "limitations": "contracts.OutcomeObservation has no imagined flag (B-CR-8): B never builds one from a model output and refuses sources named 'imagin*', but another package could still wrap an imagined value."
+}
+===== SE-01 docs/status/B.json
+{
+ "state": "implemented",
+ "files": [
+  "src/cam_live/predict/evaluator.py",
+  "src/cam_live/predict/heads.py",
+  "src/cam_live/predict/predictor.py",
+  "src/cam_live/predict/providers.py"
+ ],
+ "integration_points": [
+  "cam_live.predict.predictor.Predictor.evaluate_candidates",
+  "cam_live.predict.predictor.Predictor.belief_value"
+ ],
+ "tests": [
+  "tests/predict/test_evaluator.py::test_overconfident_evaluator_receives_corrective_gradients_and_calibration_improves",
+  "tests/predict/test_evaluator.py::test_bce_is_stable_and_outputs_are_not_zero_initialised",
+  "tests/predict/test_predictor.py::test_success_forecasts_resolve_only_with_a_signed_resolved_objective_outcome",
+  "tests/predict/test_providers.py::test_evaluator_loss_needs_a_signed_resolved_outcome"
+ ],
+ "commands": [
+  "cd /workspace/camlive && CAM_LIVE_B_MEASURE=/workspace/camlive/cam_live/docs/evidence/B/measured.json .venv/bin/python -m pytest cam_live/tests/predict -m \"not gpu and not slow\" -q --rootdir=cam_live -p no:cacheprovider -W error::UserWarning --junitxml=cam_live/docs/evidence/test_results/B.xml",
+  "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/predict/test_gpu_real_config.py -m gpu -q --rootdir=cam_live --junitxml=cam_live/docs/evidence/test_results/B_gpu_real_config.xml"
+ ],
+ "evidence": [
+  "docs/evidence/B/real_config.json"
+ ],
+ "limitations": "Learning evidence is at debug scale only (tiny random backbone, debug core, LabWorld; provenance 'diagnostic'). On the real Qwen3-4B configuration the path is exercised at initialisation (docs/evidence/B/real_config.json), not trained. Not yet called by the integrated agent / runtime (master integrates)."
+}
+===== SE-02 docs/status/B.json
+{
+ "state": "implemented",
+ "files": [
+  "src/cam_live/predict/providers.py",
+  "src/cam_live/predict/evaluator.py"
+ ],
+ "integration_points": [
+  "cam_live.predict.providers.EvaluatorLoss.add_outcome",
+  "cam_live.predict.providers.EvaluatorLoss.loss"
+ ],
+ "tests": [
+  "tests/predict/test_evaluator.py::test_prefix_targets_semantics",
+  "tests/predict/test_evaluator.py::test_overconfident_evaluator_receives_corrective_gradients_and_calibration_improves",
+  "tests/predict/test_evaluator.py::test_pending_objective_gives_zero_loss_and_zero_gradient",
+  "tests/predict/test_providers.py::test_evaluator_loss_needs_a_signed_resolved_outcome",
+  "tests/predict/test_providers.py::test_overconfident_evaluator_receives_corrective_gradient",
+  "tests/predict/test_learning_evidence.py::test_family_training_uses_all_three_providers"
+ ],
+ "commands": [
+  "cd /workspace/camlive && CAM_LIVE_B_MEASURE=/workspace/camlive/cam_live/docs/evidence/B/measured.json .venv/bin/python -m pytest cam_live/tests/predict -m \"not gpu and not slow\" -q --rootdir=cam_live -p no:cacheprovider -W error::UserWarning --junitxml=cam_live/docs/evidence/test_results/B.xml",
+  "cd /workspace/camlive && CAM_LIVE_B_MEASURE=/workspace/camlive/cam_live/docs/evidence/B/measured_slow.json .venv/bin/python -m pytest cam_live/tests/predict/test_learning_evidence.py -m slow -q --rootdir=cam_live --junitxml=cam_live/docs/evidence/test_results/B_slow.xml"
+ ],
+ "evidence": [
+  "docs/evidence/test_results/B.xml"
+ ],
+ "limitations": "Whoever reconciles verified outcomes must call EvaluatorLoss.add_outcome (integration). VerifiedOutcome carries no achievement time, so the time-to-achievement head gets a target only when achieved_at is supplied (or as right-censoring on failure)."
+}
+===== SE-03 docs/status/B.json
+{
+ "state": "implemented",
+ "files": [
+  "src/cam_live/predict/evaluator.py",
+  "src/cam_live/predict/providers.py",
+  "src/cam_live/predict/world.py",
+  "src/cam_live/predict/dists.py"
+ ],
+ "integration_points": [
+  "cam_live.predict.evaluator.GoalEvaluator",
+  "cam_live.predict.providers.EvaluatorLoss"
+ ],
+ "tests": [
+  "tests/predict/test_evaluator.py::test_overconfident_evaluator_receives_corrective_gradients_and_calibration_improves",
+  "tests/predict/test_evaluator.py::test_real_valued_magnitude_head_learns",
+  "tests/predict/test_dists.py::test_discrete_hazard_matches_geometric_and_brute_force",
+  "tests/predict/test_dists.py::test_restricted_mean_equals_area_under_survival",
+  "tests/predict/test_providers.py::test_evaluator_loss_needs_a_signed_resolved_outcome",
+  "tests/predict/test_predictor.py::test_every_outcome_kind_is_predicted_registered_and_absorbed"
+ ],
+ "commands": [
+  "cd /workspace/camlive && CAM_LIVE_B_MEASURE=/workspace/camlive/cam_live/docs/evidence/B/measured.json .venv/bin/python -m pytest cam_live/tests/predict -m \"not gpu and not slow\" -q --rootdir=cam_live -p no:cacheprovider -W error::UserWarning --junitxml=cam_live/docs/evidence/test_results/B.xml"
+ ],
+ "evidence": [
+  "docs/evidence/test_results/B.xml"
+ ],
+ "limitations": "On the real model the distributional evaluator heads are trained and produce finite likelihoods, but their accuracy / calibration was measured only at tensor level (stage 1). Sustainability and other future outcomes are asked as world-model queries, not dedicated heads."
+}
+===== SE-04 docs/status/B.json
+{
+ "state": "partial",
+ "files": [
+  "src/cam_live/predict/calibration.py",
+  "src/cam_live/predict/registry.py",
+  "src/cam_live/predict/predictor.py",
+  "src/cam_live/predict/diagnose.py"
+ ],
+ "integration_points": [
+  "cam_live.predict.registry.PredictionRegistry.score",
+  "cam_live.predict.predictor.Predictor.resolve_objective",
+  "cam_live.predict.diagnose.calibration"
+ ],
+ "tests": [
+  "tests/predict/test_calibration.py::test_slope_and_intercept_diagnose_miscalibration",
+  "tests/predict/test_calibration.py::test_logistic_recalibration_matches_direct_optimisation",
+  "tests/predict/test_calibration.py::test_reliability_bins_and_ece_by_hand",
+  "tests/predict/test_calibration.py::test_grouped_report_by_family_and_horizon",
+  "tests/predict/test_calibration.py::test_prospective_guard_and_record_scoring",
+  "tests/predict/test_calibration.py::test_t_interval_coverage_of_expected_brier",
+  "tests/predict/test_calibration.py::test_studentised_ci_matches_scipy_and_respects_clusters",
+  "tests/predict/test_registry.py::test_registry_score_uses_registration_time",
+  "tests/predict/test_predictor.py::test_success_forecasts_resolve_only_with_a_signed_resolved_objective_outcome",
+  "tests/predict/test_learning_evidence.py::test_success_forecasts_are_prospective_and_scored_once",
+  "tests/predict/test_calibration.py::test_slope_interval_accounts_for_clustering_under_a_clustered_null",
+  "tests/predict/test_calibration.py::test_independent_rows_keep_their_coverage_under_the_robust_intervals",
+  "tests/predict/test_calibration.py::test_score_predictions_clusters_the_nll_intervals"
+ ],
+ "commands": [
+  "cd /workspace/camlive && CAM_LIVE_B_MEASURE=/workspace/camlive/cam_live/docs/evidence/B/measured.json .venv/bin/python -m pytest cam_live/tests/predict -m \"not gpu and not slow\" -q --rootdir=cam_live -p no:cacheprovider -W error::UserWarning --junitxml=cam_live/docs/evidence/test_results/B.xml",
+  "cd /workspace/camlive && CAM_LIVE_B_MEASURE=/workspace/camlive/cam_live/docs/evidence/B/measured_slow.json .venv/bin/python -m pytest cam_live/tests/predict/test_learning_evidence.py -m slow -q --rootdir=cam_live --junitxml=cam_live/docs/evidence/test_results/B_slow.xml",
+  "cd /workspace/camlive && PYTHONPATH=cam_live/src .venv/bin/python -m cam_live.predict.diagnose (run as three processes with --only 1a / --only 1b,2,3,4,5 / --only 4 and merged; see the 'runs' field of docs/evidence/B/diagnostics.json)"
+ ],
+ "evidence": [
+  "docs/evidence/B/diagnostics.json",
+  "docs/C/FIXES.md"
+ ],
+ "limitations": "The measurement is implemented and prospective (forecasts registered at decision time, resolved by the signed verified outcome). Every interval accounts for clustering when clusters are given (G-pr D5, D10): slope / intercept by cluster-robust CR1 sandwich, Brier / NLL over cluster means, ECE by cluster bootstrap; without labels slope / intercept use a HAC sandwich in row order. On the verifier's clustered null (40 lifetimes x 16 forecasts, true slope 0) the 95 % interval excludes 0 in 3.3 % of runs with clusters, 7 % with HAC, 61 % with the former Wald interval. What it measured on the real debug model is in measured / scientific_failures: see evaluator_calibration."
+}
+===== SE-05 docs/status/B.json
+{
+ "state": "implemented",
+ "files": [
+  "src/cam_live/predict/evaluator.py",
+  "src/cam_live/predict/diagnose.py",
+  "src/cam_live/predict/predictor.py"
+ ],
+ "integration_points": [
+  "cam_live.predict.evaluator.action_quality",
+  "cam_live.predict.evaluator.outcome_decomposition"
+ ],
+ "tests": [
+  "tests/predict/test_evaluator.py::test_action_quality_separates_a_good_decision_from_a_lucky_outcome",
+  "tests/predict/test_learning_evidence.py::test_action_quality_is_separated_from_luck"
+ ],
+ "commands": [
+  "cd /workspace/camlive && CAM_LIVE_B_MEASURE=/workspace/camlive/cam_live/docs/evidence/B/measured.json .venv/bin/python -m pytest cam_live/tests/predict -m \"not gpu and not slow\" -q --rootdir=cam_live -p no:cacheprovider -W error::UserWarning --junitxml=cam_live/docs/evidence/test_results/B.xml",
+  "cd /workspace/camlive && CAM_LIVE_B_MEASURE=/workspace/camlive/cam_live/docs/evidence/B/measured_slow.json .venv/bin/python -m pytest cam_live/tests/predict/test_learning_evidence.py -m slow -q --rootdir=cam_live --junitxml=cam_live/docs/evidence/test_results/B_slow.xml",
+  "cd /workspace/camlive && PYTHONPATH=cam_live/src .venv/bin/python -m cam_live.predict.diagnose (run as three processes with --only 1a / --only 1b,2,3,4,5 / --only 4 and merged; see the 'runs' field of docs/evidence/B/diagnostics.json)"
+ ],
+ "evidence": [
+  "docs/evidence/B/diagnostics.json"
+ ],
+ "limitations": "On the real debug model quality is far less luck-driven than the raw outcome, but the raw outcome is the better indicator of the decision's true advantage there (the model's ranking of actions in a new world is weak). Not yet consumed by the reward workstream's signals."
+}
+===== SE-06 docs/status/B.json
+{
+ "state": "partial",
+ "files": [
+  "src/cam_live/predict/voi.py",
+  "src/cam_live/predict/predictor.py",
+  "src/cam_live/predict/diagnose.py",
+  "src/cam_live/predict/heads.py"
+ ],
+ "integration_points": [
+  "cam_live.predict.predictor.Predictor.evaluate_candidates",
+  "cam_live.predict.voi.voi_sampling",
+  "cam_live.predict.predictor.Predictor.downstream_signals",
+  "cam_live.predict.voi.DownstreamValueEstimator"
+ ],
+ "tests": [
+  "tests/predict/test_voi.py::test_noisy_irrelevant_observation_has_zero_voi_but_high_surprise",
+  "tests/predict/test_voi.py::test_voi_ranks_probes_by_realised_downstream_regret_reduction",
+  "tests/predict/test_voi.py::test_linear_gaussian_voi_equals_knowledge_gradient_and_sampling",
+  "tests/predict/test_voi.py::test_glm_voi_is_decision_relevant[bernoulli]",
+  "tests/predict/test_voi.py::test_glm_voi_is_decision_relevant[poisson]",
+  "tests/predict/test_voi.py::test_costs_time_and_opportunity_cost_are_netted",
+  "tests/predict/test_voi.py::test_downstream_estimator_learns_and_must_beat_the_computed_reference",
+  "tests/predict/test_predictor.py::test_voi_is_decision_relevant_not_surprise",
+  "tests/predict/test_learning_evidence.py::test_value_of_information_fast_path_ignores_the_noisy_gauge"
+ ],
+ "commands": [
+  "cd /workspace/camlive && CAM_LIVE_B_MEASURE=/workspace/camlive/cam_live/docs/evidence/B/measured.json .venv/bin/python -m pytest cam_live/tests/predict -m \"not gpu and not slow\" -q --rootdir=cam_live -p no:cacheprovider -W error::UserWarning --junitxml=cam_live/docs/evidence/test_results/B.xml",
+  "cd /workspace/camlive && CAM_LIVE_B_MEASURE=/workspace/camlive/cam_live/docs/evidence/B/measured_slow.json .venv/bin/python -m pytest cam_live/tests/predict/test_learning_evidence.py -m slow -q --rootdir=cam_live --junitxml=cam_live/docs/evidence/test_results/B_slow.xml",
+  "cd /workspace/camlive && PYTHONPATH=cam_live/src .venv/bin/python -m cam_live.predict.diagnose (run as three processes with --only 1a / --only 1b,2,3,4,5 / --only 4 and merged; see the 'runs' field of docs/evidence/B/diagnostics.json)"
+ ],
+ "evidence": [
+  "docs/evidence/B/diagnostics.json"
+ ],
+ "limitations": "Decision-relevant VOI through the fast posterior works on the real model and is exactly zero for the unpredictable-but-irrelevant gauge (surprise is not value). NOT done / not shown: (1) the probe is not valued above the gauge; (2) VOI-aware selection did not beat greedy; (3) the learned downstream-usefulness estimator is registered on the model and has its signal vector, but no LossProvider trains it and it is not scored against realised downstream learning on the real model (stage 1, tensor level: it did not beat the computed VOI)."
+}
+===== AE-01 docs/status/B.json
+{
+ "state": "implemented",
+ "files": [
+  "src/cam_live/predict/policy.py",
+  "src/cam_live/predict/registry.py"
+ ],
+ "integration_points": [
+  "cam_live.predict.policy.DecisionMaker.propose_experiment",
+  "cam_live.predict.policy.DecisionMaker.select_experiment",
+  "cam_live.predict.registry.ExperimentRegistry"
+ ],
+ "tests": [
+  "tests/predict/test_registry.py::test_experiment_lifecycle_with_randomised_assignment",
+  "tests/predict/test_registry.py::test_experiment_registration_rules",
+  "tests/predict/test_registry.py::test_welch_test_edge_cases",
+  "tests/predict/test_flow_labworld.py::test_registered_randomised_experiment_recovers_the_true_difference",
+  "tests/predict/test_decision.py::test_randomised_experiment_is_registered_before_assignment"
+ ],
+ "commands": [
+  "cd /workspace/camlive && CAM_LIVE_B_MEASURE=/workspace/camlive/cam_live/docs/evidence/B/measured.json .venv/bin/python -m pytest cam_live/tests/predict -m \"not gpu and not slow\" -q --rootdir=cam_live -p no:cacheprovider -W error::UserWarning --junitxml=cam_live/docs/evidence/test_results/B.xml"
+ ],
+ "evidence": [
+  "docs/evidence/test_results/B.xml"
+ ],
+ "limitations": "The learner proposes one kind of experiment: a randomised comparison of the two candidates whose order it is least sure of; question and hypothesis only restate its registered predictions. It does not form mechanistic explanations, and concluding an experiment (analyse / conclude) and revising strategy from it are left to the agent loop."
+}
+===== AE-04 docs/status/C.json
+{
+ "state": "partial",
+ "files": [
+  "src/cam_live/reward/integrity.py",
+  "src/cam_live/reward/selfgoals.py"
+ ],
+ "integration_points": [
+  "cam_live.reward.selfgoals.SelfGoalSelector.select",
+  "cam_live.reward.selfgoals.GoalFreeBudget",
+  "cam_live.reward.selfgoals.SelfGoalSelector.usefulness",
+  "cam_live.reward.intrinsic.IntrinsicReward.forward",
+  "cam_live.reward.selfgoals.GoalFreeMode.propose",
+  "cam_live.reward.selfgoals.GoalFreeMode.resolve",
+  "cam_live.reward.selfgoals.GoalFreeMode.usefulness"
+ ],
+ "tests": [
+  "tests/reward/test_reward_selfgoals.py::test_budget_must_be_finite_and_is_enforced",
+  "tests/reward/test_reward_selfgoals.py::test_goals_are_ranked_by_uncertainty_and_achievable_progress_not_by_unpredictability",
+  "tests/reward/test_reward_selfgoals.py::test_repeating_the_same_self_goal_is_discounted_and_progress_predictions_are_scored",
+  "tests/reward/test_reward_selfgoals.py::test_usefulness_is_judged_only_on_later_independent_verified_objectives",
+  "tests/reward/test_reward_goalfree.py::test_goal_free_mode_is_budgeted_and_stops_when_nothing_is_left_to_learn",
+  "tests/reward/test_reward_goalfree.py::test_fixed_budget_is_never_exceeded",
+  "tests/reward/test_reward_goalfree.py::test_achievement_is_decided_by_observation_only",
+  "tests/reward/test_reward_goalfree.py::test_self_goals_never_supervise_and_usefulness_needs_later_independent_objectives",
+  "tests/reward/test_reward_fixes.py::test_goal_free_budget_is_enforced_including_pending_goals"
+ ],
+ "commands": [
+  "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/reward -q --rootdir=cam_live --junitxml=cam_live/docs/evidence/test_results/C.xml",
+  "cd /workspace/camlive && PYTHONPATH=cam_live/src .venv/bin/python -m cam_live.reward.diagnose --out cam_live/docs/evidence/C   (then: ... --skip-experiment, which re-runs the checks and re-summarises the stored runs)"
+ ],
+ "evidence": [
+  "docs/evidence/C/diagnostics.json",
+  "docs/evidence/test_results/C.xml"
+ ],
+ "limitations": "GoalFreeMode proposes budgeted learning goals from the fast posterior of the real debug model; the budget counts pending goals (a selected goal reserves one decision and its estimated cost until resolved or abandoned; G-pr D4 - before the fix the budget was charged only on resolution, so goals still pending could exceed it). Achievement is decided from observations, repeats (also reworded) are discounted, the mode goes idle when nothing is worth a decision, and usefulness is recorded against later signed objectives (LabWorld). Not done: the agent does not yet abandon proposed goals it does not execute (change request C-11; until then goal-free mode stops selecting early - fail closed); candidate (action, query) pairs must be supplied by the candidate generators; expected transferable competence is a constant 1.0, not an estimate; only real-valued queries were exercised."
+}
+===== NA-08 docs/status/D.json
+{
+ "state": "implemented",
+ "files": [
+  "src/cam_live/credit/learner.py",
+  "src/cam_live/credit/labkit.py",
+  "src/cam_live/credit/diagnose.py"
+ ],
+ "integration_points": [
+  "cam_live.credit.learner.ContinualLearner.learn",
+  "cam_live.credit.learner.ContinualLearner.register"
+ ],
+ "tests": [
+  "tests/credit/test_learner.py::test_frequent_update_changes_experiential_and_heads_and_says_exactly_what_happened",
+  "tests/credit/test_learner.py::test_the_reward_group_never_receives_a_gradient_or_a_step",
+  "tests/credit/test_learner.py::test_no_loss_supplies_more_than_the_cap_of_the_experiential_gradient",
+  "tests/credit/test_learner.py::test_learning_rate_schedule_clipping_and_optimizers_per_group",
+  "tests/credit/test_evidence.py::test_stored_experience_changes_experiential_weights_and_improves_held_out_prediction",
+  "tests/credit/test_evidence.py::test_real_configuration_one_frequent_and_one_slow_adapter_update"
+ ],
+ "commands": [
+  "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/credit -q --rootdir=cam_live",
+  "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/credit -q --rootdir=cam_live --junitxml=cam_live/docs/evidence/test_results/D_fix.xml",
+  "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/credit -q --rootdir=cam_live -m slow --junitxml=cam_live/docs/evidence/test_results/D_fix_slow.xml",
+  "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/credit -q --rootdir=cam_live -m gpu --junitxml=cam_live/docs/evidence/test_results/D_gpu.xml",
+  "cd /workspace/camlive && .venv/bin/python -m cam_live.credit.diagnose",
+  "cd /workspace/camlive && .venv/bin/python -m cam_live.credit.diagnose --real"
+ ],
+ "evidence": [
+  "docs/evidence/test_results/D_fix.xml",
+  "docs/evidence/D/measured.json",
+  "docs/evidence/test_results/D_fix_slow.xml",
+  "docs/evidence/D/diagnostics.json",
+  "docs/evidence/D/real_update.json",
+  "docs/evidence/test_results/D_fix_gpu.xml"
+ ],
+ "limitations": "Shown at debug scale (tiny random backbone, debug core) on LabWorld diagnostic experience, and as single updates on Qwen3-4B + the 50m core. No learning curve exists for the real configuration and none on live experience. The prediction loss used in D's evidence is D's local wrapper of Workstream B's stage-1 world heads. Held-out mean NLL 2.981 -> 2.291 (change -0.690 +- 0.259 SE, n=151); the median did not improve (1.902 -> 2.106) and 0.50 of the held-out records improved: the gain is in the over-confident tail. The integrated agent constructs and calls the learner (agent.py; G2-learn NA-08 verified)."
+}
+===== AE-06 docs/status/F.json
+{
+ "state": "implemented",
+ "files": [
+  "src/cam_live/runtime/multi.py"
+ ],
+ "integration_points": [
+  "cam_live.runtime.multi.MultiActorRuntime",
+  "cam_live.runtime.multi.SharedLearner",
+  "cam_live.runtime.multi.serve_learner"
+ ],
+ "tests": [
+  "tests/runtime/test_rt_multi.py::test_two_actors_share_one_learner",
+  "tests/runtime/test_rt_multi.py::test_actor_separation_is_enforced",
+  "tests/runtime/test_rt_multi.py::test_shared_learner_across_processes_interface",
+  "tests/runtime/test_rt_fix_runtime.py::test_D17_an_after_cycle_hook_that_raises_does_not_stop_the_loop"
+ ],
+ "commands": [
+  "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/runtime -q --rootdir=cam_live --junitxml=cam_live/docs/evidence/test_results/F.xml",
+  ".venv/bin/python cam_live/docs/verification/repro/rt/p14_multi.py  (0 of 11 broken)"
+ ],
+ "evidence": [
+  "docs/evidence/test_results/F.xml",
+  "docs/F/FIXES.md"
+ ],
+ "limitations": "Exercised with two LabWorld actors and a small ridge learner; an unreachable central learner is recorded as an error of the cycle (and pauses the actor after max_consecutive_errors), it no longer raises out of step(). The RPC learner endpoint carries JSON payloads over a unix socket only; the integrated agent must implement export_experience / weights_version / set_weights to take part."
+}
+===== NA-06 docs/status/M-int.json
+{
+ "state": "implemented",
+ "files": [
+  "src/cam_live/agent.py"
+ ],
+ "integration_points": [
+  "cam_live.agent.CamLiveAgent"
+ ],
+ "tests": [
+  "tests/integration/test_agent_runtime.py::test_behaviour_changes_and_lives_in_the_weights"
+ ],
+ "commands": [
+  "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/integration -q --rootdir=cam_live --junitxml=cam_live/docs/evidence/test_results/M-int_fix.xml"
+ ],
+ "evidence": [
+  "docs/evidence/test_results/M-int_fix.xml",
+  "docs/evidence/validation/staging_20261127T052759Z.json",
+  "docs/evidence/validation/staging_20261127T053639Z.json",
+  "docs/evidence/validation/staging_20261127T055041Z.json"
+ ],
+ "limitations": "The trainable policy selects among candidates (rule 'policy'); the change of its distribution on a held-out context is attributed to the weights by restoring them. Debug scale in the tests."
+}
+===== AE-03 docs/status/M-int.json
+{
+ "state": "partial",
+ "files": [
+  "src/cam_live/agent.py"
+ ],
+ "integration_points": [
+  "cam_live.agent.CamLiveAgent"
+ ],
+ "tests": [
+  "tests/integration/test_agent_runtime.py::test_every_runtime_step_calls_the_agent"
+ ],
+ "commands": [
+  "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/integration -q --rootdir=cam_live --junitxml=cam_live/docs/evidence/test_results/M-int_fix.xml"
+ ],
+ "evidence": [
+  "docs/evidence/test_results/M-int_fix.xml",
+  "docs/evidence/validation/staging_20261127T052759Z.json",
+  "docs/evidence/validation/staging_20261127T053639Z.json",
+  "docs/evidence/validation/staging_20261127T055041Z.json"
+ ],
+ "limitations": "Self-directed experiments (randomised comparisons, registered) run in the loop; their usefulness is not evaluated."
+}
+===== AE-04 docs/status/M-int.json
+{
+ "state": "partial",
+ "files": [
+  "src/cam_live/agent.py"
+ ],
+ "integration_points": [
+  "cam_live.agent.CamLiveAgent._goal_free_candidates"
+ ],
+ "tests": [
+  "tests/integration/test_agent_runtime.py::test_goal_free_mode_chooses_and_resolves_its_own_learning_goals"
+ ],
+ "commands": [
+  "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/integration -q --rootdir=cam_live --junitxml=cam_live/docs/evidence/test_results/M-int_fix.xml"
+ ],
+ "evidence": [
+  "docs/evidence/test_results/M-int_fix.xml",
+  "docs/evidence/validation/staging_20261127T052759Z.json",
+  "docs/evidence/validation/staging_20261127T053639Z.json",
+  "docs/evidence/validation/staging_20261127T055041Z.json"
+ ],
+ "limitations": "GoalFreeMode is wired into propose / select / resolution (goals proposed from the fast posterior, the chosen one resolved from what was observed, the others abandoned, nothing admitted to the meta ledger); exercised by one CPU test without the runtime; usefulness for later objectives is not measured."
+}
+===== AE-05 docs/status/M-int.json
+{
+ "state": "implemented",
+ "files": [
+  "src/cam_live/agent.py"
+ ],
+ "integration_points": [
+  "cam_live.agent.CamLiveAgent"
+ ],
+ "tests": [
+  "tests/integration/test_agent_runtime.py::test_new_objective_keeps_weights_and_resets_fast_beliefs",
+  "tests/integration/test_agent_runtime.py::test_every_runtime_step_calls_the_agent"
+ ],
+ "commands": [
+  "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/integration -q --rootdir=cam_live --junitxml=cam_live/docs/evidence/test_results/M-int_fix.xml"
+ ],
+ "evidence": [
+  "docs/evidence/test_results/M-int_fix.xml",
+  "docs/evidence/validation/staging_20261127T052759Z.json",
+  "docs/evidence/validation/staging_20261127T053639Z.json",
+  "docs/evidence/validation/staging_20261127T055041Z.json"
+ ],
+ "limitations": "Several LabWorld objectives and the staging computer task in one lifetime of one agent."
+}
+===== AE-08 docs/status/M-int.json
+{
+ "state": "partial",
+ "files": [
+  "src/cam_live/agent.py"
+ ],
+ "integration_points": [
+  "cam_live.agent.CamLiveAgent.explain_obstacle"
+ ],
+ "tests": [],
+ "commands": [
+  "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/integration -q --rootdir=cam_live --junitxml=cam_live/docs/evidence/test_results/M-int_fix.xml"
+ ],
+ "evidence": [
+  "docs/evidence/test_results/M-int_fix.xml",
+  "docs/evidence/validation/staging_20261127T052759Z.json",
+  "docs/evidence/validation/staging_20261127T053639Z.json",
+  "docs/evidence/validation/staging_20261127T055041Z.json"
+ ],
+ "limitations": "explain_obstacle gives data-driven explanations (Dirichlet over observed failure classes); strategy changes are not measured."
+}
+===== PI-02 docs/status/M-int.json
+{
+ "state": "implemented",
+ "files": [
+  "src/cam_live/agent.py"
+ ],
+ "integration_points": [
+  "cam_live.agent.CamLiveAgent"
+ ],
+ "tests": [
+  "tests/integration/test_agent_runtime.py::test_predictions_precede_outcomes"
+ ],
+ "commands": [
+  "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/integration -q --rootdir=cam_live --junitxml=cam_live/docs/evidence/test_results/M-int_fix.xml"
+ ],
+ "evidence": [
+  "docs/evidence/test_results/M-int_fix.xml",
+  "docs/evidence/validation/staging_20261127T052759Z.json",
+  "docs/evidence/validation/staging_20261127T053639Z.json",
+  "docs/evidence/validation/staging_20261127T055041Z.json"
+ ],
+ "limitations": ""
+}
+===== AE-02 docs/status/M-int.json
+{
+ "state": "partial",
+ "files": [
+  "src/cam_live/agent.py",
+  "src/cam_live/predict/errors.py"
+ ],
+ "integration_points": [
+  "cam_live.agent.CamLiveAgent"
+ ],
+ "tests": [],
+ "commands": [],
+ "evidence": [
+  "docs/evidence/live/planning_20261128/README.md",
+  "docs/CB.md"
+ ],
+ "limitations": "Mechanisms exist (prediction-error change detection, outcome-novelty factor, strategy revision hooks), but no revision of approach was observed: live attempt 4 repeated identical writes (56 of 92 decisions identical repeats) and kept writing inside refusals' retry windows (21 writes). Independent verdict G3-act: failed."
+}
+===== AE-07 docs/status/S.json
+{
+ "state": "partial",
+ "files": [
+  "src/cam_live/eval/"
+ ],
+ "tests": [
+  "tests/eval/"
+ ],
+ "evidence": [
+  "docs/evidence/S/v3/x6/"
+ ],
+ "limitations": "meta_checks.shadow_checkpoints ran on the X1 roots but evaluates nothing on SW (n = 0: no per-candidate ground truth); shadow comparison exists only in the debug-scale diagnostics (v2_*_shadow.json)"
+}
+===== AE-04 docs/status/SG.json
+{
+ "state": "integrated (SG-2/3 applied by ST in dde7d2d)",
+ "files": [
+  "src/cam_live/reward/selfgoals.py"
+ ],
+ "integration_points": [
+  "cam_live.reward.selfgoals.TransferEstimator",
+  "cam_live.reward.selfgoals.GoalFreeMode.observe_assigned",
+  "cam_live.reward.selfgoals.GoalFreeMode.candidates"
+ ],
+ "tests": [
+  "tests/reward/test_sg_transfer.py",
+  "tests/reward/test_sg_agent_transfer.py"
+ ],
+ "evidence": [
+  "docs/evidence/SG/transfer_labworld.json",
+  "docs/SG.md"
+ ],
+ "changed": "expected transferable competence learned from later assigned objectives (was 1.0)",
+ "still_fails": "usefulness not shown: LabWorld, 10 truly paired seeds: -5.3 adopters [-14.7, +5.0] (no improvement; earlier unpaired -4.6 / -11.2 superseded, G3A-3); real configuration: floor, one unpaired run per arm"
+}

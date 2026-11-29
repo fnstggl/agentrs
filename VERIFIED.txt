@@ -19,3 +19,13 @@ Restore check of branch backup/cam-live, commit cbe324f, made 2026-11-29T03:34Z 
 4. verify_checkpoint(ckpt_00000064) on the clone: no problems.
    resolve_warm_source(<cloned run dir>): checkpoint ckpt_00000064, backbone ornith-ai/Ornith-1.5-9B.
    This is the path `cam-live run --init-from` takes. Live attempt 6 was warm-started from the original of this checkpoint.
+
+== 2026-11-29 ~19:00 UTC: experiments/ added (commit 022b50e) ==
+1. Anonymous clone (no credentials, GIT_LFS_SKIP_SMUDGE=1) of backup/cam-live at 022b50e: 1 min 49 s, pack 696 MiB.
+2. sha256sum -c on the 29,728 MANIFEST.sha256 entries under experiments/ that are not LFS files: all match.
+3. LFS batch API (anonymous, operation download) for every LFS object referenced under experiments/: 96 / 96
+   downloadable with the recorded size (2.885 GB; 86 of them uploaded by this commit, the rest already stored).
+4. Full download (git lfs pull --include) of experiments/cam_live/eu/ornith/attempt5/OC_cq_v2/checkpoints/ckpt_orn_cq2o
+   (946 MB, 2 min 19 s): its MANIFEST.sha256 entries match; verify_checkpoint (CPU, .venv_ornith) -> [] (no problems);
+   resolve_warm_source(<cloned OC_cq_v2 run dir>) -> checkpoint ckpt_orn_cq2o, kind checkpoint, the path
+   `cam-live run --init-from` takes. LFS download used by this check: 0.95 GB.

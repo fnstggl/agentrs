@@ -1,0 +1,79 @@
+[
+ {
+  "info": "lifetime 0: skipped",
+  "value": "insufficient_independent_outcomes:1<3"
+ },
+ {
+  "check": "lifetime 0: skipped meta-update leaves psi bit-identical and is recorded",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "info": "lifetime 1: skipped",
+  "value": "insufficient_independent_outcomes:2<3"
+ },
+ {
+  "check": "lifetime 1: skipped meta-update leaves psi bit-identical and is recorded",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "lifetime 2: meta_update applied and psi changed",
+  "ok": true,
+  "detail": "estimator=on_policy_query n_query=40 n_indep=3"
+ },
+ {
+  "check": "applied meta-gradient == my independent recomputation from the episodes",
+  "ok": true,
+  "detail": "rel_err=1.81e-07 |g|=2.388e-02 my estimators=['on', 'on', 'on', 'on', 'on']"
+ },
+ {
+  "check": "an applied meta-update was reached and checked",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "real path with R_psi detached: every applied meta-gradient is exactly 0",
+  "ok": true,
+  "detail": "norms=[0.0]"
+ },
+ {
+  "info": "cold start (mix 1): estimator of the shadow meta-update (API.md: 'must use importance'; the code switches to on-policy when |pi_K - mu| <= on_policy_tol)",
+  "value": "mixed_on_policy_and_importance"
+ },
+ {
+  "check": "cold start (mix 1): shadow meta-update applied with importance weighting on at least one episode",
+  "ok": true,
+  "detail": "{'bad_blp': 0, 'est': 'mixed_on_policy_and_importance', 'applied': True, 'labels': {'boots'}}"
+ },
+ {
+  "check": "behaviour log-propensities == log(decision.probabilities[chosen]) of the stored decisions (float32 tol 1e-6)",
+  "ok": true,
+  "detail": "mismatches=0"
+ },
+ {
+  "check": "records label the reward mix (bootstrap_reward and intrinsic_reward stored separately)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "MetaUpdateRecord.bootstrap_mix reports the bootstrap mix (not labelled as learned)",
+  "ok": true,
+  "detail": "[1.0]"
+ },
+ {
+  "check": "query decisions without logged propensities never supervise a meta-update",
+  "ok": true,
+  "detail": "[(False, 'insufficient_independent_outcomes:0<3', 0), (False, 'insufficient_independent_outcomes:0<3', 0), (False, 'insufficient_independent_outcomes:0<3', 0), (False, 'insufficient_independent_outcomes:0<3', 0)]"
+ },
+ {
+  "check": "re-derived return-to-go utilities match MetaLearner's episode utilities",
+  "ok": true,
+  "detail": "0.0e+00"
+ },
+ {
+  "check": "the leave-group-out baseline of a row does not depend on that row's own measured outcome",
+  "ok": false,
+  "detail": "d baseline / d own outcome = 0.280 (row 2 of 8; d U_own = 1)"
+ }
+]

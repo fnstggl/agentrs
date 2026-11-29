@@ -1,0 +1,1520 @@
+{
+ "experiment": "fast adaptation on synthetic meta-regression task families",
+ "protocol": {
+  "train_families": [
+   "sine",
+   "linear",
+   "quadratic",
+   "tanh"
+  ],
+  "heldout_families": [
+   "abs_ridge",
+   "sine_product",
+   "cubic"
+  ],
+  "inputs": "x uniform in [-2, 2]^2",
+  "points_per_task": 32,
+  "support_sizes": [
+   0,
+   1,
+   2,
+   3,
+   5,
+   8,
+   12,
+   16,
+   24,
+   31
+  ],
+  "meta_train_steps": 40,
+  "tasks_per_step": 48,
+  "eval_tasks_per_split": 60,
+  "seeds": [
+   0
+  ],
+  "optimizer": "Adam lr 2e-3 cosine, clip 10",
+  "gaussian_scale": "each task standardised with its full-data mean and spread (256 extra points of the task); never with the support-estimated spread",
+  "count": "y ~ Poisson(exposure * exp(offset + 0.7 f(x))), exposure in [0.5, 4]",
+  "metric": "prequential NLL of the next point (nats) and RMSE of the predictive mean, by support size; summary = mean over support sizes 1..T-1"
+ },
+ "targets": {
+  "gaussian": {
+   "summary": {
+    "in_distribution": {
+     "methods": {
+      "learned_prior_bayes": {
+       "mean_nll_k_ge_1": 0.6241,
+       "per_seed_nll": [
+        0.6241
+       ],
+       "mean_rmse_k_ge_1": 0.4581,
+       "nll_at_k0": 1.6113,
+       "nll_at_k1": 1.4729,
+       "nll_at_k3": 1.1309,
+       "nll_at_k8": 0.8307,
+       "nll_at_k31": 0.2839
+      },
+      "blr_raw": {
+       "mean_nll_k_ge_1": 0.839,
+       "per_seed_nll": [
+        0.839
+       ],
+       "mean_rmse_k_ge_1": 0.6934,
+       "nll_at_k0": 1.8279,
+       "nll_at_k1": 1.555,
+       "nll_at_k3": 1.2049,
+       "nll_at_k8": 0.9073,
+       "nll_at_k31": 0.6223
+      },
+      "gru": {
+       "mean_nll_k_ge_1": 1.3909,
+       "per_seed_nll": [
+        1.3909
+       ],
+       "mean_rmse_k_ge_1": 0.9718,
+       "nll_at_k0": 1.4589,
+       "nll_at_k1": 1.5142,
+       "nll_at_k3": 1.321,
+       "nll_at_k8": 1.4731,
+       "nll_at_k31": 1.3437
+      },
+      "running_stats": {
+       "mean_nll_k_ge_1": 1.4644,
+       "per_seed_nll": [
+        1.4644
+       ],
+       "mean_rmse_k_ge_1": 1.0212,
+       "nll_at_k0": 1.5696,
+       "nll_at_k1": 1.7649,
+       "nll_at_k3": 1.4851,
+       "nll_at_k8": 1.5575,
+       "nll_at_k31": 1.3526
+      }
+     },
+     "ranking_by_nll": [
+      "learned_prior_bayes",
+      "blr_raw",
+      "gru",
+      "running_stats"
+     ],
+     "winner": "learned_prior_bayes",
+     "learned_prior_minus_baseline": {
+      "blr_raw": {
+       "mean_diff_nll": -0.215,
+       "se": 0.0496,
+       "z": -4.34,
+       "note": "negative = learned prior better; tasks pooled over seeds (the seeds share no tasks, but tasks within a seed share one trained model)"
+      },
+      "gru": {
+       "mean_diff_nll": -0.7668,
+       "se": 0.0205,
+       "z": -37.45,
+       "note": "negative = learned prior better; tasks pooled over seeds (the seeds share no tasks, but tasks within a seed share one trained model)"
+      },
+      "running_stats": {
+       "mean_diff_nll": -0.8404,
+       "se": 0.0245,
+       "z": -34.32,
+       "note": "negative = learned prior better; tasks pooled over seeds (the seeds share no tasks, but tasks within a seed share one trained model)"
+      }
+     },
+     "learned_prior_wins": true
+    },
+    "held_out_families": {
+     "methods": {
+      "learned_prior_bayes": {
+       "mean_nll_k_ge_1": 1.0293,
+       "per_seed_nll": [
+        1.0293
+       ],
+       "mean_rmse_k_ge_1": 0.7925,
+       "nll_at_k0": 1.6108,
+       "nll_at_k1": 1.4813,
+       "nll_at_k3": 1.2431,
+       "nll_at_k8": 1.1643,
+       "nll_at_k31": 1.0001
+      },
+      "blr_raw": {
+       "mean_nll_k_ge_1": 1.1575,
+       "per_seed_nll": [
+        1.1575
+       ],
+       "mean_rmse_k_ge_1": 0.9201,
+       "nll_at_k0": 1.8369,
+       "nll_at_k1": 1.5796,
+       "nll_at_k3": 1.2881,
+       "nll_at_k8": 1.1798,
+       "nll_at_k31": 1.0741
+      },
+      "gru": {
+       "mean_nll_k_ge_1": 1.4258,
+       "per_seed_nll": [
+        1.4258
+       ],
+       "mean_rmse_k_ge_1": 1.0078,
+       "nll_at_k0": 1.4846,
+       "nll_at_k1": 1.4634,
+       "nll_at_k3": 1.323,
+       "nll_at_k8": 1.4413,
+       "nll_at_k31": 1.5171
+      },
+      "running_stats": {
+       "mean_nll_k_ge_1": 1.5104,
+       "per_seed_nll": [
+        1.5104
+       ],
+       "mean_rmse_k_ge_1": 1.0543,
+       "nll_at_k0": 1.5769,
+       "nll_at_k1": 1.6859,
+       "nll_at_k3": 1.4075,
+       "nll_at_k8": 1.4782,
+       "nll_at_k31": 1.5526
+      }
+     },
+     "ranking_by_nll": [
+      "learned_prior_bayes",
+      "blr_raw",
+      "gru",
+      "running_stats"
+     ],
+     "winner": "learned_prior_bayes",
+     "learned_prior_minus_baseline": {
+      "blr_raw": {
+       "mean_diff_nll": -0.1281,
+       "se": 0.0443,
+       "z": -2.89,
+       "note": "negative = learned prior better; tasks pooled over seeds (the seeds share no tasks, but tasks within a seed share one trained model)"
+      },
+      "gru": {
+       "mean_diff_nll": -0.3965,
+       "se": 0.0535,
+       "z": -7.41,
+       "note": "negative = learned prior better; tasks pooled over seeds (the seeds share no tasks, but tasks within a seed share one trained model)"
+      },
+      "running_stats": {
+       "mean_diff_nll": -0.4811,
+       "se": 0.0538,
+       "z": -8.94,
+       "note": "negative = learned prior better; tasks pooled over seeds (the seeds share no tasks, but tasks within a seed share one trained model)"
+      }
+     },
+     "learned_prior_wins": true
+    }
+   },
+   "per_seed": [
+    {
+     "seed": 0,
+     "methods": {
+      "learned_prior_bayes": {
+       "params": 8610,
+       "train_s": 5.3,
+       "train_curve": [
+        0.9817,
+        0.9091,
+        0.8965,
+        0.8348,
+        0.7846,
+        0.7531,
+        0.7164,
+        0.7423,
+        0.6836,
+        0.6921,
+        0.6984,
+        0.7224,
+        0.7096,
+        0.6666,
+        0.684,
+        0.6782,
+        0.7047,
+        0.6847,
+        0.6507,
+        0.6789,
+        0.7308
+       ],
+       "in_distribution": {
+        "per_support_size": {
+         "0": {
+          "nll": 1.6113,
+          "nll_se": 0.0358,
+          "rmse": 1.0402
+         },
+         "1": {
+          "nll": 1.4729,
+          "nll_se": 0.0555,
+          "rmse": 0.9785
+         },
+         "2": {
+          "nll": 1.2661,
+          "nll_se": 0.0382,
+          "rmse": 0.7226
+         },
+         "3": {
+          "nll": 1.1309,
+          "nll_se": 0.0392,
+          "rmse": 0.6091
+         },
+         "5": {
+          "nll": 1.0324,
+          "nll_se": 0.0652,
+          "rmse": 0.686
+         },
+         "8": {
+          "nll": 0.8307,
+          "nll_se": 0.0463,
+          "rmse": 0.5216
+         },
+         "12": {
+          "nll": 0.6495,
+          "nll_se": 0.0384,
+          "rmse": 0.4194
+         },
+         "16": {
+          "nll": 0.5399,
+          "nll_se": 0.0418,
+          "rmse": 0.3668
+         },
+         "24": {
+          "nll": 0.3485,
+          "nll_se": 0.0398,
+          "rmse": 0.3065
+         },
+         "31": {
+          "nll": 0.2839,
+          "nll_se": 0.0437,
+          "rmse": 0.296
+         }
+        },
+        "mean_nll_k_ge_1": 0.6241,
+        "mean_nll_k_ge_1_se": 0.0189,
+        "mean_rmse_k_ge_1": 0.4581
+       },
+       "held_out_families": {
+        "per_support_size": {
+         "0": {
+          "nll": 1.6108,
+          "nll_se": 0.0445,
+          "rmse": 1.0613
+         },
+         "1": {
+          "nll": 1.4813,
+          "nll_se": 0.0449,
+          "rmse": 0.9478
+         },
+         "2": {
+          "nll": 1.5184,
+          "nll_se": 0.0696,
+          "rmse": 1.079
+         },
+         "3": {
+          "nll": 1.2431,
+          "nll_se": 0.0515,
+          "rmse": 0.7903
+         },
+         "5": {
+          "nll": 1.3136,
+          "nll_se": 0.0882,
+          "rmse": 0.9621
+         },
+         "8": {
+          "nll": 1.1643,
+          "nll_se": 0.0909,
+          "rmse": 0.8204
+         },
+         "12": {
+          "nll": 1.1743,
+          "nll_se": 0.1271,
+          "rmse": 0.9232
+         },
+         "16": {
+          "nll": 0.906,
+          "nll_se": 0.074,
+          "rmse": 0.7047
+         },
+         "24": {
+          "nll": 1.0577,
+          "nll_se": 0.1085,
+          "rmse": 0.7941
+         },
+         "31": {
+          "nll": 1.0001,
+          "nll_se": 0.1334,
+          "rmse": 0.8603
+         }
+        },
+        "mean_nll_k_ge_1": 1.0293,
+        "mean_nll_k_ge_1_se": 0.0545,
+        "mean_rmse_k_ge_1": 0.7925
+       }
+      },
+      "blr_raw": {
+       "params": 39,
+       "train_s": 1.4,
+       "train_curve": [
+        0.9011,
+        0.9111,
+        0.9435,
+        0.9289,
+        0.8792,
+        0.8724,
+        0.8632,
+        0.9119,
+        0.8654,
+        0.8866,
+        0.8623,
+        0.9441,
+        0.892,
+        0.8415,
+        0.9287,
+        0.9217,
+        0.9182,
+        0.892,
+        0.8553,
+        0.9176,
+        1.0053
+       ],
+       "in_distribution": {
+        "per_support_size": {
+         "0": {
+          "nll": 1.8279,
+          "nll_se": 0.0286,
+          "rmse": 1.0409
+         },
+         "1": {
+          "nll": 1.555,
+          "nll_se": 0.0513,
+          "rmse": 1.0085
+         },
+         "2": {
+          "nll": 1.3819,
+          "nll_se": 0.0562,
+          "rmse": 0.8007
+         },
+         "3": {
+          "nll": 1.2049,
+          "nll_se": 0.0539,
+          "rmse": 0.7051
+         },
+         "5": {
+          "nll": 1.1333,
+          "nll_se": 0.1394,
+          "rmse": 0.8902
+         },
+         "8": {
+          "nll": 0.9073,
+          "nll_se": 0.0936,
+          "rmse": 0.71
+         },
+         "12": {
+          "nll": 0.9477,
+          "nll_se": 0.123,
+          "rmse": 0.835
+         },
+         "16": {
+          "nll": 0.8022,
+          "nll_se": 0.1006,
+          "rmse": 0.6453
+         },
+         "24": {
+          "nll": 0.6847,
+          "nll_se": 0.1136,
+          "rmse": 0.6799
+         },
+         "31": {
+          "nll": 0.6223,
+          "nll_se": 0.0912,
+          "rmse": 0.5743
+         }
+        },
+        "mean_nll_k_ge_1": 0.839,
+        "mean_nll_k_ge_1_se": 0.0624,
+        "mean_rmse_k_ge_1": 0.6934
+       },
+       "held_out_families": {
+        "per_support_size": {
+         "0": {
+          "nll": 1.8369,
+          "nll_se": 0.0337,
+          "rmse": 1.0628
+         },
+         "1": {
+          "nll": 1.5796,
+          "nll_se": 0.0453,
+          "rmse": 0.9735
+         },
+         "2": {
+          "nll": 1.6293,
+          "nll_se": 0.0824,
+          "rmse": 1.2712
+         },
+         "3": {
+          "nll": 1.2881,
+          "nll_se": 0.0723,
+          "rmse": 0.9799
+         },
+         "5": {
+          "nll": 1.5341,
+          "nll_se": 0.1744,
+          "rmse": 1.2096
+         },
+         "8": {
+          "nll": 1.1798,
+          "nll_se": 0.1173,
+          "rmse": 0.9142
+         },
+         "12": {
+          "nll": 1.1941,
+          "nll_se": 0.1246,
+          "rmse": 0.9508
+         },
+         "16": {
+          "nll": 1.2157,
+          "nll_se": 0.1238,
+          "rmse": 0.94
+         },
+         "24": {
+          "nll": 1.412,
+          "nll_se": 0.1747,
+          "rmse": 1.0379
+         },
+         "31": {
+          "nll": 1.0741,
+          "nll_se": 0.1039,
+          "rmse": 0.8462
+         }
+        },
+        "mean_nll_k_ge_1": 1.1575,
+        "mean_nll_k_ge_1_se": 0.0682,
+        "mean_rmse_k_ge_1": 0.9201
+       }
+      },
+      "gru": {
+       "params": 17986,
+       "train_s": 0.7,
+       "train_curve": [
+        1.4357,
+        1.4307,
+        1.4634,
+        1.4567,
+        1.4182,
+        1.4225,
+        1.4081,
+        1.4538,
+        1.4343,
+        1.4288,
+        1.4266,
+        1.4041,
+        1.4317,
+        1.4307,
+        1.442,
+        1.4619,
+        1.4456,
+        1.3995,
+        1.4247,
+        1.4116,
+        1.4661
+       ],
+       "in_distribution": {
+        "per_support_size": {
+         "0": {
+          "nll": 1.4589,
+          "nll_se": 0.0648,
+          "rmse": 1.04
+         },
+         "1": {
+          "nll": 1.5142,
+          "nll_se": 0.0861,
+          "rmse": 1.0941
+         },
+         "2": {
+          "nll": 1.3229,
+          "nll_se": 0.053,
+          "rmse": 0.8978
+         },
+         "3": {
+          "nll": 1.321,
+          "nll_se": 0.0584,
+          "rmse": 0.8969
+         },
+         "5": {
+          "nll": 1.4446,
+          "nll_se": 0.0707,
+          "rmse": 1.0268
+         },
+         "8": {
+          "nll": 1.4731,
+          "nll_se": 0.0748,
+          "rmse": 1.0545
+         },
+         "12": {
+          "nll": 1.4549,
+          "nll_se": 0.0655,
+          "rmse": 1.0347
+         },
+         "16": {
+          "nll": 1.3933,
+          "nll_se": 0.0665,
+          "rmse": 0.9748
+         },
+         "24": {
+          "nll": 1.3382,
+          "nll_se": 0.0644,
+          "rmse": 0.9157
+         },
+         "31": {
+          "nll": 1.3437,
+          "nll_se": 0.057,
+          "rmse": 0.9216
+         }
+        },
+        "mean_nll_k_ge_1": 1.3909,
+        "mean_nll_k_ge_1_se": 0.014,
+        "mean_rmse_k_ge_1": 0.9718
+       },
+       "held_out_families": {
+        "per_support_size": {
+         "0": {
+          "nll": 1.4846,
+          "nll_se": 0.0825,
+          "rmse": 1.0647
+         },
+         "1": {
+          "nll": 1.4634,
+          "nll_se": 0.0677,
+          "rmse": 1.0436
+         },
+         "2": {
+          "nll": 1.4617,
+          "nll_se": 0.0633,
+          "rmse": 1.0415
+         },
+         "3": {
+          "nll": 1.323,
+          "nll_se": 0.0593,
+          "rmse": 0.8983
+         },
+         "5": {
+          "nll": 1.4132,
+          "nll_se": 0.0666,
+          "rmse": 0.9939
+         },
+         "8": {
+          "nll": 1.4413,
+          "nll_se": 0.0705,
+          "rmse": 1.0226
+         },
+         "12": {
+          "nll": 1.4223,
+          "nll_se": 0.096,
+          "rmse": 1.0066
+         },
+         "16": {
+          "nll": 1.3822,
+          "nll_se": 0.0626,
+          "rmse": 0.9618
+         },
+         "24": {
+          "nll": 1.4617,
+          "nll_se": 0.0687,
+          "rmse": 1.0429
+         },
+         "31": {
+          "nll": 1.5171,
+          "nll_se": 0.0837,
+          "rmse": 1.0956
+         }
+        },
+        "mean_nll_k_ge_1": 1.4258,
+        "mean_nll_k_ge_1_se": 0.0124,
+        "mean_rmse_k_ge_1": 1.0078
+       }
+      },
+      "running_stats": {
+       "params": 11,
+       "train_s": 1.3,
+       "train_curve": [
+        1.5019,
+        1.5145,
+        1.525,
+        1.5304,
+        1.4863,
+        1.4958,
+        1.4763,
+        1.5384,
+        1.5066,
+        1.5044,
+        1.5068,
+        1.4864,
+        1.5066,
+        1.5116,
+        1.5176,
+        1.5418,
+        1.5011,
+        1.4664,
+        1.4997,
+        1.4968,
+        1.5443
+       ],
+       "in_distribution": {
+        "per_support_size": {
+         "0": {
+          "nll": 1.5696,
+          "nll_se": 0.0425,
+          "rmse": 1.0369
+         },
+         "1": {
+          "nll": 1.7649,
+          "nll_se": 0.1175,
+          "rmse": 1.3265
+         },
+         "2": {
+          "nll": 1.5759,
+          "nll_se": 0.1159,
+          "rmse": 1.139
+         },
+         "3": {
+          "nll": 1.4851,
+          "nll_se": 0.0964,
+          "rmse": 0.9836
+         },
+         "5": {
+          "nll": 1.5189,
+          "nll_se": 0.1098,
+          "rmse": 1.0261
+         },
+         "8": {
+          "nll": 1.5575,
+          "nll_se": 0.0993,
+          "rmse": 1.132
+         },
+         "12": {
+          "nll": 1.5019,
+          "nll_se": 0.0769,
+          "rmse": 1.038
+         },
+         "16": {
+          "nll": 1.5213,
+          "nll_se": 0.1017,
+          "rmse": 1.0348
+         },
+         "24": {
+          "nll": 1.3424,
+          "nll_se": 0.074,
+          "rmse": 0.9258
+         },
+         "31": {
+          "nll": 1.3526,
+          "nll_se": 0.0677,
+          "rmse": 0.9109
+         }
+        },
+        "mean_nll_k_ge_1": 1.4644,
+        "mean_nll_k_ge_1_se": 0.0202,
+        "mean_rmse_k_ge_1": 1.0212
+       },
+       "held_out_families": {
+        "per_support_size": {
+         "0": {
+          "nll": 1.5769,
+          "nll_se": 0.0539,
+          "rmse": 1.0653
+         },
+         "1": {
+          "nll": 1.6859,
+          "nll_se": 0.1054,
+          "rmse": 1.2363
+         },
+         "2": {
+          "nll": 1.8252,
+          "nll_se": 0.1218,
+          "rmse": 1.2891
+         },
+         "3": {
+          "nll": 1.4075,
+          "nll_se": 0.0983,
+          "rmse": 0.9755
+         },
+         "5": {
+          "nll": 1.639,
+          "nll_se": 0.1279,
+          "rmse": 1.1432
+         },
+         "8": {
+          "nll": 1.4782,
+          "nll_se": 0.0928,
+          "rmse": 1.0087
+         },
+         "12": {
+          "nll": 1.5149,
+          "nll_se": 0.1115,
+          "rmse": 1.0567
+         },
+         "16": {
+          "nll": 1.4548,
+          "nll_se": 0.0916,
+          "rmse": 1.01
+         },
+         "24": {
+          "nll": 1.5016,
+          "nll_se": 0.0845,
+          "rmse": 1.0541
+         },
+         "31": {
+          "nll": 1.5526,
+          "nll_se": 0.1065,
+          "rmse": 1.0899
+         }
+        },
+        "mean_nll_k_ge_1": 1.5104,
+        "mean_nll_k_ge_1_se": 0.0124,
+        "mean_rmse_k_ge_1": 1.0543
+       }
+      }
+     },
+     "stateful_vs_functional_max_abs_nll_diff": 8.881784197001252e-16
+    }
+   ]
+  },
+  "count": {
+   "summary": {
+    "in_distribution": {
+     "methods": {
+      "learned_prior_bayes": {
+       "mean_nll_k_ge_1": 2.202,
+       "per_seed_nll": [
+        2.202
+       ],
+       "mean_rmse_k_ge_1": 6.7748,
+       "nll_at_k0": 3.0556,
+       "nll_at_k1": 2.7519,
+       "nll_at_k3": 2.6646,
+       "nll_at_k8": 2.1583,
+       "nll_at_k31": 2.1337
+      },
+      "blr_raw": {
+       "mean_nll_k_ge_1": 2.6436,
+       "per_seed_nll": [
+        2.6436
+       ],
+       "mean_rmse_k_ge_1": 10.4727,
+       "nll_at_k0": 2.9669,
+       "nll_at_k1": 2.8784,
+       "nll_at_k3": 2.7797,
+       "nll_at_k8": 2.3086,
+       "nll_at_k31": 2.747
+      },
+      "gru": {
+       "mean_nll_k_ge_1": 7.1426,
+       "per_seed_nll": [
+        7.1426
+       ],
+       "mean_rmse_k_ge_1": 18.2644,
+       "nll_at_k0": 10.4281,
+       "nll_at_k1": 9.5547,
+       "nll_at_k3": 8.824,
+       "nll_at_k8": 4.1366,
+       "nll_at_k31": 5.0796
+      },
+      "running_stats": {
+       "mean_nll_k_ge_1": 4.9393,
+       "per_seed_nll": [
+        4.9393
+       ],
+       "mean_rmse_k_ge_1": 17.2676,
+       "nll_at_k0": 3.7928,
+       "nll_at_k1": 3.7544,
+       "nll_at_k3": 5.3626,
+       "nll_at_k8": 3.6355,
+       "nll_at_k31": 4.7041
+      }
+     },
+     "ranking_by_nll": [
+      "learned_prior_bayes",
+      "blr_raw",
+      "running_stats",
+      "gru"
+     ],
+     "winner": "learned_prior_bayes",
+     "learned_prior_minus_baseline": {
+      "blr_raw": {
+       "mean_diff_nll": -0.4416,
+       "se": 0.1695,
+       "z": -2.61,
+       "note": "negative = learned prior better; tasks pooled over seeds (the seeds share no tasks, but tasks within a seed share one trained model)"
+      },
+      "gru": {
+       "mean_diff_nll": -4.9406,
+       "se": 1.6212,
+       "z": -3.05,
+       "note": "negative = learned prior better; tasks pooled over seeds (the seeds share no tasks, but tasks within a seed share one trained model)"
+      },
+      "running_stats": {
+       "mean_diff_nll": -2.7373,
+       "se": 1.0646,
+       "z": -2.57,
+       "note": "negative = learned prior better; tasks pooled over seeds (the seeds share no tasks, but tasks within a seed share one trained model)"
+      }
+     },
+     "learned_prior_wins": true
+    },
+    "held_out_families": {
+     "methods": {
+      "learned_prior_bayes": {
+       "mean_nll_k_ge_1": 2.5633,
+       "per_seed_nll": [
+        2.5633
+       ],
+       "mean_rmse_k_ge_1": 18.1438,
+       "nll_at_k0": 3.3486,
+       "nll_at_k1": 3.0737,
+       "nll_at_k3": 2.7034,
+       "nll_at_k8": 2.4451,
+       "nll_at_k31": 2.2665
+      },
+      "blr_raw": {
+       "mean_nll_k_ge_1": 3.2582,
+       "per_seed_nll": [
+        3.2582
+       ],
+       "mean_rmse_k_ge_1": 26.1912,
+       "nll_at_k0": 3.2795,
+       "nll_at_k1": 3.2673,
+       "nll_at_k3": 3.4643,
+       "nll_at_k8": 4.6173,
+       "nll_at_k31": 2.7769
+      },
+      "gru": {
+       "mean_nll_k_ge_1": 13.7827,
+       "per_seed_nll": [
+        13.7827
+       ],
+       "mean_rmse_k_ge_1": 43.0321,
+       "nll_at_k0": 45.7165,
+       "nll_at_k1": 53.6331,
+       "nll_at_k3": 8.2051,
+       "nll_at_k8": 6.2059,
+       "nll_at_k31": 4.971
+      },
+      "running_stats": {
+       "mean_nll_k_ge_1": 5.9013,
+       "per_seed_nll": [
+        5.9013
+       ],
+       "mean_rmse_k_ge_1": 34.1386,
+       "nll_at_k0": 6.6264,
+       "nll_at_k1": 7.9944,
+       "nll_at_k3": 5.3859,
+       "nll_at_k8": 3.844,
+       "nll_at_k31": 4.3408
+      }
+     },
+     "ranking_by_nll": [
+      "learned_prior_bayes",
+      "blr_raw",
+      "running_stats",
+      "gru"
+     ],
+     "winner": "learned_prior_bayes",
+     "learned_prior_minus_baseline": {
+      "blr_raw": {
+       "mean_diff_nll": -0.6949,
+       "se": 0.2926,
+       "z": -2.37,
+       "note": "negative = learned prior better; tasks pooled over seeds (the seeds share no tasks, but tasks within a seed share one trained model)"
+      },
+      "gru": {
+       "mean_diff_nll": -11.2194,
+       "se": 5.3516,
+       "z": -2.1,
+       "note": "negative = learned prior better; tasks pooled over seeds (the seeds share no tasks, but tasks within a seed share one trained model)"
+      },
+      "running_stats": {
+       "mean_diff_nll": -3.338,
+       "se": 1.4482,
+       "z": -2.3,
+       "note": "negative = learned prior better; tasks pooled over seeds (the seeds share no tasks, but tasks within a seed share one trained model)"
+      }
+     },
+     "learned_prior_wins": true
+    }
+   },
+   "per_seed": [
+    {
+     "seed": 0,
+     "methods": {
+      "learned_prior_bayes": {
+       "params": 8610,
+       "train_s": 6.2,
+       "train_curve": [
+        2.4291,
+        2.4134,
+        2.4961,
+        2.1726,
+        2.5327,
+        2.3686,
+        2.2964,
+        2.4264,
+        2.2519,
+        2.3198,
+        2.2346,
+        2.4354,
+        2.4096,
+        2.3357,
+        2.3855,
+        2.2342,
+        2.2088,
+        2.3394,
+        2.2814,
+        2.3243,
+        2.3171
+       ],
+       "in_distribution": {
+        "per_support_size": {
+         "0": {
+          "nll": 3.0556,
+          "nll_se": 0.2443,
+          "rmse": 11.9518
+         },
+         "1": {
+          "nll": 2.7519,
+          "nll_se": 0.1952,
+          "rmse": 11.1734
+         },
+         "2": {
+          "nll": 2.5768,
+          "nll_se": 0.1524,
+          "rmse": 6.0092
+         },
+         "3": {
+          "nll": 2.6646,
+          "nll_se": 0.2296,
+          "rmse": 17.5313
+         },
+         "5": {
+          "nll": 2.2537,
+          "nll_se": 0.1558,
+          "rmse": 13.6938
+         },
+         "8": {
+          "nll": 2.1583,
+          "nll_se": 0.0905,
+          "rmse": 2.9436
+         },
+         "12": {
+          "nll": 2.081,
+          "nll_se": 0.1336,
+          "rmse": 4.2089
+         },
+         "16": {
+          "nll": 2.0539,
+          "nll_se": 0.1503,
+          "rmse": 7.4102
+         },
+         "24": {
+          "nll": 2.2459,
+          "nll_se": 0.1346,
+          "rmse": 3.2604
+         },
+         "31": {
+          "nll": 2.1337,
+          "nll_se": 0.154,
+          "rmse": 3.0234
+         }
+        },
+        "mean_nll_k_ge_1": 2.202,
+        "mean_nll_k_ge_1_se": 0.0806,
+        "mean_rmse_k_ge_1": 6.7748
+       },
+       "held_out_families": {
+        "per_support_size": {
+         "0": {
+          "nll": 3.3486,
+          "nll_se": 0.3466,
+          "rmse": 64.1616
+         },
+         "1": {
+          "nll": 3.0737,
+          "nll_se": 0.2631,
+          "rmse": 68.0104
+         },
+         "2": {
+          "nll": 2.7497,
+          "nll_se": 0.211,
+          "rmse": 21.7241
+         },
+         "3": {
+          "nll": 2.7034,
+          "nll_se": 0.2178,
+          "rmse": 15.937
+         },
+         "5": {
+          "nll": 2.4023,
+          "nll_se": 0.1392,
+          "rmse": 4.414
+         },
+         "8": {
+          "nll": 2.4451,
+          "nll_se": 0.1402,
+          "rmse": 7.7034
+         },
+         "12": {
+          "nll": 2.7557,
+          "nll_se": 0.2977,
+          "rmse": 10.4081
+         },
+         "16": {
+          "nll": 2.5559,
+          "nll_se": 0.2184,
+          "rmse": 12.4592
+         },
+         "24": {
+          "nll": 2.2968,
+          "nll_se": 0.1452,
+          "rmse": 5.2166
+         },
+         "31": {
+          "nll": 2.2665,
+          "nll_se": 0.1262,
+          "rmse": 3.3901
+         }
+        },
+        "mean_nll_k_ge_1": 2.5633,
+        "mean_nll_k_ge_1_se": 0.1265,
+        "mean_rmse_k_ge_1": 18.1438
+       }
+      },
+      "blr_raw": {
+       "params": 39,
+       "train_s": 4.1,
+       "train_curve": [
+        2.8132,
+        4.0123,
+        2.9711,
+        2.8358,
+        3.4756,
+        2.7172,
+        2.8444,
+        2.8557,
+        2.8642,
+        2.7747,
+        3.0683,
+        3.7829,
+        3.3227,
+        3.0346,
+        2.7744,
+        2.75,
+        2.4768,
+        2.8158,
+        2.6853,
+        3.0086,
+        3.5307
+       ],
+       "in_distribution": {
+        "per_support_size": {
+         "0": {
+          "nll": 2.9669,
+          "nll_se": 0.212,
+          "rmse": 28.52
+         },
+         "1": {
+          "nll": 2.8784,
+          "nll_se": 0.1873,
+          "rmse": 20.771
+         },
+         "2": {
+          "nll": 2.7289,
+          "nll_se": 0.1637,
+          "rmse": 19.7186
+         },
+         "3": {
+          "nll": 2.7797,
+          "nll_se": 0.2437,
+          "rmse": 19.0109
+         },
+         "5": {
+          "nll": 2.4122,
+          "nll_se": 0.2073,
+          "rmse": 13.7676
+         },
+         "8": {
+          "nll": 2.3086,
+          "nll_se": 0.116,
+          "rmse": 4.8876
+         },
+         "12": {
+          "nll": 2.6374,
+          "nll_se": 0.3568,
+          "rmse": 7.3887
+         },
+         "16": {
+          "nll": 2.8151,
+          "nll_se": 0.5895,
+          "rmse": 5.8053
+         },
+         "24": {
+          "nll": 2.4831,
+          "nll_se": 0.1717,
+          "rmse": 4.2932
+         },
+         "31": {
+          "nll": 2.747,
+          "nll_se": 0.384,
+          "rmse": 5.6753
+         }
+        },
+        "mean_nll_k_ge_1": 2.6436,
+        "mean_nll_k_ge_1_se": 0.2166,
+        "mean_rmse_k_ge_1": 10.4727
+       },
+       "held_out_families": {
+        "per_support_size": {
+         "0": {
+          "nll": 3.2795,
+          "nll_se": 0.2373,
+          "rmse": 69.8909
+         },
+         "1": {
+          "nll": 3.2673,
+          "nll_se": 0.2382,
+          "rmse": 66.5769
+         },
+         "2": {
+          "nll": 3.0356,
+          "nll_se": 0.2538,
+          "rmse": 106.1157
+         },
+         "3": {
+          "nll": 3.4643,
+          "nll_se": 0.5265,
+          "rmse": 20.4934
+         },
+         "5": {
+          "nll": 2.8884,
+          "nll_se": 0.3903,
+          "rmse": 10.7109
+         },
+         "8": {
+          "nll": 4.6173,
+          "nll_se": 1.8422,
+          "rmse": 18.9227
+         },
+         "12": {
+          "nll": 3.266,
+          "nll_se": 0.8244,
+          "rmse": 14.902
+         },
+         "16": {
+          "nll": 3.3416,
+          "nll_se": 0.5632,
+          "rmse": 11.5513
+         },
+         "24": {
+          "nll": 3.0337,
+          "nll_se": 0.4127,
+          "rmse": 12.3413
+         },
+         "31": {
+          "nll": 2.7769,
+          "nll_se": 0.2758,
+          "rmse": 6.3245
+         }
+        },
+        "mean_nll_k_ge_1": 3.2582,
+        "mean_nll_k_ge_1_se": 0.3851,
+        "mean_rmse_k_ge_1": 26.1912
+       }
+      },
+      "gru": {
+       "params": 17986,
+       "train_s": 0.6,
+       "train_curve": [
+        14.76,
+        20.6612,
+        13.509,
+        9.8453,
+        18.3843,
+        11.7356,
+        9.3863,
+        13.3505,
+        9.6954,
+        8.6771,
+        8.5978,
+        8.101,
+        10.042,
+        15.697,
+        6.409,
+        9.4417,
+        8.3128,
+        6.3204,
+        6.2569,
+        7.9522,
+        13.1207
+       ],
+       "in_distribution": {
+        "per_support_size": {
+         "0": {
+          "nll": 10.4281,
+          "nll_se": 2.3595,
+          "rmse": 12.7334
+         },
+         "1": {
+          "nll": 9.5547,
+          "nll_se": 2.6552,
+          "rmse": 14.8272
+         },
+         "2": {
+          "nll": 5.1169,
+          "nll_se": 1.2125,
+          "rmse": 9.8701
+         },
+         "3": {
+          "nll": 8.824,
+          "nll_se": 3.4115,
+          "rmse": 18.988
+         },
+         "5": {
+          "nll": 7.6767,
+          "nll_se": 3.4723,
+          "rmse": 20.0633
+         },
+         "8": {
+          "nll": 4.1366,
+          "nll_se": 0.4644,
+          "rmse": 7.8886
+         },
+         "12": {
+          "nll": 4.3716,
+          "nll_se": 0.8137,
+          "rmse": 10.263
+         },
+         "16": {
+          "nll": 6.1383,
+          "nll_se": 2.034,
+          "rmse": 11.9535
+         },
+         "24": {
+          "nll": 4.1439,
+          "nll_se": 0.3109,
+          "rmse": 6.9836
+         },
+         "31": {
+          "nll": 5.0796,
+          "nll_se": 0.8419,
+          "rmse": 9.9323
+         }
+        },
+        "mean_nll_k_ge_1": 7.1426,
+        "mean_nll_k_ge_1_se": 1.648,
+        "mean_rmse_k_ge_1": 18.2644
+       },
+       "held_out_families": {
+        "per_support_size": {
+         "0": {
+          "nll": 45.7165,
+          "nll_se": 33.8797,
+          "rmse": 64.6077
+         },
+         "1": {
+          "nll": 53.6331,
+          "nll_se": 30.8007,
+          "rmse": 84.5179
+         },
+         "2": {
+          "nll": 9.9692,
+          "nll_se": 4.2681,
+          "rmse": 22.6865
+         },
+         "3": {
+          "nll": 8.2051,
+          "nll_se": 3.4966,
+          "rmse": 17.3321
+         },
+         "5": {
+          "nll": 4.0927,
+          "nll_se": 0.9253,
+          "rmse": 7.849
+         },
+         "8": {
+          "nll": 6.2059,
+          "nll_se": 1.3984,
+          "rmse": 15.9351
+         },
+         "12": {
+          "nll": 10.5287,
+          "nll_se": 4.9331,
+          "rmse": 33.9476
+         },
+         "16": {
+          "nll": 19.6128,
+          "nll_se": 12.7842,
+          "rmse": 65.2271
+         },
+         "24": {
+          "nll": 21.9943,
+          "nll_se": 15.7669,
+          "rmse": 62.5623
+         },
+         "31": {
+          "nll": 4.971,
+          "nll_se": 0.6509,
+          "rmse": 9.2176
+         }
+        },
+        "mean_nll_k_ge_1": 13.7827,
+        "mean_nll_k_ge_1_se": 5.4372,
+        "mean_rmse_k_ge_1": 43.0321
+       }
+      },
+      "running_stats": {
+       "params": 2,
+       "train_s": 0.1,
+       "train_curve": [
+        5.0122,
+        5.913,
+        4.8823,
+        4.4497,
+        6.7302,
+        6.6529,
+        6.3057,
+        6.0784,
+        5.0751,
+        5.0734,
+        5.2278,
+        5.2048,
+        6.458,
+        8.4908,
+        4.4157,
+        5.646,
+        4.5719,
+        4.4811,
+        4.4409,
+        5.5465,
+        5.5499
+       ],
+       "in_distribution": {
+        "per_support_size": {
+         "0": {
+          "nll": 3.7928,
+          "nll_se": 0.4581,
+          "rmse": 12.9067
+         },
+         "1": {
+          "nll": 3.7544,
+          "nll_se": 0.481,
+          "rmse": 10.8604
+         },
+         "2": {
+          "nll": 3.8824,
+          "nll_se": 0.4241,
+          "rmse": 7.6863
+         },
+         "3": {
+          "nll": 5.3626,
+          "nll_se": 1.5501,
+          "rmse": 18.1788
+         },
+         "5": {
+          "nll": 4.7284,
+          "nll_se": 1.1648,
+          "rmse": 17.5759
+         },
+         "8": {
+          "nll": 3.6355,
+          "nll_se": 0.5724,
+          "rmse": 10.3292
+         },
+         "12": {
+          "nll": 3.0737,
+          "nll_se": 0.3862,
+          "rmse": 8.3073
+         },
+         "16": {
+          "nll": 5.0003,
+          "nll_se": 1.7764,
+          "rmse": 11.8585
+         },
+         "24": {
+          "nll": 3.8348,
+          "nll_se": 0.4756,
+          "rmse": 8.0364
+         },
+         "31": {
+          "nll": 4.7041,
+          "nll_se": 1.191,
+          "rmse": 11.8061
+         }
+        },
+        "mean_nll_k_ge_1": 4.9393,
+        "mean_nll_k_ge_1_se": 1.0955,
+        "mean_rmse_k_ge_1": 17.2676
+       },
+       "held_out_families": {
+        "per_support_size": {
+         "0": {
+          "nll": 6.6264,
+          "nll_se": 2.6271,
+          "rmse": 64.6513
+         },
+         "1": {
+          "nll": 7.9944,
+          "nll_se": 3.843,
+          "rmse": 67.4749
+         },
+         "2": {
+          "nll": 5.1131,
+          "nll_se": 1.6613,
+          "rmse": 33.3796
+         },
+         "3": {
+          "nll": 5.3859,
+          "nll_se": 1.4881,
+          "rmse": 22.2935
+         },
+         "5": {
+          "nll": 5.3925,
+          "nll_se": 1.6882,
+          "rmse": 24.2657
+         },
+         "8": {
+          "nll": 3.844,
+          "nll_se": 0.5809,
+          "rmse": 10.3784
+         },
+         "12": {
+          "nll": 6.8199,
+          "nll_se": 2.7709,
+          "rmse": 36.9028
+         },
+         "16": {
+          "nll": 7.8418,
+          "nll_se": 3.1492,
+          "rmse": 46.848
+         },
+         "24": {
+          "nll": 7.2265,
+          "nll_se": 2.6434,
+          "rmse": 41.3811
+         },
+         "31": {
+          "nll": 4.3408,
+          "nll_se": 1.1554,
+          "rmse": 15.7834
+         }
+        },
+        "mean_nll_k_ge_1": 5.9013,
+        "mean_nll_k_ge_1_se": 1.5365,
+        "mean_rmse_k_ge_1": 34.1386
+       }
+      }
+     },
+     "stateful_vs_functional_max_abs_nll_diff": 2.353672812205332e-14
+    }
+   ]
+  }
+ },
+ "verdict": {
+  "gaussian": "held-out families: winner = learned_prior_bayes; ranking = ['learned_prior_bayes', 'blr_raw', 'gru', 'running_stats']; learned prior WINS",
+  "count": "held-out families: winner = learned_prior_bayes; ranking = ['learned_prior_bayes', 'blr_raw', 'running_stats', 'gru']; learned prior WINS"
+ },
+ "runtime_s": 19.7,
+ "command": "python -m cam_live.nn.fast_compare --steps 40 --seeds 0 --eval-tasks 60 --out /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/fc_quick.json"
+}

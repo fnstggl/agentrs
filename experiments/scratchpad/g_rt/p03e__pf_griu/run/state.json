@@ -1,0 +1,200 @@
+{
+ "activity": {
+  "detail": "end",
+  "phase": "stopped",
+  "since": 1795828709.496524
+ },
+ "actor_id": "",
+ "approvals": {},
+ "awaiting_operator": false,
+ "checkpoints": [
+  {
+   "cycle": 2,
+   "generation": 3,
+   "id": "g-60de0f305083",
+   "path": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/g_rt/p03e__pf_griu/run/checkpoints/ckpt_00000003",
+   "ts": 1795828704.275308
+  },
+  {
+   "cycle": 2,
+   "generation": 4,
+   "id": "g-60de0f305083",
+   "path": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/g_rt/p03e__pf_griu/run/checkpoints/ckpt_00000004",
+   "ts": 1795828709.4925888
+  }
+ ],
+ "committed": {
+  "ckpt": {
+   "cycle": 2,
+   "generation": 4,
+   "id": "g-60de0f305083",
+   "path": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/g_rt/p03e__pf_griu/run/checkpoints/ckpt_00000004",
+   "ts": 1795828709.4925888
+  },
+  "counters": {
+   "actions_executed": 1,
+   "compute_s": 0.0016946941614151,
+   "decisions": 2,
+   "external_actions": 1,
+   "failures": 0,
+   "money": 1.0,
+   "waits": 1
+  },
+  "generation": 4,
+  "seq": 26,
+  "ts": 1795828709.4935853
+ },
+ "control_applied": 3,
+ "control_results": {
+  "cmd_1bb3e8bf07244f39": {
+   "authenticated": true,
+   "cmd": "pause",
+   "detail": "paused; learner state checkpointed",
+   "ok": true,
+   "status": "paused",
+   "ts": 1795828704.2839224
+  },
+  "cmd_3a905a53e4364bbe": {
+   "authenticated": false,
+   "cmd": "resume",
+   "detail": "refused: resume needs a command signed with the operator's key (the command is not signed); use the cam-live CLI or the dashboard as the operator",
+   "ok": false,
+   "status": "paused",
+   "ts": 1795828704.4854736
+  },
+  "cmd_64428acd7c9d49d3": {
+   "authenticated": true,
+   "cmd": "stop",
+   "detail": "stopped; learner state checkpointed",
+   "ok": true,
+   "status": "stopped",
+   "ts": 1795828709.505479
+  }
+ },
+ "counters": {
+  "actions_executed": 1,
+  "compute_s": 0.0016946941614151,
+  "decisions": 2,
+  "external_actions": 1,
+  "failures": 0,
+  "money": 1.0,
+  "waits": 1
+ },
+ "cycles": 2,
+ "errors": [],
+ "exports": [],
+ "gpu": null,
+ "iterations": 5,
+ "last_verified": {
+  "at": 1795828704.0676165,
+  "outcome": {
+   "evaluated_at": 1795828704.0676181,
+   "evidence_refs": [],
+   "excluded": {},
+   "notes": "",
+   "objective_id": "obj_slow",
+   "origin": "",
+   "secondary": [],
+   "signature": "02fb9fb4987b5ca5504f7d1dff5bdde03e29c48d4b2772ee6b885e16bcd37195",
+   "status": "pending",
+   "target": 1000000000.0,
+   "uncertainty": 0.0,
+   "value": 0.0
+  },
+  "rid": "ev-0000000013"
+ },
+ "lifetime": {
+  "actions_executed": 1,
+  "decisions": 2,
+  "objectives": []
+ },
+ "limits": {
+  "compute_s": {
+   "limit": 0.0,
+   "used": 0.0016946941614151
+  },
+  "duration_s": {
+   "limit": 864000.0,
+   "used": 5.449610948562622
+  },
+  "max_decisions": {
+   "limit": 10000.0,
+   "used": 2.0
+  },
+  "max_external_actions": {
+   "limit": 0.0,
+   "used": 1.0
+  },
+  "money": {
+   "limit": 0.0,
+   "used": 1.0
+  }
+ },
+ "live": {
+  "generation": 4,
+  "pending": {
+   "items": [
+    {
+     "action_id": "act_2d05bb4d68b24571",
+     "attempts": 0,
+     "decision_id": "dec_caf942c7296b49f6",
+     "due_at": 1795832304.0638833,
+     "metric": "slow.result.act_2d05bb4d68b24571",
+     "origin": "environment",
+     "query_id": "q_23f02ea686764f80",
+     "ready_at": 1795832304.0638833
+    }
+   ]
+  }
+ },
+ "next_tasks": [],
+ "obstacles_open": 0,
+ "paused_at": 1795828704.2771926,
+ "paused_total_s": 0.0,
+ "pid": 1417050,
+ "refused_verified": 0,
+ "run_id": "run",
+ "sealed": "v1:sUdhAdW64JIEy7CNyKW/TkjDEJIHCROpUNHwGNpzI8/ga0yi+O3TU9pXwSu0kV2Di0GOZ4RtzE2oT7yM8LCFFVbFl040KwXez18Px4tx5qw9UPXnlsp9jrY8IrB45P+2PL+tlzQlwSACLJuJq4QeId+uNPmHAaiJ7T273ANvCIBqijQYTZNjMDHXlf1uKYNZ7B5LDPT/WkYXSZ4XbjYC10HsUKc1Nr1b1rymS9cpLpT4AvhLKi5cn7bg/9ddRjpaYQTDdA/LGPmIIc44nyCJD9ZKHEtqXryUxF29ojAMArKodgFGQgWdUdPPyHi0d9Pi58LqWo2RsfV7ky0HMmQM/kdOYPESidZy50sBvLpC3kZh5S9asOHXchZdlFnQ7OGVLQNt7vuL7m6TxuMYHEzSSV3uNPTmoWu+ILjwWtkdCHuFNO4gi8aUmdk2n+L3dUnf7tqDJ7MRQM7YoWGWot9Hh+laeijnFwHwixbxlxWkLbnzCaQu+GeOQ+69SKJvkwrQdt0npiel14tNlGK6OGVCSXAIY9XGDMLHS3uQVjmyi4Ih7RUJbYwqnRqm22TynbZE5MG92Ca38SoIXvZqDjMlu06q/Px7RUGEgH+qC1SQiidsnZCYTXaLaOFf5GSuFmfRamL6fr7t5INO0pQ27tWbVU0gSVQLVERRewEk47rJmceygdtLYUnDWpdlj0euQMCxmxiOgN5MWhzm6gB0hDEJ8eYaMgydTxDhIpJ8jk8wGLiQ7YL1r0ahnnbbch7NRxXo9lntpKQ6Sff4Z3iDSzoiUiPY9VI5K7vIbr6LmnSqG10KhewSG3NQEHNyFQhB3S8hg7irpPcn5c8y+C8aDL1khsP67FlKgwhdXTalypmKFlji97kB99bFEpZHGnSYaDx2eBgFfE+SzphIIa9dTYpKNEbZD4YzQgTYqR/dD4Am6NaJgtl48w0WfzgVOgbntTyae3M7jeoYY0hB//8ULuGP3XBNg58ZP7Z7z82ZSGX9aHb/8YrDVDRTP+0V2Or0BDnF8gcuZqsaGLJ5bsPPFxL6bp4FWl+G/H+YaAWNj23vxeoPnV/yGADyEtM7aA/i/O/hixRifQbgkfQs4Hq6iywHsdFo1+1nMhpRWFS4EPv3C2nNOcGR48TL+N0IPLZ8TWulsDqYEoSq1whfhhpnI1gb3SpmRodIrxWD3Gp+8waTrLIYKi6roExqPrqmGljutepaBRDXp+GNJUmkd+L85YuFlUIy4Zsudn7TQCIJ29N9W53DThK0XUjJI4mMOQKc3RVkV7oFUy3evtfqP/xHrHiG9O0/AhPSwH8BVYwyj0ouW+5vB+ymTOxm/20HF6zUWA6JWUCtpZ3I1b0zUVX5xvFWi7u1YQKYHUHAaPE3erGNKaTp+RjPqH0iwdKpUb4lYBSP2OkIUUX+/ApoGzi1yyMqCzgi75IymKliC7MnVE70TY0A4eIYaaHQF9m82aVHKrkvkl//7ShXLEDnUqsZtIBvYY29wUZlpkVQ8hIoHkGVDxm9YXtkuWxUzJuL0p+78OdCb8VD3NBRNB1u2Gc2IyAjgUpKQ4OGkPP2m2GrQdsP/ZqFqijcRP5K5xLDmT/Fl5ZIw/GOYRk6AxEWXzVW7aCEebgOZei0kZP9RaLZI/WMs75H8u2eFXTlSzcZN49hDvCXnOL2naicvWj/y/l0yJtSCR7qewh/5rq8nrE8iYIPErFbvr7tO61dPyJGd0qTIrC0CrGwHk2K65dX+hxsfQpaBjCyIc/pGVpXWX+MQ+RIu5HKifGkxT47Xfn2beepRj/rpbnWTwt3Hz+NSPIBNgAd3r1O0IzZCpyRhfl4xUKfbBfcagsmkFi8N5s18B+pVRt88nksBcU5CHtgmKT9RaJNJg0GK0PrVKgygwQ4d99CYqe0NIS0TOGTj7MuRNFikLlejrbsgB33DeNZyaAxA/OFv1lSk0mB7Kv1eAic17OT49E6gKzedeOeAHM2D1a6FqZmbhpiVQchsaRtOdfOjIi0VYIxfGBzNSe4kMv5MQcMTB2j1LROZPzRXhUDQmeKiEdWTUkA/a9nrVBsyD0EPHj8rsEJ+F2qQz9UQsgQdMLHeDckYXxLh+GJ2M8csx1B1uAqwkO1KjeoOqoC",
+ "settling": null,
+ "started_at": 1795828704.056313,
+ "status": "stopped",
+ "status_reason": "end",
+ "task": {
+  "data_permissions": {},
+  "family": "diag/slow",
+  "interfaces": [
+   "api",
+   "internal"
+  ],
+  "limits": {
+   "compute_s": 0.0,
+   "duration_s": 864000.0,
+   "max_decisions": 10000,
+   "max_external_actions": 0,
+   "money": 0.0
+  },
+  "measurement": {},
+  "mode": "diagnostic",
+  "objective": "Reach the target of the slow diagnostic environment.",
+  "objective_id": "obj_slow",
+  "origin": "operator",
+  "resources": {},
+  "secondary_metrics": [],
+  "stop_conditions": [
+   "verified_failure"
+  ],
+  "success": {
+   "metric": "slow.total",
+   "target": 1000000000
+  }
+ },
+ "task_sha256": "1b68d317381a7f6a4b68cea56fb2f805a23c7d4248d017b48557f74797783f60",
+ "updated_at": 1795828709.505915,
+ "version": 2,
+ "waiting": null,
+ "wake": {
+  "at": 1795830504.0692801,
+  "reason": "agent",
+  "since": 1795828704.071595
+ }
+}

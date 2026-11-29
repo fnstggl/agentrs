@@ -1,0 +1,1568 @@
+{
+ "checkpoint": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/G4/core/ckcopy/ckpt_00000093",
+ "config": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/G4/core/cam_live/configs/cam_live.yaml",
+ "lock_wait_s": 731.1015427112579,
+ "restored": {
+  "arch_signature_differences": [],
+  "weights": "LoadReport(loaded=['heads.reward.lifetime.steps', 'heads.reward.norm_a.count', 'heads.reward.norm_a.mean', 'heads.reward.norm_a.var', 'heads.reward.norm_b.count', 'heads.reward.norm_b.mean', 'heads.reward.norm_b.var', 'heads.reward.norm_g.count', 'heads.reward.norm_g.mean', 'heads.reward.norm_g.var', 'heads.reward.norm_s.count', 'heads.reward.norm_s.mean', 'heads.reward.norm_s.var', 'backbone.bridge.h_mu', 'backbone.bridge.h_scale', 'backbone.bridge.h_sd', 'backbone.cal_mu', 'backbone.cal_sd', 'heads.credit_cocoa.elapsed_units', 'heads.credit_rudder.scale', 'heads.predict_world.normaliser.scale', 'heads.predict_world.prior.l1.bias', 'heads.predict_world.prior.l1.weight', 'heads.predict_world.prior.l2.bias', 'heads.predict_world.prior.l2.weight', 'heads.predict_world.prior.out.bias', 'heads.predict_world.prior.out.weight', 'heads.reward.lifetime.state', 'heads.credit_rudder.scale_fitted', 'heads.predict_world.normaliser.seen', 'heads.reward.norm_a.frozen', 'heads.reward.norm_b.frozen', 'heads.reward.norm_g.frozen', 'heads.reward.norm_s.frozen', 'exp.action_enc.extra.weight', 'exp.action_enc.level.weight', 'exp.action_enc.modality.weight', 'exp.action_enc.norm.weight', 'exp.action_enc.proj.weight', 'exp.core.blocks.0.attn.out.weight', 'exp.core.blocks.0.attn.qkv.weight', 'exp.core.blocks.0.attn.time_bias.weight', 'exp.core.blocks.0.ff.w1.weight', 'exp.core.blocks.0.ff.w2.weight', 'exp.core.blocks.0.ff.w3.weight', 'exp.core.blocks.0.n1.weight', 'exp.core.blocks.0.n2.weight', 'exp.core.blocks.0.nx.weight', 'exp.core.blocks.0.xattn.k.weight', 'exp.core.blocks.0.xattn.out.weight', 'exp.core.blocks.0.xattn.q.weight', 'exp.core.blocks.0.xattn.v.weight', 'exp.core.blocks.1.attn.out.weight', 'exp.core.blocks.1.attn.qkv.weight', 'exp.core.blocks.1.attn.time_bias.weight', 'exp.core.blocks.1.ff.w1.weight', 'exp.core.blocks.1.ff.w2.weight', 'exp.core.blocks.1.ff.w3.weight', 'exp.core.blocks.1.n1.weight', 'exp.core.blocks.1.n2.weight', 'exp.core.blocks.2.attn.out.weight', 'exp.core.blocks.2.attn.qkv.weight', 'exp.core.blocks.2.attn.time_bias.weight', 'exp.core.blocks.2.ff.w1.weight', 'exp.core.blocks.2.ff.w2.weight', 'exp.core.blocks.2.ff.w3.weight', 'exp.core.blocks.2.n1.weight', 'exp.core.blocks.2.n2.weight', 'exp.core.blocks.2.nx.weight', 'exp.core.blocks.2.xattn.k.weight', 'exp.core.blocks.2.xattn.out.weight', 'exp.core.blocks.2.xattn.q.weight', 'exp.core.blocks.2.xattn.v.weight', 'exp.core.blocks.3.attn.out.weight', 'exp.core.blocks.3.attn.qkv.weight', 'exp.core.blocks.3.attn.time_bias.weight', 'exp.core.blocks.3.ff.w1.weight', 'exp.core.blocks.3.ff.w2.weight', 'exp.core.blocks.3.ff.w3.weight', 'exp.core.blocks.3.n1.weight', 'exp.core.blocks.3.n2.weight', 'exp.core.blocks.4.attn.out.weight', 'exp.core.blocks.4.attn.qkv.weight', 'exp.core.blocks.4.attn.time_bias.weight', 'exp.core.blocks.4.ff.w1.weight', 'exp.core.blocks.4.ff.w2.weight', 'exp.core.blocks.4.ff.w3.weight', 'exp.core.blocks.4.n1.weight', 'exp.core.blocks.4.n2.weight', 'exp.core.blocks.4.nx.weight', 'exp.core.blocks.4.xattn.k.weight', 'exp.core.blocks.4.xattn.out.weight', 'exp.core.blocks.4.xattn.q.weight', 'exp.core.blocks.4.xattn.v.weight', 'exp.core.blocks.5.attn.out.weight', 'exp.core.blocks.5.attn.qkv.weight', 'exp.core.blocks.5.attn.time_bias.weight', 'exp.core.blocks.5.ff.w1.weight', 'exp.core.blocks.5.ff.w2.weight', 'exp.core.blocks.5.ff.w3.weight', 'exp.core.blocks.5.n1.weight', 'exp.core.blocks.5.n2.weight', 'exp.core.cand_norm.weight', 'exp.core.direct.weight', 'exp.core.elapsed_proj.weight', 'exp.core.final_norm.weight', 'exp.core.fresh_emb', 'exp.core.gate_cand.bias', 'exp.core.gate_cand.weight', 'exp.core.gate_slot.weight', 'exp.core.out_norm.weight', 'exp.core.persist_rho', 'exp.core.slot_init', 'exp.core.slot_read_norm.weight', 'exp.core.state_read.weight', 'exp.core.write_attn.k.weight', 'exp.core.write_attn.out.weight', 'exp.core.write_attn.q.weight', 'exp.core.write_attn.v.weight', 'exp.core.write_q_norm.weight', 'exp.fast_prior.a0_raw', 'exp.fast_prior.chol_diag_raw', 'exp.fast_prior.chol_lower', 'exp.fast_prior.disp_raw', 'exp.fast_prior.log_noise', 'exp.fast_prior.mu0', 'exp.feature_map.ff.w1.weight', 'exp.feature_map.ff.w2.weight', 'exp.feature_map.ff.w3.weight', 'exp.feature_map.ff_norm.weight', 'exp.feature_map.iq.weight', 'exp.feature_map.iz.weight', 'exp.feature_map.out.weight', 'exp.feature_map.pre_out.weight', 'exp.feature_map.wq.weight', 'exp.feature_map.wz.weight', 'exp.goal_enc.norm.weight', 'exp.goal_enc.proj.weight', 'exp.query_enc.extra.weight', 'exp.query_enc.kind.weight', 'exp.query_enc.name.weight', 'exp.query_enc.norm.weight', 'exp.query_enc.proj.weight', 'exp.tokenizer.content_norm.weight', 'exp.tokenizer.even_gain', 'exp.tokenizer.gap_proj.weight', 'exp.tokenizer.kind_emb.weight', 'exp.tokenizer.name_a.weight', 'exp.tokenizer.name_b.weight', 'exp.tokenizer.no_text', 'exp.tokenizer.sem_proj.0.weight', 'exp.tokenizer.sem_proj.1.weight', 'exp.tokenizer.trust_emb.weight', 'exp.tokenizer.unit_emb.weight', 'exp.tokenizer.value_gain', 'exp.tokenizer.value_norm.weight', 'exp.tokenizer.value_out.weight', 'exp.tokenizer.w_even.weight', 'exp.tokenizer.w_odd.weight', 'exp.trunk.ff.w1.weight', 'exp.trunk.ff.w2.weight', 'exp.trunk.ff.w3.weight', 'exp.trunk.ff_norm.weight', 'exp.trunk.ia.weight', 'exp.trunk.isit.weight', 'exp.trunk.out_norm.weight', 'exp.trunk.wa.weight', 'exp.trunk.wb.weight', 'exp.trunk.wg.weight', 'heads.credit_cocoa.members.0.k.0.bias', 'heads.credit_cocoa.members.0.k.0.weight', 'heads.credit_cocoa.members.0.k.2.bias', 'heads.credit_cocoa.members.0.k.2.weight', 'heads.credit_cocoa.members.0.q.0.bias', 'heads.credit_cocoa.members.0.q.0.weight', 'heads.credit_cocoa.members.0.q.2.bias', 'heads.credit_cocoa.members.0.q.2.weight', 'heads.credit_cocoa.members.0.q_out.bias', 'heads.credit_cocoa.members.0.q_out.weight', 'heads.credit_cocoa.members.1.k.0.bias', 'heads.credit_cocoa.members.1.k.0.weight', 'heads.credit_cocoa.members.1.k.2.bias', 'heads.credit_cocoa.members.1.k.2.weight', 'heads.credit_cocoa.members.1.q.0.bias', 'heads.credit_cocoa.members.1.q.0.weight', 'heads.credit_cocoa.members.1.q.2.bias', 'heads.credit_cocoa.members.1.q.2.weight', 'heads.credit_cocoa.members.1.q_out.bias', 'heads.credit_cocoa.members.1.q_out.weight', 'heads.credit_cocoa.members.2.k.0.bias', 'heads.credit_cocoa.members.2.k.0.weight', 'heads.credit_cocoa.members.2.k.2.bias', 'heads.credit_cocoa.members.2.k.2.weight', 'heads.credit_cocoa.members.2.q.0.bias', 'heads.credit_cocoa.members.2.q.0.weight', 'heads.credit_cocoa.members.2.q.2.bias', 'heads.credit_cocoa.members.2.q.2.weight', 'heads.credit_cocoa.members.2.q_out.bias', 'heads.credit_cocoa.members.2.q_out.weight', 'heads.credit_cocoa.members.3.k.0.bias', 'heads.credit_cocoa.members.3.k.0.weight', 'heads.credit_cocoa.members.3.k.2.bias', 'heads.credit_cocoa.members.3.k.2.weight', 'heads.credit_cocoa.members.3.q.0.bias', 'heads.credit_cocoa.members.3.q.0.weight', 'heads.credit_cocoa.members.3.q.2.bias', 'heads.credit_cocoa.members.3.q.2.weight', 'heads.credit_cocoa.members.3.q_out.bias', 'heads.credit_cocoa.members.3.q_out.weight', 'heads.credit_rudder.blocks.0.ff.0.bias', 'heads.credit_rudder.blocks.0.ff.0.weight', 'heads.credit_rudder.blocks.0.ff.2.bias', 'heads.credit_rudder.blocks.0.ff.2.weight', 'heads.credit_rudder.blocks.0.n1.weight', 'heads.credit_rudder.blocks.0.n2.weight', 'heads.credit_rudder.blocks.0.proj.weight', 'heads.credit_rudder.blocks.0.qkv.weight', 'heads.credit_rudder.blocks.1.ff.0.bias', 'heads.credit_rudder.blocks.1.ff.0.weight', 'heads.credit_rudder.blocks.1.ff.2.bias', 'heads.credit_rudder.blocks.1.ff.2.weight', 'heads.credit_rudder.blocks.1.n1.weight', 'heads.credit_rudder.blocks.1.n2.weight', 'heads.credit_rudder.blocks.1.proj.weight', 'heads.credit_rudder.blocks.1.qkv.weight', 'heads.credit_rudder.goal.bias', 'heads.credit_rudder.goal.weight', 'heads.credit_rudder.head.bias', 'heads.credit_rudder.head.weight', 'heads.credit_rudder.inp.bias', 'heads.credit_rudder.inp.weight', 'heads.credit_rudder.norm.weight', 'heads.credit_rudder.start', 'heads.credit_rudder.time.bias', 'heads.credit_rudder.time.weight', 'heads.predict_content.inp.bias', 'heads.predict_content.inp.weight', 'heads.predict_content.members.l1.bias', 'heads.predict_content.members.l1.weight', 'heads.predict_content.members.l2.bias', 'heads.predict_content.members.l2.weight', 'heads.predict_content.members.out.bias', 'heads.predict_content.members.out.weight', 'heads.predict_content.norm.bias', 'heads.predict_content.norm.weight', 'heads.predict_downstream.in_s.bias', 'heads.predict_downstream.in_s.weight', 'heads.predict_downstream.in_z.bias', 'heads.predict_downstream.in_z.weight', 'heads.predict_downstream.mid.bias', 'heads.predict_downstream.mid.weight', 'heads.predict_downstream.norm.bias', 'heads.predict_downstream.norm.weight', 'heads.predict_downstream.out.bias', 'heads.predict_downstream.out.weight', 'heads.predict_evaluator.in_b.bias', 'heads.predict_evaluator.in_b.weight', 'heads.predict_evaluator.in_g.bias', 'heads.predict_evaluator.in_g.weight', 'heads.predict_evaluator.in_gg.weight', 'heads.predict_evaluator.in_t.bias', 'heads.predict_evaluator.in_t.weight', 'heads.predict_evaluator.in_xg.weight', 'heads.predict_evaluator.in_z.bias', 'heads.predict_evaluator.in_z.weight', 'heads.predict_evaluator.mid.bias', 'heads.predict_evaluator.mid.weight', 'heads.predict_evaluator.norm.bias', 'heads.predict_evaluator.norm.weight', 'heads.predict_evaluator.out.bias', 'heads.predict_evaluator.out.weight', 'heads.predict_policy.in_b.bias', 'heads.predict_policy.in_b.weight', 'heads.predict_policy.in_bb.weight', 'heads.predict_policy.in_z.bias', 'heads.predict_policy.in_z.weight', 'heads.predict_policy.in_zb.weight', 'heads.predict_policy.logit_head.bias', 'heads.predict_policy.logit_head.weight', 'heads.predict_policy.mid.bias', 'heads.predict_policy.mid.weight', 'heads.predict_policy.norm.bias', 'heads.predict_policy.norm.weight', 'heads.predict_policy.pool.bias', 'heads.predict_policy.pool.weight', 'heads.predict_policy.q_head.bias', 'heads.predict_policy.q_head.weight', 'heads.predict_policy.v_head.bias', 'heads.predict_policy.v_head.weight', 'heads.predict_policy.v_mid.bias', 'heads.predict_policy.v_mid.weight', 'heads.predict_transition.in_b.bias', 'heads.predict_transition.in_b.weight', 'heads.predict_transition.in_t.bias', 'heads.predict_transition.in_t.weight', 'heads.predict_transition.in_z.bias', 'heads.predict_transition.in_z.weight', 'heads.predict_transition.members.l1.bias', 'heads.predict_transition.members.l1.weight', 'heads.predict_transition.members.l2.bias', 'heads.predict_transition.members.l2.weight', 'heads.predict_transition.members.out.bias', 'heads.predict_transition.members.out.weight', 'heads.predict_transition.norm.bias', 'heads.predict_transition.norm.weight', 'heads.predict_world.in_phi.bias', 'heads.predict_world.in_phi.weight', 'heads.predict_world.in_q.bias', 'heads.predict_world.in_q.weight', 'heads.predict_world.in_qg.weight', 'heads.predict_world.in_t.bias', 'heads.predict_world.in_t.weight', 'heads.predict_world.in_z.bias', 'heads.predict_world.in_z.weight', 'heads.predict_world.in_zg.weight', 'heads.predict_world.kind_emb.weight', 'heads.predict_world.members.l1.bias', 'heads.predict_world.members.l1.weight', 'heads.predict_world.members.l2.bias', 'heads.predict_world.members.l2.weight', 'heads.predict_world.members.out.bias', 'heads.predict_world.members.out.weight', 'heads.predict_world.norm.bias', 'heads.predict_world.norm.weight', 'heads.reward.body.1.bias', 'heads.reward.body.1.weight', 'heads.reward.latent_in.bias', 'heads.reward.latent_in.weight', 'heads.reward.life_in.bias', 'heads.reward.life_in.weight', 'heads.reward.lifetime.cell.bias_hh', 'heads.reward.lifetime.cell.bias_ih', 'heads.reward.lifetime.cell.weight_hh', 'heads.reward.lifetime.cell.weight_ih', 'heads.reward.null_goal', 'heads.reward.out.bias', 'heads.reward.out.weight', 'heads.reward.signal_in.bias', 'heads.reward.signal_in.weight', 'backbone.bridge.mem_norm.weight', 'backbone.bridge.pos', 'backbone.bridge.to_mem.bias', 'backbone.bridge.to_mem.weight', 'backbone.bridge.xattn.0.k.weight', 'backbone.bridge.xattn.0.out.weight', 'backbone.bridge.xattn.0.q.weight', 'backbone.bridge.xattn.0.v.weight', 'backbone.bridge.xattn.1.k.weight', 'backbone.bridge.xattn.1.out.weight', 'backbone.bridge.xattn.1.q.weight', 'backbone.bridge.xattn.1.v.weight', 'backbone.bridge.xattn.2.k.weight', 'backbone.bridge.xattn.2.out.weight', 'backbone.bridge.xattn.2.q.weight', 'backbone.bridge.xattn.2.v.weight', 'backbone.bridge.xattn.3.k.weight', 'backbone.bridge.xattn.3.out.weight', 'backbone.bridge.xattn.3.q.weight', 'backbone.bridge.xattn.3.v.weight', 'backbone.bridge.xattn.4.k.weight', 'backbone.bridge.xattn.4.out.weight', 'backbone.bridge.xattn.4.q.weight', 'backbone.bridge.xattn.4.v.weight', 'backbone.bridge.xattn.5.k.weight', 'backbone.bridge.xattn.5.out.weight', 'backbone.bridge.xattn.5.q.weight', 'backbone.bridge.xattn.5.v.weight', 'backbone.lm.model.layers.0.self_attn.q_proj.lora_A', 'backbone.lm.model.layers.0.self_attn.q_proj.lora_B', 'backbone.lm.model.layers.0.self_attn.v_proj.lora_A', 'backbone.lm.model.layers.0.self_attn.v_proj.lora_B', 'backbone.lm.model.layers.1.self_attn.q_proj.lora_A', 'backbone.lm.model.layers.1.self_attn.q_proj.lora_B', 'backbone.lm.model.layers.1.self_attn.v_proj.lora_A', 'backbone.lm.model.layers.1.self_attn.v_proj.lora_B', 'backbone.lm.model.layers.10.self_attn.q_proj.lora_A', 'backbone.lm.model.layers.10.self_attn.q_proj.lora_B', 'backbone.lm.model.layers.10.self_attn.v_proj.lora_A', 'backbone.lm.model.layers.10.self_attn.v_proj.lora_B', 'backbone.lm.model.layers.11.self_attn.q_proj.lora_A', 'backbone.lm.model.layers.11.self_attn.q_proj.lora_B', 'backbone.lm.model.layers.11.self_attn.v_proj.lora_A', 'backbone.lm.model.layers.11.self_attn.v_proj.lora_B', 'backbone.lm.model.layers.12.self_attn.q_proj.lora_A', 'backbone.lm.model.layers.12.self_attn.q_proj.lora_B', 'backbone.lm.model.layers.12.self_attn.v_proj.lora_A', 'backbone.lm.model.layers.12.self_attn.v_proj.lora_B', 'backbone.lm.model.layers.13.self_attn.q_proj.lora_A', 'backbone.lm.model.layers.13.self_attn.q_proj.lora_B', 'backbone.lm.model.layers.13.self_attn.v_proj.lora_A', 'backbone.lm.model.layers.13.self_attn.v_proj.lora_B', 'backbone.lm.model.layers.14.self_attn.q_proj.lora_A', 'backbone.lm.model.layers.14.self_attn.q_proj.lora_B', 'backbone.lm.model.layers.14.self_attn.v_proj.lora_A', 'backbone.lm.model.layers.14.self_attn.v_proj.lora_B', 'backbone.lm.model.layers.15.self_attn.q_proj.lora_A', 'backbone.lm.model.layers.15.self_attn.q_proj.lora_B', 'backbone.lm.model.layers.15.self_attn.v_proj.lora_A', 'backbone.lm.model.layers.15.self_attn.v_proj.lora_B', 'backbone.lm.model.layers.16.self_attn.q_proj.lora_A', 'backbone.lm.model.layers.16.self_attn.q_proj.lora_B', 'backbone.lm.model.layers.16.self_attn.v_proj.lora_A', 'backbone.lm.model.layers.16.self_attn.v_proj.lora_B', 'backbone.lm.model.layers.17.self_attn.q_proj.lora_A', 'backbone.lm.model.layers.17.self_attn.q_proj.lora_B', 'backbone.lm.model.layers.17.self_attn.v_proj.lora_A', 'backbone.lm.model.layers.17.self_attn.v_proj.lora_B', 'backbone.lm.model.layers.18.self_attn.q_proj.lora_A', 'backbone.lm.model.layers.18.self_attn.q_proj.lora_B', 'backbone.lm.model.layers.18.self_attn.v_proj.lora_A', 'backbone.lm.model.layers.18.self_attn.v_proj.lora_B', 'backbone.lm.model.layers.19.self_attn.q_proj.lora_A', 'backbone.lm.model.layers.19.self_attn.q_proj.lora_B', 'backbone.lm.model.layers.19.self_attn.v_proj.lora_A', 'backbone.lm.model.layers.19.self_attn.v_proj.lora_B', 'backbone.lm.model.layers.2.self_attn.q_proj.lora_A', 'backbone.lm.model.layers.2.self_attn.q_proj.lora_B', 'backbone.lm.model.layers.2.self_attn.v_proj.lora_A', 'backbone.lm.model.layers.2.self_attn.v_proj.lora_B', 'backbone.lm.model.layers.20.self_attn.q_proj.lora_A', 'backbone.lm.model.layers.20.self_attn.q_proj.lora_B', 'backbone.lm.model.layers.20.self_attn.v_proj.lora_A', 'backbone.lm.model.layers.20.self_attn.v_proj.lora_B', 'backbone.lm.model.layers.21.self_attn.q_proj.lora_A', 'backbone.lm.model.layers.21.self_attn.q_proj.lora_B', 'backbone.lm.model.layers.21.self_attn.v_proj.lora_A', 'backbone.lm.model.layers.21.self_attn.v_proj.lora_B', 'backbone.lm.model.layers.22.self_attn.q_proj.lora_A', 'backbone.lm.model.layers.22.self_attn.q_proj.lora_B', 'backbone.lm.model.layers.22.self_attn.v_proj.lora_A', 'backbone.lm.model.layers.22.self_attn.v_proj.lora_B', 'backbone.lm.model.layers.23.self_attn.q_proj.lora_A', 'backbone.lm.model.layers.23.self_attn.q_proj.lora_B', 'backbone.lm.model.layers.23.self_attn.v_proj.lora_A', 'backbone.lm.model.layers.23.self_attn.v_proj.lora_B', 'backbone.lm.model.layers.24.self_attn.q_proj.lora_A', 'backbone.lm.model.layers.24.self_attn.q_proj.lora_B', 'backbone.lm.model.layers.24.self_attn.v_proj.lora_A', 'backbone.lm.model.layers.24.self_attn.v_proj.lora_B', 'backbone.lm.model.layers.25.self_attn.q_proj.lora_A', 'backbone.lm.model.layers.25.self_attn.q_proj.lora_B', 'backbone.lm.model.layers.25.self_attn.v_proj.lora_A', 'backbone.lm.model.layers.25.self_attn.v_proj.lora_B', 'backbone.lm.model.layers.26.self_attn.q_proj.lora_A', 'backbone.lm.model.layers.26.self_attn.q_proj.lora_B', 'backbone.lm.model.layers.26.self_attn.v_proj.lora_A', 'backbone.lm.model.layers.26.self_attn.v_proj.lora_B', 'backbone.lm.model.layers.27.self_attn.q_proj.lora_A', 'backbone.lm.model.layers.27.self_attn.q_proj.lora_B', 'backbone.lm.model.layers.27.self_attn.v_proj.lora_A', 'backbone.lm.model.layers.27.self_attn.v_proj.lora_B', 'backbone.lm.model.layers.28.self_attn.q_proj.lora_A', 'backbone.lm.model.layers.28.self_attn.q_proj.lora_B', 'backbone.lm.model.layers.28.self_attn.v_proj.lora_A', 'backbone.lm.model.layers.28.self_attn.v_proj.lora_B', 'backbone.lm.model.layers.29.self_attn.q_proj.lora_A', 'backbone.lm.model.layers.29.self_attn.q_proj.lora_B', 'backbone.lm.model.layers.29.self_attn.v_proj.lora_A', 'backbone.lm.model.layers.29.self_attn.v_proj.lora_B', 'backbone.lm.model.layers.3.self_attn.q_proj.lora_A', 'backbone.lm.model.layers.3.self_attn.q_proj.lora_B', 'backbone.lm.model.layers.3.self_attn.v_proj.lora_A', 'backbone.lm.model.layers.3.self_attn.v_proj.lora_B', 'backbone.lm.model.layers.30.self_attn.q_proj.lora_A', 'backbone.lm.model.layers.30.self_attn.q_proj.lora_B', 'backbone.lm.model.layers.30.self_attn.v_proj.lora_A', 'backbone.lm.model.layers.30.self_attn.v_proj.lora_B', 'backbone.lm.model.layers.31.self_attn.q_proj.lora_A', 'backbone.lm.model.layers.31.self_attn.q_proj.lora_B', 'backbone.lm.model.layers.31.self_attn.v_proj.lora_A', 'backbone.lm.model.layers.31.self_attn.v_proj.lora_B', 'backbone.lm.model.layers.32.self_attn.q_proj.lora_A', 'backbone.lm.model.layers.32.self_attn.q_proj.lora_B', 'backbone.lm.model.layers.32.self_attn.v_proj.lora_A', 'backbone.lm.model.layers.32.self_attn.v_proj.lora_B', 'backbone.lm.model.layers.33.self_attn.q_proj.lora_A', 'backbone.lm.model.layers.33.self_attn.q_proj.lora_B', 'backbone.lm.model.layers.33.self_attn.v_proj.lora_A', 'backbone.lm.model.layers.33.self_attn.v_proj.lora_B', 'backbone.lm.model.layers.34.self_attn.q_proj.lora_A', 'backbone.lm.model.layers.34.self_attn.q_proj.lora_B', 'backbone.lm.model.layers.34.self_attn.v_proj.lora_A', 'backbone.lm.model.layers.34.self_attn.v_proj.lora_B', 'backbone.lm.model.layers.35.self_attn.q_proj.lora_A', 'backbone.lm.model.layers.35.self_attn.q_proj.lora_B', 'backbone.lm.model.layers.35.self_attn.v_proj.lora_A', 'backbone.lm.model.layers.35.self_attn.v_proj.lora_B', 'backbone.lm.model.layers.4.self_attn.q_proj.lora_A', 'backbone.lm.model.layers.4.self_attn.q_proj.lora_B', 'backbone.lm.model.layers.4.self_attn.v_proj.lora_A', 'backbone.lm.model.layers.4.self_attn.v_proj.lora_B', 'backbone.lm.model.layers.5.self_attn.q_proj.lora_A', 'backbone.lm.model.layers.5.self_attn.q_proj.lora_B', 'backbone.lm.model.layers.5.self_attn.v_proj.lora_A', 'backbone.lm.model.layers.5.self_attn.v_proj.lora_B', 'backbone.lm.model.layers.6.self_attn.q_proj.lora_A', 'backbone.lm.model.layers.6.self_attn.q_proj.lora_B', 'backbone.lm.model.layers.6.self_attn.v_proj.lora_A', 'backbone.lm.model.layers.6.self_attn.v_proj.lora_B', 'backbone.lm.model.layers.7.self_attn.q_proj.lora_A', 'backbone.lm.model.layers.7.self_attn.q_proj.lora_B', 'backbone.lm.model.layers.7.self_attn.v_proj.lora_A', 'backbone.lm.model.layers.7.self_attn.v_proj.lora_B', 'backbone.lm.model.layers.8.self_attn.q_proj.lora_A', 'backbone.lm.model.layers.8.self_attn.q_proj.lora_B', 'backbone.lm.model.layers.8.self_attn.v_proj.lora_A', 'backbone.lm.model.layers.8.self_attn.v_proj.lora_B', 'backbone.lm.model.layers.9.self_attn.q_proj.lora_A', 'backbone.lm.model.layers.9.self_attn.q_proj.lora_B', 'backbone.lm.model.layers.9.self_attn.v_proj.lora_A', 'backbone.lm.model.layers.9.self_attn.v_proj.lora_B'], missing=[], unexpected=[], mismatched=[])",
+  "optimizers": {
+   "experiential": {
+    "restored": [
+     "exp.tokenizer.kind_emb.weight",
+     "exp.tokenizer.trust_emb.weight",
+     "exp.tokenizer.w_odd.weight",
+     "exp.tokenizer.w_even.weight",
+     "exp.tokenizer.name_a.weight",
+     "exp.tokenizer.name_b.weight",
+     "exp.tokenizer.unit_emb.weight",
+     "exp.tokenizer.value_out.weight",
+     "exp.tokenizer.gap_proj.weight",
+     "exp.core.slot_init",
+     "exp.core.blocks.0.attn.qkv.weight",
+     "exp.core.blocks.0.attn.out.weight",
+     "exp.core.blocks.0.attn.time_bias.weight",
+     "exp.core.blocks.0.xattn.q.weight",
+     "exp.core.blocks.0.xattn.k.weight",
+     "exp.core.blocks.0.xattn.v.weight",
+     "exp.core.blocks.0.xattn.out.weight",
+     "exp.core.blocks.0.ff.w1.weight",
+     "exp.core.blocks.0.ff.w2.weight",
+     "exp.core.blocks.0.ff.w3.weight",
+     "exp.core.blocks.1.attn.qkv.weight",
+     "exp.core.blocks.1.attn.out.weight",
+     "exp.core.blocks.1.attn.time_bias.weight",
+     "exp.core.blocks.1.ff.w1.weight",
+     "exp.core.blocks.1.ff.w2.weight",
+     "exp.core.blocks.1.ff.w3.weight",
+     "exp.core.blocks.2.attn.qkv.weight",
+     "exp.core.blocks.2.attn.out.weight",
+     "exp.core.blocks.2.attn.time_bias.weight",
+     "exp.core.blocks.2.xattn.q.weight",
+     "exp.core.blocks.2.xattn.k.weight",
+     "exp.core.blocks.2.xattn.v.weight",
+     "exp.core.blocks.2.xattn.out.weight",
+     "exp.core.blocks.2.ff.w1.weight",
+     "exp.core.blocks.2.ff.w2.weight",
+     "exp.core.blocks.2.ff.w3.weight",
+     "exp.core.blocks.3.attn.qkv.weight",
+     "exp.core.blocks.3.attn.out.weight",
+     "exp.core.blocks.3.attn.time_bias.weight",
+     "exp.core.blocks.3.ff.w1.weight",
+     "exp.core.blocks.3.ff.w2.weight",
+     "exp.core.blocks.3.ff.w3.weight",
+     "exp.core.blocks.4.attn.qkv.weight",
+     "exp.core.blocks.4.attn.out.weight",
+     "exp.core.blocks.4.attn.time_bias.weight",
+     "exp.core.blocks.4.xattn.q.weight",
+     "exp.core.blocks.4.xattn.k.weight",
+     "exp.core.blocks.4.xattn.v.weight",
+     "exp.core.blocks.4.xattn.out.weight",
+     "exp.core.blocks.4.ff.w1.weight",
+     "exp.core.blocks.4.ff.w2.weight",
+     "exp.core.blocks.4.ff.w3.weight",
+     "exp.core.blocks.5.attn.qkv.weight",
+     "exp.core.blocks.5.attn.out.weight",
+     "exp.core.blocks.5.attn.time_bias.weight",
+     "exp.core.blocks.5.ff.w1.weight",
+     "exp.core.blocks.5.ff.w2.weight",
+     "exp.core.blocks.5.ff.w3.weight",
+     "exp.core.elapsed_proj.weight",
+     "exp.core.write_attn.q.weight",
+     "exp.core.write_attn.k.weight",
+     "exp.core.write_attn.v.weight",
+     "exp.core.write_attn.out.weight",
+     "exp.core.gate_slot.weight",
+     "exp.core.gate_cand.weight",
+     "exp.core.direct.weight",
+     "exp.core.state_read.weight",
+     "exp.action_enc.proj.weight",
+     "exp.action_enc.modality.weight",
+     "exp.action_enc.level.weight",
+     "exp.action_enc.extra.weight",
+     "exp.goal_enc.proj.weight",
+     "exp.query_enc.proj.weight",
+     "exp.query_enc.kind.weight",
+     "exp.query_enc.name.weight",
+     "exp.query_enc.extra.weight",
+     "exp.trunk.wb.weight",
+     "exp.trunk.wa.weight",
+     "exp.trunk.wg.weight",
+     "exp.trunk.ia.weight",
+     "exp.trunk.isit.weight",
+     "exp.trunk.ff.w1.weight",
+     "exp.trunk.ff.w2.weight",
+     "exp.trunk.ff.w3.weight",
+     "exp.feature_map.wz.weight",
+     "exp.feature_map.wq.weight",
+     "exp.feature_map.iz.weight",
+     "exp.feature_map.iq.weight",
+     "exp.feature_map.ff.w1.weight",
+     "exp.feature_map.ff.w2.weight",
+     "exp.feature_map.ff.w3.weight",
+     "exp.feature_map.out.weight",
+     "exp.fast_prior.mu0",
+     "exp.fast_prior.chol_diag_raw",
+     "exp.fast_prior.chol_lower",
+     "exp.tokenizer.no_text",
+     "exp.tokenizer.even_gain",
+     "exp.tokenizer.value_gain",
+     "exp.tokenizer.content_norm.weight",
+     "exp.tokenizer.value_norm.weight",
+     "exp.core.fresh_emb",
+     "exp.core.persist_rho",
+     "exp.core.blocks.0.n1.weight",
+     "exp.core.blocks.0.nx.weight",
+     "exp.core.blocks.0.n2.weight",
+     "exp.core.blocks.1.n1.weight",
+     "exp.core.blocks.1.n2.weight",
+     "exp.core.blocks.2.n1.weight",
+     "exp.core.blocks.2.nx.weight",
+     "exp.core.blocks.2.n2.weight",
+     "exp.core.blocks.3.n1.weight",
+     "exp.core.blocks.3.n2.weight",
+     "exp.core.blocks.4.n1.weight",
+     "exp.core.blocks.4.nx.weight",
+     "exp.core.blocks.4.n2.weight",
+     "exp.core.blocks.5.n1.weight",
+     "exp.core.blocks.5.n2.weight",
+     "exp.core.final_norm.weight",
+     "exp.core.slot_read_norm.weight",
+     "exp.core.write_q_norm.weight",
+     "exp.core.cand_norm.weight",
+     "exp.core.gate_cand.bias",
+     "exp.core.out_norm.weight",
+     "exp.action_enc.norm.weight",
+     "exp.goal_enc.norm.weight",
+     "exp.query_enc.norm.weight",
+     "exp.trunk.ff_norm.weight",
+     "exp.trunk.out_norm.weight",
+     "exp.feature_map.ff_norm.weight",
+     "exp.feature_map.pre_out.weight",
+     "exp.fast_prior.log_noise",
+     "exp.fast_prior.a0_raw",
+     "exp.fast_prior.disp_raw"
+    ],
+    "fresh": [],
+    "dropped": [],
+    "mismatched": [],
+    "hyper": [
+     "restored"
+    ],
+    "unstepped": [
+     "exp.tokenizer.sem_proj.0.weight",
+     "exp.tokenizer.sem_proj.1.weight"
+    ]
+   },
+   "heads": {
+    "restored": [
+     "heads.predict_world.in_z.weight",
+     "heads.predict_world.in_q.weight",
+     "heads.predict_world.in_zg.weight",
+     "heads.predict_world.in_qg.weight",
+     "heads.predict_world.in_t.weight",
+     "heads.predict_world.kind_emb.weight",
+     "heads.predict_world.in_phi.weight",
+     "heads.predict_world.members.l1.weight",
+     "heads.predict_world.members.l1.bias",
+     "heads.predict_world.members.l2.weight",
+     "heads.predict_world.members.l2.bias",
+     "heads.predict_world.members.out.weight",
+     "heads.predict_world.members.out.bias",
+     "heads.predict_transition.in_z.weight",
+     "heads.predict_transition.in_b.weight",
+     "heads.predict_transition.in_t.weight",
+     "heads.predict_transition.members.l1.weight",
+     "heads.predict_transition.members.l1.bias",
+     "heads.predict_transition.members.l2.weight",
+     "heads.predict_transition.members.l2.bias",
+     "heads.predict_transition.members.out.weight",
+     "heads.predict_transition.members.out.bias",
+     "heads.predict_content.inp.weight",
+     "heads.predict_content.members.l1.weight",
+     "heads.predict_content.members.l1.bias",
+     "heads.predict_content.members.l2.weight",
+     "heads.predict_content.members.l2.bias",
+     "heads.predict_content.members.out.weight",
+     "heads.predict_content.members.out.bias",
+     "heads.predict_world.in_z.bias",
+     "heads.predict_world.in_q.bias",
+     "heads.predict_world.in_t.bias",
+     "heads.predict_world.in_phi.bias",
+     "heads.predict_world.norm.weight",
+     "heads.predict_world.norm.bias",
+     "heads.predict_transition.in_z.bias",
+     "heads.predict_transition.in_b.bias",
+     "heads.predict_transition.in_t.bias",
+     "heads.predict_transition.norm.weight",
+     "heads.predict_transition.norm.bias",
+     "heads.predict_content.inp.bias",
+     "heads.predict_content.norm.weight",
+     "heads.predict_content.norm.bias"
+    ],
+    "fresh": [],
+    "dropped": [],
+    "mismatched": [],
+    "hyper": [
+     "restored"
+    ],
+    "unstepped": [
+     "heads.predict_evaluator.in_b.weight",
+     "heads.predict_evaluator.in_z.weight",
+     "heads.predict_evaluator.in_g.weight",
+     "heads.predict_evaluator.in_xg.weight",
+     "heads.predict_evaluator.in_gg.weight",
+     "heads.predict_evaluator.in_t.weight",
+     "heads.predict_evaluator.mid.weight",
+     "heads.predict_evaluator.out.weight",
+     "heads.predict_policy.in_z.weight",
+     "heads.predict_policy.in_b.weight",
+     "heads.predict_policy.in_zb.weight",
+     "heads.predict_policy.in_bb.weight",
+     "heads.predict_policy.pool.weight",
+     "heads.predict_policy.mid.weight",
+     "heads.predict_policy.logit_head.weight",
+     "heads.predict_policy.q_head.weight",
+     "heads.predict_policy.v_mid.weight",
+     "heads.predict_policy.v_head.weight",
+     "heads.predict_downstream.in_z.weight",
+     "heads.predict_downstream.in_s.weight",
+     "heads.predict_downstream.mid.weight",
+     "heads.predict_downstream.out.weight",
+     "heads.credit_rudder.inp.weight",
+     "heads.credit_rudder.goal.weight",
+     "heads.credit_rudder.time.weight",
+     "heads.credit_rudder.blocks.0.qkv.weight",
+     "heads.credit_rudder.blocks.0.proj.weight",
+     "heads.credit_rudder.blocks.0.ff.0.weight",
+     "heads.credit_rudder.blocks.0.ff.2.weight",
+     "heads.credit_rudder.blocks.1.qkv.weight",
+     "heads.credit_rudder.blocks.1.proj.weight",
+     "heads.credit_rudder.blocks.1.ff.0.weight",
+     "heads.credit_rudder.blocks.1.ff.2.weight",
+     "heads.credit_rudder.head.weight",
+     "heads.credit_cocoa.members.0.q.0.weight",
+     "heads.credit_cocoa.members.0.q.2.weight",
+     "heads.credit_cocoa.members.0.q_out.weight",
+     "heads.credit_cocoa.members.0.k.0.weight",
+     "heads.credit_cocoa.members.0.k.2.weight",
+     "heads.credit_cocoa.members.1.q.0.weight",
+     "heads.credit_cocoa.members.1.q.2.weight",
+     "heads.credit_cocoa.members.1.q_out.weight",
+     "heads.credit_cocoa.members.1.k.0.weight",
+     "heads.credit_cocoa.members.1.k.2.weight",
+     "heads.credit_cocoa.members.2.q.0.weight",
+     "heads.credit_cocoa.members.2.q.2.weight",
+     "heads.credit_cocoa.members.2.q_out.weight",
+     "heads.credit_cocoa.members.2.k.0.weight",
+     "heads.credit_cocoa.members.2.k.2.weight",
+     "heads.credit_cocoa.members.3.q.0.weight",
+     "heads.credit_cocoa.members.3.q.2.weight",
+     "heads.credit_cocoa.members.3.q_out.weight",
+     "heads.credit_cocoa.members.3.k.0.weight",
+     "heads.credit_cocoa.members.3.k.2.weight",
+     "heads.predict_evaluator.in_b.bias",
+     "heads.predict_evaluator.in_z.bias",
+     "heads.predict_evaluator.in_g.bias",
+     "heads.predict_evaluator.in_t.bias",
+     "heads.predict_evaluator.norm.weight",
+     "heads.predict_evaluator.norm.bias",
+     "heads.predict_evaluator.mid.bias",
+     "heads.predict_evaluator.out.bias",
+     "heads.predict_policy.in_z.bias",
+     "heads.predict_policy.in_b.bias",
+     "heads.predict_policy.pool.bias",
+     "heads.predict_policy.norm.weight",
+     "heads.predict_policy.norm.bias",
+     "heads.predict_policy.mid.bias",
+     "heads.predict_policy.logit_head.bias",
+     "heads.predict_policy.q_head.bias",
+     "heads.predict_policy.v_mid.bias",
+     "heads.predict_policy.v_head.bias",
+     "heads.predict_downstream.in_z.bias",
+     "heads.predict_downstream.in_s.bias",
+     "heads.predict_downstream.norm.weight",
+     "heads.predict_downstream.norm.bias",
+     "heads.predict_downstream.mid.bias",
+     "heads.predict_downstream.out.bias",
+     "heads.credit_rudder.start",
+     "heads.credit_rudder.inp.bias",
+     "heads.credit_rudder.goal.bias",
+     "heads.credit_rudder.time.bias",
+     "heads.credit_rudder.blocks.0.n1.weight",
+     "heads.credit_rudder.blocks.0.n2.weight",
+     "heads.credit_rudder.blocks.0.ff.0.bias",
+     "heads.credit_rudder.blocks.0.ff.2.bias",
+     "heads.credit_rudder.blocks.1.n1.weight",
+     "heads.credit_rudder.blocks.1.n2.weight",
+     "heads.credit_rudder.blocks.1.ff.0.bias",
+     "heads.credit_rudder.blocks.1.ff.2.bias",
+     "heads.credit_rudder.norm.weight",
+     "heads.credit_rudder.head.bias",
+     "heads.credit_cocoa.members.0.q.0.bias",
+     "heads.credit_cocoa.members.0.q.2.bias",
+     "heads.credit_cocoa.members.0.q_out.bias",
+     "heads.credit_cocoa.members.0.k.0.bias",
+     "heads.credit_cocoa.members.0.k.2.bias",
+     "heads.credit_cocoa.members.1.q.0.bias",
+     "heads.credit_cocoa.members.1.q.2.bias",
+     "heads.credit_cocoa.members.1.q_out.bias",
+     "heads.credit_cocoa.members.1.k.0.bias",
+     "heads.credit_cocoa.members.1.k.2.bias",
+     "heads.credit_cocoa.members.2.q.0.bias",
+     "heads.credit_cocoa.members.2.q.2.bias",
+     "heads.credit_cocoa.members.2.q_out.bias",
+     "heads.credit_cocoa.members.2.k.0.bias",
+     "heads.credit_cocoa.members.2.k.2.bias",
+     "heads.credit_cocoa.members.3.q.0.bias",
+     "heads.credit_cocoa.members.3.q.2.bias",
+     "heads.credit_cocoa.members.3.q_out.bias",
+     "heads.credit_cocoa.members.3.k.0.bias",
+     "heads.credit_cocoa.members.3.k.2.bias"
+    ]
+   },
+   "semantic_adapters": {
+    "restored": [
+     "backbone.lm.model.layers.0.self_attn.q_proj.lora_A",
+     "backbone.lm.model.layers.0.self_attn.q_proj.lora_B",
+     "backbone.lm.model.layers.0.self_attn.v_proj.lora_A",
+     "backbone.lm.model.layers.0.self_attn.v_proj.lora_B",
+     "backbone.lm.model.layers.1.self_attn.q_proj.lora_A",
+     "backbone.lm.model.layers.1.self_attn.q_proj.lora_B",
+     "backbone.lm.model.layers.1.self_attn.v_proj.lora_A",
+     "backbone.lm.model.layers.1.self_attn.v_proj.lora_B",
+     "backbone.lm.model.layers.2.self_attn.q_proj.lora_A",
+     "backbone.lm.model.layers.2.self_attn.q_proj.lora_B",
+     "backbone.lm.model.layers.2.self_attn.v_proj.lora_A",
+     "backbone.lm.model.layers.2.self_attn.v_proj.lora_B",
+     "backbone.lm.model.layers.3.self_attn.q_proj.lora_A",
+     "backbone.lm.model.layers.3.self_attn.q_proj.lora_B",
+     "backbone.lm.model.layers.3.self_attn.v_proj.lora_A",
+     "backbone.lm.model.layers.3.self_attn.v_proj.lora_B",
+     "backbone.lm.model.layers.4.self_attn.q_proj.lora_A",
+     "backbone.lm.model.layers.4.self_attn.q_proj.lora_B",
+     "backbone.lm.model.layers.4.self_attn.v_proj.lora_A",
+     "backbone.lm.model.layers.4.self_attn.v_proj.lora_B",
+     "backbone.lm.model.layers.5.self_attn.q_proj.lora_A",
+     "backbone.lm.model.layers.5.self_attn.q_proj.lora_B",
+     "backbone.lm.model.layers.5.self_attn.v_proj.lora_A",
+     "backbone.lm.model.layers.5.self_attn.v_proj.lora_B",
+     "backbone.lm.model.layers.6.self_attn.q_proj.lora_A",
+     "backbone.lm.model.layers.6.self_attn.q_proj.lora_B",
+     "backbone.lm.model.layers.6.self_attn.v_proj.lora_A",
+     "backbone.lm.model.layers.6.self_attn.v_proj.lora_B",
+     "backbone.lm.model.layers.7.self_attn.q_proj.lora_A",
+     "backbone.lm.model.layers.7.self_attn.q_proj.lora_B",
+     "backbone.lm.model.layers.7.self_attn.v_proj.lora_A",
+     "backbone.lm.model.layers.7.self_attn.v_proj.lora_B",
+     "backbone.lm.model.layers.8.self_attn.q_proj.lora_A",
+     "backbone.lm.model.layers.8.self_attn.q_proj.lora_B",
+     "backbone.lm.model.layers.8.self_attn.v_proj.lora_A",
+     "backbone.lm.model.layers.8.self_attn.v_proj.lora_B",
+     "backbone.lm.model.layers.9.self_attn.q_proj.lora_A",
+     "backbone.lm.model.layers.9.self_attn.q_proj.lora_B",
+     "backbone.lm.model.layers.9.self_attn.v_proj.lora_A",
+     "backbone.lm.model.layers.9.self_attn.v_proj.lora_B",
+     "backbone.lm.model.layers.10.self_attn.q_proj.lora_A",
+     "backbone.lm.model.layers.10.self_attn.q_proj.lora_B",
+     "backbone.lm.model.layers.10.self_attn.v_proj.lora_A",
+     "backbone.lm.model.layers.10.self_attn.v_proj.lora_B",
+     "backbone.lm.model.layers.11.self_attn.q_proj.lora_A",
+     "backbone.lm.model.layers.11.self_attn.q_proj.lora_B",
+     "backbone.lm.model.layers.11.self_attn.v_proj.lora_A",
+     "backbone.lm.model.layers.11.self_attn.v_proj.lora_B",
+     "backbone.lm.model.layers.12.self_attn.q_proj.lora_A",
+     "backbone.lm.model.layers.12.self_attn.q_proj.lora_B",
+     "backbone.lm.model.layers.12.self_attn.v_proj.lora_A",
+     "backbone.lm.model.layers.12.self_attn.v_proj.lora_B",
+     "backbone.lm.model.layers.13.self_attn.q_proj.lora_A",
+     "backbone.lm.model.layers.13.self_attn.q_proj.lora_B",
+     "backbone.lm.model.layers.13.self_attn.v_proj.lora_A",
+     "backbone.lm.model.layers.13.self_attn.v_proj.lora_B",
+     "backbone.lm.model.layers.14.self_attn.q_proj.lora_A",
+     "backbone.lm.model.layers.14.self_attn.q_proj.lora_B",
+     "backbone.lm.model.layers.14.self_attn.v_proj.lora_A",
+     "backbone.lm.model.layers.14.self_attn.v_proj.lora_B",
+     "backbone.lm.model.layers.15.self_attn.q_proj.lora_A",
+     "backbone.lm.model.layers.15.self_attn.q_proj.lora_B",
+     "backbone.lm.model.layers.15.self_attn.v_proj.lora_A",
+     "backbone.lm.model.layers.15.self_attn.v_proj.lora_B",
+     "backbone.lm.model.layers.16.self_attn.q_proj.lora_A",
+     "backbone.lm.model.layers.16.self_attn.q_proj.lora_B",
+     "backbone.lm.model.layers.16.self_attn.v_proj.lora_A",
+     "backbone.lm.model.layers.16.self_attn.v_proj.lora_B",
+     "backbone.lm.model.layers.17.self_attn.q_proj.lora_A",
+     "backbone.lm.model.layers.17.self_attn.q_proj.lora_B",
+     "backbone.lm.model.layers.17.self_attn.v_proj.lora_A",
+     "backbone.lm.model.layers.17.self_attn.v_proj.lora_B",
+     "backbone.lm.model.layers.18.self_attn.q_proj.lora_A",
+     "backbone.lm.model.layers.18.self_attn.q_proj.lora_B",
+     "backbone.lm.model.layers.18.self_attn.v_proj.lora_A",
+     "backbone.lm.model.layers.18.self_attn.v_proj.lora_B",
+     "backbone.lm.model.layers.19.self_attn.q_proj.lora_A",
+     "backbone.lm.model.layers.19.self_attn.q_proj.lora_B",
+     "backbone.lm.model.layers.19.self_attn.v_proj.lora_A",
+     "backbone.lm.model.layers.19.self_attn.v_proj.lora_B",
+     "backbone.lm.model.layers.20.self_attn.q_proj.lora_A",
+     "backbone.lm.model.layers.20.self_attn.q_proj.lora_B",
+     "backbone.lm.model.layers.20.self_attn.v_proj.lora_A",
+     "backbone.lm.model.layers.20.self_attn.v_proj.lora_B",
+     "backbone.lm.model.layers.21.self_attn.q_proj.lora_A",
+     "backbone.lm.model.layers.21.self_attn.q_proj.lora_B",
+     "backbone.lm.model.layers.21.self_attn.v_proj.lora_A",
+     "backbone.lm.model.layers.21.self_attn.v_proj.lora_B",
+     "backbone.lm.model.layers.22.self_attn.q_proj.lora_A",
+     "backbone.lm.model.layers.22.self_attn.q_proj.lora_B",
+     "backbone.lm.model.layers.22.self_attn.v_proj.lora_A",
+     "backbone.lm.model.layers.22.self_attn.v_proj.lora_B",
+     "backbone.lm.model.layers.23.self_attn.q_proj.lora_A",
+     "backbone.lm.model.layers.23.self_attn.q_proj.lora_B",
+     "backbone.lm.model.layers.23.self_attn.v_proj.lora_A",
+     "backbone.lm.model.layers.23.self_attn.v_proj.lora_B",
+     "backbone.lm.model.layers.24.self_attn.q_proj.lora_A",
+     "backbone.lm.model.layers.24.self_attn.q_proj.lora_B",
+     "backbone.lm.model.layers.24.self_attn.v_proj.lora_A",
+     "backbone.lm.model.layers.24.self_attn.v_proj.lora_B",
+     "backbone.lm.model.layers.25.self_attn.q_proj.lora_A",
+     "backbone.lm.model.layers.25.self_attn.q_proj.lora_B",
+     "backbone.lm.model.layers.25.self_attn.v_proj.lora_A",
+     "backbone.lm.model.layers.25.self_attn.v_proj.lora_B",
+     "backbone.lm.model.layers.26.self_attn.q_proj.lora_A",
+     "backbone.lm.model.layers.26.self_attn.q_proj.lora_B",
+     "backbone.lm.model.layers.26.self_attn.v_proj.lora_A",
+     "backbone.lm.model.layers.26.self_attn.v_proj.lora_B",
+     "backbone.lm.model.layers.27.self_attn.q_proj.lora_A",
+     "backbone.lm.model.layers.27.self_attn.q_proj.lora_B",
+     "backbone.lm.model.layers.27.self_attn.v_proj.lora_A",
+     "backbone.lm.model.layers.27.self_attn.v_proj.lora_B",
+     "backbone.lm.model.layers.28.self_attn.q_proj.lora_A",
+     "backbone.lm.model.layers.28.self_attn.q_proj.lora_B",
+     "backbone.lm.model.layers.28.self_attn.v_proj.lora_A",
+     "backbone.lm.model.layers.28.self_attn.v_proj.lora_B",
+     "backbone.lm.model.layers.29.self_attn.q_proj.lora_A",
+     "backbone.lm.model.layers.29.self_attn.q_proj.lora_B",
+     "backbone.lm.model.layers.29.self_attn.v_proj.lora_A",
+     "backbone.lm.model.layers.29.self_attn.v_proj.lora_B",
+     "backbone.lm.model.layers.30.self_attn.q_proj.lora_A",
+     "backbone.lm.model.layers.30.self_attn.q_proj.lora_B",
+     "backbone.lm.model.layers.30.self_attn.v_proj.lora_A",
+     "backbone.lm.model.layers.30.self_attn.v_proj.lora_B",
+     "backbone.lm.model.layers.31.self_attn.q_proj.lora_A",
+     "backbone.lm.model.layers.31.self_attn.q_proj.lora_B",
+     "backbone.lm.model.layers.31.self_attn.v_proj.lora_A",
+     "backbone.lm.model.layers.31.self_attn.v_proj.lora_B",
+     "backbone.lm.model.layers.32.self_attn.q_proj.lora_A",
+     "backbone.lm.model.layers.32.self_attn.q_proj.lora_B",
+     "backbone.lm.model.layers.32.self_attn.v_proj.lora_A",
+     "backbone.lm.model.layers.32.self_attn.v_proj.lora_B",
+     "backbone.lm.model.layers.33.self_attn.q_proj.lora_A",
+     "backbone.lm.model.layers.33.self_attn.q_proj.lora_B",
+     "backbone.lm.model.layers.33.self_attn.v_proj.lora_A",
+     "backbone.lm.model.layers.33.self_attn.v_proj.lora_B",
+     "backbone.lm.model.layers.34.self_attn.q_proj.lora_A",
+     "backbone.lm.model.layers.34.self_attn.q_proj.lora_B",
+     "backbone.lm.model.layers.34.self_attn.v_proj.lora_A",
+     "backbone.lm.model.layers.34.self_attn.v_proj.lora_B",
+     "backbone.lm.model.layers.35.self_attn.q_proj.lora_A",
+     "backbone.lm.model.layers.35.self_attn.q_proj.lora_B",
+     "backbone.lm.model.layers.35.self_attn.v_proj.lora_A",
+     "backbone.lm.model.layers.35.self_attn.v_proj.lora_B",
+     "backbone.bridge.pos",
+     "backbone.bridge.to_mem.weight",
+     "backbone.bridge.xattn.0.q.weight",
+     "backbone.bridge.xattn.0.k.weight",
+     "backbone.bridge.xattn.0.v.weight",
+     "backbone.bridge.xattn.0.out.weight",
+     "backbone.bridge.xattn.1.q.weight",
+     "backbone.bridge.xattn.1.k.weight",
+     "backbone.bridge.xattn.1.v.weight",
+     "backbone.bridge.xattn.1.out.weight",
+     "backbone.bridge.xattn.2.q.weight",
+     "backbone.bridge.xattn.2.k.weight",
+     "backbone.bridge.xattn.2.v.weight",
+     "backbone.bridge.xattn.2.out.weight",
+     "backbone.bridge.xattn.3.q.weight",
+     "backbone.bridge.xattn.3.k.weight",
+     "backbone.bridge.xattn.3.v.weight",
+     "backbone.bridge.xattn.3.out.weight",
+     "backbone.bridge.xattn.4.q.weight",
+     "backbone.bridge.xattn.4.k.weight",
+     "backbone.bridge.xattn.4.v.weight",
+     "backbone.bridge.xattn.4.out.weight",
+     "backbone.bridge.xattn.5.q.weight",
+     "backbone.bridge.xattn.5.k.weight",
+     "backbone.bridge.xattn.5.v.weight",
+     "backbone.bridge.xattn.5.out.weight",
+     "backbone.bridge.to_mem.bias",
+     "backbone.bridge.mem_norm.weight"
+    ],
+    "fresh": [],
+    "dropped": [],
+    "mismatched": [],
+    "hyper": [
+     "restored"
+    ],
+    "unstepped": []
+   },
+   "reward_meta": {
+    "restored": [],
+    "fresh": [],
+    "dropped": [],
+    "mismatched": [],
+    "hyper": [
+     "restored"
+    ],
+    "unstepped": [
+     "heads.reward.null_goal",
+     "heads.reward.latent_in.weight",
+     "heads.reward.latent_in.bias",
+     "heads.reward.signal_in.weight",
+     "heads.reward.signal_in.bias",
+     "heads.reward.lifetime.cell.weight_ih",
+     "heads.reward.lifetime.cell.weight_hh",
+     "heads.reward.lifetime.cell.bias_ih",
+     "heads.reward.lifetime.cell.bias_hh",
+     "heads.reward.life_in.weight",
+     "heads.reward.life_in.bias",
+     "heads.reward.body.1.weight",
+     "heads.reward.body.1.bias",
+     "heads.reward.out.weight",
+     "heads.reward.out.bias"
+    ]
+   }
+  },
+  "replay": {
+   "records_after_checkpoint": 0,
+   "head_seq": 92
+  },
+  "store_records": {
+   "experiments_in_checkpoint": 6,
+   "experiments_restored": [],
+   "pending_in_checkpoint": 26,
+   "pending_missing_in_store": [],
+   "pending_resolved_since": 0
+  },
+  "learner": {
+   "providers_missing": [],
+   "providers_new": []
+  },
+  "fast_state": "restored",
+  "provider_state": {
+   "restored": [
+    "rudder",
+    "cocoa",
+    "retention"
+   ],
+   "missing": []
+  }
+ },
+ "records": 92,
+ "context": {
+  "summary": {
+   "n": 40,
+   "median_rel_db": 0.000511305988766253,
+   "max_rel_db": 0.008265371434390545,
+   "median_rel_db_neighbour": 0.015890633687376976,
+   "median_abs_iv": 5.457401275638096e-06,
+   "max_abs_iv_recomputed_minus_stored": 0.29844475181482816,
+   "median_nll_drop_all_but_3": -4.142403602602762e-05,
+   "median_nll_with": 0.6809101320803166
+  },
+  "rows": [
+   {
+    "exp_id": "exp_f1fea7000000",
+    "op": "discord.get_guild_settings",
+    "iv_stored": -0.07615090665165652,
+    "iv_recomputed": -0.00014699593186379145,
+    "items_removed": 2,
+    "later_context_items": [
+     7,
+     11
+    ],
+    "removed_in_later": [
+     2,
+     2
+    ],
+    "rel_db": 0.008265371434390545,
+    "nll_with": [
+     0.35397469222545624,
+     0.363353391289711
+    ],
+    "nll_drop_all_but_3": 7.537856698036638e-05
+   },
+   {
+    "exp_id": "exp_f1fea7000001",
+    "op": "discord.modify_guild",
+    "iv_stored": -0.042919208656491514,
+    "iv_recomputed": -1.51534378528273e-05,
+    "items_removed": 2,
+    "later_context_items": [
+     11,
+     15
+    ],
+    "removed_in_later": [
+     2,
+     2
+    ],
+    "rel_db": 0.004431607201695442,
+    "nll_with": [
+     0.3633533501625061,
+     0.7180848956108093
+    ],
+    "nll_drop_all_but_3": -4.142403602602762e-05
+   },
+   {
+    "exp_id": "exp_f1fea7000002",
+    "op": "discord.get_guild_stats",
+    "iv_stored": -0.038269699553910685,
+    "iv_recomputed": -1.3641566038169461e-05,
+    "items_removed": 2,
+    "later_context_items": [
+     15,
+     19
+    ],
+    "removed_in_later": [
+     2,
+     2
+    ],
+    "rel_db": 0.0035391035489737988,
+    "nll_with": [
+     0.7180849015712738,
+     0.35443549245595934
+    ],
+    "nll_drop_all_but_3": -0.00012188419699671327
+   },
+   {
+    "exp_id": "exp_f1fea7000003",
+    "op": "discord.create_channel",
+    "iv_stored": -0.22146689551385085,
+    "iv_recomputed": -3.8174092769627244e-05,
+    "items_removed": 2,
+    "later_context_items": [
+     19,
+     23
+    ],
+    "removed_in_later": [
+     2,
+     2
+    ],
+    "rel_db": 0.002801991067826748,
+    "nll_with": [
+     0.3544354635477066,
+     0.3557406860589981
+    ],
+    "nll_drop_all_but_3": -0.00027056440711020757
+   },
+   {
+    "exp_id": "exp_f1fea7000004",
+    "op": "discord.modify_guild",
+    "iv_stored": -0.2924277352311759,
+    "iv_recomputed": 1.3279914856112462e-06,
+    "items_removed": 2,
+    "later_context_items": [
+     23,
+     27
+    ],
+    "removed_in_later": [
+     2,
+     2
+    ],
+    "rel_db": 0.001956088002771139,
+    "nll_with": [
+     0.35574072033166887,
+     0.36256925135850904
+    ],
+    "nll_drop_all_but_3": -0.0002997256815433502
+   },
+   {
+    "exp_id": "exp_f1fea7000005",
+    "op": "discord.create_channel",
+    "iv_stored": 0.003826844190936707,
+    "iv_recomputed": -1.0497868061065674e-05,
+    "items_removed": 2,
+    "later_context_items": [
+     27,
+     31
+    ],
+    "removed_in_later": [
+     2,
+     2
+    ],
+    "rel_db": 0.0016804515616968274,
+    "nll_with": [
+     0.3625692477822304,
+     0.3620172190666199
+    ],
+    "nll_drop_all_but_3": -0.00017636001110077348
+   },
+   {
+    "exp_id": "exp_f1fea7000006",
+    "op": "discord.create_channel",
+    "iv_stored": -0.023254558504706424,
+    "iv_recomputed": -1.3048201799370496e-05,
+    "items_removed": 2,
+    "later_context_items": [
+     31,
+     35
+    ],
+    "removed_in_later": [
+     2,
+     2
+    ],
+    "rel_db": 0.001424882560968399,
+    "nll_with": [
+     0.3620172369480133,
+     0.37098812907934187
+    ],
+    "nll_drop_all_but_3": -0.00015164971351622203
+   },
+   {
+    "exp_id": "exp_f1fea7000007",
+    "op": "discord.create_channel",
+    "iv_stored": 0.08077916783590339,
+    "iv_recomputed": -2.240851521490006e-05,
+    "items_removed": 2,
+    "later_context_items": [
+     35,
+     39
+    ],
+    "removed_in_later": [
+     2,
+     2
+    ],
+    "rel_db": 0.0012559514725580812,
+    "nll_with": [
+     0.37098816603422163,
+     0.42490739226341245
+    ],
+    "nll_drop_all_but_3": -0.00014542981982229586
+   },
+   {
+    "exp_id": "exp_f1fea7000008",
+    "op": "discord.create_channel",
+    "iv_stored": 0.18556765607830733,
+    "iv_recomputed": -1.2652277946445523e-05,
+    "items_removed": 2,
+    "later_context_items": [
+     39,
+     44
+    ],
+    "removed_in_later": [
+     2,
+     2
+    ],
+    "rel_db": 0.001062012743204832,
+    "nll_with": [
+     0.4249073892831802,
+     1.0206128001213073
+    ],
+    "nll_drop_all_but_3": -8.547782897944112e-05
+   },
+   {
+    "exp_id": "exp_f1fea7000009",
+    "op": "browser.open_tab",
+    "iv_stored": -0.12249631775797948,
+    "iv_recomputed": -3.0189603567182255e-05,
+    "items_removed": 2,
+    "later_context_items": [
+     44,
+     48
+    ],
+    "removed_in_later": [
+     2,
+     2
+    ],
+    "rel_db": 0.0015293622855097055,
+    "nll_with": [
+     1.0206127762794495,
+     0.36399781435728074
+    ],
+    "nll_drop_all_but_3": 7.192835211752846e-05
+   },
+   {
+    "exp_id": "exp_f1fea7000010",
+    "op": "discord.create_event",
+    "iv_stored": -0.10806983282105642,
+    "iv_recomputed": -2.785891294479481e-05,
+    "items_removed": 2,
+    "later_context_items": [
+     48,
+     53
+    ],
+    "removed_in_later": [
+     2,
+     2
+    ],
+    "rel_db": 0.001348292687907815,
+    "nll_with": [
+     0.36399780452251435,
+     0.3795098212361336
+    ],
+    "nll_drop_all_but_3": 2.3894757032377756e-05
+   },
+   {
+    "exp_id": "exp_f1fea7000011",
+    "op": "discord.get_permissions",
+    "iv_stored": -0.03723802292669487,
+    "iv_recomputed": -3.3238679170627394e-05,
+    "items_removed": 2,
+    "later_context_items": [
+     53,
+     58
+    ],
+    "removed_in_later": [
+     2,
+     2
+    ],
+    "rel_db": 0.0010804544435814023,
+    "nll_with": [
+     0.37950982213020323,
+     0.3675081151723862
+    ],
+    "nll_drop_all_but_3": -0.00012310460209846719
+   },
+   {
+    "exp_id": "exp_f1fea7000012",
+    "op": "discord.modify_guild",
+    "iv_stored": -0.15114464837010727,
+    "iv_recomputed": -2.2958219051405493e-06,
+    "items_removed": 2,
+    "later_context_items": [
+     58,
+     63
+    ],
+    "removed_in_later": [
+     2,
+     2
+    ],
+    "rel_db": 0.0007413029670715332,
+    "nll_with": [
+     0.3675080448389053,
+     0.3653134950995445
+    ],
+    "nll_drop_all_but_3": -0.00022705346345899824
+   },
+   {
+    "exp_id": "exp_f1fea7000013",
+    "op": "discord.modify_guild",
+    "iv_stored": -0.19973247016893036,
+    "iv_recomputed": 1.325756311426618e-06,
+    "items_removed": 2,
+    "later_context_items": [
+     63,
+     68
+    ],
+    "removed_in_later": [
+     2,
+     2
+    ],
+    "rel_db": 0.0007572883041575551,
+    "nll_with": [
+     0.36531350523233413,
+     1.013498592376709
+    ],
+    "nll_drop_all_but_3": -0.00010432049632069784
+   },
+   {
+    "exp_id": "exp_f1fea7000014",
+    "op": "discord.create_channel",
+    "iv_stored": 0.20942019559332148,
+    "iv_recomputed": 2.100467681875884e-05,
+    "items_removed": 2,
+    "later_context_items": [
+     68,
+     71
+    ],
+    "removed_in_later": [
+     2,
+     2
+    ],
+    "rel_db": 0.0006572079146280885,
+    "nll_with": [
+     1.0134985804557801,
+     1.0122015953063965
+    ],
+    "nll_drop_all_but_3": 0.0001600086688994251
+   },
+   {
+    "exp_id": "exp_f1fea7000015",
+    "op": "discord.create_channel",
+    "iv_stored": -0.005344012127136366,
+    "iv_recomputed": -8.566677570376324e-06,
+    "items_removed": 1,
+    "later_context_items": [
+     71,
+     74
+    ],
+    "removed_in_later": [
+     1,
+     1
+    ],
+    "rel_db": 0.000511305988766253,
+    "nll_with": [
+     1.0122016429901124,
+     0.3640822148323059
+    ],
+    "nll_drop_all_but_3": 0.00010950356721878274
+   },
+   {
+    "exp_id": "exp_f1fea7000016",
+    "op": "discord.modify_guild",
+    "iv_stored": -0.035943114141932575,
+    "iv_recomputed": -5.457401275638096e-06,
+    "items_removed": 1,
+    "later_context_items": [
+     74,
+     79
+    ],
+    "removed_in_later": [
+     1,
+     1
+    ],
+    "rel_db": 0.0004651020863093436,
+    "nll_with": [
+     0.36408219575881956,
+     1.0067933440208434
+    ],
+    "nll_drop_all_but_3": 5.180388689046689e-05
+   },
+   {
+    "exp_id": "exp_f1fea7000017",
+    "op": "discord.get_permissions",
+    "iv_stored": 0.009109162391062742,
+    "iv_recomputed": 6.568431854203638e-06,
+    "items_removed": 2,
+    "later_context_items": [
+     79,
+     82
+    ],
+    "removed_in_later": [
+     2,
+     2
+    ],
+    "rel_db": 0.0007317957933992147,
+    "nll_with": [
+     1.0067933678627015,
+     1.007423174381256
+    ],
+    "nll_drop_all_but_3": 0.00013137459754941627
+   },
+   {
+    "exp_id": "exp_f1fea7000018",
+    "op": "discord.create_channel",
+    "iv_stored": -0.004713009903629661,
+    "iv_recomputed": -5.019754171442514e-06,
+    "items_removed": 1,
+    "later_context_items": [
+     82,
+     85
+    ],
+    "removed_in_later": [
+     1,
+     1
+    ],
+    "rel_db": 0.0004180361283943057,
+    "nll_with": [
+     1.0074230909347535,
+     0.3661010178923607
+    ],
+    "nll_drop_all_but_3": 0.0001216100156306299
+   },
+   {
+    "exp_id": "exp_f1fea7000019",
+    "op": "discord.create_channel",
+    "iv_stored": -0.0037490691600097215,
+    "iv_recomputed": -1.1094510555254011e-05,
+    "items_removed": 1,
+    "later_context_items": [
+     85,
+     90
+    ],
+    "removed_in_later": [
+     1,
+     1
+    ],
+    "rel_db": 0.0004059670609422028,
+    "nll_with": [
+     0.3661009791493416,
+     0.3637740170955658
+    ],
+    "nll_drop_all_but_3": -3.798767924309554e-05
+   },
+   {
+    "exp_id": "exp_f1fea7000020",
+    "op": "discord.get_guild_stats",
+    "iv_stored": 0.010946137989877314,
+    "iv_recomputed": -1.62176787853463e-05,
+    "items_removed": 2,
+    "later_context_items": [
+     90,
+     95
+    ],
+    "removed_in_later": [
+     2,
+     2
+    ],
+    "rel_db": 0.0006785767618566751,
+    "nll_with": [
+     0.36377399116754533,
+     0.3635205674171448
+    ],
+    "nll_drop_all_but_3": -0.0001777447760105133
+   },
+   {
+    "exp_id": "exp_f1fea7000021",
+    "op": "discord.get_guild_settings",
+    "iv_stored": -0.041163290150705634,
+    "iv_recomputed": -7.313489912841309e-07,
+    "items_removed": 2,
+    "later_context_items": [
+     95,
+     100
+    ],
+    "removed_in_later": [
+     2,
+     2
+    ],
+    "rel_db": 0.0005458325613290071,
+    "nll_with": [
+     0.36352055341005324,
+     1.0087920665740966
+    ],
+    "nll_drop_all_but_3": -0.00011855557560919161
+   },
+   {
+    "exp_id": "exp_f1fea7000022",
+    "op": "discord.get_guild_stats",
+    "iv_stored": 0.019038841887312474,
+    "iv_recomputed": 5.900859832985716e-07,
+    "items_removed": 2,
+    "later_context_items": [
+     100,
+     103
+    ],
+    "removed_in_later": [
+     2,
+     2
+    ],
+    "rel_db": 0.0005305805243551731,
+    "nll_with": [
+     1.0087920069694518,
+     1.0215295433998108
+    ],
+    "nll_drop_all_but_3": 2.1505355835005346e-05
+   },
+   {
+    "exp_id": "exp_f1fea7000023",
+    "op": "discord.modify_guild",
+    "iv_stored": 0.0006263034291150715,
+    "iv_recomputed": -3.641396761011606e-06,
+    "items_removed": 1,
+    "later_context_items": [
+     103,
+     106
+    ],
+    "removed_in_later": [
+     1,
+     1
+    ],
+    "rel_db": 0.0003361299750395119,
+    "nll_with": [
+     1.021529483795166,
+     0.42090388655662536
+    ],
+    "nll_drop_all_but_3": 8.130833506581059e-05
+   },
+   {
+    "exp_id": "exp_f1fea7000024",
+    "op": "discord.modify_guild",
+    "iv_stored": 0.0047551221205804906,
+    "iv_recomputed": -6.329566240304008e-06,
+    "items_removed": 1,
+    "later_context_items": [
+     106,
+     111
+    ],
+    "removed_in_later": [
+     1,
+     1
+    ],
+    "rel_db": 0.0003265771665610373,
+    "nll_with": [
+     0.4209038758277893,
+     1.0068953394889832
+    ],
+    "nll_drop_all_but_3": 5.571946501725655e-05
+   },
+   {
+    "exp_id": "exp_f1fea7000025",
+    "op": "browser.scroll",
+    "iv_stored": -0.1406088387202653,
+    "iv_recomputed": 3.498792648382043e-07,
+    "items_removed": 2,
+    "later_context_items": [
+     111,
+     114
+    ],
+    "removed_in_later": [
+     2,
+     2
+    ],
+    "rel_db": 0.00047378457384184003,
+    "nll_with": [
+     1.0068953514099122,
+     0.3650009107589722
+    ],
+    "nll_drop_all_but_3": 0.00011693179607386028
+   },
+   {
+    "exp_id": "exp_f1fea7000026",
+    "op": "discord.create_channel",
+    "iv_stored": -0.005642140939522533,
+    "iv_recomputed": -3.6729872226748395e-06,
+    "items_removed": 1,
+    "later_context_items": [
+     114,
+     119
+    ],
+    "removed_in_later": [
+     1,
+     1
+    ],
+    "rel_db": 0.00030335161136463284,
+    "nll_with": [
+     0.3650009459257126,
+     0.3638135278224945
+    ],
+    "nll_drop_all_but_3": 2.7439594268791057e-05
+   },
+   {
+    "exp_id": "exp_f1fea7000027",
+    "op": "discord.get_guild_stats",
+    "iv_stored": 0.02921407116235547,
+    "iv_recomputed": -6.899237633417599e-07,
+    "items_removed": 2,
+    "later_context_items": [
+     119,
+     124
+    ],
+    "removed_in_later": [
+     2,
+     2
+    ],
+    "rel_db": 0.00047076711780391634,
+    "nll_with": [
+     0.36381357997655867,
+     1.0122930765151978
+    ],
+    "nll_drop_all_but_3": -7.017686963081693e-05
+   },
+   {
+    "exp_id": "exp_f1fea7000028",
+    "op": "discord.get_guild_settings",
+    "iv_stored": -0.02174671473985762,
+    "iv_recomputed": -8.404254916993814e-08,
+    "items_removed": 2,
+    "later_context_items": [
+     124,
+     127
+    ],
+    "removed_in_later": [
+     2,
+     2
+    ],
+    "rel_db": 0.00042780651710927486,
+    "nll_with": [
+     1.0122930765151978,
+     0.3611785358190536
+    ],
+    "nll_drop_all_but_3": -6.17067515849834e-05
+   },
+   {
+    "exp_id": "exp_f1fea7000029",
+    "op": "discord.modify_guild",
+    "iv_stored": -0.01935030973200641,
+    "iv_recomputed": -2.6899576187067176e-06,
+    "items_removed": 1,
+    "later_context_items": [
+     127,
+     132
+    ],
+    "removed_in_later": [
+     1,
+     1
+    ],
+    "rel_db": 0.00028476963052526116,
+    "nll_with": [
+     0.36117852985858917,
+     1.0021028518676758
+    ],
+    "nll_drop_all_but_3": -6.388127803680366e-07
+   },
+   {
+    "exp_id": "exp_f1fea7000030",
+    "op": "discord.get_guild_settings",
+    "iv_stored": -0.03536443462883476,
+    "iv_recomputed": -4.251897335078025e-06,
+    "items_removed": 2,
+    "later_context_items": [
+     132,
+     135
+    ],
+    "removed_in_later": [
+     2,
+     2
+    ],
+    "rel_db": 0.00038322346517816186,
+    "nll_with": [
+     1.0021028518676758,
+     0.36304122835397723
+    ],
+    "nll_drop_all_but_3": 0.00010065883398055475
+   },
+   {
+    "exp_id": "exp_f1fea7000031",
+    "op": "discord.modify_guild",
+    "iv_stored": -0.015936979036975385,
+    "iv_recomputed": -3.4557282924674304e-06,
+    "items_removed": 1,
+    "later_context_items": [
+     135,
+     140
+    ],
+    "removed_in_later": [
+     1,
+     1
+    ],
+    "rel_db": 0.00026383064687252045,
+    "nll_with": [
+     0.36304124116897585,
+     0.3634426528215408
+    ],
+    "nll_drop_all_but_3": -1.606166362760897e-05
+   },
+   {
+    "exp_id": "exp_f1fea7000032",
+    "op": "discord.get_guild_settings",
+    "iv_stored": -0.013555066980231567,
+    "iv_recomputed": -7.971525192274065e-06,
+    "items_removed": 2,
+    "later_context_items": [
+     140,
+     145
+    ],
+    "removed_in_later": [
+     2,
+     2
+    ],
+    "rel_db": 0.0003826868487522006,
+    "nll_with": [
+     0.36344261407852174,
+     0.363814549446106
+    ],
+    "nll_drop_all_but_3": -0.00013943627476692422
+   },
+   {
+    "exp_id": "exp_f1fea7000033",
+    "op": "discord.get_guild_stats",
+    "iv_stored": 0.013517008991476842,
+    "iv_recomputed": -7.635951042195277e-06,
+    "items_removed": 2,
+    "later_context_items": [
+     145,
+     150
+    ],
+    "removed_in_later": [
+     2,
+     2
+    ],
+    "rel_db": 0.0003529519308358431,
+    "nll_with": [
+     0.3638144925236702,
+     0.9980057716369629
+    ],
+    "nll_drop_all_but_3": -4.444494843486302e-05
+   },
+   {
+    "exp_id": "exp_f1fea7000034",
+    "op": "discord.get_guild_settings",
+    "iv_stored": -0.06177108946655313,
+    "iv_recomputed": -2.807378768898694e-06,
+    "items_removed": 2,
+    "later_context_items": [
+     150,
+     153
+    ],
+    "removed_in_later": [
+     2,
+     2
+    ],
+    "rel_db": 0.0003380480338819325,
+    "nll_with": [
+     0.9980058193206787,
+     1.0023024678230286
+    ],
+    "nll_drop_all_but_3": 0.00010350942611703218
+   },
+   {
+    "exp_id": "exp_f1fea7000035",
+    "op": "discord.create_channel",
+    "iv_stored": -0.04000825224035476,
+    "iv_recomputed": -3.3964216709092554e-06,
+    "items_removed": 1,
+    "later_context_items": [
+     153,
+     156
+    ],
+    "removed_in_later": [
+     1,
+     1
+    ],
+    "rel_db": 0.00023744915961287916,
+    "nll_with": [
+     1.0023025512695312,
+     0.4228658864274621
+    ],
+    "nll_drop_all_but_3": 1.3492051512020709e-05
+   },
+   {
+    "exp_id": "exp_f1fea7000036",
+    "op": "discord.modify_guild",
+    "iv_stored": -0.079954971849797,
+    "iv_recomputed": -4.9855001270915356e-06,
+    "items_removed": 1,
+    "later_context_items": [
+     156,
+     160
+    ],
+    "removed_in_later": [
+     1,
+     1
+    ],
+    "rel_db": 0.00022243455168791115,
+    "nll_with": [
+     0.4228659098595381,
+     0.34928650319576265
+    ],
+    "nll_drop_all_but_3": -0.0002024513483047663
+   },
+   {
+    "exp_id": "exp_f1fea7000037",
+    "op": "wait",
+    "iv_stored": -0.17511020540740097,
+    "iv_recomputed": -4.2632222174709966e-07,
+    "items_removed": 2,
+    "later_context_items": [
+     160,
+     166
+    ],
+    "removed_in_later": [
+     2,
+     2
+    ],
+    "rel_db": 0.00041774119017645717,
+    "nll_with": [
+     0.34928651273250577,
+     0.36299037545919416
+    ],
+    "nll_drop_all_but_3": -0.0002533993124961831
+   },
+   {
+    "exp_id": "exp_f1fea7000038",
+    "op": "discord.modify_guild",
+    "iv_stored": -0.29844611571811225,
+    "iv_recomputed": -1.3639032840906395e-06,
+    "items_removed": 2,
+    "later_context_items": [
+     166,
+     171
+    ],
+    "removed_in_later": [
+     2,
+     2
+    ],
+    "rel_db": 0.0003318444942124188,
+    "nll_with": [
+     0.3629903718829155,
+     0.36200681984424593
+    ],
+    "nll_drop_all_but_3": -0.00026538506150247665
+   },
+   {
+    "exp_id": "exp_f1fea7000039",
+    "op": "discord.create_channel",
+    "iv_stored": 0.07657583428041487,
+    "iv_recomputed": -1.7099082469940186e-06,
+    "items_removed": 2,
+    "later_context_items": [
+     171,
+     176
+    ],
+    "removed_in_later": [
+     2,
+     2
+    ],
+    "rel_db": 0.00033281551441177726,
+    "nll_with": [
+     0.36200684517621995,
+     0.3500303030014038
+    ],
+    "nll_drop_all_but_3": -0.00025160685181618847
+   }
+  ],
+  "neighbour": [
+   0.29942065477371216,
+   0.0065378304570913315,
+   0.004460318945348263,
+   0.015890633687376976,
+   0.01618659868836403,
+   0.0018557985313236713,
+   0.001481245388276875,
+   0.0012568740639835596,
+   0.002582159824669361,
+   0.0026286079082638025,
+   0.2181369662284851,
+   0.21830609440803528,
+   0.007866163738071918,
+   0.0064952862448990345,
+   0.0025706151500344276,
+   0.23726613819599152,
+   0.0006446514162234962,
+   0.23737049102783203,
+   0.22696062922477722,
+   0.0005181077285669744,
+   0.22710277140140533,
+   0.0036109553184360266,
+   0.0018893667729571462,
+   0.24694213271141052,
+   0.0004178138042334467,
+   0.2473801225423813,
+   0.2417263686656952,
+   0.2413376271724701,
+   0.0025123138912022114,
+   0.25167903304100037,
+   0.25160834193229675,
+   0.2442978471517563,
+   0.24439910054206848,
+   0.0026341979391872883,
+   0.003856584196910262,
+   0.2196919173002243,
+   0.00028798499261029065,
+   0.00043313525384292006,
+   0.22114618122577667,
+   0.02417898364365101
+  ]
+ },
+ "bridge": [
+  {
+   "seq": 1,
+   "n": 16,
+   "max_abs_dprior_own_vs_other": 0.5465304056803397,
+   "max_abs_dprior_own_vs_none": 0.6947905222574882,
+   "tv_own_vs_other": 0.0006091382440642039,
+   "tv_own_vs_none": 0.026667831244312663,
+   "argmax_same_own_other": true,
+   "prior_spread": 12.89749282836914,
+   "belief_rel_diff": 0.30234721302986145
+  },
+  {
+   "seq": 10,
+   "n": 16,
+   "max_abs_dprior_own_vs_other": 0.3908274173736572,
+   "max_abs_dprior_own_vs_none": 1.4722175598144531,
+   "tv_own_vs_other": 0.005564997349494888,
+   "tv_own_vs_none": 0.026646724922705974,
+   "argmax_same_own_other": true,
+   "prior_spread": 38.29363436312289,
+   "belief_rel_diff": 0.012080498971045017
+  },
+  {
+   "seq": 19,
+   "n": 16,
+   "max_abs_dprior_own_vs_other": 0.9881401062011719,
+   "max_abs_dprior_own_vs_none": 0.7003498077392578,
+   "tv_own_vs_other": 0.08188863216123443,
+   "tv_own_vs_none": 0.06676097572372966,
+   "argmax_same_own_other": true,
+   "prior_spread": 28.837902024734852,
+   "belief_rel_diff": 0.03166414424777031
+  },
+  {
+   "seq": 28,
+   "n": 16,
+   "max_abs_dprior_own_vs_other": 0.7730823818006005,
+   "max_abs_dprior_own_vs_none": 0.47329107920328894,
+   "tv_own_vs_other": 0.0049183639650995994,
+   "tv_own_vs_none": 0.008299822742544332,
+   "argmax_same_own_other": true,
+   "prior_spread": 29.691591033935545,
+   "belief_rel_diff": 0.2417052686214447
+  },
+  {
+   "seq": 37,
+   "n": 16,
+   "max_abs_dprior_own_vs_other": 0.36346435546875,
+   "max_abs_dprior_own_vs_none": 1.4756074632917127,
+   "tv_own_vs_other": 0.08590050276831332,
+   "tv_own_vs_none": 0.007059502833478631,
+   "argmax_same_own_other": false,
+   "prior_spread": 31.04656537090029,
+   "belief_rel_diff": 0.21977867186069489
+  },
+  {
+   "seq": 46,
+   "n": 16,
+   "max_abs_dprior_own_vs_other": 0.5773499806722029,
+   "max_abs_dprior_own_vs_none": 0.9011434827532057,
+   "tv_own_vs_other": 0.0011601190425158097,
+   "tv_own_vs_none": 0.0027266019722094917,
+   "argmax_same_own_other": true,
+   "prior_spread": 35.360654730545846,
+   "belief_rel_diff": 0.3023453950881958
+  },
+  {
+   "seq": 55,
+   "n": 15,
+   "max_abs_dprior_own_vs_other": 0.5702746255057178,
+   "max_abs_dprior_own_vs_none": 0.7397823333740234,
+   "tv_own_vs_other": 0.0023284289051852722,
+   "tv_own_vs_none": 0.0009971852913329949,
+   "argmax_same_own_other": true,
+   "prior_spread": 36.179410676698424,
+   "belief_rel_diff": 0.012080509215593338
+  },
+  {
+   "seq": 64,
+   "n": 16,
+   "max_abs_dprior_own_vs_other": 0.22784538269043253,
+   "max_abs_dprior_own_vs_none": 0.6727607250213623,
+   "tv_own_vs_other": 0.06190528191657162,
+   "tv_own_vs_none": 0.014972022295170802,
+   "argmax_same_own_other": true,
+   "prior_spread": 35.05069801330566,
+   "belief_rel_diff": 0.03166411072015762
+  },
+  {
+   "seq": 73,
+   "n": 16,
+   "max_abs_dprior_own_vs_other": 0.567145843505859,
+   "max_abs_dprior_own_vs_none": 0.3649868503693625,
+   "tv_own_vs_other": 0.0019059631896180746,
+   "tv_own_vs_none": 0.0006831604477547673,
+   "argmax_same_own_other": true,
+   "prior_spread": 46.24599162015048,
+   "belief_rel_diff": 0.24170443415641785
+  },
+  {
+   "seq": 82,
+   "n": 16,
+   "max_abs_dprior_own_vs_other": 0.49746274948120117,
+   "max_abs_dprior_own_vs_none": 0.9979881907618324,
+   "tv_own_vs_other": 0.0011751226022060472,
+   "tv_own_vs_none": 0.0005662282863058578,
+   "argmax_same_own_other": true,
+   "prior_spread": 27.944481663237838,
+   "belief_rel_diff": 0.21977855265140533
+  }
+ ],
+ "seconds_in_lock": 85.95739960670471
+}

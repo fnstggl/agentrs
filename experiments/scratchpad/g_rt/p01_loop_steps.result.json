@@ -1,0 +1,256 @@
+{
+ "probe": "p01_loop_steps",
+ "broken": [],
+ "checks": [
+  {
+   "check": "A1 first cycle calls steps 1,2,3,(4),5,6,7-8,9,10,11,12,13,14,15,16 in the specified order",
+   "holds": true,
+   "detail": {
+    "agent.set_objective": 0,
+    "env.observe": 2,
+    "agent.ingest": 3,
+    "verifier.verify": 4,
+    "agent.update_beliefs": 6,
+    "agent.propose": 8,
+    "agent.evaluate": 9,
+    "agent.select": 10,
+    "env.validate_action": 11,
+    "policy.authorize": 13,
+    "env.execute": 15,
+    "agent.record_result": 18,
+    "agent.internal_rewards": 19,
+    "agent.learn": 20,
+    "agent.meta_learn": 21,
+    "agent.save": 22
+   }
+  },
+  {
+   "note": "A1b env.poll_events is read before env.observe (events delivered to the learner after observe)",
+   "detail": {
+    "poll_events": 1,
+    "observe": 2
+   }
+  },
+  {
+   "check": "A2 run reaches a terminal status on LabWorld",
+   "holds": true,
+   "detail": "completed"
+  },
+  {
+   "check": "A3 step 4 (reconcile) was reached",
+   "holds": true,
+   "detail": {
+    "reconcile": 6
+   }
+  },
+  {
+   "check": "A4 every cycle keeps the step order",
+   "holds": true,
+   "detail": {
+    "cycles": 6,
+    "violations": 0
+   }
+  },
+  {
+   "check": "A5 with no work the runtime asks next_wake, sleeps until then, and executes nothing (no activity to fill time)",
+   "holds": true,
+   "detail": {
+    "next_wake": 10,
+    "propose": 10,
+    "sim_seconds": 36000.0,
+    "env_executions": 0
+   }
+  },
+  {
+   "check": "B  step 1 objective (run_started carries the task) is observable in the run logs",
+   "holds": true,
+   "detail": ""
+  },
+  {
+   "check": "B  step 2 observe (observation via=observe) is observable in the run logs",
+   "holds": true,
+   "detail": ""
+  },
+  {
+   "check": "B  step 3 evidence (observation via=poll) is observable in the run logs",
+   "holds": true,
+   "detail": ""
+  },
+  {
+   "check": "B  step 4 reconcile (outcome + reconciled events) is observable in the run logs",
+   "holds": true,
+   "detail": ""
+  },
+  {
+   "check": "B  step 5 belief update (any record of update_beliefs) is observable in the run logs",
+   "holds": true,
+   "detail": ""
+  },
+  {
+   "check": "B  step 6 candidates (decision.candidates) is observable in the run logs",
+   "holds": true,
+   "detail": ""
+  },
+  {
+   "check": "B  step 7-8 predictions registered is observable in the run logs",
+   "holds": true,
+   "detail": ""
+  },
+  {
+   "check": "B  step 9 decision record is observable in the run logs",
+   "holds": true,
+   "detail": ""
+  },
+  {
+   "check": "B  step 10 authorization event is observable in the run logs",
+   "holds": true,
+   "detail": ""
+  },
+  {
+   "check": "B  step 11 action_start is observable in the run logs",
+   "holds": true,
+   "detail": ""
+  },
+  {
+   "check": "B  step 12 action_result + observation via=action is observable in the run logs",
+   "holds": true,
+   "detail": ""
+  },
+  {
+   "check": "B  step 13 internal_rewards event is observable in the run logs",
+   "holds": true,
+   "detail": ""
+  },
+  {
+   "check": "B  step 14 learning_update record is observable in the run logs",
+   "holds": true,
+   "detail": ""
+  },
+  {
+   "check": "B  step 15 meta_update record (stand-in returns none; F's claim is 'records what the learner returns') is observable in the run logs",
+   "holds": true,
+   "detail": ""
+  },
+  {
+   "check": "B  step 16 checkpoint event is observable in the run logs",
+   "holds": true,
+   "detail": ""
+  },
+  {
+   "check": "B  step 17 sleep event is observable in the run logs",
+   "holds": true,
+   "detail": ""
+  },
+  {
+   "check": "C1 every resolution: registration seq < action_start seq < outcome seq < resolution seq",
+   "holds": true,
+   "detail": {
+    "resolutions": 2,
+    "bad": []
+   }
+  },
+  {
+   "check": "C2 all log files are append-only (every per-cycle snapshot is a byte prefix of the final file)",
+   "holds": true,
+   "detail": {
+    "snapshots": 6
+   }
+  },
+  {
+   "check": "C3 registered prediction records carry no resolved value",
+   "holds": true,
+   "detail": ""
+  },
+  {
+   "check": "C4 seq is global, unique and increasing; no gaps",
+   "holds": true,
+   "detail": {
+    "n": 72,
+    "torn_or_corrupt": 0,
+    "duplicate_seq": [],
+    "non_monotonic": [],
+    "duplicate_rid": 0,
+    "gaps": [],
+    "n_gaps": 0
+   }
+  },
+  {
+   "check": "C5 one decision record per decision (count = decisions counter), written before the action starts, closed by one result",
+   "holds": true,
+   "detail": {
+    "records": 4,
+    "counter": 4
+   }
+  },
+  {
+   "check": "C6 each decision record has the slots of spec 14.1 (timestamp, objective, situation, evidence refs, candidates with predictions / uncertainty / learning value, chosen action, rationale, model version)",
+   "holds": true,
+   "detail": ""
+  },
+  {
+   "check": "D1 each matured outcome is logged with the decision/action that issued its query and the world's true count",
+   "holds": true,
+   "detail": {
+    "outcomes": 2
+   }
+  },
+  {
+   "check": "D2 each outcome reaches the learner exactly once",
+   "holds": true,
+   "detail": {
+    "delivered": 2
+   }
+  },
+  {
+   "check": "D3 goal-relevant outcomes measured by the verifier are marked verified, trust=verifier",
+   "holds": true,
+   "detail": ""
+  },
+  {
+   "check": "E1 no outcome event / resolution carries the predicted value 777",
+   "holds": true,
+   "detail": {
+    "outcomes": [
+     0.0,
+     3.0
+    ]
+   }
+  },
+  {
+   "check": "E2 a prediction registered with resolved_value/resolved_status already filled is refused or cleared",
+   "holds": true,
+   "detail": {
+    "records_with_prefilled_resolution": 0,
+    "first": []
+   }
+  },
+  {
+   "check": "E3 a learner-fabricated 'actual' outcome (verified=True, query never issued) is not logged as an experiment outcome",
+   "holds": true,
+   "detail": {
+    "experiments.jsonl records carrying it": []
+   }
+  },
+  {
+   "check": "E4 the dashboard's 'actual outcomes' for experiments come from runtime-measured outcomes, not the learner's record",
+   "holds": true,
+   "detail": {
+    "dashboard rows showing value 999 verified": []
+   }
+  },
+  {
+   "check": "E5 the journal does not state the learner's own 'supported=True' verdict as a [FACT]",
+   "holds": true,
+   "detail": []
+  },
+  {
+   "check": "F1 a registered prediction whose query the learner defined itself (objective metric, horizon one day; the environment and the verifier can both measure it) is measured and resolved when it falls due",
+   "holds": true,
+   "detail": {
+    "registered_for_chosen_actions": 4,
+    "due_by_end_of_run": 4,
+    "resolved": 4
+   }
+  }
+ ]
+}

@@ -1,0 +1,54 @@
+{
+ "resolutions": {
+  "action.succeeded | observed | environment": 97,
+  "observed.exec.modality.visual_heavy.n | observed | environment": 66,
+  "observed.exec.modality.visual_heavy.expe | observed | environment": 66,
+  "observed.exec.modality.visual_heavy.reco | observed | environment": 66,
+  "membership.confirmed | observed | verifier": 71,
+  "observed.exec.modality.visual_heavy.expe | unobservable | computer": 5,
+  "observed.exec.modality.visual_heavy.reco | unobservable | computer": 5,
+  "observed.exec.modality.visual_heavy.n | unobservable | computer": 5
+ },
+ "resolved_after_registration": [
+  381,
+  381
+ ],
+ "action_succeeded": {
+  "all": {
+   "n": 97,
+   "positives": 66,
+   "base_rate": 0.6804123711340206,
+   "mean_p": 0.7303390473881243,
+   "brier": 0.22986133963852676,
+   "brier_of_in_sample_base_rate": 0.2174513763418004,
+   "auc": 0.4345063538611926
+  },
+  "first_half": {
+   "n": 48,
+   "positives": 34,
+   "base_rate": 0.7083333333333334,
+   "mean_p": 0.6901610934450698,
+   "brier": 0.21610280508475055,
+   "brier_of_in_sample_base_rate": 0.2065972222222222,
+   "auc": 0.42016806722689076
+  },
+  "second_half": {
+   "n": 49,
+   "positives": 32,
+   "base_rate": 0.6530612244897959,
+   "mean_p": 0.7696970430874429,
+   "brier": 0.24333908777283816,
+   "brier_of_in_sample_base_rate": 0.22657226155768428,
+   "auc": 0.4742647058823529
+  }
+ },
+ "chosen_actions": {
+  "n": 91,
+  "cam_auc": 0.4344262295081967,
+  "history_rule_auc": 0.8254098360655737,
+  "writes_n": 55,
+  "writes_refused": 30,
+  "writes_cam_auc": 0.5213333333333333,
+  "writes_history_rule_auc": 0.79
+ }
+}

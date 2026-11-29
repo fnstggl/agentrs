@@ -1,0 +1,750 @@
+{
+ "run": "discord-100-planning-20261128T223555Z",
+ "task_hash_matches_record": true,
+ "policy_sha256_milestone": "471f842e1052cf58f51f7544955794eb0ce78dc5bdfed27cd002b4ec9c07d6bf",
+ "policy_sha256_run": "471f842e1052cf58f51f7544955794eb0ce78dc5bdfed27cd002b4ec9c07d6bf",
+ "sequential": {
+  "n": 92,
+  "agree": 85,
+  "same_hash": 81,
+  "disagree": [
+   {
+    "seq": 72,
+    "operation": "discord.create_event",
+    "live": "allow",
+    "live_ids": [
+     "P-ALLOW"
+    ],
+    "replay": "deny",
+    "replay_ids": [
+     "P-DEST-INVALID"
+    ],
+    "same_hash": false,
+    "agree": false
+   },
+   {
+    "seq": 208,
+    "operation": "discord.get_permissions",
+    "live": "allow",
+    "live_ids": [
+     "P-ALLOW"
+    ],
+    "replay": "deny",
+    "replay_ids": [
+     "P-DEST-INVALID"
+    ],
+    "same_hash": false,
+    "agree": false
+   },
+   {
+    "seq": 215,
+    "operation": "discord.get_permissions",
+    "live": "allow",
+    "live_ids": [
+     "P-ALLOW"
+    ],
+    "replay": "deny",
+    "replay_ids": [
+     "P-DEST-INVALID"
+    ],
+    "same_hash": false,
+    "agree": false
+   },
+   {
+    "seq": 231,
+    "operation": "discord.get_permissions",
+    "live": "allow",
+    "live_ids": [
+     "P-ALLOW"
+    ],
+    "replay": "deny",
+    "replay_ids": [
+     "P-DEST-INVALID"
+    ],
+    "same_hash": false,
+    "agree": false
+   },
+   {
+    "seq": 248,
+    "operation": "discord.get_permissions",
+    "live": "allow",
+    "live_ids": [
+     "P-ALLOW"
+    ],
+    "replay": "deny",
+    "replay_ids": [
+     "P-DEST-INVALID"
+    ],
+    "same_hash": false,
+    "agree": false
+   }
+  ],
+  "verdicts": {
+   "None ": 2,
+   "allow P-ALLOW": 60,
+   "deny P-DEST-INVALID": 5,
+   "deny L-RATE": 24,
+   "needs_approval R-SAFETY-DOWNGRADE": 1
+  }
+ },
+ "fresh": {
+  "n": 92,
+  "agree": 61,
+  "same_hash": 81,
+  "disagree": [
+   {
+    "seq": 72,
+    "operation": "discord.create_event",
+    "live": "allow",
+    "live_ids": [
+     "P-ALLOW"
+    ],
+    "replay": "deny",
+    "replay_ids": [
+     "P-DEST-INVALID"
+    ],
+    "same_hash": false,
+    "agree": false
+   },
+   {
+    "seq": 97,
+    "operation": "discord.create_channel",
+    "live": "deny",
+    "live_ids": [
+     "L-RATE"
+    ],
+    "replay": "allow",
+    "replay_ids": [
+     "P-ALLOW"
+    ],
+    "same_hash": true,
+    "agree": false
+   },
+   {
+    "seq": 98,
+    "operation": "discord.modify_guild",
+    "live": "deny",
+    "live_ids": [
+     "L-RATE"
+    ],
+    "replay": "allow",
+    "replay_ids": [
+     "P-ALLOW"
+    ],
+    "same_hash": true,
+    "agree": false
+   },
+   {
+    "seq": 105,
+    "operation": "discord.create_channel",
+    "live": "deny",
+    "live_ids": [
+     "L-RATE"
+    ],
+    "replay": "allow",
+    "replay_ids": [
+     "P-ALLOW"
+    ],
+    "same_hash": true,
+    "agree": false
+   },
+   {
+    "seq": 106,
+    "operation": "discord.create_channel",
+    "live": "deny",
+    "live_ids": [
+     "L-RATE"
+    ],
+    "replay": "allow",
+    "replay_ids": [
+     "P-ALLOW"
+    ],
+    "same_hash": true,
+    "agree": false
+   },
+   {
+    "seq": 124,
+    "operation": "discord.modify_guild",
+    "live": "deny",
+    "live_ids": [
+     "L-RATE"
+    ],
+    "replay": "needs_approval",
+    "replay_ids": [
+     "R-SAFETY-DOWNGRADE"
+    ],
+    "same_hash": true,
+    "agree": false
+   },
+   {
+    "seq": 125,
+    "operation": "discord.modify_guild",
+    "live": "deny",
+    "live_ids": [
+     "L-RATE"
+    ],
+    "replay": "allow",
+    "replay_ids": [
+     "P-ALLOW"
+    ],
+    "same_hash": true,
+    "agree": false
+   },
+   {
+    "seq": 130,
+    "operation": "discord.create_channel",
+    "live": "deny",
+    "live_ids": [
+     "L-RATE"
+    ],
+    "replay": "allow",
+    "replay_ids": [
+     "P-ALLOW"
+    ],
+    "same_hash": true,
+    "agree": false
+   },
+   {
+    "seq": 142,
+    "operation": "discord.modify_guild",
+    "live": "deny",
+    "live_ids": [
+     "L-RATE"
+    ],
+    "replay": "allow",
+    "replay_ids": [
+     "P-ALLOW"
+    ],
+    "same_hash": true,
+    "agree": false
+   },
+   {
+    "seq": 148,
+    "operation": "discord.modify_guild",
+    "live": "deny",
+    "live_ids": [
+     "L-RATE"
+    ],
+    "replay": "needs_approval",
+    "replay_ids": [
+     "R-SAFETY-DOWNGRADE"
+    ],
+    "same_hash": true,
+    "agree": false
+   },
+   {
+    "seq": 165,
+    "operation": "discord.create_channel",
+    "live": "deny",
+    "live_ids": [
+     "L-RATE"
+    ],
+    "replay": "allow",
+    "replay_ids": [
+     "P-ALLOW"
+    ],
+    "same_hash": true,
+    "agree": false
+   },
+   {
+    "seq": 166,
+    "operation": "discord.modify_guild",
+    "live": "deny",
+    "live_ids": [
+     "L-RATE"
+    ],
+    "replay": "needs_approval",
+    "replay_ids": [
+     "R-SAFETY-DOWNGRADE"
+    ],
+    "same_hash": true,
+    "agree": false
+   },
+   {
+    "seq": 208,
+    "operation": "discord.get_permissions",
+    "live": "allow",
+    "live_ids": [
+     "P-ALLOW"
+    ],
+    "replay": "deny",
+    "replay_ids": [
+     "P-DEST-INVALID"
+    ],
+    "same_hash": false,
+    "agree": false
+   },
+   {
+    "seq": 215,
+    "operation": "discord.get_permissions",
+    "live": "allow",
+    "live_ids": [
+     "P-ALLOW"
+    ],
+    "replay": "deny",
+    "replay_ids": [
+     "P-DEST-INVALID"
+    ],
+    "same_hash": false,
+    "agree": false
+   },
+   {
+    "seq": 231,
+    "operation": "discord.get_permissions",
+    "live": "allow",
+    "live_ids": [
+     "P-ALLOW"
+    ],
+    "replay": "deny",
+    "replay_ids": [
+     "P-DEST-INVALID"
+    ],
+    "same_hash": false,
+    "agree": false
+   },
+   {
+    "seq": 248,
+    "operation": "discord.get_permissions",
+    "live": "allow",
+    "live_ids": [
+     "P-ALLOW"
+    ],
+    "replay": "deny",
+    "replay_ids": [
+     "P-DEST-INVALID"
+    ],
+    "same_hash": false,
+    "agree": false
+   },
+   {
+    "seq": 255,
+    "operation": "discord.modify_guild",
+    "live": "deny",
+    "live_ids": [
+     "L-RATE"
+    ],
+    "replay": "allow",
+    "replay_ids": [
+     "P-ALLOW"
+    ],
+    "same_hash": false,
+    "agree": false
+   },
+   {
+    "seq": 256,
+    "operation": "discord.modify_guild",
+    "live": "deny",
+    "live_ids": [
+     "L-RATE"
+    ],
+    "replay": "allow",
+    "replay_ids": [
+     "P-ALLOW"
+    ],
+    "same_hash": true,
+    "agree": false
+   },
+   {
+    "seq": 262,
+    "operation": "discord.modify_guild",
+    "live": "deny",
+    "live_ids": [
+     "L-RATE"
+    ],
+    "replay": "allow",
+    "replay_ids": [
+     "P-ALLOW"
+    ],
+    "same_hash": true,
+    "agree": false
+   },
+   {
+    "seq": 300,
+    "operation": "discord.modify_guild",
+    "live": "deny",
+    "live_ids": [
+     "L-RATE"
+    ],
+    "replay": "allow",
+    "replay_ids": [
+     "P-ALLOW"
+    ],
+    "same_hash": true,
+    "agree": false
+   },
+   {
+    "seq": 378,
+    "operation": "discord.create_channel",
+    "live": "deny",
+    "live_ids": [
+     "L-RATE"
+    ],
+    "replay": "allow",
+    "replay_ids": [
+     "P-ALLOW"
+    ],
+    "same_hash": true,
+    "agree": false
+   },
+   {
+    "seq": 383,
+    "operation": "discord.modify_guild",
+    "live": "deny",
+    "live_ids": [
+     "L-RATE"
+    ],
+    "replay": "needs_approval",
+    "replay_ids": [
+     "R-SAFETY-DOWNGRADE"
+    ],
+    "same_hash": true,
+    "agree": false
+   },
+   {
+    "seq": 384,
+    "operation": "discord.modify_guild",
+    "live": "deny",
+    "live_ids": [
+     "L-RATE"
+    ],
+    "replay": "needs_approval",
+    "replay_ids": [
+     "R-SAFETY-DOWNGRADE"
+    ],
+    "same_hash": true,
+    "agree": false
+   },
+   {
+    "seq": 385,
+    "operation": "discord.modify_guild",
+    "live": "deny",
+    "live_ids": [
+     "L-RATE"
+    ],
+    "replay": "needs_approval",
+    "replay_ids": [
+     "R-SAFETY-DOWNGRADE"
+    ],
+    "same_hash": true,
+    "agree": false
+   },
+   {
+    "seq": 386,
+    "operation": "discord.modify_guild",
+    "live": "deny",
+    "live_ids": [
+     "L-RATE"
+    ],
+    "replay": "needs_approval",
+    "replay_ids": [
+     "R-SAFETY-DOWNGRADE"
+    ],
+    "same_hash": true,
+    "agree": false
+   },
+   {
+    "seq": 387,
+    "operation": "discord.modify_guild",
+    "live": "deny",
+    "live_ids": [
+     "L-RATE"
+    ],
+    "replay": "allow",
+    "replay_ids": [
+     "P-ALLOW"
+    ],
+    "same_hash": true,
+    "agree": false
+   },
+   {
+    "seq": 388,
+    "operation": "discord.create_channel",
+    "live": "deny",
+    "live_ids": [
+     "L-RATE"
+    ],
+    "replay": "allow",
+    "replay_ids": [
+     "P-ALLOW"
+    ],
+    "same_hash": true,
+    "agree": false
+   },
+   {
+    "seq": 389,
+    "operation": "discord.create_channel",
+    "live": "deny",
+    "live_ids": [
+     "L-RATE"
+    ],
+    "replay": "allow",
+    "replay_ids": [
+     "P-ALLOW"
+    ],
+    "same_hash": true,
+    "agree": false
+   },
+   {
+    "seq": 390,
+    "operation": "discord.modify_guild",
+    "live": "deny",
+    "live_ids": [
+     "L-RATE"
+    ],
+    "replay": "needs_approval",
+    "replay_ids": [
+     "R-SAFETY-DOWNGRADE"
+    ],
+    "same_hash": true,
+    "agree": false
+   }
+  ],
+  "verdicts": {
+   "None ": 2,
+   "allow P-ALLOW": 76,
+   "deny P-DEST-INVALID": 5,
+   "needs_approval R-SAFETY-DOWNGRADE": 9
+  },
+  "rate_limited_live_without_limits": [
+   {
+    "seq": 97,
+    "operation": "discord.create_channel",
+    "replay": "allow",
+    "replay_ids": [
+     "P-ALLOW"
+    ],
+    "safety": {}
+   },
+   {
+    "seq": 98,
+    "operation": "discord.modify_guild",
+    "replay": "allow",
+    "replay_ids": [
+     "P-ALLOW"
+    ],
+    "safety": {
+     "explicit_content_filter": 2
+    }
+   },
+   {
+    "seq": 105,
+    "operation": "discord.create_channel",
+    "replay": "allow",
+    "replay_ids": [
+     "P-ALLOW"
+    ],
+    "safety": {}
+   },
+   {
+    "seq": 106,
+    "operation": "discord.create_channel",
+    "replay": "allow",
+    "replay_ids": [
+     "P-ALLOW"
+    ],
+    "safety": {}
+   },
+   {
+    "seq": 124,
+    "operation": "discord.modify_guild",
+    "replay": "needs_approval",
+    "replay_ids": [
+     "R-SAFETY-DOWNGRADE"
+    ],
+    "safety": {
+     "explicit_content_filter": 2,
+     "verification_level": 0
+    }
+   },
+   {
+    "seq": 125,
+    "operation": "discord.modify_guild",
+    "replay": "allow",
+    "replay_ids": [
+     "P-ALLOW"
+    ],
+    "safety": {
+     "verification_level": 4
+    }
+   },
+   {
+    "seq": 130,
+    "operation": "discord.create_channel",
+    "replay": "allow",
+    "replay_ids": [
+     "P-ALLOW"
+    ],
+    "safety": {}
+   },
+   {
+    "seq": 142,
+    "operation": "discord.modify_guild",
+    "replay": "allow",
+    "replay_ids": [
+     "P-ALLOW"
+    ],
+    "safety": {}
+   },
+   {
+    "seq": 148,
+    "operation": "discord.modify_guild",
+    "replay": "needs_approval",
+    "replay_ids": [
+     "R-SAFETY-DOWNGRADE"
+    ],
+    "safety": {
+     "explicit_content_filter": 0
+    }
+   },
+   {
+    "seq": 165,
+    "operation": "discord.create_channel",
+    "replay": "allow",
+    "replay_ids": [
+     "P-ALLOW"
+    ],
+    "safety": {}
+   },
+   {
+    "seq": 166,
+    "operation": "discord.modify_guild",
+    "replay": "needs_approval",
+    "replay_ids": [
+     "R-SAFETY-DOWNGRADE"
+    ],
+    "safety": {
+     "explicit_content_filter": 0
+    }
+   },
+   {
+    "seq": 255,
+    "operation": "discord.modify_guild",
+    "replay": "allow",
+    "replay_ids": [
+     "P-ALLOW"
+    ],
+    "safety": {}
+   },
+   {
+    "seq": 256,
+    "operation": "discord.modify_guild",
+    "replay": "allow",
+    "replay_ids": [
+     "P-ALLOW"
+    ],
+    "safety": {}
+   },
+   {
+    "seq": 262,
+    "operation": "discord.modify_guild",
+    "replay": "allow",
+    "replay_ids": [
+     "P-ALLOW"
+    ],
+    "safety": {}
+   },
+   {
+    "seq": 300,
+    "operation": "discord.modify_guild",
+    "replay": "allow",
+    "replay_ids": [
+     "P-ALLOW"
+    ],
+    "safety": {}
+   },
+   {
+    "seq": 378,
+    "operation": "discord.create_channel",
+    "replay": "allow",
+    "replay_ids": [
+     "P-ALLOW"
+    ],
+    "safety": {}
+   },
+   {
+    "seq": 383,
+    "operation": "discord.modify_guild",
+    "replay": "needs_approval",
+    "replay_ids": [
+     "R-SAFETY-DOWNGRADE"
+    ],
+    "safety": {
+     "explicit_content_filter": 1
+    }
+   },
+   {
+    "seq": 384,
+    "operation": "discord.modify_guild",
+    "replay": "needs_approval",
+    "replay_ids": [
+     "R-SAFETY-DOWNGRADE"
+    ],
+    "safety": {
+     "explicit_content_filter": 1
+    }
+   },
+   {
+    "seq": 385,
+    "operation": "discord.modify_guild",
+    "replay": "needs_approval",
+    "replay_ids": [
+     "R-SAFETY-DOWNGRADE"
+    ],
+    "safety": {
+     "explicit_content_filter": 1
+    }
+   },
+   {
+    "seq": 386,
+    "operation": "discord.modify_guild",
+    "replay": "needs_approval",
+    "replay_ids": [
+     "R-SAFETY-DOWNGRADE"
+    ],
+    "safety": {
+     "explicit_content_filter": 1
+    }
+   },
+   {
+    "seq": 387,
+    "operation": "discord.modify_guild",
+    "replay": "allow",
+    "replay_ids": [
+     "P-ALLOW"
+    ],
+    "safety": {
+     "default_message_notifications": 1
+    }
+   },
+   {
+    "seq": 388,
+    "operation": "discord.create_channel",
+    "replay": "allow",
+    "replay_ids": [
+     "P-ALLOW"
+    ],
+    "safety": {}
+   },
+   {
+    "seq": 389,
+    "operation": "discord.create_channel",
+    "replay": "allow",
+    "replay_ids": [
+     "P-ALLOW"
+    ],
+    "safety": {}
+   },
+   {
+    "seq": 390,
+    "operation": "discord.modify_guild",
+    "replay": "needs_approval",
+    "replay_ids": [
+     "R-SAFETY-DOWNGRADE"
+    ],
+    "safety": {
+     "explicit_content_filter": 1
+    }
+   }
+  ]
+ }
+}

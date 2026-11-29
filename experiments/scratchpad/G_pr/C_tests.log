@@ -1,0 +1,14 @@
+...............................ss....................................... [ 61%]
+.............................................                            [100%]
+=============================== warnings summary ===============================
+tests/reward/test_reward_inner.py::test_provider_contract_and_same_function_as_the_unroll
+  /workspace/camlive/cam_live/tests/reward/test_reward_inner.py:42: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+  Consider using tensor.detach() first. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:820.)
+    assert abs(float(loss) - float(same)) < 1e-5 and abs(float(loss) - float(unroll)) < 1e-5
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+115 passed, 2 skipped, 1 warning in 84.29s (0:01:24)
+
+real	1m28.292s
+user	4m43.986s
+sys	0m14.118s

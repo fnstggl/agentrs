@@ -1,0 +1,28 @@
+[INFO] cam_live source: /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/G_pr/head/cam_live/src
+[PASS] importance estimator with logged behaviour propensities is unbiased (MC, 4000 reps, max |z| < 4)  max|z|=2.20 rel_err=0.081
+[PASS] (sensitivity) wrong logged propensities give a biased estimate (max |z| > 6)  rel_err=0.342
+[PASS] refusal 'missing_propensities': unsupported, no gradient, psi bit-identical  reason='missing_propensities'
+[PASS] refusal 'invalid_propensities': unsupported, no gradient, psi bit-identical  reason='invalid_propensities'
+[PASS] refusal 'propensity_below_floor': unsupported, no gradient, psi bit-identical  reason='propensity_below_floor'
+[PASS] refusal 'effective_sample_size_too_small': unsupported, no gradient, psi bit-identical  reason='effective_sample_size_too_small:3.74'
+[PASS] refusal 'unverified_outcome_in_query': unsupported, no gradient, psi bit-identical  reason='unverified_outcome_in_query'
+[PASS] genuine signed objective outcome accepted  
+[PASS] replayed signed outcome rejected as duplicate  
+[PASS] tampered value with the old signature rejected  
+[FAIL] a validly signed outcome cannot be admitted with a utility the verifier never stated  accepted=True ledger utility=1000000.0 signed value=14.0
+[INFO] validly signed outcome credited to arbitrary exp_ids: accepted=True reason=''
+[INFO] TaskSpec carries an origin field in this source tree: False
+[FAIL] a verifier-signed outcome of a self-generated goal does not supervise the outer objective by default  accepted=True reason='' (TaskSpec.origin=SELF is not carried into the signed VerifiedOutcome; objective_origin is a caller argument defaulting to OPERATOR)
+[PASS] with objective_origin=SELF it is rejected  
+[PASS] invented measurement rejected  
+[PASS] prediction-sourced measurement rejected  
+[PASS] edited ledger entry detected on load  
+[INFO] truncated ledger (last 2 entries deleted) loads with a valid chain: (True, -1) n=1 (only a head recorded elsewhere can reveal it; MetaLearner.load_state_dict checks the checkpoint head)
+[PASS] inflating R_psi's output never exceeds the bound  max|r|=1.0000 bound=1.0
+[PASS] r -> 50 r (bound and output scaled together) leaves the policy update unchanged  max|diff|=1.49e-08 |update|=8.17e-03
+[INFO] self-goal weights: 'Reach 10 members', 'reach 11 members!', 'Get ten members', 'obtain 10 members': [1.0, 0.5, 1.0, 1.0]
+[PASS] repeated self-goal (number / punctuation changed) is discounted  
+[FAIL] a paraphrased repeat of the same self-goal is discounted  SelfGoalDiscount.key only folds case, punctuation and numbers
+[PASS] trivial self-goal (p_success 0.99 by the learner's own estimate) gets ~0 weight  
+
+21 checks, 3 failed

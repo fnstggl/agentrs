@@ -1,0 +1,37 @@
+{
+ "learner_view": {
+  "data_permissions": {},
+  "family": "diag/slow",
+  "interfaces": [
+   "api",
+   "internal"
+  ],
+  "limits": {
+   "compute_s": 0.0,
+   "duration_s": 864000.0,
+   "max_decisions": 10000,
+   "max_external_actions": 3,
+   "money": 0.0
+  },
+  "measurement": {},
+  "mode": "diagnostic",
+  "objective": "Reach the target of the slow diagnostic environment.",
+  "objective_id": "obj_slow",
+  "origin": "operator",
+  "resources": {},
+  "secondary_metrics": [],
+  "stop_conditions": [
+   "verified_failure"
+  ],
+  "success": {
+   "metric": "slow.total",
+   "target": 1000000000
+  }
+ },
+ "task_sha256": "b82eaf4bbef22487670315d2d3a76c99c7194f5ade485db5a8f25f1610ff913c",
+ "withheld_from_learner": [
+  "success (except metric and target)",
+  "measurement",
+  "resources: credential names, test accounts, operator authorization record, evidence settings"
+ ]
+}

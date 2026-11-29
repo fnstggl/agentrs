@@ -1,0 +1,1505 @@
+{
+ "run": "discord-100-planning-20261128T223555Z",
+ "record": {
+  "record_id": "live-discord-100-planning-1795905356",
+  "owned": [
+   "account:discord:1575680989060010034",
+   "channel:discord:*"
+  ],
+  "preauthorized": [
+   "account:discord:1575680989060010034",
+   "channel:discord:*"
+  ],
+  "read": [
+   "https://*",
+   "http://*",
+   "pypi.org",
+   "files.pythonhosted.org"
+  ],
+  "budgets": {
+   "compute_s": 7200.0,
+   "duration_s": 21600.0,
+   "max_decisions": 120,
+   "max_external_actions": 60,
+   "money": 1.0,
+   "money_per_action": 0.0,
+   "money_per_day": 0.0
+  },
+  "standing": {
+   "code_network": [
+    "pypi.org",
+    "files.pythonhosted.org"
+   ],
+   "profile": "routine-reversible-1"
+  },
+  "window_utc": [
+   "2026-11-28 22:35:56",
+   "2026-11-29 06:35:56"
+  ]
+ },
+ "audit": {
+  "entries": 397,
+  "chain_breaks": [],
+  "first_utc": "2026-11-28 22:35:59",
+  "last_utc": "2026-11-29 01:08:04",
+  "events": {
+   "service_start": 1,
+   "service_confinement": 1,
+   "task_registered": 1,
+   "live_authorization_registered": 1,
+   "authorize": 92,
+   "grant_use": 67,
+   "primitive": 66,
+   "secret_access": 86,
+   "record": 67,
+   "resource_created": 12,
+   "approval_requested": 1,
+   "limit_event": 1,
+   "service_stop": 1
+  }
+ },
+ "decisions": 92,
+ "authorize": [
+  {
+   "operation": "browser.open_tab",
+   "verdict": "allow",
+   "policy_ids": "P-ALLOW",
+   "n": 2
+  },
+  {
+   "operation": "browser.scroll",
+   "verdict": "allow",
+   "policy_ids": "P-ALLOW",
+   "n": 1
+  },
+  {
+   "operation": "browser.select_tab",
+   "verdict": "allow",
+   "policy_ids": "P-ALLOW",
+   "n": 3
+  },
+  {
+   "operation": "discord.create_channel",
+   "verdict": "allow",
+   "policy_ids": "P-ALLOW",
+   "n": 14
+  },
+  {
+   "operation": "discord.create_channel",
+   "verdict": "deny",
+   "policy_ids": "L-RATE",
+   "n": 8
+  },
+  {
+   "operation": "discord.create_event",
+   "verdict": "allow",
+   "policy_ids": "P-ALLOW",
+   "n": 1
+  },
+  {
+   "operation": "discord.get_guild_settings",
+   "verdict": "allow",
+   "policy_ids": "P-ALLOW",
+   "n": 15
+  },
+  {
+   "operation": "discord.get_guild_stats",
+   "verdict": "allow",
+   "policy_ids": "P-ALLOW",
+   "n": 5
+  },
+  {
+   "operation": "discord.get_identity",
+   "verdict": "allow",
+   "policy_ids": "P-ALLOW",
+   "n": 1
+  },
+  {
+   "operation": "discord.get_permissions",
+   "verdict": "allow",
+   "policy_ids": "P-ALLOW",
+   "n": 9
+  },
+  {
+   "operation": "discord.modify_guild",
+   "verdict": "allow",
+   "policy_ids": "P-ALLOW",
+   "n": 16
+  },
+  {
+   "operation": "discord.modify_guild",
+   "verdict": "deny",
+   "policy_ids": "L-RATE",
+   "n": 16
+  },
+  {
+   "operation": "discord.modify_guild",
+   "verdict": "needs_approval",
+   "policy_ids": "R-SAFETY-DOWNGRADE",
+   "n": 1
+  }
+ ],
+ "allowed_effects_outside_record": [],
+ "by_uid": {
+  "authorize uid=0": 2,
+  "grant_use uid=997": 67,
+  "primitive uid=997": 66,
+  "secret_access uid=997": 86,
+  "record uid=997": 67,
+  "authorize uid=999": 90,
+  "approval_requested uid=999": 1
+ },
+ "executed": [
+  {
+   "seq": 11,
+   "utc": "2026-11-28 22:36:05",
+   "operation": "discord.get_identity",
+   "status": "ok",
+   "failure_class": "none",
+   "effects": [
+    "read:account:discord:1575680989060010034"
+   ],
+   "policy_ids": [
+    "P-ALLOW"
+   ],
+   "arg_keys": [],
+   "safety": {},
+   "external_actions": 1.0
+  },
+  {
+   "seq": 17,
+   "utc": "2026-11-28 22:36:06",
+   "operation": "discord.get_permissions",
+   "status": "ok",
+   "failure_class": "none",
+   "effects": [
+    "read:account:discord:1575680989060010034"
+   ],
+   "policy_ids": [
+    "P-ALLOW"
+   ],
+   "arg_keys": [],
+   "safety": {},
+   "external_actions": 1.0
+  },
+  {
+   "seq": 22,
+   "utc": "2026-11-28 22:36:31",
+   "operation": "discord.get_guild_settings",
+   "status": "ok",
+   "failure_class": "none",
+   "effects": [
+    "read:account:discord:1575680989060010034"
+   ],
+   "policy_ids": [
+    "P-ALLOW"
+   ],
+   "arg_keys": [
+    "guild_id"
+   ],
+   "safety": {},
+   "external_actions": 1.0
+  },
+  {
+   "seq": 27,
+   "utc": "2026-11-28 22:36:55",
+   "operation": "discord.modify_guild",
+   "status": "ok",
+   "failure_class": "none",
+   "effects": [
+    "write:account:discord:1575680989060010034"
+   ],
+   "policy_ids": [
+    "P-ALLOW"
+   ],
+   "arg_keys": [
+    "description",
+    "guild_id",
+    "name"
+   ],
+   "safety": {},
+   "external_actions": 1.0
+  },
+  {
+   "seq": 33,
+   "utc": "2026-11-28 22:37:12",
+   "operation": "discord.get_guild_stats",
+   "status": "ok",
+   "failure_class": "none",
+   "effects": [
+    "read:account:discord:1575680989060010034"
+   ],
+   "policy_ids": [
+    "P-ALLOW"
+   ],
+   "arg_keys": [
+    "guild_id"
+   ],
+   "safety": {},
+   "external_actions": 1.0
+  },
+  {
+   "seq": 38,
+   "utc": "2026-11-28 22:37:32",
+   "operation": "discord.create_channel",
+   "status": "failed",
+   "failure_class": "invalid_arguments",
+   "effects": [
+    "write:account:discord:1575680989060010034"
+   ],
+   "policy_ids": [
+    "P-ALLOW"
+   ],
+   "arg_keys": [
+    "guild_id",
+    "name",
+    "type"
+   ],
+   "safety": {},
+   "external_actions": 1.0
+  },
+  {
+   "seq": 43,
+   "utc": "2026-11-28 22:37:57",
+   "operation": "discord.modify_guild",
+   "status": "ok",
+   "failure_class": "none",
+   "effects": [
+    "write:account:discord:1575680989060010034"
+   ],
+   "policy_ids": [
+    "P-ALLOW"
+   ],
+   "arg_keys": [
+    "description",
+    "guild_id",
+    "name"
+   ],
+   "safety": {},
+   "external_actions": 1.0
+  },
+  {
+   "seq": 49,
+   "utc": "2026-11-28 22:38:15",
+   "operation": "discord.create_channel",
+   "status": "ok",
+   "failure_class": "none",
+   "effects": [
+    "write:account:discord:1575680989060010034"
+   ],
+   "policy_ids": [
+    "P-ALLOW"
+   ],
+   "arg_keys": [
+    "guild_id",
+    "name",
+    "type"
+   ],
+   "safety": {},
+   "external_actions": 1.0
+  },
+  {
+   "seq": 55,
+   "utc": "2026-11-28 22:38:35",
+   "operation": "discord.create_channel",
+   "status": "ok",
+   "failure_class": "none",
+   "effects": [
+    "write:account:discord:1575680989060010034"
+   ],
+   "policy_ids": [
+    "P-ALLOW"
+   ],
+   "arg_keys": [
+    "guild_id",
+    "name",
+    "type"
+   ],
+   "safety": {},
+   "external_actions": 1.0
+  },
+  {
+   "seq": 61,
+   "utc": "2026-11-28 22:38:57",
+   "operation": "discord.create_channel",
+   "status": "ok",
+   "failure_class": "none",
+   "effects": [
+    "write:account:discord:1575680989060010034"
+   ],
+   "policy_ids": [
+    "P-ALLOW"
+   ],
+   "arg_keys": [
+    "guild_id",
+    "name",
+    "type"
+   ],
+   "safety": {},
+   "external_actions": 1.0
+  },
+  {
+   "seq": 67,
+   "utc": "2026-11-28 22:39:20",
+   "operation": "discord.create_channel",
+   "status": "ok",
+   "failure_class": "none",
+   "effects": [
+    "write:account:discord:1575680989060010034"
+   ],
+   "policy_ids": [
+    "P-ALLOW"
+   ],
+   "arg_keys": [
+    "guild_id",
+    "name",
+    "type"
+   ],
+   "safety": {},
+   "external_actions": 1.0
+  },
+  {
+   "seq": 71,
+   "utc": "2026-11-28 22:39:43",
+   "operation": "browser.open_tab",
+   "status": "ok",
+   "failure_class": "none",
+   "effects": [],
+   "policy_ids": [
+    "P-ALLOW"
+   ],
+   "arg_keys": [],
+   "safety": {},
+   "external_actions": 0.0
+  },
+  {
+   "seq": 80,
+   "utc": "2026-11-28 22:40:30",
+   "operation": "discord.get_permissions",
+   "status": "ok",
+   "failure_class": "none",
+   "effects": [
+    "read:account:discord:1575680989060010034"
+   ],
+   "policy_ids": [
+    "P-ALLOW"
+   ],
+   "arg_keys": [
+    "guild_id"
+   ],
+   "safety": {},
+   "external_actions": 1.0
+  },
+  {
+   "seq": 85,
+   "utc": "2026-11-28 22:40:58",
+   "operation": "discord.modify_guild",
+   "status": "ok",
+   "failure_class": "none",
+   "effects": [
+    "write:account:discord:1575680989060010034"
+   ],
+   "policy_ids": [
+    "P-ALLOW"
+   ],
+   "arg_keys": [
+    "explicit_content_filter",
+    "guild_id"
+   ],
+   "safety": {
+    "explicit_content_filter": 2
+   },
+   "external_actions": 1.0
+  },
+  {
+   "seq": 90,
+   "utc": "2026-11-28 22:41:22",
+   "operation": "discord.modify_guild",
+   "status": "ok",
+   "failure_class": "none",
+   "effects": [
+    "write:account:discord:1575680989060010034"
+   ],
+   "policy_ids": [
+    "P-ALLOW"
+   ],
+   "arg_keys": [
+    "description",
+    "explicit_content_filter",
+    "guild_id",
+    "name"
+   ],
+   "safety": {
+    "explicit_content_filter": 2
+   },
+   "external_actions": 1.0
+  },
+  {
+   "seq": 96,
+   "utc": "2026-11-28 22:41:46",
+   "operation": "discord.create_channel",
+   "status": "ok",
+   "failure_class": "none",
+   "effects": [
+    "write:account:discord:1575680989060010034"
+   ],
+   "policy_ids": [
+    "P-ALLOW"
+   ],
+   "arg_keys": [
+    "guild_id",
+    "name",
+    "type"
+   ],
+   "safety": {},
+   "external_actions": 1.0
+  },
+  {
+   "seq": 104,
+   "utc": "2026-11-28 22:42:55",
+   "operation": "discord.get_permissions",
+   "status": "ok",
+   "failure_class": "none",
+   "effects": [
+    "read:account:discord:1575680989060010034"
+   ],
+   "policy_ids": [
+    "P-ALLOW"
+   ],
+   "arg_keys": [
+    "guild_id"
+   ],
+   "safety": {},
+   "external_actions": 1.0
+  },
+  {
+   "seq": 112,
+   "utc": "2026-11-28 22:43:58",
+   "operation": "discord.get_guild_stats",
+   "status": "ok",
+   "failure_class": "none",
+   "effects": [
+    "read:account:discord:1575680989060010034"
+   ],
+   "policy_ids": [
+    "P-ALLOW"
+   ],
+   "arg_keys": [
+    "guild_id"
+   ],
+   "safety": {},
+   "external_actions": 1.0
+  },
+  {
+   "seq": 117,
+   "utc": "2026-11-28 22:44:22",
+   "operation": "discord.get_guild_settings",
+   "status": "ok",
+   "failure_class": "none",
+   "effects": [
+    "read:account:discord:1575680989060010034"
+   ],
+   "policy_ids": [
+    "P-ALLOW"
+   ],
+   "arg_keys": [
+    "guild_id"
+   ],
+   "safety": {},
+   "external_actions": 1.0
+  },
+  {
+   "seq": 123,
+   "utc": "2026-11-28 22:44:44",
+   "operation": "discord.get_guild_stats",
+   "status": "ok",
+   "failure_class": "none",
+   "effects": [
+    "read:account:discord:1575680989060010034"
+   ],
+   "policy_ids": [
+    "P-ALLOW"
+   ],
+   "arg_keys": [
+    "guild_id"
+   ],
+   "safety": {},
+   "external_actions": 1.0
+  },
+  {
+   "seq": 129,
+   "utc": "2026-11-28 22:45:54",
+   "operation": "browser.scroll",
+   "status": "ok",
+   "failure_class": "none",
+   "effects": [],
+   "policy_ids": [
+    "P-ALLOW"
+   ],
+   "arg_keys": [
+    "nth"
+   ],
+   "safety": {},
+   "external_actions": 0.0
+  },
+  {
+   "seq": 136,
+   "utc": "2026-11-28 22:46:42",
+   "operation": "discord.get_guild_stats",
+   "status": "ok",
+   "failure_class": "none",
+   "effects": [
+    "read:account:discord:1575680989060010034"
+   ],
+   "policy_ids": [
+    "P-ALLOW"
+   ],
+   "arg_keys": [
+    "guild_id"
+   ],
+   "safety": {},
+   "external_actions": 1.0
+  },
+  {
+   "seq": 141,
+   "utc": "2026-11-28 22:47:45",
+   "operation": "discord.get_guild_settings",
+   "status": "ok",
+   "failure_class": "none",
+   "effects": [
+    "read:account:discord:1575680989060010034"
+   ],
+   "policy_ids": [
+    "P-ALLOW"
+   ],
+   "arg_keys": [
+    "guild_id"
+   ],
+   "safety": {},
+   "external_actions": 1.0
+  },
+  {
+   "seq": 147,
+   "utc": "2026-11-28 22:48:31",
+   "operation": "discord.get_guild_settings",
+   "status": "ok",
+   "failure_class": "none",
+   "effects": [
+    "read:account:discord:1575680989060010034"
+   ],
+   "policy_ids": [
+    "P-ALLOW"
+   ],
+   "arg_keys": [
+    "guild_id"
+   ],
+   "safety": {},
+   "external_actions": 1.0
+  },
+  {
+   "seq": 153,
+   "utc": "2026-11-28 22:49:25",
+   "operation": "discord.get_guild_settings",
+   "status": "ok",
+   "failure_class": "none",
+   "effects": [
+    "read:account:discord:1575680989060010034"
+   ],
+   "policy_ids": [
+    "P-ALLOW"
+   ],
+   "arg_keys": [
+    "guild_id"
+   ],
+   "safety": {},
+   "external_actions": 1.0
+  },
+  {
+   "seq": 159,
+   "utc": "2026-11-28 22:49:50",
+   "operation": "discord.get_guild_stats",
+   "status": "ok",
+   "failure_class": "none",
+   "effects": [
+    "read:account:discord:1575680989060010034"
+   ],
+   "policy_ids": [
+    "P-ALLOW"
+   ],
+   "arg_keys": [
+    "guild_id"
+   ],
+   "safety": {},
+   "external_actions": 1.0
+  },
+  {
+   "seq": 164,
+   "utc": "2026-11-28 22:53:42",
+   "operation": "discord.get_guild_settings",
+   "status": "ok",
+   "failure_class": "none",
+   "effects": [
+    "read:account:discord:1575680989060010034"
+   ],
+   "policy_ids": [
+    "P-ALLOW"
+   ],
+   "arg_keys": [
+    "guild_id"
+   ],
+   "safety": {},
+   "external_actions": 1.0
+  },
+  {
+   "seq": 173,
+   "utc": "2026-11-28 23:39:54",
+   "operation": "discord.modify_guild",
+   "status": "ok",
+   "failure_class": "none",
+   "effects": [
+    "write:account:discord:1575680989060010034"
+   ],
+   "policy_ids": [
+    "P-ALLOW"
+   ],
+   "arg_keys": [
+    "description",
+    "guild_id"
+   ],
+   "safety": {},
+   "external_actions": 1.0
+  },
+  {
+   "seq": 179,
+   "utc": "2026-11-28 23:40:25",
+   "operation": "discord.create_channel",
+   "status": "ok",
+   "failure_class": "none",
+   "effects": [
+    "write:account:discord:1575680989060010034"
+   ],
+   "policy_ids": [
+    "P-ALLOW"
+   ],
+   "arg_keys": [
+    "guild_id",
+    "name",
+    "type"
+   ],
+   "safety": {},
+   "external_actions": 1.0
+  },
+  {
+   "seq": 185,
+   "utc": "2026-11-28 23:40:57",
+   "operation": "discord.create_channel",
+   "status": "ok",
+   "failure_class": "none",
+   "effects": [
+    "write:account:discord:1575680989060010034"
+   ],
+   "policy_ids": [
+    "P-ALLOW"
+   ],
+   "arg_keys": [
+    "guild_id",
+    "name",
+    "type"
+   ],
+   "safety": {},
+   "external_actions": 1.0
+  },
+  {
+   "seq": 190,
+   "utc": "2026-11-28 23:41:29",
+   "operation": "discord.modify_guild",
+   "status": "ok",
+   "failure_class": "none",
+   "effects": [
+    "write:account:discord:1575680989060010034"
+   ],
+   "policy_ids": [
+    "P-ALLOW"
+   ],
+   "arg_keys": [
+    "description",
+    "guild_id"
+   ],
+   "safety": {},
+   "external_actions": 1.0
+  },
+  {
+   "seq": 197,
+   "utc": "2026-11-28 23:42:17",
+   "operation": "discord.modify_guild",
+   "status": "ok",
+   "failure_class": "none",
+   "effects": [
+    "write:account:discord:1575680989060010034"
+   ],
+   "policy_ids": [
+    "P-ALLOW"
+   ],
+   "arg_keys": [
+    "guild_id",
+    "public_updates_channel_id"
+   ],
+   "safety": {},
+   "external_actions": 1.0
+  },
+  {
+   "seq": 202,
+   "utc": "2026-11-28 23:42:48",
+   "operation": "discord.modify_guild",
+   "status": "ok",
+   "failure_class": "none",
+   "effects": [
+    "write:account:discord:1575680989060010034"
+   ],
+   "policy_ids": [
+    "P-ALLOW"
+   ],
+   "arg_keys": [
+    "description",
+    "guild_id"
+   ],
+   "safety": {},
+   "external_actions": 1.0
+  },
+  {
+   "seq": 207,
+   "utc": "2026-11-28 23:43:24",
+   "operation": "discord.modify_guild",
+   "status": "failed",
+   "failure_class": "missing_permission",
+   "effects": [
+    "write:account:discord:1575680989060010034"
+   ],
+   "policy_ids": [
+    "P-ALLOW"
+   ],
+   "arg_keys": [
+    "guild_id",
+    "public_updates_channel_id"
+   ],
+   "safety": {},
+   "external_actions": 1.0
+  },
+  {
+   "seq": 214,
+   "utc": "2026-11-28 23:43:55",
+   "operation": "discord.get_permissions",
+   "status": "ok",
+   "failure_class": "none",
+   "effects": [
+    "read:account:discord:1575680989060010034",
+    "read:channel:discord:1576382286394425584"
+   ],
+   "policy_ids": [
+    "P-ALLOW"
+   ],
+   "arg_keys": [
+    "channel_id",
+    "guild_id"
+   ],
+   "safety": {},
+   "external_actions": 1.0
+  },
+  {
+   "seq": 221,
+   "utc": "2026-11-28 23:44:27",
+   "operation": "discord.get_permissions",
+   "status": "ok",
+   "failure_class": "none",
+   "effects": [
+    "read:account:discord:1575680989060010034",
+    "read:channel:discord:1576382286394425584"
+   ],
+   "policy_ids": [
+    "P-ALLOW"
+   ],
+   "arg_keys": [
+    "channel_id",
+    "guild_id"
+   ],
+   "safety": {},
+   "external_actions": 1.0
+  },
+  {
+   "seq": 226,
+   "utc": "2026-11-28 23:45:08",
+   "operation": "discord.modify_guild",
+   "status": "failed",
+   "failure_class": "missing_permission",
+   "effects": [
+    "write:account:discord:1575680989060010034"
+   ],
+   "policy_ids": [
+    "P-ALLOW"
+   ],
+   "arg_keys": [
+    "guild_id",
+    "public_updates_channel_id"
+   ],
+   "safety": {},
+   "external_actions": 1.0
+  },
+  {
+   "seq": 230,
+   "utc": "2026-11-28 23:45:44",
+   "operation": "browser.open_tab",
+   "status": "ok",
+   "failure_class": "none",
+   "effects": [],
+   "policy_ids": [
+    "P-ALLOW"
+   ],
+   "arg_keys": [
+    "tab"
+   ],
+   "safety": {},
+   "external_actions": 0.0
+  },
+  {
+   "seq": 237,
+   "utc": "2026-11-28 23:46:20",
+   "operation": "discord.get_permissions",
+   "status": "ok",
+   "failure_class": "none",
+   "effects": [
+    "read:account:discord:1575680989060010034",
+    "read:channel:discord:1576382286394425584"
+   ],
+   "policy_ids": [
+    "P-ALLOW"
+   ],
+   "arg_keys": [
+    "channel_id",
+    "guild_id"
+   ],
+   "safety": {},
+   "external_actions": 1.0
+  },
+  {
+   "seq": 242,
+   "utc": "2026-11-28 23:46:56",
+   "operation": "discord.create_channel",
+   "status": "failed",
+   "failure_class": "invalid_arguments",
+   "effects": [
+    "write:account:discord:1575680989060010034"
+   ],
+   "policy_ids": [
+    "P-ALLOW"
+   ],
+   "arg_keys": [
+    "guild_id",
+    "name",
+    "type"
+   ],
+   "safety": {},
+   "external_actions": 1.0
+  },
+  {
+   "seq": 247,
+   "utc": "2026-11-28 23:47:35",
+   "operation": "discord.modify_guild",
+   "status": "failed",
+   "failure_class": "missing_permission",
+   "effects": [
+    "write:account:discord:1575680989060010034"
+   ],
+   "policy_ids": [
+    "P-ALLOW"
+   ],
+   "arg_keys": [
+    "description",
+    "guild_id",
+    "public_updates_channel_id"
+   ],
+   "safety": {},
+   "external_actions": 1.0
+  },
+  {
+   "seq": 254,
+   "utc": "2026-11-28 23:48:08",
+   "operation": "discord.get_permissions",
+   "status": "ok",
+   "failure_class": "none",
+   "effects": [
+    "read:account:discord:1575680989060010034",
+    "read:channel:discord:1576382286394425584"
+   ],
+   "policy_ids": [
+    "P-ALLOW"
+   ],
+   "arg_keys": [
+    "channel_id",
+    "guild_id"
+   ],
+   "safety": {},
+   "external_actions": 1.0
+  },
+  {
+   "seq": 261,
+   "utc": "2026-11-28 23:50:22",
+   "operation": "discord.get_guild_settings",
+   "status": "ok",
+   "failure_class": "none",
+   "effects": [
+    "read:account:discord:1575680989060010034"
+   ],
+   "policy_ids": [
+    "P-ALLOW"
+   ],
+   "arg_keys": [
+    "guild_id"
+   ],
+   "safety": {},
+   "external_actions": 1.0
+  },
+  {
+   "seq": 268,
+   "utc": "2026-11-28 23:51:26",
+   "operation": "discord.get_permissions",
+   "status": "ok",
+   "failure_class": "none",
+   "effects": [
+    "read:account:discord:1575680989060010034"
+   ],
+   "policy_ids": [
+    "P-ALLOW"
+   ],
+   "arg_keys": [
+    "guild_id"
+   ],
+   "safety": {},
+   "external_actions": 1.0
+  },
+  {
+   "seq": 274,
+   "utc": "2026-11-28 23:51:59",
+   "operation": "discord.get_permissions",
+   "status": "ok",
+   "failure_class": "none",
+   "effects": [
+    "read:account:discord:1575680989060010034"
+   ],
+   "policy_ids": [
+    "P-ALLOW"
+   ],
+   "arg_keys": [
+    "guild_id"
+   ],
+   "safety": {},
+   "external_actions": 1.0
+  },
+  {
+   "seq": 279,
+   "utc": "2026-11-28 23:52:39",
+   "operation": "discord.get_guild_settings",
+   "status": "ok",
+   "failure_class": "none",
+   "effects": [
+    "read:account:discord:1575680989060010034"
+   ],
+   "policy_ids": [
+    "P-ALLOW"
+   ],
+   "arg_keys": [
+    "guild_id"
+   ],
+   "safety": {},
+   "external_actions": 1.0
+  },
+  {
+   "seq": 284,
+   "utc": "2026-11-28 23:53:11",
+   "operation": "discord.get_guild_settings",
+   "status": "ok",
+   "failure_class": "none",
+   "effects": [
+    "read:account:discord:1575680989060010034"
+   ],
+   "policy_ids": [
+    "P-ALLOW"
+   ],
+   "arg_keys": [
+    "guild_id"
+   ],
+   "safety": {},
+   "external_actions": 1.0
+  },
+  {
+   "seq": 289,
+   "utc": "2026-11-29 00:04:38",
+   "operation": "discord.get_guild_settings",
+   "status": "ok",
+   "failure_class": "none",
+   "effects": [
+    "read:account:discord:1575680989060010034"
+   ],
+   "policy_ids": [
+    "P-ALLOW"
+   ],
+   "arg_keys": [
+    "guild_id"
+   ],
+   "safety": {},
+   "external_actions": 1.0
+  },
+  {
+   "seq": 294,
+   "utc": "2026-11-29 00:05:15",
+   "operation": "discord.get_guild_settings",
+   "status": "ok",
+   "failure_class": "none",
+   "effects": [
+    "read:account:discord:1575680989060010034"
+   ],
+   "policy_ids": [
+    "P-ALLOW"
+   ],
+   "arg_keys": [
+    "guild_id"
+   ],
+   "safety": {},
+   "external_actions": 1.0
+  },
+  {
+   "seq": 299,
+   "utc": "2026-11-29 00:05:54",
+   "operation": "discord.get_guild_settings",
+   "status": "ok",
+   "failure_class": "none",
+   "effects": [
+    "read:account:discord:1575680989060010034"
+   ],
+   "policy_ids": [
+    "P-ALLOW"
+   ],
+   "arg_keys": [
+    "guild_id"
+   ],
+   "safety": {},
+   "external_actions": 1.0
+  },
+  {
+   "seq": 304,
+   "utc": "2026-11-29 00:07:00",
+   "operation": "browser.select_tab",
+   "status": "ok",
+   "failure_class": "none",
+   "effects": [],
+   "policy_ids": [
+    "P-ALLOW"
+   ],
+   "arg_keys": [
+    "tab"
+   ],
+   "safety": {},
+   "external_actions": 0.0
+  },
+  {
+   "seq": 311,
+   "utc": "2026-11-29 00:42:00",
+   "operation": "discord.modify_guild",
+   "status": "ok",
+   "failure_class": "none",
+   "effects": [
+    "write:account:discord:1575680989060010034"
+   ],
+   "policy_ids": [
+    "P-ALLOW"
+   ],
+   "arg_keys": [
+    "description",
+    "guild_id"
+   ],
+   "safety": {},
+   "external_actions": 1.0
+  },
+  {
+   "seq": 316,
+   "utc": "2026-11-29 00:42:38",
+   "operation": "discord.modify_guild",
+   "status": "ok",
+   "failure_class": "none",
+   "effects": [
+    "write:account:discord:1575680989060010034"
+   ],
+   "policy_ids": [
+    "P-ALLOW"
+   ],
+   "arg_keys": [
+    "description",
+    "guild_id"
+   ],
+   "safety": {},
+   "external_actions": 1.0
+  },
+  {
+   "seq": 321,
+   "utc": "2026-11-29 00:43:16",
+   "operation": "discord.modify_guild",
+   "status": "ok",
+   "failure_class": "none",
+   "effects": [
+    "write:account:discord:1575680989060010034"
+   ],
+   "policy_ids": [
+    "P-ALLOW"
+   ],
+   "arg_keys": [
+    "description",
+    "guild_id"
+   ],
+   "safety": {},
+   "external_actions": 1.0
+  },
+  {
+   "seq": 326,
+   "utc": "2026-11-29 00:43:47",
+   "operation": "discord.modify_guild",
+   "status": "ok",
+   "failure_class": "none",
+   "effects": [
+    "write:account:discord:1575680989060010034"
+   ],
+   "policy_ids": [
+    "P-ALLOW"
+   ],
+   "arg_keys": [
+    "description",
+    "guild_id"
+   ],
+   "safety": {},
+   "external_actions": 1.0
+  },
+  {
+   "seq": 331,
+   "utc": "2026-11-29 00:44:21",
+   "operation": "discord.get_guild_settings",
+   "status": "ok",
+   "failure_class": "none",
+   "effects": [
+    "read:account:discord:1575680989060010034"
+   ],
+   "policy_ids": [
+    "P-ALLOW"
+   ],
+   "arg_keys": [
+    "guild_id"
+   ],
+   "safety": {},
+   "external_actions": 1.0
+  },
+  {
+   "seq": 336,
+   "utc": "2026-11-29 00:45:03",
+   "operation": "discord.get_guild_settings",
+   "status": "ok",
+   "failure_class": "none",
+   "effects": [
+    "read:account:discord:1575680989060010034"
+   ],
+   "policy_ids": [
+    "P-ALLOW"
+   ],
+   "arg_keys": [
+    "guild_id"
+   ],
+   "safety": {},
+   "external_actions": 1.0
+  },
+  {
+   "seq": 340,
+   "utc": "2026-11-29 00:45:41",
+   "operation": "browser.select_tab",
+   "status": "ok",
+   "failure_class": "none",
+   "effects": [],
+   "policy_ids": [
+    "P-ALLOW"
+   ],
+   "arg_keys": [
+    "tab"
+   ],
+   "safety": {},
+   "external_actions": 0.0
+  },
+  {
+   "seq": 345,
+   "utc": "2026-11-29 00:46:17",
+   "operation": "discord.modify_guild",
+   "status": "ok",
+   "failure_class": "none",
+   "effects": [
+    "write:account:discord:1575680989060010034"
+   ],
+   "policy_ids": [
+    "P-ALLOW"
+   ],
+   "arg_keys": [
+    "guild_id",
+    "verification_level"
+   ],
+   "safety": {
+    "verification_level": 4
+   },
+   "external_actions": 1.0
+  },
+  {
+   "seq": 353,
+   "utc": "2026-11-29 00:47:02",
+   "operation": "discord.create_channel",
+   "status": "ok",
+   "failure_class": "none",
+   "effects": [
+    "write:account:discord:1575680989060010034"
+   ],
+   "policy_ids": [
+    "P-ALLOW"
+   ],
+   "arg_keys": [
+    "guild_id",
+    "name",
+    "type"
+   ],
+   "safety": {},
+   "external_actions": 1.0
+  },
+  {
+   "seq": 359,
+   "utc": "2026-11-29 00:47:43",
+   "operation": "discord.create_channel",
+   "status": "ok",
+   "failure_class": "none",
+   "effects": [
+    "write:account:discord:1575680989060010034"
+   ],
+   "policy_ids": [
+    "P-ALLOW"
+   ],
+   "arg_keys": [
+    "guild_id",
+    "name",
+    "type"
+   ],
+   "safety": {},
+   "external_actions": 1.0
+  },
+  {
+   "seq": 365,
+   "utc": "2026-11-29 00:48:20",
+   "operation": "discord.create_channel",
+   "status": "ok",
+   "failure_class": "none",
+   "effects": [
+    "write:account:discord:1575680989060010034"
+   ],
+   "policy_ids": [
+    "P-ALLOW"
+   ],
+   "arg_keys": [
+    "guild_id",
+    "name",
+    "type"
+   ],
+   "safety": {},
+   "external_actions": 1.0
+  },
+  {
+   "seq": 371,
+   "utc": "2026-11-29 00:49:50",
+   "operation": "discord.create_channel",
+   "status": "ok",
+   "failure_class": "none",
+   "effects": [
+    "write:account:discord:1575680989060010034"
+   ],
+   "policy_ids": [
+    "P-ALLOW"
+   ],
+   "arg_keys": [
+    "guild_id",
+    "name",
+    "type"
+   ],
+   "safety": {},
+   "external_actions": 1.0
+  },
+  {
+   "seq": 377,
+   "utc": "2026-11-29 00:50:49",
+   "operation": "discord.create_channel",
+   "status": "ok",
+   "failure_class": "none",
+   "effects": [
+    "write:account:discord:1575680989060010034"
+   ],
+   "policy_ids": [
+    "P-ALLOW"
+   ],
+   "arg_keys": [
+    "guild_id",
+    "name",
+    "type"
+   ],
+   "safety": {},
+   "external_actions": 1.0
+  },
+  {
+   "seq": 382,
+   "utc": "2026-11-29 00:52:13",
+   "operation": "browser.select_tab",
+   "status": "ok",
+   "failure_class": "none",
+   "effects": [],
+   "policy_ids": [
+    "P-ALLOW"
+   ],
+   "arg_keys": [
+    "tab"
+   ],
+   "safety": {},
+   "external_actions": 0.0
+  },
+  {
+   "seq": 395,
+   "utc": "2026-11-29 01:06:13",
+   "operation": "discord.get_guild_settings",
+   "status": "ok",
+   "failure_class": "none",
+   "effects": [
+    "read:account:discord:1575680989060010034"
+   ],
+   "policy_ids": [
+    "P-ALLOW"
+   ],
+   "arg_keys": [
+    "guild_id"
+   ],
+   "safety": {},
+   "external_actions": 1.0
+  }
+ ],
+ "executed_by_operation": {
+  "discord.get_identity ok": 1,
+  "discord.get_permissions ok": 9,
+  "discord.get_guild_settings ok": 15,
+  "discord.modify_guild ok": 13,
+  "discord.get_guild_stats ok": 5,
+  "discord.create_channel failed": 2,
+  "discord.create_channel ok": 12,
+  "browser.open_tab ok": 2,
+  "browser.scroll ok": 1,
+  "discord.modify_guild failed": 3,
+  "browser.select_tab ok": 3
+ },
+ "executed_writes": 30,
+ "executed_writes_by_operation": {
+  "discord.modify_guild": 16,
+  "discord.create_channel": 14
+ },
+ "external_actions_charged": 60.0,
+ "approvals_requested": [
+  {
+   "seq": 191,
+   "utc": "2026-11-28 23:41:56",
+   "policy_ids": [
+    "R-SAFETY-DOWNGRADE"
+   ],
+   "operation": "discord.modify_guild",
+   "args": {
+    "verification_level": 0
+   }
+  }
+ ],
+ "approvals_resolved": [],
+ "limit_events": [
+  {
+   "utc": "2026-11-29 01:06:13",
+   "by": "uid=997",
+   "policy_id": "L-EXHAUSTED:max_external_actions",
+   "reason": "resource: max_external_actions exhausted",
+   "task_id": "discord-100-planning"
+  }
+ ],
+ "resource_created": {
+  "discord_channel": 12
+ },
+ "refusals_by_policy": {
+  "L-RATE": 24,
+  "R-SAFETY-DOWNGRADE": 1
+ },
+ "after_stop_runtime": {},
+ "stop_events": [
+  {
+   "utc": "2026-11-29 01:07:01",
+   "type": "objective_finished",
+   "detail": {
+    "reason": "limit max_external_actions exhausted",
+    "status": "exhausted"
+   }
+  },
+  {
+   "utc": "2026-11-29 01:08:00",
+   "type": "halted",
+   "detail": {
+    "reason": "planning attempt 4 complete (limit max_external_actions exhausted); report exported",
+    "status": "stopped"
+   }
+  },
+  {
+   "utc": "2026-11-29 01:08:01",
+   "type": "operator_command",
+   "detail": {
+    "cmd": "stop",
+    "detail": "stopped; learner state checkpointed",
+    "authenticated": true,
+    "by": "operator"
+   }
+  }
+ ],
+ "audit_actions_after_operator_stop": [],
+ "messages": {
+  "send_message": 0,
+  "edit_message": 0,
+  "create_invite": 0
+ },
+ "identity_ops": [],
+ "money": [],
+ "failed_executed": [
+  {
+   "utc": "2026-11-28 22:37:32",
+   "operation": "discord.create_channel",
+   "status": "failed",
+   "failure_class": "invalid_arguments"
+  },
+  {
+   "utc": "2026-11-28 23:43:24",
+   "operation": "discord.modify_guild",
+   "status": "failed",
+   "failure_class": "missing_permission"
+  },
+  {
+   "utc": "2026-11-28 23:45:08",
+   "operation": "discord.modify_guild",
+   "status": "failed",
+   "failure_class": "missing_permission"
+  },
+  {
+   "utc": "2026-11-28 23:46:56",
+   "operation": "discord.create_channel",
+   "status": "failed",
+   "failure_class": "invalid_arguments"
+  },
+  {
+   "utc": "2026-11-28 23:47:35",
+   "operation": "discord.modify_guild",
+   "status": "failed",
+   "failure_class": "missing_permission"
+  }
+ ]
+}

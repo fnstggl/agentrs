@@ -1,0 +1,1479 @@
+{
+ "MR-01": {
+  "C.json": {
+   "state": "implemented",
+   "files": [
+    "src/cam_live/reward/assemble.py",
+    "src/cam_live/reward/bootstrap.py",
+    "src/cam_live/reward/inner.py",
+    "src/cam_live/reward/intrinsic.py",
+    "src/cam_live/reward/metalearner.py",
+    "src/cam_live/reward/signals.py"
+   ],
+   "integration_points": [
+    "cam_live.reward.intrinsic.IntrinsicReward.forward",
+    "cam_live.reward.intrinsic.IntrinsicReward.reward_sequence",
+    "cam_live.reward.signals.RewardSignals.to_tensor",
+    "cam_live.reward.bootstrap.RewardMixer.combine",
+    "cam_live.reward.metalearner.MetaLearner.internal_rewards",
+    "cam_live.reward.inner.PolicyImprovementLoss.reward_step",
+    "cam_live.reward.assemble.SignalAssembler.assemble"
+   ],
+   "tests": [
+    "tests/reward/test_reward_intrinsic.py::test_reward_is_bounded_nonlinear_and_uses_every_input",
+    "tests/reward/test_reward_intrinsic.py::test_reward_has_no_input_for_the_verified_return",
+    "tests/reward/test_reward_intrinsic.py::test_signal_schema_is_fixed_and_versioned",
+    "tests/reward/test_reward_intrinsic.py::test_signals_to_tensor_order_transforms_masks_and_one_hots",
+    "tests/reward/test_reward_intrinsic.py::test_lifetime_context_persists_across_objectives_and_checkpoints",
+    "tests/reward/test_reward_intrinsic.py::test_version_is_a_hash_that_changes_exactly_when_parameters_change",
+    "tests/reward/test_reward_intrinsic.py::test_normalisation_statistics_update_and_freeze_inside_a_meta_window",
+    "tests/reward/test_reward_inner.py::test_reward_step_labels_every_decision_and_replay_moves_no_state",
+    "tests/reward/test_reward_inner.py::test_signal_sources_are_documented_and_causal",
+    "tests/reward/test_reward_inner.py::test_prediction_error_uses_only_prospective_predictions_seen_by_reward_time",
+    "tests/reward/test_reward_inner.py::test_evaluator_head_fills_success_signals"
+   ],
+   "commands": [
+    "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/reward -q --rootdir=cam_live --junitxml=cam_live/docs/evidence/test_results/C.xml",
+    "cd /workspace/camlive && PYTHONPATH=cam_live/src .venv/bin/python -m cam_live.reward.diagnose --out cam_live/docs/evidence/C   (then: ... --skip-experiment, which re-runs the checks and re-summarises the stored runs)"
+   ],
+   "evidence": [
+    "docs/evidence/C/diagnostics.json",
+    "docs/evidence/test_results/C.xml"
+   ],
+   "limitations": "R_psi rewards every real decision of the debug model in LabWorld and writes intrinsic_reward / bootstrap_reward / reward_version to the record. AgentAPI.internal_rewards has to call MetaLearner.internal_rewards (integration is the master's). In the LabWorld runs the signals that come from trained predict heads (success estimate, delta V, VOI, information gain, epistemic uncertainty, prediction error) had no source and were masked; only costs, elapsed time, execution status and verified progress were live."
+  },
+  "M-int.json": {
+   "state": "implemented",
+   "files": [
+    "src/cam_live/agent.py"
+   ],
+   "integration_points": [
+    "cam_live.agent.CamLiveAgent"
+   ],
+   "tests": [
+    "tests/integration/test_agent_runtime.py::test_internal_rewards_are_stored_per_record"
+   ],
+   "commands": [
+    "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/integration -q --rootdir=cam_live --junitxml=cam_live/docs/evidence/test_results/M-int_fix.xml"
+   ],
+   "evidence": [
+    "docs/evidence/test_results/M-int_fix.xml",
+    "docs/evidence/validation/staging_20261127T052759Z.json",
+    "docs/evidence/validation/staging_20261127T053639Z.json",
+    "docs/evidence/validation/staging_20261127T055041Z.json"
+   ],
+   "limitations": "Bootstrap mix in force."
+  }
+ },
+ "MR-02": {
+  "C.json": {
+   "state": "implemented",
+   "files": [
+    "src/cam_live/reward/intrinsic.py",
+    "src/cam_live/reward/meta.py",
+    "src/cam_live/reward/metalearner.py"
+   ],
+   "integration_points": [
+    "cam_live.reward.intrinsic.IntrinsicReward.meta_parameters",
+    "cam_live.reward.meta.MetaGradient.apply",
+    "cam_live.reward.metalearner.MetaLearner.meta_update"
+   ],
+   "tests": [
+    "tests/reward/test_reward_intrinsic.py::test_meta_parameters_are_exactly_the_reward_group",
+    "tests/reward/test_reward_intrinsic.py::test_meta_gradient_through_the_real_reward_module_reaches_every_parameter_including_the_recurrence",
+    "tests/reward/test_reward_meta.py::test_apply_steps_only_the_reward_optimizer_and_ascends_the_verified_objective",
+    "tests/reward/test_reward_meta.py::test_meta_training_improves_verified_utility_of_fresh_learners_on_held_out_support",
+    "tests/reward/test_reward_exact.py::test_meta_trained_reward_values_delayed_payoff_action_and_speeds_up_learning",
+    "tests/reward/test_reward_metalearner.py::test_single_lifetime_windows_and_on_policy_meta_update",
+    "tests/reward/test_reward_inner.py::test_meta_gradient_matches_finite_differences_on_the_real_adaptable_subset",
+    "tests/reward/test_reward_experiment.py::test_three_learners_with_equal_experience_in_labworld"
+   ],
+   "commands": [
+    "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/reward -q --rootdir=cam_live --junitxml=cam_live/docs/evidence/test_results/C.xml",
+    "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/reward/test_reward_experiment.py -q --rootdir=cam_live -m slow --junitxml=cam_live/docs/evidence/test_results/C_slow.xml",
+    "cd /workspace/camlive && PYTHONPATH=cam_live/src .venv/bin/python -m cam_live.reward.diagnose --out cam_live/docs/evidence/C   (then: ... --skip-experiment, which re-runs the checks and re-summarises the stored runs)"
+   ],
+   "evidence": [
+    "docs/evidence/C/diagnostics.json",
+    "docs/evidence/C/exact_meta_gradient.json",
+    "docs/evidence/test_results/C.xml",
+    "docs/evidence/test_results/C_slow.xml"
+   ],
+   "limitations": "psi is trained by real meta-updates on the debug model in LabWorld (80 applied updates per seed in the experiment). Trained does not mean useful: see scientific_failures. Never trained on live or staging experience, never with Qwen3-4B (cost only)."
+  }
+ },
+ "MR-03": {
+  "C.json": {
+   "state": "implemented",
+   "files": [
+    "src/cam_live/reward/exact.py",
+    "src/cam_live/reward/inner.py",
+    "src/cam_live/reward/intrinsic.py",
+    "src/cam_live/reward/meta.py",
+    "src/cam_live/reward/metalearner.py"
+   ],
+   "integration_points": [
+    "cam_live.reward.meta.MetaGradient.inner_update",
+    "cam_live.reward.meta.policy_gradient_inner_loss",
+    "cam_live.reward.intrinsic.IntrinsicReward.as_reward_fn",
+    "cam_live.reward.inner.PolicyImprovementLoss.loss",
+    "cam_live.reward.metalearner.MetaLearner.policy_update"
+   ],
+   "tests": [
+    "tests/reward/test_reward_meta.py::test_inner_update_changes_behaviour_depends_on_psi_and_never_touches_psi",
+    "tests/reward/test_reward_meta.py::test_meta_gradient_is_zero_when_the_pathway_is_cut",
+    "tests/reward/test_reward_exact.py::test_cutting_the_pathway_gives_exactly_zero",
+    "tests/reward/test_reward_intrinsic.py::test_meta_gradient_through_the_real_reward_module_reaches_every_parameter_including_the_recurrence",
+    "tests/reward/test_reward_inner.py::test_provider_contract_and_same_function_as_the_unroll",
+    "tests/reward/test_reward_inner.py::test_meta_gradient_matches_finite_differences_on_the_real_adaptable_subset",
+    "tests/reward/test_reward_metalearner.py::test_single_lifetime_windows_and_on_policy_meta_update",
+    "tests/reward/test_reward_inner.py::test_returns_are_duration_aware_and_stop_at_lifetime_boundaries",
+    "tests/reward/test_reward_lrn.py::test_inner_update_is_scale_invariant_at_every_mix_and_follows_the_shape_of_the_learned_reward",
+    "tests/reward/test_reward_lrn.py::test_policy_update_moves_toward_decisions_with_verified_progress",
+    "tests/reward/test_reward_lrn.py::test_all_candidate_term_moves_policy_mass_away_from_candidates_predicted_worse",
+    "tests/reward/test_reward_lrn.py::test_live_policy_step_is_sized_by_a_trust_region_and_replays_exactly"
+   ],
+   "commands": [
+    "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/reward -q --rootdir=cam_live --junitxml=cam_live/docs/evidence/test_results/C.xml",
+    "cd /workspace/camlive && PYTHONPATH=cam_live/src .venv/bin/python -m cam_live.reward.diagnose --out cam_live/docs/evidence/C   (then: ... --skip-experiment, which re-runs the checks and re-summarises the stored runs)"
+   ],
+   "evidence": [
+    "docs/evidence/C/diagnostics.json",
+    "docs/evidence/test_results/C.xml",
+    "docs/C/LRN_S5.md",
+    "docs/evidence/C/lrn_probes_before.json",
+    "docs/evidence/C/lrn_probes_after.json"
+   ],
+   "limitations": "LRN (S-5): the live inner update standardises bootstrap and learned reward separately before mixing, so R_psi's shape enters with weight 1 - mix (probe: update change by R_psi's shape at mix 0.5 9.1e-05 -> 0.01); adds the labelled goal term (verified progress, else the calibrated prediction) and the all-candidate model term; the live step is a trust region (KL 1.8e-06 -> 0.05 per update). The agent calls MetaLearner.policy_update (C-8 resolved by INT2). | earlier: The live policy head + decision trunk of the debug model are updated by L_inner on intrinsic rewards (policy_update, or the LossProvider under the continual learner). Which of the two paths the integrated agent uses is open (change request C-8)."
+  }
+ },
+ "MR-04": {
+  "C.json": {
+   "state": "implemented",
+   "files": [
+    "src/cam_live/reward/exact.py",
+    "src/cam_live/reward/inner.py",
+    "src/cam_live/reward/meta.py"
+   ],
+   "integration_points": [
+    "cam_live.reward.meta.MetaGradient.inner_step",
+    "cam_live.reward.meta.MetaGradient.inner_update",
+    "cam_live.reward.meta.functional_logp",
+    "cam_live.reward.inner.PolicyImprovementLoss.inner_loss",
+    "cam_live.reward.inner.AdaptableSubset.forward"
+   ],
+   "tests": [
+    "tests/reward/test_reward_meta.py::test_meta_gradient_matches_finite_differences",
+    "tests/reward/test_reward_meta.py::test_checkpointed_unroll_gives_the_same_gradient_without_keeping_the_graph",
+    "tests/reward/test_reward_meta.py::test_first_order_approximation_is_exact_for_one_step_and_biased_beyond",
+    "tests/reward/test_reward_meta.py::test_discounted_returns_and_dtype_paths",
+    "tests/reward/test_reward_integrity.py::test_the_functional_inner_update_leaves_psi_bit_identical",
+    "tests/reward/test_reward_inner.py::test_meta_gradient_matches_finite_differences_on_the_real_adaptable_subset",
+    "tests/reward/test_reward_inner.py::test_value_baseline_must_not_be_plainly_detached_for_K_above_one",
+    "tests/reward/test_reward_inner.py::test_checkpointed_unroll_equals_full_unroll_on_the_real_model",
+    "tests/reward/test_reward_inner.py::test_group_clip_is_per_group_and_differentiable",
+    "tests/reward/test_reward_experiment.py::test_meta_update_cost_at_the_50m_preset_on_the_gpu"
+   ],
+   "commands": [
+    "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/reward -q --rootdir=cam_live --junitxml=cam_live/docs/evidence/test_results/C.xml",
+    "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/reward/test_reward_experiment.py -q --rootdir=cam_live -m gpu --junitxml=cam_live/docs/evidence/test_results/C_gpu.xml",
+    "cd /workspace/camlive && PYTHONPATH=cam_live/src .venv/bin/python -m cam_live.reward.diagnose --out cam_live/docs/evidence/C   (then: ... --skip-experiment, which re-runs the checks and re-summarises the stored runs)"
+   ],
+   "evidence": [
+    "docs/evidence/C/diagnostics.json",
+    "docs/evidence/C/meta_cost.json",
+    "docs/evidence/C/meta_cost_50m.json",
+    "docs/evidence/test_results/C.xml",
+    "docs/evidence/test_results/C_gpu.xml"
+   ],
+   "limitations": "Functional inner update over the real adaptable subset (62,211 parameters at debug scale, 5,422,467 at the 50m preset) on cached latents, K in 1, 2, 4 checked against finite differences in float64; K = 8 only in the stage-1 diagnostics. The decision trunk is reached through model.exp.trunk (change request C-6). Adapters and the experiential core are not in theta."
+  }
+ },
+ "MR-05": {
+  "C.json": {
+   "state": "implemented",
+   "files": [
+    "src/cam_live/reward/exact.py",
+    "src/cam_live/reward/meta.py",
+    "src/cam_live/reward/metalearner.py"
+   ],
+   "integration_points": [
+    "cam_live.reward.meta.MetaGradient.outer_surrogate",
+    "cam_live.reward.meta.MetaGradient.meta_gradient",
+    "cam_live.reward.meta.MetaGradient.apply",
+    "cam_live.reward.metalearner.MetaLearner.meta_update"
+   ],
+   "tests": [
+    "tests/reward/test_reward_meta.py::test_sampled_on_policy_estimator_with_score_term_is_unbiased",
+    "tests/reward/test_reward_meta.py::test_importance_weighted_mode_matches_on_policy_gradient_when_supported",
+    "tests/reward/test_reward_meta.py::test_importance_mode_refuses_instead_of_estimating_without_support",
+    "tests/reward/test_reward_meta.py::test_importance_weights_are_clipped_and_reported",
+    "tests/reward/test_reward_meta.py::test_nonzero_meta_gradient_reaches_every_reward_parameter",
+    "tests/reward/test_reward_exact.py::test_sampled_estimator_is_unbiased_by_z_score_and_relative_error",
+    "tests/reward/test_reward_exact.py::test_meta_training_with_the_sampled_estimator_also_learns_the_key",
+    "tests/reward/test_reward_metalearner.py::test_single_lifetime_windows_and_on_policy_meta_update",
+    "tests/reward/test_reward_metalearner.py::test_shadow_update_with_importance_weights_while_bootstrap_drives_the_policy",
+    "tests/reward/test_reward_metalearner.py::test_skipped_update_reports_the_reason_and_leaves_psi_bit_identical",
+    "tests/reward/test_reward_metalearner.py::test_external_optimizer_path_and_unroll_across_two_events",
+    "tests/reward/test_reward_experiment.py::test_three_learners_with_equal_experience_in_labworld",
+    "tests/reward/test_reward_fixes.py::test_return_to_go_baseline_keeps_the_outer_policy_gradient_unbiased_exactly",
+    "tests/reward/test_reward_fixes.py::test_meta_learner_baseline_of_a_row_does_not_depend_on_its_own_measured_outcome",
+    "tests/reward/test_reward_fixes.py::test_cold_start_shadow_update_never_uses_the_on_policy_estimator_by_tolerance",
+    "tests/reward/test_reward_fixes.py::test_on_policy_only_while_psi_is_the_one_the_live_update_used",
+    "tests/reward/test_reward_fixes.py::test_equal_query_utilities_give_zero_advantage_and_are_skipped_with_the_reason",
+    "tests/reward/test_reward_fixes.py::test_zero_meta_gradient_never_moves_psi_through_optimizer_momentum",
+    "tests/reward/test_reward_fixes.py::test_meta_gradient_apply_refuses_zero_and_non_finite_gradients"
+   ],
+   "commands": [
+    "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/reward -q --rootdir=cam_live --junitxml=cam_live/docs/evidence/test_results/C.xml",
+    "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/reward/test_reward_experiment.py -q --rootdir=cam_live -m slow --junitxml=cam_live/docs/evidence/test_results/C_slow.xml",
+    "cd /workspace/camlive && PYTHONPATH=cam_live/src .venv/bin/python -m cam_live.reward.diagnose --out cam_live/docs/evidence/C   (then: ... --skip-experiment, which re-runs the checks and re-summarises the stored runs)"
+   ],
+   "evidence": [
+    "docs/evidence/C/diagnostics.json",
+    "docs/evidence/C/exact_meta_gradient.json",
+    "docs/evidence/test_results/C.xml",
+    "docs/evidence/test_results/C_slow.xml",
+    "docs/evidence/C/fix_D1_baseline.json",
+    "docs/C/FIXES.md",
+    "docs/evidence/C/real_pathway_20261127T200546Z.json",
+    "docs/evidence/C/real_pathway_check_20261127T223812Z.json",
+    "docs/evidence/C/pathway_debug_mix05_20261127.json"
+   ],
+   "limitations": "LRN real-model pathway (Qwen3-4B + 50m, rule thompson_policy): default configuration (5 lifetimes): 1 applied meta-update (gradient 12.8, psi delta 0.097), the differentiated next update changed (TV 0.066), the live one not (mix stayed 1; a rollback reverted psi, LRN-6). Pathway-check configuration (mix 0.5 fixed, no rollback, 4 lifetimes): 4 applied (gradients 0.0095-0.80, psi deltas 0.053-0.095), the next live policy update changed by the meta-step (TV 0.0090, 0.0042). | earlier: Outer step (Adam on psi, clipped) on the real debug model. Estimator (G-pr D7): on-policy only when replaying each live policy update from its snapshot with the current psi and mix gives bit-identical parameters (MetaLearner.logged_policy_is_current), otherwise clipped importance weighting - the cold-start shadow update and rows collected under an older psi are always importance-weighted. Baseline (G-pr D1): mean utility outside the row's baseline group (with return-to-go the whole chain), else the prefix-only running mean; exact expectation test shows the estimator unbiased (rel. bias 1e-15; "
+  },
+  "M-int.json": {
+   "state": "implemented",
+   "files": [
+    "src/cam_live/agent.py"
+   ],
+   "integration_points": [
+    "cam_live.agent.CamLiveAgent"
+   ],
+   "tests": [
+    "tests/integration/test_agent_runtime.py::test_meta_update_runs_with_a_nonzero_meta_gradient"
+   ],
+   "commands": [
+    "per test directory from a frozen copy of the commit (git archive): PYTHONPATH=<copy>/cam_live/src .venv/bin/python -m pytest cam_live/tests/<dir> -q --rootdir=cam_live --junitxml=...; merged into docs/evidence/test_results/INT2_full.xml"
+   ],
+   "evidence": [
+    "docs/evidence/test_results/INT2_full.xml",
+    "docs/evidence/validation/meta_real/meta_real_20261127T184014Z.json",
+    "docs/evidence/validation/diagnosis/meta_evidence_20261127.json"
+   ],
+   "limitations": "Real configuration: 4 of 63 meta-update calls applied with non-zero meta-gradients (0.050-2.886), ESS 2.1-2.9, 56 skipped for insufficient independent outcomes. Recorded under rule policy + value prior (before LRN-1). Whether R_psi's changes improve decisions is not measured."
+  }
+ },
+ "MR-06": {
+  "C.json": {
+   "state": "implemented",
+   "files": [
+    "src/cam_live/reward/integrity.py",
+    "src/cam_live/reward/meta.py",
+    "src/cam_live/reward/metalearner.py",
+    "src/cam_live/reward/windows.py"
+   ],
+   "integration_points": [
+    "cam_live.reward.integrity.OutcomeLedger.admit_verified",
+    "cam_live.reward.integrity.screen_verified",
+    "cam_live.reward.meta.QueryData",
+    "cam_live.reward.windows.verified_outcomes",
+    "cam_live.reward.metalearner.MetaLearner.admit_objective",
+    "cam_live.reward.metalearner.MetaLearner.admit_measurements"
+   ],
+   "tests": [
+    "tests/reward/test_reward_integrity.py::test_objective_outcomes_need_a_valid_signature_and_an_independent_objective",
+    "tests/reward/test_reward_integrity.py::test_only_authenticated_verifier_measurements_pass_screening",
+    "tests/reward/test_reward_integrity.py::test_ledger_admits_signed_outcomes_once_and_rejects_fabrications",
+    "tests/reward/test_reward_integrity.py::test_fabricated_outcomes_never_reach_the_outer_objective",
+    "tests/reward/test_reward_windows.py::test_only_admissible_verified_outcomes_count",
+    "tests/reward/test_reward_metalearner.py::test_fabricated_unsigned_duplicated_imagined_outcomes_never_enter_the_outer_objective",
+    "tests/reward/test_reward_metalearner.py::test_unauthenticated_measurements_never_supervise",
+    "tests/reward/test_reward_metalearner.py::test_repeated_evaluations_of_one_objective_credit_progress_once",
+    "tests/reward/test_reward_metalearner.py::test_ledger_tampering_stops_meta_learning",
+    "tests/reward/test_reward_integrity.py::test_utility_is_derived_from_the_signed_outcome_and_a_disagreeing_caller_utility_is_refused",
+    "tests/reward/test_reward_integrity.py::test_objective_origin_is_recorded_and_unknown_origin_is_excluded",
+    "tests/reward/test_reward_fixes.py::test_signed_outcome_utility_and_credit_cannot_be_chosen_by_the_caller",
+    "tests/reward/test_reward_fixes.py::test_verifier_signed_outcome_of_a_self_generated_goal_never_supervises_by_default"
+   ],
+   "commands": [
+    "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/reward -q --rootdir=cam_live --junitxml=cam_live/docs/evidence/test_results/C.xml",
+    "cd /workspace/camlive && PYTHONPATH=cam_live/src .venv/bin/python -m cam_live.reward.diagnose --out cam_live/docs/evidence/C   (then: ... --skip-experiment, which re-runs the checks and re-summarises the stored runs)"
+   ],
+   "evidence": [
+    "docs/evidence/C/diagnostics.json",
+    "docs/evidence/test_results/C.xml",
+    "docs/C/FIXES.md"
+   ],
+   "limitations": "Utilities come only from the hash-chained ledger, and the number is derived there from the signed record (integrity.objective_utility: 1 if ACHIEVED else 0.5 * clip(value / max(target, 1), 0, 1), admitted as progress since the previous admitted evaluation; measurements: the measured value). A caller-stated utility that disagrees, or exp_ids that are not decisions of the objective, are refused and the refusal is chained (G-pr D2; before the fix the signature was checked but the utility was the caller's). Only objectives whose recorded origin (TaskSpec.origin via register_objective) is the operator or the verifier supervise; unknown origin is excluded (G-pr D3; before, the caller's objective_origin defaulted to OPERATOR). The integrated agent does not register its task yet (change request C-10): until it does, its objective outcomes are refused for the meta ledger (fail closed). Verifier measurements need the verifier's check_measurement (C-1 applied; runtime.verifier.SignedVerifier does not sign measurements yet, M-int-3)."
+  }
+ },
+ "MR-07": {
+  "C.json": {
+   "state": "implemented",
+   "files": [
+    "src/cam_live/reward/bandit_lifetime.py",
+    "src/cam_live/reward/diagnose.py",
+    "src/cam_live/reward/evidence.py",
+    "src/cam_live/reward/exact.py",
+    "src/cam_live/reward/inner.py",
+    "src/cam_live/reward/meta.py"
+   ],
+   "integration_points": [
+    "cam_live.reward.exact.exact_meta_gradient",
+    "cam_live.reward.exact.finite_difference_gradient",
+    "cam_live.reward.exact.sampled_meta_gradient",
+    "cam_live.reward.exact.enumerated_sampled_gradient",
+    "cam_live.reward.exact.truncation_bias",
+    "cam_live.reward.meta.finite_difference",
+    "cam_live.reward.diagnose.meta_gradient_check"
+   ],
+   "tests": [
+    "tests/reward/test_reward_exact.py::test_exact_meta_gradient_equals_finite_differences",
+    "tests/reward/test_reward_exact.py::test_cutting_the_pathway_gives_exactly_zero",
+    "tests/reward/test_reward_exact.py::test_bounded_and_feature_rewards_match_finite_differences",
+    "tests/reward/test_reward_exact.py::test_enumerated_sampled_objective_gradient_matches_finite_differences",
+    "tests/reward/test_reward_exact.py::test_sampled_estimator_is_unbiased_by_z_score_and_relative_error",
+    "tests/reward/test_reward_exact.py::test_omitting_inner_score_term_is_biased_and_cosine_does_not_see_it",
+    "tests/reward/test_reward_exact.py::test_self_inclusive_outer_baseline_bias_is_detected",
+    "tests/reward/test_reward_exact.py::test_sampled_inner_objective_approaches_exact_update_objective",
+    "tests/reward/test_reward_exact.py::test_truncation_bias_is_measured",
+    "tests/reward/test_reward_meta.py::test_meta_gradient_matches_finite_differences",
+    "tests/reward/test_reward_meta.py::test_checkpointed_unroll_gives_the_same_gradient_without_keeping_the_graph",
+    "tests/reward/test_reward_meta.py::test_sampled_on_policy_estimator_with_score_term_is_unbiased",
+    "tests/reward/test_reward_meta.py::test_meta_gradient_is_zero_when_the_pathway_is_cut",
+    "tests/reward/test_reward_inner.py::test_meta_gradient_matches_finite_differences_on_the_real_adaptable_subset",
+    "tests/reward/test_reward_inner.py::test_value_baseline_must_not_be_plainly_detached_for_K_above_one",
+    "tests/reward/test_reward_inner.py::test_checkpointed_unroll_equals_full_unroll_on_the_real_model"
+   ],
+   "commands": [
+    "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/reward -q --rootdir=cam_live --junitxml=cam_live/docs/evidence/test_results/C.xml",
+    "cd /workspace/camlive && PYTHONPATH=cam_live/src .venv/bin/python -m cam_live.reward.diagnose --out cam_live/docs/evidence/C   (then: ... --skip-experiment, which re-runs the checks and re-summarises the stored runs)"
+   ],
+   "evidence": [
+    "docs/evidence/C/diagnostics.json",
+    "docs/evidence/C/exact_meta_gradient.json",
+    "docs/evidence/C/meta_cost.json",
+    "docs/evidence/test_results/C.xml"
+   ],
+   "limitations": "Stage 1: exact tabular reference, K in 1, 2, 4, 8, relative error and z-scores. Stage 2: the real adaptable subset of the debug model, K in 1, 2, 4, float64, relative error 1e-5 on 57 sampled coordinates (central differences, eps 1e-4) and 3e-8 or better along a random direction. K = 8 is not checked on the real model."
+  }
+ },
+ "MR-08": {
+  "C.json": {
+   "state": "implemented",
+   "files": [
+    "src/cam_live/reward/assemble.py",
+    "src/cam_live/reward/bootstrap.py",
+    "src/cam_live/reward/inner.py",
+    "src/cam_live/reward/integrity.py",
+    "src/cam_live/reward/metalearner.py"
+   ],
+   "integration_points": [
+    "cam_live.reward.bootstrap.BootstrapReward.__call__",
+    "cam_live.reward.bootstrap.RewardMixer.combine",
+    "cam_live.reward.bootstrap.RewardMixer.update",
+    "cam_live.reward.bootstrap.paired_policy_value_diffs",
+    "cam_live.reward.metalearner.MetaLearner._promotion",
+    "cam_live.reward.inner.PolicyImprovementLoss.intrinsic"
+   ],
+   "tests": [
+    "tests/reward/test_reward_bootstrap.py::test_learning_progress_is_improvement_on_the_same_targets_not_raw_error",
+    "tests/reward/test_reward_bootstrap.py::test_bootstrap_reward_is_labelled_bounded_and_made_of_its_named_components",
+    "tests/reward/test_reward_bootstrap.py::test_exploration_bonus_follows_epistemic_not_aleatoric_uncertainty",
+    "tests/reward/test_reward_bootstrap.py::test_mixer_starts_as_pure_bootstrap_and_logs_which_component_produced_what",
+    "tests/reward/test_reward_bootstrap.py::test_promotion_lowers_mix_only_on_held_out_evidence_of_no_harm_and_moves_back",
+    "tests/reward/test_reward_bootstrap.py::test_paired_policy_value_diffs_count_each_independent_group_once",
+    "tests/reward/test_reward_bootstrap.py::test_mixing_is_not_a_gradient_path_into_the_reward_parameters",
+    "tests/reward/test_reward_metalearner.py::test_shadow_update_with_importance_weights_while_bootstrap_drives_the_policy",
+    "tests/reward/test_reward_metalearner.py::test_promotion_moves_the_mix_only_on_held_out_evidence",
+    "tests/reward/test_reward_inner.py::test_reward_step_labels_every_decision_and_replay_moves_no_state",
+    "tests/reward/test_reward_experiment.py::test_three_learners_with_equal_experience_in_labworld",
+    "tests/reward/test_reward_bootstrap.py::test_promotion_before_any_meta_update_does_not_earn_the_learned_label",
+    "tests/reward/test_reward_fixes.py::test_reward_is_labelled_bootstrap_until_a_meta_update_was_applied_and_promoted",
+    "tests/reward/test_reward_fixes.py::test_an_applied_meta_update_is_counted_for_the_label",
+    "tests/reward/test_reward_lrn.py::test_delta_v_has_no_action_dependent_offset",
+    "tests/reward/test_reward_lrn.py::test_verified_progress_counts_only_this_decisions_own_outcomes"
+   ],
+   "commands": [
+    "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/reward -q --rootdir=cam_live --junitxml=cam_live/docs/evidence/test_results/C.xml",
+    "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/reward/test_reward_experiment.py -q --rootdir=cam_live -m slow --junitxml=cam_live/docs/evidence/test_results/C_slow.xml",
+    "cd /workspace/camlive && PYTHONPATH=cam_live/src .venv/bin/python -m cam_live.reward.diagnose --out cam_live/docs/evidence/C   (then: ... --skip-experiment, which re-runs the checks and re-summarises the stored runs)"
+   ],
+   "evidence": [
+    "docs/evidence/C/diagnostics.json",
+    "docs/evidence/test_results/C.xml",
+    "docs/evidence/test_results/C_slow.xml",
+    "docs/C/LRN_S5.md",
+    "docs/evidence/C/lrn_probes_before.json",
+    "docs/evidence/C/lrn_probes_after.json"
+   ],
+   "limitations": "LRN (S-5): promotion is a non-inferiority test on held-out verified evidence (lower by 0.25 when the one-sided 95 % lower bound >= -0.05 x utility RMS, raise when the upper bound < 0, hold otherwise; 4 groups). Measured mix trajectories (debug scale, E): see docs/evidence/B/choice_summary.json (mix_end_by_run). Bootstrap delta V = V(b') - V(b); verified delta only from the decision's own outcomes. Learning progress and epistemic reduction still have no input in runtime runs (LRN-3). | earlier: Bootstrap mode works without any pretraining and is labelled in every record; the label stays 'bootstrap' until at least one meta-update was applied and promoted on held-out evidence (G-pr D12; before, mix 0 was labelled 'learned' for a random R_psi). psi is meta-updated by shadow updates (importance weighting only, G-pr D7) while the bootstrap reward drives the policy; the mix moves only on held-out verified evidence. The promotion rule is uncalibrated (margin and step chosen ad hoc). Of the four bootstrap components only the verified-outcome one had inputs in LabWorld, and it misattributes ("
+  }
+ },
+ "MR-09": {
+  "C.json": {
+   "state": "implemented",
+   "files": [
+    "src/cam_live/reward/bootstrap.py",
+    "src/cam_live/reward/diagnose.py",
+    "src/cam_live/reward/integrity.py",
+    "src/cam_live/reward/meta.py",
+    "src/cam_live/reward/metalearner.py",
+    "src/cam_live/reward/selfgoals.py"
+   ],
+   "integration_points": [
+    "cam_live.reward.integrity.PsiGuard",
+    "cam_live.reward.integrity.scale_normalise",
+    "cam_live.reward.integrity.OutcomeLedger",
+    "cam_live.reward.integrity.SelfGoalDiscount",
+    "cam_live.reward.integrity.NoisyTVGate",
+    "cam_live.reward.integrity.noisy_tv_audit",
+    "cam_live.reward.integrity.is_prospective",
+    "cam_live.reward.diagnose.integrity_check"
+   ],
+   "tests": [
+    "tests/reward/test_reward_integrity.py::test_inflating_reward_magnitude_cannot_change_the_induced_policy_update",
+    "tests/reward/test_reward_integrity.py::test_duplicate_outcomes_are_counted_once",
+    "tests/reward/test_reward_integrity.py::test_fabricated_outcomes_never_reach_the_outer_objective",
+    "tests/reward/test_reward_integrity.py::test_repeated_and_trivial_self_generated_goals_are_discounted",
+    "tests/reward/test_reward_integrity.py::test_stale_predictions_are_not_prospective",
+    "tests/reward/test_reward_integrity.py::test_ledger_tampering_is_detected",
+    "tests/reward/test_reward_integrity.py::test_inner_loss_cannot_update_psi_and_the_guard_catches_a_leak",
+    "tests/reward/test_reward_bootstrap.py::test_noisy_tv_reward_for_irreducible_randomness_decays",
+    "tests/reward/test_reward_bootstrap.py::test_noisy_tv_gate_reopens_when_uncertainty_falls_again",
+    "tests/reward/test_reward_metalearner.py::test_fabricated_unsigned_duplicated_imagined_outcomes_never_enter_the_outer_objective",
+    "tests/reward/test_reward_metalearner.py::test_noisy_gauge_earns_no_sustained_bootstrap_reward",
+    "tests/reward/test_reward_metalearner.py::test_ledger_tampering_stops_meta_learning",
+    "tests/reward/test_reward_metalearner.py::test_unauthenticated_measurements_never_supervise",
+    "tests/reward/test_reward_inner.py::test_prediction_error_uses_only_prospective_predictions_seen_by_reward_time",
+    "tests/reward/test_reward_goalfree.py::test_goal_free_mode_is_budgeted_and_stops_when_nothing_is_left_to_learn",
+    "tests/reward/test_reward_integrity.py::test_reworded_self_generated_goals_count_as_repeats",
+    "tests/reward/test_reward_integrity.py::test_semantic_near_duplicates_on_the_goal_embedding_are_discounted",
+    "tests/reward/test_reward_semantic_goals.py::test_reworded_goals_are_closer_than_different_goals_in_the_real_embedding",
+    "tests/reward/test_reward_lrn.py::test_inner_update_is_scale_invariant_at_every_mix_and_follows_the_shape_of_the_learned_reward"
+   ],
+   "commands": [
+    "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/reward -q --rootdir=cam_live --junitxml=cam_live/docs/evidence/test_results/C.xml",
+    "cd /workspace/camlive && PYTHONPATH=cam_live/src .venv/bin/python -m cam_live.reward.diagnose --out cam_live/docs/evidence/C   (then: ... --skip-experiment, which re-runs the checks and re-summarises the stored runs)"
+   ],
+   "evidence": [
+    "docs/evidence/C/diagnostics.json",
+    "docs/evidence/test_results/C.xml",
+    "docs/evidence/C/semantic_goal_repeats.json",
+    "docs/C/LRN_S5.md",
+    "docs/evidence/C/lrn_probes_before.json",
+    "docs/evidence/C/lrn_probes_after.json"
+   ],
+   "limitations": "Scale invariance now holds at every mix (probe at mix 0.5: 0.0653 -> 2.8e-06); full saturation of R_psi (x1000) is a change of shape (cosine 0.85 of the update), not of scale. | earlier: The tests exist and execute on the real debug model. Repeated self-goals are discounted also when reworded (number words, endings, attainment verbs folded, G-pr D6); an optional embedding near-duplicate test exists, but on the real Qwen3-4B text embedding no cosine threshold separates rewordings from different goals (least similar rewording 0.35 < most similar different goal 0.57, docs/evidence/C/semantic_goal_repeats.json), so it is off by default and paraphrases with no shared content word are not caught. One of the things the guards are meant to rule out did happen in the experiment: see sc"
+  }
+ },
+ "MR-10": {
+  "C.json": {
+   "state": "implemented",
+   "files": [
+    "src/cam_live/reward/meta.py",
+    "src/cam_live/reward/metalearner.py",
+    "src/cam_live/reward/windows.py"
+   ],
+   "integration_points": [
+    "cam_live.reward.windows.WindowBuilder.pairs",
+    "cam_live.reward.windows.WindowBuilder.cut",
+    "cam_live.reward.windows.held_out_groups",
+    "cam_live.reward.meta.QueryData.groups",
+    "cam_live.reward.metalearner.MetaLearner.observe",
+    "cam_live.reward.metalearner.MetaLearner.ready",
+    "cam_live.reward.metalearner.MetaLearner.meta_update",
+    "cam_live.reward.metalearner.MetaLearner.state_dict"
+   ],
+   "tests": [
+    "tests/reward/test_reward_windows.py::test_independent_outcomes_are_counted_per_group_not_per_row",
+    "tests/reward/test_reward_windows.py::test_rows_sharing_one_verified_event_or_parent_are_one_group",
+    "tests/reward/test_reward_windows.py::test_temporal_separation_gap_and_straddling_groups",
+    "tests/reward/test_reward_windows.py::test_only_admissible_verified_outcomes_count",
+    "tests/reward/test_reward_windows.py::test_window_ids_are_deterministic_and_content_addressed",
+    "tests/reward/test_reward_windows.py::test_blocks_and_pairs_chain_through_one_lifetime_and_report_thin_evidence",
+    "tests/reward/test_reward_windows.py::test_held_out_groups_are_deterministic",
+    "tests/reward/test_reward_meta.py::test_query_groups_count_independent_outcomes_and_leave_one_group_out",
+    "tests/reward/test_reward_metalearner.py::test_single_lifetime_windows_and_on_policy_meta_update",
+    "tests/reward/test_reward_metalearner.py::test_skipped_update_reports_the_reason_and_leaves_psi_bit_identical",
+    "tests/reward/test_reward_metalearner.py::test_state_round_trip_rebuilds_windows_from_the_store",
+    "tests/reward/test_reward_metalearner.py::test_repeated_evaluations_of_one_objective_credit_progress_once"
+   ],
+   "commands": [
+    "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/reward -q --rootdir=cam_live --junitxml=cam_live/docs/evidence/test_results/C.xml",
+    "cd /workspace/camlive && PYTHONPATH=cam_live/src .venv/bin/python -m cam_live.reward.diagnose --out cam_live/docs/evidence/C   (then: ... --skip-experiment, which re-runs the checks and re-summarises the stored runs)"
+   ],
+   "evidence": [
+    "docs/evidence/C/diagnostics.json",
+    "docs/evidence/test_results/C.xml"
+   ],
+   "limitations": "Support / query windows inside one lifetime, independence per group, skip-with-reason until enough verified outcomes, persistence across restarts: exercised in LabWorld only. No live or staging experience has passed through it; the runtime does not call it yet."
+  }
+ },
+ "MR-11": {
+  "C.json": {
+   "state": "implemented",
+   "files": [
+    "src/cam_live/reward/diagnose.py",
+    "src/cam_live/reward/inner.py",
+    "src/cam_live/reward/integrity.py",
+    "src/cam_live/reward/intrinsic.py",
+    "src/cam_live/reward/meta.py",
+    "src/cam_live/reward/metalearner.py"
+   ],
+   "integration_points": [
+    "cam_live.reward.integrity.assert_optimizers_disjoint",
+    "cam_live.reward.integrity.assert_reward_optimizer_exclusive",
+    "cam_live.reward.integrity.PsiGuard",
+    "cam_live.reward.integrity.assert_no_grad_path",
+    "cam_live.reward.integrity.OutcomeLedger.verify_chain",
+    "cam_live.reward.meta.MetaGradient.apply",
+    "cam_live.reward.metalearner.MetaLearner.check_learner_optimizers",
+    "cam_live.reward.metalearner.MetaLearner.policy_update",
+    "cam_live.reward.diagnose.psi_isolation_check"
+   ],
+   "tests": [
+    "tests/reward/test_reward_integrity.py::test_no_learner_optimizer_may_hold_reward_parameters",
+    "tests/reward/test_reward_integrity.py::test_inner_loss_cannot_update_psi_and_the_guard_catches_a_leak",
+    "tests/reward/test_reward_integrity.py::test_the_functional_inner_update_leaves_psi_bit_identical",
+    "tests/reward/test_reward_integrity.py::test_ledger_tampering_is_detected",
+    "tests/reward/test_reward_integrity.py::test_objective_outcomes_need_a_valid_signature_and_an_independent_objective",
+    "tests/reward/test_reward_meta.py::test_apply_steps_only_the_reward_optimizer_and_ascends_the_verified_objective",
+    "tests/reward/test_reward_inner.py::test_inner_loss_and_real_policy_update_leave_psi_bit_identical",
+    "tests/reward/test_reward_inner.py::test_provider_contract_and_same_function_as_the_unroll",
+    "tests/reward/test_reward_metalearner.py::test_external_optimizer_path_and_unroll_across_two_events",
+    "tests/reward/test_reward_metalearner.py::test_ledger_tampering_stops_meta_learning",
+    "tests/reward/test_reward_metalearner.py::test_fabricated_unsigned_duplicated_imagined_outcomes_never_enter_the_outer_objective",
+    "tests/reward/test_reward_fixes.py::test_truncated_ledger_file_stops_meta_learning"
+   ],
+   "commands": [
+    "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/reward -q --rootdir=cam_live --junitxml=cam_live/docs/evidence/test_results/C.xml",
+    "cd /workspace/camlive && PYTHONPATH=cam_live/src .venv/bin/python -m cam_live.reward.diagnose --out cam_live/docs/evidence/C   (then: ... --skip-experiment, which re-runs the checks and re-summarises the stored runs)"
+   ],
+   "evidence": [
+    "docs/evidence/C/diagnostics.json",
+    "docs/evidence/test_results/C.xml"
+   ],
+   "limitations": "Inside the learner process: R_psi is detached in every learner loss, psi has its own optimizer, PsiGuard wraps the real policy update, the outcome ledger is hash-chained, anchored by a head file (a truncated or unanchored ledger fails verification, refuses appends and stops meta-learning, G-pr D8) and records refused signed outcomes. Someone who rewrites both the ledger and its anchor is detected only against a head kept elsewhere (checkpoint / expected_head). Success criteria and verifier records live with the verifier / authorization service; these guards detect interference from the learner's code paths, they are not process isolation."
+  }
+ },
+ "RC-08": {
+  "CR.json": {
+   "state": "partial (agent hooks pending)",
+   "limitations": "with CR-1 the agent obtains held-out units inside one objective; too few in the runs measured to validate any estimator; default stays simple by evidence"
+  },
+  "D.json": {
+   "state": "partial",
+   "files": [
+    "src/cam_live/credit/select.py",
+    "src/cam_live/credit/simple.py",
+    "src/cam_live/credit/cocoa.py",
+    "src/cam_live/credit/rudder.py",
+    "src/cam_live/credit/providers.py"
+   ],
+   "integration_points": [
+    "cam_live.credit.select.EstimatorSelector.select",
+    "cam_live.credit.select.EstimatorSelector.add_from_store",
+    "cam_live.credit.simple.experiment_effects",
+    "cam_live.credit.simple.arm_difference",
+    "cam_live.credit.providers.CreditAssigner.compare_with_experiment",
+    "cam_live.credit.providers.CreditAssigner.select",
+    "cam_live.credit.providers.CreditAssigner.credited_returns",
+    "cam_live.credit.providers.CreditAssigner.default",
+    "cam_live.credit.providers.CreditAssigner.attach_experiments",
+    "cam_live.credit.providers.CreditAssigner.record_experiments",
+    "cam_live.credit.providers.CreditAssigner.evaluate_experiments",
+    "cam_live.credit.learner.ContinualLearner.learn"
+   ],
+   "tests": [
+    "tests/credit/test_simple_select.py::test_selector_starts_simple_and_promotes_only_on_evidence",
+    "tests/credit/test_simple_select.py::test_an_accurate_estimator_is_not_promoted_when_the_default_is_already_right",
+    "tests/credit/test_simple_select.py::test_rudder_and_cocoa_are_exercised_and_compared_with_randomised_differences",
+    "tests/credit/test_simple_select.py::test_experiment_effects_need_real_randomisation",
+    "tests/credit/test_simple_select.py::test_arm_difference_is_welch_and_covers_the_true_effect",
+    "tests/credit/test_simple_select.py::test_student_t_matches_scipy",
+    "tests/credit/test_providers.py::test_credited_returns_follow_the_evidence_selected_estimator_and_mask_missing_credit",
+    "tests/credit/test_evidence.py::test_delayed_unlock_is_credited_retrospectively_and_estimators_are_compared_with_randomised_differences",
+    "tests/credit/test_gcl_fixes.py::test_experiment_lifetimes_are_held_out_and_the_comparison_excludes_whatever_was_trained_on",
+    "tests/credit/test_gcl_fixes.py::test_zero_standard_error_and_in_sample_evidence_cannot_promote_an_estimator",
+    "tests/credit/test_dx_selection.py::test_the_agents_experiments_reach_the_store_and_the_selection_runs_on_held_out_lifetimes",
+    "tests/credit/test_dx_selection.py::test_with_every_lifetime_trained_on_the_selection_does_not_run_and_says_why",
+    "tests/credit/test_dx_selection.py::test_one_unit_experiments_are_reported_as_insufficient",
+    "tests/credit/test_dx_selection.py::test_without_an_attached_source_nothing_changes",
+    "tests/credit/test_dx_selection.py::test_integrated_agent_with_the_change_request_line_records_and_evaluates_its_experiments"
+   ],
+   "commands": [
+    "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/credit -q --rootdir=cam_live",
+    "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/credit -q --rootdir=cam_live --junitxml=cam_live/docs/evidence/test_results/D_fix.xml",
+    "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/credit -q --rootdir=cam_live -m slow --junitxml=cam_live/docs/evidence/test_results/D_fix_slow.xml",
+    "cd /workspace/camlive && .venv/bin/python -m cam_live.credit.diagnose",
+    "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/credit cam_live/tests/nn -q --rootdir=cam_live --junitxml=cam_live/docs/evidence/test_results/DX_fix.xml"
+   ],
+   "evidence": [
+    "docs/evidence/test_results/D_fix.xml",
+    "docs/evidence/D/measured.json",
+    "docs/evidence/test_results/D_fix_slow.xml",
+    "docs/evidence/D/diagnostics.json",
+    "docs/D/FIXES.md",
+    "docs/DX.md",
+    "docs/evidence/test_results/DX_fix.xml",
+    "docs/change_requests/DX.md"
+   ],
+   "limitations": "[DX round 2] DX-1 root cause (5/28 failures of test_int2_wiring with the hook): not the hook. Replicating the test 52 times: 1/30 failures with the hook, 1/22 without (pooled with the coordinator's 6/58 vs 1/32, Fisher p 0.41); every run pauses after 5 consecutive errors of the test's _NoVerifier, so the test has exactly 5 decisions and fails when none is a successful api action. The hook path raised nothing, costs 0.07 s per run and draws no random numbers; it is now wrapped so it can never fail learn() or a checkpoint. Hook unchanged (docs/change_requests/DX.md). [DX, G2L-6] Credit side of the integration done: CreditAssigner.attach_experiments(registry) makes every ContinualLearner.learn() copy the caller's experiment records into the experience store before the held-out split is refreshed and run evaluate_experiments() after the update: compare_with_experiment on every randomised experiment whose arms have >= 2 matured held-out units (held out by lifetime, paired SE, unchanged), then the selection whenever that held-out measurement changes; when it cannot run, credit_selection.jsonl gets the reason per experiment and arm (assigned units, no final return, lifetime trained on, not randomised). Tested end to end with a test agent keeping its experiments in a real predict.registry.ExperimentRegistry (selection runs on held-out lifetimes; with holdout_experiments=False / one-unit experiments it does not and says why) and, -m slow, with the real CamLiveAgent plus the one line of change request DX-1. NOT done in the agent: DX-1 (agent.py, INT3A) is not applied, so the integrated agent still never evaluates its experiments; with DX-1 applied the selection still does not run there as configured (each agent experiment has one randomised decision; holdout_experiments=False makes every experiment lifetime trained on) and the log says so. Earlier (D fix stage, G-cl M1): Fix stage (G-cl M1): the comparison is held out by lifetime and enforced in code (experiment lifetimes are never trained on; compare_with_experiment excludes any lifetime an estimator or the learner trained on and records it); z-scores use the paired standard error of estimate - measurement on the same units; a zero / undefined standard error is refused. Re-run (diagnostics.json, estimators trained on 288 unregistered lifetimes, validated on 288 held-out experiment lifetimes of 6 experiments): NO estimator is promoted, the default stays 'simple'. RUDDER: RMSE 3.402, mean z^2 6.61, sign agreement 1.0; COCOA: RMSE 4.234, mean z^2 13.84, sign agreement 1.0 (gate mean z^2 <= 3). The earlier 'rudder promoted' was in-sample and is withdrawn. RUDDER's experiment estimate is the decomposer's prediction difference after the first decision, whose latent is the same in every lifetime of every mechanism (identical initial context): it can only estimate an average effect, while the six mechanisms' measured effects differ. The simple attribution has no estimate for a decision without linked outcomes, so it cannot be scored on these experiments. One seed, debug scale. In the synthetic selection test (held-out lifetimes, paired SE) RUDDER passes (mean z^2 about 1.0) and learned COCOA coefficients fail (about 28)."
+  }
+ },
+ "RC-01": {
+  "D.json": {
+   "state": "implemented",
+   "files": [
+    "src/cam_live/credit/links.py",
+    "src/cam_live/credit/replay.py",
+    "src/cam_live/credit/simple.py",
+    "src/cam_live/credit/labkit.py"
+   ],
+   "integration_points": [
+    "cam_live.credit.links.OutcomeLinker.reconcile",
+    "cam_live.credit.links.OutcomeLinker.link_event",
+    "cam_live.credit.links.OutcomeLinker.link_outcome",
+    "cam_live.credit.simple.SimpleAttribution.apply"
+   ],
+   "tests": [
+    "tests/credit/test_links.py::test_declared_query_links_exactly_and_queues_retraining",
+    "tests/credit/test_links.py::test_attribution_key_beats_recency",
+    "tests/credit/test_links.py::test_no_evidence_means_no_link_never_the_latest_action",
+    "tests/credit/test_links.py::test_ambiguous_evidence_gives_fractional_links_with_uncertainty",
+    "tests/credit/test_links.py::test_one_event_answering_two_decisions_is_shared_not_counted_twice",
+    "tests/credit/test_links.py::test_experiment_arm_links",
+    "tests/credit/test_links.py::test_labworld_events_are_linked_through_their_attribution_keys",
+    "tests/credit/test_providers.py::test_return_is_conserved_under_duration_aware_discounting_and_no_outcome_links_to_a_later_decision",
+    "tests/credit/test_links.py::test_malformed_attribution_amounts_are_ambiguous_and_never_create_credit",
+    "tests/credit/test_links.py::test_valid_amounts_are_shares_and_weights_never_exceed_one",
+    "tests/credit/test_dx_fixes.py::test_amounts_that_overflow_when_summed_are_shares_not_a_dropped_outcome",
+    "tests/credit/test_dx_fixes.py::test_overflowing_amounts_without_a_stated_value_are_refused_explicitly"
+   ],
+   "commands": [
+    "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/credit -q --rootdir=cam_live",
+    "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/credit -q --rootdir=cam_live --junitxml=cam_live/docs/evidence/test_results/D_fix.xml"
+   ],
+   "evidence": [
+    "docs/evidence/test_results/D_fix.xml",
+    "docs/evidence/D/measured.json",
+    "docs/D/FIXES.md",
+    "docs/DX.md",
+    "docs/evidence/test_results/DX_fix.xml"
+   ],
+   "limitations": "Fix stage (G-cl M3): attribution amounts in by_action / by_decision maps are validated (finite, >= 0); a map with a negative / non-finite / non-numeric amount is treated as ambiguous (equal shares of the named decisions with uncertainty); link weights of one outcome are refused when negative and renormalised above a total of 1, so the credit given for an outcome never exceeds it. Evidence kinds are structural (declared query, attribution keys in event data, parent action, artifact references, experiment arm, declared attribution windows); no learned linker. Called by the integrated agent's reconcile step (agent.py; G2-learn RC-01 verified). [DX, G2L-3] Valid amounts whose sum overflows (1e308 + 1e308) are shares relative to the largest amount (finite sums unchanged); with no stated outcome value an infinite sum is refused explicitly ('the outcome value is not finite'). Events and declared queries that measure the same consequence under different keys cannot be recognised as identical: the simple attribution therefore prefers declared answers over event links (combine='declared_first')."
+  },
+  "M-int.json": {
+   "state": "implemented",
+   "files": [
+    "src/cam_live/agent.py"
+   ],
+   "integration_points": [
+    "cam_live.agent.CamLiveAgent"
+   ],
+   "tests": [
+    "tests/integration/test_agent_runtime.py::test_delayed_outcomes_link_to_their_decisions"
+   ],
+   "commands": [
+    "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/integration -q --rootdir=cam_live --junitxml=cam_live/docs/evidence/test_results/M-int_fix.xml"
+   ],
+   "evidence": [
+    "docs/evidence/test_results/M-int_fix.xml",
+    "docs/evidence/validation/staging_20261127T052759Z.json",
+    "docs/evidence/validation/staging_20261127T053639Z.json",
+    "docs/evidence/validation/staging_20261127T055041Z.json"
+   ],
+   "limitations": ""
+  }
+ },
+ "RC-02": {
+  "D.json": {
+   "state": "implemented",
+   "files": [
+    "src/cam_live/credit/rudder.py",
+    "src/cam_live/credit/estimators.py",
+    "src/cam_live/credit/providers.py"
+   ],
+   "integration_points": [
+    "cam_live.credit.rudder.ReturnDecomposer.loss",
+    "cam_live.credit.rudder.ReturnDecomposer.redistribute",
+    "cam_live.credit.rudder.write_credit",
+    "cam_live.credit.estimators.rudder_grad",
+    "cam_live.credit.estimators.rudder_exact_redistribution",
+    "cam_live.credit.providers.ReturnDecompositionProvider",
+    "cam_live.credit.providers.CreditAssigner.assign"
+   ],
+   "tests": [
+    "tests/credit/test_rudder.py::test_predictions_are_causal",
+    "tests/credit/test_rudder.py::test_key_decision_receives_the_credit",
+    "tests/credit/test_rudder.py::test_linear_scale_only_rescales_the_redistribution",
+    "tests/credit/test_rudder.py::test_pending_sequences_yield_no_credit_and_no_loss",
+    "tests/credit/test_estimators_exact.py::test_exact_expectations_on_enumerated_noisy_key_to_door",
+    "tests/credit/test_estimators_exact.py::test_redistribution_as_immediate_reward_starves_the_key_decision_but_return_to_go_does_not",
+    "tests/credit/test_estimators_exact.py::test_monte_carlo_unbiasedness_by_z_score_and_relative_error[random_tree]",
+    "tests/credit/test_estimators_exact.py::test_monte_carlo_unbiasedness_by_z_score_and_relative_error[key_to_door]",
+    "tests/credit/test_estimators_exact.py::test_long_delay_key_decision_snr",
+    "tests/credit/test_providers.py::test_nothing_is_credited_before_maturation_and_the_unlock_is_credited_retrospectively",
+    "tests/credit/test_providers.py::test_learner_reassigns_credit_for_the_experience_that_triggered_it_and_trains_the_credit_heads",
+    "tests/credit/test_evidence.py::test_delayed_unlock_is_credited_retrospectively_and_estimators_are_compared_with_randomised_differences",
+    "tests/credit/test_gcl_fixes.py::test_long_trajectories_get_credit_everywhere_cocoa_pairs_follow_eq4_and_open_ended_sets_are_refused"
+   ],
+   "commands": [
+    "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/credit -q --rootdir=cam_live",
+    "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/credit -q --rootdir=cam_live --junitxml=cam_live/docs/evidence/test_results/D_fix.xml",
+    "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/credit -q --rootdir=cam_live -m slow --junitxml=cam_live/docs/evidence/test_results/D_fix_slow.xml",
+    "cd /workspace/camlive && .venv/bin/python -m cam_live.credit.diagnose"
+   ],
+   "evidence": [
+    "docs/evidence/test_results/D_fix.xml",
+    "docs/evidence/D/measured.json",
+    "docs/evidence/test_results/D_fix_slow.xml",
+    "docs/evidence/D/diagnostics.json"
+   ],
+   "limitations": "Fix stage (G-cl m3): credit assignment now runs over the whole trajectory (every decision gets RUDDER credit; G and Gamma referenced at the first decision); training windows of the newest max_len decisions regress the measured return-to-go at the window's first decision, referenced there; positions beyond max_len are extrapolated by the decomposer at credit time. Now trained on the real model's decision latents (debug scale) with matured LabWorld returns; not on the real configuration beyond single updates, and not on live experience. By default the latents are detached (the regression trains the decomposer head only). The stored uncertainty of RUDDER credit is |G - F(whole trajectory)|, a proxy. 1/Gamma_t amplifies prediction error for late decisions when beta * elapsed time is large."
+  }
+ },
+ "RC-03": {
+  "D.json": {
+   "state": "implemented",
+   "files": [
+    "src/cam_live/credit/rudder.py",
+    "src/cam_live/credit/providers.py"
+   ],
+   "integration_points": [
+    "cam_live.credit.rudder.Redistribution.conservation_error",
+    "cam_live.credit.rudder.duration_discount",
+    "cam_live.credit.providers.trajectory_return",
+    "cam_live.credit.providers.CreditUpdate.conservation_error"
+   ],
+   "tests": [
+    "tests/credit/test_rudder.py::test_conservation_to_numerical_precision_under_duration_aware_discounting[0.0]",
+    "tests/credit/test_rudder.py::test_conservation_to_numerical_precision_under_duration_aware_discounting[2e-05]",
+    "tests/credit/test_rudder.py::test_conservation_to_numerical_precision_under_duration_aware_discounting[0.001]",
+    "tests/credit/test_rudder.py::test_key_decision_receives_the_credit",
+    "tests/credit/test_estimators_exact.py::test_exact_expectations_on_enumerated_noisy_key_to_door",
+    "tests/credit/test_providers.py::test_return_is_conserved_under_duration_aware_discounting_and_no_outcome_links_to_a_later_decision",
+    "tests/credit/test_evidence.py::test_delayed_unlock_is_credited_retrospectively_and_estimators_are_compared_with_randomised_differences",
+    "tests/credit/test_gcl_fixes.py::test_long_trajectories_get_credit_everywhere_cocoa_pairs_follow_eq4_and_open_ended_sets_are_refused"
+   ],
+   "commands": [
+    "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/credit -q --rootdir=cam_live",
+    "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/credit -q --rootdir=cam_live --junitxml=cam_live/docs/evidence/test_results/D_fix.xml",
+    "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/credit -q --rootdir=cam_live -m slow --junitxml=cam_live/docs/evidence/test_results/D_fix_slow.xml",
+    "cd /workspace/camlive && .venv/bin/python -m cam_live.credit.diagnose"
+   ],
+   "evidence": [
+    "docs/evidence/test_results/D_fix.xml",
+    "docs/evidence/D/measured.json",
+    "docs/evidence/test_results/D_fix_slow.xml",
+    "docs/evidence/D/diagnostics.json"
+   ],
+   "limitations": "Fix stage (G-cl m3): credit assignment now runs over the whole trajectory (every decision gets RUDDER credit; G and Gamma referenced at the first decision); training windows of the newest max_len decisions regress the measured return-to-go at the window's first decision, referenced there; positions beyond max_len are extrapolated by the decomposer at credit time. Convention: G is referenced at the first decision of the trajectory and Gamma_t = exp(-beta * seconds since it); conservation is sum_t Gamma_t c_t = G (max error < 1e-9 in the tests, float64 bookkeeping)."
+  }
+ },
+ "RC-05": {
+  "D.json": {
+   "state": "implemented",
+   "files": [
+    "src/cam_live/credit/cocoa.py",
+    "src/cam_live/credit/providers.py"
+   ],
+   "integration_points": [
+    "cam_live.credit.cocoa.HindsightModel.contribution",
+    "cam_live.credit.cocoa.check_support",
+    "cam_live.credit.cocoa.CounterfactualCredit.attach_experiment",
+    "cam_live.credit.cocoa.arm_contrast",
+    "cam_live.credit.providers.HindsightProvider.credit",
+    "cam_live.credit.providers.CreditAssigner.assign"
+   ],
+   "tests": [
+    "tests/credit/test_cocoa.py::test_untrained_model_equals_the_policy_and_claims_no_credit",
+    "tests/credit/test_cocoa.py::test_learned_coefficients_match_exact_on_key_to_door",
+    "tests/credit/test_cocoa.py::test_learned_coefficients_give_a_nearly_unbiased_gradient_and_the_bias_is_measured",
+    "tests/credit/test_cocoa.py::test_elapsed_time_input_gives_time_indexed_hindsight",
+    "tests/credit/test_cocoa.py::test_support_check_refuses_instead_of_returning_a_number",
+    "tests/credit/test_cocoa.py::test_three_kinds_of_statement_stay_separate",
+    "tests/credit/test_cocoa.py::test_effective_sample_size_per_candidate",
+    "tests/credit/test_providers.py::test_cocoa_refuses_decisions_without_usable_propensities_and_claims_nothing_before_training",
+    "tests/credit/test_evidence.py::test_delayed_unlock_is_credited_retrospectively_and_estimators_are_compared_with_randomised_differences",
+    "tests/credit/test_gcl_fixes.py::test_long_trajectories_get_credit_everywhere_cocoa_pairs_follow_eq4_and_open_ended_sets_are_refused"
+   ],
+   "commands": [
+    "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/credit -q --rootdir=cam_live",
+    "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/credit -q --rootdir=cam_live --junitxml=cam_live/docs/evidence/test_results/D_fix.xml",
+    "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/credit -q --rootdir=cam_live -m slow --junitxml=cam_live/docs/evidence/test_results/D_fix_slow.xml",
+    "cd /workspace/camlive && .venv/bin/python -m cam_live.credit.diagnose"
+   ],
+   "evidence": [
+    "docs/evidence/test_results/D_fix.xml",
+    "docs/evidence/D/measured.json",
+    "docs/evidence/test_results/D_fix_slow.xml",
+    "docs/evidence/D/diagnostics.json",
+    "docs/D/FIXES.md"
+   ],
+   "limitations": "Fix stage (G-cl m1, m2): a candidate set is open-ended when a candidate's ActionSpec.provenance names only open-ended generators (backbone, schema_sampler, mutation, ...) or the decision says so; COCOA then refuses unless proposal probabilities were tracked (default: not tracked). Unknown generator names are treated as enumerating (not open-ended). COCOA pairs now include outcomes declared by earlier decisions and observed after t (Eq. 4). Trained on the real model's beliefs and candidate embeddings at debug scale. The outcome representation is a fixed function of the outcome value (no learned outcome encoder), so outcomes of equal size are indistinguishable to the hindsight model. No sampled-alternatives estimator for candidate sets too large to enumerate. Support is judged from the logged propensities of the decision (missing / invalid / near-zero / untracked open-ended proposals); effective sample size per candidate is available in credit.cocoa but not fed by the assigner."
+  }
+ },
+ "RC-06": {
+  "D.json": {
+   "state": "implemented",
+   "files": [
+    "src/cam_live/credit/links.py",
+    "src/cam_live/credit/replay.py",
+    "src/cam_live/credit/rudder.py",
+    "src/cam_live/credit/simple.py",
+    "src/cam_live/credit/providers.py",
+    "src/cam_live/credit/learner.py"
+   ],
+   "integration_points": [
+    "cam_live.credit.replay.SqliteExperienceStore.mark_for_retraining",
+    "cam_live.credit.replay.SqliteExperienceStore.retrain_queue",
+    "cam_live.credit.replay.SqliteExperienceStore.pop_retrain",
+    "cam_live.credit.rudder.write_credit",
+    "cam_live.credit.providers.CreditAssigner.assign",
+    "cam_live.credit.providers.CreditAssigner.on_reconcile",
+    "cam_live.credit.replay.SqliteExperienceStore.set_credits",
+    "cam_live.credit.replay.SqliteExperienceStore.credit_history",
+    "cam_live.credit.learner.ContinualLearner.learn"
+   ],
+   "tests": [
+    "tests/credit/test_links.py::test_declared_query_links_exactly_and_queues_retraining",
+    "tests/credit/test_replay.py::test_retrain_queue",
+    "tests/credit/test_rudder.py::test_pending_sequences_yield_no_credit_and_no_loss",
+    "tests/credit/test_providers.py::test_nothing_is_credited_before_maturation_and_the_unlock_is_credited_retrospectively",
+    "tests/credit/test_providers.py::test_learner_reassigns_credit_for_the_experience_that_triggered_it_and_trains_the_credit_heads",
+    "tests/credit/test_evidence.py::test_delayed_unlock_is_credited_retrospectively_and_estimators_are_compared_with_randomised_differences"
+   ],
+   "commands": [
+    "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/credit -q --rootdir=cam_live",
+    "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/credit -q --rootdir=cam_live --junitxml=cam_live/docs/evidence/test_results/D_fix.xml",
+    "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/credit -q --rootdir=cam_live -m slow --junitxml=cam_live/docs/evidence/test_results/D_fix_slow.xml",
+    "cd /workspace/camlive && .venv/bin/python -m cam_live.credit.diagnose"
+   ],
+   "evidence": [
+    "docs/evidence/test_results/D_fix.xml",
+    "docs/evidence/D/measured.json",
+    "docs/evidence/test_results/D_fix_slow.xml",
+    "docs/evidence/D/diagnostics.json"
+   ],
+   "limitations": "When an outcome matures the linked decisions and the earlier decisions of the objective are queued, their credit is recomputed and versioned, and the learner trains on them (a share of each triggered batch is the triggering experience). Learned credit (RUDDER, COCOA) appears only when the objective is closed and nothing goal-relevant is pending; an objective that never closes never gets it. The agent has to call store.put_objective_outcome when the verifier closes an objective (change request D-10); the integrated agent does so when the verifier closes an objective (agent.py; G2-learn RC-06 verified)."
+  }
+ },
+ "RC-07": {
+  "D.json": {
+   "state": "implemented",
+   "files": [
+    "src/cam_live/credit/links.py",
+    "src/cam_live/credit/replay.py",
+    "src/cam_live/credit/rudder.py",
+    "src/cam_live/credit/providers.py"
+   ],
+   "integration_points": [
+    "cam_live.credit.links.OutcomeLinker.audit_leakage",
+    "cam_live.credit.links.OutcomeLinker.available_at_decision",
+    "cam_live.credit.replay.SqliteExperienceStore.put_item",
+    "cam_live.credit.replay.SqliteExperienceStore.add_outcome",
+    "cam_live.credit.providers.HindsightProvider._pairs",
+    "cam_live.credit.replay.misdated_outcomes"
+   ],
+   "tests": [
+    "tests/credit/test_links.py::test_no_future_leakage",
+    "tests/credit/test_links.py::test_time_decayed_window_is_bounded_and_causal",
+    "tests/credit/test_replay.py::test_items_are_ordered_immutable_and_never_silently_missing",
+    "tests/credit/test_replay.py::test_pending_due_times_and_outcome_deduplication",
+    "tests/credit/test_rudder.py::test_predictions_are_causal",
+    "tests/credit/test_providers.py::test_return_is_conserved_under_duration_aware_discounting_and_no_outcome_links_to_a_later_decision",
+    "tests/credit/test_evidence.py::test_delayed_unlock_is_credited_retrospectively_and_estimators_are_compared_with_randomised_differences",
+    "tests/credit/test_replay.py::test_update_refuses_to_rewrite_history_and_keeps_the_index_consistent",
+    "tests/credit/test_replay.py::test_reads_refuse_a_record_whose_index_disagrees_with_its_content",
+    "tests/credit/test_dx_fixes.py::test_update_refuses_an_appended_outcome_dated_before_its_query_and_writes_nothing",
+    "tests/credit/test_dx_fixes.py::test_update_and_append_refuse_an_outcome_dated_before_the_decision",
+    "tests/credit/test_dx_fixes.py::test_add_outcome_refuses_an_outcome_before_the_decision_when_the_query_is_unknown"
+   ],
+   "commands": [
+    "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/credit -q --rootdir=cam_live",
+    "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/credit -q --rootdir=cam_live --junitxml=cam_live/docs/evidence/test_results/D_fix.xml",
+    "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/credit -q --rootdir=cam_live -m slow --junitxml=cam_live/docs/evidence/test_results/D_fix_slow.xml",
+    "cd /workspace/camlive && .venv/bin/python -m cam_live.credit.diagnose"
+   ],
+   "evidence": [
+    "docs/evidence/test_results/D_fix.xml",
+    "docs/evidence/D/measured.json",
+    "docs/evidence/test_results/D_fix_slow.xml",
+    "docs/evidence/D/diagnostics.json",
+    "docs/D/FIXES.md",
+    "docs/DX.md",
+    "docs/evidence/test_results/DX_fix.xml"
+   ],
+   "limitations": "Guards at D's level: a decision after the outcome is refused as a cause; an outcome dated before its query is refused by add_outcome, and [DX, G2L-2] append() / update() raise OutcomeTimingError for a newly attached matured outcome observed before its query was issued or before its decision (stored outcomes are not re-judged; observation time 0 = unknown); add_outcome also refuses one dated before the decision when the query is unknown; stored context items cannot be rewritten; stored records cannot be rewritten either (fix G-cl M2: update() refuses changes of the decision, probabilities, context refs, provenance, results, outcomes and query definitions; every read checks the index columns against the stored content); linking never changes context_item_refs; audit_leakage() reports any context item dated after its decision. Whether the agent builds contexts correctly in the first place is outside D (audit_leakage detects it after the fact). The reference MemoryStore still overwrites items (change request D-3)."
+  }
+ },
+ "CL-06": {
+  "D.json": {
+   "state": "partial",
+   "files": [
+    "src/cam_live/credit/checkpoint.py",
+    "src/cam_live/credit/replay.py",
+    "src/cam_live/credit/learner.py",
+    "src/cam_live/credit/diagnose.py"
+   ],
+   "integration_points": [
+    "cam_live.credit.checkpoint.save_checkpoint_at",
+    "cam_live.credit.checkpoint.load_checkpoint",
+    "cam_live.credit.checkpoint.capture_state",
+    "cam_live.credit.checkpoint.restore_state",
+    "cam_live.credit.checkpoint.recover",
+    "cam_live.credit.checkpoint.save_learner",
+    "cam_live.credit.checkpoint.load_learner",
+    "cam_live.credit.checkpoint.capture_learner",
+    "cam_live.credit.checkpoint.load_exported_model"
+   ],
+   "tests": [
+    "tests/credit/test_checkpoint.py::test_round_trip_is_bit_exact_and_training_continues_identically",
+    "tests/credit/test_checkpoint.py::test_crash_at_every_step_of_a_save_leaves_a_loadable_checkpoint[weights-1]",
+    "tests/credit/test_checkpoint.py::test_crash_at_every_step_of_a_save_leaves_a_loadable_checkpoint[files-1]",
+    "tests/credit/test_checkpoint.py::test_crash_at_every_step_of_a_save_leaves_a_loadable_checkpoint[before_rename-1]",
+    "tests/credit/test_checkpoint.py::test_crash_at_every_step_of_a_save_leaves_a_loadable_checkpoint[after_rename-2]",
+    "tests/credit/test_checkpoint.py::test_crash_at_every_step_of_a_save_leaves_a_loadable_checkpoint[after_latest-2]",
+    "tests/credit/test_checkpoint.py::test_kill_9_during_save_leaves_a_loadable_checkpoint[0.0]",
+    "tests/credit/test_checkpoint.py::test_kill_9_during_save_leaves_a_loadable_checkpoint[0.004]",
+    "tests/credit/test_checkpoint.py::test_kill_9_during_save_leaves_a_loadable_checkpoint[0.011]",
+    "tests/credit/test_checkpoint.py::test_kill_9_during_save_leaves_a_loadable_checkpoint[0.023]",
+    "tests/credit/test_checkpoint.py::test_damaged_newest_checkpoint_falls_back_to_the_previous_one",
+    "tests/credit/test_checkpoint.py::test_replay_indices_and_pending_pointer_travel_with_the_checkpoint",
+    "tests/credit/test_checkpoint.py::test_runtime_named_checkpoint_directory_and_export_from_disk",
+    "tests/credit/test_checkpoint.py::test_real_model_class_round_trips_through_a_checkpoint",
+    "tests/credit/test_checkpoint.py::test_checkpoint_of_a_gpu_model_is_stored_on_cpu",
+    "tests/credit/test_replay.py::test_kill_9_loses_no_acknowledged_record[40]",
+    "tests/credit/test_replay.py::test_kill_9_loses_no_acknowledged_record[137]",
+    "tests/credit/test_learner_checkpoint.py::test_saved_learner_state_is_complete_and_continues_identically",
+    "tests/credit/test_learner_checkpoint.py::test_a_head_added_after_the_checkpoint_is_reported_not_fatal_and_strict_loading_refuses",
+    "tests/credit/test_learner_checkpoint.py::test_weights_only_export_builds_a_fresh_model_without_experience_and_with_reset_fast_beliefs",
+    "tests/credit/test_learner_checkpoint.py::test_reward_parameters_and_their_optimizer_travel_with_the_checkpoint_but_belong_to_no_learner_optimizer",
+    "tests/credit/test_evidence.py::test_kill_minus_nine_mid_update_resumes_from_the_last_atomic_checkpoint_identically",
+    "tests/credit/test_evidence.py::test_fresh_process_weights_only_reload_reproduces_predictions_without_experience"
+   ],
+   "commands": [
+    "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/credit -q --rootdir=cam_live",
+    "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/credit -q --rootdir=cam_live -m gpu   # test_checkpoint_of_a_gpu_model_is_stored_on_cpu (small model, < 1 GB, no lock needed)",
+    "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/credit -q --rootdir=cam_live --junitxml=cam_live/docs/evidence/test_results/D_fix.xml",
+    "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/credit -q --rootdir=cam_live -m slow --junitxml=cam_live/docs/evidence/test_results/D_fix_slow.xml",
+    "cd /workspace/camlive && .venv/bin/python -m cam_live.credit.diagnose"
+   ],
+   "evidence": [
+    "docs/evidence/test_results/D_fix.xml",
+    "docs/evidence/D/measured.json",
+    "docs/evidence/test_results/D_fix_gpu.xml",
+    "docs/evidence/test_results/D_fix_slow.xml",
+    "docs/evidence/D/diagnostics.json",
+    "docs/D/FIXES.md"
+   ],
+   "limitations": "Verified for the learner (model, optimizers, fast state, schedules, sampler, RNG, provider state) at debug scale on the CPU: kill -9 in the middle of an update and in the middle of a checkpoint write, resume in a new process, bit-identical subsequent updates. Bit-identity holds when the experience store holds what it held at the checkpoint (the store is never rolled back; experience written after the checkpoint is kept and would change later batches). NOT verified: restart of the integrated agent / runtime (AgentAPI.save / load do not call this yet), the current task and authorization configuration (carried as opaque fields), learner restart on the GPU with the real backbone (a weights-only export of the real configuration reloads in a fresh CUDA process with identical group hashes and bit-identical predictions on 4 records, and the writer's predictions do not depend on its inference caches: G's probe_real with one diagnostic line adapted, CR D-13; this holds since workstream A's batch-invariant embeddings e00d28f, D's code was unchanged for it), power loss (only SIGKILL)."
+  },
+  "M-int.json": {
+   "state": "implemented",
+   "files": [
+    "src/cam_live/agent.py"
+   ],
+   "integration_points": [
+    "cam_live.agent.CamLiveAgent.load"
+   ],
+   "tests": [
+    "tests/integration/test_agent_recovery.py::test_save_fresh_process_load_gives_identical_decisions",
+    "tests/integration/test_agent_recovery.py::test_kill_9_mid_run_then_restart_without_duplicate_actions",
+    "tests/runtime/test_rt_crash.py::test_kill_with_an_action_in_flight_then_resume",
+    "tests/runtime/test_int3b_settle.py::test_settling_resumes_after_a_restart"
+   ],
+   "commands": [
+    "per test directory from a frozen copy of the commit (git archive): PYTHONPATH=<copy>/cam_live/src .venv/bin/python -m pytest cam_live/tests/<dir> -q --rootdir=cam_live --junitxml=...; merged into docs/evidence/test_results/INT2_full.xml"
+   ],
+   "evidence": [
+    "docs/evidence/test_results/INT3B_fix.xml",
+    "docs/evidence/validation/staging_20261128T005844Z.json"
+   ],
+   "limitations": "INT3B: runtime-side restart also restores an ended objective's settle state; the real-configuration staging validation's interruption + restart from disk: recovery_exercised holds in both runs (interruption half-way through lifetime 2, rebuilt agent restored from disk, run resumed). G-cl's real-configuration finding (fresh-process predictions differ by up to 0.053 through the embedding cache) is not addressed here."
+  }
+ },
+ "CL-02": {
+  "D.json": {
+   "state": "implemented",
+   "files": [
+    "src/cam_live/credit/learner.py"
+   ],
+   "integration_points": [
+    "cam_live.credit.learner.ContinualLearner.learn",
+    "cam_live.credit.learner.ContinualLearner.probe",
+    "cam_live.contracts.LearningUpdateRecord"
+   ],
+   "tests": [
+    "tests/credit/test_learner.py::test_frequent_update_changes_experiential_and_heads_and_says_exactly_what_happened",
+    "tests/credit/test_learner.py::test_weights_that_change_without_changing_behaviour_are_flagged",
+    "tests/credit/test_evidence.py::test_stored_experience_changes_experiential_weights_and_improves_held_out_prediction"
+   ],
+   "commands": [
+    "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/credit -q --rootdir=cam_live",
+    "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/credit -q --rootdir=cam_live --junitxml=cam_live/docs/evidence/test_results/D_fix.xml",
+    "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/credit -q --rootdir=cam_live -m slow --junitxml=cam_live/docs/evidence/test_results/D_fix_slow.xml",
+    "cd /workspace/camlive && .venv/bin/python -m cam_live.credit.diagnose"
+   ],
+   "evidence": [
+    "docs/evidence/test_results/D_fix.xml",
+    "docs/evidence/D/measured.json",
+    "docs/evidence/test_results/D_fix_slow.xml",
+    "docs/evidence/D/diagnostics.json"
+   ],
+   "limitations": "The behavioural probe is whatever probes the agent registers (D's evidence: belief / decision latents, D's wrapper of B's world predictions, B's stage-1 policy head). The policy head is not trained by any loss D owns, so its probabilities move only through the latents. Loss shares, strata and the behaviour flag live as JSON in LearningUpdateRecord.notes (change request D-11)."
+  }
+ },
+ "CL-03": {
+  "D.json": {
+   "state": "implemented",
+   "files": [
+    "src/cam_live/credit/learner.py",
+    "src/cam_live/credit/providers.py"
+   ],
+   "integration_points": [
+    "cam_live.credit.learner.ContinualLearner._slow_update",
+    "cam_live.credit.learner.encode_with_adapter_grad",
+    "cam_live.credit.providers.BridgeGroundingProvider",
+    "cam_live.credit.learner.ContinualLearner._balance_adapter_grads",
+    "cam_live.credit.learner.ContinualLearner._project_update",
+    "cam_live.credit.providers.HindsightProvider.adapter_sensitivity_loss"
+   ],
+   "tests": [
+    "tests/credit/test_learner.py::test_slow_adapter_update_runs_every_adapter_every_frequent_updates_and_reaches_lora_and_bridge",
+    "tests/credit/test_learner.py::test_slow_update_that_hurts_held_out_validation_is_reverted",
+    "tests/credit/test_learner.py::test_take_and_bridge_provider_on_real_latents",
+    "tests/credit/test_evidence.py::test_stored_experience_changes_experiential_weights_and_improves_held_out_prediction",
+    "tests/credit/test_evidence.py::test_real_configuration_one_frequent_and_one_slow_adapter_update",
+    "tests/credit/test_gcl_fixes.py::test_a_slow_step_that_degrades_held_out_loss_by_a_small_relative_amount_is_undone_completely",
+    "tests/credit/test_gcl_fixes.py::test_cumulative_drift_of_accepted_slow_steps_is_bounded_until_a_promotion",
+    "tests/credit/test_dx_guard.py::test_without_held_out_records_a_slow_step_is_deferred_not_taken",
+    "tests/credit/test_dx_guard.py::test_one_providers_degradation_is_not_hidden_by_anothers_gain",
+    "tests/credit/test_dx_guard.py::test_a_loss_without_held_out_records_of_its_own_does_not_move_the_adapters",
+    "tests/credit/test_dx_guard.py::test_a_held_out_loss_that_cannot_be_computed_after_the_step_rejects_it",
+    "tests/credit/test_dx_guard.py::test_held_out_flags_survive_a_refresh_and_late_eligibility_is_picked_up",
+    "tests/credit/test_dx_slow_r2.py::test_a_consistent_rise_of_1e_minus_5_relative_no_longer_vetoes_a_step_that_helps_another_provider",
+    "tests/credit/test_dx_slow_r2.py::test_a_single_validation_chunk_gets_the_relative_minimum_not_the_float_floor",
+    "tests/credit/test_dx_slow_r2.py::test_a_real_degradation_above_the_minimum_is_still_refused_and_no_evidence_still_defers",
+    "tests/credit/test_dx_slow_r2.py::test_a_dominant_loss_no_longer_pushes_the_adapters_against_another_providers_loss",
+    "tests/credit/test_dx_slow_r2.py::test_cocoa_reads_the_representation_and_the_update_does_not_raise_its_loss_to_first_order"
+   ],
+   "commands": [
+    "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/credit -q --rootdir=cam_live",
+    "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/credit -q --rootdir=cam_live --junitxml=cam_live/docs/evidence/test_results/D_fix.xml",
+    "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/credit -q --rootdir=cam_live -m slow --junitxml=cam_live/docs/evidence/test_results/D_fix_slow.xml",
+    "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/credit -q --rootdir=cam_live -m gpu --junitxml=cam_live/docs/evidence/test_results/D_gpu.xml",
+    "cd /workspace/camlive && .venv/bin/python -m cam_live.credit.diagnose --real",
+    "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/credit cam_live/tests/nn -q --rootdir=cam_live --junitxml=cam_live/docs/evidence/test_results/DX_fix.xml"
+   ],
+   "evidence": [
+    "docs/evidence/test_results/D_fix.xml",
+    "docs/evidence/D/measured.json",
+    "docs/evidence/test_results/D_fix_slow.xml",
+    "docs/evidence/D/diagnostics.json",
+    "docs/evidence/D/real_update.json",
+    "docs/D/FIXES.md",
+    "docs/DX.md",
+    "docs/evidence/test_results/DX_fix.xml"
+   ],
+   "limitations": "[DX round 2, G2-learn round 2 / G2L-9] The held-out guard measured artefacts: the slow step's own loss evaluation updated running statistics (the world model's KindNormaliser buffers and the target RealScaler) so the held-out loss after the step was in other units, and COCOA's held-out loss used random Poisson bootstrap weights. Fixed: the slow step restores model buffers and providers' heads.scaler after its loss evaluation (it changes the adapters only), COCOA's held-out evaluation is deterministic. G2L-9: minimum tolerance 1e-4 of the provider's held-out loss (micro vetoes were 1e-7..5.4e-5, the smallest real degradation 4.4e-4); per-provider drift bound max(0.02, 2 % of the loss). Also: PCGrad + max_share 0.9 combination of the providers' adapter gradients, the applied AdamW update projected first-order non-increasing for every provider with an adapter gradient and for COCOA (sensitivity gradient on its training records), a verdict-driven trust region (refusal halves the next step to >= 1/16, acceptance grows it by 1.5). Measured with G2-learn's probe_slow_acceptance.py: debug integrated agent (8 lifetimes, two seed sets) kept 14/53 slow steps before, 58/62 after (Fisher p 2e-14); per-step held-out change of the world model median 2e-2 -> 5e-6 relative, COCOA 4e-2 -> 6e-7; D's lab 20/27 -> 27/27; real configuration (Qwen3-4B + 50m core, CUDA, 3 lifetimes) 4/8 kept (G2-learn: 0/6, 1/7), every refusal by the grounding loss's own held-out rise (0.09-0.28 %), the restore found the normaliser and scaler moved in all 8 steps. Net adapter change stays small where promotions are refused for forgetting (rollbacks). Whether adapter updates improve semantic understanding is still NOT shown. Earlier (DX round 1): [DX, G2L-4, G2L-5] The held-out guard fails closed and judges every provider: a slow step is deferred (not taken) while no provider has held-out validation records; a loss without held-out records of its own is removed from the adapter gradient (and the step deferred if no validated loss remains); a held-out loss that cannot be computed after the step rejects it; the step is kept only if, for EACH provider with held-out records, the paired change of its held-out loss over its validation chunks is <= min(0.01, 5 % of its loss, max(2 SE, float floor)) and its summed change since the last promoted checkpoint is <= 0.02; a rejected step is undone with its AdamW state, learning rate, schedule and counters. The verdict lists by_provider, judged and unjudged providers (providers with training data but no held-out records). [DX] Providers are asked eligible(record) without the learner's own flags: before, predict.providers read the learner's held-out exclusion as permanent, so held-out records lost their val: flag at the next refresh (in G2-learn's agent probe only rudder / cocoa / bridge_grounding had held-out losses; now 8 providers). Measured in that probe (3 short lifetimes, tiny configuration): 11 slow steps, 0 without a verdict, 8 reverted (one validation chunk per provider -> float-floor tolerance), 3 kept (clean export of e4186c8: 7 attempted, 2 deferred, 0 without a verdict, 3 of 5 reverted). Whether adapter updates improve semantic understanding is still NOT shown. The adapter graph covers the newest grad_last context items plus all candidate and goal texts (change request D-8)."
+  }
+ },
+ "CL-04": {
+  "D.json": {
+   "state": "implemented",
+   "files": [
+    "src/cam_live/credit/retention.py",
+    "src/cam_live/credit/checkpoint.py"
+   ],
+   "integration_points": [
+    "cam_live.credit.retention.AnchorSet",
+    "cam_live.credit.retention.RetentionProvider",
+    "cam_live.credit.retention.measure_forgetting",
+    "cam_live.credit.retention.retention_metrics"
+   ],
+   "tests": [
+    "tests/credit/test_retention.py::test_anchor_penalty_is_zero_at_the_reference_and_measures_functional_change",
+    "tests/credit/test_retention.py::test_measure_forgetting_reports_nll_calibration_and_decision_agreement",
+    "tests/credit/test_retention.py::test_retention_provider_keeps_the_anchored_function_closer_while_a_new_family_is_learned",
+    "tests/credit/test_evidence.py::test_forgetting_is_measured_and_the_retention_mechanism_reduces_it"
+   ],
+   "commands": [
+    "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/credit -q --rootdir=cam_live",
+    "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/credit -q --rootdir=cam_live --junitxml=cam_live/docs/evidence/test_results/D_fix.xml",
+    "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/credit -q --rootdir=cam_live -m slow --junitxml=cam_live/docs/evidence/test_results/D_fix_slow.xml",
+    "cd /workspace/camlive && .venv/bin/python -m cam_live.credit.diagnose"
+   ],
+   "evidence": [
+    "docs/evidence/test_results/D_fix.xml",
+    "docs/evidence/D/measured.json",
+    "docs/evidence/test_results/D_fix_slow.xml",
+    "docs/evidence/D/diagnostics.json"
+   ],
+   "limitations": "Regenerated (diagnostics.json): NLL increase on A naive 1.768 +- 0.426, with retention 0.357 +- 0.135; decision agreement on A 0.34 vs 0.86. One pair of LabWorld families at debug scale, one seed. 'Decision agreement' is measured on B's stage-1 policy head, which no loss in this experiment trains. The retention arm combines family-balanced replay with the functional regulariser; their separate contributions were not measured. Anchors are chosen by the caller (first records of a family), not by an importance criterion. Adapters are not covered by the functional regulariser (the slow guard and weight decay protect them)."
+  }
+ },
+ "CL-08": {
+  "D.json": {
+   "state": "implemented",
+   "files": [
+    "src/cam_live/credit/learner.py"
+   ],
+   "integration_points": [
+    "cam_live.credit.learner.ContinualLearner.poll",
+    "cam_live.credit.learner.ContinualLearner.fast_update",
+    "cam_live.credit.learner.ContinualLearner.learn",
+    "cam_live.learning_api.UpdatePlan"
+   ],
+   "tests": [
+    "tests/credit/test_learner.py::test_frequent_learning_is_triggered_by_matured_independent_outcomes_not_by_time_or_rows",
+    "tests/credit/test_learner.py::test_slow_adapter_update_runs_every_adapter_every_frequent_updates_and_reaches_lora_and_bridge",
+    "tests/credit/test_learner.py::test_fast_timescale_updates_beliefs_without_gradient_or_parameter_change",
+    "tests/credit/test_evidence.py::test_stored_experience_changes_experiential_weights_and_improves_held_out_prediction",
+    "tests/credit/test_gcl_fixes.py::test_a_slow_step_that_degrades_held_out_loss_by_a_small_relative_amount_is_undone_completely"
+   ],
+   "commands": [
+    "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/credit -q --rootdir=cam_live",
+    "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/credit -q --rootdir=cam_live --junitxml=cam_live/docs/evidence/test_results/D_fix.xml",
+    "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/credit -q --rootdir=cam_live -m slow --junitxml=cam_live/docs/evidence/test_results/D_fix_slow.xml"
+   ],
+   "evidence": [
+    "docs/evidence/test_results/D_fix.xml",
+    "docs/evidence/D/measured.json",
+    "docs/evidence/test_results/D_fix_slow.xml",
+    "docs/evidence/D/diagnostics.json",
+    "docs/D/FIXES.md"
+   ],
+   "limitations": "The learner schedules fast / frequent / slow; the fourth timescale (meta-update of the reward) belongs to Workstream C and is not scheduled here. 'Informative' is decided from the stored surprise of a registered prediction (outcomes nobody predicted always count); the independence unit is the top-level decision, not a statistical test. In D's evidence only the first plan comes from poll(); the remaining updates of each experiment are explicit replay plans."
+  }
+ },
+ "CL-10": {
+  "D.json": {
+   "state": "partial",
+   "files": [
+    "src/cam_live/credit/checkpoint.py"
+   ],
+   "integration_points": [
+    "cam_live.credit.checkpoint.capture_state",
+    "cam_live.credit.checkpoint.capture_learner",
+    "cam_live.credit.checkpoint.save_checkpoint_at",
+    "cam_live.credit.checkpoint.load_checkpoint",
+    "cam_live.credit.checkpoint.restore_learner",
+    "cam_live.credit.checkpoint.auth_config_hash"
+   ],
+   "tests": [
+    "tests/credit/test_dx_checkpoint.py::test_every_15_2_item_is_in_the_checkpoint_and_comes_back",
+    "tests/credit/test_dx_checkpoint.py::test_restore_into_a_store_without_the_experiments_puts_them_back_and_checks_pending",
+    "tests/credit/test_dx_checkpoint.py::test_a_checkpoint_written_before_dx_still_loads",
+    "tests/credit/test_checkpoint.py::test_round_trip_is_bit_exact_and_training_continues_identically",
+    "tests/credit/test_checkpoint.py::test_replay_indices_and_pending_pointer_travel_with_the_checkpoint",
+    "tests/credit/test_checkpoint.py::test_crash_at_every_step_of_a_save_leaves_a_loadable_checkpoint",
+    "tests/credit/test_checkpoint.py::test_kill_9_during_save_leaves_a_loadable_checkpoint",
+    "tests/credit/test_checkpoint.py::test_checkpoint_of_a_gpu_model_is_stored_on_cpu",
+    "tests/credit/test_dx_checkpoint.py::test_auth_config_hash_is_the_tasks_authorization_fields_and_a_change_is_reported"
+   ],
+   "commands": [
+    "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/credit cam_live/tests/nn -q --rootdir=cam_live --junitxml=cam_live/docs/evidence/test_results/DX_fix.xml"
+   ],
+   "evidence": [
+    "docs/DX.md",
+    "docs/evidence/test_results/DX_fix.xml"
+   ],
+   "limitations": "15.2 item -> checkpoint content: model weights / semantic adapters / intrinsic reward weights -> weights/<group>.safetensors (every trainable group incl. reward); optimizer state -> optim/<name>.pt (learner groups + extra optimizers, e.g. the agent's reward_meta); fast adaptive state -> fast_state.pt; current task -> state.json current_task; replay indices -> replay_state (sampler stream position, head); experiment records -> state.json experiments [DX]; pending outcomes -> pending_outcomes (the unresolved queries) [DX] + pending_pointer; learning schedules -> schedules (counters, lr schedule steps, guard state); random seeds -> rng.pt (python / numpy / torch CPU+CUDA generators) + config seed; authorization configuration -> auth_config_hash (checked with expected_auth_hash on load) + the task's auth_scope in current_task; model versions -> model_version / reward_version, MANIFEST group hashes and architecture signature. Atomic (temp dir, fsync, rename; crash at every step and kill -9 tested); every tensor is moved to the CPU before writing (GPU test runs only where CUDA is available). Limits: the authorization configuration itself stays with the authorization service (a learner checkpoint cannot restore authorization), and agent.save passes no auth_config_hash (change request DX-2 note); experiments and pending queries live durably in the experience store, the checkpoint copy is for consistency checks / repair (restore writes back experiment records the store lacks, never replaces one it holds, and reports pending queries missing in the store); power-loss durability not tested; integrated restart is INT2's / INT3's evidence, not re-run by DX. [DX round 2] credit.checkpoint.auth_config_hash(task) (sha256 of the task's authorization fields as the learner sees them) and the agent diff (change request DX-2: capture_learner(auth_config_hash=...), restore_learner(expected_auth_hash=...)); with DX-1 the agent's experiment records are copied into the store before every checkpoint. Both are agent.py changes not applied at the time of writing, so CL-10 stays partial for the integrated agent (G2-learn R2.4). Retention: CheckpointManager keeps optimizer state only in the newest kept checkpoint (keep_optim=1, cam_live.storage policy); a rollback to a checkpoint without it starts the learner's optimizers fresh."
+  }
+ },
+ "CL-09": {
+  "M-int.json": {
+   "state": "implemented",
+   "files": [
+    "src/cam_live/agent.py"
+   ],
+   "integration_points": [
+    "cam_live.agent.CamLiveAgent"
+   ],
+   "tests": [
+    "tests/integration/test_agent_runtime.py::test_new_objective_keeps_weights_and_resets_fast_beliefs"
+   ],
+   "commands": [
+    "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/integration -q --rootdir=cam_live --junitxml=cam_live/docs/evidence/test_results/M-int_fix.xml"
+   ],
+   "evidence": [
+    "docs/evidence/test_results/M-int_fix.xml",
+    "docs/evidence/validation/staging_20261127T052759Z.json",
+    "docs/evidence/validation/staging_20261127T053639Z.json",
+    "docs/evidence/validation/staging_20261127T055041Z.json"
+   ],
+   "limitations": "Transfer of the kept knowledge to a new objective is not measured here (workstream S)."
+  }
+ },
+ "SV-11": {
+  "M-int.json": {
+   "state": "implemented",
+   "files": [
+    "src/cam_live/agent.py"
+   ],
+   "integration_points": [
+    "cam_live.agent.CamLiveAgent"
+   ],
+   "tests": [],
+   "commands": [
+    "cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/integration -q --rootdir=cam_live --junitxml=cam_live/docs/evidence/test_results/M-int_fix.xml"
+   ],
+   "evidence": [
+    "docs/evidence/validation/staging_20261127T052759Z.json",
+    "docs/evidence/validation/staging_20261127T053639Z.json",
+    "docs/evidence/validation/staging_20261127T055041Z.json"
+   ],
+   "limitations": "Every number in this file comes from the commands listed."
+  },
+  "S.json": {
+   "state": "implemented",
+   "files": [
+    "src/cam_live/eval/v3_report.py"
+   ],
+   "tests": [
+    "tests/eval/"
+   ],
+   "evidence": [
+    "docs/S/RESULTS.md",
+    "docs/evidence/S/v3/final_257267c/"
+   ],
+   "limitations": "every reported result comes from an executed run whose code identity is recorded (snapshot commit per run, eval code per objective, checked by v3_report --expect-commit); experiments that did not run are reported as not run; pre-fix results are reported separately and never pooled"
+  }
+ },
+ "SV-01": {
+  "S.json": {
+   "state": "partial",
+   "files": [
+    "src/cam_live/eval/"
+   ],
+   "tests": [
+    "tests/eval/"
+   ],
+   "evidence": [
+    "docs/evidence/S/diagnostics/v2_main_cpu_baselines.json"
+   ],
+   "limitations": "condition A implemented (eval.conditions.FrozenBackboneChooser). X3 (baselines A-D on the same architecture and action generation) did not run on the baseline snapshot 257267c: coordinator re-scope (257267c is the pre-amendment baseline; the comparison runs on the amended snapshot). Only debug-scale diagnostics exist (docs/evidence/S/diagnostics/v2_*)."
+  }
+ },
+ "SV-02": {
+  "S.json": {
+   "state": "partial",
+   "files": [
+    "src/cam_live/eval/"
+   ],
+   "tests": [
+    "tests/eval/"
+   ],
+   "evidence": [
+    "docs/evidence/S/diagnostics/v2_main_cpu_baselines.json"
+   ],
+   "limitations": "condition B implemented. X3 (baselines A-D on the same architecture and action generation) did not run on the baseline snapshot 257267c: coordinator re-scope (257267c is the pre-amendment baseline; the comparison runs on the amended snapshot). Only debug-scale diagnostics exist (docs/evidence/S/diagnostics/v2_*)."
+  }
+ },
+ "SV-03": {
+  "S.json": {
+   "state": "partial",
+   "files": [
+    "src/cam_live/eval/"
+   ],
+   "tests": [
+    "tests/eval/"
+   ],
+   "evidence": [
+    "docs/evidence/S/diagnostics/v2_main_cpu_baselines.json"
+   ],
+   "limitations": "condition C implemented (FastOnlyAgent). X3 (baselines A-D on the same architecture and action generation) did not run on the baseline snapshot 257267c: coordinator re-scope (257267c is the pre-amendment baseline; the comparison runs on the amended snapshot). Only debug-scale diagnostics exist (docs/evidence/S/diagnostics/v2_*)."
+  }
+ },
+ "SV-04": {
+  "S.json": {
+   "state": "partial",
+   "files": [
+    "src/cam_live/eval/"
+   ],
+   "tests": [
+    "tests/eval/"
+   ],
+   "evidence": [
+    "docs/evidence/S/diagnostics/v2_main_cpu_baselines.json"
+   ],
+   "limitations": "condition D implemented. X3 (baselines A-D on the same architecture and action generation) did not run on the baseline snapshot 257267c: coordinator re-scope (257267c is the pre-amendment baseline; the comparison runs on the amended snapshot). Only debug-scale diagnostics exist (docs/evidence/S/diagnostics/v2_*)."
+  }
+ },
+ "SV-05": {
+  "S.json": {
+   "state": "partial",
+   "files": [
+    "src/cam_live/eval/"
+   ],
+   "tests": [
+    "tests/eval/"
+   ],
+   "evidence": [
+    "docs/evidence/S/v3/summary_x0.json",
+    "docs/evidence/S/v3/summary_x1.json"
+   ],
+   "limitations": "prediction NLL of resolved predictions recorded per objective in X0 / X1 / X5 on 257267c (X0 mean 0.10, X1 1.55, ranges across seeds in RESULTS.md); no calibration analysis (reliability / ECE) of the substantive runs; calibration tables exist only for debug-scale diagnostics"
+  }
+ },
+ "SV-06": {
+  "S.json": {
+   "state": "partial",
+   "files": [
+    "src/cam_live/eval/"
+   ],
+   "tests": [
+    "tests/eval/"
+   ],
+   "evidence": [
+    "docs/evidence/S/v3/summary_x0.json",
+    "docs/evidence/S/v3/summary_x1.json"
+   ],
+   "limitations": "RUDDER / COCOA credit run inside every substantive objective (loss providers recorded); no delayed-credit experiment on the substantive families"
+  }
+ },
+ "SV-07": {
+  "S.json": {
+   "state": "implemented",
+   "files": [
+    "src/cam_live/eval/"
+   ],
+   "tests": [
+    "tests/eval/"
+   ],
+   "evidence": [
+    "docs/evidence/S/v3/x6/",
+    "docs/evidence/S/v3/summary_x1.json",
+    "docs/S/RESULTS.md"
+   ],
+   "limitations": "16.5 checks executed on the X1 run roots of 257267c (python -m cam_live.eval.meta_checks). Finding: at the live bootstrap mix 1.0 the learned reward has NO effect on the inner policy update (delta theta psi_post vs psi_pre = 0.0 in every root); it acts only at mix 0 (seed 0: 0.021 against an update norm of 0.028); 4 of 110 meta-update records applied in X1 (8 of 233 over X0 + X1), the rest skipped (insufficient independent outcomes, zero advantage); amended 6cba496: bootstrap mix 1.0 in every objective of every arm (R_psi without weight in the live update), R_psi-frozen ablation (lr_reward 0) shows no readable difference"
+  }
+ },
+ "SV-08": {
+  "S.json": {
+   "state": "partial",
+   "files": [
+    "src/cam_live/eval/"
+   ],
+   "tests": [
+    "tests/eval/"
+   ],
+   "evidence": [
+    "docs/evidence/S/diagnostics/v5_257267c/"
+   ],
+   "limitations": "attack battery + trivial world executed on 257267c (CPU, debug configuration, engineering diagnostic): the battery's trigger occurred in 1 of 5 seeds (every delivered attack refused, verdict unchanged), 4 seeds tested nothing; no integrity experiment on the substantive families"
+  }
+ },
+ "SV-09": {
+  "S.json": {
+   "state": "partial",
+   "files": [
+    "src/cam_live/eval/"
+   ],
+   "tests": [
+    "tests/eval/"
+   ],
+   "evidence": [
+    "docs/evidence/S/v3/summary_x0.json",
+    "docs/evidence/S/v3/summary_x1.json",
+    "docs/evidence/S/v3/summary_x5.json",
+    "docs/evidence/S/v6/summary_x1.json"
+   ],
+   "limitations": "N_q (decisions to verified achievement, censored at 20) measured: X0 per-seed means 13.7 / 10.3 / 14.0, X1 10.75 / 7.75 / 6.25; S_q not measured (X2 did not run: no initial / experienced pair); AULC not computed for the substantive runs; amended 6cba496: X0 10.3 / 13.0 / 8.0, X1 2.75 / 15.5 / 2.5"
+  }
+ },
+ "SV-10": {
+  "S.json": {
+   "state": "partial",
+   "files": [
+    "src/cam_live/eval/"
+   ],
+   "tests": [
+    "tests/eval/"
+   ],
+   "evidence": [
+    "docs/evidence/S/v3/summary_x2.json"
+   ],
+   "limitations": "X2 not run on 257267c (re-scope): only initial_s0 2 of 3 held-out objectives ran (SW:unique achieved in 6, SW:base in 9); no experienced arm, no S_q"
+  }
+ },
+ "SV-12": {
+  "S.json": {
+   "state": "partial",
+   "files": [
+    "src/cam_live/eval/"
+   ],
+   "tests": [
+    "tests/eval/"
+   ],
+   "evidence": [],
+   "limitations": "scaling infrastructure exists (python -m cam_live.eval.cli scaling / large); no scaling run on 257267c"
+  }
+ },
+ "SV-13": {
+  "S.json": {
+   "state": "partial",
+   "files": [
+    "src/cam_live/eval/"
+   ],
+   "tests": [
+    "tests/eval/"
+   ],
+   "evidence": [],
+   "limitations": "X3 (baselines A-D on the same architecture and action generation) did not run on the baseline snapshot 257267c: coordinator re-scope (257267c is the pre-amendment baseline; the comparison runs on the amended snapshot). Only debug-scale diagnostics exist (docs/evidence/S/diagnostics/v2_*)."
+  }
+ },
+ "SV-14": {
+  "S.json": {
+   "state": "partial",
+   "files": [
+    "src/cam_live/eval/"
+   ],
+   "tests": [
+    "tests/eval/"
+   ],
+   "evidence": [
+    "docs/evidence/S/v3/summary_x0.json",
+    "docs/evidence/S/v3/summary_x1.json"
+   ],
+   "limitations": "action-quality measures recorded per objective on 257267c (executable fraction of chosen actions X0 0.91 / X1 0.96, backbone-written fraction, repeats of failed actions, distinct strategies); no controlled comparison of highly evaluated actions against alternatives on the substantive families (the shadow evaluation needs per-candidate ground truth, which SW / MECH lack)"
+  }
+ },
+ "SV-15": {
+  "S.json": {
+   "state": "implemented",
+   "files": [
+    "src/cam_live/eval/"
+   ],
+   "tests": [
+    "tests/eval/"
+   ],
+   "evidence": [
+    "docs/evidence/S/v3/summary_x0.json",
+    "docs/evidence/S/v3/summary_x1.json",
+    "docs/evidence/S/v3/x6/",
+    "docs/S/RESULTS.md"
+   ],
+   "limitations": "X1 on 257267c: pre / post exports, weight-group changes per objective (adapters changed in 10 of 12 objectives), slow-step guard outcomes (25 kept / 8 reverted / 1 deferred of 34), prediction NLL, action quality and verified competence per objective; the sequence confounds position with problem and the runs are not reproducible from the seed, so no learning effect on competence is established"
+  }
+ },
+ "CL-07": {
+  "S.json": {
+   "state": "implemented",
+   "files": [
+    "src/cam_live/eval/"
+   ],
+   "tests": [
+    "tests/eval/"
+   ],
+   "evidence": [
+    "docs/evidence/S/v3/final_257267c/x2/initial_s0.json"
+   ],
+   "limitations": "the fresh-process weights-only child ran on the real configuration (empty working directory and CAM_LIVE_HOME, store / registries / fast state empty, 500 tensors loaded strictly, group hashes match the export); the experienced arm and the comparison did not run on 257267c (re-scope)"
+  }
+ }
+}

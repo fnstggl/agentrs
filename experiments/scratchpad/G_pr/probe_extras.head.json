@@ -1,0 +1,26 @@
+[
+ {
+  "check": "action quality = q[chosen] - E_pi q, regret = max q - q[chosen]",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "a lucky success of a poor decision: quality < 0, luck > 0, quality + luck = surprise",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "one select(k=5) call never returns more goals than the decision budget (2)",
+  "ok": false,
+  "detail": "returned 5 goals (can_afford checks each candidate alone, nothing is reserved)"
+ },
+ {
+  "check": "repeated selection while earlier goals are pending stays within the decision budget (2)",
+  "ok": false,
+  "detail": "6 goals selected; the budget is charged only in record_result / resolve"
+ },
+ {
+  "info": "contracts.OutcomeObservation",
+  "value": "has no imagined field in this source tree"
+ }
+]

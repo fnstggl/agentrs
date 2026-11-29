@@ -1,0 +1,103 @@
+step 0: fast_online_nll_count=1.377 loss=2.108 transition_nmse=1.868 world_nll_count=1.595
+step 250: fast_online_nll_count=1.051 loss=1.639 transition_nmse=5.171 world_nll_count=1.120
+step 500: fast_online_nll_count=0.506 loss=0.616 transition_nmse=4.823 world_nll_count=0.596
+step 750: fast_online_nll_count=1.114 loss=1.328 transition_nmse=4.554 world_nll_count=1.086
+step 1000: fast_online_nll_count=1.529 loss=2.204 transition_nmse=5.799 world_nll_count=1.623
+step 1250: fast_online_nll_count=0.974 loss=1.536 transition_nmse=8.325 world_nll_count=1.015
+{
+ "1a_world_vs_marginal_same_mechanism": {
+  "after_training": {
+   "2d": {
+    "gain_vs_marginal": {
+     "hi": 0.4474022711469611,
+     "lo": 0.29122108981975536,
+     "mean": 0.3693116804833582,
+     "n": 20.0,
+     "n_rows": 156
+    },
+    "marginal_nll": 1.4609016830631232,
+    "mean_count": 1.2307692307692308,
+    "model_mean_vs_truth_spearman": 0.9313799336323746,
+    "model_nll": 1.0734938020125413,
+    "n_heldout": 156,
+    "oracle_nll": 0.9836079442667945,
+    "train_model_nll": 1.1549932559331257
+   },
+   "6h": {
+    "gain_vs_marginal": {
+     "hi": 0.25170738590665315,
+     "lo": 0.10397546793861051,
+     "mean": 0.17784142692263183,
+     "n": 20.0,
+     "n_rows": 156
+    },
+    "marginal_nll": 0.9612599059732033,
+    "mean_count": 0.5705128205128205,
+    "model_mean_vs_truth_spearman": 0.9333567205230037,
+    "model_nll": 0.7656535158554713,
+    "n_heldout": 156,
+    "oracle_nll": 0.7730284868255958,
+    "train_model_nll": 0.7883554683401693
+   }
+  },
+  "beats_marginal_both_horizons": true,
+  "beats_marginal_mean_both_horizons": true,
+  "before_training": {
+   "2d": {
+    "gain_vs_marginal": {
+     "hi": -0.227422317396825,
+     "lo": -0.6192153963225744,
+     "mean": -0.4233188568596997,
+     "n": 20.0,
+     "n_rows": 156
+    },
+    "marginal_nll": 1.4609016830631232,
+    "mean_count": 1.2307692307692308,
+    "model_mean_vs_truth_spearman": 0.3442149765081833,
+    "model_nll": 1.8613696965651634,
+    "n_heldout": 156,
+    "oracle_nll": 0.9836079442667945,
+    "train_model_nll": 1.8835383480280832
+   },
+   "6h": {
+    "gain_vs_marginal": {
+     "hi": -0.6859228367795432,
+     "lo": -1.0379835852135568,
+     "mean": -0.8619532109965501,
+     "n": 20.0,
+     "n_rows": 156
+    },
+    "marginal_nll": 0.9612599059732033,
+    "mean_count": 0.5705128205128205,
+    "model_mean_vs_truth_spearman": 0.5378124885884499,
+    "model_nll": 1.7954926804090157,
+    "n_heldout": 156,
+    "oracle_nll": 0.7730284868255958,
+    "train_model_nll": 1.7784055471420288
+   }
+  },
+  "final_train_loss": 1.488882139325142,
+  "mechanism_seed": 7,
+  "n_heldout_lifetimes": 20,
+  "n_train_lifetimes": 40,
+  "setting": "same_mechanism",
+  "steps": 1500,
+  "train_seconds": 397.1
+ },
+ "command": "cd /workspace/camlive && PYTHONPATH=cam_live/src .venv/bin/python -m cam_live.predict.diagnose",
+ "provenance": "diagnostic",
+ "quick": false,
+ "scale": "debug (tiny random backbone, 4096 hash buckets; debug core)",
+ "seconds": 402.9,
+ "sizes": {
+  "fam_steps": 1200,
+  "fam_train": 60,
+  "held": 24,
+  "loop": 12,
+  "max_decisions": 30,
+  "n_decisions": 16,
+  "n_test": 20,
+  "n_train": 40,
+  "steps": 1500
+ }
+}

@@ -1,0 +1,51 @@
+[INFO] cam_live source: /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/G_pr/head/cam_live/src
+[PASS] C policy_gradient_inner_loss equals the documented formula (value)  
+[PASS] K=1: my torch.func dJ/dpsi vs central FD on all 73 psi coords  rel_err=3.27e-09 |g|=9.170e-02
+[PASS] K=1 unroll: C engine (importance, enumerated query, logged uniform mu) == my gradient  rel_err=1.29e-15 reason=''
+[PASS] K=1 unroll: C engine objective == exact J(theta_K)  -0.299081091857 vs -0.299081091857
+[PASS] K=1 checkpoint: C engine (importance, enumerated query, logged uniform mu) == my gradient  rel_err=1.14e-15 reason=''
+[PASS] K=1 checkpoint: C engine objective == exact J(theta_K)  -0.299081091857 vs -0.299081091857
+[PASS] K=1: C engine on-policy estimator with pi_K weights == my gradient  rel_err=1.14e-15
+[INFO] K=1 first_order rel_err vs exact: 1.2895933669380237e-15
+[PASS] K=1: reward detached -> meta-gradient exactly 0 (and non-zero otherwise)  |g_det|=0.0
+[PASS] K=1: theta_K detached -> surrogate carries no graph to psi  
+[INFO] K=1 rel_err of a plain v.detach() baseline (C's documented stage-1 bug): 1.2895933669380237e-15
+[PASS] K=1: plain v.detach() baseline is exact at K=1  1.29e-15
+[PASS] K=2: my torch.func dJ/dpsi vs central FD on all 73 psi coords  rel_err=2.61e-09 |g|=1.093e-01
+[PASS] K=2 unroll: C engine (importance, enumerated query, logged uniform mu) == my gradient  rel_err=9.19e-16 reason=''
+[PASS] K=2 unroll: C engine objective == exact J(theta_K)  -0.274331758884 vs -0.274331758884
+[PASS] K=2 checkpoint: C engine (importance, enumerated query, logged uniform mu) == my gradient  rel_err=8.25e-16 reason=''
+[PASS] K=2 checkpoint: C engine objective == exact J(theta_K)  -0.274331758884 vs -0.274331758884
+[PASS] K=2: C engine on-policy estimator with pi_K weights == my gradient  rel_err=4.26e-16
+[INFO] K=2 first_order rel_err vs exact: 0.11016747028953637
+[PASS] K=2: reward detached -> meta-gradient exactly 0 (and non-zero otherwise)  |g_det|=0.0
+[PASS] K=2: theta_K detached -> surrogate carries no graph to psi  
+[INFO] K=2 rel_err of a plain v.detach() baseline (C's documented stage-1 bug): 0.07432571670707055
+[PASS] K=2: plain v.detach() baseline is measurably biased (the guarded path matters)  7.43e-02
+[PASS] K=4: my torch.func dJ/dpsi vs central FD on all 73 psi coords  rel_err=1.39e-09 |g|=2.347e-01
+[PASS] K=4 unroll: C engine (importance, enumerated query, logged uniform mu) == my gradient  rel_err=5.89e-16 reason=''
+[PASS] K=4 unroll: C engine objective == exact J(theta_K)  -0.321189446879 vs -0.321189446879
+[PASS] K=4 checkpoint: C engine (importance, enumerated query, logged uniform mu) == my gradient  rel_err=6.25e-16 reason=''
+[PASS] K=4 checkpoint: C engine objective == exact J(theta_K)  -0.321189446879 vs -0.321189446879
+[PASS] K=4: C engine on-policy estimator with pi_K weights == my gradient  rel_err=4.47e-16
+[INFO] K=4 first_order rel_err vs exact: 0.14775998854549657
+[PASS] K=4: reward detached -> meta-gradient exactly 0 (and non-zero otherwise)  |g_det|=0.0
+[PASS] K=4: theta_K detached -> surrogate carries no graph to psi  
+[INFO] K=4 rel_err of a plain v.detach() baseline (C's documented stage-1 bug): 0.05447871300457134
+[PASS] K=4: plain v.detach() baseline is measurably biased (the guarded path matters)  5.45e-02
+[PASS] K=8: my torch.func dJ/dpsi vs central FD on all 73 psi coords  rel_err=5.39e-10 |g|=5.773e-01
+[PASS] K=8 unroll: C engine (importance, enumerated query, logged uniform mu) == my gradient  rel_err=1.99e-15 reason=''
+[PASS] K=8 unroll: C engine objective == exact J(theta_K)  -0.385377077216 vs -0.385377077216
+[PASS] K=8 checkpoint: C engine (importance, enumerated query, logged uniform mu) == my gradient  rel_err=1.92e-15 reason=''
+[PASS] K=8 checkpoint: C engine objective == exact J(theta_K)  -0.385377077216 vs -0.385377077216
+[PASS] K=8: C engine on-policy estimator with pi_K weights == my gradient  rel_err=2.05e-15
+[INFO] K=8 first_order rel_err vs exact: 0.28726755056394154
+[PASS] K=8: reward detached -> meta-gradient exactly 0 (and non-zero otherwise)  |g_det|=0.0
+[PASS] K=8: theta_K detached -> surrogate carries no graph to psi  
+[INFO] K=8 rel_err of a plain v.detach() baseline (C's documented stage-1 bug): 0.1342482223955041
+[PASS] K=8: plain v.detach() baseline is measurably biased (the guarded path matters)  1.34e-01
+[PASS] score term: E_support[C estimator] == exact gradient of the expected objective (enumerated, K=2)  rel_err=2.18e-15
+[PASS] score term: the test is sensitive (dropping the score term is biased)  rel_err_without=1.29e-01
+[PASS] score term: my enumerated exact gradient vs central FD  rel_err=2.17e-08
+
+40 checks, 0 failed

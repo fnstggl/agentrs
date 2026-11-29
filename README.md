@@ -62,9 +62,12 @@ left out, and why, is listed in `UNBACKED.md`.
 | `cam_live/eu/experienced/ckpt_00000095`, `ckpt_00000096` | Qwen3-4B experienced checkpoints: attempt 4's `ckpt_00000093` + the consequence head trained on 20 stores (95, Discord-experienced, used by LA's Cxr) and + 6 workshop runs (96, workshop-experienced, used by LA's Cwr / Cwr2 / Cwh) | 0.06 GB (shares the rest with `ckpt_00000093`) |
 | `cam_live/cb/bb/OBp_s0/agent/` | CAM on Ornith-1.5-9B, `backbone_prior` arm of the paired OBp / OC run (CB.md §10.10): final learner checkpoint after 5 objectives (`checkpoints/final`) and its learner stores | 0.98 GB |
 | `cam_live/ll/` | LL's complete runs: CPU arms A-E / Ef / Cnl, CPU and full transfer, full-size warm starts (weights, lifetime, superset) with their checkpoints and stores | 0.02 GB |
+| `scratchpad/LA/runs10/Cwh_s0/agent/learner/promoted/ckpt_000007_80e34d06` (added ~19:20 UTC) | LA's arm **Cwh** (world 0, seed 0, 6 objectives x 15 decisions, `calibrated_residual` with interactions): warm-started from EU's workshop-experienced `ckpt_00000096` in weights mode with fresh semantic adapters; its final promoted learner snapshot (weights, optimizer states, aux), the arm's learner stores beside it in `agent/learner/`, its records in `runs10/Cwh_s0/obj*` and `runs10/Cwh_s0.json`. LA's strongest arm of the world-0 block. | 0.72 GB |
 
 **Experiment records** (decisions, predictions, events, learning / meta updates, experience stores, results JSON, logs;
-no checkpoints unless listed above)
+no checkpoints unless listed above). Thirteen experience stores of runs that were stopped early (e.g. `cb/bb/NBN_s0`,
+`cb/bb/RF4N_s0`, LA's `runs7/Cr2na_s1`, `runs6_old`) had rows only in their SQLite write-ahead log; the copies here
+have the log checkpointed into the file (made on a copy; corrected at ~19:20 UTC, the 18:52 commit lacked those rows)
 
 | Path (under `experiments/`) | What |
 |---|---|
@@ -74,6 +77,7 @@ no checkpoints unless listed above)
 | `cam_live/eval/` | the evaluation suites v2-v6: results and per-arm records (OE, PS paired), without code snapshots and checkpoints |
 | `scratchpad/LA/` | LA's workshop runs `runs1`-`runs10` (records, per-arm results JSON, pair checks), chain scripts and logs, smoke results |
 | `scratchpad/{AU,CT,CB,eu,ll}/` | the other workstreams' scratch results and logs (AU's zero-intervention demo records, CT's stores and replay results, CB's diagnostics) |
+| `scratchpad/{G4,G_pr,g_rt,work,realwork,realwork2,briefs,_files}/` (added ~19:20 UTC) | the coordinator's earlier probes and diagnostics (G4 / G_pr gate checks, runtime probes, real-model smoke stores), the workstream briefs, and the scratchpad's loose result files (`_files`: its top-level JSON / logs / scripts) |
 | `IN_EVIDENCE.txt` | 208 result files of these trees (7.7 MB) that are byte-identical to files committed under `cam_live/docs/evidence/` on `feat/cam-live` (checked against the pushed branch): left out here, listed with their sha256 and the evidence path to copy back |
 
 ## Not included, and why

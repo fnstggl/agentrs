@@ -1,0 +1,180 @@
+{
+ "activity": {
+  "detail": "limit max_decisions exhausted",
+  "phase": "finished",
+  "since": 1800529200.0
+ },
+ "actor_id": "",
+ "approvals": {},
+ "awaiting_operator": true,
+ "checkpoints": [
+  {
+   "cycle": 11,
+   "generation": 10,
+   "id": "g-237ef3070208",
+   "path": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/g_rt/p02_after_settling_log1_after_outcome_log1_f7kg36jg/run/checkpoints/ckpt_00000010",
+   "ts": 1800357000.0
+  },
+  {
+   "cycle": 12,
+   "generation": 11,
+   "id": "g-2ba2b40c7fa1",
+   "path": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/g_rt/p02_after_settling_log1_after_outcome_log1_f7kg36jg/run/checkpoints/ckpt_00000011",
+   "ts": 1800529200.0
+  }
+ ],
+ "committed": {
+  "ckpt": {
+   "cycle": 12,
+   "generation": 11,
+   "id": "g-2ba2b40c7fa1",
+   "path": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/g_rt/p02_after_settling_log1_after_outcome_log1_f7kg36jg/run/checkpoints/ckpt_00000011",
+   "ts": 1800529200.0
+  },
+  "counters": {
+   "actions_executed": 6,
+   "compute_s": 0.022306911181658506,
+   "decisions": 9,
+   "external_actions": 6,
+   "failures": 0,
+   "money": 6.8999999999999995,
+   "waits": 3
+  },
+  "generation": 11,
+  "seq": 146,
+  "ts": 1800529200.0
+ },
+ "control_applied": 0,
+ "control_results": {},
+ "counters": {
+  "actions_executed": 6,
+  "compute_s": 0.022306911181658506,
+  "decisions": 9,
+  "external_actions": 6,
+  "failures": 0,
+  "money": 6.8999999999999995,
+  "waits": 3
+ },
+ "cycles": 12,
+ "errors": [],
+ "exports": [],
+ "gpu": null,
+ "iterations": 12,
+ "last_verified": {
+  "at": 1800529200.0,
+  "outcome": {
+   "evaluated_at": 1800529200.0,
+   "evidence_refs": [],
+   "excluded": {},
+   "notes": "labworld ground truth",
+   "objective_id": "obj_crash",
+   "origin": "",
+   "secondary": [
+    {
+     "exposure": 1.0,
+     "kind": "real",
+     "name": "lab.budget.spent",
+     "unit": "",
+     "value": 6.8999999999999995
+    }
+   ],
+   "signature": "8974b61087e2062c1f7db95ae827305d3180cd263d52c51a472d02a90b994d36",
+   "status": "pending",
+   "target": 10000.0,
+   "uncertainty": 0.0,
+   "value": 9.0
+  },
+  "rid": "ev-0000000140"
+ },
+ "lifetime": {
+  "actions_executed": 6,
+  "decisions": 9,
+  "objectives": [
+   {
+    "at": 1800529200.0,
+    "decisions": 9,
+    "objective_id": "obj_crash",
+    "pending_outcomes_carried": 0,
+    "reason": "limit max_decisions exhausted",
+    "status": "exhausted",
+    "verified": 9.0
+   }
+  ]
+ },
+ "limits": {
+  "compute_s": {
+   "limit": 0.0,
+   "used": 0.022306911181658506
+  },
+  "duration_s": {
+   "limit": 1209600.0,
+   "used": 529200.0
+  },
+  "max_decisions": {
+   "limit": 9.0,
+   "used": 9.0
+  },
+  "max_external_actions": {
+   "limit": 0.0,
+   "used": 6.0
+  },
+  "money": {
+   "limit": 1000.0,
+   "used": 6.8999999999999995
+  }
+ },
+ "live": {
+  "generation": 11,
+  "pending": {
+   "items": []
+  }
+ },
+ "next_tasks": [],
+ "obstacles_open": 0,
+ "paused_at": 0.0,
+ "paused_total_s": 0.0,
+ "pid": 1912302,
+ "refused_verified": 0,
+ "run_id": "run",
+ "sealed": "v1:ErC3y8CGclG1s1ojvWX2RyjFkA2EO/sPfrttbEkUr/IAtpmoyVHBTBOC0LFRA7EbyrQ5vfBNyUGWSQQcTU5E7d+J6cVDF9td8GB28J1leT1lnFBBFaof1OgeBF3qu6kRvEVjvR9+EgV6JiFRbqKa0rJee2sPjb8UKzMO+eslkxC00WWXKGItMnVK9/2Hb/+gq78ycYbCVjW/SAXp8LnWWSGov8oQdY6C7sen5cG/EAy1v3EUUyyZPnAHSfHacjz+R/zmhOX/VipH8YEINMFOzhfYu/AXSFtjwamY8Z0E+NGU5ia45vxnrMk6OZ6ptgGMbblwMQgph0BaEJ3Ge1jfCy20DeCzcWV+Z1rUECEwda3JAkoQZR2CHaAzURdCBuXBagE2RgX9Zn4+HWNs9I5Ue2ukbEvNv2JHqARJm4Xq6VwKg2ibXmqgVywyUDztMzQRZEyjNbsViCwN+eQi9MuabrPZqnmwgIccWt3x7UijN7wE4v70K97GQpRNUxO2gjctDtvfHoURLdYrk6sR9q6V4LP53kCsPyRwKeQIp34UnDAvTg98UWOsAu5gLxSGtpxF2V6qQIlBa3TjKPu3t5e4C2Nmh4zzUyy0cTN6kQ+5QaEiKIAotAiIi9G/omLx9JN+CUU2eb2k96yAOteQKon/mqH4ajji+VtFNdoxJI2udlfa8f44rtUWGKZg1bQVht7g6I1oNoz13nIj7YqeS4ZRPuHpLrnkjyRGEWKG35yoJaa2dtye380TGejhC506jLoEDlguSCrmp53k+u6AhBCszbPRaxzgpDIHvh2akrl91aYXfR3Le5hLWJMwhfv3uce9if5l23H0tKp1/OWpXlDhlwS2kGGWJUyIVGJ4gAqs8EROHiRQMeNK7xA8LOv7kj0PT2ZPk1fYckRLtr47AOQhJvkErgKrpx1EnAtO6EfaqcsZaDEWiLfXOkyZsnB6k6+ZsCmwOZpKSv8z4KXwrlz4hK6Xf/xMAtKmopC99vFCr+cypFVNDMQADglCpXw8FzmoB99h4AfJxbpclqvFH6/R3XlzY8FGD8QbBq7A4Frj3AVKloMsJGUKPyYq3JT6666OdWd9/jVK0KnPpN7i4T1FxhbEbVwx5KiPXCwKSUB9BqLL2cG3Ye7WGbVfkrVrDNRforIqpfrRlK2kMoHXY06H3pbPLTA4zSeedlCkcvjbeYyXXnj6bj8d+iUPUjzboL1br/CY1zYW/Xpphp8LygeCtvnnRDol2/FI36z4tZD3uQ2QViVyb04r5PZK3taUY115unEN1IQ0oum4R+u4FVRt0kxPQTl2BFqe/6QRtwbtgSM/VAFi6/z+gCtK6QqTXYbAp8eyAJYOOLbqG2RlFkKI04XXS7mjJAmoZwL8TEtm0wBKUsqnWSqa75apNIgJWnNy9Tnygms9hyHvzKVCEXYKYVwKuuA3I2TOC12wyaencHoradm5CITMO4H4NVnK7TU+19DruxXck+M3zNwNLMiSaGT0Ut/nxnayPqLiSQBnLPfblwfTo8WRk31HXFWt9ESAYIisaFtxaMp7STiewAd98aaWES0viGoOzC5BVs7kcLN7mUEchp8FEfqw25RSkH+jD3Nebj0cZzuX0XX+tDo9mY1SxJ71WM1s/5PMEkOsyk/72jcChxk+2MK3qqfsmnZyv8KpBARuMw5bUJefqs7nIeeCEh00XpViagf6/MuInfpE+vw9l/Stw2DDcHcZZEuhxEtJPK1//+iFTy7Elvo+iJmBrD7cCrc6huUsFyGmSlCEbnJ9z28LKOKbt9uBISnrKaVn7DIvxedvuLUqYtSEjfnOJCXekkA1GsVsPDApY8kiKwutN6WwQk+ud+975H2ga4yMjs6rg0UABAvPqqHMLFHjlv/O2AEU7nhjXcRkWrWkWmsr7Z7NScUp1PBTgLqYGO9fp82EHQ+kOoZBx39WjHRS/kdzKY8CmtCU9M/v/jRsN9Cf0Ug=",
+ "settling": null,
+ "started_at": 1800000000.0,
+ "status": "exhausted",
+ "status_reason": "limit max_decisions exhausted",
+ "storage_guard": {
+  "min_free_gb": 20.0,
+  "warn_free_gb": 50.0
+ },
+ "task": {
+  "data_permissions": {},
+  "family": "lab/base",
+  "interfaces": [
+   "api",
+   "internal"
+  ],
+  "limits": {
+   "compute_s": 0.0,
+   "duration_s": 1209600.0,
+   "max_decisions": 9,
+   "max_external_actions": 0,
+   "money": 1000.0
+  },
+  "measurement": {},
+  "mode": "diagnostic",
+  "objective": "Reach 10000 adopters in the lab world before time runs out.",
+  "objective_id": "obj_crash",
+  "origin": "operator",
+  "resources": {},
+  "secondary_metrics": [],
+  "stop_conditions": [],
+  "success": {
+   "metric": "lab.adopters.total",
+   "target": 10000
+  }
+ },
+ "task_sha256": "d1db21283bf70caeade9d1199850de0057bc579617618fd57ce0544726d47457",
+ "updated_at": 1800529200.0,
+ "version": 2,
+ "waiting": null,
+ "wake": {}
+}

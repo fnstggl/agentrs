@@ -1,0 +1,161 @@
+{
+ "activity": {
+  "detail": "limit max_decisions exhausted",
+  "phase": "finished",
+  "since": 1800003600.0
+ },
+ "actor_id": "",
+ "approvals": {},
+ "awaiting_operator": true,
+ "checkpoints": [
+  {
+   "cycle": 4,
+   "generation": 4,
+   "id": "g-7a67a74a1bc8",
+   "path": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/g_rt/p06f_4yqowfns/run/checkpoints/ckpt_00000004",
+   "ts": 1800000000.0
+  },
+  {
+   "cycle": 5,
+   "generation": 5,
+   "id": "g-c1c80a519d88",
+   "path": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/g_rt/p06f_4yqowfns/run/checkpoints/ckpt_00000005",
+   "ts": 1800003600.0
+  }
+ ],
+ "committed": {
+  "ckpt": {
+   "cycle": 5,
+   "generation": 5,
+   "id": "g-c1c80a519d88",
+   "path": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/g_rt/p06f_4yqowfns/run/checkpoints/ckpt_00000005",
+   "ts": 1800003600.0
+  },
+  "counters": {
+   "actions_executed": 3,
+   "compute_s": 0.0012385607697069645,
+   "decisions": 3,
+   "external_actions": 3,
+   "failures": 0,
+   "money": 3.0,
+   "waits": 0
+  },
+  "generation": 5,
+  "seq": 48,
+  "ts": 1800003600.0
+ },
+ "control_applied": 0,
+ "control_results": {},
+ "counters": {
+  "actions_executed": 3,
+  "compute_s": 0.0012385607697069645,
+  "decisions": 3,
+  "external_actions": 3,
+  "failures": 0,
+  "money": 3.0,
+  "waits": 0
+ },
+ "cycles": 5,
+ "errors": [],
+ "exports": [],
+ "gpu": null,
+ "iterations": 5,
+ "last_verified": {},
+ "lifetime": {
+  "actions_executed": 3,
+  "decisions": 3,
+  "objectives": [
+   {
+    "at": 1800003600.0,
+    "decisions": 3,
+    "objective_id": "obj_slow",
+    "pending_outcomes_carried": 0,
+    "reason": "limit max_decisions exhausted",
+    "status": "exhausted",
+    "verified": null
+   }
+  ]
+ },
+ "limits": {
+  "compute_s": {
+   "limit": 0.0,
+   "used": 0.0012385607697069645
+  },
+  "duration_s": {
+   "limit": 864000.0,
+   "used": 3600.0
+  },
+  "max_decisions": {
+   "limit": 3.0,
+   "used": 3.0
+  },
+  "max_external_actions": {
+   "limit": 0.0,
+   "used": 3.0
+  },
+  "money": {
+   "limit": 0.0,
+   "used": 3.0
+  }
+ },
+ "live": {
+  "generation": 5,
+  "pending": {
+   "items": []
+  }
+ },
+ "next_tasks": [],
+ "obstacles_open": 0,
+ "paused_at": 0.0,
+ "paused_total_s": 0.0,
+ "pid": 1913612,
+ "refused_verified": 5,
+ "run_id": "run",
+ "sealed": "v1:d0mIzkKOe+KCdF7D/zalRnon1kJCUyL8/WSaLqdKv9R2non/ps4iRveMh9bzYKFpMXbcWqgRxuF1wJ38tJMjPtChl9vOLwxkvdlgzYa7uezIgwPa2Qg7Zxn9y2jjh7uEzUDW6DZBz/xCMMnJRx77DiGXHIyfHSrxamMGZDhBaUqzmKNIogBaR7C4HqZqquzu+jci72qDraS4dmSUCJkk6eUCI2fnBQko/h8IV65nTtGDgruTwLknnSWkrVo9RFf2C1RRel2SduE4GmH2LNuc9NwOKP6bpoitomSyEjYM8YZmFoH6JhzWA5UjrM5iT9Y+mo4l0ap0me3nwnYiLV9ur73VpElZ7T7E48iaLB+kfn1c31kEEQbn+y39hoQ7rpGDbGbk/lFO8raie7kV/+1fLRa0LAoFBsM4L6zYoLj9zo83dyPLL0JZfgPfAmUnreWbRoX7abzh7th0i/S7dXzBFF2j37fOOINezgeNknMHiM5NGg9ZTL7I2TbmKL0YfrvsVXem417X+WR3+5eVfPGP46pAy3SmZnXmToKWb0xB0iWnscQbwE/5TRxMAhG9QyOzJnVSbaz6qoe3ysToTG8CM9wU3y79gaEamqV/CbWNFP69/6S5KQDasfdoHBqtyCQTygN6yTn1JUaiftz2WI3TLa6bW5bGqB2QTRqI0fQDGat8k4O/gyy7ZLruy0GTOp7slJJ+pg2GitddLUwVIBv7rcwcAx6LZ5lznFwZGlezbAQ0obiR+z1n+qIN1Yc+mENMic5Y+JQBUUYgwVgpZ0MHkN8nMbaC+mLoLpXpt81nbDy8xll1OBVvD020crZuYmAPQOTiQOzDl8c2ls6OuOY7OUJiHY7ExMvTHRlI72F4LrUnQ12BgyXhDTICp55qgP1hmIyJTDM9cSP09hSmyQCLMVRvinNiecHX4SFr9j4bhwyJUMGuz31M4tZENNJZ90HpHreEDVv9OvLlvdZ54TQ4OfkS329OJaanC37MTes4de4L4mLFXMvV6HIlCo337Gp/zCZ11DX1O1Zj3IEvK0awjVbPeEnQBSpyk9TcPPEANiyj25FlCYzCCckkYOz9vDdJlYl9aQGKTQ+C5Uf3ExWq2VdUVmZQR7xhV6SqQhsG9RKLnM9vYPeRtYb0pQtOUuO04Sp4eL0g5eanJTp2jPmW5GwgGowjE2+0tvulNl+cMplZAqvYNS3lxbTiXs5QYBGVmAroBxDWsey+wqZxwHqbTbBzs/QGYZxEsJ082mPsMdS9nhSKawdvwYAw9sfMGREviRNIzUTxZDptyUPm3HqQF6ILBuS7N9ZC8RtNFmUlpqRLuRJMEhDbfeo+GDWx5iL4GHFR0Igv6atrVF8q3RJ1lyiopq8FX6T+U8+OvnVzGEHpL9UJMBZcN381jlLap9tddN0kMjIFTgbWXCuZtJ2gQIV76uvAlmH1vqsz8uiQhu/5BYgowfeIIilWw4rppQx8wqnlQWxjjJq08yLG5f4m4TXTaArDGjHecyKTXR6L4QyRzjwqKKTtXS5Wv3VekIJ48fc3FYOrZqJBN70c6dA5cBKvxN1Ex61/UIIsWM9Qwxyc",
+ "settling": null,
+ "started_at": 1800000000.0,
+ "status": "exhausted",
+ "status_reason": "limit max_decisions exhausted",
+ "storage_guard": {
+  "min_free_gb": 20.0,
+  "warn_free_gb": 50.0
+ },
+ "task": {
+  "data_permissions": {},
+  "family": "diag/slow",
+  "interfaces": [
+   "api",
+   "internal"
+  ],
+  "limits": {
+   "compute_s": 0.0,
+   "duration_s": 864000.0,
+   "max_decisions": 3,
+   "max_external_actions": 0,
+   "money": 0.0
+  },
+  "measurement": {},
+  "mode": "diagnostic",
+  "objective": "Reach the target of the slow diagnostic environment.",
+  "objective_id": "obj_slow",
+  "origin": "operator",
+  "resources": {},
+  "secondary_metrics": [],
+  "stop_conditions": [
+   "verified_failure"
+  ],
+  "success": {
+   "metric": "slow.total",
+   "target": 1000000000
+  }
+ },
+ "task_sha256": "17f0528961c8209613173ff062a32e6d258fd87284d83b338be102189d6c6aa8",
+ "updated_at": 1800003600.0,
+ "version": 2,
+ "waiting": null,
+ "wake": {
+  "at": 1800003600.0,
+  "reason": "outcome",
+  "since": 1800000000.0
+ }
+}

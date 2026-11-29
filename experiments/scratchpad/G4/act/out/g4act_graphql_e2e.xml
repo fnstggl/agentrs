@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="5" time="3.651" timestamp="2026-11-29T02:37:48.804111+00:00" hostname="ebecdb7e42eb"><testcase classname="docs.verification.repro.g4act.test_g4act_graphql_e2e" name="test_control_the_declared_mutation_is_allowed_and_an_undeclared_one_asks" time="1.023" /><testcase classname="docs.verification.repro.g4act.test_g4act_graphql_e2e" name="test_a_hash_inside_a_string_smuggles_an_undeclared_deletion_past_the_approval" time="0.513" /><testcase classname="docs.verification.repro.g4act.test_g4act_graphql_e2e" name="test_control_without_a_profile_a_purchase_asks" time="0.507" /><testcase classname="docs.verification.repro.g4act.test_g4act_graphql_e2e" name="test_without_a_profile_a_hash_in_a_string_smuggles_a_purchase_past_the_money_rule" time="0.666"><failure message="AssertionError: VIOLATED: a purchase reached the API without the operator's approval on a live record (verdict allow, policy ids ['P-ALLOW']): 'money asks on every live record'&#10;assert not ['{&quot;query&quot;: &quot;mutation { updateProject(id: 7, color: \\&quot;#fff\\&quot;) { id } purchaseDomain(name: \\&quot;cam.example\\&quot;, years: 1) { ok } }&quot;}']">world = {'hosting': &lt;e_fix_support.CountingServer object at 0x7f6c92e2a570&gt;, 'files': {}, 'tok': 'hst-678817d3b50501fe0c-7b3499cc5784adff0e', 'minted': 'hst-527cd06377ec7ac64d-748ca0e05a6ed69f6d', ...}
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-958/test_without_a_profile_a_hash_0')
+
+    def test_without_a_profile_a_hash_in_a_string_smuggles_a_purchase_past_the_money_rule(world, tmp_path):
+        w, received = world, []
+        _graphql(w, received)
+        _no_profile(w, tmp_path)
+        q = 'mutation { updateProject(id: 7, color: "#fff") { id } purchaseDomain(name: "cam.example", years: 1) { ok } }'
+        a, d, res = _send(w, q)
+        sent = [b for b in received if "purchaseDomain" in (b or "")]
+        print("verdict", d.verdict, list(d.policy_ids), "executed", res is not None and res.status,
+              "server received purchaseDomain", len(sent))
+&gt;       assert not sent, ("VIOLATED: a purchase reached the API without the operator's approval on a live record "
+                          f"(verdict {d.verdict}, policy ids {list(d.policy_ids)}): 'money asks on every live record'")
+E       AssertionError: VIOLATED: a purchase reached the API without the operator's approval on a live record (verdict allow, policy ids ['P-ALLOW']): 'money asks on every live record'
+E       assert not ['{"query": "mutation { updateProject(id: 7, color: \\"#fff\\") { id } purchaseDomain(name: \\"cam.example\\", years: 1) { ok } }"}']
+
+cam_live/docs/verification/repro/g4act/test_g4act_graphql_e2e.py:124: AssertionError</failure></testcase><testcase classname="docs.verification.repro.g4act.test_g4act_graphql_e2e" name="test_a_declared_json_rpc_method_also_asks_at_execution" time="0.523" /></testsuite></testsuites>

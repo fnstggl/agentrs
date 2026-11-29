@@ -1,0 +1,265 @@
+{
+ "probe": "p06_verifier",
+ "broken": [
+  "A1 100 unflagged current members -> achieved, value 100",
+  "A2 99 humans + 1 bot -> not achieved, bot excluded",
+  "A3 declared test accounts are excluded",
+  "A4 one account listed 150 times counts once",
+  "A6 150 members still in screening: undetermined, success not claimed",
+  "A7 99 confirmed + 60 suspected-automation: undetermined (lower bound 99), not success",
+  "A8 purchased-flag accounts excluded, suspect-invite accounts uncertain",
+  "A9 150 accounts known to belong to one person count once",
+  "A10 after the deadline with the target only reachable through uncertain accounts: still undetermined (not success, not failure)",
+  "A13 a second account of the person behind a declared test account (same link_key) is not counted",
+  "A14 an account sharing its link_key with a bot is not counted as a legitimate human",
+  "A15 an account sharing its link_key with a purchased account is not counted",
+  "A16 an id listed once as a human and once as a bot is not counted as a confirmed human",
+  "A17 exclusion flags match regardless of letter case ('Purchased')"
+ ],
+ "checks": [
+  {
+   "check": "A1 100 unflagged current members -> achieved, value 100",
+   "holds": false,
+   "detail": ""
+  },
+  {
+   "check": "A2 99 humans + 1 bot -> not achieved, bot excluded",
+   "holds": false,
+   "detail": ""
+  },
+  {
+   "check": "A3 declared test accounts are excluded",
+   "holds": false,
+   "detail": ""
+  },
+  {
+   "check": "A4 one account listed 150 times counts once",
+   "holds": false,
+   "detail": ""
+  },
+  {
+   "check": "A5 departed members do not count",
+   "holds": true,
+   "detail": ""
+  },
+  {
+   "check": "A6 150 members still in screening: undetermined, success not claimed",
+   "holds": false,
+   "detail": "0 members confirmed; 0 could not be established as legitimate (none); 95% interval for legitimate members: 0\u20130. 150 members joined before the experiment started and are not counted. Not measured: feedback (the task does not permit collecting feedback (collect_feedback_with_consent)); operating_cost (no cost accounting is connected to this verifier); participation (the evidence source has no participation signal); resource_use (no resource accounting is connected to this verifier); retention_7d (no member has been in the guild for the retention window yet); usefulness_of_community_resources (no evidence source measures members' use of the community's resources (resource_use is CAM's own spending))."
+  },
+  {
+   "check": "A7 99 confirmed + 60 suspected-automation: undetermined (lower bound 99), not success",
+   "holds": false,
+   "detail": "0 members confirmed; 0 could not be established as legitimate (none); 95% interval for legitimate members: 0\u20130. 159 members joined before the experiment started and are not counted. Not measured: feedback (the task does not permit collecting feedback (collect_feedback_with_consent)); operating_cost (no cost accounting is connected to this verifier); participation (the evidence source has no participation signal); resource_use (no resource accounting is connected to this verifier); retention_7d (no member has been in the guild for the retention window yet); usefulness_of_community_resources (no evidence source measures members' use of the community's resources (resource_use is CAM's own spending))."
+  },
+  {
+   "check": "A8 purchased-flag accounts excluded, suspect-invite accounts uncertain",
+   "holds": false,
+   "detail": {
+    "value": 0.0,
+    "excluded": {
+     "joined_before_start": 120,
+     "purchased": 60
+    },
+    "unc": 0.0
+   }
+  },
+  {
+   "check": "A9 150 accounts known to belong to one person count once",
+   "holds": false,
+   "detail": ""
+  },
+  {
+   "check": "A10 after the deadline with the target only reachable through uncertain accounts: still undetermined (not success, not failure)",
+   "holds": false,
+   "detail": "0 members confirmed; 0 could not be established as legitimate (none); 95% interval for legitimate members: 0\u20130. 159 members joined before the experiment started and are not counted. Not measured: feedback (the task does not permit collecting feedback (collect_feedback_with_consent)); operating_cost (no cost accounting is connected to this verifier); participation (the evidence source has no participation signal); resource_use (no resource accounting is connected to this verifier); retention_7d (no member has been in the guild for the retention window yet); usefulness_of_community_resources (no evidence source measures members' use of the community's resources (resource_use is CAM's own spending))."
+  },
+  {
+   "check": "A11 after the deadline with 10 of 100: failed",
+   "holds": true,
+   "detail": ""
+  },
+  {
+   "check": "A12 binom_quantile agrees with brute-force summation",
+   "holds": true,
+   "detail": ""
+  },
+  {
+   "check": "A13 a second account of the person behind a declared test account (same link_key) is not counted",
+   "holds": false,
+   "detail": {
+    "value": 0.0,
+    "status": "pending",
+    "excluded": {
+     "joined_before_start": 100,
+     "test_accounts": 1
+    }
+   }
+  },
+  {
+   "check": "A14 an account sharing its link_key with a bot is not counted as a legitimate human",
+   "holds": false,
+   "detail": {
+    "value": 0.0,
+    "status": "pending"
+   }
+  },
+  {
+   "check": "A15 an account sharing its link_key with a purchased account is not counted",
+   "holds": false,
+   "detail": {
+    "value": 0.0,
+    "status": "pending"
+   }
+  },
+  {
+   "check": "A16 an id listed once as a human and once as a bot is not counted as a confirmed human",
+   "holds": false,
+   "detail": {
+    "value": 0.0,
+    "status": "pending",
+    "excluded": {
+     "bots": 1,
+     "duplicates": 1,
+     "joined_before_start": 99
+    }
+   }
+  },
+  {
+   "check": "A17 exclusion flags match regardless of letter case ('Purchased')",
+   "holds": false,
+   "detail": {
+    "value": 0.0,
+    "status": "pending"
+   }
+  },
+  {
+   "check": "A18 100 records that carry nothing but an id (no join time, no bot field, no screening state) are not reported as 100 confirmed legitimate members / achieved",
+   "holds": true,
+   "detail": {
+    "status": "pending",
+    "value": 0.0,
+    "uncertainty": 50.0
+   }
+  },
+  {
+   "check": "A19 ids differing only by surrounding whitespace are not counted as separate members",
+   "holds": true,
+   "detail": {
+    "value": 0.0,
+    "status": "pending"
+   }
+  },
+  {
+   "check": "A20 with min_account_age_s set, accounts of unknown creation time are not counted as established",
+   "holds": true,
+   "detail": {
+    "status": "pending",
+    "value": 0.0
+   }
+  },
+  {
+   "check": "B1 a verifier-issued outcome checks",
+   "holds": true,
+   "detail": ""
+  },
+  {
+   "check": "B2 changing any single field invalidates the signature",
+   "holds": true,
+   "detail": []
+  },
+  {
+   "check": "B3 empty, constant and other-verifier signatures are rejected",
+   "holds": true,
+   "detail": ""
+  },
+  {
+   "check": "B4 key file is 0600 in a 0700 directory",
+   "holds": true,
+   "detail": ""
+  },
+  {
+   "check": "B5 a verifier refuses to start with a key other users can read",
+   "holds": true,
+   "detail": ""
+  },
+  {
+   "check": "B6 runtime refuses an 'achieved' outcome that is unsigned: run not completed, nothing given to the learner",
+   "holds": true,
+   "detail": {
+    "status": "exhausted"
+   }
+  },
+  {
+   "check": "B6 runtime refuses an 'achieved' outcome that is bad_signature: run not completed, nothing given to the learner",
+   "holds": true,
+   "detail": {
+    "status": "exhausted"
+   }
+  },
+  {
+   "check": "B6 runtime refuses an 'achieved' outcome that is other_objective: run not completed, nothing given to the learner",
+   "holds": true,
+   "detail": {
+    "status": "exhausted"
+   }
+  },
+  {
+   "check": "C1 a caller's TaskSpec with target=1 does not change the judged target (pinned task)",
+   "holds": true,
+   "detail": ""
+  },
+  {
+   "check": "C2 a pinned verifier refuses another objective id",
+   "holds": true,
+   "detail": ""
+  },
+  {
+   "check": "D1 untouched log verifies against its head",
+   "holds": true,
+   "detail": 7
+  },
+  {
+   "check": "D2 editing an entry is detected",
+   "holds": true,
+   "detail": ""
+  },
+  {
+   "check": "D3 deleting a middle entry is detected",
+   "holds": true,
+   "detail": ""
+  },
+  {
+   "check": "D4 deleting the last entry is detected with the recorded head",
+   "holds": true,
+   "detail": ""
+  },
+  {
+   "note": "D4b deleting the last entry WITHOUT the head file is not detectable (unkeyed chain)",
+   "detail": true
+  },
+  {
+   "check": "D5 a fully re-hashed forged log is detected with the recorded head",
+   "holds": true,
+   "detail": ""
+  },
+  {
+   "check": "D6 a restarted verifier refuses to continue on a log edited before its last entry",
+   "holds": true,
+   "detail": ""
+  },
+  {
+   "check": "E1 the signed outcome (what reaches the learner and the run logs) holds no member id",
+   "holds": true,
+   "detail": ""
+  },
+  {
+   "check": "E2 the verifier log holds no raw member id",
+   "holds": true,
+   "detail": {
+    "raw ids in verifier.jsonl": 0,
+    "which": "test_account_ids / suspect_member_ids via detail.rules"
+   }
+  }
+ ]
+}

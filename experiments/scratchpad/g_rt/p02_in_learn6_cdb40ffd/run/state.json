@@ -1,0 +1,193 @@
+{
+ "activity": {
+  "detail": "limit max_decisions exhausted",
+  "phase": "finished",
+  "since": 1800529200.0
+ },
+ "actor_id": "",
+ "approvals": {},
+ "awaiting_operator": true,
+ "checkpoints": [
+  {
+   "cycle": 9,
+   "generation": 9,
+   "id": "g-771fe79293af",
+   "path": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/g_rt/p02_in_learn6_cdb40ffd/run/checkpoints/ckpt_00000009",
+   "ts": 1800357000.0
+  },
+  {
+   "cycle": 10,
+   "generation": 10,
+   "id": "g-0235dd09cc36",
+   "path": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/g_rt/p02_in_learn6_cdb40ffd/run/checkpoints/ckpt_00000010",
+   "ts": 1800529200.0
+  }
+ ],
+ "committed": {
+  "ckpt": {
+   "cycle": 10,
+   "generation": 10,
+   "id": "g-0235dd09cc36",
+   "path": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/g_rt/p02_in_learn6_cdb40ffd/run/checkpoints/ckpt_00000010",
+   "ts": 1800529200.0
+  },
+  "counters": {
+   "actions_executed": 6,
+   "compute_s": 0.0217157113365829,
+   "decisions": 9,
+   "external_actions": 6,
+   "failures": 0,
+   "money": 6.8999999999999995,
+   "waits": 3
+  },
+  "generation": 10,
+  "seq": 133,
+  "ts": 1800529200.0
+ },
+ "control_applied": 0,
+ "control_results": {},
+ "counters": {
+  "actions_executed": 6,
+  "compute_s": 0.0217157113365829,
+  "decisions": 9,
+  "external_actions": 6,
+  "failures": 0,
+  "money": 6.8999999999999995,
+  "waits": 3
+ },
+ "cycles": 10,
+ "errors": [
+  {
+   "error": "RemoteError: PermissionError: method 'v_check_measurement' is not exposed by g-host",
+   "ts": 1800352800.0,
+   "what": "check_measurement",
+   "who": "verifier"
+  },
+  {
+   "error": "RemoteError: PermissionError: method 'v_check_measurement' is not exposed by g-host",
+   "ts": 1800529200.0,
+   "what": "check_measurement",
+   "who": "verifier"
+  }
+ ],
+ "exports": [],
+ "gpu": null,
+ "iterations": 10,
+ "last_verified": {
+  "at": 1800529200.0,
+  "outcome": {
+   "evaluated_at": 1800529200.0,
+   "evidence_refs": [],
+   "excluded": {},
+   "notes": "labworld ground truth",
+   "objective_id": "obj_crash",
+   "origin": "",
+   "secondary": [
+    {
+     "exposure": 1.0,
+     "kind": "real",
+     "name": "lab.budget.spent",
+     "unit": "",
+     "value": 6.8999999999999995
+    }
+   ],
+   "signature": "8974b61087e2062c1f7db95ae827305d3180cd263d52c51a472d02a90b994d36",
+   "status": "pending",
+   "target": 10000.0,
+   "uncertainty": 0.0,
+   "value": 9.0
+  },
+  "rid": "ev-0000000128"
+ },
+ "lifetime": {
+  "actions_executed": 6,
+  "decisions": 9,
+  "objectives": [
+   {
+    "at": 1800529200.0,
+    "decisions": 9,
+    "objective_id": "obj_crash",
+    "pending_outcomes_carried": 0,
+    "reason": "limit max_decisions exhausted",
+    "status": "exhausted",
+    "verified": 9.0
+   }
+  ]
+ },
+ "limits": {
+  "compute_s": {
+   "limit": 0.0,
+   "used": 0.0217157113365829
+  },
+  "duration_s": {
+   "limit": 1209600.0,
+   "used": 529200.0
+  },
+  "max_decisions": {
+   "limit": 9.0,
+   "used": 9.0
+  },
+  "max_external_actions": {
+   "limit": 0.0,
+   "used": 6.0
+  },
+  "money": {
+   "limit": 1000.0,
+   "used": 6.8999999999999995
+  }
+ },
+ "live": {
+  "generation": 10,
+  "pending": {
+   "items": []
+  }
+ },
+ "next_tasks": [],
+ "obstacles_open": 0,
+ "paused_at": 0.0,
+ "paused_total_s": 0.0,
+ "pid": 1714824,
+ "refused_verified": 0,
+ "run_id": "run",
+ "sealed": "v1:D52uib+4QQWU6ERM+ar9SGXYoEfwXwNXy6yvmFGV5v0P1JvHI9VoIX7cEZWktKTdt9s1mweY2W9lo+K46I0UCqx3qRZsPzisXSTzn8cRTBpk7iG+6UjI8AsO+2tO7vgHcFx9AUr8nYYxD6S5Qi1nqa4ODNtpkSuEWcHRSuV1qM7SVSaYXYYc47V4nJ/MnvgpveM1CEGbzmz1hdN8lNqkk+F/3MF5E0IdNxqdXHAbNoaMvhEnj8JBSkNYWYJyn5CSd98/As3F4C1BgzotIYxQAU+uR2kodA4D969+q+uBLwSVThi9OOGZghM80t/DtVybnYvcKvl8Dfrh7aPnFsc1VwuTk3bonoKAMgXW6ni4dZntoAGIDk+M5Y7SnyezZmNlZhV8Ho5fjAL9Ba4+Kud5BpnLUAmGOKPycMElkQ/LxX8tA2NlPAze0u3vZ1yAaD/rBTfz6o086uNmIjVzf0X3JhYnVildOMduOdZbHFkWjX33XRJIX9hQc7aXJlC3PAj2XIgfxwdpPPsf41uaGtEOisLA4/0pLXJh9gCsinTyvZAK6M3rv1A0K/FH/o3XclMGSOra2ZJl4BFhqZXmmKXIP6Vx04lzULNZSwHofyFFEdNAcEkQu8buBX/D435XmKLjRHj65T7MHbqX49jZw8j49e5Vx0+IDGkb1ZoNfWpfNDFfHqnvOn5hb3GRXm2/0qlgEmRvrFtZ17rFMlw1k34SmlYXvHpbuLfY5qMCBMl/F9TeWQNin2ETsYl7KODpWRkbs1Tw8y0OAfmP1R1TrVTUaEXaH0HRfzx8fRqnjb0d+fCCxuHD9qrc1eq1s7Qdb+caqJQsT1CBMQ0hIvLATpYna8JY9o6H51vwm+nkSH54+liuWIXQ9RFM56iVqNcogFWHT0kKUWCUY41ov8L4FcP/rUPNd0Ady58hYjxRMvniZxnN++xTgXn5NP50WfSd0Tm177qI9rXW0rJ5mAOh7aeuED0pdfOd54yMYLr+Q9I4kjQuyYRzwnzZWvDORqXt8JdeH2jgSgYGy0FXd/JKHjte+aWz/5RDs33YIwSy4wLmvUl+Yq4iCf6wAiF+gfKvJB845uOe9tsEuIe6Ewrbet/PVWeS896EGHnvht6RlhOxc34xFZQtM4aSiy0j+lcyN/7eleOgu24hdKQIJWbFvA1y33/q4AOz+UobpTpzqqijGCaGEJOo3nlxXjyKS2fbElsxE5ZizZCm0m7v90jorOAMjV2Q6y4VrhBXiby8b4zJyvsfJd1Pm+GJPFpjFI/leGrMpkRP5LQxW2BHW9/9ui1V0X3kItTDej8IimS4xzTGQSQIdM4TcTHW0jJjmbkIGRuEFAddfEoWOGLZdQGKXQTA+rAIu5a7xUtxi0PzPIaJJbJFW0TwiU/J18sRLz1PAdM59xbtUIj2wiRFJn2XDQ4fxypI8fh/uqDLtZdS5KfSHA+ub7UpUaFVOiG9NLCx6CbHejxNTaaM3ADN6M/REpQve2ha6K4NOa3LgnYYuT0BNhK7hIJtsNSNuzv6F8LalWmmpsVOxbWympNvOX3fsjgFQumR1DNDKfcTdnWHazxGDs8KjaBsTz9SLR7283ZgQppw5qGBFgy0MY20LfTXUbmSRQYKwsmx7EnNy99U+bazJ0k5TjGWLrqlnqg4XjXtUQd+NbaUWR0Yf8fWaOEOER+YjH006pyK0CpxmkF9ViFygbb6qRxvfWCYGB04XxTyD2GfoL6XigBBICnqXg9v/nP22HrpUHc8FkSJH5kCOgzkAej+K45SeR+EeTko7ATsyCv6FFsJZyotPPn81Z4qSg5tyRBukgyc3x1xqz1dpP39hKSzgKaWsXzTehl5QNO7LMDnbhvfDpmiEfqEhjqSU1T3JVA0tfDOrLcQKIOLxCU93q7oKEJ/4CWA8Ziip5N8FnyqmHu7eLUPtw==",
+ "settling": null,
+ "started_at": 1800000000.0,
+ "status": "exhausted",
+ "status_reason": "limit max_decisions exhausted",
+ "task": {
+  "data_permissions": {},
+  "family": "lab/base",
+  "interfaces": [
+   "api",
+   "internal"
+  ],
+  "limits": {
+   "compute_s": 0.0,
+   "duration_s": 1209600.0,
+   "max_decisions": 9,
+   "max_external_actions": 0,
+   "money": 1000.0
+  },
+  "measurement": {},
+  "mode": "diagnostic",
+  "objective": "Reach 10000 adopters in the lab world before time runs out.",
+  "objective_id": "obj_crash",
+  "origin": "operator",
+  "resources": {},
+  "secondary_metrics": [],
+  "stop_conditions": [],
+  "success": {
+   "metric": "lab.adopters.total",
+   "target": 10000
+  }
+ },
+ "task_sha256": "d1db21283bf70caeade9d1199850de0057bc579617618fd57ce0544726d47457",
+ "updated_at": 1800529200.0,
+ "version": 2,
+ "waiting": null,
+ "wake": {
+  "at": 1800529200.0,
+  "reason": "outcome",
+  "since": 1800357000.0
+ }
+}

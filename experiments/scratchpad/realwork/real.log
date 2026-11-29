@@ -1,0 +1,156 @@
+Loading weights:   0%|          | 0/398 [00:00<?, ?it/s]Loading weights:  86%|████████▌ | 343/398 [00:00<00:00, 3419.86it/s]Loading weights: 100%|██████████| 398/398 [00:00<00:00, 3617.29it/s]
+/workspace/agentrs/.venv/lib/python3.12/site-packages/triton/knobs.py:504: UserWarning: TRITON_DEFAULT_FP_FUSION is unset: defaulting to FP fusion ENABLED for backward compatibility in Triton 3.9. The default will change to DISABLED in Triton 3.10; set TRITON_DEFAULT_FP_FUSION=1 to keep fusion enabled or =0 to adopt the new default early and silence this warning.
+  warn_once(FP_FUSION_DEFAULT_WARNING)
+{
+ "frequent": {
+  "seconds": 6.143048457801342,
+  "peak_gpu_gb": 9.073974132537842,
+  "trigger": "matured_outcomes:18_independent/18_rows",
+  "losses": {
+   "world": 0.6359089016914368,
+   "rudder": 0.5816162824630737,
+   "cocoa": 2.1972246170043945
+  },
+  "param_groups": [
+   "experiential",
+   "heads"
+  ],
+  "grad_norms": {
+   "experiential": 0.3438902199268341,
+   "heads": 13.684988021850586
+  },
+  "weight_delta": {
+   "experiential": 2.0230109691619873,
+   "heads": 0.14897657930850983
+  },
+  "hash_changed": {
+   "semantic_adapters": false,
+   "experiential": true,
+   "reward": false,
+   "heads": true
+  },
+  "prediction_change": {
+   "latent_b": 0.7753574252128601,
+   "latent_z": 0.9365903735160828,
+   "world.pred_mean": 0.14744597673416138,
+   "policy.action_probs": 0.0005413128528743982,
+   "max_abs": 0.9365903735160828
+  },
+  "n_experiences": 7,
+  "credit_changes": {
+   "simple": 2.849905065150449,
+   "rudder": 8.568090101948133,
+   "rudder_rtg": 8.568090101948133,
+   "rudder_contribution": 1.506040697291148,
+   "cocoa": 1.4249527080469493,
+   "n_records_changed": 36.0
+  },
+  "notes": {
+   "experiential_share": {
+    "cocoa": 0.0,
+    "rudder": 0.0,
+    "world": 1.0
+   },
+   "experiential_share_applied": {
+    "cocoa": 0.0,
+    "rudder": 0.0,
+    "world": 1.0
+   },
+   "balance_scale": {
+    "cocoa": 1.0,
+    "rudder": 1.0,
+    "world": 1.0
+   },
+   "adapter_grad_norm": null,
+   "adapter_delta_norm": null,
+   "adapter_grad_norm_by_loss": null,
+   "guard": null,
+   "skipped": null,
+   "flag": null,
+   "behaviour_changed": true,
+   "lr": {
+    "experiential": 0.0003,
+    "heads": 0.0003
+   },
+   "rows": {
+    "cocoa": 7,
+    "rudder": 7,
+    "world": 6
+   },
+   "strata": {
+    "fresh": 2,
+    "informative": 3,
+    "recent": 3
+   }
+  }
+ },
+ "slow_adapters": {
+  "seconds": 5.1792857251130044,
+  "peak_gpu_gb": 8.838360786437988,
+  "trigger": "replay",
+  "losses": {
+   "world": 0.5513638854026794,
+   "bridge_grounding": 10.079277038574219
+  },
+  "param_groups": [
+   "semantic_adapters"
+  ],
+  "grad_norms": {
+   "semantic_adapters": 6.5480756759643555
+  },
+  "weight_delta": {
+   "semantic_adapters": 0.13987194001674652
+  },
+  "hash_changed": {
+   "semantic_adapters": true,
+   "experiential": false,
+   "reward": false,
+   "heads": false
+  },
+  "prediction_change": {
+   "latent_b": 0.002240006113424897,
+   "latent_z": 0.0023169403430074453,
+   "world.pred_mean": 0.000464707612991333,
+   "policy.action_probs": 8.596314728492871e-06,
+   "max_abs": 0.0023169403430074453
+  },
+  "n_experiences": 4,
+  "credit_changes": {},
+  "notes": {
+   "experiential_share": null,
+   "experiential_share_applied": null,
+   "balance_scale": null,
+   "adapter_grad_norm": {
+    "bridge": 4.63483190536499,
+    "lora": 4.625540733337402
+   },
+   "adapter_delta_norm": {
+    "bridge": 0.07006081938743591,
+    "lora": 0.12106048315763474
+   },
+   "adapter_grad_norm_by_loss": {
+    "bridge_grounding": 6.548098087310791,
+    "world": 0.0012047101045027375
+   },
+   "guard": {
+    "validation_after": 3.4248206466436386,
+    "validation_before": 3.4391970336437225
+   },
+   "skipped": null,
+   "flag": null,
+   "behaviour_changed": true,
+   "lr": {
+    "semantic_adapters": 5e-05
+   },
+   "rows": {
+    "bridge_grounding": 4,
+    "world": 3
+   },
+   "strata": {
+    "informative": 2,
+    "recent": 2
+   }
+  }
+ }
+}
+exit=0

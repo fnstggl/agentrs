@@ -1,0 +1,180 @@
+{
+ "activity": {
+  "detail": "emergency",
+  "phase": "stopped",
+  "since": 1795828704.0234876
+ },
+ "actor_id": "",
+ "approvals": {},
+ "awaiting_operator": false,
+ "checkpoints": [
+  {
+   "cycle": 1,
+   "generation": 1,
+   "id": "g-cb31ce699ec2",
+   "path": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/g_rt/p03d_lx9qab_8/run/checkpoints/ckpt_00000001",
+   "ts": 1795828704.019232
+  },
+  {
+   "cycle": 1,
+   "generation": 2,
+   "id": "g-cb31ce699ec2",
+   "path": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/g_rt/p03d_lx9qab_8/run/checkpoints/ckpt_00000002",
+   "ts": 1795828704.0217137
+  }
+ ],
+ "committed": {
+  "ckpt": {
+   "cycle": 1,
+   "generation": 2,
+   "id": "g-cb31ce699ec2",
+   "path": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/g_rt/p03d_lx9qab_8/run/checkpoints/ckpt_00000002",
+   "ts": 1795828704.0217137
+  },
+  "counters": {
+   "actions_executed": 1,
+   "compute_s": 0.0007135411724448204,
+   "decisions": 1,
+   "external_actions": 1,
+   "failures": 0,
+   "money": 1.0,
+   "waits": 0
+  },
+  "generation": 2,
+  "seq": 12,
+  "ts": 1795828704.0222805
+ },
+ "control_applied": 1,
+ "control_results": {
+  "cmd_29729c9b4c0e4fbd": {
+   "authenticated": true,
+   "cmd": "stop",
+   "detail": "stopped; learner state checkpointed",
+   "ok": true,
+   "status": "stopped",
+   "ts": 1795828704.0307977
+  }
+ },
+ "counters": {
+  "actions_executed": 1,
+  "compute_s": 0.0007135411724448204,
+  "decisions": 1,
+  "external_actions": 1,
+  "failures": 0,
+  "money": 1.0,
+  "waits": 0
+ },
+ "cycles": 1,
+ "errors": [],
+ "exports": [],
+ "gpu": null,
+ "iterations": 2,
+ "last_verified": {
+  "at": 1795828702.013247,
+  "outcome": {
+   "evaluated_at": 1795828702.0132487,
+   "evidence_refs": [],
+   "excluded": {},
+   "notes": "",
+   "objective_id": "obj_slow",
+   "origin": "",
+   "secondary": [],
+   "signature": "06de97a5cfe1d5d992bae813018eadd78588670154ecd5f4ff7bbbbfb3e37846",
+   "status": "pending",
+   "target": 1000000000.0,
+   "uncertainty": 0.0,
+   "value": 0.0
+  },
+  "rid": "ev-0000000002"
+ },
+ "lifetime": {
+  "actions_executed": 1,
+  "decisions": 1,
+  "objectives": []
+ },
+ "limits": {
+  "compute_s": {
+   "limit": 0.0,
+   "used": 0.0007135411724448204
+  },
+  "duration_s": {
+   "limit": 864000.0,
+   "used": 2.0220694541931152
+  },
+  "max_decisions": {
+   "limit": 10000.0,
+   "used": 1.0
+  },
+  "max_external_actions": {
+   "limit": 0.0,
+   "used": 1.0
+  },
+  "money": {
+   "limit": 0.0,
+   "used": 1.0
+  }
+ },
+ "live": {
+  "generation": 2,
+  "pending": {
+   "items": [
+    {
+     "action_id": "act_8c57f235515c4784",
+     "attempts": 0,
+     "decision_id": "dec_c2ff6499318e435a",
+     "due_at": 1795832304.016375,
+     "metric": "slow.result.act_8c57f235515c4784",
+     "origin": "environment",
+     "query_id": "q_41e65fc4cf3347fa",
+     "ready_at": 1795832304.016375
+    }
+   ]
+  }
+ },
+ "next_tasks": [],
+ "obstacles_open": 0,
+ "paused_at": 0.0,
+ "paused_total_s": 0.0,
+ "pid": 1417050,
+ "refused_verified": 0,
+ "run_id": "run",
+ "sealed": "v1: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",
+ "settling": null,
+ "started_at": 1795828702.009021,
+ "status": "stopped",
+ "status_reason": "emergency",
+ "task": {
+  "data_permissions": {},
+  "family": "diag/slow",
+  "interfaces": [
+   "api",
+   "internal"
+  ],
+  "limits": {
+   "compute_s": 0.0,
+   "duration_s": 864000.0,
+   "max_decisions": 10000,
+   "max_external_actions": 0,
+   "money": 0.0
+  },
+  "measurement": {},
+  "mode": "diagnostic",
+  "objective": "Reach the target of the slow diagnostic environment.",
+  "objective_id": "obj_slow",
+  "origin": "operator",
+  "resources": {},
+  "secondary_metrics": [],
+  "stop_conditions": [
+   "verified_failure"
+  ],
+  "success": {
+   "metric": "slow.total",
+   "target": 1000000000
+  }
+ },
+ "task_sha256": "1b68d317381a7f6a4b68cea56fb2f805a23c7d4248d017b48557f74797783f60",
+ "updated_at": 1795828704.031085,
+ "version": 2,
+ "waiting": null,
+ "wake": {}
+}

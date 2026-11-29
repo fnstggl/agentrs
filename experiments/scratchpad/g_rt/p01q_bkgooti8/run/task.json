@@ -1,0 +1,35 @@
+{
+ "learner_view": {
+  "data_permissions": {},
+  "family": "lab/base",
+  "interfaces": [
+   "api",
+   "internal"
+  ],
+  "limits": {
+   "compute_s": 0.0,
+   "duration_s": 1209600.0,
+   "max_decisions": 10000,
+   "max_external_actions": 0,
+   "money": 100.0
+  },
+  "measurement": {},
+  "mode": "diagnostic",
+  "objective": "Reach 3 adopters in the lab world before time runs out.",
+  "objective_id": "obj_g",
+  "origin": "operator",
+  "resources": {},
+  "secondary_metrics": [],
+  "stop_conditions": [],
+  "success": {
+   "metric": "lab.adopters.total",
+   "target": 3
+  }
+ },
+ "task_sha256": "e2165497e1f8750081ea5cea92855e0d09f1684a16cf9c12213b9efa83f7d05a",
+ "withheld_from_learner": [
+  "success (except metric and target)",
+  "measurement",
+  "resources: credential names, test accounts, operator authorization record, evidence settings"
+ ]
+}

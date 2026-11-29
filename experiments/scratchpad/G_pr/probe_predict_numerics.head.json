@@ -1,0 +1,161 @@
+[
+ {
+  "check": "normal log-pdf == scipy",
+  "ok": true,
+  "detail": "8.9e-16"
+ },
+ {
+  "check": "student-t log-pdf == scipy",
+  "ok": true,
+  "detail": "8.9e-16"
+ },
+ {
+  "check": "poisson (with exposure) log-pmf == scipy",
+  "ok": true,
+  "detail": "1.8e-15"
+ },
+ {
+  "check": "negative binomial (mean, concentration, exposure) log-pmf == scipy",
+  "ok": true,
+  "detail": "4.4e-15"
+ },
+ {
+  "check": "negative binomial -> Poisson as concentration -> inf",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "bernoulli log-pmf == scipy",
+  "ok": true,
+  "detail": "3.4e-14"
+ },
+ {
+  "check": "bernoulli stable at logit 800",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "categorical with per-row category count == direct computation",
+  "ok": true,
+  "detail": "4.4e-16"
+ },
+ {
+  "check": "hazard event log-lik == geometric",
+  "ok": true,
+  "detail": "4.4e-16"
+ },
+ {
+  "check": "hazard right-censored log-lik == survival of completed bins",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "hazard pmf sums to 1 (incl. tail)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "only the observed entry is a target; pending/unobservable/missing/censored-count masked",
+  "ok": true,
+  "detail": "observed=[True, False, False, False, False] y=[3.0, 0.0, 0.0, 0.0, 0.0]"
+ },
+ {
+  "check": "imagined observation refused as a world-model target",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "info": "build_targets stores y as",
+  "value": "torch.float32"
+ },
+ {
+  "check": "calibration slope / intercept recovered on synthetic data (true 0.7 / 0.3 inside the 95% CI)",
+  "ok": true,
+  "detail": "slope=0.723 [0.697,0.748] intercept=0.299 [0.268,0.330]"
+ },
+ {
+  "check": "Brier == mean (p - y)^2",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "NLL == mean binary cross-entropy",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "reliability curve follows the known calibration function",
+  "ok": true,
+  "detail": "max dev=0.013"
+ },
+ {
+  "check": "perfectly calibrated forecasts: slope CI contains 1 and intercept CI contains 0",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "clustered null (true slope 0): the reported 95% slope interval excludes 0 in <= 10% of runs",
+  "ok": false,
+  "detail": "excluded 0 in 184/300 = 0.61 of runs (Wald interval over 640 rows, clusters ignored; binary_report has no clustered slope)"
+ },
+ {
+  "check": "re-registering (editing) a prediction refused",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "mutating the caller's object does not change the stored prediction",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "resolution observed at the registration time refused",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "prediction dated in the future of the registry clock refused",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "resolved NLL == scipy Poisson NLL",
+  "ok": true,
+  "detail": "1.4959226032237258"
+ },
+ {
+  "check": "second resolution refused",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "editing the registry log is detected",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "evaluator success loss == BCE-with-logits on the signed outcome (achieved) over prefixes before evaluation",
+  "ok": true,
+  "detail": "loss=0.689202 ref=0.689202 mask=[True, True, True, True, False, False]"
+ },
+ {
+  "check": "evaluator success loss == BCE-with-logits on the signed outcome (failed) over prefixes before evaluation",
+  "ok": true,
+  "detail": "loss=0.697112 ref=0.697112 mask=[True, True, True, True, False, False]"
+ },
+ {
+  "check": "pending objective: zero loss and exactly zero gradient",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "unsigned outcome refused",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "an 80% forecast that fails gets a gradient pushing p down (d loss / d logit = p - y = 0.8 per row)",
+  "ok": true,
+  "detail": ""
+ }
+]

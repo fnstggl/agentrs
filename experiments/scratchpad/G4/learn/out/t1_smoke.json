@@ -1,0 +1,55 @@
+{
+ "args": {
+  "src": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/G4/learn/cam_live/src",
+  "reps": 20,
+  "decisions": [
+   300
+  ],
+  "n_placebo": 20,
+  "beta": 1.0,
+  "d": 6,
+  "cases": [
+   "exact_null",
+   "frozen"
+  ],
+  "bootstrap": [
+   "tied"
+  ],
+  "out": "out/t1_smoke.json"
+ },
+ "results": [
+  {
+   "case": "exact_null",
+   "bootstrap": "tied",
+   "decisions": 300,
+   "reps": 20,
+   "promoted": 0,
+   "rate": 0.0,
+   "rate_95ci": [
+    0.0,
+    4.3826932358995876e-07
+   ],
+   "upper_95_exact_if_zero": 0.13910834066826516,
+   "R_psi_beats_mixture_test": 0,
+   "R_psi_population_best_of_controls": 0,
+   "median_decision_of_promotion": null
+  },
+  {
+   "case": "frozen",
+   "bootstrap": "tied",
+   "decisions": 300,
+   "reps": 20,
+   "promoted": 0,
+   "rate": 0.0,
+   "rate_95ci": [
+    0.0,
+    4.3826932358995876e-07
+   ],
+   "upper_95_exact_if_zero": 0.13910834066826516,
+   "R_psi_beats_mixture_test": 1,
+   "R_psi_population_best_of_controls": 0,
+   "median_decision_of_promotion": null
+  }
+ ],
+ "seconds": 2.4123902320861816
+}

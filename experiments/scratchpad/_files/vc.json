@@ -1,0 +1,1767 @@
+{
+ "levels": {
+  "1_engineering_implementation_complete": false,
+  "2_controlled_experimental_validation_complete": false,
+  "3_ready_for_authorized_live_deployment": false,
+  "4_live_experiment_executed": false,
+  "5_scientific_hypothesis_supported": false
+ },
+ "rows": [
+  {
+   "id": "NA-01",
+   "workstream": "A",
+   "title": "A 4B-8B pretrained semantic backbone is integrated",
+   "engineering_ok": true,
+   "verified": true,
+   "complete": true,
+   "problems": []
+  },
+  {
+   "id": "NA-02",
+   "workstream": "A",
+   "title": "Approximately 50M experiential parameters are implemented",
+   "engineering_ok": true,
+   "verified": true,
+   "complete": true,
+   "problems": []
+  },
+  {
+   "id": "NA-03",
+   "workstream": "A",
+   "title": "Approximately 10M-20M semantic adapter parameters are implemented",
+   "engineering_ok": true,
+   "verified": true,
+   "complete": true,
+   "problems": []
+  },
+  {
+   "id": "NA-04",
+   "workstream": "A",
+   "title": "Actual trainable parameter counts are reported per group",
+   "engineering_ok": false,
+   "verified": true,
+   "complete": false,
+   "problems": [
+    "python -m cam_live.nn.bench: no such module"
+   ]
+  },
+  {
+   "id": "NA-05",
+   "workstream": "A",
+   "title": "Shared high-dimensional latent representations function",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "cam_live.nn.model.CamLiveModel (nn.api.LatentModelAPI): AttributeError: module 'cam_live.nn.model' has no attribute 'CamLiveModel (nn'"
+   ]
+  },
+  {
+   "id": "NA-06",
+   "workstream": "M",
+   "title": "The experiential intelligence influences real decisions (not a frozen-LLM wrapper)",
+   "engineering_ok": true,
+   "verified": false,
+   "complete": false,
+   "problems": []
+  },
+  {
+   "id": "NA-07",
+   "workstream": "A",
+   "title": "Fast numerical adaptation functions (Gaussian and non-Gaussian likelihoods)",
+   "engineering_ok": true,
+   "verified": false,
+   "complete": false,
+   "problems": []
+  },
+  {
+   "id": "NA-08",
+   "workstream": "D",
+   "title": "Experiential weights receive real learning gradients",
+   "engineering_ok": false,
+   "verified": true,
+   "complete": false,
+   "problems": [
+    "tests/credit/test_evidence.py::test_real_configuration_one_frequent_and_one_slow_adapter_update: only skipped results recorded (needs a gpu / privileged / browser run)",
+    "tests/credit/test_evidence.py::test_stored_experience_changes_experiential_weights_and_improves_held_out_prediction: only skipped results recorded (needs a gpu / privileged / browser run)"
+   ]
+  },
+  {
+   "id": "NA-09",
+   "workstream": "A",
+   "title": "Semantic adapters receive real learning gradients",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "cam_live.learning_api.encode_decisions(with_grad_semantic=True): AttributeError: module 'cam_live.learning_api' has no attribute 'encode_decisions(with_grad_semantic=True)'",
+    "cam_live.nn.model.CamLiveModel.embed_texts(with_grad=True): AttributeError: type object 'CamLiveModel' has no attribute 'embed_texts(with_grad=True)'",
+    "cam_live.nn.model.CamLiveModel.tokenize(with_grad=True, grad_last=k): AttributeError: type object 'CamLiveModel' has no attribute 'tokenize(with_grad=True, grad_last=k)'"
+   ]
+  },
+  {
+   "id": "NA-10",
+   "workstream": "A",
+   "title": "Scaling configurations exist (5M to 1B+)",
+   "engineering_ok": true,
+   "verified": true,
+   "complete": true,
+   "problems": []
+  },
+  {
+   "id": "NA-11",
+   "workstream": "A",
+   "title": "Experience tokens for every item kind; exact values preserved alongside embeddings",
+   "engineering_ok": true,
+   "verified": true,
+   "complete": true,
+   "problems": []
+  },
+  {
+   "id": "NA-12",
+   "workstream": "A",
+   "title": "Trainable conditioning from CAM's latent state into semantic action generation",
+   "engineering_ok": false,
+   "verified": true,
+   "complete": false,
+   "problems": [
+    "cam_live.nn.model.CamLiveModel.generate(latent=b): AttributeError: type object 'CamLiveModel' has no attribute 'generate(latent=b)'",
+    "cam_live.nn.model.CamLiveModel.generation_logprob(latent=b): AttributeError: type object 'CamLiveModel' has no attribute 'generation_logprob(latent=b)'"
+   ]
+  },
+  {
+   "id": "NA-13",
+   "workstream": "A",
+   "title": "Bayesian adaptation compared against recurrent adaptation and simple statistical baselines",
+   "engineering_ok": false,
+   "verified": true,
+   "complete": false,
+   "problems": [
+    "cam_live.nn.fast_compare.run: module cam_live.nn.fast_compare is not import-reachable from any runtime entry point",
+    "python -m cam_live.nn.fast_compare: no such module"
+   ]
+  },
+  {
+   "id": "PI-01",
+   "workstream": "B",
+   "title": "Action-conditioned consequence prediction works",
+   "engineering_ok": true,
+   "verified": false,
+   "complete": false,
+   "problems": []
+  },
+  {
+   "id": "PI-02",
+   "workstream": "B",
+   "title": "Predictions are recorded before actual outcomes",
+   "engineering_ok": true,
+   "verified": true,
+   "complete": true,
+   "problems": []
+  },
+  {
+   "id": "PI-03",
+   "workstream": "B",
+   "title": "Actual observations supervise predictive learning",
+   "engineering_ok": true,
+   "verified": false,
+   "complete": false,
+   "problems": []
+  },
+  {
+   "id": "PI-04",
+   "workstream": "B",
+   "title": "Multiple prediction horizons are supported",
+   "engineering_ok": true,
+   "verified": true,
+   "complete": true,
+   "problems": []
+  },
+  {
+   "id": "PI-05",
+   "workstream": "B",
+   "title": "Uncertainty is represented (epistemic and aleatoric)",
+   "engineering_ok": true,
+   "verified": true,
+   "complete": true,
+   "problems": []
+  },
+  {
+   "id": "PI-06",
+   "workstream": "B",
+   "title": "Pending outcomes are handled correctly (masked, never invented)",
+   "engineering_ok": true,
+   "verified": true,
+   "complete": true,
+   "problems": []
+  },
+  {
+   "id": "PI-07",
+   "workstream": "B",
+   "title": "Alternative actions can be evaluated through learned-model imagination",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "claimed state is 'partial'"
+   ]
+  },
+  {
+   "id": "PI-08",
+   "workstream": "B",
+   "title": "Experimental action selection is implemented (Thompson, UCB, value, information gain, randomized)",
+   "engineering_ok": true,
+   "verified": true,
+   "complete": true,
+   "problems": []
+  },
+  {
+   "id": "PI-09",
+   "workstream": "B",
+   "title": "General-purpose dynamic action generation with candidate provenance and selection probabilities",
+   "engineering_ok": true,
+   "verified": false,
+   "complete": false,
+   "problems": []
+  },
+  {
+   "id": "PI-10",
+   "workstream": "B",
+   "title": "Imagined experience stays distinguishable from real and is never reinforced as an outcome",
+   "engineering_ok": true,
+   "verified": true,
+   "complete": true,
+   "problems": []
+  },
+  {
+   "id": "SE-01",
+   "workstream": "B",
+   "title": "Goal-conditioned success prediction exists",
+   "engineering_ok": true,
+   "verified": true,
+   "complete": true,
+   "problems": []
+  },
+  {
+   "id": "SE-02",
+   "workstream": "B",
+   "title": "Eventual verified outcomes correct earlier predictions (prefix training)",
+   "engineering_ok": true,
+   "verified": true,
+   "complete": true,
+   "problems": []
+  },
+  {
+   "id": "SE-03",
+   "workstream": "B",
+   "title": "Distributional outcome prediction exists (magnitude, time, resources; counts and censoring)",
+   "engineering_ok": true,
+   "verified": true,
+   "complete": true,
+   "problems": []
+  },
+  {
+   "id": "SE-04",
+   "workstream": "B",
+   "title": "Prediction calibration is measured on prospectively registered predictions",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "claimed state is 'partial'"
+   ]
+  },
+  {
+   "id": "SE-05",
+   "workstream": "B",
+   "title": "Action quality is distinguished from raw outcome",
+   "engineering_ok": true,
+   "verified": true,
+   "complete": true,
+   "problems": []
+  },
+  {
+   "id": "SE-06",
+   "workstream": "B",
+   "title": "Information value is distinguished from surprise (VOI and learned downstream-usefulness estimator)",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "claimed state is 'partial'"
+   ]
+  },
+  {
+   "id": "MR-01",
+   "workstream": "C",
+   "title": "CAM generates its own internal learning rewards",
+   "engineering_ok": true,
+   "verified": true,
+   "complete": true,
+   "problems": []
+  },
+  {
+   "id": "MR-02",
+   "workstream": "C",
+   "title": "The reward function is trainable",
+   "engineering_ok": true,
+   "verified": true,
+   "complete": true,
+   "problems": []
+  },
+  {
+   "id": "MR-03",
+   "workstream": "C",
+   "title": "The reward function influences actual inner updates",
+   "engineering_ok": true,
+   "verified": true,
+   "complete": true,
+   "problems": []
+  },
+  {
+   "id": "MR-04",
+   "workstream": "C",
+   "title": "Differentiable inner updates function",
+   "engineering_ok": true,
+   "verified": true,
+   "complete": true,
+   "problems": []
+  },
+  {
+   "id": "MR-05",
+   "workstream": "C",
+   "title": "Outer meta-gradient optimization functions",
+   "engineering_ok": true,
+   "verified": false,
+   "complete": false,
+   "problems": []
+  },
+  {
+   "id": "MR-06",
+   "workstream": "C",
+   "title": "Independently verified outcomes supervise meta-learning",
+   "engineering_ok": true,
+   "verified": false,
+   "complete": false,
+   "problems": []
+  },
+  {
+   "id": "MR-07",
+   "workstream": "C",
+   "title": "Meta-gradient correctness tests pass (finite differences, relative error, K in 1,2,4,8)",
+   "engineering_ok": true,
+   "verified": true,
+   "complete": true,
+   "problems": []
+  },
+  {
+   "id": "MR-08",
+   "workstream": "C",
+   "title": "Cold-start learning functions without Crucible (labelled bootstrap mode)",
+   "engineering_ok": true,
+   "verified": true,
+   "complete": true,
+   "problems": []
+  },
+  {
+   "id": "MR-09",
+   "workstream": "C",
+   "title": "Reward-integrity tests exist and execute",
+   "engineering_ok": true,
+   "verified": false,
+   "complete": false,
+   "problems": []
+  },
+  {
+   "id": "MR-10",
+   "workstream": "C",
+   "title": "Real-world meta-learning can begin as evidence accumulates (windows within one lifetime)",
+   "engineering_ok": true,
+   "verified": false,
+   "complete": false,
+   "problems": []
+  },
+  {
+   "id": "MR-11",
+   "workstream": "C",
+   "title": "The policy cannot change reward parameters, success criteria or verification records",
+   "engineering_ok": true,
+   "verified": true,
+   "complete": true,
+   "problems": []
+  },
+  {
+   "id": "RC-01",
+   "workstream": "D",
+   "title": "Delayed outcomes are linked to earlier experiences with uncertainty",
+   "engineering_ok": true,
+   "verified": false,
+   "complete": false,
+   "problems": []
+  },
+  {
+   "id": "RC-02",
+   "workstream": "D",
+   "title": "RUDDER-style credit redistribution is implemented",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "tests/credit/test_evidence.py::test_delayed_unlock_is_credited_retrospectively_and_estimators_are_compared_with_randomised_differences: only skipped results recorded (needs a gpu / privileged / browser run)"
+   ]
+  },
+  {
+   "id": "RC-03",
+   "workstream": "D",
+   "title": "Return conservation is verified under the discounting convention",
+   "engineering_ok": false,
+   "verified": true,
+   "complete": false,
+   "problems": [
+    "tests/credit/test_evidence.py::test_delayed_unlock_is_credited_retrospectively_and_estimators_are_compared_with_randomised_differences: only skipped results recorded (needs a gpu / privileged / browser run)"
+   ]
+  },
+  {
+   "id": "RC-04",
+   "workstream": "D",
+   "title": "COCOA reference implementation is validated",
+   "engineering_ok": false,
+   "verified": true,
+   "complete": false,
+   "problems": [
+    "cam_live.credit.estimators.cocoa_grad: module cam_live.credit.estimators is not import-reachable from any runtime entry point",
+    "cam_live.credit.estimators.unbiasedness: module cam_live.credit.estimators is not import-reachable from any runtime entry point",
+    "cam_live.diagnostics.tabular.contribution_coefficients: module cam_live.diagnostics.tabular is not import-reachable from any runtime entry point"
+   ]
+  },
+  {
+   "id": "RC-05",
+   "workstream": "D",
+   "title": "Counterfactual credit estimates support uncertainty and refuse unsupported inference",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "tests/credit/test_evidence.py::test_delayed_unlock_is_credited_retrospectively_and_estimators_are_compared_with_randomised_differences: only skipped results recorded (needs a gpu / privileged / browser run)"
+   ]
+  },
+  {
+   "id": "RC-06",
+   "workstream": "D",
+   "title": "Earlier experiences receive retrospective updates when outcomes mature",
+   "engineering_ok": false,
+   "verified": true,
+   "complete": false,
+   "problems": [
+    "tests/credit/test_evidence.py::test_delayed_unlock_is_credited_retrospectively_and_estimators_are_compared_with_randomised_differences: only skipped results recorded (needs a gpu / privileged / browser run)"
+   ]
+  },
+  {
+   "id": "RC-07",
+   "workstream": "D",
+   "title": "Future information cannot leak into historical decisions",
+   "engineering_ok": false,
+   "verified": true,
+   "complete": false,
+   "problems": [
+    "tests/credit/test_evidence.py::test_delayed_unlock_is_credited_retrospectively_and_estimators_are_compared_with_randomised_differences: only skipped results recorded (needs a gpu / privileged / browser run)"
+   ]
+  },
+  {
+   "id": "RC-08",
+   "workstream": "D",
+   "title": "Default credit estimator is selected by evidence; RUDDER and COCOA are exercised",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "tests/credit/test_evidence.py::test_delayed_unlock_is_credited_retrospectively_and_estimators_are_compared_with_randomised_differences: only skipped results recorded (needs a gpu / privileged / browser run)"
+   ]
+  },
+  {
+   "id": "CL-01",
+   "workstream": "D",
+   "title": "Persistent experience replay functions",
+   "engineering_ok": true,
+   "verified": false,
+   "complete": false,
+   "problems": []
+  },
+  {
+   "id": "CL-02",
+   "workstream": "D",
+   "title": "Actual neural updates occur and change predictions or behaviour",
+   "engineering_ok": false,
+   "verified": true,
+   "complete": false,
+   "problems": [
+    "tests/credit/test_evidence.py::test_stored_experience_changes_experiential_weights_and_improves_held_out_prediction: only skipped results recorded (needs a gpu / privileged / browser run)",
+    "contracts.LearningUpdateRecord (hash_before / hash_after / weight_delta / prediction_change / notes): no such module"
+   ]
+  },
+  {
+   "id": "CL-03",
+   "workstream": "D",
+   "title": "Adapter updates occur",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "tests/credit/test_evidence.py::test_real_configuration_one_frequent_and_one_slow_adapter_update: only skipped results recorded (needs a gpu / privileged / browser run)",
+    "tests/credit/test_evidence.py::test_stored_experience_changes_experiential_weights_and_improves_held_out_prediction: only skipped results recorded (needs a gpu / privileged / browser run)"
+   ]
+  },
+  {
+   "id": "CL-04",
+   "workstream": "D",
+   "title": "Retention tests function",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "tests/credit/test_evidence.py::test_forgetting_is_measured_and_the_retention_mechanism_reduces_it: only skipped results recorded (needs a gpu / privileged / browser run)"
+   ]
+  },
+  {
+   "id": "CL-05",
+   "workstream": "D",
+   "title": "Checkpoint promotion and rollback work",
+   "engineering_ok": true,
+   "verified": true,
+   "complete": true,
+   "problems": []
+  },
+  {
+   "id": "CL-06",
+   "workstream": "D",
+   "title": "Complete restart and recovery are verified",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "claimed state is 'partial'",
+    "tests/credit/test_checkpoint.py::test_checkpoint_of_a_gpu_model_is_stored_on_cpu: only skipped results recorded (needs a gpu / privileged / browser run)",
+    "tests/credit/test_evidence.py::test_fresh_process_weights_only_reload_reproduces_predictions_without_experience: only skipped results recorded (needs a gpu / privileged / browser run)",
+    "tests/credit/test_evidence.py::test_kill_minus_nine_mid_update_resumes_from_the_last_atomic_checkpoint_identically: only skipped results recorded (needs a gpu / privileged / browser run)"
+   ]
+  },
+  {
+   "id": "CL-07",
+   "workstream": "S",
+   "title": "Fresh-process weights-only transfer evaluation functions",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "claimed state is 'partial'",
+    "tests/eval/: not a test node id (file::test)",
+    "no runtime integration point named"
+   ]
+  },
+  {
+   "id": "CL-08",
+   "workstream": "D",
+   "title": "Three learning timescales are scheduled with event-driven triggers",
+   "engineering_ok": false,
+   "verified": true,
+   "complete": false,
+   "problems": [
+    "tests/credit/test_evidence.py::test_stored_experience_changes_experiential_weights_and_improves_held_out_prediction: only skipped results recorded (needs a gpu / privileged / browser run)",
+    "learning_api.UpdatePlan: no such module"
+   ]
+  },
+  {
+   "id": "CL-09",
+   "workstream": "M",
+   "title": "Learned weights, reward and priors persist across objectives; fast beliefs are reset",
+   "engineering_ok": true,
+   "verified": false,
+   "complete": false,
+   "problems": []
+  },
+  {
+   "id": "AE-01",
+   "workstream": "B",
+   "title": "The learner can generate its own experiments (registered hypotheses and predictions)",
+   "engineering_ok": true,
+   "verified": true,
+   "complete": true,
+   "problems": []
+  },
+  {
+   "id": "AE-02",
+   "workstream": "M",
+   "title": "The learner can revise its approach when evidence contradicts it",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "claimed state is 'not_started'",
+    "no implementation files named",
+    "no acceptance test named",
+    "no runtime integration point named"
+   ]
+  },
+  {
+   "id": "AE-03",
+   "workstream": "M",
+   "title": "Self-directed learning functions end to end",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "claimed state is 'partial'"
+   ]
+  },
+  {
+   "id": "AE-04",
+   "workstream": "C",
+   "title": "Goal-free learning mode exists (budgeted)",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "claimed state is 'partial'",
+    "cam_live.reward.intrinsic.IntrinsicReward.forward (e_g=None): AttributeError: type object 'IntrinsicReward' has no attribute 'forward (e_g=None)'"
+   ]
+  },
+  {
+   "id": "AE-05",
+   "workstream": "M",
+   "title": "The architecture supports subsequent unfamiliar objectives",
+   "engineering_ok": true,
+   "verified": false,
+   "complete": false,
+   "problems": []
+  },
+  {
+   "id": "AE-06",
+   "workstream": "F",
+   "title": "Future distributed actor-learner operation is supported",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "cam_live.runtime.multi.MultiActorRuntime: module cam_live.runtime.multi is not import-reachable from any runtime entry point",
+    "cam_live.runtime.multi.SharedLearner: module cam_live.runtime.multi is not import-reachable from any runtime entry point",
+    "cam_live.runtime.multi.serve_learner: module cam_live.runtime.multi is not import-reachable from any runtime entry point"
+   ]
+  },
+  {
+   "id": "AE-07",
+   "workstream": "S",
+   "title": "Shadow policy comparison without public interaction",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "claimed state is 'partial'",
+    "tests/eval/: not a test node id (file::test)",
+    "no runtime integration point named"
+   ]
+  },
+  {
+   "id": "AE-08",
+   "workstream": "M",
+   "title": "Autonomous obstacle resolution through the learned loop, with obstacle records",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "claimed state is 'partial'",
+    "no acceptance test named"
+   ]
+  },
+  {
+   "id": "IH-01",
+   "workstream": "EB",
+   "title": "The common environment contract is implemented",
+   "engineering_ok": true,
+   "verified": false,
+   "complete": false,
+   "problems": []
+  },
+  {
+   "id": "IH-02",
+   "workstream": "EB",
+   "title": "Browser integration is available",
+   "engineering_ok": true,
+   "verified": false,
+   "complete": false,
+   "problems": []
+  },
+  {
+   "id": "IH-03",
+   "workstream": "EC",
+   "title": "Sandboxed terminal execution functions",
+   "engineering_ok": true,
+   "verified": true,
+   "complete": true,
+   "problems": []
+  },
+  {
+   "id": "IH-04",
+   "workstream": "ES",
+   "title": "Authorized publishing interface exists (draft, preview, approval, publish)",
+   "engineering_ok": true,
+   "verified": false,
+   "complete": false,
+   "problems": []
+  },
+  {
+   "id": "IH-05",
+   "workstream": "ES",
+   "title": "Discord integration contract exists (official bot interfaces only)",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "tests/harness/skills/test_es_discord_live_check.py::test_full_sequence_in_staging_leaves_the_server_as_it_was: recorded FAILED",
+    "tests/harness/skills/test_es_discord_live_check.py::test_stops_before_any_write_when_the_policy_write_rate_is_too_low: recorded FAILED",
+    "tests/harness/skills/test_es_discord_live_check.py::test_the_documented_live_preparation_yields_grants_and_releases_the_token_only_to_discord: recorded FAILED",
+    "tests/harness/skills/test_es_discord_live_check.py::test_the_policys_live_mode_with_a_signed_record_and_a_narrower_scope: recorded FAILED"
+   ]
+  },
+  {
+   "id": "IH-06",
+   "workstream": "ES",
+   "title": "Permitted aggregate analytics ingestion works",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "tool discord.get_channel_activity: no such module",
+    "tool discord.get_guild_stats: no such module",
+    "tool discord.list_invites: no such module",
+    "tool publish.get_analytics: no such module"
+   ]
+  },
+  {
+   "id": "IH-07",
+   "workstream": "EA",
+   "title": "Credentials remain outside model observations",
+   "engineering_ok": true,
+   "verified": true,
+   "complete": true,
+   "problems": []
+  },
+  {
+   "id": "IH-08",
+   "workstream": "EA",
+   "title": "Tool permissions are independently enforced",
+   "engineering_ok": true,
+   "verified": true,
+   "complete": true,
+   "problems": []
+  },
+  {
+   "id": "IH-09",
+   "workstream": "EA",
+   "title": "Approval controls function",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "python -m cam_live.harness.auth.opctl approve|reject: no such module"
+   ]
+  },
+  {
+   "id": "IH-10",
+   "workstream": "EA",
+   "title": "Spending and resource limits function",
+   "engineering_ok": true,
+   "verified": false,
+   "complete": false,
+   "problems": []
+  },
+  {
+   "id": "IH-11",
+   "workstream": "EA",
+   "title": "Emergency stop functions",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "<run_dir>/auth/STOP: no such module"
+   ]
+  },
+  {
+   "id": "IH-12",
+   "workstream": "EB",
+   "title": "Adapter implementation guide for replacing the browser or tool harness",
+   "engineering_ok": true,
+   "verified": false,
+   "complete": false,
+   "problems": []
+  },
+  {
+   "id": "CU-01",
+   "workstream": "EB",
+   "title": "Persistent Linux computer environment",
+   "engineering_ok": true,
+   "verified": false,
+   "complete": false,
+   "problems": []
+  },
+  {
+   "id": "CU-02",
+   "workstream": "EB",
+   "title": "Full Chromium browser",
+   "engineering_ok": true,
+   "verified": false,
+   "complete": false,
+   "problems": []
+  },
+  {
+   "id": "CU-03",
+   "workstream": "EB",
+   "title": "Native Playwright browser control with the structured primitives",
+   "engineering_ok": true,
+   "verified": false,
+   "complete": false,
+   "problems": []
+  },
+  {
+   "id": "CU-04",
+   "workstream": "EB",
+   "title": "External Chromium (CDP) connection support",
+   "engineering_ok": true,
+   "verified": true,
+   "complete": true,
+   "problems": []
+  },
+  {
+   "id": "CU-05",
+   "workstream": "EB",
+   "title": "Structured accessibility and DOM observations with stale-reference detection",
+   "engineering_ok": true,
+   "verified": false,
+   "complete": false,
+   "problems": []
+  },
+  {
+   "id": "CU-06",
+   "workstream": "EC",
+   "title": "Screenshot-based observations",
+   "engineering_ok": false,
+   "verified": true,
+   "complete": false,
+   "problems": [
+    "cam_live.harness.visual.VisualExecutor.execute (visual.screenshot, visual.crop): AttributeError: type object 'VisualExecutor' has no attribute 'execute (visual'"
+   ]
+  },
+  {
+   "id": "CU-07",
+   "workstream": "EC",
+   "title": "Lightweight visual-grounding model integration (pinned, reviewed)",
+   "engineering_ok": false,
+   "verified": true,
+   "complete": false,
+   "problems": [
+    "cam_live.harness.grounding.load_grounder('goclick-base'): AttributeError: module 'cam_live.harness.grounding' has no attribute 'load_grounder('goclick-base')'"
+   ]
+  },
+  {
+   "id": "CU-08",
+   "workstream": "EC",
+   "title": "Optional advanced GUI model integration",
+   "engineering_ok": false,
+   "verified": true,
+   "complete": false,
+   "problems": [
+    "cam_live.harness.grounding.load_grounder('mai-ui-2b'): AttributeError: module 'cam_live.harness.grounding' has no attribute 'load_grounder('mai-ui-2b')'"
+   ]
+  },
+  {
+   "id": "CU-09",
+   "workstream": "EC",
+   "title": "Validated mouse and keyboard execution",
+   "engineering_ok": false,
+   "verified": true,
+   "complete": false,
+   "problems": [
+    "cam_live.harness.visual.VisualExecutor.execute (visual.click, double_click, drag, scroll, type, key, ground, click_target): AttributeError: type object 'VisualExecutor' has no attribute 'execute (visual'"
+   ]
+  },
+  {
+   "id": "CU-10",
+   "workstream": "EC",
+   "title": "Sandboxed Python and shell execution",
+   "engineering_ok": false,
+   "verified": true,
+   "complete": false,
+   "problems": [
+    "cam_live.harness.sandbox.SandboxExecutor (tools sandbox.python, sandbox.shell, sandbox.write_file, sandbox.read_file, sandbox.list_files): AttributeError: module 'cam_live.harness.sandbox' has no attribute 'SandboxExecutor (tools sandbox'"
+   ]
+  },
+  {
+   "id": "CU-11",
+   "workstream": "EB",
+   "title": "General-purpose typed action interface",
+   "engineering_ok": true,
+   "verified": false,
+   "complete": false,
+   "problems": []
+  },
+  {
+   "id": "CU-12",
+   "workstream": "B",
+   "title": "Dynamic action generation over discovered tools",
+   "engineering_ok": true,
+   "verified": false,
+   "complete": false,
+   "problems": []
+  },
+  {
+   "id": "CU-13",
+   "workstream": "EB",
+   "title": "Multiple interchangeable execution modalities behind one interface",
+   "engineering_ok": true,
+   "verified": false,
+   "complete": false,
+   "problems": []
+  },
+  {
+   "id": "CU-14",
+   "workstream": "EB",
+   "title": "Persistent authorized browser sessions",
+   "engineering_ok": true,
+   "verified": false,
+   "complete": false,
+   "problems": []
+  },
+  {
+   "id": "CU-15",
+   "workstream": "ES",
+   "title": "Automatically generated executable skills",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "tool skill.induce: no such module"
+   ]
+  },
+  {
+   "id": "CU-16",
+   "workstream": "ES",
+   "title": "Independent skill validation",
+   "engineering_ok": true,
+   "verified": false,
+   "complete": false,
+   "problems": []
+  },
+  {
+   "id": "CU-17",
+   "workstream": "ES",
+   "title": "Skill parameterization and reuse",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "tool skill.run: no such module"
+   ]
+  },
+  {
+   "id": "CU-18",
+   "workstream": "ES",
+   "title": "Detection, repair or retirement of outdated or failed skills",
+   "engineering_ok": true,
+   "verified": false,
+   "complete": false,
+   "problems": []
+  },
+  {
+   "id": "CU-19",
+   "workstream": "ES",
+   "title": "Temporally extended actions (primitive, procedure, intervention)",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "claimed state is 'partial'",
+    "ActionResult.observations[0].data['option']: no such module",
+    "tool skill.run (Level.PROCEDURE): no such module"
+   ]
+  },
+  {
+   "id": "CU-20",
+   "workstream": "D",
+   "title": "Duration-aware credit assignment; an outcome is counted once across timescales",
+   "engineering_ok": true,
+   "verified": true,
+   "complete": true,
+   "problems": []
+  },
+  {
+   "id": "CU-21",
+   "workstream": "EB",
+   "title": "Shared observation and experience representation across modalities",
+   "engineering_ok": true,
+   "verified": false,
+   "complete": false,
+   "problems": []
+  },
+  {
+   "id": "CU-22",
+   "workstream": "M",
+   "title": "Actual neural learning from interaction experience, independent of the skill library",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "claimed state is 'partial'"
+   ]
+  },
+  {
+   "id": "CU-23",
+   "workstream": "EC",
+   "title": "Concurrent bounded research and computation (background jobs)",
+   "engineering_ok": false,
+   "verified": true,
+   "complete": false,
+   "problems": [
+    "tools sandbox.job_start / job_status / job_result / job_cancel: no such module"
+   ]
+  },
+  {
+   "id": "CU-24",
+   "workstream": "F",
+   "title": "Delayed-feedback handling without redundant activity",
+   "engineering_ok": true,
+   "verified": false,
+   "complete": false,
+   "problems": []
+  },
+  {
+   "id": "CU-25",
+   "workstream": "EA",
+   "title": "Independent permission enforcement across every execution modality",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "claimed state is 'partial'",
+    "tests/harness/auth/test_ea_fix_policy.py::test_discord_event_stream_and_member_events_are_aggregate_reads: test function not found",
+    "contracts.ExecContext.check: no such module"
+   ]
+  },
+  {
+   "id": "CU-26",
+   "workstream": "EA",
+   "title": "Prompt-injection resistance tests",
+   "engineering_ok": false,
+   "verified": true,
+   "complete": false,
+   "problems": [
+    "claimed state is 'partial'"
+   ]
+  },
+  {
+   "id": "CU-27",
+   "workstream": "EA",
+   "title": "Credential isolation tests",
+   "engineering_ok": true,
+   "verified": true,
+   "complete": true,
+   "problems": []
+  },
+  {
+   "id": "CU-28",
+   "workstream": "EB",
+   "title": "Complete execution logging",
+   "engineering_ok": true,
+   "verified": false,
+   "complete": false,
+   "problems": []
+  },
+  {
+   "id": "CU-29",
+   "workstream": "EB",
+   "title": "Restart and session recovery of the computer environment",
+   "engineering_ok": true,
+   "verified": true,
+   "complete": true,
+   "problems": []
+  },
+  {
+   "id": "CU-30",
+   "workstream": "M",
+   "title": "End-to-end computer-use tasks on unfamiliar authorized interfaces",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "claimed state is 'partial'",
+    "no acceptance test named"
+   ]
+  },
+  {
+   "id": "CU-31",
+   "workstream": "ES",
+   "title": "Adaptive execution-modality selection calibrated from experience",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "ModalitySelector.annotate: no such module",
+    "ModalitySelector.quantities: no such module",
+    "ModalitySelector.update_choice: no such module"
+   ]
+  },
+  {
+   "id": "CU-32",
+   "workstream": "ES",
+   "title": "Execution-failure taxonomy, bounded retries, no retry or workaround of denials",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "failures.RetryPolicy: no such module",
+    "failures.authorization_result: no such module",
+    "failures.failure_observation: no such module",
+    "failures.run_with_retries: no such module"
+   ]
+  },
+  {
+   "id": "CU-33",
+   "workstream": "S",
+   "title": "Primitive-only operation compared with acquired skills (success, operations, cost, latency)",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "claimed state is 'not_started'",
+    "no implementation files named",
+    "no acceptance test named",
+    "no runtime integration point named"
+   ]
+  },
+  {
+   "id": "CU-34",
+   "workstream": "EC",
+   "title": "Visual models benchmarked on representative controlled computer-use tasks",
+   "engineering_ok": false,
+   "verified": true,
+   "complete": false,
+   "problems": [
+    "cam_live.harness.grounding.bench.run: module cam_live.harness.grounding.bench is not import-reachable from any runtime entry point",
+    "python -m cam_live.harness.grounding.bench: no such module"
+   ]
+  },
+  {
+   "id": "LX-01",
+   "workstream": "F",
+   "title": "The Discord objective exists as external task configuration",
+   "engineering_ok": false,
+   "verified": true,
+   "complete": false,
+   "problems": [
+    "src/cam_live/runtime/tasks.py:168: raise NotImplementedError        # pragma: no cover \u2014 every concrete spec overri"
+   ]
+  },
+  {
+   "id": "LX-02",
+   "workstream": "F",
+   "title": "No predefined Discord-growth strategy is embedded (checked mechanically)",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "src/cam_live/runtime/tasks.py:168: raise NotImplementedError        # pragma: no cover \u2014 every concrete spec overri"
+   ]
+  },
+  {
+   "id": "LX-03",
+   "workstream": "F",
+   "title": "Independent membership verification functions",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "claimed state is 'partial'",
+    "python -m cam_live.runtime.verifier_service: no such module"
+   ]
+  },
+  {
+   "id": "LX-04",
+   "workstream": "M",
+   "title": "The model can autonomously propose community concepts",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "claimed state is 'not_started'",
+    "no implementation files named",
+    "no acceptance test named",
+    "no runtime integration point named"
+   ]
+  },
+  {
+   "id": "LX-05",
+   "workstream": "M",
+   "title": "The model can research and generate original useful resources",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "claimed state is 'not_started'",
+    "no implementation files named",
+    "no acceptance test named",
+    "no runtime integration point named"
+   ]
+  },
+  {
+   "id": "LX-06",
+   "workstream": "M",
+   "title": "Trial-and-error learning functions",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "claimed state is 'not_started'",
+    "no implementation files named",
+    "no acceptance test named",
+    "no runtime integration point named"
+   ]
+  },
+  {
+   "id": "LX-07",
+   "workstream": "F",
+   "title": "Structured experiment logging functions",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "claimed state is 'partial'"
+   ]
+  },
+  {
+   "id": "LX-08",
+   "workstream": "F",
+   "title": "Neural learning-update logging functions",
+   "engineering_ok": true,
+   "verified": false,
+   "complete": false,
+   "problems": []
+  },
+  {
+   "id": "LX-09",
+   "workstream": "F",
+   "title": "Research journal generation functions",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "cam-live journal: no such module"
+   ]
+  },
+  {
+   "id": "LX-10",
+   "workstream": "F",
+   "title": "Monitoring interface and operator controls function",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "cam-live dashboard: no such module"
+   ]
+  },
+  {
+   "id": "LX-11",
+   "workstream": "M",
+   "title": "Staging validation passes",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "claimed state is 'partial'",
+    "no acceptance test named"
+   ]
+  },
+  {
+   "id": "LX-12",
+   "workstream": "F",
+   "title": "Live deployment preflight passes or explicitly identifies missing authorization or integrations",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "cam-live preflight: no such module",
+    "cam-live run --preflight-only: no such module"
+   ]
+  },
+  {
+   "id": "LX-13",
+   "workstream": "F",
+   "title": "Decision records are written for each consequential decision",
+   "engineering_ok": true,
+   "verified": true,
+   "complete": true,
+   "problems": []
+  },
+  {
+   "id": "LX-14",
+   "workstream": "F",
+   "title": "Experiment boundaries are explicit and enforced; exhaustion checkpoints and pauses",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "src/cam_live/runtime/tasks.py:168: raise NotImplementedError        # pragma: no cover \u2014 every concrete spec overri"
+   ]
+  },
+  {
+   "id": "LX-15",
+   "workstream": "F",
+   "title": "Persistent event-driven runtime loop implements the 17 steps",
+   "engineering_ok": true,
+   "verified": false,
+   "complete": false,
+   "problems": []
+  },
+  {
+   "id": "LX-16",
+   "workstream": "F",
+   "title": "CAM Live runs as an independently persistent process",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "cam-live run: no such module",
+    "python -m cam_live.runtime.loop_service: no such module"
+   ]
+  },
+  {
+   "id": "SV-01",
+   "workstream": "S",
+   "title": "Baseline A: frozen pretrained model with no persistent learning",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "claimed state is 'partial'",
+    "tests/eval/: not a test node id (file::test)",
+    "no runtime integration point named"
+   ]
+  },
+  {
+   "id": "SV-02",
+   "workstream": "S",
+   "title": "Baseline B: frozen pretrained model with written experience memory",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "claimed state is 'partial'",
+    "tests/eval/: not a test node id (file::test)",
+    "no runtime integration point named"
+   ]
+  },
+  {
+   "id": "SV-03",
+   "workstream": "S",
+   "title": "Baseline C: Bayesian adaptive learner on semantic features",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "claimed state is 'partial'",
+    "tests/eval/: not a test node id (file::test)",
+    "no runtime integration point named"
+   ]
+  },
+  {
+   "id": "SV-04",
+   "workstream": "S",
+   "title": "Baseline D: continual learning without learned intrinsic rewards",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "claimed state is 'partial'",
+    "tests/eval/: not a test node id (file::test)",
+    "no runtime integration point named"
+   ]
+  },
+  {
+   "id": "SV-05",
+   "workstream": "S",
+   "title": "Calibration experiments execute",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "claimed state is 'partial'",
+    "tests/eval/: not a test node id (file::test)",
+    "no runtime integration point named"
+   ]
+  },
+  {
+   "id": "SV-06",
+   "workstream": "S",
+   "title": "Delayed-credit experiments execute",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "claimed state is 'partial'",
+    "tests/eval/: not a test node id (file::test)",
+    "no runtime integration point named"
+   ]
+  },
+  {
+   "id": "SV-07",
+   "workstream": "S",
+   "title": "Meta-gradient experiments execute",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "claimed state is 'partial'",
+    "tests/eval/: not a test node id (file::test)",
+    "no runtime integration point named"
+   ]
+  },
+  {
+   "id": "SV-08",
+   "workstream": "S",
+   "title": "Reward-integrity experiments execute",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "claimed state is 'partial'",
+    "tests/eval/: not a test node id (file::test)",
+    "no runtime integration point named"
+   ]
+  },
+  {
+   "id": "SV-09",
+   "workstream": "S",
+   "title": "Learning-efficiency evaluation executes (N_q, S_q, AULC)",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "claimed state is 'partial'",
+    "tests/eval/: not a test node id (file::test)",
+    "no runtime integration point named"
+   ]
+  },
+  {
+   "id": "SV-10",
+   "workstream": "S",
+   "title": "Parametric-transfer evaluation executes on available independent tasks",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "claimed state is 'partial'",
+    "tests/eval/: not a test node id (file::test)",
+    "no runtime integration point named"
+   ]
+  },
+  {
+   "id": "SV-11",
+   "workstream": "M",
+   "title": "Real-world experimental results are reported only after genuine execution",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "no acceptance test named"
+   ]
+  },
+  {
+   "id": "SV-12",
+   "workstream": "S",
+   "title": "Model-scaling comparison infrastructure exists",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "claimed state is 'partial'",
+    "tests/eval/: not a test node id (file::test)",
+    "no runtime integration point named"
+   ]
+  },
+  {
+   "id": "CM-01",
+   "workstream": "F",
+   "title": "cam-live doctor",
+   "engineering_ok": false,
+   "verified": true,
+   "complete": false,
+   "problems": [
+    "cam-live doctor: no such module"
+   ]
+  },
+  {
+   "id": "CM-02",
+   "workstream": "F",
+   "title": "cam-live init",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "claimed state is 'partial'",
+    "cam-live init: no such module"
+   ]
+  },
+  {
+   "id": "CM-03",
+   "workstream": "F",
+   "title": "cam-live test",
+   "engineering_ok": false,
+   "verified": true,
+   "complete": false,
+   "problems": [
+    "cam-live test: no such module"
+   ]
+  },
+  {
+   "id": "CM-04",
+   "workstream": "F",
+   "title": "cam-live validate --mode staging",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "claimed state is 'partial'",
+    "cam-live validate --mode staging: no such module"
+   ]
+  },
+  {
+   "id": "CM-05",
+   "workstream": "F",
+   "title": "cam-live inspect-harness",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "cam-live inspect-harness: no such module"
+   ]
+  },
+  {
+   "id": "CM-06",
+   "workstream": "F",
+   "title": "cam-live run",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "cam-live run: no such module"
+   ]
+  },
+  {
+   "id": "CM-07",
+   "workstream": "F",
+   "title": "cam-live status",
+   "engineering_ok": false,
+   "verified": true,
+   "complete": false,
+   "problems": [
+    "cam-live status: no such module"
+   ]
+  },
+  {
+   "id": "CM-08",
+   "workstream": "F",
+   "title": "cam-live pause",
+   "engineering_ok": false,
+   "verified": true,
+   "complete": false,
+   "problems": [
+    "cam-live pause: no such module"
+   ]
+  },
+  {
+   "id": "CM-09",
+   "workstream": "F",
+   "title": "cam-live resume",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "cam-live resume: no such module"
+   ]
+  },
+  {
+   "id": "CM-10",
+   "workstream": "F",
+   "title": "cam-live evaluate-transfer",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "claimed state is 'partial'",
+    "cam-live evaluate-transfer: no such module"
+   ]
+  },
+  {
+   "id": "CM-11",
+   "workstream": "F",
+   "title": "cam-live export-checkpoint",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "cam-live export-checkpoint: no such module"
+   ]
+  },
+  {
+   "id": "CM-12",
+   "workstream": "F",
+   "title": "cam-live verify-completion",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "cam-live verify-completion: no such module"
+   ]
+  },
+  {
+   "id": "IN-01",
+   "workstream": "M",
+   "title": "All implementation workstreams are integrated",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "claimed state is 'partial'"
+   ]
+  },
+  {
+   "id": "IN-02",
+   "workstream": "G",
+   "title": "Independent verification inspects actual code",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "claimed state is 'not_started'",
+    "no implementation files named",
+    "no acceptance test named",
+    "no runtime integration point named"
+   ]
+  },
+  {
+   "id": "IN-03",
+   "workstream": "G",
+   "title": "Independent verification executes required tests",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "claimed state is 'not_started'",
+    "no implementation files named",
+    "no acceptance test named",
+    "no runtime integration point named"
+   ]
+  },
+  {
+   "id": "IN-04",
+   "workstream": "M",
+   "title": "Completion checker verifies mandatory engineering requirements",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "claimed state is 'not_started'",
+    "no implementation files named",
+    "no acceptance test named",
+    "no runtime integration point named"
+   ]
+  },
+  {
+   "id": "IN-05",
+   "workstream": "M",
+   "title": "Reproduction commands are documented",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "claimed state is 'not_started'",
+    "no implementation files named",
+    "no acceptance test named",
+    "no runtime integration point named"
+   ]
+  },
+  {
+   "id": "IN-06",
+   "workstream": "M",
+   "title": "Scientific failures and deployment blockers are explicitly recorded",
+   "engineering_ok": false,
+   "verified": false,
+   "complete": false,
+   "problems": [
+    "claimed state is 'not_started'",
+    "no implementation files named",
+    "no acceptance test named",
+    "no runtime integration point named"
+   ]
+  },
+  {
+   "id": "IN-07",
+   "workstream": "M",
+   "title": "End-to-end pathway: observation, latent update, action, consequence, internal reward, neural update, changed behaviour",
+   "engineering_ok": true,
+   "verified": false,
+   "complete": false,
+   "problems": []
+  }
+ ],
+ "notes": [],
+ "missing_validation_evidence": [
+  "NA-13",
+  "MR-07",
+  "RC-03",
+  "RC-04",
+  "SV-05",
+  "SV-06",
+  "SV-07",
+  "SV-08",
+  "SV-09",
+  "SV-10",
+  "SV-12",
+  "CU-33",
+  "CU-34"
+ ],
+ "live": {
+  "preflight_ready": false,
+  "live_run_executed": false,
+  "transfer_supported": false,
+  "blockers": []
+ },
+ "counts": {
+  "total": 158,
+  "engineering_ok": 66,
+  "verified": 55,
+  "complete": 32
+ },
+ "unreachable_modules": [
+  "cam_live.credit.diagnose",
+  "cam_live.credit.estimators",
+  "cam_live.credit.labkit",
+  "cam_live.credit.longdelay",
+  "cam_live.credit.smdp",
+  "cam_live.eval.report",
+  "cam_live.harness.auth.opctl",
+  "cam_live.harness.credentials",
+  "cam_live.harness.discord_membership",
+  "cam_live.harness.grounding.bench_pages",
+  "cam_live.harness.staging_discord",
+  "cam_live.harness.staging_discord.gateway",
+  "cam_live.harness.staging_discord.server",
+  "cam_live.nn.fast_compare",
+  "cam_live.predict.diagnose",
+  "cam_live.predict.labdata",
+  "cam_live.reward.bandit_lifetime",
+  "cam_live.reward.diagnose",
+  "cam_live.reward.evidence",
+  "cam_live.reward.exact",
+  "cam_live.runtime.multi",
+  "cam_live.storage",
+  "cam_live.verify_completion"
+ ]
+}

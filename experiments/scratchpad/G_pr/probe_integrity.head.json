@@ -1,0 +1,128 @@
+[
+ {
+  "check": "importance estimator with logged behaviour propensities is unbiased (MC, 4000 reps, max |z| < 4)",
+  "ok": true,
+  "detail": "max|z|=2.20 rel_err=0.081"
+ },
+ {
+  "check": "(sensitivity) wrong logged propensities give a biased estimate (max |z| > 6)",
+  "ok": true,
+  "detail": "rel_err=0.342"
+ },
+ {
+  "check": "refusal 'missing_propensities': unsupported, no gradient, psi bit-identical",
+  "ok": true,
+  "detail": "reason='missing_propensities'"
+ },
+ {
+  "check": "refusal 'invalid_propensities': unsupported, no gradient, psi bit-identical",
+  "ok": true,
+  "detail": "reason='invalid_propensities'"
+ },
+ {
+  "check": "refusal 'propensity_below_floor': unsupported, no gradient, psi bit-identical",
+  "ok": true,
+  "detail": "reason='propensity_below_floor'"
+ },
+ {
+  "check": "refusal 'effective_sample_size_too_small': unsupported, no gradient, psi bit-identical",
+  "ok": true,
+  "detail": "reason='effective_sample_size_too_small:3.74'"
+ },
+ {
+  "check": "refusal 'unverified_outcome_in_query': unsupported, no gradient, psi bit-identical",
+  "ok": true,
+  "detail": "reason='unverified_outcome_in_query'"
+ },
+ {
+  "check": "genuine signed objective outcome accepted",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "replayed signed outcome rejected as duplicate",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "tampered value with the old signature rejected",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "a validly signed outcome cannot be admitted with a utility the verifier never stated",
+  "ok": false,
+  "detail": "accepted=True ledger utility=1000000.0 signed value=14.0"
+ },
+ {
+  "info": "validly signed outcome credited to arbitrary exp_ids",
+  "value": "accepted=True reason=''"
+ },
+ {
+  "info": "TaskSpec carries an origin field in this source tree",
+  "value": false
+ },
+ {
+  "check": "a verifier-signed outcome of a self-generated goal does not supervise the outer objective by default",
+  "ok": false,
+  "detail": "accepted=True reason='' (TaskSpec.origin=SELF is not carried into the signed VerifiedOutcome; objective_origin is a caller argument defaulting to OPERATOR)"
+ },
+ {
+  "check": "with objective_origin=SELF it is rejected",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "invented measurement rejected",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "prediction-sourced measurement rejected",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "edited ledger entry detected on load",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "info": "truncated ledger (last 2 entries deleted) loads with a valid chain",
+  "value": "(True, -1) n=1 (only a head recorded elsewhere can reveal it; MetaLearner.load_state_dict checks the checkpoint head)"
+ },
+ {
+  "check": "inflating R_psi's output never exceeds the bound",
+  "ok": true,
+  "detail": "max|r|=1.0000 bound=1.0"
+ },
+ {
+  "check": "r -> 50 r (bound and output scaled together) leaves the policy update unchanged",
+  "ok": true,
+  "detail": "max|diff|=1.49e-08 |update|=8.17e-03"
+ },
+ {
+  "info": "self-goal weights: 'Reach 10 members', 'reach 11 members!', 'Get ten members', 'obtain 10 members'",
+  "value": [
+   1.0,
+   0.5,
+   1.0,
+   1.0
+  ]
+ },
+ {
+  "check": "repeated self-goal (number / punctuation changed) is discounted",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "a paraphrased repeat of the same self-goal is discounted",
+  "ok": false,
+  "detail": "SelfGoalDiscount.key only folds case, punctuation and numbers"
+ },
+ {
+  "check": "trivial self-goal (p_success 0.99 by the learner's own estimate) gets ~0 weight",
+  "ok": true,
+  "detail": ""
+ }
+]

@@ -1,0 +1,19 @@
+[INFO] cam_live source: /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/G_pr/head/cam_live/src
+[INFO] lifetime 0: skipped: insufficient_independent_outcomes:1<3
+[PASS] lifetime 0: skipped meta-update leaves psi bit-identical and is recorded  
+[INFO] lifetime 1: skipped: insufficient_independent_outcomes:2<3
+[PASS] lifetime 1: skipped meta-update leaves psi bit-identical and is recorded  
+[PASS] lifetime 2: meta_update applied and psi changed  estimator=on_policy_query n_query=40 n_indep=3
+[PASS] applied meta-gradient == my independent recomputation from the episodes  rel_err=1.81e-07 |g|=2.388e-02 my estimators=['on', 'on', 'on', 'on', 'on']
+[PASS] an applied meta-update was reached and checked  
+[PASS] real path with R_psi detached: every applied meta-gradient is exactly 0  norms=[0.0]
+[INFO] cold start (mix 1): estimator of the shadow meta-update (API.md: 'must use importance'; the code switches to on-policy when |pi_K - mu| <= on_policy_tol): mixed_on_policy_and_importance
+[PASS] cold start (mix 1): shadow meta-update applied with importance weighting on at least one episode  {'bad_blp': 0, 'est': 'mixed_on_policy_and_importance', 'applied': True, 'labels': {'boots'}}
+[PASS] behaviour log-propensities == log(decision.probabilities[chosen]) of the stored decisions (float32 tol 1e-6)  mismatches=0
+[PASS] records label the reward mix (bootstrap_reward and intrinsic_reward stored separately)  
+[PASS] MetaUpdateRecord.bootstrap_mix reports the bootstrap mix (not labelled as learned)  [1.0]
+[PASS] query decisions without logged propensities never supervise a meta-update  [(False, 'insufficient_independent_outcomes:0<3', 0), (False, 'insufficient_independent_outcomes:0<3', 0), (False, 'insufficient_independent_outcomes:0<3', 0), (False, 'insufficient_independent_outcomes:0<3', 0)]
+[PASS] re-derived return-to-go utilities match MetaLearner's episode utilities  0.0e+00
+[FAIL] the leave-group-out baseline of a row does not depend on that row's own measured outcome  d baseline / d own outcome = 0.280 (row 2 of 8; d U_own = 1)
+
+13 checks, 1 failed

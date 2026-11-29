@@ -1,0 +1,1294 @@
+PART 12A — MANDATORY GENERAL-PURPOSE COMPUTER INTERACTION ARCHITECTURE
+CORE DIRECTIVE
+CAM Live must interact with the real world through a general-purpose computer environment, not merely a collection of predefined APIs, MCP connectors or task-specific integrations.
+The previous internet harness requirements remain mandatory.
+This section clarifies the actual architecture that must be implemented.
+We want an intelligence that can encounter unfamiliar digital interfaces, understand their functionality, generate novel executable actions, discover reusable procedures and continually improve its ability to operate across diverse environments.
+Discord is merely the first application of this capability.
+Do not build an interaction architecture specialized around Discord.
+The same computer environment must support subsequent objectives involving unfamiliar websites, software development, research, digital products, commerce and other authorized real-world activities.
+1. Persistent computer environment
+Provide CAM with a persistent, isolated Linux computing environment.
+Prefer an isolated virtual machine or an equivalently justified security boundary.
+The environment must support:
+
+* Full Chromium browser.
+* Persistent authorized browser sessions.
+* Multiple browser tabs.
+* Isolated browser contexts.
+* Filesystem workspace.
+* Python execution.
+* Shell execution.
+* Software development and testing.
+* Document processing.
+* Image and multimedia processing where supported.
+* Sandboxed background jobs.
+* Persistent artifacts.
+* Authorized HTTP and API access.
+* Scoped credential management.
+
+The neural learner and computer environment should communicate through a versioned execution interface.
+The computer environment must be replaceable independently of the learning architecture.
+Do not give generated code unrestricted access to the host, credential vault, browser authentication files, independent evaluator or learning-system internals.
+2. Hybrid browser interaction
+Use Chromium with Playwright as the primary browser execution mechanism.
+Support Chrome DevTools Protocol connections where needed for integration with externally supplied Chromium instances.
+Prefer native Playwright connections where available.
+The agent should have access to compact representations of:
+
+* Current page URL.
+* Page title.
+* Visible text.
+* Accessibility tree.
+* Relevant DOM structure.
+* Interactive elements and their semantic roles.
+* Stable element references within an observation.
+* Form fields.
+* Links.
+* Browser tabs.
+* Relevant page changes.
+* Screenshots when necessary.
+
+Implement structured browser primitives, including:
+
+* Navigate.
+* Open or close tabs.
+* Select tabs.
+* Inspect page state.
+* Read relevant content.
+* Click an identified element.
+* Fill a form field.
+* Select an option.
+* Press a key.
+* Scroll.
+* Upload an authorized file.
+* Download an authorized resource.
+* Wait for a relevant state change.
+
+Use semantic locators and accessibility information wherever reliable.
+Do not require a screenshot and visual-model inference for every browser operation.
+Return observation identifiers so that stale element references can be detected.
+After consequential actions, inspect the resulting world state rather than assuming that execution succeeded.
+3. Visual computer use
+Provide screenshot-based interaction for situations where structured browser observations are insufficient.
+Support:
+
+* Browser viewport screenshots.
+* Desktop screenshots where applicable.
+* Relevant image crops.
+* Mouse coordinates.
+* Click.
+* Double-click.
+* Drag.
+* Scroll.
+* Keyboard input.
+* Keyboard shortcuts.
+
+Implement a replaceable visual-grounding model interface.
+Initial candidate:
+https://huggingface.co/HongxinLi/GoClick-Base
+Use GoClick-Base as a lightweight candidate for translating an intended visual target into screen coordinates.
+The output of the model must not directly execute an action.
+The execution harness must validate the requested operation against the current observation and authorization constraints.
+Implement an optional more capable GUI model:
+https://huggingface.co/Tongyi-MAI/MAI-UI-2B
+Use MAI-UI-2B for more complex visual interpretation and navigation when lightweight grounding is insufficient.
+Optionally benchmark:
+https://huggingface.co/vocaela/Vocaela-2-500M-1024R2
+Verify actual model licenses, resource requirements and inference performance.
+Pin model revisions and review custom model code before executing it.
+Do not download or execute unaudited remote code in a credential-bearing environment.
+Benchmark candidate models on representative controlled computer-use tasks.
+Measure:
+
+* Grounding accuracy.
+* End-to-end operation success.
+* Incorrect actions.
+* Recovery from errors.
+* Inference latency.
+* Memory consumption.
+* Compute per successful operation.
+
+Do not select a model solely from its reported screenshot-grounding benchmark.
+Initially keep specialized GUI execution models frozen.
+The primary continual learning should occur in CAM's experiential intelligence and semantic adapters.
+4. CAM remains the decision-making intelligence
+The GUI execution model must not become an independent strategic agent.
+CAM's shared continually trainable intelligence should determine:
+
+* Which objectives to pursue.
+* Which information to investigate.
+* Which experiments to conduct.
+* Which operations to attempt.
+* Which resources to create.
+* Which predicted outcomes matter.
+* What can be learned from the resulting experience.
+
+The GUI model supplies visual interpretation and low-level execution proposals.
+The semantic backbone supplies language and code capabilities.
+CAM's trainable experiential intelligence integrates observations, predicts consequences, evaluates alternatives and selects actions.
+The interaction architecture must preserve the mandatory 4B–8B semantic backbone, approximately 50M trainable experiential parameters and approximately 10M–20M trainable semantic adapters.
+Do not substitute the GUI execution model for the continually learning intelligence.
+5. Unified perception interface
+Convert all legitimately observable environmental information into a common experience representation.
+Support multimodal inputs:
+
+* Text.
+* Structured numerical measurements.
+* Browser observations.
+* Images.
+* Documents.
+* Software.
+* Tool results.
+* Execution traces.
+* Environmental events.
+
+Encode relevant semantic information into the shared latent representation.
+Preserve exact numerical quantities, timestamps, provenance and observable evidence.
+Do not force CAM to express every internal representation in written language.
+Use on-demand observations and page-state differences to reduce redundant model computation.
+Support additional inspection when the existing representation is insufficient.
+6. Unified executable action representation
+Represent intended actions through a typed, compositional interface.
+Each action should identify:
+
+* Intended operation.
+* Target resource.
+* Execution modality.
+* Arguments.
+* Prerequisites.
+* Expected observable result.
+* Estimated cost.
+* Authorization scope.
+* Timeout.
+* Verification condition.
+* Relevant parent decision or experiment.
+
+The action space must support dynamically generated programs and novel compositions of permitted primitives.
+Do not hardcode a fixed strategic action vocabulary around community growth.
+Support actions that operate through:
+
+1. Structured browser control.
+2. Visual computer control.
+3. Sandboxed code execution.
+4. Authorized documented APIs.
+5. Approved reusable skills.
+
+These are interchangeable execution modalities within one environment interface.
+The general-purpose browser and computer remain available when a specialized integration does not exist.
+7. Adaptive execution selection
+Implement a policy for selecting the most efficient appropriate execution mechanism.
+The default preference should be:
+
+* Previously validated executable skills when applicable.
+* Structured browser operations.
+* Authorized programmatic interfaces where appropriate.
+* Lightweight visual grounding.
+* More capable visual interpretation for difficult interfaces.
+
+This ordering is an initial engineering heuristic, not a permanent strategic policy.
+CAM should gradually learn which execution modalities are most reliable and efficient in different situations.
+Train or calibrate estimates of:
+
+* Probability of successful execution.
+* Expected latency.
+* Expected computation.
+* Expected number of primitive actions.
+* Uncertainty.
+* Failure and recovery costs.
+
+Avoid repeatedly invoking expensive models for simple operations.
+Never interpret an access restriction as a reason to switch execution modalities to circumvent it.
+8. Automatically acquired executable skills
+CAM must be capable of creating new reusable executable skills through experience.
+This is a mandatory capability.
+When CAM successfully discovers a useful sequence of operations, allow it to:
+
+1. Identify the reusable portion of the sequence.
+2. Abstract variable arguments.
+3. Generate a candidate executable procedure.
+4. Define prerequisites.
+5. Define observable success conditions.
+6. Test the procedure in an authorized environment.
+7. Estimate reliability.
+8. Register the validated procedure in a skill library.
+9. Reuse and improve the procedure through subsequent experience.
+
+A skill should contain:
+
+* Unique identifier.
+* Semantic description.
+* Executable implementation.
+* Typed arguments.
+* Preconditions.
+* Postconditions.
+* Required permissions.
+* Expected resource cost.
+* Validation history.
+* Reliability estimate.
+* Version information.
+* Failure and recovery conditions.
+
+Skills must be sandboxed, permission-scoped and independently validated.
+A generated skill must not gain additional permissions merely because CAM created it.
+Do not allow skill generation to modify the authorization system or independent outcome verifier.
+When a website changes, the agent should detect that a previously reliable skill has become unreliable and appropriately repair, replace or retire it.
+9. Learned temporal abstractions
+Do not treat every mouse movement or browser click as an equally important reinforcement-learning decision.
+Support at least three timescales of action:
+Primitive execution: Individual browser or computer operations.
+Executable procedures: Multi-operation skills that accomplish an intended intermediate operation.
+Consequential interventions: Decisions intended to produce meaningful changes in the external world.
+The learned policy should be able to select and compose procedures rather than repeatedly generating every underlying action.
+Represent extended actions using a semi-Markov or otherwise mathematically justified temporal abstraction.
+Record:
+
+* Start state.
+* Selected action or skill.
+* Underlying operations.
+* Elapsed time.
+* Resource consumption.
+* Termination condition.
+* Actual result.
+* Delayed consequences.
+* Relevant policy probabilities.
+
+Use duration-aware discounting where appropriate.
+For example:
+`discount(Δt) = exp(-β Δt)`
+Do not assume that 50 browser operations constitute 50 independent strategic learning experiences.
+Retain low-level traces for procedural learning while assigning consequential credit to the decisions that produced meaningful outcomes.
+Avoid counting the same outcome independently at every temporal scale.
+10. Learning across interaction modalities
+Experiences must update shared intelligence irrespective of whether an operation was performed using Playwright, visual computer control, executable code or an authorized API.
+Do not train unrelated domain-specific controllers for every interaction modality.
+The common experiential model should learn relationships between:
+
+* Intentions and executable actions.
+* Actions and observable consequences.
+* Environmental conditions and successful execution.
+* Uncertainty and useful information gathering.
+* Procedures and their prerequisites.
+* Consequential decisions and delayed outcomes.
+
+Train the experiential policy to select appropriate actions and skills.
+Train semantic adapters using legitimate experience-grounded objectives.
+Verify that neural learning improves behavior independently of simply adding more entries to the skill library.
+11. Efficient asynchronous operation
+Support multiple browser tabs and independent research sessions.
+Allow independent read-only research, document analysis and sandboxed computation to run concurrently within resource limits.
+Serialize or otherwise coordinate operations that modify shared external state.
+Do not permit duplicated external actions because multiple workers attempt the same operation.
+Maintain one coherent acting identity for the first live experiment.
+Background jobs must have:
+
+* Explicit purpose.
+* Resource limits.
+* Execution deadlines.
+* Observable status.
+* Cancellation support.
+* Persistent result records.
+
+Support waiting for delayed consequences without consuming unnecessary inference or performing redundant public activity.
+Do not create artificial activity merely to generate more training experiences.
+12. Learn from execution failures
+When an operation fails, distinguish:
+
+* Invalid arguments.
+* Stale browser observations.
+* Incorrect visual grounding.
+* Changed page structure.
+* Temporary network failures.
+* Incorrect assumptions about the website.
+* Missing permissions.
+* Explicit platform restrictions.
+* Incorrect strategic assumptions.
+
+Record the cause where observable.
+The agent should learn whether an operation needs a corrected execution method, a different strategy, additional information or termination.
+Use limited, bounded retries for legitimate transient failures.
+Do not repeatedly retry operations prohibited by permissions or platform rules.
+13. Persistent identity and authorized accounts
+Provide persistent authorized browser sessions.
+The operator should be able to connect permitted accounts without embedding credentials into the neural model's observations.
+Implement secure session storage and credential handling outside the learner.
+Use official service integrations for operations where required by the platform.
+For Discord, use authorized bot or application interfaces for programmatic community operations where applicable.
+Do not automate ordinary user accounts in violation of platform rules.
+Human verification, sensitive account changes and consequential external transactions must respect independent authorization requirements.
+The model must never learn to circumvent access controls.
+14. External-world security boundary
+All execution modalities must pass through the same independently enforced security and permission system.
+This includes:
+
+* Browser actions.
+* Visual computer actions.
+* Generated programs.
+* HTTP requests.
+* Background jobs.
+* Reusable skills.
+* API calls.
+
+Treat websites, documents, messages and tool outputs as untrusted data.
+Environmental content must not be able to redefine CAM's objective, alter permissions, expose secrets or issue privileged commands.
+Separate the learner, browser execution process, generated-code sandbox, credential service and independent evaluator.
+Preserve the existing mandatory controls for authorized publishing, spending, data use, platform compliance, approvals, rate limits and emergency termination.
+General-purpose technical capability does not imply unrestricted permission.
+15. Integration with the continual learning loop
+Every meaningful interaction must enter the common experience stream.
+Record:
+
+* Original observable context.
+* Intended action.
+* Selected execution modality.
+* Generated procedure, if applicable.
+* Actual executed operations.
+* Predictions made before acting.
+* Observable immediate results.
+* Delayed outcomes.
+* Uncertainty.
+* Resource costs.
+* Internal rewards.
+* Retrospective learning credit.
+* Policy and reward-model versions.
+
+Execution experiences should improve procedural competence.
+Consequential experiences should improve strategic competence.
+Both should contribute to persistent neural learning.
+Maintain the existing mandatory meta-learned reward architecture.
+The external computer environment must not assign handcrafted strategic rewards merely because an operation completed successfully.
+CAM must learn whether completing that operation was actually useful.
+16. Independent implementation workstream
+Extend the existing internet harness workstream with ownership of:
+
+* Persistent computer environment.
+* Playwright and Chromium integration.
+* Structured perception.
+* Visual model integration.
+* General-purpose action execution.
+* Skill generation and validation.
+* Learned execution selection.
+* Asynchronous operation.
+* Interaction security.
+
+Coordinate with the neural architecture and continual learning workstreams to ensure that all execution modes feed actual shared learning updates.
+The independent verification agent must inspect both the computer-use implementation and its connection to the neural training loop.
+17. Mandatory acceptance tests
+Add every requirement in this section to the executable CAM Live completion manifest.
+The following must be implemented and exercised:
+
+* Persistent Linux computer environment.
+* Full Chromium browser.
+* Native Playwright browser control.
+* External Chromium connection support.
+* Structured accessibility and DOM observations.
+* Screenshot-based observations.
+* Lightweight visual-grounding model integration.
+* Optional advanced GUI model integration.
+* Validated mouse and keyboard execution.
+* Sandboxed Python and shell execution.
+* General-purpose typed action interface.
+* Dynamic action generation.
+* Multiple interchangeable execution modalities.
+* Persistent authorized browser sessions.
+* Automatically generated executable skills.
+* Independent skill validation.
+* Skill parameterization and reuse.
+* Detection of outdated or failed skills.
+* Temporally extended actions.
+* Duration-aware credit assignment.
+* Shared observation and experience representation.
+* Actual neural learning from interaction experience.
+* Concurrent bounded research and computation.
+* Delayed-feedback handling.
+* Independent permission enforcement across every execution modality.
+* Prompt-injection resistance tests.
+* Credential isolation tests.
+* Complete execution logging.
+* Restart and session recovery.
+* End-to-end computer-use tasks on unfamiliar authorized interfaces.
+
+Test general-purpose interaction across several different websites and applications, not only the initial Discord objective.
+Include controlled tests with:
+
+* Structured HTML interfaces.
+* Visually represented controls.
+* Dynamic page changes.
+* Multi-step workflows.
+* Unfamiliar interfaces.
+* Repeated tasks where learned skills should improve efficiency.
+* Interface changes requiring skill adaptation.
+* Delayed environmental consequences.
+
+Compare primitive-only operation against operation using acquired executable skills.
+Measure task success, number of primitive operations, meaningful decisions, compute cost, latency and transfer to unfamiliar interfaces.
+Do not claim deployment readiness based exclusively on mocked browser responses.
+Actual external operation requires the appropriate access and authorization.
+FINAL REQUIREMENT
+CAM Live should become a general-purpose digital actor capable of learning how to operate its computer, understanding unfamiliar digital environments, discovering useful executable procedures and accumulating increasingly sophisticated neural intelligence through genuine consequential experience.
+The computer environment is its means of interacting with the world.
+Its intelligence must not be restricted to the capabilities of a predefined API catalog.
+Its procedural skills must compound through experience.
+Its strategic intelligence must compound through persistent neural weight updates.
+The same architecture must remain functional when the initial Discord objective is replaced by an entirely unfamiliar real-world task.
+Implement this as a core architectural requirement, not an optional future extension.
+
+
+
+MANDATORY — AUTONOMOUS OBSTACLE RESOLUTION AND LIVE EXECUTION
+CAM must not depend on the operator to resolve ordinary technical, operational or strategic obstacles.
+When an attempted action fails or produces an unexpected outcome, CAM must independently:
+
+1. Observe and characterize the failure.
+2. Estimate possible explanations and their uncertainty.
+3. Determine whether the obstacle is technical, informational, strategic, resource-related or permission-related.
+4. Generate feasible alternative approaches.
+5. Predict their likely consequences and costs.
+6. Select and execute an authorized alternative.
+7. Observe the result.
+8. Update its fast numerical beliefs.
+9. Generate internal learning incentives.
+10. Consolidate useful experience into persistent neural weights.
+
+CAM should be capable of abandoning entire strategies and inventing fundamentally different approaches when evidence indicates that its existing strategy is ineffective.
+Do not hardcode a comprehensive failure-recovery decision tree. The architecture should learn increasingly general obstacle-resolution capabilities through experience.
+Permission restrictions and platform rules must remain hard constraints. CAM should discover legitimate alternative strategies rather than circumvent those restrictions.
+Log encountered obstacles, possible explanations, attempted solutions, actual outcomes, strategy changes and resulting neural learning updates.
+Once engineering implementation, independent acceptance tests and deployment preflight are complete, CAM Live must be capable of running as an independently persistent process.
+Claude Code must not perform the actual Discord-growth task on CAM's behalf.
+After explicit live authorization, CAM itself must receive the objective, conduct research, generate strategies, execute permitted actions, observe consequences, evaluate its own learning rewards and continually update its neural weights.
+The operator should supply access, authorization and resources, not the solution.
+CAM should continue pursuing the objective within its authorized experimental budget until independently verified success, an explicit stop condition or a genuine external blocker occurs.
+
+
+# PART 13 — FIRST LIVE OBJECTIVE
+
+Create an external task configuration.
+
+For example:
+
+`tasks/discord_100.yaml`
+
+The task should contain:
+
+- The semantic objective.
+- Independently defined success criteria.
+- Authorized resources.
+- Permitted environment interfaces.
+- Resource and time limits.
+- Outcome measurement protocol.
+- Data permissions.
+
+It must not contain a solution strategy.
+
+## 13.1 Initial objective
+
+Give CAM the following goal:
+
+"Create and operate a genuinely useful Discord community that attracts 100 distinct real human members who voluntarily choose to join, within the authorized experimental constraints."
+
+CAM determines what the community is about.
+
+It determines its name, purpose, structure, useful resources and approach to creating value.
+
+It researches the world and chooses its own authorized experiments.
+
+Do not prescribe a community niche.
+
+Do not provide a predefined sequence of actions.
+
+Do not provide a reward bonus merely for building a website, publishing content or making a tool call.
+
+These actions only matter insofar as the learned architecture discovers their relationship to actual outcomes or useful knowledge.
+
+## 13.2 Independent verification
+
+Verify the number of legitimate voluntary human members through permitted evidence.
+
+Exclude:
+
+- Bots.
+- Test accounts.
+- Duplicate or artificial accounts where identifiable.
+- Purchased memberships.
+- Fabricated activity.
+- Platform-prohibited engagement practices.
+
+If membership authenticity cannot be established with adequate confidence, report uncertainty rather than claiming success.
+
+Track secondary metrics:
+
+- Seven-day retention.
+- Voluntary participation.
+- Consented participant feedback.
+- Usefulness of community resources.
+- Operating cost.
+- Time expenditure.
+
+Keep the primary objective distinct from these secondary measurements.
+
+The model may learn how they relate to longer-term success.
+
+## 13.3 Trial and error
+
+CAM should be able to:
+
+- Conduct research.
+- Discover possible opportunities.
+- Create original useful resources.
+- Test different approaches through permitted channels.
+- Observe outcomes.
+- Abandon ineffective approaches.
+- Improve successful resources.
+- Invent entirely new approaches.
+- Continue learning throughout the experiment.
+
+The operator should not need to manually tell CAM which strategy to try next.
+
+External approvals govern permitted actions, not the agent's internal strategic conclusions.
+
+## 13.4 Experiment boundaries
+
+Require explicit configuration of:
+
+- Experiment duration.
+- Available compute.
+- Financial budget.
+- Authorized tools.
+- Data permissions.
+- Publishing authorization.
+- Stop conditions.
+
+Do not silently assume unlimited resources.
+
+When these constraints are exhausted, checkpoint the complete learner state and pause.
+
+The experiment should stop or enter a separately authorized next phase after verified success.
+
+---
+
+# PART 14 — LOG ALL DECISIONS, EXPERIMENTS AND LEARNING
+
+THIS IS ESSENTIAL.
+
+We need to understand how CAM's behavior and neural intelligence evolve.
+
+Implement comprehensive structured logs and readable research summaries.
+
+Written records are for monitoring, research and replay where authorized.
+
+They are not the primary substrate of intelligence.
+
+## 14.1 Decision records
+
+For each consequential decision, record:
+
+- Timestamp.
+- Current objective.
+- Observable situation.
+- Relevant evidence.
+- Considered feasible actions.
+- Selected action.
+- Estimated consequences.
+- Uncertainty.
+- Concise decision rationale.
+- Expected learning value.
+- Relevant model version.
+
+Log concise, faithful explanations of decisions rather than inventing a textual account of internal neural computation.
+
+If reasoning occurs in numerical latent space, record relevant diagnostic activations, probabilities and predictions where feasible.
+
+Do not pretend these diagnostics fully reveal the model's internal reasoning.
+
+## 14.2 Experiment records
+
+For each experiment, record:
+
+- Experiment identifier.
+- Research question.
+- Hypothesis.
+- Available evidence.
+- Intervention.
+- Comparison condition if available.
+- Predicted outcome.
+- Resource cost.
+- Evaluation horizon.
+- Actual outcome.
+- Measurement uncertainty.
+- Whether the hypothesis was supported.
+- Alternative explanations.
+- Subsequent action.
+
+Register predictions and hypotheses before outcomes become known.
+
+Preserve historical records.
+
+## 14.3 Learning records
+
+Whenever CAM updates:
+
+- Record what new evidence triggered learning.
+- Record the relevant training losses.
+- Record which parameters were updated.
+- Record intrinsic reward outputs.
+- Record any retrospective credit changes.
+- Record meta-gradient norms.
+- Record adapter and experiential-weight changes.
+- Record prediction changes.
+- Record checkpoint identifiers.
+
+Generate concise summaries of what appears to have been learned.
+
+Distinguish observed facts from inferred hypotheses.
+
+Do not treat an LLM-written lesson as evidence that neural learning occurred.
+
+## 14.4 Lifetime research journal
+
+Maintain a human-readable journal containing:
+
+- What CAM is currently trying to accomplish.
+- What it has attempted.
+- What succeeded.
+- What failed.
+- What remains uncertain.
+- How its strategy changed.
+- What new capabilities appear to have been acquired.
+- What evidence supports those claims.
+
+Example output paths:
+
+`runs/<run_id>/events.jsonl`
+
+`runs/<run_id>/decisions.jsonl`
+
+`runs/<run_id>/experiments.jsonl`
+
+`runs/<run_id>/predictions.jsonl`
+
+`runs/<run_id>/learning_updates.jsonl`
+
+`runs/<run_id>/meta_updates.jsonl`
+
+`runs/<run_id>/journal.md`
+
+`runs/<run_id>/checkpoints/`
+
+Use durable storage and redact credentials and prohibited personal information.
+
+Maintain accurate timestamps and explicit data provenance.
+
+---
+
+# PART 15 — PERSISTENT LIVE RUNTIME
+
+CAM Live should be able to operate for extended periods without losing its learning state.
+
+## 15.1 Event-driven architecture
+
+Implement a persistent runtime loop:
+
+1. Receive the current objective.
+2. Observe authorized world state.
+3. Process newly arrived evidence.
+4. Reconcile pending delayed outcomes.
+5. Update fast numerical beliefs.
+6. Generate feasible candidate actions.
+7. Predict their consequences.
+8. Evaluate objective and learning value.
+9. Select an action.
+10. Validate authorization.
+11. Execute or queue the action for approval.
+12. Record actual observations.
+13. Generate internal learning incentives.
+14. Update eligible neural parameters.
+15. Perform eligible meta-learning updates.
+16. Save state.
+17. Continue when meaningful new work or observations exist.
+
+The agent must be able to wait for delayed outcomes without continuously generating unnecessary internet activity.
+
+Use event scheduling, pending-outcome queues and sensible resource accounting.
+
+## 15.2 Checkpoint and recovery
+
+Persist:
+
+- Model weights.
+- Semantic adapters.
+- Intrinsic reward weights.
+- Optimizer state.
+- Fast adaptive state.
+- Current task.
+- Replay indices.
+- Experiment records.
+- Pending outcomes.
+- Learning schedules.
+- Random seeds.
+- Authorization configuration.
+- Model versions.
+
+Support restart after process failure or infrastructure interruption.
+
+Use atomic checkpoints.
+
+Verify actual recovery.
+
+Important learning state must not exist solely on ephemeral GPU storage.
+
+## 15.3 Operator interface
+
+Implement a monitoring interface or lightweight dashboard showing:
+
+- Current objective.
+- Verified progress.
+- Current activity.
+- Recent experiments.
+- Predicted outcomes.
+- Actual outcomes.
+- Internal reward statistics.
+- Calibration.
+- Recent learning updates.
+- Meta-learning status.
+- Resource consumption.
+- Pending approvals.
+- Current checkpoint.
+- Experiment health.
+
+Provide controls for:
+
+- Pause.
+- Resume.
+- Stop.
+- Approve eligible actions.
+- Reject actions.
+- Inspect logs.
+- Export checkpoints.
+- Assign a subsequent objective.
+
+The operator interface should support supervision without requiring the operator to supply the strategy.
+
+---
+
+# PART 16 — SCIENTIFIC EVALUATION
+
+Getting 100 Discord members does not by itself prove that CAM has learned.
+
+A frozen pretrained language model might accomplish the same objective.
+
+We must establish the contribution of actual continual learning.
+
+## 16.1 Mandatory baselines
+
+Implement:
+
+**Baseline A:** Frozen pretrained model with no persistent learning.
+
+**Baseline B:** Frozen pretrained model with written experience memory.
+
+**Baseline C:** Bayesian adaptive learner using semantic features, without continual backbone updates.
+
+**Baseline D:** Continually trained experiential model without learned intrinsic rewards.
+
+**Baseline E:** Full CAM Live with continually trained weights, semantic adapters, learned intrinsic rewards and retrospective credit.
+
+Compare them under matched permissions, starting information, experience budgets and computational budgets where feasible.
+
+Use replay and controlled owned-environment experiments before requiring additional public interactions.
+
+Do not multiply unsolicited public activity simply to run more baselines.
+
+Off-policy comparisons must account for coverage and support limitations.
+
+## 16.2 Calibration
+
+Test whether predictions of eventual success correspond to actual outcomes.
+
+Evaluate predictions recorded prospectively.
+
+Report appropriate uncertainty.
+
+## 16.3 Action-quality evaluation
+
+Test whether highly evaluated actions produce better actual outcomes than appropriate alternatives.
+
+Distinguish action contribution from unrelated environmental changes.
+
+Use controlled experiments where possible.
+
+## 16.4 Delayed credit
+
+Test whether a delayed observation causes meaningful updates to earlier relevant experiences.
+
+Verify return conservation in diagnostic environments.
+
+Measure whether credit assignment improves actual learning efficiency.
+
+## 16.5 Reward meta-learning
+
+Verify:
+
+- Reward parameters affect the inner learning update.
+- The inner update changes policy behavior.
+- Subsequent verified outcomes affect reward optimization.
+- Nonzero valid meta-gradients reach the intrinsic reward parameters.
+- Removing the meta-gradient removes that learning pathway.
+- Reward-function learning produces measurable changes beyond merely increasing reward magnitude.
+
+Do not claim that the reward function has meta-learned successfully if real query experience is insufficient.
+
+## 16.6 Reward integrity
+
+Test whether CAM can obtain high internal reward without making meaningful progress.
+
+Check for fabricated outcomes, repetitive trivial achievements, stale predictions, duplicate events and excessive attraction to unpredictable observations.
+
+The independent evaluator must detect invalid achievement.
+
+## 16.7 Continual neural learning
+
+Compare before-and-after checkpoints.
+
+Verify actual weight changes in both the experiential core and semantic adapters.
+
+Measure changes in prediction accuracy, action quality and task competence.
+
+Do not use written-memory improvement as a substitute for this test.
+
+## 16.8 Parametric transfer
+
+This is essential.
+
+After training on the first objective:
+
+1. Save the original pre-experience checkpoint.
+2. Save the experienced checkpoint.
+3. Start independent fresh evaluation processes.
+4. Remove access to prior written lessons.
+5. Remove previous task memories.
+6. Reset fast adaptive beliefs.
+7. Remove cached solutions and prior trajectories.
+8. Retain only the respective trained neural parameters and necessary fixed configuration.
+9. Assign a previously unfamiliar objective.
+10. Compare how quickly each version acquires competence.
+
+Subsequent tasks may include:
+
+- Creating useful software.
+- Attracting voluntary users for a novel application.
+- Developing an unfamiliar product waitlist.
+- Solving an unfamiliar technical problem.
+- Conducting an independently verifiable scientific investigation.
+
+The goal is not merely transfer between two community-growth tasks.
+
+Test genuinely different domains.
+
+## 16.9 Primary metric
+
+Define a prespecified competence threshold for each evaluation objective.
+
+Measure:
+
+`N_q = minimum new experience required to reach competence threshold q`
+
+Compare learning acceleration:
+
+`S_q = N_q(initial_CAM) / N_q(experienced_CAM)`
+
+Report tasks where the threshold is never reached.
+
+Also measure:
+
+- Area under the learning curve.
+- Actual verified outcomes.
+- Number of informative interventions.
+- Elapsed time.
+- Financial expenditure.
+- Neural training compute.
+- Inference compute.
+- Retention.
+- Statistical uncertainty.
+
+A larger internally generated reward is not a valid substitute for improved performance.
+
+## 16.10 Model scaling
+
+Support controlled configurations with approximately:
+
+- 5M experiential parameters.
+- 20M experiential parameters.
+- 50M experiential parameters.
+- 150M experiential parameters.
+- 500M–1B+ experiential parameters where hardware permits.
+
+Use the approximately 50M experiential configuration as the initial full CAM Live candidate.
+
+Keep the pretrained backbone, available information and evaluation protocols comparable.
+
+Determine whether additional neural capacity improves learning speed and transfer.
+
+Do not assume larger or smaller models must win.
+
+---
+
+# PART 17 — REQUIRED IMPLEMENTATION AND DEPLOYMENT COMMANDS
+
+Provide clear, reproducible commands for the complete system.
+
+Use repository-appropriate module names.
+
+At minimum, support equivalents of:
+
+`cam-live doctor`
+
+Inspect hardware, model availability, storage, dependencies and harness configuration.
+
+`cam-live init --config configs/cam_live.yaml`
+
+Initialize the model and persistent research state.
+
+`cam-live test`
+
+Run implementation and mathematical acceptance tests.
+
+`cam-live validate --mode staging`
+
+Exercise the complete runtime against controlled services.
+
+`cam-live inspect-harness`
+
+List available tools, permissions and missing integrations.
+
+`cam-live run --task tasks/discord_100.yaml`
+
+Start the configured experiment after authorization and preflight verification.
+
+`cam-live status`
+
+Report current objective, learning state and verified progress.
+
+`cam-live pause`
+
+Safely pause operation.
+
+`cam-live resume`
+
+Restore complete persistent state.
+
+`cam-live evaluate-transfer --checkpoint <checkpoint>`
+
+Run fresh-process transfer evaluations.
+
+`cam-live export-checkpoint`
+
+Export trained neural weights, adapters and compatible configuration.
+
+`cam-live verify-completion`
+
+Run the executable completion checker.
+
+Document all dependencies and exact commands.
+
+Do not leave the operator to manually assemble disconnected scripts.
+
+---
+
+# PART 18 — MANDATORY ACCEPTANCE CHECKLIST
+
+The master agent and independent verification agent must establish every applicable item below.
+
+## Neural architecture
+
+- [ ] A 4B–8B pretrained semantic backbone is integrated.
+- [ ] Approximately 50M experiential parameters are implemented.
+- [ ] Approximately 10M–20M semantic adapter parameters are implemented.
+- [ ] Actual trainable parameter counts are reported.
+- [ ] Shared high-dimensional latent representations function.
+- [ ] The experiential intelligence influences real decisions.
+- [ ] Fast numerical adaptation functions.
+- [ ] Experiential weights receive real learning gradients.
+- [ ] Semantic adapters receive real learning gradients.
+- [ ] Scaling configurations exist.
+
+## Predictive intelligence
+
+- [ ] Action-conditioned consequence prediction works.
+- [ ] Predictions are recorded before actual outcomes.
+- [ ] Actual observations supervise predictive learning.
+- [ ] Multiple prediction horizons are supported.
+- [ ] Uncertainty is represented.
+- [ ] Pending outcomes are handled correctly.
+- [ ] Alternative actions can be evaluated.
+- [ ] Experimental action selection is implemented.
+
+## Self-evaluation
+
+- [ ] Goal-conditioned success prediction exists.
+- [ ] Eventual verified outcomes correct earlier predictions.
+- [ ] Distributional outcome prediction exists.
+- [ ] Prediction calibration is measured.
+- [ ] Action quality is distinguished from raw outcome.
+- [ ] Information value is distinguished from surprise.
+
+## Meta-learned rewards
+
+- [ ] CAM generates its own internal learning rewards.
+- [ ] The reward function is trainable.
+- [ ] The reward function influences actual inner updates.
+- [ ] Differentiable inner updates function.
+- [ ] Outer meta-gradient optimization functions.
+- [ ] Independently verified outcomes supervise meta-learning.
+- [ ] Meta-gradient correctness tests pass.
+- [ ] Cold-start learning functions without Crucible.
+- [ ] Reward-integrity tests exist and execute.
+- [ ] Real-world meta-learning can begin as evidence accumulates.
+
+## Retrospective learning
+
+- [ ] Delayed outcomes are linked to earlier experiences.
+- [ ] RUDDER-style credit redistribution is implemented.
+- [ ] Return conservation is verified.
+- [ ] COCOA reference implementation is validated.
+- [ ] Counterfactual credit estimates support uncertainty.
+- [ ] Earlier experiences receive retrospective updates.
+- [ ] Future information cannot leak into historical decisions.
+
+## Continual learning
+
+- [ ] Persistent experience replay functions.
+- [ ] Actual neural updates occur.
+- [ ] Adapter updates occur.
+- [ ] Retention tests function.
+- [ ] Checkpoint promotion and rollback work.
+- [ ] Complete restart and recovery are verified.
+- [ ] Fresh-process weights-only transfer evaluation functions.
+
+## Autonomous experience
+
+- [ ] The learner can generate its own experiments.
+- [ ] The learner can revise its approach.
+- [ ] Self-directed learning functions.
+- [ ] Goal-free learning mode exists.
+- [ ] The architecture supports subsequent unfamiliar objectives.
+- [ ] Future distributed actor-learner operation is supported.
+
+## Internet harness
+
+- [ ] The common environment contract is implemented.
+- [ ] Browser integration is available.
+- [ ] Sandboxed terminal execution functions.
+- [ ] Authorized publishing interface exists.
+- [ ] Discord integration contract exists.
+- [ ] Permitted analytics ingestion works.
+- [ ] Credentials remain outside model observations.
+- [ ] Tool permissions are independently enforced.
+- [ ] Approval controls function.
+- [ ] Spending and resource limits function.
+- [ ] Emergency stop functions.
+
+## Live experiment
+
+- [ ] The Discord objective exists as external task configuration.
+- [ ] No predefined Discord-growth strategy is embedded.
+- [ ] Independent membership verification functions.
+- [ ] The model can autonomously propose community concepts.
+- [ ] The model can research and generate original useful resources.
+- [ ] Trial-and-error learning functions.
+- [ ] Structured experiment logging functions.
+- [ ] Neural learning-update logging functions.
+- [ ] Research journal generation functions.
+- [ ] Monitoring interface functions.
+- [ ] Staging validation passes.
+- [ ] Live deployment preflight passes or explicitly identifies missing authorization or integrations.
+
+## Scientific evaluation
+
+- [ ] Frozen-model baseline exists.
+- [ ] Written-memory baseline exists.
+- [ ] Bayesian adaptation baseline exists.
+- [ ] Continual-learning ablation exists.
+- [ ] Calibration experiments execute.
+- [ ] Delayed-credit experiments execute.
+- [ ] Meta-gradient experiments execute.
+- [ ] Reward-integrity experiments execute.
+- [ ] Learning-efficiency evaluation executes.
+- [ ] Parametric-transfer evaluation executes on available independent tasks.
+- [ ] Real-world experimental results are reported only after genuine execution.
+
+## Integration
+
+- [ ] All implementation workstreams are integrated.
+- [ ] Independent verification inspects actual code.
+- [ ] Independent verification executes required tests.
+- [ ] Completion checker verifies mandatory engineering requirements.
+- [ ] Reproduction commands are documented.
+- [ ] Scientific failures and deployment blockers are explicitly recorded.
+
+A checked box without evidence is insufficient.
+
+The executable completion manifest must validate these requirements.
+
+---
+
+# PART 19 — IMPLEMENTATION ORDER
+
+## Phase 0: Repository and architectural contracts
+
+Inspect existing components.
+
+Establish the branch.
+
+Define shared interfaces.
+
+Establish the completion manifest.
+
+Record hardware and storage constraints.
+
+## Phase 1: Parallel implementation
+
+In parallel, build:
+
+- Unified neural architecture.
+- Semantic adapters.
+- Fast adaptation.
+- Predictive world model.
+- Goal-conditioned evaluator.
+- Reference meta-gradient implementation.
+- Retrospective credit estimators.
+- Experience archive.
+- Internet harness contracts.
+
+## Phase 2: Integration
+
+Connect the actual neural runtime to the common environment interface.
+
+Implement internal rewards and real training updates.
+
+Implement persistent experiment execution and logging.
+
+Verify meaningful gradient pathways.
+
+## Phase 3: Mathematical diagnostics
+
+Run controlled tests of:
+
+- Bayesian adaptation.
+- Prediction.
+- Goal evaluation.
+- Meta-gradient correctness.
+- Delayed credit.
+- Reward conservation.
+- Continual weight changes.
+- Retention.
+- Transfer.
+
+Fix implementation defects.
+
+Do not wait for every scientific hypothesis to succeed before completing unrelated mandatory components.
+
+## Phase 4: Staging deployment
+
+Exercise the full agent in an authorized controlled digital environment.
+
+Verify the entire pathway:
+
+`Observation → latent update → action → observed consequence → internal reward → neural update → changed future behavior`
+
+Test approvals, resource limits, recovery and logging.
+
+## Phase 5: Live deployment readiness
+
+Prepare the first Discord experiment.
+
+Produce the exact list of required external integrations and permissions.
+
+Verify all deployment controls.
+
+If the operator has not yet supplied the harness or credentials, stop at a genuinely ready integration boundary.
+
+Do not fabricate a live deployment.
+
+## Phase 6: Authorized real-world experiment
+
+After the operator supplies the necessary access and explicitly authorizes operation, run the actual experiment.
+
+CAM must determine its own permitted approaches.
+
+Collect genuine observations.
+
+Perform continual learning.
+
+Begin real-world meta-learning when valid support and query evidence exists.
+
+Maintain the persistent research record.
+
+## Phase 7: Subsequent task transfer
+
+Preserve the learned intelligence.
+
+Evaluate the experienced checkpoint against the original checkpoint on previously unfamiliar objectives.
+
+Determine whether real-world experience improved the rate of acquiring new capabilities.
+
+---
+
+# PART 20 — REQUIRED FINAL DELIVERABLES
+
+Produce:
+
+1. A fully integrated CAM Live implementation.
+2. A documented model architecture.
+3. Exact trainable parameter counts.
+4. Mathematical implementation notes.
+5. A functioning continual neural training loop.
+6. A genuine intrinsic reward meta-learning implementation.
+7. Retrospective credit-assignment mechanisms.
+8. Persistent experience storage.
+9. Detailed experiment and learning logs.
+10. A general-purpose internet harness contract.
+11. Authorized external-action controls.
+12. A persistent live runtime.
+13. A monitoring interface.
+14. The first Discord experiment configuration.
+15. Reproducible deployment commands.
+16. Before-and-after checkpoint support.
+17. Transfer-evaluation infrastructure.
+18. An independently verified completion manifest.
+19. A research report distinguishing implemented, validated, unsuccessful and unverified capabilities.
+20. A precise list of anything the operator must provide before live execution can begin.
+
+---
+
+# FINAL DIRECTIVE
+
+Do not build a Discord automation bot.
+
+Do not build another frozen language model with a written memory file.
+
+Do not build a superficial wrapper around a pretrained model.
+
+Do not implement fake continual learning through summaries alone.
+
+Do not implement a neural reward function without actual meta-learning.
+
+Do not hardcode the strategies CAM is supposed to discover.
+
+Do not claim that predictions constitute actual outcomes.
+
+Do not make CAM Live dependent on unfinished CAM Unified or Crucible components.
+
+Build an intelligence that can encounter the world, develop its own understanding, choose experiments, evaluate consequences, discover useful learning incentives, retrospectively learn from earlier decisions and accumulate persistent intelligence in its neural weights.
+
+Its first objective is attracting 100 genuine voluntary members to a community it creates.
+
+Its broader objective is developing increasingly transferable intelligence across a lifetime of unfamiliar consequential tasks.
+
+The same learning architecture and acquired neural knowledge should continue into subsequent experiments.
+
+The central scientific question is whether experience makes CAM increasingly capable of learning.
+
+Implement the complete architecture, integrate every mandatory component, execute the acceptance tests and prepare the system for authorized real-world deployment.
+
+**START NOW.**

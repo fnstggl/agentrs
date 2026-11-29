@@ -1,0 +1,180 @@
+{
+ "activity": {
+  "detail": "stop during an action",
+  "phase": "stopped",
+  "since": 1795828666.0715227
+ },
+ "actor_id": "",
+ "approvals": {},
+ "awaiting_operator": false,
+ "checkpoints": [
+  {
+   "cycle": 1,
+   "generation": 1,
+   "id": "g-47074bfcba96",
+   "path": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/g_rt/p03b_htcfirar/run/checkpoints/ckpt_00000001",
+   "ts": 1795828666.0673418
+  },
+  {
+   "cycle": 1,
+   "generation": 2,
+   "id": "g-47074bfcba96",
+   "path": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/g_rt/p03b_htcfirar/run/checkpoints/ckpt_00000002",
+   "ts": 1795828666.0697918
+  }
+ ],
+ "committed": {
+  "ckpt": {
+   "cycle": 1,
+   "generation": 2,
+   "id": "g-47074bfcba96",
+   "path": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/g_rt/p03b_htcfirar/run/checkpoints/ckpt_00000002",
+   "ts": 1795828666.0697918
+  },
+  "counters": {
+   "actions_executed": 1,
+   "compute_s": 0.0007033934816718102,
+   "decisions": 1,
+   "external_actions": 1,
+   "failures": 0,
+   "money": 1.0,
+   "waits": 0
+  },
+  "generation": 2,
+  "seq": 12,
+  "ts": 1795828666.0703003
+ },
+ "control_applied": 1,
+ "control_results": {
+  "cmd_316a8ec27c184e8e": {
+   "authenticated": true,
+   "cmd": "stop",
+   "detail": "stopped; learner state checkpointed",
+   "ok": true,
+   "status": "stopped",
+   "ts": 1795828666.076601
+  }
+ },
+ "counters": {
+  "actions_executed": 1,
+  "compute_s": 0.0007033934816718102,
+  "decisions": 1,
+  "external_actions": 1,
+  "failures": 0,
+  "money": 1.0,
+  "waits": 0
+ },
+ "cycles": 1,
+ "errors": [],
+ "exports": [],
+ "gpu": null,
+ "iterations": 2,
+ "last_verified": {
+  "at": 1795828663.0614614,
+  "outcome": {
+   "evaluated_at": 1795828663.0614634,
+   "evidence_refs": [],
+   "excluded": {},
+   "notes": "",
+   "objective_id": "obj_slow",
+   "origin": "",
+   "secondary": [],
+   "signature": "4c444afc0a8866a3cd3a0896a75f9d4986814f9a33992aded7861bbec6848113",
+   "status": "pending",
+   "target": 1000000000.0,
+   "uncertainty": 0.0,
+   "value": 0.0
+  },
+  "rid": "ev-0000000002"
+ },
+ "lifetime": {
+  "actions_executed": 1,
+  "decisions": 1,
+  "objectives": []
+ },
+ "limits": {
+  "compute_s": {
+   "limit": 0.0,
+   "used": 0.0007033934816718102
+  },
+  "duration_s": {
+   "limit": 864000.0,
+   "used": 3.0197482109069824
+  },
+  "max_decisions": {
+   "limit": 10000.0,
+   "used": 1.0
+  },
+  "max_external_actions": {
+   "limit": 0.0,
+   "used": 1.0
+  },
+  "money": {
+   "limit": 0.0,
+   "used": 1.0
+  }
+ },
+ "live": {
+  "generation": 2,
+  "pending": {
+   "items": [
+    {
+     "action_id": "act_a095ae376ae542f6",
+     "attempts": 0,
+     "decision_id": "dec_13a5ff6e60624d41",
+     "due_at": 1795832266.064594,
+     "metric": "slow.result.act_a095ae376ae542f6",
+     "origin": "environment",
+     "query_id": "q_480ebc956e9543c4",
+     "ready_at": 1795832266.064594
+    }
+   ]
+  }
+ },
+ "next_tasks": [],
+ "obstacles_open": 0,
+ "paused_at": 0.0,
+ "paused_total_s": 0.0,
+ "pid": 1416143,
+ "refused_verified": 0,
+ "run_id": "run",
+ "sealed": "v1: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",
+ "settling": null,
+ "started_at": 1795828663.0571554,
+ "status": "stopped",
+ "status_reason": "stop during an action",
+ "task": {
+  "data_permissions": {},
+  "family": "diag/slow",
+  "interfaces": [
+   "api",
+   "internal"
+  ],
+  "limits": {
+   "compute_s": 0.0,
+   "duration_s": 864000.0,
+   "max_decisions": 10000,
+   "max_external_actions": 0,
+   "money": 0.0
+  },
+  "measurement": {},
+  "mode": "diagnostic",
+  "objective": "Reach the target of the slow diagnostic environment.",
+  "objective_id": "obj_slow",
+  "origin": "operator",
+  "resources": {},
+  "secondary_metrics": [],
+  "stop_conditions": [
+   "verified_failure"
+  ],
+  "success": {
+   "metric": "slow.total",
+   "target": 1000000000
+  }
+ },
+ "task_sha256": "1b68d317381a7f6a4b68cea56fb2f805a23c7d4248d017b48557f74797783f60",
+ "updated_at": 1795828666.076898,
+ "version": 2,
+ "waiting": null,
+ "wake": {}
+}

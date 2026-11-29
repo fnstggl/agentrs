@@ -1,0 +1,64 @@
+...E                                                                     [100%]
+==================================== ERRORS ====================================
+______ ERROR at setup of test_mai_ui_2b_grounds_under_the_shared_gpu_lock ______
+
+timeout_s = 1800.0, min_free_gb = 14.0
+
+    @contextlib.contextmanager
+    def gpu_lock(timeout_s: float = 1800.0, min_free_gb: float = 0.0):
+        """Serialise heavy GPU work with every other tenant of this GPU. Hold for <= ~15 minutes. Never wrap pytest
+        itself in ``flock`` on this file: tests take the lock here and would deadlock."""
+        from cam_live.config import GPU_LOCK_PATH
+        from cam_live.nn.gpu import open_lock_file
+        f = open_lock_file(GPU_LOCK_PATH)          # never creates a private lock (G2I-18): fails if the file is missing
+        t0 = time.time()
+        while True:
+            try:
+>               fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+E               BlockingIOError: [Errno 11] Resource temporarily unavailable
+
+cam_live/tests/conftest.py:81: BlockingIOError
+
+During handling of the above exception, another exception occurred:
+
+    @pytest.fixture
+    def gpu_heavy():
+        import torch
+        if not torch.cuda.is_available():
+            pytest.skip("no CUDA")
+>       with gpu_lock(min_free_gb=14.0):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+cam_live/tests/conftest.py:105: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/venv/main/lib/python3.12/contextlib.py:137: in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+timeout_s = 1800.0, min_free_gb = 14.0
+
+    @contextlib.contextmanager
+    def gpu_lock(timeout_s: float = 1800.0, min_free_gb: float = 0.0):
+        """Serialise heavy GPU work with every other tenant of this GPU. Hold for <= ~15 minutes. Never wrap pytest
+        itself in ``flock`` on this file: tests take the lock here and would deadlock."""
+        from cam_live.config import GPU_LOCK_PATH
+        from cam_live.nn.gpu import open_lock_file
+        f = open_lock_file(GPU_LOCK_PATH)          # never creates a private lock (G2I-18): fails if the file is missing
+        t0 = time.time()
+        while True:
+            try:
+                fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                if time.time() - t0 > timeout_s:
+                    f.close()
+                    pytest.skip("shared GPU lock not acquired in time")
+>               time.sleep(5)
+E               Failed: Timeout (>900.0s) from pytest-timeout.
+
+cam_live/tests/conftest.py:87: Failed
+=========================== short test summary info ============================
+ERROR cam_live/tests/harness/compute/test_ec_grounding.py::test_mai_ui_2b_grounds_under_the_shared_gpu_lock
+3 passed, 7 deselected, 1 error in 945.68s (0:15:45)
+exit 1

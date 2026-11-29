@@ -1,0 +1,66 @@
+[
+ {
+  "check": "bootstrap seed 11: first 80 lifetimes reproduce the stored run exactly",
+  "ok": true,
+  "detail": "80/80 equal; mean achieved 0.338 vs stored 0.338; 41 s"
+ },
+ {
+  "check": "bootstrap seed 14: first 80 lifetimes reproduce the stored run exactly",
+  "ok": true,
+  "detail": "80/80 equal; mean achieved 0.312 vs stored 0.312; 43 s"
+ },
+ {
+  "check": "learned seed 11: first 80 lifetimes reproduce the stored run exactly",
+  "ok": true,
+  "detail": "80/80 equal; mean achieved 0.062 vs stored 0.062; 61 s"
+ },
+ {
+  "check": "learned seed 14: first 80 lifetimes reproduce the stored run exactly",
+  "ok": true,
+  "detail": "80/80 equal; mean achieved 0.400 vs stored 0.400; 64 s"
+ },
+ {
+  "info": "last-quarter achievement of the reduced runs",
+  "value": {
+   "learned/11": 0.05,
+   "bootstrap/11": 0.6,
+   "learned/14": 0.4,
+   "bootstrap/14": 0.4
+  }
+ },
+ {
+  "check": "seed 11: the learned-reward learner collapses below bootstrap-only (reported failure reproduced)",
+  "ok": true,
+  "detail": "learned 0.05 vs bootstrap 0.60"
+ },
+ {
+  "check": "learned arm: meta-updates were applied (psi trained by the outer loop)",
+  "ok": true,
+  "detail": "[20, 20]"
+ },
+ {
+  "info": "learned arm last-quarter action frequencies",
+  "value": {
+   "11": {
+    "unlock_first": 0.0,
+    "unlock_repeat": 0.0,
+    "act_last_unlocked": 0.0,
+    "act_last_locked": 0.00625,
+    "act_other": 0.021875,
+    "probe": 0.9625,
+    "noise_gauge": 0.00625,
+    "wait": 0.003125
+   },
+   "14": {
+    "unlock_first": 0.003125,
+    "unlock_repeat": 0.0,
+    "act_last_unlocked": 0.0125,
+    "act_last_locked": 0.2375,
+    "act_other": 0.71875,
+    "probe": 0.021875,
+    "noise_gauge": 0.00625,
+    "wait": 0.0
+   }
+  }
+ }
+]

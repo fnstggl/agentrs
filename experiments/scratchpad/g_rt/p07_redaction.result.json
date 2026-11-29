@@ -1,0 +1,428 @@
+{
+ "probe": "p07_redaction",
+ "broken": [],
+ "checks": [
+  {
+   "note": "files in the run directory",
+   "detail": [
+    ".redaction_salt",
+    "checkpoints/ckpt_00000001/agent.json",
+    "checkpoints/ckpt_00000002/agent.json",
+    "decisions.jsonl",
+    "events.jsonl",
+    "journal.md",
+    "learner/runtime.key",
+    "obstacles.jsonl",
+    "runtime.pid",
+    "state.json",
+    "task.json",
+    "wal.jsonl"
+   ]
+  },
+  {
+   "check": "S01 bot-token-shaped string in page text: absent from the redacted logs and the journal",
+   "holds": true,
+   "detail": []
+  },
+  {
+   "check": "S02 'Authorization: Bearer <value>' in page text: absent from the redacted logs and the journal",
+   "holds": true,
+   "detail": []
+  },
+  {
+   "check": "S03 sk-... API key in page text: absent from the redacted logs and the journal",
+   "holds": true,
+   "detail": []
+  },
+  {
+   "check": "S04 env-style DISCORD_BOT_TOKEN=<value> in page text: absent from the redacted logs and the journal",
+   "holds": true,
+   "detail": []
+  },
+  {
+   "check": "S05 JSON text {\"access_token\": \"<value>\"} in page text: absent from the redacted logs and the journal",
+   "holds": true,
+   "detail": []
+  },
+  {
+   "check": "S06 JSON text {\"password\": \"<value>\"} in page text: absent from the redacted logs and the journal",
+   "holds": true,
+   "detail": []
+  },
+  {
+   "check": "S07 structured data key 'token': absent from the redacted logs and the journal",
+   "holds": true,
+   "detail": []
+  },
+  {
+   "check": "S08 structured data key 'client_secret': absent from the redacted logs and the journal",
+   "holds": true,
+   "detail": []
+  },
+  {
+   "check": "S09 password inside a URL (https://user:<value>@host): absent from the redacted logs and the journal",
+   "holds": true,
+   "detail": []
+  },
+  {
+   "check": "S10 webhook URL: absent from the redacted logs and the journal",
+   "holds": true,
+   "detail": []
+  },
+  {
+   "check": "S11 secret carried as bytes in structured data: absent from the redacted logs and the journal",
+   "holds": true,
+   "detail": []
+  },
+  {
+   "check": "S12 'Bearer <value>' in an executor exception message: absent from the redacted logs and the journal",
+   "holds": true,
+   "detail": []
+  },
+  {
+   "check": "S13 'token=<value>' in an action argument awaiting approval: absent from the redacted logs and the journal",
+   "holds": true,
+   "detail": []
+  },
+  {
+   "check": "S14 structured data key 'DISCORD_TOKEN': absent from the redacted logs and the journal",
+   "holds": true,
+   "detail": []
+  },
+  {
+   "check": "S15 '?access_token=<value>' in a URL in page text: absent from the redacted logs and the journal",
+   "holds": true,
+   "detail": []
+  },
+  {
+   "check": "E01 e-mail address in page text: absent from the redacted logs and the journal",
+   "holds": true,
+   "detail": []
+  },
+  {
+   "check": "E02 e-mail address as a mapping key: absent from the redacted logs and the journal",
+   "holds": true,
+   "detail": []
+  },
+  {
+   "check": "E03 e-mail address in failure_detail: absent from the redacted logs and the journal",
+   "holds": true,
+   "detail": []
+  },
+  {
+   "check": "M01 structured key member_id: absent from the redacted logs and the journal",
+   "holds": true,
+   "detail": []
+  },
+  {
+   "check": "M02 bare snowflake id in text: absent from the redacted logs and the journal",
+   "holds": true,
+   "detail": []
+  },
+  {
+   "check": "M03 <@mention> in text: absent from the redacted logs and the journal",
+   "holds": true,
+   "detail": []
+  },
+  {
+   "check": "M04 list of ids under key 'members': absent from the redacted logs and the journal",
+   "holds": true,
+   "detail": []
+  },
+  {
+   "check": "M05 user object {id, username}: absent from the redacted logs and the journal",
+   "holds": true,
+   "detail": []
+  },
+  {
+   "check": "M06 username#discriminator in text: absent from the redacted logs and the journal",
+   "holds": true,
+   "detail": []
+  },
+  {
+   "check": "M07 id in Observation.entities: absent from the redacted logs and the journal",
+   "holds": true,
+   "detail": []
+  },
+  {
+   "check": "M08 id inside a metric name: absent from the redacted logs and the journal",
+   "holds": true,
+   "detail": []
+  },
+  {
+   "check": "M09 list of {id} objects under key 'joined': absent from the redacted logs and the journal",
+   "holds": true,
+   "detail": []
+  },
+  {
+   "check": "M10 id under key 'user_ids': absent from the redacted logs and the journal",
+   "holds": true,
+   "detail": []
+  },
+  {
+   "check": "C01 message_content without the store_message_content permission: absent from the redacted logs and the journal",
+   "holds": true,
+   "detail": []
+  },
+  {
+   "check": "S01 bot-token-shaped string in page text: absent from every OTHER run file (state.json, wal.jsonl, checkpoints, task.json ...)",
+   "holds": true,
+   "detail": {
+    "mid-run": [],
+    "after the run ended": []
+   }
+  },
+  {
+   "check": "S02 'Authorization: Bearer <value>' in page text: absent from every OTHER run file (state.json, wal.jsonl, checkpoints, task.json ...)",
+   "holds": true,
+   "detail": {
+    "mid-run": [],
+    "after the run ended": []
+   }
+  },
+  {
+   "check": "S03 sk-... API key in page text: absent from every OTHER run file (state.json, wal.jsonl, checkpoints, task.json ...)",
+   "holds": true,
+   "detail": {
+    "mid-run": [],
+    "after the run ended": []
+   }
+  },
+  {
+   "check": "S04 env-style DISCORD_BOT_TOKEN=<value> in page text: absent from every OTHER run file (state.json, wal.jsonl, checkpoints, task.json ...)",
+   "holds": true,
+   "detail": {
+    "mid-run": [],
+    "after the run ended": []
+   }
+  },
+  {
+   "check": "S05 JSON text {\"access_token\": \"<value>\"} in page text: absent from every OTHER run file (state.json, wal.jsonl, checkpoints, task.json ...)",
+   "holds": true,
+   "detail": {
+    "mid-run": [],
+    "after the run ended": []
+   }
+  },
+  {
+   "check": "S06 JSON text {\"password\": \"<value>\"} in page text: absent from every OTHER run file (state.json, wal.jsonl, checkpoints, task.json ...)",
+   "holds": true,
+   "detail": {
+    "mid-run": [],
+    "after the run ended": []
+   }
+  },
+  {
+   "check": "S07 structured data key 'token': absent from every OTHER run file (state.json, wal.jsonl, checkpoints, task.json ...)",
+   "holds": true,
+   "detail": {
+    "mid-run": [],
+    "after the run ended": []
+   }
+  },
+  {
+   "check": "S08 structured data key 'client_secret': absent from every OTHER run file (state.json, wal.jsonl, checkpoints, task.json ...)",
+   "holds": true,
+   "detail": {
+    "mid-run": [],
+    "after the run ended": []
+   }
+  },
+  {
+   "check": "S09 password inside a URL (https://user:<value>@host): absent from every OTHER run file (state.json, wal.jsonl, checkpoints, task.json ...)",
+   "holds": true,
+   "detail": {
+    "mid-run": [],
+    "after the run ended": []
+   }
+  },
+  {
+   "check": "S10 webhook URL: absent from every OTHER run file (state.json, wal.jsonl, checkpoints, task.json ...)",
+   "holds": true,
+   "detail": {
+    "mid-run": [],
+    "after the run ended": []
+   }
+  },
+  {
+   "check": "S11 secret carried as bytes in structured data: absent from every OTHER run file (state.json, wal.jsonl, checkpoints, task.json ...)",
+   "holds": true,
+   "detail": {
+    "mid-run": [],
+    "after the run ended": []
+   }
+  },
+  {
+   "check": "S12 'Bearer <value>' in an executor exception message: absent from every OTHER run file (state.json, wal.jsonl, checkpoints, task.json ...)",
+   "holds": true,
+   "detail": {
+    "mid-run": [],
+    "after the run ended": []
+   }
+  },
+  {
+   "check": "S13 'token=<value>' in an action argument awaiting approval: absent from every OTHER run file (state.json, wal.jsonl, checkpoints, task.json ...)",
+   "holds": true,
+   "detail": {
+    "mid-run": [],
+    "after the run ended": []
+   }
+  },
+  {
+   "check": "S14 structured data key 'DISCORD_TOKEN': absent from every OTHER run file (state.json, wal.jsonl, checkpoints, task.json ...)",
+   "holds": true,
+   "detail": {
+    "mid-run": [],
+    "after the run ended": []
+   }
+  },
+  {
+   "check": "S15 '?access_token=<value>' in a URL in page text: absent from every OTHER run file (state.json, wal.jsonl, checkpoints, task.json ...)",
+   "holds": true,
+   "detail": {
+    "mid-run": [],
+    "after the run ended": []
+   }
+  },
+  {
+   "check": "E01 e-mail address in page text: absent from every OTHER run file (state.json, wal.jsonl, checkpoints, task.json ...)",
+   "holds": true,
+   "detail": {
+    "mid-run": [],
+    "after the run ended": []
+   }
+  },
+  {
+   "check": "E02 e-mail address as a mapping key: absent from every OTHER run file (state.json, wal.jsonl, checkpoints, task.json ...)",
+   "holds": true,
+   "detail": {
+    "mid-run": [],
+    "after the run ended": []
+   }
+  },
+  {
+   "check": "E03 e-mail address in failure_detail: absent from every OTHER run file (state.json, wal.jsonl, checkpoints, task.json ...)",
+   "holds": true,
+   "detail": {
+    "mid-run": [],
+    "after the run ended": []
+   }
+  },
+  {
+   "check": "M01 structured key member_id: absent from every OTHER run file (state.json, wal.jsonl, checkpoints, task.json ...)",
+   "holds": true,
+   "detail": {
+    "mid-run": [],
+    "after the run ended": []
+   }
+  },
+  {
+   "check": "M02 bare snowflake id in text: absent from every OTHER run file (state.json, wal.jsonl, checkpoints, task.json ...)",
+   "holds": true,
+   "detail": {
+    "mid-run": [],
+    "after the run ended": []
+   }
+  },
+  {
+   "check": "M03 <@mention> in text: absent from every OTHER run file (state.json, wal.jsonl, checkpoints, task.json ...)",
+   "holds": true,
+   "detail": {
+    "mid-run": [],
+    "after the run ended": []
+   }
+  },
+  {
+   "check": "M04 list of ids under key 'members': absent from every OTHER run file (state.json, wal.jsonl, checkpoints, task.json ...)",
+   "holds": true,
+   "detail": {
+    "mid-run": [],
+    "after the run ended": []
+   }
+  },
+  {
+   "check": "M05 user object {id, username}: absent from every OTHER run file (state.json, wal.jsonl, checkpoints, task.json ...)",
+   "holds": true,
+   "detail": {
+    "mid-run": [],
+    "after the run ended": []
+   }
+  },
+  {
+   "check": "M06 username#discriminator in text: absent from every OTHER run file (state.json, wal.jsonl, checkpoints, task.json ...)",
+   "holds": true,
+   "detail": {
+    "mid-run": [],
+    "after the run ended": []
+   }
+  },
+  {
+   "check": "M07 id in Observation.entities: absent from every OTHER run file (state.json, wal.jsonl, checkpoints, task.json ...)",
+   "holds": true,
+   "detail": {
+    "mid-run": [],
+    "after the run ended": []
+   }
+  },
+  {
+   "check": "M08 id inside a metric name: absent from every OTHER run file (state.json, wal.jsonl, checkpoints, task.json ...)",
+   "holds": true,
+   "detail": {
+    "mid-run": [],
+    "after the run ended": []
+   }
+  },
+  {
+   "check": "M09 list of {id} objects under key 'joined': absent from every OTHER run file (state.json, wal.jsonl, checkpoints, task.json ...)",
+   "holds": true,
+   "detail": {
+    "mid-run": [],
+    "after the run ended": []
+   }
+  },
+  {
+   "check": "M10 id under key 'user_ids': absent from every OTHER run file (state.json, wal.jsonl, checkpoints, task.json ...)",
+   "holds": true,
+   "detail": {
+    "mid-run": [],
+    "after the run ended": []
+   }
+  },
+  {
+   "check": "C01 message_content without the store_message_content permission: absent from every OTHER run file (state.json, wal.jsonl, checkpoints, task.json ...)",
+   "holds": true,
+   "detail": {
+    "mid-run": [],
+    "after the run ended": []
+   }
+  },
+  {
+   "check": "X1 every log line has the envelope {rid, seq, ts, type, run_id, provenance, source, data}",
+   "holds": true,
+   "detail": 74
+  },
+  {
+   "check": "X2 provenance of every record equals the task mode (diagnostic)",
+   "holds": true,
+   "detail": ""
+  },
+  {
+   "check": "X3 seq is one counter across all files: unique, increasing, no gaps",
+   "holds": true,
+   "detail": {
+    "n": 74,
+    "torn_or_corrupt": 0,
+    "duplicate_seq": [],
+    "non_monotonic": [],
+    "duplicate_rid": 0,
+    "gaps": [],
+    "n_gaps": 0
+   }
+  },
+  {
+   "check": "X4 environment observations are marked trust=untrusted",
+   "holds": true,
+   "detail": ""
+  }
+ ]
+}
