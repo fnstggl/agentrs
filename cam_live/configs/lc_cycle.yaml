@@ -1,0 +1,19 @@
+# LC (docs/LC.md): the complete learning cycle on the full-size Ornith-1.5-9B CAM architecture. Live attempt 6's
+# configuration (ornith_live6.yaml: Ornith backbone, 50m experiential core, calibrated_residual) plus section lc
+# (cam_live.predict.lc; off by default in code): goal-conditioned n-step TD value with a target network, hindsight
+# relabelling to verified outcomes, action-conditioned multi-horizon latent transition with anti-collapse terms.
+# The arms of scripts/lc_cycle.py override individual lc keys.
+extends: ornith_live6.yaml
+
+lc:
+  enabled: true
+  gamma: 0.9
+  n_step: 4
+  bootstrap: true
+  her: true
+  her_ratio: 0.5
+  horizons: [1, 4, 16]
+  steps_per_decision: 3
+  batch: 24
+  lr_core: 1.0e-4
+  lr_heads: 1.0e-3
