@@ -179,6 +179,12 @@ class AgentSettings:
                                              # observed after its earlier executions in this objective (Beta-Bernoulli
                                              # per action, prior pooled over all of the agent's own repeats)
     novelty_strength: float = 2.0            # pseudo-observations of the pooled prior
+    proposer_evidence_chars: int = 0         # CB2: characters of the OUTCOME EVIDENCE lines of the proposer digest:
+                                             # what the agent itself measured about its executed actions in this
+                                             # objective - per operation and argument setting: executions, how many
+                                             # repeats returned anything new, the outcome-novelty estimate, refusals
+                                             # (failure class, detail incl. retry-after) and failures; 0 = off
+    proposer_evidence_ops: int = 12          # operations listed at most (most recently used first)
     proposer_resources: bool = False         # CB: the task's authorized resources as the learner receives them
                                              # (runtime.tasks.learner_view: destinations, tools, owned / read sites,
                                              # Discord ids; never credentials) are a data line of the proposer's
@@ -1790,6 +1796,9 @@ class CamLiveAgent:
         task_line = ""
         if self.task is not None and self.task.success:
             task_line = "[task] success definition: " + json.dumps(self.task.success, sort_keys=True, default=str)
+        evidence = self._evidence_digest() if self.settings.proposer_evidence_chars > 0 else ""
+        if evidence:
+            task_line = (task_line + "\n" if task_line else "") + evidence
         if self.settings.proposer_resources and self.task is not None and isinstance(self.task.resources, dict) \
                 and self.task.resources:
             res = json.dumps(self.task.resources, sort_keys=True, default=str)
@@ -2013,6 +2022,80 @@ class CamLiveAgent:
         except Exception as e:  # noqa: BLE001 - a measurement; the decision goes on without it
             self.last["hcpc_error"] = f"{type(e).__name__}: {e}"
             return [], []
+
+    def _novelty_p_op(self, operation: str) -> Optional[float]:
+        """P(an execution of ``operation`` returns a result not observed before in this objective), the
+        operation level of :meth:`_novelty_logp`; None before its first execution."""
+        hist = self.novelty_hist.get("op:" + operation)
+        if not hist:
+            return None
+        pa, pb = self._novelty_prior()
+        return (pa + len(set(hist)) - 1) / (pa + pb + len(hist) - 1)
+
+    def _evidence_digest(self) -> str:
+        """CB2: OUTCOME EVIDENCE — what the agent itself measured about its executed actions of this objective, as
+        data for the generator (operator redirection section 5: actual action results and previous attempts visible
+        to the decision machinery). Per operation (most recently used first): executions by result status, repeats
+        of an identical action and how many of them returned anything new, the outcome-novelty estimate (the
+        posterior predictive of :meth:`_novelty_logp`), the latest refusal (failure class and the environment's
+        detail, which states any retry-after) and the latest failure; per argument setting executed more than once:
+        its executions, new results and estimate. Nothing in it is advice: counts, CAM's own estimates and the
+        environment's words, within ``proposer_evidence_chars``."""
+        s = self.settings
+        budget = int(s.proposer_evidence_chars)
+        ops_done = [d for d in self.objective_ops if "status" in d]
+        if budget <= 0 or not ops_done:
+            return ""
+        by_op: "collections.OrderedDict[str, Dict[str, Any]]" = collections.OrderedDict()
+        for d in ops_done:
+            st = by_op.pop(d["operation"], None) or {"n": 0, "status": collections.Counter(), "keys": {},
+                                                     "refusal": "", "failure": ""}
+            st["n"] += 1
+            st["status"][str(d.get("status", ""))] += 1
+            k = d.get("key")
+            if k:
+                ks = st["keys"].setdefault(k, {"n": 0, "args": str(d.get("args", ""))[:100]})
+                ks["n"] += 1
+            if str(d.get("status")) == str(ResultStatus.DENIED) or d.get("failure_class") in (
+                    FailureClass.RESOURCE_LIMIT, FailureClass.MISSING_PERMISSION, FailureClass.PLATFORM_RESTRICTION):
+                st["refusal"] = (f"step {d.get('step')}: " + str(d.get("detail", "")))[:200]
+            elif str(d.get("status")) not in (str(ResultStatus.OK), str(ResultStatus.NEEDS_APPROVAL)):
+                st["failure"] = (f"step {d.get('step')}: " + str(d.get("detail", "")))[:200]
+            by_op[d["operation"]] = st                      # re-inserted: most recently used last
+        lines: List[str] = []
+        for op in list(reversed(by_op))[:max(1, int(s.proposer_evidence_ops))]:
+            st = by_op[op]
+            hist_all = [self.novelty_hist.get(k, []) for k in st["keys"]]
+            rep = sum(max(0, len(h) - 1) for h in hist_all)
+            new = sum(max(0, len(set(h)) - 1) for h in hist_all)
+            p_op = self._novelty_p_op(op)
+            stat = ", ".join(f"{k} {v}" for k, v in st["status"].most_common())
+            ln = f"[evidence] {op}: executed {st['n']} ({stat}); identical repeats {rep}, of which returned something new {new}"
+            if p_op is not None:
+                ln += f"; estimated P(new result) {p_op:.2f}"
+            if st["refusal"]:
+                ln += f"; latest refusal {st['refusal']}"
+            if st["failure"]:
+                ln += f"; latest failure {st['failure']}"
+            lines.append(ln)
+            for k, ks in sorted(st["keys"].items(), key=lambda kv: -kv[1]["n"])[:3]:
+                if ks["n"] < 2:
+                    continue
+                h = self.novelty_hist.get(k, [])
+                p_k = None
+                if h and p_op is not None:                 # the action level of _novelty_logp, from its history
+                    pa, pb = self._novelty_prior()
+                    p_k = ((pa + pb) * p_op + len(set(h)) - 1) / (pa + pb + len(h) - 1)
+                lines.append(f"[evidence]   {ks['args']}: executed {ks['n']}, new results "
+                             f"{max(0, len(set(h)) - 1)} of {max(0, len(h) - 1)} repeats"
+                             + (f", estimated P(new result) {p_k:.2f}" if p_k is not None else ""))
+        out, n = [], 0
+        for ln in lines:
+            n += len(ln) + 1
+            if n > budget:
+                break
+            out.append(ln)
+        return "\n".join(out)
 
     def _report_limitation(self, decision: Decision, result: ActionResult) -> None:
         """CB (redirection section 3): a refusal or a resource limit is recorded once in the passive operator
@@ -2419,7 +2502,8 @@ class CamLiveAgent:
             step = int(self.objective_ops[-1].get("step", len(self.objective_ops))) + 1 if self.objective_ops else 1
             self.objective_ops.append({"action_id": a.action_id, "operation": a.operation,
                                        "ok": result.status == ResultStatus.OK, "level": a.level, "step": step,
-                                       **entry})
+                                       "key": self._novelty_key(a), "t": float(result.ended or decision.ts),
+                                       "failure_class": str(result.failure_class or ""), **entry})
             if len(self.objective_ops) > 512:
                 cut = len(self.objective_ops) - 512
                 self.objective_ops = self.objective_ops[cut:]

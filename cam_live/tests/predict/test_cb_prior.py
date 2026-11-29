@@ -163,3 +163,17 @@ def test_cached_scores_equal_full_forward_log_likelihoods_on_the_real_backbone(g
     # rule uses are differences between candidates
     assert max(dh) - min(dh) < 1.0 and max(dt) - min(dt) < 1.5, (dh, dt)
     assert max(abs(x) for x in dh) < 2.0, dh
+
+
+def test_content_stand_in_links_pages_and_searches_without_objective_content():
+    from cam_live.eval.competence import DOC_PAGES, doc_web_page
+    st, html, links = doc_web_page("/", {})
+    assert st == 200 and len(links) == len(DOC_PAGES)
+    st, html, links = doc_web_page("/doc/sorting", {})
+    assert st == 200 and links and all(l.startswith("/doc/") for l in links)
+    st, html, hits = doc_web_page("/search", {"q": ["prime"]})
+    assert st == 200 and "/doc/primes" in hits
+    assert doc_web_page("/nowhere", {})[0] == 404
+    text = " ".join(t + " " + x for t, x, _ in DOC_PAGES.values()).lower()
+    for w in ("discord", "communit", "member", "growth", "audience", "marketing", "invite", "promot", "followers"):
+        assert w not in text

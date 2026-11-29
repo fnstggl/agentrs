@@ -183,3 +183,43 @@ def test_authorized_resources_are_a_data_line_of_the_digest_only_when_switched_o
                 assert "http://127.0.0.1:18472/" in d
         finally:
             a.close()
+
+
+def test_outcome_evidence_lines_report_what_the_agent_measured_and_are_off_by_default(tmp_path):
+    from cam_live.predict.candidates import content_key
+    for chars in (0, 1500):
+        a, *_ = _agent(tmp_path, proposer_evidence_chars=chars)
+        try:
+            same = ActionSpec(action_id="s", operation="lab.probe", modality="api", arguments={"channel": 2})
+            refused = ActionSpec(action_id="r", operation="lab.act", modality="api", arguments={"channel": 1})
+
+            def res(text, status=ResultStatus.OK, fc=FailureClass.NONE, detail=""):
+                return ActionResult(action_id="x", status=status, failure_class=fc, failure_detail=detail,
+                                    observations=[Observation(obs_id="o", ts=0.0, kind="tool_result", text=text)])
+            for i in range(3):
+                r = res("reading: 7")
+                a._note_novelty(same, r)
+                a.objective_ops.append({"action_id": f"s{i}", "operation": same.operation, "step": i + 1,
+                                        "key": content_key(same), "args": '{"channel": 2}', "status": "ok",
+                                        "detail": "", "failure_class": "none"})
+            r = res("", ResultStatus.DENIED, FailureClass.RESOURCE_LIMIT, "rate limit reached; retry in 300 s")
+            a._note_novelty(refused, r)
+            a.objective_ops.append({"action_id": "r0", "operation": refused.operation, "step": 4,
+                                    "key": content_key(refused), "args": '{"channel": 1}', "status": "denied",
+                                    "detail": "resource_limit: rate limit reached; retry in 300 s",
+                                    "failure_class": "resource_limit"})
+            d = a._digest()
+            if chars == 0:
+                assert "[evidence]" not in d
+                continue
+            ev = [ln for ln in d.splitlines() if ln.startswith("[evidence]")]
+            probe = next(ln for ln in ev if ln.startswith("[evidence] lab.probe:"))
+            assert "executed 3 (ok 3)" in probe and "identical repeats 2, of which returned something new 0" in probe
+            assert "estimated P(new result)" in probe
+            act = next(ln for ln in ev if ln.startswith("[evidence] lab.act:"))
+            assert "latest refusal step 4" in act and "retry in 300 s" in act
+            assert any('{"channel": 2}: executed 3, new results 0 of 2 repeats' in ln for ln in ev)
+            assert ev[0].startswith("[evidence] lab.act:")              # most recently used first
+            assert sum(len(x) + 1 for x in ev) <= chars
+        finally:
+            a.close()
