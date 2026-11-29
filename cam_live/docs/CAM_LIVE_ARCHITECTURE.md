@@ -81,11 +81,15 @@ directory.
 
 ## 2. Neural architecture (A)
 
-* **Backbone.** `Qwen/Qwen3-4B` (4.02 B parameters, Apache-2.0, local snapshot pinned in `BackboneConfig`),
-  frozen, bf16. `Qwen/Qwen3-8B` is a config change. `name="tiny"` is a small random causal LM used only for CPU
-  tests of mathematics and plumbing; it is never reported as the backbone.
+* **Backbone.** Default since directive 2026-11-29d: `ornith-ai/Ornith-1.5-9B` (8.95 B text parameters, MIT,
+  snapshot `489cb979` pinned in `configs/cam_live.yaml`; hybrid Gated DeltaNet / attention, loaded through
+  `backbone.loader: qwen3_5`; needs the flash-linear-attention kernels of `.venv_ornith`, `runtime/defaults.py`),
+  frozen, bf16. Before it: `Qwen/Qwen3-4B` (4.02 B parameters, Apache-2.0, local snapshot pinned in `BackboneConfig`,
+  `configs/qwen3_4b.yaml`). Another backbone is a config change. `name="tiny"` is a small random causal LM used only
+  for CPU tests of mathematics and plumbing; it is never reported as the backbone.
 * **Semantic adapters.** LoRA on attention projections across all layers, target 10–20 M trainable parameters
-  (rank 32 on q/v ≈ 11.8 M on Qwen3-4B; report the measured count), plus the **latent bridge**: a trainable map
+  (rank 32 on q/v ≈ 11.8 M on Qwen3-4B; on Ornith q/v of the 8 attention layers + in_proj_qkv of the 24 DeltaNet
+  layers, 13.9 M; report the measured count), plus the **latent bridge**: a trainable map
   from CAM's belief `b` to `bridge_tokens` virtual prefix embeddings (and optionally gated cross-attention into
   decoder layers) that conditions generation. The bridge must start as an exact no-op (zero-initialised output,
   not a text-initialised prefix: text-initialised prefixes leaked into generated strings before).
@@ -253,11 +257,14 @@ directory.
 
 * Python: `/workspace/camlive/.venv/bin/python` (torch 2.15 cu132, transformers 5.24, playwright 1.65 + Chromium).
   Install extra packages only into this venv: `uv pip install --python /workspace/camlive/.venv/bin/python <pkg>`.
+  Ornith (the default backbone since 2026-11-29d) runs under `/workspace/camlive/.venv_ornith/bin/python` (the same
+  base plus flash-linear-attention; `PYTHONPATH=cam_live/src`), which `tools/launch_live.sh` picks for it
+  (`runtime/defaults.py`).
 * Tests: `cd /workspace/camlive && .venv/bin/python -m pytest cam_live/tests/<yours> -q --rootdir=cam_live`.
   Default tests are CPU, deterministic (seeded) and fast (< 5 min per directory). Mark `gpu`, `slow`, `browser`,
   `privileged`, `network` as appropriate.
-* **GPU is shared with another project.** Small models (< 4 GB) may use it freely. Anything loading Qwen3-4B or
-  using > 4 GB must take the shared lock (`tests/conftest.py::gpu_lock` / fixture `gpu_heavy`), hold it ≤ 15 min,
+* **GPU is shared with another project.** Small models (< 4 GB) may use it freely. Anything loading Ornith,
+  Qwen3-4B or using > 4 GB must take the shared lock (`tests/conftest.py::gpu_lock` / fixture `gpu_heavy`), hold it ≤ 15 min,
   stay under 24 GB, and release memory. Never wrap pytest in `flock`.
 * Do not touch `/workspace/agentrs` (another session works there), its venv, other worktrees, or any running
   process. Do not push. Do not contact any external service except: PyPI, Hugging Face downloads, and read-only

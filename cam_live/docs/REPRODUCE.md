@@ -24,6 +24,16 @@ Conventions: all commands run from `/workspace/camlive` unless stated otherwise;
 ran and reports a failure, 2 usage, 3 refused (preflight / authorization / task validation), 4 a needed component
 is not installed, 5 the runtime did not start.
 
+**Default backbone since 2026-11-29d (OD; operator instruction "Continue using Ornith as CAM Live's primary backbone.
+This should be made the New default moving forward.").** `configs/cam_live.yaml` is live attempt 6's configuration:
+`ornith-ai/Ornith-1.5-9B` @ `489cb979…` through `backbone.loader: qwen3_5` (§2.5). Ornith needs the
+flash-linear-attention kernels (module `fla`), which only `.venv_ornith` has: with the default configuration run the
+stack under `PO=.venv_ornith/bin/python` with `PYTHONPATH=cam_live/src` (`.venv_ornith` has no editable install and no
+`cam-live` script; `python -m cam_live.runtime.defaults [--config F]` prints the interpreter a configuration needs,
+and `tools/launch_live.sh` uses it, §9.1). The Qwen3-4B default before it is `configs/qwen3_4b.yaml` (pass
+`--config cam_live/configs/qwen3_4b.yaml`; interpreter `P`). Unless a check below says otherwise it was made with the
+Qwen3-4B default and `P`; `P` stays the interpreter of the tests (§3).
+
 ---
 
 ## 1. Dependencies
@@ -73,7 +83,8 @@ partial, `docs/verification/G2_integration.md` R2.5): nothing under `cam_live/` 
 
 | model | repository @ revision | licence | size | where |
 |---|---|---|---|---|
-| backbone (frozen) | `Qwen/Qwen3-4B` @ `1cfa9a7208912126459214e8b04321603b3df60c` (`config.py:BackboneConfig`, `configs/cam_live.yaml`) | Apache-2.0 | 7.5 GB (3 safetensors shards, doctor) | `$HF_HOME/hub/models--Qwen--Qwen3-4B/snapshots/1cfa9a72…` |
+| backbone (frozen), **default** since 2026-11-29d | `ornith-ai/Ornith-1.5-9B` @ `489cb97981b8654bcfcf30ce1f94ed1b62e07b53` (`configs/cam_live.yaml`; also the records `configs/ornith_live.yaml`, `configs/ornith_live6.yaml`) | MIT (model card of the snapshot) | 18.0 GB (4 safetensors shards; text path only, the vision tower is loaded and unused) | `$HF_HOME/hub/models--ornith-ai--Ornith-1.5-9B/snapshots/489cb979…` |
+| backbone (frozen), default until 2026-11-29d | `Qwen/Qwen3-4B` @ `1cfa9a7208912126459214e8b04321603b3df60c` (`config.py:BackboneConfig` built-in defaults, `configs/qwen3_4b.yaml`) | Apache-2.0 | 7.5 GB (3 safetensors shards, doctor) | `$HF_HOME/hub/models--Qwen--Qwen3-4B/snapshots/1cfa9a72…` |
 | visual grounder, lightweight | `HongxinLi/GoClick-Base` @ `05633a495f9d2ce823372d0c7fd9b0b4bb67c6fa` | MIT | — | `$HF_HOME/hub` |
 | visual grounder, advanced | `Tongyi-MAI/MAI-UI-2B` @ `503050934809558c8dfd2ddedaf9621fa74ac2de` | Apache-2.0 | — | `$HF_HOME/hub` |
 | visual grounder (baseline only) | `vocaela/Vocaela-2-500M-1024R2` @ `b0280f2ce8e2f126a1c3c446c70e63ee7bbeaed2` | CC BY-NC-SA 4.0 (non-commercial) | — | `$HF_HOME/hub` |
@@ -82,6 +93,8 @@ partial, `docs/verification/G2_integration.md` R2.5): nothing under `cam_live/` 
 unset; the launcher passes `HF_HOME` through to the services, `harness/auth/launcher.py:ENV_PASSTHROUGH`). The
 backbone loads with `local_files_only: true` and `HF_HUB_OFFLINE=1`: nothing is downloaded at run time. Doctor
 [exec]: `backbone: Qwen/Qwen3-4B@1cfa9a720891: 3 weight file(s), 7.5 GB`, all three grounders `available: true`.
+With the Ornith default the doctor also reports `backbone_kernels` (needed for staging and live): `fla` in the
+running interpreter, failing with the interpreter to use when it is missing (`runtime/defaults.py:kernel_check`).
 
 ### 1.4 The shared GPU lock
 
@@ -164,15 +177,17 @@ $P -m cam_live.harness.browser --find cambrowser    # [exec: exit 0, .venv/share
 
 Every interpreter the live stack runs under needs its own shared copy: the supervisor starts every service with its
 own interpreter, and the browser service looks in that interpreter's `share/cam_live/ms-playwright`. For CAM on
-Ornith (`CAM_LIVE_PYTHON=.venv_ornith/bin/python`): `.venv_ornith/bin/python -m cam_live.harness.browser
---install-shared` (tools/launch_live.sh runs it for `CAM_LIVE_PYTHON` before the launch; the doctor's
-`chromium_for_browser_service` check, run as the browser uid with that interpreter, fails closed without it).
+Ornith (the default configuration; tools/launch_live.sh then runs under `.venv_ornith/bin/python`):
+`PYTHONPATH=cam_live/src .venv_ornith/bin/python -m cam_live.harness.browser --install-shared` (tools/launch_live.sh
+runs it for its interpreter before the launch; the doctor's `chromium_for_browser_service` check, run as the browser
+uid with that interpreter, fails closed without it).
 
 ### 2.4 Model download
 
 ```bash
 export HF_HOME=/workspace/.hf_home
-$P -c "from huggingface_hub import snapshot_download as d; d('Qwen/Qwen3-4B', revision='1cfa9a7208912126459214e8b04321603b3df60c')"
+$P -c "from huggingface_hub import snapshot_download as d; d('ornith-ai/Ornith-1.5-9B', revision='489cb97981b8654bcfcf30ce1f94ed1b62e07b53')"   # the default
+$P -c "from huggingface_hub import snapshot_download as d; d('Qwen/Qwen3-4B', revision='1cfa9a7208912126459214e8b04321603b3df60c')"            # configs/qwen3_4b.yaml
 # grounders (visual computer use only): the same call with the repositories and revisions of §1.3
 ```
 
@@ -180,11 +195,22 @@ $P -c "from huggingface_hub import snapshot_download as d; d('Qwen/Qwen3-4B', re
 
 ### 2.5 Configuration and state root
 
-* `cam_live/configs/cam_live.yaml` — the full candidate: Qwen3-4B + `50m` core, `device: auto`,
-  `nn.max_prompt_tokens: 6144` (the planning task's proposer prompt is 4.1–5.3 k tokens), `storage.min_free_gb: 20`,
-  `storage.warn_free_gb: 50`, `runtime.keep_checkpoints: 2`, `runtime.gpu_lock: auto`, `runtime.gpu_hold_s: 840`,
-  `runtime.gpu_yield_s: 15`. Every `cam-live` command takes `--config FILE`, a complete replacement, not an overlay
-  (`runtime/cli.py:_cfg`; `tools/planning_rehearsal.py prepare --config` is the exception: it merges over the default).
+* `cam_live/configs/cam_live.yaml` — the default (OD, 2026-11-29d): live attempt 6's configuration written out in
+  full (no `extends`; it resolves to exactly what `configs/ornith_live6.yaml` resolves to,
+  `tests/runtime/test_od_default_backbone.py`): Ornith-1.5-9B (`backbone.loader: qwen3_5`, LoRA `q_proj`/`v_proj` on
+  the 8 attention layers and `in_proj_qkv` on the 24 Gated DeltaNet layers) + `50m` core, `device: auto`,
+  `nn.max_prompt_tokens: 16384`, `agent.selection_rule: calibrated_residual` with section `la`, the native proposer
+  with thinking (512 tokens), the information settings and `proposer_tool_reach`, EU's consequence head (section
+  `consequence`), `predict.fast_binary_offset`, `storage.min_free_gb: 20`, `storage.warn_free_gb: 50`,
+  `runtime.keep_checkpoints: 2`, `runtime.gpu_lock: auto`, `runtime.gpu_hold_s: 840`, `runtime.gpu_yield_s: 15`,
+  `runtime.gpu_offload`. Interpreter: `.venv_ornith` (see the note above §1).
+* Records, each resolving exactly as when it was used (pinned by hash in `tests/runtime/test_od_default_backbone.py`):
+  `configs/qwen3_4b.yaml` — the default until 2026-11-29d (Qwen3-4B + `50m` core, `nn.max_prompt_tokens: 8192`,
+  `agent.selection_rule: backbone_prior`; interpreter `.venv`); `configs/ornith_live.yaml` (live attempt 5;
+  `extends: qwen3_4b.yaml`) and `configs/ornith_live6.yaml` (live attempt 6; `extends: ornith_live.yaml`).
+* Every `cam-live` command takes `--config FILE`, a complete replacement for the default, not an overlay; a file may
+  name the file it overrides with `extends:` (`config.py:load_config_dict`) (`runtime/cli.py:_cfg`;
+  `tools/planning_rehearsal.py prepare --config` is the exception: it merges over the default).
 * State root: `home:` in the configuration, else `$CAM_LIVE_HOME`, else `<repo>/runs/cam_live`
   (`config.py:CamLiveConfig.resolved_home`). Run data is never in git.
 * `cam-live init [--home H] [--no-agent] [--agent-factory M:F]` [help] — creates `H/{runs,checkpoints,exports,validation}`,
@@ -247,7 +273,8 @@ its own, exit 0).
   `--suite` (without `--suite`: the whole tree in one process) and writes `D/cli_<dir>.xml` (default
   `cam_live/docs/evidence/test_results/`) [exec: `--suite storage --results-dir <scratch>`: exit 0, 4 passed].
 * Opt-in marks (`tests/conftest.py:pytest_collection_modifyitems`; the default run is CPU-only and offline; unselected
-  opt-in tests are collected and skipped): `-m gpu` (real Qwen3-4B; the test takes the shared GPU lock itself, §1.4),
+  opt-in tests are collected and skipped): `-m gpu` (real Qwen3-4B, built from `config.py`'s built-in defaults or
+  `configs/qwen3_4b.yaml`, under `P`; the test takes the shared GPU lock itself, §1.4),
   `-m slow`, `-m browser` (Playwright Chromium), `-m privileged` (root; the separated service uids). **Never
   `-m network`.** Per-test timeout 900 s (`pyproject.toml`); `tests/integration/test_agent_runtime.py` sets 2400 s.
 * Independent verification probes: `$P cam_live/docs/verification/repro/<lens>/<probe>.py` (lenses `cl`, `env`,
@@ -468,6 +495,11 @@ bash cam_live/tools/launch_live.sh --accept-ephemeral-storage cam_live/tasks/dis
   `discord_bot_token` and `operator_ed25519.pub`). `CAM_LIVE_GPU_LOCK` is not set by the script: on this machine the
   default lock path is the shared lock (§1.4); elsewhere export it first. `CAM_LIVE_HOME` is not set either: the
   state root is `<repo>/runs/cam_live` (`current_run`, dashboard tokens there).
+* Interpreter (OD, 2026-11-29d): `CAM_LIVE_PYTHON`, else the one the configuration's backbone needs
+  (`python -m cam_live.runtime.defaults [--config F]`): `.venv_ornith/bin/python` for the default (Ornith) and the
+  `ornith_live*.yaml` records, `.venv/bin/python` for `--config cam_live/configs/qwen3_4b.yaml`; printed as
+  `interpreter: …` on stderr. The supervisor starts every service with it; the preflight's doctor refuses a
+  `qwen3_5` backbone in an interpreter without `fla` (`backbone_kernels`).
 * It refuses a non-interactive terminal (exit 2), a run directory that already holds a run (exit 3), and a task that
   does not load for a run.
 
@@ -475,8 +507,9 @@ What it executes (lines 40–50), equivalent by hand [not run: live run, the ope
 
 ```bash
 cd /workspace/camlive
-REPO=/workspace/camlive; CONF=${CAM_LIVE_CONF:-/root/.config/camlive}; PY=$REPO/.venv/bin/python
+REPO=/workspace/camlive; CONF=${CAM_LIVE_CONF:-/root/.config/camlive}
 export PYTHONPATH=$REPO/cam_live/src
+PY=$($REPO/.venv/bin/python -m cam_live.runtime.defaults)                 # .venv_ornith/bin/python for the default
 TASK=$(readlink -f cam_live/tasks/discord_100_planning.yaml)
 OBJ=$($PY -c "import sys; from cam_live.runtime.tasks import load_task; print(load_task(sys.argv[1], for_run=True).objective_id)" "$TASK")
 R=$REPO/runs/cam_live/live/$OBJ-$(date -u +%Y%m%dT%H%M%SZ); mkdir -p "$R"
@@ -693,6 +726,11 @@ CAM_LIVE_HOME=<scratch> PYTHONPATH=<copy>/cam_live/src .venv/bin/python \
 PYTHONPATH=<copy>/cam_live/src .venv/bin/python -m cam_live.eval.competence --help
 # secret scan of every commit to be pushed (exit 0 clean, 3 pattern hit, 4 real credential; never prints a value)
 .venv/bin/python cam_live/tools/secret_scan.py <base> <head>
+# OD (2026-11-29d): the interpreter a configuration needs (what tools/launch_live.sh uses unless CAM_LIVE_PYTHON is set)
+PYTHONPATH=cam_live/src .venv/bin/python -m cam_live.runtime.defaults                                    # .venv_ornith/bin/python
+PYTHONPATH=cam_live/src .venv/bin/python -m cam_live.runtime.defaults --config cam_live/configs/qwen3_4b.yaml   # .venv/bin/python
+# the doctor for the default (Ornith) configuration, in its interpreter
+PYTHONPATH=cam_live/src .venv_ornith/bin/python -m cam_live.runtime.cli doctor
 ```
 
 The completion status is regenerated as in section 12 (`tools/gen_manifest.py`, then

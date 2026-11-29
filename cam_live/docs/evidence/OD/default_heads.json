@@ -1,0 +1,43 @@
+{
+ "command": "/workspace/camlive/.venv/bin/python -I /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/wt/cam_live/docs/evidence/OD/scripts/default_heads.py /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/wt /workspace/camlive/cam_live/docs/evidence/OD/default_heads.json",
+ "torch": "2.15.0+cu132",
+ "written_at_utc": "2026-11-29T18:35:36Z",
+ "code": "git archive of c78b1b26 (cam_live/src) with the configs of OD's change (configs/cam_live.yaml = attempt 6's configuration, configs/qwen3_4b.yaml)",
+ "configs": {
+  "qwen3_4b.yaml": {
+   "configured_backbone": "Qwen/Qwen3-4B",
+   "measured_with": "tiny backbone, the file's core and sections",
+   "heads_total": 6339785,
+   "reward": 949121,
+   "heads": {
+    "predict_world": 1022954,
+    "predict_transition": 1977600,
+    "predict_evaluator": 783192,
+    "predict_policy": 702339,
+    "predict_downstream": 84195,
+    "predict_content": 284448,
+    "reward": 949121,
+    "credit_rudder": 559361,
+    "credit_cocoa": 925696
+   }
+  },
+  "cam_live.yaml": {
+   "configured_backbone": "ornith-ai/Ornith-1.5-9B",
+   "measured_with": "tiny backbone, the file's core and sections",
+   "heads_total": 6626760,
+   "reward": 949121,
+   "heads": {
+    "predict_world": 1022954,
+    "predict_transition": 1977600,
+    "predict_evaluator": 783192,
+    "predict_policy": 702339,
+    "predict_downstream": 84195,
+    "predict_content": 284448,
+    "predict_consequence": 286975,
+    "reward": 949121,
+    "credit_rudder": 559361,
+    "credit_cocoa": 925696
+   }
+  }
+ }
+}

@@ -344,3 +344,30 @@ LA was told to finish the adapter-guard pair, drop the workshop replication seed
 workshop optimisation and asks for full-size Ornith), then hand off.
 
 Live attempt 6 continues uninterrupted.
+
+### 2026-11-29 ~18:40 UTC — OD: Ornith-1.5-9B is the default backbone
+
+Operator instruction (directive 2026-11-29d): "Continue using Ornith as CAM Live's primary backbone. This should be
+made the New default moving forward." Commits `566917f4` (configs, launcher, doctor / preflight, tests) and
+`db5530f6` (docstrings), plus the documentation commit.
+- `configs/cam_live.yaml` is live attempt 6's configuration written out in full (no `extends`). It resolves to exactly
+  what `configs/ornith_live6.yaml` resolves to: the raw mapping and `CamLiveConfig.to_dict()` are identical.
+- The Qwen3-4B default is kept as `configs/qwen3_4b.yaml` (the old file with a new header comment). It resolves exactly
+  as the old default did. `configs/ornith_live.yaml` now extends it instead of `cam_live.yaml`.
+- `ornith_live.yaml` (attempt 5) and `ornith_live6.yaml` (attempt 6) resolve exactly as before. This was compared on the
+  same code before and after the change; the resolved mappings are pinned by hash in
+  `tests/runtime/test_od_default_backbone.py`.
+- Interpreter: `runtime/defaults.py` names the interpreter a configuration's backbone needs (`.venv_ornith` for
+  `backbone.loader: qwen3_5`, `.venv` otherwise). `tools/launch_live.sh` uses it unless `CAM_LIVE_PYTHON` is set,
+  and prints it.
+- Doctor: a new check, `backbone_kernels` (needed for staging), fails for Ornith in an interpreter without `fla`. The
+  preflight runs the doctor, so it refuses the same. Called without a configuration, both now fall back to
+  `configs/cam_live.yaml`, as the command line does.
+- Unchanged: the built-in defaults (`config.py`, `CamLiveConfig()`) are still Qwen3-4B. The gpu tests built from them
+  stay on Qwen3-4B; the one that read the default file (`test_cb_prior`, cached scores) is pinned to `qwen3_4b.yaml`.
+- Trainable parameters of the default: 81,182,455 measured for Ornith with LoRA option (b) (`docs/CB.md` 10.7), plus
+  EU's consequence head (286,975, measured on CPU) = 81,469,430 (`docs/MODEL_ARCHITECTURE.md` 1.0).
+- `.venv/bin/cam-live` runs under `.venv`: with the default configuration use
+  `PYTHONPATH=cam_live/src .venv_ornith/bin/python -m cam_live.runtime.cli …`. The Backbone and Interpreter rows of
+  the Locations table above are superseded by this entry.
+- Live attempt 6 runs from its frozen code snapshot and is not affected.

@@ -68,7 +68,7 @@ Evidence of every count: `docs/evidence/DOC/param_counts.json` (re-measured at `
 
 | component | code | group |
 |---|---|---|
-| frozen backbone Qwen/Qwen3-4B | `nn/backbone.py:SemanticBackbone` (built by `nn/backbone.py:build_backbone`) | `backbone_frozen` |
+| frozen backbone: ornith-ai/Ornith-1.5-9B by default since 2026-11-29d (`backbone.loader: qwen3_5`); Qwen/Qwen3-4B in `configs/qwen3_4b.yaml` and the built-in defaults | `nn/backbone.py:Qwen35Backbone` (Ornith) / `nn/backbone.py:SemanticBackbone` (Qwen3-4B), built by `nn/backbone.py:build_backbone` | `backbone_frozen` |
 | LoRA adapters (q/v, all 36 layers, r 32) | `nn/backbone.py:LoRALinear`, installed in `nn/backbone.py:_Backbone._finish_init` | `semantic_adapters` |
 | latent bridge (belief → 8 virtual tokens read by cross-attention in 6 decoder layers) | `nn/backbone.py:LatentBridge`, hooks `nn/backbone.py:_Backbone._layer_hook` | `semantic_adapters` |
 | experience tokenizer | `nn/tokens.py:ExperienceTokenizer` (records → items: `nn/tokens.py:to_items`) | `experiential` |
@@ -101,7 +101,21 @@ Evidence of every count: `docs/evidence/DOC/param_counts.json` (re-measured at `
 
 ## 1. Parameter counts (measured)
 
-### 1.1 Default configuration (`configs/cam_live.yaml`: Qwen3-4B + LoRA + bridge + 50m core), integrated agent
+### 1.0 Default configuration since 2026-11-29d (`configs/cam_live.yaml`: Ornith-1.5-9B + LoRA + bridge + 50m core)
+
+Directive 2026-11-29d made Ornith-1.5-9B the default; `configs/cam_live.yaml` is live attempt 6's configuration (OD).
+Ornith with LoRA option (b) measured **81,182,455** trainable parameters at full size (`docs/CB.md` §10.7,
+`docs/evidence/CB/bb/ornith_cam_check.json`; complete agent, backbone overrides on the Qwen3-4B configuration of
+then): frozen backbone 9,409,813,744 (text path; vision tower loaded, unused) · experiential 52,723,245 (the semantic
+projection reads d_sem 12,288) · semantic adapters 21,170,304 (LoRA 13,893,632 in 40 modules: q_proj / v_proj on the
+8 attention layers and in_proj_qkv on the 24 Gated DeltaNet layers; latent bridge 7,276,672) · reward 949,121 · heads
+6,339,785. The default configuration also enables EU's consequence head (section `consequence`), which the agent
+registers as `predict_consequence`: **286,975** parameters (CPU, the same 50m core and sections with the tiny backbone
+in place of Ornith - head counts do not depend on the backbone; `docs/evidence/OD/default_heads.json`), so the
+default's heads are 6,626,760 and its total persistent trainable count is **81,469,430** (the sum; the full-size
+agent of the default configuration was not rebuilt for this count).
+
+### 1.1 Qwen3-4B configuration (`configs/qwen3_4b.yaml`, the default `configs/cam_live.yaml` until 2026-11-29d: Qwen3-4B + LoRA + bridge + 50m core), integrated agent
 
 **All numbers of §1.1-§1.4 were measured at `fdab7d3`.** Later group counts are in §1.5; the HEAD total is not
 measured.
@@ -188,7 +202,7 @@ differs is `backbone_info.max_prompt_tokens`, 2048 → 6144 (configuration chang
   `nn/context_probe.py` (a diagnostic the agent does not build). CB, CT-1 and CB2 add calibration state and prompt
   lines, no parameters.
 
-HEAD count, re-measured 2026-11-29 at `fe9460f` (`docs/evidence/DOC/scripts/count_params.py` on a git archive of the commit, CPU, `docs/evidence/DOC/param_counts_fe9460f.json`): frozen backbone 4,022,468,096; experiential 50,953,773; semantic adapters 16,713,856 (LoRA 11,796,480, bridge 4,917,376); reward 949,121; heads 6,339,785 (predict_world 1,022,954, predict_transition 1,977,600, predict_evaluator 783,192, predict_policy 702,339, predict_downstream 84,195, predict_content 284,448, credit_rudder 559,361, credit_cocoa 925,696); **total persistent trainable 74,956,535**. The history-CPC head (section `history_cpc`, off by default) is not registered in the default configuration and is not in this count.
+HEAD count of the Qwen3-4B configuration (then the default), re-measured 2026-11-29 at `fe9460f` (`docs/evidence/DOC/scripts/count_params.py` on a git archive of the commit, CPU, `docs/evidence/DOC/param_counts_fe9460f.json`): frozen backbone 4,022,468,096; experiential 50,953,773; semantic adapters 16,713,856 (LoRA 11,796,480, bridge 4,917,376); reward 949,121; heads 6,339,785 (predict_world 1,022,954, predict_transition 1,977,600, predict_evaluator 783,192, predict_policy 702,339, predict_downstream 84,195, predict_content 284,448, credit_rudder 559,361, credit_cocoa 925,696); **total persistent trainable 74,956,535**. The history-CPC head (section `history_cpc`, off by default) is not registered in the default configuration and is not in this count.
 
 ## 2. Backbone and semantic adapters
 
