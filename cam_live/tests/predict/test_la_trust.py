@@ -560,3 +560,22 @@ def test_count_calibration_map_never_makes_an_outcome_impossible():
         out = cal.observe("u.{action}", "count", "op", "k", 0, T.count_logp(lam, lam, y), y, lam)
         worst = min(worst, out["log_lr_cal"])
     assert worst > -15.0
+
+
+def test_conditional_relevance_of_execution_through_the_attributed_consequence():
+    """Reads always execute and produce nothing; runs produce units only when they execute. 'Executed' is not
+    marginally associated with the goal signal, but it is through the attributed consequence (interaction)."""
+    vm = T.ValueModel(min_obs=8)
+    vm.note_family("units.{action}", True, 0.0)
+    r = random.Random(19)
+    for _ in range(80):
+        run = r.random() < 0.5
+        ok = 1.0 if not run else float(r.random() < 0.5)
+        xd = 3.0 if run else 0.0
+        g = (r.choice([2, 3, 4]) if (run and ok) else 0.0)
+        real = {"ok": ok, T.DECLARED_KEY: xd, "ok" + T.INTERACTION: ok * xd}
+        vm.add({"units.{action}": xd, "ok": 0.75, "ok" + T.INTERACTION: 0.75 * xd}, real, g)
+    rel = vm.relevance()
+    assert rel["ok"]["status"] == "unvalidated" or abs(rel["ok"]["r"]) < 1.0
+    assert rel["ok" + T.INTERACTION]["status"] == "validated+"
+    assert "ok" + T.INTERACTION in vm.coefficients()

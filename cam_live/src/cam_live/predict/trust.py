@@ -106,6 +106,7 @@ class TrustConfig:
     zero_point: str = "absolute"     # Q of an attributed family: "absolute" expected consequence (an action without a
                                      # goal-relevant outcome has 0) or "family" (relative to the family's mean)
     value_min_obs: int = 8           # decisions before an undeclared consequence's relevance can be validated
+    interactions: bool = False       # also test / use undeclared binary families times the declared prediction
     relevance_kappa: float = 2.0     # an undeclared family is relevant when its coefficient's +-kappa sd excludes 0
     digest: bool = False             # give the proposer CAM's reliable goal-relevant predictions as data lines
     digest_min_reliability: float = 0.3
@@ -841,6 +842,10 @@ class BayesLinear:
         return b
 
 
+DECLARED_KEY = "__declared__"         # relevance observations: the declared families' predicted consequence
+INTERACTION = "*declared"             # feature suffix: an undeclared binary family times that prediction
+
+
 class ValueModel:
     """The goal-conditioned action value Q (amendment 2026-11-29c section 5), learned from the realised goal signal
     of every closed decision (the declared attributed goal consequence, itself checked against the verifier by
@@ -899,14 +904,20 @@ class ValueModel:
             return self._rel_cache
         out: Dict[str, Dict[str, Any]] = {}
         for f in self.rel.names:
+            if f == DECLARED_KEY:
+                continue
             one = BayesLinear(self.rel.forget, self.rel.max_obs)
+            inter = f.endswith(INTERACTION)
             for x, g in self.rel.obs:
                 if f in x:
-                    one.add({f: x[f]}, g)
+                    # an interaction (family x declared prediction) is tested beside the declared prediction itself:
+                    # does executing / refusing change the goal signal GIVEN what the action was predicted to produce
+                    one.add({DECLARED_KEY: x.get(DECLARED_KEY, 0.0), f: x[f]} if inter else {f: x[f]}, g)
             if len(one) < 2:
                 continue
             fit = one.fit(self._rel_prior, self.fill, self.scale)
-            m, sd = fit["mean"][1], math.sqrt(max(fit["cov"][1][1], 0.0))
+            j = fit["names"].index(f) + 1
+            m, sd = fit["mean"][j], math.sqrt(max(fit["cov"][j][j], 0.0))
             st = "unvalidated"
             if len(one) >= self.min_obs:
                 k = self.kappa
@@ -1293,6 +1304,17 @@ class EarnedTrust:
                 epis[i][f] = (r_raw + r_cal * b_f) * cp["epi"] + (1.0 - rho) * self.cal.target_se(f) * (tgt != base)
                 self.value.note_family(f, declared, 0.0 if (declared or lvl) else tgt - base,
                                        math.sqrt(self.cal.base[f]._g_var()) if f in self.cal.base else None)
+        if c.interactions:                                   # attributed consequences need the action to work out:
+            for i, cs in enumerate(comps):                     # p_f(a) x the declared predicted consequence of a
+                decl = sum(v for f, v in feats[i].items() if f in self.value.declared and not is_level(f))
+                decl_raw = sum(v for f, v in feats_raw[i].items() if f in self.value.declared and not is_level(f))
+                for cp in cs:
+                    f = cp["family"]
+                    if cp["kind"] == "binary" and not cp["goal"] and f in feats[i]:
+                        feats[i][f + INTERACTION] = feats[i][f] * decl
+                        feats_raw[i][f + INTERACTION] = feats_raw[i][f] * decl_raw
+                        epis[i][f + INTERACTION] = epis[i].get(f, 0.0) * abs(decl)
+                        self.value.note_family(f + INTERACTION, False, 0.0, None)
         coef = self.value.coefficients()
         for i in range(n):
             x = {f: feats[i].get(f, self.value.fill.get(f, 0.0)) for f in coef}
@@ -1475,6 +1497,14 @@ class EarnedTrust:
                 f = st["comps"][pid]["family"]
                 if f not in self.value.declared:
                     real[f] = v
+            if self.cfg.interactions:
+                xd = sum(v for f, v in (st.get("x") or {}).items() if f in self.value.declared and not is_level(f))
+                real[DECLARED_KEY] = xd
+                for f in list(real):
+                    if f != DECLARED_KEY and st["comps"].get(next((p for p in st["values"]
+                                                                   if st["comps"][p]["family"] == f), ""), {}
+                                                            ).get("kind") == "binary":
+                        real[f + INTERACTION] = real[f] * xd
             self.value.add(st.get("x") or {}, real, y)
         self.history.append({"decision_id": did, "y": y, "alpha": st["alpha"], "kl": st["kl"],
                              "experiment": st["experiment"], "x_learned": xl})
