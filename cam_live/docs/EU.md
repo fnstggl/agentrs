@@ -239,3 +239,12 @@ experienced without in-run learning 0.86; experienced + refresh + retention **0.
 `ConsequenceRefresher` (section consequence `refresh_steps`, off): after every executed decision, head-only steps on the
 newest record + recent records of the objective + a retention share of other objectives, with a revert guard on the
 learner's validation split (`agent.py:_consequence_refresh`).
+
+**Full size, paired** (HMX workshop, Qwen3-4B + 50m core, rule backbone_prior, fresh consequence head, seed 0 / world
+0, 3 objectives x 15 decisions; `evidence/EU/hmx_inrun_curves.json`): prequential AUC of the registered `result.new`
+by thirds of the run - learner only (EU_R0) 0.28 / 0.74 / 0.84 (all 0.57); + per-decision refresh (EU_R4: 4 steps,
+lr 1e-3, retention 0.5) 0.54 / 0.92 / 0.86 (all 0.75). No refusal occurred at cooldown 60 s and executions almost
+always succeeded, so `action.refused` / `action.succeeded` are not measurable in these runs. The revert guard undid 31
+of 37 refreshes (tolerance 0.02 nats on the learner's held-out objectives): conservative; the gain came from the
+accepted ones. The consequence predictions do not enter this rule's decisions (that is LA's calibrated rule), so the
+units produced (58 vs 74) are not attributed to it.
