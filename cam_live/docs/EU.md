@@ -248,3 +248,41 @@ always succeeded, so `action.refused` / `action.succeeded` are not measurable in
 of 37 refreshes (tolerance 0.02 nats on the learner's held-out objectives): conservative; the gain came from the
 accepted ones. The consequence predictions do not enter this rule's decisions (that is LA's calibrated rule), so the
 units produced (58 vs 74) are not attributed to it.
+
+## §7 Attempt 4's adapters on other families' prompts (quick check, 2026-11-29)
+
+LA saw P(read) drop from 0.98 to 0.83 at decision 0 of a workshop agent warm-started from attempt 4. LA and LL traced it to the
+decision-0 proposer prompt: the weights-mode warm start carried in the trainable policy's tool order (LL's fix,
+`agent.proposer_policy_order`). It is not adapter interference. This section checks the remaining question: with the
+prompt held fixed, do attempt 4's semantic adapters (LoRA + bridge, 3 accepted slow steps) move the prior?
+
+Protocol (`scripts/eu_interf_capture.py`, `eu_interf_score.py`, `eu_interf_report.py`, `chain_interf_capture.sh`):
+- **Capture.** 41 backbone-prior inputs (reasoned prompt, every candidate's prefix / head / tail, the belief b given to
+  the bridge) were recorded from full-size runs warm-started from ckpt_00000095 (attempt 4's weights), learning off.
+  Families: HMX workshop (16 decisions), MECH:7 (8), SW:rle (1), WEBFACT:0 (8), and in family PLAN:staging (8).
+- **Scoring.** Each input is scored on one Qwen3-4B four ways: base (LoRA B = 0, no bridge input), attempt 4's LoRA
+  only, attempt 4's bridge only (base LoRA, its bridge reading b), and both. Both reproduces the captured scores
+  exactly (max difference 0.0).
+- **Measure.** π0 = softmax of the prior over the candidates, as `backbone_prior` reads it.
+
+Result (`evidence/EU/interf_score_a4.json`, `interf_report_a4.json`):
+
+| family | n | KL(base ‖ both) [95 % CI] | LoRA only | bridge only | argmax changed (both) | P(base's top) base → both |
+|---|---:|---|---:|---:|---:|---|
+| HMX | 16 | 0.0044 [0.0012, 0.0087] | 0.0058 | 0.0068 | 0 / 16 | 0.763 → 0.767 |
+| MECH | 8 | 0.0098 [0.0033, 0.0179] | 0.0077 | 0.0131 | 0 / 8 | 0.494 → 0.495 |
+| WEBFACT | 8 | 0.0173 [0.0030, 0.0396] | 0.0199 | 0.0298 | 0 / 8 | 0.770 → 0.770 |
+| SW | 1 | 0.0000 | 0.0000 | 0.0000 | 0 / 1 | 0.336 → 0.336 |
+| PLAN (in family) | 8 | 0.0077 [0.0001, 0.0226] | 0.0266 | 0.0080 | 1 / 8 | 0.805 → 0.783 |
+
+- **Workshop quality.** The expected quality of π0 (hidden mechanics) moves −0.010 [−0.023, +0.001] with both,
+  −0.013 with LoRA only, −0.014 with bridge only (paired, n = 16; base 0.235).
+- **Decision 0.** HMX P(top) is 0.555 with base and 0.544 with both.
+- **Verdict: negligible.** KL is 0.004-0.017 nats per decision, 6-25 times below LA's 0.1-nat budget. No argmax
+  changes out of family. The quality change is not distinguishable from zero.
+- **Which group.** LoRA and bridge contribute similar amounts and partly cancel.
+- **Caveat.** This covers attempt 4's three slow steps (LoRA delta norm 0.08). A longer lifetime moves the adapters
+  further, so the check should be repeated on a long-lifetime checkpoint (`eu_interf_score.py` takes any adapter file).
+- **No fix.** As directed, no retention mechanism was added. A KL-to-base generator retention with a held-out gate in
+  the slow step was written and tested, then removed. It is kept as a patch outside the repository
+  (`runs/cam_live/eu/interf/adapter_retention_unused.patch`) for the case where a long lifetime shows a material shift.
