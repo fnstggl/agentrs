@@ -1,0 +1,61 @@
+F..                                                                      [100%]
+=================================== FAILURES ===================================
+_ test_the_decision_after_a_reload_is_bitwise_identical_and_no_learner_state_is_lost _
+
+shared_gpu = None
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-1098/test_the_decision_after_a_relo0')
+
+    @pytest.mark.gpu
+    def test_the_decision_after_a_reload_is_bitwise_identical_and_no_learner_state_is_lost(shared_gpu, tmp_path):
+>       seq_a, final_a, v_a, rep = _episode(tmp_path / "a", offload=True)
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/integration/test_au_gpu_offload.py:125: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('/tmp/pytest-of-root/pytest-1098/test_the_decision_after_a_relo0/a')
+offload = True, n1 = 8, n2 = 8
+
+    def _episode(root, *, offload: bool, n1: int = 8, n2: int = 8):
+        root.mkdir(parents=True, exist_ok=True)
+        cfg = agent_config(seed=0, id_salt="offload-pair")
+        cfg.device = "cuda"
+        clock = SimClock()
+        agent = CamLiveAgent(cfg, tempfile.mkdtemp(dir=str(root)), clock=clock)
+        try:
+            assert agent.model.device.type == "cuda"
+            world = LabWorld(lab_config(300, target=30), clock)
+            ver = LabVerifier(world)
+            agent.attach_verifier(ver)
+            task = lab_task(world, "assigned_0")
+            agent.set_objective(task)
+            state = DriverState()
+            out = drive(agent, world, clock, ver, state, n1)
+            report = {}
+            if offload:
+                ts = _learner_tensors(agent)
+                assert any(v.is_cuda for v in ts.values())
+                assert any(k.startswith("opt.") for k in ts)                          # optimizer state exists
+                before = _snapshot(ts)
+                off = GpuOffload(agent)
+                torch.cuda.synchronize()
+                alloc0 = torch.cuda.memory_allocated()
+                info = off.offload()
+                assert off.offloaded and info["moved_bytes"] > 0
+                assert not any(v.is_cuda for v in _learner_tensors(agent).values())    # nothing left on the GPU
+                alloc1 = torch.cuda.memory_allocated()
+>               assert alloc0 - alloc1 >= 0.9 * info["moved_bytes"]                      # and the memory is given back
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E               assert (31031808 - 5328896) >= (0.9 * 30228046)
+
+tests/integration/test_au_gpu_offload.py:109: AssertionError
+=============================== warnings summary ===============================
+tests/integration/test_au_gpu_offload.py::test_the_decision_after_a_reload_is_bitwise_identical_and_no_learner_state_is_lost
+  /workspace/agentrs/.venv/lib/python3.12/site-packages/triton/knobs.py:504: UserWarning: TRITON_DEFAULT_FP_FUSION is unset: defaulting to FP fusion ENABLED for backward compatibility in Triton 3.9. The default will change to DISABLED in Triton 3.10; set TRITON_DEFAULT_FP_FUSION=1 to keep fusion enabled or =0 to adopt the new default early and silence this warning.
+    warn_once(FP_FUSION_DEFAULT_WARNING)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/integration/test_au_gpu_offload.py::test_the_decision_after_a_reload_is_bitwise_identical_and_no_learner_state_is_lost
+1 failed, 2 passed, 1 warning in 134.99s (0:02:14)
+EXIT 1

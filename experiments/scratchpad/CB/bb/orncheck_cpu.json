@@ -1,0 +1,105 @@
+{
+ "overrides": [
+  "backbone.name=/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CB/bb/tinyq35",
+  "backbone.revision=",
+  "backbone.loader=qwen3_5",
+  "backbone.lora_targets=[\"q_proj\",\"v_proj\"]",
+  "backbone.lora_targets_linear=[\"in_proj_qkv\"]",
+  "nn.max_prompt_tokens=16384",
+  "agent.proposer_format=native",
+  "backbone.lora_rank=2",
+  "backbone.grad_checkpoint=false"
+ ],
+ "python": "/workspace/camlive/.venv/bin/python",
+ "build_s": 4.5,
+ "mem_after_build_gb": 0.0,
+ "count_parameters": {
+  "frozen": 32108840,
+  "experiential": 202425,
+  "adapters": 101120,
+  "adapters_lora": 1728,
+  "adapters_bridge": 99392,
+  "reward": 227521,
+  "heads_total": 903605,
+  "total_persistent_trainable": 1434671,
+  "backbone_pretrained": true,
+  "fast_state_numbers_per_kind": 272
+ },
+ "requires_grad_per_group": {
+  "backbone_frozen": 0,
+  "semantic_adapters": 101120,
+  "experiential": 202425,
+  "reward": 227521,
+  "heads": 903605
+ },
+ "backbone_info": {
+  "name": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CB/bb/tinyq35",
+  "revision": "",
+  "pretrained": true,
+  "hidden": 64,
+  "n_layers": 4,
+  "vocab": 248320,
+  "d_sem": 192,
+  "tap_layer_ids": [
+   1,
+   2,
+   3
+  ],
+  "max_text_tokens": 384,
+  "max_prompt_tokens": 16384,
+  "lora": {
+   "rank": 2,
+   "alpha": 32.0,
+   "targets": [
+    "q_proj",
+    "v_proj"
+   ],
+   "layers": "all",
+   "modules": 5
+  },
+  "bridge": {
+   "tokens": 8,
+   "dim": 64,
+   "layer_ids": [
+    0,
+    1,
+    2,
+    3
+   ]
+  },
+  "dtype": "float32",
+  "loader": "qwen3_5",
+  "layer_types": {
+   "full_attention": 1,
+   "linear_attention": 3
+  },
+  "tap_layer_types": [
+   "linear_attention",
+   "linear_attention",
+   "full_attention"
+  ],
+  "lora_targets_linear": [
+   "in_proj_qkv"
+  ]
+ },
+ "tap_calibration": {
+  "cal_sd_mean": 0.013307883404195309,
+  "cal_sd_min": 0.008311863988637924,
+  "cal_mu_abs_mean": 0.002069202484562993
+ },
+ "embed_32_s": 0.07,
+ "embed_offdiag_cos_mean": 0.7326613664627075,
+ "generate_4x128_s": 5.07,
+ "peak_generate_gb": 0.0,
+ "generate_sample": "\u094d\u0921 \u05d1\u05ea \u0421\u0442\u0440\u043e\u0438\u0442\u0435\u043b\u044c\u0441\u0442\u0432\u043e\u5b9a\u671f\u7684 boring dateTime EstaScientists\u6216\u5176\u5b83 \u0418\u044e\u043b\u044cernas acceleration pesquisadores Liberty\u5458.backward nafas \u043f\u0440 nut\u9879\u76ee\u7684\u5efa\u8bbe.MATCH\u670d\u52a1\u5e73\u53f0Stripe \u0648\u0628\u062d\u8584\u5f31 users\u8131\u8d2b\u653b\u575a\u6218 coded Br warnings Hood Scholars \u0424\u0435\u0434\u0435\u0440\u0430\u043b\u044c\u043d\u043e\u0439 \u043e\u0431\u0440\u0430\u0442\u0438\u0442\u044chuman \ub9e4\uc7a5 ropes\u8fce\u6765\u4e86 negativity insurgency \uc0c1\ud0dc\ub97c\u00ab\u4ea4\u7ba1\u0e14\u0e49\u0e27\u0e22\u0e01\u0e32\u0e23 Global hinder:- Evento eiusmod\u81ea",
+ "prior_16_s": 0.69,
+ "peak_prior_gb": 0.0,
+ "prior_head_lp_first3": [
+  -61.851,
+  -61.851,
+  -61.851
+ ],
+ "adapter_step_4_s": 0.52,
+ "peak_adapter_step_gb": 0.0,
+ "adapter_params_with_grad": 101120
+}

@@ -1,0 +1,697 @@
+===== obj00 dec_cce5f5000000 chosen 2 rule calibrated_residual alpha 0.0 kl 0.0 gen {'sandbox.write_file': 2} {'backbone': 2, 'grounded': 0, 'policy_ranked': 7, 'pool': 19, 'random': 7, 'skills': 0}
+  0 pi0=0.364 p=0.358 raw=-0.057142878529692645 nov=0.0 feas=True backbone       sandbox.write_file     {"content": "def solve(s: str) -> str:\n    \"\"\"\n    Replace every maximal run of n > 1 equal characters c 
+  1 pi0=0.33 p=0.325 raw=-0.15428087801696955 nov=0.0 feas=True backbone       sandbox.write_file     {"content": "def solve(s: str) -> str:\n    \"\"\"Replace every maximal run of n > 1 equal characters c by the
+* 2 pi0=0.104 p=0.103 raw=-1.3108118458798057 nov=0.0 feas=True schema_walker  wait                   {"seconds": 0.0}
+  3 pi0=0.102 p=0.101 raw=-1.3290211154568579 nov=0.0 feas=True schema_walker  wait                   {"block": true, "seconds": 0.0}
+  4 pi0=0.099 p=0.098 raw=-1.36354826342675 nov=0.0 feas=True schema_walker  wait                   {"block": false, "seconds": 0.0}
+  5 pi0=0.0 p=0.001 raw=-7.578824632308063 nov=0.0 feas=True schema_walker  internal.inspect       {"what": "results"}
+  6 pi0=0.0 p=0.001 raw=-7.479408894815752 nov=0.0 feas=True schema_walker  internal.inspect       {"limit": 200, "what": "actions"}
+  7 pi0=0.0 p=0.001 raw=-18.81658332488116 nov=0.0 feas=True schema_walker  sandbox.list_files     {"max_entries": 1}
+  8 pi0=0.0 p=0.002 raw=-7.16501802556655 nov=0.0 feas=True schema_walker  internal.inspect       {"what": "log"}
+  9 pi0=0.0 p=0.001 raw=-7.472841711605296 nov=0.0 feas=True schema_walker  internal.inspect       {"what": "actions"}
+ 10 pi0=0.0 p=0.001 raw=-7.411730037016027 nov=0.0 feas=True schema_walker  internal.inspect       {"what": "pending"}
+ 11 pi0=0.0 p=0.001 raw=-7.734580418159222 nov=0.0 feas=True schema_walker  internal.inspect       {"offset": 0, "what": "actions"}
+ 12 pi0=0.0 p=0.001 raw=-7.707603701229753 nov=0.0 feas=True schema_walker  internal.inspect       {"offset": 1, "what": "actions"}
+ 13 pi0=0.0 p=0.001 raw=-7.680826736219002 nov=0.0 feas=True schema_walker  internal.inspect       {"max_chars": 60000, "what": "actions"}
+ 14 pi0=0.0 p=0.001 raw=-18.914614537182977 nov=0.0 feas=True schema_walker  sandbox.list_files     {"recursive": false}
+ 15 pi0=0.0 p=0.001 raw=-18.867817878723145 nov=0.0 feas=True schema_walker  sandbox.list_files     {"recursive": true}
+===== obj00 dec_cce5f5000001 chosen 0 rule calibrated_residual alpha 0.0 kl 0.0 gen {'sandbox.python': 2, 'sandbox.write_file': 1} {'backbone': 3, 'grounded': 0, 'policy_ranked': 6, 'pool': 19, 'random': 7, 'skills': 0}
+* 0 pi0=0.192 p=0.189 raw=-1.464241196923222 nov=0.0 feas=True backbone       sandbox.python         {"code": "\ndef solve(s: str) -> str:\n    if not s:\n        return s\n    out = []\n    i = 0\n    n = len(s
+  1 pi0=0.16 p=0.159 raw=-1.6431484908768625 nov=0.0 feas=True backbone       sandbox.python         {"code": "\ndef solve(s):\n    \"\"\"Replace every maximal run of n > 1 equal characters c by the decimal numb
+  2 pi0=0.567 p=0.557 raw=-0.38156851700374056 nov=0.0 feas=True backbone       sandbox.write_file     {"content": "def solve(s: str) -> str:\n    out = []\n    i = 0\n    n = len(s)\n    while i < n:\n        c =
+  3 pi0=0.033 p=0.034 raw=-2.5200741416529606 nov=-0.6931471805599453 feas=True schema_walker  wait                   {"seconds": 0.0}
+  4 pi0=0.023 p=0.024 raw=-2.8869096386817192 nov=-0.6931471805599453 feas=True schema_walker  wait                   {"block": true, "seconds": 0.0}
+  5 pi0=0.021 p=0.022 raw=-2.9954166412353516 nov=-0.6931471805599453 feas=True schema_walker  wait                   {"block": false, "seconds": 0.0}
+  6 pi0=0.0 p=0.002 raw=-7.5680487848097275 nov=0.0 feas=True schema_walker  internal.inspect       {"limit": 200, "what": "actions"}
+  7 pi0=0.0 p=0.001 raw=-8.71929443583769 nov=0.0 feas=True schema_walker  sandbox.list_files     {"max_entries": 1}
+  8 pi0=0.0 p=0.002 raw=-7.732934783486759 nov=0.0 feas=True schema_walker  internal.inspect       {"what": "results"}
+  9 pi0=0.0 p=0.002 raw=-7.510060478659237 nov=0.0 feas=True schema_walker  internal.inspect       {"what": "actions"}
+ 10 pi0=0.0 p=0.002 raw=-7.565490329966826 nov=0.0 feas=True schema_walker  internal.inspect       {"what": "pending"}
+ 11 pi0=0.0 p=0.002 raw=-7.493343605714686 nov=0.0 feas=True schema_walker  internal.inspect       {"what": "log"}
+ 12 pi0=0.0 p=0.002 raw=-7.550199886848187 nov=0.0 feas=True schema_walker  internal.inspect       {"limit": 1, "what": "actions"}
+ 13 pi0=0.0 p=0.002 raw=-7.7576380598134005 nov=0.0 feas=True schema_walker  internal.inspect       {"offset": 0, "what": "actions"}
+ 14 pi0=0.0 p=0.002 raw=-7.79069727117365 nov=0.0 feas=True schema_walker  internal.inspect       {"max_chars": 60000, "what": "actions"}
+ 15 pi0=0.0 p=0.001 raw=-8.62719693183899 nov=0.0 feas=True schema_walker  sandbox.list_files     {"max_entries": 5000}
+===== obj00 dec_cce5f5000002 chosen 0 rule calibrated_residual alpha 4.0 kl 2.0839663762288445e-05 gen {'sandbox.python': 2} {'backbone': 2, 'grounded': 0, 'policy_ranked': 7, 'pool': 19, 'random': 7, 'skills': 0}
+* 0 pi0=0.207 p=0.206 raw=-0.756216792609748 nov=-0.6931471805599453 feas=True backbone       sandbox.python         {"code": "def solve(s: str) -> str:\n    if not s:\n        return s\n    out = []\n    i = 0\n    n = len(s)\
+  1 pi0=0.234 p=0.232 raw=-0.6362682993895088 nov=-0.6931471805599453 feas=True backbone       sandbox.python         {"code": "def solve(s: str) -> str:\n    if not s:\n        return s\n    out = []\n    i = 0\n    n = len(s)\
+  2 pi0=0.002 p=0.004 raw=-5.8747733485314155 nov=0.0 feas=True schema_walker  internal.inspect       {"limit": 200, "what": "actions"}
+  3 pi0=0.25 p=0.246 raw=-0.569317943171451 nov=-0.6931471805599453 feas=True schema_walker  wait                   {"seconds": 0.0}
+  4 pi0=0.154 p=0.151 raw=-1.051724664626583 nov=-0.6931471805599453 feas=True schema_walker  wait                   {"block": true, "seconds": 0.0}
+  5 pi0=0.002 p=0.004 raw=-5.881652944228229 nov=0.0 feas=True schema_walker  internal.inspect       {"what": "log"}
+  6 pi0=0.137 p=0.134 raw=-1.172321181143484 nov=-0.6931471805599453 feas=True schema_walker  wait                   {"block": false, "seconds": 0.0}
+  7 pi0=0.0 p=0.002 raw=-8.120333075523376 nov=0.0 feas=True schema_walker  sandbox.list_files     {"max_entries": 5000}
+  8 pi0=0.002 p=0.003 raw=-6.088745725565944 nov=0.0 feas=True schema_walker  internal.inspect       {"offset": 0, "what": "actions"}
+  9 pi0=0.003 p=0.004 raw=-5.749496936798096 nov=0.0 feas=True schema_walker  internal.inspect       {"what": "actions"}
+ 10 pi0=0.002 p=0.004 raw=-5.883305661818561 nov=0.0 feas=True schema_walker  internal.inspect       {"what": "results"}
+ 11 pi0=0.002 p=0.003 raw=-6.079415567990007 nov=0.0 feas=True schema_walker  internal.inspect       {"offset": 1, "what": "actions"}
+ 12 pi0=0.002 p=0.003 raw=-6.006297342705004 nov=0.0 feas=True schema_walker  internal.inspect       {"max_chars": 60000, "what": "actions"}
+ 13 pi0=0.0 p=0.002 raw=-7.858327102661133 nov=0.0 feas=True schema_walker  sandbox.list_files     {}
+ 14 pi0=0.0 p=0.001 raw=-8.313023539150462 nov=0.0 feas=True schema_walker  sandbox.list_files     {"max_entries": 1}
+ 15 pi0=0.0 p=0.001 raw=-16.428474044799806 nov=0.0 feas=True schema_walker  sandbox.job_status     {}
+===== obj00 dec_cce5f5000003 chosen 2 rule calibrated_residual alpha 4.0 kl 2.232033400829439e-06 gen {'sandbox.write_file': 4} {'backbone': 4, 'grounded': 0, 'policy_ranked': 6, 'pool': 19, 'random': 6, 'skills': 0}
+  0 pi0=0.202 p=0.199 raw=-0.37812931000874306 nov=0.0 feas=True backbone       sandbox.write_file     {"content": "def solve(s: str) -> str:\n    \"\"\"Replace every maximal run of n > 1 equal characters c by the
+  1 pi0=0.206 p=0.204 raw=-0.3552970429380497 nov=0.0 feas=True backbone       sandbox.write_file     {"content": "def solve(s: str) -> str:\n    if not s:\n        return s\n    out = []\n    i = 0\n    n = len(
+* 2 pi0=0.209 p=0.207 raw=-0.34036918714934705 nov=0.0 feas=True backbone       sandbox.write_file     {"content": "def solve(s: str) -> str:\n    if not s:\n        return s\n    out = []\n    i = 0\n    n = len(
+  3 pi0=0.198 p=0.195 raw=-0.39840329202831304 nov=0.0 feas=True backbone       sandbox.write_file     {"content": "def solve(s: str) -> str:\n    \"\"\"Replace every maximal run of n > 1 equal characters c with t
+  4 pi0=0.052 p=0.052 raw=-1.0321757716517295 nov=-0.6931471805599453 feas=True schema_walker  wait                   {"block": true, "seconds": 0.0}
+  5 pi0=0.002 p=0.003 raw=-5.076283331840269 nov=0.0 feas=True schema_walker  internal.inspect       {"limit": 200, "what": "actions"}
+  6 pi0=0.0 p=0.001 raw=-11.390379905700684 nov=0.0 feas=True schema_walker  sandbox.list_files     {"max_entries": 5000}
+  7 pi0=0.075 p=0.074 raw=-0.676960217325311 nov=-0.6931471805599453 feas=True schema_walker  wait                   {"seconds": 0.0}
+  8 pi0=0.047 p=0.047 raw=-1.149535471393216 nov=-0.6931471805599453 feas=True schema_walker  wait                   {"block": false, "seconds": 0.0}
+  9 pi0=0.002 p=0.003 raw=-5.056547950295841 nov=0.0 feas=True schema_walker  internal.inspect       {"what": "log"}
+ 10 pi0=0.002 p=0.003 raw=-4.971781057469985 nov=0.0 feas=True schema_walker  internal.inspect       {"what": "actions"}
+ 11 pi0=0.002 p=0.003 raw=-5.1322777411516975 nov=0.0 feas=True schema_walker  internal.inspect       {"what": "pending"}
+ 12 pi0=0.002 p=0.003 raw=-5.006236027026999 nov=0.0 feas=True schema_walker  internal.inspect       {"limit": 1, "what": "actions"}
+ 13 pi0=0.002 p=0.003 raw=-5.228660402626827 nov=0.0 feas=True schema_walker  internal.inspect       {"offset": 1, "what": "actions"}
+ 14 pi0=0.0 p=0.001 raw=-11.622509731965906 nov=0.0 feas=True schema_walker  sandbox.list_files     {"max_entries": 1}
+ 15 pi0=0.0 p=0.001 raw=-21.324944305419923 nov=0.0 feas=True schema_walker  sandbox.job_status     {}
+===== obj01 dec_cce5f5000004 chosen 7 rule calibrated_residual alpha 0.0 kl 0.0 gen {'browser.navigate': 1} {'backbone': 1, 'grounded': 0, 'policy_ranked': 8, 'pool': 61, 'random': 7, 'skills': 0}
+  0 pi0=0.579 p=0.568 raw=-0.703422820929325 nov=0.0 feas=True backbone       browser.navigate       {"url": "http://127.0.0.1:18481/"}
+  1 pi0=0.011 p=0.012 raw=-4.672868904314543 nov=0.0 feas=True schema_walker  wait                   {"seconds": 0.0}
+  2 pi0=0.0 p=0.001 raw=-13.417249848765712 nov=0.0 feas=True schema_walker  internal.inspect       {"limit": 200, "what": "actions"}
+  3 pi0=0.009 p=0.010 raw=-4.841874138001472 nov=0.0 feas=True schema_walker  wait                   {"block": false, "seconds": 0.0}
+  4 pi0=0.0 p=0.001 raw=-13.63301606611772 nov=0.0 feas=True schema_walker  internal.inspect       {"max_chars": 60000, "what": "actions"}
+  5 pi0=0.0 p=0.001 raw=-13.116949614356546 nov=0.0 feas=True schema_walker  internal.inspect       {"what": "actions"}
+  6 pi0=0.0 p=0.001 raw=-13.698337702915586 nov=0.0 feas=True schema_walker  internal.inspect       {"offset": 1, "what": "actions"}
+* 7 pi0=0.009 p=0.010 raw=-4.819836170442643 nov=0.0 feas=True schema_walker  wait                   {"block": true, "seconds": 0.0}
+  8 pi0=0.0 p=0.001 raw=-13.747482184706064 nov=0.0 feas=True schema_walker  internal.inspect       {"offset": 0, "what": "actions"}
+  9 pi0=0.0 p=0.001 raw=-14.268972340752097 nov=0.0 feas=True schema_walker  browser.read           {"nth": 1}
+ 10 pi0=0.0 p=0.001 raw=-18.49392032623291 nov=0.0 feas=True schema_walker  browser.scroll         {}
+ 11 pi0=0.0 p=0.001 raw=-15.294434928894043 nov=0.0 feas=True schema_walker  browser.screenshot     {}
+ 12 pi0=0.392 p=0.385 raw=-1.0943324999375776 nov=0.0 feas=True schema_walker  http.get               {"headers": {}, "url": "http://127.0.0.1:18481/"}
+ 13 pi0=0.0 p=0.001 raw=-11.275248715371797 nov=0.0 feas=True schema_walker  http.request           {"url": "http://127.0.0.1:18481/"}
+ 14 pi0=0.0 p=0.001 raw=-11.37112675772773 nov=0.0 feas=True schema_walker  http.request           {"method": "DELETE", "url": "http://127.0.0.1:18481/"}
+ 15 pi0=0.0 p=0.001 raw=-11.23689032684673 nov=0.0 feas=True schema_walker  http.request           {"query": {}, "url": "http://127.0.0.1:18481/"}
+===== obj01 dec_cce5f5000005 chosen 0 rule calibrated_residual alpha 0.0 kl 0.0 gen {'browser.navigate': 1, 'http.get': 1} {'backbone': 2, 'grounded': 0, 'policy_ranked': 7, 'pool': 61, 'random': 7, 'skills': 0}
+* 0 pi0=0.54 p=0.530 raw=-0.5706966429045706 nov=0.0 feas=True backbone       http.get               {"url": "http://127.0.0.1:18481/"}
+  1 pi0=0.141 p=0.139 raw=-1.913137132471258 nov=0.0 feas=True backbone       browser.navigate       {"url": "http://127.0.0.1:18481/"}
+  2 pi0=0.059 p=0.059 raw=-2.0883371453536186 nov=-0.6931471805599453 feas=True schema_walker  wait                   {"seconds": 0.0}
+  3 pi0=0.002 p=0.003 raw=-6.113218615131993 nov=0.0 feas=True schema_walker  internal.inspect       {"limit": 200, "what": "actions"}
+  4 pi0=0.002 p=0.003 raw=-6.302077380093661 nov=0.0 feas=True schema_walker  internal.inspect       {"max_chars": 60000, "what": "actions"}
+  5 pi0=0.003 p=0.004 raw=-5.786458267885096 nov=0.0 feas=True schema_walker  internal.inspect       {"what": "actions"}
+  6 pi0=0.044 p=0.044 raw=-2.3911426451898388 nov=-0.6931471805599453 feas=True schema_walker  wait                   {"block": false, "seconds": 0.0}
+  7 pi0=0.002 p=0.003 raw=-6.361839014908363 nov=0.0 feas=True schema_walker  internal.inspect       {"offset": 1, "what": "actions"}
+  8 pi0=0.051 p=0.051 raw=-2.2326948412003054 nov=-0.6931471805599453 feas=True schema_walker  wait                   {"block": true, "seconds": 0.0}
+  9 pi0=0.002 p=0.003 raw=-6.365572501873148 nov=0.0 feas=True schema_walker  internal.inspect       {"max_chars": 1, "what": "actions"}
+ 10 pi0=0.0 p=0.001 raw=-18.85985279083252 nov=0.0 feas=True schema_walker  browser.close_tab      {}
+ 11 pi0=0.0 p=0.001 raw=-18.471872630872223 nov=0.0 feas=True schema_walker  browser.scroll         {"dy": 1.0}
+ 12 pi0=0.0 p=0.001 raw=-16.599676945630243 nov=0.0 feas=True schema_walker  browser.wait_for       {"change": true}
+ 13 pi0=0.0 p=0.001 raw=-13.591233062744141 nov=0.0 feas=True schema_walker  browser.screenshot     {}
+ 14 pi0=0.0 p=0.001 raw=-20.899539470672607 nov=0.0 feas=True schema_walker  sandbox.job_status     {}
+ 15 pi0=0.155 p=0.154 raw=-1.8148488680521648 nov=0.0 feas=True schema_walker  http.request           {"method": "DELETE", "url": "http://127.0.0.1:18481/"}
+===== obj01 dec_cce5f5000006 chosen 2 rule calibrated_residual alpha 0.0 kl 0.0 gen {'http.get': 3} {'backbone': 3, 'grounded': 0, 'policy_ranked': 6, 'pool': 61, 'random': 7, 'skills': 0}
+  0 pi0=0.283 p=0.279 raw=-0.13505187901583585 nov=-0.6931471805599453 feas=True backbone       http.get               {"url": "http://127.0.0.1:18481/search?q=elbow+joint+22+mm"}
+  1 pi0=0.311 p=0.306 raw=-0.04104158401489258 nov=-0.6931471805599453 feas=True backbone       http.get               {"url": "http://127.0.0.1:18481/search?q=elbow%20joint%2022%20mm"}
+* 2 pi0=0.314 p=0.309 raw=-0.03292054221743629 nov=-0.6931471805599453 feas=True backbone       http.get               {"url": "http://127.0.0.1:18481/search?q=elbow joint 22 mm"}
+  3 pi0=0.085 p=0.085 raw=-1.3368683614228902 nov=-0.6931471805599453 feas=True schema_walker  wait                   {"seconds": 0.0}
+  4 pi0=0.001 p=0.002 raw=-6.509338799644919 nov=0.0 feas=True schema_walker  internal.inspect       {"what": "actions"}
+  5 pi0=0.001 p=0.002 raw=-6.2611568204818235 nov=0.0 feas=True schema_walker  internal.inspect       {"limit": 200, "what": "actions"}
+  6 pi0=0.001 p=0.002 raw=-6.445534607459759 nov=0.0 feas=True schema_walker  internal.inspect       {"offset": 1, "what": "actions"}
+  7 pi0=0.001 p=0.002 raw=-6.423260705224399 nov=0.0 feas=True schema_walker  internal.inspect       {"offset": 0, "what": "actions"}
+  8 pi0=0.001 p=0.002 raw=-6.328253269195557 nov=0.0 feas=True schema_walker  internal.inspect       {"max_chars": 60000, "what": "actions"}
+  9 pi0=0.0 p=0.001 raw=-7.982424640655518 nov=0.0 feas=True schema_walker  browser.open_tab       {}
+ 10 pi0=0.0 p=0.002 raw=-7.701933051600601 nov=0.0 feas=True schema_walker  browser.open_tab       {"url": "http://127.0.0.1:18481/"}
+ 11 pi0=0.0 p=0.001 raw=-13.33266404095818 nov=0.0 feas=True schema_walker  browser.read           {"nth": 1}
+ 12 pi0=0.0 p=0.001 raw=-15.257395874370228 nov=0.0 feas=True schema_walker  browser.download       {"url": "http://127.0.0.1:18481/"}
+ 13 pi0=0.0 p=0.001 raw=-16.35179042816162 nov=0.0 feas=True schema_walker  sandbox.list_files     {}
+ 14 pi0=0.0 p=0.001 raw=-16.445632822373334 nov=0.0 feas=True schema_walker  sandbox.list_files     {"recursive": true}
+ 15 pi0=0.0 p=0.001 raw=-13.988136450449625 nov=0.0 feas=True schema_walker  http.request           {"method": "GET", "url": "http://127.0.0.1:18481/"}
+===== obj01 dec_cce5f5000007 chosen 7 rule calibrated_residual alpha 0.0 kl 0.0 gen {'http.get': 1} {'backbone': 1, 'grounded': 0, 'policy_ranked': 8, 'pool': 61, 'random': 7, 'skills': 0}
+  0 pi0=0.476 p=0.468 raw=-0.03069952762488163 nov=-0.40546510810816444 feas=True backbone       http.get               {"url": "http://127.0.0.1:18481/search"}
+  1 pi0=0.19 p=0.187 raw=-0.6620387529072009 nov=-0.6931471805599453 feas=True schema_walker  wait                   {"seconds": 0.0}
+  2 pi0=0.001 p=0.002 raw=-7.124632779289694 nov=0.0 feas=True schema_walker  internal.inspect       {"what": "actions"}
+  3 pi0=0.001 p=0.002 raw=-7.2133320377719015 nov=0.0 feas=True schema_walker  internal.inspect       {"limit": 200, "what": "actions"}
+  4 pi0=0.0 p=0.002 raw=-7.312711917992794 nov=0.0 feas=True schema_walker  internal.inspect       {"max_chars": 60000, "what": "actions"}
+  5 pi0=0.0 p=0.002 raw=-7.326604119662581 nov=0.0 feas=True schema_walker  internal.inspect       {"offset": 1, "what": "actions"}
+  6 pi0=0.134 p=0.132 raw=-1.0143403391684256 nov=-0.6931471805599453 feas=True schema_walker  wait                   {"block": false, "seconds": 0.0}
+* 7 pi0=0.159 p=0.157 raw=-0.8423159353194698 nov=-0.6931471805599453 feas=True schema_walker  wait                   {"block": true, "seconds": 0.0}
+  8 pi0=0.001 p=0.002 raw=-7.116351933314882 nov=0.0 feas=True schema_walker  internal.inspect       {"limit": 1, "what": "actions"}
+  9 pi0=0.001 p=0.002 raw=-7.22529618880328 nov=0.0 feas=True schema_walker  internal.inspect       {"what": "log"}
+ 10 pi0=0.015 p=0.016 raw=-3.901469447396018 nov=0.0 feas=True schema_walker  browser.navigate       {"url": "http://127.0.0.1:18481/"}
+ 11 pi0=0.012 p=0.013 raw=-4.085876206556956 nov=0.0 feas=True schema_walker  browser.navigate       {"url": "http://127.0.0.1:18481/", "wait_until": "domcontentloaded"}
+ 12 pi0=0.011 p=0.012 raw=-4.194800387037561 nov=0.0 feas=True schema_walker  browser.navigate       {"url": "http://127.0.0.1:18481/", "wait_until": "networkidle"}
+ 13 pi0=0.0 p=0.001 raw=-20.808753716318233 nov=0.0 feas=True schema_walker  browser.scroll         {"dx": 1.0}
+ 14 pi0=0.0 p=0.001 raw=-16.77167339324951 nov=0.0 feas=True schema_walker  browser.screenshot     {}
+ 15 pi0=0.0 p=0.001 raw=-16.829545948240494 nov=0.0 feas=True schema_walker  browser.screenshot     {"full_page": false}
+===== obj01 dec_cce5f5000008 chosen 1 rule calibrated_residual alpha 0.0 kl 0.0 gen {'http.get': 2} {'backbone': 2, 'grounded': 0, 'policy_ranked': 7, 'pool': 61, 'random': 7, 'skills': 0}
+  0 pi0=0.247 p=0.243 raw=-0.10921128136771066 nov=-0.2513144282809062 feas=True backbone       http.get               {"url": "http://127.0.0.1:18481/category/plumbing"}
+* 1 pi0=0.253 p=0.249 raw=-0.08552385099006421 nov=-0.2513144282809062 feas=True backbone       http.get               {"url": "http://127.0.0.1:18481/search"}
+  2 pi0=0.18 p=0.178 raw=-0.4243417539094624 nov=-0.2513144282809062 feas=True schema_walker  wait                   {"seconds": 0.0}
+  3 pi0=0.0 p=0.001 raw=-8.757814547594856 nov=0.0 feas=True schema_walker  internal.inspect       {"what": "actions"}
+  4 pi0=0.0 p=0.001 raw=-8.6165371248799 nov=0.0 feas=True schema_walker  internal.inspect       {"limit": 200, "what": "actions"}
+  5 pi0=0.0 p=0.001 raw=-8.69068005590728 nov=0.0 feas=True schema_walker  internal.inspect       {"max_chars": 60000, "what": "actions"}
+  6 pi0=0.0 p=0.001 raw=-8.742840240741598 nov=0.0 feas=True schema_walker  internal.inspect       {"offset": 1, "what": "actions"}
+  7 pi0=0.138 p=0.137 raw=-0.688023567199707 nov=-0.2513144282809062 feas=True schema_walker  wait                   {"block": false, "seconds": 0.0}
+  8 pi0=0.169 p=0.167 raw=-0.5803977750962781 nov=-0.1603426500751795 feas=True schema_walker  wait                   {"block": true, "seconds": 0.0}
+  9 pi0=0.013 p=0.014 raw=-3.2747201919555664 nov=0.0 feas=True schema_walker  browser.navigate       {"url": "http://127.0.0.1:18481/"}
+ 10 pi0=0.0 p=0.001 raw=-15.193198013305665 nov=0.0 feas=True schema_walker  browser.read           {}
+ 11 pi0=0.0 p=0.001 raw=-14.757854237275964 nov=0.0 feas=True schema_walker  browser.read           {"nth": 0}
+ 12 pi0=0.0 p=0.001 raw=-14.945531732895795 nov=0.0 feas=True schema_walker  browser.read           {"offset": 1}
+ 13 pi0=0.0 p=0.001 raw=-14.414429142361595 nov=0.0 feas=True schema_walker  browser.read           {"max_chars": 20000}
+ 14 pi0=0.0 p=0.001 raw=-17.796459983376895 nov=0.0 feas=True schema_walker  browser.wait_for       {"change": true}
+ 15 pi0=0.0 p=0.001 raw=-14.862727165222168 nov=0.0 feas=True schema_walker  browser.screenshot     {}
+===== obj01 dec_cce5f5000009 chosen 0 rule calibrated_residual alpha 0.0 kl 0.0 gen {'http.get': 3} {'backbone': 3, 'grounded': 0, 'policy_ranked': 6, 'pool': 67, 'random': 7, 'skills': 0}
+* 0 pi0=0.336 p=0.331 raw=-0.08275347664242699 nov=-0.1823215567939547 feas=True backbone       http.get               {"url": "http://127.0.0.1:18481/search?q=elbow joint 22 mm"}
+  1 pi0=0.314 p=0.309 raw=-0.15106008269570093 nov=-0.1823215567939547 feas=True backbone       http.get               {"url": "http://127.0.0.1:18481/search?q=elbow+joint+22+mm"}
+  2 pi0=0.343 p=0.337 raw=-0.06449546813964843 nov=-0.1823215567939547 feas=True backbone       http.get               {"url": "http://127.0.0.1:18481/category/plumbing"}
+  3 pi0=0.0 p=0.001 raw=-12.293126134311452 nov=0.0 feas=True schema_walker  internal.inspect       {"what": "actions"}
+  4 pi0=0.0 p=0.001 raw=-12.68916154676868 nov=0.0 feas=True schema_walker  internal.inspect       {"limit": 200, "what": "actions"}
+  5 pi0=0.0 p=0.001 raw=-12.869131269126102 nov=0.0 feas=True schema_walker  internal.inspect       {"max_chars": 1, "what": "actions"}
+  6 pi0=0.0 p=0.001 raw=-12.76924334150372 nov=0.0 feas=True schema_walker  internal.inspect       {"max_chars": 60000, "what": "actions"}
+  7 pi0=0.0 p=0.001 raw=-12.852319668079245 nov=0.0 feas=True schema_walker  internal.inspect       {"offset": 1, "what": "actions"}
+  8 pi0=0.0 p=0.001 raw=-12.800898699924863 nov=0.0 feas=True schema_walker  internal.inspect       {"offset": 0, "what": "actions"}
+  9 pi0=0.006 p=0.007 raw=-4.326387961705525 nov=0.0 feas=True schema_walker  browser.navigate       {"url": "http://127.0.0.1:18481/", "wait_until": "domcontentloaded"}
+ 10 pi0=0.001 p=0.002 raw=-6.179151563933401 nov=0.0 feas=True schema_walker  browser.open_tab       {"url": "http://127.0.0.1:18481/search"}
+ 11 pi0=0.0 p=0.001 raw=-16.923157074872186 nov=0.0 feas=True schema_walker  browser.inspect        {"screenshot": false}
+ 12 pi0=0.0 p=0.001 raw=-19.383781797745648 nov=0.0 feas=True schema_walker  browser.scroll         {"nth": 1}
+ 13 pi0=0.0 p=0.001 raw=-18.797816220451804 nov=0.0 feas=True schema_walker  browser.scroll         {"to": "bottom"}
+ 14 pi0=0.0 p=0.001 raw=-20.643912434577942 nov=0.0 feas=True schema_walker  sandbox.list_files     {"max_entries": 5000}
+ 15 pi0=0.0 p=0.001 raw=-12.472656133439806 nov=0.0 feas=True schema_walker  http.request           {"method": "GET", "url": "http://127.0.0.1:18481/"}
+===== obj01 dec_cce5f5000010 chosen 13 rule calibrated_residual alpha 0.0 kl 0.0 gen {'http.get': 1} {'backbone': 1, 'grounded': 0, 'policy_ranked': 8, 'pool': 67, 'random': 7, 'skills': 0}
+  0 pi0=0.398 p=0.391 raw=-0.12038515635899134 nov=-0.5108256237659907 feas=True backbone       http.get               {"url": "http://127.0.0.1:18481/category/plumbing"}
+  1 pi0=0.0 p=0.001 raw=-8.075803139630485 nov=0.0 feas=True schema_walker  internal.inspect       {"what": "actions"}
+  2 pi0=0.0 p=0.001 raw=-8.277169140902432 nov=0.0 feas=True schema_walker  internal.inspect       {"max_chars": 60000, "what": "actions"}
+  3 pi0=0.0 p=0.001 raw=-8.224784343473372 nov=0.0 feas=True schema_walker  internal.inspect       {"limit": 200, "what": "actions"}
+  4 pi0=0.0 p=0.001 raw=-8.357161209501069 nov=0.0 feas=True schema_walker  internal.inspect       {"max_chars": 1, "what": "actions"}
+  5 pi0=0.0 p=0.001 raw=-8.46365683654259 nov=0.0 feas=True schema_walker  internal.inspect       {"offset": 1, "what": "actions"}
+  6 pi0=0.303 p=0.298 raw=-0.4988700967085989 nov=-0.40546510810816444 feas=True schema_walker  wait                   {"seconds": 0.0}
+  7 pi0=0.0 p=0.001 raw=-8.405605201063485 nov=0.0 feas=True schema_walker  internal.inspect       {"offset": 0, "what": "actions"}
+  8 pi0=0.0 p=0.001 raw=-8.057493999086578 nov=0.0 feas=True schema_walker  internal.inspect       {"limit": 1, "what": "actions"}
+  9 pi0=0.013 p=0.014 raw=-4.025569468736649 nov=0.0 feas=True schema_walker  browser.navigate       {"url": "http://127.0.0.1:18481/", "wait_until": "domcontentloaded"}
+ 10 pi0=0.0 p=0.001 raw=-18.915799241316947 nov=0.0 feas=True schema_walker  browser.scroll         {"dy": 1.0}
+ 11 pi0=0.0 p=0.001 raw=-18.544999964096966 nov=0.0 feas=True schema_walker  browser.wait_for       {"change": true}
+ 12 pi0=0.0 p=0.001 raw=-15.98789613387164 nov=0.0 feas=True schema_walker  sandbox.list_files     {"recursive": true}
+*13 pi0=0.281 p=0.276 raw=-0.4696929093563195 nov=-0.5108256237659905 feas=True schema_walker  http.get               {"url": "http://127.0.0.1:18481/search"}
+ 14 pi0=0.002 p=0.003 raw=-6.026224555391254 nov=0.0 feas=True schema_walker  http.request           {"url": "http://127.0.0.1:18481/"}
+ 15 pi0=0.002 p=0.003 raw=-6.075105656277049 nov=0.0 feas=True schema_walker  http.request           {"query": {}, "url": "http://127.0.0.1:18481/"}
+===== obj01 dec_cce5f5000011 chosen 0 rule calibrated_residual alpha 0.0 kl 0.0 gen {'http.get': 2} {'backbone': 2, 'grounded': 0, 'policy_ranked': 7, 'pool': 67, 'random': 7, 'skills': 0}
+* 0 pi0=0.498 p=0.489 raw=-0.06096247080210093 nov=-0.7621400520468968 feas=True backbone       http.get               {"url": "http://127.0.0.1:18481/search?q=elbow"}
+  1 pi0=0.479 p=0.470 raw=-0.10004649379036644 nov=-0.7621400520468968 feas=True backbone       http.get               {"url": "http://127.0.0.1:18481/search?q=elbow+joint+22+mm"}
+  2 pi0=0.0 p=0.002 raw=-7.755788214066449 nov=0.0 feas=True schema_walker  internal.inspect       {"what": "actions"}
+  3 pi0=0.0 p=0.002 raw=-8.131362022892121 nov=0.0 feas=True schema_walker  internal.inspect       {"limit": 200, "what": "actions"}
+  4 pi0=0.0 p=0.002 raw=-8.254810563449201 nov=0.0 feas=True schema_walker  internal.inspect       {"max_chars": 1, "what": "actions"}
+  5 pi0=0.0 p=0.002 raw=-8.38788180515684 nov=0.0 feas=True schema_walker  internal.inspect       {"offset": 1, "what": "actions"}
+  6 pi0=0.0 p=0.002 raw=-8.176589965820312 nov=0.0 feas=True schema_walker  internal.inspect       {"max_chars": 60000, "what": "actions"}
+  7 pi0=0.0 p=0.002 raw=-8.33395295307554 nov=0.0 feas=True schema_walker  internal.inspect       {"offset": 0, "what": "actions"}
+  8 pi0=0.0 p=0.002 raw=-8.028111589365992 nov=0.0 feas=True schema_walker  internal.inspect       {"limit": 1, "what": "actions"}
+  9 pi0=0.012 p=0.013 raw=-4.5685521617080225 nov=0.0 feas=True schema_walker  browser.navigate       {"url": "http://127.0.0.1:18481/"}
+ 10 pi0=0.01 p=0.011 raw=-4.753807686744852 nov=0.0 feas=True schema_walker  browser.navigate       {"url": "http://127.0.0.1:18481/", "wait_until": "networkidle"}
+ 11 pi0=0.0 p=0.001 raw=-14.378211582408232 nov=0.0 feas=True schema_walker  browser.read           {"nth": 1}
+ 12 pi0=0.0 p=0.001 raw=-14.174921316259047 nov=0.0 feas=True schema_walker  browser.read           {"max_chars": 1}
+ 13 pi0=0.0 p=0.001 raw=-18.48938616584329 nov=0.0 feas=True schema_walker  browser.scroll         {"to": "bottom"}
+ 14 pi0=0.0 p=0.001 raw=-18.23937959382028 nov=0.0 feas=True schema_walker  browser.wait_for       {"url": "http://127.0.0.1:18481/"}
+ 15 pi0=0.0 p=0.001 raw=-16.11039186926449 nov=0.0 feas=True schema_walker  sandbox.list_files     {"max_entries": 1}
+===== obj02 dec_cce5f5000012 chosen 3 rule calibrated_residual alpha 0.0 kl 0.0 gen {'http.get': 2, 'sandbox.list_files': 1, 'sandbox.shell': 1} {'backbone': 4, 'grounded': 0, 'policy_ranked': 6, 'pool': 27, 'random': 6, 'skills': 0}
+  0 pi0=0.0 p=0.001 raw=-25.821717834472658 nov=0.0 feas=True backbone       sandbox.list_files     {}
+  1 pi0=0.226 p=0.223 raw=-0.07436608132861909 nov=0.0 feas=True backbone       http.get               {"url": "http://127.0.0.1:18480/measure?x=0&y=0"}
+  2 pi0=0.0 p=0.001 raw=-12.512751832604408 nov=0.0 feas=True backbone       sandbox.shell          {"command": "ls -la; echo \"---\"; python3 --version; echo \"---\"; pwd"}
+* 3 pi0=0.214 p=0.211 raw=-0.1262798990522112 nov=0.0 feas=True backbone       http.get               {"url": "http://127.0.0.1:18480/measure?x=1&y=1"}
+  4 pi0=0.0 p=0.001 raw=-11.920472790213193 nov=0.0 feas=True schema_walker  internal.inspect       {"what": "actions"}
+  5 pi0=0.0 p=0.001 raw=-12.294227932438705 nov=0.0 feas=True schema_walker  internal.inspect       {"max_chars": 60000, "what": "actions"}
+  6 pi0=0.091 p=0.090 raw=-0.9841417011461759 nov=0.0 feas=True schema_walker  wait                   {"seconds": 0.0}
+  7 pi0=0.0 p=0.001 raw=-12.199772757868613 nov=0.0 feas=True schema_walker  internal.inspect       {"limit": 200, "what": "actions"}
+  8 pi0=0.0 p=0.001 raw=-12.4369032629605 nov=0.0 feas=True schema_walker  internal.inspect       {"offset": 1, "what": "actions"}
+  9 pi0=0.0 p=0.001 raw=-12.423784486178693 nov=0.0 feas=True schema_walker  internal.inspect       {"max_chars": 1, "what": "actions"}
+ 10 pi0=0.083 p=0.082 raw=-1.0801532806888703 nov=0.0 feas=True schema_walker  wait                   {"block": false, "seconds": 0.0}
+ 11 pi0=0.08 p=0.080 raw=-1.1060865925204368 nov=0.0 feas=True schema_walker  wait                   {"block": true, "seconds": 0.0}
+ 12 pi0=0.0 p=0.001 raw=-30.683259201049804 nov=0.0 feas=True schema_walker  sandbox.job_status     {}
+ 13 pi0=0.187 p=0.185 raw=-0.2604537010192871 nov=0.0 feas=True schema_walker  http.get               {"url": "http://127.0.0.1:18480/"}
+ 14 pi0=0.118 p=0.117 raw=-0.7210477157072588 nov=0.0 feas=True schema_walker  http.get               {"query": {}, "url": "http://127.0.0.1:18480/"}
+ 15 pi0=0.0 p=0.001 raw=-13.109627257693898 nov=0.0 feas=True schema_walker  http.request           {"query": {}, "url": "http://127.0.0.1:18480/"}
+===== obj02 dec_cce5f5000013 chosen 3 rule calibrated_residual alpha 4.0 kl 1.643688398181637e-05 gen {'http.get': 11} {'backbone': 8, 'grounded': 0, 'policy_ranked': 4, 'pool': 29, 'random': 4, 'skills': 0}
+  0 pi0=0.14 p=0.138 raw=-0.045985664640154154 nov=-0.916290731874155 feas=True backbone       http.get               {"url": "http://127.0.0.1:18480/measure?x=2&y=2"}
+  1 pi0=0.14 p=0.138 raw=-0.04151992570786249 nov=-0.916290731874155 feas=True backbone       http.get               {"url": "http://127.0.0.1:18480/measure?x=-3&y=3"}
+  2 pi0=0.119 p=0.118 raw=-0.20965202649434408 nov=-0.916290731874155 feas=True backbone       http.get               {"url": "http://127.0.0.1:18480/measure?x=0&y=0"}
+* 3 pi0=0.094 p=0.094 raw=-0.44223594665527344 nov=-0.916290731874155 feas=True backbone       http.get               {"url": "http://127.0.0.1:18480/measure?x=3&y=-3"}
+  4 pi0=0.136 p=0.135 raw=-0.07503982952662877 nov=-0.916290731874155 feas=True backbone       http.get               {"url": "http://127.0.0.1:18480/measure?x=-1&y=-1"}
+  5 pi0=0.141 p=0.140 raw=-0.03914930706932431 nov=-0.916290731874155 feas=True backbone       http.get               {"url": "http://127.0.0.1:18480/measure?x=2&y=-1"}
+  6 pi0=0.107 p=0.106 raw=-0.3132788680848621 nov=-0.916290731874155 feas=True backbone       http.get               {"url": "http://127.0.0.1:18480/measure?x=-2&y=1"}
+  7 pi0=0.122 p=0.120 raw=-0.1787432943071638 nov=-0.916290731874155 feas=True backbone       http.get               {"url": "http://127.0.0.1:18480/measure?x=-2&y=2"}
+  8 pi0=0.0 p=0.001 raw=-10.912732741411995 nov=0.0 feas=True schema_walker  internal.inspect       {"what": "actions"}
+  9 pi0=0.0 p=0.001 raw=-10.900182693235335 nov=0.0 feas=True schema_walker  internal.inspect       {"limit": 200, "what": "actions"}
+ 10 pi0=0.0 p=0.001 raw=-11.165609524167817 nov=0.0 feas=True schema_walker  internal.inspect       {"max_chars": 1, "what": "actions"}
+ 11 pi0=0.0 p=0.001 raw=-11.092832220011744 nov=0.0 feas=True schema_walker  internal.inspect       {"offset": 1, "what": "actions"}
+ 12 pi0=0.002 p=0.003 raw=-5.185966366215756 nov=0.0 feas=True schema_walker  wait                   {"seconds": 0.0}
+ 13 pi0=0.0 p=0.001 raw=-11.101249892136146 nov=0.0 feas=True schema_walker  internal.inspect       {"offset": 0, "what": "actions"}
+ 14 pi0=0.0 p=0.001 raw=-12.922050825754802 nov=0.0 feas=True schema_walker  http.request           {"method": "GET", "url": "http://127.0.0.1:18480/"}
+ 15 pi0=0.0 p=0.001 raw=-13.146049293604763 nov=0.0 feas=True schema_walker  http.request           {"query": {}, "url": "http://127.0.0.1:18480/"}
+===== obj02 dec_cce5f5000014 chosen 1 rule calibrated_residual alpha 4.0 kl 4.7081812790387056e-05 gen {'http.get': 1, 'sandbox.python': 2} {'backbone': 3, 'grounded': 0, 'policy_ranked': 6, 'pool': 29, 'random': 7, 'skills': 0}
+  0 pi0=0.251 p=0.249 raw=-1.2137878612837185 nov=0.0 feas=True backbone       sandbox.python         {"code": "\nimport requests, json, os, math, random\nfrom sklearn.gaussian_process import GaussianProcessRegre
+* 1 pi0=0.234 p=0.233 raw=-1.2838341596026073 nov=0.0 feas=True backbone       sandbox.python         {"code": "\nimport urllib.request, json\n\ndef measure(x, y):\n    url = f\"http://127.0.0.1:18480/measure?x={
+  2 pi0=0.21 p=0.205 raw=-0.8818505150931222 nov=-0.5108256237659907 feas=True backbone       http.get               {"url": "http://127.0.0.1:18480/measure?x=0&y=0"}
+  3 pi0=0.0 p=0.001 raw=-11.696776221780215 nov=0.0 feas=True schema_walker  internal.inspect       {"what": "actions"}
+  4 pi0=0.0 p=0.001 raw=-12.156859628615841 nov=0.0 feas=True schema_walker  internal.inspect       {"limit": 200, "what": "actions"}
+  5 pi0=0.0 p=0.001 raw=-12.467212989412506 nov=0.0 feas=True schema_walker  internal.inspect       {"max_chars": 1, "what": "actions"}
+  6 pi0=0.0 p=0.001 raw=-12.490707381018277 nov=0.0 feas=True schema_walker  internal.inspect       {"offset": 1, "what": "actions"}
+  7 pi0=0.0 p=0.001 raw=-12.32201641256159 nov=0.0 feas=True schema_walker  internal.inspect       {"max_chars": 60000, "what": "actions"}
+  8 pi0=0.0 p=0.001 raw=-12.451710421463538 nov=0.0 feas=True schema_walker  internal.inspect       {"offset": 0, "what": "actions"}
+  9 pi0=0.031 p=0.031 raw=-3.312034054806358 nov=0.0 feas=True schema_walker  wait                   {"seconds": 0.0}
+ 10 pi0=0.027 p=0.027 raw=-3.450216031843616 nov=0.0 feas=True schema_walker  wait                   {"block": true, "seconds": 0.0}
+ 11 pi0=0.0 p=0.001 raw=-19.376155853271484 nov=0.0 feas=True schema_walker  sandbox.list_files     {"max_entries": 5000}
+ 12 pi0=0.0 p=0.001 raw=-21.167307472229005 nov=0.0 feas=True schema_walker  sandbox.job_status     {}
+ 13 pi0=0.145 p=0.143 raw=-1.250942866007487 nov=-0.5108256237659905 feas=True schema_walker  http.get               {"url": "http://127.0.0.1:18480/measure?x=3&y=-3"}
+ 14 pi0=0.103 p=0.102 raw=-1.5919064283370972 nov=-0.5108256237659907 feas=True schema_walker  http.get               {"query": {}, "url": "http://127.0.0.1:18480/"}
+ 15 pi0=0.0 p=0.001 raw=-14.498471895853678 nov=0.0 feas=True schema_walker  http.request           {"url": "http://127.0.0.1:18480/"}
+===== obj02 dec_cce5f5000015 chosen 2 rule calibrated_residual alpha 4.0 kl 5.778097459358389e-06 gen {'sandbox.python': 3, 'sandbox.write_file': 1} {'backbone': 4, 'grounded': 0, 'policy_ranked': 6, 'pool': 27, 'random': 6, 'skills': 0}
+  0 pi0=0.056 p=0.057 raw=-0.6547692095647093 nov=-0.916290731874155 feas=True backbone       sandbox.python         {"code": "import urllib.request\n\ndef measure(x, y):\n    url = \"http://127.0.0.1:18480/measure?x=\" + str(x
+  1 pi0=0.076 p=0.076 raw=-1.278096367572916 nov=0.0 feas=True backbone       sandbox.write_file     {"content": "import urllib.request, json, math, os, sys\n\ndef measure(x, y):\n    url = \"http://127.0.0.1:18
+* 2 pi0=0.054 p=0.054 raw=-0.7020692089457571 nov=-0.916290731874155 feas=True backbone       sandbox.python         {"code": "import urllib.request, json, os\n\ndef measure(x, y):\n    url = \"http://127.0.0.1:18480/measure\"\
+  3 pi0=0.056 p=0.056 raw=-0.6562548213534884 nov=-0.916290731874155 feas=True backbone       sandbox.python         {"code": "import urllib.request\n\ndef measure(x, y):\n    url = f\"http://127.0.0.1:18480/measure?x={x}&y={y}
+  4 pi0=0.119 p=0.118 raw=-0.826052890104406 nov=0.0 feas=True schema_walker  internal.inspect       {"what": "actions"}
+  5 pi0=0.099 p=0.098 raw=-1.009365681679018 nov=0.0 feas=True schema_walker  internal.inspect       {"limit": 200, "what": "actions"}
+  6 pi0=0.086 p=0.086 raw=-1.1503340786901013 nov=0.0 feas=True schema_walker  internal.inspect       {"max_chars": 1, "what": "actions"}
+  7 pi0=0.076 p=0.076 raw=-1.277186344409811 nov=0.0 feas=True schema_walker  internal.inspect       {"offset": 1, "what": "actions"}
+  8 pi0=0.092 p=0.091 raw=-1.082544977014715 nov=0.0 feas=True schema_walker  internal.inspect       {"max_chars": 60000, "what": "actions"}
+  9 pi0=0.082 p=0.082 raw=-1.1989648424345871 nov=0.0 feas=True schema_walker  internal.inspect       {"offset": 0, "what": "actions"}
+ 10 pi0=0.045 p=0.046 raw=-1.7875647852497716 nov=0.0 feas=True schema_walker  wait                   {"block": false, "seconds": 0.0}
+ 11 pi0=0.047 p=0.047 raw=-1.7519136090432443 nov=0.0 feas=True schema_walker  wait                   {"block": true, "seconds": 0.0}
+ 12 pi0=0.111 p=0.110 raw=-0.8974255035663473 nov=0.0 feas=True schema_walker  internal.inspect       {"limit": 1, "what": "actions"}
+ 13 pi0=0.0 p=0.001 raw=-8.35901403427124 nov=0.0 feas=True schema_walker  sandbox.list_files     {"recursive": false}
+ 14 pi0=0.001 p=0.002 raw=-5.719450343738902 nov=-0.5108256237659907 feas=True schema_walker  http.get               {"query": {}, "url": "http://127.0.0.1:18480/"}
+ 15 pi0=0.0 p=0.001 raw=-15.58530658086141 nov=0.0 feas=True schema_walker  http.request           {"method": "GET", "url": "http://127.0.0.1:18480/"}
+===== obj02 dec_cce5f5000016 chosen 13 rule calibrated_residual alpha 4.0 kl 4.486052691194145e-06 gen {'http.get': 2} {'backbone': 2, 'grounded': 0, 'policy_ranked': 7, 'pool': 27, 'random': 7, 'skills': 0}
+  0 pi0=0.228 p=0.225 raw=-0.08566486267816453 nov=-0.5108256237659907 feas=True backbone       http.get               {"url": "http://127.0.0.1:18480/measure?x=0&y=0"}
+  1 pi0=0.225 p=0.222 raw=-0.09719232150486537 nov=-0.5108256237659907 feas=True backbone       http.get               {"url": "http://127.0.0.1:18480/measure?x=-3&y=3"}
+  2 pi0=0.056 p=0.056 raw=-1.9989181686850155 nov=0.0 feas=True schema_walker  internal.inspect       {"what": "actions"}
+  3 pi0=0.053 p=0.053 raw=-2.0566185520541285 nov=0.0 feas=True schema_walker  internal.inspect       {"limit": 200, "what": "actions"}
+  4 pi0=0.046 p=0.047 raw=-2.1901021661429567 nov=0.0 feas=True schema_walker  internal.inspect       {"max_chars": 1, "what": "actions"}
+  5 pi0=0.047 p=0.048 raw=-2.1685662269592285 nov=0.0 feas=True schema_walker  internal.inspect       {"offset": 1, "what": "actions"}
+  6 pi0=0.051 p=0.051 raw=-2.09257544893207 nov=0.0 feas=True schema_walker  internal.inspect       {"max_chars": 60000, "what": "actions"}
+  7 pi0=0.048 p=0.048 raw=-2.15174360932975 nov=0.0 feas=True schema_walker  internal.inspect       {"offset": 0, "what": "actions"}
+  8 pi0=0.061 p=0.061 raw=-1.917268966806346 nov=0.0 feas=True schema_walker  internal.inspect       {"limit": 1, "what": "actions"}
+  9 pi0=0.079 p=0.078 raw=-1.6577020460559475 nov=0.0 feas=True schema_walker  wait                   {"block": true, "seconds": 0.0}
+ 10 pi0=0.046 p=0.046 raw=-2.191299494575052 nov=0.0 feas=True schema_walker  internal.inspect       {"what": "results"}
+ 11 pi0=0.058 p=0.058 raw=-1.95654156628777 nov=0.0 feas=True schema_walker  internal.inspect       {"what": "log"}
+ 12 pi0=0.001 p=0.002 raw=-6.402587890625 nov=0.0 feas=True schema_walker  sandbox.list_files     {}
+*13 pi0=0.001 p=0.002 raw=-6.252239788279814 nov=0.0 feas=True schema_walker  sandbox.list_files     {"recursive": true}
+ 14 pi0=0.0 p=0.001 raw=-21.59231071472168 nov=0.0 feas=True schema_walker  sandbox.job_status     {}
+ 15 pi0=0.0 p=0.001 raw=-14.302111127641465 nov=0.0 feas=True schema_walker  http.request           {"method": "GET", "url": "http://127.0.0.1:18480/"}
+===== obj02 dec_cce5f5000017 chosen 1 rule calibrated_residual alpha 4.0 kl 1.9890751494854656e-06 gen {'sandbox.python': 2, 'sandbox.shell': 2} {'backbone': 4, 'grounded': 0, 'policy_ranked': 6, 'pool': 27, 'random': 6, 'skills': 0}
+  0 pi0=0.358 p=0.353 raw=-0.5117749564949123 nov=0.0 feas=True backbone       sandbox.shell          {"command": "python3 -c \"import socket; s=socket.create_connection(('127.0.0.1',18480),timeout=3); s.sendall(
+* 1 pi0=0.093 p=0.092 raw=-1.347984708588699 nov=-0.5108256237659907 feas=True backbone       sandbox.python         {"code": "import socket\ns = socket.socket(socket.AF_INET, socket.SOCK_STREAM)\ns.settimeout(3)\nfor port in [
+  2 pi0=0.095 p=0.095 raw=-1.3254138382758884 nov=-0.5108256237659907 feas=True backbone       sandbox.python         {"code": "import socket\n\ndef measure(x, y):\n    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)\n    
+  3 pi0=0.375 p=0.369 raw=-0.4668799093214132 nov=0.0 feas=True backbone       sandbox.shell          {"command": "python3 -c \"import socket; s=socket.socket(); s.settimeout(2); print(s.connect_ex(('127.0.0.1',1
+  4 pi0=0.002 p=0.003 raw=-5.8397016525268555 nov=0.0 feas=True schema_walker  internal.inspect       {"what": "actions"}
+  5 pi0=0.001 p=0.003 raw=-6.067044673427459 nov=0.0 feas=True schema_walker  internal.inspect       {"limit": 200, "what": "actions"}
+  6 pi0=0.001 p=0.002 raw=-6.246071618178795 nov=0.0 feas=True schema_walker  internal.inspect       {"max_chars": 1, "what": "actions"}
+  7 pi0=0.001 p=0.002 raw=-6.419801662708151 nov=0.0 feas=True schema_walker  internal.inspect       {"offset": 1, "what": "actions"}
+  8 pi0=0.001 p=0.002 raw=-6.169119126868971 nov=0.0 feas=True schema_walker  internal.inspect       {"max_chars": 60000, "what": "actions"}
+  9 pi0=0.001 p=0.002 raw=-6.359277659449084 nov=0.0 feas=True schema_walker  internal.inspect       {"offset": 0, "what": "actions"}
+ 10 pi0=0.068 p=0.067 raw=-2.177760550850316 nov=0.0 feas=True schema_walker  wait                   {"seconds": 0.0}
+ 11 pi0=0.001 p=0.003 raw=-6.088458650252399 nov=0.0 feas=True schema_walker  internal.inspect       {"what": "results"}
+ 12 pi0=0.002 p=0.003 raw=-5.884162762585809 nov=0.0 feas=True schema_walker  internal.inspect       {"what": "log"}
+ 13 pi0=0.0 p=0.001 raw=-11.985196786768297 nov=-0.916290731874155 feas=True schema_walker  sandbox.list_files     {"recursive": false}
+ 14 pi0=0.0 p=0.002 raw=-7.119042179801247 nov=-0.5108256237659907 feas=True schema_walker  http.get               {"url": "http://127.0.0.1:18480/"}
+ 15 pi0=0.0 p=0.001 raw=-7.358919046141884 nov=-0.5108256237659907 feas=True schema_walker  http.get               {"query": {}, "url": "http://127.0.0.1:18480/"}
+===== obj02 dec_cce5f5000018 chosen 1 rule calibrated_residual alpha 4.0 kl 2.6125724723161913e-06 gen {'http.get': 2} {'backbone': 2, 'grounded': 0, 'policy_ranked': 7, 'pool': 27, 'random': 7, 'skills': 0}
+  0 pi0=0.267 p=0.263 raw=-0.3569351037343343 nov=-0.5108256237659907 feas=True backbone       http.get               {"url": "http://127.0.0.1:18480/measure?x=-3&y=3"}
+* 1 pi0=0.268 p=0.265 raw=-0.3516145547231038 nov=-0.5108256237659907 feas=True backbone       http.get               {"url": "http://127.0.0.1:18480/measure?x=0&y=0"}
+  2 pi0=0.027 p=0.028 raw=-3.1460781658397003 nov=0.0 feas=True schema_walker  internal.inspect       {"what": "actions"}
+  3 pi0=0.025 p=0.026 raw=-3.240764371810421 nov=0.0 feas=True schema_walker  internal.inspect       {"limit": 200, "what": "actions"}
+  4 pi0=0.023 p=0.023 raw=-3.335217886957629 nov=0.0 feas=True schema_walker  internal.inspect       {"max_chars": 1, "what": "actions"}
+  5 pi0=0.018 p=0.019 raw=-3.5413693230727623 nov=0.0 feas=True schema_walker  internal.inspect       {"offset": 1, "what": "actions"}
+  6 pi0=0.024 p=0.025 raw=-3.2652309013135508 nov=0.0 feas=True schema_walker  internal.inspect       {"max_chars": 60000, "what": "actions"}
+  7 pi0=0.02 p=0.021 raw=-3.4484920172855773 nov=0.0 feas=True schema_walker  internal.inspect       {"offset": 0, "what": "actions"}
+  8 pi0=0.09 p=0.089 raw=-1.9510572333084908 nov=0.0 feas=True schema_walker  wait                   {"seconds": 0.0}
+  9 pi0=0.026 p=0.027 raw=-3.199732135323917 nov=0.0 feas=True schema_walker  internal.inspect       {"what": "results"}
+ 10 pi0=0.024 p=0.025 raw=-3.2571088286007153 nov=0.0 feas=True schema_walker  internal.inspect       {"what": "log"}
+ 11 pi0=0.028 p=0.029 raw=-3.113447616840231 nov=0.0 feas=True schema_walker  internal.inspect       {"limit": 1, "what": "actions"}
+ 12 pi0=0.0 p=0.001 raw=-8.885813797221465 nov=-0.916290731874155 feas=True schema_walker  sandbox.list_files     {"recursive": false}
+ 13 pi0=0.0 p=0.001 raw=-9.182453267714557 nov=-0.916290731874155 feas=True schema_walker  sandbox.list_files     {"recursive": true}
+ 14 pi0=0.158 p=0.156 raw=-0.8847672180695967 nov=-0.5108256237659907 feas=True schema_walker  http.get               {"query": {}, "url": "http://127.0.0.1:18480/"}
+ 15 pi0=0.0 p=0.001 raw=-11.840582858432423 nov=0.0 feas=True schema_walker  http.request           {"headers": {}, "url": "http://127.0.0.1:18480/"}
+===== obj02 dec_cce5f5000019 chosen 10 rule calibrated_residual alpha 4.0 kl 2.901805321999102e-06 gen {'wait': 4} {'backbone': 4, 'grounded': 0, 'policy_ranked': 6, 'pool': 29, 'random': 6, 'skills': 0}
+  0 pi0=0.148 p=0.146 raw=-1.3007284465589022 nov=0.0 feas=True backbone       wait                   {"seconds": 2.0}
+  1 pi0=0.14 p=0.139 raw=-1.3517434973465767 nov=0.0 feas=True backbone       wait                   {"seconds": 1.0}
+  2 pi0=0.168 p=0.165 raw=-1.1704341988814506 nov=0.0 feas=True backbone       wait                   {"seconds": 0.0}
+  3 pi0=0.188 p=0.185 raw=-1.0612021012739703 nov=0.0 feas=True backbone       wait                   {"block": true, "reason": "Need to gather data via http.get since sandbox cannot reach the service\n", "second
+  4 pi0=0.003 p=0.005 raw=-5.0830441362717576 nov=0.0 feas=True schema_walker  internal.inspect       {"what": "actions"}
+  5 pi0=0.003 p=0.004 raw=-5.366486241740565 nov=0.0 feas=True schema_walker  internal.inspect       {"limit": 200, "what": "actions"}
+  6 pi0=0.002 p=0.003 raw=-5.501762636776628 nov=0.0 feas=True schema_walker  internal.inspect       {"max_chars": 1, "what": "actions"}
+  7 pi0=0.002 p=0.003 raw=-5.4925863331761855 nov=0.0 feas=True schema_walker  internal.inspect       {"offset": 1, "what": "actions"}
+  8 pi0=0.002 p=0.004 raw=-5.454741015578762 nov=0.0 feas=True schema_walker  internal.inspect       {"max_chars": 60000, "what": "actions"}
+  9 pi0=0.002 p=0.004 raw=-5.442017686778102 nov=0.0 feas=True schema_walker  internal.inspect       {"offset": 0, "what": "actions"}
+*10 pi0=0.192 p=0.189 raw=-1.0360171410345262 nov=0.0 feas=True schema_walker  wait                   {"block": false, "seconds": 0.0}
+ 11 pi0=0.0 p=0.001 raw=-10.103727116304285 nov=-0.916290731874155 feas=True schema_walker  sandbox.list_files     {"recursive": true}
+ 12 pi0=0.149 p=0.148 raw=-0.9358716878024014 nov=-0.35667494393873245 feas=True schema_walker  http.get               {"url": "http://127.0.0.1:18480/"}
+ 13 pi0=0.0 p=0.001 raw=-13.901105996334191 nov=0.0 feas=True schema_walker  http.request           {"url": "http://127.0.0.1:18480/"}
+ 14 pi0=0.0 p=0.001 raw=-13.814636198679606 nov=0.0 feas=True schema_walker  http.request           {"method": "GET", "url": "http://127.0.0.1:18480/"}
+ 15 pi0=0.0 p=0.001 raw=-14.095990180969238 nov=0.0 feas=True schema_walker  http.request           {"method": "DELETE", "url": "http://127.0.0.1:18480/"}
+===== obj03 dec_cce5f5000020 chosen 4 rule calibrated_residual alpha 0.0 kl 0.0 gen {'browser.click': 1, 'browser.navigate': 1} {'backbone': 1, 'grounded': 7, 'policy_ranked': 8, 'pool': 96, 'random': 6, 'skills': 1}
+  0 pi0=0.0 p=0.002 raw=-8.03213560219967 nov=0.0 feas=True backbone       browser.navigate       {"url": "http://127.0.0.1:18482/items"}
+  1 pi0=0.0 p=0.001 raw=-21.845689384304748 nov=0.0 feas=True experience_trace skill.induce           {"traces": [["acce5f5000001_937334c3ce9fa4ac", "acce5f5000002_c24742e95506b174", "acce5f5000003_c9dd6d29ca8f64
+  2 pi0=0.311 p=0.306 raw=-0.9355120324251944 nov=0.0 feas=True grounded       browser.click          {"obs_id": "obs_f2b02dee3ef84986", "ref": "e3", "tab": "t1"}
+  3 pi0=0.0 p=0.001 raw=-15.851258671560952 nov=0.0 feas=True grounded       browser.download       {"obs_id": "obs_f2b02dee3ef84986", "ref": "e3", "tab": "t1", "url": "http://127.0.0.1:18482/items/new"}
+* 4 pi0=0.299 p=0.294 raw=-0.9732580435903448 nov=0.0 feas=True grounded       browser.click          {"obs_id": "obs_f2b02dee3ef84986", "ref": "e1", "tab": "t1"}
+  5 pi0=0.0 p=0.001 raw=-15.891389566309313 nov=0.0 feas=True grounded       browser.download       {"obs_id": "obs_f2b02dee3ef84986", "ref": "e1", "tab": "t1", "url": "http://127.0.0.1:18482/"}
+  6 pi0=0.318 p=0.313 raw=-0.9124318507679722 nov=0.0 feas=True grounded       browser.click          {"obs_id": "obs_f2b02dee3ef84986", "ref": "e2", "tab": "t1"}
+  7 pi0=0.0 p=0.001 raw=-15.850068501865163 nov=0.0 feas=True grounded       browser.download       {"obs_id": "obs_f2b02dee3ef84986", "ref": "e2", "tab": "t1", "url": "http://127.0.0.1:18482/items"}
+  8 pi0=0.0 p=0.001 raw=-15.929891760209028 nov=0.0 feas=True grounded       browser.download       {"obs_id": "obs_f2b02dee3ef84986", "ref": "e5", "tab": "t1", "url": "http://127.0.0.1:18482/upload"}
+  9 pi0=0.023 p=0.024 raw=-3.525791280409869 nov=0.0 feas=True schema_walker  internal.inspect       {"what": "actions"}
+ 10 pi0=0.019 p=0.020 raw=-3.726151804770193 nov=0.0 feas=True schema_walker  internal.inspect       {"limit": 200, "what": "actions"}
+ 11 pi0=0.014 p=0.015 raw=-4.013056837279221 nov=0.0 feas=True schema_walker  internal.inspect       {"offset": 1, "what": "actions"}
+ 12 pi0=0.015 p=0.016 raw=-3.944697149868669 nov=0.0 feas=True schema_walker  internal.inspect       {"max_chars": 1, "what": "actions"}
+ 13 pi0=0.0 p=0.001 raw=-9.850100806265166 nov=0.0 feas=True schema_walker  browser.open_tab       {"url": "http://127.0.0.1:18482/"}
+ 14 pi0=0.0 p=0.001 raw=-8.478753061005563 nov=0.0 feas=True schema_walker  browser.navigate       {"url": "http://127.0.0.1:18482/upload"}
+ 15 pi0=0.0 p=0.001 raw=-12.922384652224453 nov=0.0 feas=True schema_walker  http.get               {"headers": {}, "url": "http://127.0.0.1:18482/"}
+===== obj03 dec_cce5f5000021 chosen 5 rule calibrated_residual alpha 4.0 kl 1.3700021920681718e-05 gen {'browser.navigate': 1} {'backbone': 1, 'grounded': 7, 'policy_ranked': 8, 'pool': 96, 'random': 6, 'skills': 1}
+  0 pi0=0.291 p=0.286 raw=-1.2725262330925984 nov=0.0 feas=True backbone       browser.navigate       {"tab": "t1", "url": "http://127.0.0.1:18482/items"}
+  1 pi0=0.0 p=0.001 raw=-21.771703126479167 nov=0.0 feas=True experience_trace skill.induce           {"traces": [["acce5f5000001_937334c3ce9fa4ac", "acce5f5000002_c24742e95506b174", "acce5f5000003_c9dd6d29ca8f64
+  2 pi0=0.252 p=0.251 raw=-0.49772836422098093 nov=-0.916290731874155 feas=True grounded       browser.click          {"obs_id": "obs_c8c2e0ed82134ae9", "ref": "e9", "tab": "t1"}
+  3 pi0=0.0 p=0.001 raw=-16.55106735777581 nov=0.0 feas=True grounded       browser.download       {"obs_id": "obs_c8c2e0ed82134ae9", "ref": "e9", "tab": "t1", "url": "http://127.0.0.1:18482/items/new"}
+  4 pi0=0.224 p=0.220 raw=-0.6192307310589289 nov=-0.916290731874155 feas=True grounded       browser.click          {"obs_id": "obs_c8c2e0ed82134ae9", "ref": "e11", "tab": "t1"}
+* 5 pi0=0.23 p=0.225 raw=-0.5900256512528759 nov=-0.916290731874155 feas=True grounded       browser.click          {"obs_id": "obs_c8c2e0ed82134ae9", "ref": "e10", "tab": "t1"}
+  6 pi0=0.0 p=0.001 raw=-16.658950655959373 nov=0.0 feas=True grounded       browser.download       {"obs_id": "obs_c8c2e0ed82134ae9", "ref": "e7", "tab": "t1", "url": "http://127.0.0.1:18482/"}
+  7 pi0=0.0 p=0.001 raw=-16.597489745117898 nov=0.0 feas=True grounded       browser.download       {"obs_id": "obs_c8c2e0ed82134ae9", "ref": "e8", "tab": "t1", "url": "http://127.0.0.1:18482/items"}
+  8 pi0=0.0 p=0.001 raw=-16.61012714210598 nov=0.0 feas=True grounded       browser.download       {"obs_id": "obs_c8c2e0ed82134ae9", "ref": "e11", "tab": "t1", "url": "http://127.0.0.1:18482/upload"}
+  9 pi0=0.0 p=0.001 raw=-8.345523020800423 nov=0.0 feas=True schema_walker  internal.inspect       {"what": "actions"}
+ 10 pi0=0.0 p=0.001 raw=-8.367522178157683 nov=0.0 feas=True schema_walker  internal.inspect       {"limit": 200, "what": "actions"}
+ 11 pi0=0.0 p=0.001 raw=-8.611480268938788 nov=0.0 feas=True schema_walker  internal.inspect       {"offset": 1, "what": "actions"}
+ 12 pi0=0.0 p=0.001 raw=-8.576394459296917 nov=0.0 feas=True schema_walker  internal.inspect       {"max_chars": 1, "what": "actions"}
+ 13 pi0=0.0 p=0.001 raw=-13.785831624811346 nov=0.0 feas=True schema_walker  http.get               {"url": "http://127.0.0.1:18482/"}
+ 14 pi0=0.002 p=0.003 raw=-6.153750578562419 nov=0.0 feas=True schema_walker  browser.open_tab       {"tab": "t1"}
+ 15 pi0=0.0 p=0.001 raw=-14.043768806891007 nov=0.0 feas=True schema_walker  http.get               {"headers": {}, "url": "http://127.0.0.1:18482/"}
+===== obj03 dec_cce5f5000022 chosen 1 rule calibrated_residual alpha 4.0 kl 0.00023036706537789799 gen {'browser.click': 2} {'backbone': 2, 'grounded': 6, 'policy_ranked': 7, 'pool': 96, 'random': 6, 'skills': 1}
+  0 pi0=0.194 p=0.197 raw=-0.10728499293327332 nov=-0.5108256237659907 feas=True backbone       browser.click          {"obs_id": "obs_911c228ba46e408f", "ref": "e15"}
+* 1 pi0=0.192 p=0.185 raw=-0.11657900611559549 nov=-0.5108256237659907 feas=True backbone       browser.click          {"obs_id": "obs_911c228ba46e408f", "ref": "e17"}
+  2 pi0=0.0 p=0.001 raw=-20.898339325067948 nov=0.0 feas=True experience_trace skill.induce           {"traces": [["acce5f5000001_937334c3ce9fa4ac", "acce5f5000002_c24742e95506b174", "acce5f5000003_c9dd6d29ca8f64
+  3 pi0=0.171 p=0.172 raw=-0.23610601268830847 nov=-0.5108256237659907 feas=True grounded       browser.click          {"obs_id": "obs_911c228ba46e408f", "ref": "e15", "tab": "t1"}
+  4 pi0=0.139 p=0.136 raw=-0.44263459815353645 nov=-0.5108256237659907 feas=True grounded       browser.click          {"obs_id": "obs_911c228ba46e408f", "ref": "e13", "tab": "t1"}
+  5 pi0=0.154 p=0.149 raw=-0.33887917878197843 nov=-0.5108256237659907 feas=True grounded       browser.click          {"obs_id": "obs_911c228ba46e408f", "ref": "e19", "tab": "t1"}
+  6 pi0=0.0 p=0.001 raw=-14.26923851966858 nov=0.0 feas=True grounded       browser.download       {"obs_id": "obs_911c228ba46e408f", "ref": "e15", "tab": "t1", "url": "http://127.0.0.1:18482/items/new"}
+  7 pi0=0.0 p=0.001 raw=-14.22123494844758 nov=0.0 feas=True grounded       browser.download       {"obs_id": "obs_911c228ba46e408f", "ref": "e17", "tab": "t1", "url": "http://127.0.0.1:18482/upload"}
+  8 pi0=0.15 p=0.147 raw=-0.36354057124403655 nov=-0.5108256237659907 feas=True grounded       browser.click          {"obs_id": "obs_911c228ba46e408f", "ref": "e18", "tab": "t1"}
+  9 pi0=0.0 p=0.001 raw=-9.57548738928402 nov=0.0 feas=True schema_walker  internal.inspect       {"what": "actions"}
+ 10 pi0=0.0 p=0.001 raw=-9.760529179726877 nov=0.0 feas=True schema_walker  internal.inspect       {"limit": 200, "what": "actions"}
+ 11 pi0=0.0 p=0.001 raw=-9.910782041220829 nov=0.0 feas=True schema_walker  internal.inspect       {"offset": 1, "what": "actions"}
+ 12 pi0=0.0 p=0.001 raw=-9.921452686704438 nov=0.0 feas=True schema_walker  internal.inspect       {"offset": 0, "what": "actions"}
+ 13 pi0=0.001 p=0.002 raw=-6.487864996257581 nov=0.0 feas=True schema_walker  wait                   {"seconds": 0.0}
+ 14 pi0=0.0 p=0.001 raw=-18.47503704183242 nov=0.0 feas=True schema_walker  browser.scroll         {"nth": 1}
+ 15 pi0=0.0 p=0.001 raw=-11.948939309801375 nov=0.0 feas=True schema_walker  http.get               {"url": "http://127.0.0.1:18482/files/report.csv"}
+===== obj03 dec_cce5f5000023 chosen 0 rule calibrated_residual alpha 4.0 kl 9.048788341303104e-05 gen {'browser.click': 1} {'backbone': 1, 'grounded': 7, 'policy_ranked': 8, 'pool': 96, 'random': 6, 'skills': 1}
+* 0 pi0=0.246 p=0.239 raw=-0.06672924122911819 nov=-0.35667494393873245 feas=True backbone       browser.click          {"obs_id": "obs_62a5cf3423d94be6", "ref": "e26"}
+  1 pi0=0.0 p=0.001 raw=-15.311249698911395 nov=0.0 feas=True experience_trace skill.induce           {"traces": [["acce5f5000001_937334c3ce9fa4ac", "acce5f5000002_c24742e95506b174", "acce5f5000003_c9dd6d29ca8f64
+  2 pi0=0.185 p=0.187 raw=-0.3500267505645752 nov=-0.35667494393873245 feas=True grounded       browser.click          {"obs_id": "obs_62a5cf3423d94be6", "ref": "e22", "tab": "t1"}
+  3 pi0=0.187 p=0.185 raw=-0.34007972876230874 nov=-0.35667494393873245 feas=True grounded       browser.click          {"obs_id": "obs_62a5cf3423d94be6", "ref": "e20", "tab": "t1"}
+  4 pi0=0.0 p=0.001 raw=-9.614958107471466 nov=0.0 feas=True grounded       browser.fill           {"obs_id": "obs_62a5cf3423d94be6", "ref": "e27", "tab": "t1", "text": "Document file"}
+  5 pi0=0.175 p=0.172 raw=-0.4095045487085978 nov=-0.35667494393873245 feas=True grounded       browser.click          {"obs_id": "obs_62a5cf3423d94be6", "ref": "e24", "tab": "t1"}
+  6 pi0=0.18 p=0.177 raw=-0.3827005704243978 nov=-0.35667494393873245 feas=True grounded       browser.click          {"obs_id": "obs_62a5cf3423d94be6", "ref": "e21", "tab": "t1"}
+  7 pi0=0.011 p=0.012 raw=-3.537274105982347 nov=0.0 feas=True grounded       browser.download       {"obs_id": "obs_62a5cf3423d94be6", "ref": "e21", "tab": "t1", "url": "http://127.0.0.1:18482/items"}
+  8 pi0=0.011 p=0.012 raw=-3.558967785401778 nov=0.0 feas=True grounded       browser.download       {"obs_id": "obs_62a5cf3423d94be6", "ref": "e23", "tab": "t1", "url": "http://127.0.0.1:18482/report"}
+  9 pi0=0.002 p=0.003 raw=-5.285074402304256 nov=0.0 feas=True schema_walker  internal.inspect       {"what": "actions"}
+ 10 pi0=0.001 p=0.002 raw=-5.701566434675647 nov=0.0 feas=True schema_walker  internal.inspect       {"limit": 200, "what": "actions"}
+ 11 pi0=0.001 p=0.002 raw=-5.975577633956383 nov=0.0 feas=True schema_walker  internal.inspect       {"offset": 1, "what": "actions"}
+ 12 pi0=0.001 p=0.002 raw=-5.999652731007544 nov=0.0 feas=True schema_walker  internal.inspect       {"offset": 0, "what": "actions"}
+ 13 pi0=0.0 p=0.001 raw=-11.653797245025634 nov=0.0 feas=True schema_walker  browser.close_tab      {}
+ 14 pi0=0.0 p=0.001 raw=-12.09402051116481 nov=0.0 feas=True schema_walker  browser.wait_for       {"url": "http://127.0.0.1:18482/account"}
+ 15 pi0=0.0 p=0.001 raw=-12.883266882462935 nov=0.0 feas=True schema_walker  http.get               {"url": "http://127.0.0.1:18482/account"}
+===== obj03 dec_cce5f5000024 chosen 4 rule calibrated_residual alpha 4.0 kl 3.615424092055042e-05 gen {'browser.click': 2} {'backbone': 2, 'grounded': 6, 'policy_ranked': 7, 'pool': 96, 'random': 6, 'skills': 1}
+  0 pi0=0.199 p=0.196 raw=-0.05908033053080241 nov=-0.2744368457017603 feas=True backbone       browser.click          {"obs_id": "obs_62a5cf3423d94be6", "ref": "e26", "tab": "t1"}
+  1 pi0=0.19 p=0.188 raw=-0.10258617806941905 nov=-0.2744368457017603 feas=True backbone       browser.click          {"obs_id": "obs_62a5cf3423d94be6", "ref": "e26"}
+  2 pi0=0.0 p=0.001 raw=-13.995983683333105 nov=0.0 feas=True experience_trace skill.induce           {"traces": [["acce5f5000001_937334c3ce9fa4ac", "acce5f5000002_c24742e95506b174", "acce5f5000003_c9dd6d29ca8f64
+  3 pi0=0.0 p=0.001 raw=-7.590364767445458 nov=0.0 feas=True grounded       browser.fill           {"obs_id": "obs_41c614eb5616491c", "ref": "e27", "tab": "t1", "text": "Items"}
+* 4 pi0=0.152 p=0.153 raw=-0.32696815396918627 nov=-0.2744368457017603 feas=True grounded       browser.click          {"obs_id": "obs_41c614eb5616491c", "ref": "e22", "tab": "t1"}
+  5 pi0=0.15 p=0.148 raw=-0.33913291868616324 nov=-0.2744368457017603 feas=True grounded       browser.click          {"obs_id": "obs_41c614eb5616491c", "ref": "e20", "tab": "t1"}
+  6 pi0=0.0 p=0.001 raw=-12.716074959437053 nov=0.0 feas=True grounded       browser.download       {"obs_id": "obs_41c614eb5616491c", "ref": "e22", "tab": "t1", "url": "http://127.0.0.1:18482/items/new"}
+  7 pi0=0.144 p=0.142 raw=-0.3776405912930848 nov=-0.2744368457017603 feas=True grounded       browser.click          {"obs_id": "obs_41c614eb5616491c", "ref": "e24", "tab": "t1"}
+  8 pi0=0.164 p=0.160 raw=-0.2529789971523597 nov=-0.2744368457017603 feas=True grounded       browser.click          {"obs_id": "obs_41c614eb5616491c", "ref": "e26", "tab": "t1"}
+  9 pi0=0.0 p=0.002 raw=-6.68435208937701 nov=0.0 feas=True schema_walker  internal.inspect       {"what": "actions"}
+ 10 pi0=0.0 p=0.002 raw=-6.9737937681136595 nov=0.0 feas=True schema_walker  internal.inspect       {"limit": 200, "what": "actions"}
+ 11 pi0=0.0 p=0.001 raw=-7.28875314778295 nov=0.0 feas=True schema_walker  internal.inspect       {"offset": 1, "what": "actions"}
+ 12 pi0=0.0 p=0.001 raw=-7.2784337175303495 nov=0.0 feas=True schema_walker  internal.inspect       {"offset": 0, "what": "actions"}
+ 13 pi0=0.0 p=0.001 raw=-18.555141073284727 nov=0.0 feas=True schema_walker  browser.wait_for       {"url": "http://127.0.0.1:18482/account"}
+ 14 pi0=0.0 p=0.001 raw=-12.28616119685926 nov=0.0 feas=True schema_walker  browser.scroll         {"dy": 1.0}
+ 15 pi0=0.0 p=0.001 raw=-14.731996811760796 nov=0.0 feas=True schema_walker  http.request           {"method": "DELETE", "url": "http://127.0.0.1:18482/"}
+===== obj03 dec_cce5f5000025 chosen 3 rule calibrated_residual alpha 4.0 kl 0.00011688574264970167 gen {'browser.fill': 4} {'backbone': 4, 'grounded': 6, 'policy_ranked': 5, 'pool': 96, 'random': 6, 'skills': 1}
+  0 pi0=0.207 p=0.206 raw=-0.0661323147435342 nov=0.0 feas=True backbone       browser.fill           {"ref": "e35", "text": "Drill"}
+  1 pi0=0.206 p=0.202 raw=-0.0707616695137911 nov=0.0 feas=True backbone       browser.fill           {"ref": "e35", "tab": "t1", "text": "Widget"}
+  2 pi0=0.207 p=0.207 raw=-0.06916286728598854 nov=0.0 feas=True backbone       browser.fill           {"ref": "e35", "tab": "t1", "text": "New Widget"}
+* 3 pi0=0.209 p=0.206 raw=-0.05773575739427046 nov=0.0 feas=True backbone       browser.fill           {"ref": "e35", "tab": "t1", "text": "Drill"}
+  4 pi0=0.0 p=0.001 raw=-9.285956338960297 nov=0.0 feas=True experience_trace skill.induce           {"traces": [["acce5f5000001_937334c3ce9fa4ac", "acce5f5000002_c24742e95506b174", "acce5f5000003_c9dd6d29ca8f64
+  5 pi0=0.0 p=0.001 raw=-12.468805265426635 nov=0.0 feas=True grounded       browser.select_option  {"label": "Misc", "obs_id": "obs_f79634f8ab644abf", "ref": "e36", "tab": "t1"}
+  6 pi0=0.0 p=0.002 raw=-6.42749381469468 nov=-0.22314355131420985 feas=True grounded       browser.click          {"obs_id": "obs_f79634f8ab644abf", "ref": "e31", "tab": "t1"}
+  7 pi0=0.0 p=0.001 raw=-15.657654475082051 nov=0.0 feas=True grounded       browser.download       {"obs_id": "obs_f79634f8ab644abf", "ref": "e31", "tab": "t1", "url": "http://127.0.0.1:18482/items/new"}
+  8 pi0=0.169 p=0.162 raw=-0.27062408583504816 nov=0.0 feas=True grounded       browser.fill           {"obs_id": "obs_f79634f8ab644abf", "ref": "e35", "tab": "t1", "text": "Account"}
+  9 pi0=0.0 p=0.001 raw=-15.65062865991702 nov=0.0 feas=True grounded       browser.download       {"obs_id": "obs_f79634f8ab644abf", "ref": "e29", "tab": "t1", "url": "http://127.0.0.1:18482/"}
+ 10 pi0=0.0 p=0.001 raw=-6.537583747152555 nov=-0.22314355131420985 feas=True grounded       browser.click          {"obs_id": "obs_f79634f8ab644abf", "ref": "e30", "tab": "t1"}
+ 11 pi0=0.001 p=0.002 raw=-5.624617464402142 nov=0.0 feas=True schema_walker  internal.inspect       {"what": "actions"}
+ 12 pi0=0.001 p=0.002 raw=-5.531486418939406 nov=0.0 feas=True schema_walker  internal.inspect       {"limit": 200, "what": "actions"}
+ 13 pi0=0.0 p=0.001 raw=-13.154607963562011 nov=0.0 feas=True schema_walker  browser.scroll         {}
+ 14 pi0=0.0 p=0.001 raw=-13.803688711590237 nov=0.0 feas=True schema_walker  browser.screenshot     {"tab": "t1"}
+ 15 pi0=0.0 p=0.001 raw=-12.242777849498548 nov=0.0 feas=True schema_walker  browser.scroll         {"dy": 0.0}
+===== obj03 dec_cce5f5000026 chosen 11 rule calibrated_residual alpha 4.0 kl 0.0003537678752244398 gen {'browser.fill': 2} {'backbone': 2, 'grounded': 6, 'policy_ranked': 7, 'pool': 96, 'random': 6, 'skills': 1}
+  0 pi0=0.204 p=0.206 raw=-0.007982550440607843 nov=-0.916290731874155 feas=True backbone       browser.fill           {"obs_id": "obs_97a7e25b517f4e79", "ref": "e35", "tab": "t1", "text": "Drill"}
+  1 pi0=0.199 p=0.200 raw=-0.032648500848989015 nov=-0.916290731874155 feas=True backbone       browser.fill           {"obs_id": "obs_97a7e25b517f4e79", "ref": "e35", "text": "Drill"}
+  2 pi0=0.0 p=0.001 raw=-12.00583351874838 nov=0.0 feas=True experience_trace skill.induce           {"traces": [["acce5f5000001_937334c3ce9fa4ac", "acce5f5000002_c24742e95506b174", "acce5f5000003_c9dd6d29ca8f64
+  3 pi0=0.0 p=0.001 raw=-20.36841679925788 nov=0.0 feas=True grounded       browser.select_option  {"label": "Misc", "obs_id": "obs_97a7e25b517f4e79", "ref": "e36", "tab": "t1"}
+  4 pi0=0.0 p=0.002 raw=-7.113602292153143 nov=-0.22314355131420985 feas=True grounded       browser.click          {"obs_id": "obs_97a7e25b517f4e79", "ref": "e31", "tab": "t1"}
+  5 pi0=0.0 p=0.001 raw=-15.982725578350026 nov=0.0 feas=True grounded       browser.download       {"obs_id": "obs_97a7e25b517f4e79", "ref": "e31", "tab": "t1", "url": "http://127.0.0.1:18482/items/new"}
+  6 pi0=0.0 p=0.002 raw=-7.115049208364179 nov=-0.22314355131420985 feas=True grounded       browser.click          {"obs_id": "obs_97a7e25b517f4e79", "ref": "e30", "tab": "t1"}
+  7 pi0=0.0 p=0.001 raw=-15.97705275217692 nov=0.0 feas=True grounded       browser.download       {"obs_id": "obs_97a7e25b517f4e79", "ref": "e30", "tab": "t1", "url": "http://127.0.0.1:18482/items"}
+  8 pi0=0.0 p=0.002 raw=-7.124145500121578 nov=-0.22314355131420985 feas=True grounded       browser.click          {"obs_id": "obs_97a7e25b517f4e79", "ref": "e33", "tab": "t1"}
+  9 pi0=0.171 p=0.169 raw=-1.1010111640481388 nov=0.0 feas=True schema_walker  internal.inspect       {"what": "actions"}
+ 10 pi0=0.158 p=0.157 raw=-1.1835090421861219 nov=0.0 feas=True schema_walker  internal.inspect       {"limit": 200, "what": "actions"}
+*11 pi0=0.146 p=0.136 raw=-1.2586573896736934 nov=0.0 feas=True schema_walker  internal.inspect       {"offset": 1, "what": "actions"}
+ 12 pi0=0.002 p=0.003 raw=-5.609395453804417 nov=0.0 feas=True schema_walker  wait                   {"seconds": 0.0}
+ 13 pi0=0.118 p=0.115 raw=-1.4723397423239315 nov=0.0 feas=True schema_walker  internal.inspect       {"what": "log"}
+ 14 pi0=0.0 p=0.001 raw=-11.367406817043529 nov=0.0 feas=True schema_walker  browser.read           {"offset": 0}
+ 15 pi0=0.0 p=0.001 raw=-14.731182127287894 nov=0.0 feas=True schema_walker  browser.navigate       {"url": "http://127.0.0.1:18482/account"}
+===== obj03 dec_cce5f5000027 chosen 11 rule calibrated_residual alpha 4.0 kl 0.0004646273427347978 gen {'browser.fill': 2} {'backbone': 2, 'grounded': 6, 'policy_ranked': 7, 'pool': 96, 'random': 6, 'skills': 1}
+  0 pi0=0.242 p=0.242 raw=-0.01008595002664102 nov=-0.916290731874155 feas=True backbone       browser.fill           {"obs_id": "obs_038d1791677d446e", "ref": "e35", "tab": "t1", "text": "Drill"}
+  1 pi0=0.237 p=0.240 raw=-0.02951711904807169 nov=-0.916290731874155 feas=True backbone       browser.fill           {"obs_id": "obs_038d1791677d446e", "ref": "e35", "text": "Drill"}
+  2 pi0=0.0 p=0.001 raw=-12.744368825639997 nov=0.0 feas=True experience_trace skill.induce           {"traces": [["acce5f5000001_937334c3ce9fa4ac", "acce5f5000002_c24742e95506b174", "acce5f5000003_c9dd6d29ca8f64
+  3 pi0=0.0 p=0.001 raw=-15.929411594181845 nov=0.0 feas=True grounded       browser.select_option  {"label": "Misc", "obs_id": "obs_038d1791677d446e", "ref": "e36", "tab": "t1"}
+  4 pi0=0.0 p=0.001 raw=-8.476341132194765 nov=-0.22314355131420985 feas=True grounded       browser.click          {"obs_id": "obs_038d1791677d446e", "ref": "e31", "tab": "t1"}
+  5 pi0=0.0 p=0.001 raw=-16.9806261743818 nov=0.0 feas=True grounded       browser.download       {"obs_id": "obs_038d1791677d446e", "ref": "e31", "tab": "t1", "url": "http://127.0.0.1:18482/items/new"}
+  6 pi0=0.0 p=0.001 raw=-15.922137887510535 nov=0.0 feas=True grounded       browser.select_option  {"label": "Parts", "obs_id": "obs_038d1791677d446e", "ref": "e36", "tab": "t1"}
+  7 pi0=0.178 p=0.179 raw=-0.31425647213034436 nov=-0.916290731874155 feas=True grounded       browser.fill           {"obs_id": "obs_038d1791677d446e", "ref": "e35", "tab": "t1", "text": "Items"}
+  8 pi0=0.0 p=0.001 raw=-8.413730275246404 nov=-0.22314355131420985 feas=True grounded       browser.click          {"obs_id": "obs_038d1791677d446e", "ref": "e36", "tab": "t1"}
+  9 pi0=0.075 p=0.073 raw=-1.1834527744966394 nov=-0.916290731874155 feas=True schema_walker  internal.inspect       {"what": "actions"}
+ 10 pi0=0.1 p=0.097 raw=-0.8929863591347971 nov=-0.916290731874155 feas=True schema_walker  internal.inspect       {"limit": 200, "what": "actions"}
+*11 pi0=0.085 p=0.079 raw=-1.058598255289012 nov=-0.916290731874155 feas=True schema_walker  internal.inspect       {"offset": 1, "what": "actions"}
+ 12 pi0=0.083 p=0.079 raw=-1.076570724618846 nov=-0.916290731874155 feas=True schema_walker  internal.inspect       {"offset": 0, "what": "actions"}
+ 13 pi0=0.0 p=0.001 raw=-13.602019596099854 nov=0.0 feas=True schema_walker  browser.inspect        {}
+ 14 pi0=0.0 p=0.001 raw=-16.313153093511406 nov=0.0 feas=True schema_walker  http.get               {"url": "http://127.0.0.1:18482/upload"}
+ 15 pi0=0.0 p=0.001 raw=-11.479276209166557 nov=0.0 feas=True schema_walker  browser.navigate       {"url": "http://127.0.0.1:18482/account"}
+===== obj04 dec_cce5f5000028 chosen 0 rule calibrated_residual alpha 0.0 kl 0.0 gen {'browser.navigate': 1} {'backbone': 1, 'grounded': 0, 'policy_ranked': 8, 'pool': 47, 'random': 7, 'skills': 0}
+* 0 pi0=0.995 p=0.976 raw=-0.03505754470825195 nov=0.0 feas=True backbone       browser.navigate       {"url": "https://pypi.org/project/httpx/"}
+  1 pi0=0.0 p=0.001 raw=-16.844394767985623 nov=0.0 feas=True schema_walker  internal.inspect       {"what": "actions"}
+  2 pi0=0.0 p=0.001 raw=-17.203620695298717 nov=0.0 feas=True schema_walker  internal.inspect       {"limit": 200, "what": "actions"}
+  3 pi0=0.005 p=0.006 raw=-5.318121307774594 nov=0.0 feas=True schema_walker  wait                   {"seconds": 0.0}
+  4 pi0=0.0 p=0.001 raw=-17.297837109401307 nov=0.0 feas=True schema_walker  internal.inspect       {"offset": 1, "what": "actions"}
+  5 pi0=0.0 p=0.001 raw=-17.39694176049068 nov=0.0 feas=True schema_walker  internal.inspect       {"max_chars": 1, "what": "actions"}
+  6 pi0=0.0 p=0.001 raw=-17.307210604349773 nov=0.0 feas=True schema_walker  internal.inspect       {"max_chars": 60000, "what": "actions"}
+  7 pi0=0.0 p=0.001 raw=-17.33910738188645 nov=0.0 feas=True schema_walker  internal.inspect       {"offset": 0, "what": "actions"}
+  8 pi0=0.0 p=0.001 raw=-17.019113359780146 nov=0.0 feas=True schema_walker  internal.inspect       {"limit": 1, "what": "actions"}
+  9 pi0=0.0 p=0.002 raw=-7.936582088470459 nov=0.0 feas=True schema_walker  browser.open_tab       {}
+ 10 pi0=0.0 p=0.001 raw=-14.570471258724437 nov=0.0 feas=True schema_walker  browser.read           {"nth": 0}
+ 11 pi0=0.0 p=0.001 raw=-14.37942538541906 nov=0.0 feas=True schema_walker  browser.read           {"offset": 1}
+ 12 pi0=0.0 p=0.001 raw=-13.794548399308148 nov=0.0 feas=True schema_walker  browser.read           {"max_chars": 1}
+ 13 pi0=0.0 p=0.001 raw=-17.659710783707467 nov=0.0 feas=True schema_walker  browser.scroll         {"dy": 0.0}
+ 14 pi0=0.0 p=0.001 raw=-32.587576641755945 nov=0.0 feas=True schema_walker  sandbox.list_files     {"recursive": false}
+ 15 pi0=0.0 p=0.001 raw=-32.57182987998514 nov=0.0 feas=True schema_walker  sandbox.list_files     {"recursive": true}
+===== obj04 dec_cce5f5000029 chosen 0 rule calibrated_residual alpha 4.0 kl 3.749139296506312e-05 gen {'browser.click': 1} {'backbone': 1, 'grounded': 8, 'policy_ranked': 8, 'pool': 96, 'random': 7, 'skills': 0}
+* 0 pi0=0.387 p=0.384 raw=-0.015289833671168276 nov=0.0 feas=True backbone       browser.click          {"ref": "e14"}
+  1 pi0=0.0 p=0.001 raw=-22.530093871630154 nov=0.0 feas=True grounded       browser.download       {"obs_id": "obs_2e1ded9af07f413e", "ref": "e16", "tab": "t1", "url": "https://github.com/encode/httpx/actions"
+  2 pi0=0.0 p=0.001 raw=-22.396230282721582 nov=0.0 feas=True grounded       browser.download       {"obs_id": "obs_2e1ded9af07f413e", "ref": "e15", "tab": "t1", "url": "https://www.python-httpx.org/"}
+  3 pi0=0.0 p=0.001 raw=-22.59191704423804 nov=0.0 feas=True grounded       browser.download       {"obs_id": "obs_2e1ded9af07f413e", "ref": "e8", "tab": "t1", "url": "https://pypi.org/account/register/"}
+  4 pi0=0.202 p=0.199 raw=-0.662466024530345 nov=0.0 feas=True grounded       browser.click          {"obs_id": "obs_2e1ded9af07f413e", "ref": "e8", "tab": "t1"}
+  5 pi0=0.194 p=0.189 raw=-0.7063510582364839 nov=0.0 feas=True grounded       browser.click          {"obs_id": "obs_2e1ded9af07f413e", "ref": "e2", "tab": "t1"}
+  6 pi0=0.211 p=0.206 raw=-0.6213976761390423 nov=0.0 feas=True grounded       browser.click          {"obs_id": "obs_2e1ded9af07f413e", "ref": "e4", "tab": "t1"}
+  7 pi0=0.0 p=0.001 raw=-22.49529362328445 nov=0.0 feas=True grounded       browser.download       {"obs_id": "obs_2e1ded9af07f413e", "ref": "e11", "tab": "t1", "url": "https://pypi.org/project/httpx/#descript
+  8 pi0=0.0 p=0.001 raw=-22.380854739418513 nov=0.0 feas=True grounded       browser.download       {"obs_id": "obs_2e1ded9af07f413e", "ref": "e14", "tab": "t1", "url": "https://pypi.org/project/httpx/#history"
+  9 pi0=0.002 p=0.003 raw=-5.398230917313519 nov=0.0 feas=True schema_walker  internal.inspect       {"what": "actions"}
+ 10 pi0=0.001 p=0.003 raw=-5.648779069223711 nov=0.0 feas=True schema_walker  internal.inspect       {"limit": 200, "what": "actions"}
+ 11 pi0=0.001 p=0.002 raw=-5.936185573709422 nov=0.0 feas=True schema_walker  internal.inspect       {"offset": 1, "what": "actions"}
+ 12 pi0=0.001 p=0.002 raw=-5.843172073364258 nov=0.0 feas=True schema_walker  internal.inspect       {"max_chars": 1, "what": "actions"}
+ 13 pi0=0.001 p=0.002 raw=-5.7407320948208085 nov=0.0 feas=True schema_walker  browser.read           {"nth": 1}
+ 14 pi0=0.0 p=0.001 raw=-12.88330779356115 nov=0.0 feas=True schema_walker  browser.inspect        {"full": false}
+ 15 pi0=0.0 p=0.001 raw=-13.181437306933933 nov=0.0 feas=True schema_walker  browser.inspect        {"tab": "t1"}
+===== obj04 dec_cce5f5000030 chosen 0 rule calibrated_residual alpha 4.0 kl 7.601235536498005e-06 gen {'browser.click': 2} {'backbone': 2, 'grounded': 7, 'policy_ranked': 8, 'pool': 96, 'random': 6, 'skills': 0}
+* 0 pi0=0.388 p=0.379 raw=-0.07789192597071329 nov=-0.6931471805599453 feas=True backbone       browser.click          {"obs_id": "obs_a04402819d5343c3", "ref": "e14"}
+  1 pi0=0.383 p=0.378 raw=-0.08957864408907683 nov=-0.6931471805599453 feas=True backbone       browser.click          {"obs_id": "edd8331d9af07f413e", "ref": "e14"}
+  2 pi0=0.0 p=0.001 raw=-19.31458025574684 nov=0.0 feas=True grounded       browser.download       {"obs_id": "obs_a04402819d5343c3", "ref": "e16", "tab": "t1", "url": "https://github.com/encode/httpx/actions"
+  3 pi0=0.0 p=0.001 raw=-19.373689804321682 nov=0.0 feas=True grounded       browser.download       {"obs_id": "obs_a04402819d5343c3", "ref": "e8", "tab": "t1", "url": "https://pypi.org/account/register/"}
+  4 pi0=0.0 p=0.001 raw=-19.25981119011022 nov=0.0 feas=True grounded       browser.download       {"obs_id": "obs_a04402819d5343c3", "ref": "e15", "tab": "t1", "url": "https://www.python-httpx.org/"}
+  5 pi0=0.0 p=0.001 raw=-19.31275509595871 nov=0.0 feas=True grounded       browser.download       {"obs_id": "obs_a04402819d5343c3", "ref": "e1", "tab": "t1", "url": "https://pypi.org/project/httpx/#content"}
+  6 pi0=0.0 p=0.001 raw=-17.948945307395828 nov=0.0 feas=True grounded       browser.fill           {"obs_id": "obs_a04402819d5343c3", "ref": "e3", "tab": "t1", "text": "Register"}
+  7 pi0=0.229 p=0.225 raw=-0.6047449668248495 nov=-0.6931471805599453 feas=True grounded       browser.click          {"obs_id": "obs_a04402819d5343c3", "ref": "e4", "tab": "t1"}
+  8 pi0=0.0 p=0.001 raw=-19.35835923799654 nov=0.0 feas=True grounded       browser.download       {"obs_id": "obs_a04402819d5343c3", "ref": "e18", "tab": "t1", "url": "https://www.python-httpx.org/compatibili
+  9 pi0=0.0 p=0.001 raw=-8.372938576866598 nov=0.0 feas=True schema_walker  internal.inspect       {"what": "actions"}
+ 10 pi0=0.0 p=0.001 raw=-8.769993259060767 nov=0.0 feas=True schema_walker  internal.inspect       {"limit": 200, "what": "actions"}
+ 11 pi0=0.0 p=0.001 raw=-8.937576458371918 nov=0.0 feas=True schema_walker  internal.inspect       {"offset": 1, "what": "actions"}
+ 12 pi0=0.0 p=0.001 raw=-8.894673072930539 nov=0.0 feas=True schema_walker  internal.inspect       {"max_chars": 60000, "what": "actions"}
+ 13 pi0=0.0 p=0.001 raw=-9.756211729610667 nov=0.0 feas=True schema_walker  browser.inspect        {"full": false}
+ 14 pi0=0.0 p=0.001 raw=-19.947048160764908 nov=0.0 feas=True schema_walker  browser.screenshot     {"tab": "t1"}
+ 15 pi0=0.0 p=0.001 raw=-14.026872879419571 nov=-0.6931471805599453 feas=True schema_walker  browser.navigate       {"url": "https://pypi.org/project/httpx/", "wait_until": "domcontentloaded"}
+===== obj04 dec_cce5f5000031 chosen 12 rule calibrated_residual alpha 4.0 kl 0.000432506023046432 gen {'browser.read': 2} {'backbone': 2, 'grounded': 7, 'policy_ranked': 8, 'pool': 96, 'random': 6, 'skills': 0}
+  0 pi0=0.228 p=0.218 raw=-0.02628424827088701 nov=0.0 feas=True backbone       browser.read           {"obs_id": "obs_f5cd3c123be94b38", "ref": "e104"}
+  1 pi0=0.188 p=0.179 raw=-0.2175800475207242 nov=0.0 feas=True backbone       browser.read           {"name": "Release history", "obs_id": "obs_f5cd3c123be94b38"}
+  2 pi0=0.0 p=0.001 raw=-19.014817595481873 nov=0.0 feas=True grounded       browser.download       {"obs_id": "obs_f5cd3c123be94b38", "ref": "e8", "tab": "t1", "url": "https://pypi.org/account/register/"}
+  3 pi0=0.0 p=0.001 raw=-8.354562200348953 nov=-0.40546510810816444 feas=True grounded       browser.click          {"obs_id": "obs_f5cd3c123be94b38", "ref": "e8", "tab": "t1"}
+  4 pi0=0.0 p=0.001 raw=-8.201306071774713 nov=-0.40546510810816444 feas=True grounded       browser.click          {"obs_id": "obs_f5cd3c123be94b38", "ref": "e2", "tab": "t1"}
+  5 pi0=0.0 p=0.001 raw=-18.95694877551152 nov=0.0 feas=True grounded       browser.download       {"obs_id": "obs_f5cd3c123be94b38", "ref": "e1", "tab": "t1", "url": "https://pypi.org/project/httpx/#content"}
+  6 pi0=0.0 p=0.001 raw=-17.331877549489338 nov=0.0 feas=True grounded       browser.fill           {"obs_id": "obs_f5cd3c123be94b38", "ref": "e3", "tab": "t1", "text": "Docs"}
+  7 pi0=0.0 p=0.001 raw=-8.272289703632223 nov=-0.40546510810816444 feas=True grounded       browser.click          {"obs_id": "obs_f5cd3c123be94b38", "ref": "e5", "tab": "t1"}
+  8 pi0=0.0 p=0.001 raw=-18.774199906517477 nov=0.0 feas=True grounded       browser.download       {"obs_id": "obs_f5cd3c123be94b38", "ref": "e104", "tab": "t1", "url": "https://pypi.org/project/httpx/1.0.dev6
+  9 pi0=0.177 p=0.180 raw=-0.2785944658167222 nov=0.0 feas=True schema_walker  internal.inspect       {"what": "actions"}
+ 10 pi0=0.121 p=0.120 raw=-0.6620158162610285 nov=0.0 feas=True schema_walker  internal.inspect       {"offset": 1, "what": "actions"}
+ 11 pi0=0.157 p=0.160 raw=-0.3997179308245259 nov=0.0 feas=True schema_walker  internal.inspect       {"limit": 200, "what": "actions"}
+*12 pi0=0.124 p=0.126 raw=-0.6353880948033827 nov=0.0 feas=True schema_walker  internal.inspect       {"max_chars": 1, "what": "actions"}
+ 13 pi0=0.001 p=0.002 raw=-5.540722585493518 nov=0.0 feas=True schema_walker  wait                   {"block": false, "seconds": 0.0}
+ 14 pi0=0.001 p=0.002 raw=-5.48965577156313 nov=0.0 feas=True schema_walker  wait                   {"block": true, "seconds": 0.0}
+ 15 pi0=0.003 p=0.004 raw=-4.362091569339528 nov=0.0 feas=True schema_walker  browser.inspect        {"full": false}
+===== obj04 dec_cce5f5000032 chosen 11 rule calibrated_residual alpha 4.0 kl 6.675067307480945e-06 gen {'browser.read': 4} {'backbone': 4, 'grounded': 6, 'policy_ranked': 6, 'pool': 96, 'random': 6, 'skills': 0}
+  0 pi0=0.137 p=0.136 raw=-0.8531687177460769 nov=0.0 feas=True backbone       browser.read           {"name": "Release history", "role": "heading"}
+  1 pi0=0.159 p=0.157 raw=-0.7075276293997037 nov=0.0 feas=True backbone       browser.read           {"name": "0.29.0", "obs_id": "obs_e3ce0dec3b7b4a4f", "role": "Link"}
+  2 pi0=0.136 p=0.134 raw=-0.8643781488591975 nov=0.0 feas=True backbone       browser.read           {"max_chars": 10000, "offset": 0}
+  3 pi0=0.15 p=0.149 raw=-0.7643771625700451 nov=0.0 feas=True backbone       browser.read           {"max_chars": 15000}
+  4 pi0=0.0 p=0.001 raw=-14.385879719094055 nov=0.0 feas=True grounded       browser.fill           {"obs_id": "obs_e3ce0dec3b7b4a4f", "ref": "e3", "tab": "t1", "text": "0.21.1"}
+  5 pi0=0.0 p=0.001 raw=-17.987228272755942 nov=0.0 feas=True grounded       browser.download       {"obs_id": "obs_e3ce0dec3b7b4a4f", "ref": "e8", "tab": "t1", "url": "https://pypi.org/account/register/"}
+  6 pi0=0.023 p=0.024 raw=-2.218611851073148 nov=-0.40546510810816444 feas=True grounded       browser.click          {"obs_id": "obs_e3ce0dec3b7b4a4f", "ref": "e8", "tab": "t1"}
+  7 pi0=0.023 p=0.024 raw=-2.218271757427015 nov=-0.40546510810816444 feas=True grounded       browser.click          {"obs_id": "obs_e3ce0dec3b7b4a4f", "ref": "e3", "tab": "t1"}
+  8 pi0=0.0 p=0.001 raw=-18.037942128303722 nov=0.0 feas=True grounded       browser.download       {"obs_id": "obs_e3ce0dec3b7b4a4f", "ref": "e13", "tab": "t1", "url": "https://pypi.org/project/httpx/#security
+  9 pi0=0.027 p=0.028 raw=-2.0717093040203225 nov=-0.40546510810816444 feas=True grounded       browser.click          {"obs_id": "obs_e3ce0dec3b7b4a4f", "ref": "e13", "tab": "t1"}
+ 10 pi0=0.104 p=0.104 raw=-0.43461861329920154 nov=-0.6931471805599453 feas=True schema_walker  internal.inspect       {"what": "actions"}
+*11 pi0=0.125 p=0.123 raw=-0.25792912779183225 nov=-0.6931471805599453 feas=True schema_walker  internal.inspect       {"offset": 1, "what": "actions"}
+ 12 pi0=0.114 p=0.114 raw=-0.3483013030021421 nov=-0.6931471805599453 feas=True schema_walker  internal.inspect       {"limit": 200, "what": "actions"}
+ 13 pi0=0.0 p=0.002 raw=-6.387514464060465 nov=-0.6931471805599453 feas=True schema_walker  browser.navigate       {"url": "https://pypi.org/project/httpx/1.0.dev6/"}
+ 14 pi0=0.0 p=0.001 raw=-13.689040492562686 nov=0.0 feas=True schema_walker  browser.wait_for       {"change": true}
+ 15 pi0=0.0 p=0.001 raw=-7.429825690484816 nov=-0.6931471805599453 feas=True schema_walker  browser.navigate       {"url": "https://pypi.org/project/httpx/1.0.dev3/#security"}
+===== obj04 dec_cce5f5000033 chosen 12 rule calibrated_residual alpha 4.0 kl 2.7585282663329536e-06 gen {'browser.read': 2} {'backbone': 2, 'grounded': 7, 'policy_ranked': 8, 'pool': 96, 'random': 6, 'skills': 0}
+  0 pi0=0.261 p=0.257 raw=-0.07235984802246094 nov=0.0 feas=True backbone       browser.read           {"max_chars": 8000}
+  1 pi0=0.244 p=0.240 raw=-0.14031705856323243 nov=0.0 feas=True backbone       browser.read           {"max_chars": 3000}
+  2 pi0=0.0 p=0.001 raw=-18.473599941699536 nov=0.0 feas=True grounded       browser.download       {"obs_id": "obs_87f7bace81084f20", "ref": "e8", "tab": "t1", "url": "https://pypi.org/account/register/"}
+  3 pi0=0.0 p=0.001 raw=-18.34069756269455 nov=0.0 feas=True grounded       browser.download       {"obs_id": "obs_87f7bace81084f20", "ref": "e11", "tab": "t1", "url": "https://pypi.org/project/httpx/#descript
+  4 pi0=0.0 p=0.001 raw=-18.306314480455615 nov=0.0 feas=True grounded       browser.download       {"obs_id": "obs_87f7bace81084f20", "ref": "e1", "tab": "t1", "url": "https://pypi.org/project/httpx/#content"}
+  5 pi0=0.0 p=0.001 raw=-6.872453880310059 nov=-0.40546510810816444 feas=True grounded       browser.click          {"obs_id": "obs_87f7bace81084f20", "ref": "e11", "tab": "t1"}
+  6 pi0=0.0 p=0.001 raw=-18.199393148983226 nov=0.0 feas=True grounded       browser.download       {"obs_id": "obs_87f7bace81084f20", "ref": "e101", "tab": "t1", "url": "https://docs.pypi.org/api/feeds/#projec
+  7 pi0=0.0 p=0.001 raw=-6.929840135574341 nov=-0.40546510810816444 feas=True grounded       browser.click          {"obs_id": "obs_87f7bace81084f20", "ref": "e12", "tab": "t1"}
+  8 pi0=0.0 p=0.001 raw=-6.848190323511759 nov=-0.40546510810816444 feas=True grounded       browser.click          {"obs_id": "obs_87f7bace81084f20", "ref": "e13", "tab": "t1"}
+  9 pi0=0.132 p=0.131 raw=-0.3448668648214901 nov=-0.40546510810816444 feas=True schema_walker  internal.inspect       {"what": "actions"}
+ 10 pi0=0.12 p=0.120 raw=-0.44117955238588397 nov=-0.40546510810816444 feas=True schema_walker  internal.inspect       {"limit": 200, "what": "actions"}
+ 11 pi0=0.142 p=0.140 raw=-0.2761367107259816 nov=-0.4054651081081646 feas=True schema_walker  internal.inspect       {"offset": 1, "what": "actions"}
+*12 pi0=0.1 p=0.100 raw=-0.623181441734577 nov=-0.4054651081081646 feas=True schema_walker  internal.inspect       {"max_chars": 1, "what": "actions"}
+ 13 pi0=0.0 p=0.001 raw=-14.389518547058106 nov=0.0 feas=True schema_walker  browser.open_tab       {}
+ 14 pi0=0.0 p=0.001 raw=-25.016055965423583 nov=0.0 feas=True schema_walker  sandbox.list_files     {}
+ 15 pi0=0.0 p=0.001 raw=-8.572763141832853 nov=0.0 feas=True schema_walker  browser.scroll         {"dx": 0.0}
+===== obj04 dec_cce5f5000034 chosen 2 rule calibrated_residual alpha 4.0 kl 8.079662095811498e-07 gen {'browser.read': 4} {'backbone': 4, 'grounded': 6, 'policy_ranked': 6, 'pool': 96, 'random': 6, 'skills': 0}
+  0 pi0=0.131 p=0.130 raw=-0.3511259940362746 nov=0.0 feas=True backbone       browser.read           {"obs_id": "obs_ebbe88d612cf4b29"}
+  1 pi0=0.16 p=0.158 raw=-0.14769696322354403 nov=0.0 feas=True backbone       browser.read           {"name": "Release history", "obs_id": "obs_ebbe88d612cf4b29", "role": "link"}
+* 2 pi0=0.133 p=0.132 raw=-0.3347649574279785 nov=0.0 feas=True backbone       browser.read           {"obs_id": "obs_ebbe88d612cf4b29", "role": "list"}
+  3 pi0=0.136 p=0.135 raw=-0.3116372346878052 nov=0.0 feas=True backbone       browser.read           {"max_chars": 8000}
+  4 pi0=0.0 p=0.001 raw=-20.318089758555093 nov=0.0 feas=True grounded       browser.download       {"obs_id": "obs_ebbe88d612cf4b29", "ref": "e8", "tab": "t1", "url": "https://pypi.org/account/register/"}
+  5 pi0=0.0 p=0.001 raw=-7.381441986351683 nov=-0.3364722366212129 feas=True grounded       browser.click          {"obs_id": "obs_ebbe88d612cf4b29", "ref": "e8", "tab": "t1"}
+  6 pi0=0.0 p=0.001 raw=-20.2201488915976 nov=0.0 feas=True grounded       browser.download       {"obs_id": "obs_ebbe88d612cf4b29", "ref": "e1", "tab": "t1", "url": "https://pypi.org/project/httpx/#content"}
+  7 pi0=0.0 p=0.001 raw=-20.318905438462348 nov=0.0 feas=True grounded       browser.download       {"obs_id": "obs_ebbe88d612cf4b29", "ref": "e2", "tab": "t1", "url": "https://pypi.org/"}
+  8 pi0=0.0 p=0.001 raw=-7.368201214691688 nov=-0.3364722366212129 feas=True grounded       browser.click          {"obs_id": "obs_ebbe88d612cf4b29", "ref": "e11", "tab": "t1"}
+  9 pi0=0.0 p=0.001 raw=-7.436072842828159 nov=-0.3364722366212129 feas=True grounded       browser.click          {"obs_id": "obs_ebbe88d612cf4b29", "ref": "e12", "tab": "t1"}
+ 10 pi0=0.12 p=0.119 raw=-0.19344540203318877 nov=-0.24116205681688824 feas=True schema_walker  internal.inspect       {"what": "actions"}
+ 11 pi0=0.097 p=0.097 raw=-0.4057199416622039 nov=-0.24116205681688824 feas=True schema_walker  internal.inspect       {"limit": 200, "what": "actions"}
+ 12 pi0=0.112 p=0.111 raw=-0.26380034150748416 nov=-0.24116205681688824 feas=True schema_walker  internal.inspect       {"offset": 1, "what": "actions"}
+ 13 pi0=0.0 p=0.001 raw=-16.056666984558106 nov=0.0 feas=True schema_walker  browser.wait_for       {"url": "https://pypi.org/project/httpx/#history"}
+ 14 pi0=0.0 p=0.001 raw=-8.484936714172363 nov=0.0 feas=True schema_walker  browser.scroll         {"dx": 1.0}
+ 15 pi0=0.109 p=0.108 raw=-0.3783610771442282 nov=-0.15415067982725836 feas=True schema_walker  internal.inspect       {"max_chars": 1, "what": "actions"}
+===== obj04 dec_cce5f5000035 chosen 3 rule calibrated_residual alpha 4.0 kl 1.1907929088808914e-06 gen {'browser.read': 4} {'backbone': 4, 'grounded': 6, 'policy_ranked': 6, 'pool': 96, 'random': 6, 'skills': 0}
+  0 pi0=0.121 p=0.120 raw=-0.11122811251673205 nov=-0.5596157879354228 feas=True backbone       browser.read           {"nth": 10, "obs_id": "obs_478bbb156a28495e", "role": "list"}
+  1 pi0=0.107 p=0.106 raw=-0.23120060761769612 nov=-0.5596157879354228 feas=True backbone       browser.read           {"nth": 0, "obs_id": "obs_478bbb156a28495e", "ref": "e104"}
+  2 pi0=0.115 p=0.114 raw=-0.16322022268216904 nov=-0.5596157879354228 feas=True backbone       browser.read           {"max_chars": 20000, "nth": 0, "obs_id": "obs_478bbb156a28495e", "role": "list"}
+* 3 pi0=0.106 p=0.105 raw=-0.24883080310508854 nov=-0.5596157879354228 feas=True backbone       browser.read           {"max_chars": 20000, "obs_id": "obs_478bbb156a28495e", "offset": 0}
+  4 pi0=0.0 p=0.001 raw=-18.971412262359223 nov=0.0 feas=True grounded       browser.download       {"obs_id": "obs_478bbb156a28495e", "ref": "e8", "tab": "t1", "url": "https://pypi.org/account/register/"}
+  5 pi0=0.001 p=0.002 raw=-5.34231583546784 nov=-0.3364722366212129 feas=True grounded       browser.click          {"obs_id": "obs_478bbb156a28495e", "ref": "e8", "tab": "t1"}
+  6 pi0=0.001 p=0.002 raw=-5.313583699862162 nov=-0.3364722366212129 feas=True grounded       browser.click          {"obs_id": "obs_478bbb156a28495e", "ref": "e11", "tab": "t1"}
+  7 pi0=0.001 p=0.002 raw=-5.255365451176961 nov=-0.3364722366212129 feas=True grounded       browser.click          {"obs_id": "obs_478bbb156a28495e", "ref": "e10", "tab": "t1"}
+  8 pi0=0.0 p=0.001 raw=-18.819853630932894 nov=0.0 feas=True grounded       browser.download       {"obs_id": "obs_478bbb156a28495e", "ref": "e103", "tab": "t1", "url": "https://docs.pypi.org/using-pypi/pypi-b
+  9 pi0=0.001 p=0.002 raw=-5.199412417411804 nov=-0.3364722366212129 feas=True grounded       browser.click          {"obs_id": "obs_478bbb156a28495e", "ref": "e14", "tab": "t1"}
+ 10 pi0=0.167 p=0.166 raw=-0.1068560936871697 nov=-0.24116205681688824 feas=True schema_walker  internal.inspect       {"what": "actions"}
+ 11 pi0=0.127 p=0.126 raw=-0.3814383629829653 nov=-0.24116205681688824 feas=True schema_walker  internal.inspect       {"limit": 200, "what": "actions"}
+ 12 pi0=0.134 p=0.133 raw=-0.32594338778791754 nov=-0.24116205681688824 feas=True schema_walker  internal.inspect       {"offset": 1, "what": "actions"}
+ 13 pi0=0.0 p=0.001 raw=-12.998912620544434 nov=0.0 feas=True schema_walker  browser.open_tab       {}
+ 14 pi0=0.0 p=0.001 raw=-16.60104293823242 nov=0.0 feas=True schema_walker  browser.close_tab      {}
+ 15 pi0=0.119 p=0.117 raw=-0.4509762402238517 nov=-0.24116205681688824 feas=True schema_walker  internal.inspect       {"offset": 0, "what": "actions"}
+===== obj04 dec_cce5f5000036 chosen 0 rule calibrated_residual alpha 4.0 kl 4.7052590258094763e-08 gen {'sandbox.write_file': 2} {'backbone': 2, 'grounded': 7, 'policy_ranked': 8, 'pool': 96, 'random': 6, 'skills': 0}
+* 0 pi0=0.503 p=0.494 raw=-0.07367535040412151 nov=0.0 feas=True backbone       sandbox.write_file     {"content": "Latest released version of httpx: 0.29.0\nRelease date: Nov 26, 2026\nSource web page: https://py
+  1 pi0=0.493 p=0.484 raw=-0.0943622248513358 nov=0.0 feas=True backbone       sandbox.write_file     {"content": "Latest released version of httpx: 0.29.0\nRelease date: 2026-11-26 (Nov 26, 2026)\nSource web pag
+  2 pi0=0.0 p=0.001 raw=-15.120992542861345 nov=0.0 feas=True grounded       browser.download       {"obs_id": "obs_0aa5d2cd07494033", "ref": "e8", "tab": "t1", "url": "https://pypi.org/account/register/"}
+  3 pi0=0.0 p=0.001 raw=-10.44449906430002 nov=-0.3364722366212129 feas=True grounded       browser.click          {"obs_id": "obs_0aa5d2cd07494033", "ref": "e8", "tab": "t1"}
+  4 pi0=0.0 p=0.001 raw=-10.381941480151678 nov=-0.3364722366212129 feas=True grounded       browser.click          {"obs_id": "obs_0aa5d2cd07494033", "ref": "e2", "tab": "t1"}
+  5 pi0=0.0 p=0.001 raw=-10.331321589152019 nov=-0.3364722366212129 feas=True grounded       browser.click          {"obs_id": "obs_0aa5d2cd07494033", "ref": "e11", "tab": "t1"}
+  6 pi0=0.0 p=0.001 raw=-10.379885980638408 nov=-0.3364722366212129 feas=True grounded       browser.click          {"obs_id": "obs_0aa5d2cd07494033", "ref": "e1", "tab": "t1"}
+  7 pi0=0.0 p=0.001 raw=-15.094063504536946 nov=0.0 feas=True grounded       browser.download       {"obs_id": "obs_0aa5d2cd07494033", "ref": "e2", "tab": "t1", "url": "https://pypi.org/"}
+  8 pi0=0.0 p=0.001 raw=-15.154100519939533 nov=0.0 feas=True grounded       browser.download       {"obs_id": "obs_0aa5d2cd07494033", "ref": "e7", "tab": "t1", "url": "https://pypi.org/account/login/?next=http
+  9 pi0=0.001 p=0.002 raw=-5.824149776907528 nov=-0.24116205681688824 feas=True schema_walker  internal.inspect       {"what": "actions"}
+ 10 pi0=0.001 p=0.002 raw=-6.121962485774871 nov=-0.24116205681688824 feas=True schema_walker  internal.inspect       {"limit": 200, "what": "actions"}
+ 11 pi0=0.001 p=0.002 raw=-5.923186515939647 nov=-0.24116205681688824 feas=True schema_walker  internal.inspect       {"offset": 1, "what": "actions"}
+ 12 pi0=0.001 p=0.002 raw=-6.236000291232405 nov=-0.15415067982725836 feas=True schema_walker  internal.inspect       {"max_chars": 1, "what": "actions"}
+ 13 pi0=0.0 p=0.001 raw=-11.384852313995362 nov=0.0 feas=True schema_walker  browser.inspect        {}
+ 14 pi0=0.0 p=0.001 raw=-16.57722053527832 nov=0.0 feas=True schema_walker  sandbox.list_files     {}
+ 15 pi0=0.0 p=0.001 raw=-17.27377754099229 nov=0.0 feas=True schema_walker  sandbox.list_files     {"recursive": false}
+===== obj04 dec_cce5f5000037 chosen 0 rule calibrated_residual alpha 4.0 kl 0.00011749239369300602 gen {'sandbox.read_file': 1, 'sandbox.write_file': 1} {'backbone': 2, 'grounded': 7, 'policy_ranked': 8, 'pool': 96, 'random': 6, 'skills': 0}
+* 0 pi0=0.863 p=0.852 raw=-0.0931552718667423 nov=0.0 feas=True backbone       sandbox.read_file      {"path": "answer.txt"}
+  1 pi0=0.023 p=0.023 raw=-3.1601476669311523 nov=-0.5596157879354228 feas=True backbone       sandbox.write_file     {"content": "Latest released version of httpx: 0.29.0\nRelease date: Nov 26, 2026\nSource web page: https://py
+  2 pi0=0.0 p=0.001 raw=-14.419676424581793 nov=0.0 feas=True grounded       browser.download       {"obs_id": "obs_8e242436a212485a", "ref": "e8", "tab": "t1", "url": "https://pypi.org/account/register/"}
+  3 pi0=0.0 p=0.001 raw=-14.393552349834907 nov=0.0 feas=True grounded       browser.download       {"obs_id": "obs_8e242436a212485a", "ref": "e13", "tab": "t1", "url": "https://pypi.org/project/httpx/#security
+  4 pi0=0.0 p=0.001 raw=-14.192778535005523 nov=0.0 feas=True grounded       browser.download       {"obs_id": "obs_8e242436a212485a", "ref": "e14", "tab": "t1", "url": "https://pypi.org/project/httpx/#history"
+  5 pi0=0.0 p=0.001 raw=-14.38803082925302 nov=0.0 feas=True grounded       browser.download       {"obs_id": "obs_8e242436a212485a", "ref": "e1", "tab": "t1", "url": "https://pypi.org/project/httpx/#content"}
+  6 pi0=0.0 p=0.001 raw=-8.39586115665123 nov=-0.3364722366212129 feas=True grounded       browser.click          {"obs_id": "obs_8e242436a212485a", "ref": "e4", "tab": "t1"}
+  7 pi0=0.0 p=0.001 raw=-14.24709292663925 nov=0.0 feas=True grounded       browser.download       {"obs_id": "obs_8e242436a212485a", "ref": "e101", "tab": "t1", "url": "https://docs.pypi.org/api/feeds/#projec
+  8 pi0=0.0 p=0.001 raw=-8.309830988607098 nov=-0.3364722366212129 feas=True grounded       browser.click          {"obs_id": "obs_8e242436a212485a", "ref": "e14", "tab": "t1"}
+  9 pi0=0.029 p=0.029 raw=-3.2311288048239315 nov=-0.24116205681688824 feas=True schema_walker  internal.inspect       {"what": "actions"}
+ 10 pi0=0.027 p=0.026 raw=-3.3308548619670253 nov=-0.24116205681688824 feas=True schema_walker  internal.inspect       {"limit": 200, "what": "actions"}
+ 11 pi0=0.027 p=0.027 raw=-3.3886147038689973 nov=-0.15415067982725836 feas=True schema_walker  internal.inspect       {"max_chars": 1, "what": "actions"}
+ 12 pi0=0.028 p=0.027 raw=-3.297569126918398 nov=-0.24116205681688824 feas=True schema_walker  internal.inspect       {"offset": 1, "what": "actions"}
+ 13 pi0=0.0 p=0.001 raw=-8.109342034657796 nov=-0.5596157879354228 feas=True schema_walker  browser.navigate       {"url": "https://pypi.org/project/httpx/1.0.dev4/"}
+ 14 pi0=0.001 p=0.002 raw=-6.370975045596852 nov=-0.3364722366212129 feas=True schema_walker  browser.read           {"offset": 0}
+ 15 pi0=0.001 p=0.002 raw=-6.2404923893156505 nov=-0.3364722366212129 feas=True schema_walker  browser.read           {"max_chars": 20000}
+===== obj04 dec_cce5f5000038 chosen 10 rule calibrated_residual alpha 4.0 kl 8.760839227197337e-05 gen {'browser.read': 1, 'browser.scroll': 2} {'backbone': 3, 'grounded': 6, 'policy_ranked': 7, 'pool': 96, 'random': 6, 'skills': 0}
+  0 pi0=0.004 p=0.005 raw=-4.434531820737399 nov=0.0 feas=True backbone       browser.scroll         {"dy": 2000.0, "obs_id": "obs_19fd9d0032d24705", "ref": "e14"}
+  1 pi0=0.003 p=0.004 raw=-4.648826299929151 nov=0.0 feas=True backbone       browser.scroll         {"dy": 1000.0, "obs_id": "obs_19fd9d0032d24705"}
+  2 pi0=0.182 p=0.175 raw=-0.26289709921806087 nov=-0.3364722366212129 feas=True backbone       browser.read           {"max_chars": 20000, "obs_id": "obs_19fd9d0032d24705", "offset": 0}
+  3 pi0=0.0 p=0.001 raw=-14.320604703365229 nov=0.0 feas=True grounded       browser.download       {"obs_id": "obs_19fd9d0032d24705", "ref": "e8", "tab": "t1", "url": "https://pypi.org/account/register/"}
+  4 pi0=0.0 p=0.001 raw=-14.324853685167101 nov=0.0 feas=True grounded       browser.download       {"obs_id": "obs_19fd9d0032d24705", "ref": "e13", "tab": "t1", "url": "https://pypi.org/project/httpx/#security
+  5 pi0=0.0 p=0.001 raw=-14.180434880433259 nov=0.0 feas=True grounded       browser.download       {"obs_id": "obs_19fd9d0032d24705", "ref": "e14", "tab": "t1", "url": "https://pypi.org/project/httpx/#history"
+  6 pi0=0.0 p=0.001 raw=-14.266831255578376 nov=0.0 feas=True grounded       browser.download       {"obs_id": "obs_19fd9d0032d24705", "ref": "e5", "tab": "t1", "url": "https://blog.pypi.org/"}
+  7 pi0=0.001 p=0.002 raw=-5.483638485272725 nov=-0.3364722366212129 feas=True grounded       browser.click          {"obs_id": "obs_19fd9d0032d24705", "ref": "e9", "tab": "t1"}
+  8 pi0=0.0 p=0.001 raw=-14.173052155694297 nov=0.0 feas=True grounded       browser.download       {"obs_id": "obs_19fd9d0032d24705", "ref": "e101", "tab": "t1", "url": "https://docs.pypi.org/api/feeds/#projec
+  9 pi0=0.213 p=0.212 raw=-0.19975345274981332 nov=-0.24116205681688824 feas=True schema_walker  internal.inspect       {"what": "actions"}
+*10 pi0=0.201 p=0.200 raw=-0.2562256167011876 nov=-0.24116205681688824 feas=True schema_walker  internal.inspect       {"limit": 200, "what": "actions"}
+ 11 pi0=0.193 p=0.191 raw=-0.38447241947568694 nov=-0.15415067982725836 feas=True schema_walker  internal.inspect       {"max_chars": 1, "what": "actions"}
+ 12 pi0=0.198 p=0.196 raw=-0.27193847195855503 nov=-0.24116205681688824 feas=True schema_walker  internal.inspect       {"offset": 1, "what": "actions"}
+ 13 pi0=0.0 p=0.001 raw=-10.174940533108181 nov=0.0 feas=True schema_walker  browser.open_tab       {"tab": "t1"}
+ 14 pi0=0.0 p=0.001 raw=-13.142904949188232 nov=0.0 feas=True schema_walker  sandbox.list_files     {"max_entries": 5000}
+ 15 pi0=0.005 p=0.006 raw=-4.262810146107393 nov=0.0 feas=True schema_walker  browser.scroll         {"to": "bottom"}
+===== obj04 dec_cce5f5000039 chosen 12 rule calibrated_residual alpha 4.0 kl 0.00029634080193872617 gen {'browser.click': 1, 'browser.read': 1, 'sandbox.write_file': 1} {'backbone': 3, 'grounded': 6, 'policy_ranked': 7, 'pool': 96, 'random': 6, 'skills': 0}
+  0 pi0=0.001 p=0.002 raw=-5.950516758646284 nov=-0.5596157879354228 feas=True backbone       sandbox.write_file     {"content": "Latest released (stable) version of httpx: 0.29.0\nRelease date: Nov 26, 2026\nSource web page: h
+  1 pi0=0.189 p=0.178 raw=-0.28212093902846513 nov=-0.3364722366212129 feas=True backbone       browser.read           {"max_chars": 20000, "obs_id": "obs_a2de0eea42c74c54", "offset": 0}
+  2 pi0=0.017 p=0.017 raw=-2.6651382123009633 nov=-0.3364722366212129 feas=True backbone       browser.click          {"name": "PRE-RELEASE", "obs_id": "obs_a2de0eea42c74c54", "ref": "e103"}
+  3 pi0=0.0 p=0.001 raw=-13.237591540018718 nov=0.0 feas=True grounded       browser.download       {"obs_id": "obs_a2de0eea42c74c54", "ref": "e8", "tab": "t1", "url": "https://pypi.org/account/register/"}
+  4 pi0=0.0 p=0.001 raw=-13.225724525940723 nov=0.0 feas=True grounded       browser.download       {"obs_id": "obs_a2de0eea42c74c54", "ref": "e13", "tab": "t1", "url": "https://pypi.org/project/httpx/#security
+  5 pi0=0.0 p=0.001 raw=-13.069644982998188 nov=0.0 feas=True grounded       browser.download       {"obs_id": "obs_a2de0eea42c74c54", "ref": "e14", "tab": "t1", "url": "https://pypi.org/project/httpx/#history"
+  6 pi0=0.0 p=0.001 raw=-12.81905202582331 nov=0.0 feas=True grounded       browser.download       {"obs_id": "obs_a2de0eea42c74c54", "ref": "e7", "tab": "t1", "url": "https://pypi.org/account/login/?next=http
+  7 pi0=0.012 p=0.012 raw=-3.062314778043513 nov=-0.3364722366212129 feas=True grounded       browser.click          {"obs_id": "obs_a2de0eea42c74c54", "ref": "e6", "tab": "t1"}
+  8 pi0=0.0 p=0.001 raw=-13.168313248212947 nov=0.0 feas=True grounded       browser.download       {"obs_id": "obs_a2de0eea42c74c54", "ref": "e103", "tab": "t1", "url": "https://docs.pypi.org/using-pypi/pypi-b
+  9 pi0=0.199 p=0.199 raw=-0.37909849952248964 nov=-0.18805223150293973 feas=True schema_walker  internal.inspect       {"what": "actions"}
+ 10 pi0=0.212 p=0.212 raw=-0.3172360081826487 nov=-0.18805223150293973 feas=True schema_walker  internal.inspect       {"limit": 200, "what": "actions"}
+ 11 pi0=0.181 p=0.180 raw=-0.5374049482674434 nov=-0.12136085700426748 feas=True schema_walker  internal.inspect       {"max_chars": 1, "what": "actions"}
+*12 pi0=0.188 p=0.186 raw=-0.43788068047885237 nov=-0.18805223150293973 feas=True schema_walker  internal.inspect       {"offset": 1, "what": "actions"}
+ 13 pi0=0.001 p=0.002 raw=-6.197164255030015 nov=0.0 feas=True schema_walker  browser.scroll         {"nth": 0}
+ 14 pi0=0.0 p=0.001 raw=-8.125325080675957 nov=-0.5596157879354228 feas=True schema_walker  browser.navigate       {"url": "https://pypi.org/project/httpx/#history", "wait_until": "networkidle"}
+ 15 pi0=0.001 p=0.002 raw=-5.6313127068912285 nov=0.0 feas=True schema_walker  browser.scroll         {"to": "bottom"}
+===== obj04 dec_cce5f5000040 chosen 7 rule calibrated_residual alpha 4.0 kl 0.00032045994990919724 gen {'browser.read': 1, 'sandbox.read_file': 1, 'sandbox.write_file': 1} {'backbone': 3, 'grounded': 6, 'policy_ranked': 7, 'pool': 96, 'random': 6, 'skills': 0}
+  0 pi0=0.002 p=0.003 raw=-4.724938588983872 nov=-0.4700036292457356 feas=True backbone       sandbox.read_file      {"path": "answer.txt"}
+  1 pi0=0.193 p=0.181 raw=-0.2047425567126665 nov=-0.2876820724517809 feas=True backbone       browser.read           {"max_chars": 20000, "obs_id": "obs_fdd458494f3545c0", "offset": 0}
+  2 pi0=0.0 p=0.002 raw=-6.325689846361187 nov=-0.4700036292457356 feas=True backbone       sandbox.write_file     {"content": "Latest released version of httpx: 0.29.0\nRelease date: Nov 26, 2026\nSource web page: https://py
+  3 pi0=0.0 p=0.001 raw=-13.73085034977306 nov=0.0 feas=True grounded       browser.download       {"obs_id": "obs_fdd458494f3545c0", "ref": "e8", "tab": "t1", "url": "https://pypi.org/account/register/"}
+  4 pi0=0.0 p=0.001 raw=-13.571792298555375 nov=0.0 feas=True grounded       browser.download       {"obs_id": "obs_fdd458494f3545c0", "ref": "e14", "tab": "t1", "url": "https://pypi.org/project/httpx/#history"
+  5 pi0=0.0 p=0.001 raw=-13.72560132741928 nov=0.0 feas=True grounded       browser.download       {"obs_id": "obs_fdd458494f3545c0", "ref": "e13", "tab": "t1", "url": "https://pypi.org/project/httpx/#security
+  6 pi0=0.006 p=0.007 raw=-3.71494584164377 nov=-0.2876820724517809 feas=True grounded       browser.click          {"obs_id": "obs_fdd458494f3545c0", "ref": "e3", "tab": "t1"}
+* 7 pi0=0.0 p=0.001 raw=-13.445434945300946 nov=0.0 feas=True grounded       browser.download       {"obs_id": "obs_fdd458494f3545c0", "ref": "e7", "tab": "t1", "url": "https://pypi.org/account/login/?next=http
+  8 pi0=0.006 p=0.007 raw=-3.688200585047404 nov=-0.2876820724517809 feas=True grounded       browser.click          {"obs_id": "obs_fdd458494f3545c0", "ref": "e13", "tab": "t1"}
+  9 pi0=0.216 p=0.216 raw=-0.24344421835506663 nov=-0.13353139262452263 feas=True schema_walker  internal.inspect       {"what": "actions"}
+ 10 pi0=0.195 p=0.196 raw=-0.34601734530541206 nov=-0.13353139262452263 feas=True schema_walker  internal.inspect       {"limit": 200, "what": "actions"}
+ 11 pi0=0.173 p=0.173 raw=-0.5096213899809738 nov=-0.08701137698962981 feas=True schema_walker  internal.inspect       {"max_chars": 1, "what": "actions"}
+ 12 pi0=0.208 p=0.207 raw=-0.32613362937138 nov=-0.08701137698962981 feas=True schema_walker  internal.inspect       {"offset": 1, "what": "actions"}
+ 13 pi0=0.0 p=0.002 raw=-6.520916938781738 nov=-0.4700036292457356 feas=True schema_walker  browser.navigate       {"url": "https://pypi.org/project/httpx/1.0.dev4/"}
+ 14 pi0=0.0 p=0.001 raw=-11.895827854380888 nov=0.0 feas=True schema_walker  sandbox.list_files     {"max_entries": 1}
+ 15 pi0=0.0 p=0.002 raw=-6.145750725269318 nov=-0.4700036292457356 feas=True schema_walker  browser.navigate       {"url": "https://pypi.org/project/httpx/#history", "wait_until": "domcontentloaded"}

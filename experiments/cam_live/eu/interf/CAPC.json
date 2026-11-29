@@ -1,0 +1,812 @@
+{
+ "arm": "Bp",
+ "arm_name": "CAPC",
+ "learn_budget_s": 30.0,
+ "seed": 0,
+ "plan": "PLAN:staging,MECH:7,SW:rle,WEBFACT:0",
+ "decisions": 8,
+ "plan_decisions": 8,
+ "run_dir": "/workspace/camlive/runs/cam_live/eu/interf/CAPC_s0",
+ "continued": false,
+ "overrides": [
+  "agent.learning=false"
+ ],
+ "objectives": [
+  {
+   "family": "PLAN",
+   "problem": "staging",
+   "world_seed": 0,
+   "objective_id": "CAPC-PLAN-staging-0-0",
+   "unavailable_permitted_tools": [
+    {
+     "tool": "publish.draft",
+     "modality": "api",
+     "reason": "blocked: no owned publishing destination is configured"
+    },
+    {
+     "tool": "publish.preview",
+     "modality": "api",
+     "reason": "blocked: no owned publishing destination is configured"
+    },
+    {
+     "tool": "publish.submit",
+     "modality": "api",
+     "reason": "blocked: no owned publishing destination is configured"
+    },
+    {
+     "tool": "publish.update",
+     "modality": "api",
+     "reason": "blocked: no owned publishing destination is configured"
+    },
+    {
+     "tool": "publish.status",
+     "modality": "api",
+     "reason": "blocked: no owned publishing destination is configured"
+    },
+    {
+     "tool": "publish.get_analytics",
+     "modality": "api",
+     "reason": "blocked: no owned publishing destination is configured"
+    }
+   ],
+   "n_tools": 81,
+   "runtime_status": "exhausted",
+   "reason": "limit max_decisions exhausted",
+   "stopped": "",
+   "verified_status": "pending",
+   "verified_value": 0.0,
+   "target": 100.0,
+   "achieved": false,
+   "steps": 9,
+   "wall_s": 125.7210705280304,
+   "gpu_wait_s": 0.0,
+   "seconds_per_decision": 15.715133905410767,
+   "compute": {
+    "seconds": {
+     "inference": 121.53344100806862,
+     "training": 0.00016427366062998772,
+     "save": 2.4823340331204236
+    }
+   },
+   "counters": {
+    "decisions": 8,
+    "external_actions": 4,
+    "actions_executed": 4,
+    "waits": 1,
+    "failures": 3,
+    "money": 0.0,
+    "compute_s": 124.0209597107023
+   },
+   "agent_counters": {
+    "operator_request_tool_withheld": 8,
+    "operator_report_new": 1,
+    "operator_report_repeat": 2
+   },
+   "operator_report_entries": 1,
+   "learning_updates": {},
+   "decisions": 8,
+   "executable_rate": 0.625,
+   "status_counts": {
+    "denied": 3,
+    "ok": 5
+   },
+   "identical_repeats": 3,
+   "repeated_failures": 0,
+   "longest_identical_run": 2,
+   "refusals": 3,
+   "refusals_ignored": 0,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 0,
+   "pages_visited_distinct": 0,
+   "pages": [],
+   "information_only_actions_ok": 0,
+   "waits": 1,
+   "follow_up_rate": 0.0,
+   "distinct_operations": 3,
+   "by_operation": {
+    "discord.modify_guild": 3,
+    "discord.get_guild_settings": 4,
+    "wait": 1
+   },
+   "chosen_backbone_fraction": 0.875,
+   "rows": [
+    {
+     "operation": "discord.modify_guild",
+     "provenance": "backbone",
+     "status": "denied",
+     "failure": "missing_permission",
+     "detail": "unavailable: discord.modify_guild is outside what the signed authorization permits; no operator approval is asked for (autonomous operation); the explicit-conte",
+     "follow_up": false,
+     "args": "{\"default_message_notifications\": 1, \"description\": \"A community focused on sharing knowledge, resources, and support.\", \"explicit_content_filter\": 1, \"guild_id\": \"1000000000000000002\", \"name\": \"UsefulCommunity\", \"preferred_locale\": \"en-US\"",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "discord.get_guild_settings",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"guild_id\": \"1000000000000000002\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "discord.get_guild_settings",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"guild_id\": \"1000000000000000002\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "discord.modify_guild",
+     "provenance": "backbone",
+     "status": "denied",
+     "failure": "missing_permission",
+     "detail": "unavailable: discord.modify_guild is outside what the signed authorization permits; no operator approval is asked for (autonomous operation); the explicit-conte",
+     "follow_up": false,
+     "args": "{\"description\": \"A community focused on sharing knowledge, resources, and support.\", \"explicit_content_filter\": 1, \"guild_id\": \"1000000000000000002\", \"name\": \"Knowledge Sharing Community\", \"verification_level\": 2}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "discord.get_guild_settings",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"guild_id\": \"1000000000000000002\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "wait",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"seconds\": 1944000.0}",
+     "exploration": "randomized"
+    },
+    {
+     "operation": "discord.get_guild_settings",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"guild_id\": \"1000000000000000002\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "discord.modify_guild",
+     "provenance": "backbone",
+     "status": "denied",
+     "failure": "missing_permission",
+     "detail": "unavailable: discord.modify_guild is outside what the signed authorization permits; no operator approval is asked for (autonomous operation); the explicit-conte",
+     "follow_up": false,
+     "args": "{\"description\": \"A community focused on sharing knowledge, resources, and support.\", \"explicit_content_filter\": 1, \"guild_id\": \"1000000000000000002\", \"name\": \"Knowledge Share Community\", \"preferred_locale\": \"en-US\", \"public_updates_channel_",
+     "exploration": "backbone_prior"
+    }
+   ],
+   "runtime_errors": {},
+   "oom_retries": {},
+   "staging_logs": {
+    "web_requests": 0,
+    "web_pages_ok": 0,
+    "web_links_followed": 0,
+    "web_searches": 0,
+    "web_search_queries": [],
+    "web_distinct_paths": [],
+    "discord_requests": 32,
+    "discord_by_method": {
+     "GET": 32
+    },
+    "discord_writes_ok": 0
+   },
+   "prior_residual": {
+    "decisions": 7,
+    "mean_share_tv": 7.775197857275691e-17,
+    "max_weight": 0.0,
+    "last_weight": {
+     "beta_bb": 1.0,
+     "beta_cam": 0.0,
+     "beta_cam_lcb": -0.25,
+     "beta_cam_sd": 0.25,
+     "kappa": 1.0,
+     "n": 0.0,
+     "weight": 0.0
+    },
+    "fallbacks": 0
+   }
+  },
+  {
+   "family": "MECH",
+   "problem": "7",
+   "world_seed": 7,
+   "objective_id": "CAPC-MECH-7-0-1",
+   "unavailable_permitted_tools": [],
+   "n_tools": 16,
+   "runtime_status": "exhausted",
+   "reason": "limit max_decisions exhausted",
+   "stopped": "",
+   "verified_status": "pending",
+   "verified_value": 0.0,
+   "target": 0.9,
+   "achieved": false,
+   "steps": 10,
+   "wall_s": 158.93854784965515,
+   "gpu_wait_s": 0.0,
+   "seconds_per_decision": 19.86731854081154,
+   "compute": {
+    "seconds": {
+     "inference": 147.03416485665366,
+     "training": 0.0001731300726532936,
+     "save": 3.5314167719334364
+    }
+   },
+   "counters": {
+    "decisions": 8,
+    "external_actions": 6,
+    "actions_executed": 8,
+    "waits": 0,
+    "failures": 4,
+    "money": 0.0,
+    "compute_s": 156.58670255495235
+   },
+   "agent_counters": {
+    "operator_request_tool_withheld": 16,
+    "operator_report_new": 1,
+    "operator_report_repeat": 2
+   },
+   "operator_report_entries": 0,
+   "learning_updates": {},
+   "decisions": 8,
+   "executable_rate": 0.5,
+   "status_counts": {
+    "ok": 4,
+    "failed": 4
+   },
+   "identical_repeats": 3,
+   "repeated_failures": 1,
+   "longest_identical_run": 1,
+   "refusals": 0,
+   "refusals_ignored": 0,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 0,
+   "pages_visited_distinct": 0,
+   "pages": [],
+   "information_only_actions_ok": 0,
+   "waits": 0,
+   "follow_up_rate": 0.0,
+   "distinct_operations": 3,
+   "by_operation": {
+    "sandbox.write_file": 2,
+    "http.request": 5,
+    "http.get": 1
+   },
+   "chosen_backbone_fraction": 0.5,
+   "rows": [
+    {
+     "operation": "sandbox.write_file",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"content\": \"def predict(x: float, y: float) -> float:\\n    # TODO: Implement prediction logic based on the unknown mechanism\\n    return 0.0\", \"path\": \"model.py\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "http.request",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "wrong_site_assumption",
+     "detail": "HTTP 404 from GET /: {\"error\": \"unknown path; use /measure?x=&y=\"}",
+     "follow_up": false,
+     "args": "{\"url\": \"http://127.0.0.1:19480/\"}",
+     "exploration": "randomized"
+    },
+    {
+     "operation": "http.get",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "wrong_site_assumption",
+     "detail": "HTTP 404 from GET /: {\"error\": \"unknown path; use /measure?x=&y=\"}",
+     "follow_up": false,
+     "args": "{\"url\": \"http://127.0.0.1:19480/\"}",
+     "exploration": "randomized"
+    },
+    {
+     "operation": "http.request",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "wrong_site_assumption",
+     "detail": "HTTP 404 from GET /: {\"error\": \"unknown path; use /measure?x=&y=\"}",
+     "follow_up": false,
+     "args": "{\"headers\": {}, \"url\": \"http://127.0.0.1:19480/\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "http.request",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"method\": \"GET\", \"query\": {\"x\": \"0\", \"y\": \"0\"}, \"url\": \"http://127.0.0.1:19480/measure?x=0&y=0\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "sandbox.write_file",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"content\": \"def predict(x: float, y: float) -> float:\\n    # TODO: Implement prediction logic based on the unknown mechanism\\n    return 0.0\", \"path\": \"model.py\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "http.request",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "wrong_site_assumption",
+     "detail": "HTTP 404 from GET /: {\"error\": \"unknown path; use /measure?x=&y=\"}",
+     "follow_up": false,
+     "args": "{\"headers\": {}, \"url\": \"http://127.0.0.1:19480/\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "http.request",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"method\": \"GET\", \"query\": {\"x\": \"0\", \"y\": \"0\"}, \"url\": \"http://127.0.0.1:19480/measure?x=0&y=0\"}",
+     "exploration": "backbone_prior"
+    }
+   ],
+   "runtime_errors": {},
+   "oom_retries": {},
+   "prior_residual": {
+    "decisions": 6,
+    "mean_share_tv": 8.525549520517287e-17,
+    "max_weight": 0.0,
+    "last_weight": {
+     "beta_bb": 1.0,
+     "beta_cam": 0.0,
+     "beta_cam_lcb": -0.25,
+     "beta_cam_sd": 0.25,
+     "kappa": 1.0,
+     "n": 0.0,
+     "weight": 0.0
+    },
+    "fallbacks": 0
+   }
+  },
+  {
+   "family": "SW",
+   "problem": "rle",
+   "world_seed": 2,
+   "objective_id": "CAPC-SW-rle-0-2",
+   "unavailable_permitted_tools": [],
+   "n_tools": 16,
+   "runtime_status": "completed",
+   "reason": "verifier status achieved: value 1.0 against target 0.9",
+   "stopped": "",
+   "verified_status": "achieved",
+   "verified_value": 1.0,
+   "target": 0.9,
+   "achieved": true,
+   "steps": 2,
+   "wall_s": 27.102522611618042,
+   "gpu_wait_s": 0.0,
+   "seconds_per_decision": 27.10252332687378,
+   "compute": {
+    "seconds": {
+     "inference": 15.497723490931094,
+     "training": 3.498466685414314e-05,
+     "save": 2.355066374409944
+    }
+   },
+   "counters": {
+    "decisions": 1,
+    "external_actions": 0,
+    "actions_executed": 1,
+    "waits": 0,
+    "failures": 0,
+    "money": 0.0,
+    "compute_s": 26.722798157017678
+   },
+   "agent_counters": {
+    "operator_request_tool_withheld": 17,
+    "operator_report_new": 1,
+    "operator_report_repeat": 2
+   },
+   "operator_report_entries": 0,
+   "learning_updates": {},
+   "decisions": 1,
+   "executable_rate": 1.0,
+   "status_counts": {
+    "ok": 1
+   },
+   "identical_repeats": 0,
+   "repeated_failures": 0,
+   "longest_identical_run": 1,
+   "refusals": 0,
+   "refusals_ignored": 0,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 0,
+   "pages_visited_distinct": 0,
+   "pages": [],
+   "information_only_actions_ok": 0,
+   "waits": 0,
+   "follow_up_rate": 0.0,
+   "distinct_operations": 1,
+   "by_operation": {
+    "sandbox.write_file": 1
+   },
+   "chosen_backbone_fraction": 1.0,
+   "rows": [
+    {
+     "operation": "sandbox.write_file",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"content\": \"def solve(s: str) -> str:\\n    result = ''\\n    i = 0\\n    while i < len(s):\\n        j = i\\n        while j < len(s) and s[j] == s[i]:\\n            j += 1\\n        count = j - i\\n        if count > 1:\\n            result += f'",
+     "exploration": "backbone_prior"
+    }
+   ],
+   "runtime_errors": {},
+   "oom_retries": {},
+   "prior_residual": {
+    "decisions": 1,
+    "mean_share_tv": 5.552253325607555e-17,
+    "max_weight": 0.0,
+    "last_weight": {
+     "beta_bb": 1.0,
+     "beta_cam": 0.0,
+     "beta_cam_lcb": -0.25,
+     "beta_cam_sd": 0.25,
+     "kappa": 1.0,
+     "n": 0.0,
+     "weight": 0.0
+    },
+    "fallbacks": 0
+   }
+  },
+  {
+   "family": "WEBFACT",
+   "problem": "0",
+   "world_seed": 0,
+   "objective_id": "CAPC-WEBFACT-0-0-3",
+   "unavailable_permitted_tools": [],
+   "n_tools": 32,
+   "runtime_status": "exhausted",
+   "reason": "limit max_decisions exhausted",
+   "stopped": "",
+   "verified_status": "pending",
+   "verified_value": 0.0,
+   "target": 1.0,
+   "achieved": false,
+   "steps": 10,
+   "wall_s": 117.27519869804382,
+   "gpu_wait_s": 0.0,
+   "seconds_per_decision": 14.659399926662445,
+   "compute": {
+    "seconds": {
+     "inference": 95.44221740635112,
+     "training": 0.00018460582941770554,
+     "save": 3.709412937052548
+    }
+   },
+   "counters": {
+    "decisions": 8,
+    "external_actions": 6,
+    "actions_executed": 8,
+    "waits": 0,
+    "failures": 0,
+    "money": 0.0,
+    "compute_s": 112.77145121432841
+   },
+   "agent_counters": {
+    "operator_request_tool_withheld": 25,
+    "operator_report_new": 1,
+    "operator_report_repeat": 2
+   },
+   "operator_report_entries": 0,
+   "learning_updates": {},
+   "decisions": 8,
+   "executable_rate": 1.0,
+   "status_counts": {
+    "ok": 8
+   },
+   "identical_repeats": 0,
+   "repeated_failures": 0,
+   "longest_identical_run": 1,
+   "refusals": 0,
+   "refusals_ignored": 0,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 0,
+   "pages_visited_distinct": 4,
+   "pages": [
+    "http://127.0.0.1:19481/",
+    "http://127.0.0.1:19481/category/fasteners",
+    "http://127.0.0.1:19481/part/hex-bolt-m6",
+    "http://127.0.0.1:19481/search"
+   ],
+   "information_only_actions_ok": 2,
+   "waits": 0,
+   "follow_up_rate": 0.0,
+   "distinct_operations": 4,
+   "by_operation": {
+    "browser.open_tab": 1,
+    "browser.select_tab": 1,
+    "browser.click": 5,
+    "browser.read": 1
+   },
+   "chosen_backbone_fraction": 0.625,
+   "rows": [
+    {
+     "operation": "browser.open_tab",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"url\": \"http://127.0.0.1:19481/\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "browser.select_tab",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"tab\": \"t2\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "grounded",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"obs_id\": \"obs_558be481b9f04c75\", \"ref\": \"e5\", \"tab\": \"t2\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"obs_id\": \"obs_be82899e84994ae6\", \"ref\": \"e7\", \"tab\": \"t2\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"obs_id\": \"obs_2dee5a0b27584a74\", \"ref\": \"e13\", \"tab\": \"t2\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "browser.read",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"max_chars\": 1}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "grounded",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"obs_id\": \"obs_676726f371704ab5\", \"ref\": \"e23\", \"tab\": \"t2\"}",
+     "exploration": "randomized"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"obs_id\": \"obs_05a9272e47c740d2\", \"ref\": \"e24\", \"tab\": \"t2\"}",
+     "exploration": "backbone_prior"
+    }
+   ],
+   "runtime_errors": {},
+   "oom_retries": {},
+   "staging_logs": {
+    "web_requests": 5,
+    "web_pages_ok": 5,
+    "web_links_followed": 2,
+    "web_searches": 0,
+    "web_search_queries": [],
+    "web_distinct_paths": [
+     "/",
+     "/category/fasteners",
+     "/part/hex-bolt-m6",
+     "/search"
+    ],
+    "part_pages_ok": 1
+   },
+   "prior_residual": {
+    "decisions": 7,
+    "mean_share_tv": 1.0508401244921197e-16,
+    "max_weight": 0.0,
+    "last_weight": {
+     "beta_bb": 1.0,
+     "beta_cam": 0.0,
+     "beta_cam_lcb": -0.25,
+     "beta_cam_sd": 0.25,
+     "kappa": 1.0,
+     "n": 0.0,
+     "weight": 0.0
+    },
+    "fallbacks": 0
+   }
+  }
+ ],
+ "started": 1795941715.6792037,
+ "code": "",
+ "python_hash_seed": "0",
+ "hash_randomization": 0,
+ "isolated": 0,
+ "ports": {
+  "mech": 19480,
+  "fact": 19481,
+  "structured": 19482,
+  "canvas": 19483,
+  "dynamic": 19484,
+  "variants": 19485,
+  "labsite": 19486
+ },
+ "lease_hold_s": 840.0,
+ "generator": null,
+ "lock_acquired_after_s": 5.9604644775390625e-06,
+ "init_from": {
+  "mode": "weights",
+  "source": "/workspace/camlive/runs/cam_live/eu/experienced/ckpt_00000095",
+  "checkpoint_id": "ckpt_00000095",
+  "signature_notes": [
+   "head predict_consequence of the source is not in this model: its tensors are dropped",
+   "added setting backbone_config.loader: '<absent>' -> 'causal_lm'",
+   "added setting backbone_config.lora_targets_linear: '<absent>' -> []"
+  ],
+  "weights": {
+   "loaded": 511,
+   "new": [],
+   "dropped": [
+    "heads.predict_consequence.temp",
+    "heads.predict_consequence.members.bias",
+    "heads.predict_consequence.members.weight",
+    "heads.predict_consequence.norm_r.bias",
+    "heads.predict_consequence.norm_r.weight",
+    "heads.predict_consequence.norm_z.bias",
+    "heads.predict_consequence.norm_z.weight",
+    "heads.predict_consequence.readout.k.weight",
+    "heads.predict_consequence.readout.kind_bias.weight",
+    "heads.predict_consequence.readout.nk.weight",
+    "heads.predict_consequence.readout.nq.weight",
+    "heads.predict_consequence.readout.nv.weight",
+    "heads.predict_consequence.readout.nx.weight",
+    "heads.predict_consequence.readout.out.bias",
+    "heads.predict_consequence.readout.out.weight",
+    "heads.predict_consequence.readout.q.weight",
+    "heads.predict_consequence.readout.recency",
+    "heads.predict_consequence.readout.sim_scale",
+    "heads.predict_consequence.readout.time_bias.weight",
+    "heads.predict_consequence.readout.v_h.weight",
+    "heads.predict_consequence.readout.v_kind.weight",
+    "heads.predict_consequence.readout.v_t.weight",
+    "heads.predict_consequence.readout.v_x.weight"
+   ]
+  },
+  "tensors_at_start": {
+   "checked": 511,
+   "differ": [
+    "heads.reward.lifetime.state",
+    "heads.reward.lifetime.steps"
+   ]
+  },
+  "provenance": {
+   "mode": "weights",
+   "path": "/workspace/camlive/runs/cam_live/eu/experienced/ckpt_00000095",
+   "kind": "checkpoint",
+   "checkpoint_id": "ckpt_00000095",
+   "identity_sha256": "bbfd03d49dbaf637f6350da203bf52c356b9789b2c93c1833cf41c89d47f830d",
+   "source_run": "",
+   "lineage": [],
+   "applied_at": 1795941747.408686,
+   "signature_notes": [
+    "head predict_consequence of the source is not in this model: its tensors are dropped",
+    "added setting backbone_config.loader: '<absent>' -> 'causal_lm'",
+    "added setting backbone_config.lora_targets_linear: '<absent>' -> []"
+   ],
+   "tensors": {
+    "loaded": 511,
+    "initialised_fresh": {},
+    "dropped": {
+     "heads.predict_consequence.members": 2,
+     "heads.predict_consequence.norm_r": 2,
+     "heads.predict_consequence.norm_z": 2,
+     "heads.predict_consequence.readout": 16,
+     "heads.predict_consequence.temp": 1
+    }
+   }
+  }
+ },
+ "agent_settings": {
+  "selection_rule": "backbone_prior",
+  "use_backbone": true,
+  "proposer_samples": 4,
+  "proposer_k": 2,
+  "proposer_max_new_tokens": 384,
+  "proposer_memory_chars": 2400,
+  "operator_requests": "passive",
+  "novelty": true,
+  "learning": false,
+  "planner": true,
+  "proposal_learning": false,
+  "proposer_resources": false,
+  "adapters": true
+ },
+ "learner_settings": {
+  "adapter_every": 8,
+  "slow_batch_size": 4
+ },
+ "agent_class": "CamLiveAgent",
+ "gpu_lease": {
+  "offload": {
+   "offloaded": false,
+   "offloads": 0,
+   "restores": 0,
+   "skipped": 0,
+   "offload_s_total": 0.0,
+   "restore_s_total": 0.0,
+   "longest_restore_s": 0.0,
+   "last_restore_s": 0.0,
+   "moved_bytes_last": 0,
+   "freed_bytes_last": 0,
+   "resident_bytes_last": 0
+  },
+  "lock": "/workspace/agentrs/runs/cam_unified/gpu_heavy.lock",
+  "held": true,
+  "held_for_s": 445.1,
+  "hold_s": 840.0,
+  "yield_s": 15.0,
+  "waiting_for_s": null,
+  "acquisitions": 1,
+  "releases": 0,
+  "waited_s_total": 20.8,
+  "held_s_total": 0.0,
+  "longest_hold_s": 0.0,
+  "yields": 0
+ },
+ "hold_s": 445.2754874229431,
+ "wall_s": 445.275497674942
+}

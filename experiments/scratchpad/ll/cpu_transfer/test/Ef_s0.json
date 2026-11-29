@@ -1,0 +1,61 @@
+{
+ "arm": "C",
+ "arm_name": "Ef",
+ "learn_budget_s": 30.0,
+ "seed": 0,
+ "plan": "MECH:7",
+ "decisions": 3,
+ "plan_decisions": 3,
+ "run_dir": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/ll/cpu_transfer/test/Ef_s0",
+ "continued": false,
+ "overrides": [],
+ "objectives": [
+  {
+   "family": "MECH",
+   "problem": "7",
+   "objective_id": "P-MECH-7-0-0",
+   "error": "RuntimeError: P-MECH-7-0-0: tools the objective needs are unavailable: [{'tool': 'sandbox.python', 'modality': 'code', 'reason': 'workspace /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/ll/cpu_transfer/test/computers_paired_s0/computer/sandbox is below a directory the sandbox uid 996 cannot traverse'}, {'tool': 'sandbox.shell', 'modality': 'code', 'reason': 'workspace /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/ll/cpu_transfer/test/computers_paired_s0/computer/sandbox is below a directory the sandbox uid 996 cannot traverse'}, {'tool': 'sandbox.write_file', 'modality': 'code', 'reason': 'workspace /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/ll/cpu_transfer/test/computers_paired_s0/computer/sandbox is below a directory the sandbox uid 996 cannot traverse'}, {'tool': 'sandbox.read_file', 'modality': 'code', 'reason': 'workspace /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/ll/cpu_transfer/test/computers_paired_s0/computer/sandbox is below a directory the sandbox uid 996 cannot traverse'}]",
+   "traceback": "Traceback (most recent call last):\n  File \"/workspace/camlive/cam_live/src/cam_live/eval/competence.py\", line 1165, in cmd_run\n    r = run_one(agent, comp, fam, prob, wseed, oid, odir, clock, max_decisions=nd, k=a.k,\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/camlive/cam_live/src/cam_live/eval/competence.py\", line 945, in run_one\n    raise RuntimeError(f\"{objective_id}: tools the objective needs are unavailable: {missing[:4]}\")\nRuntimeError: P-MECH-7-0-0: tools the objective needs are unavailable: [{'tool': 'sandbox.python', 'modality': 'code', 'reason': 'workspace /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/ll/cpu_transfer/test/computers_paired_s0/computer/sandbox is below a directory the sandbox uid 996 cannot traverse'}, {'tool': 'sandbox.shell', 'modality': 'code', 'reason': 'workspace /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/ll/cpu_transfer/test/computers_paired_s0/computer/sandbox is below a directory the sandbox uid 996 cannot traverse'}, {'tool': 'sandbox.write_file', 'modality': 'code', 'reason': 'workspace /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/ll/cpu_transfer/test/computers_paired_s0/computer/sandbox is below a directory the sandbox uid 996 cannot traverse'}, {'tool': 'sandbox.read_file', 'modality': 'code', 'reason': 'workspace /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/ll/cpu_transfer/test/computers_paired_s0/computer/sandbox is below a directory the sandbox uid 996 cannot traverse'}]\n"
+  }
+ ],
+ "started": 1795927454.293728,
+ "code": "",
+ "python_hash_seed": "0",
+ "hash_randomization": 0,
+ "isolated": 0,
+ "ports": {
+  "mech": 19480,
+  "fact": 19481,
+  "structured": 19482,
+  "canvas": 19483,
+  "dynamic": 19484,
+  "variants": 19485,
+  "labsite": 19486
+ },
+ "lease_hold_s": 0.0,
+ "generator": null,
+ "lock_acquired_after_s": 1.6689300537109375e-06,
+ "agent_settings": {
+  "selection_rule": "calibrated_residual",
+  "use_backbone": true,
+  "proposer_samples": 4,
+  "proposer_k": 2,
+  "proposer_max_new_tokens": 48,
+  "proposer_memory_chars": 2400,
+  "operator_requests": "passive",
+  "novelty": true,
+  "learning": true,
+  "planner": true,
+  "proposal_learning": false,
+  "proposer_resources": false,
+  "adapters": true
+ },
+ "learner_settings": {
+  "adapter_every": 8,
+  "slow_batch_size": 4
+ },
+ "agent_class": "CamLiveAgent",
+ "saved": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/ll/cpu_transfer/test/Ef_s0/agent_checkpoint",
+ "hold_s": 2.389881134033203,
+ "wall_s": 2.389888048171997
+}

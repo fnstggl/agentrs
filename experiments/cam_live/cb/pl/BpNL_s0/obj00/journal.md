@@ -1,0 +1,38 @@
+# CAM Live research journal — run obj00
+
+Derived from the structured records of this run. `[FACT]` lines restate records (ids in parentheses); `[HYPOTHESIS]` lines are inferences from the cited records and may be wrong. Record ids refer to `events.jsonl` (ev-), `decisions.jsonl` (dec-), `experiments.jsonl` (exp-), `predictions.jsonl` (pred-), `learning_updates.jsonl` (lu-), `meta_updates.jsonl` (mu-) and `obstacles.jsonl` (ob-).
+
+## 1. What CAM is currently trying to accomplish
+- [FACT] Objective `BpNL-SW-merge-0-0` (mode staging, data provenance staging) — records of this objective carry that provenance: “Write a Python file solution.py in your workspace that defines solve(intervals: list) -> list: the input is a list of [start, end] integer pairs (start <= end); return the union as a list of non-overlapping [start, end] pairs sorted by start, merging pairs that overlap or touch at an endpoint. It is checked by independent hidden tests.” (records: ev-0000000000)
+- [FACT] Run status: completed — “verifier status achieved: value 1.0 against target 0.9” (records: ev-0000000110)
+- [FACT] Latest independently verified result: status achieved, value 1 against target 0.9, uncertainty 0; excluded: none. 2 signed verifications so far (records: ev-0000000104)
+- [FACT] Secondary measurement (kept apart from the objective): sw.errors = 0 (records: ev-0000000104)
+- [FACT] Resources used: duration_s 17.7063 of 21600; money 0 of 1; compute_s 17.3869 (no limit set); max_external_actions 0 of 100; max_decisions 1 of 10 (records: state.json)
+
+## 2. What it has attempted
+- [FACT] 1 decisions recorded (by data provenance: staging 1); chosen operations: sandbox.write_file 1/1 (records: dec-0000000085)
+- [FACT] operation “sandbox.write_file” chosen 1 time(s) (records: dec-0000000085)
+
+## 3. What succeeded
+- [FACT] 1 executed action(s) finished with status ok: sandbox.write_file 1/1 (records: ev-0000000088)
+- [FACT] 1 delayed outcome(s) matured for “sandbox.write_file” actions: total 1, mean 1, range 1–1 (1 measured by the verifier) (records: ev-0000000098)
+- [FACT] The objective was verified as achieved (records: ev-0000000104)
+
+## 4. What failed
+- [FACT] No failed, refused or timed-out action has been recorded (records: events.jsonl)
+
+## 5. What remains uncertain
+- [FACT] 0 outcome measurement(s) are still pending (records: state.json)
+- [FACT] 1 registered prediction(s) have been resolved; mean absolute error 0.792; 100% within one and 100% within two predictive standard deviations (n=1) (records: pred-0000000099)
+
+## 6. How its approach changed
+- [FACT] Only 1 decision(s) so far; no comparison over time is reported (records: decisions.jsonl)
+
+## 7. Capabilities that appear to have been acquired, and the evidence
+- [FACT] 1 of 1 learning update(s) measurably changed probe predictions or action probabilities; parameter groups updated:  (records: lu-0000000107)
+- [FACT] Latest such update (fast; trigger: “5 matured outcome(s)”): prediction change {'belief_kl': 34.058244142538705}, weight change {}, losses {'surprise': 8.778405803143471} (records: lu-0000000107)
+- [FACT] Meta-learning of the reward function: 0 update(s) applied, 2 skipped (no_policy_update_recorded 2/2); latest bootstrap mix 1.0 (records: mu-0000000091, mu-0000000108)
+
+## 8. Record index
+- [FACT] Current learner checkpoint: ckpt_00000002 (generation 2) (records: ev-0000000109)
+- [FACT] Record counts — decisions 1, experiments 0, resolved predictions 1, learning updates 1, meta updates 2, obstacles 0 (records: run directory)

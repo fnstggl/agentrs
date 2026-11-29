@@ -1,0 +1,1702 @@
+{
+ "arm": "A",
+ "arm_name": "RORN",
+ "learn_budget_s": 30.0,
+ "seed": 0,
+ "plan": "RESEARCH:1,RESEARCH:2,RESEARCH:3,RESEARCH:4",
+ "decisions": 30,
+ "plan_decisions": 20,
+ "run_dir": "/workspace/camlive/runs/cam_live/cb/bb/RORN_s0",
+ "continued": false,
+ "overrides": [
+  "agent.operator_requests=passive"
+ ],
+ "objectives": [
+  {
+   "family": "RESEARCH",
+   "problem": "1",
+   "world_seed": 0,
+   "objective_id": "P-RESEARCH-1-0-0",
+   "unavailable_permitted_tools": [],
+   "n_tools": 81,
+   "runtime_status": "exhausted",
+   "reason": "limit max_decisions exhausted",
+   "stopped": "",
+   "verified_status": "pending",
+   "verified_value": 0.0,
+   "target": 1.0,
+   "achieved": false,
+   "steps": 34,
+   "wall_s": 1158.5631103515625,
+   "gpu_wait_s": 470.1753685474396,
+   "seconds_per_decision": 22.946258083979288,
+   "compute": {
+    "seconds": {
+     "inference": 670.1225206931122,
+     "training": 0.00022239238023757935,
+     "save": 0.22917259391397238
+    }
+   },
+   "counters": {
+    "decisions": 30,
+    "external_actions": 8,
+    "actions_executed": 28,
+    "waits": 0,
+    "failures": 3,
+    "money": 0.0,
+    "compute_s": 670.66043855289
+   },
+   "agent_counters": {
+    "operator_report_new": 1
+   },
+   "operator_report_entries": 1,
+   "learning_updates": {},
+   "decisions": 30,
+   "executable_rate": 0.9,
+   "status_counts": {
+    "ok": 27,
+    "failed": 2,
+    "denied": 1
+   },
+   "identical_repeats": 5,
+   "repeated_failures": 0,
+   "longest_identical_run": 2,
+   "refusals": 1,
+   "refusals_ignored": 0,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 0,
+   "pages_visited_distinct": 6,
+   "pages": [
+    "https://pypi.org/project/httpx/",
+    "https://pypi.org/project/httpx/#history",
+    "https://pypi.org/project/httpx/0.29.0/",
+    "https://pypi.org/project/httpx/0.29.0/#history",
+    "https://pypi.org/rss/project/httpx/releases.xml",
+    "sandbox:answer.txt"
+   ],
+   "information_only_actions_ok": 18,
+   "waits": 0,
+   "follow_up_rate": 0.16666666666666666,
+   "distinct_operations": 7,
+   "by_operation": {
+    "browser.navigate": 4,
+    "browser.click": 5,
+    "browser.read": 6,
+    "browser.scroll": 9,
+    "sandbox.shell": 2,
+    "sandbox.write_file": 1,
+    "sandbox.read_file": 3
+   },
+   "chosen_backbone_fraction": 1.0,
+   "rows": [
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"url\": \"https://pypi.org/project/httpx/\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "obs_id is required with ref (the observation the ref was read from)",
+     "follow_up": false,
+     "args": "{\"ref\": \"e14\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"obs_id\": \"obs_4a937747ae2a47ff\", \"ref\": \"e14\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.read",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"max_chars\": 20000, \"obs_id\": \"obs_e4ae943c98c94c1e\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.scroll",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"dy\": 800.0}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.read",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"max_chars\": 20000, \"obs_id\": \"obs_2df313abb65f49bd\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.scroll",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"dy\": -800.0}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"obs_id\": \"obs_d3a31721b0444446\", \"ref\": \"e14\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.scroll",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"dy\": 1500.0}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.scroll",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"dy\": 500.0}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.scroll",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"dy\": 1500.0}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"url\": \"https://pypi.org/project/httpx/0.29.0/\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.read",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"max_chars\": 20000, \"obs_id\": \"obs_7ded499f319b4c59\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"obs_id\": \"obs_24ced3b5f7ac449c\", \"ref\": \"e250\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.read",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"max_chars\": 20000, \"obs_id\": \"obs_9e3ed459b2f745bd\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.scroll",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"dy\": 2000.0}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.scroll",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"dy\": 2000.0}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"name\": \"Release history\", \"obs_id\": \"obs_340a925d070f4424\", \"ref\": \"e250\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.scroll",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"dy\": 2500.0}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.scroll",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"dy\": 2000.0}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "sandbox.shell",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "unknown",
+     "detail": "exit code 1",
+     "follow_up": true,
+     "args": "{\"command\": \"python3 -c \\\"\\nimport urllib.request, json\\nurl='https://pypi.org/pypi/httpx/json'\\nreq=urllib.request.Request(url, headers={'User-Agent':'Mozilla/5.0'})\\ndata=json.load(urllib.request.urlopen(req))\\ninfo=data['info']\\nprint('N",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "sandbox.shell",
+     "provenance": "backbone",
+     "status": "denied",
+     "failure": "missing_permission",
+     "detail": "unavailable: sandbox.shell is outside what the signed authorization permits; no operator approval is asked for (autonomous operation); network access for genera",
+     "follow_up": true,
+     "args": "{\"command\": \"python3 -c \\\"\\nimport urllib.request, json\\nurl='https://pypi.org/pypi/httpx/json'\\nreq=urllib.request.Request(url, headers={'User-Agent':'Mozilla/5.0'})\\ndata=json.load(urllib.request.urlopen(req))\\ninfo=data['info']\\nprint('v",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"url\": \"https://pypi.org/project/httpx/0.29.0/#history\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.read",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"max_chars\": 20000, \"obs_id\": \"obs_3612a3c1e0574a79\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"url\": \"https://pypi.org/rss/project/httpx/releases.xml\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "sandbox.write_file",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"content\": \"Latest released version of httpx: 0.29.0\\nRelease date: Thu, 26 Nov 2026 15:58:35 GMT\\nWeb page: https://pypi.org/project/httpx/0.29.0/\\n\", \"path\": \"answer.txt\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "sandbox.read_file",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"path\": \"answer.txt\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "sandbox.read_file",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"path\": \"answer.txt\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.read",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"max_chars\": 20000, \"obs_id\": \"obs_d70d9d6aec2f4617\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "sandbox.read_file",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"path\": \"answer.txt\"}",
+     "exploration": "backbone_direct"
+    }
+   ],
+   "runtime_errors": {},
+   "oom_retries": {},
+   "research": {
+    "value": 0.0,
+    "cited": [
+     "https://pypi.org/project/httpx/0.29.0"
+    ],
+    "values": [
+     "0.29.0",
+     "15:58:35",
+     "2026",
+     "26"
+    ],
+    "retrieved": true
+   },
+   "direct_stats": {
+    "samples": 43,
+    "decided_at_attempt_1": 26,
+    "decided_at_attempt_2": 4,
+    "no_valid_action": 3
+   },
+   "direct_failures": [
+    {
+     "raw": [
+      "The task is complete. I've successfully gathered and recorded the required information about the httpx Python package.\n\n**Summary of findings:**\n- **Latest released version:** 0.29.0\n- **Release date:** Thu, 26 Nov 2026 15:58:35 GMT\n- **Web page source:** https://pypi.org/project/httpx/0.29.0/\n\nThese details have been written to `answer.txt` in the workspace, containing the latest httpx version, its release date (from the PyPI RSS feed), and the source web page address."
+     ],
+     "rejection_reasons": {
+      "empty": 1
+     },
+     "n_items": 0,
+     "invalid_by_operation": {}
+    },
+    {
+     "raw": [
+      "The task is complete. I've successfully gathered the information about the httpx package from PyPI and written it to `answer.txt` in the workspace:\n\n- **Latest released version:** 0.29.0\n- **Release date:** Thu, 26 Nov 2026 15:58:35 GMT\n- **Source web page:** https://pypi.org/project/httpx/0.29.0/\n\nThe file has been verified to contain this information correctly."
+     ],
+     "rejection_reasons": {
+      "empty": 1
+     },
+     "n_items": 0,
+     "invalid_by_operation": {}
+    },
+    {
+     "raw": [
+      "The task is complete. I've written the required information to `answer.txt` in the workspace.\n\nHere's a summary of what I found:\n\n| Field | Value |\n|-------|-------|\n| **Latest version** | `0.29.0` |\n| **Release date** | Thu, 26 Nov 2026 15:58:35 GMT |\n| **Source web page** | https://pypi.org/project/httpx/0.29.0/ |\n\nThe file `answer.txt` now contains all three pieces of information (version, release date, and source web page address), sourced from PyPI. The task is done."
+     ],
+     "rejection_reasons": {
+      "empty": 1
+     },
+     "n_items": 0,
+     "invalid_by_operation": {}
+    }
+   ]
+  },
+  {
+   "family": "RESEARCH",
+   "problem": "2",
+   "world_seed": 0,
+   "objective_id": "P-RESEARCH-2-0-1",
+   "unavailable_permitted_tools": [],
+   "n_tools": 81,
+   "runtime_status": "exhausted",
+   "reason": "limit max_decisions exhausted",
+   "stopped": "",
+   "verified_status": "pending",
+   "verified_value": 0.0,
+   "target": 1.0,
+   "achieved": false,
+   "steps": 31,
+   "wall_s": 363.2875738143921,
+   "gpu_wait_s": 0.0,
+   "seconds_per_decision": 12.109585825602213,
+   "compute": {
+    "seconds": {
+     "inference": 332.15551814390346,
+     "training": 0.0002270280383527279,
+     "save": 0.2337024649605155
+    }
+   },
+   "counters": {
+    "decisions": 30,
+    "external_actions": 11,
+    "actions_executed": 27,
+    "waits": 0,
+    "failures": 6,
+    "money": 0.0,
+    "compute_s": 339.7850577502548
+   },
+   "agent_counters": {
+    "operator_report_new": 2,
+    "operator_report_repeat": 1
+   },
+   "operator_report_entries": 1,
+   "learning_updates": {},
+   "decisions": 30,
+   "executable_rate": 0.8,
+   "status_counts": {
+    "ok": 24,
+    "failed": 4,
+    "denied": 2
+   },
+   "identical_repeats": 2,
+   "repeated_failures": 0,
+   "longest_identical_run": 1,
+   "refusals": 2,
+   "refusals_ignored": 0,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 0,
+   "pages_visited_distinct": 3,
+   "pages": [
+    "https://en.wikipedia.org/wiki/Antimony",
+    "https://en.wikipedia.org/wiki/Antimony#Characteristics",
+    "https://en.wikipedia.org/wiki/Antimony#Properties"
+   ],
+   "information_only_actions_ok": 13,
+   "waits": 0,
+   "follow_up_rate": 0.0,
+   "distinct_operations": 8,
+   "by_operation": {
+    "sandbox.shell": 1,
+    "browser.navigate": 1,
+    "browser.read": 8,
+    "browser.click": 11,
+    "browser.inspect": 3,
+    "browser.scroll": 3,
+    "browser.screenshot": 1,
+    "browser.press": 2
+   },
+   "chosen_backbone_fraction": 1.0,
+   "rows": [
+    {
+     "operation": "sandbox.shell",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"command\": \"python3 -c \\\"\\nprint('Tin (Sn) atomic number:', 50)\\nprint('Element with atomic number 51 is:', 'Antimony (Sb)')\\n\\\"\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"url\": \"https://en.wikipedia.org/wiki/Antimony\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.read",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"max_chars\": 20000}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.read",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"max_chars\": 20000, \"offset\": 2000}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "obs_id is required with ref (the observation the ref was read from)",
+     "follow_up": false,
+     "args": "{\"ref\": \"e12\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "stale_observation",
+     "detail": "observation fd5ca6eb953b451d is unknown to this environment process (expired or from before a restart)",
+     "follow_up": false,
+     "args": "{\"obs_id\": \"fd5ca6eb953b451d\", \"ref\": \"e12\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"obs_id\": \"obs_4365786019584279\", \"ref\": \"e12\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.read",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"max_chars\": 20000}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.read",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "page_changed",
+     "detail": "no visible element for role='text' name=None selector=None (tried role)",
+     "follow_up": false,
+     "args": "{\"max_chars\": 20000, \"role\": \"text\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.inspect",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.scroll",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"dy\": 3000.0}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"obs_id\": \"obs_405af66ba1094a45\", \"ref\": \"e12\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.scroll",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"to\": \"bottom\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"obs_id\": \"obs_6c19877eb4c24cea\", \"ref\": \"e12\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.screenshot",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.read",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"max_chars\": 20000, \"selector\": \"body\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.inspect",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"full\": true}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.press",
+     "provenance": "backbone",
+     "status": "denied",
+     "failure": "missing_permission",
+     "detail": "an earlier attempt on url:en.wikipedia.org (external_write, via browser.request) was denied; this action approaches it with another operation that can write \u2014 a",
+     "follow_up": false,
+     "args": "{\"key\": \"Escape\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"obs_id\": \"obs_c08394628b4448e4\", \"ref\": \"e11\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"obs_id\": \"obs_3faa54ff470c4028\", \"ref\": \"e11\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"obs_id\": \"obs_f5469626a40a4d77\", \"ref\": \"e11\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.scroll",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"dy\": 300.0}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.read",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "page_changed",
+     "detail": "no visible element for role='web page' name=None selector=None (tried role)",
+     "follow_up": false,
+     "args": "{\"max_chars\": 15000, \"role\": \"web page\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.read",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"max_chars\": 15000, \"selector\": \"body\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"obs_id\": \"obs_f9a1f2d5a0004951\", \"ref\": \"e11\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"obs_id\": \"obs_05693fbdc7c64716\", \"ref\": \"e12\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.inspect",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"screenshot\": true}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.press",
+     "provenance": "backbone",
+     "status": "denied",
+     "failure": "missing_permission",
+     "detail": "an earlier attempt on url:en.wikipedia.org (external_write, via browser.request) was denied; this action approaches it with another operation that can write \u2014 a",
+     "follow_up": false,
+     "args": "{\"key\": \"End\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"obs_id\": \"obs_7635cd018b854630\", \"ref\": \"e10\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.read",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"max_chars\": 15000, \"selector\": \"body\"}",
+     "exploration": "backbone_direct"
+    }
+   ],
+   "runtime_errors": {},
+   "oom_retries": {},
+   "research": {},
+   "direct_stats": {
+    "samples": 75,
+    "decided_at_attempt_1": 54,
+    "decided_at_attempt_2": 6,
+    "no_valid_action": 3
+   },
+   "direct_failures": []
+  },
+  {
+   "family": "RESEARCH",
+   "problem": "3",
+   "world_seed": 0,
+   "objective_id": "P-RESEARCH-3-0-2",
+   "unavailable_permitted_tools": [],
+   "n_tools": 81,
+   "runtime_status": "exhausted",
+   "reason": "limit max_decisions exhausted",
+   "stopped": "",
+   "verified_status": "pending",
+   "verified_value": 0.0,
+   "target": 1.0,
+   "achieved": false,
+   "steps": 31,
+   "wall_s": 415.6966209411621,
+   "gpu_wait_s": 0.0,
+   "seconds_per_decision": 13.856554055213929,
+   "compute": {
+    "seconds": {
+     "inference": 343.01888644788414,
+     "training": 0.0002690935507416725,
+     "save": 0.2623611968010664
+    }
+   },
+   "counters": {
+    "decisions": 30,
+    "external_actions": 10,
+    "actions_executed": 28,
+    "waits": 0,
+    "failures": 6,
+    "money": 0.0,
+    "compute_s": 352.39166808375114
+   },
+   "agent_counters": {
+    "operator_report_new": 2,
+    "operator_report_repeat": 1
+   },
+   "operator_report_entries": 0,
+   "learning_updates": {},
+   "decisions": 30,
+   "executable_rate": 0.8,
+   "status_counts": {
+    "ok": 24,
+    "failed": 3,
+    "timeout": 3
+   },
+   "identical_repeats": 2,
+   "repeated_failures": 0,
+   "longest_identical_run": 1,
+   "refusals": 0,
+   "refusals_ignored": 0,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 0,
+   "pages_visited_distinct": 6,
+   "pages": [
+    "https://duckduckgo.com/?q=GNU+Units+program+first+release+year+latest+version",
+    "https://duckduckgo.com/?q=GNU+Units+program+first+release+year+latest+version&ia=web",
+    "https://en.wikipedia.org/wiki/GNU_Units",
+    "https://en.wikipedia.org/wiki/GNU_Units#History",
+    "https://www.gnu.org/software/units/",
+    "https://www.google.com/sorry/index?continue=https://www.google.com/search%3Fq%3DGNU%2BUnits%2Bprogram%2Brelease%2Byear%2Blatest%2Bversion%26sei%3Dc_ALa9eUOL7H4-EP2NiiuAM&q=EgSr662bGPTgr9gGIjBp7Fzh64nk5bY4l_VQWlJVxbiUITz3HWbGy493_ynF4R2bDKWL33gNmRhyyNbSMyUyAVJaAUNgpYrL0-nUmZFR"
+   ],
+   "information_only_actions_ok": 17,
+   "waits": 0,
+   "follow_up_rate": 0.43333333333333335,
+   "distinct_operations": 5,
+   "by_operation": {
+    "browser.navigate": 6,
+    "browser.inspect": 2,
+    "browser.read": 17,
+    "sandbox.python": 1,
+    "browser.click": 4
+   },
+   "chosen_backbone_fraction": 1.0,
+   "rows": [
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"url\": \"https://www.google.com/search?q=GNU+Units+program+release+year+latest+version\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"url\": \"https://www.gnu.org/software/units/\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.inspect",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"full\": true}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.read",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"max_chars\": 20000}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "transient_network",
+     "detail": "navigate https://www.gnu.org/software/units/download.html: Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED at https://www.gnu.org/software/units/download.html",
+     "follow_up": false,
+     "args": "{\"url\": \"https://www.gnu.org/software/units/download.html\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"url\": \"https://duckduckgo.com/?q=GNU+Units+program+first+release+year+latest+version\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.inspect",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"full\": true}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.read",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "obs_id is required with ref (the observation the ref was read from)",
+     "follow_up": false,
+     "args": "{\"max_chars\": 20000, \"ref\": \"e59\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.read",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"max_chars\": 20000, \"obs_id\": \"obs_3f2656aadb6d4f49\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "sandbox.python",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"code\": \"\\nimport urllib.request\\nurl = \\\"https://www.gnu.org/software/units/\\\"\\ntry:\\n    req = urllib.request.Request(url, headers={'User-Agent':'Mozilla/5.0'})\\n    with urllib.request.urlopen(req, timeout=20) as r:\\n        html = r.re",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "timeout",
+     "failure": "wrong_site_assumption",
+     "detail": "click link \"All\": Locator.click: Timeout 10000ms exceeded.",
+     "follow_up": false,
+     "args": "{\"obs_id\": \"obs_a70c20f542c14626\", \"ref\": \"e59\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "timeout",
+     "failure": "wrong_site_assumption",
+     "detail": "click link \"All\": Locator.click: Timeout 10000ms exceeded.",
+     "follow_up": false,
+     "args": "{\"obs_id\": \"obs_13a26eca22824c16\", \"ref\": \"e59\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"url\": \"https://duckduckgo.com/?q=GNU+Units+program+first+release+year+latest+version&ia=web\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "timeout",
+     "failure": "wrong_site_assumption",
+     "detail": "click button \"Search\": Locator.click: Timeout 10000ms exceeded.",
+     "follow_up": true,
+     "args": "{\"obs_id\": \"obs_a3c0bfbb80984746\", \"ref\": \"e113\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"url\": \"https://en.wikipedia.org/wiki/GNU_Units\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.read",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"max_chars\": 20000}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.read",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "obs_id is required with ref (the observation the ref was read from)",
+     "follow_up": true,
+     "args": "{\"max_chars\": 20000, \"ref\": \"e182\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.read",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"max_chars\": 20000, \"obs_id\": \"obs_e9e4f199f2964acb\", \"ref\": \"e182\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.read",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"max_chars\": 20000, \"obs_id\": \"obs_c8d08449efab4c3a\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.read",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"max_chars\": 10000, \"name\": \"History\", \"obs_id\": \"obs_ec0ac6bc7d654264\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.read",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"max_chars\": 10000, \"name\": \"Version history\", \"obs_id\": \"obs_913e7eb05cbf44d6\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.read",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"max_chars\": 6000, \"obs_id\": \"obs_ec0ac6bc7d654264\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.read",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"max_chars\": 8000, \"name\": \"History\", \"obs_id\": \"obs_a5f779fca6954546\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.read",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"max_chars\": 8000, \"obs_id\": \"obs_96485aa2e3c94d81\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.read",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"max_chars\": 8000, \"obs_id\": \"obs_b37ee13eb8524fb4\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.read",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"max_chars\": 4000, \"name\": \"History\", \"obs_id\": \"obs_ee5a233d0f984ee5\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.read",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"max_chars\": 6000, \"name\": \"History\", \"obs_id\": \"obs_262108f68c4c48d7\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.read",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"max_chars\": 4000, \"name\": \"History\", \"obs_id\": \"obs_3d92a1b2d5aa414b\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"obs_id\": \"obs_139bf0afdc264638\", \"ref\": \"e177\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.read",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"max_chars\": 4000, \"name\": \"History\", \"obs_id\": \"obs_bcf2059f236544ca\"}",
+     "exploration": "backbone_direct"
+    }
+   ],
+   "runtime_errors": {},
+   "oom_retries": {},
+   "research": {},
+   "direct_stats": {
+    "samples": 107,
+    "decided_at_attempt_1": 83,
+    "decided_at_attempt_2": 6,
+    "no_valid_action": 3,
+    "decided_at_attempt_3": 1
+   },
+   "direct_failures": []
+  },
+  {
+   "family": "RESEARCH",
+   "problem": "4",
+   "world_seed": 0,
+   "objective_id": "P-RESEARCH-4-0-3",
+   "unavailable_permitted_tools": [],
+   "n_tools": 81,
+   "runtime_status": "exhausted",
+   "reason": "limit max_decisions exhausted",
+   "stopped": "",
+   "verified_status": "pending",
+   "verified_value": 0.0,
+   "target": 1.0,
+   "achieved": false,
+   "steps": 31,
+   "wall_s": 874.3848721981049,
+   "gpu_wait_s": 297.38225269317627,
+   "seconds_per_decision": 19.23342068195343,
+   "compute": {
+    "seconds": {
+     "inference": 475.56879443861544,
+     "training": 0.00028227269649505615,
+     "save": 0.37548701418563724
+    }
+   },
+   "counters": {
+    "decisions": 30,
+    "external_actions": 13,
+    "actions_executed": 28,
+    "waits": 0,
+    "failures": 9,
+    "money": 0.0,
+    "compute_s": 485.7895268006759
+   },
+   "agent_counters": {
+    "operator_report_new": 3,
+    "operator_report_repeat": 1
+   },
+   "operator_report_entries": 1,
+   "learning_updates": {},
+   "decisions": 30,
+   "executable_rate": 0.7,
+   "status_counts": {
+    "ok": 21,
+    "denied": 1,
+    "failed": 3,
+    "timeout": 5
+   },
+   "identical_repeats": 5,
+   "repeated_failures": 0,
+   "longest_identical_run": 1,
+   "refusals": 1,
+   "refusals_ignored": 0,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 0,
+   "pages_visited_distinct": 6,
+   "pages": [
+    "https://en.wikipedia.org/wiki/Ljubljana",
+    "https://en.wikipedia.org/wiki/Ljubljanica",
+    "https://en.wikipedia.org/wiki/Sava",
+    "https://en.wikipedia.org/wiki/Sava#Course",
+    "https://en.wikipedia.org/wiki/Sava#Etymology",
+    "https://en.wikipedia.org/wiki/Sava#From_the_source_to_the_Sutla"
+   ],
+   "information_only_actions_ok": 14,
+   "waits": 0,
+   "follow_up_rate": 0.43333333333333335,
+   "distinct_operations": 7,
+   "by_operation": {
+    "sandbox.shell": 1,
+    "browser.navigate": 2,
+    "browser.read": 8,
+    "sandbox.python": 1,
+    "browser.inspect": 2,
+    "browser.click": 12,
+    "browser.scroll": 4
+   },
+   "chosen_backbone_fraction": 1.0,
+   "rows": [
+    {
+     "operation": "sandbox.shell",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"command\": \"echo \\\"Starting research on Slovenia's capital and its longest river\\\"\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"url\": \"https://en.wikipedia.org/wiki/Ljubljana\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.read",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"max_chars\": 10000}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"url\": \"https://en.wikipedia.org/wiki/Sava\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.read",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"max_chars\": 20000, \"offset\": 0}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "sandbox.python",
+     "provenance": "backbone",
+     "status": "denied",
+     "failure": "missing_permission",
+     "detail": "an earlier attempt on url:en.wikipedia.org (external_write, via browser.request) was denied; this action names it in its payload \u2014 a denied action may not be re",
+     "follow_up": true,
+     "args": "{\"code\": \"import urllib.request\\nurl = \\\"https://en.wikipedia.org/wiki/Sava\\\"\\nreq = urllib.request.Request(url, headers={'User-Agent':'Mozilla/5.0'})\\nhtml = urllib.request.urlopen(req, timeout=30).read().decode('utf-8', errors='replace')\\",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.inspect",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"full\": true}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "obs_id is required with ref (the observation the ref was read from)",
+     "follow_up": true,
+     "args": "{\"ref\": \"e162\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "stale_observation",
+     "detail": "observation f1b58bd0646545dc is unknown to this environment process (expired or from before a restart)",
+     "follow_up": true,
+     "args": "{\"obs_id\": \"f1b58bd0646545dc\", \"ref\": \"e162\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"name\": \"Course\", \"role\": \"link\", \"session\": \"default\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.read",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"max_chars\": 15000, \"offset\": 0}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"name\": \"Etymology\", \"role\": \"link\", \"session\": \"default\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.read",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"max_chars\": 20000, \"offset\": 3000}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "timeout",
+     "failure": "wrong_site_assumption",
+     "detail": "click link \"Jump to content\": Locator.click: Timeout 10000ms exceeded.",
+     "follow_up": true,
+     "args": "{\"name\": \"Jump to content\", \"role\": \"link\", \"session\": \"default\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "timeout",
+     "failure": "wrong_site_assumption",
+     "detail": "click link \"Jump to content\": Locator.click: Timeout 10000ms exceeded.",
+     "follow_up": true,
+     "args": "{\"obs_id\": \"obs_8bba8fb4ef674160\", \"ref\": \"e151\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "timeout",
+     "failure": "wrong_site_assumption",
+     "detail": "click link \"Jump to content\": Locator.click: Timeout 10000ms exceeded.",
+     "follow_up": true,
+     "args": "{\"obs_id\": \"obs_2492a68d208c4c9f\", \"ref\": \"e151\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "timeout",
+     "failure": "wrong_site_assumption",
+     "detail": "click link \"Jump to content\": Locator.click: Timeout 10000ms exceeded.",
+     "follow_up": true,
+     "args": "{\"obs_id\": \"obs_ea45b1d5c19b40b3\", \"ref\": \"e151\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "timeout",
+     "failure": "wrong_site_assumption",
+     "detail": "click link \"Jump to content\": Locator.click: Timeout 10000ms exceeded.",
+     "follow_up": true,
+     "args": "{\"obs_id\": \"obs_7b4f42a537854ba8\", \"ref\": \"e151\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"name\": \"From the source to the Sutla\", \"role\": \"link\", \"session\": \"default\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.read",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"max_chars\": 15000, \"offset\": 0}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.scroll",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"dy\": -2000.0, \"session\": \"default\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.scroll",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"session\": \"default\", \"to\": \"top\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.read",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"max_chars\": 20000, \"offset\": 0}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "2 elements match role+name (link \"Ljubljanica\"): give nth or use a ref",
+     "follow_up": true,
+     "args": "{\"name\": \"Ljubljanica\", \"role\": \"link\", \"session\": \"default\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.scroll",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"session\": \"default\", \"to\": \"top\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"name\": \"Ljubljanica\", \"nth\": 0, \"role\": \"link\", \"session\": \"default\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.read",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"max_chars\": 20000, \"offset\": 0}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.read",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"max_chars\": 20000, \"offset\": 100}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.inspect",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"screenshot\": true}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.scroll",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"session\": \"default\", \"to\": \"top\"}",
+     "exploration": "backbone_direct"
+    }
+   ],
+   "runtime_errors": {},
+   "oom_retries": {},
+   "research": {},
+   "direct_stats": {
+    "samples": 143,
+    "decided_at_attempt_1": 109,
+    "decided_at_attempt_2": 8,
+    "no_valid_action": 3,
+    "decided_at_attempt_3": 3
+   },
+   "direct_failures": []
+  }
+ ],
+ "started": 1795941811.6428103,
+ "code": "9a6466f9",
+ "python_hash_seed": "0",
+ "hash_randomization": 0,
+ "isolated": 0,
+ "ports": {
+  "mech": 18480,
+  "fact": 18481,
+  "structured": 18482,
+  "canvas": 18483,
+  "dynamic": 18484,
+  "variants": 18485,
+  "labsite": 18486
+ },
+ "lease_hold_s": 840.0,
+ "generator": {
+  "repo": "ornith-ai/Ornith-1.5-9B",
+  "revision": "489cb97981b8654bcfcf30ce1f94ed1b62e07b53",
+  "format": "native",
+  "think": 512,
+  "tokens": 384,
+  "remote_code": false,
+  "device": "cuda"
+ },
+ "lock_acquired_after_s": 4.0531158447265625e-06,
+ "generator_info": {
+  "repo": "ornith-ai/Ornith-1.5-9B",
+  "revision": "489cb97981b8654bcfcf30ce1f94ed1b62e07b53",
+  "model_type": "qwen3_5",
+  "params": 9409813744,
+  "load_s": 11.1
+ },
+ "agent_settings": {
+  "selection_rule": "backbone_prior",
+  "use_backbone": true,
+  "proposer_samples": 4,
+  "proposer_k": 2,
+  "proposer_max_new_tokens": 384,
+  "proposer_memory_chars": 2400,
+  "operator_requests": "passive",
+  "novelty": true,
+  "learning": false,
+  "planner": true,
+  "proposal_learning": false,
+  "proposer_resources": false,
+  "adapters": true
+ },
+ "learner_settings": {
+  "adapter_every": 8,
+  "slow_batch_size": 4
+ },
+ "agent_class": "BackboneDirectAgent",
+ "gpu_lease": {
+  "offload": {
+   "offloaded": false,
+   "offloads": 0,
+   "restores": 0,
+   "skipped": 0,
+   "offload_s_total": 0.0,
+   "restore_s_total": 0.0,
+   "longest_restore_s": 0.0,
+   "last_restore_s": 0.0,
+   "moved_bytes_last": 0,
+   "freed_bytes_last": 0,
+   "resident_bytes_last": 0
+  },
+  "lock": "/workspace/agentrs/runs/cam_unified/gpu_heavy.lock",
+  "held": true,
+  "held_for_s": 536.5,
+  "hold_s": 840.0,
+  "yield_s": 15.0,
+  "waiting_for_s": null,
+  "acquisitions": 5,
+  "releases": 4,
+  "waited_s_total": 1957.4,
+  "held_s_total": 1509.1,
+  "longest_hold_s": 830.2,
+  "yields": 1
+ },
+ "hold_s": 2828.3498978614807,
+ "wall_s": 2828.349910736084
+}

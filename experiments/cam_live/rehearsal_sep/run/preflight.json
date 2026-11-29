@@ -1,0 +1,90 @@
+{
+ "live": {
+  "accepted_risks": [],
+  "blocked": true,
+  "missing": [
+   {
+    "detail": "the authorization service holds this task in mode 'staging', not live",
+    "item": "operator authorization record",
+    "kind": "authorization"
+   },
+   {
+    "detail": "this is not a live environment (name 'computer', provenance 'staging', live=False, simulated_time=False); its answers do not count towards live readiness",
+    "item": "computer environment",
+    "kind": "integration"
+   },
+   {
+    "detail": "capabilities.provenance = 'staging': a component of the environment is not live, whatever the environment's own label says",
+    "item": "environment component",
+    "kind": "integration"
+   },
+   {
+    "detail": "blocked: no owned publishing destination is configured",
+    "item": "publish.draft",
+    "kind": "integration"
+   },
+   {
+    "detail": "blocked: no owned publishing destination is configured",
+    "item": "publish.preview",
+    "kind": "integration"
+   },
+   {
+    "detail": "blocked: no owned publishing destination is configured",
+    "item": "publish.submit",
+    "kind": "integration"
+   },
+   {
+    "detail": "blocked: no owned publishing destination is configured",
+    "item": "publish.update",
+    "kind": "integration"
+   },
+   {
+    "detail": "blocked: no owned publishing destination is configured",
+    "item": "publish.status",
+    "kind": "integration"
+   },
+   {
+    "detail": "blocked: no owned publishing destination is configured",
+    "item": "publish.get_analytics",
+    "kind": "integration"
+   },
+   {
+    "detail": "the Discord executor answered from 'staging', not from the live platform",
+    "item": "discord.get_identity",
+    "kind": "discord"
+   },
+   {
+    "detail": "the Discord executor answered from 'staging', not from the live platform",
+    "item": "discord.get_permissions",
+    "kind": "discord"
+   },
+   {
+    "detail": "'discord:staging' is not a live evidence source",
+    "item": "evidence source",
+    "kind": "verification"
+   },
+   {
+    "detail": "the task file is in mode 'staging'; a live run needs mode: live",
+    "item": "mode",
+    "kind": "task"
+   },
+   {
+    "detail": "the instance manifest reports workspace_is_volume=False; state root is under /workspace. State on this machine is lost on recycle/destroy: checkpoints and logs must be synced off-box (git, object storage) to be durable.",
+    "item": "persistent_storage",
+    "kind": "system"
+   }
+  ],
+  "ready": false
+ },
+ "mode": "staging",
+ "note": "live readiness is established only from live services and operator records; nothing reported by a staging, diagnostic or simulated component counts towards it",
+ "objective_id": "discord-100-planning-staging",
+ "staging": {
+  "missing": [],
+  "ready": true
+ },
+ "task": "/workspace/camlive/runs/cam_live/rehearsal_sep/run/task.yaml",
+ "warnings": [
+  "no CAP_NET_ADMIN: per-destination network filtering cannot be enforced by the kernel here; destinations are enforced by the authorization layer only. A VM is recommended for live operation."
+ ]
+}

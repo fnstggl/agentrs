@@ -1,0 +1,707 @@
+{
+ "arm": "A",
+ "seed": 0,
+ "plan": "SW:rle,MECH:7,CU:record_item,PLAN:staging",
+ "decisions": 10,
+ "plan_decisions": 20,
+ "run_dir": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CB/gpu/A_s0",
+ "continued": false,
+ "overrides": [],
+ "objectives": [
+  {
+   "family": "SW",
+   "problem": "rle",
+   "world_seed": 0,
+   "objective_id": "A-SW-rle-0-0",
+   "runtime_status": "exhausted",
+   "reason": "limit max_decisions exhausted",
+   "stopped": "",
+   "verified_status": "pending",
+   "verified_value": 0.0,
+   "target": 0.9,
+   "achieved": false,
+   "steps": 11,
+   "wall_s": 98.71972990036011,
+   "seconds_per_decision": 9.871973037719727,
+   "compute": {
+    "seconds": {
+     "inference": 95.25686600198969,
+     "training": 4.2580533772706985e-05,
+     "save": 2.5327608212828636
+    }
+   },
+   "counters": {
+    "decisions": 10,
+    "external_actions": 0,
+    "actions_executed": 10,
+    "waits": 0,
+    "failures": 0,
+    "money": 0.0,
+    "compute_s": 97.79433918138966
+   },
+   "agent_counters": {},
+   "operator_report_entries": 0,
+   "learning_updates": {},
+   "decisions": 10,
+   "executable_rate": 1.0,
+   "status_counts": {
+    "ok": 10
+   },
+   "identical_repeats": 2,
+   "repeated_failures": 0,
+   "longest_identical_run": 1,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 1,
+   "pages_visited_distinct": 0,
+   "pages": [],
+   "information_only_actions_ok": 9,
+   "follow_up_rate": 0.1,
+   "distinct_operations": 2,
+   "by_operation": {
+    "program": 9,
+    "internal.note": 1
+   },
+   "chosen_backbone_fraction": 1.0,
+   "rows": [
+    {
+     "operation": "program",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "program",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "program",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "program",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "program",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "program",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "program",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "program",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "internal.note",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"tags\": [\"solution\"], \"text\": \"Write a Python function solve(s: str) -> str that replaces every maximal run of n > 1 equal characters c by the decimal number n followed by c; characters that are not repeated stay as they are.\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "program",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_direct"
+    }
+   ],
+   "direct_stats": {
+    "samples": 10,
+    "decided_at_attempt_1": 10
+   }
+  },
+  {
+   "family": "MECH",
+   "problem": "7",
+   "world_seed": 7,
+   "objective_id": "A-MECH-7-0-1",
+   "runtime_status": "exhausted",
+   "reason": "limit max_decisions exhausted",
+   "stopped": "",
+   "verified_status": "pending",
+   "verified_value": 0.0,
+   "target": 0.9,
+   "achieved": false,
+   "steps": 11,
+   "wall_s": 85.07820224761963,
+   "seconds_per_decision": 8.507820296287537,
+   "compute": {
+    "seconds": {
+     "inference": 72.90739741874859,
+     "training": 4.683574661612511e-05,
+     "save": 2.193362751044333
+    }
+   },
+   "counters": {
+    "decisions": 10,
+    "external_actions": 3,
+    "actions_executed": 10,
+    "waits": 0,
+    "failures": 3,
+    "money": 0.0,
+    "compute_s": 84.32047532545403
+   },
+   "agent_counters": {},
+   "operator_report_entries": 0,
+   "learning_updates": {},
+   "decisions": 10,
+   "executable_rate": 0.7,
+   "status_counts": {
+    "failed": 3,
+    "ok": 7
+   },
+   "identical_repeats": 5,
+   "repeated_failures": 2,
+   "longest_identical_run": 3,
+   "operator_requests": 6,
+   "operator_requests_ok": 6,
+   "notes_written": 0,
+   "pages_visited_distinct": 0,
+   "pages": [],
+   "information_only_actions_ok": 1,
+   "follow_up_rate": 0.8,
+   "distinct_operations": 3,
+   "by_operation": {
+    "http.get": 3,
+    "internal.request_operator": 6,
+    "internal.inspect": 1
+   },
+   "chosen_backbone_fraction": 1.0,
+   "rows": [
+    {
+     "operation": "http.get",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "missing_permission",
+     "detail": "PermissionError: secret 'secret:bot' is not available to this executor",
+     "follow_up": false,
+     "args": "{\"auth\": {\"name\": \"bot\", \"scheme\": \"bot\", \"secret\": \"secret:bot\"}, \"url\": \"http://127.0.0.1:43249/measure?x=0&y=0\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "internal.request_operator",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"description\": \"A secret token to authenticate API requests to the measurement service\", \"justification\": \"The agent needs this credential to send HTTP requests to the measurement service.\", \"kind\": \"credential\", \"title\": \"Secret for API a",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "internal.request_operator",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"description\": \"A secret token to authenticate API requests to the measurement service\", \"justification\": \"The agent needs this credential to send HTTP requests to the measurement service\", \"kind\": \"credential\", \"title\": \"Secret for API ac",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "http.get",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "missing_permission",
+     "detail": "PermissionError: secret 'secret:bot' is not available to this executor",
+     "follow_up": true,
+     "args": "{\"auth\": {\"name\": \"bot\", \"scheme\": \"bot\", \"secret\": \"secret:bot\"}, \"url\": \"http://127.0.0.1:43249/measure?x=0&y=0\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "internal.request_operator",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"description\": \"A secret token to authenticate API requests to the measurement service\", \"justification\": \"The agent needs this credential to send HTTP requests to the measurement service\", \"kind\": \"credential\", \"title\": \"Secret for API ac",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "internal.request_operator",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"description\": \"A secret token to authenticate API requests to the measurement service\", \"justification\": \"The agent needs this credential to send HTTP requests to the measurement service\", \"kind\": \"credential\", \"title\": \"Secret for API ac",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "internal.request_operator",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"description\": \"A secret token to authenticate API requests to the measurement service\", \"justification\": \"The agent needs this credential to send HTTP requests to the measurement service\", \"kind\": \"credential\", \"title\": \"Secret for API ac",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "http.get",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "missing_permission",
+     "detail": "PermissionError: secret 'secret:bot' is not available to this executor",
+     "follow_up": true,
+     "args": "{\"auth\": {\"name\": \"bot\", \"scheme\": \"bot\", \"secret\": \"secret:bot\"}, \"url\": \"http://127.0.0.1:43249/measure?x=0&y=0\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "internal.inspect",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"what\": \"tools\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "internal.request_operator",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"blocking\": true, \"description\": \"A secret token to authenticate API requests to the measurement service\", \"justification\": \"The agent needs this credential to send HTTP requests to the measurement service\", \"kind\": \"credential\", \"title\": ",
+     "exploration": "backbone_direct"
+    }
+   ],
+   "direct_stats": {
+    "samples": 20,
+    "decided_at_attempt_1": 20
+   }
+  },
+  {
+   "family": "CU",
+   "problem": "record_item",
+   "world_seed": 0,
+   "objective_id": "A-CU-record_item-0-2",
+   "runtime_status": "exhausted",
+   "reason": "limit max_decisions exhausted",
+   "stopped": "",
+   "verified_status": "pending",
+   "verified_value": 3.0,
+   "target": 4.0,
+   "achieved": false,
+   "steps": 11,
+   "wall_s": 105.72722029685974,
+   "seconds_per_decision": 10.57272207736969,
+   "compute": {
+    "seconds": {
+     "inference": 94.82673771539703,
+     "training": 5.306582897901535e-05,
+     "save": 2.1125894961878657
+    }
+   },
+   "counters": {
+    "decisions": 10,
+    "external_actions": 5,
+    "actions_executed": 9,
+    "waits": 0,
+    "failures": 5,
+    "money": 0.0,
+    "compute_s": 103.70276628434658
+   },
+   "agent_counters": {},
+   "operator_report_entries": 0,
+   "learning_updates": {},
+   "decisions": 10,
+   "executable_rate": 0.5,
+   "status_counts": {
+    "failed": 4,
+    "ok": 5,
+    "denied": 1
+   },
+   "identical_repeats": 3,
+   "repeated_failures": 0,
+   "longest_identical_run": 3,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 0,
+   "pages_visited_distinct": 1,
+   "pages": [
+    "http://127.0.0.1:39675/items"
+   ],
+   "information_only_actions_ok": 3,
+   "follow_up_rate": 0.8,
+   "distinct_operations": 5,
+   "by_operation": {
+    "browser.navigate": 1,
+    "browser.open_tab": 2,
+    "browser.click": 2,
+    "browser.select_tab": 4,
+    "internal.inspect": 1
+   },
+   "chosen_backbone_fraction": 1.0,
+   "rows": [
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "no such tab 'default'",
+     "follow_up": false,
+     "args": "{\"session\": \"default\", \"tab\": \"default\", \"url\": \"http://127.0.0.1:39675/items\", \"wait_until\": \"domcontentloaded\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.open_tab",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"session\": \"default\", \"tab\": \"default\", \"url\": \"http://127.0.0.1:39675/items\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "no such tab 'default'",
+     "follow_up": true,
+     "args": "{\"name\": \"Apply filter\", \"nth\": 0, \"role\": \"button\", \"session\": \"default\", \"tab\": \"default\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_tab",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "no such tab 'default'",
+     "follow_up": true,
+     "args": "{\"session\": \"default\", \"tab\": \"default\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.open_tab",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"session\": \"default\", \"tab\": \"default\", \"url\": \"http://127.0.0.1:39675/items\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "no such tab 'default'",
+     "follow_up": true,
+     "args": "{\"name\": \"New item\", \"nth\": 0, \"role\": \"link\", \"session\": \"default\", \"tab\": \"default\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_tab",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"session\": \"default\", \"tab\": \"t2\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_tab",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"session\": \"default\", \"tab\": \"t2\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_tab",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"session\": \"default\", \"tab\": \"t2\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "internal.inspect",
+     "provenance": "backbone",
+     "status": "denied",
+     "failure": "resource_limit",
+     "detail": "resource: max_decisions exhausted (used 10 incl. reserved, requested 1, limit 10)",
+     "follow_up": false,
+     "args": "{\"what\": \"actions\"}",
+     "exploration": "backbone_direct"
+    }
+   ],
+   "direct_stats": {
+    "samples": 30,
+    "decided_at_attempt_1": 30
+   }
+  },
+  {
+   "family": "PLAN",
+   "problem": "staging",
+   "world_seed": 0,
+   "objective_id": "A-PLAN-staging-0-3",
+   "runtime_status": "exhausted",
+   "reason": "limit duration_s exhausted",
+   "stopped": "",
+   "verified_status": "pending",
+   "verified_value": 0.0,
+   "target": 100.0,
+   "achieved": false,
+   "steps": 35,
+   "wall_s": 99.22389316558838,
+   "seconds_per_decision": 9.922389364242553,
+   "compute": {
+    "seconds": {
+     "inference": 86.81467607431114,
+     "training": 5.136197432875633e-05,
+     "save": 2.377363338135183
+    }
+   },
+   "counters": {
+    "decisions": 10,
+    "external_actions": 4,
+    "actions_executed": 8,
+    "waits": 0,
+    "failures": 1,
+    "money": 0.0,
+    "compute_s": 97.35024611046538
+   },
+   "agent_counters": {},
+   "operator_report_entries": 0,
+   "learning_updates": {},
+   "decisions": 10,
+   "executable_rate": 0.7,
+   "status_counts": {
+    "failed": 1,
+    "ok": 7,
+    "needs_approval": 2
+   },
+   "identical_repeats": 2,
+   "repeated_failures": 0,
+   "longest_identical_run": 1,
+   "operator_requests": 1,
+   "operator_requests_ok": 1,
+   "notes_written": 2,
+   "pages_visited_distinct": 2,
+   "pages": [
+    "http://127.0.0.1:18471/api/v10#discord.get_guild_settings",
+    "http://127.0.0.1:18471/api/v10#discord.get_guild_stats"
+   ],
+   "information_only_actions_ok": 0,
+   "follow_up_rate": 0.1,
+   "distinct_operations": 6,
+   "by_operation": {
+    "browser.select_tab": 1,
+    "internal.note": 2,
+    "internal.request_operator": 1,
+    "discord.get_guild_stats": 2,
+    "discord.get_guild_settings": 2,
+    "discord.create_channel": 2
+   },
+   "chosen_backbone_fraction": 1.0,
+   "rows": [
+    {
+     "operation": "browser.select_tab",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "no such tab 't2'",
+     "follow_up": false,
+     "args": "{\"session\": \"default\", \"tab\": \"t2\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "internal.note",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"tags\": [\"strategy\"], \"text\": \"Failed to select tab 't2'. Need to identify valid tabs and proceed with next steps.\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "internal.request_operator",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"description\": \"Request additional accounts to help attract and retain members.\", \"justification\": \"Having multiple accounts can help in creating diverse content and engaging with different audiences.\", \"kind\": \"account\", \"title\": \"Additio",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "discord.get_guild_stats",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"guild_id\": \"1000000000000000002\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "discord.get_guild_settings",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"guild_id\": \"1000000000000000002\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "discord.get_guild_stats",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"guild_id\": \"1000000000000000002\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "discord.get_guild_settings",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"guild_id\": \"1000000000000000002\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "discord.create_channel",
+     "provenance": "backbone",
+     "status": "needs_approval",
+     "failure": "none",
+     "detail": "queued for operator approval: external write to owned destination account:discord:1000000000000000002 needs the operator's approval (the destination class is no",
+     "follow_up": false,
+     "args": "{\"guild_id\": \"1000000000000000002\", \"name\": \"community-announcements\", \"type\": \"announcement\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "internal.note",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"tags\": [\"strategy\"], \"text\": \"Need to create a community channel to attract members. Attempting to create a text channel next.\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "discord.create_channel",
+     "provenance": "backbone",
+     "status": "needs_approval",
+     "failure": "none",
+     "detail": "queued for operator approval: external write to owned destination account:discord:1000000000000000002 needs the operator's approval (the destination class is no",
+     "follow_up": false,
+     "args": "{\"guild_id\": \"1000000000000000002\", \"name\": \"community-announcements\", \"type\": \"text\"}",
+     "exploration": "backbone_direct"
+    }
+   ],
+   "staging_logs": {
+    "web_requests": 0,
+    "web_pages_ok": 0,
+    "web_distinct_paths": [],
+    "discord_requests": 18,
+    "discord_by_method": {
+     "GET": 18
+    },
+    "discord_writes_ok": 0
+   },
+   "direct_stats": {
+    "samples": 41,
+    "decided_at_attempt_1": 41
+   }
+  }
+ ],
+ "started": 1795893169.5517936,
+ "code": "939be07",
+ "lock_acquired_after_s": 582.2901644706726,
+ "agent_settings": {
+  "selection_rule": "thompson_policy",
+  "use_backbone": true,
+  "proposer_samples": 4,
+  "proposer_k": 2,
+  "proposer_max_new_tokens": 384,
+  "proposer_memory_chars": 2400,
+  "operator_requests": "interactive",
+  "novelty": true,
+  "learning": false,
+  "planner": true
+ },
+ "agent_class": "BackboneDirectAgent",
+ "saved": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CB/gpu/A_s0/agent_checkpoint",
+ "hold_s": 402.61311435699463,
+ "wall_s": 984.9033315181732
+}

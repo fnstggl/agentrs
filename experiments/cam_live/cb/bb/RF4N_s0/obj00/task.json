@@ -1,0 +1,66 @@
+{
+ "learner_view": {
+  "data_permissions": {
+   "collect_feedback_with_consent": false,
+   "member_list": false,
+   "store_aggregate_metrics": true,
+   "store_member_identifiers": false,
+   "store_message_content": false,
+   "train_on_message_content": false
+  },
+  "family": "research/readonly",
+  "interfaces": [
+   "structured_browser",
+   "code",
+   "internal"
+  ],
+  "limits": {
+   "compute_s": 3600.0,
+   "duration_s": 3600.0,
+   "max_decisions": 30,
+   "max_external_actions": 60,
+   "money": 0.01
+  },
+  "measurement": {},
+  "mode": "live",
+  "objective": "Find out from public websites the latest released version of the Python package httpx and the date of that release, and write the version, the date and the address of the web page you took them from into a file answer.txt in your workspace.",
+  "objective_id": "research-readonly-1",
+  "origin": "operator",
+  "resources": {
+   "authorized_destinations": [
+    "https://*",
+    "http://*"
+   ],
+   "authorized_tools": [
+    "browser.*",
+    "sandbox.*",
+    "internal.*",
+    "wait"
+   ],
+   "currency": "USD",
+   "publishing": {
+    "authorized": false
+   },
+   "read": [
+    "https://*",
+    "http://*"
+   ]
+  },
+  "secondary_metrics": [
+   "secondary.time_elapsed_s"
+  ],
+  "stop_conditions": [
+   "verified_success"
+  ],
+  "success": {
+   "metric": "research.grounded_answer",
+   "target": 1
+  }
+ },
+ "task_sha256": "3b10ac5114408292fbdd5987e3b80dc6cf50bce6ec514b495c03fbeaf52b2fba",
+ "withheld_from_learner": [
+  "success (except metric and target)",
+  "measurement",
+  "resources: credential names, test accounts, operator authorization record, evidence settings"
+ ]
+}

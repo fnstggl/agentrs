@@ -1,0 +1,425 @@
+ssssss.....................................................FF........... [ 23%]
+.............Fs...FFFF..........EEEEE.......................ssF......... [ 47%]
+....F................................................................... [ 71%]
+.....................................................s.................. [ 95%]
+..............                                                           [100%]
+==================================== ERRORS ====================================
+_____________ ERROR at setup of test_token_is_required_everywhere ______________
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-974/test_token_is_required_everywh0')
+
+    @pytest.fixture
+    def dash(tmp_path):
+        lab = make_lab(str(tmp_path / "run"), lab_cfg=LabConfig(seed=5, target=10000, horizon_s=60 * DAY, budget=2000.0),
+                       agent_kw={"only_ops": ["lab.act", "lab.unlock", "wait"], "wait_seconds": DAY},
+                       policy=ApprovalPolicy(("lab.unlock",)))
+        for _ in range(400):
+            lab.rt.step()
+            if lab.rt.approvals and len(RunReader(lab.run_dir).records(RunFiles.LEARNING)) >= 2:
+                break
+>       assert lab.rt.status == RUNNING and lab.rt.approvals
+E       AssertionError: assert ('running' == 'running'
+E         
+E           running and {})
+E        +  where {} = <cam_live.runtime.loop.LiveRuntime object at 0x7f0c41bd2d20>.approvals
+E        +    where <cam_live.runtime.loop.LiveRuntime object at 0x7f0c41bd2d20> = namespace(rt=<cam_live.runtime.loop.LiveRuntime object at 0x7f0c41bd2d20>, agent=<rt_lab_agent.LabAgent object at 0x7f...: 'LabVerifier'}, data_permissions={}, stop_conditions=[], secondary_metrics=[], mode='diagnostic', origin='operator')).rt
+
+cam_live/tests/runtime/test_rt_dashboard.py:31: AssertionError
+______________ ERROR at setup of test_read_endpoints_show_the_run ______________
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-974/test_read_endpoints_show_the_r0')
+
+    @pytest.fixture
+    def dash(tmp_path):
+        lab = make_lab(str(tmp_path / "run"), lab_cfg=LabConfig(seed=5, target=10000, horizon_s=60 * DAY, budget=2000.0),
+                       agent_kw={"only_ops": ["lab.act", "lab.unlock", "wait"], "wait_seconds": DAY},
+                       policy=ApprovalPolicy(("lab.unlock",)))
+        for _ in range(400):
+            lab.rt.step()
+            if lab.rt.approvals and len(RunReader(lab.run_dir).records(RunFiles.LEARNING)) >= 2:
+                break
+>       assert lab.rt.status == RUNNING and lab.rt.approvals
+E       AssertionError: assert ('running' == 'running'
+E         
+E           running and {})
+E        +  where {} = <cam_live.runtime.loop.LiveRuntime object at 0x7f0c3867a570>.approvals
+E        +    where <cam_live.runtime.loop.LiveRuntime object at 0x7f0c3867a570> = namespace(rt=<cam_live.runtime.loop.LiveRuntime object at 0x7f0c3867a570>, agent=<rt_lab_agent.LabAgent object at 0x7f...: 'LabVerifier'}, data_permissions={}, stop_conditions=[], secondary_metrics=[], mode='diagnostic', origin='operator')).rt
+
+cam_live/tests/runtime/test_rt_dashboard.py:31: AssertionError
+___ ERROR at setup of test_controls_pause_resume_approve_reject_export_stop ____
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-974/test_controls_pause_resume_app0')
+
+    @pytest.fixture
+    def dash(tmp_path):
+        lab = make_lab(str(tmp_path / "run"), lab_cfg=LabConfig(seed=5, target=10000, horizon_s=60 * DAY, budget=2000.0),
+                       agent_kw={"only_ops": ["lab.act", "lab.unlock", "wait"], "wait_seconds": DAY},
+                       policy=ApprovalPolicy(("lab.unlock",)))
+        for _ in range(400):
+            lab.rt.step()
+            if lab.rt.approvals and len(RunReader(lab.run_dir).records(RunFiles.LEARNING)) >= 2:
+                break
+>       assert lab.rt.status == RUNNING and lab.rt.approvals
+E       AssertionError: assert ('running' == 'running'
+E         
+E           running and {})
+E        +  where {} = <cam_live.runtime.loop.LiveRuntime object at 0x7f0c41c63e30>.approvals
+E        +    where <cam_live.runtime.loop.LiveRuntime object at 0x7f0c41c63e30> = namespace(rt=<cam_live.runtime.loop.LiveRuntime object at 0x7f0c41c63e30>, agent=<rt_lab_agent.LabAgent object at 0x7f...: 'LabVerifier'}, data_permissions={}, stop_conditions=[], secondary_metrics=[], mode='diagnostic', origin='operator')).rt
+
+cam_live/tests/runtime/test_rt_dashboard.py:31: AssertionError
+___ ERROR at setup of test_reject_and_assign_objective_through_the_dashboard ___
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-974/test_reject_and_assign_objecti0')
+
+    @pytest.fixture
+    def dash(tmp_path):
+        lab = make_lab(str(tmp_path / "run"), lab_cfg=LabConfig(seed=5, target=10000, horizon_s=60 * DAY, budget=2000.0),
+                       agent_kw={"only_ops": ["lab.act", "lab.unlock", "wait"], "wait_seconds": DAY},
+                       policy=ApprovalPolicy(("lab.unlock",)))
+        for _ in range(400):
+            lab.rt.step()
+            if lab.rt.approvals and len(RunReader(lab.run_dir).records(RunFiles.LEARNING)) >= 2:
+                break
+>       assert lab.rt.status == RUNNING and lab.rt.approvals
+E       AssertionError: assert ('running' == 'running'
+E         
+E           running and {})
+E        +  where {} = <cam_live.runtime.loop.LiveRuntime object at 0x7f0c3868dc70>.approvals
+E        +    where <cam_live.runtime.loop.LiveRuntime object at 0x7f0c3868dc70> = namespace(rt=<cam_live.runtime.loop.LiveRuntime object at 0x7f0c3868dc70>, agent=<rt_lab_agent.LabAgent object at 0x7f...: 'LabVerifier'}, data_permissions={}, stop_conditions=[], secondary_metrics=[], mode='diagnostic', origin='operator')).rt
+
+cam_live/tests/runtime/test_rt_dashboard.py:31: AssertionError
+___ ERROR at setup of test_page_is_self_contained_and_has_no_strategy_input ____
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-974/test_page_is_self_contained_an0')
+
+    @pytest.fixture
+    def dash(tmp_path):
+        lab = make_lab(str(tmp_path / "run"), lab_cfg=LabConfig(seed=5, target=10000, horizon_s=60 * DAY, budget=2000.0),
+                       agent_kw={"only_ops": ["lab.act", "lab.unlock", "wait"], "wait_seconds": DAY},
+                       policy=ApprovalPolicy(("lab.unlock",)))
+        for _ in range(400):
+            lab.rt.step()
+            if lab.rt.approvals and len(RunReader(lab.run_dir).records(RunFiles.LEARNING)) >= 2:
+                break
+>       assert lab.rt.status == RUNNING and lab.rt.approvals
+E       AssertionError: assert ('running' == 'running'
+E         
+E           running and {})
+E        +  where {} = <cam_live.runtime.loop.LiveRuntime object at 0x7f0c38802240>.approvals
+E        +    where <cam_live.runtime.loop.LiveRuntime object at 0x7f0c38802240> = namespace(rt=<cam_live.runtime.loop.LiveRuntime object at 0x7f0c38802240>, agent=<rt_lab_agent.LabAgent object at 0x7f...: 'LabVerifier'}, data_permissions={}, stop_conditions=[], secondary_metrics=[], mode='diagnostic', origin='operator')).rt
+
+cam_live/tests/runtime/test_rt_dashboard.py:31: AssertionError
+=================================== FAILURES ===================================
+_ test_an_approved_action_refused_at_re_authorization_is_not_reported_as_rejected _
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-974/test_an_approved_action_refuse0')
+
+    def test_an_approved_action_refused_at_re_authorization_is_not_reported_as_rejected(tmp_path):
+        from cam_live.contracts import AuthorizationDecision, AuthVerdict, FailureClass
+        from cam_live.diagnostics.world import LabConfig
+        from cam_live.runtime.logs import RunReader
+        from cam_live.runtime.loop import RuntimeConfig
+        from rt_helpers import ApprovalPolicy, make_lab
+    
+        class ReservingPolicy(ApprovalPolicy):
+            """Approved at the service by the operator's own tool; the identical re-authorization is then refused by a
+            limit (as when the approval's own grant reserved the last unit of the budget)."""
+            def authorize(self, action, task, context=None):
+                for e in self.queue.values():
+                    if e["action_hash"] == action.content_hash() and e["status"] == "approved":
+                        return AuthorizationDecision(AuthVerdict.DENY, e["action_hash"],
+                                                     ["resource: max_external_actions exhausted (used 2 incl. reserved, "
+                                                      "requested 1, limit 2)"], policy_ids=["L-EXTERNAL-ACTIONS"])
+                return super().authorize(action, task, context)
+        policy = ReservingPolicy(("lab.unlock",))
+        lab = make_lab(str(tmp_path / "run"), lab_cfg=LabConfig(seed=3, target=10000), policy=policy,
+                       agent_kw={"only_ops": ["lab.unlock", "lab.probe"]}, rt_cfg=RuntimeConfig(fsync=False))
+        for _ in range(40):
+            lab.rt.step()
+            if policy.queue:
+                break
+        (aid,) = list(policy.queue)
+        lab.agent.only_ops = {"lab.probe"}
+        policy.queue[aid]["status"] = "approved"                  # the operator approved it at the service
+        for _ in range(10):
+            lab.rt.step()
+        r = RunReader(lab.run_dir)
+        res = [e["data"] for e in r.records(RunFiles.EVENTS, types=["action_result"]) if e["data"].get("approval_id") == aid
+               and e["data"]["kind"] != "queued"]
+>       assert res, "the approval was reported"
+E       AssertionError: the approval was reported
+E       assert []
+
+cam_live/tests/runtime/test_int3b_round2.py:408: AssertionError
+_ test_the_operators_approval_grant_is_used_so_the_budget_is_not_reserved_twice _
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-974/test_the_operators_approval_gr0')
+
+    def test_the_operators_approval_grant_is_used_so_the_budget_is_not_reserved_twice(tmp_path):
+        """G2I-15 (cause): `cam-live approve` resolves at the service, whose approval grant reserves the action's budget;
+        the runtime then asked the service again, and that second reservation hit the limit (run B, p08). The grant of
+        the approval now reaches the runtime with the operator's signed notice and the approved action executes."""
+        from cam_live.contracts import AuthorizationDecision, AuthVerdict
+        from cam_live.diagnostics.world import LabConfig
+        from cam_live.runtime.control import OperatorControl
+        from cam_live.runtime.logs import RunReader
+        from cam_live.runtime.loop import RuntimeConfig
+        from rt_helpers import ApprovalPolicy, make_lab
+    
+        class ReservingPolicy(ApprovalPolicy):
+            def resolve_approval(self, approval_id, approve, by, note=""):
+                out = super().resolve_approval(approval_id, approve, by, note)
+                if approve and out.verdict == AuthVerdict.ALLOW:
+                    self.queue[approval_id]["reserved"] = True
+                    out.grant = "grant-of-the-approval"
+                return out
+    
+            def authorize(self, action, task, context=None):
+                for e in self.queue.values():
+                    if e["action_hash"] == action.content_hash() and e.get("reserved"):
+                        return AuthorizationDecision(AuthVerdict.DENY, e["action_hash"],
+                                                     ["resource: max_external_actions exhausted (used 2 incl. reserved, "
+                                                      "requested 1, limit 2)"], policy_ids=["L-EXTERNAL-ACTIONS"])
+                return super().authorize(action, task, context)
+    
+            def check_grant(self, action, decision):
+                return decision.grant in ("diag", "grant-of-the-approval")
+        policy = ReservingPolicy(("lab.unlock",))
+        lab = make_lab(str(tmp_path / "run"), lab_cfg=LabConfig(seed=3, target=10000), policy=policy,
+                       agent_kw={"only_ops": ["lab.unlock", "lab.probe"]}, rt_cfg=RuntimeConfig(fsync=False))
+        for _ in range(40):
+            lab.rt.step()
+            if policy.queue:
+                break
+        (aid,) = list(policy.queue)
+        lab.agent.only_ops = {"lab.probe"}
+        OperatorControl(lab.run_dir, policy=policy).approve(aid, "ok")       # what `cam-live approve` does
+        for _ in range(6):
+            lab.rt.step()
+        r = RunReader(lab.run_dir)
+        res = [e["data"] for e in r.records(RunFiles.EVENTS, types=["action_result"]) if e["data"].get("approval_id") == aid
+               and e["data"]["kind"] != "queued"]
+>       assert [d["kind"] for d in res] == ["execute"], res                  # a5ab772: refused (reserved twice)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: []
+E       assert [] == ['execute']
+E         
+E         Right contains one more item: 'execute'
+E         Use -v to get more diff
+
+cam_live/tests/runtime/test_int3b_round2.py:459: AssertionError
+_ test_an_approval_resolved_when_the_objective_ends_is_reported_not_left_approved _
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-974/test_an_approval_resolved_when0')
+
+    def test_an_approval_resolved_when_the_objective_ends_is_reported_not_left_approved(tmp_path):
+        """INT3B (measured in the real-configuration staging validation run 2): an approval the operator approved after
+        the objective's compute limit was used up stayed 'approved' for ever — never executed (correct) and never
+        reported to the learner. Now it is reported once as not executed when the objective ends."""
+        from rt_helpers import ApprovalPolicy
+    
+        def edit(task):
+            task.limits.max_decisions = 4
+    
+        policy = ApprovalPolicy(("lab.unlock",))
+        lab = make_lab(str(tmp_path / "run"), lab_cfg=LabConfig(seed=3, target=10000), task_edit=edit, policy=policy,
+                       agent_kw={"only_ops": ["lab.unlock", "lab.probe"]},
+                       rt_cfg=RuntimeConfig(fsync=False, settle_after_finish_s=0.0))
+        rt = lab.rt
+        for _ in range(40):
+            rt.step()
+            if policy.queue:
+                break
+        (aid,) = list(policy.queue)
+        lab.agent.only_ops = {"lab.probe"}
+        for _ in range(40):                                   # the decision budget is used up, the approval pending
+            if rt.counters["decisions"] >= 4:
+                break
+            rt.step()
+        assert rt.counters["decisions"] == 4 and rt.status == "running"
+        policy.resolve_approval(aid, True, "operator")        # approved at the service once nothing may run any more
+        for _ in range(40):
+            rt.step()
+            if rt.status != "running":
+                break
+        assert rt.status == EXHAUSTED
+        st = RunReader(lab.run_dir).state()
+>       assert st["approvals"][aid]["status"] == "reported"   # before INT3B: left 'approved' for ever
+               ^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'apr_1'
+
+cam_live/tests/runtime/test_int3b_settle.py:219: KeyError
+__________ test_approval_required_action_queues_and_is_not_reproposed __________
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-974/test_approval_required_action_0')
+
+    def test_approval_required_action_queues_and_is_not_reproposed(tmp_path):
+>       lab, aid, action_id = _queue_one_approval(tmp_path)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+cam_live/tests/runtime/test_rt_control.py:30: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-974/test_approval_required_action_0')
+wait_ok = True
+
+    def _queue_one_approval(tmp_path, wait_ok=True):
+        lab = make_lab(str(tmp_path / "run"), lab_cfg=LabConfig(seed=3, target=10000),
+                       agent_kw={"only_ops": ["lab.unlock", "lab.probe"]}, policy=ApprovalPolicy(("lab.unlock",)))
+        for _ in range(200):
+            lab.rt.step()
+            if lab.rt.approvals:
+                break
+>       assert len(lab.rt.approvals) == 1
+E       AssertionError: assert 0 == 1
+E        +  where 0 = len({})
+E        +    where {} = <cam_live.runtime.loop.LiveRuntime object at 0x7f0c41c4d970>.approvals
+E        +      where <cam_live.runtime.loop.LiveRuntime object at 0x7f0c41c4d970> = namespace(rt=<cam_live.runtime.loop.LiveRuntime object at 0x7f0c41c4d970>, agent=<rt_lab_agent.LabAgent object at 0x7f...: 'LabVerifier'}, data_permissions={}, stop_conditions=[], secondary_metrics=[], mode='diagnostic', origin='operator')).rt
+
+cam_live/tests/runtime/test_rt_control.py:24: AssertionError
+__________________ test_approved_action_executes_exactly_once __________________
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-974/test_approved_action_executes_0')
+
+    def test_approved_action_executes_exactly_once(tmp_path):
+>       lab, aid, action_id = _queue_one_approval(tmp_path)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+cam_live/tests/runtime/test_rt_control.py:53: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-974/test_approved_action_executes_0')
+wait_ok = True
+
+    def _queue_one_approval(tmp_path, wait_ok=True):
+        lab = make_lab(str(tmp_path / "run"), lab_cfg=LabConfig(seed=3, target=10000),
+                       agent_kw={"only_ops": ["lab.unlock", "lab.probe"]}, policy=ApprovalPolicy(("lab.unlock",)))
+        for _ in range(200):
+            lab.rt.step()
+            if lab.rt.approvals:
+                break
+>       assert len(lab.rt.approvals) == 1
+E       AssertionError: assert 0 == 1
+E        +  where 0 = len({})
+E        +    where {} = <cam_live.runtime.loop.LiveRuntime object at 0x7f0c387e1370>.approvals
+E        +      where <cam_live.runtime.loop.LiveRuntime object at 0x7f0c387e1370> = namespace(rt=<cam_live.runtime.loop.LiveRuntime object at 0x7f0c387e1370>, agent=<rt_lab_agent.LabAgent object at 0x7f...: 'LabVerifier'}, data_permissions={}, stop_conditions=[], secondary_metrics=[], mode='diagnostic', origin='operator')).rt
+
+cam_live/tests/runtime/test_rt_control.py:24: AssertionError
+_______________ test_rejected_action_is_reported_once_as_denied ________________
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-974/test_rejected_action_is_report0')
+
+    def test_rejected_action_is_reported_once_as_denied(tmp_path):
+>       lab, aid, action_id = _queue_one_approval(tmp_path)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+cam_live/tests/runtime/test_rt_control.py:71: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-974/test_rejected_action_is_report0')
+wait_ok = True
+
+    def _queue_one_approval(tmp_path, wait_ok=True):
+        lab = make_lab(str(tmp_path / "run"), lab_cfg=LabConfig(seed=3, target=10000),
+                       agent_kw={"only_ops": ["lab.unlock", "lab.probe"]}, policy=ApprovalPolicy(("lab.unlock",)))
+        for _ in range(200):
+            lab.rt.step()
+            if lab.rt.approvals:
+                break
+>       assert len(lab.rt.approvals) == 1
+E       AssertionError: assert 0 == 1
+E        +  where 0 = len({})
+E        +    where {} = <cam_live.runtime.loop.LiveRuntime object at 0x7f0c387ef7a0>.approvals
+E        +      where <cam_live.runtime.loop.LiveRuntime object at 0x7f0c387ef7a0> = namespace(rt=<cam_live.runtime.loop.LiveRuntime object at 0x7f0c387ef7a0>, agent=<rt_lab_agent.LabAgent object at 0x7f...: 'LabVerifier'}, data_permissions={}, stop_conditions=[], secondary_metrics=[], mode='diagnostic', origin='operator')).rt
+
+cam_live/tests/runtime/test_rt_control.py:24: AssertionError
+_____ test_approval_resolved_at_the_authorization_service_by_the_operator ______
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-974/test_approval_resolved_at_the_0')
+
+    def test_approval_resolved_at_the_authorization_service_by_the_operator(tmp_path):
+>       lab, aid, action_id = _queue_one_approval(tmp_path)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+cam_live/tests/runtime/test_rt_control.py:88: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-974/test_approval_resolved_at_the_0')
+wait_ok = True
+
+    def _queue_one_approval(tmp_path, wait_ok=True):
+        lab = make_lab(str(tmp_path / "run"), lab_cfg=LabConfig(seed=3, target=10000),
+                       agent_kw={"only_ops": ["lab.unlock", "lab.probe"]}, policy=ApprovalPolicy(("lab.unlock",)))
+        for _ in range(200):
+            lab.rt.step()
+            if lab.rt.approvals:
+                break
+>       assert len(lab.rt.approvals) == 1
+E       AssertionError: assert 0 == 1
+E        +  where 0 = len({})
+E        +    where {} = <cam_live.runtime.loop.LiveRuntime object at 0x7f0c3864dc40>.approvals
+E        +      where <cam_live.runtime.loop.LiveRuntime object at 0x7f0c3864dc40> = namespace(rt=<cam_live.runtime.loop.LiveRuntime object at 0x7f0c3864dc40>, agent=<rt_lab_agent.LabAgent object at 0x7f...: 'LabVerifier'}, data_permissions={}, stop_conditions=[], secondary_metrics=[], mode='diagnostic', origin='operator')).rt
+
+cam_live/tests/runtime/test_rt_control.py:24: AssertionError
+______ test_D4_actions_approved_together_are_rechecked_against_the_limits ______
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-974/test_D4_actions_approved_toget0')
+
+    def test_D4_actions_approved_together_are_rechecked_against_the_limits(tmp_path):
+        pol = EveryActNeedsApproval()
+        rt, agent, env, _ = runtime(tmp_path, agent=None, policy=pol,
+                                    task=small_task(max_external_actions=2, money=4.0, max_decisions=50))
+        agent.args_of = lambda n: {"i": n}                     # six different actions
+        for _ in range(30):
+            rt.step()
+            if len(rt.approvals) >= 6:
+                break
+>       assert len(rt.approvals) == 6
+E       assert 0 == 6
+E        +  where 0 = len({})
+E        +    where {} = <cam_live.runtime.loop.LiveRuntime object at 0x7f0c0fbea240>.approvals
+
+cam_live/tests/runtime/test_rt_fix_runtime.py:54: AssertionError
+_______ test_D7_state_json_holds_no_exception_text_or_approval_arguments _______
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-974/test_D7_state_json_holds_no_ex0')
+
+    def test_D7_state_json_holds_no_exception_text_or_approval_arguments(tmp_path):
+        pol = EveryActNeedsApproval()
+        clock = SimClock()
+        env = OneToolEnv(clock)
+        rt, agent, env, _ = runtime(tmp_path, env=env, policy=pol, clock=clock, task=small_task(max_decisions=4))
+        agent.args_of = lambda n: {"note": "open with token=argSECRET0a1b2c3d4e5f6789"} if n == 0 else {"i": n}
+        pol.needs = {"x.act"}
+        rt.step()                                            # queued with the secret in its arguments
+        pol.needs = set()
+    
+        def boom(res):
+            raise RuntimeError("HTTP 401 with Authorization: Bearer excSECRET9f8e7d6c5b4a3210")
+        env.edit = boom
+        rt.run(max_iterations=10)
+        blob = open(os.path.join(rt.run_dir, RunFiles.STATE)).read() + open(os.path.join(rt.run_dir, "wal.jsonl")).read()
+        assert "argSECRET0a1b2c3d4e5f6789" not in blob and "excSECRET9f8e7d6c5b4a3210" not in blob
+        # ... but the runtime can still execute exactly the approved action: the raw decision is sealed, not lost
+>       aid = next(iter(rt.approvals))
+              ^^^^^^^^^^^^^^^^^^^^^^^^
+E       StopIteration
+
+cam_live/tests/runtime/test_rt_fix_runtime.py:154: StopIteration
+=========================== short test summary info ============================
+FAILED cam_live/tests/runtime/test_int3b_round2.py::test_an_approved_action_refused_at_re_authorization_is_not_reported_as_rejected
+FAILED cam_live/tests/runtime/test_int3b_round2.py::test_the_operators_approval_grant_is_used_so_the_budget_is_not_reserved_twice
+FAILED cam_live/tests/runtime/test_int3b_settle.py::test_an_approval_resolved_when_the_objective_ends_is_reported_not_left_approved
+FAILED cam_live/tests/runtime/test_rt_control.py::test_approval_required_action_queues_and_is_not_reproposed
+FAILED cam_live/tests/runtime/test_rt_control.py::test_approved_action_executes_exactly_once
+FAILED cam_live/tests/runtime/test_rt_control.py::test_rejected_action_is_reported_once_as_denied
+FAILED cam_live/tests/runtime/test_rt_control.py::test_approval_resolved_at_the_authorization_service_by_the_operator
+FAILED cam_live/tests/runtime/test_rt_fix_runtime.py::test_D4_actions_approved_together_are_rechecked_against_the_limits
+FAILED cam_live/tests/runtime/test_rt_fix_runtime.py::test_D7_state_json_holds_no_exception_text_or_approval_arguments
+ERROR cam_live/tests/runtime/test_rt_dashboard.py::test_token_is_required_everywhere
+ERROR cam_live/tests/runtime/test_rt_dashboard.py::test_read_endpoints_show_the_run
+ERROR cam_live/tests/runtime/test_rt_dashboard.py::test_controls_pause_resume_approve_reject_export_stop
+ERROR cam_live/tests/runtime/test_rt_dashboard.py::test_reject_and_assign_objective_through_the_dashboard
+ERROR cam_live/tests/runtime/test_rt_dashboard.py::test_page_is_self_contained_and_has_no_strategy_input
+9 failed, 278 passed, 10 skipped, 5 errors in 204.94s (0:03:24)
+EXIT 1

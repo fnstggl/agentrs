@@ -1,0 +1,233 @@
+{
+ "arch_signature": {
+  "backbone": {
+   "bridge": {
+    "dim": 128,
+    "layer_ids": [
+     0,
+     7,
+     14,
+     21,
+     28,
+     35
+    ],
+    "tokens": 8
+   },
+   "d_sem": 7680,
+   "dtype": "bfloat16",
+   "hidden": 2560,
+   "lora": {
+    "alpha": 32.0,
+    "layers": "all",
+    "modules": 72,
+    "rank": 32,
+    "targets": [
+     "q_proj",
+     "v_proj"
+    ]
+   },
+   "max_prompt_tokens": 6144,
+   "max_text_tokens": 384,
+   "n_layers": 36,
+   "name": "Qwen/Qwen3-4B",
+   "pretrained": true,
+   "revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+   "tap_layer_ids": [
+    17,
+    26,
+    35
+   ],
+   "vocab": 151936
+  },
+  "backbone_config": {
+   "bridge_tokens": 8,
+   "dtype": "bfloat16",
+   "lora_alpha": 32.0,
+   "lora_layers": "all",
+   "lora_rank": 32,
+   "lora_targets": [
+    "q_proj",
+    "v_proj"
+   ],
+   "max_text_tokens": 384,
+   "name": "Qwen/Qwen3-4B",
+   "revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+   "tap_layers": [
+    0.5,
+    0.75,
+    1.0
+   ],
+   "tiny_d": 64,
+   "tiny_layers": 2,
+   "tiny_vocab": 512
+  },
+  "contract_version": "1.1.0",
+  "core": {
+   "d_ff": 1024,
+   "d_model": 768,
+   "dropout": 0.0,
+   "max_context": 256,
+   "max_values": 4,
+   "n_features": 128,
+   "n_heads": 12,
+   "n_layers": 6,
+   "n_slots": 8
+  },
+  "d_sem": 7680,
+  "encoding_version": 2,
+  "heads": {
+   "credit_cocoa": {
+    "group": "heads",
+    "params": 925696,
+    "type": "HindsightModel"
+   },
+   "credit_rudder": {
+    "group": "heads",
+    "params": 559361,
+    "type": "ReturnDecomposer"
+   },
+   "predict_downstream": {
+    "group": "heads",
+    "params": 84195,
+    "type": "DownstreamValueEstimator"
+   },
+   "predict_evaluator": {
+    "group": "heads",
+    "params": 783192,
+    "type": "GoalEvaluator"
+   },
+   "predict_policy": {
+    "group": "heads",
+    "params": 702339,
+    "type": "CandidatePolicy"
+   },
+   "predict_transition": {
+    "group": "heads",
+    "params": 1977600,
+    "type": "LatentTransition"
+   },
+   "predict_world": {
+    "group": "heads",
+    "params": 1022954,
+    "type": "WorldHeads"
+   },
+   "reward": {
+    "group": "reward",
+    "params": 949121,
+    "type": "IntrinsicReward"
+   }
+  },
+  "max_arguments": 16,
+  "nn": {
+   "bridge_dim": 128,
+   "bridge_heads": 4,
+   "bridge_layers": 6,
+   "embed_batch_tokens": 1024,
+   "embed_grad_batch_tokens": 16384,
+   "fast_change_h": 12.0,
+   "fast_forgetting": 0.999,
+   "fast_noise": 0.5,
+   "fast_noise_mode": "nig",
+   "fast_prior_var": 1.0,
+   "feature_ff": 0,
+   "gate_bias": -2.0,
+   "gen_batch": 16,
+   "max_prompt_tokens": 6144,
+   "sem_rank": 384,
+   "state_every": 2,
+   "trunk_ff": 0,
+   "unit_buckets": 0,
+   "value_buckets": 0,
+   "value_dim": 0
+  },
+  "scale": "50m"
+ },
+ "auth_config_hash": "sha256:b3a1cf1fdcbe9e00cb0d03fa4daa25dd62d263206fad6f5d38998c8b8b43002f",
+ "checkpoint_id": "ckpt_latest.new",
+ "created_at": 1795849643.3261364,
+ "files": {
+  "aux.pt": {
+   "bytes": 313132558,
+   "sha256": "c5a439bf8e8a7837f32602158990ee6697954fac98451c9dc9b0da1652210e20"
+  },
+  "fast_state.pt": {
+   "bytes": 1593311,
+   "sha256": "0f7f18de52108ba479bbeeaacb3f4614acbdc1f84b8dbe70d984dcdb80ef52e7"
+  },
+  "lifetime.pt": {
+   "bytes": 1833,
+   "sha256": "a5b0e568e03d6739defb017034874db97a9a04e6e1a1cbbe3f051c84df288d0b"
+  },
+  "optim/experiential.pt": {
+   "bytes": 407743067,
+   "sha256": "54e0c2af780ba7288f66419b9facf9bf59eb2e2fd07563ea6ea40893b8545e69"
+  },
+  "optim/heads.pt": {
+   "bytes": 42249741,
+   "sha256": "abdae607935fc1c9ba41c17ee7fbfb6db5edfa375c6b57a395b8bdaf7944c3e3"
+  },
+  "optim/reward_meta.pt": {
+   "bytes": 7605980,
+   "sha256": "28853743ee6e7c7518e16d94a30c6518fc2c877f1e59005b8f70b1616038a07a"
+  },
+  "optim/semantic_adapters.pt": {
+   "bytes": 133859511,
+   "sha256": "cb1f51014ef167b15ba9b8cb1026464b52bc5f31e4b6467fec5c48488b2ffc3c"
+  },
+  "rng.pt": {
+   "bytes": 26521,
+   "sha256": "033276388f7e38d6dca816923e21af7bfcf9369a20cdf3ec0dbd1c708fd120b1"
+  },
+  "state.json": {
+   "bytes": 108463,
+   "sha256": "caaee0abefa469549d58b4a22acd8168f58e6d71a48e14b539c3ff23f1a8ca50"
+  },
+  "weights/buffers.safetensors": {
+   "bytes": 2365490,
+   "sha256": "dca704b5365ce7ca80b06d2da55e44acd368440b05461a09a2eb84d673052b76"
+  },
+  "weights/experiential.safetensors": {
+   "bytes": 203828508,
+   "sha256": "f9c076a31efd2bea3fbe6b20aa9469f38a7256873808a52708bd2580b8270996"
+  },
+  "weights/heads.safetensors": {
+   "bytes": 24236412,
+   "sha256": "35147fc3f109c88f0e9c4e21e1c7f4ca8d1bd5ba9c9a23fcb1cd6aae53379c53"
+  },
+  "weights/reward.safetensors": {
+   "bytes": 3797948,
+   "sha256": "3d9f2d6a7cbdf5ca33f2e54b9502cc3e1a9dbb6bcb93f7480b6c937ac51ee769"
+  },
+  "weights/semantic_adapters.safetensors": {
+   "bytes": 66876008,
+   "sha256": "ef9fefa36361522edcbd492533c1e03061a31cf9d5227ddd846e0470b566658a"
+  }
+ },
+ "format": 1,
+ "group_hashes": {
+  "buffers": "8418944b785a00ca4339becf6d93d515f5c36299541d0ff6daa106f5daa06bc6",
+  "experiential": "aa7b4daaa8b8787deceb4bd32cd2dd31fd94d43aebc68761ae08397425291e6d",
+  "heads": "475039497efa317e6b2643b99b8d45be92468be202898441b939355221a47253",
+  "reward": "2379dd5fd63be4391961bbbbee7bfdb62a993d2114976c3953f9643d94709326",
+  "semantic_adapters": "c1b9777b2970ee39d2fb6ff5328b72e739fb0364843a39c00aa22c9a504321fe"
+ },
+ "model_version": "m37.11",
+ "n_params": {
+  "buffers": 583590,
+  "experiential": 50953765,
+  "heads": 6055337,
+  "reward": 949121,
+  "semantic_adapters": 16713856
+ },
+ "notes": "agent decisions=42",
+ "optimizers": [
+  "experiential",
+  "heads",
+  "reward_meta",
+  "semantic_adapters"
+ ],
+ "parent": "",
+ "reward_version": "rpsi1-s1.0-ad235c3cc05c9061",
+ "rollback_of": "",
+ "seq": 1
+}

@@ -1,0 +1,260 @@
+{
+ "arch_signature": {
+  "backbone": {
+   "bridge": {
+    "dim": 128,
+    "layer_ids": [
+     0,
+     6,
+     12,
+     19,
+     25,
+     31
+    ],
+    "tokens": 8
+   },
+   "d_sem": 12288,
+   "dtype": "bfloat16",
+   "hidden": 4096,
+   "layer_types": {
+    "full_attention": 8,
+    "linear_attention": 24
+   },
+   "loader": "qwen3_5",
+   "lora": {
+    "alpha": 32.0,
+    "layers": "all",
+    "modules": 40,
+    "rank": 32,
+    "targets": [
+     "q_proj",
+     "v_proj"
+    ]
+   },
+   "lora_targets_linear": [
+    "in_proj_qkv"
+   ],
+   "max_prompt_tokens": 16384,
+   "max_text_tokens": 384,
+   "n_layers": 32,
+   "name": "ornith-ai/Ornith-1.5-9B",
+   "pretrained": true,
+   "revision": "489cb97981b8654bcfcf30ce1f94ed1b62e07b53",
+   "tap_layer_ids": [
+    15,
+    23,
+    31
+   ],
+   "tap_layer_types": [
+    "full_attention",
+    "full_attention",
+    "full_attention"
+   ],
+   "vocab": 248320
+  },
+  "backbone_config": {
+   "bridge_tokens": 8,
+   "dtype": "bfloat16",
+   "loader": "qwen3_5",
+   "lora_alpha": 32.0,
+   "lora_layers": "all",
+   "lora_rank": 32,
+   "lora_targets": [
+    "q_proj",
+    "v_proj"
+   ],
+   "lora_targets_linear": [
+    "in_proj_qkv"
+   ],
+   "max_text_tokens": 384,
+   "name": "ornith-ai/Ornith-1.5-9B",
+   "revision": "489cb97981b8654bcfcf30ce1f94ed1b62e07b53",
+   "tap_layers": [
+    0.5,
+    0.75,
+    1.0
+   ],
+   "tiny_d": 64,
+   "tiny_layers": 2,
+   "tiny_vocab": 512
+  },
+  "contract_version": "1.1.0",
+  "core": {
+   "d_ff": 1024,
+   "d_model": 768,
+   "dropout": 0.0,
+   "max_context": 256,
+   "max_values": 4,
+   "n_features": 128,
+   "n_heads": 12,
+   "n_layers": 6,
+   "n_slots": 8
+  },
+  "d_sem": 12288,
+  "encoding_version": 2,
+  "heads": {
+   "credit_cocoa": {
+    "group": "heads",
+    "params": 925696,
+    "type": "HindsightModel"
+   },
+   "credit_rudder": {
+    "group": "heads",
+    "params": 559361,
+    "type": "ReturnDecomposer"
+   },
+   "predict_consequence": {
+    "group": "heads",
+    "params": 286975,
+    "type": "ConsequenceHead"
+   },
+   "predict_content": {
+    "group": "heads",
+    "params": 284448,
+    "type": "ContentHead"
+   },
+   "predict_downstream": {
+    "group": "heads",
+    "params": 84195,
+    "type": "DownstreamValueEstimator"
+   },
+   "predict_evaluator": {
+    "group": "heads",
+    "params": 783192,
+    "type": "GoalEvaluator"
+   },
+   "predict_policy": {
+    "group": "heads",
+    "params": 702339,
+    "type": "CandidatePolicy"
+   },
+   "predict_transition": {
+    "group": "heads",
+    "params": 1977600,
+    "type": "LatentTransition"
+   },
+   "predict_world": {
+    "group": "heads",
+    "params": 1022954,
+    "type": "WorldHeads"
+   },
+   "reward": {
+    "group": "reward",
+    "params": 949121,
+    "type": "IntrinsicReward"
+   }
+  },
+  "max_arguments": 16,
+  "nn": {
+   "bridge_dim": 128,
+   "bridge_heads": 4,
+   "bridge_layers": 6,
+   "embed_batch_tokens": 1024,
+   "embed_grad_batch_tokens": 16384,
+   "fast_change_h": 12.0,
+   "fast_forgetting": 0.999,
+   "fast_noise": 0.5,
+   "fast_noise_mode": "nig",
+   "fast_prior_var": 1.0,
+   "feature_ff": 0,
+   "gate_bias": -2.0,
+   "gen_batch": 16,
+   "max_prompt_tokens": 16384,
+   "sem_rank": 384,
+   "state_every": 2,
+   "trunk_ff": 0,
+   "unit_buckets": 0,
+   "value_buckets": 0,
+   "value_dim": 0
+  },
+  "scale": "50m"
+ },
+ "auth_config_hash": "sha256:2259c6f3ef6f6f8ce749d18aca3b6937d6c5c315614cff8305ccaafc0feeb476",
+ "checkpoint_id": "ckpt_orn_cq2o",
+ "created_at": 1795957901.66412,
+ "files": {
+  "aux.pt": {
+   "bytes": 238421790,
+   "sha256": "ee2dcf4111f236d345598dfda76faaec0d63078e60bf572afb9581d0abeae3a8"
+  },
+  "fast_state.pt": {
+   "bytes": 1593311,
+   "sha256": "c4ac4892425e8223884b9d7bc9335f9ef0ebfaa23407da800f70fd9b83bf70d7"
+  },
+  "lifetime.pt": {
+   "bytes": 1833,
+   "sha256": "6a7bcc27a67917eba551b2e4956c6e602f8bd0c822b6bd07f7d791852b669a2d"
+  },
+  "optim/experiential.pt": {
+   "bytes": 381789985,
+   "sha256": "88f01829abe51a0ff139e3cb6dc489fc616a6a8568807d501d025e833e26bd8d"
+  },
+  "optim/heads.pt": {
+   "bytes": 32601309,
+   "sha256": "152ee328437005db405eefe49b66f92142acdff80485bb87f0986e3840afea9c"
+  },
+  "optim/reward_meta.pt": {
+   "bytes": 7605980,
+   "sha256": "98aa744e9b97e368b338ce11d089db77fae81b038f2132a41de5c64bdefe5a5f"
+  },
+  "optim/semantic_adapters.pt": {
+   "bytes": 8877,
+   "sha256": "8728be2a867d01f5a490fc680f6aa33d1376ccff3749f92a55449c17973144f0"
+  },
+  "rng.pt": {
+   "bytes": 26457,
+   "sha256": "fa35badb68479fa14c4d9d41fa7bbddda60df0fe8b0ea3c5fb8a95c27974b0fc"
+  },
+  "state.json": {
+   "bytes": 604435,
+   "sha256": "d6fa0eb29bb7af60006809243a86df01bc4e61401a92eadbf1f6e7af35a8f837"
+  },
+  "weights/buffers.safetensors": {
+   "bytes": 2476178,
+   "sha256": "5d8a09eb427f0971d7d6dd8239eb3383979e9a68d7513c8ac82b82738970a6a7"
+  },
+  "weights/experiential.safetensors": {
+   "bytes": 210906516,
+   "sha256": "6da513233c9cfc883411938f69e787e0b16d68e406b2a0fc07437c0721d66ce8"
+  },
+  "weights/heads.safetensors": {
+   "bytes": 26525584,
+   "sha256": "fe4cbe84a18a466f292ee0a588c227be3d400b7bef8b6b95bf7d81b61ff424ee"
+  },
+  "weights/reward.safetensors": {
+   "bytes": 3797948,
+   "sha256": "7143ec5a62130c82e365678c149f7f787d5e9ccb5cd8db485be1ba0ce7eaafdb"
+  },
+  "weights/semantic_adapters.safetensors": {
+   "bytes": 84695488,
+   "sha256": "56c19e5a63316ac016cdb2b3cb20d1545bede2caf8ee6a6b96113d8052019801"
+  }
+ },
+ "format": 1,
+ "group_hashes": {
+  "buffers": "079d8ad01497e4e8da6329a14a15f16890de5c0106473343c6ddd0e4d1189f0b",
+  "experiential": "9091eb43de42c1c8a8751631cccf817737a312193f3108a5c764b7c330caeef9",
+  "heads": "489996faa47739c4ed7b00acd905f06601238155786cd8e3f30c6e407a68e245",
+  "reward": "2ce0fec03a8f6dffb00e9dd3202866226a7b4d012aafbb492edb8c0b150f4db8",
+  "semantic_adapters": "b7c24e17f458e65056e68b6e69c0a9cb4615ffbb3cf6ec9c0d09ee7b7ff4dc20"
+ },
+ "model_version": "m11.0",
+ "n_params": {
+  "buffers": 611240,
+  "experiential": 52723245,
+  "heads": 6626760,
+  "reward": 949121,
+  "semantic_adapters": 21170304
+ },
+ "notes": "EU: experienced checkpoint + the source run's optimizer states (consequence head fresh)",
+ "optimizers": [
+  "experiential",
+  "heads",
+  "reward_meta",
+  "semantic_adapters"
+ ],
+ "parent": "ckpt_orn_cq2",
+ "reward_version": "rpsi1-s1.0-d9ff3c23aa8fcbdd",
+ "rollback_of": "",
+ "seq": 1
+}

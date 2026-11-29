@@ -1,0 +1,458 @@
+{
+ "plan": {
+  "arms": "E",
+  "names": [
+   "E",
+   "Ef"
+  ],
+  "seeds": [
+   0
+  ],
+  "plan": "MECH:7",
+  "jobs": [
+   {
+    "name": "E",
+    "arm": "C",
+    "sets": [],
+    "init_from": "/workspace/camlive/runs/cam_live/ll/full_transfer/train/T_s{seed}/agent_checkpoint",
+    "e_base": "C"
+   },
+   {
+    "name": "Ef",
+    "arm": "C",
+    "sets": [],
+    "fresh_of": "E",
+    "e_base": "C"
+   }
+  ],
+  "decisions": 3,
+  "plan_decisions": 3,
+  "k": 16,
+  "hash_seed": "0",
+  "port_base": 19480,
+  "cpu": false,
+  "extra": [],
+  "started": 1795928983.1204395,
+  "code": "",
+  "runs": [
+   {
+    "name": "E",
+    "seed": 0,
+    "returncode": 0,
+    "out": "/workspace/camlive/runs/cam_live/ll/full_transfer/test/E_s0.json",
+    "log": "/workspace/camlive/runs/cam_live/ll/full_transfer/test/E_s0.log",
+    "wall_s": 470.4,
+    "cmd": [
+     "/workspace/camlive/.venv/bin/python",
+     "-m",
+     "cam_live.eval.competence",
+     "run",
+     "--arm",
+     "C",
+     "--arm-name",
+     "E",
+     "--seed",
+     "0",
+     "--plan",
+     "MECH:7",
+     "--decisions",
+     "3",
+     "--plan-decisions",
+     "3",
+     "--root",
+     "/workspace/camlive/runs/cam_live/ll/full_transfer/test",
+     "--out",
+     "/workspace/camlive/runs/cam_live/ll/full_transfer/test/E_s0.json",
+     "--paired",
+     "--port-base",
+     "19480",
+     "--k",
+     "16",
+     "--init-from",
+     "/workspace/camlive/runs/cam_live/ll/full_transfer/train/T_s0/agent_checkpoint",
+     "--init-mode",
+     "weights"
+    ]
+   },
+   {
+    "name": "Ef",
+    "seed": 0,
+    "returncode": 0,
+    "out": "/workspace/camlive/runs/cam_live/ll/full_transfer/test/Ef_s0.json",
+    "log": "/workspace/camlive/runs/cam_live/ll/full_transfer/test/Ef_s0.log",
+    "wall_s": 488.7,
+    "cmd": [
+     "/workspace/camlive/.venv/bin/python",
+     "-m",
+     "cam_live.eval.competence",
+     "run",
+     "--arm",
+     "C",
+     "--arm-name",
+     "Ef",
+     "--seed",
+     "0",
+     "--plan",
+     "MECH:7",
+     "--decisions",
+     "3",
+     "--plan-decisions",
+     "3",
+     "--root",
+     "/workspace/camlive/runs/cam_live/ll/full_transfer/test",
+     "--out",
+     "/workspace/camlive/runs/cam_live/ll/full_transfer/test/Ef_s0.json",
+     "--paired",
+     "--port-base",
+     "19480",
+     "--k",
+     "16"
+    ]
+   }
+  ]
+ },
+ "pairing": {
+  "seeds": {
+   "0": {
+    "ok": true,
+    "problems": [],
+    "arms": [
+     "E_s0.json",
+     "Ef_s0.json"
+    ]
+   }
+  },
+  "unpaired": []
+ },
+ "summary": {
+  "arms": {
+   "E": {
+    "units": 1,
+    "achieved": 0.0,
+    "verified_value": 0.0,
+    "executable_rate": 0.6666666666666666,
+    "follow_up_rate": 0.0,
+    "identical_repeats": 0.0,
+    "distinct_operations": 3.0,
+    "chosen_backbone_fraction": 1.0,
+    "influence.share_tv": 0.0008714196123590138,
+    "influence.argmax_changed": 0.0,
+    "influence.kl": 2.920196102834538e-06,
+    "influence.experiment_share": 0.0,
+    "prediction.nll_goal": 0.7236510207153325,
+    "prediction.nll_consequence": 2.1849706833489124,
+    "prediction.nll_tool_success": 0.6991914419538497,
+    "prediction.brier_binary": 0.25147875515082857,
+    "prediction.brier_binary_running_frequency": 0.3078703703703704,
+    "seconds_per_decision": 19.932480494181316,
+    "history_gain_new": null,
+    "history_gain_ok": null,
+    "achieved_by_position": {
+     "0": 0.0
+    }
+   },
+   "Ef": {
+    "units": 1,
+    "achieved": 0.0,
+    "verified_value": 0.0,
+    "executable_rate": 0.6666666666666666,
+    "follow_up_rate": 0.0,
+    "identical_repeats": 0.0,
+    "distinct_operations": 2.0,
+    "chosen_backbone_fraction": 0.6666666666666666,
+    "influence.share_tv": 0.00100319311110962,
+    "influence.argmax_changed": 0.0,
+    "influence.kl": 3.82871451423828e-06,
+    "influence.experiment_share": 0.0,
+    "prediction.nll_goal": 0.718738266492235,
+    "prediction.nll_consequence": 2.160214848620924,
+    "prediction.nll_tool_success": 0.6720432929203706,
+    "prediction.brier_binary": 0.23935579230745008,
+    "prediction.brier_binary_running_frequency": 0.3148148148148148,
+    "seconds_per_decision": 19.196536699930828,
+    "history_gain_new": null,
+    "history_gain_ok": null,
+    "achieved_by_position": {
+     "0": 0.0
+    }
+   }
+  },
+  "contrasts": {
+   "E-Ef": {
+    "units": 1,
+    "achieved": {
+     "n": 1,
+     "mean": 0.0,
+     "lo": null,
+     "hi": null,
+     "se": null,
+     "paired": true,
+     "p": null
+    },
+    "verified_value": {
+     "n": 1,
+     "mean": 0.0,
+     "lo": null,
+     "hi": null,
+     "se": null,
+     "paired": true,
+     "p": null
+    },
+    "prediction.nll_goal": {
+     "n": 1,
+     "mean": 0.004912754223097449,
+     "lo": null,
+     "hi": null,
+     "se": null,
+     "paired": true,
+     "p": null
+    },
+    "prediction.nll_consequence": {
+     "n": 1,
+     "mean": 0.02475583472798837,
+     "lo": null,
+     "hi": null,
+     "se": null,
+     "paired": true,
+     "p": null
+    },
+    "influence.share_tv": {
+     "n": 1,
+     "mean": -0.0001317734987506063,
+     "lo": null,
+     "hi": null,
+     "se": null,
+     "paired": true,
+     "p": null
+    },
+    "executable_rate": {
+     "n": 1,
+     "mean": 0.0,
+     "lo": null,
+     "hi": null,
+     "se": null,
+     "paired": true,
+     "p": null
+    }
+   }
+  },
+  "unpaired_seeds": []
+ },
+ "measured": [
+  {
+   "arm": "E",
+   "seed": 0,
+   "init_from": {
+    "mode": "weights",
+    "source": "/workspace/camlive/runs/cam_live/ll/full_transfer/train/T_s0/agent_checkpoint",
+    "checkpoint_id": "agent_checkpoint.new",
+    "signature_notes": [],
+    "weights": {
+     "loaded": 511,
+     "new": [],
+     "dropped": []
+    },
+    "tensors_at_start": {
+     "checked": 511,
+     "differ": [
+      "heads.reward.lifetime.state",
+      "heads.reward.lifetime.steps"
+     ]
+    },
+    "provenance": {
+     "mode": "weights",
+     "path": "/workspace/camlive/runs/cam_live/ll/full_transfer/train/T_s0/agent_checkpoint",
+     "kind": "checkpoint",
+     "checkpoint_id": "agent_checkpoint.new",
+     "identity_sha256": "528edb860b0375fda3b725f17231ed5636171786e8bf878edd9ca6173412e6b8",
+     "source_run": "",
+     "lineage": [],
+     "applied_at": 1795929390.4843342,
+     "signature_notes": [],
+     "tensors": {
+      "loaded": 511,
+      "initialised_fresh": {},
+      "dropped": {}
+     }
+    }
+   },
+   "overrides": [],
+   "agent_settings": {
+    "selection_rule": "calibrated_residual",
+    "use_backbone": true,
+    "proposer_samples": 4,
+    "proposer_k": 2,
+    "proposer_max_new_tokens": 384,
+    "proposer_memory_chars": 2400,
+    "operator_requests": "passive",
+    "novelty": true,
+    "learning": true,
+    "planner": true,
+    "proposal_learning": false,
+    "proposer_resources": false,
+    "adapters": true
+   },
+   "rows": [
+    {
+     "index": 0,
+     "family": "MECH",
+     "problem": "7",
+     "objective_id": "P-MECH-7-0-0",
+     "error": null,
+     "achieved": 0.0,
+     "verified_value": 0.0,
+     "decisions": 3,
+     "executable_rate": 0.6666666666666666,
+     "identical_repeats": 0,
+     "repeated_failures": 0,
+     "follow_up_rate": 0.0,
+     "distinct_operations": 3,
+     "chosen_backbone_fraction": 1.0,
+     "seconds_per_decision": 19.932480494181316,
+     "influence": {
+      "decisions": 3,
+      "with_prior": 3,
+      "share_tv": 0.0008714196123590138,
+      "argmax_changed": 0.0,
+      "alpha": 2.6666666666666665,
+      "kl": 2.920196102834538e-06,
+      "experiment_share": 0.0,
+      "chosen_extras": {}
+     },
+     "history": {},
+     "history_gain_new": null,
+     "history_gain_ok": null,
+     "prediction": {
+      "n": 12,
+      "nll_consequence": 2.1849706833489124,
+      "nll_goal": 0.7236510207153325,
+      "nll_tool_success": 0.6991914419538497,
+      "n_consequence": 6,
+      "n_goal": 3,
+      "n_tool_success": 3,
+      "brier_binary": 0.25147875515082857,
+      "brier_binary_running_frequency": 0.3078703703703704,
+      "n_binary": 3,
+      "by_metric": {
+       "action.succeeded": {
+        "nll": 0.6991914419538497,
+        "n": 3,
+        "brier": 0.25147875515082857,
+        "auc": 0.0
+       },
+       "mech.r2": {
+        "nll": 0.7236510207153325,
+        "n": 3
+       },
+       "observed.exec.modality.code.n": {
+        "nll": 1.612293701441514,
+        "n": 2
+       },
+       "observed.exec.modality.code.expected_cost": {
+        "nll": 2.577166927127939,
+        "n": 2
+       },
+       "observed.exec.modality.code.recovery_s": {
+        "nll": 2.365451421477284,
+        "n": 2
+       }
+      }
+     }
+    }
+   ],
+   "path": "/workspace/camlive/runs/cam_live/ll/full_transfer/test/E_s0.json",
+   "run_dir": "/workspace/camlive/runs/cam_live/ll/full_transfer/test/E_s0"
+  },
+  {
+   "arm": "Ef",
+   "seed": 0,
+   "init_from": null,
+   "overrides": [],
+   "agent_settings": {
+    "selection_rule": "calibrated_residual",
+    "use_backbone": true,
+    "proposer_samples": 4,
+    "proposer_k": 2,
+    "proposer_max_new_tokens": 384,
+    "proposer_memory_chars": 2400,
+    "operator_requests": "passive",
+    "novelty": true,
+    "learning": true,
+    "planner": true,
+    "proposal_learning": false,
+    "proposer_resources": false,
+    "adapters": true
+   },
+   "rows": [
+    {
+     "index": 0,
+     "family": "MECH",
+     "problem": "7",
+     "objective_id": "P-MECH-7-0-0",
+     "error": null,
+     "achieved": 0.0,
+     "verified_value": 0.0,
+     "decisions": 3,
+     "executable_rate": 0.6666666666666666,
+     "identical_repeats": 0,
+     "repeated_failures": 0,
+     "follow_up_rate": 0.0,
+     "distinct_operations": 2,
+     "chosen_backbone_fraction": 0.6666666666666666,
+     "seconds_per_decision": 19.196536699930828,
+     "influence": {
+      "decisions": 3,
+      "with_prior": 3,
+      "share_tv": 0.00100319311110962,
+      "argmax_changed": 0.0,
+      "alpha": 2.6666666666666665,
+      "kl": 3.82871451423828e-06,
+      "experiment_share": 0.0,
+      "chosen_extras": {}
+     },
+     "history": {},
+     "history_gain_new": null,
+     "history_gain_ok": null,
+     "prediction": {
+      "n": 12,
+      "nll_consequence": 2.160214848620924,
+      "nll_goal": 0.718738266492235,
+      "nll_tool_success": 0.6720432929203706,
+      "n_consequence": 6,
+      "n_goal": 3,
+      "n_tool_success": 3,
+      "brier_binary": 0.23935579230745008,
+      "brier_binary_running_frequency": 0.3148148148148148,
+      "n_binary": 3,
+      "by_metric": {
+       "action.succeeded": {
+        "nll": 0.6720432929203706,
+        "n": 3,
+        "brier": 0.23935579230745008,
+        "auc": 0.0
+       },
+       "mech.r2": {
+        "nll": 0.718738266492235,
+        "n": 3
+       },
+       "observed.exec.modality.code.expected_cost": {
+        "nll": 2.55466443463982,
+        "n": 2
+       },
+       "observed.exec.modality.code.recovery_s": {
+        "nll": 2.3266746553017175,
+        "n": 2
+       },
+       "observed.exec.modality.code.n": {
+        "nll": 1.5993054559212347,
+        "n": 2
+       }
+      }
+     }
+    }
+   ],
+   "path": "/workspace/camlive/runs/cam_live/ll/full_transfer/test/Ef_s0.json",
+   "run_dir": "/workspace/camlive/runs/cam_live/ll/full_transfer/test/Ef_s0"
+  }
+ ]
+}

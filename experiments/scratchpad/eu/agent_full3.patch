@@ -1,0 +1,53 @@
+diff --git a/cam_live/src/cam_live/agent.py b/cam_live/src/cam_live/agent.py
+index f25ae011..8e0abc41 100644
+--- a/cam_live/src/cam_live/agent.py
++++ b/cam_live/src/cam_live/agent.py
+@@ -182,6 +182,8 @@ class AgentSettings:
+                                              # observed after its earlier executions in this objective (Beta-Bernoulli
+                                              # per action, prior pooled over all of the agent's own repeats)
+     novelty_strength: float = 2.0            # pseudo-observations of the pooled prior
++    refusal_detail_items: bool = False       # EU (D-EU-3): a refusal's detail (limit, retry-after, ...) becomes an item
++                                             # of the experience, with its numbers in the value channel
+     proposer_evidence_chars: int = 0         # CB2: characters of the OUTCOME EVIDENCE lines of the proposer digest:
+                                              # what the agent itself measured about its executed actions in this
+                                              # objective - per operation and argument setting: executions, how many
+@@ -267,6 +269,29 @@ def action_item(a: ActionSpec, ts: float, result: Optional[ActionResult] = None)
+                           trust=Trust.SELF)
+ 
+ 
++_DETAIL_NUM = re.compile(r"([A-Za-z][A-Za-z_\-]*)?[^A-Za-z0-9.\-]{0,3}(-?\d+(?:\.\d+)?)\s*([A-Za-z%]{1,4}\b)?")
++
++
++def refusal_item(a: ActionSpec, ts: float, result: ActionResult, max_values: int = 8) -> Optional[ExperienceItem]:
++    """EU (D-EU-3): the environment's detail of a refusal / failure that returned no observation of its own, as an
++    item: its text, and every number in it as an exact quantity named by the word before it (``detail.<word>``,
++    unit the short word after it), e.g. "retry in 3278 s" -> detail.in = 3278 s. Generic: no message format, tool or
++    service is known here. None when the result is ok, has observations or carries no detail."""
++    detail = str(result.failure_detail or "").strip()
++    if result.status == ResultStatus.OK or result.observations or not detail:
++        return None
++    qs = []
++    for m in _DETAIL_NUM.finditer(detail):
++        word, num, unit = m.group(1), m.group(2), m.group(3)
++        if len(num.replace("-", "").replace(".", "")) > 9:           # identifiers are not quantities
++            continue
++        qs.append(Quantity(f"detail.{(word or 'value').lower()}", float(num), unit or ""))
++        if len(qs) >= max_values:
++            break
++    return ExperienceItem(kind=ItemKind.FAILURE, text=f"{result.status}/{result.failure_class}: {detail}"[:2000],
++                          ts=float(result.ended or ts), quantities=qs, ref=f"{a.action_id}:detail", trust=Trust.UNTRUSTED)
++
++
+ def outcome_item(q: OutcomeQuery, o: OutcomeObservation, action_id: str, trusted: bool) -> ExperienceItem:
+     cq = canonical_query(q, [action_id])
+     return ExperienceItem(kind=ItemKind.OUTCOME, text=(q.description or cq.metric)[:500], ts=o.observed_at,
+@@ -2585,6 +2610,9 @@ class CamLiveAgent:
+         a = decision.chosen
+         refs = list(decision.diagnostics.get("context_item_refs") or self._window())
+         self._put(action_item(a, decision.ts, result))
++        ri = refusal_item(a, decision.ts, result) if self.settings.refusal_detail_items else None
++        if ri is not None:                                 # EU (D-EU-3): what the environment said about the refusal
++            self._put(ri)
+         self._note_result(a, result, decision.ts)
+         for o in result.observations:
+             self._note_obs(o)

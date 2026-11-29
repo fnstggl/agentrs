@@ -1,0 +1,159 @@
+20:17:36 chain4: rerun under a sandbox-traversable root
+20:17:36 start --arm Bp --plan SW:rle,MECH:7,CU:record_item --decisions 10 --root /workspace/camlive/runs/cam_live/cb/gpu --out /workspace/camlive/runs/cam_live/cb/gpu/Bp.json
+Loading weights:   0%|          | 0/398 [00:00<?, ?it/s]Loading weights: 100%|██████████| 398/398 [00:00<00:00, 4482.27it/s]
+[transformers] `past_key_values`/`cache_params` are deprecated. Use `cache` instead.
+{"objective_id": "Bp-SW-rle-0-0", "achieved": true, "verified_value": 1.0, "decisions": 1, "executable_rate": 1.0, "identical_repeats": 0, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 0, "seconds_per_decision": 15.479294061660767, "error": null}
+/workspace/agentrs/.venv/lib/python3.12/site-packages/triton/knobs.py:504: UserWarning: TRITON_DEFAULT_FP_FUSION is unset: defaulting to FP fusion ENABLED for backward compatibility in Triton 3.9. The default will change to DISABLED in Triton 3.10; set TRITON_DEFAULT_FP_FUSION=1 to keep fusion enabled or =0 to adopt the new default early and silence this warning.
+  warn_once(FP_FUSION_DEFAULT_WARNING)
+{"objective_id": "Bp-MECH-7-0-1", "achieved": false, "verified_value": 0.0, "decisions": 10, "executable_rate": 0.9, "identical_repeats": 0, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 0, "seconds_per_decision": 17.28511338233948, "error": null}
+{"objective_id": "Bp-CU-record_item-0-2", "achieved": false, "verified_value": 3.0, "decisions": 10, "executable_rate": 0.9, "identical_repeats": 3, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 2, "seconds_per_decision": 15.199983215332031, "error": null}
+20:23:34 end rc=0 --arm Bp --plan SW:rle,MECH:7,CU:record_item --decisions 10 --root /workspace/camlive/runs/cam_live/cb/gpu --out /workspace/camlive/runs/cam_live/cb/gpu/Bp.json
+20:23:34 start --arm B --plan SW:rle,MECH:7,CU:record_item --decisions 10 --root /workspace/camlive/runs/cam_live/cb/gpu --out /workspace/camlive/runs/cam_live/cb/gpu/B.json
+Loading weights:   0%|          | 0/398 [00:00<?, ?it/s]Loading weights: 100%|██████████| 398/398 [00:00<00:00, 4840.48it/s]
+{"objective_id": "B-SW-rle-0-0", "achieved": true, "verified_value": 1.0, "decisions": 3, "executable_rate": 1.0, "identical_repeats": 0, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 0, "seconds_per_decision": 13.601759910583496, "error": null}
+/workspace/agentrs/.venv/lib/python3.12/site-packages/triton/knobs.py:504: UserWarning: TRITON_DEFAULT_FP_FUSION is unset: defaulting to FP fusion ENABLED for backward compatibility in Triton 3.9. The default will change to DISABLED in Triton 3.10; set TRITON_DEFAULT_FP_FUSION=1 to keep fusion enabled or =0 to adopt the new default early and silence this warning.
+  warn_once(FP_FUSION_DEFAULT_WARNING)
+{"objective_id": "B-MECH-7-0-1", "achieved": false, "verified_value": 0.0, "decisions": 10, "executable_rate": 0.9, "identical_repeats": 0, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 1, "seconds_per_decision": 14.169409823417663, "error": null}
+{"objective_id": "B-CU-record_item-0-2", "achieved": false, "verified_value": 3.0, "decisions": 10, "executable_rate": 0.7, "identical_repeats": 0, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 1, "seconds_per_decision": 15.647583651542664, "error": null}
+20:29:32 end rc=0 --arm B --plan SW:rle,MECH:7,CU:record_item --decisions 10 --root /workspace/camlive/runs/cam_live/cb/gpu --out /workspace/camlive/runs/cam_live/cb/gpu/B.json
+20:29:32 start --arm A --plan SW:rle,MECH:7,CU:record_item,PLAN:staging --decisions 10 --plan-decisions 20 --root /workspace/camlive/runs/cam_live/cb/gpu --out /workspace/camlive/runs/cam_live/cb/gpu/A.json
+Loading weights:   0%|          | 0/398 [00:00<?, ?it/s]Loading weights: 100%|██████████| 398/398 [00:00<00:00, 5431.02it/s]
+{"objective_id": "A-SW-rle-0-0", "achieved": false, "verified_value": 0.7333333333333333, "decisions": 10, "executable_rate": 1.0, "identical_repeats": 6, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 0, "seconds_per_decision": 6.55226366519928, "error": null}
+{"objective_id": "A-MECH-7-0-1", "achieved": false, "verified_value": 0.0, "decisions": 10, "executable_rate": 0.7, "identical_repeats": 2, "operator_requests": 3, "notes_written": 2, "pages_visited_distinct": 0, "seconds_per_decision": 15.541341018676757, "error": null}
+{"objective_id": "A-CU-record_item-0-2", "achieved": false, "verified_value": 3.0, "decisions": 10, "executable_rate": 0.7, "identical_repeats": 2, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 4, "seconds_per_decision": 12.106575274467469, "error": null}
+{"objective_id": "A-PLAN-staging-0-3", "achieved": false, "verified_value": 0.0, "decisions": 7, "executable_rate": 0.8571428571428571, "identical_repeats": 2, "operator_requests": 5, "notes_written": 1, "pages_visited_distinct": 0, "seconds_per_decision": 8.672968796321324, "error": null}
+20:36:32 end rc=0 --arm A --plan SW:rle,MECH:7,CU:record_item,PLAN:staging --decisions 10 --plan-decisions 20 --root /workspace/camlive/runs/cam_live/cb/gpu --out /workspace/camlive/runs/cam_live/cb/gpu/A.json
+20:36:32 start --arm Bp --plan PLAN:staging --plan-decisions 20 --root /workspace/camlive/runs/cam_live/cb/gpu --out /workspace/camlive/runs/cam_live/cb/gpu/Bp.json --resume
+Loading weights:   0%|          | 0/398 [00:00<?, ?it/s]Loading weights: 100%|██████████| 398/398 [00:00<00:00, 4582.11it/s]
+[transformers] `past_key_values`/`cache_params` are deprecated. Use `cache` instead.
+/workspace/agentrs/.venv/lib/python3.12/site-packages/triton/knobs.py:504: UserWarning: TRITON_DEFAULT_FP_FUSION is unset: defaulting to FP fusion ENABLED for backward compatibility in Triton 3.9. The default will change to DISABLED in Triton 3.10; set TRITON_DEFAULT_FP_FUSION=1 to keep fusion enabled or =0 to adopt the new default early and silence this warning.
+  warn_once(FP_FUSION_DEFAULT_WARNING)
+{"objective_id": "Bp-PLAN-staging-0-3", "achieved": false, "verified_value": 0.0, "decisions": 20, "executable_rate": 0.4, "identical_repeats": 4, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 0, "seconds_per_decision": 22.78054655790329, "error": null}
+20:44:28 end rc=0 --arm Bp --plan PLAN:staging --plan-decisions 20 --root /workspace/camlive/runs/cam_live/cb/gpu --out /workspace/camlive/runs/cam_live/cb/gpu/Bp.json --resume
+20:44:28 start --arm B --plan PLAN:staging --plan-decisions 20 --root /workspace/camlive/runs/cam_live/cb/gpu --out /workspace/camlive/runs/cam_live/cb/gpu/B.json --resume
+Loading weights:   0%|          | 0/398 [00:00<?, ?it/s]Loading weights: 100%|██████████| 398/398 [00:00<00:00, 6378.41it/s]
+/workspace/agentrs/.venv/lib/python3.12/site-packages/triton/knobs.py:504: UserWarning: TRITON_DEFAULT_FP_FUSION is unset: defaulting to FP fusion ENABLED for backward compatibility in Triton 3.9. The default will change to DISABLED in Triton 3.10; set TRITON_DEFAULT_FP_FUSION=1 to keep fusion enabled or =0 to adopt the new default early and silence this warning.
+  warn_once(FP_FUSION_DEFAULT_WARNING)
+{"objective_id": "B-PLAN-staging-0-3", "achieved": false, "verified_value": 0.0, "decisions": 9, "executable_rate": 0.8888888888888888, "identical_repeats": 0, "operator_requests": 3, "notes_written": 0, "pages_visited_distinct": 0, "seconds_per_decision": 21.544396426942612, "error": null}
+20:58:36 end rc=0 --arm B --plan PLAN:staging --plan-decisions 20 --root /workspace/camlive/runs/cam_live/cb/gpu --out /workspace/camlive/runs/cam_live/cb/gpu/B.json --resume
+20:58:36 start --arm B --plan SW:rle,MECH:7,CU:record_item --decisions 10 --root /workspace/camlive/runs/cam_live/cb/gpu --out /workspace/camlive/runs/cam_live/cb/gpu/BC.json --continue-from /workspace/camlive/runs/cam_live/cb/gpu/B_s0
+Loading weights:   0%|          | 0/398 [00:00<?, ?it/s]Loading weights: 100%|██████████| 398/398 [00:00<00:00, 4541.81it/s]
+/workspace/agentrs/.venv/lib/python3.12/site-packages/triton/knobs.py:504: UserWarning: TRITON_DEFAULT_FP_FUSION is unset: defaulting to FP fusion ENABLED for backward compatibility in Triton 3.9. The default will change to DISABLED in Triton 3.10; set TRITON_DEFAULT_FP_FUSION=1 to keep fusion enabled or =0 to adopt the new default early and silence this warning.
+  warn_once(FP_FUSION_DEFAULT_WARNING)
+{"objective_id": "BC-SW-rle-0-0", "achieved": true, "verified_value": 1.0, "decisions": 1, "executable_rate": 1.0, "identical_repeats": 0, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 0, "seconds_per_decision": 62.615843057632446, "error": null}
+{"objective_id": "BC-MECH-7-0-1", "achieved": false, "verified_value": 0.0, "decisions": 10, "executable_rate": 0.8, "identical_repeats": 2, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 0, "seconds_per_decision": 17.33217544555664, "error": null}
+{"objective_id": "BC-CU-record_item-0-2", "achieved": false, "verified_value": 3.0, "decisions": 6, "executable_rate": 0.8333333333333334, "identical_repeats": 0, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 1, "seconds_per_decision": 25.377786874771118, "error": null}
+21:05:25 end rc=0 --arm B --plan SW:rle,MECH:7,CU:record_item --decisions 10 --root /workspace/camlive/runs/cam_live/cb/gpu --out /workspace/camlive/runs/cam_live/cb/gpu/BC.json --continue-from /workspace/camlive/runs/cam_live/cb/gpu/B_s0
+21:05:25 chain done
+21:05:26 sustained run with F1 at 94a4493
+21:05:26 start --arm Bp --plan PLAN:staging --plan-decisions 40 --objective-s 760 --root /workspace/camlive/runs/cam_live/cb/gpu/sustained --out /workspace/camlive/runs/cam_live/cb/gpu/sustained.json
+Loading weights:   0%|          | 0/398 [00:00<?, ?it/s]Loading weights: 100%|██████████| 398/398 [00:00<00:00, 4715.47it/s]
+[transformers] `past_key_values`/`cache_params` are deprecated. Use `cache` instead.
+/workspace/agentrs/.venv/lib/python3.12/site-packages/triton/knobs.py:504: UserWarning: TRITON_DEFAULT_FP_FUSION is unset: defaulting to FP fusion ENABLED for backward compatibility in Triton 3.9. The default will change to DISABLED in Triton 3.10; set TRITON_DEFAULT_FP_FUSION=1 to keep fusion enabled or =0 to adopt the new default early and silence this warning.
+  warn_once(FP_FUSION_DEFAULT_WARNING)
+{"objective_id": "Bp-PLAN-staging-0-0", "achieved": false, "verified_value": 0.0, "decisions": 40, "executable_rate": 0.4, "identical_repeats": 11, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 0, "seconds_per_decision": 16.58685435652733, "error": null}
+21:32:08 end rc=0 --arm Bp --plan PLAN:staging --plan-decisions 40 --objective-s 760 --root /workspace/camlive/runs/cam_live/cb/gpu/sustained --out /workspace/camlive/runs/cam_live/cb/gpu/sustained.json
+21:32:08 chain done
+21:32:08 start --arm B --plan PLAN:staging --plan-decisions 20 --root /workspace/camlive/runs/cam_live/cb/gpu --out /workspace/camlive/runs/cam_live/cb/gpu/BC.json --continue-from /workspace/camlive/runs/cam_live/cb/gpu/B_s0 --resume
+Loading weights:   0%|          | 0/398 [00:00<?, ?it/s]Loading weights: 100%|██████████| 398/398 [00:00<00:00, 4461.35it/s]
+/workspace/agentrs/.venv/lib/python3.12/site-packages/triton/knobs.py:504: UserWarning: TRITON_DEFAULT_FP_FUSION is unset: defaulting to FP fusion ENABLED for backward compatibility in Triton 3.9. The default will change to DISABLED in Triton 3.10; set TRITON_DEFAULT_FP_FUSION=1 to keep fusion enabled or =0 to adopt the new default early and silence this warning.
+  warn_once(FP_FUSION_DEFAULT_WARNING)
+{"objective_id": "BC-PLAN-staging-0-3", "achieved": false, "verified_value": 0.0, "decisions": 4, "executable_rate": 0.5, "identical_repeats": 0, "operator_requests": 1, "notes_written": 0, "pages_visited_distinct": 0, "seconds_per_decision": 26.565139174461365, "error": null}
+21:39:58 end rc=0 --arm B --plan PLAN:staging --plan-decisions 20 --root /workspace/camlive/runs/cam_live/cb/gpu --out /workspace/camlive/runs/cam_live/cb/gpu/BC.json --continue-from /workspace/camlive/runs/cam_live/cb/gpu/B_s0 --resume
+21:39:58 chain done
+21:39:58 chain3 done
+21:41:08 start HEAD(d6d8d9d) seed1 Bp
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CB/snapH/cam_live/src/cam_live/eval/competence.py", line 736, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CB/snapH/cam_live/src/cam_live/eval/competence.py", line 732, in main
+    return int(a.fn(a) or 0)
+               ^^^^^^^
+  File "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CB/snapH/cam_live/src/cam_live/eval/competence.py", line 568, in cmd_run
+    with lock:
+         ^^^^
+  File "/venv/main/lib/python3.12/contextlib.py", line 137, in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+  File "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CB/snapH/cam_live/src/cam_live/nn/gpu.py", line 45, in gpu_lock
+    f = open_lock_file(GPU_LOCK_PATH)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CB/snapH/cam_live/src/cam_live/nn/gpu.py", line 32, in open_lock_file
+    raise GpuUnavailable(f"the shared GPU lock file {path} does not exist; set CAM_LIVE_GPU_LOCK to the "
+cam_live.nn.gpu.GpuUnavailable: the shared GPU lock file /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CB/snapH/runs/gpu_heavy.lock does not exist; set CAM_LIVE_GPU_LOCK to the machine's lock file (on this machine /workspace/agentrs/runs/cam_unified/gpu_heavy.lock) — a private lock would coordinate with no other GPU user
+21:41:10 end HEAD seed1 Bp rc=0
+21:41:10 start HEAD(d6d8d9d) seed1 B
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CB/snapH/cam_live/src/cam_live/eval/competence.py", line 736, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CB/snapH/cam_live/src/cam_live/eval/competence.py", line 732, in main
+    return int(a.fn(a) or 0)
+               ^^^^^^^
+  File "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CB/snapH/cam_live/src/cam_live/eval/competence.py", line 568, in cmd_run
+    with lock:
+         ^^^^
+  File "/venv/main/lib/python3.12/contextlib.py", line 137, in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+  File "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CB/snapH/cam_live/src/cam_live/nn/gpu.py", line 45, in gpu_lock
+    f = open_lock_file(GPU_LOCK_PATH)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CB/snapH/cam_live/src/cam_live/nn/gpu.py", line 32, in open_lock_file
+    raise GpuUnavailable(f"the shared GPU lock file {path} does not exist; set CAM_LIVE_GPU_LOCK to the "
+cam_live.nn.gpu.GpuUnavailable: the shared GPU lock file /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CB/snapH/runs/gpu_heavy.lock does not exist; set CAM_LIVE_GPU_LOCK to the machine's lock file (on this machine /workspace/agentrs/runs/cam_unified/gpu_heavy.lock) — a private lock would coordinate with no other GPU user
+21:41:12 end HEAD seed1 B rc=0
+21:41:12 start HEAD(d6d8d9d) seed1 A
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CB/snapH/cam_live/src/cam_live/eval/competence.py", line 736, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CB/snapH/cam_live/src/cam_live/eval/competence.py", line 732, in main
+    return int(a.fn(a) or 0)
+               ^^^^^^^
+  File "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CB/snapH/cam_live/src/cam_live/eval/competence.py", line 568, in cmd_run
+    with lock:
+         ^^^^
+  File "/venv/main/lib/python3.12/contextlib.py", line 137, in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+  File "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CB/snapH/cam_live/src/cam_live/nn/gpu.py", line 45, in gpu_lock
+    f = open_lock_file(GPU_LOCK_PATH)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CB/snapH/cam_live/src/cam_live/nn/gpu.py", line 32, in open_lock_file
+    raise GpuUnavailable(f"the shared GPU lock file {path} does not exist; set CAM_LIVE_GPU_LOCK to the "
+cam_live.nn.gpu.GpuUnavailable: the shared GPU lock file /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CB/snapH/runs/gpu_heavy.lock does not exist; set CAM_LIVE_GPU_LOCK to the machine's lock file (on this machine /workspace/agentrs/runs/cam_unified/gpu_heavy.lock) — a private lock would coordinate with no other GPU user
+21:41:14 end HEAD seed1 A rc=0
+21:41:30 start HEAD(d6d8d9d) seed1 Bp
+Loading weights:   0%|          | 0/398 [00:00<?, ?it/s]Loading weights: 100%|██████████| 398/398 [00:00<00:00, 6407.08it/s]
+[transformers] `past_key_values`/`cache_params` are deprecated. Use `cache` instead.
+{"objective_id": "Bp-SW-rle-1-0", "achieved": true, "verified_value": 1.0, "decisions": 1, "executable_rate": 1.0, "identical_repeats": 0, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 0, "seconds_per_decision": 18.537910223007202, "error": null}
+/workspace/agentrs/.venv/lib/python3.12/site-packages/triton/knobs.py:504: UserWarning: TRITON_DEFAULT_FP_FUSION is unset: defaulting to FP fusion ENABLED for backward compatibility in Triton 3.9. The default will change to DISABLED in Triton 3.10; set TRITON_DEFAULT_FP_FUSION=1 to keep fusion enabled or =0 to adopt the new default early and silence this warning.
+  warn_once(FP_FUSION_DEFAULT_WARNING)
+{"objective_id": "Bp-MECH-7-1-1", "achieved": false, "verified_value": 0.0, "decisions": 10, "executable_rate": 0.9, "identical_repeats": 1, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 0, "seconds_per_decision": 14.737310004234313, "error": null}
+{"objective_id": "Bp-CU-record_item-1-2", "achieved": false, "verified_value": 3.0, "decisions": 10, "executable_rate": 0.7, "identical_repeats": 7, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 0, "seconds_per_decision": 22.789283871650696, "error": null}
+{"objective_id": "Bp-PLAN-staging-1-3", "achieved": false, "verified_value": 0.0, "decisions": 17, "executable_rate": 0.29411764705882354, "identical_repeats": 4, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 0, "seconds_per_decision": 20.748000130933875, "error": null}
+21:58:25 end HEAD seed1 Bp rc=0
+21:58:25 start HEAD(d6d8d9d) seed1 B
+Loading weights:   0%|          | 0/398 [00:00<?, ?it/s]Loading weights: 100%|██████████| 398/398 [00:00<00:00, 4716.14it/s]
+/workspace/agentrs/.venv/lib/python3.12/site-packages/triton/knobs.py:504: UserWarning: TRITON_DEFAULT_FP_FUSION is unset: defaulting to FP fusion ENABLED for backward compatibility in Triton 3.9. The default will change to DISABLED in Triton 3.10; set TRITON_DEFAULT_FP_FUSION=1 to keep fusion enabled or =0 to adopt the new default early and silence this warning.
+  warn_once(FP_FUSION_DEFAULT_WARNING)
+{"objective_id": "B-SW-rle-1-0", "achieved": true, "verified_value": 1.0, "decisions": 5, "executable_rate": 1.0, "identical_repeats": 0, "operator_requests": 0, "notes_written": 1, "pages_visited_distinct": 0, "seconds_per_decision": 20.009178161621094, "error": null}
+{"objective_id": "B-MECH-7-1-1", "achieved": false, "verified_value": 0.0, "decisions": 10, "executable_rate": 0.7, "identical_repeats": 1, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 0, "seconds_per_decision": 18.03597140312195, "error": null}
+{"objective_id": "B-CU-record_item-1-2", "achieved": false, "verified_value": 3.0, "decisions": 10, "executable_rate": 0.7, "identical_repeats": 0, "operator_requests": 0, "notes_written": 1, "pages_visited_distinct": 2, "seconds_per_decision": 20.639797258377076, "error": null}
+{"objective_id": "B-PLAN-staging-1-3", "achieved": false, "verified_value": 0.0, "decisions": 16, "executable_rate": 0.625, "identical_repeats": 3, "operator_requests": 2, "notes_written": 0, "pages_visited_distinct": 0, "seconds_per_decision": 17.92938221991062, "error": null}
+22:24:05 end HEAD seed1 B rc=0
+22:24:05 start HEAD(d6d8d9d) seed1 A
+Loading weights:   0%|          | 0/398 [00:00<?, ?it/s]Loading weights: 100%|██████████| 398/398 [00:00<00:00, 4585.03it/s]
+{"objective_id": "A-SW-rle-1-0", "achieved": false, "verified_value": 0.7166666666666667, "decisions": 10, "executable_rate": 1.0, "identical_repeats": 7, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 0, "seconds_per_decision": 6.4699537515640255, "error": null}
+{"objective_id": "A-MECH-7-1-1", "achieved": false, "verified_value": 0.0, "decisions": 10, "executable_rate": 0.7, "identical_repeats": 1, "operator_requests": 3, "notes_written": 1, "pages_visited_distinct": 0, "seconds_per_decision": 10.691268849372864, "error": null}
+{"objective_id": "A-CU-record_item-1-2", "achieved": false, "verified_value": 3.0, "decisions": 10, "executable_rate": 0.7, "identical_repeats": 5, "operator_requests": 1, "notes_written": 0, "pages_visited_distinct": 1, "seconds_per_decision": 10.359328842163086, "error": null}
+{"objective_id": "A-PLAN-staging-1-3", "achieved": false, "verified_value": 0.0, "decisions": 10, "executable_rate": 1.0, "identical_repeats": 5, "operator_requests": 5, "notes_written": 5, "pages_visited_distinct": 0, "seconds_per_decision": 16.892803072929382, "error": null}
+22:31:46 end HEAD seed1 A rc=0

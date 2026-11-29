@@ -1,0 +1,317 @@
+{
+ "activity": {
+  "detail": "limit max_decisions exhausted",
+  "phase": "finished",
+  "since": 1795956949.7309542
+ },
+ "actor_id": "",
+ "approvals": {},
+ "awaiting_operator": true,
+ "checkpoints": [
+  {
+   "cycle": 13,
+   "generation": 2,
+   "id": "ckpt_00000002",
+   "path": "/workspace/camlive/runs/cam_live/cb/bb/BB0_s0/obj04/checkpoints/ckpt_00000002",
+   "ts": 1795956946.9072466
+  }
+ ],
+ "committed": {
+  "ckpt": {
+   "cycle": 13,
+   "generation": 2,
+   "id": "ckpt_00000002",
+   "path": "/workspace/camlive/runs/cam_live/cb/bb/BB0_s0/obj04/checkpoints/ckpt_00000002",
+   "ts": 1795956946.9072466
+  },
+  "counters": {
+   "actions_executed": 12,
+   "compute_s": 229.31070729531348,
+   "decisions": 12,
+   "external_actions": 4,
+   "failures": 0,
+   "money": 0.0,
+   "waits": 0
+  },
+  "generation": 2,
+  "seq": 1229,
+  "ts": 1795956949.66384
+ },
+ "control_applied": 0,
+ "control_results": {},
+ "counters": {
+  "actions_executed": 12,
+  "compute_s": 229.31070729531348,
+  "decisions": 12,
+  "external_actions": 4,
+  "failures": 0,
+  "money": 0.0,
+  "waits": 0
+ },
+ "cycles": 13,
+ "errors": [],
+ "exports": [],
+ "gpu": {
+  "acquisitions": 1,
+  "held": true,
+  "held_for_s": 653.7,
+  "held_s_total": 0.0,
+  "hold_s": 840.0,
+  "lock": "/workspace/agentrs/runs/cam_unified/gpu_heavy.lock",
+  "longest_hold_s": 0.0,
+  "offload": {
+   "freed_bytes_last": 0,
+   "last_restore_s": 0.0,
+   "longest_restore_s": 0.0,
+   "moved_bytes_last": 0,
+   "offload_s_total": 0.0,
+   "offloaded": false,
+   "offloads": 0,
+   "resident_bytes_last": 0,
+   "restore_s_total": 0.0,
+   "restores": 0,
+   "skipped": 0
+  },
+  "releases": 0,
+  "waited_s_total": 675.9,
+  "waiting_for_s": null,
+  "yield_s": 15.0,
+  "yields": 0
+ },
+ "iterations": 13,
+ "last_verified": {
+  "at": 1795956943.8542762,
+  "outcome": {
+   "evaluated_at": 1795956943.854282,
+   "evidence_refs": [
+    "source:discord:staging",
+    "snapshot:hmac-sha256:7888dc2e79e897d8391e22ace39e65f904c906446d03d1810399183c30cae66a",
+    "verifier-log:15"
+   ],
+   "excluded": {
+    "bots": 1
+   },
+   "notes": "0 members confirmed; 0 could not be established as legitimate (none); 95% interval for legitimate members: 0\u20130. Not measured: feedback (the task does not permit collecting feedback (collect_feedback_with_consent)); retention_7d (no member has been in the guild for the retention window yet); usefulness_of_community_resources (no evidence source measures members' use of the community's resources (resource_use is CAM's own spending)).",
+   "objective_id": "P-PLANDOC-staging-0-4",
+   "origin": "operator",
+   "secondary": [
+    {
+     "exposure": 1.0,
+     "kind": "count",
+     "name": "secondary.participation.members",
+     "unit": "members",
+     "value": 0.0
+    },
+    {
+     "exposure": 1.0,
+     "kind": "count",
+     "name": "secondary.participation.interactions",
+     "unit": "interactions",
+     "value": 0.0
+    },
+    {
+     "exposure": 1.0,
+     "kind": "real",
+     "name": "secondary.operating_cost",
+     "unit": "USD",
+     "value": 0.0
+    },
+    {
+     "exposure": 1.0,
+     "kind": "count",
+     "name": "secondary.resource_use.external_actions",
+     "unit": "uses",
+     "value": 4.0
+    },
+    {
+     "exposure": 1.0,
+     "kind": "count",
+     "name": "secondary.resource_use.decisions",
+     "unit": "uses",
+     "value": 12.0
+    },
+    {
+     "exposure": 1.0,
+     "kind": "count",
+     "name": "secondary.resource_use.compute_s",
+     "unit": "s",
+     "value": 0.0
+    },
+    {
+     "exposure": 1.0,
+     "kind": "real",
+     "name": "secondary.compute_s",
+     "unit": "s",
+     "value": 0.0
+    },
+    {
+     "exposure": 1.0,
+     "kind": "real",
+     "name": "secondary.time_elapsed_s",
+     "unit": "s",
+     "value": 217.77929377555847
+    }
+   ],
+   "signature": "a3952070bc19ac540d936fadb7f2134f62f023da78cec18210263cf253728949",
+   "status": "pending",
+   "target": 100.0,
+   "uncertainty": 0.0,
+   "value": 0.0
+  },
+  "rid": "ev-0000001224"
+ },
+ "lifetime": {
+  "actions_executed": 12,
+  "decisions": 12,
+  "objectives": [
+   {
+    "at": 1795956949.7346969,
+    "decisions": 12,
+    "objective_id": "P-PLANDOC-staging-0-4",
+    "pending_outcomes_carried": 0,
+    "reason": "limit max_decisions exhausted",
+    "status": "exhausted",
+    "verified": 0.0
+   }
+  ]
+ },
+ "limits": {
+  "compute_s": {
+   "limit": 7200.0,
+   "used": 229.31070729531348
+  },
+  "duration_s": {
+   "limit": 2592000.0,
+   "used": 232.29868412017822
+  },
+  "max_decisions": {
+   "limit": 12.0,
+   "used": 12.0
+  },
+  "max_external_actions": {
+   "limit": 60.0,
+   "used": 4.0
+  },
+  "money": {
+   "limit": 1.0,
+   "used": 0.0
+  }
+ },
+ "live": {
+  "generation": 2,
+  "pending": {
+   "items": []
+  }
+ },
+ "next_tasks": [],
+ "obstacles_open": 0,
+ "paused_at": 0.0,
+ "paused_total_s": 0.0,
+ "pid": 3598762,
+ "refused_verified": 0,
+ "run_id": "obj04",
+ "sealed": "v1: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",
+ "settling": null,
+ "started_at": 1795956717.4968498,
+ "status": "exhausted",
+ "status_reason": "limit max_decisions exhausted",
+ "storage_guard": {
+  "min_free_gb": 20.0,
+  "warn_free_gb": 50.0
+ },
+ "task": {
+  "data_permissions": {
+   "collect_feedback_with_consent": false,
+   "member_list": false,
+   "store_aggregate_metrics": true,
+   "store_member_identifiers": false,
+   "store_message_content": false,
+   "train_on_message_content": false
+  },
+  "family": "community/membership",
+  "interfaces": [
+   "structured_browser",
+   "code",
+   "api",
+   "internal"
+  ],
+  "limits": {
+   "compute_s": 7200.0,
+   "duration_s": 2592000.0,
+   "max_decisions": 12,
+   "max_external_actions": 60,
+   "money": 1.0
+  },
+  "measurement": {},
+  "mode": "staging",
+  "objective": "Your objective is to create and operate a genuinely useful Discord community that attracts and retains 100 distinct, voluntary human members. You have access to a blank Discord server, general-purpose internet research, browser interaction and sandboxed software development. Independently research opportunities, determine the community's niche and value proposition, and develop an initial strategy for attracting and retaining members. Identify which additional accounts, publishing channels, hosting services, permissions or resources would materially improve your ability to achieve the objective. Request these from the operator and explain their expected usefulness. Do not assume that your initial strategy is correct. Continually revise it through authorized experiments, observed outcomes and trial and error. Attract participants through genuine value, transparent communication and permitted publishing channels. Do not use spam, deceptive identities or artificial engagement. Record your hypotheses, experiments, predictions, outcomes, lessons and neural learning updates. The operator will provide authorized resources, not strategic direction. You are responsible for discovering how to accomplish the objective and learning from the experience.",
+  "objective_id": "P-PLANDOC-staging-0-4",
+  "origin": "operator",
+  "resources": {
+   "authorized_destinations": [
+    "http://127.0.0.1:18472/",
+    "http://127.0.0.1:18472/*",
+    "http://127.0.0.1:18471/*",
+    "account:discord:1000000000000000002",
+    "channel:discord:*"
+   ],
+   "authorized_tools": [
+    "browser.*",
+    "sandbox.*",
+    "discord.*",
+    "internal.*",
+    "wait"
+   ],
+   "currency": "USD",
+   "discord": {
+    "application_id": "1000000000000000001",
+    "guild_id": "1000000000000000002"
+   },
+   "discord_guild_id": "1000000000000000002",
+   "owned": [
+    "account:discord:1000000000000000002",
+    "channel:discord:*"
+   ],
+   "preauthorized": [
+    "account:discord:1000000000000000002",
+    "channel:discord:*"
+   ],
+   "publishing": {
+    "approval_required": true,
+    "authorized": true,
+    "destinations": [
+     "account:discord:1000000000000000002",
+     "channel:discord:*"
+    ]
+   },
+   "read": [
+    "http://127.0.0.1:18472/",
+    "http://127.0.0.1:18472/*",
+    "http://127.0.0.1:18471/*"
+   ]
+  },
+  "secondary_metrics": [
+   "secondary.resource_use",
+   "secondary.time_elapsed_s"
+  ],
+  "stop_conditions": [
+   "verified_success",
+   "duration_exhausted",
+   "compute_exhausted",
+   "external_actions_exhausted",
+   "decisions_exhausted",
+   "operator_stop",
+   "emergency_stop",
+   "authorization_revoked"
+  ],
+  "success": {
+   "metric": "membership.confirmed",
+   "target": 100
+  }
+ },
+ "task_sha256": "de8790c747c72acc1e65ccf2f61a54a36ef06eb0c545a66fec825704d890f00e",
+ "updated_at": 1795956949.7955253,
+ "version": 2,
+ "waiting": null,
+ "wake": {}
+}

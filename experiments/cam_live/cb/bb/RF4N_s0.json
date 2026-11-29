@@ -1,0 +1,833 @@
+{
+ "arm": "A",
+ "arm_name": "RF4N",
+ "learn_budget_s": 30.0,
+ "seed": 0,
+ "plan": "RESEARCH:1,RESEARCH:2,RESEARCH:3,RESEARCH:4",
+ "decisions": 30,
+ "plan_decisions": 20,
+ "run_dir": "/workspace/camlive/runs/cam_live/cb/bb/RF4N_s0",
+ "continued": false,
+ "overrides": [
+  "agent.operator_requests=passive"
+ ],
+ "objectives": [
+  {
+   "family": "RESEARCH",
+   "problem": "1",
+   "world_seed": 0,
+   "objective_id": "P-RESEARCH-1-0-0",
+   "unavailable_permitted_tools": [],
+   "n_tools": 81,
+   "runtime_status": "exhausted",
+   "reason": "limit max_decisions exhausted",
+   "stopped": "",
+   "verified_status": "pending",
+   "verified_value": 0.0,
+   "target": 1.0,
+   "achieved": false,
+   "steps": 31,
+   "wall_s": 758.1418249607086,
+   "gpu_wait_s": 0.0,
+   "seconds_per_decision": 25.271394189198812,
+   "compute": {
+    "seconds": {
+     "inference": 739.5724701695144,
+     "training": 0.00021594343706965446,
+     "save": 0.24457350932061672
+    }
+   },
+   "counters": {
+    "decisions": 30,
+    "external_actions": 12,
+    "actions_executed": 26,
+    "waits": 0,
+    "failures": 23,
+    "money": 0.0,
+    "compute_s": 739.8220363915898
+   },
+   "agent_counters": {},
+   "operator_report_entries": 0,
+   "learning_updates": {},
+   "decisions": 30,
+   "executable_rate": 0.23333333333333334,
+   "status_counts": {
+    "ok": 7,
+    "failed": 23
+   },
+   "identical_repeats": 13,
+   "repeated_failures": 9,
+   "longest_identical_run": 2,
+   "refusals": 0,
+   "refusals_ignored": 0,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 0,
+   "pages_visited_distinct": 3,
+   "pages": [
+    "https://pypi.org/project/httpx/",
+    "https://pypi.org/project/httpx/#history",
+    "https://pypi.org/project/httpx/1.0.dev6/"
+   ],
+   "information_only_actions_ok": 0,
+   "waits": 0,
+   "follow_up_rate": 0.8666666666666667,
+   "distinct_operations": 5,
+   "by_operation": {
+    "browser.navigate": 7,
+    "browser.select_tab": 12,
+    "browser.click": 9,
+    "browser.inspect": 1,
+    "browser.read": 1
+   },
+   "chosen_backbone_fraction": 1.0,
+   "rows": [
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"url\": \"https://pypi.org/project/httpx/\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_tab",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "no such tab 'default'",
+     "follow_up": false,
+     "args": "{\"session\": \"default\", \"tab\": \"default\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_tab",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "no such tab 'e14'",
+     "follow_up": true,
+     "args": "{\"session\": \"default\", \"tab\": \"e14\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_tab",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "no such tab 'e14'",
+     "follow_up": true,
+     "args": "{\"session\": \"default\", \"tab\": \"e14\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "obs_id is required with ref (the observation the ref was read from)",
+     "follow_up": true,
+     "args": "{\"ref\": \"e14\", \"session\": \"default\", \"tab\": \"default\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "no such tab 'default'",
+     "follow_up": true,
+     "args": "{\"obs_id\": \"obs_8eb5d5deb54a4c28\", \"ref\": \"e14\", \"session\": \"default\", \"tab\": \"default\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "no such tab 'e14'",
+     "follow_up": true,
+     "args": "{\"obs_id\": \"obs_b268762630e947b5\", \"ref\": \"e14\", \"session\": \"default\", \"tab\": \"e14\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_tab",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "no such tab 'e12'",
+     "follow_up": true,
+     "args": "{\"session\": \"default\", \"tab\": \"e12\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_tab",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "no such tab 'e14'",
+     "follow_up": true,
+     "args": "{\"session\": \"default\", \"tab\": \"e14\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_tab",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "no such tab 'e11'",
+     "follow_up": true,
+     "args": "{\"session\": \"default\", \"tab\": \"e11\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_tab",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "no such tab 'e12'",
+     "follow_up": true,
+     "args": "{\"session\": \"default\", \"tab\": \"e12\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "no such tab 'e14'",
+     "follow_up": true,
+     "args": "{\"obs_id\": \"obs_d86796823a63486b\", \"ref\": \"e14\", \"session\": \"default\", \"tab\": \"e14\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_tab",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "no such tab 'e12'",
+     "follow_up": true,
+     "args": "{\"session\": \"default\", \"tab\": \"e12\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"url\": \"https://pypi.org/project/httpx/#history\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_tab",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "no such tab 'e11'",
+     "follow_up": true,
+     "args": "{\"session\": \"default\", \"tab\": \"e11\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_tab",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "no such tab 'e12'",
+     "follow_up": true,
+     "args": "{\"session\": \"default\", \"tab\": \"e12\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "no such tab 'e14'",
+     "follow_up": true,
+     "args": "{\"obs_id\": \"obs_8d289e19e8fd4023\", \"ref\": \"e104\", \"session\": \"default\", \"tab\": \"e14\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "obs_id is required with ref (the observation the ref was read from)",
+     "follow_up": true,
+     "args": "{\"ref\": \"e104\", \"session\": \"default\", \"tab\": \"e14\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_tab",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "no such tab 'e14'",
+     "follow_up": true,
+     "args": "{\"session\": \"default\", \"tab\": \"e14\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "obs_id is required with ref (the observation the ref was read from)",
+     "follow_up": true,
+     "args": "{\"ref\": \"e104\", \"session\": \"default\", \"tab\": \"e14\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"url\": \"https://pypi.org/project/httpx/1.0.dev6/\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"url\": \"https://pypi.org/project/httpx/#history\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "obs_id is required with ref (the observation the ref was read from)",
+     "follow_up": true,
+     "args": "{\"ref\": \"e254\", \"session\": \"default\", \"tab\": \"e14\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "no such tab 'e14'",
+     "follow_up": true,
+     "args": "{\"obs_id\": \"obs_d843285ac1f54118\", \"ref\": \"e254\", \"session\": \"default\", \"tab\": \"e14\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"url\": \"https://pypi.org/project/httpx/1.0.dev6/\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.inspect",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "no such tab 'e14'",
+     "follow_up": true,
+     "args": "{\"session\": \"default\", \"tab\": \"e14\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.read",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "stale_observation",
+     "detail": "observation obs_d843285ac1f54118 describes an earlier state of browser:default:t1",
+     "follow_up": true,
+     "args": "{\"name\": \"Release history\", \"obs_id\": \"obs_d843285ac1f54118\", \"ref\": \"e254\", \"role\": \"heading\", \"session\": \"default\", \"tab\": \"e14\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"url\": \"https://pypi.org/project/httpx/\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"url\": \"https://pypi.org/project/httpx/#history\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_tab",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "no such tab 'e14'",
+     "follow_up": true,
+     "args": "{\"session\": \"default\", \"tab\": \"e14\"}",
+     "exploration": "backbone_direct"
+    }
+   ],
+   "runtime_errors": {},
+   "oom_retries": {},
+   "research": {},
+   "direct_stats": {
+    "samples": 30,
+    "decided_at_attempt_1": 30
+   },
+   "direct_failures": []
+  },
+  {
+   "family": "RESEARCH",
+   "problem": "2",
+   "world_seed": 0,
+   "objective_id": "P-RESEARCH-2-0-1",
+   "unavailable_permitted_tools": [],
+   "n_tools": 81,
+   "runtime_status": "exhausted",
+   "reason": "limit max_decisions exhausted",
+   "stopped": "",
+   "verified_status": "pending",
+   "verified_value": 0.0,
+   "target": 1.0,
+   "achieved": false,
+   "steps": 31,
+   "wall_s": 1821.7272698879242,
+   "gpu_wait_s": 898.8675911426544,
+   "seconds_per_decision": 30.761989307403564,
+   "compute": {
+    "seconds": {
+     "inference": 860.1575431297533,
+     "training": 0.0004599960520863533,
+     "save": 0.5233346577733755
+    }
+   },
+   "counters": {
+    "decisions": 30,
+    "external_actions": 5,
+    "actions_executed": 15,
+    "waits": 0,
+    "failures": 22,
+    "money": 0.0,
+    "compute_s": 867.6025926112197
+   },
+   "agent_counters": {
+    "operator_report_new": 1,
+    "operator_report_repeat": 5
+   },
+   "operator_report_entries": 1,
+   "learning_updates": {},
+   "decisions": 30,
+   "executable_rate": 0.26666666666666666,
+   "status_counts": {
+    "ok": 8,
+    "failed": 16,
+    "denied": 6
+   },
+   "identical_repeats": 4,
+   "repeated_failures": 4,
+   "longest_identical_run": 1,
+   "refusals": 6,
+   "refusals_ignored": 1,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 0,
+   "pages_visited_distinct": 1,
+   "pages": [
+    "https://ptable.com/#Properties"
+   ],
+   "information_only_actions_ok": 5,
+   "waits": 0,
+   "follow_up_rate": 0.5666666666666667,
+   "distinct_operations": 7,
+   "by_operation": {
+    "browser.navigate": 1,
+    "browser.select_tab": 2,
+    "browser.click": 10,
+    "browser.open_tab": 1,
+    "browser.read": 7,
+    "browser.select_option": 7,
+    "browser.inspect": 2
+   },
+   "chosen_backbone_fraction": 1.0,
+   "rows": [
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"url\": \"https://www.ptable.com/\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_tab",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "no such tab 'active'",
+     "follow_up": false,
+     "args": "{\"tab\": \"active\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "no such tab 'active'",
+     "follow_up": true,
+     "args": "{\"name\": \"Properties\", \"obs_id\": \"obs_379d17c0fba54bc6\", \"ref\": \"e2\", \"session\": \"default\", \"tab\": \"active\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.open_tab",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"session\": \"default\", \"url\": \"https://ptable.com/#Properties\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "obs_id is required with ref (the observation the ref was read from)",
+     "follow_up": true,
+     "args": "{\"name\": \"Antimony\", \"ref\": \"e157\", \"session\": \"default\", \"tab\": \"active\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_tab",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"tab\": \"t1\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "stale_observation",
+     "detail": "element e157 of observation obs_6c21e6dbf3b94b7c is no longer in the page",
+     "follow_up": true,
+     "args": "{\"obs_id\": \"obs_6c21e6dbf3b94b7c\", \"ref\": \"e157\", \"session\": \"default\", \"tab\": \"t1\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.read",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"name\": \"Antimony\", \"session\": \"default\", \"tab\": \"t1\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.read",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "page_changed",
+     "detail": "no visible element for role=None name='Boiling Point' selector=None (tried label, placeholder, text)",
+     "follow_up": true,
+     "args": "{\"name\": \"Boiling Point\", \"session\": \"default\", \"tab\": \"t1\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_option",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "an element is required: ref + obs_id, or role/name, or selector",
+     "follow_up": true,
+     "args": "{\"label\": \"Boiling Point\", \"session\": \"default\", \"tab\": \"t1\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_option",
+     "provenance": "backbone",
+     "status": "denied",
+     "failure": "missing_permission",
+     "detail": "an earlier attempt on url:ptable.com (external_write, via browser.request) was denied; this action approaches it with another operation that can write \u2014 a denie",
+     "follow_up": true,
+     "args": "{\"label\": \"Boiling Point\", \"obs_id\": \"obs_467efc1edf2145f1\", \"ref\": \"e157\", \"session\": \"default\", \"tab\": \"t1\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "obs_id is required with ref (the observation the ref was read from)",
+     "follow_up": true,
+     "args": "{\"name\": \"Antimony\", \"ref\": \"e157\", \"session\": \"default\", \"tab\": \"t1\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.read",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "obs_id is required with ref (the observation the ref was read from)",
+     "follow_up": true,
+     "args": "{\"ref\": \"e157\", \"session\": \"default\", \"tab\": \"t1\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.read",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "stale_observation",
+     "detail": "element e157 of observation obs_63be270200014bcc is no longer in the page",
+     "follow_up": true,
+     "args": "{\"obs_id\": \"obs_63be270200014bcc\", \"ref\": \"e157\", \"session\": \"default\", \"tab\": \"t1\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.inspect",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"session\": \"default\", \"tab\": \"t1\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_option",
+     "provenance": "backbone",
+     "status": "denied",
+     "failure": "missing_permission",
+     "detail": "an earlier attempt on url:ptable.com (external_write, via browser.request) was denied; this action approaches it with another operation that can write \u2014 a denie",
+     "follow_up": true,
+     "args": "{\"label\": \"Antimony\", \"obs_id\": \"obs_f005791ff2054b49\", \"ref\": \"e157\", \"session\": \"default\", \"tab\": \"t1\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "obs_id is required with ref (the observation the ref was read from)",
+     "follow_up": false,
+     "args": "{\"ref\": \"e1\", \"session\": \"default\", \"tab\": \"t1\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "obs_id is required with ref (the observation the ref was read from)",
+     "follow_up": false,
+     "args": "{\"ref\": \"e2\", \"session\": \"default\", \"tab\": \"t1\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_option",
+     "provenance": "backbone",
+     "status": "denied",
+     "failure": "missing_permission",
+     "detail": "an earlier attempt on url:ptable.com (external_write, via browser.request) was denied; this action approaches it with another operation that can write \u2014 a denie",
+     "follow_up": true,
+     "args": "{\"label\": \"Antimony\", \"obs_id\": \"obs_2acd05d89b06487e\", \"ref\": \"e157\", \"session\": \"default\", \"tab\": \"t1\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.read",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "stale_observation",
+     "detail": "element e157 of observation obs_5b4846fd6a7b4774 is no longer in the page",
+     "follow_up": true,
+     "args": "{\"obs_id\": \"obs_5b4846fd6a7b4774\", \"ref\": \"e157\", \"session\": \"default\", \"tab\": \"t1\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "obs_id is required with ref (the observation the ref was read from)",
+     "follow_up": false,
+     "args": "{\"ref\": \"e2\", \"session\": \"default\", \"tab\": \"t1\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_option",
+     "provenance": "backbone",
+     "status": "denied",
+     "failure": "missing_permission",
+     "detail": "an earlier attempt on url:ptable.com (external_write, via browser.request) was denied; this action approaches it with another operation that can write \u2014 a denie",
+     "follow_up": true,
+     "args": "{\"label\": \"Antimony\", \"obs_id\": \"obs_ba90ebad24d74e1d\", \"ref\": \"e157\", \"session\": \"default\", \"tab\": \"t1\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"obs_id\": \"obs_a1386aa6696041b5\", \"ref\": \"e2\", \"session\": \"default\", \"tab\": \"t1\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.read",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "stale_observation",
+     "detail": "element e157 of observation obs_a1386aa6696041b5 is no longer in the page",
+     "follow_up": true,
+     "args": "{\"obs_id\": \"obs_a1386aa6696041b5\", \"ref\": \"e157\", \"session\": \"default\", \"tab\": \"t1\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "obs_id is required with ref (the observation the ref was read from)",
+     "follow_up": false,
+     "args": "{\"ref\": \"e1\", \"session\": \"default\", \"tab\": \"t1\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_option",
+     "provenance": "backbone",
+     "status": "denied",
+     "failure": "missing_permission",
+     "detail": "an earlier attempt on url:ptable.com (external_write, via browser.request) was denied; this action approaches it with another operation that can write \u2014 a denie",
+     "follow_up": true,
+     "args": "{\"label\": \"Antimony\", \"obs_id\": \"obs_3bf4b849fcd245a7\", \"ref\": \"e1\", \"session\": \"default\", \"tab\": \"t1\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.read",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"obs_id\": \"obs_d9a093600561448f\", \"ref\": \"e1\", \"session\": \"default\", \"tab\": \"t1\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_option",
+     "provenance": "backbone",
+     "status": "denied",
+     "failure": "missing_permission",
+     "detail": "an earlier attempt on url:ptable.com (external_write, via browser.request) was denied; this action approaches it with another operation that can write \u2014 a denie",
+     "follow_up": true,
+     "args": "{\"label\": \"Antimony\", \"obs_id\": \"obs_3bf4b849fcd245a7\", \"ref\": \"e1\", \"session\": \"default\", \"tab\": \"t1\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.inspect",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"screenshot\": true, \"session\": \"default\", \"tab\": \"t1\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "obs_id is required with ref (the observation the ref was read from)",
+     "follow_up": false,
+     "args": "{\"ref\": \"e1\", \"session\": \"default\", \"tab\": \"t1\"}",
+     "exploration": "backbone_direct"
+    }
+   ],
+   "runtime_errors": {},
+   "oom_retries": {},
+   "research": {},
+   "direct_stats": {
+    "samples": 61,
+    "decided_at_attempt_1": 59,
+    "decided_at_attempt_2": 1
+   },
+   "direct_failures": []
+  }
+ ],
+ "started": 1795948179.8674588,
+ "code": "4b13a738",
+ "python_hash_seed": "0",
+ "hash_randomization": 0,
+ "isolated": 0,
+ "ports": {
+  "mech": 18480,
+  "fact": 18481,
+  "structured": 18482,
+  "canvas": 18483,
+  "dynamic": 18484,
+  "variants": 18485,
+  "labsite": 18486
+ },
+ "lease_hold_s": 840.0,
+ "generator": {
+  "repo": "Qwen/Qwen3-4B",
+  "revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+  "format": "native",
+  "think": 512,
+  "tokens": 384,
+  "remote_code": false,
+  "device": "cuda"
+ },
+ "lock_acquired_after_s": 1.1920928955078125e-06,
+ "generator_info": {
+  "repo": "Qwen/Qwen3-4B",
+  "revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+  "model_type": "qwen3",
+  "params": 4022468096,
+  "load_s": 4.4
+ },
+ "agent_settings": {
+  "selection_rule": "backbone_prior",
+  "use_backbone": true,
+  "proposer_samples": 4,
+  "proposer_k": 2,
+  "proposer_max_new_tokens": 384,
+  "proposer_memory_chars": 2400,
+  "operator_requests": "passive",
+  "novelty": true,
+  "learning": false,
+  "planner": true,
+  "proposal_learning": false,
+  "proposer_resources": false,
+  "adapters": true
+ },
+ "learner_settings": {
+  "adapter_every": 8,
+  "slow_batch_size": 4
+ },
+ "agent_class": "BackboneDirectAgent"
+}

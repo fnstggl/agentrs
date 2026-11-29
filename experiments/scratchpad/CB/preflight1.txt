@@ -1,0 +1,13 @@
+preflight for /workspace/camlive/cam_live/tasks/discord_100_planning.yaml (objective discord-100-planning, mode live)
+LIVE: BLOCKED — 9 item(s) missing
+  - [authorization] authorization service: not reachable / not started: the operator authorization record and credentials cannot be confirmed
+  - [credential] discord_bot_token: presence in the vault not confirmed (no authorization service)
+  - [integration] computer environment: not reachable / not started: tools and platform integrations cannot be confirmed
+  - [discord] verifier credential copy: not confirmed (no run directory of the running services)
+  - [discord] bot membership in the authorized guild: not confirmed: needs the running computer environment and the operator's handle on the authorization service (checked by the supervisor of `cam-live run`)
+  - [discord] privileged intents GUILD_MEMBERS: not confirmed: needs the running computer environment and the operator's handle on the authorization service (checked by the supervisor of `cam-live run`)
+  - [discord] the bot's permissions against the operator's scope: not confirmed: needs the running computer environment and the operator's handle on the authorization service (checked by the supervisor of `cam-live run`)
+  - [verification] independent verifier: not reachable / not started
+  - [system] persistent_storage: the instance manifest reports workspace_is_volume=False; state root is under /workspace. State on this machine is lost on recycle/destroy: checkpoints and logs must be synced off-box (git, object storage) to be durable.
+STAGING: ready
+warning: no CAP_NET_ADMIN: per-destination network filtering cannot be enforced by the kernel here; destinations are enforced by the authorization layer only. A VM is recommended for live operation.

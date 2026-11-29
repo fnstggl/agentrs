@@ -1,0 +1,42 @@
+diff --git a/cam_live/src/cam_live/agent.py b/cam_live/src/cam_live/agent.py
+index 51884dfd..caf59792 100644
+--- a/cam_live/src/cam_live/agent.py
++++ b/cam_live/src/cam_live/agent.py
+@@ -2207,6 +2207,29 @@ class CamLiveAgent:
+         except Exception as e:  # noqa: BLE001 - a measurement; the decision record is unaffected
+             self.last["consequence_resolve_error"] = f"{type(e).__name__}: {e}"
+ 
++    def _consequence_refresh(self, exp_id: str) -> None:
++        """EU (amendment 2026-11-29c section 6): head-only refresh of the consequence head after the executed
++        decision (``predict.consequence.ConsequenceRefresher``; section consequence ``refresh_steps`` > 0)."""
++        r = getattr(self, "_cq_refresher", None)
++        if r is None:
++            from .predict.consequence import ConsequenceConfig, ConsequenceRefresher
++            cfg = ConsequenceConfig.from_cfg(self.cfg)
++            if not (cfg.enabled and cfg.refresh_steps > 0) or self.settings.learning is False:
++                self._cq_refresher = False
++                return
++            r = self._cq_refresher = ConsequenceRefresher(self.model, self.predictor.heads, cfg, self.store,
++                                                          is_validation=self.learner.is_validation, seed=self.cfg.seed)
++        if r is False:
++            return
++        try:
++            rec = self.store.get(exp_id)
++            if rec is not None:
++                self.last["consequence_refresh"] = r.step(rec)
++                self.counters["consequence_refreshes"] = r.stats["refreshes"]
++                self.counters["consequence_refresh_reverted"] = r.stats["reverted"]
++        except Exception as e:  # noqa: BLE001 - learning must not break the decision loop
++            self.last["consequence_refresh_error"] = f"{type(e).__name__}: {e}"
++
+     def _note_novelty(self, a: ActionSpec, result: ActionResult) -> None:
+         # every result is what the environment answered, a queued one included (measured on the staging planning
+         # task: the backbone re-proposed the same queued server change 8 times; "queued again" told it nothing new)
+@@ -2694,6 +2717,7 @@ class CamLiveAgent:
+             fc[result.failure_class] = fc.get(result.failure_class, 0) + 1
+         if not replay:                                     # CB: novelty evidence, passive report, calibration
+             self._resolve_consequences(a, result, decision)   # EU: before the novelty history absorbs this result
++            self._consequence_refresh(exp_id)                 # EU: per-decision head refresh (off unless configured)
+             self._note_novelty(a, result)
+             if self.settings.operator_requests == "passive":
+                 self._report_limitation(decision, result)

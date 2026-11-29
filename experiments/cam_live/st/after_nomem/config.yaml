@@ -1,0 +1,49 @@
+seed: 0
+device: auto
+home: /workspace/camlive/runs/cam_live/st/after_nomem/home
+backbone:
+  name: Qwen/Qwen3-4B
+  revision: 1cfa9a7208912126459214e8b04321603b3df60c
+  local_files_only: true
+  dtype: bfloat16
+  tap_layers:
+  - 0.5
+  - 0.75
+  - 1.0
+  max_text_tokens: 384
+  lora_rank: 32
+  lora_alpha: 32.0
+  lora_targets:
+  - q_proj
+  - v_proj
+  lora_layers: all
+  bridge_tokens: 8
+  grad_checkpoint: true
+nn:
+  max_prompt_tokens: 8192
+core:
+  scale: 50m
+  max_context: 256
+optim:
+  lr_experiential: 0.0003
+  lr_heads: 0.0003
+  lr_adapters: 5.0e-05
+  lr_reward: 0.0001
+  inner_lr: 0.01
+  inner_steps: 2
+  adapter_every: 8
+  meta_min_independent_outcomes: 8
+  batch_size: 16
+storage:
+  min_free_gb: 20
+  warn_free_gb: 50
+runtime:
+  keep_checkpoints: 2
+  gpu_lock: auto
+  gpu_hold_s: 900.0
+  gpu_yield_s: 15
+  policy_file: /workspace/camlive/runs/cam_live/st/after_nomem/policy_planning_staging.yaml
+agent:
+  proposer_memory_chars: 0
+  proposer_expected: true
+  proposal_learning: true

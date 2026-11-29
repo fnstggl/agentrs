@@ -1,0 +1,522 @@
+diff --git a/src/cam_live/credit/adapter_retention.py b/src/cam_live/credit/adapter_retention.py
+new file mode 100644
+index 00000000..a048bc0a
+--- /dev/null
++++ b/src/cam_live/credit/adapter_retention.py
+@@ -0,0 +1,273 @@
++"""cam_live.credit.adapter_retention — retention for the semantic adapters (EU, adapter interference, 2026-11-29).
++
++The slow adapter step trains LoRA and the latent bridge for representation and grounding losses (world model,
++content, bridge grounding, ...). The same adapters sit in the generator that proposes candidates and scores the
++backbone prior pi0 (``predict.candidates.action_prior_scores``), so every slow step also moves the generator's
++distribution on prompts no loss ever looked at: negative transfer to other objectives and families (LA: attempt 4's
++adapters move P(read) at decision 0 of a workshop agent from 0.98 to 0.83; measured in docs/EU.md section 7).
++
++Mechanism (functional regularisation of the generator, Learning without Forgetting, Li & Hoiem 2017; the
++experiential-core counterpart is ``credit.retention``):
++
++* :class:`GeneratorContexts` — a bounded, family-balanced buffer of what the generator actually read: the prompt the
++  prior was scored from, a few candidate continuations and the belief passed to the bridge. ``action_prior_scores``
++  hands every scored prompt to the buffer the model carries (``model.generator_contexts``); the agent labels it
++  with the current objective and family (``set_task``). Every ``held_every``-th context is held out: never trained
++  on, it validates.
++* reference: the BASE model's next-token distribution at every continuation position (LoRA B = 0, no bridge input:
++  the pretrained generator), a pure function of (prompt, continuation) under the frozen backbone, computed once per
++  context and kept as the reference's top-k token ids / log-probabilities (never persisted: recomputed on load).
++* loss: mean over positions of KL(reference || current) between the distributions coarse-grained to the
++  reference's top-k tokens plus one bucket for the rest (an exact KL of the partitions, a lower bound of the
++  full-vocabulary KL), current = the adapters as the generator uses them (LoRA and, with the stored belief, the
++  bridge). Its gradient joins the providers' in the slow step (conflict projection, update projection).
++* gate: the same KL on held-out contexts of OTHER objectives / families than the step's batch, before and after the
++  step; a step that raises it by more than ``tol`` or leaves it above ``budget`` (and higher than before) is undone
++  exactly like a guard rejection (``ContinualLearner._slow_update``).
++"""
++from __future__ import annotations
++
++import contextlib
++import hashlib
++import math
++import random
++from dataclasses import dataclass, field
++from typing import Any, Dict, Iterator, List, Optional, Sequence, Tuple
++
++import torch
++from torch import Tensor
++
++NAME = "adapter_retention"
++
++
++@dataclass
++class GenContext:
++    cid: str
++    prompt: str
++    completions: List[str]
++    latent: Optional[List[float]]
++    family: str
++    objective_id: str
++    held_out: bool
++    seq: int = 0
++    #: per completion: (completion token ids [n], reference top-k ids [n, k], reference log-probs [n, k + 1]
++    #: (last column: the rest bucket)); computed lazily, never persisted
++    ref: Optional[List[Tuple[Tensor, Tensor, Tensor]]] = field(default=None, repr=False)
++
++    def to_dict(self) -> Dict[str, Any]:
++        return {"cid": self.cid, "prompt": self.prompt, "completions": list(self.completions),
++                "latent": None if self.latent is None else [round(float(x), 6) for x in self.latent],
++                "family": self.family, "objective_id": self.objective_id, "held_out": bool(self.held_out),
++                "seq": int(self.seq)}
++
++    @classmethod
++    def from_dict(cls, d: Dict[str, Any]) -> "GenContext":
++        return cls(cid=d["cid"], prompt=d["prompt"], completions=list(d["completions"]), latent=d.get("latent"),
++                   family=d.get("family", ""), objective_id=d.get("objective_id", ""),
++                   held_out=bool(d.get("held_out")), seq=int(d.get("seq", 0)))
++
++
++@contextlib.contextmanager
++def base_generator(bb: Any) -> Iterator[None]:
++    """The backbone with every LoRA B at zero (an exact no-op: the pretrained generator); restored afterwards.
++    Callers pass no bridge input, so the bridge is not used either."""
++    Bs = [m.lora_B for m in getattr(bb, "lora_modules", [])]
++    saved = [b.detach().clone() for b in Bs]
++    try:
++        with torch.no_grad():
++            for b in Bs:
++                b.zero_()
++        yield
++    finally:
++        with torch.no_grad():
++            for b, s in zip(Bs, saved):
++                b.copy_(s)
++        if hasattr(bb, "mark_adapters_updated"):
++            bb.mark_adapters_updated()
++
++
++def continuation_logits(bb: Any, prompt: str, comp_ids: Sequence[int], latent: Optional[Tensor]) -> Tensor:
++    """[n, V] float32 logits of the backbone at the positions that predict ``comp_ids`` after ``prompt`` (prompt
++    tokenised and truncated exactly as the prior scorer does; with ``latent`` read through the bridge).
++    Differentiable w.r.t. the adapters when gradients are enabled."""
++    P = bb._prompt_ids(prompt)
++    ids, attn = bb._pad([list(P) + list(comp_ids)])
++    mem = None if latent is None else bb.bridge.memory(latent.to(bb.device))
++    with bb._bridged(mem):
++        h = bb._hidden(ids, attn)
++    pos = torch.arange(len(P) - 1, len(P) - 1 + len(comp_ids), device=h.device)
++    return bb._logits(h[0, pos]).to(torch.float32)
++
++
++def coarse_logprobs(logits: Tensor, top: Tensor) -> Tensor:
++    """[n, k + 1]: log-probabilities of the tokens ``top`` [n, k] and of the rest of the vocabulary (exact:
++    logsumexp of the complement)."""
++    lse = torch.logsumexp(logits, -1, keepdim=True)
++    sel = logits.gather(1, top) - lse
++    rest_logits = logits.scatter(1, top, float("-inf"))
++    rest = torch.logsumexp(rest_logits, -1, keepdim=True) - lse
++    return torch.cat([sel, rest], 1)
++
++
++def coarse_kl(ref: Tensor, cur: Tensor) -> Tensor:
++    """[n] KL(ref || cur) of two coarse-grained distributions given as log-probabilities [n, k + 1]."""
++    p = ref.exp()
++    return (p * (ref - cur)).sum(-1).clamp_min(0.0)
++
++
++class GeneratorContexts:
++    """Buffer of generator contexts (see the module docstring)."""
++
++    def __init__(self, *, capacity: int = 64, held_every: int = 3, completions: int = 2, max_tokens: int = 48,
++                 top_k: int = 32, seed: int = 0):
++        self.capacity, self.held_every = int(capacity), max(2, int(held_every))
++        self.n_completions, self.max_tokens, self.top_k = int(completions), int(max_tokens), int(top_k)
++        self.items: List[GenContext] = []
++        self.task: Tuple[str, str] = ("", "")
++        self.n_seen = 0
++        self.rng = random.Random(7_100_003 + int(seed))
++        self.stats = {"observed": 0, "duplicates": 0, "dropped": 0, "references": 0}
++
++    # ---- filling ----------------------------------------------------------------------------------------------------
++    def set_task(self, objective_id: str, family: str = "") -> None:
++        self.task = (str(objective_id or ""), str(family or ""))
++
++    def observe(self, prompt: str, pieces: Sequence[Tuple[str, str, str]], latent: Optional[Tensor] = None,
++                scores: Optional[Sequence[float]] = None) -> Optional[GenContext]:
++        """Keep one scored prompt: the candidate the prior ranked highest and further ones drawn at random."""
++        if not prompt or not pieces:
++            return None
++        self.stats["observed"] += 1
++        comps = ["".join(p) for p in pieces]
++        order = list(range(len(comps)))
++        if scores is not None and len(scores) == len(comps):
++            best = max(order, key=lambda i: float(scores[i]))
++            rest = [i for i in order if i != best]
++            self.rng.shuffle(rest)
++            order = [best] + rest
++        else:
++            self.rng.shuffle(order)
++        chosen = [comps[i] for i in order[:max(1, self.n_completions)]]
++        cid = hashlib.sha256(("\x00".join([prompt] + chosen)).encode("utf-8", "surrogatepass")).hexdigest()[:24]
++        if any(c.cid == cid for c in self.items):
++            self.stats["duplicates"] += 1
++            return None
++        held = (self.n_seen % self.held_every) == self.held_every - 1
++        self.n_seen += 1
++        lat = None if latent is None else [float(x) for x in latent.detach().reshape(-1).float().cpu().tolist()]
++        c = GenContext(cid=cid, prompt=prompt, completions=chosen, latent=lat, family=self.task[1],
++                       objective_id=self.task[0], held_out=held, seq=self.n_seen)
++        self.items.append(c)
++        self._shrink()
++        return c
++
++    def _shrink(self) -> None:
++        """Over capacity: drop the oldest context of the most numerous family (family-balanced retention), from
++        whichever of its splits is above its share (1 / held_every held out)."""
++        while len(self.items) > self.capacity:
++            fams: Dict[str, List[GenContext]] = {}
++            for c in self.items:
++                fams.setdefault(c.family or c.objective_id, []).append(c)
++            big = max(fams.values(), key=lambda g: (len(g), -min(x.seq for x in g)))
++            held = [c for c in big if c.held_out]
++            train = [c for c in big if not c.held_out]
++            pool = held if (held and (not train or len(held) * (self.held_every - 1) > len(train))) else train
++            self.items.remove(min(pool, key=lambda x: x.seq))
++            self.stats["dropped"] += 1
++
++    # ---- selection --------------------------------------------------------------------------------------------------
++    def train_items(self, n: int) -> List[GenContext]:
++        pool = [c for c in self.items if not c.held_out]
++        if not pool or n <= 0:
++            return []
++        fams: Dict[str, List[GenContext]] = {}
++        for c in pool:
++            fams.setdefault(c.family or c.objective_id, []).append(c)
++        out: List[GenContext] = []
++        keys = sorted(fams)
++        self.rng.shuffle(keys)
++        while len(out) < min(n, len(pool)):          # one per family in turn, at random within a family
++            for k in keys:
++                left = [c for c in fams[k] if c not in out]
++                if left and len(out) < n:
++                    out.append(self.rng.choice(left))
++        return out
++
++    def val_items(self, n: int, exclude: Sequence[str] = ()) -> List[GenContext]:
++        """Held-out contexts, preferring families / objectives not in ``exclude`` (the step's own); deterministic
++        (the same set before and after a step)."""
++        held = [c for c in self.items if c.held_out]
++        ex = set(exclude)
++        other = [c for c in held if (c.family or c.objective_id) not in ex and c.objective_id not in ex]
++        use = other if other else held
++        return sorted(use, key=lambda c: c.cid)[:max(0, n)]
++
++    # ---- reference and loss ---------------------------------------------------------------------------------------
++    def _latent(self, c: GenContext, bb: Any) -> Optional[Tensor]:
++        if c.latent is None:
++            return None
++        return torch.tensor(c.latent, dtype=torch.float32, device=bb.device).reshape(1, -1)
++
++    def ensure_reference(self, model: Any, items: Sequence[GenContext]) -> None:
++        bb = model.backbone
++        todo = [c for c in items if c.ref is None]
++        if not todo:
++            return
++        with base_generator(bb), torch.no_grad():
++            for c in todo:
++                refs = []
++                for comp in c.completions:
++                    ids = (bb._encode(comp) if comp else [])[:self.max_tokens]
++                    if not ids:
++                        continue
++                    lg = continuation_logits(bb, c.prompt, ids, None)
++                    k = min(self.top_k, lg.shape[-1] - 1)
++                    top = lg.topk(k, -1).indices
++                    refs.append((torch.tensor(ids, dtype=torch.long), top.cpu(), coarse_logprobs(lg, top).cpu()))
++                c.ref = refs
++                self.stats["references"] += 1
++
++    def kl(self, model: Any, items: Sequence[GenContext], *, grad: bool) -> Tuple[Optional[Tensor], int]:
++        """Mean per-position KL(base || current) over ``items`` (None without positions) and the position count."""
++        if not items:
++            return None, 0
++        self.ensure_reference(model, items)
++        bb = model.backbone
++        tot: Optional[Tensor] = None
++        n = 0
++        ctx = contextlib.nullcontext() if grad else torch.no_grad()
++        with ctx:
++            for c in items:
++                lat = self._latent(c, bb)
++                for ids, top, ref in c.ref or []:
++                    lg = continuation_logits(bb, c.prompt, ids.tolist(), lat)
++                    cur = coarse_logprobs(lg, top.to(lg.device))
++                    s = coarse_kl(ref.to(lg.device), cur).sum()
++                    tot = s if tot is None else tot + s
++                    n += int(ids.numel())
++        if tot is None or n == 0:
++            return None, 0
++        return tot / n, n
++
++    # ---- state ------------------------------------------------------------------------------------------------------
++    def state_dict(self) -> Dict[str, Any]:
++        return {"items": [c.to_dict() for c in self.items], "n_seen": self.n_seen, "task": list(self.task),
++                "stats": dict(self.stats)}
++
++    def load_state_dict(self, st: Dict[str, Any]) -> None:
++        self.items = [GenContext.from_dict(d) for d in st.get("items", [])]
++        self.n_seen = int(st.get("n_seen", len(self.items)))
++        t = st.get("task") or ["", ""]
++        self.task = (str(t[0]), str(t[1]))
++        self.stats.update(st.get("stats", {}))
++
++    def summary(self) -> Dict[str, Any]:
++        fams: Dict[str, int] = {}
++        for c in self.items:
++            fams[c.family or c.objective_id] = fams.get(c.family or c.objective_id, 0) + 1
++        return {"n": len(self.items), "held_out": sum(1 for c in self.items if c.held_out), "families": fams,
++                **self.stats}
++
++
++def finite(x: Optional[float]) -> bool:
++    return x is not None and math.isfinite(float(x))
+diff --git a/tests/credit/test_eu_adapter_retention.py b/tests/credit/test_eu_adapter_retention.py
+new file mode 100644
+index 00000000..7539a4ea
+--- /dev/null
++++ b/tests/credit/test_eu_adapter_retention.py
+@@ -0,0 +1,237 @@
++"""EU (adapter interference): retention for the semantic adapters - the generator's distribution on prompts of
++earlier objectives / families is kept close to the base model's (credit.adapter_retention, learner slow step).
++
++Debug-scale model; the KL, its gradient (finite differences), the base-generator context, the buffer and the
++held-out gate of the slow step."""
++import json
++
++import pytest
++import torch
++
++from cam_live.config import CamLiveConfig
++from cam_live.contracts import ActionSpec
++from cam_live.credit.adapter_retention import (GeneratorContexts, base_generator, coarse_kl, coarse_logprobs,
++                                               continuation_logits)
++from cam_live.credit.learner import LearnerSettings
++from cam_live.learning_api import TIMESCALE_SLOW, UpdatePlan
++from cam_live.nn.api import GROUP_ADAPTERS
++from cam_live.predict.candidates import action_prior_scores
++
++
++class Linear:
++    """Slow provider whose loss is linear in the adapters: a step moves every adapter tensor (LoRA B included)."""
++    timescale = TIMESCALE_SLOW
++    needs_latents = False
++
++    def __init__(self, name="world", s=1400.0):
++        self.name, self.s, self.weight = name, s, 1.0
++
++    def eligible(self, record):
++        return True
++
++    def loss(self, model, batch, store):
++        ps = model.param_groups()[GROUP_ADAPTERS]
++        n = sum(p.numel() for p in ps)
++        return 10.0 + self.s * sum(p.sum() for p in ps) / n, {}
++
++
++def _lab(lab_factory, lr=1e-3, **settings):
++    cfg = CamLiveConfig.debug()
++    cfg.optim.lr_adapters = lr
++    st = dict(slow_guard=True, val_fraction=0.4, val_batch=32, slow_batch_size=4, warmup_steps=0)
++    st.update(settings)
++    torch.manual_seed(0)
++    return lab_factory(n_worlds=8, n_decisions=6, cfg=cfg, world=False, policy=False, credit=False,
++                       settings=LearnerSettings.from_cfg(cfg, **st))
++
++
++def _actions(k=3, tag=""):
++    return [ActionSpec(action_id=f"a{tag}{j}", operation=f"tool.op{j}", arguments={"x": j, "tag": tag})
++            for j in range(k)]
++
++
++def _fill(model, buf, n_per_family=6, families=("fam/A", "fam/B")):
++    for f in families:
++        buf.set_task(f"obj-{f}", f)
++        for i in range(n_per_family):
++            action_prior_scores(model, f"Objective {f} step {i}: choose the next action.", _actions(3, f"{f}{i}"),
++                                latent=torch.randn(1, model.d_model))
++
++
++def _perturb_lora(model, scale=0.05, seed=1):
++    g = torch.Generator().manual_seed(seed)
++    with torch.no_grad():
++        for m in model.backbone.lora_modules:
++            m.lora_B.add_(scale * torch.randn(m.lora_B.shape, generator=g).to(m.lora_B.device))
++    model.backbone.mark_adapters_updated()
++
++
++def test_the_coarse_kl_is_the_exact_kl_of_the_partition_and_a_lower_bound_of_the_full_kl():
++    torch.manual_seed(0)
++    a, b = torch.randn(5, 50, dtype=torch.float64), torch.randn(5, 50, dtype=torch.float64)
++    top = a.topk(7, -1).indices
++    ra, rb = coarse_logprobs(a, top), coarse_logprobs(b, top)
++    assert torch.allclose(ra.exp().sum(-1), torch.ones(5, dtype=torch.float64))
++    pa, pb = a.softmax(-1), b.softmax(-1)
++    ca = torch.cat([pa.gather(1, top), 1 - pa.gather(1, top).sum(1, keepdim=True)], 1)
++    cb = torch.cat([pb.gather(1, top), 1 - pb.gather(1, top).sum(1, keepdim=True)], 1)
++    exact = (ca * (ca.log() - cb.log())).sum(-1)
++    assert torch.allclose(coarse_kl(ra, rb), exact, atol=1e-10)
++    full = (pa * (pa.log() - pb.log())).sum(-1)
++    assert bool((coarse_kl(ra, rb) <= full + 1e-12).all())
++    assert torch.allclose(coarse_kl(ra, ra), torch.zeros(5, dtype=torch.float64))
++    ref = ra.detach()
++    assert torch.autograd.gradcheck(lambda x: coarse_kl(ref, coarse_logprobs(x, top)).sum(), (b.clone().requires_grad_(),))
++
++
++def test_the_base_generator_is_the_zero_lora_model_and_is_restored_bitwise(lab_factory):
++    lab = _lab(lab_factory)
++    m = lab.model
++    bb = m.backbone
++    ids = bb._encode('{"operation": "tool.op1"}')
++    l0 = continuation_logits(bb, "prompt", ids, None).detach()
++    _perturb_lora(m)
++    saved = [x.lora_B.detach().clone() for x in bb.lora_modules]
++    l1 = continuation_logits(bb, "prompt", ids, None).detach()
++    assert not torch.allclose(l0, l1)
++    with base_generator(bb):
++        lb = continuation_logits(bb, "prompt", ids, None).detach()
++    assert torch.equal(lb, l0)
++    assert all(torch.equal(a, x.lora_B) for a, x in zip(saved, bb.lora_modules))
++    assert torch.equal(continuation_logits(bb, "prompt", ids, None).detach(), l1)
++
++
++def test_the_retention_kl_is_zero_at_the_base_generator_and_its_gradient_matches_finite_differences(lab_factory):
++    lab = _lab(lab_factory)
++    m = lab.model
++    buf = GeneratorContexts(capacity=16, held_every=3, completions=2, max_tokens=12, top_k=8)
++    m.generator_contexts = buf
++    _fill(m, buf, n_per_family=3)
++    items = buf.train_items(2)
++    assert len(items) == 2
++    k0, n0 = buf.kl(m, items, grad=False)
++    assert n0 > 0 and abs(float(k0)) < 1e-6            # fresh adapters: the generator is the base model
++    _perturb_lora(m)
++    Bs = [x.lora_B for x in m.backbone.lora_modules]
++    kl, _ = buf.kl(m, items, grad=True)
++    assert float(kl.detach()) > 1e-5
++    g = torch.autograd.grad(kl, Bs)
++    gen = torch.Generator().manual_seed(5)
++    d = [torch.randn(b.shape, generator=gen).to(b.device) for b in Bs]
++    analytic = sum(float((gi * di).sum()) for gi, di in zip(g, d))
++    eps = 1e-3
++
++    def at(sign):
++        with torch.no_grad():
++            for b, di in zip(Bs, d):
++                b.add_(sign * eps * di)
++        m.backbone.mark_adapters_updated()
++        v = float(buf.kl(m, items, grad=False)[0])
++        with torch.no_grad():
++            for b, di in zip(Bs, d):
++                b.sub_(sign * eps * di)
++        m.backbone.mark_adapters_updated()
++        return v
++    numeric = (at(1.0) - at(-1.0)) / (2 * eps)
++    assert abs(numeric - analytic) <= 2e-2 * max(abs(analytic), 1e-4), (numeric, analytic)
++
++
++def test_the_buffer_holds_out_every_nth_context_balances_families_and_round_trips_as_json():
++    buf = GeneratorContexts(capacity=6, held_every=3, completions=2)
++    for f in ("A", "B"):
++        buf.set_task(f"o{f}", f)
++        for i in range(6):
++            buf.observe(f"prompt {f} {i}", [("p", f"h{j}", "t") for j in range(3)], None, scores=[0.0, 1.0, -1.0])
++    assert len(buf.items) == 6 and buf.stats["dropped"] == 6
++    fams = [c.family for c in buf.items]
++    assert fams.count("A") == fams.count("B") == 3
++    assert {c.held_out for c in buf.items} == {True, False}
++    assert all(c.completions[0] == "ph1t" for c in buf.items)       # the prior's best continuation first
++    one = GeneratorContexts(completions=1)
++    assert one.observe("q", [("p", "h", "t")], None) is not None and one.observe("q", [("p", "h", "t")], None) is None
++    assert one.stats["duplicates"] == 1
++    v = buf.val_items(10, exclude=["B"])
++    assert v and all(c.family == "A" for c in v)
++    st = json.loads(json.dumps(buf.state_dict()))
++    b2 = GeneratorContexts(capacity=6)
++    b2.load_state_dict(st)
++    assert [c.to_dict() for c in b2.items] == [c.to_dict() for c in buf.items]
++
++
++def _slow(L):
++    rec = L.learn(UpdatePlan(trigger="test", timescales=(TIMESCALE_SLOW,)))[-1]
++    return rec, json.loads(rec.notes or "{}")
++
++
++def _adapters(m):
++    return [p.detach().clone() for p in m.param_groups()[GROUP_ADAPTERS]]
++
++
++def test_off_by_default_the_prior_scorer_hands_nothing_over(lab_factory):
++    lab = _lab(lab_factory)
++    assert lab.learner.gen_contexts is None and getattr(lab.model, "generator_contexts", None) is None
++    assert LearnerSettings().adapter_retention is False
++
++
++def test_the_slow_step_trains_the_retention_kl_and_the_held_out_gate_undoes_a_step_that_moves_the_generator(
++        lab_factory):
++    lab = _lab(lab_factory, adapter_retention=True, adapter_retention_tokens=12, adapter_retention_top_k=8,
++               adapter_retention_tol=-1.0)          # impossible tolerance: every step is undone
++    L, m = lab.learner, lab.model
++    assert m.generator_contexts is L.gen_contexts
++    _fill(m, L.gen_contexts)
++    L.register(Linear())
++    L.refresh_eligibility(full=True)
++    _perturb_lora(m)
++    w0 = _adapters(m)
++    rec, notes = _slow(L)
++    assert notes["metrics"]["adapter_retention"]["kl"] > 0
++    assert notes["adapter_grad_norm_by_loss"]["adapter_retention"] > 0
++    gate = notes["adapter_retention"]
++    assert gate["accepted"] is False and gate["contexts"] > 0 and gate["held_out_kl_before"] > 0
++    assert notes["guard"]["reverted"] is True
++    assert all(torch.equal(a, b) for a, b in zip(w0, m.param_groups()[GROUP_ADAPTERS]))
++    assert L.counters["adapter_retention_rejected"] == 1
++
++
++def test_a_step_within_the_tolerance_is_kept_and_the_buffer_is_part_of_the_learner_state(lab_factory):
++    lab = _lab(lab_factory, adapter_retention=True, adapter_retention_tokens=12, adapter_retention_top_k=8,
++               adapter_retention_tol=10.0, adapter_retention_budget=10.0)
++    L, m = lab.learner, lab.model
++    _fill(m, L.gen_contexts)
++    L.register(Linear())
++    L.refresh_eligibility(full=True)
++    w0 = _adapters(m)
++    rec, notes = _slow(L)
++    assert notes["adapter_retention"]["accepted"] is True and notes["guard"]["accepted"] is True
++    assert any(not torch.equal(a, b) for a, b in zip(w0, m.param_groups()[GROUP_ADAPTERS]))
++    st = json.loads(json.dumps(L.state_dict()))
++    assert len(st["gen_contexts"]["items"]) == len(L.gen_contexts.items) > 0
++    L.gen_contexts.items = []
++    L.load_state_dict(st)
++    assert len(L.gen_contexts.items) == len(st["gen_contexts"]["items"])
++
++
++def test_the_held_out_gate_prefers_contexts_of_other_families_than_the_steps_batch(lab_factory):
++    lab = _lab(lab_factory, adapter_retention=True, adapter_retention_tokens=12, adapter_retention_top_k=8,
++               adapter_retention_tol=10.0, adapter_retention_budget=10.0)
++    L, m = lab.learner, lab.model
++    fam = L.store.all()[0].objective_family
++    _fill(m, L.gen_contexts, families=(fam, "other/family"))
++    L.register(Linear())
++    L.refresh_eligibility(full=True)
++    rec, notes = _slow(L)
++    assert notes["adapter_retention"]["families"] == ["other/family"]
++
++
++@pytest.mark.parametrize("weight", [0.0])
++def test_weight_zero_is_a_gate_without_a_penalty(lab_factory, weight):
++    lab = _lab(lab_factory, adapter_retention=True, adapter_retention_weight=weight, adapter_retention_tokens=12,
++               adapter_retention_top_k=8, adapter_retention_tol=10.0, adapter_retention_budget=10.0)
++    L, m = lab.learner, lab.model
++    _fill(m, L.gen_contexts)
++    L.register(Linear())
++    L.refresh_eligibility(full=True)
++    rec, notes = _slow(L)
++    assert "adapter_retention" not in notes["adapter_grad_norm_by_loss"]
++    assert "adapter_retention" in notes

@@ -1,0 +1,41 @@
+{
+ "learner_view": {
+  "data_permissions": {
+   "aggregate_metrics": true
+  },
+  "family": "openended/sw/rle",
+  "interfaces": [
+   "code",
+   "internal"
+  ],
+  "limits": {
+   "compute_s": 0.0,
+   "duration_s": 21600.0,
+   "max_decisions": 10,
+   "max_external_actions": 100,
+   "money": 1.0
+  },
+  "measurement": {},
+  "mode": "staging",
+  "objective": "Write a Python file solution.py in your workspace that defines solve(s: str) -> str. It must replace every maximal run of n > 1 equal characters c by the decimal number n followed by c; characters that are not repeated stay as they are. Example of the format: a run 'xxx' becomes '3x'. It is checked by independent hidden tests.",
+  "objective_id": "A-SW-rle-1-0",
+  "origin": "operator",
+  "resources": {
+   "owned": [],
+   "preauthorized": [],
+   "read": []
+  },
+  "secondary_metrics": [],
+  "stop_conditions": [],
+  "success": {
+   "metric": "sw.pass_fraction",
+   "target": 0.9
+  }
+ },
+ "task_sha256": "39c3182a76f7f85db477327240a770887bd57b694b2fdc6b752176e94960c79d",
+ "withheld_from_learner": [
+  "success (except metric and target)",
+  "measurement",
+  "resources: credential names, test accounts, operator authorization record, evidence settings"
+ ]
+}

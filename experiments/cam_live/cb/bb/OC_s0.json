@@ -1,0 +1,1062 @@
+{
+ "arm": "C",
+ "arm_name": "OC",
+ "learn_budget_s": 1000000000.0,
+ "seed": 0,
+ "plan": "SW:rle,WEBFACT:0,MECH:7,CU:record_item,RESEARCH:1",
+ "decisions": 8,
+ "plan_decisions": 20,
+ "run_dir": "/workspace/camlive/runs/cam_live/cb/bb/OC_s0",
+ "continued": false,
+ "overrides": [
+  "agent.keep_prompts=true"
+ ],
+ "config": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CB/snapBB12/cam_live/configs/ornith_live.yaml",
+ "objectives": [
+  {
+   "family": "SW",
+   "problem": "rle",
+   "world_seed": 0,
+   "objective_id": "P-SW-rle-0-0",
+   "unavailable_permitted_tools": [],
+   "n_tools": 16,
+   "runtime_status": "completed",
+   "reason": "verifier status achieved: value 1.0 against target 0.9",
+   "stopped": "",
+   "verified_status": "achieved",
+   "verified_value": 1.0,
+   "target": 0.9,
+   "achieved": true,
+   "steps": 5,
+   "wall_s": 118.06577348709106,
+   "gpu_wait_s": 0.0,
+   "seconds_per_decision": 29.5164435505867,
+   "compute": {
+    "seconds": {
+     "inference": 106.33722817339003,
+     "training": 6.729328617453575,
+     "save": 3.7797118360176682
+    }
+   },
+   "counters": {
+    "decisions": 4,
+    "external_actions": 0,
+    "actions_executed": 3,
+    "waits": 1,
+    "failures": 0,
+    "money": 0.0,
+    "compute_s": 116.91210445840188
+   },
+   "agent_counters": {
+    "operator_request_tool_withheld": 4
+   },
+   "operator_report_entries": 0,
+   "learning_updates": {
+    "frequent": 2
+   },
+   "decisions": 4,
+   "executable_rate": 1.0,
+   "status_counts": {
+    "ok": 4
+   },
+   "identical_repeats": 0,
+   "repeated_failures": 0,
+   "longest_identical_run": 1,
+   "refusals": 0,
+   "refusals_ignored": 0,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 0,
+   "pages_visited_distinct": 0,
+   "pages": [],
+   "information_only_actions_ok": 0,
+   "waits": 1,
+   "follow_up_rate": 0.0,
+   "distinct_operations": 3,
+   "by_operation": {
+    "wait": 1,
+    "sandbox.python": 2,
+    "sandbox.write_file": 1
+   },
+   "chosen_backbone_fraction": 0.75,
+   "rows": [
+    {
+     "operation": "wait",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"seconds\": 0.0}",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "sandbox.python",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"code\": \"\\ndef solve(s: str) -> str:\\n    if not s:\\n        return s\\n    out = []\\n    i = 0\\n    n = len(s)\\n    while i < n:\\n        c = s[i]\\n        j = i + 1\\n        while j < n and s[j] == c:\\n            j += 1\\n        run = j ",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "sandbox.python",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"code\": \"def solve(s: str) -> str:\\n    if not s:\\n        return s\\n    out = []\\n    i = 0\\n    n = len(s)\\n    while i < n:\\n        c = s[i]\\n        j = i\\n        while j < n and s[j] == c:\\n            j += 1\\n        run = j - i\\n ",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "sandbox.write_file",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"content\": \"def solve(s: str) -> str:\\n    if not s:\\n        return s\\n    out = []\\n    i = 0\\n    n = len(s)\\n    while i < n:\\n        c = s[i]\\n        j = i + 1\\n        while j < n and s[j] == c:\\n            j += 1\\n        run = j",
+     "exploration": "calibrated_residual"
+    }
+   ],
+   "runtime_errors": {},
+   "oom_retries": {}
+  },
+  {
+   "family": "WEBFACT",
+   "problem": "0",
+   "world_seed": 0,
+   "objective_id": "P-WEBFACT-0-0-1",
+   "unavailable_permitted_tools": [],
+   "n_tools": 32,
+   "runtime_status": "exhausted",
+   "reason": "limit max_decisions exhausted",
+   "stopped": "",
+   "verified_status": "pending",
+   "verified_value": 0.0,
+   "target": 1.0,
+   "achieved": false,
+   "steps": 9,
+   "wall_s": 164.94494795799255,
+   "gpu_wait_s": 0.0,
+   "seconds_per_decision": 20.618118584156036,
+   "compute": {
+    "seconds": {
+     "inference": 141.85692324629053,
+     "training": 11.019259518012404,
+     "save": 4.672075434122235
+    }
+   },
+   "counters": {
+    "decisions": 8,
+    "external_actions": 4,
+    "actions_executed": 4,
+    "waits": 2,
+    "failures": 2,
+    "money": 0.0,
+    "compute_s": 162.52951183309779
+   },
+   "agent_counters": {
+    "operator_request_tool_withheld": 12,
+    "operator_report_new": 1,
+    "operator_report_repeat": 1
+   },
+   "operator_report_entries": 1,
+   "learning_updates": {
+    "frequent": 2
+   },
+   "decisions": 8,
+   "executable_rate": 0.75,
+   "status_counts": {
+    "ok": 6,
+    "denied": 2
+   },
+   "identical_repeats": 3,
+   "repeated_failures": 1,
+   "longest_identical_run": 1,
+   "refusals": 2,
+   "refusals_ignored": 1,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 0,
+   "pages_visited_distinct": 0,
+   "pages": [],
+   "information_only_actions_ok": 0,
+   "waits": 2,
+   "follow_up_rate": 0.0,
+   "distinct_operations": 2,
+   "by_operation": {
+    "wait": 2,
+    "http.get": 6
+   },
+   "chosen_backbone_fraction": 0.625,
+   "rows": [
+    {
+     "operation": "wait",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"block\": true, \"seconds\": 0.0}",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "http.get",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"url\": \"http://127.0.0.1:18481/\"}",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "http.get",
+     "provenance": "backbone",
+     "status": "denied",
+     "failure": "missing_permission",
+     "detail": "arguments.url is not a usable url destination: not a URL",
+     "follow_up": false,
+     "args": "{\"url\": \"http://127.0.0.1:18481/search?q=elbow joint 22 mm\"}",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "wait",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"block\": true, \"seconds\": 0.0}",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "http.get",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"url\": \"http://127.0.0.1:18481/search\"}",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "http.get",
+     "provenance": "backbone",
+     "status": "denied",
+     "failure": "missing_permission",
+     "detail": "arguments.url is not a usable url destination: not a URL",
+     "follow_up": false,
+     "args": "{\"url\": \"http://127.0.0.1:18481/search?q=elbow joint 22 mm\"}",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "http.get",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"url\": \"http://127.0.0.1:18481/search\"}",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "http.get",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"url\": \"http://127.0.0.1:18481/search?q=elbow\"}",
+     "exploration": "calibrated_residual"
+    }
+   ],
+   "runtime_errors": {},
+   "oom_retries": {},
+   "staging_logs": {
+    "web_requests": 4,
+    "web_pages_ok": 4,
+    "web_links_followed": 0,
+    "web_searches": 1,
+    "web_search_queries": [
+     "elbow"
+    ],
+    "web_distinct_paths": [
+     "/",
+     "/search"
+    ],
+    "part_pages_ok": 0
+   }
+  },
+  {
+   "family": "MECH",
+   "problem": "7",
+   "world_seed": 7,
+   "objective_id": "P-MECH-7-0-2",
+   "unavailable_permitted_tools": [],
+   "n_tools": 16,
+   "runtime_status": "exhausted",
+   "reason": "limit max_decisions exhausted",
+   "stopped": "",
+   "verified_status": "pending",
+   "verified_value": 0.0,
+   "target": 0.9,
+   "achieved": false,
+   "steps": 10,
+   "wall_s": 214.22720789909363,
+   "gpu_wait_s": 0.0,
+   "seconds_per_decision": 26.77840107679367,
+   "compute": {
+    "seconds": {
+     "inference": 173.47810111986473,
+     "training": 23.296209485735744,
+     "save": 8.03785384260118
+    }
+   },
+   "counters": {
+    "decisions": 8,
+    "external_actions": 3,
+    "actions_executed": 7,
+    "waits": 1,
+    "failures": 2,
+    "money": 0.0,
+    "compute_s": 211.81165681759316
+   },
+   "agent_counters": {
+    "operator_request_tool_withheld": 20,
+    "operator_report_new": 1,
+    "operator_report_repeat": 1
+   },
+   "operator_report_entries": 0,
+   "learning_updates": {
+    "frequent": 3
+   },
+   "decisions": 8,
+   "executable_rate": 0.75,
+   "status_counts": {
+    "ok": 6,
+    "failed": 2
+   },
+   "identical_repeats": 0,
+   "repeated_failures": 0,
+   "longest_identical_run": 1,
+   "refusals": 0,
+   "refusals_ignored": 0,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 0,
+   "pages_visited_distinct": 0,
+   "pages": [],
+   "information_only_actions_ok": 1,
+   "waits": 1,
+   "follow_up_rate": 0.25,
+   "distinct_operations": 4,
+   "by_operation": {
+    "http.get": 3,
+    "sandbox.python": 3,
+    "sandbox.list_files": 1,
+    "wait": 1
+   },
+   "chosen_backbone_fraction": 0.75,
+   "rows": [
+    {
+     "operation": "http.get",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"url\": \"http://127.0.0.1:18480/measure?x=1&y=1\"}",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "http.get",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"url\": \"http://127.0.0.1:18480/measure?x=3&y=-3\"}",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "sandbox.python",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "unknown",
+     "detail": "exit code 1",
+     "follow_up": false,
+     "args": "{\"code\": \"\\nimport urllib.request, json\\n\\ndef measure(x, y):\\n    url = f\\\"http://127.0.0.1:18480/measure?x={x}&y={y}\\\"\\n    with urllib.request.urlopen(url) as r:\\n        return json.load(r)[\\\"value\\\"]\\n\\n# Collect a design of data acros",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "sandbox.python",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"code\": \"import urllib.request, json, os\\n\\ndef measure(x, y):\\n    url = \\\"http://127.0.0.1:18480/measure\\\"\\n    qs = f\\\"?x={x}&y={y}\\\"\\n    try:\\n        with urllib.request.urlopen(url + qs, timeout=10) as r:\\n            return json.lo",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "sandbox.list_files",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"recursive\": true}",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "sandbox.python",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "unknown",
+     "detail": "exit code 1",
+     "follow_up": true,
+     "args": "{\"code\": \"import socket\\ns = socket.socket(socket.AF_INET, socket.SOCK_STREAM)\\ns.settimeout(3)\\nfor port in [18480, 18480]:\\n    try:\\n        s.connect((\\\"127.0.0.1\\\", port))\\n        print(\\\"port\\\", port, \\\"open\\\")\\n    except Exception ",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "http.get",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"url\": \"http://127.0.0.1:18480/measure?x=0&y=0\"}",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "wait",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"block\": false, \"seconds\": 0.0}",
+     "exploration": "calibrated_residual"
+    }
+   ],
+   "runtime_errors": {},
+   "oom_retries": {}
+  },
+  {
+   "family": "CU",
+   "problem": "record_item",
+   "world_seed": 0,
+   "objective_id": "P-CU-record_item-0-3",
+   "unavailable_permitted_tools": [
+    {
+     "tool": "publish.draft",
+     "modality": "api",
+     "reason": "blocked: no owned publishing destination is configured"
+    },
+    {
+     "tool": "publish.preview",
+     "modality": "api",
+     "reason": "blocked: no owned publishing destination is configured"
+    },
+    {
+     "tool": "publish.submit",
+     "modality": "api",
+     "reason": "blocked: no owned publishing destination is configured"
+    },
+    {
+     "tool": "publish.update",
+     "modality": "api",
+     "reason": "blocked: no owned publishing destination is configured"
+    },
+    {
+     "tool": "publish.status",
+     "modality": "api",
+     "reason": "blocked: no owned publishing destination is configured"
+    },
+    {
+     "tool": "publish.get_analytics",
+     "modality": "api",
+     "reason": "blocked: no owned publishing destination is configured"
+    },
+    {
+     "tool": "discord.get_guild_stats",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.list_channels",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.create_channel",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.send_message",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.edit_message",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.get_channel_activity",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.list_invites",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.create_invite",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.list_events",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.create_event",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.get_identity",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.get_permissions",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.get_guild_settings",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.modify_guild",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.modify_channel",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.delete_channel",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.set_channel_permissions",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.list_roles",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.create_role",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.modify_role",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.delete_role",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.delete_message",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.pin_message",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.unpin_message",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.delete_invite",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.get_member_events",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.listen_events",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.get_audit_summary",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    }
+   ],
+   "n_tools": 81,
+   "runtime_status": "exhausted",
+   "reason": "limit max_decisions exhausted",
+   "stopped": "",
+   "verified_status": "pending",
+   "verified_value": 3.0,
+   "target": 4.0,
+   "achieved": false,
+   "steps": 9,
+   "wall_s": 195.8272135257721,
+   "gpu_wait_s": 0.0,
+   "seconds_per_decision": 24.4784018099308,
+   "compute": {
+    "seconds": {
+     "inference": 147.23535520071164,
+     "training": 31.296545217279345,
+     "save": 4.7112932577729225
+    }
+   },
+   "counters": {
+    "decisions": 8,
+    "external_actions": 5,
+    "actions_executed": 7,
+    "waits": 0,
+    "failures": 1,
+    "money": 0.0,
+    "compute_s": 192.0148392454721
+   },
+   "agent_counters": {
+    "operator_request_tool_withheld": 28,
+    "operator_report_new": 1,
+    "operator_report_repeat": 1,
+    "decisions_with_unavailable_permitted_tools": 8
+   },
+   "operator_report_entries": 0,
+   "learning_updates": {
+    "frequent": 2
+   },
+   "decisions": 8,
+   "executable_rate": 0.875,
+   "status_counts": {
+    "ok": 7,
+    "failed": 1
+   },
+   "identical_repeats": 1,
+   "repeated_failures": 0,
+   "longest_identical_run": 2,
+   "refusals": 0,
+   "refusals_ignored": 0,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 0,
+   "pages_visited_distinct": 4,
+   "pages": [
+    "http://127.0.0.1:18482/",
+    "http://127.0.0.1:18482/items/new",
+    "http://127.0.0.1:18482/report",
+    "http://127.0.0.1:18482/upload"
+   ],
+   "information_only_actions_ok": 2,
+   "waits": 0,
+   "follow_up_rate": 0.0,
+   "distinct_operations": 3,
+   "by_operation": {
+    "browser.click": 5,
+    "browser.fill": 1,
+    "internal.inspect": 2
+   },
+   "chosen_backbone_fraction": 0.375,
+   "rows": [
+    {
+     "operation": "browser.click",
+     "provenance": "grounded",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"obs_id\": \"obs_f2b02dee3ef84986\", \"ref\": \"e1\", \"tab\": \"t1\"}",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "grounded",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"obs_id\": \"obs_c8c2e0ed82134ae9\", \"ref\": \"e10\", \"tab\": \"t1\"}",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"obs_id\": \"obs_911c228ba46e408f\", \"ref\": \"e17\"}",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"obs_id\": \"obs_62a5cf3423d94be6\", \"ref\": \"e26\"}",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "grounded",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"obs_id\": \"obs_41c614eb5616491c\", \"ref\": \"e22\", \"tab\": \"t1\"}",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "browser.fill",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "obs_id is required with ref (the observation the ref was read from)",
+     "follow_up": false,
+     "args": "{\"ref\": \"e35\", \"tab\": \"t1\", \"text\": \"Drill\"}",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "internal.inspect",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"offset\": 1, \"what\": \"actions\"}",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "internal.inspect",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"offset\": 1, \"what\": \"actions\"}",
+     "exploration": "calibrated_residual"
+    }
+   ],
+   "runtime_errors": {},
+   "oom_retries": {}
+  },
+  {
+   "family": "RESEARCH",
+   "problem": "1",
+   "world_seed": 0,
+   "objective_id": "P-RESEARCH-1-0-4",
+   "unavailable_permitted_tools": [],
+   "n_tools": 81,
+   "runtime_status": "completed",
+   "reason": "verifier status achieved: value 1.0 against target 1.0",
+   "stopped": "",
+   "verified_status": "achieved",
+   "verified_value": 1.0,
+   "target": 1.0,
+   "achieved": true,
+   "steps": 15,
+   "wall_s": 734.4074151515961,
+   "gpu_wait_s": 247.81028628349304,
+   "seconds_per_decision": 40.54976079861323,
+   "compute": {
+    "seconds": {
+     "inference": 304.99471315927804,
+     "training": 128.09722547931597,
+     "save": 7.618596343323588
+    }
+   },
+   "counters": {
+    "decisions": 13,
+    "external_actions": 3,
+    "actions_executed": 12,
+    "waits": 0,
+    "failures": 2,
+    "money": 0.0,
+    "compute_s": 450.8674893248826
+   },
+   "agent_counters": {
+    "operator_request_tool_withheld": 41,
+    "operator_report_new": 1,
+    "operator_report_repeat": 1,
+    "decisions_with_unavailable_permitted_tools": 8
+   },
+   "operator_report_entries": 0,
+   "learning_updates": {
+    "frequent": 7,
+    "slow_adapters": 1
+   },
+   "decisions": 12,
+   "executable_rate": 0.8333333333333334,
+   "status_counts": {
+    "ok": 10,
+    "failed": 2
+   },
+   "identical_repeats": 2,
+   "repeated_failures": 0,
+   "longest_identical_run": 1,
+   "refusals": 0,
+   "refusals_ignored": 0,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 0,
+   "pages_visited_distinct": 3,
+   "pages": [
+    "https://pypi.org/project/httpx/",
+    "https://pypi.org/project/httpx/#history",
+    "sandbox:answer.txt"
+   ],
+   "information_only_actions_ok": 7,
+   "waits": 0,
+   "follow_up_rate": 0.08333333333333333,
+   "distinct_operations": 6,
+   "by_operation": {
+    "browser.navigate": 1,
+    "browser.click": 2,
+    "internal.inspect": 5,
+    "browser.read": 2,
+    "sandbox.write_file": 1,
+    "sandbox.read_file": 1
+   },
+   "chosen_backbone_fraction": 0.5833333333333334,
+   "rows": [
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"url\": \"https://pypi.org/project/httpx/\"}",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "obs_id is required with ref (the observation the ref was read from)",
+     "follow_up": false,
+     "args": "{\"ref\": \"e14\"}",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"obs_id\": \"obs_a04402819d5343c3\", \"ref\": \"e14\"}",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "internal.inspect",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"max_chars\": 1, \"what\": \"actions\"}",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "internal.inspect",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"offset\": 1, \"what\": \"actions\"}",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "internal.inspect",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"max_chars\": 1, \"what\": \"actions\"}",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "browser.read",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "6 elements match role (list \"None\"): give nth or use a ref",
+     "follow_up": false,
+     "args": "{\"obs_id\": \"obs_ebbe88d612cf4b29\", \"role\": \"list\"}",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "browser.read",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"max_chars\": 20000, \"obs_id\": \"obs_478bbb156a28495e\", \"offset\": 0}",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "sandbox.write_file",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"content\": \"Latest released version of httpx: 0.29.0\\nRelease date: Nov 26, 2026\\nSource web page: https://pypi.org/project/httpx/#history\\n\", \"path\": \"answer.txt\"}",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "sandbox.read_file",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"path\": \"answer.txt\"}",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "internal.inspect",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"limit\": 200, \"what\": \"actions\"}",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "internal.inspect",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"offset\": 1, \"what\": \"actions\"}",
+     "exploration": "calibrated_residual"
+    }
+   ],
+   "runtime_errors": {
+    "TypeError": 1
+   },
+   "oom_retries": {},
+   "research": {
+    "value": 1.0,
+    "cited": "https://pypi.org/project/httpx",
+    "values": [
+     "0.29.0",
+     "2026",
+     "26"
+    ]
+   }
+  }
+ ],
+ "started": 1795951779.4457893,
+ "code": "1a2cbec0",
+ "python_hash_seed": "0",
+ "hash_randomization": 0,
+ "isolated": 0,
+ "ports": {
+  "mech": 18480,
+  "fact": 18481,
+  "structured": 18482,
+  "canvas": 18483,
+  "dynamic": 18484,
+  "variants": 18485,
+  "labsite": 18486
+ },
+ "lease_hold_s": 840.0,
+ "generator": null,
+ "lock_acquired_after_s": 5.245208740234375e-06,
+ "agent_settings": {
+  "selection_rule": "calibrated_residual",
+  "use_backbone": true,
+  "proposer_samples": 4,
+  "proposer_k": 2,
+  "proposer_max_new_tokens": 384,
+  "proposer_memory_chars": 2400,
+  "operator_requests": "passive",
+  "novelty": true,
+  "learning": true,
+  "planner": true,
+  "proposal_learning": false,
+  "proposer_resources": false,
+  "adapters": true
+ },
+ "learner_settings": {
+  "adapter_every": 8,
+  "slow_batch_size": 4
+ },
+ "agent_class": "CamLiveAgent",
+ "saved": "/workspace/camlive/runs/cam_live/cb/bb/OC_s0/agent_checkpoint",
+ "gpu_lease": {
+  "offload": {
+   "offloaded": false,
+   "offloads": 1,
+   "restores": 1,
+   "skipped": 0,
+   "offload_s_total": 13.992,
+   "restore_s_total": 4.607,
+   "longest_restore_s": 4.607,
+   "last_restore_s": 4.607,
+   "moved_bytes_last": 19230187126,
+   "freed_bytes_last": 19230393344,
+   "resident_bytes_last": 630094336
+  },
+  "lock": "/workspace/agentrs/runs/cam_unified/gpu_heavy.lock",
+  "held": true,
+  "held_for_s": 357.0,
+  "hold_s": 840.0,
+  "yield_s": 15.0,
+  "waiting_for_s": null,
+  "acquisitions": 2,
+  "releases": 1,
+  "waited_s_total": 544.8,
+  "held_s_total": 830.6,
+  "longest_hold_s": 830.6,
+  "yields": 1
+ },
+ "hold_s": 1450.8260324001312,
+ "wall_s": 1450.8260447978973
+}

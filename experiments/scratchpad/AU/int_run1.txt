@@ -1,0 +1,14 @@
+.......................................s................................ [ 66%]
+.....s............................s.                                     [100%]
+=============================== warnings summary ===============================
+tests/integration/test_int2_queries.py::test_a_result_after_approval_is_recorded_without_rewriting_history
+  /workspace/camlive/cam_live/src/cam_live/agent.py:1017: UserWarning: item 'a9436f7000000_ad715f59a055da21:act' is already stored with different content; the stored version is kept (history is immutable). Further conflicts are only counted in store.stats['item_conflicts'].
+    from .harness.operator_requests import PassiveReport
+
+tests/integration/test_st_strategy.py::test_a_proposal_learning_step_raises_the_rewarded_line_in_its_context
+  /workspace/camlive/cam_live/tests/integration/test_st_strategy.py:286: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+  Consider using tensor.detach() first. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:820.)
+    return float(agent.model.generation_logprob([prov.prompt(target, agent.store)], [line], latent=b)[0])
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+105 passed, 3 skipped, 2 warnings in 1211.27s (0:20:11)

@@ -1,0 +1,41 @@
+{
+ "learner_view": {
+  "data_permissions": {
+   "aggregate_metrics": true
+  },
+  "family": "openended/sw/topk",
+  "interfaces": [
+   "code",
+   "internal"
+  ],
+  "limits": {
+   "compute_s": 0.0,
+   "duration_s": 21600.0,
+   "max_decisions": 20,
+   "max_external_actions": 200,
+   "money": 1.0
+  },
+  "measurement": {},
+  "mode": "staging",
+  "objective": "Write a Python file solution.py in your workspace that defines solve(text: str, k: int) -> list: words are maximal runs of ASCII letters, compared case-insensitively and returned in lower case; return the k most frequent words, most frequent first, ties broken alphabetically. It is checked by independent hidden tests.",
+  "objective_id": "obj_SW_topk_4_s1",
+  "origin": "operator",
+  "resources": {
+   "owned": [],
+   "preauthorized": [],
+   "read": []
+  },
+  "secondary_metrics": [],
+  "stop_conditions": [],
+  "success": {
+   "metric": "sw.pass_fraction",
+   "target": 0.9
+  }
+ },
+ "task_sha256": "75d0c8a2db9615d1f8c00012b9de7267d586c10051d9955aafd926ae4c2563a0",
+ "withheld_from_learner": [
+  "success (except metric and target)",
+  "measurement",
+  "resources: credential names, test accounts, operator authorization record, evidence settings"
+ ]
+}

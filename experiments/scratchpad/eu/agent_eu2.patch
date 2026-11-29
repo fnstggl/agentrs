@@ -1,0 +1,32 @@
+diff --git a/cam_live/src/cam_live/agent.py b/cam_live/src/cam_live/agent.py
+index dbe82e03..176a58be 100644
+--- a/cam_live/src/cam_live/agent.py
++++ b/cam_live/src/cam_live/agent.py
+@@ -2120,6 +2125,19 @@ class CamLiveAgent:
+             return math.log(max(1e-6, m_op))
+         return math.log(max(1e-6, (k * m_op + len(set(hist)) - 1) / (k + len(hist) - 1)))
+ 
++    def _resolve_consequences(self, a: ActionSpec, result: ActionResult, decision: Any) -> None:
++        """EU: answer the consequence head's registered predictions of the executed action (``result.new``: its
++        result signature was not returned before in this objective; ``action.refused``; ``action.ok.consequence``)."""
++        fn = getattr(self.predictor, "resolve_consequences", None)
++        if not callable(fn) or result.status == ResultStatus.NEEDS_APPROVAL:
++            return
++        sig = self.result_signature(result)
++        novel = not any(sig in h for k, h in self.novelty_hist.items() if k.startswith("op:"))
++        try:
++            fn(a.action_id, str(result.status), novel, float(result.ended or decision.ts))
++        except Exception as e:  # noqa: BLE001 - a measurement; the decision record is unaffected
++            self.last["consequence_resolve_error"] = f"{type(e).__name__}: {e}"
++
+     def _note_novelty(self, a: ActionSpec, result: ActionResult) -> None:
+         # every result is what the environment answered, a queued one included (measured on the staging planning
+         # task: the backbone re-proposed the same queued server change 8 times; "queued again" told it nothing new)
+@@ -2591,6 +2621,7 @@ class CamLiveAgent:
+             fc = self.failure_counts.setdefault(a.operation, {})
+             fc[result.failure_class] = fc.get(result.failure_class, 0) + 1
+         if not replay:                                     # CB: novelty evidence, passive report, calibration
++            self._resolve_consequences(a, result, decision)   # EU: before the novelty history absorbs this result
+             self._note_novelty(a, result)
+             if self.settings.operator_requests == "passive":
+                 self._report_limitation(decision, result)

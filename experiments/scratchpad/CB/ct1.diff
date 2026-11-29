@@ -1,0 +1,32 @@
+--- a/cam_live/src/cam_live/agent.py
++++ b/cam_live/src/cam_live/agent.py
+@@ -1992,6 +1992,19 @@
+         if len(self.novelty_hist) > 4096:
+             self.novelty_hist.pop(next(iter(self.novelty_hist)))
+ 
++    def _hcpc_novelty(self, items: Sequence[ExperienceItem], actions: Sequence[ActionSpec]
++                      ) -> Tuple[List[float], List[float]]:
++        """CT (``predict.cpc``): the history-CPC head's predicted share of new content in each candidate's result,
++        read from the current window (mean, sd); ([], []) when section ``history_cpc`` is off. Recorded only: no
++        selection rule reads it."""
++        try:
++            from .predict.cpc import candidate_novelty_for
++            with self._live():
++                return candidate_novelty_for(self.model, items, self._goal_text(), actions)
++        except Exception as e:  # noqa: BLE001 - a measurement; the decision goes on without it
++            self.last["hcpc_error"] = f"{type(e).__name__}: {e}"
++            return [], []
++
+     def _report_limitation(self, decision: Decision, result: ActionResult) -> None:
+         """CB (redirection section 3): a refusal or a resource limit is recorded once in the passive operator
+         report; the agent does not wait for anything and the entry is never progress."""
+@@ -2130,6 +2143,9 @@
+             evals = self.predictor.evaluate_candidates(
+                 items, self._goal_text(), cands, queries=self._queries_for, decision_id=did, objective_id=objective,
+                 deadline=self._deadline(), objective_scale=self._scale(), compute_voi=True, generator=self.gen)
++        hc_mu, hc_sd = self._hcpc_novelty(items, [ev.action for ev in evals])
++        for ev, mu_, sd_ in zip(evals, hc_mu, hc_sd):    # CT: learned share of new content in the result (recorded)
++            ev.extras["hcpc_novelty"], ev.extras["hcpc_novelty_sd"] = mu_, sd_
+         prior = self.last.get("prior") or {}
+         for ev in evals:                                   # CB: inputs of rule backbone_prior (recorded always)
+             nov = self._novelty_logp(ev.action)

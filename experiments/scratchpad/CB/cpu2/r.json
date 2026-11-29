@@ -1,0 +1,51 @@
+{
+ "arm": "Bp",
+ "arm_name": "BpPL",
+ "learn_budget_s": 1000000000.0,
+ "seed": 0,
+ "plan": "PLANWEB:staging",
+ "decisions": 12,
+ "plan_decisions": 4,
+ "run_dir": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CB/cpu2/BpPL_s0",
+ "continued": false,
+ "overrides": [
+  "agent.proposal_learning=true",
+  "agent.proposer_resources=true",
+  "optim.adapter_every=1"
+ ],
+ "objectives": [
+  {
+   "family": "PLANWEB",
+   "problem": "staging",
+   "objective_id": "BpPL-PLANWEB-staging-0-0",
+   "error": "RuntimeError: BpPL-PLANWEB-staging-0-0: tools the objective needs are unavailable: [{'tool': 'sandbox.python', 'modality': 'code', 'reason': 'workspace /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CB/cpu2/BpPL_s0/obj00/exec_BpPL-PLANWEB-staging-0-0/sandbox is below a directory the sandbox uid 996 cannot traverse'}, {'tool': 'sandbox.shell', 'modality': 'code', 'reason': 'workspace /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CB/cpu2/BpPL_s0/obj00/exec_BpPL-PLANWEB-staging-0-0/sandbox is below a directory the sandbox uid 996 cannot traverse'}, {'tool': 'sandbox.write_file', 'modality': 'code', 'reason': 'workspace /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CB/cpu2/BpPL_s0/obj00/exec_BpPL-PLANWEB-staging-0-0/sandbox is below a directory the sandbox uid 996 cannot traverse'}, {'tool': 'sandbox.read_file', 'modality': 'code', 'reason': 'workspace /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CB/cpu2/BpPL_s0/obj00/exec_BpPL-PLANWEB-staging-0-0/sandbox is below a directory the sandbox uid 996 cannot traverse'}]",
+   "traceback": "Traceback (most recent call last):\n  File \"/workspace/camlive/cam_live/src/cam_live/eval/competence.py\", line 604, in cmd_run\n    r = run_one(agent, comp, fam, prob, wseed, oid, odir, clock, max_decisions=nd, k=a.k,\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/camlive/cam_live/src/cam_live/eval/competence.py\", line 464, in run_one\n    raise RuntimeError(f\"{objective_id}: tools the objective needs are unavailable: {missing[:4]}\")\nRuntimeError: BpPL-PLANWEB-staging-0-0: tools the objective needs are unavailable: [{'tool': 'sandbox.python', 'modality': 'code', 'reason': 'workspace /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CB/cpu2/BpPL_s0/obj00/exec_BpPL-PLANWEB-staging-0-0/sandbox is below a directory the sandbox uid 996 cannot traverse'}, {'tool': 'sandbox.shell', 'modality': 'code', 'reason': 'workspace /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CB/cpu2/BpPL_s0/obj00/exec_BpPL-PLANWEB-staging-0-0/sandbox is below a directory the sandbox uid 996 cannot traverse'}, {'tool': 'sandbox.write_file', 'modality': 'code', 'reason': 'workspace /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CB/cpu2/BpPL_s0/obj00/exec_BpPL-PLANWEB-staging-0-0/sandbox is below a directory the sandbox uid 996 cannot traverse'}, {'tool': 'sandbox.read_file', 'modality': 'code', 'reason': 'workspace /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CB/cpu2/BpPL_s0/obj00/exec_BpPL-PLANWEB-staging-0-0/sandbox is below a directory the sandbox uid 996 cannot traverse'}]\n"
+  }
+ ],
+ "started": 1795905533.7322564,
+ "code": "",
+ "lock_acquired_after_s": 7.152557373046875e-07,
+ "agent_settings": {
+  "selection_rule": "backbone_prior",
+  "use_backbone": true,
+  "proposer_samples": 4,
+  "proposer_k": 2,
+  "proposer_max_new_tokens": 48,
+  "proposer_memory_chars": 2400,
+  "operator_requests": "passive",
+  "novelty": true,
+  "learning": true,
+  "planner": true,
+  "proposal_learning": true,
+  "proposer_resources": true,
+  "adapters": true
+ },
+ "learner_settings": {
+  "adapter_every": 1,
+  "slow_batch_size": 4
+ },
+ "agent_class": "CamLiveAgent",
+ "saved": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CB/cpu2/BpPL_s0/agent_checkpoint",
+ "hold_s": 3.6525397300720215,
+ "wall_s": 3.6525444984436035
+}

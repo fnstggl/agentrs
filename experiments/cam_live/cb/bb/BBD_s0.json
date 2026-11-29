@@ -1,0 +1,577 @@
+{
+ "arm": "Bp",
+ "arm_name": "BBD",
+ "learn_budget_s": 1000000000.0,
+ "seed": 0,
+ "plan": "MECH:7,CU:record_item,WEBFACT:0",
+ "decisions": 8,
+ "plan_decisions": 20,
+ "run_dir": "/workspace/camlive/runs/cam_live/cb/bb/BBD_s0",
+ "continued": false,
+ "overrides": [
+  "agent.proposer_resources=true",
+  "agent.proposer_evidence_chars=1500",
+  "agent.keep_prompts=true"
+ ],
+ "objectives": [
+  {
+   "family": "MECH",
+   "problem": "7",
+   "world_seed": 7,
+   "objective_id": "P-MECH-7-0-0",
+   "unavailable_permitted_tools": [],
+   "n_tools": 16,
+   "runtime_status": "exhausted",
+   "reason": "limit duration_s exhausted",
+   "stopped": "",
+   "verified_status": "pending",
+   "verified_value": 0.0,
+   "target": 0.9,
+   "achieved": false,
+   "steps": 0,
+   "wall_s": 1.0533857345581055,
+   "gpu_wait_s": 0.0,
+   "seconds_per_decision": 0.3511287371317546,
+   "compute": {
+    "seconds": {
+     "inference": 0.0,
+     "training": 0.0,
+     "save": 1.0382131966762245
+    }
+   },
+   "counters": {
+    "decisions": 3,
+    "external_actions": 2,
+    "actions_executed": 3,
+    "waits": 0,
+    "failures": 0,
+    "money": 0.0,
+    "compute_s": 59.20446046022698
+   },
+   "agent_counters": {
+    "operator_request_tool_withheld": 4,
+    "prior_calibration_observations": 2
+   },
+   "operator_report_entries": 0,
+   "learning_updates": {
+    "frequent": 1
+   },
+   "decisions": 3,
+   "executable_rate": 1.0,
+   "status_counts": {
+    "ok": 3
+   },
+   "identical_repeats": 0,
+   "repeated_failures": 0,
+   "longest_identical_run": 1,
+   "refusals": 0,
+   "refusals_ignored": 0,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 0,
+   "pages_visited_distinct": 0,
+   "pages": [],
+   "information_only_actions_ok": 1,
+   "waits": 0,
+   "follow_up_rate": 0.0,
+   "distinct_operations": 3,
+   "by_operation": {
+    "http.get": 1,
+    "http.request": 1,
+    "sandbox.list_files": 1
+   },
+   "chosen_backbone_fraction": 0.3333333333333333,
+   "rows": [
+    {
+     "operation": "http.get",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"url\": \"http://127.0.0.1:18480/measure?x=-3&y=-3\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "http.request",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"url\": \"http://127.0.0.1:18480/measure?x=-3&y=-3\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "sandbox.list_files",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"max_entries\": 5000}",
+     "exploration": "randomized"
+    }
+   ],
+   "runtime_errors": {
+    "OutOfMemoryError": 1
+   },
+   "invalid": "CUDA out of memory on the shared GPU during the objective",
+   "prior_residual": {
+    "decisions": 2,
+    "mean_share_tv": 1.0075552449858709e-16,
+    "max_weight": 0.0,
+    "last_weight": {
+     "beta_bb": 1.0,
+     "beta_cam": 0.0,
+     "beta_cam_lcb": -0.25,
+     "beta_cam_sd": 0.25,
+     "kappa": 1.0,
+     "n": 1.0,
+     "weight": 0.0
+    },
+    "fallbacks": 0
+   }
+  },
+  {
+   "family": "CU",
+   "problem": "record_item",
+   "world_seed": 0,
+   "objective_id": "P-CU-record_item-0-1",
+   "unavailable_permitted_tools": [
+    {
+     "tool": "publish.draft",
+     "modality": "api",
+     "reason": "blocked: no owned publishing destination is configured"
+    },
+    {
+     "tool": "publish.preview",
+     "modality": "api",
+     "reason": "blocked: no owned publishing destination is configured"
+    },
+    {
+     "tool": "publish.submit",
+     "modality": "api",
+     "reason": "blocked: no owned publishing destination is configured"
+    },
+    {
+     "tool": "publish.update",
+     "modality": "api",
+     "reason": "blocked: no owned publishing destination is configured"
+    },
+    {
+     "tool": "publish.status",
+     "modality": "api",
+     "reason": "blocked: no owned publishing destination is configured"
+    },
+    {
+     "tool": "publish.get_analytics",
+     "modality": "api",
+     "reason": "blocked: no owned publishing destination is configured"
+    },
+    {
+     "tool": "discord.get_guild_stats",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.list_channels",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.create_channel",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.send_message",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.edit_message",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.get_channel_activity",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.list_invites",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.create_invite",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.list_events",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.create_event",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.get_identity",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.get_permissions",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.get_guild_settings",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.modify_guild",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.modify_channel",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.delete_channel",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.set_channel_permissions",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.list_roles",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.create_role",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.modify_role",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.delete_role",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.delete_message",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.pin_message",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.unpin_message",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.delete_invite",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.get_member_events",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.listen_events",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.get_audit_summary",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    }
+   ],
+   "n_tools": 81,
+   "runtime_status": "failed",
+   "reason": "verifier status failed: value 3.0 against target 4.0",
+   "stopped": "",
+   "verified_status": "pending",
+   "verified_value": 3.0,
+   "target": 4.0,
+   "achieved": false,
+   "steps": 0,
+   "wall_s": 1.4574098587036133,
+   "gpu_wait_s": 0.0,
+   "seconds_per_decision": 1.4574110507965088,
+   "compute": {
+    "seconds": {
+     "inference": 0.0,
+     "training": 0.0,
+     "save": 1.4368201131001115
+    }
+   },
+   "counters": {
+    "decisions": 1,
+    "external_actions": 1,
+    "actions_executed": 1,
+    "waits": 0,
+    "failures": 1,
+    "money": 0.0,
+    "compute_s": 26.545247570145875
+   },
+   "agent_counters": {
+    "decisions_with_unavailable_permitted_tools": 1,
+    "operator_request_tool_withheld": 6,
+    "prior_calibration_observations": 3
+   },
+   "operator_report_entries": 0,
+   "learning_updates": {
+    "frequent": 1
+   },
+   "decisions": 1,
+   "executable_rate": 0.0,
+   "status_counts": {
+    "failed": 1
+   },
+   "identical_repeats": 0,
+   "repeated_failures": 0,
+   "longest_identical_run": 1,
+   "refusals": 0,
+   "refusals_ignored": 0,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 0,
+   "pages_visited_distinct": 0,
+   "pages": [],
+   "information_only_actions_ok": 0,
+   "waits": 0,
+   "follow_up_rate": 0.0,
+   "distinct_operations": 1,
+   "by_operation": {
+    "browser.click": 1
+   },
+   "chosen_backbone_fraction": 1.0,
+   "rows": [
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "no such tab 'obs_73b4a8b342c94ed4'",
+     "follow_up": false,
+     "args": "{\"selector\": \"New item\", \"session\": \"default\", \"tab\": \"obs_73b4a8b342c94ed4\"}",
+     "exploration": "backbone_prior"
+    }
+   ],
+   "runtime_errors": {
+    "OutOfMemoryError": 1
+   },
+   "invalid": "CUDA out of memory on the shared GPU during the objective",
+   "prior_residual": {
+    "decisions": 1,
+    "mean_share_tv": 7.632788598593629e-17,
+    "max_weight": 0.0,
+    "last_weight": {
+     "beta_bb": 1.0,
+     "beta_cam": 0.0,
+     "beta_cam_lcb": -0.25,
+     "beta_cam_sd": 0.25,
+     "kappa": 1.0,
+     "n": 2.0,
+     "weight": 0.0
+    },
+    "fallbacks": 0
+   }
+  },
+  {
+   "family": "WEBFACT",
+   "problem": "0",
+   "world_seed": 0,
+   "objective_id": "P-WEBFACT-0-0-2",
+   "unavailable_permitted_tools": [],
+   "n_tools": 32,
+   "runtime_status": "exhausted",
+   "reason": "limit duration_s exhausted",
+   "stopped": "",
+   "verified_status": "pending",
+   "verified_value": 0.0,
+   "target": 1.0,
+   "achieved": false,
+   "steps": 6,
+   "wall_s": 87.15388250350952,
+   "gpu_wait_s": 0.0006422996520996094,
+   "seconds_per_decision": 43.576621651649475,
+   "compute": {
+    "seconds": {
+     "inference": 65.43796202121302,
+     "training": 15.128499574027956,
+     "save": 5.396039050072432
+    }
+   },
+   "counters": {
+    "decisions": 5,
+    "external_actions": 4,
+    "actions_executed": 5,
+    "waits": 0,
+    "failures": 1,
+    "money": 0.0,
+    "compute_s": 120.93272253870964
+   },
+   "agent_counters": {
+    "decisions_with_unavailable_permitted_tools": 1,
+    "operator_request_tool_withheld": 12,
+    "prior_calibration_observations": 3
+   },
+   "operator_report_entries": 0,
+   "learning_updates": {
+    "frequent": 3
+   },
+   "decisions": 2,
+   "executable_rate": 1.0,
+   "status_counts": {
+    "ok": 2
+   },
+   "identical_repeats": 0,
+   "repeated_failures": 0,
+   "longest_identical_run": 1,
+   "refusals": 0,
+   "refusals_ignored": 0,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 0,
+   "pages_visited_distinct": 2,
+   "pages": [
+    "http://127.0.0.1:18481/",
+    "http://127.0.0.1:18481/category/fasteners"
+   ],
+   "information_only_actions_ok": 0,
+   "waits": 0,
+   "follow_up_rate": 0.5,
+   "distinct_operations": 2,
+   "by_operation": {
+    "browser.open_tab": 1,
+    "browser.click": 1
+   },
+   "chosen_backbone_fraction": 1.0,
+   "rows": [
+    {
+     "operation": "browser.open_tab",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"url\": \"http://127.0.0.1:18481/\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"button\": \"left\", \"name\": \"Fasteners\", \"nth\": 0, \"tab\": \"t2\"}",
+     "exploration": "backbone_prior"
+    }
+   ],
+   "runtime_errors": {
+    "OutOfMemoryError": 2
+   },
+   "invalid": "CUDA out of memory on the shared GPU during the objective",
+   "staging_logs": {
+    "web_requests": 0,
+    "web_pages_ok": 0,
+    "web_links_followed": 0,
+    "web_searches": 0,
+    "web_search_queries": [],
+    "web_distinct_paths": [],
+    "part_pages_ok": 0
+   },
+   "prior_residual": {
+    "decisions": 2,
+    "mean_share_tv": 3.123566313039816e-17,
+    "max_weight": 0.0,
+    "last_weight": {
+     "beta_bb": 1.0,
+     "beta_cam": 0.0,
+     "beta_cam_lcb": -0.25,
+     "beta_cam_sd": 0.25,
+     "kappa": 1.0,
+     "n": 3.0,
+     "weight": 0.0
+    },
+    "fallbacks": 0
+   }
+  }
+ ],
+ "started": 1795924542.627477,
+ "code": "b3e3c1c0+competence.py(runtime error flag)",
+ "python_hash_seed": "0",
+ "ports": {
+  "mech": 18480,
+  "fact": 18481,
+  "structured": 18482,
+  "canvas": 18483,
+  "dynamic": 18484,
+  "variants": 18485,
+  "labsite": 18486
+ },
+ "lease_hold_s": 840.0,
+ "lock_acquired_after_s": 1.430511474609375e-06,
+ "agent_settings": {
+  "selection_rule": "backbone_prior",
+  "use_backbone": true,
+  "proposer_samples": 4,
+  "proposer_k": 2,
+  "proposer_max_new_tokens": 384,
+  "proposer_memory_chars": 2400,
+  "operator_requests": "passive",
+  "novelty": true,
+  "learning": true,
+  "planner": true,
+  "proposal_learning": false,
+  "proposer_resources": true,
+  "adapters": true
+ },
+ "learner_settings": {
+  "adapter_every": 8,
+  "slow_batch_size": 4
+ },
+ "agent_class": "CamLiveAgent",
+ "gpu_lease": {
+  "lock": "/workspace/agentrs/runs/cam_unified/gpu_heavy.lock",
+  "held": true,
+  "held_for_s": 4.7,
+  "hold_s": 840.0,
+  "yield_s": 15.0,
+  "waiting_for_s": null,
+  "acquisitions": 3,
+  "releases": 2,
+  "waited_s_total": 0.0,
+  "held_s_total": 98.3,
+  "longest_hold_s": 92.6,
+  "yields": 0
+ },
+ "hold_s": 103.236004114151,
+ "wall_s": 103.23601055145264
+}

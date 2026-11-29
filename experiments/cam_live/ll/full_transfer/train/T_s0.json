@@ -1,0 +1,131 @@
+{
+ "arm": "C",
+ "arm_name": "T",
+ "learn_budget_s": 30.0,
+ "seed": 0,
+ "plan": "SW:rle",
+ "decisions": 3,
+ "plan_decisions": 3,
+ "run_dir": "/workspace/camlive/runs/cam_live/ll/full_transfer/train/T_s0",
+ "continued": false,
+ "overrides": [],
+ "objectives": [
+  {
+   "family": "SW",
+   "problem": "rle",
+   "world_seed": 0,
+   "objective_id": "Ptrain-SW-rle-0-0",
+   "unavailable_permitted_tools": [],
+   "n_tools": 16,
+   "runtime_status": "completed",
+   "reason": "verifier status achieved: value 1.0 against target 0.9",
+   "stopped": "",
+   "verified_status": "achieved",
+   "verified_value": 1.0,
+   "target": 0.9,
+   "achieved": true,
+   "steps": 2,
+   "wall_s": 17.20972776412964,
+   "gpu_wait_s": 0.0,
+   "seconds_per_decision": 17.209850549697876,
+   "compute": {
+    "seconds": {
+     "inference": 13.81049633724615,
+     "training": 0.031716123688966036,
+     "save": 2.9665723792277277
+    }
+   },
+   "counters": {
+    "decisions": 1,
+    "external_actions": 0,
+    "actions_executed": 1,
+    "waits": 0,
+    "failures": 0,
+    "money": 0.0,
+    "compute_s": 16.813020935747772
+   },
+   "agent_counters": {
+    "operator_request_tool_withheld": 1
+   },
+   "operator_report_entries": 0,
+   "learning_updates": {},
+   "decisions": 1,
+   "executable_rate": 1.0,
+   "status_counts": {
+    "ok": 1
+   },
+   "identical_repeats": 0,
+   "repeated_failures": 0,
+   "longest_identical_run": 1,
+   "refusals": 0,
+   "refusals_ignored": 0,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 0,
+   "pages_visited_distinct": 0,
+   "pages": [],
+   "information_only_actions_ok": 0,
+   "waits": 0,
+   "follow_up_rate": 0.0,
+   "distinct_operations": 1,
+   "by_operation": {
+    "sandbox.write_file": 1
+   },
+   "chosen_backbone_fraction": 1.0,
+   "rows": [
+    {
+     "operation": "sandbox.write_file",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"content\": \"def solve(s: str) -> str:\\n    result = ''\\n    i = 0\\n    while i < len(s):\\n        j = i\\n        while j < len(s) and s[j] == s[i]:\\n            j += 1\\n        count = j - i\\n        if count > 1:\\n            result += f'",
+     "exploration": "calibrated_residual"
+    }
+   ],
+   "runtime_errors": {},
+   "oom_retries": {}
+  }
+ ],
+ "started": 1795928864.717559,
+ "code": "",
+ "python_hash_seed": "0",
+ "hash_randomization": 0,
+ "isolated": 0,
+ "ports": {
+  "mech": 19480,
+  "fact": 19481,
+  "structured": 19482,
+  "canvas": 19483,
+  "dynamic": 19484,
+  "variants": 19485,
+  "labsite": 19486
+ },
+ "lease_hold_s": 0.0,
+ "generator": null,
+ "lock_acquired_after_s": 80.48899912834167,
+ "agent_settings": {
+  "selection_rule": "calibrated_residual",
+  "use_backbone": true,
+  "proposer_samples": 4,
+  "proposer_k": 2,
+  "proposer_max_new_tokens": 384,
+  "proposer_memory_chars": 2400,
+  "operator_requests": "passive",
+  "novelty": true,
+  "learning": true,
+  "planner": true,
+  "proposal_learning": false,
+  "proposer_resources": false,
+  "adapters": true
+ },
+ "learner_settings": {
+  "adapter_every": 8,
+  "slow_batch_size": 4
+ },
+ "agent_class": "CamLiveAgent",
+ "saved": "/workspace/camlive/runs/cam_live/ll/full_transfer/train/T_s0/agent_checkpoint",
+ "hold_s": 36.21092677116394,
+ "wall_s": 116.69996047019958
+}

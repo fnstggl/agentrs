@@ -1,0 +1,277 @@
+{
+ "arch_signature": {
+  "backbone": {
+   "bridge": {
+    "dim": 128,
+    "layer_ids": [
+     0,
+     7,
+     14,
+     21,
+     28,
+     35
+    ],
+    "tokens": 8
+   },
+   "d_sem": 7680,
+   "dtype": "bfloat16",
+   "hidden": 2560,
+   "lora": {
+    "alpha": 32.0,
+    "layers": "all",
+    "modules": 72,
+    "rank": 32,
+    "targets": [
+     "q_proj",
+     "v_proj"
+    ]
+   },
+   "max_prompt_tokens": 8192,
+   "max_text_tokens": 384,
+   "n_layers": 36,
+   "name": "Qwen/Qwen3-4B",
+   "pretrained": true,
+   "revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+   "tap_layer_ids": [
+    17,
+    26,
+    35
+   ],
+   "vocab": 151936
+  },
+  "backbone_config": {
+   "bridge_tokens": 8,
+   "dtype": "bfloat16",
+   "lora_alpha": 32.0,
+   "lora_layers": "all",
+   "lora_rank": 32,
+   "lora_targets": [
+    "q_proj",
+    "v_proj"
+   ],
+   "max_text_tokens": 384,
+   "name": "Qwen/Qwen3-4B",
+   "revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+   "tap_layers": [
+    0.5,
+    0.75,
+    1.0
+   ],
+   "tiny_d": 64,
+   "tiny_layers": 2,
+   "tiny_vocab": 512
+  },
+  "contract_version": "1.1.0",
+  "core": {
+   "d_ff": 1024,
+   "d_model": 768,
+   "dropout": 0.0,
+   "max_context": 256,
+   "max_values": 4,
+   "n_features": 128,
+   "n_heads": 12,
+   "n_layers": 6,
+   "n_slots": 8
+  },
+  "d_sem": 7680,
+  "encoding_version": 2,
+  "heads": {
+   "credit_cocoa": {
+    "group": "heads",
+    "params": 925696,
+    "type": "HindsightModel"
+   },
+   "credit_rudder": {
+    "group": "heads",
+    "params": 559361,
+    "type": "ReturnDecomposer"
+   },
+   "predict_consequence": {
+    "group": "heads",
+    "params": 286975,
+    "type": "ConsequenceHead"
+   },
+   "predict_content": {
+    "group": "heads",
+    "params": 284448,
+    "type": "ContentHead"
+   },
+   "predict_downstream": {
+    "group": "heads",
+    "params": 84195,
+    "type": "DownstreamValueEstimator"
+   },
+   "predict_evaluator": {
+    "group": "heads",
+    "params": 783192,
+    "type": "GoalEvaluator"
+   },
+   "predict_policy": {
+    "group": "heads",
+    "params": 702339,
+    "type": "CandidatePolicy"
+   },
+   "predict_transition": {
+    "group": "heads",
+    "params": 1977600,
+    "type": "LatentTransition"
+   },
+   "predict_world": {
+    "group": "heads",
+    "params": 1022954,
+    "type": "WorldHeads"
+   },
+   "reward": {
+    "group": "reward",
+    "params": 949121,
+    "type": "IntrinsicReward"
+   }
+  },
+  "max_arguments": 16,
+  "nn": {
+   "bridge_dim": 128,
+   "bridge_heads": 4,
+   "bridge_layers": 6,
+   "embed_batch_tokens": 1024,
+   "embed_grad_batch_tokens": 16384,
+   "fast_change_h": 12.0,
+   "fast_forgetting": 0.999,
+   "fast_noise": 0.5,
+   "fast_noise_mode": "nig",
+   "fast_prior_var": 1.0,
+   "feature_ff": 0,
+   "gate_bias": -2.0,
+   "gen_batch": 16,
+   "max_prompt_tokens": 8192,
+   "sem_rank": 384,
+   "state_every": 2,
+   "trunk_ff": 0,
+   "unit_buckets": 0,
+   "value_buckets": 0,
+   "value_dim": 0
+  },
+  "scale": "50m"
+ },
+ "auth_config_hash": "sha256:a08dc7cd44c64c3ff5befab5c52aadf59508ceca4f4b4433f9438a2b61ef2664",
+ "checkpoint_id": "ckpt_00000004",
+ "created_at": 1800014400.0,
+ "files": {
+  "aux.pt": {
+   "bytes": 29776543,
+   "sha256": "4cd5f542639e2446a9b26ab36f2140c2d3c3829af575a67b0afd40d81dcb0aad"
+  },
+  "fast_state.pt": {
+   "bytes": 1593311,
+   "sha256": "cc8f53efbe2f2bd0883968798525a381380e2eae766a56f6f7ac65012f046de7"
+  },
+  "lifetime.pt": {
+   "bytes": 1833,
+   "sha256": "193402f3e3f6540bcec821569f9b8fe790a26cd2fefea59a176c2b723e396453"
+  },
+  "optim/experiential.pt": {
+   "bytes": 381789985,
+   "sha256": "e6d5e2e0814ccfa4fcb6a72c62c8e39207c069c64633974d3f7ad4a741aceff4"
+  },
+  "optim/heads.pt": {
+   "bytes": 27834449,
+   "sha256": "b217e2e883bbd0164d7d026f3a51d2b88089c676a04314299ed3ae90a87cbcaa"
+  },
+  "optim/reward_meta.pt": {
+   "bytes": 2093,
+   "sha256": "9efac1e53ee12e8574bc4bd6640a1cb03621e3ca01641952923edddcb0bfe229"
+  },
+  "optim/semantic_adapters.pt": {
+   "bytes": 133859511,
+   "sha256": "89a8e0901a90e41e060ce132dcfa3436bbea7616bd0b23cae842ebeae606ba0d"
+  },
+  "rng.pt": {
+   "bytes": 26521,
+   "sha256": "59de135345d1e01a2dadfd75d3700fd9abfd9b6d021a413441be920bae101233"
+  },
+  "state.json": {
+   "bytes": 81658,
+   "sha256": "1f5ea9da2f7230ba6c90ad343c78fbbe09801c6695090f9f6e866d110d5028e9"
+  },
+  "weights/buffers.safetensors": {
+   "bytes": 2365490,
+   "sha256": "d4b6e00fd912b93e49fbaba4a2d87f997b5bd5c3e4fcb19f7446887a66a469df"
+  },
+  "weights/experiential.safetensors": {
+   "bytes": 203828628,
+   "sha256": "773c5ea91915b016c1d6ee4e4b15e88024030b081d819dab8d95afe4c8a535d0"
+  },
+  "weights/heads.safetensors": {
+   "bytes": 26525584,
+   "sha256": "a35ed69baef4fd455a0c14c49f930417b2e1d1e31304703ffeaf7a8994a759f6"
+  },
+  "weights/reward.safetensors": {
+   "bytes": 3797948,
+   "sha256": "a86b88061ddd578bacc113cd2db2ba1855d0ba7f37498ec56a9cda3448bec47e"
+  },
+  "weights/semantic_adapters.safetensors": {
+   "bytes": 66876008,
+   "sha256": "0dcc23b2d2f260b4b306df48e2f9ce004d9ff9f332c8c7095b5ad54fe987c568"
+  }
+ },
+ "format": 1,
+ "group_hashes": {
+  "buffers": "c48edc0b96fc3a14c2c6fc767b22c3ecf2aaaa23a6db05da6417e20e211da137",
+  "experiential": "79fd069a2f6f6a2a7523ccc077f9105fd61cdfd2052d9547d2be08a64d293925",
+  "heads": "afb4f43699dbf47e7750a51d59505df07add8c0e49e93b374be09c9528a40630",
+  "reward": "3fd0082f6cb4e88882b8f37654c4b98e10f6806170534679435bcb8662480f6e",
+  "semantic_adapters": "97ed3fd6b0a12ab127607a1fd69aa6e17ae530a96183cb9253ede2191f02133a"
+ },
+ "init_from": {
+  "applied_at": 1800000000.0,
+  "checkpoint_id": "ckpt_00000093",
+  "copied_from": {
+   "checkpoint_id": "ckpt_00000093",
+   "identity_sha256": "7cea522edd058da64ae69bd43c3303f8d1e62ef6c6087c11a00b014203c3b7d5",
+   "kind": "checkpoint",
+   "mode": "lifetime",
+   "path": "/workspace/camlive/runs/cam_live/live/discord-100-planning-20261128T223555Z/checkpoints/ckpt_00000093",
+   "retention_records": 24,
+   "retention_records_copied": 24,
+   "retention_records_missing": [],
+   "source_run": "/workspace/camlive/runs/cam_live/live/discord-100-planning-20261128T223555Z"
+  },
+  "identity_sha256": "7cea522edd058da64ae69bd43c3303f8d1e62ef6c6087c11a00b014203c3b7d5",
+  "kind": "checkpoint",
+  "lineage": [],
+  "mode": "lifetime",
+  "path": "/workspace/camlive/runs/cam_live/ll/fullsize/superset_lifetime/init/checkpoint",
+  "signature_notes": [
+   "new head predict_consequence: starts from its initial values"
+  ],
+  "source_run": "/workspace/camlive/runs/cam_live/live/discord-100-planning-20261128T223555Z",
+  "tensors": {
+   "dropped": {},
+   "initialised_fresh": {
+    "heads.predict_consequence.members": 2,
+    "heads.predict_consequence.norm_r": 2,
+    "heads.predict_consequence.norm_z": 2,
+    "heads.predict_consequence.readout": 16
+   },
+   "loaded": 511
+  }
+ },
+ "model_version": "m28.3",
+ "n_params": {
+  "buffers": 583590,
+  "experiential": 50953773,
+  "heads": 6626760,
+  "reward": 949121,
+  "semantic_adapters": 16713856
+ },
+ "notes": "agent decisions=4",
+ "optimizers": [
+  "experiential",
+  "heads",
+  "reward_meta",
+  "semantic_adapters"
+ ],
+ "parent": "ckpt_00000003",
+ "reward_version": "rpsi1-s1.0-6a9db1ce7312edb2",
+ "rollback_of": "",
+ "seq": 4
+}

@@ -1,0 +1,6 @@
+/workspace/agentrs/.venv/lib/python3.12/site-packages/triton/knobs.py:504: UserWarning: TRITON_DEFAULT_FP_FUSION is unset: defaulting to FP fusion ENABLED for backward compatibility in Triton 3.9. The default will change to DISABLED in Triton 3.10; set TRITON_DEFAULT_FP_FUSION=1 to keep fusion enabled or =0 to adopt the new default early and silence this warning.
+  warn_once(FP_FUSION_DEFAULT_WARNING)
+{"arm": "hz", "test": "live_223555Z", "epoch": 2, "nll": {"1": 1.0909, "4": 0.9833, "16": 0.9312}}
+{"arm": "hz", "test": "live_223555Z", "epoch": 4, "nll": {"1": 1.1999, "4": 0.9737, "16": 0.905}}
+{"arm": "hz", "test": "live_223555Z", "epoch": 6, "nll": {"1": 1.0971, "4": 0.8034, "16": 0.7287}}
+{"arm": "hz", "test": "live_223555Z", "final": {"1": 1.0971, "4": 0.8034, "16": 0.7287}, "baselines": {"1": {"n": 90, "uncond": 0.8227, "copy_last": 0.9614, "copy_last_n": 89}, "4": {"n": 87, "uncond": 0.6604, "copy_last": 0.6374, "copy_last_n": 83}, "16": {"n": 75, "uncond": 0.8814, "copy_last": 0.2448, "copy_last_n": 59}}, "collapse": [{"pairwise_rel_distance": 0.5217638710476389, "effective_rank": 1.4700438295376073}, {"pairwise_rel_distance": 0.07437407910872534, "effective_rank": 4.232106049909223}]}

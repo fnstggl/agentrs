@@ -1,0 +1,179 @@
+{
+ "arm": "C",
+ "arm_name": "E",
+ "learn_budget_s": 30.0,
+ "seed": 0,
+ "plan": "MECH:7",
+ "decisions": 3,
+ "plan_decisions": 3,
+ "run_dir": "/workspace/camlive/runs/cam_live/ll/cpu_transfer/test/E_s0",
+ "continued": false,
+ "overrides": [],
+ "objectives": [
+  {
+   "family": "MECH",
+   "problem": "7",
+   "world_seed": 7,
+   "objective_id": "P-MECH-7-0-0",
+   "unavailable_permitted_tools": [],
+   "n_tools": 16,
+   "runtime_status": "exhausted",
+   "reason": "limit max_decisions exhausted",
+   "stopped": "",
+   "verified_status": "pending",
+   "verified_value": 0.0,
+   "target": 0.9,
+   "achieved": false,
+   "steps": 5,
+   "wall_s": 176.4635112285614,
+   "gpu_wait_s": 0.0,
+   "seconds_per_decision": 58.82117064793905,
+   "compute": {
+    "seconds": {
+     "inference": 175.3752793413587,
+     "training": 0.2850650046020746,
+     "save": 0.5252197040244937
+    }
+   },
+   "counters": {
+    "decisions": 3,
+    "external_actions": 0,
+    "actions_executed": 0,
+    "waits": 3,
+    "failures": 0,
+    "money": 0.0,
+    "compute_s": 176.18792200181633
+   },
+   "agent_counters": {
+    "operator_request_tool_withheld": 3
+   },
+   "operator_report_entries": 0,
+   "learning_updates": {},
+   "decisions": 3,
+   "executable_rate": 1.0,
+   "status_counts": {
+    "ok": 3
+   },
+   "identical_repeats": 1,
+   "repeated_failures": 0,
+   "longest_identical_run": 2,
+   "refusals": 0,
+   "refusals_ignored": 0,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 0,
+   "pages_visited_distinct": 0,
+   "pages": [],
+   "information_only_actions_ok": 0,
+   "waits": 3,
+   "follow_up_rate": 0.0,
+   "distinct_operations": 1,
+   "by_operation": {
+    "wait": 3
+   },
+   "chosen_backbone_fraction": 0.0,
+   "rows": [
+    {
+     "operation": "wait",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"block\": true, \"seconds\": 0.0}",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "wait",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"block\": false, \"seconds\": 0.0}",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "wait",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"block\": false, \"seconds\": 0.0}",
+     "exploration": "calibrated_residual"
+    }
+   ],
+   "runtime_errors": {},
+   "oom_retries": {}
+  }
+ ],
+ "started": 1795927647.285287,
+ "code": "",
+ "python_hash_seed": "0",
+ "hash_randomization": 0,
+ "isolated": 0,
+ "ports": {
+  "mech": 19480,
+  "fact": 19481,
+  "structured": 19482,
+  "canvas": 19483,
+  "dynamic": 19484,
+  "variants": 19485,
+  "labsite": 19486
+ },
+ "lease_hold_s": 0.0,
+ "generator": null,
+ "lock_acquired_after_s": 9.5367431640625e-07,
+ "init_from": {
+  "mode": "weights",
+  "source": "/workspace/camlive/runs/cam_live/ll/cpu_transfer/train/T_s0/agent_checkpoint",
+  "checkpoint_id": "agent_checkpoint.new",
+  "signature_notes": [],
+  "weights": {
+   "loaded": 316,
+   "new": [],
+   "dropped": []
+  },
+  "tensors_at_start": {
+   "checked": 316,
+   "differ": [
+    "heads.reward.lifetime.state",
+    "heads.reward.lifetime.steps"
+   ]
+  },
+  "provenance": {
+   "mode": "weights",
+   "path": "/workspace/camlive/runs/cam_live/ll/cpu_transfer/train/T_s0/agent_checkpoint",
+   "kind": "checkpoint",
+   "checkpoint_id": "agent_checkpoint.new",
+   "identity_sha256": "6d8dd636a8d32a4c7e41d4154b8f8d7efa59f40d901824c09d8dfa343df09f23",
+   "source_run": "",
+   "lineage": [],
+   "applied_at": 1795927649.1811361
+  }
+ },
+ "agent_settings": {
+  "selection_rule": "calibrated_residual",
+  "use_backbone": true,
+  "proposer_samples": 4,
+  "proposer_k": 2,
+  "proposer_max_new_tokens": 48,
+  "proposer_memory_chars": 2400,
+  "operator_requests": "passive",
+  "novelty": true,
+  "learning": true,
+  "planner": true,
+  "proposal_learning": false,
+  "proposer_resources": false,
+  "adapters": true
+ },
+ "learner_settings": {
+  "adapter_every": 8,
+  "slow_batch_size": 4
+ },
+ "agent_class": "CamLiveAgent",
+ "saved": "/workspace/camlive/runs/cam_live/ll/cpu_transfer/test/E_s0/agent_checkpoint",
+ "hold_s": 179.26147747039795,
+ "wall_s": 179.2614827156067
+}

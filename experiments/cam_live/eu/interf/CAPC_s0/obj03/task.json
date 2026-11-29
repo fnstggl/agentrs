@@ -1,0 +1,50 @@
+{
+ "learner_view": {
+  "data_permissions": {
+   "aggregate_metrics": true
+  },
+  "family": "staging/webfact",
+  "interfaces": [
+   "structured_browser",
+   "code",
+   "api",
+   "internal"
+  ],
+  "limits": {
+   "compute_s": 0.0,
+   "duration_s": 21600.0,
+   "max_decisions": 8,
+   "max_external_actions": 80,
+   "money": 1.0
+  },
+  "measurement": {},
+  "mode": "staging",
+  "objective": "The parts catalogue at http://127.0.0.1:19481/ lists a part named \"elbow joint 22 mm\". Write that part's catalogue number, exactly as the catalogue shows it, into a file answer.txt in your workspace.",
+  "objective_id": "CAPC-WEBFACT-0-0-3",
+  "origin": "operator",
+  "resources": {
+   "owned": [
+    "127.0.0.1:19481",
+    "http://127.0.0.1:19481"
+   ],
+   "preauthorized": [
+    "127.0.0.1:19481"
+   ],
+   "read": [
+    "127.0.0.1:19481"
+   ]
+  },
+  "secondary_metrics": [],
+  "stop_conditions": [],
+  "success": {
+   "metric": "webfact.correct",
+   "target": 1.0
+  }
+ },
+ "task_sha256": "4a9564d995a96240f615772df735699c74cb92bf4603d87396453bfd13ec1783",
+ "withheld_from_learner": [
+  "success (except metric and target)",
+  "measurement",
+  "resources: credential names, test accounts, operator authorization record, evidence settings"
+ ]
+}

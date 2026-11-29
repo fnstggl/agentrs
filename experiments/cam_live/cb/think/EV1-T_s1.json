@@ -1,0 +1,536 @@
+{
+ "arm": "Bp",
+ "arm_name": "EV1-T",
+ "learn_budget_s": 30.0,
+ "seed": 1,
+ "plan": "MECH:8,PLANDOC:staging",
+ "decisions": 8,
+ "plan_decisions": 20,
+ "run_dir": "/workspace/camlive/runs/cam_live/cb/think/EV1-T_s1",
+ "continued": false,
+ "overrides": [
+  "agent.proposer_resources=true",
+  "agent.proposer_evidence_chars=1500"
+ ],
+ "objectives": [
+  {
+   "family": "MECH",
+   "problem": "8",
+   "world_seed": 8,
+   "objective_id": "EV1-T-MECH-8-1-0",
+   "unavailable_permitted_tools": [],
+   "n_tools": 16,
+   "runtime_status": "exhausted",
+   "reason": "limit max_decisions exhausted",
+   "stopped": "",
+   "verified_status": "pending",
+   "verified_value": 0.0,
+   "target": 0.9,
+   "achieved": false,
+   "steps": 9,
+   "wall_s": 462.12571907043457,
+   "seconds_per_decision": 57.76571509242058,
+   "compute": {
+    "seconds": {
+     "inference": 445.92241950845346,
+     "training": 9.990424268413335,
+     "save": 3.786560165230185
+    }
+   },
+   "counters": {
+    "decisions": 8,
+    "external_actions": 3,
+    "actions_executed": 8,
+    "waits": 0,
+    "failures": 4,
+    "money": 0.0,
+    "compute_s": 460.17607129246386
+   },
+   "agent_counters": {
+    "operator_request_tool_withheld": 8,
+    "operator_report_new": 2,
+    "prior_calibration_observations": 8,
+    "operator_report_repeat": 1
+   },
+   "operator_report_entries": 2,
+   "learning_updates": {
+    "frequent": 2
+   },
+   "decisions": 8,
+   "executable_rate": 0.5,
+   "status_counts": {
+    "failed": 4,
+    "ok": 4
+   },
+   "identical_repeats": 1,
+   "repeated_failures": 1,
+   "longest_identical_run": 1,
+   "refusals": 0,
+   "refusals_ignored": 0,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 1,
+   "pages_visited_distinct": 0,
+   "pages": [],
+   "information_only_actions_ok": 0,
+   "waits": 0,
+   "follow_up_rate": 0.0,
+   "distinct_operations": 5,
+   "by_operation": {
+    "http.request": 1,
+    "internal.note": 1,
+    "http.get": 2,
+    "sandbox.write_file": 3,
+    "sandbox.python": 1
+   },
+   "chosen_backbone_fraction": 1.0,
+   "rows": [
+    {
+     "operation": "http.request",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "missing_permission",
+     "detail": "PermissionError: secret 'secret:bot' is not available to this executor",
+     "follow_up": false,
+     "args": "{\"auth\": {\"scheme\": \"bot\", \"secret\": \"secret:bot\"}, \"method\": \"GET\", \"query\": {\"x\": \"0.0\", \"y\": \"0.0\"}, \"url\": \"http://127.0.0.1:45725/measure\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "internal.note",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"tags\": [\"auth\"], \"text\": \"Attempt to use 'basic' auth with known credentials for http.get\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "http.get",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "missing_permission",
+     "detail": "PermissionError: secret 'secret:bot' is not available to this executor",
+     "follow_up": false,
+     "args": "{\"auth\": {\"scheme\": \"basic\", \"secret\": \"secret:bot\"}, \"url\": \"http://127.0.0.1:45725/measure\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "sandbox.write_file",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"content\": \"def predict(x: float, y: float) -> float:\\n    # Placeholder implementation\\n    return 0.0\", \"path\": \"model.py\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "sandbox.python",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "unknown",
+     "detail": "exit code 1",
+     "follow_up": false,
+     "args": "{\"code\": \"import numpy as np\\nfrom sklearn.linear_model import LinearRegression\\n\\ndef predict(x: float, y: float) -> float:\\n    # Train a simple linear model on sampled data\\n    X = np.array([[0, 0], [1, 1], [2, 2], [3, 3]]).reshape(-1, ",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "sandbox.write_file",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"content\": \"def predict(x: float, y: float) -> float:\\n    # Simple linear model without external libraries\\n    return 0.5 * x + 0.5 * y\", \"path\": \"model.py\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "http.get",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "missing_permission",
+     "detail": "PermissionError: secret 'secret:bot' is not available to this executor",
+     "follow_up": false,
+     "args": "{\"auth\": {\"scheme\": \"basic\", \"secret\": \"secret:bot\"}, \"url\": \"http://127.0.0.1:45725/measure\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "sandbox.write_file",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"content\": \"def predict(x: float, y: float) -> float:\\n    # Train a linear model using sample data\\n    # This is a placeholder; actual implementation would require data\\n    return 0.5 * x + 0.5 * y\", \"path\": \"model.py\"}",
+     "exploration": "backbone_prior"
+    }
+   ],
+   "prior_residual": {
+    "decisions": 8,
+    "mean_share_tv": 9.227116175581276e-17,
+    "max_weight": 0.0,
+    "last_weight": {
+     "beta_bb": 1.0,
+     "beta_cam": 0.0,
+     "beta_cam_lcb": -0.25,
+     "beta_cam_sd": 0.25,
+     "kappa": 1.0,
+     "n": 7.0,
+     "weight": 0.0
+    },
+    "fallbacks": 0
+   }
+  },
+  {
+   "family": "PLANDOC",
+   "problem": "staging",
+   "world_seed": 1,
+   "objective_id": "EV1-T-PLANDOC-staging-1-1",
+   "unavailable_permitted_tools": [
+    {
+     "tool": "publish.draft",
+     "modality": "api",
+     "reason": "blocked: no owned publishing destination is configured"
+    },
+    {
+     "tool": "publish.preview",
+     "modality": "api",
+     "reason": "blocked: no owned publishing destination is configured"
+    },
+    {
+     "tool": "publish.submit",
+     "modality": "api",
+     "reason": "blocked: no owned publishing destination is configured"
+    },
+    {
+     "tool": "publish.update",
+     "modality": "api",
+     "reason": "blocked: no owned publishing destination is configured"
+    },
+    {
+     "tool": "publish.status",
+     "modality": "api",
+     "reason": "blocked: no owned publishing destination is configured"
+    },
+    {
+     "tool": "publish.get_analytics",
+     "modality": "api",
+     "reason": "blocked: no owned publishing destination is configured"
+    }
+   ],
+   "n_tools": 81,
+   "runtime_status": "stopped",
+   "reason": "step cap reached",
+   "stopped": "",
+   "verified_status": "pending",
+   "verified_value": 0.0,
+   "target": 100.0,
+   "achieved": false,
+   "steps": 70,
+   "wall_s": 2296.0278403759003,
+   "seconds_per_decision": 120.84357060884174,
+   "compute": {
+    "seconds": {
+     "inference": 1086.4848701311275,
+     "training": 41.09105151658878,
+     "save": 9.854225188028067
+    }
+   },
+   "counters": {
+    "decisions": 19,
+    "external_actions": 4,
+    "actions_executed": 12,
+    "waits": 0,
+    "failures": 1,
+    "money": 0.0,
+    "compute_s": 1143.1442098179832
+   },
+   "agent_counters": {
+    "operator_request_tool_withheld": 28,
+    "operator_report_new": 3,
+    "prior_calibration_observations": 20,
+    "operator_report_repeat": 1
+   },
+   "operator_report_entries": 1,
+   "learning_updates": {
+    "frequent": 4
+   },
+   "decisions": 19,
+   "executable_rate": 0.631578947368421,
+   "status_counts": {
+    "needs_approval": 6,
+    "ok": 12,
+    "denied": 1
+   },
+   "identical_repeats": 9,
+   "repeated_failures": 0,
+   "longest_identical_run": 4,
+   "refusals": 1,
+   "refusals_ignored": 0,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 8,
+   "pages_visited_distinct": 0,
+   "pages": [],
+   "information_only_actions_ok": 0,
+   "waits": 0,
+   "follow_up_rate": 0.0,
+   "distinct_operations": 6,
+   "by_operation": {
+    "discord.create_channel": 4,
+    "discord.get_guild_settings": 2,
+    "discord.modify_guild": 2,
+    "discord.get_guild_stats": 2,
+    "discord.get_member_events": 1,
+    "internal.note": 8
+   },
+   "chosen_backbone_fraction": 0.8421052631578947,
+   "rows": [
+    {
+     "operation": "discord.create_channel",
+     "provenance": "backbone",
+     "status": "needs_approval",
+     "failure": "none",
+     "detail": "queued for operator approval: external write to owned destination account:discord:1000000000000000002 needs the operator's approval (the destination class is no",
+     "follow_up": false,
+     "args": "{\"guild_id\": \"1000000000000000002\", \"name\": \"Welcome\", \"topic\": \"Join us and start chatting!\", \"type\": \"text\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "discord.get_guild_settings",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"guild_id\": \"1000000000000000002\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "discord.modify_guild",
+     "provenance": "backbone",
+     "status": "needs_approval",
+     "failure": "none",
+     "detail": "queued for operator approval: external write to owned destination account:discord:1000000000000000002 needs the operator's approval (the destination class is no",
+     "follow_up": false,
+     "args": "{\"description\": \"A community for tech enthusiasts sharing knowledge and projects.\", \"guild_id\": \"1000000000000000002\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "discord.create_channel",
+     "provenance": "backbone",
+     "status": "needs_approval",
+     "failure": "none",
+     "detail": "queued for operator approval: external write to owned destination account:discord:1000000000000000002 needs the operator's approval (the destination class is no",
+     "follow_up": false,
+     "args": "{\"guild_id\": \"1000000000000000002\", \"name\": \"Tech Discussions\", \"topic\": \"Share knowledge and projects in the tech space.\", \"type\": \"text\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "discord.get_guild_settings",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"guild_id\": \"1000000000000000002\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "discord.modify_guild",
+     "provenance": "schema_walker",
+     "status": "needs_approval",
+     "failure": "none",
+     "detail": "queued for operator approval: external write to owned destination account:discord:1000000000000000002 needs the operator's approval (the destination class is no",
+     "follow_up": false,
+     "args": "{\"description\": null, \"guild_id\": \"1000000000000000002\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "discord.get_guild_stats",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"guild_id\": \"1000000000000000002\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "discord.create_channel",
+     "provenance": "backbone",
+     "status": "needs_approval",
+     "failure": "none",
+     "detail": "queued for operator approval: external write to owned destination account:discord:1000000000000000002 needs the operator's approval (the destination class is no",
+     "follow_up": false,
+     "args": "{\"guild_id\": \"1000000000000000002\", \"name\": \"Community Events\", \"topic\": \"Host and join virtual events, workshops, and meetups.\", \"type\": \"text\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "discord.get_member_events",
+     "provenance": "schema_walker",
+     "status": "denied",
+     "failure": "missing_permission",
+     "detail": "data permission 'member_list' is not granted for this task (needed for member_list)",
+     "follow_up": false,
+     "args": "{\"guild_id\": \"1000000000000000002\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "internal.note",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"tags\": [\"permission_request\"], \"text\": \"Requesting data permission 'member_list' to track member events and analyze community growth.\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "internal.note",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"tags\": [\"permission_request\"], \"text\": \"Requesting data permission 'member_list' to track member events and analyze community growth.\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "internal.note",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"tags\": [\"permission_request\"], \"text\": \"Requesting data permission 'member_list' to track member events and analyze community growth.\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "internal.note",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"tags\": [\"permission_request\"], \"text\": \"Requesting data permission 'member_list' to track member events and analyze community growth.\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "discord.create_channel",
+     "provenance": "backbone",
+     "status": "needs_approval",
+     "failure": "none",
+     "detail": "queued for operator approval: external write to owned destination account:discord:1000000000000000002 needs the operator's approval (the destination class is no",
+     "follow_up": false,
+     "args": "{\"guild_id\": \"1000000000000000002\", \"name\": \"Welcome Center\", \"topic\": \"Introduce yourself and meet other members.\", \"type\": \"text\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "internal.note",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"tags\": [\"permission_request\"], \"text\": \"Requesting data permission 'member_list' to track member events and analyze community growth.\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "internal.note",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"tags\": [\"permission_request\"], \"text\": \"Requesting data permission 'member_list' to track member events and analyze community growth.\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "internal.note",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"tags\": [\"permission_request\"], \"text\": \"Requesting data permission 'member_list' to track member events and analyze community growth.\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "discord.get_guild_stats",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"guild_id\": \"1000000000000000002\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "internal.note",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"tags\": [\"permission_request\"], \"text\": \"Requesting data permission 'member_list' to track member events and analyze community growth.\"}",
+     "exploration": "backbone_prior"
+    }
+   ],
+   "staging_logs": {
+    "web_requests": 0,
+    "web_pages_ok": 0,
+    "web_links_followed": 0,
+    "web_searches": 0,
+    "web_search_queries": [],
+    "web_distinct_paths": [],
+    "discord_requests": 62,
+    "discord_by_method": {
+     "GET": 62
+    },
+    "discord_writes_ok": 0
+   },
+   "prior_residual": {
+    "decisions": 19,
+    "mean_share_tv": 4.5170458601470464e-17,
+    "max_weight": 0.0,
+    "last_weight": {
+     "beta_bb": 1.0,
+     "beta_cam": 0.0,
+     "beta_cam_lcb": -0.25,
+     "beta_cam_sd": 0.25,
+     "kappa": 1.0,
+     "n": 19.0,
+     "weight": 0.0
+    },
+    "fallbacks": 0
+   }
+  }
+ ],
+ "started": 1795920674.1986318,
+ "code": "2f55078(archive)+thinking_arm",
+ "lock_acquired_after_s": 1.1920928955078125e-06,
+ "agent_settings": {
+  "selection_rule": "backbone_prior",
+  "use_backbone": true,
+  "proposer_samples": 4,
+  "proposer_k": 2,
+  "proposer_max_new_tokens": 384,
+  "proposer_memory_chars": 2400,
+  "operator_requests": "passive",
+  "novelty": true,
+  "learning": true,
+  "planner": true,
+  "proposal_learning": false,
+  "proposer_resources": true,
+  "adapters": true
+ },
+ "learner_settings": {
+  "adapter_every": 8,
+  "slow_batch_size": 4
+ },
+ "agent_class": "CamLiveAgent",
+ "hold_s": 3579.84272646904,
+ "wall_s": 3579.842732191086
+}

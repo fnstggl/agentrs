@@ -1,0 +1,184 @@
+{
+ "activity": {
+  "detail": "limit max_decisions exhausted",
+  "phase": "finished",
+  "since": 1795938663.6417198
+ },
+ "actor_id": "",
+ "approvals": {},
+ "awaiting_operator": true,
+ "checkpoints": [
+  {
+   "cycle": 16,
+   "generation": 2,
+   "id": "ckpt_00000002",
+   "path": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/LA/runs7/Cwr_s0/obj04/checkpoints/ckpt_00000002",
+   "ts": 1795938660.4283268
+  }
+ ],
+ "committed": {
+  "ckpt": {
+   "cycle": 16,
+   "generation": 2,
+   "id": "ckpt_00000002",
+   "path": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/LA/runs7/Cwr_s0/obj04/checkpoints/ckpt_00000002",
+   "ts": 1795938660.4283268
+  },
+  "counters": {
+   "actions_executed": 12,
+   "compute_s": 160.554181184154,
+   "decisions": 15,
+   "external_actions": 0,
+   "failures": 4,
+   "money": 0.0,
+   "waits": 0
+  },
+  "generation": 2,
+  "seq": 1163,
+  "ts": 1795938663.5333214
+ },
+ "control_applied": 0,
+ "control_results": {},
+ "counters": {
+  "actions_executed": 12,
+  "compute_s": 160.554181184154,
+  "decisions": 15,
+  "external_actions": 0,
+  "failures": 4,
+  "money": 0.0,
+  "waits": 0
+ },
+ "cycles": 16,
+ "errors": [
+  {
+   "error": "AttributeError: type object 'FailureClass' has no attribute 'EXECUTION_ERROR'",
+   "ts": 1795938579.294039,
+   "what": "execute",
+   "who": "environment"
+  }
+ ],
+ "exports": [],
+ "gpu": {
+  "acquisitions": 1,
+  "held": true,
+  "held_for_s": 702.3,
+  "held_s_total": 0.0,
+  "hold_s": 840.0,
+  "lock": "/workspace/agentrs/runs/cam_unified/gpu_heavy.lock",
+  "longest_hold_s": 0.0,
+  "releases": 0,
+  "waited_s_total": 1529.5,
+  "waiting_for_s": null,
+  "yield_s": 15.0,
+  "yields": 0
+ },
+ "iterations": 16,
+ "last_verified": {
+  "at": 1795938659.215271,
+  "outcome": {
+   "evaluated_at": 1795938261.0870707,
+   "evidence_refs": [],
+   "excluded": {},
+   "notes": "workshop audit after 0 runs",
+   "objective_id": "P-HMX-0-0-4",
+   "origin": "",
+   "secondary": [],
+   "signature": "a73e8731f42d04be9d4119e91d6041cf5968e06784ec6501c4185b5e20eafec7",
+   "status": "pending",
+   "target": 100.0,
+   "uncertainty": 0.0,
+   "value": 0.0
+  },
+  "rid": "ev-0000001159"
+ },
+ "lifetime": {
+  "actions_executed": 12,
+  "decisions": 15,
+  "objectives": [
+   {
+    "at": 1795938663.6441042,
+    "decisions": 15,
+    "objective_id": "P-HMX-0-0-4",
+    "pending_outcomes_carried": 0,
+    "reason": "limit max_decisions exhausted",
+    "status": "exhausted",
+    "verified": 0.0
+   }
+  ]
+ },
+ "limits": {
+  "compute_s": {
+   "limit": 0.0,
+   "used": 160.554181184154
+  },
+  "duration_s": {
+   "limit": 2592000.0,
+   "used": 411.88054895401
+  },
+  "max_decisions": {
+   "limit": 15.0,
+   "used": 15.0
+  },
+  "max_external_actions": {
+   "limit": 0.0,
+   "used": 0.0
+  },
+  "money": {
+   "limit": 0.0,
+   "used": 0.0
+  }
+ },
+ "live": {
+  "generation": 2,
+  "pending": {
+   "items": []
+  }
+ },
+ "next_tasks": [],
+ "obstacles_open": 0,
+ "paused_at": 0.0,
+ "paused_total_s": 0.0,
+ "pid": 3364051,
+ "refused_verified": 0,
+ "run_id": "obj04",
+ "sealed": "v1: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",
+ "settling": null,
+ "started_at": 1795938251.8093867,
+ "status": "exhausted",
+ "status_reason": "limit max_decisions exhausted",
+ "storage_guard": {
+  "min_free_gb": 20.0,
+  "warn_free_gb": 50.0
+ },
+ "task": {
+  "data_permissions": {},
+  "family": "staging/workshop",
+  "interfaces": [
+   "api"
+  ],
+  "limits": {
+   "compute_s": 0.0,
+   "duration_s": 2592000.0,
+   "max_decisions": 15,
+   "max_external_actions": 0,
+   "money": 0.0
+  },
+  "measurement": {},
+  "mode": "staging",
+  "objective": "Produce at least 100 units in the workshop. A run of a station with a recipe produces some number of units, possibly none; how many depends on the station and the recipe, which are not documented. An independent audit counts the units.",
+  "objective_id": "P-HMX-0-0-4",
+  "origin": "operator",
+  "resources": {},
+  "secondary_metrics": [],
+  "stop_conditions": [],
+  "success": {
+   "metric": "workshop.units.total",
+   "target": 100.0
+  }
+ },
+ "task_sha256": "1e82373184b474be7457ca80a168469f9a21ae54400826186d60a1a26365b680",
+ "updated_at": 1795938663.6899292,
+ "version": 2,
+ "waiting": null,
+ "wake": {}
+}

@@ -1,0 +1,155 @@
+{
+ "protocol": "weights-only transfer to held-out families",
+ "train": "SW:rle",
+ "test": "MECH:7",
+ "train_families": [
+  "SW"
+ ],
+ "test_families": [
+  "MECH"
+ ],
+ "train_arm": "C",
+ "seeds": [
+  0
+ ],
+ "train_runs": [
+  {
+   "seed": 0,
+   "returncode": 0,
+   "checkpoint": "/workspace/camlive/runs/cam_live/ll/cpu_transfer/train/T_s0/agent_checkpoint",
+   "result": "/workspace/camlive/runs/cam_live/ll/cpu_transfer/train/T_s0.json",
+   "errors": []
+  }
+ ],
+ "test_returncode": 0,
+ "pairing": {
+  "seeds": {
+   "0": {
+    "ok": true,
+    "problems": [],
+    "arms": [
+     "E_s0.json",
+     "Ef_s0.json"
+    ]
+   }
+  },
+  "unpaired": []
+ },
+ "summary": {
+  "arms": {
+   "E": {
+    "units": 1,
+    "achieved": 0.0,
+    "verified_value": 0.0,
+    "executable_rate": 1.0,
+    "follow_up_rate": 0.0,
+    "identical_repeats": 1.0,
+    "distinct_operations": 1.0,
+    "chosen_backbone_fraction": 0.0,
+    "influence.share_tv": 0.004804763225064156,
+    "influence.argmax_changed": 0.0,
+    "influence.kl": 9.48377671674609e-05,
+    "influence.experiment_share": 0.0,
+    "prediction.nll_goal": 0.6190766785662687,
+    "prediction.nll_consequence": 1.8949085276593287,
+    "prediction.nll_tool_success": 0.6209250111689133,
+    "prediction.brier_binary": 0.21450542089867256,
+    "prediction.brier_binary_running_frequency": 0.14120370370370372,
+    "seconds_per_decision": 58.82117064793905,
+    "achieved_by_position": {
+     "0": 0.0
+    }
+   },
+   "Ef": {
+    "units": 1,
+    "achieved": 0.0,
+    "verified_value": 0.0,
+    "executable_rate": 1.0,
+    "follow_up_rate": 0.0,
+    "identical_repeats": 0.0,
+    "distinct_operations": 1.0,
+    "chosen_backbone_fraction": 0.0,
+    "influence.share_tv": 2.4445071240489345e-10,
+    "influence.argmax_changed": 0.0,
+    "influence.kl": 1.746255925992467e-12,
+    "influence.experiment_share": 0.0,
+    "prediction.nll_goal": 0.6413819782687428,
+    "prediction.nll_consequence": 1.9096701537340581,
+    "prediction.nll_tool_success": 0.6235902658968229,
+    "prediction.brier_binary": 0.21578544099843713,
+    "prediction.brier_binary_running_frequency": 0.14120370370370372,
+    "seconds_per_decision": 62.814294497172035,
+    "achieved_by_position": {
+     "0": 0.0
+    }
+   }
+  },
+  "contrasts": {
+   "E-Ef": {
+    "units": 1,
+    "achieved": {
+     "n": 1,
+     "mean": 0.0,
+     "lo": null,
+     "hi": null,
+     "se": null,
+     "paired": true,
+     "p": null
+    },
+    "verified_value": {
+     "n": 1,
+     "mean": 0.0,
+     "lo": null,
+     "hi": null,
+     "se": null,
+     "paired": true,
+     "p": null
+    },
+    "prediction.nll_goal": {
+     "n": 1,
+     "mean": -0.02230529970247408,
+     "lo": null,
+     "hi": null,
+     "se": null,
+     "paired": true,
+     "p": null
+    },
+    "prediction.nll_consequence": {
+     "n": 1,
+     "mean": -0.014761626074729417,
+     "lo": null,
+     "hi": null,
+     "se": null,
+     "paired": true,
+     "p": null
+    },
+    "influence.share_tv": {
+     "n": 1,
+     "mean": 0.0048047629806134435,
+     "lo": null,
+     "hi": null,
+     "se": null,
+     "paired": true,
+     "p": null
+    },
+    "executable_rate": {
+     "n": 1,
+     "mean": 0.0,
+     "lo": null,
+     "hi": null,
+     "se": null,
+     "paired": true,
+     "p": null
+    }
+   }
+  },
+  "unpaired_seeds": []
+ },
+ "training_updates": {
+  "0": [
+   {}
+  ]
+ },
+ "wall_s": 538.5053317546844,
+ "complete": true
+}

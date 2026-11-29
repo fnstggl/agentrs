@@ -1,0 +1,112 @@
+FF.                                                                      [100%]
+=================================== FAILURES ===================================
+_ test_the_decision_after_a_reload_is_bitwise_identical_and_no_learner_state_is_lost _
+
+shared_gpu = None
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-1096/test_the_decision_after_a_relo0')
+
+    @pytest.mark.gpu
+    def test_the_decision_after_a_reload_is_bitwise_identical_and_no_learner_state_is_lost(shared_gpu, tmp_path):
+>       seq_a, final_a, v_a, rep = _episode(tmp_path / "a", offload=True)
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/integration/test_au_gpu_offload.py:123: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/integration/test_au_gpu_offload.py:96: in _episode
+    ts = _learner_tensors(agent)
+         ^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+agent = <cam_live.agent.CamLiveAgent object at 0x7fe4cfece270>
+
+    def _learner_tensors(agent) -> dict:
+        """The learner's tensors, listed independently of GpuOffload's own search: the model's state dict, its
+        gradients, every optimizer's state (credit learner, consequence refresher)."""
+        out = {f"model.{k}": v for k, v in agent.model.state_dict(keep_vars=True).items()}
+        out.update({f"grad.{k}": p.grad for k, p in agent.model.named_parameters() if p.grad is not None})
+        opts = {f"learner.{g}": o for g, o in agent.learner.optimizers.items()}
+        cq = getattr(agent, "_cq_refresher", None)
+        if cq is not None:
+>           opts["consequence"] = cq.opt
+                                  ^^^^^^
+E           AttributeError: 'bool' object has no attribute 'opt'
+
+tests/integration/test_au_gpu_offload.py:54: AttributeError
+__________ test_real_configuration_reload_cost_and_identical_outputs ___________
+
+shared_gpu = None
+
+    @pytest.mark.gpu
+    @pytest.mark.slow
+    def test_real_configuration_reload_cost_and_identical_outputs(shared_gpu):
+        """The live configuration's model: how long the round trip takes, how much GPU memory it gives back, and that
+        the predictions and the decision after a reload are bitwise those before it."""
+        from cam_live.config import CamLiveConfig
+        from cam_live.contracts import RunFiles
+        from cam_live.diagnostics.world import LabVerifier, LabWorld, lab_task
+        from cam_live.nn.model import build_model
+        from cam_live.predict import diagnose as G
+        from cam_live.predict import labdata as L
+        from cam_live.predict import policy as P
+        from cam_live.predict.candidates import schema_candidates
+        from cam_live.predict.heads import attach_heads
+        from cam_live.predict.predictor import Predictor
+        from cam_live.predict.registry import PredictionRegistry
+        from cam_live.diagnostics.collect import obs_item
+    
+        with tempfile.TemporaryDirectory() as tmp:
+            t0 = time.time()
+            model = build_model(CamLiveConfig(device="cuda"))
+            heads = attach_heads(model)
+            load_s = time.time() - t0
+            # optimizer state as the learner has it (AdamW over every trainable tensor, after one step)
+            train = [p for p in model.parameters() if p.requires_grad]
+            opt = torch.optim.AdamW(train, lr=1e-6)
+            sum((p.float() ** 2).mean() for p in train).backward()
+            opt.step()
+    
+            class Learner:                                        # the object the runtime would hand to GpuOffload
+                pass
+            holder = Learner()
+            holder.model, holder.heads, holder.opt = model, heads, opt
+            world = LabWorld(L.lab_config(seed=11))
+            clock, task = world.clock, lab_task(world)
+            registry = PredictionRegistry(os.path.join(tmp, RunFiles.PREDICTIONS), clock)
+            ctx = [obs_item(o) for o in world.observe()]
+            cands = schema_candidates(world.discover_tools(), per_tool=6)
+            queries = G.act_queries()
+    
+            def decide():
+                model.backbone._cache.clear()                     # the backbone itself runs (no cached embeddings)
+                pred = Predictor(model, model.new_fast_state(), registry, clock, heads=heads)
+                evs = pred.evaluate_candidates(ctx, task.objective, cands, queries, validate=world.validate_action)
+                acts = [e for e in evs if e.action.operation == "lab.act"]
+                dec = P.DecisionMaker(model, heads=heads, clock=clock, seed=0).select(acts, P.RULE_THOMPSON,
+                                                                                      objective_id=task.objective_id)
+                nums = [(e.action.operation, json.dumps(e.action.arguments, sort_keys=True),
+                         [(float(p.dist.mean).hex(), float(p.dist.epistemic_std).hex()) for p in e.predictions])
+                        for e in evs]
+                return nums, dec.chosen_index, [float(x).hex() for x in dec.probabilities]
+    
+            with torch.no_grad():
+                first = decide()
+>               assert decide() == first                          # deterministic to begin with
+                ^^^^^^^^^^^^^^^^^^^^^^^^
+E               AssertionError: assert ([('lab.act',...bbbbbbbcp-2']) == ([('lab.act',...4b17e4b2p-2'])
+E                 
+E                 At index 2 diff: ['0x1.b4e81b4e81b4fp-9', '0x1.2ba06d3a06d3ap-1', '0x1.162fc962fc963p-5', '0x1.b4e81b4e81b4fp-9', '0x1.b4e81b4e81b4fp-9', '0x1.7bbbbbbbbbbbcp-2'] != ['0x1.b4e81b4e81b4fp-9', '0x1.ba740da740da7p-2', '0x1.b4e81b4e81b4fp-9', '0x1.406d3a06d3a07p-3', '0x1.b4e81b4e81b4fp-9', '0x1.9b17e4b17e4b2p-2']
+E                 Use -v to get more diff
+
+tests/integration/test_au_gpu_offload.py:189: AssertionError
+----------------------------- Captured stderr call -----------------------------
+Loading weights:   0%|          | 0/398 [00:00<?, ?it/s]Loading weights: 100%|██████████| 398/398 [00:00<00:00, 4817.74it/s]
+=============================== warnings summary ===============================
+tests/integration/test_au_gpu_offload.py::test_the_decision_after_a_reload_is_bitwise_identical_and_no_learner_state_is_lost
+  /workspace/agentrs/.venv/lib/python3.12/site-packages/triton/knobs.py:504: UserWarning: TRITON_DEFAULT_FP_FUSION is unset: defaulting to FP fusion ENABLED for backward compatibility in Triton 3.9. The default will change to DISABLED in Triton 3.10; set TRITON_DEFAULT_FP_FUSION=1 to keep fusion enabled or =0 to adopt the new default early and silence this warning.
+    warn_once(FP_FUSION_DEFAULT_WARNING)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/integration/test_au_gpu_offload.py::test_the_decision_after_a_reload_is_bitwise_identical_and_no_learner_state_is_lost
+FAILED tests/integration/test_au_gpu_offload.py::test_real_configuration_reload_cost_and_identical_outputs
+2 failed, 1 passed, 1 warning in 620.60s (0:10:20)

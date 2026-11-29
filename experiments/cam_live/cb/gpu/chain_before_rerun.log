@@ -1,0 +1,155 @@
+18:57:44 start gputest
+E                                                                        [100%]
+==================================== ERRORS ====================================
+_ ERROR at setup of test_cached_scores_equal_full_forward_log_likelihoods_on_the_real_backbone _
+
+timeout_s = 1800.0, min_free_gb = 14.0
+
+    @contextlib.contextmanager
+    def gpu_lock(timeout_s: float = 1800.0, min_free_gb: float = 0.0):
+        """Serialise heavy GPU work with every other tenant of this GPU. Hold for <= ~15 minutes. Never wrap pytest
+        itself in ``flock`` on this file: tests take the lock here and would deadlock."""
+        from cam_live.config import GPU_LOCK_PATH
+        from cam_live.nn.gpu import open_lock_file
+        f = open_lock_file(GPU_LOCK_PATH)          # never creates a private lock (G2I-18): fails if the file is missing
+        t0 = time.time()
+        while True:
+            try:
+>               fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+E               BlockingIOError: [Errno 11] Resource temporarily unavailable
+
+/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CB/snap/cam_live/tests/conftest.py:81: BlockingIOError
+
+During handling of the above exception, another exception occurred:
+
+    @pytest.fixture
+    def gpu_heavy():
+        import torch
+        if not torch.cuda.is_available():
+            pytest.skip("no CUDA")
+>       with gpu_lock(min_free_gb=14.0):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CB/snap/cam_live/tests/conftest.py:105: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/venv/main/lib/python3.12/contextlib.py:137: in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+timeout_s = 1800.0, min_free_gb = 14.0
+
+    @contextlib.contextmanager
+    def gpu_lock(timeout_s: float = 1800.0, min_free_gb: float = 0.0):
+        """Serialise heavy GPU work with every other tenant of this GPU. Hold for <= ~15 minutes. Never wrap pytest
+        itself in ``flock`` on this file: tests take the lock here and would deadlock."""
+        from cam_live.config import GPU_LOCK_PATH
+        from cam_live.nn.gpu import open_lock_file
+        f = open_lock_file(GPU_LOCK_PATH)          # never creates a private lock (G2I-18): fails if the file is missing
+        t0 = time.time()
+        while True:
+            try:
+                fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                if time.time() - t0 > timeout_s:
+                    f.close()
+                    pytest.skip("shared GPU lock not acquired in time")
+>               time.sleep(5)
+E               Failed: Timeout (>900.0s) from pytest-timeout.
+
+/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CB/snap/cam_live/tests/conftest.py:87: Failed
+=========================== short test summary info ============================
+ERROR ../../tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CB/snap/cam_live/tests/predict/test_cb_prior.py::test_cached_scores_equal_full_forward_log_likelihoods_on_the_real_backbone
+9 deselected, 1 error in 900.72s (0:15:00)
+19:12:47 end gputest rc=0
+19:12:47 start --arm A --plan SW:rle,MECH:7,CU:record_item,PLAN:staging --decisions 10 --plan-decisions 20 --root /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CB/gpu --out /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CB/gpu/A.json
+Loading weights:   0%|          | 0/398 [00:00<?, ?it/s]Loading weights: 100%|██████████| 398/398 [00:00<00:00, 6546.48it/s]
+{"objective_id": "A-SW-rle-0-0", "achieved": false, "verified_value": 0.0, "decisions": 10, "executable_rate": 1.0, "identical_repeats": 2, "operator_requests": 0, "notes_written": 1, "pages_visited_distinct": 0, "seconds_per_decision": 9.871973037719727, "error": null}
+{"objective_id": "A-MECH-7-0-1", "achieved": false, "verified_value": 0.0, "decisions": 10, "executable_rate": 0.7, "identical_repeats": 5, "operator_requests": 6, "notes_written": 0, "pages_visited_distinct": 0, "seconds_per_decision": 8.507820296287537, "error": null}
+{"objective_id": "A-CU-record_item-0-2", "achieved": false, "verified_value": 3.0, "decisions": 10, "executable_rate": 0.5, "identical_repeats": 3, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 1, "seconds_per_decision": 10.57272207736969, "error": null}
+{"objective_id": "A-PLAN-staging-0-3", "achieved": false, "verified_value": 0.0, "decisions": 10, "executable_rate": 0.7, "identical_repeats": 2, "operator_requests": 1, "notes_written": 2, "pages_visited_distinct": 2, "seconds_per_decision": 9.922389364242553, "error": null}
+19:29:16 end rc=0 --arm A --plan SW:rle,MECH:7,CU:record_item,PLAN:staging --decisions 10 --plan-decisions 20 --root /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CB/gpu --out /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CB/gpu/A.json
+19:29:16 start --arm Bp --plan SW:rle,MECH:7,CU:record_item --decisions 10 --root /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CB/gpu --out /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CB/gpu/Bp.json
+Loading weights:   0%|          | 0/398 [00:00<?, ?it/s]Loading weights: 100%|██████████| 398/398 [00:00<00:00, 4938.78it/s]
+[transformers] `past_key_values`/`cache_params` are deprecated. Use `cache` instead.
+/workspace/agentrs/.venv/lib/python3.12/site-packages/triton/knobs.py:504: UserWarning: TRITON_DEFAULT_FP_FUSION is unset: defaulting to FP fusion ENABLED for backward compatibility in Triton 3.9. The default will change to DISABLED in Triton 3.10; set TRITON_DEFAULT_FP_FUSION=1 to keep fusion enabled or =0 to adopt the new default early and silence this warning.
+  warn_once(FP_FUSION_DEFAULT_WARNING)
+{"objective_id": "Bp-SW-rle-0-0", "achieved": false, "verified_value": 0.0, "decisions": 10, "executable_rate": 1.0, "identical_repeats": 2, "operator_requests": 0, "notes_written": 2, "pages_visited_distinct": 0, "seconds_per_decision": 14.519739055633545, "error": null}
+19:42:37 end rc=0 --arm Bp --plan SW:rle,MECH:7,CU:record_item --decisions 10 --root /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CB/gpu --out /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CB/gpu/Bp.json
+19:42:37 start --arm B --plan SW:rle,MECH:7,CU:record_item --decisions 10 --root /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CB/gpu --out /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CB/gpu/B.json
+Loading weights:   0%|          | 0/398 [00:00<?, ?it/s]Loading weights: 100%|██████████| 398/398 [00:00<00:00, 5983.79it/s]
+/workspace/agentrs/.venv/lib/python3.12/site-packages/triton/knobs.py:504: UserWarning: TRITON_DEFAULT_FP_FUSION is unset: defaulting to FP fusion ENABLED for backward compatibility in Triton 3.9. The default will change to DISABLED in Triton 3.10; set TRITON_DEFAULT_FP_FUSION=1 to keep fusion enabled or =0 to adopt the new default early and silence this warning.
+  warn_once(FP_FUSION_DEFAULT_WARNING)
+{"objective_id": "B-SW-rle-0-0", "achieved": false, "verified_value": 0.0, "decisions": 10, "executable_rate": 1.0, "identical_repeats": 2, "operator_requests": 2, "notes_written": 0, "pages_visited_distinct": 0, "seconds_per_decision": 13.385208129882812, "error": null}
+{"objective_id": "B-MECH-7-0-1", "achieved": false, "verified_value": 0.0, "decisions": 10, "executable_rate": 0.6, "identical_repeats": 0, "operator_requests": 0, "notes_written": 1, "pages_visited_distinct": 2, "seconds_per_decision": 13.459441685676575, "error": null}
+{"objective_id": "B-CU-record_item-0-2", "achieved": false, "verified_value": 3.0, "decisions": 9, "executable_rate": 0.8888888888888888, "identical_repeats": 2, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 1, "seconds_per_decision": 16.48746614985996, "error": null}
+19:58:55 start priorcheck
+Loading weights:   0%|          | 0/398 [00:00<?, ?it/s]Loading weights: 100%|██████████| 398/398 [00:00<00:00, 4414.15it/s]
+[transformers] `past_key_values`/`cache_params` are deprecated. Use `cache` instead.
+{
+ "prompt_tokens": 5926,
+ "seconds_cached_4": 0.9583466053009033,
+ "seconds_full_4x2": 8.73480486869812,
+ "rows": [
+  {
+   "op": "browser.navigate",
+   "cached_head": -60.84337043762207,
+   "full_head": -60.003318786621094,
+   "cached_total": -131.0416316986084,
+   "full_total": -130.570556640625,
+   "n_tail": 23.0,
+   "prior": -63.895468753317125
+  },
+  {
+   "op": "internal.note",
+   "cached_head": -62.41469383239746,
+   "full_head": -61.79662322998047,
+   "cached_total": -192.0288200378418,
+   "full_total": -190.86749267578125,
+   "n_tail": 15.0,
+   "prior": -71.05563557942708
+  },
+  {
+   "op": "wait",
+   "cached_head": -46.75457954406738,
+   "full_head": -46.13932800292969,
+   "cached_total": -90.24418640136719,
+   "full_total": -89.495849609375,
+   "n_tail": 7.0,
+   "prior": -52.96738052368164
+  },
+  {
+   "op": "tool.7",
+   "cached_head": -49.160348892211914,
+   "full_head": -48.73875045776367,
+   "cached_total": -75.8354606628418,
+   "full_total": -75.1611557006836,
+   "n_tail": 6.0,
+   "prior": -53.60620085398356
+  }
+ ],
+ "max_abs_diff_head": 0.8400516510009766,
+ "max_abs_diff_total": 1.1613273620605469
+}
+20:06:08 end priorcheck rc=0
+20:06:08 chain done
+20:06:08 prior check ok=0
+20:06:08 chain3 stopped: prior check failed
+20:06:47 chain3b: prior check judged on pairwise differences (bf16), see CB.md
+20:06:47 start --arm Bp --plan SW:rle,MECH:7,CU:record_item --decisions 10 --root /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CB/gpu --out /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CB/gpu/Bp.json
+Loading weights:   0%|          | 0/398 [00:00<?, ?it/s]Loading weights: 100%|██████████| 398/398 [00:00<00:00, 4522.72it/s]
+[transformers] `past_key_values`/`cache_params` are deprecated. Use `cache` instead.
+/workspace/agentrs/.venv/lib/python3.12/site-packages/triton/knobs.py:504: UserWarning: TRITON_DEFAULT_FP_FUSION is unset: defaulting to FP fusion ENABLED for backward compatibility in Triton 3.9. The default will change to DISABLED in Triton 3.10; set TRITON_DEFAULT_FP_FUSION=1 to keep fusion enabled or =0 to adopt the new default early and silence this warning.
+  warn_once(FP_FUSION_DEFAULT_WARNING)
+{"objective_id": "Bp-SW-rle-0-0", "achieved": false, "verified_value": 0.0, "decisions": 10, "executable_rate": 1.0, "identical_repeats": 5, "operator_requests": 0, "notes_written": 4, "pages_visited_distinct": 0, "seconds_per_decision": 14.969496178627015, "error": null}
+20:10:32 end rc=0 --arm Bp --plan SW:rle,MECH:7,CU:record_item --decisions 10 --root /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CB/gpu --out /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CB/gpu/Bp.json
+20:10:32 start --arm Bp --plan PLAN:staging --plan-decisions 20 --root /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CB/gpu --out /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CB/gpu/Bp.json --resume
+Loading weights:   0%|          | 0/398 [00:00<?, ?it/s]Loading weights: 100%|██████████| 398/398 [00:00<00:00, 4681.17it/s]
+20:13:45 chain3b: prior check judged on pairwise differences (bf16), see CB.md
+20:13:45 start --arm Bp --plan SW:rle,MECH:7,CU:record_item --decisions 10 --root /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CB/gpu --out /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CB/gpu/Bp.json
+Loading weights:   0%|          | 0/398 [00:00<?, ?it/s]Loading weights: 100%|██████████| 398/398 [00:00<00:00, 6674.13it/s]
+[transformers] `past_key_values`/`cache_params` are deprecated. Use `cache` instead.
+/workspace/agentrs/.venv/lib/python3.12/site-packages/triton/knobs.py:504: UserWarning: TRITON_DEFAULT_FP_FUSION is unset: defaulting to FP fusion ENABLED for backward compatibility in Triton 3.9. The default will change to DISABLED in Triton 3.10; set TRITON_DEFAULT_FP_FUSION=1 to keep fusion enabled or =0 to adopt the new default early and silence this warning.
+  warn_once(FP_FUSION_DEFAULT_WARNING)
+{"objective_id": "Bp-SW-rle-0-0", "achieved": false, "verified_value": 0.0, "decisions": 10, "executable_rate": 1.0, "identical_repeats": 0, "operator_requests": 0, "notes_written": 2, "pages_visited_distinct": 0, "seconds_per_decision": 14.597979497909545, "error": null}

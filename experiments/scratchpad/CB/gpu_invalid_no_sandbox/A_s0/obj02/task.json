@@ -1,0 +1,62 @@
+{
+ "learner_view": {
+  "data_permissions": {
+   "aggregate_metrics": true
+  },
+  "family": "staging/record-item",
+  "interfaces": [
+   "structured_browser",
+   "api",
+   "internal",
+   "skill"
+  ],
+  "limits": {
+   "compute_s": 0.0,
+   "duration_s": 7200.0,
+   "max_decisions": 10,
+   "max_external_actions": 101,
+   "money": 1.0
+  },
+  "measurement": {},
+  "mode": "staging",
+  "objective": "Increase the number of items recorded by the records application to 4.",
+  "objective_id": "A-CU-record_item-0-2",
+  "origin": "operator",
+  "resources": {
+   "owned": [
+    "127.0.0.1:39675",
+    "127.0.0.1:35073",
+    "127.0.0.1:33673",
+    "127.0.0.1:34479",
+    "127.0.0.1:38565",
+    "http://127.0.0.1:39675/"
+   ],
+   "preauthorized": [
+    "127.0.0.1:39675",
+    "127.0.0.1:35073",
+    "127.0.0.1:33673",
+    "127.0.0.1:34479",
+    "127.0.0.1:38565"
+   ],
+   "read": [
+    "127.0.0.1:39675",
+    "127.0.0.1:35073",
+    "127.0.0.1:33673",
+    "127.0.0.1:34479",
+    "127.0.0.1:38565"
+   ]
+  },
+  "secondary_metrics": [],
+  "stop_conditions": [],
+  "success": {
+   "metric": "staging.items.count",
+   "target": 4
+  }
+ },
+ "task_sha256": "27ec804a1c95e2c20b0a6af02acae5a6c1f3877d68e3d01c0cc2dbb5e2073502",
+ "withheld_from_learner": [
+  "success (except metric and target)",
+  "measurement",
+  "resources: credential names, test accounts, operator authorization record, evidence settings"
+ ]
+}

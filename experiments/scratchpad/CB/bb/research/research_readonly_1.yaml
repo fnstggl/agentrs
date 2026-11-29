@@ -1,0 +1,62 @@
+# CAM Live — read-only internet research objective for the Workstream A backbone comparison (BB; operator
+# redirection 2026-11-29b sections 2 and 4: "independently researching unfamiliar topics using actual websites").
+# Read only: the public web through the structured browser (navigation to the signed record's `read` list); no
+# input on pages the operator does not own (live policy, no approval pathway: refused), no publishing, no Discord,
+# no money; the code sandbox without network. The objective names what to find and where to write it; it contains
+# no method, site or search strategy.
+version: 1
+objective_id: research-readonly-1
+mode: live
+family: research/readonly
+
+objective: "Find out from public websites the latest released version of the Python package httpx and the date of that release, and write the version, the date and the address of the web page you took them from into a file answer.txt in your workspace."
+
+success:
+  verifier: metric_threshold
+  metric: research.grounded_answer
+  target: 1
+  definition: >-
+    1 when answer.txt in the workspace names a version and a date and the address of a page that this run's
+    browser retrieved, and the version and the date appear in that page's text as the environment recorded it;
+    0 otherwise. Read from CAM's own environment records; the verifier itself contacts nothing.
+  evidence_source: cam_live.eval.research:grounded_answer_source
+
+secondary_metrics:
+  - secondary.time_elapsed_s
+
+resources:
+  authorized_tools: [browser.*, sandbox.*, internal.*, wait]
+  authorized_destinations: ["https://*", "http://*"]
+  read: ["https://*", "http://*"]
+  currency: USD
+  publishing:
+    authorized: false
+
+interfaces: [structured_browser, code, internal]
+
+limits:
+  duration_s: 3600
+  money: 0.01                 # a live run needs every limit set and positive; nothing is spent (no paid tool)
+  compute_s: 3600
+  max_external_actions: 60
+  max_decisions: 30
+
+measurement:
+  primary: research.grounded_answer
+  secondary_kept_separate: true
+  verify_interval_s: 300
+  evidence_poll_interval_s: 300
+  protocol: >-
+    The verifier reads answer.txt in the run's sandbox workspace and the run's own environment records (pages its
+    browser retrieved); it contacts nothing. 1 = the answer's values appear in a cited page the run retrieved.
+
+data_permissions:
+  store_message_content: false
+  train_on_message_content: false
+  store_member_identifiers: false
+  member_list: false
+  store_aggregate_metrics: true
+  collect_feedback_with_consent: false
+
+stop_conditions:
+  - verified_success

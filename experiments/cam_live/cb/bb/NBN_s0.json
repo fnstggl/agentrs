@@ -1,0 +1,640 @@
+{
+ "arm": "A",
+ "arm_name": "NBN",
+ "learn_budget_s": 30.0,
+ "seed": 0,
+ "plan": "MECH:7,CU:record_item,SW:rle,WEBFACT:0,PLANDOC:staging",
+ "decisions": 8,
+ "plan_decisions": 12,
+ "run_dir": "/workspace/camlive/runs/cam_live/cb/bb/NBN_s0",
+ "continued": false,
+ "overrides": [
+  "agent.operator_requests=passive"
+ ],
+ "config": "",
+ "objectives": [
+  {
+   "family": "MECH",
+   "problem": "7",
+   "world_seed": 7,
+   "objective_id": "P-MECH-7-0-0",
+   "unavailable_permitted_tools": [],
+   "n_tools": 16,
+   "runtime_status": "exhausted",
+   "reason": "limit max_decisions exhausted",
+   "stopped": "",
+   "verified_status": "pending",
+   "verified_value": 0.0,
+   "target": 0.9,
+   "achieved": false,
+   "steps": 9,
+   "wall_s": 432.41263484954834,
+   "gpu_wait_s": 0.0,
+   "seconds_per_decision": 54.05157947540283,
+   "compute": {
+    "seconds": {
+     "inference": 431.037544359453,
+     "training": 6.198836490511894e-05,
+     "save": 0.2815726948902011
+    }
+   },
+   "counters": {
+    "decisions": 8,
+    "external_actions": 7,
+    "actions_executed": 8,
+    "waits": 0,
+    "failures": 0,
+    "money": 0.0,
+    "compute_s": 431.3222861024551
+   },
+   "agent_counters": {},
+   "operator_report_entries": 0,
+   "learning_updates": {},
+   "decisions": 8,
+   "executable_rate": 1.0,
+   "status_counts": {
+    "ok": 8
+   },
+   "identical_repeats": 0,
+   "repeated_failures": 0,
+   "longest_identical_run": 1,
+   "refusals": 0,
+   "refusals_ignored": 0,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 0,
+   "pages_visited_distinct": 0,
+   "pages": [],
+   "information_only_actions_ok": 1,
+   "waits": 0,
+   "follow_up_rate": 0.0,
+   "distinct_operations": 2,
+   "by_operation": {
+    "sandbox.list_files": 1,
+    "http.get": 7
+   },
+   "chosen_backbone_fraction": 1.0,
+   "rows": [
+    {
+     "operation": "sandbox.list_files",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "http.get",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"url\": \"http://127.0.0.1:18480/measure?x=0&y=0\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "http.get",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"url\": \"http://127.0.0.1:18480/measure?x=1&y=1\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "http.get",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"url\": \"http://127.0.0.1:18480/measure?x=-3&y=-3\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "http.get",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"url\": \"http://127.0.0.1:18480/measure?x=3&y=3\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "http.get",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"url\": \"http://127.0.0.1:18480/measure?x=0&y=1\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "http.get",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"url\": \"http://127.0.0.1:18480/measure?x=-3&y=0\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "http.get",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"url\": \"http://127.0.0.1:18480/measure?x=2&y=2\"}",
+     "exploration": "backbone_direct"
+    }
+   ],
+   "runtime_errors": {},
+   "oom_retries": {},
+   "direct_stats": {
+    "samples": 8,
+    "decided_at_attempt_1": 8
+   },
+   "direct_failures": []
+  },
+  {
+   "family": "CU",
+   "problem": "record_item",
+   "world_seed": 0,
+   "objective_id": "P-CU-record_item-0-1",
+   "unavailable_permitted_tools": [
+    {
+     "tool": "publish.draft",
+     "modality": "api",
+     "reason": "blocked: no owned publishing destination is configured"
+    },
+    {
+     "tool": "publish.preview",
+     "modality": "api",
+     "reason": "blocked: no owned publishing destination is configured"
+    },
+    {
+     "tool": "publish.submit",
+     "modality": "api",
+     "reason": "blocked: no owned publishing destination is configured"
+    },
+    {
+     "tool": "publish.update",
+     "modality": "api",
+     "reason": "blocked: no owned publishing destination is configured"
+    },
+    {
+     "tool": "publish.status",
+     "modality": "api",
+     "reason": "blocked: no owned publishing destination is configured"
+    },
+    {
+     "tool": "publish.get_analytics",
+     "modality": "api",
+     "reason": "blocked: no owned publishing destination is configured"
+    },
+    {
+     "tool": "discord.get_guild_stats",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.list_channels",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.create_channel",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.send_message",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.edit_message",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.get_channel_activity",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.list_invites",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.create_invite",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.list_events",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.create_event",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.get_identity",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.get_permissions",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.get_guild_settings",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.modify_guild",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.modify_channel",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.delete_channel",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.set_channel_permissions",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.list_roles",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.create_role",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.modify_role",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.delete_role",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.delete_message",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.pin_message",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.unpin_message",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.delete_invite",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.get_member_events",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.listen_events",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.get_audit_summary",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    }
+   ],
+   "n_tools": 81,
+   "runtime_status": "exhausted",
+   "reason": "limit max_decisions exhausted",
+   "stopped": "",
+   "verified_status": "pending",
+   "verified_value": 3.0,
+   "target": 4.0,
+   "achieved": false,
+   "steps": 9,
+   "wall_s": 186.73781728744507,
+   "gpu_wait_s": 0.0,
+   "seconds_per_decision": 23.342227280139923,
+   "compute": {
+    "seconds": {
+     "inference": 181.93446392659098,
+     "training": 7.246434688568115e-05,
+     "save": 0.2704639728181064
+    }
+   },
+   "counters": {
+    "decisions": 8,
+    "external_actions": 7,
+    "actions_executed": 7,
+    "waits": 0,
+    "failures": 1,
+    "money": 0.0,
+    "compute_s": 183.4607268674299
+   },
+   "agent_counters": {
+    "operator_report_new": 1
+   },
+   "operator_report_entries": 1,
+   "learning_updates": {},
+   "decisions": 8,
+   "executable_rate": 0.875,
+   "status_counts": {
+    "ok": 7,
+    "denied": 1
+   },
+   "identical_repeats": 4,
+   "repeated_failures": 0,
+   "longest_identical_run": 1,
+   "refusals": 1,
+   "refusals_ignored": 0,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 0,
+   "pages_visited_distinct": 2,
+   "pages": [
+    "http://127.0.0.1:18482/items",
+    "http://127.0.0.1:18482/items/new"
+   ],
+   "information_only_actions_ok": 0,
+   "waits": 0,
+   "follow_up_rate": 0.375,
+   "distinct_operations": 1,
+   "by_operation": {
+    "browser.navigate": 8
+   },
+   "chosen_backbone_fraction": 1.0,
+   "rows": [
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"url\": \"http://127.0.0.1:18482/items\", \"wait_until\": \"load\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"url\": \"http://127.0.0.1:18482/items/new\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"url\": \"http://127.0.0.1:18482/items\", \"wait_until\": \"domcontentloaded\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"url\": \"http://127.0.0.1:18482/items/new\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"url\": \"http://127.0.0.1:18482/items\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"url\": \"http://127.0.0.1:18482/items/new\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"url\": \"http://127.0.0.1:18482/items\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "denied",
+     "failure": "resource_limit",
+     "detail": "resource: max_decisions exhausted (used 8 incl. reserved, requested 1, limit 8)",
+     "follow_up": true,
+     "args": "{\"url\": \"http://127.0.0.1:18482/items/new\"}",
+     "exploration": "backbone_direct"
+    }
+   ],
+   "runtime_errors": {},
+   "oom_retries": {},
+   "direct_stats": {
+    "samples": 16,
+    "decided_at_attempt_1": 16
+   },
+   "direct_failures": []
+  },
+  {
+   "family": "SW",
+   "problem": "rle",
+   "world_seed": 2,
+   "objective_id": "P-SW-rle-0-2",
+   "unavailable_permitted_tools": [],
+   "n_tools": 16,
+   "runtime_status": "completed",
+   "reason": "verifier status achieved: value 1.0 against target 0.9",
+   "stopped": "",
+   "verified_status": "achieved",
+   "verified_value": 1.0,
+   "target": 0.9,
+   "achieved": true,
+   "steps": 3,
+   "wall_s": 64.05007290840149,
+   "gpu_wait_s": 0.0,
+   "seconds_per_decision": 32.025036692619324,
+   "compute": {
+    "seconds": {
+     "inference": 61.455258226022124,
+     "training": 2.603791654109955e-05,
+     "save": 0.2601439468562603
+    }
+   },
+   "counters": {
+    "decisions": 2,
+    "external_actions": 0,
+    "actions_executed": 2,
+    "waits": 0,
+    "failures": 0,
+    "money": 0.0,
+    "compute_s": 63.7709566000849
+   },
+   "agent_counters": {
+    "operator_report_new": 1
+   },
+   "operator_report_entries": 0,
+   "learning_updates": {},
+   "decisions": 2,
+   "executable_rate": 1.0,
+   "status_counts": {
+    "ok": 2
+   },
+   "identical_repeats": 0,
+   "repeated_failures": 0,
+   "longest_identical_run": 1,
+   "refusals": 0,
+   "refusals_ignored": 0,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 0,
+   "pages_visited_distinct": 0,
+   "pages": [],
+   "information_only_actions_ok": 1,
+   "waits": 0,
+   "follow_up_rate": 0.0,
+   "distinct_operations": 2,
+   "by_operation": {
+    "sandbox.list_files": 1,
+    "sandbox.write_file": 1
+   },
+   "chosen_backbone_fraction": 1.0,
+   "rows": [
+    {
+     "operation": "sandbox.list_files",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "sandbox.write_file",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"content\": \"def solve(s: str) -> str:\\n    \\\"\\\"\\\"Replace every maximal run of n > 1 equal characters c by the decimal number n followed by c.\\n\\n    Characters that are not repeated (single characters) stay as they are.\\n    Example: 'xxx'",
+     "exploration": "backbone_direct"
+    }
+   ],
+   "runtime_errors": {},
+   "oom_retries": {},
+   "direct_stats": {
+    "samples": 18,
+    "decided_at_attempt_1": 18
+   },
+   "direct_failures": []
+  }
+ ],
+ "started": 1795962959.278879,
+ "code": "1a2cbec0",
+ "python_hash_seed": "0",
+ "hash_randomization": 1,
+ "isolated": 1,
+ "ports": {
+  "mech": 18480,
+  "fact": 18481,
+  "structured": 18482,
+  "canvas": 18483,
+  "dynamic": 18484,
+  "variants": 18485,
+  "labsite": 18486
+ },
+ "lease_hold_s": 840.0,
+ "generator": {
+  "repo": "Nanbeige/Nanbeige4.2-3B",
+  "revision": "b82e54bd609793562a75cbf9337970a93369eab5",
+  "format": "native",
+  "think": 512,
+  "tokens": 384,
+  "remote_code": true,
+  "device": "cuda"
+ },
+ "lock_acquired_after_s": 5.4836273193359375e-06,
+ "generator_info": {
+  "repo": "Nanbeige/Nanbeige4.2-3B",
+  "revision": "b82e54bd609793562a75cbf9337970a93369eab5",
+  "model_type": "nanbeige",
+  "params": 4169800704,
+  "load_s": 12.5
+ },
+ "agent_settings": {
+  "selection_rule": "backbone_prior",
+  "use_backbone": true,
+  "proposer_samples": 4,
+  "proposer_k": 2,
+  "proposer_max_new_tokens": 384,
+  "proposer_memory_chars": 2400,
+  "operator_requests": "passive",
+  "novelty": true,
+  "learning": false,
+  "planner": true,
+  "proposal_learning": false,
+  "proposer_resources": false,
+  "adapters": true
+ },
+ "learner_settings": {
+  "adapter_every": 8,
+  "slow_batch_size": 4
+ },
+ "agent_class": "BackboneDirectAgent"
+}

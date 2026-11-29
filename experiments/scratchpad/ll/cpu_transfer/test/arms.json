@@ -1,0 +1,268 @@
+{
+ "plan": {
+  "arms": "E",
+  "names": [
+   "E",
+   "Ef"
+  ],
+  "seeds": [
+   0
+  ],
+  "plan": "MECH:7",
+  "jobs": [
+   {
+    "name": "E",
+    "arm": "C",
+    "sets": [],
+    "init_from": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/ll/cpu_transfer/train/T_s{seed}/agent_checkpoint",
+    "e_base": "C"
+   },
+   {
+    "name": "Ef",
+    "arm": "C",
+    "sets": [],
+    "fresh_of": "E",
+    "e_base": "C"
+   }
+  ],
+  "decisions": 3,
+  "plan_decisions": 3,
+  "k": 6,
+  "hash_seed": "0",
+  "port_base": 19480,
+  "cpu": true,
+  "extra": [],
+  "started": 1795927447.5203063,
+  "code": "",
+  "runs": [
+   {
+    "name": "E",
+    "seed": 0,
+    "returncode": 0,
+    "out": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/ll/cpu_transfer/test/E_s0.json",
+    "log": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/ll/cpu_transfer/test/E_s0.log",
+    "wall_s": 5.1,
+    "cmd": [
+     "/workspace/camlive/.venv/bin/python",
+     "-m",
+     "cam_live.eval.competence",
+     "run",
+     "--arm",
+     "C",
+     "--arm-name",
+     "E",
+     "--seed",
+     "0",
+     "--plan",
+     "MECH:7",
+     "--decisions",
+     "3",
+     "--plan-decisions",
+     "3",
+     "--root",
+     "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/ll/cpu_transfer/test",
+     "--out",
+     "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/ll/cpu_transfer/test/E_s0.json",
+     "--paired",
+     "--port-base",
+     "19480",
+     "--k",
+     "6",
+     "--init-from",
+     "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/ll/cpu_transfer/train/T_s0/agent_checkpoint",
+     "--init-mode",
+     "weights",
+     "--cpu"
+    ]
+   },
+   {
+    "name": "Ef",
+    "seed": 0,
+    "returncode": 0,
+    "out": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/ll/cpu_transfer/test/Ef_s0.json",
+    "log": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/ll/cpu_transfer/test/Ef_s0.log",
+    "wall_s": 5.1,
+    "cmd": [
+     "/workspace/camlive/.venv/bin/python",
+     "-m",
+     "cam_live.eval.competence",
+     "run",
+     "--arm",
+     "C",
+     "--arm-name",
+     "Ef",
+     "--seed",
+     "0",
+     "--plan",
+     "MECH:7",
+     "--decisions",
+     "3",
+     "--plan-decisions",
+     "3",
+     "--root",
+     "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/ll/cpu_transfer/test",
+     "--out",
+     "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/ll/cpu_transfer/test/Ef_s0.json",
+     "--paired",
+     "--port-base",
+     "19480",
+     "--k",
+     "6",
+     "--cpu"
+    ]
+   }
+  ]
+ },
+ "pairing": {
+  "seeds": {
+   "0": {
+    "ok": false,
+    "problems": [
+     "objective 0 ['MECH:7']: no decision-0 record"
+    ],
+    "arms": [
+     "E_s0.json",
+     "Ef_s0.json"
+    ]
+   }
+  },
+  "unpaired": [
+   0
+  ]
+ },
+ "summary": {
+  "arms": {},
+  "contrasts": {},
+  "unpaired_seeds": [
+   0
+  ]
+ },
+ "measured": [
+  {
+   "arm": "E",
+   "seed": 0,
+   "init_from": {
+    "mode": "weights",
+    "source": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/ll/cpu_transfer/train/T_s0/agent_checkpoint",
+    "checkpoint_id": "agent_checkpoint.new",
+    "signature_notes": [],
+    "weights": {
+     "loaded": 316,
+     "new": [],
+     "dropped": []
+    },
+    "provenance": {
+     "mode": "weights",
+     "path": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/ll/cpu_transfer/train/T_s0/agent_checkpoint",
+     "kind": "checkpoint",
+     "checkpoint_id": "agent_checkpoint.new",
+     "identity_sha256": "37755412ec11351bf4f1e8a1276a7f1a35fb13087e6b7ba774fba9bdcd8dab2a",
+     "source_run": "",
+     "lineage": [],
+     "applied_at": 1795927451.0544987
+    }
+   },
+   "overrides": [],
+   "agent_settings": {
+    "selection_rule": "calibrated_residual",
+    "use_backbone": true,
+    "proposer_samples": 4,
+    "proposer_k": 2,
+    "proposer_max_new_tokens": 48,
+    "proposer_memory_chars": 2400,
+    "operator_requests": "passive",
+    "novelty": true,
+    "learning": true,
+    "planner": true,
+    "proposal_learning": false,
+    "proposer_resources": false,
+    "adapters": true
+   },
+   "rows": [
+    {
+     "index": 0,
+     "family": "MECH",
+     "problem": "7",
+     "objective_id": "P-MECH-7-0-0",
+     "error": "RuntimeError: P-MECH-7-0-0: tools the objective needs are unavailable: [{'tool': 'sandbox.python', 'modality': 'code', 'reason': 'workspace /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/ll/cpu_transfer/test/computers_paired_s0/computer/sandbox is below a directory the sandbox uid 996 cannot traverse'}, {'tool': 'sandbox.shell', 'modality': 'code', 'reason': 'workspace /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/ll/cpu_transfer/test/computers_paired_s0/computer/sandbox is below a directory the sandbox uid 996 cannot traverse'}, {'tool': 'sandbox.write_file', 'modality': 'code', 'reason': 'workspace /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/ll/cpu_transfer/test/computers_paired_s0/computer/sandbox is below a directory the sandbox uid 996 cannot traverse'}, {'tool': 'sandbox.read_file', 'modality': 'code', 'reason': 'workspace /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/ll/cpu_transfer/test/computers_paired_s0/computer/sandbox is below a directory the sandbox uid 996 cannot traverse'}]",
+     "achieved": null,
+     "verified_value": null,
+     "decisions": null,
+     "executable_rate": null,
+     "identical_repeats": null,
+     "repeated_failures": null,
+     "follow_up_rate": null,
+     "distinct_operations": null,
+     "chosen_backbone_fraction": null,
+     "seconds_per_decision": null,
+     "influence": {
+      "decisions": 0,
+      "with_prior": 0,
+      "share_tv": null,
+      "argmax_changed": null,
+      "alpha": null,
+      "kl": null,
+      "experiment_share": null,
+      "chosen_extras": {}
+     },
+     "prediction": {}
+    }
+   ],
+   "path": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/ll/cpu_transfer/test/E_s0.json",
+   "run_dir": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/ll/cpu_transfer/test/E_s0"
+  },
+  {
+   "arm": "Ef",
+   "seed": 0,
+   "init_from": null,
+   "overrides": [],
+   "agent_settings": {
+    "selection_rule": "calibrated_residual",
+    "use_backbone": true,
+    "proposer_samples": 4,
+    "proposer_k": 2,
+    "proposer_max_new_tokens": 48,
+    "proposer_memory_chars": 2400,
+    "operator_requests": "passive",
+    "novelty": true,
+    "learning": true,
+    "planner": true,
+    "proposal_learning": false,
+    "proposer_resources": false,
+    "adapters": true
+   },
+   "rows": [
+    {
+     "index": 0,
+     "family": "MECH",
+     "problem": "7",
+     "objective_id": "P-MECH-7-0-0",
+     "error": "RuntimeError: P-MECH-7-0-0: tools the objective needs are unavailable: [{'tool': 'sandbox.python', 'modality': 'code', 'reason': 'workspace /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/ll/cpu_transfer/test/computers_paired_s0/computer/sandbox is below a directory the sandbox uid 996 cannot traverse'}, {'tool': 'sandbox.shell', 'modality': 'code', 'reason': 'workspace /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/ll/cpu_transfer/test/computers_paired_s0/computer/sandbox is below a directory the sandbox uid 996 cannot traverse'}, {'tool': 'sandbox.write_file', 'modality': 'code', 'reason': 'workspace /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/ll/cpu_transfer/test/computers_paired_s0/computer/sandbox is below a directory the sandbox uid 996 cannot traverse'}, {'tool': 'sandbox.read_file', 'modality': 'code', 'reason': 'workspace /tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/ll/cpu_transfer/test/computers_paired_s0/computer/sandbox is below a directory the sandbox uid 996 cannot traverse'}]",
+     "achieved": null,
+     "verified_value": null,
+     "decisions": null,
+     "executable_rate": null,
+     "identical_repeats": null,
+     "repeated_failures": null,
+     "follow_up_rate": null,
+     "distinct_operations": null,
+     "chosen_backbone_fraction": null,
+     "seconds_per_decision": null,
+     "influence": {
+      "decisions": 0,
+      "with_prior": 0,
+      "share_tv": null,
+      "argmax_changed": null,
+      "alpha": null,
+      "kl": null,
+      "experiment_share": null,
+      "chosen_extras": {}
+     },
+     "prediction": {}
+    }
+   ],
+   "path": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/ll/cpu_transfer/test/Ef_s0.json",
+   "run_dir": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/ll/cpu_transfer/test/Ef_s0"
+  }
+ ]
+}

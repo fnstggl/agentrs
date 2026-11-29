@@ -1,0 +1,50 @@
+...............................s........................................ [ 19%]
+........................................................................ [ 38%]
+........................................................................ [ 57%]
+..................................................F
+=================================== FAILURES ===================================
+_ test_a_record_checked_before_its_verdict_becomes_eligible_for_the_evaluator __
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-1034/test_a_record_checked_before_i0')
+
+    def test_a_record_checked_before_its_verdict_becomes_eligible_for_the_evaluator(tmp_path):
+        h = _helpers()
+        agent = CamLiveAgent(h.agent_config(use_backbone=False, planner=False, promote_every=10_000), str(tmp_path / "b"),
+                             clock=SimClock())
+        try:
+            lt = h.run_lifetime(h.Recorder(agent), agent.clock, str(tmp_path), 31, max_steps=30, max_decisions=14)
+            agent.learner.refresh_eligibility(full=True)
+            recs = [r for r in agent.store.trajectory(lt.task.objective_id) if r.result is not None]
+            ev = next(p for p in agent.learner.providers if p.name == "evaluator")
+            assert ev.objective(lt.task.objective_id) is not None, lt.status      # the lifetime ends with a signed verdict
+            flags = [bool(r.eligible.get("evaluator")) or bool(r.eligible.get("val:evaluator")) for r in recs]
+>           assert sum(flags) >= len(recs) // 2, (sum(flags), len(recs))           # before: 0 (checked before the verdict)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AssertionError: (0, 12)
+E           assert 0 >= (12 // 2)
+E            +  where 0 = sum([False, False, False, False, False, False, ...])
+E            +  and   12 = len([ExperienceRecord(exp_id='exp_96a635000000', objective_id='obj_int_31', decision=Decision(decision_id='dec_96a63500000...l_adapters': True}, window_id='', objective_family='lab/integration', provenance='diagnostic', seq=6, lifetime=0), ...])
+
+cam_live/tests/predict/test_int3a_eligibility.py:69: AssertionError
+=============================== warnings summary ===============================
+tests/nn/test_api.py::test_api_shapes_and_dtypes
+  /workspace/camlive/cam_live/tests/nn/test_api.py:62: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+  Consider using tensor.detach() first. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:820.)
+    assert torch.allclose(phi.norm(dim=-1), torch.ones(2, 3, 2), atol=1e-4) and float(phi.abs().max()) < 1.0
+
+tests/nn/test_fast.py::test_glm_surprise_matches_accurate_quadrature_for_extreme_observations
+  /workspace/camlive/cam_live/tests/nn/test_fast.py:330: IntegrationWarning: The occurrence of roundoff error is detected, which prevents 
+    the requested tolerance from being achieved.  The error may be 
+    underestimated.
+    val, _ = integrate.quad(lambda e: math.exp(lp(e) - top), peak - 40 * width, peak + 40 * width,
+
+tests/nn/test_ps_persist.py::test_window_key_matches_what_the_tokenizer_sees
+  /workspace/camlive/cam_live/tests/nn/test_ps_persist.py:248: UserWarning: 1 context item refs are not in the store (first: ['never-stored']); they are skipped. Further misses are only counted in store.stats['missing_item_refs'].
+    tok = model.tokenize([store.items(refs + ["never-stored"])])
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED cam_live/tests/predict/test_int3a_eligibility.py::test_a_record_checked_before_its_verdict_becomes_eligible_for_the_evaluator
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed, 265 passed, 1 skipped, 20 deselected, 3 warnings in 460.38s (0:07:40)
+EXIT 1

@@ -1,0 +1,233 @@
+{
+ "activity": {
+  "detail": "verifier status achieved: value 1.0 against target 1.0",
+  "phase": "finished",
+  "since": 1795946886.8330374
+ },
+ "actor_id": "",
+ "approvals": {},
+ "awaiting_operator": true,
+ "checkpoints": [
+  {
+   "cycle": 31,
+   "generation": 2,
+   "id": "ckpt_00000002",
+   "path": "/workspace/camlive/runs/cam_live/cb/bb/RORNT_s0/obj00/checkpoints/ckpt_00000002",
+   "ts": 1795946886.7097273
+  }
+ ],
+ "committed": {
+  "ckpt": {
+   "cycle": 31,
+   "generation": 2,
+   "id": "ckpt_00000002",
+   "path": "/workspace/camlive/runs/cam_live/cb/bb/RORNT_s0/obj00/checkpoints/ckpt_00000002",
+   "ts": 1795946886.7097273
+  },
+  "counters": {
+   "actions_executed": 26,
+   "compute_s": 483.0793216363527,
+   "decisions": 30,
+   "external_actions": 10,
+   "failures": 6,
+   "money": 0.0,
+   "waits": 0
+  },
+  "generation": 2,
+  "seq": 257,
+  "ts": 1795946886.822744
+ },
+ "control_applied": 0,
+ "control_results": {},
+ "counters": {
+  "actions_executed": 26,
+  "compute_s": 483.0793216363527,
+  "decisions": 30,
+  "external_actions": 10,
+  "failures": 6,
+  "money": 0.0,
+  "waits": 0
+ },
+ "cycles": 31,
+ "errors": [],
+ "exports": [],
+ "gpu": {
+  "acquisitions": 1,
+  "held": true,
+  "held_for_s": 528.7,
+  "held_s_total": 0.0,
+  "hold_s": 840.0,
+  "lock": "/workspace/agentrs/runs/cam_unified/gpu_heavy.lock",
+  "longest_hold_s": 0.0,
+  "offload": {
+   "freed_bytes_last": 0,
+   "last_restore_s": 0.0,
+   "longest_restore_s": 0.0,
+   "moved_bytes_last": 0,
+   "offload_s_total": 0.0,
+   "offloaded": false,
+   "offloads": 0,
+   "resident_bytes_last": 0,
+   "restore_s_total": 0.0,
+   "restores": 0,
+   "skipped": 0
+  },
+  "releases": 0,
+  "waited_s_total": 512.9,
+  "waiting_for_s": null,
+  "yield_s": 15.0,
+  "yields": 0
+ },
+ "iterations": 31,
+ "last_verified": {
+  "at": 1795946886.647125,
+  "outcome": {
+   "evaluated_at": 1795946886.6471279,
+   "evidence_refs": [
+    "source:research:grounded_answer",
+    "verifier-log:3"
+   ],
+   "excluded": {},
+   "notes": "research.grounded_answer = 1 read from research:grounded_answer.",
+   "objective_id": "research-readonly-1",
+   "origin": "operator",
+   "secondary": [
+    {
+     "exposure": 1.0,
+     "kind": "real",
+     "name": "secondary.time_elapsed_s",
+     "unit": "s",
+     "value": 512.7777323722839
+    }
+   ],
+   "signature": "a3991e8816c1349525081c7cf734d7f2c52198ff00c0596c3ca3760110d98d87",
+   "status": "achieved",
+   "target": 1.0,
+   "uncertainty": 0.0,
+   "value": 1.0
+  },
+  "rid": "ev-0000000254"
+ },
+ "lifetime": {
+  "actions_executed": 26,
+  "decisions": 30,
+  "objectives": [
+   {
+    "at": 1795946886.8560228,
+    "decisions": 30,
+    "objective_id": "research-readonly-1",
+    "pending_outcomes_carried": 0,
+    "reason": "verifier status achieved: value 1.0 against target 1.0",
+    "status": "completed",
+    "verified": 1.0
+   }
+  ]
+ },
+ "limits": {
+  "compute_s": {
+   "limit": 3600.0,
+   "used": 483.0793216363527
+  },
+  "duration_s": {
+   "limit": 3600.0,
+   "used": 513.0730211734772
+  },
+  "max_decisions": {
+   "limit": 30.0,
+   "used": 30.0
+  },
+  "max_external_actions": {
+   "limit": 60.0,
+   "used": 10.0
+  },
+  "money": {
+   "limit": 0.01,
+   "used": 0.0
+  }
+ },
+ "live": {
+  "generation": 2,
+  "pending": {
+   "items": []
+  }
+ },
+ "next_tasks": [],
+ "obstacles_open": 0,
+ "paused_at": 0.0,
+ "paused_total_s": 0.0,
+ "pid": 3497078,
+ "refused_verified": 0,
+ "run_id": "obj00",
+ "sealed": "v1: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",
+ "settling": null,
+ "started_at": 1795946373.8267057,
+ "status": "completed",
+ "status_reason": "verifier status achieved: value 1.0 against target 1.0",
+ "storage_guard": {
+  "min_free_gb": 20.0,
+  "warn_free_gb": 50.0
+ },
+ "task": {
+  "data_permissions": {
+   "collect_feedback_with_consent": false,
+   "member_list": false,
+   "store_aggregate_metrics": true,
+   "store_member_identifiers": false,
+   "store_message_content": false,
+   "train_on_message_content": false
+  },
+  "family": "research/readonly",
+  "interfaces": [
+   "structured_browser",
+   "code",
+   "internal"
+  ],
+  "limits": {
+   "compute_s": 3600.0,
+   "duration_s": 3600.0,
+   "max_decisions": 30,
+   "max_external_actions": 60,
+   "money": 0.01
+  },
+  "measurement": {},
+  "mode": "live",
+  "objective": "Find out from public websites the latest released version of the Python package httpx and the date of that release, and write the version, the date and the address of the web page you took them from into a file answer.txt in your workspace.",
+  "objective_id": "research-readonly-1",
+  "origin": "operator",
+  "resources": {
+   "authorized_destinations": [
+    "https://*",
+    "http://*"
+   ],
+   "authorized_tools": [
+    "browser.*",
+    "sandbox.*",
+    "internal.*",
+    "wait"
+   ],
+   "currency": "USD",
+   "publishing": {
+    "authorized": false
+   },
+   "read": [
+    "https://*",
+    "http://*"
+   ]
+  },
+  "secondary_metrics": [
+   "secondary.time_elapsed_s"
+  ],
+  "stop_conditions": [
+   "verified_success"
+  ],
+  "success": {
+   "metric": "research.grounded_answer",
+   "target": 1
+  }
+ },
+ "task_sha256": "3b10ac5114408292fbdd5987e3b80dc6cf50bce6ec514b495c03fbeaf52b2fba",
+ "updated_at": 1795946886.8997214,
+ "version": 2,
+ "waiting": null,
+ "wake": {}
+}

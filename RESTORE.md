@@ -19,9 +19,12 @@ The checkpoint of live attempt 4 was written by commit `7b9f026` and loads with 
 
 ```bash
 git lfs install
-git clone --branch backup/cam-live --single-branch https://github.com/fnstggl/agentrs.git cam_live_backup
-cd cam_live_backup
-git lfs pull                                   # ~2.3 GB of LFS objects
+GIT_LFS_SKIP_SMUDGE=1 git clone --branch backup/cam-live --single-branch https://github.com/fnstggl/agentrs.git cam_live_backup
+cd cam_live_backup                              # (without GIT_LFS_SKIP_SMUDGE=1 the clone downloads every LFS object)
+git lfs pull                                   # all LFS objects: ~5.4 GB on 2026-11-29 19:00 UTC, more later (README)
+# or only what you need, e.g. git lfs pull --include "runs/discord-100-planning-20261129T131315Z/**"
+# (then sha256sum -c reports the files not pulled as FAILED: check with grep on the pulled paths)
+# files byte-identical to feat/cam-live's docs/evidence are listed in experiments/IN_EVIDENCE.txt
 sha256sum -c MANIFEST.sha256 --quiet && echo "backup intact"
 ```
 
@@ -101,6 +104,33 @@ CAM_LIVE_PYTHON=.venv_ornith/bin/python bash cam_live/tools/launch_live.sh --pre
 Checked on the source machine before the upload: `cam-live run --preflight-only ... --init-from <attempt 5 run dir>
 --init-mode lifetime` resolved `ckpt_00000064`, verified every file and matched the backbone. Live attempt 6
 (`discord-100-planning-20261129T171241Z`) was started from it in this way.
+
+### 4c. The workstreams' checkpoints and records (`experiments/`, added 2026-11-29 ~19:00 UTC)
+
+Put the trees back where the code expects them:
+
+```bash
+cp -a experiments/cam_live/. ../camlive/runs/cam_live/          # runs/cam_live/{eu,cb,ll,st,ct,eval,...}
+mkdir -p ../camlive/runs/cam_live/scratch && cp -a experiments/scratchpad/. ../camlive/runs/cam_live/scratch/
+```
+
+* **Ornith lineage, v2o** (`runs/cam_live/eu/ornith/attempt5/OC_cq_v2`) is a warm-start run layout
+  (`checkpoints/LATEST` = `ckpt_orn_cq2o`, `learner/` = OC's learner stores). Start a new run from it like attempt 5
+  was started from v1o:
+  `cam-live run --config cam_live/configs/ornith_live.yaml --init-from runs/cam_live/eu/ornith/attempt5/OC_cq_v2 --init-mode lifetime ...`
+  (Ornith environment as in 4b; `--preflight-only` checks the source and the backbone signature first). v1o
+  (`.../OC_cq`) loads the same way. CAM's newest lifetime state is still the newest live attempt's checkpoint (4b).
+* **OBp** (CAM on Ornith, `backbone_prior` arm): `--init-from runs/cam_live/cb/bb/OBp_s0/agent/checkpoints/final`
+  (the learner stores are in `agent/learner`; CB.md §10.10: the warm start resolves them from `agent/checkpoints/final`).
+* **Qwen3-4B experienced heads** `runs/cam_live/eu/experienced/ckpt_0000009{5,6}`: weights mode,
+  `--init-from <ckpt> --init-mode weights` with `consequence: {enabled: true}` (EU.md, "Experienced checkpoint for
+  LA / LL").
+* **LA's workshop arms** (`scratch/LA/...`, Qwen3-4B + 50m core): each `promoted/ckpt_*` is the arm's final promoted
+  learner snapshot, with the arm's learner stores beside it in `agent/learner/`; `keep/Cr2_s1_final_ckpt` is Cr2
+  seed 1's final checkpoint (its records: `scratch/LA/runs7/Cr2_s1`). Load with `--init-from <ckpt> --init-mode
+  weights` (`eval.workshop run ... --init-from`), as LA's Cwr2 / Cwh arms did.
+* Every checkpoint directory has a `MANIFEST.json` with per-file sha256: check it with
+  `cam_live.credit.checkpoint.verify_checkpoint(<dir>)` (an empty list means intact).
 
 ## 5. Verification done when the backup was made
 

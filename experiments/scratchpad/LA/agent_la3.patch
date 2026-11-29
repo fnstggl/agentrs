@@ -1,0 +1,16 @@
+diff --git a/cam_live/src/cam_live/agent.py b/cam_live/src/cam_live/agent.py
+index caf59792..5fce29d4 100644
+--- a/cam_live/src/cam_live/agent.py
++++ b/cam_live/src/cam_live/agent.py
+@@ -2715,6 +2715,11 @@ class CamLiveAgent:
+         if result.status != ResultStatus.OK:
+             fc = self.failure_counts.setdefault(a.operation, {})
+             fc[result.failure_class] = fc.get(result.failure_class, 0) + 1
++        if decision.exploration == RULE_CALIBRATED and result.status != ResultStatus.NEEDS_APPROVAL and not replay:
++            # LA: the executed result names the attributed outcomes the environment will report for this action; an
++            # attributed goal family it does not name (e.g. a refused run) produced nothing: its realised value is 0
++            self.decider.la.result(decision.decision_id, {canonical_query(q, [a.action_id]).metric
++                                                          for q in result.expected_outcomes})
+         if not replay:                                     # CB: novelty evidence, passive report, calibration
+             self._resolve_consequences(a, result, decision)   # EU: before the novelty history absorbs this result
+             self._consequence_refresh(exp_id)                 # EU: per-decision head refresh (off unless configured)

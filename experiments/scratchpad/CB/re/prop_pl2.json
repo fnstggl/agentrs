@@ -1,0 +1,159 @@
+{
+ "BpPL_s0": {
+  "objectives": {
+   "obj00": {
+    "decisions": 1,
+    "backbone_proposals": 4,
+    "re_proposals_of_executed": 0,
+    "re_proposal_rate": 0.0,
+    "re_proposal_rate_first_half": 0.0,
+    "re_proposal_rate_second_half": null,
+    "chosen_identical_to_executed": 0,
+    "distinct_proposed_operations": 2,
+    "proposed_operations": {
+     "sandbox.write_file": 3,
+     "internal.inspect": 1
+    }
+   },
+   "obj01": {
+    "decisions": 10,
+    "backbone_proposals": 39,
+    "re_proposals_of_executed": 15,
+    "re_proposal_rate": 0.385,
+    "re_proposal_rate_first_half": 0.292,
+    "re_proposal_rate_second_half": 0.533,
+    "chosen_identical_to_executed": 3,
+    "distinct_proposed_operations": 5,
+    "proposed_operations": {
+     "http.get": 13,
+     "sandbox.write_file": 12,
+     "internal.note": 8,
+     "sandbox.list_files": 4,
+     "internal.inspect": 2
+    }
+   },
+   "obj02": {
+    "decisions": 24,
+    "backbone_proposals": 104,
+    "re_proposals_of_executed": 16,
+    "re_proposal_rate": 0.154,
+    "re_proposal_rate_first_half": 0.17,
+    "re_proposal_rate_second_half": 0.14,
+    "chosen_identical_to_executed": 3,
+    "distinct_proposed_operations": 9,
+    "proposed_operations": {
+     "discord.create_channel": 34,
+     "discord.modify_guild": 33,
+     "discord.get_guild_settings": 12,
+     "discord.list_channels": 9,
+     "discord.get_guild_stats": 6,
+     "browser.open_tab": 3,
+     "internal.note": 3,
+     "discord.get_member_events": 3
+    }
+   }
+  },
+  "slow_steps": [
+   {
+    "ts": 1795906284.9811265,
+    "losses": {
+     "bridge_grounding": 22.9251,
+     "content": 1.0,
+     "fast_prior": 2.729,
+     "world_model": 3.735,
+     "world_model_adapters": 3.735
+    },
+    "accepted": false,
+    "binding_provider": "bridge_grounding",
+    "proposal_learning_validation": [
+     null,
+     null
+    ],
+    "behaviour_changed": false,
+    "grad_by_loss": {
+     "bridge_grounding": 15.692,
+     "content": 0.001,
+     "fast_prior": 0.014,
+     "world_model": 0.03,
+     "world_model_adapters": 0.014
+    }
+   },
+   {
+    "ts": 1795906354.9553728,
+    "losses": {
+     "bridge_grounding": 11.7089,
+     "content": 1.0,
+     "fast_prior": 2.607,
+     "world_model": 3.693,
+     "world_model_adapters": 3.693
+    },
+    "accepted": false,
+    "binding_provider": "bridge_grounding",
+    "proposal_learning_validation": [
+     null,
+     null
+    ],
+    "behaviour_changed": false,
+    "grad_by_loss": {
+     "bridge_grounding": 7.228,
+     "content": 0.001,
+     "fast_prior": 0.015,
+     "world_model": 0.034,
+     "world_model_adapters": 0.017
+    }
+   },
+   {
+    "ts": 1795906857.8091753,
+    "losses": {
+     "bridge_grounding": 10.4706,
+     "content": 1.0,
+     "fast_prior": 2.0467,
+     "proposal_learning": 2.0778,
+     "world_model": 3.5604,
+     "world_model_adapters": 3.5627
+    },
+    "accepted": true,
+    "binding_provider": "content",
+    "proposal_learning_validation": [
+     null,
+     null
+    ],
+    "behaviour_changed": true,
+    "grad_by_loss": {
+     "bridge_grounding": 7.087,
+     "content": 0.001,
+     "fast_prior": 0.011,
+     "proposal_learning": 27.904,
+     "world_model": 0.031,
+     "world_model_adapters": 0.019
+    }
+   },
+   {
+    "ts": 1795907262.6078954,
+    "losses": {
+     "bridge_grounding": 11.0652,
+     "content": 1.0,
+     "fast_prior": 2.0599,
+     "proposal_learning": 17.2069,
+     "world_model": 3.3753,
+     "world_model_adapters": 3.3776
+    },
+    "accepted": false,
+    "binding_provider": "proposal_learning",
+    "proposal_learning_validation": [
+     4.575836360454559,
+     4.6319538950920105
+    ],
+    "behaviour_changed": false,
+    "grad_by_loss": {
+     "bridge_grounding": 9.449,
+     "content": 0.001,
+     "fast_prior": 0.019,
+     "proposal_learning": 60.52,
+     "world_model": 0.027,
+     "world_model_adapters": 0.013
+    }
+   }
+  ]
+ }
+}

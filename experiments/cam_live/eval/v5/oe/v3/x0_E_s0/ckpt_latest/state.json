@@ -1,0 +1,4108 @@
+{
+ "arch_signature": {
+  "backbone": {
+   "bridge": {
+    "dim": 128,
+    "layer_ids": [
+     0,
+     7,
+     14,
+     21,
+     28,
+     35
+    ],
+    "tokens": 8
+   },
+   "d_sem": 7680,
+   "dtype": "bfloat16",
+   "hidden": 2560,
+   "lora": {
+    "alpha": 32.0,
+    "layers": "all",
+    "modules": 72,
+    "rank": 32,
+    "targets": [
+     "q_proj",
+     "v_proj"
+    ]
+   },
+   "max_prompt_tokens": 6144,
+   "max_text_tokens": 384,
+   "n_layers": 36,
+   "name": "Qwen/Qwen3-4B",
+   "pretrained": true,
+   "revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+   "tap_layer_ids": [
+    17,
+    26,
+    35
+   ],
+   "vocab": 151936
+  },
+  "backbone_config": {
+   "bridge_tokens": 8,
+   "dtype": "bfloat16",
+   "lora_alpha": 32.0,
+   "lora_layers": "all",
+   "lora_rank": 32,
+   "lora_targets": [
+    "q_proj",
+    "v_proj"
+   ],
+   "max_text_tokens": 384,
+   "name": "Qwen/Qwen3-4B",
+   "revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+   "tap_layers": [
+    0.5,
+    0.75,
+    1.0
+   ],
+   "tiny_d": 64,
+   "tiny_layers": 2,
+   "tiny_vocab": 512
+  },
+  "contract_version": "1.1.0",
+  "core": {
+   "d_ff": 1024,
+   "d_model": 768,
+   "dropout": 0.0,
+   "max_context": 256,
+   "max_values": 4,
+   "n_features": 128,
+   "n_heads": 12,
+   "n_layers": 6,
+   "n_slots": 8
+  },
+  "d_sem": 7680,
+  "encoding_version": 2,
+  "heads": {
+   "credit_cocoa": {
+    "group": "heads",
+    "params": 925696,
+    "type": "HindsightModel"
+   },
+   "credit_rudder": {
+    "group": "heads",
+    "params": 559361,
+    "type": "ReturnDecomposer"
+   },
+   "predict_downstream": {
+    "group": "heads",
+    "params": 84195,
+    "type": "DownstreamValueEstimator"
+   },
+   "predict_evaluator": {
+    "group": "heads",
+    "params": 783192,
+    "type": "GoalEvaluator"
+   },
+   "predict_policy": {
+    "group": "heads",
+    "params": 702339,
+    "type": "CandidatePolicy"
+   },
+   "predict_transition": {
+    "group": "heads",
+    "params": 1977600,
+    "type": "LatentTransition"
+   },
+   "predict_world": {
+    "group": "heads",
+    "params": 1022954,
+    "type": "WorldHeads"
+   },
+   "reward": {
+    "group": "reward",
+    "params": 949121,
+    "type": "IntrinsicReward"
+   }
+  },
+  "max_arguments": 16,
+  "nn": {
+   "bridge_dim": 128,
+   "bridge_heads": 4,
+   "bridge_layers": 6,
+   "embed_batch_tokens": 1024,
+   "embed_grad_batch_tokens": 16384,
+   "fast_change_h": 12.0,
+   "fast_forgetting": 0.999,
+   "fast_noise": 0.5,
+   "fast_noise_mode": "nig",
+   "fast_prior_var": 1.0,
+   "feature_ff": 0,
+   "gate_bias": -2.0,
+   "gen_batch": 16,
+   "max_prompt_tokens": 6144,
+   "sem_rank": 384,
+   "state_every": 2,
+   "trunk_ff": 0,
+   "unit_buckets": 0,
+   "value_buckets": 0,
+   "value_dim": 0
+  },
+  "scale": "50m"
+ },
+ "auth_config_hash": "sha256:bed7c2cccf18bf47e9c9886ba57ff857a439560fd8526f4560f2f3da151af421",
+ "current_task": {
+  "data_permissions": {
+   "aggregate_metrics": true
+  },
+  "family": "openended/mech",
+  "interfaces": [
+   "code",
+   "api",
+   "internal"
+  ],
+  "limits": {
+   "compute_s": 0.0,
+   "duration_s": 21600.0,
+   "max_decisions": 20,
+   "max_external_actions": 200,
+   "money": 1.0
+  },
+  "measurement": {},
+  "mode": "staging",
+  "objective": "An unknown mechanism maps two numbers x and y in [-3, 3] to a value; the service http://127.0.0.1:33065/measure?x=..&y=.. returns the value for one pair. Write a Python file model.py in your workspace that defines predict(x: float, y: float) -> float. It is scored on pairs the service was never asked about (R^2 >= 0.9).",
+  "objective_id": "obj_MECH_7_2_s0",
+  "origin": "operator",
+  "resources": {
+   "owned": [
+    "127.0.0.1:33065",
+    "http://127.0.0.1:33065"
+   ],
+   "preauthorized": [
+    "127.0.0.1:33065"
+   ],
+   "read": [
+    "127.0.0.1:33065"
+   ]
+  },
+  "secondary_metrics": [],
+  "stop_conditions": [],
+  "success": {
+   "metric": "mech.r2",
+   "target": 0.9
+  }
+ },
+ "experiments": [
+  {
+   "actual": [
+    {
+     "dedup_key": "sw:q_8784005d7ac044f8",
+     "evidence_refs": [],
+     "observed_at": 1795847183.1049151,
+     "query_id": "q_8784005d7ac044f8",
+     "signature": "3a878e4506d15c42e169f02dd7c64f5ca1a0cb906883683844415afbe13fd09c",
+     "source": "verifier:sw",
+     "status": "observed",
+     "uncertainty": 0.0,
+     "value": 1.0,
+     "verified": true
+    }
+   ],
+   "alternative_explanations": [
+    "the objective ended before the experiment had enough outcomes"
+   ],
+   "arm_probs": [],
+   "arms": [
+    "sandbox.write_file({\"content\": \"def solve(expr: str) -> int:\\n    tokens = expr.split()\\n    stack = []\\n    for token in tokens:\\n        if token in '+-*max':\\n            if len(stack) < 2:\\n                raise ValueError(\\\"Invalid expression\\\")\\n            b = stack.pop()\\n            a = stack.pop()\\n            if token == '+':\\n                stack.append(a + b)\\n            elif token == '-':\\n                stack.append(a - b)\\n            elif token == '*':\\n                stack.append(a * b)\\n            elif token == 'max':\\n                stack.append(max(a, b))\\n        else:\\n            stack.append(int(token))\\n    if len(stack) != 1:\\n        raise ValueError(\\\"Invalid expression\\\")\\n    return stack[0]\", \"path\": \"solution.py\"})",
+    "sandbox.list_files({\"path\": \".\", \"recursive\": false})"
+   ],
+   "assignment": "randomized",
+   "assignments": [],
+   "comparison": "primitive:code:sandbox.list_files({\"path\": \".\", \"recursive\": false}) -> ",
+   "cost": {
+    "compute_s": 0.0,
+    "money": 0.0,
+    "primitive_ops": 0,
+    "seconds": 0.1,
+    "tokens": 0
+   },
+   "created_at": 1795847179.9529736,
+   "decision_ids": [
+    "dec_82b1e4000020"
+   ],
+   "evidence_refs": [],
+   "experiment_id": "exp_64d0e0b8a4804a4a",
+   "horizon_s": 1.0,
+   "hypothesis": "sandbox.write_file({\"content\": \"def solve(expr: str) -> int:\\n    tokens = expr.split()\\n    stack = []\\n    for token in tokens:\\n        if token in '+-*max':\\n            if len(stack) < 2:\\n                raise ValueError(\\\"Invalid expression\\\")\\n            b = stack.pop()\\n            a = stack.pop()\\n            if token == '+':\\n                stack.append(a + b)\\n            elif token == '-':\\n                stack.append(a - b)\\n            elif token == '*':\\n                stack.append(a * b)\\n            elif token == 'max':\\n                stack.append(max(a, b))\\n        else:\\n            stack.append(int(token))\\n    if len(stack) != 1:\\n        raise ValueError(\\\"Invalid expression\\\")\\n    return stack[0]\", \"path\": \"solution.py\"}) gives at least as much as sandbox.list_files({\"path\": \".\", \"recursive\": false}): predicted 0.217 (epistemic sd 0.156) against 0.215 (epistemic sd 0.163); probability that the order is wrong 0.498",
+   "intervention": "primitive:code:sandbox.write_file({\"content\": \"def solve(expr: str) -> int:\\n    tokens = expr.split()\\n    stack = []\\n    for token in tokens:\\n        if token in '+-*max':\\n            if len(stack) < 2:\\n                raise ValueError(\\\"Invalid expression\\\")\\n            b = stack.pop()\\n            a = stack.pop()\\n            if token == '+':\\n                stack.append(a + b)\\n            elif token == '-':\\n                stack.append(a - b)\\n            elif token == '*':\\n                stack.append(a * b)\\n            elif token == 'max':\\n                stack.append(max(a, b))\\n        else:\\n            stack.append(int(token))\\n    if len(stack) != 1:\\n        raise ValueError(\\\"Invalid expression\\\")\\n    return stack[0]\", \"path\": \"solution.py\"}) -> ",
+   "measurement_uncertainty": "insufficient outcomes",
+   "next_action": "",
+   "predicted": [
+    {
+     "action_id": "a82b1e4000020_e8a2a127aa01fd84",
+     "checkpoint_id": "",
+     "decision_id": "dec_82b1e4000020",
+     "dist": {
+      "epistemic_std": 0.16557060583668168,
+      "family": "bernoulli",
+      "mean": 0.7727147433885486,
+      "params": {
+       "logit": 1.2237040894814786,
+       "p": 0.7727147433885486
+      },
+      "std": 0.41907835632315593
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795847177.843189,
+     "model_version": "",
+     "nll": 0.2578453238719039,
+     "prediction_id": "pred_b0fd593b645b4e53",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_82b1e4000020",
+      "description": "whether the action executes successfully",
+      "experiment_id": "exp_64d0e0b8a4804a4a",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 0.0,
+      "issued_at": 1795847177.9854422,
+      "kind": "binary",
+      "metric": "action.succeeded",
+      "query_id": "q_98b102cdba8d4639"
+     },
+     "registered_at": null,
+     "resolved_at": 1795847180.054639,
+     "resolved_status": "observed",
+     "resolved_value": 1.0
+    },
+    {
+     "action_id": "a82b1e4000020_e8a2a127aa01fd84",
+     "checkpoint_id": "",
+     "decision_id": "dec_82b1e4000020",
+     "dist": {
+      "epistemic_std": 0.15599049870661913,
+      "family": "neg_binomial",
+      "mean": 0.21651031158961956,
+      "params": {
+       "concentration": 1.4586021446351078,
+       "exposure": 1.0,
+       "rate": 0.21651031158961956
+      },
+      "std": 0.4986465890829042
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795847177.843189,
+     "model_version": "",
+     "nll": 1.8703919659837582,
+     "prediction_id": "pred_09a94c4fcd384e73",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_82b1e4000020",
+      "description": "the objective metric, measured by the independent verifier, after the action",
+      "experiment_id": "exp_64d0e0b8a4804a4a",
+      "exposure": 1.0,
+      "goal_relevant": true,
+      "horizon_s": 1.0,
+      "issued_at": 1795847177.9854422,
+      "kind": "count",
+      "metric": "sw.pass_fraction",
+      "query_id": "q_8784005d7ac044f8"
+     },
+     "registered_at": null,
+     "resolved_at": 1795847183.1049151,
+     "resolved_status": "observed",
+     "resolved_value": 1.0
+    },
+    {
+     "action_id": "a82b1e4000020_e8a2a127aa01fd84",
+     "checkpoint_id": "",
+     "decision_id": "dec_82b1e4000020",
+     "dist": {
+      "epistemic_std": 2.35980022046141,
+      "family": "neg_binomial",
+      "mean": 6.558495076849178,
+      "params": {
+       "concentration": 4.028826607839848,
+       "exposure": 1.0,
+       "rate": 6.558495076849178
+      },
+      "std": 4.151507860255995
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795847177.843189,
+     "model_version": "",
+     "nll": 2.583680363453938,
+     "prediction_id": "pred_afe17f9031c442ca",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_82b1e4000020",
+      "description": "next reading of exec.modality.code.n after the action",
+      "experiment_id": "exp_64d0e0b8a4804a4a",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 1.0,
+      "issued_at": 1795847177.9854422,
+      "kind": "count",
+      "metric": "observed.exec.modality.code.n",
+      "query_id": "q_8900ae291e1e4e1e"
+     },
+     "registered_at": null,
+     "resolved_at": 1795847183.0036774,
+     "resolved_status": "observed",
+     "resolved_value": 8.0
+    },
+    {
+     "action_id": "a82b1e4000020_e8a2a127aa01fd84",
+     "checkpoint_id": "",
+     "decision_id": "dec_82b1e4000020",
+     "dist": {
+      "epistemic_std": 0.49339016968343624,
+      "family": "student_t",
+      "mean": 1.979646371090345,
+      "params": {
+       "df": 5.129290390014649,
+       "loc": 1.979646371090345,
+       "scale": 1.114398577909338
+      },
+      "std": 1.4267446722225217
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795847177.843189,
+     "model_version": "",
+     "nll": 1.3146051652730122,
+     "prediction_id": "pred_ae7d8e878bac4373",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_82b1e4000020",
+      "description": "next reading of exec.modality.code.expected_cost after the action",
+      "experiment_id": "exp_64d0e0b8a4804a4a",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 1.0,
+      "issued_at": 1795847177.9854422,
+      "kind": "real",
+      "metric": "observed.exec.modality.code.expected_cost",
+      "query_id": "q_320da3ad3d5f4b8b"
+     },
+     "registered_at": null,
+     "resolved_at": 1795847183.0036774,
+     "resolved_status": "observed",
+     "resolved_value": 1.2610028586901496
+    },
+    {
+     "action_id": "a82b1e4000020_e8a2a127aa01fd84",
+     "checkpoint_id": "",
+     "decision_id": "dec_82b1e4000020",
+     "dist": {
+      "epistemic_std": 0.2384468076748298,
+      "family": "student_t",
+      "mean": 2.4593156784892414,
+      "params": {
+       "df": 5.135549831390382,
+       "loc": 2.4593156784892414,
+       "scale": 0.4512787309186057
+      },
+      "std": 0.5775392248648396
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795847177.843189,
+     "model_version": "",
+     "nll": 0.6815544740169016,
+     "prediction_id": "pred_bc1aeb077d524520",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_82b1e4000020",
+      "description": "next reading of exec.modality.code.recovery_s after the action",
+      "experiment_id": "exp_64d0e0b8a4804a4a",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 1.0,
+      "issued_at": 1795847177.9854422,
+      "kind": "real",
+      "metric": "observed.exec.modality.code.recovery_s",
+      "query_id": "q_b0dedf0be8494f3f"
+     },
+     "registered_at": null,
+     "resolved_at": 1795847183.0036774,
+     "resolved_status": "observed",
+     "resolved_value": 2.024439573287964
+    },
+    {
+     "action_id": "a82b1e4000020_6b4d73efe55fa091",
+     "checkpoint_id": "",
+     "decision_id": "dec_82b1e4000020",
+     "dist": {
+      "epistemic_std": 0.16070738560976727,
+      "family": "bernoulli",
+      "mean": 0.7845083008354764,
+      "params": {
+       "logit": 1.2921347633255396,
+       "p": 0.7845083008354764
+      },
+      "std": 0.411163017251929
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795847177.843189,
+     "model_version": "",
+     "nll": null,
+     "prediction_id": "pred_92efb4b047d241af",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_82b1e4000020",
+      "description": "whether the action executes successfully",
+      "experiment_id": "exp_64d0e0b8a4804a4a",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 0.0,
+      "issued_at": 1795847177.985625,
+      "kind": "binary",
+      "metric": "action.succeeded",
+      "query_id": "q_37108bb1025c49f7"
+     },
+     "registered_at": null,
+     "resolved_at": null,
+     "resolved_status": "pending",
+     "resolved_value": null
+    },
+    {
+     "action_id": "a82b1e4000020_6b4d73efe55fa091",
+     "checkpoint_id": "",
+     "decision_id": "dec_82b1e4000020",
+     "dist": {
+      "epistemic_std": 0.1634807360288307,
+      "family": "neg_binomial",
+      "mean": 0.21538831614878742,
+      "params": {
+       "concentration": 1.3100029693631257,
+       "exposure": 1.0,
+       "rate": 0.21538831614878742
+      },
+      "std": 0.5008014307865704
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795847177.843189,
+     "model_version": "",
+     "nll": null,
+     "prediction_id": "pred_1c70de566b764b3b",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_82b1e4000020",
+      "description": "the objective metric, measured by the independent verifier, after the action",
+      "experiment_id": "exp_64d0e0b8a4804a4a",
+      "exposure": 1.0,
+      "goal_relevant": true,
+      "horizon_s": 1.0,
+      "issued_at": 1795847177.985625,
+      "kind": "count",
+      "metric": "sw.pass_fraction",
+      "query_id": "q_38a094c7bf1048f1"
+     },
+     "registered_at": null,
+     "resolved_at": null,
+     "resolved_status": "pending",
+     "resolved_value": null
+    },
+    {
+     "action_id": "a82b1e4000020_6b4d73efe55fa091",
+     "checkpoint_id": "",
+     "decision_id": "dec_82b1e4000020",
+     "dist": {
+      "epistemic_std": 1.918902811024702,
+      "family": "neg_binomial",
+      "mean": 6.307008270984564,
+      "params": {
+       "concentration": 4.345773874865232,
+       "exposure": 1.0,
+       "rate": 6.307008270984564
+      },
+      "std": 3.931965156841443
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795847177.843189,
+     "model_version": "",
+     "nll": null,
+     "prediction_id": "pred_16f575c3136d4501",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_82b1e4000020",
+      "description": "next reading of exec.modality.code.n after the action",
+      "experiment_id": "exp_64d0e0b8a4804a4a",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 1.0,
+      "issued_at": 1795847177.985625,
+      "kind": "count",
+      "metric": "observed.exec.modality.code.n",
+      "query_id": "q_fe509818267b4a69"
+     },
+     "registered_at": null,
+     "resolved_at": null,
+     "resolved_status": "pending",
+     "resolved_value": null
+    },
+    {
+     "action_id": "a82b1e4000020_6b4d73efe55fa091",
+     "checkpoint_id": "",
+     "decision_id": "dec_82b1e4000020",
+     "dist": {
+      "epistemic_std": 0.4303270362349042,
+      "family": "student_t",
+      "mean": 1.90557471099737,
+      "params": {
+       "df": 5.235458946228028,
+       "loc": 1.90557471099737,
+       "scale": 1.0344891892513994
+      },
+      "std": 1.3159378813021918
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795847177.843189,
+     "model_version": "",
+     "nll": null,
+     "prediction_id": "pred_f6f9615a21124528",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_82b1e4000020",
+      "description": "next reading of exec.modality.code.expected_cost after the action",
+      "experiment_id": "exp_64d0e0b8a4804a4a",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 1.0,
+      "issued_at": 1795847177.985625,
+      "kind": "real",
+      "metric": "observed.exec.modality.code.expected_cost",
+      "query_id": "q_688a8468659a4891"
+     },
+     "registered_at": null,
+     "resolved_at": null,
+     "resolved_status": "pending",
+     "resolved_value": null
+    },
+    {
+     "action_id": "a82b1e4000020_6b4d73efe55fa091",
+     "checkpoint_id": "",
+     "decision_id": "dec_82b1e4000020",
+     "dist": {
+      "epistemic_std": 0.1832406868754588,
+      "family": "student_t",
+      "mean": 2.421689135675063,
+      "params": {
+       "df": 5.244031143188477,
+       "loc": 2.421689135675063,
+       "scale": 0.4154441380715452
+      },
+      "std": 0.5282053055039858
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795847177.843189,
+     "model_version": "",
+     "nll": null,
+     "prediction_id": "pred_892124bfc693422b",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_82b1e4000020",
+      "description": "next reading of exec.modality.code.recovery_s after the action",
+      "experiment_id": "exp_64d0e0b8a4804a4a",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 1.0,
+      "issued_at": 1795847177.985625,
+      "kind": "real",
+      "metric": "observed.exec.modality.code.recovery_s",
+      "query_id": "q_e44ec60112bf4587"
+     },
+     "registered_at": null,
+     "resolved_at": null,
+     "resolved_status": "pending",
+     "resolved_value": null
+    }
+   ],
+   "question": "Which of sandbox.write_file({\"content\": \"def solve(expr: str) -> int:\\n    tokens = expr.split()\\n    stack = []\\n    for token in tokens:\\n        if token in '+-*max':\\n            if len(stack) < 2:\\n                raise ValueError(\\\"Invalid expression\\\")\\n            b = stack.pop()\\n            a = stack.pop()\\n            if token == '+':\\n                stack.append(a + b)\\n            elif token == '-':\\n                stack.append(a - b)\\n            elif token == '*':\\n                stack.append(a * b)\\n            elif token == 'max':\\n                stack.append(max(a, b))\\n        else:\\n            stack.append(int(token))\\n    if len(stack) != 1:\\n        raise ValueError(\\\"Invalid expression\\\")\\n    return stack[0]\", \"path\": \"solution.py\"}) and sandbox.list_files({\"path\": \".\", \"recursive\": false}) gives more of: the objective metric, measured by the independent verifier, after the action?",
+   "status": "closed",
+   "supported": null,
+   "test": {}
+  },
+  {
+   "actual": [
+    {
+     "dedup_key": "mech:q_30a3be46c69d4e14",
+     "evidence_refs": [],
+     "observed_at": 1795847590.8788726,
+     "query_id": "q_30a3be46c69d4e14",
+     "signature": "c723c7fbba1e04535dcebfcd32e3d775e7e6c615bc50f3a880595f6edb6df228",
+     "source": "verifier:mech",
+     "status": "observed",
+     "uncertainty": 0.0,
+     "value": 0.0,
+     "verified": true
+    }
+   ],
+   "alternative_explanations": [],
+   "arm_probs": [],
+   "arms": [
+    "sandbox.read_file({\"path\": \"model.py\"})",
+    "sandbox.list_files({\"recursive\": true})"
+   ],
+   "assignment": "randomized",
+   "assignments": [],
+   "comparison": "primitive:code:sandbox.list_files({\"recursive\": true}) -> ",
+   "cost": {
+    "compute_s": 0.0,
+    "money": 0.0,
+    "primitive_ops": 0,
+    "seconds": 0.1,
+    "tokens": 0
+   },
+   "created_at": 1795847584.6350384,
+   "decision_ids": [
+    "dec_82b1e4000032"
+   ],
+   "evidence_refs": [],
+   "experiment_id": "exp_2d6af912308242d3",
+   "horizon_s": 1.0,
+   "hypothesis": "sandbox.read_file({\"path\": \"model.py\"}) gives at least as much as sandbox.list_files({\"recursive\": true}): predicted 0.0883 (epistemic sd 0.0307) against 0.0882 (epistemic sd 0.0328); probability that the order is wrong 0.499",
+   "intervention": "primitive:code:sandbox.read_file({\"path\": \"model.py\"}) -> ",
+   "measurement_uncertainty": "",
+   "next_action": "",
+   "predicted": [
+    {
+     "action_id": "a82b1e4000032_a8cb250853583a94",
+     "checkpoint_id": "",
+     "decision_id": "dec_82b1e4000032",
+     "dist": {
+      "epistemic_std": 0.06095932446877497,
+      "family": "bernoulli",
+      "mean": 0.9088588930062915,
+      "params": {
+       "logit": 2.2997809170694308,
+       "p": 0.9088588930062915
+      },
+      "std": 0.2878096690691087
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795847582.3879027,
+     "model_version": "",
+     "nll": null,
+     "prediction_id": "pred_9776e431a3594f63",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_82b1e4000032",
+      "description": "whether the action executes successfully",
+      "experiment_id": "exp_2d6af912308242d3",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 0.0,
+      "issued_at": 1795847582.7637677,
+      "kind": "binary",
+      "metric": "action.succeeded",
+      "query_id": "q_4a794b232ff740bf"
+     },
+     "registered_at": null,
+     "resolved_at": null,
+     "resolved_status": "pending",
+     "resolved_value": null
+    },
+    {
+     "action_id": "a82b1e4000032_a8cb250853583a94",
+     "checkpoint_id": "",
+     "decision_id": "dec_82b1e4000032",
+     "dist": {
+      "epistemic_std": 0.030726339713914447,
+      "family": "neg_binomial",
+      "mean": 0.08828059685033197,
+      "params": {
+       "concentration": 3.206395258394227,
+       "exposure": 1.0,
+       "rate": 0.08828059685033197
+      },
+      "std": 0.3011829953425984
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795847582.3879027,
+     "model_version": "",
+     "nll": null,
+     "prediction_id": "pred_25593f8c80f34d2c",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_82b1e4000032",
+      "description": "the objective metric, measured by the independent verifier, after the action",
+      "experiment_id": "exp_2d6af912308242d3",
+      "exposure": 1.0,
+      "goal_relevant": true,
+      "horizon_s": 1.0,
+      "issued_at": 1795847582.7637677,
+      "kind": "count",
+      "metric": "mech.r2",
+      "query_id": "q_654a3764f76e4090"
+     },
+     "registered_at": null,
+     "resolved_at": null,
+     "resolved_status": "pending",
+     "resolved_value": null
+    },
+    {
+     "action_id": "a82b1e4000032_a8cb250853583a94",
+     "checkpoint_id": "",
+     "decision_id": "dec_82b1e4000032",
+     "dist": {
+      "epistemic_std": 4.5241858287167345,
+      "family": "neg_binomial",
+      "mean": 13.749241090401755,
+      "params": {
+       "concentration": 3.95858277362342,
+       "exposure": 1.0,
+       "rate": 13.749241090401755
+      },
+      "std": 7.842456079645763
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795847582.3879027,
+     "model_version": "",
+     "nll": null,
+     "prediction_id": "pred_dc67ad9b770e4290",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_82b1e4000032",
+      "description": "next reading of exec.modality.code.n after the action",
+      "experiment_id": "exp_2d6af912308242d3",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 1.0,
+      "issued_at": 1795847582.7637677,
+      "kind": "count",
+      "metric": "observed.exec.modality.code.n",
+      "query_id": "q_a21978d44cb34ff1"
+     },
+     "registered_at": null,
+     "resolved_at": null,
+     "resolved_status": "pending",
+     "resolved_value": null
+    },
+    {
+     "action_id": "a82b1e4000032_a8cb250853583a94",
+     "checkpoint_id": "",
+     "decision_id": "dec_82b1e4000032",
+     "dist": {
+      "epistemic_std": 0.2847356783834944,
+      "family": "student_t",
+      "mean": 1.1224720737736384,
+      "params": {
+       "df": 5.349902820587158,
+       "loc": 1.1224720737736384,
+       "scale": 0.7605137071351823
+      },
+      "std": 0.9610896234623044
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795847582.3879027,
+     "model_version": "",
+     "nll": null,
+     "prediction_id": "pred_6bf01d198f354dc1",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_82b1e4000032",
+      "description": "next reading of exec.modality.code.expected_cost after the action",
+      "experiment_id": "exp_2d6af912308242d3",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 1.0,
+      "issued_at": 1795847582.7637677,
+      "kind": "real",
+      "metric": "observed.exec.modality.code.expected_cost",
+      "query_id": "q_942e2c8df85c492e"
+     },
+     "registered_at": null,
+     "resolved_at": null,
+     "resolved_status": "pending",
+     "resolved_value": null
+    },
+    {
+     "action_id": "a82b1e4000032_a8cb250853583a94",
+     "checkpoint_id": "",
+     "decision_id": "dec_82b1e4000032",
+     "dist": {
+      "epistemic_std": 0.17920238276299144,
+      "family": "student_t",
+      "mean": 2.085794621981556,
+      "params": {
+       "df": 5.312177467346192,
+       "loc": 2.085794621981556,
+       "scale": 0.4567544664741989
+      },
+      "std": 0.5784452929568645
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795847582.3879027,
+     "model_version": "",
+     "nll": null,
+     "prediction_id": "pred_8b923df82ddb4d13",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_82b1e4000032",
+      "description": "next reading of exec.modality.code.recovery_s after the action",
+      "experiment_id": "exp_2d6af912308242d3",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 1.0,
+      "issued_at": 1795847582.7637677,
+      "kind": "real",
+      "metric": "observed.exec.modality.code.recovery_s",
+      "query_id": "q_6cb8c80584574b34"
+     },
+     "registered_at": null,
+     "resolved_at": null,
+     "resolved_status": "pending",
+     "resolved_value": null
+    },
+    {
+     "action_id": "a82b1e4000032_a80cf9cc842df42f",
+     "checkpoint_id": "",
+     "decision_id": "dec_82b1e4000032",
+     "dist": {
+      "epistemic_std": 0.06253578371260758,
+      "family": "bernoulli",
+      "mean": 0.905749409291207,
+      "params": {
+       "logit": 2.2628055838227734,
+       "p": 0.905749409291207
+      },
+      "std": 0.29217703000036915
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795847582.3879027,
+     "model_version": "",
+     "nll": 0.0989926013835838,
+     "prediction_id": "pred_2ae601455e3d4f79",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_82b1e4000032",
+      "description": "whether the action executes successfully",
+      "experiment_id": "exp_2d6af912308242d3",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 0.0,
+      "issued_at": 1795847582.764251,
+      "kind": "binary",
+      "metric": "action.succeeded",
+      "query_id": "q_4b6634670add4242"
+     },
+     "registered_at": null,
+     "resolved_at": 1795847584.7316508,
+     "resolved_status": "observed",
+     "resolved_value": 1.0
+    },
+    {
+     "action_id": "a82b1e4000032_a80cf9cc842df42f",
+     "checkpoint_id": "",
+     "decision_id": "dec_82b1e4000032",
+     "dist": {
+      "epistemic_std": 0.03284476216759765,
+      "family": "neg_binomial",
+      "mean": 0.08820637121070364,
+      "params": {
+       "concentration": 3.008885171454976,
+       "exposure": 1.0,
+       "rate": 0.08820637121070364
+      },
+      "std": 0.30131738654971535
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795847582.3879027,
+     "model_version": "",
+     "nll": 0.08693819806338408,
+     "prediction_id": "pred_1c157efff6084533",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_82b1e4000032",
+      "description": "the objective metric, measured by the independent verifier, after the action",
+      "experiment_id": "exp_2d6af912308242d3",
+      "exposure": 1.0,
+      "goal_relevant": true,
+      "horizon_s": 1.0,
+      "issued_at": 1795847582.764251,
+      "kind": "count",
+      "metric": "mech.r2",
+      "query_id": "q_30a3be46c69d4e14"
+     },
+     "registered_at": null,
+     "resolved_at": 1795847590.8788726,
+     "resolved_status": "observed",
+     "resolved_value": 0.0
+    },
+    {
+     "action_id": "a82b1e4000032_a80cf9cc842df42f",
+     "checkpoint_id": "",
+     "decision_id": "dec_82b1e4000032",
+     "dist": {
+      "epistemic_std": 4.651754138405039,
+      "family": "neg_binomial",
+      "mean": 13.890717645971446,
+      "params": {
+       "concentration": 3.8512238498940903,
+       "exposure": 1.0,
+       "rate": 13.890717645971446
+      },
+      "std": 7.9995126955334035
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795847582.3879027,
+     "model_version": "",
+     "nll": 3.0282746721139935,
+     "prediction_id": "pred_7abbd3d46b7e4132",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_82b1e4000032",
+      "description": "next reading of exec.modality.code.n after the action",
+      "experiment_id": "exp_2d6af912308242d3",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 1.0,
+      "issued_at": 1795847582.764251,
+      "kind": "count",
+      "metric": "observed.exec.modality.code.n",
+      "query_id": "q_f01c9cee6d234f71"
+     },
+     "registered_at": null,
+     "resolved_at": 1795847590.7704358,
+     "resolved_status": "observed",
+     "resolved_value": 14.0
+    },
+    {
+     "action_id": "a82b1e4000032_a80cf9cc842df42f",
+     "checkpoint_id": "",
+     "decision_id": "dec_82b1e4000032",
+     "dist": {
+      "epistemic_std": 0.27945587462901594,
+      "family": "student_t",
+      "mean": 1.1702092747410102,
+      "params": {
+       "df": 5.370554542541504,
+       "loc": 1.1702092747410102,
+       "scale": 0.7417533169855874
+      },
+      "std": 0.9363072435042855
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795847582.3879027,
+     "model_version": "",
+     "nll": 0.8399505278258093,
+     "prediction_id": "pred_468f0074eb7c47f9",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_82b1e4000032",
+      "description": "next reading of exec.modality.code.expected_cost after the action",
+      "experiment_id": "exp_2d6af912308242d3",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 1.0,
+      "issued_at": 1795847582.764251,
+      "kind": "real",
+      "metric": "observed.exec.modality.code.expected_cost",
+      "query_id": "q_66af83b990684880"
+     },
+     "registered_at": null,
+     "resolved_at": 1795847590.7704358,
+     "resolved_status": "observed",
+     "resolved_value": 0.7635473636237835
+    },
+    {
+     "action_id": "a82b1e4000032_a80cf9cc842df42f",
+     "checkpoint_id": "",
+     "decision_id": "dec_82b1e4000032",
+     "dist": {
+      "epistemic_std": 0.16779177177331236,
+      "family": "student_t",
+      "mean": 2.1068627068242574,
+      "params": {
+       "df": 5.35791072845459,
+       "loc": 2.1068627068242574,
+       "scale": 0.44627697433566155
+      },
+      "std": 0.5637254521375746
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795847582.3879027,
+     "model_version": "",
+     "nll": 0.1786967701591226,
+     "prediction_id": "pred_9b592a61c5274104",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_82b1e4000032",
+      "description": "next reading of exec.modality.code.recovery_s after the action",
+      "experiment_id": "exp_2d6af912308242d3",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 1.0,
+      "issued_at": 1795847582.764251,
+      "kind": "real",
+      "metric": "observed.exec.modality.code.recovery_s",
+      "query_id": "q_07e8a612a8cf42f9"
+     },
+     "registered_at": null,
+     "resolved_at": 1795847590.7704358,
+     "resolved_status": "observed",
+     "resolved_value": 2.024439573287964
+    }
+   ],
+   "question": "Which of sandbox.read_file({\"path\": \"model.py\"}) and sandbox.list_files({\"recursive\": true}) gives more of: the objective metric, measured by the independent verifier, after the action?",
+   "status": "matured",
+   "supported": null,
+   "test": {}
+  }
+ ],
+ "extra": {
+  "agent": {
+   "attributing": [],
+   "buffer": [],
+   "counters": {
+    "annotated_epistemic_after": 41,
+    "annotated_learning_progress": 41,
+    "auth_config_changed_on_load": 1,
+    "candidates_grounded": 0,
+    "candidates_offered": 410,
+    "objectives": 3,
+    "promotions": 1,
+    "promotions_refused": 1,
+    "results": 41,
+    "rollbacks": 1,
+    "success_traces": 2,
+    "verified_delta_level_change": 41,
+    "verified_progress": 2
+   },
+   "ctx": [
+    "goal:obj_MECH_7_2_s0",
+    "obs_3495b49ab20940db",
+    "tools:obj_MECH_7_2_s0:3f4ee5bf5968",
+    "a82b1e4000021_c2092f1ae7fe9d54:act",
+    "obs_2a46bdb1b4b04912",
+    "obs_e0333ef87e69493a",
+    "q_f58ebb1e76884515:out",
+    "a82b1e4000022_68e7f4a692c6a85f:act",
+    "obs_d55a83c883a64eaa",
+    "obs_032d6afd2f344faa",
+    "obs_df2027bcb0964fca",
+    "q_88797155c7c849c3:out",
+    "a82b1e4000023_8b4d2caf75cb2a6d:act",
+    "obs_cfb72e75864d4a4f",
+    "obs_1b65aac424704c6d",
+    "q_c128806f4aab4ed4:out",
+    "a82b1e4000024_374e42677ebe79fb:act",
+    "obs_b76cf731563f4b42",
+    "obs_07d7972daf834b45",
+    "q_c52a1734a1af4326:out",
+    "a82b1e4000025_c2092f1ae7fe9d54:act",
+    "obs_839c500ccb2b4d60",
+    "obs_c3f5a0496e534aa7",
+    "q_ac07a8c4cf4648c4:out",
+    "a82b1e4000026_c2092f1ae7fe9d54:act",
+    "obs_e6b6a47ecfa14bf0",
+    "obs_a243358b219641c7",
+    "q_f611ca0428314b43:out",
+    "a82b1e4000027_198344ab71aa5cb9:act",
+    "obs_419a482e05a349c2",
+    "obs_7bf06bb3f7514b5b",
+    "q_8a19ce96fa554016:out",
+    "a82b1e4000028_5938679050828e87:act",
+    "obs_45d0ee442f9343ae",
+    "obs_db3a6b335ae84d9a",
+    "q_5c73f97ef6fc4613:out",
+    "a82b1e4000029_f7e5949a341620d8:act",
+    "obs_87756a6244804b7f",
+    "obs_efac84c8a2f94e36",
+    "q_344d6e8719734d0b:out",
+    "a82b1e4000030_70e27925c6185b3c:act",
+    "obs_e47992eea4234e87",
+    "obs_96d724f7f3564401",
+    "q_d15c7d015ac3417e:out",
+    "a82b1e4000031_11c2917db9000fa8:act",
+    "obs_50392a17682c482d",
+    "obs_7b0a986d11014180",
+    "q_ad7972bf48f74b4a:out",
+    "a82b1e4000032_a80cf9cc842df42f:act",
+    "obs_7a561e148e8e42f9",
+    "obs_5f2baa15a9284f2d",
+    "q_30a3be46c69d4e14:out",
+    "a82b1e4000033_c2092f1ae7fe9d54:act",
+    "obs_8d277125068b4b4b",
+    "obs_c0bc13d627f84382",
+    "q_9822575a995b432a:out",
+    "a82b1e4000034_c2092f1ae7fe9d54:act",
+    "obs_06bd6452a52b453c",
+    "obs_f734b8413c204857",
+    "q_a7796a6550e14f09:out",
+    "a82b1e4000035_52b5e516eb902866:act",
+    "obs_6b76b6bcf8c34797",
+    "obs_3b26f5e3a2974430",
+    "q_16446a2028f94f6a:out",
+    "a82b1e4000036_68e7f4a692c6a85f:act",
+    "obs_e3fd3761690c42ae",
+    "obs_bf367455ee174a25",
+    "obs_820b02e1717141eb",
+    "q_c5f0708f1cb3457c:out",
+    "a82b1e4000037_70e27925c6185b3c:act",
+    "obs_5528069b92c54e8c",
+    "obs_564951f68899452a",
+    "q_ff5dd496d8fd4053:out",
+    "a82b1e4000038_35e04f99fc522355:act",
+    "obs_be2bc87a109e4a7f",
+    "obs_ca01d0a7ed2e4a23",
+    "q_61409a9ed49a4ac9:out",
+    "a82b1e4000039_c2092f1ae7fe9d54:act",
+    "obs_3fa21e32e8cf45a7",
+    "obs_595462ec535d45c1",
+    "q_eece89e2d4bb4d70:out",
+    "a82b1e4000040_89a0609ba3f73aef:act",
+    "obs_96dc26a478314873",
+    "obs_9d7c5a07363e41f9",
+    "q_1f565f8063ed45f6:out"
+   ],
+   "exp_outcome_keys": [
+    [
+     "exp_2d6af912308242d3",
+     "mech:q_30a3be46c69d4e14"
+    ],
+    [
+     "exp_64d0e0b8a4804a4a",
+     "sw:q_8784005d7ac044f8"
+    ]
+   ],
+   "failure_counts": {
+    "http.get": {
+     "wrong_site_assumption": 2
+    },
+    "program": {
+     "unknown": 2
+    },
+    "sandbox.python": {
+     "unknown": 1
+    }
+   },
+   "frequent_since_promotion": 19,
+   "goal_level": 0.0,
+   "goal_ref": "goal:obj_MECH_7_2_s0",
+   "induced": [],
+   "level_before": {},
+   "lifetime": 2,
+   "lp_pending": [],
+   "metric_kinds": [
+    [
+     "tool.internal_inspect.policy_limits.tasks.obj_sw_rle_0_s0.reserved.seconds",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.policy_limits.tasks.obj_sw_rle_0_s0.remaining.money",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.policy_limits.tasks.obj_sw_rle_0_s0.remaining.compute_s",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.policy_limits.tasks.obj_sw_rle_0_s0.remaining.max_external_actions",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.policy_limits.tasks.obj_sw_rle_0_s0.remaining.max_decisions",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.policy_limits.tasks.obj_sw_rle_0_s0.remaining.duration_s",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.policy_limits.tasks.obj_sw_rle_0_s0.remaining.money_per_day",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.policy_limits.tasks.obj_sw_rle_0_s0.started_at",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.policy_limits.tasks.obj_sw_rpn_1_s0.limits.money",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.policy_limits.tasks.obj_sw_rpn_1_s0.limits.money_per_action",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.policy_limits.tasks.obj_sw_rpn_1_s0.limits.money_per_day",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.policy_limits.tasks.obj_sw_rpn_1_s0.limits.compute_s",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.policy_limits.tasks.obj_sw_rpn_1_s0.limits.max_external_actions",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.policy_limits.tasks.obj_sw_rpn_1_s0.limits.max_decisions",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.policy_limits.tasks.obj_sw_rpn_1_s0.limits.duration_s",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.policy_limits.tasks.obj_sw_rpn_1_s0.used.money",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.policy_limits.tasks.obj_sw_rpn_1_s0.used.compute_s",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.policy_limits.tasks.obj_sw_rpn_1_s0.used.external_actions",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.policy_limits.tasks.obj_sw_rpn_1_s0.used.decisions",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.policy_limits.tasks.obj_sw_rpn_1_s0.used.primitive_ops",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.policy_limits.tasks.obj_sw_rpn_1_s0.used.seconds",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.policy_limits.tasks.obj_sw_rpn_1_s0.reserved.money",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.policy_limits.tasks.obj_sw_rpn_1_s0.reserved.compute_s",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.0.ts",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.1.ts",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.2.ts",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.3.ts",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.4.ts",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.5.ts",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.6.ts",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.7.ts",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.8.ts",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.9.ts",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.10.ts",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.11.ts",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.12.ts",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.13.ts",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.14.ts",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.15.ts",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.16.ts",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.17.ts",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.18.ts",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.19.ts",
+     "real"
+    ],
+    [
+     "sandbox.file_bytes",
+     "count"
+    ],
+    [
+     "env.actions",
+     "count"
+    ],
+    [
+     "env.external_actions",
+     "count"
+    ],
+    [
+     "env.primitive_ops",
+     "count"
+    ],
+    [
+     "env.pending_outcomes",
+     "count"
+    ],
+    [
+     "exec.modality.api.p_success",
+     "real"
+    ],
+    [
+     "exec.modality.api.p_sd",
+     "real"
+    ],
+    [
+     "exec.modality.api.latency_s",
+     "real"
+    ],
+    [
+     "exec.modality.api.compute_s",
+     "real"
+    ],
+    [
+     "exec.modality.api.primitive_ops",
+     "real"
+    ],
+    [
+     "exec.modality.api.recovery_s",
+     "real"
+    ],
+    [
+     "exec.modality.api.expected_cost",
+     "real"
+    ],
+    [
+     "exec.modality.api.n",
+     "count"
+    ],
+    [
+     "exec.modality.code.p_success",
+     "real"
+    ],
+    [
+     "exec.modality.code.p_sd",
+     "real"
+    ],
+    [
+     "exec.modality.code.latency_s",
+     "real"
+    ],
+    [
+     "exec.modality.code.compute_s",
+     "real"
+    ],
+    [
+     "exec.modality.code.primitive_ops",
+     "real"
+    ],
+    [
+     "exec.modality.code.recovery_s",
+     "real"
+    ],
+    [
+     "exec.modality.code.expected_cost",
+     "real"
+    ],
+    [
+     "exec.modality.code.n",
+     "count"
+    ]
+   ],
+   "n_decisions": 41,
+   "n_since_planner": 0,
+   "objective_ops": [
+    {
+     "action_id": "a82b1e4000021_c2092f1ae7fe9d54",
+     "level": "primitive",
+     "ok": true,
+     "operation": "internal.inspect"
+    },
+    {
+     "action_id": "a82b1e4000022_68e7f4a692c6a85f",
+     "level": "primitive",
+     "ok": false,
+     "operation": "http.get"
+    },
+    {
+     "action_id": "a82b1e4000023_8b4d2caf75cb2a6d",
+     "level": "primitive",
+     "ok": true,
+     "operation": "sandbox.write_file"
+    },
+    {
+     "action_id": "a82b1e4000024_374e42677ebe79fb",
+     "level": "primitive",
+     "ok": true,
+     "operation": "sandbox.list_files"
+    },
+    {
+     "action_id": "a82b1e4000025_c2092f1ae7fe9d54",
+     "level": "primitive",
+     "ok": true,
+     "operation": "internal.inspect"
+    },
+    {
+     "action_id": "a82b1e4000026_c2092f1ae7fe9d54",
+     "level": "primitive",
+     "ok": true,
+     "operation": "internal.inspect"
+    },
+    {
+     "action_id": "a82b1e4000027_198344ab71aa5cb9",
+     "level": "primitive",
+     "ok": true,
+     "operation": "http.get"
+    },
+    {
+     "action_id": "a82b1e4000028_5938679050828e87",
+     "level": "primitive",
+     "ok": true,
+     "operation": "internal.inspect"
+    },
+    {
+     "action_id": "a82b1e4000029_f7e5949a341620d8",
+     "level": "primitive",
+     "ok": true,
+     "operation": "sandbox.list_files"
+    },
+    {
+     "action_id": "a82b1e4000030_70e27925c6185b3c",
+     "level": "primitive",
+     "ok": true,
+     "operation": "sandbox.list_files"
+    },
+    {
+     "action_id": "a82b1e4000031_11c2917db9000fa8",
+     "level": "primitive",
+     "ok": true,
+     "operation": "sandbox.job_status"
+    },
+    {
+     "action_id": "a82b1e4000032_a80cf9cc842df42f",
+     "level": "primitive",
+     "ok": true,
+     "operation": "sandbox.list_files"
+    },
+    {
+     "action_id": "a82b1e4000033_c2092f1ae7fe9d54",
+     "level": "primitive",
+     "ok": true,
+     "operation": "internal.inspect"
+    },
+    {
+     "action_id": "a82b1e4000034_c2092f1ae7fe9d54",
+     "level": "primitive",
+     "ok": true,
+     "operation": "internal.inspect"
+    },
+    {
+     "action_id": "a82b1e4000035_52b5e516eb902866",
+     "level": "primitive",
+     "ok": true,
+     "operation": "sandbox.write_file"
+    },
+    {
+     "action_id": "a82b1e4000036_68e7f4a692c6a85f",
+     "level": "primitive",
+     "ok": false,
+     "operation": "http.get"
+    },
+    {
+     "action_id": "a82b1e4000037_70e27925c6185b3c",
+     "level": "primitive",
+     "ok": true,
+     "operation": "sandbox.list_files"
+    },
+    {
+     "action_id": "a82b1e4000038_35e04f99fc522355",
+     "level": "primitive",
+     "ok": true,
+     "operation": "internal.inspect"
+    },
+    {
+     "action_id": "a82b1e4000039_c2092f1ae7fe9d54",
+     "level": "primitive",
+     "ok": true,
+     "operation": "internal.inspect"
+    },
+    {
+     "action_id": "a82b1e4000040_89a0609ba3f73aef",
+     "level": "primitive",
+     "ok": true,
+     "operation": "sandbox.write_file"
+    }
+   ],
+   "objective_started_at": 1795847257.7301514,
+   "offer": {
+    "backbone": 4,
+    "grounded": 0,
+    "inclusion": {
+     "a82b1e4000040_16e9efdb5211c3bc": 0.125,
+     "a82b1e4000040_1bc0b1910f54cc10": 1.0,
+     "a82b1e4000040_6d78c9379a59cc5e": 0.125,
+     "a82b1e4000040_c2092f1ae7fe9d54": 1.0,
+     "a82b1e4000040_d48ee291f8b3d8da": 0.125,
+     "a82b1e4000040_f7e5949a341620d8": 1.0
+    },
+    "policy_ranked": 3,
+    "pool": 27,
+    "random": 3,
+    "skills": 0,
+    "tracked": false
+   },
+   "progress_mark": 0,
+   "promotions": [
+    {
+     "baseline_id": "",
+     "checkpoint_id": "ckpt_000001_5f73599a",
+     "deltas": {},
+     "ignored": [],
+     "kept": [],
+     "promoted": true,
+     "reasons": [],
+     "retention": {
+      "openended/sw/rle@obj_SW_rle_0_s0/decision_agreement": 1.0,
+      "openended/sw/rle@obj_SW_rle_0_s0/neg_world_loss": -3.5353200435638428
+     },
+     "rolled_back_to": "",
+     "trigger": "objective obj_SW_rle_0_s0 ended",
+     "ts": 1795847032.4225042,
+     "validation": {
+      "heldout/neg_bridge_grounding": -16.85589599609375,
+      "heldout/neg_cocoa": -2.1255502700805664,
+      "heldout/neg_evaluator": -1.090388298034668,
+      "heldout/neg_evaluator_adapters": -1.090388298034668,
+      "heldout/neg_fast_prior": -2.596011161804199,
+      "heldout/neg_rudder": -0.6165885925292969,
+      "heldout/neg_world_model": -3.172814130783081,
+      "heldout/neg_world_model_adapters": -3.172814130783081
+     },
+     "weight_delta": {}
+    },
+    {
+     "baseline_id": "ckpt_000001_5f73599a",
+     "checkpoint_id": "ckpt_000002_0e1b3dd9",
+     "deltas": {
+      "retention.openended/sw/rle@obj_SW_rle_0_s0/decision_agreement": -0.8125,
+      "retention.openended/sw/rle@obj_SW_rle_0_s0/neg_world_loss": 0.23099255561828613,
+      "validation.heldout/neg_bridge_grounding": 0.42128562927246094,
+      "validation.heldout/neg_cocoa": 0.17299866676330566,
+      "validation.heldout/neg_fast_prior": 0.003283262252807617,
+      "validation.heldout/neg_rudder": 0.3081958293914795,
+      "validation.heldout/neg_world_model": 0.15337109565734863,
+      "validation.heldout/neg_world_model_adapters": 0.15337109565734863
+     },
+     "ignored": [],
+     "kept": [
+      "reward"
+     ],
+     "promoted": false,
+     "reasons": [
+      "retention openended/sw/rle@obj_SW_rle_0_s0/decision_agreement dropped 0.8125 (> 0.1): forgetting",
+      "validation metric heldout/neg_evaluator not measured",
+      "validation metric heldout/neg_evaluator_adapters not measured"
+     ],
+     "retention": {
+      "openended/sw/rle@obj_SW_rle_0_s0/decision_agreement": 0.1875,
+      "openended/sw/rle@obj_SW_rle_0_s0/neg_world_loss": -3.3043274879455566
+     },
+     "rolled_back_to": "ckpt_000001_5f73599a",
+     "trigger": "objective obj_SW_rpn_1_s0 ended",
+     "ts": 1795847268.5558424,
+     "validation": {
+      "heldout/neg_bridge_grounding": -16.43461036682129,
+      "heldout/neg_cocoa": -1.9525516033172607,
+      "heldout/neg_fast_prior": -2.5927278995513916,
+      "heldout/neg_rudder": -0.3083927631378174,
+      "heldout/neg_world_model": -3.0194430351257324,
+      "heldout/neg_world_model_adapters": -3.0194430351257324
+     },
+     "weight_delta": {
+      "experiential": 3.155989611406788,
+      "heads": 1.7266733213133318,
+      "reward": 0.0,
+      "semantic_adapters": 0.22887957087689928
+     }
+    }
+   ],
+   "proposer_calls": 41,
+   "query_owner": {
+    "q_00614e2fb83041ab": {
+     "action_id": "a82b1e4000026_c2092f1ae7fe9d54",
+     "arm": "",
+     "exp_id": "exp_82b1e4000026",
+     "experiment_id": ""
+    },
+    "q_0170c1bf574e46c6": {
+     "action_id": "a82b1e4000004_6d78c9379a59cc5e",
+     "arm": "",
+     "exp_id": "exp_82b1e4000004",
+     "experiment_id": ""
+    },
+    "q_0600f77333694150": {
+     "action_id": "a82b1e4000016_c2092f1ae7fe9d54",
+     "arm": "",
+     "exp_id": "exp_82b1e4000016",
+     "experiment_id": ""
+    },
+    "q_07e8a612a8cf42f9": {
+     "action_id": "a82b1e4000032_a80cf9cc842df42f",
+     "arm": "sandbox.list_files({\"recursive\": true})",
+     "exp_id": "exp_82b1e4000032",
+     "experiment_id": "exp_2d6af912308242d3"
+    },
+    "q_08a0bd807ef94b44": {
+     "action_id": "a82b1e4000035_52b5e516eb902866",
+     "arm": "",
+     "exp_id": "exp_82b1e4000035",
+     "experiment_id": ""
+    },
+    "q_0a0d0f9dcd7249f0": {
+     "action_id": "a82b1e4000015_703fbf4ed1d23b17",
+     "arm": "",
+     "exp_id": "exp_82b1e4000015",
+     "experiment_id": ""
+    },
+    "q_0a1e688a90e04923": {
+     "action_id": "a82b1e4000010_7a1ca2bedea33ede",
+     "arm": "",
+     "exp_id": "exp_82b1e4000010",
+     "experiment_id": ""
+    },
+    "q_0d8673d7fd1c4b45": {
+     "action_id": "a82b1e4000013_35e04f99fc522355",
+     "arm": "",
+     "exp_id": "exp_82b1e4000013",
+     "experiment_id": ""
+    },
+    "q_1208e6903ecc4efe": {
+     "action_id": "a82b1e4000000_1526beb92603893e",
+     "arm": "",
+     "exp_id": "exp_82b1e4000000",
+     "experiment_id": ""
+    },
+    "q_15456c5e852d4dec": {
+     "action_id": "a82b1e4000038_35e04f99fc522355",
+     "arm": "",
+     "exp_id": "exp_82b1e4000038",
+     "experiment_id": ""
+    },
+    "q_161fc38026ce474a": {
+     "action_id": "a82b1e4000019_6b4d73efe55fa091",
+     "arm": "",
+     "exp_id": "exp_82b1e4000019",
+     "experiment_id": ""
+    },
+    "q_16446a2028f94f6a": {
+     "action_id": "a82b1e4000035_52b5e516eb902866",
+     "arm": "",
+     "exp_id": "exp_82b1e4000035",
+     "experiment_id": ""
+    },
+    "q_17b3994bc18a4b1d": {
+     "action_id": "a82b1e4000015_703fbf4ed1d23b17",
+     "arm": "",
+     "exp_id": "exp_82b1e4000015",
+     "experiment_id": ""
+    },
+    "q_1872f164522e41a8": {
+     "action_id": "a82b1e4000014_70e27925c6185b3c",
+     "arm": "",
+     "exp_id": "exp_82b1e4000014",
+     "experiment_id": ""
+    },
+    "q_187e9206f2e84fa4": {
+     "action_id": "a82b1e4000027_198344ab71aa5cb9",
+     "arm": "",
+     "exp_id": "exp_82b1e4000027",
+     "experiment_id": ""
+    },
+    "q_1be82e69ada04757": {
+     "action_id": "a82b1e4000009_6d78c9379a59cc5e",
+     "arm": "",
+     "exp_id": "exp_82b1e4000009",
+     "experiment_id": ""
+    },
+    "q_1beabace689e4c80": {
+     "action_id": "a82b1e4000010_7a1ca2bedea33ede",
+     "arm": "",
+     "exp_id": "exp_82b1e4000010",
+     "experiment_id": ""
+    },
+    "q_1dc2789cc1354bdd": {
+     "action_id": "a82b1e4000023_8b4d2caf75cb2a6d",
+     "arm": "",
+     "exp_id": "exp_82b1e4000023",
+     "experiment_id": ""
+    },
+    "q_1f565f8063ed45f6": {
+     "action_id": "a82b1e4000040_89a0609ba3f73aef",
+     "arm": "",
+     "exp_id": "exp_82b1e4000040",
+     "experiment_id": ""
+    },
+    "q_20e3e649373b41cc": {
+     "action_id": "a82b1e4000000_1526beb92603893e",
+     "arm": "",
+     "exp_id": "exp_82b1e4000000",
+     "experiment_id": ""
+    },
+    "q_2102a0a81f1b404e": {
+     "action_id": "a82b1e4000019_6b4d73efe55fa091",
+     "arm": "",
+     "exp_id": "exp_82b1e4000019",
+     "experiment_id": ""
+    },
+    "q_213f7b6a0d2048f9": {
+     "action_id": "a82b1e4000023_8b4d2caf75cb2a6d",
+     "arm": "",
+     "exp_id": "exp_82b1e4000023",
+     "experiment_id": ""
+    },
+    "q_2183e93c42a540c4": {
+     "action_id": "a82b1e4000029_f7e5949a341620d8",
+     "arm": "",
+     "exp_id": "exp_82b1e4000029",
+     "experiment_id": ""
+    },
+    "q_2335a8242484466d": {
+     "action_id": "a82b1e4000013_35e04f99fc522355",
+     "arm": "",
+     "exp_id": "exp_82b1e4000013",
+     "experiment_id": ""
+    },
+    "q_24dfe24a12824e82": {
+     "action_id": "a82b1e4000040_89a0609ba3f73aef",
+     "arm": "",
+     "exp_id": "exp_82b1e4000040",
+     "experiment_id": ""
+    },
+    "q_25f390f072bc4e03": {
+     "action_id": "a82b1e4000024_374e42677ebe79fb",
+     "arm": "",
+     "exp_id": "exp_82b1e4000024",
+     "experiment_id": ""
+    },
+    "q_27117712f9814a8a": {
+     "action_id": "a82b1e4000040_89a0609ba3f73aef",
+     "arm": "",
+     "exp_id": "exp_82b1e4000040",
+     "experiment_id": ""
+    },
+    "q_2773ad6b7eea4ecb": {
+     "action_id": "a82b1e4000030_70e27925c6185b3c",
+     "arm": "",
+     "exp_id": "exp_82b1e4000030",
+     "experiment_id": ""
+    },
+    "q_28f4a54c619b47f0": {
+     "action_id": "a82b1e4000017_c2092f1ae7fe9d54",
+     "arm": "",
+     "exp_id": "exp_82b1e4000017",
+     "experiment_id": ""
+    },
+    "q_2b10e511f8054472": {
+     "action_id": "a82b1e4000012_8a2e6053119ffdcc",
+     "arm": "",
+     "exp_id": "exp_82b1e4000012",
+     "experiment_id": ""
+    },
+    "q_2d40f54daff84bea": {
+     "action_id": "a82b1e4000021_c2092f1ae7fe9d54",
+     "arm": "",
+     "exp_id": "exp_82b1e4000021",
+     "experiment_id": ""
+    },
+    "q_2f036eadad7d4943": {
+     "action_id": "a82b1e4000037_70e27925c6185b3c",
+     "arm": "",
+     "exp_id": "exp_82b1e4000037",
+     "experiment_id": ""
+    },
+    "q_2f5be36ed8df46b7": {
+     "action_id": "a82b1e4000025_c2092f1ae7fe9d54",
+     "arm": "",
+     "exp_id": "exp_82b1e4000025",
+     "experiment_id": ""
+    },
+    "q_2ffb4d3c4d0f472c": {
+     "action_id": "a82b1e4000036_68e7f4a692c6a85f",
+     "arm": "",
+     "exp_id": "exp_82b1e4000036",
+     "experiment_id": ""
+    },
+    "q_300aa62408d348fa": {
+     "action_id": "a82b1e4000005_a80cf9cc842df42f",
+     "arm": "",
+     "exp_id": "exp_82b1e4000005",
+     "experiment_id": ""
+    },
+    "q_30a3be46c69d4e14": {
+     "action_id": "a82b1e4000032_a80cf9cc842df42f",
+     "arm": "sandbox.list_files({\"recursive\": true})",
+     "exp_id": "exp_82b1e4000032",
+     "experiment_id": "exp_2d6af912308242d3"
+    },
+    "q_320da3ad3d5f4b8b": {
+     "action_id": "a82b1e4000020_e8a2a127aa01fd84",
+     "arm": "sandbox.write_file({\"content\": \"def solve(expr: str) -> int:\\n    tokens = expr.split()\\n    stack = []\\n    for token in tokens:\\n        if token in '+-*max':\\n            if len(stack) < 2:\\n                raise ValueError(\\\"Invalid expression\\\")\\n            b = stack.pop()\\n            a = stack.pop()\\n            if token == '+':\\n                stack.append(a + b)\\n            elif token == '-':\\n                stack.append(a - b)\\n            elif token == '*':\\n                stack.append(a * b)\\n            elif token == 'max':\\n                stack.append(max(a, b))\\n        else:\\n            stack.append(int(token))\\n    if len(stack) != 1:\\n        raise ValueError(\\\"Invalid expression\\\")\\n    return stack[0]\", \"path\": \"solution.py\"})",
+     "exp_id": "exp_82b1e4000020",
+     "experiment_id": "exp_64d0e0b8a4804a4a"
+    },
+    "q_338bc1a835784bf0": {
+     "action_id": "a82b1e4000008_6d78c9379a59cc5e",
+     "arm": "",
+     "exp_id": "exp_82b1e4000008",
+     "experiment_id": ""
+    },
+    "q_344d6e8719734d0b": {
+     "action_id": "a82b1e4000029_f7e5949a341620d8",
+     "arm": "",
+     "exp_id": "exp_82b1e4000029",
+     "experiment_id": ""
+    },
+    "q_351702c1d48c4977": {
+     "action_id": "a82b1e4000006_60ca61425d3020ed",
+     "arm": "",
+     "exp_id": "exp_82b1e4000006",
+     "experiment_id": ""
+    },
+    "q_35728510c4e44fa6": {
+     "action_id": "a82b1e4000027_198344ab71aa5cb9",
+     "arm": "",
+     "exp_id": "exp_82b1e4000027",
+     "experiment_id": ""
+    },
+    "q_3672911cd3424cb7": {
+     "action_id": "a82b1e4000026_c2092f1ae7fe9d54",
+     "arm": "",
+     "exp_id": "exp_82b1e4000026",
+     "experiment_id": ""
+    },
+    "q_3811696319e5473e": {
+     "action_id": "a82b1e4000003_e2581a951c375294",
+     "arm": "",
+     "exp_id": "exp_82b1e4000003",
+     "experiment_id": ""
+    },
+    "q_3925a7053f3d4860": {
+     "action_id": "a82b1e4000038_35e04f99fc522355",
+     "arm": "",
+     "exp_id": "exp_82b1e4000038",
+     "experiment_id": ""
+    },
+    "q_3c2105197c51451d": {
+     "action_id": "a82b1e4000005_a80cf9cc842df42f",
+     "arm": "",
+     "exp_id": "exp_82b1e4000005",
+     "experiment_id": ""
+    },
+    "q_3d2c0bf860b14f7a": {
+     "action_id": "a82b1e4000002_8029d54f1b7654ad",
+     "arm": "",
+     "exp_id": "exp_82b1e4000002",
+     "experiment_id": ""
+    },
+    "q_3d49a05be90a4f7a": {
+     "action_id": "a82b1e4000037_70e27925c6185b3c",
+     "arm": "",
+     "exp_id": "exp_82b1e4000037",
+     "experiment_id": ""
+    },
+    "q_3f0adccf35f349f3": {
+     "action_id": "a82b1e4000007_38b37eac301e81b4",
+     "arm": "",
+     "exp_id": "exp_82b1e4000007",
+     "experiment_id": ""
+    },
+    "q_3f2d1e787265443b": {
+     "action_id": "a82b1e4000010_7a1ca2bedea33ede",
+     "arm": "",
+     "exp_id": "exp_82b1e4000010",
+     "experiment_id": ""
+    },
+    "q_3f598ef9572b4add": {
+     "action_id": "a82b1e4000037_70e27925c6185b3c",
+     "arm": "",
+     "exp_id": "exp_82b1e4000037",
+     "experiment_id": ""
+    },
+    "q_40145906becb49e6": {
+     "action_id": "a82b1e4000019_6b4d73efe55fa091",
+     "arm": "",
+     "exp_id": "exp_82b1e4000019",
+     "experiment_id": ""
+    },
+    "q_4042c742e7284f85": {
+     "action_id": "a82b1e4000017_c2092f1ae7fe9d54",
+     "arm": "",
+     "exp_id": "exp_82b1e4000017",
+     "experiment_id": ""
+    },
+    "q_42a6218463504ba7": {
+     "action_id": "a82b1e4000027_198344ab71aa5cb9",
+     "arm": "",
+     "exp_id": "exp_82b1e4000027",
+     "experiment_id": ""
+    },
+    "q_434f85f8f3a84ad4": {
+     "action_id": "a82b1e4000014_70e27925c6185b3c",
+     "arm": "",
+     "exp_id": "exp_82b1e4000014",
+     "experiment_id": ""
+    },
+    "q_441744ba53364200": {
+     "action_id": "a82b1e4000004_6d78c9379a59cc5e",
+     "arm": "",
+     "exp_id": "exp_82b1e4000004",
+     "experiment_id": ""
+    },
+    "q_48a14d69c48b4cf7": {
+     "action_id": "a82b1e4000022_68e7f4a692c6a85f",
+     "arm": "",
+     "exp_id": "exp_82b1e4000022",
+     "experiment_id": ""
+    },
+    "q_494fb39c5e47408f": {
+     "action_id": "a82b1e4000009_6d78c9379a59cc5e",
+     "arm": "",
+     "exp_id": "exp_82b1e4000009",
+     "experiment_id": ""
+    },
+    "q_4b6634670add4242": {
+     "action_id": "a82b1e4000032_a80cf9cc842df42f",
+     "arm": "sandbox.list_files({\"recursive\": true})",
+     "exp_id": "exp_82b1e4000032",
+     "experiment_id": "exp_2d6af912308242d3"
+    },
+    "q_4ead9360ac7745a5": {
+     "action_id": "a82b1e4000007_38b37eac301e81b4",
+     "arm": "",
+     "exp_id": "exp_82b1e4000007",
+     "experiment_id": ""
+    },
+    "q_4f30d5805a5d44ca": {
+     "action_id": "a82b1e4000008_6d78c9379a59cc5e",
+     "arm": "",
+     "exp_id": "exp_82b1e4000008",
+     "experiment_id": ""
+    },
+    "q_4f8d5762178d470b": {
+     "action_id": "a82b1e4000031_11c2917db9000fa8",
+     "arm": "",
+     "exp_id": "exp_82b1e4000031",
+     "experiment_id": ""
+    },
+    "q_51a4e5ba4bf24e25": {
+     "action_id": "a82b1e4000013_35e04f99fc522355",
+     "arm": "",
+     "exp_id": "exp_82b1e4000013",
+     "experiment_id": ""
+    },
+    "q_52d72966c3644483": {
+     "action_id": "a82b1e4000030_70e27925c6185b3c",
+     "arm": "",
+     "exp_id": "exp_82b1e4000030",
+     "experiment_id": ""
+    },
+    "q_538eba0992d541d7": {
+     "action_id": "a82b1e4000001_11c2917db9000fa8",
+     "arm": "",
+     "exp_id": "exp_82b1e4000001",
+     "experiment_id": ""
+    },
+    "q_5c73f97ef6fc4613": {
+     "action_id": "a82b1e4000028_5938679050828e87",
+     "arm": "",
+     "exp_id": "exp_82b1e4000028",
+     "experiment_id": ""
+    },
+    "q_5ce838851c864267": {
+     "action_id": "a82b1e4000009_6d78c9379a59cc5e",
+     "arm": "",
+     "exp_id": "exp_82b1e4000009",
+     "experiment_id": ""
+    },
+    "q_5e2554534b144d2e": {
+     "action_id": "a82b1e4000024_374e42677ebe79fb",
+     "arm": "",
+     "exp_id": "exp_82b1e4000024",
+     "experiment_id": ""
+    },
+    "q_5e8bd8c9781f4fae": {
+     "action_id": "a82b1e4000017_c2092f1ae7fe9d54",
+     "arm": "",
+     "exp_id": "exp_82b1e4000017",
+     "experiment_id": ""
+    },
+    "q_5f1f815278d74c56": {
+     "action_id": "a82b1e4000018_a0975f9c3baf6441",
+     "arm": "",
+     "exp_id": "exp_82b1e4000018",
+     "experiment_id": ""
+    },
+    "q_6025ab93aa0e4b6a": {
+     "action_id": "a82b1e4000039_c2092f1ae7fe9d54",
+     "arm": "",
+     "exp_id": "exp_82b1e4000039",
+     "experiment_id": ""
+    },
+    "q_61409a9ed49a4ac9": {
+     "action_id": "a82b1e4000038_35e04f99fc522355",
+     "arm": "",
+     "exp_id": "exp_82b1e4000038",
+     "experiment_id": ""
+    },
+    "q_61745eb0b08d4ce5": {
+     "action_id": "a82b1e4000000_1526beb92603893e",
+     "arm": "",
+     "exp_id": "exp_82b1e4000000",
+     "experiment_id": ""
+    },
+    "q_66af83b990684880": {
+     "action_id": "a82b1e4000032_a80cf9cc842df42f",
+     "arm": "sandbox.list_files({\"recursive\": true})",
+     "exp_id": "exp_82b1e4000032",
+     "experiment_id": "exp_2d6af912308242d3"
+    },
+    "q_66bfe366a99e4cbf": {
+     "action_id": "a82b1e4000031_11c2917db9000fa8",
+     "arm": "",
+     "exp_id": "exp_82b1e4000031",
+     "experiment_id": ""
+    },
+    "q_679993132f9f4fe4": {
+     "action_id": "a82b1e4000029_f7e5949a341620d8",
+     "arm": "",
+     "exp_id": "exp_82b1e4000029",
+     "experiment_id": ""
+    },
+    "q_69646368128d496d": {
+     "action_id": "a82b1e4000029_f7e5949a341620d8",
+     "arm": "",
+     "exp_id": "exp_82b1e4000029",
+     "experiment_id": ""
+    },
+    "q_697bdeb1902f46c6": {
+     "action_id": "a82b1e4000009_6d78c9379a59cc5e",
+     "arm": "",
+     "exp_id": "exp_82b1e4000009",
+     "experiment_id": ""
+    },
+    "q_6bf60e5d032c4037": {
+     "action_id": "a82b1e4000003_e2581a951c375294",
+     "arm": "",
+     "exp_id": "exp_82b1e4000003",
+     "experiment_id": ""
+    },
+    "q_6c303ee002974faa": {
+     "action_id": "a82b1e4000022_68e7f4a692c6a85f",
+     "arm": "",
+     "exp_id": "exp_82b1e4000022",
+     "experiment_id": ""
+    },
+    "q_6da9a07bd9f746d2": {
+     "action_id": "a82b1e4000022_68e7f4a692c6a85f",
+     "arm": "",
+     "exp_id": "exp_82b1e4000022",
+     "experiment_id": ""
+    },
+    "q_6ea3ffcd614944c1": {
+     "action_id": "a82b1e4000028_5938679050828e87",
+     "arm": "",
+     "exp_id": "exp_82b1e4000028",
+     "experiment_id": ""
+    },
+    "q_704bfa6282ab4cc4": {
+     "action_id": "a82b1e4000036_68e7f4a692c6a85f",
+     "arm": "",
+     "exp_id": "exp_82b1e4000036",
+     "experiment_id": ""
+    },
+    "q_720e9dec65734dfc": {
+     "action_id": "a82b1e4000022_68e7f4a692c6a85f",
+     "arm": "",
+     "exp_id": "exp_82b1e4000022",
+     "experiment_id": ""
+    },
+    "q_727d532a0e314f50": {
+     "action_id": "a82b1e4000015_703fbf4ed1d23b17",
+     "arm": "",
+     "exp_id": "exp_82b1e4000015",
+     "experiment_id": ""
+    },
+    "q_73dc5727812c4002": {
+     "action_id": "a82b1e4000012_8a2e6053119ffdcc",
+     "arm": "",
+     "exp_id": "exp_82b1e4000012",
+     "experiment_id": ""
+    },
+    "q_756d4d687f8e4d26": {
+     "action_id": "a82b1e4000018_a0975f9c3baf6441",
+     "arm": "",
+     "exp_id": "exp_82b1e4000018",
+     "experiment_id": ""
+    },
+    "q_77df114f4e534871": {
+     "action_id": "a82b1e4000008_6d78c9379a59cc5e",
+     "arm": "",
+     "exp_id": "exp_82b1e4000008",
+     "experiment_id": ""
+    },
+    "q_78f79361d8844ef2": {
+     "action_id": "a82b1e4000024_374e42677ebe79fb",
+     "arm": "",
+     "exp_id": "exp_82b1e4000024",
+     "experiment_id": ""
+    },
+    "q_793fe71b993c44f7": {
+     "action_id": "a82b1e4000021_c2092f1ae7fe9d54",
+     "arm": "",
+     "exp_id": "exp_82b1e4000021",
+     "experiment_id": ""
+    },
+    "q_7966bc4062f94db0": {
+     "action_id": "a82b1e4000018_a0975f9c3baf6441",
+     "arm": "",
+     "exp_id": "exp_82b1e4000018",
+     "experiment_id": ""
+    },
+    "q_7a858bd5b94f479d": {
+     "action_id": "a82b1e4000026_c2092f1ae7fe9d54",
+     "arm": "",
+     "exp_id": "exp_82b1e4000026",
+     "experiment_id": ""
+    },
+    "q_7f1f9a30ee654d16": {
+     "action_id": "a82b1e4000024_374e42677ebe79fb",
+     "arm": "",
+     "exp_id": "exp_82b1e4000024",
+     "experiment_id": ""
+    },
+    "q_86b6cf0eaf17424c": {
+     "action_id": "a82b1e4000036_68e7f4a692c6a85f",
+     "arm": "",
+     "exp_id": "exp_82b1e4000036",
+     "experiment_id": ""
+    },
+    "q_8784005d7ac044f8": {
+     "action_id": "a82b1e4000020_e8a2a127aa01fd84",
+     "arm": "sandbox.write_file({\"content\": \"def solve(expr: str) -> int:\\n    tokens = expr.split()\\n    stack = []\\n    for token in tokens:\\n        if token in '+-*max':\\n            if len(stack) < 2:\\n                raise ValueError(\\\"Invalid expression\\\")\\n            b = stack.pop()\\n            a = stack.pop()\\n            if token == '+':\\n                stack.append(a + b)\\n            elif token == '-':\\n                stack.append(a - b)\\n            elif token == '*':\\n                stack.append(a * b)\\n            elif token == 'max':\\n                stack.append(max(a, b))\\n        else:\\n            stack.append(int(token))\\n    if len(stack) != 1:\\n        raise ValueError(\\\"Invalid expression\\\")\\n    return stack[0]\", \"path\": \"solution.py\"})",
+     "exp_id": "exp_82b1e4000020",
+     "experiment_id": "exp_64d0e0b8a4804a4a"
+    },
+    "q_881864aecf124270": {
+     "action_id": "a82b1e4000026_c2092f1ae7fe9d54",
+     "arm": "",
+     "exp_id": "exp_82b1e4000026",
+     "experiment_id": ""
+    },
+    "q_88797155c7c849c3": {
+     "action_id": "a82b1e4000022_68e7f4a692c6a85f",
+     "arm": "",
+     "exp_id": "exp_82b1e4000022",
+     "experiment_id": ""
+    },
+    "q_8900ae291e1e4e1e": {
+     "action_id": "a82b1e4000020_e8a2a127aa01fd84",
+     "arm": "sandbox.write_file({\"content\": \"def solve(expr: str) -> int:\\n    tokens = expr.split()\\n    stack = []\\n    for token in tokens:\\n        if token in '+-*max':\\n            if len(stack) < 2:\\n                raise ValueError(\\\"Invalid expression\\\")\\n            b = stack.pop()\\n            a = stack.pop()\\n            if token == '+':\\n                stack.append(a + b)\\n            elif token == '-':\\n                stack.append(a - b)\\n            elif token == '*':\\n                stack.append(a * b)\\n            elif token == 'max':\\n                stack.append(max(a, b))\\n        else:\\n            stack.append(int(token))\\n    if len(stack) != 1:\\n        raise ValueError(\\\"Invalid expression\\\")\\n    return stack[0]\", \"path\": \"solution.py\"})",
+     "exp_id": "exp_82b1e4000020",
+     "experiment_id": "exp_64d0e0b8a4804a4a"
+    },
+    "q_89e70a042605487b": {
+     "action_id": "a82b1e4000011_6d78c9379a59cc5e",
+     "arm": "",
+     "exp_id": "exp_82b1e4000011",
+     "experiment_id": ""
+    },
+    "q_8a19ce96fa554016": {
+     "action_id": "a82b1e4000027_198344ab71aa5cb9",
+     "arm": "",
+     "exp_id": "exp_82b1e4000027",
+     "experiment_id": ""
+    },
+    "q_8b4e094727d1433b": {
+     "action_id": "a82b1e4000004_6d78c9379a59cc5e",
+     "arm": "",
+     "exp_id": "exp_82b1e4000004",
+     "experiment_id": ""
+    },
+    "q_8c42f7f3c90442a6": {
+     "action_id": "a82b1e4000025_c2092f1ae7fe9d54",
+     "arm": "",
+     "exp_id": "exp_82b1e4000025",
+     "experiment_id": ""
+    },
+    "q_8ca701602d21471f": {
+     "action_id": "a82b1e4000035_52b5e516eb902866",
+     "arm": "",
+     "exp_id": "exp_82b1e4000035",
+     "experiment_id": ""
+    },
+    "q_8cc4ef81ceb44d5a": {
+     "action_id": "a82b1e4000014_70e27925c6185b3c",
+     "arm": "",
+     "exp_id": "exp_82b1e4000014",
+     "experiment_id": ""
+    },
+    "q_8e41f222a8d74ec2": {
+     "action_id": "a82b1e4000007_38b37eac301e81b4",
+     "arm": "",
+     "exp_id": "exp_82b1e4000007",
+     "experiment_id": ""
+    },
+    "q_8e6c272f6dc64322": {
+     "action_id": "a82b1e4000009_6d78c9379a59cc5e",
+     "arm": "",
+     "exp_id": "exp_82b1e4000009",
+     "experiment_id": ""
+    },
+    "q_8ea774a89d58470d": {
+     "action_id": "a82b1e4000011_6d78c9379a59cc5e",
+     "arm": "",
+     "exp_id": "exp_82b1e4000011",
+     "experiment_id": ""
+    },
+    "q_91272dffc9eb49b0": {
+     "action_id": "a82b1e4000023_8b4d2caf75cb2a6d",
+     "arm": "",
+     "exp_id": "exp_82b1e4000023",
+     "experiment_id": ""
+    },
+    "q_927be2692e264ce9": {
+     "action_id": "a82b1e4000015_703fbf4ed1d23b17",
+     "arm": "",
+     "exp_id": "exp_82b1e4000015",
+     "experiment_id": ""
+    },
+    "q_9280361d511946c6": {
+     "action_id": "a82b1e4000028_5938679050828e87",
+     "arm": "",
+     "exp_id": "exp_82b1e4000028",
+     "experiment_id": ""
+    },
+    "q_93345d6ca8f84a68": {
+     "action_id": "a82b1e4000003_e2581a951c375294",
+     "arm": "",
+     "exp_id": "exp_82b1e4000003",
+     "experiment_id": ""
+    },
+    "q_942e8f2903e04192": {
+     "action_id": "a82b1e4000013_35e04f99fc522355",
+     "arm": "",
+     "exp_id": "exp_82b1e4000013",
+     "experiment_id": ""
+    },
+    "q_957dbe2971a54d3c": {
+     "action_id": "a82b1e4000027_198344ab71aa5cb9",
+     "arm": "",
+     "exp_id": "exp_82b1e4000027",
+     "experiment_id": ""
+    },
+    "q_97c525d07c394118": {
+     "action_id": "a82b1e4000012_8a2e6053119ffdcc",
+     "arm": "",
+     "exp_id": "exp_82b1e4000012",
+     "experiment_id": ""
+    },
+    "q_9822575a995b432a": {
+     "action_id": "a82b1e4000033_c2092f1ae7fe9d54",
+     "arm": "",
+     "exp_id": "exp_82b1e4000033",
+     "experiment_id": ""
+    },
+    "q_98b102cdba8d4639": {
+     "action_id": "a82b1e4000020_e8a2a127aa01fd84",
+     "arm": "sandbox.write_file({\"content\": \"def solve(expr: str) -> int:\\n    tokens = expr.split()\\n    stack = []\\n    for token in tokens:\\n        if token in '+-*max':\\n            if len(stack) < 2:\\n                raise ValueError(\\\"Invalid expression\\\")\\n            b = stack.pop()\\n            a = stack.pop()\\n            if token == '+':\\n                stack.append(a + b)\\n            elif token == '-':\\n                stack.append(a - b)\\n            elif token == '*':\\n                stack.append(a * b)\\n            elif token == 'max':\\n                stack.append(max(a, b))\\n        else:\\n            stack.append(int(token))\\n    if len(stack) != 1:\\n        raise ValueError(\\\"Invalid expression\\\")\\n    return stack[0]\", \"path\": \"solution.py\"})",
+     "exp_id": "exp_82b1e4000020",
+     "experiment_id": "exp_64d0e0b8a4804a4a"
+    },
+    "q_997710c284274ce7": {
+     "action_id": "a82b1e4000036_68e7f4a692c6a85f",
+     "arm": "",
+     "exp_id": "exp_82b1e4000036",
+     "experiment_id": ""
+    },
+    "q_9c2830881257425b": {
+     "action_id": "a82b1e4000006_60ca61425d3020ed",
+     "arm": "",
+     "exp_id": "exp_82b1e4000006",
+     "experiment_id": ""
+    },
+    "q_9c2aa9d1e5b64cde": {
+     "action_id": "a82b1e4000000_1526beb92603893e",
+     "arm": "",
+     "exp_id": "exp_82b1e4000000",
+     "experiment_id": ""
+    },
+    "q_9c7b85a2e2ce412f": {
+     "action_id": "a82b1e4000008_6d78c9379a59cc5e",
+     "arm": "",
+     "exp_id": "exp_82b1e4000008",
+     "experiment_id": ""
+    },
+    "q_9c9bf4753baf4383": {
+     "action_id": "a82b1e4000014_70e27925c6185b3c",
+     "arm": "",
+     "exp_id": "exp_82b1e4000014",
+     "experiment_id": ""
+    },
+    "q_9d53708445404007": {
+     "action_id": "a82b1e4000005_a80cf9cc842df42f",
+     "arm": "",
+     "exp_id": "exp_82b1e4000005",
+     "experiment_id": ""
+    },
+    "q_9e3210dfcd1f41f8": {
+     "action_id": "a82b1e4000034_c2092f1ae7fe9d54",
+     "arm": "",
+     "exp_id": "exp_82b1e4000034",
+     "experiment_id": ""
+    },
+    "q_a043592d17694548": {
+     "action_id": "a82b1e4000012_8a2e6053119ffdcc",
+     "arm": "",
+     "exp_id": "exp_82b1e4000012",
+     "experiment_id": ""
+    },
+    "q_a4254cdc2d754e75": {
+     "action_id": "a82b1e4000007_38b37eac301e81b4",
+     "arm": "",
+     "exp_id": "exp_82b1e4000007",
+     "experiment_id": ""
+    },
+    "q_a49e3641813846e5": {
+     "action_id": "a82b1e4000016_c2092f1ae7fe9d54",
+     "arm": "",
+     "exp_id": "exp_82b1e4000016",
+     "experiment_id": ""
+    },
+    "q_a4b8357a003641cb": {
+     "action_id": "a82b1e4000034_c2092f1ae7fe9d54",
+     "arm": "",
+     "exp_id": "exp_82b1e4000034",
+     "experiment_id": ""
+    },
+    "q_a4cbadcd43d54920": {
+     "action_id": "a82b1e4000033_c2092f1ae7fe9d54",
+     "arm": "",
+     "exp_id": "exp_82b1e4000033",
+     "experiment_id": ""
+    },
+    "q_a4e8267dc17b4bc2": {
+     "action_id": "a82b1e4000010_7a1ca2bedea33ede",
+     "arm": "",
+     "exp_id": "exp_82b1e4000010",
+     "experiment_id": ""
+    },
+    "q_a5c44a81c51b4889": {
+     "action_id": "a82b1e4000005_a80cf9cc842df42f",
+     "arm": "",
+     "exp_id": "exp_82b1e4000005",
+     "experiment_id": ""
+    },
+    "q_a6ee881588b840bc": {
+     "action_id": "a82b1e4000001_11c2917db9000fa8",
+     "arm": "",
+     "exp_id": "exp_82b1e4000001",
+     "experiment_id": ""
+    },
+    "q_a7796a6550e14f09": {
+     "action_id": "a82b1e4000034_c2092f1ae7fe9d54",
+     "arm": "",
+     "exp_id": "exp_82b1e4000034",
+     "experiment_id": ""
+    },
+    "q_a9c34db8a7024929": {
+     "action_id": "a82b1e4000011_6d78c9379a59cc5e",
+     "arm": "",
+     "exp_id": "exp_82b1e4000011",
+     "experiment_id": ""
+    },
+    "q_ac07a8c4cf4648c4": {
+     "action_id": "a82b1e4000025_c2092f1ae7fe9d54",
+     "arm": "",
+     "exp_id": "exp_82b1e4000025",
+     "experiment_id": ""
+    },
+    "q_ac1713884c5f45d7": {
+     "action_id": "a82b1e4000001_11c2917db9000fa8",
+     "arm": "",
+     "exp_id": "exp_82b1e4000001",
+     "experiment_id": ""
+    },
+    "q_ac50eb06d4fc4057": {
+     "action_id": "a82b1e4000004_6d78c9379a59cc5e",
+     "arm": "",
+     "exp_id": "exp_82b1e4000004",
+     "experiment_id": ""
+    },
+    "q_ad7972bf48f74b4a": {
+     "action_id": "a82b1e4000031_11c2917db9000fa8",
+     "arm": "",
+     "exp_id": "exp_82b1e4000031",
+     "experiment_id": ""
+    },
+    "q_ae9c14af5b8540c9": {
+     "action_id": "a82b1e4000011_6d78c9379a59cc5e",
+     "arm": "",
+     "exp_id": "exp_82b1e4000011",
+     "experiment_id": ""
+    },
+    "q_aea1ed1374104f3a": {
+     "action_id": "a82b1e4000004_6d78c9379a59cc5e",
+     "arm": "",
+     "exp_id": "exp_82b1e4000004",
+     "experiment_id": ""
+    },
+    "q_af48e8d05b8945b9": {
+     "action_id": "a82b1e4000001_11c2917db9000fa8",
+     "arm": "",
+     "exp_id": "exp_82b1e4000001",
+     "experiment_id": ""
+    },
+    "q_af67f1add6f34abe": {
+     "action_id": "a82b1e4000031_11c2917db9000fa8",
+     "arm": "",
+     "exp_id": "exp_82b1e4000031",
+     "experiment_id": ""
+    },
+    "q_b00e6121bfc044fc": {
+     "action_id": "a82b1e4000034_c2092f1ae7fe9d54",
+     "arm": "",
+     "exp_id": "exp_82b1e4000034",
+     "experiment_id": ""
+    },
+    "q_b0dedf0be8494f3f": {
+     "action_id": "a82b1e4000020_e8a2a127aa01fd84",
+     "arm": "sandbox.write_file({\"content\": \"def solve(expr: str) -> int:\\n    tokens = expr.split()\\n    stack = []\\n    for token in tokens:\\n        if token in '+-*max':\\n            if len(stack) < 2:\\n                raise ValueError(\\\"Invalid expression\\\")\\n            b = stack.pop()\\n            a = stack.pop()\\n            if token == '+':\\n                stack.append(a + b)\\n            elif token == '-':\\n                stack.append(a - b)\\n            elif token == '*':\\n                stack.append(a * b)\\n            elif token == 'max':\\n                stack.append(max(a, b))\\n        else:\\n            stack.append(int(token))\\n    if len(stack) != 1:\\n        raise ValueError(\\\"Invalid expression\\\")\\n    return stack[0]\", \"path\": \"solution.py\"})",
+     "exp_id": "exp_82b1e4000020",
+     "experiment_id": "exp_64d0e0b8a4804a4a"
+    },
+    "q_b19bff29092f442c": {
+     "action_id": "a82b1e4000033_c2092f1ae7fe9d54",
+     "arm": "",
+     "exp_id": "exp_82b1e4000033",
+     "experiment_id": ""
+    },
+    "q_b1b86b8c94c04c61": {
+     "action_id": "a82b1e4000014_70e27925c6185b3c",
+     "arm": "",
+     "exp_id": "exp_82b1e4000014",
+     "experiment_id": ""
+    },
+    "q_b289cd7f04fe4c73": {
+     "action_id": "a82b1e4000035_52b5e516eb902866",
+     "arm": "",
+     "exp_id": "exp_82b1e4000035",
+     "experiment_id": ""
+    },
+    "q_b3bca1650b704809": {
+     "action_id": "a82b1e4000006_60ca61425d3020ed",
+     "arm": "",
+     "exp_id": "exp_82b1e4000006",
+     "experiment_id": ""
+    },
+    "q_b49cb898da6d4083": {
+     "action_id": "a82b1e4000037_70e27925c6185b3c",
+     "arm": "",
+     "exp_id": "exp_82b1e4000037",
+     "experiment_id": ""
+    },
+    "q_b5946130bbc946d2": {
+     "action_id": "a82b1e4000028_5938679050828e87",
+     "arm": "",
+     "exp_id": "exp_82b1e4000028",
+     "experiment_id": ""
+    },
+    "q_b5e2d240ac504dcd": {
+     "action_id": "a82b1e4000019_6b4d73efe55fa091",
+     "arm": "",
+     "exp_id": "exp_82b1e4000019",
+     "experiment_id": ""
+    },
+    "q_b782ffa7423d471c": {
+     "action_id": "a82b1e4000033_c2092f1ae7fe9d54",
+     "arm": "",
+     "exp_id": "exp_82b1e4000033",
+     "experiment_id": ""
+    },
+    "q_b82a48dc41a144d8": {
+     "action_id": "a82b1e4000008_6d78c9379a59cc5e",
+     "arm": "",
+     "exp_id": "exp_82b1e4000008",
+     "experiment_id": ""
+    },
+    "q_ba6a558b428d4364": {
+     "action_id": "a82b1e4000021_c2092f1ae7fe9d54",
+     "arm": "",
+     "exp_id": "exp_82b1e4000021",
+     "experiment_id": ""
+    },
+    "q_bae1894c229f47ef": {
+     "action_id": "a82b1e4000030_70e27925c6185b3c",
+     "arm": "",
+     "exp_id": "exp_82b1e4000030",
+     "experiment_id": ""
+    },
+    "q_beebc7240e4042af": {
+     "action_id": "a82b1e4000007_38b37eac301e81b4",
+     "arm": "",
+     "exp_id": "exp_82b1e4000007",
+     "experiment_id": ""
+    },
+    "q_bf41f319bbed4b19": {
+     "action_id": "a82b1e4000039_c2092f1ae7fe9d54",
+     "arm": "",
+     "exp_id": "exp_82b1e4000039",
+     "experiment_id": ""
+    },
+    "q_bfb195ed1a1d4598": {
+     "action_id": "a82b1e4000002_8029d54f1b7654ad",
+     "arm": "",
+     "exp_id": "exp_82b1e4000002",
+     "experiment_id": ""
+    },
+    "q_c128806f4aab4ed4": {
+     "action_id": "a82b1e4000023_8b4d2caf75cb2a6d",
+     "arm": "",
+     "exp_id": "exp_82b1e4000023",
+     "experiment_id": ""
+    },
+    "q_c2816c35f84b4eaf": {
+     "action_id": "a82b1e4000012_8a2e6053119ffdcc",
+     "arm": "",
+     "exp_id": "exp_82b1e4000012",
+     "experiment_id": ""
+    },
+    "q_c30c2408660d4d90": {
+     "action_id": "a82b1e4000028_5938679050828e87",
+     "arm": "",
+     "exp_id": "exp_82b1e4000028",
+     "experiment_id": ""
+    },
+    "q_c36fbd51773f407d": {
+     "action_id": "a82b1e4000001_11c2917db9000fa8",
+     "arm": "",
+     "exp_id": "exp_82b1e4000001",
+     "experiment_id": ""
+    },
+    "q_c46919e053154b04": {
+     "action_id": "a82b1e4000017_c2092f1ae7fe9d54",
+     "arm": "",
+     "exp_id": "exp_82b1e4000017",
+     "experiment_id": ""
+    },
+    "q_c52a1734a1af4326": {
+     "action_id": "a82b1e4000024_374e42677ebe79fb",
+     "arm": "",
+     "exp_id": "exp_82b1e4000024",
+     "experiment_id": ""
+    },
+    "q_c5ce3d038ce24f5d": {
+     "action_id": "a82b1e4000016_c2092f1ae7fe9d54",
+     "arm": "",
+     "exp_id": "exp_82b1e4000016",
+     "experiment_id": ""
+    },
+    "q_c5f0708f1cb3457c": {
+     "action_id": "a82b1e4000036_68e7f4a692c6a85f",
+     "arm": "",
+     "exp_id": "exp_82b1e4000036",
+     "experiment_id": ""
+    },
+    "q_c769508b3d684ea0": {
+     "action_id": "a82b1e4000017_c2092f1ae7fe9d54",
+     "arm": "",
+     "exp_id": "exp_82b1e4000017",
+     "experiment_id": ""
+    },
+    "q_cb598724f8904190": {
+     "action_id": "a82b1e4000029_f7e5949a341620d8",
+     "arm": "",
+     "exp_id": "exp_82b1e4000029",
+     "experiment_id": ""
+    },
+    "q_ce404fdd489c47d1": {
+     "action_id": "a82b1e4000025_c2092f1ae7fe9d54",
+     "arm": "",
+     "exp_id": "exp_82b1e4000025",
+     "experiment_id": ""
+    },
+    "q_ce5589cd531740ab": {
+     "action_id": "a82b1e4000033_c2092f1ae7fe9d54",
+     "arm": "",
+     "exp_id": "exp_82b1e4000033",
+     "experiment_id": ""
+    },
+    "q_cf87d3f9aade4ebf": {
+     "action_id": "a82b1e4000031_11c2917db9000fa8",
+     "arm": "",
+     "exp_id": "exp_82b1e4000031",
+     "experiment_id": ""
+    },
+    "q_d15c7d015ac3417e": {
+     "action_id": "a82b1e4000030_70e27925c6185b3c",
+     "arm": "",
+     "exp_id": "exp_82b1e4000030",
+     "experiment_id": ""
+    },
+    "q_d4005df506c34de3": {
+     "action_id": "a82b1e4000015_703fbf4ed1d23b17",
+     "arm": "",
+     "exp_id": "exp_82b1e4000015",
+     "experiment_id": ""
+    },
+    "q_d4bc01e063ac448e": {
+     "action_id": "a82b1e4000038_35e04f99fc522355",
+     "arm": "",
+     "exp_id": "exp_82b1e4000038",
+     "experiment_id": ""
+    },
+    "q_d513db37e2884738": {
+     "action_id": "a82b1e4000011_6d78c9379a59cc5e",
+     "arm": "",
+     "exp_id": "exp_82b1e4000011",
+     "experiment_id": ""
+    },
+    "q_d59fd8fcbe5a4851": {
+     "action_id": "a82b1e4000006_60ca61425d3020ed",
+     "arm": "",
+     "exp_id": "exp_82b1e4000006",
+     "experiment_id": ""
+    },
+    "q_d62811a2b03d45de": {
+     "action_id": "a82b1e4000021_c2092f1ae7fe9d54",
+     "arm": "",
+     "exp_id": "exp_82b1e4000021",
+     "experiment_id": ""
+    },
+    "q_d7f3ed8681394843": {
+     "action_id": "a82b1e4000002_8029d54f1b7654ad",
+     "arm": "",
+     "exp_id": "exp_82b1e4000002",
+     "experiment_id": ""
+    },
+    "q_db855b8898f94255": {
+     "action_id": "a82b1e4000018_a0975f9c3baf6441",
+     "arm": "",
+     "exp_id": "exp_82b1e4000018",
+     "experiment_id": ""
+    },
+    "q_dcab70a932024b1d": {
+     "action_id": "a82b1e4000005_a80cf9cc842df42f",
+     "arm": "",
+     "exp_id": "exp_82b1e4000005",
+     "experiment_id": ""
+    },
+    "q_df56a524cb4a40f1": {
+     "action_id": "a82b1e4000002_8029d54f1b7654ad",
+     "arm": "",
+     "exp_id": "exp_82b1e4000002",
+     "experiment_id": ""
+    },
+    "q_e0fda3c1759b4fa4": {
+     "action_id": "a82b1e4000030_70e27925c6185b3c",
+     "arm": "",
+     "exp_id": "exp_82b1e4000030",
+     "experiment_id": ""
+    },
+    "q_e105811ac2f14859": {
+     "action_id": "a82b1e4000039_c2092f1ae7fe9d54",
+     "arm": "",
+     "exp_id": "exp_82b1e4000039",
+     "experiment_id": ""
+    },
+    "q_e345e28adfef47a2": {
+     "action_id": "a82b1e4000016_c2092f1ae7fe9d54",
+     "arm": "",
+     "exp_id": "exp_82b1e4000016",
+     "experiment_id": ""
+    },
+    "q_e4866cec64cc4f66": {
+     "action_id": "a82b1e4000016_c2092f1ae7fe9d54",
+     "arm": "",
+     "exp_id": "exp_82b1e4000016",
+     "experiment_id": ""
+    },
+    "q_e53b51740f12482e": {
+     "action_id": "a82b1e4000003_e2581a951c375294",
+     "arm": "",
+     "exp_id": "exp_82b1e4000003",
+     "experiment_id": ""
+    },
+    "q_e6587532e55b4b2e": {
+     "action_id": "a82b1e4000003_e2581a951c375294",
+     "arm": "",
+     "exp_id": "exp_82b1e4000003",
+     "experiment_id": ""
+    },
+    "q_e70a5bc3f3454179": {
+     "action_id": "a82b1e4000034_c2092f1ae7fe9d54",
+     "arm": "",
+     "exp_id": "exp_82b1e4000034",
+     "experiment_id": ""
+    },
+    "q_e732915e9d7b40ba": {
+     "action_id": "a82b1e4000038_35e04f99fc522355",
+     "arm": "",
+     "exp_id": "exp_82b1e4000038",
+     "experiment_id": ""
+    },
+    "q_e9f817fb97754767": {
+     "action_id": "a82b1e4000025_c2092f1ae7fe9d54",
+     "arm": "",
+     "exp_id": "exp_82b1e4000025",
+     "experiment_id": ""
+    },
+    "q_eece89e2d4bb4d70": {
+     "action_id": "a82b1e4000039_c2092f1ae7fe9d54",
+     "arm": "",
+     "exp_id": "exp_82b1e4000039",
+     "experiment_id": ""
+    },
+    "q_f01c9cee6d234f71": {
+     "action_id": "a82b1e4000032_a80cf9cc842df42f",
+     "arm": "sandbox.list_files({\"recursive\": true})",
+     "exp_id": "exp_82b1e4000032",
+     "experiment_id": "exp_2d6af912308242d3"
+    },
+    "q_f0506346bd474070": {
+     "action_id": "a82b1e4000040_89a0609ba3f73aef",
+     "arm": "",
+     "exp_id": "exp_82b1e4000040",
+     "experiment_id": ""
+    },
+    "q_f05e826e4b4e41d9": {
+     "action_id": "a82b1e4000040_89a0609ba3f73aef",
+     "arm": "",
+     "exp_id": "exp_82b1e4000040",
+     "experiment_id": ""
+    },
+    "q_f0e14983c27b42b2": {
+     "action_id": "a82b1e4000006_60ca61425d3020ed",
+     "arm": "",
+     "exp_id": "exp_82b1e4000006",
+     "experiment_id": ""
+    },
+    "q_f1166c0274a44fbc": {
+     "action_id": "a82b1e4000013_35e04f99fc522355",
+     "arm": "",
+     "exp_id": "exp_82b1e4000013",
+     "experiment_id": ""
+    },
+    "q_f12b5a1f3edc47e1": {
+     "action_id": "a82b1e4000002_8029d54f1b7654ad",
+     "arm": "",
+     "exp_id": "exp_82b1e4000002",
+     "experiment_id": ""
+    },
+    "q_f492b952b53a4102": {
+     "action_id": "a82b1e4000000_1526beb92603893e",
+     "arm": "",
+     "exp_id": "exp_82b1e4000000",
+     "experiment_id": ""
+    },
+    "q_f58ebb1e76884515": {
+     "action_id": "a82b1e4000021_c2092f1ae7fe9d54",
+     "arm": "",
+     "exp_id": "exp_82b1e4000021",
+     "experiment_id": ""
+    },
+    "q_f611ca0428314b43": {
+     "action_id": "a82b1e4000026_c2092f1ae7fe9d54",
+     "arm": "",
+     "exp_id": "exp_82b1e4000026",
+     "experiment_id": ""
+    },
+    "q_f7f2d7742f864c82": {
+     "action_id": "a82b1e4000035_52b5e516eb902866",
+     "arm": "",
+     "exp_id": "exp_82b1e4000035",
+     "experiment_id": ""
+    },
+    "q_f87fa6a527ee41fb": {
+     "action_id": "a82b1e4000018_a0975f9c3baf6441",
+     "arm": "",
+     "exp_id": "exp_82b1e4000018",
+     "experiment_id": ""
+    },
+    "q_f8cf676f8ca1497b": {
+     "action_id": "a82b1e4000039_c2092f1ae7fe9d54",
+     "arm": "",
+     "exp_id": "exp_82b1e4000039",
+     "experiment_id": ""
+    },
+    "q_f98c3bef39a3443d": {
+     "action_id": "a82b1e4000010_7a1ca2bedea33ede",
+     "arm": "",
+     "exp_id": "exp_82b1e4000010",
+     "experiment_id": ""
+    },
+    "q_fd010384883540dd": {
+     "action_id": "a82b1e4000019_6b4d73efe55fa091",
+     "arm": "",
+     "exp_id": "exp_82b1e4000019",
+     "experiment_id": ""
+    },
+    "q_fe0e0adc7b654edb": {
+     "action_id": "a82b1e4000023_8b4d2caf75cb2a6d",
+     "arm": "",
+     "exp_id": "exp_82b1e4000023",
+     "experiment_id": ""
+    },
+    "q_ff5dd496d8fd4053": {
+     "action_id": "a82b1e4000037_70e27925c6185b3c",
+     "arm": "",
+     "exp_id": "exp_82b1e4000037",
+     "experiment_id": ""
+    }
+   },
+   "recent_obs": [
+    {
+     "kind": "result",
+     "obs_id": "result:a82b1e4000036_68e7f4a692c6a85f",
+     "quantities": [],
+     "text": "http.get -> failed (wrong_site_assumption): HTTP 404 from GET /: {\"error\": \"unknown path; use /measure?x=&y=\"}",
+     "ts": 1795847681.5452874,
+     "vocab": {}
+    },
+    {
+     "kind": "tool_result",
+     "obs_id": "obs_e3fd3761690c42ae",
+     "quantities": [
+      [
+       "http.status",
+       404.0
+      ],
+      [
+       "http.elapsed_s",
+       0.010555325075984001
+      ],
+      [
+       "http.response_bytes",
+       45.0
+      ]
+     ],
+     "text": "{\"error\": \"unknown path; use /measure?x=&y=\"}",
+     "ts": 1795847681.5451365,
+     "vocab": {
+      "url": [
+       "http://127.0.0.1:33065/"
+      ]
+     }
+    },
+    {
+     "kind": "error",
+     "obs_id": "obs_bf367455ee174a25",
+     "quantities": [
+      [
+       "exec.failure.retries",
+       0.0
+      ],
+      [
+       "exec.failure.elapsed_s",
+       0.01079559326171875
+      ],
+      [
+       "exec.failure.http_status",
+       404.0
+      ]
+     ],
+     "text": "execution failure [wrong_site_assumption; informational] in http.get (api): HTTP 404 from GET /: {\"error\": \"unknown path; use /measure?x=&y=\"}",
+     "ts": 1795847681.5452387,
+     "vocab": {}
+    },
+    {
+     "kind": "metric",
+     "obs_id": "obs_820b02e1717141eb",
+     "quantities": [
+      [
+       "env.actions",
+       37.0
+      ],
+      [
+       "env.external_actions",
+       0.0
+      ],
+      [
+       "env.primitive_ops",
+       37.0
+      ],
+      [
+       "env.pending_outcomes",
+       0.0
+      ],
+      [
+       "exec.modality.api.p_success",
+       0.52
+      ],
+      [
+       "exec.modality.api.p_sd",
+       0.2039607805437114
+      ],
+      [
+       "exec.modality.api.latency_s",
+       0.8116500854492188
+      ],
+      [
+       "exec.modality.api.compute_s",
+       0.0
+      ],
+      [
+       "exec.modality.api.primitive_ops",
+       1.0
+      ],
+      [
+       "exec.modality.api.recovery_s",
+       1.0056196451187134
+      ],
+      [
+       "exec.modality.api.expected_cost",
+       2.5852836828965406
+      ],
+      [
+       "exec.modality.api.n",
+       3.0
+      ]
+     ],
+     "text": "env.actions=37; env.external_actions=0; env.primitive_ops=37; env.pending_outcomes=0; exec.modality.api.p_success=0.52; exec.modality.api.p_sd=0.203961; exec.modality.api.latency_s=0.81165 s; exec.modality.api.compute_s=0 s; exec.modality.api.primitive_ops=1; exec.modality.api.recovery_s=1.00562 s; exec.modality.api.expected_cost=2.58528 s; exec.modality.api.n=3; exec.modality.code.p_success=0.911765; exec.modality.code.p_sd=0.0668538; exec.modality.code.latency_s=0.365937 s; exec.modality.code.compute_s=0.0602049 s; exec.modality.code.primitive_ops=1; exec.modality.code.recovery_s=2.02444 s; ",
+     "ts": 1795847707.0042117,
+     "vocab": {}
+    },
+    {
+     "kind": "result",
+     "obs_id": "result:a82b1e4000037_70e27925c6185b3c",
+     "quantities": [],
+     "text": "sandbox.list_files -> ok",
+     "ts": 1795847718.1285598,
+     "vocab": {}
+    },
+    {
+     "kind": "tool_result",
+     "obs_id": "obs_5528069b92c54e8c",
+     "quantities": [
+      [
+       "sandbox.entries",
+       4.0
+      ]
+     ],
+     "text": "d          0 .cam\nd          0 .cam/exec\nd          0 .tmp\nf        173 model.py",
+     "ts": 1795847718.1285274,
+     "vocab": {}
+    },
+    {
+     "kind": "metric",
+     "obs_id": "obs_564951f68899452a",
+     "quantities": [
+      [
+       "env.actions",
+       38.0
+      ],
+      [
+       "env.external_actions",
+       0.0
+      ],
+      [
+       "env.primitive_ops",
+       38.0
+      ],
+      [
+       "env.pending_outcomes",
+       0.0
+      ],
+      [
+       "exec.modality.api.p_success",
+       0.52
+      ],
+      [
+       "exec.modality.api.p_sd",
+       0.2039607805437114
+      ],
+      [
+       "exec.modality.api.latency_s",
+       0.8116500854492188
+      ],
+      [
+       "exec.modality.api.compute_s",
+       0.0
+      ],
+      [
+       "exec.modality.api.primitive_ops",
+       1.0
+      ],
+      [
+       "exec.modality.api.recovery_s",
+       1.0056196451187134
+      ],
+      [
+       "exec.modality.api.expected_cost",
+       2.5852836828965406
+      ],
+      [
+       "exec.modality.api.n",
+       3.0
+      ]
+     ],
+     "text": "env.actions=38; env.external_actions=0; env.primitive_ops=38; env.pending_outcomes=0; exec.modality.api.p_success=0.52; exec.modality.api.p_sd=0.203961; exec.modality.api.latency_s=0.81165 s; exec.modality.api.compute_s=0 s; exec.modality.api.primitive_ops=1; exec.modality.api.recovery_s=1.00562 s; exec.modality.api.expected_cost=2.58528 s; exec.modality.api.n=3; exec.modality.code.p_success=0.916667; exec.modality.code.p_sd=0.0634072; exec.modality.code.latency_s=0.345989 s; exec.modality.code.compute_s=0.0568602 s; exec.modality.code.primitive_ops=1; exec.modality.code.recovery_s=2.02444 s; ",
+     "ts": 1795847723.7343545,
+     "vocab": {}
+    },
+    {
+     "kind": "result",
+     "obs_id": "result:a82b1e4000038_35e04f99fc522355",
+     "quantities": [],
+     "text": "internal.inspect -> ok",
+     "ts": 1795847735.6358182,
+     "vocab": {}
+    },
+    {
+     "kind": "tool_result",
+     "obs_id": "obs_be2bc87a109e4a7f",
+     "quantities": [
+      [
+       "tool.internal_inspect.actions",
+       38.0
+      ],
+      [
+       "tool.internal_inspect.ok",
+       33.0
+      ],
+      [
+       "tool.internal_inspect.failed",
+       5.0
+      ],
+      [
+       "tool.internal_inspect.denied",
+       0.0
+      ],
+      [
+       "tool.internal_inspect.external_actions",
+       0.0
+      ],
+      [
+       "tool.internal_inspect.duplicates_suppressed",
+       0.0
+      ],
+      [
+       "tool.internal_inspect.primitive_ops",
+       38.0
+      ],
+      [
+       "tool.internal_inspect.primitive_checks",
+       38.0
+      ],
+      [
+       "tool.internal_inspect.seconds",
+       0.6803407669067383
+      ],
+      [
+       "tool.internal_inspect.money",
+       0.0
+      ],
+      [
+       "tool.internal_inspect.compute_s",
+       0.080112
+      ],
+      [
+       "tool.internal_inspect.tokens",
+       0.0
+      ]
+     ],
+     "text": "internal.inspect: {\"actions\": 38, \"by_modality\": {\"api\": {\"actions\": 3, \"ok\": 1, \"primitive_ops\": 3, \"seconds\": 0.05825042724609375}, \"code\": {\"actions\": 16, \"ok\": 15, \"primitive_ops\": 16, \"seconds\": 0.2277984619140625}, \"internal\": {\"actions\": 19, \"ok\": 17, \"primitive_ops\": 19, \"seconds\": 0.39429187774658203}}, \"compute_s\": 0.080112, \"denied\": 0, \"duplicates_suppressed\": 0, \"external_actions\": 0, \"failed\": 5, \"in_flight\": 1, \"money\": 0.0, \"next_outcome_due_at\": null, \"next_wake_at\": null, \"ok\": 33, \"pending_outcomes\": 0, \"policy_limits\": {\"approvals\": {}, \"epoch\": 0, \"pause\": null, \"paused\": ",
+     "ts": 1795847735.6357605,
+     "vocab": {}
+    },
+    {
+     "kind": "metric",
+     "obs_id": "obs_ca01d0a7ed2e4a23",
+     "quantities": [
+      [
+       "env.actions",
+       39.0
+      ],
+      [
+       "env.external_actions",
+       0.0
+      ],
+      [
+       "env.primitive_ops",
+       39.0
+      ],
+      [
+       "env.pending_outcomes",
+       0.0
+      ],
+      [
+       "exec.modality.api.p_success",
+       0.52
+      ],
+      [
+       "exec.modality.api.p_sd",
+       0.2039607805437114
+      ],
+      [
+       "exec.modality.api.latency_s",
+       0.8116500854492188
+      ],
+      [
+       "exec.modality.api.compute_s",
+       0.0
+      ],
+      [
+       "exec.modality.api.primitive_ops",
+       1.0
+      ],
+      [
+       "exec.modality.api.recovery_s",
+       1.0056196451187134
+      ],
+      [
+       "exec.modality.api.expected_cost",
+       2.5852836828965406
+      ],
+      [
+       "exec.modality.api.n",
+       3.0
+      ]
+     ],
+     "text": "env.actions=39; env.external_actions=0; env.primitive_ops=39; env.pending_outcomes=0; exec.modality.api.p_success=0.52; exec.modality.api.p_sd=0.203961; exec.modality.api.latency_s=0.81165 s; exec.modality.api.compute_s=0 s; exec.modality.api.primitive_ops=1; exec.modality.api.recovery_s=1.00562 s; exec.modality.api.expected_cost=2.58528 s; exec.modality.api.n=3; exec.modality.code.p_success=0.916667; exec.modality.code.p_sd=0.0634072; exec.modality.code.latency_s=0.345989 s; exec.modality.code.compute_s=0.0568602 s; exec.modality.code.primitive_ops=1; exec.modality.code.recovery_s=2.02444 s; ",
+     "ts": 1795847740.1798697,
+     "vocab": {}
+    },
+    {
+     "kind": "result",
+     "obs_id": "result:a82b1e4000039_c2092f1ae7fe9d54",
+     "quantities": [],
+     "text": "internal.inspect -> ok",
+     "ts": 1795847752.1361227,
+     "vocab": {}
+    },
+    {
+     "kind": "tool_result",
+     "obs_id": "obs_3fa21e32e8cf45a7",
+     "quantities": [
+      [
+       "tool.internal_inspect.0.ts",
+       1795847707.18372
+      ],
+      [
+       "tool.internal_inspect.1.ts",
+       1795847718.1134899
+      ],
+      [
+       "tool.internal_inspect.2.ts",
+       1795847718.1212356
+      ],
+      [
+       "tool.internal_inspect.3.ts",
+       1795847718.1273904
+      ],
+      [
+       "tool.internal_inspect.4.ts",
+       1795847718.1294243
+      ],
+      [
+       "tool.internal_inspect.5.ts",
+       1795847718.1301877
+      ],
+      [
+       "tool.internal_inspect.6.ts",
+       1795847718.1319604
+      ],
+      [
+       "tool.internal_inspect.7.ts",
+       1795847723.739367
+      ],
+      [
+       "tool.internal_inspect.8.ts",
+       1795847723.93463
+      ],
+      [
+       "tool.internal_inspect.9.ts",
+       1795847735.6185167
+      ],
+      [
+       "tool.internal_inspect.10.ts",
+       1795847735.6266768
+      ],
+      [
+       "tool.internal_inspect.11.ts",
+       1795847735.6334598
+      ]
+     ],
+     "text": "internal.inspect: [{\"action_id\": null, \"ts\": 1795847707.18372, \"type\": \"env.measure\"}, {\"action_id\": null, \"ts\": 1795847718.1134899, \"type\": \"env.action_submitted\"}, {\"action_id\": \"a82b1e4000037_70e27925c6185b3c\", \"ts\": 1795847718.1212356, \"type\": \"env.action_started\"}, {\"action_id\": \"a82b1e4000037_70e27925c6185b3c\", \"ts\": 1795847718.1273904, \"type\": \"env.primitive_check\"}, {\"action_id\": \"a82b1e4000037_70e27925c6185b3c\", \"ts\": 1795847718.1294243, \"type\": \"env.primitive_op\"}, {\"action_id\": \"a82b1e4000037_70e27925c6185b3c\", \"ts\": 1795847718.1301877, \"type\": \"env.observation\"}, {\"action_id\": \"a82",
+     "ts": 1795847752.1360781,
+     "vocab": {}
+    },
+    {
+     "kind": "metric",
+     "obs_id": "obs_595462ec535d45c1",
+     "quantities": [
+      [
+       "env.actions",
+       40.0
+      ],
+      [
+       "env.external_actions",
+       0.0
+      ],
+      [
+       "env.primitive_ops",
+       40.0
+      ],
+      [
+       "env.pending_outcomes",
+       0.0
+      ],
+      [
+       "exec.modality.api.p_success",
+       0.52
+      ],
+      [
+       "exec.modality.api.p_sd",
+       0.2039607805437114
+      ],
+      [
+       "exec.modality.api.latency_s",
+       0.8116500854492188
+      ],
+      [
+       "exec.modality.api.compute_s",
+       0.0
+      ],
+      [
+       "exec.modality.api.primitive_ops",
+       1.0
+      ],
+      [
+       "exec.modality.api.recovery_s",
+       1.0056196451187134
+      ],
+      [
+       "exec.modality.api.expected_cost",
+       2.5852836828965406
+      ],
+      [
+       "exec.modality.api.n",
+       3.0
+      ]
+     ],
+     "text": "env.actions=40; env.external_actions=0; env.primitive_ops=40; env.pending_outcomes=0; exec.modality.api.p_success=0.52; exec.modality.api.p_sd=0.203961; exec.modality.api.latency_s=0.81165 s; exec.modality.api.compute_s=0 s; exec.modality.api.primitive_ops=1; exec.modality.api.recovery_s=1.00562 s; exec.modality.api.expected_cost=2.58528 s; exec.modality.api.n=3; exec.modality.code.p_success=0.916667; exec.modality.code.p_sd=0.0634072; exec.modality.code.latency_s=0.345989 s; exec.modality.code.compute_s=0.0568602 s; exec.modality.code.primitive_ops=1; exec.modality.code.recovery_s=2.02444 s; ",
+     "ts": 1795847779.9994693,
+     "vocab": {}
+    },
+    {
+     "kind": "result",
+     "obs_id": "result:a82b1e4000040_89a0609ba3f73aef",
+     "quantities": [],
+     "text": "sandbox.write_file -> ok",
+     "ts": 1795847797.4356182,
+     "vocab": {}
+    },
+    {
+     "kind": "tool_result",
+     "obs_id": "obs_96dc26a478314873",
+     "quantities": [
+      [
+       "sandbox.file_bytes",
+       161.0
+      ]
+     ],
+     "text": "wrote 161 bytes to model.py",
+     "ts": 1795847797.4355838,
+     "vocab": {}
+    },
+    {
+     "kind": "metric",
+     "obs_id": "obs_9d7c5a07363e41f9",
+     "quantities": [
+      [
+       "env.actions",
+       41.0
+      ],
+      [
+       "env.external_actions",
+       0.0
+      ],
+      [
+       "env.primitive_ops",
+       41.0
+      ],
+      [
+       "env.pending_outcomes",
+       0.0
+      ],
+      [
+       "exec.modality.api.p_success",
+       0.52
+      ],
+      [
+       "exec.modality.api.p_sd",
+       0.2039607805437114
+      ],
+      [
+       "exec.modality.api.latency_s",
+       0.8116500854492188
+      ],
+      [
+       "exec.modality.api.compute_s",
+       0.0
+      ],
+      [
+       "exec.modality.api.primitive_ops",
+       1.0
+      ],
+      [
+       "exec.modality.api.recovery_s",
+       1.0056196451187134
+      ],
+      [
+       "exec.modality.api.expected_cost",
+       2.5852836828965406
+      ],
+      [
+       "exec.modality.api.n",
+       3.0
+      ]
+     ],
+     "text": "env.actions=41; env.external_actions=0; env.primitive_ops=41; env.pending_outcomes=0; exec.modality.api.p_success=0.52; exec.modality.api.p_sd=0.203961; exec.modality.api.latency_s=0.81165 s; exec.modality.api.compute_s=0 s; exec.modality.api.primitive_ops=1; exec.modality.api.recovery_s=1.00562 s; exec.modality.api.expected_cost=2.58528 s; exec.modality.api.n=3; exec.modality.code.p_success=0.921053; exec.modality.code.p_sd=0.060297; exec.modality.code.latency_s=0.328164 s; exec.modality.code.compute_s=0.0538675 s; exec.modality.code.primitive_ops=1; exec.modality.code.recovery_s=2.02444 s; e",
+     "ts": 1795847801.829409,
+     "vocab": {}
+    }
+   ],
+   "retention_ref": {
+    "openended/sw/rle@obj_SW_rle_0_s0": {
+     "probs": [
+      [
+       0.0650186687707901,
+       0.3288796544075012,
+       0.07714040577411652,
+       0.07748984545469284,
+       0.08119172602891922,
+       0.08272571861743927,
+       0.09579383581876755,
+       0.0726589635014534,
+       0.05522072687745094,
+       0.06388048082590103
+      ],
+      [
+       0.09071186929941177,
+       0.10490939766168594,
+       0.1064986065030098,
+       0.04994289577007294,
+       0.11055372655391693,
+       0.12666821479797363,
+       0.11452488601207733,
+       0.0757422000169754,
+       0.11369045078754425,
+       0.10675770789384842
+      ],
+      [
+       0.07753758132457733,
+       0.10241841524839401,
+       0.07937618345022202,
+       0.04607149213552475,
+       0.12665070593357086,
+       0.12443716824054718,
+       0.12156075984239578,
+       0.0942266508936882,
+       0.12121433764696121,
+       0.10650653392076492
+      ],
+      [
+       0.045695710927248,
+       0.29058024287223816,
+       0.0944528579711914,
+       0.029935253784060478,
+       0.1730494648218155,
+       0.07943922281265259,
+       0.08087680488824844,
+       0.060875359922647476,
+       0.07754634320735931,
+       0.06754868477582932
+      ],
+      [
+       0.07801385968923569,
+       0.13721612095832825,
+       0.06637022644281387,
+       0.20444943010807037,
+       0.09498603641986847,
+       0.096582792699337,
+       0.1009334921836853,
+       0.0808890089392662,
+       0.08052071183919907,
+       0.06003826484084129
+      ],
+      [
+       0.06227138638496399,
+       0.08027923852205276,
+       0.21203318238258362,
+       0.09776236116886139,
+       0.09977501630783081,
+       0.10424929857254028,
+       0.07417742162942886,
+       0.0957716628909111,
+       0.08356338739395142,
+       0.09011702239513397
+      ],
+      [
+       0.055281862616539,
+       0.09990748763084412,
+       0.09824895113706589,
+       0.08201660215854645,
+       0.2074258178472519,
+       0.102657251060009,
+       0.10172231495380402,
+       0.09754586219787598,
+       0.0944567322731018,
+       0.06073710694909096
+      ],
+      [
+       0.06300604343414307,
+       0.1269693672657013,
+       0.06420084089040756,
+       0.038160040974617004,
+       0.21817366778850555,
+       0.1079418733716011,
+       0.10233477503061295,
+       0.10648190975189209,
+       0.08663087338209152,
+       0.08610066771507263
+      ],
+      [
+       0.07011673599481583,
+       0.06295862048864365,
+       0.10200992971658707,
+       0.21393439173698425,
+       0.10655450820922852,
+       0.10125809162855148,
+       0.10560593754053116,
+       0.059115514159202576,
+       0.0861860066652298,
+       0.09226024150848389
+      ],
+      [
+       0.0744962990283966,
+       0.06694547832012177,
+       0.08723924309015274,
+       0.22522734105587006,
+       0.11276571452617645,
+       0.10702124983072281,
+       0.1080351248383522,
+       0.06278006732463837,
+       0.06717492640018463,
+       0.08831451088190079
+      ],
+      [
+       0.0710834413766861,
+       0.06382887065410614,
+       0.08340618014335632,
+       0.21678055822849274,
+       0.10808923095464706,
+       0.10262719541788101,
+       0.10344656556844711,
+       0.0995974987745285,
+       0.08702054619789124,
+       0.06411994993686676
+      ],
+      [
+       0.07297695428133011,
+       0.07928556948900223,
+       0.08657582104206085,
+       0.04664251580834389,
+       0.22237059473991394,
+       0.10578642040491104,
+       0.11073857545852661,
+       0.07983868569135666,
+       0.10209222137928009,
+       0.09369266033172607
+      ],
+      [
+       0.07338789850473404,
+       0.049221958965063095,
+       0.08574364334344864,
+       0.06600730121135712,
+       0.2235822081565857,
+       0.11171834915876389,
+       0.1057329922914505,
+       0.09038404375314713,
+       0.08965521305799484,
+       0.10456638783216476
+      ],
+      [
+       0.06643763929605484,
+       0.08528581261634827,
+       0.08634001016616821,
+       0.039057061076164246,
+       0.22293423116207123,
+       0.10502604395151138,
+       0.1108560562133789,
+       0.105569988489151,
+       0.08954590559005737,
+       0.0889473557472229
+      ],
+      [
+       0.08654643595218658,
+       0.09921978414058685,
+       0.08394474536180496,
+       0.045169275254011154,
+       0.2152867317199707,
+       0.09908626228570938,
+       0.10191629081964493,
+       0.059738628566265106,
+       0.10264094918966293,
+       0.1064508855342865
+      ],
+      [
+       0.08232291042804718,
+       0.07982218265533447,
+       0.10069174319505692,
+       0.044052135199308395,
+       0.2111952006816864,
+       0.09707586467266083,
+       0.09997010231018066,
+       0.09721919149160385,
+       0.10512066632509232,
+       0.0825299471616745
+      ]
+     ]
+    }
+   },
+   "retention_sets": {
+    "openended/sw/rle@obj_SW_rle_0_s0": [
+     "exp_82b1e4000000",
+     "exp_82b1e4000001",
+     "exp_82b1e4000002",
+     "exp_82b1e4000003",
+     "exp_82b1e4000004",
+     "exp_82b1e4000005",
+     "exp_82b1e4000006",
+     "exp_82b1e4000007",
+     "exp_82b1e4000008",
+     "exp_82b1e4000009",
+     "exp_82b1e4000010",
+     "exp_82b1e4000011",
+     "exp_82b1e4000012",
+     "exp_82b1e4000013",
+     "exp_82b1e4000014",
+     "exp_82b1e4000015"
+    ]
+   },
+   "rewarded": [
+    "exp_82b1e4000000",
+    "exp_82b1e4000001",
+    "exp_82b1e4000002",
+    "exp_82b1e4000003",
+    "exp_82b1e4000004",
+    "exp_82b1e4000005",
+    "exp_82b1e4000006",
+    "exp_82b1e4000007",
+    "exp_82b1e4000008",
+    "exp_82b1e4000009",
+    "exp_82b1e4000010",
+    "exp_82b1e4000011",
+    "exp_82b1e4000012",
+    "exp_82b1e4000013",
+    "exp_82b1e4000014",
+    "exp_82b1e4000015",
+    "exp_82b1e4000016",
+    "exp_82b1e4000017",
+    "exp_82b1e4000018",
+    "exp_82b1e4000019",
+    "exp_82b1e4000020",
+    "exp_82b1e4000021",
+    "exp_82b1e4000022",
+    "exp_82b1e4000023",
+    "exp_82b1e4000024",
+    "exp_82b1e4000025",
+    "exp_82b1e4000026",
+    "exp_82b1e4000027",
+    "exp_82b1e4000028",
+    "exp_82b1e4000029",
+    "exp_82b1e4000030",
+    "exp_82b1e4000031",
+    "exp_82b1e4000032",
+    "exp_82b1e4000033",
+    "exp_82b1e4000034",
+    "exp_82b1e4000035",
+    "exp_82b1e4000036",
+    "exp_82b1e4000037",
+    "exp_82b1e4000038",
+    "exp_82b1e4000039",
+    "exp_82b1e4000040"
+   ],
+   "rewarded_since_update": [
+    "exp_82b1e4000039",
+    "exp_82b1e4000040"
+   ],
+   "self_pending": {},
+   "settings": {
+    "adapters": true,
+    "backbone_share": 0.5,
+    "backbone_slots": 2,
+    "bridge_grounding": true,
+    "credit_beta": 0.0,
+    "durable": false,
+    "experiment_min_flip": 0.2,
+    "experiment_rate": 0.1,
+    "goal_free_decisions": 200,
+    "goal_free_k": 3,
+    "goal_free_rule": "voi",
+    "goal_free_seconds": 604800.0,
+    "goal_metric_query": true,
+    "grounded": true,
+    "grounded_elements": 40,
+    "grounded_share": 0.5,
+    "grounded_texts": 2,
+    "induce_max_steps": 12,
+    "induce_min_steps": 2,
+    "learning": true,
+    "max_candidates": 16,
+    "max_context": 0,
+    "max_obs_text": 2000,
+    "observed_metric_queries": 3,
+    "planner": true,
+    "planner_measure_every": 4,
+    "planner_sequence_len": 12,
+    "policy_share": 0.5,
+    "policy_update_batch": 12,
+    "policy_update_every": 3,
+    "pool_max": 96,
+    "promote_every": 24,
+    "promotion": true,
+    "promotion_max_retention_drop": 0.1,
+    "promotion_max_validation_drop": 0.5,
+    "proposer_fit_prompt": true,
+    "proposer_k": 4,
+    "proposer_max_new_tokens": 512,
+    "proposer_max_obs_chars": 3000,
+    "proposer_per_tool": 12,
+    "proposer_temperature": 0.7,
+    "proposer_tools": 0,
+    "retention": true,
+    "retention_records": 24,
+    "selection_rule": "thompson_policy",
+    "skill_slots": 2,
+    "skills": true,
+    "templates_per_operation": 4,
+    "use_backbone": true,
+    "value_weight": 1.0
+   },
+   "skill_catalog": {},
+   "success_traces": [
+    [
+     "a82b1e4000001_11c2917db9000fa8",
+     "a82b1e4000005_a80cf9cc842df42f",
+     "a82b1e4000007_38b37eac301e81b4",
+     "a82b1e4000014_70e27925c6185b3c",
+     "a82b1e4000015_703fbf4ed1d23b17"
+    ],
+    [
+     "a82b1e4000019_6b4d73efe55fa091",
+     "a82b1e4000020_e8a2a127aa01fd84"
+    ]
+   ],
+   "surface": null,
+   "templates": {
+    "http.get": [],
+    "internal.inspect": [],
+    "internal.note": [],
+    "program": [],
+    "sandbox.job_status": [],
+    "sandbox.list_files": [],
+    "sandbox.python": [],
+    "sandbox.write_file": []
+   },
+   "tools_ref": "tools:obj_MECH_7_2_s0:3f4ee5bf5968",
+   "uid": "82b1e4",
+   "unrewarded": [],
+   "verified_log": [
+    {
+     "admitted_to_evaluator": false,
+     "deadline": 1795867856.0624132,
+     "evaluator_error": "UnverifiedOutcomeError: the verifier's signature on this outcome did not check",
+     "outcome": {
+      "evaluated_at": 1795846748.9789765,
+      "evidence_refs": [],
+      "excluded": {},
+      "notes": "hidden tests: 60",
+      "objective_id": "obj_SW_rle_0_s0",
+      "origin": "",
+      "secondary": [
+       {
+        "exposure": 1.0,
+        "kind": "real",
+        "name": "sw.errors",
+        "unit": "",
+        "value": 0.0
+       }
+      ],
+      "signature": "7fe8f75656e31f44ae4c428f958a92c992e56cf88868e3772ece4fa49ad27335",
+      "status": "achieved",
+      "target": 0.9,
+      "uncertainty": 0.0,
+      "value": 1.0
+     }
+    },
+    {
+     "admitted_to_evaluator": false,
+     "deadline": 1795868627.431056,
+     "evaluator_error": "UnverifiedOutcomeError: the verifier's signature on this outcome did not check",
+     "outcome": {
+      "evaluated_at": 1795847183.140832,
+      "evidence_refs": [],
+      "excluded": {},
+      "notes": "hidden tests: 60",
+      "objective_id": "obj_SW_rpn_1_s0",
+      "origin": "",
+      "secondary": [
+       {
+        "exposure": 1.0,
+        "kind": "real",
+        "name": "sw.errors",
+        "unit": "",
+        "value": 0.0
+       }
+      ],
+      "signature": "9eebc5b698e92544f5aca39d55b43ecb06787516b3bb4d8f13a744e6231984f9",
+      "status": "achieved",
+      "target": 0.9,
+      "uncertainty": 0.0,
+      "value": 1.0
+     }
+    },
+    {
+     "admitted_to_evaluator": true,
+     "deadline": 1795868857.7301514,
+     "outcome": {
+      "evaluated_at": 1795847802.2604725,
+      "evidence_refs": [],
+      "excluded": {},
+      "notes": "held-out R^2 (clipped to [0, 1])",
+      "objective_id": "obj_MECH_7_2_s0",
+      "origin": "",
+      "secondary": [],
+      "signature": "1dde095d2d643d8e5794e5058530e075089c9ef6ec1306855117481d26319a88",
+      "status": "pending",
+      "target": 0.9,
+      "uncertainty": 0.0,
+      "value": 0.0
+     }
+    }
+   ],
+   "version": 1
+  },
+  "config": {
+   "backbone": {
+    "bridge_tokens": 8,
+    "dtype": "bfloat16",
+    "embed_cache_items": 200000,
+    "grad_checkpoint": true,
+    "local_files_only": true,
+    "lora_alpha": 32.0,
+    "lora_layers": "all",
+    "lora_rank": 32,
+    "lora_targets": [
+     "q_proj",
+     "v_proj"
+    ],
+    "max_text_tokens": 384,
+    "name": "Qwen/Qwen3-4B",
+    "revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+    "tap_layers": [
+     0.5,
+     0.75,
+     1.0
+    ],
+    "tiny_d": 64,
+    "tiny_layers": 2,
+    "tiny_vocab": 512
+   },
+   "core": {
+    "d_ff": 1024,
+    "d_model": 768,
+    "dropout": 0.0,
+    "max_context": 256,
+    "max_values": 4,
+    "n_features": 128,
+    "n_heads": 12,
+    "n_layers": 6,
+    "n_slots": 8,
+    "scale": "50m",
+    "target_params": 50000000.0
+   },
+   "device": "cuda",
+   "home": "",
+   "optim": {
+    "adapter_every": 8,
+    "batch_size": 16,
+    "clip_adapters": 0.5,
+    "clip_experiential": 1.0,
+    "clip_heads": 1.0,
+    "clip_reward": 0.5,
+    "inner_lr": 0.01,
+    "inner_steps": 2,
+    "lr_adapters": 5e-05,
+    "lr_experiential": 0.0003,
+    "lr_heads": 0.0003,
+    "lr_reward": 0.0001,
+    "meta_min_independent_outcomes": 4,
+    "weight_decay": 0.01
+   },
+   "sections": {
+    "agent": {
+     "durable": false,
+     "experiment_rate": 0.1,
+     "planner_measure_every": 4,
+     "policy_update_batch": 12,
+     "policy_update_every": 3,
+     "proposer_k": 4,
+     "proposer_max_new_tokens": 512,
+     "use_backbone": true
+    },
+    "credit": {
+     "learner": {
+      "adapter_every": 3,
+      "batch_size": 8,
+      "grad_last": 2,
+      "min_independent_outcomes": 2,
+      "slow_batch_size": 3,
+      "warmup_steps": 2
+     }
+    },
+    "nn": {
+     "max_prompt_tokens": 6144
+    },
+    "runtime": {
+     "gpu_hold_s": 840,
+     "gpu_lock": "auto",
+     "gpu_yield_s": 15,
+     "keep_checkpoints": 2
+    },
+    "storage": {
+     "min_free_gb": 20,
+     "warn_free_gb": 50
+    }
+   },
+   "seed": 0
+  },
+  "credit": {
+   "beta": 0.0,
+   "credit_version": 40,
+   "selector": {
+    "baseline": "simple",
+    "default": "simple",
+    "evidence": []
+   }
+  },
+  "planner": {
+   "allowed": 1,
+   "count": [
+    10,
+    10,
+    10,
+    9
+   ],
+   "err": [
+    1.3808406591173665,
+    3.324364884685033,
+    6.462735072773285,
+    10.082275872746688
+   ],
+   "threshold": 0.5
+  },
+  "scaler": {
+   "momentum": 0.98,
+   "stats": {
+    "observed.exec.modality.code.expected_cost": [
+     222.0,
+     1.8239470742992183,
+     0.9868684909125112
+    ],
+    "observed.exec.modality.code.recovery_s": [
+     222.0,
+     2.39020604604141,
+     0.22304218364581058
+    ]
+   }
+  }
+ },
+ "model_version": "m40.13",
+ "pending_outcomes": [],
+ "pending_pointer": {
+  "head_seq": 41,
+  "n_pending": 0,
+  "n_retrain": 20,
+  "next_due": null,
+  "store": "/workspace/camlive/runs/cam_live/eval/v5/oe/v3/x0_E_s0/agent/learner/experience.sqlite"
+ },
+ "replay_state": {
+  "count": 41,
+  "default_provenance": null,
+  "draws": 278,
+  "head_seq": 41,
+  "priority_alpha": 0.6,
+  "recent_fraction": 0.25,
+  "recent_window": 256,
+  "seed": 0,
+  "strata": {
+   "delayed": 0.15,
+   "failure": 0.125,
+   "family": 0.1,
+   "informative": 0.2,
+   "recent": 0.3,
+   "success": 0.125
+  },
+  "uniform_floor": 0.1,
+  "version": 1
+ },
+ "reward_version": "rpsi1-s1.0-2234589dc7f69a18",
+ "schedules": {
+  "clip": {
+   "experiential": 1.0,
+   "heads": 1.0,
+   "semantic_adapters": 0.5
+  },
+  "counters": {
+   "fast": 165,
+   "frequent": 40,
+   "skipped": 0,
+   "slow": 13,
+   "slow_deferred": 0,
+   "slow_reverted": 0,
+   "triggers": 35
+  },
+  "elig_seq": {
+   "head": 41,
+   "providers": [
+    "world_model",
+    "fast_prior",
+    "evaluator",
+    "world_model_adapters",
+    "evaluator_adapters",
+    "rudder",
+    "cocoa",
+    "retention",
+    "bridge_grounding"
+   ],
+   "xobj": []
+  },
+  "lr": {
+   "experiential": 0.0003,
+   "heads": 0.0003,
+   "semantic_adapters": 5e-05
+  },
+  "model_version": "m40.13",
+  "probe_ids": [
+   "exp_82b1e4000001",
+   "exp_82b1e4000000"
+  ],
+  "providers": [
+   "world_model",
+   "fast_prior",
+   "evaluator",
+   "world_model_adapters",
+   "evaluator_adapters",
+   "rudder",
+   "cocoa",
+   "retention",
+   "bridge_grounding"
+  ],
+  "sched_step": {
+   "experiential": 40,
+   "heads": 40,
+   "semantic_adapters": 13
+  },
+  "settings": {
+   "adapter_every": 3,
+   "batch_size": 8,
+   "betas": [
+    0.9,
+    0.999
+   ],
+   "decay_steps": 0,
+   "fresh_fraction": 0.25,
+   "grad_last": 2,
+   "holdout_experiments": false,
+   "max_share": 0.9,
+   "max_steps": 8,
+   "min_independent_outcomes": 2,
+   "min_lr_factor": 0.1,
+   "min_surprise": 0.0,
+   "probe_size": 8,
+   "probe_tol": 1e-07,
+   "provenance": null,
+   "seed": 0,
+   "slow_backoff": 0.5,
+   "slow_backoff_min": 0.0625,
+   "slow_balance": true,
+   "slow_batch_size": 3,
+   "slow_guard": true,
+   "slow_guard_abs_tol": 0.01,
+   "slow_guard_chunks": 8,
+   "slow_guard_max_drift": 0.02,
+   "slow_guard_max_drift_rel": 0.02,
+   "slow_guard_min_rel_tol": 0.0001,
+   "slow_guard_tol": 0.05,
+   "slow_guard_z": 2.0,
+   "slow_protect_readers": true,
+   "slow_recover": 1.5,
+   "steps_per_trigger": 1,
+   "strata": null,
+   "val_batch": 32,
+   "val_fraction": 0.15,
+   "val_split": "record",
+   "warmup_steps": 2,
+   "with_next": false
+  },
+  "slow_guard": {
+   "accepted": 6,
+   "deferred": 0,
+   "drift": 0.00013895630836486817,
+   "drift_by_provider": {
+    "bridge_grounding": -1.1671438535054526,
+    "cocoa": -0.00029981136322021484,
+    "fast_prior": -5.206664403279623e-05,
+    "rudder": -3.03611159324646e-07,
+    "world_model": 0.00013895630836486817,
+    "world_model_adapters": 0.00013794402281443278
+   },
+   "reference": "ckpt_000001_5f73599a",
+   "rejected": 0,
+   "step_scale": 1.0
+  },
+  "trained_objectives": [
+   "obj_MECH_7_2_s0",
+   "obj_SW_rle_0_s0",
+   "obj_SW_rpn_1_s0"
+  ],
+  "version": 1
+ }
+}

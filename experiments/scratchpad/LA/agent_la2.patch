@@ -1,0 +1,14 @@
+diff --git a/cam_live/src/cam_live/agent.py b/cam_live/src/cam_live/agent.py
+index 547e8d39..51884dfd 100644
+--- a/cam_live/src/cam_live/agent.py
++++ b/cam_live/src/cam_live/agent.py
+@@ -1394,7 +1394,8 @@ class CamLiveAgent:
+         if verified is not None:
+             info["verified"] = self._verified(verified)
+             if info["verified"].get("accepted") and verified.objective_id == getattr(self.task, "objective_id", None):
+-                self.decider.la.verified(float(verified.value), float(verified.evaluated_at))   # LA: relevance check
++                self.decider.la.verified(float(verified.value), float(verified.evaluated_at),  # LA: relevance check
++                                         verified.objective_id)
+             if info["verified"].get("accepted") and self.goal_level is None and \
+                     verified.objective_id == getattr(self.task, "objective_id", None):
+                 self.goal_level = float(verified.value)

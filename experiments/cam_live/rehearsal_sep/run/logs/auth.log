@@ -1,0 +1,49 @@
+Traceback (most recent call last):
+  File "/workspace/camlive/cam_live/src/cam_live/harness/service_boot.py", line 27, in <module>
+    main()
+  File "/workspace/camlive/cam_live/src/cam_live/harness/service_boot.py", line 20, in main
+    runpy.run_module(rest[1], run_name="__main__", alter_sys=True)
+  File "<frozen runpy>", line 226, in run_module
+  File "<frozen runpy>", line 98, in _run_module_code
+  File "<frozen runpy>", line 88, in _run_code
+  File "/workspace/camlive/cam_live/src/cam_live/harness/auth/service.py", line 218, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/workspace/camlive/cam_live/src/cam_live/harness/auth/service.py", line 190, in main
+    server = serve(a.run_dir, a.socket, a.policy, roles=roles, fsync=not a.no_fsync,
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/camlive/cam_live/src/cam_live/harness/auth/service.py", line 154, in serve
+    policy = PolicyService(run_dir, policy_path, fsync=fsync, audit_anchor=audit_anchor)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/camlive/cam_live/src/cam_live/harness/auth/policy.py", line 79, in __init__
+    self.store = Store(os.path.join(self.auth_dir, "state.sqlite"))
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/camlive/cam_live/src/cam_live/harness/auth/store.py", line 63, in __init__
+    self._db = sqlite3.connect(path, check_same_thread=False, isolation_level=None, timeout=30.0)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+sqlite3.OperationalError: unable to open database file
+Traceback (most recent call last):
+  File "/workspace/camlive/cam_live/src/cam_live/harness/service_boot.py", line 27, in <module>
+    main()
+  File "/workspace/camlive/cam_live/src/cam_live/harness/service_boot.py", line 20, in main
+    runpy.run_module(rest[1], run_name="__main__", alter_sys=True)
+  File "<frozen runpy>", line 226, in run_module
+  File "<frozen runpy>", line 98, in _run_module_code
+  File "<frozen runpy>", line 88, in _run_code
+  File "/workspace/camlive/cam_live/src/cam_live/harness/auth/service.py", line 218, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/workspace/camlive/cam_live/src/cam_live/harness/auth/service.py", line 190, in main
+    server = serve(a.run_dir, a.socket, a.policy, roles=roles, fsync=not a.no_fsync,
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/camlive/cam_live/src/cam_live/harness/auth/service.py", line 154, in serve
+    policy = PolicyService(run_dir, policy_path, fsync=fsync, audit_anchor=audit_anchor)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/camlive/cam_live/src/cam_live/harness/auth/policy.py", line 81, in __init__
+    self.signer = GrantSigner(load_or_create_key(os.path.join(self.keys_dir, "grant.key")))
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/camlive/cam_live/src/cam_live/harness/auth/grants.py", line 37, in load_or_create_key
+    with open(path, "rb") as f:
+         ^^^^^^^^^^^^^^^^
+PermissionError: [Errno 13] Permission denied: '/workspace/camlive/runs/cam_live/rehearsal_sep/run/auth/keys/grant.key'
+auth service ready on /workspace/camlive/runs/cam_live/rehearsal_sep/run/sock/auth.sock (landlock enforced; policy ok, roles {executor: [997], learner: [999], operator: [0], verifier: [994]})

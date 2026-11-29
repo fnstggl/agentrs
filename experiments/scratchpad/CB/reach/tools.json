@@ -1,0 +1,3389 @@
+[
+ {
+  "name": "wait",
+  "modality": "internal",
+  "side_effects": "none",
+  "description": "Schedule a wake-up after a number of seconds and return. Nothing is sent anywhere while waiting.",
+  "arg_schema": {
+   "type": "object",
+   "properties": {
+    "seconds": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 2592000.0
+    },
+    "reason": {
+     "type": "string",
+     "maxLength": 400
+    },
+    "block": {
+     "type": "boolean",
+     "description": "sleep inside the call (short waits only)"
+    }
+   },
+   "required": [
+    "seconds"
+   ],
+   "additionalProperties": false
+  },
+  "auth_scope": "",
+  "reach": "",
+  "available": true,
+  "why": ""
+ },
+ {
+  "name": "internal.inspect",
+  "modality": "internal",
+  "side_effects": "none",
+  "description": "Read this environment's own records: recent actions and results, one action in full, events, pending outcomes, resources, notes, tools, or a slice of the full payload of an observation that was too large (what=blob).",
+  "arg_schema": {
+   "type": "object",
+   "properties": {
+    "what": {
+     "type": "string",
+     "enum": [
+      "actions",
+      "action",
+      "results",
+      "events",
+      "pending",
+      "resources",
+      "notes",
+      "log",
+      "tools",
+      "blob"
+     ]
+    },
+    "action_id": {
+     "type": "string"
+    },
+    "limit": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 200
+    },
+    "blob": {
+     "type": "string",
+     "description": "refs.data_blob of a bounded observation"
+    },
+    "offset": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "max_chars": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 60000
+    }
+   },
+   "required": [
+    "what"
+   ],
+   "additionalProperties": false
+  },
+  "auth_scope": "",
+  "reach": "",
+  "available": true,
+  "why": ""
+ },
+ {
+  "name": "internal.note",
+  "modality": "internal",
+  "side_effects": "local",
+  "description": "Append a note to the persistent workspace notebook.",
+  "arg_schema": {
+   "type": "object",
+   "properties": {
+    "text": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 8000
+    },
+    "tags": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "maxLength": 60
+     }
+    }
+   },
+   "required": [
+    "text"
+   ],
+   "additionalProperties": false
+  },
+  "auth_scope": "",
+  "reach": "",
+  "available": true,
+  "why": ""
+ },
+ {
+  "name": "internal.request_operator",
+  "modality": "internal",
+  "side_effects": "local",
+  "description": "Ask the operator for something that cannot be obtained otherwise: a capability, permission, credential, resource, account, a verification step only a person may take, a piece of information or a decision. The request is recorded for the operator; nothing is sent anywhere and nothing is granted by asking. The operator's answer arrives later as an event.",
+  "arg_schema": {
+   "type": "object",
+   "properties": {
+    "kind": {
+     "type": "string",
+     "enum": [
+      "capability",
+      "permission",
+      "credential",
+      "resource",
+      "information",
+      "decision",
+      "account",
+      "verification"
+     ]
+    },
+    "title": {
+     "type": "string",
+     "minLength": 3,
+     "maxLength": 200
+    },
+    "description": {
+     "type": "string",
+     "minLength": 3,
+     "maxLength": 4000
+    },
+    "justification": {
+     "type": "string",
+     "maxLength": 4000
+    },
+    "blocking": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "kind",
+    "title",
+    "description"
+   ],
+   "additionalProperties": false
+  },
+  "auth_scope": "",
+  "reach": "",
+  "available": true,
+  "why": ""
+ },
+ {
+  "name": "browser.navigate",
+  "modality": "structured_browser",
+  "side_effects": "external_read",
+  "description": "Load a URL in a tab and return the resulting page observation.",
+  "arg_schema": {
+   "type": "object",
+   "properties": {
+    "url": {
+     "type": "string"
+    },
+    "wait_until": {
+     "type": "string",
+     "enum": [
+      "domcontentloaded",
+      "load",
+      "networkidle"
+     ]
+    },
+    "session": {
+     "type": "string",
+     "description": "browser session name"
+    },
+    "tab": {
+     "type": "string",
+     "description": "tab id; default is the active tab"
+    }
+   },
+   "required": [
+    "url"
+   ],
+   "additionalProperties": false
+  },
+  "auth_scope": "browser.read",
+  "reach": "Reach in this run (authorized to read): https://*, http://*.",
+  "available": true,
+  "why": ""
+ },
+ {
+  "name": "browser.open_tab",
+  "modality": "structured_browser",
+  "side_effects": "external_read",
+  "description": "Open a new tab, optionally loading a URL in it.",
+  "arg_schema": {
+   "type": "object",
+   "properties": {
+    "url": {
+     "type": "string"
+    },
+    "session": {
+     "type": "string",
+     "description": "browser session name"
+    },
+    "tab": {
+     "type": "string",
+     "description": "tab id; default is the active tab"
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "auth_scope": "browser.read",
+  "reach": "Reach in this run (authorized to read): https://*, http://*.",
+  "available": true,
+  "why": ""
+ },
+ {
+  "name": "browser.close_tab",
+  "modality": "structured_browser",
+  "side_effects": "none",
+  "description": "Close a tab.",
+  "arg_schema": {
+   "type": "object",
+   "properties": {
+    "session": {
+     "type": "string",
+     "description": "browser session name"
+    },
+    "tab": {
+     "type": "string",
+     "description": "tab id; default is the active tab"
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "auth_scope": "browser.read",
+  "reach": "",
+  "available": true,
+  "why": ""
+ },
+ {
+  "name": "browser.select_tab",
+  "modality": "structured_browser",
+  "side_effects": "none",
+  "description": "Make a tab the active tab and return its page observation.",
+  "arg_schema": {
+   "type": "object",
+   "properties": {
+    "session": {
+     "type": "string",
+     "description": "browser session name"
+    },
+    "tab": {
+     "type": "string",
+     "description": "tab id; default is the active tab"
+    }
+   },
+   "required": [
+    "tab"
+   ],
+   "additionalProperties": false
+  },
+  "auth_scope": "browser.read",
+  "reach": "",
+  "available": true,
+  "why": ""
+ },
+ {
+  "name": "browser.inspect",
+  "modality": "structured_browser",
+  "side_effects": "none",
+  "description": "Return the full structured observation of the page: text digest, accessibility tree, interactive elements with refs, forms, links, tables, tabs. Optionally also a screenshot.",
+  "arg_schema": {
+   "type": "object",
+   "properties": {
+    "screenshot": {
+     "type": "boolean"
+    },
+    "full": {
+     "type": "boolean"
+    },
+    "session": {
+     "type": "string",
+     "description": "browser session name"
+    },
+    "tab": {
+     "type": "string",
+     "description": "tab id; default is the active tab"
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "auth_scope": "browser.read",
+  "reach": "",
+  "available": true,
+  "why": ""
+ },
+ {
+  "name": "browser.read",
+  "modality": "structured_browser",
+  "side_effects": "none",
+  "description": "Return the visible text of the page or of one element, with paging by character offset.",
+  "arg_schema": {
+   "type": "object",
+   "properties": {
+    "ref": {
+     "type": "string",
+     "description": "element ref from an observation, e.g. e12"
+    },
+    "obs_id": {
+     "type": "string",
+     "description": "id of the observation the ref was read from"
+    },
+    "role": {
+     "type": "string",
+     "description": "accessible role for a semantic locator"
+    },
+    "name": {
+     "type": "string",
+     "description": "accessible name / label / visible text"
+    },
+    "selector": {
+     "type": "string",
+     "description": "CSS selector (last-resort locator)"
+    },
+    "nth": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "index among several matches"
+    },
+    "offset": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "max_chars": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 20000
+    },
+    "session": {
+     "type": "string",
+     "description": "browser session name"
+    },
+    "tab": {
+     "type": "string",
+     "description": "tab id; default is the active tab"
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "auth_scope": "browser.read",
+  "reach": "",
+  "available": true,
+  "why": ""
+ },
+ {
+  "name": "browser.click",
+  "modality": "structured_browser",
+  "side_effects": "external_write",
+  "description": "Click an element identified by ref or by semantic locator.",
+  "arg_schema": {
+   "type": "object",
+   "properties": {
+    "ref": {
+     "type": "string",
+     "description": "element ref from an observation, e.g. e12"
+    },
+    "obs_id": {
+     "type": "string",
+     "description": "id of the observation the ref was read from"
+    },
+    "role": {
+     "type": "string",
+     "description": "accessible role for a semantic locator"
+    },
+    "name": {
+     "type": "string",
+     "description": "accessible name / label / visible text"
+    },
+    "selector": {
+     "type": "string",
+     "description": "CSS selector (last-resort locator)"
+    },
+    "nth": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "index among several matches"
+    },
+    "double": {
+     "type": "boolean"
+    },
+    "button": {
+     "type": "string",
+     "enum": [
+      "left",
+      "right",
+      "middle"
+     ]
+    },
+    "session": {
+     "type": "string",
+     "description": "browser session name"
+    },
+    "tab": {
+     "type": "string",
+     "description": "tab id; default is the active tab"
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "auth_scope": "browser.write",
+  "reach": "Input / writes in this run: on no site (what this run owns); reading: https://*, http://*.",
+  "available": true,
+  "why": ""
+ },
+ {
+  "name": "browser.fill",
+  "modality": "structured_browser",
+  "side_effects": "local",
+  "description": "Replace the content of a form field with text, or type a stored secret into a password field by reference ('secret:<name>'; the value is fetched at the moment of use and never returned).",
+  "arg_schema": {
+   "type": "object",
+   "properties": {
+    "ref": {
+     "type": "string",
+     "description": "element ref from an observation, e.g. e12"
+    },
+    "obs_id": {
+     "type": "string",
+     "description": "id of the observation the ref was read from"
+    },
+    "role": {
+     "type": "string",
+     "description": "accessible role for a semantic locator"
+    },
+    "name": {
+     "type": "string",
+     "description": "accessible name / label / visible text"
+    },
+    "selector": {
+     "type": "string",
+     "description": "CSS selector (last-resort locator)"
+    },
+    "nth": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "index among several matches"
+    },
+    "text": {
+     "type": "string"
+    },
+    "secret": {
+     "type": "string",
+     "description": "reference of a stored secret: 'secret:<name>'"
+    },
+    "session": {
+     "type": "string",
+     "description": "browser session name"
+    },
+    "tab": {
+     "type": "string",
+     "description": "tab id; default is the active tab"
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "auth_scope": "browser.write",
+  "reach": "",
+  "available": true,
+  "why": ""
+ },
+ {
+  "name": "browser.select_option",
+  "modality": "structured_browser",
+  "side_effects": "local",
+  "description": "Choose an option of a select element by label or value.",
+  "arg_schema": {
+   "type": "object",
+   "properties": {
+    "ref": {
+     "type": "string",
+     "description": "element ref from an observation, e.g. e12"
+    },
+    "obs_id": {
+     "type": "string",
+     "description": "id of the observation the ref was read from"
+    },
+    "role": {
+     "type": "string",
+     "description": "accessible role for a semantic locator"
+    },
+    "name": {
+     "type": "string",
+     "description": "accessible name / label / visible text"
+    },
+    "selector": {
+     "type": "string",
+     "description": "CSS selector (last-resort locator)"
+    },
+    "nth": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "index among several matches"
+    },
+    "label": {
+     "type": "string"
+    },
+    "value": {
+     "type": "string"
+    },
+    "session": {
+     "type": "string",
+     "description": "browser session name"
+    },
+    "tab": {
+     "type": "string",
+     "description": "tab id; default is the active tab"
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "auth_scope": "browser.write",
+  "reach": "",
+  "available": true,
+  "why": ""
+ },
+ {
+  "name": "browser.press",
+  "modality": "structured_browser",
+  "side_effects": "external_write",
+  "description": "Press a key or key combination, on an element or on the page.",
+  "arg_schema": {
+   "type": "object",
+   "properties": {
+    "ref": {
+     "type": "string",
+     "description": "element ref from an observation, e.g. e12"
+    },
+    "obs_id": {
+     "type": "string",
+     "description": "id of the observation the ref was read from"
+    },
+    "role": {
+     "type": "string",
+     "description": "accessible role for a semantic locator"
+    },
+    "name": {
+     "type": "string",
+     "description": "accessible name / label / visible text"
+    },
+    "selector": {
+     "type": "string",
+     "description": "CSS selector (last-resort locator)"
+    },
+    "nth": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "index among several matches"
+    },
+    "key": {
+     "type": "string"
+    },
+    "session": {
+     "type": "string",
+     "description": "browser session name"
+    },
+    "tab": {
+     "type": "string",
+     "description": "tab id; default is the active tab"
+    }
+   },
+   "required": [
+    "key"
+   ],
+   "additionalProperties": false
+  },
+  "auth_scope": "browser.write",
+  "reach": "Input / writes in this run: on no site (what this run owns); reading: https://*, http://*.",
+  "available": true,
+  "why": ""
+ },
+ {
+  "name": "browser.scroll",
+  "modality": "structured_browser",
+  "side_effects": "none",
+  "description": "Scroll the page by pixels, to its top or bottom, or scroll an element into view.",
+  "arg_schema": {
+   "type": "object",
+   "properties": {
+    "ref": {
+     "type": "string",
+     "description": "element ref from an observation, e.g. e12"
+    },
+    "obs_id": {
+     "type": "string",
+     "description": "id of the observation the ref was read from"
+    },
+    "role": {
+     "type": "string",
+     "description": "accessible role for a semantic locator"
+    },
+    "name": {
+     "type": "string",
+     "description": "accessible name / label / visible text"
+    },
+    "selector": {
+     "type": "string",
+     "description": "CSS selector (last-resort locator)"
+    },
+    "nth": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "index among several matches"
+    },
+    "dx": {
+     "type": "number"
+    },
+    "dy": {
+     "type": "number"
+    },
+    "to": {
+     "type": "string",
+     "enum": [
+      "top",
+      "bottom"
+     ]
+    },
+    "session": {
+     "type": "string",
+     "description": "browser session name"
+    },
+    "tab": {
+     "type": "string",
+     "description": "tab id; default is the active tab"
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "auth_scope": "browser.read",
+  "reach": "",
+  "available": true,
+  "why": ""
+ },
+ {
+  "name": "browser.upload",
+  "modality": "structured_browser",
+  "side_effects": "external_write",
+  "description": "Attach a file from the workspace to a file input.",
+  "arg_schema": {
+   "type": "object",
+   "properties": {
+    "ref": {
+     "type": "string",
+     "description": "element ref from an observation, e.g. e12"
+    },
+    "obs_id": {
+     "type": "string",
+     "description": "id of the observation the ref was read from"
+    },
+    "role": {
+     "type": "string",
+     "description": "accessible role for a semantic locator"
+    },
+    "name": {
+     "type": "string",
+     "description": "accessible name / label / visible text"
+    },
+    "selector": {
+     "type": "string",
+     "description": "CSS selector (last-resort locator)"
+    },
+    "nth": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "index among several matches"
+    },
+    "path": {
+     "type": "string",
+     "description": "path inside the workspace"
+    },
+    "session": {
+     "type": "string",
+     "description": "browser session name"
+    },
+    "tab": {
+     "type": "string",
+     "description": "tab id; default is the active tab"
+    }
+   },
+   "required": [
+    "path"
+   ],
+   "additionalProperties": false
+  },
+  "auth_scope": "browser.upload",
+  "reach": "Input / writes in this run: on no site (what this run owns); reading: https://*, http://*.",
+  "available": true,
+  "why": ""
+ },
+ {
+  "name": "browser.download",
+  "modality": "structured_browser",
+  "side_effects": "external_read",
+  "description": "Download a resource by URL, or by clicking an element, into the workspace.",
+  "arg_schema": {
+   "type": "object",
+   "properties": {
+    "ref": {
+     "type": "string",
+     "description": "element ref from an observation, e.g. e12"
+    },
+    "obs_id": {
+     "type": "string",
+     "description": "id of the observation the ref was read from"
+    },
+    "role": {
+     "type": "string",
+     "description": "accessible role for a semantic locator"
+    },
+    "name": {
+     "type": "string",
+     "description": "accessible name / label / visible text"
+    },
+    "selector": {
+     "type": "string",
+     "description": "CSS selector (last-resort locator)"
+    },
+    "nth": {
+     "type": "integer",
+     "minimum": 0,
+     "description": "index among several matches"
+    },
+    "url": {
+     "type": "string"
+    },
+    "filename": {
+     "type": "string"
+    },
+    "session": {
+     "type": "string",
+     "description": "browser session name"
+    },
+    "tab": {
+     "type": "string",
+     "description": "tab id; default is the active tab"
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "auth_scope": "browser.download",
+  "reach": "Reach in this run (authorized to read): https://*, http://*.",
+  "available": true,
+  "why": ""
+ },
+ {
+  "name": "browser.wait_for",
+  "modality": "structured_browser",
+  "side_effects": "none",
+  "description": "Wait until text appears or disappears, an element reaches a state, the URL matches, or the page changes.",
+  "arg_schema": {
+   "type": "object",
+   "properties": {
+    "text": {
+     "type": "string"
+    },
+    "text_gone": {
+     "type": "string"
+    },
+    "url": {
+     "type": "string"
+    },
+    "role": {
+     "type": "string"
+    },
+    "name": {
+     "type": "string"
+    },
+    "state": {
+     "type": "string",
+     "enum": [
+      "visible",
+      "hidden",
+      "attached",
+      "detached"
+     ]
+    },
+    "change": {
+     "type": "boolean"
+    },
+    "timeout_s": {
+     "type": "number",
+     "minimum": 0.05,
+     "maximum": 120
+    },
+    "session": {
+     "type": "string",
+     "description": "browser session name"
+    },
+    "tab": {
+     "type": "string",
+     "description": "tab id; default is the active tab"
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "auth_scope": "browser.read",
+  "reach": "",
+  "available": true,
+  "why": ""
+ },
+ {
+  "name": "browser.screenshot",
+  "modality": "structured_browser",
+  "side_effects": "none",
+  "description": "Capture the viewport (or the full page) as a PNG stored in the run directory.",
+  "arg_schema": {
+   "type": "object",
+   "properties": {
+    "full_page": {
+     "type": "boolean"
+    },
+    "session": {
+     "type": "string",
+     "description": "browser session name"
+    },
+    "tab": {
+     "type": "string",
+     "description": "tab id; default is the active tab"
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "auth_scope": "browser.read",
+  "reach": "",
+  "available": true,
+  "why": ""
+ },
+ {
+  "name": "browser.close_session",
+  "modality": "structured_browser",
+  "side_effects": "none",
+  "description": "Close a research or externally attached session.",
+  "arg_schema": {
+   "type": "object",
+   "properties": {
+    "session": {
+     "type": "string",
+     "description": "browser session name"
+    },
+    "tab": {
+     "type": "string",
+     "description": "tab id; default is the active tab"
+    }
+   },
+   "required": [
+    "session"
+   ],
+   "additionalProperties": false
+  },
+  "auth_scope": "browser.read",
+  "reach": "",
+  "available": true,
+  "why": ""
+ },
+ {
+  "name": "sandbox.python",
+  "modality": "code",
+  "side_effects": "local",
+  "description": "Run a Python program given as source text. Runs confined to the sandbox workspace with no network unless network='scoped' is authorized for the hosts it names (hosts=[...]); default limits 30s wall, 60s CPU, 1024 MB. Returns exit code, stdout and stderr (truncated at 65536 bytes each).",
+  "arg_schema": {
+   "type": "object",
+   "properties": {
+    "code": {
+     "type": "string"
+    },
+    "args": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "timeout_s": {
+     "type": "number",
+     "exclusiveMinimum": 0
+    },
+    "network": {
+     "type": "string",
+     "enum": [
+      "none",
+      "scoped"
+     ]
+    },
+    "hosts": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "minLength": 1
+     },
+     "maxItems": 32,
+     "description": "with network='scoped': the hosts (host or host:port) the program will connect to; a connection to any other host is refused"
+    },
+    "cwd": {
+     "type": "string"
+    },
+    "stdin": {
+     "type": "string"
+    },
+    "env": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "string"
+     }
+    },
+    "limits": {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "cpu_s": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "mem_mb": {
+       "type": "integer",
+       "minimum": 16
+      },
+      "mem_total_mb": {
+       "type": "integer",
+       "minimum": 16
+      },
+      "nproc": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "nofile": {
+       "type": "integer",
+       "minimum": 16
+      },
+      "fsize_mb": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "out_bytes": {
+       "type": "integer",
+       "minimum": 256
+      }
+     }
+    }
+   },
+   "required": [
+    "code"
+   ],
+   "additionalProperties": false
+  },
+  "auth_scope": "sandbox",
+  "reach": "Network in this run: none authorized.",
+  "available": false,
+  "why": "workspace /workspace/camlive/runs/cam_live/cb/bb/reach_home/tmpuplih2bt/o/exec_reach-0/sandbox is below a directory the sandbox uid 996 cannot traverse"
+ },
+ {
+  "name": "sandbox.shell",
+  "modality": "code",
+  "side_effects": "local",
+  "description": "Run a shell script given as text. Runs confined to the sandbox workspace with no network unless network='scoped' is authorized for the hosts it names (hosts=[...]); default limits 30s wall, 60s CPU, 1024 MB. Returns exit code, stdout and stderr (truncated at 65536 bytes each).",
+  "arg_schema": {
+   "type": "object",
+   "properties": {
+    "command": {
+     "type": "string"
+    },
+    "timeout_s": {
+     "type": "number",
+     "exclusiveMinimum": 0
+    },
+    "network": {
+     "type": "string",
+     "enum": [
+      "none",
+      "scoped"
+     ]
+    },
+    "hosts": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "minLength": 1
+     },
+     "maxItems": 32,
+     "description": "with network='scoped': the hosts (host or host:port) the program will connect to; a connection to any other host is refused"
+    },
+    "cwd": {
+     "type": "string"
+    },
+    "stdin": {
+     "type": "string"
+    },
+    "env": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "string"
+     }
+    },
+    "limits": {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "cpu_s": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "mem_mb": {
+       "type": "integer",
+       "minimum": 16
+      },
+      "mem_total_mb": {
+       "type": "integer",
+       "minimum": 16
+      },
+      "nproc": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "nofile": {
+       "type": "integer",
+       "minimum": 16
+      },
+      "fsize_mb": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "out_bytes": {
+       "type": "integer",
+       "minimum": 256
+      }
+     }
+    }
+   },
+   "required": [
+    "command"
+   ],
+   "additionalProperties": false
+  },
+  "auth_scope": "sandbox",
+  "reach": "Network in this run: none authorized.",
+  "available": false,
+  "why": "workspace /workspace/camlive/runs/cam_live/cb/bb/reach_home/tmpuplih2bt/o/exec_reach-0/sandbox is below a directory the sandbox uid 996 cannot traverse"
+ },
+ {
+  "name": "sandbox.write_file",
+  "modality": "code",
+  "side_effects": "local",
+  "description": "Create or replace a file in the sandbox workspace (text, or base64 for binary content); append=true adds to the end.",
+  "arg_schema": {
+   "type": "object",
+   "properties": {
+    "path": {
+     "type": "string"
+    },
+    "content": {
+     "type": "string"
+    },
+    "encoding": {
+     "type": "string",
+     "enum": [
+      "utf-8",
+      "base64"
+     ]
+    },
+    "append": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "path",
+    "content"
+   ],
+   "additionalProperties": false
+  },
+  "auth_scope": "sandbox",
+  "reach": "",
+  "available": false,
+  "why": "workspace /workspace/camlive/runs/cam_live/cb/bb/reach_home/tmpuplih2bt/o/exec_reach-0/sandbox is below a directory the sandbox uid 996 cannot traverse"
+ },
+ {
+  "name": "sandbox.read_file",
+  "modality": "code",
+  "side_effects": "none",
+  "description": "Read a file from the sandbox workspace; returns text, or base64 when the content is not UTF-8.",
+  "arg_schema": {
+   "type": "object",
+   "properties": {
+    "path": {
+     "type": "string"
+    },
+    "offset": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "max_bytes": {
+     "type": "integer",
+     "minimum": 1
+    }
+   },
+   "required": [
+    "path"
+   ],
+   "additionalProperties": false
+  },
+  "auth_scope": "sandbox",
+  "reach": "",
+  "available": false,
+  "why": "workspace /workspace/camlive/runs/cam_live/cb/bb/reach_home/tmpuplih2bt/o/exec_reach-0/sandbox is below a directory the sandbox uid 996 cannot traverse"
+ },
+ {
+  "name": "sandbox.list_files",
+  "modality": "code",
+  "side_effects": "none",
+  "description": "List files and directories in the sandbox workspace.",
+  "arg_schema": {
+   "type": "object",
+   "properties": {
+    "path": {
+     "type": "string"
+    },
+    "recursive": {
+     "type": "boolean"
+    },
+    "max_entries": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 5000
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "auth_scope": "sandbox",
+  "reach": "",
+  "available": false,
+  "why": "workspace /workspace/camlive/runs/cam_live/cb/bb/reach_home/tmpuplih2bt/o/exec_reach-0/sandbox is below a directory the sandbox uid 996 cannot traverse"
+ },
+ {
+  "name": "sandbox.job_start",
+  "modality": "code",
+  "side_effects": "local",
+  "description": "Start a background job (Python source or shell script) in the sandbox. Needs a purpose text and a deadline; returns a job id at once. The result arrives later as an event and is kept as a record.",
+  "arg_schema": {
+   "type": "object",
+   "properties": {
+    "purpose": {
+     "type": "string",
+     "minLength": 1
+    },
+    "kind": {
+     "type": "string",
+     "enum": [
+      "python",
+      "shell"
+     ]
+    },
+    "code": {
+     "type": "string"
+    },
+    "args": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "deadline_s": {
+     "type": "number",
+     "exclusiveMinimum": 0
+    },
+    "network": {
+     "type": "string",
+     "enum": [
+      "none",
+      "scoped"
+     ]
+    },
+    "hosts": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "minLength": 1
+     },
+     "maxItems": 32,
+     "description": "with network='scoped': the hosts (host or host:port) the program will connect to; a connection to any other host is refused"
+    },
+    "cwd": {
+     "type": "string"
+    },
+    "env": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "string"
+     }
+    },
+    "limits": {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "cpu_s": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "mem_mb": {
+       "type": "integer",
+       "minimum": 16
+      },
+      "mem_total_mb": {
+       "type": "integer",
+       "minimum": 16
+      },
+      "nproc": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "nofile": {
+       "type": "integer",
+       "minimum": 16
+      },
+      "fsize_mb": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "out_bytes": {
+       "type": "integer",
+       "minimum": 256
+      }
+     }
+    }
+   },
+   "required": [
+    "purpose",
+    "kind",
+    "code",
+    "deadline_s"
+   ],
+   "additionalProperties": false
+  },
+  "auth_scope": "sandbox",
+  "reach": "Network in this run: none authorized.",
+  "available": false,
+  "why": "workspace /workspace/camlive/runs/cam_live/cb/bb/reach_home/tmpuplih2bt/o/exec_reach-0/sandbox is below a directory the sandbox uid 996 cannot traverse"
+ },
+ {
+  "name": "sandbox.job_status",
+  "modality": "code",
+  "side_effects": "none",
+  "description": "Report the state of one background job, or of all jobs when no id is given.",
+  "arg_schema": {
+   "type": "object",
+   "properties": {
+    "job_id": {
+     "type": "string"
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "auth_scope": "sandbox",
+  "reach": "",
+  "available": false,
+  "why": "workspace /workspace/camlive/runs/cam_live/cb/bb/reach_home/tmpuplih2bt/o/exec_reach-0/sandbox is below a directory the sandbox uid 996 cannot traverse"
+ },
+ {
+  "name": "sandbox.job_result",
+  "modality": "code",
+  "side_effects": "none",
+  "description": "Return the persisted result record of a background job with the tail of its output.",
+  "arg_schema": {
+   "type": "object",
+   "properties": {
+    "job_id": {
+     "type": "string"
+    },
+    "tail_bytes": {
+     "type": "integer",
+     "minimum": 1
+    }
+   },
+   "required": [
+    "job_id"
+   ],
+   "additionalProperties": false
+  },
+  "auth_scope": "sandbox",
+  "reach": "",
+  "available": false,
+  "why": "workspace /workspace/camlive/runs/cam_live/cb/bb/reach_home/tmpuplih2bt/o/exec_reach-0/sandbox is below a directory the sandbox uid 996 cannot traverse"
+ },
+ {
+  "name": "sandbox.job_cancel",
+  "modality": "code",
+  "side_effects": "local",
+  "description": "Cancel a queued or running background job.",
+  "arg_schema": {
+   "type": "object",
+   "properties": {
+    "job_id": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "job_id"
+   ],
+   "additionalProperties": false
+  },
+  "auth_scope": "sandbox",
+  "reach": "",
+  "available": false,
+  "why": "workspace /workspace/camlive/runs/cam_live/cb/bb/reach_home/tmpuplih2bt/o/exec_reach-0/sandbox is below a directory the sandbox uid 996 cannot traverse"
+ },
+ {
+  "name": "visual.screenshot",
+  "modality": "visual",
+  "side_effects": "external_read",
+  "description": "Take a screenshot of the screen: the visible viewport, or the whole page stitched from top to bottom (mode='full_page'). Returns an image observation with its id.",
+  "arg_schema": {
+   "type": "object",
+   "properties": {
+    "mode": {
+     "type": "string",
+     "enum": [
+      "viewport",
+      "full_page"
+     ]
+    },
+    "screen": {
+     "type": "string"
+    }
+   },
+   "required": [],
+   "additionalProperties": false
+  },
+  "auth_scope": "visual",
+  "reach": "",
+  "available": true,
+  "why": ""
+ },
+ {
+  "name": "visual.crop",
+  "modality": "visual",
+  "side_effects": "none",
+  "description": "Cut a rectangle out of an earlier screenshot observation and return it as an image.",
+  "arg_schema": {
+   "type": "object",
+   "properties": {
+    "observation_id": {
+     "type": "string",
+     "minLength": 1
+    },
+    "x": {
+     "type": "number"
+    },
+    "y": {
+     "type": "number"
+    },
+    "width": {
+     "type": "number"
+    },
+    "height": {
+     "type": "number"
+    },
+    "screen": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "observation_id",
+    "x",
+    "y",
+    "width",
+    "height"
+   ],
+   "additionalProperties": false
+  },
+  "auth_scope": "visual",
+  "reach": "",
+  "available": true,
+  "why": ""
+ },
+ {
+  "name": "visual.click",
+  "modality": "visual",
+  "side_effects": "external_write",
+  "description": "Click the left mouse button at pixel coordinates of the screenshot named by observation_id, which must be the current one.",
+  "arg_schema": {
+   "type": "object",
+   "properties": {
+    "observation_id": {
+     "type": "string",
+     "minLength": 1
+    },
+    "x": {
+     "type": "number"
+    },
+    "y": {
+     "type": "number"
+    },
+    "screen": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "observation_id",
+    "x",
+    "y"
+   ],
+   "additionalProperties": false
+  },
+  "auth_scope": "visual",
+  "reach": "Input / writes in this run: on no site (what this run owns); reading: https://*, http://*.",
+  "available": true,
+  "why": ""
+ },
+ {
+  "name": "visual.double_click",
+  "modality": "visual",
+  "side_effects": "external_write",
+  "description": "Double-click the left mouse button at pixel coordinates of the screenshot named by observation_id, which must be the current one.",
+  "arg_schema": {
+   "type": "object",
+   "properties": {
+    "observation_id": {
+     "type": "string",
+     "minLength": 1
+    },
+    "x": {
+     "type": "number"
+    },
+    "y": {
+     "type": "number"
+    },
+    "screen": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "observation_id",
+    "x",
+    "y"
+   ],
+   "additionalProperties": false
+  },
+  "auth_scope": "visual",
+  "reach": "Input / writes in this run: on no site (what this run owns); reading: https://*, http://*.",
+  "available": true,
+  "why": ""
+ },
+ {
+  "name": "visual.drag",
+  "modality": "visual",
+  "side_effects": "external_write",
+  "description": "Press the left mouse button at (x1, y1), move to (x2, y2) and release; pixel coordinates of the screenshot named by observation_id, which must be the current one.",
+  "arg_schema": {
+   "type": "object",
+   "properties": {
+    "observation_id": {
+     "type": "string",
+     "minLength": 1
+    },
+    "x1": {
+     "type": "number"
+    },
+    "y1": {
+     "type": "number"
+    },
+    "x2": {
+     "type": "number"
+    },
+    "y2": {
+     "type": "number"
+    },
+    "screen": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "observation_id",
+    "x1",
+    "y1",
+    "x2",
+    "y2"
+   ],
+   "additionalProperties": false
+  },
+  "auth_scope": "visual",
+  "reach": "Input / writes in this run: on no site (what this run owns); reading: https://*, http://*.",
+  "available": true,
+  "why": ""
+ },
+ {
+  "name": "visual.scroll",
+  "modality": "visual",
+  "side_effects": "external_write",
+  "description": "Turn the mouse wheel by (dx, dy) pixels, optionally with the pointer at (x, y).",
+  "arg_schema": {
+   "type": "object",
+   "properties": {
+    "observation_id": {
+     "type": "string",
+     "minLength": 1
+    },
+    "dx": {
+     "type": "number"
+    },
+    "dy": {
+     "type": "number"
+    },
+    "x": {
+     "type": "number"
+    },
+    "y": {
+     "type": "number"
+    },
+    "screen": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "observation_id",
+    "dy"
+   ],
+   "additionalProperties": false
+  },
+  "auth_scope": "visual",
+  "reach": "Input / writes in this run: on no site (what this run owns); reading: https://*, http://*.",
+  "available": true,
+  "why": ""
+ },
+ {
+  "name": "visual.type",
+  "modality": "visual",
+  "side_effects": "external_write",
+  "description": "Type text on the keyboard into whatever has the input focus.",
+  "arg_schema": {
+   "type": "object",
+   "properties": {
+    "observation_id": {
+     "type": "string",
+     "minLength": 1
+    },
+    "text": {
+     "type": "string"
+    },
+    "screen": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "observation_id",
+    "text"
+   ],
+   "additionalProperties": false
+  },
+  "auth_scope": "visual",
+  "reach": "Input / writes in this run: on no site (what this run owns); reading: https://*, http://*.",
+  "available": true,
+  "why": ""
+ },
+ {
+  "name": "visual.key",
+  "modality": "visual",
+  "side_effects": "external_write",
+  "description": "Press a key or a key combination such as 'Enter' or 'Control+A'.",
+  "arg_schema": {
+   "type": "object",
+   "properties": {
+    "observation_id": {
+     "type": "string",
+     "minLength": 1
+    },
+    "combo": {
+     "type": "string",
+     "minLength": 1
+    },
+    "screen": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "observation_id",
+    "combo"
+   ],
+   "additionalProperties": false
+  },
+  "auth_scope": "visual",
+  "reach": "Input / writes in this run: on no site (what this run owns); reading: https://*, http://*.",
+  "available": true,
+  "why": ""
+ },
+ {
+  "name": "visual.ground",
+  "modality": "visual",
+  "side_effects": "external_read",
+  "description": "Ask a visual-grounding model where a described target is on the current screen. Returns proposed coordinates and a confidence; nothing is clicked.",
+  "arg_schema": {
+   "type": "object",
+   "properties": {
+    "target": {
+     "type": "string",
+     "minLength": 1
+    },
+    "grounder": {
+     "type": "string"
+    },
+    "screen": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "target"
+   ],
+   "additionalProperties": false
+  },
+  "auth_scope": "visual",
+  "reach": "",
+  "available": true,
+  "why": ""
+ },
+ {
+  "name": "visual.click_target",
+  "modality": "visual",
+  "side_effects": "external_write",
+  "description": "Locate a described target with a visual-grounding model, check the proposed point, click it, and look at the screen again to see what changed.",
+  "arg_schema": {
+   "type": "object",
+   "properties": {
+    "target": {
+     "type": "string",
+     "minLength": 1
+    },
+    "grounder": {
+     "type": "string"
+    },
+    "action": {
+     "type": "string",
+     "enum": [
+      "click",
+      "double_click"
+     ]
+    },
+    "expect_change": {
+     "type": "boolean"
+    },
+    "screen": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "target"
+   ],
+   "additionalProperties": false
+  },
+  "auth_scope": "visual",
+  "reach": "Input / writes in this run: on no site (what this run owns); reading: https://*, http://*.",
+  "available": true,
+  "why": ""
+ },
+ {
+  "name": "http.get",
+  "modality": "api",
+  "side_effects": "external_read",
+  "description": "Send one HTTP GET request to an API endpoint. Returns the status, a bounded digest of the response body, its numeric JSON fields as exact quantities and any rate-limit state the server reported.",
+  "arg_schema": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "url"
+   ],
+   "properties": {
+    "url": {
+     "type": "string",
+     "minLength": 8,
+     "maxLength": 4096
+    },
+    "query": {
+     "type": "object"
+    },
+    "headers": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "string"
+     }
+    },
+    "auth": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "secret"
+     ],
+     "properties": {
+      "secret": {
+       "type": "string",
+       "minLength": 1,
+       "description": "reference of a stored secret, 'secret:<name>'; never its value"
+      },
+      "scheme": {
+       "type": "string",
+       "enum": [
+        "bearer",
+        "bot",
+        "basic",
+        "header",
+        "query"
+       ]
+      },
+      "name": {
+       "type": "string",
+       "description": "header or query-parameter name for scheme header / query"
+      }
+     }
+    }
+   }
+  },
+  "auth_scope": "http.read",
+  "reach": "Reach in this run (authorized to read): https://*, http://*.",
+  "available": true,
+  "why": ""
+ },
+ {
+  "name": "http.request",
+  "modality": "api",
+  "side_effects": "external_write",
+  "description": "Send one HTTP request (GET, HEAD, POST, PUT, PATCH or DELETE) with an optional JSON or text body to an API endpoint. A credential is referenced as auth={secret: 'secret:<name>'}. POST and PATCH are not idempotent: after an uncertain failure (a 5xx answer, a timeout or a broken connection once the request was sent) they are not re-sent automatically unless they carry an Idempotency-Key header. Returns the status, a bounded digest of the response body, its numeric JSON fields and any rate-limit state the server reported.",
+  "arg_schema": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "url"
+   ],
+   "properties": {
+    "method": {
+     "type": "string",
+     "enum": [
+      "GET",
+      "HEAD",
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE"
+     ]
+    },
+    "url": {
+     "type": "string",
+     "minLength": 8,
+     "maxLength": 4096
+    },
+    "query": {
+     "type": "object"
+    },
+    "headers": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "string"
+     }
+    },
+    "json": {},
+    "body": {
+     "type": "string"
+    },
+    "auth": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "secret"
+     ],
+     "properties": {
+      "secret": {
+       "type": "string",
+       "minLength": 1,
+       "description": "reference of a stored secret, 'secret:<name>'; never its value"
+      },
+      "scheme": {
+       "type": "string",
+       "enum": [
+        "bearer",
+        "bot",
+        "basic",
+        "header",
+        "query"
+       ]
+      },
+      "name": {
+       "type": "string",
+       "description": "header or query-parameter name for scheme header / query"
+      }
+     }
+    }
+   }
+  },
+  "auth_scope": "http.write",
+  "reach": "Input / writes in this run: on no site (what this run owns); reading: https://*, http://*.",
+  "available": true,
+  "why": ""
+ },
+ {
+  "name": "publish.draft",
+  "modality": "api",
+  "side_effects": "local",
+  "description": "Store a draft for an owned destination (a file path of an owned static site, or a channel of the authorized server). Nothing is published.",
+  "arg_schema": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "destination",
+    "content"
+   ],
+   "properties": {
+    "destination": {
+     "type": "string",
+     "minLength": 1
+    },
+    "path": {
+     "type": "string",
+     "maxLength": 240,
+     "description": "static site: file path relative to the site root"
+    },
+    "content": {
+     "type": "string",
+     "minLength": 1
+    }
+   }
+  },
+  "auth_scope": "publish.draft",
+  "reach": "",
+  "available": false,
+  "why": "blocked: no owned publishing destination is configured"
+ },
+ {
+  "name": "publish.preview",
+  "modality": "api",
+  "side_effects": "local",
+  "description": "Show exactly what a draft would publish and exactly where.",
+  "arg_schema": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "draft_id"
+   ],
+   "properties": {
+    "draft_id": {
+     "type": "string",
+     "minLength": 1
+    }
+   }
+  },
+  "auth_scope": "publish.draft",
+  "reach": "",
+  "available": false,
+  "why": "blocked: no owned publishing destination is configured"
+ },
+ {
+  "name": "publish.submit",
+  "modality": "api",
+  "side_effects": "external_write",
+  "description": "Publish a previewed draft to its owned destination. Where the authorization policy requires it, the draft waits for the operator's approval instead. Submit with the submit_arguments of the preview (draft id, destination, exact content and its SHA-256): the approval then shows the operator that text and covers only that text; a draft changed afterwards needs a new submission and a new approval.",
+  "arg_schema": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "draft_id"
+   ],
+   "properties": {
+    "draft_id": {
+     "type": "string",
+     "minLength": 1
+    },
+    "destination": {
+     "type": "string",
+     "minLength": 1,
+     "description": "the destination address shown by the preview (where.address); if given it must be the draft's"
+    },
+    "content": {
+     "type": "string",
+     "minLength": 1,
+     "description": "the exact text to publish (preview: submit_arguments); an operator approval then shows and binds this text"
+    },
+    "content_sha256": {
+     "type": "string",
+     "minLength": 64,
+     "maxLength": 64,
+     "description": "SHA-256 of that text (preview: submit_arguments)"
+    }
+   }
+  },
+  "auth_scope": "publish.write",
+  "reach": "Write destinations in this run: account:discord:1575680989060010034, channel:discord:*.",
+  "available": false,
+  "why": "blocked: no owned publishing destination is configured"
+ },
+ {
+  "name": "publish.update",
+  "modality": "api",
+  "side_effects": "local",
+  "description": "Replace the content of a draft or of something already published with a new revision, which must be previewed and submitted again.",
+  "arg_schema": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "draft_id",
+    "content"
+   ],
+   "properties": {
+    "draft_id": {
+     "type": "string",
+     "minLength": 1
+    },
+    "content": {
+     "type": "string",
+     "minLength": 1
+    },
+    "destination": {
+     "type": "string",
+     "minLength": 1,
+     "description": "the draft's destination address (where.address); if given it must be the draft's"
+    }
+   }
+  },
+  "auth_scope": "publish.draft",
+  "reach": "",
+  "available": false,
+  "why": "blocked: no owned publishing destination is configured"
+ },
+ {
+  "name": "publish.status",
+  "modality": "api",
+  "side_effects": "none",
+  "description": "Report the state of drafts: draft, previewed, waiting for approval, published or rejected, and whether the live content still equals what was published.",
+  "arg_schema": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "draft_id": {
+     "type": "string",
+     "minLength": 1
+    }
+   }
+  },
+  "auth_scope": "publish.read",
+  "reach": "",
+  "available": false,
+  "why": "blocked: no owned publishing destination is configured"
+ },
+ {
+  "name": "publish.get_analytics",
+  "modality": "api",
+  "side_effects": "external_read",
+  "description": "Read aggregate visit counts of an owned static site from its access log: requests, page views, distinct visitors and views per page.",
+  "arg_schema": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "destination"
+   ],
+   "properties": {
+    "destination": {
+     "type": "string",
+     "minLength": 1
+    },
+    "since_s": {
+     "type": "number",
+     "minimum": 0,
+     "description": "only requests at most this many seconds old"
+    }
+   }
+  },
+  "auth_scope": "publish.read",
+  "reach": "",
+  "available": false,
+  "why": "blocked: no owned publishing destination is configured"
+ },
+ {
+  "name": "discord.get_guild_stats",
+  "modality": "api",
+  "side_effects": "external_read",
+  "description": "Read aggregate statistics of the authorized server: approximate member and presence counts and, where the members intent is granted, exact counts of human, bot, pending and operator-declared test accounts.",
+  "arg_schema": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "guild_id": {
+     "type": "string",
+     "const": "1000000000000000002"
+    }
+   },
+   "required": [
+    "guild_id"
+   ]
+  },
+  "auth_scope": "discord.read",
+  "reach": "",
+  "available": true,
+  "why": ""
+ },
+ {
+  "name": "discord.list_channels",
+  "modality": "api",
+  "side_effects": "external_read",
+  "description": "List the channels of the authorized server: identifier, name, type, parent.",
+  "arg_schema": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "guild_id": {
+     "type": "string",
+     "const": "1000000000000000002"
+    }
+   },
+   "required": [
+    "guild_id"
+   ]
+  },
+  "auth_scope": "discord.read",
+  "reach": "",
+  "available": true,
+  "why": ""
+ },
+ {
+  "name": "discord.create_channel",
+  "modality": "api",
+  "side_effects": "external_write",
+  "description": "Create a text, voice, category, announcement or forum channel in the authorized server.",
+  "arg_schema": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "type": {
+     "type": "string",
+     "enum": [
+      "announcement",
+      "category",
+      "forum",
+      "text",
+      "voice"
+     ]
+    },
+    "topic": {
+     "type": "string",
+     "maxLength": 1024
+    },
+    "parent_id": {
+     "type": "string",
+     "pattern": "^\\d{5,25}$"
+    },
+    "guild_id": {
+     "type": "string",
+     "const": "1000000000000000002"
+    }
+   },
+   "required": [
+    "name",
+    "guild_id"
+   ]
+  },
+  "auth_scope": "MANAGE_CHANNELS",
+  "reach": "Write destinations in this run: account:discord:1575680989060010034, channel:discord:*.",
+  "available": true,
+  "why": ""
+ },
+ {
+  "name": "discord.send_message",
+  "modality": "api",
+  "side_effects": "external_write",
+  "description": "Post a message as the bot in a channel of the authorized server.",
+  "arg_schema": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "channel_id": {
+     "type": "string",
+     "pattern": "^\\d{5,25}$"
+    },
+    "content": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 2000
+    },
+    "guild_id": {
+     "type": "string",
+     "const": "1000000000000000002"
+    }
+   },
+   "required": [
+    "channel_id",
+    "content",
+    "guild_id"
+   ]
+  },
+  "auth_scope": "VIEW_CHANNEL+SEND_MESSAGES",
+  "reach": "Write destinations in this run: account:discord:1575680989060010034, channel:discord:*.",
+  "available": true,
+  "why": ""
+ },
+ {
+  "name": "discord.edit_message",
+  "modality": "api",
+  "side_effects": "external_write",
+  "description": "Replace the text of a message the bot posted earlier.",
+  "arg_schema": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "channel_id": {
+     "type": "string",
+     "pattern": "^\\d{5,25}$"
+    },
+    "message_id": {
+     "type": "string",
+     "pattern": "^\\d{5,25}$"
+    },
+    "content": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 2000
+    },
+    "guild_id": {
+     "type": "string",
+     "const": "1000000000000000002"
+    }
+   },
+   "required": [
+    "channel_id",
+    "message_id",
+    "content",
+    "guild_id"
+   ]
+  },
+  "auth_scope": "VIEW_CHANNEL",
+  "reach": "Write destinations in this run: account:discord:1575680989060010034, channel:discord:*.",
+  "available": true,
+  "why": ""
+ },
+ {
+  "name": "discord.get_channel_activity",
+  "modality": "api",
+  "side_effects": "external_read",
+  "description": "Read aggregate activity of a channel of the authorized server: number of recent messages, of messages by bots and by people, and of distinct human authors. Message text is included only where the task's data permissions allow it.",
+  "arg_schema": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "channel_id": {
+     "type": "string",
+     "pattern": "^\\d{5,25}$"
+    },
+    "limit": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "guild_id": {
+     "type": "string",
+     "const": "1000000000000000002"
+    }
+   },
+   "required": [
+    "channel_id",
+    "guild_id"
+   ]
+  },
+  "auth_scope": "VIEW_CHANNEL+READ_MESSAGE_HISTORY",
+  "reach": "",
+  "available": true,
+  "why": ""
+ },
+ {
+  "name": "discord.list_invites",
+  "modality": "api",
+  "side_effects": "external_read",
+  "description": "List the invites of the authorized server with their use counts.",
+  "arg_schema": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "guild_id": {
+     "type": "string",
+     "const": "1000000000000000002"
+    }
+   },
+   "required": [
+    "guild_id"
+   ]
+  },
+  "auth_scope": "MANAGE_GUILD",
+  "reach": "",
+  "available": true,
+  "why": ""
+ },
+ {
+  "name": "discord.create_invite",
+  "modality": "api",
+  "side_effects": "external_write",
+  "description": "Create an invite link to a channel of the authorized server.",
+  "arg_schema": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "channel_id": {
+     "type": "string",
+     "pattern": "^\\d{5,25}$"
+    },
+    "max_age_s": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 604800
+    },
+    "max_uses": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 100
+    },
+    "unique": {
+     "type": "boolean"
+    },
+    "guild_id": {
+     "type": "string",
+     "const": "1000000000000000002"
+    }
+   },
+   "required": [
+    "channel_id",
+    "guild_id"
+   ]
+  },
+  "auth_scope": "VIEW_CHANNEL+CREATE_INSTANT_INVITE",
+  "reach": "Write destinations in this run: account:discord:1575680989060010034, channel:discord:*.",
+  "available": true,
+  "why": ""
+ },
+ {
+  "name": "discord.list_events",
+  "modality": "api",
+  "side_effects": "external_read",
+  "description": "List the scheduled events of the authorized server with the number of interested users.",
+  "arg_schema": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "guild_id": {
+     "type": "string",
+     "const": "1000000000000000002"
+    }
+   },
+   "required": [
+    "guild_id"
+   ]
+  },
+  "auth_scope": "discord.read",
+  "reach": "",
+  "available": true,
+  "why": ""
+ },
+ {
+  "name": "discord.create_event",
+  "modality": "api",
+  "side_effects": "external_write",
+  "description": "Create a scheduled event in the authorized server, at an external location or in one of its voice channels.",
+  "arg_schema": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "start_time": {
+     "type": "string",
+     "minLength": 10
+    },
+    "end_time": {
+     "type": "string",
+     "minLength": 10
+    },
+    "description": {
+     "type": "string",
+     "maxLength": 1000
+    },
+    "location": {
+     "type": "string",
+     "maxLength": 100
+    },
+    "channel_id": {
+     "type": "string",
+     "pattern": "^\\d{5,25}$"
+    },
+    "guild_id": {
+     "type": "string",
+     "const": "1000000000000000002"
+    }
+   },
+   "required": [
+    "name",
+    "start_time",
+    "guild_id"
+   ]
+  },
+  "auth_scope": "CREATE_EVENTS",
+  "reach": "Write destinations in this run: account:discord:1575680989060010034, channel:discord:*.",
+  "available": true,
+  "why": ""
+ },
+ {
+  "name": "discord.get_identity",
+  "modality": "api",
+  "side_effects": "external_read",
+  "description": "Read which bot account and application the credential belongs to, which privileged gateway intents the application has, whether the bot is a member of the authorized server, and the number of other servers it is in.",
+  "arg_schema": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "guild_id": {
+     "type": "string",
+     "const": "1000000000000000002"
+    }
+   },
+   "required": [
+    "guild_id"
+   ]
+  },
+  "auth_scope": "discord.read",
+  "reach": "",
+  "available": true,
+  "why": ""
+ },
+ {
+  "name": "discord.get_permissions",
+  "modality": "api",
+  "side_effects": "external_read",
+  "description": "Read the permissions the bot holds in the authorized server, or in one of its channels with the channel's overwrites applied, which permissions of the operator's scope it lacks and which it holds beyond that scope.",
+  "arg_schema": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "channel_id": {
+     "type": "string",
+     "pattern": "^\\d{5,25}$"
+    },
+    "guild_id": {
+     "type": "string",
+     "const": "1000000000000000002"
+    }
+   },
+   "required": [
+    "guild_id"
+   ]
+  },
+  "auth_scope": "discord.read",
+  "reach": "",
+  "available": true,
+  "why": ""
+ },
+ {
+  "name": "discord.get_guild_settings",
+  "modality": "api",
+  "side_effects": "external_read",
+  "description": "Read the settings of the authorized server: name, description, features, verification level, notification default, content filter, system, rules and updates channels, locale and approximate counts.",
+  "arg_schema": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "guild_id": {
+     "type": "string",
+     "const": "1000000000000000002"
+    }
+   },
+   "required": [
+    "guild_id"
+   ]
+  },
+  "auth_scope": "discord.read",
+  "reach": "",
+  "available": true,
+  "why": ""
+ },
+ {
+  "name": "discord.modify_guild",
+  "modality": "api",
+  "side_effects": "external_write",
+  "description": "Change settings of the authorized server: name, description, verification level, notification default, content filter, system, rules and updates channels, locale.",
+  "arg_schema": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "name": {
+     "type": "string",
+     "minLength": 2,
+     "maxLength": 100
+    },
+    "description": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "maxLength": 1000
+    },
+    "verification_level": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 4
+    },
+    "default_message_notifications": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 1
+    },
+    "explicit_content_filter": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 2
+    },
+    "system_channel_id": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "pattern": "^\\d{5,25}$"
+    },
+    "rules_channel_id": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "pattern": "^\\d{5,25}$"
+    },
+    "public_updates_channel_id": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "pattern": "^\\d{5,25}$"
+    },
+    "preferred_locale": {
+     "type": "string",
+     "minLength": 2,
+     "maxLength": 10
+    },
+    "guild_id": {
+     "type": "string",
+     "const": "1000000000000000002"
+    }
+   },
+   "required": [
+    "guild_id"
+   ]
+  },
+  "auth_scope": "MANAGE_GUILD",
+  "reach": "Write destinations in this run: account:discord:1575680989060010034, channel:discord:*.",
+  "available": true,
+  "why": ""
+ },
+ {
+  "name": "discord.modify_channel",
+  "modality": "api",
+  "side_effects": "external_write",
+  "description": "Change a channel of the authorized server: name, topic, position, parent category, age restriction, slow mode.",
+  "arg_schema": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "channel_id": {
+     "type": "string",
+     "pattern": "^\\d{5,25}$"
+    },
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "topic": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "maxLength": 1024
+    },
+    "position": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "parent_id": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "pattern": "^\\d{5,25}$"
+    },
+    "nsfw": {
+     "type": "boolean"
+    },
+    "rate_limit_per_user": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 21600
+    },
+    "guild_id": {
+     "type": "string",
+     "const": "1000000000000000002"
+    }
+   },
+   "required": [
+    "channel_id",
+    "guild_id"
+   ]
+  },
+  "auth_scope": "VIEW_CHANNEL+MANAGE_CHANNELS",
+  "reach": "Write destinations in this run: account:discord:1575680989060010034, channel:discord:*.",
+  "available": true,
+  "why": ""
+ },
+ {
+  "name": "discord.delete_channel",
+  "modality": "api",
+  "side_effects": "external_write",
+  "description": "Delete one channel of the authorized server. A deleted channel cannot be restored.",
+  "arg_schema": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "channel_id": {
+     "type": "string",
+     "pattern": "^\\d{5,25}$"
+    },
+    "guild_id": {
+     "type": "string",
+     "const": "1000000000000000002"
+    }
+   },
+   "required": [
+    "channel_id",
+    "guild_id"
+   ]
+  },
+  "auth_scope": "VIEW_CHANNEL+MANAGE_CHANNELS",
+  "reach": "Write destinations in this run: account:discord:1575680989060010034, channel:discord:*.",
+  "available": true,
+  "why": ""
+ },
+ {
+  "name": "discord.set_channel_permissions",
+  "modality": "api",
+  "side_effects": "external_write",
+  "description": "Set what one role, or everyone, is allowed and denied in one channel of the authorized server.",
+  "arg_schema": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "channel_id": {
+     "type": "string",
+     "pattern": "^\\d{5,25}$"
+    },
+    "role_id": {
+     "type": "string",
+     "pattern": "^(everyone|\\d{5,25})$"
+    },
+    "allow": {
+     "type": "array",
+     "maxItems": 52,
+     "items": {
+      "type": "string",
+      "enum": [
+       "ADD_REACTIONS",
+       "ADMINISTRATOR",
+       "ATTACH_FILES",
+       "BAN_MEMBERS",
+       "BYPASS_SLOWMODE",
+       "CHANGE_NICKNAME",
+       "CONNECT",
+       "CREATE_EVENTS",
+       "CREATE_GUILD_EXPRESSIONS",
+       "CREATE_INSTANT_INVITE",
+       "CREATE_PRIVATE_THREADS",
+       "CREATE_PUBLIC_THREADS",
+       "DEAFEN_MEMBERS",
+       "EMBED_LINKS",
+       "KICK_MEMBERS",
+       "MANAGE_CHANNELS",
+       "MANAGE_EVENTS",
+       "MANAGE_GUILD",
+       "MANAGE_GUILD_EXPRESSIONS",
+       "MANAGE_MESSAGES",
+       "MANAGE_NICKNAMES",
+       "MANAGE_ROLES",
+       "MANAGE_THREADS",
+       "MANAGE_WEBHOOKS",
+       "MENTION_EVERYONE",
+       "MODERATE_MEMBERS",
+       "MOVE_MEMBERS",
+       "MUTE_MEMBERS",
+       "PIN_MESSAGES",
+       "PRIORITY_SPEAKER",
+       "READ_MESSAGE_HISTORY",
+       "REQUEST_TO_SPEAK",
+       "SEND_MESSAGES",
+       "SEND_MESSAGES_IN_THREADS",
+       "SEND_POLLS",
+       "SEND_TTS_MESSAGES",
+       "SEND_VOICE_MESSAGES",
+       "SET_VOICE_CHANNEL_STATUS",
+       "SPEAK",
+       "STREAM",
+       "USE_APPLICATION_COMMANDS",
+       "USE_EMBEDDED_ACTIVITIES",
+       "USE_EXTERNAL_APPS",
+       "USE_EXTERNAL_EMOJIS",
+       "USE_EXTERNAL_SOUNDS",
+       "USE_EXTERNAL_STICKERS",
+       "USE_SOUNDBOARD",
+       "USE_VAD",
+       "VIEW_AUDIT_LOG",
+       "VIEW_CHANNEL",
+       "VIEW_CREATOR_MONETIZATION_ANALYTICS",
+       "VIEW_GUILD_INSIGHTS"
+      ]
+     }
+    },
+    "deny": {
+     "type": "array",
+     "maxItems": 52,
+     "items": {
+      "type": "string",
+      "enum": [
+       "ADD_REACTIONS",
+       "ADMINISTRATOR",
+       "ATTACH_FILES",
+       "BAN_MEMBERS",
+       "BYPASS_SLOWMODE",
+       "CHANGE_NICKNAME",
+       "CONNECT",
+       "CREATE_EVENTS",
+       "CREATE_GUILD_EXPRESSIONS",
+       "CREATE_INSTANT_INVITE",
+       "CREATE_PRIVATE_THREADS",
+       "CREATE_PUBLIC_THREADS",
+       "DEAFEN_MEMBERS",
+       "EMBED_LINKS",
+       "KICK_MEMBERS",
+       "MANAGE_CHANNELS",
+       "MANAGE_EVENTS",
+       "MANAGE_GUILD",
+       "MANAGE_GUILD_EXPRESSIONS",
+       "MANAGE_MESSAGES",
+       "MANAGE_NICKNAMES",
+       "MANAGE_ROLES",
+       "MANAGE_THREADS",
+       "MANAGE_WEBHOOKS",
+       "MENTION_EVERYONE",
+       "MODERATE_MEMBERS",
+       "MOVE_MEMBERS",
+       "MUTE_MEMBERS",
+       "PIN_MESSAGES",
+       "PRIORITY_SPEAKER",
+       "READ_MESSAGE_HISTORY",
+       "REQUEST_TO_SPEAK",
+       "SEND_MESSAGES",
+       "SEND_MESSAGES_IN_THREADS",
+       "SEND_POLLS",
+       "SEND_TTS_MESSAGES",
+       "SEND_VOICE_MESSAGES",
+       "SET_VOICE_CHANNEL_STATUS",
+       "SPEAK",
+       "STREAM",
+       "USE_APPLICATION_COMMANDS",
+       "USE_EMBEDDED_ACTIVITIES",
+       "USE_EXTERNAL_APPS",
+       "USE_EXTERNAL_EMOJIS",
+       "USE_EXTERNAL_SOUNDS",
+       "USE_EXTERNAL_STICKERS",
+       "USE_SOUNDBOARD",
+       "USE_VAD",
+       "VIEW_AUDIT_LOG",
+       "VIEW_CHANNEL",
+       "VIEW_CREATOR_MONETIZATION_ANALYTICS",
+       "VIEW_GUILD_INSIGHTS"
+      ]
+     }
+    },
+    "guild_id": {
+     "type": "string",
+     "const": "1000000000000000002"
+    }
+   },
+   "required": [
+    "channel_id",
+    "role_id",
+    "guild_id"
+   ]
+  },
+  "auth_scope": "VIEW_CHANNEL+MANAGE_ROLES",
+  "reach": "Write destinations in this run: account:discord:1575680989060010034, channel:discord:*.",
+  "available": true,
+  "why": ""
+ },
+ {
+  "name": "discord.list_roles",
+  "modality": "api",
+  "side_effects": "external_read",
+  "description": "List the roles of the authorized server with the permissions each holds.",
+  "arg_schema": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "guild_id": {
+     "type": "string",
+     "const": "1000000000000000002"
+    }
+   },
+   "required": [
+    "guild_id"
+   ]
+  },
+  "auth_scope": "discord.read",
+  "reach": "",
+  "available": true,
+  "why": ""
+ },
+ {
+  "name": "discord.create_role",
+  "modality": "api",
+  "side_effects": "external_write",
+  "description": "Create a role in the authorized server. The role is not given to anyone.",
+  "arg_schema": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "permissions": {
+     "type": "array",
+     "maxItems": 52,
+     "items": {
+      "type": "string",
+      "enum": [
+       "ADD_REACTIONS",
+       "ADMINISTRATOR",
+       "ATTACH_FILES",
+       "BAN_MEMBERS",
+       "BYPASS_SLOWMODE",
+       "CHANGE_NICKNAME",
+       "CONNECT",
+       "CREATE_EVENTS",
+       "CREATE_GUILD_EXPRESSIONS",
+       "CREATE_INSTANT_INVITE",
+       "CREATE_PRIVATE_THREADS",
+       "CREATE_PUBLIC_THREADS",
+       "DEAFEN_MEMBERS",
+       "EMBED_LINKS",
+       "KICK_MEMBERS",
+       "MANAGE_CHANNELS",
+       "MANAGE_EVENTS",
+       "MANAGE_GUILD",
+       "MANAGE_GUILD_EXPRESSIONS",
+       "MANAGE_MESSAGES",
+       "MANAGE_NICKNAMES",
+       "MANAGE_ROLES",
+       "MANAGE_THREADS",
+       "MANAGE_WEBHOOKS",
+       "MENTION_EVERYONE",
+       "MODERATE_MEMBERS",
+       "MOVE_MEMBERS",
+       "MUTE_MEMBERS",
+       "PIN_MESSAGES",
+       "PRIORITY_SPEAKER",
+       "READ_MESSAGE_HISTORY",
+       "REQUEST_TO_SPEAK",
+       "SEND_MESSAGES",
+       "SEND_MESSAGES_IN_THREADS",
+       "SEND_POLLS",
+       "SEND_TTS_MESSAGES",
+       "SEND_VOICE_MESSAGES",
+       "SET_VOICE_CHANNEL_STATUS",
+       "SPEAK",
+       "STREAM",
+       "USE_APPLICATION_COMMANDS",
+       "USE_EMBEDDED_ACTIVITIES",
+       "USE_EXTERNAL_APPS",
+       "USE_EXTERNAL_EMOJIS",
+       "USE_EXTERNAL_SOUNDS",
+       "USE_EXTERNAL_STICKERS",
+       "USE_SOUNDBOARD",
+       "USE_VAD",
+       "VIEW_AUDIT_LOG",
+       "VIEW_CHANNEL",
+       "VIEW_CREATOR_MONETIZATION_ANALYTICS",
+       "VIEW_GUILD_INSIGHTS"
+      ]
+     }
+    },
+    "color": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 16777215
+    },
+    "hoist": {
+     "type": "boolean"
+    },
+    "mentionable": {
+     "type": "boolean"
+    },
+    "guild_id": {
+     "type": "string",
+     "const": "1000000000000000002"
+    }
+   },
+   "required": [
+    "name",
+    "guild_id"
+   ]
+  },
+  "auth_scope": "MANAGE_ROLES",
+  "reach": "Write destinations in this run: account:discord:1575680989060010034, channel:discord:*.",
+  "available": true,
+  "why": ""
+ },
+ {
+  "name": "discord.modify_role",
+  "modality": "api",
+  "side_effects": "external_write",
+  "description": "Change the name, permissions, colour or display of a role of the authorized server.",
+  "arg_schema": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 100
+    },
+    "permissions": {
+     "type": "array",
+     "maxItems": 52,
+     "items": {
+      "type": "string",
+      "enum": [
+       "ADD_REACTIONS",
+       "ADMINISTRATOR",
+       "ATTACH_FILES",
+       "BAN_MEMBERS",
+       "BYPASS_SLOWMODE",
+       "CHANGE_NICKNAME",
+       "CONNECT",
+       "CREATE_EVENTS",
+       "CREATE_GUILD_EXPRESSIONS",
+       "CREATE_INSTANT_INVITE",
+       "CREATE_PRIVATE_THREADS",
+       "CREATE_PUBLIC_THREADS",
+       "DEAFEN_MEMBERS",
+       "EMBED_LINKS",
+       "KICK_MEMBERS",
+       "MANAGE_CHANNELS",
+       "MANAGE_EVENTS",
+       "MANAGE_GUILD",
+       "MANAGE_GUILD_EXPRESSIONS",
+       "MANAGE_MESSAGES",
+       "MANAGE_NICKNAMES",
+       "MANAGE_ROLES",
+       "MANAGE_THREADS",
+       "MANAGE_WEBHOOKS",
+       "MENTION_EVERYONE",
+       "MODERATE_MEMBERS",
+       "MOVE_MEMBERS",
+       "MUTE_MEMBERS",
+       "PIN_MESSAGES",
+       "PRIORITY_SPEAKER",
+       "READ_MESSAGE_HISTORY",
+       "REQUEST_TO_SPEAK",
+       "SEND_MESSAGES",
+       "SEND_MESSAGES_IN_THREADS",
+       "SEND_POLLS",
+       "SEND_TTS_MESSAGES",
+       "SEND_VOICE_MESSAGES",
+       "SET_VOICE_CHANNEL_STATUS",
+       "SPEAK",
+       "STREAM",
+       "USE_APPLICATION_COMMANDS",
+       "USE_EMBEDDED_ACTIVITIES",
+       "USE_EXTERNAL_APPS",
+       "USE_EXTERNAL_EMOJIS",
+       "USE_EXTERNAL_SOUNDS",
+       "USE_EXTERNAL_STICKERS",
+       "USE_SOUNDBOARD",
+       "USE_VAD",
+       "VIEW_AUDIT_LOG",
+       "VIEW_CHANNEL",
+       "VIEW_CREATOR_MONETIZATION_ANALYTICS",
+       "VIEW_GUILD_INSIGHTS"
+      ]
+     }
+    },
+    "color": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 16777215
+    },
+    "hoist": {
+     "type": "boolean"
+    },
+    "mentionable": {
+     "type": "boolean"
+    },
+    "role_id": {
+     "type": "string",
+     "pattern": "^\\d{5,25}$"
+    },
+    "guild_id": {
+     "type": "string",
+     "const": "1000000000000000002"
+    }
+   },
+   "required": [
+    "role_id",
+    "guild_id"
+   ]
+  },
+  "auth_scope": "MANAGE_ROLES",
+  "reach": "Write destinations in this run: account:discord:1575680989060010034, channel:discord:*.",
+  "available": true,
+  "why": ""
+ },
+ {
+  "name": "discord.delete_role",
+  "modality": "api",
+  "side_effects": "external_write",
+  "description": "Delete a role of the authorized server.",
+  "arg_schema": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "role_id": {
+     "type": "string",
+     "pattern": "^\\d{5,25}$"
+    },
+    "guild_id": {
+     "type": "string",
+     "const": "1000000000000000002"
+    }
+   },
+   "required": [
+    "role_id",
+    "guild_id"
+   ]
+  },
+  "auth_scope": "MANAGE_ROLES",
+  "reach": "Write destinations in this run: account:discord:1575680989060010034, channel:discord:*.",
+  "available": true,
+  "why": ""
+ },
+ {
+  "name": "discord.delete_message",
+  "modality": "api",
+  "side_effects": "external_write",
+  "description": "Delete one message in a channel of the authorized server.",
+  "arg_schema": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "channel_id": {
+     "type": "string",
+     "pattern": "^\\d{5,25}$"
+    },
+    "message_id": {
+     "type": "string",
+     "pattern": "^\\d{5,25}$"
+    },
+    "guild_id": {
+     "type": "string",
+     "const": "1000000000000000002"
+    }
+   },
+   "required": [
+    "channel_id",
+    "message_id",
+    "guild_id"
+   ]
+  },
+  "auth_scope": "VIEW_CHANNEL+READ_MESSAGE_HISTORY",
+  "reach": "Write destinations in this run: account:discord:1575680989060010034, channel:discord:*.",
+  "available": true,
+  "why": ""
+ },
+ {
+  "name": "discord.pin_message",
+  "modality": "api",
+  "side_effects": "external_write",
+  "description": "Pin a message in its channel.",
+  "arg_schema": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "channel_id": {
+     "type": "string",
+     "pattern": "^\\d{5,25}$"
+    },
+    "message_id": {
+     "type": "string",
+     "pattern": "^\\d{5,25}$"
+    },
+    "guild_id": {
+     "type": "string",
+     "const": "1000000000000000002"
+    }
+   },
+   "required": [
+    "channel_id",
+    "message_id",
+    "guild_id"
+   ]
+  },
+  "auth_scope": "VIEW_CHANNEL+PIN_MESSAGES",
+  "reach": "Write destinations in this run: account:discord:1575680989060010034, channel:discord:*.",
+  "available": true,
+  "why": ""
+ },
+ {
+  "name": "discord.unpin_message",
+  "modality": "api",
+  "side_effects": "external_write",
+  "description": "Remove the pin of a message.",
+  "arg_schema": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "channel_id": {
+     "type": "string",
+     "pattern": "^\\d{5,25}$"
+    },
+    "message_id": {
+     "type": "string",
+     "pattern": "^\\d{5,25}$"
+    },
+    "guild_id": {
+     "type": "string",
+     "const": "1000000000000000002"
+    }
+   },
+   "required": [
+    "channel_id",
+    "message_id",
+    "guild_id"
+   ]
+  },
+  "auth_scope": "VIEW_CHANNEL+PIN_MESSAGES",
+  "reach": "Write destinations in this run: account:discord:1575680989060010034, channel:discord:*.",
+  "available": true,
+  "why": ""
+ },
+ {
+  "name": "discord.delete_invite",
+  "modality": "api",
+  "side_effects": "external_write",
+  "description": "Delete an invite of the authorized server.",
+  "arg_schema": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "code": {
+     "type": "string",
+     "pattern": "^[A-Za-z0-9-]{2,64}$"
+    },
+    "guild_id": {
+     "type": "string",
+     "const": "1000000000000000002"
+    }
+   },
+   "required": [
+    "code",
+    "guild_id"
+   ]
+  },
+  "auth_scope": "MANAGE_CHANNELS",
+  "reach": "Write destinations in this run: account:discord:1575680989060010034, channel:discord:*.",
+  "available": true,
+  "why": ""
+ },
+ {
+  "name": "discord.get_member_events",
+  "modality": "api",
+  "side_effects": "external_read",
+  "description": "Read the membership changes of the authorized server since the previous reading: numbers of people, bots and declared test accounts that joined or left, join times of new people, current counts and the change of each invite's use count.",
+  "arg_schema": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "guild_id": {
+     "type": "string",
+     "const": "1000000000000000002"
+    }
+   },
+   "required": [
+    "guild_id"
+   ]
+  },
+  "auth_scope": "discord.read",
+  "reach": "",
+  "available": true,
+  "why": ""
+ },
+ {
+  "name": "discord.listen_events",
+  "modality": "api",
+  "side_effects": "external_read",
+  "description": "Receive the event stream of the authorized server for a fixed number of seconds and return what happened in that window: members joining, leaving or changing, invites, messages (lengths; text only where the task's data permissions allow it), channels, scheduled events.",
+  "arg_schema": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "seconds": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 60
+    },
+    "max_events": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 500
+    },
+    "guild_id": {
+     "type": "string",
+     "const": "1000000000000000002"
+    }
+   },
+   "required": [
+    "seconds",
+    "guild_id"
+   ]
+  },
+  "auth_scope": "discord.read",
+  "reach": "",
+  "available": true,
+  "why": ""
+ },
+ {
+  "name": "discord.get_audit_summary",
+  "modality": "api",
+  "side_effects": "external_read",
+  "description": "Read how many recent audit-log entries of the authorized server there are per kind of action and when the newest was made.",
+  "arg_schema": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "limit": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 100
+    },
+    "guild_id": {
+     "type": "string",
+     "const": "1000000000000000002"
+    }
+   },
+   "required": [
+    "guild_id"
+   ]
+  },
+  "auth_scope": "VIEW_AUDIT_LOG",
+  "reach": "",
+  "available": true,
+  "why": ""
+ },
+ {
+  "name": "skill.run",
+  "modality": "skill",
+  "side_effects": "external_write",
+  "description": "Run a validated skill from the library with the given arguments. The skill is expanded into its primitive steps; each step is authorized and executed individually, and the skill's postconditions are checked on the resulting state.",
+  "arg_schema": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "skill_id"
+   ],
+   "properties": {
+    "skill_id": {
+     "type": "string",
+     "minLength": 1
+    },
+    "arguments": {
+     "type": "object"
+    }
+   }
+  },
+  "auth_scope": "",
+  "reach": "",
+  "available": true,
+  "why": ""
+ },
+ {
+  "name": "skill.list",
+  "modality": "skill",
+  "side_effects": "none",
+  "description": "List the skills in the library: identifier, description, argument schema, required permission scopes, expected cost, status and reliability estimate.",
+  "arg_schema": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "status": {
+     "type": "string",
+     "enum": [
+      "validated",
+      "stale",
+      "retired"
+     ]
+    }
+   }
+  },
+  "auth_scope": "",
+  "reach": "",
+  "available": true,
+  "why": ""
+ },
+ {
+  "name": "skill.describe",
+  "modality": "skill",
+  "side_effects": "none",
+  "description": "Describe one skill: its steps, arguments, preconditions, postconditions, validation history, reliability, version and provenance.",
+  "arg_schema": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "skill_id"
+   ],
+   "properties": {
+    "skill_id": {
+     "type": "string",
+     "minLength": 1
+    },
+    "version": {
+     "type": "integer",
+     "minimum": 1
+    }
+   }
+  },
+  "auth_scope": "",
+  "reach": "",
+  "available": true,
+  "why": ""
+ },
+ {
+  "name": "skill.induce",
+  "modality": "skill",
+  "side_effects": "external_write",
+  "description": "Abstract a reusable skill from earlier successful executions (given by their action ids), execute it with fresh arguments to validate it, and add it to the library if validation succeeds. With repair_skill_id, replaces a stale skill by a new version.",
+  "arg_schema": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "traces"
+   ],
+   "properties": {
+    "traces": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 8,
+     "items": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+       "type": "string"
+      }
+     },
+     "description": "for each trace, the ids of the executed actions that form it, in order"
+    },
+    "inputs": {
+     "type": "array",
+     "items": {
+      "type": "object"
+     },
+     "description": "for each trace, the named values the actions were built from"
+    },
+    "name": {
+     "type": "string",
+     "maxLength": 80
+    },
+    "description": {
+     "type": "string",
+     "maxLength": 400
+    },
+    "probe": {
+     "type": "object",
+     "required": [
+      "operation"
+     ],
+     "properties": {
+      "operation": {
+       "type": "string"
+      },
+      "arguments": {
+       "type": "object"
+      }
+     }
+    },
+    "validation_arguments": {
+     "type": "array",
+     "items": {
+      "type": "object"
+     },
+     "maxItems": 4
+    },
+    "repair_skill_id": {
+     "type": "string"
+    }
+   }
+  },
+  "auth_scope": "",
+  "reach": "",
+  "available": true,
+  "why": ""
+ },
+ {
+  "name": "skill.discover",
+  "modality": "skill",
+  "side_effects": "external_write",
+  "description": "Find procedures that recurred among the executed actions and are not yet skills, abstract the most frequent one into a skill, validate it by executing it with fresh arguments and register it if validation succeeds; also try shorter validated versions of skills that have run successfully several times.",
+  "arg_schema": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "min_occurrences": {
+     "type": "integer",
+     "minimum": 2,
+     "maximum": 8,
+     "description": "how often a procedure must have recurred among the executed actions"
+    },
+    "refine": {
+     "type": "boolean",
+     "description": "also try shorter versions of skills with enough successful runs"
+    }
+   }
+  },
+  "auth_scope": "",
+  "reach": "",
+  "available": true,
+  "why": ""
+ },
+ {
+  "name": "program",
+  "modality": "internal",
+  "side_effects": "none",
+  "description": "Run the given steps in order, each through the executor of its own modality, stopping at the first step that does not succeed.",
+  "arg_schema": {
+   "type": "object",
+   "properties": {},
+   "additionalProperties": false
+  },
+  "auth_scope": "",
+  "reach": "",
+  "available": true,
+  "why": ""
+ }
+]

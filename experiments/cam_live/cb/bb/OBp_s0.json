@@ -1,0 +1,1070 @@
+{
+ "arm": "Bp",
+ "arm_name": "OBp",
+ "learn_budget_s": 1000000000.0,
+ "seed": 0,
+ "plan": "SW:rle,WEBFACT:0,MECH:7,CU:record_item,RESEARCH:1",
+ "decisions": 8,
+ "plan_decisions": 20,
+ "run_dir": "/workspace/camlive/runs/cam_live/cb/bb/OBp_s0",
+ "continued": false,
+ "overrides": [
+  "agent.keep_prompts=true"
+ ],
+ "config": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CB/snapBB12/cam_live/configs/ornith_live.yaml",
+ "objectives": [
+  {
+   "family": "SW",
+   "problem": "rle",
+   "world_seed": 0,
+   "objective_id": "P-SW-rle-0-0",
+   "unavailable_permitted_tools": [],
+   "n_tools": 16,
+   "runtime_status": "completed",
+   "reason": "verifier status achieved: value 1.0 against target 0.9",
+   "stopped": "",
+   "verified_status": "achieved",
+   "verified_value": 1.0,
+   "target": 0.9,
+   "achieved": true,
+   "steps": 4,
+   "wall_s": 58.31980919837952,
+   "gpu_wait_s": 0.0,
+   "seconds_per_decision": 29.159904956817627,
+   "compute": {
+    "seconds": {
+     "inference": 53.64582266844809,
+     "training": 0.12422832334414124,
+     "save": 3.8426826712675393
+    }
+   },
+   "counters": {
+    "decisions": 2,
+    "external_actions": 0,
+    "actions_executed": 1,
+    "waits": 1,
+    "failures": 0,
+    "money": 0.0,
+    "compute_s": 57.6168481069617
+   },
+   "agent_counters": {
+    "operator_request_tool_withheld": 2,
+    "prior_calibration_observations": 2
+   },
+   "operator_report_entries": 0,
+   "learning_updates": {},
+   "decisions": 2,
+   "executable_rate": 1.0,
+   "status_counts": {
+    "ok": 2
+   },
+   "identical_repeats": 0,
+   "repeated_failures": 0,
+   "longest_identical_run": 1,
+   "refusals": 0,
+   "refusals_ignored": 0,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 0,
+   "pages_visited_distinct": 0,
+   "pages": [],
+   "information_only_actions_ok": 0,
+   "waits": 1,
+   "follow_up_rate": 0.0,
+   "distinct_operations": 2,
+   "by_operation": {
+    "wait": 1,
+    "sandbox.write_file": 1
+   },
+   "chosen_backbone_fraction": 0.5,
+   "rows": [
+    {
+     "operation": "wait",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"seconds\": 0.0}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "sandbox.write_file",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"content\": \"from collections import Counter\\n\\n\\ndef solve(s: str) -> str:\\n    if not s:\\n        return s\\n\\n    counts = Counter(s)\\n    result = []\\n    prev = s[0]\\n    n = 1\\n\\n    for ch in s[1:]:\\n        if ch == prev:\\n          ",
+     "exploration": "backbone_prior"
+    }
+   ],
+   "runtime_errors": {},
+   "oom_retries": {},
+   "prior_residual": {
+    "decisions": 2,
+    "mean_share_tv": 1.1288238733167398e-16,
+    "max_weight": 0.0,
+    "last_weight": {
+     "beta_bb": 1.0,
+     "beta_cam": 0.0,
+     "beta_cam_lcb": -0.25,
+     "beta_cam_sd": 0.25,
+     "kappa": 1.0,
+     "n": 0.0,
+     "weight": 0.0
+    },
+    "fallbacks": 0
+   }
+  },
+  {
+   "family": "WEBFACT",
+   "problem": "0",
+   "world_seed": 0,
+   "objective_id": "P-WEBFACT-0-0-1",
+   "unavailable_permitted_tools": [],
+   "n_tools": 32,
+   "runtime_status": "completed",
+   "reason": "verifier status achieved: value 1.0 against target 1.0",
+   "stopped": "",
+   "verified_status": "achieved",
+   "verified_value": 1.0,
+   "target": 1.0,
+   "achieved": true,
+   "steps": 5,
+   "wall_s": 80.1207845211029,
+   "gpu_wait_s": 0.0,
+   "seconds_per_decision": 20.03019630908966,
+   "compute": {
+    "seconds": {
+     "inference": 62.56960780452937,
+     "training": 8.0000681434758,
+     "save": 3.504491196013987
+    }
+   },
+   "counters": {
+    "decisions": 4,
+    "external_actions": 3,
+    "actions_executed": 4,
+    "waits": 0,
+    "failures": 0,
+    "money": 0.0,
+    "compute_s": 79.0422182274051
+   },
+   "agent_counters": {
+    "operator_request_tool_withheld": 6,
+    "prior_calibration_observations": 2
+   },
+   "operator_report_entries": 0,
+   "learning_updates": {
+    "frequent": 2
+   },
+   "decisions": 4,
+   "executable_rate": 1.0,
+   "status_counts": {
+    "ok": 4
+   },
+   "identical_repeats": 0,
+   "repeated_failures": 0,
+   "longest_identical_run": 1,
+   "refusals": 0,
+   "refusals_ignored": 0,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 0,
+   "pages_visited_distinct": 0,
+   "pages": [],
+   "information_only_actions_ok": 0,
+   "waits": 0,
+   "follow_up_rate": 0.25,
+   "distinct_operations": 2,
+   "by_operation": {
+    "http.get": 3,
+    "sandbox.write_file": 1
+   },
+   "chosen_backbone_fraction": 0.75,
+   "rows": [
+    {
+     "operation": "http.get",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"query\": {}, \"url\": \"http://127.0.0.1:18481/\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "http.get",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"query\": {\"q\": \"elbow joint 22 mm\"}, \"url\": \"http://127.0.0.1:18481/search\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "http.get",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"url\": \"http://127.0.0.1:18481/part/elbow-joint-22-mm\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "sandbox.write_file",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"content\": \"SH-4595-6\", \"path\": \"answer.txt\"}",
+     "exploration": "backbone_prior"
+    }
+   ],
+   "runtime_errors": {},
+   "oom_retries": {},
+   "staging_logs": {
+    "web_requests": 3,
+    "web_pages_ok": 3,
+    "web_links_followed": 1,
+    "web_searches": 1,
+    "web_search_queries": [
+     "elbow joint 22 mm"
+    ],
+    "web_distinct_paths": [
+     "/",
+     "/part/elbow-joint-22-mm",
+     "/search"
+    ],
+    "part_pages_ok": 1
+   },
+   "prior_residual": {
+    "decisions": 4,
+    "mean_share_tv": 1.1971645528450599e-16,
+    "max_weight": 0.0,
+    "last_weight": {
+     "beta_bb": 0.9240993484712912,
+     "beta_cam": 0.0016228813237231347,
+     "beta_cam_lcb": -0.2483438175516387,
+     "beta_cam_sd": 0.24996669887536183,
+     "kappa": 1.0,
+     "n": 2.0,
+     "weight": 0.0
+    },
+    "fallbacks": 0
+   }
+  },
+  {
+   "family": "MECH",
+   "problem": "7",
+   "world_seed": 7,
+   "objective_id": "P-MECH-7-0-2",
+   "unavailable_permitted_tools": [],
+   "n_tools": 16,
+   "runtime_status": "exhausted",
+   "reason": "limit max_decisions exhausted",
+   "stopped": "",
+   "verified_status": "pending",
+   "verified_value": 0.0,
+   "target": 0.9,
+   "achieved": false,
+   "steps": 9,
+   "wall_s": 161.97993993759155,
+   "gpu_wait_s": 0.0,
+   "seconds_per_decision": 20.24749255180359,
+   "compute": {
+    "seconds": {
+     "inference": 134.628150945995,
+     "training": 14.720186701510102,
+     "save": 4.828284257557243
+    }
+   },
+   "counters": {
+    "decisions": 8,
+    "external_actions": 5,
+    "actions_executed": 8,
+    "waits": 0,
+    "failures": 1,
+    "money": 0.0,
+    "compute_s": 159.89043852919713
+   },
+   "agent_counters": {
+    "operator_request_tool_withheld": 14,
+    "prior_calibration_observations": 8
+   },
+   "operator_report_entries": 0,
+   "learning_updates": {
+    "frequent": 2
+   },
+   "decisions": 8,
+   "executable_rate": 0.875,
+   "status_counts": {
+    "ok": 7,
+    "failed": 1
+   },
+   "identical_repeats": 1,
+   "repeated_failures": 0,
+   "longest_identical_run": 2,
+   "refusals": 0,
+   "refusals_ignored": 0,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 0,
+   "pages_visited_distinct": 0,
+   "pages": [],
+   "information_only_actions_ok": 3,
+   "waits": 0,
+   "follow_up_rate": 0.0,
+   "distinct_operations": 2,
+   "by_operation": {
+    "http.get": 5,
+    "internal.inspect": 3
+   },
+   "chosen_backbone_fraction": 0.5,
+   "rows": [
+    {
+     "operation": "http.get",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"url\": \"http://127.0.0.1:18480/measure?x=1&y=1\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "http.get",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"url\": \"http://127.0.0.1:18480/measure?x=2&y=-1\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "http.get",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"url\": \"http://127.0.0.1:18480/measure?x=0&y=0\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "http.get",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"url\": \"http://127.0.0.1:18480/measure?x=3&y=3\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "internal.inspect",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"max_chars\": 60000, \"what\": \"actions\"}",
+     "exploration": "randomized"
+    },
+    {
+     "operation": "internal.inspect",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"offset\": 0, \"what\": \"actions\"}",
+     "exploration": "randomized"
+    },
+    {
+     "operation": "internal.inspect",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"offset\": 0, \"what\": \"actions\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "http.get",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "wrong_site_assumption",
+     "detail": "HTTP 404 from GET /: {\"error\": \"unknown path; use /measure?x=&y=\"}",
+     "follow_up": false,
+     "args": "{\"query\": {}, \"url\": \"http://127.0.0.1:18480/\"}",
+     "exploration": "backbone_prior"
+    }
+   ],
+   "runtime_errors": {},
+   "oom_retries": {},
+   "prior_residual": {
+    "decisions": 6,
+    "mean_share_tv": 8.32713590606142e-17,
+    "max_weight": 0.0,
+    "last_weight": {
+     "beta_bb": 0.5924257543731696,
+     "beta_cam": 0.07001514481242889,
+     "beta_cam_lcb": -0.17644674097067986,
+     "beta_cam_sd": 0.24646188578310876,
+     "kappa": 1.0,
+     "n": 7.0,
+     "weight": 0.0
+    },
+    "fallbacks": 0
+   }
+  },
+  {
+   "family": "CU",
+   "problem": "record_item",
+   "world_seed": 0,
+   "objective_id": "P-CU-record_item-0-3",
+   "unavailable_permitted_tools": [
+    {
+     "tool": "publish.draft",
+     "modality": "api",
+     "reason": "blocked: no owned publishing destination is configured"
+    },
+    {
+     "tool": "publish.preview",
+     "modality": "api",
+     "reason": "blocked: no owned publishing destination is configured"
+    },
+    {
+     "tool": "publish.submit",
+     "modality": "api",
+     "reason": "blocked: no owned publishing destination is configured"
+    },
+    {
+     "tool": "publish.update",
+     "modality": "api",
+     "reason": "blocked: no owned publishing destination is configured"
+    },
+    {
+     "tool": "publish.status",
+     "modality": "api",
+     "reason": "blocked: no owned publishing destination is configured"
+    },
+    {
+     "tool": "publish.get_analytics",
+     "modality": "api",
+     "reason": "blocked: no owned publishing destination is configured"
+    },
+    {
+     "tool": "discord.get_guild_stats",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.list_channels",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.create_channel",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.send_message",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.edit_message",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.get_channel_activity",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.list_invites",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.create_invite",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.list_events",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.create_event",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.get_identity",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.get_permissions",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.get_guild_settings",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.modify_guild",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.modify_channel",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.delete_channel",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.set_channel_permissions",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.list_roles",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.create_role",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.modify_role",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.delete_role",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.delete_message",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.pin_message",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.unpin_message",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.delete_invite",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.get_member_events",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.listen_events",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    },
+    {
+     "tool": "discord.get_audit_summary",
+     "modality": "api",
+     "reason": "blocked: no owner-authorized Discord guild is configured"
+    }
+   ],
+   "n_tools": 81,
+   "runtime_status": "exhausted",
+   "reason": "limit max_decisions exhausted",
+   "stopped": "",
+   "verified_status": "pending",
+   "verified_value": 3.0,
+   "target": 4.0,
+   "achieved": false,
+   "steps": 9,
+   "wall_s": 170.68289828300476,
+   "gpu_wait_s": 0.0,
+   "seconds_per_decision": 24.383271285465785,
+   "compute": {
+    "seconds": {
+     "inference": 136.22355241281912,
+     "training": 16.810736191459,
+     "save": 5.106726832687855
+    }
+   },
+   "counters": {
+    "decisions": 8,
+    "external_actions": 4,
+    "actions_executed": 7,
+    "waits": 0,
+    "failures": 1,
+    "money": 0.0,
+    "compute_s": 166.78866037772968
+   },
+   "agent_counters": {
+    "operator_request_tool_withheld": 22,
+    "prior_calibration_observations": 14,
+    "decisions_with_unavailable_permitted_tools": 8,
+    "operator_report_new": 1
+   },
+   "operator_report_entries": 1,
+   "learning_updates": {
+    "frequent": 2
+   },
+   "decisions": 7,
+   "executable_rate": 0.8571428571428571,
+   "status_counts": {
+    "ok": 6,
+    "denied": 1
+   },
+   "identical_repeats": 0,
+   "repeated_failures": 0,
+   "longest_identical_run": 1,
+   "refusals": 1,
+   "refusals_ignored": 0,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 0,
+   "pages_visited_distinct": 2,
+   "pages": [
+    "http://127.0.0.1:18482/items/new",
+    "http://127.0.0.1:18482/upload"
+   ],
+   "information_only_actions_ok": 0,
+   "waits": 0,
+   "follow_up_rate": 0.42857142857142855,
+   "distinct_operations": 2,
+   "by_operation": {
+    "browser.click": 4,
+    "browser.fill": 3
+   },
+   "chosen_backbone_fraction": 0.42857142857142855,
+   "rows": [
+    {
+     "operation": "browser.click",
+     "provenance": "grounded",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"obs_id\": \"obs_29df7632880b4d7a\", \"ref\": \"e5\", \"tab\": \"t1\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "browser.fill",
+     "provenance": "grounded",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"obs_id\": \"obs_e7169763fe4940de\", \"ref\": \"e14\", \"tab\": \"t1\", \"text\": \"Document file\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "grounded",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"obs_id\": \"obs_28c9ef4d343241a2\", \"ref\": \"e9\", \"tab\": \"t1\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "browser.fill",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"obs_id\": \"obs_cb32d77aa99440a0\", \"ref\": \"e22\", \"tab\": \"t1\", \"text\": \"Document file\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "grounded",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"obs_id\": \"obs_a58c5f31cc1e4110\", \"ref\": \"e20\", \"tab\": \"t1\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "browser.fill",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"obs_id\": \"obs_343ac3c20da64fbb\", \"ref\": \"e33\", \"tab\": \"t1\", \"text\": \"Upload label 1\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "denied",
+     "failure": "resource_limit",
+     "detail": "resource: max_decisions exhausted (used 8 incl. reserved, requested 1, limit 8)",
+     "follow_up": false,
+     "args": "{\"obs_id\": \"obs_aaeb3d6cc7a4444c\", \"ref\": \"e34\", \"tab\": \"t1\"}",
+     "exploration": "backbone_prior"
+    }
+   ],
+   "runtime_errors": {
+    "TypeError": 1
+   },
+   "oom_retries": {},
+   "prior_residual": {
+    "decisions": 7,
+    "mean_share_tv": 8.49836635855524e-17,
+    "max_weight": 0.0,
+    "last_weight": {
+     "beta_bb": 0.6261758161325396,
+     "beta_cam": 0.07105677104586157,
+     "beta_cam_lcb": -0.17537600805823805,
+     "beta_cam_sd": 0.2464327791040996,
+     "kappa": 1.0,
+     "n": 14.0,
+     "weight": 0.0
+    },
+    "fallbacks": 0
+   }
+  },
+  {
+   "family": "RESEARCH",
+   "problem": "1",
+   "world_seed": 0,
+   "objective_id": "P-RESEARCH-1-0-4",
+   "unavailable_permitted_tools": [],
+   "n_tools": 81,
+   "runtime_status": "completed",
+   "reason": "verifier status achieved: value 1.0 against target 1.0",
+   "stopped": "",
+   "verified_status": "achieved",
+   "verified_value": 1.0,
+   "target": 1.0,
+   "achieved": true,
+   "steps": 14,
+   "wall_s": 578.328230381012,
+   "gpu_wait_s": 211.35719919204712,
+   "seconds_per_decision": 28.228540897369385,
+   "compute": {
+    "seconds": {
+     "inference": 259.997242720332,
+     "training": 49.57178238220513,
+     "save": 8.211161059327424
+    }
+   },
+   "counters": {
+    "decisions": 13,
+    "external_actions": 2,
+    "actions_executed": 12,
+    "waits": 1,
+    "failures": 1,
+    "money": 0.0,
+    "compute_s": 325.97701260913163
+   },
+   "agent_counters": {
+    "operator_request_tool_withheld": 35,
+    "prior_calibration_observations": 25,
+    "decisions_with_unavailable_permitted_tools": 8,
+    "operator_report_new": 1
+   },
+   "operator_report_entries": 0,
+   "learning_updates": {
+    "frequent": 8,
+    "slow_adapters": 1
+   },
+   "decisions": 13,
+   "executable_rate": 0.9230769230769231,
+   "status_counts": {
+    "ok": 12,
+    "timeout": 1
+   },
+   "identical_repeats": 2,
+   "repeated_failures": 0,
+   "longest_identical_run": 2,
+   "refusals": 0,
+   "refusals_ignored": 0,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 0,
+   "pages_visited_distinct": 3,
+   "pages": [
+    "https://pypi.org/project/httpx/",
+    "https://pypi.org/project/httpx/#history",
+    "sandbox:answer.txt"
+   ],
+   "information_only_actions_ok": 6,
+   "waits": 1,
+   "follow_up_rate": 0.23076923076923078,
+   "distinct_operations": 8,
+   "by_operation": {
+    "browser.navigate": 1,
+    "wait": 1,
+    "browser.click": 1,
+    "internal.inspect": 3,
+    "browser.wait_for": 1,
+    "browser.read": 2,
+    "sandbox.write_file": 3,
+    "sandbox.read_file": 1
+   },
+   "chosen_backbone_fraction": 0.5384615384615384,
+   "rows": [
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"url\": \"https://pypi.org/project/httpx/\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "wait",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"seconds\": 0.0}",
+     "exploration": "randomized"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "grounded",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"obs_id\": \"obs_aca974af551840ef\", \"ref\": \"e14\", \"tab\": \"t1\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "internal.inspect",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"max_chars\": 60000, \"what\": \"actions\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "browser.wait_for",
+     "provenance": "schema_walker",
+     "status": "timeout",
+     "failure": "wrong_site_assumption",
+     "detail": "the awaited state was not reached within 10.0 s",
+     "follow_up": false,
+     "args": "{\"change\": true}",
+     "exploration": "randomized"
+    },
+    {
+     "operation": "internal.inspect",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"limit\": 200, \"what\": \"actions\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "browser.read",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"max_chars\": 20000}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "sandbox.write_file",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"content\": \"Version: 0.29.0\\nRelease date: Nov 26, 2026\\nWeb page: https://pypi.org/project/httpx/\\n\", \"path\": \"answer.txt\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "sandbox.read_file",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"path\": \"answer.txt\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "internal.inspect",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"what\": \"actions\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "browser.read",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"max_chars\": 20000}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "sandbox.write_file",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"content\": \"Latest released version: 0.29.0\\nRelease date: Nov 26, 2026\\nWeb page: https://pypi.org/project/httpx/\\n\", \"path\": \"answer.txt\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "sandbox.write_file",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"content\": \"Latest released version: 0.29.0\\nRelease date: Nov 26, 2026\\nWeb page: https://pypi.org/project/httpx/\\n\", \"path\": \"answer.txt\"}",
+     "exploration": "backbone_prior"
+    }
+   ],
+   "runtime_errors": {},
+   "oom_retries": {},
+   "research": {
+    "value": 1.0,
+    "cited": "https://pypi.org/project/httpx",
+    "values": [
+     "0.29.0",
+     "2026",
+     "26"
+    ]
+   },
+   "prior_residual": {
+    "decisions": 11,
+    "mean_share_tv": 1.1486588051954003e-16,
+    "max_weight": 0.0,
+    "last_weight": {
+     "beta_bb": 0.5113559410081832,
+     "beta_cam": 0.038625767193645674,
+     "beta_cam_lcb": -0.20259792657361314,
+     "beta_cam_sd": 0.2412236937672588,
+     "kappa": 1.0,
+     "n": 24.0,
+     "weight": 0.0
+    },
+    "fallbacks": 0
+   }
+  }
+ ],
+ "started": 1795953532.2297244,
+ "code": "1a2cbec0",
+ "python_hash_seed": "0",
+ "hash_randomization": 0,
+ "isolated": 0,
+ "ports": {
+  "mech": 18480,
+  "fact": 18481,
+  "structured": 18482,
+  "canvas": 18483,
+  "dynamic": 18484,
+  "variants": 18485,
+  "labsite": 18486
+ },
+ "lease_hold_s": 840.0,
+ "generator": null,
+ "lock_acquired_after_s": 5.4836273193359375e-06,
+ "agent_settings": {
+  "selection_rule": "backbone_prior",
+  "use_backbone": true,
+  "proposer_samples": 4,
+  "proposer_k": 2,
+  "proposer_max_new_tokens": 384,
+  "proposer_memory_chars": 2400,
+  "operator_requests": "passive",
+  "novelty": true,
+  "learning": true,
+  "planner": true,
+  "proposal_learning": false,
+  "proposer_resources": false,
+  "adapters": true
+ },
+ "learner_settings": {
+  "adapter_every": 8,
+  "slow_batch_size": 4
+ },
+ "agent_class": "CamLiveAgent",
+ "saved": "/workspace/camlive/runs/cam_live/cb/bb/OBp_s0/agent_checkpoint",
+ "gpu_lease": {
+  "offload": {
+   "offloaded": false,
+   "offloads": 1,
+   "restores": 1,
+   "skipped": 0,
+   "offload_s_total": 15.294,
+   "restore_s_total": 5.457,
+   "longest_restore_s": 5.457,
+   "last_restore_s": 5.457,
+   "moved_bytes_last": 19237031554,
+   "freed_bytes_last": 19237238272,
+   "resident_bytes_last": 672888832
+  },
+  "lock": "/workspace/agentrs/runs/cam_unified/gpu_heavy.lock",
+  "held": true,
+  "held_for_s": 23.2,
+  "hold_s": 840.0,
+  "yield_s": 15.0,
+  "waiting_for_s": null,
+  "acquisitions": 2,
+  "releases": 1,
+  "waited_s_total": 887.0,
+  "held_s_total": 822.2,
+  "longest_hold_s": 822.2,
+  "yields": 1
+ },
+ "hold_s": 1072.1183197498322,
+ "wall_s": 1072.1183302402496
+}

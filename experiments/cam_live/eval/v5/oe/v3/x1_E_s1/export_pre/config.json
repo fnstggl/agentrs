@@ -1,0 +1,251 @@
+{
+ "arch_signature": {
+  "backbone": {
+   "bridge": {
+    "dim": 128,
+    "layer_ids": [
+     0,
+     7,
+     14,
+     21,
+     28,
+     35
+    ],
+    "tokens": 8
+   },
+   "d_sem": 7680,
+   "dtype": "bfloat16",
+   "hidden": 2560,
+   "lora": {
+    "alpha": 32.0,
+    "layers": "all",
+    "modules": 72,
+    "rank": 32,
+    "targets": [
+     "q_proj",
+     "v_proj"
+    ]
+   },
+   "max_prompt_tokens": 6144,
+   "max_text_tokens": 384,
+   "n_layers": 36,
+   "name": "Qwen/Qwen3-4B",
+   "pretrained": true,
+   "revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+   "tap_layer_ids": [
+    17,
+    26,
+    35
+   ],
+   "vocab": 151936
+  },
+  "backbone_config": {
+   "bridge_tokens": 8,
+   "dtype": "bfloat16",
+   "lora_alpha": 32.0,
+   "lora_layers": "all",
+   "lora_rank": 32,
+   "lora_targets": [
+    "q_proj",
+    "v_proj"
+   ],
+   "max_text_tokens": 384,
+   "name": "Qwen/Qwen3-4B",
+   "revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+   "tap_layers": [
+    0.5,
+    0.75,
+    1.0
+   ],
+   "tiny_d": 64,
+   "tiny_layers": 2,
+   "tiny_vocab": 512
+  },
+  "contract_version": "1.1.0",
+  "core": {
+   "d_ff": 1024,
+   "d_model": 768,
+   "dropout": 0.0,
+   "max_context": 256,
+   "max_values": 4,
+   "n_features": 128,
+   "n_heads": 12,
+   "n_layers": 6,
+   "n_slots": 8
+  },
+  "d_sem": 7680,
+  "encoding_version": 2,
+  "heads": {
+   "credit_cocoa": {
+    "group": "heads",
+    "params": 925696,
+    "type": "HindsightModel"
+   },
+   "credit_rudder": {
+    "group": "heads",
+    "params": 559361,
+    "type": "ReturnDecomposer"
+   },
+   "predict_downstream": {
+    "group": "heads",
+    "params": 84195,
+    "type": "DownstreamValueEstimator"
+   },
+   "predict_evaluator": {
+    "group": "heads",
+    "params": 783192,
+    "type": "GoalEvaluator"
+   },
+   "predict_policy": {
+    "group": "heads",
+    "params": 702339,
+    "type": "CandidatePolicy"
+   },
+   "predict_transition": {
+    "group": "heads",
+    "params": 1977600,
+    "type": "LatentTransition"
+   },
+   "predict_world": {
+    "group": "heads",
+    "params": 1022954,
+    "type": "WorldHeads"
+   },
+   "reward": {
+    "group": "reward",
+    "params": 949121,
+    "type": "IntrinsicReward"
+   }
+  },
+  "max_arguments": 16,
+  "nn": {
+   "bridge_dim": 128,
+   "bridge_heads": 4,
+   "bridge_layers": 6,
+   "embed_batch_tokens": 1024,
+   "embed_grad_batch_tokens": 16384,
+   "fast_change_h": 12.0,
+   "fast_forgetting": 0.999,
+   "fast_noise": 0.5,
+   "fast_noise_mode": "nig",
+   "fast_prior_var": 1.0,
+   "feature_ff": 0,
+   "gate_bias": -2.0,
+   "gen_batch": 16,
+   "max_prompt_tokens": 6144,
+   "sem_rank": 384,
+   "state_every": 2,
+   "trunk_ff": 0,
+   "unit_buckets": 0,
+   "value_buckets": 0,
+   "value_dim": 0
+  },
+  "scale": "50m"
+ },
+ "config": {
+  "backbone": {
+   "bridge_tokens": 8,
+   "dtype": "bfloat16",
+   "embed_cache_items": 200000,
+   "grad_checkpoint": true,
+   "local_files_only": true,
+   "lora_alpha": 32.0,
+   "lora_layers": "all",
+   "lora_rank": 32,
+   "lora_targets": [
+    "q_proj",
+    "v_proj"
+   ],
+   "max_text_tokens": 384,
+   "name": "Qwen/Qwen3-4B",
+   "revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+   "tap_layers": [
+    0.5,
+    0.75,
+    1.0
+   ],
+   "tiny_d": 64,
+   "tiny_layers": 2,
+   "tiny_vocab": 512
+  },
+  "core": {
+   "d_ff": 1024,
+   "d_model": 768,
+   "dropout": 0.0,
+   "max_context": 256,
+   "max_values": 4,
+   "n_features": 128,
+   "n_heads": 12,
+   "n_layers": 6,
+   "n_slots": 8,
+   "scale": "50m",
+   "target_params": 50000000.0
+  },
+  "device": "cuda",
+  "home": "",
+  "optim": {
+   "adapter_every": 8,
+   "batch_size": 16,
+   "clip_adapters": 0.5,
+   "clip_experiential": 1.0,
+   "clip_heads": 1.0,
+   "clip_reward": 0.5,
+   "inner_lr": 0.01,
+   "inner_steps": 2,
+   "lr_adapters": 5e-05,
+   "lr_experiential": 0.0003,
+   "lr_heads": 0.0003,
+   "lr_reward": 0.0001,
+   "meta_min_independent_outcomes": 4,
+   "weight_decay": 0.01
+  },
+  "sections": {
+   "agent": {
+    "durable": false,
+    "experiment_rate": 0.1,
+    "planner_measure_every": 4,
+    "policy_update_batch": 12,
+    "policy_update_every": 3,
+    "proposer_k": 4,
+    "proposer_max_new_tokens": 512,
+    "use_backbone": true
+   },
+   "credit": {
+    "learner": {
+     "adapter_every": 3,
+     "batch_size": 8,
+     "grad_last": 2,
+     "min_independent_outcomes": 2,
+     "slow_batch_size": 3,
+     "warmup_steps": 2
+    }
+   },
+   "nn": {
+    "max_prompt_tokens": 6144
+   },
+   "runtime": {
+    "gpu_hold_s": 840,
+    "gpu_lock": "auto",
+    "gpu_yield_s": 15,
+    "keep_checkpoints": 2
+   },
+   "storage": {
+    "min_free_gb": 20,
+    "warn_free_gb": 50
+   }
+  },
+  "seed": 1
+ },
+ "format": "cam_live.weights_only.v1",
+ "group_hashes": {
+  "buffers": "126ac94f76c70e829a2b08e0b254f10cc3d204de43b00cbd38db1da6d4892032",
+  "experiential": "f039de205ad4366e1b1dba26ac8c89dcbd63969fda9d7bef33111fdc6ab8fb04",
+  "heads": "363b5f8528d4be96ff58df97bbd6590fade367c1bb4f77f0b9ebd9ab1c0899b7",
+  "reward": "6c2bd3c4f3714b09c6de212c80e8b5c752e769b479756b61fc7e6878ee8b3d92",
+  "semantic_adapters": "6070103d1f815628004a40a36ef9db5bfc39b48610b97bd39161fd4a9d83a929"
+ },
+ "model_version": "m0.0",
+ "n_tensors": 500,
+ "reward_version": "rpsi1-s1.0-5631887920ba7796",
+ "weights_sha256": "c9c1aa563c581c943ae87372841ec86775a9651fd7a950c3aa69dba78c837589"
+}

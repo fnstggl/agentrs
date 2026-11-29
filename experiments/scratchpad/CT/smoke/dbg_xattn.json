@@ -1,0 +1,255 @@
+[
+ {
+  "sources": [
+   "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CT/stores/eval_v5_oe_v3_x0_E_s0_agent/experience.sqlite",
+   "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CT/stores/eval_v5_oe_v3_x1_E_s0_agent/experience.sqlite"
+  ],
+  "arm": "ct_xattn",
+  "seed": 0,
+  "real": false,
+  "steps": 2,
+  "batch": 8,
+  "lr": [
+   0.0003,
+   0.0003
+  ],
+  "hcpc_cfg": {
+   "enabled": true,
+   "weight": 0.25,
+   "result": 1.0,
+   "novelty": 1.0,
+   "recall": 1.0,
+   "d_key": 32,
+   "d_proj": 64,
+   "hidden": 64,
+   "dup_cos": 0.95,
+   "recall_min_lag": 4,
+   "recall_anchors": 4,
+   "tau_init": 0.1,
+   "counterfactual": 1.0,
+   "action_readout": true,
+   "seed": 0
+  },
+  "stores": [
+   {
+    "source": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CT/stores/eval_v5_oe_v3_x0_E_s0_agent/experience.sqlite",
+    "n_records": 5,
+    "collapse_initial": {
+     "content": {
+      "pairwise_rel_distance": 0.9495787023093926,
+      "effective_rank": 4.978959101204442
+     },
+     "single_item_belief": {
+      "pairwise_rel_distance": 0.8879516340624739,
+      "effective_rank": 5.000918659347432
+     }
+    },
+    "sensitivity_initial": {
+     "n": 3,
+     "rel_db_median": 0.11095208674669266,
+     "rel_db_mean": 0.10693298031886418,
+     "rel_dz_median": 0.049103930592536926,
+     "rel_db_neighbour_median": 0.14131231606006622
+    },
+    "prequential": {
+     "world_nll": 4.6540270582834875,
+     "novelty_nll": 0.40200079679489137,
+     "result_nll": 2.6243327140808104,
+     "recall_nll": 1.0660370588302612,
+     "novelty_nll_first_time": 0.2943633645772934,
+     "n_first": 4,
+     "novelty_nll_repeat": 0.8325505256652832,
+     "n_repeat": 1,
+     "novelty_spearman_all": -0.8,
+     "novelty_spearman_second_half": null
+    },
+    "rows": [
+     {
+      "i": 0,
+      "seq": 1,
+      "op": "internal.inspect",
+      "world_nll": 2.743474821249644,
+      "repeats_in_window": 0,
+      "novelty_target": 0.6670906022191048,
+      "novelty_pred": 0.5201125741004944,
+      "novelty_sd": 0.36400872468948364,
+      "novelty_nll": -0.010121345520019531,
+      "result_nll": 1.1603026390075684,
+      "recall_nll": null
+     },
+     {
+      "i": 1,
+      "seq": 2,
+      "op": "sandbox.job_status",
+      "world_nll": 17.765836461385092,
+      "repeats_in_window": 0,
+      "novelty_target": 0.4817313998937607,
+      "novelty_pred": 0.5188616514205933,
+      "novelty_sd": 0.36133697628974915,
+      "novelty_nll": -0.0937262773513794,
+      "result_nll": 3.211648464202881,
+      "recall_nll": 1.9333877563476562
+     },
+     {
+      "i": 2,
+      "seq": 3,
+      "op": "program",
+      "world_nll": 0.7770403325557709,
+      "repeats_in_window": 0,
+      "novelty_target": 0.22525924444198608,
+      "novelty_pred": 0.5357006192207336,
+      "novelty_sd": 0.360105961561203,
+      "novelty_nll": 0.2691754698753357,
+      "result_nll": 3.8883912563323975,
+      "recall_nll": 1.6578518152236938
+     },
+     {
+      "i": 3,
+      "seq": 4,
+      "op": "program",
+      "world_nll": 0.7898547947406769,
+      "repeats_in_window": 1,
+      "novelty_target": 0.04059380292892456,
+      "novelty_pred": 0.5315527319908142,
+      "novelty_sd": 0.35780757665634155,
+      "novelty_nll": 0.8325505256652832,
+      "result_nll": 3.437316417694092,
+      "recall_nll": 0.6729086637496948
+     },
+     {
+      "i": 4,
+      "seq": 5,
+      "op": "internal.inspect",
+      "world_nll": 1.193928881486257,
+      "repeats_in_window": 0,
+      "novelty_target": 0.002016127109527588,
+      "novelty_pred": 0.5368767976760864,
+      "novelty_sd": 0.35674476623535156,
+      "novelty_nll": 1.0121256113052368,
+      "result_nll": 1.4240047931671143,
+      "recall_nll": 0.0
+     }
+    ]
+   },
+   {
+    "source": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CT/stores/eval_v5_oe_v3_x1_E_s0_agent/experience.sqlite",
+    "n_records": 5,
+    "collapse_initial": {
+     "content": {
+      "pairwise_rel_distance": 0.8989659614916851,
+      "effective_rank": 4.695167432446498
+     },
+     "single_item_belief": {
+      "pairwise_rel_distance": 0.8156777248889535,
+      "effective_rank": 4.765137258366945
+     }
+    },
+    "sensitivity_initial": {
+     "n": 3,
+     "rel_db_median": 0.06724868714809418,
+     "rel_db_mean": 0.0887715294957161,
+     "rel_dz_median": 0.04217621684074402,
+     "rel_db_neighbour_median": 0.07726183533668518
+    },
+    "heldout": {
+     "full": {
+      "novelty_nll": 0.3867253541946411,
+      "result_nll": 1.9516300439834595,
+      "recall_nll": 0.5901525467634201,
+      "world_nll": 4.213653541405996,
+      "imp_content_nll": 46.7411605459378,
+      "per_record_novelty_nll": [
+       -0.060858070850372314,
+       0.4235643148422241,
+       0.9298893213272095,
+       0.16909641027450562,
+       0.47193479537963867
+      ],
+      "per_record_result_nll": [
+       0.6763795614242554,
+       2.329695224761963,
+       1.65092134475708,
+       2.347943067550659,
+       2.75321102142334
+      ],
+      "novelty_pred": [
+       0.5447142124176025,
+       0.5339778661727905,
+       0.5292193293571472,
+       0.5004826188087463,
+       0.49480509757995605
+      ],
+      "novelty_target": [
+       0.6670906022191048,
+       0.16487890481948853,
+       0.01737213134765625,
+       0.23152363300323486,
+       0.10960930585861206
+      ],
+      "ops": [
+       "internal.inspect",
+       "internal.inspect",
+       "internal.inspect",
+       "sandbox.job_status",
+       "internal.note"
+      ]
+     },
+     "cut3": {
+      "novelty_nll": 0.381181538105011,
+      "result_nll": 1.9700686454772949,
+      "recall_nll": 0.6286596655845642,
+      "world_nll": 4.220109406312306,
+      "imp_content_nll": 46.62859353155545,
+      "per_record_novelty_nll": [
+       -0.060858070850372314,
+       0.4175441265106201,
+       0.9092999696731567,
+       0.15337836742401123,
+       0.48654329776763916
+      ],
+      "per_record_result_nll": [
+       0.6763794422149658,
+       2.311321496963501,
+       1.7142395973205566,
+       2.3380794525146484,
+       2.8103232383728027
+      ],
+      "novelty_pred": [
+       0.5447142124176025,
+       0.5319065451622009,
+       0.5242713093757629,
+       0.4932408332824707,
+       0.49960392713546753
+      ],
+      "novelty_target": [
+       0.6670906022191048,
+       0.16487890481948853,
+       0.01737213134765625,
+       0.23152363300323486,
+       0.10960930585861206
+      ],
+      "ops": [
+       "internal.inspect",
+       "internal.inspect",
+       "internal.inspect",
+       "sandbox.job_status",
+       "internal.note"
+      ]
+     },
+     "novelty_cut3_minus_full": {
+      "mean": -0.005543816089630127,
+      "frac_positive": 0.2,
+      "n": 5
+     },
+     "novelty_spearman_full": 0.5
+    }
+   }
+  ],
+  "share_mean": {
+   "world_model": 0.41287051392184415,
+   "content": 0.008221629821809488,
+   "history_cpc": 0.5789078562563463
+  },
+  "seconds": 4.230679988861084
+ }
+]

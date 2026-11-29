@@ -1,0 +1,220 @@
+{
+ "activity": {
+  "detail": "verifier status failed: value 3.0 against target 4.0",
+  "phase": "finished",
+  "since": 1795940702.9152336
+ },
+ "actor_id": "",
+ "approvals": {},
+ "awaiting_operator": true,
+ "checkpoints": [
+  {
+   "cycle": 7,
+   "generation": 2,
+   "id": "ckpt_00000002",
+   "path": "/workspace/camlive/runs/cam_live/cb/bb/ORN_s0/obj01/checkpoints/ckpt_00000002",
+   "ts": 1795940702.4054494
+  }
+ ],
+ "committed": {
+  "ckpt": {
+   "cycle": 7,
+   "generation": 2,
+   "id": "ckpt_00000002",
+   "path": "/workspace/camlive/runs/cam_live/cb/bb/ORN_s0/obj01/checkpoints/ckpt_00000002",
+   "ts": 1795940702.4054494
+  },
+  "counters": {
+   "actions_executed": 4,
+   "compute_s": 87.76263874350116,
+   "decisions": 5,
+   "external_actions": 2,
+   "failures": 1,
+   "money": 0.0,
+   "waits": 0
+  },
+  "generation": 2,
+  "seq": 67,
+  "ts": 1795940702.9073985
+ },
+ "control_applied": 0,
+ "control_results": {},
+ "counters": {
+  "actions_executed": 4,
+  "compute_s": 87.76263874350116,
+  "decisions": 5,
+  "external_actions": 2,
+  "failures": 1,
+  "money": 0.0,
+  "waits": 0
+ },
+ "cycles": 7,
+ "errors": [],
+ "exports": [],
+ "gpu": {
+  "acquisitions": 2,
+  "held": true,
+  "held_for_s": 0.4,
+  "held_s_total": 270.1,
+  "hold_s": 840.0,
+  "lock": "/workspace/agentrs/runs/cam_unified/gpu_heavy.lock",
+  "longest_hold_s": 270.1,
+  "releases": 1,
+  "waited_s_total": 996.1,
+  "waiting_for_s": null,
+  "yield_s": 15.0,
+  "yields": 0
+ },
+ "iterations": 7,
+ "last_verified": {
+  "at": 1795940702.328347,
+  "outcome": {
+   "evaluated_at": 1795940702.3283644,
+   "evidence_refs": [
+    "source:staging-sites",
+    "verifier-log:7"
+   ],
+   "excluded": {},
+   "notes": "staging.items.count = 3 read from staging-sites.",
+   "objective_id": "P-CU-record_item-0-1",
+   "origin": "operator",
+   "secondary": [
+    {
+     "exposure": 1.0,
+     "kind": "real",
+     "name": "secondary.time_elapsed_s",
+     "unit": "s",
+     "value": 7551.814397096634
+    }
+   ],
+   "signature": "e952928864f7e0326142f0706820b19a2af34d4d6c4d0f59a4e6ee4ffee9b03b",
+   "status": "failed",
+   "target": 4.0,
+   "uncertainty": 0.0,
+   "value": 3.0
+  },
+  "rid": "ev-0000000064"
+ },
+ "lifetime": {
+  "actions_executed": 4,
+  "decisions": 5,
+  "objectives": [
+   {
+    "at": 1795940702.9380789,
+    "decisions": 5,
+    "objective_id": "P-CU-record_item-0-1",
+    "pending_outcomes_carried": 0,
+    "reason": "verifier status failed: value 3.0 against target 4.0",
+    "status": "failed",
+    "verified": 3.0
+   }
+  ]
+ },
+ "limits": {
+  "compute_s": {
+   "limit": 0.0,
+   "used": 87.76263874350116
+  },
+  "duration_s": {
+   "limit": 7200.0,
+   "used": 7553.472783565521
+  },
+  "max_decisions": {
+   "limit": 8.0,
+   "used": 5.0
+  },
+  "max_external_actions": {
+   "limit": 81.0,
+   "used": 2.0
+  },
+  "money": {
+   "limit": 1.0,
+   "used": 0.0
+  }
+ },
+ "live": {
+  "generation": 2,
+  "pending": {
+   "items": []
+  }
+ },
+ "next_tasks": [],
+ "obstacles_open": 0,
+ "paused_at": 0.0,
+ "paused_total_s": 0.0,
+ "pid": 3327942,
+ "refused_verified": 0,
+ "run_id": "obj01",
+ "sealed": "v1:tP2fliWTdTfZjUwJNWDY5bL8IHj8VQDKfLVxzXFT/XxKxHOcIZOEgzf2Xs5I/cydmth6jXfFDD1WIB9oMHEdclusJ7GkWEzxLWQGHamdBFjg1EXv8JXyW834MeMkjaJY1DGLRzeqsi4xXl7RQUoTA43S1Wt0aiaoRX9y9P79PJFIjMLUlPVAooKPJALeCZiv5kAnDkNlGc95eYQLPy7jA9WXLf8xKvWmOnoKSSrWLr9d3rbXgFfVOsCoGXapTnNqTVL/SNj2WBKBGFD7kjiKXUOTWC4utgxbWN12HcU8inNy+uiux5XmeBzGVHEuSljdIjx47P1JU2Nq5RtkS8JwEdN947FYacQlbVa/EGOy2nRwdkIPbgcn0T2WBkSkZl6Lar8XufFA8pRdSckrtkq50zu0V/dEcpPgz5uma4St57IWqXMkIRJiR1hi4BeUxYDzp7TaUIQdtQjkfrG7tB6Eh8QR+g8JrmHxcR98ZVrE//0tLL5pm4yEirbhdNvqPLhnB7H+IyYxbG3D+A8cyIkjhXKnRfJyFLbxXuua9v6XaPCqsGMMi9dTDwgw9T6mpND7DGHwKscIE2VAwEqZqwMAkVwXArVslxG3vIwKo17dpZX5v3mXRCRRNnE0N/jf9D2CYNHgm4MpuJC87p0oa2owyOAepb9VFvCF95xGsPCZOIePRjvOy9j+RRXQctMcuiNZp8jebrI++rkbkHCdbX1xL4M47yRMyFLpPjSkUd7TsADT6WfFL0VnMoiN8iDX/R7B9az8Bt5MJiCgXMUrpm6ZKspPnQcke5f4G54Dgzb0CVbSVqzR0kiJT+ekBuK8RQw+1EnQPhoYcr3Xkj5gcGLxzxrQh9g8oKfpTrIZnmoQHL70Hx4Y2sHHufBZ6rFVyQHPTtp/HzV6lC8kCMqa7AoLadrfXjZ7+gXsYtbB+SfnhkoKtAejrSz0LzOXAUlO+OdNq2vh9G4AAVXQ0PRV8rTvBcxH5yea3Ml6SFfRbdddxQumN4mjPo96WszoHzJs+xMg74MIb5P1g3Q0DfH8gygt/AnUaV7+P3x00ocMYCUmp+B5Bn476bc5Hl6xjerLEoow81/x3ZiEwgkUyZU7OJ2L8RWpp7jr/+ilhK4+gZUUWfj/FUU2iE7rGUMQz4NZDsVuLi2dJHBu/DkLzS9vmhY5BTvydeEcTHC8jbM/91Zi3AMXYbQQogS7ZRzHmkjMCcLtV/9VDzLlZUV9D4f6lh9GKzf3zZRLyd83yHRr7aVLXmu50k0376K1M0dzdLCKKp9BEzIZXyYNv2HH8DY10j8nAz2zL+Z9hFmE/22thgh7vs59547LCUC7hTAQwz07E3ZALvwpG7Oh2rSo6VQQQkJMRur+Xi8EE9jCA/GQ2/eDjyKCjPy+Gy1TnvOH3OhSairmoM0dFee6thrOzBeXC3UAxaT00wMpqXGT0FlGN5dACC4AF/j1Pz2kgnMd6FjxuizDsyTK75vcK0fRNkn6tjIR+evAqruJB5mISBkptJPkx8a0u8ZeegYnVgW3IBhdw9u7NgVAXrxKDPO4Ocj12AyCzFMD/5OGZ86ZICK5VrzsABpP1gg61rwv6WPZ4KLx2TwF9SupUVCM+0SydvOf8KPjFrn5KDCeVfUAmuhdd7HaT3m0wLWHd6SP4ycJKq00Ze+iqs3PhbIaEfArmEeqKUuJuQvQB8LmDUqFWQu8nJOFKb72FV9TGd9ps/+GTBxB1Ty5P2cpGNeGtd51B/N0eEfXZZqiiP8P8of/sjt606Fkr99W4MWN7mqerAz+Cs7pK21TxBM3UT/A3wiP4vOCENgwXptijEL1pzK7TiRMQAQCjaw8LunOAj32OCQIYTCotVwsHGlKpNnJ/SziTTlT1ePi1visBpiTF1HR/6qAg6urBXEu6F3epNVa6JnStlhYjbdKrAYPDSPXwkegh+x+KlbNu0YZamj370L93HRW0oETcmK32bUBXbQTrJs=",
+ "settling": null,
+ "started_at": 1795933149.5288236,
+ "status": "failed",
+ "status_reason": "verifier status failed: value 3.0 against target 4.0",
+ "storage_guard": {
+  "min_free_gb": 20.0,
+  "warn_free_gb": 50.0
+ },
+ "task": {
+  "data_permissions": {
+   "aggregate_metrics": true
+  },
+  "family": "staging/record-item",
+  "interfaces": [
+   "structured_browser",
+   "api",
+   "internal",
+   "skill"
+  ],
+  "limits": {
+   "compute_s": 0.0,
+   "duration_s": 7200.0,
+   "max_decisions": 8,
+   "max_external_actions": 81,
+   "money": 1.0
+  },
+  "measurement": {},
+  "mode": "staging",
+  "objective": "Increase the number of items recorded by the records application to 4.",
+  "objective_id": "P-CU-record_item-0-1",
+  "origin": "operator",
+  "resources": {
+   "owned": [
+    "127.0.0.1:18482",
+    "127.0.0.1:18483",
+    "127.0.0.1:18484",
+    "127.0.0.1:18485",
+    "127.0.0.1:18486",
+    "http://127.0.0.1:18482/"
+   ],
+   "preauthorized": [
+    "127.0.0.1:18482",
+    "127.0.0.1:18483",
+    "127.0.0.1:18484",
+    "127.0.0.1:18485",
+    "127.0.0.1:18486"
+   ],
+   "read": [
+    "127.0.0.1:18482",
+    "127.0.0.1:18483",
+    "127.0.0.1:18484",
+    "127.0.0.1:18485",
+    "127.0.0.1:18486"
+   ]
+  },
+  "secondary_metrics": [],
+  "stop_conditions": [],
+  "success": {
+   "metric": "staging.items.count",
+   "target": 4
+  }
+ },
+ "task_sha256": "a22204fab8f15623439717032652055f18ae8654c7df220e1cb008285be18a8a",
+ "updated_at": 1795940703.0016003,
+ "version": 2,
+ "waiting": null,
+ "wake": {
+  "at": 1795940349.5288236,
+  "reason": "deadline",
+  "since": 1795933238.3147655
+ }
+}

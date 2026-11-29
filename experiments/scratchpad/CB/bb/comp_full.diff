@@ -1,0 +1,64 @@
+diff --git a/cam_live/src/cam_live/eval/competence.py b/cam_live/src/cam_live/eval/competence.py
+index 5ca6221e..c47071ec 100644
+--- a/cam_live/src/cam_live/eval/competence.py
++++ b/cam_live/src/cam_live/eval/competence.py
+@@ -46,7 +46,14 @@ import threading
+ import time
+ from typing import Any, Dict, List, Optional, Sequence, Tuple
+ 
+-ARMS = ("A", "B", "Bp")
++ARMS = ("A", "B", "Bp", "C", "D")
++#: LL / LA (amendment 2026-11-29c section 7): the arms over the CB loop (Bp = the existing globally gated CAM, that
++#: amendment's arm B). C: the locally calibrated residual with persistent neural learning (predict.trust); D: C with
++#: controlled uncertainty-driven exploration. Arm E (transfer through weights alone) is any arm with
++#: ``--init-from CKPT --init-mode weights``, compared with the same arm fresh (``eval.arms``). Applied before ``--set``.
++ARM_SETS: Dict[str, Dict[str, Any]] = {
++    "C": {"agent.selection_rule": "calibrated_residual"},
++    "D": {"agent.selection_rule": "calibrated_residual", "la.experiments": True, "la.exp_rate": 0.1}}
+ #: the CB loop's settings (arm Bp); everything else is the configuration's default
+ BP_AGENT = {"selection_rule": "backbone_prior", "proposer_memory_chars": 2400, "operator_requests": "passive",
+             "novelty": True}
+@@ -187,12 +194,12 @@ def arm_config(arm: str, seed: int, *, real: bool = True, sets: Sequence[str] =
+         cfg.backbone.tiny_vocab = 4096
+     cfg.seed = int(seed)
+     a = dict(cfg.sections.get("agent", {}))
+-    a.update({"A": A_AGENT, "B": B_AGENT, "Bp": BP_AGENT}[arm])
++    a.update({"A": A_AGENT, "B": B_AGENT, "Bp": BP_AGENT, "C": BP_AGENT, "D": BP_AGENT}[arm])
+     a.update(durable=False, id_salt=f"competence-{seed}")
+     if not real:
+         a["proposer_max_new_tokens"] = 48
+     cfg.sections["agent"] = a
+-    apply_overrides(cfg, sets)
++    apply_overrides(cfg, [f"{k}={json.dumps(v)}" for k, v in ARM_SETS.get(arm, {}).items()] + list(sets))
+     return cfg
+ 
+ 
+@@ -1090,6 +1097,9 @@ def cmd_run(a: argparse.Namespace) -> int:
+                            "code": os.environ.get("CAM_LIVE_EVAL_COMMIT", ""),
+                            # BB / G4L-6: what a paired comparison needs identical across arms
+                            "python_hash_seed": os.environ.get("PYTHONHASHSEED", ""),
++                           # what the interpreter actually does: under python -I (the reviewed-remote-code runs) the
++                           # environment's PYTHONHASHSEED is ignored and string hashing stays randomized
++                           "hash_randomization": int(sys.flags.hash_randomization), "isolated": int(sys.flags.isolated),
+                            "ports": fixed_ports(a.port_base), "lease_hold_s": a.lease_hold_s,
+                            "generator": generator}
+     if a.resume and os.path.exists(a.out):                # a later hold of the same run: objectives are appended
+@@ -1121,6 +1131,8 @@ def cmd_run(a: argparse.Namespace) -> int:
+             agent.load(ck)
+             res.setdefault("restored_from", []).append(ck)
+             res["restore_report"] = getattr(agent, "restore_report", None)
++        elif getattr(a, "init_from", ""):                # LL: arm E - acquired neural weights only (or a lifetime)
++            res["init_from"] = agent.init_from(a.init_from, a.init_mode)
+         res["agent_settings"] = {k: getattr(agent.settings, k) for k in (
+             "selection_rule", "use_backbone", "proposer_samples", "proposer_k", "proposer_max_new_tokens",
+             "proposer_memory_chars", "operator_requests", "novelty", "learning", "planner", "proposal_learning",
+@@ -1397,6 +1409,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
+     s.add_argument("--lease-hold-s", dest="lease_hold_s", type=float, default=0.0,
+                    help="> 0: the runtime's GPU lease (held at most this long, released at a decision boundary)")
+     s.add_argument("--paired", action="store_true", help="refuse to run without a fixed PYTHONHASHSEED")
++    s.add_argument("--init-from", dest="init_from", default="",
++                   help="LL: start the agent from a checkpoint / weights-only export (arm E: --init-mode weights)")
++    s.add_argument("--init-mode", dest="init_mode", choices=("weights", "lifetime"), default="weights")
+     s.add_argument("--generator", default="", help="arm A: REPO@REVISION of another frozen model (eval.frozen)")
+     s.add_argument("--gen-format", dest="gen_format", choices=("native", "cam"), default="native")
+     s.add_argument("--gen-think", dest="gen_think", type=int, default=0, help="reasoning token budget (0 = off)")

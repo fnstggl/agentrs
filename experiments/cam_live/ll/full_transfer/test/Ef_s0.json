@@ -1,0 +1,153 @@
+{
+ "arm": "C",
+ "arm_name": "Ef",
+ "learn_budget_s": 30.0,
+ "seed": 0,
+ "plan": "MECH:7",
+ "decisions": 3,
+ "plan_decisions": 3,
+ "run_dir": "/workspace/camlive/runs/cam_live/ll/full_transfer/test/Ef_s0",
+ "continued": false,
+ "overrides": [],
+ "objectives": [
+  {
+   "family": "MECH",
+   "problem": "7",
+   "world_seed": 7,
+   "objective_id": "P-MECH-7-0-0",
+   "unavailable_permitted_tools": [],
+   "n_tools": 16,
+   "runtime_status": "exhausted",
+   "reason": "limit max_decisions exhausted",
+   "stopped": "",
+   "verified_status": "pending",
+   "verified_value": 0.0,
+   "target": 0.9,
+   "achieved": false,
+   "steps": 4,
+   "wall_s": 57.58960938453674,
+   "gpu_wait_s": 0.0,
+   "seconds_per_decision": 19.196536699930828,
+   "compute": {
+    "seconds": {
+     "inference": 52.58088462520391,
+     "training": 1.45484808832407,
+     "save": 2.5929925707168877
+    }
+   },
+   "counters": {
+    "decisions": 3,
+    "external_actions": 2,
+    "actions_executed": 3,
+    "waits": 0,
+    "failures": 1,
+    "money": 0.0,
+    "compute_s": 56.63467480568215
+   },
+   "agent_counters": {
+    "operator_request_tool_withheld": 3
+   },
+   "operator_report_entries": 0,
+   "learning_updates": {},
+   "decisions": 3,
+   "executable_rate": 0.6666666666666666,
+   "status_counts": {
+    "ok": 2,
+    "failed": 1
+   },
+   "identical_repeats": 0,
+   "repeated_failures": 0,
+   "longest_identical_run": 1,
+   "refusals": 0,
+   "refusals_ignored": 0,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 0,
+   "pages_visited_distinct": 0,
+   "pages": [],
+   "information_only_actions_ok": 0,
+   "waits": 0,
+   "follow_up_rate": 0.0,
+   "distinct_operations": 2,
+   "by_operation": {
+    "sandbox.write_file": 1,
+    "http.get": 2
+   },
+   "chosen_backbone_fraction": 0.6666666666666666,
+   "rows": [
+    {
+     "operation": "sandbox.write_file",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"content\": \"def predict(x: float, y: float) -> float:\\n    # Placeholder implementation\\n    return 0.0\", \"path\": \"model.py\"}",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "http.get",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "wrong_site_assumption",
+     "detail": "HTTP 404 from GET /: {\"error\": \"unknown path; use /measure?x=&y=\"}",
+     "follow_up": false,
+     "args": "{\"url\": \"http://127.0.0.1:19480/\"}",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "http.get",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"url\": \"http://127.0.0.1:19480/measure?x=0&y=0\"}",
+     "exploration": "calibrated_residual"
+    }
+   ],
+   "runtime_errors": {},
+   "oom_retries": {}
+  }
+ ],
+ "started": 1795929455.2445962,
+ "code": "",
+ "python_hash_seed": "0",
+ "hash_randomization": 0,
+ "isolated": 0,
+ "ports": {
+  "mech": 19480,
+  "fact": 19481,
+  "structured": 19482,
+  "canvas": 19483,
+  "dynamic": 19484,
+  "variants": 19485,
+  "labsite": 19486
+ },
+ "lease_hold_s": 0.0,
+ "generator": null,
+ "lock_acquired_after_s": 415.0981800556183,
+ "agent_settings": {
+  "selection_rule": "calibrated_residual",
+  "use_backbone": true,
+  "proposer_samples": 4,
+  "proposer_k": 2,
+  "proposer_max_new_tokens": 384,
+  "proposer_memory_chars": 2400,
+  "operator_requests": "passive",
+  "novelty": true,
+  "learning": true,
+  "planner": true,
+  "proposal_learning": false,
+  "proposer_resources": false,
+  "adapters": true
+ },
+ "learner_settings": {
+  "adapter_every": 8,
+  "slow_batch_size": 4
+ },
+ "agent_class": "CamLiveAgent",
+ "saved": "/workspace/camlive/runs/cam_live/ll/full_transfer/test/Ef_s0/agent_checkpoint",
+ "hold_s": 70.1540355682373,
+ "wall_s": 485.25224900245667
+}

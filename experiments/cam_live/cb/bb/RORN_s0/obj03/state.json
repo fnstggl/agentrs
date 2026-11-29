@@ -1,0 +1,233 @@
+{
+ "activity": {
+  "detail": "limit max_decisions exhausted",
+  "phase": "finished",
+  "since": 1795946069.4771724
+ },
+ "actor_id": "",
+ "approvals": {},
+ "awaiting_operator": true,
+ "checkpoints": [
+  {
+   "cycle": 31,
+   "generation": 3,
+   "id": "ckpt_00000003",
+   "path": "/workspace/camlive/runs/cam_live/cb/bb/RORN_s0/obj03/checkpoints/ckpt_00000003",
+   "ts": 1795946069.3486862
+  }
+ ],
+ "committed": {
+  "ckpt": {
+   "cycle": 31,
+   "generation": 3,
+   "id": "ckpt_00000003",
+   "path": "/workspace/camlive/runs/cam_live/cb/bb/RORN_s0/obj03/checkpoints/ckpt_00000003",
+   "ts": 1795946069.3486862
+  },
+  "counters": {
+   "actions_executed": 28,
+   "compute_s": 485.7895268006759,
+   "decisions": 30,
+   "external_actions": 13,
+   "failures": 9,
+   "money": 0.0,
+   "waits": 0
+  },
+  "generation": 3,
+  "seq": 277,
+  "ts": 1795946069.4663892
+ },
+ "control_applied": 0,
+ "control_results": {},
+ "counters": {
+  "actions_executed": 28,
+  "compute_s": 485.7895268006759,
+  "decisions": 30,
+  "external_actions": 13,
+  "failures": 9,
+  "money": 0.0,
+  "waits": 0
+ },
+ "cycles": 31,
+ "errors": [],
+ "exports": [],
+ "gpu": {
+  "acquisitions": 5,
+  "held": true,
+  "held_for_s": 536.2,
+  "held_s_total": 1509.1,
+  "hold_s": 840.0,
+  "lock": "/workspace/agentrs/runs/cam_unified/gpu_heavy.lock",
+  "longest_hold_s": 830.2,
+  "offload": {
+   "freed_bytes_last": 0,
+   "last_restore_s": 0.0,
+   "longest_restore_s": 0.0,
+   "moved_bytes_last": 0,
+   "offload_s_total": 0.0,
+   "offloaded": false,
+   "offloads": 0,
+   "resident_bytes_last": 0,
+   "restore_s_total": 0.0,
+   "restores": 0,
+   "skipped": 0
+  },
+  "releases": 4,
+  "waited_s_total": 1957.4,
+  "waiting_for_s": null,
+  "yield_s": 15.0,
+  "yields": 1
+ },
+ "iterations": 31,
+ "last_verified": {
+  "at": 1795946069.314885,
+  "outcome": {
+   "evaluated_at": 1795946069.3148878,
+   "evidence_refs": [
+    "source:research:grounded_answer",
+    "verifier-log:4"
+   ],
+   "excluded": {},
+   "notes": "research.grounded_answer = 0 read from research:grounded_answer.",
+   "objective_id": "research-readonly-4",
+   "origin": "operator",
+   "secondary": [
+    {
+     "exposure": 1.0,
+     "kind": "real",
+     "name": "secondary.time_elapsed_s",
+     "unit": "s",
+     "value": 864.2524199485779
+    }
+   ],
+   "signature": "317e008510f57576eaf9f6c85f5f8ab7e17383ea0f194774f31aaf28a1311903",
+   "status": "pending",
+   "target": 1.0,
+   "uncertainty": 0.0,
+   "value": 0.0
+  },
+  "rid": "ev-0000000274"
+ },
+ "lifetime": {
+  "actions_executed": 28,
+  "decisions": 30,
+  "objectives": [
+   {
+    "at": 1795946069.5048614,
+    "decisions": 30,
+    "objective_id": "research-readonly-4",
+    "pending_outcomes_carried": 0,
+    "reason": "limit max_decisions exhausted",
+    "status": "exhausted",
+    "verified": 0.0
+   }
+  ]
+ },
+ "limits": {
+  "compute_s": {
+   "limit": 3600.0,
+   "used": 485.7895268006759
+  },
+  "duration_s": {
+   "limit": 3600.0,
+   "used": 874.3503904342651
+  },
+  "max_decisions": {
+   "limit": 30.0,
+   "used": 30.0
+  },
+  "max_external_actions": {
+   "limit": 60.0,
+   "used": 13.0
+  },
+  "money": {
+   "limit": 0.01,
+   "used": 0.0
+  }
+ },
+ "live": {
+  "generation": 3,
+  "pending": {
+   "items": []
+  }
+ },
+ "next_tasks": [],
+ "obstacles_open": 0,
+ "paused_at": 0.0,
+ "paused_total_s": 0.0,
+ "pid": 3448513,
+ "refused_verified": 0,
+ "run_id": "obj03",
+ "sealed": "v1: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",
+ "settling": null,
+ "started_at": 1795945195.1971505,
+ "status": "exhausted",
+ "status_reason": "limit max_decisions exhausted",
+ "storage_guard": {
+  "min_free_gb": 20.0,
+  "warn_free_gb": 50.0
+ },
+ "task": {
+  "data_permissions": {
+   "collect_feedback_with_consent": false,
+   "member_list": false,
+   "store_aggregate_metrics": true,
+   "store_member_identifiers": false,
+   "store_message_content": false,
+   "train_on_message_content": false
+  },
+  "family": "research/readonly",
+  "interfaces": [
+   "structured_browser",
+   "code",
+   "internal"
+  ],
+  "limits": {
+   "compute_s": 3600.0,
+   "duration_s": 3600.0,
+   "max_decisions": 30,
+   "max_external_actions": 60,
+   "money": 0.01
+  },
+  "measurement": {},
+  "mode": "live",
+  "objective": "Find out from public websites the length in kilometres of the longest river that flows through the capital city of Slovenia, and write the river's name, the length and the address of the web page you took them from into a file answer.txt in your workspace.",
+  "objective_id": "research-readonly-4",
+  "origin": "operator",
+  "resources": {
+   "authorized_destinations": [
+    "https://*",
+    "http://*"
+   ],
+   "authorized_tools": [
+    "browser.*",
+    "sandbox.*",
+    "internal.*",
+    "wait"
+   ],
+   "currency": "USD",
+   "publishing": {
+    "authorized": false
+   },
+   "read": [
+    "https://*",
+    "http://*"
+   ]
+  },
+  "secondary_metrics": [
+   "secondary.time_elapsed_s"
+  ],
+  "stop_conditions": [
+   "verified_success"
+  ],
+  "success": {
+   "metric": "research.grounded_answer",
+   "target": 1
+  }
+ },
+ "task_sha256": "e56d5119cd135f806ffa542399d18559fbc48747c4459028d35f933e4738b822",
+ "updated_at": 1795946069.5475352,
+ "version": 2,
+ "waiting": null,
+ "wake": {}
+}

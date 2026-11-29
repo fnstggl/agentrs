@@ -1,0 +1,54 @@
+{
+ "protocol": "weights-only transfer to held-out families",
+ "train": "SW:rle",
+ "test": "MECH:7",
+ "train_families": [
+  "SW"
+ ],
+ "test_families": [
+  "MECH"
+ ],
+ "train_arm": "C",
+ "seeds": [
+  0
+ ],
+ "train_runs": [
+  {
+   "seed": 0,
+   "returncode": 0,
+   "checkpoint": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/ll/cpu_transfer/train/T_s0/agent_checkpoint",
+   "result": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/ll/cpu_transfer/train/T_s0.json"
+  }
+ ],
+ "test_returncode": 0,
+ "pairing": {
+  "seeds": {
+   "0": {
+    "ok": false,
+    "problems": [
+     "objective 0 ['MECH:7']: no decision-0 record"
+    ],
+    "arms": [
+     "E_s0.json",
+     "Ef_s0.json"
+    ]
+   }
+  },
+  "unpaired": [
+   0
+  ]
+ },
+ "summary": {
+  "arms": {},
+  "contrasts": {},
+  "unpaired_seeds": [
+   0
+  ]
+ },
+ "training_updates": {
+  "0": [
+   null
+  ]
+ },
+ "wall_s": 16.69754147529602
+}

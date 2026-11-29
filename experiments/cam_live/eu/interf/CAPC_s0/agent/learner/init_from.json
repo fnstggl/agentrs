@@ -1,0 +1,72 @@
+{
+ "mode": "weights",
+ "source": "/workspace/camlive/runs/cam_live/eu/experienced/ckpt_00000095",
+ "checkpoint_id": "ckpt_00000095",
+ "signature_notes": [
+  "head predict_consequence of the source is not in this model: its tensors are dropped",
+  "added setting backbone_config.loader: '<absent>' -> 'causal_lm'",
+  "added setting backbone_config.lora_targets_linear: '<absent>' -> []"
+ ],
+ "weights": {
+  "loaded": 511,
+  "new": [],
+  "dropped": [
+   "heads.predict_consequence.temp",
+   "heads.predict_consequence.members.bias",
+   "heads.predict_consequence.members.weight",
+   "heads.predict_consequence.norm_r.bias",
+   "heads.predict_consequence.norm_r.weight",
+   "heads.predict_consequence.norm_z.bias",
+   "heads.predict_consequence.norm_z.weight",
+   "heads.predict_consequence.readout.k.weight",
+   "heads.predict_consequence.readout.kind_bias.weight",
+   "heads.predict_consequence.readout.nk.weight",
+   "heads.predict_consequence.readout.nq.weight",
+   "heads.predict_consequence.readout.nv.weight",
+   "heads.predict_consequence.readout.nx.weight",
+   "heads.predict_consequence.readout.out.bias",
+   "heads.predict_consequence.readout.out.weight",
+   "heads.predict_consequence.readout.q.weight",
+   "heads.predict_consequence.readout.recency",
+   "heads.predict_consequence.readout.sim_scale",
+   "heads.predict_consequence.readout.time_bias.weight",
+   "heads.predict_consequence.readout.v_h.weight",
+   "heads.predict_consequence.readout.v_kind.weight",
+   "heads.predict_consequence.readout.v_t.weight",
+   "heads.predict_consequence.readout.v_x.weight"
+  ]
+ },
+ "tensors_at_start": {
+  "checked": 511,
+  "differ": [
+   "heads.reward.lifetime.state",
+   "heads.reward.lifetime.steps"
+  ]
+ },
+ "provenance": {
+  "mode": "weights",
+  "path": "/workspace/camlive/runs/cam_live/eu/experienced/ckpt_00000095",
+  "kind": "checkpoint",
+  "checkpoint_id": "ckpt_00000095",
+  "identity_sha256": "bbfd03d49dbaf637f6350da203bf52c356b9789b2c93c1833cf41c89d47f830d",
+  "source_run": "",
+  "lineage": [],
+  "applied_at": 1795941747.408686,
+  "signature_notes": [
+   "head predict_consequence of the source is not in this model: its tensors are dropped",
+   "added setting backbone_config.loader: '<absent>' -> 'causal_lm'",
+   "added setting backbone_config.lora_targets_linear: '<absent>' -> []"
+  ],
+  "tensors": {
+   "loaded": 511,
+   "initialised_fresh": {},
+   "dropped": {
+    "heads.predict_consequence.members": 2,
+    "heads.predict_consequence.norm_r": 2,
+    "heads.predict_consequence.norm_z": 2,
+    "heads.predict_consequence.readout": 16,
+    "heads.predict_consequence.temp": 1
+   }
+  }
+ }
+}

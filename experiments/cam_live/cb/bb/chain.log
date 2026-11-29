@@ -1,0 +1,945 @@
+03:39:03 start --arm Bp --paired --seed 0 --plan MECH:7,CU:record_item,WEBFACT:0 --decisions 8 --learn-budget-s 1e9 --lease-hold-s 840 --hold-s 6000 --objective-s 3000 --no-save --set agent.proposer_resources=true --set agent.proposer_evidence_chars=1500 --set agent.keep_prompts=true --arm-name BBD --root /workspace/camlive/runs/cam_live/cb/bb --out /workspace/camlive/runs/cam_live/cb/bb/BBD_s0.json
+Loading weights:   0%|          | 0/398 [00:00<?, ?it/s]Loading weights: 100%|██████████| 398/398 [00:00<00:00, 7304.56it/s]
+[transformers] `past_key_values`/`cache_params` are deprecated. Use `cache` instead.
+{"objective_id": "P-MECH-7-0-0", "achieved": false, "verified_value": 0.0, "decisions": 3, "executable_rate": 1.0, "identical_repeats": 0, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 0, "seconds_per_decision": 20.229291915893555, "error": null}
+/workspace/agentrs/.venv/lib/python3.12/site-packages/triton/knobs.py:504: UserWarning: TRITON_DEFAULT_FP_FUSION is unset: defaulting to FP fusion ENABLED for backward compatibility in Triton 3.9. The default will change to DISABLED in Triton 3.10; set TRITON_DEFAULT_FP_FUSION=1 to keep fusion enabled or =0 to adopt the new default early and silence this warning.
+  warn_once(FP_FUSION_DEFAULT_WARNING)
+{"objective_id": "P-CU-record_item-0-1", "achieved": false, "verified_value": 3.0, "decisions": 1, "executable_rate": 0.0, "identical_repeats": 0, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 0, "seconds_per_decision": 28.02070164680481, "error": null}
+03:55:40 start --arm Bp --paired --seed 0 --plan MECH:7,CU:record_item,WEBFACT:0 --decisions 8 --learn-budget-s 1e9 --lease-hold-s 840 --hold-s 6000 --objective-s 3000 --no-save --set agent.proposer_resources=true --set agent.proposer_evidence_chars=1500 --set agent.keep_prompts=true --arm-name BBD --root /workspace/camlive/runs/cam_live/cb/bb --out /workspace/camlive/runs/cam_live/cb/bb/BBD_s0.json
+Loading weights:   0%|          | 0/398 [00:00<?, ?it/s]Loading weights: 100%|██████████| 398/398 [00:00<00:00, 5211.50it/s]
+{"objective_id": "P-MECH-7-0-0", "achieved": false, "verified_value": 0.0, "decisions": 3, "executable_rate": 1.0, "identical_repeats": 0, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 0, "seconds_per_decision": 0.3511287371317546, "error": null, "invalid": "CUDA out of memory on the shared GPU during the objective"}
+{"objective_id": "P-CU-record_item-0-1", "achieved": false, "verified_value": 3.0, "decisions": 1, "executable_rate": 0.0, "identical_repeats": 0, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 0, "seconds_per_decision": 1.4574110507965088, "error": null, "invalid": "CUDA out of memory on the shared GPU during the objective"}
+[transformers] `past_key_values`/`cache_params` are deprecated. Use `cache` instead.
+/workspace/agentrs/.venv/lib/python3.12/site-packages/triton/knobs.py:504: UserWarning: TRITON_DEFAULT_FP_FUSION is unset: defaulting to FP fusion ENABLED for backward compatibility in Triton 3.9. The default will change to DISABLED in Triton 3.10; set TRITON_DEFAULT_FP_FUSION=1 to keep fusion enabled or =0 to adopt the new default early and silence this warning.
+  warn_once(FP_FUSION_DEFAULT_WARNING)
+[W1129 03:57:13.679401196 CUDACachingAllocator.cpp:623] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 21299200, total: 50899386368).
+[W1129 03:57:14.636645689 CUDACachingAllocator.cpp:623] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 10813440, total: 50899386368).
+[W1129 03:57:14.747371208 CUDACachingAllocator.cpp:623] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 10813440, total: 50899386368).
+[W1129 03:57:14.796623559 CUDACachingAllocator.cpp:623] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 10813440, total: 50899386368).
+[W1129 03:57:16.651646995 CUDACachingAllocator.cpp:623] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 15007744, total: 50899386368).
+[W1129 03:57:17.491473327 CUDACachingAllocator.cpp:623] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 15007744, total: 50899386368).
+[W1129 03:57:17.536401882 CUDACachingAllocator.cpp:623] expandable_segments: memory mapping failed with OOM on device 0 while trying to map 20971520 bytes (free: 15007744, total: 50899386368).
+{"objective_id": "P-WEBFACT-0-0-2", "achieved": false, "verified_value": 0.0, "decisions": 2, "executable_rate": 1.0, "identical_repeats": 0, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 2, "seconds_per_decision": 43.576621651649475, "error": null, "invalid": "CUDA out of memory on the shared GPU during the objective"}
+03:57:28 end rc=0 --arm Bp --paired --seed 0 --plan MECH:7,CU:record_item,WEBFACT:0 --decisions 8 --learn-budget-s 1e9 --lease-hold-s 840 --hold-s 6000 --objective-s 3000 --no-save --set agent.proposer_resources=true --set agent.proposer_evidence_chars=1500 --set agent.keep_prompts=true --arm-name BBD --root /workspace/camlive/runs/cam_live/cb/bb --out /workspace/camlive/runs/cam_live/cb/bb/BBD_s0.json
+03:58:58 start --arm Bp --paired --seed 0 --plan PLANDOC:staging --plan-decisions 8 --learn-budget-s 1e9 --lease-hold-s 840 --hold-s 6000 --objective-s 3000 --no-save --set agent.proposer_resources=true --set agent.proposer_evidence_chars=1500 --set agent.keep_prompts=true --arm-name BBDP --root /workspace/camlive/runs/cam_live/cb/bb --out /workspace/camlive/runs/cam_live/cb/bb/BBDP_s0.json
+Loading weights:   0%|          | 0/398 [00:00<?, ?it/s]Loading weights: 100%|██████████| 398/398 [00:00<00:00, 4989.61it/s]
+[transformers] `past_key_values`/`cache_params` are deprecated. Use `cache` instead.
+/workspace/agentrs/.venv/lib/python3.12/site-packages/triton/knobs.py:504: UserWarning: TRITON_DEFAULT_FP_FUSION is unset: defaulting to FP fusion ENABLED for backward compatibility in Triton 3.9. The default will change to DISABLED in Triton 3.10; set TRITON_DEFAULT_FP_FUSION=1 to keep fusion enabled or =0 to adopt the new default early and silence this warning.
+  warn_once(FP_FUSION_DEFAULT_WARNING)
+{"objective_id": "P-PLANDOC-staging-0-0", "achieved": false, "verified_value": 0.0, "decisions": 8, "executable_rate": 0.75, "identical_repeats": 3, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 2, "seconds_per_decision": 17.232344061136246, "error": null, "invalid": null}
+04:01:31 end rc=0 --arm Bp --paired --seed 0 --plan PLANDOC:staging --plan-decisions 8 --learn-budget-s 1e9 --lease-hold-s 840 --hold-s 6000 --objective-s 3000 --no-save --set agent.proposer_resources=true --set agent.proposer_evidence_chars=1500 --set agent.keep_prompts=true --arm-name BBDP --root /workspace/camlive/runs/cam_live/cb/bb --out /workspace/camlive/runs/cam_live/cb/bb/BBDP_s0.json
+6 prompts -> /workspace/camlive/runs/cam_live/cb/bb/prompts.jsonl
+04:01:32 gen --model Qwen/Qwen3-4B --revision 1cfa9a7208912126459214e8b04321603b3df60c --out /workspace/camlive/runs/cam_live/cb/bb/gens_4b.jsonl --variants base,no_evidence,think,freeform,no_metrics,plain,no_page,mem_summary,tools_reversed,qwen_sampling,t03,no_memory
+{"lock": "acquired", "waited_s": 0.0}
+Loading weights:   0%|          | 0/398 [00:00<?, ?it/s]Loading weights:   0%|          | 1/398 [00:00<00:43,  9.06it/s]Loading weights:   6%|▌         | 23/398 [00:00<00:02, 127.62it/s]Loading weights:  11%|█         | 42/398 [00:00<00:02, 152.38it/s]Loading weights:  15%|█▌        | 60/398 [00:00<00:02, 155.37it/s]Loading weights:  21%|██        | 82/398 [00:00<00:01, 171.80it/s]Loading weights:  27%|██▋       | 107/398 [00:00<00:01, 195.64it/s]Loading weights:  34%|███▍      | 135/398 [00:00<00:01, 217.66it/s]Loading weights:  40%|███▉      | 158/398 [00:00<00:01, 216.41it/s]Loading weights:  45%|████▌     | 180/398 [00:00<00:01, 211.85it/s]Loading weights:  51%|█████     | 202/398 [00:01<00:00, 200.61it/s]Loading weights:  56%|█████▌    | 223/398 [00:01<00:00, 193.80it/s]Loading weights:  62%|██████▏   | 246/398 [00:01<00:00, 199.98it/s]Loading weights:  67%|██████▋   | 267/398 [00:01<00:00, 194.68it/s]Loading weights:  73%|███████▎  | 289/398 [00:01<00:00, 200.34it/s]Loading weights:  78%|███████▊  | 310/398 [00:01<00:00, 200.25it/s]Loading weights:  85%|████████▍ | 337/398 [00:01<00:00, 219.92it/s]Loading weights:  90%|█████████ | 360/398 [00:01<00:00, 211.52it/s]Loading weights:  96%|█████████▌| 382/398 [00:01<00:00, 201.66it/s]Loading weights: 100%|██████████| 398/398 [00:02<00:00, 194.44it/s]
+{"model": "Qwen/Qwen3-4B", "load_s": 5.7}
+{"pid": "MECH:7#1", "variant": "base", "s": 7.66}
+{"pid": "MECH:7#1", "variant": "no_evidence", "s": 5.47}
+{"pid": "MECH:7#1", "variant": "think", "s": 79.83}
+{"pid": "MECH:7#1", "variant": "freeform", "s": 8.9}
+{"pid": "MECH:7#1", "variant": "no_metrics", "s": 8.64}
+{"pid": "MECH:7#1", "variant": "plain", "s": 13.76}
+{"pid": "MECH:7#1", "variant": "no_page", "s": 7.52}
+{"pid": "MECH:7#1", "variant": "mem_summary", "s": 6.12}
+{"pid": "MECH:7#1", "variant": "tools_reversed", "s": 15.45}
+{"pid": "MECH:7#1", "variant": "qwen_sampling", "s": 8.2}
+{"pid": "MECH:7#1", "variant": "t03", "s": 7.76}
+{"pid": "MECH:7#1", "variant": "no_memory", "s": 7.17}
+{"pid": "MECH:7#3", "variant": "base", "s": 6.21}
+{"pid": "MECH:7#3", "variant": "no_evidence", "s": 5.51}
+{"pid": "MECH:7#3", "variant": "think", "s": 85.19}
+{"pid": "MECH:7#3", "variant": "freeform", "s": 7.55}
+{"pid": "MECH:7#3", "variant": "no_metrics", "s": 4.89}
+{"pid": "MECH:7#3", "variant": "plain", "s": 5.29}
+{"pid": "MECH:7#3", "variant": "no_page", "s": 5.26}
+{"pid": "MECH:7#3", "variant": "mem_summary", "s": 5.5}
+{"pid": "MECH:7#3", "variant": "tools_reversed", "s": 16.88}
+{"pid": "MECH:7#3", "variant": "qwen_sampling", "s": 5.47}
+{"pid": "MECH:7#3", "variant": "t03", "s": 5.44}
+{"pid": "MECH:7#3", "variant": "no_memory", "s": 5.41}
+{"pid": "WEBFACT:0#1", "variant": "base", "s": 7.7}
+{"pid": "WEBFACT:0#1", "variant": "no_evidence", "s": 5.89}
+{"pid": "WEBFACT:0#1", "variant": "think", "s": 72.75}
+{"pid": "WEBFACT:0#1", "variant": "freeform", "s": 5.5}
+{"pid": "WEBFACT:0#1", "variant": "no_metrics", "s": 7.46}
+{"pid": "WEBFACT:0#1", "variant": "plain", "s": 5.64}
+{"pid": "WEBFACT:0#1", "variant": "no_page", "s": 8.06}
+{"pid": "WEBFACT:0#1", "variant": "mem_summary", "s": 7.49}
+{"pid": "WEBFACT:0#1", "variant": "tools_reversed", "s": 6.77}
+{"pid": "WEBFACT:0#1", "variant": "qwen_sampling", "s": 8.41}
+{"pid": "WEBFACT:0#1", "variant": "t03", "s": 8.15}
+{"pid": "WEBFACT:0#1", "variant": "no_memory", "s": 17.06}
+{"pid": "PLANDOC:staging#1", "variant": "base", "s": 12.37}
+{"pid": "PLANDOC:staging#1", "variant": "no_evidence", "s": 12.08}
+{"pid": "PLANDOC:staging#1", "variant": "think", "s": 68.0}
+{"pid": "PLANDOC:staging#1", "variant": "freeform", "s": 11.69}
+{"pid": "PLANDOC:staging#1", "variant": "no_metrics", "s": 11.09}
+{"pid": "PLANDOC:staging#1", "variant": "plain", "s": 5.74}
+{"pid": "PLANDOC:staging#1", "variant": "no_page", "s": 12.47}
+{"pid": "PLANDOC:staging#1", "variant": "mem_summary", "s": 14.36}
+{"pid": "PLANDOC:staging#1", "variant": "tools_reversed", "s": 15.81}
+{"pid": "PLANDOC:staging#1", "variant": "qwen_sampling", "s": 12.78}
+{"pid": "PLANDOC:staging#1", "variant": "t03", "s": 12.24}
+{"pid": "PLANDOC:staging#1", "variant": "no_memory", "s": 5.76}
+{"pid": "PLANDOC:staging#3", "variant": "base", "s": 6.22}
+{"pid": "PLANDOC:staging#3", "variant": "no_evidence", "s": 5.76}
+{"pid": "PLANDOC:staging#3", "variant": "think", "s": 53.37}
+{"lock": "acquired", "waited_s": 0.0}
+{"pid": "PLANDOC:staging#3", "variant": "freeform", "s": 8.76}
+{"pid": "PLANDOC:staging#3", "variant": "no_metrics", "s": 5.99}
+{"pid": "PLANDOC:staging#3", "variant": "plain", "s": 6.15}
+{"pid": "PLANDOC:staging#3", "variant": "no_page", "s": 6.04}
+{"pid": "PLANDOC:staging#3", "variant": "mem_summary", "s": 6.09}
+{"pid": "PLANDOC:staging#3", "variant": "tools_reversed", "s": 6.2}
+{"pid": "PLANDOC:staging#3", "variant": "qwen_sampling", "s": 6.13}
+{"pid": "PLANDOC:staging#3", "variant": "t03", "s": 6.29}
+{"pid": "PLANDOC:staging#3", "variant": "no_memory", "s": 12.25}
+{"pid": "PLANDOC:staging#6", "variant": "base", "s": 6.92}
+{"pid": "PLANDOC:staging#6", "variant": "no_evidence", "s": 7.14}
+{"pid": "PLANDOC:staging#6", "variant": "think", "s": 73.44}
+{"pid": "PLANDOC:staging#6", "variant": "freeform", "s": 8.44}
+{"pid": "PLANDOC:staging#6", "variant": "no_metrics", "s": 6.67}
+{"pid": "PLANDOC:staging#6", "variant": "plain", "s": 6.67}
+{"pid": "PLANDOC:staging#6", "variant": "no_page", "s": 8.79}
+{"pid": "PLANDOC:staging#6", "variant": "mem_summary", "s": 8.15}
+{"pid": "PLANDOC:staging#6", "variant": "tools_reversed", "s": 9.39}
+{"pid": "PLANDOC:staging#6", "variant": "qwen_sampling", "s": 8.28}
+{"pid": "PLANDOC:staging#6", "variant": "t03", "s": 9.16}
+{"pid": "PLANDOC:staging#6", "variant": "no_memory", "s": 8.19}
+04:18:18 gen end rc=0
+04:18:48 gen --model Qwen/Qwen3-8B --revision b968826d9c46dd6066d109eabc6255188de91218 --out /workspace/camlive/runs/cam_live/cb/bb/gens_8b.jsonl --variants base,no_evidence,think,freeform
+{"lock": "acquired", "waited_s": 0.0}
+Loading weights:   0%|          | 0/399 [00:00<?, ?it/s]Loading weights:   0%|          | 1/399 [00:02<18:01,  2.72s/it]Loading weights:   1%|          | 4/399 [00:02<03:37,  1.81it/s]Loading weights:   2%|▏         | 6/399 [00:03<02:24,  2.72it/s]Loading weights:   3%|▎         | 11/399 [00:03<01:01,  6.32it/s]Loading weights:   4%|▍         | 15/399 [00:03<00:41,  9.34it/s]Loading weights:   5%|▍         | 18/399 [00:03<00:38,  9.84it/s]Loading weights:   6%|▌         | 23/399 [00:03<00:25, 14.72it/s]Loading weights:   7%|▋         | 26/399 [00:03<00:23, 15.93it/s]Loading weights:   7%|▋         | 29/399 [00:04<00:25, 14.32it/s]Loading weights:   9%|▊         | 34/399 [00:04<00:18, 19.84it/s]Loading weights:   9%|▉         | 37/399 [00:04<00:18, 19.71it/s]Loading weights:  10%|█         | 40/399 [00:04<00:22, 16.12it/s]Loading weights:  11%|█         | 44/399 [00:04<00:17, 19.90it/s]Loading weights:  12%|█▏        | 48/399 [00:05<00:19, 18.41it/s]Loading weights:  13%|█▎        | 51/399 [00:05<00:17, 19.88it/s]Loading weights:  14%|█▍        | 57/399 [00:05<00:12, 27.65it/s]Loading weights:  15%|█▌        | 61/399 [00:05<00:16, 20.95it/s]Loading weights:  18%|█▊        | 70/399 [00:05<00:12, 26.60it/s]Loading weights:  19%|█▊        | 74/399 [00:06<00:15, 21.17it/s]Loading weights:  20%|█▉        | 78/399 [00:06<00:13, 23.23it/s]Loading weights:  20%|██        | 81/399 [00:06<00:14, 21.78it/s]Loading weights:  21%|██        | 84/399 [00:06<00:20, 15.66it/s]Loading weights:  22%|██▏       | 89/399 [00:06<00:15, 20.14it/s]Loading weights:  23%|██▎       | 92/399 [00:07<00:15, 20.35it/s]Loading weights:  24%|██▍       | 95/399 [00:07<00:18, 16.25it/s]Loading weights:  25%|██▌       | 100/399 [00:07<00:14, 20.79it/s]Loading weights:  26%|██▌       | 103/399 [00:07<00:13, 21.88it/s]Loading weights:  27%|██▋       | 106/399 [00:07<00:17, 16.61it/s]Loading weights:  28%|██▊       | 111/399 [00:08<00:13, 21.15it/s]Loading weights:  29%|██▊       | 114/399 [00:08<00:12, 22.00it/s]Loading weights:  29%|██▉       | 117/399 [00:08<00:16, 17.55it/s]Loading weights:  31%|███       | 122/399 [00:08<00:12, 22.43it/s]Loading weights:  31%|███▏      | 125/399 [00:08<00:13, 20.85it/s]Loading weights:  32%|███▏      | 128/399 [00:08<00:15, 17.29it/s]Loading weights:  33%|███▎      | 133/399 [00:09<00:11, 22.44it/s]Loading weights:  34%|███▍      | 136/399 [00:09<00:11, 23.72it/s]Loading weights:  35%|███▍      | 139/399 [00:09<00:14, 17.64it/s]Loading weights:  36%|███▌      | 144/399 [00:09<00:11, 21.73it/s]Loading weights:  37%|███▋      | 147/399 [00:09<00:11, 22.15it/s]Loading weights:  38%|███▊      | 150/399 [00:10<00:15, 16.04it/s]Loading weights:  38%|███▊      | 153/399 [00:10<00:13, 17.93it/s]Loading weights:  40%|███▉      | 158/399 [00:10<00:10, 22.35it/s]Loading weights:  40%|████      | 161/399 [00:10<00:13, 17.01it/s]Loading weights:  42%|████▏     | 166/399 [00:10<00:10, 21.76it/s]Loading weights:  42%|████▏     | 169/399 [00:10<00:11, 19.28it/s]Loading weights:  43%|████▎     | 172/399 [00:11<00:15, 14.78it/s]Loading weights:  44%|████▍     | 177/399 [00:11<00:12, 18.49it/s]Loading weights:  45%|████▌     | 180/399 [00:11<00:13, 16.83it/s]Loading weights:  46%|████▌     | 182/399 [00:12<00:17, 12.18it/s]Loading weights:  47%|████▋     | 188/399 [00:12<00:11, 18.74it/s]Loading weights:  48%|████▊     | 191/399 [00:12<00:12, 17.26it/s]Loading weights:  49%|████▊     | 194/399 [00:12<00:14, 13.84it/s]Loading weights:  50%|█████     | 200/399 [00:12<00:09, 20.29it/s]Loading weights:  51%|█████     | 203/399 [00:13<00:11, 16.99it/s]Loading weights:  52%|█████▏    | 206/399 [00:13<00:10, 18.14it/s]Loading weights:  52%|█████▏    | 209/399 [00:13<00:09, 19.91it/s]Loading weights:  53%|█████▎    | 213/399 [00:13<00:08, 22.67it/s]Loading weights:  54%|█████▍    | 216/399 [00:13<00:10, 17.17it/s]Loading weights:  55%|█████▍    | 219/399 [00:13<00:09, 19.16it/s]Loading weights:  56%|█████▌    | 224/399 [00:14<00:08, 21.31it/s]Loading weights:  57%|█████▋    | 227/399 [00:14<00:12, 13.36it/s]Loading weights:  58%|█████▊    | 230/399 [00:14<00:10, 15.50it/s]Loading weights:  59%|█████▉    | 235/399 [00:14<00:09, 17.63it/s]Loading weights:  60%|█████▉    | 238/399 [00:15<00:10, 16.06it/s]Loading weights:  62%|██████▏   | 246/399 [00:15<00:06, 22.49it/s]Loading weights:  62%|██████▏   | 249/399 [00:15<00:08, 18.23it/s]Loading weights:  63%|██████▎   | 252/399 [00:15<00:08, 17.92it/s]Loading weights:  64%|██████▍   | 257/399 [00:15<00:06, 21.25it/s]Loading weights:  65%|██████▌   | 260/399 [00:16<00:08, 16.67it/s]Loading weights:  66%|██████▋   | 265/399 [00:16<00:06, 21.24it/s]Loading weights:  67%|██████▋   | 268/399 [00:16<00:06, 21.58it/s]Loading weights:  68%|██████▊   | 271/399 [00:16<00:07, 16.28it/s]Loading weights:  69%|██████▉   | 275/399 [00:16<00:06, 19.00it/s]Loading weights:  70%|██████▉   | 279/399 [00:17<00:05, 21.90it/s]Loading weights:  71%|███████   | 282/399 [00:17<00:07, 15.15it/s]Loading weights:  71%|███████▏  | 285/399 [00:17<00:06, 16.59it/s]Loading weights:  72%|███████▏  | 288/399 [00:17<00:05, 18.60it/s]Loading weights:  73%|███████▎  | 291/399 [00:17<00:07, 15.01it/s]Loading weights:  73%|███████▎  | 293/399 [00:18<00:06, 15.24it/s]Loading weights:  75%|███████▌  | 301/399 [00:18<00:04, 21.02it/s]Loading weights:  76%|███████▌  | 304/399 [00:18<00:05, 16.85it/s]Loading weights:  77%|███████▋  | 309/399 [00:18<00:04, 21.61it/s]Loading weights:  78%|███████▊  | 312/399 [00:18<00:04, 19.32it/s]Loading weights:  79%|███████▉  | 315/399 [00:19<00:05, 14.88it/s]Loading weights:  80%|████████  | 321/399 [00:19<00:03, 21.43it/s]Loading weights:  81%|████████▏ | 325/399 [00:20<00:05, 13.55it/s]Loading weights:  83%|████████▎ | 331/399 [00:20<00:03, 18.68it/s]Loading weights:  84%|████████▍ | 335/399 [00:20<00:04, 15.33it/s]Loading weights:  85%|████████▍ | 338/399 [00:20<00:03, 15.64it/s]Loading weights:  85%|████████▌ | 341/399 [00:20<00:03, 16.95it/s]Loading weights:  86%|████████▋ | 345/399 [00:21<00:03, 17.02it/s]Loading weights:  87%|████████▋ | 348/399 [00:21<00:03, 12.96it/s]Loading weights:  88%|████████▊ | 353/399 [00:21<00:02, 17.93it/s]Loading weights:  89%|████████▉ | 356/399 [00:21<00:02, 15.56it/s]Loading weights:  90%|████████▉ | 359/399 [00:22<00:03, 12.03it/s]Loading weights:  91%|█████████ | 363/399 [00:22<00:02, 13.95it/s]Loading weights:  92%|█████████▏| 367/399 [00:22<00:02, 12.30it/s]Loading weights:  92%|█████████▏| 369/399 [00:23<00:02, 12.31it/s]Loading weights:  95%|█████████▍| 378/399 [00:23<00:01, 20.22it/s]Loading weights:  95%|█████████▌| 381/399 [00:23<00:01, 15.94it/s]Loading weights:  97%|█████████▋| 386/399 [00:23<00:00, 20.11it/s]Loading weights:  97%|█████████▋| 389/399 [00:23<00:00, 18.38it/s]Loading weights:  98%|█████████▊| 392/399 [00:24<00:00, 13.57it/s]Loading weights:  99%|█████████▉| 397/399 [00:24<00:00, 18.11it/s]Loading weights: 100%|██████████| 399/399 [00:24<00:00, 16.34it/s]
+{"model": "Qwen/Qwen3-8B", "load_s": 30.4}
+{"pid": "MECH:7#1", "variant": "base", "s": 44.28}
+{"pid": "MECH:7#1", "variant": "no_evidence", "s": 37.38}
+04:23:04 gen --model ornith-ai/Ornith-1.5-9B --revision 489cb97981b8654bcfcf30ce1f94ed1b62e07b53 --out /workspace/camlive/runs/cam_live/cb/bb/gens_ornith.jsonl --variants base,native,native_think,think
+{"lock": "acquired", "waited_s": 0.1}
+Loading weights:   0%|          | 0/760 [00:00<?, ?it/s]Loading weights:   0%|          | 1/760 [00:02<34:18,  2.71s/it]Loading weights:   0%|          | 2/760 [00:16<1:55:48,  9.17s/it]Loading weights:   6%|▋         | 48/760 [00:16<02:46,  4.28it/s] Loading weights:   9%|▉         | 72/760 [00:17<01:39,  6.95it/s]Loading weights:  12%|█▏        | 92/760 [00:17<01:09,  9.62it/s]Loading weights:  14%|█▎        | 103/760 [00:21<01:40,  6.54it/s]Loading weights:  16%|█▌        | 121/760 [00:21<01:13,  8.65it/s]Loading weights:  18%|█▊        | 135/760 [00:22<00:54, 11.52it/s]Loading weights:  22%|██▏       | 168/760 [00:23<00:40, 14.62it/s]Loading weights:  28%|██▊       | 212/760 [00:24<00:26, 20.52it/s]Loading weights:  29%|██▊       | 218/760 [00:28<00:48, 11.11it/s]Loading weights:  31%|███▏      | 238/760 [00:28<00:34, 15.24it/s]Loading weights:  35%|███▌      | 268/760 [00:28<00:23, 20.80it/s]Loading weights:  40%|████      | 304/760 [00:29<00:16, 28.13it/s]Loading weights:  41%|████      | 312/760 [00:29<00:14, 30.14it/s]Loading weights:  42%|████▏     | 320/760 [00:29<00:13, 32.42it/s]Loading weights:  44%|████▎     | 332/760 [00:29<00:13, 32.08it/s]Loading weights:  44%|████▍     | 338/760 [00:31<00:23, 17.63it/s]Loading weights:  55%|█████▍    | 415/760 [00:31<00:06, 52.35it/s]Loading weights:  62%|██████▏   | 471/760 [00:31<00:03, 83.10it/s]Loading weights:  79%|███████▉  | 600/760 [00:31<00:00, 182.23it/s]Loading weights:  86%|████████▌ | 650/760 [00:31<00:00, 209.67it/s]Loading weights:  92%|█████████▏| 696/760 [00:32<00:00, 220.43it/s]Loading weights: 100%|██████████| 760/760 [00:32<00:00, 23.68it/s] 
+{"model": "ornith-ai/Ornith-1.5-9B", "load_s": 52.2}
+[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+[transformers] `chunk_gated_delta_rule` is falling back to its reference PyTorch implementation because `flash-linear-attention` is not installed. This is correct but much slower; install `flash-linear-attention` for the optimized kernel.
+04:31:54 gen end rc=143
+04:31:54 gen --model Qwen/Qwen3-4B --revision 1cfa9a7208912126459214e8b04321603b3df60c --out /workspace/camlive/runs/cam_live/cb/bb/gens_4b.jsonl --variants native,native_think
+{"lock": "acquired", "waited_s": 0.0}
+Loading weights:   0%|          | 0/398 [00:00<?, ?it/s]Loading weights:   0%|          | 1/398 [00:00<01:07,  5.88it/s]Loading weights:   4%|▍         | 16/398 [00:00<00:05, 71.43it/s]Loading weights:   9%|▉         | 37/398 [00:00<00:02, 123.00it/s]Loading weights:  14%|█▍        | 56/398 [00:00<00:02, 146.23it/s]Loading weights:  18%|█▊        | 72/398 [00:00<00:02, 143.63it/s]Loading weights:  22%|██▏       | 88/398 [00:00<00:02, 144.07it/s]Loading weights:  26%|██▌       | 104/398 [00:00<00:02, 145.50it/s]Loading weights:  32%|███▏      | 126/398 [00:00<00:01, 162.38it/s]Loading weights:  37%|███▋      | 148/398 [00:01<00:01, 175.27it/s]Loading weights:  43%|████▎     | 170/398 [00:01<00:01, 184.07it/s]Loading weights:  48%|████▊     | 191/398 [00:01<00:01, 189.55it/s]Loading weights:  53%|█████▎    | 212/398 [00:01<00:00, 195.46it/s]Loading weights:  59%|█████▉    | 234/398 [00:01<00:00, 185.58it/s]Loading weights:  64%|██████▍   | 255/398 [00:01<00:00, 186.42it/s]Loading weights:  70%|██████▉   | 278/398 [00:01<00:00, 190.41it/s]Loading weights:  75%|███████▍  | 298/398 [00:01<00:00, 192.41it/s]Loading weights:  80%|███████▉  | 318/398 [00:01<00:00, 194.27it/s]Loading weights:  85%|████████▍ | 338/398 [00:02<00:00, 183.48it/s]Loading weights:  90%|████████▉ | 357/398 [00:02<00:00, 168.15it/s]Loading weights:  95%|█████████▍| 377/398 [00:02<00:00, 173.84it/s]Loading weights:  99%|█████████▉| 395/398 [00:02<00:00, 169.23it/s]Loading weights: 100%|██████████| 398/398 [00:02<00:00, 166.48it/s]
+{"model": "Qwen/Qwen3-4B", "load_s": 6.0}
+{"pid": "MECH:7#1", "variant": "native", "s": 4.53}
+{"pid": "MECH:7#1", "variant": "native_think", "s": 45.1}
+{"pid": "MECH:7#3", "variant": "native", "s": 11.04}
+{"pid": "MECH:7#3", "variant": "native_think", "s": 72.48}
+{"pid": "WEBFACT:0#1", "variant": "native", "s": 4.4}
+{"pid": "WEBFACT:0#1", "variant": "native_think", "s": 47.42}
+{"pid": "PLANDOC:staging#1", "variant": "native", "s": 8.22}
+{"pid": "PLANDOC:staging#1", "variant": "native_think", "s": 70.93}
+{"pid": "PLANDOC:staging#3", "variant": "native", "s": 8.77}
+{"pid": "PLANDOC:staging#3", "variant": "native_think", "s": 68.63}
+{"pid": "PLANDOC:staging#6", "variant": "native", "s": 10.75}
+{"pid": "PLANDOC:staging#6", "variant": "native_think", "s": 71.57}
+04:39:09 gen end rc=0
+04:39:09 gen --model Qwen/Qwen3-8B --revision b968826d9c46dd6066d109eabc6255188de91218 --out /workspace/camlive/runs/cam_live/cb/bb/gens_8b.jsonl --variants base
+{"lock": "acquired", "waited_s": 0.0}
+Loading weights:   0%|          | 0/399 [00:00<?, ?it/s]Loading weights:   0%|          | 1/399 [00:00<03:58,  1.67it/s]Loading weights:   2%|▏         | 9/399 [00:00<00:23, 16.68it/s]Loading weights:   4%|▍         | 17/399 [00:00<00:13, 28.62it/s]Loading weights:   7%|▋         | 28/399 [00:00<00:08, 44.17it/s]Loading weights:  10%|▉         | 38/399 [00:01<00:06, 54.15it/s]Loading weights:  12%|█▏        | 49/399 [00:01<00:05, 64.10it/s]Loading weights:  15%|█▍        | 59/399 [00:01<00:04, 72.63it/s]Loading weights:  18%|█▊        | 70/399 [00:01<00:04, 74.92it/s]Loading weights:  20%|█▉        | 79/399 [00:01<00:04, 78.34it/s]Loading weights:  22%|██▏       | 89/399 [00:01<00:03, 83.73it/s]Loading weights:  25%|██▍       | 99/399 [00:01<00:03, 87.03it/s]Loading weights:  28%|██▊       | 111/399 [00:01<00:03, 95.13it/s]Loading weights:  31%|███       | 122/399 [00:01<00:02, 97.08it/s]Loading weights:  33%|███▎      | 132/399 [00:02<00:02, 97.41it/s]Loading weights:  36%|███▌      | 142/399 [00:02<00:02, 94.33it/s]Loading weights:  38%|███▊      | 152/399 [00:02<00:02, 93.04it/s]Loading weights:  41%|████      | 162/399 [00:02<00:02, 91.10it/s]Loading weights:  43%|████▎     | 172/399 [00:02<00:02, 86.92it/s]Loading weights:  46%|████▌     | 182/399 [00:02<00:02, 84.77it/s]Loading weights:  48%|████▊     | 193/399 [00:02<00:02, 85.21it/s]Loading weights:  51%|█████     | 204/399 [00:02<00:02, 89.81it/s]Loading weights:  54%|█████▍    | 215/399 [00:03<00:02, 91.52it/s]Loading weights:  57%|█████▋    | 226/399 [00:03<00:01, 89.13it/s]Loading weights:  59%|█████▉    | 237/399 [00:03<00:01, 91.14it/s]Loading weights:  62%|██████▏   | 248/399 [00:03<00:01, 92.14it/s]Loading weights:  65%|██████▍   | 259/399 [00:03<00:01, 96.33it/s]Loading weights:  69%|██████▉   | 276/399 [00:03<00:01, 115.35it/s]Loading weights:  72%|███████▏  | 288/399 [00:03<00:01, 99.78it/s] Loading weights:  75%|███████▌  | 301/399 [00:03<00:00, 102.53it/s]Loading weights:  78%|███████▊  | 313/399 [00:03<00:00, 102.07it/s]Loading weights:  81%|████████  | 324/399 [00:04<00:00, 99.14it/s] Loading weights:  84%|████████▍ | 335/399 [00:04<00:00, 92.65it/s]Loading weights:  87%|████████▋ | 346/399 [00:04<00:00, 92.26it/s]Loading weights:  90%|████████▉ | 358/399 [00:04<00:00, 93.35it/s]Loading weights:  92%|█████████▏| 369/399 [00:04<00:00, 94.40it/s]Loading weights:  95%|█████████▌| 380/399 [00:04<00:00, 98.44it/s]Loading weights:  98%|█████████▊| 391/399 [00:04<00:00, 97.40it/s]Loading weights: 100%|██████████| 399/399 [00:04<00:00, 82.66it/s]
+{"model": "Qwen/Qwen3-8B", "load_s": 8.8}
+{"pid": "MECH:7#3", "variant": "base", "s": 7.31}
+{"pid": "WEBFACT:0#1", "variant": "base", "s": 9.05}
+{"pid": "PLANDOC:staging#1", "variant": "base", "s": 11.5}
+{"pid": "PLANDOC:staging#3", "variant": "base", "s": 9.65}
+{"pid": "PLANDOC:staging#6", "variant": "base", "s": 10.05}
+04:40:09 gen end rc=0
+04:40:09 gen --model Qwen/Qwen3-1.7B --out /workspace/camlive/runs/cam_live/cb/bb/gens_1b7.jsonl --variants base,think
+{"lock": "acquired", "waited_s": 0.0}
+Loading weights:   0%|          | 0/311 [00:00<?, ?it/s]Loading weights:   0%|          | 1/311 [00:01<06:33,  1.27s/it]Loading weights:   5%|▍         | 14/311 [00:01<00:21, 13.85it/s]Loading weights:   7%|▋         | 22/311 [00:01<00:13, 22.11it/s]Loading weights:  10%|▉         | 31/311 [00:01<00:08, 32.27it/s]Loading weights:  13%|█▎        | 40/311 [00:01<00:06, 39.35it/s]Loading weights:  16%|█▌        | 49/311 [00:01<00:05, 45.77it/s]Loading weights:  19%|█▉        | 59/311 [00:01<00:04, 55.94it/s]Loading weights:  22%|██▏       | 68/311 [00:02<00:03, 62.96it/s]Loading weights:  25%|██▍       | 77/311 [00:02<00:03, 62.78it/s]Loading weights:  27%|██▋       | 85/311 [00:02<00:03, 61.31it/s]Loading weights:  30%|██▉       | 93/311 [00:02<00:03, 62.01it/s]Loading weights:  33%|███▎      | 103/311 [00:02<00:03, 68.68it/s]Loading weights:  36%|███▌      | 111/311 [00:02<00:03, 66.67it/s]Loading weights:  38%|███▊      | 119/311 [00:02<00:02, 66.06it/s]Loading weights:  41%|████      | 126/311 [00:02<00:02, 62.04it/s]Loading weights:  44%|████▎     | 136/311 [00:03<00:02, 65.11it/s]Loading weights:  46%|████▌     | 143/311 [00:03<00:02, 64.47it/s]Loading weights:  48%|████▊     | 150/311 [00:03<00:02, 59.50it/s]Loading weights:  51%|█████     | 159/311 [00:03<00:02, 62.66it/s]Loading weights:  54%|█████▍    | 169/311 [00:03<00:01, 71.25it/s]Loading weights:  57%|█████▋    | 177/311 [00:03<00:01, 72.68it/s]Loading weights:  59%|█████▉    | 185/311 [00:03<00:01, 70.36it/s]Loading weights:  62%|██████▏   | 193/311 [00:03<00:01, 67.53it/s]Loading weights:  65%|██████▌   | 203/311 [00:04<00:01, 72.28it/s]Loading weights:  68%|██████▊   | 213/311 [00:04<00:01, 73.96it/s]Loading weights:  71%|███████   | 221/311 [00:04<00:01, 70.17it/s]Loading weights:  74%|███████▎  | 229/311 [00:04<00:01, 64.85it/s]Loading weights:  76%|███████▌  | 236/311 [00:04<00:01, 66.01it/s]Loading weights:  79%|███████▉  | 246/311 [00:04<00:00, 70.74it/s]Loading weights:  82%|████████▏ | 254/311 [00:04<00:00, 71.44it/s]Loading weights:  84%|████████▍ | 262/311 [00:04<00:00, 64.85it/s]Loading weights:  86%|████████▋ | 269/311 [00:05<00:00, 64.67it/s]Loading weights:  90%|████████▉ | 279/311 [00:05<00:00, 71.68it/s]Loading weights:  92%|█████████▏| 287/311 [00:05<00:00, 71.69it/s]Loading weights:  95%|█████████▍| 295/311 [00:05<00:00, 70.09it/s]Loading weights:  97%|█████████▋| 303/311 [00:05<00:00, 64.99it/s]Loading weights: 100%|██████████| 311/311 [00:05<00:00, 55.53it/s]
+{"model": "Qwen/Qwen3-1.7B", "load_s": 8.8}
+{"pid": "MECH:7#1", "variant": "base", "s": 14.01}
+{"pid": "MECH:7#1", "variant": "think", "s": 35.53}
+{"pid": "MECH:7#3", "variant": "base", "s": 13.28}
+{"pid": "MECH:7#3", "variant": "think", "s": 46.23}
+{"pid": "WEBFACT:0#1", "variant": "base", "s": 13.74}
+{"pid": "WEBFACT:0#1", "variant": "think", "s": 45.55}
+{"pid": "PLANDOC:staging#1", "variant": "base", "s": 14.17}
+{"pid": "PLANDOC:staging#1", "variant": "think", "s": 43.42}
+{"pid": "PLANDOC:staging#3", "variant": "base", "s": 14.87}
+{"pid": "PLANDOC:staging#3", "variant": "think", "s": 39.48}
+{"pid": "PLANDOC:staging#6", "variant": "base", "s": 14.65}
+{"pid": "PLANDOC:staging#6", "variant": "think", "s": 54.23}
+04:46:12 gen end rc=0
+04:46:12 chain15 done
+04:46:27 gen nanbeige
+{"lock": "acquired", "waited_s": 164.8}
+Traceback (most recent call last):
+  File "/workspace/camlive/cam_live/docs/evidence/CB/scripts/bb_offline.py", line 663, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/workspace/camlive/cam_live/docs/evidence/CB/scripts/bb_offline.py", line 659, in main
+    return int(a.fn(a) or 0)
+               ^^^^^^^
+  File "/workspace/camlive/cam_live/docs/evidence/CB/scripts/bb_offline.py", line 318, in cmd_gen
+    tok = AutoTokenizer.from_pretrained(path, local_files_only=True, trust_remote_code=bool(a.remote_code))
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/camlive/.venv_nanbeige/lib/python3.12/site-packages/transformers/models/auto/tokenization_auto.py", line 1156, in from_pretrained
+    return tokenizer_class.from_pretrained(pretrained_model_name_or_path, *inputs, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/camlive/.venv_nanbeige/lib/python3.12/site-packages/transformers/tokenization_utils_base.py", line 2113, in from_pretrained
+    return cls._from_pretrained(
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/camlive/.venv_nanbeige/lib/python3.12/site-packages/transformers/tokenization_utils_base.py", line 2359, in _from_pretrained
+    tokenizer = cls(*init_inputs, **init_kwargs)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/camlive/.venv_nanbeige/lib/python3.12/site-packages/transformers/models/llama/tokenization_llama_fast.py", line 154, in __init__
+    super().__init__(
+  File "/workspace/camlive/.venv_nanbeige/lib/python3.12/site-packages/transformers/tokenization_utils_fast.py", line 108, in __init__
+    raise ValueError(
+ValueError: Cannot instantiate this tokenizer from a slow version. If it's based on sentencepiece, make sure you have sentencepiece installed.
+04:49:17 gen end rc=1 nanbeige
+04:49:17 chain16 done
+04:50:34 gen nanbeige
+04:50:47 gen nanbeige
+{"lock": "acquired", "waited_s": 134.3}
+Loading checkpoint shards:   0%|          | 0/2 [00:00<?, ?it/s]Loading checkpoint shards:  50%|█████     | 1/2 [00:05<00:05,  5.31s/it]Loading checkpoint shards: 100%|██████████| 2/2 [00:09<00:00,  4.58s/it]Loading checkpoint shards: 100%|██████████| 2/2 [00:09<00:00,  4.69s/it]
+{"model": "Nanbeige/Nanbeige4.2-3B", "load_s": 12.1}
+The attention mask is not set and cannot be inferred from input because pad token is same as eos token. As a consequence, you may observe unexpected behavior. Please pass your input's `attention_mask` to obtain reliable results.
+Traceback (most recent call last):
+  File "/workspace/camlive/cam_live/docs/evidence/CB/scripts/bb_offline.py", line 677, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/workspace/camlive/cam_live/docs/evidence/CB/scripts/bb_offline.py", line 673, in main
+    return int(a.fn(a) or 0)
+               ^^^^^^^
+  File "/workspace/camlive/cam_live/docs/evidence/CB/scripts/bb_offline.py", line 382, in cmd_gen
+    rec["texts"] = sample(pr, n, max_new, temp, top_p, top_k, a.seed)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/camlive/cam_live/docs/evidence/CB/scripts/bb_offline.py", line 343, in sample
+    return [x for i in range(n) for x in sample(prompt, 1, max_new, temp, top_p, top_k, seed + 1000 * i)]
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/camlive/cam_live/docs/evidence/CB/scripts/bb_offline.py", line 349, in sample
+    out = model.generate(ids, do_sample=True, temperature=temp, top_p=top_p, top_k=top_k,
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/.hf_home/modules/transformers_modules/b82e54bd609793562a75cbf9337970a93369eab5/modeling_nanbeige.py", line 2658, in generate
+    return super().generate(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/agentrs/.venv/lib/python3.12/site-packages/torch/utils/_contextlib.py", line 158, in no_grad
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/camlive/.venv_nanbeige/lib/python3.12/site-packages/transformers/generation/utils.py", line 2566, in generate
+    result = decoding_method(
+             ^^^^^^^^^^^^^^^^
+  File "/workspace/camlive/.venv_nanbeige/lib/python3.12/site-packages/transformers/generation/utils.py", line 2783, in _sample
+    model_inputs = self.prepare_inputs_for_generation(input_ids, **model_kwargs)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/.hf_home/modules/transformers_modules/b82e54bd609793562a75cbf9337970a93369eab5/modeling_nanbeige.py", line 2691, in prepare_inputs_for_generation
+    if past_key_values.get_max_length() is not None
+       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'DynamicCache' object has no attribute 'get_max_length'. Did you mean: 'get_seq_length'?
+04:53:22 gen end rc=1 nanbeige
+04:53:22 chain16 done
+04:53:32 start --arm A --paired --seed 0 --plan MECH:7,CU:record_item,SW:rle,WEBFACT:0,PLANDOC:staging --decisions 8 --plan-decisions 12 --lease-hold-s 840 --hold-s 9000 --objective-s 4000 --no-save --set agent.operator_requests=passive --root /workspace/camlive/runs/cam_live/cb/bb --arm-name F4C --out /workspace/camlive/runs/cam_live/cb/bb/F4C_s0.json --generator Qwen/Qwen3-4B@1cfa9a7208912126459214e8b04321603b3df60c --gen-format cam
+Loading weights:   0%|          | 0/398 [00:00<?, ?it/s]Loading weights:   0%|          | 1/398 [00:00<00:45,  8.72it/s]Loading weights:   5%|▌         | 20/398 [00:00<00:03, 104.67it/s]Loading weights:  10%|▉         | 38/398 [00:00<00:02, 132.39it/s]Loading weights:  15%|█▍        | 59/398 [00:00<00:02, 153.58it/s]Loading weights:  20%|██        | 80/398 [00:00<00:01, 168.21it/s]Loading weights:  24%|██▍       | 97/398 [00:00<00:01, 161.57it/s]Loading weights:  29%|██▊       | 114/398 [00:00<00:01, 162.65it/s]Loading weights:  34%|███▍      | 135/398 [00:00<00:01, 174.80it/s]Loading weights:  38%|███▊      | 153/398 [00:00<00:01, 173.19it/s]Loading weights:  43%|████▎     | 171/398 [00:01<00:01, 172.25it/s]Loading weights:  48%|████▊     | 191/398 [00:01<00:01, 176.38it/s]Loading weights:  53%|█████▎    | 212/398 [00:01<00:01, 183.40it/s]Loading weights:  59%|█████▉    | 234/398 [00:01<00:00, 187.75it/s]Loading weights:  64%|██████▎   | 253/398 [00:01<00:00, 187.21it/s]Loading weights:  68%|██████▊   | 272/398 [00:01<00:00, 176.85it/s]Loading weights:  73%|███████▎  | 290/398 [00:01<00:00, 172.97it/s]Loading weights:  78%|███████▊  | 311/398 [00:01<00:00, 179.33it/s]Loading weights:  83%|████████▎ | 329/398 [00:01<00:00, 178.61it/s]Loading weights:  87%|████████▋ | 347/398 [00:02<00:00, 171.77it/s]Loading weights:  92%|█████████▏| 367/398 [00:02<00:00, 173.76it/s]Loading weights:  98%|█████████▊| 389/398 [00:02<00:00, 173.71it/s]Loading weights: 100%|██████████| 398/398 [00:02<00:00, 171.49it/s]
+{"objective_id": "P-MECH-7-0-0", "achieved": false, "verified_value": 0.0, "decisions": 8, "executable_rate": 1.0, "identical_repeats": 3, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 1, "seconds_per_decision": 8.000675916671753, "error": null, "invalid": null}
+{"objective_id": "P-CU-record_item-0-1", "achieved": false, "verified_value": 3.0, "decisions": 8, "executable_rate": 0.5, "identical_repeats": 2, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 1, "seconds_per_decision": 10.462647438049316, "error": null, "invalid": null}
+{"objective_id": "P-SW-rle-0-2", "achieved": false, "verified_value": 0.8833333333333333, "decisions": 8, "executable_rate": 1.0, "identical_repeats": 3, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 1, "seconds_per_decision": 7.5999428033828735, "error": null, "invalid": null}
+{"objective_id": "P-WEBFACT-0-0-3", "achieved": false, "verified_value": 0.0, "decisions": 8, "executable_rate": 0.5, "identical_repeats": 2, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 1, "seconds_per_decision": 13.00468960404396, "error": null, "invalid": null}
+{"objective_id": "P-PLANDOC-staging-0-4", "achieved": false, "verified_value": 0.0, "decisions": 12, "executable_rate": 1.0, "identical_repeats": 6, "operator_requests": 0, "notes_written": 11, "pages_visited_distinct": 0, "seconds_per_decision": 11.149920324484507, "error": null, "invalid": null}
+05:06:11 ornith timing (fla)
+Loading weights:   0%|          | 0/760 [00:00<?, ?it/s]Loading weights:   0%|          | 1/760 [00:00<10:56,  1.16it/s]Loading weights:   0%|          | 2/760 [00:01<07:48,  1.62it/s]Loading weights:   2%|▏         | 14/760 [00:01<00:48, 15.41it/s]Loading weights:   4%|▍         | 29/760 [00:01<00:21, 33.40it/s]Loading weights:   6%|▌         | 42/760 [00:01<00:14, 48.99it/s]Loading weights:   7%|▋         | 52/760 [00:02<00:18, 37.68it/s]Loading weights:   8%|▊         | 62/760 [00:02<00:15, 44.36it/s]Loading weights:   9%|▉         | 70/760 [00:02<00:20, 33.63it/s]Loading weights:  10%|█         | 79/760 [00:02<00:17, 39.83it/s]Loading weights:  11%|█         | 85/760 [00:03<00:21, 31.51it/s]Loading weights:  12%|█▏        | 90/760 [00:03<00:20, 33.03it/s]Loading weights:  12%|█▎        | 95/760 [00:03<00:23, 27.76it/s]Loading weights:  13%|█▎        | 99/760 [00:03<00:26, 24.65it/s]Loading weights:  14%|█▎        | 103/760 [00:03<00:29, 22.44it/s]Loading weights:  14%|█▍        | 107/760 [00:04<00:26, 24.57it/s]Loading weights:  15%|█▌        | 115/760 [00:04<00:19, 33.23it/s]Loading weights:  16%|█▌        | 120/760 [00:04<00:23, 27.27it/s]Loading weights:  17%|█▋        | 129/760 [00:04<00:17, 35.25it/s]Loading weights:  18%|█▊        | 134/760 [00:04<00:22, 28.31it/s]Loading weights:  18%|█▊        | 138/760 [00:04<00:21, 29.50it/s]Loading weights:  20%|█▉        | 149/760 [00:05<00:13, 44.14it/s]Loading weights:  21%|██        | 160/760 [00:05<00:10, 56.87it/s]Loading weights:  23%|██▎       | 172/760 [00:05<00:11, 49.12it/s]Loading weights:  24%|██▍       | 182/760 [00:05<00:09, 57.86it/s]Loading weights:  25%|██▌       | 190/760 [00:06<00:16, 34.88it/s]Loading weights:  26%|██▌       | 197/760 [00:06<00:14, 39.26it/s]Loading weights:  27%|██▋       | 203/760 [00:06<00:18, 29.33it/s]Loading weights:  27%|██▋       | 208/760 [00:06<00:23, 23.13it/s]Loading weights:  28%|██▊       | 213/760 [00:07<00:21, 25.34it/s]Loading weights:  30%|██▉       | 227/760 [00:07<00:13, 40.53it/s]Loading weights:  32%|███▏      | 240/760 [00:07<00:09, 53.37it/s]Loading weights:  33%|███▎      | 253/760 [00:07<00:07, 63.72it/s]Loading weights:  34%|███▍      | 261/760 [00:08<00:15, 31.45it/s]Loading weights:  35%|███▌      | 267/760 [00:08<00:17, 27.79it/s]Loading weights:  37%|███▋      | 278/760 [00:08<00:14, 32.66it/s]Loading weights:  37%|███▋      | 283/760 [00:08<00:16, 28.75it/s]Loading weights:  38%|███▊      | 287/760 [00:09<00:16, 28.11it/s]Loading weights:  38%|███▊      | 292/760 [00:09<00:16, 29.13it/s]Loading weights:  39%|███▉      | 296/760 [00:09<00:18, 25.03it/s]Loading weights:  40%|███▉      | 303/760 [00:09<00:14, 31.18it/s]Loading weights:  40%|████      | 307/760 [00:09<00:18, 24.45it/s]Loading weights:  41%|████      | 311/760 [00:10<00:18, 24.09it/s]Loading weights:  41%|████▏     | 314/760 [00:10<00:19, 22.35it/s]Loading weights:  42%|████▏     | 318/760 [00:10<00:17, 24.60it/s]Loading weights:  43%|████▎     | 328/760 [00:10<00:12, 35.33it/s]Loading weights:  44%|████▎     | 332/760 [00:10<00:16, 25.29it/s]Loading weights:  44%|████▍     | 336/760 [00:10<00:16, 26.49it/s]Loading weights:  45%|████▍     | 340/760 [00:11<00:14, 28.28it/s]Loading weights:  45%|████▌     | 345/760 [00:11<00:20, 20.09it/s]Loading weights:  47%|████▋     | 356/760 [00:11<00:12, 32.61it/s]Loading weights:  48%|████▊     | 361/760 [00:12<00:17, 22.35it/s]Loading weights:  48%|████▊     | 365/760 [00:12<00:21, 18.18it/s]Loading weights:  49%|████▉     | 372/760 [00:12<00:17, 22.43it/s]Loading weights:  50%|█████     | 380/760 [00:12<00:12, 30.34it/s]Loading weights:  51%|█████     | 385/760 [00:13<00:16, 22.24it/s]Loading weights:  51%|█████     | 389/760 [00:13<00:16, 22.96it/s]Loading weights:  52%|█████▏    | 394/760 [00:13<00:15, 24.16it/s]Loading weights:  52%|█████▏    | 398/760 [00:13<00:15, 23.76it/s]Loading weights:  53%|█████▎    | 401/760 [00:13<00:20, 17.21it/s]Loading weights:  53%|█████▎    | 406/760 [00:14<00:16, 21.74it/s]Loading weights:  54%|█████▍    | 412/760 [00:14<00:17, 19.36it/s]Loading weights:  55%|█████▍    | 417/760 [00:14<00:16, 20.49it/s]Loading weights:  55%|█████▌    | 420/760 [00:15<00:21, 15.65it/s]Loading weights:  56%|█████▌    | 424/760 [00:15<00:19, 17.27it/s]Loading weights:  57%|█████▋    | 435/760 [00:15<00:10, 30.40it/s]Loading weights:  60%|█████▉    | 455/760 [00:15<00:05, 57.61it/s]Loading weights:  62%|██████▏   | 471/760 [00:15<00:03, 74.79it/s]Loading weights:  65%|██████▍   | 493/760 [00:15<00:02, 101.20it/s]Loading weights:  67%|██████▋   | 507/760 [00:15<00:02, 107.89it/s]Loading weights:  68%|██████▊   | 520/760 [00:15<00:02, 108.54it/s]Loading weights:  71%|███████▏  | 543/760 [00:15<00:01, 134.69it/s]Loading weights:  73%|███████▎  | 558/760 [00:16<00:01, 130.01it/s]Loading weights:  78%|███████▊  | 589/760 [00:16<00:00, 173.48it/s]Loading weights:  80%|████████  | 610/760 [00:16<00:00, 169.26it/s]Loading weights:  83%|████████▎ | 628/760 [00:16<00:00, 171.59it/s]Loading weights:  85%|████████▌ | 649/760 [00:16<00:00, 180.53it/s]Loading weights:  89%|████████▊ | 673/760 [00:16<00:00, 192.54it/s]Loading weights:  92%|█████████▏| 697/760 [00:16<00:00, 197.76it/s]Loading weights:  94%|█████████▍| 718/760 [00:16<00:00, 198.81it/s]Loading weights:  97%|█████████▋| 739/760 [00:17<00:00, 193.21it/s]Loading weights: 100%|█████████▉| 759/760 [00:17<00:00, 149.56it/s]Loading weights: 100%|██████████| 760/760 [00:17<00:00, 44.09it/s] 
+[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+/workspace/agentrs/.venv/lib/python3.12/site-packages/triton/knobs.py:504: UserWarning: TRITON_DEFAULT_FP_FUSION is unset: defaulting to FP fusion ENABLED for backward compatibility in Triton 3.9. The default will change to DISABLED in Triton 3.10; set TRITON_DEFAULT_FP_FUSION=1 to keep fusion enabled or =0 to adopt the new default early and silence this warning.
+  warn_once(FP_FUSION_DEFAULT_WARNING)
+{"model": "ornith-ai/Ornith-1.5-9B@489cb97", "prompt_tokens": 2404, "load_s": 20.3, "prefill_s": 44.9, "generate_s_incl_prefill": 14.43, "new_tokens": 32, "decode_tokens_per_s": 32000000.0, "text": "{\"operation\": \"http.get\", \"arguments\": {\"url\": \"http://127.0.0.1:18480/", "peak_mem_gb": 18.67, "kernels": {"chunk_gated_delta_rule": "?.?", "recurrent_gated_delta_rule": "?.?", "causal_conv1d_fn": "?.?", "causal_conv1d_update": "?.?"}, "python": "/workspace/camlive/.venv_ornith/bin/python"}
+05:09:07 start ORN
+Loading weights:   0%|          | 0/760 [00:00<?, ?it/s]Loading weights:   0%|          | 2/760 [00:00<02:39,  4.75it/s]Loading weights:   2%|▏         | 15/760 [00:00<00:20, 35.64it/s]Loading weights:   4%|▍         | 29/760 [00:00<00:11, 61.05it/s]Loading weights:   6%|▌         | 43/760 [00:00<00:09, 79.11it/s]Loading weights:   7%|▋         | 54/760 [00:00<00:08, 84.84it/s]Loading weights:   9%|▊         | 65/760 [00:01<00:09, 74.58it/s]Loading weights:  12%|█▎        | 95/760 [00:01<00:05, 123.56it/s]Loading weights:  14%|█▍        | 110/760 [00:01<00:05, 118.29it/s]Loading weights:  16%|█▋        | 124/760 [00:01<00:05, 115.78it/s]Loading weights:  18%|█▊        | 137/760 [00:01<00:05, 110.05it/s]Loading weights:  20%|█▉        | 149/760 [00:01<00:05, 104.49it/s]Loading weights:  21%|██        | 160/760 [00:01<00:05, 102.42it/s]Loading weights:  23%|██▎       | 174/760 [00:01<00:05, 106.50it/s]Loading weights:  25%|██▍       | 188/760 [00:02<00:05, 109.88it/s]Loading weights:  27%|██▋       | 202/760 [00:02<00:04, 113.55it/s]Loading weights:  28%|██▊       | 214/760 [00:02<00:04, 110.01it/s]Loading weights:  30%|██▉       | 226/760 [00:02<00:05, 104.82it/s]Loading weights:  32%|███▏      | 241/760 [00:02<00:04, 113.80it/s]Loading weights:  34%|███▎      | 255/760 [00:02<00:04, 115.80it/s]Loading weights:  35%|███▌      | 267/760 [00:02<00:04, 110.18it/s]Loading weights:  37%|███▋      | 279/760 [00:02<00:04, 105.52it/s]Loading weights:  39%|███▊      | 294/760 [00:03<00:04, 111.10it/s]Loading weights:  41%|████      | 308/760 [00:03<00:04, 110.44it/s]Loading weights:  42%|████▏     | 320/760 [00:03<00:03, 110.44it/s]Loading weights:  44%|████▍     | 333/760 [00:03<00:03, 108.13it/s]Loading weights:  46%|████▌     | 346/760 [00:03<00:03, 113.73it/s]Loading weights:  47%|████▋     | 359/760 [00:03<00:03, 116.66it/s]Loading weights:  49%|████▉     | 371/760 [00:03<00:03, 100.39it/s]Loading weights:  51%|█████     | 385/760 [00:03<00:03, 105.64it/s]Loading weights:  53%|█████▎    | 400/760 [00:03<00:03, 110.56it/s]Loading weights:  54%|█████▍    | 414/760 [00:04<00:03, 109.31it/s]Loading weights:  56%|█████▌    | 426/760 [00:04<00:03, 102.82it/s]Loading weights:  70%|███████   | 534/760 [00:04<00:00, 346.79it/s]Loading weights:  85%|████████▍ | 644/760 [00:04<00:00, 544.08it/s]Loading weights:  98%|█████████▊| 741/760 [00:04<00:00, 655.22it/s]Loading weights: 100%|██████████| 760/760 [00:04<00:00, 165.92it/s]
+[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+/workspace/agentrs/.venv/lib/python3.12/site-packages/triton/knobs.py:504: UserWarning: TRITON_DEFAULT_FP_FUSION is unset: defaulting to FP fusion ENABLED for backward compatibility in Triton 3.9. The default will change to DISABLED in Triton 3.10; set TRITON_DEFAULT_FP_FUSION=1 to keep fusion enabled or =0 to adopt the new default early and silence this warning.
+  warn_once(FP_FUSION_DEFAULT_WARNING)
+05:31:41 start --arm Bp --paired --seed 0 --plan MECH:7,CU:record_item,SW:rle,WEBFACT:0,PLANDOC:staging --decisions 8 --plan-decisions 12 --learn-budget-s 1e9 --lease-hold-s 840 --hold-s 12000 --objective-s 4000 --no-save --set agent.keep_prompts=true --root /workspace/camlive/runs/cam_live/cb/bb --arm-name BB0 --out /workspace/camlive/runs/cam_live/cb/bb/BB0_s0.json
+Loading weights:   0%|          | 0/398 [00:00<?, ?it/s]Loading weights: 100%|██████████| 398/398 [00:00<00:00, 15937.11it/s]
+[transformers] `past_key_values`/`cache_params` are deprecated. Use `cache` instead.
+/workspace/agentrs/.venv/lib/python3.12/site-packages/triton/knobs.py:504: UserWarning: TRITON_DEFAULT_FP_FUSION is unset: defaulting to FP fusion ENABLED for backward compatibility in Triton 3.9. The default will change to DISABLED in Triton 3.10; set TRITON_DEFAULT_FP_FUSION=1 to keep fusion enabled or =0 to adopt the new default early and silence this warning.
+  warn_once(FP_FUSION_DEFAULT_WARNING)
+05:40:37 start F4N
+05:42:29 start ORN
+Loading weights:   0%|          | 0/760 [00:00<?, ?it/s]Loading weights:   0%|          | 1/760 [00:00<04:50,  2.61it/s]Loading weights:   2%|▏         | 14/760 [00:00<00:20, 36.37it/s]Loading weights:   4%|▍         | 29/760 [00:00<00:11, 65.28it/s]Loading weights:   6%|▌         | 42/760 [00:00<00:09, 78.78it/s]Loading weights:   7%|▋         | 53/760 [00:00<00:08, 87.10it/s]Loading weights:   9%|▉         | 67/760 [00:00<00:07, 98.45it/s]Loading weights:  11%|█         | 81/760 [00:01<00:06, 107.38it/s]Loading weights:  12%|█▎        | 95/760 [00:01<00:05, 114.13it/s]Loading weights:  14%|█▍        | 108/760 [00:01<00:05, 109.70it/s]Loading weights:  16%|█▌        | 121/760 [00:01<00:05, 112.07it/s]Loading weights:  18%|█▊        | 135/760 [00:01<00:05, 114.61it/s]Loading weights:  20%|█▉        | 149/760 [00:01<00:05, 117.05it/s]Loading weights:  21%|██        | 161/760 [00:01<00:05, 115.28it/s]Loading weights:  23%|██▎       | 174/760 [00:01<00:05, 109.69it/s]Loading weights:  25%|██▍       | 188/760 [00:01<00:05, 112.92it/s]Loading weights:  27%|██▋       | 202/760 [00:02<00:04, 113.64it/s]Loading weights:  28%|██▊       | 214/760 [00:02<00:04, 113.79it/s]Loading weights:  30%|██▉       | 227/760 [00:02<00:04, 108.77it/s]Loading weights:  32%|███▏      | 241/760 [00:02<00:04, 112.01it/s]Loading weights:  33%|███▎      | 254/760 [00:02<00:04, 113.15it/s]Loading weights:  36%|███▌      | 274/760 [00:02<00:03, 132.46it/s]Loading weights:  38%|███▊      | 288/760 [00:02<00:03, 124.34it/s]Loading weights:  40%|███▉      | 301/760 [00:02<00:03, 115.88it/s]Loading weights:  41%|████      | 313/760 [00:03<00:04, 90.02it/s] Loading weights:  44%|████▎     | 332/760 [00:03<00:04, 100.25it/s]Loading weights:  46%|████▌     | 347/760 [00:03<00:03, 109.06it/s]Loading weights:  47%|████▋     | 360/760 [00:03<00:03, 109.01it/s]Loading weights:  49%|████▉     | 372/760 [00:03<00:03, 106.75it/s]Loading weights:  51%|█████     | 384/760 [00:03<00:03, 109.59it/s]Loading weights:  52%|█████▎    | 399/760 [00:03<00:03, 117.66it/s]Loading weights:  54%|█████▍    | 413/760 [00:03<00:02, 119.38it/s]Loading weights:  57%|█████▋    | 435/760 [00:04<00:02, 145.69it/s]Loading weights:  74%|███████▍  | 563/760 [00:04<00:00, 459.90it/s]Loading weights:  88%|████████▊ | 670/760 [00:04<00:00, 630.82it/s]Loading weights:  99%|█████████▉| 753/760 [00:04<00:00, 682.77it/s]Loading weights: 100%|██████████| 760/760 [00:04<00:00, 173.12it/s]
+[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+/workspace/agentrs/.venv/lib/python3.12/site-packages/triton/knobs.py:504: UserWarning: TRITON_DEFAULT_FP_FUSION is unset: defaulting to FP fusion ENABLED for backward compatibility in Triton 3.9. The default will change to DISABLED in Triton 3.10; set TRITON_DEFAULT_FP_FUSION=1 to keep fusion enabled or =0 to adopt the new default early and silence this warning.
+  warn_once(FP_FUSION_DEFAULT_WARNING)
+06:05:22 start ORN
+Loading weights:   0%|          | 0/760 [00:00<?, ?it/s]Loading weights:   0%|          | 1/760 [00:00<04:18,  2.93it/s]Loading weights:   3%|▎         | 23/760 [00:00<00:11, 65.72it/s]Loading weights:   5%|▍         | 37/760 [00:00<00:08, 85.43it/s]Loading weights:   7%|▋         | 50/760 [00:00<00:08, 82.21it/s]Loading weights:   9%|▊         | 66/760 [00:00<00:06, 100.01it/s]Loading weights:  10%|█         | 79/760 [00:00<00:06, 104.15it/s]Loading weights:  12%|█▏        | 91/760 [00:01<00:06, 99.55it/s] Loading weights:  13%|█▎        | 102/760 [00:01<00:07, 84.16it/s]Loading weights:  16%|█▌        | 119/760 [00:01<00:06, 102.25it/s]Loading weights:  18%|█▊        | 133/760 [00:01<00:05, 107.25it/s]Loading weights:  19%|█▉        | 147/760 [00:01<00:05, 113.31it/s]Loading weights:  21%|██        | 160/760 [00:01<00:05, 104.02it/s]Loading weights:  23%|██▎       | 173/760 [00:01<00:05, 106.36it/s]Loading weights:  24%|██▍       | 185/760 [00:01<00:05, 106.20it/s]Loading weights:  26%|██▌       | 199/760 [00:02<00:04, 112.25it/s]Loading weights:  28%|██▊       | 211/760 [00:02<00:05, 96.37it/s] Loading weights:  30%|██▉       | 225/760 [00:02<00:05, 105.01it/s]Loading weights:  31%|███▏      | 239/760 [00:02<00:04, 110.74it/s]Loading weights:  33%|███▎      | 253/760 [00:02<00:04, 111.68it/s]Loading weights:  35%|███▍      | 265/760 [00:02<00:05, 98.48it/s] Loading weights:  37%|███▋      | 279/760 [00:02<00:04, 102.97it/s]Loading weights:  38%|███▊      | 292/760 [00:02<00:04, 109.10it/s]Loading weights:  40%|████      | 304/760 [00:03<00:04, 111.19it/s]Loading weights:  42%|████▏     | 316/760 [00:03<00:05, 87.94it/s] Loading weights:  44%|████▎     | 331/760 [00:03<00:04, 98.80it/s]Loading weights:  45%|████▌     | 344/760 [00:03<00:03, 105.48it/s]Loading weights:  47%|████▋     | 356/760 [00:03<00:04, 100.68it/s]Loading weights:  48%|████▊     | 367/760 [00:03<00:04, 85.55it/s] Loading weights:  51%|█████     | 385/760 [00:03<00:03, 100.40it/s]Loading weights:  52%|█████▏    | 398/760 [00:04<00:03, 105.82it/s]Loading weights:  54%|█████▍    | 411/760 [00:04<00:03, 109.02it/s]Loading weights:  56%|█████▌    | 423/760 [00:04<00:03, 88.97it/s] Loading weights:  67%|██████▋   | 507/760 [00:04<00:00, 258.64it/s]Loading weights:  86%|████████▋ | 657/760 [00:04<00:00, 560.60it/s]Loading weights:  99%|█████████▉| 755/760 [00:04<00:00, 665.66it/s]Loading weights: 100%|██████████| 760/760 [00:04<00:00, 162.64it/s]
+[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+/workspace/agentrs/.venv/lib/python3.12/site-packages/triton/knobs.py:504: UserWarning: TRITON_DEFAULT_FP_FUSION is unset: defaulting to FP fusion ENABLED for backward compatibility in Triton 3.9. The default will change to DISABLED in Triton 3.10; set TRITON_DEFAULT_FP_FUSION=1 to keep fusion enabled or =0 to adopt the new default early and silence this warning.
+  warn_once(FP_FUSION_DEFAULT_WARNING)
+[transformers] `causal_conv1d_update` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+{"objective_id": "P-MECH-7-0-0", "achieved": false, "verified_value": 0.0, "decisions": 8, "executable_rate": 1.0, "identical_repeats": 0, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 0, "seconds_per_decision": 20.775079518556595, "error": null, "invalid": null}
+{"objective_id": "P-CU-record_item-0-1", "achieved": false, "verified_value": 3.0, "decisions": 5, "executable_rate": 0.8, "identical_repeats": 0, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 2, "seconds_per_decision": 17.969611835479736, "error": null, "invalid": null}
+{"objective_id": "P-SW-rle-0-2", "achieved": true, "verified_value": 1.0, "decisions": 1, "executable_rate": 1.0, "identical_repeats": 0, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 0, "seconds_per_decision": 47.46692872047424, "error": null, "invalid": null}
+{"objective_id": "P-WEBFACT-0-0-3", "achieved": true, "verified_value": 1.0, "decisions": 7, "executable_rate": 0.8571428571428571, "identical_repeats": 0, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 4, "seconds_per_decision": 13.969688245228358, "error": null, "invalid": null}
+{"objective_id": "P-PLANDOC-staging-0-4", "achieved": false, "verified_value": 0.0, "decisions": 0, "executable_rate": null, "identical_repeats": 0, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 0, "seconds_per_decision": 106.03082299232483, "error": null, "invalid": null}
+06:35:08 end rc=0 ORN
+06:35:08 start F4N
+Loading weights:   0%|          | 0/398 [00:00<?, ?it/s]Loading weights:   0%|          | 1/398 [00:00<00:49,  8.01it/s]Loading weights:   4%|▍         | 16/398 [00:00<00:04, 83.06it/s]Loading weights:   9%|▉         | 36/398 [00:00<00:02, 131.67it/s]Loading weights:  15%|█▍        | 59/398 [00:00<00:02, 168.74it/s]Loading weights:  21%|██        | 82/398 [00:00<00:01, 184.48it/s]Loading weights:  26%|██▌       | 103/398 [00:00<00:01, 192.36it/s]Loading weights:  31%|███       | 124/398 [00:00<00:01, 195.26it/s]Loading weights:  36%|███▌      | 144/398 [00:00<00:01, 194.06it/s]Loading weights:  41%|████      | 164/398 [00:00<00:01, 191.30it/s]Loading weights:  46%|████▌     | 184/398 [00:01<00:01, 182.96it/s]Loading weights:  51%|█████     | 203/398 [00:01<00:01, 172.83it/s]Loading weights:  57%|█████▋    | 225/398 [00:01<00:00, 179.34it/s]Loading weights:  62%|██████▏   | 247/398 [00:01<00:00, 185.13it/s]Loading weights:  69%|██████▉   | 275/398 [00:01<00:00, 209.12it/s]Loading weights:  75%|███████▍  | 297/398 [00:01<00:00, 211.03it/s]Loading weights:  80%|████████  | 319/398 [00:01<00:00, 209.82it/s]Loading weights:  86%|████████▌ | 341/398 [00:01<00:00, 207.01it/s]Loading weights:  91%|█████████ | 362/398 [00:01<00:00, 204.37it/s]Loading weights:  96%|█████████▌| 383/398 [00:02<00:00, 197.40it/s]Loading weights: 100%|██████████| 398/398 [00:02<00:00, 186.35it/s]
+{"objective_id": "P-MECH-7-0-0", "achieved": false, "verified_value": 0.0, "decisions": 8, "executable_rate": 1.0, "identical_repeats": 0, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 0, "seconds_per_decision": 24.712823569774628, "error": null, "invalid": null}
+{"objective_id": "P-CU-record_item-0-1", "achieved": false, "verified_value": 3.0, "decisions": 8, "executable_rate": 0.125, "identical_repeats": 1, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 1, "seconds_per_decision": 25.128208369016647, "error": null, "invalid": null}
+{"objective_id": "P-SW-rle-0-2", "achieved": false, "verified_value": 0.18333333333333332, "decisions": 1, "executable_rate": 1.0, "identical_repeats": 0, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 0, "seconds_per_decision": 106.90309453010559, "error": null, "invalid": null}
+{"objective_id": "P-WEBFACT-0-0-3", "achieved": false, "verified_value": 0.0, "decisions": 8, "executable_rate": 0.25, "identical_repeats": 0, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 2, "seconds_per_decision": 24.517234414815903, "error": null, "invalid": null}
+{"objective_id": "P-PLANDOC-staging-0-4", "achieved": false, "verified_value": 0.0, "decisions": 12, "executable_rate": 0.5833333333333334, "identical_repeats": 0, "operator_requests": 0, "notes_written": 5, "pages_visited_distinct": 0, "seconds_per_decision": 26.843935072422028, "error": null, "invalid": null}
+07:38:23 chain25 check start (free 26038 MiB)
+Loading weights:   0%|          | 0/760 [00:00<?, ?it/s]Loading weights:  59%|█████▉    | 450/760 [00:00<00:00, 4495.92it/s]Loading weights: 100%|██████████| 760/760 [00:00<00:00, 3334.88it/s]
+[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+/workspace/agentrs/.venv/lib/python3.12/site-packages/triton/knobs.py:504: UserWarning: TRITON_DEFAULT_FP_FUSION is unset: defaulting to FP fusion ENABLED for backward compatibility in Triton 3.9. The default will change to DISABLED in Triton 3.10; set TRITON_DEFAULT_FP_FUSION=1 to keep fusion enabled or =0 to adopt the new default early and silence this warning.
+  warn_once(FP_FUSION_DEFAULT_WARNING)
+[transformers] `causal_conv1d_update` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+[transformers] `past_key_values`/`cache_params` are deprecated. Use `cache` instead.
+{"overrides": ["backbone.name=ornith-ai/Ornith-1.5-9B", "backbone.revision=489cb97981b8654bcfcf30ce1f94ed1b62e07b53", "backbone.loader=qwen3_5", "backbone.lora_targets=[\"q_proj\",\"v_proj\"]", "backbone.lora_targets_linear=[\"in_proj_qkv\"]", "nn.max_prompt_tokens=16384", "agent.proposer_format=native"], "python": "/workspace/camlive/.venv_ornith/bin/python", "build_s": 16.0, "mem_after_build_gb": 17.91, "count_parameters": {"frozen": 9409813744, "experiential": 52723245, "adapters": 21170304, "adapters_lora": 13893632, "adapters_bridge": 7276672, "reward": 949121, "heads_total": 6339785, "total_persistent_trainable": 81182455, "backbone_pretrained": true, "fast_state_numbers_per_kind": 16512}, "requires_grad_per_group": {"backbone_frozen": 0, "semantic_adapters": 21170304, "experiential": 52723245, "reward": 949121, "heads": 6339785}, "backbone_info": {"name": "ornith-ai/Ornith-1.5-9B", "revision": "489cb97981b8654bcfcf30ce1f94ed1b62e07b53", "pretrained": true, "hidden": 4096, "n_layers": 32, "vocab": 248320, "d_sem": 12288, "tap_layer_ids": [15, 23, 31], "max_text_tokens": 384, "max_prompt_tokens": 16384, "lora": {"rank": 32, "alpha": 32.0, "targets": ["q_proj", "v_proj"], "layers": "all", "modules": 40}, "bridge": {"tokens": 8, "dim": 128, "layer_ids": [0, 6, 12, 19, 25, 31]}, "dtype": "bfloat16", "loader": "qwen3_5", "layer_types": {"full_attention": 8, "linear_attention": 24}, "tap_layer_types": ["full_attention", "full_attention", "full_attention"], "lora_targets_linear": ["in_proj_qkv"]}, "tap_calibration": {"cal_sd_mean": 0.8449044227600098, "cal_sd_min": 0.07661217451095581, "cal_mu_abs_mean": 0.5182998180389404}, "embed_32_s": 0.29, "embed_offdiag_cos_mean": 0.9669486284255981, "generate_4x128_s": 5.66, "peak_generate_gb": 18.26, "generate_sample": "I'll start by exploring the site structure. The page shows a link to \"Plumbing\" which seems relevant for finding pipe parts like an \"elbow joint 22 mm\". Let me click on it.\n\nAction: click link \"Plumbing\"", "prior_16_s": 11.96, "peak_prior_gb": 18.33, "prior_head_lp_first3": [-22.694, -22.694, -22.694], "adapter_step_4_s": 58.67, "peak_adapter_step_gb": 18.84, "adapter_params_with_grad": 21170304}
+07:43:51 chain25 check end rc=0
+07:43:51 chain25 probe start
+Loading weights:   0%|          | 0/760 [00:00<?, ?it/s]Loading weights:  59%|█████▉    | 452/760 [00:00<00:00, 4518.59it/s]Loading weights: 100%|██████████| 760/760 [00:00<00:00, 4240.49it/s]
+[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+/workspace/agentrs/.venv/lib/python3.12/site-packages/triton/knobs.py:504: UserWarning: TRITON_DEFAULT_FP_FUSION is unset: defaulting to FP fusion ENABLED for backward compatibility in Triton 3.9. The default will change to DISABLED in Triton 3.10; set TRITON_DEFAULT_FP_FUSION=1 to keep fusion enabled or =0 to adopt the new default early and silence this warning.
+  warn_once(FP_FUSION_DEFAULT_WARNING)
+{"scale": "real", "seed": 0, "lr": 0.0001, "lag": 8, "channel": "text", "readout": "", "cue_free_floor_nll": 1.8308833827714743, "final_nll": -0.5805495083332062, "best_nll": -0.5805495083332062, "seconds": 219.5299756526947, "rel_b_before": 0.007104276213794947, "rel_b_after": 1.2124558687210083}
+07:49:08 chain25 probe end rc=0
+07:49:08 chain25 done
+07:49:22 start ORNP
+Loading weights:   0%|          | 0/760 [00:00<?, ?it/s]Loading weights:   0%|          | 1/760 [00:00<03:46,  3.35it/s]Loading weights:   0%|          | 2/760 [00:00<04:10,  3.03it/s]Loading weights:   2%|▏         | 15/760 [00:00<00:25, 28.71it/s]Loading weights:   4%|▎         | 28/760 [00:00<00:14, 48.97it/s]Loading weights:   6%|▌         | 43/760 [00:00<00:10, 71.64it/s]Loading weights:   7%|▋         | 54/760 [00:01<00:09, 75.34it/s]Loading weights:   9%|▉         | 67/760 [00:01<00:08, 84.64it/s]Loading weights:  10%|█         | 78/760 [00:01<00:07, 88.47it/s]Loading weights:  13%|█▎        | 100/760 [00:01<00:05, 110.76it/s]Loading weights:  16%|█▌        | 119/760 [00:01<00:05, 126.10it/s]Loading weights:  18%|█▊        | 133/760 [00:01<00:05, 117.30it/s]Loading weights:  19%|█▉        | 147/760 [00:01<00:05, 120.58it/s]Loading weights:  21%|██        | 160/760 [00:02<00:06, 98.07it/s] Loading weights:  23%|██▎       | 173/760 [00:02<00:05, 104.44it/s]Loading weights:  24%|██▍       | 186/760 [00:02<00:05, 107.64it/s]Loading weights:  26%|██▌       | 199/760 [00:02<00:05, 111.14it/s]Loading weights:  28%|██▊       | 211/760 [00:02<00:06, 89.38it/s] Loading weights:  30%|██▉       | 226/760 [00:02<00:05, 97.16it/s]Loading weights:  31%|███▏      | 239/760 [00:02<00:05, 103.64it/s]Loading weights:  33%|███▎      | 254/760 [00:02<00:04, 114.33it/s]Loading weights:  35%|███▌      | 267/760 [00:03<00:04, 110.12it/s]Loading weights:  37%|███▋      | 280/760 [00:03<00:04, 109.11it/s]Loading weights:  39%|███▊      | 294/760 [00:03<00:03, 116.54it/s]Loading weights:  41%|████      | 311/760 [00:03<00:03, 128.29it/s]Loading weights:  43%|████▎     | 328/760 [00:03<00:03, 139.15it/s]Loading weights:  45%|████▌     | 343/760 [00:03<00:03, 129.62it/s]Loading weights:  47%|████▋     | 357/760 [00:03<00:03, 114.73it/s]Loading weights:  49%|████▊     | 369/760 [00:03<00:04, 93.25it/s] Loading weights:  51%|█████     | 384/760 [00:04<00:03, 102.91it/s]Loading weights:  52%|█████▏    | 398/760 [00:04<00:03, 103.06it/s]Loading weights:  54%|█████▍    | 412/760 [00:04<00:03, 109.75it/s]Loading weights:  56%|█████▌    | 424/760 [00:04<00:03, 100.27it/s]Loading weights:  74%|███████▍  | 565/760 [00:04<00:00, 413.62it/s]Loading weights:  89%|████████▊ | 673/760 [00:04<00:00, 581.48it/s]Loading weights: 100%|██████████| 760/760 [00:04<00:00, 656.82it/s]Loading weights: 100%|██████████| 760/760 [00:04<00:00, 159.38it/s]
+[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+/workspace/agentrs/.venv/lib/python3.12/site-packages/triton/knobs.py:504: UserWarning: TRITON_DEFAULT_FP_FUSION is unset: defaulting to FP fusion ENABLED for backward compatibility in Triton 3.9. The default will change to DISABLED in Triton 3.10; set TRITON_DEFAULT_FP_FUSION=1 to keep fusion enabled or =0 to adopt the new default early and silence this warning.
+  warn_once(FP_FUSION_DEFAULT_WARNING)
+[transformers] `causal_conv1d_update` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+08:15:41 start ORNP
+Loading weights:   0%|          | 0/760 [00:00<?, ?it/s]Loading weights:   0%|          | 1/760 [00:00<03:47,  3.33it/s]Loading weights:   0%|          | 2/760 [00:00<04:16,  2.96it/s]Loading weights:   3%|▎         | 23/760 [00:00<00:17, 42.83it/s]Loading weights:   4%|▍         | 34/760 [00:00<00:13, 55.81it/s]Loading weights:   6%|▌         | 46/760 [00:01<00:10, 66.25it/s]Loading weights:   8%|▊         | 62/760 [00:01<00:08, 84.05it/s]Loading weights:  10%|▉         | 73/760 [00:01<00:08, 85.44it/s]Loading weights:  11%|█         | 83/760 [00:01<00:08, 79.90it/s]Loading weights:  12%|█▎        | 95/760 [00:01<00:07, 86.70it/s]Loading weights:  14%|█▍        | 105/760 [00:01<00:07, 82.52it/s]Loading weights:  16%|█▌        | 119/760 [00:01<00:06, 95.49it/s]Loading weights:  17%|█▋        | 132/760 [00:01<00:06, 103.46it/s]Loading weights:  19%|█▉        | 146/760 [00:01<00:05, 112.15it/s]Loading weights:  21%|██        | 158/760 [00:02<00:05, 102.08it/s]Loading weights:  23%|██▎       | 173/760 [00:02<00:05, 110.73it/s]Loading weights:  25%|██▍       | 187/760 [00:02<00:05, 111.22it/s]Loading weights:  26%|██▋       | 201/760 [00:02<00:05, 109.75it/s]Loading weights:  28%|██▊       | 213/760 [00:02<00:05, 102.20it/s]Loading weights:  30%|██▉       | 225/760 [00:02<00:05, 95.00it/s] Loading weights:  32%|███▏      | 241/760 [00:02<00:05, 103.19it/s]Loading weights:  33%|███▎      | 254/760 [00:03<00:04, 108.72it/s]Loading weights:  35%|███▌      | 266/760 [00:03<00:05, 94.58it/s] Loading weights:  37%|███▋      | 279/760 [00:03<00:04, 100.40it/s]Loading weights:  38%|███▊      | 292/760 [00:03<00:04, 105.68it/s]Loading weights:  40%|███▉      | 303/760 [00:03<00:04, 105.65it/s]Loading weights:  41%|████▏     | 314/760 [00:03<00:05, 81.83it/s] Loading weights:  43%|████▎     | 330/760 [00:03<00:04, 94.86it/s]Loading weights:  45%|████▌     | 342/760 [00:03<00:04, 99.73it/s]Loading weights:  46%|████▋     | 353/760 [00:04<00:04, 98.26it/s]Loading weights:  48%|████▊     | 364/760 [00:04<00:04, 84.05it/s]Loading weights:  49%|████▉     | 374/760 [00:04<00:04, 86.34it/s]Loading weights:  51%|█████     | 384/760 [00:04<00:04, 80.39it/s]Loading weights:  52%|█████▎    | 399/760 [00:04<00:03, 92.44it/s]Loading weights:  54%|█████▍    | 413/760 [00:04<00:03, 102.90it/s]Loading weights:  56%|█████▌    | 424/760 [00:04<00:03, 92.57it/s] Loading weights:  70%|██████▉   | 531/760 [00:04<00:00, 331.82it/s]Loading weights:  85%|████████▌ | 648/760 [00:05<00:00, 545.26it/s]Loading weights:  99%|█████████▉| 753/760 [00:05<00:00, 670.02it/s]Loading weights: 100%|██████████| 760/760 [00:05<00:00, 146.20it/s]
+[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+/workspace/agentrs/.venv/lib/python3.12/site-packages/triton/knobs.py:504: UserWarning: TRITON_DEFAULT_FP_FUSION is unset: defaulting to FP fusion ENABLED for backward compatibility in Triton 3.9. The default will change to DISABLED in Triton 3.10; set TRITON_DEFAULT_FP_FUSION=1 to keep fusion enabled or =0 to adopt the new default early and silence this warning.
+  warn_once(FP_FUSION_DEFAULT_WARNING)
+[transformers] `causal_conv1d_update` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+{"objective_id": "P-PLANDOC-staging-0-0", "achieved": false, "verified_value": 0.0, "decisions": 6, "executable_rate": 0.6666666666666666, "identical_repeats": 0, "operator_requests": 0, "notes_written": 1, "pages_visited_distinct": 0, "seconds_per_decision": 32.467289090156555, "error": null, "invalid": null}
+08:26:36 end rc=0 /workspace/camlive/.venv_ornith/bin/python -m cam_live.eval.competence run --arm A --paired --seed 0 --lease-hold-s 840 --hold-s 20000 --objective-s 4000 --no-s
+08:26:37 start RORN
+08:35:26 start RORN
+Loading weights:   0%|          | 0/760 [00:00<?, ?it/s]Loading weights:   0%|          | 1/760 [00:00<03:45,  3.36it/s]Loading weights:   0%|          | 2/760 [00:00<04:17,  2.94it/s]Loading weights:   2%|▏         | 15/760 [00:00<00:26, 27.87it/s]Loading weights:   4%|▍         | 29/760 [00:00<00:14, 51.27it/s]Loading weights:   5%|▌         | 41/760 [00:00<00:10, 66.38it/s]Loading weights:   7%|▋         | 54/760 [00:01<00:08, 79.96it/s]Loading weights:   9%|▉         | 67/760 [00:01<00:07, 87.89it/s]Loading weights:  11%|█         | 82/760 [00:01<00:06, 98.63it/s]Loading weights:  12%|█▏        | 94/760 [00:01<00:06, 101.21it/s]Loading weights:  14%|█▍        | 105/760 [00:01<00:07, 92.61it/s]Loading weights:  16%|█▌        | 119/760 [00:01<00:06, 103.73it/s]Loading weights:  17%|█▋        | 131/760 [00:01<00:05, 107.55it/s]Loading weights:  19%|█▉        | 143/760 [00:01<00:06, 101.87it/s]Loading weights:  20%|██        | 154/760 [00:02<00:07, 77.69it/s] Loading weights:  23%|██▎       | 172/760 [00:02<00:06, 96.41it/s]Loading weights:  24%|██▍       | 183/760 [00:02<00:05, 99.12it/s]Loading weights:  26%|██▌       | 194/760 [00:02<00:05, 99.09it/s]Loading weights:  27%|██▋       | 205/760 [00:02<00:06, 91.77it/s]Loading weights:  29%|██▉       | 221/760 [00:02<00:05, 104.39it/s]Loading weights:  31%|███       | 232/760 [00:02<00:05, 98.60it/s] Loading weights:  32%|███▏      | 243/760 [00:03<00:05, 96.40it/s]Loading weights:  33%|███▎      | 254/760 [00:03<00:05, 97.26it/s]Loading weights:  35%|███▍      | 264/760 [00:03<00:05, 87.18it/s]Loading weights:  37%|███▋      | 278/760 [00:03<00:04, 98.87it/s]Loading weights:  38%|███▊      | 289/760 [00:03<00:04, 100.83it/s]Loading weights:  39%|███▉      | 300/760 [00:03<00:04, 99.65it/s] Loading weights:  41%|████      | 311/760 [00:03<00:05, 87.68it/s]Loading weights:  43%|████▎     | 327/760 [00:03<00:04, 98.66it/s]Loading weights:  44%|████▍     | 338/760 [00:03<00:04, 96.11it/s]Loading weights:  46%|████▌     | 348/760 [00:04<00:04, 90.00it/s]Loading weights:  47%|████▋     | 358/760 [00:04<00:04, 89.00it/s]Loading weights:  50%|█████     | 383/760 [00:04<00:02, 128.83it/s]Loading weights:  52%|█████▏    | 397/760 [00:04<00:03, 105.28it/s]Loading weights:  55%|█████▌    | 418/760 [00:04<00:02, 126.08it/s]Loading weights:  63%|██████▎   | 481/760 [00:04<00:01, 247.85it/s]Loading weights:  78%|███████▊  | 589/760 [00:04<00:00, 460.61it/s]Loading weights:  91%|█████████▏| 695/760 [00:04<00:00, 621.38it/s]Loading weights: 100%|██████████| 760/760 [00:05<00:00, 150.82it/s]
+{"objective_id": "P-RESEARCH-1-0-0", "achieved": null, "verified_value": null, "decisions": null, "executable_rate": null, "identical_repeats": null, "operator_requests": null, "notes_written": null, "pages_visited_distinct": null, "seconds_per_decision": null, "error": "ValueError: runtime.fsync=false is not allowed for a live task", "invalid": null}
+{"objective_id": "P-RESEARCH-2-0-1", "achieved": null, "verified_value": null, "decisions": null, "executable_rate": null, "identical_repeats": null, "operator_requests": null, "notes_written": null, "pages_visited_distinct": null, "seconds_per_decision": null, "error": "ValueError: runtime.fsync=false is not allowed for a live task", "invalid": null}
+{"objective_id": "P-RESEARCH-3-0-2", "achieved": null, "verified_value": null, "decisions": null, "executable_rate": null, "identical_repeats": null, "operator_requests": null, "notes_written": null, "pages_visited_distinct": null, "seconds_per_decision": null, "error": "ValueError: runtime.fsync=false is not allowed for a live task", "invalid": null}
+{"objective_id": "P-RESEARCH-4-0-3", "achieved": null, "verified_value": null, "decisions": null, "executable_rate": null, "identical_repeats": null, "operator_requests": null, "notes_written": null, "pages_visited_distinct": null, "seconds_per_decision": null, "error": "ValueError: runtime.fsync=false is not allowed for a live task", "invalid": null}
+08:42:09 end rc=0 /workspace/camlive/.venv_ornith/bin/python -m cam_live.eval.competence run --arm A --paired --seed 0 --lease-hold-s 840 --hold-s 20000 --objective-s 4000 --no-s
+08:42:09 start RF4N
+08:43:29 start RORN
+Loading weights:   0%|          | 0/760 [00:00<?, ?it/s]Loading weights:   0%|          | 1/760 [00:00<04:02,  3.13it/s]Loading weights:   0%|          | 2/760 [00:00<04:57,  2.55it/s]Loading weights:   2%|▏         | 15/760 [00:00<00:30, 24.55it/s]Loading weights:   4%|▍         | 29/760 [00:00<00:15, 46.17it/s]Loading weights:   6%|▌         | 42/760 [00:01<00:11, 61.38it/s]Loading weights:   7%|▋         | 52/760 [00:01<00:10, 68.29it/s]Loading weights:   9%|▉         | 67/760 [00:01<00:08, 83.05it/s]Loading weights:  11%|█         | 80/760 [00:01<00:07, 92.24it/s]Loading weights:  12%|█▏        | 91/760 [00:01<00:06, 95.68it/s]Loading weights:  13%|█▎        | 102/760 [00:01<00:08, 81.25it/s]Loading weights:  16%|█▌        | 119/760 [00:01<00:06, 101.38it/s]Loading weights:  17%|█▋        | 132/760 [00:01<00:05, 108.36it/s]Loading weights:  19%|█▉        | 144/760 [00:02<00:05, 107.10it/s]Loading weights:  21%|██        | 156/760 [00:02<00:07, 86.23it/s] Loading weights:  23%|██▎       | 172/760 [00:02<00:05, 102.67it/s]Loading weights:  24%|██▍       | 185/760 [00:02<00:05, 108.31it/s]Loading weights:  26%|██▌       | 197/760 [00:02<00:05, 97.15it/s] Loading weights:  27%|██▋       | 208/760 [00:02<00:06, 89.51it/s]Loading weights:  29%|██▉       | 224/760 [00:02<00:05, 104.23it/s]Loading weights:  31%|███▏      | 238/760 [00:02<00:04, 111.50it/s]Loading weights:  33%|███▎      | 250/760 [00:03<00:04, 108.51it/s]Loading weights:  34%|███▍      | 262/760 [00:03<00:05, 91.18it/s] Loading weights:  37%|███▋      | 278/760 [00:03<00:04, 105.56it/s]Loading weights:  38%|███▊      | 291/760 [00:03<00:04, 103.82it/s]Loading weights:  40%|████      | 306/760 [00:03<00:04, 107.73it/s]Loading weights:  42%|████▏     | 318/760 [00:03<00:04, 95.81it/s] Loading weights:  44%|████▎     | 332/760 [00:03<00:04, 99.44it/s]Loading weights:  45%|████▌     | 345/760 [00:04<00:03, 104.77it/s]Loading weights:  47%|████▋     | 356/760 [00:04<00:03, 105.02it/s]Loading weights:  48%|████▊     | 367/760 [00:04<00:04, 85.76it/s] Loading weights:  51%|█████     | 384/760 [00:04<00:03, 103.17it/s]Loading weights:  52%|█████▏    | 397/760 [00:04<00:03, 101.76it/s]Loading weights:  54%|█████▍    | 409/760 [00:04<00:03, 105.27it/s]Loading weights:  55%|█████▌    | 421/760 [00:04<00:04, 84.10it/s] Loading weights:  66%|██████▋   | 505/760 [00:05<00:01, 250.74it/s]Loading weights:  82%|████████▎ | 627/760 [00:05<00:00, 481.16it/s]Loading weights:  98%|█████████▊| 745/760 [00:05<00:00, 657.81it/s]Loading weights: 100%|██████████| 760/760 [00:05<00:00, 144.61it/s]
+[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+/workspace/agentrs/.venv/lib/python3.12/site-packages/triton/knobs.py:504: UserWarning: TRITON_DEFAULT_FP_FUSION is unset: defaulting to FP fusion ENABLED for backward compatibility in Triton 3.9. The default will change to DISABLED in Triton 3.10; set TRITON_DEFAULT_FP_FUSION=1 to keep fusion enabled or =0 to adopt the new default early and silence this warning.
+  warn_once(FP_FUSION_DEFAULT_WARNING)
+[transformers] `causal_conv1d_update` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+{"objective_id": "P-RESEARCH-1-0-0", "achieved": false, "verified_value": 0.0, "decisions": 30, "executable_rate": 0.9, "identical_repeats": 5, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 6, "seconds_per_decision": 22.946258083979288, "error": null, "invalid": null}
+09:26:43 chain28 replaced by chain29 (research series on snapBB8; CAM-on-Ornith and B' pairs on snapBB9 = ba6fca89)
+09:27:41 snapBB9 rebuilt at 3003580b (research values per signed definition) before any arm used it
+{"objective_id": "P-RESEARCH-2-0-1", "achieved": false, "verified_value": 0.0, "decisions": 30, "executable_rate": 0.8, "identical_repeats": 2, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 3, "seconds_per_decision": 12.109585825602213, "error": null, "invalid": null}
+{"objective_id": "P-RESEARCH-3-0-2", "achieved": false, "verified_value": 0.0, "decisions": 30, "executable_rate": 0.8, "identical_repeats": 2, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 6, "seconds_per_decision": 13.856554055213929, "error": null, "invalid": null}
+09:37:34 chain29 replaced by chain30 (snapBB10 = f5db96e8 for OBp/OC, RORNT, B' pairs; RORNT and BBT add proposer_read_text_chars=4000)
+09:38:25 chain30 replaced by chain31 (RORNT first; CAM-on-Ornith extra settings from o_extra.flags)
+{"objective_id": "P-RESEARCH-4-0-3", "achieved": false, "verified_value": 0.0, "decisions": 30, "executable_rate": 0.7, "identical_repeats": 5, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 6, "seconds_per_decision": 19.23342068195343, "error": null, "invalid": null}
+09:50:43 start RORNT (f5db96e8)
+Loading weights:   0%|          | 0/760 [00:00<?, ?it/s]Loading weights:   0%|          | 1/760 [00:00<05:09,  2.45it/s]Loading weights:   0%|          | 2/760 [00:00<05:25,  2.33it/s]Loading weights:   2%|▏         | 15/760 [00:00<00:32, 22.84it/s]Loading weights:   4%|▍         | 29/760 [00:01<00:16, 43.51it/s]Loading weights:   6%|▌         | 43/760 [00:01<00:11, 61.54it/s]Loading weights:   7%|▋         | 53/760 [00:01<00:10, 68.77it/s]Loading weights:   9%|▉         | 67/760 [00:01<00:08, 80.08it/s]Loading weights:  11%|█         | 80/760 [00:01<00:07, 88.09it/s]Loading weights:  12%|█▏        | 91/760 [00:01<00:07, 91.33it/s]Loading weights:  13%|█▎        | 102/760 [00:01<00:08, 78.10it/s]Loading weights:  16%|█▌        | 119/760 [00:01<00:06, 96.75it/s]Loading weights:  17%|█▋        | 130/760 [00:02<00:06, 98.53it/s]Loading weights:  19%|█▊        | 141/760 [00:02<00:06, 100.05it/s]Loading weights:  20%|██        | 152/760 [00:02<00:07, 84.99it/s] Loading weights:  21%|██▏       | 162/760 [00:02<00:06, 87.27it/s]Loading weights:  23%|██▎       | 173/760 [00:02<00:06, 90.72it/s]Loading weights:  24%|██▍       | 186/760 [00:02<00:05, 97.51it/s]Loading weights:  26%|██▌       | 197/760 [00:02<00:05, 97.65it/s]Loading weights:  27%|██▋       | 208/760 [00:02<00:06, 79.03it/s]Loading weights:  30%|██▉       | 225/760 [00:03<00:05, 95.80it/s]Loading weights:  31%|███       | 236/760 [00:03<00:05, 98.01it/s]Loading weights:  32%|███▎      | 247/760 [00:03<00:05, 98.61it/s]Loading weights:  34%|███▍      | 258/760 [00:03<00:05, 87.24it/s]Loading weights:  35%|███▌      | 268/760 [00:03<00:05, 89.99it/s]Loading weights:  37%|███▋      | 279/760 [00:03<00:05, 94.34it/s]Loading weights:  38%|███▊      | 292/760 [00:03<00:04, 98.40it/s]Loading weights:  40%|████      | 304/760 [00:03<00:04, 103.62it/s]Loading weights:  41%|████▏     | 315/760 [00:04<00:05, 85.69it/s] Loading weights:  44%|████▎     | 331/760 [00:04<00:04, 102.54it/s]Loading weights:  45%|████▌     | 343/760 [00:04<00:03, 105.29it/s]Loading weights:  47%|████▋     | 355/760 [00:04<00:04, 99.59it/s] Loading weights:  48%|████▊     | 366/760 [00:04<00:04, 81.32it/s]Loading weights:  51%|█████     | 384/760 [00:04<00:03, 100.66it/s]Loading weights:  52%|█████▏    | 396/760 [00:04<00:03, 104.20it/s]Loading weights:  54%|█████▎    | 408/760 [00:04<00:03, 104.47it/s]Loading weights:  55%|█████▌    | 419/760 [00:05<00:04, 80.26it/s] Loading weights:  63%|██████▎   | 481/760 [00:05<00:01, 197.24it/s]Loading weights:  77%|███████▋  | 587/760 [00:05<00:00, 401.27it/s]Loading weights:  90%|█████████ | 685/760 [00:05<00:00, 547.37it/s]Loading weights: 100%|██████████| 760/760 [00:05<00:00, 135.74it/s]
+[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+/workspace/agentrs/.venv/lib/python3.12/site-packages/triton/knobs.py:504: UserWarning: TRITON_DEFAULT_FP_FUSION is unset: defaulting to FP fusion ENABLED for backward compatibility in Triton 3.9. The default will change to DISABLED in Triton 3.10; set TRITON_DEFAULT_FP_FUSION=1 to keep fusion enabled or =0 to adopt the new default early and silence this warning.
+  warn_once(FP_FUSION_DEFAULT_WARNING)
+[transformers] `causal_conv1d_update` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+{"objective_id": "P-RESEARCH-1-0-0", "achieved": true, "verified_value": 1.0, "decisions": 30, "executable_rate": 0.8, "identical_repeats": 3, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 6, "seconds_per_decision": 17.10414848327637, "error": null, "invalid": null}
+{"objective_id": "P-RESEARCH-2-0-1", "achieved": true, "verified_value": 1.0, "decisions": 7, "executable_rate": 0.8571428571428571, "identical_repeats": 1, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 2, "seconds_per_decision": 41.30303852898734, "error": null, "invalid": null}
+10:17:54 chain31 replaced by chain32 while RORNT runs (gate after RORNT for EU; later arms on snapBB11 = 4b13a738, the offload fix)
+{"objective_id": "P-RESEARCH-3-0-2", "achieved": false, "verified_value": 0.0, "decisions": 30, "executable_rate": 0.7, "identical_repeats": 8, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 9, "seconds_per_decision": 12.594647669792176, "error": null, "invalid": null}
+{"objective_id": "P-RESEARCH-4-0-3", "achieved": true, "verified_value": 1.0, "decisions": 13, "executable_rate": 0.9230769230769231, "identical_repeats": 1, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 5, "seconds_per_decision": 19.718498156620907, "error": null, "invalid": null}
+10:29:37 RORNT ended (chain31's arm)
+{
+ "files": [
+  "/workspace/camlive/runs/cam_live/cb/bb/RORN_s0.json",
+  "/workspace/camlive/runs/cam_live/cb/bb/RORNT_s0.json"
+ ],
+ "objectives": [
+  {
+   "index": 0,
+   "objective": [
+    "RESEARCH:1"
+   ],
+   "compared": "inputs_sha256",
+   "prompt_identical": false,
+   "prompt_sha256": [
+    "ea8f60f59563",
+    "e2b400b80e01"
+   ],
+   "candidates_identical": true,
+   "n_candidates": [
+    1,
+    1
+   ],
+   "problem": "decision-0 prompts differ"
+  },
+  {
+   "index": 1,
+   "objective": [
+    "RESEARCH:2"
+   ],
+   "compared": "inputs_sha256",
+   "prompt_identical": false,
+   "prompt_sha256": [
+    "e5e4b334ecb4",
+    "e2f040884f4c"
+   ],
+   "candidates_identical": false,
+   "n_candidates": [
+    1,
+    1
+   ],
+   "problem": "decision-0 prompts differ"
+  },
+  {
+   "index": 2,
+   "objective": [
+    "RESEARCH:3"
+   ],
+   "compared": "inputs_sha256",
+   "prompt_identical": false,
+   "prompt_sha256": [
+    "021024c8166d",
+    "3b48e4b443be"
+   ],
+   "candidates_identical": false,
+   "n_candidates": [
+    1,
+    1
+   ],
+   "problem": "decision-0 prompts differ"
+  },
+  {
+   "index": 3,
+   "objective": [
+    "RESEARCH:4"
+   ],
+   "compared": "inputs_sha256",
+   "prompt_identical": false,
+   "prompt_sha256": [
+    "2f15625deebf",
+    "39095eec7a86"
+   ],
+   "candidates_identical": false,
+   "n_candidates": [
+    1,
+    1
+   ],
+   "problem": "decision-0 prompts differ"
+  }
+ ],
+ "problems": [
+  "objective 0 ['RESEARCH:1']: decision-0 prompts differ",
+  "objective 1 ['RESEARCH:2']: decision-0 prompts differ",
+  "objective 2 ['RESEARCH:3']: decision-0 prompts differ",
+  "objective 3 ['RESEARCH:4']: decision-0 prompts differ"
+ ],
+ "ok": false
+}
+10:29:37 pair-check RT rc=1
+RORN 1.0 [('1', 0.0, 1.0, 30), ('2', 0.0, 0.0, 30), ('3', 0.0, 0.0, 30), ('4', 0.0, 0.0, 30)]
+RORNT 3.0 [('1', 1.0, 1.0, 30), ('2', 1.0, 1.0, 7), ('3', 0.0, 0.0, 30), ('4', 1.0, 1.0, 13)]
+10:29:38 gate: opened
+10:29:38 start RF4N (4b13a738)
+Loading weights:   0%|          | 0/398 [00:00<?, ?it/s]Loading weights:   0%|          | 1/398 [00:00<00:47,  8.32it/s]Loading weights:   5%|▍         | 19/398 [00:00<00:03, 101.52it/s]Loading weights:  10%|▉         | 38/398 [00:00<00:02, 132.93it/s]Loading weights:  15%|█▍        | 59/398 [00:00<00:02, 159.20it/s]Loading weights:  20%|██        | 80/398 [00:00<00:01, 175.70it/s]Loading weights:  26%|██▌       | 102/398 [00:00<00:01, 185.68it/s]Loading weights:  31%|███       | 124/398 [00:00<00:01, 194.97it/s]Loading weights:  37%|███▋      | 146/398 [00:00<00:01, 199.86it/s]Loading weights:  42%|████▏     | 168/398 [00:00<00:01, 199.94it/s]Loading weights:  48%|████▊     | 190/398 [00:01<00:01, 203.42it/s]Loading weights:  53%|█████▎    | 212/398 [00:01<00:00, 206.24it/s]Loading weights:  59%|█████▉    | 235/398 [00:01<00:00, 202.28it/s]Loading weights:  65%|██████▍   | 258/398 [00:01<00:00, 206.01it/s]Loading weights:  70%|███████   | 279/398 [00:01<00:00, 206.17it/s]Loading weights:  76%|███████▌  | 301/398 [00:01<00:00, 207.04it/s]Loading weights:  81%|████████  | 323/398 [00:01<00:00, 208.45it/s]Loading weights:  87%|████████▋ | 345/398 [00:01<00:00, 211.00it/s]Loading weights:  92%|█████████▏| 367/398 [00:01<00:00, 211.21it/s]Loading weights:  98%|█████████▊| 389/398 [00:02<00:00, 212.95it/s]Loading weights: 100%|██████████| 398/398 [00:02<00:00, 195.66it/s]
+{"objective_id": "P-RESEARCH-1-0-0", "achieved": false, "verified_value": 0.0, "decisions": 30, "executable_rate": 0.23333333333333334, "identical_repeats": 13, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 3, "seconds_per_decision": 25.271394189198812, "error": null, "invalid": null}
+11:03:46 chain32 replaced by chain33 while RF4N runs (OBp/OC on configs/ornith_live.yaml of snapBB12 = 1a2cbec0; then B' pairs, RF4C, NBN)
+{"objective_id": "P-RESEARCH-2-0-1", "achieved": false, "verified_value": 0.0, "decisions": 30, "executable_rate": 0.26666666666666666, "identical_repeats": 4, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 1, "seconds_per_decision": 30.761989307403564, "error": null, "invalid": null}
+11:26:09 chain33 replaced by chain34 while RF4N runs (OC before OBp: OC's checkpoint is live attempt 5's warm start)
+11:29:37 RF4N ended (chain32's arm)
+{
+ "files": [
+  "/workspace/camlive/runs/cam_live/cb/bb/RORN_s0.json",
+  "/workspace/camlive/runs/cam_live/cb/bb/RF4N_s0.json"
+ ],
+ "objectives": [
+  {
+   "index": 0,
+   "objective": [
+    "RESEARCH:1"
+   ],
+   "compared": "inputs_sha256",
+   "prompt_identical": true,
+   "prompt_sha256": [
+    "e2001d601b70",
+    "1e54cf4ed984"
+   ],
+   "candidates_identical": true,
+   "n_candidates": [
+    1,
+    1
+   ]
+  },
+  {
+   "index": 1,
+   "objective": [
+    "RESEARCH:2"
+   ],
+   "compared": "inputs_sha256",
+   "prompt_identical": false,
+   "prompt_sha256": [
+    "30ef99c11d1d",
+    "45b73057b628"
+   ],
+   "candidates_identical": false,
+   "n_candidates": [
+    1,
+    1
+   ],
+   "problem": "decision-0 prompts differ"
+  }
+ ],
+ "problems": [
+  "objective 1 ['RESEARCH:2']: decision-0 prompts differ"
+ ],
+ "ok": false
+}
+11:29:37 pair-check R rc=1
+RORN 1.0 [('1', 0.0, 1.0, 30), ('2', 0.0, 0.0, 30), ('3', 0.0, 0.0, 30), ('4', 0.0, 0.0, 30)]
+RF4N 0.0 [('1', 0.0, 0.0, 30), ('2', 0.0, 0.0, 30)]
+RORNT 3.0 [('1', 1.0, 1.0, 30), ('2', 1.0, 1.0, 7), ('3', 0.0, 0.0, 30), ('4', 1.0, 1.0, 13)]
+11:29:37 CAM-on-Ornith: configs/ornith_live.yaml of 1a2cbec0
+11:29:37 start OC (1a2cbec0)
+11:29:38 RF4N stopped by the coordinator's decision after research 1-2 (research 3 at decision 10)
+Loading weights:   0%|          | 0/760 [00:00<?, ?it/s]Loading weights:  54%|█████▍    | 410/760 [00:00<00:00, 4097.32it/s]Loading weights: 100%|██████████| 760/760 [00:00<00:00, 3961.20it/s]
+[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+/workspace/agentrs/.venv/lib/python3.12/site-packages/triton/knobs.py:504: UserWarning: TRITON_DEFAULT_FP_FUSION is unset: defaulting to FP fusion ENABLED for backward compatibility in Triton 3.9. The default will change to DISABLED in Triton 3.10; set TRITON_DEFAULT_FP_FUSION=1 to keep fusion enabled or =0 to adopt the new default early and silence this warning.
+  warn_once(FP_FUSION_DEFAULT_WARNING)
+[transformers] `causal_conv1d_update` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+[transformers] `past_key_values`/`cache_params` are deprecated. Use `cache` instead.
+{"objective_id": "P-SW-rle-0-0", "achieved": true, "verified_value": 1.0, "decisions": 4, "executable_rate": 1.0, "identical_repeats": 0, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 0, "seconds_per_decision": 29.5164435505867, "error": null, "invalid": null}
+{"objective_id": "P-WEBFACT-0-0-1", "achieved": false, "verified_value": 0.0, "decisions": 8, "executable_rate": 0.75, "identical_repeats": 3, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 0, "seconds_per_decision": 20.618118584156036, "error": null, "invalid": null}
+{"objective_id": "P-MECH-7-0-2", "achieved": false, "verified_value": 0.0, "decisions": 8, "executable_rate": 0.75, "identical_repeats": 0, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 0, "seconds_per_decision": 26.77840107679367, "error": null, "invalid": null}
+{"objective_id": "P-CU-record_item-0-3", "achieved": false, "verified_value": 3.0, "decisions": 8, "executable_rate": 0.875, "identical_repeats": 1, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 4, "seconds_per_decision": 24.4784018099308, "error": null, "invalid": null}
+{"objective_id": "P-RESEARCH-1-0-4", "achieved": true, "verified_value": 1.0, "decisions": 12, "executable_rate": 0.8333333333333334, "identical_repeats": 2, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 3, "seconds_per_decision": 40.54976079861323, "error": null, "invalid": null}
+11:58:49 end rc=0 OC
+11:58:50 pruned runtime checkpoints of /workspace/camlive/runs/cam_live/cb/bb/OC_s0 (kept agent_checkpoint and agent/learner)
+11:58:50 start OBp (1a2cbec0)
+12:05:37 chain34 replaced by chain35 while OBp runs (after OBp: OCT smoke of the live config with thinking on WEBFACT:0)
+Loading weights:   0%|          | 0/760 [00:00<?, ?it/s]Loading weights:  69%|██████▉   | 523/760 [00:00<00:00, 5195.58it/s]Loading weights: 100%|██████████| 760/760 [00:00<00:00, 5065.46it/s]
+[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+/workspace/agentrs/.venv/lib/python3.12/site-packages/triton/knobs.py:504: UserWarning: TRITON_DEFAULT_FP_FUSION is unset: defaulting to FP fusion ENABLED for backward compatibility in Triton 3.9. The default will change to DISABLED in Triton 3.10; set TRITON_DEFAULT_FP_FUSION=1 to keep fusion enabled or =0 to adopt the new default early and silence this warning.
+  warn_once(FP_FUSION_DEFAULT_WARNING)
+[transformers] `causal_conv1d_update` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+[transformers] `past_key_values`/`cache_params` are deprecated. Use `cache` instead.
+{"objective_id": "P-SW-rle-0-0", "achieved": true, "verified_value": 1.0, "decisions": 2, "executable_rate": 1.0, "identical_repeats": 0, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 0, "seconds_per_decision": 29.159904956817627, "error": null, "invalid": null}
+{"objective_id": "P-WEBFACT-0-0-1", "achieved": true, "verified_value": 1.0, "decisions": 4, "executable_rate": 1.0, "identical_repeats": 0, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 0, "seconds_per_decision": 20.03019630908966, "error": null, "invalid": null}
+{"objective_id": "P-MECH-7-0-2", "achieved": false, "verified_value": 0.0, "decisions": 8, "executable_rate": 0.875, "identical_repeats": 1, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 0, "seconds_per_decision": 20.24749255180359, "error": null, "invalid": null}
+{"objective_id": "P-CU-record_item-0-3", "achieved": false, "verified_value": 3.0, "decisions": 7, "executable_rate": 0.8571428571428571, "identical_repeats": 0, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 2, "seconds_per_decision": 24.383271285465785, "error": null, "invalid": null}
+12:25:33 snapBB14 rebuilt at 93051264 (LA's pi0 pooling in ornith_live.yaml) before OCT used it
+{"objective_id": "P-RESEARCH-1-0-4", "achieved": true, "verified_value": 1.0, "decisions": 13, "executable_rate": 0.9230769230769231, "identical_repeats": 2, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 3, "seconds_per_decision": 28.228540897369385, "error": null, "invalid": null}
+12:28:05 OBp ended (chain34's arm)
+12:28:05 pruned runtime checkpoints of /workspace/camlive/runs/cam_live/cb/bb/OBp_s0 (kept agent_checkpoint and agent/learner)
+{
+ "files": [
+  "/workspace/camlive/runs/cam_live/cb/bb/OBp_s0.json",
+  "/workspace/camlive/runs/cam_live/cb/bb/OC_s0.json"
+ ],
+ "objectives": [
+  {
+   "index": 0,
+   "objective": [
+    "SW:rle"
+   ],
+   "compared": "inputs_sha256",
+   "prompt_identical": true,
+   "prompt_sha256": [
+    "11c9bb7f26fe",
+    "11c9bb7f26fe"
+   ],
+   "candidates_identical": true,
+   "n_candidates": [
+    16,
+    16
+   ]
+  },
+  {
+   "index": 1,
+   "objective": [
+    "WEBFACT:0"
+   ],
+   "compared": "inputs_sha256",
+   "prompt_identical": true,
+   "prompt_sha256": [
+    "04546f45d612",
+    "04546f45d612"
+   ],
+   "candidates_identical": false,
+   "n_candidates": [
+    16,
+    16
+   ]
+  },
+  {
+   "index": 2,
+   "objective": [
+    "MECH:7"
+   ],
+   "compared": "inputs_sha256",
+   "prompt_identical": true,
+   "prompt_sha256": [
+    "006a6bdb15fd",
+    "006a6bdb15fd"
+   ],
+   "candidates_identical": false,
+   "n_candidates": [
+    16,
+    16
+   ]
+  },
+  {
+   "index": 3,
+   "objective": [
+    "CU:record_item"
+   ],
+   "compared": "inputs_sha256",
+   "prompt_identical": false,
+   "prompt_sha256": [
+    "5a08f8c59147",
+    "1d4b507708c3"
+   ],
+   "candidates_identical": false,
+   "n_candidates": [
+    16,
+    16
+   ],
+   "problem": "decision-0 prompts differ"
+  },
+  {
+   "index": 4,
+   "objective": [
+    "RESEARCH:1"
+   ],
+   "compared": "inputs_sha256",
+   "prompt_identical": true,
+   "prompt_sha256": [
+    "5144e8b7ff48",
+    "5144e8b7ff48"
+   ],
+   "candidates_identical": false,
+   "n_candidates": [
+    16,
+    16
+   ]
+  }
+ ],
+ "problems": [
+  "objective 3 ['CU:record_item']: decision-0 prompts differ"
+ ],
+ "ok": false
+}
+12:28:06 pair-check O rc=1
+12:28:06 start OCT (93051264)
+Loading weights:   0%|          | 0/760 [00:00<?, ?it/s]Loading weights:  59%|█████▉    | 448/760 [00:00<00:00, 4474.28it/s]Loading weights: 100%|██████████| 760/760 [00:00<00:00, 4280.76it/s]
+[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+/workspace/agentrs/.venv/lib/python3.12/site-packages/triton/knobs.py:504: UserWarning: TRITON_DEFAULT_FP_FUSION is unset: defaulting to FP fusion ENABLED for backward compatibility in Triton 3.9. The default will change to DISABLED in Triton 3.10; set TRITON_DEFAULT_FP_FUSION=1 to keep fusion enabled or =0 to adopt the new default early and silence this warning.
+  warn_once(FP_FUSION_DEFAULT_WARNING)
+[transformers] `causal_conv1d_update` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+[transformers] `past_key_values`/`cache_params` are deprecated. Use `cache` instead.
+{"objective_id": "P-WEBFACT-0-0-0", "achieved": true, "verified_value": 1.0, "decisions": 7, "executable_rate": 0.8571428571428571, "identical_repeats": 0, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 4, "seconds_per_decision": 31.996199199131556, "error": null, "invalid": null}
+12:33:35 end rc=0 OCT
+12:33:35 start BB0 (1a2cbec0)
+Loading weights:   0%|          | 0/398 [00:00<?, ?it/s]Loading weights: 100%|██████████| 398/398 [00:00<00:00, 4613.10it/s]
+[transformers] `past_key_values`/`cache_params` are deprecated. Use `cache` instead.
+/workspace/agentrs/.venv/lib/python3.12/site-packages/triton/knobs.py:504: UserWarning: TRITON_DEFAULT_FP_FUSION is unset: defaulting to FP fusion ENABLED for backward compatibility in Triton 3.9. The default will change to DISABLED in Triton 3.10; set TRITON_DEFAULT_FP_FUSION=1 to keep fusion enabled or =0 to adopt the new default early and silence this warning.
+  warn_once(FP_FUSION_DEFAULT_WARNING)
+{"objective_id": "P-MECH-7-0-0", "achieved": false, "verified_value": 0.0, "decisions": 8, "executable_rate": 0.625, "identical_repeats": 0, "operator_requests": 0, "notes_written": 2, "pages_visited_distinct": 0, "seconds_per_decision": 16.89294070005417, "error": null, "invalid": null}
+{"objective_id": "P-CU-record_item-0-1", "achieved": false, "verified_value": 3.0, "decisions": 8, "executable_rate": 0.375, "identical_repeats": 2, "operator_requests": 0, "notes_written": 1, "pages_visited_distinct": 1, "seconds_per_decision": 15.007654070854187, "error": null, "invalid": null}
+{"objective_id": "P-SW-rle-0-2", "achieved": true, "verified_value": 1.0, "decisions": 1, "executable_rate": 1.0, "identical_repeats": 0, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 0, "seconds_per_decision": 30.98106861114502, "error": null, "invalid": null}
+{"objective_id": "P-WEBFACT-0-0-3", "achieved": false, "verified_value": 0.0, "decisions": 8, "executable_rate": 0.625, "identical_repeats": 1, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 1, "seconds_per_decision": 15.695278525352478, "error": null, "invalid": null}
+{"objective_id": "P-PLANDOC-staging-0-4", "achieved": false, "verified_value": 0.0, "decisions": 12, "executable_rate": 1.0, "identical_repeats": 3, "operator_requests": 0, "notes_written": 6, "pages_visited_distinct": 0, "seconds_per_decision": 19.3635316491127, "error": null, "invalid": null}
+12:55:53 end rc=0 BB0
+12:55:53 start BBN (1a2cbec0)
+Loading weights:   0%|          | 0/398 [00:00<?, ?it/s]Loading weights: 100%|██████████| 398/398 [00:00<00:00, 4755.26it/s]
+[transformers] `past_key_values`/`cache_params` are deprecated. Use `cache` instead.
+/workspace/agentrs/.venv/lib/python3.12/site-packages/triton/knobs.py:504: UserWarning: TRITON_DEFAULT_FP_FUSION is unset: defaulting to FP fusion ENABLED for backward compatibility in Triton 3.9. The default will change to DISABLED in Triton 3.10; set TRITON_DEFAULT_FP_FUSION=1 to keep fusion enabled or =0 to adopt the new default early and silence this warning.
+  warn_once(FP_FUSION_DEFAULT_WARNING)
+{"objective_id": "P-MECH-7-0-0", "achieved": false, "verified_value": 0.0, "decisions": 8, "executable_rate": 0.625, "identical_repeats": 1, "operator_requests": 0, "notes_written": 2, "pages_visited_distinct": 0, "seconds_per_decision": 17.725960671901703, "error": null, "invalid": null}
+{"objective_id": "P-CU-record_item-0-1", "achieved": false, "verified_value": 3.0, "decisions": 8, "executable_rate": 0.75, "identical_repeats": 0, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 4, "seconds_per_decision": 15.708003789186478, "error": null, "invalid": null}
+{"objective_id": "P-SW-rle-0-2", "achieved": true, "verified_value": 1.0, "decisions": 1, "executable_rate": 1.0, "identical_repeats": 0, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 0, "seconds_per_decision": 40.60040831565857, "error": null, "invalid": null}
+{"objective_id": "P-WEBFACT-0-0-3", "achieved": false, "verified_value": 0.0, "decisions": 8, "executable_rate": 0.625, "identical_repeats": 0, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 2, "seconds_per_decision": 17.24452343583107, "error": null, "invalid": null}
+{"objective_id": "P-PLANDOC-staging-0-4", "achieved": false, "verified_value": 0.0, "decisions": 12, "executable_rate": 1.0, "identical_repeats": 1, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 0, "seconds_per_decision": 24.41493574778239, "error": null, "invalid": null}
+13:12:10 end rc=0 BBN
+13:12:10 start BBT (1a2cbec0)
+Loading weights:   0%|          | 0/398 [00:00<?, ?it/s]Loading weights: 100%|██████████| 398/398 [00:00<00:00, 25560.93it/s]
+[transformers] `past_key_values`/`cache_params` are deprecated. Use `cache` instead.
+/workspace/agentrs/.venv/lib/python3.12/site-packages/triton/knobs.py:504: UserWarning: TRITON_DEFAULT_FP_FUSION is unset: defaulting to FP fusion ENABLED for backward compatibility in Triton 3.9. The default will change to DISABLED in Triton 3.10; set TRITON_DEFAULT_FP_FUSION=1 to keep fusion enabled or =0 to adopt the new default early and silence this warning.
+  warn_once(FP_FUSION_DEFAULT_WARNING)
+{"objective_id": "P-MECH-7-0-0", "achieved": false, "verified_value": 0.0, "decisions": 8, "executable_rate": 0.625, "identical_repeats": 0, "operator_requests": 0, "notes_written": 1, "pages_visited_distinct": 0, "seconds_per_decision": 18.10351249575615, "error": null, "invalid": null}
+{"objective_id": "P-CU-record_item-0-1", "achieved": false, "verified_value": 3.0, "decisions": 8, "executable_rate": 0.125, "identical_repeats": 4, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 1, "seconds_per_decision": 13.988241761922836, "error": null, "invalid": null}
+{"objective_id": "P-SW-rle-0-2", "achieved": false, "verified_value": 0.8833333333333333, "decisions": 8, "executable_rate": 1.0, "identical_repeats": 3, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 0, "seconds_per_decision": 18.488685935735703, "error": null, "invalid": null}
+{"objective_id": "P-WEBFACT-0-0-3", "achieved": false, "verified_value": 0.0, "decisions": 8, "executable_rate": 0.625, "identical_repeats": 1, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 3, "seconds_per_decision": 18.454161256551743, "error": null, "invalid": null}
+{"objective_id": "P-PLANDOC-staging-0-4", "achieved": false, "verified_value": 0.0, "decisions": 12, "executable_rate": 0.9166666666666666, "identical_repeats": 6, "operator_requests": 0, "notes_written": 8, "pages_visited_distinct": 0, "seconds_per_decision": 22.872176090876263, "error": null, "invalid": null}
+13:51:30 end rc=0 BBT
+{
+ "files": [
+  "/workspace/camlive/runs/cam_live/cb/bb/BB0_s0.json",
+  "/workspace/camlive/runs/cam_live/cb/bb/BBN_s0.json"
+ ],
+ "objectives": [
+  {
+   "index": 0,
+   "objective": [
+    "MECH:7"
+   ],
+   "compared": "inputs_sha256",
+   "prompt_identical": true,
+   "prompt_sha256": [
+    "dc496483cbfb",
+    "c39a748c3bb1"
+   ],
+   "candidates_identical": false,
+   "n_candidates": [
+    16,
+    16
+   ]
+  },
+  {
+   "index": 1,
+   "objective": [
+    "CU:record_item"
+   ],
+   "compared": "inputs_sha256",
+   "prompt_identical": false,
+   "prompt_sha256": [
+    "a01aa364ab35",
+    "6c9499ca5ca4"
+   ],
+   "candidates_identical": false,
+   "n_candidates": [
+    16,
+    16
+   ],
+   "problem": "decision-0 prompts differ"
+  },
+  {
+   "index": 2,
+   "objective": [
+    "SW:rle"
+   ],
+   "compared": "inputs_sha256",
+   "prompt_identical": false,
+   "prompt_sha256": [
+    "ee92173e71f9",
+    "e608876fd278"
+   ],
+   "candidates_identical": false,
+   "n_candidates": [
+    16,
+    16
+   ],
+   "problem": "decision-0 prompts differ"
+  },
+  {
+   "index": 3,
+   "objective": [
+    "WEBFACT:0"
+   ],
+   "compared": "inputs_sha256",
+   "prompt_identical": true,
+   "prompt_sha256": [
+    "ed5e9ba5f935",
+    "42e27a39a185"
+   ],
+   "candidates_identical": false,
+   "n_candidates": [
+    16,
+    16
+   ]
+  },
+  {
+   "index": 4,
+   "objective": [
+    "PLANDOC:staging"
+   ],
+   "compared": "inputs_sha256",
+   "prompt_identical": true,
+   "prompt_sha256": [
+    "a83f852b3280",
+    "60bc8ef5536c"
+   ],
+   "candidates_identical": false,
+   "n_candidates": [
+    16,
+    16
+   ]
+  }
+ ],
+ "problems": [
+  "objective 1 ['CU:record_item']: decision-0 prompts differ",
+  "objective 2 ['SW:rle']: decision-0 prompts differ"
+ ],
+ "ok": false
+}
+{
+ "files": [
+  "/workspace/camlive/runs/cam_live/cb/bb/BB0_s0.json",
+  "/workspace/camlive/runs/cam_live/cb/bb/BBT_s0.json"
+ ],
+ "objectives": [
+  {
+   "index": 0,
+   "objective": [
+    "MECH:7"
+   ],
+   "compared": "prompt_sha256",
+   "prompt_identical": true,
+   "prompt_sha256": [
+    "e0b105df591e",
+    "e0b105df591e"
+   ],
+   "candidates_identical": false,
+   "n_candidates": [
+    16,
+    16
+   ]
+  },
+  {
+   "index": 1,
+   "objective": [
+    "CU:record_item"
+   ],
+   "compared": "prompt_sha256",
+   "prompt_identical": false,
+   "prompt_sha256": [
+    "1e158f084d22",
+    "44024faf226f"
+   ],
+   "candidates_identical": false,
+   "n_candidates": [
+    16,
+    16
+   ],
+   "problem": "decision-0 prompts differ"
+  },
+  {
+   "index": 2,
+   "objective": [
+    "SW:rle"
+   ],
+   "compared": "prompt_sha256",
+   "prompt_identical": true,
+   "prompt_sha256": [
+    "c9f12fd2d123",
+    "c9f12fd2d123"
+   ],
+   "candidates_identical": false,
+   "n_candidates": [
+    16,
+    16
+   ]
+  },
+  {
+   "index": 3,
+   "objective": [
+    "WEBFACT:0"
+   ],
+   "compared": "prompt_sha256",
+   "prompt_identical": true,
+   "prompt_sha256": [
+    "aad76354a70b",
+    "aad76354a70b"
+   ],
+   "candidates_identical": false,
+   "n_candidates": [
+    16,
+    16
+   ]
+  },
+  {
+   "index": 4,
+   "objective": [
+    "PLANDOC:staging"
+   ],
+   "compared": "prompt_sha256",
+   "prompt_identical": true,
+   "prompt_sha256": [
+    "9e5d39129f45",
+    "9e5d39129f45"
+   ],
+   "candidates_identical": false,
+   "n_candidates": [
+    16,
+    16
+   ]
+  }
+ ],
+ "problems": [
+  "objective 1 ['CU:record_item']: decision-0 prompts differ"
+ ],
+ "ok": false
+}
+13:51:30 pair-check BB rc=1
+13:51:30 start RF4C (4b13a738)
+Loading weights:   0%|          | 0/398 [00:00<?, ?it/s]Loading weights:   0%|          | 1/398 [00:00<03:02,  2.17it/s]Loading weights:   4%|▎         | 14/398 [00:00<00:12, 31.46it/s]Loading weights:   8%|▊         | 33/398 [00:00<00:05, 69.94it/s]Loading weights:  12%|█▏        | 49/398 [00:00<00:03, 91.69it/s]Loading weights:  18%|█▊        | 70/398 [00:00<00:02, 121.26it/s]Loading weights:  22%|██▏       | 86/398 [00:01<00:02, 123.26it/s]Loading weights:  25%|██▌       | 101/398 [00:01<00:02, 108.06it/s]Loading weights:  29%|██▊       | 114/398 [00:01<00:02, 99.49it/s] Loading weights:  34%|███▍      | 136/398 [00:01<00:02, 122.61it/s]Loading weights:  39%|███▉      | 157/398 [00:01<00:01, 135.99it/s]Loading weights:  45%|████▌     | 181/398 [00:01<00:01, 157.36it/s]Loading weights:  53%|█████▎    | 212/398 [00:01<00:00, 191.09it/s]Loading weights:  59%|█████▉    | 234/398 [00:01<00:00, 185.78it/s]Loading weights:  64%|██████▍   | 256/398 [00:02<00:00, 190.51it/s]Loading weights:  69%|██████▉   | 276/398 [00:02<00:00, 184.83it/s]Loading weights:  74%|███████▍  | 295/398 [00:02<00:00, 174.23it/s]Loading weights:  79%|███████▊  | 313/398 [00:02<00:00, 173.05it/s]Loading weights:  84%|████████▍ | 334/398 [00:02<00:00, 179.11it/s]Loading weights:  89%|████████▉ | 356/398 [00:02<00:00, 187.29it/s]Loading weights:  95%|█████████▍| 377/398 [00:02<00:00, 193.25it/s]Loading weights: 100%|█████████▉| 397/398 [00:02<00:00, 189.30it/s]Loading weights: 100%|██████████| 398/398 [00:02<00:00, 141.02it/s]
+{"objective_id": "P-RESEARCH-1-0-0", "achieved": false, "verified_value": 0.0, "decisions": 30, "executable_rate": 0.16666666666666666, "identical_repeats": 22, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 1, "seconds_per_decision": 4.800150219599406, "error": null, "invalid": null}
+{"objective_id": "P-RESEARCH-2-0-1", "achieved": false, "verified_value": 0.0, "decisions": 30, "executable_rate": 0.9333333333333333, "identical_repeats": 18, "operator_requests": 0, "notes_written": 1, "pages_visited_distinct": 7, "seconds_per_decision": 10.2335569302241, "error": null, "invalid": null}
+{"objective_id": "P-RESEARCH-3-0-2", "achieved": false, "verified_value": 0.0, "decisions": 30, "executable_rate": 0.36666666666666664, "identical_repeats": 18, "operator_requests": 0, "notes_written": 6, "pages_visited_distinct": 0, "seconds_per_decision": 10.34108997186025, "error": null, "invalid": null}
+{"objective_id": "P-RESEARCH-4-0-3", "achieved": false, "verified_value": 0.0, "decisions": 30, "executable_rate": 0.13333333333333333, "identical_repeats": 19, "operator_requests": 0, "notes_written": 3, "pages_visited_distinct": 0, "seconds_per_decision": 5.8078603903452555, "error": null, "invalid": null}
+14:35:56 end rc=0 RF4C
+{
+ "files": [
+  "/workspace/camlive/runs/cam_live/cb/bb/RORN_s0.json",
+  "/workspace/camlive/runs/cam_live/cb/bb/RF4N_s0.json",
+  "/workspace/camlive/runs/cam_live/cb/bb/RF4C_s0.json"
+ ],
+ "objectives": [
+  {
+   "index": 0,
+   "objective": [
+    "RESEARCH:1"
+   ],
+   "compared": "inputs_sha256",
+   "prompt_identical": true,
+   "prompt_sha256": [
+    "e2001d601b70",
+    "1e54cf4ed984",
+    "4ecffc2cc908"
+   ],
+   "candidates_identical": false,
+   "n_candidates": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "index": 1,
+   "objective": [
+    "RESEARCH:2"
+   ],
+   "compared": "inputs_sha256",
+   "prompt_identical": false,
+   "prompt_sha256": [
+    "30ef99c11d1d",
+    "45b73057b628",
+    "824bcc03b039"
+   ],
+   "candidates_identical": false,
+   "n_candidates": [
+    1,
+    1,
+    1
+   ],
+   "problem": "decision-0 prompts differ"
+  }
+ ],
+ "problems": [
+  "objective 1 ['RESEARCH:2']: decision-0 prompts differ"
+ ],
+ "ok": false
+}
+14:35:56 pair-check R rc=1
+RORN 1.0 [('1', 0.0, 1.0, 30), ('2', 0.0, 0.0, 30), ('3', 0.0, 0.0, 30), ('4', 0.0, 0.0, 30)]
+RF4N 0.0 [('1', 0.0, 0.0, 30), ('2', 0.0, 0.0, 30)]
+RF4C 0.0 [('1', 0.0, 0.0, 30), ('2', 0.0, 0.0, 30), ('3', 0.0, 0.0, 30), ('4', 0.0, 0.0, 30)]
+RORNT 3.0 [('1', 1.0, 1.0, 30), ('2', 1.0, 1.0, 7), ('3', 0.0, 0.0, 30), ('4', 1.0, 1.0, 13)]
+14:35:57 start NBN (1a2cbec0)
+`torch_dtype` is deprecated! Use `dtype` instead!
+Loading checkpoint shards:   0%|          | 0/2 [00:00<?, ?it/s]Loading checkpoint shards:  50%|█████     | 1/2 [00:05<00:05,  5.50s/it]Loading checkpoint shards: 100%|██████████| 2/2 [00:08<00:00,  3.93s/it]Loading checkpoint shards: 100%|██████████| 2/2 [00:08<00:00,  4.17s/it]
+/workspace/agentrs/.venv/lib/python3.12/site-packages/triton/knobs.py:504: UserWarning: TRITON_DEFAULT_FP_FUSION is unset: defaulting to FP fusion ENABLED for backward compatibility in Triton 3.9. The default will change to DISABLED in Triton 3.10; set TRITON_DEFAULT_FP_FUSION=1 to keep fusion enabled or =0 to adopt the new default early and silence this warning.
+  warn_once(FP_FUSION_DEFAULT_WARNING)
+{"objective_id": "P-MECH-7-0-0", "achieved": false, "verified_value": 0.0, "decisions": 8, "executable_rate": 1.0, "identical_repeats": 0, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 0, "seconds_per_decision": 54.05157947540283, "error": null, "invalid": null}
+{"objective_id": "P-CU-record_item-0-1", "achieved": false, "verified_value": 3.0, "decisions": 8, "executable_rate": 0.875, "identical_repeats": 4, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 2, "seconds_per_decision": 23.342227280139923, "error": null, "invalid": null}
+{"objective_id": "P-SW-rle-0-2", "achieved": true, "verified_value": 1.0, "decisions": 2, "executable_rate": 1.0, "identical_repeats": 0, "operator_requests": 0, "notes_written": 0, "pages_visited_distinct": 0, "seconds_per_decision": 32.025036692619324, "error": null, "invalid": null}
+15:10:49 end rc=143 NBN
+15:10:49 chain35 done
+15:10:51 NBN cancelled by the coordinator (Ornith chosen as the backbone; Nanbeige's arm-A numbers change no decision; GPU turns go to live attempt 5) - not run to completion

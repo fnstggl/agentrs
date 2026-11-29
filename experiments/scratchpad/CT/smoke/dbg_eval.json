@@ -1,0 +1,556 @@
+[
+ {
+  "weights": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CT/smoke/w/ct_nocf.pt",
+  "cut_n": 0,
+  "missing": 0,
+  "unexpected": 0,
+  "stores": [
+   {
+    "source": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CT/stores/st_long_run/experience.sqlite",
+    "n_records": 6,
+    "heldout": {
+     "full": {
+      "novelty_nll": 0.5068477690219879,
+      "result_nll": 1.8698169191678364,
+      "recall_nll": 0.9083362698554993,
+      "world_nll": 3.502293227116267,
+      "imp_content_nll": 26.100251432177075,
+      "per_record_novelty_nll": [
+       -0.0734705924987793,
+       0.3244518041610718,
+       0.9164900779724121,
+       0.7476629018783569,
+       0.3140459656715393,
+       0.8119064569473267
+      ],
+      "per_record_result_nll": [
+       1.1633538007736206,
+       1.7832103967666626,
+       1.8421273231506348,
+       1.8130255937576294,
+       2.445444107055664,
+       2.1717402935028076
+      ],
+      "novelty_pred": [
+       0.5104331374168396,
+       0.5078734755516052,
+       0.5113005638122559,
+       0.501479983329773,
+       0.5257125496864319,
+       0.499834269285202
+      ],
+      "novelty_target": [
+       0.5972475707530975,
+       0.174629807472229,
+       0.0,
+       0.03144901990890503,
+       0.19585034251213074,
+       0.011443555355072021
+      ],
+      "ops": [
+       "discord.get_audit_summary",
+       "browser.read",
+       "browser.read",
+       "discord.modify_guild",
+       "internal.inspect",
+       "discord.modify_guild"
+      ]
+     },
+     "cut3": {
+      "novelty_nll": 0.5016361474990845,
+      "result_nll": 1.9244338870048523,
+      "recall_nll": 1.0156603574752807,
+      "world_nll": 3.5154516528050106,
+      "imp_content_nll": 26.318425816220795,
+      "per_record_novelty_nll": [
+       -0.0734705924987793,
+       0.3057011365890503,
+       0.8987985849380493,
+       0.7465514540672302,
+       0.3256962299346924,
+       0.8065400719642639
+      ],
+      "per_record_result_nll": [
+       1.1633538007736206,
+       1.7803452014923096,
+       1.7816126346588135,
+       1.8399062156677246,
+       2.772614002227783,
+       2.2087714672088623
+      ],
+      "novelty_pred": [
+       0.5104331374168396,
+       0.5007035136222839,
+       0.5066376328468323,
+       0.5007146000862122,
+       0.5301651954650879,
+       0.49810364842414856
+      ],
+      "novelty_target": [
+       0.5972475707530975,
+       0.174629807472229,
+       0.0,
+       0.03144901990890503,
+       0.19585034251213074,
+       0.011443555355072021
+      ],
+      "ops": [
+       "discord.get_audit_summary",
+       "browser.read",
+       "browser.read",
+       "discord.modify_guild",
+       "internal.inspect",
+       "discord.modify_guild"
+      ]
+     },
+     "novelty_cut3_minus_full": {
+      "mean": -0.005211621522903442,
+      "frac_positive": 0.16666666666666666,
+      "n": 6
+     },
+     "novelty_spearman_full": 0.3142857142857143
+    },
+    "collapse": {
+     "content": {
+      "pairwise_rel_distance": 1.0692176460293839,
+      "effective_rank": 5.234428733943973
+     },
+     "single_item_belief": {
+      "pairwise_rel_distance": 1.0005345437283022,
+      "effective_rank": 5.277773340791877
+     }
+    },
+    "sensitivity": {
+     "n": 4,
+     "rel_db_median": 0.09057113528251648,
+     "rel_db_mean": 0.10290791094303131,
+     "rel_dz_median": 0.049977876245975494,
+     "rel_db_neighbour_median": 0.9657344222068787
+    },
+    "information_value": {
+     "n": 4,
+     "rows": [
+      {
+       "op": "discord.get_audit_summary",
+       "seq": 1,
+       "world": 0.00329234600067152,
+       "imp_content": -2.7852759122741055,
+       "hcpc_result": -0.008901894092559814
+      },
+      {
+       "op": "browser.read",
+       "seq": 2,
+       "world": -0.006452834606170743,
+       "imp_content": 0.04326390229155308,
+       "hcpc_result": 0.01590859889984131
+      },
+      {
+       "op": "browser.read",
+       "seq": 3,
+       "world": -0.004089939594269065,
+       "imp_content": -17.80156709282459,
+       "hcpc_result": 0.009826421737670898
+      },
+      {
+       "op": "discord.modify_guild",
+       "seq": 4,
+       "world": -0.0015640179316203096,
+       "imp_content": -13.914525363668707,
+       "hcpc_result": -0.028243064880371094
+      }
+     ],
+     "world": {
+      "mean": -0.0022036115328471495,
+      "median": -0.0015640179316203096,
+      "abs_mean": 0.0038497845331829095,
+      "frac_positive": 0.25
+     },
+     "imp_content": {
+      "mean": -8.614526116618963,
+      "median": -2.7852759122741055,
+      "abs_mean": 8.63615806776474,
+      "frac_positive": 0.25
+     },
+     "hcpc_result": {
+      "mean": -0.0028524845838546753,
+      "median": 0.009826421737670898,
+      "abs_mean": 0.01571999490261078,
+      "frac_positive": 0.5
+     }
+    },
+    "candidate_novelty": {
+     "by_repeats": {
+      "0": {
+       "n": 5,
+       "chosen_pred": 0.5090666830539703,
+       "cand_mean": 0.5119982695082823,
+       "frac_other_higher": 0.8
+      },
+      "1": {
+       "n": 1,
+       "chosen_pred": 0.5113005638122559,
+       "cand_mean": 0.5113671962171793,
+       "frac_other_higher": 1.0
+      },
+      "2-4": {
+       "n": 0,
+       "chosen_pred": null,
+       "cand_mean": null,
+       "frac_other_higher": null
+      },
+      ">=5": {
+       "n": 0,
+       "chosen_pred": null,
+       "cand_mean": null,
+       "frac_other_higher": null
+      }
+     },
+     "spearman_chosen_pred_vs_repeats": 0.08571428571428572,
+     "rows": [
+      {
+       "seq": 1,
+       "op": "discord.get_audit_summary",
+       "repeats": 0,
+       "n_cand": 16,
+       "chosen_pred": 0.5104331374168396,
+       "cand_mean": 0.5158421546220779,
+       "cand_max": 0.5319275259971619,
+       "chosen_rank_desc": 11
+      },
+      {
+       "seq": 2,
+       "op": "browser.read",
+       "repeats": 0,
+       "n_cand": 16,
+       "chosen_pred": 0.5078734755516052,
+       "cand_mean": 0.5046169795095921,
+       "cand_max": 0.529472827911377,
+       "chosen_rank_desc": 6
+      },
+      {
+       "seq": 3,
+       "op": "browser.read",
+       "repeats": 1,
+       "n_cand": 16,
+       "chosen_pred": 0.5113005638122559,
+       "cand_mean": 0.5113671962171793,
+       "cand_max": 0.5350784063339233,
+       "chosen_rank_desc": 9
+      },
+      {
+       "seq": 4,
+       "op": "discord.modify_guild",
+       "repeats": 0,
+       "n_cand": 16,
+       "chosen_pred": 0.501479983329773,
+       "cand_mean": 0.5126397162675858,
+       "cand_max": 0.5237759351730347,
+       "chosen_rank_desc": 15
+      },
+      {
+       "seq": 5,
+       "op": "internal.inspect",
+       "repeats": 0,
+       "n_cand": 15,
+       "chosen_pred": 0.5257125496864319,
+       "cand_mean": 0.513049308458964,
+       "cand_max": 0.5257125496864319,
+       "chosen_rank_desc": 1
+      },
+      {
+       "seq": 6,
+       "op": "discord.modify_guild",
+       "repeats": 0,
+       "n_cand": 15,
+       "chosen_pred": 0.499834269285202,
+       "cand_mean": 0.5138431886831919,
+       "cand_max": 0.529395580291748,
+       "chosen_rank_desc": 14
+      }
+     ]
+    },
+    "decision_beliefs": {
+     "pairwise_rel_distance": 0.6440880499983299,
+     "effective_rank": 1.6343639846559788
+    }
+   }
+  ]
+ },
+ {
+  "weights": "init",
+  "cut_n": 0,
+  "missing": 0,
+  "unexpected": 0,
+  "stores": [
+   {
+    "source": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CT/stores/st_long_run/experience.sqlite",
+    "n_records": 6,
+    "heldout": {
+     "full": {
+      "novelty_nll": 0.5044515331586202,
+      "result_nll": 1.9716663360595703,
+      "recall_nll": 1.1492208242416382,
+      "world_nll": 3.515757668018341,
+      "imp_content_nll": 26.280861581819916,
+      "per_record_novelty_nll": [
+       -0.04586434364318848,
+       0.3402256965637207,
+       0.909379780292511,
+       0.7322902083396912,
+       0.28444504737854004,
+       0.8062328100204468
+      ],
+      "per_record_result_nll": [
+       1.051805019378662,
+       2.0405592918395996,
+       2.112891435623169,
+       2.0673086643218994,
+       2.281125545501709,
+       2.276308059692383
+      ],
+      "novelty_pred": [
+       0.500788688659668,
+       0.5128580927848816,
+       0.5153571963310242,
+       0.5010415315628052,
+       0.5119060277938843,
+       0.501444399356842
+      ],
+      "novelty_target": [
+       0.5972475707530975,
+       0.174629807472229,
+       0.0,
+       0.03144901990890503,
+       0.19585034251213074,
+       0.011443555355072021
+      ],
+      "ops": [
+       "discord.get_audit_summary",
+       "browser.read",
+       "browser.read",
+       "discord.modify_guild",
+       "internal.inspect",
+       "discord.modify_guild"
+      ]
+     },
+     "cut3": {
+      "novelty_nll": 0.5048846999804179,
+      "result_nll": 1.9608553250630696,
+      "recall_nll": 1.2414389371871948,
+      "world_nll": 3.5184543510278066,
+      "imp_content_nll": 26.39031135707917,
+      "per_record_novelty_nll": [
+       -0.04586434364318848,
+       0.32881176471710205,
+       0.9011862277984619,
+       0.7410449385643005,
+       0.30400264263153076,
+       0.8001269698143005
+      ],
+      "per_record_result_nll": [
+       1.051805019378662,
+       1.9513928890228271,
+       1.9468348026275635,
+       2.1215291023254395,
+       2.426006317138672,
+       2.267563819885254
+      ],
+      "novelty_pred": [
+       0.500788688659668,
+       0.5084210634231567,
+       0.5130850672721863,
+       0.5030964612960815,
+       0.5201695561408997,
+       0.4994507133960724
+      ],
+      "novelty_target": [
+       0.5972475707530975,
+       0.174629807472229,
+       0.0,
+       0.03144901990890503,
+       0.19585034251213074,
+       0.011443555355072021
+      ],
+      "ops": [
+       "discord.get_audit_summary",
+       "browser.read",
+       "browser.read",
+       "discord.modify_guild",
+       "internal.inspect",
+       "discord.modify_guild"
+      ]
+     },
+     "novelty_cut3_minus_full": {
+      "mean": 0.0004331668217976888,
+      "frac_positive": 0.3333333333333333,
+      "n": 6
+     },
+     "novelty_spearman_full": -0.5428571428571428
+    },
+    "collapse": {
+     "content": {
+      "pairwise_rel_distance": 1.0693929623074014,
+      "effective_rank": 5.235694253443506
+     },
+     "single_item_belief": {
+      "pairwise_rel_distance": 1.0103890203976404,
+      "effective_rank": 5.307267612124244
+     }
+    },
+    "sensitivity": {
+     "n": 4,
+     "rel_db_median": 0.09957081079483032,
+     "rel_db_mean": 0.1008214233443141,
+     "rel_dz_median": 0.052636999636888504,
+     "rel_db_neighbour_median": 1.0126314163208008
+    },
+    "information_value": {
+     "n": 4,
+     "rows": [
+      {
+       "op": "discord.get_audit_summary",
+       "seq": 1,
+       "world": 0.00652478933334355,
+       "imp_content": -2.874279563253488,
+       "hcpc_result": -0.006422162055969238
+      },
+      {
+       "op": "browser.read",
+       "seq": 2,
+       "world": 0.0017341136932373935,
+       "imp_content": -0.013992201167228657,
+       "hcpc_result": -0.003993988037109375
+      },
+      {
+       "op": "browser.read",
+       "seq": 3,
+       "world": 0.00017008384068839533,
+       "imp_content": -17.293924300567475,
+       "hcpc_result": -0.0012736320495605469
+      },
+      {
+       "op": "discord.modify_guild",
+       "seq": 4,
+       "world": 0.0013799031575523202,
+       "imp_content": -13.653041554399637,
+       "hcpc_result": -0.01908397674560547
+      }
+     ],
+     "world": {
+      "mean": 0.002452222506205415,
+      "median": 0.0017341136932373935,
+      "abs_mean": 0.002452222506205415,
+      "frac_positive": 1.0
+     },
+     "imp_content": {
+      "mean": -8.458809404846956,
+      "median": -2.874279563253488,
+      "abs_mean": 8.458809404846956,
+      "frac_positive": 0.0
+     },
+     "hcpc_result": {
+      "mean": -0.007693439722061157,
+      "median": -0.003993988037109375,
+      "abs_mean": 0.007693439722061157,
+      "frac_positive": 0.0
+     }
+    },
+    "candidate_novelty": {
+     "by_repeats": {
+      "0": {
+       "n": 5,
+       "chosen_pred": 0.5056077480316162,
+       "cand_mean": 0.5075753107915322,
+       "frac_other_higher": 0.8
+      },
+      "1": {
+       "n": 1,
+       "chosen_pred": 0.5153571963310242,
+       "cand_mean": 0.5108861476182938,
+       "frac_other_higher": 1.0
+      },
+      "2-4": {
+       "n": 0,
+       "chosen_pred": null,
+       "cand_mean": null,
+       "frac_other_higher": null
+      },
+      ">=5": {
+       "n": 0,
+       "chosen_pred": null,
+       "cand_mean": null,
+       "frac_other_higher": null
+      }
+     },
+     "spearman_chosen_pred_vs_repeats": 0.6,
+     "rows": [
+      {
+       "seq": 1,
+       "op": "discord.get_audit_summary",
+       "repeats": 0,
+       "n_cand": 16,
+       "chosen_pred": 0.500788688659668,
+       "cand_mean": 0.5022403057664633,
+       "cand_max": 0.5175374746322632,
+       "chosen_rank_desc": 9
+      },
+      {
+       "seq": 2,
+       "op": "browser.read",
+       "repeats": 0,
+       "n_cand": 16,
+       "chosen_pred": 0.5128580927848816,
+       "cand_mean": 0.505961749702692,
+       "cand_max": 0.5245795249938965,
+       "chosen_rank_desc": 5
+      },
+      {
+       "seq": 3,
+       "op": "browser.read",
+       "repeats": 1,
+       "n_cand": 16,
+       "chosen_pred": 0.5153571963310242,
+       "cand_mean": 0.5108861476182938,
+       "cand_max": 0.5299644470214844,
+       "chosen_rank_desc": 7
+      },
+      {
+       "seq": 4,
+       "op": "discord.modify_guild",
+       "repeats": 0,
+       "n_cand": 16,
+       "chosen_pred": 0.5010415315628052,
+       "cand_mean": 0.5133690796792507,
+       "cand_max": 0.522098958492279,
+       "chosen_rank_desc": 16
+      },
+      {
+       "seq": 5,
+       "op": "internal.inspect",
+       "repeats": 0,
+       "n_cand": 15,
+       "chosen_pred": 0.5119060277938843,
+       "cand_mean": 0.5014681835969289,
+       "cand_max": 0.5119060277938843,
+       "chosen_rank_desc": 1
+      },
+      {
+       "seq": 6,
+       "op": "discord.modify_guild",
+       "repeats": 0,
+       "n_cand": 15,
+       "chosen_pred": 0.501444399356842,
+       "cand_mean": 0.514837235212326,
+       "cand_max": 0.5257238149642944,
+       "chosen_rank_desc": 14
+      }
+     ]
+    },
+    "decision_beliefs": {
+     "pairwise_rel_distance": 0.6703100672701396,
+     "effective_rank": 1.6624657933345746
+    }
+   }
+  ]
+ }
+]

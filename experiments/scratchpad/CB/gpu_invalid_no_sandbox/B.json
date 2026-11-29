@@ -1,0 +1,523 @@
+{
+ "arm": "B",
+ "seed": 0,
+ "plan": "SW:rle,MECH:7,CU:record_item",
+ "decisions": 10,
+ "plan_decisions": 20,
+ "run_dir": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CB/gpu/B_s0",
+ "continued": false,
+ "overrides": [],
+ "objectives": [
+  {
+   "family": "SW",
+   "problem": "rle",
+   "world_seed": 0,
+   "objective_id": "B-SW-rle-0-0",
+   "runtime_status": "exhausted",
+   "reason": "limit max_decisions exhausted",
+   "stopped": "",
+   "verified_status": "pending",
+   "verified_value": 0.0,
+   "target": 0.9,
+   "achieved": false,
+   "steps": 11,
+   "wall_s": 133.85208010673523,
+   "seconds_per_decision": 13.385208129882812,
+   "compute": {
+    "seconds": {
+     "inference": 115.82864377321675,
+     "training": 12.588615112006664,
+     "save": 3.6134240101091564
+    }
+   },
+   "counters": {
+    "decisions": 10,
+    "external_actions": 0,
+    "actions_executed": 8,
+    "waits": 2,
+    "failures": 0,
+    "money": 0.0,
+    "compute_s": 132.03597453422844
+   },
+   "agent_counters": {
+    "decisions_with_unavailable_permitted_tools": 10
+   },
+   "operator_report_entries": 0,
+   "learning_updates": {
+    "frequent": 3
+   },
+   "decisions": 10,
+   "executable_rate": 1.0,
+   "status_counts": {
+    "ok": 10
+   },
+   "identical_repeats": 2,
+   "repeated_failures": 0,
+   "longest_identical_run": 2,
+   "operator_requests": 2,
+   "operator_requests_ok": 2,
+   "notes_written": 0,
+   "pages_visited_distinct": 0,
+   "pages": [],
+   "information_only_actions_ok": 6,
+   "waits": 2,
+   "follow_up_rate": 0.0,
+   "distinct_operations": 3,
+   "by_operation": {
+    "internal.request_operator": 2,
+    "internal.inspect": 6,
+    "wait": 2
+   },
+   "chosen_backbone_fraction": 0.3,
+   "rows": [
+    {
+     "operation": "internal.request_operator",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"description\": \"Ability to write a Python file named solve.py in the workspace\", \"justification\": \"The task requires creating a Python file to implement the solution\", \"kind\": \"capability\", \"title\": \"Write Python file\"}",
+     "exploration": "thompson_policy"
+    },
+    {
+     "operation": "internal.inspect",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"limit\": 1, \"what\": \"actions\"}",
+     "exploration": "randomized"
+    },
+    {
+     "operation": "wait",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"block\": false, \"seconds\": 0.0}",
+     "exploration": "randomized"
+    },
+    {
+     "operation": "internal.inspect",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"max_chars\": 60000, \"what\": \"actions\"}",
+     "exploration": "thompson_policy"
+    },
+    {
+     "operation": "wait",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"block\": true, \"seconds\": 0.0}",
+     "exploration": "thompson_policy"
+    },
+    {
+     "operation": "internal.request_operator",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"description\": \"Request permission to write the solution.py file\", \"justification\": \"The agent needs to write a Python file to solve the problem\", \"kind\": \"capability\", \"title\": \"Write Python code\"}",
+     "exploration": "thompson_policy"
+    },
+    {
+     "operation": "internal.inspect",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"limit\": 1, \"what\": \"actions\"}",
+     "exploration": "thompson_policy"
+    },
+    {
+     "operation": "internal.inspect",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"limit\": 1, \"what\": \"actions\"}",
+     "exploration": "thompson_policy"
+    },
+    {
+     "operation": "internal.inspect",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"what\": \"log\"}",
+     "exploration": "thompson_policy"
+    },
+    {
+     "operation": "internal.inspect",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"what\": \"notes\"}",
+     "exploration": "thompson_policy"
+    }
+   ]
+  },
+  {
+   "family": "MECH",
+   "problem": "7",
+   "world_seed": 7,
+   "objective_id": "B-MECH-7-0-1",
+   "runtime_status": "exhausted",
+   "reason": "limit max_decisions exhausted",
+   "stopped": "",
+   "verified_status": "pending",
+   "verified_value": 0.0,
+   "target": 0.9,
+   "achieved": false,
+   "steps": 11,
+   "wall_s": 134.5944163799286,
+   "seconds_per_decision": 13.459441685676575,
+   "compute": {
+    "seconds": {
+     "inference": 97.62542064115405,
+     "training": 24.007405683398247,
+     "save": 4.7170844855718315
+    }
+   },
+   "counters": {
+    "decisions": 10,
+    "external_actions": 5,
+    "actions_executed": 10,
+    "waits": 0,
+    "failures": 4,
+    "money": 0.0,
+    "compute_s": 132.46879390859976
+   },
+   "agent_counters": {
+    "decisions_with_unavailable_permitted_tools": 20
+   },
+   "operator_report_entries": 0,
+   "learning_updates": {
+    "frequent": 4
+   },
+   "decisions": 10,
+   "executable_rate": 0.6,
+   "status_counts": {
+    "failed": 4,
+    "ok": 6
+   },
+   "identical_repeats": 0,
+   "repeated_failures": 0,
+   "longest_identical_run": 1,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 1,
+   "pages_visited_distinct": 2,
+   "pages": [
+    "http://127.0.0.1:40925/",
+    "http://127.0.0.1:40925/measure?x=0&y=0"
+   ],
+   "information_only_actions_ok": 4,
+   "waits": 0,
+   "follow_up_rate": 0.0,
+   "distinct_operations": 4,
+   "by_operation": {
+    "http.get": 3,
+    "internal.inspect": 4,
+    "http.request": 2,
+    "internal.note": 1
+   },
+   "chosen_backbone_fraction": 0.3,
+   "rows": [
+    {
+     "operation": "http.get",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "wrong_site_assumption",
+     "detail": "HTTP 404 from GET /: {\"error\": \"unknown path; use /measure?x=&y=\"}",
+     "follow_up": false,
+     "args": "{\"query\": {}, \"url\": \"http://127.0.0.1:40925/\"}",
+     "exploration": "thompson_policy"
+    },
+    {
+     "operation": "internal.inspect",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"max_chars\": 60000, \"what\": \"actions\"}",
+     "exploration": "thompson_policy"
+    },
+    {
+     "operation": "http.request",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "wrong_site_assumption",
+     "detail": "HTTP 404 from GET /: {\"error\": \"unknown path; use /measure?x=&y=\"}",
+     "follow_up": false,
+     "args": "{\"method\": \"GET\", \"url\": \"http://127.0.0.1:40925/\"}",
+     "exploration": "thompson_policy"
+    },
+    {
+     "operation": "internal.inspect",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"what\": \"events\"}",
+     "exploration": "thompson_policy"
+    },
+    {
+     "operation": "internal.inspect",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"limit\": 200, \"what\": \"actions\"}",
+     "exploration": "thompson_policy"
+    },
+    {
+     "operation": "internal.note",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"tags\": [\"data\"], \"text\": \"Collecting initial data point (0, 0) to understand the mechanism.\"}",
+     "exploration": "thompson_policy"
+    },
+    {
+     "operation": "http.get",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"url\": \"http://127.0.0.1:40925/measure?x=0&y=0\"}",
+     "exploration": "thompson_policy"
+    },
+    {
+     "operation": "internal.inspect",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"limit\": 1, \"what\": \"actions\"}",
+     "exploration": "thompson_policy"
+    },
+    {
+     "operation": "http.request",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "wrong_site_assumption",
+     "detail": "HTTP 404 from GET /: {\"error\": \"unknown path; use /measure?x=&y=\"}",
+     "follow_up": false,
+     "args": "{\"url\": \"http://127.0.0.1:40925/\"}",
+     "exploration": "thompson_policy"
+    },
+    {
+     "operation": "http.get",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "wrong_site_assumption",
+     "detail": "HTTP 404 from GET /: {\"error\": \"unknown path; use /measure?x=&y=\"}",
+     "follow_up": false,
+     "args": "{\"headers\": {}, \"url\": \"http://127.0.0.1:40925/\"}",
+     "exploration": "thompson_policy"
+    }
+   ]
+  },
+  {
+   "family": "CU",
+   "problem": "record_item",
+   "world_seed": 0,
+   "objective_id": "B-CU-record_item-0-2",
+   "runtime_status": "exhausted",
+   "reason": "limit max_decisions exhausted",
+   "stopped": "",
+   "verified_status": "pending",
+   "verified_value": 3.0,
+   "target": 4.0,
+   "achieved": false,
+   "steps": 11,
+   "wall_s": 148.38719511032104,
+   "seconds_per_decision": 16.48746614985996,
+   "compute": {
+    "seconds": {
+     "inference": 93.76418630033731,
+     "training": 40.6466845064424,
+     "save": 3.905898214317858
+    }
+   },
+   "counters": {
+    "decisions": 10,
+    "external_actions": 4,
+    "actions_executed": 9,
+    "waits": 0,
+    "failures": 1,
+    "money": 0.0,
+    "compute_s": 145.22475385200232
+   },
+   "agent_counters": {
+    "decisions_with_unavailable_permitted_tools": 30
+   },
+   "operator_report_entries": 0,
+   "learning_updates": {
+    "frequent": 3
+   },
+   "decisions": 9,
+   "executable_rate": 0.8888888888888888,
+   "status_counts": {
+    "ok": 8,
+    "denied": 1
+   },
+   "identical_repeats": 2,
+   "repeated_failures": 0,
+   "longest_identical_run": 1,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 0,
+   "pages_visited_distinct": 1,
+   "pages": [
+    "http://127.0.0.1:45759/"
+   ],
+   "information_only_actions_ok": 5,
+   "waits": 0,
+   "follow_up_rate": 0.0,
+   "distinct_operations": 5,
+   "by_operation": {
+    "internal.inspect": 4,
+    "browser.open_tab": 2,
+    "browser.select_tab": 1,
+    "browser.navigate": 1,
+    "browser.screenshot": 1
+   },
+   "chosen_backbone_fraction": 0.2222222222222222,
+   "rows": [
+    {
+     "operation": "internal.inspect",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"limit\": 1, \"what\": \"actions\"}",
+     "exploration": "thompson_policy"
+    },
+    {
+     "operation": "internal.inspect",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"what\": \"log\"}",
+     "exploration": "thompson_policy"
+    },
+    {
+     "operation": "browser.open_tab",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "thompson_policy"
+    },
+    {
+     "operation": "browser.select_tab",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"session\": \"default\", \"tab\": \"t1\"}",
+     "exploration": "thompson_policy"
+    },
+    {
+     "operation": "browser.open_tab",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "thompson_policy"
+    },
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"session\": \"default\", \"tab\": \"t1\", \"url\": \"http://127.0.0.1:45759/\"}",
+     "exploration": "thompson_policy"
+    },
+    {
+     "operation": "browser.screenshot",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"full_page\": false}",
+     "exploration": "thompson_policy"
+    },
+    {
+     "operation": "internal.inspect",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"limit\": 1, \"what\": \"actions\"}",
+     "exploration": "thompson_policy"
+    },
+    {
+     "operation": "internal.inspect",
+     "provenance": "schema_walker",
+     "status": "denied",
+     "failure": "resource_limit",
+     "detail": "resource: max_decisions exhausted (used 10 incl. reserved, requested 1, limit 10)",
+     "follow_up": false,
+     "args": "{\"offset\": 0, \"what\": \"actions\"}",
+     "exploration": "thompson_policy"
+    }
+   ]
+  }
+ ],
+ "started": 1795894959.190406,
+ "code": "939be07",
+ "lock_acquired_after_s": 526.7318770885468,
+ "agent_settings": {
+  "selection_rule": "thompson_policy",
+  "use_backbone": true,
+  "proposer_samples": 4,
+  "proposer_k": 2,
+  "proposer_max_new_tokens": 384,
+  "proposer_memory_chars": 0,
+  "operator_requests": "interactive",
+  "novelty": true,
+  "learning": true,
+  "planner": true
+ },
+ "agent_class": "CamLiveAgent",
+ "saved": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CB/gpu/B_s0/agent_checkpoint",
+ "hold_s": 433.19783186912537,
+ "wall_s": 959.9297575950623
+}

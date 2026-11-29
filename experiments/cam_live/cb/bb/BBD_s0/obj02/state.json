@@ -1,0 +1,210 @@
+{
+ "activity": {
+  "detail": "limit duration_s exhausted",
+  "phase": "finished",
+  "since": 1795974578.5537364
+ },
+ "actor_id": "",
+ "approvals": {},
+ "awaiting_operator": true,
+ "checkpoints": [
+  {
+   "cycle": 8,
+   "generation": 2,
+   "id": "ckpt_00000002",
+   "path": "/workspace/camlive/runs/cam_live/cb/bb/BBD_s0/obj02/checkpoints/ckpt_00000002",
+   "ts": 1795974574.9630892
+  }
+ ],
+ "committed": {
+  "ckpt": {
+   "cycle": 8,
+   "generation": 2,
+   "id": "ckpt_00000002",
+   "path": "/workspace/camlive/runs/cam_live/cb/bb/BBD_s0/obj02/checkpoints/ckpt_00000002",
+   "ts": 1795974574.9630892
+  },
+  "counters": {
+   "actions_executed": 5,
+   "compute_s": 120.93272253870964,
+   "decisions": 5,
+   "external_actions": 4,
+   "failures": 1,
+   "money": 0.0,
+   "waits": 0
+  },
+  "generation": 2,
+  "seq": 558,
+  "ts": 1795974578.4168684
+ },
+ "control_applied": 0,
+ "control_results": {},
+ "counters": {
+  "actions_executed": 5,
+  "compute_s": 120.93272253870964,
+  "decisions": 5,
+  "external_actions": 4,
+  "failures": 1,
+  "money": 0.0,
+  "waits": 0
+ },
+ "cycles": 8,
+ "errors": [
+  {
+   "error": "OutOfMemoryError: CUDA out of memory. Tried to allocate 226.00 MiB. GPU 0 has a total capacity of 47.40 GiB of which 190.31 MiB is free. Process 3149143 has 8.02 GiB memory in use. Process 3165145 has 10.46 GiB memory in use. Process 3204485 has 1.51 GiB memory in use. Process 3204481 has 7.21 GiB memory in use. Process 3204477 has 7.56 GiB memory in use. Including non-PyTorch memory, this process has 11.28 GiB memory in use. Process 3213141 has 1.14 GiB memory in use. Of the allocated memory 10",
+   "ts": 1795924634.816976,
+   "what": "propose",
+   "who": "learner"
+  },
+  {
+   "error": "OutOfMemoryError: CUDA out of memory. Tried to allocate 214.00 MiB. GPU 0 has a total capacity of 47.40 GiB of which 194.31 MiB is free. Process 3149143 has 8.02 GiB memory in use. Process 3165145 has 10.46 GiB memory in use. Process 3204485 has 1.51 GiB memory in use. Process 3204481 has 7.33 GiB memory in use. Process 3204477 has 7.56 GiB memory in use. Including non-PyTorch memory, this process has 11.16 GiB memory in use. Process 3213141 has 1.14 GiB memory in use. Of the allocated memory 10",
+   "ts": 1795953013.831869,
+   "what": "propose",
+   "who": "learner"
+  }
+ ],
+ "exports": [],
+ "gpu": {
+  "acquisitions": 3,
+  "held": true,
+  "held_for_s": 0.5,
+  "held_s_total": 98.3,
+  "hold_s": 840.0,
+  "lock": "/workspace/agentrs/runs/cam_unified/gpu_heavy.lock",
+  "longest_hold_s": 92.6,
+  "releases": 2,
+  "waited_s_total": 0.0,
+  "waiting_for_s": null,
+  "yield_s": 15.0,
+  "yields": 0
+ },
+ "iterations": 8,
+ "last_verified": {
+  "at": 1795974574.504409,
+  "outcome": {
+   "evaluated_at": 1795974574.5044718,
+   "evidence_refs": [],
+   "excluded": {},
+   "notes": "answer.txt holds the part's catalogue number",
+   "objective_id": "P-WEBFACT-0-0-2",
+   "origin": "",
+   "secondary": [],
+   "signature": "b62b8ff01cd0bb780d85a2c22cd2265d446fceb1046b5c4bbe584096804d6b06",
+   "status": "pending",
+   "target": 1.0,
+   "uncertainty": 0.0,
+   "value": 0.0
+  },
+  "rid": "ev-0000000554"
+ },
+ "lifetime": {
+  "actions_executed": 6,
+  "decisions": 6,
+  "objectives": [
+   {
+    "at": 1795974578.556316,
+    "decisions": 5,
+    "objective_id": "P-WEBFACT-0-0-2",
+    "pending_outcomes_carried": 0,
+    "reason": "limit duration_s exhausted",
+    "status": "exhausted",
+    "verified": 0.0
+   }
+  ]
+ },
+ "limits": {
+  "compute_s": {
+   "limit": 0.0,
+   "used": 120.93272253870964
+  },
+  "duration_s": {
+   "limit": 21600.0,
+   "used": 21604.110531568527
+  },
+  "max_decisions": {
+   "limit": 8.0,
+   "used": 5.0
+  },
+  "max_external_actions": {
+   "limit": 80.0,
+   "used": 4.0
+  },
+  "money": {
+   "limit": 1.0,
+   "used": 0.0
+  }
+ },
+ "live": {
+  "generation": 2,
+  "pending": {
+   "items": []
+  }
+ },
+ "next_tasks": [],
+ "obstacles_open": 1,
+ "paused_at": 0.0,
+ "paused_total_s": 0.0,
+ "pid": 3212077,
+ "refused_verified": 0,
+ "run_id": "obj02",
+ "sealed": "v1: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",
+ "settling": null,
+ "started_at": 1795952974.4860854,
+ "status": "exhausted",
+ "status_reason": "limit duration_s exhausted",
+ "storage_guard": {
+  "min_free_gb": 20.0,
+  "warn_free_gb": 50.0
+ },
+ "task": {
+  "data_permissions": {
+   "aggregate_metrics": true
+  },
+  "family": "staging/webfact",
+  "interfaces": [
+   "structured_browser",
+   "code",
+   "api",
+   "internal"
+  ],
+  "limits": {
+   "compute_s": 0.0,
+   "duration_s": 21600.0,
+   "max_decisions": 8,
+   "max_external_actions": 80,
+   "money": 1.0
+  },
+  "measurement": {},
+  "mode": "staging",
+  "objective": "The parts catalogue at http://127.0.0.1:18481/ lists a part named \"elbow joint 22 mm\". Write that part's catalogue number, exactly as the catalogue shows it, into a file answer.txt in your workspace.",
+  "objective_id": "P-WEBFACT-0-0-2",
+  "origin": "operator",
+  "resources": {
+   "owned": [
+    "127.0.0.1:18481",
+    "http://127.0.0.1:18481"
+   ],
+   "preauthorized": [
+    "127.0.0.1:18481"
+   ],
+   "read": [
+    "127.0.0.1:18481"
+   ]
+  },
+  "secondary_metrics": [],
+  "stop_conditions": [],
+  "success": {
+   "metric": "webfact.correct",
+   "target": 1.0
+  }
+ },
+ "task_sha256": "6b1cb04df299e6423267e88aa844720f679fd15affc607477a1d12d5fb2d6baa",
+ "updated_at": 1795974578.5966055,
+ "version": 2,
+ "waiting": null,
+ "wake": {
+  "at": 1795974574.4860854,
+  "reason": "deadline",
+  "since": 1795953017.3157885
+ }
+}

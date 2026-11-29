@@ -1,0 +1,53 @@
+........................................................................ [  7%]
+........................................................................ [ 15%]
+........................................................................ [ 23%]
+........................................................................ [ 31%]
+........................................................................ [ 39%]
+........................................................................ [ 47%]
+......F................................................................. [ 55%]
+........................................................................ [ 63%]
+........................................................................ [ 71%]
+........................................................................ [ 79%]
+........................................................................ [ 87%]
+........................................................................ [ 95%]
+......................................                                   [100%]
+=================================== FAILURES ===================================
+_ test_the_real_authorization_service_shows_the_text_of_a_publication_awaiting_approval _
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-999/test_the_real_authorization_se0')
+
+    def test_the_real_authorization_service_shows_the_text_of_a_publication_awaiting_approval(tmp_path):
+        from cam_live.contracts import Limits, TaskSpec
+        from cam_live.harness.auth import PolicyService
+        import os
+        site = tmp_path / "site"
+        site.mkdir()
+        src = open(os.path.join(os.path.dirname(__import__("cam_live.harness.auth", fromlist=["x"]).__file__),
+                                "default_policy.yaml")).read()
+        custom = tmp_path / "policy.yaml"
+        custom.write_text(src.replace("require_approval: unless_preauthorized", "require_approval: always"))
+        t = TaskSpec("obj_pub", "publish", mode="staging", resources={"owned": [f"file:{site}"]},
+                     limits=Limits(duration_s=3600, money=1, max_decisions=100, max_external_actions=100))
+        svc = PolicyService(str(tmp_path / "run"), str(custom), fsync=False)
+        svc.register_task(t, "operator")
+        svc.register_local_service("127.0.0.1:8", "operator", "the test's static site address")
+        pub = PublishingExecutor(str(tmp_path / "state"), [Destination("site", STATIC_SITE, root=str(site),
+                                                                       base_url="http://127.0.0.1:8")])
+        ctx = make_ctx(svc)
+        d = pub.execute(act("publish.draft", {"destination": "site", "path": "p.html", "content": "APPROVED TEXT A"}),
+                        ctx).artifacts["draft_id"]
+        pv = pub.execute(act("publish.preview", {"draft_id": d}), ctx).observations[0]
+        submit = act("publish.submit", pv.data["submit_arguments"])
+        dec = svc.authorize(submit, t, {})
+>       assert dec.verdict == AuthVerdict.NEEDS_APPROVAL, dec.reasons
+E       AssertionError: ['unavailable: publish.submit is outside what the signed authorization permits; no operator approval is asked for (aut... owned destination url:127.0.0.1:8/p.html needs the operator's approval (the destination class is not pre-authorized)"]
+E       assert 'deny' == 'needs_approval'
+E         
+E         - needs_approval
+E         + deny
+
+cam_live/tests/harness/skills/test_e_fix_api.py:203: AssertionError
+=========================== short test summary info ============================
+FAILED cam_live/tests/harness/skills/test_e_fix_api.py::test_the_real_authorization_service_shows_the_text_of_a_publication_awaiting_approval
+1 failed, 901 passed in 449.45s (0:07:29)
+EXIT 1

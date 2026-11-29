@@ -1,0 +1,16 @@
+........................................................................ [ 74%]
+.........................                                                [100%]
+=============================== warnings summary ===============================
+tests/nn/test_fast.py::test_gaussian_many_collinear_updates_stay_exact_and_psd
+  /workspace/camlive/cam_live/tests/nn/test_fast.py:71: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+  Consider using tensor.detach() first. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:820.)
+    v0 = float(p0["cov"][0, 0])                 # prior variance (1.0 up to float32 parameter storage)
+
+tests/nn/test_fast.py::test_glm_surprise_matches_accurate_quadrature_for_extreme_observations
+  /workspace/camlive/cam_live/tests/nn/test_fast.py:330: IntegrationWarning: The occurrence of roundoff error is detected, which prevents 
+    the requested tolerance from being achieved.  The error may be 
+    underestimated.
+    val, _ = integrate.quad(lambda e: math.exp(lp(e) - top), peak - 40 * width, peak + 40 * width,
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+97 passed, 2 warnings in 71.06s (0:01:11)

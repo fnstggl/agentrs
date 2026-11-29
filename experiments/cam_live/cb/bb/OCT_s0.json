@@ -1,0 +1,246 @@
+{
+ "arm": "C",
+ "arm_name": "OCT",
+ "learn_budget_s": 1000000000.0,
+ "seed": 0,
+ "plan": "WEBFACT:0",
+ "decisions": 8,
+ "plan_decisions": 20,
+ "run_dir": "/workspace/camlive/runs/cam_live/cb/bb/OCT_s0",
+ "continued": false,
+ "overrides": [
+  "agent.keep_prompts=true"
+ ],
+ "config": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CB/snapBB14/cam_live/configs/ornith_live.yaml",
+ "objectives": [
+  {
+   "family": "WEBFACT",
+   "problem": "0",
+   "world_seed": 0,
+   "objective_id": "P-WEBFACT-0-0-0",
+   "unavailable_permitted_tools": [],
+   "n_tools": 32,
+   "runtime_status": "completed",
+   "reason": "verifier status achieved: value 1.0 against target 1.0",
+   "stopped": "",
+   "verified_status": "achieved",
+   "verified_value": 1.0,
+   "target": 1.0,
+   "achieved": true,
+   "steps": 8,
+   "wall_s": 223.973393201828,
+   "gpu_wait_s": 0.0,
+   "seconds_per_decision": 31.996199199131556,
+   "compute": {
+    "seconds": {
+     "inference": 203.22456968855113,
+     "training": 13.01536946091801,
+     "save": 3.8747393153607845
+    }
+   },
+   "counters": {
+    "decisions": 7,
+    "external_actions": 4,
+    "actions_executed": 6,
+    "waits": 0,
+    "failures": 1,
+    "money": 0.0,
+    "compute_s": 220.1202196343802
+   },
+   "agent_counters": {
+    "operator_request_tool_withheld": 7
+   },
+   "operator_report_entries": 0,
+   "learning_updates": {
+    "frequent": 3
+   },
+   "decisions": 7,
+   "executable_rate": 0.8571428571428571,
+   "status_counts": {
+    "ok": 6,
+    "failed": 1
+   },
+   "identical_repeats": 0,
+   "repeated_failures": 0,
+   "longest_identical_run": 1,
+   "refusals": 0,
+   "refusals_ignored": 0,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 0,
+   "pages_visited_distinct": 4,
+   "pages": [
+    "http://127.0.0.1:18481/",
+    "http://127.0.0.1:18481/part/elbow-joint-22-mm",
+    "http://127.0.0.1:18481/search",
+    "http://127.0.0.1:18481/search?q=elbow+joint+22+mm"
+   ],
+   "information_only_actions_ok": 0,
+   "waits": 0,
+   "follow_up_rate": 0.42857142857142855,
+   "distinct_operations": 4,
+   "by_operation": {
+    "browser.navigate": 1,
+    "browser.click": 4,
+    "browser.fill": 1,
+    "sandbox.write_file": 1
+   },
+   "chosen_backbone_fraction": 1.0,
+   "rows": [
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"url\": \"http://127.0.0.1:18481/\"}",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "obs_id is required with ref (the observation the ref was read from)",
+     "follow_up": false,
+     "args": "{\"ref\": \"e6\"}",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"name\": \"Search\", \"role\": \"link\"}",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "browser.fill",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"obs_id\": \"obs_a3d5eaa0411c4bd1\", \"ref\": \"e7\", \"text\": \"elbow joint 22 mm\"}",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"obs_id\": \"obs_dd5b9e681e7f4fef\", \"ref\": \"e8\"}",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"name\": \"elbow joint 22 mm\", \"role\": \"link\"}",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "sandbox.write_file",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"content\": \"SH-4595-6\\n\", \"path\": \"answer.txt\"}",
+     "exploration": "calibrated_residual"
+    }
+   ],
+   "runtime_errors": {},
+   "oom_retries": {},
+   "staging_logs": {
+    "web_requests": 4,
+    "web_pages_ok": 4,
+    "web_links_followed": 1,
+    "web_searches": 1,
+    "web_search_queries": [
+     "elbow joint 22 mm"
+    ],
+    "web_distinct_paths": [
+     "/",
+     "/part/elbow-joint-22-mm",
+     "/search"
+    ],
+    "part_pages_ok": 1
+   }
+  }
+ ],
+ "started": 1795955287.674501,
+ "code": "93051264",
+ "python_hash_seed": "0",
+ "hash_randomization": 0,
+ "isolated": 0,
+ "ports": {
+  "mech": 18480,
+  "fact": 18481,
+  "structured": 18482,
+  "canvas": 18483,
+  "dynamic": 18484,
+  "variants": 18485,
+  "labsite": 18486
+ },
+ "lease_hold_s": 840.0,
+ "generator": null,
+ "lock_acquired_after_s": 3.814697265625e-06,
+ "agent_settings": {
+  "selection_rule": "calibrated_residual",
+  "use_backbone": true,
+  "proposer_samples": 4,
+  "proposer_k": 2,
+  "proposer_max_new_tokens": 384,
+  "proposer_memory_chars": 2400,
+  "operator_requests": "passive",
+  "novelty": true,
+  "learning": true,
+  "planner": true,
+  "proposal_learning": false,
+  "proposer_resources": false,
+  "adapters": true
+ },
+ "learner_settings": {
+  "adapter_every": 8,
+  "slow_batch_size": 4
+ },
+ "agent_class": "CamLiveAgent",
+ "gpu_lease": {
+  "offload": {
+   "offloaded": false,
+   "offloads": 0,
+   "restores": 0,
+   "skipped": 0,
+   "offload_s_total": 0.0,
+   "restore_s_total": 0.0,
+   "longest_restore_s": 0.0,
+   "last_restore_s": 0.0,
+   "moved_bytes_last": 0,
+   "freed_bytes_last": 0,
+   "resident_bytes_last": 0
+  },
+  "lock": "/workspace/agentrs/runs/cam_unified/gpu_heavy.lock",
+  "held": true,
+  "held_for_s": 243.4,
+  "hold_s": 840.0,
+  "yield_s": 15.0,
+  "waiting_for_s": null,
+  "acquisitions": 1,
+  "releases": 0,
+  "waited_s_total": 82.1,
+  "held_s_total": 0.0,
+  "longest_hold_s": 0.0,
+  "yields": 0
+ },
+ "hold_s": 243.53964614868164,
+ "wall_s": 243.53965830802917
+}

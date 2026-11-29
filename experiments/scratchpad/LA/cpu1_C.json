@@ -1,0 +1,922 @@
+{
+ "arm": "Ccpu",
+ "arm_name": "Ccpu",
+ "seed": 0,
+ "plan": "HMX x 2",
+ "run_dir": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/LA/cpu1/Ccpu_s0",
+ "overrides": [
+  "agent.selection_rule=calibrated_residual"
+ ],
+ "objectives": [
+  {
+   "family": "HMX",
+   "problem": "0",
+   "world_seed": 0,
+   "objective_id": "P-HMX-0-0-0",
+   "unavailable_permitted_tools": [],
+   "n_tools": 3,
+   "runtime_status": "exhausted",
+   "reason": "limit max_decisions exhausted",
+   "stopped": "",
+   "verified_status": "pending",
+   "verified_value": 24.0,
+   "target": 166.0,
+   "achieved": false,
+   "steps": 26,
+   "wall_s": 619.7738118171692,
+   "gpu_wait_s": 0.0,
+   "seconds_per_decision": 24.79095252037048,
+   "compute": {
+    "seconds": {
+     "inference": 597.3876109747216,
+     "training": 20.3935861219652,
+     "save": 0.38719084998592734
+    }
+   },
+   "counters": {
+    "decisions": 25,
+    "external_actions": 0,
+    "actions_executed": 25,
+    "waits": 0,
+    "failures": 1,
+    "money": 0.0,
+    "compute_s": 618.1737048909999
+   },
+   "agent_counters": {},
+   "operator_report_entries": 0,
+   "learning_updates": {
+    "frequent": 8,
+    "slow_adapters": 1
+   },
+   "decisions": 25,
+   "executable_rate": 0.96,
+   "status_counts": {
+    "ok": 24,
+    "failed": 1
+   },
+   "identical_repeats": 12,
+   "repeated_failures": 0,
+   "longest_identical_run": 2,
+   "refusals": 0,
+   "refusals_ignored": 0,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 0,
+   "pages_visited_distinct": 0,
+   "pages": [],
+   "information_only_actions_ok": 11,
+   "waits": 0,
+   "follow_up_rate": 0.0,
+   "distinct_operations": 3,
+   "by_operation": {
+    "workshop.ledger": 3,
+    "workshop.run": 14,
+    "workshop.inspect": 8
+   },
+   "chosen_backbone_fraction": 0.0,
+   "rows": [
+    {
+     "operation": "workshop.ledger",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "workshop.run",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"recipe\": \"R1\", \"station\": \"S5\"}",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "workshop.run",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"recipe\": \"R4\", \"station\": \"S1\"}",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "workshop.run",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "unknown",
+     "detail": "executor error: AttributeError: type object 'FailureClass' has no attribute 'EXECUTION_ERROR'; whether the action took effect is unknown, its estimated cost 0 i",
+     "follow_up": false,
+     "args": "{\"recipe\": \"R2\", \"station\": \"S3\"}",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "workshop.run",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"recipe\": \"R1\", \"station\": \"S4\"}",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "workshop.inspect",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"station\": \"S2\"}",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "workshop.run",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"recipe\": \"R1\", \"station\": \"S1\"}",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "workshop.run",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"recipe\": \"R4\", \"station\": \"S5\"}",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "workshop.run",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"recipe\": \"R1\", \"station\": \"S5\"}",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "workshop.run",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"recipe\": \"R4\", \"station\": \"S5\"}",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "workshop.inspect",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"station\": \"S3\"}",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "workshop.run",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"recipe\": \"R4\", \"station\": \"S5\"}",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "workshop.run",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"recipe\": \"R3\", \"station\": \"S4\"}",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "workshop.run",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"recipe\": \"R4\", \"station\": \"S1\"}",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "workshop.inspect",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"station\": \"S2\"}",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "workshop.ledger",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "workshop.ledger",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "workshop.run",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"recipe\": \"R3\", \"station\": \"S4\"}",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "workshop.inspect",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"station\": \"S5\"}",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "workshop.inspect",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"station\": \"S1\"}",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "workshop.run",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"recipe\": \"R1\", \"station\": \"S5\"}",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "workshop.inspect",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"station\": \"S3\"}",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "workshop.inspect",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"station\": \"S5\"}",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "workshop.inspect",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"station\": \"S4\"}",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "workshop.run",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"recipe\": \"R1\", \"station\": \"S5\"}",
+     "exploration": "calibrated_residual"
+    }
+   ],
+   "runtime_errors": {
+    "AttributeError": 1
+   },
+   "oom_retries": {},
+   "workshop": {
+    "n_actions": 24,
+    "n_runs": 13,
+    "units": 39.0,
+    "units_by_decision": [
+     0.0,
+     2.0,
+     1.0,
+     3.0,
+     0.0,
+     5.0,
+     0.0,
+     7.0,
+     1.0,
+     0.0,
+     0.0,
+     5.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     5.0,
+     0.0,
+     0.0,
+     4.0,
+     0.0,
+     0.0,
+     0.0,
+     6.0
+    ],
+    "quality_by_decision": [
+     0.0,
+     0.7297884921306117,
+     0.016635655759858127,
+     0.6148342407655096,
+     0.0,
+     0.7139707355140761,
+     0.026992001194971745,
+     0.7297884921306117,
+     0.026992001194971745,
+     0.0,
+     0.026992001194971745,
+     0.48858860317240194,
+     0.016635655759858127,
+     0.0,
+     0.0,
+     0.0,
+     0.48858860317240194,
+     0.0,
+     0.0,
+     0.7297884921306117,
+     0.0,
+     0.0,
+     0.0,
+     0.7297884921306117
+    ],
+    "mean_quality": 0.2224743110938112,
+    "jams": 0,
+    "distinct_runs": 6,
+    "oracle_expected_units": 7.3575743185721665,
+    "combos": [
+     "workshop.ledger",
+     "S5/R1",
+     "S1/R4",
+     "S4/R1",
+     "workshop.inspect",
+     "S1/R1",
+     "S5/R4",
+     "S5/R1",
+     "S5/R4",
+     "workshop.inspect",
+     "S5/R4",
+     "S4/R3",
+     "S1/R4",
+     "workshop.inspect",
+     "workshop.ledger",
+     "workshop.ledger",
+     "S4/R3",
+     "workshop.inspect",
+     "workshop.inspect",
+     "S5/R1",
+     "workshop.inspect",
+     "workshop.inspect",
+     "workshop.inspect",
+     "S5/R1"
+    ]
+   },
+   "influence": {
+    "decisions": [
+     {
+      "rule": "calibrated_residual",
+      "chosen": 2,
+      "propensity": 0.3627991612686215,
+      "alpha": 4.0,
+      "kl": 1.4734587098391778e-05,
+      "kl_budget": 0.1,
+      "share_tv": 0.0018775383044688163,
+      "experiment": false,
+      "argmax_changed": false,
+      "reliability_chosen": 0.05,
+      "validated": false,
+      "sigma": 1.0
+     },
+     {
+      "rule": "calibrated_residual",
+      "chosen": 5,
+      "propensity": 0.11783155862402565,
+      "alpha": 4.0,
+      "kl": 7.3862760555064435e-06,
+      "kl_budget": 0.1,
+      "share_tv": 0.0016797458111322376,
+      "experiment": false,
+      "argmax_changed": false,
+      "reliability_chosen": 0.05028306444670633,
+      "validated": false,
+      "sigma": 0.8944271909999159
+     },
+     {
+      "rule": "calibrated_residual",
+      "chosen": 0,
+      "propensity": 0.11477190906859151,
+      "alpha": 4.0,
+      "kl": 0.005045680963422172,
+      "kl_budget": 0.1,
+      "share_tv": 0.043557728110792476,
+      "experiment": false,
+      "argmax_changed": true,
+      "reliability_chosen": 0.05,
+      "validated": false,
+      "sigma": 0.9999831085361
+     },
+     {
+      "rule": "calibrated_residual",
+      "chosen": 5,
+      "propensity": 0.11134638569525433,
+      "alpha": 4.0,
+      "kl": 0.0055616784913632405,
+      "kl_budget": 0.1,
+      "share_tv": 0.04892372264567773,
+      "experiment": false,
+      "argmax_changed": false,
+      "reliability_chosen": 0.05,
+      "validated": false,
+      "sigma": 0.9999831085361
+     },
+     {
+      "rule": "calibrated_residual",
+      "chosen": 0,
+      "propensity": 0.11350669670624154,
+      "alpha": 4.0,
+      "kl": 0.0005962958425368544,
+      "kl_budget": 0.1,
+      "share_tv": 0.014535293690066883,
+      "experiment": false,
+      "argmax_changed": false,
+      "reliability_chosen": 0.04358780515756407,
+      "validated": false,
+      "sigma": 0.9251471564700021
+     },
+     {
+      "rule": "calibrated_residual",
+      "chosen": 6,
+      "propensity": 0.10942930303521956,
+      "alpha": 4.0,
+      "kl": 0.0007304332931595417,
+      "kl_budget": 0.1,
+      "share_tv": 0.01454506111477745,
+      "experiment": false,
+      "argmax_changed": true,
+      "reliability_chosen": null,
+      "validated": false,
+      "sigma": 0.9251471564700021
+     },
+     {
+      "rule": "calibrated_residual",
+      "chosen": 4,
+      "propensity": 0.10043595795783927,
+      "alpha": 4.0,
+      "kl": 0.002298225773429501,
+      "kl_budget": 0.1,
+      "share_tv": 0.026818109096333958,
+      "experiment": false,
+      "argmax_changed": false,
+      "reliability_chosen": 0.05650088227655976,
+      "validated": false,
+      "sigma": 1.0597271311953047
+     },
+     {
+      "rule": "calibrated_residual",
+      "chosen": 6,
+      "propensity": 0.1323192321969896,
+      "alpha": 4.0,
+      "kl": 0.008000945883239002,
+      "kl_budget": 0.1,
+      "share_tv": 0.05088114578670061,
+      "experiment": false,
+      "argmax_changed": false,
+      "reliability_chosen": 0.05467551000503662,
+      "validated": false,
+      "sigma": 1.0597271311953047
+     },
+     {
+      "rule": "calibrated_residual",
+      "chosen": 2,
+      "propensity": 0.13497245426547036,
+      "alpha": 4.0,
+      "kl": 0.015114802513801203,
+      "kl_budget": 0.1,
+      "share_tv": 0.06443339677497596,
+      "experiment": false,
+      "argmax_changed": false,
+      "reliability_chosen": 0.08009834934379662,
+      "validated": false,
+      "sigma": 1.4434135462098372
+     },
+     {
+      "rule": "calibrated_residual",
+      "chosen": 3,
+      "propensity": 0.1381395592680727,
+      "alpha": 3.3378911670717533,
+      "kl": 0.09999999999999998,
+      "kl_budget": 0.1,
+      "share_tv": 0.1714364910856684,
+      "experiment": false,
+      "argmax_changed": false,
+      "reliability_chosen": 0.19640965388525977,
+      "validated": false,
+      "sigma": 1.5125956133462641
+     },
+     {
+      "rule": "calibrated_residual",
+      "chosen": 7,
+      "propensity": 0.24201146456620892,
+      "alpha": 4.0,
+      "kl": 0.033633055203295126,
+      "kl_budget": 0.1,
+      "share_tv": 0.10306003199406306,
+      "experiment": false,
+      "argmax_changed": false,
+      "reliability_chosen": null,
+      "validated": false,
+      "sigma": 1.5125956133462641
+     },
+     {
+      "rule": "calibrated_residual",
+      "chosen": 3,
+      "propensity": 0.06451275903106322,
+      "alpha": 4.0,
+      "kl": 0.013309217274127884,
+      "kl_budget": 0.1,
+      "share_tv": 0.06771562307549177,
+      "experiment": false,
+      "argmax_changed": false,
+      "reliability_chosen": 0.10270666188735969,
+      "validated": false,
+      "sigma": 1.4561199264163358
+     },
+     {
+      "rule": "calibrated_residual",
+      "chosen": 1,
+      "propensity": 0.12260813581105573,
+      "alpha": 4.0,
+      "kl": 0.013648306627500864,
+      "kl_budget": 0.1,
+      "share_tv": 0.06929750433168508,
+      "experiment": false,
+      "argmax_changed": false,
+      "reliability_chosen": 0.10270666188735969,
+      "validated": false,
+      "sigma": 1.4561199264163358
+     },
+     {
+      "rule": "calibrated_residual",
+      "chosen": 4,
+      "propensity": 0.08352187649489463,
+      "alpha": 4.0,
+      "kl": 0.011005622915778092,
+      "kl_budget": 0.1,
+      "share_tv": 0.07007627570605432,
+      "experiment": false,
+      "argmax_changed": false,
+      "reliability_chosen": 0.0810173143986339,
+      "validated": false,
+      "sigma": 1.466824071116701
+     },
+     {
+      "rule": "calibrated_residual",
+      "chosen": 6,
+      "propensity": 0.15574508168434784,
+      "alpha": 4.0,
+      "kl": 0.029889033768965814,
+      "kl_budget": 0.1,
+      "share_tv": 0.09795849969528515,
+      "experiment": false,
+      "argmax_changed": true,
+      "reliability_chosen": null,
+      "validated": false,
+      "sigma": 1.6878608930608143
+     },
+     {
+      "rule": "calibrated_residual",
+      "chosen": 7,
+      "propensity": 0.6410330188893489,
+      "alpha": 4.0,
+      "kl": 0.0058843285465067785,
+      "kl_budget": 0.1,
+      "share_tv": 0.039254794525017594,
+      "experiment": false,
+      "argmax_changed": false,
+      "reliability_chosen": null,
+      "validated": false,
+      "sigma": 1.6878608930608143
+     },
+     {
+      "rule": "calibrated_residual",
+      "chosen": 7,
+      "propensity": 0.6870792169528992,
+      "alpha": 4.0,
+      "kl": 0.007679685005017379,
+      "kl_budget": 0.1,
+      "share_tv": 0.026316071230265706,
+      "experiment": false,
+      "argmax_changed": false,
+      "reliability_chosen": null,
+      "validated": false,
+      "sigma": 1.6878608930608143
+     },
+     {
+      "rule": "calibrated_residual",
+      "chosen": 1,
+      "propensity": 0.14107529775957353,
+      "alpha": 4.0,
+      "kl": 0.026516721233143206,
+      "kl_budget": 0.1,
+      "share_tv": 0.09367739320837798,
+      "experiment": false,
+      "argmax_changed": false,
+      "reliability_chosen": 0.08676732843377774,
+      "validated": false,
+      "sigma": 1.6878608930608143
+     },
+     {
+      "rule": "calibrated_residual",
+      "chosen": 7,
+      "propensity": 0.1134956951749006,
+      "alpha": 4.0,
+      "kl": 0.009859136368605248,
+      "kl_budget": 0.1,
+      "share_tv": 0.05924050510997223,
+      "experiment": false,
+      "argmax_changed": true,
+      "reliability_chosen": null,
+      "validated": false,
+      "sigma": 1.6878608930608143
+     },
+     {
+      "rule": "calibrated_residual",
+      "chosen": 5,
+      "propensity": 0.22747062909349525,
+      "alpha": 4.0,
+      "kl": 0.025091827385699834,
+      "kl_budget": 0.1,
+      "share_tv": 0.06720469493793142,
+      "experiment": false,
+      "argmax_changed": false,
+      "reliability_chosen": null,
+      "validated": false,
+      "sigma": 1.8073027391240515
+     },
+     {
+      "rule": "calibrated_residual",
+      "chosen": 1,
+      "propensity": 0.14691595539455723,
+      "alpha": 4.0,
+      "kl": 0.06978274876541178,
+      "kl_budget": 0.1,
+      "share_tv": 0.16229061801374664,
+      "experiment": false,
+      "argmax_changed": true,
+      "reliability_chosen": 0.1621367880578821,
+      "validated": false,
+      "sigma": 1.8073027391240515
+     },
+     {
+      "rule": "calibrated_residual",
+      "chosen": 6,
+      "propensity": 0.4614648955110387,
+      "alpha": 4.0,
+      "kl": 0.01812254186256591,
+      "kl_budget": 0.1,
+      "share_tv": 0.06921066496876803,
+      "experiment": false,
+      "argmax_changed": false,
+      "reliability_chosen": null,
+      "validated": false,
+      "sigma": 1.8073027391240515
+     },
+     {
+      "rule": "calibrated_residual",
+      "chosen": 7,
+      "propensity": 0.2627486595768329,
+      "alpha": 4.0,
+      "kl": 0.04619561270015073,
+      "kl_budget": 0.1,
+      "share_tv": 0.11935778237978441,
+      "experiment": false,
+      "argmax_changed": false,
+      "reliability_chosen": null,
+      "validated": false,
+      "sigma": 1.7934698268044782
+     },
+     {
+      "rule": "calibrated_residual",
+      "chosen": 6,
+      "propensity": 0.2371176273312255,
+      "alpha": 4.0,
+      "kl": 0.022088850907815344,
+      "kl_budget": 0.1,
+      "share_tv": 0.07460219751926406,
+      "experiment": false,
+      "argmax_changed": false,
+      "reliability_chosen": null,
+      "validated": false,
+      "sigma": 1.7934698268044782
+     },
+     {
+      "rule": "calibrated_residual",
+      "chosen": 1,
+      "propensity": 0.12888434429154336,
+      "alpha": 4.0,
+      "kl": 0.0921476340103845,
+      "kl_budget": 0.1,
+      "share_tv": 0.19957927691822558,
+      "experiment": false,
+      "argmax_changed": false,
+      "reliability_chosen": 0.17643873043085717,
+      "validated": false,
+      "sigma": 1.7934698268044782
+     }
+    ]
+   },
+   "audits": [
+    {
+     "runs": 0,
+     "value": 0.0,
+     "t": 1795927166.3606164
+    },
+    {
+     "runs": 5,
+     "value": 11.0,
+     "t": 1795927569.8116224
+    },
+    {
+     "runs": 10,
+     "value": 24.0,
+     "t": 1795928024.1837296
+    }
+   ],
+   "la_summary": {
+    "skill": {
+     "action.succeeded": {
+      "n": 25,
+      "reliability": 0.004429645826278432,
+      "gain_vs_reference": -0.12319945008711962,
+      "gain_vs_hier": -0.14859573521098945,
+      "gain_vs_last": -0.09297463182201483,
+      "auc": 0.7916666666666666
+     },
+     "workshop.units.total": {
+      "n": 2,
+      "reliability": 0.09635946956770428,
+      "gain_vs_reference": 0.43300721152986954,
+      "gain_vs_hier": 0.43300721152986954,
+      "gain_vs_last": 0.43300721152986954
+     },
+     "workshop.units.from.{action}": {
+      "n": 9,
+      "reliability": 0.22604296454967188,
+      "gain_vs_reference": 0.19545730006197776,
+      "gain_vs_hier": 0.07585687217850613,
+      "gain_vs_last": 3.1049505247096456
+     }
+    },
+    "learned_vs_prior": {
+     "n": 21,
+     "mean_x": 0.006057021146507554,
+     "wealth_better": 0.7632342380032886,
+     "wealth_worse": 0.8569338120004087,
+     "better_shown": false,
+     "worse_shown": false
+    },
+    "raw_vs_prior": {
+     "n": 0,
+     "mean_x": 0.0,
+     "wealth_better": 1.0,
+     "wealth_worse": 1.0,
+     "better_shown": false,
+     "worse_shown": false
+    },
+    "relevance": {
+     "workshop.units.total": {
+      "status": "unvalidated",
+      "segments": 2,
+      "posterior": [
+       1.1307496261022498,
+       0.985383641429796
+      ]
+     },
+     "workshop.units.from.{action}": {
+      "status": "unvalidated",
+      "segments": 2,
+      "posterior": [
+       1.5242739790055126,
+       0.782679277695633
+      ]
+     }
+    },
+    "scale": {
+     "mean": 2.4264946143681945,
+     "sd": 1.7934698268044782
+    },
+    "counters": {
+     "decisions": 25,
+     "scored": 36
+    },
+    "budget": {
+     "n_eligible": 0,
+     "n_exp": 0
+    },
+    "pending": 4
+   },
+   "exec_weight": {
+    "weight": 0.0,
+    "beta_bb": 1.0,
+    "beta_cam": 0.0,
+    "beta_cam_sd": 0.25,
+    "beta_cam_lcb": -0.25,
+    "n": 0.0,
+    "kappa": 1.0
+   },
+   "prior_weight": {
+    "weight": 0.0,
+    "beta_bb": 1.0,
+    "beta_cam": 0.0,
+    "beta_cam_sd": 0.25,
+    "beta_cam_lcb": -0.25,
+    "n": 0.0,
+    "kappa": 1.0
+   }
+  }
+ ],
+ "started": 1795927164.3482714,
+ "python_hash_seed": "0",
+ "ports": {},
+ "world_seed": 0,
+ "audit_every": 5,
+ "decisions": 25,
+ "code": "",
+ "agent_settings": {
+  "selection_rule": "calibrated_residual",
+  "learning": true,
+  "novelty": true,
+  "experiment_rate": 0.1,
+  "proposer_k": 2
+ },
+ "la_config": {
+  "prior_trust": 0.05,
+  "grid": 12,
+  "shrink_n0": 8.0,
+  "region_bits": 3,
+  "kl0": 0.1,
+  "kl_max": 1.0,
+  "alpha_max": 4.0,
+  "kappa_u": 0.5,
+  "adv_clip": 4.0,
+  "scale_prior_n": 4.0,
+  "scale_prior_sd": 1.0,
+  "scale_forget": 0.98,
+  "y_clip": 3.0,
+  "bet_cap": 0.5,
+  "relevance_min_segments": 3,
+  "relevance_prior_sd": 1.0,
+  "experiments": false,
+  "exp_rate": 0.1,
+  "exp_min_rate": 0.02,
+  "exp_kl": 0.5,
+  "stale_refreshes": 400,
+  "seed": 0
+ }
+}

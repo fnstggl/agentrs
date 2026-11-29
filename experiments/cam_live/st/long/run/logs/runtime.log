@@ -1,0 +1,33 @@
+learner: waiting for the shared GPU lock /workspace/agentrs/runs/cam_unified/gpu_heavy.lock (holds of at most 820 s)
+learner: shared GPU lock held (waited 3511 s)
+Traceback (most recent call last):
+  File "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/ST/iv_code/cam_live/src/cam_live/harness/env.py", line 321, in __init__
+    fcntl.flock(self._lockf, fcntl.LOCK_EX | fcntl.LOCK_NB)
+BlockingIOError: [Errno 11] Resource temporarily unavailable
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/ST/iv_code/cam_live/src/cam_live/runtime/loop_service.py", line 215, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/ST/iv_code/cam_live/src/cam_live/runtime/loop_service.py", line 208, in main
+    status = run_service(run_dir, task, cfg, agent_factory=factory, inproc=a.inproc,
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/ST/iv_code/cam_live/src/cam_live/runtime/loop_service.py", line 136, in run_service
+    return _run_service(run_dir, task, cfg, agent_factory=agent_factory, inproc=inproc,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/ST/iv_code/cam_live/src/cam_live/runtime/loop_service.py", line 149, in _run_service
+    env, policy, verifier, clock = build_inproc(task, cfg, run_dir) if inproc else build_remote(run_dir)
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/ST/iv_code/cam_live/src/cam_live/runtime/loop_service.py", line 89, in build_inproc
+    env = build_environment(os.path.join(run_dir, "exec"), policy, provenance=task.mode, clock=clock,
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/ST/iv_code/cam_live/src/cam_live/harness/service.py", line 328, in build_environment
+    env = ComputerEnvironment(run_dir, policy, clock=clock, secrets=secrets, provenance=provenance, limits=limits)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/ST/iv_code/cam_live/src/cam_live/harness/env.py", line 324, in __init__
+    raise RuntimeError(f"another computer environment already owns {self.run_dir}")
+RuntimeError: another computer environment already owns /workspace/camlive/runs/cam_live/st/long/run/exec

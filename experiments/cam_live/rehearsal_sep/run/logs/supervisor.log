@@ -1,0 +1,53 @@
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/workspace/camlive/cam_live/src/cam_live/runtime/cli.py", line 1113, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/workspace/camlive/cam_live/src/cam_live/runtime/cli.py", line 1104, in main
+    return int(a.fn(a) or 0)
+               ^^^^^^^
+  File "/workspace/camlive/cam_live/src/cam_live/runtime/cli.py", line 514, in cmd_supervise
+    handle = launch(run_dir, None, lc)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/camlive/cam_live/src/cam_live/harness/auth/launcher.py", line 781, in launch
+    handle._start_all()
+  File "/workspace/camlive/cam_live/src/cam_live/harness/auth/launcher.py", line 589, in _start_all
+    raise RuntimeError(f"the authorization service did not start ({reason}); nothing else is started. "
+RuntimeError: the authorization service did not start (exited with status 1 before becoming ready); nothing else is started. See /workspace/camlive/runs/cam_live/rehearsal_sep/run/logs/auth.log
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/workspace/camlive/cam_live/src/cam_live/runtime/cli.py", line 1113, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/workspace/camlive/cam_live/src/cam_live/runtime/cli.py", line 1104, in main
+    return int(a.fn(a) or 0)
+               ^^^^^^^
+  File "/workspace/camlive/cam_live/src/cam_live/runtime/cli.py", line 514, in cmd_supervise
+    handle = launch(run_dir, None, lc)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/camlive/cam_live/src/cam_live/harness/auth/launcher.py", line 781, in launch
+    handle._start_all()
+  File "/workspace/camlive/cam_live/src/cam_live/harness/auth/launcher.py", line 589, in _start_all
+    raise RuntimeError(f"the authorization service did not start ({reason}); nothing else is started. "
+RuntimeError: the authorization service did not start (exited with status 1 before becoming ready); nothing else is started. See /workspace/camlive/runs/cam_live/rehearsal_sep/run/logs/auth.log
+preflight for /workspace/camlive/runs/cam_live/rehearsal_sep/run/task.yaml (objective discord-100-planning-staging, mode staging)
+LIVE: BLOCKED — 14 item(s) missing
+  - [authorization] operator authorization record: the authorization service holds this task in mode 'staging', not live
+  - [integration] computer environment: this is not a live environment (name 'computer', provenance 'staging', live=False, simulated_time=False); its answers do not count towards live readiness
+  - [integration] environment component: capabilities.provenance = 'staging': a component of the environment is not live, whatever the environment's own label says
+  - [integration] publish.draft: blocked: no owned publishing destination is configured
+  - [integration] publish.preview: blocked: no owned publishing destination is configured
+  - [integration] publish.submit: blocked: no owned publishing destination is configured
+  - [integration] publish.update: blocked: no owned publishing destination is configured
+  - [integration] publish.status: blocked: no owned publishing destination is configured
+  - [integration] publish.get_analytics: blocked: no owned publishing destination is configured
+  - [discord] discord.get_identity: the Discord executor answered from 'staging', not from the live platform
+  - [discord] discord.get_permissions: the Discord executor answered from 'staging', not from the live platform
+  - [verification] evidence source: 'discord:staging' is not a live evidence source
+  - [task] mode: the task file is in mode 'staging'; a live run needs mode: live
+  - [system] persistent_storage: the instance manifest reports workspace_is_volume=False; state root is under /workspace. State on this machine is lost on recycle/destroy: checkpoints and logs must be synced off-box (git, object storage) to be durable.
+STAGING: ready
+warning: no CAP_NET_ADMIN: per-destination network filtering cannot be enforced by the kernel here; destinations are enforced by the authorization layer only. A VM is recommended for live operation.
+{"run_dir": "/workspace/camlive/runs/cam_live/rehearsal_sep/run", "separated": true, "tag": "f9791f80aab9", "halted": false, "halt_reason": "", "stopped": true, "services": {"auth": {"state": "stopped", "pid": 0, "uid": 995, "role": "auth", "restarts": 0, "last_exit": 0, "ready": false, "socket": "/workspace/camlive/runs/cam_live/rehearsal_sep/run/sock/auth.sock", "reason": "", "started_at": 1795845955.8578033, "log": "/workspace/camlive/runs/cam_live/rehearsal_sep/run/logs/auth.log"}, "exec": {"state": "stopped", "pid": 0, "uid": 997, "role": "browser", "restarts": 0, "last_exit": 0, "ready": false, "socket": "/workspace/camlive/runs/cam_live/rehearsal_sep/run/sock/exec.sock", "reason": "", "started_at": 1795845956.5306149, "log": "/workspace/camlive/runs/cam_live/rehearsal_sep/run/logs/exec.log"}, "sandbox": {"state": "stopped", "pid": 0, "uid": 0, "role": "root", "restarts": 0, "last_exit": 0, "ready": false, "socket": "/workspace/camlive/runs/cam_live/rehearsal_sep/run/sock/sandbox.sock", "reason": "", "started_at": 1795845956.4261699, "log": "/workspace/camlive/runs/cam_live/rehearsal_sep/run/logs/sandbox.log"}, "verifier": {"state": "stopped", "pid": 0, "uid": 994, "role": "verifier", "restarts": 0, "last_exit": 0, "ready": false, "socket": "/workspace/camlive/runs/cam_live/rehearsal_sep/run/sock/verify.sock", "reason": "", "started_at": 1795845956.1033633, "log": "/workspace/camlive/runs/cam_live/rehearsal_sep/run/logs/verifier.log"}, "learner": {"state": "stopped", "pid": 0, "uid": 999, "role": "learner", "restarts": 0, "last_exit": 0, "ready": false, "socket": "", "reason": "", "started_at": 1795845957.620437, "log": "/workspace/camlive/runs/cam_live/rehearsal_sep/run/logs/learner.log"}}, "events": [{"service": "auth", "pid": 1860209, "uid": 995, "kind": "start", "ts": 1795845955.8578174}, {"service": "verifier", "pid": 1860214, "uid": 994, "kind": "start", "ts": 1795845956.1033766}, {"service": "sandbox", "pid": 1860217, "uid": 0, "kind": "start", "ts": 1795845956.4261732}, {"service": "exec", "pid": 1860223, "uid": 997, "kind": "start", "ts": 1795845956.5306246}, {"service": "learner", "pid": 1860262, "uid": 999, "kind": "start", "ts": 1795845957.620449}, {"service": "learner", "state": "stopped", "reason": "", "kind": "terminate", "ts": 1795847016.9451663}, {"service": "exec", "state": "stopped", "reason": "", "kind": "terminate", "ts": 1795847017.1920285}, {"service": "sandbox", "state": "stopped", "reason": "", "kind": "terminate", "ts": 1795847017.2190635}, {"service": "verifier", "state": "stopped", "reason": "", "kind": "terminate", "ts": 1795847017.2879372}, {"service": "auth", "state": "stopped", "reason": "", "kind": "terminate", "ts": 1795847017.3553545}]}

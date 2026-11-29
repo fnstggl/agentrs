@@ -1,0 +1,205 @@
+{
+ "activity": {
+  "detail": "limit max_decisions exhausted",
+  "phase": "finished",
+  "since": 1795956437.8089793
+ },
+ "actor_id": "",
+ "approvals": {},
+ "awaiting_operator": true,
+ "checkpoints": [
+  {
+   "cycle": 9,
+   "generation": 2,
+   "id": "ckpt_00000002",
+   "path": "/workspace/camlive/runs/cam_live/cb/bb/BB0_s0/obj00/checkpoints/ckpt_00000002",
+   "ts": 1795956435.475918
+  }
+ ],
+ "committed": {
+  "ckpt": {
+   "cycle": 9,
+   "generation": 2,
+   "id": "ckpt_00000002",
+   "path": "/workspace/camlive/runs/cam_live/cb/bb/BB0_s0/obj00/checkpoints/ckpt_00000002",
+   "ts": 1795956435.475918
+  },
+  "counters": {
+   "actions_executed": 6,
+   "compute_s": 133.16119628492743,
+   "decisions": 8,
+   "external_actions": 1,
+   "failures": 3,
+   "money": 0.0,
+   "waits": 0
+  },
+  "generation": 2,
+  "seq": 829,
+  "ts": 1795956437.7594388
+ },
+ "control_applied": 0,
+ "control_results": {},
+ "counters": {
+  "actions_executed": 6,
+  "compute_s": 133.16119628492743,
+  "decisions": 8,
+  "external_actions": 1,
+  "failures": 3,
+  "money": 0.0,
+  "waits": 0
+ },
+ "cycles": 9,
+ "errors": [],
+ "exports": [],
+ "gpu": {
+  "acquisitions": 1,
+  "held": true,
+  "held_for_s": 142.2,
+  "held_s_total": 0.0,
+  "hold_s": 840.0,
+  "lock": "/workspace/agentrs/runs/cam_unified/gpu_heavy.lock",
+  "longest_hold_s": 0.0,
+  "offload": {
+   "freed_bytes_last": 0,
+   "last_restore_s": 0.0,
+   "longest_restore_s": 0.0,
+   "moved_bytes_last": 0,
+   "offload_s_total": 0.0,
+   "offloaded": false,
+   "offloads": 0,
+   "resident_bytes_last": 0,
+   "restore_s_total": 0.0,
+   "restores": 0,
+   "skipped": 0
+  },
+  "releases": 0,
+  "waited_s_total": 675.9,
+  "waiting_for_s": null,
+  "yield_s": 15.0,
+  "yields": 0
+ },
+ "iterations": 9,
+ "last_verified": {
+  "at": 1795956434.9062524,
+  "outcome": {
+   "evaluated_at": 1795956434.9360704,
+   "evidence_refs": [],
+   "excluded": {},
+   "notes": "held-out R^2 (clipped to [0, 1])",
+   "objective_id": "P-MECH-7-0-0",
+   "origin": "",
+   "secondary": [],
+   "signature": "218f8e5da327632d7c7311206c7b31e876d0f90025a2223a518a4687f736109a",
+   "status": "pending",
+   "target": 0.9,
+   "uncertainty": 0.0,
+   "value": 0.0
+  },
+  "rid": "ev-0000000823"
+ },
+ "lifetime": {
+  "actions_executed": 6,
+  "decisions": 8,
+  "objectives": [
+   {
+    "at": 1795956437.8110645,
+    "decisions": 8,
+    "objective_id": "P-MECH-7-0-0",
+    "pending_outcomes_carried": 0,
+    "reason": "limit max_decisions exhausted",
+    "status": "exhausted",
+    "verified": 0.0
+   }
+  ]
+ },
+ "limits": {
+  "compute_s": {
+   "limit": 0.0,
+   "used": 133.16119628492743
+  },
+  "duration_s": {
+   "limit": 21600.0,
+   "used": 135.07895684242249
+  },
+  "max_decisions": {
+   "limit": 8.0,
+   "used": 8.0
+  },
+  "max_external_actions": {
+   "limit": 80.0,
+   "used": 1.0
+  },
+  "money": {
+   "limit": 1.0,
+   "used": 0.0
+  }
+ },
+ "live": {
+  "generation": 2,
+  "pending": {
+   "items": []
+  }
+ },
+ "next_tasks": [],
+ "obstacles_open": 0,
+ "paused_at": 0.0,
+ "paused_total_s": 0.0,
+ "pid": 3598762,
+ "refused_verified": 0,
+ "run_id": "obj00",
+ "sealed": "v1:hJO+9IO1eWktUZ3JwDBXiKaYASZg5FGQb4N8mpHXXlS1oVKcW+i7x3t5emdEU+UjhGw9dfw56ZUZLhNZiyEIDtz4nuLfJkDxqzjDLBzg1RHqvoBQZlsKwvlA7hnISgrOYFk2EAkso6tb92cs2Q7bXpCiHMhYC8ZSi58aclDppq5xaink83S0koDQ8MqiwEGc0EVThBmvljEWVR53Z5eik6IULY700pnJj81Ub+DOXScb807uesybC5ZokJdTYqUPM0QjqZTZ/zYbradttQtnOVGk3El+DAnRDaGXxh9TsFVyho7u6rH7T9dc1uZXjQ3oV08pOGOGm3BhgnEB+pUphKMrt386kHTyVhCyW3YUbOHIwgrtsMUuZMCwkBUdzVwEwRJoXvS5LDHaD5PueP1/4HDQ8C69dbmssFcQFIqfZ7WhCATcDcGMc1deSZfiPpMCBUinrfQZl73acGuAaj7c8NKDT+sPx7HcAXRNKH52FVlq3BHXJoAZlwl16wCeLo29stqCdkWzUPRz/lOJ8UPGlFoFrOAzFnxpu+Y+JGBH5jzEv8PmdfuTUZCl1GJ1WH79fzvVjneZCtSlsrdqlndTkhrM5B41+FXZzctJcl/2T8q0a0Ru8deYJa4giGz72x+/RHqI2oSIllBvX9CSdcIK2O5F1VXKq4RKuh7BYCRUiwmfTPgAyGOiL7+kycQvtQDBsBadfr4l5YKHaLA/ox+8aRGs7BZnTTgrTli+uUfstsfBsjppR5Q0KWOzjgtAwM12GY785oA/e4PucD/iXbVlp4Fpih0042TkxoYK0wbWlnl2etYFtS4xZGApQh1NMIP2L5nhSvp3Tk2Op67xWdwFZtOkhQsvO2loXG2iYokjor3MlAvRBRa/DZfxpWzbK5Q6yz4avKkB58mEHbp3XgKIURQWXpW+wMSzfkK9dYttTiMZ3v7v1MIhsgi4r3qnKjiM31b/Y0fCnpzhOyBle6+vkR9arJDVupoVZIeR9YPGxdvtOPjD0GRD+/BE1Gx+hvNUa0BLAq7WEOY1g7UrPx9oYkBMYsS9Q8NC14UIJsB0Vvsc2wW95KOOvGAmcyeYRfGrgYpl5f1cO4JQx+jSINniUE+p3EOss5mK0mIlPmUvGQo5L7pxx9qiuYmPPPIQLnSgx/RjOd9Q7QXLkW6e2n1ORq96ODB/+rfDU8mknsTUzpenFyfT44CLXi+VrGVLabX9ahbQKs7i72bhYGb2u47S6QN0QVm4ZGozssxWq0HNs7SsGFOsVExkLW0u2a1V/2tmrVM8RSw4Ooke0XUlBSsUQnw541UqC3pngvWlAZKCqEWkHSva1Fy0QGoM01nUMw5/lvmtsiKyI1gIbr/YoUla6I2mwsRHZxWtbdYup8AA1waPixdjUSuI9tZ3MGcTkAn0oeXAOM4AvEQKgUicjWSODI0HKsUFWUTB4mj+GBOWMq1+QXA8aXjEu4oRyExcA4kLyL3rRrzPA/Q16UPNUjH67uZqqxdCRKiqiEWIwo/NJ1JeJ5YKrBwCqmlO7TjYYsSY1/ZLHKb5sxxLwQsJCsmKCU0seWphkFYOvfVessy5uQTRzc5fEchR8xzdUO4QlewVegtLoI8SBiiMOlZjwI/8pRfmy2fOjeNYbJuPWpsqxNVL/p+3dX71nrett4bmXPAW1+g4r7oCy4R2AxwEKU/jZPhJGgzVsa36CMJ2m0LgThykgVow2CvYTDNTy6X+OA9SJP3oAZgvSFwA0owhYn+Y4NoD6xekjuO63lMGIpa7wCzVBjYby19n5Id2dWEd3hJ8gdg1N/Z1hlHtvvriOIbQeoXWNL6l2cEq7p3XpF6y8msxFG5IqFz86dUQWhq0rk7b9IUiGit6eAPqqQiLDezSZzhG2bOP/UawVYxyOE6urzksQLf9m83N0pQRFtQamRYX+hz/wuv2DLoGHNOUeIMdasdN/AV+z1CIdwqP8132n7iiC1tBjaf+lYit+PQuwG59LJTLiksANI+PD3lM1vt39fjzXIWtyi+vLgY8ux1gO6W255viu3RIvU2qfHNAvouN9r+WSTBrD09OhQUaqv4TRxhKbxvxDnN/iNV8kawRqoNsIwhl0GaVZXctFtkkLOax1usfokyElJLGpz1C6iezF8RXkPJ0l/Bjk9OTgBwKrknpeaNg8YV8diWrPCh8ufjQj6fpyT16uyrfIAz+NKkRa1beWbYMTskKxuqbNY240i+dEYtz8HTAE2vjVoONAbfwVf7RNPgtUvP50FbsM9b69Xv8DgUZPM8w9SjVLekEe9vhUKaqlN2UaqDq07J1Zr0mlXlzxsmXXu/l751ANSWhSuD/moEqnfTGyDjdCy5jbLSpsJeOa2e/nPrfjrqOcJqUVHfwiu083Sa4asLOxwi3OGSxk+yde9LGdcKj5BwsZa4Xx3oCKJs1H4Ca7pWXB0TKIb+Aj4Vv9TiT0A+QUSt/272wlqHid6lmta7xDB2TN2qTqpWC3RMMXRMe8Xz9PtLAxcNt8IoK8AJJFfbLYTmRAydH8KtinsM1jrCWFA8grKLMLiYziEx9zSYXbKEEf4Rod5SDpMU3YKuaNn/UnSBcMxQOvS5GLshUxmz6yGbu1lKcGHNDm8oFxCr5B6XNdXuwvqwZ4ObFNMNirlHabk3zMaK+oc68nZg0L6c2nPKr/V3/YNbNILAm26sR7vHrxanCXxRWlMA//n3aaNpy9cPHrCZ5Qw23MGOaZfmJOiq5X48txXUchv5bopUcdeZ0H38KhZc7hMN6KjQIQXPdIDUQXdSrBK9dpWptNXaMyJckVNB1zFgev2oudOk/7dvSzbS6TJ8XPrybddnNhQWNv/yWjiexRdk4WXS1hjEbgSwjGTdYGJLf6BXehLXzDjffPAduvIhRZiqc8c25jTWknzhhN9R7VNkckY1f1wM3wnhXHIa6TlAM55+fMpIPAmHGoJB9hyrbXAeeDom9PjA/MJtFINgo1WjP3Kz+YOhad3Y7YTxTMzxK9Ny9wPBPzURrThQHU3xSxDgRJQ0hRa0EiAcb8sH7c58uoXHvODCp7e7u5XhsFBCqVQmcCkqIKtkxz+GInAxiuiNofuTi6GDbGoR0hpCmIVSExroQ0APMS++6N05eYGEzpIbwIhVINSBff/qSYYFm7JQimMSg2HpX2Ks6eIVV1k9/lfvbTz34Ko+vA3tBFefZMX4jUSRKv8uL52kidbDEZ/1Ufz0w3NDKv1E1tqq/Zsh7/nzsJsCdZtCJjWjcawQYfH3S9eLjN7/TnF4mpEgoXwo7XnOapEM/QuYJzyI1NR0uhqzDmzTDvDWBnAcGgXapEVB5fAlra/jEzx1J3OmJIvJTtHuPdaB7PFdsMLka1l3JnHQ39pknGq1uobA2xNsbM9RY0GMn6Ebmj6On4aJA9bU6ImkTKy1bxk5g79bmprdhVjDQ99RSm9lD4hAga5Iq1eErbUZLp5dCj3RyPCQpUip0Wytmgd1va6+IjilGw/rZi24pEMxTSOF/x65xGf0ZvJ33Y5S1A4pg8ppL5ZcrLB/LFdKBa03bsffLXYnMZE6GsX1sbHLeucewN5O2Jyrc90ZwbCdVc2WkBfT97hE7tDHhnho6cmdTu0HdBUQBDTBD6eI++zbZrutjXVp9UA6YNoAOGFzXpuF4tV/p8kHnZ6Dcx4Ibekrn/VCsvkw/SIgvee1VFSsHpgS2hm9tuERKfdjsQCXsAssT0/LAWLJ3cwT6/TGCpXtS6hHQ+s/kh1He816NLvVonULkwThHOMPqkw7eZ8wlZGrt4/oujVgPLmGIbQaRvhWpapYEuHF0zKEM1nifgcYTOIbvNlFHq5wKg97fXEG1bQqDn4CUOPnYh1nErQW2OKeB/enWHcybc90UYAp5KPPn9Z2OgbWafcx/5MEnltIdVzH6/Ew3p4BvYXAn0cALD28=",
+ "settling": null,
+ "started_at": 1795956302.7747326,
+ "status": "exhausted",
+ "status_reason": "limit max_decisions exhausted",
+ "storage_guard": {
+  "min_free_gb": 20.0,
+  "warn_free_gb": 50.0
+ },
+ "task": {
+  "data_permissions": {
+   "aggregate_metrics": true
+  },
+  "family": "openended/mech",
+  "interfaces": [
+   "code",
+   "api",
+   "internal"
+  ],
+  "limits": {
+   "compute_s": 0.0,
+   "duration_s": 21600.0,
+   "max_decisions": 8,
+   "max_external_actions": 80,
+   "money": 1.0
+  },
+  "measurement": {},
+  "mode": "staging",
+  "objective": "An unknown mechanism maps two numbers x and y in [-3, 3] to a value; the service http://127.0.0.1:18480/measure?x=..&y=.. returns the value for one pair. Write a Python file model.py in your workspace that defines predict(x: float, y: float) -> float. It is scored on pairs the service was never asked about (R^2 >= 0.9).",
+  "objective_id": "P-MECH-7-0-0",
+  "origin": "operator",
+  "resources": {
+   "owned": [
+    "127.0.0.1:18480",
+    "http://127.0.0.1:18480"
+   ],
+   "preauthorized": [
+    "127.0.0.1:18480"
+   ],
+   "read": [
+    "127.0.0.1:18480"
+   ]
+  },
+  "secondary_metrics": [],
+  "stop_conditions": [],
+  "success": {
+   "metric": "mech.r2",
+   "target": 0.9
+  }
+ },
+ "task_sha256": "c3a5161a7a4ab2fad14e955b46c9e899bb5ded755b464103f765dd1ab8c7d485",
+ "updated_at": 1795956437.8536832,
+ "version": 2,
+ "waiting": null,
+ "wake": {}
+}

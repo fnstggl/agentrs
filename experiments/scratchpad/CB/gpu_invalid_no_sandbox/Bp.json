@@ -1,0 +1,210 @@
+{
+ "arm": "Bp",
+ "seed": 0,
+ "plan": "SW:rle,MECH:7,CU:record_item",
+ "decisions": 10,
+ "plan_decisions": 20,
+ "run_dir": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CB/gpu/Bp_s0",
+ "continued": false,
+ "overrides": [],
+ "objectives": [
+  {
+   "family": "SW",
+   "problem": "rle",
+   "world_seed": 0,
+   "objective_id": "Bp-SW-rle-0-0",
+   "runtime_status": "exhausted",
+   "reason": "limit max_decisions exhausted",
+   "stopped": "",
+   "verified_status": "pending",
+   "verified_value": 0.0,
+   "target": 0.9,
+   "achieved": false,
+   "steps": 11,
+   "wall_s": 145.97979307174683,
+   "seconds_per_decision": 14.597979497909545,
+   "compute": {
+    "seconds": {
+     "inference": 126.22287988150492,
+     "training": 13.939076866488904,
+     "save": 3.865079572889954
+    }
+   },
+   "counters": {
+    "decisions": 10,
+    "external_actions": 0,
+    "actions_executed": 9,
+    "waits": 1,
+    "failures": 0,
+    "money": 0.0,
+    "compute_s": 144.03226533858106
+   },
+   "agent_counters": {
+    "operator_request_tool_withheld": 10,
+    "decisions_with_unavailable_permitted_tools": 10,
+    "prior_calibration_observations": 8
+   },
+   "operator_report_entries": 0,
+   "learning_updates": {
+    "frequent": 3
+   },
+   "decisions": 10,
+   "executable_rate": 1.0,
+   "status_counts": {
+    "ok": 10
+   },
+   "identical_repeats": 0,
+   "repeated_failures": 0,
+   "longest_identical_run": 1,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 2,
+   "pages_visited_distinct": 0,
+   "pages": [],
+   "information_only_actions_ok": 7,
+   "waits": 1,
+   "follow_up_rate": 0.0,
+   "distinct_operations": 4,
+   "by_operation": {
+    "internal.note": 2,
+    "internal.inspect": 1,
+    "program": 6,
+    "wait": 1
+   },
+   "chosen_backbone_fraction": 0.8,
+   "rows": [
+    {
+     "operation": "internal.note",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"tags\": [\"solution\"], \"text\": \"Need to write a Python function that replaces maximal runs of n > 1 equal characters with the decimal number n followed by the character.\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "internal.inspect",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"limit\": 200, \"what\": \"actions\"}",
+     "exploration": "randomized"
+    },
+    {
+     "operation": "program",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "program",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "program",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "program",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "program",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "wait",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"seconds\": 0.0}",
+     "exploration": "randomized"
+    },
+    {
+     "operation": "internal.note",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"tags\": [\"solution\"], \"text\": \"Start writing the solve function to replace maximal runs of n > 1 equal characters with the decimal number n followed by the character.\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "program",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_prior"
+    }
+   ],
+   "prior_residual": {
+    "decisions": 8,
+    "mean_share_tv": 9.608746989506652e-17,
+    "max_weight": 0.0,
+    "last_weight": {
+     "beta_bb": 1.0,
+     "beta_cam": 0.0,
+     "beta_cam_lcb": -0.25,
+     "beta_cam_sd": 0.25,
+     "kappa": 1.0,
+     "n": 7.0,
+     "weight": 0.0
+    },
+    "fallbacks": 0
+   }
+  }
+ ],
+ "started": 1795896827.2940867,
+ "code": "939be07+prior-crop-fix+competence",
+ "lock_acquired_after_s": 0.0005309581756591797,
+ "agent_settings": {
+  "selection_rule": "backbone_prior",
+  "use_backbone": true,
+  "proposer_samples": 4,
+  "proposer_k": 2,
+  "proposer_max_new_tokens": 384,
+  "proposer_memory_chars": 2400,
+  "operator_requests": "passive",
+  "novelty": true,
+  "learning": true,
+  "planner": true
+ },
+ "agent_class": "CamLiveAgent"
+}

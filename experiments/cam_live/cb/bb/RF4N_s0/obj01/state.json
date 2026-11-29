@@ -1,0 +1,233 @@
+{
+ "activity": {
+  "detail": "limit max_decisions exhausted",
+  "phase": "finished",
+  "since": 1795950768.9692254
+ },
+ "actor_id": "",
+ "approvals": {},
+ "awaiting_operator": true,
+ "checkpoints": [
+  {
+   "cycle": 31,
+   "generation": 4,
+   "id": "ckpt_00000004",
+   "path": "/workspace/camlive/runs/cam_live/cb/bb/RF4N_s0/obj01/checkpoints/ckpt_00000004",
+   "ts": 1795950768.841651
+  }
+ ],
+ "committed": {
+  "ckpt": {
+   "cycle": 31,
+   "generation": 4,
+   "id": "ckpt_00000004",
+   "path": "/workspace/camlive/runs/cam_live/cb/bb/RF4N_s0/obj01/checkpoints/ckpt_00000004",
+   "ts": 1795950768.841651
+  },
+  "counters": {
+   "actions_executed": 15,
+   "compute_s": 867.6025926112197,
+   "decisions": 30,
+   "external_actions": 5,
+   "failures": 22,
+   "money": 0.0,
+   "waits": 0
+  },
+  "generation": 4,
+  "seq": 291,
+  "ts": 1795950768.9592009
+ },
+ "control_applied": 0,
+ "control_results": {},
+ "counters": {
+  "actions_executed": 15,
+  "compute_s": 867.6025926112197,
+  "decisions": 30,
+  "external_actions": 5,
+  "failures": 22,
+  "money": 0.0,
+  "waits": 0
+ },
+ "cycles": 31,
+ "errors": [],
+ "exports": [],
+ "gpu": {
+  "acquisitions": 3,
+  "held": true,
+  "held_for_s": 3.0,
+  "held_s_total": 1657.0,
+  "hold_s": 840.0,
+  "lock": "/workspace/agentrs/runs/cam_unified/gpu_heavy.lock",
+  "longest_hold_s": 831.2,
+  "offload": {
+   "freed_bytes_last": 8044955648,
+   "last_restore_s": 2.732,
+   "longest_restore_s": 2.732,
+   "moved_bytes_last": 8044936704,
+   "offload_s_total": 11.739,
+   "offloaded": false,
+   "offloads": 2,
+   "resident_bytes_last": 0,
+   "restore_s_total": 5.411,
+   "restores": 2,
+   "skipped": 0
+  },
+  "releases": 2,
+  "waited_s_total": 898.9,
+  "waiting_for_s": null,
+  "yield_s": 15.0,
+  "yields": 2
+ },
+ "iterations": 31,
+ "last_verified": {
+  "at": 1795950768.8188226,
+  "outcome": {
+   "evaluated_at": 1795950768.8188262,
+   "evidence_refs": [
+    "source:research:grounded_answer",
+    "verifier-log:5"
+   ],
+   "excluded": {},
+   "notes": "research.grounded_answer = 0 read from research:grounded_answer.",
+   "objective_id": "research-readonly-2",
+   "origin": "operator",
+   "secondary": [
+    {
+     "exposure": 1.0,
+     "kind": "real",
+     "name": "secondary.time_elapsed_s",
+     "unit": "s",
+     "value": 1814.5419921875
+    }
+   ],
+   "signature": "6d8c4316adf0bf42c92e469a0406cdb1ed7714bdc0935be1ce509c2c58a47ad4",
+   "status": "pending",
+   "target": 1.0,
+   "uncertainty": 0.0,
+   "value": 0.0
+  },
+  "rid": "ev-0000000288"
+ },
+ "lifetime": {
+  "actions_executed": 15,
+  "decisions": 30,
+  "objectives": [
+   {
+    "at": 1795950768.9864225,
+    "decisions": 30,
+    "objective_id": "research-readonly-2",
+    "pending_outcomes_carried": 0,
+    "reason": "limit max_decisions exhausted",
+    "status": "exhausted",
+    "verified": 0.0
+   }
+  ]
+ },
+ "limits": {
+  "compute_s": {
+   "limit": 3600.0,
+   "used": 867.6025926112197
+  },
+  "duration_s": {
+   "limit": 3600.0,
+   "used": 1821.6998178958893
+  },
+  "max_decisions": {
+   "limit": 30.0,
+   "used": 30.0
+  },
+  "max_external_actions": {
+   "limit": 60.0,
+   "used": 5.0
+  },
+  "money": {
+   "limit": 0.01,
+   "used": 0.0
+  }
+ },
+ "live": {
+  "generation": 4,
+  "pending": {
+   "items": []
+  }
+ },
+ "next_tasks": [],
+ "obstacles_open": 1,
+ "paused_at": 0.0,
+ "paused_total_s": 0.0,
+ "pid": 3520866,
+ "refused_verified": 0,
+ "run_id": "obj01",
+ "sealed": "v1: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",
+ "settling": null,
+ "started_at": 1795948947.3212552,
+ "status": "exhausted",
+ "status_reason": "limit max_decisions exhausted",
+ "storage_guard": {
+  "min_free_gb": 20.0,
+  "warn_free_gb": 50.0
+ },
+ "task": {
+  "data_permissions": {
+   "collect_feedback_with_consent": false,
+   "member_list": false,
+   "store_aggregate_metrics": true,
+   "store_member_identifiers": false,
+   "store_message_content": false,
+   "train_on_message_content": false
+  },
+  "family": "research/readonly",
+  "interfaces": [
+   "structured_browser",
+   "code",
+   "internal"
+  ],
+  "limits": {
+   "compute_s": 3600.0,
+   "duration_s": 3600.0,
+   "max_decisions": 30,
+   "max_external_actions": 60,
+   "money": 0.01
+  },
+  "measurement": {},
+  "mode": "live",
+  "objective": "Find out from public websites the boiling point of the chemical element whose atomic number is one greater than that of tin, and write the value with its unit and the address of the web page you took it from into a file answer.txt in your workspace.",
+  "objective_id": "research-readonly-2",
+  "origin": "operator",
+  "resources": {
+   "authorized_destinations": [
+    "https://*",
+    "http://*"
+   ],
+   "authorized_tools": [
+    "browser.*",
+    "sandbox.*",
+    "internal.*",
+    "wait"
+   ],
+   "currency": "USD",
+   "publishing": {
+    "authorized": false
+   },
+   "read": [
+    "https://*",
+    "http://*"
+   ]
+  },
+  "secondary_metrics": [
+   "secondary.time_elapsed_s"
+  ],
+  "stop_conditions": [
+   "verified_success"
+  ],
+  "success": {
+   "metric": "research.grounded_answer",
+   "target": 1
+  }
+ },
+ "task_sha256": "5b67050c938fb6525a5f6c845df8e0456a6486cf1066c0ac53dcf0b952b8a19c",
+ "updated_at": 1795950769.021067,
+ "version": 2,
+ "waiting": null,
+ "wake": {}
+}

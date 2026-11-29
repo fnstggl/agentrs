@@ -1,0 +1,53 @@
+{
+ "accept_ephemeral_storage_given": false,
+ "accepted_risks": [],
+ "agent_factory": "",
+ "authorization": "",
+ "config": "/workspace/camlive/runs/cam_live/ll/cam_live_consequence.yaml",
+ "created_at": 1795928887.2495914,
+ "init_from": {
+  "allow": [],
+  "checkpoint_id": "ckpt_00000093",
+  "contents": {
+   "carried": [
+    "weights (all trainable groups + persistent buffers, incl. R_psi's lifetime context)",
+    "optimizer states (learner groups + reward_meta)",
+    "learner schedules / counters",
+    "meta-learner calibration (mixer, gate, selection, validity evidence without pending rows, placebos, u_ema, meta optimizer)",
+    "agent calibration (backbone prior, execution, pooled novelty, lifetime count)",
+    "credit-estimator selection",
+    "outcome scaler",
+    "imagination calibration",
+    "goal-free calibration + fast state",
+    "retention-replay state (+ the records it references)"
+   ],
+   "fresh": [
+    "experience store",
+    "outcome ledger",
+    "prediction / experiment registries",
+    "pending outcomes",
+    "meta-update events and cached batches",
+    "predictor cache / detectors",
+    "objective fast beliefs (reset to the learned prior)",
+    "persistent core state",
+    "RNG (seeded by the configuration)",
+    "run records"
+   ]
+  },
+  "identity_sha256": "7cea522edd058da64ae69bd43c3303f8d1e62ef6c6087c11a00b014203c3b7d5",
+  "kind": "checkpoint",
+  "lineage": [],
+  "mode": "lifetime",
+  "path": "/workspace/camlive/runs/cam_live/live/discord-100-planning-20261128T223555Z/checkpoints/ckpt_00000093",
+  "requested": "/workspace/camlive/runs/cam_live/live/discord-100-planning-20261128T223555Z/checkpoints/ckpt_00000093",
+  "retention_records": 24,
+  "retention_records_copied": 24,
+  "retention_records_missing": [],
+  "source_run": "/workspace/camlive/runs/cam_live/live/discord-100-planning-20261128T223555Z",
+  "staged": "/workspace/camlive/runs/cam_live/ll/fullsize/superset_lifetime/init/checkpoint"
+ },
+ "mode": "diagnostic",
+ "separated": false,
+ "task_file": "/workspace/camlive/cam_live/tasks/lab_staging.yaml",
+ "verifier_source": ""
+}

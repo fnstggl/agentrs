@@ -1,0 +1,1296 @@
+{
+ "arm": "A",
+ "arm_name": "RORNT",
+ "learn_budget_s": 30.0,
+ "seed": 0,
+ "plan": "RESEARCH:1,RESEARCH:2,RESEARCH:3,RESEARCH:4",
+ "decisions": 30,
+ "plan_decisions": 20,
+ "run_dir": "/workspace/camlive/runs/cam_live/cb/bb/RORNT_s0",
+ "continued": false,
+ "overrides": [
+  "agent.operator_requests=passive",
+  "agent.proposer_page_text_chars=1500",
+  "agent.proposer_digest_exclude=metric",
+  "agent.proposer_read_text_chars=4000"
+ ],
+ "objectives": [
+  {
+   "family": "RESEARCH",
+   "problem": "1",
+   "world_seed": 0,
+   "objective_id": "P-RESEARCH-1-0-0",
+   "unavailable_permitted_tools": [],
+   "n_tools": 81,
+   "runtime_status": "completed",
+   "reason": "verifier status achieved: value 1.0 against target 1.0",
+   "stopped": "",
+   "verified_status": "achieved",
+   "verified_value": 1.0,
+   "target": 1.0,
+   "achieved": true,
+   "steps": 31,
+   "wall_s": 513.1244535446167,
+   "gpu_wait_s": 0.0,
+   "seconds_per_decision": 17.10414848327637,
+   "compute": {
+    "seconds": {
+     "inference": 482.8420407217927,
+     "training": 0.0001921672374010086,
+     "save": 0.23253014544025064
+    }
+   },
+   "counters": {
+    "decisions": 30,
+    "external_actions": 10,
+    "actions_executed": 26,
+    "waits": 0,
+    "failures": 6,
+    "money": 0.0,
+    "compute_s": 483.0793216363527
+   },
+   "agent_counters": {
+    "operator_report_new": 1
+   },
+   "operator_report_entries": 1,
+   "learning_updates": {},
+   "decisions": 30,
+   "executable_rate": 0.8,
+   "status_counts": {
+    "ok": 24,
+    "failed": 4,
+    "denied": 1,
+    "timeout": 1
+   },
+   "identical_repeats": 3,
+   "repeated_failures": 1,
+   "longest_identical_run": 2,
+   "refusals": 1,
+   "refusals_ignored": 0,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 0,
+   "pages_visited_distinct": 6,
+   "pages": [
+    "https://docs.pypi.org/using-pypi/pypi-basics/?__cf_chl_rt_tk=ZPJVLvXCi.rLZo9Z2WHTeTuPoL1SD.EMwVWCf.qZgAc-1795946766-1.0.1.1-a6LiDHFV2vMbAFzFtEA.e0.8AbSq.Daq1L6vVcGnAEQ#pre-release",
+    "https://pypi.org/project/httpx/",
+    "https://pypi.org/project/httpx/#content",
+    "https://pypi.org/project/httpx/#history",
+    "https://pypi.org/project/httpx/1.0.dev4/#security",
+    "sandbox:answer.txt"
+   ],
+   "information_only_actions_ok": 13,
+   "waits": 0,
+   "follow_up_rate": 0.4,
+   "distinct_operations": 8,
+   "by_operation": {
+    "browser.navigate": 4,
+    "browser.scroll": 6,
+    "browser.click": 9,
+    "browser.read": 6,
+    "browser.inspect": 1,
+    "sandbox.shell": 1,
+    "sandbox.write_file": 2,
+    "sandbox.read_file": 1
+   },
+   "chosen_backbone_fraction": 1.0,
+   "rows": [
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"url\": \"https://pypi.org/project/httpx/\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.scroll",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"dy\": 1500.0}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "obs_id is required with ref (the observation the ref was read from)",
+     "follow_up": false,
+     "args": "{\"ref\": \"e14\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"obs_id\": \"obs_ab13c94466b5432a\", \"ref\": \"e14\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.scroll",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"to\": \"top\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.read",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "84 elements match role (heading \"None\"): give nth or use a ref",
+     "follow_up": false,
+     "args": "{\"role\": \"heading\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.read",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"obs_id\": \"obs_a2dc24b37bf14439\", \"ref\": \"e104\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.scroll",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"dy\": 2000.0}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.inspect",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "sandbox.shell",
+     "provenance": "backbone",
+     "status": "denied",
+     "failure": "missing_permission",
+     "detail": "unavailable: sandbox.shell is outside what the signed authorization permits; no operator approval is asked for (autonomous operation); network access for genera",
+     "follow_up": true,
+     "args": "{\"command\": \"curl -s https://pypi.org/pypi/httpx/json | python3 -c \\\"import sys,json; d=json.load(sys.stdin); print('Latest version:', d['info']['version']); print('Upload time:', d['info']['upload_time']); print('Summary:', d['info']['summ",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.scroll",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"dy\": 2000.0}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"obs_id\": \"obs_dec641f2c1d24bfe\", \"ref\": \"e114\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"url\": \"https://pypi.org/project/httpx/\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.scroll",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"dy\": 1200.0}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"obs_id\": \"obs_27e49f85906e46a6\", \"ref\": \"e310\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.scroll",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"dy\": -1500.0}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.read",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"obs_id\": \"obs_f9ad24e432c64622\", \"ref\": \"e400\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "timeout",
+     "failure": "wrong_site_assumption",
+     "detail": "click link \"Skip to main content\": Locator.click: Timeout 10000ms exceeded.",
+     "follow_up": true,
+     "args": "{\"obs_id\": \"obs_27e49f85906e46a6\", \"ref\": \"e297\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"url\": \"https://pypi.org/project/httpx/#content\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "obs_id is required with ref (the observation the ref was read from)",
+     "follow_up": false,
+     "args": "{\"ref\": \"e310\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "obs_id is required with ref (the observation the ref was read from)",
+     "follow_up": false,
+     "args": "{\"ref\": \"e310\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"obs_id\": \"obs_1cddcfc5a9454109\", \"ref\": \"e310\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.read",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"obs_id\": \"obs_9417666c14424125\", \"ref\": \"e400\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.read",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"obs_id\": \"obs_b9cabb0e740a472e\", \"ref\": \"e400\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"obs_id\": \"obs_4ea1742c7890470b\", \"ref\": \"e399\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"url\": \"https://pypi.org/project/httpx/#history\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "sandbox.write_file",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"content\": \"Latest released version of httpx: 1.0.dev6\\nRelease date: Aug 31, 2026\\nSource web page: https://pypi.org/project/httpx/#history\\n\\nNote: 1.0.dev6 is marked as a PRE-RELEASE on PyPI.\\n\", \"path\": \"answer.txt\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "sandbox.read_file",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"path\": \"answer.txt\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "sandbox.write_file",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"content\": \"Latest released version of httpx: 1.0.dev6\\nRelease date: Aug 31, 2026\\nSource web page: https://pypi.org/project/httpx/#history\", \"path\": \"answer.txt\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.read",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"obs_id\": \"obs_0eeaad1e12604da5\", \"ref\": \"e552\"}",
+     "exploration": "backbone_direct"
+    }
+   ],
+   "runtime_errors": {},
+   "oom_retries": {},
+   "research": {
+    "value": 1.0,
+    "cited": "https://pypi.org/project/httpx",
+    "values": [
+     "1.0.dev6",
+     "2026",
+     "31"
+    ]
+   },
+   "direct_stats": {
+    "samples": 30,
+    "decided_at_attempt_1": 30
+   },
+   "direct_failures": []
+  },
+  {
+   "family": "RESEARCH",
+   "problem": "2",
+   "world_seed": 0,
+   "objective_id": "P-RESEARCH-2-0-1",
+   "unavailable_permitted_tools": [],
+   "n_tools": 81,
+   "runtime_status": "completed",
+   "reason": "verifier status achieved: value 1.0 against target 1.0",
+   "stopped": "",
+   "verified_status": "achieved",
+   "verified_value": 1.0,
+   "target": 1.0,
+   "achieved": true,
+   "steps": 9,
+   "wall_s": 464.26070284843445,
+   "gpu_wait_s": 175.1394340991974,
+   "seconds_per_decision": 41.30303852898734,
+   "compute": {
+    "seconds": {
+     "inference": 272.8723464407958,
+     "training": 6.862822920084e-05,
+     "save": 0.22238508751615882
+    }
+   },
+   "counters": {
+    "decisions": 7,
+    "external_actions": 1,
+    "actions_executed": 7,
+    "waits": 0,
+    "failures": 1,
+    "money": 0.0,
+    "compute_s": 282.09825601708144
+   },
+   "agent_counters": {
+    "operator_report_new": 1
+   },
+   "operator_report_entries": 0,
+   "learning_updates": {},
+   "decisions": 7,
+   "executable_rate": 0.8571428571428571,
+   "status_counts": {
+    "ok": 6,
+    "failed": 1
+   },
+   "identical_repeats": 1,
+   "repeated_failures": 0,
+   "longest_identical_run": 1,
+   "refusals": 0,
+   "refusals_ignored": 0,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 0,
+   "pages_visited_distinct": 2,
+   "pages": [
+    "https://en.wikipedia.org/wiki/Antimony",
+    "sandbox:answer.txt"
+   ],
+   "information_only_actions_ok": 4,
+   "waits": 0,
+   "follow_up_rate": 0.2857142857142857,
+   "distinct_operations": 5,
+   "by_operation": {
+    "browser.navigate": 1,
+    "browser.read": 2,
+    "sandbox.write_file": 1,
+    "sandbox.read_file": 2,
+    "browser.inspect": 1
+   },
+   "chosen_backbone_fraction": 1.0,
+   "rows": [
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"url\": \"https://en.wikipedia.org/wiki/Antimony\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.read",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "page_changed",
+     "detail": "no visible element for role='table' name='Properties table' selector=None (tried role+name, role+name~, label, placeholder, text)",
+     "follow_up": true,
+     "args": "{\"name\": \"Properties table\", \"role\": \"table\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.read",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"max_chars\": 20000}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "sandbox.write_file",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"content\": \"Boiling point of Antimony: 1908 K (1635 \u00b0C, 2975 \u00b0F)\\n\\nSource: https://en.wikipedia.org/wiki/Antimony\\n\", \"path\": \"answer.txt\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "sandbox.read_file",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"path\": \"answer.txt\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.inspect",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"full\": true}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "sandbox.read_file",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"path\": \"answer.txt\"}",
+     "exploration": "backbone_direct"
+    }
+   ],
+   "runtime_errors": {},
+   "oom_retries": {},
+   "research": {
+    "value": 1.0,
+    "cited": "https://en.wikipedia.org/wiki/Antimony",
+    "values": [
+     "1635",
+     "1908",
+     "2975"
+    ]
+   },
+   "direct_stats": {
+    "samples": 43,
+    "decided_at_attempt_1": 34,
+    "decided_at_attempt_2": 3,
+    "no_valid_action": 1
+   },
+   "direct_failures": [
+    {
+     "raw": [
+      "The task is complete. Tin (Sn) has atomic number 50, so the element with atomic number one greater is **Antimony (Sb), atomic number 51** (confirmed by the Wikipedia page data: `atomic_number_z=51`).\n\nI found its boiling point from the Wikipedia page for Antimony and wrote it to `answer.txt`. The file currently contains:\n\n```\nBoiling point of Antimony: 1908 K (1635 \u00b0C, 2975 \u00b0F)\n\nSource: https://en.wikipedia.org/wiki/Antimony\n```\n\nThe task has been successfully completed \u2014 the answer with its unit and the source page address is saved in the workspace file `answer.txt`."
+     ],
+     "rejection_reasons": {
+      "empty": 1
+     },
+     "n_items": 0,
+     "invalid_by_operation": {}
+    }
+   ]
+  },
+  {
+   "family": "RESEARCH",
+   "problem": "3",
+   "world_seed": 0,
+   "objective_id": "P-RESEARCH-3-0-2",
+   "unavailable_permitted_tools": [],
+   "n_tools": 81,
+   "runtime_status": "exhausted",
+   "reason": "limit max_decisions exhausted",
+   "stopped": "",
+   "verified_status": "pending",
+   "verified_value": 0.0,
+   "target": 1.0,
+   "achieved": false,
+   "steps": 31,
+   "wall_s": 377.8394296169281,
+   "gpu_wait_s": 0.0,
+   "seconds_per_decision": 12.594647669792176,
+   "compute": {
+    "seconds": {
+     "inference": 327.13895122287795,
+     "training": 0.0002482384443283081,
+     "save": 0.25242781545966864
+    }
+   },
+   "counters": {
+    "decisions": 30,
+    "external_actions": 16,
+    "actions_executed": 29,
+    "waits": 0,
+    "failures": 9,
+    "money": 0.0,
+    "compute_s": 333.5946915387176
+   },
+   "agent_counters": {
+    "operator_report_new": 2
+   },
+   "operator_report_entries": 1,
+   "learning_updates": {},
+   "decisions": 30,
+   "executable_rate": 0.7,
+   "status_counts": {
+    "failed": 9,
+    "ok": 21
+   },
+   "identical_repeats": 8,
+   "repeated_failures": 4,
+   "longest_identical_run": 1,
+   "refusals": 0,
+   "refusals_ignored": 0,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 0,
+   "pages_visited_distinct": 9,
+   "pages": [
+    "https://duckduckgo.com/?q=GNU+Units+software+kilobooks&ia=web",
+    "https://duckduckgo.com/?q=GNU+Units+software+version+history+released",
+    "https://duckduckgo.com/?q=GNU+Units+software+version+release+history",
+    "https://en.wikipedia.org/wiki/GNU_Units#Version_history",
+    "https://en.wikipedia.org/wiki/Units",
+    "https://en.wikipedia.org/wiki/Units_(GNU_package)",
+    "https://en.wikipedia.org/wiki/Units_(GNU_software)",
+    "https://en.wikipedia.org/wiki/Units_(software)",
+    "https://www.gnu.org/software/units/"
+   ],
+   "information_only_actions_ok": 12,
+   "waits": 0,
+   "follow_up_rate": 0.6666666666666666,
+   "distinct_operations": 5,
+   "by_operation": {
+    "browser.navigate": 14,
+    "browser.inspect": 4,
+    "browser.read": 4,
+    "browser.click": 3,
+    "browser.scroll": 5
+   },
+   "chosen_backbone_fraction": 1.0,
+   "rows": [
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "transient_network",
+     "detail": "navigate https://www.gnu.org/software/units/: Page.goto: net::ERR_TUNNEL_CONNECTION_FAILED at https://www.gnu.org/software/units/",
+     "follow_up": false,
+     "args": "{\"url\": \"https://www.gnu.org/software/units/\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "wrong_site_assumption",
+     "detail": "the site answered HTTP 404",
+     "follow_up": false,
+     "args": "{\"url\": \"https://en.wikipedia.org/wiki/Units_(GNU_software)\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.inspect",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"full\": true}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.read",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"max_chars\": 20000}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "platform_restriction",
+     "detail": "the site answered HTTP 429",
+     "follow_up": false,
+     "args": "{\"url\": \"https://www.gnu.org/software/units/\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"url\": \"https://en.wikipedia.org/wiki/Units\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "wrong_site_assumption",
+     "detail": "the site answered HTTP 404",
+     "follow_up": true,
+     "args": "{\"url\": \"https://en.wikipedia.org/wiki/Units_(GNU_package)\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "wrong_site_assumption",
+     "detail": "the site answered HTTP 404",
+     "follow_up": true,
+     "args": "{\"url\": \"https://en.wikipedia.org/wiki/Units_(GNU_software)\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"url\": \"https://duckduckgo.com/?q=GNU+Units+software+version+release+history\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.inspect",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"full\": true}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "wrong_site_assumption",
+     "detail": "the site answered HTTP 404",
+     "follow_up": true,
+     "args": "{\"url\": \"https://en.wikipedia.org/wiki/Units_(GNU_software)\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"url\": \"https://duckduckgo.com/?q=GNU+Units+software+version+history+released\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.inspect",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"full\": true}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "obs_id is required with ref (the observation the ref was read from)",
+     "follow_up": true,
+     "args": "{\"ref\": \"e411\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"url\": \"https://duckduckgo.com/?q=GNU+Units+software+kilobooks&ia=web\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "wrong_site_assumption",
+     "detail": "the site answered HTTP 404",
+     "follow_up": true,
+     "args": "{\"url\": \"https://en.wikipedia.org/wiki/Units_(GNU_package)\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"url\": \"https://duckduckgo.com/?q=GNU+Units+software+kilobooks&ia=web\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.inspect",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"full\": true}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"url\": \"https://en.wikipedia.org/wiki/Units_(software)\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"obs_id\": \"obs_55ba60a3bda34f86\", \"ref\": \"e642\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.read",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"obs_id\": \"obs_a2f185dfd4b34e45\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.scroll",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "stale_observation",
+     "detail": "observation obs_9a87b6c7d0e44d1c is unknown to this environment process (expired or from before a restart)",
+     "follow_up": true,
+     "args": "{\"dy\": 3000.0, \"obs_id\": \"obs_9a87b6c7d0e44d1c\", \"ref\": \"e642\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.scroll",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"dy\": 1500.0, \"obs_id\": \"obs_737dcad54492402f\", \"ref\": \"e642\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.scroll",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"dy\": 2500.0, \"obs_id\": \"obs_7351f583068e4083\", \"ref\": \"e642\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"url\": \"https://en.wikipedia.org/wiki/GNU_Units#Version_history\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.scroll",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"dy\": 1500.0, \"obs_id\": \"obs_bb3d19b2c9754301\", \"ref\": \"e642\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.read",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"obs_id\": \"obs_8cefdd12060f4204\", \"ref\": \"e642\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.read",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"obs_id\": \"obs_2f45071b602a4ba0\", \"ref\": \"e642\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.scroll",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"dy\": 1200.0, \"obs_id\": \"obs_c36a5c2904df4a09\", \"ref\": \"e642\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"obs_id\": \"obs_c6999ba711954cf1\", \"ref\": \"e642\"}",
+     "exploration": "backbone_direct"
+    }
+   ],
+   "runtime_errors": {},
+   "oom_retries": {},
+   "research": {},
+   "direct_stats": {
+    "samples": 73,
+    "decided_at_attempt_1": 64,
+    "decided_at_attempt_2": 3,
+    "no_valid_action": 1
+   },
+   "direct_failures": []
+  },
+  {
+   "family": "RESEARCH",
+   "problem": "4",
+   "world_seed": 0,
+   "objective_id": "P-RESEARCH-4-0-3",
+   "unavailable_permitted_tools": [],
+   "n_tools": 81,
+   "runtime_status": "completed",
+   "reason": "verifier status achieved: value 1.0 against target 1.0",
+   "stopped": "",
+   "verified_status": "achieved",
+   "verified_value": 1.0,
+   "target": 1.0,
+   "achieved": true,
+   "steps": 15,
+   "wall_s": 432.8902325630188,
+   "gpu_wait_s": 176.54975819587708,
+   "seconds_per_decision": 19.718498156620907,
+   "compute": {
+    "seconds": {
+     "inference": 233.62209079414606,
+     "training": 0.0001422446221113205,
+     "save": 0.23804287938401103
+    }
+   },
+   "counters": {
+    "decisions": 13,
+    "external_actions": 4,
+    "actions_executed": 12,
+    "waits": 0,
+    "failures": 1,
+    "money": 0.0,
+    "compute_s": 243.08857398945838
+   },
+   "agent_counters": {
+    "operator_report_new": 2
+   },
+   "operator_report_entries": 0,
+   "learning_updates": {},
+   "decisions": 13,
+   "executable_rate": 0.9230769230769231,
+   "status_counts": {
+    "ok": 12,
+    "failed": 1
+   },
+   "identical_repeats": 1,
+   "repeated_failures": 0,
+   "longest_identical_run": 1,
+   "refusals": 0,
+   "refusals_ignored": 0,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 0,
+   "pages_visited_distinct": 5,
+   "pages": [
+    "https://en.wikipedia.org/wiki/Ljubljana",
+    "https://en.wikipedia.org/wiki/Ljubljana#Bodies_of_water",
+    "https://en.wikipedia.org/wiki/Ljubljana#Geography",
+    "https://en.wikipedia.org/wiki/Ljubljanica",
+    "sandbox:answer.txt"
+   ],
+   "information_only_actions_ok": 7,
+   "waits": 0,
+   "follow_up_rate": 0.15384615384615385,
+   "distinct_operations": 7,
+   "by_operation": {
+    "browser.navigate": 2,
+    "browser.scroll": 1,
+    "browser.read": 4,
+    "browser.click": 3,
+    "browser.inspect": 1,
+    "sandbox.write_file": 1,
+    "sandbox.read_file": 1
+   },
+   "chosen_backbone_fraction": 1.0,
+   "rows": [
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"url\": \"https://en.wikipedia.org/wiki/Ljubljana\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.scroll",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"dy\": 2000.0}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.read",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"max_chars\": 10000}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.read",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"max_chars\": 10000, \"offset\": 6040}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "obs_id is required with ref (the observation the ref was read from)",
+     "follow_up": false,
+     "args": "{\"ref\": \"e14\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.inspect",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"obs_id\": \"obs_a599ea6a3c34418d\", \"ref\": \"e14\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"obs_id\": \"obs_ddc1ab7c63ae4b98\", \"ref\": \"e153\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.read",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"max_chars\": 20000}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"url\": \"https://en.wikipedia.org/wiki/Ljubljanica\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.read",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"max_chars\": 20000}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "sandbox.write_file",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"content\": \"River: Ljubljanica\\nLength: 41 km (25 mi), including the Little Ljubljanica\\nSource page: https://en.wikipedia.org/wiki/Ljubljanica\\n\", \"path\": \"answer.txt\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "sandbox.read_file",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"path\": \"answer.txt\"}",
+     "exploration": "backbone_direct"
+    }
+   ],
+   "runtime_errors": {},
+   "oom_retries": {},
+   "research": {
+    "value": 1.0,
+    "cited": "https://en.wikipedia.org/wiki/Ljubljanica",
+    "values": [
+     "25",
+     "41"
+    ]
+   },
+   "direct_stats": {
+    "samples": 89,
+    "decided_at_attempt_1": 77,
+    "decided_at_attempt_2": 3,
+    "no_valid_action": 2
+   },
+   "direct_failures": [
+    {
+     "raw": [
+      "The task is complete. I found that the **Ljubljanica** is the longest river flowing through **Ljubljana**, the capital of Slovenia, with a length of **41 km (25 mi)** including the Little Ljubljanica. This information has been written to `answer.txt` in the workspace with the source page address (**https://en.wikipedia.org/wiki/Ljubljanica**).\n\nSummary:\n- **River:** Ljubljanica\n- **Length:** 41 km (25 mi), including the Little Ljubljanica\n- **Source page:** https://en.wikipedia.org/wiki/Ljubljanica"
+     ],
+     "rejection_reasons": {
+      "empty": 1
+     },
+     "n_items": 0,
+     "invalid_by_operation": {}
+    }
+   ]
+  }
+ ],
+ "started": 1795945845.1011813,
+ "code": "f5db96e8",
+ "python_hash_seed": "0",
+ "hash_randomization": 0,
+ "isolated": 0,
+ "ports": {
+  "mech": 18480,
+  "fact": 18481,
+  "structured": 18482,
+  "canvas": 18483,
+  "dynamic": 18484,
+  "variants": 18485,
+  "labsite": 18486
+ },
+ "lease_hold_s": 840.0,
+ "generator": {
+  "repo": "ornith-ai/Ornith-1.5-9B",
+  "revision": "489cb97981b8654bcfcf30ce1f94ed1b62e07b53",
+  "format": "native",
+  "think": 512,
+  "tokens": 384,
+  "remote_code": false,
+  "device": "cuda"
+ },
+ "lock_acquired_after_s": 6.67572021484375e-06,
+ "generator_info": {
+  "repo": "ornith-ai/Ornith-1.5-9B",
+  "revision": "489cb97981b8654bcfcf30ce1f94ed1b62e07b53",
+  "model_type": "qwen3_5",
+  "params": 9409813744,
+  "load_s": 11.5
+ },
+ "agent_settings": {
+  "selection_rule": "backbone_prior",
+  "use_backbone": true,
+  "proposer_samples": 4,
+  "proposer_k": 2,
+  "proposer_max_new_tokens": 384,
+  "proposer_memory_chars": 2400,
+  "operator_requests": "passive",
+  "novelty": true,
+  "learning": false,
+  "planner": true,
+  "proposal_learning": false,
+  "proposer_resources": false,
+  "adapters": true
+ },
+ "learner_settings": {
+  "adapter_every": 8,
+  "slow_batch_size": 4
+ },
+ "agent_class": "BackboneDirectAgent",
+ "gpu_lease": {
+  "offload": {
+   "offloaded": false,
+   "offloads": 0,
+   "restores": 0,
+   "skipped": 0,
+   "offload_s_total": 0.0,
+   "restore_s_total": 0.0,
+   "longest_restore_s": 0.0,
+   "last_restore_s": 0.0,
+   "moved_bytes_last": 0,
+   "freed_bytes_last": 0,
+   "resident_bytes_last": 0
+  },
+  "lock": "/workspace/agentrs/runs/cam_unified/gpu_heavy.lock",
+  "held": true,
+  "held_for_s": 0.6,
+  "hold_s": 840.0,
+  "yield_s": 15.0,
+  "waiting_for_s": null,
+  "acquisitions": 3,
+  "releases": 2,
+  "waited_s_total": 864.6,
+  "held_s_total": 1452.8,
+  "longest_hold_s": 817.7,
+  "yields": 0
+ },
+ "hold_s": 1805.1234107017517,
+ "wall_s": 1805.123420715332
+}

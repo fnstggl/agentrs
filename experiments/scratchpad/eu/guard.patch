@@ -1,0 +1,54 @@
+commit 194ed57a7f83e527bb064130c3cd9b1ec95c937d
+Author: Claude <noreply@anthropic.com>
+Date:   Sun Nov 29 15:04:05 2026 +0000
+
+    cam live [EU]: section 10 - slow-step guard calibration: 277 real-backbone slow steps under today's guard, 236 applied / 41 reverted; re-evaluation exact and re-embedding noise <= 6.7e-5 relative (below the 1e-4 floor); vetoes are real changes, but 22 of 41 are not significant (absolute cap 0.01 below 2 SE for bridge grounding) or immaterial (< 1e-3 relative, incl. one-chunk floor vetoes); slow_guard_rule=calibrated (off by default): veto only significant AND material rises (> 2 SE and > 1e-3 |loss|), any rise > 1 %, materiality alone with one chunk; replay: 20 reverted steps would be applied, none newly reverted
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+diff --git a/cam_live/src/cam_live/credit/learner.py b/cam_live/src/cam_live/credit/learner.py
+index 2d701f33..8d2ce0ae 100644
+--- a/cam_live/src/cam_live/credit/learner.py
++++ b/cam_live/src/cam_live/credit/learner.py
+@@ -118,6 +118,14 @@ class LearnerSettings:
+                                          # projection) and the max_share cap, as for the experiential group
+     slow_guard_max_drift: float = 0.02   # bound on the summed held-out change of accepted slow steps since the last
+                                          # reference (promoted checkpoint, or the learner's first slow step)
++    # EU (guard calibration, docs/EU.md section 10): "legacy" = the tolerance above; "calibrated" = a provider vetoes
++    # a slow step only for a degradation that is significant (> slow_guard_z paired SE over its validation chunks)
++    # AND material (> slow_guard_material_rel of its held-out loss), or that exceeds slow_guard_max_rel of its loss
++    # however noisy; with a single validation chunk (no noise estimate) materiality alone decides. No absolute cap
++    # (0.01 nats undercut 2 SE for providers whose loss is ~10). The drift bound is unchanged. Off by default.
++    slow_guard_rule: str = "legacy"
++    slow_guard_material_rel: float = 1e-3
++    slow_guard_max_rel: float = 0.01
+     betas: Tuple[float, float] = (0.9, 0.999)
+     seed: int = 0
+ 
+@@ -704,8 +712,16 @@ class ContinualLearner:
+         # step over a rise of 1e-6 relative while another provider improved by 14 %.
+         floor = max(s.slow_guard_min_rel_tol * scale, 1e-7 * max(1.0, scale))
+         noise_tol = s.slow_guard_z * se if math.isfinite(se) else 0.0
+-        tol = min(s.slow_guard_abs_tol, s.slow_guard_tol * max(scale, 1e-6), max(noise_tol, floor))
+-        tol = max(tol, min(floor, s.slow_guard_tol * max(scale, 1e-6)))   # the caps never undercut the floor
++        if s.slow_guard_rule == "calibrated":
++            material = max(s.slow_guard_material_rel * scale, floor)
++            tol = (min(s.slow_guard_max_rel * max(scale, 1e-6), max(noise_tol, material)) if n > 1 and math.isfinite(se)
++                   else material)
++            floor = material
++        elif s.slow_guard_rule == "legacy":
++            tol = min(s.slow_guard_abs_tol, s.slow_guard_tol * max(scale, 1e-6), max(noise_tol, floor))
++            tol = max(tol, min(floor, s.slow_guard_tol * max(scale, 1e-6)))   # the caps never undercut the floor
++        else:
++            raise ValueError(f"unknown slow_guard_rule {s.slow_guard_rule!r} (legacy | calibrated)")
+         drift_before = float((self.slow_guard_state.get("drift_by_provider") or {}).get(name, 0.0))
+         drift = drift_before + (d if math.isfinite(d) else 0.0)
+         drift_bound = max(s.slow_guard_max_drift, s.slow_guard_max_drift_rel * scale)
+@@ -723,6 +739,7 @@ class ContinualLearner:
+                                f"{drift:.4g} (> {drift_bound:.4g})")
+         return {"validation_before": mb, "validation_after": ma, "paired_change": d, "paired_se": se, "n_chunks": n,
+                 "tolerance": tol, "noise_tolerance": noise_tol, "min_tolerance": floor, "drift_bound": drift_bound,
++                "rule": s.slow_guard_rule,
+                 "drift_before": drift_before, "drift_after": drift,
+                 "accepted": not reasons, "reasons": reasons}
+ 

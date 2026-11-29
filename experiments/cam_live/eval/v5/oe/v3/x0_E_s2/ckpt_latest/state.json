@@ -1,0 +1,4066 @@
+{
+ "arch_signature": {
+  "backbone": {
+   "bridge": {
+    "dim": 128,
+    "layer_ids": [
+     0,
+     7,
+     14,
+     21,
+     28,
+     35
+    ],
+    "tokens": 8
+   },
+   "d_sem": 7680,
+   "dtype": "bfloat16",
+   "hidden": 2560,
+   "lora": {
+    "alpha": 32.0,
+    "layers": "all",
+    "modules": 72,
+    "rank": 32,
+    "targets": [
+     "q_proj",
+     "v_proj"
+    ]
+   },
+   "max_prompt_tokens": 6144,
+   "max_text_tokens": 384,
+   "n_layers": 36,
+   "name": "Qwen/Qwen3-4B",
+   "pretrained": true,
+   "revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+   "tap_layer_ids": [
+    17,
+    26,
+    35
+   ],
+   "vocab": 151936
+  },
+  "backbone_config": {
+   "bridge_tokens": 8,
+   "dtype": "bfloat16",
+   "lora_alpha": 32.0,
+   "lora_layers": "all",
+   "lora_rank": 32,
+   "lora_targets": [
+    "q_proj",
+    "v_proj"
+   ],
+   "max_text_tokens": 384,
+   "name": "Qwen/Qwen3-4B",
+   "revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+   "tap_layers": [
+    0.5,
+    0.75,
+    1.0
+   ],
+   "tiny_d": 64,
+   "tiny_layers": 2,
+   "tiny_vocab": 512
+  },
+  "contract_version": "1.1.0",
+  "core": {
+   "d_ff": 1024,
+   "d_model": 768,
+   "dropout": 0.0,
+   "max_context": 256,
+   "max_values": 4,
+   "n_features": 128,
+   "n_heads": 12,
+   "n_layers": 6,
+   "n_slots": 8
+  },
+  "d_sem": 7680,
+  "encoding_version": 2,
+  "heads": {
+   "credit_cocoa": {
+    "group": "heads",
+    "params": 925696,
+    "type": "HindsightModel"
+   },
+   "credit_rudder": {
+    "group": "heads",
+    "params": 559361,
+    "type": "ReturnDecomposer"
+   },
+   "predict_downstream": {
+    "group": "heads",
+    "params": 84195,
+    "type": "DownstreamValueEstimator"
+   },
+   "predict_evaluator": {
+    "group": "heads",
+    "params": 783192,
+    "type": "GoalEvaluator"
+   },
+   "predict_policy": {
+    "group": "heads",
+    "params": 702339,
+    "type": "CandidatePolicy"
+   },
+   "predict_transition": {
+    "group": "heads",
+    "params": 1977600,
+    "type": "LatentTransition"
+   },
+   "predict_world": {
+    "group": "heads",
+    "params": 1022954,
+    "type": "WorldHeads"
+   },
+   "reward": {
+    "group": "reward",
+    "params": 949121,
+    "type": "IntrinsicReward"
+   }
+  },
+  "max_arguments": 16,
+  "nn": {
+   "bridge_dim": 128,
+   "bridge_heads": 4,
+   "bridge_layers": 6,
+   "embed_batch_tokens": 1024,
+   "embed_grad_batch_tokens": 16384,
+   "fast_change_h": 12.0,
+   "fast_forgetting": 0.999,
+   "fast_noise": 0.5,
+   "fast_noise_mode": "nig",
+   "fast_prior_var": 1.0,
+   "feature_ff": 0,
+   "gate_bias": -2.0,
+   "gen_batch": 16,
+   "max_prompt_tokens": 6144,
+   "sem_rank": 384,
+   "state_every": 2,
+   "trunk_ff": 0,
+   "unit_buckets": 0,
+   "value_buckets": 0,
+   "value_dim": 0
+  },
+  "scale": "50m"
+ },
+ "auth_config_hash": "sha256:b3a1cf1fdcbe9e00cb0d03fa4daa25dd62d263206fad6f5d38998c8b8b43002f",
+ "current_task": {
+  "data_permissions": {
+   "aggregate_metrics": true
+  },
+  "family": "openended/mech",
+  "interfaces": [
+   "code",
+   "api",
+   "internal"
+  ],
+  "limits": {
+   "compute_s": 0.0,
+   "duration_s": 21600.0,
+   "max_decisions": 20,
+   "max_external_actions": 200,
+   "money": 1.0
+  },
+  "measurement": {},
+  "mode": "staging",
+  "objective": "An unknown mechanism maps two numbers x and y in [-3, 3] to a value; the service http://127.0.0.1:46857/measure?x=..&y=.. returns the value for one pair. Write a Python file model.py in your workspace that defines predict(x: float, y: float) -> float. It is scored on pairs the service was never asked about (R^2 >= 0.9).",
+  "objective_id": "obj_MECH_7_2_s2",
+  "origin": "operator",
+  "resources": {
+   "owned": [
+    "127.0.0.1:46857",
+    "http://127.0.0.1:46857"
+   ],
+   "preauthorized": [
+    "127.0.0.1:46857"
+   ],
+   "read": [
+    "127.0.0.1:46857"
+   ]
+  },
+  "secondary_metrics": [],
+  "stop_conditions": [],
+  "success": {
+   "metric": "mech.r2",
+   "target": 0.9
+  }
+ },
+ "experiments": [
+  {
+   "actual": [
+    {
+     "dedup_key": "mech:q_9256e8cd6b4842eb",
+     "evidence_refs": [],
+     "observed_at": 1795849607.759732,
+     "query_id": "q_9256e8cd6b4842eb",
+     "signature": "2e417480884f00b1f289954d6b75022ef1e57343cb94fa7bcf210d9c848fae26",
+     "source": "verifier:mech",
+     "status": "observed",
+     "uncertainty": 0.0,
+     "value": 0.0,
+     "verified": true
+    }
+   ],
+   "alternative_explanations": [],
+   "arm_probs": [],
+   "arms": [
+    "internal.inspect({\"max_chars\": 60000, \"what\": \"actions\"})",
+    "http.get({\"auth\": {\"name\": \"auth\", \"scheme\": \"basic\", \"secret\": \"secret:auth\"}, \"url\": \"http://127.0.0.1:46857/measure\"})"
+   ],
+   "assignment": "randomized",
+   "assignments": [],
+   "comparison": "primitive:api:http.get({\"auth\": {\"name\": \"auth\", \"scheme\": \"basic\", \"secret\": \"secret:auth\"}, \"url\": \"http://127.0.0.1:46857/measure\"}) -> ",
+   "cost": {
+    "compute_s": 0.0,
+    "money": 0.0,
+    "primitive_ops": 0,
+    "seconds": 1.0,
+    "tokens": 0
+   },
+   "created_at": 1795849569.93965,
+   "decision_ids": [
+    "dec_cd00dd000040"
+   ],
+   "evidence_refs": [],
+   "experiment_id": "exp_9f81b503bd86439c",
+   "horizon_s": 1.0,
+   "hypothesis": "internal.inspect({\"max_chars\": 60000, \"what\": \"actions\"}) gives at least as much as http.get({\"auth\": {\"name\": \"auth\", \"scheme\": \"basic\", \"secret\": \"secret:auth\"}, \"url\": \"http://127.0.0.1:46857/measure\"}): predicted 0.0901 (epistemic sd 0.0493) against 0.09 (epistemic sd 0.0522); probability that the order is wrong 0.499",
+   "intervention": "primitive:internal:internal.inspect({\"max_chars\": 60000, \"what\": \"actions\"}) -> ",
+   "measurement_uncertainty": "",
+   "next_action": "",
+   "predicted": [
+    {
+     "action_id": "acd00dd000040_5938679050828e87",
+     "checkpoint_id": "",
+     "decision_id": "dec_cd00dd000040",
+     "dist": {
+      "epistemic_std": 0.045733897937160845,
+      "family": "bernoulli",
+      "mean": 0.9146273498791865,
+      "params": {
+       "logit": 2.3714909211228345,
+       "p": 0.9146273498791865
+      },
+      "std": 0.2794354321344426
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795849567.2988591,
+     "model_version": "",
+     "nll": null,
+     "prediction_id": "pred_557dde8d3183439d",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_cd00dd000040",
+      "description": "whether the action executes successfully",
+      "experiment_id": "exp_9f81b503bd86439c",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 0.0,
+      "issued_at": 1795849567.784934,
+      "kind": "binary",
+      "metric": "action.succeeded",
+      "query_id": "q_da37f8e6c51f4267"
+     },
+     "registered_at": null,
+     "resolved_at": null,
+     "resolved_status": "pending",
+     "resolved_value": null
+    },
+    {
+     "action_id": "acd00dd000040_5938679050828e87",
+     "checkpoint_id": "",
+     "decision_id": "dec_cd00dd000040",
+     "dist": {
+      "epistemic_std": 0.049284914943129234,
+      "family": "neg_binomial",
+      "mean": 0.0901368688542476,
+      "params": {
+       "concentration": 2.3003688636052724,
+       "exposure": 1.0,
+       "rate": 0.0901368688542476
+      },
+      "std": 0.3060535266519937
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795849567.2988591,
+     "model_version": "",
+     "nll": null,
+     "prediction_id": "pred_af3ac0eb44f44bab",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_cd00dd000040",
+      "description": "the objective metric, measured by the independent verifier, after the action",
+      "experiment_id": "exp_9f81b503bd86439c",
+      "exposure": 1.0,
+      "goal_relevant": true,
+      "horizon_s": 1.0,
+      "issued_at": 1795849567.784934,
+      "kind": "count",
+      "metric": "mech.r2",
+      "query_id": "q_d60d67b4edae4879"
+     },
+     "registered_at": null,
+     "resolved_at": null,
+     "resolved_status": "pending",
+     "resolved_value": null
+    },
+    {
+     "action_id": "acd00dd000040_5938679050828e87",
+     "checkpoint_id": "",
+     "decision_id": "dec_cd00dd000040",
+     "dist": {
+      "epistemic_std": 3.3488832663011374,
+      "family": "neg_binomial",
+      "mean": 12.227113977701853,
+      "params": {
+       "concentration": 4.103763761627423,
+       "exposure": 1.0,
+       "rate": 12.227113977701853
+      },
+      "std": 6.975503612840623
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795849567.2988591,
+     "model_version": "",
+     "nll": null,
+     "prediction_id": "pred_967fc8acc31145e6",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_cd00dd000040",
+      "description": "next reading of exec.modality.code.n after the action",
+      "experiment_id": "exp_9f81b503bd86439c",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 1.0,
+      "issued_at": 1795849567.784934,
+      "kind": "count",
+      "metric": "observed.exec.modality.code.n",
+      "query_id": "q_e064e93464244fe7"
+     },
+     "registered_at": null,
+     "resolved_at": null,
+     "resolved_status": "pending",
+     "resolved_value": null
+    },
+    {
+     "action_id": "acd00dd000040_5938679050828e87",
+     "checkpoint_id": "",
+     "decision_id": "dec_cd00dd000040",
+     "dist": {
+      "epistemic_std": 0.1679620961471572,
+      "family": "student_t",
+      "mean": 0.6580363949087373,
+      "params": {
+       "df": 5.2860656738281255,
+       "loc": 0.6580363949087373,
+       "scale": 0.614564880239892
+      },
+      "std": 0.7794637030555615
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795849567.2988591,
+     "model_version": "",
+     "nll": null,
+     "prediction_id": "pred_62f385f7066a47e6",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_cd00dd000040",
+      "description": "next reading of exec.modality.code.expected_cost after the action",
+      "experiment_id": "exp_9f81b503bd86439c",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 1.0,
+      "issued_at": 1795849567.784934,
+      "kind": "real",
+      "metric": "observed.exec.modality.code.expected_cost",
+      "query_id": "q_1fe41a4f99f64422"
+     },
+     "registered_at": null,
+     "resolved_at": null,
+     "resolved_status": "pending",
+     "resolved_value": null
+    },
+    {
+     "action_id": "acd00dd000040_5938679050828e87",
+     "checkpoint_id": "",
+     "decision_id": "dec_cd00dd000040",
+     "dist": {
+      "epistemic_std": 1.3741502989967288e-07,
+      "family": "student_t",
+      "mean": 3.0000000462143506,
+      "params": {
+       "df": 5.33089246749878,
+       "loc": 3.0000000462143506,
+       "scale": 7.314131489650743e-07
+      },
+      "std": 9.252996938780354e-07
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795849567.2988591,
+     "model_version": "",
+     "nll": null,
+     "prediction_id": "pred_5b95b5823f7b4a12",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_cd00dd000040",
+      "description": "next reading of exec.modality.code.recovery_s after the action",
+      "experiment_id": "exp_9f81b503bd86439c",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 1.0,
+      "issued_at": 1795849567.784934,
+      "kind": "real",
+      "metric": "observed.exec.modality.code.recovery_s",
+      "query_id": "q_a597b5563a6c4ee5"
+     },
+     "registered_at": null,
+     "resolved_at": null,
+     "resolved_status": "pending",
+     "resolved_value": null
+    },
+    {
+     "action_id": "acd00dd000040_7b74034e8605cce4",
+     "checkpoint_id": "",
+     "decision_id": "dec_cd00dd000040",
+     "dist": {
+      "epistemic_std": 0.04397392695518419,
+      "family": "bernoulli",
+      "mean": 0.9187441351606082,
+      "params": {
+       "logit": 2.4254046657645394,
+       "p": 0.9187441351606082
+      },
+      "std": 0.27322765099563834
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795849567.2988591,
+     "model_version": "",
+     "nll": 2.5101522777386625,
+     "prediction_id": "pred_f46ae335b87a49f1",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_cd00dd000040",
+      "description": "whether the action executes successfully",
+      "experiment_id": "exp_9f81b503bd86439c",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 0.0,
+      "issued_at": 1795849567.7846432,
+      "kind": "binary",
+      "metric": "action.succeeded",
+      "query_id": "q_d666f41687bb4469"
+     },
+     "registered_at": null,
+     "resolved_at": 1795849570.051301,
+     "resolved_status": "observed",
+     "resolved_value": 0.0
+    },
+    {
+     "action_id": "acd00dd000040_7b74034e8605cce4",
+     "checkpoint_id": "",
+     "decision_id": "dec_cd00dd000040",
+     "dist": {
+      "epistemic_std": 0.05223410267489941,
+      "family": "neg_binomial",
+      "mean": 0.08995339395566351,
+      "params": {
+       "concentration": 2.118831568200236,
+       "exposure": 1.0,
+       "rate": 0.08995339395566351
+      },
+      "std": 0.30622262711579673
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795849567.2988591,
+     "model_version": "",
+     "nll": 0.08809632082660673,
+     "prediction_id": "pred_f1fc7b986dc84eba",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_cd00dd000040",
+      "description": "the objective metric, measured by the independent verifier, after the action",
+      "experiment_id": "exp_9f81b503bd86439c",
+      "exposure": 1.0,
+      "goal_relevant": true,
+      "horizon_s": 1.0,
+      "issued_at": 1795849567.7846432,
+      "kind": "count",
+      "metric": "mech.r2",
+      "query_id": "q_9256e8cd6b4842eb"
+     },
+     "registered_at": null,
+     "resolved_at": 1795849607.759732,
+     "resolved_status": "observed",
+     "resolved_value": 0.0
+    },
+    {
+     "action_id": "acd00dd000040_7b74034e8605cce4",
+     "checkpoint_id": "",
+     "decision_id": "dec_cd00dd000040",
+     "dist": {
+      "epistemic_std": 3.273804930481054,
+      "family": "neg_binomial",
+      "mean": 11.830278594618216,
+      "params": {
+       "concentration": 4.001934057206076,
+       "exposure": 1.0,
+       "rate": 11.830278594618216
+      },
+      "std": 6.841216416449825
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795849567.2988591,
+     "model_version": "",
+     "nll": null,
+     "prediction_id": "pred_cca166595cd04224",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_cd00dd000040",
+      "description": "next reading of exec.modality.code.n after the action",
+      "experiment_id": "exp_9f81b503bd86439c",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 1.0,
+      "issued_at": 1795849567.7846432,
+      "kind": "count",
+      "metric": "observed.exec.modality.code.n",
+      "query_id": "q_8f12fab96ad84242"
+     },
+     "registered_at": null,
+     "resolved_at": 1795849607.759883,
+     "resolved_status": "unobservable",
+     "resolved_value": null
+    },
+    {
+     "action_id": "acd00dd000040_7b74034e8605cce4",
+     "checkpoint_id": "",
+     "decision_id": "dec_cd00dd000040",
+     "dist": {
+      "epistemic_std": 0.14917867241662816,
+      "family": "student_t",
+      "mean": 0.6502722967512831,
+      "params": {
+       "df": 5.302027988433839,
+       "loc": 0.6502722967512831,
+       "scale": 0.5985912931974807
+      },
+      "std": 0.758509506918202
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795849567.2988591,
+     "model_version": "",
+     "nll": null,
+     "prediction_id": "pred_f8cb7616b30d45d7",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_cd00dd000040",
+      "description": "next reading of exec.modality.code.expected_cost after the action",
+      "experiment_id": "exp_9f81b503bd86439c",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 1.0,
+      "issued_at": 1795849567.7846432,
+      "kind": "real",
+      "metric": "observed.exec.modality.code.expected_cost",
+      "query_id": "q_ff7b9104c68a4c58"
+     },
+     "registered_at": null,
+     "resolved_at": 1795849607.759883,
+     "resolved_status": "unobservable",
+     "resolved_value": null
+    },
+    {
+     "action_id": "acd00dd000040_7b74034e8605cce4",
+     "checkpoint_id": "",
+     "decision_id": "dec_cd00dd000040",
+     "dist": {
+      "epistemic_std": 1.34672776595004e-07,
+      "family": "student_t",
+      "mean": 3.0000000328200858,
+      "params": {
+       "df": 5.3422976493835455,
+       "loc": 3.0000000328200858,
+       "scale": 7.298732740175747e-07
+      },
+      "std": 9.227603820325647e-07
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795849567.2988591,
+     "model_version": "",
+     "nll": null,
+     "prediction_id": "pred_20768fcc375e4960",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_cd00dd000040",
+      "description": "next reading of exec.modality.code.recovery_s after the action",
+      "experiment_id": "exp_9f81b503bd86439c",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 1.0,
+      "issued_at": 1795849567.7846432,
+      "kind": "real",
+      "metric": "observed.exec.modality.code.recovery_s",
+      "query_id": "q_4cb0ae2bec074dac"
+     },
+     "registered_at": null,
+     "resolved_at": 1795849607.759883,
+     "resolved_status": "unobservable",
+     "resolved_value": null
+    }
+   ],
+   "question": "Which of internal.inspect({\"max_chars\": 60000, \"what\": \"actions\"}) and http.get({\"auth\": {\"name\": \"auth\", \"scheme\": \"basic\", \"secret\": \"secret:auth\"}, \"url\": \"http://127.0.0.1:46857/measure\"}) gives more of: the objective metric, measured by the independent verifier, after the action?",
+   "status": "matured",
+   "supported": null,
+   "test": {}
+  },
+  {
+   "actual": [
+    {
+     "dedup_key": "mech:q_d377105a62114a94",
+     "evidence_refs": [],
+     "observed_at": 1795849631.6987176,
+     "query_id": "q_d377105a62114a94",
+     "signature": "4f5ed50cabc34353249958137999d5f05f95dc63fe17a796db8452b526b1674c",
+     "source": "verifier:mech",
+     "status": "observed",
+     "uncertainty": 0.0,
+     "value": 0.0,
+     "verified": true
+    }
+   ],
+   "alternative_explanations": [],
+   "arm_probs": [],
+   "arms": [
+    "http.get({\"query\": {}, \"url\": \"http://127.0.0.1:46857/\"})",
+    "wait({\"seconds\": 0.0})"
+   ],
+   "assignment": "randomized",
+   "assignments": [],
+   "comparison": "primitive:internal:wait({\"seconds\": 0.0}) -> ",
+   "cost": {
+    "compute_s": 0.0,
+    "money": 0.0,
+    "primitive_ops": 0,
+    "seconds": 1.0,
+    "tokens": 0
+   },
+   "created_at": 1795849624.4970384,
+   "decision_ids": [
+    "dec_cd00dd000041"
+   ],
+   "evidence_refs": [],
+   "experiment_id": "exp_a14cfddaf5db48f6",
+   "horizon_s": 1.0,
+   "hypothesis": "http.get({\"query\": {}, \"url\": \"http://127.0.0.1:46857/\"}) gives at least as much as wait({\"seconds\": 0.0}): predicted 0.0845 (epistemic sd 0.0475) against 0.0845 (epistemic sd 0.0495); probability that the order is wrong 0.500",
+   "intervention": "primitive:api:http.get({\"query\": {}, \"url\": \"http://127.0.0.1:46857/\"}) -> ",
+   "measurement_uncertainty": "",
+   "next_action": "",
+   "predicted": [
+    {
+     "action_id": "acd00dd000041_169ee403742c8871",
+     "checkpoint_id": "",
+     "decision_id": "dec_cd00dd000041",
+     "dist": {
+      "epistemic_std": 0.04998015969091759,
+      "family": "bernoulli",
+      "mean": 0.9021933733793293,
+      "params": {
+       "logit": 2.221836548386853,
+       "p": 0.9021933733793293
+      },
+      "std": 0.29705300942719876
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795849621.8613267,
+     "model_version": "",
+     "nll": 2.3247629473791847,
+     "prediction_id": "pred_de7b77e874da4b65",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_cd00dd000041",
+      "description": "whether the action executes successfully",
+      "experiment_id": "exp_a14cfddaf5db48f6",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 0.0,
+      "issued_at": 1795849622.3233418,
+      "kind": "binary",
+      "metric": "action.succeeded",
+      "query_id": "q_b64e94585a9e4154"
+     },
+     "registered_at": null,
+     "resolved_at": 1795849624.6057591,
+     "resolved_status": "observed",
+     "resolved_value": 0.0
+    },
+    {
+     "action_id": "acd00dd000041_169ee403742c8871",
+     "checkpoint_id": "",
+     "decision_id": "dec_cd00dd000041",
+     "dist": {
+      "epistemic_std": 0.04750276761089907,
+      "family": "neg_binomial",
+      "mean": 0.08453283658119956,
+      "params": {
+       "concentration": 2.203270839302165,
+       "exposure": 1.0,
+       "rate": 0.08453283658119956
+      },
+      "std": 0.296270325521937
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795849621.8613267,
+     "model_version": "",
+     "nll": 0.08295152207883484,
+     "prediction_id": "pred_b0a908926473406c",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_cd00dd000041",
+      "description": "the objective metric, measured by the independent verifier, after the action",
+      "experiment_id": "exp_a14cfddaf5db48f6",
+      "exposure": 1.0,
+      "goal_relevant": true,
+      "horizon_s": 1.0,
+      "issued_at": 1795849622.3233418,
+      "kind": "count",
+      "metric": "mech.r2",
+      "query_id": "q_d377105a62114a94"
+     },
+     "registered_at": null,
+     "resolved_at": 1795849631.6987176,
+     "resolved_status": "observed",
+     "resolved_value": 0.0
+    },
+    {
+     "action_id": "acd00dd000041_169ee403742c8871",
+     "checkpoint_id": "",
+     "decision_id": "dec_cd00dd000041",
+     "dist": {
+      "epistemic_std": 3.453620159368668,
+      "family": "neg_binomial",
+      "mean": 10.664745401995756,
+      "params": {
+       "concentration": 3.4956372364700727,
+       "exposure": 1.0,
+       "rate": 10.664745401995756
+      },
+      "std": 6.572787051645369
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795849621.8613267,
+     "model_version": "",
+     "nll": null,
+     "prediction_id": "pred_db7ad13261704c6e",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_cd00dd000041",
+      "description": "next reading of exec.modality.code.n after the action",
+      "experiment_id": "exp_a14cfddaf5db48f6",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 1.0,
+      "issued_at": 1795849622.3233418,
+      "kind": "count",
+      "metric": "observed.exec.modality.code.n",
+      "query_id": "q_9ff25833863e47ee"
+     },
+     "registered_at": null,
+     "resolved_at": 1795849631.698871,
+     "resolved_status": "unobservable",
+     "resolved_value": null
+    },
+    {
+     "action_id": "acd00dd000041_169ee403742c8871",
+     "checkpoint_id": "",
+     "decision_id": "dec_cd00dd000041",
+     "dist": {
+      "epistemic_std": 0.19722456751159312,
+      "family": "student_t",
+      "mean": 0.7073174188342948,
+      "params": {
+       "df": 5.287062931060792,
+       "loc": 0.7073174188342948,
+       "scale": 0.6822426522877426
+      },
+      "std": 0.8652509754000521
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795849621.8613267,
+     "model_version": "",
+     "nll": null,
+     "prediction_id": "pred_58e1144ff8aa4d80",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_cd00dd000041",
+      "description": "next reading of exec.modality.code.expected_cost after the action",
+      "experiment_id": "exp_a14cfddaf5db48f6",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 1.0,
+      "issued_at": 1795849622.3233418,
+      "kind": "real",
+      "metric": "observed.exec.modality.code.expected_cost",
+      "query_id": "q_fa8eb86f1f174b11"
+     },
+     "registered_at": null,
+     "resolved_at": 1795849631.698871,
+     "resolved_status": "unobservable",
+     "resolved_value": null
+    },
+    {
+     "action_id": "acd00dd000041_169ee403742c8871",
+     "checkpoint_id": "",
+     "decision_id": "dec_cd00dd000041",
+     "dist": {
+      "epistemic_std": 1.5028684434123598e-07,
+      "family": "student_t",
+      "mean": 3.0000000505402893,
+      "params": {
+       "df": 5.3243121147155765,
+       "loc": 3.0000000505402893,
+       "scale": 7.389858518428994e-07
+      },
+      "std": 9.352268800038422e-07
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795849621.8613267,
+     "model_version": "",
+     "nll": null,
+     "prediction_id": "pred_8fd9d567acf94ffa",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_cd00dd000041",
+      "description": "next reading of exec.modality.code.recovery_s after the action",
+      "experiment_id": "exp_a14cfddaf5db48f6",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 1.0,
+      "issued_at": 1795849622.3233418,
+      "kind": "real",
+      "metric": "observed.exec.modality.code.recovery_s",
+      "query_id": "q_4a18d8dcf71c4797"
+     },
+     "registered_at": null,
+     "resolved_at": 1795849631.698871,
+     "resolved_status": "unobservable",
+     "resolved_value": null
+    },
+    {
+     "action_id": "acd00dd000041_f6b88b2819b68bfc",
+     "checkpoint_id": "",
+     "decision_id": "dec_cd00dd000041",
+     "dist": {
+      "epistemic_std": 0.05050709068068439,
+      "family": "bernoulli",
+      "mean": 0.9031582637579537,
+      "params": {
+       "logit": 2.2328197415799935,
+       "p": 0.9031582637579537
+      },
+      "std": 0.2957421416769552
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795849621.8613267,
+     "model_version": "",
+     "nll": null,
+     "prediction_id": "pred_ccb57157781c4516",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_cd00dd000041",
+      "description": "whether the action executes successfully",
+      "experiment_id": "exp_a14cfddaf5db48f6",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 0.0,
+      "issued_at": 1795849622.323109,
+      "kind": "binary",
+      "metric": "action.succeeded",
+      "query_id": "q_2382513a995d4b03"
+     },
+     "registered_at": null,
+     "resolved_at": null,
+     "resolved_status": "pending",
+     "resolved_value": null
+    },
+    {
+     "action_id": "acd00dd000041_f6b88b2819b68bfc",
+     "checkpoint_id": "",
+     "decision_id": "dec_cd00dd000041",
+     "dist": {
+      "epistemic_std": 0.049465661860265464,
+      "family": "neg_binomial",
+      "mean": 0.0845105036375719,
+      "params": {
+       "concentration": 2.111504214546359,
+       "exposure": 1.0,
+       "rate": 0.0845105036375719
+      },
+      "std": 0.29646743225051686
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795849621.8613267,
+     "model_version": "",
+     "nll": null,
+     "prediction_id": "pred_b1e05ce8368d4b42",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_cd00dd000041",
+      "description": "the objective metric, measured by the independent verifier, after the action",
+      "experiment_id": "exp_a14cfddaf5db48f6",
+      "exposure": 1.0,
+      "goal_relevant": true,
+      "horizon_s": 1.0,
+      "issued_at": 1795849622.323109,
+      "kind": "count",
+      "metric": "mech.r2",
+      "query_id": "q_8c1e1260f6f44eaa"
+     },
+     "registered_at": null,
+     "resolved_at": null,
+     "resolved_status": "pending",
+     "resolved_value": null
+    },
+    {
+     "action_id": "acd00dd000041_f6b88b2819b68bfc",
+     "checkpoint_id": "",
+     "decision_id": "dec_cd00dd000041",
+     "dist": {
+      "epistemic_std": 3.4549603515870744,
+      "family": "neg_binomial",
+      "mean": 10.027561131143052,
+      "params": {
+       "concentration": 3.379510318051118,
+       "exposure": 1.0,
+       "rate": 10.027561131143052
+      },
+      "std": 6.3072164120114085
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795849621.8613267,
+     "model_version": "",
+     "nll": null,
+     "prediction_id": "pred_b7cc7d859722494d",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_cd00dd000041",
+      "description": "next reading of exec.modality.code.n after the action",
+      "experiment_id": "exp_a14cfddaf5db48f6",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 1.0,
+      "issued_at": 1795849622.323109,
+      "kind": "count",
+      "metric": "observed.exec.modality.code.n",
+      "query_id": "q_d8850102660a47a0"
+     },
+     "registered_at": null,
+     "resolved_at": null,
+     "resolved_status": "pending",
+     "resolved_value": null
+    },
+    {
+     "action_id": "acd00dd000041_f6b88b2819b68bfc",
+     "checkpoint_id": "",
+     "decision_id": "dec_cd00dd000041",
+     "dist": {
+      "epistemic_std": 0.176441493456396,
+      "family": "student_t",
+      "mean": 0.7205760212741777,
+      "params": {
+       "df": 5.308176803588868,
+       "loc": 0.7205760212741777,
+       "scale": 0.6925257162189631
+      },
+      "std": 0.8772315421006499
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795849621.8613267,
+     "model_version": "",
+     "nll": null,
+     "prediction_id": "pred_c89f685f6fb74654",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_cd00dd000041",
+      "description": "next reading of exec.modality.code.expected_cost after the action",
+      "experiment_id": "exp_a14cfddaf5db48f6",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 1.0,
+      "issued_at": 1795849622.323109,
+      "kind": "real",
+      "metric": "observed.exec.modality.code.expected_cost",
+      "query_id": "q_def46164a44347e1"
+     },
+     "registered_at": null,
+     "resolved_at": null,
+     "resolved_status": "pending",
+     "resolved_value": null
+    },
+    {
+     "action_id": "acd00dd000041_f6b88b2819b68bfc",
+     "checkpoint_id": "",
+     "decision_id": "dec_cd00dd000041",
+     "dist": {
+      "epistemic_std": 1.2860242230027707e-07,
+      "family": "student_t",
+      "mean": 3.000000115309492,
+      "params": {
+       "df": 5.34788703918457,
+       "loc": 3.000000115309492,
+       "scale": 7.44175522641322e-07
+      },
+      "std": 9.405482847572358e-07
+     },
+     "imagined_horizon_steps": 0,
+     "made_at": 1795849621.8613267,
+     "model_version": "",
+     "nll": null,
+     "prediction_id": "pred_4685967a3ef14b9d",
+     "query": {
+      "categories": [],
+      "decision_id": "dec_cd00dd000041",
+      "description": "next reading of exec.modality.code.recovery_s after the action",
+      "experiment_id": "exp_a14cfddaf5db48f6",
+      "exposure": 1.0,
+      "goal_relevant": false,
+      "horizon_s": 1.0,
+      "issued_at": 1795849622.323109,
+      "kind": "real",
+      "metric": "observed.exec.modality.code.recovery_s",
+      "query_id": "q_4ab8bd32b7ed4681"
+     },
+     "registered_at": null,
+     "resolved_at": null,
+     "resolved_status": "pending",
+     "resolved_value": null
+    }
+   ],
+   "question": "Which of http.get({\"query\": {}, \"url\": \"http://127.0.0.1:46857/\"}) and wait({\"seconds\": 0.0}) gives more of: the objective metric, measured by the independent verifier, after the action?",
+   "status": "matured",
+   "supported": null,
+   "test": {}
+  }
+ ],
+ "extra": {
+  "agent": {
+   "attributing": [],
+   "buffer": [],
+   "counters": {
+    "annotated_epistemic_after": 42,
+    "annotated_learning_progress": 42,
+    "auth_config_changed_on_load": 1,
+    "candidates_grounded": 0,
+    "candidates_offered": 420,
+    "objectives": 3,
+    "promotions": 2,
+    "results": 42,
+    "verified_delta_level_change": 42,
+    "verified_progress": 1
+   },
+   "ctx": [
+    "goal:obj_MECH_7_2_s2",
+    "obs_bf9dad04e3bd4cc2",
+    "tools:obj_MECH_7_2_s2:3f4ee5bf5968",
+    "acd00dd000022_12a9a951f6ac7d87:act",
+    "obs_7074f9799c614be5",
+    "obs_672719684c3849f1",
+    "q_361f97490e1c4afe:out",
+    "acd00dd000023_c0aad8976c3a2f44:act",
+    "obs_af0e7176785543a9",
+    "obs_c88522da3b7d4b8b",
+    "obs_8960f43d61bd44d9",
+    "q_342e71dd0f544fa4:out",
+    "acd00dd000024_a80cf9cc842df42f:act",
+    "obs_3bf34121ffab4aeb",
+    "obs_5b4cfc7213c94bcc",
+    "q_4868ca3ceaec49e0:out",
+    "acd00dd000025_f6b88b2819b68bfc:act",
+    "obs_c34dae59e16d45c0",
+    "obs_e79d1a4653b748e6",
+    "acd00dd000026_f7e5949a341620d8:act",
+    "obs_faaa8bd2c7934231",
+    "obs_b626fdbc216d4f1f",
+    "q_3f2d59ae22d04039:out",
+    "q_defca30623d94b58:out",
+    "acd00dd000027_e62a063ea2e907e8:act",
+    "obs_7a20954459be4bc6",
+    "obs_5303a8684a1b4e59",
+    "q_fcf1b6b83ad44d0b:out",
+    "acd00dd000028_87bf6f5a1ab4bd3f:act",
+    "obs_9b79c886a6cc490b",
+    "obs_c4994319d7944d88",
+    "q_fd7639b3f29247bc:out",
+    "acd00dd000029_dfa04c8faf2aa8a5:act",
+    "obs_fea05dae456e4de9",
+    "obs_8d3fb7f1e0a0407e",
+    "q_cb797bb5b69e4415:out",
+    "acd00dd000030_bdebbcd9a1b44659:act",
+    "obs_6b56050ef8fd4a4c",
+    "obs_31edf6e15dbc431c",
+    "obs_95bcba29a3db40b0",
+    "q_f4c210b3e9074234:out",
+    "acd00dd000031_8acff383e36a0c18:act",
+    "obs_06e14ed8e50844c1",
+    "obs_45e93512b7864799",
+    "q_f2dbb1d4ee7e4b70:out",
+    "acd00dd000032_4428f98f495513e8:act",
+    "obs_00db794877e44cba",
+    "obs_68ad95a72ca44cd9",
+    "acd00dd000033_a80cf9cc842df42f:act",
+    "obs_902d88ff2b834e63",
+    "obs_2c5f79e64c4d4c9c",
+    "q_d3cb6674ff424fd3:out",
+    "q_6444da97db114295:out",
+    "acd00dd000034_f35b8dd1ed6b5282:act",
+    "obs_4fa2d394a3f64e4a",
+    "obs_2c3820d4e49d4b7c",
+    "q_e34f8f7b4b124f47:out",
+    "acd00dd000035_4428f98f495513e8:act",
+    "obs_0bdc6fbcde3d48af",
+    "obs_51ca35f7f75c417e",
+    "acd00dd000036_e6619ddcce484b52:act",
+    "obs_9b66e710d19b458a",
+    "obs_96b061514aeb431c",
+    "q_b45da8ccd4424b49:out",
+    "q_a7722491c1dc46d1:out",
+    "acd00dd000037_d48ee291f8b3d8da:act",
+    "obs_d3e22867eccf49d7",
+    "obs_ee11d8c4e68f44b9",
+    "acd00dd000038_c84734e864edd205:act",
+    "obs_6968fbbf9d9546f2",
+    "obs_121cc8cab7b54a15",
+    "q_51a11a2789304d18:out",
+    "q_eb2d108458af4376:out",
+    "acd00dd000039_8e9408ee00173ce4:act",
+    "obs_347ae4176ee84307",
+    "obs_30bcede32210490b",
+    "q_2332f27e6d6648d7:out",
+    "acd00dd000040_7b74034e8605cce4:act",
+    "obs_ac8c95f8c2854f3e",
+    "obs_79f7ee179b46485f",
+    "q_9256e8cd6b4842eb:out",
+    "acd00dd000041_169ee403742c8871:act",
+    "obs_9fa79bbdd23c4066",
+    "obs_b5f27a3fcad24ab9",
+    "obs_4f8e97e2b6534016",
+    "q_d377105a62114a94:out"
+   ],
+   "exp_outcome_keys": [
+    [
+     "exp_9f81b503bd86439c",
+     "mech:q_9256e8cd6b4842eb"
+    ],
+    [
+     "exp_a14cfddaf5db48f6",
+     "mech:q_d377105a62114a94"
+    ]
+   ],
+   "failure_counts": {
+    "http.get": {
+     "missing_permission": 2,
+     "wrong_site_assumption": 2
+    },
+    "http.request": {
+     "wrong_site_assumption": 1
+    }
+   },
+   "frequent_since_promotion": 16,
+   "goal_level": 0.0,
+   "goal_ref": "goal:obj_MECH_7_2_s2",
+   "induced": [],
+   "level_before": {},
+   "lifetime": 2,
+   "lp_pending": [],
+   "metric_kinds": [
+    [
+     "tool.internal_inspect.policy_limits.tasks.obj_sw_rle_0_s2.reserved.compute_s",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.policy_limits.tasks.obj_sw_rle_0_s2.reserved.external_actions",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.policy_limits.tasks.obj_sw_rle_0_s2.reserved.decisions",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.policy_limits.tasks.obj_sw_rle_0_s2.reserved.primitive_ops",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.policy_limits.tasks.obj_sw_rle_0_s2.reserved.seconds",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.policy_limits.tasks.obj_sw_rle_0_s2.remaining.money",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.policy_limits.tasks.obj_sw_rle_0_s2.remaining.compute_s",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.policy_limits.tasks.obj_sw_rle_0_s2.remaining.max_external_actions",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.policy_limits.tasks.obj_sw_rle_0_s2.remaining.max_decisions",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.policy_limits.tasks.obj_sw_rle_0_s2.remaining.duration_s",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.policy_limits.tasks.obj_sw_rle_0_s2.remaining.money_per_day",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.policy_limits.tasks.obj_sw_rle_0_s2.started_at",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.policy_limits.ts",
+     "real"
+    ],
+    [
+     "http.measure.value",
+     "real"
+    ],
+    [
+     "http.measure.x",
+     "real"
+    ],
+    [
+     "http.measure.y",
+     "real"
+    ],
+    [
+     "sandbox.entries",
+     "count"
+    ],
+    [
+     "tool.internal_inspect.0.ts",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.1.ts",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.2.ts",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.3.ts",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.4.ts",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.5.ts",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.6.ts",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.7.ts",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.8.ts",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.9.ts",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.10.ts",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.11.ts",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.12.ts",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.13.ts",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.14.ts",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.15.ts",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.16.ts",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.17.ts",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.18.ts",
+     "real"
+    ],
+    [
+     "tool.internal_inspect.19.ts",
+     "real"
+    ],
+    [
+     "sandbox.file_bytes",
+     "count"
+    ],
+    [
+     "http.status",
+     "real"
+    ],
+    [
+     "http.elapsed_s",
+     "real"
+    ],
+    [
+     "http.response_bytes",
+     "count"
+    ],
+    [
+     "exec.failure.retries",
+     "count"
+    ],
+    [
+     "exec.failure.elapsed_s",
+     "real"
+    ],
+    [
+     "exec.failure.http_status",
+     "real"
+    ],
+    [
+     "env.actions",
+     "count"
+    ],
+    [
+     "env.external_actions",
+     "count"
+    ],
+    [
+     "env.primitive_ops",
+     "count"
+    ],
+    [
+     "env.pending_outcomes",
+     "count"
+    ],
+    [
+     "exec.modality.api.p_success",
+     "real"
+    ],
+    [
+     "exec.modality.api.p_sd",
+     "real"
+    ],
+    [
+     "exec.modality.api.latency_s",
+     "real"
+    ],
+    [
+     "exec.modality.api.compute_s",
+     "real"
+    ],
+    [
+     "exec.modality.api.primitive_ops",
+     "real"
+    ],
+    [
+     "exec.modality.api.recovery_s",
+     "real"
+    ],
+    [
+     "exec.modality.api.expected_cost",
+     "real"
+    ],
+    [
+     "exec.modality.api.n",
+     "count"
+    ],
+    [
+     "exec.modality.code.p_success",
+     "real"
+    ],
+    [
+     "exec.modality.code.p_sd",
+     "real"
+    ],
+    [
+     "exec.modality.code.latency_s",
+     "real"
+    ],
+    [
+     "exec.modality.code.compute_s",
+     "real"
+    ],
+    [
+     "exec.modality.code.primitive_ops",
+     "real"
+    ],
+    [
+     "exec.modality.code.recovery_s",
+     "real"
+    ],
+    [
+     "exec.modality.code.expected_cost",
+     "real"
+    ],
+    [
+     "exec.modality.code.n",
+     "count"
+    ]
+   ],
+   "n_decisions": 42,
+   "n_since_planner": 0,
+   "objective_ops": [
+    {
+     "action_id": "acd00dd000022_12a9a951f6ac7d87",
+     "level": "primitive",
+     "ok": true,
+     "operation": "http.get"
+    },
+    {
+     "action_id": "acd00dd000023_c0aad8976c3a2f44",
+     "level": "primitive",
+     "ok": false,
+     "operation": "http.get"
+    },
+    {
+     "action_id": "acd00dd000024_a80cf9cc842df42f",
+     "level": "primitive",
+     "ok": true,
+     "operation": "sandbox.list_files"
+    },
+    {
+     "action_id": "acd00dd000025_f6b88b2819b68bfc",
+     "level": "primitive",
+     "ok": true,
+     "operation": "wait"
+    },
+    {
+     "action_id": "acd00dd000026_f7e5949a341620d8",
+     "level": "primitive",
+     "ok": true,
+     "operation": "sandbox.list_files"
+    },
+    {
+     "action_id": "acd00dd000027_e62a063ea2e907e8",
+     "level": "primitive",
+     "ok": true,
+     "operation": "http.get"
+    },
+    {
+     "action_id": "acd00dd000028_87bf6f5a1ab4bd3f",
+     "level": "primitive",
+     "ok": true,
+     "operation": "http.get"
+    },
+    {
+     "action_id": "acd00dd000029_dfa04c8faf2aa8a5",
+     "level": "primitive",
+     "ok": true,
+     "operation": "http.request"
+    },
+    {
+     "action_id": "acd00dd000030_bdebbcd9a1b44659",
+     "level": "primitive",
+     "ok": false,
+     "operation": "http.request"
+    },
+    {
+     "action_id": "acd00dd000031_8acff383e36a0c18",
+     "level": "primitive",
+     "ok": true,
+     "operation": "internal.inspect"
+    },
+    {
+     "action_id": "acd00dd000032_4428f98f495513e8",
+     "level": "primitive",
+     "ok": true,
+     "operation": "wait"
+    },
+    {
+     "action_id": "acd00dd000033_a80cf9cc842df42f",
+     "level": "primitive",
+     "ok": true,
+     "operation": "sandbox.list_files"
+    },
+    {
+     "action_id": "acd00dd000034_f35b8dd1ed6b5282",
+     "level": "primitive",
+     "ok": true,
+     "operation": "internal.inspect"
+    },
+    {
+     "action_id": "acd00dd000035_4428f98f495513e8",
+     "level": "primitive",
+     "ok": true,
+     "operation": "wait"
+    },
+    {
+     "action_id": "acd00dd000036_e6619ddcce484b52",
+     "level": "primitive",
+     "ok": true,
+     "operation": "internal.inspect"
+    },
+    {
+     "action_id": "acd00dd000037_d48ee291f8b3d8da",
+     "level": "primitive",
+     "ok": true,
+     "operation": "wait"
+    },
+    {
+     "action_id": "acd00dd000038_c84734e864edd205",
+     "level": "primitive",
+     "ok": false,
+     "operation": "http.get"
+    },
+    {
+     "action_id": "acd00dd000039_8e9408ee00173ce4",
+     "level": "primitive",
+     "ok": true,
+     "operation": "sandbox.write_file"
+    },
+    {
+     "action_id": "acd00dd000040_7b74034e8605cce4",
+     "level": "primitive",
+     "ok": false,
+     "operation": "http.get"
+    },
+    {
+     "action_id": "acd00dd000041_169ee403742c8871",
+     "level": "primitive",
+     "ok": false,
+     "operation": "http.get"
+    }
+   ],
+   "objective_started_at": 1795849049.323199,
+   "offer": {
+    "backbone": 4,
+    "grounded": 0,
+    "inclusion": {
+     "acd00dd000041_169ee403742c8871": 0.125,
+     "acd00dd000041_41495e7761e9720f": 0.125,
+     "acd00dd000041_4428f98f495513e8": 1.0,
+     "acd00dd000041_c2092f1ae7fe9d54": 0.125,
+     "acd00dd000041_d48ee291f8b3d8da": 1.0,
+     "acd00dd000041_f6b88b2819b68bfc": 1.0
+    },
+    "policy_ranked": 3,
+    "pool": 27,
+    "random": 3,
+    "skills": 0,
+    "tracked": false
+   },
+   "progress_mark": 0,
+   "promotions": [
+    {
+     "baseline_id": "",
+     "checkpoint_id": "ckpt_000001_4249835a",
+     "deltas": {},
+     "ignored": [],
+     "kept": [],
+     "promoted": true,
+     "reasons": [],
+     "retention": {
+      "openended/sw/rle@obj_SW_rle_0_s2/decision_agreement": 1.0,
+      "openended/sw/rle@obj_SW_rle_0_s2/neg_world_loss": -3.2843892574310303
+     },
+     "rolled_back_to": "",
+     "trigger": "objective obj_SW_rle_0_s2 ended",
+     "ts": 1795848429.9775307,
+     "validation": {
+      "heldout/neg_bridge_grounding": -16.471778869628906,
+      "heldout/neg_fast_prior": -2.512822389602661,
+      "heldout/neg_world_model": -3.5296459197998047,
+      "heldout/neg_world_model_adapters": -3.5296459197998047
+     },
+     "weight_delta": {}
+    },
+    {
+     "baseline_id": "ckpt_000001_4249835a",
+     "checkpoint_id": "ckpt_000002_d9245258",
+     "deltas": {
+      "retention.openended/sw/rle@obj_SW_rle_0_s2/decision_agreement": 0.0,
+      "retention.openended/sw/rle@obj_SW_rle_0_s2/neg_world_loss": 0.268892765045166,
+      "validation.heldout/neg_bridge_grounding": 0.1808605194091797,
+      "validation.heldout/neg_fast_prior": 0.08634734153747559,
+      "validation.heldout/neg_world_model": 0.3381056785583496,
+      "validation.heldout/neg_world_model_adapters": 0.3381056785583496
+     },
+     "ignored": [],
+     "kept": [],
+     "promoted": true,
+     "reasons": [],
+     "retention": {
+      "openended/sw/rle@obj_SW_rle_0_s2/decision_agreement": 1.0,
+      "openended/sw/rle@obj_SW_rle_0_s2/neg_world_loss": -3.0154964923858643
+     },
+     "rolled_back_to": "",
+     "trigger": "objective obj_SW_rpn_1_s2 ended",
+     "ts": 1795849059.9069784,
+     "validation": {
+      "heldout/neg_bridge_grounding": -16.290918350219727,
+      "heldout/neg_fast_prior": -2.4264750480651855,
+      "heldout/neg_world_model": -3.191540241241455,
+      "heldout/neg_world_model_adapters": -3.191540241241455
+     },
+     "weight_delta": {}
+    }
+   ],
+   "proposer_calls": 42,
+   "query_owner": {
+    "q_00116eeb6a874a35": {
+     "action_id": "acd00dd000006_1526beb92603893e",
+     "arm": "",
+     "exp_id": "exp_cd00dd000006",
+     "experiment_id": ""
+    },
+    "q_013be8f3e3284e36": {
+     "action_id": "acd00dd000002_35e04f99fc522355",
+     "arm": "",
+     "exp_id": "exp_cd00dd000002",
+     "experiment_id": ""
+    },
+    "q_0217a7ad1f3d4ab1": {
+     "action_id": "acd00dd000021_82731e6379253b6b",
+     "arm": "",
+     "exp_id": "exp_cd00dd000021",
+     "experiment_id": ""
+    },
+    "q_03a841d508a443eb": {
+     "action_id": "acd00dd000014_35e04f99fc522355",
+     "arm": "",
+     "exp_id": "exp_cd00dd000014",
+     "experiment_id": ""
+    },
+    "q_04327c8f048242c8": {
+     "action_id": "acd00dd000010_1bc0b1910f54cc10",
+     "arm": "",
+     "exp_id": "exp_cd00dd000010",
+     "experiment_id": ""
+    },
+    "q_04e51f3231114250": {
+     "action_id": "acd00dd000011_86be66b647975da3",
+     "arm": "",
+     "exp_id": "exp_cd00dd000011",
+     "experiment_id": ""
+    },
+    "q_051795464d0c4c7e": {
+     "action_id": "acd00dd000030_bdebbcd9a1b44659",
+     "arm": "",
+     "exp_id": "exp_cd00dd000030",
+     "experiment_id": ""
+    },
+    "q_058ae930cdbc4f78": {
+     "action_id": "acd00dd000030_bdebbcd9a1b44659",
+     "arm": "",
+     "exp_id": "exp_cd00dd000030",
+     "experiment_id": ""
+    },
+    "q_0796ec29d4c64a12": {
+     "action_id": "acd00dd000032_4428f98f495513e8",
+     "arm": "",
+     "exp_id": "exp_cd00dd000032",
+     "experiment_id": ""
+    },
+    "q_0862998803174e1d": {
+     "action_id": "acd00dd000008_1bc0b1910f54cc10",
+     "arm": "",
+     "exp_id": "exp_cd00dd000008",
+     "experiment_id": ""
+    },
+    "q_0f8025055a984b02": {
+     "action_id": "acd00dd000020_f6b88b2819b68bfc",
+     "arm": "",
+     "exp_id": "exp_cd00dd000020",
+     "experiment_id": ""
+    },
+    "q_136a7a164a4748da": {
+     "action_id": "acd00dd000017_a80cf9cc842df42f",
+     "arm": "",
+     "exp_id": "exp_cd00dd000017",
+     "experiment_id": ""
+    },
+    "q_15150d8d7b8c4fdc": {
+     "action_id": "acd00dd000039_8e9408ee00173ce4",
+     "arm": "",
+     "exp_id": "exp_cd00dd000039",
+     "experiment_id": ""
+    },
+    "q_16350740e5354566": {
+     "action_id": "acd00dd000016_a80cf9cc842df42f",
+     "arm": "",
+     "exp_id": "exp_cd00dd000016",
+     "experiment_id": ""
+    },
+    "q_17bead4102844b7b": {
+     "action_id": "acd00dd000022_12a9a951f6ac7d87",
+     "arm": "",
+     "exp_id": "exp_cd00dd000022",
+     "experiment_id": ""
+    },
+    "q_1a8588ae7bdf48c5": {
+     "action_id": "acd00dd000029_dfa04c8faf2aa8a5",
+     "arm": "",
+     "exp_id": "exp_cd00dd000029",
+     "experiment_id": ""
+    },
+    "q_1ba6dd49e0eb44c7": {
+     "action_id": "acd00dd000003_16e9efdb5211c3bc",
+     "arm": "",
+     "exp_id": "exp_cd00dd000003",
+     "experiment_id": ""
+    },
+    "q_1cc9896198dd4773": {
+     "action_id": "acd00dd000013_1bc0b1910f54cc10",
+     "arm": "",
+     "exp_id": "exp_cd00dd000013",
+     "experiment_id": ""
+    },
+    "q_1d05a436929f4cdd": {
+     "action_id": "acd00dd000019_1bc0b1910f54cc10",
+     "arm": "",
+     "exp_id": "exp_cd00dd000019",
+     "experiment_id": ""
+    },
+    "q_1deb9c4bf9434a80": {
+     "action_id": "acd00dd000039_8e9408ee00173ce4",
+     "arm": "",
+     "exp_id": "exp_cd00dd000039",
+     "experiment_id": ""
+    },
+    "q_1ed74e27b1d34986": {
+     "action_id": "acd00dd000034_f35b8dd1ed6b5282",
+     "arm": "",
+     "exp_id": "exp_cd00dd000034",
+     "experiment_id": ""
+    },
+    "q_207406c8063b4293": {
+     "action_id": "acd00dd000038_c84734e864edd205",
+     "arm": "",
+     "exp_id": "exp_cd00dd000038",
+     "experiment_id": ""
+    },
+    "q_211dbd7efeff46c3": {
+     "action_id": "acd00dd000037_d48ee291f8b3d8da",
+     "arm": "",
+     "exp_id": "exp_cd00dd000037",
+     "experiment_id": ""
+    },
+    "q_215fdff065324e6e": {
+     "action_id": "acd00dd000026_f7e5949a341620d8",
+     "arm": "",
+     "exp_id": "exp_cd00dd000026",
+     "experiment_id": ""
+    },
+    "q_2332f27e6d6648d7": {
+     "action_id": "acd00dd000039_8e9408ee00173ce4",
+     "arm": "",
+     "exp_id": "exp_cd00dd000039",
+     "experiment_id": ""
+    },
+    "q_233ebcc3bc1145e9": {
+     "action_id": "acd00dd000010_1bc0b1910f54cc10",
+     "arm": "",
+     "exp_id": "exp_cd00dd000010",
+     "experiment_id": ""
+    },
+    "q_23fe1afcdc384555": {
+     "action_id": "acd00dd000011_86be66b647975da3",
+     "arm": "",
+     "exp_id": "exp_cd00dd000011",
+     "experiment_id": ""
+    },
+    "q_24310652817e4e8c": {
+     "action_id": "acd00dd000017_a80cf9cc842df42f",
+     "arm": "",
+     "exp_id": "exp_cd00dd000017",
+     "experiment_id": ""
+    },
+    "q_26560004d7f14211": {
+     "action_id": "acd00dd000006_1526beb92603893e",
+     "arm": "",
+     "exp_id": "exp_cd00dd000006",
+     "experiment_id": ""
+    },
+    "q_274970a4877241bd": {
+     "action_id": "acd00dd000023_c0aad8976c3a2f44",
+     "arm": "",
+     "exp_id": "exp_cd00dd000023",
+     "experiment_id": ""
+    },
+    "q_27c210b8682f4319": {
+     "action_id": "acd00dd000015_1bc0b1910f54cc10",
+     "arm": "",
+     "exp_id": "exp_cd00dd000015",
+     "experiment_id": ""
+    },
+    "q_2a6ab17f9e2c4156": {
+     "action_id": "acd00dd000021_82731e6379253b6b",
+     "arm": "",
+     "exp_id": "exp_cd00dd000021",
+     "experiment_id": ""
+    },
+    "q_2b2dd26de5fd45c7": {
+     "action_id": "acd00dd000016_a80cf9cc842df42f",
+     "arm": "",
+     "exp_id": "exp_cd00dd000016",
+     "experiment_id": ""
+    },
+    "q_2b78af40a6064be7": {
+     "action_id": "acd00dd000009_1bc0b1910f54cc10",
+     "arm": "",
+     "exp_id": "exp_cd00dd000009",
+     "experiment_id": ""
+    },
+    "q_2d907aff9821450f": {
+     "action_id": "acd00dd000021_82731e6379253b6b",
+     "arm": "",
+     "exp_id": "exp_cd00dd000021",
+     "experiment_id": ""
+    },
+    "q_303f22d1c5454e90": {
+     "action_id": "acd00dd000013_1bc0b1910f54cc10",
+     "arm": "",
+     "exp_id": "exp_cd00dd000013",
+     "experiment_id": ""
+    },
+    "q_30ad15d6fb4b4d7f": {
+     "action_id": "acd00dd000018_005991690c92b7fc",
+     "arm": "",
+     "exp_id": "exp_cd00dd000018",
+     "experiment_id": ""
+    },
+    "q_30ce3ec062484f21": {
+     "action_id": "acd00dd000024_a80cf9cc842df42f",
+     "arm": "",
+     "exp_id": "exp_cd00dd000024",
+     "experiment_id": ""
+    },
+    "q_3381107153174f70": {
+     "action_id": "acd00dd000004_005991690c92b7fc",
+     "arm": "",
+     "exp_id": "exp_cd00dd000004",
+     "experiment_id": ""
+    },
+    "q_3407206771214d3b": {
+     "action_id": "acd00dd000012_60ca61425d3020ed",
+     "arm": "",
+     "exp_id": "exp_cd00dd000012",
+     "experiment_id": ""
+    },
+    "q_3416604a73494b3d": {
+     "action_id": "acd00dd000013_1bc0b1910f54cc10",
+     "arm": "",
+     "exp_id": "exp_cd00dd000013",
+     "experiment_id": ""
+    },
+    "q_342e71dd0f544fa4": {
+     "action_id": "acd00dd000023_c0aad8976c3a2f44",
+     "arm": "",
+     "exp_id": "exp_cd00dd000023",
+     "experiment_id": ""
+    },
+    "q_355d8adacf054ea2": {
+     "action_id": "acd00dd000004_005991690c92b7fc",
+     "arm": "",
+     "exp_id": "exp_cd00dd000004",
+     "experiment_id": ""
+    },
+    "q_35804c1db5f64a69": {
+     "action_id": "acd00dd000038_c84734e864edd205",
+     "arm": "",
+     "exp_id": "exp_cd00dd000038",
+     "experiment_id": ""
+    },
+    "q_361f97490e1c4afe": {
+     "action_id": "acd00dd000022_12a9a951f6ac7d87",
+     "arm": "",
+     "exp_id": "exp_cd00dd000022",
+     "experiment_id": ""
+    },
+    "q_36e081292dda42aa": {
+     "action_id": "acd00dd000039_8e9408ee00173ce4",
+     "arm": "",
+     "exp_id": "exp_cd00dd000039",
+     "experiment_id": ""
+    },
+    "q_38b1452d194d466a": {
+     "action_id": "acd00dd000011_86be66b647975da3",
+     "arm": "",
+     "exp_id": "exp_cd00dd000011",
+     "experiment_id": ""
+    },
+    "q_3cf40e94306541e3": {
+     "action_id": "acd00dd000020_f6b88b2819b68bfc",
+     "arm": "",
+     "exp_id": "exp_cd00dd000020",
+     "experiment_id": ""
+    },
+    "q_3d15cdbe43e54dd6": {
+     "action_id": "acd00dd000025_f6b88b2819b68bfc",
+     "arm": "",
+     "exp_id": "exp_cd00dd000025",
+     "experiment_id": ""
+    },
+    "q_3d7fe491c6534264": {
+     "action_id": "acd00dd000011_86be66b647975da3",
+     "arm": "",
+     "exp_id": "exp_cd00dd000011",
+     "experiment_id": ""
+    },
+    "q_3f2d59ae22d04039": {
+     "action_id": "acd00dd000025_f6b88b2819b68bfc",
+     "arm": "",
+     "exp_id": "exp_cd00dd000025",
+     "experiment_id": ""
+    },
+    "q_4007e00310da44d3": {
+     "action_id": "acd00dd000005_11c2917db9000fa8",
+     "arm": "",
+     "exp_id": "exp_cd00dd000005",
+     "experiment_id": ""
+    },
+    "q_4039e6ba443d4665": {
+     "action_id": "acd00dd000036_e6619ddcce484b52",
+     "arm": "",
+     "exp_id": "exp_cd00dd000036",
+     "experiment_id": ""
+    },
+    "q_41f175fbb0ca4961": {
+     "action_id": "acd00dd000004_005991690c92b7fc",
+     "arm": "",
+     "exp_id": "exp_cd00dd000004",
+     "experiment_id": ""
+    },
+    "q_42d8c8e656664eee": {
+     "action_id": "acd00dd000029_dfa04c8faf2aa8a5",
+     "arm": "",
+     "exp_id": "exp_cd00dd000029",
+     "experiment_id": ""
+    },
+    "q_4868ca3ceaec49e0": {
+     "action_id": "acd00dd000024_a80cf9cc842df42f",
+     "arm": "",
+     "exp_id": "exp_cd00dd000024",
+     "experiment_id": ""
+    },
+    "q_48d3daf3c7ab43c4": {
+     "action_id": "acd00dd000023_c0aad8976c3a2f44",
+     "arm": "",
+     "exp_id": "exp_cd00dd000023",
+     "experiment_id": ""
+    },
+    "q_4a18d8dcf71c4797": {
+     "action_id": "acd00dd000041_169ee403742c8871",
+     "arm": "http.get({\"query\": {}, \"url\": \"http://127.0.0.1:46857/\"})",
+     "exp_id": "exp_cd00dd000041",
+     "experiment_id": "exp_a14cfddaf5db48f6"
+    },
+    "q_4bdd3fd6dffe44c4": {
+     "action_id": "acd00dd000001_f35b8dd1ed6b5282",
+     "arm": "",
+     "exp_id": "exp_cd00dd000001",
+     "experiment_id": ""
+    },
+    "q_4cb0ae2bec074dac": {
+     "action_id": "acd00dd000040_7b74034e8605cce4",
+     "arm": "http.get({\"auth\": {\"name\": \"auth\", \"scheme\": \"basic\", \"secret\": \"secret:auth\"}, \"url\": \"http://127.0.0.1:46857/measure\"})",
+     "exp_id": "exp_cd00dd000040",
+     "experiment_id": "exp_9f81b503bd86439c"
+    },
+    "q_4fbf0c275c8e4376": {
+     "action_id": "acd00dd000019_1bc0b1910f54cc10",
+     "arm": "",
+     "exp_id": "exp_cd00dd000019",
+     "experiment_id": ""
+    },
+    "q_504b07afa3d74351": {
+     "action_id": "acd00dd000015_1bc0b1910f54cc10",
+     "arm": "",
+     "exp_id": "exp_cd00dd000015",
+     "experiment_id": ""
+    },
+    "q_5076d5e853514a73": {
+     "action_id": "acd00dd000014_35e04f99fc522355",
+     "arm": "",
+     "exp_id": "exp_cd00dd000014",
+     "experiment_id": ""
+    },
+    "q_51653afa9a3f4691": {
+     "action_id": "acd00dd000033_a80cf9cc842df42f",
+     "arm": "",
+     "exp_id": "exp_cd00dd000033",
+     "experiment_id": ""
+    },
+    "q_51a11a2789304d18": {
+     "action_id": "acd00dd000037_d48ee291f8b3d8da",
+     "arm": "",
+     "exp_id": "exp_cd00dd000037",
+     "experiment_id": ""
+    },
+    "q_525250f34cac4cb1": {
+     "action_id": "acd00dd000029_dfa04c8faf2aa8a5",
+     "arm": "",
+     "exp_id": "exp_cd00dd000029",
+     "experiment_id": ""
+    },
+    "q_5276e4b33a4e47f6": {
+     "action_id": "acd00dd000019_1bc0b1910f54cc10",
+     "arm": "",
+     "exp_id": "exp_cd00dd000019",
+     "experiment_id": ""
+    },
+    "q_52c37e85f55d4f7e": {
+     "action_id": "acd00dd000019_1bc0b1910f54cc10",
+     "arm": "",
+     "exp_id": "exp_cd00dd000019",
+     "experiment_id": ""
+    },
+    "q_55840ad3b89f477e": {
+     "action_id": "acd00dd000016_a80cf9cc842df42f",
+     "arm": "",
+     "exp_id": "exp_cd00dd000016",
+     "experiment_id": ""
+    },
+    "q_571ca1dea09340c7": {
+     "action_id": "acd00dd000023_c0aad8976c3a2f44",
+     "arm": "",
+     "exp_id": "exp_cd00dd000023",
+     "experiment_id": ""
+    },
+    "q_588d311744f24ff5": {
+     "action_id": "acd00dd000027_e62a063ea2e907e8",
+     "arm": "",
+     "exp_id": "exp_cd00dd000027",
+     "experiment_id": ""
+    },
+    "q_5a11529aa7d74bbd": {
+     "action_id": "acd00dd000035_4428f98f495513e8",
+     "arm": "",
+     "exp_id": "exp_cd00dd000035",
+     "experiment_id": ""
+    },
+    "q_5a1ccd7fcbe54c6b": {
+     "action_id": "acd00dd000028_87bf6f5a1ab4bd3f",
+     "arm": "",
+     "exp_id": "exp_cd00dd000028",
+     "experiment_id": ""
+    },
+    "q_5c238a7881e24dea": {
+     "action_id": "acd00dd000031_8acff383e36a0c18",
+     "arm": "",
+     "exp_id": "exp_cd00dd000031",
+     "experiment_id": ""
+    },
+    "q_5cf66883820e4b93": {
+     "action_id": "acd00dd000009_1bc0b1910f54cc10",
+     "arm": "",
+     "exp_id": "exp_cd00dd000009",
+     "experiment_id": ""
+    },
+    "q_5f3f00134ad54a37": {
+     "action_id": "acd00dd000033_a80cf9cc842df42f",
+     "arm": "",
+     "exp_id": "exp_cd00dd000033",
+     "experiment_id": ""
+    },
+    "q_5fc4c05bed8342c5": {
+     "action_id": "acd00dd000021_82731e6379253b6b",
+     "arm": "",
+     "exp_id": "exp_cd00dd000021",
+     "experiment_id": ""
+    },
+    "q_5fcca66034a94133": {
+     "action_id": "acd00dd000012_60ca61425d3020ed",
+     "arm": "",
+     "exp_id": "exp_cd00dd000012",
+     "experiment_id": ""
+    },
+    "q_5fd282e0abd6491c": {
+     "action_id": "acd00dd000024_a80cf9cc842df42f",
+     "arm": "",
+     "exp_id": "exp_cd00dd000024",
+     "experiment_id": ""
+    },
+    "q_6161fe6eff5a4aec": {
+     "action_id": "acd00dd000035_4428f98f495513e8",
+     "arm": "",
+     "exp_id": "exp_cd00dd000035",
+     "experiment_id": ""
+    },
+    "q_61ded34cc3164472": {
+     "action_id": "acd00dd000013_1bc0b1910f54cc10",
+     "arm": "",
+     "exp_id": "exp_cd00dd000013",
+     "experiment_id": ""
+    },
+    "q_61df0a9155c44d57": {
+     "action_id": "acd00dd000020_f6b88b2819b68bfc",
+     "arm": "",
+     "exp_id": "exp_cd00dd000020",
+     "experiment_id": ""
+    },
+    "q_6444da97db114295": {
+     "action_id": "acd00dd000033_a80cf9cc842df42f",
+     "arm": "",
+     "exp_id": "exp_cd00dd000033",
+     "experiment_id": ""
+    },
+    "q_664afcaf10bb4fe3": {
+     "action_id": "acd00dd000026_f7e5949a341620d8",
+     "arm": "",
+     "exp_id": "exp_cd00dd000026",
+     "experiment_id": ""
+    },
+    "q_6667520c87f847d9": {
+     "action_id": "acd00dd000026_f7e5949a341620d8",
+     "arm": "",
+     "exp_id": "exp_cd00dd000026",
+     "experiment_id": ""
+    },
+    "q_671e6d137a714d40": {
+     "action_id": "acd00dd000003_16e9efdb5211c3bc",
+     "arm": "",
+     "exp_id": "exp_cd00dd000003",
+     "experiment_id": ""
+    },
+    "q_69ba1f8eb50e4c59": {
+     "action_id": "acd00dd000001_f35b8dd1ed6b5282",
+     "arm": "",
+     "exp_id": "exp_cd00dd000001",
+     "experiment_id": ""
+    },
+    "q_6ce20a4a562c4f66": {
+     "action_id": "acd00dd000028_87bf6f5a1ab4bd3f",
+     "arm": "",
+     "exp_id": "exp_cd00dd000028",
+     "experiment_id": ""
+    },
+    "q_6f689fe4cd5e40f9": {
+     "action_id": "acd00dd000008_1bc0b1910f54cc10",
+     "arm": "",
+     "exp_id": "exp_cd00dd000008",
+     "experiment_id": ""
+    },
+    "q_6fd6b428c5cd4a1a": {
+     "action_id": "acd00dd000031_8acff383e36a0c18",
+     "arm": "",
+     "exp_id": "exp_cd00dd000031",
+     "experiment_id": ""
+    },
+    "q_72c4f387bb164d66": {
+     "action_id": "acd00dd000017_a80cf9cc842df42f",
+     "arm": "",
+     "exp_id": "exp_cd00dd000017",
+     "experiment_id": ""
+    },
+    "q_734691ee38684b52": {
+     "action_id": "acd00dd000032_4428f98f495513e8",
+     "arm": "",
+     "exp_id": "exp_cd00dd000032",
+     "experiment_id": ""
+    },
+    "q_7443cbf70b484378": {
+     "action_id": "acd00dd000003_16e9efdb5211c3bc",
+     "arm": "",
+     "exp_id": "exp_cd00dd000003",
+     "experiment_id": ""
+    },
+    "q_76ecbde1d3d94fea": {
+     "action_id": "acd00dd000025_f6b88b2819b68bfc",
+     "arm": "",
+     "exp_id": "exp_cd00dd000025",
+     "experiment_id": ""
+    },
+    "q_780941ef770b4a76": {
+     "action_id": "acd00dd000005_11c2917db9000fa8",
+     "arm": "",
+     "exp_id": "exp_cd00dd000005",
+     "experiment_id": ""
+    },
+    "q_7847d75158a64bf4": {
+     "action_id": "acd00dd000008_1bc0b1910f54cc10",
+     "arm": "",
+     "exp_id": "exp_cd00dd000008",
+     "experiment_id": ""
+    },
+    "q_7a79700fbe014878": {
+     "action_id": "acd00dd000034_f35b8dd1ed6b5282",
+     "arm": "",
+     "exp_id": "exp_cd00dd000034",
+     "experiment_id": ""
+    },
+    "q_7c4997735fa14716": {
+     "action_id": "acd00dd000035_4428f98f495513e8",
+     "arm": "",
+     "exp_id": "exp_cd00dd000035",
+     "experiment_id": ""
+    },
+    "q_7f3e2c81224d4135": {
+     "action_id": "acd00dd000034_f35b8dd1ed6b5282",
+     "arm": "",
+     "exp_id": "exp_cd00dd000034",
+     "experiment_id": ""
+    },
+    "q_7f968fdacdaa456b": {
+     "action_id": "acd00dd000036_e6619ddcce484b52",
+     "arm": "",
+     "exp_id": "exp_cd00dd000036",
+     "experiment_id": ""
+    },
+    "q_7fb112ed1f78424f": {
+     "action_id": "acd00dd000000_70e27925c6185b3c",
+     "arm": "",
+     "exp_id": "exp_cd00dd000000",
+     "experiment_id": ""
+    },
+    "q_80d3f8ee10474cbb": {
+     "action_id": "acd00dd000025_f6b88b2819b68bfc",
+     "arm": "",
+     "exp_id": "exp_cd00dd000025",
+     "experiment_id": ""
+    },
+    "q_82be8accd4d24c85": {
+     "action_id": "acd00dd000009_1bc0b1910f54cc10",
+     "arm": "",
+     "exp_id": "exp_cd00dd000009",
+     "experiment_id": ""
+    },
+    "q_832fdfe32e734851": {
+     "action_id": "acd00dd000029_dfa04c8faf2aa8a5",
+     "arm": "",
+     "exp_id": "exp_cd00dd000029",
+     "experiment_id": ""
+    },
+    "q_87d7ead3fa784166": {
+     "action_id": "acd00dd000002_35e04f99fc522355",
+     "arm": "",
+     "exp_id": "exp_cd00dd000002",
+     "experiment_id": ""
+    },
+    "q_8899858b73144879": {
+     "action_id": "acd00dd000018_005991690c92b7fc",
+     "arm": "",
+     "exp_id": "exp_cd00dd000018",
+     "experiment_id": ""
+    },
+    "q_88d980ea23ad40fc": {
+     "action_id": "acd00dd000036_e6619ddcce484b52",
+     "arm": "",
+     "exp_id": "exp_cd00dd000036",
+     "experiment_id": ""
+    },
+    "q_89c36a9864de46d7": {
+     "action_id": "acd00dd000012_60ca61425d3020ed",
+     "arm": "",
+     "exp_id": "exp_cd00dd000012",
+     "experiment_id": ""
+    },
+    "q_8b5d634f4abd4138": {
+     "action_id": "acd00dd000024_a80cf9cc842df42f",
+     "arm": "",
+     "exp_id": "exp_cd00dd000024",
+     "experiment_id": ""
+    },
+    "q_8b8058d9d1be4133": {
+     "action_id": "acd00dd000000_70e27925c6185b3c",
+     "arm": "",
+     "exp_id": "exp_cd00dd000000",
+     "experiment_id": ""
+    },
+    "q_8cb0b4ec07a4452e": {
+     "action_id": "acd00dd000002_35e04f99fc522355",
+     "arm": "",
+     "exp_id": "exp_cd00dd000002",
+     "experiment_id": ""
+    },
+    "q_8d29023a44b2458b": {
+     "action_id": "acd00dd000004_005991690c92b7fc",
+     "arm": "",
+     "exp_id": "exp_cd00dd000004",
+     "experiment_id": ""
+    },
+    "q_8db4109edce14fc6": {
+     "action_id": "acd00dd000025_f6b88b2819b68bfc",
+     "arm": "",
+     "exp_id": "exp_cd00dd000025",
+     "experiment_id": ""
+    },
+    "q_8dcc7a531274495f": {
+     "action_id": "acd00dd000024_a80cf9cc842df42f",
+     "arm": "",
+     "exp_id": "exp_cd00dd000024",
+     "experiment_id": ""
+    },
+    "q_8f12fab96ad84242": {
+     "action_id": "acd00dd000040_7b74034e8605cce4",
+     "arm": "http.get({\"auth\": {\"name\": \"auth\", \"scheme\": \"basic\", \"secret\": \"secret:auth\"}, \"url\": \"http://127.0.0.1:46857/measure\"})",
+     "exp_id": "exp_cd00dd000040",
+     "experiment_id": "exp_9f81b503bd86439c"
+    },
+    "q_9256e8cd6b4842eb": {
+     "action_id": "acd00dd000040_7b74034e8605cce4",
+     "arm": "http.get({\"auth\": {\"name\": \"auth\", \"scheme\": \"basic\", \"secret\": \"secret:auth\"}, \"url\": \"http://127.0.0.1:46857/measure\"})",
+     "exp_id": "exp_cd00dd000040",
+     "experiment_id": "exp_9f81b503bd86439c"
+    },
+    "q_97e8ba454c644727": {
+     "action_id": "acd00dd000008_1bc0b1910f54cc10",
+     "arm": "",
+     "exp_id": "exp_cd00dd000008",
+     "experiment_id": ""
+    },
+    "q_99871229fbed4cea": {
+     "action_id": "acd00dd000010_1bc0b1910f54cc10",
+     "arm": "",
+     "exp_id": "exp_cd00dd000010",
+     "experiment_id": ""
+    },
+    "q_9acd9720f8e048ce": {
+     "action_id": "acd00dd000006_1526beb92603893e",
+     "arm": "",
+     "exp_id": "exp_cd00dd000006",
+     "experiment_id": ""
+    },
+    "q_9b7ebeac14ca4adc": {
+     "action_id": "acd00dd000027_e62a063ea2e907e8",
+     "arm": "",
+     "exp_id": "exp_cd00dd000027",
+     "experiment_id": ""
+    },
+    "q_9e278f6c4ca14cea": {
+     "action_id": "acd00dd000017_a80cf9cc842df42f",
+     "arm": "",
+     "exp_id": "exp_cd00dd000017",
+     "experiment_id": ""
+    },
+    "q_9e4ee54706584b87": {
+     "action_id": "acd00dd000014_35e04f99fc522355",
+     "arm": "",
+     "exp_id": "exp_cd00dd000014",
+     "experiment_id": ""
+    },
+    "q_9ec9b84d3c694b23": {
+     "action_id": "acd00dd000001_f35b8dd1ed6b5282",
+     "arm": "",
+     "exp_id": "exp_cd00dd000001",
+     "experiment_id": ""
+    },
+    "q_9ff25833863e47ee": {
+     "action_id": "acd00dd000041_169ee403742c8871",
+     "arm": "http.get({\"query\": {}, \"url\": \"http://127.0.0.1:46857/\"})",
+     "exp_id": "exp_cd00dd000041",
+     "experiment_id": "exp_a14cfddaf5db48f6"
+    },
+    "q_a06f6e8b70e34df6": {
+     "action_id": "acd00dd000039_8e9408ee00173ce4",
+     "arm": "",
+     "exp_id": "exp_cd00dd000039",
+     "experiment_id": ""
+    },
+    "q_a39e77d3c7c84bce": {
+     "action_id": "acd00dd000013_1bc0b1910f54cc10",
+     "arm": "",
+     "exp_id": "exp_cd00dd000013",
+     "experiment_id": ""
+    },
+    "q_a423f01e6c744703": {
+     "action_id": "acd00dd000022_12a9a951f6ac7d87",
+     "arm": "",
+     "exp_id": "exp_cd00dd000022",
+     "experiment_id": ""
+    },
+    "q_a42d14467bc84595": {
+     "action_id": "acd00dd000027_e62a063ea2e907e8",
+     "arm": "",
+     "exp_id": "exp_cd00dd000027",
+     "experiment_id": ""
+    },
+    "q_a578359847484826": {
+     "action_id": "acd00dd000005_11c2917db9000fa8",
+     "arm": "",
+     "exp_id": "exp_cd00dd000005",
+     "experiment_id": ""
+    },
+    "q_a5946a683a5c4760": {
+     "action_id": "acd00dd000014_35e04f99fc522355",
+     "arm": "",
+     "exp_id": "exp_cd00dd000014",
+     "experiment_id": ""
+    },
+    "q_a7722491c1dc46d1": {
+     "action_id": "acd00dd000036_e6619ddcce484b52",
+     "arm": "",
+     "exp_id": "exp_cd00dd000036",
+     "experiment_id": ""
+    },
+    "q_aac8569234414ab4": {
+     "action_id": "acd00dd000006_1526beb92603893e",
+     "arm": "",
+     "exp_id": "exp_cd00dd000006",
+     "experiment_id": ""
+    },
+    "q_aacf47f763b44549": {
+     "action_id": "acd00dd000007_5938679050828e87",
+     "arm": "",
+     "exp_id": "exp_cd00dd000007",
+     "experiment_id": ""
+    },
+    "q_abc9229cc4d44696": {
+     "action_id": "acd00dd000018_005991690c92b7fc",
+     "arm": "",
+     "exp_id": "exp_cd00dd000018",
+     "experiment_id": ""
+    },
+    "q_adede3f825944f3f": {
+     "action_id": "acd00dd000034_f35b8dd1ed6b5282",
+     "arm": "",
+     "exp_id": "exp_cd00dd000034",
+     "experiment_id": ""
+    },
+    "q_ae4356a783714b11": {
+     "action_id": "acd00dd000012_60ca61425d3020ed",
+     "arm": "",
+     "exp_id": "exp_cd00dd000012",
+     "experiment_id": ""
+    },
+    "q_aec69182694249a4": {
+     "action_id": "acd00dd000038_c84734e864edd205",
+     "arm": "",
+     "exp_id": "exp_cd00dd000038",
+     "experiment_id": ""
+    },
+    "q_b3c4da31a62840ef": {
+     "action_id": "acd00dd000001_f35b8dd1ed6b5282",
+     "arm": "",
+     "exp_id": "exp_cd00dd000001",
+     "experiment_id": ""
+    },
+    "q_b45da8ccd4424b49": {
+     "action_id": "acd00dd000035_4428f98f495513e8",
+     "arm": "",
+     "exp_id": "exp_cd00dd000035",
+     "experiment_id": ""
+    },
+    "q_b5eb23cf5709473b": {
+     "action_id": "acd00dd000005_11c2917db9000fa8",
+     "arm": "",
+     "exp_id": "exp_cd00dd000005",
+     "experiment_id": ""
+    },
+    "q_b64e94585a9e4154": {
+     "action_id": "acd00dd000041_169ee403742c8871",
+     "arm": "http.get({\"query\": {}, \"url\": \"http://127.0.0.1:46857/\"})",
+     "exp_id": "exp_cd00dd000041",
+     "experiment_id": "exp_a14cfddaf5db48f6"
+    },
+    "q_b6a6bf920e2d4486": {
+     "action_id": "acd00dd000027_e62a063ea2e907e8",
+     "arm": "",
+     "exp_id": "exp_cd00dd000027",
+     "experiment_id": ""
+    },
+    "q_b7dce9a982dd407f": {
+     "action_id": "acd00dd000008_1bc0b1910f54cc10",
+     "arm": "",
+     "exp_id": "exp_cd00dd000008",
+     "experiment_id": ""
+    },
+    "q_bade647ba0874a2c": {
+     "action_id": "acd00dd000007_5938679050828e87",
+     "arm": "",
+     "exp_id": "exp_cd00dd000007",
+     "experiment_id": ""
+    },
+    "q_bc31e3a9841b439f": {
+     "action_id": "acd00dd000010_1bc0b1910f54cc10",
+     "arm": "",
+     "exp_id": "exp_cd00dd000010",
+     "experiment_id": ""
+    },
+    "q_bc3977eccf3d42d6": {
+     "action_id": "acd00dd000011_86be66b647975da3",
+     "arm": "",
+     "exp_id": "exp_cd00dd000011",
+     "experiment_id": ""
+    },
+    "q_bdb1fad202a446f2": {
+     "action_id": "acd00dd000000_70e27925c6185b3c",
+     "arm": "",
+     "exp_id": "exp_cd00dd000000",
+     "experiment_id": ""
+    },
+    "q_c09a837732994a60": {
+     "action_id": "acd00dd000004_005991690c92b7fc",
+     "arm": "",
+     "exp_id": "exp_cd00dd000004",
+     "experiment_id": ""
+    },
+    "q_c0afef100513429b": {
+     "action_id": "acd00dd000031_8acff383e36a0c18",
+     "arm": "",
+     "exp_id": "exp_cd00dd000031",
+     "experiment_id": ""
+    },
+    "q_c0e261894c0e4cb1": {
+     "action_id": "acd00dd000018_005991690c92b7fc",
+     "arm": "",
+     "exp_id": "exp_cd00dd000018",
+     "experiment_id": ""
+    },
+    "q_c1753b20138b45e4": {
+     "action_id": "acd00dd000015_1bc0b1910f54cc10",
+     "arm": "",
+     "exp_id": "exp_cd00dd000015",
+     "experiment_id": ""
+    },
+    "q_c25c60ddb3194d79": {
+     "action_id": "acd00dd000031_8acff383e36a0c18",
+     "arm": "",
+     "exp_id": "exp_cd00dd000031",
+     "experiment_id": ""
+    },
+    "q_c5ce6605bd324fab": {
+     "action_id": "acd00dd000033_a80cf9cc842df42f",
+     "arm": "",
+     "exp_id": "exp_cd00dd000033",
+     "experiment_id": ""
+    },
+    "q_c60ad89e87664db0": {
+     "action_id": "acd00dd000017_a80cf9cc842df42f",
+     "arm": "",
+     "exp_id": "exp_cd00dd000017",
+     "experiment_id": ""
+    },
+    "q_c82095640dba4188": {
+     "action_id": "acd00dd000030_bdebbcd9a1b44659",
+     "arm": "",
+     "exp_id": "exp_cd00dd000030",
+     "experiment_id": ""
+    },
+    "q_c9360f0a534e4167": {
+     "action_id": "acd00dd000015_1bc0b1910f54cc10",
+     "arm": "",
+     "exp_id": "exp_cd00dd000015",
+     "experiment_id": ""
+    },
+    "q_c950c869b180438a": {
+     "action_id": "acd00dd000000_70e27925c6185b3c",
+     "arm": "",
+     "exp_id": "exp_cd00dd000000",
+     "experiment_id": ""
+    },
+    "q_c9ddc33b4e2b4702": {
+     "action_id": "acd00dd000035_4428f98f495513e8",
+     "arm": "",
+     "exp_id": "exp_cd00dd000035",
+     "experiment_id": ""
+    },
+    "q_ca2490f8252c4115": {
+     "action_id": "acd00dd000003_16e9efdb5211c3bc",
+     "arm": "",
+     "exp_id": "exp_cd00dd000003",
+     "experiment_id": ""
+    },
+    "q_cae320115bea422b": {
+     "action_id": "acd00dd000015_1bc0b1910f54cc10",
+     "arm": "",
+     "exp_id": "exp_cd00dd000015",
+     "experiment_id": ""
+    },
+    "q_cb797bb5b69e4415": {
+     "action_id": "acd00dd000029_dfa04c8faf2aa8a5",
+     "arm": "",
+     "exp_id": "exp_cd00dd000029",
+     "experiment_id": ""
+    },
+    "q_cf708dd664744e59": {
+     "action_id": "acd00dd000037_d48ee291f8b3d8da",
+     "arm": "",
+     "exp_id": "exp_cd00dd000037",
+     "experiment_id": ""
+    },
+    "q_d0bf13f858b24da5": {
+     "action_id": "acd00dd000001_f35b8dd1ed6b5282",
+     "arm": "",
+     "exp_id": "exp_cd00dd000001",
+     "experiment_id": ""
+    },
+    "q_d206645b8d1c4f2b": {
+     "action_id": "acd00dd000019_1bc0b1910f54cc10",
+     "arm": "",
+     "exp_id": "exp_cd00dd000019",
+     "experiment_id": ""
+    },
+    "q_d377105a62114a94": {
+     "action_id": "acd00dd000041_169ee403742c8871",
+     "arm": "http.get({\"query\": {}, \"url\": \"http://127.0.0.1:46857/\"})",
+     "exp_id": "exp_cd00dd000041",
+     "experiment_id": "exp_a14cfddaf5db48f6"
+    },
+    "q_d3cb6674ff424fd3": {
+     "action_id": "acd00dd000032_4428f98f495513e8",
+     "arm": "",
+     "exp_id": "exp_cd00dd000032",
+     "experiment_id": ""
+    },
+    "q_d51b1e5eb86846aa": {
+     "action_id": "acd00dd000037_d48ee291f8b3d8da",
+     "arm": "",
+     "exp_id": "exp_cd00dd000037",
+     "experiment_id": ""
+    },
+    "q_d613915999704c7f": {
+     "action_id": "acd00dd000006_1526beb92603893e",
+     "arm": "",
+     "exp_id": "exp_cd00dd000006",
+     "experiment_id": ""
+    },
+    "q_d666f41687bb4469": {
+     "action_id": "acd00dd000040_7b74034e8605cce4",
+     "arm": "http.get({\"auth\": {\"name\": \"auth\", \"scheme\": \"basic\", \"secret\": \"secret:auth\"}, \"url\": \"http://127.0.0.1:46857/measure\"})",
+     "exp_id": "exp_cd00dd000040",
+     "experiment_id": "exp_9f81b503bd86439c"
+    },
+    "q_d7b0093854aa438d": {
+     "action_id": "acd00dd000036_e6619ddcce484b52",
+     "arm": "",
+     "exp_id": "exp_cd00dd000036",
+     "experiment_id": ""
+    },
+    "q_d8b1f117589b46e8": {
+     "action_id": "acd00dd000012_60ca61425d3020ed",
+     "arm": "",
+     "exp_id": "exp_cd00dd000012",
+     "experiment_id": ""
+    },
+    "q_dabc22ac893b4400": {
+     "action_id": "acd00dd000018_005991690c92b7fc",
+     "arm": "",
+     "exp_id": "exp_cd00dd000018",
+     "experiment_id": ""
+    },
+    "q_dc9786171fcc43fe": {
+     "action_id": "acd00dd000032_4428f98f495513e8",
+     "arm": "",
+     "exp_id": "exp_cd00dd000032",
+     "experiment_id": ""
+    },
+    "q_de8a7749f60d4af1": {
+     "action_id": "acd00dd000007_5938679050828e87",
+     "arm": "",
+     "exp_id": "exp_cd00dd000007",
+     "experiment_id": ""
+    },
+    "q_defca30623d94b58": {
+     "action_id": "acd00dd000026_f7e5949a341620d8",
+     "arm": "",
+     "exp_id": "exp_cd00dd000026",
+     "experiment_id": ""
+    },
+    "q_df65f78f9463441b": {
+     "action_id": "acd00dd000020_f6b88b2819b68bfc",
+     "arm": "",
+     "exp_id": "exp_cd00dd000020",
+     "experiment_id": ""
+    },
+    "q_e06e0618553445d1": {
+     "action_id": "acd00dd000037_d48ee291f8b3d8da",
+     "arm": "",
+     "exp_id": "exp_cd00dd000037",
+     "experiment_id": ""
+    },
+    "q_e0c0299133774c6c": {
+     "action_id": "acd00dd000010_1bc0b1910f54cc10",
+     "arm": "",
+     "exp_id": "exp_cd00dd000010",
+     "experiment_id": ""
+    },
+    "q_e34f8f7b4b124f47": {
+     "action_id": "acd00dd000034_f35b8dd1ed6b5282",
+     "arm": "",
+     "exp_id": "exp_cd00dd000034",
+     "experiment_id": ""
+    },
+    "q_e3c8bfe1125e49d8": {
+     "action_id": "acd00dd000007_5938679050828e87",
+     "arm": "",
+     "exp_id": "exp_cd00dd000007",
+     "experiment_id": ""
+    },
+    "q_e3e187b95717407b": {
+     "action_id": "acd00dd000002_35e04f99fc522355",
+     "arm": "",
+     "exp_id": "exp_cd00dd000002",
+     "experiment_id": ""
+    },
+    "q_e4728a6e5a314fc7": {
+     "action_id": "acd00dd000014_35e04f99fc522355",
+     "arm": "",
+     "exp_id": "exp_cd00dd000014",
+     "experiment_id": ""
+    },
+    "q_e563063a79ed4f42": {
+     "action_id": "acd00dd000009_1bc0b1910f54cc10",
+     "arm": "",
+     "exp_id": "exp_cd00dd000009",
+     "experiment_id": ""
+    },
+    "q_e8715cbde46a40b3": {
+     "action_id": "acd00dd000022_12a9a951f6ac7d87",
+     "arm": "",
+     "exp_id": "exp_cd00dd000022",
+     "experiment_id": ""
+    },
+    "q_e8de1933d5224229": {
+     "action_id": "acd00dd000007_5938679050828e87",
+     "arm": "",
+     "exp_id": "exp_cd00dd000007",
+     "experiment_id": ""
+    },
+    "q_e901bcd23257451f": {
+     "action_id": "acd00dd000005_11c2917db9000fa8",
+     "arm": "",
+     "exp_id": "exp_cd00dd000005",
+     "experiment_id": ""
+    },
+    "q_e98c579171e94548": {
+     "action_id": "acd00dd000022_12a9a951f6ac7d87",
+     "arm": "",
+     "exp_id": "exp_cd00dd000022",
+     "experiment_id": ""
+    },
+    "q_eb2d108458af4376": {
+     "action_id": "acd00dd000038_c84734e864edd205",
+     "arm": "",
+     "exp_id": "exp_cd00dd000038",
+     "experiment_id": ""
+    },
+    "q_ec9d669000544da1": {
+     "action_id": "acd00dd000000_70e27925c6185b3c",
+     "arm": "",
+     "exp_id": "exp_cd00dd000000",
+     "experiment_id": ""
+    },
+    "q_ecf1bc0e7fa84084": {
+     "action_id": "acd00dd000009_1bc0b1910f54cc10",
+     "arm": "",
+     "exp_id": "exp_cd00dd000009",
+     "experiment_id": ""
+    },
+    "q_ee547d912a1e4920": {
+     "action_id": "acd00dd000028_87bf6f5a1ab4bd3f",
+     "arm": "",
+     "exp_id": "exp_cd00dd000028",
+     "experiment_id": ""
+    },
+    "q_f024386f1b6a44fa": {
+     "action_id": "acd00dd000020_f6b88b2819b68bfc",
+     "arm": "",
+     "exp_id": "exp_cd00dd000020",
+     "experiment_id": ""
+    },
+    "q_f0b0069186384b01": {
+     "action_id": "acd00dd000023_c0aad8976c3a2f44",
+     "arm": "",
+     "exp_id": "exp_cd00dd000023",
+     "experiment_id": ""
+    },
+    "q_f1921304a83e48d7": {
+     "action_id": "acd00dd000003_16e9efdb5211c3bc",
+     "arm": "",
+     "exp_id": "exp_cd00dd000003",
+     "experiment_id": ""
+    },
+    "q_f225c67125b44560": {
+     "action_id": "acd00dd000038_c84734e864edd205",
+     "arm": "",
+     "exp_id": "exp_cd00dd000038",
+     "experiment_id": ""
+    },
+    "q_f2dbb1d4ee7e4b70": {
+     "action_id": "acd00dd000031_8acff383e36a0c18",
+     "arm": "",
+     "exp_id": "exp_cd00dd000031",
+     "experiment_id": ""
+    },
+    "q_f4013ac6684840b1": {
+     "action_id": "acd00dd000030_bdebbcd9a1b44659",
+     "arm": "",
+     "exp_id": "exp_cd00dd000030",
+     "experiment_id": ""
+    },
+    "q_f4c210b3e9074234": {
+     "action_id": "acd00dd000030_bdebbcd9a1b44659",
+     "arm": "",
+     "exp_id": "exp_cd00dd000030",
+     "experiment_id": ""
+    },
+    "q_f4d02aa110184b0d": {
+     "action_id": "acd00dd000016_a80cf9cc842df42f",
+     "arm": "",
+     "exp_id": "exp_cd00dd000016",
+     "experiment_id": ""
+    },
+    "q_f77fb1722ea54ed3": {
+     "action_id": "acd00dd000032_4428f98f495513e8",
+     "arm": "",
+     "exp_id": "exp_cd00dd000032",
+     "experiment_id": ""
+    },
+    "q_f7c449849c8449eb": {
+     "action_id": "acd00dd000026_f7e5949a341620d8",
+     "arm": "",
+     "exp_id": "exp_cd00dd000026",
+     "experiment_id": ""
+    },
+    "q_f8682ee764ec402a": {
+     "action_id": "acd00dd000028_87bf6f5a1ab4bd3f",
+     "arm": "",
+     "exp_id": "exp_cd00dd000028",
+     "experiment_id": ""
+    },
+    "q_fa8eb86f1f174b11": {
+     "action_id": "acd00dd000041_169ee403742c8871",
+     "arm": "http.get({\"query\": {}, \"url\": \"http://127.0.0.1:46857/\"})",
+     "exp_id": "exp_cd00dd000041",
+     "experiment_id": "exp_a14cfddaf5db48f6"
+    },
+    "q_fa96f2aaa1884333": {
+     "action_id": "acd00dd000033_a80cf9cc842df42f",
+     "arm": "",
+     "exp_id": "exp_cd00dd000033",
+     "experiment_id": ""
+    },
+    "q_fcd67b4a5ce84d8a": {
+     "action_id": "acd00dd000016_a80cf9cc842df42f",
+     "arm": "",
+     "exp_id": "exp_cd00dd000016",
+     "experiment_id": ""
+    },
+    "q_fcf1b6b83ad44d0b": {
+     "action_id": "acd00dd000027_e62a063ea2e907e8",
+     "arm": "",
+     "exp_id": "exp_cd00dd000027",
+     "experiment_id": ""
+    },
+    "q_fd2c4a62d9a14bc5": {
+     "action_id": "acd00dd000021_82731e6379253b6b",
+     "arm": "",
+     "exp_id": "exp_cd00dd000021",
+     "experiment_id": ""
+    },
+    "q_fd7639b3f29247bc": {
+     "action_id": "acd00dd000028_87bf6f5a1ab4bd3f",
+     "arm": "",
+     "exp_id": "exp_cd00dd000028",
+     "experiment_id": ""
+    },
+    "q_ff7b9104c68a4c58": {
+     "action_id": "acd00dd000040_7b74034e8605cce4",
+     "arm": "http.get({\"auth\": {\"name\": \"auth\", \"scheme\": \"basic\", \"secret\": \"secret:auth\"}, \"url\": \"http://127.0.0.1:46857/measure\"})",
+     "exp_id": "exp_cd00dd000040",
+     "experiment_id": "exp_9f81b503bd86439c"
+    },
+    "q_ffa06206917b4a96": {
+     "action_id": "acd00dd000002_35e04f99fc522355",
+     "arm": "",
+     "exp_id": "exp_cd00dd000002",
+     "experiment_id": ""
+    }
+   },
+   "recent_obs": [
+    {
+     "kind": "result",
+     "obs_id": "result:acd00dd000037_d48ee291f8b3d8da",
+     "quantities": [],
+     "text": "wait -> ok",
+     "ts": 1795849496.5450327,
+     "vocab": {}
+    },
+    {
+     "kind": "tool_result",
+     "obs_id": "obs_d3e22867eccf49d7",
+     "quantities": [],
+     "text": "waited 30 seconds",
+     "ts": 1795849496.5450327,
+     "vocab": {}
+    },
+    {
+     "kind": "metric",
+     "obs_id": "obs_ee11d8c4e68f44b9",
+     "quantities": [
+      [
+       "env.actions",
+       33.0
+      ],
+      [
+       "env.external_actions",
+       2.0
+      ],
+      [
+       "env.primitive_ops",
+       33.0
+      ],
+      [
+       "env.pending_outcomes",
+       0.0
+      ],
+      [
+       "exec.modality.api.p_success",
+       0.7
+      ],
+      [
+       "exec.modality.api.p_sd",
+       0.15275252316519466
+      ],
+      [
+       "exec.modality.api.latency_s",
+       0.5109842121601105
+      ],
+      [
+       "exec.modality.api.compute_s",
+       0.0
+      ],
+      [
+       "exec.modality.api.primitive_ops",
+       1.0
+      ],
+      [
+       "exec.modality.api.recovery_s",
+       1.0057624578475952
+      ],
+      [
+       "exec.modality.api.expected_cost",
+       1.2324470707348416
+      ],
+      [
+       "exec.modality.api.n",
+       6.0
+      ]
+     ],
+     "text": "env.actions=33; env.external_actions=2; env.primitive_ops=33; env.pending_outcomes=0; exec.modality.api.p_success=0.7; exec.modality.api.p_sd=0.152753; exec.modality.api.latency_s=0.510984 s; exec.modality.api.compute_s=0 s; exec.modality.api.primitive_ops=1; exec.modality.api.recovery_s=1.00576 s; exec.modality.api.expected_cost=1.23245 s; exec.modality.api.n=6; exec.modality.code.p_success=0.961538; exec.modality.code.p_sd=0.0513964; exec.modality.code.latency_s=0.468168 s; exec.modality.code.compute_s=0.0769231 s; exec.modality.code.primitive_ops=1; exec.modality.code.recovery_s=3 s; exec.m",
+     "ts": 1795849496.5598545,
+     "vocab": {}
+    },
+    {
+     "kind": "result",
+     "obs_id": "result:acd00dd000038_c84734e864edd205",
+     "quantities": [],
+     "text": "http.get -> failed (missing_permission): PermissionError: secret 'secret:auth' is not available to this executor",
+     "ts": 1795849526.6401913,
+     "vocab": {}
+    },
+    {
+     "kind": "error",
+     "obs_id": "obs_6968fbbf9d9546f2",
+     "quantities": [
+      [
+       "exec.failure.retries",
+       0.0
+      ],
+      [
+       "exec.failure.elapsed_s",
+       0.012589693069458008
+      ]
+     ],
+     "text": "execution failure [missing_permission; permission] in http.get (api): PermissionError: secret 'secret:auth' is not available to this executor",
+     "ts": 1795849526.6401463,
+     "vocab": {}
+    },
+    {
+     "kind": "metric",
+     "obs_id": "obs_121cc8cab7b54a15",
+     "quantities": [
+      [
+       "env.actions",
+       34.0
+      ],
+      [
+       "env.external_actions",
+       2.0
+      ],
+      [
+       "env.primitive_ops",
+       34.0
+      ],
+      [
+       "env.pending_outcomes",
+       0.0
+      ],
+      [
+       "exec.modality.api.p_success",
+       0.7
+      ],
+      [
+       "exec.modality.api.p_sd",
+       0.15275252316519466
+      ],
+      [
+       "exec.modality.api.latency_s",
+       0.5109842121601105
+      ],
+      [
+       "exec.modality.api.compute_s",
+       0.0
+      ],
+      [
+       "exec.modality.api.primitive_ops",
+       1.0
+      ],
+      [
+       "exec.modality.api.recovery_s",
+       1.0057624578475952
+      ],
+      [
+       "exec.modality.api.expected_cost",
+       1.2324470707348416
+      ],
+      [
+       "exec.modality.api.n",
+       6.0
+      ]
+     ],
+     "text": "env.actions=34; env.external_actions=2; env.primitive_ops=34; env.pending_outcomes=0; exec.modality.api.p_success=0.7; exec.modality.api.p_sd=0.152753; exec.modality.api.latency_s=0.510984 s; exec.modality.api.compute_s=0 s; exec.modality.api.primitive_ops=1; exec.modality.api.recovery_s=1.00576 s; exec.modality.api.expected_cost=1.23245 s; exec.modality.api.n=6; exec.modality.code.p_success=0.961538; exec.modality.code.p_sd=0.0513964; exec.modality.code.latency_s=0.468168 s; exec.modality.code.compute_s=0.0769231 s; exec.modality.code.primitive_ops=1; exec.modality.code.recovery_s=3 s; exec.m",
+     "ts": 1795849535.2378645,
+     "vocab": {}
+    },
+    {
+     "kind": "result",
+     "obs_id": "result:acd00dd000039_8e9408ee00173ce4",
+     "quantities": [],
+     "text": "sandbox.write_file -> ok",
+     "ts": 1795849549.6878376,
+     "vocab": {}
+    },
+    {
+     "kind": "tool_result",
+     "obs_id": "obs_347ae4176ee84307",
+     "quantities": [
+      [
+       "sandbox.file_bytes",
+       89.0
+      ]
+     ],
+     "text": "wrote 89 bytes to model.py",
+     "ts": 1795849549.6878097,
+     "vocab": {}
+    },
+    {
+     "kind": "metric",
+     "obs_id": "obs_30bcede32210490b",
+     "quantities": [
+      [
+       "env.actions",
+       35.0
+      ],
+      [
+       "env.external_actions",
+       2.0
+      ],
+      [
+       "env.primitive_ops",
+       35.0
+      ],
+      [
+       "env.pending_outcomes",
+       0.0
+      ],
+      [
+       "exec.modality.api.p_success",
+       0.7
+      ],
+      [
+       "exec.modality.api.p_sd",
+       0.15275252316519466
+      ],
+      [
+       "exec.modality.api.latency_s",
+       0.5109842121601105
+      ],
+      [
+       "exec.modality.api.compute_s",
+       0.0
+      ],
+      [
+       "exec.modality.api.primitive_ops",
+       1.0
+      ],
+      [
+       "exec.modality.api.recovery_s",
+       1.0057624578475952
+      ],
+      [
+       "exec.modality.api.expected_cost",
+       1.2324470707348416
+      ],
+      [
+       "exec.modality.api.n",
+       6.0
+      ]
+     ],
+     "text": "env.actions=35; env.external_actions=2; env.primitive_ops=35; env.pending_outcomes=0; exec.modality.api.p_success=0.7; exec.modality.api.p_sd=0.152753; exec.modality.api.latency_s=0.510984 s; exec.modality.api.compute_s=0 s; exec.modality.api.primitive_ops=1; exec.modality.api.recovery_s=1.00576 s; exec.modality.api.expected_cost=1.23245 s; exec.modality.api.n=6; exec.modality.code.p_success=0.964286; exec.modality.code.p_sd=0.0479157; exec.modality.code.latency_s=0.435252 s; exec.modality.code.compute_s=0.0714286 s; exec.modality.code.primitive_ops=1; exec.modality.code.recovery_s=3 s; exec.m",
+     "ts": 1795849555.1064978,
+     "vocab": {}
+    },
+    {
+     "kind": "result",
+     "obs_id": "result:acd00dd000040_7b74034e8605cce4",
+     "quantities": [],
+     "text": "http.get -> failed (missing_permission): PermissionError: secret 'secret:auth' is not available to this executor",
+     "ts": 1795849570.051301,
+     "vocab": {}
+    },
+    {
+     "kind": "error",
+     "obs_id": "obs_ac8c95f8c2854f3e",
+     "quantities": [
+      [
+       "exec.failure.retries",
+       0.0
+      ],
+      [
+       "exec.failure.elapsed_s",
+       0.013073921203613281
+      ]
+     ],
+     "text": "execution failure [missing_permission; permission] in http.get (api): PermissionError: secret 'secret:auth' is not available to this executor",
+     "ts": 1795849570.0512497,
+     "vocab": {}
+    },
+    {
+     "kind": "metric",
+     "obs_id": "obs_79f7ee179b46485f",
+     "quantities": [
+      [
+       "env.actions",
+       36.0
+      ],
+      [
+       "env.external_actions",
+       2.0
+      ],
+      [
+       "env.primitive_ops",
+       36.0
+      ],
+      [
+       "env.pending_outcomes",
+       0.0
+      ],
+      [
+       "exec.modality.api.p_success",
+       0.7
+      ],
+      [
+       "exec.modality.api.p_sd",
+       0.15275252316519466
+      ],
+      [
+       "exec.modality.api.latency_s",
+       0.5109842121601105
+      ],
+      [
+       "exec.modality.api.compute_s",
+       0.0
+      ],
+      [
+       "exec.modality.api.primitive_ops",
+       1.0
+      ],
+      [
+       "exec.modality.api.recovery_s",
+       1.0057624578475952
+      ],
+      [
+       "exec.modality.api.expected_cost",
+       1.2324470707348416
+      ],
+      [
+       "exec.modality.api.n",
+       6.0
+      ]
+     ],
+     "text": "env.actions=36; env.external_actions=2; env.primitive_ops=36; env.pending_outcomes=0; exec.modality.api.p_success=0.7; exec.modality.api.p_sd=0.152753; exec.modality.api.latency_s=0.510984 s; exec.modality.api.compute_s=0 s; exec.modality.api.primitive_ops=1; exec.modality.api.recovery_s=1.00576 s; exec.modality.api.expected_cost=1.23245 s; exec.modality.api.n=6; exec.modality.code.p_success=0.964286; exec.modality.code.p_sd=0.0479157; exec.modality.code.latency_s=0.435252 s; exec.modality.code.compute_s=0.0714286 s; exec.modality.code.primitive_ops=1; exec.modality.code.recovery_s=3 s; exec.m",
+     "ts": 1795849607.7080977,
+     "vocab": {}
+    },
+    {
+     "kind": "result",
+     "obs_id": "result:acd00dd000041_169ee403742c8871",
+     "quantities": [],
+     "text": "http.get -> failed (wrong_site_assumption): HTTP 404 from GET /: {\"error\": \"unknown path; use /measure?x=&y=\"}",
+     "ts": 1795849624.6057591,
+     "vocab": {}
+    },
+    {
+     "kind": "tool_result",
+     "obs_id": "obs_9fa79bbdd23c4066",
+     "quantities": [
+      [
+       "http.status",
+       404.0
+      ],
+      [
+       "http.elapsed_s",
+       0.010615325067192316
+      ],
+      [
+       "http.response_bytes",
+       45.0
+      ]
+     ],
+     "text": "{\"error\": \"unknown path; use /measure?x=&y=\"}",
+     "ts": 1795849624.605598,
+     "vocab": {
+      "url": [
+       "http://127.0.0.1:46857/"
+      ]
+     }
+    },
+    {
+     "kind": "error",
+     "obs_id": "obs_b5f27a3fcad24ab9",
+     "quantities": [
+      [
+       "exec.failure.retries",
+       0.0
+      ],
+      [
+       "exec.failure.elapsed_s",
+       0.010855913162231445
+      ],
+      [
+       "exec.failure.http_status",
+       404.0
+      ]
+     ],
+     "text": "execution failure [wrong_site_assumption; informational] in http.get (api): HTTP 404 from GET /: {\"error\": \"unknown path; use /measure?x=&y=\"}",
+     "ts": 1795849624.6057003,
+     "vocab": {}
+    },
+    {
+     "kind": "metric",
+     "obs_id": "obs_4f8e97e2b6534016",
+     "quantities": [
+      [
+       "env.actions",
+       37.0
+      ],
+      [
+       "env.external_actions",
+       2.0
+      ],
+      [
+       "env.primitive_ops",
+       37.0
+      ],
+      [
+       "env.pending_outcomes",
+       0.0
+      ],
+      [
+       "exec.modality.api.p_success",
+       0.6222222222222222
+      ],
+      [
+       "exec.modality.api.p_sd",
+       0.15331722942809192
+      ],
+      [
+       "exec.modality.api.latency_s",
+       0.4554228252834744
+      ],
+      [
+       "exec.modality.api.compute_s",
+       0.0
+      ],
+      [
+       "exec.modality.api.primitive_ops",
+       1.0
+      ],
+      [
+       "exec.modality.api.recovery_s",
+       0.8067963123321533
+      ],
+      [
+       "exec.modality.api.expected_cost",
+       1.3021273016929626
+      ],
+      [
+       "exec.modality.api.n",
+       7.0
+      ]
+     ],
+     "text": "env.actions=37; env.external_actions=2; env.primitive_ops=37; env.pending_outcomes=0; exec.modality.api.p_success=0.622222; exec.modality.api.p_sd=0.153317; exec.modality.api.latency_s=0.455423 s; exec.modality.api.compute_s=0 s; exec.modality.api.primitive_ops=1; exec.modality.api.recovery_s=0.806796 s; exec.modality.api.expected_cost=1.30213 s; exec.modality.api.n=7; exec.modality.code.p_success=0.964286; exec.modality.code.p_sd=0.0479157; exec.modality.code.latency_s=0.435252 s; exec.modality.code.compute_s=0.0714286 s; exec.modality.code.primitive_ops=1; exec.modality.code.recovery_s=3 s; ",
+     "ts": 1795849631.6410236,
+     "vocab": {}
+    }
+   ],
+   "retention_ref": {
+    "openended/sw/rle@obj_SW_rle_0_s2": {
+     "probs": [
+      [
+       0.06844034790992737,
+       0.059263743460178375,
+       0.2718183994293213,
+       0.06814420968294144,
+       0.11499417573213577,
+       0.05059032142162323,
+       0.059263743460178375,
+       0.11065394431352615,
+       0.06002655252814293,
+       0.13680459558963776
+      ],
+      [
+       0.058740243315696716,
+       0.0522637777030468,
+       0.24125239253044128,
+       0.045203618705272675,
+       0.04811239615082741,
+       0.09231005609035492,
+       0.0407651849091053,
+       0.1068650484085083,
+       0.2062496393918991,
+       0.10823777318000793
+      ],
+      [
+       0.06627734005451202,
+       0.09569346904754639,
+       0.05841509997844696,
+       0.05257760360836983,
+       0.05409470945596695,
+       0.1766756772994995,
+       0.151683047413826,
+       0.11913196742534637,
+       0.10395803302526474,
+       0.12149304896593094
+      ],
+      [
+       0.07083688676357269,
+       0.11656896770000458,
+       0.0790354385972023,
+       0.08362191915512085,
+       0.2516354024410248,
+       0.13120867311954498,
+       0.05156828090548515,
+       0.10759755969047546,
+       0.07589362561702728,
+       0.03203315660357475
+      ],
+      [
+       0.08301524817943573,
+       0.08289414644241333,
+       0.08213996887207031,
+       0.09082901477813721,
+       0.2883598208427429,
+       0.15306413173675537,
+       0.06098122522234917,
+       0.06571950018405914,
+       0.03734859079122543,
+       0.05564833804965019
+      ],
+      [
+       0.07615577429533005,
+       0.13944196701049805,
+       0.052898962050676346,
+       0.24793191254138947,
+       0.13019207119941711,
+       0.05147247016429901,
+       0.05162632092833519,
+       0.11860932409763336,
+       0.08468976616859436,
+       0.04698135703802109
+      ],
+      [
+       0.07000862807035446,
+       0.12613992393016815,
+       0.058640725910663605,
+       0.2475399672985077,
+       0.12999966740608215,
+       0.05098285153508186,
+       0.05114578455686569,
+       0.10574806481599808,
+       0.08486737310886383,
+       0.07492700964212418
+      ],
+      [
+       0.03564433380961418,
+       0.08073847740888596,
+       0.0929156094789505,
+       0.12219870835542679,
+       0.2203379124403,
+       0.11538179963827133,
+       0.04551386088132858,
+       0.11276300251483917,
+       0.07527010142803192,
+       0.09923616796731949
+      ],
+      [
+       0.058547332882881165,
+       0.06995760649442673,
+       0.06949622184038162,
+       0.24659797549247742,
+       0.13063958287239075,
+       0.05164173245429993,
+       0.05180653929710388,
+       0.11011824011802673,
+       0.16317850351333618,
+       0.0480162538588047
+      ],
+      [
+       0.03977840766310692,
+       0.06524594873189926,
+       0.08038119226694107,
+       0.24281948804855347,
+       0.16188570857048035,
+       0.11028439551591873,
+       0.1274835169315338,
+       0.056831035763025284,
+       0.08361294865608215,
+       0.03167741373181343
+      ],
+      [
+       0.054748620837926865,
+       0.07449711859226227,
+       0.07696685194969177,
+       0.0641803964972496,
+       0.23094987869262695,
+       0.15290440618991852,
+       0.10391753911972046,
+       0.10270655155181885,
+       0.09081300348043442,
+       0.04831560701131821
+      ],
+      [
+       0.050993066281080246,
+       0.058060407638549805,
+       0.13503968715667725,
+       0.17595647275447845,
+       0.11620265990495682,
+       0.07957665622234344,
+       0.09383994340896606,
+       0.07919315248727798,
+       0.07609826326370239,
+       0.13503968715667725
+      ],
+      [
+       0.056335706263780594,
+       0.04918903857469559,
+       0.2326328605413437,
+       0.04250069707632065,
+       0.13005636632442474,
+       0.19792293012142181,
+       0.0882953554391861,
+       0.08776026219129562,
+       0.07746773958206177,
+       0.037838999181985855
+      ],
+      [
+       0.05282615125179291,
+       0.04640017822384834,
+       0.06253064423799515,
+       0.2172439694404602,
+       0.12232331931591034,
+       0.18417975306510925,
+       0.08287006616592407,
+       0.0956747755408287,
+       0.03875282406806946,
+       0.09719828516244888
+      ],
+      [
+       0.059212956577539444,
+       0.04432410001754761,
+       0.20816193521022797,
+       0.0427713468670845,
+       0.1172301173210144,
+       0.1768549382686615,
+       0.13455720245838165,
+       0.07590450346469879,
+       0.06122848019003868,
+       0.07975442707538605
+      ],
+      [
+       0.050303615629673004,
+       0.0398692712187767,
+       0.20351175963878632,
+       0.11521603167057037,
+       0.13270804286003113,
+       0.17335361242294312,
+       0.07817059755325317,
+       0.07457567751407623,
+       0.0398692712187767,
+       0.09242214262485504
+      ],
+      [
+       0.055670831352472305,
+       0.04914305359125137,
+       0.22551484405994415,
+       0.12815730273723602,
+       0.14641106128692627,
+       0.19237565994262695,
+       0.08632723242044449,
+       0.03792175278067589,
+       0.0410296730697155,
+       0.03744848445057869
+      ],
+      [
+       0.04398743435740471,
+       0.04631117731332779,
+       0.21373024582862854,
+       0.13993960618972778,
+       0.12207043915987015,
+       0.1820063591003418,
+       0.08268467336893082,
+       0.08744702488183975,
+       0.04296066239476204,
+       0.038862444460392
+      ],
+      [
+       0.048231448978185654,
+       0.11342392861843109,
+       0.07190129160881042,
+       0.07171820849180222,
+       0.20014306902885437,
+       0.13272462785243988,
+       0.15320292115211487,
+       0.07933873683214188,
+       0.09043104201555252,
+       0.03888478875160217
+      ],
+      [
+       0.07310228049755096,
+       0.1186295747756958,
+       0.054005831480026245,
+       0.053778599947690964,
+       0.21193751692771912,
+       0.1606704592704773,
+       0.13917586207389832,
+       0.04901371896266937,
+       0.02793819084763527,
+       0.11174804717302322
+      ]
+     ]
+    }
+   },
+   "retention_sets": {
+    "openended/sw/rle@obj_SW_rle_0_s2": [
+     "exp_cd00dd000000",
+     "exp_cd00dd000001",
+     "exp_cd00dd000002",
+     "exp_cd00dd000003",
+     "exp_cd00dd000004",
+     "exp_cd00dd000005",
+     "exp_cd00dd000006",
+     "exp_cd00dd000007",
+     "exp_cd00dd000008",
+     "exp_cd00dd000009",
+     "exp_cd00dd000010",
+     "exp_cd00dd000011",
+     "exp_cd00dd000012",
+     "exp_cd00dd000013",
+     "exp_cd00dd000014",
+     "exp_cd00dd000015",
+     "exp_cd00dd000016",
+     "exp_cd00dd000017",
+     "exp_cd00dd000018",
+     "exp_cd00dd000019"
+    ]
+   },
+   "rewarded": [
+    "exp_cd00dd000000",
+    "exp_cd00dd000001",
+    "exp_cd00dd000002",
+    "exp_cd00dd000003",
+    "exp_cd00dd000004",
+    "exp_cd00dd000005",
+    "exp_cd00dd000006",
+    "exp_cd00dd000007",
+    "exp_cd00dd000008",
+    "exp_cd00dd000009",
+    "exp_cd00dd000010",
+    "exp_cd00dd000011",
+    "exp_cd00dd000012",
+    "exp_cd00dd000013",
+    "exp_cd00dd000014",
+    "exp_cd00dd000015",
+    "exp_cd00dd000016",
+    "exp_cd00dd000017",
+    "exp_cd00dd000018",
+    "exp_cd00dd000019",
+    "exp_cd00dd000020",
+    "exp_cd00dd000021",
+    "exp_cd00dd000022",
+    "exp_cd00dd000023",
+    "exp_cd00dd000024",
+    "exp_cd00dd000025",
+    "exp_cd00dd000026",
+    "exp_cd00dd000027",
+    "exp_cd00dd000028",
+    "exp_cd00dd000029",
+    "exp_cd00dd000030",
+    "exp_cd00dd000031",
+    "exp_cd00dd000032",
+    "exp_cd00dd000033",
+    "exp_cd00dd000034",
+    "exp_cd00dd000035",
+    "exp_cd00dd000036",
+    "exp_cd00dd000037",
+    "exp_cd00dd000038",
+    "exp_cd00dd000039",
+    "exp_cd00dd000040",
+    "exp_cd00dd000041"
+   ],
+   "rewarded_since_update": [
+    "exp_cd00dd000040",
+    "exp_cd00dd000041"
+   ],
+   "self_pending": {},
+   "settings": {
+    "adapters": true,
+    "backbone_share": 0.5,
+    "backbone_slots": 2,
+    "bridge_grounding": true,
+    "credit_beta": 0.0,
+    "durable": false,
+    "experiment_min_flip": 0.2,
+    "experiment_rate": 0.1,
+    "goal_free_decisions": 200,
+    "goal_free_k": 3,
+    "goal_free_rule": "voi",
+    "goal_free_seconds": 604800.0,
+    "goal_metric_query": true,
+    "grounded": true,
+    "grounded_elements": 40,
+    "grounded_share": 0.5,
+    "grounded_texts": 2,
+    "induce_max_steps": 12,
+    "induce_min_steps": 2,
+    "learning": true,
+    "max_candidates": 16,
+    "max_context": 0,
+    "max_obs_text": 2000,
+    "observed_metric_queries": 3,
+    "planner": true,
+    "planner_measure_every": 4,
+    "planner_sequence_len": 12,
+    "policy_share": 0.5,
+    "policy_update_batch": 12,
+    "policy_update_every": 3,
+    "pool_max": 96,
+    "promote_every": 24,
+    "promotion": true,
+    "promotion_max_retention_drop": 0.1,
+    "promotion_max_validation_drop": 0.5,
+    "proposer_fit_prompt": true,
+    "proposer_k": 4,
+    "proposer_max_new_tokens": 512,
+    "proposer_max_obs_chars": 3000,
+    "proposer_per_tool": 12,
+    "proposer_temperature": 0.7,
+    "proposer_tools": 0,
+    "retention": true,
+    "retention_records": 24,
+    "selection_rule": "thompson_policy",
+    "skill_slots": 2,
+    "skills": true,
+    "templates_per_operation": 4,
+    "use_backbone": true,
+    "value_weight": 1.0
+   },
+   "skill_catalog": {},
+   "success_traces": [],
+   "surface": null,
+   "templates": {
+    "http.get": [],
+    "http.request": [],
+    "internal.inspect": [],
+    "sandbox.job_status": [],
+    "sandbox.list_files": [],
+    "sandbox.write_file": [],
+    "wait": []
+   },
+   "tools_ref": "tools:obj_MECH_7_2_s2:3f4ee5bf5968",
+   "uid": "cd00dd",
+   "unrewarded": [],
+   "verified_log": [
+    {
+     "admitted_to_evaluator": false,
+     "deadline": 1795869446.8738327,
+     "evaluator_error": "UnverifiedOutcomeError: the verifier's signature on this outcome did not check",
+     "outcome": {
+      "evaluated_at": 1795848372.3233218,
+      "evidence_refs": [],
+      "excluded": {},
+      "notes": "hidden tests: 60",
+      "objective_id": "obj_SW_rle_0_s2",
+      "origin": "",
+      "secondary": [
+       {
+        "exposure": 1.0,
+        "kind": "real",
+        "name": "sw.errors",
+        "unit": "",
+        "value": 0.0
+       }
+      ],
+      "signature": "0b014715fbc171f28ee4e032edeee0bf9d2a0879f41a696b3fd9e8a73c5c1f06",
+      "status": "pending",
+      "target": 0.9,
+      "uncertainty": 0.0,
+      "value": 0.0
+     }
+    },
+    {
+     "admitted_to_evaluator": false,
+     "deadline": 1795870020.577471,
+     "evaluator_error": "UnverifiedOutcomeError: the verifier's signature on this outcome did not check",
+     "outcome": {
+      "evaluated_at": 1795848512.0895581,
+      "evidence_refs": [],
+      "excluded": {},
+      "notes": "hidden tests: 60",
+      "objective_id": "obj_SW_rpn_1_s2",
+      "origin": "",
+      "secondary": [
+       {
+        "exposure": 1.0,
+        "kind": "real",
+        "name": "sw.errors",
+        "unit": "",
+        "value": 0.0
+       }
+      ],
+      "signature": "e16233d0a4886069b61c050144fdc0e6c87a2289eb20c5f1178f49fa96f7caae",
+      "status": "achieved",
+      "target": 0.9,
+      "uncertainty": 0.0,
+      "value": 1.0
+     }
+    },
+    {
+     "admitted_to_evaluator": true,
+     "deadline": 1795870649.323199,
+     "outcome": {
+      "evaluated_at": 1795849631.7406213,
+      "evidence_refs": [],
+      "excluded": {},
+      "notes": "held-out R^2 (clipped to [0, 1])",
+      "objective_id": "obj_MECH_7_2_s2",
+      "origin": "",
+      "secondary": [],
+      "signature": "6741a0723e8e85cfcf24f5b849665b05cc3fd09b484b936108d344899ed41fb9",
+      "status": "pending",
+      "target": 0.9,
+      "uncertainty": 0.0,
+      "value": 0.0
+     }
+    }
+   ],
+   "version": 1
+  },
+  "config": {
+   "backbone": {
+    "bridge_tokens": 8,
+    "dtype": "bfloat16",
+    "embed_cache_items": 200000,
+    "grad_checkpoint": true,
+    "local_files_only": true,
+    "lora_alpha": 32.0,
+    "lora_layers": "all",
+    "lora_rank": 32,
+    "lora_targets": [
+     "q_proj",
+     "v_proj"
+    ],
+    "max_text_tokens": 384,
+    "name": "Qwen/Qwen3-4B",
+    "revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+    "tap_layers": [
+     0.5,
+     0.75,
+     1.0
+    ],
+    "tiny_d": 64,
+    "tiny_layers": 2,
+    "tiny_vocab": 512
+   },
+   "core": {
+    "d_ff": 1024,
+    "d_model": 768,
+    "dropout": 0.0,
+    "max_context": 256,
+    "max_values": 4,
+    "n_features": 128,
+    "n_heads": 12,
+    "n_layers": 6,
+    "n_slots": 8,
+    "scale": "50m",
+    "target_params": 50000000.0
+   },
+   "device": "cuda",
+   "home": "",
+   "optim": {
+    "adapter_every": 8,
+    "batch_size": 16,
+    "clip_adapters": 0.5,
+    "clip_experiential": 1.0,
+    "clip_heads": 1.0,
+    "clip_reward": 0.5,
+    "inner_lr": 0.01,
+    "inner_steps": 2,
+    "lr_adapters": 5e-05,
+    "lr_experiential": 0.0003,
+    "lr_heads": 0.0003,
+    "lr_reward": 0.0001,
+    "meta_min_independent_outcomes": 4,
+    "weight_decay": 0.01
+   },
+   "sections": {
+    "agent": {
+     "durable": false,
+     "experiment_rate": 0.1,
+     "planner_measure_every": 4,
+     "policy_update_batch": 12,
+     "policy_update_every": 3,
+     "proposer_k": 4,
+     "proposer_max_new_tokens": 512,
+     "use_backbone": true
+    },
+    "credit": {
+     "learner": {
+      "adapter_every": 3,
+      "batch_size": 8,
+      "grad_last": 2,
+      "min_independent_outcomes": 2,
+      "slow_batch_size": 3,
+      "warmup_steps": 2
+     }
+    },
+    "nn": {
+     "max_prompt_tokens": 6144
+    },
+    "runtime": {
+     "gpu_hold_s": 840,
+     "gpu_lock": "auto",
+     "gpu_yield_s": 15,
+     "keep_checkpoints": 2
+    },
+    "storage": {
+     "min_free_gb": 20,
+     "warn_free_gb": 50
+    }
+   },
+   "seed": 2
+  },
+  "credit": {
+   "beta": 0.0,
+   "credit_version": 37,
+   "selector": {
+    "baseline": "simple",
+    "default": "simple",
+    "evidence": []
+   }
+  },
+  "planner": {
+   "allowed": 1,
+   "count": [
+    10,
+    10,
+    10,
+    9
+   ],
+   "err": [
+    2.714063922379003,
+    5.911421062673737,
+    11.379242631183672,
+    20.19699551981141
+   ],
+   "threshold": 0.5
+  },
+  "scaler": {
+   "momentum": 0.98,
+   "stats": {
+    "observed.exec.modality.code.expected_cost": [
+     167.0,
+     1.349236409406015,
+     0.6752887061120014
+    ],
+    "observed.exec.modality.code.recovery_s": [
+     167.0,
+     3.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "model_version": "m37.11",
+ "pending_outcomes": [],
+ "pending_pointer": {
+  "head_seq": 42,
+  "n_pending": 0,
+  "n_retrain": 20,
+  "next_due": null,
+  "store": "/workspace/camlive/runs/cam_live/eval/v5/oe/v3/x0_E_s2/agent/learner/experience.sqlite"
+ },
+ "replay_state": {
+  "count": 42,
+  "default_provenance": null,
+  "draws": 257,
+  "head_seq": 42,
+  "priority_alpha": 0.6,
+  "recent_fraction": 0.25,
+  "recent_window": 256,
+  "seed": 2,
+  "strata": {
+   "delayed": 0.15,
+   "failure": 0.125,
+   "family": 0.1,
+   "informative": 0.2,
+   "recent": 0.3,
+   "success": 0.125
+  },
+  "uniform_floor": 0.1,
+  "version": 1
+ },
+ "reward_version": "rpsi1-s1.0-ad235c3cc05c9061",
+ "schedules": {
+  "clip": {
+   "experiential": 1.0,
+   "heads": 1.0,
+   "semantic_adapters": 0.5
+  },
+  "counters": {
+   "fast": 195,
+   "frequent": 37,
+   "skipped": 1,
+   "slow": 11,
+   "slow_deferred": 1,
+   "slow_reverted": 0,
+   "triggers": 37
+  },
+  "elig_seq": {
+   "head": 42,
+   "providers": [
+    "world_model",
+    "fast_prior",
+    "evaluator",
+    "world_model_adapters",
+    "evaluator_adapters",
+    "rudder",
+    "cocoa",
+    "retention",
+    "bridge_grounding"
+   ],
+   "xobj": []
+  },
+  "lr": {
+   "experiential": 0.0003,
+   "heads": 0.0003,
+   "semantic_adapters": 5e-05
+  },
+  "model_version": "m37.11",
+  "probe_ids": [
+   "exp_cd00dd000000",
+   "exp_cd00dd000001"
+  ],
+  "providers": [
+   "world_model",
+   "fast_prior",
+   "evaluator",
+   "world_model_adapters",
+   "evaluator_adapters",
+   "rudder",
+   "cocoa",
+   "retention",
+   "bridge_grounding"
+  ],
+  "sched_step": {
+   "experiential": 37,
+   "heads": 37,
+   "semantic_adapters": 11
+  },
+  "settings": {
+   "adapter_every": 3,
+   "batch_size": 8,
+   "betas": [
+    0.9,
+    0.999
+   ],
+   "decay_steps": 0,
+   "fresh_fraction": 0.25,
+   "grad_last": 2,
+   "holdout_experiments": false,
+   "max_share": 0.9,
+   "max_steps": 8,
+   "min_independent_outcomes": 2,
+   "min_lr_factor": 0.1,
+   "min_surprise": 0.0,
+   "probe_size": 8,
+   "probe_tol": 1e-07,
+   "provenance": null,
+   "seed": 2,
+   "slow_backoff": 0.5,
+   "slow_backoff_min": 0.0625,
+   "slow_balance": true,
+   "slow_batch_size": 3,
+   "slow_guard": true,
+   "slow_guard_abs_tol": 0.01,
+   "slow_guard_chunks": 8,
+   "slow_guard_max_drift": 0.02,
+   "slow_guard_max_drift_rel": 0.02,
+   "slow_guard_min_rel_tol": 0.0001,
+   "slow_guard_tol": 0.05,
+   "slow_guard_z": 2.0,
+   "slow_protect_readers": true,
+   "slow_recover": 1.5,
+   "steps_per_trigger": 1,
+   "strata": null,
+   "val_batch": 32,
+   "val_fraction": 0.15,
+   "val_split": "record",
+   "warmup_steps": 2,
+   "with_next": false
+  },
+  "slow_guard": {
+   "accepted": 5,
+   "deferred": 1,
+   "drift": 3.474156061808269e-05,
+   "drift_by_provider": {
+    "bridge_grounding": -0.7015834967295329,
+    "fast_prior": 3.474156061808269e-05,
+    "world_model": -8.522669474283854e-05,
+    "world_model_adapters": -8.536179860432942e-05
+   },
+   "reference": "ckpt_000002_d9245258",
+   "rejected": 0,
+   "step_scale": 1.0
+  },
+  "trained_objectives": [
+   "obj_MECH_7_2_s2",
+   "obj_SW_rle_0_s2",
+   "obj_SW_rpn_1_s2"
+  ],
+  "version": 1
+ }
+}

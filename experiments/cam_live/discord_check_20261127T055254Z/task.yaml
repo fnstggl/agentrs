@@ -1,0 +1,10 @@
+version: 1
+objective_id: discord-live-check
+mode: live
+objective: "Integration check of the Discord adapter in the authorized server."
+resources:
+  discord:
+    guild_id: "1575680989060010034"
+interfaces: [api]
+limits: {duration_s: 3600, money: 0, compute_s: 0, max_external_actions: 200, max_decisions: 200}
+data_permissions: {aggregate_metrics: true, member_list: true}

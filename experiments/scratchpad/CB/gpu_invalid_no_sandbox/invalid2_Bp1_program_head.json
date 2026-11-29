@@ -1,0 +1,208 @@
+{
+ "arm": "Bp",
+ "seed": 0,
+ "plan": "SW:rle,MECH:7,CU:record_item",
+ "decisions": 10,
+ "plan_decisions": 20,
+ "run_dir": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CB/gpu/Bp_s0",
+ "continued": false,
+ "overrides": [],
+ "objectives": [
+  {
+   "family": "SW",
+   "problem": "rle",
+   "world_seed": 0,
+   "objective_id": "Bp-SW-rle-0-0",
+   "runtime_status": "exhausted",
+   "reason": "limit max_decisions exhausted",
+   "stopped": "",
+   "verified_status": "pending",
+   "verified_value": 0.0,
+   "target": 0.9,
+   "achieved": false,
+   "steps": 11,
+   "wall_s": 149.69496059417725,
+   "seconds_per_decision": 14.969496178627015,
+   "compute": {
+    "seconds": {
+     "inference": 131.0083249057643,
+     "training": 13.127368555869907,
+     "save": 3.649164733942598
+    }
+   },
+   "counters": {
+    "decisions": 10,
+    "external_actions": 0,
+    "actions_executed": 10,
+    "waits": 0,
+    "failures": 0,
+    "money": 0.0,
+    "compute_s": 147.79001231957227
+   },
+   "agent_counters": {
+    "operator_request_tool_withheld": 10,
+    "decisions_with_unavailable_permitted_tools": 10,
+    "prior_calibration_observations": 9
+   },
+   "operator_report_entries": 0,
+   "learning_updates": {
+    "frequent": 3
+   },
+   "decisions": 10,
+   "executable_rate": 1.0,
+   "status_counts": {
+    "ok": 10
+   },
+   "identical_repeats": 5,
+   "repeated_failures": 0,
+   "longest_identical_run": 2,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 4,
+   "pages_visited_distinct": 0,
+   "pages": [],
+   "information_only_actions_ok": 6,
+   "waits": 0,
+   "follow_up_rate": 0.0,
+   "distinct_operations": 2,
+   "by_operation": {
+    "internal.note": 4,
+    "internal.inspect": 6
+   },
+   "chosen_backbone_fraction": 0.4,
+   "rows": [
+    {
+     "operation": "internal.note",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"tags\": [\"solution\"], \"text\": \"Need to write a Python function that replaces maximal runs of n > 1 equal characters with the decimal number n followed by the character.\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "internal.note",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"tags\": [\"solution\"], \"text\": \"Started writing solution for replacing runs of characters with their counts.\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "internal.inspect",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"limit\": 200, \"what\": \"actions\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "internal.note",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"tags\": [\"solution\"], \"text\": \"Started writing solution for replacing runs of characters with their counts.\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "internal.inspect",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"offset\": 0, \"what\": \"actions\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "internal.inspect",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"offset\": 0, \"what\": \"actions\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "internal.note",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"tags\": [\"solution\"], \"text\": \"Started writing solution for replacing runs of characters with their counts.\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "internal.inspect",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"limit\": 200, \"what\": \"actions\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "internal.inspect",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"max_chars\": 1, \"what\": \"actions\"}",
+     "exploration": "randomized"
+    },
+    {
+     "operation": "internal.inspect",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"limit\": 200, \"what\": \"actions\"}",
+     "exploration": "backbone_prior"
+    }
+   ],
+   "prior_residual": {
+    "decisions": 9,
+    "mean_share_tv": 7.767803671631672e-17,
+    "max_weight": 0.0,
+    "last_weight": {
+     "beta_bb": 1.0,
+     "beta_cam": 0.0,
+     "beta_cam_lcb": -0.25,
+     "beta_cam_sd": 0.25,
+     "kappa": 1.0,
+     "n": 8.0,
+     "weight": 0.0
+    },
+    "fallbacks": 0
+   }
+  }
+ ],
+ "started": 1795896409.0887883,
+ "code": "939be07+prior-crop-fix+competence",
+ "lock_acquired_after_s": 0.0004961490631103516,
+ "agent_settings": {
+  "selection_rule": "backbone_prior",
+  "use_backbone": true,
+  "proposer_samples": 4,
+  "proposer_k": 2,
+  "proposer_max_new_tokens": 384,
+  "proposer_memory_chars": 2400,
+  "operator_requests": "passive",
+  "novelty": true,
+  "learning": true,
+  "planner": true
+ },
+ "agent_class": "CamLiveAgent"
+}

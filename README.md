@@ -46,7 +46,39 @@ The sanitization checks below were rerun on the added tree with the same results
 - the only real Discord IDs are the guild, the bot application, and the server's own channels and roles, all created
   27-29 Nov by the bot. The few older ID-shaped numbers are digit runs inside hashes and nonces.
 
+### Added 2026-11-29 ~19:00 UTC: the workstreams' learning state and experiment records (`experiments/`)
+
+Operator instruction of amendment 2026-11-29d ("back up its final learning state and all remaining important
+non-reproducible experimental artifacts"). `experiments/cam_live/<area>/` mirrors `runs/cam_live/<area>/` of the source
+machine; `experiments/scratchpad/<workstream>/` mirrors the coordinator session's scratchpad (cleared on reboot). What is
+left out, and why, is listed in `UNBACKED.md`.
+
+**Learned weights, optimizer states and learner stores**
+
+| Path (under `experiments/`) | What | New LFS |
+|---|---|---|
+| `cam_live/eu/ornith/attempt5/OC_cq_v2/` | EU's Ornith-experienced checkpoint **v2o** `checkpoints/ckpt_orn_cq2o` (the next warm-start candidate after attempt 5's v1o; also trained on OBp): OC's experiential core, buffers and optimizer states + the consequence head trained by replay on every store in Ornith embeddings; `learner/` = OC's final learner directory, so the lifetime retention records resolve. A warm-start run layout (EU.md, "Ornith-experienced checkpoint for live attempt 5"). | 0.98 GB |
+| `cam_live/eu/ornith/attempt5/OC_cq/` | **v1o** `checkpoints/ckpt_orn_cq1o`, live attempt 5's warm-start source, same layout | 0.03 GB (shares the rest with v2o) |
+| `cam_live/eu/experienced/ckpt_00000095`, `ckpt_00000096` | Qwen3-4B experienced checkpoints: attempt 4's `ckpt_00000093` + the consequence head trained on 20 stores (95, Discord-experienced, used by LA's Cxr) and + 6 workshop runs (96, workshop-experienced, used by LA's Cwr / Cwr2 / Cwh) | 0.06 GB (shares the rest with `ckpt_00000093`) |
+| `cam_live/cb/bb/OBp_s0/agent/` | CAM on Ornith-1.5-9B, `backbone_prior` arm of the paired OBp / OC run (CB.md §10.10): final learner checkpoint after 5 objectives (`checkpoints/final`) and its learner stores | 0.98 GB |
+| `cam_live/ll/` | LL's complete runs: CPU arms A-E / Ef / Cnl, CPU and full transfer, full-size warm starts (weights, lifetime, superset) with their checkpoints and stores | 0.02 GB |
+
+**Experiment records** (decisions, predictions, events, learning / meta updates, experience stores, results JSON, logs;
+no checkpoints unless listed above)
+
+| Path (under `experiments/`) | What |
+|---|---|
+| `cam_live/eu/` | EU: datasets (`data`, `ds`, `ds_la`, `ornith/ds_orn`), held-out / replay / rotation / interference / guard results (`out`, `interf*`, `guard*`, `ws`, `ornith/*.json`), OC / OBp store snapshots (`ornith/snap`) |
+| `cam_live/cb/` | every CB run (`bb`, `bbcpu`, `cpu2-4`, `ev`, `gpu`, `pl`, `think`): per-objective records and the agents' learner stores, incl. OC_s0 / OBp_s0 / OCT_s0 on Ornith and the Qwen3-4B B' pairs |
+| `cam_live/st/`, `cam_live/ct/`, `cam_live/rehearsal_sep/`, `cam_live/research/`, `cam_live/discord_check_20261127T055254Z/` | ST's, CT's, the separation rehearsal's and the first Discord check's records |
+| `cam_live/eval/` | the evaluation suites v2-v6: results and per-arm records (OE, PS paired), without code snapshots and checkpoints |
+| `scratchpad/LA/` | LA's workshop runs `runs1`-`runs10` (records, per-arm results JSON, pair checks), chain scripts and logs, smoke results |
+| `scratchpad/{AU,CT,CB,eu,ll}/` | the other workstreams' scratch results and logs (AU's zero-intervention demo records, CT's stores and replay results, CB's diagnostics) |
+| `IN_EVIDENCE.txt` | 208 result files of these trees (7.7 MB) that are byte-identical to files committed under `cam_live/docs/evidence/` on `feat/cam-live` (checked against the pushed branch): left out here, listed with their sha256 and the evidence path to copy back |
+
 ## Not included, and why
+
+The complete list, with paths, sizes and how to regenerate each item, is `UNBACKED.md`. In short:
 
 * **Secrets and keys** (never in this repository): run vaults (`vault/`), the authorization service's keys and state
   (`auth/keys`, `auth/state.sqlite`, `auth/policy.yaml`), the verifier's secrets and key, the executor grant key, the
@@ -71,4 +103,23 @@ On the staged tree, including inside compressed files (`cam_live/tools/secret_sc
   the other ID-shaped numbers are digest fragments, counters or placeholder IDs the model wrote into its arguments
   (none occurs in a user-identifying field); no `username` / `global_name` / `email` / `avatar` fields.
 
-Restoration: see `RESTORE.md`.
+**Added for `experiments/` (2026-11-29 ~19:00 UTC).** The same scanner (`scan_backup.py`: real credentials, patterns,
+e-mail, inside gzip / xz / bzip2 / zip, so inside every `.pt`) on the staged tree: 0 / 0 / 0 files. The experience
+stores' blob files are **zlib** streams, which `secret_scan.py` does not expand, so a supplementary scan expanded zlib
+and every BLOB / TEXT value of every SQLite file as well (all files except the tensors): 0 credentials, 0 patterns,
+0 e-mail. It was also run on the trees already on this branch (attempts 1-5): 0 / 0 / 0. Its other findings, checked
+by hand:
+* personal-data fields: 2 hits in records, both text the model wrote (`'username:password'` in a reasoning trace; an
+  `example.com` address in generated code); the e-mail fields in AU's probe script are `example.org` / `.example`
+  test addresses. No member names, avatars or phone numbers.
+* Discord IDs: the guild, the bot application and IDs created after the guild (2026-11-27T01:13:42Z): its own
+  channels, roles and messages (`channel_id`, `role_id`, `message_id`, `id` in the guild's channel list). Every older
+  ID-shaped number is a placeholder (`123456789012345678`, `1000000000000000002` of the staging server, `9876...`),
+  an ID the model invented in its arguments, a truncated guild ID, or a digit run without an ID context.
+* the experimental server's public invite codes appear in run records here and in attempts 2, 3 and 5; they are
+  included deliberately (not secrets: the server is meant to be joinable).
+* left out at staging: every `vault/`, `auth/`, `verifier/secrets`, `*.key`, `.redaction_salt`, browser profiles,
+  sandboxes, sockets, `home/` directories, staging Discord tokens (`*.token`), the first Discord check's member
+  snapshot and policy, and code snapshots (see `UNBACKED.md`).
+
+Restoration: see `RESTORE.md`. What is not here: `UNBACKED.md`.

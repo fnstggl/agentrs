@@ -1,0 +1,114 @@
+{
+ "arms": "E",
+ "names": [
+  "E",
+  "Ef"
+ ],
+ "seeds": [
+  0
+ ],
+ "plan": "MECH:7",
+ "jobs": [
+  {
+   "name": "E",
+   "arm": "C",
+   "sets": [],
+   "init_from": "/workspace/camlive/runs/cam_live/ll/cpu_transfer/train/T_s{seed}/agent_checkpoint",
+   "e_base": "C"
+  },
+  {
+   "name": "Ef",
+   "arm": "C",
+   "sets": [],
+   "fresh_of": "E",
+   "e_base": "C"
+  }
+ ],
+ "decisions": 3,
+ "plan_decisions": 3,
+ "k": 6,
+ "hash_seed": "0",
+ "port_base": 19480,
+ "cpu": true,
+ "extra": [],
+ "started": 1795927645.6377628,
+ "code": "",
+ "runs": [
+  {
+   "name": "E",
+   "seed": 0,
+   "returncode": 0,
+   "out": "/workspace/camlive/runs/cam_live/ll/cpu_transfer/test/E_s0.json",
+   "log": "/workspace/camlive/runs/cam_live/ll/cpu_transfer/test/E_s0.log",
+   "wall_s": 181.8,
+   "cmd": [
+    "/workspace/camlive/.venv/bin/python",
+    "-m",
+    "cam_live.eval.competence",
+    "run",
+    "--arm",
+    "C",
+    "--arm-name",
+    "E",
+    "--seed",
+    "0",
+    "--plan",
+    "MECH:7",
+    "--decisions",
+    "3",
+    "--plan-decisions",
+    "3",
+    "--root",
+    "/workspace/camlive/runs/cam_live/ll/cpu_transfer/test",
+    "--out",
+    "/workspace/camlive/runs/cam_live/ll/cpu_transfer/test/E_s0.json",
+    "--paired",
+    "--port-base",
+    "19480",
+    "--k",
+    "6",
+    "--init-from",
+    "/workspace/camlive/runs/cam_live/ll/cpu_transfer/train/T_s0/agent_checkpoint",
+    "--init-mode",
+    "weights",
+    "--cpu"
+   ]
+  },
+  {
+   "name": "Ef",
+   "seed": 0,
+   "returncode": 0,
+   "out": "/workspace/camlive/runs/cam_live/ll/cpu_transfer/test/Ef_s0.json",
+   "log": "/workspace/camlive/runs/cam_live/ll/cpu_transfer/test/Ef_s0.log",
+   "wall_s": 193.9,
+   "cmd": [
+    "/workspace/camlive/.venv/bin/python",
+    "-m",
+    "cam_live.eval.competence",
+    "run",
+    "--arm",
+    "C",
+    "--arm-name",
+    "Ef",
+    "--seed",
+    "0",
+    "--plan",
+    "MECH:7",
+    "--decisions",
+    "3",
+    "--plan-decisions",
+    "3",
+    "--root",
+    "/workspace/camlive/runs/cam_live/ll/cpu_transfer/test",
+    "--out",
+    "/workspace/camlive/runs/cam_live/ll/cpu_transfer/test/Ef_s0.json",
+    "--paired",
+    "--port-base",
+    "19480",
+    "--k",
+    "6",
+    "--cpu"
+   ]
+  }
+ ]
+}

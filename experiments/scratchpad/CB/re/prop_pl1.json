@@ -1,0 +1,87 @@
+{
+ "BpPL_s0": {
+  "objectives": {
+   "obj00": {
+    "decisions": 1,
+    "backbone_proposals": 4,
+    "re_proposals_of_executed": 0,
+    "re_proposal_rate": 0.0,
+    "re_proposal_rate_first_half": 0.0,
+    "re_proposal_rate_second_half": null,
+    "chosen_identical_to_executed": 0,
+    "distinct_proposed_operations": 2,
+    "proposed_operations": {
+     "sandbox.write_file": 3,
+     "internal.inspect": 1
+    }
+   },
+   "obj01": {
+    "decisions": 10,
+    "backbone_proposals": 39,
+    "re_proposals_of_executed": 15,
+    "re_proposal_rate": 0.385,
+    "re_proposal_rate_first_half": 0.292,
+    "re_proposal_rate_second_half": 0.533,
+    "chosen_identical_to_executed": 3,
+    "distinct_proposed_operations": 5,
+    "proposed_operations": {
+     "http.get": 13,
+     "sandbox.write_file": 12,
+     "internal.note": 8,
+     "sandbox.list_files": 4,
+     "internal.inspect": 2
+    }
+   }
+  },
+  "slow_steps": [
+   {
+    "ts": 1795906284.9811265,
+    "losses": {
+     "bridge_grounding": 22.9251,
+     "content": 1.0,
+     "fast_prior": 2.729,
+     "world_model": 3.735,
+     "world_model_adapters": 3.735
+    },
+    "accepted": false,
+    "binding_provider": "bridge_grounding",
+    "proposal_learning_validation": [
+     null,
+     null
+    ],
+    "behaviour_changed": false,
+    "grad_by_loss": {
+     "bridge_grounding": 15.692,
+     "content": 0.001,
+     "fast_prior": 0.014,
+     "world_model": 0.03,
+     "world_model_adapters": 0.014
+    }
+   },
+   {
+    "ts": 1795906354.9553728,
+    "losses": {
+     "bridge_grounding": 11.7089,
+     "content": 1.0,
+     "fast_prior": 2.607,
+     "world_model": 3.693,
+     "world_model_adapters": 3.693
+    },
+    "accepted": false,
+    "binding_provider": "bridge_grounding",
+    "proposal_learning_validation": [
+     null,
+     null
+    ],
+    "behaviour_changed": false,
+    "grad_by_loss": {
+     "bridge_grounding": 7.228,
+     "content": 0.001,
+     "fast_prior": 0.015,
+     "world_model": 0.034,
+     "world_model_adapters": 0.017
+    }
+   }
+  ]
+ }
+}

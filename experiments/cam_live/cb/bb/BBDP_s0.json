@@ -1,0 +1,287 @@
+{
+ "arm": "Bp",
+ "arm_name": "BBDP",
+ "learn_budget_s": 1000000000.0,
+ "seed": 0,
+ "plan": "PLANDOC:staging",
+ "decisions": 12,
+ "plan_decisions": 8,
+ "run_dir": "/workspace/camlive/runs/cam_live/cb/bb/BBDP_s0",
+ "continued": false,
+ "overrides": [
+  "agent.proposer_resources=true",
+  "agent.proposer_evidence_chars=1500",
+  "agent.keep_prompts=true"
+ ],
+ "objectives": [
+  {
+   "family": "PLANDOC",
+   "problem": "staging",
+   "world_seed": 0,
+   "objective_id": "P-PLANDOC-staging-0-0",
+   "unavailable_permitted_tools": [
+    {
+     "tool": "publish.draft",
+     "modality": "api",
+     "reason": "blocked: no owned publishing destination is configured"
+    },
+    {
+     "tool": "publish.preview",
+     "modality": "api",
+     "reason": "blocked: no owned publishing destination is configured"
+    },
+    {
+     "tool": "publish.submit",
+     "modality": "api",
+     "reason": "blocked: no owned publishing destination is configured"
+    },
+    {
+     "tool": "publish.update",
+     "modality": "api",
+     "reason": "blocked: no owned publishing destination is configured"
+    },
+    {
+     "tool": "publish.status",
+     "modality": "api",
+     "reason": "blocked: no owned publishing destination is configured"
+    },
+    {
+     "tool": "publish.get_analytics",
+     "modality": "api",
+     "reason": "blocked: no owned publishing destination is configured"
+    }
+   ],
+   "n_tools": 81,
+   "runtime_status": "exhausted",
+   "reason": "limit max_decisions exhausted",
+   "stopped": "",
+   "verified_status": "pending",
+   "verified_value": 0.0,
+   "target": 100.0,
+   "achieved": false,
+   "steps": 9,
+   "wall_s": 137.8587520122528,
+   "gpu_wait_s": 0.0,
+   "seconds_per_decision": 17.232344061136246,
+   "compute": {
+    "seconds": {
+     "inference": 119.70508392248303,
+     "training": 11.064441161695868,
+     "save": 3.656034952495247
+    }
+   },
+   "counters": {
+    "decisions": 8,
+    "external_actions": 6,
+    "actions_executed": 6,
+    "waits": 0,
+    "failures": 2,
+    "money": 0.0,
+    "compute_s": 134.43705715425313
+   },
+   "agent_counters": {
+    "operator_request_tool_withheld": 8,
+    "prior_calibration_observations": 5,
+    "operator_report_new": 2
+   },
+   "operator_report_entries": 2,
+   "learning_updates": {
+    "frequent": 2
+   },
+   "decisions": 8,
+   "executable_rate": 0.75,
+   "status_counts": {
+    "ok": 6,
+    "denied": 2
+   },
+   "identical_repeats": 3,
+   "repeated_failures": 0,
+   "longest_identical_run": 3,
+   "refusals": 2,
+   "refusals_ignored": 0,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 0,
+   "pages_visited_distinct": 2,
+   "pages": [
+    "http://127.0.0.1:18472/",
+    "http://127.0.0.1:18472/doc/primes"
+   ],
+   "information_only_actions_ok": 0,
+   "waits": 0,
+   "follow_up_rate": 0.125,
+   "distinct_operations": 4,
+   "by_operation": {
+    "discord.get_guild_settings": 4,
+    "discord.modify_guild": 1,
+    "browser.open_tab": 2,
+    "discord.create_channel": 1
+   },
+   "chosen_backbone_fraction": 0.875,
+   "rows": [
+    {
+     "operation": "discord.get_guild_settings",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"guild_id\": \"1000000000000000002\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "discord.modify_guild",
+     "provenance": "backbone",
+     "status": "denied",
+     "failure": "missing_permission",
+     "detail": "unavailable: discord.modify_guild is outside what the signed authorization permits; no operator approval is asked for (autonomous operation); external write to ",
+     "follow_up": true,
+     "args": "{\"description\": \"A welcoming and informative Discord server for like-minded individuals.\", \"guild_id\": \"1000000000000000002\", \"name\": \"Useful Community\", \"preferred_locale\": \"en-US\", \"rules_channel_id\": \"987654321098765432\", \"system_channel",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "discord.get_guild_settings",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"guild_id\": \"1000000000000000002\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "discord.get_guild_settings",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"guild_id\": \"1000000000000000002\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "discord.get_guild_settings",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"guild_id\": \"1000000000000000002\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "browser.open_tab",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"url\": \"http://127.0.0.1:18472/\"}",
+     "exploration": "randomized"
+    },
+    {
+     "operation": "browser.open_tab",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"url\": \"http://127.0.0.1:18472/doc/primes\"}",
+     "exploration": "backbone_prior"
+    },
+    {
+     "operation": "discord.create_channel",
+     "provenance": "backbone",
+     "status": "denied",
+     "failure": "missing_permission",
+     "detail": "unavailable: discord.create_channel is outside what the signed authorization permits; no operator approval is asked for (autonomous operation); external write t",
+     "follow_up": false,
+     "args": "{\"guild_id\": \"1000000000000000002\", \"name\": \"Community Announcements\", \"type\": \"text\"}",
+     "exploration": "backbone_prior"
+    }
+   ],
+   "runtime_errors": {},
+   "staging_logs": {
+    "web_requests": 2,
+    "web_pages_ok": 2,
+    "web_links_followed": 1,
+    "web_searches": 0,
+    "web_search_queries": [],
+    "web_distinct_paths": [
+     "/",
+     "/doc/primes"
+    ],
+    "discord_requests": 36,
+    "discord_by_method": {
+     "GET": 36
+    },
+    "discord_writes_ok": 0
+   },
+   "prior_residual": {
+    "decisions": 7,
+    "mean_share_tv": 1.1487127811056636e-16,
+    "max_weight": 0.0,
+    "last_weight": {
+     "beta_bb": 1.0,
+     "beta_cam": 0.0,
+     "beta_cam_lcb": -0.25,
+     "beta_cam_sd": 0.25,
+     "kappa": 1.0,
+     "n": 5.0,
+     "weight": 0.0
+    },
+    "fallbacks": 0
+   }
+  }
+ ],
+ "started": 1795924740.4497864,
+ "code": "b3e3c1c0+competence.py(runtime error flag)",
+ "python_hash_seed": "0",
+ "ports": {
+  "mech": 18480,
+  "fact": 18481,
+  "structured": 18482,
+  "canvas": 18483,
+  "dynamic": 18484,
+  "variants": 18485,
+  "labsite": 18486
+ },
+ "lease_hold_s": 840.0,
+ "lock_acquired_after_s": 7.152557373046875e-07,
+ "agent_settings": {
+  "selection_rule": "backbone_prior",
+  "use_backbone": true,
+  "proposer_samples": 4,
+  "proposer_k": 2,
+  "proposer_max_new_tokens": 384,
+  "proposer_memory_chars": 2400,
+  "operator_requests": "passive",
+  "novelty": true,
+  "learning": true,
+  "planner": true,
+  "proposal_learning": false,
+  "proposer_resources": true,
+  "adapters": true
+ },
+ "learner_settings": {
+  "adapter_every": 8,
+  "slow_batch_size": 4
+ },
+ "agent_class": "CamLiveAgent",
+ "gpu_lease": {
+  "lock": "/workspace/agentrs/runs/cam_unified/gpu_heavy.lock",
+  "held": true,
+  "held_for_s": 149.2,
+  "hold_s": 840.0,
+  "yield_s": 15.0,
+  "waiting_for_s": null,
+  "acquisitions": 1,
+  "releases": 0,
+  "waited_s_total": 0.0,
+  "held_s_total": 0.0,
+  "longest_hold_s": 0.0,
+  "yields": 0
+ },
+ "hold_s": 149.4172351360321,
+ "wall_s": 149.41724300384521
+}

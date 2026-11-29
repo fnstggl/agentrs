@@ -1,0 +1,63 @@
+{
+ "live": {
+  "accepted_risks": [],
+  "blocked": true,
+  "missing": [
+   {
+    "detail": "not reachable / not started: the operator authorization record and credentials cannot be confirmed",
+    "item": "authorization service",
+    "kind": "authorization"
+   },
+   {
+    "detail": "presence in the vault not confirmed (no authorization service)",
+    "item": "discord_bot_token",
+    "kind": "credential"
+   },
+   {
+    "detail": "not reachable / not started: tools and platform integrations cannot be confirmed",
+    "item": "computer environment",
+    "kind": "integration"
+   },
+   {
+    "detail": "not confirmed (no run directory of the running services)",
+    "item": "verifier credential copy",
+    "kind": "discord"
+   },
+   {
+    "detail": "not confirmed: needs the running computer environment and the operator's handle on the authorization service (checked by the supervisor of `cam-live run`)",
+    "item": "bot membership in the authorized guild",
+    "kind": "discord"
+   },
+   {
+    "detail": "not confirmed: needs the running computer environment and the operator's handle on the authorization service (checked by the supervisor of `cam-live run`)",
+    "item": "privileged intents GUILD_MEMBERS",
+    "kind": "discord"
+   },
+   {
+    "detail": "not confirmed: needs the running computer environment and the operator's handle on the authorization service (checked by the supervisor of `cam-live run`)",
+    "item": "the bot's permissions against the operator's scope",
+    "kind": "discord"
+   },
+   {
+    "detail": "not reachable / not started",
+    "item": "independent verifier",
+    "kind": "verification"
+   },
+   {
+    "detail": "the task file is in mode 'staging'; a live run needs mode: live",
+    "item": "mode",
+    "kind": "task"
+   }
+  ],
+  "ready": false
+ },
+ "mode": "staging",
+ "note": "live readiness is established only from live services and operator records; nothing reported by a staging, diagnostic or simulated component counts towards it",
+ "objective_id": "discord-100-planning-staging",
+ "staging": {
+  "missing": [],
+  "ready": true
+ },
+ "task": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/ST/iv_code/cam_live/tasks/staging/discord_100_planning_staging.yaml",
+ "warnings": []
+}

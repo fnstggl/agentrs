@@ -1,0 +1,1630 @@
+{
+ "arm": "A",
+ "arm_name": "RF4C",
+ "learn_budget_s": 30.0,
+ "seed": 0,
+ "plan": "RESEARCH:1,RESEARCH:2,RESEARCH:3,RESEARCH:4",
+ "decisions": 30,
+ "plan_decisions": 20,
+ "run_dir": "/workspace/camlive/runs/cam_live/cb/bb/RF4C_s0",
+ "continued": false,
+ "overrides": [
+  "agent.operator_requests=passive"
+ ],
+ "objectives": [
+  {
+   "family": "RESEARCH",
+   "problem": "1",
+   "world_seed": 0,
+   "objective_id": "P-RESEARCH-1-0-0",
+   "unavailable_permitted_tools": [],
+   "n_tools": 81,
+   "runtime_status": "exhausted",
+   "reason": "limit max_decisions exhausted",
+   "stopped": "",
+   "verified_status": "pending",
+   "verified_value": 0.0,
+   "target": 1.0,
+   "achieved": false,
+   "steps": 31,
+   "wall_s": 144.00450611114502,
+   "gpu_wait_s": 0.0,
+   "seconds_per_decision": 4.800150219599406,
+   "compute": {
+    "seconds": {
+     "inference": 131.0914388494566,
+     "training": 0.00021517835557460785,
+     "save": 0.22050163801759481
+    }
+   },
+   "counters": {
+    "decisions": 30,
+    "external_actions": 3,
+    "actions_executed": 30,
+    "waits": 0,
+    "failures": 25,
+    "money": 0.0,
+    "compute_s": 131.3165754582733
+   },
+   "agent_counters": {},
+   "operator_report_entries": 0,
+   "learning_updates": {},
+   "decisions": 30,
+   "executable_rate": 0.16666666666666666,
+   "status_counts": {
+    "failed": 25,
+    "ok": 5
+   },
+   "identical_repeats": 22,
+   "repeated_failures": 20,
+   "longest_identical_run": 12,
+   "refusals": 0,
+   "refusals_ignored": 0,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 0,
+   "pages_visited_distinct": 1,
+   "pages": [
+    "https://pypi.org/project/httpx/"
+   ],
+   "information_only_actions_ok": 3,
+   "waits": 0,
+   "follow_up_rate": 0.6333333333333333,
+   "distinct_operations": 4,
+   "by_operation": {
+    "browser.navigate": 1,
+    "browser.open_tab": 2,
+    "browser.select_tab": 24,
+    "browser.inspect": 3
+   },
+   "chosen_backbone_fraction": 1.0,
+   "rows": [
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "no such tab 'tab1'",
+     "follow_up": false,
+     "args": "{\"session\": \"default\", \"tab\": \"tab1\", \"url\": \"https://pypi.org/project/httpx/\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.open_tab",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"session\": \"default\", \"tab\": \"tab1\", \"url\": \"https://pypi.org/project/httpx/\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_tab",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "no such tab 'tab1'",
+     "follow_up": false,
+     "args": "{\"session\": \"default\", \"tab\": \"tab1\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.inspect",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "no such tab 'tab1'",
+     "follow_up": false,
+     "args": "{\"session\": \"default\", \"tab\": \"tab1\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.inspect",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "no such tab 'tab2'",
+     "follow_up": false,
+     "args": "{\"session\": \"default\", \"tab\": \"tab2\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_tab",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "no such tab 'tab2'",
+     "follow_up": true,
+     "args": "{\"session\": \"default\", \"tab\": \"tab2\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_tab",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "no such tab 'tab1'",
+     "follow_up": false,
+     "args": "{\"session\": \"default\", \"tab\": \"tab1\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.inspect",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "no such tab 'tab2'",
+     "follow_up": true,
+     "args": "{\"session\": \"default\", \"tab\": \"tab2\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_tab",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "no such tab 'tab2'",
+     "follow_up": true,
+     "args": "{\"session\": \"default\", \"tab\": \"tab2\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_tab",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "no such tab 'tab1'",
+     "follow_up": false,
+     "args": "{\"session\": \"default\", \"tab\": \"tab1\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_tab",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "no such tab 'tab2'",
+     "follow_up": true,
+     "args": "{\"session\": \"default\", \"tab\": \"tab2\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_tab",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "no such tab 'tab2'",
+     "follow_up": true,
+     "args": "{\"session\": \"default\", \"tab\": \"tab2\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_tab",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "no such tab 'tab2'",
+     "follow_up": true,
+     "args": "{\"session\": \"default\", \"tab\": \"tab2\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_tab",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "no such tab 'tab1'",
+     "follow_up": false,
+     "args": "{\"session\": \"default\", \"tab\": \"tab1\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.open_tab",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"session\": \"default\", \"tab\": \"tab2\", \"url\": \"https://pypi.org/project/httpx/\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_tab",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "no such tab 'tab2'",
+     "follow_up": true,
+     "args": "{\"session\": \"default\", \"tab\": \"tab2\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_tab",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "no such tab 'tab2'",
+     "follow_up": true,
+     "args": "{\"session\": \"default\", \"tab\": \"tab2\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_tab",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "no such tab 'tab2'",
+     "follow_up": true,
+     "args": "{\"session\": \"default\", \"tab\": \"tab2\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_tab",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "no such tab 'tab2'",
+     "follow_up": true,
+     "args": "{\"session\": \"default\", \"tab\": \"tab2\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_tab",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "no such tab 'tab2'",
+     "follow_up": true,
+     "args": "{\"session\": \"default\", \"tab\": \"tab2\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_tab",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "no such tab 'tab2'",
+     "follow_up": true,
+     "args": "{\"session\": \"default\", \"tab\": \"tab2\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_tab",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "no such tab 'tab2'",
+     "follow_up": true,
+     "args": "{\"session\": \"default\", \"tab\": \"tab2\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_tab",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "no such tab 'tab2'",
+     "follow_up": true,
+     "args": "{\"session\": \"default\", \"tab\": \"tab2\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_tab",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "no such tab 'tab2'",
+     "follow_up": true,
+     "args": "{\"session\": \"default\", \"tab\": \"tab2\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_tab",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "no such tab 'tab2'",
+     "follow_up": true,
+     "args": "{\"session\": \"default\", \"tab\": \"tab2\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_tab",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "no such tab 'tab2'",
+     "follow_up": true,
+     "args": "{\"session\": \"default\", \"tab\": \"tab2\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_tab",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "no such tab 'tab2'",
+     "follow_up": true,
+     "args": "{\"session\": \"default\", \"tab\": \"tab2\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_tab",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"session\": \"default\", \"tab\": \"t2\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_tab",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"session\": \"default\", \"tab\": \"t2\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_tab",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"session\": \"default\", \"tab\": \"t2\"}",
+     "exploration": "backbone_direct"
+    }
+   ],
+   "runtime_errors": {},
+   "oom_retries": {},
+   "research": {},
+   "direct_stats": {
+    "samples": 30,
+    "decided_at_attempt_1": 30
+   },
+   "direct_failures": []
+  },
+  {
+   "family": "RESEARCH",
+   "problem": "2",
+   "world_seed": 0,
+   "objective_id": "P-RESEARCH-2-0-1",
+   "unavailable_permitted_tools": [],
+   "n_tools": 81,
+   "runtime_status": "exhausted",
+   "reason": "limit max_decisions exhausted",
+   "stopped": "",
+   "verified_status": "pending",
+   "verified_value": 0.0,
+   "target": 1.0,
+   "achieved": false,
+   "steps": 31,
+   "wall_s": 307.0067069530487,
+   "gpu_wait_s": 0.0,
+   "seconds_per_decision": 10.2335569302241,
+   "compute": {
+    "seconds": {
+     "inference": 269.0131430658512,
+     "training": 0.00021889526396989822,
+     "save": 0.21691466635093093
+    }
+   },
+   "counters": {
+    "decisions": 30,
+    "external_actions": 15,
+    "actions_executed": 30,
+    "waits": 0,
+    "failures": 2,
+    "money": 0.0,
+    "compute_s": 276.3498432082124
+   },
+   "agent_counters": {},
+   "operator_report_entries": 0,
+   "learning_updates": {},
+   "decisions": 30,
+   "executable_rate": 0.9333333333333333,
+   "status_counts": {
+    "failed": 2,
+    "ok": 28
+   },
+   "identical_repeats": 18,
+   "repeated_failures": 3,
+   "longest_identical_run": 5,
+   "refusals": 0,
+   "refusals_ignored": 0,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 1,
+   "pages_visited_distinct": 7,
+   "pages": [
+    "https://en.wikipedia.org/wiki/Chemical_element",
+    "https://en.wikipedia.org/wiki/Chemical_element#Atomic_nucleus_properties",
+    "https://en.wikipedia.org/wiki/Element_with_atomic_number_81",
+    "https://en.wikipedia.org/wiki/Thallium",
+    "https://en.wikipedia.org/wiki/Tin",
+    "https://en.wikipedia.org/wiki/Tin#Atomic_nucleus_properties",
+    "https://pypi.org/project/httpx/"
+   ],
+   "information_only_actions_ok": 14,
+   "waits": 0,
+   "follow_up_rate": 0.23333333333333334,
+   "distinct_operations": 6,
+   "by_operation": {
+    "browser.navigate": 12,
+    "browser.open_tab": 1,
+    "browser.select_tab": 12,
+    "internal.note": 1,
+    "browser.inspect": 2,
+    "browser.click": 2
+   },
+   "chosen_backbone_fraction": 1.0,
+   "rows": [
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "no such tab 't2'",
+     "follow_up": false,
+     "args": "{\"session\": \"default\", \"tab\": \"t2\", \"url\": \"https://pypi.org/project/httpx/\", \"wait_until\": \"domcontentloaded\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.open_tab",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"session\": \"default\", \"tab\": \"t2\", \"url\": \"https://pypi.org/project/httpx/\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_tab",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"session\": \"default\", \"tab\": \"t2\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"session\": \"default\", \"tab\": \"t2\", \"url\": \"https://pypi.org/project/httpx/\", \"wait_until\": \"domcontentloaded\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"session\": \"default\", \"tab\": \"t2\", \"url\": \"https://pypi.org/project/httpx/\", \"wait_until\": \"domcontentloaded\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_tab",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"session\": \"default\", \"tab\": \"t2\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"session\": \"default\", \"tab\": \"t2\", \"url\": \"https://pypi.org/project/httpx/\", \"wait_until\": \"domcontentloaded\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"session\": \"default\", \"tab\": \"t2\", \"url\": \"https://en.wikipedia.org/wiki/Chemical_element\", \"wait_until\": \"domcontentloaded\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"session\": \"default\", \"tab\": \"t2\", \"url\": \"https://en.wikipedia.org/wiki/Chemical_element#Atomic_nucleus_properties\", \"wait_until\": \"domcontentloaded\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"session\": \"default\", \"tab\": \"t2\", \"url\": \"https://en.wikipedia.org/wiki/Chemical_element#Atomic_nucleus_properties\", \"wait_until\": \"domcontentloaded\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"session\": \"default\", \"tab\": \"t2\", \"url\": \"https://en.wikipedia.org/wiki/Tin\", \"wait_until\": \"domcontentloaded\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"session\": \"default\", \"tab\": \"t2\", \"url\": \"https://en.wikipedia.org/wiki/Tin#Atomic_nucleus_properties\", \"wait_until\": \"domcontentloaded\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_tab",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"session\": \"default\", \"tab\": \"t2\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"session\": \"default\", \"tab\": \"t2\", \"url\": \"https://en.wikipedia.org/wiki/Tin#Atomic_nucleus_properties\", \"wait_until\": \"domcontentloaded\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_tab",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"session\": \"default\", \"tab\": \"t2\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "wrong_site_assumption",
+     "detail": "the site answered HTTP 404",
+     "follow_up": false,
+     "args": "{\"session\": \"default\", \"tab\": \"t2\", \"url\": \"https://en.wikipedia.org/wiki/Element_with_atomic_number_81\", \"wait_until\": \"domcontentloaded\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "internal.note",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"tags\": [\"research\"], \"text\": \"Attempted to navigate to 'Element with atomic number 81' but received a 404 error. The correct element with atomic number 81 is Thallium (Tl). The boiling point of Thallium is 1746\u00b0C, found on Wikipedia.\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"session\": \"default\", \"tab\": \"t2\", \"url\": \"https://en.wikipedia.org/wiki/Thallium\", \"wait_until\": \"domcontentloaded\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_tab",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"session\": \"default\", \"tab\": \"t2\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.inspect",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"full\": true, \"session\": \"default\", \"tab\": \"t2\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.inspect",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"full\": true, \"session\": \"default\", \"tab\": \"t2\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_tab",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"session\": \"default\", \"tab\": \"t2\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_tab",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"session\": \"default\", \"tab\": \"t2\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_tab",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"session\": \"default\", \"tab\": \"t2\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_tab",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"session\": \"default\", \"tab\": \"t2\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_tab",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"session\": \"default\", \"tab\": \"t2\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"name\": \"Toggle Characteristics subsection\", \"nth\": 0, \"obs_id\": \"obs_a05193cb363f4220\", \"ref\": \"e766\", \"role\": \"button\", \"session\": \"default\", \"tab\": \"t2\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.click",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"name\": \"Toggle Characteristics subsection\", \"nth\": 0, \"obs_id\": \"obs_a05193cb363f4220\", \"ref\": \"e766\", \"role\": \"button\", \"session\": \"default\", \"tab\": \"t2\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_tab",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"session\": \"default\", \"tab\": \"t2\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_tab",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"session\": \"default\", \"tab\": \"t2\"}",
+     "exploration": "backbone_direct"
+    }
+   ],
+   "runtime_errors": {},
+   "oom_retries": {},
+   "research": {},
+   "direct_stats": {
+    "samples": 60,
+    "decided_at_attempt_1": 60
+   },
+   "direct_failures": []
+  },
+  {
+   "family": "RESEARCH",
+   "problem": "3",
+   "world_seed": 0,
+   "objective_id": "P-RESEARCH-3-0-2",
+   "unavailable_permitted_tools": [],
+   "n_tools": 81,
+   "runtime_status": "exhausted",
+   "reason": "limit max_decisions exhausted",
+   "stopped": "",
+   "verified_status": "pending",
+   "verified_value": 0.0,
+   "target": 1.0,
+   "achieved": false,
+   "steps": 31,
+   "wall_s": 310.23269867897034,
+   "gpu_wait_s": 0.0,
+   "seconds_per_decision": 10.34108997186025,
+   "compute": {
+    "seconds": {
+     "inference": 298.76497307792306,
+     "training": 0.0002306508831679821,
+     "save": 0.21871101716533303
+    }
+   },
+   "counters": {
+    "decisions": 30,
+    "external_actions": 0,
+    "actions_executed": 11,
+    "waits": 0,
+    "failures": 19,
+    "money": 0.0,
+    "compute_s": 307.741851282306
+   },
+   "agent_counters": {},
+   "operator_report_entries": 0,
+   "learning_updates": {},
+   "decisions": 30,
+   "executable_rate": 0.36666666666666664,
+   "status_counts": {
+    "ok": 11,
+    "failed": 19
+   },
+   "identical_repeats": 18,
+   "repeated_failures": 13,
+   "longest_identical_run": 3,
+   "refusals": 0,
+   "refusals_ignored": 0,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 6,
+   "pages_visited_distinct": 0,
+   "pages": [],
+   "information_only_actions_ok": 0,
+   "waits": 0,
+   "follow_up_rate": 0.0,
+   "distinct_operations": 6,
+   "by_operation": {
+    "internal.note": 6,
+    "browser.navigate": 8,
+    "browser.open_tab": 9,
+    "sandbox.write_file": 5,
+    "browser.select_tab": 1,
+    "browser.close_session": 1
+   },
+   "chosen_backbone_fraction": 1.0,
+   "rows": [
+    {
+     "operation": "internal.note",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"tags\": [\"research\"], \"text\": \"Visited Wikipedia page for Thallium and attempted to find GNU Units information.\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "unknown or unauthorized session 's1'",
+     "follow_up": false,
+     "args": "{\"session\": \"s1\", \"tab\": \"t2\", \"url\": \"https://en.wikipedia.org/wiki/Thallium\", \"wait_until\": \"domcontentloaded\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.open_tab",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "unknown or unauthorized session 's1'",
+     "follow_up": false,
+     "args": "{\"session\": \"s1\", \"tab\": \"t2\", \"url\": \"https://en.wikipedia.org/wiki/Thallium\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.open_tab",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "unknown or unauthorized session 's1'",
+     "follow_up": false,
+     "args": "{\"session\": \"s1\", \"tab\": \"t2\", \"url\": \"https://en.wikipedia.org/wiki/Thallium\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.open_tab",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "unknown or unauthorized session 's1'",
+     "follow_up": false,
+     "args": "{\"session\": \"s1\", \"tab\": \"t2\", \"url\": \"https://en.wikipedia.org/wiki/Thallium\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "unknown or unauthorized session 's1'",
+     "follow_up": false,
+     "args": "{\"session\": \"s1\", \"tab\": \"t2\", \"url\": \"https://en.wikipedia.org/wiki/Thallium\", \"wait_until\": \"domcontentloaded\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.open_tab",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "unknown or unauthorized session 's1'",
+     "follow_up": false,
+     "args": "{\"session\": \"s1\", \"tab\": \"t2\", \"url\": \"https://en.wikipedia.org/wiki/Thallium\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "unknown or unauthorized session 's1'",
+     "follow_up": false,
+     "args": "{\"session\": \"s1\", \"tab\": \"t2\", \"url\": \"https://en.wikipedia.org/wiki/Thallium\", \"wait_until\": \"domcontentloaded\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.open_tab",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "unknown or unauthorized session 's1'",
+     "follow_up": false,
+     "args": "{\"session\": \"s1\", \"tab\": \"t2\", \"url\": \"https://en.wikipedia.org/wiki/Thallium\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "unknown or unauthorized session 's1'",
+     "follow_up": false,
+     "args": "{\"session\": \"s1\", \"tab\": \"t2\", \"url\": \"https://en.wikipedia.org/wiki/Thallium\", \"wait_until\": \"domcontentloaded\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "unknown or unauthorized session 's1'",
+     "follow_up": false,
+     "args": "{\"session\": \"s1\", \"tab\": \"t2\", \"url\": \"https://en.wikipedia.org/wiki/Thallium\", \"wait_until\": \"domcontentloaded\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "internal.note",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"tags\": [\"research\"], \"text\": \"Attempted to navigate to the GNU Units page but encountered session issues. Next step: try opening a new session and navigate to the GNU Units website directly.\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.open_tab",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "unknown or unauthorized session 's1'",
+     "follow_up": false,
+     "args": "{\"session\": \"s1\", \"tab\": \"t2\", \"url\": \"https://www.gnu.org/software/units/\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "internal.note",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"tags\": [\"research\"], \"text\": \"Attempting to navigate to GNU Units website and gather information about its release history and latest version.\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "sandbox.write_file",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"append\": false, \"content\": \"Year: 2001, Version: 2.2, URL: https://www.gnu.org/software/units/\", \"encoding\": \"utf-8\", \"path\": \"answer.txt\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.open_tab",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "unknown or unauthorized session 's1'",
+     "follow_up": false,
+     "args": "{\"session\": \"s1\", \"tab\": \"t2\", \"url\": \"https://www.gnu.org/software/units/\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.open_tab",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "unknown or unauthorized session 's1'",
+     "follow_up": false,
+     "args": "{\"session\": \"s1\", \"tab\": \"t2\", \"url\": \"https://www.gnu.org/software/units/\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.open_tab",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "unknown or unauthorized session 's1'",
+     "follow_up": false,
+     "args": "{\"session\": \"s1\", \"tab\": \"t2\", \"url\": \"https://www.gnu.org/software/units/\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "internal.note",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"tags\": [\"research\"], \"text\": \"Attempting to gather information about GNU Units release history and latest version.\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "sandbox.write_file",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"append\": false, \"content\": \"Year: 2001, Version: 2.2, URL: https://www.gnu.org/software/units/\", \"encoding\": \"utf-8\", \"path\": \"answer.txt\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "unknown or unauthorized session 's1'",
+     "follow_up": false,
+     "args": "{\"session\": \"s1\", \"tab\": \"t2\", \"url\": \"https://www.gnu.org/software/units/\", \"wait_until\": \"domcontentloaded\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "sandbox.write_file",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"append\": false, \"content\": \"Year: 2001, Version: 2.2, URL: https://www.gnu.org/software/units/\", \"encoding\": \"utf-8\", \"path\": \"answer.txt\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "internal.note",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"tags\": [\"research\"], \"text\": \"Navigated to GNU Units website and will gather information about its release history and latest version.\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.select_tab",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "unknown or unauthorized session 's1'",
+     "follow_up": false,
+     "args": "{\"session\": \"s1\", \"tab\": \"t2\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "sandbox.write_file",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"append\": false, \"content\": \"Year: 2001, Version: 2.2, URL: https://www.gnu.org/software/units/\", \"encoding\": \"utf-8\", \"path\": \"answer.txt\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "sandbox.write_file",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"append\": false, \"content\": \"Year: 2001, Version: 2.2, URL: https://www.gnu.org/software/units/\", \"encoding\": \"utf-8\", \"path\": \"answer.txt\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "unknown or unauthorized session 's1'",
+     "follow_up": false,
+     "args": "{\"session\": \"s1\", \"tab\": \"t2\", \"url\": \"https://www.gnu.org/software/units/\", \"wait_until\": \"domcontentloaded\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "internal.note",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"tags\": [\"research\"], \"text\": \"Attempting to gather information about GNU Units release history and latest version.\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.close_session",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "unknown or unauthorized session 's1'",
+     "follow_up": false,
+     "args": "{\"session\": \"s1\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "unknown or unauthorized session 's1'",
+     "follow_up": false,
+     "args": "{\"session\": \"s1\", \"tab\": \"t2\", \"url\": \"https://www.gnu.org/software/units/\", \"wait_until\": \"domcontentloaded\"}",
+     "exploration": "backbone_direct"
+    }
+   ],
+   "runtime_errors": {},
+   "oom_retries": {},
+   "research": {
+    "value": 0.0,
+    "cited": [
+     "https://www.gnu.org/software/units"
+    ],
+    "values": [
+     "2.2",
+     "2001"
+    ],
+    "retrieved": false
+   },
+   "direct_stats": {
+    "samples": 90,
+    "decided_at_attempt_1": 90
+   },
+   "direct_failures": []
+  },
+  {
+   "family": "RESEARCH",
+   "problem": "4",
+   "world_seed": 0,
+   "objective_id": "P-RESEARCH-4-0-3",
+   "unavailable_permitted_tools": [],
+   "n_tools": 81,
+   "runtime_status": "exhausted",
+   "reason": "limit max_decisions exhausted",
+   "stopped": "",
+   "verified_status": "pending",
+   "verified_value": 0.0,
+   "target": 1.0,
+   "achieved": false,
+   "steps": 31,
+   "wall_s": 1113.4616334438324,
+   "gpu_wait_s": 939.225822687149,
+   "seconds_per_decision": 5.8078603903452555,
+   "compute": {
+    "seconds": {
+     "inference": 143.47895179735497,
+     "training": 0.0002531972713768482,
+     "save": 0.3554939706809819
+    }
+   },
+   "counters": {
+    "decisions": 30,
+    "external_actions": 0,
+    "actions_executed": 4,
+    "waits": 0,
+    "failures": 26,
+    "money": 0.0,
+    "compute_s": 154.1021629832685
+   },
+   "agent_counters": {},
+   "operator_report_entries": 0,
+   "learning_updates": {},
+   "decisions": 30,
+   "executable_rate": 0.13333333333333333,
+   "status_counts": {
+    "ok": 4,
+    "failed": 26
+   },
+   "identical_repeats": 19,
+   "repeated_failures": 19,
+   "longest_identical_run": 8,
+   "refusals": 0,
+   "refusals_ignored": 0,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 3,
+   "pages_visited_distinct": 0,
+   "pages": [],
+   "information_only_actions_ok": 0,
+   "waits": 0,
+   "follow_up_rate": 0.0,
+   "distinct_operations": 6,
+   "by_operation": {
+    "internal.note": 3,
+    "browser.navigate": 3,
+    "browser.open_tab": 13,
+    "browser.close_session": 8,
+    "sandbox.write_file": 1,
+    "browser.close_tab": 2
+   },
+   "chosen_backbone_fraction": 1.0,
+   "rows": [
+    {
+     "operation": "internal.note",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"tags\": [\"research\"], \"text\": \"Visited Wikipedia page for Thallium and began researching the longest river through its capital.\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "unknown or unauthorized session 's1'",
+     "follow_up": false,
+     "args": "{\"session\": \"s1\", \"tab\": \"t2\", \"url\": \"https://en.wikipedia.org/wiki/Thallium\", \"wait_until\": \"domcontentloaded\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.open_tab",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "unknown or unauthorized session 's1'",
+     "follow_up": false,
+     "args": "{\"session\": \"s1\", \"tab\": \"t2\", \"url\": \"https://en.wikipedia.org/wiki/Slovenia\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.open_tab",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "unknown or unauthorized session 's1'",
+     "follow_up": false,
+     "args": "{\"session\": \"s1\", \"tab\": \"t2\", \"url\": \"https://en.wikipedia.org/wiki/Slovenia\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "unknown or unauthorized session 's1'",
+     "follow_up": false,
+     "args": "{\"session\": \"s1\", \"tab\": \"t2\", \"url\": \"https://en.wikipedia.org/wiki/Slovenia\", \"wait_until\": \"domcontentloaded\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.open_tab",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "unknown or unauthorized session 's1'",
+     "follow_up": false,
+     "args": "{\"session\": \"s1\", \"tab\": \"t2\", \"url\": \"https://en.wikipedia.org/wiki/Slovenia\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.open_tab",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "unknown or unauthorized session 's1'",
+     "follow_up": false,
+     "args": "{\"session\": \"s1\", \"tab\": \"t2\", \"url\": \"https://en.wikipedia.org/wiki/Slovenia\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "internal.note",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"tags\": [\"research\"], \"text\": \"Attempted to navigate to Wikipedia page for Slovenia but encountered session errors. Trying to open a new tab with the correct session.\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.open_tab",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "unknown or unauthorized session 's1'",
+     "follow_up": false,
+     "args": "{\"session\": \"s1\", \"tab\": \"t2\", \"url\": \"https://en.wikipedia.org/wiki/Slovenia\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.open_tab",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "unknown or unauthorized session 's1'",
+     "follow_up": false,
+     "args": "{\"session\": \"s1\", \"tab\": \"t2\", \"url\": \"https://en.wikipedia.org/wiki/Slovenia\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.open_tab",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "unknown or unauthorized session 's1'",
+     "follow_up": false,
+     "args": "{\"session\": \"s1\", \"tab\": \"t2\", \"url\": \"https://en.wikipedia.org/wiki/Slovenia\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "internal.note",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"tags\": [\"research\"], \"text\": \"Failed to navigate to Slovenia's Wikipedia page due to session issues. Attempting to establish a new session and navigate correctly.\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.open_tab",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "unknown or unauthorized session 's1'",
+     "follow_up": false,
+     "args": "{\"session\": \"s1\", \"tab\": \"t2\", \"url\": \"https://en.wikipedia.org/wiki/Slovenia\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.open_tab",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "unknown or unauthorized session 's1'",
+     "follow_up": false,
+     "args": "{\"session\": \"s1\", \"tab\": \"t2\", \"url\": \"https://en.wikipedia.org/wiki/Slovenia\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.open_tab",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "unknown or unauthorized session 's1'",
+     "follow_up": false,
+     "args": "{\"session\": \"s1\", \"tab\": \"t1\", \"url\": \"https://en.wikipedia.org/wiki/Slovenia\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.open_tab",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "unknown or unauthorized session 's1'",
+     "follow_up": false,
+     "args": "{\"session\": \"s1\", \"tab\": \"t1\", \"url\": \"https://en.wikipedia.org/wiki/Slovenia\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.open_tab",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "unknown or unauthorized session 's1'",
+     "follow_up": false,
+     "args": "{\"session\": \"s1\", \"tab\": \"t1\", \"url\": \"https://en.wikipedia.org/wiki/Slovenia\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.close_session",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "unknown or unauthorized session 's1'",
+     "follow_up": false,
+     "args": "{\"session\": \"s1\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.close_session",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "unknown or unauthorized session 's1'",
+     "follow_up": false,
+     "args": "{\"session\": \"s1\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.close_session",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "unknown or unauthorized session 's1'",
+     "follow_up": false,
+     "args": "{\"session\": \"s1\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.close_session",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "unknown or unauthorized session 's1'",
+     "follow_up": false,
+     "args": "{\"session\": \"s1\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.close_session",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "unknown or unauthorized session 's1'",
+     "follow_up": false,
+     "args": "{\"session\": \"s1\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.close_session",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "unknown or unauthorized session 's1'",
+     "follow_up": false,
+     "args": "{\"session\": \"s1\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.close_session",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "unknown or unauthorized session 's1'",
+     "follow_up": false,
+     "args": "{\"session\": \"s1\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.close_session",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "unknown or unauthorized session 's1'",
+     "follow_up": false,
+     "args": "{\"session\": \"s1\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "sandbox.write_file",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"content\": \"Slovenia, Longest river, https://en.wikipedia.org/wiki/Slovenia\", \"path\": \"answer.txt\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.close_tab",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "unknown or unauthorized session 's1'",
+     "follow_up": false,
+     "args": "{\"session\": \"s1\", \"tab\": \"t1\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.close_tab",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "unknown or unauthorized session 's1'",
+     "follow_up": false,
+     "args": "{\"session\": \"s1\", \"tab\": \"t1\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.navigate",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "unknown or unauthorized session 's1'",
+     "follow_up": false,
+     "args": "{\"session\": \"s1\", \"tab\": \"t1\", \"url\": \"https://en.wikipedia.org/wiki/Slovenia\"}",
+     "exploration": "backbone_direct"
+    },
+    {
+     "operation": "browser.open_tab",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "invalid_arguments",
+     "detail": "unknown or unauthorized session 's1'",
+     "follow_up": false,
+     "args": "{\"session\": \"s1\", \"tab\": \"t1\", \"url\": \"https://en.wikipedia.org/wiki/Slovenia\"}",
+     "exploration": "backbone_direct"
+    }
+   ],
+   "runtime_errors": {},
+   "oom_retries": {},
+   "research": {
+    "value": 0.0,
+    "cited": [
+     "https://en.wikipedia.org/wiki/Slovenia"
+    ],
+    "values": [],
+    "retrieved": false
+   },
+   "direct_stats": {
+    "samples": 120,
+    "decided_at_attempt_1": 120
+   },
+   "direct_failures": []
+  }
+ ],
+ "started": 1795960292.2146335,
+ "code": "4b13a738",
+ "python_hash_seed": "0",
+ "hash_randomization": 0,
+ "isolated": 0,
+ "ports": {
+  "mech": 18480,
+  "fact": 18481,
+  "structured": 18482,
+  "canvas": 18483,
+  "dynamic": 18484,
+  "variants": 18485,
+  "labsite": 18486
+ },
+ "lease_hold_s": 840.0,
+ "generator": {
+  "repo": "Qwen/Qwen3-4B",
+  "revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+  "format": "cam",
+  "think": 0,
+  "tokens": 384,
+  "remote_code": false,
+  "device": "cuda"
+ },
+ "lock_acquired_after_s": 5.7220458984375e-06,
+ "generator_info": {
+  "repo": "Qwen/Qwen3-4B",
+  "revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+  "model_type": "qwen3",
+  "params": 4022468096,
+  "load_s": 5.1
+ },
+ "agent_settings": {
+  "selection_rule": "backbone_prior",
+  "use_backbone": true,
+  "proposer_samples": 4,
+  "proposer_k": 2,
+  "proposer_max_new_tokens": 384,
+  "proposer_memory_chars": 2400,
+  "operator_requests": "passive",
+  "novelty": true,
+  "learning": false,
+  "planner": true,
+  "proposal_learning": false,
+  "proposer_resources": false,
+  "adapters": true
+ },
+ "learner_settings": {
+  "adapter_every": 8,
+  "slow_batch_size": 4
+ },
+ "agent_class": "BackboneDirectAgent",
+ "gpu_lease": {
+  "offload": {
+   "offloaded": false,
+   "offloads": 1,
+   "restores": 1,
+   "skipped": 0,
+   "offload_s_total": 6.228,
+   "restore_s_total": 2.663,
+   "longest_restore_s": 2.663,
+   "last_restore_s": 2.663,
+   "moved_bytes_last": 8044936704,
+   "freed_bytes_last": 8044955648,
+   "resident_bytes_last": 0
+  },
+  "lock": "/workspace/agentrs/runs/cam_unified/gpu_heavy.lock",
+  "held": true,
+  "held_for_s": 103.0,
+  "hold_s": 840.0,
+  "yield_s": 15.0,
+  "waiting_for_s": null,
+  "acquisitions": 2,
+  "releases": 1,
+  "waited_s_total": 1716.4,
+  "held_s_total": 827.6,
+  "longest_hold_s": 827.6,
+  "yields": 1
+ },
+ "hold_s": 1884.956481218338,
+ "wall_s": 1884.9564909934998
+}

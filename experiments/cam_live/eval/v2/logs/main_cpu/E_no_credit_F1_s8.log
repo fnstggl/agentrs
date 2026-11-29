@@ -1,0 +1,54 @@
+Traceback (most recent call last):
+  File "/workspace/camlive/runs/cam_live/eval/snapshots/00cb5a499939/cam_live/src/cam_live/runtime/loop.py", line 1558, in _commit
+    cid = self._agent("save", path)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/camlive/runs/cam_live/eval/snapshots/00cb5a499939/cam_live/src/cam_live/runtime/loop.py", line 709, in _agent
+    return getattr(self.agent, name)(*args)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/camlive/runs/cam_live/eval/snapshots/00cb5a499939/cam_live/src/cam_live/eval/conditions.py", line 339, in wrapped
+    return attr(*a, **kw)
+           ^^^^^^^^^^^^^^
+  File "/workspace/camlive/runs/cam_live/eval/snapshots/00cb5a499939/cam_live/src/cam_live/agent.py", line 1694, in save
+    info = save_checkpoint_at(path, state, notes=f"agent decisions={self.n_decisions}", clock=self.clock)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/camlive/runs/cam_live/eval/snapshots/00cb5a499939/cam_live/src/cam_live/credit/checkpoint.py", line 557, in save_checkpoint_at
+    return _write_checkpoint(root, state, seq=seq, name=name, parent=parent, notes=notes, clock=clock, rollback_of="")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/camlive/runs/cam_live/eval/snapshots/00cb5a499939/cam_live/src/cam_live/credit/checkpoint.py", line 500, in _write_checkpoint
+    _save_pt(st, os.path.join(tmp, "optim", f"{oname}.pt"))
+  File "/workspace/camlive/runs/cam_live/eval/snapshots/00cb5a499939/cam_live/src/cam_live/credit/checkpoint.py", line 329, in _save_pt
+    with open(path, "wb") as fh:
+         ^^^^^^^^^^^^^^^^
+OSError: [Errno 28] No space left on device: '/workspace/camlive/runs/cam_live/eval/v2/runs/E_no_credit_F1_s8/lt03/checkpoints/.tmp-886328-fce1a268/optim/experiential.pt'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/workspace/camlive/runs/cam_live/eval/snapshots/00cb5a499939/cam_live/src/cam_live/eval/cli.py", line 160, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/workspace/camlive/runs/cam_live/eval/snapshots/00cb5a499939/cam_live/src/cam_live/eval/cli.py", line 97, in main
+    return int(a.fn(a) or 0)
+               ^^^^^^^
+  File "/workspace/camlive/runs/cam_live/eval/snapshots/00cb5a499939/cam_live/src/cam_live/eval/cli.py", line 40, in cmd_run
+    res = run_condition(a.condition, a.family, a.seed, n_lifetimes=a.lifetimes, max_decisions=a.decisions,
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/camlive/runs/cam_live/eval/snapshots/00cb5a499939/cam_live/src/cam_live/eval/experiments.py", line 168, in run_condition
+    lt = run_lifetime(timed, family, wb + i, os.path.join(root, f"lt{i:02d}"), clock,
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/camlive/runs/cam_live/eval/snapshots/00cb5a499939/cam_live/src/cam_live/eval/runner.py", line 155, in run_lifetime
+    rt.step()
+  File "/workspace/camlive/runs/cam_live/eval/snapshots/00cb5a499939/cam_live/src/cam_live/runtime/loop.py", line 1765, in step
+    self._commit()
+  File "/workspace/camlive/runs/cam_live/eval/snapshots/00cb5a499939/cam_live/src/cam_live/runtime/loop.py", line 1561, in _commit
+    self._save_state()
+  File "/workspace/camlive/runs/cam_live/eval/snapshots/00cb5a499939/cam_live/src/cam_live/runtime/loop.py", line 663, in _save_state
+    atomic_write_json(self._state_path, self._state(), durable=self._durable)
+  File "/workspace/camlive/runs/cam_live/eval/snapshots/00cb5a499939/cam_live/src/cam_live/runtime/logs.py", line 260, in atomic_write_json
+    atomic_write_text(path, json.dumps(obj, sort_keys=True, default=str, indent=1), mode, durable)
+  File "/workspace/camlive/runs/cam_live/eval/snapshots/00cb5a499939/cam_live/src/cam_live/runtime/logs.py", line 244, in atomic_write_text
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, mode)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: [Errno 28] No space left on device: '/workspace/camlive/runs/cam_live/eval/v2/runs/E_no_credit_F1_s8/lt03/.state.json.886328.140538926470976.tmp'

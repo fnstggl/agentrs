@@ -1,0 +1,30 @@
+...............................s........................................ [ 12%]
+........................................................................ [ 25%]
+........................................................................ [ 38%]
+........................................................................ [ 51%]
+..............sssssss................................................... [ 64%]
+................................................................s....... [ 77%]
+............s...................sssss................................... [ 90%]
+....................................................                     [100%]
+=============================== warnings summary ===============================
+tests/nn/test_api.py::test_api_shapes_and_dtypes
+  /workspace/camlive/cam_live/tests/nn/test_api.py:62: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+  Consider using tensor.detach() first. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:820.)
+    assert torch.allclose(phi.norm(dim=-1), torch.ones(2, 3, 2), atol=1e-4) and float(phi.abs().max()) < 1.0
+
+tests/nn/test_fast.py::test_glm_surprise_matches_accurate_quadrature_for_extreme_observations
+  /workspace/camlive/cam_live/tests/nn/test_fast.py:330: IntegrationWarning: The occurrence of roundoff error is detected, which prevents 
+    the requested tolerance from being achieved.  The error may be 
+    underestimated.
+    val, _ = integrate.quad(lambda e: math.exp(lp(e) - top), peak - 40 * width, peak + 40 * width,
+
+tests/nn/test_ps_persist.py::test_window_key_matches_what_the_tokenizer_sees
+  /workspace/camlive/cam_live/tests/nn/test_ps_persist.py:248: UserWarning: 1 context item refs are not in the store (first: ['never-stored']); they are skipped. Further misses are only counted in store.stats['missing_item_refs'].
+    tok = model.tokenize([store.items(refs + ["never-stored"])])
+
+tests/credit/test_ll_warm_start.py::test_a_superset_architecture_continues_the_lifetime
+  /workspace/camlive/cam_live/src/cam_live/agent.py:3396: UserWarning: tolerant optimizer load: fresh ['heads.predict_consequence.readout.q.weight', 'heads.predict_consequence.readout.k.weight', 'heads.predict_consequence.readout.kind_bias.weight', 'heads.predict_consequence.readout.time_bias.weight'], dropped [], mismatched []
+    r = load_optimizer_state(opt, self.model, st.optimizers[name])
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+541 passed, 15 skipped, 23 deselected, 4 warnings in 766.76s (0:12:46)

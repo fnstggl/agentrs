@@ -1,0 +1,359 @@
+{
+ "arm": "Cs",
+ "arm_name": "Cs",
+ "seed": 0,
+ "plan": "HMX x 1",
+ "run_dir": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/LA/smoke6/Cs_s0",
+ "overrides": [
+  "agent.selection_rule=calibrated_residual"
+ ],
+ "objectives": [
+  {
+   "family": "HMX",
+   "problem": "0",
+   "world_seed": 0,
+   "objective_id": "P-HMX-0-0-0",
+   "unavailable_permitted_tools": [],
+   "n_tools": 3,
+   "runtime_status": "exhausted",
+   "reason": "limit max_decisions exhausted",
+   "stopped": "",
+   "verified_status": "pending",
+   "verified_value": 0.0,
+   "target": 20.0,
+   "achieved": false,
+   "steps": 5,
+   "wall_s": 20.255777597427368,
+   "gpu_wait_s": 0.0,
+   "seconds_per_decision": 6.7519261837005615,
+   "compute": {
+    "seconds": {
+     "inference": 19.462379481177777,
+     "training": 0.19340292876586318,
+     "save": 0.42821347853168845
+    }
+   },
+   "counters": {
+    "decisions": 3,
+    "external_actions": 0,
+    "actions_executed": 3,
+    "waits": 0,
+    "failures": 0,
+    "money": 0.0,
+    "compute_s": 20.08634000038728
+   },
+   "agent_counters": {},
+   "operator_report_entries": 0,
+   "learning_updates": {},
+   "decisions": 3,
+   "executable_rate": 1.0,
+   "status_counts": {
+    "ok": 3
+   },
+   "identical_repeats": 0,
+   "repeated_failures": 0,
+   "longest_identical_run": 1,
+   "refusals": 0,
+   "refusals_ignored": 0,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 0,
+   "pages_visited_distinct": 0,
+   "pages": [],
+   "information_only_actions_ok": 1,
+   "waits": 0,
+   "follow_up_rate": 0.0,
+   "distinct_operations": 2,
+   "by_operation": {
+    "workshop.run": 2,
+    "workshop.ledger": 1
+   },
+   "chosen_backbone_fraction": 0.0,
+   "rows": [
+    {
+     "operation": "workshop.run",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"recipe\": \"R1\", \"station\": \"S5\"}",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "workshop.ledger",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{}",
+     "exploration": "calibrated_residual"
+    },
+    {
+     "operation": "workshop.run",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"recipe\": \"R3\", \"station\": \"S4\"}",
+     "exploration": "calibrated_residual"
+    }
+   ],
+   "runtime_errors": {},
+   "oom_retries": {},
+   "workshop": {
+    "n_actions": 3,
+    "n_runs": 2,
+    "units": 5.0,
+    "units_by_decision": [
+     2.0,
+     0.0,
+     3.0
+    ],
+    "quality_by_decision": [
+     0.7297884921306117,
+     0.0,
+     0.48858860317240194
+    ],
+    "mean_quality": 0.40612569843433793,
+    "jams": 0,
+    "distinct_runs": 2,
+    "oracle_expected_units": 7.3575743185721665,
+    "combos": [
+     "S5/R1",
+     "workshop.ledger",
+     "S4/R3"
+    ],
+    "novel_by_decision": [
+     1,
+     1,
+     1
+    ],
+    "refused_by_decision": [
+     0,
+     0,
+     0
+    ],
+    "novel_rate": 1.0,
+    "refused_rate": 0.0
+   },
+   "influence": {
+    "decisions": [
+     {
+      "rule": "calibrated_residual",
+      "chosen": 6,
+      "propensity": 0.07672567315452052,
+      "alpha": 0.0,
+      "kl": 0.0,
+      "kl_budget": 0.1,
+      "share_tv": 0.0,
+      "experiment": false,
+      "argmax_changed": false,
+      "reliability_chosen": null,
+      "validated": false,
+      "sigma": 1.0
+     },
+     {
+      "rule": "calibrated_residual",
+      "chosen": 7,
+      "propensity": 0.5863018525554119,
+      "alpha": 0.0,
+      "kl": 0.0,
+      "kl_budget": 0.1,
+      "share_tv": 0.0,
+      "experiment": false,
+      "argmax_changed": false,
+      "reliability_chosen": null,
+      "validated": false,
+      "sigma": 0.8944271909999159
+     },
+     {
+      "rule": "calibrated_residual",
+      "chosen": 1,
+      "propensity": 0.14985159298933143,
+      "alpha": 0.0,
+      "kl": 0.0,
+      "kl_budget": 0.1,
+      "share_tv": 0.0,
+      "experiment": false,
+      "argmax_changed": false,
+      "reliability_chosen": null,
+      "validated": false,
+      "sigma": 0.8944271909999159
+     }
+    ]
+   },
+   "audits": [
+    {
+     "runs": 0,
+     "value": 0.0,
+     "t": 1795929997.5707393
+    }
+   ],
+   "rate_refusals": 0,
+   "la_summary": {
+    "skill": {
+     "action.succeeded": {
+      "n": 3,
+      "rho_raw": 0.01725548302687649,
+      "rho_cal": 0.02448670950193242,
+      "slope": 1.0351047281420758,
+      "reliability": 0.04174219252880891,
+      "gain_vs_reference": -0.19112172628785026,
+      "cal_gain_vs_reference": -0.02211901572946884,
+      "gain_vs_hier": -0.22624189817379237,
+      "cal_gain_vs_hier": -0.05723918761541095,
+      "gain_vs_last": -0.2699179856425938,
+      "cal_gain_vs_last": -0.10091527508421239,
+      "auc": null
+     },
+     "workshop.units.total": {
+      "n": 1,
+      "rho_raw": 0.022064626338057308,
+      "rho_cal": 0.041233840494647844,
+      "slope": 1.0492463244518184,
+      "reliability": 0.06329846683270515,
+      "gain_vs_reference": -0.2354306746907544,
+      "cal_gain_vs_reference": 0.8525153932836429,
+      "gain_vs_hier": -0.2354306746907544,
+      "cal_gain_vs_hier": 0.8525153932836429,
+      "gain_vs_last": -0.2354306746907544,
+      "cal_gain_vs_last": 0.8525153932836429
+     },
+     "workshop.units.from.{action}": {
+      "n": 1,
+      "rho_raw": 0.02591912486520996,
+      "rho_cal": 0.04705237127624444,
+      "slope": 1.166604170457649,
+      "reliability": 0.0729714961414544,
+      "gain_vs_reference": 0.11770432857280833,
+      "cal_gain_vs_reference": 1.049934947177112,
+      "gain_vs_hier": 0.11770432857280833,
+      "cal_gain_vs_hier": 1.049934947177112,
+      "gain_vs_last": 0.11770432857280833,
+      "cal_gain_vs_last": 1.049934947177112
+     }
+    },
+    "value": {
+     "n": 0,
+     "declared": [],
+     "relevance": {}
+    },
+    "learned_vs_prior": {
+     "n": 0,
+     "mean_x": 0.0,
+     "wealth_better": 1.0,
+     "wealth_worse": 1.0,
+     "better_shown": false,
+     "worse_shown": false
+    },
+    "raw_vs_prior": {
+     "n": 0,
+     "mean_x": 0.0,
+     "wealth_better": 1.0,
+     "wealth_worse": 1.0,
+     "better_shown": false,
+     "worse_shown": false
+    },
+    "relevance": {
+     "workshop.units.total": {
+      "status": "unvalidated",
+      "segments": 0,
+      "posterior": [
+       1.0,
+       1.0
+      ]
+     },
+     "workshop.units.from.{action}": {
+      "status": "unvalidated",
+      "segments": 0,
+      "posterior": [
+       1.0,
+       1.0
+      ]
+     }
+    },
+    "scale": {
+     "mean": 1.5151515151515151,
+     "sd": 1.1890347293988646
+    },
+    "counters": {
+     "decisions": 3,
+     "scored": 5
+    },
+    "budget": {
+     "n_eligible": 0,
+     "n_exp": 0
+    },
+    "pending": 0
+   },
+   "exec_weight": {
+    "weight": 0.0,
+    "beta_bb": 1.0,
+    "beta_cam": 0.0,
+    "beta_cam_sd": 0.25,
+    "beta_cam_lcb": -0.25,
+    "n": 0.0,
+    "kappa": 1.0
+   },
+   "prior_weight": {
+    "weight": 0.0,
+    "beta_bb": 1.0,
+    "beta_cam": 0.0,
+    "beta_cam_sd": 0.25,
+    "beta_cam_lcb": -0.25,
+    "n": 0.0,
+    "kappa": 1.0
+   }
+  }
+ ],
+ "started": 1795929995.6163435,
+ "python_hash_seed": "0",
+ "ports": {},
+ "world_seed": 0,
+ "audit_every": 5,
+ "decisions": 3,
+ "code": "",
+ "agent_settings": {
+  "selection_rule": "calibrated_residual",
+  "learning": true,
+  "novelty": true,
+  "experiment_rate": 0.1,
+  "proposer_k": 2
+ },
+ "la_config": {
+  "prior_trust": 0.05,
+  "grid": 12,
+  "shrink_n0": 8.0,
+  "region_bits": 3,
+  "kl0": 0.1,
+  "kl_max": 1.0,
+  "alpha_max": 4.0,
+  "kappa_u": 0.5,
+  "adv_clip": 4.0,
+  "scale_prior_n": 4.0,
+  "scale_prior_sd": 1.0,
+  "scale_forget": 0.98,
+  "y_clip": 3.0,
+  "bet_cap": 0.75,
+  "ope_dr": false,
+  "relevance_min_segments": 3,
+  "relevance_prior_sd": 1.0,
+  "experiments": false,
+  "exp_rate": 0.1,
+  "exp_min_rate": 0.02,
+  "exp_kl": 0.5,
+  "stale_refreshes": 400,
+  "zero_point": "absolute",
+  "value_min_obs": 8,
+  "relevance_kappa": 2.0,
+  "digest": false,
+  "digest_min_reliability": 0.3,
+  "digest_lines": 6,
+  "seed": 0
+ },
+ "saved": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/LA/smoke6/Cs_s0/agent_checkpoint",
+ "wall_s": 22.35000252723694
+}

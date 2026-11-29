@@ -1,0 +1,252 @@
+[
+ {
+  "weights": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CT/smoke/w/ct_xattn.pt",
+  "cut_n": 0,
+  "missing": 0,
+  "unexpected": 0,
+  "stores": [
+   {
+    "source": "/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CT/stores/st_long_run/experience.sqlite",
+    "n_records": 5,
+    "heldout": {
+     "full": {
+      "novelty_nll": 0.4593664050102234,
+      "result_nll": 1.8479772806167603,
+      "recall_nll": 0.6746118664741516,
+      "world_nll": 3.5032806605100633,
+      "imp_content_nll": 27.569217417619235,
+      "per_record_novelty_nll": [
+       -0.07800459861755371,
+       0.34509140253067017,
+       0.9428834915161133,
+       0.7605342864990234,
+       0.32632744312286377
+      ],
+      "per_record_result_nll": [
+       1.314756989479065,
+       1.6766026020050049,
+       1.7313203811645508,
+       2.1647307872772217,
+       2.352475643157959
+      ],
+      "novelty_pred": [
+       0.5182245373725891,
+       0.5156242847442627,
+       0.5182158946990967,
+       0.5054795742034912,
+       0.5302326083183289
+      ],
+      "novelty_target": [
+       0.5972475707530975,
+       0.174629807472229,
+       0.0,
+       0.03144901990890503,
+       0.19585034251213074
+      ],
+      "ops": [
+       "discord.get_audit_summary",
+       "browser.read",
+       "browser.read",
+       "discord.modify_guild",
+       "internal.inspect"
+      ]
+     },
+     "cut3": {
+      "novelty_nll": 0.4590952157974243,
+      "result_nll": 1.894001340866089,
+      "recall_nll": 0.8232244700193405,
+      "world_nll": 3.514404151837031,
+      "imp_content_nll": 27.794180544388656,
+      "per_record_novelty_nll": [
+       -0.07800459861755371,
+       0.3288547396659851,
+       0.9314534664154053,
+       0.767313539981842,
+       0.34585893154144287
+      ],
+      "per_record_result_nll": [
+       1.3147568702697754,
+       1.6572837829589844,
+       1.6622376441955566,
+       2.1910922527313232,
+       2.6446361541748047
+      ],
+      "novelty_pred": [
+       0.5182245373725891,
+       0.5095357894897461,
+       0.5152437090873718,
+       0.5067423582077026,
+       0.5375126600265503
+      ],
+      "novelty_target": [
+       0.5972475707530975,
+       0.174629807472229,
+       0.0,
+       0.03144901990890503,
+       0.19585034251213074
+      ],
+      "ops": [
+       "discord.get_audit_summary",
+       "browser.read",
+       "browser.read",
+       "discord.modify_guild",
+       "internal.inspect"
+      ]
+     },
+     "novelty_cut3_minus_full": {
+      "mean": -0.0002711892127990723,
+      "frac_positive": 0.4,
+      "n": 5
+     },
+     "novelty_spearman_full": 0.6
+    },
+    "collapse": {
+     "content": {
+      "pairwise_rel_distance": 1.0984600890128484,
+      "effective_rank": 5.26242604442098
+     },
+     "single_item_belief": {
+      "pairwise_rel_distance": 1.0287709001972247,
+      "effective_rank": 5.438115825288132
+     }
+    },
+    "sensitivity": {
+     "n": 3,
+     "rel_db_median": 0.09170439839363098,
+     "rel_db_mean": 0.12103724976380666,
+     "rel_dz_median": 0.04979937896132469,
+     "rel_db_neighbour_median": 0.981820285320282
+    },
+    "information_value": {
+     "n": 3,
+     "rows": [
+      {
+       "op": "discord.get_audit_summary",
+       "seq": 1,
+       "world": 0.003451089064280266,
+       "imp_content": -2.7474509857757745,
+       "hcpc_result": -0.005353331565856934
+      },
+      {
+       "op": "browser.read",
+       "seq": 2,
+       "world": -0.0054037292798363445,
+       "imp_content": 0.0351359770515014,
+       "hcpc_result": 0.015287041664123535
+      },
+      {
+       "op": "browser.read",
+       "seq": 3,
+       "world": -0.003811848163604914,
+       "imp_content": -17.643682036928986,
+       "hcpc_result": 0.008934617042541504
+      }
+     ],
+     "world": {
+      "mean": -0.0019214961263869974,
+      "median": -0.003811848163604914,
+      "abs_mean": 0.004222222169240508,
+      "frac_positive": 0.3333333333333333
+     },
+     "imp_content": {
+      "mean": -6.785332348551087,
+      "median": -2.7474509857757745,
+      "abs_mean": 6.808756333252087,
+      "frac_positive": 0.3333333333333333
+     },
+     "hcpc_result": {
+      "mean": 0.006289442380269368,
+      "median": 0.008934617042541504,
+      "abs_mean": 0.009858330090840658,
+      "frac_positive": 0.6666666666666666
+     }
+    },
+    "candidate_novelty": {
+     "by_repeats": {
+      "0": {
+       "n": 4,
+       "chosen_pred": 0.517390251159668,
+       "cand_mean": 0.5171316947788,
+       "frac_other_higher": 0.75
+      },
+      "1": {
+       "n": 1,
+       "chosen_pred": 0.5182158946990967,
+       "cand_mean": 0.5167749039828777,
+       "frac_other_higher": 1.0
+      },
+      "2-4": {
+       "n": 0,
+       "chosen_pred": null,
+       "cand_mean": null,
+       "frac_other_higher": null
+      },
+      ">=5": {
+       "n": 0,
+       "chosen_pred": null,
+       "cand_mean": null,
+       "frac_other_higher": null
+      }
+     },
+     "spearman_chosen_pred_vs_repeats": 0.1,
+     "rows": [
+      {
+       "seq": 1,
+       "op": "discord.get_audit_summary",
+       "repeats": 0,
+       "n_cand": 16,
+       "chosen_pred": 0.5182245373725891,
+       "cand_mean": 0.5235768109560013,
+       "cand_max": 0.5401486754417419,
+       "chosen_rank_desc": 12
+      },
+      {
+       "seq": 2,
+       "op": "browser.read",
+       "repeats": 0,
+       "n_cand": 16,
+       "chosen_pred": 0.5156242847442627,
+       "cand_mean": 0.5107151307165623,
+       "cand_max": 0.5352271199226379,
+       "chosen_rank_desc": 6
+      },
+      {
+       "seq": 3,
+       "op": "browser.read",
+       "repeats": 1,
+       "n_cand": 16,
+       "chosen_pred": 0.5182158946990967,
+       "cand_mean": 0.5167749039828777,
+       "cand_max": 0.5414047241210938,
+       "chosen_rank_desc": 8
+      },
+      {
+       "seq": 4,
+       "op": "discord.modify_guild",
+       "repeats": 0,
+       "n_cand": 16,
+       "chosen_pred": 0.5054795742034912,
+       "cand_mean": 0.5179593600332737,
+       "cand_max": 0.5297595262527466,
+       "chosen_rank_desc": 15
+      },
+      {
+       "seq": 5,
+       "op": "internal.inspect",
+       "repeats": 0,
+       "n_cand": 15,
+       "chosen_pred": 0.5302326083183289,
+       "cand_mean": 0.5162754774093627,
+       "cand_max": 0.5302326083183289,
+       "chosen_rank_desc": 1
+      }
+     ]
+    },
+    "decision_beliefs": {
+     "pairwise_rel_distance": 0.7346673846030386,
+     "effective_rank": 1.6680526424404174
+    }
+   }
+  ]
+ }
+]
