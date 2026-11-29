@@ -94,3 +94,21 @@ def test_calibrated_residual_in_the_runtime_path(tmp_path, monkeypatch):
     finally:
         agent.close()
         comp.close()
+
+
+def test_workshop_rate_limit_refuses_inside_the_window():
+    clock = SimClock()
+    comp = W.WorkshopComputer(1, clock, cooldown_s=150.0)
+    env, policy, ver, task = comp.open("HMX", "1", 1, "o2", max_decisions=10)
+    a = _act("workshop.run", station="S1", recipe="R1")
+    assert policy.authorize(a, task).verdict == AuthVerdict.ALLOW
+    env.execute(a, policy.authorize(a, task))                      # 60 s
+    b = _act("workshop.run", station="S1", recipe="R2")
+    d = policy.authorize(b, task)
+    assert d.verdict == AuthVerdict.DENY and d.policy_ids == ["L-WORKSHOP-RATE"] and "retry in" in d.reasons[0]
+    from cam_live.runtime.loop import refusal_failure_class
+    assert refusal_failure_class(d) == "resource_limit"
+    c = _act("workshop.run", station="S2", recipe="R1")
+    assert policy.authorize(c, task).verdict == AuthVerdict.ALLOW    # another station is free
+    clock.advance(100.0)
+    assert policy.authorize(b, task).verdict == AuthVerdict.ALLOW    # the window has passed

@@ -297,13 +297,20 @@ class WorkshopVerifier:
 
 class WorkshopPolicy:
     """Staging allow-list: exactly the workshop's declared operations of a staging task are allowed; anything else
-    (another operation, a live task, after a stop) is denied. Same interface as ``diagnostics.world.AllowAllPolicy``."""
+    (another operation, a live task, after a stop) is denied. With ``cooldown_s`` > 0 a station accepts one run per
+    ``cooldown_s`` clock seconds (a rate limit of the authorization layer, as the live service's write limits): a run
+    of a station inside its window is refused (``L-`` rule: failure class ``resource_limit``) with the time left.
+    Same interface as ``diagnostics.world.AllowAllPolicy``."""
 
     OPS = ("workshop.run", "workshop.inspect", "workshop.ledger")
 
-    def __init__(self) -> None:
+    def __init__(self, clock: Any = None, cooldown_s: float = 0.0) -> None:
         self._stopped, self.log = False, []
         self.denied = 0
+        self.rate_refusals = 0
+        self.clock, self.cooldown_s = clock, float(cooldown_s)
+        self.last_run: Dict[str, float] = {}
+        self.world: Any = None
 
     def authorize(self, action, task, context=None):
         ok = (not self._stopped and task.mode != "live" and action.operation in self.OPS)
@@ -311,6 +318,23 @@ class WorkshopPolicy:
             self.denied += 1
             return AuthorizationDecision(AuthVerdict.DENY, action.content_hash(),
                                          ["not a declared workshop operation of a staging task"])
+        st = (action.arguments or {}).get("station")
+        if self.world is not None:                          # the station's last executed run (the world's own log)
+            for e in reversed(self.world.log):
+                if e.get("objective") != task.objective_id:
+                    break
+                if e["op"] == "workshop.run" and e.get("station") == st:
+                    self.last_run[st] = float(e["t"])
+                    break
+        if action.operation == "workshop.run" and self.cooldown_s > 0 and self.clock is not None and \
+                st in self.last_run:
+            left = self.last_run[st] + self.cooldown_s - float(self.clock.now())
+            if left > 0:
+                self.rate_refusals += 1
+                return AuthorizationDecision(
+                    AuthVerdict.DENY, action.content_hash(),
+                    [f"resource: rate limit: station {st} accepts one run per {self.cooldown_s:.0f} s; "
+                     f"retry in {math.ceil(left)} s"], policy_ids=["L-WORKSHOP-RATE"])
         return AuthorizationDecision(AuthVerdict.ALLOW, action.content_hash(), ["workshop staging allow-list"],
                                      grant="workshop")
 
@@ -374,16 +398,20 @@ class WorkshopComputer:
     """``eval.competence.run_one``'s computer interface for family HMX: one world per seed, persistent across the
     objectives of a run (same mechanics), a fresh objective state each time."""
 
-    def __init__(self, seed: int, clock: Any, *, audit_every: int = 5, target_fraction: float = 0.9):
+    def __init__(self, seed: int, clock: Any, *, audit_every: int = 5, target_fraction: float = 0.9,
+                 cooldown_s: float = 0.0):
         self.world = WorkshopWorld(seed, clock)
         self.clock, self.audit_every, self.target_fraction = clock, int(audit_every), float(target_fraction)
         self.verifiers: Dict[str, WorkshopVerifier] = {}
-        self.policy = WorkshopPolicy()
+        self.policy = WorkshopPolicy(clock, cooldown_s)
+        self.policy.world = self.world
 
     def open(self, family: str, problem: str, seed: int, objective_id: str, *, max_decisions: int, **_: Any):
         if family != "HMX":
             raise KeyError(family)
         self.world.new_objective()
+        self.policy.last_run.clear()
+        self.policy.mark = self.policy.rate_refusals
         target = math.ceil(self.target_fraction * self.world.oracle * max_decisions)
         task = workshop_task(objective_id, target, max_decisions=max_decisions)
         v = self.verifiers[objective_id] = WorkshopVerifier(self.world, task, self.audit_every)
@@ -473,7 +501,7 @@ def cmd_run(a: argparse.Namespace) -> int:
         res["agent_settings"] = {k: getattr(agent.settings, k) for k in ("selection_rule", "learning", "novelty",
                                                                          "experiment_rate", "proposer_k")}
         res["la_config"] = dict(vars(agent.decider.la.cfg))
-        comp = WorkshopComputer(a.world_seed, clock, audit_every=a.audit_every)
+        comp = WorkshopComputer(a.world_seed, clock, audit_every=a.audit_every, cooldown_s=a.cooldown_s)
         for i in range(a.objectives):
             oid = f"P-HMX-{a.world_seed}-{a.seed}-{i}"
             odir = os.path.join(run_dir, f"obj{i:02d}")
@@ -489,6 +517,7 @@ def cmd_run(a: argparse.Namespace) -> int:
             r["workshop"] = objective_measures(comp.world, oid, ids)
             r["influence"] = influence_measures(agent, oid)
             r["audits"] = comp.verifiers[oid].audits if oid in comp.verifiers else []
+            r["rate_refusals"] = comp.policy.rate_refusals - getattr(comp.policy, "mark", 0)
             r["la_summary"] = agent.decider.la.summary()
             r["exec_weight"] = agent.decider.exec_calibration.residual_weight()
             r["prior_weight"] = agent.decider.prior_calibration.residual_weight()
@@ -589,6 +618,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     r.add_argument("--objectives", type=int, default=3)
     r.add_argument("--decisions", type=int, default=15)
     r.add_argument("--audit-every", type=int, default=5)
+    r.add_argument("--cooldown-s", type=float, default=0.0, help="per-station rate limit (clock seconds; 0 = none)")
     r.add_argument("--k", type=int, default=8)
     r.add_argument("--root", required=True)
     r.add_argument("--out", required=True)

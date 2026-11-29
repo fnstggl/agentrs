@@ -349,3 +349,45 @@ def test_two_forecaster_calibrator_false_trust_rate_below_bound():
             hit = hit or cal.reliability("m", "op", 0) >= tau
         hits += hit
     assert hits / runs <= bound + 3 * math.sqrt(bound * (1 - bound) / runs)
+
+
+# ---------------------------------------------------------------------------------------------- value model Q
+def test_value_model_relevance_is_learned_from_realised_consequences_with_sign():
+    vm = T.ValueModel(min_obs=8)
+    vm.note_family("units.{action}", True, 0.0)
+    for f in ("ok", "refused", "noise"):
+        vm.note_family(f, False, 0.5)
+    r = random.Random(13)
+    for _ in range(60):
+        refused = float(r.random() < 0.3)
+        ok = 1.0 - refused
+        noise = float(r.random() < 0.5)
+        g = ok * r.choice([0, 2, 4, 6])                  # refused runs produce nothing
+        vm.add({"units.{action}": 3.0 * ok, "ok": 0.7, "refused": 0.3, "noise": 0.5},
+               {"ok": ok, "refused": refused, "noise": noise}, g)
+    rel = vm.relevance()
+    assert rel["ok"]["status"] == "validated+" and rel["refused"]["status"] == "validated-"
+    assert rel["noise"]["status"] == "unvalidated"
+    coef = vm.coefficients()
+    assert "units.{action}" in coef and "noise" not in coef
+    draws = [vm.coefficients(sample=True, rng=random.Random(k)) for k in range(5)]
+    assert all("noise" in d for d in draws)                # experiments may test an unvalidated proxy
+
+
+def test_value_model_stacking_does_not_double_count():
+    """The undeclared prediction carries the same information as the declared one: its stacking weight stays
+    near 0 and the declared weight near 1."""
+    vm = T.ValueModel(min_obs=8)
+    vm.note_family("units.{action}", True, 0.0)
+    vm.note_family("ok", False, 0.5)
+    r = random.Random(14)
+    for _ in range(200):
+        p_ok = r.choice([0.1, 0.5, 0.9])
+        mu = 4.0 * p_ok
+        ok = float(r.random() < p_ok)
+        vm.add({"units.{action}": mu, "ok": p_ok}, {"ok": ok}, ok * 4.0 + r.gauss(0, 0.5))
+    fit = vm.summary()["value_coef"]
+    assert fit["units.{action}"][0] + fit["ok"][0] / 4.0 == pytest.approx(1.0, abs=0.15)   # one combined weight
+    st = T.ValueModel()
+    st.load_state_dict(json.loads(json.dumps(vm.state_dict())))
+    assert {k: v[0] for k, v in st.summary()["value_coef"].items()} == pytest.approx({k: v[0] for k, v in fit.items()})

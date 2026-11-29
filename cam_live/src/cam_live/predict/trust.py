@@ -101,6 +101,8 @@ class TrustConfig:
     stale_refreshes: int = 400       # a pending decision whose outcomes never arrive is dropped after this many
     zero_point: str = "absolute"     # Q of an attributed family: "absolute" expected consequence (an action without a
                                      # goal-relevant outcome has 0) or "family" (relative to the family's mean)
+    value_min_obs: int = 8           # decisions before an undeclared consequence's relevance can be validated
+    relevance_kappa: float = 2.0     # an undeclared family is relevant when its coefficient's +-kappa sd excludes 0
     digest: bool = False             # give the proposer CAM's reliable goal-relevant predictions as data lines
     digest_min_reliability: float = 0.3
     digest_lines: int = 6
@@ -716,6 +718,203 @@ class RelevanceCheck:
         return r
 
 
+# ================================================================================================ value model
+class BayesLinear:
+    """Recency-weighted Bayesian linear regression y = w0 + sum_f w_f x_f + e over a growing set of named features
+    (a feature missing from an observation is its fill value), Gaussian prior per coefficient, noise variance by a
+    scaled-inverse-chi^2 plug-in. ``prior(f) -> (mean, sd or None)``: sd None = empirical scale sd(y) / sd(x_f)."""
+
+    def __init__(self, forget: float = 0.99, max_obs: int = 1024):
+        self.forget, self.max_obs = float(forget), int(max_obs)
+        self.names: List[str] = []
+        self.obs: List[Tuple[Dict[str, float], float]] = []
+        self._fit: Optional[Dict[str, Any]] = None
+
+    def add(self, x: Mapping[str, float], y: float) -> None:
+        xx = {str(k): float(v) for k, v in x.items() if math.isfinite(float(v))}
+        for k in xx:
+            if k not in self.names:
+                self.names.append(k)
+        self.obs.append((xx, float(y)))
+        if len(self.obs) > self.max_obs:
+            self.obs.pop(0)
+        self._fit = None
+
+    def __len__(self) -> int:
+        return len(self.obs)
+
+    def fit(self, prior: Any, fill: Mapping[str, float], scale: Optional[Mapping[str, float]] = None
+            ) -> Dict[str, Any]:
+        if self._fit is not None:
+            return self._fit
+        import torch
+        names = list(self.names)
+        n, F = len(self.obs), len(names)
+        X = torch.ones(n, F + 1, dtype=torch.float64)
+        y = torch.tensor([o[1] for o in self.obs], dtype=torch.float64)
+        for i, (x, _) in enumerate(self.obs):
+            for j, f in enumerate(names):
+                X[i, j + 1] = x.get(f, float(fill.get(f, 0.0)))
+        w = torch.tensor([self.forget ** (n - 1 - i) for i in range(n)], dtype=torch.float64)
+        sy = float(y.std()) if n > 1 else 1.0
+        sy = sy if sy > 1e-9 else 1.0
+        m0 = torch.zeros(F + 1, dtype=torch.float64)
+        p0 = torch.zeros(F + 1, dtype=torch.float64)
+        m0[0], p0[0] = float(y.mean()) if n else 0.0, 1.0 / (10.0 * sy) ** 2
+        for j, f in enumerate(names):
+            mu, sd = prior(f)
+            if sd is None:                               # a 1-sd change of the family's outcome may explain ~1 sd(y)
+                sx = (scale or {}).get(f)
+                if sx is None:
+                    sx = float(X[:, j + 1].std()) if n > 1 else 1.0
+                sd = sy / max(float(sx), 1e-3)
+            m0[j + 1], p0[j + 1] = float(mu), 1.0 / max(float(sd), 1e-6) ** 2
+        P0 = torch.diag(p0)
+        nv = sy * sy
+        mean, cov = m0.clone(), torch.linalg.inv(P0)
+        for _ in range(4):
+            A = P0 + (X * w[:, None]).T @ X / nv
+            cov = torch.linalg.inv(A)
+            mean = cov @ (P0 @ m0 + (X * w[:, None]).T @ y / nv)
+            r = y - X @ mean
+            nv = max(1e-9 * sy * sy, float((2.0 * sy * sy + (w * r * r).sum()) / (2.0 + w.sum())))
+        self._fit = {"names": names, "mean": mean.tolist(), "cov": cov.tolist(), "noise": nv, "n": n}
+        return self._fit
+
+    def state_dict(self) -> Dict[str, Any]:
+        return {"forget": self.forget, "max_obs": self.max_obs, "names": list(self.names),
+                "obs": [[x, y] for x, y in self.obs]}
+
+    @classmethod
+    def from_state(cls, d: Mapping[str, Any]) -> "BayesLinear":
+        b = cls(float(d["forget"]), int(d["max_obs"]))
+        b.names = list(d["names"])
+        b.obs = [({k: float(v) for k, v in x.items()}, float(y)) for x, y in d["obs"]]
+        return b
+
+
+class ValueModel:
+    """The goal-conditioned action value Q (amendment 2026-11-29c section 5), learned from the realised goal signal
+    of every closed decision (the declared attributed goal consequence, itself checked against the verifier by
+    :class:`RelevanceCheck`), with reliability and relevance kept apart:
+
+        relevance   g_t = r0 + r_f c_f,t (per family)  c: the REALISED consequence of the chosen action for each
+                                                     undeclared family (execution, refusal, novelty, ...); a family
+                                                     is relevant (validated, with its sign) when r_f - kappa sd > 0 or
+                                                     r_f + kappa sd < 0 after ``min_obs`` decisions (kappa 2); prior N(0, sd(g) /
+                                                     sd(c_f)); never assumed
+        value       g_t = w0 + sum_f w_f x_f(a_t)    x: CAM's calibrated (BMA) PREDICTIONS of each family made before
+                                                     acting; the declared family's coefficient has prior N(1, 0.5^2),
+                                                     the others N(0, empirical scale); prequential stacking, so a
+                                                     prediction already contained in another gets no double weight
+
+    Q(a) = sum_f w_f x_f(a) over the declared family and the undeclared families whose relevance is validated (the
+    main policy); experiments draw w from its posterior over every family (bounded exploration of an unvalidated
+    proxy)."""
+
+    def __init__(self, min_obs: int = 8, forget: float = 0.99, kappa: float = 2.0):
+        self.min_obs, self.kappa = int(min_obs), float(kappa)
+        self.rel = BayesLinear(forget)
+        self.val = BayesLinear(forget)
+        self.declared: List[str] = []
+        self.fill: Dict[str, float] = {}
+        self._rel_cache: Optional[Dict[str, Dict[str, Any]]] = None
+        self.scale: Dict[str, float] = {}
+
+    def note_family(self, f: str, declared: bool, fill: float, scale: Optional[float] = None) -> None:
+        """``scale``: the sd of the family's observed outcomes (sets the empirical prior scale of its weight)."""
+        if declared and f not in self.declared:
+            self.declared.append(f)
+        self.fill[f] = float(fill)
+        if scale is not None and math.isfinite(float(scale)):
+            if abs(self.scale.get(f, -1.0) - float(scale)) > 1e-9:
+                self.val._fit = None
+                self._rel_cache = None
+            self.scale[f] = max(float(scale), 1e-3)
+
+    def add(self, x_pred: Mapping[str, float], c_real: Mapping[str, float], g: float) -> None:
+        self.val.add(x_pred, g)
+        self.rel.add({f: v for f, v in c_real.items() if f not in self.declared}, g)
+        self._rel_cache = None
+
+    def _rel_prior(self, f: str) -> Tuple[float, Optional[float]]:
+        return 0.0, None
+
+    def _val_prior(self, f: str) -> Tuple[float, Optional[float]]:
+        return (1.0, 0.5) if f in self.declared else (0.0, None)
+
+    def relevance(self) -> Dict[str, Dict[str, Any]]:
+        """Per undeclared family: the posterior mean / sd of r_f in g = r0 + r_f c_f + e (one family at a time: its
+        marginal association with the goal signal, identified even when families are collinear, e.g. executed and
+        refused) and its status."""
+        if self._rel_cache is not None:
+            return self._rel_cache
+        out: Dict[str, Dict[str, Any]] = {}
+        for f in self.rel.names:
+            one = BayesLinear(self.rel.forget, self.rel.max_obs)
+            for x, g in self.rel.obs:
+                if f in x:
+                    one.add({f: x[f]}, g)
+            if len(one) < 2:
+                continue
+            fit = one.fit(self._rel_prior, self.fill, self.scale)
+            m, sd = fit["mean"][1], math.sqrt(max(fit["cov"][1][1], 0.0))
+            st = "unvalidated"
+            if len(one) >= self.min_obs:
+                k = self.kappa
+                st = "validated+" if m - k * sd > 0 else ("validated-" if m + k * sd < 0 else "unvalidated")
+            out[f] = {"r": m, "sd": sd, "status": st, "n": len(one)}
+        self._rel_cache = out
+        return out
+
+    def coefficients(self, sample: bool = False, rng: Optional[random.Random] = None) -> Dict[str, float]:
+        """Coefficients of Q: the declared families and the validated undeclared ones (posterior mean), or with
+        ``sample`` one posterior draw over every family (experiments)."""
+        if len(self.val) < 2:
+            return {f: 1.0 for f in self.declared}
+        fit = self.val.fit(self._val_prior, self.fill, self.scale)
+        names, mean, cov = fit["names"], fit["mean"], fit["cov"]
+        if sample:
+            import torch
+            mu = torch.tensor(mean[1:], dtype=torch.float64)
+            cv = torch.tensor(cov, dtype=torch.float64)[1:, 1:]
+            L = torch.linalg.cholesky(cv + 1e-12 * torch.eye(len(names), dtype=torch.float64))
+            g = torch.Generator().manual_seed((rng or random).randrange(1 << 30))
+            draw = mu + L @ torch.randn(len(names), generator=g, dtype=torch.float64)
+            return {f: float(v) for f, v in zip(names, draw)}
+        rel = self.relevance()
+        return {f: float(mean[j + 1]) for j, f in enumerate(names)
+                if f in self.declared or rel.get(f, {}).get("status", "").startswith("validated")}
+
+    def param_var(self, x: Mapping[str, float], keep: Iterable[str]) -> float:
+        """Posterior variance of sum_f w_f x_f over the families in ``keep`` (parameter uncertainty of Q)."""
+        if len(self.val) < 2:
+            return 0.0
+        fit = self.val.fit(self._val_prior, self.fill, self.scale)
+        keep = set(keep)
+        idx = [(j + 1, x.get(f, self.fill.get(f, 0.0))) for j, f in enumerate(fit["names"]) if f in keep]
+        return max(0.0, sum(a * b * fit["cov"][i][k] for i, a in idx for k, b in idx))
+
+    def summary(self) -> Dict[str, Any]:
+        out: Dict[str, Any] = {"n": len(self.val), "declared": list(self.declared), "relevance": self.relevance()}
+        if len(self.val) >= 2:
+            fit = self.val.fit(self._val_prior, self.fill, self.scale)
+            out["value_coef"] = {f: [fit["mean"][j + 1], math.sqrt(max(fit["cov"][j + 1][j + 1], 0.0))]
+                                 for j, f in enumerate(fit["names"])}
+        return out
+
+    def state_dict(self) -> Dict[str, Any]:
+        return {"min_obs": self.min_obs, "rel": self.rel.state_dict(), "val": self.val.state_dict(),
+                "declared": list(self.declared), "fill": dict(self.fill), "scale": dict(self.scale)}
+
+    def load_state_dict(self, d: Mapping[str, Any]) -> None:
+        self.min_obs = int(d["min_obs"])
+        self.rel, self.val = BayesLinear.from_state(d["rel"]), BayesLinear.from_state(d["val"])
+        self._rel_cache = None
+        self.declared, self.fill = list(d["declared"]), {k: float(v) for k, v in d["fill"].items()}
+        self.scale = {k: float(v) for k, v in d.get("scale", {}).items()}
+
+
 # ================================================================================================ policy
 def _softmax(x: Sequence[float]) -> List[float]:
     m = max(x)
@@ -942,6 +1141,7 @@ class EarnedTrust:
         self.raw = PolicyComparison(c.bet_cap)              # pi_X (raw knowledge, experiments) vs pi0
         self.budget = ExperimentBudget(c.exp_rate, min(c.exp_min_rate, c.exp_rate), c.seed)
         self.rng = random.Random(f"la-sample:{c.seed}")
+        self.value = ValueModel(c.value_min_obs, kappa=c.relevance_kappa)
         self.pending: Dict[str, Dict[str, Any]] = {}
         self.history: List[Dict[str, Any]] = []             # compact per-decision trajectory (weights, KL, outcome)
         self.counters: Dict[str, int] = {}
@@ -982,43 +1182,54 @@ class EarnedTrust:
         rel_used: Dict[str, Any] = {}
         validated_any, any_goal = False, False
         rho_list: List[Optional[float]] = [None] * n
+        feats: List[Dict[str, float]] = [{} for _ in range(n)]       # BMA predicted consequence per family
+        feats_raw: List[Dict[str, float]] = [{} for _ in range(n)]   # its recalibrated (rho = 1) version
+        epis: List[Dict[str, float]] = [{} for _ in range(n)]
         for i, (e, cs) in enumerate(zip(evaluations, comps)):
             op = e.action.operation
-            uu, uur = 0.0, 0.0
             for cp in cs:
-                r, st = self.relevance_of(cp["family"], cp["goal"])
-                if r == 0.0:
-                    continue
-                any_goal = True
-                validated_any = validated_any or st == "validated"
-                rel_used[cp["family"]] = st
-                lvl = is_level(cp["family"])
-                tgt = self.cal.target(cp["family"], level=lvl)
+                f = cp["family"]
+                r, st = self.relevance_of(f, cp["goal"])
+                declared = r > 0.0
+                if declared:
+                    any_goal = True
+                    validated_any = validated_any or st == "validated"
+                    rel_used[f] = st
+                elif cp["goal"]:
+                    continue                              # a declared family the verifier contradicts
+                lvl = is_level(f)
+                tgt = self.cal.target(f, level=lvl)
                 if tgt is None:
                     continue                              # no outcome of the family observed yet: nothing known
-                r_raw, r_cal = self.cal.reliabilities(cp["family"], op, regions[i])
+                r_raw, r_cal = self.cal.reliabilities(f, op, regions[i])
                 rho = r_raw + r_cal
-                rho_list[i] = rho if rho_list[i] is None else min(rho_list[i], rho)
-                mu_cal = self.cal.calibrated(cp["family"], cp["mean"])
-                b_f = abs(self.cal.slope(cp["family"]))
-                se_f = self.cal.target_se(cp["family"])
-                # BMA over {reference, raw model, recalibrated model}. Attributed family ("absolute" zero point):
-                # the expected consequence itself, the reference contributing the family's running mean, an action
-                # without a goal-relevant outcome contributing 0. Level family: the predicted change of the level.
-                # ("family" zero point: every family relative to its target, i.e. discrimination only.)
-                base = tgt if (lvl or c.zero_point == "family") else 0.0
-                ref = 0.0 if (lvl or c.zero_point == "family") else tgt
-                q[i] += r * (r_raw * (cp["mean"] - base) + r_cal * (mu_cal - base) + (1.0 - rho) * ref)
-                qraw[i] += r * (mu_cal - base)
-                uu += (r * (r_raw + r_cal * b_f) * cp["epi"]) ** 2 + (r * (1.0 - rho) * se_f) ** 2 * (ref != 0.0)
-                uur += (r * b_f * cp["epi"]) ** 2
-            u[i], uraw[i] = math.sqrt(uu), math.sqrt(uur)
+                if declared:
+                    rho_list[i] = rho if rho_list[i] is None else min(rho_list[i], rho)
+                mu_cal = self.cal.calibrated(f, cp["mean"])
+                b_f = abs(self.cal.slope(f))
+                # BMA over {reference, raw model, recalibrated model}, in the family's own units. Attributed
+                # declared family ("absolute" zero point): the expected consequence (an action without it has 0);
+                # level family: the predicted change; undeclared family: its expected value (fill: the reference).
+                base = tgt if (lvl or (declared and c.zero_point == "family")) else 0.0
+                feats[i][f] = r_raw * (cp["mean"] - base) + r_cal * (mu_cal - base) + (1.0 - rho) * (tgt - base)
+                feats_raw[i][f] = mu_cal - base
+                epis[i][f] = (r_raw + r_cal * b_f) * cp["epi"] + (1.0 - rho) * self.cal.target_se(f) * (tgt != base)
+                self.value.note_family(f, declared, 0.0 if (declared or lvl) else tgt - base,
+                                       math.sqrt(self.cal.base[f]._g_var()) if f in self.cal.base else None)
+        coef = self.value.coefficients()
+        for i in range(n):
+            x = {f: feats[i].get(f, self.value.fill.get(f, 0.0)) for f in coef}
+            q[i] = sum(coef[f] * x[f] for f in coef)
+            u[i] = math.sqrt(sum((coef[f] * epis[i].get(f, 0.0)) ** 2 for f in coef)
+                             + self.value.param_var(x, coef))
+            qraw[i] = sum(coef[f] * feats_raw[i].get(f, self.value.fill.get(f, 0.0)) for f in coef)
+            uraw[i] = math.sqrt(sum((coef[f] * epis[i].get(f, 0.0)) ** 2 for f in coef))
+        validated_any = validated_any or any(f not in self.value.declared for f in coef)
         for i, e in enumerate(evaluations):                # the latest calibrated prediction of each offered action
             if rho_list[i] is not None and feasible[i]:
-                tg = [cp for cp in comps[i] if self.relevance_of(cp["family"], cp["goal"])[0] > 0]
                 self.knowledge[_content_key(e.action)] = {
                     "text": f"{e.action.operation}({_args_text(e.action)})", "rho": float(rho_list[i]),
-                    "pred": sum(cp["mean"] for cp in tg), "q": q[i]}
+                    "pred": sum(feats[i].get(f, 0.0) for f in self.value.declared), "q": q[i]}
         if len(self.knowledge) > 512:
             for k in list(self.knowledge)[:len(self.knowledge) - 512]:
                 del self.knowledge[k]
@@ -1030,7 +1241,8 @@ class EarnedTrust:
         info: Dict[str, Any] = {
             "pi0": p0, "pi_learned": pi_l, "alpha": alpha, "kl": k_l, "kl_budget": budget, "Q": q, "U": u, "V": v,
             "Q_raw": qraw, "sigma": sig, "y_mean": self.scale.mean, "reliability": rho_list, "regions": regions,
-            "relevance": rel_used, "validated": validated_any, "experiment": False,
+            "relevance": rel_used, "validated": validated_any, "experiment": False, "coef": coef,
+            "features": feats,
             "wealth_learned": [self.learned.w_plus, self.learned.w_minus],
             "wealth_raw": [self.raw.w_plus, self.raw.w_minus]}
         probs = pi_l
@@ -1041,7 +1253,10 @@ class EarnedTrust:
             info["experiment_rate"] = rate
             if go:
                 # posterior sampling of the untrusted (rho = 1) knowledge: one draw per candidate
-                xs = [(qraw[i] + uraw[i] * self.rng.gauss(0.0, 1.0)) / sig for i in range(n)]
+                cs_ = self.value.coefficients(sample=True, rng=self.rng) or coef
+                xs = [sum(cs_[f] * (feats_raw[i].get(f, self.value.fill.get(f, 0.0))
+                                    + epis[i].get(f, 0.0) * self.rng.gauss(0.0, 1.0)) for f in cs_) / sig
+                      for i in range(n)]
                 cx = sum(p * x for p, x in zip(p0, xs))
                 vx = [max(-c.adv_clip, min(c.adv_clip, x - cx)) for x in xs]
                 pi_x, ax, kx = kl_tilt(p0, vx, max(c.exp_kl, budget), c.alpha_max)
@@ -1068,6 +1283,7 @@ class EarnedTrust:
             "pb": [float(x) for x in probabilities], "pi0": list(info["pi0"]), "pi_l": list(info["pi_learned"]),
             "pi_x": list(info["pi_experimental"]) if info.get("experiment") else None,
             "y_mean": float(info["y_mean"]), "sigma": float(info["sigma"]), "age": 0,
+            "x": dict((info.get("features") or [{}] * len(evaluations))[chosen]),
             "alpha": float(info["alpha"]), "kl": float(info["kl"]), "experiment": bool(info.get("experiment"))}
 
     # ---- outcomes ---------------------------------------------------------------------------------------------
@@ -1123,8 +1339,15 @@ class EarnedTrust:
             xx = PolicyComparison.increment(st["pi_x"], st["pi0"], st["pb"], st["chosen"], yt)
             if xx is not None:
                 self.raw.update(xx)
-        if st["goal_pids"]:
+        if st["goal_pids"] or self.value.declared:
             self.scale.add(y)
+        if self.value.declared:                          # a goal signal exists in this objective: Q learns
+            real: Dict[str, float] = {}
+            for pid, v in st["values"].items():
+                f = st["comps"][pid]["family"]
+                if f not in self.value.declared:
+                    real[f] = v
+            self.value.add(st.get("x") or {}, real, y)
         self.history.append({"decision_id": did, "y": y, "alpha": st["alpha"], "kl": st["kl"],
                              "experiment": st["experiment"], "x_learned": xl})
         self.history = self.history[-4096:]
@@ -1150,7 +1373,7 @@ class EarnedTrust:
 
     # ---- reporting / persistence --------------------------------------------------------------------------------
     def summary(self) -> Dict[str, Any]:
-        return {"skill": self.cal.skill(), "learned_vs_prior": self.learned.summary(),
+        return {"skill": self.cal.skill(), "value": self.value.summary(), "learned_vs_prior": self.learned.summary(),
                 "raw_vs_prior": self.raw.summary(),
                 "relevance": {f: {"status": r.status, "segments": len(r.segments), "posterior": r.posterior()}
                               for f, r in self.relevance.items()},
@@ -1163,7 +1386,7 @@ class EarnedTrust:
                 "relevance": {k: v.state_dict() for k, v in self.relevance.items()},
                 "learned": self.learned.state_dict(), "raw": self.raw.state_dict(),
                 "budget": self.budget.state_dict(), "pending": self.pending, "history": self.history[-512:],
-                "counters": dict(self.counters), "knowledge": self.knowledge}
+                "counters": dict(self.counters), "knowledge": self.knowledge, "value": self.value.state_dict()}
 
     def load_state_dict(self, d: Mapping[str, Any]) -> None:
         if not d:
@@ -1178,6 +1401,8 @@ class EarnedTrust:
         self.history = list(d.get("history", []))
         self.counters = dict(d.get("counters", {}))
         self.knowledge = {k: dict(v) for k, v in d.get("knowledge", {}).items()}
+        if d.get("value"):
+            self.value.load_state_dict(d["value"])
 
 
 def _args_text(a: Any) -> str:
