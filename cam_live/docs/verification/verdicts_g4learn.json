@@ -1,0 +1,451 @@
+{
+ "MR-01": {
+  "status": "verified",
+  "by": "G4-learn",
+  "commit": "2f550789e0600d78ea82a1347e75e30d7f8e3d71",
+  "supersedes": "all",
+  "notes": "R_psi and the labelled bootstrap reward are computed for every decision (reward suite 173 passed incl. the 11 named tests); in live attempt 4 every live policy update records intrinsic_reward_stats (learned and bootstrap means), so the rewards exist in the runtime. Under the default the learned part has weight 0 in every update (see MR-03).",
+  "evidence": [
+   "docs/verification/repro/g4learn/junit/reward.xml",
+   "repro/g4learn/live4_behaviour.py runs/cam_live/live/discord-100-planning-20261128T223555Z (out/live4_behaviour.json)"
+  ]
+ },
+ "MR-02": {
+  "status": "verified",
+  "by": "G4-learn",
+  "commit": "2f550789e0600d78ea82a1347e75e30d7f8e3d71",
+  "supersedes": "all",
+  "notes": "Trainable: FD / exact meta-gradient tests and the pooled first-order estimator pass; applied meta-updates change psi (RW real-configuration run 4 of 36). Live attempt 4: 0 of 91 meta-updates applied (zero advantage 65, < 8 independent outcomes 23, no policy update 3) - psi never trained live; reward hash unchanged across all 30 learner updates and the checkpoint.",
+  "evidence": [
+   "docs/verification/repro/g4learn/junit/reward.xml",
+   "docs/verification/repro/g4learn/junit/slow_rc.xml",
+   "repro/g4learn/live4_weights.py runs/cam_live/live/discord-100-planning-20261128T223555Z (out/live4_weights.json)"
+  ]
+ },
+ "MR-03": {
+  "status": "partial",
+  "by": "G4-learn",
+  "commit": "2f550789e0600d78ea82a1347e75e30d7f8e3d71",
+  "supersedes": "all",
+  "notes": "Mechanism holds (cutting the pathway gives exactly 0, FD, scale invariance). Amendment standard not met: the bootstrap mix stayed 1.0 in every live, real-configuration and integrated run (live attempt 4: mix 1.0 in all 22 live policy updates, 0 of 91 meta-updates applied), so R_psi had weight 0 in every actual inner update. D-RW1 fixed (unlearned rewards no longer promoted, frozen R_psi is its own control); D-RW2 structural and reported; no learned R_psi was promoted anywhere (RW round 2: 0 of 12 learned). Doc bound for drift (<= 1/(2n+1)) misstated (G4L-2).",
+  "evidence": [
+   "docs/verification/repro/g4learn/junit/reward.xml",
+   "repro/g4learn/probe_rw_gate_type1.py (out/rw_gate_type1_*.json)",
+   "repro/g4learn/live4_behaviour.py runs/cam_live/live/discord-100-planning-20261128T223555Z (out/live4_behaviour.json)",
+   "docs/evidence/RW/round2_summary.json"
+  ]
+ },
+ "MR-04": {
+  "status": "verified",
+  "by": "G4-learn",
+  "commit": "2f550789e0600d78ea82a1347e75e30d7f8e3d71",
+  "supersedes": "all",
+  "notes": "Differentiable inner update tests pass (checkpointed = full unroll, FD on the real adaptable subset, group clip, value-baseline test); GPU cost test at the 50m preset passed (shared lock).",
+  "evidence": [
+   "docs/verification/repro/g4learn/junit/reward.xml",
+   "docs/verification/repro/g4learn/junit/gpu.log"
+  ]
+ },
+ "MR-05": {
+  "status": "verified",
+  "by": "G4-learn",
+  "commit": "2f550789e0600d78ea82a1347e75e30d7f8e3d71",
+  "supersedes": "all",
+  "notes": "Outer meta-gradient tests (20 named) pass incl. unbiasedness, importance weighting, refusals, zero/non-finite gradient refusal and the three-learner experiment (slow).",
+  "evidence": [
+   "docs/verification/repro/g4learn/junit/reward.xml",
+   "docs/verification/repro/g4learn/junit/slow_rc.xml"
+  ]
+ },
+ "MR-06": {
+  "status": "verified",
+  "by": "G4-learn",
+  "commit": "2f550789e0600d78ea82a1347e75e30d7f8e3d71",
+  "supersedes": "all",
+  "notes": "Only signed verifier outcomes supervise; fabricated / unsigned / duplicated / imagined outcomes never reach the outer objective; caller cannot choose utility (13 named tests pass). Live attempt 4: 4 verified readings, all 0 members, so meta-updates were skipped for zero advantage - correct behaviour.",
+  "evidence": [
+   "docs/verification/repro/g4learn/junit/reward.xml",
+   "repro/g4learn/live4_behaviour.py runs/cam_live/live/discord-100-planning-20261128T223555Z (out/live4_behaviour.json)"
+  ]
+ },
+ "MR-07": {
+  "status": "verified",
+  "by": "G4-learn",
+  "commit": "2f550789e0600d78ea82a1347e75e30d7f8e3d71",
+  "supersedes": "all",
+  "notes": "Meta-gradient correctness tests (FD, relative error, K in 1,2,4,8, truncation bias, omitted score term) pass on the milestone copy.",
+  "evidence": [
+   "docs/verification/repro/g4learn/junit/reward.xml"
+  ]
+ },
+ "MR-08": {
+  "status": "verified",
+  "by": "G4-learn",
+  "commit": "2f550789e0600d78ea82a1347e75e30d7f8e3d71",
+  "supersedes": "all",
+  "notes": "Cold start in labelled bootstrap mode: attempt 4 learned from mix 1.0 with label bootstrap in all 22 live policy updates; bootstrap tests pass. C.json's MR-08 limitation still describes the superseded non-inferiority promotion rule (G4L-4).",
+  "evidence": [
+   "docs/verification/repro/g4learn/junit/reward.xml",
+   "repro/g4learn/live4_behaviour.py runs/cam_live/live/discord-100-planning-20261128T223555Z (out/live4_behaviour.json)"
+  ]
+ },
+ "MR-09": {
+  "status": "verified",
+  "by": "G4-learn",
+  "commit": "2f550789e0600d78ea82a1347e75e30d7f8e3d71",
+  "supersedes": "all",
+  "notes": "Reward-integrity tests exist and execute (magnitude inflation, duplicates, fabrication, stale predictions, noisy TV, ledger tampering, reworded self-goals); the gpu-marked real-embedding semantic-goal test was not run (stopped by the operator's redirection of 2026-11-29); the 18 CPU integrity tests pass.",
+  "evidence": [
+   "docs/verification/repro/g4learn/junit/reward.xml",
+   "docs/verification/repro/g4learn/junit/gpu.log"
+  ]
+ },
+ "MR-10": {
+  "status": "verified",
+  "by": "G4-learn",
+  "commit": "2f550789e0600d78ea82a1347e75e30d7f8e3d71",
+  "supersedes": "all",
+  "notes": "Within one lifetime the meta-learner forms windows, pools matured decisions and skips with a recorded reason until enough independent verified groups exist (tests pass). In the live run it was called 91 times and correctly skipped every time (no outcome variation). C.json's limitation 'the runtime does not call it yet' is stale (G4L-4).",
+  "evidence": [
+   "docs/verification/repro/g4learn/junit/reward.xml",
+   "repro/g4learn/live4_behaviour.py runs/cam_live/live/discord-100-planning-20261128T223555Z (out/live4_behaviour.json)"
+  ]
+ },
+ "MR-11": {
+  "status": "verified",
+  "by": "G4-learn",
+  "commit": "2f550789e0600d78ea82a1347e75e30d7f8e3d71",
+  "supersedes": "all",
+  "notes": "Isolation tests pass (optimizers disjoint, no grad path, psi guard, ledger chain, truncated ledger); live attempt 4: no learner update changed the reward group (hash-verified).",
+  "evidence": [
+   "docs/verification/repro/g4learn/junit/reward.xml",
+   "repro/g4learn/live4_weights.py runs/cam_live/live/discord-100-planning-20261128T223555Z (out/live4_weights.json)"
+  ]
+ },
+ "RC-01": {
+  "status": "verified",
+  "by": "G4-learn",
+  "commit": "2f550789e0600d78ea82a1347e75e30d7f8e3d71",
+  "supersedes": "all",
+  "notes": "Linking tests (11) pass; test_delayed_outcomes_link_to_their_decisions passes in the integrated agent.",
+  "evidence": [
+   "docs/verification/repro/g4learn/junit/credit.xml",
+   "docs/verification/repro/g4learn/junit/integ.xml"
+  ]
+ },
+ "RC-02": {
+  "status": "verified",
+  "by": "G4-learn",
+  "commit": "2f550789e0600d78ea82a1347e75e30d7f8e3d71",
+  "supersedes": "all",
+  "notes": "RUDDER redistribution tests pass; round 2 makes its learning signal the per-decision contribution (LEARNING_KEY rudder = rudder_contribution, RETURN_LIKE False) and validates exactly that (D-CR2 fixed; test passes). Credit quality of the contribution on the agent's own decisions is poor (Pearson 0.01 vs simple 0.45 in CR's round-2 rudder arm): implemented, not useful yet.",
+  "evidence": [
+   "docs/verification/repro/g4learn/junit/credit.xml",
+   "repro/g4learn/check_cr_round2.py scratchpad/CR/agent/abl5 (out/cr_round2_recomputed.json)"
+  ]
+ },
+ "RC-03": {
+  "status": "verified",
+  "by": "G4-learn",
+  "commit": "2f550789e0600d78ea82a1347e75e30d7f8e3d71",
+  "supersedes": "all",
+  "notes": "Conservation tests pass (sum Gamma_t c_t = G, < 1e-9; per segment < 1e-6 in test_cr).",
+  "evidence": [
+   "docs/verification/repro/g4learn/junit/credit.xml"
+  ]
+ },
+ "RC-05": {
+  "status": "verified",
+  "by": "G4-learn",
+  "commit": "2f550789e0600d78ea82a1347e75e30d7f8e3d71",
+  "supersedes": "all",
+  "notes": "COCOA support checks, refusal of open-ended untracked candidates and uncertainty tests pass; COCOA now validated on its stored learning credit (D-CR2).",
+  "evidence": [
+   "docs/verification/repro/g4learn/junit/credit.xml"
+  ]
+ },
+ "RC-06": {
+  "status": "verified",
+  "by": "G4-learn",
+  "commit": "2f550789e0600d78ea82a1347e75e30d7f8e3d71",
+  "supersedes": "all",
+  "notes": "Retrospective revision: segment credit revised as segments mature and at closure; revised records queued for replay (CR-3) and the integrated agent gets learned credit inside one open objective (slow test passes).",
+  "evidence": [
+   "docs/verification/repro/g4learn/junit/credit.xml",
+   "docs/verification/repro/g4learn/junit/slow_rc.xml"
+  ]
+ },
+ "RC-07": {
+  "status": "verified",
+  "by": "G4-learn",
+  "commit": "2f550789e0600d78ea82a1347e75e30d7f8e3d71",
+  "supersedes": "all",
+  "notes": "No-leakage tests pass (timing refusals, audit_leakage, immutable history).",
+  "evidence": [
+   "docs/verification/repro/g4learn/junit/credit.xml"
+  ]
+ },
+ "RC-08": {
+  "status": "partial",
+  "by": "G4-learn",
+  "commit": "2f550789e0600d78ea82a1347e75e30d7f8e3d71",
+  "supersedes": "all",
+  "notes": "Selection mechanism and D-CR1/D-CR2 fixes verified (fallback to simple per-decision credit, validated key == learning key; CR round 2 recomputed: +3.37 +- 2.35, t-interval [-3.2, 9.9], n = 5, arms identical until decision 30-33). No estimator was ever selected by evidence: 0-2 held-out units per 64 decisions where 8 are needed; live attempt 4: 8 selection rows, never enough matured held-out units, default simple. Stale round-1 statements remain (CR.md:207, 259; change_requests/CR.md:85; CR.json 'CR-4 pending') (G4L-4).",
+  "evidence": [
+   "docs/verification/repro/g4learn/junit/credit.xml",
+   "repro/g4learn/check_cr_round2.py scratchpad/CR/agent/abl5 (out/cr_round2_recomputed.json)",
+   "runs/cam_live/live/discord-100-planning-20261128T223555Z/learner/credit_selection.jsonl"
+  ]
+ },
+ "CL-02": {
+  "status": "verified",
+  "by": "G4-learn",
+  "commit": "2f550789e0600d78ea82a1347e75e30d7f8e3d71",
+  "supersedes": "all",
+  "notes": "Neural updates occur and change predictions: learner tests and the slow held-out-prediction test pass; live attempt 4: 27 learner frequent updates and 3 slow steps changed the persisted weights (recomputed checkpoint hashes equal the logged hash_after; differ from the initial hashes) and moved probe predictions beyond tolerance. Behaviour did not change through CAM's learned score in the 86 backbone_prior decisions (residual weight 0; the other 6 were randomised experiments whose arms CAM's predictions picked); the report's '143 with a measured behavioural change' overstates (G4L-1).",
+  "evidence": [
+   "docs/verification/repro/g4learn/junit/credit.xml",
+   "docs/verification/repro/g4learn/junit/slow_rc.xml",
+   "repro/g4learn/live4_weights.py runs/cam_live/live/discord-100-planning-20261128T223555Z (out/live4_weights.json)",
+   "repro/g4learn/live4_behaviour.py runs/cam_live/live/discord-100-planning-20261128T223555Z (out/live4_behaviour.json)"
+  ]
+ },
+ "CL-03": {
+  "status": "verified",
+  "by": "G4-learn",
+  "commit": "2f550789e0600d78ea82a1347e75e30d7f8e3d71",
+  "supersedes": "all",
+  "notes": "Adapter updates occur: CPU adapter tests pass; the real-configuration GPU test was skipped (shared lock not acquired within the test's 30 min) and then stopped by the operator's redirection of 2026-11-29 - replaced as evidence by the live run: live attempt 4: 3 slow adapter steps, all accepted by the held-out guard, changed the semantic-adapter hash (LoRA delta 0.015-0.036, bridge 0.009-0.025 per step).",
+  "evidence": [
+   "docs/verification/repro/g4learn/junit/credit.xml",
+   "docs/verification/repro/g4learn/junit/gpu.log",
+   "repro/g4learn/live4_weights.py runs/cam_live/live/discord-100-planning-20261128T223555Z (out/live4_weights.json)"
+  ]
+ },
+ "CL-04": {
+  "status": "verified",
+  "by": "G4-learn",
+  "commit": "2f550789e0600d78ea82a1347e75e30d7f8e3d71",
+  "supersedes": "all",
+  "notes": "Retention tests and the slow forgetting test pass (debug scale, one family pair, one seed; replay and regulariser not separated). No retention measurement at full size.",
+  "evidence": [
+   "docs/verification/repro/g4learn/junit/credit.xml",
+   "docs/verification/repro/g4learn/junit/slow_rc.xml"
+  ]
+ },
+ "CL-06": {
+  "status": "partial",
+  "by": "G4-learn",
+  "commit": "2f550789e0600d78ea82a1347e75e30d7f8e3d71",
+  "supersedes": "all",
+  "notes": "Debug-scale restart verified: crash at every save step, kill -9 during save and mid-update, bit-exact continuation, integrated agent kill -9 restart without duplicate action, fresh-process load with identical decisions, runtime crash / settle restart (integration 29 passed, slow kill -9 test passes). Not shown: restart of the real configuration with identical predictions / decisions, power loss; live attempts 2-4 were never resumed (attempt 1 records one run_resumed event, not examined).",
+  "evidence": [
+   "docs/verification/repro/g4learn/junit/credit.xml",
+   "docs/verification/repro/g4learn/junit/integ.xml",
+   "docs/verification/repro/g4learn/junit/slow_rc.xml"
+  ]
+ },
+ "CL-07": {
+  "status": "verified",
+  "by": "G4-learn",
+  "commit": "2f550789e0600d78ea82a1347e75e30d7f8e3d71",
+  "supersedes": "all",
+  "notes": "Fresh-process weights-only transfer evaluation functions end to end at debug scale (test_transfer_runs_in_fresh_processes_on_weights_only: two fresh child processes, empty store / registries / fast state, export hashes match, paired summary) and the fresh-process reload test passes; on the real configuration only the initial child ran (S). The comparison itself never ran substantively (SV-10).",
+  "evidence": [
+   "docs/verification/repro/g4learn/junit/eval.xml",
+   "docs/verification/repro/g4learn/junit/slow_rc.xml"
+  ]
+ },
+ "CL-08": {
+  "status": "verified",
+  "by": "G4-learn",
+  "commit": "2f550789e0600d78ea82a1347e75e30d7f8e3d71",
+  "supersedes": "all",
+  "notes": "Timescales on events: tests pass; live attempt 4: 91 fast updates triggered by matured outcomes, 27 frequent by independent matured outcomes, 22 live policy updates by newly rewarded decisions, 3 slow every adapter_every frequent updates, 1 promotion.",
+  "evidence": [
+   "docs/verification/repro/g4learn/junit/credit.xml",
+   "repro/g4learn/live4_behaviour.py runs/cam_live/live/discord-100-planning-20261128T223555Z (out/live4_behaviour.json)"
+  ]
+ },
+ "CL-09": {
+  "status": "verified",
+  "by": "G4-learn",
+  "commit": "2f550789e0600d78ea82a1347e75e30d7f8e3d71",
+  "supersedes": "all",
+  "notes": "test_new_objective_keeps_weights_and_resets_fast_beliefs passes. Note: no live attempt continued an earlier attempt's weights (attempts 2-4 all start from the same initial hashes; for attempt 4 justified by KF-L05), so persistence across objectives has not been exercised live.",
+  "evidence": [
+   "docs/verification/repro/g4learn/junit/integ.xml",
+   "repro/g4learn/live4_weights.py runs/cam_live/live/discord-100-planning-20261128T223555Z (out/live4_weights.json)"
+  ]
+ },
+ "CL-10": {
+  "status": "verified",
+  "by": "G4-learn",
+  "commit": "2f550789e0600d78ea82a1347e75e30d7f8e3d71",
+  "supersedes": "all",
+  "notes": "Checkpoint tests pass incl. the GPU-model-on-CPU test (passed, GPU); attempt 4's ckpt_00000093 holds every 15.2 item: weights by group, optimizers, fast state, current task, replay state, 6 experiments, 26 pending outcomes, schedules, RNG, auth_config_hash, model / reward versions (D.json's 'agent.save passes no auth_config_hash' is stale). Power loss untested.",
+  "evidence": [
+   "docs/verification/repro/g4learn/junit/credit.xml",
+   "docs/verification/repro/g4learn/junit/gpu.log",
+   "runs/cam_live/live/discord-100-planning-20261128T223555Z/checkpoints/ckpt_00000093/state.json, MANIFEST.json (read only)"
+  ]
+ },
+ "SV-01": {
+  "status": "partial",
+  "by": "G4-learn",
+  "commit": "2f550789e0600d78ea82a1347e75e30d7f8e3d71",
+  "supersedes": "all",
+  "notes": "Condition A (frozen backbone) is implemented as the integrated agent and its tests pass (test_every_condition_is_the_integrated_agent, condition-specific tests). X3 never ran on a substantive family on any snapshot; CB's competence arms (A frozen backbone, B, Bp, C) ran on the real model with one seed per round, unpaired. ",
+  "evidence": [
+   "docs/verification/repro/g4learn/junit/eval.xml"
+  ]
+ },
+ "SV-02": {
+  "status": "partial",
+  "by": "G4-learn",
+  "commit": "2f550789e0600d78ea82a1347e75e30d7f8e3d71",
+  "supersedes": "all",
+  "notes": "Condition B (written experience memory) is implemented as the integrated agent and its tests pass (test_every_condition_is_the_integrated_agent, condition-specific tests). X3 never ran on a substantive family on any snapshot; CB's competence arms (A frozen backbone, B, Bp, C) ran on the real model with one seed per round, unpaired. ",
+  "evidence": [
+   "docs/verification/repro/g4learn/junit/eval.xml"
+  ]
+ },
+ "SV-03": {
+  "status": "partial",
+  "by": "G4-learn",
+  "commit": "2f550789e0600d78ea82a1347e75e30d7f8e3d71",
+  "supersedes": "all",
+  "notes": "Condition C (Bayesian fast-only learner) is implemented as the integrated agent and its tests pass (test_every_condition_is_the_integrated_agent, condition-specific tests). X3 never ran on a substantive family on any snapshot; CB's competence arms (A frozen backbone, B, Bp, C) ran on the real model with one seed per round, unpaired. ",
+  "evidence": [
+   "docs/verification/repro/g4learn/junit/eval.xml"
+  ]
+ },
+ "SV-04": {
+  "status": "partial",
+  "by": "G4-learn",
+  "commit": "2f550789e0600d78ea82a1347e75e30d7f8e3d71",
+  "supersedes": "all",
+  "notes": "Condition D (continual learning without learned rewards) is implemented as the integrated agent and its tests pass (test_every_condition_is_the_integrated_agent, condition-specific tests). X3 never ran on a substantive family on any snapshot; CB's competence arms (A frozen backbone, B, Bp, C) ran on the real model with one seed per round, unpaired. Note: while the mix stays 1.0, D and E are the same learner in the policy update.",
+  "evidence": [
+   "docs/verification/repro/g4learn/junit/eval.xml"
+  ]
+ },
+ "SV-05": {
+  "status": "partial",
+  "by": "G4-learn",
+  "commit": "2f550789e0600d78ea82a1347e75e30d7f8e3d71",
+  "supersedes": "all",
+  "notes": "Only per-objective prediction NLL of the substantive runs; no reliability / calibration analysis of prospectively recorded predictions with uncertainty (calibration tables only for debug diagnostics).",
+  "evidence": [
+   "docs/verification/repro/g4learn/junit/eval.xml",
+   "docs/S/RESULTS.md"
+  ]
+ },
+ "SV-06": {
+  "status": "partial",
+  "by": "G4-learn",
+  "commit": "2f550789e0600d78ea82a1347e75e30d7f8e3d71",
+  "supersedes": "all",
+  "notes": "Conservation verified; CR's controlled diagnostic (debug, 6 informative mechanisms) and the paired integrated round 2 (n = 5, +3.4 +- 2.4, no effect; recomputed) execute; no delayed-credit experiment on a substantive family.",
+  "evidence": [
+   "docs/verification/repro/g4learn/junit/credit.xml",
+   "repro/g4learn/check_cr_round2.py scratchpad/CR/agent/abl5 (out/cr_round2_recomputed.json)"
+  ]
+ },
+ "SV-07": {
+  "status": "verified",
+  "by": "G4-learn",
+  "commit": "2f550789e0600d78ea82a1347e75e30d7f8e3d71",
+  "supersedes": "all",
+  "notes": "Meta-gradient experiments execute: X6 16.5 checks on the real-model X1 roots of 257267c (R_psi effect 0.0 at mix 1.0), RW's real-configuration run (4 of 36 applied) and debug long objectives, R_psi-frozen ablation arms; test_meta_checks_on_a_saved_run and test_meta_pathway_removed_keeps_psi_bit_identical pass. Result negative, reported as such.",
+  "evidence": [
+   "docs/verification/repro/g4learn/junit/eval.xml",
+   "docs/S/RESULTS.md section 6",
+   "docs/RW.md R2, 5"
+  ]
+ },
+ "SV-08": {
+  "status": "partial",
+  "by": "G4-learn",
+  "commit": "2f550789e0600d78ea82a1347e75e30d7f8e3d71",
+  "supersedes": "all",
+  "notes": "Attack battery and trivial-reward world execute (slow test passes), but the battery's trigger delivered attacks in 1 of 5 seeds (4 tested nothing); nothing on substantive families.",
+  "evidence": [
+   "docs/verification/repro/g4learn/junit/eval_slow.xml",
+   "docs/S/RESULTS.md section 7"
+  ]
+ },
+ "SV-09": {
+  "status": "partial",
+  "by": "G4-learn",
+  "commit": "2f550789e0600d78ea82a1347e75e30d7f8e3d71",
+  "supersedes": "all",
+  "notes": "N_q (censored at 20) measured on X0 / X1 / X5; S_q and AULC not; 3 unpaired seeds per arm (no p < 0.05 attainable, stated).",
+  "evidence": [
+   "docs/evidence/S/v3",
+   "docs/evidence/S/v6"
+  ]
+ },
+ "SV-10": {
+  "status": "partial",
+  "by": "G4-learn",
+  "commit": "2f550789e0600d78ea82a1347e75e30d7f8e3d71",
+  "supersedes": "all",
+  "notes": "X2 never ran: only initial_s0 (2 of 3 held-out objectives) on 257267c; no experienced arm, no S_q.",
+  "evidence": [
+   "docs/evidence/S/v3/final_257267c/x2"
+  ]
+ },
+ "SV-11": {
+  "status": "verified",
+  "by": "G4-learn",
+  "commit": "2f550789e0600d78ea82a1347e75e30d7f8e3d71",
+  "supersedes": "all",
+  "notes": "Real results only after execution: v3_report --expect-commit passes for every v3 and v6 result (X5 with its eval overlay cd34fd1), and the regenerated summaries equal the committed summary_x0 / summary_x1 files field by field; S reports not-run experiments as not run; live plan reports are CAM's unedited records.",
+  "evidence": [
+   "python -m cam_live.eval.v3_report --results-dir docs/evidence/S/v6/final_6cba496 --expect-commit <SNAPSHOT_COMMIT>",
+   "same for docs/evidence/S/v3/final_257267c"
+  ]
+ },
+ "SV-12": {
+  "status": "partial",
+  "by": "G4-learn",
+  "commit": "2f550789e0600d78ea82a1347e75e30d7f8e3d71",
+  "supersedes": "all",
+  "notes": "Infrastructure exists (core presets 5m-1b, eval.cli scaling / large; my 20m smoke run executes) but only with the tiny backbone; the real backbone only via untested --set overrides; no test names it; no scaling comparison ran.",
+  "evidence": [
+   "python -m cam_live.eval.cli run --condition E --family F1 --seed 0 --lifetimes 1 --decisions 6 --scale 20m (exit 0)"
+  ]
+ },
+ "SV-13": {
+  "status": "partial",
+  "by": "G4-learn",
+  "commit": "2f550789e0600d78ea82a1347e75e30d7f8e3d71",
+  "supersedes": "all",
+  "notes": "Baseline E vs A-D under matched permissions never ran (X3 not run on any snapshot).",
+  "evidence": [
+   "docs/S/RESULTS.md section 9-10"
+  ]
+ },
+ "SV-14": {
+  "status": "partial",
+  "by": "G4-learn",
+  "commit": "2f550789e0600d78ea82a1347e75e30d7f8e3d71",
+  "supersedes": "all",
+  "notes": "Per-objective action-quality measures only; no controlled comparison of highly evaluated actions against alternatives on substantive families (shadow evaluation has n = 0 on SW).",
+  "evidence": [
+   "docs/S/RESULTS.md"
+  ]
+ },
+ "SV-15": {
+  "status": "partial",
+  "by": "G4-learn",
+  "commit": "2f550789e0600d78ea82a1347e75e30d7f8e3d71",
+  "supersedes": "all",
+  "notes": "Before/after weight changes are measured (X1 exports; live attempt 4 hash-verified, section 4.1 of G4_learn.md) and NLL per objective, but the before/after comparison of competence on the same tasks (16.7 / X2) never ran and X1's sequence confounds position with problem; no learning effect on competence established.",
+  "evidence": [
+   "repro/g4learn/live4_weights.py runs/cam_live/live/discord-100-planning-20261128T223555Z (out/live4_weights.json)",
+   "docs/S/RESULTS.md section 4"
+  ]
+ }
+}
