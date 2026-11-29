@@ -271,11 +271,13 @@ runs over reads, comes from LA's structural zero, not from learning. Stage by st
    move choices, within a budget that limits the oracle to +0.018 at the earned level and +0.096 at 4 nats.
 5. **Candidate generation (secondary).** The offered sets contain actions worth 0.79 of the feasible best, and the
    rule realises 0.32.
-6. **Calibration (works).** It correctly refuses authority to noise.
+6. **Calibration (works against noise, too slow for good predictions).** It correctly refuses authority to the
+   current near-constant scores (ρ 0.07). But it also gives only ρ 0.09-0.19 to refreshed z-heads that rank at
+   0.74-0.83, because their per-outcome log score against a level reference improves little on noisy counts.
 
 So the binding stage is (2): **no network turns CAM's experience into a per-action prediction of goal-relevant
 consequences**, although the information is in the experience and largely in z. Once (2) is fixed, which a z-head
-refreshed in-run does (0.74-0.83), the next binding stage is the authority calibration of (4): LA trusts
+refreshed in-run does (0.74-0.83), the next binding stage is the authority calibration of (4) / (6): LA trusts
 well-ranked but noisy-outcome predictions only at ρ 0.1-0.2. Fixing calibration or authority
 first would amplify near-constant scores; the operator's instruction rules that out and the ablation shows it would
 gain nothing.
