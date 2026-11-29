@@ -189,7 +189,7 @@ def test_the_real_authorization_service_shows_the_text_of_a_publication_awaiting
     custom.write_text(src.replace("require_approval: unless_preauthorized", "require_approval: always"))
     t = TaskSpec("obj_pub", "publish", mode="staging", resources={"owned": [f"file:{site}"]},
                  limits=Limits(duration_s=3600, money=1, max_decisions=100, max_external_actions=100))
-    svc = PolicyService(str(tmp_path / "run"), str(custom), fsync=False)
+    svc = PolicyService(str(tmp_path / "run"), str(custom), legacy_approvals=True, fsync=False)
     svc.register_task(t, "operator")
     svc.register_local_service("127.0.0.1:8", "operator", "the test's static site address")
     pub = PublishingExecutor(str(tmp_path / "state"), [Destination("site", STATIC_SITE, root=str(site),

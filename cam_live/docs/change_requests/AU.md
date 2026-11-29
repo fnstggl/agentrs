@@ -56,3 +56,6 @@ with `deny` instead of `needs_approval`.
 -    svc = PolicyService(str(tmp_path / "run"), str(custom), fsync=False)
 +    svc = PolicyService(str(tmp_path / "run"), str(custom), legacy_approvals=True, fsync=False)
 ```
+
+**Status: applied by AU (2026-11-29, on the coordinator's instruction "fix it, since it's yours")** — exactly the
+diff above, nothing else in the file; the test passes again.

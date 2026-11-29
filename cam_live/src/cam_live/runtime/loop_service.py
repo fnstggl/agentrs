@@ -18,7 +18,8 @@ Shared GPU (INT3B). ``runtime.gpu_lock`` (``auto``: when the configuration loads
 ``on``; ``off``) makes this process lease the machine's shared GPU lock (``runtime.gpu_cycle``): taken before the
 agent is built, held at most ``runtime.gpu_hold_s`` (default 840 s) at a time — at a decision boundary the runtime
 commits, releases, yields ``runtime.gpu_yield_s`` and re-acquires it in the same process — and released whenever the
-runtime sleeps. ``runtime.policy_file``: the authorization policy of an in-process run (default
+runtime sleeps; while it is not held for ``runtime.gpu_offload_after_s`` (default 120 s) the learner waits in host
+memory (``runtime.gpu_offload``, default on). ``runtime.policy_file``: the authorization policy of an in-process run (default
 ``configs/authorization.yaml``), e.g. a staging rehearsal's policy.
 """
 from __future__ import annotations
@@ -184,8 +185,10 @@ def _run_service(run_dir: str, task: TaskSpec, cfg: CamLiveConfig, *, agent_fact
     wake = threading.Event()
     rt = LiveRuntime(agent, env, policy, verifier, task, run_dir, clock, RuntimeConfig.from_any(cfg), wake=wake)
     if lease is not None:
-        from .gpu_cycle import attach
-        attach(rt, lease)                  # bounded holds, released while sleeping; re-acquired in this process
+        from .gpu_cycle import attach, offload_settings
+        # bounded holds, released while sleeping, re-acquired in this process; while not held for long the
+        # learner's modules wait in host memory (runtime.gpu_offload, default on)
+        attach(rt, lease, **offload_settings(cfg))
     if threading.current_thread() is threading.main_thread():
         signal.signal(signal.SIGUSR1, lambda *_: wake.set())
         for sig in (signal.SIGTERM, signal.SIGINT):

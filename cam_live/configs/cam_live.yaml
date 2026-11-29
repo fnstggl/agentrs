@@ -61,6 +61,10 @@ runtime:
   gpu_lock: auto
   gpu_hold_s: 840
   gpu_yield_s: 15
+  # while the lock is not held for gpu_offload_after_s (a sleep, a long wait) the learner's modules and optimizer
+  # states wait in host memory and the CUDA cache is emptied; restored exactly before the next learner call (AU)
+  gpu_offload: true
+  gpu_offload_after_s: 120
 
 # CB (operator redirection 2026-11-28b section 2): the backbone's own preference over the candidate set is the prior
 # policy; CAM's learned score corrects it only with verified evidence (predict.policy rule backbone_prior); the
