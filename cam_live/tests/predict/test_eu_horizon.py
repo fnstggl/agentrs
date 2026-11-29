@@ -87,3 +87,22 @@ def test_provider_on_the_debug_path_trains_head_and_core():
     head = model.head(H.HEAD_HORIZON)
     assert any(p.grad is not None and float(p.grad.abs().sum()) > 0 for p in head.parameters())
     assert any(p.grad is not None and float(p.grad.abs().sum()) > 0 for p in model.exp.core.parameters())
+
+
+def test_belief_inputs_read_the_actions_through_the_low_rank_path():
+    from cam_live.learning_api import encode_decisions
+    from cam_live.predict import labdata as L
+    model, heads = L.build(0)
+    st, recs = _chain(10)
+    cfg = H.HorizonConfig(enabled=True, horizons=(1, 4), inputs="belief", action_rank=4, hidden=32, n_members=2)
+    lp = H.HorizonLoss(heads, cfg)
+    batch = encode_decisions(model, st, recs[:8], grad=True)
+    loss, m = lp.loss(model, batch, st)
+    head = model.head(H.HEAD_HORIZON)
+    with torch.no_grad():
+        head.cond.weight.normal_(0, 0.1)          # leave the zero initialisation so the bottleneck gets a gradient
+    loss, m = lp.loss(model, batch, st)
+    loss.backward()
+    assert head.a_low is not None and float(head.a_low.weight.grad.abs().sum()) > 0
+    rows = H.horizon_nll(model, st, recs[:6], cfg)
+    assert rows and all(torch.isfinite(torch.tensor(r["nll"])) for r in rows)

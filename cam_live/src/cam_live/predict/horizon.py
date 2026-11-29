@@ -48,6 +48,10 @@ class HorizonConfig:
     collapse_weight: float = 0.0       # VICReg variance + covariance on the batch of beliefs (0: off)
     collapse_gamma: float = 1.0        # target standard deviation per dimension (beliefs are RMS-normalised)
     action_free: bool = False          # baseline: read the belief b instead of z_t and no later actions
+    inputs: str = "z"                  # "z": the decision latent z_t (action through the trunk); "belief": the belief b
+                                       # with the actions through a rank-``action_rank`` bottleneck (the z-path
+                                       # memorised the live stores: action-free beat it held out)
+    action_rank: int = 8
     recent_skip: bool = True           # the mean adds a learned per-dimension gain times the same target computed
                                        # from the window's own newest k decisions (y of t-k .. t-1, when present)
     seed: int = 0
@@ -74,7 +78,9 @@ class HorizonHead(nn.Module):
         from ..nn.core import N_TIME_FEATS
         self.cfg = cfg
         self.n_h = len(cfg.horizons)
-        self.cond = nn.Linear(self.n_h + N_TIME_FEATS + d_model + 1, d_model)
+        r = int(cfg.action_rank) if cfg.inputs == "belief" else 0
+        self.a_low = nn.Linear(d_model, r, bias=False) if r else None
+        self.cond = nn.Linear(self.n_h + N_TIME_FEATS + d_model + 1 + 2 * r, d_model)
         nn.init.zeros_(self.cond.weight)
         nn.init.zeros_(self.cond.bias)
         self.a_norm = nn.LayerNorm(d_model)
@@ -90,12 +96,17 @@ class HorizonHead(nn.Module):
         return self.body.k
 
     def forward(self, z: Tensor, k_index: Tensor, dt: Tensor, a_mean: Tensor, has_a: Tensor,
-                y_recent: Optional[Tensor] = None, has_recent: Optional[Tensor] = None) -> Any:
+                y_recent: Optional[Tensor] = None, has_recent: Optional[Tensor] = None,
+                a_first: Optional[Tensor] = None) -> Any:
         from ..nn.core import elapsed_features
         from .content import ContentOutput
         oh = F.one_hot(k_index.long(), self.n_h).to(z.dtype)
         ha = has_a[:, None].to(z.dtype)
-        c = torch.cat([oh, elapsed_features(dt).to(z.dtype), self.a_norm(a_mean.to(z.dtype)) * ha, ha], -1)
+        parts = [oh, elapsed_features(dt).to(z.dtype), self.a_norm(a_mean.to(z.dtype)) * ha, ha]
+        if self.a_low is not None:                     # belief inputs: the actions through a low-rank bottleneck
+            af = torch.zeros_like(z) if a_first is None else F.layer_norm(a_first.to(z.dtype), a_first.shape[-1:])
+            parts += [self.a_low(af), self.a_low(self.a_norm(a_mean.to(z.dtype))) * ha]
+        c = torch.cat(parts, -1)
         out = self.body(z + self.cond(c))
         if y_recent is None or not self.cfg.recent_skip:
             return out
@@ -252,11 +263,13 @@ class HorizonLoss:
         head = ensure_horizon_head(model, self.cfg)
         recs = batch.records
         hr = horizon_rows(model, store, recs, self.cfg, self.timeline, action_free=self.cfg.action_free)
-        z = batch.b if self.cfg.action_free else batch.z_chosen
+        z = batch.b if (self.cfg.action_free or self.cfg.inputs == "belief") else batch.z_chosen
+        a_first = None if (self.cfg.action_free or self.cfg.inputs != "belief") else batch.e_a_chosen
         total = z.sum() * 0.0
         metrics: Dict[str, float] = {"horizon_n": float(hr["n"])}
         if hr["n"]:
-            out = head(z[hr["rec"]], hr["k"], hr["dt"], hr["a_mean"], hr["has_a"], hr["y_recent"], hr["has_recent"])
+            out = head(z[hr["rec"]], hr["k"], hr["dt"], hr["a_mean"], hr["has_a"], hr["y_recent"], hr["has_recent"],
+                       None if a_first is None else a_first[hr["rec"]])
             nll = out.member_nll(hr["y"]) / head.k                                        # [M, R]
             keys = [f"{recs[int(i)].exp_id}|{int(k)}" for i, k in zip(hr["rec"], hr["k"])]
             w = bootstrap_weights(keys, head.n_members, 37).to(nll.device, nll.dtype) * hr["mask"].to(nll.dtype)[None]
@@ -288,8 +301,11 @@ def horizon_nll(model: Any, store: ExperienceStore, records: Sequence[Experience
         if not hr["n"]:
             continue
         batch = encode_decisions(model, store, chunk, grad=False)
-        z = batch.b if action_free else batch.z_chosen
-        o = head(z[hr["rec"]], hr["k"], hr["dt"], hr["a_mean"], hr["has_a"], hr["y_recent"], hr["has_recent"])
+        belief = action_free or cfg.inputs == "belief"
+        z = batch.b if belief else batch.z_chosen
+        a_first = None if (action_free or cfg.inputs != "belief") else batch.e_a_chosen
+        o = head(z[hr["rec"]], hr["k"], hr["dt"], hr["a_mean"], hr["has_a"], hr["y_recent"], hr["has_recent"],
+                 None if a_first is None else a_first[hr["rec"]])
         nll = (o.predictive_nll(hr["y"]) / head.k).cpu()
         mean = o.member_mean.mean(0).cpu() if hasattr(o, "member_mean") else None
         for n in range(hr["n"]):

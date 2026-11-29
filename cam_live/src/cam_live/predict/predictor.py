@@ -383,7 +383,7 @@ class Predictor:
             c_ig, c_epi = co.information_gain().cpu(), co.epistemic_var.mean(-1).cpu()
         cq = self._consequences(tok, core_out, cands, e_a, z, now,      # EU: history-dependent consequences
                                 context_items=context_items, e_g=e_g)
-        hz = self._horizons(cands, z, b, context_items)               # EU: multi-horizon content uncertainty
+        hz = self._horizons(cands, z, b, context_items, e_a)          # EU: multi-horizon content uncertainty
         for i, a in enumerate(cands):
             preds: List[PredictionRecord] = []
             for j, q in enumerate(concrete[i]):
@@ -527,7 +527,8 @@ class Predictor:
         return done
 
     def _horizons(self, cands: Sequence[ActionSpec], z: Tensor, b: Tensor,
-                  context_items: Sequence[ExperienceItem] = ()) -> Optional[Dict[str, Tensor]]:
+                  context_items: Sequence[ExperienceItem] = (), e_a: Optional[Tensor] = None
+                  ) -> Optional[Dict[str, Tensor]]:
         """EU: per candidate and horizon k, the information gain (``hz_ig_<k>``) and epistemic variance
         (``hz_epi_<k>``) of the multi-horizon content prediction (``predict.horizon``), read at elapsed time
         k x max(1 s, the action's estimated duration) without later actions; None without the head."""
@@ -538,13 +539,15 @@ class Predictor:
             return None
         yr, mr = recent_targets(self.model, [list(context_items)], head.cfg.horizons)
         n = len(cands)
-        zz = b[0].expand(n, -1) if head.cfg.action_free else z[0]
+        belief = head.cfg.action_free or head.cfg.inputs == "belief"
+        zz = b[0].expand(n, -1) if belief else z[0]
+        a_first = e_a[0] if (e_a is not None and head.cfg.inputs == "belief" and not head.cfg.action_free) else None
         sec = torch.tensor([max(1.0, float(a.est_cost.seconds)) for a in cands], dtype=F64, device=zz.device)
         out: Dict[str, Tensor] = {}
         for j, k in enumerate(head.cfg.horizons):
             o = head(zz, torch.full((n,), j, device=zz.device), sec * k, torch.zeros_like(zz),
                      torch.zeros(n, dtype=torch.bool, device=zz.device), yr[0, j].expand(n, -1).to(zz.device),
-                     mr[0, j].expand(n).to(zz.device))
+                     mr[0, j].expand(n).to(zz.device), a_first)
             out[f"hz_ig_{k}"], out[f"hz_epi_{k}"] = o.information_gain().cpu(), o.epistemic_var.mean(-1).cpu()
         return out
 

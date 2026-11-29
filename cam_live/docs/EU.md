@@ -54,7 +54,7 @@ the real `FastBeliefState` on top of the consequence head's held-out p(ok), in r
 combination: without the offset the fast layer worsens NLL on all three live runs (shared phi: 0.32 → 0.33, 0.13 →
 0.16, 0.59 → 0.72); with `fast_binary_offset` it improves calibration on two and is neutral on one (shared phi NLL
 0.27 / 0.13 / 0.52, Brier 0.078 / 0.038 / 0.158 vs head 0.098 / 0.037 / 0.177; operation one-hot phi Brier 0.075 /
-0.035 / 0.148), AUC unchanged (±0.02). Proposed as the default; left off until LA's arms show beneficial influence.
+0.035 / 0.148), AUC unchanged (±0.02). On by default in `configs/cam_live.yaml` since the coordinator's decision of 2026-11-29 (code default false).
 **D-EU-3 fixed** behind `agent.refusal_detail_items` (off): a refusal without observations adds an item with its
 detail and every number as a quantity named by the preceding word ("retry in 3278 s" → `detail.in` = 3278 s);
 replayed into the live windows it changes held-out skill by nothing measurable (attempt 4 p(ok) 0.82 → 0.82 with the
