@@ -713,16 +713,19 @@ class ResearchComputer:
         from .research import grounded_answer_source
         if not (self.task_path and self.authorization and self.operator_pub):
             raise RuntimeError("RESEARCH needs --research-task, --authorization and --operator-pub")
+        # one signed record per task file: "{n}" in either path is the objective's problem (RESEARCH:3 -> 3)
+        task_path = self.task_path.replace("{n}", str(problem))
+        authorization = self.authorization.replace("{n}", str(problem))
         R = os.path.abspath(run_dir or os.path.join(self.root, objective_id))
         keys = os.path.join(R, "auth", "keys")
         os.makedirs(keys, exist_ok=True)
         shutil.copyfile(self.operator_pub, os.path.join(keys, "operator.pub"))
-        task = load_task(self.task_path, for_run=True)
+        task = load_task(task_path, for_run=True)
         if task.mode != "live":
-            raise RuntimeError(f"{self.task_path}: RESEARCH runs a live (read-only) task, not {task.mode!r}")
+            raise RuntimeError(f"{task_path}: RESEARCH runs a live (read-only) task, not {task.mode!r}")
         policy = PolicyService(R, clock=self.clock)
         policy.register_task(task, "operator")
-        with open(self.authorization) as f:
+        with open(authorization) as f:
             policy.register_live_authorization(json.load(f), "operator")
         exec_dir = os.path.join(R, "exec_" + task.objective_id)
         env = build_environment(exec_dir, policy, provenance=task.mode, clock=self.clock,
