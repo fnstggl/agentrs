@@ -1,7 +1,7 @@
 {
  "workstream": "AU",
- "commit": "round 5 (zero human intervention): 23dc95e7, 8f47b837, 85231323, 42c2990b (+ final); round 4: 1270623",
- "summary": "Operational autonomy (operator amendment 2026-11-28): capability audit of the nine 'verify that CAM can' bullets with executed checks; standing authorization (signed-record standing profile, policy standing section with retained-approval rules, code-network hosts) and its operator tool; scoped, revocable, expiring, operation-bound credentials entered by the operator, generated passwords never shown; credential-shaped API response fields redacted; generated code's scoped network made usable (hosts argument, T-CODE-CONNECT, per-connection declared-host check, job grant), pip in the sandbox and the host's unreadable site-packages pruned; request kinds account / verification; docs/AUTONOMY.md. No strategy, no agent-side change. Round 2 (G3-act G3A-2): under a standing profile routine is a positive declaration (policy routine_operations, record --routine manifest) and everything else asks; requests are read for effective method, money, irreversibility, identity creation, addressees and personal data; money asks on every live record; probe 0 of 47 violated.",
+ "commit": "follow-up 2026-11-29 (GPU offload, CR AU-2): c41b15c0 (+ final); round 5 (zero human intervention): 23dc95e7, 8f47b837, 85231323, 42c2990b (+ final); round 4: 1270623",
+ "summary": "Operational autonomy (operator amendment 2026-11-28): capability audit of the nine 'verify that CAM can' bullets with executed checks; standing authorization (signed-record standing profile, policy standing section with retained-approval rules, code-network hosts) and its operator tool; scoped, revocable, expiring, operation-bound credentials entered by the operator, generated passwords never shown; credential-shaped API response fields redacted; generated code's scoped network made usable (hosts argument, T-CODE-CONNECT, per-connection declared-host check, job grant), pip in the sandbox and the host's unreadable site-packages pruned; request kinds account / verification; docs/AUTONOMY.md. No strategy, no agent-side change. Round 2 (G3-act G3A-2): under a standing profile routine is a positive declaration (policy routine_operations, record --routine manifest) and everything else asks; requests are read for effective method, money, irreversibility, identity creation, addressees and personal data; money asks on every live record; probe 0 of 47 violated. Follow-up 2026-11-29: the live runtime gives its GPU memory back while it does not hold the lease (runtime.gpu_offload) and restores it bitwise before the next learner call; CR AU-2 applied; the staging planning tasks run under owned-infrastructure-1 as the live launch.",
  "requirements": {
   "AU-AUDIT": {
    "state": "implemented",
@@ -242,6 +242,81 @@
    "commands": [],
    "evidence": [],
    "limitations": "Only the first hop with the granted method and URL and no query object; anything else is judged in full."
+  },
+  "AU-GPU-OFFLOAD": {
+   "state": "implemented",
+   "files": [
+    "src/cam_live/runtime/gpu_cycle.py",
+    "src/cam_live/runtime/loop_service.py",
+    "configs/cam_live.yaml"
+   ],
+   "integration_points": [
+    "runtime.gpu_offload (default on) / runtime.gpu_offload_after_s (default 120) -> gpu_cycle.offload_settings",
+    "loop_service._run_service: attach(rt, lease, **offload_settings(cfg)) (the live runtime; other attach callers unchanged)",
+    "GpuOffload(rt.agent): modules (params, grads, buffers) and optimizer states moved in place (tensor.data)",
+    "_LeasedSleeper.sleep_until: offload before releasing for a long sleep; short sleeps without work add up",
+    "GpuLease.acquire(on_wait=...): offload once a wait for the lock lasts the threshold",
+    "_wait_for_lock / before_cycle / learner_guard: restore before any learner call (checkpoints included)",
+    "GpuOffload.after_s: threshold >= longest reload / MAX_RELOAD_FRACTION (0.05)",
+    "host_room_bytes: MemAvailable and the cgroup limit; skipped without room",
+    "gpu_lock events offloaded / restored / offload_skipped / restore_failed; state.json gpu.offload"
+   ],
+   "tests": [
+    "tests/runtime/test_au_gpu_offload_lease.py (9, CPU; never initialises CUDA)",
+    "tests/integration/test_au_gpu_offload.py::test_the_decision_after_a_reload_is_bitwise_identical_and_no_learner_state_is_lost (-m gpu)",
+    "tests/integration/test_au_gpu_offload.py::test_no_room_on_the_host_keeps_the_model_resident_and_a_failed_reload_leaves_it_wholly_on_the_host (-m gpu)",
+    "tests/integration/test_au_gpu_offload.py::test_real_configuration_reload_cost_and_identical_outputs (-m 'gpu or slow')"
+   ],
+   "commands": [
+    "OMP_NUM_THREADS=4 nice -n 10 .venv/bin/python -m pytest -q -m 'gpu or slow' tests/integration/test_au_gpu_offload.py (takes the shared GPU lock itself)"
+   ],
+   "evidence": [
+    "docs/evidence/AU/gpu_offload/real_config.json",
+    "docs/evidence/AU/gpu_offload/junit_gpu.xml",
+    "docs/evidence/test_results/AU_fix.xml",
+    "docs/AUTONOMY.md section 13"
+   ],
+   "limitations": "Plain tensors held outside modules and optimizers (embedding cache, fast beliefs) stay on the GPU (48 MB on the live configuration). The offload itself takes ~7 s (device to pageable host memory) while the lock is still held before a long sleep. Evaluation harnesses that call gpu_cycle.attach themselves (eval/competence.py) keep their behaviour unless they pass offload_settings(cfg)."
+  },
+  "AU-CR-2": {
+   "state": "applied",
+   "files": [
+    "tests/harness/skills/test_e_fix_api.py"
+   ],
+   "integration_points": [],
+   "tests": [
+    "tests/harness/skills/test_e_fix_api.py::test_the_real_authorization_service_shows_the_text_of_a_publication_awaiting_approval"
+   ],
+   "commands": [],
+   "evidence": [
+    "docs/change_requests/AU.md AU-2 (status: applied)"
+   ],
+   "limitations": "The one line of the CR diff only."
+  },
+  "AU-STAGING-MIRROR": {
+   "state": "implemented",
+   "files": [
+    "src/cam_live/harness/auth/schema.py",
+    "src/cam_live/harness/auth/policy.py",
+    "tools/planning_rehearsal.py",
+    "tasks/staging/discord_100_planning_staging.yaml",
+    "tasks/staging/discord_100_planning_staging_web.yaml"
+   ],
+   "integration_points": [
+    "policy modes.<mode>.standing_profile (refused in a mode that requires a signed record; must be a standing profile)",
+    "PolicyService._task_ctx: a mode-wide profile for a task without a record",
+    "planning_rehearsal.staging_policy(dest, standing='owned-infrastructure-1'): staging_profile + retained_approval.modes [live, staging]",
+    "used unchanged by planning_rehearsal prepare and eval/competence.py PlanComputer (PLAN / PLANWEB / PLANDOC)",
+    "staging task files: resources.preauthorized = the staging guild (as authorize_live --standing puts the live guild)"
+   ],
+   "tests": [
+    "tests/harness/autonomy/test_au_staging_mirror.py (7: both staging task files vs a live twin under an authorize_live.py --standing owned-infrastructure-1 record)"
+   ],
+   "commands": [],
+   "evidence": [
+    "docs/AUTONOMY.md section 14"
+   ],
+   "limitations": "The shipped policy sets no staging profile (other staging tasks unchanged). The staging mode's envelope stays loopback-only. eval/competence.py's PlanComputer docstring still describes the old queue (not AU's file)."
   }
  },
  "public_api": [
@@ -257,7 +332,8 @@
   "operator request kinds 'account', 'verification'"
  ],
  "change_requests": [
-  "docs/change_requests/AU.md: AU-1 (jobs.py, EC): hosts on the job primitive"
+  "docs/change_requests/AU.md: AU-1 (jobs.py, EC): hosts on the job primitive",
+  "docs/change_requests/AU.md: AU-2 (test_e_fix_api.py): applied by AU 2026-11-29"
  ],
  "packages_installed": [],
  "packages_used_not_declared": [],
@@ -335,7 +411,13 @@
    },
    "final_run": "tests/harness/auth + autonomy + runtime (privileged, browser): 735 passed, 0 failed, 321 s",
    "integration": "tests/integration: 105 passed, 3 skipped (1211 s)"
-  }
+  },
+  "gpu_offload": {
+   "real_config": "Qwen/Qwen3-4B + 50m core + heads + AdamW, NVIDIA RTX A6000: moved 9.21 GB, freed 9.29-9.30 GB, 48 MB left while offloaded, offload 6.6-6.6 s, reload 2.09-2.10 s, outputs bitwise identical: True",
+   "debug_agent": "16 decisions on CUDA (debug agent), offload + reload after decision 8: operations, arguments, probabilities (float.hex), learning steps, model and reward versions and the final learner state bitwise those of an agent that never left the GPU; 3 passed (-m 'gpu or slow')",
+   "cpu_tests": "follow-up final run: tests/harness/auth + autonomy + runtime + skills + integration/test_bb_pairing + nn/test_eu_fast_offset: 907 passed, 32 skipped, 0 failed, 320 s (JUnit docs/evidence/test_results/AU_fix.xml)"
+  },
+  "staging_mirror": "tests/harness/autonomy/test_au_staging_mirror.py: 7 passed (staging and staging_web vs live twin: same verdicts, rules and rate limit; writes executed on the staging Discord)"
  },
  "measured_commands": {
   "final_run_*": "see requirements.*.commands (JUnit docs/evidence/test_results/AU_fix.xml)",

@@ -377,4 +377,45 @@ The operator made zero human intervention a fundamental runtime requirement
   run sleeping poll after poll for 2.5 h on a blank server.
 * **Evidence**: G3/G4-act probes 0 violated (47, 41, 32, 23 checks; 0 approval requests;
   `docs/evidence/AU/zero_intervention/`); tests `tests/harness/autonomy/test_au_zero_intervention*.py` (the runtime
-  runs N decisions with no operator and never blocks); the staging demonstration in §12.1.
+  runs N decisions with no operator and never blocks); the staging demonstration (33 decisions, 0 pauses, 0
+  operator answers) in `docs/evidence/AU/zero_intervention/demo_summary_33.json`.
+* **CR AU-2 applied** (2026-11-29, coordinator): `tests/harness/skills/test_e_fix_api.py` builds its service with
+  `legacy_approvals=True`, as the retired queue's own tests do (`docs/change_requests/AU.md`).
+
+## 13. GPU memory while the runtime does not hold the lease (2026-11-29)
+
+A runtime that slept or waited for the shared GPU lock kept its model resident (about 10 GB with Qwen3-4B), so
+other tenants could hold the lock and still find no room. `runtime.gpu_offload` (default on, `configs/cam_live.yaml`)
+with `runtime.gpu_offload_after_s` (default 120 s): when the runtime gives up the lock for at least that long (one
+sleep, short sleeps without work that add up to it, or a wait for another tenant), `runtime.gpu_cycle.GpuOffload`
+moves the learner's modules (backbone, core, heads), gradients, buffers and optimizer states to host memory and
+empties the CUDA cache; it moves them back right after the lock is re-acquired, before any learner call (checkpoints
+included). Each tensor is moved in place (`tensor.data`), so optimizer groups, tied weights and every other
+reference stay valid, and a device copy is exact: the learner's state and its next decisions are bitwise those of a
+run that never left the GPU. The reload cost is measured at every restore and bounded: offloading needs at least
+20 times the longest reload measured without the lock (`MAX_RELOAD_FRACTION` = 5 %). It is skipped when the host or
+the container has no room, and a failed reload (another tenant still resident) leaves the learner wholly on the host
+and fails the learner call, which the runtime retries. Events: `gpu_lock` `offloaded` / `restored` /
+`offload_skipped` / `restore_failed` with seconds and bytes; totals in `state.json["gpu"]["offload"]`.
+
+Measured on the live configuration (Qwen3-4B + 50m core + heads + AdamW states, RTX A6000, 3 round trips,
+`docs/evidence/AU/gpu_offload/real_config.json`): 9.21 GB moved, 9.29-9.30 GB of GPU memory given back (48 MB stay
+allocated while offloaded), offload 6.6 s, reload 2.1 s, predictions and the decision after the reload bitwise those
+before it. At the 120 s threshold a reload therefore costs at most ~2 % of the time without the lock.
+Tests: `tests/runtime/test_au_gpu_offload_lease.py` (when it happens; CPU, never touches CUDA),
+`tests/integration/test_au_gpu_offload.py` (CUDA: a debug agent offloaded and reloaded mid-episode makes bitwise the
+decisions, learning steps and final learner state of one that never left the GPU; no host room; failed reload).
+
+## 14. Staging mirrors the deployment (2026-11-29)
+
+The live planning task is launched with `--standing owned-infrastructure-1`. Its staging rehearsals
+(`tools/planning_rehearsal.py`, `eval/competence.py`'s PLAN / PLANWEB / PLANDOC computer, both through
+`planning_rehearsal.staging_policy`) now run under the same profile over the staging guild: the rehearsal policy sets
+`modes.staging.standing_profile: owned-infrastructure-1` and judges staging consequences as live ones
+(`retained_approval.modes: [live, staging]`), and `tasks/staging/discord_100_planning_staging*.yaml` pre-authorize the
+staging guild as the live record pre-authorizes the live one. Ordinary management executes against the staging
+Discord; the floors, never-granted permissions, money and the other hard limits are unavailable; the write rate limits
+are the same. A mode-wide profile is refused in a mode that needs a signed record (live), and the shipped policy sets
+none (other staging tasks are unchanged). `tests/harness/autonomy/test_au_staging_mirror.py` sends the same actions
+to the staging task under the rehearsal policy and to a live twin under an `authorize_live.py --standing
+owned-infrastructure-1` record: same verdicts, same hard-limit rules, same rate limit, writes executed.

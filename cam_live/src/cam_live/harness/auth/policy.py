@@ -345,6 +345,11 @@ class PolicyService:
                     profile, code_hosts = st["profile"], D.parse_patterns(st.get("code_network", []))
                     routine = [liveauth.parse_routine(r) for r in st.get("routine", [])]
             else:
+                if mode.standing_profile in pol.standing.profiles:
+                    # a mode-wide standing profile (staging rehearsal of a live task): the task runs under it as a
+                    # live task runs under its signed record's (no code network, no routine manifest: the record's
+                    # defaults); its owned / pre-authorized places are the mode's and the task's, inside the mode
+                    profile = mode.standing_profile
                 owned, read, pre, inter = list(mode.owned), list(mode.read), list(mode.preauthorized), []
                 if mode.honour_task_resources:
                     owned += pats("owned", "owned_destinations", "accounts")

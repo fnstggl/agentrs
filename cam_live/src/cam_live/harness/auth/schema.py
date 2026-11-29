@@ -173,6 +173,10 @@ class ModeRule:
     own_process_services: bool = False      # loopback services of the authorization service's own process count
                                             # as registered local services (in-process staging only)
     rate_caps: Dict[str, "RateRule"] = field(default_factory=dict)   # most a task / live record may configure
+    # a standing profile (standing.profiles) every task of this mode runs under, as a live task runs under its signed
+    # record's: the staging rehearsal of a live task mirrors the deployment (tools/planning_rehearsal.py writes it).
+    # Not allowed in a mode that requires a signed record (live: only the operator's signature grants one).
+    standing_profile: str = ""
 
 
 @dataclass
@@ -329,7 +333,7 @@ def _mode(name: str, d: Any, run_dir: str) -> ModeRule:
     d = _keys(d, w, required=("max_effect", "url_envelope", "owned", "read", "preauthorized",
                               "honour_task_resources", "default_interfaces", "simulated_money",
                               "interact_non_owned", "code_network", "requires_authorization_record", "caps"),
-              optional=("own_process_services", "rate_caps"))
+              optional=("own_process_services", "rate_caps", "standing_profile"))
     rc = _keys(d.get("rate_caps") or {}, f"{w}.rate_caps", optional=RATE_CAP_KEYS)
     ino = _keys(d["interact_non_owned"], f"{w}.interact_non_owned", required=("navigate", "input"))
     caps = _keys(d["caps"], f"{w}.caps", required=CAP_KEYS)
@@ -346,7 +350,16 @@ def _mode(name: str, d: Any, run_dir: str) -> ModeRule:
         requires_authorization_record=_bool(d["requires_authorization_record"], f"{w}.requires_authorization_record"),
         caps={k: float(_num(caps[k], f"{w}.caps.{k}")) for k in CAP_KEYS},
         own_process_services=_bool(d.get("own_process_services", False), f"{w}.own_process_services"),
-        rate_caps={k: _rate(v, f"{w}.rate_caps.{k}") for k, v in rc.items()})
+        rate_caps={k: _rate(v, f"{w}.rate_caps.{k}") for k, v in rc.items()},
+        standing_profile=_str_opt(d.get("standing_profile"), f"{w}.standing_profile"))
+
+
+def _str_opt(v: Any, where: str) -> str:
+    if v is None or v == "":
+        return ""
+    if not isinstance(v, str) or not v.strip() or len(v) > 64:
+        raise PolicyError(f"{where} must be a standing profile name")
+    return v
 
 
 def _tool(i: int, d: Any) -> ToolRule:
@@ -664,6 +677,14 @@ def compile_policy(doc: Any, *, run_dir: str = "", path: str = "", raw: bytes = 
         c = _keys(c, w, required=("id", "regex"))
         kps.append((_str(c["id"], w, allow_empty=False), _regex(c["regex"], f"{w}.regex")))
 
+    standing = _standing(top.get("standing"))
+    for m in modes.values():
+        if m.standing_profile and m.requires_authorization_record:
+            raise PolicyError(f"modes.{m.name}.standing_profile: a mode that requires a signed record takes its "
+                              f"standing profile from the record only")
+        if m.standing_profile and m.standing_profile not in standing.profiles:
+            raise PolicyError(f"modes.{m.name}.standing_profile {m.standing_profile!r} is not one of "
+                              f"standing.profiles")
     return Policy(
         policy_id=_str(top["policy_id"], "policy_id", allow_empty=False),
         sha256=hashlib.sha256(raw).hexdigest() if raw else "", path=path, grants=grants,
@@ -693,7 +714,7 @@ def compile_policy(doc: Any, *, run_dir: str = "", path: str = "", raw: bytes = 
         max_external_primitives_per_action=int(_num(lm.get("max_external_primitives_per_action",
                                                             lm["max_primitives_per_action"]),
                                                      "limits.max_external_primitives_per_action", lo=1, integer=True)),
-        mention_patterns=mps, standing=_standing(top.get("standing")))
+        mention_patterns=mps, standing=standing)
 
 
 def load_policy(path: Optional[str] = None, run_dir: str = "") -> Policy:

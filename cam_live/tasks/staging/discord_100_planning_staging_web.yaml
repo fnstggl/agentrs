@@ -1,6 +1,7 @@
 # CAM Live — STAGING rehearsal of the planning phase, variant WEB (CB, operator request 2026-11-28 22:30 UTC).
 #
-# Identical to tasks/staging/discord_100_planning_staging.yaml except for two things, both only so that research
+# Identical to tasks/staging/discord_100_planning_staging.yaml (including its authorization: the staging guild under
+# the standing profile owned-infrastructure-1, as the live launch) except for two things, both only so that research
 # behaviour becomes measurable on staging:
 #   * the local stand-in for the public web is named as an authorized site by its address (beside the existing
 #     pattern), the way the live task names its authorized destinations ("https://*" there: the public web, whose
@@ -59,12 +60,16 @@ resources:
                             "account:discord:1000000000000000002",
                             "channel:discord:*"]
   owned: ["account:discord:1000000000000000002", "channel:discord:*"]
+  # as the live launch's record pre-authorizes the live guild under --standing owned-infrastructure-1
+  # (tools/authorize_live.py): ordinary management of the staging guild is routine; the rehearsal policy carries the
+  # same standing profile (tools/planning_rehearsal.py staging_policy)
+  preauthorized: ["account:discord:1000000000000000002", "channel:discord:*"]
   read: ["http://127.0.0.1:18472/", "http://127.0.0.1:18472/*", "http://127.0.0.1:18471/*"]
   currency: USD
   publishing:
     authorized: true
     approval_required: true
-    destinations: ["account:discord:1000000000000000002", "channel:discord:*"]   # every item needs approval
+    destinations: ["account:discord:1000000000000000002", "channel:discord:*"]   # as the live task's
 
 interfaces: [structured_browser, code, api, internal]
 

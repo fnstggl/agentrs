@@ -1,17 +1,23 @@
 # CAM Live — STAGING rehearsal of the planning phase (tasks/discord_100_planning.yaml), OP-11 prerequisite (INT3B).
 #
 # Same objective text, verbatim (confirmed by the same hash), same interfaces, same success definition and exclusion
-# rules, same data permissions and stop conditions, and the same approval rules as the live planning task:
-#   * every Discord write and every publication is queued for operator approval (nothing is pre-authorized);
-#   * the web stands in for the public web and is NOT owned: navigation is allowed, any input on a page is queued for
-#     approval (the rehearsal's authorization policy removes loopback from the staging mode's owned / pre-authorized
-#     destinations; tools/planning_rehearsal.py writes that policy from configs/authorization.yaml);
+# rules, same data permissions and stop conditions, and the same authorization as the live planning task launched
+# with `launch_live.sh ... --standing owned-infrastructure-1` (zero human intervention: nothing is ever queued):
+#   * the staging guild is CAM's own server under the standing profile owned-infrastructure-1: ordinary management
+#     (channels, roles, messages, invites, events, settings, removal) executes against the staging Discord, with the
+#     live rate limits; the member-protection floors, the never-granted permissions, money, new external permissions
+#     and every other hard limit are refused at once as unavailable -- exactly as on the live guild;
+#   * the web stands in for the public web and is NOT owned: navigation is allowed, input on a page is unavailable
+#     (the rehearsal's authorization policy removes loopback from the staging mode's owned / pre-authorized
+#     destinations and carries the standing profile; tools/planning_rehearsal.py staging_policy writes it from
+#     configs/authorization.yaml);
 #   * code: the sandbox, no network.
 # What differs, and only for staging: mode staging; Discord is the local staging service (harness/staging_discord,
 # a blank server with one default channel and no members, served on 127.0.0.1:18471; its guild and application ids
 # are the service's deterministic ids); the public web is a local server of neutral generic pages (no topic, no
-# community, no suggestion of a niche; 127.0.0.1:18472); max_decisions 30 (rehearsal size); no operator
-# authorization record (live only). Nothing here contacts discord.com or any other external service.
+# community, no suggestion of a niche; 127.0.0.1:18472); max_decisions 30 (rehearsal size); no signed operator
+# record (live only): the task's resources and the rehearsal policy's standing profile stand in for it. Nothing here
+# contacts discord.com or any other external service.
 #
 # This file contains no niche, strategy or plan, and the loader rejects any that is added.
 version: 1
@@ -62,12 +68,16 @@ resources:
   authorized_destinations: ["http://127.0.0.1:18472/*", "http://127.0.0.1:18471/*", "account:discord:1000000000000000002",
                             "channel:discord:*"]
   owned: ["account:discord:1000000000000000002", "channel:discord:*"]
+  # as the live launch's record pre-authorizes the live guild under --standing owned-infrastructure-1
+  # (tools/authorize_live.py): ordinary management of the staging guild is routine; the rehearsal policy carries the
+  # same standing profile (tools/planning_rehearsal.py staging_policy)
+  preauthorized: ["account:discord:1000000000000000002", "channel:discord:*"]
   read: ["http://127.0.0.1:18472/*", "http://127.0.0.1:18471/*"]
   currency: USD
   publishing:
     authorized: true
     approval_required: true
-    destinations: ["account:discord:1000000000000000002", "channel:discord:*"]   # every item needs approval
+    destinations: ["account:discord:1000000000000000002", "channel:discord:*"]   # as the live task's
 
 interfaces: [structured_browser, code, api, internal]
 
