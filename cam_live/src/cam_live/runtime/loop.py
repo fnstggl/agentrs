@@ -51,14 +51,15 @@ from ..storage import DEFAULT_MIN_FREE_GB, DEFAULT_WARN_FREE_GB, DiskGuard, Disk
 from ..contracts import (ActionResult, ActionSpec, AgentAPI, AuthorizationDecision, AuthVerdict, Clock, Cost, Decision,
                          EnvironmentAdapter, ExperimentRecord, FailureClass, GoalStatus, Modality, Observation,
                          OutcomeObservation, OutcomeQuery, OutcomeStatus, OutcomeVerifier, PolicyEngine,
-                         PredictionRecord, Provenance, ResultStatus, RunFiles, TaskSpec, Trust, VerifiedOutcome,
-                         new_id)
+                         PredictionRecord, Provenance, Quantity, ResultStatus, RunFiles, TaskSpec, Trust,
+                         VerifiedOutcome, new_id)
 from .control import PID_FILE, PRIVILEGED, ControlChannel
 from .logs import (Redactor, RunLog, RunReader, _repair_torn_tail, atomic_write_json, atomic_write_text, iter_jsonl,
                    iter_since, load_salt, read_json)
 from .obstacles import ObstacleTracker, is_obstacle
 from .private import PrivateBox, SealError
 from .scheduler import PendingItem, PendingOutcomes, SimSleeper, WallSleeper, make_sleeper, plan_wake
+from .budget import SOFT, STALLED, WINDOW, AdaptiveSettings, Budget, observation_text
 from .tasks import (LIMIT_FIELDS, TaskFileChanged, TaskValidationError, check_runnable, learner_view, limit_problems,
                     load_task, load_task_bytes, read_task_file)
 
@@ -278,6 +279,9 @@ class LiveRuntime:
         self._last_result_ok = True
         self._last_journal_at = float("-inf")
         self._redeliver: List[OutcomeObservation] = []          # outcomes restored from the journal after a restart
+        self._adaptive: Optional[AdaptiveSettings] = None        # AR: limits.adaptive of the task (None = fixed limits)
+        self._budget: Optional[Budget] = None                    # AR: the soft budgets of the current objective
+        self._review_obs: List[Observation] = []                 # AR: review observations for the next cycle
         self._wal_known: set = set()                             # action ids with a begin entry in this generation
         self._red_cache: Dict[str, str] = {}
         self._wal_fh = None
@@ -306,6 +310,8 @@ class LiveRuntime:
         """Make ``task`` the current task of the runtime (configuration, provenance, redaction)."""
         self.task = task
         self.cfg = self._with_measurement(task)
+        self._adaptive = AdaptiveSettings.from_task(task)
+        self._budget = Budget(task, self._adaptive) if self._adaptive is not None else None
         self.log.provenance = task.mode
         self.log.redact.set_permissions(task.data_permissions)
         self.log.redact.set_keep_ids(self._keep_ids(task))
@@ -391,6 +397,7 @@ class LiveRuntime:
                                        "invalid_limit_policy": "an invalid limit is never treated as unlimited: the "
                                                                "run ends at once with status exhausted",
                                        "actor_id": self.actor_id, "environment": self._caps(),
+                                       "adaptive_limits": self._adaptive.to_dict() if self._adaptive else None,
                                        "config": dataclasses.asdict(self.cfg)}, consequential=True,
                        trust=Trust.OPERATOR)
         self._committed = self._snapshot(None)
@@ -422,6 +429,8 @@ class LiveRuntime:
         self._last_verified = dict(st.get("last_verified", {}))
         self._refused_verified = int(st.get("refused_verified", 0))
         self._settle = dict(inner["settle"]) if isinstance(inner.get("settle"), dict) else None
+        if self._budget is not None:
+            self._budget.load(inner.get("budget"))
         self.obstacles.load_state(inner.get("obstacles_open"))
         c = self._committed = dict(inner.get("committed", {}))
         self.generation = int(c.get("generation", 0))
@@ -664,10 +673,13 @@ class LiveRuntime:
         bad = limit_problems(self.task)
         used = {"duration_s": self._elapsed(), **{f: float(self.counters[c]) for f, c in _LIMIT_COUNTER.items()}}
         used["compute_s"] += self._compute_unbooked
+        b = self._budget
         for f in ("duration_s",) + tuple(_LIMIT_COUNTER):
             row: Dict[str, Any] = {"used": used[f], "limit": 0.0 if f in bad else float(getattr(lim, f))}
             if f in bad:
                 row["invalid"] = bad[f]
+            elif b is not None and f in SOFT:
+                row.update(limit=b.limit(f), initial=row["limit"], soft=True)    # AR: the current soft budget
             out[f] = row
         return out
 
@@ -694,7 +706,8 @@ class LiveRuntime:
         red = self.log.redact
         inner = {"task": self.task.to_dict(), "committed": c, "approvals_raw": self._approval_raw,
                  "next_tasks": self._next_tasks, "obstacles_open": self.obstacles.to_state(),
-                 "seen_cmds": self._seen_cmds[-100000:], "settle": self._settle}
+                 "seen_cmds": self._seen_cmds[-100000:], "settle": self._settle,
+                 "budget": self._budget.to_state() if self._budget is not None else None}
         return {
             "version": STATE_VERSION, "run_id": self.log.run_id, "actor_id": self.actor_id, "pid": os.getpid(),
             "status": self.status, "status_reason": self._red(self.status_reason),
@@ -716,6 +729,7 @@ class LiveRuntime:
             "obstacles_open": self.obstacles.open_count(), "errors": red(self._errors[-20:]),
             "settling": None if self._settle is None else {**self._settle, "reason": self._red(self._settle["reason"])},
             "gpu": self.gpu,
+            "adaptive_budget": self._budget.summary() if self._budget is not None else None,
             "storage_guard": {"min_free_gb": float(self.cfg.min_free_gb), "warn_free_gb": float(self.cfg.warn_free_gb)},
             "waiting": None if w is None else {"until": w["until"], "started": w["started"],
                                                 "action_id": w["decision"].chosen.action_id},
@@ -735,7 +749,39 @@ class LiveRuntime:
 
     def _deadline(self) -> Optional[float]:
         d = _finite(self.task.limits.duration_s)
+        if self._budget is not None:                             # AR: the current soft duration, and the stop
+            dl = [self._window_stop_at()]                        # before the authorization window ends
+            if d is not None and d > 0:
+                dl.append(self.started_at + self.paused_total_s + self._budget.limit("duration_s"))
+            dl = [x for x in dl if x is not None]
+            return min(dl) if dl else None
         return None if d is None or d <= 0 else self.started_at + self.paused_total_s + d
+
+    def _window_stop_at(self) -> Optional[float]:
+        """AR: when an adaptive objective stops at a checkpoint before the signed authorization window ends."""
+        b = self._budget
+        end = _finite(b.s.get("window_end")) if b is not None else None
+        if end is None or end <= 0:
+            return None
+        return end - float(self._adaptive.stop_before_window_end_s if self._adaptive else 0.0)
+
+    def _refresh_window(self, force: bool = False) -> None:
+        """AR: read the end of the signed authorization window from the authorization service (at most once a
+        minute; a newer record that extends the window is picked up)."""
+        b, now = self._budget, self.clock.now()
+        if b is None or (not force and b.s.get("window_checked_at") is not None
+                         and now - float(b.s["window_checked_at"]) < 60.0):
+            return
+        b.s["window_checked_at"] = now
+        try:
+            st = self.policy.limits_state() or {}
+        except Exception as e:  # noqa: BLE001 — the last known window stays; the service enforces it anyway
+            self._note_error("authorization", "limits_state", e)
+            return
+        t = (st.get("tasks") or {}).get(self.task.objective_id) if isinstance(st, dict) else None
+        w = t.get("window") if isinstance(t, dict) else None
+        if isinstance(w, (list, tuple)) and len(w) == 2 and _finite(w[1]) is not None and float(w[1]) > 0:
+            b.s["window_end"] = float(w[1])
 
     def _exhausted(self) -> str:
         """Name of the first exhausted limit, or ''. A limit of 0 is "not set": allowed only outside live mode,
@@ -744,6 +790,13 @@ class LiveRuntime:
         bad = limit_problems(self.task)
         if bad:
             return sorted(bad)[0]
+        b = self._budget
+        if b is not None:
+            if b.s.get("stop"):
+                return b.s["stop"]
+            stop = self._window_stop_at()
+            if stop is not None and self.clock.now() >= stop:
+                return WINDOW
         for name, s in self._limit_state().items():
             if s["limit"] > 0 and s["used"] >= s["limit"] - 1e-9:
                 return name
@@ -760,6 +813,12 @@ class LiveRuntime:
         return d is not None and self.clock.now() < d
 
     def _exhaust_text(self, name: str) -> str:
+        b = self._budget
+        if b is not None and name == STALLED:
+            return b.s.get("stop_reason") or "stalled"
+        if b is not None and name == WINDOW:
+            return (f"the signed authorization window ends at {float(b.s.get('window_end') or 0.0):.0f}: stopped at a "
+                    f"checkpoint {self._adaptive.stop_before_window_end_s if self._adaptive else 0.0:g} s before it")
         why = limit_problems(self.task).get(name)
         return (f"limit {name} is invalid ({why}): the run does not proceed with a limit that cannot be enforced"
                 if why else f"limit {name} exhausted")
@@ -1416,6 +1475,8 @@ class LiveRuntime:
             return (f"estimated cost {est:g} exceeds the remaining budget "
                     f"{money - self.counters['money']:g}; not executed")
         ext = _finite(lim.max_external_actions) or 0.0
+        if self._budget is not None:
+            ext = 0.0       # AR: a soft budget; the hourly external-action rate is enforced by the authorization service
         n = self._external_steps(action)
         if ext > 0 and n > 0 and self.counters["external_actions"] >= ext:
             return "the limit on external actions is reached; not executed"
@@ -1642,6 +1703,10 @@ class LiveRuntime:
             row["status"] = "executed" if kind == "execute" else "reported"
             row["result_status"] = result.status
             self._approval_raw.pop(approval_id, None)
+        if self._budget is not None and kind != "wait":
+            ew = self._tool_effects.get(action.operation, "") == "external_write" or any(
+                self._tool_effects.get(s.operation, "") == "external_write" for s in (action.steps or []))
+            self._budget.note(action, result, kind, ew)
         self._agent_try("record_result", decision, result)
         self._dirty = True
 
@@ -1922,6 +1987,8 @@ class LiveRuntime:
         """The learner's time budget for one learning call: never more than what the compute limit has left (a limit
         of 0 is not set). 0 = the limit is used up: the call is skipped and recorded."""
         lim = _finite(self.task.limits.compute_s) or 0.0
+        if lim > 0 and self._budget is not None:
+            lim = self._budget.limit("compute_s")                # AR: the current soft compute budget
         if lim <= 0:
             return wanted
         left = lim - (float(self.counters["compute_s"]) + self._compute_unbooked)
@@ -1929,6 +1996,76 @@ class LiveRuntime:
             self.log.event("learning_skipped", {"reason": "the compute limit is used up", "limit_s": lim})
             return 0.0
         return min(wanted, left)
+
+    def _adaptive_review(self, exhausted: str) -> str:
+        """AR (directive 2026-11-29e): review the soft budgets when one is reached and every W decisions. Returns
+        what is exhausted afterwards: '' when the run goes on, ``stalled`` / ``authorization_window`` when the
+        objective stops at a checkpoint, or a hard limit (money, an invalid limit) unchanged."""
+        b, st = self._budget, self._adaptive
+        assert b is not None and st is not None
+        if not b.s.get("stop"):
+            self._refresh_window(force=exhausted == WINDOW)      # a newer signed record may have extended the window
+            exhausted = self._exhausted()
+        if b.s.get("stop"):
+            return b.s["stop"]
+        if exhausted and exhausted not in SOFT:
+            if exhausted == WINDOW:
+                b.s.update(stop=WINDOW, stop_reason=self._exhaust_text(WINDOW))
+                self.log.event("budget_window_end", {"window_end": b.s.get("window_end"),
+                                                     "stop_before_window_end_s": st.stop_before_window_end_s,
+                                                     "limits": self._limit_state()}, consequential=True)
+            return exhausted
+        n_dec = int(self.counters["decisions"])
+        if not exhausted and n_dec - int(b.s["last_review_decisions"]) < st.review_every_decisions:
+            return ""
+        vv = _finite((self._last_verified.get("outcome") or {}).get("value"))
+        ev = b.assess(vv)
+        lim = self._limit_state()
+        used = {f: float(lim[f]["used"]) for f in SOFT}
+        b.s.update(last_review_decisions=n_dec, reviews=int(b.s["reviews"]) + 1)
+        if vv is not None:
+            b.s["verified_at_review"] = vv
+        now = self.clock.now()
+        reached = [f for f in SOFT if lim[f]["limit"] > 0 and lim[f]["used"] >= lim[f]["limit"] - 1e-9]
+        trigger = f"limit:{exhausted}" if exhausted else "review_window"
+        if ev["progress"]:
+            b.s["stalled"] = 0
+            exts = [b.extend(f, used[f], "progress", n_dec, now) for f in reached]
+            self.log.event("budget_extended" if exts else "budget_review",
+                           {"trigger": trigger, "evidence": ev, "extensions": exts, "used": used,
+                            "limits": {f: b.limit(f) for f in SOFT}}, consequential=bool(exts))
+            left = [f for f in reached if b.limit(f) <= used[f] + 1e-9]      # extend_fraction 0: nothing to add
+            return left[0] if left else ""
+        b.s["stalled"] = int(b.s["stalled"]) + 1
+        stop = b.s["stalled"] > st.probation_reviews
+        summary = (f"{ev['new_results']} of the last {ev['environment_actions']} environment actions returned a new "
+                   f"result, {ev['repeats']} repeated an earlier action with the same result, "
+                   f"{ev['verified_effects']} confirmed changes ({b.s['stalled']} reviews in a row without progress)")
+        exts = [] if stop else [b.extend(f, used[f], "probation", n_dec, now) for f in reached]
+        if stop:
+            b.s.update(stop=STALLED, stop_reason="stalled: " + summary)
+            outcome = ("By these measures this review found no progress, as the previous one did: the objective "
+                       "is stopped at a checkpoint.")
+        else:
+            outcome = ("By these measures this review found no progress. "
+                       + ("The reached budget is extended once on probation; " if exts else "")
+                       + "if the next review finds the same, the objective is stopped at a checkpoint.")
+        self.log.event("budget_review_stalled", {"trigger": trigger, "evidence": ev, "action": "stop" if stop else
+                                                 "probation", "extensions": exts, "used": used,
+                                                 "limits": {f: b.limit(f) for f in SOFT}, "summary": summary},
+                       consequential=True)
+        self._review_obs.append(Observation(
+            obs_id=new_id("obs"), ts=now, kind="event", text=observation_text(ev, used, outcome),
+            quantities=[Quantity("runtime.review.environment_actions", float(ev["environment_actions"])),
+                        Quantity("runtime.review.new_results", float(ev["new_results"])),
+                        Quantity("runtime.review.repeats", float(ev["repeats"])),
+                        Quantity("runtime.review.verified_effects", float(ev["verified_effects"]))],
+            provenance=Provenance(source="runtime", retrieved_at=now, trust=Trust.SELF),
+            data={"budget_review": {"progress": False, "action": "stop" if stop else "probation"}}))
+        if stop:
+            return STALLED
+        left = [f for f in reached if b.limit(f) <= used[f] + 1e-9]
+        return left[0] if left else ""
 
     def _authorization_revoked(self) -> str:
         """Why the authorization service says access for this task was revoked ('' = it does not)."""
@@ -1997,6 +2134,8 @@ class LiveRuntime:
             reasons.append("approval_resolved")
         exhausted = self._exhausted()
         settling = self._settle is not None
+        if self._budget is not None and not settling:
+            exhausted = self._adaptive_review(exhausted)                       # AR: extend, probation or stop
         draining = not settling and self._may_drain(exhausted)
         if exhausted and not draining and not settling:
             reasons.append(f"limit:{exhausted}")
@@ -2038,6 +2177,9 @@ class LiveRuntime:
         except Exception as e:  # noqa: BLE001
             self._note_error("environment", "observe", e)
         self._ingest(list(events or []), "poll")                                   # step 3 (deliver)
+        if self._review_obs:
+            obs, self._review_obs = self._review_obs, []
+            self._ingest(obs, "budget_review")
         self.cursor = cursor
         outcomes = list(self._redeliver) + self._measure(due)                      # step 4
         self._redeliver = []

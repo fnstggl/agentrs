@@ -67,6 +67,7 @@ class TaskCtx:
     consequence_mode: bool = False       # this mode keeps approval for consequence (policy retained_approval.modes)
     created: Dict[str, Set[str]] = field(default_factory=dict)   # resources CAM created itself, by kind
     owned_profile: bool = False          # the record's profile is an owned-infrastructure profile
+    adaptive: Optional[Dict[str, float]] = None   # AR: limits.adaptive of the task (None = fixed limits)
 
     @property
     def task_id(self) -> str:

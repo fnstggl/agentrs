@@ -36,7 +36,7 @@ from .audit import AuditLog, AuditVerification, verify_audit_log
 from .evaluate import (INTENT_PIDS, WRITE_ONLY_PIDS, Evaluator, Finding, NodeEval, TaskCtx, network_requested, shingles,
                        similarity)
 from .grants import GrantError, GrantSigner, load_or_create_key
-from .limits import RESOURCE_PREFIX, LimitLedger, min_nonzero
+from .limits import RESOURCE_PREFIX, LimitLedger, adaptive_of, min_nonzero
 from .schema import EFFECT_RANK, MODES, RATE_CAP_KEYS, Policy, PolicyError, RateRule, load_policy, run_policy_path
 from .stop import StopSwitch
 from .store import Store, j, uj
@@ -397,7 +397,8 @@ class PolicyService:
                        retained=list(pol.standing.retained) if profile and mode.name in pol.standing.retained_modes
                        else [], routine=routine, consequence_mode=mode.name in pol.standing.retained_modes,
                        created=self._created(tid) if profile else {},
-                       owned_profile=bool(profile) and profile in pol.standing.owned_profiles), []
+                       owned_profile=bool(profile) and profile in pol.standing.owned_profiles,
+                       adaptive=adaptive_of(task)), []
 
     def _created(self, task_id: str) -> Dict[str, set]:
         """Resources CAM created itself under this task (recorded from successful results), by kind."""
@@ -813,7 +814,7 @@ class PolicyService:
         want = {"money": money, "compute_s": float(action.est_cost.compute_s), "external_actions": float(n_ext),
                 "decisions": 1.0}
         lim = self.ledger.check(tc.task_id, tc.limits, want, now, tc.started_at, strict_unset=tc.strict_unset,
-                                window=tc.window)
+                                window=tc.window, adaptive=tc.adaptive)
         if lim:
             self._limit_event(tc.task_id, lim)
             return self._decision(DENY, ah, lim), info
@@ -854,6 +855,8 @@ class PolicyService:
                          (nonce, ah, tc.task_id, now, g["payload"]["e"], g["payload"]["p"], "issued",
                           approval_id, j(reserve), j(effects)))
             self.ledger.add(tc.task_id, {"decisions": 1.0}, now)
+            if tc.adaptive is not None and n_ext:
+                self.ledger.ext_rate_hit(tc.task_id, n_ext, now)        # AR: the hourly external-action rate
             for k, n in rate_hits.items():
                 for _ in range(n):
                     self.ledger.rate_hit(k, now)
@@ -886,7 +889,7 @@ class PolicyService:
         rules = [pol.rate_default, pol.rate_write, pol.rate_primitive] + pol.rate_rules + \
             ([pol.rate_write_global] if pol.rate_write_global else []) + \
             [r for m in pol.modes.values() for r in m.rate_caps.values()]
-        horizon = max(r.window_s for r in rules)
+        horizon = max([r.window_s for r in rules] + [3600.0])        # 3600: AR's hourly external-action rate
         self.ledger.rate_gc(now, horizon_s=horizon + 60.0)
         self.store.x("DELETE FROM content_log WHERE kind='out' AND ts < ?", (now - pol.prohibited["dup_window_s"] - 60.0,))
         self.store.kv_set("last_gc", str(now))
@@ -1086,7 +1089,7 @@ class PolicyService:
                                                                     f"limit {pa:g})")])
         if bump:
             lim = self.ledger.check(tc.task_id, tc.limits, bump, now, tc.started_at, strict_unset=tc.strict_unset,
-                                    window=tc.window)
+                                    window=tc.window, adaptive=tc.adaptive)
             if lim:
                 self._limit_event(tc.task_id, lim)
                 return self._decision(DENY, ah, lim)
@@ -1140,6 +1143,8 @@ class PolicyService:
                 if more:
                     self.store.x("UPDATE grants SET effects_json=? WHERE nonce=?", (j((granted + more)[:512]), nonce))
             if bump:
+                if tc.adaptive is not None and bump.get("external_actions"):
+                    self.ledger.ext_rate_hit(tc.task_id, bump["external_actions"], now)
                 for k, v in bump.items():
                     reserve[k] = float(reserve.get(k, 0.0)) + v
                 self.store.x("UPDATE grants SET reserve_json=? WHERE nonce=?", (j(reserve), nonce))
@@ -1357,7 +1362,7 @@ class PolicyService:
                           reason=f"executor reported {actual['money']:g}, more than the {reserve.get('money', 0.0):g} authorized")
             tc, _ = self._ctx_for_task_id(row["task_id"], now)
             if tc is not None:
-                st = self.ledger.state(tc.task_id, tc.limits, now, tc.started_at)
+                st = self.ledger.state(tc.task_id, tc.limits, now, tc.started_at, tc.adaptive)
                 if st["exhausted"]:
                     self._limit_event(tc.task_id, [("L-EXHAUSTED:" + n, f"{RESOURCE_PREFIX}{n} exhausted") for n in st["exhausted"]])
 
@@ -1547,7 +1552,7 @@ class PolicyService:
                 if tc is None:
                     tasks[row["task_id"]] = {"unavailable": [r for _p, r in err]}
                     continue
-                st = self.ledger.state(tc.task_id, tc.limits, now, tc.started_at)
+                st = self.ledger.state(tc.task_id, tc.limits, now, tc.started_at, tc.adaptive)
                 st["mode"] = tc.mode.name
                 if tc.window is not None:
                     st["window"] = list(tc.window)

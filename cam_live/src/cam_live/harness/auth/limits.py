@@ -7,6 +7,14 @@ record never arrives is charged its estimate once its execution window has passe
 Limits are plain numbers per task: ``money`` (total), ``money_per_action``, ``money_per_day``, ``compute_s``,
 ``max_external_actions``, ``max_decisions``, ``duration_s`` and an absolute time window (live authorization
 record). A limit of 0 means "not configured": in live mode that is a denial, never "unlimited".
+
+Adaptive tasks (workstream AR, operator directive 2026-11-29e: ``limits.adaptive.enabled`` in the task file, carried
+as ``TaskSpec.resources["adaptive_limits"]`` and covered by the task hash the operator signs). Their ``compute_s``,
+``max_decisions``, ``max_external_actions`` and ``duration_s`` are soft *initial* budgets that the runtime extends
+while the run makes progress; this service does not enforce them. It enforces instead, and nothing the runtime or the
+learner sends can raise them: money (total, per action, per day), the signed authorization window (required in live
+mode), the existing rate limits, and the task's hourly external-action rate ``external_actions_per_hour`` (required:
+an adaptive task without it is refused, fail-closed).
 """
 from __future__ import annotations
 
@@ -20,6 +28,26 @@ USAGE_KEYS = ("money", "compute_s", "external_actions", "decisions", "primitive_
 TOTALS = {"money": ("money", "L-MONEY-TOTAL"), "compute_s": ("compute_s", "L-COMPUTE"),
           "max_external_actions": ("external_actions", "L-EXTERNAL-ACTIONS"), "max_decisions": ("decisions", "L-DECISIONS")}
 RESOURCE_PREFIX = "resource: "
+#: AR: where the task carries its ``limits.adaptive`` block, the totals that are soft there, the rate window
+ADAPTIVE_KEY = "adaptive_limits"
+SOFT_TOTALS = ("compute_s", "max_decisions", "max_external_actions", "duration_s")
+EXT_RATE_WINDOW_S = 3600.0
+
+
+def adaptive_of(task: Any) -> Optional[Dict[str, float]]:
+    """``{"external_actions_per_hour": n}`` for a task with adaptive limits (n = 0 when the rate is missing or not a
+    positive finite number: such a task is refused), None for a task with fixed limits."""
+    res = getattr(task, "resources", None)
+    raw = res.get(ADAPTIVE_KEY) if isinstance(res, dict) else None
+    if not isinstance(raw, dict) or raw.get("enabled") is not True:
+        return None
+    r = raw.get("external_actions_per_hour")
+    ok = not isinstance(r, bool) and isinstance(r, (int, float)) and r == r and 0 < float(r) < float("inf")
+    return {"external_actions_per_hour": float(r) if ok else 0.0}
+
+
+def ext_rate_key(task_id: str) -> str:
+    return f"x:{task_id}"
 
 
 def min_nonzero(*vals: Optional[float]) -> float:
@@ -77,10 +105,13 @@ class LimitLedger:
 
     # -- checks ----------------------------------------------------------------------------------------------
     def check(self, task_id: str, limits: Dict[str, float], want: Dict[str, float], now: float, started_at: float,
-              *, strict_unset: bool, window: Optional[Tuple[float, float]] = None) -> List[Tuple[str, str]]:
+              *, strict_unset: bool, window: Optional[Tuple[float, float]] = None,
+              adaptive: Optional[Dict[str, float]] = None) -> List[Tuple[str, str]]:
         """``[(policy_id, reason)]`` for every limit the request would exceed. ``want`` holds what the action
         needs (``money``, ``compute_s``, ``external_actions``, ``decisions``). With ``strict_unset`` a limit that
-        is not configured counts as exceeded for any use of it."""
+        is not configured counts as exceeded for any use of it. With ``adaptive`` (AR) the soft totals are not
+        checked; the hourly external-action rate and (with ``strict_unset``) the authorization window are required
+        and enforced instead."""
         self.settle_stale(now)
         used, res = self.usage(task_id), self.reserved(task_id, now)
         out: List[Tuple[str, str]] = []
@@ -98,6 +129,8 @@ class LimitLedger:
                                  f"requested {need:g}, limit {lim:g})"))
 
         for name, (key, pid) in TOTALS.items():
+            if adaptive is not None and name in SOFT_TOTALS:
+                continue                     # AR: a soft budget of the runtime; the hard bounds are below
             over(name, key, pid, used[key] + res[key])
         need_money = float(want.get("money", 0.0))
         pa = float(limits.get("money_per_action", 0.0))
@@ -111,7 +144,22 @@ class LimitLedger:
                 out.append(("L-MONEY-DAY", f"{RESOURCE_PREFIX}money per day would be exceeded (used {spent:g} "
                                            f"incl. reserved, requested {need_money:g}, limit {pd:g})"))
         dur = float(limits.get("duration_s", 0.0))
-        if dur > 0 and now > started_at + dur:
+        if adaptive is not None:
+            rate = float(adaptive.get("external_actions_per_hour", 0.0))
+            if rate <= 0:
+                out.append(("L-ADAPTIVE", f"{RESOURCE_PREFIX}adaptive limits need a positive "
+                                          f"limits.adaptive.external_actions_per_hour; nothing is assumed unlimited"))
+            if strict_unset and window is None:
+                out.append(("L-ADAPTIVE", f"{RESOURCE_PREFIX}adaptive limits need the signed authorization window"))
+            need = float(want.get("external_actions", 0.0))
+            if rate > 0 and need > 0:
+                have = self.rate_count(ext_rate_key(task_id), EXT_RATE_WINDOW_S, now)
+                if have + need > rate + 1e-9:
+                    retry = max(0.0, self.rate_oldest(ext_rate_key(task_id), EXT_RATE_WINDOW_S, now)
+                                + EXT_RATE_WINDOW_S - now)
+                    out.append(("L-RATE-EXTERNAL", f"{RESOURCE_PREFIX}external-action rate reached ({rate:g} per hour; "
+                                                   f"{have} used, {need:g} more requested); retry in {retry:.0f} s"))
+        elif dur > 0 and now > started_at + dur:
             out.append(("L-DURATION", f"{RESOURCE_PREFIX}experiment duration exhausted "
                                       f"({now - started_at:.0f} s elapsed, limit {dur:g} s)"))
         elif dur <= 0 and strict_unset:
@@ -134,6 +182,11 @@ class LimitLedger:
         r = self.store.one("SELECT MIN(ts) AS t FROM rate_events WHERE k=? AND ts > ?", (key, now - window_s))
         return float(r["t"]) if r is not None and r["t"] is not None else now
 
+    def ext_rate_hit(self, task_id: str, n: float, now: float) -> None:
+        """AR: count ``n`` granted external actions against the task's hourly external-action rate."""
+        for _ in range(int(round(n))):
+            self.rate_hit(ext_rate_key(task_id), now)
+
     def rate_hit(self, key: str, now: float) -> None:
         self.store.x("INSERT INTO rate_events(k, ts) VALUES(?, ?)", (key, now))
 
@@ -141,16 +194,19 @@ class LimitLedger:
         self.store.x("DELETE FROM rate_events WHERE ts < ?", (now - horizon_s,))
 
     # -- reporting -------------------------------------------------------------------------------------------
-    def state(self, task_id: str, limits: Dict[str, float], now: float, started_at: float) -> Dict[str, Any]:
+    def state(self, task_id: str, limits: Dict[str, float], now: float, started_at: float,
+              adaptive: Optional[Dict[str, float]] = None) -> Dict[str, Any]:
         used, res = self.usage(task_id), self.reserved(task_id, now)
         remaining, exhausted = {}, []
         for name, (key, _pid) in TOTALS.items():
             lim = float(limits.get(name, 0.0))
+            if adaptive is not None and name in SOFT_TOTALS:
+                continue                     # AR: soft budgets of the runtime, not limits of this service
             if lim > 0:
                 remaining[name] = max(0.0, lim - used[key] - res[key])
                 if remaining[name] <= 1e-9:
                     exhausted.append(name)
-        dur = float(limits.get("duration_s", 0.0))
+        dur = 0.0 if adaptive is not None else float(limits.get("duration_s", 0.0))
         if dur > 0:
             remaining["duration_s"] = max(0.0, started_at + dur - now)
             if remaining["duration_s"] <= 0:
@@ -158,5 +214,11 @@ class LimitLedger:
         pd = float(limits.get("money_per_day", 0.0))
         if pd > 0:
             remaining["money_per_day"] = max(0.0, pd - self.day_usage(task_id, "money", now) - res["money"])
-        return {"limits": dict(limits), "used": used, "reserved": res, "remaining": remaining,
-                "exhausted": exhausted, "started_at": started_at}
+        out = {"limits": dict(limits), "used": used, "reserved": res, "remaining": remaining,
+               "exhausted": exhausted, "started_at": started_at}
+        if adaptive is not None:
+            out["adaptive"] = {"soft_totals_not_enforced": list(SOFT_TOTALS),
+                               "external_actions_per_hour": float(adaptive.get("external_actions_per_hour", 0.0)),
+                               "external_actions_last_hour": self.rate_count(ext_rate_key(task_id), EXT_RATE_WINDOW_S,
+                                                                             now)}
+        return out

@@ -40,6 +40,10 @@ from ..contracts import Limits, Modality, TaskSpec, Trust
 UNSET_MARKER = "REQUIRED"
 MODES = ("diagnostic", "staging", "live")
 LIMIT_FIELDS = ("duration_s", "money", "compute_s", "max_external_actions", "max_decisions")
+#: AR (directive 2026-11-29e): ``limits.adaptive`` -- the soft limits become initial budgets the runtime extends while
+#: the run makes progress (runtime/budget.py); money, the signed window and the hourly external-action rate stay hard
+#: at the authorization service. Carried as ``TaskSpec.resources[ADAPTIVE_KEY]`` (covered by the task hash).
+ADAPTIVE_KEY = "adaptive_limits"
 TOP_LEVEL_KEYS = ("version", "objective_id", "objective", "objective_confirmation", "success", "family", "resources",
                   "interfaces", "limits", "measurement", "data_permissions", "stop_conditions", "secondary_metrics",
                   "mode", "origin")
@@ -74,7 +78,7 @@ REJECTED_KEYS = tuple(TaskSpec.FORBIDDEN_KEYS) + (
     "todo", "todos", "outline", "cadence", "growth", "growthplan", "audience", "focus", "niches", "moves", "tasks",
     "checklist", "agenda", "itinerary", "goals", "objectives", "estrategia", "plan_de")
 #: schema keys that contain a rejected token but are part of the contract itself
-_SCHEMA_SAFE_KEYS = ("max_external_actions",)
+_SCHEMA_SAFE_KEYS = ("max_external_actions", "external_actions_per_hour")
 #: text patterns that read as a way of achieving the objective (label -> regex)
 REJECTED_TEXT: Dict[str, str] = {
     "enumerated procedure": r"(?im)^\s*\d+[.)]\s+\S|\bstep\s*\d+\b|\b(?:first|second|third)(?:ly)?,"
@@ -339,7 +343,19 @@ SCHEMA = _Map({
     }),
     "interfaces": _List(_Scalar("a modality (" + ", ".join(Modality.ALL) + ") or a tool-name pattern",
                                 lambda v: isinstance(v, str) and (v in Modality.ALL or bool(_TOOL_RX.match(v))))),
-    "limits": _Map({f: _num(0.0, what="a finite number >= 0 (0 = not set)") for f in LIMIT_FIELDS}),
+    "limits": _Map({**{f: _num(0.0, what="a finite number >= 0 (0 = not set)") for f in LIMIT_FIELDS},
+                    "adaptive": _Map({
+                        "enabled": _BOOL,
+                        "review_every_decisions": _Scalar("an integer >= 1", lambda v: isinstance(v, int)
+                                                          and not isinstance(v, bool) and v >= 1),
+                        "extend_fraction": _num(1e-6, 10.0, "a number > 0 (share of the initial budget)"),
+                        "min_new_share": _num(0.0, 1.0, "a number between 0 and 1"),
+                        "max_repeat_share": _num(0.0, 1.0, "a number between 0 and 1"),
+                        "probation_reviews": _Scalar("an integer >= 0", lambda v: isinstance(v, int)
+                                                     and not isinstance(v, bool) and v >= 0),
+                        "external_actions_per_hour": _num(1e-6, what="a number > 0 (external actions per hour)"),
+                        "stop_before_window_end_s": _num(0.0),
+                    })}),
     "measurement": _Map({
         "primary": _METRIC, "source": _SLUG, "verify_interval_s": _num(0.0), "evidence_poll_interval_s": _num(0.0),
         "window_start_ts": _num(0.0), "deadline_ts": _num(0.0), "secondary_kept_separate": _BOOL,
@@ -679,6 +695,7 @@ def live_requirements(raw: Dict[str, Any]) -> List[Dict[str, str]]:
         if is_unset(v) or _limit_problem(v) or v <= 0:
             need("limit", f"limits.{f}", "must be an explicit positive finite number; resources are never assumed "
                                          "unlimited")
+    miss.extend({"kind": "limit", "item": p, "detail": d} for p, d in adaptive_problems(raw))
     res = raw.get("resources") if isinstance(raw.get("resources"), dict) else {}
     tools = res.get("authorized_tools")
     if is_unset(tools) or not isinstance(tools, list) or not tools or any(is_unset(t) for t in tools):
@@ -722,7 +739,7 @@ def structural_problems(raw: Any) -> List[str]:
     for p in schema_problems(raw):
         if p.startswith("mode:"):
             p = f"mode must be one of {MODES} (got {_show(raw.get('mode'))})"
-        elif p.startswith("limits.") and ": unknown key " in p:
+        elif p.startswith("limits.") and not p.startswith("limits.adaptive") and ": unknown key " in p:
             p = f"unknown limit {p.split(': unknown key ', 1)[1].split(' ', 1)[0]} (known: {', '.join(LIMIT_FIELDS)})"
         elif p.startswith("stop_conditions[") and ": must be one of" in p:
             got = p.rsplit("(got ", 1)[-1].rstrip(")")
@@ -751,6 +768,7 @@ def run_problems(raw: Dict[str, Any]) -> List[str]:
     if mode == "live":
         return [f"{m['item']}: {m['detail']}" for m in live_requirements(raw)]
     out: List[str] = [f"{p}: unset (marked REQUIRED in the task file)" for p in unset_paths(raw)]
+    out += [f"{p}: {d}" for p, d in adaptive_problems(raw)]
     limits = raw.get("limits") if isinstance(raw.get("limits"), dict) else {}
     for f in ("duration_s", "max_decisions"):
         v = limits.get(f)
@@ -765,6 +783,20 @@ def run_problems(raw: Dict[str, Any]) -> List[str]:
     elif not (raw.get("success") or {}):
         out.append("success: independent success criteria are required")
     return out
+
+
+def adaptive_problems(raw: Dict[str, Any]) -> List[Tuple[str, str]]:
+    """AR: what an enabled ``limits.adaptive`` block lacks for a run: the hourly external-action rate (the hard
+    resource bound the authorization service enforces instead of the soft totals)."""
+    lim = raw.get("limits") if isinstance(raw.get("limits"), dict) else {}
+    ad = lim.get("adaptive")
+    if not isinstance(ad, dict) or ad.get("enabled") is not True:
+        return []
+    r = ad.get("external_actions_per_hour")
+    if is_unset(r) or isinstance(r, bool) or not isinstance(r, (int, float)) or not math.isfinite(float(r)) or r <= 0:
+        return [("limits.adaptive.external_actions_per_hour", "adaptive limits need a positive hourly external-action "
+                                                              "rate; resources are never assumed unlimited")]
+    return []
 
 
 def _limit_value(v: Any) -> float:
@@ -785,10 +817,13 @@ def parse_task(raw: Dict[str, Any]) -> TaskSpec:
         x = _limit_value(v)
         return int(x) if math.isfinite(x) else x
 
+    resources = copy.deepcopy(dict(raw.get("resources") or {}))
+    if isinstance(lim.get("adaptive"), dict):
+        resources[ADAPTIVE_KEY] = copy.deepcopy(dict(lim["adaptive"]))     # AR (see ADAPTIVE_KEY)
     return TaskSpec(
         objective_id=str(raw.get("objective_id", "")), objective=str(raw.get("objective") or ""),
         success=copy.deepcopy(dict(raw.get("success") or {})), family=str(raw.get("family") or ""),
-        resources=copy.deepcopy(dict(raw.get("resources") or {})),
+        resources=resources,
         interfaces=[str(x) for x in raw.get("interfaces") or []],
         limits=Limits(duration_s=_limit_value(lim.get("duration_s")), money=_limit_value(lim.get("money")),
                       compute_s=_limit_value(lim.get("compute_s")),
