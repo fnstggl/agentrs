@@ -5,7 +5,7 @@ Owner: workstream LC. Code: `src/cam_live/predict/lc.py` (section `lc`, off by d
 `scripts/lc_report.py`, `scripts/lc_probe.py`, `scripts/lc_batch.sh`; config `configs/lc_cycle.yaml` (extends
 `ornith_live6.yaml`); tests `tests/predict/test_lc.py`. Outputs: `/workspace/camlive/runs/cam_live/lc/`.
 
-**Status (2026-11-29 ~22:30 UTC; numbers in §6-§8).** On the full-size Ornith CAM (Ornith-1.5-9B embeddings,
+**Status (2026-11-29 23:45 UTC, final for this instance; numbers in §6-§8).** On the full-size Ornith CAM (Ornith-1.5-9B embeddings,
 52.7 M experiential network) in ServiceLab, 8 worlds x 8 objectives x 20 decisions, paired by world:
 * **v1** (n-step goal-conditioned value + hindsight + CandidateAttention + authority gate): understanding improves
   (outcome log-loss 2.12 -> 0.39; the value's ranking against the oracle 0.45 -> 0.72, +0.109 [0.014, 0.203] over the
@@ -22,7 +22,9 @@ Owner: workstream LC. Code: `src/cam_live/predict/lc.py` (section `lc`, off by d
   ranks 0.63).
 * **v3** (v2 + hindsight-evidence authority): no more authority than v2 (partial correlation of the value's
   predicted advantage with realised hindsight-goal returns ~0.0-0.08 over ~1000 rows per lifetime): the value does
-  not rank the intermediate verifiable goals either - an informative negative.
+  not rank the intermediate verifiable goals either - an informative negative. v4 (without prioritised replay) and
+  v5 (with the one-step value, ranking 0.64) give the same: beta 0.05 / 0.003, no exploit-choice gain. **No gated
+  goal-value result**: the learned goal value has not yet earned authority in exploit choices in any arm.
 * **Transfer (weights only; memory, replay, optimizer, target, gate, calibration reset):** v2's weights on
   unfamiliar objectives of the same mechanics: return +0.112 [0.061, 0.170] (p 0.008), 4 vs 0 of 32 achieved, vs a
   fresh agent with the same backbone, tools, context and budget - again through the experiments. In a world with
@@ -251,6 +253,15 @@ authority gate gave the main policy little influence (beta 0.09), so the gain is
 (p 0.023), exploit-choice progress +0.009 [-0.005, 0.024]; v4 - LnoP (the same without the hindsight gate):
 return +0.000 [-0.005, 0.006], exploit +0.001 [0.000, 0.003], beta -0.017. Same reading as v3: the gate's evidence
 is not what is missing - a value whose goal conditioning ranks ~0.5 earns nothing from more evidence.
+
+**v5** (v3's hindsight-evidence gate with the one-step value L1, the best-ranking value; coordinator's arm,
+`runs/cam_live/lc/v5`, 8 worlds): the value ranks 0.643 (+0.107 [0.022, 0.194] over the no-update twin), but the
+authority it earns is *lower* than with the objective-only gate: beta 0.003 vs 0.136 (L1 in v2; -0.133 [-0.331,
+0.000]); exploit-choice progress -0.005 [-0.011, 0.001] vs v2's L1; return +0.064 [0.012, 0.115] over its twin, all
+from experiments. **No gated goal-value result yet.** A value that ranks the objective's candidates at 0.64 does not
+predict which of its chosen actions lead to verified intermediate outcomes (the hindsight rows dilute the
+objective's own, weakly positive evidence). The next-instance step is XA's in-run refreshed z-head for the goal family
+feeding an evidence-aware gate (§9 item 1).
 
 ## 9. Next steps for the new instance (priority order)
 
