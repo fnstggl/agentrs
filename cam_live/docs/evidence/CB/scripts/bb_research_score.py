@@ -1,14 +1,18 @@
 """BB / Workstream A: re-score the read-only research objectives of arm result files from their own records
 (answer.txt in each objective's sandbox workspace, the pages its browser retrieved in the events logs) with
-eval/research.grounded - both as the signed definitions read (version and date; strict_time=False) and with the
-first version's time-of-day check (strict_time=True, what the arms of the series saw live from their snapshot).
+eval/research.grounded - as each task's signed definition reads (research 1: the version and the date; 2-4: every
+value carrying a digit) and with the first version's check of every value for every task (strict_time=True, what
+the arms of the series saw live from their snapshot).
 Contacts nothing.   python bb_research_score.py OUT.json R/RORN_s0.json [R/RF4N_s0.json ...]"""
 import glob
 import json
 import os
 import sys
 
-from cam_live.eval.research import grounded, page_texts
+from cam_live.eval.research import checks_every_value, grounded, page_texts
+from cam_live.runtime.tasks import load_task
+
+TASK = "/workspace/camlive/cam_live/tasks/research/research_readonly_{n}.yaml"
 
 
 def score(result_path: str):
@@ -27,7 +31,8 @@ def score(result_path: str):
                "live_value": o.get("verified_value"), "reason": o.get("reason"),
                "pages_retrieved": len(pages), "answer": text.strip()[:400]}
         if text:
-            g, gs = grounded(text, pages), grounded(text, pages, strict_time=True)
+            strict = checks_every_value(load_task(TASK.format(n=o.get("problem"))))
+            g, gs = grounded(text, pages, strict_time=strict), grounded(text, pages, strict_time=True)
             row.update({"grounded": g["value"], "grounded_strict_time": gs["value"], "cited": g["cited"],
                         "values": g["values"]})
         else:

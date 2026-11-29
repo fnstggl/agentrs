@@ -4,11 +4,12 @@ evidence source of their ``metric_threshold`` verifier.
 ``research.grounded_answer`` is 1 when ``answer.txt`` in the run's sandbox workspace contains the address of a page
 that this run's browser retrieved and every value the answer states (the tokens of its non-address lines that
 carry a digit, e.g. a version or a date) appears in that page's text as the environment recorded it (the
-``env.observation`` records of the run's events log); else 0. A time of day (``15:58:35``) is not a value the
-signed definitions ask for ("the version and the date"), so it is not checked (corrected after RORN's research 1:
-the cited release page carried version and date, the time only the release feed; scored 0 by the first version of
-this source, which the arms of that series run live from their snapshot; ``strict_time=True`` keeps the time check
-for re-scoring). An address's fragment is dropped before its trailing slash (``.../0.29.0/#history`` is the page
+``env.observation`` records of the run's events log); else 0. Which values: as the task's signed definition
+says - "every value that carries a digit" (research 2-4) checks each one; a definition naming the values instead
+(research 1: "the version and the date") does not check a time of day stated beside them (``15:58:35``; corrected
+after RORN's research 1: the cited release page carried version and date, the time only the release feed - scored
+0 by the first version of this source, which checked every value for every task and which the arms of that series
+run live from their snapshot; ``strict_time=True`` re-scores that way). An address's fragment is dropped before its trailing slash (``.../0.29.0/#history`` is the page
 ``.../0.29.0``; the first version kept the two apart).
 It measures research grounded in a page actually read - not whether the page is right, which the operator can
 check from the cited address. The source contacts nothing: it reads CAM's own records only. Evaluation code, never
@@ -79,8 +80,10 @@ class GroundedAnswerSource:
     """Metric source (``runtime.verifier.MetricThresholdVerifier``) of ``research.grounded_answer``."""
     live = True
 
-    def __init__(self, workspace: str, events_paths: List[str], name: str = "research:grounded_answer"):
+    def __init__(self, workspace: str, events_paths: List[str], name: str = "research:grounded_answer", *,
+                 strict_time: bool = False):
         self.workspace, self.events_paths, self.name = workspace, list(events_paths), name
+        self.strict_time = bool(strict_time)
         self.last: Dict[str, Any] = {}
 
     def read(self) -> List[Quantity]:
@@ -89,7 +92,7 @@ class GroundedAnswerSource:
                 ans = f.read(20000)
         except OSError:
             return [Quantity("research.grounded_answer", 0.0)]
-        self.last = grounded(ans, page_texts(self.events_paths))
+        self.last = grounded(ans, page_texts(self.events_paths), strict_time=self.strict_time)
         return [Quantity("research.grounded_answer", float(self.last["value"]))]
 
 
@@ -103,4 +106,10 @@ def grounded_answer_source(task: Any, run_dir: str, workspace: Optional[str] = N
     exec_dir = os.path.join(run_dir, "exec")
     if os.path.isdir(exec_dir):
         paths.append(os.path.join(exec_dir, RunFiles.EVENTS))
-    return GroundedAnswerSource(ws, paths)
+    return GroundedAnswerSource(ws, paths, strict_time=checks_every_value(task))
+
+
+def checks_every_value(task: Any) -> bool:
+    """True when the task's signed success definition checks every value that carries a digit."""
+    succ = getattr(task, "success", None) or (task.get("success") if isinstance(task, dict) else None) or {}
+    return "every value" in " ".join(str(succ.get("definition", "")).split()).lower()

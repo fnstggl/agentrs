@@ -265,6 +265,14 @@ def test_grounded_answer_needs_a_retrieved_page_that_states_the_values(tmp_path)
     assert RS.grounded((ws / "answer.txt").read_text(), pages, strict_time=True)["value"] == 0.0
     (ws / "answer.txt").write_text("0.29.0, 27 Nov 2026 - https://pypi.org/project/httpx/0.29.0/\n")  # wrong date
     assert src.read()[0].value == 0.0
+    # which values: as the signed task definitions say (research 1 names version and date; 2-4: every value)
+    import glob
+    tasks = sorted(glob.glob(os.path.join(os.path.dirname(__file__), "..", "..", "tasks", "research", "*.yaml")))
+    if tasks:
+        from cam_live.runtime.tasks import load_task
+        got = {os.path.basename(t): RS.checks_every_value(load_task(t)) for t in tasks}
+        assert got == {"research_readonly_1.yaml": False, "research_readonly_2.yaml": True,
+                       "research_readonly_3.yaml": True, "research_readonly_4.yaml": True}, got
 
 
 def test_frozen_native_format_maps_records_and_tool_calls_onto_cam_actions():
