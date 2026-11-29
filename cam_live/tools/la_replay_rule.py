@@ -8,6 +8,7 @@ from cam_live.contracts import CandidateEvaluation
 from cam_live.predict import trust as T
 from cam_live.eval.workshop import mechanics, expected_units
 run, wseed, cooldown = sys.argv[1], int(sys.argv[2]), float(sys.argv[3])
+over = dict(kv.split("=", 1) for kv in sys.argv[4:])          # TrustConfig overrides, e.g. interactions=true
 res = {}
 for line in open(os.path.join(run, "agent/learner/prediction_registry.jsonl")):
     r = json.loads(line); d = r.get("data") or {}
@@ -18,7 +19,10 @@ class Reg:
         if d is None: return SimpleNamespace(resolved_at=None)
         return SimpleNamespace(resolved_at=d["resolved_at"], resolved_value=d["resolved_value"], resolved_status=d["resolved_status"], nll=d["nll"])
 mech = mechanics(wseed); oracle = max(expected_units(m) for m in mech.values())
-la = T.EarnedTrust(T.TrustConfig())
+cfg = T.TrustConfig()
+for k, v in over.items():
+    setattr(cfg, k, type(getattr(cfg, k))(json.loads(v)))
+la = T.EarnedTrust(cfg)
 pol, pri, kls = [], [], []
 last = {}
 for od in sorted(glob.glob(os.path.join(run, "obj*"))):
@@ -54,4 +58,5 @@ h = n // 2
 print("second half: policy %.3f prior %.3f" % (sum(pol[h:])/(n-h), sum(pri[h:])/(n-h)))
 s = la.summary()
 print("relevance", {k: (round(v["r"], 2), v["status"]) for k, v in s["value"]["relevance"].items()})
+print("Q families (last decision)", sorted(info["coef"]))
 print("W learned", [round(x, 2) for x in (s["learned_vs_prior"]["wealth_better"], s["learned_vs_prior"]["wealth_worse"])])
