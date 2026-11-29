@@ -370,7 +370,6 @@ fixed at 1 / control (fixed, same criterion) / fitted:
 - Ornith gives no general advantage for this target yet. The history still matters on Ornith: cut3 and free fall
   below the full window on every run.
 - Pending:
-  - Full replays with the other two runs held out, on both caches (`scripts/chain_after_orn_embed.sh`).
   - Ornith's own CAM-loop stores and checkpoints (BB's OBp_s0 / OC_s0): `scripts/chain_ornith_cq.sh`, which adds
     their texts to the cache, holds them out by run (by objective with fewer than 3 runs), reads their core as the
     frozen encoder, and fully replays each one with the other runs in training.
