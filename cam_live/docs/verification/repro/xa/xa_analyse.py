@@ -169,6 +169,9 @@ def signals(f, i=None):
 
 def analyse_weights(tag, res):
     out = {"geometry": {}, "sensitivity": {}, "spread": {}, "rank": {}, "scale": {}, "probes": {}}
+    import time as _t
+    _t0 = _t.time()
+    log = lambda m: print("  ", tag, m, round(_t.time() - _t0, 1), flush=True)  # noqa: E731
     # ---- workshop --------------------------------------------------------------------------------------------------
     ws = {n: load(tag, n) for n in WS_RUNS}
     ws = {n: v for n, v in ws.items() if v is not None}
@@ -219,6 +222,7 @@ def analyse_weights(tag, res):
         out["spread"][f"ws:{cond}"] = {k: {"within_sd": float(np.mean(v["w"])), "between_sd": float(np.std(v["m"]))}
                                        for k, v in spread.items() if k in keep}
         out["scale"][f"ws:{cond}"] = {k: boot_mean(v) for k, v in scale.items()}
+    log("ws ranks done")
     # sensitivity of b / z to the history (same record, other condition)
     for n, d in ws.items():
         pass
@@ -261,6 +265,7 @@ def analyse_weights(tag, res):
             if tr[0] and te[0]:
                 out["probes"][f"ws:{fact}:{src}:{cond}"] = probe(np.array(tr[0]), np.array(tr[1], float),
                                                                 np.array(tr[2]), np.array(te[0]), np.array(te[1], float))
+    log("ws probes done")
     # ---- live: geometry, probes (train one attempt, test the other), spreads, rank agreement -------------------------
     lv = {n: load(tag, n) for n in ("live_a5", "live_a6s1")}
     facts = {n: live_facts(n) for n in lv if lv[n] is not None}
@@ -339,9 +344,12 @@ def main():
     ap.add_argument("--out", default="/workspace/camlive/cam_live/docs/evidence/XA/model_stages.json")
     a = ap.parse_args()
     tags = [t for t in a.weights.split(",") if t]
-    res = {"weights": {}, "rank_agreement": rank_agreement(tags)}
+    torch.set_num_threads(4)
+    res = {"weights": {}}
     for t in tags:
+        print("analysing", t, flush=True)
         res["weights"][t] = analyse_weights(t, res)
+        json.dump(res, open(a.out, "w"), indent=1, default=float)
         w = res["weights"][t]
         g = w["geometry"]
         print("==", t, json.dumps({k: {kk: (round(vv["pairwise_rel_distance"], 3) if isinstance(vv, dict) and vv else vv)
@@ -354,6 +362,7 @@ def main():
         print("  probes", {k: (round(v["auc"], 3) if isinstance(v, dict) and v and v.get("auc") is not None else
                                [round(x["auc"], 3) for x in v if x and x.get("auc") is not None] if isinstance(v, list) else None)
                            for k, v in w["probes"].items() if k.endswith(":full") or k.endswith(":free")})
+    res["rank_agreement"] = rank_agreement(tags)
     json.dump(res, open(a.out, "w"), indent=1, default=float)
 
 

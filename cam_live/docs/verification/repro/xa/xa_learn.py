@@ -198,6 +198,34 @@ def wm_arm(cfg, cache, epochs, stores, recs):
     return model, heads, head, log
 
 
+WORLDS = {0: ("ws_runs7_B_s0", "ws_runs7_Cr2_s0", "ws_runs10_B_s0", "ws_runs10_Cr2_s0"),
+          1: ("ws_runs7_B_s1", "ws_runs7_Cr2_s1"), 2: ("ws_runs7_B_s2", "ws_runs7_Cr2_s2")}
+
+
+def rotation_main(a, feats, labels, res):
+    """Train on two worlds' runs, score on the third world (other hidden mechanics)."""
+    specs = [("a_lin", "event", "full"), ("z_lin", "event", "full"), ("r_kind", "kind", "full"),
+             ("r_event", "event", "full"), ("r_event", "event", "free"), ("r_event", "event", "shuf")]
+    res["rotation"] = {}
+    for src, values, cond in specs:
+        if cond not in feats:
+            continue
+        name = f"{src}:{cond}"
+        out = defaultdict(list)
+        for wt in WORLDS:
+            tr = [p for w, ns in WORLDS.items() if w != wt for n in ns for p in feats[cond][n]]
+            te = [p for n in WORLDS[wt] for p in feats[cond][n]]
+            for seed in [int(s) for s in a.seeds.split(",")]:
+                m = train_probe(src, values, tr, a.epochs, seed=seed)
+                with torch.no_grad():
+                    out[f"w{wt}"].append(score(lambda p: m(p).numpy(), te, labels))
+        res["rotation"][name] = out
+        print("rot", name, {g: round(float(np.mean([x["pairwise_acc_pooled"] for x in v])), 3) for g, v in out.items()},
+              flush=True)
+        json.dump(res, open(a.out, "w"), indent=1, default=float)
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
@@ -207,6 +235,9 @@ def main():
     ap.add_argument("--seeds", default="0,1")
     ap.add_argument("--threads", type=int, default=16)
     ap.add_argument("--skip-wm", action="store_true")
+    ap.add_argument("--precompute-only", default="", help="NAME[,NAME]: save the readout inputs of these runs and exit")
+    ap.add_argument("--conds", default="full,free,shuf")
+    ap.add_argument("--rotation", action="store_true", help="train on two worlds, test on the third")
     a = ap.parse_args()
     torch.set_num_threads(a.threads)
     from eu_replay import executed
@@ -224,9 +255,23 @@ def main():
     model, heads, head, rep = M.build_model(cfg, M.WEIGHTS["ck64"], a.cache)
     t0 = time.time()
     feats = {}
-    for cond in ("full", "free", "shuf"):
-        feats[cond] = {n: [precompute(model, stores[n], r, cond) for r in recs[n]] for n in names}
+    FD = M.X + "/learnfeats"
+    os.makedirs(FD, exist_ok=True)
+    if a.precompute_only:
+        for n in a.precompute_only.split(","):
+            for cond in a.conds.split(","):
+                torch.save([precompute(model, stores[n], r, cond) for r in recs[n]], f"{FD}/{cond}__{n}.pt")
+                print("precomputed", n, cond, round(time.time() - t0, 1), "s", flush=True)
+        return
+    for cond in a.conds.split(","):
+        feats[cond] = {}
+        for n in names:
+            p = f"{FD}/{cond}__{n}.pt"
+            feats[cond][n] = torch.load(p, weights_only=False) if os.path.exists(p) else \
+                [precompute(model, stores[n], r, cond) for r in recs[n]]
         print("precomputed", cond, round(time.time() - t0, 1), "s", flush=True)
+    if a.rotation:
+        return rotation_main(a, feats, labels, res)
     for g, ns in TEST.items():
         te = [p for n in ns for p in feats["full"][n]]
         res["baselines"][g] = {k: baseline_scores(te, labels, k) for k in ("hist_life_cd",)}

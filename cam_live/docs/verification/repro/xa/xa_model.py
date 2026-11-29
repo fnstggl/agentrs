@@ -192,7 +192,7 @@ def main():
         res["misses"] = model.backbone.misses
         if a.collect_missing:
             import pickle
-            pickle.dump({"name": "missing", "rows": [], "items": dict(enumerate(missing.values()))},
+            pickle.dump({"name": "missing", "rows": [], "items": {i: {"text": t} for i, t in enumerate(missing.values())}},
                         open(a.collect_missing, "wb"))
             print(name, len(missing), "missing texts so far", flush=True)
             continue
