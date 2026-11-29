@@ -216,3 +216,25 @@ those produce more verified outcomes and objective progress than the identical n
 counting the same consequence per action, and the gain grows with experience. What it does **not** show: the goal
 value did not learn to rank in v2 (0.49; v1 reached 0.72 without the verified head and prioritised replay), and the
 authority gate gave the main policy little influence (beta 0.09), so the gain is carried by the 30 % experiments.
+
+## 9. Next steps (for the new instance)
+
+1. **Into the agent (XA's (1) + (2)).** `predict.lc`'s value head is XA's lifetime z-head with in-run refresh and
+   same-mechanism retention; register it as a learner provider (frequent timescale, EU's refresh + retention
+   restricted to the current run / family) and give LA's Q its prediction as the declared family's x_f(a). Replace
+   the LC gate by an LA authority signal that sees ranking evidence: the calibration map's slope with LA's
+   propensities and betting (W+-) tests (anytime-valid, off-policy aware) - LC's gate is prequential and
+   jackknifed but neither. Then the workshop arms B / LA / LA+(1) / LA+(1)+(2), updates on vs off, several seeds.
+2. **Authority before final-goal success.** v1 / v2 show the binding limit is evidence: knowledge acts only in
+   experiments. v3 (hindsight-evidence gate) tests whether verifiable intermediate outcomes can supply it; whatever
+   its result, the live run needs the same thing (membership never varies).
+3. **History in b.** Training moved the history out of the belief (probe 0.85 -> 0.52); the value used it through
+   the core's token states (CandidateAttention). The goal-free verified-outcome head steered experiments into
+   repeats of already-installed components (no-ops 2-8 per objective in v2): its history sensitivity is the next
+   thing to fix (it reads z, which does carry CandidateAttention; it needs the same per-candidate read of history).
+4. **Learned intentions (D1 §7).** The substrate exists: a goal-conditioned value over verified-outcome goals from
+   CAM's own repertoire. An intention u = a goal from that repertoire chosen by pi(u | z, g) ~ exp V(z, g | u
+   achieved) (trained on hindsight), given to Ornith as a digest line ("CAM intends: achieve <outcome>") or through
+   the latent bridge, and graded by the realised outcome. Not built.
+5. **ServiceLab with Ornith per decision.** The history-free prior is the main artefact of this harness (P(install)
+   1.6e-5 untempered); with a GPU per decision the real proposer / prior with OWN RECORDS replaces it.
