@@ -1,0 +1,8 @@
+# LC v4 (docs/LC.md 8): v3 (hindsight-evidence gate) without prioritised replay. v2 / v3 changed the behaviour
+# through experiments, but their goal value stopped ranking (0.49-0.51 vs v1's 0.72) - prioritised replay biases
+# the value targets (mean target 0.33-0.51 vs 0.13-0.15 in v1). v4 asks: with a value that ranks, does the
+# hindsight evidence earn authority in exploit choices?
+extends: lc_cycle3.yaml
+
+lc:
+  prio_share: 0.0

@@ -268,3 +268,13 @@ verified in the objective (the 8 "component healthy: X"; other features' checks 
 they are not in the set), are logged before the outcome; when they mature (8 decisions or the objective's end) the
 predicted advantage vs the verifier-established truncated return enters the gate for achieved and unachieved goals
 alike (~1000 rows per lifetime instead of ~160). Not propensity-weighted (limitation).
+
+Result (8 worlds, paired, `runs/cam_live/lc/cmp/report_from0.md`): v3 - v2: authority beta +0.001 [-0.126, 0.153],
+chosen-action progress outside experiments +0.001 [-0.004, 0.007], return -0.003 [-0.009, 0.000], achieved 5 vs 5 of
+64; the gate's partial correlation over ~1000 rows per lifetime stayed at -0.09 ... +0.08 (v2's objective-only
+statistic: -0.04 ... +0.34). v3 - its own no-update twin: return +0.067 [0.025, 0.108] (p 0.031), chosen-action
+progress +0.049 [0.025, 0.077], achieved 5 vs 1 of 64 (v2's result replicated with the other gate). **Reading:** the
+extra, unbiased evidence gives no authority because the goal-conditioned value does not predict which chosen actions
+lead to verified intermediate outcomes either - the value's goal conditioning is the weak part in v2 / v3 (its
+objective ranking 0.49-0.51), not the amount of evidence. With v1's value (ranking 0.72, no prioritised replay) the
+same test could come out differently; v2's LnoP ablation is the first step.
