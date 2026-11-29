@@ -1,0 +1,295 @@
+{
+ "source": "/workspace/camlive/runs/cam_live/eu/data/live/discord-100-planning-20261128T223555Z/checkpoints/ckpt_00000093",
+ "load_report": {
+  "loaded": 232,
+  "missing": 22,
+  "unexpected": 279,
+  "mismatched": 0
+ },
+ "inner_curve_ok_nll": [
+  0.37864209376818553,
+  0.32985351679704905,
+  0.31251492999555536,
+  0.3266363041390593,
+  0.2971008284528612,
+  0.2966056742150945,
+  0.30785157982094763,
+  0.2810049234428721,
+  0.270367274268629,
+  0.2588753924065059,
+  0.2669466438512206,
+  0.35048925116154583,
+  0.3101728851318253,
+  0.3143373599569492,
+  0.3627366069943181,
+  0.39764369690657014,
+  0.3001759383872515,
+  0.3229623683134175,
+  0.3193410944622464,
+  0.3334147464459434
+ ],
+ "epochs": 10,
+ "t_inner": 477.91036438941956,
+ "held_out": {
+  "live:community/membership": {
+   "n": 91,
+   "base_ok": 0.6703296703296703,
+   "ok_auc": 0.7901639344262295,
+   "ok_brier": 0.2831255093830596,
+   "ok_nll": 1.2188015927203921,
+   "refused_auc": 0.8309090909090909,
+   "new_auc": 0.8535714285714285,
+   "new_brier": 0.20439930367470455,
+   "op_last_auc": 0.8387978142076503,
+   "op_last_brier": 0.14835164835164835,
+   "rule_auc": 0.8254098360655737,
+   "rep_seen_auc": 0.7214285714285714,
+   "base_brier": 0.22098780340538582
+  },
+  "_pooled": {
+   "n": 220,
+   "base_ok": 0.7454545454545455,
+   "ok_auc": 0.8143510452961672,
+   "ok_brier": 0.19960793057272083,
+   "ok_nll": 0.845176363483529,
+   "refused_auc": 0.8281081081081081,
+   "new_auc": 0.8747799849132512,
+   "new_brier": 0.1568553596825523,
+   "op_last_auc": 0.7901785714285714,
+   "op_last_brier": 0.16477272727272727,
+   "rule_auc": 0.6783536585365854,
+   "rep_seen_auc": 0.837021205263599,
+   "base_brier": 0.18975206611570247
+  },
+  "staging:openended/sw/rle": {
+   "n": 16,
+   "base_ok": 1.0,
+   "ok_auc": null,
+   "ok_brier": 0.0006952519860024392,
+   "ok_nll": 0.01067256195632398,
+   "refused_auc": null,
+   "new_auc": 1.0,
+   "new_brier": 0.04063527215135267,
+   "op_last_auc": null,
+   "op_last_brier": 0.09375,
+   "rule_auc": null,
+   "rep_seen_auc": 0.9375,
+   "base_brier": 0.0
+  },
+  "staging:openended/mech": {
+   "n": 38,
+   "base_ok": 0.7631578947368421,
+   "ok_auc": 0.8007662835249042,
+   "ok_brier": 0.17000877853710583,
+   "ok_nll": 0.7053601669946629,
+   "refused_auc": null,
+   "new_auc": 0.7058823529411765,
+   "new_brier": 0.12514281326674745,
+   "op_last_auc": 0.6494252873563219,
+   "op_last_brier": 0.23026315789473684,
+   "rule_auc": 0.5,
+   "rep_seen_auc": 0.7205882352941176,
+   "base_brier": 0.18074792243767313
+  },
+  "staging:staging/record-item": {
+   "n": 30,
+   "base_ok": 0.7,
+   "ok_auc": 0.8148148148148148,
+   "ok_brier": 0.22254417457214012,
+   "ok_nll": 0.827897492416239,
+   "refused_auc": 0.4642857142857143,
+   "new_auc": 0.9282296650717703,
+   "new_brier": 0.14242863804763856,
+   "op_last_auc": 0.6137566137566137,
+   "op_last_brier": 0.25,
+   "rule_auc": 0.5,
+   "rep_seen_auc": 0.9019138755980861,
+   "base_brier": 0.21
+  },
+  "staging:community/membership": {
+   "n": 45,
+   "base_ok": 0.8222222222222222,
+   "ok_auc": 0.8716216216216216,
+   "ok_brier": 0.11114534486199776,
+   "ok_nll": 0.5159218426496694,
+   "refused_auc": 0.8783783783783784,
+   "new_auc": 0.8744855967078189,
+   "new_brier": 0.13843093546169302,
+   "op_last_auc": 0.8733108108108109,
+   "op_last_brier": 0.1111111111111111,
+   "rule_auc": 0.5,
+   "rep_seen_auc": 0.9166666666666666,
+   "base_brier": 0.14617283950617282
+  },
+  "_pooled_ok_nll": 0.845176363483529
+ },
+ "checkpoint": "/workspace/camlive/runs/cam_live/eu/experienced/ckpt_00000094",
+ "weights_only": {
+  "format": "cam_live.weights_only.v1",
+  "arch_signature": {
+   "backbone": {
+    "bridge": {
+     "dim": 128,
+     "layer_ids": [
+      0,
+      7,
+      14,
+      21,
+      28,
+      35
+     ],
+     "tokens": 8
+    },
+    "d_sem": 7680,
+    "dtype": "bfloat16",
+    "hidden": 2560,
+    "lora": {
+     "alpha": 32.0,
+     "layers": "all",
+     "modules": 72,
+     "rank": 32,
+     "targets": [
+      "q_proj",
+      "v_proj"
+     ]
+    },
+    "max_prompt_tokens": 8192,
+    "max_text_tokens": 384,
+    "n_layers": 36,
+    "name": "Qwen/Qwen3-4B",
+    "pretrained": true,
+    "revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+    "tap_layer_ids": [
+     17,
+     26,
+     35
+    ],
+    "vocab": 151936
+   },
+   "backbone_config": {
+    "bridge_tokens": 8,
+    "dtype": "bfloat16",
+    "lora_alpha": 32.0,
+    "lora_layers": "all",
+    "lora_rank": 32,
+    "lora_targets": [
+     "q_proj",
+     "v_proj"
+    ],
+    "max_text_tokens": 384,
+    "name": "Qwen/Qwen3-4B",
+    "revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+    "tap_layers": [
+     0.5,
+     0.75,
+     1.0
+    ],
+    "tiny_d": 64,
+    "tiny_layers": 2,
+    "tiny_vocab": 512
+   },
+   "contract_version": "1.1.0",
+   "core": {
+    "d_ff": 1024,
+    "d_model": 768,
+    "dropout": 0.0,
+    "max_context": 256,
+    "max_values": 4,
+    "n_features": 128,
+    "n_heads": 12,
+    "n_layers": 6,
+    "n_slots": 8
+   },
+   "d_sem": 7680,
+   "encoding_version": 2,
+   "heads": {
+    "credit_cocoa": {
+     "group": "heads",
+     "params": 925696,
+     "type": "HindsightModel"
+    },
+    "credit_rudder": {
+     "group": "heads",
+     "params": 559361,
+     "type": "ReturnDecomposer"
+    },
+    "predict_consequence": {
+     "group": "heads",
+     "params": 286975,
+     "type": "ConsequenceHead"
+    },
+    "predict_content": {
+     "group": "heads",
+     "params": 284448,
+     "type": "ContentHead"
+    },
+    "predict_downstream": {
+     "group": "heads",
+     "params": 84195,
+     "type": "DownstreamValueEstimator"
+    },
+    "predict_evaluator": {
+     "group": "heads",
+     "params": 783192,
+     "type": "GoalEvaluator"
+    },
+    "predict_policy": {
+     "group": "heads",
+     "params": 702339,
+     "type": "CandidatePolicy"
+    },
+    "predict_transition": {
+     "group": "heads",
+     "params": 1977600,
+     "type": "LatentTransition"
+    },
+    "predict_world": {
+     "group": "heads",
+     "params": 1022954,
+     "type": "WorldHeads"
+    },
+    "reward": {
+     "group": "reward",
+     "params": 949121,
+     "type": "IntrinsicReward"
+    }
+   },
+   "max_arguments": 16,
+   "nn": {
+    "bridge_dim": 128,
+    "bridge_heads": 4,
+    "bridge_layers": 6,
+    "embed_batch_tokens": 1024,
+    "embed_grad_batch_tokens": 16384,
+    "fast_change_h": 12.0,
+    "fast_forgetting": 0.999,
+    "fast_noise": 0.5,
+    "fast_noise_mode": "nig",
+    "fast_prior_var": 1.0,
+    "feature_ff": 0,
+    "gate_bias": -2.0,
+    "gen_batch": 16,
+    "max_prompt_tokens": 8192,
+    "sem_rank": 384,
+    "state_every": 2,
+    "trunk_ff": 0,
+    "unit_buckets": 0,
+    "value_buckets": 0,
+    "value_dim": 0
+   },
+   "scale": "50m"
+  },
+  "model_version": "m27.3",
+  "reward_version": "rpsi1-s1.0-23261d3fab281d51",
+  "config": {},
+  "group_hashes": {
+   "buffers": "e7f62febbead101cac38d92dd8f000921568e985230549672768588a7ae040cf",
+   "experiential": "517ebf209143af27efe35105a4c18c7c442e2bf782f9a44dbd92ad9f99d76bde",
+   "heads": "1a677bb95a7a699552000076ae705b5fb7aa417c359f43f8f26e327b4403e733",
+   "reward": "3fd0082f6cb4e88882b8f37654c4b98e10f6806170534679435bcb8662480f6e",
+   "semantic_adapters": "97ed3fd6b0a12ab127607a1fd69aa6e17ae530a96183cb9253ede2191f02133a"
+  },
+  "n_tensors": 533,
+  "weights_sha256": "674f0b52e7d5589eb98e36ecff7095b4949376dc89d04c5af2ccd97c68c7bad3"
+ }
+}

@@ -176,8 +176,11 @@ through `ConsequenceLoss` on 20 stores (live attempts 2-4, 17 staging stores), e
 Held out (`held_out_report*.json`, trained without these 5 stores): pooled n = 220 p(ok) AUC 0.814 (op_last 0.79),
 refusal 0.83, result.new 0.875 (repeat rule 0.84); attempt 4 0.79 / 0.83 / 0.85; staging mech 0.80 (op_last 0.65),
 record-item 0.82 (0.61), planning 0.87 (0.87). v1 is overconfident on unseen operations (attempt 4 Brier 0.28 vs base
-rate 0.22). Load: section `consequence: {enabled: true}`, `agent.init_from(<ckpt>, "weights")` /
-`--init-from <ckpt> --init-mode weights`.
+rate 0.22). v2's temperatures fitted on the inner held-out split are 1.07 / 1.18 (class / novelty): pooled Brier
+0.200 → 0.197, NLL 0.85 → 0.79, attempt 4 Brier 0.283 → 0.280 - the overconfidence is on operations never seen in
+training, which an in-distribution temperature cannot fix; use the predictions' epistemic sd. Load: section
+`consequence: {enabled: true}`, `agent.init_from(<ckpt>, "weights")` / `--init-from <ckpt> --init-mode weights`;
+verified with `scripts/eu_verify_ckpt.py` (0 damaged files; the head's 22 tensors + `temp` load into a fresh head).
 
 ## §6 of the amendment of 2026-11-29c: learning within a run
 

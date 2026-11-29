@@ -30,9 +30,11 @@ def main(path):
     # the head loads bit-exactly into a fresh head through the plain state dict
     head = ConsequenceHead(768, ccfg)
     pre = "heads." + HEAD_CONSEQUENCE + "."
-    sd = {k[len(pre):]: v for k, v in st.weights["heads"].items() if k.startswith(pre)}
-    missing, unexpected = head.load_state_dict(sd, strict=True), None
-    out["head_loads_strict"] = True
+    flat = {**st.weights.get("heads", {}), **st.weights.get("buffers", {})}
+    sd = {k[len(pre):]: v for k, v in flat.items() if k.startswith(pre)}
+    res = head.load_state_dict(sd, strict=False)
+    out["head_missing"], out["head_unexpected"] = list(res.missing_keys), list(res.unexpected_keys)
+    out["temperature"] = head.temp.tolist()
     out["init_differs"] = any(not torch.equal(v, ConsequenceHead(768, ccfg).state_dict()[k]) for k, v in sd.items())
     out["manifest_init_from"] = st.extra.get("eu_experienced")
     print(json.dumps(out, indent=1, default=str))
