@@ -10,3 +10,12 @@ Restore check of branch backup/cam-live, commit cbe324f, made 2026-11-29T03:34Z 
    heads {'tensors': 155, 'equal': 155, 'different': 0, 'not_found_by_name': 0, 'params': 6339785}
    reward {'tensors': 15, 'equal': 15, 'different': 0, 'not_found_by_name': 0, 'params': 949121}
    Loading without the learner stores raises IntegrityError (outcome ledger head), by design.
+
+== 2026-11-29 ~18:05 UTC: live attempt 5 added (commit 25d6f7a) ==
+1. Anonymous clone (no credentials) of backup/cam-live at 25d6f7a, then
+   git lfs pull --include "runs/discord-100-planning-20261129T131315Z/**": 13 LFS objects, 1,329,941,550 bytes, 24 min.
+2. sha256sum -c on the 497 MANIFEST.sha256 entries under runs/discord-100-planning-20261129T131315Z: all match.
+3. Before the download, the LFS batch API (anonymous, operation download) listed all 13 objects as downloadable.
+4. verify_checkpoint(ckpt_00000064) on the clone: no problems.
+   resolve_warm_source(<cloned run dir>): checkpoint ckpt_00000064, backbone ornith-ai/Ornith-1.5-9B.
+   This is the path `cam-live run --init-from` takes. Live attempt 6 was warm-started from the original of this checkpoint.
