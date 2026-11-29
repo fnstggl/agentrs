@@ -91,7 +91,10 @@ class TrustConfig:
     scale_prior_sd: float = 1.0
     scale_forget: float = 0.98
     y_clip: float = 3.0              # outcome transform of the off-policy tests: clip((y - mean) / (c sigma), -1, 1)
-    bet_cap: float = 0.5             # bet cap of the off-policy tests
+    bet_cap: float = 0.75            # bet cap of the off-policy tests (reward.validity.BettingTest's default)
+    ope_dr: bool = False             # doubly robust increments with the per-operation running mean as control variate
+                                     # (unbiased either way; measured slower than plain importance sampling when the
+                                     # behaviour is the residual policy itself: 41 vs 37 decisions to reject, sim.)
     relevance_min_segments: int = 3  # verified segments before the relevance check can pass
     relevance_prior_sd: float = 1.0
     experiments: bool = False        # the explicit experimental pathway (arm D)
@@ -1020,12 +1023,26 @@ class PolicyComparison:
         self.sum_x = 0.0
 
     @staticmethod
-    def increment(pt: Sequence[float], p0: Sequence[float], pb: Sequence[float], chosen: int, y: float
-                  ) -> Optional[float]:
-        b = max((abs(a - c) / q for a, c, q in zip(pt, p0, pb) if q > 0), default=0.0)
-        if b < 1e-9 or pb[chosen] <= 0:
+    def increment(pt: Sequence[float], p0: Sequence[float], pb: Sequence[float], chosen: int, y: float,
+                  m: Optional[Sequence[float]] = None) -> Optional[float]:
+        """Normalised doubly robust increment. With a control variate m(a) in [-1, 1] fixed before the outcome
+        (e.g. the operation's running mean of the transformed outcome; m = 0 gives plain importance sampling),
+
+            d_t = sum_a (pi_T - pi0)(a) m(a) + (pi_T - pi0)(a_t) / p_b(a_t) (y~_t - m(a_t))
+
+        has E[d_t | past] = sum_a (pi_T - pi0)(a) E[y~ | a] = (V_T - V_0)(s_t) for ANY predictable m (y~ in [-1, 1]),
+        and |d_t| <= B_t = max_a (|DM - r_a m_a| + |r_a|), r_a = (pi_T - pi0)(a) / p_b(a) (the exact worst case over
+        the action drawn and the outcome), so x = d / B is in [-1, 1] with the sign of the conditional advantage
+        preserved; a good m only removes variance."""
+        mm = [max(-1.0, min(1.0, float(v))) for v in (m if m is not None else [0.0] * len(pt))]
+        ratio = max((abs(a - c) / q for a, c, q in zip(pt, p0, pb) if q > 0), default=0.0)
+        if ratio < 1e-9 or pb[chosen] <= 0:
             return None
-        x = (pt[chosen] - p0[chosen]) / pb[chosen] * max(-1.0, min(1.0, float(y))) / b
+        dm = sum((a - c) * v for a, c, v in zip(pt, p0, mm))
+        # the exact worst case over every action that could be drawn and every outcome y~ in [-1, 1]
+        b = max(abs(dm - (a - c) / q * v) + abs(a - c) / q for a, c, q, v in zip(pt, p0, pb, mm) if q > 0)
+        yy = max(-1.0, min(1.0, float(y)))
+        x = (dm + (pt[chosen] - p0[chosen]) / pb[chosen] * (yy - mm[chosen])) / b
         return max(-1.0, min(1.0, x))
 
     def update(self, x: float) -> None:
@@ -1142,6 +1159,9 @@ class EarnedTrust:
         self.budget = ExperimentBudget(c.exp_rate, min(c.exp_min_rate, c.exp_rate), c.seed)
         self.rng = random.Random(f"la-sample:{c.seed}")
         self.value = ValueModel(c.value_min_obs, kappa=c.relevance_kappa)
+        self._seq, self._next = 0, 1                        # decision sequence numbers (tests apply in this order)
+        self._closed: Dict[int, Tuple[str, Optional[Dict[str, Any]]]] = {}
+        self._ops: Dict[str, List[float]] = {}               # operation -> [weight, weighted sum of y]
         self.pending: Dict[str, Dict[str, Any]] = {}
         self.history: List[Dict[str, Any]] = []             # compact per-decision trajectory (weights, KL, outcome)
         self.counters: Dict[str, int] = {}
@@ -1275,15 +1295,17 @@ class EarnedTrust:
         comps = candidate_components(e)
         region = (info.get("regions") or [0] * len(evaluations))[chosen]
         goal = [cp["pid"] for cp in comps if self.relevance_of(cp["family"], cp["goal"])[0] > 0]
+        self._seq += 1
         self.pending[decision_id] = {
             "op": e.action.operation, "key": _content_key(e.action), "region": region,
             "comps": {cp["pid"]: {"family": cp["family"], "kind": cp["kind"], "goal": cp["goal"],
                                   "mean": cp["mean"]} for cp in comps},
             "goal_pids": goal, "done": [], "values": {}, "chosen": int(chosen),
             "pb": [float(x) for x in probabilities], "pi0": list(info["pi0"]), "pi_l": list(info["pi_learned"]),
+            "m_y": [self._op_mean(ev.action.operation) for ev in evaluations],
             "pi_x": list(info["pi_experimental"]) if info.get("experiment") else None,
             "y_mean": float(info["y_mean"]), "sigma": float(info["sigma"]), "age": 0,
-            "x": dict((info.get("features") or [{}] * len(evaluations))[chosen]),
+            "x": dict((info.get("features") or [{}] * len(evaluations))[chosen]), "seq": self._seq,
             "alpha": float(info["alpha"]), "kl": float(info["kl"]), "experiment": bool(info.get("experiment"))}
 
     # ---- outcomes ---------------------------------------------------------------------------------------------
@@ -1322,26 +1344,49 @@ class EarnedTrust:
                         rc.add_outcome(yc)
             final = all(pid in st["done"] for pid in st["goal_pids"])
             if final or st["age"] > self.cfg.stale_refreshes:
-                if final:
-                    self._close(did, st)
+                self._closed[int(st.get("seq", -1))] = (did, st if final else None)
                 del self.pending[did]
+        self._drain()
         if scored:
             self._count("scored", scored)
         return scored
 
+    def _op_mean(self, op: str) -> Optional[float]:
+        o = self._ops.get(op)
+        return None if not o or o[0] <= 0 else o[1] / o[0]
+
+    def _drain(self) -> None:
+        """Apply closed decisions to the sequential tests in DECISION order (an increment's bet may use only
+        increments of earlier decisions: the test stays a supermartingale when outcomes arrive out of order)."""
+        while self._next in self._closed:
+            did, st = self._closed.pop(self._next)
+            if st is not None:
+                self._close(did, st)
+            self._next += 1
+        if len(self._closed) > 4096 and not self.pending:   # a gap that can never fill (e.g. a restore): skip it
+            self._next = min(self._closed)
+            self._drain()
+
     def _close(self, did: str, st: Dict[str, Any]) -> None:
         y = sum(st["values"].get(pid, 0.0) for pid in st["goal_pids"])   # realised goal consequence (0 if none)
-        yt = (y - st["y_mean"]) / (self.cfg.y_clip * max(st["sigma"], 1e-9))
-        xl = PolicyComparison.increment(st["pi_l"], st["pi0"], st["pb"], st["chosen"], yt)
+        tr = lambda v: (v - st["y_mean"]) / (self.cfg.y_clip * max(st["sigma"], 1e-9))   # noqa: E731
+        yt = tr(y)
+        m = [tr(v) if v is not None else 0.0 for v in st.get("m_y") or [None] * len(st["pi0"])] \
+            if self.cfg.ope_dr else None
+        xl = PolicyComparison.increment(st["pi_l"], st["pi0"], st["pb"], st["chosen"], yt, m)
         if xl is not None:
             self.learned.update(xl)
+        o = self._ops.setdefault(st["op"], [0.0, 0.0])    # the control variate: per-operation running mean of y
+        o[0] = 0.98 * o[0] + 1.0
+        o[1] = 0.98 * o[1] + y
         if st["pi_x"] is not None:
-            xx = PolicyComparison.increment(st["pi_x"], st["pi0"], st["pb"], st["chosen"], yt)
+            xx = PolicyComparison.increment(st["pi_x"], st["pi0"], st["pb"], st["chosen"], yt, m)
             if xx is not None:
                 self.raw.update(xx)
         if st["goal_pids"] or self.value.declared:
             self.scale.add(y)
-        if self.value.declared:                          # a goal signal exists in this objective: Q learns
+        observed = all(pid in st["values"] for pid in st["goal_pids"])
+        if self.value.declared and observed:             # a goal signal exists and this decision's is known: Q learns
             real: Dict[str, float] = {}
             for pid, v in st["values"].items():
                 f = st["comps"][pid]["family"]
@@ -1386,7 +1431,9 @@ class EarnedTrust:
                 "relevance": {k: v.state_dict() for k, v in self.relevance.items()},
                 "learned": self.learned.state_dict(), "raw": self.raw.state_dict(),
                 "budget": self.budget.state_dict(), "pending": self.pending, "history": self.history[-512:],
-                "counters": dict(self.counters), "knowledge": self.knowledge, "value": self.value.state_dict()}
+                "counters": dict(self.counters), "knowledge": self.knowledge, "value": self.value.state_dict(),
+                "seq": [self._seq, self._next], "closed": {str(k): list(v) for k, v in self._closed.items()},
+                "ops": self._ops}
 
     def load_state_dict(self, d: Mapping[str, Any]) -> None:
         if not d:
@@ -1403,6 +1450,13 @@ class EarnedTrust:
         self.knowledge = {k: dict(v) for k, v in d.get("knowledge", {}).items()}
         if d.get("value"):
             self.value.load_state_dict(d["value"])
+        self._seq, self._next = (int(x) for x in d.get("seq", [0, 1]))
+        self._closed = {int(k): (v[0], v[1]) for k, v in d.get("closed", {}).items()}
+        self._ops = {k: [float(a), float(b)] for k, (a, b) in d.get("ops", {}).items()}
+        for st in self.pending.values():                    # pending decisions of an older state: give them a seq
+            if "seq" not in st:
+                self._seq += 1
+                st["seq"] = self._seq
 
 
 def _args_text(a: Any) -> str:

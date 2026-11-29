@@ -175,6 +175,26 @@ def test_policy_increment_is_bounded_and_unbiased():
         assert bmax <= 2 + 1e-12                         # the balance mixture bounds the importance weights
 
 
+def test_doubly_robust_increment_is_bounded_and_unbiased_for_any_control_variate():
+    r = random.Random(15)
+    for _ in range(100):
+        n = 5
+        p0, _ = _rand_case(r, n)
+        pt, _ = _rand_case(r, n)
+        pb = [0.5 * a + 0.5 * b for a, b in zip(pt, p0)]
+        y = [r.uniform(-1, 1) for _ in range(n)]
+        m = [r.uniform(-1, 1) for _ in range(n)]
+        xs = [T.PolicyComparison.increment(pt, p0, pb, i, y[i], m) for i in range(n)]
+        dm = sum((a - c) * v for a, c, v in zip(pt, p0, m))
+        b = max(abs(dm - (a - c) / q * v) + abs(a - c) / q for a, c, q, v in zip(pt, p0, pb, m))
+        truth = sum((a - c) * yy for a, c, yy in zip(pt, p0, y)) / b
+        for i in range(n):                                # the bound is attained: some (action, outcome) hits +-1
+            for yy in (-1.0, 1.0):
+                assert abs(T.PolicyComparison.increment(pt, p0, pb, i, yy, m)) <= 1 + 1e-12
+        assert sum(q * x for q, x in zip(pb, xs)) == pytest.approx(truth, abs=1e-12)
+        assert all(-1 <= x <= 1 for x in xs)
+
+
 def test_policy_comparison_type_one_error_and_power():
     r = random.Random(7)
     rejected, runs = 0, 400
@@ -391,3 +411,29 @@ def test_value_model_stacking_does_not_double_count():
     st = T.ValueModel()
     st.load_state_dict(json.loads(json.dumps(vm.state_dict())))
     assert {k: v[0] for k, v in st.summary()["value_coef"].items()} == pytest.approx({k: v[0] for k, v in fit.items()})
+
+
+def test_tests_apply_increments_in_decision_order():
+    la = T.EarnedTrust(T.TrustConfig())
+    evs = _evs([1.0, 3.0], [0.0, -0.5])
+    for k in range(3):
+        p, info = la.decide(evs, [0.0, -0.5], [True, True])
+        la.note(f"d{k}", 1, p, evs, info)
+
+    class Reg:
+        recs = {}
+
+        def get(self, pid):
+            return self.recs[pid]
+    reg = Reg()
+    # the three notes share prediction ids (same candidates): resolve them all at once, then check the order
+    for pr in evs[1].predictions:
+        reg.recs[pr.prediction_id] = SimpleNamespace(resolved_at=1.0, resolved_value=2.0, resolved_status="observed",
+                                                     nll=1.0)
+    la.pending["d0"]["age"] = 0
+    first = la.pending.pop("d0")                          # d0's outcome is late
+    la.refresh(reg)
+    assert [h["decision_id"] for h in la.history] == []   # d1, d2 wait for d0
+    la.pending["d0"] = first
+    la.refresh(reg)
+    assert [h["decision_id"] for h in la.history] == ["d0", "d1", "d2"]

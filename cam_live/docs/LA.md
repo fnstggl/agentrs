@@ -18,20 +18,31 @@ and let an uncalibrated world model pick between near-tied arms (D-G4C-1).
    (prediction registry, `nll`), per outcome family f (canonical metric) x operation x latent region (signs of 3
    fixed random projections of z), against a *reference* forecaster that knows the family's running level and spread
    but nothing about the candidate — the shrinkage target the rule uses when the prediction is untrusted.
-   Reliability rho = posterior probability that the model is the better forecaster in a Bayes mixture with prior
-   pi0 = 0.05, with the model's evidence a mixture over restart times 1, 2, 4, ... (an improving model recovers from
+   Two forecasters compete with the reference: the registered prediction ("raw") and its online recalibration
+   (`CalibrationMap`: y = a + b x, Bayesian, fitted only on earlier outcomes; a model whose ranking is right but
+   whose scale is wrong becomes calibrated, one whose differences are noise gets b ~ 0). Reliabilities rho_raw,
+   rho_cal = posterior probabilities in the Bayes mixture {reference, raw, cal} with prior pi0 = 0.05 split between
+   the two, each forecaster's evidence a mixture over restart times 1, 2, 4, ... (an improving model recovers from
    its early losses). Local reliability is shrunk to its parent context (pseudo-count 8). Hierarchical-count and
    copy-last baselines are scored alongside (diagnostic only: "does the neural prediction beat counting?").
    *Bound:* under the null "the reference is the true predictive distribution", P(exists t: rho_t >= tau) <=
    pi0 (1 - tau) / ((1 - pi0) tau) per level (Ville; tested by Monte Carlo).
-2. **Goal relevance, separately.** r_f = 1 for an outcome the environment declares attributed to the objective metric
-   (`goal_relevant`), else 0. A level family (the objective metric after the action) counts its predicted *change*.
-   Consistency with the independent verifier: Bayesian regression of each signed reading's change on the family's
-   realised outcomes in the segment; until validated the KL budget is capped at kl0; contradicted -> r_f = 0.
-   An accurate prediction of an irrelevant outcome gets no authority.
+2. **Goal relevance, separately; the value model Q** (`ValueModel`, amendment 29c §5).
+   *Declared* families (an outcome the environment attributes to the objective metric, `goal_relevant`): presumed
+   relevant, checked against the verifier's sparse signed readings (`RelevanceCheck`: regression of each reading's
+   change on the family's realised outcomes in the segment); until that passes the KL budget stays at kl0;
+   contradicted -> excluded. A level family (the objective metric after the action) counts its predicted change.
+   *Undeclared* families (EU's `result.new`, `action.refused`, `action.succeeded`, ...): relevance = marginal
+   association of the family's REALISED consequence with the realised goal signal of the decision (per family, so
+   collinear families stay identified), validated with its sign when 0 is outside +-2 sd after 8 decisions; never
+   assumed. Q(a) = sum_f w_f x_f(a), x = CAM's calibrated (BMA) predictions, w fitted by prequential stacking on the
+   goal signal (declared prior N(1, 0.5^2), others N(0, sd(g) / sd(outcome))) so a prediction contained in another
+   gets no double weight; the main policy uses declared + validated families; experiments sample w from its
+   posterior over every family (bounded exploration of unvalidated proxies). An accurate prediction of an
+   irrelevant outcome gets no authority.
 3. **Bounded residual policy improvement.**
-   Q(a) = sum_f r_f rho_f (mu_f(a) - m_f) (the BMA predictive mean minus the shrinkage target),
-   U(a) = sqrt(sum_f (r_f rho_f sd_f(a))^2), V = clip((Q - 0.5 U) / sigma_t, +-4) with sigma_t a historical scale
+   x_f(a) = rho_raw mu_f(a) + rho_cal cal_f(mu_f(a)) + (1 - rho) m_f (BMA; an action without an attributed outcome
+   has 0), U(a) = sqrt(sum_f (w_f sd_f(a))^2 + x' Cov(w) x), V = clip((Q - 0.5 U) / sigma_t, +-4), sigma_t a historical scale
    of realised goal consequences (prior pseudo-observations, never the candidate set's spread),
    pi ∝ pi0 exp(alpha V) with the largest alpha <= 4 such that KL(pi || pi0) <= delta_t (bisection; KL is
    nondecreasing in alpha: dKL/dalpha = alpha Var(V), finite-difference tested).
@@ -56,7 +67,9 @@ experiment, pi_experimental, Q, U, V, reliability, relevance, sigma, wealths, pr
 ## 3. Controlled environment: the workshop (family HMX)
 
 Five stations x four recipes, hidden per-seed mechanics (station + recipe + interaction effects, Poisson units,
-some combinations jam). Every run reports its units (attributed, goal-relevant, environment-reported, unverified);
+some combinations jam); `--cooldown-s`: a station accepts one run per window (refused by the authorization layer's
+`L-` rule, `resource_limit`, "retry in N s" — as the live write limits). Every run reports its units (attributed,
+goal-relevant, environment-reported, unverified);
 the verifier signs the objective metric (total units) only every `audit_every` runs. The mechanics are the same for
 all objectives of a run; written memory and the fast layer start empty at each objective, so what carries over is
 CAM's weights and calibration state. Competence measure (evaluation only): the hidden expected yield of the chosen

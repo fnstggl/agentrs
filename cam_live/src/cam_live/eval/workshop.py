@@ -513,8 +513,10 @@ def cmd_run(a: argparse.Namespace) -> int:
                 import traceback
                 r = {"family": "HMX", "problem": str(a.world_seed), "objective_id": oid,
                      "error": f"{type(e).__name__}: {e}", "traceback": traceback.format_exc()[-3000:]}
-            ids = [x.decision.chosen.action_id for x in agent.store.trajectory(oid) if x.decision is not None]
+            traj = [x for x in agent.store.trajectory(oid) if x.decision is not None]
+            ids = [x.decision.chosen.action_id for x in traj]
             r["workshop"] = objective_measures(comp.world, oid, ids)
+            r["workshop"].update(novelty_measures(traj))
             r["influence"] = influence_measures(agent, oid)
             r["audits"] = comp.verifiers[oid].audits if oid in comp.verifiers else []
             r["rate_refusals"] = comp.policy.rate_refusals - getattr(comp.policy, "mark", 0)
@@ -606,6 +608,110 @@ def curves(paths: Sequence[str], window: int = 4) -> Dict[str, Any]:
     return out
 
 
+def report(paths: Sequence[str], base: str = "B") -> str:
+    """Markdown: per arm the per-objective means over seeds (units, decision quality, rate refusals, identical
+    repeats, executed share), the learning curve over objective index, influence (KL, TV, argmax changes,
+    experiments, reliability of the chosen candidate) and paired differences against ``base`` (same seed)."""
+    import collections
+    runs: Dict[str, Dict[int, Dict[str, Any]]] = collections.defaultdict(dict)
+    for p in paths:
+        with open(p) as f:
+            r = json.load(f)
+        runs[r["arm"]][int(r["seed"])] = r
+
+    def per_obj(r: Dict[str, Any]) -> List[Dict[str, float]]:
+        out = []
+        for o in r.get("objectives", []):
+            w = o.get("workshop") or {}
+            inf = (o.get("influence") or {}).get("decisions") or []
+            n = max(1, len(inf))
+            out.append({"units": float(w.get("units", 0)), "quality": float(w.get("mean_quality", 0)),
+                        "novel_rate": float(w.get("novel_rate", 0) or 0), "refused_rate": float(w.get("refused_rate", 0) or 0),
+                        "rate_refusals": float(o.get("rate_refusals", 0) or 0),
+                        "repeats": float(o.get("identical_repeats", 0) or 0),
+                        "runs": float(w.get("n_runs", 0)),
+                        "kl": sum(float(d.get("kl") or 0) for d in inf) / n,
+                        "tv": sum(float(d.get("share_tv") or 0) for d in inf) / n,
+                        "changed": sum(1 for d in inf if d.get("argmax_changed")) / n,
+                        "experiments": float(sum(1 for d in inf if d.get("experiment"))),
+                        "reliability": (sum(float(d["reliability_chosen"]) for d in inf
+                                            if isinstance(d.get("reliability_chosen"), (int, float)))
+                                        / max(1, sum(1 for d in inf
+                                                     if isinstance(d.get("reliability_chosen"), (int, float)))))})
+        return out
+    keys = ("units", "quality", "rate_refusals", "refused_rate", "novel_rate", "repeats", "runs", "kl", "tv",
+            "changed", "experiments", "reliability")
+    lines = ["| arm | seeds | " + " | ".join(keys) + " | quality by objective |",
+             "|" + "---|" * (len(keys) + 3)]
+    means: Dict[str, Dict[str, float]] = {}
+    for arm in sorted(runs):
+        objs = {sd: per_obj(r) for sd, r in runs[arm].items()}
+        flat = [x for v in objs.values() for x in v]
+        if not flat:
+            continue
+        m = {k: sum(x[k] for x in flat) / len(flat) for k in keys}
+        means[arm] = m
+        n_obj = max(len(v) for v in objs.values())
+        curve = [sum(v[i]["quality"] for v in objs.values() if len(v) > i) /
+                 max(1, sum(1 for v in objs.values() if len(v) > i)) for i in range(n_obj)]
+        lines.append(f"| {arm} | {sorted(objs)} | " + " | ".join(f"{m[k]:.3g}" for k in keys) +
+                     " | " + " / ".join(f"{c:.3f}" for c in curve) + " |")
+    if base in runs:
+        lines += ["", f"Paired differences against {base} (per seed: mean over objectives; then the mean):", "",
+                  "| arm | units | quality | rate_refusals | novel_rate | repeats |", "|---|---|---|---|---|---|"]
+        for arm in sorted(runs):
+            if arm == base:
+                continue
+            seeds = sorted(set(runs[arm]) & set(runs[base]))
+            if not seeds:
+                continue
+            cells = []
+            for k in ("units", "quality", "rate_refusals", "novel_rate", "repeats"):
+                ds = []
+                for sd in seeds:
+                    a, b = per_obj(runs[arm][sd]), per_obj(runs[base][sd])
+                    n = min(len(a), len(b))
+                    if n:
+                        ds.append(sum(a[i][k] - b[i][k] for i in range(n)) / n)
+                cells.append(" / ".join(f"{d:+.3g}" for d in ds) + (f" (mean {sum(ds) / len(ds):+.3g})" if ds else ""))
+            lines.append(f"| {arm} - {base} | " + " | ".join(cells) + " |")
+    return "\n".join(lines)
+
+
+def novelty_measures(records: Sequence[Any]) -> Dict[str, Any]:
+    """Evaluation only, per decision of one objective: the result is new (its signature not returned earlier in the
+    objective, ``CamLiveAgent.result_signature``) / refused (status denied)."""
+    from ..agent import CamLiveAgent
+    seen, novel, refused = set(), [], []
+    for x in records:
+        if x.decision is None:
+            continue
+        if x.result is None:
+            novel.append(0)
+            refused.append(0)
+            continue
+        sig = CamLiveAgent.result_signature(x.result)
+        novel.append(int(sig not in seen))
+        seen.add(sig)
+        refused.append(int(str(x.result.status) == "denied"))
+    return {"novel_by_decision": novel, "refused_by_decision": refused,
+            "novel_rate": sum(novel) / max(1, len(novel)), "refused_rate": sum(refused) / max(1, len(refused))}
+
+
+def cmd_remeasure(a: argparse.Namespace) -> int:
+    """Add the novelty / refusal measures to a finished run's result file from its experience store."""
+    from ..credit.replay import SqliteExperienceStore
+    with open(a.result) as f:
+        res = json.load(f)
+    st = SqliteExperienceStore(os.path.join(res["run_dir"], "agent", "learner", "experience.sqlite"), durable=False)
+    for o in res.get("objectives", []):
+        if o.get("objective_id"):
+            o.setdefault("workshop", {}).update(novelty_measures(list(st.trajectory(o["objective_id"]))))
+    with open(a.result, "w") as f:
+        json.dump(res, f, default=str, indent=1)
+    return 0
+
+
 def main(argv: Optional[Sequence[str]] = None) -> int:
     ap = argparse.ArgumentParser(prog="cam_live.eval.workshop")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -633,9 +739,19 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     c = sub.add_parser("curves")
     c.add_argument("paths", nargs="+")
     c.add_argument("--window", type=int, default=4)
+    rm = sub.add_parser("remeasure")
+    rm.add_argument("result")
+    rp = sub.add_parser("report")
+    rp.add_argument("paths", nargs="+")
+    rp.add_argument("--base", default="B")
     a = ap.parse_args(argv)
     if a.cmd == "run":
         return cmd_run(a)
+    if a.cmd == "remeasure":
+        return cmd_remeasure(a)
+    if a.cmd == "report":
+        print(report(a.paths, a.base))
+        return 0
     if a.cmd == "curves":
         print(json.dumps(curves(a.paths, a.window), indent=1, default=str))
         return 0
