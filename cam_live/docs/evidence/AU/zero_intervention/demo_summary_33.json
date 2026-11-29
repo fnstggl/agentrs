@@ -1,0 +1,65 @@
+{
+ "status": "running",
+ "status_reason": "",
+ "counters": {
+  "actions_executed": 25,
+  "compute_s": 896.4975017956458,
+  "decisions": 33,
+  "external_actions": 19,
+  "failures": 8,
+  "money": 0.0,
+  "waits": 0
+ },
+ "awaiting_operator": false,
+ "approvals_in_state": 0,
+ "paused_total_s": 0.0,
+ "authorization_verdicts": {
+  "allow": 25,
+  "deny": 8
+ },
+ "needs_approval_verdicts": 0,
+ "results_by_status_class_kind": {
+  "denied / missing_permission / denied": 1,
+  "denied / unavailable / denied": 7,
+  "ok / none / execute": 25
+ },
+ "results_by_operation_status": {
+  "browser.navigate / denied": 1,
+  "browser.open_tab / ok": 3,
+  "browser.scroll / ok": 1,
+  "discord.create_channel / denied": 3,
+  "discord.get_audit_summary / ok": 2,
+  "discord.get_guild_settings / ok": 10,
+  "discord.get_guild_stats / ok": 1,
+  "discord.get_permissions / ok": 3,
+  "discord.modify_guild / denied": 4,
+  "internal.inspect / ok": 5
+ },
+ "policy_ids": {
+  "P-ALLOW": 25,
+  "U-UNAVAILABLE": 7,
+  "P-PUBLISH-APPROVAL": 7,
+  "P-MODE-ENVELOPE": 1
+ },
+ "events_paused": 0,
+ "operator_commands": 0,
+ "operator_report_entries": 8,
+ "operator_report_kinds": {
+  "?": 8
+ },
+ "gpu": {
+  "acquisitions": 3,
+  "held": false,
+  "held_for_s": 0.0,
+  "held_s_total": 922.8,
+  "hold_s": 840.0,
+  "lock": "/workspace/camlive/runs/gpu_heavy.lock",
+  "longest_hold_s": 904.0,
+  "releases": 3,
+  "waited_s_total": 1046.4,
+  "waiting_for_s": null,
+  "yield_s": 15.0,
+  "yields": 2
+ },
+ "holds": []
+}
