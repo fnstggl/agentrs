@@ -537,6 +537,10 @@ def cmd_run(a: argparse.Namespace) -> int:
                 import traceback
                 r = {"family": "HMX", "problem": str(a.world_seed), "objective_id": oid,
                      "error": f"{type(e).__name__}: {e}", "traceback": traceback.format_exc()[-3000:]}
+            if lease is not None:                          # every objective boundary yields the shared GPU lock (the
+                with contextlib.suppress(Exception):       # next run_one re-acquires it, queued behind other tenants)
+                    lease.release()
+                time.sleep(float(getattr(lease, "yield_s", 15.0)))
             traj = [x for x in agent.store.trajectory(oid) if x.decision is not None]
             ids = [x.decision.chosen.action_id for x in traj]
             r["workshop"] = objective_measures(comp.world, oid, ids)
