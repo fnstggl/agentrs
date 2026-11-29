@@ -1019,7 +1019,7 @@ def run_one(agent: Any, comp: Computers, family: str, problem: str, wseed: int, 
     guard = OomGuard(agent)
     timed = Timed(guard)
     rt = LiveRuntime(timed, env, policy, verifier, task, run_dir, clock,
-                     RuntimeConfig(fsync=False, candidates_k=k, keep_checkpoints=1, verify_every_s=0.0,
+                     RuntimeConfig(fsync=task.mode == "live", candidates_k=k, keep_checkpoints=1, verify_every_s=0.0,
                                    checkpoint_every_s=1e12, journal_every=10 ** 9, journal_min_interval_s=1e12,
                                    learn_budget_s=float(learn_budget_s), meta_budget_s=float(learn_budget_s)))
     if lease is not None:                 # the runtime's bounded GPU hold (runtime.gpu_cycle, as a live run uses it)
