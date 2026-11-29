@@ -891,3 +891,26 @@ stores `.../agent/learner/experience.sqlite`), runtime checkpoints pruned.
   `[metric]` stripped). The agent's recent observations were not the carrier (set_objective clears them): since
   74331438 every open-ended objective of a competence run gets its own environment (`OpenEndedComputer
   fresh_env`), test.
+
+### 10.12 Live attempt 5: what the tools say they reach (read only from runs/cam_live/live/discord-100-planning-20261129T131315Z)
+Ornith reasoned well but concluded "Sandbox has NO network access ... So I cannot browse the general internet"
+(decisions 10-12, 17, 20), probed the sandbox's network three times and did not use browser.* until decision 25,
+although the run's signed record authorizes reading https / http everywhere. The run keeps no prompt text; its
+native prompt was rebuilt at decisions 0 / 10 / 12 / 17 from its own records (objective, OWN RECORDS from the
+executed actions and results, the digest of the latest observations, the 57 tools in the listed order with the
+environment's descriptions: `docs/evidence/CB/scripts/bb_reach_prompts.py`):
+* sandbox.python / shell: "Runs confined to the sandbox workspace with no network unless network='scoped' is
+  authorized for the hosts it names" - the one network statement in the prompt;
+* browser.navigate: "Load a URL in a tab and return the resulting page observation." - no tool says which
+  addresses it may read; the task's authorized destinations (https://*, http://*, the Discord account and
+  channels) and the record's read list are not in the prompt (`agent.proposer_resources` off; the native user turn
+  carries the objective only), although the objective names "general-purpose internet research, browser
+  interaction and sandboxed software development".
+Fix (e9c321bd, `agent.proposer_tool_reach`, off by default): each tool's description in the proposer prompt also
+states its reach in this run as data from the task's signed resources - reading tools with a URL "Reach in this run
+(authorized to read): https://*, http://*.", browser / visual input and http.request "Input / writes in this run: on
+no site (what this run owns); reading: ...", code runs "Network in this run: none authorized.", API writes "Write
+destinations in this run: ..."; nothing for tools that address nothing outside. Tests: per tool class, no advice
+words, the flag reaches the kept prompt.
+* NBN (Nanbeige4.2-3B arm A on the staging families) was cancelled before completion (coordinator: Ornith is the
+  chosen backbone, Nanbeige's arm-A numbers change no decision, the GPU turns go to live attempt 5) - not run.
