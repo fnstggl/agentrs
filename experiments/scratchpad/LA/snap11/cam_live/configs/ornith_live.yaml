@@ -1,0 +1,45 @@
+# CAM Live on Ornith-1.5-9B - the configuration of live attempt 5 (coordinator, 2026-11-29; docs/CB.md 10.7-10.8):
+# overrides on configs/cam_live.yaml (everything not named here is that file's). The CAM-on-Ornith runs OBp / OC
+# (eval.competence --config) use exactly this file, so OC's final checkpoint warm-starts the live run (lifetime
+# mode) without an architecture-signature mismatch. The model needs the flash-linear-attention kernels: run the
+# stack with /workspace/camlive/.venv_ornith/bin/python (CAM_LIVE_PYTHON for tools/launch_live.sh).
+# Zero intervention is the runtime's and the authorization service's fixed behaviour (docs/AUTONOMY.md 12) and
+# owned-infrastructure-1 is the signed record's standing profile (authorize_live.py --standing
+# owned-infrastructure-1): neither is a configuration setting.
+extends: cam_live.yaml
+
+backbone:
+  name: ornith-ai/Ornith-1.5-9B
+  revision: 489cb97981b8654bcfcf30ce1f94ed1b62e07b53
+  loader: qwen3_5                     # nn.backbone.Qwen35Backbone (text path, hybrid cache, zero-centred norm)
+  lora_targets: [q_proj, v_proj]      # the 8 softmax-attention layers
+  lora_targets_linear: [in_proj_qkv]  # the 24 Gated DeltaNet layers (option b: 13.9 M LoRA parameters)
+
+nn:
+  max_prompt_tokens: 16384            # the native prompt with the information settings below (RORNT: up to ~7.5 k)
+
+agent:
+  selection_rule: calibrated_residual # LA (predict.policy); interactions on (la.interactions)
+  proposer_format: native             # Ornith's own tool-call format (BB question 3)
+  proposer_think_tokens: 512          # Ornith reasons in its thinking format first (as ORN / RORNT, which solved
+                                      # WEBFACT and the research tasks; OC without it: docs/CB.md 10.9)
+  proposer_page_text_chars: 1500      # the information settings of RORNT (real-web research grounded 3/4 vs 1/4)
+  proposer_read_text_chars: 4000
+  proposer_digest_exclude: metric
+
+la:
+  interactions: true
+  # LA (2cc23035): pi0 pooled over operation classes with the generator's own calls as the evidence of a Dirichlet
+  # posterior, and the executed distribution sharpened (OC's selection defect: near-duplicate walker calls took the
+  # prior's mass - replayed on OC: mass on Ornith's own calls 0.56 -> 0.96, no-ops 0.28 -> 0.04)
+  prior_pool: generated
+  prior_strength: 1.0
+  follow_temperature: 0.5
+
+consequence:                          # EU (predict.consequence): the consequence head with the per-decision refresh
+  enabled: true
+  exec_source: true
+  record_cut: 3
+  refresh_steps: 4
+  refresh_lr: 1.0e-3
+  refresh_retain: 0.5

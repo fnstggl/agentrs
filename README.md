@@ -71,11 +71,11 @@ have the log checkpointed into the file (made on a copy; corrected at ~19:20 UTC
 
 | Path (under `experiments/`) | What |
 |---|---|
-| `cam_live/eu/` | EU: datasets (`data`, `ds`, `ds_la`, `ornith/ds_orn`), held-out / replay / rotation / interference / guard results (`out`, `interf*`, `guard*`, `ws`, `ornith/*.json`), OC / OBp store snapshots (`ornith/snap`) |
+| `cam_live/eu/` | EU: datasets (`data`, `ds`, `ds_la`, `ornith/ds_orn`), held-out / replay / rotation / interference / guard results (`out`, `interf*`, `guard*` incl. `guard_la`, the slow-guard scores, reports and scan for LA, refreshed ~21:40 UTC, `ws`, `ornith/*.json`), OC / OBp store snapshots (`ornith/snap`) |
 | `cam_live/cb/` | every CB run (`bb`, `bbcpu`, `cpu2-4`, `ev`, `gpu`, `pl`, `think`): per-objective records and the agents' learner stores, incl. OC_s0 / OBp_s0 / OCT_s0 on Ornith and the Qwen3-4B B' pairs |
 | `cam_live/st/`, `cam_live/ct/`, `cam_live/rehearsal_sep/`, `cam_live/research/`, `cam_live/discord_check_20261127T055254Z/` | ST's, CT's, the separation rehearsal's and the first Discord check's records |
 | `cam_live/eval/` | the evaluation suites v2-v6: results and per-arm records (OE, PS paired), without code snapshots and checkpoints |
-| `scratchpad/LA/` | LA's workshop runs `runs1`-`runs10` (records, per-arm results JSON, pair checks), chain scripts and logs, smoke results |
+| `scratchpad/LA/` | LA's workshop runs `runs1`-`runs10` (records, per-arm results JSON, pair checks), chain scripts and logs, smoke results; `snap9`, `snap10`, `snap10b`, `snap11` (added ~21:40 UTC on LA's list: the code snapshots its arms ran, snap9 / snap10 with working-tree files that are not in git) |
 | `scratchpad/{AU,CT,CB,eu,ll}/` | the other workstreams' scratch results and logs (AU's zero-intervention demo records, CT's stores and replay results, CB's diagnostics) |
 | `scratchpad/{G4,G_pr,g_rt,work,realwork,realwork2,briefs,_files}/` (added ~19:20 UTC) | the coordinator's earlier probes and diagnostics (G4 / G_pr gate checks, runtime probes, real-model smoke stores), the workstream briefs, and the scratchpad's loose result files (`_files`: its top-level JSON / logs / scripts) |
 | `IN_EVIDENCE.txt` | 208 result files of these trees (7.7 MB) that are byte-identical to files committed under `cam_live/docs/evidence/` on `feat/cam-live` (checked against the pushed branch): left out here, listed with their sha256 and the evidence path to copy back |
