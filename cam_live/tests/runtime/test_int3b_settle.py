@@ -184,10 +184,9 @@ def test_settling_resumes_after_a_restart(tmp_path):
     rt2.close()
 
 
-def test_an_approval_resolved_when_the_objective_ends_is_reported_not_left_approved(tmp_path):
-    """INT3B (measured in the real-configuration staging validation run 2): an approval the operator approved after
-    the objective's compute limit was used up stayed 'approved' for ever — never executed (correct) and never
-    reported to the learner. Now it is reported once as not executed when the objective ends."""
+def test_an_objective_ends_with_nothing_waiting_for_the_operator(tmp_path):
+    """Zero human intervention replaces the approval settlement this test used to cover (INT3B): when the objective's
+    budget ends, no approval is pending or left open, and the action that needed the operator never ran."""
     from rt_helpers import ApprovalPolicy
 
     def edit(task):
@@ -198,31 +197,13 @@ def test_an_approval_resolved_when_the_objective_ends_is_reported_not_left_appro
                    agent_kw={"only_ops": ["lab.unlock", "lab.probe"]},
                    rt_cfg=RuntimeConfig(fsync=False, settle_after_finish_s=0.0))
     rt = lab.rt
-    for _ in range(40):
-        rt.step()
-        if policy.queue:
-            break
-    (aid,) = list(policy.queue)
-    lab.agent.only_ops = {"lab.probe"}
-    for _ in range(40):                                   # the decision budget is used up, the approval pending
-        if rt.counters["decisions"] >= 4:
-            break
-        rt.step()
-    assert rt.counters["decisions"] == 4 and rt.status == "running"
-    policy.resolve_approval(aid, True, "operator")        # approved at the service once nothing may run any more
-    for _ in range(40):
+    for _ in range(80):
         rt.step()
         if rt.status != "running":
             break
-    assert rt.status == EXHAUSTED
-    st = RunReader(lab.run_dir).state()
-    assert st["approvals"][aid]["status"] == "reported"   # before INT3B: left 'approved' for ever
-    action_id = [a for a, s in lab.agent.results if s == "needs_approval"][0]
-    assert [s for a, s in lab.agent.results if a == action_id] == ["needs_approval", "failed"]   # reported once
-    assert lab.world._unlocked_at is None                 # and not executed
+    assert rt.status == EXHAUSTED and not rt.approvals      # the stub engine's own queue is read by no one
     fin = [e for e in RunReader(lab.run_dir).records(RunFiles.EVENTS) if e["type"] == "objective_finished"][-1]
-    assert fin["data"]["approvals_closed_unexecuted"] == 1 and fin["data"]["approvals_pending"] == 0
-    res = [e["data"] for e in RunReader(lab.run_dir).records(RunFiles.EVENTS, types=["action_result"])
-           if e["data"]["action_id"] == action_id]
-    assert res[-1]["kind"] == "over_limit" and "objective ended first" in res[-1]["failure_detail"]
+    assert fin["data"].get("approvals_pending", 0) == 0 and fin["data"].get("approvals_closed_unexecuted", 0) == 0
+    assert lab.world._unlocked_at is None
+    assert all(st != "needs_approval" for _, st in lab.agent.results)
     rt.close()

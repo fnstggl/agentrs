@@ -42,25 +42,19 @@ class EveryActNeedsApproval(ApprovalPolicy):
         super().__init__(needs=("x.act",))
 
 
-def test_D4_actions_approved_together_are_rechecked_against_the_limits(tmp_path):
+def test_D4_actions_that_needed_approval_are_unavailable_and_never_charged(tmp_path):
+    """Zero human intervention replaces the approved-together recheck this test used to cover: six actions a policy
+    engine would have queued come back unavailable at once; nothing executes, nothing is queued or charged."""
     pol = EveryActNeedsApproval()
     rt, agent, env, _ = runtime(tmp_path, agent=None, policy=pol,
                                 task=small_task(max_external_actions=2, money=4.0, max_decisions=50))
     agent.args_of = lambda n: {"i": n}                     # six different actions
     for _ in range(30):
         rt.step()
-        if len(rt.approvals) >= 6:
-            break
-    assert len(rt.approvals) == 6
-    op = OperatorControl(rt.run_dir)
-    for aid in list(rt.approvals):
-        op.approve(aid)                                    # relayed by the runtime: signed operator commands
-    for _ in range(10):
-        rt.step()
-    assert len(env.executed) == 2                          # max_external_actions=2 (money 4 at 1 each would allow 4)
-    over = [e for e in RunReader(rt.run_dir).records(RunFiles.EVENTS, types=["action_result"])
-            if e["data"]["kind"] == "over_limit"]
-    assert len(over) == 4 and all("approved by the operator, but" in e["data"]["failure_detail"] for e in over)
+    res = [e["data"] for e in RunReader(rt.run_dir).records(RunFiles.EVENTS, types=["action_result"])]
+    assert len(res) >= 6 and all(d["failure_detail"].startswith("unavailable") for d in res), res[:3]
+    assert len(env.executed) == 0 and not rt.approvals      # (the stub engine keeps its own queue; nobody reads it)
+    assert rt.counters["external_actions"] == 0 and rt.counters["money"] == 0
 
 
 # ---------------------------------------------------------------------------------------------------- D5 limits
@@ -141,7 +135,7 @@ def test_D7_state_json_holds_no_exception_text_or_approval_arguments(tmp_path):
     rt, agent, env, _ = runtime(tmp_path, env=env, policy=pol, clock=clock, task=small_task(max_decisions=4))
     agent.args_of = lambda n: {"note": "open with token=argSECRET0a1b2c3d4e5f6789"} if n == 0 else {"i": n}
     pol.needs = {"x.act"}
-    rt.step()                                            # queued with the secret in its arguments
+    rt.step()                                            # unavailable (formerly: queued) with the secret in its arguments
     pol.needs = set()
 
     def boom(res):
@@ -150,9 +144,7 @@ def test_D7_state_json_holds_no_exception_text_or_approval_arguments(tmp_path):
     rt.run(max_iterations=10)
     blob = open(os.path.join(rt.run_dir, RunFiles.STATE)).read() + open(os.path.join(rt.run_dir, "wal.jsonl")).read()
     assert "argSECRET0a1b2c3d4e5f6789" not in blob and "excSECRET9f8e7d6c5b4a3210" not in blob
-    # ... but the runtime can still execute exactly the approved action: the raw decision is sealed, not lost
-    aid = next(iter(rt.approvals))
-    assert rt._approval_raw[aid]["decision"]["chosen"]["arguments"]["note"].endswith("argSECRET0a1b2c3d4e5f6789")
+    assert not rt.approvals and not rt._approval_raw      # nothing queued: the unavailable action is not kept
 
 
 # ---------------------------------------------------------------------------------------------------- D8

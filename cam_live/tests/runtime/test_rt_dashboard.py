@@ -24,11 +24,13 @@ def dash(tmp_path):
     lab = make_lab(str(tmp_path / "run"), lab_cfg=LabConfig(seed=5, target=10000, horizon_s=60 * DAY, budget=2000.0),
                    agent_kw={"only_ops": ["lab.act", "lab.unlock", "wait"], "wait_seconds": DAY},
                    policy=ApprovalPolicy(("lab.unlock",)))
+    unlocks = lambda: [a for a, st in lab.agent.results if st == "denied"]  # noqa: E731
     for _ in range(400):
         lab.rt.step()
-        if lab.rt.approvals and len(RunReader(lab.run_dir).records(RunFiles.LEARNING)) >= 2:
+        if unlocks() and len(RunReader(lab.run_dir).records(RunFiles.LEARNING)) >= 2:
             break
-    assert lab.rt.status == RUNNING and lab.rt.approvals
+    # zero human intervention: the action that needed the operator was unavailable at once; nothing is queued
+    assert lab.rt.status == RUNNING and not lab.rt.approvals and unlocks()
     tasks_dir = tmp_path / "tasks"
     shutil.copytree(TASKS, tasks_dir)
     app = create_app(lab.run_dir, TOKEN, tasks_dir=str(tasks_dir), operator_token=OPER)
@@ -74,7 +76,7 @@ def test_read_endpoints_show_the_run(dash):
     assert s["activity"]["phase"] and s["checkpoint"]["id"] == lab.agent.checkpoint_id
     assert s["resources"]["money"]["limit"] == 2000 and 0 < s["resources"]["money"]["used"] <= 2000
     assert s["resources"]["max_decisions"]["used"] == lab.agent.calls["select"]
-    assert s["pending_approvals"] == 1
+    assert s["pending_approvals"] == 0
     ex = client.get("/api/experiments", params={"n": 1000}).json()
     assert ex and {"question", "hypothesis", "predicted", "actual", "supported_according_to_learner"} <= set(ex[0])
     assert any(e["actual"] for e in ex)                 # outcomes the runtime measured for the experiment
@@ -93,7 +95,7 @@ def test_read_endpoints_show_the_run(dash):
     assert mt["n_applied"] == 0 and mt["bootstrap_mix"] == 1.0
     assert mt["skipped_reasons"] == {"this agent has no learned reward function": mt["n_updates"]}
     ap = client.get("/api/approvals").json()
-    assert len(ap["pending"]) == 1 and "lab.unlock" in ap["pending"][0]["preview"] and ap["pending"][0]["reasons"]
+    assert ap["pending"] == []
     h = client.get("/api/health").json()
     assert h["process"]["alive"] is True and h["disk_free_gb"] > 0 and h["log_bytes"]["events.jsonl"] > 0
     logs = client.get("/api/logs/decisions.jsonl", params={"n": 5}).json()
@@ -105,17 +107,13 @@ def test_read_endpoints_show_the_run(dash):
     assert "discord_100.yaml" in client.get("/api/tasks").json()
 
 
-def test_controls_pause_resume_approve_reject_export_stop(dash):
+def test_controls_pause_resume_export_stop(dash):
     lab, client, _, _ = dash
     rt = lab.rt
-    (aid,) = [a["approval_id"] for a in client.get("/api/approvals").json()["pending"]]
-    assert client.post(f"/api/approvals/{aid}/approve", json={"note": "fine"}).json()["queued"]
+    assert client.get("/api/approvals").json()["pending"] == []          # nothing ever waits for the operator
     assert client.post("/api/approvals/nope/approve", json={}).status_code == 404
+    assert lab.world._unlocked_at is None                               # the unavailable action never ran
     lab.agent.only_ops = {"lab.act", "wait"}
-    for _ in range(6):
-        rt.step()
-    ap = client.get("/api/approvals").json()
-    assert ap["pending"] == [] and ap["resolved"][0]["status"] == "executed" and lab.world._unlocked_at is not None
     cid = client.post("/api/control/pause", json={"reason": "look"}).json()["command_id"]
     rt.step()
     assert rt.status == PAUSED and client.get("/api/status").json()["status"] == "paused"
@@ -136,22 +134,14 @@ def test_controls_pause_resume_approve_reject_export_stop(dash):
     assert "## 1. What CAM is currently trying to accomplish" in client.get("/api/journal").text
 
 
-def test_reject_and_assign_objective_through_the_dashboard(dash):
+def test_unavailable_result_and_assign_objective_through_the_dashboard(dash):
     lab, client, _, tasks_dir = dash
-    (aid,) = [a["approval_id"] for a in client.get("/api/approvals").json()["pending"]]
-    client.post(f"/api/approvals/{aid}/reject", json={"note": "SECRET-OPERATOR-NOTE"})
-    lab.agent.only_ops = {"lab.act", "wait"}
-    for _ in range(4):
-        lab.rt.step()
-    assert client.get("/api/approvals").json()["resolved"][0]["status"] == "reported"
-    action_id = next(a for a, s in lab.agent.results if s == "needs_approval")
-    assert [s for a, s in lab.agent.results if a == action_id] == ["needs_approval", "denied"]
-    # the operator's note is in the audit trail but never in what the learner receives
+    # the action that needed the operator came back to the learner once, as an ordinary refusal (unavailable)
+    action_id = next(a for a, st in lab.agent.results if st == "denied")
+    assert [st for a, st in lab.agent.results if a == action_id] == ["denied"]
     res = [e for e in RunReader(lab.run_dir).records(RunFiles.EVENTS, types=["action_result"])
            if e["data"]["action_id"] == action_id][-1]
-    assert "SECRET-OPERATOR-NOTE" not in res["data"]["failure_detail"]
-    cmds = RunReader(lab.run_dir).records(RunFiles.EVENTS, types=["operator_command"])
-    assert any("SECRET-OPERATOR-NOTE" in str(c["data"]["args"]) for c in cmds)
+    assert res["data"]["failure_detail"].startswith("unavailable")
     # assigning an objective: only a task file from the tasks directory, validated like any task
     assert client.post("/api/control/assign-objective", json={"task": "../../etc/passwd"}).status_code == 404
     assert client.post("/api/control/assign-objective", json={"task": "discord_100.yaml"}).status_code == 422

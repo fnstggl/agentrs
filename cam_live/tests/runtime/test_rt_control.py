@@ -14,88 +14,42 @@ from rt_helpers import ApprovalPolicy, make_lab
 from rt_lab_agent import LabAgent
 
 
-def _queue_one_approval(tmp_path, wait_ok=True):
+def _one_unavailable(tmp_path):
     lab = make_lab(str(tmp_path / "run"), lab_cfg=LabConfig(seed=3, target=10000),
                    agent_kw={"only_ops": ["lab.unlock", "lab.probe"]}, policy=ApprovalPolicy(("lab.unlock",)))
     for _ in range(200):
         lab.rt.step()
-        if lab.rt.approvals:
+        if any(st == "denied" for _, st in lab.agent.results):
             break
-    assert len(lab.rt.approvals) == 1
-    (aid, entry), = lab.rt.approvals.items()
-    return lab, aid, lab.rt._approval_raw[aid]["decision"]["chosen"]["action_id"]
+    action_id = next(a for a, st in lab.agent.results if st == "denied")
+    return lab, action_id
 
 
-def test_approval_required_action_queues_and_is_not_reproposed(tmp_path):
-    lab, aid, action_id = _queue_one_approval(tmp_path)
+def test_an_action_that_needed_approval_is_unavailable_at_once_and_the_run_continues(tmp_path):
+    """Zero human intervention (operator directive 2026-11-29): a policy engine's 'needs approval' is read as
+    unavailable -- an ordinary refusal at once, nothing queued, nothing waiting, the loop goes on."""
+    lab, action_id = _one_unavailable(tmp_path)
     r = RunReader(lab.run_dir)
-    # the learner was told once that the action is queued; nothing was executed
-    assert lab.agent.results.count((action_id, "needs_approval")) == 1
-    assert lab.world._unlocked_at is None
+    assert lab.agent.results.count((action_id, "denied")) == 1 and lab.world._unlocked_at is None
+    res = [e for e in r.records(RunFiles.EVENTS, types=["action_result"]) if e["data"]["action_id"] == action_id][-1]
+    assert res["data"]["failure_detail"].startswith("unavailable")
     st = r.state()
-    assert st["approvals"][aid]["status"] == "pending" and "lab.unlock" in st["approvals"][aid]["preview"]
-    # the loop continues with other work, and the queued action is never proposed again while it waits
+    assert not st.get("approvals") and st.get("awaiting_operator") is False and not lab.rt.approvals
     probes_before = sum(1 for e in lab.agent.experience if e["operation"] == "lab.probe")
     for _ in range(25):
         lab.rt.step()
     assert sum(1 for e in lab.agent.experience if e["operation"] == "lab.probe") > probes_before
-    unlock_decisions = [d for d in r.records(RunFiles.DECISIONS)
-                        if d["data"]["decision"]["chosen"]["operation"] == "lab.unlock"]
-    assert len(unlock_decisions) == 1
-    assert r.records(RunFiles.EVENTS, types=["candidates_withheld"])
-    assert len(lab.rt.approvals) == 1 and len(lab.policy.queue) == 1          # no second approval request
+    assert lab.rt.status == RUNNING and not lab.rt.approvals and lab.world._unlocked_at is None
+
+
+def test_an_operator_approval_has_nothing_to_act_on(tmp_path):
+    lab, _ = _one_unavailable(tmp_path)
+    ctl = OperatorControl(lab.run_dir)
+    cid = ctl.approve("apr_1", note="ok")
+    lab.rt.step()
+    res = ctl.result(cid)
+    assert res is not None and res.get("ok") is False and "no pending approval" in str(res), res
     assert lab.world._unlocked_at is None
-    # a queued action is not an obstacle
-    assert all(o["data"]["obstacle"]["action_id"] != action_id for o in r.obstacles())
-
-
-def test_approved_action_executes_exactly_once(tmp_path):
-    lab, aid, action_id = _queue_one_approval(tmp_path)
-    lab.agent.only_ops = {"lab.probe"}
-    cid = OperatorControl(lab.run_dir).approve(aid, note="ok")
-    for _ in range(10):
-        lab.rt.step()
-    r = RunReader(lab.run_dir)
-    st = r.state()
-    assert st["control_results"][cid]["ok"] is True
-    assert st["approvals"][aid]["status"] == "executed" and "auth" not in st["approvals"][aid]
-    starts = [e for e in r.records(RunFiles.EVENTS, types=["action_start"]) if e["data"]["action_id"] == action_id]
-    assert len(starts) == 1 and starts[0]["data"]["approval_id"] == aid
-    assert lab.world._unlocked_at is not None
-    assert [s for a, s in lab.agent.results if a == action_id] == ["needs_approval", "ok"]
-    # the approval executed an earlier decision; it is not counted as a new one
-    assert st["counters"]["decisions"] == len(r.records(RunFiles.DECISIONS)) == lab.agent.calls["select"]
-
-
-def test_rejected_action_is_reported_once_as_denied(tmp_path):
-    lab, aid, action_id = _queue_one_approval(tmp_path)
-    lab.agent.only_ops = {"lab.probe"}
-    OperatorControl(lab.run_dir).reject(aid, note="not now")
-    for _ in range(15):
-        lab.rt.step()
-    r = RunReader(lab.run_dir)
-    assert r.state()["approvals"][aid]["status"] == "reported"
-    assert [s for a, s in lab.agent.results if a == action_id] == ["needs_approval", "denied"]
-    assert lab.world._unlocked_at is None
-    assert not [e for e in r.records(RunFiles.EVENTS, types=["action_start"]) if e["data"]["action_id"] == action_id]
-    obs = [o["data"]["obstacle"] for o in r.obstacles() if o["data"]["obstacle"]["action_id"] == action_id]
-    assert len(obs) == 1 and obs[0]["category"] == "permission" and obs[0]["failure_class"] == "missing_permission"
-    # the obstacle is linked to what followed: the alternatives considered and the one chosen
-    assert obs[0]["chosen_alternative"] and obs[0]["alternatives"] and obs[0]["outcome"]
-
-
-def test_approval_resolved_at_the_authorization_service_by_the_operator(tmp_path):
-    lab, aid, action_id = _queue_one_approval(tmp_path)
-    lab.agent.only_ops = {"lab.probe"}
-    # the operator's own handle resolves it at the policy; the runtime only receives a notice
-    OperatorControl(lab.run_dir, policy=lab.policy).approve(aid)
-    assert lab.policy.queue[aid]["status"] == "approved"
-    for _ in range(10):
-        lab.rt.step()
-    st = RunReader(lab.run_dir).state()
-    assert st["approvals"][aid]["status"] == "executed"
-    assert [s for a, s in lab.agent.results if a == action_id] == ["needs_approval", "ok"]
-    assert lab.world._n_exec >= 1 and lab.world._unlocked_at is not None
 
 
 def test_pause_resume_stop(tmp_path):

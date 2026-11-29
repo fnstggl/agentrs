@@ -373,93 +373,25 @@ def test_a_limit_refusal_is_a_resource_limit_not_a_missing_permission(tmp_path):
     lab.rt.close()
 
 
-def test_an_approved_action_refused_at_re_authorization_is_not_reported_as_rejected(tmp_path):
-    from cam_live.contracts import AuthorizationDecision, AuthVerdict, FailureClass
+def test_an_action_needing_approval_is_reported_once_as_unavailable_and_reserves_no_budget(tmp_path):
+    """Zero human intervention (operator directive 2026-11-29) replaces the approval relay this test used to cover
+    (INT3B / G2I-15): an action a policy engine would have queued is reported once, as unavailable, with no approval
+    id, and no external-action budget is reserved or charged for it."""
     from cam_live.diagnostics.world import LabConfig
     from cam_live.runtime.logs import RunReader
     from cam_live.runtime.loop import RuntimeConfig
     from rt_helpers import ApprovalPolicy, make_lab
-
-    class ReservingPolicy(ApprovalPolicy):
-        """Approved at the service by the operator's own tool; the identical re-authorization is then refused by a
-        limit (as when the approval's own grant reserved the last unit of the budget)."""
-        def authorize(self, action, task, context=None):
-            for e in self.queue.values():
-                if e["action_hash"] == action.content_hash() and e["status"] == "approved":
-                    return AuthorizationDecision(AuthVerdict.DENY, e["action_hash"],
-                                                 ["resource: max_external_actions exhausted (used 2 incl. reserved, "
-                                                  "requested 1, limit 2)"], policy_ids=["L-EXTERNAL-ACTIONS"])
-            return super().authorize(action, task, context)
-    policy = ReservingPolicy(("lab.unlock",))
+    policy = ApprovalPolicy(("lab.unlock",))
     lab = make_lab(str(tmp_path / "run"), lab_cfg=LabConfig(seed=3, target=10000), policy=policy,
-                   agent_kw={"only_ops": ["lab.unlock", "lab.probe"]}, rt_cfg=RuntimeConfig(fsync=False))
+                   agent_kw={"only_ops": ["lab.unlock"]}, rt_cfg=RuntimeConfig(fsync=False))
     for _ in range(40):
         lab.rt.step()
-        if policy.queue:
+        if lab.agent.results:
             break
-    (aid,) = list(policy.queue)
-    lab.agent.only_ops = {"lab.probe"}
-    policy.queue[aid]["status"] = "approved"                  # the operator approved it at the service
-    for _ in range(10):
-        lab.rt.step()
-    r = RunReader(lab.run_dir)
-    res = [e["data"] for e in r.records(RunFiles.EVENTS, types=["action_result"]) if e["data"].get("approval_id") == aid
-           and e["data"]["kind"] != "queued"]
-    assert res, "the approval was reported"
-    d = res[-1]
-    assert "rejected" not in d["failure_detail"] and "approved by the operator" in d["failure_detail"]   # a5ab772
-    assert "L-EXTERNAL-ACTIONS" in d["failure_detail"] and d["failure_class"] == FailureClass.RESOURCE_LIMIT
-    lab.rt.close()
-
-
-def test_the_operators_approval_grant_is_used_so_the_budget_is_not_reserved_twice(tmp_path):
-    """G2I-15 (cause): `cam-live approve` resolves at the service, whose approval grant reserves the action's budget;
-    the runtime then asked the service again, and that second reservation hit the limit (run B, p08). The grant of
-    the approval now reaches the runtime with the operator's signed notice and the approved action executes."""
-    from cam_live.contracts import AuthorizationDecision, AuthVerdict
-    from cam_live.diagnostics.world import LabConfig
-    from cam_live.runtime.control import OperatorControl
-    from cam_live.runtime.logs import RunReader
-    from cam_live.runtime.loop import RuntimeConfig
-    from rt_helpers import ApprovalPolicy, make_lab
-
-    class ReservingPolicy(ApprovalPolicy):
-        def resolve_approval(self, approval_id, approve, by, note=""):
-            out = super().resolve_approval(approval_id, approve, by, note)
-            if approve and out.verdict == AuthVerdict.ALLOW:
-                self.queue[approval_id]["reserved"] = True
-                out.grant = "grant-of-the-approval"
-            return out
-
-        def authorize(self, action, task, context=None):
-            for e in self.queue.values():
-                if e["action_hash"] == action.content_hash() and e.get("reserved"):
-                    return AuthorizationDecision(AuthVerdict.DENY, e["action_hash"],
-                                                 ["resource: max_external_actions exhausted (used 2 incl. reserved, "
-                                                  "requested 1, limit 2)"], policy_ids=["L-EXTERNAL-ACTIONS"])
-            return super().authorize(action, task, context)
-
-        def check_grant(self, action, decision):
-            return decision.grant in ("diag", "grant-of-the-approval")
-    policy = ReservingPolicy(("lab.unlock",))
-    lab = make_lab(str(tmp_path / "run"), lab_cfg=LabConfig(seed=3, target=10000), policy=policy,
-                   agent_kw={"only_ops": ["lab.unlock", "lab.probe"]}, rt_cfg=RuntimeConfig(fsync=False))
-    for _ in range(40):
-        lab.rt.step()
-        if policy.queue:
-            break
-    (aid,) = list(policy.queue)
-    lab.agent.only_ops = {"lab.probe"}
-    OperatorControl(lab.run_dir, policy=policy).approve(aid, "ok")       # what `cam-live approve` does
-    for _ in range(6):
-        lab.rt.step()
-    r = RunReader(lab.run_dir)
-    res = [e["data"] for e in r.records(RunFiles.EVENTS, types=["action_result"]) if e["data"].get("approval_id") == aid
-           and e["data"]["kind"] != "queued"]
-    assert [d["kind"] for d in res] == ["execute"], res                  # a5ab772: refused (reserved twice)
-    logged = [e["data"]["args"] for e in r.records(RunFiles.EVENTS, types=["operator_command"])
-              if e["data"]["cmd"] == "approval_notice"]
-    assert logged and "grant-of-the-approval" not in str(logged)        # the token is not copied into the run log
+    res = [e["data"] for e in RunReader(lab.run_dir).records(RunFiles.EVENTS, types=["action_result"])]
+    assert res and all(d["status"] == "denied" and d["failure_detail"].startswith("unavailable") for d in res), res
+    assert all(not d.get("approval_id") for d in res) and not lab.rt.approvals
+    assert lab.rt.counters["external_actions"] == 0 and lab.world._unlocked_at is None
     lab.rt.close()
 
 
