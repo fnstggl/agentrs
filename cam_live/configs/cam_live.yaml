@@ -26,6 +26,12 @@ backbone:
 nn:
   max_prompt_tokens: 8192
 
+# prediction (predict.heads.PredictConfig). EU (D-EU-1, 2026-11-29): the binary fast posterior is fitted with the
+# world head's logit as an offset - without it the base rate is counted twice (p 0.8 -> 0.93); held out on the three
+# live runs it is neutral or better (Brier 0.098/0.037/0.177 -> 0.078/0.038/0.158, AUC unchanged; docs/EU.md A)
+predict:
+  fast_binary_offset: true
+
 core:
   scale: 50m                  # debug | 5m | 20m | 50m | 150m | 500m | 1b
   max_context: 256

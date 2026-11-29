@@ -94,3 +94,11 @@ def test_without_offset_the_base_rate_is_counted_twice():
         res[mode] = 1 / (1 + math.exp(-(head + shift)))
     assert res["plain"] > 0.9, res
     assert abs(res["offset"] - 0.8) < 0.05, res
+
+
+def test_the_configured_default_fits_the_binary_fast_layer_with_the_head_offset():
+    """D-EU-1 is the configured default (configs/cam_live.yaml section predict); the code default stays False."""
+    from cam_live.config import CamLiveConfig
+    from cam_live.predict.heads import PredictConfig
+    assert PredictConfig.from_cfg(CamLiveConfig.load()).fast_binary_offset is True
+    assert PredictConfig().fast_binary_offset is False
