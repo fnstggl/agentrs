@@ -996,6 +996,33 @@ def prior_pieces(a: ActionSpec) -> Tuple[str, str, str]:
     return prefix, line[len(prefix):cut], line[cut:-1]
 
 
+def native_prior_pieces(a: ActionSpec, style: str = "xml") -> Tuple[str, str, str]:
+    """BB / Workstream A: (prefix, head, tail) of an action in the backbone's NATIVE tool-call syntax (the format a
+    native-format proposer generates in; ``agent.proposer_format = "native"``), for the backbone prior read after
+    the native prompt. ``style`` "xml" (qwen3_5 / Nanbeige templates): ``<tool_call>\n<function=`` + name +
+    parameters, one ``<parameter=k>\nvalue\n</parameter>`` each (strings verbatim, other values as JSON); "json"
+    (Qwen3): ``<tool_call>\n{"name": "`` + name + ``", "arguments": `` + arguments. ``head`` is the operation
+    (the choice), ``tail`` its arguments and the closing syntax. A sequence is a call of the ``program`` tool with
+    its ``steps``."""
+    if a.steps:
+        op, args = "program", {"steps": [{"operation": x.operation, "arguments": x.arguments} for x in a.steps]}
+    else:
+        op, args = a.operation, dict(a.arguments or {})
+    if style == "json":
+        prefix = '<tool_call>\n{"name": "'
+        return prefix, op + '", "arguments": ', json.dumps(args, default=str, ensure_ascii=False) + "}\n</tool_call>"
+    if style != "xml":
+        raise ValueError(f"unknown native call style {style!r}")
+    params = "".join(f"<parameter={k}>\n{v if isinstance(v, str) else json.dumps(v, default=str, ensure_ascii=False)}"
+                     f"\n</parameter>\n" for k, v in args.items())
+    return "<tool_call>\n<function=", op + ">\n", params + "</function>\n</tool_call>"
+
+
+def _hybrid_cache(cache: Any) -> bool:
+    """A cache with recurrent (linear-attention) layers: their state cannot be cropped back to a prefix."""
+    return any("Linear" in type(x).__name__ for x in (getattr(cache, "layers", None) or []))
+
+
 def _common_prefix(a: Sequence[int], b: Sequence[int]) -> int:
     n = 0
     for x, y in zip(a, b):
@@ -1017,7 +1044,7 @@ def _crop_cache(cache: Any, keep: int) -> None:
 
 
 def action_prior_scores(model: Any, prompt: str, actions: Sequence[ActionSpec], *, latent: Any = None,
-                        max_tokens: int = 768) -> List[Dict[str, float]]:
+                        max_tokens: int = 768, pieces_fn: Any = None) -> List[Dict[str, float]]:
     """The backbone's own preference for each candidate as the next action, read from the prompt it proposes from
     (:func:`prior_pieces`):
 
@@ -1044,7 +1071,7 @@ def action_prior_scores(model: Any, prompt: str, actions: Sequence[ActionSpec], 
         return []
     bb = getattr(model, "backbone", None)
     enc = getattr(bb, "_encode", None)
-    pieces = [prior_pieces(a) for a in actions]
+    pieces = [(pieces_fn or prior_pieces)(a) for a in actions]     # BB: native call syntax via pieces_fn
     out: List[Dict[str, float]] = []
     cached = bool(getattr(bb, "pretrained", False)) and all(
         hasattr(bb, k) for k in ("_run", "_prompt_ids", "_bridged", "_token_logprob", "bridge", "_cache_kw"))
@@ -1062,7 +1089,12 @@ def action_prior_scores(model: Any, prompt: str, actions: Sequence[ActionSpec], 
                     cache = getattr(o, "cache", None)
                 last = h[:, -1]
                 L = len(P)
+                hybrid = _hybrid_cache(cache)                # BB: DeltaNet states: a copy of the prefix per candidate
+                prefix_cache = cache
                 for prefix, head, tail in pieces:
+                    if hybrid:
+                        import copy
+                        cache = copy.deepcopy(prefix_cache)
                     full = enc(prefix + head + tail)
                     k0 = _common_prefix(enc(prefix), full)
                     k1 = max(k0 + 1, _common_prefix(enc(prefix + head), full))
@@ -1071,7 +1103,8 @@ def action_prior_scores(model: Any, prompt: str, actions: Sequence[ActionSpec], 
                     c = torch.tensor([full], dtype=torch.long, device=dev)
                     att = torch.ones(1, L + len(full), dtype=torch.long, device=dev)
                     h2, _ = bb._run(input_ids=c, attention_mask=att, use_cache=True, **{bb._cache_kw: cache})
-                    _crop_cache(cache, L)
+                    if not hybrid:
+                        _crop_cache(cache, L)
                     hs = torch.cat([last, h2[0, :-1]], 0)
                     lp = bb._token_logprob(hs, c[0]).to(torch.float64)
                     pl, hl, tl = float(lp[:k0].sum()), float(lp[k0:k1].sum()), float(lp[k1:].sum())

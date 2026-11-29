@@ -49,6 +49,13 @@ class BackboneConfig:
     tiny_d: int = 64
     tiny_layers: int = 2
     tiny_vocab: int = 512
+    #: BB / Workstream A: how the pretrained model is loaded. "causal_lm" = a Hugging Face causal LM (Qwen3-4B, the
+    #: default); "qwen3_5" = a hybrid Gated-DeltaNet / attention checkpoint of the qwen3_5 family (e.g.
+    #: ornith-ai/Ornith-1.5-9B), used through its text path (nn.backbone.Qwen35Backbone)
+    loader: str = "causal_lm"
+    #: LoRA targets inside linear-attention (Gated DeltaNet) layers of a "qwen3_5" backbone; ``lora_targets`` apply
+    #: to its softmax-attention layers. Ignored by "causal_lm".
+    lora_targets_linear: tuple = ()
 
 
 #: experiential-core presets. ``target_params`` is the engineering target; the model reports the actual count.

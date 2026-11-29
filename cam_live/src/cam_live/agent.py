@@ -1635,6 +1635,13 @@ class CamLiveAgent:
             digest, memory, fit = self._fitted_digest(ptools)
             try:
                 prior_prompt = self.proposer.prompt(ptools, digest, self._goal_text(), s.proposer_k, memory=memory)
+                prior_pieces_fn = None
+                if self.proposer._native_ready():          # BB: the prior read in the format the backbone proposed in
+                    from .native_format import native_call_style
+                    from .predict.candidates import native_prior_pieces
+                    prior_prompt = self.proposer.native_prompt(ptools, digest, self._goal_text(), memory)
+                    style = native_call_style(self.model.backbone.tok)
+                    prior_pieces_fn = lambda a, _st=style: native_prior_pieces(a, _st)  # noqa: E731
                 res = self.proposer.propose(ptools, digest, objective=self._goal_text(), latent=b, vocab=vocab,
                                             k=s.proposer_k, id_prefix=prefix, seed=self.rng.randrange(1 << 30),
                                             memory=memory)
@@ -1663,7 +1670,7 @@ class CamLiveAgent:
             t0 = time.perf_counter()
             try:
                 sc = action_prior_scores(self.model, self.proposer.reasoned_prompt(prior_prompt), cands, latent=b,
-                                         max_tokens=s.prior_max_tokens)
+                                         max_tokens=s.prior_max_tokens, pieces_fn=prior_pieces_fn)
                 self.last["prior"] = {a.action_id: x for a, x in zip(cands, sc)}
             except Exception as e:  # noqa: BLE001 — without a prior the rule falls back to thompson_policy (recorded)
                 self.last["prior_error"] = f"{type(e).__name__}: {e}"

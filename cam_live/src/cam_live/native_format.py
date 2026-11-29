@@ -105,3 +105,12 @@ def inputs_sha256(objective: str, tools: Sequence[Any], memory: str, observation
     tl = [[t.name, t.arg_schema, str(t.description or "")] for t in tools]
     return hashlib.sha256(json.dumps([objective, tl, memory, observation], sort_keys=True, default=str)
                           .encode()).hexdigest()
+
+
+def native_call_style(tok: Any) -> str:
+    """"xml" when the backbone's chat template writes ``<function=..><parameter=..>`` tool calls (qwen3_5,
+    Nanbeige), else "json" (``{"name": .., "arguments": ..}`` inside ``<tool_call>``, Qwen3)."""
+    tpl = getattr(tok, "chat_template", None) or ""
+    if isinstance(tpl, dict):
+        tpl = " ".join(str(v) for v in tpl.values())
+    return "xml" if "<function=" in str(tpl) else "json"

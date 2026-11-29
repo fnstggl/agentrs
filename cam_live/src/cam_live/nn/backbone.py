@@ -34,6 +34,7 @@ Provenance: the loading pattern and the calibration idea follow
 from __future__ import annotations
 
 import contextlib
+import dataclasses
 import functools
 import hashlib
 import inspect
@@ -980,8 +981,122 @@ class SemanticBackbone(_Backbone):
             return self.tok.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True)
 
 
+class Qwen35Backbone(SemanticBackbone):
+    """BB / Workstream A (``backbone.loader = "qwen3_5"``): a hybrid Gated-DeltaNet / softmax-attention checkpoint of
+    the qwen3_5 family (e.g. ornith-ai/Ornith-1.5-9B, an image-text-to-text model) used through its text path
+    ``model.language_model`` with the same interface as :class:`SemanticBackbone` (frozen weights, LoRA, latent
+    bridge, multi-depth taps, float32 output layer). Differences, all from the checkpoint's own structure:
+
+    * layers come in two types (``config.text_config.layer_types``): LoRA wraps ``lora_targets`` of the softmax-
+      attention layers (``self_attn``) and ``lora_targets_linear`` of the DeltaNet layers (``linear_attn``);
+    * the final norm is zero-centred (``x / rms(x) * (1 + w)``), recomputed in float32 accordingly;
+    * the cache is the model's own hybrid cache (key / value for attention layers, conv / recurrent states for
+      DeltaNet layers); generation always asks for it (the checkpoint's config may disable it: Ornith-1.5-9B does).
+
+    The vision tower is loaded with the checkpoint but never used. Qwen3-4B (``loader = "causal_lm"``) is not
+    affected by anything here."""
+
+    def __init__(self, cfg: BackboneConfig, nn_cfg: Optional[NNConfig] = None, d_latent: int = 768,
+                 device: Optional[str] = None, seed: int = 0):
+        _Backbone.__init__(self, cfg, nn_cfg or NNConfig(), d_latent)
+        hf_home = os.environ.setdefault("HF_HOME", "/workspace/.hf_home")
+        if cfg.local_files_only:
+            os.environ.setdefault("HF_HUB_OFFLINE", "1")
+        os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
+        from transformers import AutoTokenizer, Qwen3_5ForConditionalGeneration
+        dev = torch.device(device or ("cuda" if torch.cuda.is_available() else "cpu"))
+        dtype = getattr(torch, cfg.dtype) if dev.type == "cuda" else torch.float32
+        kw: Dict[str, Any] = {"local_files_only": cfg.local_files_only, "cache_dir": os.path.join(hf_home, "hub")}
+        if cfg.revision:
+            kw["revision"] = cfg.revision
+        t0 = time.time()
+        self.tok = AutoTokenizer.from_pretrained(cfg.name, **kw)
+        lm = Qwen3_5ForConditionalGeneration.from_pretrained(cfg.name, dtype=dtype, **kw)
+        self.lm = lm.to(dev).eval()
+        self.text = self.lm.model.language_model
+        tcfg = getattr(lm.config, "text_config", lm.config)
+        self.name, self.pretrained = cfg.name, True
+        self.revision = cfg.revision or str(getattr(lm.config, "_commit_hash", "") or "")
+        self.hidden, self.n_layers = int(tcfg.hidden_size), int(tcfg.num_hidden_layers)
+        self.layer_types = list(getattr(tcfg, "layer_types", ["full_attention"] * self.n_layers))
+        self.vocab = int(tcfg.vocab_size)
+        self.pad_id = int(self.tok.pad_token_id if self.tok.pad_token_id is not None else self.tok.eos_token_id)
+        eos = {self.tok.eos_token_id}
+        for t in ("<|im_end|>", "<|endoftext|>"):
+            i = self.tok.convert_tokens_to_ids(t)
+            if isinstance(i, int) and i >= 0 and i != self.tok.unk_token_id:
+                eos.add(i)
+        self.eos_ids = {int(i) for i in eos if i is not None}
+        self.eos_id = int(self.tok.eos_token_id)
+        params = inspect.signature(self.text.forward).parameters
+        self._cache_kw = "cache" if "cache" in params else "past_key_values"
+        self._final_norm = self.text.norm
+        self._pre_norm: Optional[Dict[str, Tensor]] = None
+        self._final_norm.register_forward_hook(self._norm_hook)
+        rank, self.cfg = cfg.lora_rank, dataclasses.replace(cfg, lora_rank=0)   # LoRA per layer type, below
+        self._finish_init(seed)
+        self.cfg = cfg
+        self._install_lora(rank, seed)
+        self._check_final_norm()
+        self.stats["load_s"] = time.time() - t0
+
+    def _install_lora(self, rank: int, seed: int) -> None:
+        cfg = self.cfg
+        if rank <= 0:
+            return
+        layers = self._layer_list()
+        if cfg.lora_layers == "all":
+            ids = list(range(self.n_layers))
+        else:
+            a, b = cfg.lora_layers.split(":")
+            ids = list(range(self.n_layers))[int(a) if a else None: int(b) if b else None]
+        g = torch.Generator().manual_seed(104729 + int(seed))
+        for i in ids:
+            if self.layer_types[i] == "linear_attention":
+                parent, targets = layers[i].linear_attn, tuple(cfg.lora_targets_linear)
+            else:
+                parent, targets = layers[i].self_attn, tuple(cfg.lora_targets)
+            for target in targets:
+                base = getattr(parent, target, None)
+                if not isinstance(base, nn.Linear):
+                    raise ValueError(f"LoRA target {target!r} is not a linear projection of layer {i} "
+                                     f"({self.layer_types[i]})")
+                wrapped = LoRALinear(base, rank, cfg.lora_alpha, g).to(self.device)
+                setattr(parent, target, wrapped)
+                self.lora_modules.append(wrapped)
+        self._lora_params = [p for m in self.lora_modules for p in (m.lora_A, m.lora_B)]
+        self._adapter_snapshot = None
+
+    def _norm32(self, x: Tensor) -> Tensor:
+        norm = self._final_norm
+        eps = float(getattr(norm, "eps", getattr(norm, "variance_epsilon", 1e-6)))
+        x = x.to(torch.float32)
+        return x * torch.rsqrt(x.pow(2).mean(-1, keepdim=True) + eps) * (1.0 + norm.weight.to(torch.float32))
+
+    def _run(self, **kw: Any) -> Tuple[Tensor, Any]:
+        prev, self._pre_norm = self._pre_norm, {}
+        try:
+            out = self.text(**kw)
+            x = self._pre_norm["x"]
+        finally:
+            self._pre_norm = prev
+        return self._norm32(x), out
+
+    def _layer_list(self) -> List[nn.Module]:
+        return list(self.text.layers)
+
+    def info(self) -> Dict[str, Any]:
+        out = super().info()
+        out.update(loader="qwen3_5", layer_types={t: self.layer_types.count(t) for t in sorted(set(self.layer_types))},
+                   tap_layer_types=[self.layer_types[i] for i in self.tap_ids],
+                   lora_targets_linear=list(self.cfg.lora_targets_linear))
+        return out
+
+
 def build_backbone(cfg: BackboneConfig, nn_cfg: Optional[NNConfig] = None, d_latent: int = 768,
                    device: Optional[str] = None, seed: int = 0) -> _Backbone:
     if cfg.name == "tiny":
         return TinyBackbone(cfg, nn_cfg, d_latent, device, seed)
+    if getattr(cfg, "loader", "causal_lm") == "qwen3_5":
+        return Qwen35Backbone(cfg, nn_cfg, d_latent, device, seed)
     return SemanticBackbone(cfg, nn_cfg, d_latent, device, seed)
