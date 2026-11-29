@@ -254,3 +254,18 @@ Read at the start of every session, after `CAM_LIVE_SPEC.md` (operator specifica
    `validation.py` (staging), `configs/authorization.yaml`; run the whole suite.
 2. Wave 2: `S` (baselines, experiments, transfer) and `G` (independent verification, three lenses), then fixes.
 3. Real-backbone runs under the GPU lock; staging validation; preflight; research report; operator list.
+
+### 2026-11-29 ~03:35 UTC — off-box backup of CAM's learning state (operator directive)
+
+Branch `backup/cam-live` of the AgentRS repository (orphan, Git LFS for `*.pt` / `*.safetensors`, 2.4 GB):
+- live attempt 4's newest learner checkpoint (weights, optimizer states, aux) and its promoted snapshot;
+- experience stores and run records of attempts 1-4.
+
+Sanitized: no credentials, keys, salts, vaults or browser profiles; 0 hits for real credentials, credential
+patterns and the operator's e-mail. Restore procedure: `RESTORE.md` there. Verified from an anonymous fresh
+clone: all 1803 checksums match, and the checkpoint loads with every tensor equal (`VERIFIED.txt`).
+
+Redirection of 2026-11-29 (operator): verification and documentation are deprioritised. Workstreams:
+- BB: backbone bottleneck, stronger-model comparison;
+- EU: experience to understanding, prediction defects, semantic learning targets;
+- AU round 5: zero human intervention as the runtime requirement, plus the G4A-1 lexer fix.
