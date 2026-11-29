@@ -150,3 +150,17 @@ Do not simply remove all calibration or force an untrained network to override t
 Demonstrate experimentally that CAM can acquire knowledge, use that knowledge to change its decisions, observe the consequences and progressively improve its competence before achieving its ultimate objective.
 
 This is a central architectural priority, not a secondary optimization.
+
+---
+
+## Operator decision (same day, ~05:00 UTC, verbatim): Ornith environment
+
+Yes, proceed with the separate Ornith-1.5-9B environment. Install any necessary dependencies in isolation without disrupting the existing CAM environment or ongoing experiments.
+
+Run the backbone investigation in parallel with the experiential learning architecture improvements. Also test Nanbeige4.2-3B if computationally practical.
+
+If Ornith demonstrates substantially better autonomous competence, integrate it into the complete CAM learning architecture, including the new calibrated residual mechanism, trainable semantic adapters and persistent experiential learning.
+
+Do not treat Ornith as a replacement for CAM's acquired intelligence. It should provide stronger initial intelligence upon which CAM can continually improve through experience.
+
+You have authorization to create the necessary software environments and download the model weights. Coordinate GPU usage with the other workstreams.
