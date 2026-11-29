@@ -22,6 +22,13 @@ Owner: workstream LC. Code: `src/cam_live/predict/lc.py` (section `lc`, off by d
 * **v3** (v2 + hindsight-evidence authority): no more authority than v2 (partial correlation of the value's
   predicted advantage with realised hindsight-goal returns ~0.0-0.08 over ~1000 rows per lifetime): the value does
   not rank the intermediate verifiable goals either - an informative negative.
+* **Transfer (weights only; memory, replay, optimizer, target, gate, calibration reset):** v2's weights on
+  unfamiliar objectives of the same mechanics: return +0.112 [0.061, 0.170] (p 0.008), 4 vs 0 of 32 achieved, vs a
+  fresh agent with the same backbone, tools, context and budget - again through the experiments. In a world with
+  other hidden mechanics: no gain and slightly worse choices (ranking -0.078 [-0.136, -0.021]).
+* **Where it lives:** trained network + fresh heads +0.057, fresh network + trained heads +0.047, both +0.108 over
+  fresh (4 worlds): distributed. Ablations: a heads-only learner on the frozen core gets ~85 % of the in-lifetime
+  gain; the one-step value behaves the same as the n-step one and ranks better (0.63 vs 0.50).
 
 ## 1. The question and the smallest intervention
 
