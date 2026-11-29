@@ -574,3 +574,15 @@ evidence. v3 against its own no-update twin replicates v2: return +0.067 [0.025,
 
 Final optional arm suggested: the v3 gate with the one-step value. Otherwise the next-instance plan is XA's in-run
 refreshed z-head for the goal family feeding the gate.
+
+### 2026-11-29 ~23:45 UTC — LC final report; v6 started
+
+LC's final report is in `docs/LC.md`. Its results replicate across v2–v5 and LnoP: +0.064 to +0.095 return over the
+no-update twin.
+
+Next step started on the remaining compute:
+- **v6:** XA's in-run refreshed goal-family z-head;
+- feeding an evidence-aware authority: prequential, propensity-weighted, an anytime-valid betting test, with β and
+  the KL cap tied to the evidence;
+- arms v6 vs v2 vs NL on ServiceLab;
+- commit by 01:40, with records joining BK's final records push.
