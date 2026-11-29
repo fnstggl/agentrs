@@ -366,7 +366,7 @@ fixed at 1 / control (fixed, same criterion) / fitted:
 **Reading so far.**
 - On CAM's own Discord records, the consequence head on Ornith's representations matches Qwen3-4B on p(ok).
 - It is better on refusals, where the rate-limited writes of attempt 4 decide.
-- It is worse on result novelty.
+- Result novelty is mixed: worse on attempt 4 (probe and replay), equal or better on the other runs and the workshop.
 - Ornith gives no general advantage for this target yet. The history still matters on Ornith: cut3 and free fall
   below the full window on every run.
 - Pending:
