@@ -278,3 +278,22 @@ extra, unbiased evidence gives no authority because the goal-conditioned value d
 lead to verified intermediate outcomes either - the value's goal conditioning is the weak part in v2 / v3 (its
 objective ranking 0.49-0.51), not the amount of evidence. With v1's value (ranking 0.72, no prioritised replay) the
 same test could come out differently; v2's LnoP ablation is the first step.
+
+### v2, weights-only transfer and where the knowledge lives (`v2/p3`, `v2/p4`, `v2/report_transfer.md`)
+
+Source: each world's final v2 L weights. Reset: replay, optimizer, target, authority gate, return scale, every
+window. Test: the 4 held-out features (4 objectives x 20 decisions), in-run learning on, matched budgets.
+
+| contrast | worlds | return | achieved | chosen progress in experiments | outside experiments | value ranking |
+|---|---:|---|---|---|---|---|
+| E (trained) - Ef (fresh), same mechanics | 7 | **+0.095 [0.050, 0.150], p 0.016** | 3 vs 0 of 28 | +0.158 [0.048, 0.282] | -0.014 [-0.033, 0.003] | +0.022 |
+| Ec (trained network, fresh heads) - Ef | 4 | +0.057 [0.010, 0.115] | 0 vs 0 | +0.043 | -0.010 | +0.021 |
+| Eh (fresh network, trained heads) - Ef | 4 | +0.047 [0.006, 0.101] | 0 vs 0 | +0.011 | -0.016 | +0.029 |
+| Ex (trained) - Efx (fresh), **other mechanics** | 4 | +0.006 [-0.045, 0.066] | 0 vs 1 of 16 | -0.083 [-0.171, 0.004] | -0.028 [-0.048, -0.009] | **-0.078 [-0.136, -0.021]** |
+
+Reading: what CAM acquired transfers through its weights alone to objectives it never pursued **in the same
+mechanics** (return almost doubled, 3 vs 0 objectives achieved), again through the experiments; neither the
+experiential network alone nor the heads alone carries all of it (each about half of E's gain over Ef, four worlds),
+so the knowledge is distributed over the core and the heads that read it. In a world with **other hidden mechanics**
+the same weights do not help and slightly hurt the choices (ranking -0.078, chosen progress outside experiments
+-0.028): what was learned is mechanism knowledge, not a general strategy - as XA predicted from the workshop (0.40).
