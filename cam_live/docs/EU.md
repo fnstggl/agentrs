@@ -187,8 +187,21 @@ verified with `scripts/eu_verify_ckpt.py` (0 damaged files; the head's 22 tensor
 The agent's learner gave the head ~0.2 steps per decision (a frequent update per 4 independent matured outcomes, the
 first 8 steps at warm-up lr): LA measured no skill after 45 decisions (AUC 0.44-0.55). Replay study
 (`scripts/eu_online.py`, attempt 4 in decision order, fresh head, encoder frozen at attempt 4's weights, each record
-scored before training on it; `evidence/EU/online.json`): 1 step / decision at lr 2e-4 → prequential p(ok) AUC 0.62
-(second half 0.79); 4 steps at 1e-3 → 0.71 (0.81); 8 steps at 2e-4 → 0.71 (0.87). Implemented:
+scored before training on it; `evidence/EU/online.json`, seed 0):
+
+| start | steps / decision | lr | retention share | prequential p(ok) AUC (2nd half) | earlier runs' held-out AUC after (before 0.947) |
+|---|---:|---:|---:|---|---:|
+| fresh | 1 | 2e-4 | 0 | 0.62 (0.79) | - |
+| fresh | 4 | 1e-3 | 0 | 0.70 (0.79) | - |
+| fresh | 8 | 3e-3 | 0 | 0.79 (0.90) | - |
+| experienced (70 % of runs 2-3) | 1 | 2e-4 | 0 / 0.5 | 0.82 (0.85) / **0.84 (0.88)** | 0.93 / **0.95** |
+| experienced | 4 | 1e-3 | 0 / 0.5 | 0.69 (0.83) / **0.87 (0.91)** | 0.57 / 0.90 |
+| experienced | 8 | 1e-3 | 0 / 0.5 | 0.67 (0.81) / 0.79 (0.86) | 0.50 / 0.87 |
+
+A fresh head learns within the run at 4-8 steps per decision (second half 0.79-0.90); an experienced head with
+retention replay beats the best heuristic on attempt 4 prequentially (0.87 vs op_last 0.84) and keeps what it knew
+(0.90-0.95 on the earlier runs' held-out records), while the same refresh without retention forgets (0.50-0.93).
+Recommended: `refresh_steps: 4, refresh_lr: 1e-3, refresh_retain: 0.5` (or 1 step at 2e-4, retain 0.5). Implemented:
 `ConsequenceRefresher` (section consequence `refresh_steps`, off): after every executed decision, head-only steps on the
 newest record + recent records of the objective + a retention share of other objectives, with a revert guard on the
 learner's validation split (`agent.py:_consequence_refresh`).
