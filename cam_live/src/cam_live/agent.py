@@ -3851,8 +3851,9 @@ def register_agent_heads(model: Any, cfg: Optional[CamLiveConfig] = None) -> Any
 
 def build_agent(cfg: Optional[CamLiveConfig] = None, run_dir: str = "", clock: Optional[Clock] = None,
                 task: Optional[TaskSpec] = None, verifier: Any = None, **settings: Any) -> CamLiveAgent:
-    """Factory used by ``cam-live`` (``runtime.loop_service``): the full configuration of ``cfg`` (Qwen3-4B + 50m
-    core by default; ``CamLiveConfig.debug()`` gives the tiny CPU configuration)."""
+    """Factory used by ``cam-live`` (``runtime.loop_service``): the full configuration of ``cfg`` (by default
+    configs/cam_live.yaml: Ornith-1.5-9B + 50m core since 2026-11-29d; ``CamLiveConfig.debug()`` gives the tiny CPU
+    configuration)."""
     cfg = cfg or CamLiveConfig.load()
     run_dir = run_dir or os.path.join(cfg.resolved_home(), "runs", new_id("run"))
     s = AgentSettings.from_cfg(cfg, **settings) if settings else None

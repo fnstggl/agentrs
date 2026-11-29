@@ -2,8 +2,9 @@
 
     run_staging(cfg, *, out_dir=None, real_model=True, n_decisions=40, seed=0) -> report (dict)
 
-One :class:`cam_live.agent.CamLiveAgent` (real Qwen3-4B + 50m core on the GPU under the shared lock, or the tiny CPU
-configuration with ``real_model=False``) is driven by the real persistent runtime (``runtime.loop.LiveRuntime``)
+One :class:`cam_live.agent.CamLiveAgent` (the configured backbone - Ornith-1.5-9B by default since 2026-11-29d,
+Qwen3-4B in configs/qwen3_4b.yaml - + 50m core on the GPU under the shared lock, or the tiny CPU configuration with
+``real_model=False``) is driven by the real persistent runtime (``runtime.loop.LiveRuntime``)
 through two controlled environments, one after the other, with the same weights:
 
 A. the general-purpose computer environment (``harness.env.ComputerEnvironment``) with the local staging sites

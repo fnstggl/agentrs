@@ -50,8 +50,8 @@ LETTERS = "ABCDEFGHIJKLMNOP"
 
 
 def base_config(*, real: bool, scale: str = "", seed: int = 0) -> CamLiveConfig:
-    """The evaluation configuration shared by every condition. ``real``: Qwen3-4B (frozen, bf16) on the GPU with the
-    50m core (or ``scale``); otherwise the tiny random CPU backbone with the debug core (or ``scale``). Learning
+    """The evaluation configuration shared by every condition. ``real``: the default configuration's backbone
+    (frozen, bf16; Ornith-1.5-9B since 2026-11-29d, Qwen3-4B before) on the GPU with the 50m core (or ``scale``); otherwise the tiny random CPU backbone with the debug core (or ``scale``). Learning
     cadence as in the staging validation (``validation.staging_config``), so a short lifetime trains at all."""
     if real:
         cfg = CamLiveConfig.load()
