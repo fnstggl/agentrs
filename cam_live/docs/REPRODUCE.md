@@ -162,6 +162,12 @@ $P -m cam_live.harness.browser --install-shared     # copy this user's Playwrigh
 $P -m cam_live.harness.browser --find cambrowser    # [exec: exit 0, .venv/share/cam_live/ms-playwright/chromium-1255/chrome-linux64/chrome]
 ```
 
+Every interpreter the live stack runs under needs its own shared copy: the supervisor starts every service with its
+own interpreter, and the browser service looks in that interpreter's `share/cam_live/ms-playwright`. For CAM on
+Ornith (`CAM_LIVE_PYTHON=.venv_ornith/bin/python`): `.venv_ornith/bin/python -m cam_live.harness.browser
+--install-shared` (tools/launch_live.sh runs it for `CAM_LIVE_PYTHON` before the launch; the doctor's
+`chromium_for_browser_service` check, run as the browser uid with that interpreter, fails closed without it).
+
 ### 2.4 Model download
 
 ```bash

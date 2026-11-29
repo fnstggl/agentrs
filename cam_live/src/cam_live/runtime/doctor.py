@@ -190,7 +190,37 @@ def dependency_checks() -> List[Dict[str, Any]]:
             for p in glob.glob(os.path.join(root, pat)) if os.access(p, os.X_OK)]
     out.append(_check("chromium", bool(exes), (exes[0] if exes else f"no Playwright Chromium under {root}; "
                                                                     "run: python -m playwright install chromium"), "staging"))
+    out.append(browser_service_chromium_check())
     return out
+
+
+def browser_service_chromium_check(prefix: str = "") -> Dict[str, Any]:
+    """Can the browser service find a Chromium it may execute? Checked as the service runs: under the browser uid,
+    with this interpreter (the supervisor starts every service with it: ``prefix`` = its ``sys.prefix``) and the
+    environment the launcher passes through (``harness.auth.launcher.ENV_PASSTHROUGH``: PLAYWRIGHT_BROWSERS_PATH
+    yes; CAM_LIVE_BROWSERS / CAM_LIVE_CHROMIUM not), not as the operator, whose own Playwright download the service
+    cannot reach. Live attempt 5: the browser service ran under .venv_ornith, whose share/cam_live/ms-playwright
+    did not exist (only .venv's did), while this doctor, checking as root, reported Chromium present. Fails closed
+    (needed for live)."""
+    from ..harness import browser as B
+    from ..harness import users_exist
+    if not users_exist():
+        return _check("chromium_for_browser_service", None, "the service users do not exist (single-process mode): "
+                      "the browser runs as this user", "live")
+    from ..harness.auth.launcher import ENV_PASSTHROUGH
+    pw = pwd.getpwnam(SERVICE_USERS["browser"])
+    prefix = prefix or sys.prefix
+    shared = os.path.join(prefix, "share", "cam_live", "ms-playwright")
+    pbp = os.environ.get("PLAYWRIGHT_BROWSERS_PATH", "") if "PLAYWRIGHT_BROWSERS_PATH" in ENV_PASSTHROUGH else ""
+    cands = (B._in_browsers_dir(pbp) if pbp and pbp != "0" else []) + B._in_browsers_dir(shared)
+    exe = next((c for c in cands if B.executable_by(c, pw.pw_uid, pw.pw_gid)), "")
+    if exe:
+        return _check("chromium_for_browser_service", True, f"{exe} (as {pw.pw_name}, interpreter prefix {prefix})",
+                      "live")
+    return _check("chromium_for_browser_service", False,
+                  f"no Chromium the browser service ({pw.pw_name}) can execute under interpreter prefix {prefix} "
+                  f"(looked in {shared}" + (f" and PLAYWRIGHT_BROWSERS_PATH={pbp}" if pbp else "") + "); install it: "
+                  f"{os.path.join(prefix, 'bin', 'python')} -m cam_live.harness.browser --install-shared", "live")
 
 
 def sandbox_checks() -> List[Dict[str, Any]]:

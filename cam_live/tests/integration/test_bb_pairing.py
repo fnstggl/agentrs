@@ -656,3 +656,36 @@ def test_tool_reach_flag_reaches_the_proposer_prompt(tmp_path):
             a.close()
     assert "Reach in this run (authorized to read): https://*." in out[True], out[True][-300:]
     assert "Reach in this run" not in out[False]
+
+
+def test_doctor_checks_chromium_as_the_browser_service_under_the_live_interpreter():
+    """Live attempt 5: the browser service ran under .venv_ornith, whose share/cam_live/ms-playwright did not exist;
+    the doctor, checking root's own Playwright download, said green. The check now looks where the service looks
+    (this interpreter's prefix, the passed-through environment) as the browser uid, and fails closed."""
+    import shutil
+    import stat
+    from cam_live.harness import users_exist
+    from cam_live.runtime.doctor import browser_service_chromium_check as check
+    if not users_exist():
+        r = check("/nonexistent")
+        assert r["ok"] is None and r["needed_for"] == "live"
+        return
+    r = check("/nonexistent-prefix")
+    assert r["ok"] is False and r["needed_for"] == "live" and "--install-shared" in r["detail"]
+    base = tempfile.mkdtemp(dir="/var/tmp")                    # searchable by other uids (a tmp_path is not)
+    try:
+        os.chmod(base, 0o755)
+        exe = os.path.join(base, "share", "cam_live", "ms-playwright", "chromium-1", "chrome-linux64", "chrome")
+        os.makedirs(os.path.dirname(exe))
+        for d in (os.path.join(base, "share"), os.path.join(base, "share", "cam_live"),
+                  os.path.join(base, "share", "cam_live", "ms-playwright"),
+                  os.path.dirname(os.path.dirname(exe)), os.path.dirname(exe)):
+            os.chmod(d, 0o755)
+        with open(exe, "w") as f:
+            f.write("#!/bin/sh\n")
+        assert check(base)["ok"] is False                      # present but not executable by the browser uid
+        os.chmod(exe, 0o755 | stat.S_IXOTH)
+        r = check(base)
+        assert r["ok"] is True and r["detail"].startswith(exe)
+    finally:
+        shutil.rmtree(base, ignore_errors=True)

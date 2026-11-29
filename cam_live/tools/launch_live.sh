@@ -74,6 +74,10 @@ mkdir -p "$R/auth/keys"
 install -m 0644 "$CONF/operator_ed25519.pub" "$R/auth/keys/operator.pub"
 $PY "$REPO/cam_live/tools/authorize_live.py" --task "$TASK" --private "$KEY" --hours "$HOURS" \
     --out "$R.signed.json" "$@"
+# the browser service runs under $PY and finds Chromium in its prefix's share/cam_live/ms-playwright (it cannot reach
+# the operator's own Playwright download): make sure that shared copy exists for this interpreter (idempotent; live
+# attempt 5's .venv_ornith had none). The preflight's doctor checks it as the browser uid.
+$PY -m cam_live.harness.browser --install-shared >/dev/null
 $PY -m cam_live.runtime.cli run --task "$TASK" --authorization "$R.signed.json" --run-dir "$R" "${RUNOPT[@]}"
 echo
 echo "follow: tail -f $R/logs/supervisor.log ; $PY -m cam_live.runtime.cli status --run-dir $R"
