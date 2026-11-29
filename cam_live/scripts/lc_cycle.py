@@ -16,7 +16,8 @@ never reach the learner (``Lifetime.decide`` receives no environment object).
 
     python lc_cycle.py run --arm L --world 0 --out DIR [--objectives train2] [--init CKPT --init-groups exp,heads]
     arms: L (full), NL (learning disabled), L1 (one-step value), LnoH (no hindsight), LnoT (no transition /
-          anti-collapse), Lh (heads only), R (non-neural count baseline: tabular Monte-Carlo value per action)
+          anti-collapse), Lh (heads only), LnoA (no candidate attention), R (non-neural count baseline: tabular
+          Monte-Carlo value per action)
 """
 from __future__ import annotations
 
@@ -43,7 +44,7 @@ from cam_live.predict import lc as LC  # noqa: E402
 
 ARMS = {
     "L": {}, "NL": {"_learn": False}, "L1": {"n_step": 1, "bootstrap": False}, "LnoH": {"her": False},
-    "LnoT": {"w_transition": 0.0, "w_var": 0.0, "w_cov": 0.0}, "Lh": {"train_core": False},
+    "LnoT": {"w_transition": 0.0, "w_var": 0.0, "w_cov": 0.0}, "Lh": {"train_core": False}, "LnoA": {"attend": False},
     "R": {"_learn": False, "_count": True},
 }
 
@@ -372,7 +373,7 @@ def run_lifetime(a: argparse.Namespace) -> Dict[str, Any]:
     summary: List[Dict[str, Any]] = []
     t_start = time.time()
     for k, f in enumerate(feats):
-        env = lc_env.Episode(world, f, a.budget)
+        env = lc_env.Episode(world, f, a.budget, informative=bool(a.informative))
         ep = Episode(env.objective_outcome, f"o{k}", t0=1e6 * (k + 1))
         recs: List[Dict[str, Any]] = []
         while not env.done:
@@ -429,7 +430,7 @@ def run_lifetime(a: argparse.Namespace) -> Dict[str, Any]:
     out = {"arm": a.arm, "world": a.world, "seed": a.seed, "objectives": feats, "summary": summary,
            "lc": lc.__dict__, "learn": learn, "count": count, "init": a.init, "init_groups": a.init_groups,
            "init_loaded": init_note, "wall_s": time.time() - t_start, "code": os.path.abspath(__file__),
-           "emb": os.path.abspath(a.emb), "budget": a.budget}
+           "emb": os.path.abspath(a.emb), "budget": a.budget, "informative": bool(a.informative)}
     json.dump(out, open(os.path.join(a.out, "summary.json"), "w"), indent=1, default=str)
     return out
 
@@ -473,8 +474,9 @@ def main() -> int:
     r.add_argument("--act-seed", type=int, default=0)
     r.add_argument("--objectives", default="train2")
     r.add_argument("--budget", type=int, default=20)
+    r.add_argument("--informative", type=int, default=1, help="dependency errors name the missing prerequisite")
     r.add_argument("--out", required=True)
-    r.add_argument("--emb", default="/workspace/camlive/runs/cam_live/lc/emb")
+    r.add_argument("--emb", default="/workspace/camlive/runs/cam_live/lc/emb2")
     r.add_argument("--config", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "configs",
                                                     "lc_cycle.yaml"))
     r.add_argument("--init", default=None)

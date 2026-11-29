@@ -4,7 +4,7 @@
 P=$1; R=$2; W=${3:-"0 1 2 3 4 5 6 7"}
 case $P in
   p1) for w in $W; do for a in L NL R; do echo "--arm $a --world $w --objectives train2 --out $R/p1/$a/w$w --keep-b"; done; done ;;
-  p2) for w in $W; do for a in L1 LnoH LnoT Lh; do echo "--arm $a --world $w --objectives train2 --out $R/p2/$a/w$w --keep-b"; done; done ;;
+  p2) for w in $W; do for a in L1 Lh LnoA LnoH LnoT; do echo "--arm $a --world $w --objectives train2 --out $R/p2/$a/w$w --keep-b"; done; done ;;
   p3) for w in $W; do K=$R/p1/L/w$w/weights_final.pt
         echo "--arm L --world $w --objectives test --out $R/p3/E/w$w --init $K --init-groups exp,heads --keep-b"
         echo "--arm L --world $w --objectives test --out $R/p3/Ec/w$w --init $K --init-groups exp --keep-b"

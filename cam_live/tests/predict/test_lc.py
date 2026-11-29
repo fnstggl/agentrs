@@ -208,7 +208,7 @@ def test_servicelab_hidden_mechanics_reach_the_learner_only_through_observation(
     for seed in range(6):
         w = lc_env.World.make(seed)
         for f in lc_env.FEATURE_NAMES[:4]:
-            env = lc_env.Episode(w, f, 20)
+            env = lc_env.Episode(w, f, 20, informative=bool(seed % 2))
             texts, tried = [], set()
             acts = lc_env.all_actions()
             while not env.done:
@@ -222,6 +222,9 @@ def test_servicelab_hidden_mechanics_reach_the_learner_only_through_observation(
                     tried.add((args["component"], args["variant"]))
                 if op == "inspect":
                     assert "variant" not in res.text and w.good_variant[args["component"]] not in res.text
+                if res.failure_class == "dependency" and env.informative:     # names a prerequisite, nothing else
+                    miss = res.text.rsplit(": ", 1)[1].replace(" is not installed", "")
+                    assert miss in w.prereqs[args["component"]] and miss not in env.installed
             for c in lc_env.NAMES:
                 good = w.good_variant[c]
                 if (c, good) not in tried:              # the compatible variant was never tried: nothing says it
