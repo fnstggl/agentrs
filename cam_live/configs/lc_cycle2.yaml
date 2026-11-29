@@ -1,0 +1,16 @@
+# LC v2 (docs/LC.md 6): lc_cycle.yaml plus what the first main run (v1) showed the cycle needs to start. With v1 the
+# agent almost never produced a verified outcome (0-5 successful installs in 90 decisions; 65 % inspections), so no
+# value could be learned. Changes, all exploration / replay, none a task strategy:
+#  * pi0 = softmax(Ornith's prior / 20): the history-free prior cannot react to results (P(install) 0.63);
+#  * a goal-free head predicting "this action will yield an independently verified outcome", trained on every
+#    executed action (XA's per-action consequence, verifiable), used with the untrusted value inside experiments;
+#  * 30 % experiments; prioritised sequence replay (half of each batch <= n_step decisions before a verified outcome
+#    or reward). The authority gate is unchanged: only the value's demonstrated ranking earns authority.
+extends: lc_cycle.yaml
+
+lc:
+  prior_temp: 20.0
+  explore_rate: 0.3
+  w_verified: 0.5
+  explore_verified: 2.0
+  prio_share: 0.5

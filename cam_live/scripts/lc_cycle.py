@@ -61,6 +61,7 @@ class Episode:
         self.classes: List[int] = []
         self.achievements: List[Tuple[int, str]] = []
         self.rewards: List[float] = []            # the objective's verified reward per decision
+        self.verified: List[float] = []           # 1 where the decision's action yielded a verified outcome
         self.j_obj: Optional[int] = None
 
     @property
@@ -112,6 +113,8 @@ class Lifetime:
         self.G_hist: List[float] = []
         self.count_sum = [0.0] * len(self.actions)
         self.count_n = [0] * len(self.actions)
+        self.ver_k = [0] * len(self.actions)          # counting competitor of the verified head
+        self.ver_n = [0] * len(self.actions)
         self.pending: List[Dict[str, Any]] = []
         self.n_steps = 0
         self.losses: List[Dict[str, float]] = []
@@ -175,7 +178,7 @@ class Lifetime:
         """Everything a resumed lifetime needs (weights, target, optimizer, replay, gate, counters, random states)."""
         d = {"weights": self.weights(), "target": {k: m.state_dict() for k, m in self.target.target.items()},
              "opt": self.opt.state_dict(), "gate": self.gate.state_dict(), "G_hist": self.G_hist,
-             "count_sum": self.count_sum, "count_n": self.count_n, "replay": self.replay, "n_steps": self.n_steps,
+             "count_sum": self.count_sum, "count_n": self.count_n, "ver_k": self.ver_k, "ver_n": self.ver_n, "replay": self.replay, "n_steps": self.n_steps,
              "rng": self.rng.getstate(), "act_rng": act_rng.getstate(), "torch_rng": torch.get_rng_state(),
              "next_obj": next_obj, "summary": summary, "wall": wall}
         tmp = path + ".tmp"
@@ -194,6 +197,7 @@ class Lifetime:
         self.opt.load_state_dict(d["opt"])
         self.gate.load_state_dict(d["gate"])
         self.G_hist, self.count_sum, self.count_n = d["G_hist"], d["count_sum"], d["count_n"]
+        self.ver_k, self.ver_n = d.get("ver_k", self.ver_k), d.get("ver_n", self.ver_n)
         self.replay, self.n_steps = d["replay"], d["n_steps"]
         self.rng.setstate(d["rng"])
         act_rng.setstate(d["act_rng"])
@@ -246,6 +250,12 @@ class Lifetime:
             q = torch.tensor([self.count_sum[i] / (self.count_n[i] + 1.0) for i in range(len(self.actions))])
             q_sd = torch.zeros_like(q)
         oc = torch.softmax(self.heads["lc_outcome"](z[0]), -1).cpu()               # [N, C]
+        ver = None
+        if "lc_verified" in self.heads:
+            ver = self.heads["lc_verified"](z[0])[:, 0].cpu()
+            if self.count:
+                ver = torch.tensor([math.log((self.ver_k[i] + 1.0) / (self.ver_n[i] - self.ver_k[i] + 1.0))
+                                    for i in range(len(self.actions))])
         tr = self.heads["lc_transition"](z[0], torch.full((z.shape[1],), self.lc.decision_s, device=self.dev),
                                          b.expand(z.shape[1], -1))
         sens = LC.action_sensitivity((tr.mean - b).cpu())
@@ -261,11 +271,11 @@ class Lifetime:
             qs = q if self.count else qm[:, member]
             info = LC.standardise(tr_var)
             p = LC.experiment_probs(logp0, qs, self.lc.explore_beta, self.sigma(), info, self.lc.explore_info,
-                                    self.lc.explore_mix)
+                                    self.lc.explore_mix, ver, self.lc.explore_verified)
             p = (1.0 - self.lc.explore_eps) * p + self.lc.explore_eps / p.shape[-1]
         a = int(torch.multinomial(p, 1, generator=torch.Generator().manual_seed(rng.randrange(2 ** 31))))
         v_hat = float((pi * q).sum())
-        return {"a": a, "experiment": experiment, "info_var": tr_var.tolist(), "q": q.tolist(), "q_sd": q_sd.tolist(), "p": p.tolist(), "p0": logp0.exp().tolist(),
+        return {"a": a, "experiment": experiment, "ver_logit": None if ver is None else ver.tolist(), "info_var": tr_var.tolist(), "q": q.tolist(), "q_sd": q_sd.tolist(), "p": p.tolist(), "p0": logp0.exp().tolist(),
                 "beta": beta, "sigma": self.sigma(), "gate": self.gate.level(), "gate_corr": self.gate.corr(),
                 "gate_n": len(self.gate.pairs), "v_hat": v_hat, "q_a": float(q[a]), "adv_pred": float(q[a]) - v_hat,
                 "p_class": oc[a].tolist(), "sens": sens, "b_norm": float(b.norm()), "b": b[0].tolist()}
@@ -299,6 +309,13 @@ class Lifetime:
             out.append(cur_pool[-1])
             out += [self.rng.choice(cur_pool) for _ in range(min(len(cur_pool), B // 3))]
         allp = pool + cur_pool
+        if self.lc.prio_share > 0:              # decisions <= n_step before a verified outcome or a reward
+            n = self.lc.n_step
+            ev = [(e, t) for e, t in allp
+                  if any((e.verified[k] if k < len(e.verified) else 0) or e.rewards[k] for k in range(t, min(e.T, t + n)))]
+            for _ in range(int(self.lc.prio_share * B)):
+                if ev and len(out) < B:
+                    out.append(self.rng.choice(ev))
         while len(out) < B and allp:
             out.append(self.rng.choice(allp))
         return out
@@ -310,6 +327,7 @@ class Lifetime:
             return None
         gamma = lc.gamma
         goals, j_goals, wins, a_idx, cls, boot_w, part, boot_idx, kk, tr_w = [], [], [], [], [], [], [], [], [], []
+        vers: List[float] = []
         for ep, t in batch:
             ach = ep.achievements
             obj = (ep.objective_outcome, ep.j_obj)
@@ -325,6 +343,7 @@ class Lifetime:
             wins.append(ep.window(t, g))
             a_idx.append(ep.actions[t])
             cls.append(ep.classes[t])
+            vers.append(ep.verified[t] if t < len(ep.verified) else 0.0)
             part.append(y0)
             boot_idx.append(bi)
             boot_w.append(ep.window(bi, g) if bi is not None else None)
@@ -361,6 +380,11 @@ class Lifetime:
         l_out = F.cross_entropy(self.heads["lc_outcome"](z), torch.tensor(cls, device=self.dev))
         losses = {"value": float(l_val.detach()), "outcome": float(l_out.detach())}
         loss = lc.w_value * l_val + lc.w_outcome * l_out
+        if lc.w_verified > 0 and "lc_verified" in self.heads:
+            l_ver = F.binary_cross_entropy_with_logits(self.heads["lc_verified"](z)[:, 0],
+                                                       torch.tensor(vers, dtype=torch.float32, device=self.dev))
+            loss = loss + lc.w_verified * l_ver
+            losses["verified"] = float(l_ver.detach())
         if lc.w_transition > 0:
             dt = torch.tensor([float(k) * lc.decision_s for k in kk], device=self.dev)
             tr = self.heads["lc_transition"](z, dt, b)
@@ -445,6 +469,9 @@ def run_lifetime(a: argparse.Namespace) -> Dict[str, Any]:
             ep.steps.append(lc_items.step_items(L.specs[r["a"]], res.status, res.failure_class, res.text, res.verified,
                                                 ts, len(env.installed), t, res.readings, env.pass_share()))
             ep.rewards.append(float(res.reward))
+            ep.verified.append(1.0 if res.verified else 0.0)
+            L.ver_n[r["a"]] += 1
+            L.ver_k[r["a"]] += 1 if res.verified else 0
             ep.actions.append(r["a"])
             ep.classes.append(LC.outcome_class(res.status, res.failure_class, lc.n_outcome_classes))
             for v in res.verified:

@@ -124,3 +124,25 @@ this objective" and EU's belief-spread measure.
   any arm; real package managers name the missing dependency, so ServiceLab's errors now do (an oracle-free scripted
   reference that follows them achieves 98 % in 10.6 decisions; a uniformly random policy 2 %; a policy that knows
   the world's mechanics needs ~4).
+* **Compute.** The machine's CPU is an AMD EPYC 7402 (24 physical cores, no AVX-512 / bf16). One training step of
+  the 52.7 M network (16 windows, online forward + backward, two target-network forwards, AdamW) took 6-15 s per
+  process under the shared load, so a 160-decision lifetime took ~2 h on CPU: the protocol could not finish by the
+  rental's end. After the session restart (20:55) the experiments run on the GPU under the machine's lock in holds of
+  at most 720 s (`scripts/lc_gpu_batch.py`): at the hold's end every job saves its complete state (weights, target,
+  optimizer, replay, gate, random states) at its next objective boundary and resumes in the next hold; the GPU is
+  free between holds. Matched budgets: every arm of a comparison runs the same objectives, decisions and steps per
+  decision on the same device.
+
+## 5. Relation to XA's diagnosis (received 21:25)
+
+XA (docs/XA.md): on Ornith the representation does not collapse and history partly reaches z; what fails is the
+prediction of the *goal-relevant* consequence of each candidate (within-decision spread of predicted units 0.016
+against 1.5 for counting; ranking 0.47-0.55 for every weight set; counting over the same experience 0.74), and no
+pathway estimates value in context for new mechanics. LC's value head is that goal-consequence predictor with the
+future added: its n-step target is the verified goal-relevant reward of the action itself (the objective's pass-share
+change) plus the bootstrapped value of what it enables, read per candidate from z_t(a), into which each candidate
+reads the core's own token states (CandidateAttention: "what happened when I did something like this", inside the
+central representation, where EU's readout bypassed it). Hindsight goals give it targets when the objective's own
+reward does not vary (the live case). XA's honest baseline - counting over the run's own history - is arm R
+(tabular Monte-Carlo value per action, same gate). XA's point (a) - the anti-collapse objective is not the
+bottleneck on Ornith - is tested by the LnoT ablation rather than assumed.

@@ -108,6 +108,10 @@ class LCConfig:
     explore_mix: float = 0.5                 # share of pi_X in an experiment (the rest pi0)
     prior_temp: float = 1.0                  # pi0 = softmax(prior / prior_temp)
     attend: bool = False                     # CandidateAttention: candidates read the core's own token states into z
+    w_verified: float = 0.0                  # > 0: head "will this action yield an independently verified outcome"
+    explore_verified: float = 0.0            # its logit's weight inside an experiment (exploration only)
+    prio_share: float = 0.0                  # share of each batch drawn from decisions <= n_step before a verified
+                                             # outcome or reward (prioritised sequence replay)
 
     @classmethod
     def from_cfg(cls, cfg: Any) -> "LCConfig":
@@ -193,6 +197,9 @@ def attach_lc_heads(model: Any, lc: LCConfig, seed: int = 0) -> Dict[str, nn.Mod
     }
     for k, m in heads.items():
         model.register_head(k, m.to(model.device))
+    if lc.w_verified > 0:
+        heads["lc_verified"] = OutcomeHead(d, 1, lc.hidden)
+        model.register_head("lc_verified", heads["lc_verified"].to(model.device))
     if lc.attend:
         att = CandidateAttention(d)
         model.register_head("lc_attend", att.to(model.device), group="experiential")
@@ -340,7 +347,8 @@ def select_probs(logp0: Tensor, q: Tensor, beta: float, sigma: float, eps: float
 
 
 def experiment_probs(logp0: Tensor, q_sample: Tensor, beta_x: float, sigma: float,
-                     info: Optional[Tensor] = None, kappa: float = 0.0, mix: float = 0.5) -> Tensor:
+                     info: Optional[Tensor] = None, kappa: float = 0.0, mix: float = 0.5,
+                     verified_logit: Optional[Tensor] = None, kappa_v: float = 0.0) -> Tensor:
     """The experimental policy (LA's, docs/LA.md 2.4, plus an information term): pi_X ~ pi0 exp(beta_x (Q_sample -
     max) / sigma + kappa info) from ONE posterior sample of the *untrusted* value (an ensemble member) and ``info`` =
     the standardised epistemic disagreement of the transition ensemble about each candidate's consequence (its
@@ -352,6 +360,8 @@ def experiment_probs(logp0: Tensor, q_sample: Tensor, beta_x: float, sigma: floa
     s = logp0 + float(beta_x) * v
     if info is not None and kappa > 0:
         s = s + float(kappa) * info
+    if verified_logit is not None and kappa_v > 0:      # "this action will yield a verified outcome" (goal-free)
+        s = s + float(kappa_v) * verified_logit.clamp(-8.0, 8.0)
     px = torch.softmax(s, -1)
     return mix * px + (1.0 - mix) * logp0.exp()
 
