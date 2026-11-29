@@ -522,6 +522,10 @@ def cmd_run(a: argparse.Namespace) -> int:
                 if hasattr(agent.model, "mark_adapters_updated"):
                     agent.model.mark_adapters_updated()
                 res["init_from"]["kept_fresh"] = {"groups": a.init_fresh_groups, "tensors": len(fresh)}
+        if a.la_transfer_from:                            # relevance as lifetime knowledge (la.relevance_transfer)
+            with open(a.la_transfer_from) as f:
+                res["la_transfer"] = {"from": a.la_transfer_from,
+                                      "families": agent.decider.la.transfer_from(json.load(f))}
         res["agent_settings"] = {k: getattr(agent.settings, k) for k in ("selection_rule", "learning", "novelty",
                                                                          "experiment_rate", "proposer_k")}
         res["la_config"] = dict(vars(agent.decider.la.cfg))
@@ -579,6 +583,10 @@ def cmd_run(a: argparse.Namespace) -> int:
             print(json.dumps({"objective": oid, "units": w["units"], "mean_quality": round(w["mean_quality"], 3),
                               "runs": w["n_runs"], "jams": w["jams"], "error": r.get("error"),
                               "spd": r.get("seconds_per_decision")}), flush=True)
+        with contextlib.suppress(Exception):              # the rule's state, e.g. for a later relevance transfer
+            with open(os.path.join(run_dir, "la_state.json"), "w") as f:
+                json.dump(agent.decider.la.state_dict(), f, default=str)
+            res["la_state"] = os.path.join(run_dir, "la_state.json")
         if a.save:
             try:
                 ck = os.path.join(run_dir, "agent_checkpoint")
@@ -877,6 +885,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     r.add_argument("--save", action="store_true", help="save the agent's checkpoint at the end")
     r.add_argument("--init-from", default="", help="warm start (CamLiveAgent.init_from) from this checkpoint")
     r.add_argument("--init-mode", default="weights", choices=("weights", "lifetime"))
+    r.add_argument("--la-transfer-from", default="", help="la_state.json of an earlier run: its validated relevance "
+                   "becomes this run's prior (needs la.relevance_transfer=true to act)")
     r.add_argument("--init-fresh-groups", default="", help="weight groups of the source NOT taken over (kept at this "
                    "agent's base values), e.g. semantic_adapters: head / core transfer without adapter interference")
     r.add_argument("--cpu", action="store_true")

@@ -109,6 +109,13 @@ class TrustConfig:
     interactions: bool = True        # also test / use undeclared binary families times the declared prediction
                                      # (default since Cwr2 / Cr2: without it p(ok) never earned relevance)
     relevance_kappa: float = 2.0     # an undeclared family is relevant when its coefficient's +-kappa sd excludes 0
+    relevance_transfer: bool = False # relevance validated in earlier objectives is a shrunk, overturnable PRIOR in a
+                                     # new one (``EarnedTrust.transfer_from``); influence from a prior alone is
+                                     # capped at transfer_kl_factor x kl0 until the new objective's evidence agrees
+    transfer_shrink: float = 0.5     # transferred means are multiplied by this ...
+    transfer_inflate: float = 0.25   # ... and their sd inflated by this fraction of |mean| (dissimilarity)
+    transfer_kappa: float = 1.0      # a family held on a transferred prior acts when 0 is outside +-1 sd
+    transfer_kl_factor: float = 2.0
     digest: bool = False             # give the proposer CAM's reliable goal-relevant predictions as data lines
     digest_min_reliability: float = 0.3
     digest_lines: int = 6
@@ -874,6 +881,11 @@ class ValueModel:
         self.fill: Dict[str, float] = {}
         self._rel_cache: Optional[Dict[str, Dict[str, Any]]] = None
         self.scale: Dict[str, float] = {}
+        self.transfer = False
+        self.transfer_kappa = 1.0                              # a transferred relevance acts at +-1 sd (bounded budget)
+        self.prior_rel: Dict[str, Tuple[float, float]] = {}   # transferred relevance priors (mean, sd)
+        self.prior_val: Dict[str, Tuple[float, float]] = {}   # transferred stacking-weight priors
+        self.dropped: List[str] = []                           # transferred priors the new evidence contradicted
 
     def note_family(self, f: str, declared: bool, fill: float, scale: Optional[float] = None) -> None:
         """``scale``: the sd of the family's observed outcomes (sets the empirical prior scale of its weight)."""
@@ -895,7 +907,11 @@ class ValueModel:
         return 0.0, None
 
     def _val_prior(self, f: str) -> Tuple[float, Optional[float]]:
-        return (1.0, 0.5) if f in self.declared else (0.0, None)
+        if f in self.declared:
+            return (1.0, 0.5)
+        if self.transfer and f in self.prior_val:
+            return self.prior_val[f]
+        return (0.0, None)
 
     def relevance(self) -> Dict[str, Dict[str, Any]]:
         """Per undeclared family: the posterior mean / sd of r_f in g = r0 + r_f c_f + e (one family at a time: its
@@ -920,18 +936,54 @@ class ValueModel:
             j = fit["names"].index(f) + 1
             m, sd = fit["mean"][j], math.sqrt(max(fit["cov"][j][j], 0.0))
             st = "unvalidated"
+            k = self.kappa
             if len(one) >= self.min_obs:
-                k = self.kappa
                 st = "validated+" if m - k * sd > 0 else ("validated-" if m + k * sd < 0 else "unvalidated")
-            out[f] = {"r": m, "sd": sd, "status": st, "n": len(one)}
+            row = {"r": m, "sd": sd, "status": st, "n": len(one)}
+            if self.transfer and f in self.prior_rel:
+                pm, psd = self.prior_rel[f]
+                if len(one) >= self.min_obs and m * pm < 0 and abs(m) > sd:
+                    self.prior_rel.pop(f)                      # the new objective's own evidence contradicts it
+                    self.prior_val.pop(f, None)
+                    self.dropped.append(f)
+                    self._fit_reset()
+                elif not st.startswith("validated"):
+                    prec = 1.0 / max(sd, 1e-9) ** 2 + 1.0 / max(psd, 1e-9) ** 2
+                    mc = (m / max(sd, 1e-9) ** 2 + pm / max(psd, 1e-9) ** 2) / prec
+                    sc = 1.0 / math.sqrt(prec)
+                    kt = self.transfer_kappa
+                    if mc - kt * sc > 0 or mc + kt * sc < 0:
+                        row = {"r": mc, "sd": sc, "status": "transferred" + ("+" if mc > 0 else "-"), "n": len(one),
+                               "own": [m, sd]}
+            out[f] = row
+        if self.transfer:                                      # a prior with no own evidence yet
+            kt = self.transfer_kappa
+            for f, (pm, psd) in self.prior_rel.items():
+                if f not in out and (pm - kt * psd > 0 or pm + kt * psd < 0):
+                    out[f] = {"r": pm, "sd": psd, "status": "transferred" + ("+" if pm > 0 else "-"), "n": 0}
         self._rel_cache = out
         return out
+
+    def _fit_reset(self) -> None:
+        self.val._fit, self.val._sub = None, {}
+
+    def transferred_only(self, coef: Mapping[str, float]) -> bool:
+        """True when Q's undeclared families are all held on a transferred prior (none validated by own evidence)."""
+        rel = self.relevance()
+        und = [f for f in coef if f not in self.declared]
+        return bool(und) and all(rel.get(f, {}).get("status", "").startswith("transferred") for f in und)
 
     def coefficients(self, sample: bool = False, rng: Optional[random.Random] = None) -> Dict[str, float]:
         """Coefficients of Q: the declared families and the validated undeclared ones (posterior mean), or with
         ``sample`` one posterior draw over every family (experiments)."""
         if len(self.val) < 2:
-            return {f: 1.0 for f in self.declared}
+            out0 = {f: 1.0 for f in self.declared}
+            if self.transfer:                             # a transferred family before any observation of its own
+                rel0 = self.relevance()
+                for f, (wm, _) in self.prior_val.items():
+                    if rel0.get(f, {}).get("status", "").startswith("transferred"):
+                        out0[f] = (rng or random).gauss(*self.prior_val[f]) if sample else wm
+            return out0
         fit = self.val.fit(self._val_prior, self.fill, self.scale)
         names, mean, cov = fit["names"], fit["mean"], fit["cov"]
         if sample:
@@ -947,13 +999,18 @@ class ValueModel:
                     out[f] = (rng or random).gauss(1.0, 0.5)
             return out
         rel = self.relevance()
-        keep = [f for f in names if f in self.declared or rel.get(f, {}).get("status", "").startswith("validated")]
+        ok = ("validated", "transferred") if self.transfer else ("validated",)
+        keep = [f for f in names if f in self.declared or rel.get(f, {}).get("status", "").startswith(ok)]
         # the main policy's Q is fitted on its own families only: a collinear family left out of Q (unvalidated)
         # must not take the weight of one that is in it
         sub = self.val.fit(self._val_prior, self.fill, self.scale, only=keep)
         out = {f: float(sub["mean"][j + 1]) for j, f in enumerate(sub["names"])}
         for f in self.declared:                           # a declared family not yet in any observation: prior mean
             out.setdefault(f, 1.0)
+        if self.transfer:
+            for f, (wm, _) in self.prior_val.items():     # a transferred family not yet in any observation
+                if rel.get(f, {}).get("status", "").startswith("transferred") and f not in out:
+                    out[f] = wm
         return out
 
     def param_var(self, x: Mapping[str, float], keep: Iterable[str]) -> float:
@@ -975,7 +1032,9 @@ class ValueModel:
 
     def state_dict(self) -> Dict[str, Any]:
         return {"min_obs": self.min_obs, "rel": self.rel.state_dict(), "val": self.val.state_dict(),
-                "declared": list(self.declared), "fill": dict(self.fill), "scale": dict(self.scale)}
+                "declared": list(self.declared), "fill": dict(self.fill), "scale": dict(self.scale),
+                "prior_rel": {k: list(v) for k, v in self.prior_rel.items()},
+                "prior_val": {k: list(v) for k, v in self.prior_val.items()}, "dropped": list(self.dropped)}
 
     def load_state_dict(self, d: Mapping[str, Any]) -> None:
         self.min_obs = int(d["min_obs"])
@@ -983,6 +1042,9 @@ class ValueModel:
         self._rel_cache = None
         self.declared, self.fill = list(d["declared"]), {k: float(v) for k, v in d["fill"].items()}
         self.scale = {k: float(v) for k, v in d.get("scale", {}).items()}
+        self.prior_rel = {k: (float(a), float(b)) for k, (a, b) in d.get("prior_rel", {}).items()}
+        self.prior_val = {k: (float(a), float(b)) for k, (a, b) in d.get("prior_val", {}).items()}
+        self.dropped = list(d.get("dropped", []))
 
 
 # ================================================================================================ policy
@@ -1226,6 +1288,8 @@ class EarnedTrust:
         self.budget = ExperimentBudget(c.exp_rate, min(c.exp_min_rate, c.exp_rate), c.seed)
         self.rng = random.Random(f"la-sample:{c.seed}")
         self.value = ValueModel(c.value_min_obs, kappa=c.relevance_kappa)
+        self.value.transfer = bool(c.relevance_transfer)
+        self.value.transfer_kappa = float(c.transfer_kappa)
         self._seq, self._next = 0, 1                        # decision sequence numbers (tests apply in this order)
         self._closed: Dict[int, Tuple[str, Optional[Dict[str, Any]]]] = {}
         self._ops: Dict[str, List[float]] = {}               # operation -> [weight, weighted sum of y]
@@ -1324,6 +1388,7 @@ class EarnedTrust:
                              + self.value.param_var(x, coef))
             qraw[i] = sum(coef[f] * feats_raw[i].get(f, self.value.fill.get(f, 0.0)) for f in coef)
             uraw[i] = math.sqrt(sum((coef[f] * epis[i].get(f, 0.0)) ** 2 for f in coef))
+        transferred_only = (not validated_any) and self.value.transferred_only(coef)
         validated_any = validated_any or any(f not in self.value.declared for f in coef)
         for i, e in enumerate(evaluations):                # the latest calibrated prediction of each offered action
             if rho_list[i] is not None and feasible[i]:
@@ -1337,6 +1402,8 @@ class EarnedTrust:
         centre = sum(p * v for p, v in zip(p0, vals))
         v = [max(-c.adv_clip, min(c.adv_clip, x - centre)) for x in vals]
         budget = self.kl_budget(validated_any)
+        if transferred_only:                                # authority from an earlier objective's evidence alone
+            budget = min(budget, c.transfer_kl_factor * c.kl0)
         pi_l, alpha, k_l = kl_tilt(p0, v, budget, c.alpha_max)
         info: Dict[str, Any] = {
             "pi0": p0, "pi_learned": pi_l, "alpha": alpha, "kl": k_l, "kl_budget": budget, "Q": q, "U": u, "V": v,
@@ -1516,6 +1583,34 @@ class EarnedTrust:
         check)."""
         for rc in self.relevance.values():
             rc.verified(value, ts, key)
+
+    def transfer_from(self, state: Mapping[str, Any]) -> Dict[str, Any]:
+        """Relevance as lifetime knowledge: the undeclared families whose relevance an earlier objective validated
+        (``state``: an earlier ``EarnedTrust.state_dict``) become shrunk, sd-inflated priors of this one's relevance
+        and stacking weights (``la.relevance_transfer``). Own evidence updates them; a contradicting sign drops them.
+        Declared families and every calibration statistic start fresh. Returns what was transferred."""
+        c = self.cfg
+        old = ValueModel(c.value_min_obs, kappa=c.relevance_kappa)
+        if not state.get("value"):
+            return {}
+        old.load_state_dict(state["value"])
+        rel = old.relevance()
+        coef = old.summary().get("value_coef", {})
+        got: Dict[str, Any] = {}
+        for f, r in rel.items():
+            if not r["status"].startswith("validated"):
+                continue
+            m, sd = float(r["r"]), float(r["sd"])
+            self.value.prior_rel[f] = (c.transfer_shrink * m, math.sqrt(sd ** 2 + (c.transfer_inflate * m) ** 2))
+            if f in coef:
+                w, sw = coef[f]
+                self.value.prior_val[f] = (c.transfer_shrink * w, math.sqrt(sw ** 2 + (c.transfer_inflate * w) ** 2))
+            self.value.note_family(f, False, old.fill.get(f, 0.0), old.scale.get(f))
+            got[f] = {"relevance_prior": self.value.prior_rel[f], "weight_prior": self.value.prior_val.get(f)}
+        self.value._rel_cache = None
+        self.value._fit_reset()
+        self._count("transferred_families", len(got))
+        return got
 
     def digest_text(self) -> str:
         """Data lines for the proposer (``CamLiveAgent.set_digest_block``): the actions whose goal-relevant

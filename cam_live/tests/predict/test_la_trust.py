@@ -579,3 +579,52 @@ def test_conditional_relevance_of_execution_through_the_attributed_consequence()
     assert rel["ok"]["status"] == "unvalidated" or abs(rel["ok"]["r"]) < 1.0
     assert rel["ok" + T.INTERACTION]["status"] == "validated+"
     assert "ok" + T.INTERACTION in vm.coefficients()
+
+
+# ---------------------------------------------------------------------------------------------- relevance transfer
+def _trained_value_state(sign=1.0, n=80, seed=20):
+    """An EarnedTrust whose value model validated 'ok*declared' with the given sign."""
+    la = T.EarnedTrust(T.TrustConfig())
+    vm = la.value
+    vm.note_family("units.{action}", True, 0.0)
+    r = random.Random(seed)
+    for _ in range(n):
+        run = r.random() < 0.6
+        ok = 1.0 if not run else float(r.random() < 0.5)
+        xd = 3.0 if run else 0.0
+        g = (r.choice([2, 3, 4]) if (run and (ok if sign > 0 else 1 - ok)) else 0.0)
+        vm.add({"units.{action}": xd, "ok" + T.INTERACTION: 0.7 * xd},
+               {"ok": ok, T.DECLARED_KEY: xd, "ok" + T.INTERACTION: ok * xd}, g)
+    return la
+
+
+def test_transferred_relevance_is_a_bounded_prior_and_off_by_default():
+    old = _trained_value_state(+1.0)
+    assert old.value.relevance()["ok" + T.INTERACTION]["status"] == "validated+"
+    new_off = T.EarnedTrust(T.TrustConfig())
+    assert new_off.transfer_from(old.state_dict())                     # priors recorded ...
+    assert "ok" + T.INTERACTION not in new_off.value.coefficients()    # ... but unused unless the flag is on
+    new = T.EarnedTrust(T.TrustConfig(relevance_transfer=True))
+    got = new.transfer_from(old.state_dict())
+    pm, psd = got["ok" + T.INTERACTION]["relevance_prior"]
+    m_old = old.value.relevance()["ok" + T.INTERACTION]["r"]
+    assert pm == pytest.approx(0.5 * m_old) and psd > old.value.relevance()["ok" + T.INTERACTION]["sd"]
+    new.value.note_family("units.{action}", True, 0.0)
+    rel = new.value.relevance()
+    assert rel["ok" + T.INTERACTION]["status"] == "transferred+"
+    coef = new.value.coefficients()
+    assert "ok" + T.INTERACTION in coef and new.value.transferred_only(coef)
+
+
+def test_a_transferred_prior_contradicted_by_the_new_objective_is_dropped():
+    old = _trained_value_state(+1.0)
+    new = T.EarnedTrust(T.TrustConfig(relevance_transfer=True))
+    new.transfer_from(old.state_dict())
+    new.value.note_family("units.{action}", True, 0.0)
+    flipped = _trained_value_state(-1.0, seed=21)                       # executing now prevents the units
+    for (xr, g), (xv, _) in zip(flipped.value.rel.obs, flipped.value.val.obs):
+        new.value.add(xv, xr, g)
+    rel = new.value.relevance()
+    assert "ok" + T.INTERACTION in new.value.dropped
+    assert not rel["ok" + T.INTERACTION]["status"].startswith("transferred")
+    assert rel["ok" + T.INTERACTION]["status"] in ("validated-", "unvalidated")
