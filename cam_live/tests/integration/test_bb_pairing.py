@@ -15,6 +15,8 @@ import os
 import socket
 import tempfile
 
+import pytest
+
 from cam_live.contracts import SimClock
 from cam_live.eval import competence as C
 
@@ -269,6 +271,65 @@ def test_objective_lease_offloads_while_waiting_and_walks_the_generator_first(mo
     calls.clear()
     C.attach_lease(RT(), lease, agent)                           # the lease is still held: no wait
     assert [c[0] for c in calls] == ["restore", "attach"]
+
+
+@pytest.mark.timeout(600)
+def test_arm_a_with_a_frozen_generator_honours_the_bounded_hold(tmp_path, monkeypatch):
+    """Arm A (the frozen generator writes every action through the proposer) under the runtime's lease: the hold
+    is bounded at decision boundaries (released and re-acquired once it would pass hold_s), across the objective,
+    and the objective start logs what the offload would move. CPU, workshop family, a stand-in generator that takes
+    0.15 s per call."""
+    import time as _t
+    import torch
+    from cam_live.eval import frozen as F
+    from cam_live.eval import workshop as W
+    from cam_live.runtime.gpu_cycle import GpuLease
+    from cam_live.validation import OffsetClock
+    monkeypatch.setenv("PYTHONHASHSEED", "0")
+
+    class FakeLM:
+        family = "qwen3_5"
+
+        def __init__(self, repo, revision="", remote_code=False, device="cpu"):
+            self.lm, self.repo = torch.nn.Linear(2, 2), repo
+
+        def info(self):
+            return {"repo": self.repo}
+
+        def n_tokens(self, text):
+            return len(text) // 4
+
+        def chat(self, messages, tools=None, thinking=False):
+            return "prompt"
+
+        def sample(self, prompt, n=1, **kw):
+            _t.sleep(0.15)
+            return ['<tool_call>\n{"name": "workshop.ledger", "arguments": {}}\n</tool_call>'] * n
+    FakeLM.__module__ = "cam_live.eval.frozen"
+    monkeypatch.setattr(F, "FrozenLM", FakeLM)
+    clock = OffsetClock()
+    cfg = C.generator_config(0)
+    cfg.device = "cpu"
+    agent = C.build_arm("A", cfg, str(tmp_path / "agent"), clock, generator={"repo": "x/y", "format": "native"})
+    comp = W.WorkshopComputer(0, clock, audit_every=2)
+    (tmp_path / "gpu.lock").write_text("")                     # a private lock file (the test's own)
+    lease = GpuLease(str(tmp_path / "gpu.lock"), hold_s=0.5, yield_s=0.05, poll_s=0.02, release_sleep_s=1e9)
+    lease.acquire()
+    try:
+        r = C.run_one(agent, comp, "HMX", "0", 0, "o-bbl", str(tmp_path / "obj0"), clock, max_decisions=6, k=4,
+                      budget_s=300, learn_budget_s=1.0, lease=lease)
+        assert "error" not in r, r.get("error")
+        assert r["decisions"] >= 4
+        ev = [json.loads(ln) for ln in open(tmp_path / "obj0" / "events.jsonl")]
+        gl = [e["data"] for e in ev if e["type"] == "gpu_lock"]
+        yields = [g for g in gl if g["what"] == "released" and "bounded hold" in g["why"]]
+        assert len(yields) >= 2 and lease.stats["yields"] >= 2, gl
+        assert all(g["held_s"] < 0.5 + 1.0 for g in yields)       # the bound plus at most one cycle
+        assert any(g["what"] == "offload_scan" for g in gl)
+    finally:
+        agent.close()
+        comp.close()
+        lease.release()
 
 
 def test_oom_guard_repeats_a_gpu_call_and_counts_it():
