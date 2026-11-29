@@ -224,7 +224,7 @@ planning run is CAM's; AU added no prompt, hint or default that would steer it.
   `--op` / `--expires-hours` (use `harness.credentials`).
 * `create_invite` with the adapter's `max_age_s` is routine; a payload with a field literally named `max_age` /
   `min_age` is sent to the operator by the vulnerable-audience detector (existing detector, not changed).
-* No live run with a standing record has been made; the planning run of 2026-11-28 uses the record signed before
+* (Corrected 2026-11-29 by M: superseded — live planning attempts 3 and 4 of 2026-11-28 ran under signed records that carry the standing profile `routine-reversible-1` with code hosts pypi.org and files.pythonhosted.org; see `docs/evidence/live/planning_20261128/README.md`. The original statement, true when written, follows.) No live run with a standing record had been made; the planning run of 2026-11-28 uses the record signed before
   this work (no profile) and is unaffected (its policy copy and record are read once at start).
 
 ## 7. Final run
