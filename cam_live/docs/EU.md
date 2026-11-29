@@ -374,6 +374,41 @@ fixed at 1 / control (fixed, same criterion) / fitted:
     their texts to the cache, holds them out by run (by objective with fewer than 3 runs), reads their core as the
     frozen encoder, and fully replays each one with the other runs in training.
 
+**Ornith-experienced checkpoint for live attempt 5** (`scripts/chain_ornith_cq.sh` / `chain_ornith_cq2.sh`,
+`eu_experienced.py --src`, `eu_ckpt_optim.py`, `chain_v2_layout.sh`). It is BB's OC run (CAM on Ornith, the live
+configuration, 5 objectives) with the consequence head trained by replay on every store in Ornith embeddings
+(Qwen-era live / staging / workshop runs re-embedded, plus OC and OBp). The experiential core stays frozen at OC's
+weights.
+- **Recipe.** Epochs are chosen on the inner validation split; temperatures are fitted there too. The shipped head is
+  trained on all stores.
+- **Optimizer states.** OC's optimizer states are carried for every parameter whose weights did not change. The tool
+  verifies this by tensor equality. The consequence head's moments start clean. Without this, a lifetime warm start
+  would have restarted every AdamW moment at full learning rate.
+- **Layout.** Each checkpoint sits in the warm-start run layout `<run>/checkpoints/<ckpt>` with `<run>/learner` =
+  OC's final learner directory, so the lifetime's retention records resolve.
+
+| checkpoint | held out (never trained on) | pooled n | p(ok) AUC (op_last) | Brier (base) | refusal AUC | novelty AUC (rep_seen) |
+|---|---|---:|---|---|---:|---|
+| v1o `attempt5/OC_cq/checkpoints/ckpt_orn_cq1o` (launched, attempt 5) | attempt 4, 4 staging runs, OC | 260 | **0.843** (0.752) | **0.127** (0.184) | 0.884 | **0.886** (0.842) |
+| v2o `attempt5/OC_cq_v2/checkpoints/ckpt_orn_cq2o` (next candidate; also trained on OBp) | attempt 4, 4 staging runs, OBp | 254 | **0.828** (0.772) | **0.143** (0.178) | 0.866 | **0.875** (0.849) |
+
+By held-out part (v1o):
+- attempt 4: p(ok) 0.844 (op_last 0.839), novelty 0.801 (rep_seen 0.721).
+- OC MECH: p(ok) 0.855 (0.604), novelty 0.839 (0.726).
+- OC CU: p(ok) 0.696 (0.652).
+
+**Lifetime check.** Both pass BB's lifetime-mode check under `configs/ornith_live.yaml`
+(`docs/evidence/CB/scripts/ornith_warm_check.py`; `evidence/EU/ornith_warm_check_v{1o,2o}.json`):
+- No signature problems.
+- 470 weight tensors loaded, none new or dropped, all equal at start.
+- Optimizer states:
+  - experiential: 133 restored.
+  - heads: 59 restored, 118 unstepped (the new consequence head, plus head parameters OC never stepped).
+  - semantic adapters: 108 unstepped (OC's only adapter step had been undone by the held-out guard).
+- Retention records: 12 / 12 copied.
+
+Live attempt 5 started from v1o at 13:13 UTC (coordinator).
+
 ## §9 In-run prior shift (LA chain14, Cr2 seed 1): which channel? (2026-11-29)
 
 **Question.** In Cr2_s1, the backbone prior's quality falls by objective (0.195 → 0.013-0.088) while B's does not. LA

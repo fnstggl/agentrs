@@ -32,29 +32,32 @@ for try in $(seq 1 20); do
 done
 C=$O/emb_cache_ornith_all.pt
 [ -f $C ] || { log "no cache"; exit 1; }
-# 3. frozen-encoder probe: Ornith's runs held out by run (>= 3 runs) else by objective; seeded core, then the
-#    Ornith-trained core of BB's checkpoint
+# 3. the deliverable first: an experienced Ornith checkpoint for LA / LL / live attempt 5 (as ckpt_00000094-96):
+#    BB's Ornith checkpoint + the consequence head trained by replay on every store (Ornith embeddings), the core
+#    frozen at BB's run; held-out report on the last Ornith run and the default held-out stores (never trained on),
+#    epochs by inner validation, temperatures fitted on the inner split; shipped head trained on every store
+LASTO=$(echo ${ORN_STORES//,/ } | awk '{print $NF}')
+if [ -n "${ORN_CKPT:-}" ]; then
+  log "experienced"; $PY $S/eu_experienced.py --src $ORN_CKPT --cache $C --out-root $O/experienced --name ckpt_orn_cq \
+    --add $ORN_STORES --held-add $LASTO --calibrate > $O/experienced.log 2>&1; log "experienced rc=$?"
+fi
+# 4. frozen-encoder probe: Ornith's runs held out by run (>= 3 runs) else by objective, the re-embedded live and
+#    workshop runs always in training; seeded core, then the Ornith-trained core of BB's checkpoint
 N=$(echo ${ORN_STORES//,/ } | wc -w); UNIT=run; [ $N -lt 3 ] && UNIT=objective
 ARMS=ro_kd_lin,ro_kd_lin_cut3,ro_kd_lin_free,z_lin
+X=live_104208Z,live_144554Z,live_223555Z,la_runs2_B_s0,la_runs2_C_s0,la_runs4_C_s0,la_runs6_old_C_s0,la_runs6_old_Cx_s0,la_runs6_stalled_C_s0
 log "rotate ornith ($UNIT)"; $PY $S/eu_rotate.py --arms $ARMS --seeds 0,1,2 --stores $ORN_STORES --unit $UNIT --tests all \
-  --cache $C --out $O/rotate_orn.json > $O/rotate_orn.log 2>&1; log "rotate ornith rc=$?"
+  --train-extra $X --cache $C --out $O/rotate_orn.json > $O/rotate_orn.log 2>&1; log "rotate ornith rc=$?"
 if [ -n "${ORN_CKPT:-}" ]; then
   log "rotate ornith ckpt"; $PY $S/eu_rotate.py --arms $ARMS --seeds 0,1,2 --stores $ORN_STORES --unit $UNIT --tests all \
-    --cache $C --weights $ORN_CKPT --out $O/rotate_orn_ckpt.json > $O/rotate_orn_ckpt.log 2>&1; log "rotate ckpt rc=$?"
+    --train-extra $X --cache $C --weights $ORN_CKPT --out $O/rotate_orn_ckpt.json > $O/rotate_orn_ckpt.log 2>&1
+  log "rotate ckpt rc=$?"
 fi
-# 4. full replay (core trained): each Ornith run held out, trained on the other Ornith runs + the re-embedded live runs
+# 5. full replay (core trained): each Ornith run held out, trained on the other Ornith runs + the re-embedded live runs
 LIVE="live_104208Z,live_144554Z,live_223555Z"
 for T in ${ORN_STORES//,/ }; do
   TR=$(for n in ${ORN_STORES//,/ }; do [ $n != $T ] && echo -n "$n,"; done)$LIVE
   log "replay test $T"; $PY $S/eu_replay.py --train $TR --test $T --arms cq,cq_cut3,wm --epochs 8 --eval-at 2,4,6,8 \
     --cache $C --out $O/replay_orn_$T.json > $O/replay_orn_$T.log 2>&1; log "replay $T rc=$?"
 done
-# 5. an experienced Ornith checkpoint for LA / LL (as ckpt_00000094-96): BB's Ornith checkpoint + the consequence
-#    head trained by replay on every store (Ornith embeddings), the core frozen; held-out report on the last Ornith run
-#    and attempt 4 (never trained on), epochs by inner validation, temperatures fitted on the inner split
-if [ -n "${ORN_CKPT:-}" ]; then
-  LASTO=$(echo ${ORN_STORES//,/ } | awk '{print $NF}')
-  log "experienced"; $PY $S/eu_experienced.py --src $ORN_CKPT --cache $C --out-root $O/experienced --name ckpt_orn_cq \
-    --add $ORN_STORES --held-add $LASTO --calibrate > $O/experienced.log 2>&1; log "experienced rc=$?"
-fi
 log "done"

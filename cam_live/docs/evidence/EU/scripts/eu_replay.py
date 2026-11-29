@@ -43,6 +43,8 @@ def store_path(name: str) -> str:
     R = "/workspace/camlive/runs/cam_live"
     if name.startswith("la_"):                       # LA's workshop runs (read-only copies)
         return f"{DS}/la/{name[3:]}/experience.sqlite"
+    if name.startswith("snap_"):                     # EU's snapshot of a run's learner store (runs that were still live)
+        return f"/workspace/camlive/runs/cam_live/eu/ornith/snap/{name[5:]}/agent/learner/experience.sqlite"
     if name.startswith("bb_"):                       # BB's competence runs (e.g. the Ornith CAM loop)
         return f"{R}/cb/bb/{name[3:]}/agent/learner/experience.sqlite"
     if name.startswith("live_"):

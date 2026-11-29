@@ -177,6 +177,8 @@ def main() -> int:
                     "one chosen is the inner-validation minimum (with the epochs), per held-out unit")
     ap.add_argument("--select", default="ok", choices=("ok", "ok+new"),
                     help="inner-validation criterion: NLL of p(ok), or NLL of p(ok) + NLL of p(new)")
+    ap.add_argument("--train-extra", default="", help="stores always in training, never held out or validated on "
+                    "(e.g. the re-embedded Qwen-era runs beside a one-run Ornith family)")
     ap.add_argument("--unit", default="run", choices=("run", "objective"),
                     help="held-out unit: a whole run (store), or one objective of a store (one-run families)")
     a = ap.parse_args()
@@ -202,7 +204,8 @@ def main() -> int:
     model.eval()
     data, recs, raw = {}, {}, {}
     stores = [x for x in a.stores.split(",") if x]
-    for n in stores:
+    extra = [x for x in a.train_extra.split(",") if x and x not in stores]
+    for n in stores + extra:
         st = open_store(store_path(n))
         recs[n] = executed(sorted(st.all(), key=lambda r: (r.decision.ts, r.exp_id)))
         if a.detail:
@@ -215,6 +218,8 @@ def main() -> int:
         if dsp is None:
             raise SystemExit(f"no eu_extract dataset for {n} in {a.ds_dirs}")
         raw[n] = pickle.load(open(dsp, "rb"))["rows"]
+    dX = [x for n in extra for x in data[n]]               # always trained on (empty without --train-extra)
+    yX = {k: v for n in extra for r in recs[n] for k, v in [(r.exp_id, int(str(r.result.status) == "ok"))]}
     if a.unit == "objective":               # every objective of every store is a unit of its own
         d2, r2, w2 = {}, {}, {}
         for n in stores:
@@ -238,20 +243,29 @@ def main() -> int:
             tests = units if (a.unit == "objective" or a.tests == "all") else [t for t in a.tests.split(",") if t in units]
             for T in tests:
                 rest = [n for n in units if n != T and data[n]]
-                if len(rest) < 2 or not data[T]:
+                if not data[T] or not rest:
                     continue
-                A, B = rest[0::2], rest[1::2]          # inner validation: the other units in two halves
-                dA = [x for n in A for x in data[n]]
-                dB = [x for n in B for x in data[n]]
+                if len(rest) >= 2:
+                    A, B = rest[0::2], rest[1::2]      # inner validation: the other units in two halves
+                    dA = [x for n in A for x in data[n]]
+                    dB = [x for n in B for x in data[n]]
+                else:                                  # one other run (two-run family): its objectives in two halves
+                    A = B = rest
+                    oids = sorted({r.objective_id for r in recs[rest[0]]})
+                    if len(oids) < 2:
+                        continue
+                    ha = {r.exp_id for r in recs[rest[0]] if r.objective_id in set(oids[0::2])}
+                    dA = [x for x in data[rest[0]] if x["exp_id"] in ha]
+                    dB = [x for x in data[rest[0]] if x["exp_id"] not in ha]
                 yA = {k: v for n in A for k, v in yok[n].items()}
                 yB = {k: v for n in B for k, v in yok[n].items()}
                 import dataclasses as _dc
                 best, by_temp = None, {}
                 for tau in [float(t) for t in a.sim_temps.split(",")]:
                     cc = _dc.replace(ccfg, sim_temp=tau)
-                    _, c1 = train(dA, cc, cut, a.max_epochs, a.lr, a.wd, seed, model.d_model, (dB, yB))
+                    _, c1 = train(dA + dX, cc, cut, a.max_epochs, a.lr, a.wd, seed, model.d_model, (dB, yB))
                     n1 = list(train.last_new)
-                    _, c2 = train(dB, cc, cut, a.max_epochs, a.lr, a.wd, seed, model.d_model, (dA, yA))
+                    _, c2 = train(dB + dX, cc, cut, a.max_epochs, a.lr, a.wd, seed, model.d_model, (dA, yA))
                     n2 = list(train.last_new)
                     ok = [(x + y) / 2 for x, y in zip(c1, c2)]
                     crit = ok if a.select == "ok" else [o + (u + v) / 2 for o, u, v in zip(ok, n1, n2)]
@@ -260,8 +274,8 @@ def main() -> int:
                     if best is None or crit[e] < best[0]:
                         best = (crit[e], tau, e + 1, ok)
                 _, tau_star, e_star, mean = best
-                head, _ = train(dA + dB, _dc.replace(ccfg, sim_temp=tau_star), cut, e_star, a.lr, a.wd, seed,
-                                model.d_model)
+                head, _ = train([x for n in rest for x in data[n]] + dX, _dc.replace(ccfg, sim_temp=tau_star), cut,
+                                e_star, a.lr, a.wd, seed, model.d_model)
                 res = score(recs[T], raw[T], predict(head, data[T], cut))
                 row = {"arm": arm, "seed": seed, "test": T, "train": [A, B], "epochs": e_star, "sim_temp": tau_star,
                        "inner_by_temp": by_temp, "select": a.select,
