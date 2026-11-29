@@ -23,7 +23,7 @@ cfg = T.TrustConfig()
 for k, v in over.items():
     setattr(cfg, k, type(getattr(cfg, k))(json.loads(v)))
 la = T.EarnedTrust(cfg)
-pol, pri, kls = [], [], []
+pol, pri, kls, prx = [], [], [], []
 last = {}
 for od in sorted(glob.glob(os.path.join(run, "obj*"))):
     last.clear()
@@ -46,6 +46,8 @@ for od in sorted(glob.glob(os.path.join(run, "obj*"))):
             return 0.0 if m is None else expected_units(m) / oracle
         qs = [q(e) for e in evs]
         pol.append(sum(a * b for a, b in zip(pf, qs))); pri.append(sum(a * b for a, b in zip(info["pi0"], qs)))
+        px = T.sharpen(info["pi0"], cfg.follow_temperature)  # the prior as executed (no learned tilt), floored
+        prx.append(sum((1 - eps) * a * b + (eps / nf if f else 0) * b for a, b, f in zip(px, qs, feas)))
         kls.append(info["kl"])
         i = d["chosen_index"]
         la.note(d["decision_id"], i, pf, evs, info)        # the recorded choice (the replay does not re-draw)
@@ -55,6 +57,7 @@ for od in sorted(glob.glob(os.path.join(run, "obj*"))):
 n = len(pol)
 print("decisions", n, "replayed policy quality %.3f  prior %.3f  (diff %+.3f)  mean KL %.3f" % (sum(pol)/n, sum(pri)/n, (sum(pol)-sum(pri))/n, sum(kls)/n))
 h = n // 2
+print("prior as executed (follow_temperature %g, floored, no tilt) %.3f" % (cfg.follow_temperature, sum(prx) / n))
 print("second half: policy %.3f prior %.3f" % (sum(pol[h:])/(n-h), sum(pri[h:])/(n-h)))
 s = la.summary()
 print("relevance", {k: (round(v["r"], 2), v["status"]) for k, v in s["value"]["relevance"].items()})

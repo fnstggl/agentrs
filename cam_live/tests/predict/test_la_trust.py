@@ -643,3 +643,62 @@ def test_digest_lists_only_reliable_predictions_as_data():
     txt = la.digest_text()
     assert "predicted goal-relevant outcome of run" in txt and "reliability" in txt
     assert txt.splitlines()[0].find('{"k": 1}') > 0          # the highest predicted consequence first
+
+
+# ------------------------------------------------------------------- pi0 over the offered set (OC selection defect)
+def _act(op, args, prov):
+    return SimpleNamespace(operation=op, arguments=args, provenance=prov, steps=[])
+
+
+def test_classes_give_near_duplicate_variants_their_operation_prior_once():
+    gen = _act("write", {"c": 1}, "backbone")
+    one = [gen, _act("wait", {"s": 0}, "schema_walker")]
+    three = one + [_act("wait", {"s": 0, "b": True}, "schema_walker"), _act("wait", {"s": 0, "b": False}, "schema_walker")]
+    lp1, lp3 = [-0.1, -1.3], [-0.1, -1.3, -1.33, -1.36]
+    flat3, _ = T.prior_distribution(lp3, [True] * 4, three, pool="flat")
+    c1, _ = T.prior_distribution(lp1, [True] * 2, one, pool="classes")
+    c3, info = T.prior_distribution(lp3, [True] * 4, three, pool="classes")
+    assert info["classes"] == 2 and sum(c3) == pytest.approx(1.0)
+    assert sum(c3[1:]) == pytest.approx(c1[1]) and c3[0] == pytest.approx(c1[0])   # duplicates add no mass
+    assert sum(flat3[1:]) > 2 * c1[1]                                               # the flat prior's defect
+    assert c3[1] > c3[2] > c3[3]                                                     # split by the members' scores
+
+
+def test_generated_prior_is_a_dirichlet_posterior_over_the_backbones_own_calls():
+    acts = [_act("write", {"c": 1}, "backbone"), _act("python", {"c": 2}, "backbone+skill"),
+            _act("wait", {"s": 0}, "schema_walker"), _act("inspect", {"w": "x"}, "schema_walker"),
+            _act("click", {"i": 3}, "grounded")]
+    lp, feas = [-0.4, -1.5, -0.5, -7.0, -2.0], [True, True, True, True, False]
+    ps, _ = T.prior_distribution(lp, feas, acts, pool="classes")
+    for m in (0.5, 1.0, 2.0):
+        p, info = T.prior_distribution(lp, feas, acts, pool="generated", strength=m)
+        assert info["generated"] == 2 and sum(p) == pytest.approx(1.0) and p[4] == 0.0
+        for i in (0, 1):
+            assert p[i] == pytest.approx((m * ps[i] + 1.0) / (m + 2.0))
+        for i in (2, 3):                                  # walker-only: only their share of the scored prior
+            assert p[i] == pytest.approx(m * ps[i] / (m + 2.0))
+    big, _ = T.prior_distribution(lp, feas, acts, pool="generated", strength=1e9)
+    assert big == pytest.approx(ps)                       # m -> infinity: the scored prior
+    walk = [_act("wait", {"s": 0}, "schema_walker"), _act("inspect", {"w": "x"}, "schema_walker")]
+    p, info = T.prior_distribution([-0.5, -7.0], [True, True], walk, pool="generated")
+    assert info["generated"] == 0 and p == pytest.approx(T.prior_distribution([-0.5, -7.0], [True, True], walk,
+                                                                              pool="classes")[0])
+    with pytest.raises(ValueError):
+        T.prior_distribution(lp, feas, acts, pool="nope")
+
+
+def test_sharpen_and_the_follow_temperature_of_the_rule():
+    assert T.sharpen([0.2, 0.5, 0.3], 1.0) == [0.2, 0.5, 0.3]
+    assert T.sharpen([0.2, 0.5, 0.3], 0.0) == [0.0, 1.0, 0.0]
+    assert T.sharpen([0.4, 0.4, 0.2, 0.0], 0.0) == [0.5, 0.5, 0.0, 0.0]
+    h = T.sharpen([0.2, 0.5, 0.3], 0.5)
+    assert h == pytest.approx([0.04 / 0.38, 0.25 / 0.38, 0.09 / 0.38])
+    evs = _evs([1.0, 1.0, 1.0], [0.0, -1.0, -2.0])
+    la = T.EarnedTrust(T.TrustConfig(follow_temperature=0.0))
+    p, info = la.decide(evs, [0.0, -1.0, -2.0], [True] * 3)
+    assert p == [1.0, 0.0, 0.0] and info["pi_rule"] == info["pi0"]    # no authority: pi0's mode
+    la = T.EarnedTrust(T.TrustConfig(follow_temperature=0.0, experiments=True, exp_rate=1.0, exp_min_rate=1.0))
+    la.cal.observe("units.from.{action}", "count", "run", "x", 0, -2.0, 1.0)
+    p, info = la.decide(evs, [0.0, -1.0, -2.0], [True] * 3)
+    assert info["experiment"] and "pi_rule" not in info                # experiments are never sharpened
+    assert p == pytest.approx([0.5 * a + 0.5 * b for a, b in zip(info["pi_experimental"], info["pi0"])])

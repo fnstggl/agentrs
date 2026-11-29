@@ -119,6 +119,19 @@ class TrustConfig:
     digest: bool = False             # give the proposer CAM's reliable goal-relevant predictions as data lines
     digest_min_reliability: float = 0.3
     digest_lines: int = 6
+    # pi0, the backbone's preference over the offered set (OC, CAM on Ornith: near-duplicate schema-walker variants
+    # each got the full prior of their operation, and the rule sampled them):
+    #   "flat"       softmax of every candidate's prior_logp (the original rule)
+    #   "classes"    one class per operation: the class has the prior of its best member (the head probability is
+    #                the operation's, shared by every variant; duplicates add no mass), split within the class
+    #   "generated"  "classes" as the base measure of a Dirichlet posterior over the backbone's own choice, updated
+    #                with the calls the generator itself wrote (one count each; the scored prior is read without the
+    #                generator's reasoning): pi0(a) = (m p_s(a) + n(a)) / (m + N); walker-only candidates keep only
+    #                their share m p_s / (m + N) (an exploration source, not prior mass)
+    prior_pool: str = "flat"
+    prior_strength: float = 1.0      # m of "generated": the scored prior is worth this many generated calls
+    follow_temperature: float = 1.0  # the executed distribution is pi^(1/t) (1: sample pi; 0: its mode, ties split);
+                                     # experiments are never sharpened (the explicit exploration pathway)
     seed: int = 0
 
     @classmethod
@@ -1055,6 +1068,70 @@ def _softmax(x: Sequence[float]) -> List[float]:
     return [v / s for v in e]
 
 
+PRIOR_POOLS = ("flat", "classes", "generated")
+
+
+def _class_key(a: Any) -> str:
+    steps = getattr(a, "steps", None) or []
+    if steps:
+        return "steps:" + str(getattr(steps[0], "operation", ""))
+    return str(getattr(a, "operation", ""))
+
+
+def _generated(a: Any) -> bool:
+    return "backbone" in str(getattr(a, "provenance", "") or "").split("+")
+
+
+def prior_distribution(log_prior: Sequence[float], feasible: Sequence[bool], actions: Sequence[Any], *,
+                       pool: str = "flat", strength: float = 1.0, temperature: float = 1.0
+                       ) -> Tuple[List[float], Dict[str, Any]]:
+    """pi0 over the candidates (0 for an infeasible one) and what it was built from (``TrustConfig.prior_pool``).
+    Classes are operations (a sequence: its first step's), the unit the prior's head scores; a class's log score
+    is its best member's prior_logp / T, its mass is split within it by the members' own scores."""
+    if pool not in PRIOR_POOLS:
+        raise ValueError(f"unknown la.prior_pool {pool!r} (one of {PRIOR_POOLS})")
+    T = max(float(temperature), 1e-6)
+    n = len(log_prior)
+    lp = [(float(l) / T if f else -math.inf) for l, f in zip(log_prior, feasible)]
+    if not any(f for f in feasible):
+        return [0.0] * n, {"pool": pool}
+    if pool == "flat":
+        return _softmax(lp), {"pool": pool}
+    keys = [_class_key(a) for a in actions]
+    members: Dict[str, List[int]] = {}
+    for i, (k, f) in enumerate(zip(keys, feasible)):
+        if f:
+            members.setdefault(k, []).append(i)
+    names = list(members)
+    pc = _softmax([max(lp[i] for i in members[k]) for k in names])
+    ps = [0.0] * n
+    for k, w in zip(names, pc):
+        within = _softmax([lp[i] for i in members[k]])
+        for i, v in zip(members[k], within):
+            ps[i] = w * v
+    info: Dict[str, Any] = {"pool": pool, "classes": len(names)}
+    if pool == "classes":
+        return ps, info
+    cnt = [1.0 if (f and _generated(a)) else 0.0 for a, f in zip(actions, feasible)]
+    N = sum(cnt)
+    m = max(float(strength), 1e-9)
+    info.update(generated=int(N), strength=m)
+    if N <= 0:
+        return ps, info
+    return [(m * p + c) / (m + N) for p, c in zip(ps, cnt)], info
+
+
+def sharpen(p: Sequence[float], t: float) -> List[float]:
+    """p^(1/t), renormalised; t <= 0: the mode (ties split evenly)."""
+    if t >= 1.0:
+        return list(p)
+    if t <= 1e-6:
+        top = max(p)
+        idx = [i for i, v in enumerate(p) if v >= top * (1.0 - 1e-9) and v > 0]
+        return [1.0 / len(idx) if i in idx else 0.0 for i in range(len(p))]
+    return _softmax([math.log(v) / t if v > 0 else -math.inf for v in p])
+
+
 def kl(p: Sequence[float], q: Sequence[float]) -> float:
     return sum(a * (math.log(a) - math.log(b)) for a, b in zip(p, q) if a > 0)
 
@@ -1324,8 +1401,8 @@ class EarnedTrust:
         c = self.cfg
         n = len(evaluations)
         T = max(float(temperature), 1e-6)
-        lp = [(float(l) / T if f else -math.inf) for l, f in zip(log_prior, feasible)]
-        p0 = _softmax(lp)
+        p0, prior_info = prior_distribution(log_prior, feasible, [e.action for e in evaluations], pool=c.prior_pool,
+                                            strength=c.prior_strength, temperature=T)
         sig = max(self.scale.sd, 1e-9)
         comps = [candidate_components(e) for e in evaluations]
         regions = [int((e.extras or {}).get("la_region", 0)) for e in evaluations]
@@ -1409,7 +1486,7 @@ class EarnedTrust:
             "pi0": p0, "pi_learned": pi_l, "alpha": alpha, "kl": k_l, "kl_budget": budget, "Q": q, "U": u, "V": v,
             "Q_raw": qraw, "sigma": sig, "y_mean": self.scale.mean, "reliability": rho_list, "regions": regions,
             "relevance": rel_used, "validated": validated_any, "experiment": False, "coef": coef,
-            "features": feats,
+            "features": feats, "prior": prior_info,
             "wealth_learned": [self.learned.w_plus, self.learned.w_minus],
             "wealth_raw": [self.raw.w_plus, self.raw.w_minus]}
         probs = pi_l
@@ -1431,6 +1508,9 @@ class EarnedTrust:
                 info.update(experiment=True, pi_experimental=pi_x, alpha_experimental=ax, kl_experimental=kx,
                             V_experimental=vx)
                 self._count("experiments")
+        if not info["experiment"] and c.follow_temperature < 1.0:
+            info["pi_rule"] = probs                             # the distribution before sharpening (recorded)
+            probs = sharpen(probs, c.follow_temperature)
         self._count("decisions")
         return probs, info
 
