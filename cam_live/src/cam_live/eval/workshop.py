@@ -494,14 +494,34 @@ def cmd_run(a: argparse.Namespace) -> int:
                            "code": os.environ.get("CAM_LIVE_EVAL_COMMIT", "")}
     lease = None
     if not a.cpu and a.lease_hold_s > 0:
+        from ..runtime import gpu_cycle
         from ..runtime.gpu_cycle import GpuLease
+        if hasattr(gpu_cycle, "offload_settings"):        # AU: leave the GPU while the lease is not held
+            _attach = gpu_cycle.attach
+            gpu_cycle.attach = lambda rt, ls, **kw: _attach(rt, ls, **{**gpu_cycle.offload_settings(cfg), **kw})
+            res["gpu_offload"] = gpu_cycle.offload_settings(cfg)
         lease = GpuLease(hold_s=float(a.lease_hold_s))
         lease.acquire()
     try:
         agent = build_arm(a.base, cfg, os.path.join(run_dir, "agent"), clock)
         if a.init_from:                                   # LL's warm start: acquired weights (or the lifetime)
+            fresh: Dict[str, Any] = {}
+            if a.init_fresh_groups:                       # e.g. semantic_adapters: kept at this agent's base values
+                from ..credit.checkpoint import _checkpoint_weights, resolve_warm_source
+                src = resolve_warm_source(a.init_from)
+                names = {n for g, d in _checkpoint_weights(src.path).items()
+                         if g in set(a.init_fresh_groups.split(",")) for n in d}
+                fresh = {n: p.detach().clone() for n, p in agent.model.named_parameters() if n in names}
             res["init_from"] = {"path": a.init_from, "mode": a.init_mode,
                                 "report": agent.init_from(a.init_from, a.init_mode)}
+            if fresh:
+                with torch.no_grad():
+                    for n, p in agent.model.named_parameters():
+                        if n in fresh:
+                            p.copy_(fresh[n])
+                if hasattr(agent.model, "mark_adapters_updated"):
+                    agent.model.mark_adapters_updated()
+                res["init_from"]["kept_fresh"] = {"groups": a.init_fresh_groups, "tensors": len(fresh)}
         res["agent_settings"] = {k: getattr(agent.settings, k) for k in ("selection_rule", "learning", "novelty",
                                                                          "experiment_rate", "proposer_k")}
         res["la_config"] = dict(vars(agent.decider.la.cfg))
@@ -787,6 +807,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     r.add_argument("--save", action="store_true", help="save the agent's checkpoint at the end")
     r.add_argument("--init-from", default="", help="warm start (CamLiveAgent.init_from) from this checkpoint")
     r.add_argument("--init-mode", default="weights", choices=("weights", "lifetime"))
+    r.add_argument("--init-fresh-groups", default="", help="weight groups of the source NOT taken over (kept at this "
+                   "agent's base values), e.g. semantic_adapters: head / core transfer without adapter interference")
     r.add_argument("--cpu", action="store_true")
     r.add_argument("--threads", type=int, default=4)
     r.add_argument("--objective-s", type=float, default=3600.0)
