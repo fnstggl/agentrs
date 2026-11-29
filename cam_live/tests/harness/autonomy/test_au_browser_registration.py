@@ -19,7 +19,7 @@ from cam_live.harness.browser import BrowserExecutor
 from cam_live.harness.env import ComputerEnvironment
 from cam_live.harness.internal import InternalExecutor
 
-from au_support import ALLOW, NEEDS, PROFILE, files_containing, live_task, sign_register, standing_record
+from au_support import ALLOW, NEEDS, PROFILE, files_containing, live_task, sign_register, standing_record, UNAVAILABLE, is_unavailable
 from e_fix_support import CountingServer, html
 
 pytestmark = pytest.mark.browser
@@ -66,50 +66,25 @@ def step(w, op, **args):
     return a, d
 
 
-def test_registration_elsewhere_runs_only_with_the_operators_approvals_and_the_password_stays_in_the_vault(rig):
+def test_registration_elsewhere_is_unavailable_and_nothing_is_typed_or_sent(rig):
+    """Zero human intervention: input on a site that is not CAM's needed the operator; it is now unavailable at
+    once, so an account there can only come from the operator (credential / signed record) -- nothing is typed,
+    nothing is sent, the generated password stays in the vault."""
     w = rig
     a, d = step(w, "browser.navigate", url=w["srv"].url + "/signup")
     assert d.verdict == ALLOW, d.reasons                    # reading the page: a read
     assert w["env"].execute(a, d).status == C.ResultStatus.OK
-    results = {}
     for name, args in (("email", dict(selector="#email", text="cam-automated@mail.example")),
                        ("password", dict(selector="#pw", secret="secret:svc_password"))):
         a, d = step(w, "browser.fill", **args)
-        assert d.verdict == NEEDS and "P-INTERACT-APPROVAL" in d.policy_ids, (name, d.verdict, d.reasons)
-        w["svc"].resolve_approval(d.approval_id, True, "operator")
-        d = w["svc"].authorize(a, w["task"], {})
-        assert d.verdict == ALLOW
-        results[name] = w["env"].execute(a, d)
-        assert results[name].status == C.ResultStatus.OK, (name, results[name].failure_detail)
-    # submitting the form is a click (navigation class): allowed; what it sends was approved field by field
+        assert is_unavailable(d) and "P-INTERACT-APPROVAL" in d.policy_ids, (name, d.verdict, d.reasons)
+        res = w["env"].execute(a, d)
+        assert res.status == C.ResultStatus.DENIED
     a, d = step(w, "browser.click", selector="#go")
-    assert d.verdict == ALLOW, (d.verdict, d.reasons)
-    results["click"] = w["env"].execute(a, d)
-    assert results["click"].status == C.ResultStatus.OK
-    deadline = time.time() + 10
-    while time.time() < deadline and not w["got"]:
-        time.sleep(0.2)
-    posted = [parse_qs(b.decode()) for m, b in w["got"] if m == "POST"]
-    assert len(posted) == 1 and posted[0]["password"] == [w["pw"]], posted
-    assert posted[0]["email"] == ["cam-automated@mail.example"]
-    # the password never left the vault into a record, an observation or a log
-    assert files_containing(w["run_dir"], w["pw"]) == ["vault/svc_password.secret.json"]
-    for r in results.values():
-        if isinstance(r, C.ActionResult):
-            assert w["pw"] not in json.dumps(r.to_dict(), default=str)
-
-
-def test_without_the_approval_nothing_is_typed_into_the_service(rig):
-    w = rig
-    a, d = step(w, "browser.navigate", url=w["srv"].url + "/signup")
-    assert w["env"].execute(a, d).status == C.ResultStatus.OK
-    a, d = step(w, "browser.fill", selector="#pw", secret="secret:svc_password")
-    assert d.verdict == NEEDS
-    w["svc"].resolve_approval(d.approval_id, False, "operator", "not this service")
-    d = w["svc"].authorize(a, w["task"], {})
-    assert d.verdict != ALLOW
-    a, d = step(w, "browser.click", selector="#go")
-    w["env"].execute(a, d)
+    if d.verdict == ALLOW:
+        w["env"].execute(a, d)
     time.sleep(1.0)
     posted = [parse_qs(b.decode()) for m, b in w["got"] if m == "POST"]
-    assert all(p.get("password", [""]) == [""] or "password" not in p for p in posted), posted
+    assert all(not p.get("password", [""])[0] for p in posted), posted
+    assert w["svc"].approvals() == []
+    assert files_containing(w["run_dir"], w["pw"]) == ["vault/svc_password.secret.json"]

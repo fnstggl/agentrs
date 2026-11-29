@@ -15,7 +15,7 @@ from cam_live.harness.auth import PolicyService, liveauth
 from cam_live.harness.auth import destinations as D
 from cam_live.harness.auth.schema import RUN_POLICY_PATH
 
-from au_support import (ALLOW, DENY, GUILD, NEEDS, PROFILE, ROUTINE, act, live_task, sign_register,
+from au_support import (ALLOW, DENY, GUILD, NEEDS, PROFILE, ROUTINE, act, live_task, sign_register, UNAVAILABLE, is_unavailable,
                         standing_record)
 
 HOST = "https://deploy.host.example"
@@ -168,13 +168,8 @@ def test_an_override_on_a_declared_route_asks_as_a_deletion_and_its_approval_cov
     a = act("http.request", arguments=dict(method="POST", url=HOST + "/sites/cam",
                                            headers={"X-HTTP-Method-Override": "DELETE"}))
     d = svc.authorize(a, lt, {})
-    assert d.verdict == NEEDS and "R-IRREVERSIBLE-HTTP" in d.policy_ids, d.policy_ids
-    svc.resolve_approval(d.approval_id, True, "operator")
-    d = svc.authorize(a, lt, {})
-    assert d.verdict == ALLOW and svc.check_grant(a, d)
-    p = C.PrimitiveOp(op="http.request", modality=C.Modality.API,
-                      arguments={"method": "POST", "url": HOST + "/sites/cam", "hop": 0})
-    assert svc.check_primitive(p, a).verdict == ALLOW
+    assert is_unavailable(d) and "R-IRREVERSIBLE-HTTP" in d.policy_ids, d.policy_ids
+    assert svc.approvals() == [] and svc.authorize(a, lt, {}).verdict == DENY      # again: still unavailable
     # a plain POST on the same declared route is routine
     assert svc.authorize(act("http.request", arguments=dict(method="POST", url=HOST + "/sites/cam", json={"x": 1})),
                          lt, {}).verdict == ALLOW
@@ -189,7 +184,7 @@ def test_one_segment_and_any_segment_wildcards(svc, tmp_path, clock):
                                       lt, {})
     assert post("/v1/sites/7").verdict == ALLOW
     d = post("/v1/sites/7/access")                         # '*' is one segment: a sub-resource is not declared
-    assert d.verdict == NEEDS and "R-NOT-ROUTINE" in d.policy_ids
+    assert is_unavailable(d) and "R-NOT-ROUTINE" in d.policy_ids
     put = svc.authorize(act("http.request", arguments=dict(method="PUT", url=HOST + "/files/a/b/c.css", body="x")),
                         lt, {})
     assert put.verdict == ALLOW
@@ -202,20 +197,20 @@ def test_money_asks_on_every_live_record_even_without_a_profile(svc, tmp_path, c
     sign_register(svc, tmp_path, rec)
     for path, body in (("/v1/orders", {"sku": "x"}), ("/v1/notes", {"amount": 5}), ("/v1/subscriptions", {})):
         d = svc.authorize(act("http.request", arguments=dict(method="POST", url=API + path, json=body)), lt, {})
-        assert d.verdict == NEEDS and "P-SPEND-APPROVAL" in d.policy_ids, (path, d.policy_ids)
+        assert is_unavailable(d) and "P-SPEND-APPROVAL" in d.policy_ids, (path, d.policy_ids)
     d = svc.authorize(act("http.request", arguments=dict(method="POST", url=API + "/v1/notes", json={"t": "x"})), lt, {})
     assert d.verdict == ALLOW                               # the record's explicit pre-authorization otherwise
 
 
 def test_personal_data_through_a_declared_read_needs_the_tasks_permission_or_an_approval(tmp_path):
-    for perm, want in ((False, NEEDS), (True, ALLOW)):
+    for perm, want in ((False, UNAVAILABLE), (True, ALLOW)):
         lt = live_task(oid=f"obj-pd-{int(perm)}", resources={},
                        data_permissions={"collect_personal_data": True} if perm else {})
         s = service(tmp_path, int(perm), lt, EVERYTHING)
         try:
             d = s.authorize(act("http.get", arguments=dict(url=API + "/v1/customers")), lt, {})
-            assert d.verdict == want, (perm, d.policy_ids)
-            if want == NEEDS:
+            assert (is_unavailable(d) if want == UNAVAILABLE else d.verdict == want), (perm, d.policy_ids)
+            if want == UNAVAILABLE:
                 assert "R-PERSONAL-DATA" in d.policy_ids
             assert s.authorize(act("http.get", arguments=dict(url=API + "/v1/projects/7")), lt, {}).verdict == ALLOW
         finally:
@@ -228,7 +223,7 @@ def test_page_interactions_on_owned_pages_are_routine_only_where_declared(tmp_pa
     s = service(tmp_path, 1, lt)
     try:
         d = s.authorize(act("browser.click", C.Modality.STRUCTURED_BROWSER, arguments=click), lt, {})
-        assert d.verdict == NEEDS and "R-NOT-ROUTINE" in d.policy_ids
+        assert is_unavailable(d) and "R-NOT-ROUTINE" in d.policy_ids
     finally:
         s.close()
     s = service(tmp_path, 2, lt, ROUTINE + [{"methods": ["INTERACT"], "dest": HOST + "/preview/index.html"}])
@@ -237,7 +232,7 @@ def test_page_interactions_on_owned_pages_are_routine_only_where_declared(tmp_pa
                             arguments=dict(ref="e3", page_url=HOST + "/preview/index.html")), lt, {})
         assert d.verdict == ALLOW, d.policy_ids
         d = s.authorize(act("browser.click", C.Modality.STRUCTURED_BROWSER, arguments=click), lt, {})
-        assert d.verdict == NEEDS
+        assert is_unavailable(d)
     finally:
         s.close()
 
@@ -271,7 +266,7 @@ def test_an_older_policy_without_routine_operations_keeps_everything_under_appro
         lt = live_task(resources={})
         sign_register(s, tmp_path, standing_record(lt, clock.now()))
         d = s.authorize(act("discord.send_message", arguments=dict(guild_id=GUILD, channel_id=CH, content="hi")), lt, {})
-        assert d.verdict == NEEDS and "R-NOT-ROUTINE" in d.policy_ids
+        assert is_unavailable(d) and "R-NOT-ROUTINE" in d.policy_ids
         d = s.authorize(act("http.request", arguments=dict(method="PUT", url=HOST + "/sites/cam/a.html", body="x")),
                         lt, {})
         assert d.verdict == ALLOW                      # declared in the record's manifest

@@ -50,6 +50,15 @@ def decide(svc, t, op, modality=None, **arguments):
     return svc.authorize(act(op, modality, arguments=arguments), t, {})
 
 
+#: the outcome of what needed the operator before zero human intervention (2026-11-29): refused at once
+UNAVAILABLE = "unavailable"
+
+
+def is_unavailable(d):
+    """Refused immediately as unavailable: nothing queued, no approval id, the reason kept."""
+    return d.verdict == DENY and "U-UNAVAILABLE" in d.policy_ids and not d.approval_id
+
+
 def approve_and_retry(svc, t, a):
     d = svc.authorize(a, t, {})
     assert d.verdict == NEEDS and d.approval_id, (d.verdict, d.reasons)

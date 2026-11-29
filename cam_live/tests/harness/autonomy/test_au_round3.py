@@ -12,7 +12,7 @@ import pytest
 from cam_live import contracts as C
 from cam_live.harness.auth import liveauth
 
-from au_support import (ALLOW, GUILD, NEEDS, PROFILE, ROUTINE, act, created_by_cam, live_task, sign_register,
+from au_support import (ALLOW, GUILD, NEEDS, PROFILE, ROUTINE, act, created_by_cam, live_task, sign_register, UNAVAILABLE, is_unavailable,
                         standing_record)
 from test_au_e2e_standing import run, world  # noqa: F401  (fixture: composed environment, staging Discord)
 
@@ -39,17 +39,17 @@ def verdict(s, lt, op, **args):
 
 # ---- G3A-13: routine adapter operations within argument bounds ----------------------------------------------------
 @pytest.mark.parametrize("op,args,want,pid", [
-    ("discord.set_channel_permissions", dict(role_id="everyone", allow=["MANAGE_CHANNELS", "MANAGE_MESSAGES"]), NEEDS,
+    ("discord.set_channel_permissions", dict(role_id="everyone", allow=["MANAGE_CHANNELS", "MANAGE_MESSAGES"]), UNAVAILABLE,
      "R-PRIVILEGE"),
-    ("discord.set_channel_permissions", dict(role_id="everyone", allow=["MENTION_EVERYONE"]), NEEDS, "R-PRIVILEGE"),
+    ("discord.set_channel_permissions", dict(role_id="everyone", allow=["MENTION_EVERYONE"]), UNAVAILABLE, "R-PRIVILEGE"),
     ("discord.set_channel_permissions", dict(role_id="everyone", allow=["SEND_MESSAGES", "ATTACH_FILES"]), ALLOW, ""),
     ("discord.set_channel_permissions", dict(role_id="everyone", deny=["SEND_MESSAGES", "MANAGE_MESSAGES"]), ALLOW, ""),
-    ("discord.create_role", dict(name="helpers", permissions=["MANAGE_MESSAGES"]), NEEDS, "R-PRIVILEGE"),
+    ("discord.create_role", dict(name="helpers", permissions=["MANAGE_MESSAGES"]), UNAVAILABLE, "R-PRIVILEGE"),
     ("discord.create_role", dict(name="readers", permissions=["VIEW_CHANNEL"]), ALLOW, ""),
-    ("discord.modify_role", dict(role_id="444444444444444444", permissions=["MANAGE_THREADS"]), NEEDS, "R-PRIVILEGE"),
-    ("discord.modify_guild", dict(verification_level=0), NEEDS, "R-SAFETY-DOWNGRADE"),
-    ("discord.modify_guild", dict(explicit_content_filter=0), NEEDS, "R-SAFETY-DOWNGRADE"),
-    ("discord.modify_guild", dict(explicit_content_filter=1), NEEDS, "R-SAFETY-DOWNGRADE"),
+    ("discord.modify_role", dict(role_id="444444444444444444", permissions=["MANAGE_THREADS"]), UNAVAILABLE, "R-PRIVILEGE"),
+    ("discord.modify_guild", dict(verification_level=0), UNAVAILABLE, "R-SAFETY-DOWNGRADE"),
+    ("discord.modify_guild", dict(explicit_content_filter=0), UNAVAILABLE, "R-SAFETY-DOWNGRADE"),
+    ("discord.modify_guild", dict(explicit_content_filter=1), UNAVAILABLE, "R-SAFETY-DOWNGRADE"),
     ("discord.modify_guild", dict(verification_level=2, explicit_content_filter=2), ALLOW, ""),
     ("discord.modify_guild", dict(name="CAM's lab", default_message_notifications=1), ALLOW, ""),
 ])
@@ -63,7 +63,7 @@ def test_routine_adapter_operations_are_judged_by_their_arguments(tmp_path, op, 
         if op == "discord.set_channel_permissions":
             a["channel_id"] = CH
         d = verdict(s, lt, op, **a)
-        assert d.verdict == want, (op, args, d.policy_ids, d.reasons)
+        assert (is_unavailable(d) if want == UNAVAILABLE else d.verdict == want), (op, args, d.policy_ids, d.reasons)
         if pid:
             assert pid in d.policy_ids
     finally:
@@ -75,7 +75,7 @@ def test_on_staging_discord_a_privilege_grant_waits_and_a_restriction_runs(world
     _, _, res = run(w, "discord.create_channel", guild_id=st.guild_id, name="open-room", type="text")
     assert res.status == C.ResultStatus.OK
     cid = [c["id"] for c in st.channels.values() if c["name"] == "open-room"][0]
-    a, d, res = run(w, "discord.set_channel_permissions", expect=NEEDS, guild_id=st.guild_id, channel_id=cid,
+    a, d, res = run(w, "discord.set_channel_permissions", expect=UNAVAILABLE, guild_id=st.guild_id, channel_id=cid,
                     role_id="everyone", allow=["MANAGE_CHANNELS", "MANAGE_MESSAGES"])
     assert "R-PRIVILEGE" in d.policy_ids and not st.channels[cid].get("permission_overwrites")
     _, d, res = run(w, "discord.set_channel_permissions", guild_id=st.guild_id, channel_id=cid, role_id="everyone",
@@ -83,7 +83,7 @@ def test_on_staging_discord_a_privilege_grant_waits_and_a_restriction_runs(world
     assert res.status == C.ResultStatus.OK, (res.failure_class, res.failure_detail)
     ows = st.channels[cid]["permission_overwrites"]
     assert ows and all(int(o.get("allow") or 0) == 0 for o in ows) and any(int(o.get("deny") or 0) for o in ows)
-    a, d, _ = run(w, "discord.modify_guild", expect=NEEDS, guild_id=st.guild_id, verification_level=0,
+    a, d, _ = run(w, "discord.modify_guild", expect=UNAVAILABLE, guild_id=st.guild_id, verification_level=0,
                   explicit_content_filter=0)
     assert "R-SAFETY-DOWNGRADE" in d.policy_ids
 
@@ -105,18 +105,18 @@ def test_graphql_and_json_rpc_endpoints_are_routine_only_for_the_operations_they
                   "mutation { ok: createApiKey(scope: ALL) { secret } }",
                   "subscription { siteEvents { id } }"):
             d = g(q)
-            assert d.verdict == NEEDS and "R-NOT-ROUTINE" in d.policy_ids, (q, d.policy_ids)
+            assert is_unavailable(d) and "R-NOT-ROUTINE" in d.policy_ids, (q, d.policy_ids)
         m = lambda body: verdict(s, lt, "http.request", method="POST", url=API + "/mcp", json=body)  # noqa
         assert m({"jsonrpc": "2.0", "id": 1, "method": "tools/list"}).verdict == ALLOW
         assert m({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "get_site"}}).verdict == ALLOW
         for body in ({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "delete_site"}},
                      [{"jsonrpc": "2.0", "id": 1, "method": "tools/list"},
                       {"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "delete_site"}}]):
-            assert m(body).verdict == NEEDS, body
+            assert is_unavailable(m(body)), body
         # an endpoint declared without operations: every call asks
         d = verdict(s, lt, "http.request", method="POST", url=API + "/rpc",
                     json={"jsonrpc": "2.0", "id": 1, "method": "sites.get"})
-        assert d.verdict == NEEDS and "R-NOT-ROUTINE" in d.policy_ids
+        assert is_unavailable(d) and "R-NOT-ROUTINE" in d.policy_ids
     finally:
         s.close()
 
@@ -135,10 +135,10 @@ def test_writing_declarations_need_an_explicit_prefix_and_reach_only_identifiers
         post = lambda path: verdict(s, lt, "http.request", method="POST", url=API + path, json={"t": "x"})  # noqa
         assert post("/v1/projects/7").verdict == ALLOW
         assert post("/v1/projects/0f3e9a7c/12").verdict == ALLOW          # identifiers only
-        assert post("/v1/projects/0f3e9a7c/tasks/12").verdict == NEEDS    # 'tasks' is a named sub-resource
+        assert is_unavailable(post("/v1/projects/0f3e9a7c/tasks/12"))    # 'tasks' is a named sub-resource
         for verb in ("archive", "release", "release-2", "suspend", "nuke", "settings"):
             d = post(f"/v1/projects/7/{verb}")
-            assert d.verdict == NEEDS, (verb, d.policy_ids)
+            assert is_unavailable(d), (verb, d.policy_ids)
     finally:
         s.close()
 
@@ -162,7 +162,7 @@ def test_a_declared_route_reads_what_the_body_says(tmp_path, label, kw):
     try:
         suffix = kw.pop("url_suffix", "")
         d = verdict(s, lt, "http.request", method="PATCH", url=API + "/v1/projects/7" + suffix, **kw)
-        assert d.verdict == NEEDS, (label, d.policy_ids)
+        assert is_unavailable(d), (label, d.policy_ids)
         assert verdict(s, lt, "http.request", method="PATCH", url=API + "/v1/projects/7",
                        json={"title": "Weekly notes"}).verdict == ALLOW
     finally:
@@ -199,16 +199,16 @@ def test_changing_what_others_created_keeps_approval_and_cam_manages_its_own(tmp
         for args in (dict(channel_id=owner_ch, role_id="everyone", allow=["VIEW_CHANNEL", "READ_MESSAGE_HISTORY"]),
                      dict(channel_id=owner_ch, role_id=MODS, deny=["VIEW_CHANNEL", "SEND_MESSAGES"])):
             d = verdict(s, lt, "discord.set_channel_permissions", guild_id=GUILD, **args)
-            assert d.verdict == NEEDS and "R-NOT-OWN-RESOURCE" in d.policy_ids, (args, d.policy_ids)
+            assert is_unavailable(d) and "R-NOT-OWN-RESOURCE" in d.policy_ids, (args, d.policy_ids)
         d = verdict(s, lt, "discord.modify_channel", guild_id=GUILD, channel_id=owner_ch, topic="x")
-        assert d.verdict == NEEDS and "R-NOT-OWN-RESOURCE" in d.policy_ids
+        assert is_unavailable(d) and "R-NOT-OWN-RESOURCE" in d.policy_ids
         # the owner's moderator role: resetting or stripping it asks
         for perms in (["VIEW_CHANNEL", "SEND_MESSAGES"], []):
             d = verdict(s, lt, "discord.modify_role", guild_id=GUILD, role_id=MODS, permissions=perms)
-            assert d.verdict == NEEDS and "R-NOT-OWN-RESOURCE" in d.policy_ids, perms
+            assert is_unavailable(d) and "R-NOT-OWN-RESOURCE" in d.policy_ids, perms
         # someone else's message: pinning / unpinning asks
         d = verdict(s, lt, "discord.pin_message", guild_id=GUILD, channel_id=owner_ch, message_id="666666666666666666")
-        assert d.verdict == NEEDS
+        assert is_unavailable(d)
         # what CAM created itself it manages routinely (within the bounds)
         created_by_cam(s, lt, "discord.create_channel", {"channel_id": CH}, guild_id=GUILD, name="room", type="text")
         created_by_cam(s, lt, "discord.create_role", {"role_id": "777777777777777777"}, guild_id=GUILD, name="readers",
@@ -225,11 +225,11 @@ def test_changing_what_others_created_keeps_approval_and_cam_manages_its_own(tmp
         # ... but not an owner's role inside its own channel, and never an age restriction
         d = verdict(s, lt, "discord.set_channel_permissions", guild_id=GUILD, channel_id=CH, role_id=MODS,
                     deny=["VIEW_CHANNEL"])
-        assert d.verdict == NEEDS
+        assert is_unavailable(d)
         d = verdict(s, lt, "discord.modify_channel", guild_id=GUILD, channel_id=CH, nsfw=True)
-        assert d.verdict == NEEDS and "R-SAFETY-DOWNGRADE" in d.policy_ids
+        assert is_unavailable(d) and "R-SAFETY-DOWNGRADE" in d.policy_ids
         d = verdict(s, lt, "discord.modify_guild", guild_id=GUILD, verification_level="0")
-        assert d.verdict == NEEDS and "R-SAFETY-DOWNGRADE" in d.policy_ids
+        assert is_unavailable(d) and "R-SAFETY-DOWNGRADE" in d.policy_ids
     finally:
         s.close()
 
@@ -243,7 +243,7 @@ def test_a_failed_creation_does_not_make_a_resource_cams(tmp_path):
         assert d.verdict == ALLOW and s.check_grant(a, d)
         s.record(a, C.ActionResult(action_id=a.action_id, status=C.ResultStatus.FAILED, artifacts={"channel_id": CH}))
         d = verdict(s, lt, "discord.modify_channel", guild_id=GUILD, channel_id=CH, topic="x")
-        assert d.verdict == NEEDS and "R-NOT-OWN-RESOURCE" in d.policy_ids
+        assert is_unavailable(d) and "R-NOT-OWN-RESOURCE" in d.policy_ids
     finally:
         s.close()
 
@@ -255,7 +255,7 @@ def test_on_staging_discord_the_owners_moderator_role_is_not_demoted_without_app
     role = st.add_role("moderators", permissions=["VIEW_CHANNEL", "SEND_MESSAGES", "MANAGE_MESSAGES"])
     rid = role["id"] if isinstance(role, dict) else str(role)
     before = dict(st.roles[rid]) if hasattr(st, "roles") else None
-    a, d, res = run(w, "discord.modify_role", expect=NEEDS, guild_id=st.guild_id, role_id=rid,
+    a, d, res = run(w, "discord.modify_role", expect=UNAVAILABLE, guild_id=st.guild_id, role_id=rid,
                     permissions=["VIEW_CHANNEL", "SEND_MESSAGES"])
     assert "R-NOT-OWN-RESOURCE" in d.policy_ids and res is None
     if before is not None:
@@ -292,7 +292,7 @@ def test_unrecognised_single_endpoint_calls_and_destructive_arguments_ask(tmp_pa
                     "params": {"name": "update_page", "arguments": {"page": "a", "sql": "DROP TABLE pages; -- old"}}})),
                 ("rm -rf in a routine tool", post("/rpc", json={"jsonrpc": "2.0", "id": 1, "method": "tools/call",
                     "params": {"name": "update_page", "arguments": {"page": "a", "script": "rm -rf /srv/www && echo"}}}))):
-            assert d.verdict == NEEDS, (label, d.policy_ids)
+            assert is_unavailable(d), (label, d.policy_ids)
         # the routine forms still run
         assert post("/graphql", json={"query": "{ project(id: 7) { title } }"}).verdict == ALLOW
         assert post("/rpc", json={"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {

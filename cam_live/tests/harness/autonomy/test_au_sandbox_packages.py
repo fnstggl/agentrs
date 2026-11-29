@@ -17,7 +17,7 @@ from cam_live.harness import sandbox as sbx
 from cam_live.harness.auth import PolicyService
 from cam_live.harness.env import ComputerEnvironment
 
-from au_support import (ALLOW, NEEDS, PROFILE, PackageIndex, build_wheel, live_task, sign_register,
+from au_support import (ALLOW, NEEDS, PROFILE, PackageIndex, build_wheel, live_task, sign_register, UNAVAILABLE, is_unavailable,
                         standing_record)
 
 pytestmark = pytest.mark.privileged
@@ -115,16 +115,14 @@ def test_a_connection_to_a_host_the_run_did_not_declare_is_refused(world):
     assert denied and "declared" in denied[0].note, [(o.arguments, o.note) for o in res.ops]
 
 
-def test_without_the_standing_profile_the_job_waits_for_the_operator_and_nothing_runs(world):
+def test_without_the_standing_profile_the_job_is_unavailable_and_nothing_runs(world):
     w = world
     record(w, standing=False)
     a = shell(INSTALL.format(host=w["idx"].host), [w["idx"].host])
     d = w["svc"].authorize(a, w["task"], {})
-    assert d.verdict == NEEDS and "P-CODE-NETWORK" in d.policy_ids, (d.verdict, d.reasons)
+    assert is_unavailable(d) and "P-CODE-NETWORK" in d.policy_ids, (d.verdict, d.reasons)
     assert w["idx"].requests == []
-    # the operator approves: the same job now runs
-    w["svc"].resolve_approval(d.approval_id, True, "operator")
-    d2 = w["svc"].authorize(a, w["task"], {})
-    assert d2.verdict == ALLOW
-    res = w["env"].execute(a, d2)
-    assert res.status == C.ResultStatus.OK and "VALUE 42" in res.observations[0].data["stdout"]
+    assert w["svc"].approvals() == []           # unavailable at once: no one is asked, nothing waits
+    res = w["env"].execute(a, d)
+    assert res.status == C.ResultStatus.DENIED and w["idx"].requests == []
+

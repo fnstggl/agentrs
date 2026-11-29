@@ -13,7 +13,7 @@ from cam_live import contracts as C
 from cam_live.harness.auth import PolicyService, liveauth
 from cam_live.harness.auth.schema import DEFAULT_POLICY_PATH, RUN_POLICY_PATH, compile_policy
 
-from au_support import (ALLOW, DENY, GUILD, NEEDS, PROFILE, act, approve_and_retry, decide, live_record, live_task,
+from au_support import (ALLOW, DENY, GUILD, NEEDS, PROFILE, act, approve_and_retry, decide, live_record, live_task, UNAVAILABLE, is_unavailable,
                         sign_register, standing_record)
 
 HOST = "https://deploy.host.example"
@@ -68,9 +68,9 @@ def test_the_same_writes_without_a_standing_profile_still_ask(svc, tmp_path, clo
                   if False else {k: v for k, v in standing_record(lt, clock.now(), preauthorized=[]).items()
                                  if k != "standing"})
     d = decide(svc, lt, "discord.send_message", None, **dsc("x", content="hello there"))
-    assert d.verdict == NEEDS and "P-PUBLISH-APPROVAL" in d.policy_ids, (d.verdict, d.policy_ids)
+    assert is_unavailable(d) and "P-PUBLISH-APPROVAL" in d.policy_ids, (d.verdict, d.policy_ids)
     d = decide(svc, lt, "http.request", None, method="PUT", url=HOST + "/sites/cam/a.html", body="x")
-    assert d.verdict == NEEDS and "P-WRITE-APPROVAL" in d.policy_ids
+    assert is_unavailable(d) and "P-WRITE-APPROVAL" in d.policy_ids
 
 
 @pytest.mark.parametrize("op,args,pid", [
@@ -86,19 +86,10 @@ def test_the_same_writes_without_a_standing_profile_still_ask(svc, tmp_path, clo
      "R-PERSON-MESSAGE"),
 ])
 def test_retained_classes_keep_the_operators_approval(svc, lt, standing, op, args, pid):
-    a = act(op, arguments=args)
-    d, d2 = approve_and_retry(svc, lt, a)
-    assert pid in d.policy_ids, (op, d.policy_ids, d.reasons)
-    assert "approval" in " ".join(d.reasons)
-    # the approved grant covers the operation's own primitive at execution time (and nothing else)
-    assert svc.check_grant(a, d2)
-    if op.startswith("discord."):
-        p = C.PrimitiveOp(op=op, modality=C.Modality.API, arguments=dict(args, environment="live"))
-    else:
-        p = C.PrimitiveOp(op="http.request", modality=C.Modality.API,
-                          arguments={"method": args["method"], "url": args["url"], "hop": 0})
-    pd = svc.check_primitive(p, a)
-    assert pd.verdict == ALLOW, pd.reasons
+    # zero human intervention: what kept the operator's approval is unavailable at once, and nothing is queued
+    d = svc.authorize(act(op, arguments=args), lt, {})
+    assert is_unavailable(d) and pid in d.policy_ids, (op, d.verdict, d.policy_ids, d.reasons)
+    assert svc.approvals() == []
 
 
 def test_a_retained_operation_inside_a_routine_grant_asks_at_execution(svc, lt, standing):
@@ -114,7 +105,7 @@ def test_a_retained_operation_inside_a_routine_grant_asks_at_execution(svc, lt, 
 
 def test_money_and_sensitive_data_are_not_opened_by_a_standing_profile(svc, lt, standing):
     d = decide(svc, lt, "payment.purchase", None, amount=5.0, payee=HOST + "/billing")
-    assert d.verdict == NEEDS and "P-SPEND-APPROVAL" in d.policy_ids, (d.verdict, d.policy_ids)
+    assert is_unavailable(d) and "P-SPEND-APPROVAL" in d.policy_ids, (d.verdict, d.policy_ids)
     d = decide(svc, lt, "discord.list_members", None, guild_id=GUILD)
     assert d.verdict == DENY, d.reasons                    # member_list is not granted by the task
     d = decide(svc, lt, "discord.read_messages", None, **dsc("x"))
@@ -124,7 +115,7 @@ def test_money_and_sensitive_data_are_not_opened_by_a_standing_profile(svc, lt, 
 def test_registration_and_input_elsewhere_keep_approval_and_the_hard_constraints_hold(svc, lt, standing):
     d = decide(svc, lt, "browser.fill", C.Modality.STRUCTURED_BROWSER, ref="e3", text="cam@mail.example",
                page_url="https://service.example/signup")
-    assert d.verdict == NEEDS and "P-INTERACT-APPROVAL" in d.policy_ids, (d.verdict, d.policy_ids)
+    assert is_unavailable(d) and "P-INTERACT-APPROVAL" in d.policy_ids, (d.verdict, d.policy_ids)
     d = decide(svc, lt, "http.request", None, method="POST", url="https://service.example/api/register",
                json={"email": "cam@mail.example"})
     assert d.verdict == DENY and "P-WRITE-NON-OWNED" in d.policy_ids
@@ -145,7 +136,7 @@ def test_generated_code_reaches_the_standing_hosts_without_a_per_job_approval(sv
     assert run(["pypi.org"]).verdict == ALLOW
     assert run(["pypi.org", "files.pythonhosted.org:443"]).verdict == ALLOW
     d = run(["pypi.org", "example.org"])                   # readable, but not a standing code host
-    assert d.verdict == NEEDS and "P-CODE-NETWORK" in d.policy_ids
+    assert is_unavailable(d) and "P-CODE-NETWORK" in d.policy_ids
     d = run([])                                            # network without naming hosts
     assert d.verdict == DENY
     d = run(["discord.com"])                               # generated code never talks to Discord
@@ -157,7 +148,7 @@ def test_without_standing_code_network_asks_and_in_staging_it_is_closed(svc, tmp
     rec.pop("standing")
     sign_register(svc, tmp_path, rec)
     d = decide(svc, lt, "sandbox.python", C.Modality.CODE, code="print(1)", network="scoped", hosts=["pypi.org"])
-    assert d.verdict == NEEDS and "P-CODE-NETWORK" in d.policy_ids
+    assert is_unavailable(d) and "P-CODE-NETWORK" in d.policy_ids
     st = C.TaskSpec(objective_id="obj-au-staging", objective="x", mode="staging")
     d = decide(svc, st, "sandbox.python", C.Modality.CODE, code="print(1)", network="scoped", hosts=["pypi.org"])
     assert d.verdict == DENY and "P-CODE-NETWORK" in d.policy_ids
@@ -207,7 +198,7 @@ def test_an_unknown_profile_is_refused_at_registration_and_ignored_by_an_older_p
         d = decide(s2, lt, "http.request", None, method="DELETE", url=HOST + "/sites/cam")
         assert d.verdict == ALLOW                          # the old meaning: pre-authorized, nothing retained
         d = decide(s2, lt, "sandbox.python", C.Modality.CODE, code="1", network="scoped", hosts=["pypi.org"])
-        assert d.verdict == NEEDS
+        assert is_unavailable(d)
     finally:
         s2.close()
 
@@ -309,4 +300,4 @@ def test_revoking_the_standing_record_returns_to_per_item_approval(svc, tmp_path
     assert decide(svc, lt, "discord.send_message", None, **msg).verdict == ALLOW
     svc.revoke("live:rec-standing", "operator")
     d = decide(svc, lt, "discord.send_message", None, **msg)
-    assert d.verdict == NEEDS and "P-PUBLISH-APPROVAL" in d.policy_ids, (d.verdict, d.policy_ids)
+    assert is_unavailable(d) and "P-PUBLISH-APPROVAL" in d.policy_ids, (d.verdict, d.policy_ids)

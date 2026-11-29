@@ -61,11 +61,13 @@ def test_routine_grants_and_retained_approvals_across_real_uids(shared_dir, serv
         out = {k: (v["d"] if isinstance(v, dict) and "d" in v else v) for k, v in out.items()}
         assert out["send"]["verdict"] == "allow", out["send"]
         assert out["deploy"]["verdict"] == "allow", out["deploy"]
-        assert out["delete"]["verdict"] == "needs_approval" and "R-IRREVERSIBLE" in out["delete"]["policy_ids"]
+        assert out["delete"]["verdict"] == "deny" and "U-UNAVAILABLE" in out["delete"]["policy_ids"] \
+            and "R-IRREVERSIBLE" in out["delete"]["policy_ids"]           # unavailable at once, nothing queued
         for k in ("register", "reload", "secret"):
             assert str(out[k]).startswith("refused"), (k, out[k])
         events = [e["event"] for e in root.audit_tail(200)]
-        assert "live_authorization_registered" in events and "approval_requested" in events
+        assert "live_authorization_registered" in events and "unavailable" in events
+        assert "approval_requested" not in events and root.approvals() == []
         reg = [e for e in root.audit_tail(200) if e["event"] == "live_authorization_registered"][-1]
         assert reg["data"]["standing"] == PROFILE
         assert root.verify_audit()["ok"]

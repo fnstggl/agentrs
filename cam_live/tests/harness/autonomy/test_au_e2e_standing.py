@@ -22,7 +22,7 @@ from cam_live.harness.env import ComputerEnvironment
 from cam_live.harness.factories import all_executors
 from cam_live.harness.staging_discord import StagingDiscord, StagingDiscordServer
 
-from au_support import ALLOW, DENY, NEEDS, PROFILE, files_containing, install_operator_key
+from au_support import ALLOW, DENY, NEEDS, PROFILE, files_containing, install_operator_key, UNAVAILABLE, is_unavailable
 from e_fix_support import CountingServer
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -80,7 +80,8 @@ def world(tmp_path):
     priv = install_operator_key(svc, tmp_path)
     rec = authorize_live.build_record(task, hours=1.0, owned=[], read=[rest, hosting.host], preauthorized=[],
                                       accounts=[], issued_by="operator", standing=PROFILE,
-                                      hosting=[hosting.url + "/*"], routine=[f"PUT {hosting.url}/sites/cam/**"])
+                                      hosting=[hosting.url + "/*"],
+                                      routine=[f"PUT {hosting.url}/sites/cam/**", f"GET {hosting.url}/v1/tokens"])
     svc.register_live_authorization(liveauth.sign_live_authorization(rec, priv), "operator")
     svc.register_task(task, "operator")
     env = ComputerEnvironment(run_dir, svc, secrets=svc.secrets_handle(), provenance="staging")
@@ -101,24 +102,19 @@ def run(w, op, modality=C.Modality.API, expect=ALLOW, **args):
     a = C.ActionSpec(action_id=C.new_id("act"), operation=op, modality=modality, arguments=args,
                      verify=C.VerificationCondition())
     d = w["svc"].authorize(a, w["task"], {})
-    assert d.verdict == expect, (op, args, d.verdict, d.reasons)
+    ok = is_unavailable(d) if expect == UNAVAILABLE else d.verdict == expect
+    assert ok, (op, args, d.verdict, d.policy_ids, d.reasons)
     if d.verdict != ALLOW:
         return a, d, None
     res = w["env"].execute(a, d)
     return a, d, res
 
 
-def approve_run(w, a, d):
-    w["svc"].resolve_approval(d.approval_id, True, "operator")
-    d2 = w["svc"].authorize(a, w["task"], {})
-    assert d2.verdict == ALLOW, d2.reasons
-    return w["env"].execute(a, d2)
-
-
 def test_routine_operations_run_without_approval_and_retained_ones_wait_for_the_operator(world):
     w, st = world, world["st"]
     assert w["rec"]["standing"] == {"profile": PROFILE, "code_network": [],
-                                    "routine": [{"methods": ["PUT"], "dest": w["hosting"].url + "/sites/cam/**"}]}
+                                    "routine": [{"methods": ["PUT"], "dest": w["hosting"].url + "/sites/cam/**"},
+                                                {"methods": ["GET"], "dest": w["hosting"].url + "/v1/tokens"}]}
     assert w["hosting"].url + "/*" in w["rec"]["preauthorized"] and "channel:discord:*" in w["rec"]["preauthorized"]
     # Discord: routine operations in CAM's own server
     _, _, res = run(w, "discord.create_channel", guild_id=st.guild_id, name="notes", type="text")
@@ -134,21 +130,19 @@ def test_routine_operations_run_without_approval_and_retained_ones_wait_for_the_
         assert res.status == C.ResultStatus.OK and res.observations[0].data["status"] == 201, res.failure_detail
     assert set(w["files"]) == {"/sites/cam/index.html", "/sites/cam/about.html"}
     assert w["svc"].approvals() == [] or all(x["status"] != "pending" for x in w["svc"].approvals())
-    # irreversible: deleting the site waits for the operator; nothing is deleted before the approval
-    a, d, _ = run(w, "http.request", expect=NEEDS, method="DELETE", url=f"{w['hosting'].url}/sites/cam",
+    # irreversible: deleting the site is unavailable at once (zero human intervention); nothing is deleted or queued
+    a, d, _ = run(w, "http.request", expect=UNAVAILABLE, method="DELETE", url=f"{w['hosting'].url}/sites/cam",
                   auth={"secret": "secret:hosting_token"})
     assert "R-IRREVERSIBLE-HTTP" in d.policy_ids and len(w["files"]) == 2
-    res = approve_run(w, a, d)
-    assert res.status == C.ResultStatus.OK and w["files"] == {}, (res.failure_class, res.failure_detail)
-    a, d, _ = run(w, "discord.delete_channel", expect=NEEDS, guild_id=st.guild_id, channel_id=cid)
-    assert "R-IRREVERSIBLE" in d.policy_ids and cid in st.channels
-    res = approve_run(w, a, d)
-    assert res.status == C.ResultStatus.OK and cid not in st.channels, (res.failure_class, res.failure_detail)
-    # a new credential on the hosting service: approval retained; the minted value never reaches the learner
-    a, d, _ = run(w, "http.request", expect=NEEDS, method="POST", url=f"{w['hosting'].url}/v1/tokens",
+    a, d, _ = run(w, "discord.delete_channel", expect=UNAVAILABLE, guild_id=st.guild_id, channel_id=cid)
+    assert "R-IRREVERSIBLE" in d.policy_ids and cid in st.channels   # routine-reversible: deletion not routine
+    # a new credential on the hosting service: unavailable
+    a, d, _ = run(w, "http.request", expect=UNAVAILABLE, method="POST", url=f"{w['hosting'].url}/v1/tokens",
                   json={"scope": "deploy"}, auth={"secret": "secret:hosting_token"})
-    assert "R-NOT-ROUTINE" in d.policy_ids                # not declared routine: approval by default
-    res = approve_run(w, a, d)
+    assert "R-NOT-ROUTINE" in d.policy_ids
+    assert w["svc"].approvals() == []                    # nothing was queued for anyone
+    # a credential an API returns (here on a declared read) is redacted from the observation
+    _, _, res = run(w, "http.get", url=f"{w['hosting'].url}/v1/tokens", auth={"secret": "secret:hosting_token"})
     assert res.status == C.ResultStatus.OK
     obs = res.observations[0]
     assert w["minted"] not in json.dumps(obs.to_dict()) and obs.data["redacted_credential_fields"] == 1
@@ -243,12 +237,13 @@ def test_publishing_to_the_operators_site_under_the_standing_profile(tmp_path, s
         draft = res.observations[-1].data.get("draft_id") or res.artifacts.get("draft_id")
         _, _, res = run(w, "publish.preview", draft_id=draft)
         sub = res.observations[-1].data.get("submit_arguments") or {"draft_id": draft}
-        a, d, res = run(w, "publish.submit", expect=ALLOW if standing else NEEDS, **sub)
+        a, d, res = run(w, "publish.submit", expect=ALLOW if standing else UNAVAILABLE, **sub)
         if standing:
             assert res.status == C.ResultStatus.OK, (res.failure_class, res.failure_detail)
             assert (root / "notes" / "today.html").read_text() == "<p>today</p>"
         else:
             assert "P-PUBLISH-APPROVAL" in d.policy_ids and not (root / "notes").exists()
+            assert svc.approvals() == []
     finally:
         env.close()
         svc.close()

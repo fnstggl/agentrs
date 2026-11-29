@@ -19,7 +19,7 @@ from cam_live.harness.factories import all_executors
 from cam_live.harness.http_api import ApiModality, HttpApiExecutor
 from cam_live.harness.internal import InternalExecutor
 
-from au_support import (ALLOW, DENY, NEEDS, PROFILE, PackageIndex, build_wheel, decide, live_task, sign_register,
+from au_support import (ALLOW, DENY, NEEDS, PROFILE, PackageIndex, build_wheel, decide, live_task, sign_register, UNAVAILABLE, is_unavailable,
                         standing_record)
 from e_fix_support import CountingServer, html
 
@@ -55,7 +55,7 @@ def test_calling_a_remote_mcp_server_needs_it_approved_as_an_integration(svc, tm
     clock.advance(1.0)
     sign_register(svc, tmp_path, rec)                     # the operator approves the integration, nothing routine yet
     d = decide(svc, t, "http.request", None, **rpc)
-    assert d.verdict == NEEDS and "R-NOT-ROUTINE" in d.policy_ids
+    assert is_unavailable(d) and "R-NOT-ROUTINE" in d.policy_ids
     rec = standing_record(t, clock.now(), record_id="rec-mcp2")
     rec["owned"].append("https://mcp.tools.example/*")
     rec["preauthorized"].append("https://mcp.tools.example/*")
@@ -66,7 +66,7 @@ def test_calling_a_remote_mcp_server_needs_it_approved_as_an_integration(svc, tm
     assert decide(svc, t, "http.request", None, **rpc).verdict == ALLOW
     call = dict(rpc, json={"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "delete_site"}})
     d = decide(svc, t, "http.request", None, **call)           # a tool call the declaration does not list asks
-    assert d.verdict == NEEDS and "R-NOT-ROUTINE" in d.policy_ids
+    assert is_unavailable(d) and "R-NOT-ROUTINE" in d.policy_ids
 
 
 # ---- 2. read documentation (observations of untrusted documents) -------------------------------------------------
@@ -146,14 +146,14 @@ def test_registration_through_an_api_needs_the_service_approved_and_then_each_re
     clock.advance(1.0)
     sign_register(svc, tmp_path, rec)
     d = decide(svc, t, "http.request", None, **reg)
-    assert d.verdict == NEEDS and "R-NOT-ROUTINE" in d.policy_ids
+    assert is_unavailable(d) and "R-NOT-ROUTINE" in d.policy_ids
     # even where the operator declared the API's POSTs routine, a registration keeps its approval
     rec["standing"]["routine"].append({"methods": ["POST"], "dest": "https://api.host2.example/v1/register"})
     rec["record_id"] = "rec-host2b"
     clock.advance(1.0)
     sign_register(svc, tmp_path, rec)
     d = decide(svc, t, "http.request", None, **reg)
-    assert d.verdict == NEEDS and "R-NEW-PERMISSION" in d.policy_ids and "R-NOT-ROUTINE" not in d.policy_ids
+    assert is_unavailable(d) and "R-NEW-PERMISSION" in d.policy_ids and "R-NOT-ROUTINE" not in d.policy_ids
     # never through a human-verification answer
     d = decide(svc, t, "http.request", None, method="POST", url="https://api.host2.example/v1/register",
                json={"email": "cam@mail.example", "cf-turnstile-response": "0.abc"})
