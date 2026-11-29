@@ -116,9 +116,34 @@ distribution against the backbone prior's on the SAME decisions:
 +25-40 % expected decision quality at KL <= 0.1 nats per decision, in every run. Not interactive (the states are
 those the recorded policy visited); the paired online arms below are the test.
 
-### 4.3 Paired demonstration (Cxr / B / Cr / Cx0 / C0 / Dxr, 6 objectives x 15 decisions, `<LA>/runs7`)
+### 4.3 Paired online arms (seed 0 = world 0, 6 objectives x 15 decisions, rate limits; `<LA>/runs7`)
 
-(running)
+All arms: EU's consequence head on, in-run head refresh 4 steps / 1e-3 / retain 0.5 (CAM arms). Cxr: EU's
+Discord-experienced head (ckpt_00000095, weights only); Cwr: EU's workshop-experienced head (ckpt_00000096, trained
+on 6 earlier workshop runs of the same world 0: same hidden mechanics, new trajectories). B: `backbone_prior`.
+
+| arm | units / objective | realised quality | expected quality of the selection (pi) | same, under pi0 | refused | new results | mean KL |
+|---|---|---|---|---|---|---|---|
+| B | 15.8 | 0.132 | 0.170 | 0.150 | 0.10 | 0.58 | 0 |
+| Cwr | 15.3 | 0.144 | 0.143 | 0.103 | 0.13 | 0.57 | 0.076 |
+| Cxr | 13.7 | 0.111 | 0.082 | 0.054 | 0.21 | 0.57 | 0.085 |
+
+Authority trajectory (end of objectives 0..5):
+
+| arm | reliability of p(ok) | AUC p(ok) | W+ (learned > prior) | KL budget |
+|---|---|---|---|---|
+| Cxr | 0.08 0.09 0.92 1.00 1.00 1.00 | 0.64 0.65 0.75 0.78 0.79 0.81 | 1.1 1.7 5.5 9.0 25 56 | 0.10 throughout |
+| Cwr | 0.01 0.01 0.07 0.98 0.76 0.89 | 0.55 0.48 0.63 0.79 0.79 0.79 | 1.0 5.1 7.4 10.7 17.7 21.3 | 0.10 throughout |
+
+* Within every arm the rule improves its own selection over its backbone prior on the same decisions (+0.040 Cwr,
+  +0.029 Cxr), and the anytime-valid off-policy test establishes it (W+ > 20 = 1/alpha) by decision ~70-90.
+* The experienced weights change the backbone's prior itself (decision 0: P(ledger) 0.98 fresh vs 0.83
+  experienced; different proposals; the prompt differs by a few characters at equal length), and the experienced
+  priors are worse on this task (0.054 / 0.103 vs 0.150): fresh and experienced arms are paired only within their
+  group. Against B, realised quality: Cwr +0.011, Cxr -0.022 (one seed: not distinguishable from noise).
+* The KL budget never left 0.1: the declared consequence's relevance needs 3 verified segments and audits every 5
+  executed runs gave 1 in 6 objectives; p(ok)'s relevance is never validated marginally (reads always execute and
+  produce nothing). Fixes: per-run audits, `la.interactions` (conditional relevance) — arms Cwr2 / Cr2.
 
 ## 5. Next
 
