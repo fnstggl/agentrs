@@ -145,6 +145,24 @@ Authority trajectory (end of objectives 0..5):
   executed runs gave 1 in 6 objectives; p(ok)'s relevance is never validated marginally (reads always execute and
   produce nothing). Fixes: per-run audits, `la.interactions` (conditional relevance) — arms Cwr2 / Cr2.
 
+**Cwr2** (Cwr + `la.interactions` + a verifier reading per run): the declared family validated against the verifier
+(20 segments, r = 0.53 +- 0.20), p(ok) x declared (+0.82 +- 0.35) and novelty x declared (+0.80 +- 0.31) validated
+and in Q; authority by objective:
+
+| objective | 0 | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|---|
+| reliability p(ok) | 0.25 | 0.94 | 1.00 | 1.00 | 0.99 | 0.99 |
+| AUC p(ok) | - | 0.79 | 0.86 | 0.85 | 0.83 | 0.78 |
+| W+ | 1.1 | 1.1 | 2.1 | 4.0 | 11.7 | 15.7 |
+| KL budget | 0.11 | 0.14 | 0.22 | 0.41 | 1.00 | 1.00 |
+| mean KL used | 0.05 | 0.10 | 0.13 | 0.22 | 0.41 | 0.42 |
+| expected quality: pi - pi0 | +0.014 | +0.016 | +0.041 | +0.095 | +0.071 | +0.049 |
+| realised quality (B) | 0.17 (0.12) | 0.08 (0.24) | 0.05 (0.22) | 0.23 (0.14) | 0.22 (0.00) | 0.00 (0.08) |
+
+Authority now grows with evidence from intermediate consequences, as designed; realised competence against B is
+within the noise of one seed (15 draws per objective). Fresh-weight arms (Cr2, Cr, C0) give the like-for-like
+contrast with B.
+
 ## 5. Next
 
 * Experienced consequence head (EU's checkpoint, weights only, LL's `init_from`): C-experienced vs C-fresh vs
