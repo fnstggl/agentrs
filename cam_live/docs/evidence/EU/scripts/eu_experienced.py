@@ -129,6 +129,8 @@ def main():
     ap.add_argument("--wd", type=float, default=0.1)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--cache", default="/workspace/camlive/runs/cam_live/eu/emb_cache.pt")
+    ap.add_argument("--name", default="ckpt_00000094")
+    ap.add_argument("--calibrate", action="store_true", help="temperatures fitted on the inner held-out split")
     a = ap.parse_args()
     from cam_live.config import CamLiveConfig
     from cam_live.credit.checkpoint import export_weights, load_checkpoint, load_weights, save_checkpoint_at
@@ -164,17 +166,44 @@ def main():
     e_star = 1 + min(range(len(curve)), key=lambda i: curve[i])
     report.update({"inner_curve_ok_nll": curve, "epochs": e_star, "t_inner": time.time() - t0})
     print(json.dumps({"inner": [round(x, 4) for x in curve], "epochs": e_star}), flush=True)
+    temp = None
+    if a.calibrate:          # the temperatures of a head trained for e_star epochs, fitted where it was held out
+        from cam_live.predict.consequence import consequence_forward, fit_temperature
+        train_head(model, heads, stores, recs, inner_train, e_star, a.lr, a.wd, a.seed, ccfg)
+        head = model.head(HEAD_CONSEQUENCE)
+        head.eval()
+        cl, nl, yc, yn = [], [], [], []
+        lp = __import__("cam_live.predict.consequence", fromlist=["ConsequenceLoss"]).ConsequenceLoss(heads, ccfg)
+        with torch.no_grad():
+            for n in INNER:
+                for i in range(0, len(recs[n]), 16):
+                    ch = recs[n][i:i + 16]
+                    o = consequence_forward(model, head, stores[n], ch)
+                    c_, mc, n_, mn = lp.targets(stores[n], ch)
+                    cl.append(o.cls[:, :, 0].cpu()); nl.append(o.novel[:, :, 0].cpu())
+                    yc.append(c_); yn.append(n_)
+        temp = fit_temperature(torch.cat(cl, 1), torch.cat(yc), torch.cat(nl, 1), torch.cat(yn))
+        report["temperature"] = temp
+        print(json.dumps({"temperature": temp}), flush=True)
+
+    def set_temp():
+        if temp is not None:
+            model.head(HEAD_CONSEQUENCE).temp.copy_(torch.tensor(temp, device=model.device))
     train_head(model, heads, stores, recs, train, e_star, a.lr, a.wd, a.seed, ccfg)
+    set_temp()
     held = measure(model, stores, recs, HELD)
     report["held_out"] = held
     for f, v in held.items():
         if isinstance(v, dict):
             print(f, {k: (round(x, 3) if isinstance(x, float) else x) for k, x in v.items()}, flush=True)
     train_head(model, heads, stores, recs, ALL, e_star, a.lr, a.wd, a.seed, ccfg)   # shipped: every store
+    set_temp()
     names = {id(p): n for n, p in model.named_parameters()}
     new = {n: p.detach().cpu().contiguous().clone() for n, p in model.named_parameters()
            if n.startswith("heads." + HEAD_CONSEQUENCE + ".")}
     state.weights.setdefault("heads", {}).update(new)
+    state.weights.setdefault("buffers", {})["heads." + HEAD_CONSEQUENCE + ".temp"] = \
+        model.head(HEAD_CONSEQUENCE).temp.detach().cpu().clone()
     state.optimizers = {}
     sig = dict(state.arch_signature)
     hs = dict(sig.get("heads") or {})
@@ -185,17 +214,17 @@ def main():
     state.extra = dict(state.extra or {})
     state.extra["eu_experienced"] = {"consequence_config": ccfg.__dict__, "trained_on": ALL, "epochs": e_star,
                                      "held_out_report": "held_out_report.json", "frozen": "experiential network"}
-    path = os.path.join(a.out_root, "ckpt_00000094")
+    path = os.path.join(a.out_root, a.name)
     if os.path.exists(path):
         shutil.rmtree(path)
     info = save_checkpoint_at(path, state, parent=state.extra.get("checkpoint_id", "ckpt_00000093"),
                               notes="EU: attempt 4 + consequence head trained by replay on 20 stores")
     report["checkpoint"] = path
-    ex = os.path.join(a.out_root, "weights_only_00000094")
+    ex = os.path.join(a.out_root, "weights_only_" + a.name.split("_")[-1])
     if os.path.exists(ex):
         shutil.rmtree(ex)
     report["weights_only"] = export_weights(path, ex)
-    json.dump(report, open(os.path.join(a.out_root, "held_out_report.json"), "w"), indent=1, default=str)
+    json.dump(report, open(os.path.join(a.out_root, f"held_out_report_{a.name}.json"), "w"), indent=1, default=str)
     print("saved", path, ex, flush=True)
 
 

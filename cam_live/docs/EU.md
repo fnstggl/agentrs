@@ -167,3 +167,25 @@ overfits (worse than action-free), so actions now enter through a rank-8 bottlen
 "belief"`, 68e9c5f); the anti-collapse term beats copy-last by 23 % / 15 % at k = 4 / 16. Not yet usable by LA: it
 must beat copy-last at every horizon on more than one held-out run (next: `hzb` arms with the belief inputs and VICReg
 on b, the other two rotations, an EMA latent target, the randomised-action check).
+
+## Experienced checkpoint for LA / LL (`scripts/eu_experienced.py`)
+
+`runs/cam_live/eu/experienced/ckpt_00000094` (v1) and `ckpt_00000095` (v2, temperatures fitted on the inner held-out
+split): live attempt 4's `ckpt_00000093` unchanged (core frozen at attempt 4's weights) + the consequence head trained
+through `ConsequenceLoss` on 20 stores (live attempts 2-4, 17 staging stores), epochs by inner validation (10).
+Held out (`held_out_report*.json`, trained without these 5 stores): pooled n = 220 p(ok) AUC 0.814 (op_last 0.79),
+refusal 0.83, result.new 0.875 (repeat rule 0.84); attempt 4 0.79 / 0.83 / 0.85; staging mech 0.80 (op_last 0.65),
+record-item 0.82 (0.61), planning 0.87 (0.87). v1 is overconfident on unseen operations (attempt 4 Brier 0.28 vs base
+rate 0.22). Load: section `consequence: {enabled: true}`, `agent.init_from(<ckpt>, "weights")` /
+`--init-from <ckpt> --init-mode weights`.
+
+## §6 of the amendment of 2026-11-29c: learning within a run
+
+The agent's learner gave the head ~0.2 steps per decision (a frequent update per 4 independent matured outcomes, the
+first 8 steps at warm-up lr): LA measured no skill after 45 decisions (AUC 0.44-0.55). Replay study
+(`scripts/eu_online.py`, attempt 4 in decision order, fresh head, encoder frozen at attempt 4's weights, each record
+scored before training on it; `evidence/EU/online.json`): 1 step / decision at lr 2e-4 → prequential p(ok) AUC 0.62
+(second half 0.79); 4 steps at 1e-3 → 0.71 (0.81); 8 steps at 2e-4 → 0.71 (0.87). Implemented:
+`ConsequenceRefresher` (section consequence `refresh_steps`, off): after every executed decision, head-only steps on the
+newest record + recent records of the objective + a retention share of other objectives, with a revert guard on the
+learner's validation split (`agent.py:_consequence_refresh`).
