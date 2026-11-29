@@ -88,12 +88,19 @@ def swapped(model: Any, exp: Any):
 
 class Lifetime:
     def __init__(self, cfg: Any, lc: LC.LCConfig, cache: str, prior: Dict[str, Dict[str, Any]], seed: int,
-                 learn: bool, count: bool = False):
+                 learn: bool, count: bool = False, device: str = "cpu"):
         from eu_common import build
         torch.manual_seed(seed)
         self.cfg, self.lc, self.learn, self.count = cfg, lc, learn, count
+        self.dev = torch.device(device)
+        # the seeded initialisation is made on the CPU (identical across devices), then moved
         self.model = build(cfg, cache, "cpu")
         self.heads = LC.attach_lc_heads(self.model, lc, seed)
+        if self.dev.type != "cpu":
+            self.model.backbone._dev = self.dev
+            self.model.exp.to(self.dev)
+            for h in self.heads.values():
+                h.to(self.dev)
         self.model.train(False)
         self.actions = lc_env.all_actions()
         self.specs = [lc_items.action_spec(op, a) for op, a in self.actions]
@@ -163,6 +170,36 @@ class Lifetime:
         torch.save(d, tmp)
         os.replace(tmp, path)
 
+    def save_full(self, path: str, act_rng: random.Random, next_obj: int, summary: List[Dict[str, Any]],
+                  wall: float) -> None:
+        """Everything a resumed lifetime needs (weights, target, optimizer, replay, gate, counters, random states)."""
+        d = {"weights": self.weights(), "target": {k: m.state_dict() for k, m in self.target.target.items()},
+             "opt": self.opt.state_dict(), "gate": self.gate.state_dict(), "G_hist": self.G_hist,
+             "count_sum": self.count_sum, "count_n": self.count_n, "replay": self.replay, "n_steps": self.n_steps,
+             "rng": self.rng.getstate(), "act_rng": act_rng.getstate(), "torch_rng": torch.get_rng_state(),
+             "next_obj": next_obj, "summary": summary, "wall": wall}
+        tmp = path + ".tmp"
+        torch.save(d, tmp)
+        os.replace(tmp, path)
+
+    def load_full(self, path: str, act_rng: random.Random) -> Tuple[int, List[Dict[str, Any]], float]:
+        d = torch.load(path, map_location="cpu", weights_only=False)
+        own = self.model._trainable_named()
+        with torch.no_grad():
+            for k, v in d["weights"].items():
+                if k in own:
+                    own[k].copy_(v)
+        for k, sd in d["target"].items():
+            self.target.target[k].load_state_dict(sd)
+        self.opt.load_state_dict(d["opt"])
+        self.gate.load_state_dict(d["gate"])
+        self.G_hist, self.count_sum, self.count_n = d["G_hist"], d["count_sum"], d["count_n"]
+        self.replay, self.n_steps = d["replay"], d["n_steps"]
+        self.rng.setstate(d["rng"])
+        act_rng.setstate(d["act_rng"])
+        torch.set_rng_state(d["torch_rng"])
+        return int(d["next_obj"]), d["summary"], float(d["wall"])
+
     # ------------------------------------------------------------------------------------------------ encoding
     def _beliefs(self, windows: Sequence[Sequence[Any]]) -> torch.Tensor:
         tok = self.model.tokenize(windows)
@@ -203,14 +240,17 @@ class Lifetime:
         e_a, _ = m.encode_actions([self.specs])                                    # [1, N, D]
         e_g = m.encode_goals([LC.goal_text(ep.objective_outcome)])                 # [1, D]
         z = self._z(b, h, pad, e_a, e_g, self.heads.get("lc_attend"))             # [1, N, D]
-        qm = self._q(z, self.heads["lc_value"])[0]                                 # [N, M]
+        qm = self._q(z, self.heads["lc_value"])[0].cpu()                           # [N, M]
         q, q_sd = qm.mean(-1), qm.std(-1)
         if self.count:
             q = torch.tensor([self.count_sum[i] / (self.count_n[i] + 1.0) for i in range(len(self.actions))])
             q_sd = torch.zeros_like(q)
-        oc = torch.softmax(self.heads["lc_outcome"](z[0]), -1)                     # [N, C]
-        tr = self.heads["lc_transition"](z[0], torch.full((z.shape[1],), self.lc.decision_s), b.expand(z.shape[1], -1))
-        sens = LC.action_sensitivity(tr.mean - b)
+        oc = torch.softmax(self.heads["lc_outcome"](z[0]), -1).cpu()               # [N, C]
+        tr = self.heads["lc_transition"](z[0], torch.full((z.shape[1],), self.lc.decision_s, device=self.dev),
+                                         b.expand(z.shape[1], -1))
+        sens = LC.action_sensitivity((tr.mean - b).cpu())
+        tr_var = tr.epistemic_var.mean(-1).cpu()
+        b = b.cpu()
         pri = torch.tensor([float(self.prior[feature][s.action_id]["prior"]) for s in self.specs])
         logp0 = torch.log_softmax(pri / self.lc.prior_temp, -1)
         beta = self.authority()
@@ -219,13 +259,13 @@ class Lifetime:
         if experiment:
             member = rng.randrange(qm.shape[-1])
             qs = q if self.count else qm[:, member]
-            info = LC.standardise(tr.epistemic_var.mean(-1))
+            info = LC.standardise(tr_var)
             p = LC.experiment_probs(logp0, qs, self.lc.explore_beta, self.sigma(), info, self.lc.explore_info,
                                     self.lc.explore_mix)
             p = (1.0 - self.lc.explore_eps) * p + self.lc.explore_eps / p.shape[-1]
         a = int(torch.multinomial(p, 1, generator=torch.Generator().manual_seed(rng.randrange(2 ** 31))))
         v_hat = float((pi * q).sum())
-        return {"a": a, "experiment": experiment, "info_var": tr.epistemic_var.mean(-1).tolist(), "q": q.tolist(), "q_sd": q_sd.tolist(), "p": p.tolist(), "p0": logp0.exp().tolist(),
+        return {"a": a, "experiment": experiment, "info_var": tr_var.tolist(), "q": q.tolist(), "q_sd": q_sd.tolist(), "p": p.tolist(), "p0": logp0.exp().tolist(),
                 "beta": beta, "sigma": self.sigma(), "gate": self.gate.level(), "gate_corr": self.gate.corr(),
                 "gate_n": len(self.gate.pairs), "v_hat": v_hat, "q_a": float(q[a]), "adv_pred": float(q[a]) - v_hat,
                 "p_class": oc[a].tolist(), "sens": sens, "b_norm": float(b.norm()), "b": b[0].tolist()}
@@ -296,12 +336,12 @@ class Lifetime:
         b, h, pad = self._encode(wins)                                             # [B, D]
         e_a, _ = m.encode_actions([self.specs])
         e_g = m.encode_goals(goals)
-        ea = e_a[0, torch.tensor(a_idx)].unsqueeze(1)                              # [B, 1, D]
+        ea = e_a[0, torch.tensor(a_idx, device=self.dev)].unsqueeze(1)                              # [B, 1, D]
         z = self._z(b, h, pad, ea, e_g, self.heads.get("lc_attend"))[:, 0]        # [B, D]
         q_logit = self.heads["lc_value"](z)                                        # [B, M]
         with torch.no_grad():
             tgt_exp = self.target.target["exp"]
-            y = torch.tensor(part, dtype=torch.float32)
+            y = torch.tensor(part, dtype=torch.float32, device=self.dev)
             bi_rows = [i for i, x in enumerate(boot_idx) if x is not None]
             if bi_rows:
                 with swapped(m, tgt_exp):
@@ -318,11 +358,11 @@ class Lifetime:
                 bt = self._beliefs(tr_w)                                           # [B, D] target beliefs t+k
         y = y.clamp(0.0, 1.0)
         l_val = F.binary_cross_entropy_with_logits(q_logit, y.unsqueeze(-1).expand_as(q_logit))
-        l_out = F.cross_entropy(self.heads["lc_outcome"](z), torch.tensor(cls))
+        l_out = F.cross_entropy(self.heads["lc_outcome"](z), torch.tensor(cls, device=self.dev))
         losses = {"value": float(l_val.detach()), "outcome": float(l_out.detach())}
         loss = lc.w_value * l_val + lc.w_outcome * l_out
         if lc.w_transition > 0:
-            dt = torch.tensor([float(k) * lc.decision_s for k in kk])
+            dt = torch.tensor([float(k) * lc.decision_s for k in kk], device=self.dev)
             tr = self.heads["lc_transition"](z, dt, b)
             pm = F.normalize(tr.member_mean, dim=-1)
             l_tr = (1.0 - (pm * F.normalize(bt, dim=-1).unsqueeze(0)).sum(-1)).mean()
@@ -352,6 +392,7 @@ def run_lifetime(a: argparse.Namespace) -> Dict[str, Any]:
     torch.set_num_threads(int(os.environ.get("LC_THREADS", "8")))
     cfg = CamLiveConfig.load(os.path.abspath(a.config))
     cfg.device = "cpu"
+    dev = a.device if (a.device != "cuda" or torch.cuda.is_available()) else "cpu"
     over = dict(ARMS[a.arm])
     for kv in (a.set or []):
         k, v = kv.split("=", 1)
@@ -360,7 +401,7 @@ def run_lifetime(a: argparse.Namespace) -> Dict[str, Any]:
     count = bool(over.pop("_count", False))
     lc = replace(LC.LCConfig.from_cfg(cfg), **over)
     prior = json.load(open(os.path.join(a.emb, "prior.json")))["prior"]
-    L = Lifetime(cfg, lc, os.path.join(a.emb, "emb_cache.pt"), prior, a.seed, learn, count)
+    L = Lifetime(cfg, lc, os.path.join(a.emb, "emb_cache.pt"), prior, a.seed, learn, count, dev)
     init_note = None
     if a.init:
         st = torch.load(a.init, map_location="cpu", weights_only=False)["weights"]
@@ -368,11 +409,28 @@ def run_lifetime(a: argparse.Namespace) -> Dict[str, Any]:
     world = lc_env.World.make(a.world)
     feats = objectives(a.objectives, a.world)
     os.makedirs(a.out, exist_ok=True)
-    log = open(os.path.join(a.out, "decisions.jsonl"), "w")
     rng = random.Random(f"lc-act:{a.world}:{a.seed}:{a.act_seed}")
     summary: List[Dict[str, Any]] = []
     t_start = time.time()
+    k0 = 0
+    state_path = os.path.join(a.out, "state.pt")
+    log_path = os.path.join(a.out, "decisions.jsonl")
+    if os.path.exists(state_path):                     # resume at the objective boundary where it was stopped
+        k0, summary, wall0 = L.load_full(state_path, rng)
+        t_start -= wall0
+        keep = [x for x in open(log_path) if x.strip() and json.loads(x)["obj"] < k0] if os.path.exists(log_path) else []
+        open(log_path, "w").writelines(keep)
+        print(f"[{a.arm} w{a.world}] resumed at objective {k0}", flush=True)
+    log = open(log_path, "a" if k0 > 0 else "w")
+    stop_file = os.environ.get("LC_STOP_FILE", "")
     for k, f in enumerate(feats):
+        if k < k0:
+            continue
+        if stop_file and os.path.exists(stop_file):      # the GPU hold ends: stop at this objective boundary
+            L.save_full(state_path, rng, k, summary, time.time() - t_start)
+            log.close()
+            print(f"[{a.arm} w{a.world}] stopped at objective {k} (state saved)", flush=True)
+            sys.exit(75)
         env = lc_env.Episode(world, f, a.budget, informative=bool(a.informative))
         ep = Episode(env.objective_outcome, f"o{k}", t0=1e6 * (k + 1))
         recs: List[Dict[str, Any]] = []
@@ -423,6 +481,8 @@ def run_lifetime(a: argparse.Namespace) -> Dict[str, Any]:
             L.save(os.path.join(a.out, "ckpt_latest.pt"))
         print(f"[{a.arm} w{a.world}] obj {k} {f}: achieved={ep.j_obj is not None} T={ep.T} gate={L.gate.level():.2f} "
               f"corr={L.gate.corr()} steps={L.n_steps} wall={time.time() - t_start:.0f}s", flush=True)
+    if os.path.exists(state_path):
+        os.remove(state_path)
     if a.save_final or L.learn:
         L.save(os.path.join(a.out, "weights_final.pt"))
         if os.path.exists(os.path.join(a.out, "ckpt_latest.pt")):
@@ -430,7 +490,7 @@ def run_lifetime(a: argparse.Namespace) -> Dict[str, Any]:
     out = {"arm": a.arm, "world": a.world, "seed": a.seed, "objectives": feats, "summary": summary,
            "lc": lc.__dict__, "learn": learn, "count": count, "init": a.init, "init_groups": a.init_groups,
            "init_loaded": init_note, "wall_s": time.time() - t_start, "code": os.path.abspath(__file__),
-           "emb": os.path.abspath(a.emb), "budget": a.budget, "informative": bool(a.informative)}
+           "emb": os.path.abspath(a.emb), "budget": a.budget, "informative": bool(a.informative), "device": dev}
     json.dump(out, open(os.path.join(a.out, "summary.json"), "w"), indent=1, default=str)
     return out
 
@@ -484,6 +544,7 @@ def main() -> int:
     r.add_argument("--set", action="append")
     r.add_argument("--save-final", action="store_true")
     r.add_argument("--keep-b", action="store_true")
+    r.add_argument("--device", default=os.environ.get("LC_DEVICE", "cpu"))
     a = ap.parse_args()
     if a.cmd == "run":
         run_lifetime(a)
