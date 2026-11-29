@@ -229,3 +229,31 @@ print("ok")
     out = subprocess.run([sys.executable, "-c", code, os.path.join(PROJECT, "src")], capture_output=True, text=True,
                          timeout=120)
     assert out.stdout.strip() == "ok", out.stderr[-2000:]
+
+
+def test_a_lease_held_past_the_bound_across_re_attached_runtimes_is_released(tmp_path):
+    """LA (2026-11-29): a runner that attaches a new runtime per objective to the lease it still holds, with the
+    offload settings. The hold clock belongs to the lease, not to a runtime: the bound fires in whichever runtime
+    the hold crosses it, and no hold outlasts it by more than one cycle."""
+    lock = str(tmp_path / "gpu.lock")
+    open(lock, "a").close()
+    lease = GpuLease(lock, hold_s=1.0, yield_s=0.05, poll_s=0.05, release_sleep_s=1e9)   # never released on a sleep
+    lease.acquire()
+    released_in = []
+    for obj in range(4):
+        lab = make_lab(str(tmp_path / f"obj{obj}"), lab_cfg=LabConfig(seed=3, target=100000),
+                       rt_cfg=RuntimeConfig(fsync=False))
+        lease.acquire()                                                  # held: a no-op, as in the runner
+        attach(lab.rt, lease, **offload_settings({}))
+        assert lease.offload is not None
+        lab.rt.start()
+        t0 = time.time()
+        while time.time() - t0 < 0.6 and lab.rt.status == "running":
+            lab.rt.step()
+        if any(e["what"] == "released" and "bounded hold" in e["why"] for e in _events(lab.rt.run_dir)):
+            released_in.append(obj)
+        lab.rt.close()
+    lease.release()
+    assert released_in and released_in[0] in (1, 2)                     # crossed in the 2nd runtime (0.6 + 0.6 s)
+    assert lease.stats["yields"] >= 1
+    assert lease.stats["longest_hold_s"] <= 1.0 + 0.5                    # bound + at most one short LabWorld cycle
