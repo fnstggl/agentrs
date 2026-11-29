@@ -18,7 +18,8 @@ Owner: workstream LC. Code: `src/cam_live/predict/lc.py` (section `lc`, off by d
   [0.027, 0.111] (p 0.031) over the identical network without updates, +0.123 [0.052, 0.192] in objectives 4-7,
   +0.035 [0.003, 0.072] over counting; 5 vs 1 vs 2 of 64 objectives; growing with experience. **Caveat: carried by
   the experiments** (+0.160 there, +0.010 n.s. outside them); authority stayed small (beta 0.09) and the goal value
-  itself did not learn to rank in v2 (0.49; the prioritised replay is the suspect, ablation LnoP).
+  itself did not learn to rank in v2 (0.49; not mainly the prioritised replay: 0.545 without it; the one-step value
+  ranks 0.63).
 * **v3** (v2 + hindsight-evidence authority): no more authority than v2 (partial correlation of the value's
   predicted advantage with realised hindsight-goal returns ~0.0-0.08 over ~1000 rows per lifetime): the value does
   not rank the intermediate verifiable goals either - an informative negative.
@@ -305,14 +306,14 @@ so the knowledge is distributed over the core and the heads that read it. In a w
 the same weights do not help and slightly hurt the choices (ranking -0.078, chosen progress outside experiments
 -0.028): what was learned is mechanism knowledge, not a general strategy - as XA predicted from the workshop (0.40).
 
-### v2 ablations: which part of the mechanism carries the gain (`cmp/report_ablations.md`, 8 worlds; LnoP 6+)
+### v2 ablations: which part of the mechanism carries the gain (`cmp/report_ablations.md`, 8 worlds each)
 
 | arm (v2 otherwise) | return | - L | - NL | goal value's ranking | outcome log-loss |
 |---|---:|---|---|---:|---:|
 | L (n-step TD, core + heads trained) | 0.125 | | +0.070 [0.027, 0.111] | 0.495 | 1.12 |
 | L1: one-step value (no bootstrap; LA's Q) | 0.124 | +0.000 [-0.024, 0.022] | +0.070 [0.024, 0.112] | **0.634** (L - L1: -0.139 [-0.228, -0.057], p 0.016) | 1.26 |
 | Lh: heads only (experiential network frozen at its seeded initialisation) | 0.114 | +0.010 [-0.014, 0.038] | +0.059 [0.008, 0.116] | 0.584 | 0.99 |
-| LnoP: no prioritised replay | 0.158 | -0.018 [-0.045, 0.009] | +0.095 [0.054, 0.144], p 0.031 | 0.561 | 1.11 |
+| LnoP: no prioritised replay | 0.131 | -0.007 [-0.033, 0.019] | +0.077 [0.031, 0.126], p 0.023 | 0.545 (L - LnoP: -0.049 [-0.107, 0.005]) | 1.08 |
 | NL: no updates | 0.055 | | | 0.536 | 2.08 |
 
 Reading, honestly: **neither the long-horizon value nor in-lifetime core training is needed for the v2 gain.** The
@@ -322,5 +323,5 @@ gain (core training adds +0.010 [0.002, 0.023] in chosen-action progress). What 
 consequence prediction (which actions yield a verified outcome) acting through the experiments. Delayed credit (a)
 is not what limits ServiceLab within 8 objectives; the anti-collapse / transition term (c) did not keep the history
 in b (probe 0.85 -> 0.52 / 0.67); hindsight (b) supplies the goal value's targets, but the value's goal conditioning
-stays weak (v3). The transfer swap still shows knowledge in the trained network: Ec (trained network, fresh heads)
+stays weak (v3); prioritised replay is not the main reason for that (LnoP ranks 0.545). The transfer swap still shows knowledge in the trained network: Ec (trained network, fresh heads)
 +0.057 [0.010, 0.115] over fresh (4 worlds).
