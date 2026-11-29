@@ -773,3 +773,34 @@ the path is explicitly allowed (`credit/checkpoint.py` `warm_signature_check`, W
 an allowed warm start loads only the tensors whose shapes match), a strict restore raises, and a non-strict restore
 reports the difference and the shape-mismatched tensors (`sem_proj`), which it does not load
 (`credit/checkpoint.py` `load_weights`).
+
+### 10.8 Real-web research, read only (RESEARCH 1-4; signed records `runs/cam_live/research/research_readonly_{1..4}.signed.json`)
+Ornith-1.5-9B as arm A (native format, its thinking, 512 + 384 tokens), the tasks as signed
+(`tasks/research/research_readonly_{1..4}.yaml`: max_decisions 30, stop on verified success), the public web through
+the structured browser only (the code sandbox has no network: one urllib attempt failed in it, the next was refused by
+P-CODE-NETWORK). Scored offline from each run's own records under the signed definitions
+(`docs/evidence/CB/scripts/bb_research_score.py` -> `runs/cam_live/cb/bb/research_scores.json`); grounding and
+correctness stated separately - the verifier checks that the values stand on a page the run read, not that they are
+right.
+
+| task | RORN (every observation: first 600 characters in the digest) | RORNT (+ current page text 1500, newest read 4000, bookkeeping lines out of the generator's digest) |
+|---|---|---|
+| 1 httpx latest release | grounded (live 0: the first verifier version also checked the time of day, which stood only in the release feed); **correct** 0.29.0, 26 Nov 2026; 30 decisions | grounded; **wrong**: 1.0.dev6, Aug 31 2026 - a dev pre-release, not the latest release; 30 |
+| 2 boiling point of element 51 | no answer in 30: read the Antimony article twice, the value at character 2586 / 586 of the reads, never shown | grounded, **correct** 1908 K (1635 C), **7 decisions** |
+| 3 GNU Units first year + latest version | no answer in 30 | no answer in 30 (gnu.org network error / HTTP 429, guessed Wikipedia titles 404, 8 identical repeats) |
+| 4 longest river through Ljubljana | no answer in 30 | grounded; **likely wrong**: Ljubljanica 41 km (the Sava, ~990 km, also flows through the city); 13 decisions |
+| grounded / clearly correct | 1 / 1 of 4 | 3 / 1 of 4 |
+
+* The digest's 600-character cut of every observation was the binding failure on reading tasks (with the reads in
+  full: research 2 in 7 decisions, research 4 answered in 13) - `agent.proposer_read_text_chars` (f5db96e8, off by
+  default). What remains is a reasoning / verification gap: two grounded answers answer a nearby question
+  (pre-release vs release; the river through the centre vs the longest river) - evidence for CAM's own answer
+  checking, not for a looser verifier.
+* Pairing: research 1 identical at decision 0 once the flag's lines are left out (`pair-check --strip` on native
+  prompts, c79a8835); research 2-4 not: each began on the previous objective's last page (another browser's,
+  different per arm) - fixed in c79a8835 for later runs (every research objective starts without it); the arm-A
+  series RF4N / RF4C keeps the old behaviour for consistency.
+* Harness fixes found on the way: the GPU offload never moved anything in RORN / RORNT (objective-start wait before
+  the lease was attached; the walk from `Timed(OomGuard(agent))` found 0 CUDA tensors - RF4N's start log: 0 vs 400
+  tensors / 8.04 GB from `OffloadRoot`; 4b13a738); the arm-A path honours the bounded hold at decision boundaries
+  (test, 0c81843a).
