@@ -763,4 +763,13 @@ core's after the same number of steps; otherwise start the core fresh. Experienc
 head, readout, horizon) take d_model and carry no d_sem dimension; the experienced checkpoints (ckpt_00000094-96)
 carry Qwen3-4B's sem_proj (7680 -> 384 -> 768), so on Ornith the projection changes shape and the readout's
 content-channel similarity is retrained on Ornith embeddings; CAM's stores are re-embedded with Ornith as part of
-the migration.
+the migration. Checked in the code: the experience stores hold text only - every batch is embedded from its item texts by the
+current backbone (`nn/model.py`, `CamLiveModel` item embeddings), and IMP's content target caches its frozen-base
+embeddings in memory, keyed by text (`predict/content.py`), not in a checkpoint - so a store replayed under Ornith is
+re-embedded by Ornith with no migration step; what does not transfer is everything sized by d_sem (`sem_proj`, the
+content target's random projection and the heads trained on it). The architecture signature carries `backbone_config`
+and `d_sem` (`nn/model.py` `arch_signature`): the agent's warm start refuses another backbone or d_sem unless
+the path is explicitly allowed (`credit/checkpoint.py` `warm_signature_check`, WARM_GUARDED -> `WarmStartMismatch`;
+an allowed warm start loads only the tensors whose shapes match), a strict restore raises, and a non-strict restore
+reports the difference and the shape-mismatched tensors (`sem_proj`), which it does not load
+(`credit/checkpoint.py` `load_weights`).

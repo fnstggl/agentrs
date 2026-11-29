@@ -185,6 +185,29 @@ def test_page_text_and_excluded_kinds_in_the_digest_only_when_switched_on(tmp_pa
     assert "-- controls --" not in out["on"] and "[e1] link" in out["on"] and "[metric]" not in out["on"]
 
 
+def test_read_text_shows_the_newest_document_in_full_only_when_switched_on(tmp_path):
+    """RORN research 2: a 4000-character read reached the generator as its first 600 characters."""
+    from cam_live.agent import CamLiveAgent
+    from cam_live.contracts import Observation
+    from int_helpers import agent_config
+    body = "Contents | Characteristics\n" + "x" * 2500 + "\nBoiling point 1908 K (1635 C)\n" + "y" * 900
+    older = Observation(obs_id="obs_doc_0", ts=0.0, kind="document", text="an older read " + "z" * 900, data={})
+    doc = Observation(obs_id="obs_doc_1", ts=1.0, kind="document", text=body, data={})
+    res = Observation(obs_id="obs_res_2", ts=2.0, kind="result", text="sandbox.write_file ok", data={})
+    out = {}
+    for name, kw in (("off", {}), ("on", {"proposer_read_text_chars": 3200})):
+        a = CamLiveAgent(agent_config(seed=0, id_salt="bbr", **kw), tempfile.mkdtemp(dir=str(tmp_path)),
+                         clock=SimClock())
+        for o in (older, doc, res):
+            a._note_obs(o)
+        out[name] = a._digest()
+    assert "Boiling point" not in out["off"] and out["off"].count("[document]") == 2
+    assert "Boiling point 1908 K" in out["on"] and out["on"].count("[document]") == 2
+    assert out["on"].rstrip().endswith("...") and "y" * 900 not in out["on"]      # its own bound, 3200 characters
+    older_line = next(ln for ln in out["on"].splitlines() if ln.startswith("[document] an older read"))
+    assert len(older_line) <= len("[document] ") + 600                               # older reads as before
+
+
 def test_oom_guard_repeats_a_gpu_call_and_counts_it():
     import torch
 

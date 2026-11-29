@@ -3,7 +3,7 @@
 # F4N, then CAM's full loop on Ornith; F4C and the page-text pair only after that):
 # * the research series keeps one live verifier for every arm: snapBB8 (9a6466f9; research.grounded_answer's first
 #   version, which also checks a time of day) - re-scored offline under both readings (bb_research_score.py);
-# * the CAM-on-Ornith pair and the Qwen3-4B B' pairs run on snapBB9 (ba6fca89: the verifier as the signed
+# * the CAM-on-Ornith pair and the Qwen3-4B B' pairs run on snapBB9 (3003580b: the verifier as the signed
 #   definitions read; LL's proposer_policy_order, which the native path follows); final agent checkpoint and learner
 #   stores kept, runtime checkpoints pruned.
 CB=/tmp/claude-0/-workspace/8e531f56-63d9-4df0-a584-c2fb645312ce/scratchpad/CB

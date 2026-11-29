@@ -212,6 +212,11 @@ class AgentSettings:
                                              # the head of the observation digest, before its element list; 0 = off
                                              # (the digest shows the current page's elements only: its text is
                                              # skipped with its observation)
+    proposer_read_text_chars: int = 0        # BB: > 0: the newest document observation (what the agent's own read
+                                             # returned) is shown with up to this many characters, within its own
+                                             # budget; 0 = as every observation: its first 600 characters (RORN
+                                             # research 2: a 4000-character read of the Wikipedia article showed the
+                                             # generator 600 - the boiling point stood at character 2586)
     proposer_digest_exclude: str = ""        # BB: observation kinds left out of the generator's digest (comma-
                                              # separated, e.g. "metric": the executors' own bookkeeping statistics,
                                              # which the experiential core still receives); "" = none
@@ -1268,7 +1273,9 @@ class CamLiveAgent:
     def _note_obs(self, o: Observation) -> None:
         """One observation into the experience stream and the agent's view of the interface it is operating."""
         self._put(observation_item(o, self.settings.max_obs_text))
-        self.recent_obs.append({"obs_id": o.obs_id, "ts": o.ts, "kind": o.kind, "text": (o.text or "")[:600],
+        n_read = int(self.settings.proposer_read_text_chars)
+        n_txt = n_read + 1 if o.kind == "document" and n_read > 600 else 600    # + 1: the digest marks a cut
+        self.recent_obs.append({"obs_id": o.obs_id, "ts": o.ts, "kind": o.kind, "text": (o.text or "")[:n_txt],
                                 "quantities": [[q.name, q.value] for q in o.quantities[:12]],
                                 "vocab": self._vocab_of(o)})
         for q in o.quantities:
@@ -1969,6 +1976,15 @@ class CamLiveAgent:
             page_len = len(head) - len(surface_digest(self.surface, max_chars=int(budget * 0.6)))
         excluded = {x.strip() for x in str(self.settings.proposer_digest_exclude or "").split(",") if x.strip()}
         skip = (self.surface or {}).get("obs_id", "")
+        read_line, read_id = "", ""
+        n_read = int(self.settings.proposer_read_text_chars)
+        if n_read > 0 and "document" not in excluded:
+            # BB: the newest read in full (up to n_read characters), outside the observation budget
+            doc = next((o for o in reversed(self.recent_obs) if o["kind"] == "document"), None)
+            if doc is not None and doc["obs_id"] != skip:
+                txt = str(doc["text"])
+                read_id = doc["obs_id"]
+                read_line = "[document] " + (txt if len(txt) <= n_read else txt[:max(0, n_read - 4)].rstrip() + " ...")
         task_line = ""
         if self.task is not None and self.task.success:
             task_line = "[task] success definition: " + json.dumps(self.task.success, sort_keys=True, default=str)
@@ -1982,16 +1998,16 @@ class CamLiveAgent:
         blocks = self._digest_block_text()                # set_digest_block: their own budgets
         lines, n = [], len(head) - page_len + len(task_line)      # the page text has its own budget
         for o in reversed(self.recent_obs):
-            if o["obs_id"] == skip or o["kind"] in excluded:
+            if o["obs_id"] in (skip, read_id) or o["kind"] in excluded:
                 continue
             q = ", ".join(f"{a}={b:g}" for a, b in o["quantities"][:8])
-            line = f"[{o['kind']}] {o['text']}" + (f" ({q})" if q else "")
+            line = f"[{o['kind']}] {str(o['text'])[:600]}" + (f" ({q})" if q else "")
             n += len(line)
             if n > budget:
                 break
             lines.append(line)
         return "\n".join(([head] if head else []) + ([task_line] if task_line else []) + ([blocks] if blocks else [])
-                         + list(reversed(lines)))
+                         + list(reversed(lines)) + ([read_line] if read_line else []))
 
     #: digest line prefixes a data block may not take (the digest's own kinds)
     _RESERVED_BLOCKS = ("task", "evidence", "metric", "page", "result", "tool_result", "surface", "observation")
