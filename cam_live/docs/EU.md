@@ -374,6 +374,18 @@ fixed at 1 / control (fixed, same criterion) / fitted:
     their texts to the cache, holds them out by run (by objective with fewer than 3 runs), reads their core as the
     frozen encoder, and fully replays each one with the other runs in training.
 
+**Ornith's own runs** (BB's OC and OBp, final stores; `chain_ornith_cq2.sh`). Each run is held out by run, with 3
+seeds. Training is the other Ornith run plus the re-embedded live and workshop runs (`eu_rotate.py --train-extra`).
+Inner validation splits the other run's objectives in two halves. Values are with OC's trained core as the frozen
+encoder vs a seeded core (`evidence/EU/ornith_rotate_orn2*.json`).
+- **OBp held out** (OC's core never saw OBp). p(ok): full window 0.692 vs 0.581, cut3 0.746 vs 0.667, z only 0.677 vs
+  0.505; refusal 0.737 vs 0.717; novelty 0.740 vs 0.703; op_last 0.425.
+- **OC held out** (OC's core was trained on OC in-run). p(ok): full 0.570 vs 0.502, cut3 0.795 vs 0.734, z only 0.771
+  vs 0.579; novelty 0.956 vs 0.930; op_last 0.455.
+- **Reading.** The Ornith-trained core is the better encoder. With about 40 records per run, the full-window readout
+  (trained mostly on Discord / workshop history) transfers worse than cut3 for p(ok) on these families. More Ornith
+  runs are the lever.
+
 **Ornith-experienced checkpoint for live attempt 5** (`scripts/chain_ornith_cq.sh` / `chain_ornith_cq2.sh`,
 `eu_experienced.py --src`, `eu_ckpt_optim.py`, `chain_v2_layout.sh`). It is BB's OC run (CAM on Ornith, the live
 configuration, 5 objectives) with the consequence head trained by replay on every store in Ornith embeddings
