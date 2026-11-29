@@ -592,3 +592,67 @@ def test_each_open_ended_objective_starts_with_fresh_environment_bookkeeping(tmp
             assert n1 == expect_second, (fresh, n1)
         finally:
             comp.close()
+
+
+def test_tool_reach_states_what_each_tool_reaches_from_the_task_resources(tmp_path):
+    """Live attempt 5: the sandbox said 'no network', nothing said the browser may read https://* - with
+    agent.proposer_tool_reach each tool's description states its reach in this run as data (no advice)."""
+    from cam_live.agent import CamLiveAgent, tool_reach, with_reach
+    from cam_live.contracts import ToolDescriptor
+    from int_helpers import agent_config
+    res = {"authorized_destinations": ["https://*", "http://*", "account:discord:1", "channel:discord:*"],
+           "publishing": {"destinations": ["account:discord:1"]}}
+    nav = ToolDescriptor(name="browser.navigate", modality="structured_browser", description="Load a URL.",
+                         arg_schema={"type": "object", "properties": {"url": {"type": "string"}}},
+                         side_effects="external_read")
+    click = ToolDescriptor(name="browser.click", modality="structured_browser", description="Click.",
+                           arg_schema={"type": "object", "properties": {"ref": {"type": "string"}}},
+                           side_effects="external_write")
+    py = ToolDescriptor(name="sandbox.python", modality="code", description="Run Python.", side_effects="local")
+    send = ToolDescriptor(name="discord.send_message", modality="api", description="Post.",
+                          arg_schema={"type": "object", "properties": {"channel_id": {"type": "string"}}},
+                          side_effects="external_write")
+    stats = ToolDescriptor(name="discord.get_guild_stats", modality="api", description="Stats.",
+                           arg_schema={"type": "object", "properties": {}}, side_effects="external_read")
+    note = ToolDescriptor(name="internal.note", modality="internal", description="Note.")
+    assert tool_reach(nav, res) == "Reach in this run (authorized to read): https://*, http://*."
+    assert "on no site" in tool_reach(click, res) and "reading: https://*, http://*" in tool_reach(click, res)
+    assert tool_reach(py, res) == "Network in this run: none authorized."
+    assert tool_reach(py, {**res, "code_network": ["api.github.com"]}) == "Network in this run: api.github.com."
+    assert tool_reach(send, res) == "Write destinations in this run: account:discord:1, channel:discord:*."
+    assert tool_reach(stats, res) == "" and tool_reach(note, res) == ""
+    assert tool_reach(nav, {}) == "Reach in this run (authorized to read): no web address."
+    assert with_reach(nav, res).description.endswith("https://*, http://*.") and with_reach(note, res) is note
+    for word in ("should", "must", "try", "use the"):                         # data, not advice
+        assert word not in " ".join(tool_reach(t, res) for t in (nav, click, py, send)).lower()
+    from cam_live.agent import AgentSettings
+    assert AgentSettings().proposer_tool_reach is False
+
+
+def test_tool_reach_flag_reaches_the_proposer_prompt(tmp_path):
+    import dataclasses
+    from cam_live.agent import CamLiveAgent
+    from cam_live.contracts import ToolDescriptor
+    from cam_live.diagnostics.world import LabWorld, lab_task
+    from int_helpers import agent_config, lab_config
+    nav = ToolDescriptor(name="browser.navigate", modality="structured_browser", description="Load a URL.",
+                         arg_schema={"type": "object", "properties": {"url": {"type": "string"}}, "required": ["url"]},
+                         side_effects="external_read", auth_scope="browser.read")
+    out = {}
+    for on in (False, True):
+        clock = SimClock()
+        a = CamLiveAgent(agent_config(seed=0, id_salt="bbreach", keep_prompts=True, proposer_tool_reach=on),
+                         tempfile.mkdtemp(dir=str(tmp_path)), clock=clock)
+        try:
+            world = LabWorld(lab_config(300, target=30), clock)
+            task = lab_task(world, "reach_0")
+            task = dataclasses.replace(task, resources={**(task.resources or {}),
+                                                        "authorized_destinations": ["https://*"]},
+                                       interfaces=list(task.interfaces or []) + ["structured_browser"])
+            a.set_objective(task)
+            a.propose(list(world.discover_tools()) + [nav], 4)
+            out[on] = str(((a.last.get("proposal") or {}).get("stats") or {}).get("prompt_text") or "")
+        finally:
+            a.close()
+    assert "Reach in this run (authorized to read): https://*." in out[True], out[True][-300:]
+    assert "Reach in this run" not in out[False]

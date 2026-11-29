@@ -217,6 +217,12 @@ class AgentSettings:
                                              # budget; 0 = as every observation: its first 600 characters (RORN
                                              # research 2: a 4000-character read of the Wikipedia article showed the
                                              # generator 600 - the boiling point stood at character 2586)
+    proposer_tool_reach: bool = False        # BB: each tool's description in the proposer prompt also states its
+                                             # reach in this run, as data from the task's signed resources: the
+                                             # addresses a reading tool may read, the destinations a writing tool may
+                                             # write to, the network hosts generated code may reach (live attempt 5:
+                                             # the sandbox's description said "no network", nothing said the browser
+                                             # may read https://* - Ornith concluded it could not browse the web)
     proposer_digest_exclude: str = ""        # BB: observation kinds left out of the generator's digest (comma-
                                              # separated, e.g. "metric": the executors' own bookkeeping statistics,
                                              # which the experiential core still receives); "" = none
@@ -551,6 +557,48 @@ def short_description(text: str, limit: int = TOOL_DESCRIPTION_CHARS) -> str:
         return text[:cut].strip()
     head = text[:limit]
     return (head[:head.rfind(" ")] if " " in head else head).rstrip(" ,;") + " ..."
+
+
+#: modalities whose reading / writing operations address the web by URL
+_URL_MODALITIES = ("structured_browser", "api", "visual")
+#: operations that run generated code (their network is the code-network grant, not the browser's reach)
+_CODE_RUN_OPS = ("sandbox.python", "sandbox.shell", "sandbox.job_start")
+
+
+def tool_reach(t: ToolDescriptor, resources: Dict[str, Any]) -> str:
+    """BB (``agent.proposer_tool_reach``): what a tool reaches in this run, as data from the task's signed resources
+    (``read`` / ``authorized_destinations`` / ``publishing.destinations`` / ``code_network``) - '' when the tool
+    addresses nothing outside the agent. States addresses and hosts only, never what to do with them."""
+    res = resources if isinstance(resources, dict) else {}
+    dest = [str(d) for d in list(res.get("read") or []) + list(res.get("authorized_destinations") or [])]
+    urls = list(dict.fromkeys(d for d in dest if d.startswith(("http://", "https://"))))
+    other = list(dict.fromkeys(d for d in dest if not d.startswith(("http://", "https://"))))
+    pub = res.get("publishing") if isinstance(res.get("publishing"), dict) else {}
+    if t.name in _CODE_RUN_OPS:
+        hosts = [str(h) for h in (res.get("code_network") or [])]
+        return ("Network in this run: " + (", ".join(hosts[:8]) if hosts else "none authorized") + ".")
+    side = str(t.side_effects or "")
+    props = (t.arg_schema or {}).get("properties") if isinstance(t.arg_schema, dict) else None
+    by_url = isinstance(props, dict) and "url" in props
+    if side == "external_read" and t.modality in _URL_MODALITIES and by_url:
+        return ("Reach in this run (authorized to read): " + (", ".join(urls[:8]) if urls else "no web address")
+                + ".")
+    if side == "external_write":
+        tgt = list(dict.fromkeys(other + [str(d) for d in (pub.get("destinations") or [])]))
+        if t.modality in ("structured_browser", "visual") or (t.modality == "api" and by_url):
+            own = [str(d) for d in (res.get("owned") or [])]
+            return ("Input / writes in this run: on " + (", ".join(own[:8]) if own else "no site") +
+                    " (what this run owns); reading: " + (", ".join(urls[:8]) if urls else "no web address") + ".")
+        if t.modality == "api":                        # an API adapter's own destinations (e.g. the Discord server)
+            return "Write destinations in this run: " + (", ".join(tgt[:8]) if tgt else "none") + "."
+    return ""
+
+
+def with_reach(t: ToolDescriptor, resources: Dict[str, Any]) -> ToolDescriptor:
+    """The tool descriptor with its reach (:func:`tool_reach`) appended to its description."""
+    import dataclasses as _dc
+    r = tool_reach(t, resources)
+    return _dc.replace(t, description=(str(t.description or "").rstrip() + " " + r).strip()) if r else t
 
 
 def compact_tool(t: ToolDescriptor, desc_chars: int = TOOL_DESCRIPTION_CHARS) -> Dict[str, Any]:
@@ -1643,6 +1691,9 @@ class CamLiveAgent:
             ptools = sorted(permitted, key=lambda t: (0, pos[t.name]) if t.name in pos else (1, 0))
             if s.proposer_tools > 0:                       # ablation only: a bounded list (recorded below)
                 ptools = ptools[:s.proposer_tools]
+            if s.proposer_tool_reach and self.task is not None:
+                res_ = self.task.resources if isinstance(self.task.resources, dict) else {}
+                ptools = [with_reach(t, res_) for t in ptools]
             digest, memory, fit = self._fitted_digest(ptools)
             try:
                 prior_prompt = self.proposer.prompt(ptools, digest, self._goal_text(), s.proposer_k, memory=memory)
