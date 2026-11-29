@@ -1090,6 +1090,9 @@ def cmd_run(a: argparse.Namespace) -> int:
                            "code": os.environ.get("CAM_LIVE_EVAL_COMMIT", ""),
                            # BB / G4L-6: what a paired comparison needs identical across arms
                            "python_hash_seed": os.environ.get("PYTHONHASHSEED", ""),
+                           # what the interpreter actually does: under python -I (the reviewed-remote-code runs) the
+                           # environment's PYTHONHASHSEED is ignored and string hashing stays randomized
+                           "hash_randomization": int(sys.flags.hash_randomization), "isolated": int(sys.flags.isolated),
                            "ports": fixed_ports(a.port_base), "lease_hold_s": a.lease_hold_s,
                            "generator": generator}
     if a.resume and os.path.exists(a.out):                # a later hold of the same run: objectives are appended

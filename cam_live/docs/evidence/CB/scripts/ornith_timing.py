@@ -17,6 +17,10 @@ try:
     tok = AutoTokenizer.from_pretrained(path, local_files_only=True)
     lm = M.from_pretrained(path, local_files_only=True, dtype=torch.bfloat16, device_map="cuda").eval()
     load = time.time() - t0
+    la = [l for l in lm.model.language_model.layers if hasattr(l, "linear_attn")][0].linear_attn
+    kernels = {k: f"{getattr(getattr(la, k, None), '__module__', '?')}.{getattr(getattr(la, k, None), '__name__', '?')}"
+               for k in ("chunk_gated_delta_rule", "recurrent_gated_delta_rule", "causal_conv1d_fn",
+                         "causal_conv1d_update")}
     text = B.join_sections(p["sections"])
     pr = tok.apply_chat_template([{"role": "user", "content": text}], tokenize=False, add_generation_prompt=True,
                                  enable_thinking=False)
@@ -34,8 +38,9 @@ try:
            "prefill_s": round(prefill, 2), "generate_s_incl_prefill": round(gen, 2), "new_tokens": n_new,
            "decode_tokens_per_s": round(n_new / max(1e-6, gen - prefill), 3),
            "text": tok.decode(out[0, ids.shape[1]:], skip_special_tokens=False)[:300],
-           "peak_mem_gb": round(torch.cuda.max_memory_allocated() / 2 ** 30, 2)}
+           "peak_mem_gb": round(torch.cuda.max_memory_allocated() / 2 ** 30, 2), "kernels": kernels,
+           "python": sys.executable}
     print(json.dumps(res), flush=True)
-    json.dump(res, open(os.path.join(R, "ornith_timing.json"), "w"), indent=1)
+    json.dump(res, open(os.path.join(R, os.environ.get("ORN_TIMING_OUT", "ornith_timing.json")), "w"), indent=1)
 finally:
     lease.release()

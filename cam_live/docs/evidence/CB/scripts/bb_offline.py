@@ -315,6 +315,10 @@ def cmd_gen(a: argparse.Namespace) -> int:
     lease.ensure(300)
     t0 = time.time()
     path = local_snapshot(a.model, a.revision)                         # the pinned local copy
+    if a.remote_code:                     # see eval.frozen.FrozenLM: the 4.4x cache API the reviewed code calls
+        from transformers import DynamicCache
+        if not hasattr(DynamicCache, "get_max_length"):
+            DynamicCache.get_max_length = lambda self: None
     tok = AutoTokenizer.from_pretrained(path, local_files_only=True, trust_remote_code=bool(a.remote_code))
     cfg = json.load(open(os.path.join(path, "config.json")))
     if cfg.get("model_type") == "qwen3_5":                # image-text-to-text checkpoint; text generation only
@@ -339,11 +343,23 @@ def cmd_gen(a: argparse.Namespace) -> int:
         return (p1 if p1.rstrip().endswith("<think>") else p1 + "<think>\n") + body + "\n</think>\n\n"
 
     def sample(prompt: str, n: int, max_new: int, temp: float, top_p: float, top_k: int, seed: int) -> List[str]:
+        if a.seq_samples and n > 1:              # one sequence at a time (a quarter of the cache memory)
+            return [x for i in range(n) for x in sample(prompt, 1, max_new, temp, top_p, top_k, seed + 1000 * i)]
         ids = tok(prompt, return_tensors="pt", add_special_tokens=False).input_ids.to("cuda")
-        torch.manual_seed(seed)
-        with torch.no_grad():
-            out = model.generate(ids, do_sample=True, temperature=temp, top_p=top_p, top_k=top_k,
-                                 max_new_tokens=max_new, num_return_sequences=n, pad_token_id=tok.eos_token_id)
+        for attempt in range(12):                # another tenant's memory on the shared GPU: wait and repeat
+            torch.manual_seed(seed)
+            try:
+                with torch.no_grad():
+                    out = model.generate(ids, do_sample=True, temperature=temp, top_p=top_p, top_k=top_k,
+                                         max_new_tokens=max_new, num_return_sequences=n,
+                                         pad_token_id=tok.eos_token_id)
+                break
+            except torch.cuda.OutOfMemoryError:
+                torch.cuda.empty_cache()
+                print(json.dumps({"oom": attempt}), flush=True)
+                time.sleep(30)
+        else:
+            raise RuntimeError("CUDA out of memory 12 times")
         return [tok.decode(o[ids.shape[1]:], skip_special_tokens=False).replace("<|im_end|>", "")
                 .replace("<|endoftext|>", "") for o in out]
 
@@ -643,6 +659,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     g.add_argument("--out", required=True)
     g.add_argument("--seed", type=int, default=0)
     g.add_argument("--hold-s", dest="hold_s", type=float, default=840.0)
+    g.add_argument("--seq-samples", dest="seq_samples", action="store_true",
+                   help="draw the samples one after another (less GPU memory on a shared GPU)")
     g.add_argument("--remote-code", dest="remote_code", action="store_true",
                    help="the model's own code from its pinned local snapshot (read it first)")
     g.set_defaults(fn=cmd_gen)

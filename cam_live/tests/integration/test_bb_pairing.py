@@ -280,3 +280,41 @@ def test_frozen_native_format_maps_records_and_tool_calls_onto_cam_actions():
     assert fn["name"] == "wait" and fn["parameters"]["properties"]["seconds"]["type"] == "number"
     h = F.inputs_sha256("o", [t], mem, "obs")
     assert h == F.inputs_sha256("o", [t], mem, "obs") and h != F.inputs_sha256("o", [t], mem, "obs2")
+
+
+def test_native_format_proposer_reads_tool_calls_and_keeps_the_information():
+    from cam_live.agent import AgentProposer
+    from cam_live.contracts import Level, Modality, ToolDescriptor
+
+    class Tok:
+        def apply_chat_template(self, msgs, tools=None, tokenize=False, add_generation_prompt=True,
+                                enable_thinking=False):
+            return "TOOLS " + ",".join(t["function"]["name"] for t in tools or []) + " | " + " || ".join(
+                f"{m['role']}:{m.get('content', '')}{m.get('tool_calls', '')}" for m in msgs) + " | assistant:"
+
+    class BB(_ChatBackbone):
+        tok = Tok()
+
+    class Model:
+        backbone = BB()
+        prompts = []
+
+        def generate(self, prompts, latent=None, max_new_tokens=0, temperature=0.7, num_return_sequences=1,
+                     seed=None):
+            Model.prompts += list(prompts)
+            return [['<tool_call>\n{"name": "wait", "arguments": {"seconds": 2}}\n</tool_call>'] * num_return_sequences
+                    for _ in prompts]
+    tool = ToolDescriptor(name="wait", modality=Modality.INTERNAL, level=Level.PRIMITIVE, side_effects="none",
+                          description="Wait.", arg_schema={"type": "object", "properties": {
+                              "seconds": {"type": "number"}}, "required": ["seconds"]})
+    p = AgentProposer(Model(), k=2, max_new_tokens=50, temperature=0.7, seed=0)
+    p.fmt, p.samples = "native", 2
+    mem = '[1] wait {"seconds": 1} -> ok | returned: waited 1 seconds'
+    res = p.propose([tool], "obs line", objective="the objective", k=2, seed=3, memory=mem)
+    pr = Model.prompts[0]
+    assert pr.startswith("TOOLS wait |") and "the objective" in pr and "tool:status: ok | returned: waited" in pr
+    assert "obs line" in pr and [a.arguments for a in res.actions] == [{"seconds": 2}]
+    assert res.stats["format"] == "native" and len(res.stats["inputs_sha256"]) == 64
+    p.fmt = "cam"
+    res2 = p.propose([tool], "obs line", objective="the objective", k=2, seed=3, memory=mem)
+    assert "inputs_sha256" not in res2.stats

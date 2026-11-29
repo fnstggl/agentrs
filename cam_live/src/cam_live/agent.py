@@ -199,6 +199,12 @@ class AgentSettings:
                                              # actions after that reasoning in the same format as without it; the
                                              # backbone prior is read after the first sample's reasoning. The prompt
                                              # text is unchanged (no instruction is added); 0 = off (CB3 measured it)
+    proposer_format: str = "cam"             # BB: "cam" = the JSON-lines prompt (instructions, tool list, OWN RECORDS
+                                             # and observation as JSON-encoded data lines); "native" = the same
+                                             # information in the backbone's own agent format (tools through its chat
+                                             # template, OWN RECORDS as its earlier tool calls with their responses;
+                                             # cam_live.native_format), its tool calls mapped onto CAM's action schema;
+                                             # the backbone prior still reads the "cam" prompt
     proposer_page_text_chars: int = 0        # BB: characters of the current page's own text (the page observation:
                                              # title, address, readable text, as the environment reported it) at
                                              # the head of the observation digest, before its element list; 0 = off
@@ -647,6 +653,7 @@ class AgentProposer(BackboneProposer):
     rotate: bool = False                        # samples read the tool list from different starting positions
     keep_prompt: bool = False                   # keep the exact prompt in the stats (proposal learning trains on it)
     think_tokens: int = 0                       # BB: reasoning budget per sample before the actions (0 = off)
+    fmt: str = "cam"                            # BB: "cam" | "native" (agent.proposer_format)
     think_chars: int = 3000                     # characters of each sample's reasoning kept in the stats
 
     def prompt(self, tools: Sequence[ToolDescriptor], observation_digest: str, objective: str = "",
@@ -671,14 +678,32 @@ class AgentProposer(BackboneProposer):
         return (self.think_tokens > 0 and self.chat and bb is not None and getattr(bb, "pretrained", False)
                 and hasattr(bb, "chat_prompt"))
 
+    def _native_ready(self) -> bool:
+        bb = getattr(self.model, "backbone", None)
+        return (self.fmt == "native" and bb is not None and getattr(bb, "pretrained", False)
+                and hasattr(getattr(bb, "tok", None), "apply_chat_template"))
+
+    def native_prompt(self, tools: Sequence[ToolDescriptor], observation_digest: str, objective: str = "",
+                      memory: str = "", thinking: bool = False) -> str:
+        """BB: the generation prompt in the backbone's native agent format (cam_live.native_format)."""
+        from .native_format import native_messages, native_tools
+        obs = observation_digest if isinstance(observation_digest, str) else str(observation_digest)
+        return self.model.backbone.tok.apply_chat_template(
+            native_messages(objective, memory, obs), tools=native_tools([t for t in tools if t.available]),
+            tokenize=False, add_generation_prompt=True, enable_thinking=bool(thinking))
+
     def _think_then_act(self, tools: Sequence[ToolDescriptor], observation_digest: str, objective: str,
                         k: Optional[int], memory: str, latent: Any, n_seq: int, seed: int
                         ) -> Tuple[List[str], Dict[str, Any]]:
         """BB: ``n_seq`` samples, each the backbone's own reasoning (its thinking format, at most ``think_tokens``
         tokens; an unfinished one is closed where the budget ended) followed by its answer to the same prompt. The
         user text is exactly the non-thinking prompt's; only the assistant turn differs."""
-        p_bare = self.prompt(tools, observation_digest, objective, k, memory=memory)
-        p_think = self.prompt(tools, observation_digest, objective, k, memory=memory, thinking=True)
+        if self._native_ready():
+            p_bare = self.native_prompt(tools, observation_digest, objective, memory)
+            p_think = self.native_prompt(tools, observation_digest, objective, memory, thinking=True)
+        else:
+            p_bare = self.prompt(tools, observation_digest, objective, k, memory=memory)
+            p_think = self.prompt(tools, observation_digest, objective, k, memory=memory, thinking=True)
         t0 = time.perf_counter()
         first = self.model.generate([p_think], latent=latent, max_new_tokens=int(self.think_tokens),
                                     temperature=self.temperature, num_return_sequences=n_seq, seed=seed)[0]
@@ -688,7 +713,8 @@ class AgentProposer(BackboneProposer):
             body = str(t).split("</think>")[0].replace("<think>", "").strip()
             bodies.append(body)
             finished.append("</think>" in str(t))
-            second.append(p_think + "<think>\n" + body + "\n</think>\n\n")
+            second.append((p_think if p_think.rstrip().endswith("<think>") else p_think + "<think>\n") + body
+                          + "\n</think>\n\n")
         lat = None if latent is None else latent.repeat(n_seq, *([1] * (latent.dim() - 1)))
         texts = [r[0] for r in self.model.generate(second, latent=lat, max_new_tokens=self.max_new_tokens,
                                                    temperature=self.temperature, num_return_sequences=1,
@@ -720,9 +746,16 @@ class AgentProposer(BackboneProposer):
         avail = [t for t in tools if t.available]
         think_stats: Dict[str, Any] = {}
         self.last_reasoned_prompt = None
+        native = self._native_ready()
         if self._thinking_ready():
             texts, think_stats = self._think_then_act(tools, observation_digest, objective, k, memory, latent, n_seq,
                                                       seed)
+            if native:
+                prompt = self.native_prompt(tools, observation_digest, objective, memory)
+        elif native:
+            prompt = self.native_prompt(tools, observation_digest, objective, memory)
+            texts = self.model.generate([prompt], latent=latent, max_new_tokens=self.max_new_tokens,
+                                        temperature=self.temperature, num_return_sequences=n_seq, seed=seed)[0]
         elif self.rotate and n_seq > 1 and len(avail) > 1:
             # ST: sample i reads the same complete tool list starting at a different position (deterministic
             # rotation by i * n / samples; every tool stays listed): measured on the real model, n identical-prompt
@@ -743,6 +776,9 @@ class AgentProposer(BackboneProposer):
         n_items = n_lines = 0
         per_sample: List[Dict[str, int]] = []
         for text in texts:
+            if native:                                   # BB: native tool calls -> CAM's action schema, one per line
+                from .native_format import native_calls
+                text = "\n".join(json.dumps(x) for x in native_calls(str(text)))
             lines = [ln for ln in str(text).splitlines() if ln.strip()]
             n_lines += len(lines)
             fixed = []
@@ -803,6 +839,10 @@ class AgentProposer(BackboneProposer):
                  "samples": len(texts), "per_sample": per_sample, "memory_chars": len(memory or ""),
                  "raw": [str(t)[:max(0, int(self.raw_chars))] for t in texts]}
         stats.update(think_stats)
+        if self.fmt != "cam":
+            from .native_format import inputs_sha256
+            stats["format"] = self.fmt if native else "cam (native needs a pretrained chat backbone)"
+            stats["inputs_sha256"] = inputs_sha256(objective, avail, memory, observation_digest)
         if self.keep_prompt:                    # G3A-4: the exact decision-time prompt, for proposal learning
             stats["prompt_text"] = prompt
         return ProposalResult(actions if max_n is None else actions[:max_n], stats, rejections,
@@ -959,6 +999,9 @@ class CamLiveAgent:
         self.proposer.rotate = bool(s.proposer_rotate_samples)
         self.proposer.keep_prompt = bool((s.proposal_learning and s.use_backbone and s.adapters) or s.keep_prompts)
         self.proposer.think_tokens = max(0, int(s.proposer_think_tokens))
+        if s.proposer_format not in ("cam", "native"):
+            raise ValueError(f"agent.proposer_format must be 'cam' or 'native', got {s.proposer_format!r}")
+        self.proposer.fmt = str(s.proposer_format)
         self.tool_meta: Dict[str, Tuple[str, str]] = {}  # operation -> (modality, side effects) as last discovered
         self.goal_free = GoalFreeMode(self.model, self.model.new_fast_state(),
                                       GoalFreeBudget(seconds=s.goal_free_seconds, decisions=s.goal_free_decisions),
