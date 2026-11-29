@@ -181,9 +181,22 @@
    "still_fails": "capability gap (recorded, no domain rule added): two of RORNT's three grounded answers answer a nearby question (a dev pre-release for the latest release; the river through the centre for the longest river through the city) - CAM does not check its own answers; belongs to LA / EU's experiment and consequence machinery (e.g. verifying a claim against a second source before writing). Research 2-4 were not decision-0 paired in RORN / RORNT (previous objective's page carried over; fixed c79a8835 for later runs). RF4N / RF4C pending."
   },
   "WA-backbone-integration-plan": {
-   "state": "planned with measured shapes and parameter / memory estimates",
-   "evidence": "docs/CB.md section 10.7",
-   "still_fails": "nn/backbone.py is shared with EU: not changed yet"
+   "state": "Ornith-1.5-9B integrated in the complete CAM architecture behind backbone.loader=qwen3_5 (Qwen3-4B stays the default): 81.2 M trainable, 17.9-18.8 GB, context probe NLL -0.58; CAM's full loop run on it (OBp 3/5, OC 2/5 objectives incl. real-web research), selection dilution found and fixed with LA (pi0 pooling), OCT smoke of the live configuration: WEBFACT in 7, 7/7 executed calls Ornith's own, 32 s per decision; configs/ornith_live.yaml = live attempt 5's configuration; OC's final checkpoint warm-starts it in lifetime mode (470/470 tensors, signature identical)",
+   "evidence": "docs/CB.md sections 10.7, 10.9, 10.10; runs/cam_live/cb/bb/{OC,OBp,OCT}_s0.json, warm_check_OC.json",
+   "files": [
+    "src/cam_live/nn/backbone.py",
+    "src/cam_live/predict/candidates.py",
+    "src/cam_live/native_format.py",
+    "configs/ornith_live.yaml",
+    "src/cam_live/config.py",
+    "src/cam_live/eval/competence.py",
+    "tools/launch_live.sh"
+   ],
+   "tests": [
+    "tests/nn/test_bb_qwen35.py",
+    "tests/integration/test_bb_pairing.py"
+   ],
+   "still_fails": "one seed; OC's semantic adapters were never updated (its one adapter step was not applied), so the adapter step on Ornith is not re-timed; the partial core migration from Qwen3-4B was not attempted (fresh core on Ornith); the Qwen3-4B B' pairs (native format, information arm) are running"
   }
  },
  "tests": {
@@ -543,5 +556,5 @@
    }
   }
  },
- "commit": "de68bb13"
+ "commit": "79fde428"
 }
