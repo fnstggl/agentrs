@@ -60,6 +60,18 @@ and let an uncalibrated world model pick between near-tied arms (D-G4C-1).
    one pair for pi_L (in force) and one for pi_X (raw knowledge, experiments).
 6. **Generation** (`la.digest`): the actions whose goal consequence CAM predicts reliably are given to the proposer as
    data lines through BB's `set_digest_block("cam", ...)`.
+7. **pi0 over the offered set** (`la.prior_pool`, `la.prior_strength`, `la.follow_temperature`; OC = CAM on Ornith:
+   near-duplicate schema-walker variants each got their operation's full prior and the rule sampled them: 11/41
+   no-ops). `classes`: one class per operation (what the prior's head scores), with its best member's prior and split
+   among the members. `generated`: those classes are the base measure of a Dirichlet posterior over the backbone's
+   own choice, updated with the calls the generator wrote, pi0(a) = (m p_s(a) + n(a)) / (m + N). The scored prior is
+   read without the generator's reasoning, and its empirical-Bayes strength is m ≈ 2 for Ornith and 16-64 for
+   Qwen3-4B. Walker-only candidates keep only m p_s / (m + N). The executed distribution is pi^(1/t) (t = 0: the
+   mode), and experiments are never sharpened. Replay (`tools/la_replay_prior.py`, `tools/la_replay_rule.py`):
+   - OC, 41 decisions, generated m=1, t=0.5: mass on Ornith's own calls 0.56 -> 0.96, on no-ops 0.28 -> 0.04.
+   - Workshop, 9 runs x 90 decisions: expected quality of the rule 0.127 -> 0.168, no run worse.
+   - Mode (t = 0): 0.207 on the workshop, but the prior-only quality drops (0.071 vs 0.088). Non-mode
+     propensities fall to eps/N, so the off-policy tests barely accumulate evidence.
 
 Per-decision record: `decision.diagnostics["selection"]["la"]` (pi0, pi_learned, alpha, kl, kl_budget, share_tv,
 experiment, pi_experimental, Q, U, V, reliability, relevance, sigma, wealths, propensity).
