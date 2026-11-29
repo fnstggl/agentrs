@@ -1,0 +1,15 @@
+# CAM Live on Ornith-1.5-9B - configuration for the next live run (coordinator, 2026-11-29): live attempt 5's
+# configuration (configs/ornith_live.yaml, kept unchanged for reproducibility) plus two fixes found in attempt 5:
+#  * agent.proposer_tool_reach (BB e9c321bd, docs/CB.md 10.12): each tool's description states its reach in this run
+#    as data from the signed resources (the browser's authorized read addresses; the sandbox's network). Attempt 5
+#    concluded "cannot browse the internet" from the sandbox's "no network" description alone.
+#  * la.sharpen_level: class (LA c602daec, docs/LA.md): the executed distribution is sharpened over operation classes,
+#    then within a class - attempt 5's decision 11 executed a minority class although browser.navigate held the
+#    largest class mass (replay: majority-class mass 0.628 -> 0.750; no workshop run worse).
+extends: ornith_live.yaml
+
+agent:
+  proposer_tool_reach: true
+
+la:
+  sharpen_level: class
