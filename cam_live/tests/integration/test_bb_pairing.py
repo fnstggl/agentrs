@@ -271,7 +271,10 @@ def test_frozen_native_format_maps_records_and_tool_calls_onto_cam_actions():
     xml = ("<think>x</think><tool_call>\n<function=http.get>\n<parameter=url>\nhttp://127.0.0.1:1/part/a\n"
            "</parameter>\n<parameter=timeout_s>\n5\n</parameter>\n</function>\n</tool_call>")
     assert F.native_calls(xml) == [{"operation": "http.get", "arguments": {"url": "http://127.0.0.1:1/part/a",
-                                                                           "timeout_s": 5}}]
+                                                                           "timeout_s": "5"}}]
+    ids = ("<tool_call>\n<function=discord.list_channels>\n<parameter=guild_id>\n1000000000000000002\n</parameter>\n"
+           "<parameter=filter>\n{\"type\": \"text\"}\n</parameter>\n</function>\n</tool_call>")
+    assert F.native_calls(ids)[0]["arguments"] == {"guild_id": "1000000000000000002", "filter": {"type": "text"}}
     js = '<tool_call>\n{"name": "wait", "arguments": {"seconds": 1}}\n</tool_call>'
     assert F.native_calls(js) == [{"operation": "wait", "arguments": {"seconds": 1}}]
     t = ToolDescriptor(name="wait", modality=Modality.INTERNAL, level=Level.PRIMITIVE, side_effects="none",

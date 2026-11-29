@@ -79,10 +79,18 @@ def native_calls(text: str) -> List[Dict[str, Any]]:
         if f:
             args: Dict[str, Any] = {}
             for k, v in re.findall(r"<parameter=([^>\s]+)>\n?(.*?)\n?</parameter>", f.group(2), re.S):
-                try:
-                    args[k] = json.loads(v)
-                except ValueError:
-                    args[k] = v
+                # a parameter is text in this format: only a JSON object / array is decoded here; numbers and
+                # booleans written as text are converted by agent.normalise_proposal where the tool's schema says
+                # so (decoding every value made a Discord id "1000000000000000002" an integer and the call
+                # invalid against its string schema)
+                txt = v.strip()
+                if txt[:1] in ("{", "["):
+                    try:
+                        args[k] = json.loads(txt)
+                        continue
+                    except ValueError:
+                        pass
+                args[k] = v
             out.append({"operation": f.group(1), "arguments": args})
             continue
         try:
