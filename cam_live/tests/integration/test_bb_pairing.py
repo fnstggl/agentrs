@@ -318,3 +318,19 @@ def test_native_format_proposer_reads_tool_calls_and_keeps_the_information():
     p.fmt = "cam"
     res2 = p.propose([tool], "obs line", objective="the objective", k=2, seed=3, memory=mem)
     assert res2.stats["inputs_sha256"] == res.stats["inputs_sha256"] and "format" not in res2.stats
+
+
+def test_research_family_refuses_without_a_signed_live_task(tmp_path):
+    import pytest
+    from cam_live.validation import OffsetClock
+    rc = C.ResearchComputer(str(tmp_path), OffsetClock(), task_path="", authorization="", operator_pub="")
+    with pytest.raises(RuntimeError, match="needs --research-task"):
+        rc.open("RESEARCH", "", 0, "o", max_decisions=3)
+    pub = tmp_path / "op.pub"
+    pub.write_text("not a key")
+    staging = os.path.join(os.path.dirname(C.__file__), "..", "..", "..", "tasks", "staging",
+                           "discord_100_planning_staging_web.yaml")
+    rc = C.ResearchComputer(str(tmp_path), OffsetClock(), task_path=staging, authorization=str(tmp_path / "a.json"),
+                            operator_pub=str(pub))
+    with pytest.raises(RuntimeError, match="live"):
+        rc.open("RESEARCH", "", 0, "o", max_decisions=3)

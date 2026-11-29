@@ -683,6 +683,52 @@ class FactComputer:
         self.oe.close()
 
 
+# ------------------------------------------------------------------------------------------------ RESEARCH (WA)
+class ResearchComputer:
+    """RESEARCH (Workstream A, redirection 2026-11-29b sections 2 and 4): a read-only internet research task file
+    (mode live, e.g. ``tasks/research/research_readonly_1.yaml``) under the operator's signed authorization record,
+    on a computer built as a live run builds it (the authorization service with the task and the record registered,
+    every executor of the task's interfaces); the verifier's source is :func:`eval.research.grounded_answer_source`
+    over this objective's own environment records. The task file is used exactly as signed (objective id, limits:
+    its own ``max_decisions`` binds). Nothing here signs or widens anything: without a valid record the
+    authorization service refuses live actions."""
+
+    def __init__(self, root: str, clock: Any, *, task_path: str, authorization: str, operator_pub: str):
+        self.root, self.clock = os.path.abspath(root), clock
+        self.task_path, self.authorization, self.operator_pub = task_path, authorization, operator_pub
+        os.makedirs(self.root, exist_ok=True)
+
+    def open(self, family: str, problem: str, seed: int, objective_id: str, *, max_decisions: int,
+             run_dir: str = "") -> Tuple[Any, Any, Any, Any]:
+        import shutil
+        from ..harness.auth.policy import PolicyService
+        from ..harness.service import build_environment
+        from ..runtime.tasks import load_task
+        from ..runtime.verifier import build_verifier
+        from .research import grounded_answer_source
+        if not (self.task_path and self.authorization and self.operator_pub):
+            raise RuntimeError("RESEARCH needs --research-task, --authorization and --operator-pub")
+        R = os.path.abspath(run_dir or os.path.join(self.root, objective_id))
+        keys = os.path.join(R, "auth", "keys")
+        os.makedirs(keys, exist_ok=True)
+        shutil.copyfile(self.operator_pub, os.path.join(keys, "operator.pub"))
+        task = load_task(self.task_path, for_run=True)
+        if task.mode != "live":
+            raise RuntimeError(f"{self.task_path}: RESEARCH runs a live (read-only) task, not {task.mode!r}")
+        policy = PolicyService(R, clock=self.clock)
+        policy.register_task(task, "operator")
+        with open(self.authorization) as f:
+            policy.register_live_authorization(json.load(f), "operator")
+        exec_dir = os.path.join(R, "exec_" + task.objective_id)
+        env = build_environment(exec_dir, policy, provenance=task.mode, clock=self.clock,
+                                secrets=policy.secrets_handle(), compose="all", task=task)
+        source = grounded_answer_source(task, exec_dir)
+        verifier = build_verifier(task, os.path.join(R, "verifier_" + task.objective_id), self.clock, source,
+                                  log_path=os.path.join(R, f"verifier_{task.objective_id}.jsonl"), operator_dir=R)
+        self.last_source = source
+        return env, policy, verifier, task
+
+
 #: BB / G4L-6: fixed ports of the services whose addresses enter the prompts (offsets from ``--port-base``); PLAN's
 #: staging Discord and web are fixed by the rehearsal tool (18471 / 18472)
 PORT_OFFSETS = {"mech": 0, "fact": 1, "structured": 2, "canvas": 3, "dynamic": 4, "variants": 5, "labsite": 6}
@@ -697,13 +743,16 @@ class Computers:
     :class:`PlanComputer`, WEBFACT -> :class:`FactComputer` (each created on first use, persistent across
     objectives). ``ports``: :func:`fixed_ports` (0 = any free port)."""
 
-    def __init__(self, root: str, clock: Any, ports: Optional[Dict[str, int]] = None):
+    def __init__(self, root: str, clock: Any, ports: Optional[Dict[str, int]] = None,
+                 research: Optional[Dict[str, str]] = None):
         self.root, self.clock = root, clock
         self.ports = dict(ports or {})
+        self.research = dict(research or {})       # RESEARCH: task_path, authorization, operator_pub
         self.oe: Any = None
         self.cu: Any = None
         self.plan: Any = None
         self.fact: Any = None
+        self.res: Any = None
 
     def open(self, family: str, problem: str, seed: int, objective_id: str, *, max_decisions: int,
              run_dir: str = "") -> Tuple[Any, Any, Any, Any]:
@@ -718,6 +767,10 @@ class Computers:
                                                                      "labsite") and v}
                 self.cu = CUComputer(self.root, self.clock, ports=ports or None)
             return self.cu.open(family, problem, seed, objective_id, max_decisions=max_decisions)
+        if family == "RESEARCH":
+            if self.res is None:
+                self.res = ResearchComputer(os.path.join(self.root, "research"), self.clock, **self.research)
+            return self.res.open(family, problem, seed, objective_id, max_decisions=max_decisions, run_dir=run_dir)
         if family == "WEBFACT":
             if self.fact is None:
                 self.fact = FactComputer(os.path.join(self.root, "fact"), self.clock, port=self.ports.get("fact", 0))
@@ -930,14 +983,15 @@ def run_one(agent: Any, comp: Computers, family: str, problem: str, wseed: int, 
     from ..runtime.loop import LiveRuntime, RuntimeConfig
     from .conditions import Timed
     env, policy, verifier, task = comp.open(family, problem, wseed, objective_id, max_decisions=max_decisions,
-                                            **({"run_dir": run_dir} if family in ("PLAN", "PLANWEB", "PLANDOC") else {}))
+                                            **({"run_dir": run_dir} if family in ("PLAN", "PLANWEB", "PLANDOC", "RESEARCH")
+                                               else {}))
     tools = list(env.discover_tools())
     from .oe_runner import ESSENTIAL_PREFIXES, unavailable_permitted_tools
     unavailable = unavailable_permitted_tools(env, task)
     essential = {**ESSENTIAL_PREFIXES, "PLAN": ("sandbox.", "browser.", "discord."),
                  "PLANWEB": ("sandbox.", "browser.", "discord."),
                  "PLANDOC": ("sandbox.", "browser.", "discord."),
-                 "WEBFACT": ("sandbox.", "browser.")}.get(family, ())
+                 "WEBFACT": ("sandbox.", "browser."), "RESEARCH": ("sandbox.", "browser.")}.get(family, ())
     missing = [u for u in unavailable if u["tool"].startswith(essential)]
     if missing:
         # INT3A-2: a run without the tools the objective needs does not test the agent (measured here: a root
@@ -1001,6 +1055,9 @@ def run_one(agent: Any, comp: Computers, family: str, problem: str, wseed: int, 
         out["staging_logs"] = comp.plan.logs_since(objective_id)
     if family == "WEBFACT" and comp.fact is not None:
         out["staging_logs"] = comp.fact.logs_since(objective_id)
+    if family == "RESEARCH" and comp.res is not None:     # what the grounded-answer check found (evaluation only)
+        out["research"] = dict(getattr(comp.res, "last_source", None).last or {}) if getattr(comp.res, "last_source",
+                                                                                            None) else {}
     if hasattr(agent, "direct_stats"):
         out["direct_stats"] = dict(agent.direct_stats)
     sel = [r.decision.diagnostics.get("selection") for r in agent.store.trajectory(task.objective_id)
@@ -1147,7 +1204,9 @@ def cmd_run(a: argparse.Namespace) -> int:
         if a.paired:
             import shutil
             shutil.rmtree(croot, ignore_errors=True)
-        comp = Computers(croot, clock, ports=fixed_ports(a.port_base))
+        comp = Computers(croot, clock, ports=fixed_ports(a.port_base),
+                         research={"task_path": a.research_task, "authorization": a.authorization,
+                                   "operator_pub": a.operator_pub})
         try:
             for i, (fam, prob) in enumerate(_plan(a.plan), start=first_index):
                 left = a.hold_s - (time.time() - t_hold) if lease is None else a.hold_s - (
@@ -1412,6 +1471,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     s.add_argument("--init-from", dest="init_from", default="",
                    help="LL: start the agent from a checkpoint / weights-only export (arm E: --init-mode weights)")
     s.add_argument("--init-mode", dest="init_mode", choices=("weights", "lifetime"), default="weights")
+    s.add_argument("--research-task", dest="research_task", default="", help="RESEARCH: the live read-only task file")
+    s.add_argument("--authorization", default="", help="RESEARCH: the operator's signed authorization record")
+    s.add_argument("--operator-pub", dest="operator_pub", default="", help="RESEARCH: the operator's public key")
     s.add_argument("--generator", default="", help="arm A: REPO@REVISION of another frozen model (eval.frozen)")
     s.add_argument("--gen-format", dest="gen_format", choices=("native", "cam"), default="native")
     s.add_argument("--gen-think", dest="gen_think", type=int, default=0, help="reasoning token budget (0 = off)")
