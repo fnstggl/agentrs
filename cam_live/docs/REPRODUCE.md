@@ -657,3 +657,37 @@ version that is false of the code, and this version does not make it:
 | `collect_storage` | `tests/storage`: 3 tests | 4 (§3) |
 | `collect_all_fails` | the whole suite cannot be collected in one process (exit 2) | 1679 collected, exit 0 (§3) |
 | `cam-live_test_storage` | `cam-live test --suite storage`: 3 passed | 4 passed (§3) |
+
+## 15. Commands added after `fdab7d3` (amendments of 2026-11-28, redirection, live attempts 3-4)
+
+Executed in this session unless marked otherwise; each workstream report holds the full protocol.
+
+```bash
+cd /workspace/camlive
+# live planning launch as used for attempts 3 and 4 (the operator, interactive terminal; standing profile, sec. 9.1)
+bash cam_live/tools/launch_live.sh --accept-ephemeral-storage cam_live/tasks/discord_100_planning.yaml 8 \
+     --read 'https://*' --read 'http://*' --standing routine-reversible-1 \
+     --code-host pypi.org --code-host files.pythonhosted.org
+# CAM's report and the stop, run with the code snapshot the run used (runs/cam_live/live/code_<sha>)
+cd runs/cam_live/live/code_<sha>/cam_live
+PYTHONPATH=$PWD/src /workspace/camlive/.venv/bin/python -m cam_live.runtime.cli plan-report --run-dir R --out F.md
+PYTHONPATH=$PWD/src /workspace/camlive/.venv/bin/python -m cam_live.runtime.cli plan-report --run-dir R --json --out F.json
+PYTHONPATH=$PWD/src /workspace/camlive/.venv/bin/python -m cam_live.runtime.cli stop --run-dir R --reason "..."
+cd /workspace/camlive
+# trainable parameter counts of the integrated agent (CPU; a git archive of the commit in <copy>)
+CAM_LIVE_HOME=<scratch> PYTHONPATH=<copy>/cam_live/src .venv/bin/python \
+     <copy>/cam_live/docs/evidence/DOC/scripts/count_params.py OUT.json
+# context-use probe (PS, docs/PS.md section 7; real scale takes the GPU lock)
+.venv/bin/python -m cam_live.nn.context_probe --scale real --gpu-lock --n-items 120 --lags 8 --steps 600 --lr 1e-4 \
+     --channel text --out T.json
+# history-CPC replay on CAM's own live stores (CT, docs/CT.md section 7)
+.venv/bin/python -I cam_live/docs/evidence/CT/scripts/ct_replay.py --real --source <store> --arms base,ct --out h1.json
+# competence evaluation, arms A / B / Bp / C on SW, MECH, CU, PLAN, PLANWEB (CB, docs/CB.md sections 3, 8, 9;
+# options in the module docstring of src/cam_live/eval/competence.py)
+PYTHONPATH=<copy>/cam_live/src .venv/bin/python -m cam_live.eval.competence --help
+# secret scan of every commit to be pushed (exit 0 clean, 3 pattern hit, 4 real credential; never prints a value)
+.venv/bin/python cam_live/tools/secret_scan.py <base> <head>
+```
+
+The completion status is regenerated as in section 12 (`tools/gen_manifest.py`, then
+`python -m cam_live.verify_completion --merge-status`).
