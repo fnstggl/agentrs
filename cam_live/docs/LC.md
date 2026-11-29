@@ -286,7 +286,7 @@ window. Test: the 4 held-out features (4 objectives x 20 decisions), in-run lear
 
 | contrast | worlds | return | achieved | chosen progress in experiments | outside experiments | value ranking |
 |---|---:|---|---|---|---|---|
-| E (trained) - Ef (fresh), same mechanics | 7 | **+0.095 [0.050, 0.150], p 0.016** | 3 vs 0 of 28 | +0.158 [0.048, 0.282] | -0.014 [-0.033, 0.003] | +0.022 |
+| E (trained) - Ef (fresh), same mechanics | 8 | **+0.112 [0.061, 0.170], p 0.008** | 4 vs 0 of 32 | +0.178 [0.071, 0.289] | -0.001 [-0.027, 0.029] | +0.016 |
 | Ec (trained network, fresh heads) - Ef | 4 | +0.057 [0.010, 0.115] | 0 vs 0 | +0.043 | -0.010 | +0.021 |
 | Eh (fresh network, trained heads) - Ef | 4 | +0.047 [0.006, 0.101] | 0 vs 0 | +0.011 | -0.016 | +0.029 |
 | Ex (trained) - Efx (fresh), **other mechanics** | 4 | +0.006 [-0.045, 0.066] | 0 vs 1 of 16 | -0.083 [-0.171, 0.004] | -0.028 [-0.048, -0.009] | **-0.078 [-0.136, -0.021]** |
@@ -297,3 +297,23 @@ experiential network alone nor the heads alone carries all of it (each about hal
 so the knowledge is distributed over the core and the heads that read it. In a world with **other hidden mechanics**
 the same weights do not help and slightly hurt the choices (ranking -0.078, chosen progress outside experiments
 -0.028): what was learned is mechanism knowledge, not a general strategy - as XA predicted from the workshop (0.40).
+
+### v2 ablations: which part of the mechanism carries the gain (`cmp/report_ablations.md`, 8 worlds; LnoP 6+)
+
+| arm (v2 otherwise) | return | - L | - NL | goal value's ranking | outcome log-loss |
+|---|---:|---|---|---:|---:|
+| L (n-step TD, core + heads trained) | 0.125 | | +0.070 [0.027, 0.111] | 0.495 | 1.12 |
+| L1: one-step value (no bootstrap; LA's Q) | 0.124 | +0.000 [-0.024, 0.022] | +0.070 [0.024, 0.112] | **0.634** (L - L1: -0.139 [-0.228, -0.057], p 0.016) | 1.26 |
+| Lh: heads only (experiential network frozen at its seeded initialisation) | 0.114 | +0.010 [-0.014, 0.038] | +0.059 [0.008, 0.116] | 0.584 | 0.99 |
+| LnoP: no prioritised replay | 0.158 | -0.018 [-0.045, 0.009] | +0.095 [0.054, 0.144], p 0.031 | 0.561 | 1.11 |
+| NL: no updates | 0.055 | | | 0.536 | 2.08 |
+
+Reading, honestly: **neither the long-horizon value nor in-lifetime core training is needed for the v2 gain.** The
+one-step value behaves the same and ranks better (bootstrapping from the EMA target on ~500 steps of sparse,
+prioritised data adds noise here); a heads-only learner on the frozen Ornith-embedded core gets about 85 % of the
+gain (core training adds +0.010 [0.002, 0.023] in chosen-action progress). What carries the gain is the goal-free
+consequence prediction (which actions yield a verified outcome) acting through the experiments. Delayed credit (a)
+is not what limits ServiceLab within 8 objectives; the anti-collapse / transition term (c) did not keep the history
+in b (probe 0.85 -> 0.52 / 0.67); hindsight (b) supplies the goal value's targets, but the value's goal conditioning
+stays weak (v3). The transfer swap still shows knowledge in the trained network: Ec (trained network, fresh heads)
++0.057 [0.010, 0.115] over fresh (4 worlds).
