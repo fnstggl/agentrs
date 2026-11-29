@@ -305,12 +305,12 @@ def test_a_stop_set_by_any_means_voids_grants_for_good(svc, run_dir, clock, how)
 
 
 def test_a_stop_flag_set_while_the_service_was_down_voids_grants_on_restart(run_dir, clock):
-    s = PolicyService(run_dir, clock=clock, fsync=False)
+    s = PolicyService(run_dir, clock=clock, legacy_approvals=True, fsync=False)
     a = act("browser.navigate", MB, arguments={"url": LOOP + "/z"})
     d = s.authorize(a, task(), {})
     s.close()
     open(os.path.join(run_dir, "auth", "STOP"), "w").close()           # offline `opctl stop` / touch
-    s = PolicyService(run_dir, clock=clock, fsync=False)
+    s = PolicyService(run_dir, clock=clock, legacy_approvals=True, fsync=False)
     s.reset_stop("operator")
     assert s.check_grant(a, d) is False
     s.close()

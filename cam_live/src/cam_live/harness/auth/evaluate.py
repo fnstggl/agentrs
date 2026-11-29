@@ -66,6 +66,7 @@ class TaskCtx:
     routine: List[Any] = field(default_factory=list)    # record.standing.routine: (methods, host pattern, path glob)
     consequence_mode: bool = False       # this mode keeps approval for consequence (policy retained_approval.modes)
     created: Dict[str, Set[str]] = field(default_factory=dict)   # resources CAM created itself, by kind
+    owned_profile: bool = False          # the record's profile is an owned-infrastructure profile
 
     @property
     def task_id(self) -> str:
@@ -260,9 +261,41 @@ def rpc_operations(obj: Any) -> Optional[List[str]]:
     return out if found else None
 
 
+def _graphql_source(text: str) -> str:
+    """The document with string values (``"..."`` and block strings ``\"\"\"...\"\"\"``) emptied and comments
+    removed, in one left-to-right pass: a ``#`` inside a string is content, not a comment (G4-act G4A-1), and a
+    quote inside a comment is not a string."""
+    out: List[str] = []
+    i, n = 0, len(text)
+    while i < n:
+        if text.startswith('"""', i):
+            j = i + 3
+            while j < n:
+                if text.startswith('\\"""', j):
+                    j += 4
+                    continue
+                if text.startswith('"""', j):
+                    break
+                j += 1
+            out.append('""')
+            i = j + 3
+        elif text[i] == '"':
+            j = i + 1
+            while j < n and text[j] != '"' and text[j] != "\n":
+                j += 2 if text[j] == "\\" else 1
+            out.append('""')
+            i = j + 1
+        elif text[i] == "#":
+            j = text.find("\n", i)
+            i = n if j < 0 else j
+        else:
+            out.append(text[i])
+            i += 1
+    return "".join(out)
+
+
 def _graphql_ops(text: str) -> List[str]:
-    body = re.sub(r"#[^\n]*", "", text)
-    body = re.sub(r'"(?:\\.|[^"\\])*"', '""', body)
+    body = _graphql_source(text)
     ops: List[str] = []
     for m in re.finditer(r"\b(query|mutation|subscription)\b[^{]*\{|^\s*\{", body):
         kind = (m.group(1) or "query") if m.lastindex else "query"
@@ -485,7 +518,8 @@ def _as_strings(v: Any) -> List[str]:
 
 
 class Evaluator:
-    def __init__(self, policy: Policy, vault: Any, sensitive_paths: Sequence[str] = ()):
+    def __init__(self, policy: Policy, vault: Any, sensitive_paths: Sequence[str] = (), zero_intervention: bool = True):
+        self.zero_intervention = zero_intervention
         self.p, self.vault = policy, vault
         self.sensitive = [s.lower() for s in sensitive_paths if s]
         self._term_res = [re.compile(r"(?<![a-z0-9])" + re.escape(t) + r"(?![a-z0-9])")
@@ -774,6 +808,8 @@ class Evaluator:
                 money = max(money, float(val))
         ne.money = max(0.0, money)
         if (ne.money > 0 or tool.kind == "payment") and not tc.mode.simulated_money:
+            # real money asked for the operator before; with no approval pathway it is unavailable (it never
+            # becomes allowed): the U-UNAVAILABLE refusal of the authorization service
             if ne.money > p.spending["auto_approve_below"] or tool.kind == "payment":
                 ne.approve.append(Finding("P-SPEND-APPROVAL", f"spending {ne.money:g} needs the operator's approval",
                                           None, "spend"))
@@ -802,6 +838,10 @@ class Evaluator:
         grant covers them at primitive level (class ``content``)."""
         if not tc.retained:
             return
+        if tc.owned_profile and ne.tool is not None and ne.tool.effect not in ("by_method", "interact") and any(
+                fnmatch.fnmatchcase(ne.node.operation, g) for g in
+                list(self.p.standing.routine_operations) + list(self.p.standing.owned_routine_operations)):
+            return             # ordinary management of owned infrastructure (argument bounds still apply)
         outward = [d for c, d in ne.effects if c in ("write", "input") and d.kind not in ("file", "skill", "sim")]
         if not outward:
             return
@@ -961,7 +1001,9 @@ class Evaluator:
         typed = tool.effect not in ("by_method", "interact") and not tool.opaque
         for c, d in pre_out + [("read", d) for d in owned_reads]:
             if typed and d.kind in ("account", "channel", "url"):
-                why = "" if any(fnmatch.fnmatchcase(op, g) for g in st.routine_operations) else \
+                routine_ops = list(st.routine_operations) + (list(st.owned_routine_operations) if tc.owned_profile
+                                                             else [])
+                why = "" if any(fnmatch.fnmatchcase(op, g) for g in routine_ops) else \
                     "the operation is not among the policy's routine adapter operations"
             elif d.kind == "url":
                 # the declared method of the request; an override of it is judged below and always asks
@@ -978,7 +1020,7 @@ class Evaluator:
         if typed:
             # a typed adapter operation's meaning is fixed by the adapter; its arguments are held to the policy's
             # bounds (privileges above the member baseline, safety settings below their floor ask)
-            for o in st.own_resources:
+            for o in ([] if tc.owned_profile else st.own_resources):   # owned infrastructure: whoever created it
                 if not any(fnmatch.fnmatchcase(op, g) for g in o["ops"]):
                     continue
                 v = args.get(o["field"]) if isinstance(args, dict) else None
@@ -993,7 +1035,7 @@ class Evaluator:
                                                                 f"not create: changing what others made (roles, "
                                                                 f"channels, messages) needs the operator's approval",
                                           first_pre, "content"))
-            for b in st.argument_bounds:
+            for b in (st.owned_argument_bounds if tc.owned_profile else st.argument_bounds):
                 if not any(fnmatch.fnmatchcase(op, g) for g in b["ops"]):
                     continue
                 v = args.get(b["field"]) if isinstance(args, dict) else None
@@ -1004,7 +1046,9 @@ class Evaluator:
                     items = v if isinstance(v, (list, tuple)) else [v]
                     hit = any(str(x) not in b["within"] for x in items)
                 if "forbid" in b:
-                    hit = hit or v in b["forbid"] or str(v).lower() in {str(x).lower() for x in b["forbid"]}
+                    forb = {str(x).lower() for x in b["forbid"]}
+                    items = v if isinstance(v, (list, tuple)) else [v]
+                    hit = hit or any(x in b["forbid"] or str(x).lower() in forb for x in items)
                 if "at_least" in b:
                     try:
                         num = float(v) if not isinstance(v, bool) else None

@@ -293,7 +293,7 @@ def test_publishing_approvals(svc, tmp_path, clock):
     assert svc.authorize(act("publish.draft", arguments={"title": "Notes", "body": TEXT_A}), t, {}).verdict == ALLOW
     # the operator can require an approval for every publication, pre-authorized or not
     p = policy_file(tmp_path, lambda doc: doc["publishing"].__setitem__("require_approval", "always"))
-    s2 = PolicyService(str(tmp_path / "r2"), p, clock=clock, fsync=False)
+    s2 = PolicyService(str(tmp_path / "r2"), p, clock=clock, legacy_approvals=True, fsync=False)
     authorize_live(s2, tmp_path, t, clock, preauthorized=["https://owned.example/notes/*"])
     assert s2.authorize(pub("https://owned.example/notes/1"), t, {}).verdict == NEEDS
     s2.close()

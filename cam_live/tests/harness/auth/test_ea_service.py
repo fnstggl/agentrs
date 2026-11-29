@@ -144,11 +144,11 @@ def test_real_socket_round_trip(tmp_path):
         assert c.secrets.scrub(f"echo {SECRET}") == "echo [REDACTED:site_token]"
         c.record(a, C.ActionResult(a.action_id, C.ResultStatus.OK, cost=C.Cost(seconds=1.0),
                                    observations=[C.Observation("o1", 1.0, "page", text="hello", provenance=C.Provenance(uri=LOOP))]))
+        # zero human intervention (2026-11-29): what needed the operator is unavailable at once, nothing is queued
         need = c.authorize(act("discord.send_message", arguments={"channel_id": "900000000000000011", "content": "notes " * 10}), t, {})
-        assert need.verdict == NEEDS and c.approvals()[0]["approval_id"] == need.approval_id
-        ok = c.resolve_approval(need.approval_id, True, "olga", "fine")
-        assert ok.verdict == ALLOW and ok.grant
-        assert c.limits_state()["tasks"][t.objective_id]["used"]["external_actions"] == 1
+        assert need.verdict == DENY and "U-UNAVAILABLE" in need.policy_ids and not need.approval_id
+        assert c.approvals() == []
+        assert c.limits_state()["tasks"][t.objective_id]["used"]["external_actions"] == 1   # the GET only
         assert c.stopped() is False
         c.emergency_stop("drill", "olga")
         assert c.stopped() is True and c.authorize(act("wait"), t, {}).verdict == DENY

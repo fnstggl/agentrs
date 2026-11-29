@@ -260,6 +260,10 @@ class Standing:
     own_resources: List[Dict[str, Any]] = field(default_factory=list)
     # successful operations that create a resource of CAM's: {ops, artifact, kind}
     creates: List[Dict[str, Any]] = field(default_factory=list)
+    # owned-infrastructure profiles: ordinary management whoever created the resource
+    owned_profiles: List[str] = field(default_factory=list)
+    owned_routine_operations: List[str] = field(default_factory=list)
+    owned_argument_bounds: List[Dict[str, Any]] = field(default_factory=list)
 
 
 @dataclass
@@ -391,7 +395,8 @@ def _standing(d: Any) -> Standing:
     if d is None:
         return Standing()
     d = _keys(d, "standing", required=("profiles", "retained_approval"),
-              optional=("routine_operations", "consequence", "argument_bounds", "own_resources", "creates"))
+              optional=("routine_operations", "consequence", "argument_bounds", "own_resources", "creates",
+                        "owned_profiles", "owned_routine_operations", "owned_argument_bounds"))
     profiles = _strs(d["profiles"], "standing.profiles")
     ra = _keys(d["retained_approval"], "standing.retained_approval", required=("modes", "rules"))
     modes = [_choice(m, "standing.retained_approval.modes", MODES) for m in _strs(ra["modes"], "standing.retained_approval.modes")]
@@ -421,26 +426,15 @@ def _standing(d: Any) -> Standing:
     for k in CONSEQUENCE_KEYS:
         vals = _strs(cq.get(k), f"standing.consequence.{k}")
         consequence[k] = [norm_field(v) for v in vals] if k.endswith("_fields") else [v.lower() for v in vals]
-    bounds = []
-    if not isinstance(d.get("argument_bounds") or [], list):
-        raise PolicyError("standing.argument_bounds: expected a list")
-    for i, b in enumerate(d.get("argument_bounds") or []):
-        w = f"standing.argument_bounds[{i}]"
-        b = _keys(b, w, required=("id", "reason", "ops", "field"), optional=("within", "at_least", "forbid"))
-        if sum(k in b for k in ("within", "at_least", "forbid")) != 1:
-            raise PolicyError(f"{w}: exactly one of within / at_least / forbid")
-        out = {"id": _str(b["id"], f"{w}.id", allow_empty=False), "reason": _str(b["reason"], f"{w}.reason",
-                                                                                   allow_empty=False),
-               "ops": _strs(b["ops"], f"{w}.ops"), "field": _str(b["field"], f"{w}.field", allow_empty=False)}
-        if "within" in b:
-            out["within"] = _strs(b["within"], f"{w}.within")
-        elif "forbid" in b:
-            if not isinstance(b["forbid"], list):
-                raise PolicyError(f"{w}.forbid: expected a list")
-            out["forbid"] = list(b["forbid"])
-        else:
-            out["at_least"] = float(_num(b["at_least"], f"{w}.at_least"))
-        bounds.append(out)
+    def parse_bounds(name: str) -> List[Dict[str, Any]]:
+        out_l: List[Dict[str, Any]] = []
+        if not isinstance(d.get(name) or [], list):
+            raise PolicyError(f"standing.{name}: expected a list")
+        for i, b in enumerate(d.get(name) or []):
+            out_l.append(_bound(b, f"standing.{name}[{i}]"))
+        return out_l
+    bounds = parse_bounds("argument_bounds")
+    owned_bounds = parse_bounds("owned_argument_bounds")
     own, made = [], []
     for name, lst, req, opt in (("own_resources", own, ("ops", "field", "kind"), ("also",)),
                                 ("creates", made, ("ops", "artifact", "kind"), ())):
@@ -452,8 +446,34 @@ def _standing(d: Any) -> Standing:
             item = {k: (_strs(e[k], f"{w}.{k}") if k in ("ops", "also") else _str(e[k], f"{w}.{k}", allow_empty=False))
                     for k in req + opt if k in e}
             lst.append(item)
+    owned_profiles = _strs(d.get("owned_profiles"), "standing.owned_profiles")
+    for op_ in owned_profiles:
+        if op_ not in profiles:
+            raise PolicyError(f"standing.owned_profiles: {op_!r} is not among standing.profiles")
     return Standing(profiles=profiles, retained_modes=modes, retained=rules, routine_operations=routine_ops,
-                    consequence=consequence, argument_bounds=bounds, own_resources=own, creates=made)
+                    consequence=consequence, argument_bounds=bounds, own_resources=own, creates=made,
+                    owned_profiles=owned_profiles,
+                    owned_routine_operations=_strs(d.get("owned_routine_operations"),
+                                                   "standing.owned_routine_operations"),
+                    owned_argument_bounds=owned_bounds)
+
+
+def _bound(b: Any, w: str) -> Dict[str, Any]:
+    b = _keys(b, w, required=("id", "reason", "ops", "field"), optional=("within", "at_least", "forbid"))
+    if sum(k in b for k in ("within", "at_least", "forbid")) != 1:
+        raise PolicyError(f"{w}: exactly one of within / at_least / forbid")
+    out = {"id": _str(b["id"], f"{w}.id", allow_empty=False), "reason": _str(b["reason"], f"{w}.reason",
+                                                                               allow_empty=False),
+           "ops": _strs(b["ops"], f"{w}.ops"), "field": _str(b["field"], f"{w}.field", allow_empty=False)}
+    if "within" in b:
+        out["within"] = _strs(b["within"], f"{w}.within")
+    elif "forbid" in b:
+        if not isinstance(b["forbid"], list):
+            raise PolicyError(f"{w}.forbid: expected a list")
+        out["forbid"] = list(b["forbid"])
+    else:
+        out["at_least"] = float(_num(b["at_least"], f"{w}.at_least"))
+    return out
 
 
 def _rate(d: Any, w: str, with_match: bool = False) -> RateRule:

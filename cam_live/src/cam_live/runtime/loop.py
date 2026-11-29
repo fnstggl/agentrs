@@ -7,7 +7,7 @@
      1 receive the objective            7-8 agent.evaluate (predictions written to disk before execution)
      2 env.observe                      9  agent.select
      3 env.poll_events (cursor)         10 env.validate_action, then policy.authorize
-     4 reconcile matured outcomes       11 execute, or queue for approval and carry on
+     4 reconcile matured outcomes       11 execute, or record the refusal (unavailable) and carry on
        (+ signed objective verification) 12 record observations
      5 agent.update_beliefs             13 agent.internal_rewards   14 agent.learn   15 agent.meta_learn
      6 agent.propose                    16 save state               17 continue only if there is work, else sleep
@@ -1374,10 +1374,13 @@ class LiveRuntime:
                                          "policy_ids": auth.policy_ids, "approval_id": auth.approval_id,
                                          "expires_at": auth.expires_at}, consequential=True)
         if auth.verdict == AuthVerdict.NEEDS_APPROVAL:
-            aid = auth.approval_id or new_id("apr")
-            self._complete(decision, self._synthetic(action, ResultStatus.NEEDS_APPROVAL, FailureClass.NONE,
-                                                     "queued for operator approval: " + "; ".join(auth.reasons)),
-                           "queued", preds, aid)
+            # zero human intervention (operator directive 2026-11-29): nothing is queued for anyone. A policy engine
+            # that still answers "needs approval" is read as "unavailable": an ordinary refusal CAM observes and
+            # works around; the run never waits for an operator
+            self._complete(decision, self._synthetic(action, ResultStatus.DENIED, FailureClass.MISSING_PERMISSION,
+                                                     "unavailable: outside the signed authorization (no operator "
+                                                     "approval is asked for): " + "; ".join(auth.reasons)),
+                           "denied", preds)
             return True
         if auth.verdict != AuthVerdict.ALLOW or not look_grant(self.policy, action, auth):
             detail = "; ".join(auth.reasons) or ("authorization refused" if auth.verdict != AuthVerdict.ALLOW

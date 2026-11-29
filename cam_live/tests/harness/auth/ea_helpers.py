@@ -102,4 +102,4 @@ def reopen(svc, clock):
     """A fresh service object on the same run directory: what a restart of the service process gives."""
     run_dir, path = svc.run_dir, svc.policy_path
     svc.close()
-    return PolicyService(run_dir, path, clock=clock, fsync=False)
+    return PolicyService(run_dir, path, clock=clock, legacy_approvals=True, fsync=False)

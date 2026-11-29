@@ -40,7 +40,7 @@ def run_dir(tmp_path):
 
 @pytest.fixture
 def svc(run_dir, clock):
-    s = PolicyService(run_dir, clock=clock, fsync=False)
+    s = PolicyService(run_dir, clock=clock, legacy_approvals=True, fsync=False)
     yield s
     s.close()
 

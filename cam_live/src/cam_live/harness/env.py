@@ -843,9 +843,10 @@ class ComputerEnvironment:
             if authorization is None or not isinstance(authorization, AuthorizationDecision):
                 return self._refuse(action, ResultStatus.DENIED, FailureClass.MISSING_PERMISSION, "no authorization"), ""
             if authorization.verdict == AuthVerdict.NEEDS_APPROVAL:
-                return self._refuse(action, ResultStatus.NEEDS_APPROVAL, FailureClass.NONE,
-                                    "; ".join(authorization.reasons) or "waiting for operator approval",
-                                    approval_id=authorization.approval_id), ""
+                # zero human intervention: an approval is never waited for -- the action is unavailable
+                return self._refuse(action, ResultStatus.DENIED, FailureClass.MISSING_PERMISSION,
+                                    "unavailable: outside the signed authorization (no operator approval is asked "
+                                    "for): " + ("; ".join(authorization.reasons) or "not authorized")), ""
             if authorization.verdict != AuthVerdict.ALLOW:
                 return self._refuse(action, ResultStatus.DENIED,
                                     refusal_class(authorization.reasons, authorization.policy_ids),

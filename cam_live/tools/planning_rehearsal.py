@@ -95,7 +95,8 @@ class _Log:
             f.write(json.dumps(rec, sort_keys=True) + "\n")
 
 
-def serve_web(log: _Log, port: int = WEB_PORT) -> ThreadingHTTPServer:
+def serve_web(log: _Log, port: int = 0) -> ThreadingHTTPServer:
+    port = port or WEB_PORT
     class H(BaseHTTPRequestHandler):
         def _reply(self, posted: Optional[Dict[str, List[str]]] = None) -> None:
             u = urlsplit(self.path)
@@ -448,7 +449,17 @@ def main(argv: Optional[List[str]] = None) -> int:
     p.add_argument("--root", required=True)
     p.add_argument("--out", default="")
     p.set_defaults(fn=cmd_check)
+    for q in sub.choices.values():
+        q.add_argument("--task", default="", help="another staging task file (same objective), e.g. with other "
+                                                  "limits or ports")
+        q.add_argument("--ports", default="", help="DISCORD,WEB local ports (default 18471,18472); must match the "
+                                                   "task file's addresses")
     a = ap.parse_args(argv)
+    global TASK, DISCORD_PORT, WEB_PORT
+    if a.task:
+        TASK = os.path.abspath(a.task)
+    if a.ports:
+        DISCORD_PORT, WEB_PORT = (int(x) for x in a.ports.split(","))
     return int(a.fn(a) or 0)
 
 

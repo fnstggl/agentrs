@@ -66,7 +66,13 @@ class PolicyService:
 
     def __init__(self, run_dir: str, policy_path: Optional[str] = None, clock: Optional[C.Clock] = None, *,
                  caller: Optional[Callable[[], str]] = None, fsync: bool = True,
-                 audit_anchor: Optional[Tuple[int, str]] = None):
+                 audit_anchor: Optional[Tuple[int, str]] = None, legacy_approvals: bool = False):
+        """Zero human intervention (operator directive 2026-11-29): there is no approval pathway. A decision that
+        would have needed the operator is refused at once as an ordinary *unavailable* result (``U-UNAVAILABLE``
+        plus the finding that made it so); nothing is queued, nothing waits. ``legacy_approvals`` keeps the retired
+        approval queue for the unit tests of that machinery only: no service, launcher, CLI or configuration sets
+        it."""
+        self.legacy_approvals = bool(legacy_approvals)
         self.run_dir = os.path.abspath(run_dir)
         self.clock: C.Clock = clock or C.WallClock()
         self.caller = caller or (lambda: "inproc")
@@ -109,7 +115,8 @@ class PolicyService:
             return
         self.policy, self.policy_error = pol, ""
         self.approvals_q.ttl_s = pol.approvals_ttl_s
-        self._eval = Evaluator(pol, self.vault, sensitive_paths=[self.vault_dir, self.auth_dir + os.sep, SECRET_SUFFIX,
+        self._eval = Evaluator(pol, self.vault, zero_intervention=not getattr(self, "legacy_approvals", False),
+                               sensitive_paths=[self.vault_dir, self.auth_dir + os.sep, SECRET_SUFFIX,
                                                                  os.path.join("auth", "keys"), "grant.key",
                                                                  "audit.key", "operator.key"])
         old = self.store.kv_get("policy_sha256")
@@ -152,6 +159,15 @@ class PolicyService:
                 pids.append(pid)
         return C.AuthorizationDecision(verdict=verdict, action_hash=action_hash, reasons=reasons, policy_ids=pids,
                                        grant=grant, expires_at=expires_at, approval_id=approval_id)
+
+    def _unavailable(self, ah: str, task_id: str, findings: Sequence[Finding], operation: str) -> C.AuthorizationDecision:
+        """The refusal that replaces an approval request: immediate, ordinary, nothing queued."""
+        pids = list(dict.fromkeys(f.pid for f in findings))
+        self._log("unavailable", action_hash=ah, task_id=task_id, operation=str(operation)[:120], policy_ids=pids)
+        return self._decision(DENY, ah, [("U-UNAVAILABLE", f"unavailable: {operation} is outside what the signed "
+                                                           f"authorization permits; no operator approval is asked "
+                                                           f"for (autonomous operation)")] +
+                              [(f.pid, f.reason) for f in findings])
 
     @staticmethod
     def _safe_hash(action: Any) -> str:
@@ -375,7 +391,8 @@ class PolicyService:
                        # exactly the meaning of its explicit pre-authorizations (e.g. the Discord live check)
                        retained=list(pol.standing.retained) if profile and mode.name in pol.standing.retained_modes
                        else [], routine=routine, consequence_mode=mode.name in pol.standing.retained_modes,
-                       created=self._created(tid) if profile else {}), []
+                       created=self._created(tid) if profile else {},
+                       owned_profile=bool(profile) and profile in pol.standing.owned_profiles), []
 
     def _created(self, task_id: str) -> Dict[str, set]:
         """Resources CAM created itself under this task (recorded from successful results), by kind."""
@@ -802,6 +819,8 @@ class PolicyService:
 
         approve: List[Finding] = [f for ne in nodes for f in ne.approve]
         approval_id = ""
+        if approve and not self.legacy_approvals:
+            return self._unavailable(ah, tc.task_id, approve, action.operation), info
         if approve:
             entry = prior
             if entry is None or entry["status"] not in (PENDING, APPROVED):
@@ -1071,6 +1090,8 @@ class PolicyService:
         if ne.approve:
             backed = bool(grant["approval_id"])
             open_f = [f for f in ne.approve if not self._covered(f, ne, granted, backed, action, reserve, money_used)]
+            if open_f and not self.legacy_approvals:
+                return self._unavailable(ah, tc.task_id, open_f, op.op)
             if open_f:
                 bind = hashlib.sha256((self._bind(ah, [ne]) + "|" + json.dumps([op.op, op.modality, args], sort_keys=True,
                                                                                default=str)).encode()).hexdigest()

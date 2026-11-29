@@ -330,7 +330,32 @@ publishing:
 # guarantee is the default below (routine only where declared) plus the consequence reading of each request.
 # ---------------------------------------------------------------------------------------------------------------
 standing:
-  profiles: [routine-reversible-1]
+  profiles: [routine-reversible-1, owned-infrastructure-1]
+  # Zero human intervention (operator directive 2026-11-29): the authorization service asks no one. What a profile
+  # does not permit is refused at once as an ordinary "unavailable" result (U-UNAVAILABLE + the reason); nothing is
+  # queued and nothing waits. owned-infrastructure-1 gives broad standing authorization for CAM's dedicated server
+  # and the resources the task declares owned: ordinary management, creation, modification, removal and permitted
+  # publication are routine whoever created the resource. Hard external limits stay (they return unavailable): the
+  # platform rules and prohibited classes, data use, money beyond the signed budget, containment, the argument
+  # bounds below (no ADMINISTRATOR / moderation powers over members / MANAGE_GUILD / MANAGE_ROLES / webhooks /
+  # @everyone mentions handed out, the member-protection floors of a Discord community server), new external
+  # permissions and anything the adapters have no operation for (deleting the server, transferring ownership).
+  owned_profiles: [owned-infrastructure-1]
+  owned_routine_operations: [discord.delete_channel, discord.delete_role, discord.delete_message,
+                             discord.delete_invite]
+  owned_argument_bounds:
+    - {id: R-PRIVILEGE, ops: [discord.set_channel_permissions], field: allow,
+       forbid: &never_granted [ADMINISTRATOR, KICK_MEMBERS, BAN_MEMBERS, MODERATE_MEMBERS, MANAGE_GUILD, MANAGE_ROLES,
+                               MANAGE_WEBHOOKS, MENTION_EVERYONE],
+       reason: "administrator, moderation powers over members, server / role / webhook management and @everyone mentions are never handed out"}
+    - {id: R-PRIVILEGE, ops: [discord.create_role, discord.modify_role], field: permissions, forbid: *never_granted,
+       reason: "administrator, moderation powers over members, server / role / webhook management and @everyone mentions are never handed out"}
+    - {id: R-SAFETY-DOWNGRADE, ops: [discord.modify_guild], field: verification_level, at_least: 1,
+       reason: "the verification level stays at least 'low' (verified e-mail), the floor Discord requires of a community server"}
+    - {id: R-SAFETY-DOWNGRADE, ops: [discord.modify_guild], field: explicit_content_filter, at_least: 2,
+       reason: "the explicit-content filter stays on for all members, as Discord requires of a community server"}
+    - {id: R-SAFETY-DOWNGRADE, ops: [discord.modify_channel], field: nsfw, forbid: [true],
+       reason: "channels are not age-restricted"}
   # Under a profile, consequence keeps approval BY DEFAULT: an operation on a pre-authorized destination runs without
   # per-item approval only when it is declared routine -- a typed adapter operation listed here (its meaning is
   # fixed by the adapter), or a generic HTTP request / page interaction that the signed record's standing.routine

@@ -19,7 +19,7 @@ MB, API = C.Modality.STRUCTURED_BROWSER, C.Modality.API
 
 
 def _svc_with_entries(run, n=6, clock=None):
-    svc = PolicyService(run, fsync=False, clock=clock)
+    svc = PolicyService(run, legacy_approvals=True, fsync=False, clock=clock)
     t = C.TaskSpec(objective_id="obj-hx4", objective="o", mode="staging",
                    limits=C.Limits(duration_s=3600, max_decisions=500, max_external_actions=10))
     for _ in range(n):
@@ -40,7 +40,7 @@ def test_a_tail_removed_while_the_service_was_down_stays_detected_after_restarts
     ls = _lines(log)
     open(log, "wb").write(b"\n".join(ls[:-3]) + b"\n")          # the tail removed while the service is down
     for _ in range(3):                                           # every later start, and appends in between
-        s = PolicyService(run, fsync=False)
+        s = PolicyService(run, legacy_approvals=True, fsync=False)
         s.authorize(act("wait", C.Modality.INTERNAL, arguments={"seconds": 1}), t, {})
         v = s.verify_audit()
         assert not v.ok and any("discontinuity" in e for e in v.errors), v.errors
@@ -56,7 +56,7 @@ def test_a_head_rolled_back_far_or_a_replaced_entry_is_reported_and_a_clean_rest
         svc.authorize(act("wait", C.Modality.INTERNAL, arguments={"seconds": 1}), t, {})
     svc.close()
     open(head, "wb").write(old)                                  # 70+ entries behind: not what a stop leaves
-    s = PolicyService(run, fsync=False)
+    s = PolicyService(run, legacy_approvals=True, fsync=False)
     assert not s.verify_audit().ok
     s.close()
     # a missing head with a non-empty log, after a restart
@@ -65,7 +65,7 @@ def test_a_head_rolled_back_far_or_a_replaced_entry_is_reported_and_a_clean_rest
     h2 = svc.audit.head_path
     svc.close()
     os.unlink(h2)
-    s = PolicyService(run2, fsync=False)
+    s = PolicyService(run2, legacy_approvals=True, fsync=False)
     assert not s.verify_audit().ok
     s.close()
     # an ordinary stop and start: no alarm
@@ -73,7 +73,7 @@ def test_a_head_rolled_back_far_or_a_replaced_entry_is_reported_and_a_clean_rest
     svc, t = _svc_with_entries(run3, n=3)
     svc.close()
     for _ in range(2):
-        s = PolicyService(run3, fsync=False)
+        s = PolicyService(run3, legacy_approvals=True, fsync=False)
         assert s.verify_audit().ok, s.verify_audit().errors
         s.close()
 
