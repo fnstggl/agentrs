@@ -269,3 +269,24 @@ Redirection of 2026-11-29 (operator): verification and documentation are deprior
 - BB: backbone bottleneck, stronger-model comparison;
 - EU: experience to understanding, prediction defects, semantic learning targets;
 - AU round 5: zero human intervention as the runtime requirement, plus the G4A-1 lexer fix.
+
+### 2026-11-29 ~15:21 UTC — live attempt 5: browser repair during the run
+
+Live attempt 5 (runs/cam_live/live/discord-100-planning-20261129T131315Z, code_1645b75, Ornith on `.venv_ornith`,
+calibrated_residual, consequence head, owned-infrastructure-1, lifetime warm start from EU's ckpt_orn_cq1o) was
+launched at 13:13.
+
+At decision 25, its first `browser.navigate` failed: no Chromium for the browser uid. `SHARED_BROWSERS_DIR` resolves
+under `sys.prefix`, and the shared copy existed only in `.venv`. The doctor and preflight check as root, so they
+missed it.
+
+Repair (M): a symlink `.venv_ornith/share/cam_live/ms-playwright -> .venv/share/cam_live/ms-playwright`. Verified
+that `find_chromium` resolves for cambrowser. This was an infrastructure repair, not task content. The run itself
+was not touched. The permanent fix (doctor checks as the service uid with the live interpreter) is assigned to BB.
+
+Notes CAM wrote by then (its own records):
+- an assessment;
+- five hypotheses;
+- a resource request (publishing platforms, transparent accounts, confirmation of web research);
+- the belief, which is wrong, that it "cannot browse the internet": the prompt never stated browser reach (BB
+  e9c321bd, flag `agent.proposer_tool_reach`).
