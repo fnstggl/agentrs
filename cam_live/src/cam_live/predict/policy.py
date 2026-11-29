@@ -57,8 +57,9 @@ RULE_INFO_GAIN = "voi"
 RULE_THOMPSON_POLICY = "thompson_policy"
 RULE_RANDOMIZED = "randomized"
 RULE_BACKBONE_PRIOR = "backbone_prior"
+RULE_CALIBRATED = "calibrated_residual"   # LA: locally calibrated residual over the backbone prior (predict.trust)
 RULES = (RULE_POLICY, RULE_THOMPSON, RULE_UCB, RULE_GREEDY, RULE_INFO_GAIN, RULE_THOMPSON_POLICY, RULE_BACKBONE_PRIOR,
-         RULE_RANDOMIZED)
+         RULE_CALIBRATED, RULE_RANDOMIZED)
 
 
 @dataclass
@@ -939,6 +940,9 @@ class DecisionMaker:
         self.exec_calibration = exec_calibration(self.heads.policy)
         tr = getattr(self.heads, "transition", None)
         self.imagination = imagination_calibration(tr) if tr is not None else ImaginationCalibration()
+        # LA (rule calibrated_residual): local predictive calibration, KL-bounded residual, experimental policy
+        from .trust import EarnedTrust, TrustConfig
+        self.la = EarnedTrust(TrustConfig.from_cfg(cfg if hasattr(cfg, "section") else None), seed=seed)
 
     # ---- numbers ------------------------------------------------------------------------------------------------
     def scores(self, evaluations: Sequence[Any]) -> Dict[str, Any]:
@@ -1076,6 +1080,25 @@ class DecisionMaker:
             diag["prior_residual"]["exec_weight"] = w_exec
         return p, {"diag": diag, "log_policy": extra["log_policy"], "z_bb": z_bb, "z_cam": z_cam, "z_exec": z_exec}
 
+    def calibrated_residual(self, sc: Dict[str, Any], evaluations: Sequence[Any]) -> Tuple[Tensor, Dict[str, Any]]:
+        """[1, N] probabilities of rule ``calibrated_residual`` (before the floor): the backbone's preference pi0
+        (``extras["prior_logp"]``, the same input as ``backbone_prior``; uniform when no candidate has one) tilted
+        toward CAM's locally calibrated, goal-relevant action value within a KL budget, or on an experimental
+        decision the randomised mixture of CAM's raw knowledge and pi0 (:class:`cam_live.predict.trust.EarnedTrust`)."""
+        a_mask = sc["a_mask"]
+        feas = [bool(x) for x in a_mask[0].tolist()]
+        vals = [e.extras.get("prior_logp") for e in evaluations]
+        known = [float(v) for v, f in zip(vals, feas) if f and isinstance(v, (int, float)) and math.isfinite(float(v))]
+        lo = min(known) if known else 0.0
+        prior = [float(v) if isinstance(v, (int, float)) and math.isfinite(float(v)) else lo for v in vals]
+        p, info = self.la.decide(evaluations, prior, feas, temperature=float(getattr(self, "prior_temperature", 1.0)))
+        info = dict(info)
+        info["prior_logp"] = prior
+        info["n_without_prior"] = sum(1 for v in vals if not isinstance(v, (int, float)))
+        info["share_tv"] = float(0.5 * sum(abs(a - b) for a, b in zip(p, info["pi0"])))
+        return torch.tensor([p], dtype=torch.float64), {"diag": {"la": info}, "log_policy": torch.zeros_like(
+            sc["q"])}
+
     @staticmethod
     def _decision_id(evaluations: Sequence[Any]) -> str:
         for e in evaluations:
@@ -1136,6 +1159,12 @@ class DecisionMaker:
             sc["selection"] = extra["diag"]
             sc["log_policy"] = extra["log_policy"]
             return p[0], sc
+        if mode == RULE_CALIBRATED:
+            raw, extra = self.calibrated_residual(sc, evaluations)
+            p = apply_floor(raw, sc["a_mask"], cfg.eps_floor)
+            sc["selection"] = extra["diag"]
+            sc["log_policy"] = extra["log_policy"]
+            return p[0], sc
         if mode == RULE_BACKBONE_PRIOR:
             raw, extra = self.backbone_prior(sc, evaluations)
             p = apply_floor(raw, sc["a_mask"], cfg.eps_floor)
@@ -1172,8 +1201,14 @@ class DecisionMaker:
                     pr["z_exec_chosen"] = float(zz[2][0, idx])
                 sel["prior_residual"] = pr
             extra = {"selection": {"rule": mode, **sel}}
-        return self._decision(evaluations, idx, [float(x) for x in p], mode, sc, objective_id=objective_id,
-                              decision_id=decision_id, ts=ts, extra_diag=extra, **fields)
+        dec = self._decision(evaluations, idx, [float(x) for x in p], mode, sc, objective_id=objective_id,
+                             decision_id=decision_id, ts=ts, extra_diag=extra, **fields)
+        if mode == RULE_CALIBRATED:
+            la = dec.diagnostics["selection"]["la"]
+            la["chosen"] = idx
+            la["propensity"] = float(p[idx])
+            self.la.note(dec.decision_id, idx, dec.probabilities, evaluations, la)
+        return dec
 
     # ---- experiments ------------------------------------------------------------------------------------------
     def propose_experiment(self, evaluations: Sequence[Any], top_k: int = 6) -> Optional[Dict[str, Any]]:

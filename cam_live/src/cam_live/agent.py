@@ -64,7 +64,7 @@ from .predict.candidates import BackboneProposer
 from .predict.heads import attach_heads, canonical_query
 from .predict.imagination import is_imagined
 from .predict.planner import LatentPlanner
-from .predict.policy import RULE_BACKBONE_PRIOR, RULES, DecisionMaker
+from .predict.policy import RULE_BACKBONE_PRIOR, RULE_CALIBRATED, RULES, DecisionMaker
 from .predict.predictor import Predictor
 from .predict.providers import default_providers
 from .predict.registry import ExperimentRegistry, PredictionRegistry, RegistryError
@@ -1325,6 +1325,8 @@ class CamLiveAgent:
             self._annotate_verified_delta(ex)
         if verified is not None:
             info["verified"] = self._verified(verified)
+            if info["verified"].get("accepted") and verified.objective_id == getattr(self.task, "objective_id", None):
+                self.decider.la.verified(float(verified.value), float(verified.evaluated_at))   # LA: relevance check
             if info["verified"].get("accepted") and self.goal_level is None and \
                     verified.objective_id == getattr(self.task, "objective_id", None):
                 self.goal_level = float(verified.value)
@@ -1475,6 +1477,8 @@ class CamLiveAgent:
         out: Dict[str, Any] = {"n_outcomes": len(self.buffer)}
         if self.settings.learning:
             out["prior_calibration_added"] = self._refresh_prior_calibration()
+        if self.settings.selection_rule == RULE_CALIBRATED:   # LA: score registered predictions whose outcomes arrived
+            out["la_scored"] = self.decider.la.refresh(self.predictions)
         if self.buffer and not self.settings.learning:
             self.buffer = []
         if self.buffer:
@@ -2062,7 +2066,8 @@ class CamLiveAgent:
 
     # ============================================================================================ CB helpers
     def _prior_rule(self) -> bool:
-        return (self.settings.selection_rule == RULE_BACKBONE_PRIOR and not self._goal_free_active())
+        return (self.settings.selection_rule in (RULE_BACKBONE_PRIOR, RULE_CALIBRATED)   # LA: same prior input
+                and not self._goal_free_active())
 
     @staticmethod
     def _novelty_key(a: ActionSpec) -> str:
@@ -2372,6 +2377,13 @@ class CamLiveAgent:
             evals = self.predictor.evaluate_candidates(
                 items, self._goal_text(), cands, queries=self._queries_for, decision_id=did, objective_id=objective,
                 deadline=self._deadline(), objective_scale=self._scale(), compute_voi=True, generator=self.gen)
+        if self.settings.selection_rule == RULE_CALIBRATED:     # LA: latent region of each candidate (local calibration)
+            from .predict.trust import latent_regions
+            z = (self.predictor.last or {}).get("z")
+            if z is not None and z.shape[1] == len(evals):
+                for ev, r in zip(evals, latent_regions(z[0].float().cpu(), self.decider.la.cfg.region_bits,
+                                                       self.decider.la.cfg.seed)):
+                    ev.extras["la_region"] = float(r)
         hc_mu, hc_sd = self._hcpc_novelty(items, [ev.action for ev in evals])
         for ev, mu_, sd_ in zip(evals, hc_mu, hc_sd):    # CT: learned share of new content in the result (recorded)
             ev.extras["hcpc_novelty"], ev.extras["hcpc_novelty_sd"] = mu_, sd_
@@ -2413,7 +2425,12 @@ class CamLiveAgent:
                       reward_version=self.meta.reward.version)
         decision, rec = None, None
         rule = self.settings.goal_free_rule if self._goal_free_active() else self.settings.selection_rule
-        if self.settings.experiment_rate > 0 and len(evals) >= 2 and self.rng.random() < self.settings.experiment_rate:
+        if rule == RULE_CALIBRATED:          # LA: experiments are the rule's own explicit pathway (la.experiments)
+            perms = (self.task.data_permissions or {}) if self.task is not None else {}
+            self.decider.la.experiments_allowed = perms.get("experiments", True) is not False
+            if self.decider.la.cfg.digest and "cam" not in getattr(self, "digest_blocks", {"cam": 0}):
+                self.set_digest_block("cam", self.decider.la.digest_text, 700)   # reliable predictions, as data
+        elif self.settings.experiment_rate > 0 and len(evals) >= 2 and self.rng.random() < self.settings.experiment_rate:
             prop = self.decider.propose_experiment(evals)
             if prop is not None and prop.get("expected_flip_probability", 0.0) >= self.settings.experiment_min_flip:
                 decision, rec = self._experiment(evals, prop, objective_id, did, now, fields)
@@ -3237,7 +3254,8 @@ class CamLiveAgent:
             "novelty_hist": self.novelty_hist, "novelty_pool": list(self.novelty_pool),
             "prior_pending": self.prior_pending,
             "prior_calibration": self.decider.prior_calibration.state_dict(),
-            "exec_calibration": self.decider.exec_calibration.state_dict()})
+            "exec_calibration": self.decider.exec_calibration.state_dict(),
+            "la": self.decider.la.state_dict()})
 
     def _load_json_state(self, d: Dict[str, Any]) -> None:
         if not d:
@@ -3281,6 +3299,8 @@ class CamLiveAgent:
         self.novelty_hist = {k: list(v) for k, v in (d.get("novelty_hist") or {}).items()}
         self.novelty_pool = [float(x) for x in (d.get("novelty_pool") or [0.0, 0.0])][:2]
         self.prior_pending = list(d.get("prior_pending") or [])
+        if d.get("la"):
+            self.decider.la.load_state_dict(d["la"])
         if d.get("exec_calibration"):
             self.decider.exec_calibration.load_state_dict(d["exec_calibration"])
         if d.get("prior_calibration"):

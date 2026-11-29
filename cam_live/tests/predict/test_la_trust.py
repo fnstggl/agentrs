@@ -1,0 +1,351 @@
+"""LA (predict.trust): estimators, provable bounds and the decision rule ``calibrated_residual``.
+
+* KL trust region: KL(pi || pi0) <= budget exactly, KL nondecreasing in alpha, dKL/dalpha = alpha Var(V) (finite
+  differences), pi = pi0 when the value is flat or the budget is 0, zero-prior candidates stay at 0;
+* the reliability mixture: under the null its false-trust rate is below pi0 (1 - tau) / ((1 - pi0) tau) (Monte
+  Carlo); it recovers from an early bad phase that a plain likelihood ratio does not;
+* the off-policy increment is bounded and unbiased (exact enumeration); its test keeps type I error under the null;
+* the experiment budget never exceeds rate_max * n + 1; the rate decays when raw knowledge underperforms;
+* the baselines' predictive distributions are normalised; the relevance check validates a consistent family and
+  contradicts an anti-related one; the whole state round-trips.
+"""
+from __future__ import annotations
+
+import json
+import math
+import random
+from types import SimpleNamespace
+
+import pytest
+
+from cam_live.contracts import OutcomeQuery
+from cam_live.predict import trust as T
+
+
+# ---------------------------------------------------------------------------------------------- KL trust region
+def _rand_case(r, n=6):
+    p0 = [r.random() + 0.05 for _ in range(n)]
+    s = sum(p0)
+    return [x / s for x in p0], [r.gauss(0, 1) for _ in range(n)]
+
+
+def test_kl_tilt_respects_the_budget_and_is_monotone():
+    r = random.Random(0)
+    for _ in range(200):
+        p0, v = _rand_case(r)
+        budget = r.choice([0.01, 0.05, 0.1, 0.5, 2.0])
+        p, a, k = T.kl_tilt(p0, v, budget, alpha_max=4.0)
+        assert k <= budget + 1e-9 and 0.0 <= a <= 4.0
+        assert abs(sum(p) - 1) < 1e-12
+        assert abs(T.kl(p, p0) - k) < 1e-12
+        if a < 4.0 - 1e-9:                           # the budget binds: the largest admissible alpha
+            assert k == pytest.approx(budget, rel=1e-6, abs=1e-9)
+        ks = [T.kl(T.tilt(p0, v, x), p0) for x in [0.0, 0.25, 0.5, 1.0, 2.0, 4.0]]
+        assert all(b >= a_ - 1e-12 for a_, b in zip(ks, ks[1:]))
+
+
+def test_kl_derivative_finite_differences():
+    r = random.Random(1)
+    for _ in range(50):
+        p0, v = _rand_case(r)
+        a = r.uniform(0.1, 3.0)
+        h = 1e-5
+        fd = (T.kl(T.tilt(p0, v, a + h), p0) - T.kl(T.tilt(p0, v, a - h), p0)) / (2 * h)
+        pa = T.tilt(p0, v, a)
+        m = sum(x * y for x, y in zip(pa, v))
+        var = sum(x * (y - m) ** 2 for x, y in zip(pa, v))
+        assert fd == pytest.approx(a * var, rel=1e-5, abs=1e-8)
+
+
+def test_kl_tilt_identity_cases():
+    p0 = [0.5, 0.3, 0.2, 0.0]
+    assert T.kl_tilt(p0, [1.0, 1.0, 1.0, 5.0], 0.5, 4.0)[0] == p0          # flat on the support
+    assert T.kl_tilt(p0, [3.0, -1.0, 0.0, 9.0], 0.0, 4.0)[0] == p0         # no budget
+    p, _, _ = T.kl_tilt(p0, [0.0, 0.0, 0.0, 9.0], 1.0, 4.0)                 # zero-prior candidate stays at 0
+    assert p[3] == 0.0
+    p, a, _ = T.kl_tilt(p0, [-1.0, 0.0, 2.0, 0.0], 1.0, 4.0)
+    assert p[2] > p0[2] and a > 0
+
+
+# ---------------------------------------------------------------------------------------------- reliability
+def test_start_mixture_false_trust_rate_below_bound():
+    """Null: y ~ Bernoulli(0.5) = the reference; the 'model' predicts a random q_t (a fixed noisy function).
+    P(exists t <= 300: rho_t >= tau) <= pi0 (1 - tau) / ((1 - pi0) tau)."""
+    pi0, tau = 0.05, 0.5
+    bound = pi0 * (1 - tau) / ((1 - pi0) * tau)
+    r = random.Random(2)
+    hits, runs = 0, 600
+    for _ in range(runs):
+        e = T.StartMixture(pi0, 12)
+        hit = False
+        for _t in range(300):
+            y = r.random() < 0.5
+            q = min(0.95, max(0.05, 0.5 + r.gauss(0, 0.15)))
+            e.update(T.bernoulli_logp(q, y) - math.log(0.5))
+            hit = hit or e.reliability >= tau
+        hits += hit
+    assert hits / runs <= bound + 3 * math.sqrt(bound * (1 - bound) / runs)
+
+
+def test_start_mixture_recovers_after_an_early_bad_phase():
+    r = random.Random(3)
+    e = T.StartMixture(0.05, 12)
+    cum = 0.0
+    for t in range(150):
+        y = r.random() < 0.8
+        q = 0.2 if t < 60 else 0.8                       # wrong for 60 outcomes, then right (the truth is 0.8)
+        x = T.bernoulli_logp(q, y) - math.log(0.5)       # reference: 0.5
+        e.update(x)
+        cum += x
+    assert cum < 0                                       # a plain likelihood ratio from t = 0 still distrusts it
+    assert e.reliability > 0.9
+
+
+def test_reliability_shrinks_to_parent_and_starts_conservative():
+    cal = T.LocalCalibrator(0.05, 12, 8.0)
+    assert cal.reliability("m", "op", 0) == pytest.approx(0.05)
+    r = random.Random(4)
+    for t in range(80):                                   # a model that knows which actions succeed (region 0)
+        q = 0.9 if t % 2 else 0.1                         # the reference knows only the overall rate (~0.5)
+        y = float(r.random() < q)
+        cal.observe("m", "binary", "op", f"k{t % 2}", 0, T.bernoulli_logp(q, y), y, q)
+    assert cal.reliability("m", "op", 0) > 0.9
+    # an unseen region of the same operation inherits the parent's reliability, not the prior
+    assert cal.reliability("m", "op", 5) == pytest.approx(cal.reliability("m", "op", 0), abs=0.05)
+    sk = cal.skill()["m"]
+    assert sk["n"] == 80 and "gain_vs_hier" in sk and "gain_vs_last" in sk
+
+
+def test_a_model_worse_than_the_reference_gets_no_trust():
+    cal = T.LocalCalibrator(0.05, 12, 8.0)
+    r = random.Random(5)
+    for _ in range(100):
+        y = float(r.random() < 0.5)
+        cal.observe("m", "binary", "op", "k", 0, T.bernoulli_logp(0.9 if y < 0.5 else 0.1, y), y, 0.5)
+    rho_raw, rho_cal = cal.reliabilities("m", "op", 0)
+    assert rho_raw < 0.01                                 # the registered (confidently wrong) forecasts: no trust
+    assert rho_raw + rho_cal <= 0.05                      # the recalibration at a constant x knows nothing either
+    assert cal.skill()["m"]["auc"] is not None
+
+
+def test_calibration_map_rescales_an_informative_but_miscalibrated_model():
+    """The model's means are informative but on the wrong scale (y ~ 4 x + noise): the registered forecast loses to
+    the reference, its online recalibration wins and carries the trust."""
+    cal = T.LocalCalibrator(0.05, 12, 8.0)
+    r = random.Random(11)
+    for t in range(120):
+        x = r.choice([0.2, 0.5, 1.0, 1.5])
+        y = max(0, round(4 * x + r.gauss(0, 0.5)))
+        cal.observe("u.{action}", "count", "op", f"k{x}", 0, T.count_logp(x, x * 1.01 + 1e-3, y), y, x)
+    rho_raw, rho_cal = cal.reliabilities("u.{action}", "op", 0)
+    assert rho_cal > 0.9 and rho_raw < 0.05
+    assert cal.slope("u.{action}") == pytest.approx(4.0, abs=0.5)
+    assert cal.calibrated("u.{action}", 1.5) - cal.calibrated("u.{action}", 0.2) == pytest.approx(5.2, abs=0.8)
+
+
+# ---------------------------------------------------------------------------------------------- baselines
+def test_baseline_distributions_are_normalised():
+    for m, v in [(0.3, 0.3), (2.0, 2.0), (2.0, 7.0), (6.5, 20.0)]:
+        assert sum(math.exp(T.count_logp(m, v, k)) for k in range(400)) == pytest.approx(1.0, abs=1e-6)
+    xs = [i * 0.01 - 60 for i in range(12000)]
+    assert sum(math.exp(T.student_logp(1.0, 2.0, 3.0, x)) * 0.01 for x in xs) == pytest.approx(1.0, abs=2e-3)
+    for p in (0.1, 0.7):
+        assert math.exp(T.bernoulli_logp(p, 1)) + math.exp(T.bernoulli_logp(p, 0)) == pytest.approx(1.0)
+    b = T.FamilyBaselines("count")
+    for y in [0, 3, 5, 2, 0, 7]:
+        b.add(y, "op", "a" if y else "b")
+    for w in ("reference", "hier", "last"):
+        assert sum(math.exp(b.logp(w, k, "op", "a")) for k in range(400)) == pytest.approx(1.0, abs=1e-6)
+
+
+# ---------------------------------------------------------------------------------------------- off-policy test
+def test_policy_increment_is_bounded_and_unbiased():
+    r = random.Random(6)
+    for _ in range(100):
+        n = 5
+        p0, _ = _rand_case(r, n)
+        pt, _ = _rand_case(r, n)
+        pb = [0.5 * a + 0.5 * b for a, b in zip(pt, p0)]
+        y = [r.uniform(-1, 1) for _ in range(n)]
+        bmax = max(abs(a - c) / q for a, c, q in zip(pt, p0, pb))
+        exp = sum(pb[i] * T.PolicyComparison.increment(pt, p0, pb, i, y[i]) for i in range(n))
+        truth = sum((a - c) * yy for a, c, yy in zip(pt, p0, y)) / bmax
+        assert exp == pytest.approx(truth, abs=1e-12)
+        assert all(-1 <= T.PolicyComparison.increment(pt, p0, pb, i, y[i]) <= 1 for i in range(n))
+        assert bmax <= 2 + 1e-12                         # the balance mixture bounds the importance weights
+
+
+def test_policy_comparison_type_one_error_and_power():
+    r = random.Random(7)
+    rejected, runs = 0, 400
+    for _ in range(runs):                                # null: the outcome does not depend on the action
+        pc = T.PolicyComparison(0.5)
+        for _t in range(150):
+            p0, _ = _rand_case(r, 4)
+            pt, _ = _rand_case(r, 4)
+            pb = [0.5 * a + 0.5 * b for a, b in zip(pt, p0)]
+            i = r.choices(range(4), pb)[0]
+            x = T.PolicyComparison.increment(pt, p0, pb, i, r.uniform(-1, 1))
+            if x is not None:
+                pc.update(x)
+            if pc.better.rejected:
+                break
+        rejected += pc.better.rejected
+    assert rejected / runs <= 0.05 + 3 * math.sqrt(0.05 * 0.95 / runs)
+    pc = T.PolicyComparison(0.5)                         # alternative: the target prefers the better action
+    for _t in range(150):
+        p0 = [0.25] * 4
+        pt = [0.55, 0.15, 0.15, 0.15]
+        pb = [0.5 * a + 0.5 * b for a, b in zip(pt, p0)]
+        i = r.choices(range(4), pb)[0]
+        pc.update(T.PolicyComparison.increment(pt, p0, pb, i, 0.8 if i == 0 else -0.2 + r.uniform(-0.2, 0.2)))
+    assert pc.better.rejected and not pc.worse.rejected
+
+
+# ---------------------------------------------------------------------------------------------- experiment budget
+def test_experiment_budget_hard_cap_and_decay():
+    for rate in (0.05, 0.1, 0.15, 1.0):
+        b = T.ExperimentBudget(rate, min(0.02, rate), seed=1)
+        for n in range(1, 3000):
+            b.draw(1.0)
+            assert b.n_exp <= rate * b.n_eligible + 1
+    b = T.ExperimentBudget(0.1, 0.02)
+    assert b.rate(1.0) == 0.1 and b.rate(2.0) == pytest.approx(0.05) and b.rate(100.0) == 0.02
+    b2 = T.ExperimentBudget(0.1, 0.02, seed=3)
+    for _ in range(4000):
+        b2.draw(10.0)
+    assert b2.n_exp / b2.n_eligible == pytest.approx(0.02, abs=0.01)
+
+
+# ---------------------------------------------------------------------------------------------- relevance
+def test_relevance_check():
+    good, bad, noise = T.RelevanceCheck(), T.RelevanceCheck(), T.RelevanceCheck()
+    r = random.Random(8)
+    v = vb = vn = 0.0
+    for k in range(8):
+        y = r.randrange(1, 12)
+        for c in (good, bad, noise):
+            c.add_outcome(y)
+        v += y                                            # the verified total moves with the family's outcomes
+        vb -= y                                           # ... against them
+        vn += r.randrange(0, 12)                          # ... unrelated
+        good.verified(v, k + 1.0)
+        bad.verified(vb, k + 1.0)
+        noise.verified(vn, k + 1.0)
+    assert good.status == "validated"
+    assert bad.status == "contradicted"
+    assert noise.posterior()[1] > good.posterior()[1]     # an unrelated family stays uncertain
+    st = T.RelevanceCheck.from_state(json.loads(json.dumps(good.state_dict())))
+    assert st.status == "validated" and st.posterior() == pytest.approx(good.posterior())
+
+
+# ---------------------------------------------------------------------------------------------- the rule
+def _ev(op, args, preds, prior, feasible=True, region=0):
+    action = SimpleNamespace(operation=op, arguments=args, action_id=f"a_{op}_{json.dumps(args, sort_keys=True)}")
+    ps = [SimpleNamespace(prediction_id=f"p{i}_{action.action_id}",
+                          query=OutcomeQuery(query_id=f"q{i}", kind="count" if goal else "binary", horizon_s=0.0,
+                                             issued_at=0.0, goal_relevant=goal,
+                                             metric=f"units.from.{action.action_id}" if goal else "action.succeeded"),
+                          dist=SimpleNamespace(family="neg_binomial" if goal else "bernoulli", mean=m, epistemic_std=s),
+                          action_id=action.action_id)
+          for i, (goal, m, s) in enumerate(preds)]
+    return SimpleNamespace(action=action, predictions=ps, feasible=feasible,
+                           extras={"prior_logp": prior, "la_region": float(region)})
+
+
+def _evs(means, priors, feasible=None):
+    feasible = feasible or [True] * len(means)
+    return [_ev("run", {"k": i}, [(True, m, 0.5), (False, 0.7, 0.1)], p, f)
+            for i, (m, p, f) in enumerate(zip(means, priors, feasible))]
+
+
+def test_untrusted_knowledge_barely_moves_the_prior_and_flat_knowledge_not_at_all():
+    la = T.EarnedTrust(T.TrustConfig())
+    evs = _evs([1.0, 1.0, 1.0, 1.0], [0.0, -1.0, -2.0, -0.5])
+    p, info = la.decide(evs, [e.extras["prior_logp"] for e in evs], [True] * 4)
+    assert p == info["pi0"]                               # no outcome of the family yet: Q = 0
+    la.cal.observe("units.from.{action}", "count", "run", "x", 0, -2.0, 1.0)      # one outcome, rho ~ pi0
+    evs = _evs([1.0, 9.0, 1.0, 1.0], [0.0, -1.0, -2.0, -0.5])
+    p, info = la.decide(evs, [e.extras["prior_logp"] for e in evs], [True] * 4)
+    assert info["kl"] <= la.cfg.kl0 + 1e-12
+    assert max(abs(a - b) for a, b in zip(p, info["pi0"])) < 0.2
+    assert all(r == pytest.approx(0.05, abs=0.02) for r in info["reliability"])
+
+
+def test_trusted_goal_knowledge_moves_the_choice_within_the_budget_and_never_to_infeasible():
+    cfg = T.TrustConfig()
+    la = T.EarnedTrust(cfg)
+    r = random.Random(9)
+    for _ in range(60):                                   # a reliable count model of the family
+        y = r.choice([0, 1, 7, 8])
+        la.cal.observe("units.from.{action}", "count", "run", f"k{y}", 0, T.count_logp(y + 0.1, y + 0.5, y), y)
+    evs = _evs([1.0, 8.0, 1.0, 9.0], [0.0, -0.5, -0.2, 0.0], feasible=[True, True, True, False])
+    p, info = la.decide(evs, [e.extras["prior_logp"] for e in evs], [e.feasible for e in evs])
+    assert p[3] == 0.0 and info["pi0"][3] == 0.0
+    assert p[1] > info["pi0"][1]
+    assert info["kl"] <= info["kl_budget"] + 1e-12 and info["kl_budget"] == cfg.kl0      # unvalidated: capped
+    assert not info["experiment"]
+
+
+def test_experiment_decisions_are_explicit_mixtures_over_authorized_candidates():
+    la = T.EarnedTrust(T.TrustConfig(experiments=True, exp_rate=1.0, exp_min_rate=1.0))
+    la.cal.observe("units.from.{action}", "count", "run", "x", 0, -2.0, 1.0)
+    evs = _evs([1.0, 8.0, 1.0, 9.0], [0.0, -0.5, -0.2, 0.0], feasible=[True, True, True, False])
+    p, info = la.decide(evs, [e.extras["prior_logp"] for e in evs], [e.feasible for e in evs])
+    assert info["experiment"] and p[3] == 0.0
+    assert p == pytest.approx([0.5 * a + 0.5 * b for a, b in zip(info["pi_experimental"], info["pi0"])])
+    la2 = T.EarnedTrust(T.TrustConfig(experiments=True, exp_rate=1.0, exp_min_rate=1.0))
+    la2.experiments_allowed = False                       # the task forbids experiments
+    _, info2 = la2.decide(evs, [e.extras["prior_logp"] for e in evs], [e.feasible for e in evs])
+    assert not info2["experiment"]
+
+
+def test_note_refresh_close_and_round_trip():
+    la = T.EarnedTrust(T.TrustConfig())
+    evs = _evs([1.0, 3.0], [0.0, -0.5])
+    p, info = la.decide(evs, [0.0, -0.5], [True, True])
+    la.note("dec1", 1, p, evs, info)
+
+    class Reg:
+        def __init__(self):
+            self.recs = {}
+
+        def get(self, pid):
+            return self.recs[pid]
+    reg = Reg()
+    for pr in evs[1].predictions:
+        reg.recs[pr.prediction_id] = SimpleNamespace(resolved_at=None)
+    assert la.refresh(reg) == 0 and "dec1" in la.pending
+    for pr in evs[1].predictions:
+        goal = pr.query.goal_relevant
+        reg.recs[pr.prediction_id] = SimpleNamespace(resolved_at=1.0, resolved_value=4.0 if goal else 1.0,
+                                                     resolved_status="observed", nll=1.7)
+    assert la.refresh(reg) == 2 and "dec1" not in la.pending
+    assert la.history[-1]["y"] == 4.0
+    d = json.loads(json.dumps(la.state_dict()))
+    la2 = T.EarnedTrust(T.TrustConfig())
+    la2.load_state_dict(d)
+    assert la2.summary()["skill"] == la.summary()["skill"]
+    assert la2.scale.sd == pytest.approx(la.scale.sd)
+
+
+def test_two_forecaster_calibrator_false_trust_rate_below_bound():
+    """Null: the outcome is drawn from the calibrator's own reference forecaster (the family's running rate
+    with its pseudo-count), the registered model and its recalibration are noise around it. The total trust
+    rho_raw + rho_cal of the family level exceeds tau with probability <= pi0 (1 - tau) / ((1 - pi0) tau)."""
+    pi0, tau = 0.05, 0.5
+    bound = pi0 * (1 - tau) / ((1 - pi0) * tau)
+    r = random.Random(12)
+    hits, runs = 0, 300
+    for _ in range(runs):
+        cal = T.LocalCalibrator(pi0, 12, 8.0)
+        hit = False
+        for _t in range(120):
+            b = cal.base.get("m")
+            p_ref = b._g_mean() if b is not None else 0.5        # the reference's predictive probability
+            y = float(r.random() < p_ref)
+            q = min(0.95, max(0.05, p_ref + r.gauss(0, 0.15)))
+            cal.observe("m", "binary", "op", "k", 0, T.bernoulli_logp(q, y), y, q)
+            hit = hit or cal.reliability("m", "op", 0) >= tau
+        hits += hit
+    assert hits / runs <= bound + 3 * math.sqrt(bound * (1 - bound) / runs)
