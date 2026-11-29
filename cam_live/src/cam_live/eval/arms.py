@@ -109,7 +109,8 @@ def run_job(job: Dict[str, Any], seed: int, a: argparse.Namespace, extra: Sequen
            "--seed", str(seed), "--plan", a.plan, "--decisions", str(a.decisions), "--plan-decisions",
            str(a.plan_decisions), "--root", a.root, "--out", out, "--paired", "--port-base", str(a.port_base),
            "--k", str(a.k)]
-    for s in list(job["sets"]) + (list(EU_SETS) if getattr(a, "eu_consequence", False) else []):
+    for s in list(job["sets"]) + (list(EU_SETS) if getattr(a, "eu_consequence", False) else []) + \
+            (["agent.proposer_policy_order=true"] if getattr(a, "policy_order", False) else []):
         cmd += ["--set", s]
     if job.get("init_from"):                       # "{seed}" in the path: each seed's own experienced checkpoint
         cmd += ["--init-from", job["init_from"].replace("{seed}", str(seed)), "--init-mode", "weights"]
@@ -153,6 +154,8 @@ def _argmax(xs: Sequence[float]) -> int:
 def influence(decisions: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
     """How much the acquired intelligence moved the selection away from the backbone prior, per decision."""
     tv, changed, alpha, kl, exp, n = [], 0, [], [], 0, 0
+    orders = [((d.get("diagnostics") or {}).get("generation") or {}).get("prompt_order") for d in decisions]
+    orders = [o for o in orders if o]
     extras: Dict[str, List[float]] = collections.defaultdict(list)
     for d in decisions:
         sel = (d.get("diagnostics") or {}).get("selection") or {}
@@ -185,6 +188,8 @@ def influence(decisions: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
     return {"decisions": len(decisions), "with_prior": n, "share_tv": m(tv),
             "argmax_changed": (changed / n) if n else None, "alpha": m(alpha), "kl": m(kl),
             "experiment_share": (exp / len(decisions)) if decisions else None,
+            # generation: share of prompts whose tool list the trainable policy re-ordered (agent.proposer_policy_order)
+            "prompt_policy_order": (sum(o == "policy" for o in orders) / len(orders)) if orders else None,
             "chosen_extras": {k: m(v) for k, v in sorted(extras.items())}}
 
 
@@ -305,7 +310,7 @@ def _value(row: Dict[str, Any], key: str) -> Optional[float]:
 
 SUMMARY_KEYS = ("achieved", "verified_value", "executable_rate", "follow_up_rate", "identical_repeats",
                 "distinct_operations", "chosen_backbone_fraction", "influence.share_tv", "influence.argmax_changed",
-                "influence.kl", "influence.experiment_share", "prediction.nll_goal", "prediction.nll_consequence",
+                "influence.kl", "influence.experiment_share", "influence.prompt_policy_order", "prediction.nll_goal", "prediction.nll_consequence",
                 "prediction.nll_tool_success", "prediction.brier_binary", "prediction.brier_binary_running_frequency",
                 "seconds_per_decision", "history_gain_new", "history_gain_ok")
 
@@ -453,6 +458,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     r.add_argument("--hash-seed", dest="hash_seed", default="0")
     r.add_argument("--cpu", action="store_true")
     r.add_argument("--skip-done", dest="skip_done", action="store_true")
+    r.add_argument("--policy-order", dest="policy_order", action="store_true",
+                   help="experimental, every arm: the proposer's tool list in the trainable policy's order (ungated)")
     r.add_argument("--eu-consequence", dest="eu_consequence", action="store_true",
                    help="every arm: EU's consequence predictions with the history-cut baseline (%s)" % " ".join(EU_SETS))
     t = sub.add_parser("table")

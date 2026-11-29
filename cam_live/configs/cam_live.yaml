@@ -72,3 +72,6 @@ runtime:
 agent:
   selection_rule: backbone_prior
   proposer_memory_chars: 2400
+  # LL (2026-11-29): the proposer lists the tools in the environment's order. Ordering them by the trainable policy
+  # (true) would let learned weights shape generation without LA's calibrated reliability.
+  proposer_policy_order: false

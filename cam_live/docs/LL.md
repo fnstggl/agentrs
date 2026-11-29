@@ -67,6 +67,22 @@ weights-only export). The original is only read. In a separated run the copy is 
 learner process applies the warm start whenever the runtime has no checkpoint of its own yet. That covers the first
 start and a restart before the first commit. After that, the run resumes from its own checkpoints.
 
+**Decision-0 inputs (LA's finding, fixed).** A weights-mode agent once got a different decision-0 prompt from a
+fresh agent: same length, different hash, shifted π0. Nothing from the source run is carried into the prompt. The
+cause was the tool list, which was ordered by the trainable policy head (S-6b). Acquired weights re-ranked the same
+tools, and this ungated path bypassed LA's calibration: the Discord-trained policy re-ranked the workshop tools and
+lowered prior quality from 0.15 to 0.05-0.10. Now:
+* `agent.proposer_policy_order` defaults to false (environment order), and fresh and weights-mode prompts are
+  byte-identical (tested with `competence.pair_check`). True remains an experiment (`eval.arms --policy-order`).
+* `inputs_sha256` hashes the tools in the environment's order. The prompt's own tool order is kept as `prompt_tools`,
+  `prompt_inputs_sha256` and `prompt_order`. The arms table reports `prompt_policy_order`, the share of re-ordered
+  prompts.
+* LA's to build later: a gated version, in which the order follows the policy only once LA has validated the
+  reliability of the policy head.
+* In lifetime mode the decision-0 prompt is identical too: the new run's own records are empty. What differs is
+  selection, through the carried calibration (backbone prior, execution, LA's `la`, novelty pool) and, when the
+  option is on, the policy's tool order.
+
 ## 2. Arms (`eval/arms.py`, `eval/competence.py` arms C / D, `ARM_SETS`)
 
 A = frozen backbone; B = competence `Bp` (globally gated backbone_prior); C = `calibrated_residual` (LA); D = C +

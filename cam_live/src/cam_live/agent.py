@@ -215,6 +215,10 @@ class AgentSettings:
     proposer_digest_exclude: str = ""        # BB: observation kinds left out of the generator's digest (comma-
                                              # separated, e.g. "metric": the executors' own bookkeeping statistics,
                                              # which the experiential core still receives); "" = none
+    proposer_policy_order: bool = False      # LL: False: the prompt lists the tools in the environment's order. True
+                                             # (experiments only): in the order the trainable policy ranks them (S-6b),
+                                             # an ungated path of learned influence on generation that bypasses LA's
+                                             # calibration (measured: lower prior quality on unfamiliar tools)
     keep_prompts: bool = False               # BB: every decision record carries the exact proposer prompt (as with
                                              # proposal learning, which needs it); diagnostic, no behavioural effect
     operator_requests: str = "passive"       # "passive" (redirection section 3): the operator-request tool is not in
@@ -1628,7 +1632,7 @@ class CamLiveAgent:
                 if a.operation not in ranked_ops:
                     ranked_ops.append(a.operation)
             permitted = self._permitted(tools)
-            pos = {op: i for i, op in enumerate(ranked_ops)}
+            pos = {op: i for i, op in enumerate(ranked_ops)} if s.proposer_policy_order else {}
             ptools = sorted(permitted, key=lambda t: (0, pos[t.name]) if t.name in pos else (1, 0))
             if s.proposer_tools > 0:                       # ablation only: a bounded list (recorded below)
                 ptools = ptools[:s.proposer_tools]
@@ -1648,6 +1652,14 @@ class CamLiveAgent:
             finally:
                 self.proposer.desc_chars = TOOL_DESCRIPTION_CHARS
             stats = dict(res.stats)
+            # LL: the information the run gave, in the environment's order (paired arms: equal); the prompt's own
+            # tool order is the trainable policy's (S-6b) and is kept as prompt_inputs_sha256 / prompt_tools
+            from .native_format import inputs_sha256
+            stats["prompt_inputs_sha256"] = stats.get("inputs_sha256")
+            stats["inputs_sha256"] = inputs_sha256(self._goal_text(), [t for t in permitted if t.available], memory,
+                                                   digest)
+            stats["prompt_order"] = "policy" if [t.name for t in ptools] != [t.name for t in permitted] \
+                else "environment"
             stats["prompt_fit"] = fit
             stats["tools_permitted"] = len(permitted)
             stats["tools_not_listed"] = [t.name for t in permitted if t not in ptools]
@@ -2563,7 +2575,8 @@ class CamLiveAgent:
                 "tools_not_listed": ps.get("tools_not_listed"), "tools_unavailable": ps.get("tools_unavailable"),
                 "samples": ps.get("samples"), "per_sample": ps.get("per_sample"),
                 "memory_chars": ps.get("memory_chars"), "by_operation": ps.get("by_operation"),
-                "raw": ps.get("raw"), "inputs_sha256": ps.get("inputs_sha256"), "format": ps.get("format")}
+                "raw": ps.get("raw"), "inputs_sha256": ps.get("inputs_sha256"), "format": ps.get("format"),
+                "prompt_inputs_sha256": ps.get("prompt_inputs_sha256"), "prompt_order": ps.get("prompt_order")}
             if ps.get("thinking") is not None:             # BB: the backbone's reasoning before its proposals
                 decision.diagnostics["generation"].update({k2: ps.get(k2) for k2 in (
                     "thinking", "think_finished", "think_seconds", "think_tokens_budget", "prompt_think_sha256")})

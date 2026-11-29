@@ -301,3 +301,60 @@ def test_a_superset_architecture_continues_the_lifetime(source, tmp_path):
                 a.close()
     finally:
         fresh.close()
+
+
+def test_weights_mode_decision0_inputs_equal_a_fresh_agents(tmp_path):
+    """LL / LA: the warm start carries nothing into the proposer's inputs. By default (``agent.proposer_policy_order``
+    false) the decision-0 prompts of a fresh and a weights-mode agent are byte-identical and their inputs hashes
+    equal (``competence.pair_check``). With the experimental option true the trainable policy re-ranks the prompt's
+    tools (S-6b): the prompt then differs in tool order only and the inputs (environment's order) stay equal."""
+    from cam_live.eval.competence import pair_check
+
+    def mk(name, **kw):
+        clock = SimClock()
+        world = LabWorld(lab_config(3), clock)
+        a = CamLiveAgent(agent_config(0, use_backbone=True, planner=False, keep_prompts=True, id_salt="pair", **kw),
+                         str(tmp_path / name), clock=clock)
+        a.attach_verifier(LabVerifier(world))
+        a.set_objective(lab_task(world, "obj_pair"))
+        return a, world
+
+    src, w = mk("src")
+    with torch.no_grad():                              # acquired weights whose policy ranks the tools differently
+        for p in src.model.head("predict_policy").parameters():
+            p.add_(torch.randn(p.shape, generator=torch.Generator().manual_seed(1)) * 0.5)
+    src.save(str(tmp_path / "ckpt"))
+    src.close()
+
+    def decision0(name, warm, **kw):
+        a, world = mk(name, **kw)
+        try:
+            if warm:
+                a.init_from(str(tmp_path / "ckpt"), "lifetime" if warm == "lifetime" else "weights")
+            a.ingest(list(world.observe()))
+            d = a.select(a.evaluate(a.propose(world.discover_tools(), 8)))
+            st = a.last["proposal"]["stats"]
+            run = tmp_path / f"{name}_run"
+            os.makedirs(run / "obj00")
+            with open(run / "obj00" / "decisions.jsonl", "w") as f:
+                f.write(json.dumps({"data": {"decision": json.loads(json.dumps(d.to_dict(), default=str))}}) + "\n")
+            res = tmp_path / f"{name}.json"
+            json.dump({"run_dir": str(run), "python_hash_seed": "0", "ports": {},
+                       "objectives": [{"family": "LAB", "problem": "pair"}]}, open(res, "w"))
+            return st, str(res)
+        finally:
+            a.close()
+
+    fs, fres = decision0("fresh", False)                                # the default: environment order
+    ws, wres = decision0("warm", True)
+    assert fs["prompt_text"] == ws["prompt_text"] and fs["prompt_order"] == ws["prompt_order"] == "environment"
+    assert fs["inputs_sha256"] == ws["inputs_sha256"] == fs["prompt_inputs_sha256"]
+    assert pair_check([fres, wres], inputs_only=True)["ok"]
+    ls, _ = decision0("life", "lifetime")                              # lifetime mode: the run's own records too
+    assert ls["prompt_text"] == fs["prompt_text"]
+    fs2, fres2 = decision0("fresh_pol", False, proposer_policy_order=True)  # the experimental option
+    ws2, wres2 = decision0("warm_pol", True, proposer_policy_order=True)
+    assert fs2["inputs_sha256"] == ws2["inputs_sha256"] == fs["inputs_sha256"]
+    assert sorted(fs2["prompt_tools"]) == sorted(ws2["prompt_tools"])
+    assert fs2["prompt_tools"] != ws2["prompt_tools"] and fs2["prompt_sha256"] != ws2["prompt_sha256"]  # learned order
+    assert pair_check([fres2, wres2], inputs_only=True)["ok"]

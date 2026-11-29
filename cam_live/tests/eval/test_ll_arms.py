@@ -50,6 +50,9 @@ def test_influence_measures_the_distance_from_the_backbone_prior():
                       _dec(1, [0.6, 0.4], [0.6, 0.4], la=True)])
     assert la["argmax_changed"] == 0.5 and la["share_tv"] == pytest.approx(0.2) and la["experiment_share"] == 0.5
     assert la["chosen_extras"] == {"cq_novel": 0.25} and la["kl"] == pytest.approx(0.05)
+    d = _dec(0, [0.6, 0.4], [0.6, 0.4])
+    d["diagnostics"]["generation"] = {"prompt_order": "policy"}
+    assert A.influence([d, _dec(1, [0.6, 0.4], [0.6, 0.4])])["prompt_policy_order"] == 1.0   # of those recorded
     gated = A.influence([_dec(0, [0.6, 0.4], [0.6, 0.4])])
     assert gated["share_tv"] == 0.0 and gated["argmax_changed"] == 0.0
 
