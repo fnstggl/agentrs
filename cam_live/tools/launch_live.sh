@@ -6,11 +6,15 @@
 #   bash cam_live/tools/launch_live.sh [--accept-ephemeral-storage] cam_live/tasks/discord_100_planning.yaml 8 \
 #        --read 'https://*' --read 'http://*'
 #
-# arguments: [--accept-ephemeral-storage] TASK_FILE HOURS [authorize_live.py options: --read / --owned /
-#            --preauthorize / --account / --note]
+# arguments: [--accept-ephemeral-storage] [--init-from PATH --init-mode lifetime|weights] TASK_FILE HOURS
+#            [authorize_live.py options: --read / --owned / --preauthorize / --account / --note]
 #   --accept-ephemeral-storage  the operator accepts that this machine has no persistent volume (the doctor's
 #           persistent_storage check would otherwise block live mode); recorded in run.json / preflight.json and
 #           shown in status. Run data is then lost with the machine: copy `cam-live plan-report --out F` off the box.
+#   --init-from PATH --init-mode MODE  (LL) start from previously acquired intelligence instead of fresh weights:
+#           PATH a checkpoint or an earlier run directory (its newest checkpoint), copied into <run>/init; MODE
+#           lifetime (weights, optimizer states, learned calibration, retention replay; this run's own ledger and
+#           records) or weights (neural weights only). Passed to `cam-live run`; recorded in run.json.
 #   HOURS   length of the authorization window (the task's own limits still bound the run)
 # environment: CAM_LIVE_RUN_DIR (default runs/cam_live/live/<objective>-<UTC time>), CAM_LIVE_OPERATOR_KEY
 #   (default /root/.config/camlive/operator_ed25519), CAM_LIVE_CONF (default /root/.config/camlive)
@@ -28,8 +32,15 @@
 #   `python -m cam_live.harness.operator_requests --run-dir R list`.
 set -euo pipefail
 RUNOPT=()
-if [ "${1:-}" = "--accept-ephemeral-storage" ]; then RUNOPT+=(--accept-ephemeral-storage); shift; fi
-[ $# -ge 2 ] || { sed -n '2,18p' "$0"; exit 2; }
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --accept-ephemeral-storage) RUNOPT+=(--accept-ephemeral-storage); shift ;;
+    --init-from|--init-mode) [ $# -ge 2 ] || { echo "launch_live.sh: $1 needs a value" >&2; exit 2; }
+                             RUNOPT+=("$1" "$2"); shift 2 ;;
+    *) break ;;
+  esac
+done
+[ $# -ge 2 ] || { sed -n '2,23p' "$0"; exit 2; }
 TASK=$(readlink -f "$1"); HOURS=$2; shift 2
 [ -t 0 ] || { echo "launch_live.sh: run this in an interactive terminal (the signature needs the operator's typed confirmation)" >&2; exit 2; }
 CONF=${CAM_LIVE_CONF:-/root/.config/camlive}

@@ -245,7 +245,131 @@ def _seeds(s: str) -> List[int]:
     return out
 
 
+# ------------------------------------------------------------------------------------------------ protocol (LL)
+PROTOCOL_DOC = """Full-size transfer protocol through neural weights alone (amendments 2026-11-29b section 5, 2026-11-29c
+section 7 arm E; workstream LL), on the competence families (real tools, staging services; ``eval.competence``):
+
+1. train: for each seed, the training arm (default C: persistent neural learning) lives through the TRAIN plan
+   (objective families) in one run, ``eval.competence run --paired``; its agent checkpoint is saved;
+2. test: arm E = the training arm's configuration initialised from that seed's checkpoint by weights only
+   (``agent.init_from(.., "weights")``: no written memory, replay records, optimizer, calibration or fast /
+   temporary adaptive state) against Ef = the same configuration fresh, on the TEST plan, whose families must not
+   occur in TRAIN (held out); same seeds, ports, budgets and PYTHONHASHSEED; decision-0 inputs of E and Ef must agree
+   (``eval.arms``: pair check);
+3. report: ``eval.arms`` measures per arm and the paired contrast E - Ef (verified achievement and value, prediction
+   quality of consequences, influence on selection), plus the learning updates the training made.
+
+    python -m cam_live.eval.transfer protocol --train SW:rle,MECH:7,CU:record_item --test PLANWEB:staging,WEBFACT:3 \
+        --seeds 0-2 --root R [--train-arm C] [--decisions 12] [--plan-decisions 20] [--cpu] [-- <competence options>]
+"""
+
+
+def _families(plan: str) -> List[str]:
+    return sorted({x.strip().partition(":")[0].upper() for x in plan.split(",") if x.strip()})
+
+
+def protocol_main(argv: Sequence[str]) -> int:
+    from .arms import ARM_SPECS, _seeds as seeds_of
+    argv = list(argv)
+    extra: List[str] = []
+    if "--" in argv:
+        k = argv.index("--")
+        argv, extra = argv[:k], argv[k + 1:]
+    ap = argparse.ArgumentParser(prog="python -m cam_live.eval.transfer protocol", description=PROTOCOL_DOC)
+    ap.add_argument("--train", required=True)
+    ap.add_argument("--test", required=True)
+    ap.add_argument("--seeds", default="0-2")
+    ap.add_argument("--root", required=True)
+    ap.add_argument("--train-arm", dest="train_arm", default="C", choices=tuple(ARM_SPECS))
+    ap.add_argument("--decisions", type=int, default=12)
+    ap.add_argument("--plan-decisions", dest="plan_decisions", type=int, default=20)
+    ap.add_argument("--k", type=int, default=16)
+    ap.add_argument("--port-base", dest="port_base", type=int, default=18480)
+    ap.add_argument("--hash-seed", dest="hash_seed", default="0")
+    ap.add_argument("--cpu", action="store_true")
+    ap.add_argument("--phase", choices=("all", "train", "test"), default="all")
+    a = ap.parse_args(argv)
+    overlap = sorted(set(_families(a.train)) & set(_families(a.test)))
+    if overlap:
+        print(f"transfer protocol: REFUSED - test families {overlap} also occur in training (held out = unseen)",
+              file=sys.stderr)
+        return 2
+    root = os.path.abspath(a.root)
+    train_root, test_root = os.path.join(root, "train"), os.path.join(root, "test")
+    os.makedirs(train_root, exist_ok=True)
+    seeds = seeds_of(a.seeds)
+    base, sets = ARM_SPECS[a.train_arm]
+    env = dict(os.environ, PYTHONHASHSEED=str(a.hash_seed))
+    report: Dict[str, Any] = {"protocol": "weights-only transfer to held-out families", "train": a.train,
+                              "test": a.test, "train_families": _families(a.train), "test_families": _families(a.test),
+                              "train_arm": a.train_arm, "seeds": seeds, "train_runs": []}
+    t0 = time.time()
+    if a.phase in ("all", "train"):
+        for s in seeds:
+            out = os.path.join(train_root, f"T_s{s}.json")
+            cmd = [sys.executable, "-m", "cam_live.eval.competence", "run", "--arm", base, "--arm-name", "T",
+                   "--seed", str(s), "--plan", a.train, "--decisions", str(a.decisions), "--plan-decisions",
+                   str(a.plan_decisions), "--root", train_root, "--out", out, "--paired", "--port-base",
+                   str(a.port_base), "--k", str(a.k), "--tag", "train"] + \
+                [x for st in sets for x in ("--set", st)] + (["--cpu"] if a.cpu else []) + list(extra)
+            with open(os.path.join(train_root, f"T_s{s}.log"), "w") as fh:
+                rc = subprocess.run(cmd, env=env, stdout=fh, stderr=subprocess.STDOUT).returncode
+            ck = os.path.join(train_root, f"T_s{s}", "agent_checkpoint")
+            errs = []
+            if os.path.exists(out):
+                with open(out) as f:
+                    errs = [o.get("error") for o in json.load(f).get("objectives", []) if o.get("error")]
+            report["train_runs"].append({"seed": s, "returncode": rc, "checkpoint": ck if os.path.isdir(ck) else "",
+                                         "result": out, "errors": [str(e)[:300] for e in errs]})
+            print(json.dumps(report["train_runs"][-1]), flush=True)
+    if a.phase in ("all", "test"):
+        missing = [s for s in seeds if not os.path.isdir(os.path.join(train_root, f"T_s{s}", "agent_checkpoint"))]
+        if missing:
+            print(f"transfer protocol: no trained checkpoint for seeds {missing}", file=sys.stderr)
+            return 3
+        from .arms import main as arms_main
+        rc = arms_main(["run", "--arms", "E", "--e-base", a.train_arm, "--plan", a.test, "--seeds", a.seeds,
+                        "--root", test_root, "--init-from", os.path.join(train_root, "T_s{seed}", "agent_checkpoint"),
+                        "--decisions", str(a.decisions), "--plan-decisions", str(a.plan_decisions), "--k", str(a.k),
+                        "--port-base", str(a.port_base), "--hash-seed", str(a.hash_seed)] + (["--cpu"] if a.cpu else [])
+                       + (["--"] + extra if extra else []))
+        report["test_returncode"] = rc
+        with open(os.path.join(test_root, "arms.json")) as f:
+            arms = json.load(f)
+        report["pairing"] = arms["pairing"]
+        report["summary"] = arms["summary"]
+        report["training_updates"] = _training_updates(train_root, seeds)
+    report["wall_s"] = time.time() - t0
+    report["complete"] = (not any(r["returncode"] or r["errors"] for r in report["train_runs"])
+                          and report.get("test_returncode", 0) == 0
+                          and all(v.get("ok") for v in (report.get("pairing") or {}).get("seeds", {}).values())
+                          and bool((report.get("summary") or {}).get("contrasts", {}).get("E-Ef", {}).get("units")))
+    with open(os.path.join(root, "transfer_protocol.json"), "w") as f:
+        json.dump(report, f, indent=1, default=str)
+    print(json.dumps({"E-Ef": (report.get("summary") or {}).get("contrasts", {}).get("E-Ef", {}).get("achieved"),
+                      "pairing": {s: v.get("ok") for s, v in (report.get("pairing") or {}).get("seeds", {}).items()},
+                      "complete": report["complete"]}, default=str))
+    return 0 if report["complete"] or a.phase == "train" else 1
+
+
+def _training_updates(train_root: str, seeds: Sequence[int]) -> Dict[str, Any]:
+    """Per seed and training objective: the learning updates (fast / frequent / slow) the training run made - what
+    the transferred weights acquired beyond their initialisation."""
+    out: Dict[str, Any] = {}
+    for s in seeds:
+        try:
+            with open(os.path.join(train_root, f"T_s{s}.json")) as f:
+                r = json.load(f)
+            out[str(s)] = [o.get("learning_updates") for o in r.get("objectives", [])]
+        except (OSError, ValueError):
+            out[str(s)] = None
+    return out
+
+
 def main(argv: Optional[Sequence[str]] = None) -> int:
+    args = list(sys.argv[1:] if argv is None else argv)
+    if args and args[0] == "protocol":
+        return protocol_main(args[1:])
     ap = argparse.ArgumentParser(prog="cam-live evaluate-transfer", description=__doc__.split("\n")[0])
     ap.add_argument("--checkpoint", default="")
     ap.add_argument("--baseline", default="")
@@ -269,7 +393,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     ap.add_argument("--world-base", dest="world_base", type=int, default=0)
     ap.add_argument("--result", default="")
     ap.add_argument("--device", default="")
-    a = ap.parse_args(list(sys.argv[1:] if argv is None else argv))
+    a = ap.parse_args(args)
     if a.child:
         return child(a)
     if not a.checkpoint or not os.path.exists(a.checkpoint):

@@ -3206,7 +3206,8 @@ class CamLiveAgent:
                                 auth_config_hash=auth_config_hash(self.task) if self.task is not None else "",
                                 reward_version=self.meta.reward.version,
                                 extra={"agent": self._json_state(), "scaler": self.heads.scaler.state(),
-                                       "planner": self.planner.state()})
+                                       "planner": self.planner.state(),
+                                       "init_from": getattr(self, "init_provenance", None)})
         state.aux_state = dict(state.aux_state or {})
         state.aux_state["agent"] = {"meta": self.meta.state_dict(), "meta_batches": self._meta_batches(),
                                     "predictor": self._predictor_state(),
@@ -3214,7 +3215,10 @@ class CamLiveAgent:
                                     "goal_free_fast": self.goal_free.fast.state_dict(),
                                     "py_rng": _rng_state(self.rng), "proposer_rng": _rng_state(self.proposer.rng),
                                     "persistent_state": self.persist.state_dict() if self.persist is not None else None}
-        info = save_checkpoint_at(path, state, notes=f"agent decisions={self.n_decisions}", clock=self.clock)
+        init = getattr(self, "init_provenance", None)        # LL: a warm-started lifetime names where it began
+        info = save_checkpoint_at(path, state, notes=f"agent decisions={self.n_decisions}", clock=self.clock,
+                                  parent=(self.checkpoint_id or f"{init['checkpoint_id']} ({init['mode']} warm start)")
+                                  if init else "", init_from=init)
         self.checkpoint_id = info.checkpoint_id
         return info.checkpoint_id
 
@@ -3253,6 +3257,7 @@ class CamLiveAgent:
         if aux.get("proposer_rng"):
             self.proposer.rng.setstate(_rng_from(aux["proposer_rng"]))
         ex = st.extra or {}
+        self.init_provenance = ex.get("init_from") or None       # LL: the warm start this lifetime began from
         self.heads.scaler.load_state(ex.get("scaler", {}))
         if ex.get("planner"):
             self.planner.load_state(ex["planner"])
@@ -3273,6 +3278,151 @@ class CamLiveAgent:
         for d in self.verified_log:
             d["admitted_to_evaluator"] = False
             self._evaluator_add(VerifiedOutcome.from_dict(d["outcome"]), d)
+
+    def init_from(self, path: str, mode: str = "weights", *, allow: Sequence[str] = ()) -> Dict[str, Any]:
+        """LL (amendments 2026-11-29b 3E, 2026-11-29c 6): start this agent - freshly built, in its own run directory,
+        with or without its objective set - from previously acquired intelligence, instead of fresh weights.
+
+        ``mode="lifetime"``: the lifetime continues into this run's objective (neural weights, optimizer states,
+        schedules, learned calibration, retention replay); this run's ledger, store, registries and records stay
+        its own. ``mode="weights"``: acquired neural weights only (arm E). What each carries:
+        ``credit.checkpoint.WARM_START_CONTENTS``. ``path``: checkpoint, weights-only export, checkpoint root or run
+        directory. An architecture that differs (other than added / removed heads, or the dotted signature paths in
+        ``allow``) is refused before anything is loaded (``WarmStartMismatch``)."""
+        from .credit.checkpoint import (LIFETIME_KEYS, WARM_MODES, WarmStartError, WarmStartMismatch, copy_records,
+                                        load_optimizer_state, load_warm_state, overlay, provider_carries_lifetime,
+                                        provider_record_ids, resolve_warm_source, warm_load_weights,
+                                        warm_meta_state, warm_mismatch_message, warm_provenance, warm_signature_check,
+                                        warm_state)
+        if mode not in WARM_MODES:
+            raise WarmStartError(f"warm start: unknown mode {mode!r} (one of {', '.join(WARM_MODES)})")
+        if self.n_decisions:
+            raise WarmStartError("warm start: the agent has already decided; a warm start begins a run, it never "
+                                 "replaces what a run has learned")
+        src = resolve_warm_source(path)
+        if mode == "lifetime" and src.kind != "checkpoint":
+            raise WarmStartError(f"warm start: mode 'lifetime' needs a complete checkpoint; {src.path} is a "
+                                 "weights-only export")
+        from .credit.checkpoint import capture_rng, restore_rng
+        rng0 = capture_rng()               # paired arms (E / fresh): the warm start consumes no global randomness
+        problems, notes, heads = warm_signature_check(src.arch_signature, dict(self.model.arch_signature()),
+                                                      allow=allow)
+        if problems:
+            raise WarmStartMismatch(warm_mismatch_message(src, problems), problems)
+        st = load_warm_state(src, map_location=self.model.device)
+        _generator_states_to_cpu(st.aux_state)     # generator byte states mapped to the GPU (as in load)
+        rep: Dict[str, Any] = {"mode": mode, "source": src.path, "checkpoint_id": src.checkpoint_id,
+                               "signature_notes": notes}
+        w = warm_load_weights(self.model, st.weights, heads)
+        rep["weights"] = {"loaded": len(w.loaded), "new": w.missing, "dropped": w.unexpected}
+        if hasattr(self.model, "mark_adapters_updated"):
+            self.model.mark_adapters_updated()
+        from .reward.selfgoals import GoalFreeBudget, GoalFreeMode
+        s = self.settings
+        self.goal_free = GoalFreeMode(self.model, self.model.new_fast_state(),     # at the loaded learned prior
+                                      GoalFreeBudget(seconds=s.goal_free_seconds, decisions=s.goal_free_decisions),
+                                      clock=self.clock)
+        if mode == "weights":
+            self.meta.reward.lifetime.new_lifetime()       # R_psi's lifetime context is temporary adaptive state
+            if self.meta.placebos is not None:             # never-trained controls: psi_0 = this run's initial R_psi
+                from .reward.metalearner import PlaceboRewards
+                self.meta.placebos = PlaceboRewards(self.meta.reward, self.meta.mc.validity_placebos,
+                                                    seed=int(self.cfg.seed or 0))
+        else:
+            aux = (st.aux_state or {}) if isinstance(st.aux_state, dict) else {}
+            ag, ex = aux.get("agent") or {}, st.extra or {}
+            self.learner._sync_optimizers()
+            rep["optimizers"] = {}
+            for name, opt in self.learner.optimizers.items():
+                if name in st.optimizers:
+                    r = load_optimizer_state(opt, self.model, st.optimizers[name])
+                    rep["optimizers"][name] = {k: len(v) for k, v in r.items() if isinstance(v, list)}
+                else:
+                    rep["optimizers"][name] = "fresh (no saved state)"
+            rep["learner"] = self.learner.load_state_dict(overlay(self.learner.state_dict(), st.schedules,
+                                                                  LIFETIME_KEYS["learner"]))
+            self.learner.set_slow_reference(f"init:{src.checkpoint_id}")
+            if "credit" in ex:
+                self.assigner.load_state_dict(overlay(self.assigner.state_dict(), ex["credit"],
+                                                      LIFETIME_KEYS["credit"]))
+            # retention replay (and any provider that declares carries_lifetime) with the records it refers to
+            saved_p = (aux.get("providers") or {})
+            rep["providers"] = {}
+            for p in self.learner.providers:
+                if not (provider_carries_lifetime(p) and hasattr(p, "load_state_dict") and p.name in saved_p):
+                    continue
+                p.load_state_dict(saved_p[p.name])
+                ids = provider_record_ids(p)
+                rep["providers"][p.name] = {"records": len(ids)}
+                if ids:
+                    sp = src.store_path()
+                    if not sp:
+                        raise WarmStartError(f"warm start: provider {p.name} refers to {len(ids)} records of the "
+                                             f"source run, whose experience store was not found next to {src.path}")
+                    c = copy_records(sp, self.store, ids)
+                    rep["providers"][p.name].update(copied=len(c["copied"]), missing=c["missing"][:20])
+            sets = {i for v in ((ex.get("agent") or {}).get("retention_sets") or {}).values() for i in v}
+            missing = [i for i in sets if self.store.get(i) is None]
+            if missing:
+                sp = src.store_path()
+                if sp:
+                    copy_records(sp, self.store, missing)
+            self.meta.load_state_dict(warm_meta_state(self.meta.state_dict(), ag.get("meta") or {}))
+            if ex.get("agent"):
+                self._load_json_state(warm_state("agent", json.loads(json.dumps(self._json_state())), ex["agent"]))
+            if "scaler" in ex:
+                self.heads.scaler.load_state(ex["scaler"])
+            if ex.get("planner"):
+                self.planner.load_state(ex["planner"])
+            if ag.get("goal_free"):
+                self.goal_free.load_state_dict(ag["goal_free"])
+            if ag.get("goal_free_fast"):
+                self.goal_free.fast.load_state_dict(ag["goal_free_fast"])
+            if ag.get("goal_free") or ag.get("goal_free_fast"):
+                self.goal_free.after_fast_restore()
+            pend = getattr(self.goal_free, "abandon_pending", None)
+            if callable(pend):
+                pend()
+            # the run's objective is a new objective of the continuing lifetime (as set_objective after another)
+            self.meta.new_objective()
+            self.lifetime += 1
+            if self.task is not None:
+                self.meta.register_objective(self.task)
+        self.learner.reset_fast()                          # objective fast beliefs at the loaded learned prior
+        self.predictor.set_fast_state(self.learner.fast_state)
+        self.predictor.forget_goal_views()
+        # the state at start, checked against the source tensor by tensor (weights mode: R_psi's lifetime context
+        # differs by design - reset); lifetime mode also every optimizer moment
+        from .credit.checkpoint import collect_weights, optimizer_state
+        cur = {n: t for d in collect_weights(self.model).values() for n, t in d.items()}
+        srcw = {n: t for d in st.weights.values() for n, t in d.items()}
+        differ = sorted(n for n, t in srcw.items() if n in cur and not (cur[n].dtype == t.dtype and
+                                                                         torch.equal(cur[n], t.detach().cpu())))
+        rep["tensors_at_start"] = {"checked": sum(1 for n in srcw if n in cur), "differ": differ}
+        if mode == "lifetime":
+            n_eq, bad = 0, []
+            for name, opt in self.learner.optimizers.items():
+                saved = (st.optimizers.get(name) or {}).get("state", {})
+                now = optimizer_state(opt, self.model)["state"]
+                for pn, s0 in saved.items():
+                    for k, v in s0.items():
+                        if isinstance(v, torch.Tensor):
+                            w = (now.get(pn) or {}).get(k)
+                            if isinstance(w, torch.Tensor) and torch.equal(w, v.detach().cpu()):
+                                n_eq += 1
+                            else:
+                                bad.append(f"{name}:{pn}:{k}")
+            rep["optimizer_tensors_at_start"] = {"equal": n_eq, "differ": bad[:20], "n_differ": len(bad)}
+        restore_rng(rng0)
+        self.init_provenance = warm_provenance(src, mode, applied_at=float(self.clock.now()))
+        self.init_provenance.pop("contents", None)
+        rep["provenance"] = self.init_provenance
+        self.restore_report = {"init_from": rep}
+        tmp = os.path.join(self.dir, ".init_from.json.tmp")
+        with open(tmp, "w") as f:
+            json.dump(rep, f, indent=1, default=str)
+        os.replace(tmp, os.path.join(self.dir, "init_from.json"))
+        return rep
 
     def _json_state(self) -> Dict[str, Any]:
         return _jsonable({

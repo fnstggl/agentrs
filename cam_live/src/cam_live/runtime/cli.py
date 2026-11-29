@@ -426,6 +426,11 @@ def cmd_run(a: argparse.Namespace) -> int:
     if pid_alive(read_pid(run_dir)) or pid_alive(sup if isinstance(sup, int) else None):
         print(f"cam-live run: a runtime or its supervisor is already running in {run_dir}", file=sys.stderr)
         return 3
+    warm = None
+    if a.init_from or a.init_mode:
+        warm = _stage_warm_start(a, cfg, run_dir, separated)
+        if isinstance(warm, int):
+            return warm
     os.makedirs(run_dir, exist_ok=True)
     task_copy = os.path.join(run_dir, "task.yaml")
     if os.path.abspath(a.task) != task_copy:
@@ -438,7 +443,8 @@ def cmd_run(a: argparse.Namespace) -> int:
                        "authorization": os.path.abspath(a.authorization) if a.authorization else "",
                        "verifier_source": a.verifier_source, "created_at": WallClock().now(),
                        "accepted_risks": _risk_record(rep, a) if task.mode == "live" else [],
-                       "accept_ephemeral_storage_given": bool(_accepted_risks(a))})
+                       "accept_ephemeral_storage_given": bool(_accepted_risks(a)),
+                       **({"init_from": warm} if warm else {})})
     OperatorKey(run_dir).ensure()          # the operator's command key exists before any service or learner starts
     atomic_write_json(os.path.join(run_dir, "preflight.json"), rep)
     os.makedirs(home, exist_ok=True)
@@ -481,6 +487,38 @@ def cmd_run(a: argparse.Namespace) -> int:
         print(f"cam-live run: the runtime did not start; last lines of {log}:\n{_tail(log)}", file=sys.stderr)
         return 5
     return 0
+
+
+def _stage_warm_start(a: argparse.Namespace, cfg: CamLiveConfig, run_dir: str, separated: bool) -> Any:
+    """LL: ``--init-from`` / ``--init-mode``: verify the source, refuse a backbone it was not trained with, and make the
+    run's private copy (``<run>/init``; the original is only read). Returns the provenance for run.json, or an exit
+    code."""
+    from ..credit.checkpoint import (WARM_MODES, WarmStartError, resolve_warm_source, stage_warm_source,
+                                     warm_mismatch_message)
+    if not a.init_from or a.init_mode not in WARM_MODES:
+        print(f"cam-live run: --init-from needs --init-mode ({' | '.join(WARM_MODES)}) and vice versa", file=sys.stderr)
+        return 2
+    if os.path.exists(os.path.join(run_dir, RunFiles.STATE)):
+        print(f"cam-live run: REFUSED — {run_dir} already holds a run; a warm start begins a new run "
+              "(use a new --run-dir)", file=sys.stderr)
+        return 3
+    try:
+        src = resolve_warm_source(a.init_from)
+        sb = (src.arch_signature.get("backbone") or {}).get("name")
+        if sb and sb != cfg.backbone.name and not any(x.startswith("backbone") for x in a.init_allow):
+            print(warm_mismatch_message(src, [f"backbone.name: {sb!r} -> {cfg.backbone.name!r}"]), file=sys.stderr)
+            return 3
+        from ..harness import uid_of
+        os.makedirs(run_dir, exist_ok=True)
+        prov = stage_warm_source(src.path, run_dir, a.init_mode, owner_uid=uid_of("learner") if separated else None)
+    except WarmStartError as e:
+        print(f"cam-live run: {e}", file=sys.stderr)
+        return 3
+    prov["requested"] = os.path.abspath(a.init_from)
+    prov["allow"] = list(a.init_allow)
+    print(f"cam-live run: warm start ({a.init_mode}) from {prov['path']} ({prov['checkpoint_id']}); private copy "
+          f"{prov['staged']}", flush=True)
+    return prov
 
 
 def cmd_supervise(a: argparse.Namespace) -> int:
@@ -636,7 +674,8 @@ def cmd_resume(a: argparse.Namespace) -> int:
         return 1
     if st.get("status") == "stopped":
         print(f"cam-live resume: REFUSED — the run in {run_dir} was stopped ({_clean(st.get('status_reason', ''))}); a "
-              "stopped run is not restarted. Its committed checkpoint can be exported (cam-live export-checkpoint).",
+              "stopped run is not restarted. Its committed checkpoint can be exported (cam-live export-checkpoint), or a "
+              "new run can continue its lifetime (cam-live run --task T --init-from RUN_DIR --init-mode lifetime).",
               file=sys.stderr)
         return 3
     sup = read_json(os.path.join(run_dir, SUPERVISOR_PID))
@@ -1039,6 +1078,15 @@ def build_parser() -> argparse.ArgumentParser:
                    help="live mode only: accept that the state root is not on a persistent volume (recorded)")
     p.add_argument("--max-iterations", type=int, default=0)
     p.add_argument("--start-timeout", type=float, default=120.0)
+    p.add_argument("--init-from", dest="init_from", default="",
+                   help="LL: start from previously acquired intelligence: a checkpoint, weights-only export or run "
+                        "directory (its newest intact checkpoint); copied into <run>/init, the original is only read")
+    p.add_argument("--init-mode", dest="init_mode", default="", choices=("", "lifetime", "weights"),
+                   help="lifetime: weights + optimizer states + learned calibration + retention replay, with this "
+                        "run's own ledger and records; weights: acquired neural weights only (no memory, replay, "
+                        "fast state or calibration)")
+    p.add_argument("--init-allow", dest="init_allow", action="append", default=[], metavar="PATH",
+                   help="architecture-signature path allowed to differ (repeatable; e.g. nn.gen_batch)")
     add("status", cmd_status, "report current objective, learning state and verified progress", run_dir=True)
     p = add("pause", cmd_pause, "safely pause operation (checkpoints the learner)", run_dir=True)
     p.add_argument("--reason", default="")

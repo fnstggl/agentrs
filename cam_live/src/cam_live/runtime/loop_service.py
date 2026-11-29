@@ -122,6 +122,31 @@ def needs_gpu_lock(cfg: CamLiveConfig) -> bool:
         return False
 
 
+def apply_warm_start(agent: Any, run_dir: str) -> Optional[Dict[str, Any]]:
+    """LL: a run started with ``cam-live run --init-from`` (run.json ``init_from``: the staged copy and the mode)
+    begins from that acquired state instead of fresh weights - whenever the runtime has no checkpoint of its own yet
+    (first start, or a restart before the first commit); afterwards the run resumes from its own checkpoints."""
+    import json
+    try:
+        with open(os.path.join(run_dir, "run.json")) as f:
+            spec = (json.load(f) or {}).get("init_from")
+    except (OSError, ValueError):
+        return None
+    if not isinstance(spec, dict) or not spec.get("staged"):
+        return None
+    try:
+        with open(os.path.join(run_dir, "state.json")) as f:
+            if (json.load(f) or {}).get("checkpoints"):
+                return None
+    except (OSError, ValueError):
+        pass
+    fn = getattr(agent, "init_from", None)
+    if not callable(fn):
+        raise RuntimeError(f"the run asks for a warm start ({spec.get('mode')}) but the agent "
+                           f"{type(agent).__name__} has no init_from")
+    return fn(spec["staged"], spec["mode"], allow=tuple(spec.get("allow") or ()))
+
+
 def run_service(run_dir: str, task: TaskSpec, cfg: CamLiveConfig, *, agent_factory: str, inproc: bool,
                 max_iterations: Optional[int] = None, block: Optional[bool] = None) -> str:
     lease = None
@@ -151,6 +176,11 @@ def _run_service(run_dir: str, task: TaskSpec, cfg: CamLiveConfig, *, agent_fact
     # call_factory passes only the keywords a factory accepts
     agent = call_factory(load_factory(agent_factory), cfg=cfg, run_dir=run_dir, clock=clock, task=task,
                          verifier=verifier)
+    warm = apply_warm_start(agent, run_dir)
+    if warm is not None:
+        orig = (warm["provenance"].get("copied_from") or {}).get("path") or warm["source"]
+        print(f"learner: warm start ({warm['mode']}) from {orig} ({warm['checkpoint_id']}): "
+              f"{warm['weights']['loaded']} tensors", flush=True)
     wake = threading.Event()
     rt = LiveRuntime(agent, env, policy, verifier, task, run_dir, clock, RuntimeConfig.from_any(cfg), wake=wake)
     if lease is not None:

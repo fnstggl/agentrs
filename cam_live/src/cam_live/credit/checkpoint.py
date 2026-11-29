@@ -508,7 +508,8 @@ def _append_log(root: str, event: Dict[str, Any]) -> None:
 
 # ------------------------------------------------------------------------------------------------ save / load
 def _write_checkpoint(root: str, state: CheckpointState, *, seq: int, name: Optional[str], parent: str, notes: str,
-                      clock: Optional[Clock], rollback_of: str) -> CheckpointInfo:
+                      clock: Optional[Clock], rollback_of: str, init_from: Optional[Dict[str, Any]] = None
+                      ) -> CheckpointInfo:
     """Write one checkpoint directory under ``root`` (temp directory -> fsync -> rename). ``name`` fixes the
     directory name; otherwise it is ``ckpt_<seq>_<content digest>``."""
     os.makedirs(root, exist_ok=True)
@@ -547,12 +548,15 @@ def _write_checkpoint(root: str, state: CheckpointState, *, seq: int, name: Opti
             files[os.path.relpath(p, tmp)] = {"sha256": sha256_file(p), "bytes": os.path.getsize(p)}
     digest = hashlib.sha256(json.dumps(files, sort_keys=True).encode()).hexdigest()[:8]
     ckpt_id = name or f"ckpt_{seq:06d}_{digest}"
-    _write_json({"format": FORMAT_VERSION, "checkpoint_id": ckpt_id, "seq": seq,
-                 "created_at": (clock or WallClock()).now(), "parent": parent, "notes": notes,
-                 "rollback_of": rollback_of, "files": files, "group_hashes": group_hashes, "n_params": n_params,
-                 "arch_signature": state.arch_signature, "model_version": state.model_version,
-                 "reward_version": state.reward_version, "auth_config_hash": state.auth_config_hash,
-                 "optimizers": sorted(state.optimizers)}, os.path.join(tmp, MANIFEST))
+    man = {"format": FORMAT_VERSION, "checkpoint_id": ckpt_id, "seq": seq,
+           "created_at": (clock or WallClock()).now(), "parent": parent, "notes": notes,
+           "rollback_of": rollback_of, "files": files, "group_hashes": group_hashes, "n_params": n_params,
+           "arch_signature": state.arch_signature, "model_version": state.model_version,
+           "reward_version": state.reward_version, "auth_config_hash": state.auth_config_hash,
+           "optimizers": sorted(state.optimizers)}
+    if init_from:                                   # LL: the warm start this run's intellectual lifetime began from
+        man["init_from"] = init_from
+    _write_json(man, os.path.join(tmp, MANIFEST))
     fsync_tree(tmp)
     _fault("before_rename")
     final = os.path.join(root, ckpt_id)
@@ -577,15 +581,17 @@ def save_checkpoint(root: str, state: CheckpointState, *, parent: str = "", note
 
 
 def save_checkpoint_at(path: str, state: CheckpointState, *, parent: str = "", notes: str = "",
-                       clock: Optional[Clock] = None) -> CheckpointInfo:
+                       clock: Optional[Clock] = None, init_from: Optional[Dict[str, Any]] = None) -> CheckpointInfo:
     """Write ``state`` atomically as the checkpoint directory ``path`` (the caller chooses the name, e.g. the
-    runtime's ``checkpoints/ckpt_00000007``). An existing complete checkpoint is never overwritten."""
+    runtime's ``checkpoints/ckpt_00000007``). An existing complete checkpoint is never overwritten. ``init_from``:
+    the warm-start provenance of the run (:func:`warm_provenance`), recorded in the manifest."""
     path = os.path.abspath(path.rstrip("/"))
     if os.path.exists(path):
         raise CheckpointError(f"{path} already exists; checkpoints are immutable")
     root, name = os.path.dirname(path), os.path.basename(path)
     seq = _seq_of(name) if name.startswith("ckpt_") and _seq_of(name) > 0 else _next_seq(root)
-    return _write_checkpoint(root, state, seq=seq, name=name, parent=parent, notes=notes, clock=clock, rollback_of="")
+    return _write_checkpoint(root, state, seq=seq, name=name, parent=parent, notes=notes, clock=clock, rollback_of="",
+                             init_from=init_from)
 
 
 def _resolve(path_or_root: str, checkpoint_id: Optional[str], verify: bool) -> str:
@@ -1229,3 +1235,423 @@ def load_exported_model(export_dir: str, *, cfg: Any = None, register_heads: Opt
         raise CheckpointMismatch(f"architecture signature differs in {diff}", rep)
     fast = model.new_fast_state() if hasattr(model, "new_fast_state") else None
     return ExportedModel(model, fast, rep, meta)
+
+
+# ------------------------------------------------------------------------------------------------ warm start (LL)
+# Warm start: a new run or a new objective begins from previously acquired intelligence (amendment 2026-11-29b
+# section 3E, 2026-11-29c section 6). Two modes:
+#
+# ``lifetime``  the lifetime continues: all neural weights (with R_psi's lifetime context, a buffer), the learner's and
+#               the meta-learner's optimizer states, the learning schedules, every learned calibration (backbone-prior /
+#               execution calibration, selection calibration, reward mixer / gate / validity evidence, imagination
+#               calibration, outcome scaler, credit-estimator selection, goal-free calibration and its fast state) and
+#               the retention-replay state (anchors and the records they need, copied into the new store). The new
+#               run keeps its own objective-specific ledger and records: experience store, outcome ledger, prediction /
+#               experiment registries, pending outcomes, meta-update events, caches and RNG are fresh.
+# ``weights``   acquired neural weights only (arm E): no optimizer state, no written memory, no replay records, no
+#               calibration, no fast / temporary adaptive state (fast beliefs at the loaded learned prior, R_psi's
+#               lifetime context reset, placebo controls drawn at the loaded R_psi), no own records.
+#
+# The rule that decides what is objective-specific: anything keyed by ids of the source run's records, ledger entries,
+# queries, predictions or experiments, or describing its objective, stays behind; statistics and parameters that
+# summarise past evidence without referring to such records carry over (``lifetime`` only).
+WARM_MODES = ("lifetime", "weights")
+#: a run's private copy of its warm-start source: <run>/init/{checkpoint|weights}/ and the original's identity here
+INIT_DIR, INIT_SOURCE = "init", "source.json"
+#: state that continues in ``lifetime`` mode, by owner (keys of the owner's ``state_dict``); everything else of the
+#: owner is the fresh run's own. Extend these tuples when a new lifetime-level statistic is added.
+LIFETIME_KEYS: Dict[str, Tuple[str, ...]] = {
+    "learner": ("counters", "sched_step", "lr", "clip", "slow_guard"),
+    "meta": ("mixer", "life", "promo", "promo_scale", "u_ema", "n_events", "optimizer", "stats", "gate", "selection",
+             "validity", "placebos"),
+    "agent": ("lifetime", "novelty_pool", "prior_calibration", "exec_calibration", "retention_sets",
+              "retention_ref", "la"),
+    "credit": ("selector",),
+    "extra": ("scaler", "planner"),
+    "aux": ("goal_free", "goal_free_fast"),
+}
+#: parts of a carried state that refer to the source run's decisions / records: emptied (owner.key -> {field: empty})
+LIFETIME_CLEAR: Dict[str, Dict[str, Any]] = {
+    "meta.validity": {"rows": [], "slot": {}},          # pending rows wait for the source's decisions' outcomes
+    "agent.la": {"pending": {}, "history": []},         # LA: decisions awaiting their predictions' outcomes
+}
+#: learner providers whose state carries over in ``lifetime`` mode besides those that declare ``carries_lifetime``
+LIFETIME_PROVIDERS = ("retention",)
+#: what each mode carries (recorded with the provenance; the documentation of the two modes)
+WARM_START_CONTENTS: Dict[str, Dict[str, List[str]]] = {
+    "lifetime": {"carried": ["weights (all trainable groups + persistent buffers, incl. R_psi's lifetime context)",
+                             "optimizer states (learner groups + reward_meta)", "learner schedules / counters",
+                             "meta-learner calibration (mixer, gate, selection, validity evidence without pending rows, "
+                             "placebos, u_ema, meta optimizer)", "agent calibration (backbone prior, execution, "
+                             "pooled novelty, lifetime count)", "credit-estimator selection", "outcome scaler",
+                             "imagination calibration", "goal-free calibration + fast state",
+                             "retention-replay state (+ the records it references)"],
+                 "fresh": ["experience store", "outcome ledger", "prediction / experiment registries",
+                           "pending outcomes", "meta-update events and cached batches", "predictor cache / detectors",
+                           "objective fast beliefs (reset to the learned prior)", "persistent core state",
+                           "RNG (seeded by the configuration)", "run records"]},
+    "weights": {"carried": ["weights (all trainable groups + persistent buffers; R_psi's lifetime context reset)"],
+                "fresh": ["everything else: optimizer, calibration, schedules, written memory, replay records, fast "
+                          "and temporary adaptive state, ledger, registries, RNG, run records"]},
+}
+
+
+class WarmStartError(CheckpointError):
+    pass
+
+
+class WarmStartMismatch(WarmStartError):
+    """The source's architecture does not match the model being built (refused, never loaded partially)."""
+
+    def __init__(self, msg: str, problems: Sequence[str]):
+        super().__init__(msg)
+        self.problems = list(problems)
+
+
+@dataclass
+class WarmSource:
+    path: str                      # checkpoint directory or weights-only export directory
+    kind: str                      # "checkpoint" | "export"
+    checkpoint_id: str
+    identity_sha256: str           # sha256 of the source's MANIFEST.json / config.json
+    arch_signature: Dict[str, Any]
+    source_run: str = ""           # the run directory the checkpoint belongs to ("" when unknown)
+    lineage: List[Dict[str, Any]] = field(default_factory=list)   # the source's own warm starts, oldest first
+    copied_from: Dict[str, Any] = field(default_factory=dict)     # a run's private copy (<run>/init): the original
+
+    def store_path(self) -> str:
+        """The source run's experience store ("" when there is none next to it)."""
+        for base in ([os.path.join(os.path.dirname(self.path), "store")] +
+                     ([os.path.join(self.source_run, "learner")] if self.source_run else [])):
+            p = os.path.join(base, "experience.sqlite")
+            if os.path.isfile(p):
+                return p
+        return ""
+
+
+def _jsonish(x: Any) -> Any:
+    return json.loads(json.dumps(x, default=str))
+
+
+def resolve_warm_source(path: str, *, verify: bool = True) -> WarmSource:
+    """A warm-start source: a checkpoint directory, a weights-only export, a checkpoint root (its newest intact
+    checkpoint) or a run directory (the newest intact checkpoint under ``<run>/checkpoints``). Verified."""
+    p = os.path.abspath(str(path).rstrip("/"))
+    if not os.path.isdir(p):
+        raise WarmStartError(f"warm start: {p} is not a directory")
+    if not os.path.isfile(os.path.join(p, MANIFEST)) and not os.path.isfile(os.path.join(p, "config.json")):
+        root = os.path.join(p, "checkpoints") if os.path.isdir(os.path.join(p, "checkpoints")) else p
+        info = latest_valid(root, verify=verify)
+        if info is None:
+            raise WarmStartError(f"warm start: no intact checkpoint under {root}")
+        p = info.path
+    if os.path.isfile(os.path.join(p, MANIFEST)):
+        if verify:
+            bad = verify_checkpoint(p)
+            if bad:
+                raise WarmStartError(f"warm start: checkpoint {p} is damaged: {bad[:3]}")
+        m = _read_manifest(p)
+        if m is None:
+            raise WarmStartError(f"warm start: {p} is not a complete checkpoint")
+        up = os.path.dirname(p)
+        run = os.path.dirname(up) if os.path.basename(up) == "checkpoints" else ""
+        copied: Dict[str, Any] = {}
+        if os.path.isfile(os.path.join(up, INIT_SOURCE)):          # <run>/init/<copy>: the original it was copied from
+            with open(os.path.join(up, INIT_SOURCE)) as fh:
+                copied = json.load(fh)
+            run = str(copied.get("source_run", ""))
+        lineage = list(m["init_from"].get("lineage", [])) + [{k: v for k, v in m["init_from"].items()
+                                                              if k != "lineage"}] if m.get("init_from") else []
+        return WarmSource(p, "checkpoint", m["checkpoint_id"], sha256_file(os.path.join(p, MANIFEST)),
+                          _jsonish(m.get("arch_signature") or {}), run, lineage, copied)
+    with open(os.path.join(p, "config.json")) as fh:
+        cfg = json.load(fh)
+    if cfg.get("format") != EXPORT_FORMAT:
+        raise WarmStartError(f"warm start: {p} is neither a checkpoint nor a weights-only export")
+    if verify and sha256_file(os.path.join(p, "weights.safetensors")) != cfg.get("weights_sha256"):
+        raise WarmStartError(f"warm start: weights-only export {p} is damaged")
+    copied = {}
+    if os.path.isfile(os.path.join(os.path.dirname(p), INIT_SOURCE)):
+        with open(os.path.join(os.path.dirname(p), INIT_SOURCE)) as fh:
+            copied = json.load(fh)
+    return WarmSource(p, "export", str(copied.get("checkpoint_id") or cfg.get("checkpoint_id") or os.path.basename(p)),
+                      sha256_file(os.path.join(p, "config.json")), _jsonish(cfg.get("arch_signature") or {}),
+                      str(copied.get("source_run", "")), list(copied.get("lineage", [])), copied)
+
+
+def load_warm_state(src: WarmSource, *, map_location: Any = "cpu") -> CheckpointState:
+    """The source as a :class:`CheckpointState` (an export: weights and signature only). Already verified."""
+    if src.kind == "checkpoint":
+        return load_checkpoint(src.path, map_location=map_location, verify=False)
+    weights, cfg = load_weights_only(src.path, map_location=map_location)
+    return CheckpointState(weights=weights, arch_signature=dict(cfg.get("arch_signature") or {}),
+                           model_version=str(cfg.get("model_version", "")))
+
+
+def _flat(d: Any, prefix: str = "") -> Dict[str, Any]:
+    if isinstance(d, dict):
+        out: Dict[str, Any] = {}
+        for k, v in d.items():
+            out.update(_flat(v, f"{prefix}{k}."))
+        return out if out or not prefix else {prefix[:-1]: {}}
+    return {prefix[:-1]: d}
+
+
+def warm_signature_check(saved: Dict[str, Any], current: Dict[str, Any], *, allow: Sequence[str] = ()
+                         ) -> Tuple[List[str], List[str], Dict[str, List[str]]]:
+    """Compare the source's architecture signature with the model's. Returns (problems, notes, heads) where
+    ``heads`` = {"new": heads only in the model, "dropped": heads only in the source}. A head added since the source
+    was written starts from its initial values and a head the model no longer has is dropped (both noted); any
+    other difference — backbone identity or layout, d_sem, core / nn configuration, encodings, a changed head — is a
+    problem unless its dotted path starts with one of ``allow``."""
+    s, c = _jsonish(saved or {}), _jsonish(current or {})
+    sh, ch = dict(s.pop("heads", {}) or {}), dict(c.pop("heads", {}) or {})
+    heads = {"new": sorted(set(ch) - set(sh)), "dropped": sorted(set(sh) - set(ch))}
+    notes = [f"new head {h}: starts from its initial values" for h in heads["new"]] + \
+            [f"head {h} of the source is not in this model: its tensors are dropped" for h in heads["dropped"]]
+    problems = []
+    for h in sorted(set(sh) & set(ch)):
+        if sh[h] != ch[h]:
+            problems.append(f"heads.{h}: {sh[h]} -> {ch[h]}")
+    fs, fc = _flat(s), _flat(c)
+    for k in sorted(set(fs) | set(fc)):
+        if fs.get(k, "<absent>") != fc.get(k, "<absent>"):
+            problems.append(f"{k}: {fs.get(k, '<absent>')!r} -> {fc.get(k, '<absent>')!r}")
+    if allow:
+        kept = []
+        for p in problems:
+            if any(p.startswith(a) for a in allow):
+                notes.append("allowed difference " + p)
+            else:
+                kept.append(p)
+        problems = kept
+    return problems, notes, heads
+
+
+def warm_mismatch_message(src: WarmSource, problems: Sequence[str]) -> str:
+    sb = (src.arch_signature.get("backbone") or {}) if isinstance(src.arch_signature, dict) else {}
+    lines = [f"warm start REFUSED: the architecture of {src.path} ({src.kind} {src.checkpoint_id}) differs from the "
+             f"model this configuration builds in {len(problems)} place(s):"] + [f"  - {p}" for p in problems[:20]]
+    if len(problems) > 20:
+        lines.append(f"  ... and {len(problems) - 20} more")
+    if any(p.startswith(("backbone.", "d_sem", "backbone_config.")) for p in problems):
+        lines.append(f"The acquired weights belong to backbone {sb.get('name', '?')} (d_sem {src.arch_signature.get('d_sem')}); "
+                     "backbone-specific weights (semantic adapters, latent bridge, the core's semantic input) do not "
+                     "transfer unchanged to another backbone. That needs a migration, not a warm start.")
+    lines.append("Nothing was loaded. Use the configuration the source was trained with, or name the differences that "
+                 "are known to be harmless with --init-allow (dotted signature paths).")
+    return "\n".join(lines)
+
+
+def _under(name: str, heads: Sequence[str]) -> bool:
+    return any(name.startswith(f"heads.{h}.") for h in heads)
+
+
+def warm_load_weights(model: nn.Module, weights: Dict[str, Dict[str, Tensor]], heads: Dict[str, List[str]]
+                      ) -> LoadReport:
+    """Load the source's tensors into ``model``. Checked completely before anything is copied: a tensor of a
+    different shape, a model tensor the source lacks or a source tensor the model lacks refuses the warm start,
+    except the tensors of heads added to (``heads["new"]``) or removed from (``heads["dropped"]``) the model."""
+    flat = {n: t for d in weights.values() for n, t in d.items()}
+    target = {n: p for n, p in model.named_parameters() if p.requires_grad}
+    persistent = set(model.state_dict().keys())
+    target.update({n: b for n, b in model.named_buffers() if n in persistent and BUFFER_GROUP in weights})
+    bad = [f"{n}: shape {tuple(t.shape)} in the source, {tuple(target[n].shape)} in the model"
+           for n, t in flat.items() if n in target and tuple(target[n].shape) != tuple(t.shape)]
+    bad += [f"{n}: not in the source" for n in sorted(target) if n not in flat and not _under(n, heads["new"])]
+    bad += [f"{n}: not in the model" for n in sorted(flat) if n not in target and not _under(n, heads["dropped"])]
+    if bad:
+        raise WarmStartMismatch("warm start REFUSED: the source's tensors do not fit the model:\n  - " +
+                                "\n  - ".join(bad[:12]) + (f"\n  ... and {len(bad) - 12} more" if len(bad) > 12 else ""),
+                                bad)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")                    # new / dropped heads are reported by the caller
+        return load_weights(model, weights, strict=False)
+
+
+def overlay(fresh: Dict[str, Any], saved: Optional[Dict[str, Any]], keys: Sequence[str]) -> Dict[str, Any]:
+    """``fresh`` with the entries ``keys`` taken from ``saved`` where it has them (lifetime parts over a fresh state)."""
+    out = dict(fresh)
+    for k in keys:
+        if isinstance(saved, dict) and k in saved:
+            out[k] = saved[k]
+    return out
+
+
+def warm_state(owner: str, fresh: Dict[str, Any], saved: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    """``owner``'s state in a continued lifetime: ``fresh`` (the new run's own) with the source's
+    ``LIFETIME_KEYS[owner]`` entries, the parts of them that refer to the source's decisions emptied
+    (``LIFETIME_CLEAR``)."""
+    out = overlay(fresh, saved, LIFETIME_KEYS[owner])
+    for path, empty in LIFETIME_CLEAR.items():
+        o, _, key = path.partition(".")
+        if o == owner and isinstance(out.get(key), dict) and out[key] is not fresh.get(key):
+            out[key] = {**out[key], **{k: type(v)() for k, v in empty.items()}}
+    return out
+
+
+def warm_meta_state(fresh: Dict[str, Any], saved: Dict[str, Any]) -> Dict[str, Any]:
+    """The meta-learner state of a continued lifetime: the fresh run's own ledger head, objectives, events and
+    records, with the source's calibration and evidence; the validity evidence keeps its tests but none of the
+    source's pending rows (they wait for outcomes of the source's decisions, which never reach this run)."""
+    return warm_state("meta", fresh, saved)
+
+
+def provider_carries_lifetime(p: Any) -> bool:
+    return bool(getattr(p, "carries_lifetime", False)) or getattr(p, "name", "") in LIFETIME_PROVIDERS
+
+
+def provider_record_ids(p: Any) -> List[str]:
+    """Experience records a lifetime provider's state refers to (copied into the new run's store)."""
+    fn = getattr(p, "lifetime_record_ids", None)
+    if callable(fn):
+        return [str(x) for x in fn()]
+    refs = getattr(getattr(p, "anchors", None), "refs", None)
+    return [str(x) for x in refs] if isinstance(refs, dict) else []
+
+
+def copy_records(src_store_path: str, dst_store: Any, exp_ids: Sequence[str]) -> Dict[str, Any]:
+    """Copy experience records (with the items they refer to) from the store file ``src_store_path`` into
+    ``dst_store``. The source is read from a private copy of the database file (the source run stays untouched);
+    records the destination already has are skipped."""
+    from .replay import SqliteExperienceStore
+    rep: Dict[str, Any] = {"requested": len(set(exp_ids)), "copied": [], "missing": [], "present": []}
+    ids = sorted(set(exp_ids))
+    if not ids:
+        return rep
+    work = os.path.join(os.path.dirname(os.path.abspath(dst_store.path if hasattr(dst_store, "path") else ".")),
+                        f".warm-src-{uuid.uuid4().hex[:8]}")
+    os.makedirs(work)
+    try:
+        db = os.path.join(work, "experience.sqlite")
+        shutil.copy2(src_store_path, db)
+        blobs = src_store_path + ".blobs"
+        if os.path.isdir(blobs):
+            os.symlink(blobs, db + ".blobs")             # read only: blobs are content-addressed files
+        src = SqliteExperienceStore(db, durable=False)
+        try:
+            for r in src.get_many(ids):
+                if dst_store.get(r.exp_id) is not None:
+                    rep["present"].append(r.exp_id)
+                    continue
+                refs = list(dict.fromkeys(list(r.context_item_refs) + list(r.post_item_refs)))
+                dst_store.put_items(src.items(refs, missing_ok=True))
+                dst_store.append(r)
+                rep["copied"].append(r.exp_id)
+            got = set(rep["copied"]) | set(rep["present"])
+            rep["missing"] = [i for i in ids if i not in got]
+        finally:
+            src.close()
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    return rep
+
+
+def warm_provenance(src: WarmSource, mode: str, **extra: Any) -> Dict[str, Any]:
+    """What a warm-started run records (run.json, ``learner/init_from.json``, every checkpoint manifest)."""
+    d = {"mode": mode, "path": src.path, "kind": src.kind, "checkpoint_id": src.checkpoint_id,
+         "identity_sha256": src.identity_sha256, "source_run": src.source_run, "lineage": list(src.lineage),
+         "contents": WARM_START_CONTENTS[mode]}
+    if src.copied_from:
+        d["copied_from"] = {k: v for k, v in src.copied_from.items() if k != "lineage"}
+    d.update(extra)
+    return d
+
+
+def _checkpoint_weights(path: str, map_location: Any = "cpu") -> Dict[str, Dict[str, Tensor]]:
+    wdir = os.path.join(path, "weights")
+    return {f[:-len(".safetensors")]: load_file(os.path.join(wdir, f), device=str(map_location))
+            for f in sorted(os.listdir(wdir)) if f.endswith(".safetensors")}
+
+
+def lifetime_record_ids_of(state: CheckpointState) -> List[str]:
+    """Records a ``lifetime`` warm start needs from the source store, read from the checkpoint alone: the retention
+    anchors, the agent's retention sets, and ``record_ids`` of any provider state that declares them."""
+    ids: List[str] = []
+    aux = state.aux_state if isinstance(state.aux_state, dict) else {}
+    for name, st in (aux.get("providers") or {}).items():
+        if not isinstance(st, dict):
+            continue
+        ids += [str(x) for x in st.get("record_ids", []) or []]
+        refs = (st.get("anchors") or {}).get("refs") if isinstance(st.get("anchors"), dict) else None
+        if isinstance(refs, dict):
+            ids += [str(x) for x in refs]
+    ag = (state.extra or {}).get("agent") or {}
+    for v in (ag.get("retention_sets") or {}).values():
+        ids += [str(x) for x in v]
+    return sorted(set(ids))
+
+
+def stage_warm_source(path: str, run_dir: str, mode: str, *, owner_uid: Optional[int] = None) -> Dict[str, Any]:
+    """Make the run's private, verified copy of a warm-start source in ``<run_dir>/init`` (the original is only
+    read): ``lifetime`` -> the complete checkpoint (``init/checkpoint``) and, when its retention state refers to
+    records, a store holding just those records (``init/store``); ``weights`` -> a weights-only export
+    (``init/weights``: tensors, signature and configuration, nothing else). ``init/source.json`` names the original.
+    ``owner_uid``: the learner's uid in a separated run (the copy is chowned to it). Returns the provenance."""
+    if mode not in WARM_MODES:
+        raise WarmStartError(f"warm start: unknown mode {mode!r} (one of {', '.join(WARM_MODES)})")
+    src = resolve_warm_source(path)
+    if mode == "lifetime" and src.kind != "checkpoint":
+        raise WarmStartError(f"warm start: mode 'lifetime' needs a complete checkpoint; {src.path} is a weights-only "
+                             "export (use --init-mode weights)")
+    init = os.path.join(os.path.abspath(run_dir), INIT_DIR)
+    if os.path.exists(init):
+        raise WarmStartError(f"warm start: {init} already exists (a run is warm-started once)")
+    tmp = init + f".tmp-{os.getpid()}"
+    shutil.rmtree(tmp, ignore_errors=True)
+    os.makedirs(tmp)
+    prov = warm_provenance(src, mode)
+    extra: Dict[str, Any] = {}
+    try:
+        if mode == "lifetime":
+            shutil.copytree(src.path, os.path.join(tmp, "checkpoint"), copy_function=shutil.copy2)
+            bad = verify_checkpoint(os.path.join(tmp, "checkpoint"))
+            if bad:
+                raise WarmStartError(f"warm start: the copy of {src.path} does not verify: {bad[:3]}")
+            ids = lifetime_record_ids_of(load_checkpoint(os.path.join(tmp, "checkpoint"), verify=False))
+            extra["retention_records"] = len(ids)
+            if ids:
+                from .replay import SqliteExperienceStore
+                sp = src.store_path()
+                if not sp:
+                    raise WarmStartError(f"warm start: the checkpoint's retention state refers to {len(ids)} records but "
+                                         f"the source run's experience store was not found next to {src.path}")
+                os.makedirs(os.path.join(tmp, "store"))
+                dst = SqliteExperienceStore(os.path.join(tmp, "store", "experience.sqlite"), durable=True)
+                try:
+                    rep = copy_records(sp, dst, ids)
+                finally:
+                    dst.close()
+                extra["retention_records_copied"] = len(rep["copied"])
+                extra["retention_records_missing"] = rep["missing"][:20]
+            staged = os.path.join(init, "checkpoint")
+        else:
+            if src.kind == "export":
+                shutil.copytree(src.path, os.path.join(tmp, "weights"), copy_function=shutil.copy2)
+                cfg = load_weights_only(os.path.join(tmp, "weights"))[1]
+            else:
+                with open(os.path.join(src.path, "state.json")) as fh:
+                    js = json.load(fh)
+                state = CheckpointState(weights=_checkpoint_weights(src.path), arch_signature=src.arch_signature,
+                                        model_version=str(js.get("model_version", "")),
+                                        reward_version=str(js.get("reward_version", "")))
+                conf = (js.get("extra") or {}).get("config")
+                cfg = export_weights_only(state, os.path.join(tmp, "weights"), config=conf if isinstance(conf, dict)
+                                          else None)
+            extra["group_hashes"] = cfg.get("group_hashes", {})
+            staged = os.path.join(init, "weights")
+        prov.update(extra)
+        _write_json({k: v for k, v in prov.items() if k != "contents"}, os.path.join(tmp, INIT_SOURCE))
+        fsync_tree(tmp)
+        os.rename(tmp, init)
+        fsync_dir(os.path.dirname(init))
+    except BaseException:
+        shutil.rmtree(tmp, ignore_errors=True)
+        raise
+    if owner_uid is not None and os.geteuid() == 0:
+        for d, dirs, files in os.walk(init):
+            for n in [d] + [os.path.join(d, x) for x in dirs + files]:
+                os.lchown(n, owner_uid, -1)
+        os.chmod(init, 0o700)
+    prov["staged"] = staged
+    return prov
