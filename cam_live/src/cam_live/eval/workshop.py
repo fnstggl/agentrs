@@ -537,10 +537,15 @@ def cmd_run(a: argparse.Namespace) -> int:
                 import traceback
                 r = {"family": "HMX", "problem": str(a.world_seed), "objective_id": oid,
                      "error": f"{type(e).__name__}: {e}", "traceback": traceback.format_exc()[-3000:]}
-            if lease is not None and i + 1 < a.objectives:  # every objective boundary yields the shared GPU lock,
-                with contextlib.suppress(Exception):          # then re-acquires it queued behind other tenants; a wait
-                    lease.release()                           # longer than offload_after_s moves the model to host
-                time.sleep(float(getattr(lease, "yield_s", 15.0)))   # memory (AU's GpuOffload) until the lock is ours
+            # an objective boundary yields the shared GPU lock when the bounded hold has less than ~4 min left (the
+            # runtime's own bound, AU db0b0582, holds across objectives); the re-acquire queues behind other tenants
+            # and a wait longer than offload_after_s moves the model to host memory (AU's GpuOffload)
+            if lease is not None and i + 1 < a.objectives and lease.held and \
+                    lease.held_for() >= max(0.0, float(lease.hold_s) - 240.0):
+                with contextlib.suppress(Exception):
+                    lease.release()
+                time.sleep(float(getattr(lease, "yield_s", 15.0)))
+            if lease is not None and i + 1 < a.objectives and not lease.held:
                 off = None
                 if res.get("gpu_offload", {}).get("offload"):
                     from ..runtime.gpu_cycle import GpuOffload
