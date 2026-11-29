@@ -30,8 +30,8 @@ from ..contracts import (ExperienceRecord, ExperienceStore, GoalStatus, OutcomeO
 from ..learning_api import (TIMESCALE_FREQUENT, TIMESCALE_SLOW, DecisionBatch, LossProvider, matured_outcomes)
 from ..nn.api import LatentModelAPI
 from .evaluator import EvalTargets, UnverifiedOutcomeError, evaluator_loss, prefix_targets_from_outcome
-from .heads import (F64, FAST_KINDS, PredictHeads, WorldBatch, canonical_query, fast_inputs, fast_prior_module,
-                    head_offsets, world_batch)
+from .heads import (F64, FAST_KINDS, PredictHeads, WorldBatch, canonical_query, fast_inputs, fast_offset,
+                    fast_prior_module, head_offsets, world_batch)
 from .imagination import refuse_imagined
 from .world import KIND_INDEX, bootstrap_weights, transition_nll, world_nll
 
@@ -184,9 +184,11 @@ class WorldModelLoss(_Base):
             if not bool(km.any()):
                 continue
             y, ex, ce = fast_inputs(kind, wb, off)
+            fo = fast_offset(kind, off, self.heads.cfg)
             nll = online_nll(prior_mod.prior(kind), wb.phi[:, 0][km].to(F64)[:, None, :], y[km][:, None], kind,
                              exposure=None if ex is None else ex[km][:, None],
-                             censored=None if ce is None else ce[km][:, None], noise_mode=prior_mod.noise_mode)
+                             censored=None if ce is None else ce[km][:, None], noise_mode=prior_mod.noise_mode,
+                             offset=None if fo is None else fo[km][:, None])
             v = nll.mean()
             metrics[f"fast_prior_nll_{kind}"] = float(v.detach())
             total = _balanced(v) if total is None else total + _balanced(v)
@@ -283,9 +285,11 @@ class FastPriorLoss(_Base):
                     bi[a, c], qi[a, c], m[a, c] = i, j, True
             bi, qi, m = bi.to(dev), qi.to(dev), m.to(dev)
             y, ex, ce = fast_inputs(kind, wb, off)
+            fo = fast_offset(kind, off, self.heads.cfg)
             nll = online_nll(prior_mod.prior(kind), wb.phi[:, 0][bi, qi].to(F64), y[bi, qi], kind, mask=m,
                              exposure=None if ex is None else ex[bi, qi],
-                             censored=None if ce is None else ce[bi, qi], noise_mode=prior_mod.noise_mode)
+                             censored=None if ce is None else ce[bi, qi], noise_mode=prior_mod.noise_mode,
+                             offset=None if fo is None else fo[bi, qi])
             n = int(m.sum())
             v = nll.sum() / max(n, 1)
             n_all += n
@@ -479,4 +483,8 @@ def default_providers(heads: PredictHeads, check_signature: Optional[Callable[[V
         hcpc = history_cpc_provider(heads)                        # when section history_cpc enables it
         if hcpc is not None:
             out.append(hcpc)
+        from .consequence import consequence_provider             # EU: history-dependent consequences, only when
+        cq = consequence_provider(heads)                          # section consequence enables it
+        if cq is not None:
+            out.append(cq)
     return out

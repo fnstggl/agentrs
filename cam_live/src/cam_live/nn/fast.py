@@ -462,12 +462,15 @@ def _adaptive_gh_nll(family: str, kind: str, eta0: Tensor, s_safe: Tensor, eta_s
 
 
 def nll_glm(mu: Tensor, cov: Tensor, phi: Tensor, y: Any, kind: str, exposure: Optional[Any] = None,
-            censored: Optional[Any] = None, n_newton: int = NEWTON_MAX_ITER) -> Tensor:
-    """Predictive negative log-likelihood -log E_{w ~ N(mu, Sigma)} p(y | phi^T w) by adaptive Gauss-Hermite
+            censored: Optional[Any] = None, n_newton: int = NEWTON_MAX_ITER, offset: Optional[Any] = None) -> Tensor:
+    """Predictive negative log-likelihood -log E_{w ~ N(mu, Sigma)} p(y | offset + phi^T w) by adaptive Gauss-Hermite
     quadrature centred on the (converged) mode of the integrand. For time-to-event the density is taken w.r.t. time
-    in units of ``exposure`` (survival probability if censored). ``n_newton`` caps the mode search."""
+    in units of ``exposure`` (survival probability if censored). ``n_newton`` caps the mode search. ``offset``
+    (default 0): a known part of the linear predictor (EU: the world head's logit for a binary outcome)."""
     mu, cov, phi = mu.to(F64), cov.to(F64), phi.to(F64)
     eta0 = (phi * mu).sum(-1)
+    if offset is not None:
+        eta0 = eta0 + _f64(offset, eta0)
     y = _f64(y, eta0).expand_as(eta0)
     _, s = _quad(cov, phi)
     s_safe = s.clamp_min(1e-12)
@@ -478,7 +481,7 @@ def nll_glm(mu: Tensor, cov: Tensor, phi: Tensor, y: Any, kind: str, exposure: O
 
 def glm_update(mu: Tensor, cov: Tensor, phi: Tensor, y: Any, kind: str, exposure: Optional[Any] = None,
                censored: Optional[Any] = None, dispersion: Any = 1.0, n_newton: int = NEWTON_MAX_ITER,
-               tol: float = NEWTON_TOL) -> Tuple[Tensor, Tensor, Dict[str, Tensor]]:
+               tol: float = NEWTON_TOL, offset: Optional[Any] = None) -> Tuple[Tensor, Tensor, Dict[str, Tensor]]:
     """One assumed-density update for a count / binary / time-to-event observation.
 
     The exact posterior mode lies on the line mu + Sigma phi * c, so the Laplace approximation is found on the scalar
@@ -489,12 +492,18 @@ def glm_update(mu: Tensor, cov: Tensor, phi: Tensor, y: Any, kind: str, exposure
     over- / under-dispersed counts); binary and time-to-event likelihoods have no dispersion and ignore it.
     Differentiable in every tensor argument (implicit-function gradient at the converged mode).
 
+    ``offset`` (default 0) is a known, fixed part of the linear predictor, eta = offset + phi^T w (EU: the world
+    head's logit of a binary outcome, so the fast posterior learns the head's residual instead of the base rate the
+    head already predicts). The mode is searched on eta; the weight update uses eta* - eta0 as without an offset.
+
     ``info`` holds surprise (predictive NLL of the untempered likelihood), kl (KL(new || old) of the Gaussian
     approximations), z2 / err (standardised residual for change detection), eta (the mode), newton_iters and
     converged (per observation).
     """
     mu, cov, phi = mu.to(F64), cov.to(F64), phi.to(F64)
     eta0 = (phi * mu).sum(-1)
+    if offset is not None:
+        eta0 = eta0 + _f64(offset, eta0)
     y = _f64(y, eta0).expand_as(eta0)
     pf, s = _quad(cov, phi)
     s_safe = s.clamp_min(1e-12)
@@ -528,13 +537,15 @@ def glm_update(mu: Tensor, cov: Tensor, phi: Tensor, y: Any, kind: str, exposure
     return mu_n, cov_n, info
 
 
-def predict_glm(mu: Tensor, cov: Tensor, phi: Tensor, kind: str, exposure: Optional[Any] = None
-                ) -> Tuple[Tensor, Tensor, Tensor]:
+def predict_glm(mu: Tensor, cov: Tensor, phi: Tensor, kind: str, exposure: Optional[Any] = None,
+                offset: Optional[Any] = None) -> Tuple[Tensor, Tensor, Tensor]:
     """(predictive mean of the outcome, epistemic variance of that mean, aleatoric variance) in outcome units:
     expected count for ``exposure``; success probability times ``exposure`` trials; expected time to the event in
-    units of ``exposure``."""
+    units of ``exposure``. ``offset``: a known part of the linear predictor (see :func:`glm_update`)."""
     phi = phi.to(F64)
     eta0 = (phi * mu.to(F64)).sum(-1)
+    if offset is not None:
+        eta0 = eta0 + _f64(offset, eta0)
     s = torch.einsum("...f,...fg,...g->...", phi, cov.to(F64), phi).clamp_min(0.0)
     e = torch.ones_like(eta0) if exposure is None else _f64(exposure, eta0).expand_as(eta0)
     sc = s.clamp(max=_ETA_MAX)
@@ -637,7 +648,8 @@ class FastPrior(nn.Module):
 
 def online_nll(prior: Dict[str, Tensor], phi: Tensor, y: Tensor, kind: str, *, mask: Optional[Tensor] = None,
                exposure: Optional[Tensor] = None, censored: Optional[Tensor] = None, noise_mode: str = "nig",
-               n_newton: int = NEWTON_MAX_ITER, update_mask: Optional[Tensor] = None) -> Tensor:
+               n_newton: int = NEWTON_MAX_ITER, update_mask: Optional[Tensor] = None,
+               offset: Optional[Tensor] = None) -> Tensor:
     """Prequential (predict, then update) negative log-likelihood of a sequence — the ALPaCA training signal.
 
     phi [..., T, F], y [..., T]; ``mask`` [..., T] marks rows that exist; ``update_mask`` (default = mask) marks rows
@@ -645,7 +657,8 @@ def online_nll(prior: Dict[str, Tensor], phi: Tensor, y: Tensor, kind: str, *, m
     them). GLM rows use the converged Laplace update (``n_newton`` caps the mode search; see :func:`glm_update`);
     the learned dispersion tempers count rows only. Rows that exist must be possible observations
     (:func:`check_observations`, else ``ValueError``). Returns per-row NLL [..., T] (0 where masked),
-    differentiable w.r.t. ``phi`` and every prior tensor.
+    differentiable w.r.t. ``phi`` and every prior tensor. ``offset`` [..., T] (GLM kinds): a known part of each row's
+    linear predictor (:func:`glm_update`).
     """
     phi, y = phi.to(F64), y.to(F64)
     lead, T = phi.shape[:-2], phi.shape[-2]
@@ -674,7 +687,8 @@ def online_nll(prior: Dict[str, Tensor], phi: Tensor, y: Tensor, kind: str, *, m
         elif gauss:
             mu_n, cov_n, info = gaussian_update(mu, cov, f, yt, prior["noise"])
         else:
-            mu_n, cov_n, info = glm_update(mu, cov, f, yt, kind, ex, ce, disp, n_newton)
+            mu_n, cov_n, info = glm_update(mu, cov, f, yt, kind, ex, ce, disp, n_newton,
+                                           offset=None if offset is None else offset[..., t])
         out.append(torch.where(mask[..., t], info["surprise"], torch.zeros_like(info["surprise"])))
         u = upd[..., t]
         mu = torch.where(u[..., None], mu_n, mu)
@@ -819,7 +833,8 @@ class FastBeliefState:
         return float(0.5 * ((lam0 * post["cov"]).sum() - self.n_features + d @ lam0 @ d + logdet0 - logdet))
 
     # ---- prediction ---------------------------------------------------------------------------------------------
-    def predict(self, phi: Tensor, kind: str, exposure: Optional[Any] = None) -> Tuple[Tensor, Tensor, Tensor]:
+    def predict(self, phi: Tensor, kind: str, exposure: Optional[Any] = None,
+                offset: Optional[Any] = None) -> Tuple[Tensor, Tensor, Tensor]:
         """(mean, epistemic variance, noise) for features phi [..., F], each shaped like phi[..., 0], on phi's device
         and dtype; epistemic + noise is the variance of the predictive distribution. ``mean`` is in outcome units
         (see :func:`predict_glm` for the non-Gaussian kinds); ``epistemic variance`` is the part that more evidence
@@ -840,14 +855,15 @@ class FastBeliefState:
                 out = predict_gaussian(s["mu"], s["cov"], f, self._prior[kind]["noise"])
         else:
             ex = None if exposure is None else torch.as_tensor(exposure, dtype=F64, device=self.device)
-            mean, epi, alea = predict_glm(s["mu"], s["cov"], f, kind, ex)
+            of = None if offset is None else torch.as_tensor(offset, dtype=F64, device=self.device)
+            mean, epi, alea = predict_glm(s["mu"], s["cov"], f, kind, ex, of)
             if kind == OutcomeKind.COUNT:
                 alea = alea * self._prior[kind]["dispersion"]
             out = (mean, epi, alea)
         return tuple(o.to(phi.device, phi.dtype) for o in out)   # type: ignore[return-value]
 
     def nll(self, phi: Tensor, y: Any, kind: str, exposure: Optional[Any] = None,
-            censored: Optional[Any] = None) -> Tensor:
+            censored: Optional[Any] = None, offset: Optional[Any] = None) -> Tensor:
         """Predictive negative log-likelihood of ``y`` under the current posterior (no update)."""
         self._check(kind)
         f = self._phi(phi)
@@ -861,7 +877,8 @@ class FastBeliefState:
                 mean, epi, noise = predict_gaussian(s["mu"], s["cov"], f, self._prior[kind]["noise"])
                 out = nll_gaussian(yt, mean, epi + noise)
         else:
-            out = nll_glm(s["mu"], s["cov"], f, yt, kind, exposure, censored)
+            out = nll_glm(s["mu"], s["cov"], f, yt, kind, exposure, censored,
+                          offset=None if offset is None else torch.as_tensor(offset, dtype=F64, device=self.device))
         return out.to(phi.device, phi.dtype)
 
     def sample_weights(self, n: int, kind: str, generator: Optional[torch.Generator] = None) -> Tensor:
@@ -890,8 +907,8 @@ class FastBeliefState:
             s["a"] = gamma * s["a"] + (1.0 - gamma) * p["a"]
             s["b"] = gamma * s["b"] + (1.0 - gamma) * p["b"]
 
-    def _apply(self, kind: str, f: Tensor, y: Tensor, ex: Optional[Tensor], ce: Optional[Tensor]
-               ) -> Tuple[Dict[str, Tensor], Dict[str, Tensor]]:
+    def _apply(self, kind: str, f: Tensor, y: Tensor, ex: Optional[Tensor], ce: Optional[Tensor],
+               off: Optional[Tensor] = None) -> Tuple[Dict[str, Tensor], Dict[str, Tensor]]:
         """The posterior after one observation (state untouched) and the update's info."""
         s, p = self._post[kind], self._prior[kind]
         if kind == OutcomeKind.REAL:
@@ -901,17 +918,18 @@ class FastBeliefState:
             mu, cov, info = gaussian_update(s["mu"], s["cov"], f, y, p["noise"])
         else:
             disp = p["dispersion"] if kind == OutcomeKind.COUNT else 1.0
-            mu, cov, info = glm_update(s["mu"], s["cov"], f, y, kind, ex, ce, disp, self.n_newton)
+            mu, cov, info = glm_update(s["mu"], s["cov"], f, y, kind, ex, ce, disp, self.n_newton, offset=off)
         return {"mu": mu, "cov": cov}, info
 
     def update(self, phi: Tensor, y: Any, kind: str, exposure: Optional[Any] = None,
-               censored: Optional[Any] = None) -> Dict[str, Any]:
+               censored: Optional[Any] = None, offset: Optional[Any] = None) -> Dict[str, Any]:
         """Absorb observation(s): phi [F] with scalar y, or phi [M, F] with y [M] (applied in order).
 
         ``exposure``: counts — the exposure the count refers to; binary — number of trials (y = successes);
         time-to-event — the time unit ``y`` is expressed in. ``censored`` (time-to-event): True where the event
-        had not happened by time ``y`` (right-censoring). Impossible observations (a negative count or time,
-        successes outside [0, trials], ...) raise ``ValueError`` before anything is absorbed
+        had not happened by time ``y`` (right-censoring). ``offset`` (GLM kinds): a known part of the linear
+        predictor of each observation, eta = offset + phi^T w (EU: the world head's binary logit). Impossible
+        observations (a negative count or time, successes outside [0, trials], ...) raise ``ValueError`` before anything is absorbed
         (:func:`check_observations`). Returns {"surprise": predictive NLL summed over the observations (nats),
         "kl": belief change KL(posterior || previous posterior) summed (nats), "z2": last squared standardised
         residual, "change_detected": bool, "n": updates of this kind so far, the per-observation lists
@@ -924,6 +942,9 @@ class FastBeliefState:
         yt = torch.as_tensor(y, dtype=F64, device=self.device).reshape(-1).expand(M)
         ex = None if exposure is None else torch.as_tensor(exposure, dtype=F64, device=self.device).reshape(-1).expand(M)
         ce = None if censored is None else torch.as_tensor(censored, dtype=F64, device=self.device).reshape(-1).expand(M)
+        of = None if offset is None else torch.as_tensor(offset, dtype=F64, device=self.device).reshape(-1).expand(M)
+        if of is not None and kind not in GLM_KINDS:
+            raise ValueError("an offset is defined for the GLM kinds only")
         if not torch.isfinite(yt).all() or not torch.isfinite(f).all():
             raise ValueError("fast update needs finite features and outcomes (mask unobservable outcomes instead)")
         check_observations(kind, yt, ex, ce)
@@ -936,9 +957,10 @@ class FastBeliefState:
             fi, yi = f[i], yt[i]
             exi = None if ex is None else ex[i]
             cei = None if ce is None else ce[i]
+            ofi = None if of is None else of[i]
             if self.forgetting < 1.0 and s["n"] > 0:
                 self._flatten(kind, self.forgetting)
-            new, info = self._apply(kind, fi, yi, exi, cei)
+            new, info = self._apply(kind, fi, yi, exi, cei, ofi)
             z2 = float(info["z2"])                       # standardised surprise under the pre-update belief
             if self.change_h > 0:
                 s["cusum"] = max(0.0, s["cusum"] + min(z2, self.change_clip) - 1.0 - self.change_k)
@@ -948,7 +970,7 @@ class FastBeliefState:
                     s["n_changes"] += 1
                     s["last_change_n"] = s["n"]
                     changed = True
-                    new, info = self._apply(kind, fi, yi, exi, cei)
+                    new, info = self._apply(kind, fi, yi, exi, cei, ofi)
             s.update(new)
             s["n"] += 1
             surprises.append(float(info["surprise"]))

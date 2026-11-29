@@ -54,6 +54,9 @@ class TokenBatch:
     values: Tensor               # [B, T, V] float64 raw quantity values (first V quantities of the item, 0 padded)
     value_mask: Tensor           # [B, T, V] bool
     refs: List[List[str]] = field(default_factory=list)   # per token: id of the source record
+    #: [B, T, D] the tokenizer's content channel of every item (detached), only when the model keeps it
+    #: (``CamLiveModel.keep_content``, set by the EU consequence head's history readout); None otherwise
+    content: Optional[Tensor] = None
 
 
 @dataclass

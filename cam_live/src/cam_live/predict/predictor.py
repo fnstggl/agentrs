@@ -69,6 +69,17 @@ class _Cached:
     mean: float
     aleatoric_std: float
     epistemic_std: float
+    head_logit: Optional[float] = None   # binary: logit of the members' mean probability (EU: the fast offset)
+
+
+#: the immediate execution question (``agent.QUERY_EXEC_OK``)
+EXEC_METRIC = "action.succeeded"
+
+
+def _head_logit(logit: Tensor) -> Tensor:
+    """logit of the members' mean probability, members on dim 0 (float64)."""
+    p = torch.sigmoid(logit.to(F64)).mean(0).clamp(1e-12, 1 - 1e-12)
+    return torch.log(p) - torch.log1p(-p)
 
 
 @dataclass
@@ -170,6 +181,15 @@ class Predictor:
     def _supports(self, fast: Any, kind: str) -> bool:
         return fast is not None and fast.supports(kind)
 
+    def _bin_ref(self, phi: Tensor) -> Tensor:
+        """What the binary fast logit is measured against. Without the offset (the default, as before EU) the fast
+        posterior is fitted to the outcomes alone, so only its shift from the prior is added to the head's logit;
+        with ``fast_binary_offset`` it is fitted with the head's logit as an offset, so the whole of it is the
+        head's residual (``docs/EU.md``, D-EU-1)."""
+        if getattr(self.cfg, "fast_binary_offset", False):
+            return torch.zeros(phi.shape[:-1], dtype=phi.dtype, device=phi.device)
+        return self._ref.linear(phi, OutcomeKind.BINARY)[0]
+
     def _means(self, v: _View, fast: Any) -> Tuple[Tensor, Tensor]:
         """Combined predictive mean and epistemic variance, [R, Q] float64, in each query's own units."""
         var0 = lambda t: t.var(0) if t.shape[0] > 1 else torch.zeros_like(t[0])            # noqa: E731
@@ -194,7 +214,7 @@ class Predictor:
         shift, lin_v = zero, zero
         if sup(OutcomeKind.BINARY):
             lin_m, lin_v = fast.linear(phi, OutcomeKind.BINARY)
-            shift = lin_m - self._ref.linear(phi, OutcomeKind.BINARY)[0]
+            shift = lin_m - self._bin_ref(phi)
         p_m = torch.sigmoid(v.logit + shift[None])
         p = p_m.mean(0)
         mean = torch.where(kid == K_BINARY, p, mean)
@@ -229,7 +249,7 @@ class Predictor:
         out = torch.where(kid == K_COUNT, v.count[idx] * mult, out)
         shift = 0.0
         if OutcomeKind.BINARY in w:
-            shift = lin(OutcomeKind.BINARY) - self._ref.linear(phi, OutcomeKind.BINARY)[0]
+            shift = lin(OutcomeKind.BINARY) - self._bin_ref(phi)
         out = torch.where(kid == K_BINARY, torch.sigmoid(v.logit[idx] + shift), out)
         mult = torch.exp(-lin(OutcomeKind.TIME_TO_EVENT).clamp(min=-30.0)) if OutcomeKind.TIME_TO_EVENT in w else 1.0
         out = torch.where(kid == K_TTE, v.time[idx] * mult, out)
@@ -301,7 +321,8 @@ class Predictor:
         model, heads, cfg = self.model, self.heads, self.cfg
         n = len(cands)
         tok = model.tokenize([list(context_items)])
-        b = model.core_forward(tok, None).b
+        core_out = model.core_forward(tok, None)
+        b = core_out.b
         e_a, _ = model.encode_actions([cands])
         e_g = model.encode_goals([goal_text])
         z = model.decision_latent(b, e_a, e_g)                                               # [1, N, D]
@@ -353,10 +374,13 @@ class Predictor:
         if content is not None:                         # information an action's returned content would carry
             co = content(z[0])
             c_ig, c_epi = co.information_gain().cpu(), co.epistemic_var.mean(-1).cpu()
+        cq = self._consequences(tok, core_out, cands, e_a, z, now)   # EU: history-dependent consequences
         for i, a in enumerate(cands):
             preds: List[PredictionRecord] = []
             for j, q in enumerate(concrete[i]):
                 m_ij, e_ij = float(mean[i, j]), float(epi[i, j])
+                if cq is not None and cq["exec_source"] and canon[i][j].metric == EXEC_METRIC:
+                    m_ij, e_ij = float(cq["p_ok"][i]), float(cq["p_ok_var"][i])
                 dist, alea = self._distribution(wb, view, i, j, m_ij, e_ij)
                 rec = PredictionRecord(prediction_id=new_id("pred"), query=q, dist=dist, made_at=now,
                                        decision_id=decision_id, action_id=a.action_id,
@@ -366,7 +390,7 @@ class Predictor:
                                        view.phi[i, j].detach().cpu().clone(), float(view.count[:, i, j].mean()),
                                        float(view.loc[:, i, j].mean()), float(view.time[:, i, j].mean()),
                                        float(view.real_loc[i, j]), float(view.real_scale[i, j]), m_ij, alea,
-                                       math.sqrt(max(e_ij, 0.0))))
+                                       math.sqrt(max(e_ij, 0.0)), float(_head_logit(view.logit[:, i, j]))))
             extras = {"policy_logit": float(pol.raw_logits[0, i]), "policy_q": float(pol.q[0, i]),
                       "policy_prob": float(pol.probs[0, i]), "v_state": float(ev_v.p_success[0]),
                       "eval_logit": float(q_logit[i]), "expected_time_s": float(ev_q.expected_time()[0, i]),
@@ -377,6 +401,10 @@ class Predictor:
                 extras["q_goal"], extras["q_goal_epistemic_std"] = float(goal[i]), float(goal_epi[i])
             if c_ig is not None:
                 extras["content_ig"], extras["content_epistemic"] = float(c_ig[i]), float(c_epi[i])
+            if cq is not None:
+                extras.update({"cq_p_ok": float(cq["p_ok"][i]), "cq_p_ok_sd": math.sqrt(float(cq["p_ok_var"][i])),
+                               "cq_p_refused": float(cq["p_refused"][i]), "cq_p_failed": float(cq["p_failed"][i]),
+                               "cq_p_new": float(cq["p_new"][i]), "cq_p_new_sd": math.sqrt(float(cq["p_new_var"][i]))})
             if ts is not None:
                 extras.update({f"{THOMPSON_KEY}{s}": float(ts[s, i]) for s in range(ts.shape[0])})
             if info is not None:
@@ -396,6 +424,22 @@ class Predictor:
                      "horizon": horizon, "scale": scale, "net_cost": net_cost,
                      "world": ({"wb": wb, "gmask": gmask, "n": n} if (has_q and any_goal) else None)}
         return out
+
+    def _consequences(self, tok: Any, core_out: Any, cands: Sequence[ActionSpec], e_a: Tensor, z: Tensor,
+                      now: float) -> Optional[Dict[str, Any]]:
+        """EU: the consequence head's per-candidate predictions (``predict.consequence``), None without the head."""
+        from .consequence import C_FAILED, C_REFUSED, HEAD_CONSEQUENCE
+        try:
+            head = self.model.head(HEAD_CONSEQUENCE)
+        except (KeyError, AttributeError):
+            return None
+        r_a = head.read(self.model, tok, core_out.h, [list(cands)], e_a, torch.tensor([float(now)], dtype=F64))
+        out = head(z, r_a)
+        cp, pok = out.class_probs()[0].cpu(), out.p_ok_members()[:, 0].cpu()
+        pnew = out.p_new_members()[:, 0].cpu()
+        var = lambda t: t.var(0) if t.shape[0] > 1 else torch.zeros_like(t[0])               # noqa: E731
+        return {"p_ok": cp[:, 0], "p_ok_var": var(pok), "p_refused": cp[:, C_REFUSED], "p_failed": cp[:, C_FAILED],
+                "p_new": pnew.mean(0), "p_new_var": var(pnew), "exec_source": bool(head.cfg.exec_source)}
 
     def _goal_columns(self) -> Optional[Dict[str, Any]]:
         """The goal-relevant columns of the latest evaluation's world batch (gmask > 0), [N, G] with padding: only
@@ -489,7 +533,7 @@ class Predictor:
         lb = lin(OutcomeKind.BINARY)
         shift = 0.0
         if lb is not None:
-            shift = lb - self._ref.linear(phi, OutcomeKind.BINARY)[0]
+            shift = lb - self._bin_ref(phi)
         out = torch.where(kid == K_BINARY, torch.sigmoid(hm(v.logit) + shift), out)
         lt = lin(OutcomeKind.TIME_TO_EVENT)
         out = torch.where(kid == K_TTE, hm(v.time) * (torch.exp(-lt.clamp(min=-30.0)) if lt is not None else 1.0), out)
@@ -580,8 +624,13 @@ class Predictor:
                         y = lin + math.sqrt(max(noise, 0.0)) * float(torch.randn((), generator=generator))
                         info = f.update(view.phi[i, j], y, kind)
                     elif kind == OutcomeKind.BINARY:
-                        y = float(torch.rand((), generator=generator) < 1.0 / (1.0 + math.exp(-lin)))
-                        info = f.update(view.phi[i, j], y, kind)
+                        if getattr(cfg, "fast_binary_offset", False):
+                            off = float(_head_logit(view.logit[:, i, j]))
+                            y = float(torch.rand((), generator=generator) < 1.0 / (1.0 + math.exp(-(off + lin))))
+                            info = f.update(view.phi[i, j], y, kind, offset=off)
+                        else:
+                            y = float(torch.rand((), generator=generator) < 1.0 / (1.0 + math.exp(-lin)))
+                            info = f.update(view.phi[i, j], y, kind)
                     else:                                                                   # time to event
                         u = max(float(torch.rand((), generator=generator)), 1e-12)
                         info = f.update(view.phi[i, j], -math.log(u) * math.exp(-max(min(lin, 30.0), -30.0)), kind)
@@ -832,6 +881,8 @@ class Predictor:
                 elif kind == OutcomeKind.TIME_TO_EVENT:
                     info = self.fast.update(c.phi, max(y / max(c.head_time, 1e-6), 1e-9), kind,
                                             censored=o.status == OutcomeStatus.CENSORED)
+                elif getattr(self.cfg, "fast_binary_offset", False) and c.head_logit is not None:
+                    info = self.fast.update(c.phi, min(max(y, 0.0), 1.0), kind, offset=c.head_logit)
                 else:
                     info = self.fast.update(c.phi, min(max(y, 0.0), 1.0), kind)
                 res["n"] += 1

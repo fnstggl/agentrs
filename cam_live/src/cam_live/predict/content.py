@@ -222,6 +222,10 @@ def ensure_content_head(model: Any, seed: int = 0) -> ContentHead:
     hcfg = HistoryCPCConfig.from_cfg(head.model_cfg)
     if hcfg.enabled:
         ensure_history_cpc_head(model, hcfg)
+    from .consequence import ConsequenceConfig, ensure_consequence_head     # EU, the same reason
+    ccfg = ConsequenceConfig.from_cfg(head.model_cfg)
+    if ccfg.enabled:
+        ensure_consequence_head(model, ccfg)
     return head
 
 

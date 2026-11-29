@@ -104,6 +104,9 @@ class PredictConfig:
     imagination_aleatoric: bool = False      # add the transition's aleatoric noise to imagined beliefs
     imagination_prior_sd: float = 0.5        # prior sd of beta_im (and beta_q) of the ImaginationCalibration
     content: bool = True                     # content-prediction head + loss (predict.content): what an action returns
+    fast_binary_offset: bool = False         # EU (D-EU-1): fit the binary fast posterior with the head's logit as an
+                                             # offset and add all of it to that logit (False: fitted to the outcomes
+                                             # alone, its shift from the prior added - the base rate counted twice)
     seed: int = 0
 
     @classmethod
@@ -305,7 +308,16 @@ def head_offsets(wb: WorldBatch) -> Dict[str, Tensor]:
         loc = out.loc[:, :, 0].mean(0)
         from . import dists as D
         time = D.hazard_expected_time(out.hazard_logits[:, :, 0], out._edges()[:, :, 0]).mean(0)
-    return {"log_rate": log_rate.to(F64), "loc": loc.to(F64), "time": time.to(F64).clamp_min(1e-6)}
+        p = torch.sigmoid(out.logit[:, :, 0].to(F64)).mean(0).clamp(1e-12, 1 - 1e-12)
+        logit = torch.log(p) - torch.log1p(-p)                                              # of the mean probability
+    return {"log_rate": log_rate.to(F64), "loc": loc.to(F64), "time": time.to(F64).clamp_min(1e-6), "logit": logit}
+
+
+def fast_offset(kind: str, offsets: Dict[str, Tensor], cfg: Any) -> Optional[Tensor]:
+    """[B, Q] the binary fast layer's offset (the head's logit) when ``PredictConfig.fast_binary_offset``, else None."""
+    if kind == OutcomeKind.BINARY and getattr(cfg, "fast_binary_offset", False):
+        return offsets["logit"]
+    return None
 
 
 def fast_inputs(kind: str, wb: WorldBatch, offsets: Optional[Dict[str, Tensor]] = None
@@ -331,5 +343,5 @@ def fast_prior_module(model: LatentModelAPI) -> Optional[nn.Module]:
 
 KIND_OF_ID = {v: k for k, v in KIND_INDEX.items()}
 __all__ = ["PredictConfig", "PredictHeads", "RealScaler", "WorldBatch", "attach_heads", "canonical_query",
-           "fast_inputs", "fast_prior_module", "head_offsets", "world_batch", "FAST_KINDS", "HEAD_NAMES",
-           "K_BINARY", "K_COUNT", "K_REAL", "K_TTE", "KIND_OF_ID", "VOI_SIGNALS"]
+           "fast_inputs", "fast_offset", "fast_prior_module", "head_offsets", "world_batch", "FAST_KINDS",
+           "HEAD_NAMES", "K_BINARY", "K_COUNT", "K_REAL", "K_TTE", "KIND_OF_ID", "VOI_SIGNALS"]

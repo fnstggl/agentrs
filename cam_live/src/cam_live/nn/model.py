@@ -110,6 +110,8 @@ class CamLiveModel(LatentModelAPI):
         #: the persistent-state chain that resolves ``core_forward(tokens, None)`` (``nn.persist``; attached by the
         #: agent). Not a module: it holds no parameters and is not part of the state dict.
         self.persistent: Any = None
+        #: EU: fill ``TokenBatch.content`` in :meth:`tokenize` (set when a head reads the window by content)
+        self.keep_content = False
 
     @property
     def device(self) -> torch.device:
@@ -165,9 +167,26 @@ class CamLiveModel(LatentModelAPI):
         """``with_grad=True`` builds a graph into the semantic adapters; ``grad_last=k`` restricts that graph to the
         newest ``k`` items of each context (older items use cached, detached embeddings) to bound memory."""
         batch = self._to_device(self.exp.tokenizer.collate(contexts, self.core_cfg.max_context))
-        x = self.exp.tokenizer.encode(self._semantic(batch, with_grad, grad_last), batch)
+        sem = self._semantic(batch, with_grad, grad_last)
+        x = self.exp.tokenizer.encode(sem, batch)
+        content = None
+        if self.keep_content:                    # EU: the history readout matches candidates to items by content
+            with torch.no_grad():
+                content = self.exp.tokenizer.content(sem, batch["has_text"]) * batch["pad_mask"].unsqueeze(-1)
         return TokenBatch(x=x, pad_mask=batch["pad_mask"], time=batch["time"], kind_ids=batch["kind_ids"],
-                          values=batch["values"], value_mask=batch["value_mask"], refs=batch["refs"])
+                          values=batch["values"], value_mask=batch["value_mask"], refs=batch["refs"],
+                          content=content)
+
+    def action_content(self, actions: Sequence[Sequence[ActionSpec]]) -> Tuple[Tensor, Tensor]:
+        """([B, N, D] content channel of each candidate's rendered action (detached), [B, N] mask): the same
+        rendering and channel as the action's item in the window once executed (EU history readout)."""
+        ctxs = [[ExperienceItem(kind=ItemKind.ACTION, text=a.render(), ref=a.action_id, trust=Trust.SELF)
+                 for a in row] for row in actions]
+        tok = self.exp.tokenizer
+        batch = self._to_device(tok.collate(ctxs))
+        with torch.no_grad():
+            c = tok.content(self._semantic(batch, False), batch["has_text"])
+        return c * batch["pad_mask"].unsqueeze(-1), batch["pad_mask"]
 
     def core_forward(self, tokens: TokenBatch, state: Optional[CoreState] = None) -> CoreOutput:
         """``state=None`` is resolved through the attached persistent-state chain when there is one
