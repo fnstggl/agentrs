@@ -490,3 +490,27 @@ Revised recommendation, forwarded to LC:
   phi);
 - plus a z head trained with per-decision refresh and retention;
 - both fed to LA's Q, with authority following reliability.
+
+### 2026-11-29 ~22:00 UTC — XA addenda: prediction fix and authority fix are both needed
+
+Rule replay over 720 decisions with matched KL budgets:
+- CAM's learned predictions add nothing beyond the run-vs-read structure, at the earned budget, at 1 nat and at
+  4 nats.
+- At 4 nats the α ≤ 4 cap binds first.
+- An in-context Bayesian linear regression on z ranks better (0.59) but earns no reliability.
+
+Prequential z-head (a Poisson GLM refit each decision on this objective's executed outcomes):
+- in-run 0.738, against counting 0.664;
+- with same-mechanism lifetime weights plus in-run refresh, 0.833;
+- lifetime weights from other mechanisms hurt (0.40), so this head's retention must be dominated by the current
+  run.
+
+Injected into the replay, even 0.83-accurate predictions earn LA ρ 0.19 and add at most +0.015. LA's reliability
+scores per-outcome log score against a level reference, and noisy Poisson outcomes give ranking-correct predictions
+little credit per observation. The oracle adds +0.052.
+
+Combined intervention, sent to LC:
+1. a goal-family z-head with in-run refresh and current-run-dominated retention;
+2. an LA authority signal for that family based on prequential, off-policy-aware, anytime-valid ranking evidence
+   (the calibration slope), with the KL budget tied to it.
+The fast layer on z is dropped, since the z-head dominates it.
