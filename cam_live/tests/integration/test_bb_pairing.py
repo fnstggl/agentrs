@@ -317,4 +317,4 @@ def test_native_format_proposer_reads_tool_calls_and_keeps_the_information():
     assert res.stats["format"] == "native" and len(res.stats["inputs_sha256"]) == 64
     p.fmt = "cam"
     res2 = p.propose([tool], "obs line", objective="the objective", k=2, seed=3, memory=mem)
-    assert "inputs_sha256" not in res2.stats
+    assert res2.stats["inputs_sha256"] == res.stats["inputs_sha256"] and "format" not in res2.stats

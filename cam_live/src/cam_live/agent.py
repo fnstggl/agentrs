@@ -864,10 +864,10 @@ class AgentProposer(BackboneProposer):
                  "samples": len(texts), "per_sample": per_sample, "memory_chars": len(memory or ""),
                  "raw": [str(t)[:max(0, int(self.raw_chars))] for t in texts]}
         stats.update(think_stats)
+        from .native_format import inputs_sha256          # BB: the information given, independent of the format
+        stats["inputs_sha256"] = inputs_sha256(objective, avail, memory, observation_digest)
         if self.fmt != "cam":
-            from .native_format import inputs_sha256
             stats["format"] = self.fmt if native else "cam (native needs a pretrained chat backbone)"
-            stats["inputs_sha256"] = inputs_sha256(objective, avail, memory, observation_digest)
         if self.keep_prompt:                    # G3A-4: the exact decision-time prompt, for proposal learning
             stats["prompt_text"] = prompt
         return ProposalResult(actions if max_n is None else actions[:max_n], stats, rejections,
@@ -2532,7 +2532,7 @@ class CamLiveAgent:
                 "tools_not_listed": ps.get("tools_not_listed"), "tools_unavailable": ps.get("tools_unavailable"),
                 "samples": ps.get("samples"), "per_sample": ps.get("per_sample"),
                 "memory_chars": ps.get("memory_chars"), "by_operation": ps.get("by_operation"),
-                "raw": ps.get("raw")}
+                "raw": ps.get("raw"), "inputs_sha256": ps.get("inputs_sha256"), "format": ps.get("format")}
             if ps.get("thinking") is not None:             # BB: the backbone's reasoning before its proposals
                 decision.diagnostics["generation"].update({k2: ps.get(k2) for k2 in (
                     "thinking", "think_finished", "think_seconds", "think_tokens_budget", "prompt_think_sha256")})
