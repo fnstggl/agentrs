@@ -102,3 +102,23 @@ def test_the_configured_default_fits_the_binary_fast_layer_with_the_head_offset(
     from cam_live.predict.heads import PredictConfig
     assert PredictConfig.from_cfg(CamLiveConfig.load()).fast_binary_offset is True
     assert PredictConfig().fast_binary_offset is False
+
+
+def test_belief_centering_is_off_by_default_and_centres_when_on():
+    """EU 3A: representation.center_belief subtracts a running mean of the beliefs before the trunk."""
+    from cam_live.nn.decision import DecisionTrunk
+    torch.manual_seed(0)
+    tr = DecisionTrunk(16, 16)
+    b = torch.randn(8, 16) * 0.05 + 3.0                      # collapsed beliefs: one shared direction + small spread
+    e_a, e_g = torch.randn(8, 3, 16), torch.randn(8, 16)
+    z0 = tr(b, e_a, e_g)
+    assert int(tr.b_mean_n) == 0                              # off: nothing tracked, the computation unchanged
+    tr.center_belief = True
+    tr.train()
+    tr(b, e_a, e_g)
+    assert torch.allclose(tr.b_mean, b.mean(0), atol=1e-6) and int(tr.b_mean_n) == 1
+    tr.eval()
+    z1 = tr(b, e_a, e_g)
+    # centred, the situation spreads with the beliefs' deviations: z differs much more across the batch
+    spread = lambda z: float((z - z.mean(0, keepdim=True)).norm() / z.norm())          # noqa: E731
+    assert spread(z1) > spread(z0)

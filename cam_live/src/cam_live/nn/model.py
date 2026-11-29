@@ -98,10 +98,11 @@ class CamLiveModel(LatentModelAPI):
         # default false; ``nn.tokens.ExperienceTokenizer.freeze_semantic_projection``). Not part of the
         # architecture signature: it changes which parameters experiential losses move, not what is computed.
         rep = cfg.section("representation") if hasattr(cfg, "section") else {}
-        unknown = sorted(set(rep) - {"train_semantic_projection"})
+        unknown = sorted(set(rep) - {"train_semantic_projection", "center_belief"})
         if unknown:
             raise KeyError(f"unknown keys in the 'representation' config section: {unknown}")
         self.exp.tokenizer.freeze_semantic_projection = not bool(rep.get("train_semantic_projection", False))
+        self.exp.trunk.center_belief = bool(rep.get("center_belief", False))         # EU 3A (off by default)
         self.heads = nn.ModuleDict()
         self._head_group: Dict[str, str] = {}
         self.d_model = self.core_cfg.d_model

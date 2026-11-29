@@ -109,8 +109,25 @@ class DecisionTrunk(nn.Module):
         _unit_init(self.ff.w1)
         _unit_init(self.ff.w2)
         _unit_init(self.ff.w3, 0.5)
+        #: EU (3A): with ``center_belief`` the belief enters as its deviation from a running mean (momentum 0.99,
+        #: updated in training mode): under training the beliefs collapse onto one direction (pairwise relative
+        #: distance 0.52 -> 0.05-0.08 on CAM's live stores) and the RMS-normalised situation then carries the history
+        #: only as a few-percent perturbation of z. Off by default (``representation.center_belief``); the running
+        #: mean is not persistent (re-estimated within ~100 training steps after a restart), so the state dict and every
+        #: checkpoint are unchanged.
+        self.center_belief = False
+        self.register_buffer("b_mean", torch.zeros(d), persistent=False)
+        self.register_buffer("b_mean_n", torch.zeros((), dtype=torch.long), persistent=False)
 
     def forward(self, b: Tensor, e_a: Tensor, e_g: Tensor) -> Tensor:
+        if self.center_belief:
+            if self.training:
+                with torch.no_grad():
+                    m = b.detach().float().reshape(-1, b.shape[-1]).mean(0)
+                    w = 1.0 / float(self.b_mean_n + 1) if int(self.b_mean_n) < 100 else 0.01
+                    self.b_mean.mul_(1.0 - w).add_(w * m.to(self.b_mean.dtype))
+                    self.b_mean_n += 1
+            b = b - self.b_mean.to(b.dtype)
         sit = self.sit_norm(self.wb(self.nb(b)) + self.wg(self.ng(e_g))).unsqueeze(1)   # [B, 1, D], unit RMS
         a = self.na(e_a)
         u = self.wa(a) + sit + self.ia(a) * self.isit(sit)
