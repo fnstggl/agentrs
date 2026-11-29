@@ -546,3 +546,23 @@ def test_config_extends_and_the_ornith_live_configuration_is_what_oc_runs(tmp_pa
         for k in ("proposer_format", "proposer_page_text_chars", "proposer_read_text_chars", "proposer_digest_exclude"):
             assert a[k] == live.section("agent")[k], k
     assert C.arm_config("C", 0, config=path).section("agent")["selection_rule"] == "calibrated_residual"
+
+
+def test_final_checkpoint_layout_lets_a_lifetime_warm_start_find_the_store(tmp_path):
+    """OC's checkpoint saved as <run>/agent_checkpoint: resolve_warm_source found no source run and no store, so a
+    lifetime warm start refused its retention replay; <run>/agent/checkpoints/final (hard links) is a run layout."""
+    from cam_live.credit.checkpoint import resolve_warm_source
+    from cam_live.agent import CamLiveAgent
+    from int_helpers import agent_config
+    run = tmp_path / "OC_s0"
+    a = CamLiveAgent(agent_config(seed=0, id_salt="bbw"), str(run / "agent"), clock=SimClock())
+    try:
+        ck = str(run / "agent_checkpoint")
+        a.save(ck)
+    finally:
+        a.close()
+    assert resolve_warm_source(ck).store_path() == ""
+    dst = C.warm_start_layout(ck, str(run / "agent"))
+    src = resolve_warm_source(dst)
+    assert src.source_run == str(run / "agent") and src.store_path().endswith("agent/learner/experience.sqlite")
+    assert os.stat(os.path.join(dst, "MANIFEST.json")).st_ino == os.stat(os.path.join(ck, "MANIFEST.json")).st_ino

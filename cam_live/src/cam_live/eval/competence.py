@@ -945,6 +945,19 @@ def measure_objective(agent: Any, task: Any, tools: Sequence[Any], *, request_to
 _GPU_CALLS = ("propose", "evaluate", "update_beliefs", "internal_rewards", "learn", "meta_learn")
 
 
+def warm_start_layout(ck: str, agent_dir: str) -> str:
+    """The final checkpoint ``ck`` also as ``<agent_dir>/checkpoints/final`` (hard links: no copy): the layout of a
+    run directory, in which a lifetime warm start (credit.checkpoint.resolve_warm_source) finds the source run and
+    its experience store (``<agent_dir>/learner``) - from ``ck`` alone it finds no store and refuses the retention
+    replay (measured on OC's checkpoint). Returns the path to pass as ``--init-from``."""
+    import shutil
+    dst = os.path.join(agent_dir, "checkpoints", "final")
+    shutil.rmtree(dst, ignore_errors=True)
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    shutil.copytree(ck, dst, copy_function=os.link)
+    return dst
+
+
 class OffloadRoot:
     """What the runtime's GPU offload (runtime.gpu_cycle.GpuOffload, AU) walks in this harness: arm A's frozen
     generator module first, then the agent itself - not through the Timed / OomGuard proxies around it. Walked from
@@ -1319,6 +1332,7 @@ def cmd_run(a: argparse.Namespace) -> int:
                     shutil.rmtree(ck, ignore_errors=True)
                     os.rename(tmp, ck)
                     res["saved"] = ck
+                    res["warm_start_source"] = warm_start_layout(ck, os.path.join(run_dir, "agent"))
                 except Exception as e:  # noqa: BLE001 — recorded
                     res["save_error"] = f"{type(e).__name__}: {e}"
         finally:
