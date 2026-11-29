@@ -21,6 +21,8 @@ nn:
 agent:
   selection_rule: calibrated_residual # LA (predict.policy); interactions on (la.interactions)
   proposer_format: native             # Ornith's own tool-call format (BB question 3)
+  proposer_think_tokens: 512          # Ornith reasons in its thinking format first (as ORN / RORNT, which solved
+                                      # WEBFACT and the research tasks; OC without it: docs/CB.md 10.9)
   proposer_page_text_chars: 1500      # the information settings of RORNT (real-web research grounded 3/4 vs 1/4)
   proposer_read_text_chars: 4000
   proposer_digest_exclude: metric
