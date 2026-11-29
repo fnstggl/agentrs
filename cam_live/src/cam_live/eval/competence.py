@@ -1068,6 +1068,11 @@ def run_one(agent: Any, comp: Computers, family: str, problem: str, wseed: int, 
     # previous objective's computer, and its element refs do not exist here (measured: a MECH prompt showed the
     # parts catalogue page of the WEBFACT computer). The agent keeps its surface across objectives of one computer.
     kind = {"PLAN": "plan", "PLANWEB": "plan", "PLANDOC": "plan", "CU": "cu", "WEBFACT": "fact"}.get(family, "oe")
+    if family == "RESEARCH":
+        # every research objective has its own environment (ResearchComputer.open): the page the agent last saw was
+        # another browser's (measured: RORN / RORNT objectives 2-4 began on the previous objective's last page, a
+        # different one per arm - decision 0 not paired - and its observation ids failed as unknown)
+        kind = "research:" + objective_id
     if getattr(comp, "last_kind", kind) != kind and hasattr(agent, "surface"):
         agent.surface = None
     comp.last_kind = kind
@@ -1385,8 +1390,10 @@ def _strip_observation(prompt: str, prefixes: Sequence[str]) -> str:
                 break
             kept = [x for x in str(obs).split("\n") if not x.startswith(tuple(prefixes))]
             lines[i + 1] = json.dumps("\n".join(kept), ensure_ascii=True)
-            break
-    return "\n".join(lines)
+            return "\n".join(lines)
+    # the native format (native_format.native_messages): the digest is the last user turn, one plain line per
+    # observation - its lines with those prefixes are dropped
+    return "\n".join(ln for ln in lines if not ln.startswith(tuple(prefixes)))
 
 
 def decision0_signature(d: Dict[str, Any], strip: Sequence[str] = ()) -> Dict[str, Any]:
@@ -1434,7 +1441,9 @@ def pair_check(paths: Sequence[str], *, inputs_only: bool = False, strip: Sequen
         if any(x is None for x in sigs):
             row["problem"] = "no decision-0 record"
         else:
-            key = "inputs_sha256" if inputs_only and all(x.get("inputs_sha256") for x in sigs) else "prompt_sha256"
+            # with strip the stripped prompt is compared (the inputs hash covers the digest lines a flag changes)
+            key = "inputs_sha256" if inputs_only and not strip and all(x.get("inputs_sha256") for x in sigs) \
+                else "prompt_sha256"
             row["compared"] = key                 # frozen generators in different prompt formats: the inputs
             row["prompt_identical"] = len({x[key] for x in sigs}) == 1 and bool(sigs[0][key])
             row["prompt_sha256"] = [x["prompt_sha256"][:12] if x["prompt_sha256"] else None for x in sigs]

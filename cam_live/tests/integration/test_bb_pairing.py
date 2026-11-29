@@ -99,6 +99,16 @@ def test_pair_check_asserts_identical_decision_zero_records():
     assert any("ports" in p for p in C.pair_check([a, f])["problems"])
 
 
+def test_strip_compares_native_prompts_without_the_flagged_digest_lines():
+    """RT pair (RORN vs RORNT): native prompts carry the digest as plain lines of the last user turn; --strip drops
+    those lines and the stripped prompts are compared (the inputs hash covers the very lines a flag changes)."""
+    base = "<|im_start|>user\nOBSERVATION\npage: x <http://x/>\n[metric] env.actions=0\n[result] ok<|im_end|>"
+    flagged = "<|im_start|>user\nOBSERVATION\n[page text] Hello\npage: x <http://x/>\n[result] ok<|im_end|>"
+    assert C._strip_observation(base, ["[page text]", "[metric]"]) == \
+        C._strip_observation(flagged, ["[page text]", "[metric]"])
+    assert C._strip_observation(base, ["[page text]"]) != C._strip_observation(flagged, ["[page text]"])
+
+
 def test_keep_prompts_keeps_the_exact_prompt_without_proposal_learning(tmp_path):
     from cam_live.agent import CamLiveAgent
     from int_helpers import agent_config
