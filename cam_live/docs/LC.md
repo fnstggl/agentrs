@@ -177,3 +177,42 @@ objective" is decodable from the untrained core's belief b at AUC 0.85 and from 
 belief spread 0.80 -> 0.55. Training moves the history out of b (EU's finding, here on Ornith embeddings); the value
 still ranks at 0.72 because each candidate reads the core's token states through CandidateAttention, so the
 history is used through h, not through b. The VICReg / transition terms did not keep it in b.
+
+### v1, weights-only transfer to unfamiliar objectives, same mechanics (`main_gpu/p3`, CPU)
+
+Source: each world's final v1 L weights; test: the 4 held-out features of the same world (4 objectives x 20
+decisions); replay, optimizer, target, authority gate and return scale reset. Frozen transferred weights (Enl) vs
+fresh frozen (NLf), 8 worlds: value ranking 0.727 vs 0.517 (**+0.211 [0.064, 0.328], p 0.023**), outcome log-loss
+0.50 vs 2.12 (p 0.008), discounted return 0.106 vs 0.067 (+0.039 [0.005, 0.090]), authority 0.15 vs 0.00 (the gate
+opened in some worlds on objectives the weights never saw); no objective achieved by either. With in-run learning
+(E vs Ef, worlds 0-3 so far): ranking +0.178 [0.081, 0.313], return +0.056 [0.000, 0.113]. What transfers through
+the weights alone is the mechanism knowledge (which installs work, what follows what) as value ranking and outcome
+prediction; it is not yet enough to achieve the unfamiliar objectives in 20 decisions under pi0 with a starving gate.
+
+## 7. Results, v2 (`runs/cam_live/lc/v2/p1`, code 5b3470cf, configs/lc_cycle2.yaml; GPU, 3 slots)
+
+v2 keeps everything of v1 and adds what v1 showed missing at the start of the cycle (exploration that produces
+verified outcomes): a goal-free head on z predicting "this action yields an independently verified outcome",
+trained on every executed action, that steers the experiments (30 %) together with the untrusted value and the
+transition ensemble's disagreement; its counting competitor in R (per-action Beta posterior of a verified outcome);
+prioritised replay; Ornith's history-free prior / 20.
+
+| measure (8 worlds x 8 objectives) | L | NL | R (counting) | L - NL | L - R |
+|---|---:|---:|---:|---|---|
+| objectives achieved | 5 / 64 | 1 / 64 | 2 / 64 | +0.062 [0.016, 0.125] | +0.047 [0.000, 0.109] |
+| discounted verified return | 0.125 | 0.055 | 0.089 | **+0.070 [0.027, 0.111], p 0.031** | +0.035 [0.003, 0.072] |
+| same, objectives 4-7 | 0.180 | 0.057 | 0.117 | **+0.123 [0.052, 0.192], p 0.023** | +0.063 [0.007, 0.122] |
+| chosen action makes progress (oracle) | 0.088 | 0.038 | 0.053 | **+0.050 [0.026, 0.078], p 0.008** | +0.035 [0.013, 0.060] |
+| ... in experiments | 0.204 | 0.044 | 0.112 | +0.160 [0.090, 0.228] | +0.091 [0.023, 0.165] |
+| ... outside experiments | 0.046 | 0.036 | 0.031 | +0.010 [-0.008, 0.028] | +0.014 [0.001, 0.029] |
+| goal value's ranking (AUC vs oracle) | 0.495 | 0.536 | 0.494 | -0.040 [-0.099, 0.029] | +0.002 |
+| outcome log-loss | 1.116 | 2.080 | 2.068 | -0.964 [-1.067, -0.866] | -0.952 |
+| authority beta (mean) | 0.086 | 0.078 | 0.014 | | |
+
+Learning curve of L (by objective): return 0.03, 0.10, 0.02, 0.13, 0.15, 0.15, 0.16, 0.26; chosen-action progress
+0.03 -> 0.16; NL flat. **The cycle closes in v2, through goal-free consequence knowledge:** CAM learns from every
+action which actions yield verified outcomes (in the core and a head on z), uses that to choose its experiments,
+those produce more verified outcomes and objective progress than the identical network without updates and than
+counting the same consequence per action, and the gain grows with experience. What it does **not** show: the goal
+value did not learn to rank in v2 (0.49; v1 reached 0.72 without the verified head and prioritised replay), and the
+authority gate gave the main policy little influence (beta 0.09), so the gain is carried by the 30 % experiments.

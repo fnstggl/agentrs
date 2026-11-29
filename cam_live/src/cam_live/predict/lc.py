@@ -110,6 +110,8 @@ class LCConfig:
     attend: bool = False                     # CandidateAttention: candidates read the core's own token states into z
     w_verified: float = 0.0                  # > 0: head "will this action yield an independently verified outcome"
     explore_verified: float = 0.0            # its logit's weight inside an experiment (exploration only)
+    hindsight_gate: bool = False             # the gate also sees the value's prequential predictions for a fixed,
+                                             # pre-declared set of verifiable outcome goals (achieved or not)
     prio_share: float = 0.0                  # share of each batch drawn from decisions <= n_step before a verified
                                              # outcome or reward (prioritised sequence replay)
 

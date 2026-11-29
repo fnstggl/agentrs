@@ -116,6 +116,8 @@ class Lifetime:
         self.ver_k = [0] * len(self.actions)          # counting competitor of the verified head
         self.ver_n = [0] * len(self.actions)
         self.pending: List[Dict[str, Any]] = []
+        #: the pre-declared verifiable outcome templates of the world (hindsight-evidence gate)
+        self.hindsight_goals = [lc_env.component_outcome(c) for c in lc_env.NAMES]
         self.n_steps = 0
         self.losses: List[Dict[str, float]] = []
         self._build_opt()
@@ -275,7 +277,20 @@ class Lifetime:
             p = (1.0 - self.lc.explore_eps) * p + self.lc.explore_eps / p.shape[-1]
         a = int(torch.multinomial(p, 1, generator=torch.Generator().manual_seed(rng.randrange(2 ** 31))))
         v_hat = float((pi * q).sum())
-        return {"a": a, "experiment": experiment, "ver_logit": None if ver is None else ver.tolist(), "info_var": tr_var.tolist(), "q": q.tolist(), "q_sd": q_sd.tolist(), "p": p.tolist(), "p0": logp0.exp().tolist(),
+        hg = None
+        if self.lc.hindsight_gate:
+            # D1 §6 evidence: the same goal-conditioned value's predictions for every pre-declared verifiable outcome
+            # template of the world that is not yet verified in this objective (fixed before the run; logged before
+            # the outcome; achieved or not alike)
+            done = {o for _, o in ep.achievements}
+            goals = [o for o in self.hindsight_goals if o not in done]
+            if goals:
+                bh, hh, ph = self._encode([ep.window(ep.T, g) for g in goals])
+                eg = m.encode_goals([LC.goal_text(g) for g in goals])
+                zh = self._z(bh, hh, ph, e_a.expand(len(goals), -1, -1), eg, self.heads.get("lc_attend"))
+                qh = self._q(zh, self.heads["lc_value"]).mean(-1).cpu()             # [G, N]
+                hg = {g: (float(qh[i, a]), float((p * qh[i]).sum())) for i, g in enumerate(goals)}
+        return {"hg": hg, "a": a, "experiment": experiment, "ver_logit": None if ver is None else ver.tolist(), "info_var": tr_var.tolist(), "q": q.tolist(), "q_sd": q_sd.tolist(), "p": p.tolist(), "p0": logp0.exp().tolist(),
                 "beta": beta, "sigma": self.sigma(), "gate": self.gate.level(), "gate_corr": self.gate.corr(),
                 "gate_n": len(self.gate.pairs), "v_hat": v_hat, "q_a": float(q[a]), "adv_pred": float(q[a]) - v_hat,
                 "p_class": oc[a].tolist(), "sens": sens, "b_norm": float(b.norm()), "b": b[0].tolist()}
@@ -298,6 +313,10 @@ class Lifetime:
                 self.count_n[r["a"]] += 1
             r["_matured"] = True
             r["G"] = G
+            for g, (qa, vh) in (r.get("hg") or {}).items():
+                j = next((jj for jj, oo in ep.achievements if oo == g and jj >= t), None)
+                Gg = LC.realised_return(t, LC.indicator_rewards(j, ep.T), j, gamma, horizon)
+                self.gate.add(qa - vh, vh, Gg, ep.objective_id)
 
     # ------------------------------------------------------------------------------------------------ learn
     def _sample(self, cur: Episode) -> List[Tuple[Episode, int]]:
