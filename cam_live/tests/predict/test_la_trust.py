@@ -497,3 +497,19 @@ def test_a_decision_whose_outcome_never_arrives_does_not_stall_the_tests():
         la.refresh(reg)
     assert "never" not in la.pending
     assert [h["decision_id"] for h in la.history][:2] == ["d0", "d1"]
+
+
+def test_q_is_fitted_on_its_own_families_so_an_excluded_collinear_one_does_not_take_its_weight():
+    vm = T.ValueModel(min_obs=8)
+    vm.note_family("units.{action}", True, 0.0)
+    vm.note_family("new", False, 0.5)
+    r = random.Random(16)
+    for _ in range(80):
+        run = r.random() < 0.5
+        x = {"units.{action}": 3.0 if run else 0.0, "new": 0.9 if run else 0.1}    # collinear features
+        g = float(r.choice([0, 2, 4, 6])) if run else 0.0
+        vm.add(x, {"new": float(run)}, g)
+    vm.rel.names.clear()                                   # relevance of "new" not validated (no realised data)
+    vm._rel_cache = None
+    coef = vm.coefficients()
+    assert set(coef) == {"units.{action}"} and coef["units.{action}"] == pytest.approx(1.0, abs=0.25)

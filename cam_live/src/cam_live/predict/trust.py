@@ -737,6 +737,7 @@ class BayesLinear:
         self.names: List[str] = []
         self.obs: List[Tuple[Dict[str, float], float]] = []
         self._fit: Optional[Dict[str, Any]] = None
+        self._sub: Dict[Any, Dict[str, Any]] = {}
 
     def add(self, x: Mapping[str, float], y: float) -> None:
         xx = {str(k): float(v) for k, v in x.items() if math.isfinite(float(v))}
@@ -747,16 +748,22 @@ class BayesLinear:
         if len(self.obs) > self.max_obs:
             self.obs.pop(0)
         self._fit = None
+        self._sub = {}
 
     def __len__(self) -> int:
         return len(self.obs)
 
-    def fit(self, prior: Any, fill: Mapping[str, float], scale: Optional[Mapping[str, float]] = None
-            ) -> Dict[str, Any]:
-        if self._fit is not None:
-            return self._fit
+    def fit(self, prior: Any, fill: Mapping[str, float], scale: Optional[Mapping[str, float]] = None,
+            only: Optional[Iterable[str]] = None) -> Dict[str, Any]:
+        """``only``: fit on that subset of the features (the others left out of the model, not set to 0)."""
+        key = None if only is None else tuple(sorted(set(only)))
+        cache = self._fit if isinstance(self._fit, dict) else None
+        if cache is not None and cache.get("_key") == key:
+            return cache
+        if key is not None and isinstance(getattr(self, "_sub", None), dict) and key in self._sub:
+            return self._sub[key]
         import torch
-        names = list(self.names)
+        names = [f for f in self.names if key is None or f in key]
         n, F = len(self.obs), len(names)
         X = torch.ones(n, F + 1, dtype=torch.float64)
         y = torch.tensor([o[1] for o in self.obs], dtype=torch.float64)
@@ -786,8 +793,14 @@ class BayesLinear:
             mean = cov @ (P0 @ m0 + (X * w[:, None]).T @ y / nv)
             r = y - X @ mean
             nv = max(1e-9 * sy * sy, float((2.0 * sy * sy + (w * r * r).sum()) / (2.0 + w.sum())))
-        self._fit = {"names": names, "mean": mean.tolist(), "cov": cov.tolist(), "noise": nv, "n": n}
-        return self._fit
+        out = {"names": names, "mean": mean.tolist(), "cov": cov.tolist(), "noise": nv, "n": n, "_key": key}
+        if key is None:
+            self._fit = out
+        else:
+            if not isinstance(getattr(self, "_sub", None), dict):
+                self._sub = {}
+            self._sub[key] = out
+        return out
 
     def state_dict(self) -> Dict[str, Any]:
         return {"forget": self.forget, "max_obs": self.max_obs, "names": list(self.names),
@@ -798,6 +811,7 @@ class BayesLinear:
         b = cls(float(d["forget"]), int(d["max_obs"]))
         b.names = list(d["names"])
         b.obs = [({k: float(v) for k, v in x.items()}, float(y)) for x, y in d["obs"]]
+        b._sub = {}
         return b
 
 
@@ -836,7 +850,7 @@ class ValueModel:
         self.fill[f] = float(fill)
         if scale is not None and math.isfinite(float(scale)):
             if abs(self.scale.get(f, -1.0) - float(scale)) > 1e-9:
-                self.val._fit = None
+                self.val._fit, self.val._sub = None, {}
                 self._rel_cache = None
             self.scale[f] = max(float(scale), 1e-3)
 
@@ -895,8 +909,11 @@ class ValueModel:
                     out[f] = (rng or random).gauss(1.0, 0.5)
             return out
         rel = self.relevance()
-        out = {f: float(mean[j + 1]) for j, f in enumerate(names)
-               if f in self.declared or rel.get(f, {}).get("status", "").startswith("validated")}
+        keep = [f for f in names if f in self.declared or rel.get(f, {}).get("status", "").startswith("validated")]
+        # the main policy's Q is fitted on its own families only: a collinear family left out of Q (unvalidated)
+        # must not take the weight of one that is in it
+        sub = self.val.fit(self._val_prior, self.fill, self.scale, only=keep)
+        out = {f: float(sub["mean"][j + 1]) for j, f in enumerate(sub["names"])}
         for f in self.declared:                           # a declared family not yet in any observation: prior mean
             out.setdefault(f, 1.0)
         return out
@@ -905,8 +922,8 @@ class ValueModel:
         """Posterior variance of sum_f w_f x_f over the families in ``keep`` (parameter uncertainty of Q)."""
         if len(self.val) < 2:
             return 0.0
-        fit = self.val.fit(self._val_prior, self.fill, self.scale)
         keep = set(keep)
+        fit = self.val.fit(self._val_prior, self.fill, self.scale, only=[f for f in self.val.names if f in keep])
         idx = [(j + 1, x.get(f, self.fill.get(f, 0.0))) for j, f in enumerate(fit["names"]) if f in keep]
         return max(0.0, sum(a * b * fit["cov"][i][k] for i, a in idx for k, b in idx))
 
