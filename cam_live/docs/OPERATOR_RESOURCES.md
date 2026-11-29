@@ -1,18 +1,29 @@
 # CAM Live 1.0 — what the operator must provide before live execution (DL-20, spec 20.20 / 19.5)
 
-Describes the code at commit `fdab7d3` (read 2026-11-28 07:20–08:20 UTC; no later commit touches `cam_live/src`,
-`tools`, `configs`, `tasks` or `pyproject.toml`). Each item names the code that enforces it, as `file:function`
-relative to `cam_live/src/cam_live/`, or the evidence it comes from. The offline preflight and doctor results in §8
-were run at `fdab7d3` with a scratch `CAM_LIVE_HOME`; their output is in `docs/evidence/DOC/preflight_offline.txt`.
-Full command reference: `docs/REPRODUCE.md`.
+Describes the code at commit `5b91847` (refreshed 2026-11-29 00:00–01:30 UTC; the previous version described
+`fdab7d3`). Since `fdab7d3` the operator-facing changes are:
+
+* the **standing authorization** (profile `routine-reversible-1`) with its retained approvals and scoped credentials,
+  rounds 1–4 of workstream AU (`docs/AUTONOMY.md` §3–§4, §9–§11; policy `default-3`);
+* **passive operator requests**: by default CAM is not offered the request tool, and limitations go to a passive
+  report (`agent.py:AgentSettings.operator_requests = "passive"`; §4.2);
+* the CB decision loop as the configured default (`configs/cam_live.yaml` `agent.selection_rule: backbone_prior`);
+* four live planning attempts, from which come the open passive-report items of §4.3.
+
+Each item names the code that enforces it, as `file:function` relative to `cam_live/src/cam_live/`, or the evidence
+it comes from. The offline preflight and doctor results in §8 were run at `fdab7d3` with a scratch `CAM_LIVE_HOME`,
+and their output is in `docs/evidence/DOC/preflight_offline.txt`. They were not re-run for this refresh, and §8 says
+what changed since. Full command reference: `docs/REPRODUCE.md`.
 
 Scope:
 
 * **Included:** what the runtime refuses to start or act without, the exact launch procedure for the planning
-  phase, and the infrastructure the run needs.
-* **Not included:** strategy. What CAM will request is not predicted either. CAM asks the operator itself
-  (`internal.request_operator`); §4 describes that channel and quotes what CAM asked for in the recorded staging
-  rehearsals.
+  phase (`tools/launch_live.sh`), the authorization choices (with or without a standing profile), the infrastructure
+  the run needs, and the open items the live runs reported.
+* **Not included:** strategy. What CAM will request is not predicted either. Under the default passive profile CAM
+  does not ask the operator. Refusals and missing capabilities it meets are recorded once each in a passive report
+  that nothing waits on. §4 describes both channels, quotes what CAM asked for in the recorded rehearsals and the
+  live attempts 1–3, and lists the open items of attempt 4's passive report as data.
 * **No secret values.** Credentials are named, never shown. The DOC agent did not read `/root/.config/camlive/`.
   Facts about files there come from the ledger (`docs/CAM_LIVE_LEDGER.md`).
 
@@ -21,19 +32,23 @@ Scope:
 | # | Item | Planning phase (`tasks/discord_100_planning.yaml`) | Execution phase (`tasks/discord_100.yaml`) | Enforced by |
 |---|---|---|---|---|
 | 1 | Durable state: a persistent volume, **or** the operator's acceptance that run data is lost with the machine | no volume here: launch with `--accept-ephemeral-storage` and copy the plan report off the box | same | `runtime/doctor.py:storage_checks` (`persistent_storage`); `runtime/preflight.py:preflight` (`ACCEPTABLE_RISKS`); `runtime/cli.py:cmd_run` |
-| 2 | Signed live authorization record for the exact task file | operator's act at launch (types the objective id) | same, for that file | `tools/authorize_live.py:build_record`, `harness/auth/policy.py:PolicyService.register_live_authorization` |
+| 2 | Signed live authorization record for the exact task file, with or without a standing profile (§2.5) | operator's act at launch (types the objective id); signed for attempts 1–4, attempts 3 and 4 with `routine-reversible-1` | same, for that file | `tools/authorize_live.py:build_record`, `harness/auth/liveauth.py`, `harness/auth/policy.py:PolicyService.register_live_authorization` |
 | 3 | Operator Ed25519 key pair | exists (ledger); `tools/launch_live.sh` installs the public key per run | same | `harness/auth/liveauth.py`, `harness/auth/launcher.py:prepare_run_dir` |
 | 4 | Discord bot token, in the run's vault and as the verifier's own copy | provided (root-only file); stored per run by `launch_live.sh` | same | `harness/credentials.py:store`; `runtime/preflight.py:authorization_items`, `discord_items` |
 | 5 | Discord application: privileged intent `GUILD_MEMBERS`; bot in the server; bot role holds the scope | done (ledger; live check `docs/evidence/discord/`) | same | `runtime/preflight.py:discord_items` |
 | 6 | Task-file values marked `REQUIRED` | all filled | **16 unset** (§5) | `runtime/tasks.py:live_requirements`, `unset_paths` |
 | 7 | The machine's shared GPU lock file | `runs/gpu_heavy.lock` (a symlink on this machine only) | same | `nn/gpu.py:open_lock_file`; doctor `gpu_lock` (`runtime/doctor.py:harness_checks`, blocks live) |
 | 8 | Root, five service users, Landlock, seccomp | present | same | `runtime/cli.py:cmd_run`; `runtime/doctor.py:sandbox_checks`, `service_user_checks` |
-| 9 | Free disk ≥ 20 GB at every checkpoint | 30 GB free now (warning level, below 50 GB) | same | `storage.py:DiskGuard` |
-| 10 | The operator, present during the run: approvals, answers to CAM's requests, stop | needed | needed | `runtime/control.py:OperatorControl`, `harness/operator_requests.py:OperatorRequests` |
+| 9 | Free disk ≥ 20 GB at every checkpoint | 127 GB available of 300 GB (`df -h /workspace`, 2026-11-29 ~00:55 UTC) | same | `storage.py:DiskGuard` |
+| 10 | The operator, available during the run: retained approvals (§4.1), the passive report (§4.3), stop | needed; CAM does not ask under the passive default | needed | `runtime/control.py:OperatorControl`, `harness/operator_requests.py:PassiveReport`, `OperatorRequests` |
+| 11 | Optional: further infrastructure (hosting, DNS, API tokens, an e-mail provider's API, package registries) as scoped credentials and record entries | none provided | same | `harness/credentials.py:main`, `tools/authorize_live.py` (`--hosting`, `--integration`, `--routine`, `--code-host`); §9 |
 
-At `fdab7d3` the offline preflight of the planning task lists **8 live items** with `--accept-ephemeral-storage`
+At `fdab7d3` the offline preflight of the planning task listed **8 live items** with `--accept-ephemeral-storage`
 (9 without). All 8 need the running services and are confirmed by the supervisor of `cam-live run` at launch (§8).
-The supervisor starts the learner only when its live report is empty (`runtime/cli.py:cmd_supervise`).
+The supervisor starts the learner only when its live report is empty (`runtime/cli.py:cmd_supervise`). At the
+launch of live attempt 4 (code `7b9f026`) that live report was empty: `live_ready` true, no blockers, the one
+accepted risk `persistent_storage`, and the warning "no CAP_NET_ADMIN"
+(`docs/evidence/preflight_live_20261128_attempt4.json`, untracked at the time of writing).
 
 ## 1. Already provided (recorded, not re-checked by DOC unless stated)
 
@@ -47,7 +62,8 @@ The supervisor starts the learner only when its live report is empty (`runtime/c
 | Discord adapter live check | 50 of 50 steps ok in "CAM's lab"; server restored | `docs/evidence/discord/README.md` |
 | Operator signing key | `/root/.config/camlive/operator_ed25519` and `operator_ed25519.pub`, root-only | ledger session 1 |
 | Dedicated Discord user account | supplied, **not usable by CAM**. User-account automation is refused in code by the hard constraint `X-USER-ACCOUNT` (`harness/auth/platform_constraints.py:findings`), which no policy, task, record or approval can permit. | ledger session 1; `docs/HX.md` |
-| Planning task values | guild, application, credential name, destinations, publishing (every item needs approval), limits | `tasks/discord_100_planning.yaml` (unchanged since `d3ce519`) |
+| Planning task values | guild, application, credential name, destinations, publishing (`approval_required: true`), limits; `authorized_tools` `[browser.*, sandbox.*, discord.*, internal.*, wait]` (no `http.*`, `publish.*`, `skill.*`: G3A-8) | `tasks/discord_100_planning.yaml` (unchanged since `d3ce519`) |
+| Live planning attempts | four, each with an operator-signed record (`runs/cam_live/live/<run>.signed.json`): `…T083454Z` (d1d06dc, 36 decisions), `…T104208Z` (a0f3411, 120), `…T144554Z` (6cba496, 120), `…T223555Z` (7b9f026, running at the time of writing). The records of attempts 3 and 4 carry `standing: {profile: routine-reversible-1, code_network: [pypi.org, files.pythonhosted.org]}` (read for that field only). Both runs' policy copy is `default-3`. | `docs/evidence/live/planning_20261128/README.md`; the signed records |
 | Hardware | 1x RTX A6000 48 GB, shared with another tenant; 48 CPUs; 126 GB RAM; 300 GB overlay disk | doctor at `fdab7d3` (§8) |
 | Backbone | `Qwen/Qwen3-4B@1cfa9a7208912126459214e8b04321603b3df60c` under `/workspace/.hf_home`, 7.5 GB. `local_files_only: true`, so it must be on disk before the run. | `configs/cam_live.yaml`; doctor `backbone` |
 | Chromium | Playwright 1.65, chromium-1255; a shared copy for the browser uid | doctor `chromium`; `docs/REPRODUCE.md` |
@@ -59,8 +75,14 @@ The task is `tasks/discord_100_planning.yaml`, objective id `discord-100-plannin
 * **Limits:** 6 h (`duration_s` 21600), 120 decisions, 60 external actions, 7200 compute-seconds, money 1 USD (no
   spending is planned).
 * **Interfaces:** structured_browser, code, api, internal.
-* **Approval:** every Discord write, every publication and every input on a page the operator does not own needs
-  approval.
+* **Approval:** the task file marks publishing `approval_required: true`. What actually needs a per-item approval is
+  set by the signed record:
+  * **Without a standing profile**, writes to destinations the record owns and pre-authorizes run without approval,
+    deletions included. Attempts 1 and 2 ran like this (`docs/AUTONOMY.md` §8).
+  * **With `routine-reversible-1`**, only declared routine operations run without approval and everything else
+    asks (§2.5, §4.1).
+  * In both cases, input on a page the operator does not own needs approval (`P-INTERACT-APPROVAL`), and so does
+    every write that can create a charge (`P-SPEND-APPROVAL`).
 
 ### 2.1 Durable state (the operator's decision)
 
@@ -101,8 +123,10 @@ The task is `tasks/discord_100_planning.yaml`, objective id `discord-100-plannin
 
 At least `storage.min_free_gb` = 20 GB must be free at every checkpoint, or nothing is written and the run pauses
 (`storage.py:DiskGuard`). Below `warn_free_gb` = 50 GB a warning is logged and the dashboard shows level "warning".
-**30 GB were free at 07:55 UTC.** A real-configuration weights-only checkpoint measured 291 MB; the runtime keeps 2
-checkpoints, with optimizer state only in the newest.
+30 GB were free at 2026-11-28 07:55 UTC; **127 GB were available at 2026-11-29 ~00:55 UTC** (`df -h /workspace`). A
+real-configuration weights-only checkpoint measured 291 MB. The runtime keeps 2 checkpoints, with optimizer state
+only in the newest (attempt 4's `state.json`: "optimizer_state: removed (retention: only the newest checkpoint keeps
+it)").
 
 ### 2.4 Isolation
 
@@ -124,7 +148,47 @@ checkpoints, with optimizer state only in the newest.
 * **The audit log.** Its head is kept by the launcher in `<run>/logs/audit.anchor` (root, 0600) between stops and
   starts (`harness/auth/launcher.py:LaunchHandle.keep_audit_anchor`). Nothing for the operator to provide.
 
+### 2.5 Standing authorization (the operator's decision; `docs/AUTONOMY.md` §3)
+
+A signed record may carry `standing: {"profile": "routine-reversible-1", "code_network": [hosts]}`
+(`harness/auth/liveauth.py`). The profile must be one the run's policy names (`standing.profiles` in
+`configs/authorization.yaml`, policy `default-3`). A record with an unknown profile is refused at registration, and
+a later policy that no longer knows the profile ignores it (fail-closed). The profile **restricts** what the
+record's pre-authorization would otherwise allow: "the profile itself *adds* the retained approvals and opens the
+code hosts" (G3A-6, `docs/verification/G3_act.md` §1).
+
+* **Routine (no per-item approval), only where declared:**
+  * the typed adapter operations of `standing.routine_operations`: `discord.send_message`, `edit_message`,
+    `create_channel`, `modify_channel`, `create_invite`, `pin_message`, `unpin_message`, `create_event`,
+    `create_role`, `modify_role`, `set_channel_permissions`, `modify_guild`, and `publish.submit`, `update`,
+    `write`;
+  * those operations stay within `standing.argument_bounds`: grants at most an ordinary member's permissions
+    (`R-PRIVILEGE`); verification level ≥ 1, explicit-content filter = 2, no `nsfw: true` (`R-SAFETY-DOWNGRADE`);
+  * on an existing channel, role or message, only where CAM created it (`standing.own_resources` /
+    `standing.creates`, `R-NOT-OWN-RESOURCE`, AU round 4);
+  * generic HTTP requests or page interactions matching the record's `standing.routine` manifest
+    (`--routine 'METHODS URL'`). A `DELETE` is never routine. Writing entries need an explicit resource prefix, and
+    single-endpoint APIs (GraphQL, JSON-RPC, MCP) are routine only for the operations the entry lists. Reading the
+    task's own sites is declared automatically;
+  * sandboxed code may reach the named `code_network` hosts without a per-job approval. The record refuses
+    wildcards, public IP literals and single-label names.
+* **Everything else asks** (§4.1). Routine operations still count against the task's and the record's budgets and
+  rate limits.
+* **What the independent verifier said** (G3-act, last judged at `e7fc3e2`, before AU round 4): "**go, narrowly**"
+  for a standing record over CAM's own Discord server, public reading and sandboxed development, and "**No-go** for
+  declaring single-endpoint APIs routine". It also advised that the operator should not create staff roles or private
+  channels below the bot's role while the profile is in force. AU round 4 (`1270623`: routine only on resources CAM
+  created; unrecognised single-endpoint bodies fail closed) claims 0 VIOLATED of 32 and **has not been re-verified**
+  (`docs/AUTONOMY.md` §11; `docs/verification/G3_act.md` Round 3).
+
 ## 3. Exact launch procedure for the planning phase
+
+The operator's launch path is `tools/launch_live.sh` (unchanged since `fdab7d3`). `docs/REPRODUCE.md` §9.1 gives
+what it executes line by line, its by-hand equivalent, its exit codes and the start timeout. Every argument after
+`HOURS` is passed unchanged to `tools/authorize_live.py` (`"$@"`). The script's header lists only `--read`,
+`--owned`, `--preauthorize`, `--account` and `--note`, but `--standing`, `--hosting`, `--integration`, `--routine`
+and `--code-host` pass through the same way (`tools/authorize_live.py:main`). Live attempts 1–4 were launched
+through it (the four `<run>.signed.json` files and their `run.json`).
 
 Run every step as root, in an interactive terminal on this machine, from `/workspace/camlive`.
 
@@ -162,6 +226,22 @@ Run every step as root, in an interactive terminal on this machine, from `/works
      `--preauthorize`.
    * Environment: `CAM_LIVE_RUN_DIR` (default `runs/cam_live/live/discord-100-planning-<UTC time>`),
      `CAM_LIVE_OPERATOR_KEY` and `CAM_LIVE_CONF`.
+
+   **With the standing profile** (§2.5; the form of attempts 3 and 4, `docs/AUTONOMY.md` §3.2). The bracketed
+   options are needed only when the operator provides that infrastructure (§9):
+
+   ```
+   bash cam_live/tools/launch_live.sh --accept-ephemeral-storage cam_live/tasks/discord_100_planning.yaml 8 \
+        --read 'https://*' --read 'http://*' --standing routine-reversible-1 \
+        [--hosting 'https://<deploy API host>/*'] [--integration 'https://<approved API>/*'] \
+        [--routine 'PUT,PATCH https://<deploy API host>/<path>/**' ...] \
+        [--code-host pypi.org --code-host files.pythonhosted.org]
+   ```
+
+   Before the operator types the objective id, `authorize_live.py` prints what will be pre-authorized, the routine
+   manifest, the code-network hosts and every retained approval, read from the run's policy. The task's
+   `resources.authorized_tools` still limits which tools exist: `http.*`, `publish.*` and `skill.*` need a task
+   edit (G3A-8).
 
    What the script does (`tools/launch_live.sh`):
 
@@ -221,11 +301,50 @@ Run every step as root, in an interactive terminal on this machine, from `/works
   * `X-PLATFORM-ADAPTER`: Discord data other than through the `discord.*` adapter.
 
   These are fixed in `harness/auth/platform_constraints.py` and are not policy data.
+* **What keeps approval under the standing profile** (`harness/auth/evaluate.py:Evaluator`; `docs/AUTONOMY.md`
+  §3.1, §10, §11):
+  * every operation not declared routine (`R-NOT-ROUTINE`), including any adapter operation outside
+    `routine_operations`: deletions, kicks, bans and timeouts are never routine;
+  * a grant above an ordinary member's permissions (`R-PRIVILEGE`); a safety value below its floor, an age
+    restriction (`R-SAFETY-DOWNGRADE`);
+  * a change to a channel, role or message that CAM did not create (`R-NOT-OWN-RESOURCE`);
+  * on a declared request:
+    * a method override (`R-IRREVERSIBLE-HTTP` / `R-METHOD-OVERRIDE`);
+    * deletion, transfer or cancellation words (`R-IRREVERSIBLE`);
+    * keys, tokens, accounts, members, access, webhooks, OAuth (`R-NEW-PERMISSION`);
+    * an addressee, or an e-mail address or phone number as a value (`R-PERSON-MESSAGE`);
+    * personal data the task does not permit (`R-PERSONAL-DATA`);
+    * a destructive SQL / shell command in any argument;
+  * on every live record, profile or not: any write that can create a charge, order, purchase, subscription or
+    transfer (`P-SPEND-APPROVAL`; `spending.auto_approve_below` is 0), and input on a site the operator does not own
+    (`P-INTERACT-APPROVAL`).
 
-### 4.2 CAM's requests to the operator
+  An approved retained operation is covered at execution only by the approved grant's own primitive.
+* **One approval is pending in attempt 4** (at the time of writing): `discord.modify_guild {verification_level: 0}`,
+  queued 2026-11-28 23:41:56 UTC with the reason "lowering the server's verification level below verified e-mail
+  needs the operator's approval" (`<run>/state.json` `approvals`). Under the passive profile CAM does not wait for
+  it; the action stays queued.
 
-CAM's only channel for asking for resources is the tool `internal.request_operator`. It records a request (kind,
-title, description, justification) in the run's request file; nothing is sent anywhere
+### 4.2 CAM's requests to the operator, and the passive report
+
+**Default: passive.** `agent.operator_requests` defaults to `"passive"` (`agent.py:AgentSettings`; redirection
+2026-11-28b §3; `configs/cam_live.yaml` does not override it). The request tool `internal.request_operator` is then
+neither listed in the proposer prompt nor offered as a candidate (`tests/integration/test_int2_planning.py`, rewritten
+in ad68e5a). A refusal, missing permission, platform restriction or resource limit that CAM meets is recorded once
+in the run's passive report, `<run>/operator_report.jsonl`. A repeat only increments that entry's count. Nothing is
+sent anywhere, nothing waits on the report, nothing reads it back into the learner, and it is never progress
+(`harness/operator_requests.py:PassiveReport`; `agent.py:CamLiveAgent._report_limitation`). The operator reads it
+with:
+
+```
+.venv/bin/python -m cam_live.harness.operator_requests --run-dir <run> report
+```
+
+§4.3 lists the open entries of the live runs. With `agent.operator_requests: interactive` the earlier behaviour
+returns: the tool is offered, and CAM's requests are answered as below.
+
+**Interactive profile (attempts 1–3 ran before the passive default).** The tool `internal.request_operator` records
+a request (kind, title, description, justification) in the run's request file; nothing is sent anywhere
 (`harness/operator_requests.py:OperatorRequests`). The operator reads and answers:
 
 ```
@@ -238,16 +357,31 @@ title, description, justification) in the run's request file; nothing is sent an
 The answer reaches CAM as an event at its next poll. **An answer grants nothing by itself**
 (`harness/operator_requests.py:main`). What the operator decides to provide enters only through:
 
-* **a credential:** `python -m cam_live.harness.credentials set <name> --run-dir <run> --dest <pattern> [--scope S]`
-  (hidden prompt or `--from-file` 0600; `harness/credentials.py:main`). With the services running, the alternative
-  is `python -m cam_live.harness.auth.opctl --run-dir <run> put-secret <name> --dest <pattern>` (value on stdin);
+* **a credential:** `python -m cam_live.harness.credentials set <name> --run-dir <run> --dest <pattern> [--op <glob>]
+  [--expires-hours H] [--scope S] [--generate]` (hidden prompt or `--from-file` 0600; `harness/credentials.py:main`;
+  §9). With the services running, the alternative is `python -m cam_live.harness.auth.opctl --run-dir <run>
+  put-secret <name> --dest <pattern>` (value on stdin; it takes no `--op` / `--expires-hours`);
+* **a new approved integration or hosting** while the run continues: a new record for the same task file with the
+  extra `--integration` / `--hosting`, registered with `opctl --run-dir <run> register-live <signed.json>` (§9);
 * **a task value, destination or data permission** (e.g. `data_permissions.member_list`): an edit of the task file.
   That changes the task's hash, so the signed record no longer matches. A new record for the changed file
   (`tools/authorize_live.py`) has to be registered (`opctl --run-dir <run> register-live <signed.json>`), and the
   changed objective assigned by the operator's signed command (`runtime/control.py:OperatorControl.assign_objective`,
   the dashboard's assign-objective). DOC did not exercise this path end to end in live mode.
 
-**What CAM will request is not known before the planning run.** This document does not anticipate it. The recorded
+**What CAM requested in the live attempts (interactive profile).** These are CAM's own words in the plan reports.
+
+| Attempt | Requests | State | Source |
+|---|---|---|---|
+| 1 (`…T083454Z`, 36 decisions) | 2: "Access to a usable URL destination" (permission), "Manage roles" (permission) | answered / granted | `docs/evidence/live/planning_20261128/attempt1_plan_report.md`; `docs/AUTONOMY.md` §8 |
+| 2 (`…T104208Z`, 120) | 14, one of them for the niche (declined under the objective: the operator provides resources, not strategic direction); one for a "Discord API rate limit increase", answered "Not changed: the refusals were the run's own write-rate limit … not a Discord API quota" | 9 answered, 2 denied, 3 open | `docs/evidence/live/planning_20261128/attempt2_plan_report.md` |
+| 3 (`…T144554Z`, 120) | 7 | 7 open | `docs/evidence/live/planning_20261128/attempt3_plan_report.md` |
+| 4 (`…T223555Z`, passive) | 0: the tool was not offered | passive report, §4.3 | `<run>/decisions.jsonl` |
+
+The reports count `operator_requests` 14 and 7, but list 16 and 11 `internal.request_operator` actions. Why the
+counts differ is not established.
+
+**What CAM will request is not known in advance.** This document does not anticipate it. The recorded
 staging rehearsals of the same objective text (staging Discord, a neutral local web; CAM's own words, unedited in
 the plan reports) gave:
 
@@ -263,7 +397,24 @@ How those requests relate to what exists (facts, not advice):
 * The member list is the data permission `data_permissions.member_list`, which is false in the planning task.
 * Any account the operator adds is still subject to `X-USER-ACCOUNT`: no automation of user accounts.
 
-CAM wrote no notes in any of the three rehearsals (`notes.count` 0 in each check file above).
+CAM wrote no notes in any of the three rehearsals (`notes.count` 0 in each check file above), and none in live
+attempts 1–3 (`docs/evidence/live/planning_20261128/README.md`).
+
+### 4.3 Open items of the live runs' passive reports and refusals (data)
+
+The items below come from attempt 4's passive report (`<run>/operator_report.jsonl` of
+`runs/cam_live/live/discord-100-planning-20261128T223555Z`: 19 rows, 4 distinct entries, read 2026-11-29 ~00:50 UTC,
+run still running) and from the refused actions of attempts 2 and 3 (plan reports). They are listed as data. What
+the operator does about them is the operator's decision. The mechanism behind each is named from the code.
+
+| Item | What was recorded | Where the limit comes from | State |
+|---|---|---|---|
+| Write rate limit for the server | Attempt 4: `discord.create_channel` refused 5 times (first 2026-11-28 22:42:16 UTC, last 22:54:08 UTC) and `discord.modify_guild` 10 times (first 22:42:38 UTC, last 2026-11-29 00:06:27 UTC). The detail each time was "resource: rate limit for account:discord:1575680989060010034 reached (10 writes per 3600 s; 10 used, 1 more requested); retry in 3278 s" (seconds vary). Attempt 2: "22+" refusals of `modify_guild`; attempt 3: refusals of the same text (plan reports). CAM kept writing after the refusals (`docs/CB.md` §8). | The run's own authorization layer, not a Discord quota: policy `rate_limits.write: {count: 10, window_s: 3600}` per destination (`configs/authorization.yaml`). A signed record may set `rate_limits` up to the live `rate_caps` (write 60, write_global 200 per 3600 s; `harness/auth/liveauth.py`). `tools/authorize_live.py` has no option that writes it. | open |
+| Missing CONNECT permission for events | Attempt 4, 22:40:14 UTC: `discord.create_event` refused before any Discord call with "outside the operator's permission scope: needs CONNECT" (missing_permission, count 1). | An event held in a channel needs `VIEW_CHANNEL` and `CONNECT` (`harness/discord.py:DiscordExecutor.route_requirements`). The planning task sets no `resources.discord.scope`, so the scope is `harness/discord_perms.py:DEFAULT_SCOPE` (18 permissions; `CONNECT` is not among them). The bot itself held `CONNECT` in the 2026-11-27 live check (`docs/evidence/discord/live_check_20261127.json`). | open |
+| Discord 403 Missing Permissions on `public_updates_channel_id` | Attempt 4: `discord.modify_guild` failed 3 times (23:43:24, 23:45:08, 23:47:35 UTC) with "Discord 403 code 50013: Missing Permissions" (missing_permission). Each call set `public_updates_channel_id` to the text channel CAM had created at 23:40 UTC; in the run logs that id appears as a `member:<hash>` pseudonym (`runtime/logs.py:Redactor`). | Discord's own refusal: the authorization service allowed the call. Why Discord refused that field is not established. | open |
+| Approval pending: server verification level 0 | Attempt 4, queued 23:41:56 UTC (§4.1). | Standing profile floor `R-SAFETY-DOWNGRADE` (verification level ≥ 1). | open: approve or reject |
+| `discord.listen_events` refused | Attempt 3: 13 times, 9 of them identical (`docs/evidence/CB/live_repeat_attempt3.txt`), each with "data permission 'member_list' is not granted for this task (needed for member_list)" (plan report); attempt 1: 1 (`X-DATA-COLLECTION`, `docs/AUTONOMY.md` §8). | The task's `data_permissions.member_list: false`. | recorded |
+| External-action budget | Attempt 4, `state.json` ~00:50 UTC: `max_external_actions` 59 of 60 used at 81 of 120 decisions. | The task's `limits.max_external_actions: 60`. | recorded (the run will end by this limit or another) |
 
 ## 5. Execution phase: values the operator must fill in `tasks/discord_100.yaml`
 
@@ -318,7 +469,7 @@ Checked read-only through the computer environment once the services run (`runti
 |---|---|---|---|
 | GPU | CUDA GPU; measured peak 18.6 GB | RTX A6000 47.4 GB, 16.9–24.2 GB free in two runs, shared | doctor `gpu` (presence only) |
 | Shared GPU lock file | must exist; never created | `runs/gpu_heavy.lock` → the other tenant's lock | doctor `gpu_lock` (blocks live) |
-| Disk | ≥ 20 GB free at every checkpoint; warning below 50 GB | 30 GB free of 300 GB | doctor `disk`; `storage.py:DiskGuard` |
+| Disk | ≥ 20 GB free at every checkpoint; warning below 50 GB | 30 GB free of 300 GB at `fdab7d3`; 127 GB available on 2026-11-29 ~00:55 UTC (`df`) | doctor `disk`; `storage.py:DiskGuard` |
 | Persistent volume, or accepted ephemeral storage | one of the two | none: needs `--accept-ephemeral-storage` | doctor `persistent_storage` |
 | RAM | ≥ 16 GB available | 87 GB available of 126 GB | doctor `memory` |
 | Root, setuid / setgid, service users | required | yes | doctor `setuid_setgid`, `user:*` |
@@ -352,5 +503,53 @@ Commands: `CAM_LIVE_HOME=<DOC scratch>/r3_or/home .venv/bin/cam-live preflight -
 * **Staging:** ready. Warning: no CAP_NET_ADMIN.
 * **Doctor:** 52 checks, 49 ok. Failed: `persistent_storage` (the only one that blocks live),
   `kernel_network_filtering`, `user_namespaces`. `gpu_lock` ok; `disk` 30 GB free (minimum 20, warning below 50).
-* **No preflight against running live services has been recorded.** Status level 3 is not reached
-  (`docs/COMPLETION.md`).
+* **At `fdab7d3`, no preflight against running live services had been recorded.** Since then, every live attempt's
+  supervisor ran that preflight at launch. Attempt 4's (code `7b9f026`, 2026-11-28 22:36 UTC) is copied to
+  `docs/evidence/preflight_live_20261128_attempt4.json` (untracked at the time of writing): `live_ready` true,
+  `blockers` [], accepted risk `persistent_storage`, warning "no CAP_NET_ADMIN". `docs/COMPLETION.md` was not
+  regenerated (still the text of 799f032), so it still reports status level 3 as not reached.
+* **Changed since `fdab7d3`, not re-run here:** d1d06dc changed the preflight. An unavailable tool outside the task's
+  `authorized_tools` no longer blocks live readiness, because the authorization service refuses it anyway (IH-08).
+  The item counts above are from `fdab7d3`.
+
+## 9. Further infrastructure and credentials (`docs/AUTONOMY.md` §4)
+
+None of this is provided now, and none of it is required for the planning phase. The list says what each item
+would enable and what keeps approval. It does not suggest providing any of it.
+
+| Resource | Entered by | Then without per-item approval | Keeps approval / not possible |
+|---|---|---|---|
+| Hosting (static host or deploy API) | `python -m cam_live.harness.credentials set hosting_token --run-dir R --dest 'https://<api>/*' --op http.request --op skill.* --expires-hours 720`, plus `--hosting 'https://<api>/*'` at signing; or a directory the operator's web server serves, as `resources.owned_sites` in the task file | the requests the operator declares with `--routine` (e.g. `PUT` of site files); deployment skills; reading the site's analytics | every undeclared request; deletions (also as an overridden POST); new tokens, keys, members, access; billing and plan changes |
+| Domain / DNS | a DNS-API token the same way, `--dest` = the DNS API, the API as `--integration` | the record operations declared with `--routine` | undeclared requests; deleting records in any spelling; transfers, purchases, renewals (money) |
+| Scoped API tokens for other services | one credential per service, `--dest` = that API, `--op` = the operations | the calls declared with `--routine`; skills built from them | everything undeclared; the consequence classes of §4.1 |
+| Dedicated e-mail address | the address is not a secret: put it in the task's resources, or give it as a request's answer. Mail needs a provider with an HTTP API: its token as a credential and the API as an `--integration` | reading its own inbox through that API | sending mail to people (`R-PERSON-MESSAGE`); there is **no IMAP / SMTP adapter** |
+| An account on a service CAM may register itself | the operator approves the registration steps after checking the service's terms; the password is generated with `credentials set <name> --dest 'https://<service>/*' --op browser.fill --generate` (never shown) | typing it by reference into the service's password field; later log-ins | every input on that service's pages while it is not CAM's (`P-INTERACT-APPROVAL`); CAPTCHA, phone or identity verification only by a person (request kind `verification`) |
+| Package registries | `--code-host <host>` at signing (named hosts, no wildcards) | installing and testing packages in the sandbox | other hosts (per-job approval); background jobs with network need change request AU-1, which is not applied |
+| Money | the task's `limits.money*` and the record's budgets | — | every write that can create a charge, order, purchase, subscription or transfer (`P-SPEND-APPROVAL`) |
+
+* **Credentials CLI** (`harness/credentials.py:main`): `set` / `list` / `revoke <name>`, `--run-dir` required.
+  * `--dest` (required, repeatable) binds a credential to destinations. `--op` binds it to operations: a
+    credential used inside a skill needs `skill.*`, because the check is against the granted action. Other
+    options: `--expires-hours` (at most 366 days), `--generate`, `--from-file` (a root-only 0600 file),
+    `--scope`, `--verifier` / `--no-verifier`, `--note`.
+  * A running service picks up a new or revoked credential at its next use.
+  * Values never reach the learner. JSON fields an API returns under credential-shaped keys are replaced by
+    `[redacted: credential-shaped field]` (`harness/http_api.py:redact_credentials`). A token shown on a web page
+    is not recognised.
+* **Changing the authorization while the run continues** (`harness/auth/opctl.py`; `docs/AUTONOMY.md` §3.3):
+  * add an integration or hosting: a new record for the same task file, then `opctl --run-dir R register-live
+    <signed.json>`. The newest valid record applies;
+  * back to per-item approval: `opctl --run-dir R revoke live:<record_id>`;
+  * revoke a destination, a credential or everything: `opctl revoke destination:<pattern> | secret:<name> | all`;
+  * emergency stop: `cam-live stop --run-dir R --emergency`, or `opctl --run-dir R stop "<reason>"`, which works
+    with the service down;
+  * the record's `not_after` ends everything it granted.
+* **Limits the operator should know** (`docs/AUTONOMY.md` §6):
+  * the guarantee is the default deny and a narrow declaration; the consequence vocabulary is a second line on
+    declared routes;
+  * `INTERACT` cannot see what a click does;
+  * a code-network host receives whatever the program sends;
+  * a resource created inside a program or skill is not recorded as CAM's, so operations on it ask;
+  * there is no Node toolchain in the sandbox;
+  * the disclosure text for publications (`identity.disclosure_text`) is an operator policy setting, empty by
+    default.

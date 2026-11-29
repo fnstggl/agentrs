@@ -1,7 +1,15 @@
 # CAM Live — mathematical implementation notes (DL-04)
 
-Describes the code at commit `fdab7d3` (read 2026-11-28, 07:15–07:35 UTC). No later commit touches `cam_live/src`,
-`tools`, `configs`, `tasks` or `pyproject.toml` (`git log fdab7d3..HEAD -- ...` is empty). The mathematical code was
+**Update 2026-11-29 (DOC refresh).** §15 adds the mathematics of every mechanism added between `fdab7d3` and HEAD
+**`5b91847`** (read in the code on 2026-11-29; the working tree had no uncommitted code, only `docs/CB.md` and two
+untracked evidence files; the CB2 code of 2ec236c / 5b91847 is included). §1-§14 still describe `fdab7d3`; a
+statement there that the code at HEAD contradicts is marked "**stale at 5b91847**" with a pointer into §15, and is
+otherwise left as written. Nothing in §15 is a new measurement: every formula was read in the code; numbers quoted
+as results come from the cited workstream or verification documents.
+
+Describes the code at commit `fdab7d3` (read 2026-11-28, 07:15–07:35 UTC). At that time no later commit touched
+`cam_live/src`, `tools`, `configs`, `tasks` or `pyproject.toml` (`git log fdab7d3..HEAD -- ...` was empty; no longer
+true at 5b91847, see the update note above). The mathematical code was
 last changed in these commits: `nn/fast.py` 9680ea7 (G2L-1), `predict/` ef0f3ff (G2D-1, `predict/errors.py`),
 `reward/` 4476c27 (KF-E01 / KF-E02 / KF-E05 / LRN-3), `credit/` 6159def (DX round 2), `agent.py` 257267c. So the
 verifier snapshots still describe this code: G2-decision round 1 (`f54d8cc`) for `reward/`, G2-learn round 2
@@ -60,23 +68,23 @@ code or from the cited verification reports. Nothing here is a new measurement o
 | Thompson samples `S`, floor `eps` | 32, 0.02 | `predict/heads.py:PredictConfig` |
 | VOI samples, candidates, slow path | 8, 16, off | `predict/heads.py:PredictConfig` |
 | cost weights (money, seconds) in values | 0.0, 0.0 | `predict/heads.py:PredictConfig.cost_weight / PredictConfig.time_weight` |
-| selection rule; goal-free rule | `thompson_policy`; `voi` | `agent.py:AgentSettings.selection_rule / AgentSettings.goal_free_rule` |
+| selection rule; goal-free rule | `thompson_policy`; `voi` (**stale at 5b91847**: `configs/cam_live.yaml` sets `backbone_prior`, §15.1) | `agent.py:AgentSettings.selection_rule / AgentSettings.goal_free_rule` |
 | inner step `alpha`, steps `K` | 1e-2, 2 | `configs/cam_live.yaml` `optim`, `reward/metalearner.py:MetaConfig` |
 | live trust region: target KL, step range | 0.05, [1e-2, 2.0] | `reward/metalearner.py:MetaConfig` |
 | reward lr (Adam), meta-gradient clip | 1e-4, 0.5 | `config.py:OptimConfig` |
 | independent groups per meta-update | 8 | `configs/cam_live.yaml` `optim.meta_min_independent_outcomes` |
 | ESS floor, weight clip, propensity floor | max(2, 0.05 n), 10, 1e-6 | `reward/metalearner.py:MetaConfig` |
-| held-out fraction of groups (mix promotion) | 0.25 | `reward/metalearner.py:MetaConfig.heldout_fraction` |
+| held-out fraction of groups (mix promotion) | 0.25 (**stale at 5b91847**: 0 under the default `promotion_rule` "validity", §15.5) | `reward/metalearner.py:MetaConfig.heldout_fraction` |
 | bootstrap mix: start, step, min groups, margin | 1.0, 0.25, 4, 0.05 x RMS(U) | `reward/metalearner.py:MetaConfig` |
 | return half-life | 86 400 s | `reward/inner.py:InnerConfig.half_life_s` |
 | credit discount `beta` | 0 | `agent.py:AgentSettings.credit_beta` |
 | live policy update cadence / batch | every 4 rewarded decisions / 16 newest (+ up to 16 replayed) | `agent.py:AgentSettings`, `reward/metalearner.py:MetaConfig.replay_matured` |
-| learning rates (experiential, heads, adapters), clips | 3e-4, 3e-4, 5e-5; 1.0, 1.0, 0.5 | `config.py:OptimConfig` |
+| learning rates (experiential, heads, adapters), clips | 3e-4, 3e-4, 5e-5; 1.0, 1.0, 0.5 (**stale at 5b91847**: `configs/cam_live.yaml` `optim.lr_experiential` 1e-4, §15.12) | `config.py:OptimConfig` |
 | frequent trigger, max share, warm-up | 4 independent matured units, 0.9, 8 steps | `credit/learner.py:LearnerSettings` |
 | slow step: every, batch, graph items | 8 frequent updates, 4 records, newest 8 context items | `credit/learner.py:LearnerSettings` |
 | slow guard: absolute cap, relative cap, z, chunks, floor, drift | 0.01, 0.05, 2, 8, 1e-4 \|L\|, max(0.02, 0.02 \|L\|) | `credit/learner.py:LearnerSettings` |
 | slow trust region: back-off, minimum, recovery | x0.5, 1/16, x1.5 | `credit/learner.py:LearnerSettings` |
-| held-out split in the agent: kind, fraction | stratified by record, 0.15; experiment lifetimes not held out | `agent.py:CamLiveAgent.__init__`, `credit/learner.py:ContinualLearner._record_held_out` |
+| held-out split in the agent: kind, fraction | stratified by record, 0.15; experiment lifetimes not held out (**stale at 5b91847**: by segment, §15.10) | `agent.py:CamLiveAgent.__init__`, `credit/learner.py:ContinualLearner._record_held_out` |
 | checkpoint gates (validation drop, retention drop) | 0.5, 0.1 | `agent.py:AgentSettings.promotion_max_validation_drop / AgentSettings.promotion_max_retention_drop` |
 | promotion cadence | every 24 frequent updates and at each objective end | `agent.py:AgentSettings.promote_every` |
 
@@ -399,6 +407,8 @@ The default selection rule does not use it.
 
 ## 6. Selection rule `thompson_policy`
 
+(At 5b91847 this rule is CAM's score inside rule `backbone_prior` (§15.1) and gains an imagination term (§15.6).)
+
 ### 6.1 Probabilities
 
 For one decision with feasible set `A`, the numbers recorded per candidate (`predict/policy.py:DecisionMaker.scores`)
@@ -602,7 +612,9 @@ objective metric across the decision.
   above). It is returned only in objectives whose environment attributes outcomes to decisions
   (`CamLiveAgent.attributing`); elsewhere a linked answer is a reading of the objective level, not a contribution;
 * estimator `rudder` / `cocoa` → a *return-like* value `C_i` (RUDDER's redistributed return-to-go, COCOA's credit of
-  the action for its own and later outcomes). It replaces the row's discounted goal return:
+  the action for its own and later outcomes). (**Stale at 5b91847** for RUDDER: its learning key is the per-decision
+  contribution, not return-like, and rows without the default's credit fall back to simple credit, §15.11.) It
+  replaces the row's discounted goal return:
 
       Gg   = discounted_returns(g)                                                       PolicyImprovementLoss._goal_return
       Gc_i = c_g C_i / rms(C over credited rows)        at a credited row               PolicyImprovementLoss.credited_goal_return
@@ -750,6 +762,8 @@ me):
 ## 10. Promotion
 
 ### 10.1 Bootstrap mix: a non-inferiority test
+
+(**Stale at 5b91847** as the default: this is `promotion_rule = "value"`; the default is "validity", §15.5.)
 
 For each held-out group g (`reward/metalearner.py:MetaLearner._promotion`, `reward/bootstrap.py:paired_policy_value_diffs`):
 from the same snapshot and support, `theta_l` = the inner update with the learned reward (mix 0) and `theta_b` = with
@@ -1014,7 +1028,8 @@ at this commit.
 
 ## 14. Not implemented, or different from the design / documentation
 
-* **Credit reaches training only as `simple` credit.** The policy update uses the stored credit of the evidence-selected
+* **Credit reaches training only as `simple` credit.** (Still true in practice at 5b91847; the units, selection rule
+  and learning-credit fallback changed, §15.10-§15.11.) The policy update uses the stored credit of the evidence-selected
   estimator (§8.2; spec 9.2 "use redistributed credit during eligible training updates", KF-E01). The default can move
   to RUDDER or COCOA only through estimator selection on held-out randomised experiments (§11.3). That selection is
   wired (DX-1), but in the agent as configured it can never compare: each experiment is one randomised decision, and
@@ -1028,7 +1043,7 @@ at this commit.
 * **VOI costs**: `cost_weight = time_weight = 0`, so VOI is gross of cost, time and opportunity cost at default
   settings. `VOICosts` is used only by the reference estimators.
 * **Selection uses neither VOI nor imagination**: `thompson_policy` explores through the posterior samples. Imagined
-  values (planner) are recorded only.
+  values (planner) are recorded only. (**Stale at 5b91847**: imagination enters `thompson_policy`, §15.6.)
 * **Docstring difference**: `predict/policy.py:selection_probs` describes `thompson_policy` as "weighted by
   beta_q[s], plus beta_pi[s] x the centred log-probability". The code (and `DecisionMaker.thompson_policy`) uses
   `z + lambda c` with `lambda = beta_pi^+ / max(beta_q, 0.05)` and the projected, RMS-bounded preference `c` of §6.1.
@@ -1047,3 +1062,420 @@ at this commit.
   gradients. Held-out safety comes from the per-provider guard (§12).
 * `docs/CAM_LIVE_ARCHITECTURE.md` §3 asks for the world-model uncertainty as a "small bootstrapped ensemble or
   last-layer posterior — state which". Both are used, and they are added as variances of independent factors (§3.2).
+
+---
+
+## 15. Mechanisms added after `fdab7d3` (code at `5b91847`)
+
+Read in the code on 2026-11-29. Paths as above. "Config" means `configs/cam_live.yaml`; everything not named there is
+the dataclass default. Results quoted are the cited documents' numbers, not measurements of this note.
+
+### 15.0 Parameters that set the numbers below
+
+| quantity | default at 5b91847 | location |
+|---|---|---|
+| selection rule | `backbone_prior` (config); code default `thompson_policy` | `configs/cam_live.yaml` `agent.selection_rule`; `agent.py:AgentSettings.selection_rule` |
+| prior temperature `T`, LCB width `kappa`, argument tokens scored | 1.0, 1.0, 768 | `agent.py:AgentSettings.prior_temperature / prior_kappa / prior_max_tokens` |
+| residual-calibration prior sd (intercept, `beta_bb`, `beta_cam`); weight floor, cap | 1, 0.5, 0.25; 0.05, 10 | `predict/policy.py:PriorResidualCalibration.__init__`, `BETA_BB_FLOOR`, `LAMBDA_MAX` |
+| outcome novelty on, pooled-prior strength `k` | True, 2.0 | `agent.py:AgentSettings.novelty / novelty_strength` |
+| CB2 execution residual; outcome-evidence characters | off; 0 (off) | `agent.py:AgentSettings.prior_exec_residual / proposer_evidence_chars` |
+| bootstrap-mix rule, grid step, `alpha`, placebos | `validity`, 0.25, 0.05, 20 | `reward/metalearner.py:MetaConfig.promotion_rule / mixer_step / validity_alpha / validity_placebos` |
+| bet cap (betting test), CS bet cap | 0.75, 0.5 | `reward/validity.py:BettingTest.__init__`, `ConfidenceSequence.__init__` |
+| outer estimator, utility, pool size | `auto`, `direct`, 64 | `reward/metalearner.py:MetaConfig.estimator / utility / pool_size` |
+| imagination: particles, max horizon, threshold, criterion, continuation, row budget | 8, 4, 0.5, `value`, `search`, 32768 (GPU) / 8192 (CPU) | `predict/heads.py:PredictConfig` |
+| imagination-calibration prior sd (`beta_q`, `beta_im`), forgetting | 0.5, 0.5, 0.99 | `predict/policy.py:ImaginationCalibration.__init__` |
+| randomised prior scale: world ensemble, transition, content | 1.0, 1.0, 1.0 | `PredictConfig.prior_scale / transition_prior_scale`; `predict/content.py:ContentHead.__init__` |
+| content head: on, dimensions, members, loss weight | True, 16, 5, 0.25 | `PredictConfig.content`; `predict/content.py:CONTENT_DIM`, `ContentHead`, `ContentLoss.weight` |
+| history-CPC: on, weight, `dup_cos`, recall lag, anchors, `tau` init, twin probability | False, 0.25, 0.95, 4, 4, 0.1, 1.0 | `predict/cpc.py:HistoryCPCConfig` |
+| persistent chain: on, `K` | False, 2 | `nn/persist.py:PersistSettings.enabled / unroll` |
+| semantic projection trained | False (projection fixed) | `nn/model.py:CamLiveModel.__init__` (section `representation`) |
+| experiential learning rate | 1e-4 (config); code default 3e-4 | `configs/cam_live.yaml` `optim.lr_experiential`; `config.py:OptimConfig` |
+| credit segment length `K`, held-out fraction | 16, 0.15 | `agent.py:CamLiveAgent.__init__` (`credit.segment_decisions`), `credit/learner.py:LearnerSettings.val_fraction` |
+| pooled selection: minimum units, margin, `alpha`; calibration units per arm, level | 8, 0.5 sd(y), 0.05; 5, 0.01 | `credit/select.py:EstimatorSelector.__init__` |
+| realised information value: on, later decisions, content part, bootstrap weight | True, 2, True, 1.0 | `agent.py:AgentSettings.information_value*`; `reward/bootstrap.py:BootstrapWeights.information_value` |
+| transfer estimator: prior, strength, `tau`, gain scale | 0.5, 2.0, 0.1, 0.25 | `reward/selfgoals.py:TransferEstimator.__init__` |
+
+### 15.1 Rule `backbone_prior` (CB-1)
+
+**Backbone prior of a candidate.** `predict/candidates.py:prior_pieces` renders an action in the proposer's output
+format and splits it into `prefix` (`{"operation": "` for one action, `{"steps": [{"operation": "` for a sequence),
+`head` (the operation name up to `"arguments":`, a sequence's first step) and `tail` (the rest without the closing
+brace). Under the prompt `x` the backbone proposed from, with the belief `b` through the bridge
+(`predict/candidates.py:action_prior_scores`):
+
+    head_lp = sum_{t in head} log p(t | x, prefix, earlier tokens)
+    tail_lp = sum_{t in tail} log p(t | x, prefix, head, earlier tokens)     (tail cut at 768 tokens, counted)
+    prior   = head_lp + tail_lp / max(1, n_tail)
+
+`prefix_lp` is computed and recorded, never used (c9129d5: a sequence's `{"steps"` opening cost ~17 nats on the real
+model). The splits are the common token prefixes of the jointly encoded `prefix`, `prefix + head`,
+`prefix + head + tail`. On the pretrained backbone: one forward over `x` with the key / value cache kept and one per
+candidate continuation, the cache cropped back after each (`predict/candidates.py:_crop_cache`); otherwise
+`generation_logprob` differences.
+
+**Probabilities** (`predict/policy.py:DecisionMaker.backbone_prior`, `predict/policy.py:prior_residual_probs`). For
+the feasible set `A`:
+
+    l_i     = prior_i + nu_i                       nu_i = novelty log-factor (§15.3) when agent.novelty, else 0;
+                                                   a feasible candidate without a finite prior gets min_A of the known ones
+    s_{s,i} = thompson_policy score of sample s    = z_{s,i} + lambda_s c_i (+ lambda_im,s m_{s mod P, i}, §15.6)
+    zc_{s,i} = (s_{s,i} - mean_A s_s) / sd_A s_s   (population sd; 1 if <= 1e-9)                          _std_over
+    p_i     = (1/S) sum_s softmax_A( (l + w sd_A(l) zc_s) / T )_i                                         prior_residual_probs
+    p      <- (1 - eps) p + eps / |A|,  eps = 0.02                                                        apply_floor
+
+`w` is the residual weight of §15.2. With `w = 0`, `p` is exactly the floored `softmax_A(l / T)`: the backbone's own
+preference (plus novelty). `S` = the number of Thompson samples of `thompson_policy` (the `ts_*` posterior samples
+of the evaluation, 32 by default). Without any finite prior in `A` (no backbone, or the scorer raised:
+`decision.diagnostics["prior_error"]`) the rule returns `thompson_policy`'s probabilities and records
+`prior_residual.fallback`. Recorded per decision: `share_tv = 1/2 ||p - softmax_A(l/T)||_1` (before the floor), the
+prior-only and CAM-only distributions, and for the chosen candidate `z_bb_chosen` (= `(l_i - mean_A l)/sd_A l`),
+`z_cam_chosen` (= `mean_s zc_{s,i}`) and, when available, `z_exec_chosen` (§15.4) (`DecisionMaker.select`).
+
+### 15.2 The residual weight: verified progress regressed on both preferences
+
+`predict/policy.py:PriorResidualCalibration` reuses the Bayesian regression of §6.3 with other features and prior:
+
+    y / s = beta_0 + beta_bb z_bb + beta_cam z_cam + noise
+    prior beta ~ N((0, 1, 0), diag(1, 0.5^2, 0.25^2)),  forgetting 0.99,  noise iterated 3 times (nu = 2),
+    s = recency-weighted RMS of the observed y (None until 2 observations, one non-zero: then the posterior is the prior)
+    w = 0                                            if LCB <= 0,   LCB = mean(beta_cam) - kappa sd(beta_cam), kappa = 1
+      = min(10, LCB / max(mean(beta_bb), 0.05))     otherwise                                   residual_weight
+
+`z_bb`, `z_cam` are the chosen candidate's recorded values, winsorised at ±4 (`PriorResidualCalibration.features`).
+`y` is the decision's final verified progress (`reward/inner.py:verified_progress`: the agent's
+`verified_progress_delta` annotation from verifier-signed readings only). Every executed decision with
+`exploration == "backbone_prior"` is queued (`agent.py:CamLiveAgent.record_result`, at most 1024 waiting) and enters
+once, when its `y` becomes final (`agent.py:CamLiveAgent._refresh_prior_calibration`, called from `update_beliefs`).
+At the prior: mean(beta_cam) = 0, sd 0.25, LCB = -0.25, so **w = 0**; `w` stays 0 until the evidence shows CAM's score
+predicts verified progress beyond the backbone's preference by more than one posterior sd. Measured supply of that
+evidence: only the single solving decision of each SW objective had non-zero `y` in ~400 decisions
+(`docs/CB.md` §9.2, uncommitted at the time of reading).
+
+### 15.3 Outcome novelty (hierarchical Beta-Bernoulli)
+
+**Result identity** (`agent.py:CamLiveAgent.result_signature`): sha256 (first 20 hex) of the result status, failure
+class, failure detail, and for the first 3 observations their text (first 1500 characters) and up to 12
+`name=value` quantities, after `harness/operator_requests.py:_VOLATILE` replaced volatile parts (times, ids, long
+numbers, timing decimals) and whitespace was normalised. A queued result (awaiting approval) is a result too
+(22577a7).
+
+**Histories** (`agent.py:CamLiveAgent._note_novelty`, reset at every objective; the pool is kept): `H_a` the
+signatures of the executions of the identical action `a` (`predict/candidates.py:content_key`) in this objective,
+`H_op` those of every execution of its operation (any arguments). The pool counts, over the agent's whole life,
+`R` = executions of an action that already had a history (repeats) and `N` = those whose signature was not in it.
+
+**Factor** (`agent.py:CamLiveAgent._novelty_prior`, `agent.py:CamLiveAgent._novelty_logp`):
+
+    m    = (1 + N) / (2 + R)                       pooled prior mean;  (a, b) = (k m, k (1 - m)),  k = 2
+    m_op = (k m + |set(H_op)| - 1) / (k + |H_op| - 1)                  operation level
+    P_a  = (k m_op + |set(H_a)| - 1) / (k + |H_a| - 1)                 action level, prior = the operation's rate
+    nu(a) = 0                       if H_op is empty (operation not executed in this objective)
+          = log max(1e-6, m_op)     if H_a is empty  (a new argument setting of an executed operation)
+          = log max(1e-6, P_a)      otherwise
+
+`|set(H)| - 1` is the number of executions after the first that returned an unseen signature; `|H| - 1` the number of
+repeats. `nu(a)` is the log posterior-predictive probability that one more execution returns a result not seen
+before at that level. It is added to the prior (§15.1) only under `backbone_prior` with `agent.novelty`, and recorded
+for every candidate (`extras["novelty_logp"]`). The history map is capped at 4096 keys (oldest dropped).
+
+### 15.4 CB2: execution residual and outcome-evidence lines (both off)
+
+**Execution residual** (`agent.prior_exec_residual`, default False; `predict/policy.py:DecisionMaker.backbone_prior`,
+`predict/policy.py:predicted_exec_logit`, `predict/policy.py:exec_calibration`). When every feasible candidate has a
+registered `action.succeeded` prediction with mean `q_i`:
+
+    e_i      = logit(clip(q_i, 1e-4, 1 - 1e-4)),    z_exec = (e - mean_A e) / sd_A e
+    l'_i     = l_i + w_exec sd_A(l) z_exec,i         only when the flag is on and w_exec > 0
+    p        = prior_residual_probs(l', CAM scores, w, T)    (so sd_A(l') scales the CAM residual)
+
+`w_exec` is `residual_weight()` of a second `PriorResidualCalibration` (feature `z_exec_chosen`, same priors and
+`kappa`), fitted on `y = 1` if the chosen action's result status is OK, else 0 (results awaiting approval are
+skipped); it is fed for every `backbone_prior` decision while `agent.learning` is on, whether or not the flag is set
+(`agent.py:CamLiveAgent.record_result`). `z_bb` stays the standardised `l` (without the execution term).
+
+**Outcome evidence** (`agent.proposer_evidence_chars`, default 0; `agent.py:CamLiveAgent._evidence_digest`): per
+operation the "estimated P(new result)" printed is `m_op` of §15.3 (`agent.py:CamLiveAgent._novelty_p_op`), per
+argument setting executed at least twice `P_a`; counts are executions by status, repeats
+`sum_a (|H_a| - 1)` and new results `sum_a (|set(H_a)| - 1)`. Text only; no formula reaches the selection.
+
+### 15.5 Learned-reward promotion: prospective validity evidence (RW)
+
+`reward/validity.py:ProspectiveValidity`, fed by `reward/metalearner.py:MetaLearner.internal_rewards` and decided in
+`reward/metalearner.py:MetaLearner.refresh_validity` (applied by `reward/bootstrap.py:RewardMixer.apply` under
+`promotion_rule = "validity"`).
+
+**Units and pairs.** At reward time every decision not yet verified is noted with the raw bootstrap reward `r_b`,
+learned reward `r_l` and the 20 placebo rewards `r_p,j` (`reward/metalearner.py:PlaceboRewards.values`: index 0 is a
+frozen copy of R_psi's initialisation psi_0, 1..19 fresh seeded draws of the same initialisation; each sees R_psi's
+inputs and input statistics and its own lifetime context, never trained). A unit is one independent outcome group
+(`reward/windows.py:independence_key`) once all its noted decisions have final verified progress; its values are the
+members' mean `r_b`, mean `r_l`, mean `r_p,j` and summed `y` (`ProspectiveValidity.resolve`). Two consecutive units
+of the same meta-learner segment are paired if both were rewarded by the same psi version (`psi-step-<n>`; else the
+older is dropped, `validity_same_version`). Rewards are standardised by their running sd `s_b`, `s_l` (Welford over all
+noted decisions).
+
+    grid    m_k in {1, 0.75, 0.5, 0.25, 0}                                                        mix_grid
+    c_m     = sign(m Δr_b / s_b + (1 - m) Δr_l / s_l) · sign(Δy)  in {-1, 0, 1}                   pair_scores
+    x_k^+   = (c_0 - c_{m_k}) / 2        R_psi alone vs the mixture m_k
+    x_k^-   = (c_1 - c_{m_k}) / 2        bootstrap alone vs the mixture m_k
+    placebo j:  x_j = (c_0 - c_p,j) / 2  and  x'_j = (c_0 + c_p,j) / 2,   c_p,j = sign(Δr_p,j) sign(Δy)  ProspectiveValidity._score
+
+(sign tolerance 1e-12 relative.) **Betting test** (`reward/validity.py:BettingTest`, H0: E[x | past] <= 0):
+
+    lambda_t = clip( mu_t / (v_t + mu_t^2), 0, 0.75 ),  mu_t = S_{t-1} / t,  v_t = (1/4 + SS_{t-1}) / t     (aGRAPA)
+    log W_t  = sum_{i<=t} log(1 + lambda_i x_i),        rejected  iff  log W_t >= log(1 / alpha_test)
+
+Tests: `up[k]` on `x_k^+` at `alpha/2`; `down[k]` on `x_k^-` at `alpha / (2 (G - 1))` (G = 5 grid points); each
+placebo test at `alpha/2`. With `alpha = 0.05`: lowering needs `W >= 40` on `up[k]` and on all 40 placebo tests,
+raising needs `W >= 160` on `down[k]`. **Decision** at the current mix `m_k` (`ProspectiveValidity.decide`):
+
+    raise  to m_{k-1}   if k > 0 and down[k] rejected
+    lower  to m_{k+1}   if k < G-1 and up[k] rejected and every placebo test (both signs) rejected
+    hold                otherwise ("no_scored_pairs", "inconclusive_evidence",
+                        "R_psi_not_shown_to_agree_better_than_every_unlearned_reward", or
+                        "mixture_and_R_psi_rank_alike_at_reward_time" when no pair gave x_k^+ != 0, D-RW2)
+
+Error control as stated in the module: lowering is a fixed-sequence procedure, P(any wrongful lowering) <= alpha/2;
+raises are Bonferroni-corrected, P <= alpha/2. A frozen R_psi equals placebo 0, so `x_0` is identically 0 and can
+never be rejected; an R_psi that moved without learning passes w.p. <= 1/(2·20 + 1) (`MetaConfig.validity_placebos`
+comment). The reported intervals are predictable plug-in empirical-Bernstein confidence sequences
+(`reward/validity.py:ConfidenceSequence`, on y = (x + 1)/2):
+
+    lambda_t = min( sqrt(2 log(2/alpha) / (sigma^2_{t-1} t log(1 + t))), 0.5 ),   mu_hat_t = (1/2 + sum y)/(t + 1),
+    sigma^2_t = (1/4 + sum (y - mu_hat)^2)/(t + 1),   psi(l) = (-log(1 - l) - l)/4,  v_i = 4 (y_i - mu_hat_{i-1})^2
+    centre = sum lambda_i y_i / sum lambda_i,  half-width = (log(2/alpha) + sum v_i psi(lambda_i)) / sum lambda_i
+
+mapped back to [-1, 1]. No groups are held out under this rule (`MetaConfig.heldout_fraction` None → 0.0). Results:
+round 2 debug scale, learned R_psi promoted 0 of 12 within 600-1200 decisions, unlearned 0 of 36 (`docs/RW.md` §0);
+real configuration, one hold: 17 pairs, e-value 1.0 against 40, mix 1.0 (`docs/RW.md` §5).
+
+### 15.6 Imagination in selection (IMP)
+
+**Continuation value** (`predict/planner.py:LatentPlanner.plan`, inner `search`). Particle `p = 0..P-1` (P = 8) uses
+transition member `p mod 3`, world member `p mod 5` and the p-th draw of the fast posterior's weights
+(`Predictor.fast_draws`). With `T_p(b, a)` the member-mean next belief (aleatoric noise only with
+`imagination_aleatoric`) and `v_p(b, a)` the world model's net goal-relevant value of candidate `a` read at belief `b`
+(`Predictor.goal_values`):
+
+    b_1^{i,p} = T_p(b_0, a_i)
+    C_i^p     = max over (a_1..a_H) of  sum_{k=1..H} g_p(b_k, a_k),   b_{k+1} = T_p(b_k, a_k)
+    g_p(b, a) = v_p(b, a)  if the imagined elapsed time + dt_a <= time to the deadline,  else 0
+    (no goal-relevant question: C_i^p = max_j [ p_success(b_H, a_j) - cost_j ], the evaluator's terminal value)
+
+H = `HorizonController.allowed()`. The max is exact while rows × N children fit the row budget (32768 rows per
+level on a GPU, 8192 on the CPU); otherwise each row expands `w = max(1, min(n_feas, floor(budget / (rows N))))`
+children: its greedy best plus a random subset (`imagination_continuation = "search"`). Also per candidate: the
+knowledge gradient `kg_i = mean_p (L_i^p - L_inc^p)^+` (for the incumbent `mean_p (max_{j != inc} L_j^p - L_inc^p)^+`),
+`L_i^p = q1_i + C_i^p`, `inc = argmax_i mean_p L_i^p`.
+
+**Horizon** (`predict/imagination.py:HorizonController`, criterion `value`): `allowed = max(1, k*)`, `k*` the
+largest k <= 4 such that every j <= k has >= 3 measurements and an EMA (momentum 0.8) of the error at or below
+0.5, where the value error at k is `sum (v at the k-step imagined belief - v at the real belief)^2 / sum (v_real -
+mean v_real)^2` over held-out real sequences (`predict/imagination.py:value_consistency_error`). Since the minimum
+is 1, the planner runs in every decision (`agent.py:CamLiveAgent.evaluate`).
+
+**Imagined preference and weight** (`predict/policy.py:imagined_preference`, `imagination_weight`,
+`DecisionMaker.thompson_policy`):
+
+    m_{p,i}   = clip( (C_i^p - mean_A C^p) / sd_A(q),  -4, 4 )     sd over the one-step means q (1 if <= 1e-12)
+    (beta_q, beta_im)_s ~ ImaginationCalibration[H]
+    lambda_im,s = clip( max(beta_im,s, 0) / max(beta_q,s, 1), 0, 10 )
+    score_{s,i} = z_{s,i} + lambda_s c_i + lambda_im,s m_{s mod P, i}                (§6.1 plus the last term)
+
+`PredictConfig.imagination_select = False` draws the same numbers and uses the distribution without the last term
+(ablation "weight 0"); both are recorded (`imagination.share_tv`). Under `backbone_prior` this score is CAM's score
+`s` of §15.1 and acts only through `w`.
+
+**Calibration** (`predict/policy.py:ImaginationCalibration`, fed by `predict/planner.py:LatentPlanner.measure` /
+`refresh_calibration`). Per horizon h, the regression of §6.3 with
+
+    y_h / s = beta_0 + beta_q z + beta_im m + noise,    y_h = sum_{j=0..h} verified_progress(t + j)   (same objective)
+    prior N((0, 1, 0), diag(1, 0.5^2, 0.5^2)),  forgetting 0.99,  each observation weighted 1/(h + 1)
+
+`z` the chosen candidate's standardised one-step value, `m` its mean (over particles) imagined preference, both
+recomputed from what the decision recorded; a window enters once every decision in it has final verified progress.
+The 1/(h+1) weight is the overlap correction for consecutive windows (G3-core D-IMP3, fixed in 19579a4, not
+re-verified).
+
+### 15.7 Randomised prior functions (transition and content ensembles)
+
+`predict/world.py:LatentTransition.prior_offsets` (88a9f68) and the same construction in
+`predict/content.py:ContentHead.forward`. For member k of M, with frozen seeded matrices (non-persistent buffers):
+
+    p_k(x)  = tanh(x W1_k) W2_k,         x = [z, b] detached (transition) or z detached (content)
+    mean_k <- mean_k + rho (p_k(x) - (1/M) sum_j p_j(x)),      rho = 1.0
+    transition: W1 ~ N(0, 1/(2d)), W2 ~ N(0, 1/64);  content: W1 ~ N(0, 1/d), W2 ~ N(0, 1/64)   (hidden width 64)
+
+The offsets sum to 0 over members, so the ensemble mean equals the trainable members' mean; they only create
+disagreement (epistemic variance) where training has not cancelled them.
+
+### 15.8 Content target and head (IMP)
+
+`predict/content.py:ContentTarget.__call__`. For the items `R` a decision's result added to the context (post refs not
+in the context refs, outcome items excluded; `predict/content.py:returned_items`):
+
+    y = P^T mean_{r in R} e(text_r)  +  (1/|R|) sum_{r in R} sum_{q in Q_r} symlog(value_q) h(name_q) / sqrt(|Q_r|)
+    P in R^{d_sem x 16} ~ N(0, 1/d_sem) (seed 1,000,003 + seed),  h(name) = unit Gaussian vector seeded by sha256(name),
+    symlog(x) = sign(x) log(1 + |x|),  e = the frozen base backbone's standardised embedding with LoRA off
+
+(`ContentTarget.base_embeddings`, D-IMP2). The head (`predict/content.py:ContentHead`) gives per member a Gaussian
+(log variance clamped to [-8, 4]); the loss is the members' NLL per dimension with bootstrap weights
+(`predict/content.py:ContentLoss.loss`), returned as `L / max(1, |L|)` with `|L|` detached (a step size bounded by the
+loss's own magnitude). Information gain recorded per candidate: `IG = 1/2 sum_d log(1 + var_m(mu_d) / mean_m
+sigma^2_d)` (`ContentOutput.information_gain`, unbiased member variance).
+
+### 15.9 History-contrastive predictive coding (CT, off by default)
+
+`predict/cpc.py`. `u` = frozen base embeddings of the unique texts of a batch; `cos` their exact cosines
+(`predict/cpc.py:layout`). Keys `k(u) = normalize(W_key normalize(u P_fix))`, `P_fix in R^{d_sem x 256}` ~ N(0, 1/256)
+fixed (seed 4,000,037 + seed); temperature `tau = clamp(exp(log_tau), 0.01, 1)`, initial 0.1.
+
+    novelty target   nu = mean_{r in R} clamp(1 - max_{c in C} cos(u_r, u_c), 0, 2)     (C = context items with text)
+    novelty NLL      1/2 ((nu - mu)^2 e^{-lv} + lv + log 2 pi),   (mu, lv) = MLP_nov(z),  lv clamped [-9, 3]
+    result InfoNCE   per returned item r:  -log sum_{j in Pos} softmax_{j in V}(<q(z), k_j> / tau)
+                     q(z) = normalize(MLP_res(z)); V = all returned items of the batch, R and C, minus the other
+                     returned items of the same record that are not positives; Pos = {r} ∪ {j in V: cos(u_r, u_j) >= 0.95}
+    recall InfoNCE   per anchor a (up to 4 context items older than the newest 3, never the first):
+                     q(b) = normalize(MLP_rec(b)); V = context items of every record ∪ own C, minus items of (or equal
+                     to) the own window that are not positives; Pos = {a} ∪ {j: cos(u_a, u_j) >= 0.95}
+    L = 1.0 mean(result) + 1.0 mean(novelty) + 1.0 mean(recall),   returned as L / max(1, |L|)    HistoryCPCLoss.loss
+
+(`predict/cpc.py:novelty_targets`, `result_terms`, `recall_terms`, `_info_nce`, `novelty_nll`.) **Counterfactual
+twins** (`predict/cpc.py:counterfactual_twins`): a record whose returned content duplicates a context item other than
+the first (cos >= 0.95) gets, with probability 1.0, a twin whose context lacks those items; the twin's novelty and
+result targets are recomputed and enter the same means. Provider weight 0.25 in the learner. Decision-time read
+(only when on): `(mu, exp(lv/2))` of every candidate (`predict/cpc.py:candidate_novelty_for`), recorded as
+`hcpc_novelty`, `hcpc_novelty_sd`. Result: held-out novelty NLL with history −1.476 vs −1.353 without, 0.12 nats,
+CI [−0.03, 0.27] (`docs/CT.md` §4.3 h3).
+
+### 15.10 Credit units inside an open objective and estimand-matched selection (CR)
+
+**Units** (`credit/segments.py:CreditUnits`): segment k of objective o = its records whose top-level decision index is
+in [kK, (k+1)K), K = 16; `unit_of(rec)` = o if the objective is closed (an objective outcome is stored) or segments
+are off, else `o#seg<k>`. A segment is complete when the objective has >= (k+1)K top-level decisions; its return is
+the observed answers to the goal-relevant queries its own decisions declared (truncation stated in the module).
+**Held-out split** (`credit/segments.py:CreditUnits.held_out_segment`, `credit/learner.py:ContinualLearner.is_validation`):
+segment k is held out iff `floor(u + (k+1) f) > floor(u + k f)`, `u = sha1(seed|segment-split|o) / 2^32`, f = 0.15;
+segment 0 and records stored before the split was first used keep the record split of §1.
+
+**Pooled score** (`credit/select.py:pooled_unit_score`). Each held-out randomised unit i has arm `A_i`, logged
+`p_i = P(treatment | treatment or control)`, measured return-to-go `y_i` and estimator value `e_i`:
+
+    w_i = 1/p_i (treatment),  -1/(1 - p_i) (control)
+    per-decision credit:   r_i = e_i - y_i,   d_i = (r_i - c_i) w_i
+    per-unit contrast x_i: r_i = y_i,         d_i = x_i - (r_i - c_i) w_i,        c_i = leave-one-out mean of r
+    bias = mean d,  se = sd(d)/sqrt(n),  CI = bias ± t_{0.95, n-1} se,  delta = 0.5 sd(y)
+    passes iff n >= 8, se > 0, delta > 0 and -delta < CI_low, CI_high < delta          (two one-sided tests, alpha 0.05)
+
+plus, for experiments with >= 5 held-out units per arm, `sum z^2 <= chi^2_K(0.99)` (`credit/select.py:EstimatorSelector`).
+The validated estimator with the tightest bias bound becomes the default, else `simple`. Measured: 0-2 held-out units
+per 64-decision run; units accrue at about experiment_rate × val_fraction = 1.5 per 100 decisions (`docs/CR.md`
+§4.2): the selection never acted.
+
+### 15.11 Learning credit with fallback (CR-4) and revised-credit replay (CR-3)
+
+`credit/providers.py:learning_credit` (called via `CreditAssigner.learning_credit` from
+`agent.py:CamLiveAgent._credit_for`):
+
+    est != simple and rec.credit[LEARNING_KEY[est]] finite  ->  (value, est, RETURN_LIKE[est])
+    else rec.credit["simple"] finite and the objective attributes outcomes  ->  (value, simple, False)
+    else None
+    LEARNING_KEY = {simple: simple, rudder: rudder_contribution, cocoa: cocoa},
+    RETURN_LIKE  = {simple: False, rudder: False, cocoa: True}
+
+In the goal term (`reward/inner.py:PolicyImprovementLoss._goal_term`) a row's `u_i` is its final verified progress,
+else a non-return-like credit value, else the calibrated prediction; a return-like value (COCOA) replaces the row's
+discounted goal return as in §8.2 (`PolicyImprovementLoss._credit_returns`). Each policy update's batch is the newest
+16 rewarded decisions plus up to `16 // 2 = 8` earlier rewarded decisions whose training-default credit was revised
+(`credit/providers.py:CreditAssigner.pop_revised`, `agent.py:CamLiveAgent.learn`), sorted by sequence number.
+Round-2 result: rudder − simple +3.4 ± 2.4 adopters (n = 5), "no detectable effect in either direction"
+(`docs/CR.md` §3.3).
+
+### 15.12 Representation: persistent state chain, fixed projection, learning rate (PS)
+
+**Chain** (`nn/persist.py:PersistentStateChain`, off by default). Positions p = 0, 1, ... are committed decisions over
+the agent's lifetime; each stores its context window `W_p` and an anchor `Sbar_p` (slots in float16, newest-event
+time). With `Phi(W, S) = ExperientialCore(tok(W), S).state` and K = 2:
+
+    S_q = Phi(W_{q-1}, Phi(W_{q-2}, ... Phi(W_{q-K}, Sbar_{q-K}) ...))        (positions < K start from the fresh state)
+    b   = F(W, S_q)    for the record's own window (context window: q; post window: q + 1)
+
+recomputed with the current weights at decision time and whenever a stored record is re-encoded, so gradients flow
+through the K transitions (`PersistentStateChain.resolve`, `state_for`). **Retention** (`nn/core.py:ExperientialCore.forward`,
+`retention`): `rho = clamp(persist_rho, 0, 1)` (straight-through), slots read as `init + rho (S - init)` and the
+elapsed-time conditioning as `cond_fresh + rho (cond_row - cond_fresh)`; a fresh state (last time NaN) is unaffected.
+`persist_rho` (8 numbers, initialised to 1) is part of the experiential group whether the chain is on or not.
+
+**Fixed semantic projection (F1)** (`nn/tokens.py:ExperienceTokenizer`, content channel). With
+`freeze_semantic_projection` (default, `representation.train_semantic_projection` false):
+
+    c = RMSNorm( linear(... linear(flat, W_1.detach()) ..., W_L.detach()) )       instead of  RMSNorm(sem_proj(flat))
+
+`flat` = the per-tap RMS-normalised semantic embedding; no bias. So `dL/dW = 0` for the projection while `dL/dflat`
+(and through it the LoRA adapters) is unchanged.
+
+**Learning rate (PS-2).** `optim.lr_experiential` = 1e-4 in the configuration (code default 3e-4); heads stay 3e-4.
+Basis (PS's separating test at full size, `docs/PS.md` §7.1): a value cue 8 / 96 items back was suppressed with
+core and heads at 3e-4 (NLL 2.14 / 2.14, floor 2.11) and learned at 1e-4 / 1e-4 (1.57 / 1.51); in the configured
+setting (experiential 1e-4, heads 3e-4, F1) it was learned in 3 of 3 runs (1.08, 0.16 at seed 1, 1.58 at lag 96),
+a text cue only slowly (1.65 against a floor of 1.83 at 600 steps). On real experience "Not
+established" (`docs/PS.md` §7.5).
+
+### 15.13 Pooled first-order outer estimator (RW)
+
+`reward/metalearner.py:MetaLearner._pooled_meta_update` (`estimator = "auto"`: used for the newest live update event;
+if it does not apply, the query-window estimator of §9 answers instead, one record). For event e with snapshot
+`theta_0`, support batch and step:
+
+    J(psi) ≈ J(theta_0) + < g, theta_K(psi) - theta_0 >,      grad_psi J ≈ (d theta_K / d psi)^T g
+    g = grad_theta sum_j w_j log pi_theta(a_j) (U_j - base_j)  at theta_0
+    rho_j = pi_theta0(a_j) / mu(a_j),  w = min(rho, 10) / sum min(rho, 10),  base_j = leave-group-out mean of U
+
+over the matured decisions of the event's objective segment with signed utility, outside its support batch and
+outside every independent-outcome group of the support (`MetaLearner._pool`, the 64 most recent), with
+`theta_K(psi)` the exact differentiable inner update at `meta_mix` 0. Skips: fewer than 8 independent groups, ESS
+`(sum rho)^2 / sum rho^2 < max(2, 0.05 n)`, a propensity below 1e-6, all advantages ~0, a zero or non-finite
+meta-gradient. Each event is stepped once. One real hold: the pooled estimator "never had a pool"; 4 of 36 calls
+applied, all by the query-window fallback (`docs/RW.md` §5).
+
+### 15.14 Realised information value (ST-3)
+
+`agent.py:CamLiveAgent._information_value`. For an executed decision t with new items `N_t` (post refs not in its
+context refs), once 2 later decisions j of the same objective whose context contains an item of `N_t` have matured
+world-model rows:
+
+    IV_world   = mean_j [ NLL_world(j | context_j minus N_t) - NLL_world(j | context_j) ]          record_world_nll
+    IV_content = mean_j [ NLL_content(j | minus N_t) - NLL_content(j | with) ] / 16                 record_content_nll
+    IV_t       = IV_world + IV_content      (nats; same weights, same targets, model in eval mode)
+
+written once as `reward_signals.information_value` (and its two parts); at most 4 decisions per learning call. In the
+bootstrap reward (`reward/bootstrap.py:BootstrapReward.__call__`) it adds `1.0 · tanh(IV_t)`; it is a bootstrap-only
+input (`reward/assemble.py`). Only the context pathway is measured. Measured: |IV| <= 5.79e-4 nats over 33 real-model
+values (`docs/verification/G3_act.md` §1.5).
+
+### 15.15 Transferable competence of a learning goal (SG)
+
+`reward/selfgoals.py:TransferEstimator`. An outcome observed under a later independently assigned objective gives
+`gain = NLL_reference(y) - NLL_goal-free(y)` (nats; the fast posterior that absorbed the goal-free observations against
+the prior it started from; `reward/selfgoals.py:GoalFreeMode.observe_assigned`); |gain| < 1e-4 is dropped. For a candidate with key
+`operation|metric` and unit features `phi`:
+
+    s_i = (1 + clip(gain_i / 0.25, -1, 1)) / 2
+    w_i = max( exp((cos(phi, phi_i) - 1) / 0.1),  1 if same key,  1/2 if same operation )
+    T   = (2 · 0.5 + sum w_i s_i) / (2 + sum w_i)                 (Beta posterior mean; prior 1/2, strength 2)
+
+and the goal's selection score is `epistemic · achievable progress · clip(T, 0, 1) · discount · gate / (1 + est.
+seconds)` (`reward/selfgoals.py:SelfGoalSelector.score`). Paired LabWorld result −5.3 adopters [−14.7, +5.0]
+(`docs/SG.md` §11).
+
+### 15.16 Differences between the code at 5b91847 and documents or docstrings
+
+* `docs/CB.md` §2: the novelty factor is "0 for an action never executed". The code (bd26a0e) gives 0 only for an
+  operation not executed in the objective; a new argument setting of an executed operation gets `log m_op` (§15.3).
+* `reward/inner.py:PolicyImprovementLoss._credit_returns` docstring names RUDDER's redistributed return-to-go as
+  return-like; `credit/providers.py:RETURN_LIKE` makes only COCOA return-like, so RUDDER's contribution is a
+  per-decision `u_i` (§15.11). The `fdab7d3` text of §8.2 above says the same as that docstring.
+* `predict/planner.py` module docstring describes the greedy continuation as the default; the default is `search`
+  (`PredictConfig.imagination_continuation`), as `docs/IMP.md` §2 says.
+* `docs/CB.md` §9.2 says the execution residual is weighted "by the **same** LCB gate": it is the same formula and
+  `kappa` in a separate calibration object fitted on execution outcomes (§15.4), not the verified-progress gate.
