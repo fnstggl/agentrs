@@ -405,3 +405,27 @@ Matched budgets in controlled comparisons are unchanged. XA, LC and BK were told
 jobs.
 
 Attempt 7 will be stopped at a checkpoint and CAM's lifetime relaunched on the adaptive task once AR lands.
+
+### 2026-11-29 ~21:25 UTC — AR: adaptive, progress-aware resource management (directive 2026-11-29e)
+
+Commit `883741b1`; design and thresholds in `docs/AR.md`.
+- A task's `limits.adaptive` block makes `duration_s`, `compute_s`, `max_decisions` and `max_external_actions`
+  initial budgets. The runtime reviews them when one is reached and every 12 decisions, from its own records: new
+  result fingerprints, exact repeats (same operation, arguments and result), environment-confirmed writes, verifier
+  gain. Raw activity never counts.
+- Progress extends the reached budget by half its initial value (`budget_extended`). A stall gives CAM a factual
+  observation and one probation (`budget_review_stalled`); a second stalled review in a row stops the objective at a
+  checkpoint (`exhausted`, `stalled: ...`). The run also stops at a checkpoint 15 min before the signed window ends.
+- The authorization service no longer enforces the soft totals of an adaptive task. It keeps money, the signed
+  window, the existing rate limits and a new hourly external-action rate (`L-RATE-EXTERNAL`, 20/h for the planning
+  task), and refuses an adaptive task without the rate or (live) the window (`L-ADAPTIVE`). The block is covered by
+  the signed task hash.
+- `tasks/discord_100_planning.yaml` is in the adaptive form with the same initial budgets. Tasks without the block,
+  including every matched-budget comparison, behave as before.
+- Tests: 17 new unit tests. From a `git archive` copy of `883741b1`, `CUDA_VISIBLE_DEVICES=`:
+  - loop / tasks / crash / settle / int3b and `test_ea_limits` / `test_ea_fix_limits`: 295 passed;
+  - `tests/harness/auth` (whole directory, privileged skipped) and the planning-task consumers
+    `test_au_zero_intervention`, `test_au_operator_tools`, `test_int2_planning`: 352 passed, 10 skipped;
+  - one failure, `test_int3b_round2.py::test_a_hold_is_bounded_between_learner_calls_not_only_between_cycles`: a
+    wall-clock GPU-lease timing test that fails the same way on the parent commit `4d9628be` (machine load ~25).
+- Relaunch: the signed record needs nothing new. Choose the window so that it ends before the rental deadline.
