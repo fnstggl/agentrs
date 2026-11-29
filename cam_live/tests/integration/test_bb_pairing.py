@@ -566,3 +566,29 @@ def test_final_checkpoint_layout_lets_a_lifetime_warm_start_find_the_store(tmp_p
     src = resolve_warm_source(dst)
     assert src.source_run == str(run / "agent") and src.store_path().endswith("agent/learner/experience.sqlite")
     assert os.stat(os.path.join(dst, "MANIFEST.json")).st_ino == os.stat(os.path.join(ck, "MANIFEST.json")).st_ino
+
+
+def test_each_open_ended_objective_starts_with_fresh_environment_bookkeeping(tmp_path):
+    """BB0 vs BBN: SW's decision 0 (after MECH on the same computer) carried that computer's bookkeeping
+    (env.actions 6 vs 8, exec.modality.* estimates), which depends on the earlier trajectory. With fresh_env (as
+    eval.competence uses it) every objective gets its own environment; the default keeps one persistent computer."""
+    from cam_live.contracts import ActionSpec
+    from cam_live.eval.openended import OpenEndedComputer
+
+    def actions_after_open(comp, oid):
+        env, policy, verifier, task = comp.open("SW", "rle", 0, oid, max_decisions=4)
+        return {q.name: q.value for q in env.get_observable_metrics()}["env.actions"], env, policy, task
+
+    for fresh, expect_second in ((True, 0.0), (False, 1.0)):
+        comp = OpenEndedComputer(str(tmp_path / f"c{int(fresh)}"), SimClock(), fresh_env=fresh)
+        try:
+            n0, env, policy, task = actions_after_open(comp, f"o1-{int(fresh)}")
+            assert n0 == 0.0
+            tool = next(t for t in env.discover_tools() if t.name == "internal.note")
+            a = ActionSpec(action_id="a1", operation=tool.name, arguments={"text": "a note"}, modality=tool.modality,
+                           auth_scope=tool.auth_scope)
+            env.execute(a, policy.authorize(a, task, {}))
+            n1, _, _, _ = actions_after_open(comp, f"o2-{int(fresh)}")
+            assert n1 == expect_second, (fresh, n1)
+        finally:
+            comp.close()

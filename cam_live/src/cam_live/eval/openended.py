@@ -486,8 +486,13 @@ class OpenEndedComputer:
     previous objective's files are not a cached solution for the next)."""
 
     def __init__(self, root: str, clock: Any, *, modalities: Sequence[str] = ("internal", "code", "api"),
-                 mech_port: int = 0):
+                 mech_port: int = 0, fresh_env: bool = False):
         self.root, self.clock = os.path.abspath(root), clock
+        # fresh_env (paired evaluations, eval.competence): every objective gets its own environment - the executors'
+        # bookkeeping (env.actions, exec.modality.* estimates) of one persistent environment depended on the earlier
+        # objectives' trajectories and made decision 0 of a later objective differ between paired arms (BB0 vs BBN,
+        # SW after MECH)
+        self.fresh_env = bool(fresh_env)
         self.mech_port = int(mech_port)                  # 0 = any free port (see MechanismService)
         self.modalities = tuple(modalities)
         os.makedirs(self.root, exist_ok=True)
@@ -526,8 +531,14 @@ class OpenEndedComputer:
         if self.policy is None:
             self.policy = PolicyService(os.path.join(self.root, "auth_state"), clock=self.clock)
         self.policy.register_task(task, "operator")
+        if self.fresh_env and self.env is not None:
+            try:
+                self.env.close()
+            except Exception:  # noqa: BLE001
+                pass
+            self.env = None
         if self.env is None:
-            exec_dir = os.path.join(self.root, "exec")
+            exec_dir = os.path.join(self.root, "exec_" + objective_id if self.fresh_env else "exec")
             self.env = ComputerEnvironment(exec_dir, self.policy, clock=self.clock,
                                            secrets=self.policy.secrets_handle(), provenance="staging")
             excl = tuple(m for m in ("internal", "structured_browser", "code", "visual", "api", "skill")

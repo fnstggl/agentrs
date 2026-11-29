@@ -790,7 +790,7 @@ class Computers:
         if self.oe is None:
             from .openended import OpenEndedComputer
             self.oe = OpenEndedComputer(os.path.join(self.root, "computer"), self.clock,
-                                        mech_port=self.ports.get("mech", 0))
+                                        mech_port=self.ports.get("mech", 0), fresh_env=True)
         return self.oe.open(family, problem, seed, objective_id, max_decisions=max_decisions)
 
     def close(self) -> None:
@@ -1082,6 +1082,8 @@ def run_one(agent: Any, comp: Computers, family: str, problem: str, wseed: int, 
     # previous objective's computer, and its element refs do not exist here (measured: a MECH prompt showed the
     # parts catalogue page of the WEBFACT computer). The agent keeps its surface across objectives of one computer.
     kind = {"PLAN": "plan", "PLANWEB": "plan", "PLANDOC": "plan", "CU": "cu", "WEBFACT": "fact"}.get(family, "oe")
+    if family in ("SW", "MECH", "GOALFREE"):
+        kind = "oe:" + objective_id                    # its own environment per objective (OpenEndedComputer.fresh_env)
     if family == "RESEARCH":
         # every research objective has its own environment (ResearchComputer.open): the page the agent last saw was
         # another browser's (measured: RORN / RORNT objectives 2-4 began on the previous objective's last page, a
