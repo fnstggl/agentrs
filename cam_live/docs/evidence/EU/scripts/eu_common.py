@@ -149,7 +149,9 @@ def boot_auc_diff(a: Sequence[float], b: Sequence[float], y: Sequence[int], n: i
         if aa is not None and bb is not None:
             ds.append(aa - bb)
     ds.sort()
-    lo, hi = ds[int(0.025 * len(ds))], ds[int(0.975 * len(ds)) - 1]
+    if not ds:                                   # one class only (small held-out units): no AUC, no interval
+        return {"diff": float("nan"), "ci95": [float("nan"), float("nan")], "n": len(y)}
+    lo, hi = ds[int(0.025 * len(ds))], ds[max(0, int(0.975 * len(ds)) - 1)]
     return {"diff": d0, "ci95": [lo, hi], "n": len(y)}
 
 

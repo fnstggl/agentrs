@@ -273,6 +273,25 @@ def main() -> int:
                                   "diff_op_last": [round(x, 3) for x in [res["ok_auc_diff_vs_op_last"]["diff"]]
                                                    + res["ok_auc_diff_vs_op_last"]["ci95"]]}), flush=True)
                 json.dump(results, open(a.out, "w"), indent=1, default=str)
+    if a.unit == "objective":            # per run: record-weighted mean of the per-objective held-out AUCs (pooling the
+        # predictions of different leave-one-out heads would add their base-rate offsets: anti-correlated by design)
+        for arm in a.arms.split(","):
+            for seed in [int(s) for s in a.seeds.split(",")]:
+                for n in stores:
+                    us = [r for r in results if r["arm"] == arm and r["seed"] == seed and r["test"].startswith(n + "#")
+                          and not r["test"].endswith("#mean")]
+                    if not us:
+                        continue
+                    res = {"units": len(us)}
+                    for k in sorted({k for r in us for k in r if k.startswith(("ok_auc:", "new_auc:", "refused_auc:"))}):
+                        v = [(r[k], r["n"]) for r in us if isinstance(r.get(k), (int, float)) and r[k] == r[k]]
+                        res[k] = sum(x * w for x, w in v) / sum(w for _, w in v) if v else None
+                        res[k + ":units"] = len(v)
+                    results.append({"arm": arm, "seed": seed, "test": f"{n}#mean", **res})
+                    print(json.dumps({"arm": arm, "seed": seed, "test": f"{n}#mean", **{
+                        k: (round(v, 3) if isinstance(v, float) else v) for k, v in res.items()
+                        if k.startswith(("ok_auc", "new_auc", "refused_auc")) and not k.endswith(":units")}}), flush=True)
+        json.dump(results, open(a.out, "w"), indent=1, default=str)
     return 0
 
 
