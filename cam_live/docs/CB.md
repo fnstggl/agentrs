@@ -795,7 +795,9 @@ right.
   full: research 2 in 7 decisions, research 4 answered in 13) - `agent.proposer_read_text_chars` (f5db96e8, off by
   default). What remains is a reasoning / verification gap: two grounded answers answer a nearby question
   (pre-release vs release; the river through the centre vs the longest river) - evidence for CAM's own answer
-  checking, not for a looser verifier.
+  checking, not for a looser verifier. Recorded as a capability gap (coordinator, 2026-11-29): CAM does not
+  check its own answers; no domain rule is added - it belongs to LA / EU's experiment and consequence machinery
+  (e.g. verifying a claim against a second source before writing it).
 * Pairing: research 1 identical at decision 0 once the flag's lines are left out (`pair-check --strip` on native
   prompts, c79a8835); research 2-4 not: each began on the previous objective's last page (another browser's,
   different per arm) - fixed in c79a8835 for later runs (every research objective starts without it); the arm-A

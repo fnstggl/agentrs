@@ -165,15 +165,20 @@
    "still_fails": "not yet measured live in the full CAM loop"
   },
   "WA-readonly-research-objectives": {
-   "state": "task file and evidence source written and validated (load_task for a run); not signed",
+   "state": "four read-only research tasks signed by the operator and run live on the public web (RESEARCH family in eval/competence, ResearchComputer); Ornith arm A: RORN (600-character digest) grounded 1/4, RORNT (page text + newest read in full + bookkeeping lines out) grounded 3/4, clearly correct 1/4 each (docs/CB.md 10.8); verifier as the signed definitions read (3003580b)",
    "files": [
     "tasks/research/research_readonly_1.yaml",
-    "src/cam_live/eval/research.py"
+    "tasks/research/research_readonly_2.yaml",
+    "tasks/research/research_readonly_3.yaml",
+    "tasks/research/research_readonly_4.yaml",
+    "src/cam_live/eval/research.py",
+    "src/cam_live/eval/competence.py",
+    "docs/evidence/CB/scripts/bb_research_score.py"
    ],
    "tests": [
     "tests/integration/test_bb_pairing.py"
    ],
-   "still_fails": "needs the operator's signed authorization record; the competence family that runs it is not written"
+   "still_fails": "capability gap (recorded, no domain rule added): two of RORNT's three grounded answers answer a nearby question (a dev pre-release for the latest release; the river through the centre for the longest river through the city) - CAM does not check its own answers; belongs to LA / EU's experiment and consequence machinery (e.g. verifying a claim against a second source before writing). Research 2-4 were not decision-0 paired in RORN / RORNT (previous objective's page carried over; fixed c79a8835 for later runs). RF4N / RF4C pending."
   },
   "WA-backbone-integration-plan": {
    "state": "planned with measured shapes and parameter / memory estimates",
@@ -538,5 +543,5 @@
    }
   }
  },
- "commit": "27ed1ff3"
+ "commit": "de68bb13"
 }
