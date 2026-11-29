@@ -533,19 +533,24 @@ class PriorResidualCalibration(SelectionCalibration):
     PRIOR_MEAN = (0.0, 1.0, 0.0)
 
     def __init__(self, *, prior_sd_q: float = 0.5, prior_sd_pi: float = 0.25, kappa: float = PRIOR_RESIDUAL_KAPPA,
-                 **kw: Any):
+                 feature: str = "z_cam_chosen", **kw: Any):
         super().__init__(prior_sd_q=prior_sd_q, prior_sd_pi=prior_sd_pi, **kw)
         self.kappa = float(kappa)
+        self.feature = str(feature)
+
+    def observe_decision(self, key: str, decision: Any, y: float) -> bool:
+        f = self.features(decision, self.feature)
+        return False if f is None else self.observe(key, f[0], f[1], y)
 
     @staticmethod
-    def features(decision: Any) -> Optional[Tuple[float, float]]:
+    def features(decision: Any, feature: str = "z_cam_chosen") -> Optional[Tuple[float, float]]:
         d = getattr(decision, "diagnostics", None)
         sel = d.get("selection") if isinstance(d, dict) else None
         pr = sel.get("prior_residual") if isinstance(sel, dict) else None
         if not isinstance(pr, dict):
             return None
         try:
-            z, c = float(pr["z_bb_chosen"]), float(pr["z_cam_chosen"])
+            z, c = float(pr["z_bb_chosen"]), float(pr[feature])
         except (KeyError, TypeError, ValueError):
             return None
         if not (math.isfinite(z) and math.isfinite(c)):
@@ -565,14 +570,40 @@ class PriorResidualCalibration(SelectionCalibration):
                 "n": float(p["n"]), "kappa": self.kappa}
 
     def state_dict(self) -> Dict[str, Any]:
-        return {**super().state_dict(), "kappa": self.kappa}
+        return {**super().state_dict(), "kappa": self.kappa, "feature": self.feature}
 
     def load_state_dict(self, d: Dict[str, Any]) -> None:
         super().load_state_dict(d)
         self.kappa = float(d.get("kappa", PRIOR_RESIDUAL_KAPPA))
+        self.feature = str(d.get("feature", self.feature))
 
 
 PRIOR_CALIBRATION_ATTR = "prior_residual_calibration"
+EXEC_CALIBRATION_ATTR = "prior_exec_calibration"
+EXEC_QUERY = "action.succeeded"
+
+
+def exec_calibration(policy: nn.Module) -> "PriorResidualCalibration":
+    """The execution-outcome calibration of rule ``backbone_prior`` (CB2), kept on the policy head; its features
+    are ``z_bb_chosen`` / ``z_exec_chosen`` of ``decision.diagnostics["selection"]["prior_residual"]``."""
+    cal = getattr(policy, EXEC_CALIBRATION_ATTR, None)
+    if not isinstance(cal, PriorResidualCalibration):
+        cal = PriorResidualCalibration(feature="z_exec_chosen")
+        object.__setattr__(policy, EXEC_CALIBRATION_ATTR, cal)
+    return cal
+
+
+def predicted_exec_logit(evaluation: Any) -> Optional[float]:
+    """logit of CAM's registered prediction that the candidate executes (``action.succeeded``), or None."""
+    for p in getattr(evaluation, "predictions", None) or []:
+        if getattr(getattr(p, "query", None), "metric", "") == EXEC_QUERY:
+            try:
+                m = float(p.dist.mean)
+            except (AttributeError, TypeError, ValueError):
+                return None
+            m = min(max(m, 1e-4), 1 - 1e-4)
+            return math.log(m / (1 - m))
+    return None
 
 
 def prior_calibration(policy: nn.Module) -> PriorResidualCalibration:
@@ -901,6 +932,11 @@ class DecisionMaker:
         self.calibration = selection_calibration(self.heads.policy)
         self.prior_calibration = prior_calibration(self.heads.policy)       # rule backbone_prior (CB)
         self.prior_temperature = 1.0
+        # CB2 (off by default): a second residual - CAM's own predicted probability that a candidate executes
+        # (its prediction of ``action.succeeded``), weighted by the same LCB gate fitted on the observed execution
+        # outcomes of the chosen actions (every decision yields one, unlike verified progress)
+        self.exec_residual = False
+        self.exec_calibration = exec_calibration(self.heads.policy)
         tr = getattr(self.heads, "transition", None)
         self.imagination = imagination_calibration(tr) if tr is not None else ImaginationCalibration()
 
@@ -1011,7 +1047,19 @@ class DecisionMaker:
                                for v in vals]], dtype=torch.float64)
         w = self.prior_calibration.residual_weight()
         T = float(getattr(self, "prior_temperature", 1.0))
-        p, info = prior_residual_probs(prior, extra["scores"], a_mask, w["weight"], T)
+        # CB2: CAM's predicted execution (logit of its action.succeeded prediction) as a second residual, only
+        # when switched on; recorded (z_exec) whenever every feasible candidate carries the prediction
+        ex = [predicted_exec_logit(e) for e in evaluations]
+        z_exec = None
+        if all(v is not None for v, f in zip(ex, a_mask[0].tolist()) if f) and any(a_mask[0].tolist()):
+            et = torch.tensor([[v if v is not None else 0.0 for v in ex]], dtype=torch.float64)
+            z_exec, _ = _std_over(torch.where(a_mask, et, torch.zeros_like(et)), a_mask)
+        w_exec = self.exec_calibration.residual_weight() if (self.exec_residual and z_exec is not None) else None
+        prior_eff = prior
+        if w_exec is not None and w_exec["weight"] > 0:
+            _, sd_l = _std_over(torch.where(a_mask, prior, torch.zeros_like(prior)), a_mask)
+            prior_eff = prior + w_exec["weight"] * sd_l * z_exec
+        p, info = prior_residual_probs(prior_eff, extra["scores"], a_mask, w["weight"], T)
         z_bb, _ = _std_over(torch.where(a_mask, prior, torch.zeros_like(prior)), a_mask)
         z_cam = info["cam_z_mean"]
         nov = [e.extras.get("novelty_logp") for e in evaluations]
@@ -1024,7 +1072,9 @@ class DecisionMaker:
             "prior_logp": [float(x) for x in prior[0]],
             "novelty_logp": [float(x) if isinstance(x, (int, float)) else None for x in nov],
             "n_without_prior": sum(1 for v in vals if not isinstance(v, (int, float)))}
-        return p, {"diag": diag, "log_policy": extra["log_policy"], "z_bb": z_bb, "z_cam": z_cam}
+        if w_exec is not None:
+            diag["prior_residual"]["exec_weight"] = w_exec
+        return p, {"diag": diag, "log_policy": extra["log_policy"], "z_bb": z_bb, "z_cam": z_cam, "z_exec": z_exec}
 
     @staticmethod
     def _decision_id(evaluations: Sequence[Any]) -> str:
@@ -1091,7 +1141,7 @@ class DecisionMaker:
             p = apply_floor(raw, sc["a_mask"], cfg.eps_floor)
             sc["selection"] = extra["diag"]
             sc["log_policy"] = extra["log_policy"]
-            sc["prior_z"] = (extra["z_bb"], extra["z_cam"])
+            sc["prior_z"] = (extra["z_bb"], extra["z_cam"], extra.get("z_exec"))
             return p[0], sc
         p = selection_probs(mode, a_mask=sc["a_mask"], logits=sc["logits"], q_mean=sc["q"], q_std=sc["sd"],
                             q_samples=sc["samples"], info_gain=sc["voi"], eps_floor=cfg.eps_floor,
@@ -1118,6 +1168,8 @@ class DecisionMaker:
             if zz is not None and zz[0] is not None and isinstance(sel.get("prior_residual"), dict):
                 pr = dict(sel["prior_residual"])
                 pr.update(z_bb_chosen=float(zz[0][0, idx]), z_cam_chosen=float(zz[1][0, idx]))
+                if len(zz) > 2 and zz[2] is not None:
+                    pr["z_exec_chosen"] = float(zz[2][0, idx])
                 sel["prior_residual"] = pr
             extra = {"selection": {"rule": mode, **sel}}
         return self._decision(evaluations, idx, [float(x) for x in p], mode, sc, objective_id=objective_id,

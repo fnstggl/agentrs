@@ -223,3 +223,38 @@ def test_outcome_evidence_lines_report_what_the_agent_measured_and_are_off_by_de
             assert sum(len(x) + 1 for x in ev) <= chars
         finally:
             a.close()
+
+
+def test_execution_residual_is_recorded_fed_and_without_evidence_leaves_the_backbone_preference(tmp_path):
+    a, world, clock, ver, task = _agent(tmp_path, selection_rule="backbone_prior", prior_exec_residual=True)
+    try:
+        drive(a, world, clock, ver, DriverState(), 6)
+        recs = [r for r in a.store.trajectory(task.objective_id) if r.decision is not None
+                and r.decision.exploration == "backbone_prior"]
+        assert recs
+        pr = [r.decision.diagnostics["selection"]["prior_residual"] for r in recs]
+        assert all("z_exec_chosen" in x and "exec_weight" in x for x in pr)
+        assert a.counters["exec_calibration_observations"] >= 1
+        first = pr[0]
+        assert first["exec_weight"]["weight"] == 0.0                  # no evidence yet: CAM's prediction has no say
+        prior = torch.tensor([first["prior_logp"]], dtype=torch.float64)
+        eps = float(recs[0].decision.diagnostics["eps_floor"])
+        n = len(recs[0].decision.candidates)
+        exp = (1 - eps) * torch.softmax(prior, -1)[0] + eps / n
+        assert max(abs(float(x) - float(y)) for x, y in zip(recs[0].decision.probabilities, exp)) < 1e-9
+        st = a._json_state()["exec_calibration"]
+        assert st["feature"] == "z_exec_chosen" and len(st["obs"]) == a.counters["exec_calibration_observations"]
+    finally:
+        a.close()
+
+
+def test_execution_residual_moves_the_choice_once_its_evidence_is_strong():
+    import random
+    from cam_live.predict.policy import PriorResidualCalibration
+    cal = PriorResidualCalibration(feature="z_exec_chosen")
+    rng = random.Random(0)
+    for i in range(200):                       # executions explained by CAM's prediction, not by the prior
+        z, c = rng.gauss(0, 1), rng.gauss(0, 1)
+        cal.observe(f"d{i}", z, c, 1.0 if c + rng.gauss(0, 0.5) > 0 else 0.0)
+    w = cal.residual_weight()
+    assert w["beta_cam_lcb"] > 0 and w["weight"] > 0

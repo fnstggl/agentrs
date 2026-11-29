@@ -174,6 +174,9 @@ class AgentSettings:
     prior_temperature: float = 1.0           # rule backbone_prior: temperature of the backbone's own preference
     prior_kappa: float = 1.0                 # ... CAM's residual weight uses LCB = mean - kappa * sd of its coefficient
     prior_max_tokens: int = 768              # argument tokens scored per candidate (longer ones are cut, counted)
+    prior_exec_residual: bool = False        # CB2: rule backbone_prior also adds CAM's predicted execution (its
+                                             # action.succeeded prediction) as a residual, weighted by the same LCB
+                                             # gate fitted on the observed execution outcome of each chosen action
     novelty: bool = True                     # outcome-novelty factor of rule backbone_prior: the posterior predictive
                                              # probability that executing an action again yields a result not
                                              # observed after its earlier executions in this objective (Beta-Bernoulli
@@ -881,6 +884,8 @@ class CamLiveAgent:
                                      experiments=self.experiments, seed=cfg.seed)
         self.decider.prior_temperature = float(s.prior_temperature)
         self.decider.prior_calibration.kappa = float(s.prior_kappa)
+        self.decider.exec_residual = bool(s.prior_exec_residual)
+        self.decider.exec_calibration.kappa = float(s.prior_kappa)
         self.planner = LatentPlanner(self.model, cfg, heads=self.heads)
         self.proposer = AgentProposer(self.model, k=s.proposer_k, max_new_tokens=s.proposer_max_new_tokens,
                                       temperature=s.proposer_temperature, per_tool=s.proposer_per_tool,
@@ -2469,6 +2474,12 @@ class CamLiveAgent:
                 self._report_limitation(decision, result)
             if decision.exploration == RULE_BACKBONE_PRIOR and exp_id not in self.prior_pending:
                 self.prior_pending = (self.prior_pending + [exp_id])[-1024:]
+            if decision.exploration == RULE_BACKBONE_PRIOR and self.settings.learning \
+                    and result.status != ResultStatus.NEEDS_APPROVAL:
+                # CB2: the observed execution outcome of the chosen action (executed = 1, refused / failed = 0)
+                if self.decider.exec_calibration.observe_decision(
+                        exp_id, decision, 1.0 if result.status == ResultStatus.OK else 0.0):
+                    self.counters["exec_calibration_observations"] += 1
         for k in [k for k in self.active_goals if k != a.action_id]:      # proposed, not chosen
             self._abandon_goal(self.active_goals.pop(k))
         g = self.active_goals.get(a.action_id)
@@ -3089,7 +3100,8 @@ class CamLiveAgent:
             "attributing": sorted(self.attributing),
             "novelty_hist": self.novelty_hist, "novelty_pool": list(self.novelty_pool),
             "prior_pending": self.prior_pending,
-            "prior_calibration": self.decider.prior_calibration.state_dict()})
+            "prior_calibration": self.decider.prior_calibration.state_dict(),
+            "exec_calibration": self.decider.exec_calibration.state_dict()})
 
     def _load_json_state(self, d: Dict[str, Any]) -> None:
         if not d:
@@ -3133,6 +3145,8 @@ class CamLiveAgent:
         self.novelty_hist = {k: list(v) for k, v in (d.get("novelty_hist") or {}).items()}
         self.novelty_pool = [float(x) for x in (d.get("novelty_pool") or [0.0, 0.0])][:2]
         self.prior_pending = list(d.get("prior_pending") or [])
+        if d.get("exec_calibration"):
+            self.decider.exec_calibration.load_state_dict(d["exec_calibration"])
         if d.get("prior_calibration"):
             self.decider.prior_calibration.load_state_dict(d["prior_calibration"])
         else:
