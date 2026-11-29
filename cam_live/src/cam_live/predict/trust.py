@@ -348,8 +348,8 @@ class CalibrationMap:
     "online calibration statistics using predictions recorded before outcomes are observed"):
 
         real / count   y = a + b x + e,  x = the model's predictive mean; recency-weighted Bayesian linear regression,
-                       prior a ~ N(0, s_a^2), b ~ N(1, 1), noise variance by a scaled-inverse-chi^2 plug-in;
-                       predictive Gaussian (discretised to the integers for counts: a proper pmf on Z)
+                       prior a ~ N(0, s_a^2), b ~ N(1, 1), noise variance by a scaled-inverse-chi^2 plug-in with a
+                       floor; predictive Gaussian (counts: negative binomial with that mean and variance)
         binary         p = sigmoid(a + b logit x), Bayesian logistic regression (Laplace), prior a ~ N(0, 1.5^2),
                        b ~ N(1, 1); predictive by the probit approximation
 
@@ -358,6 +358,7 @@ class CalibrationMap:
     differences are noise gets b ~ 0 (its differences vanish)."""
 
     MAX = 512
+    MIN_PAIRS = 3
 
     def __init__(self, kind: str, forget: float = 0.995):
         self.kind, self.forget = kind, float(forget)
@@ -430,7 +431,11 @@ class CalibrationMap:
             return self.fit
         ys = [y for _, y in self.pairs]
         s0 = (sum((y - sum(ys) / len(ys)) ** 2 for y in ys) / max(len(ys) - 1, 1)) if len(ys) > 1 else 1.0
-        s0 = max(s0, 1e-6)
+        # the prior noise scale never collapses: two equal outcomes must not make the next one impossible (counts:
+        # at least the Poisson variance of the mean outcome; real: at least 1 % of the outcomes' second moment)
+        m2 = sum(y * y for y in ys) / len(ys)
+        floor = max(1.0, sum(ys) / len(ys)) if self.kind == "count" else max(1e-6, 0.01 * m2)
+        s0 = max(s0, floor)
         pa, pb = 1.0 / (9.0 * s0 + 1.0), 1.0
         nu0 = 2.0
         sw = sum(w)
@@ -447,7 +452,7 @@ class CalibrationMap:
             a = (A[2] * r0 - A[1] * r1) / det
             b = (A[0] * r1 - A[1] * r0) / det
             rss = sum(wi * (y - a - b * x) ** 2 for (x, y), wi in zip(self.pairs, w))
-            nv = max(1e-6 * s0, (nu0 * s0 + rss) / (nu0 + sw))
+            nv = max(0.25 * floor, (nu0 * s0 + rss) / (nu0 + sw))
         det = A[0] * A[2] - A[1] * A[1]
         self.fit = {"a": a, "b": b, "vaa": A[2] / det, "vab": -A[1] / det, "vbb": A[0] / det, "noise": nv}
         return self.fit
@@ -460,8 +465,8 @@ class CalibrationMap:
         return float(self._fit()["b"]) if self.pairs else 1.0
 
     def mean(self, x: float) -> float:
-        """The calibrated predictive mean at the model's mean x (x itself before any pair)."""
-        if not self.pairs:
+        """The calibrated predictive mean at the model's mean x (x itself before ``MIN_PAIRS`` pairs)."""
+        if len(self.pairs) < self.MIN_PAIRS:
             return float(x)
         f, z = self._fit(), self._x(self.kind, x)
         eta = f["a"] + f["b"] * z
@@ -479,11 +484,10 @@ class CalibrationMap:
             f, z = self._fit(), self._x(self.kind, x)
             m = f["a"] + f["b"] * z
             var = f["noise"] + f["vaa"] + 2 * z * f["vab"] + z * z * f["vbb"]
+        if self.kind == "count":                              # negative binomial: the right tail of counts
+            mm = max(m, 0.05)
+            return count_logp(mm, max(var, 1.05 * mm), y)
         sd = math.sqrt(max(var, 1e-9))
-        if self.kind == "count":
-            k = round(float(y))
-            pr = _norm_cdf((k + 0.5 - m) / sd) - _norm_cdf((k - 0.5 - m) / sd)
-            return math.log(max(pr, 1e-300))
         return -0.5 * math.log(2 * math.pi * sd * sd) - 0.5 * ((float(y) - m) / sd) ** 2
 
     def state_dict(self) -> Dict[str, Any]:
@@ -599,7 +603,8 @@ class LocalCalibrator:
             cm = self.maps[f] = CalibrationMap(kind)
         lp = {w: b.logp(w, y, op, key) for w in self.BASELINES}
         x = float(x_model) if x_model is not None and math.isfinite(float(x_model)) else None
-        lp_cal = cm.logp(x, y) if x is not None else float(model_logp)
+        # the recalibrated forecaster is the registered one until its map has a few pairs to fit
+        lp_cal = cm.logp(x, y) if (x is not None and cm.n >= CalibrationMap.MIN_PAIRS) else float(model_logp)
         lr = {"raw": float(model_logp) - lp["reference"], "cal": lp_cal - lp["reference"]}
         for k in self._keys(f, op, region):
             for w in self.FORECASTERS:

@@ -544,3 +544,19 @@ def test_calibration_map_rescues_an_overconfident_binary_model_and_never_diverge
     assert 0.05 < cal.slope("ok") < 0.5
     rho_raw, rho_cal = cal.reliabilities("ok", "op", 0)
     assert rho_cal > 0.5 > rho_raw
+
+
+def test_count_calibration_map_never_makes_an_outcome_impossible():
+    cm = T.CalibrationMap("count")
+    for _ in range(3):
+        cm.add(2.0, 3.0)                                  # identical pairs: zero empirical variance
+    assert cm.logp(2.0, 0.0) > -10.0 and cm.logp(2.0, 9.0) > -20.0
+    cal = T.LocalCalibrator()
+    r = random.Random(18)
+    worst = 0.0
+    for _ in range(80):
+        lam = r.choice([0.5, 3.0, 6.0])
+        y = sum(1 for _ in range(30) if r.random() < lam / 30)
+        out = cal.observe("u.{action}", "count", "op", "k", 0, T.count_logp(lam, lam, y), y, lam)
+        worst = min(worst, out["log_lr_cal"])
+    assert worst > -15.0
