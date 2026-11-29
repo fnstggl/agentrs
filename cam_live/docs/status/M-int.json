@@ -1,6 +1,6 @@
 {
  "workstream": "M-int",
- "commit": "1039a6f",
+ "commit": "fe9460f",
  "summary": "Integrated agent (M-int round 1, INT2 round 2): runtime wiring fixed (look-only grants, verifier to the agent, signed measurements, validate options), checkpoints with promotion / rollback / weights-only export, candidates grounded in the observed interface, backbone proposals executable (S-6), selection with the world model (S-5, LRN-1), attributed verified progress, storage guard, drain, planning task; separated-services run; real-model meta-updates with non-zero meta-gradients; diagnosis of the near-random LabWorld choices.",
  "requirements": {
   "IN-01": {
@@ -441,9 +441,11 @@
   "OP-11": {
    "state": "partial",
    "files": [
+    "src/cam_live/runtime/plan_report.py",
+    "tasks/discord_100_planning.yaml",
     "tasks/staging/discord_100_planning_staging.yaml",
-    "tools/planning_rehearsal.py",
-    "src/cam_live/runtime/plan_report.py"
+    "tools/launch_live.sh",
+    "tools/planning_rehearsal.py"
    ],
    "integration_points": [
     "cam-live run",
@@ -462,9 +464,15 @@
     "docs/evidence/INT3B/rehearsal_segmentB_plan_report.md",
     "docs/evidence/INT3B/rehearsal_segmentB_plan_report.json.gz",
     "docs/evidence/INT3B/rehearsal_segmentA_check.json",
-    "docs/evidence/INT3B/rehearsal_segmentA_plan_report.md"
+    "docs/evidence/INT3B/rehearsal_segmentA_plan_report.md",
+    "docs/evidence/live/planning_20261128/README.md",
+    "docs/evidence/live/planning_20261128/attempt4_plan_report.md",
+    "docs/evidence/live/planning_20261128/attempt3_plan_report.md",
+    "docs/evidence/live/planning_20261128/attempt2_plan_report.md",
+    "docs/evidence/live_run_planning_attempt4.json",
+    "docs/evidence/preflight_live_20261128_attempt4.json"
    ],
-   "limitations": "Prerequisites rehearsed in staging (docs/INT3B.md section 3): CAM received the operator's objective verbatim (run_started, learner view, every decision record); segment B (nn.max_prompt_tokens 6144; with the default 2048 the prompt never fit: segment A, 0 backbone proposals): 30 decisions, 8 backbone-written chosen actions, 5 operator requests recorded (4 with justification), 0 notes (CAM wrote no plan / hypothesis / lesson note), 2380 predictions registered, 3 Discord writes queued for approval and 1 denied, 0 executed without approval, 0 write requests at the staging Discord, 43 learning updates. cam-live plan-report exports all of it verbatim with provenance. The live planning run was not started."
+   "limitations": "Live (2026-11-28/29, four planning attempts on the operator's server, launched on the operator's explicit approval): CAM received the objective verbatim (run_started record, every decision) and acted on it itself; Claude Code wrote no plan, strategy or note (the plan reports reproduce CAM's records unedited). CAM produced no research, notes, hypotheses or plan in any attempt (0 notes; 0 web navigations to an address in 368 decisions: 36 / 120 / 120 / 92); its operator requests went 2 / 14 / 7 / 0 (attempt 4: passive report only). So the mechanism (objective verbatim, CAM's own records exported) works; the deliverable 'CAM's own research report' contains no research. Earlier staging rehearsal: Prerequisites rehearsed in staging (docs/INT3B.md section 3): CAM received the operator's objective verbatim (run_started, learner view, every decision record); segment B (nn.max_prompt_tokens 6144; with the default 2048 the prompt never fit: segment A, 0 backbone proposals): 30 decisions, 8 backbone-written chosen actions, 5 operator requests recorded (4 with justification), 0 notes (CAM wrote no plan / hypothesis / lesson note), 2380 predictions registered, 3 Discord writes queued for approval and 1 denied, 0 executed without approval, 0 write requests at the staging Discord, 43 learning updates. cam-live plan-report exports all of it verbatim with provenance. The live planning run was not started."
   },
   "OP-05": {
    "state": "partial",
@@ -490,6 +498,114 @@
     "docs/evidence/INT3B/rehearsal_segmentA_plan_report.md"
    ],
    "limitations": "Staging only (harness/staging_discord, tasks/staging/discord_100_planning_staging.yaml, real configuration): in rehearsal segment B 4 Discord observations (provenance discord:staging) were logged and all 4 are items of the learner's experience store (found by observation id); 8 experience records of Discord actions; the same run made 15 frequent and 1 slow-adapter updates on that store. Nothing live was contacted; whether observations from the live Discord enter the pipeline the same way is not shown (same code path, different base_url)."
+  },
+  "IN-05": {
+   "state": "implemented",
+   "files": [
+    "docs/REPRODUCE.md",
+    "tools/launch_live.sh"
+   ],
+   "integration_points": [],
+   "tests": [],
+   "commands": [
+    "docs/REPRODUCE.md (installation, tests per directory from a git archive, staging validation, live launch with tools/launch_live.sh, plan-report, stop)"
+   ],
+   "evidence": [
+    "docs/REPRODUCE.md"
+   ],
+   "limitations": "Commands documented as executed in this session; a reproduction on a fresh machine was not performed."
+  },
+  "LX-18": {
+   "state": "partial",
+   "files": [
+    "tools/launch_live.sh",
+    "tools/authorize_live.py",
+    "src/cam_live/runtime/cli.py",
+    "tasks/discord_100_planning.yaml"
+   ],
+   "integration_points": [
+    "cam-live run"
+   ],
+   "tests": [],
+   "commands": [
+    "bash cam_live/tools/launch_live.sh --accept-ephemeral-storage cam_live/tasks/discord_100_planning.yaml 8 --standing routine-reversible-1 --code-host pypi.org --code-host files.pythonhosted.org"
+   ],
+   "evidence": [
+    "docs/evidence/live/planning_20261128/README.md",
+    "docs/evidence/live/planning_20261128/attempt4_plan_report.md",
+    "docs/evidence/live/planning_20261128/attempt3_plan_report.md",
+    "docs/evidence/live/planning_20261128/attempt2_plan_report.md",
+    "docs/evidence/live_run_planning_attempt4.json",
+    "docs/evidence/preflight_live_20261128_attempt4.json"
+   ],
+   "limitations": "After the operator's explicit live authorization CAM itself received the objective and pursued it in four live planning runs, each until a run limit (decisions / external actions) or a stop; the development agent performed no task action. Not pursued until verified success (0 verified members of 100) or a genuine external blocker; the full experiment was not run."
+  },
+  "AE-02": {
+   "state": "partial",
+   "files": [
+    "src/cam_live/agent.py",
+    "src/cam_live/predict/errors.py"
+   ],
+   "integration_points": [
+    "cam_live.agent.CamLiveAgent"
+   ],
+   "tests": [],
+   "commands": [],
+   "evidence": [
+    "docs/evidence/live/planning_20261128/README.md",
+    "docs/CB.md"
+   ],
+   "limitations": "Mechanisms exist (prediction-error change detection, outcome-novelty factor, strategy revision hooks), but no revision of approach was observed: live attempt 4 repeated identical writes (56 of 92 decisions identical repeats) and kept writing inside refusals' retry windows (21 writes). Independent verdict G3-act: failed."
+  },
+  "LX-04": {
+   "state": "partial",
+   "files": [
+    "src/cam_live/agent.py",
+    "src/cam_live/nn/backbone.py"
+   ],
+   "integration_points": [
+    "cam_live.agent.CamLiveAgent"
+   ],
+   "tests": [],
+   "commands": [],
+   "evidence": [
+    "docs/evidence/live/planning_20261128/attempt4_plan_report.json.gz"
+   ],
+   "limitations": "In live attempt 4 the backbone-written proposals named and described a community itself ('Genuine Community Hub', 'A community focused on mutual support, shared interests, and genuine engagement.') and created channels for it; the concept is generic, not researched, and no niche or value proposition was developed."
+  },
+  "LX-05": {
+   "state": "partial",
+   "files": [
+    "src/cam_live/harness/browser.py",
+    "src/cam_live/agent.py"
+   ],
+   "integration_points": [
+    "cam_live.agent.CamLiveAgent"
+   ],
+   "tests": [],
+   "commands": [],
+   "evidence": [
+    "docs/evidence/live/planning_20261128/README.md",
+    "docs/CB.md"
+   ],
+   "limitations": "Research capability exists in the harness (browser, http, sandbox), but CAM did not research: 0 navigations to an address in 368 live decisions; on staging with the web stand-in named, 2 of 4 objectives fetched one page each (CB.md section 8). No original resource generated. Independent verdict G3-act: failed."
+  },
+  "LX-06": {
+   "state": "partial",
+   "files": [
+    "src/cam_live/credit/learner.py",
+    "src/cam_live/agent.py"
+   ],
+   "integration_points": [
+    "cam_live.agent.CamLiveAgent"
+   ],
+   "tests": [],
+   "commands": [],
+   "evidence": [
+    "docs/evidence/live/planning_20261128/attempt4_plan_report.md",
+    "docs/CB.md"
+   ],
+   "limitations": "Trial and error happens and is learned from in the weights (attempt 4: fast 91, frequent 49, slow adapter 3 updates, 143 with a measured behavioural change), but no improvement from it is measured: CB's C and C' arms (continued agents) were no better than B on SW, MECH and the planning task; CAM's learned residual weight stayed 0."
   }
  },
  "public_api": [
