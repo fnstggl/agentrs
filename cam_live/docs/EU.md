@@ -1,0 +1,142 @@
+# EU — from experience to understanding (operator investigations 3, 4, 5)
+
+Workstream EU, 2026-11-29. Code: `predict/consequence.py`, `nn/readout.py`, `nn/fast.py` (offset), `predict/predictor.py`,
+`agent.py:result_signature` (3 lines). Evidence scripts: `docs/evidence/EU/scripts/`; numbers: `docs/evidence/EU/*.json`.
+All new behaviour is off by default unless stated.
+
+## A. Why CAM's execution predictions are worse than chance (investigation 5)
+
+**Trace.** `agent.py:_queries_for` asks `action.succeeded` (binary) of every candidate; `Predictor.evaluate_candidates`
+registers `p = sigmoid(head_logit(z) + phi·(w_post − w_prior))`: the world model's Bernoulli head on the decision latent
+plus the shift of the **fast binary posterior**, one logistic regression over `phi` shared by every candidate, every
+binary metric and the whole objective (`predictor.py:_means`). Label: 1 iff status ok (and not verified false), 0 for
+denied / failed / timeout; needs_approval skipped until it executes (`agent.py:record_result`). The world head is
+trained on the same label by `WorldModelLoss` (frequent, every ~3 decisions in attempt 4); the fast layer is updated
+on every outcome (`Predictor.observe_outcomes`).
+
+**Candidates checked** (`scripts/eu_defects.py`, all 18 copied stores; `evidence/EU/defects.json`):
+
+| candidate | verdict | evidence |
+|---|---|---|
+| label / sign inversion | ruled out | after an ok the decision's logit rises, after a refusal / failure it falls (attempt 4: 90 of 90 steps) |
+| queued / refused / denied mapping | ruled out | denied and failed are 0, needs_approval skipped; store labels equal the event statuses |
+| own outcome leaking into the context | ruled out | 0 of 332 live records hold their own action item; the previous action is in 329 of 329 |
+| stale weights | ruled out | 27 frequent + 3 slow updates in 92 decisions, predictions from the live weights |
+| binary normaliser | ruled out | binary NLL < 1, denominator 1 |
+| features can't see the previous outcome | partly | kind (FAILURE / ACTION), `action.ok` and "=> denied/resource_limit" are in the previous action's item; the refusal **detail** (limit, "retry in N s") is never an item (D-EU-3) |
+| **training on a different target than the registered prediction** | **defect D-EU-1** | the fast posterior is fitted to the outcomes alone (`fast_inputs` gives no offset for binary) while its shift is *added* to a head already trained on the same label: with a correct head p = 0.8 the combination drifts to 0.90-0.93 (with an offset: 0.78-0.80, `tests/nn/test_eu_fast_offset.py`); live mean p 0.73-0.88 vs base rate 0.67-0.84 |
+| **decision-level momentum** | **main cause (D-EU-2)** | see below |
+| novelty identity | **defect D-EU-4** | `result_signature` kept the retry-after countdown: 0 of 56 rate-limit refusals repeated a signature, so a refused write retried in its window counted as a new result (attempt 4: count-based P(new) of refused writes 0.75). Fixed (72f0a34) |
+
+**D-EU-2, the mechanism.** Split each decision's registered logits into the decision level (mean over its candidates)
+and the within-decision deviation:
+
+| store (n) | base rate | sd level | sd within | AUC registered | AUC level | AUC within | AUC fast-layer replay |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| live 104208Z (120) | 0.74 | 0.46 | 0.036 | 0.51 | 0.52 | 0.31 | 0.56 |
+| live 144554Z (120) | 0.84 | 0.45 | 0.029 | 0.31 | 0.31 | 0.50 | 0.45 |
+| live 223555Z, attempt 4 (91) | 0.67 | 0.29 | 0.043 | 0.43 | 0.40 | 0.69 | 0.39 |
+| 13 staging stores with both classes | 0.65-0.94 | 0.17-0.57 | 0.01-0.10 | < 0.5 in 9 | < 0.5 in 10 | > 0.5 in 8 | < 0.5 in 8 |
+
+The prediction is one number per decision (sd 0.17-0.57 logits) with a candidate-specific part 10x smaller. The fast
+posterior's spectrum after attempt 4 (one eigenvalue 0.054, the rest > 0.58 of the prior's 1) shows `phi` collinear
+across candidates and decisions, so the fast layer is a single intercept. Replaying the real `FastBeliefState` with one
+shared feature on the outcome sequence alone reproduces the recorded level (increments correlate 0.93 in attempt 4,
+0.32-0.91 elsewhere) and its AUC (< 0.5 in 10 of 16 stores; the registered prediction: 11 of 16). A running success intercept is a momentum statistic: it is
+highest after a run of successes, which is exactly when CAM's environment refuses (median 9-10 successful writes in the
+last hour at a rate-limit refusal, limit 10 / h) and lowest after a failure, after which the backbone switches to
+something that works. The head's candidate-specific part has some skill (AUC 0.69 in attempt 4) but is swamped.
+`D-EU-3`: the retry-after the runtime reports is not in CAM's experience at all.
+
+Fixes: the consequence head (§B) predicts the execution outcome per candidate from an action-conditioned read of
+the history, not from a shared intercept. **D-EU-1 measured** (`scripts/eu_offset.py`, `evidence/EU/offset.json`):
+the real `FastBeliefState` on top of the consequence head's held-out p(ok), in record order, with the predictor's
+combination: without the offset the fast layer worsens NLL on all three live runs (shared phi: 0.32 → 0.33, 0.13 →
+0.16, 0.59 → 0.72); with `fast_binary_offset` it improves calibration on two and is neutral on one (shared phi NLL
+0.27 / 0.13 / 0.52, Brier 0.078 / 0.038 / 0.158 vs head 0.098 / 0.037 / 0.177; operation one-hot phi Brier 0.075 /
+0.035 / 0.148), AUC unchanged (±0.02). Proposed as the default; left off until LA's arms show beneficial influence.
+**D-EU-3 fixed** behind `agent.refusal_detail_items` (off): a refusal without observations adds an item with its
+detail and every number as a quantity named by the preceding word ("retry in 3278 s" → `detail.in` = 3278 s);
+replayed into the live windows it changes held-out skill by nothing measurable (attempt 4 p(ok) 0.82 → 0.82 with the
+kind read-out, 0.78 with the event read-out; 104208Z 0.957 → 0.959; `evidence/EU/rotate_detail.json`).
+
+## B. Targets that need the history and the semantic content (investigations 3, 4)
+
+**Targets** (`predict/consequence.py`), observed for every executed decision, no verifier needed: the execution
+**outcome class** (ok / refused by the runtime / failed / other) and **result novelty** (the result's identity,
+`agent.py:result_signature`, was not returned before in the objective). **Mechanism**: an action-conditioned read of
+the window (`nn/readout.py:ActionHistoryReadout`): each candidate attends to the window's items by the cosine of the
+fixed content channel (heads from "anything like this" to "this very action"), recency and a learned per-kind bias,
+and reads what the matched items *were* (kind + age, `values="kind"`); a linear read-out of `[z, r]` per ensemble
+member (`hidden=0`). The belief-only path cannot express "what happened the last times I did this".
+
+**Protocol** (`scripts/eu_rotate.py`, `evidence/EU/rotate_v1.json`, `rotate_seeds12.json`): real Qwen3-4B embeddings
+of every text (cache, LoRA at zero), the full-size 50m experiential network (frozen at its seeded initialisation
+here), trained on two live stores, measured on the third (never trained on); epochs chosen by inner validation
+between the two training stores only. Arms: full window / goal + tools + newest 3 items (`cut3`) / goal + tools only
+(`free`) / no readout (`z`).
+
+| held out | p(ok) AUC full (3 seeds) | cut3 | free | z only | op_last | rule | recorded CAM | novelty AUC full | cut3 | rep_seen | count-based |
+|---|---|---|---:|---:|---:|---:|---:|---|---|---:|---:|
+| 104208Z | 0.957 / 0.951 / 0.949 | 0.88-0.90 | 0.79 | 0.85 | 0.904 | 0.854 | 0.51 | 0.88-0.90 | 0.79-0.85 | 0.77 | - |
+| 144554Z | 0.984 / 0.981 / 0.980 | 0.88-0.92 | 0.90 | 0.95 | 0.923 | 0.595 | 0.31 | 0.85-0.86 | 0.75-0.79 | 0.72 | - |
+| 223555Z (attempt 4) | 0.822 / 0.795 / 0.745 | 0.64-0.72 | 0.70 | 0.68 | 0.839 | 0.825 | 0.43 | 0.79-0.84 | 0.72-0.75 | 0.72 | 0.67 |
+
+Refusal AUC: 0.95-0.96 / 0.98 / 0.72-0.78 (rule 0.85 / 0.60 / 0.90). On writes only (where the history decides):
+0.83-0.85 / 0.85-0.89 / 0.72-0.74 vs cut3 0.71-0.77 / 0.63-0.64 / 0.52-0.66. Paired bootstrap of p(ok) AUC − op_last:
++0.052 [0.001, 0.110], +0.061 [−0.005, 0.159], −0.017 [−0.125, 0.093] (seed 0).
+
+**Full size with the experiential network trained** (`scripts/eu_replay.py`, the agent's frequent providers world
+model + fast prior + content + consequence at the configured learning rates; live stores, attempt 4 held out;
+`evidence/EU/b2_live_223555Z.json`): p(ok) AUC 0.816 / 0.846 / 0.836 / 0.807 after 2 / 4 / 6 / 8 epochs, refusal
+0.84 / 0.86 / 0.81 / 0.78, novelty 0.81 / 0.74 / 0.70 / 0.78; the world model's own `action.succeeded` head on the
+same weights 0.72 / 0.72 / 0.68 / 0.53.
+
+**Reading.** The consequence head beats every heuristic on two of three held-out runs (p(ok), refusal, novelty) and
+ties the best one on attempt 4, whose refusals come from a rate limit over *other* write operations than the
+training runs' (create_channel 22 times vs once in training); novelty beats both heuristics on all three. Cutting
+the window costs 0.04-0.18 AUC: the prediction uses the history. Variants that failed, and why (all in
+`evidence/EU/probe_*.json`): values from the core output / full token (`full`, `event`) with an MLP head memorised
+the 240 training records (held-out AUC 0.38-0.76, writes ≈ 0.5); the old combined recipe with staging stores in
+training was anti-predictive (0.38-0.57). The data are small (332 live records); what generalised was the low-capacity
+read-out of *what happened* to matched actions.
+
+**Representation (amendment 3A; `scripts/eu_repr.py`, `evidence/EU/repr_*.json`).** Linear probes held out by run:
+"the latest write was refused" is decodable from the belief b at 0.79-0.85 (seeded init) and 0.77-0.80 (attempt 4's
+trained weights); from the decision latent z only 0.64-0.70 / 0.54-0.76; "this action was executed before" from z
+0.65-0.69 / 0.60-0.69, the same with the window cut (the history does not reach z). The semantic content channel
+barely separates outcomes: the same rendering with "=> ok/none" vs "=> denied/resource_limit" has content cosine
+0.997-0.999, different arguments of one operation 0.96 (`evidence/EU/precision.json`); the outcome lives in the kind
+and value channels (fp16 storage error ~5e-4, far below). The bridge's bf16 noise is G4-core's D-G4C-7 (not re-run).
+
+## C. Integration and decisions
+
+**In the learner and the records (all behind section `consequence`, off by default).** `ConsequenceLoss` is a
+frequent-timescale provider of the continual learner (`predict/providers.py:default_providers`); the head is a
+registered head (group heads), so it is in every checkpoint and restores in a rebuilt agent (agent-level test
+`tests/predict/test_eu_consequence.py::test_the_agent_trains_the_heads_registers_and_resolves_and_checkpoints_them`).
+Its labels come from the stored records (no state to carry). Per candidate the predictor registers
+PredictionRecords before the outcome (Bernoulli, epistemic sd from the ensemble): `result.new`, `action.refused`, and
+`action.ok.consequence` (or, with `exec_source`, p(ok) as `action.succeeded`); `CamLiveAgent._resolve_consequences`
+answers them from the executed result (`prediction_registry.jsonl`, scored by the registry and by LA's reliability).
+Decision records carry `extras.cq_p_ok / cq_p_ok_sd / cq_p_refused / cq_p_failed / cq_p_new / cq_p_new_sd` and, with
+`record_cut: n`, the prospective history-cut baseline `cq_cut_p_ok / cq_cut_p_new`.
+
+**What the existing gate would have done** (`scripts/eu_decide.py`, attempt 4's 86 recorded backbone_prior decisions;
+head trained on the other two live runs; the CB2 execution gate unchanged, fitted prequentially on each chosen
+action's observed execution; `evidence/EU/decide_*.json`): weight > 0 from decision 34 (39 of 86 decisions, final
+0.44), argmax changed in 21, mean TV 0.19; probability mass on writes in the 23 rate-limited decisions 20.8 → 16.3
+expected refused retries. Control with CAM's recorded (AUC 0.43) predictions: weight from decision 6 (76 of 86) and
+20.8 → 17.8 — the gate standardises within the decision, which removes the anti-predictive level; it was simply
+switched off (`agent.prior_exec_residual` false). Offline estimate on recorded candidate sets, not a run. The decision
+path is LA's (policy.py moved to LA on 2026-11-29); not changed by EU.
+
+## §1 of the amendment of 2026-11-29c: multi-horizon predictive latent learning
+
+`predict/horizon.py` (section `horizon`, off): `p(y_{t,k} | z_t, k, Δt_k, a_{t+1:t+k-1})`, k = 1 / 4 / 16 decisions, y
+= the frozen content target of everything the next k decisions return (stable targets), IMP's ensemble content head
+as the body (U = members' spread: `extras.hz_ig_k / hz_epi_k`), a learned gain on the same target over the window's
+newest k decisions, optional VICReg variance / covariance on the beliefs. Replay arms (`scripts/eu_horizon.py`):
+history-free, action-free, shuffled history, anti-collapse; baselines unconditional and copy-last.
+
+(numbers below)

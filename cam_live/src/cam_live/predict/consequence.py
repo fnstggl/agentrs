@@ -70,6 +70,7 @@ class ConsequenceConfig:
     novelty_weight: float = 1.0
     exec_source: bool = False       # the registered action.succeeded prediction is this head's p(ok)
     record_cut: int = 0             # > 0: also record the predictions from the window cut to goal / tools + newest n
+    collapse_weight: float = 0.0    # VICReg variance + covariance on the batch's decision latents z (0: off)
     seed: int = 0
 
     @classmethod
@@ -239,7 +240,7 @@ class NoveltyLabels:
 
 
 def consequence_forward(model: Any, head: ConsequenceHead, store: ExperienceStore,
-                        records: Sequence[ExperienceRecord]) -> ConsequenceOutput:
+                        records: Sequence[ExperienceRecord], *, return_z: bool = False) -> Any:
     """The head's output for the executed action of each record from the record's own decision context (one
     encoding with gradient; N = 1)."""
     contexts = [store.items(r.context_item_refs) for r in records]
@@ -251,7 +252,8 @@ def consequence_forward(model: Any, head: ConsequenceHead, store: ExperienceStor
     z = model.decision_latent(out.b, e_a, e_g)
     now = torch.tensor([float(r.decision.ts) for r in records], dtype=F64)
     r_a = head.read(model, tokens, out.h, acts, e_a, now)
-    return head(head.first_input(z, e_a), r_a)
+    o = head(head.first_input(z, e_a), r_a)
+    return (o, z[:, 0]) if return_z else o
 
 
 def consequence_nll(out: ConsequenceOutput, y_cls: Tensor, m_cls: Tensor, y_new: Tensor, m_new: Tensor,
@@ -307,7 +309,7 @@ class ConsequenceLoss:
             return None, {"consequence_n": 0.0}
         head = ensure_consequence_head(model, self.cfg)
         yc, mc, yn, mn = self.targets(store, recs)
-        out = consequence_forward(model, head, store, recs)
+        out, z = consequence_forward(model, head, store, recs, return_z=True)
         dev = out.cls.device
         w = bootstrap_weights([r.exp_id for r in recs], head.n_members, 31).to(dev, F64)
         l_c, l_n = consequence_nll(out, yc.to(dev), mc.to(dev), yn.to(dev), mn.to(dev), w)
@@ -320,7 +322,13 @@ class ConsequenceLoss:
                        "consequence_novelty_nll": float(l_n.sum() / den_n),
                        "consequence_p_ok_mean": float(p_ok.mean())}
         tot = loss.to(torch.float32)
-        return tot / max(1.0, abs(float(tot.detach()))), metrics
+        tot = tot / max(1.0, abs(float(tot.detach())))
+        if self.cfg.collapse_weight > 0:                  # keep distinctions between decision latents (3A)
+            from .horizon import anti_collapse
+            l_ac, m_ac = anti_collapse(z, 1.0)
+            tot = tot + self.cfg.collapse_weight * l_ac.to(tot.dtype)
+            metrics.update({f"consequence_{k}": v for k, v in m_ac.items()})
+        return tot, metrics
 
 
 def consequence_provider(heads: Any, model_cfg: Any = None) -> Optional[ConsequenceLoss]:

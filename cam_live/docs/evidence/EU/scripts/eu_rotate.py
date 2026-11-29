@@ -1,0 +1,221 @@
+"""EU part B, held-out protocol: for each live store T, the consequence head is trained on the other two live
+stores (A, B) and measured on T, never trained on. The number of epochs is chosen by inner validation only
+(train A -> validate B and B -> A, mean validation NLL of p(ok)); nothing about T enters any choice.
+The experiential network's encoding is frozen at its seeded initialisation (inputs precomputed, eu_probe.py).
+
+    python eu_rotate.py --arms ro_kd_lin,ro_kd_lin_cut3,ro_kd_lin_free,z_lin --out OUT.json
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import random
+import sys
+from typing import Any, Dict, List
+
+import torch
+
+sys.path.insert(0, os.path.dirname(__file__))
+from eu_common import auc, boot_auc_diff, brier, build, nll_bin, open_store  # noqa: E402
+from eu_heur import history_features  # noqa: E402
+from eu_probe import collate, precompute  # noqa: E402
+from eu_replay import executed, heuristics, novelty_targets, store_path  # noqa: E402
+
+LIVE = ("live_104208Z", "live_144554Z", "live_223555Z")
+
+
+def arm_cfg(arm: str, extra: Dict[str, Any]):
+    from cam_live.predict.consequence import ConsequenceConfig
+    kw: Dict[str, Any] = {}
+    if "_ev" in arm:
+        kw["values"] = "event"
+    if "_kd" in arm:
+        kw["values"], kw["d_head"] = "kind", 8
+    if "_act" in arm:
+        kw["head_input"] = "action"
+    if "_lin" in arm:
+        kw["hidden"] = 0
+    cut = 3 if "cut3" in arm else (0 if "free" in arm else None)
+    return ConsequenceConfig(enabled=True, readout=arm.startswith("ro"), **{**extra, **kw}), cut
+
+
+def predict(head: Any, rows: List[Dict[str, Any]], cut: Any) -> Dict[str, Dict[str, float]]:
+    from cam_live.predict.consequence import C_OK, C_REFUSED
+    head.eval()
+    pred = {}
+    with torch.no_grad():
+        for i in range(0, len(rows), 64):
+            rr = rows[i:i + 64]
+            c_a, e_a, c, h, x, pad, dt, z, kind = collate(rr, cut, "cuda")
+            r_a = head.readout(c_a, e_a, c, h, x, pad, dt, kind) if head.readout is not None else None
+            o = head(head.first_input(z, e_a), r_a)
+            cp, pn = o.class_probs()[:, 0].cpu(), o.p_new()[:, 0].cpu()
+            for k, r in enumerate(rr):
+                pred[r["exp_id"]] = {"ok": float(cp[k, C_OK]), "ref": float(cp[k, C_REFUSED]), "new": float(pn[k])}
+    return pred
+
+
+def train(rows: List[Dict[str, Any]], ccfg: Any, cut: Any, epochs: int, lr: float, wd: float, seed: int,
+          d_model: int, val: Any = None) -> Any:
+    """Train a fresh head; with ``val`` = (rows, labels) also return the validation NLL of p(ok) after each epoch."""
+    from cam_live.predict.consequence import ConsequenceHead
+    torch.manual_seed(seed)
+    rng = random.Random(seed)
+    head = ConsequenceHead(d_model, ccfg).cuda()
+    opt = torch.optim.AdamW(head.parameters(), lr=lr, weight_decay=wd)
+    tr = list(rows)
+    curve = []
+    for ep in range(epochs):
+        head.train()
+        rng.shuffle(tr)
+        for i in range(0, len(tr), 32):
+            rr = tr[i:i + 32]
+            c_a, e_a, c, h, x, pad, dt, z, kind = collate(rr, cut, "cuda")
+            r_a = head.readout(c_a, e_a, c, h, x, pad, dt, kind) if head.readout is not None else None
+            o = head(head.first_input(z, e_a), r_a)
+            yc = torch.tensor([r["y"] for r in rr], device="cuda")
+            yn = torch.tensor([r["new"] for r in rr], device="cuda", dtype=torch.float64)
+            lc = -torch.log_softmax(o.cls[:, :, 0].double(), -1).gather(
+                -1, yc[None, :, None].expand(o.n_members, -1, 1)).mean()
+            ln = torch.nn.functional.binary_cross_entropy_with_logits(o.novel[:, :, 0].double(),
+                                                                      yn[None].expand(o.n_members, -1))
+            opt.zero_grad()
+            (lc + ln).backward()
+            torch.nn.utils.clip_grad_norm_(head.parameters(), 1.0)
+            opt.step()
+        if val is not None:
+            vrows, vy = val
+            p = predict(head, vrows, cut)
+            curve.append(nll_bin([(p[r["exp_id"]]["ok"], vy[r["exp_id"]]) for r in vrows]))
+    return head, curve
+
+
+def score(recs: List[Any], raw_rows: List[Dict[str, Any]], pred: Dict[str, Dict[str, float]]) -> Dict[str, Any]:
+    hh = heuristics(recs)
+    nov = novelty_targets(recs)
+    y = {r.exp_id: int(str(r.result.status) == "ok") for r in recs}
+    yr = {r.exp_id: int(str(r.result.status) == "denied") for r in recs}
+    es = [r.exp_id for r in recs]
+    hist = {x_id: hf for x_id, hf in zip([r["exp_id"] for r in raw_rows if r["status"] != "needs_approval"],
+                                         history_features(raw_rows))}
+    wr = [e for e in es if e in hist and hist[e]["write"]]
+    out = {"n": len(es), "n_writes": len(wr), "base_ok": sum(y.values()) / len(y), "base_new": sum(nov.values()) / len(nov)}
+    for name, f in (("model", lambda e: pred[e]["ok"]), ("op_last", lambda e: hh[e]["op_last"]),
+                    ("rule", lambda e: hh[e]["rule"]), ("op_rate", lambda e: hh[e]["op_rate"]),
+                    ("recorded_cam", lambda e: hh[e]["recorded_p_exec"])):
+        pairs = [(f(e), y[e]) for e in es if f(e) is not None]
+        out[f"ok_auc:{name}"] = auc(pairs)
+        out[f"ok_nll:{name}"] = nll_bin(pairs)
+        out[f"ok_brier:{name}"] = brier(pairs)
+        out[f"ok_auc_writes:{name}"] = auc([(f(e), y[e]) for e in wr if f(e) is not None])
+    out["refused_auc:model"] = auc([(pred[e]["ref"], yr[e]) for e in es])
+    out["refused_auc:rule"] = auc([(1 - hh[e]["rule"], yr[e]) for e in es])
+    out["refused_auc:op_last"] = auc([(1 - hh[e]["op_last"], yr[e]) for e in es])
+    for name, f in (("model", lambda e: pred[e]["new"]), ("rep_seen", lambda e: hh[e]["rep_seen_new"]),
+                    ("count_novelty", lambda e: hh[e]["count_novelty"])):
+        pairs = [(f(e), int(nov[e])) for e in es if f(e) is not None]
+        out[f"new_auc:{name}"] = auc(pairs)
+        out[f"new_nll:{name}"] = nll_bin(pairs)
+    out["ok_auc_diff_vs_op_last"] = boot_auc_diff([pred[e]["ok"] for e in es], [hh[e]["op_last"] for e in es],
+                                                  [y[e] for e in es], n=1000)
+    out["ok_auc_diff_vs_rule"] = boot_auc_diff([pred[e]["ok"] for e in es], [hh[e]["rule"] for e in es],
+                                               [y[e] for e in es], n=1000)
+    out["new_auc_diff_vs_rep_seen"] = boot_auc_diff([pred[e]["new"] for e in es], [hh[e]["rep_seen_new"] for e in es],
+                                                    [int(nov[e]) for e in es], n=1000)
+    out["pred"] = pred
+    return out
+
+
+def augment(store: Any, recs: List[Any]) -> int:
+    """D-EU-3 replay: what the agent records with ``refusal_detail_items`` - each refusal's detail item, placed right
+    after the refused action's item in every later window that holds it (in-memory record copies; the store copy
+    gets the items)."""
+    from cam_live.agent import refusal_item
+    n = 0
+    for r in recs:
+        if r.result is None:
+            continue
+        it = refusal_item(r.decision.chosen, r.decision.ts, r.result)
+        if it is None:
+            continue
+        store.put_item(it)
+        key = f"{r.decision.chosen.action_id}:act"
+        for x in recs:
+            refs = x.context_item_refs
+            if key in refs and it.ref not in refs:
+                i = refs.index(key)
+                x.context_item_refs = refs[:i + 1] + [it.ref] + refs[i + 1:]
+            prefs = x.post_item_refs or []
+            if key in prefs and it.ref not in prefs:
+                i = prefs.index(key)
+                x.post_item_refs = prefs[:i + 1] + [it.ref] + prefs[i + 1:]
+        n += 1
+    return n
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--arms", default="ro_kd_lin,ro_kd_lin_cut3,ro_kd_lin_free,z_lin")
+    ap.add_argument("--tests", default=",".join(LIVE))
+    ap.add_argument("--max-epochs", type=int, default=30)
+    ap.add_argument("--lr", type=float, default=2e-4)
+    ap.add_argument("--wd", type=float, default=0.1)
+    ap.add_argument("--seeds", default="0")
+    ap.add_argument("--cache", default="/workspace/camlive/runs/cam_live/eu/emb_cache.pt")
+    ap.add_argument("--weights", default="")
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--set", action="append", default=[])
+    ap.add_argument("--detail", action="store_true", help="D-EU-3: refusal detail items in the windows")
+    a = ap.parse_args()
+    import pickle
+    from cam_live.config import CamLiveConfig
+    cfg = CamLiveConfig.load()
+    cfg.device = "cuda"
+    model = build(cfg, a.cache, "cuda")
+    model.keep_content = True
+    if a.weights:
+        model.load_trainable_state(torch.load(a.weights, map_location="cuda"), strict=False)
+    model.eval()
+    data, recs, raw = {}, {}, {}
+    for n in LIVE:
+        st = open_store(store_path(n))
+        recs[n] = executed(sorted(st.all(), key=lambda r: (r.decision.ts, r.exp_id)))
+        if a.detail:
+            print(n, "refusal detail items", augment(st, recs[n]), flush=True)
+        data[n] = precompute(model, st, recs[n])
+        nov = novelty_targets(recs[n])
+        for row in data[n]:
+            row["new"] = nov[row["exp_id"]]
+        raw[n] = pickle.load(open(f"/workspace/camlive/runs/cam_live/eu/ds/{n}.pkl", "rb"))["rows"]
+    yok = {n: {r.exp_id: int(str(r.result.status) == "ok") for r in recs[n]} for n in LIVE}
+    extra = {}
+    for kv in a.set:
+        k, v = kv.split("=", 1)
+        extra[k] = json.loads(v)
+    results = []
+    for arm in a.arms.split(","):
+        ccfg, cut = arm_cfg(arm, extra)
+        for seed in [int(s) for s in a.seeds.split(",")]:
+            for T in a.tests.split(","):
+                A, B = [n for n in LIVE if n != T]
+                _, c1 = train(data[A], ccfg, cut, a.max_epochs, a.lr, a.wd, seed, model.d_model, (data[B], yok[B]))
+                _, c2 = train(data[B], ccfg, cut, a.max_epochs, a.lr, a.wd, seed, model.d_model, (data[A], yok[A]))
+                mean = [(x + y) / 2 for x, y in zip(c1, c2)]
+                e_star = 1 + min(range(len(mean)), key=lambda i: mean[i])
+                head, _ = train(data[A] + data[B], ccfg, cut, e_star, a.lr, a.wd, seed, model.d_model)
+                res = score(recs[T], raw[T], predict(head, data[T], cut))
+                row = {"arm": arm, "seed": seed, "test": T, "train": [A, B], "epochs": e_star,
+                       "inner_val_nll": mean, "cfg": ccfg.__dict__, **res}
+                results.append(row)
+                show = {k: (round(v, 3) if isinstance(v, float) else v) for k, v in res.items()
+                        if isinstance(v, (int, float)) and (k.startswith(("ok_auc", "new_auc", "refused_auc")))}
+                print(json.dumps({"arm": arm, "seed": seed, "test": T, "epochs": e_star, **show,
+                                  "diff_op_last": [round(x, 3) for x in [res["ok_auc_diff_vs_op_last"]["diff"]]
+                                                   + res["ok_auc_diff_vs_op_last"]["ci95"]]}), flush=True)
+                json.dump(results, open(a.out, "w"), indent=1, default=str)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
