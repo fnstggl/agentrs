@@ -56,8 +56,12 @@ def blr_predictions(tag="ck64", k=32, prior_var=1.0, noise=4.0):
                 b = b + x * units[f["exp_id"]] / noise
 
 
-def main(out):
-    blr_predictions()
+def main(out, source="blr"):
+    if source == "blr":
+        blr_predictions()
+    else:                                   # an arm of xa_online.py (prequential refreshed z-head)
+        import pickle
+        PRED.update(pickle.load(open(X + "/online_predictions.pkl", "rb"))[source])
     print("predictions", len(PRED), flush=True)
     orig_set_mean = AB.set_mean
     state = {"run": None, "hit": 0, "miss": 0}
@@ -70,7 +74,7 @@ def main(out):
             state["hit"] += 1
             return orig_set_mean(pd, PRED[key])
         state["miss"] += 1
-        return orig_set_mean(pd, m)
+        return False                        # no prediction for this candidate: keep the recorded one
     AB.set_mean = set_mean
     AB.ARMS["blr"] = {}
     AB.ARMS["blr_kl1"] = {"kl0": 1.0, "kl_max": 1.0}
@@ -115,4 +119,4 @@ def main(out):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else "blr")
