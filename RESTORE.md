@@ -51,9 +51,13 @@ CAM_LIVE_HOME=/tmp/camhome PYTHONPATH=cam_live/src .venv/bin/python - <<'PY'
 from cam_live.config import CamLiveConfig
 from cam_live.agent import build_agent
 from cam_live.credit.checkpoint import verify_checkpoint
-ck = "runs/cam_live/live/discord-100-planning-20261128T223555Z/checkpoints/ckpt_00000093"
+# the agent's run directory must hold the run's learner stores (learner/: the outcome ledger, experience store and
+# registries): the checkpoint records the ledger head and refuses to load without it
+import shutil; R = "runs/cam_live/live/discord-100-planning-20261128T223555Z"; W = "/tmp/camhome/restored_run"
+shutil.copytree(R + "/learner", W + "/learner"); shutil.copytree(R + "/checkpoints", W + "/checkpoints")
+ck = W + "/checkpoints/ckpt_00000093"
 assert not verify_checkpoint(ck), verify_checkpoint(ck)      # manifest and per-file sha256
-agent = build_agent(CamLiveConfig.load(), run_dir="/tmp/camhome/restored_run")
+agent = build_agent(CamLiveConfig.load(), run_dir=W)
 agent.load(ck)                                              # weights + optimizers + aux + fast state + RNG
 print(agent.restore_report)
 PY
@@ -63,9 +67,10 @@ A full check that compares every saved tensor with the loaded model is the probe
 `cam_live/docs/verification/repro/g4ops/p02_checkpoint_load.py` on `feat/cam-live` (commit 30fb19f):
 
 ```bash
+W=/tmp/camhome/p02_run; mkdir -p $W; R=runs/cam_live/live/discord-100-planning-20261128T223555Z
+cp -a $R/learner $R/checkpoints $W/
 CUDA_VISIBLE_DEVICES= HF_HUB_OFFLINE=1 CAM_LIVE_HOME=/tmp/camhome PYTHONPATH=cam_live/src .venv/bin/python \
-  cam_live/docs/verification/repro/g4ops/p02_checkpoint_load.py \
-  runs/cam_live/live/discord-100-planning-20261128T223555Z/checkpoints/ckpt_00000093 /tmp/camhome/p02_run p02.json
+  cam_live/docs/verification/repro/g4ops/p02_checkpoint_load.py $W/checkpoints/ckpt_00000093 $W p02.json
 ```
 
 **Gap:** `cam-live run` has no option to start a new live run from a checkpoint. There is no warm start of a new run
@@ -78,4 +83,11 @@ programmatically with an agent that has called `agent.load(ck)` as above.
 * `sha256sum -c MANIFEST.sha256`: every file matched.
 * The checkpoint was verified with `verify_checkpoint`, which checks the manifest and the sha256 of each file.
 
-The result is recorded in `VERIFIED.txt`, which is written after the upload.
+* The learner checkpoint was loaded from that clone into an agent built from the default configuration (CPU, Qwen3-4B),
+  with the run's learner stores copied into the agent's run directory (p02 probe): manifest problems none; every tensor
+  equal (experiential 135 / 135, 50,953,773 parameters; semantic adapters 172 / 172; heads, reward and buffers likewise);
+  92 decisions and model version m27.3 restored; build 233 s, load 3.9 s. Loading without the learner stores fails
+  by design (`IntegrityError: the outcome ledger does not contain the head recorded in the checkpoint`).
+  None of the excluded keys (runtime key, salts, vault) is needed to load the learning state.
+
+Details: `VERIFIED.txt`.

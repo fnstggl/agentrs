@@ -1,0 +1,12 @@
+Restore check of branch backup/cam-live, commit cbe324f, made 2026-11-29T03:34Z on the source machine
+
+1. Anonymous clone (no credentials): git clone --branch backup/cam-live --single-branch https://github.com/fnstggl/agentrs.git; git lfs pull: 26 LFS objects, 2.15 GiB
+2. sha256sum -c MANIFEST.sha256: all 1803 data files match
+3. cam_live.credit.checkpoint.verify_checkpoint: ckpt_00000093 [] ; promoted ckpt_000001_13beedd9 []
+4. p02_checkpoint_load.py (feat/cam-live code, CPU, Qwen3-4B), learner stores copied into the agent's run dir:
+   manifest_problems [] | n_decisions 92 | model_version m27.3 | build_s 233.4 | load_s 3.9
+   experiential {'tensors': 135, 'equal': 135, 'different': 0, 'not_found_by_name': 0, 'params': 50953773}
+   semantic_adapters {'tensors': 172, 'equal': 172, 'different': 0, 'not_found_by_name': 0, 'params': 16713856}
+   heads {'tensors': 155, 'equal': 155, 'different': 0, 'not_found_by_name': 0, 'params': 6339785}
+   reward {'tensors': 15, 'equal': 15, 'different': 0, 'not_found_by_name': 0, 'params': 949121}
+   Loading without the learner stores raises IntegrityError (outcome ledger head), by design.
