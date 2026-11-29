@@ -382,6 +382,12 @@ encoder vs a seeded core (`evidence/EU/ornith_rotate_orn2*.json`).
   0.505; refusal 0.737 vs 0.717; novelty 0.740 vs 0.703; op_last 0.425.
 - **OC held out** (OC's core was trained on OC in-run). p(ok): full 0.570 vs 0.502, cut3 0.795 vs 0.734, z only 0.771
   vs 0.579; novelty 0.956 vs 0.930; op_last 0.455.
+- **Full replay, core trained from its seeded start** (`eu_replay.py`; trained on the other Ornith run + the
+  re-embedded live runs; `evidence/EU/ornith_replay_orn_snap_*.json`). After 2 / 4 / 6 / 8 epochs:
+  - OBp held out: p(ok) full 0.419 / 0.602 / 0.613 / 0.624, cut3 0.581 / 0.624 / 0.699 / 0.774; novelty full
+    0.812 / 0.766 / 0.750 / 0.688; op_last 0.425.
+  - OC held out: p(ok) full 0.450 / 0.511 / 0.485 / 0.563, cut3 0.745 / 0.771 / 0.818 / 0.784; novelty full 0.921
+    throughout vs cut3 0.63-0.72; op_last 0.455.
 - **Reading.** The Ornith-trained core is the better encoder. With about 40 records per run, the full-window readout
   (trained mostly on Discord / workshop history) transfers worse than cut3 for p(ok) on these families. More Ornith
   runs are the lever.
