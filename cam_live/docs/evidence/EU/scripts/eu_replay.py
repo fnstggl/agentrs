@@ -184,11 +184,12 @@ def run_arm(a: Any, cfg: Any, arm: str, train: List[str], test: List[str]) -> Di
     use_cq = arm.startswith("cq")
     ccfg = ConsequenceConfig.from_cfg(cfg)
     ccfg = ConsequenceConfig(**{**ccfg.__dict__, "enabled": True, "readout": arm != "cq_z",
-                                "collapse_weight": 0.04 if arm.endswith("_ac") else 0.0})
+                                "collapse_weight": 0.04 if arm.endswith(("_ac", "_acb")) else 0.0,
+                                "collapse_on": "b" if arm.endswith("_acb") else "z"})
     if use_cq:
         ensure_consequence_head(model, ccfg)
     cut = {"cq_cut3": 3, "cq_free": 0}.get(arm)
-    if arm.startswith("cq") and arm.endswith("_ac"):
+    if arm.startswith("cq") and arm.endswith(("_ac", "_acb")):
         cut = None
     provs: List[Any] = [WorldModelLoss(heads), FastPriorLoss(heads), ContentLoss(heads)]
     if use_cq:

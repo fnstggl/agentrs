@@ -109,6 +109,16 @@ barely separates outcomes: the same rendering with "=> ok/none" vs "=> denied/re
 0.997-0.999, different arguments of one operation 0.96 (`evidence/EU/precision.json`); the outcome lives in the kind
 and value channels (fp16 storage error ~5e-4, far below). The bridge's bf16 noise is G4-core's D-G4C-7 (not re-run).
 
+*Why z loses it* (full size, the core trained by replay on live runs 2-3 with the agent's providers; attempt 4 held
+out; `evidence/EU/repr_{wm,cq,cq_ac}.json`): the beliefs collapse in training (pairwise relative distance 0.52 at
+initialisation → 0.05-0.08 in every arm), while z stays spread by the action (0.38-0.97): in
+`nn/decision.py:DecisionTrunk` the RMS-normalised situation enters with the same weight as the RMS-normalised action,
+so a collapsed b leaves only a ~6 % history perturbation in z. After training "latest write refused" is at chance
+from z (0.36-0.53; init 0.64-0.70) while b keeps it (0.69-0.80). The consequence objective on z (`cq`) and VICReg on z
+(`cq_ac`: effective rank of z 3-4.5 → 5.5-7.6) do not restore it (0.38-0.53). What reads the history successfully is
+the readout, which bypasses z. Next: VICReg on the beliefs (horizon `collapse_weight`, below it improves the
+multi-horizon prediction) and a standardised situation in the trunk.
+
 ## C. Integration and decisions
 
 **In the learner and the records (all behind section `consequence`, off by default).** `ConsequenceLoss` is a
@@ -139,4 +149,21 @@ as the body (U = members' spread: `extras.hz_ig_k / hz_epi_k`), a learned gain o
 newest k decisions, optional VICReg variance / covariance on the beliefs. Replay arms (`scripts/eu_horizon.py`):
 history-free, action-free, shuffled history, anti-collapse; baselines unconditional and copy-last.
 
-(numbers below)
+**First numbers** (attempt 4 held out, trained on live runs 2-3, 4 epochs, model mean with train-fitted variance;
+MSE per dimension k = 1 / 4 / 16; `evidence/EU/hz_223555Z.json`):
+
+| arm | k=1 | k=4 | k=16 |
+|---|---:|---:|---:|
+| unconditional (train mean) | 0.275 | 0.186 | 0.106 |
+| copy-last (y_{t-k,k}) | 0.226 | 0.185 | 0.093 |
+| z_t + actions (`hz`) | 0.275 | 0.174 | 0.109 |
+| **action-free (belief b, `hz_noact`)** | **0.220** | 0.157 | 0.093 |
+| history-free (`hz_free`) | 0.347 | 0.193 | 0.116 |
+| shuffled history (`hz_shuf`) | 0.345 | 0.183 | 0.096 |
+| z_t + actions + VICReg on b (`hz_ac`, 0.04) | 0.256 | **0.143** | **0.079** |
+
+History matters (history-free / shuffled are worse than every other arm at k = 1); conditioning on actions through z
+overfits (worse than action-free), so actions now enter through a rank-8 bottleneck on the belief (`inputs:
+"belief"`, 68e9c5f); the anti-collapse term beats copy-last by 23 % / 15 % at k = 4 / 16. Not yet usable by LA: it
+must beat copy-last at every horizon on more than one held-out run (next: `hzb` arms with the belief inputs and VICReg
+on b, the other two rotations, an EMA latent target, the randomised-action check).

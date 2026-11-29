@@ -62,12 +62,15 @@ def fit_logreg(X, y, lam):
     return w
 
 
+PCA = 32
+
+
 def probe(Xtr, ytr, Xte, yte, groups):
     """Standardise on train; PCA to 32 dims; L2 chosen by leave-one-store-out among the training stores."""
     mu, sd = Xtr.mean(0), Xtr.std(0) + 1e-6
     A, B = (Xtr - mu) / sd, (Xte - mu) / sd
     U, S, Vt = np.linalg.svd(A, full_matrices=False)
-    P = Vt[:32].T
+    P = Vt[:PCA].T
     A, B = np.c_[np.ones(len(A)), A @ P], np.c_[np.ones(len(B)), B @ P]
     best, best_lam = -1, 1.0
     for lam in (0.1, 1.0, 10.0, 100.0):
@@ -107,7 +110,10 @@ def main():
     ap.add_argument("--weights", default="init")
     ap.add_argument("--cache", default="/workspace/camlive/runs/cam_live/eu/emb_cache.pt")
     ap.add_argument("--out", required=True)
+    ap.add_argument("--pca", type=int, default=32)
     a = ap.parse_args()
+    global PCA
+    PCA = a.pca
     from cam_live.config import CamLiveConfig
     cfg = CamLiveConfig.load()
     cfg.device = "cuda"

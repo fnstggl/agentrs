@@ -111,11 +111,12 @@ def run_arm(a: Any, cfg: Any, arm: str, train: List[str], test: str) -> Dict[str
     model = build(cfg, a.cache, a.device)
     heads = attach_heads(model)
     ensure_content_head(model)
-    hcfg = HorizonConfig(enabled=True, action_free=arm == "hz_noact", recent_skip=a.skip,
-                         collapse_weight=a.collapse if arm == "hz_ac" else 0.0, seed=a.seed)
+    hcfg = HorizonConfig(enabled=True, action_free=arm.startswith("hz_noact"), recent_skip=a.skip,
+                         inputs="belief" if arm.startswith("hzb") else "z",
+                         collapse_weight=a.collapse if arm.endswith(("_ac", "_acb")) else 0.0, seed=a.seed)
     ensure_horizon_head(model, hcfg)
-    cut = 0 if arm == "hz_free" else None
-    shuf = arm == "hz_shuf"
+    cut = 0 if arm.endswith("_free") else None
+    shuf = arm.endswith("_shuf")
     import zlib
 
     import cam_live.predict.horizon as HZ
