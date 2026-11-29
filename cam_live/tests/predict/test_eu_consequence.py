@@ -268,3 +268,67 @@ def test_provider_registered_only_when_enabled():
     ensure_content_head(model2)
     assert any(p.name == "consequence" for p in default_providers(heads2))
     assert C.HEAD_CONSEQUENCE in model2.head_names() and model2.keep_content
+
+
+def test_consequence_predictions_are_registered_and_resolved_once(lab_rig):
+    from cam_live.contracts import OutcomeKind, OutcomeQuery, OutcomeStatus
+    from cam_live.predict.predictor import CQ_NEW, CQ_OK, CQ_REFUSED
+    rig = lab_rig(n_lifetimes=0)
+    C.ensure_consequence_head(rig.model, C.ConsequenceConfig(enabled=True, hidden=32, n_heads=2, d_head=8,
+                                                              record_cut=3))
+    q = [OutcomeQuery(query_id="", metric="action.succeeded", kind=OutcomeKind.BINARY, horizon_s=0.0, issued_at=1.0)]
+    evs = rig.predictor.evaluate_candidates(rig.context(), rig.task.objective, rig.candidates(), q)
+    for e in evs:
+        ms = {p.query.metric: p for p in e.predictions}
+        assert {CQ_NEW, CQ_REFUSED, CQ_OK} <= set(ms)
+        assert abs(ms[CQ_NEW].dist.mean - e.extras["cq_p_new"]) < 1e-6
+        assert 0 < e.extras["cq_cut_p_ok"] < 1                          # the history-cut baseline, recorded
+        assert rig.registry.get(ms[CQ_NEW].prediction_id).resolved_status == OutcomeStatus.PENDING
+    a = evs[0].action
+    t = rig.clock.now() + 5.0
+    done = rig.predictor.resolve_consequences(a.action_id, "denied", True, t)
+    got = {r.query.metric: r.resolved_value for r in done}
+    assert got == {CQ_NEW: 1.0, CQ_REFUSED: 1.0, CQ_OK: 0.0}
+    assert rig.predictor.resolve_consequences(a.action_id, "ok", False, t + 1) == []      # once
+
+
+def test_the_agent_trains_the_heads_registers_and_resolves_and_checkpoints_them(tmp_path):
+    """Runtime path (debug scale, LabWorld): with sections consequence and horizon on, the agent's continual learner
+    trains both providers, the executed actions' consequence predictions are resolved in the registry, and a rebuilt
+    agent restores the trained heads (the learning state travels with the checkpoint)."""
+    import shutil
+
+    from cam_live.agent import CamLiveAgent
+    from cam_live.contracts import OutcomeStatus, SimClock
+    from cam_live.eval.conditions import base_config, eval_config
+    from cam_live.eval.runner import run_lifetime
+    from cam_live.predict import horizon as H
+    from cam_live.predict.predictor import CQ_NEW
+    torch.set_num_threads(2)
+    cfg = eval_config(base_config(real=False, seed=3), "E", seed=3)
+    cfg.sections["consequence"] = {"enabled": True, "exec_source": True, "record_cut": 3}
+    cfg.sections["horizon"] = {"enabled": True, "horizons": [1, 4]}
+    clock = SimClock()
+    agent = CamLiveAgent(cfg, str(tmp_path / "agent"), clock=clock)
+    try:
+        names = [p.name for p in agent.learner.providers]
+        assert "consequence" in names and "horizon" in names
+        run_lifetime(agent, "T1", 9_300, str(tmp_path / "lt0"), clock, max_decisions=8, k=16)
+        ups = [u for u in agent.learner.history if "consequence" in u.losses]
+        assert ups and all(math.isfinite(u.losses["consequence"]) for u in ups)
+        resolved = [r for r in agent.predictor.registry.records() if r.query.metric == CQ_NEW
+                    and r.resolved_status == OutcomeStatus.OBSERVED]
+        assert resolved
+        trained = {k: v.detach().clone() for k, v in agent.model.head(C.HEAD_CONSEQUENCE).state_dict().items()}
+        agent.save(str(tmp_path / "ckpt"))
+    finally:
+        agent.close()
+    shutil.copytree(str(tmp_path / "agent"), str(tmp_path / "agent_b"))
+    fresh = CamLiveAgent(cfg, str(tmp_path / "agent_b"), clock=clock)
+    try:
+        fresh.load(str(tmp_path / "ckpt"))
+        got = fresh.model.head(C.HEAD_CONSEQUENCE).state_dict()
+        assert set(got) == set(trained) and all(torch.equal(got[k].cpu(), trained[k].cpu()) for k in trained)
+        assert H.HEAD_HORIZON in fresh.model.head_names()
+    finally:
+        fresh.close()

@@ -69,6 +69,7 @@ class ConsequenceConfig:
     class_weight: float = 1.0
     novelty_weight: float = 1.0
     exec_source: bool = False       # the registered action.succeeded prediction is this head's p(ok)
+    record_cut: int = 0             # > 0: also record the predictions from the window cut to goal / tools + newest n
     seed: int = 0
 
     @classmethod

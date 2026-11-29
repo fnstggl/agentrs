@@ -40,7 +40,7 @@ from .evaluator import UnverifiedOutcomeError
 from .heads import (ACTION_PLACEHOLDER, F64, K_BINARY, K_COUNT, K_REAL, K_TTE, KIND_OF_ID, PredictConfig,
                     PredictHeads, VOI_SIGNALS, WorldBatch, attach_heads, canonical_query, world_batch)
 from .imagination import refuse_imagined
-from .registry import AlreadyResolvedError, PredictionRegistry
+from .registry import AlreadyResolvedError, PredictionRegistry, ResolutionBeforePredictionError, UnknownRecordError
 
 QuerySpec = Union[Sequence[OutcomeQuery], Mapping[str, Sequence[OutcomeQuery]],
                   Callable[[ActionSpec], Sequence[OutcomeQuery]]]
@@ -74,6 +74,8 @@ class _Cached:
 
 #: the immediate execution question (``agent.QUERY_EXEC_OK``)
 EXEC_METRIC = "action.succeeded"
+#: EU: the consequence head's registered questions (binary, answered by ``Predictor.resolve_consequences``)
+CQ_NEW, CQ_REFUSED, CQ_OK = "result.new", "action.refused", "action.ok.consequence"
 
 
 def _head_logit(logit: Tensor) -> Tensor:
@@ -142,6 +144,8 @@ class Predictor:
         # own outcomes without another network pass (bounded; diagnostics / reward inputs only)
         self._goal_views: "collections.OrderedDict[str, Dict[str, Any]]" = collections.OrderedDict()
         self.max_goal_views = 512
+        #: EU: action id -> registered consequence predictions [(prediction id, query, target)] awaiting the result
+        self._cq_pending: "collections.OrderedDict[str, List[Tuple[str, OutcomeQuery, str]]]" = collections.OrderedDict()
 
     def set_fast_state(self, fast_state: Any) -> None:
         """Use another fast belief state (e.g. a fresh one at the start of a new lifetime)."""
@@ -374,7 +378,8 @@ class Predictor:
         if content is not None:                         # information an action's returned content would carry
             co = content(z[0])
             c_ig, c_epi = co.information_gain().cpu(), co.epistemic_var.mean(-1).cpu()
-        cq = self._consequences(tok, core_out, cands, e_a, z, now)   # EU: history-dependent consequences
+        cq = self._consequences(tok, core_out, cands, e_a, z, now,      # EU: history-dependent consequences
+                                context_items=context_items, e_g=e_g)
         hz = self._horizons(cands, z, b)                              # EU: multi-horizon content uncertainty
         for i, a in enumerate(cands):
             preds: List[PredictionRecord] = []
@@ -408,10 +413,14 @@ class Predictor:
                 extras.update({"cq_p_ok": float(cq["p_ok"][i]), "cq_p_ok_sd": math.sqrt(float(cq["p_ok_var"][i])),
                                "cq_p_refused": float(cq["p_refused"][i]), "cq_p_failed": float(cq["p_failed"][i]),
                                "cq_p_new": float(cq["p_new"][i]), "cq_p_new_sd": math.sqrt(float(cq["p_new_var"][i]))})
+                if "cut_p_ok" in cq:
+                    extras["cq_cut_p_ok"], extras["cq_cut_p_new"] = float(cq["cut_p_ok"][i]), float(cq["cut_p_new"][i])
             if ts is not None:
                 extras.update({f"{THOMPSON_KEY}{s}": float(ts[s, i]) for s in range(ts.shape[0])})
             if info is not None:
                 extras.update({k: float(val[i]) for k, val in info.items()})
+            if cq is not None:                        # EU: registered, so they are scored before outcomes are seen
+                preds.extend(self._register_consequences(cq, i, a, decision_id, now))
             out.append(CandidateEvaluation(
                 action=a, predictions=preds, p_success=float(p_succ[i]), value=float(pol.raw_logits[0, i]),
                 voi=None if voi is None else float(voi[i]), cost=Cost.from_dict(a.est_cost.to_dict()),
@@ -429,20 +438,90 @@ class Predictor:
         return out
 
     def _consequences(self, tok: Any, core_out: Any, cands: Sequence[ActionSpec], e_a: Tensor, z: Tensor,
-                      now: float) -> Optional[Dict[str, Any]]:
-        """EU: the consequence head's per-candidate predictions (``predict.consequence``), None without the head."""
+                      now: float, *, context_items: Sequence[ExperienceItem] = (), e_g: Optional[Tensor] = None
+                      ) -> Optional[Dict[str, Any]]:
+        """EU: the consequence head's per-candidate predictions (``predict.consequence``), None without the head.
+        With ``record_cut`` = n > 0 also the same predictions from the window cut to its goal / tool items + newest n
+        (the history-cut baseline, recorded prospectively beside the full prediction: ``cq_cut_p_ok``,
+        ``cq_cut_p_new``)."""
         from .consequence import C_FAILED, C_REFUSED, HEAD_CONSEQUENCE
         try:
             head = self.model.head(HEAD_CONSEQUENCE)
         except (KeyError, AttributeError):
             return None
-        r_a = head.read(self.model, tok, core_out.h, [list(cands)], e_a, torch.tensor([float(now)], dtype=F64))
+        nowt = torch.tensor([float(now)], dtype=F64)
+        r_a = head.read(self.model, tok, core_out.h, [list(cands)], e_a, nowt)
         out = head(head.first_input(z, e_a), r_a)
         cp, pok = out.class_probs()[0].cpu(), out.p_ok_members()[:, 0].cpu()
         pnew = out.p_new_members()[:, 0].cpu()
         var = lambda t: t.var(0) if t.shape[0] > 1 else torch.zeros_like(t[0])               # noqa: E731
-        return {"p_ok": cp[:, 0], "p_ok_var": var(pok), "p_refused": cp[:, C_REFUSED], "p_failed": cp[:, C_FAILED],
-                "p_new": pnew.mean(0), "p_new_var": var(pnew), "exec_source": bool(head.cfg.exec_source)}
+        res = {"p_ok": cp[:, 0], "p_ok_var": var(pok), "p_refused": cp[:, C_REFUSED], "p_failed": cp[:, C_FAILED],
+               "p_new": pnew.mean(0), "p_new_var": var(pnew), "exec_source": bool(head.cfg.exec_source)}
+        n_cut = int(getattr(head.cfg, "record_cut", 0) or 0)
+        if n_cut > 0 and e_g is not None:
+            items = list(context_items)
+            fixed = [it for it in items if it.kind in ("goal", "tool")]
+            rest = [it for it in items if it.kind not in ("goal", "tool")]
+            tok_c = self.model.tokenize([fixed + rest[-n_cut:]])
+            co_c = self.model.core_forward(tok_c, None)
+            z_c = self.model.decision_latent(co_c.b, e_a, e_g)
+            o_c = head(head.first_input(z_c, e_a), head.read(self.model, tok_c, co_c.h, [list(cands)], e_a, nowt))
+            res["cut_p_ok"], res["cut_p_new"] = o_c.p_ok()[0].cpu(), o_c.p_new()[0].cpu()
+        return res
+
+    def _register_consequences(self, cq: Dict[str, Any], i: int, a: ActionSpec, decision_id: str, now: float
+                               ) -> List[PredictionRecord]:
+        """Register candidate i's consequence predictions (Bernoulli, epistemic sd from the ensemble):
+        ``result.new`` (its result is new in the objective) and ``action.refused`` (the runtime refuses it); with
+        ``exec_source`` off also ``action.ok.consequence`` (with it on, p(ok) is already ``action.succeeded``).
+        :meth:`resolve_consequences` answers them when the chosen action's result is known."""
+        rows = [(CQ_NEW, float(cq["p_new"][i]), math.sqrt(float(cq["p_new_var"][i])), "whether the action's result "
+                 "is new in the objective"),
+                (CQ_REFUSED, float(cq["p_refused"][i]), 0.0, "whether the runtime refuses the action")]
+        if not cq["exec_source"]:
+            rows.append((CQ_OK, float(cq["p_ok"][i]), math.sqrt(float(cq["p_ok_var"][i])),
+                         "whether the action executes (consequence head)"))
+        out: List[PredictionRecord] = []
+        pend = self._cq_pending.setdefault(a.action_id, [])
+        for metric, p, sd, desc in rows:
+            q = OutcomeQuery(query_id=new_id("q"), metric=metric, kind=OutcomeKind.BINARY, horizon_s=0.0, issued_at=now,
+                             decision_id=decision_id, description=desc)
+            p = min(max(p, 1e-6), 1 - 1e-6)
+            rec = PredictionRecord(prediction_id=new_id("pred"), query=q,
+                                   dist=D.Bernoulli.from_prob(torch.tensor(p, dtype=F64)).to_record(epistemic_std=sd),
+                                   made_at=now, decision_id=decision_id, action_id=a.action_id,
+                                   model_version=self.model_version, checkpoint_id=self.checkpoint_id)
+            out.append(self.registry.register(rec))
+            pend.append((rec.prediction_id, q, metric))
+        while len(self._cq_pending) > 4096:
+            self._cq_pending.popitem(last=False)
+        return out
+
+    def resolve_consequences(self, action_id: str, status: str, novel: Optional[bool], observed_at: float
+                             ) -> List[PredictionRecord]:
+        """Answer the executed action's registered consequence predictions (EU): ``result.new`` with ``novel``
+        (skipped when None), ``action.refused`` / ``action.ok.consequence`` with the result status. Returns the
+        resolved records; a result awaiting approval answers nothing."""
+        if str(status) == "needs_approval":
+            return []
+        done: List[PredictionRecord] = []
+        for pid, q, metric in self._cq_pending.pop(action_id, []):
+            if metric == CQ_NEW:
+                if novel is None:
+                    continue
+                v = 1.0 if novel else 0.0
+            elif metric == CQ_REFUSED:
+                v = 1.0 if str(status) == "denied" else 0.0
+            else:
+                v = 1.0 if str(status) == "ok" else 0.0
+            o = OutcomeObservation(query_id=q.query_id, status=OutcomeStatus.OBSERVED, value=v,
+                                   observed_at=float(observed_at), verified=False, source="environment:action_result",
+                                   dedup_key=f"cq:{q.query_id}")
+            try:
+                done.append(self.registry.resolve(pid, o))
+            except (AlreadyResolvedError, ResolutionBeforePredictionError, UnknownRecordError):
+                continue
+        return done
 
     def _horizons(self, cands: Sequence[ActionSpec], z: Tensor, b: Tensor) -> Optional[Dict[str, Tensor]]:
         """EU: per candidate and horizon k, the information gain (``hz_ig_<k>``) and epistemic variance
