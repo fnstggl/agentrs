@@ -246,6 +246,12 @@ counting the same consequence per action, and the gain grows with experience. Wh
 value did not learn to rank in v2 (0.49; v1 reached 0.72 without the verified head and prioritised replay), and the
 authority gate gave the main policy little influence (beta 0.09), so the gain is carried by the 30 % experiments.
 
+**v4** (v3's gate without prioritised replay, `runs/cam_live/lc/v4`, configs/lc_cycle4.yaml, 8 worlds): value ranking
+0.535; authority 0.050 (beta > 0 only in objectives 3-5); v4 - its no-update twin: return +0.077 [0.030, 0.126]
+(p 0.023), exploit-choice progress +0.009 [-0.005, 0.024]; v4 - LnoP (the same without the hindsight gate):
+return +0.000 [-0.005, 0.006], exploit +0.001 [0.000, 0.003], beta -0.017. Same reading as v3: the gate's evidence
+is not what is missing - a value whose goal conditioning ranks ~0.5 earns nothing from more evidence.
+
 ## 9. Next steps for the new instance (priority order)
 
 1. **A goal-family value that ranks, feeding an evidence-aware gate (the missing step 7 in exploit choices).**
