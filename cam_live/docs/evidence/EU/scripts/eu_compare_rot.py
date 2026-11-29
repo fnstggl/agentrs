@@ -18,6 +18,9 @@ def load(p):
 
 
 def fmt(xs):
+    xs = [x for x in xs if x is not None]
+    if not xs:
+        return "n/a"
     m = sum(xs) / len(xs)
     return f"{m:.3f} ({min(xs):.3f}-{max(xs):.3f})" if len(xs) > 1 else f"{m:.3f}"
 
@@ -44,7 +47,7 @@ def main():
     h = res[0][2]
     print("\nheuristics (same records):")
     for t, v in sorted(h.items()):
-        print(t, {k: round(x, 3) for k, x in v.items()})
+        print(t, {k: (round(x, 3) if x is not None else None) for k, x in v.items()})
     if jo:
         json.dump(out, open(jo, "w"), indent=1)
 

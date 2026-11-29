@@ -32,7 +32,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from eu_common import auc, brier, build, nll_bin, open_store  # noqa: E402
 from eu_replay import executed, heuristics, novelty_targets, store_path  # noqa: E402
 
-SRC = "/workspace/camlive/runs/cam_live/eu/data/live/discord-100-planning-20261128T223555Z/checkpoints/ckpt_00000093"
+SRC = "/workspace/camlive/runs/cam_live/live/discord-100-planning-20261128T223555Z/checkpoints/ckpt_00000093"
 ALL = ["live_104208Z", "live_144554Z", "live_223555Z", "stg_ev_EV0_s0", "stg_ev_EV0_s1", "stg_ev_EV0_s2",
        "stg_ev_EV1_s0", "stg_ev_EV1_s1", "stg_ev_EV1_s2", "stg_ev_EX_s0", "stg_ev_EX_s1", "stg_ev_EX_s2",
        "stg_gpu_A_s0", "stg_gpu_B_s0", "stg_gpu_Bp_s0", "stg_gpu_head_A_s1", "stg_gpu_head_B_s1", "stg_gpu_head_Bp_s1",
@@ -124,6 +124,7 @@ def measure(model, stores, recs, names):
 
 
 def main():
+    global ALL, HELD, INNER, SRC
     ap = argparse.ArgumentParser()
     ap.add_argument("--out-root", default="/workspace/camlive/runs/cam_live/eu/experienced")
     ap.add_argument("--max-epochs", type=int, default=20)
@@ -136,8 +137,18 @@ def main():
     ap.add_argument("--add", default="", help="further stores (comma-separated names)")
     ap.add_argument("--held-add", default="", help="further held-out stores")
     ap.add_argument("--inner-add", default="", help="further inner-validation stores")
+    ap.add_argument("--src", default=SRC, help="source checkpoint (e.g. BB's Ornith agent_checkpoint; with EU_SET)")
+    ap.add_argument("--all", default="", help="replace the store list (comma-separated names)")
+    ap.add_argument("--held", default="", help="replace the held-out list")
+    ap.add_argument("--inner", default="", help="replace the inner-validation list")
     a = ap.parse_args()
-    global ALL, HELD, INNER
+    SRC = a.src
+    if a.all:
+        ALL = [x for x in a.all.split(",") if x]
+    if a.held:
+        HELD = [x for x in a.held.split(",") if x]
+    if a.inner:
+        INNER = [x for x in a.inner.split(",") if x]
     ALL = ALL + [x for x in a.add.split(",") if x]
     HELD = HELD + [x for x in a.held_add.split(",") if x]
     INNER = INNER + [x for x in a.inner_add.split(",") if x]
@@ -147,7 +158,7 @@ def main():
     from cam_live.predict.content import ensure_content_head
     from cam_live.predict.heads import attach_heads
     os.makedirs(a.out_root, exist_ok=True)
-    src = os.path.join(a.out_root, "source_ckpt_00000093")
+    src = os.path.join(a.out_root, "source_" + os.path.basename(os.path.normpath(SRC)))
     if not os.path.isdir(src):
         shutil.copytree(SRC, src)
     cfg = __import__("eu_common").load_cfg()

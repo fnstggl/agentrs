@@ -49,4 +49,12 @@ for T in ${ORN_STORES//,/ }; do
   log "replay test $T"; $PY $S/eu_replay.py --train $TR --test $T --arms cq,cq_cut3,wm --epochs 8 --eval-at 2,4,6,8 \
     --cache $C --out $O/replay_orn_$T.json > $O/replay_orn_$T.log 2>&1; log "replay $T rc=$?"
 done
+# 5. an experienced Ornith checkpoint for LA / LL (as ckpt_00000094-96): BB's Ornith checkpoint + the consequence
+#    head trained by replay on every store (Ornith embeddings), the core frozen; held-out report on the last Ornith run
+#    and attempt 4 (never trained on), epochs by inner validation, temperatures fitted on the inner split
+if [ -n "${ORN_CKPT:-}" ]; then
+  LASTO=$(echo ${ORN_STORES//,/ } | awk '{print $NF}')
+  log "experienced"; $PY $S/eu_experienced.py --src $ORN_CKPT --cache $C --out-root $O/experienced --name ckpt_orn_cq \
+    --add $ORN_STORES --held-add $LASTO --calibrate > $O/experienced.log 2>&1; log "experienced rc=$?"
+fi
 log "done"

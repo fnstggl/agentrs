@@ -328,6 +328,15 @@ runs, attempt 4 held out). Each cell is Ornith / Qwen after 2 / 4 / 6 / 8 epochs
 - The world model's own `action.succeeded` (arm wm): 0.289 / 0.572 / 0.681 / 0.673 vs 0.670 / 0.460 / 0.477 / 0.575.
 - Heuristics on the same records: op_last 0.839, rule 0.825.
 
+**Second family: the workshop** (LA's 6 HMX runs, each held out by run, seeds 0-1, frozen seeded core;
+`evidence/EU/ornith_rotate_ws_{orn,qwen}.json`). Mean over runs and seeds, Ornith vs Qwen3-4B:
+- p(ok): full 0.905 vs 0.919, cut3 0.928 vs 0.951, z only 0.935 vs 0.948. op_last is 0.56 on these runs.
+- Novelty: 0.948 vs 0.949, 0.954 vs 0.961, 0.907 vs 0.886. rep_seen is 0.84.
+- Per run the two backbones are within ±0.04, except the two short runs2 runs (few records), where Qwen is ahead
+  by 0.03-0.09.
+- No refusals occurred in runs2, so refusal is only defined on the other four runs (0.78-0.97, within ±0.02 of each
+  other).
+
 **Reading so far.**
 - On CAM's own Discord records, the consequence head on Ornith's representations matches Qwen3-4B on p(ok).
 - It is better on refusals, where the rate-limited writes of attempt 4 decide.
