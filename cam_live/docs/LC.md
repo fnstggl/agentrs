@@ -56,16 +56,19 @@ Selection (rule `lc_value`, harness only): pi ~ pi0 exp(beta_t (Q - max Q) / sig
 pi0 = Ornith's prior over the candidates; sigma_t a historical scale of realised returns (never the candidate set's
 spread). **Authority** beta_t = 20 x level of `AuthorityGate`: the one-sided 95 % lower bound (Fisher z) of the
 partial correlation between the predicted advantage Q(a_t) - V_t and the realised return G_t given the predicted
-state value V_t, over matured executed decisions, scaled to 1 at 0.5. A value whose preferences between actions do
-not predict realised returns gets none, however large. Experiments (10 % of decisions, LA's experimental policy):
-(pi_X + pi0) / 2 with pi_X from one ensemble member's *untrusted* value; never enters the gate.
+state value V_t, over matured executed decisions (truncated 8-decision returns), with a leave-one-objective-out
+jackknife standard error, >= 3 objectives, the newest 4 objectives only, scaled to 1 at 0.5. A value whose preferences
+between actions do not predict realised returns gets none, however large. Experiments (20 % of decisions in v1, 30 %
+in v2-v5; LA's experimental policy): pi_X from one ensemble member's *untrusted* value, the transition ensemble's
+disagreement (information gain) and, from v2, the verified-outcome head; their realised returns feed the gate like any
+executed decision, their scores never do.
 
 ## 2. Environment: ServiceLab (`scripts/lc_env.py`)
 
 Why not the workshop: its consequences are immediate (units per run) and it has no preparation actions; the operator
 asked not to optimise it. Why not SW / MECH / research directly: their actions are code or free text that Ornith must
-generate per decision - a GPU hold per decision on a GPU shared with live attempt 6, XA and LA (one LC hold in
-~6.5 h was all that was available). The Crucible open-world branches are a separate framework (`crucible/src/crucible`
+generate per decision - a GPU hold per decision on a GPU shared with the live run, XA and LA (LC's holds waited
+5-25 min each). The Crucible open-world branches are a separate framework (`crucible/src/crucible`
 with its own services, social, commerce and runtime packages; 1654 files on `feat/crucible-5-openworld`): a major new
 dependency, not used.
 
