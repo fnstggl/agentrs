@@ -1964,6 +1964,9 @@ class CamLiveAgent:
             parts.append(str(o.text or "")[:1500])
             parts += [f"{q.name}={q.value}" for q in list(o.quantities)[:12]]
         text = _VOLATILE.sub("#", "\n".join(parts))
+        # EU (D-EU-4): a refusal's retry-after countdown is volatile too (as in ``limitation_key``); without this every
+        # rate-limit refusal of the same write had a new signature and counted as a novel result
+        text = re.sub(r"\bin \d+ s\b", "in # s", text)
         return hashlib.sha256(" ".join(text.split()).encode("utf-8", "replace")).hexdigest()[:20]
 
     def _novelty_prior(self) -> Tuple[float, float]:
