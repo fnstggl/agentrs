@@ -28,6 +28,15 @@ def main(ck: str, out: str, config: str) -> int:
     lease = GpuLease(hold_s=840)
     lease.acquire()
     t0 = time.time()
+    # another tenant's model leaves the GPU only after it has waited offload_after_s for the lock: wait for room
+    import subprocess
+    while time.time() - t0 < 300:
+        free = int(subprocess.check_output(["nvidia-smi", "--query-gpu=memory.free", "--format=csv,noheader,nounits"]
+                                           ).decode().split()[0])
+        if free >= 21000:
+            break
+        time.sleep(10)
+    res["gpu_free_mb_at_build"], res["waited_for_room_s"] = free, round(time.time() - t0, 1)
     try:
         cfg = CamLiveConfig.load(config)
         cfg.device = "cuda"
