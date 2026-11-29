@@ -1,0 +1,61 @@
+{
+ "accept_ephemeral_storage_given": true,
+ "accepted_risks": [
+  {
+   "accepted_at": 1795958004.9341652,
+   "accepted_by": "operator (command line --accept-ephemeral-storage)",
+   "check": "persistent_storage",
+   "finding": "the instance manifest reports workspace_is_volume=False; state root is under /workspace. State on this machine is lost on recycle/destroy: checkpoints and logs must be synced off-box (git, object storage) to be durable.",
+   "reason": "operator acknowledgement on the command line: the state root is not on a persistent volume; checkpoints and logs must be copied off the machine to survive it"
+  }
+ ],
+ "agent_factory": "",
+ "authorization": "/workspace/camlive/runs/cam_live/live/discord-100-planning-20261129T131315Z.signed.json",
+ "config": "/workspace/camlive/runs/cam_live/live/code_1645b75/cam_live/configs/ornith_live.yaml",
+ "created_at": 1795958004.9341626,
+ "init_from": {
+  "allow": [],
+  "checkpoint_id": "ckpt_orn_cq1o",
+  "contents": {
+   "carried": [
+    "weights (all trainable groups + persistent buffers, incl. R_psi's lifetime context)",
+    "optimizer states (learner groups + reward_meta)",
+    "learner schedules / counters",
+    "meta-learner calibration (mixer, gate, selection, validity evidence without pending rows, placebos, u_ema, meta optimizer)",
+    "agent calibration (backbone prior, execution, pooled novelty, lifetime count)",
+    "credit-estimator selection",
+    "outcome scaler",
+    "imagination calibration",
+    "goal-free calibration + fast state",
+    "retention-replay state (+ the records it references)"
+   ],
+   "fresh": [
+    "experience store",
+    "outcome ledger",
+    "prediction / experiment registries",
+    "pending outcomes",
+    "meta-update events and cached batches",
+    "predictor cache / detectors",
+    "objective fast beliefs (reset to the learned prior)",
+    "persistent core state",
+    "RNG (seeded by the configuration)",
+    "run records"
+   ]
+  },
+  "identity_sha256": "d62dfa91e217af8a03fa7dc6c6ca6b3c4fa50d1d130c9803c6e853c45774386b",
+  "kind": "checkpoint",
+  "lineage": [],
+  "mode": "lifetime",
+  "path": "/workspace/camlive/runs/cam_live/eu/ornith/attempt5/OC_cq/checkpoints/ckpt_orn_cq1o",
+  "requested": "/workspace/camlive/runs/cam_live/eu/ornith/attempt5/OC_cq/checkpoints/ckpt_orn_cq1o",
+  "retention_records": 28,
+  "retention_records_copied": 28,
+  "retention_records_missing": [],
+  "source_run": "/workspace/camlive/runs/cam_live/eu/ornith/attempt5/OC_cq",
+  "staged": "/workspace/camlive/runs/cam_live/live/discord-100-planning-20261129T131315Z/init/checkpoint"
+ },
+ "mode": "live",
+ "separated": true,
+ "task_file": "/workspace/camlive/runs/cam_live/live/code_1645b75/cam_live/tasks/discord_100_planning.yaml",
+ "verifier_source": ""
+}

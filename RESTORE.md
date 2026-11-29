@@ -1,6 +1,6 @@
 # Restoring CAM Live on a new GPU instance
 
-Tested on 2026-11-29 from a fresh clone of this branch (section 5).
+Tested on 2026-11-29 from a fresh clone of this branch (section 5). Live attempt 5 (Ornith-1.5-9B) was added the same day: see section 4b.
 
 ## 1. Code and environment
 
@@ -73,9 +73,34 @@ CUDA_VISIBLE_DEVICES= HF_HUB_OFFLINE=1 CAM_LIVE_HOME=/tmp/camhome PYTHONPATH=cam
   cam_live/docs/verification/repro/g4ops/p02_checkpoint_load.py $W/checkpoints/ckpt_00000093 $W p02.json
 ```
 
-**Gap:** `cam-live run` has no option to start a new live run from a checkpoint. There is no warm start of a new run
-from a stopped run's learner. Until one exists, a new run starts from fresh initial weights unless it is started
-programmatically with an agent that has called `agent.load(ck)` as above.
+### 4b. Continue CAM's lifetime in a new run (warm start; `feat/cam-live` since the LL workstream)
+
+`cam-live run` now takes `--init-from PATH --init-mode lifetime|weights`. `PATH` is a checkpoint or a restored run
+directory; for a run directory, its newest intact checkpoint is used. Lifetime mode carries:
+- weights and optimizer states;
+- learned calibration;
+- retention replay.
+
+The new run keeps its own experience store and records. The source is verified, file by file, and only read: the
+run gets a private copy in `<run>/init`.
+
+The newest lifetime state is live attempt 5's final checkpoint, on Ornith-1.5-9B. It needs the separate Ornith
+environment: `.venv_ornith`. On the source machine this was a uv venv (Python 3.12.15) whose `_shared_base.pth` adds the shared base environment's site-packages (on the source machine `/workspace/agentrs/.venv`, the same base `.venv` layers on: torch 2.15.0+cu132, transformers 5.24.0), plus its own `einops==0.8.1`, `fla-core==0.6.0` and `flash-linear-attention==0.6.0`. See `cam_live/docs/REPRODUCE.md` and `docs/CB.md` on `feat/cam-live`. It also needs the backbone at revision
+`489cb97981b8654bcfcf30ce1f94ed1b62e07b53`, and the shared Chromium for that interpreter,
+`.venv_ornith/bin/python -m cam_live.harness.browser --install-shared`.
+
+```bash
+cd ../camlive
+R5=runs/cam_live/live/discord-100-planning-20261129T131315Z        # restored in section 3
+CAM_LIVE_PYTHON=.venv_ornith/bin/python bash cam_live/tools/launch_live.sh --preflight-only \
+    --config cam_live/configs/ornith_live6.yaml --init-from $R5 --init-mode lifetime \
+    cam_live/tasks/discord_100_planning.yaml                         # checks the source and its backbone signature
+# a live run additionally needs the operator's authorization (launch_live.sh without --preflight-only, in a terminal)
+```
+
+Checked on the source machine before the upload: `cam-live run --preflight-only ... --init-from <attempt 5 run dir>
+--init-mode lifetime` resolved `ckpt_00000064`, verified every file and matched the backbone. Live attempt 6
+(`discord-100-planning-20261129T171241Z`) was started from it in this way.
 
 ## 5. Verification done when the backup was made
 
