@@ -53,3 +53,11 @@ Restore check of branch backup/cam-live, commit cbe324f, made 2026-11-29T03:34Z 
 == 2026-11-29 ~21:40 UTC: LA's list (commit c5f2c54) and attempt 7's first run (commit 8e318d8) ==
 Neither adds LFS objects. Anonymous clone (GIT_LFS_SKIP_SMUDGE=1) after each push: sha256sum -c of the files each
 commit added or changed (792 and 83 files) and of every non-LFS entry of MANIFEST.sha256: all match.
+
+== 2026-11-29 ~22:20 UTC: LC's weights and records, XA's records (commit 6a91814) ==
+1. Anonymous clone (GIT_LFS_SKIP_SMUDGE=1) at 6a91814: sha256sum -c of the 4,641 non-LFS files the commit added or
+   changed (plus 9 relative symlinks under lc/cmp, not data files) and of every other non-LFS manifest entry: all match.
+2. LFS batch API (anonymous, download) for the 8 LFS objects under experiments/cam_live/lc/: 8 / 8 downloadable, 1.427 GB.
+3. Full download of lc/v2/p1/L/w0/weights_final.pt (0.23 GB): sha256 matches the manifest; torch.load (CPU) gives
+   LC's weights dict (178 tensors, 58,252,604 parameters, n_steps). LC's weights files are not CAM learner checkpoints
+   (no MANIFEST.json), so verify_checkpoint does not apply to them. LFS download used: 0.23 GB.
