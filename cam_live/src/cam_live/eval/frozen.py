@@ -94,8 +94,11 @@ class FrozenLM:
         ids = self.tok(prompt, return_tensors="pt", add_special_tokens=False).input_ids.to(self.device)
         torch.manual_seed(int(seed))
         with torch.no_grad():
+            # use_cache explicitly: Ornith-1.5-9B's config.json sets "use_cache": false (measured: without the cache
+            # every new token recomputes the whole prompt, 0.5 s per token on a 2.4k-token prompt instead of ~0.07 s)
             out = self.lm.generate(ids, do_sample=True, temperature=float(temperature), top_p=float(top_p),
                                    top_k=int(top_k), max_new_tokens=int(max_new), num_return_sequences=int(n),
+                                   use_cache=True,
                                    pad_token_id=self.tok.pad_token_id if self.tok.pad_token_id is not None
                                    else self.tok.eos_token_id)
         return [self.tok.decode(o[ids.shape[1]:], skip_special_tokens=False) for o in out]

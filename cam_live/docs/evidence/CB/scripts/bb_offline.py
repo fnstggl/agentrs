@@ -351,8 +351,8 @@ def cmd_gen(a: argparse.Namespace) -> int:
             try:
                 with torch.no_grad():
                     out = model.generate(ids, do_sample=True, temperature=temp, top_p=top_p, top_k=top_k,
-                                         max_new_tokens=max_new, num_return_sequences=n,
-                                         pad_token_id=tok.eos_token_id)
+                                         max_new_tokens=max_new, num_return_sequences=n, use_cache=True,
+                                         pad_token_id=tok.eos_token_id)     # Ornith's config disables the cache
                 break
             except torch.cuda.OutOfMemoryError:
                 torch.cuda.empty_cache()
