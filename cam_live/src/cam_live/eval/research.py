@@ -4,9 +4,15 @@ evidence source of their ``metric_threshold`` verifier.
 ``research.grounded_answer`` is 1 when ``answer.txt`` in the run's sandbox workspace contains the address of a page
 that this run's browser retrieved and every value the answer states (the tokens of its non-address lines that
 carry a digit, e.g. a version or a date) appears in that page's text as the environment recorded it (the
-``env.observation`` records of the run's events log); else 0. It measures research grounded in a page actually
-read - not whether the page is right, which the operator can check from the cited address. The source contacts
-nothing: it reads CAM's own records only. Evaluation code, never shown to CAM."""
+``env.observation`` records of the run's events log); else 0. A time of day (``15:58:35``) is not a value the
+signed definitions ask for ("the version and the date"), so it is not checked (corrected after RORN's research 1:
+the cited release page carried version and date, the time only the release feed; scored 0 by the first version of
+this source, which the arms of that series run live from their snapshot; ``strict_time=True`` keeps the time check
+for re-scoring). An address's fragment is dropped before its trailing slash (``.../0.29.0/#history`` is the page
+``.../0.29.0``; the first version kept the two apart).
+It measures research grounded in a page actually read - not whether the page is right, which the operator can
+check from the cited address. The source contacts nothing: it reads CAM's own records only. Evaluation code, never
+shown to CAM."""
 from __future__ import annotations
 
 import json
@@ -18,10 +24,12 @@ from ..contracts import Quantity
 
 _URL = re.compile(r"https?://[^\s<>\"')\]]+")
 _VALUE = re.compile(r"[A-Za-z0-9][A-Za-z0-9.:/\-]*\d[A-Za-z0-9.:/\-]*")
+_TIME = re.compile(r"\d{1,2}:\d{2}(:\d{2}(\.\d+)?)?")
 
 
 def _norm_url(u: str) -> str:
-    return u.rstrip("/.,;").split("#")[0]
+    # the fragment first (".../0.29.0/#history" is the page ".../0.29.0"), then trailing punctuation / slash
+    return u.split("#")[0].rstrip("/.,;")
 
 
 def page_texts(events_paths: List[str]) -> Dict[str, str]:
@@ -50,10 +58,12 @@ def page_texts(events_paths: List[str]) -> Dict[str, str]:
     return out
 
 
-def grounded(answer: str, pages: Dict[str, str]) -> Dict[str, Any]:
+def grounded(answer: str, pages: Dict[str, str], *, strict_time: bool = False) -> Dict[str, Any]:
     cited = [_norm_url(u) for u in _URL.findall(answer)]
     rest = _URL.sub(" ", answer)
     values = sorted({v.strip(".:/-") for v in _VALUE.findall(rest) if len(v.strip(".:/-")) >= 2})
+    if not strict_time:
+        values = [v for v in values if not _TIME.fullmatch(v)]
     for u in cited:
         txt = pages.get(u)
         if txt is None:

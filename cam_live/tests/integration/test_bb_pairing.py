@@ -253,6 +253,18 @@ def test_grounded_answer_needs_a_retrieved_page_that_states_the_values(tmp_path)
     assert src.read()[0].value == 0.0
     (ws / "answer.txt").write_text("version 0.28.1 - https://example.org/httpx\n")               # never retrieved
     assert src.read()[0].value == 0.0
+    # the definition asks for the version and the date: a time of day stated beside them is not checked (RORN's
+    # research 1: the time came from the release feed, the cited page had version and date); the page reached with
+    # a fragment after its trailing slash is the same page
+    rec2 = {"type": "env.observation", "observation": {"kind": "page", "text": "httpx 0.29.0 Released: Nov 26, 2026",
+                                                       "data": {"url": "https://pypi.org/project/httpx/0.29.0/#history"}}}
+    ev.write_text(json.dumps(rec) + "\n" + json.dumps(rec2) + "\n")
+    (ws / "answer.txt").write_text("0.29.0\nThu, 26 Nov 2026 15:58:35 GMT\nhttps://pypi.org/project/httpx/0.29.0/\n")
+    assert src.read()[0].value == 1.0 and src.last["values"] == ["0.29.0", "2026", "26"]
+    pages = RS.page_texts([str(ev)])
+    assert RS.grounded((ws / "answer.txt").read_text(), pages, strict_time=True)["value"] == 0.0
+    (ws / "answer.txt").write_text("0.29.0, 27 Nov 2026 - https://pypi.org/project/httpx/0.29.0/\n")  # wrong date
+    assert src.read()[0].value == 0.0
 
 
 def test_frozen_native_format_maps_records_and_tool_calls_onto_cam_actions():
