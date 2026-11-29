@@ -188,7 +188,7 @@ differs is `backbone_info.max_prompt_tokens`, 2048 → 6144 (configuration chang
   `nn/context_probe.py` (a diagnostic the agent does not build). CB, CT-1 and CB2 add calibration state and prompt
   lines, no parameters.
 
-HEAD count: to be re-measured at the milestone
+HEAD count, re-measured 2026-11-29 at `fe9460f` (`docs/evidence/DOC/scripts/count_params.py` on a git archive of the commit, CPU, `docs/evidence/DOC/param_counts_fe9460f.json`): frozen backbone 4,022,468,096; experiential 50,953,773; semantic adapters 16,713,856 (LoRA 11,796,480, bridge 4,917,376); reward 949,121; heads 6,339,785 (predict_world 1,022,954, predict_transition 1,977,600, predict_evaluator 783,192, predict_policy 702,339, predict_downstream 84,195, predict_content 284,448, credit_rudder 559,361, credit_cocoa 925,696); **total persistent trainable 74,956,535**. The history-CPC head (section `history_cpc`, off by default) is not registered in the default configuration and is not in this count.
 
 ## 2. Backbone and semantic adapters
 
