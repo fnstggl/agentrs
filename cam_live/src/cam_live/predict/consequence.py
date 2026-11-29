@@ -27,6 +27,7 @@ LCB gate).
 """
 from __future__ import annotations
 
+import copy
 import dataclasses
 import math
 from typing import Any, Dict, List, Optional, Sequence, Tuple
@@ -70,7 +71,15 @@ class ConsequenceConfig:
     novelty_weight: float = 1.0
     exec_source: bool = False       # the registered action.succeeded prediction is this head's p(ok)
     record_cut: int = 0             # > 0: also record the predictions from the window cut to goal / tools + newest n
-    collapse_weight: float = 0.0    # VICReg variance + covariance on the batch's decision latents z (0: off)
+    collapse_weight: float = 0.0    # VICReg variance + covariance on the batch's latents (0: off)
+    collapse_on: str = "z"          # which latents: "z" (decision latents of the executed actions) or "b" (beliefs)
+    # per-decision head refresh (section 6 of the amendment 2026-11-29c; ConsequenceRefresher; 0 steps = off)
+    refresh_steps: int = 0          # head-only steps after every executed decision
+    refresh_lr: float = 2e-4
+    refresh_batch: int = 16         # the newest record + recent records of the objective + retention replay
+    refresh_retain: float = 0.25    # share of the batch drawn from other objectives' records (retention replay)
+    refresh_val: int = 24           # held-out records (the learner's validation split) the guard scores
+    refresh_tol: float = 0.02       # revert a refresh that raises the held-out NLL by more than this (nats)
     seed: int = 0
 
     @classmethod
@@ -164,6 +173,9 @@ class ConsequenceHead(nn.Module):
             self.inp = self.norm = None
             self.members = EnsembleLinear(self.n_members, d_in, len(CLASSES) + 1, std=0.1 / math.sqrt(d_in),
                                           generator=g)
+        #: calibration temperatures of the class logits and the novelty logit (fitted on held-out records by
+        #: :func:`fit_temperature`; 1 = uncalibrated). A buffer: no gradient step moves it.
+        self.register_buffer("temp", torch.ones(2))
 
     def forward(self, z: Tensor, r: Optional[Tensor] = None) -> ConsequenceOutput:
         parts = [F.dropout(self.norm_z(z.float()), self.cfg.z_dropout, self.training)]
@@ -173,7 +185,8 @@ class ConsequenceHead(nn.Module):
         if self.inp is not None:
             x = F.silu(self.norm(self.inp(x)))
         o = self.members(x.unsqueeze(0).expand((self.n_members,) + x.shape))
-        return ConsequenceOutput(o[..., :len(CLASSES)], o[..., len(CLASSES)])
+        t = self.temp.to(o.dtype).clamp_min(1e-2)
+        return ConsequenceOutput(o[..., :len(CLASSES)] / t[0], o[..., len(CLASSES)] / t[1])
 
     def first_input(self, z: Tensor, e_a: Tensor) -> Tensor:
         """What :meth:`forward` reads beside the readout (``head_input``): the decision latent or the action encoding."""
@@ -240,20 +253,21 @@ class NoveltyLabels:
 
 
 def consequence_forward(model: Any, head: ConsequenceHead, store: ExperienceStore,
-                        records: Sequence[ExperienceRecord], *, return_z: bool = False) -> Any:
+                        records: Sequence[ExperienceRecord], *, return_z: bool = False, core_grad: bool = True) -> Any:
     """The head's output for the executed action of each record from the record's own decision context (one
-    encoding with gradient; N = 1)."""
+    encoding, with gradient unless ``core_grad`` is False: then only the head's own computation has a graph)."""
     contexts = [store.items(r.context_item_refs) for r in records]
-    tokens = model.tokenize(contexts)
-    out = model.core_forward(tokens, None)
-    acts = [[r.decision.chosen] for r in records]
-    e_a, _ = model.encode_actions(acts)
-    e_g = model.encode_goals([r.goal_text for r in records])
-    z = model.decision_latent(out.b, e_a, e_g)
+    with torch.set_grad_enabled(core_grad and torch.is_grad_enabled()):
+        tokens = model.tokenize(contexts)
+        out = model.core_forward(tokens, None)
+        acts = [[r.decision.chosen] for r in records]
+        e_a, _ = model.encode_actions(acts)
+        e_g = model.encode_goals([r.goal_text for r in records])
+        z = model.decision_latent(out.b, e_a, e_g)
     now = torch.tensor([float(r.decision.ts) for r in records], dtype=F64)
     r_a = head.read(model, tokens, out.h, acts, e_a, now)
     o = head(head.first_input(z, e_a), r_a)
-    return (o, z[:, 0]) if return_z else o
+    return (o, z[:, 0], out.b) if return_z else o
 
 
 def consequence_nll(out: ConsequenceOutput, y_cls: Tensor, m_cls: Tensor, y_new: Tensor, m_new: Tensor,
@@ -309,7 +323,7 @@ class ConsequenceLoss:
             return None, {"consequence_n": 0.0}
         head = ensure_consequence_head(model, self.cfg)
         yc, mc, yn, mn = self.targets(store, recs)
-        out, z = consequence_forward(model, head, store, recs, return_z=True)
+        out, z, b = consequence_forward(model, head, store, recs, return_z=True)
         dev = out.cls.device
         w = bootstrap_weights([r.exp_id for r in recs], head.n_members, 31).to(dev, F64)
         l_c, l_n = consequence_nll(out, yc.to(dev), mc.to(dev), yn.to(dev), mn.to(dev), w)
@@ -325,10 +339,109 @@ class ConsequenceLoss:
         tot = tot / max(1.0, abs(float(tot.detach())))
         if self.cfg.collapse_weight > 0:                  # keep distinctions between decision latents (3A)
             from .horizon import anti_collapse
-            l_ac, m_ac = anti_collapse(z, 1.0)
+            l_ac, m_ac = anti_collapse(b if self.cfg.collapse_on == "b" else z, 1.0)
             tot = tot + self.cfg.collapse_weight * l_ac.to(tot.dtype)
             metrics.update({f"consequence_{k}": v for k, v in m_ac.items()})
         return tot, metrics
+
+
+@torch.no_grad()
+def fit_temperature(cls_logits: Tensor, y_cls: Tensor, nov_logits: Tensor, y_new: Tensor,
+                    grid: Sequence[float] = tuple(0.5 * 1.1 ** i for i in range(40))) -> Tuple[float, float]:
+    """Temperatures (class, novelty) minimising the held-out NLL of the members' mixture, by a geometric grid
+    (0.5 .. ~20). ``cls_logits`` [M, B, 4] and ``nov_logits`` [M, B] are the UNTEMPERED member logits."""
+    def nll_c(t: float) -> float:
+        p = torch.softmax(cls_logits.double() / t, -1).mean(0)
+        return float(-torch.log(p.gather(-1, y_cls.long()[:, None]).clamp_min(1e-12)).mean())
+
+    def nll_n(t: float) -> float:
+        p = torch.sigmoid(nov_logits.double() / t).mean(0).clamp(1e-12, 1 - 1e-12)
+        y = y_new.double()
+        return float(-(y * torch.log(p) + (1 - y) * torch.log1p(-p)).mean())
+    return min(grid, key=nll_c), min(grid, key=nll_n)
+
+
+class ConsequenceRefresher:
+    """Section 6 (in-run learning at a useful rate): after every executed decision, ``refresh_steps`` head-only
+    AdamW steps on the newest record + recent records of its objective + a ``refresh_retain`` share of other
+    objectives' records (retention replay), the experiential network not moved (no graph through it). Guard: the
+    head's NLL on up to ``refresh_val`` records of the learner's validation split, before vs after; a refresh that
+    raises it by more than ``refresh_tol`` nats is reverted (weights and optimizer). Counts in ``stats``."""
+
+    def __init__(self, model: Any, heads: Any, cfg: ConsequenceConfig, store: ExperienceStore,
+                 is_validation: Optional[Any] = None, seed: int = 0):
+        import random as _random
+        self.model, self.cfg, self.store = model, cfg, store
+        self.head = ensure_consequence_head(model, cfg)
+        self.loss = ConsequenceLoss(heads, cfg)
+        self.opt = torch.optim.AdamW(self.head.parameters(), lr=cfg.refresh_lr, weight_decay=0.0)
+        self.is_validation = is_validation or (lambda r: False)
+        self.rng = _random.Random(seed)
+        self.stats = {"refreshes": 0, "steps": 0, "reverted": 0, "skipped": 0}
+        self.recent: List[str] = []
+
+    def _val(self, exclude: str) -> List[ExperienceRecord]:
+        recs = [r for r in self.store.iter_records() if r.exp_id != exclude and self.loss.eligible(r)
+                and self.is_validation(r)]
+        return recs[-self.cfg.refresh_val:]
+
+    def _nll(self, recs: Sequence[ExperienceRecord]) -> Optional[float]:
+        if not recs:
+            return None
+        with torch.no_grad():
+            yc, mc, yn, mn = self.loss.targets(self.store, recs)
+            out = consequence_forward(self.model, self.head, self.store, recs, core_grad=False)
+            l_c, l_n = consequence_nll(out, yc.to(out.cls.device), mc.to(out.cls.device), yn.to(out.cls.device),
+                                       mn.to(out.cls.device))
+            return float((l_c.sum() + l_n.sum()) / max(1, out.n_members * len(recs)))
+
+    def step(self, record: ExperienceRecord) -> Dict[str, Any]:
+        cfg = self.cfg
+        if cfg.refresh_steps <= 0 or not self.loss.eligible(record) or self.is_validation(record):
+            self.stats["skipped"] += 1
+            return {"refreshed": False}
+        self.recent = (self.recent + [record.exp_id])[-256:]
+        same = [r for r in self.store.get_many(self.recent[:-1]) if self.loss.eligible(r)]
+        others: List[ExperienceRecord] = []
+        n_ret = int(round(cfg.refresh_retain * (cfg.refresh_batch - 1)))
+        if n_ret:
+            try:
+                pool = self.store.get_many(self.store.sample_ids(8 * n_ret, loss=self.loss.name))
+            except (AttributeError, TypeError, KeyError):
+                pool = list(self.store.iter_records())
+                self.rng.shuffle(pool)
+            others = [r for r in pool if r.objective_id != record.objective_id
+                      and self.loss.eligible(r) and not self.is_validation(r)][:n_ret]
+        val = self._val(record.exp_id)
+        before = self._nll(val)
+        snap = ({k: v.detach().clone() for k, v in self.head.state_dict().items()},
+                copy.deepcopy(self.opt.state_dict()))
+        was = self.head.training
+        self.head.train()
+        for _ in range(cfg.refresh_steps):
+            k = max(0, cfg.refresh_batch - 1 - len(others))
+            batch = [record] + self.rng.sample(same, min(k, len(same))) + others
+            yc, mc, yn, mn = self.loss.targets(self.store, batch)
+            out = consequence_forward(self.model, self.head, self.store, batch, core_grad=False)
+            dev = out.cls.device
+            l_c, l_n = consequence_nll(out, yc.to(dev), mc.to(dev), yn.to(dev), mn.to(dev))
+            n_c, n_n = mc.sum().clamp_min(1).to(dev), mn.sum().clamp_min(1).to(dev)
+            loss = l_c.sum() / (out.n_members * n_c) + l_n.sum() / (out.n_members * n_n)
+            self.opt.zero_grad(set_to_none=True)
+            loss.backward()
+            torch.nn.utils.clip_grad_norm_(self.head.parameters(), 1.0)
+            self.opt.step()
+            self.stats["steps"] += 1
+        self.head.train(was)
+        after = self._nll(val)
+        reverted = before is not None and after is not None and after > before + cfg.refresh_tol
+        if reverted:
+            self.head.load_state_dict(snap[0])
+            self.opt.load_state_dict(snap[1])
+            self.stats["reverted"] += 1
+        self.stats["refreshes"] += 1
+        return {"refreshed": True, "reverted": reverted, "val_before": before, "val_after": after,
+                "batch": 1 + len(same[:cfg.refresh_batch]) + len(others)}
 
 
 def consequence_provider(heads: Any, model_cfg: Any = None) -> Optional[ConsequenceLoss]:
@@ -340,5 +453,6 @@ def consequence_provider(heads: Any, model_cfg: Any = None) -> Optional[Conseque
 
 
 __all__ = ["CLASSES", "ConsequenceConfig", "ConsequenceHead", "ConsequenceLoss", "ConsequenceOutput",
+           "ConsequenceRefresher", "fit_temperature",
            "HEAD_CONSEQUENCE", "NoveltyLabels", "consequence_forward", "consequence_nll", "consequence_provider",
            "ensure_consequence_head", "outcome_class", "result_identity"]

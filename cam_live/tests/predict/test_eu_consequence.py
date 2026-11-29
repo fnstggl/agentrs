@@ -347,3 +347,43 @@ def test_refusal_detail_becomes_an_item_with_its_numbers():
     assert q[("detail.in", "s")] == 3278.0 and q[("detail.per", "s")] == 3600.0
     assert all(v < 1e9 for v in q.values())                                  # the 19-digit id is not a quantity
     assert refusal_item(a, 1.0, ActionResult(action_id="a1", status=ResultStatus.OK)) is None
+
+
+def test_per_decision_refresh_trains_the_head_and_reverts_a_harmful_step(tmp_path):
+    """Section 6: with consequence.refresh_steps the agent refreshes the head after every executed decision (head
+    only: the experiential network is not moved by it); a refresh that raises the held-out NLL is reverted."""
+    from cam_live.agent import CamLiveAgent
+    from cam_live.contracts import SimClock
+    from cam_live.eval.conditions import base_config, eval_config
+    from cam_live.eval.runner import run_lifetime
+    torch.set_num_threads(2)
+    cfg = eval_config(base_config(real=False, seed=4), "E", seed=4)
+    cfg.sections["consequence"] = {"enabled": True, "refresh_steps": 2, "refresh_batch": 6}
+    clock = SimClock()
+    agent = CamLiveAgent(cfg, str(tmp_path / "agent"), clock=clock)
+    try:
+        head = agent.model.head(C.HEAD_CONSEQUENCE)
+        before = {k: v.detach().clone() for k, v in head.state_dict().items()}
+        run_lifetime(agent, "T1", 9_400, str(tmp_path / "lt0"), clock, max_decisions=6, k=16)
+        r = agent._cq_refresher
+        assert r and r.stats["refreshes"] >= 1 and r.stats["steps"] == 2 * r.stats["refreshes"]
+        assert any(not torch.equal(before[k], v) for k, v in head.state_dict().items())
+        # the guard: a step that makes the held-out NLL worse is undone
+        recs = [x for x in agent.store.iter_records() if r.loss.eligible(x)]
+        r.is_validation = lambda x: x.exp_id == recs[0].exp_id
+        r.cfg.refresh_tol = -1e9                      # every refresh counts as harmful
+        snap = {k: v.detach().clone() for k, v in head.state_dict().items()}
+        out = r.step(recs[-1])
+        assert out["reverted"] and all(torch.equal(snap[k], v) for k, v in head.state_dict().items())
+    finally:
+        agent.close()
+
+
+def test_temperature_fit_recovers_an_overconfident_scale():
+    g = torch.Generator().manual_seed(0)
+    nov = torch.randn(1, 4000, generator=g, dtype=torch.float64)
+    yn = torch.bernoulli(torch.sigmoid(nov[0]), generator=g)
+    true = torch.randn(1, 4000, 4, generator=g, dtype=torch.float64) * 2
+    y = torch.multinomial(torch.softmax(true[0], -1), 1, generator=g)[:, 0]
+    tc, tn = C.fit_temperature(true * 3.0, y, nov * 3.0, yn)          # logits 3x too confident
+    assert 2.5 < tc < 3.6 and 2.5 < tn < 3.6
