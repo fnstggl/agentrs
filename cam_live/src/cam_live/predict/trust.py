@@ -134,11 +134,12 @@ class TrustConfig:
     prior_strength: float = 1.0      # m of "generated": the scored prior is worth this many generated calls
     follow_temperature: float = 0.5  # the executed distribution is pi^(1/t) (1: sample pi; 0: its mode, ties split);
                                      # experiments are never sharpened (the explicit exploration pathway)
-    sharpen_level: str = "candidate" # "candidate": pi^(1/t) per candidate; "class": per operation class (the class
+    sharpen_level: str = "class"     # "candidate": pi^(1/t) per candidate; "class": per operation class (the class
                                      # mass sharpened, then the members' shares within it, same t); "class_split":
                                      # the class mass sharpened, shares within it unchanged - live attempt 5:
                                      # 2 of 4 samples were browser.navigate with different URLs; per candidate, the
-                                     # class's 0.48 was split before sharpening and a minority call was executed
+                                     # class's 0.48 was split before sharpening and a minority call was executed.
+                                     # Default "class" since the live / OC / OCT / workshop replays (docs/LA.md 2.7)
     seed: int = 0
 
     @classmethod

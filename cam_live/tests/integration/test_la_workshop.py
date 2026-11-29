@@ -76,9 +76,12 @@ def test_calibrated_residual_in_the_runtime_path(tmp_path, monkeypatch):
             eps = float(d.diagnostics["eps_floor"])
             feas = [c.feasible for c in d.candidates]
             assert la["kl"] <= la["kl_budget"] + 1e-9
-            from cam_live.predict.trust import sharpen
+            from cam_live.predict.trust import sharpen_classes, _class_key
+            lc = agent.decider.la.cfg
             base = [0.5 * a + 0.5 * b for a, b in zip(la["pi_experimental"], la["pi0"])] if la["experiment"] \
-                else sharpen(la["pi_learned"], agent.decider.la.cfg.follow_temperature)   # pi^(1/t), never experiments
+                else sharpen_classes(la["pi_learned"], [_class_key(c.action) for c in d.candidates],
+                                     lc.follow_temperature, within=True)      # class-level pi^(1/t), never experiments
+            assert lc.sharpen_level == "class"
             n_f = sum(feas)
             exp = [(1 - eps) * b + (eps / n_f if f else 0.0) for b, f in zip(base, feas)]
             assert max(abs(p - q) for p, q in zip(d.probabilities, exp)) < 1e-9

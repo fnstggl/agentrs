@@ -72,6 +72,12 @@ and let an uncalibrated world model pick between near-tied arms (D-G4C-1).
    - Workshop, 9 runs x 90 decisions: expected quality of the rule 0.127 -> 0.168, no run worse.
    - Mode (t = 0): 0.207 on the workshop, but the prior-only quality drops (0.071 vs 0.088). Non-mode
      propensities fall to eps/N, so the off-policy tests barely accumulate evidence.
+   Sharpening is per operation class (`la.sharpen_level`, default `class`): the class masses get ^(1/t), then the
+   members' shares within each class get ^(1/t) too. In live attempt 5, sharpening per candidate split the two
+   browser.navigate calls the generator wrote before sharpening, so a minority call was executed.
+   - Live attempt 5, 35 decisions: mass on the generator's majority class 0.72 -> 0.81.
+   - OC: 0.918 -> 0.926. OCT: equal.
+   - Workshop, 13 runs: rule quality 0.164 -> 0.166, no run worse.
 
 Per-decision record: `decision.diagnostics["selection"]["la"]` (pi0, pi_learned, alpha, kl, kl_budget, share_tv,
 experiment, pi_experimental, Q, U, V, reliability, relevance, sigma, wealths, propensity).

@@ -708,7 +708,8 @@ def test_sharpen_and_the_follow_temperature_of_the_rule():
 def test_the_default_rule_follows_the_backbones_own_calls_not_walker_variants():
     """OC obj01 decision 0 (CAM on Ornith): one generated call; the walker's http.get and three wait variants."""
     cfg = T.TrustConfig()
-    assert (cfg.prior_pool, cfg.prior_strength, cfg.follow_temperature) == ("generated", 1.0, 0.5)
+    assert (cfg.prior_pool, cfg.prior_strength, cfg.follow_temperature, cfg.sharpen_level) == \
+        ("generated", 1.0, 0.5, "class")
     acts = [_act("browser.navigate", {"url": "u"}, "backbone"), _act("http.get", {"url": "u"}, "schema_walker"),
             _act("wait", {"seconds": 0.0}, "schema_walker"), _act("wait", {"block": True, "seconds": 0.0}, "schema_walker"),
             _act("wait", {"block": False, "seconds": 0.0}, "schema_walker")]
@@ -746,3 +747,5 @@ def test_class_level_sharpening_follows_the_generators_majority_operation():
         assert info["sharpen_level"] == level
     with pytest.raises(ValueError):
         T.EarnedTrust(T.TrustConfig(sharpen_level="nope")).decide(evs, lp, [True] * 6)
+    q, info = T.EarnedTrust(T.TrustConfig(prior_pool="flat")).decide(evs, lp, [True] * 6)   # the default: class
+    assert info["sharpen_level"] == "class" and q[0] + q[4] > 0.7
