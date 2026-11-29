@@ -37,3 +37,15 @@ Restore check of branch backup/cam-live, commit cbe324f, made 2026-11-29T03:34Z 
 3. Not fully downloaded again, to save LFS download bandwidth for the restore: the checkpoint format and the download
    path were checked on 022b50e (ckpt_orn_cq2o above); the uploaded objects carry the sha256 of the local files, which
    pass verify_checkpoint (Cwh promoted ckpt_000007_80e34d06 -> [], checked after the push on the unchanged files).
+
+== 2026-11-29 ~21:10 UTC: live attempt 6 (commit 473345c) ==
+1. Anonymous clone (GIT_LFS_SKIP_SMUDGE=1) at 473345c. sha256sum -c: the 454 non-LFS entries of
+   runs/discord-100-planning-20261129T171241Z match, and every other non-LFS entry of MANIFEST.sha256 matches too.
+2. LFS batch API (anonymous, download) for the run's 13 LFS objects: 13 / 13 downloadable, 1.301 GB.
+3. Full download (git lfs pull --include) of checkpoints/ckpt_00000061 (1.3 GB, about 2 min): its MANIFEST.sha256
+   entries match; verify_checkpoint (CPU, .venv_ornith) -> []; resolve_warm_source(<cloned run dir>) ->
+   ckpt_00000061, kind checkpoint (the path `cam-live run --init-from <run dir> --init-mode lifetime` takes).
+   LFS download used: 1.3 GB.
+4. The first push of this commit was rejected by GitHub push protection (a third-party public client SDK key in 4 URLs
+   of exec/events.jsonl); the key was replaced by [REDACTED:third-party-client-key] in this copy before the push
+   that went through (README, attempt 6 section). Nothing else changed.
