@@ -278,3 +278,27 @@ def test_voi_slow_path_lets_the_imagined_result_enter_a_copy_of_the_context(lab_
     assert rig.fast.n_updates(OutcomeKind.COUNT) == 0 and rig.fast.n_updates(OutcomeKind.REAL) == 0
     assert len(rig.registry) == sum(len(e.predictions) for e in evs)  # only the real forecasts were registered
     assert not any("imagined" in p.query.query_id for e in evs for p in e.predictions)
+
+
+def test_one_outcome_before_its_prediction_does_not_stop_the_batch_and_unobservable_without_time_closes(lab_rig):
+    """EU (reported by LA): Predictor.resolve caught only AlreadyResolvedError, so an outcome timed before its
+    prediction raised and every later outcome of the same batch stayed pending; an UNOBSERVABLE verdict with the
+    contract's default observed_at = 0.0 could never close its prediction."""
+    rig = lab_rig(n_lifetimes=0)
+    evs = rig.evaluate()
+    preds = [p for e in _acts(evs) for p in e.predictions][:3]
+    assert len(preds) == 3
+    made = rig.registry.registered_at(preds[0].prediction_id)
+    rig.clock.advance(10.0) if hasattr(rig.clock, "advance") else None
+    later = max(float(rig.clock.now()), made) + 5.0
+    bad = OutcomeObservation(preds[0].query.query_id, OutcomeStatus.OBSERVED, 1.0, observed_at=made - 1.0)
+    unobs = OutcomeObservation(preds[1].query.query_id, OutcomeStatus.UNOBSERVABLE)            # observed_at 0.0
+    good = OutcomeObservation(preds[2].query.query_id, OutcomeStatus.OBSERVED, 2.0, observed_at=later)
+    done = rig.predictor.resolve([bad, unobs, good])
+    ids = {r.prediction_id for r in done}
+    assert preds[2].prediction_id in ids                                 # resolved despite the bad one before it
+    assert rig.registry.get(preds[0].prediction_id).resolved_status == OutcomeStatus.PENDING
+    assert rig.predictor.resolve_stats["resolution_before_prediction"] == 1
+    if float(rig.clock.now()) > made:                                    # the receipt time closes it unscored
+        assert rig.registry.get(preds[1].prediction_id).resolved_status == OutcomeStatus.UNOBSERVABLE
+        assert rig.predictor.resolve_stats["unobservable_time_substituted"] == 1

@@ -144,6 +144,9 @@ class Predictor:
         # own outcomes without another network pass (bounded; diagnostics / reward inputs only)
         self._goal_views: "collections.OrderedDict[str, Dict[str, Any]]" = collections.OrderedDict()
         self.max_goal_views = 512
+        #: resolutions refused or repaired by :meth:`resolve` (visible in the agent's diagnostics)
+        self.resolve_stats: Dict[str, int] = {"resolution_before_prediction": 0, "already_resolved": 0,
+                                              "unobservable_time_substituted": 0}
         #: EU: action id -> registered consequence predictions [(prediction id, query, target)] awaiting the result
         self._cq_pending: "collections.OrderedDict[str, List[Tuple[str, OutcomeQuery, str]]]" = collections.OrderedDict()
 
@@ -1004,6 +1007,7 @@ class Predictor:
         """Fill the registered prediction records these outcomes answer (each exactly once). Pending outcomes
         are ignored; an unobservable one closes its prediction without a score."""
         done: List[PredictionRecord] = []
+        st = self.resolve_stats
         for raw in outcomes:
             refuse_imagined(raw, "outcome of a prediction")
             if raw.status == OutcomeStatus.PENDING:
@@ -1012,9 +1016,22 @@ class Predictor:
             for rec in self.registry.by_query(o.query_id):
                 if rec.resolved_status != OutcomeStatus.PENDING:
                     continue
+                oo = o
+                made = max(float(rec.made_at), float(self.registry.registered_at(rec.prediction_id)))
+                if o.status == OutcomeStatus.UNOBSERVABLE and not (float(o.observed_at) > made):
+                    # an "unobservable" verdict often carries no time (the contract's default 0.0): it closes the
+                    # prediction without a score, so the time it was received stands in for the missing one
+                    now = float(self.clock.now()) if self.clock is not None else 0.0
+                    if now > made:
+                        oo = dataclasses.replace(o, observed_at=now)
+                        st["unobservable_time_substituted"] += 1
                 try:
-                    done.append(self.registry.resolve(rec.prediction_id, o))
+                    done.append(self.registry.resolve(rec.prediction_id, oo))
                 except AlreadyResolvedError:
+                    st["already_resolved"] += 1
+                    continue
+                except ResolutionBeforePredictionError:   # one bad timestamp must not stop the rest of the batch
+                    st["resolution_before_prediction"] += 1
                     continue
         return done
 
