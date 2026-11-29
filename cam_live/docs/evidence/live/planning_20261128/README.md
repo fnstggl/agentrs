@@ -60,7 +60,7 @@ unedited: `attempt4_plan_report.md`, `attempt4_plan_report.json.gz`. Live-run re
 | | attempt 4 |
 |---|---|
 | decisions | 92 (limit `max_external_actions` exhausted at 01:07 UTC; then stopped, learner checkpointed) |
-| executed / refused / queued | 66 / 25 / 1 (refusals: 23 by the run's write-rate limit of 10 per 3600 s, 1 missing CONNECT for events; 3 Discord 403 / 400 failures besides) |
+| executed / refused / queued | 66 / 25 / 1 (refusals: 24 by the run's write-rate limit of 10 per 3600 s, 1 missing CONNECT for events; of the 66 executed, 5 failed at Discord: 3 x 403 Missing Permissions, 2 x 400 Invalid Form Body) |
 | choices written by the backbone / the schema walker | 77 / 15 |
 | identical repeats (same operation and arguments) | 56 of 92 (36 distinct); `modify_guild` with the same description executed 7 times |
 | writes attempted inside a refusal's retry-after window | 21 |
