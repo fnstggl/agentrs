@@ -102,6 +102,7 @@ class TrustConfig:
     exp_min_rate: float = 0.02
     exp_kl: float = 0.5              # KL budget of the experimental policy pi_X
     stale_refreshes: int = 400       # a pending decision whose outcomes never arrive is dropped after this many
+    max_lag: int = 12                # ... or once this many later decisions were made (the tests apply in order)
     zero_point: str = "absolute"     # Q of an attributed family: "absolute" expected consequence (an action without a
                                      # goal-relevant outcome has 0) or "family" (relative to the family's mean)
     value_min_obs: int = 8           # decisions before an undeclared consequence's relevance can be validated
@@ -1356,7 +1357,10 @@ class EarnedTrust:
                     if rc is not None:
                         rc.add_outcome(yc)
             final = all(pid in st["done"] for pid in st["goal_pids"])
-            if final or st["age"] > self.cfg.stale_refreshes:
+            lag = self._seq - int(st.get("seq", self._seq))
+            if final or st["age"] > self.cfg.stale_refreshes or lag > self.cfg.max_lag:
+                # a decision whose goal outcome never arrives (e.g. a reading nobody takes) is closed without a test
+                # increment once max_lag later decisions exist: the decision-ordered tests must not stall on it
                 self._closed[int(st.get("seq", -1))] = (did, st if final else None)
                 del self.pending[did]
         self._drain()

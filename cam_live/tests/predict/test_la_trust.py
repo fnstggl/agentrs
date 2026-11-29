@@ -472,3 +472,28 @@ def test_unobservable_level_outcome_does_not_hide_the_observed_attributed_one():
     la.refresh(Reg())
     assert la.history and la.history[-1]["y"] == 4.0
     assert len(la.value.val) == 1                          # the decision taught Q (the level part unknown, not 0)
+
+
+def test_a_decision_whose_outcome_never_arrives_does_not_stall_the_tests():
+    la = T.EarnedTrust(T.TrustConfig(max_lag=3))
+    evs = _evs([1.0, 3.0], [0.0, -0.5])
+
+    class Reg:
+        def __init__(self):
+            self.ok = set()
+
+        def get(self, pid):
+            if pid in self.ok:
+                return SimpleNamespace(resolved_at=1.0, resolved_value=2.0, resolved_status="observed", nll=1.0)
+            return SimpleNamespace(resolved_at=None)
+    reg = Reg()
+    p, info = la.decide(evs, [0.0, -0.5], [True, True])
+    la.note("never", 1, p, evs, info)                     # its predictions never resolve
+    evs2 = [_ev("run", {"k": 10 + i}, [(True, 2.0, 0.5)], 0.0) for i in range(2)]
+    for k in range(6):
+        p, info = la.decide(evs2, [0.0, 0.0], [True, True])
+        la.note(f"d{k}", 0, p, evs2, info)
+        reg.ok |= {pr.prediction_id for pr in evs2[0].predictions}
+        la.refresh(reg)
+    assert "never" not in la.pending
+    assert [h["decision_id"] for h in la.history][:2] == ["d0", "d1"]
