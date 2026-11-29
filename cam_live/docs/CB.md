@@ -791,6 +791,10 @@ right.
 | 4 longest river through Ljubljana | no answer in 30 | grounded; **likely wrong**: Ljubljanica 41 km (the Sava, ~990 km, also flows through the city); 13 decisions |
 | grounded / clearly correct | 1 / 1 of 4 | 3 / 1 of 4 |
 
+* RF4N (Qwen3-4B, native format with its thinking, the RORN settings): research 1 and 2 no answer in 30 decisions
+  each, executable-action rates 0.23 / 0.27, 13 / 4 identical repeats, element refs used as tab ids ("no such
+  tab") - the arm-A capability result again; stopped after research 2 (coordinator: OC is on the critical path).
+  Decision 0 of research 1 identical to RORN's (inputs hash).
 * The digest's 600-character cut of every observation was the binding failure on reading tasks (with the reads in
   full: research 2 in 7 decisions, research 4 answered in 13) - `agent.proposer_read_text_chars` (f5db96e8, off by
   default). What remains is a reasoning / verification gap: two grounded answers answer a nearby question
