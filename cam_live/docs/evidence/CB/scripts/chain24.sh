@@ -22,6 +22,7 @@ Q4="Qwen/Qwen3-4B@1cfa9a7208912126459214e8b04321603b3df60c"
 A="--arm A --paired --seed $SEED --lease-hold-s 840 --hold-s 9000 --objective-s 4000 --no-save --set agent.operator_requests=passive --root $R"
 RES="--plan RESEARCH:1 --decisions 30 --research-task /workspace/camlive/cam_live/tasks/research/research_readonly_1.yaml --authorization /workspace/camlive/runs/cam_live/research/research_readonly_1.signed.json --operator-pub /root/.config/camlive/operator_ed25519.pub"
 arm() { log "start $1"; shift; nice -n 10 "$@" >> $R/chain.log 2>&1; log "end rc=$? $*" | cut -c1-200; }
+until grep -q "chain25 done" $R/chain.log; do sleep 30; done          # the full-size Ornith-in-CAM check first
 wait_mem 19000
 arm ORNP $ORNV -m cam_live.eval.competence run $A --plan PLANDOC:staging --plan-decisions 6 --arm-name ORNP --out $R/ORNP_s$SEED.json $ORN
 # real-web read-only research (signed record; reads only; nothing posted)
