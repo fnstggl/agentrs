@@ -56,17 +56,30 @@ def main(ds_dir, out, base=None):
     full_texts, texts = texts, todo_texts
     import contextlib
     dev = os.environ.get("EU_DEVICE", "cuda")
-    cfg = CamLiveConfig.load()
+    cfg = __import__("eu_common").load_cfg()
     cfg.device = dev
     cfg.backbone.embed_cache_items = 10 ** 7
     t0 = time.time()
-    lock = gpu_lock(min_free_gb=10.0, timeout_s=4 * 3600.0, poll_s=2.0) if dev == "cuda" else contextlib.nullcontext()
+    # EU_LOCK=0: tiny test checkpoints only (no big model is loaded); a real backbone always takes the shared lock
+    # queue on the lock first; once it is held, wait (up to EU_MEM_WAIT_S) for EU_MIN_FREE_GB free - the other
+    # tenants move their models to host memory 120 s after losing the lock (AU offload) - else release and fail
+    need = float(os.environ.get("EU_MIN_FREE_GB", "10"))
+    lock = gpu_lock(timeout_s=4 * 3600.0, poll_s=2.0) if (
+        dev == "cuda" and os.environ.get("EU_LOCK", "1") != "0") else contextlib.nullcontext()
     with lock:
         print("lock after", round(time.time() - t0, 1), "s", flush=True)
+        if dev == "cuda":
+            t_mem = time.time()
+            while torch.cuda.mem_get_info()[0] / 2 ** 30 < need:
+                if time.time() - t_mem > float(os.environ.get("EU_MEM_WAIT_S", "180")):
+                    raise SystemExit(f"only {torch.cuda.mem_get_info()[0] / 2 ** 30:.1f} GB free after "
+                                     f"{time.time() - t_mem:.0f} s with the lock held (need {need}): released")
+                time.sleep(5)
+            print(f"{torch.cuda.mem_get_info()[0] / 2 ** 30:.1f} GB free after {time.time() - t_mem:.0f} s", flush=True)
         bb = build_backbone(cfg.backbone, NNConfig.from_cfg(cfg), resolve_core(cfg.core).d_model,
                             torch.device(dev), cfg.seed)
         t1 = time.time()
-        bs = 64
+        bs = int(os.environ.get("EU_EMBED_BS", "64"))
         for i in range(0, len(texts), bs):
             bb.embed(texts[i:i + bs])
             if i % (bs * 20) == 0:

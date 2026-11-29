@@ -244,7 +244,7 @@ def main() -> int:
     a = ap.parse_args()
     a.eval_at = {int(x) for x in a.eval_at.split(",") if x}
     from cam_live.config import CamLiveConfig
-    cfg = CamLiveConfig.load()
+    cfg = __import__("eu_common").load_cfg()
     cfg.device = a.device
     cfg.seed = a.seed
     train = [n for n in LIVE if n != a.test]

@@ -167,18 +167,35 @@ def main() -> int:
     ap.add_argument("--out", required=True)
     ap.add_argument("--set", action="append", default=[])
     ap.add_argument("--detail", action="store_true", help="D-EU-3: refusal detail items in the windows")
+    ap.add_argument("--stores", default=",".join(LIVE), help="store names (eu_replay.store_path)")
+    ap.add_argument("--ds-dirs", default="/workspace/camlive/runs/cam_live/eu/ds,/workspace/camlive/runs/cam_live/eu/ds_la,"
+                    "/workspace/camlive/runs/cam_live/eu/ornith/ds_orn", help="where each store's eu_extract dataset is")
+    ap.add_argument("--unit", default="run", choices=("run", "objective"),
+                    help="held-out unit: a whole run (store), or one objective of a store (one-run families)")
     a = ap.parse_args()
     import pickle
     from cam_live.config import CamLiveConfig
-    cfg = CamLiveConfig.load()
+    cfg = __import__("eu_common").load_cfg()
     cfg.device = "cuda"
     model = build(cfg, a.cache, "cuda")
     model.keep_content = True
-    if a.weights:
-        model.load_trainable_state(torch.load(a.weights, map_location="cuda"), strict=False)
+    if a.weights:                          # a replay's .pt, a checkpoint dir or its weights/ dir (experiential core)
+        if a.weights.endswith(".pt"):
+            sd = torch.load(a.weights, map_location="cuda")
+        else:
+            from safetensors.torch import load_file
+            wd = os.path.join(a.weights, "weights") if os.path.isdir(os.path.join(a.weights, "weights")) else a.weights
+            sd = {}
+            for g in ("experiential",):
+                p = os.path.join(wd, f"{g}.safetensors")
+                if os.path.exists(p):
+                    sd.update(load_file(p, device="cuda"))
+        rep = model.load_trainable_state(sd, strict=False)
+        print("loaded", {k: len(v) for k, v in rep.items()} if isinstance(rep, dict) else rep, flush=True)
     model.eval()
     data, recs, raw = {}, {}, {}
-    for n in LIVE:
+    stores = [x for x in a.stores.split(",") if x]
+    for n in stores:
         st = open_store(store_path(n))
         recs[n] = executed(sorted(st.all(), key=lambda r: (r.decision.ts, r.exp_id)))
         if a.detail:
@@ -187,8 +204,22 @@ def main() -> int:
         nov = novelty_targets(recs[n])
         for row in data[n]:
             row["new"] = nov[row["exp_id"]]
-        raw[n] = pickle.load(open(f"/workspace/camlive/runs/cam_live/eu/ds/{n}.pkl", "rb"))["rows"]
-    yok = {n: {r.exp_id: int(str(r.result.status) == "ok") for r in recs[n]} for n in LIVE}
+        dsp = next((os.path.join(d, f"{n}.pkl") for d in a.ds_dirs.split(",") if os.path.exists(os.path.join(d, f"{n}.pkl"))), None)
+        if dsp is None:
+            raise SystemExit(f"no eu_extract dataset for {n} in {a.ds_dirs}")
+        raw[n] = pickle.load(open(dsp, "rb"))["rows"]
+    if a.unit == "objective":               # every objective of every store is a unit of its own
+        d2, r2, w2 = {}, {}, {}
+        for n in stores:
+            for oid in sorted({r.objective_id for r in recs[n]}):
+                u = f"{n}#{oid}"
+                ids = {r.exp_id for r in recs[n] if r.objective_id == oid}
+                r2[u] = [r for r in recs[n] if r.exp_id in ids]
+                d2[u] = [x for x in data[n] if x["exp_id"] in ids]
+                w2[u] = [x for x in raw[n] if x["objective_id"] == oid]
+        data, recs, raw = d2, r2, w2
+    units = sorted(recs) if a.unit == "objective" else stores
+    yok = {n: {r.exp_id: int(str(r.result.status) == "ok") for r in recs[n]} for n in units}
     extra = {}
     for kv in a.set:
         k, v = kv.split("=", 1)
@@ -197,13 +228,21 @@ def main() -> int:
     for arm in a.arms.split(","):
         ccfg, cut = arm_cfg(arm, extra)
         for seed in [int(s) for s in a.seeds.split(",")]:
-            for T in a.tests.split(","):
-                A, B = [n for n in LIVE if n != T]
-                _, c1 = train(data[A], ccfg, cut, a.max_epochs, a.lr, a.wd, seed, model.d_model, (data[B], yok[B]))
-                _, c2 = train(data[B], ccfg, cut, a.max_epochs, a.lr, a.wd, seed, model.d_model, (data[A], yok[A]))
+            tests = units if (a.unit == "objective" or a.tests == "all") else [t for t in a.tests.split(",") if t in units]
+            for T in tests:
+                rest = [n for n in units if n != T and data[n]]
+                if len(rest) < 2 or not data[T]:
+                    continue
+                A, B = rest[0::2], rest[1::2]          # inner validation: the other units in two halves
+                dA = [x for n in A for x in data[n]]
+                dB = [x for n in B for x in data[n]]
+                yA = {k: v for n in A for k, v in yok[n].items()}
+                yB = {k: v for n in B for k, v in yok[n].items()}
+                _, c1 = train(dA, ccfg, cut, a.max_epochs, a.lr, a.wd, seed, model.d_model, (dB, yB))
+                _, c2 = train(dB, ccfg, cut, a.max_epochs, a.lr, a.wd, seed, model.d_model, (dA, yA))
                 mean = [(x + y) / 2 for x, y in zip(c1, c2)]
                 e_star = 1 + min(range(len(mean)), key=lambda i: mean[i])
-                head, _ = train(data[A] + data[B], ccfg, cut, e_star, a.lr, a.wd, seed, model.d_model)
+                head, _ = train(dA + dB, ccfg, cut, e_star, a.lr, a.wd, seed, model.d_model)
                 res = score(recs[T], raw[T], predict(head, data[T], cut))
                 row = {"arm": arm, "seed": seed, "test": T, "train": [A, B], "epochs": e_star,
                        "inner_val_nll": mean, "cfg": ccfg.__dict__, **res}

@@ -69,11 +69,14 @@ def main():
     ap.add_argument("--cache", default="/workspace/camlive/runs/cam_live/eu/emb_cache.pt")
     ap.add_argument("--out", required=True)
     ap.add_argument("--seeds", default="0,1")
+    ap.add_argument("--run", default="live_223555Z")
+    ap.add_argument("--old", default="live_104208Z,live_144554Z")
+    ap.add_argument("--grid", default="full", help="full | best")
     a = ap.parse_args()
     from safetensors.torch import load_file
     from cam_live.config import CamLiveConfig
     from cam_live.predict.consequence import ConsequenceHead
-    cfg = CamLiveConfig.load()
+    cfg = __import__("eu_common").load_cfg()
     cfg.device = DEV
     model = build(cfg, a.cache, DEV)
     model.keep_content = True
@@ -81,16 +84,17 @@ def main():
     model.load_trainable_state(sd, strict=False)
     model.eval()
     data = {}
-    for n in ("live_104208Z", "live_144554Z", "live_223555Z"):
+    olds = a.old.split(",")
+    for n in olds + [a.run]:
         st = open_store(store_path(n))
         rs = executed(sorted(st.all(), key=lambda r: (r.decision.ts, r.exp_id)))
         data[n] = precompute(model, st, rs)
         nov = novelty_targets(rs)
         for x in data[n]:
             x["new"] = nov[x["exp_id"]]
-    old_tr = [x for n in ("live_104208Z", "live_144554Z") for x in data[n][:int(0.7 * len(data[n]))]]
-    old_te = [x for n in ("live_104208Z", "live_144554Z") for x in data[n][int(0.7 * len(data[n])):]]
-    run = data["live_223555Z"]
+    old_tr = [x for n in olds for x in data[n][:int(0.7 * len(data[n]))]]
+    old_te = [x for n in olds for x in data[n][int(0.7 * len(data[n])):]]
+    run = data[a.run]
     ccfg, _ = arm_cfg("ro_kd_lin", {})
     results = []
     for seed in [int(s) for s in a.seeds.split(",")]:
@@ -106,8 +110,10 @@ def main():
             for i in range(0, len(tr), 32):
                 step(pre, opt, tr[i:i + 32])
         pre_old = score(pre, old_te)
-        for start, steps, lr, retain in itertools.product(("fresh", "experienced"), (1, 4, 8), (2e-4, 1e-3, 3e-3),
-                                                          (0.0, 0.5)):
+        grid = list(itertools.product(("fresh", "experienced"), (1, 4, 8), (2e-4, 1e-3, 3e-3), (0.0, 0.5))) \
+            if a.grid == "full" else [("fresh", 0, 2e-4, 0.0), ("fresh", 4, 1e-3, 0.0), ("experienced", 0, 2e-4, 0.0),
+                                      ("experienced", 4, 1e-3, 0.5), ("experienced", 1, 2e-4, 0.5)]
+        for start, steps, lr, retain in grid:
             if start == "fresh" and retain > 0:
                 continue
             head = ConsequenceHead(model.d_model, ccfg).to(DEV)

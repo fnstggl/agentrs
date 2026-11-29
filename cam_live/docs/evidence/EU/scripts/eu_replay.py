@@ -38,15 +38,25 @@ DS = "/workspace/camlive/runs/cam_live/eu/data"
 
 
 def store_path(name: str) -> str:
+    """The EU copy when it exists, else the original run's store (the copies were pruned 2026-11-29)."""
+    import os
+    R = "/workspace/camlive/runs/cam_live"
     if name.startswith("la_"):                       # LA's workshop runs (read-only copies)
         return f"{DS}/la/{name[3:]}/experience.sqlite"
+    if name.startswith("bb_"):                       # BB's competence runs (e.g. the Ornith CAM loop)
+        return f"{R}/cb/bb/{name[3:]}/agent/learner/experience.sqlite"
     if name.startswith("live_"):
-        return f"{DS}/live/discord-100-planning-20261128T{name[5:]}/learner/experience.sqlite"
+        p = f"{DS}/live/discord-100-planning-20261128T{name[5:]}/learner/experience.sqlite"
+        return p if os.path.exists(p) else f"{R}/live/discord-100-planning-20261128T{name[5:]}/learner/experience.sqlite"
     rest = name[4:]
     for pre in ("ev_", "gpu_head_", "gpu_sustained_", "gpu_", "staging_"):
         if rest.startswith(pre):
             sub = pre.rstrip("_").replace("_", "/")
-            return f"{DS}/staging/{sub}/{rest[len(pre):]}/agent/learner/experience.sqlite"
+            p = f"{DS}/staging/{sub}/{rest[len(pre):]}/agent/learner/experience.sqlite"
+            if os.path.exists(p):
+                return p
+            base = f"{R}/ct/staging" if sub == "staging" else f"{R}/cb/{sub}"
+            return f"{base}/{rest[len(pre):]}/agent/learner/experience.sqlite"
     raise ValueError(name)
 
 
@@ -317,7 +327,7 @@ def main() -> int:
     a = ap.parse_args()
     a.eval_at = {int(x) for x in a.eval_at.split(",") if x} or {a.epochs}
     from cam_live.config import CamLiveConfig
-    cfg = CamLiveConfig.load()
+    cfg = __import__("eu_common").load_cfg()
     cfg.device = a.device
     cfg.seed = a.seed
     sec = dict(cfg.sections.get("consequence", {}))

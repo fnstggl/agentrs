@@ -74,6 +74,8 @@ def build(cfg: Any, cache_path: str, device: str = "cuda") -> Any:
 def open_store(path: str) -> Any:
     from cam_live.credit.replay import SqliteExperienceStore
     work = tempfile.mkdtemp(prefix="eu_store_")
+    import atexit
+    atexit.register(shutil.rmtree, work, True)          # the copy lives as long as the process
     for suffix in ("", "-wal"):
         if os.path.exists(path + suffix):
             shutil.copyfile(path + suffix, os.path.join(work, "experience.sqlite" + suffix))
@@ -184,3 +186,16 @@ class Shuffle:
     def __exit__(self, *exc: Any) -> None:
         if self.on:
             self.model.tokenize = self.orig
+
+
+def load_cfg():
+    """CamLiveConfig.load() plus the overrides in EU_SET ("key=value;key=value", eval.oe_runner syntax), e.g. the
+    Ornith backbone: EU_SET='backbone.name=ornith-ai/Ornith-1.5-9B;backbone.loader=qwen3_5;...'."""
+    import os
+    from cam_live.config import CamLiveConfig
+    from cam_live.eval.oe_runner import apply_overrides
+    cfg = CamLiveConfig.load()
+    sets = [x for x in os.environ.get("EU_SET", "").split(";") if x.strip()]
+    if sets:
+        apply_overrides(cfg, sets)
+    return cfg

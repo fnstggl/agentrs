@@ -150,7 +150,7 @@ def main():
     src = os.path.join(a.out_root, "source_ckpt_00000093")
     if not os.path.isdir(src):
         shutil.copytree(SRC, src)
-    cfg = CamLiveConfig.load()
+    cfg = __import__("eu_common").load_cfg()
     cfg.device = "cuda"
     cfg.sections["consequence"] = {"enabled": True}
     ccfg = ConsequenceConfig.from_cfg(cfg)

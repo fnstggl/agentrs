@@ -61,7 +61,7 @@ def main():
     a = ap.parse_args()
     from cam_live.config import CamLiveConfig
     from cam_live.predict.policy import PriorResidualCalibration
-    cfg = CamLiveConfig.load()
+    cfg = __import__("eu_common").load_cfg()
     cfg.device = "cuda"
     model = build(cfg, a.cache, "cuda")
     model.keep_content = True

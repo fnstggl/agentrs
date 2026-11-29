@@ -286,3 +286,53 @@ Result (`evidence/EU/interf_score_a4.json`, `interf_report_a4.json`):
 - **No fix.** As directed, no retention mechanism was added. A KL-to-base generator retention with a held-out gate in
   the slow step was written and tested, then removed. It is kept as a patch outside the repository
   (`runs/cam_live/eu/interf/adapter_retention_unused.patch`) for the case where a long lifetime shows a material shift.
+
+## §8 The consequence head on Ornith-1.5-9B (job 2; 2026-11-29, in progress)
+
+Same records, same recipe, other backbone.
+- **Embedding.** Every text of the Qwen-era stores (3 live runs, 17 staging runs, 6 LA workshop runs; 4390 texts) was
+  embedded with Ornith-1.5-9B through CAM's qwen3_5 path: LoRA at zero, taps on layers 15 / 23 / 31, d_sem 12288,
+  362 s on the GPU (`scripts/chain_ornith_embed.sh`, `eu_embed.py` with `EU_SET` overrides).
+- **Comparison.** The consequence head was compared with the Qwen3-4B cache on identical held-out records, seeds and
+  arms.
+- **Checks.**
+  - The generalised `eu_rotate.py` (any stores, `--unit objective`, checkpoint cores) reproduces the earlier Qwen
+    table exactly.
+  - A width test at d_sem 12288 runs end to end.
+  - The consequence head carries no d_sem dimension. The core's semantic projection takes the backbone's width.
+
+**Frozen-encoder probe** (`scripts/eu_rotate.py`: seeded 50m core, trained on two live runs, measured on the third,
+epochs by inner validation, seeds 0-2). Each cell is Ornith vs Qwen3-4B, mean over seeds. Evidence:
+`evidence/EU/ornith_rotate_live_{orn,qwen}.json`, `ornith_paired_*.json`.
+
+| held out | p(ok) full window | cut3 | free | z only | refusal (full) | novelty (full) |
+|---|---|---|---|---|---|---|
+| 104208Z | 0.958 vs 0.952 | 0.892 vs 0.889 | 0.862 vs 0.832 | 0.868 vs 0.863 | 0.957 vs 0.953 | 0.887 vs 0.890 |
+| 144554Z | 0.965 vs 0.982 | 0.931 vs 0.908 | 0.930 vs 0.897 | 0.925 vs 0.956 | 0.966 vs 0.982 | 0.871 vs 0.852 |
+| 223555Z (attempt 4) | 0.828 vs 0.787 | 0.738 vs 0.671 | 0.682 vs 0.670 | 0.736 vs 0.680 | 0.868 vs 0.755 | 0.753 vs 0.810 |
+
+Paired bootstrap of the seed-averaged prediction, AUC(Ornith) − AUC(Qwen), full window:
+- p(ok): +0.006 [−0.009, 0.025], −0.019 [−0.037, −0.004], +0.036 [−0.053, 0.123].
+- Refusal on attempt 4: **+0.106 [0.022, 0.201]**.
+- Novelty on attempt 4: −0.073 [−0.161, 0.009].
+
+**Full replay with the core trained** (`scripts/eu_replay.py`: the agent's frequent providers + consequence head, live
+runs, attempt 4 held out). Each cell is Ornith / Qwen after 2 / 4 / 6 / 8 epochs (`evidence/EU/ornith_replay_*.json`):
+- p(ok): 0.795 / 0.832 / 0.838 / 0.839 vs 0.814 / 0.852 / 0.834 / 0.831.
+- Refusal: 0.820 / 0.867 / 0.870 / 0.880 vs 0.837 / 0.850 / 0.801 / 0.807.
+- Novelty: 0.755 / 0.697 / 0.629 / 0.660 vs 0.807 / 0.723 / 0.640 / 0.776.
+- cut3 p(ok): 0.661 / 0.765 / 0.793 / 0.788 vs 0.684 / 0.722 / 0.764 / 0.744.
+- The world model's own `action.succeeded` (arm wm): 0.289 / 0.572 / 0.681 / 0.673 vs 0.670 / 0.460 / 0.477 / 0.575.
+- Heuristics on the same records: op_last 0.839, rule 0.825.
+
+**Reading so far.**
+- On CAM's own Discord records, the consequence head on Ornith's representations matches Qwen3-4B on p(ok).
+- It is better on refusals, where the rate-limited writes of attempt 4 decide.
+- It is worse on result novelty.
+- Ornith gives no general advantage for this target yet. The history still matters on Ornith: cut3 and free fall
+  below the full window on every run.
+- Pending:
+  - Full replays with the other two runs held out, on both caches (`scripts/chain_after_orn_embed.sh`).
+  - Ornith's own CAM-loop stores and checkpoints (BB's OBp_s0 / OC_s0): `scripts/chain_ornith_cq.sh`, which adds
+    their texts to the cache, holds them out by run (by objective with fewer than 3 runs), reads their core as the
+    frozen encoder, and fully replays each one with the other runs in training.

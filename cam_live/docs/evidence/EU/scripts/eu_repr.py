@@ -116,7 +116,7 @@ def main():
     global PCA
     PCA = a.pca
     from cam_live.config import CamLiveConfig
-    cfg = CamLiveConfig.load()
+    cfg = __import__("eu_common").load_cfg()
     cfg.device = "cuda"
     model = build(cfg, a.cache, "cuda")
     loaded = None

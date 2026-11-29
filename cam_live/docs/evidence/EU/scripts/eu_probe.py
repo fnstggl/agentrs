@@ -91,7 +91,7 @@ def main() -> int:
     a = ap.parse_args()
     from cam_live.config import CamLiveConfig
     from cam_live.predict.consequence import C_OK, C_REFUSED, ConsequenceConfig, ConsequenceHead
-    cfg = CamLiveConfig.load()
+    cfg = __import__("eu_common").load_cfg()
     cfg.device = "cuda"
     cfg.seed = a.seed
     torch.manual_seed(a.seed)
