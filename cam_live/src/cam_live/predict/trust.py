@@ -359,7 +359,7 @@ class CalibrationMap:
 
     MAX = 512
 
-    def __init__(self, kind: str, forget: float = 0.98):
+    def __init__(self, kind: str, forget: float = 0.995):
         self.kind, self.forget = kind, float(forget)
         self.pairs: List[Tuple[float, float]] = []
         self.fit: Optional[Dict[str, float]] = None
@@ -388,22 +388,43 @@ class CalibrationMap:
         if self.kind == "binary":
             a, b = 0.0, 1.0
             pa, pb = 1.0 / 1.5 ** 2, 1.0
-            for _ in range(12):                                   # Newton on the penalised log-likelihood
-                ga, gb = -pa * a, -pb * (b - 1.0)
+
+            def objective(a_: float, b_: float) -> float:      # penalised log-likelihood
+                o = -0.5 * pa * a_ * a_ - 0.5 * pb * (b_ - 1.0) ** 2
+                for (x, y), wi in zip(self.pairs, w):
+                    o += wi * bernoulli_logp(1.0 / (1.0 + math.exp(-max(-30.0, min(30.0, a_ + b_ * x)))), y)
+                return o
+
+            def derivs(a_: float, b_: float) -> Tuple[float, float, float, float, float]:
+                ga, gb = -pa * a_, -pb * (b_ - 1.0)
                 haa, hab, hbb = pa, 0.0, pb
                 for (x, y), wi in zip(self.pairs, w):
-                    p = 1.0 / (1.0 + math.exp(-max(-30.0, min(30.0, a + b * x))))
+                    p = 1.0 / (1.0 + math.exp(-max(-30.0, min(30.0, a_ + b_ * x))))
                     ga += wi * (y - p)
                     gb += wi * (y - p) * x
                     v = wi * p * (1 - p)
                     haa += v
                     hab += v * x
                     hbb += v * x * x
+                return ga, gb, haa, hab, hbb
+            cur = objective(a, b)
+            for _ in range(30):                                   # damped Newton (backtracking line search)
+                ga, gb, haa, hab, hbb = derivs(a, b)
                 det = haa * hbb - hab * hab
                 if det <= 1e-12:
                     break
-                a += (hbb * ga - hab * gb) / det
-                b += (haa * gb - hab * ga) / det
+                da, db = (hbb * ga - hab * gb) / det, (haa * gb - hab * ga) / det
+                step, moved = 1.0, False
+                while step > 1e-4:
+                    na, nb = a + step * da, b + step * db
+                    nv = objective(na, nb)
+                    if nv >= cur - 1e-12:
+                        a, b, cur, moved = na, nb, nv, True
+                        break
+                    step *= 0.5
+                if not moved or (abs(step * da) + abs(step * db)) < 1e-8:
+                    break
+            _, _, haa, hab, hbb = derivs(a, b)
             det = max(haa * hbb - hab * hab, 1e-12)
             self.fit = {"a": a, "b": b, "vaa": hbb / det, "vab": -hab / det, "vbb": haa / det}
             return self.fit

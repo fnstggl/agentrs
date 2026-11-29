@@ -527,3 +527,20 @@ def test_an_attributed_outcome_the_environment_never_declares_is_zero_not_pendin
             return SimpleNamespace(resolved_at=1.0, resolved_value=1.0, resolved_status="observed", nll=0.5)
     la.refresh(Reg())
     assert "refused" not in la.pending and la.history[-1]["y"] == 0.0
+
+
+def test_calibration_map_rescues_an_overconfident_binary_model_and_never_diverges():
+    """Logits inflated x5 (a head overconfident on unseen operations, ranking right): the registered forecast loses
+    to the reference, its recalibration (damped Newton, never diverging) approaches slope 1/5 and wins."""
+    cal = T.LocalCalibrator(0.05, 12, 8.0)
+    r = random.Random(17)
+    for t in range(300):
+        tp = r.choice([0.3, 0.7])
+        y = float(r.random() < tp)
+        p = 1 / (1 + math.exp(-5 * math.log(tp / (1 - tp))))
+        cal.observe("ok", "binary", "op", "k", 0, T.bernoulli_logp(p, y), y, p)
+    sk = cal.skill()["ok"]
+    assert sk["gain_vs_reference"] < 0 < sk["cal_gain_vs_reference"]
+    assert 0.05 < cal.slope("ok") < 0.5
+    rho_raw, rho_cal = cal.reliabilities("ok", "op", 0)
+    assert rho_cal > 0.5 > rho_raw
