@@ -125,6 +125,18 @@ in `docs/XA.md` and `docs/evidence` on `feat/cam-live`. `experiments/scratchpad/
 pre-flight runs) without their weights. Load an LC weights file with LC's harness (`scripts/lc_cycle.py`, `docs/LC.md`
 §3: the transfer arms load a world's final L weights).
 
+### Added 2026-11-30 ~02:15 UTC: live attempt 7, relaunched run (CAM's newest lifetime state)
+
+| Path | What | Size |
+|---|---|---|
+| `runs/discord-100-planning-20261129T213850Z/checkpoints/ckpt_00000095/` | the relaunched run's final learner checkpoint (model version m73.6, 88 decisions), written at its window-end checkpoint at 02:05 UTC (adaptive task of operator directive 2026-11-29e; status: window-end checkpoint reached (02:05); M closes the run for the final backup before the rental ends). Weights of every trainable group on Ornith-1.5-9B, optimizer states, auxiliary state, fast state, lifetime context and RNG. **CAM's newest lifetime state**: OC -> v1o -> attempt 5 `ckpt_00000064` -> attempt 6 `ckpt_00000061` -> attempt 7's first run `ckpt_00000002` -> this. | 1.55 GB |
+| `runs/discord-100-planning-20261129T213850Z/learner/`, `init/source.json`, `init/store/` | experience store and registries; the warm-start source (`ckpt_00000002` of `discord-100-planning-20261129T205254Z`, lifetime mode) and its retention records | 30 MB |
+| `runs/discord-100-planning-20261129T213850Z/*.jsonl` etc., `.signed.json` | the run's records and signed authorization record, the same file set as attempts 5 and 6 | 55 MB |
+
+The run used code `692db1a` on `feat/cam-live` (`code_692db1a`). Left out as for attempts 5-6: superseded checkpoints, the
+warm-start copy `init/checkpoint` (= the first run's `ckpt_00000002`, superseded), keys, salts, vault, browser profile,
+sandbox.
+
 ## Not included, and why
 
 The complete list, with paths, sizes and how to regenerate each item, is `UNBACKED.md`. In short:

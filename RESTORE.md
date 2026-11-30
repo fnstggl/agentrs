@@ -87,7 +87,9 @@ directory; for a run directory, its newest intact checkpoint is used. Lifetime m
 The new run keeps its own experience store and records. The source is verified, file by file, and only read: the
 run gets a private copy in `<run>/init`.
 
-The newest lifetime state in this backup is live attempt 6's final checkpoint (`discord-100-planning-20261129T171241Z`,
+The newest lifetime state in this backup is the relaunched live attempt 7's final checkpoint
+(`discord-100-planning-20261129T213850Z`, `ckpt_00000095`, added 2026-11-30 ~02:15 UTC; restore and start from it like
+attempt 6 below, with `--init-from runs/cam_live/live/discord-100-planning-20261129T213850Z`). Before it, it was live attempt 6's final checkpoint (`discord-100-planning-20261129T171241Z`,
 `ckpt_00000061`, added ~21:00 UTC), on Ornith-1.5-9B; attempt 6 was warm-started from attempt 5's `ckpt_00000064`, so
 it carries attempt 5's lifetime too. (Live attempt 7, warm-started from attempt 6, is added in the final sweep if it
 ends before the machine does; README says which run is newest.) It needs the separate Ornith

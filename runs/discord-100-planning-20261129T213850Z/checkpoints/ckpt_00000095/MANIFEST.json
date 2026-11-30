@@ -1,0 +1,366 @@
+{
+ "arch_signature": {
+  "backbone": {
+   "bridge": {
+    "dim": 128,
+    "layer_ids": [
+     0,
+     6,
+     12,
+     19,
+     25,
+     31
+    ],
+    "tokens": 8
+   },
+   "d_sem": 12288,
+   "dtype": "bfloat16",
+   "hidden": 4096,
+   "layer_types": {
+    "full_attention": 8,
+    "linear_attention": 24
+   },
+   "loader": "qwen3_5",
+   "lora": {
+    "alpha": 32.0,
+    "layers": "all",
+    "modules": 40,
+    "rank": 32,
+    "targets": [
+     "q_proj",
+     "v_proj"
+    ]
+   },
+   "lora_targets_linear": [
+    "in_proj_qkv"
+   ],
+   "max_prompt_tokens": 16384,
+   "max_text_tokens": 384,
+   "n_layers": 32,
+   "name": "ornith-ai/Ornith-1.5-9B",
+   "pretrained": true,
+   "revision": "489cb97981b8654bcfcf30ce1f94ed1b62e07b53",
+   "tap_layer_ids": [
+    15,
+    23,
+    31
+   ],
+   "tap_layer_types": [
+    "full_attention",
+    "full_attention",
+    "full_attention"
+   ],
+   "vocab": 248320
+  },
+  "backbone_config": {
+   "bridge_tokens": 8,
+   "dtype": "bfloat16",
+   "loader": "qwen3_5",
+   "lora_alpha": 32.0,
+   "lora_layers": "all",
+   "lora_rank": 32,
+   "lora_targets": [
+    "q_proj",
+    "v_proj"
+   ],
+   "lora_targets_linear": [
+    "in_proj_qkv"
+   ],
+   "max_text_tokens": 384,
+   "name": "ornith-ai/Ornith-1.5-9B",
+   "revision": "489cb97981b8654bcfcf30ce1f94ed1b62e07b53",
+   "tap_layers": [
+    0.5,
+    0.75,
+    1.0
+   ],
+   "tiny_d": 64,
+   "tiny_layers": 2,
+   "tiny_vocab": 512
+  },
+  "contract_version": "1.1.0",
+  "core": {
+   "d_ff": 1024,
+   "d_model": 768,
+   "dropout": 0.0,
+   "max_context": 256,
+   "max_values": 4,
+   "n_features": 128,
+   "n_heads": 12,
+   "n_layers": 6,
+   "n_slots": 8
+  },
+  "d_sem": 12288,
+  "encoding_version": 2,
+  "heads": {
+   "credit_cocoa": {
+    "group": "heads",
+    "params": 925696,
+    "type": "HindsightModel"
+   },
+   "credit_rudder": {
+    "group": "heads",
+    "params": 559361,
+    "type": "ReturnDecomposer"
+   },
+   "predict_consequence": {
+    "group": "heads",
+    "params": 286975,
+    "type": "ConsequenceHead"
+   },
+   "predict_content": {
+    "group": "heads",
+    "params": 284448,
+    "type": "ContentHead"
+   },
+   "predict_downstream": {
+    "group": "heads",
+    "params": 84195,
+    "type": "DownstreamValueEstimator"
+   },
+   "predict_evaluator": {
+    "group": "heads",
+    "params": 783192,
+    "type": "GoalEvaluator"
+   },
+   "predict_policy": {
+    "group": "heads",
+    "params": 702339,
+    "type": "CandidatePolicy"
+   },
+   "predict_transition": {
+    "group": "heads",
+    "params": 1977600,
+    "type": "LatentTransition"
+   },
+   "predict_world": {
+    "group": "heads",
+    "params": 1022954,
+    "type": "WorldHeads"
+   },
+   "reward": {
+    "group": "reward",
+    "params": 949121,
+    "type": "IntrinsicReward"
+   }
+  },
+  "max_arguments": 16,
+  "nn": {
+   "bridge_dim": 128,
+   "bridge_heads": 4,
+   "bridge_layers": 6,
+   "embed_batch_tokens": 1024,
+   "embed_grad_batch_tokens": 16384,
+   "fast_change_h": 12.0,
+   "fast_forgetting": 0.999,
+   "fast_noise": 0.5,
+   "fast_noise_mode": "nig",
+   "fast_prior_var": 1.0,
+   "feature_ff": 0,
+   "gate_bias": -2.0,
+   "gen_batch": 16,
+   "max_prompt_tokens": 16384,
+   "sem_rank": 384,
+   "state_every": 2,
+   "trunk_ff": 0,
+   "unit_buckets": 0,
+   "value_buckets": 0,
+   "value_dim": 0
+  },
+  "scale": "50m"
+ },
+ "auth_config_hash": "sha256:8e8cd26d95f6dd18694ed0d861c352e2ddbd1f8d37a0b30b259baf9464670c0f",
+ "checkpoint_id": "ckpt_00000095",
+ "created_at": 1796004398.7003841,
+ "files": {
+  "aux.pt": {
+   "bytes": 626369230,
+   "sha256": "3378dfd65f2471959907ee9eb23d2878d6ad732f374d4bea6570afb2869e1614"
+  },
+  "fast_state.pt": {
+   "bytes": 1593247,
+   "sha256": "e05681f82fc3d72e915607712b7800abcc3298ba24fdb554e0da9d6eb624cf18"
+  },
+  "lifetime.pt": {
+   "bytes": 1833,
+   "sha256": "4e0818c339964528d741dde0b9ae9b0e2b491ffd3365e223fd59dff55c249fc4"
+  },
+  "optim/experiential.pt": {
+   "bytes": 381789985,
+   "sha256": "7d02546bd9917a3c16feae286ccb14159fc186ab19fa1b2988914c8b888472af"
+  },
+  "optim/heads.pt": {
+   "bytes": 46046117,
+   "sha256": "03b98e8f8652ec710321a4605162d84b22e313c962a5e611c74a983dd7fecd15"
+  },
+  "optim/reward_meta.pt": {
+   "bytes": 7605980,
+   "sha256": "98aa744e9b97e368b338ce11d089db77fae81b038f2132a41de5c64bdefe5a5f"
+  },
+  "optim/semantic_adapters.pt": {
+   "bytes": 169457335,
+   "sha256": "16bf496fc8b5a00ade8132a9fabd216a79d406569ed2649e55b71ac69dadfb3e"
+  },
+  "rng.pt": {
+   "bytes": 26585,
+   "sha256": "bb4267dcabdcbe289b76fe87e7cb3ac3264b06201d62537d720e5f765676cc59"
+  },
+  "state.json": {
+   "bytes": 2772545,
+   "sha256": "6022ead58b49e002d2d58239f3c31f99430f35e4ce613797fb6a8ff9961f9c11"
+  },
+  "weights/buffers.safetensors": {
+   "bytes": 2476178,
+   "sha256": "a452b02888e482e1c2bd57bf4f7625eea83915a5e43f028be44d5a4402128906"
+  },
+  "weights/experiential.safetensors": {
+   "bytes": 210906516,
+   "sha256": "d3ae880262beda77601e3c18b8621dfe221361c3abbc94ddde183cb2286ce196"
+  },
+  "weights/heads.safetensors": {
+   "bytes": 26525584,
+   "sha256": "98d668eaa8b8a400175e1cee5ccf29ad83761ee90e3a085ca38c9b38d847b448"
+  },
+  "weights/reward.safetensors": {
+   "bytes": 3797948,
+   "sha256": "7143ec5a62130c82e365678c149f7f787d5e9ccb5cd8db485be1ba0ce7eaafdb"
+  },
+  "weights/semantic_adapters.safetensors": {
+   "bytes": 84695488,
+   "sha256": "2ffd66773d02b7d55826725b3b8a1353f5e1acccdcdaa54c82669bc21bea8db4"
+  }
+ },
+ "format": 1,
+ "group_hashes": {
+  "buffers": "154e6aac1d984daaf3dcbec9367f89a3fd33f015f7e2212810385b445b6bb33d",
+  "experiential": "3a304c5d68759449ed399c9cf04b80a4107c75d36df97374b7f37f2d014b0b5a",
+  "heads": "f0396206ba4f99427096adb3987bfffa20b3461d229e33df51a64f523130c403",
+  "reward": "2ce0fec03a8f6dffb00e9dd3202866226a7b4d012aafbb492edb8c0b150f4db8",
+  "semantic_adapters": "97048d729b64fd974d05931de98691d4f623cc397e64c3d307f2705bb893db31"
+ },
+ "init_from": {
+  "applied_at": 1795988452.1326907,
+  "checkpoint_id": "ckpt_00000002",
+  "copied_from": {
+   "checkpoint_id": "ckpt_00000002",
+   "identity_sha256": "1fdeb6acd59e89fbfe2f4324a7b8808e16a7d9a41a267f4bd3d6563cda4376b5",
+   "kind": "checkpoint",
+   "mode": "lifetime",
+   "path": "/workspace/camlive/runs/cam_live/live/discord-100-planning-20261129T205254Z/checkpoints/ckpt_00000002",
+   "retention_records": 28,
+   "retention_records_copied": 28,
+   "retention_records_missing": [],
+   "source_run": "/workspace/camlive/runs/cam_live/live/discord-100-planning-20261129T205254Z"
+  },
+  "identity_sha256": "1fdeb6acd59e89fbfe2f4324a7b8808e16a7d9a41a267f4bd3d6563cda4376b5",
+  "kind": "checkpoint",
+  "lineage": [
+   {
+    "applied_at": 1795958949.6581137,
+    "checkpoint_id": "ckpt_orn_cq1o",
+    "copied_from": {
+     "checkpoint_id": "ckpt_orn_cq1o",
+     "identity_sha256": "d62dfa91e217af8a03fa7dc6c6ca6b3c4fa50d1d130c9803c6e853c45774386b",
+     "kind": "checkpoint",
+     "mode": "lifetime",
+     "path": "/workspace/camlive/runs/cam_live/eu/ornith/attempt5/OC_cq/checkpoints/ckpt_orn_cq1o",
+     "retention_records": 28,
+     "retention_records_copied": 28,
+     "retention_records_missing": [],
+     "source_run": "/workspace/camlive/runs/cam_live/eu/ornith/attempt5/OC_cq"
+    },
+    "identity_sha256": "d62dfa91e217af8a03fa7dc6c6ca6b3c4fa50d1d130c9803c6e853c45774386b",
+    "kind": "checkpoint",
+    "mode": "lifetime",
+    "path": "/workspace/camlive/runs/cam_live/live/discord-100-planning-20261129T131315Z/init/checkpoint",
+    "signature_notes": [],
+    "source_run": "/workspace/camlive/runs/cam_live/eu/ornith/attempt5/OC_cq",
+    "tensors": {
+     "dropped": {},
+     "initialised_fresh": {},
+     "loaded": 470
+    }
+   },
+   {
+    "applied_at": 1795973108.2706077,
+    "checkpoint_id": "ckpt_00000064",
+    "copied_from": {
+     "checkpoint_id": "ckpt_00000064",
+     "identity_sha256": "05e055a61eddc0d6b3f4f0af175f9a29baf42a52c95177fe2305931ebbc2fd0e",
+     "kind": "checkpoint",
+     "mode": "lifetime",
+     "path": "/workspace/camlive/runs/cam_live/live/discord-100-planning-20261129T131315Z/checkpoints/ckpt_00000064",
+     "retention_records": 28,
+     "retention_records_copied": 28,
+     "retention_records_missing": [],
+     "source_run": "/workspace/camlive/runs/cam_live/live/discord-100-planning-20261129T131315Z"
+    },
+    "identity_sha256": "05e055a61eddc0d6b3f4f0af175f9a29baf42a52c95177fe2305931ebbc2fd0e",
+    "kind": "checkpoint",
+    "mode": "lifetime",
+    "path": "/workspace/camlive/runs/cam_live/live/discord-100-planning-20261129T171241Z/init/checkpoint",
+    "signature_notes": [],
+    "source_run": "/workspace/camlive/runs/cam_live/live/discord-100-planning-20261129T131315Z",
+    "tensors": {
+     "dropped": {},
+     "initialised_fresh": {},
+     "loaded": 470
+    }
+   },
+   {
+    "applied_at": 1795986316.4523218,
+    "checkpoint_id": "ckpt_00000061",
+    "copied_from": {
+     "checkpoint_id": "ckpt_00000061",
+     "identity_sha256": "68e6e33381c49d4677247fefb2830beb7bb6078f8ab0a234044928ec92ec8a66",
+     "kind": "checkpoint",
+     "mode": "lifetime",
+     "path": "/workspace/camlive/runs/cam_live/live/discord-100-planning-20261129T171241Z/checkpoints/ckpt_00000061",
+     "retention_records": 28,
+     "retention_records_copied": 28,
+     "retention_records_missing": [],
+     "source_run": "/workspace/camlive/runs/cam_live/live/discord-100-planning-20261129T171241Z"
+    },
+    "identity_sha256": "68e6e33381c49d4677247fefb2830beb7bb6078f8ab0a234044928ec92ec8a66",
+    "kind": "checkpoint",
+    "mode": "lifetime",
+    "path": "/workspace/camlive/runs/cam_live/live/discord-100-planning-20261129T205254Z/init/checkpoint",
+    "signature_notes": [],
+    "source_run": "/workspace/camlive/runs/cam_live/live/discord-100-planning-20261129T171241Z",
+    "tensors": {
+     "dropped": {},
+     "initialised_fresh": {},
+     "loaded": 470
+    }
+   }
+  ],
+  "mode": "lifetime",
+  "path": "/workspace/camlive/runs/cam_live/live/discord-100-planning-20261129T213850Z/init/checkpoint",
+  "signature_notes": [],
+  "source_run": "/workspace/camlive/runs/cam_live/live/discord-100-planning-20261129T205254Z",
+  "tensors": {
+   "dropped": {},
+   "initialised_fresh": {},
+   "loaded": 470
+  }
+ },
+ "model_version": "m73.6",
+ "n_params": {
+  "buffers": 611240,
+  "experiential": 52723245,
+  "heads": 6626760,
+  "reward": 949121,
+  "semantic_adapters": 21170304
+ },
+ "notes": "agent decisions=88",
+ "optimizers": [
+  "experiential",
+  "heads",
+  "reward_meta",
+  "semantic_adapters"
+ ],
+ "parent": "ckpt_00000094",
+ "reward_version": "rpsi1-s1.0-bd4f7a506c8101eb",
+ "rollback_of": "",
+ "seq": 95
+}
