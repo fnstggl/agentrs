@@ -24,6 +24,21 @@ context, LC's measures (`cam_live.predict.lc.realised_return`, gamma 0.9) and st
 `signflip_p`: per world the mean over objectives, then over worlds; cluster bootstrap 95 % CI; exact sign-flip p).
 CAM Live's arms are LC's own records (branch `backup/cam-live`, imported read-only by `scripts/import_lc_records.py`).
 
+## Deliverables (spec section 13) — status
+
+| # | deliverable | status |
+|---|---|---|
+| 1 | evidence-grounded selection of upstream implementations | `UPSTREAM.md` (13 repos inspected, pinned, licensed; 4 vendored and executed) |
+| 2 | functioning repository-first learner assembled from existing code | Path A (OEL / SDPO losses and prompts verbatim, Ornith + PEFT); Path B (ARROW world model / actor-critic / replay verbatim + adapter, Plan2Explore math) |
+| 3 | common experience and persistent-learning interface | `src/cam_reuse/experience.py` (Step / Feedback / ExperienceStore, real-observational-imagined separation), CAM Live checkpoint format for Path B, PEFT adapters + experience provenance for Path A |
+| 4 | direct comparison against current CAM and frozen Ornith | R1 (CAM Live LC records, world-paired), all Path A / B arms vs frozen Ornith |
+| 5 | evidence whether acquired neural knowledge improves decisions | **not yet**: consolidated weights were neutral (raw records) or harmful (OEL, SDPO); experiential memory in context improves decisions strongly (R2) |
+| 6 | evidence whether acquired neural knowledge transfers across objectives | held-out features of the same world (all Path A arms); unseen worlds (Path B): no positive transfer of *weights* shown; *memory* transfers within a world (R2) and does not across worlds (control) |
+| 7 | account of unproven capabilities | section "Unproven" below |
+| 8 | reproducible configurations, checkpoints, records | `scripts/*.sh`, every run's `run.json` (code commit, configuration, seeds), experience stores, `final_report.sh` |
+| 9 | durable off-instance backups | GitHub release assets `ckpt-camreuse-*`, index + restore checks on `backup/cam-reuse` |
+| 10 | recommendation for the unified architecture | `CAM_REUSE.md` section 8 |
+
 ## R1. Frozen Ornith acting with its own episode history already outperforms CAM Live's learner (2026-11-30)
 
 `experiments/pathA/frozen_all1` (Ornith-1.5-9B, frozen, CAM Live's native tool-call format, temperature 1.0, no
@@ -225,3 +240,22 @@ Development findings so far:
 * Bug found and fixed in the first observational run: own experience was also written into the observational
   buffer (`FieldMulti.add`), so after ~60 chunks Ornith's episodes were overwritten and the BC term became empty
   (NaN); that run is kept as `mw_arrow_obs_th_BUG_overwritten` and rerun.
+
+## Unproven (as of this document)
+
+* **Persistent neural knowledge that improves decisions.** No consolidation route (OEL lessons, SDPO, raw-record
+  OPCD at 30 steps) has yet produced weights that beat frozen Ornith on unfamiliar objectives; two routes harmed it.
+  Dose / context-distribution / best-shot results: R2c-R2d.
+* **Weights-only transfer across worlds or task families.** Not shown for any learner (Path B: random on unseen
+  worlds; Path A cross-world adapters no better than own-world).
+* **Long-horizon strategic value learning.** ARROW's imagined returns exceeded the achievable maximum (1.46, 2.1)
+  in two configurations; no learned value in this branch is trustworthy enough to act on.
+* **Learned strategic intentions / hierarchical control (Director).** Not attempted: the core it would sit on has not
+  learned.
+* **Open-world (Discord / internet) operation.** Not attempted by CAM Reuse; the learner is not validated, and CAM
+  Live's live deployment runs on the shared machine and bot.
+* **Retention / plasticity over long lifetimes.** ARROW's replay retention mechanisms run, but no forgetting or
+  plasticity measurement has been made; Path A lifetimes are single-cycle.
+* **Generality beyond ServiceLab.** All controlled evidence is from one environment family (hidden prerequisite DAG
+  and compatible variants); the contrast "grounded mechanism facts >> generic lessons" may not hold where useful
+  knowledge is strategic rather than factual.
