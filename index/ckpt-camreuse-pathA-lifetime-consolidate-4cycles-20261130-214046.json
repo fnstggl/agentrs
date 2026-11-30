@@ -1,0 +1,32 @@
+{
+ "tag": "ckpt-camreuse-pathA-lifetime-consolidate-4cycles-20261130-214046",
+ "commit": "0c47b5a7f41d15dd7403e9724287379fc833f3b4",
+ "branch": "feat/cam-reuse",
+ "paths": [
+  "/workspace/cam-reuse/experiments/pathA/lifetime_consolidate/adapters_c0",
+  "/workspace/cam-reuse/experiments/pathA/lifetime_consolidate/adapters_c1",
+  "/workspace/cam-reuse/experiments/pathA/lifetime_consolidate/adapters_c2",
+  "/workspace/cam-reuse/experiments/pathA/lifetime_consolidate/adapters_c3",
+  "/workspace/cam-reuse/experiments/pathA/lifetime_consolidate/facts_c0.json",
+  "/workspace/cam-reuse/experiments/pathA/lifetime_consolidate/facts_c1.json",
+  "/workspace/cam-reuse/experiments/pathA/lifetime_consolidate/facts_c2.json",
+  "/workspace/cam-reuse/experiments/pathA/lifetime_consolidate/facts_c3.json",
+  "/workspace/cam-reuse/experiments/pathA/lifetime_consolidate/raw_c3.json",
+  "/workspace/cam-reuse/experiments/pathA/lifetime_consolidate/run.json",
+  "/workspace/cam-reuse/experiments/probe"
+ ],
+ "note": "Path A: lifetime with repeated consolidation (4 cycles, 8 worlds): per-cycle LoRA adapters (each continues the previous), per-cycle grounded facts, final raw records; forgetting-probe results. RESULTS R5, R6.",
+ "created_utc": "20261130-214046",
+ "archive_sha256": "9812772e8612bcf47008dbeea29ae211274b5d68d9bf2257faaea55d869fad89",
+ "archive_bytes": 1772981638,
+ "parts": [
+  {
+   "name": "pathA-lifetime-consolidate-4cycles.tar.gz.part00",
+   "sha256": "9812772e8612bcf47008dbeea29ae211274b5d68d9bf2257faaea55d869fad89",
+   "bytes": 1772981638
+  }
+ ],
+ "restore": "cat <name>.tar.gz.part* > <name>.tar.gz && sha256sum <name>.tar.gz (= archive_sha256) && tar xzf <name>.tar.gz",
+ "n_files": 169,
+ "url": "https://github.com/fnstggl/agentrs/releases/tag/ckpt-camreuse-pathA-lifetime-consolidate-4cycles-20261130-214046"
+}
