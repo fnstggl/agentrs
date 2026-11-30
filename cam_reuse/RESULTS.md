@@ -14,9 +14,11 @@
    12 / 32; consolidated into LoRA (weights only): 10 / 32, -0.22 vs frozen (3 seeds), p 0.023. SDPO consolidation
    likewise -0.25, p 0.031. Raw-record consolidation (OPCD-style, 30 steps, with or without practice contexts):
    neutral. OEL's default top-k KL has a degenerate negative optimum (fixed with a tail bucket) (R2, R2b-R2e).
-4. **First weights-only gain: best-shot consolidation** (grounded facts as the teacher context + practice contexts +
-   120 steps + tail-bucket KL) on worlds 0-3: 11 / 16 vs frozen 25 / 48, return +0.132 [+0.056, +0.237], matching the
-   in-context memory on return; replication on worlds 4-7 and a 30-step ablation pending (R2f).
+4. **Persistent neural knowledge that improves decisions — first evidence.** Consolidating grounded mechanism facts
+   into LoRA (facts as the teacher context, train-feature + self-posed practice contexts, 30 steps, tail-bucket
+   reverse KL) gives, with **no experience in context**, 23 / 32 unfamiliar objectives vs frozen 51 / 96: return
+   +0.166 [+0.080, +0.242] p 0.016 over 8 worlds (the clean replication on worlds 4-7 alone: +0.12, same direction,
+   not significant on 4 worlds). It matches the in-context memory's return, not yet its achievement rate (R2f, R2g).
 5. **The full cycle works within a lifetime with grounded memory in context:** 50 / 64 vs frozen 30 / 64 over 8
    sequential objectives (+0.31 p 0.047; return +0.18 p 0.008) (R4).
 6. **The numerical core (ARROW, DreamerV3 lineage) does not learn transferable competence at this scale.** 200k
@@ -38,7 +40,7 @@ CAM Live's arms are LC's own records (branch `backup/cam-live`, imported read-on
 | 2 | functioning repository-first learner assembled from existing code | Path A (OEL / SDPO losses and prompts verbatim, Ornith + PEFT); Path B (ARROW world model / actor-critic / replay verbatim + adapter, Plan2Explore math) |
 | 3 | common experience and persistent-learning interface | `src/cam_reuse/experience.py` (Step / Feedback / ExperienceStore, real-observational-imagined separation), CAM Live checkpoint format for Path B, PEFT adapters + experience provenance for Path A |
 | 4 | direct comparison against current CAM and frozen Ornith | R1 (CAM Live LC records, world-paired), all Path A / B arms vs frozen Ornith |
-| 5 | evidence whether acquired neural knowledge improves decisions | **not yet**: consolidated weights were neutral (raw records) or harmful (OEL, SDPO); experiential memory in context improves decisions strongly (R2) |
+| 5 | evidence whether acquired neural knowledge improves decisions | **first evidence (R2g)**: facts-consolidated LoRA, weights only, return +0.166 p 0.016 over 8 worlds on unfamiliar objectives; replication on 4 held-back worlds same direction, n.s.; OEL / SDPO consolidation harmful, raw-record consolidation neutral |
 | 6 | evidence whether acquired neural knowledge transfers across objectives | held-out features of the same world (all Path A arms); unseen worlds (Path B): no positive transfer of *weights* shown; *memory* transfers within a world (R2) and does not across worlds (control) |
 | 7 | account of unproven capabilities | section "Unproven" below |
 | 8 | reproducible configurations, checkpoints, records | `scripts/*.sh`, every run's `run.json` (code commit, configuration, seeds), experience stores, `final_report.sh` |
@@ -318,9 +320,9 @@ Development findings so far:
 
 ## Unproven (as of this document)
 
-* **Persistent neural knowledge that improves decisions.** No consolidation route (OEL lessons, SDPO, raw-record
-  OPCD at 30 steps) has yet produced weights that beat frozen Ornith on unfamiliar objectives; two routes harmed it.
-  Dose / context-distribution / best-shot results: R2c-R2d.
+* **Robust persistent neural knowledge.** Only one consolidation recipe (R2g) beats frozen Ornith weights-only,
+  significantly on return over 8 worlds but not on achievement, and its clean 4-world replication is not significant
+  alone; the recipe's three ingredients have not been separated; it is one environment family and one cycle.
 * **Weights-only transfer across worlds or task families.** Not shown for any learner (Path B: random on unseen
   worlds; Path A cross-world adapters no better than own-world).
 * **Long-horizon strategic value learning.** ARROW's imagined returns exceeded the achievable maximum (1.46, 2.1)

@@ -130,11 +130,11 @@ CAM-original research code (not upstream, marked as such in the files):
 * **Grounded, mechanism-specific extraction beats generic lessons**: facts that the records directly show (which
   variant worked, which prerequisites a component lists) in context: 29 / 32; OEL's "general, not map-specific"
   lessons: 12 / 32. Over a lifetime, re-extracting the facts after every objective gives 50 / 64 vs frozen 30 / 64.
-* **Persistent neural knowledge is possible but not yet established**: OEL-lesson and SDPO consolidation harm the
-  policy; raw-record consolidation at 30 steps is neutral; the best-shot recipe (grounded facts as the teacher
-  context, the train-feature contexts plus self-posed practice contexts, 120 steps, a tail-bucket reverse KL because
-  OEL's default top-k KL has a degenerate optimum) matched the in-context memory on return on 4 worlds (+0.13 vs
-  frozen) — replication on 4 more worlds and a dose ablation are the next facts to establish (RESULTS R2f).
+* **Persistent neural knowledge: first positive evidence.** OEL-lesson and SDPO consolidation harm the policy;
+  raw-record consolidation is neutral; consolidating the grounded mechanism facts (as the teacher context, on the
+  train-feature contexts plus self-posed practice contexts, 30 steps, tail-bucket reverse KL because OEL's default
+  top-k KL has a degenerate optimum) improves Ornith weights-only on unfamiliar objectives: return +0.17 vs frozen,
+  p 0.016 over 8 worlds, matching the in-context memory's return (RESULTS R2g). Needs a clean larger replication.
 * **The numerical core (ARROW) is not yet useful**: it does not learn transferable competence from 200k simulated
   steps, with or without Ornith's experience. Its world model may still be useful later as a source of grounded
   predictions; its actor should not control action selection until it beats Ornith-in-context somewhere.
