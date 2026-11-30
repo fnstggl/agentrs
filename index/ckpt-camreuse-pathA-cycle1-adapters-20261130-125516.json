@@ -1,0 +1,27 @@
+{
+ "tag": "ckpt-camreuse-pathA-cycle1-adapters-20261130-125516",
+ "commit": "469f5df9b0acf2ad3c650ae381558ce0516f7244",
+ "branch": "feat/cam-reuse",
+ "paths": [
+  "/workspace/cam-reuse/experiments/pathA/cycle1/adapters",
+  "/workspace/cam-reuse/experiments/pathA/cycle1/adapters_raw",
+  "/workspace/cam-reuse/experiments/pathA/cycle1/experience.json",
+  "/workspace/cam-reuse/experiments/pathA/cycle1/experience.log.jsonl",
+  "/workspace/cam-reuse/experiments/pathA/cycle1/experience_raw.json",
+  "/workspace/cam-reuse/experiments/pathA/cycle1/experience_raw_xworld.json"
+ ],
+ "note": "Path A cycle 1: per-world LoRA adapters (Ornith-1.5-9B @489cb97, PEFT r16) consolidated from OEL-extracted experience (adapters/) and from raw records (adapters_raw/), with the experience texts and the extraction log (provenance per item). Results: RESULTS R2/R2b.",
+ "created_utc": "20261130-125516",
+ "archive_sha256": "1ad1dff1dbb752955eb7762231fba70d8d821365fb21a9bacd235cd20de239ef",
+ "archive_bytes": 885899416,
+ "parts": [
+  {
+   "name": "pathA-cycle1-adapters.tar.gz.part00",
+   "sha256": "1ad1dff1dbb752955eb7762231fba70d8d821365fb21a9bacd235cd20de239ef",
+   "bytes": 885899416
+  }
+ ],
+ "restore": "cat <name>.tar.gz.part* > <name>.tar.gz && sha256sum <name>.tar.gz (= archive_sha256) && tar xzf <name>.tar.gz",
+ "n_files": 84,
+ "url": "https://github.com/fnstggl/agentrs/releases/tag/ckpt-camreuse-pathA-cycle1-adapters-20261130-125516"
+}
