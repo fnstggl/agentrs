@@ -1014,6 +1014,10 @@ class Qwen35Backbone(SemanticBackbone):
         lm = Qwen3_5ForConditionalGeneration.from_pretrained(cfg.name, dtype=dtype, **kw)
         self.lm = lm.to(dev).eval()
         self.text = self.lm.model.language_model
+        vis = getattr(self.lm.model, "visual", None)
+        if vis is not None and dev.type == "cuda":         # CAM uses the text path only (``_run``: self.text); the
+            vis.to("cpu")                                  # vision tower (0.9 GB) is never executed: host memory
+            torch.cuda.empty_cache()
         tcfg = getattr(lm.config, "text_config", lm.config)
         self.name, self.pretrained = cfg.name, True
         self.revision = cfg.revision or str(getattr(lm.config, "_commit_hash", "") or "")
@@ -1084,6 +1088,20 @@ class Qwen35Backbone(SemanticBackbone):
 
     def _layer_list(self) -> List[nn.Module]:
         return list(self.text.layers)
+
+    @property
+    def device(self) -> torch.device:                     # the text model's device (the vision tower stays on host)
+        return next(self.text.parameters()).device
+
+    def visual_tower(self, device: Optional[Any] = None) -> Optional[nn.Module]:
+        """Ornith's pretrained vision tower with its complete weights (kept in host memory while CAM's perception is
+        text-only). ``device`` moves it there first - on-demand GPU use for visual observations (a screenshot, an
+        image) whose features are meant to enter the experiential latent; ``visual_tower("cpu")`` returns it to host
+        memory. The GPU cycle's offload / restore puts every tensor back on the device it came from."""
+        vis = getattr(self.lm.model, "visual", None)
+        if vis is not None and device is not None:
+            vis.to(device)
+        return vis
 
     def info(self) -> Dict[str, Any]:
         out = super().info()

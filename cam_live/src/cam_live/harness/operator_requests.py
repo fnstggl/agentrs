@@ -36,6 +36,8 @@ REQUEST_TOOL = "internal.request_operator"
 #: read by the operator only (``... report``), never by the learner, never waited on, never counted as progress
 REPORT_FILE = "operator_report.jsonl"
 STATUSES = ("open", "granted", "denied", "answered", "withdrawn")
+#: optional structured fields of a request (what the operator needs to provision a resource; 2026-11-30)
+REQUEST_DETAILS = {"service": 300, "permissions": 1500, "essential": 0, "expected_cost": 600, "operator_setup": 2000}
 FILE = "operator_requests.jsonl"
 
 
@@ -78,7 +80,8 @@ class OperatorRequests:
 
     # ---- learner side --------------------------------------------------------------------------------------
     def request(self, kind: str, title: str, description: str, justification: str = "", *, blocking: bool = False,
-                action_id: str = "", source: str = "learner") -> Dict[str, Any]:
+                action_id: str = "", source: str = "learner", details: Optional[Dict[str, Any]] = None
+                ) -> Dict[str, Any]:
         """Record a request. An identical open request is returned instead of being duplicated."""
         if kind not in KINDS:
             raise ValueError(f"kind must be one of {', '.join(KINDS)}")
@@ -94,6 +97,11 @@ class OperatorRequests:
                    "key": key, "title": title[:200], "description": description[:4000],
                    "justification": justification[:4000], "blocking": bool(blocking), "action_id": action_id,
                    "source": source, "delivered": False}
+            for k, n in REQUEST_DETAILS.items():
+                v = (details or {}).get(k)
+                if v is None:
+                    continue
+                rec[k] = bool(v) if n == 0 else str(v)[:n]
             self._append(rec)
             return rec
 

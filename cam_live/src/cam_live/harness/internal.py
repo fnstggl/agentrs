@@ -17,7 +17,7 @@ from typing import Any, Dict, List, Optional
 
 from ..contracts import (ActionResult, ActionSpec, AuthVerdict, Clock, Cost, ExecContext, FailureClass, Level, Modality,
                          Observation, PrimitiveOp, Quantity, ResultStatus, ToolDescriptor, Trust, WallClock, new_id)
-from .operator_requests import KINDS as REQUEST_KINDS, OperatorRequests
+from .operator_requests import KINDS as REQUEST_KINDS, REQUEST_DETAILS, OperatorRequests
 from .perception import Perception
 
 DAY = 86400.0
@@ -127,12 +127,21 @@ class InternalExecutor:
                            "cannot be obtained otherwise: a capability, permission, credential, resource, account, "
                            "a verification step only a person may take, a piece of information or a decision. The "
                            "request is recorded for the operator; nothing is sent anywhere and nothing is granted by "
-                           "asking. The operator's answer arrives later as an event.",
+                           "asking; work continues meanwhile. The operator's answer arrives later as an event. The "
+                           "operator provisions a resource from: the exact service or capability (service), why it "
+                           "would materially help the objective (justification), the permissions or access it needs "
+                           "(permissions), whether it is essential or optional (essential), expected costs "
+                           "(expected_cost) and the one-time setup the operator must perform (operator_setup).",
                            {"type": "object", "properties": {
                                "kind": {"type": "string", "enum": list(REQUEST_KINDS)},
                                "title": {"type": "string", "minLength": 3, "maxLength": 200},
                                "description": {"type": "string", "minLength": 3, "maxLength": 4000},
                                "justification": {"type": "string", "maxLength": 4000},
+                               "service": {"type": "string", "maxLength": 300},
+                               "permissions": {"type": "string", "maxLength": 1500},
+                               "essential": {"type": "boolean"},
+                               "expected_cost": {"type": "string", "maxLength": 600},
+                               "operator_setup": {"type": "string", "maxLength": 2000},
                                "blocking": {"type": "boolean"}},
                             "required": ["kind", "title", "description"], "additionalProperties": False},
                            Level.PRIMITIVE, "", "local", Cost()),
@@ -162,7 +171,8 @@ class InternalExecutor:
             return res
         a = action.arguments
         op = PrimitiveOp(op=action.operation, modality=self.modality, started=now, ended=now,
-                         arguments={k: v for k, v in a.items() if k not in ("text", "description", "justification")})
+                         arguments={k: v for k, v in a.items() if k not in ("text", "description", "justification",
+                                                                             "permissions", "operator_setup")})
         res.ops.append(op)
         dec = ctx.check(op, action)
         if dec.verdict != AuthVerdict.ALLOW:
@@ -226,7 +236,8 @@ class InternalExecutor:
         a = action.arguments
         try:
             rec = self.requests.request(a["kind"], a["title"], a["description"], a.get("justification", ""),
-                                        blocking=bool(a.get("blocking", False)), action_id=action.action_id)
+                                        blocking=bool(a.get("blocking", False)), action_id=action.action_id,
+                                        details={k: a[k] for k in REQUEST_DETAILS if k in a})
         except PermissionError as e:                 # too many requests are already waiting
             res.status = op.status = ResultStatus.FAILED
             res.failure_class = op.failure_class = FailureClass.RESOURCE_LIMIT

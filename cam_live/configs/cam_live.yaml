@@ -33,6 +33,9 @@ backbone:
 # to ~7.5 k tokens (RORNT), so 16384 (Qwen3-4B's record: 8192).
 nn:
   max_prompt_tokens: 16384
+  # the live Discord prompt is ~7k tokens: four samples prefilled together need more than the ~3.5 GB a 24 GB GPU has
+  # beside Ornith-9B (CUDA OOM in every propose of discord-100-live-20261130T180728Z); samples are generated one by one
+  gen_batch: 1
 
 # prediction (predict.heads.PredictConfig). EU (D-EU-1, 2026-11-29): the binary fast posterior is fitted with the
 # world head's logit as an offset - without it the base rate is counted twice (p 0.8 -> 0.93); held out on the three
