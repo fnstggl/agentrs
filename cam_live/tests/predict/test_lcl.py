@@ -125,3 +125,14 @@ def test_restart_betting_is_valid_under_the_null_and_recovers_after_improvement(
     b2 = L.RestartBetting(alpha)
     b2.load_state_dict(st)
     assert abs(b2.log_w - b.log_w) < 1e-9
+
+
+def test_support_weights_keep_learned_advantage_inside_the_prior_support():
+    s = L.support_weights([0.5, 0.25, 0.004, 1e-7], 1e-4, 1e-2)
+    assert float(s[0]) == 1.0 and float(s[1]) == 1.0 and float(s[3]) == 0.0 and 0.0 < float(s[2]) < 1.0
+    pb = torch.tensor([0.5, 0.3, 0.2], dtype=torch.float64)
+    feas = torch.ones(3, dtype=torch.bool)
+    U = torch.tensor([0.0, 0.0, 3.0], dtype=torch.float64)
+    sup = torch.tensor([1.0, 1.0, 0.0], dtype=torch.float64)
+    p = L.tilt(pb, U, 4.0, 0.3, feas, sup)
+    assert float(p[2]) <= float(pb[2]) + 1e-12     # never boosted outside the support, not even relatively

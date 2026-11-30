@@ -98,6 +98,8 @@ class LCLConfig:
     explore_verified: float = 1.0
     explore_mix: float = 0.5
     eps: float = 0.02
+    support_lo: float = 1.0e-4           # behaviour support (Ornith's prior relative to its top candidate): below this
+    support_hi: float = 1.0e-2           # the learned advantage is not applied, above it in full (log-linear between)
     bet_alpha: float = 0.05
     sigma0: float = 0.3
     # ---- intentions
@@ -427,11 +429,32 @@ class RestartBetting:
 
 
 # ================================================================================================ selection maths
-def tilt(p_base: Tensor, U: Tensor, alpha: float, sigma: float, feas: Tensor) -> Tensor:
-    """pi ~ p_base exp(alpha (U - E_base U) / sigma) over the feasible candidates."""
+def support_weights(pi0: Sequence[float], lo: float, hi: float) -> Tensor:
+    """s(a) in [0, 1]: the share of the learned advantage applied to candidate a, from its support under the
+    backbone's prior pi0 relative to the prior's top candidate (behaviour-constrained policy improvement, BCQ-style):
+    1 at ratio >= hi, 0 at ratio <= lo, log-linear between. The learner's evidence comes from executed actions, and
+    actions the prior all but excludes are almost never executed: their learned values are extrapolations
+    (ServiceLab held-out, full authority: 13 of 13 repeated no-op installs had ratio <= 1e-4.7 under Ornith's prior)."""
+    p = torch.tensor([max(float(x), 0.0) for x in pi0], dtype=torch.float64)
+    m = float(p.max()) if p.numel() else 0.0
+    if m <= 0:
+        return torch.ones_like(p)
+    r = (p / m).clamp_min(1e-300).log10()
+    return ((r - math.log10(lo)) / (math.log10(hi) - math.log10(lo))).clamp(0.0, 1.0)
+
+
+def tilt(p_base: Tensor, U: Tensor, alpha: float, sigma: float, feas: Tensor,
+         support: Optional[Tensor] = None) -> Tensor:
+    """pi ~ p_base exp(alpha s(a) (U - E_base U) / sigma) over the feasible candidates (s = 1 without support)."""
     pb = p_base * feas
     pb = pb / pb.sum().clamp_min(1e-12)
-    A = (U - (pb * U).sum()) / max(float(sigma), 1e-6)
+    if support is None:
+        A = (U - (pb * U).sum()) / max(float(sigma), 1e-6)
+    else:                       # centred on the supported mass: an unsupported candidate is never boosted, not even
+        sp = support.to(pb.dtype)                            # relatively (its advantage is 0 and, by Jensen, the
+        w = pb * sp                                          # supported group's total mass can only grow)
+        w = w / w.sum().clamp_min(1e-12)
+        A = sp * (U - (w * U).sum()) / max(float(sigma), 1e-6)
     s = torch.log(pb.clamp_min(1e-30)) + float(alpha) * A
     s = s.masked_fill(~feas, -math.inf)
     return torch.softmax(s, -1)

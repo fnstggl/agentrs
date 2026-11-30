@@ -18,7 +18,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 import torch
 
 from .predict.lcl import (LCLConfig, LCLLoss, LCLState, attach_lcl_heads, experiment_dist, read_trajectory,
-                          score_candidates, tilt)
+                          score_candidates, support_weights, tilt)
 
 RULE_LCL = "lcl"
 
@@ -175,8 +175,10 @@ class LCLController:
         else:
             U = cur["U"].double()
             sig = st.sigma()
-            pi_o = tilt(p_base, U, st.alpha(), sig, feas)
-            pi_l = tilt(p_base, U, c.alpha_max if c.alpha_fixed < 0 else c.alpha_fixed, sig, feas)
+            la0 = ((sc.get("selection") or {}).get("la") or {}).get("pi0")
+            sup = support_weights(la0, c.support_lo, c.support_hi) if la0 and len(la0) == len(evals) else None
+            pi_o = tilt(p_base, U, st.alpha(), sig, feas, sup)
+            pi_l = tilt(p_base, U, c.alpha_max if c.alpha_fixed < 0 else c.alpha_fixed, sig, feas, sup)
             pi_x = experiment_dist(p_base, cur["U_sample"].double(), cur["ver"].double(), cur["info"].double(), c,
                                    sig, feas)
             perms = (a.task.data_permissions or {}) if a.task is not None else {}
@@ -185,7 +187,8 @@ class LCLController:
             mu = e_rate * pi_x + r_rate * pi_l + (1.0 - e_rate - r_rate) * pi_o
             x = st.rng.random()
             mode = "experiment" if x < e_rate else ("probe" if x < e_rate + r_rate else "ordinary")
-            diag.update(U=[round(float(v), 4) for v in U], pi_ordinary=[round(float(v), 4) for v in pi_o],
+            diag.update(support=None if sup is None else [round(float(v), 3) for v in sup],
+                        U=[round(float(v), 4) for v in U], pi_ordinary=[round(float(v), 4) for v in pi_o],
                         pi_learned=[round(float(v), 4) for v in pi_l], pi_experiment=[round(float(v), 4) for v in pi_x],
                         p_base=[round(float(v), 4) for v in p_base], intention=cur.get("intention"),
                         rates={"experiment": e_rate, "probe": r_rate})
