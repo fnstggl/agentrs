@@ -740,3 +740,28 @@ and generation-probe runs restarted 10:48 on that code.
 - Other mechanics (world 1): no transfer (0.194 vs 0.189). Not claimed.
 - L2 (learning, final code): 6 / 8, authority 0 -> 4.0. LCL made the live default (bc9d242f).
 - Backups: releases `ckpt-camlive-lcl-sl-w0-learn-20261130`, `ckpt-camlive-lcl-sl-w0-final-20261130` (verified).
+
+## 2026-11-30 (evening) — live deployment: what broke, what changed
+
+Live run `discord-100-live-20261130T185222Z` (lifetime from m73.6, signed standing authorization to 2026-12-03 18:06 UTC),
+continued as `discord-100-live-20261130T205713Z` after the adaptive budget's stall review finished the objective
+(12 decisions mostly re-reading notes, one repeated server read).
+
+* **OOM in every proposal** (four ~7-16k-token samples prefilled together on a 24 GB GPU): samples one by one, then
+  one prefill branched into the samples (`nn.backbone.generate_think_act`, exact: `Cache.reorder_cache` over the
+  hybrid attention / DeltaNet state); Ornith's vision tower (0.9 GB, never executed) in host memory with its full
+  weights (`visual_tower(device)` on demand); `expandable_segments` allocator.
+* **LCL learned nothing live**: a lifetime continued on the same objective id never registered the objective with
+  LCL (no samples, no matured evidence). Fixed (`LCLController._sync_objective`).
+* **Slow adapter steps ran out of memory** (none succeeded live): micro-batched with accumulated gradients
+  (`credit.learner.slow_micro_batch` 2; guard unchanged).
+* **CAM's own notes did not continue with its lifetime**: carried (`runtime.carried_notes`, digest block
+  `earlier_notes`); `internal.inspect` pages notes (offset / limit, paging first) - CAM re-read them six times when
+  only the first ~4000 characters of one result reached its prompt.
+* **Delayed outcomes across new runs**: unresolved queries, their records and LCL / LA pending entries carried
+  (`credit.checkpoint.carry_obligations`, `adopt_obligations`); crash replay rebuilds LCL entries.
+* **Latency** (per decision, live 16k-token prompt): generation ~150 s -> ~22-36 s (one prefill instead of nine,
+  four rows decoded together, ~50-65 generated tokens / s); candidate evaluation 18 s, of which VOI 17 s -> torch CPU
+  threads 56 -> 8 (fast-state updates 14 ms -> 2.5-5.7 ms). Telemetry in every decision (`diagnostics.timing`).
+* Backups: GitHub Release assets every 2 h per run, verified by re-download (`tools/backup_loop.sh`; it now retries
+  a fresh run's first checkpoint after 2 min).
