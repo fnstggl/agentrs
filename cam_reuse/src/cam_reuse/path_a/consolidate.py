@@ -1,0 +1,95 @@
+"""OEL consolidation (on-policy context distillation) of extracted experiential knowledge into a LoRA adapter.
+
+Upstream (microsoft/LMOps oel @ 6f53ef41, ``ray_trainer.fit`` L1795-2010, ``dp_actor.update_policy``,
+``core_algos.kl_penalty``), reproduced on a plain transformers + PEFT stack because the upstream verl fork cannot load
+Ornith (transformers < 5.2):
+
+1. take stored deployment contexts (the decision prompts the policy acted on, without any experience block);
+2. the current student (Ornith + LoRA, no experience in context) samples a response on each (temperature 0.7,
+   n = 1: on-policy);
+3. the teacher is the frozen initial model (here: the same weights with the adapter disabled - upstream's
+   ``ref_policy_wg``) with the experience injected into the same context (``oel.teacher_context``), scoring the
+   student's response tokens;
+4. loss = token-mean of ``kl_penalty(student_logp, teacher_logp, "full")`` over the student's top-k (256) vocabulary
+   indices per response position, no renormalisation (``KL_RENORM_TOPK=False``) - the reverse KL of the student
+   from the teacher; no reward, no advantage.
+
+Changes from upstream (CAM_REUSE.md section 6): LoRA instead of full fine-tuning (lr 1e-6 upstream -> a LoRA-scale
+lr), single GPU without FSDP / sequence packing, HF ``generate`` instead of vLLM for the student's samples.
+"""
+from __future__ import annotations
+
+import math
+import random
+import time
+from typing import Any, Dict, List, Optional, Sequence
+
+import torch
+
+from .oel import kl_penalty, teacher_context
+from .ornith_policy import OrnithPolicy
+
+
+def _response_logprobs(model, prompt_ids: List[int], resp_ids: List[int], device) -> torch.Tensor:
+    """log-softmax over the vocabulary at every response position: [R, V] (float32)."""
+    ids = torch.tensor([prompt_ids + resp_ids], device=device)
+    R = len(resp_ids)
+    out = model(input_ids=ids, logits_to_keep=R + 1, use_cache=False)
+    logits = out.logits[0, :-1].float()            # positions predicting resp tokens 0..R-1
+    return logits.log_softmax(-1)
+
+
+def consolidate(policy: OrnithPolicy, records: Sequence[Dict[str, Any]], experience: str, tools, *, steps: int = 40,
+                batch: int = 4, lr: float = 1e-4, topk: int = 256, temperature: float = 0.7,
+                max_new_tokens: int = 160, seed: int = 0, log=print) -> List[Dict[str, float]]:
+    assert policy.peft, "consolidation trains a LoRA adapter"
+    model, tok, dev = policy.model, policy.tok, policy.device
+    params = [p for p in model.parameters() if p.requires_grad]
+    opt = torch.optim.AdamW(params, lr=lr, weight_decay=0.0)
+    rng = random.Random(seed)
+    hist = []
+    ctx = teacher_context(experience)
+    for step in range(steps):
+        t0 = time.time()
+        recs = [records[rng.randrange(len(records))] for _ in range(batch)]
+        s_prompts = [policy.render(r["messages"], tools) for r in recs]
+        t_msgs = []
+        for r in recs:
+            m = [dict(x) for x in r["messages"]]
+            head = m[0]["content"]
+            from cam_live.native_format import NATIVE_USER
+            assert head.startswith(NATIVE_USER)
+            m[0]["content"] = NATIVE_USER + ctx + "\n\n" + head[len(NATIVE_USER):]
+            t_msgs.append(m)
+        t_prompts = [policy.render(m, tools) for m in t_msgs]
+        model.eval()
+        gens = policy.generate(s_prompts, max_new_tokens=max_new_tokens, temperature=temperature,
+                               seed=seed * 7919 + step, adapter=True)                 # on-policy samples
+        model.train()
+        opt.zero_grad()
+        tot, n_tok = 0.0, 0
+        for sp, tp, g in zip(s_prompts, t_prompts, gens):
+            resp = g.token_ids
+            if not resp:
+                continue
+            sp_ids = tok(sp, add_special_tokens=False).input_ids
+            tp_ids = tok(tp, add_special_tokens=False).input_ids
+            with torch.no_grad(), model.disable_adapter():
+                t_lp_full = _response_logprobs(model, tp_ids, resp, dev)          # teacher: base + experience
+            s_lp_full = _response_logprobs(model, sp_ids, resp, dev)              # student: LoRA, no experience
+            idx = s_lp_full.detach().topk(topk, dim=-1).indices                   # student's top-k (dp_actor)
+            s_lp = s_lp_full.gather(-1, idx)
+            t_lp = t_lp_full.gather(-1, idx)
+            kl = kl_penalty(s_lp, t_lp, "full")                                   # [R]
+            loss = kl.sum() / (batch * max(1, len(resp)))                         # token-mean per sequence
+            loss.backward()
+            tot += float(kl.detach().sum())
+            n_tok += len(resp)
+            del t_lp_full, s_lp_full
+        torch.nn.utils.clip_grad_norm_(params, 1.0)
+        opt.step()
+        model.eval()
+        h = {"step": step, "kl_token": tot / max(1, n_tok), "tokens": n_tok, "seconds": time.time() - t0}
+        hist.append(h)
+        log(f"[consolidate] step {step} kl/token {h['kl_token']:.4f} tokens {n_tok} {h['seconds']:.1f}s")
+    return hist

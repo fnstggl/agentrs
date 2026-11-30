@@ -91,6 +91,15 @@ class ArrowConfig:
     ac_n_sync: int = 32
     train_every: int = 1          # env steps between training phases
     warmup_steps: int = 20        # env steps before the first training phase
+    ac_start_wm_updates: int = 0  # world-model updates before actor-critic training starts (ARROW train.py
+                                  # pretrains the world model before the first actor-critic phase)
+    # Plan2Explore (dreamerv3-torch exploration.py, MIT; defaults there: 10 models, 4x400, target stoch, log)
+    expl_intr_scale: float = 0.0  # 0 = off (pure ARROW)
+    expl_extr_scale: float = 1.0
+    disag_models: int = 5
+    disag_layers: int = 3
+    disag_units: int = 256
+    disag_log: bool = True
     seed: int = 0
     device: str = "cuda"
 
@@ -137,40 +146,78 @@ class CandidateScorer(nn.Module):
         return logits.masked_fill(~m, -1e9).log_softmax(-1)
 
 
+# ------------------------------------------------------------------------------------------------ exploration
+class Plan2ExploreDisag(nn.Module):
+    """The ensemble-disagreement part of dreamerv3-torch's ``exploration.Plan2Explore`` (third_party/dreamerv3_torch,
+    MIT, @ 6ef8646): K MLP heads predict the next posterior stochastic state from the model feature
+    (``disag_target = "stoch"``, ``disag_offset = 1``, ``disag_action_cond = False``); each head is a unit-variance
+    Gaussian, so ``-log_prob`` is the squared error up to a constant (``_train_ensemble``); the intrinsic reward is
+    ``log(mean_dims(std_over_heads(pred)))`` (``_intrinsic_reward``). Only the network class (ARROW's MLP layers
+    instead of dreamerv3-torch's ``networks.MLP``) and the time axis (ARROW is [T, N], dreamerv3-torch [N, T])
+    differ."""
+
+    def __init__(self, feat: int, target: int, models: int, layers: int, units: int, log: bool, lr: float):
+        super().__init__()
+        self.heads = nn.ModuleList([nn.Sequential(*get_mlp_layers(feat, target, final_activation=None,
+                                                                  hidden_features=units, layers=layers))
+                                    for _ in range(models)])
+        self.log = log
+        self.opt = Adam(self.parameters(), lr=lr)
+
+    def train_step(self, feat: torch.Tensor, stoch: torch.Tensor) -> float:
+        inputs, targets = feat[:-1].detach(), stoch[1:].detach()          # disag_offset = 1 on the time axis
+        preds = [h(inputs) for h in self.heads]
+        likes = torch.stack([td.Normal(p, 1.0).log_prob(targets).mean() for p in preds])
+        loss = -likes.mean()
+        self.opt.zero_grad()
+        loss.backward()
+        torch.nn.utils.clip_grad_norm_(self.parameters(), 100)
+        self.opt.step()
+        return float(loss.detach())
+
+    @torch.no_grad()
+    def intrinsic(self, feat: torch.Tensor) -> torch.Tensor:
+        preds = torch.stack([h(feat) for h in self.heads], 0)
+        disag = preds.std(0).mean(-1, keepdim=True)
+        return disag.log() if self.log else disag
+
+
 # ------------------------------------------------------------------------------------------------ C4: replay
 class _Fields:
-    def _alloc(self, t: int, n: int, spec: Dict[str, Tuple[tuple, torch.dtype]]) -> None:
+    def _alloc(self, t: int, n: int, spec: Dict[str, Tuple[tuple, torch.dtype]], device="cpu") -> None:
         self.t, self.n, self.spec = t, n, spec
-        self.f = {k: torch.zeros(t, n, *s, dtype=dt) for k, (s, dt) in spec.items()}
+        self.f = {k: torch.zeros(t, n, *s, dtype=dt, device=device) for k, (s, dt) in spec.items()}
 
     def minibatch(self, mb_t: int, mb_n: int, mb_device: str = "cpu") -> Dict[str, torch.Tensor]:
-        # == replay.Replay.minibatch (same window and slot sampling), for every field
+        # == replay.Replay.minibatch (same window and slot sampling), for every field (gather instead of stack)
         t_size = min(mb_t, self.t)
         t0 = np.random.randint(0, self.t - t_size + 1, size=mb_n)
         ns = np.random.randint(0, self.n_valid, size=mb_n)
-        return {k: torch.stack([v[a:a + t_size, i] for a, i in zip(t0, ns)], 1).to(mb_device)
-                for k, v in self.f.items()}
+        dev = next(iter(self.f.values())).device
+        ti = torch.as_tensor(t0, device=dev)[None, :] + torch.arange(t_size, device=dev)[:, None]   # [t, n]
+        ni = torch.as_tensor(ns, device=dev)[None, :].expand(t_size, mb_n)
+        return {k: v[ti, ni].to(mb_device) for k, v in self.f.items()}
 
 
 class FieldFifo(_Fields, arrow_replay.FifoReplay):
-    def __init__(self, t: int, n: int, spec):
+    def __init__(self, t: int, n: int, spec, device="cpu"):
         arrow_replay.Replay.__init__(self)
-        self._alloc(t, n, spec)
+        self._alloc(t, n, spec, device)
         self.n_idx = 0
 
     def add(self, **b: torch.Tensor) -> None:                   # == FifoReplay.add
         dn = next(iter(b.values())).shape[1]
         idx = (self.n_idx + torch.arange(dn)) % self.n
         for k, v in b.items():
-            self.f[k][:, idx] = v
+            self.f[k][:, idx] = v.to(self.f[k].device)
         self.n_idx = int((self.n_idx + dn) % self.n)
         self.n_valid = min(self.n_valid + dn, self.n)
 
 
 class FieldLTDM(_Fields, arrow_replay.LongTermReplay):
-    def __init__(self, t: int, n: int, spec):
+    def __init__(self, t: int, n: int, spec, device="cpu"):
         arrow_replay.Replay.__init__(self)
-        self._alloc(t, n, spec)
+        self._alloc(t, n, spec, device)
         self.collection = SortedList([(float("-inf"), i) for i in range(n)])
         self.n_valid = 0
 
@@ -183,7 +230,7 @@ class FieldLTDM(_Fields, arrow_replay.LongTermReplay):
                 self.collection.add((rp, li))
                 self.n_valid = min(self.n, self.n_valid + 1)
                 for k, v in b.items():
-                    self.f[k][:, li] = v[:, j]
+                    self.f[k][:, li] = v[:, j].to(self.f[k].device)
 
 
 class FieldMulti(arrow_replay.MultiTypeReplay):
@@ -226,6 +273,9 @@ def dream_rollout(wm, ac, data, n_sync: int = 1, n_steps: int = 16, discount: fl
         state = torch.cat([arrow_ac.zh_to_ac_state(z, h), goal], -1)
         zh = wm.zh_transform(z, h)
         reward = symexp(wm.reward_fc(zh))
+        expl = getattr(ac, "explorer", None)
+        if expl is not None:                  # Plan2Explore: expl_extr_scale * r_ext + expl_intr_scale * r_int
+            reward = ac.expl_extr_scale * reward + ac.expl_intr_scale * expl.intrinsic(zh)
         cont = wm.continue_fc(zh)
         action_log, returns_pred = ac(state)
         action = td.OneHotCategorical(logits=action_log).sample()
@@ -287,8 +337,16 @@ class ArrowLearner:
         spec = {"acts": ((cfg.d_act,), torch.float32), "obss": ((d_x, 1, 1), torch.float32),
                 "rews": ((1,), torch.float32), "conts": ((1,), torch.float32), "resets": ((1,), torch.float32),
                 "cand_ids": ((cfg.k_max,), torch.long), "cand_mask": ((cfg.k_max,), torch.bool)}
-        self.replay = FieldMulti(FieldFifo(cfg.chunk_t, cfg.fifo_chunks, spec),
-                                 FieldLTDM(cfg.chunk_t, cfg.ltdm_chunks, spec), sampling_weights=(0.5, 0.5))
+        self.replay = FieldMulti(FieldFifo(cfg.chunk_t, cfg.fifo_chunks, spec, self.dev),
+                                 FieldLTDM(cfg.chunk_t, cfg.ltdm_chunks, spec, self.dev), sampling_weights=(0.5, 0.5))
+        self.explorer = None
+        if cfg.expl_intr_scale > 0:
+            self.explorer = Plan2ExploreDisag(self.wm.zh_transform.out_features, int(np.prod(cfg.latent)),
+                                              cfg.disag_models, cfg.disag_layers, cfg.disag_units, cfg.disag_log,
+                                              cfg.wm_lr).to(self.dev)
+        self.ac.explorer = self.explorer
+        self.ac.expl_intr_scale, self.ac.expl_extr_scale = cfg.expl_intr_scale, cfg.expl_extr_scale
+        self.n_wm_updates = 0
         # action bank: id -> projected embedding of the action text (ids are stable per text)
         self.action_ids: Dict[str, int] = {}
         self.bank = torch.zeros(0, cfg.d_act, device=self.dev)
@@ -302,10 +360,57 @@ class ArrowLearner:
         self._goal_text = ""
 
     # ---------------------------------------------------------------- representations
+    def _pv(self, kind: str, text: str) -> np.ndarray:
+        """Projected embedding of a text (memoised; the projection is fixed for the learner's life)."""
+        c = self.__dict__.setdefault("_pcache", {})
+        k = (kind, text)
+        if k not in c:
+            c[k] = self.proj[kind](self.emb.get([text]))[0].astype(np.float32)
+        return c[k]
+
     def _x(self, obs_text: str, goal_text: str) -> torch.Tensor:
-        o = self.proj["obs"](self.emb.get([obs_text]))[0]
-        g = self.proj["goal"](self.emb.get([goal_text]))[0]
-        return torch.tensor(np.concatenate([o, g]), dtype=torch.float32)
+        return torch.from_numpy(np.concatenate([self._pv("obs", obs_text), self._pv("goal", goal_text)]))
+
+    # ---------------------------------------------------------------- vectorised acting (many envs, one learner)
+    @torch.no_grad()
+    def vec_observe(self, slots: Sequence[int], a_embs: torch.Tensor, obs_texts: Sequence[str],
+                    goal_texts: Sequence[str], rews: Sequence[float], conts: Sequence[float],
+                    resets: Sequence[bool], cand_texts: Sequence[Sequence[str]]) -> None:
+        """One filtering step for N parallel episodes (slot i keeps its own posterior and replay stream). Same
+        entry convention as :meth:`_observe`: (a_{t-1}, o_t, r_t, c_t, reset_t)."""
+        n = len(slots)
+        X = torch.stack([self._x(o, g) for o, g in zip(obs_texts, goal_texts)])            # [n, d_x]
+        R = torch.tensor([[1.0 if r else 0.0] for r in resets])
+        cands = [self._cands(c) for c in cand_texts]
+        z, h = self._vz[list(slots)], self._vh[list(slots)]
+        _, z2, h2 = self.wm.rssm(z, a_embs.to(self.dev).view(1, n, -1), h, X.to(self.dev).view(1, n, -1, 1, 1),
+                                 R.to(self.dev).view(1, n, 1))
+        self._vz[list(slots)], self._vh[list(slots)] = z2[-1], h2[-1]
+        for j, i in enumerate(slots):
+            st = self._vstreams[i]
+            st.append({"acts": a_embs[j].cpu().float(), "obss": X[j].view(-1, 1, 1), "rews": torch.tensor([rews[j]]),
+                       "conts": torch.tensor([conts[j]]), "resets": R[j], "cand_ids": cands[j][0],
+                       "cand_mask": cands[j][1]})
+            if len(st) == self.cfg.chunk_t:
+                b = {k: torch.stack([s[k] for s in st]).unsqueeze(1) for k in st[0]}
+                self.replay.add(**b)
+                self._vstreams[i] = []
+
+    def vec_init(self, n: int) -> None:
+        self._vz, self._vh = self.wm.rssm.initial_state(n)
+        self._vstreams = [[] for _ in range(n)]
+
+    @torch.no_grad()
+    def vec_policy(self, slots: Sequence[int], goal_texts: Sequence[str], cand_texts: Sequence[Sequence[str]]
+                   ) -> torch.Tensor:
+        """Action probabilities [n, k_max] (masked) for the given slots."""
+        cands = [self._cands(c) for c in cand_texts]
+        ids = torch.stack([c[0] for c in cands]).to(self.dev)
+        mask = torch.stack([c[1] for c in cands]).to(self.dev)
+        G = torch.from_numpy(np.stack([self._pv("goal", g) for g in goal_texts])).to(self.dev)
+        s = torch.cat([arrow_ac.zh_to_ac_state(self._vz[list(slots)], self._vh[list(slots)]), G], -1)
+        self.ac.actor.bind(self.bank[ids], mask)
+        return self.ac.actor(s).exp()
 
     def _ids(self, texts: Sequence[str]) -> torch.Tensor:
         new = [t for t in texts if t not in self.action_ids]
@@ -364,8 +469,7 @@ class ArrowLearner:
         return logp.exp().cpu().numpy()
 
     def _goal_vec(self) -> torch.Tensor:
-        g = self.proj["goal"](self.emb.get([self._goal_text]))[0]
-        return torch.tensor(g, dtype=torch.float32, device=self.dev).view(1, -1)
+        return torch.from_numpy(self._pv("goal", self._goal_text)).to(self.dev).view(1, -1)
 
     @torch.no_grad()
     def value(self) -> float:
@@ -399,7 +503,16 @@ class ArrowLearner:
             loss.backward()
             torch.nn.utils.clip_grad_norm_(self.wm.parameters(), 1000)     # upstream train.py clip
             self.wm_opt.step()
+            self.n_wm_updates += 1
+            if self.explorer is not None:
+                with torch.no_grad():
+                    z0, h0 = self.wm.rssm.initial_state(mb["acts"].shape[1])
+                    _, zs, hs = self.wm.rssm(z0, mb["acts"], h0, mb["obss"], mb["resets"])
+                    feat = self.wm.zh_transform(zs, hs)
+                self.metrics["expl/loss"] = self.explorer.train_step(feat, zs.flatten(-2))
         self.metrics.update({k: float(v.detach()) for k, v in m.items()})
+        if self.n_wm_updates < cfg.ac_start_wm_updates:
+            return
         self.aco, perf = arrow_ac.train_ac_from_wm(self.wm, self.replay, cfg.ac_steps, n_sync=cfg.ac_n_sync,
                                                    dream_steps=cfg.dream_steps, aco=self.aco, lr=cfg.ac_lr)
         self.metrics["ac/lam_return_ema"] = float(perf)
@@ -410,7 +523,7 @@ class ArrowLearner:
         from cam_live.credit.checkpoint import CheckpointState, capture_rng, optimizer_state
         rep = {}
         for name, r in (("fifo", self.replay.replays[0]), ("ltdm", self.replay.replays[1])):
-            rep[name] = {"f": {k: v.clone() for k, v in r.f.items()}, "n_valid": r.n_valid}
+            rep[name] = {"f": {k: v.detach().cpu().clone() for k, v in r.f.items()}, "n_valid": r.n_valid}
             if name == "fifo":
                 rep[name]["n_idx"] = r.n_idx
             else:
@@ -419,12 +532,15 @@ class ArrowLearner:
                {k: p.state() for k, p in self.proj.items()}, "np_rng": np.random.get_state(),
                "py_rng": random.getstate()}
         return CheckpointState(
-            weights={"wm": dict(self.wm.state_dict()), "ac": dict(self.ac.state_dict())},
+            weights={"wm": dict(self.wm.state_dict()), "ac": {k: v for k, v in self.ac.state_dict().items()
+                                                           if not k.startswith("explorer.")},
+                     **({"expl": dict(self.explorer.state_dict())} if self.explorer is not None else {})},
             optimizers={"wm": optimizer_state(self.wm_opt, self.wm), "ac": optimizer_state(self.aco.opt, self.ac)},
             rng=capture_rng(), aux_state=aux, model_version=f"arrow-cam@{self.n_updates}",
             arch_signature={"arch": "arrow_cam", **{k: (list(v) if isinstance(v, tuple) else v)
                                                     for k, v in asdict(self.cfg).items() if k != "device"}},
-            extra={"n_env_steps": self.n_env_steps, "n_updates": self.n_updates, "action_ids": self.action_ids},
+            extra={"n_env_steps": self.n_env_steps, "n_updates": self.n_updates, "n_wm_updates": self.n_wm_updates,
+                   "action_ids": self.action_ids},
             schedules={"n_env_steps": self.n_env_steps, "n_updates": self.n_updates})
 
     def save(self, root: str, notes: str = "") -> str:
@@ -442,7 +558,9 @@ class ArrowLearner:
         if bad:
             raise RuntimeError(f"checkpoint {path} failed verification: {bad[:3]}")
         self.wm.load_state_dict(load_file(os.path.join(path, "weights", "wm.safetensors")))
-        self.ac.load_state_dict(load_file(os.path.join(path, "weights", "ac.safetensors")))
+        self.ac.load_state_dict(load_file(os.path.join(path, "weights", "ac.safetensors")), strict=False)
+        if self.explorer is not None and os.path.exists(os.path.join(path, "weights", "expl.safetensors")):
+            self.explorer.load_state_dict(load_file(os.path.join(path, "weights", "expl.safetensors")))
         aux = torch.load(os.path.join(path, "aux.pt"), map_location="cpu", weights_only=False)["aux_state"]
         self.proj = {k: Projection.from_state(v) for k, v in aux["proj"].items()}
         import json
@@ -458,7 +576,7 @@ class ArrowLearner:
                                                                map_location="cpu", weights_only=False))
         for name, r in (("fifo", self.replay.replays[0]), ("ltdm", self.replay.replays[1])):
             d = aux["replay"][name]
-            r.f = {k: v.clone() for k, v in d["f"].items()}
+            r.f = {k: v.clone().to(self.dev) for k, v in d["f"].items()}
             r.n_valid = d["n_valid"]
             if name == "fifo":
                 r.n_idx = d["n_idx"]
@@ -470,3 +588,4 @@ class ArrowLearner:
         restore_rng(torch.load(os.path.join(path, "rng.pt"), map_location="cpu", weights_only=False))
         self.n_env_steps = st["extra"]["n_env_steps"]
         self.n_updates = st["extra"]["n_updates"]
+        self.n_wm_updates = st["extra"].get("n_wm_updates", 0)

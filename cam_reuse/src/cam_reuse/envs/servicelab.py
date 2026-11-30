@@ -80,6 +80,37 @@ class ServiceLabTask:
         return Result(obs=obs, status=r.status, failure_class=r.failure_class, reward=float(r.reward),
                       done=self.ep.done, achieved=bool(r.achieved), verified=list(r.verified))
 
+    def step_invalid(self, reason: str) -> Result:
+        """A generated action that is not an action of this environment (unknown tool, missing or unknown argument):
+        it consumes the decision and changes nothing, as an invalid call to a real tool would."""
+        if self.ep.done:
+            raise RuntimeError("episode finished")
+        self.ep.t += 1
+        if self.ep.t >= self.ep.budget:
+            self.ep.done = True
+        obs = f"invalid action: {reason}; nothing changed"
+        self.history.append(("invalid", obs))
+        return Result(obs=obs, status="failed", failure_class="invalid", reward=0.0, done=self.ep.done,
+                      achieved=False, verified=[])
+
+    def match(self, call: Optional[Dict[str, object]]) -> Tuple[Optional[int], str]:
+        """Index of the candidate a parsed tool call names, or (None, reason)."""
+        if not call:
+            return None, "no tool call"
+        name = str(call.get("name", "")).strip()
+        args = {str(k): str(v).strip() for k, v in (call.get("arguments") or {}).items()}
+        if name not in ("inspect", "install"):
+            return None, f"unknown tool {name!r}"
+        c = args.get("component", "")
+        if c not in lc_env.NAMES:
+            return None, f"unknown component {c!r}"
+        if name == "inspect":
+            return self._acts.index(("inspect", {"component": c})), ""
+        v = args.get("variant", "")
+        if v not in lc_env.VARIANTS[c]:
+            return None, f"unknown variant {v!r} of {c}"
+        return self._acts.index(("install", {"component": c, "variant": v})), ""
+
     # ------------------------------------------------------------------ evaluation only (never shown to a learner)
     def oracle(self) -> Dict[str, object]:
         good = self.ep.oracle_good(self._acts)
