@@ -152,3 +152,28 @@ mkdir -p ../camlive/runs/cam_live/scratch && cp -a experiments/scratchpad/. ../c
   None of the excluded keys (runtime key, salts, vault) is needed to load the learning state.
 
 Details: `VERIFIED.txt`.
+
+## 6. Release-asset backups (from 2026-11-30)
+
+Git LFS on this repository is close to its storage quota, so from 2026-11-30 new learning state is backed up as
+GitHub Release assets (no LFS quota; no storage charge on a public repository), made with
+`cam_live/tools/release_backup.py` on `feat/cam-live`: each release `ckpt-camlive-<label>` holds a tar split into
+parts of at most 1.9 GB, `MANIFEST.json` (sha256 of every part and of every file inside) and `RESTORE.txt`. Vaults,
+keys, verifier secrets and browser profiles are excluded and every file is scanned for credentials before upload;
+each backup is downloaded again and its sha256 checked.
+
+```bash
+git clone --branch feat/cam-live https://github.com/fnstggl/agentrs.git camlive && cd camlive
+python3 cam_live/tools/release_backup.py --restore ckpt-camlive-<label> --out restored/     # download, check, unpack
+```
+
+* `ckpt-camlive-lcl-sl-w0-learn-20261130` - LCL acceptance experiment (ServiceLab world 0, learning phase): the
+  learning arm's final checkpoint (LCL-trained weights, optimizer states, aux state; started from m73.6) and the
+  records of the learning arm, its no-update twin and frozen Ornith. Load with
+  `agent.init_from(<restored>/sl_w0_learn/learn_L_agent_checkpoint, "weights")` on `feat/cam-live` >= 34a2c05e.
+* `ckpt-camlive-live-<run>-<UTC time>` - periodic backups of a live run (`cam_live/tools/backup_loop.sh`): the newest
+  learner checkpoint, the learner stores and the run's records; the newest three of each run are kept.
+
+CAM's lifetime state m73.6 (live attempt 7, `ckpt_00000095`) stays in Git LFS on this branch (section 4b); it was
+restored on 2026-11-30 on a 4 x RTX 3090 instance: manifest intact, 470 / 470 tensors equal after loading,
+lifetime warm start verified (`cam_live/tools/restore_check.py`).
