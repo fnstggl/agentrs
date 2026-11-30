@@ -621,3 +621,21 @@ Choices outside experiments:
 - against the no-update twin: +0.011 [−0.001, 0.023], not yet significant.
 
 Next: v2-xl (24 objectives per lifetime) on the remaining compute, hard stop 01:45.
+
+### 2026-11-30 ~00:50 UTC — relaunched live run, midway
+
+60 decisions, 39 external actions, 16 failures. Four adaptive reviews so far, all showing progress.
+
+What CAM did:
+- created `#resources` and `#show-and-tell`;
+- posted its first community message, a morning welcome with a small daily challenge, and edited one message;
+- researched promotion channels on the web.
+
+The new hourly cap of 20 external actions binds on browsing. CAM noticed it ("pace browser use (20/hour limit)"),
+and one `modify_guild` was refused while the cap was reached.
+
+Most failures are DuckDuckGo's search button timing out on repeated clicks. CAM diagnosed it in its own notes ("DDG
+fully non-functional").
+
+Defect: CAM's notes carry invented dates ("2025-09-11 18:05", "Hypothesis v1 (2026-08-09)"), although it had read
+`date -u` minutes earlier. Its temporal grounding comes from the model, not from observation.
