@@ -69,3 +69,13 @@ No LFS objects. Anonymous clone (GIT_LFS_SKIP_SMUDGE=1): sha256sum -c of the 447
 == 2026-11-30 ~01:32 UTC: LC's v2xl records (commit b09e40a) ==
 No LFS objects. Anonymous clone: sha256sum -c of the 83 files the commit added or changed and of every other non-LFS
 manifest entry: all match.
+
+== 2026-11-30 ~02:20 UTC: live attempt 7, relaunched run (commit 89e4434) - CAM's newest lifetime state ==
+1. Anonymous clone (GIT_LFS_SKIP_SMUDGE=1) at 89e4434: sha256sum -c of the run's 682 non-LFS entries and of every other
+   non-LFS entry of MANIFEST.sha256: all match.
+2. LFS batch API (anonymous, download) for the run's 13 LFS objects: 13 / 13 downloadable, 1.561 GB.
+3. Full download of checkpoints/ckpt_00000095 (1.5 GB, about 4 min): its MANIFEST.sha256 entries match;
+   verify_checkpoint (CPU, .venv_ornith) -> []; resolve_warm_source(<cloned run dir>) -> ckpt_00000095, kind checkpoint.
+   LFS download used: 1.55 GB.
+Branch totals at this point: 164 LFS objects, 10.403 GB (decimal) of LFS storage, of GitHub's 10 GiB (10.74 GB).
+LFS download used by the restore checks of this backup: 3.48 GB earlier (attempts 4, 5) + 0.95 + 1.3 + 0.23 + 1.55 GB.
