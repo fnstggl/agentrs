@@ -41,7 +41,14 @@ def _response_logprobs(model, prompt_ids: List[int], resp_ids: List[int], device
 
 def consolidate(policy: OrnithPolicy, records: Sequence[Dict[str, Any]], experience: str, tools, *, steps: int = 40,
                 batch: int = 4, lr: float = 1e-4, topk: int = 256, temperature: float = 0.7,
-                max_new_tokens: int = 160, seed: int = 0, log=print) -> List[Dict[str, float]]:
+                max_new_tokens: int = 160, seed: int = 0, log=print, kl_mode: str = "oel") -> List[Dict[str, float]]:
+    """kl_mode "oel": upstream ``kl_penalty(..., "full")`` over the student's top-k, not renormalised (OEL's
+    default KL_RENORM_TOPK=False). Its partial sum can be negative and its minimiser puts only 1/e of the teacher's
+    probability on the teacher's tokens (the rest goes to unconstrained tail tokens): with a strong teacher and a
+    high learning rate the student converges there (observed: KL -0.27 after 64 steps at lr 2e-4). kl_mode "tail":
+    the same reverse KL over the top-k plus one tail bucket (SDPO's ``add_tail`` and ``compute_self_distillation_loss``
+    with alpha = 1, vendored verbatim), a proper KL >= 0 minimised only when the top-k probabilities and the tail mass
+    both match the teacher's."""
     assert policy.peft, "consolidation trains a LoRA adapter"
     model, tok, dev = policy.model, policy.tok, policy.device
     params = [p for p in model.parameters() if p.requires_grad]
@@ -80,7 +87,17 @@ def consolidate(policy: OrnithPolicy, records: Sequence[Dict[str, Any]], experie
             idx = s_lp_full.detach().topk(topk, dim=-1).indices                   # student's top-k (dp_actor)
             s_lp = s_lp_full.gather(-1, idx)
             t_lp = t_lp_full.gather(-1, idx)
-            kl = kl_penalty(s_lp, t_lp, "full")                                   # [R]
+            if kl_mode == "tail":
+                from types import SimpleNamespace
+                from .sdpo import compute_self_distillation_loss
+                cfg = SimpleNamespace(full_logit_distillation=True, distillation_topk=topk, distillation_add_tail=True,
+                                      alpha=1.0, is_clip=None)
+                tok_loss, _ = compute_self_distillation_loss(
+                    None, None, torch.ones(1, len(resp), device=dev), cfg, student_topk_log_probs=s_lp.unsqueeze(0),
+                    teacher_topk_log_probs=t_lp.unsqueeze(0), loss_agg_mode="token-mean")
+                kl = tok_loss.expand(len(resp))                                       # token-mean, per token
+            else:
+                kl = kl_penalty(s_lp, t_lp, "full")                               # [R]
             loss = kl.sum() / (batch * max(1, len(resp)))                         # token-mean per sequence
             loss.backward()
             tot += float(kl.detach().sum())

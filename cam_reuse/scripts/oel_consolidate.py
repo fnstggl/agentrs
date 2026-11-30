@@ -37,6 +37,7 @@ def main() -> int:
     ap.add_argument("--topk", type=int, default=256)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--features", default="")
+    ap.add_argument("--kl-mode", default="oel", choices=["oel", "tail"])
     a = ap.parse_args()
     recs = [json.loads(l) for p in a.deploy for l in open(p)]
     recs = [r for r in recs if int(r["world"]) == a.world]
@@ -62,14 +63,14 @@ def main() -> int:
         print(msg, flush=True)
 
     hist = consolidate(P, recs, experience, TOOLS, steps=a.steps, batch=a.batch, lr=a.lr, topk=a.topk, seed=a.seed,
-                       log=log)
+                       log=log, kl_mode=a.kl_mode)
     for h in hist:
         logf.write(json.dumps(h) + "\n")
     P.model.save_pretrained(str(out))
     meta = {"world": a.world, "n_records": len(recs), "deploy": a.deploy, "experience_sha256":
             hashlib.sha256(experience.encode()).hexdigest(), "experience_items": experience.count("- EXPERIENCE ITEM:"),
             "steps": a.steps, "batch": a.batch, "lr": a.lr, "rank": a.rank, "topk": a.topk,
-            "init_adapter": a.init_adapter, "seconds": time.time() - t0,
+            "init_adapter": a.init_adapter, "kl_mode": a.kl_mode, "seconds": time.time() - t0,
             "peak_gib": torch.cuda.max_memory_allocated() / 2 ** 30,
             "kl_first": hist[0]["kl_token"] if hist else None, "kl_last": hist[-1]["kl_token"] if hist else None}
     json.dump(meta, open(out / "meta.json", "w"), indent=1)
