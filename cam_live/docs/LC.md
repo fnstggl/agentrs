@@ -5,7 +5,7 @@ Owner: workstream LC. Code: `src/cam_live/predict/lc.py` (section `lc`, off by d
 `scripts/lc_report.py`, `scripts/lc_probe.py`, `scripts/lc_batch.sh`; config `configs/lc_cycle.yaml` (extends
 `ornith_live6.yaml`); tests `tests/predict/test_lc.py`. Outputs: `/workspace/camlive/runs/cam_live/lc/`.
 
-**Status (2026-11-30 00:05 UTC, final for this instance; numbers in §6-§8, §11).** On the full-size Ornith CAM (Ornith-1.5-9B embeddings,
+**Status (2026-11-30 00:45 UTC, final for this instance; numbers in §6-§8, §11, §12).** On the full-size Ornith CAM (Ornith-1.5-9B embeddings,
 52.7 M experiential network) in ServiceLab, 8 worlds x 8 objectives x 20 decisions, paired by world:
 * **v1** (n-step goal-conditioned value + hindsight + CandidateAttention + authority gate): understanding improves
   (outcome log-loss 2.12 -> 0.39; the value's ranking against the oracle 0.45 -> 0.72, +0.109 [0.014, 0.203] over the
@@ -28,6 +28,10 @@ Owner: workstream LC. Code: `src/cam_live/predict/lc.py` (section `lc`, off by d
 * **v6** (XA's in-run goal-family head on z + an anytime-valid, propensity-weighted betting authority): the head
   ranks at chance (0.505) because the goal reward is sparse here (1-6 rewarded decisions per lifetime); the betting
   wealth never grows (log W <= 0.04 of 3.0), beta 0.01, behaviour equals v2's. Clean negative (§11).
+* **v2, extended to 16 objectives** (§12): return +0.115 [0.078, 0.140] over the no-update twin (14 vs 2 of 128
+  objectives), +0.077 [0.039, 0.114] over counting; **authority starts to be earned** (beta 0.34 in objectives 8-15,
+  0.66 at 15) and exploit choices beat counting (+0.017 [0.007, 0.028], p 0.016), though not yet the no-update twin
+  (+0.011 [-0.001, 0.023]).
 * **Transfer (weights only; memory, replay, optimizer, target, gate, calibration reset):** v2's weights on
   unfamiliar objectives of the same mechanics: return +0.112 [0.061, 0.170] (p 0.008), 4 vs 0 of 32 achieved, vs a
   fresh agent with the same backbone, tools, context and budget - again through the experiments. In a world with
@@ -354,3 +358,29 @@ the informative per-decision signal is the goal-free one (did the action yield a
 decision labelled), and that is what carries every gain so far - through experiments. Next: give the in-run head the
 dense verified-outcome family as its target (goal relevance validated separately, as LA does), or test it on the
 workshop where the goal family is dense.
+
+## 12. v2 with an extended budget (directive 2026-11-29e: extend while progress continues; `runs/cam_live/lc/v2long`)
+
+v2's return was still rising at objective 7 and its authority had started (beta 0.07-0.31 in objectives 4-7), so the
+lifetime was extended to 16 objectives (4 passes over the train features), all arms matched (L on the GPU, its
+no-update twin NL and the counting competitor R on the CPU; code 56ace9dd, configs/lc_cycle2.yaml). 8 worlds x 16
+objectives x 20 decisions, paired by world (`v2long/report_from{0,8,12}.md`):
+
+| measure | L | NL | R (counting) | L - NL | L - R |
+|---|---:|---:|---:|---|---|
+| objectives achieved | 14 / 128 | 2 / 128 | 2 / 128 | +0.094 [0.055, 0.133], p 0.016 | +0.094 [0.055, 0.133] |
+| discounted verified return | 0.179 | 0.064 | 0.102 | **+0.115 [0.078, 0.140], p 0.016** | **+0.077 [0.039, 0.114], p 0.016** |
+| same, objectives 8-15 | 0.234 | 0.073 | 0.116 | +0.160 [0.115, 0.200], p 0.008 | +0.118 [0.067, 0.179] |
+| chosen-action progress, all decisions | 0.114 | 0.044 | 0.064 | +0.070 [0.050, 0.090], p 0.008 | +0.050 [0.035, 0.064] |
+| ... **outside experiments** | 0.051 | 0.039 | 0.033 | +0.011 [-0.001, 0.023], p 0.148 | **+0.017 [0.007, 0.028], p 0.016** |
+| ... outside experiments, objectives 12-15 | 0.056 | 0.042 | 0.034 | +0.014 [-0.009, 0.038] | +0.023 [0.004, 0.048], p 0.055 |
+| authority beta (mean) | 0.215 | 0.042 | 0.008 | **+0.173 [0.036, 0.375], p 0.031** | +0.207 [0.025, 0.427] |
+
+By objective, L's authority 0, 0, 0, 0, 0.07, 0.31, 0.03, 0.27, 0.19, 0.28, 0.49, 0.52, 0.08, 0.04, 0.49, 0.66; its
+exploit-choice progress 0.03 ... 0.12 at objective 15; return 0.03 -> 0.34; objectives achieved per pass 0.25 ->
+0.50 of the 8 worlds in the last objective. **With more experience the gate starts to open** (beta 0.34 in the second
+half, earned from realised returns, not granted), and the exploit choices begin to beat counting the same consequence
+(+0.017, p 0.016) - the first sign of step 7 outside the experiments. Against the identical network without updates
+the exploit gain is not yet significant (+0.011 [-0.001, 0.023]). The value's ranking over all 32 candidates stays at
+0.50: what earns the authority is the value's preference between the actions actually chosen (the gate's partial
+correlation), not a global ranking. The weights of these runs are not kept (reproducible; LFS budget).
