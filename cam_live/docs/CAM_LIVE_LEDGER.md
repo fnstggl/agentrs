@@ -602,3 +602,22 @@ Remaining compute (directive 2026-11-29e: extend while progress continues): **v2
 lifetime on 8 worlds and matched twins. It tests whether v2's rising β (0 → 0.27 by objective 8) opens the gate
 with more experience: the experience-scaling question of directive 2026-11-29d, Directive 2 §2. Records are final
 by 01:35.
+
+### 2026-11-30 ~00:45 UTC — LC v2-long: authority starts to be earned with experience
+
+v2 extended to 16 objectives per lifetime, 8 worlds, matched arms.
+
+Against the no-update twin:
+- return +0.115 [0.078, 0.140] (p 0.016);
+- 14 vs 2 of 128 objectives achieved.
+
+Against counting: return +0.077 [0.039, 0.114].
+
+The gate opens with experience: β averages 0.34 over objectives 8–15 and reaches 0.66 at objective 15; the
+no-update twin stays at 0.04.
+
+Choices outside experiments:
+- against counting: +0.017 [0.007, 0.028] (p 0.016), the first sign of step 7 of §9 outside the experiments;
+- against the no-update twin: +0.011 [−0.001, 0.023], not yet significant.
+
+Next: v2-xl (24 objectives per lifetime) on the remaining compute, hard stop 01:45.
