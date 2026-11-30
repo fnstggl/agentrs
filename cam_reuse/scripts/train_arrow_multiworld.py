@@ -60,6 +60,7 @@ def main() -> int:
     ap.add_argument("--store-every", type=int, default=10, help="record every k-th episode in the store")
     ap.add_argument("--init", default="")
     ap.add_argument("--threads", type=int, default=4)
+    ap.add_argument("--observational", nargs="*", default=[], help="experience.sqlite files of other agents (observational buffer; needs obs_chunks > 0)")
     a = ap.parse_args()
     torch.set_num_threads(a.threads)
     out = Path(a.out)
@@ -72,10 +73,15 @@ def main() -> int:
     L = ArrowLearner(cfg, emb, build_projection(emb, cfg, a.emb), learn=True)
     if a.init:
         L.load(a.init, weights_only=False)
+    n_obs = 0
+    for pth in a.observational:
+        n_obs += L.load_observational(ExperienceStore(pth).episodes())
+    if a.observational:
+        print(f"observational steps loaded: {n_obs} ({L.replay.replays[2].n_valid} chunks)", flush=True)
     worlds = parse_range(a.worlds)
     feats = list(TRAIN_FEATURES) if a.features == "train" else list(FEATURES)
     rng = np.random.default_rng(a.seed)
-    run = {"kind": "arrow_multiworld", "worlds": a.worlds, "features": feats, "env_steps": a.env_steps,
+    run = {"kind": "arrow_multiworld", "observational": a.observational, "worlds": a.worlds, "features": feats, "env_steps": a.env_steps,
            "n_envs": a.n_envs, "budget": a.budget, "cfg": asdict(cfg), "commit": commit, "started": time.time()}
     json.dump(run, open(out / "run.json", "w"), indent=1, default=str)
     store = ExperienceStore(out / "experience.sqlite")

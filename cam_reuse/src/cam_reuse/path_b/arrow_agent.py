@@ -92,6 +92,12 @@ class ArrowConfig:
     train_every: int = 1          # env steps between training phases
     warmup_steps: int = 20        # env steps before the first training phase
     reward_head: str = "mse"      # "mse" (ARROW wm.py) | "twohot" (DreamerV3: symlog twohot, zero-init output; C9)
+    # observational learning (CAM Reuse, not upstream): a third replay buffer of other agents' experience from the
+    # common store (e.g. Ornith's), sampled with weight obs_weight next to ARROW's FIFO / LTDM, and an optional
+    # behaviour-cloning term on the actor for its actions (bc_coef; 0 = world-model / imagination learning only)
+    obs_chunks: int = 0
+    obs_weight: float = 0.2
+    bc_coef: float = 0.0
     ac_start_wm_updates: int = 0  # world-model updates before actor-critic training starts (ARROW train.py
                                   # pretrains the world model before the first actor-critic phase)
     # Plan2Explore (dreamerv3-torch exploration.py, MIT; defaults there: 10 models, 4x400, target stoch, log)
@@ -394,9 +400,16 @@ class ArrowLearner:
         self.aco = arrow_ac.ActorCriticOpt(self.ac, Adam(self.ac.parameters(), lr=cfg.ac_lr))
         spec = {"acts": ((cfg.d_act,), torch.float32), "obss": ((d_x, 1, 1), torch.float32),
                 "rews": ((1,), torch.float32), "conts": ((1,), torch.float32), "resets": ((1,), torch.float32),
-                "cand_ids": ((cfg.k_max,), torch.long), "cand_mask": ((cfg.k_max,), torch.bool)}
-        self.replay = FieldMulti(FieldFifo(cfg.chunk_t, cfg.fifo_chunks, spec, self.dev),
-                                 FieldLTDM(cfg.chunk_t, cfg.ltdm_chunks, spec, self.dev), sampling_weights=(0.5, 0.5))
+                "cand_ids": ((cfg.k_max,), torch.long), "cand_mask": ((cfg.k_max,), torch.bool),
+                "next_idx": ((1,), torch.long)}
+        self.spec = spec
+        bufs = [FieldFifo(cfg.chunk_t, cfg.fifo_chunks, spec, self.dev),
+                FieldLTDM(cfg.chunk_t, cfg.ltdm_chunks, spec, self.dev)]
+        weights = [0.5, 0.5]
+        if cfg.obs_chunks > 0:                       # observational buffer (filled once by load_observational)
+            bufs.append(FieldFifo(cfg.chunk_t, cfg.obs_chunks, spec, self.dev))
+            weights = [(1 - cfg.obs_weight) / 2, (1 - cfg.obs_weight) / 2, cfg.obs_weight]
+        self.replay = FieldMulti(*bufs, sampling_weights=tuple(weights))
         self.explorer = None
         if cfg.expl_intr_scale > 0:
             self.explorer = Plan2ExploreDisag(self.wm.zh_transform.out_features, int(np.prod(cfg.latent)),
@@ -448,7 +461,7 @@ class ArrowLearner:
             st = self._vstreams[i]
             st.append({"acts": a_embs[j].cpu().float(), "obss": X[j].view(-1, 1, 1), "rews": torch.tensor([rews[j]]),
                        "conts": torch.tensor([conts[j]]), "resets": R[j], "cand_ids": cands[j][0],
-                       "cand_mask": cands[j][1]})
+                       "cand_mask": cands[j][1], "next_idx": torch.tensor([-1])})
             if len(st) == self.cfg.chunk_t:
                 b = {k: torch.stack([s[k] for s in st]).unsqueeze(1) for k in st[0]}
                 self.replay.add(**b)
@@ -509,7 +522,7 @@ class ArrowLearner:
         self._z, self._h = z[-1], h[-1]
         self.stream.append({"acts": a_emb.cpu().float(), "obss": x.view(-1, 1, 1), "rews": torch.tensor([rew]),
                             "conts": torch.tensor([cont]), "resets": torch.tensor([1.0 if reset else 0.0]),
-                            "cand_ids": ids, "cand_mask": mask})
+                            "cand_ids": ids, "cand_mask": mask, "next_idx": torch.tensor([-1])})
         if len(self.stream) == self.cfg.chunk_t:
             self._push_chunk()
 
@@ -569,6 +582,8 @@ class ArrowLearner:
                     feat = self.wm.zh_transform(zs, hs)
                 self.metrics["expl/loss"] = self.explorer.train_step(feat, zs.flatten(-2))
         self.metrics.update({k: float(v.detach()) for k, v in m.items()})
+        if cfg.bc_coef > 0 and len(self.replay.replays) > 2 and self.replay.replays[2].n_valid > 0:
+            self.metrics["bc/nll"] = self._bc_step()
         if self.n_wm_updates < cfg.ac_start_wm_updates:
             return
         self.aco, perf = arrow_ac.train_ac_from_wm(self.wm, self.replay, cfg.ac_steps, n_sync=cfg.ac_n_sync,
@@ -576,13 +591,84 @@ class ArrowLearner:
         self.metrics["ac/lam_return_ema"] = float(perf)
         self.n_updates += 1
 
+    # ---------------------------------------------------------------- observational learning (not upstream)
+    def load_observational(self, episodes) -> int:
+        """Write other agents' episodes (lists of common-contract ``Step``s, e.g. Ornith's) into the observational
+        buffer with the same entry convention as the learner's own experience: (a_{t-1}, o_t, r_t, c_t, reset_t),
+        plus ``next_idx`` = the index of the action that agent took at o_t (behaviour cloning target). Invalid
+        generated actions (not actions of the environment) change nothing in the environment and are skipped."""
+        buf = self.replay.replays[2]
+        stream: List[Dict[str, torch.Tensor]] = []
+        n = 0
+
+        def push():
+            nonlocal stream
+            if len(stream) == self.cfg.chunk_t:
+                b = {k: torch.stack([e[k] for e in stream]).unsqueeze(1) for k in stream[0]}
+                buf.add(**b)
+                stream = []
+
+        for ep in episodes:
+            steps = [s for s in ep if s.executed.op != "invalid"]
+            if not steps:
+                continue
+            goal = steps[0].objective
+            for k, st in enumerate(steps):
+                texts = [c.text for c in st.candidates if c.op != "invalid"]
+                ids, mask = self._cands(texts)
+                nxt = texts.index(st.executed.text)
+                if k == 0:
+                    a = torch.zeros(self.cfg.d_act)
+                    obs, r, c, reset = st.obs, 0.0, 1.0, 1.0
+                else:
+                    prev = steps[k - 1]
+                    a = self.bank[self.action_ids[prev.executed.text]].cpu()
+                    obs, r, c, reset = prev.next_obs, prev.reward, 0.0 if prev.achieved else 1.0, 0.0
+                stream.append({"acts": a.float(), "obss": self._x(obs, goal).view(-1, 1, 1), "rews": torch.tensor([r]),
+                               "conts": torch.tensor([c]), "resets": torch.tensor([reset]), "cand_ids": ids,
+                               "cand_mask": mask, "next_idx": torch.tensor([nxt])})
+                push()
+                n += 1
+            last = steps[-1]
+            ids, mask = self._cands([c.text for c in last.candidates if c.op != "invalid"])
+            stream.append({"acts": self.bank[self.action_ids[last.executed.text]].cpu().float(),
+                           "obss": self._x(last.next_obs, goal).view(-1, 1, 1), "rews": torch.tensor([last.reward]),
+                           "conts": torch.tensor([0.0 if last.achieved else 1.0]), "resets": torch.tensor([0.0]),
+                           "cand_ids": ids, "cand_mask": mask, "next_idx": torch.tensor([-1])})
+            push()
+        return n
+
+    def _bc_step(self) -> float:
+        """Behaviour cloning of the observed agent's actions on the posterior states of observational sequences."""
+        cfg = self.cfg
+        mb = self.replay.replays[2].minibatch(cfg.mb_t, cfg.mb_n, mb_device=self.dev)
+        with torch.no_grad():
+            z0, h0 = self.wm.rssm.initial_state(mb["acts"].shape[1])
+            _, zs, hs = self.wm.rssm(z0, mb["acts"], h0, mb["obss"], mb["resets"])
+            goal = mb["obss"][:, :, -cfg.d_goal:, 0, 0]
+            states = torch.cat([arrow_ac.zh_to_ac_state(zs, hs), goal], -1)
+        self.ac.actor.bind(self.bank[mb["cand_ids"]], mb["cand_mask"])
+        logp = self.ac.actor(states)                                         # [T, N, K]
+        tgt = mb["next_idx"][..., 0]
+        ok = tgt >= 0
+        if not ok.any():
+            return float("nan")
+        nll = -logp.gather(-1, tgt.clamp(min=0).unsqueeze(-1)).squeeze(-1)[ok].mean()
+        self.aco.opt.zero_grad()
+        (cfg.bc_coef * nll).backward()
+        torch.nn.utils.clip_grad_norm_(self.ac.parameters(), 100)
+        self.aco.opt.step()
+        return float(nll.detach())
+
     # ---------------------------------------------------------------- persistence
     def state(self):
         from cam_live.credit.checkpoint import CheckpointState, capture_rng, optimizer_state
         rep = {}
-        for name, r in (("fifo", self.replay.replays[0]), ("ltdm", self.replay.replays[1])):
+        names = [("fifo", self.replay.replays[0]), ("ltdm", self.replay.replays[1])] + \
+            ([("obs", self.replay.replays[2])] if len(self.replay.replays) > 2 else [])
+        for name, r in names:
             rep[name] = {"f": {k: v.detach().cpu().clone() for k, v in r.f.items()}, "n_valid": r.n_valid}
-            if name == "fifo":
+            if name in ("fifo", "obs"):
                 rep[name]["n_idx"] = r.n_idx
             else:
                 rep[name]["collection"] = list(r.collection)
@@ -632,11 +718,15 @@ class ArrowLearner:
                                                                map_location="cpu", weights_only=False))
         load_optimizer_state(self.aco.opt, self.ac, torch.load(os.path.join(path, "optim", "ac.pt"),
                                                                map_location="cpu", weights_only=False))
-        for name, r in (("fifo", self.replay.replays[0]), ("ltdm", self.replay.replays[1])):
+        names = [("fifo", self.replay.replays[0]), ("ltdm", self.replay.replays[1])] + \
+            ([("obs", self.replay.replays[2])] if len(self.replay.replays) > 2 else [])
+        for name, r in names:
+            if name not in aux["replay"]:
+                continue
             d = aux["replay"][name]
             r.f = {k: v.clone().to(self.dev) for k, v in d["f"].items()}
             r.n_valid = d["n_valid"]
-            if name == "fifo":
+            if name in ("fifo", "obs"):
                 r.n_idx = d["n_idx"]
             else:
                 r.collection = SortedList([tuple(x) for x in d["collection"]])

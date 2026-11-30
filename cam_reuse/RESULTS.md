@@ -42,6 +42,17 @@ experience can be added *on top of* Ornith-in-context.
 
 ## R2. Path A — OEL consolidation into Ornith (in progress)
 
+Cycle 1 (`experiments/pathA/cycle1`): OEL textgame-v4 extraction from frozen Ornith's 4 train-feature episodes per
+world (8-10 items per world), consolidation into a fresh LoRA per world (r 16, 30 steps x 4 on-policy samples, lr
+1e-4, top-256 reverse KL; 10-15 s per step, 19.1 GB peak on one 3090; KL/token 0.01-0.04, occasionally 0.26-0.34),
+evaluation on the 4 held-out features of the same world.
+
+Grounding audit of the extracted knowledge (world 1, by hand against the world's true mechanics; evaluation only):
+of the world-specific claims, "database and cache require the web server" is correct; "auth service requires
+cache, database and message queue" adds a wrong prerequisite (database); the account of what "user login" still
+needed is wrong (it names object storage as an auth-service dependency); about half the 10 items are near-duplicate
+general advice. Extracted reflections are not reliable facts — hence the raw-trajectory and grounded arms.
+
 ## R3. Path B — ARROW numerical core (in progress)
 
 Development findings so far:
