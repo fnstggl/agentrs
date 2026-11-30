@@ -6,14 +6,20 @@
    history achieves 15 / 32 train-feature objectives on first attempt vs 1 / 32 for CAM Live's LC learner (same
    worlds, budget, metric; p 0.016). CAM Live's learner used Ornith only as a history-free prior. Every CAM Reuse
    learner is measured against frozen Ornith-in-context (R1).
-2. **Experience contains transferable world knowledge.** Ornith with the verbatim records of its earlier attempts in a
-   world solves 27 / 32 *unfamiliar* objectives there vs 36 / 64 without (+0.28 [+0.08, +0.45], p 0.047; return
-   +0.10, p 0.008) (R2).
+2. **Experience contains transferable, world-specific knowledge.** Ornith with the verbatim records of its earlier
+   attempts in a world solves 52 / 64 *unfamiliar* objectives there vs 36 / 64 without (return +0.09, p 0.008); another
+   world's records do not help (12 / 32; own - other +0.44, p 0.008). Grounded mechanism facts extracted from the
+   records are better still (29 / 32, return +0.16 vs frozen, p 0.039) (R2).
 3. **OEL's extraction loses it, and consolidating OEL's lessons hurts.** OEL (LMOps textgame v4) lessons in context:
-   12 / 32; consolidated into LoRA (weights only): 10 / 32, -0.25 [-0.36, -0.14] vs frozen, p 0.016. Lessons are
-   generic and partly wrong (audit) (R2).
-4. **Raw-context consolidation (OPCD-style) into LoRA:** see R2b (pending at the time of writing).
-5. **The numerical core (ARROW, DreamerV3 lineage) does not learn transferable competence at this scale.** 200k
+   12 / 32; consolidated into LoRA (weights only): 10 / 32, -0.22 vs frozen (3 seeds), p 0.023. SDPO consolidation
+   likewise -0.25, p 0.031. Raw-record consolidation (OPCD-style, 30 steps, with or without practice contexts):
+   neutral. OEL's default top-k KL has a degenerate negative optimum (fixed with a tail bucket) (R2, R2b-R2e).
+4. **First weights-only gain: best-shot consolidation** (grounded facts as the teacher context + practice contexts +
+   120 steps + tail-bucket KL) on worlds 0-3: 11 / 16 vs frozen 25 / 48, return +0.132 [+0.056, +0.237], matching the
+   in-context memory on return; replication on worlds 4-7 and a 30-step ablation pending (R2f).
+5. **The full cycle works within a lifetime with grounded memory in context:** 50 / 64 vs frozen 30 / 64 over 8
+   sequential objectives (+0.31 p 0.047; return +0.18 p 0.008) (R4).
+6. **The numerical core (ARROW, DreamerV3 lineage) does not learn transferable competence at this scale.** 200k
    simulated steps over 256 worlds: unseen worlds at random level (2 / 64 vs 0 / 64); with Ornith's experience as an
    observational buffer + BC: 13 % in training worlds, random on unseen worlds. Fixed along the way: reward
    hallucination (ARROW's MSE reward head -> DreamerV3 twohot) (R3).
