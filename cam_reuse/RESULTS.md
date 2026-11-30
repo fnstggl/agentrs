@@ -228,8 +228,14 @@ best - frozen: return **+0.132 [+0.056, +0.237]** (positive in all 4 worlds; the
 0.125 with 4 worlds), achieved +0.167 [+0.042, +0.333]; best - raw LoRA: return +0.152 [+0.069, +0.235]; facts in
 context - best: return -0.027 [-0.104, +0.067]. **First evidence that experience can be turned into weights that
 improve decisions on unfamiliar objectives, matching the in-context memory on return — on 4 worlds, so it needs
-the replication (worlds 4-7) before it counts.** Which ingredient matters (facts teacher, 120 steps, practice
-contexts, tail KL) is not yet separated; a 30-step ablation is queued.
+the replication (worlds 4-7) before it counts.**
+
+Dose ablation (same recipe, **30 steps** at lr 2e-4; `eval_lora_raw_best30tail`, worlds 0-3): **13 / 16, return 0.447,
+chosen progress 0.295, 13.8 decisions** — best30 - frozen: return **+0.211 [+0.126, +0.296]**, achieved +0.292
+[+0.125, +0.542], all 4 worlds positive (sign-flip p 0.125, the minimum with 4 worlds); best30 - best120: return
++0.079 [+0.051, +0.107]. 30 steps are enough and better than 120 (longer training drifts); compared with R2d (raw
+records as teacher, OEL's top-k KL, 30 steps: = frozen), what changed is the teacher context (grounded facts instead of
+raw records) and the KL (tail bucket). Replications on worlds 4-7 (30 and 120 steps) below.
 
 **Consolidation scorecard (held-out features, weights only, vs frozen):** OEL lessons -0.22 (p 0.023), SDPO -0.25
 (p 0.031), raw records (OPCD-style) +0.03 (n.s.). The two objectives whose teachers carry *less grounded* signal
