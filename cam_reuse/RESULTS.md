@@ -40,12 +40,36 @@ CAM Live's learner does accumulate world knowledge: after 20 objectives in the s
 frozen Ornith's first-attempt return, though it still achieves fewer objectives. The question for CAM Reuse is whether
 experience can be added *on top of* Ornith-in-context.
 
+**Where frozen Ornith's decisions go** (frozen_all1, 1097 decisions): 44 % inspections (it reads the documentation
+of all eight components in most episodes, relevant or not), 26 % successful installs, 24 % incompatible-variant
+failures, 4 % dependency failures, 2 % invalid calls. It also installs components the feature does not need (it
+cannot know which two components a feature requires until an acceptance reading moves): in world 2 "file uploads"
+it installed database, web server and message queue (none required) and ran out of budget one step short. All of
+this is world-specific knowledge that recurs across objectives (compatible variants, prerequisites, which components
+a feature needs) — exactly what experience should supply.
+
 ## R2. Path A — OEL consolidation into Ornith (in progress)
 
 Cycle 1 (`experiments/pathA/cycle1`): OEL textgame-v4 extraction from frozen Ornith's 4 train-feature episodes per
 world (8-10 items per world), consolidation into a fresh LoRA per world (r 16, 30 steps x 4 on-policy samples, lr
 1e-4, top-256 reverse KL; 10-15 s per step, 19.1 GB peak on one 3090; KL/token 0.01-0.04, occasionally 0.26-0.34),
 evaluation on the 4 held-out features of the same world.
+
+**Cycle 1 result (held-out features, 8 worlds x 4 objectives; weights-only = no experience in context):**
+
+| arm | achieved | return | chosen progress |
+|---|---:|---:|---:|
+| frozen Ornith (frozen_all1, objectives 4-7) | 15 / 32 | 0.241 | 0.204 |
+| OEL experience in context (written memory) | 12 / 32 | 0.209 | 0.179 |
+| OEL-consolidated LoRA, weights only | 10 / 32 | 0.194 | 0.169 |
+
+LoRA - frozen: achievement -0.156 [-0.281, -0.031] p 0.125; return -0.047 [-0.120, +0.031]. memory - frozen:
+-0.094 [-0.281, +0.094]. **Neither the extracted experience in context nor its consolidation improves Ornith on
+unfamiliar objectives of the same world; consolidation is, if anything, slightly harmful.** Reading: OEL's textgame v4
+prompt asks for "generally useful [lessons] rather than only applicable for the current map"; the items are mostly
+generic advice Ornith already follows (inspect prerequisites, try other variants) plus some wrong specifics (audit
+below), while the world facts that matter here (compatible variants, prerequisites, which components a feature
+needs) are mostly dropped. The raw-trajectory arms test whether the useful knowledge is in the experience at all.
 
 Grounding audit of the extracted knowledge (world 1, by hand against the world's true mechanics; evaluation only):
 of the world-specific claims, "database and cache require the web server" is correct; "auth service requires
