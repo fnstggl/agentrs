@@ -639,3 +639,28 @@ fully non-functional").
 
 Defect: CAM's notes carry invented dates ("2025-09-11 18:05", "Hypothesis v1 (2026-08-09)"), although it had read
 `date -u` minutes earlier. Its temporal grounding comes from the model, not from observation.
+
+### 2026-11-30 ~01:30 UTC — LC v2-xl: return compounds with experience; the gate earns authority off-policy
+
+v2 with 24 objectives per lifetime on 8 worlds, L minus the no-update twin, by objective block:
+
+| objectives | return gain | achieved | β (L vs NL) | progress outside experiments |
+|---|---|---|---|---|
+| 0–7 | +0.071 | 5 vs 1 | 0.08 vs 0.08 | +0.009 [−0.009, 0.028] |
+| 8–15 | +0.150 | 8 vs 1 | 0.17 vs 0.01 | +0.001 [−0.009, 0.013] |
+| 16–23 | +0.187 [0.126, 0.240] (p 0.008) | 13 vs 3 | 0.45 vs 0.03 | −0.004 [−0.041, 0.032] |
+
+- **Return compounds with experience:** 26 vs 5 of 192 objectives achieved.
+- **Authority is earned:** β reaches 0.65–0.97 in objectives 15–21.
+- **Exploit choices made with it are no better than π0:** outside experiments the value ranks candidates at chance
+  (0.51).
+
+Cause, an off-policy gap: the gate's evidence comes mostly from actions the experiments chose, where the
+verified-outcome head is good. The authority is then used in exploit states, which that evidence does not
+represent.
+
+So step 7 of §9 outside experiments is not established, even with 480-decision lifetimes. Steps 1–6 and 8, better
+verified outcomes carried by the experiments, scale with experience.
+
+Requirement for the next instance: authority must come from propensity-weighted, anytime-valid evidence for the
+policy that will act, from a head that ranks in exploit states. v6 had the valid test but an uninformative head.
