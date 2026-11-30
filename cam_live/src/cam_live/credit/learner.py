@@ -915,6 +915,12 @@ class ContinualLearner:
                     if loss is None or not loss.requires_grad or not math.isfinite(float(loss.detach())):
                         continue
                     g = list(torch.autograd.grad(p.weight * loss, params, allow_unused=True))
+            except torch.OutOfMemoryError:            # this reader's protection is skipped (counted); the slow guard
+                loss = None                           # still validates the step on held-out records
+                if torch.cuda.is_available():
+                    torch.cuda.empty_cache()
+                self.counters["reader_sensitivity_oom"] = self.counters.get("reader_sensitivity_oom", 0) + 1
+                continue
             finally:
                 model.train(was)
             if _norm(g) > 0 and all(x is None or bool(torch.isfinite(x).all()) for x in g):
@@ -1190,6 +1196,23 @@ class ContinualLearner:
         return self._finish(rec, notes, hash_before, probe_before)
 
     def _slow_update(self, plan: UpdatePlan, forced: bool) -> LearningUpdateRecord:
+        """The slow adapter step; out of GPU memory it is skipped (recorded) instead of aborting the whole learning
+        call - the frequent updates and LCL's steps of the same cycle still happen (live 2026-11-30: every cycle
+        was lost while the slow step could not fit beside the 9B backbone)."""
+        try:
+            return self._slow_update_impl(plan, forced)
+        except torch.OutOfMemoryError as e:
+            for p in self._params(GROUP_ADAPTERS):
+                p.grad = None
+            if torch.cuda.is_available():
+                torch.cuda.empty_cache()
+            self.counters["slow_oom"] = self.counters.get("slow_oom", 0) + 1
+            rec = LearningUpdateRecord(update_id=new_id("upd"), ts=self.clock.now(), timescale=TIMESCALE_SLOW,
+                                       trigger=plan.trigger if forced else "slow adapter step",
+                                       model_version=self.model_version)
+            return self._skip(rec, {"forced": forced}, f"out of GPU memory: {str(e)[:160]}")
+
+    def _slow_update_impl(self, plan: UpdatePlan, forced: bool) -> LearningUpdateRecord:
         s, model = self.settings, self.model
         rec = LearningUpdateRecord(update_id=new_id("upd"), ts=self.clock.now(), timescale=TIMESCALE_SLOW,
                                    trigger=plan.trigger if forced else f"{self.counters['frequent']} frequent updates "

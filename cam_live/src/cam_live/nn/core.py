@@ -25,6 +25,7 @@ import math
 from typing import Optional, Tuple
 
 import torch
+import torch.utils.checkpoint
 import torch.nn.functional as Fn
 from torch import Tensor, nn
 
@@ -258,8 +259,14 @@ class ExperientialCore(nn.Module):
         rot = rotary_tables(T, D // self.n_heads, dev)
 
         h = x
+        ckpt = bool(getattr(self, "activation_checkpoint", True)) and torch.is_grad_enabled() and h.requires_grad
         for blk in self.blocks:
-            h = blk(h, neg_mask, tfeat, rot, slots_read)
+            if ckpt:                               # training: each block's L x L attention tensors are recomputed in
+                # the backward pass instead of kept for all layers (live windows: the learning step needed > 5 GB);
+                # identical values and gradients (non-reentrant checkpoint, RNG state preserved)
+                h = torch.utils.checkpoint.checkpoint(blk, h, neg_mask, tfeat, rot, slots_read, use_reentrant=False)
+            else:
+                h = blk(h, neg_mask, tfeat, rot, slots_read)
         h = self.final_norm(h) * pad.unsqueeze(-1).to(x.dtype)
 
         # gated slot update from the tokens of this call
