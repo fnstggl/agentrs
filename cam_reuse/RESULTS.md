@@ -86,6 +86,20 @@ generic advice Ornith already follows (inspect prerequisites, try other variants
 below), while the world facts that matter here (compatible variants, prerequisites, which components a feature
 needs) are mostly dropped. The raw-trajectory arms test whether the useful knowledge is in the experience at all.
 
+**Raw experience in context (the written-memory control with verbatim records; `cycle1/eval_memory_raw`):**
+
+| arm (held-out features, 8 worlds) | achieved | return | chosen progress | decisions |
+|---|---:|---:|---:|---:|
+| frozen Ornith (2 runs pooled) | 36 / 64 | 0.254 | 0.219 | 16.6 |
+| raw records of the world's 4 train-feature episodes in context | **27 / 32** | **0.354** | **0.283** | **14.4** |
+| OEL-extracted experience in context | 12 / 32 | 0.209 | 0.179 | 18.2 |
+
+memory_raw - frozen: achievement **+0.281 [+0.078, +0.453] p 0.047**, return **+0.100 [+0.063, +0.136] p 0.008**,
+chosen progress +0.064 [+0.038, +0.090] p 0.008. memory_raw - memory_oel: achievement +0.469 [+0.219, +0.688]
+p 0.023. **The experience does contain knowledge that makes Ornith markedly better on unfamiliar objectives of the
+same world (84 % vs 56 %); OEL's generic extraction discards it** (and adds errors). The question for persistent
+neural learning is therefore whether consolidation can move what the raw records provide into the weights.
+
 Grounding audit of the extracted knowledge (world 1, by hand against the world's true mechanics; evaluation only):
 of the world-specific claims, "database and cache require the web server" is correct; "auth service requires
 cache, database and message queue" adds a wrong prerequisite (database); the account of what "user login" still
@@ -120,6 +134,15 @@ Development findings so far:
   (`eval_obs50k_w8-15`). In its training worlds it reaches 7.2 % achievement / return 0.246 at 90k steps (random
   ~3-5 % / ~0.19), and BC-only distillation of Ornith reaches NLL 0.91 but 4-6 % achievement in new worlds: 64
   episodes from 8 worlds teach world-specific choices, not Ornith's in-context strategy.
+* Final 200k-step results on unseen worlds (lifetimes of 8 objectives, all features): pure ARROW + twohot (worlds
+  0-7): 2 / 64 vs uniform 0 / 64, return +0.038 [-0.021, +0.108] p 0.46. ARROW + Ornith observational experience
+  (worlds 8-15): 1 / 64 (in-lifetime learning) and 3 / 64 (frozen weights) vs uniform 2 / 64, return +0.009 /
+  +0.012 (n.s.) — although it reached 13.2 % achievement / 0.322 return in its own training worlds at 198k steps.
+  Split by feature: on the trained features of unseen worlds both variants have return 0.13-0.14 vs uniform 0.09
+  but no more achievements; on unfamiliar features they equal uniform. What the numerical core learned is weak
+  feature -> component association in familiar worlds, not a transferable way to discover a new world's mechanics
+  within an episode. Its imagined lambda-return (2.1) again exceeded the achievable maximum (1.0): value estimates
+  remain untrustworthy.
 * Bug found and fixed in the first observational run: own experience was also written into the observational
   buffer (`FieldMulti.add`), so after ~60 chunks Ornith's episodes were overwritten and the BC term became empty
   (NaN); that run is kept as `mw_arrow_obs_th_BUG_overwritten` and rerun.
