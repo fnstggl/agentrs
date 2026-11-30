@@ -38,6 +38,8 @@ class LCLController:
     # ------------------------------------------------------------------------------------------------ data
     #: newest records of one objective that LCL reads (a long live objective is not re-read in full every step)
     MAX_RECORDS = 600
+    #: decisions awaiting their consequences (evidence); live outcomes mature after up to 24 h
+    MAX_PENDING = 4096
 
     def _trajectories(self) -> List[Tuple[str, List[Any]]]:
         key = (self.a.n_decisions, len(self.objectives))
@@ -224,13 +226,15 @@ class LCLController:
         if st.pending:
             for oid in list(dict.fromkeys(self.objectives[-3:])):
                 recs = [r for r in self.a.store.trajectory(oid)
-                        if r.decision is not None and r.result is not None][-self.MAX_RECORDS:]
+                        if r.decision is not None and r.result is not None][-max(self.MAX_RECORDS, len(st.pending)):]
                 steps = read_trajectory(recs)
                 for r, s in zip(recs, steps):
                     if r.decision.decision_id in st.pending:
                         st.mature(r.decision.decision_id, s)
-            if len(st.pending) > 64:                          # decisions whose records never arrive (refused, lost)
-                for k in list(st.pending)[:-64]:
+            # decisions whose records never arrive (refused, lost) are dropped oldest first; the bound is large
+            # because live outcomes mature late (a message's responses after 6 h, an invite's joins after 24 h)
+            if len(st.pending) > self.MAX_PENDING:
+                for k in list(st.pending)[:-self.MAX_PENDING]:
                     st.pending.pop(k, None)
         if not (self.c.learn and self.a.settings.learning) or self.c.steps_per_decision <= 0:
             return []

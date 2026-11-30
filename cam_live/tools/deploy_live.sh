@@ -32,7 +32,13 @@ if [ ! -s "$CONF/operator_ed25519" ]; then
   $PY -m cam_live.harness.auth.opctl init-operator-key --private "$CONF/operator_ed25519" \
       --public "$CONF/operator_ed25519.pub"
 fi
-exec bash "$REPO/cam_live/tools/launch_live.sh" --accept-ephemeral-storage \
+export CAM_LIVE_RUN_DIR=${CAM_LIVE_RUN_DIR:-$REPO/runs/cam_live/live/discord-100-live-$(date -u +%Y%m%dT%H%M%SZ)}
+bash "$REPO/cam_live/tools/launch_live.sh" --accept-ephemeral-storage \
      --config "$REPO/cam_live/configs/cam_live_lcl.yaml" --init-from "$INIT" --init-mode lifetime \
      "$REPO/cam_live/tasks/discord_100_live.yaml" "$HOURS" \
      --read 'https://*' --read 'http://*' --standing owned-infrastructure-1
+# off-box learning-state backups every 2 h while the run lives (GitHub Release assets; tools/backup_loop.sh)
+if [ -f "$CAM_LIVE_RUN_DIR/state.json" ]; then
+  nohup bash "$REPO/cam_live/tools/backup_loop.sh" "$CAM_LIVE_RUN_DIR" 7200 3 >> "$CAM_LIVE_RUN_DIR.backup.log" 2>&1 &
+  echo "backups: every 2 h to GitHub Releases ckpt-camlive-live-$(basename "$CAM_LIVE_RUN_DIR")-* (log $CAM_LIVE_RUN_DIR.backup.log)"
+fi
