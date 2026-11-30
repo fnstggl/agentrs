@@ -294,3 +294,26 @@ Development findings so far:
 * **Generality beyond ServiceLab.** All controlled evidence is from one environment family (hidden prerequisite DAG
   and compatible variants); the contrast "grounded mechanism facts >> generic lessons" may not hold where useful
   knowledge is strategic rather than factual.
+
+## R4. A lifetime with a growing grounded memory (`experiments/pathA/lifetime_facts`)
+
+Ornith works through the 8 objectives of each world in sequence (4 train features, then the 4 held-out features;
+worlds 0-7 in parallel); after every objective the world's raw records so far are compressed into mechanism facts
+(the R2 fact extractor) and placed in context for the next objective. The memory (raw records + facts) is written
+to disk after every objective (`memory.json`; the run is resumable). Compared with frozen Ornith on the identical
+objective sequence (`frozen_all1`):
+
+| objective | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| lifetime (achieved of 8) | 4 | 7 | 5 | 7 | 7 | 5 | 7 | 8 |
+| frozen (achieved of 8) | 4 | 5 | 0 | 6 | 5 | 4 | 3 | 3 |
+| lifetime return | 0.204 | 0.485 | 0.371 | 0.439 | 0.427 | 0.439 | 0.395 | 0.528 |
+| frozen return | 0.204 | 0.362 | 0.088 | 0.254 | 0.257 | 0.291 | 0.207 | 0.210 |
+
+All 8 objectives: achieved 50 / 64 vs 30 / 64, **+0.312 [+0.094, +0.500] p 0.047**; return **+0.177 [+0.112,
++0.241] p 0.008**. Objectives 1-7 (after the first experience): +0.357, return +0.202 p 0.008. Objectives 4-7
+(unfamiliar features): 27 / 32 vs 15 / 32, return +0.206 [+0.117, +0.298] p 0.008. (CAM Live LC v2-xl's learner:
+13 / 64 in its last 8-objective block, after 24 objectives.) Objective 0 is identical by construction (no memory
+yet), which is also a check that the two arms run the same harness. **The experience -> grounded knowledge ->
+better decisions cycle works within a lifetime when the knowledge is kept in context.** Whether it persists in
+weights is R2f.
