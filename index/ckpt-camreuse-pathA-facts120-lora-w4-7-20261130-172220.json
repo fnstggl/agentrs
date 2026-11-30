@@ -1,0 +1,22 @@
+{
+ "tag": "ckpt-camreuse-pathA-facts120-lora-w4-7-20261130-172220",
+ "commit": "3d7cef2e0592b8e61a1885faf6719a5a9f68d9f1",
+ "branch": "feat/cam-reuse",
+ "paths": [
+  "/workspace/cam-reuse/experiments/pathA/cycle1/adapters_raw_best120tail_w4-7"
+ ],
+ "note": "Path A: facts-teacher consolidation, 120 steps, tail KL, worlds 4-7 (pre-specified replication; with adapters_raw_best120tail of worlds 0-3 in ckpt-camreuse-pathA-lifetime-facts-and-best-*). RESULTS R2g.",
+ "created_utc": "20261130-172220",
+ "archive_sha256": "030289ef06b9f8620e233d1e4334db2e17c138aebef2965ceafdace097eca094",
+ "archive_bytes": 221656373,
+ "parts": [
+  {
+   "name": "pathA-facts120-lora-w4-7.tar.gz.part00",
+   "sha256": "030289ef06b9f8620e233d1e4334db2e17c138aebef2965ceafdace097eca094",
+   "bytes": 221656373
+  }
+ ],
+ "restore": "cat <name>.tar.gz.part* > <name>.tar.gz && sha256sum <name>.tar.gz (= archive_sha256) && tar xzf <name>.tar.gz",
+ "n_files": 20,
+ "url": "https://github.com/fnstggl/agentrs/releases/tag/ckpt-camreuse-pathA-facts120-lora-w4-7-20261130-172220"
+}
