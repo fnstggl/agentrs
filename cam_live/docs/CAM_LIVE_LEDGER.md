@@ -664,3 +664,16 @@ verified outcomes carried by the experiments, scale with experience.
 
 Requirement for the next instance: authority must come from propensity-weighted, anytime-valid evidence for the
 policy that will act, from a head that ranks in exploit states. v6 had the valid test but an uninformative head.
+
+### 2026-11-30 ~01:30 UTC — first live budget extension after a recovered stall
+
+The adaptive resource management (AR) worked end to end in the relaunched live run:
+- **00:49, stall:** the review flagged a DuckDuckGo click loop (2 of 9 environment actions new). The run went on
+  probation, and CAM received the factual summary.
+- **Recovery:** the next window's results were all new, with no repeats.
+- **Decision 71, extension:** when the starting compute budget (7200 s) was reached, the runtime extended it by
+  3600 s on progress (`budget_extended`, compute 7200 → 10868 s) instead of ending the run.
+
+Under the old hard limits the lifetime would have ended here, as attempt 6's did at 20:20.
+
+The run continues until its scheduled checkpointed stop, 900 s before the signed window ends at 02:20.
