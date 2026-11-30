@@ -207,6 +207,24 @@ new environment interaction). On practice contexts the teacher-student gap is mu
 [-0.167, +0.167]); vs R2b -0.031 (n.s.); raw memory in context - practice LoRA: +0.281 [+0.125, +0.422] p 0.023.
 **Widening the context distribution does not, at 30 steps, move the in-context knowledge into the weights.**
 
+**R2f. Best-shot consolidation: grounded mechanism facts as the teacher context + train-feature and practice contexts
++ 120 steps at lr 2e-4 + tail-bucket reverse KL (`adapters_raw_best120tail`, `eval_lora_raw_best120tail`; worlds
+0-3 first, replication on 4-7 below).** Weights only, no experience in context:
+
+| arm (held-out features) | achieved | return | chosen progress |
+|---|---:|---:|---:|
+| frozen, worlds 0-3, 3 seeds | 25 / 48 | 0.236 | — |
+| **best-shot LoRA, worlds 0-3** | **11 / 16** | **0.368** | 0.237 |
+| raw-record LoRA (R2b), worlds 0-3 | 7 / 16 | 0.216 | — |
+| mechanism facts *in context*, worlds 0-3 | 13 / 16 | 0.341 | — |
+
+best - frozen: return **+0.132 [+0.056, +0.237]** (positive in all 4 worlds; the exact sign-flip p cannot go below
+0.125 with 4 worlds), achieved +0.167 [+0.042, +0.333]; best - raw LoRA: return +0.152 [+0.069, +0.235]; facts in
+context - best: return -0.027 [-0.104, +0.067]. **First evidence that experience can be turned into weights that
+improve decisions on unfamiliar objectives, matching the in-context memory on return — on 4 worlds, so it needs
+the replication (worlds 4-7) before it counts.** Which ingredient matters (facts teacher, 120 steps, practice
+contexts, tail KL) is not yet separated; a 30-step ablation is queued.
+
 **Consolidation scorecard (held-out features, weights only, vs frozen):** OEL lessons -0.22 (p 0.023), SDPO -0.25
 (p 0.031), raw records (OPCD-style) +0.03 (n.s.). The two objectives whose teachers carry *less grounded* signal
 (generic lessons; one-step self-feedback) damage the policy; distilling the grounded records is neutral.
