@@ -165,7 +165,50 @@ class AdaptableSubset:
             z = functional_call(self.trunk, tr, (lat.b, lat.e_a, lat.e_g))
         else:
             z = lat.z
-        return functional_call(self.policy, pol, (z, lat.a_mask, lat.b))
+        out = functional_call(self.policy, pol, (z, lat.a_mask, lat.b))
+        if lat.offset is None:
+            return out
+        # LCL (2026-11-30): the deployed policy, not the bare head. A decision CAM took under rule lcl logged its
+        # full-authority LCL log-policy log pi_L (Ornith's prior, LCL's learned utility, support and feasibility, all
+        # fixed here); the head is the learned-reward residual on it: pi(a) ~ pi_L(a) * exp(beta * head_logit(a)).
+        # Every consumer (inner loss, entropy, meta-gradient logp, probs) then improves / differentiates the policy
+        # CAM executes (its reward-residual probe policy; ordinary decisions use beta x the residual's evidence
+        # level). Rows without a logged LCL policy keep the bare head (offset 0, beta 1).
+        from ..predict.policy import PolicyOutput
+        raw = out.raw_logits
+        centre = (lat.off_w.to(raw.dtype) * raw).sum(-1, keepdim=True)     # LCL's centring on the supported mass
+        logits = lat.offset.to(raw.dtype) + lat.off_scale.to(raw.dtype) * (raw - centre)
+        return PolicyOutput(logits, lat.a_mask, out.value, out.q)
+
+
+#: floor of a logged LCL log-probability used as a policy offset (a candidate LCL gave ~0 mass stays possible for
+#: the softmax's arithmetic but carries no weight)
+LCL_OFFSET_FLOOR = -30.0
+
+
+def lcl_offsets(recs: Sequence[ExperienceRecord], n_cand: int, dev: Any
+                ) -> Tuple[Optional[Tensor], Optional[Tensor], Optional[Tensor]]:
+    """The deployed policy of each record taken under rule lcl, as logged at decision time
+    (``diagnostics.selection.lcl``): ``log_pi_l`` (full-authority LCL log-policy, fixed), ``res_scale`` (the residual's
+    scale per candidate: beta x LCL's support weight) and ``res_w`` (LCL's centring weights). Rows without them: offset
+    0, scale 1, no centring (the bare head). (None, None, None) when no record was taken under rule lcl."""
+    off = torch.zeros(len(recs), n_cand, dtype=torch.float32, device=dev)
+    sc = torch.ones(len(recs), n_cand, dtype=torch.float32, device=dev)
+    w = torch.zeros(len(recs), n_cand, dtype=torch.float32, device=dev)
+    any_ = False
+    for i, r in enumerate(recs):
+        diag = (r.decision.diagnostics or {}) if r.decision is not None else {}
+        lc = (diag.get("selection") or {}).get("lcl") or {}
+        lp, rs, rw = lc.get("log_pi_l"), lc.get("res_scale"), lc.get("res_w")
+        if not lp or len(lp) > n_cand or not rs or len(rs) != len(lp) or not rw or len(rw) != len(lp):
+            continue
+        k = len(lp)
+        off[i, :k] = torch.tensor([max(float(x), LCL_OFFSET_FLOOR) for x in lp], dtype=torch.float32)
+        sc[i, :k] = torch.tensor([float(x) for x in rs], dtype=torch.float32)
+        sc[i, k:] = 0.0
+        w[i, :k] = torch.tensor([float(x) for x in rw], dtype=torch.float32)
+        any_ = True
+    return (off, sc, w) if any_ else (None, None, None)
 
 
 class GroupClip:
@@ -220,13 +263,16 @@ class InnerBatch:
     z_pred: Optional[Tensor] = None    # [n, N] recorded predicted value of every candidate, standardised per row
     z_ok: Optional[Tensor] = None      # [n] bool: the row's candidates all carried a prediction
     model_weight: float = 0.0          # calibrated weight of the world model's values (beta_q^+, constant)
+    offset: Optional[Tensor] = None    # [n, N] logged LCL log-policy (deployed-policy offset; None: bare head)
+    off_scale: Optional[Tensor] = None  # [n, N] residual scale per candidate (beta x support; 1 = bare head rows)
+    off_w: Optional[Tensor] = None     # [n, N] LCL's centring weights of the residual (0 = bare head rows)
 
     @property
     def n(self) -> int:
         return int(self.b.shape[0])
 
     _FLOAT = ("b", "e_a", "e_g", "z", "b_next", "e_a_chosen", "signals", "signal_mask", "r_boot", "gamma", "r_goal",
-              "z_pred", "g_credit")
+              "z_pred", "g_credit", "offset", "off_scale", "off_w")
 
     def to(self, dtype: Optional[torch.dtype] = None, device: Optional[torch.device] = None) -> "InnerBatch":
         kw: Dict[str, Any] = {}
@@ -250,7 +296,10 @@ class InnerBatch:
         return InnerBatch(exp_ids=[self.exp_ids[j] for j in idx], b=self.b[i], e_a=self.e_a[i],
                           a_mask=self.a_mask[i], e_g=self.e_g[i], chosen=self.chosen[i],
                           behaviour_logp=self.behaviour_logp[i], ts=self.ts[i],
-                          z=None if self.z is None else self.z[i])
+                          z=None if self.z is None else self.z[i],
+                          offset=None if self.offset is None else self.offset[i],
+                          off_scale=None if self.off_scale is None else self.off_scale[i],
+                          off_w=None if self.off_w is None else self.off_w[i])
 
 
 class PolicyImprovementLoss:
@@ -277,6 +326,9 @@ class PolicyImprovementLoss:
         self.bootstrap = bootstrap or BootstrapReward(bound=4.0)
         self.assembler = assembler or SignalAssembler()
         self.subset = AdaptableSubset(model, policy, self.cfg.adapt_trunk)
+        #: LCL: True = the policy being improved (and meta-differentiated) is the deployed LCL policy with the head as
+        #: its learned-reward residual, as each decision logged it (set by the agent when rule lcl runs)
+        self.lcl_policy = False
         self.lifetime_of = lifetime_of or (lambda exp_id: 0)
         self.life_states: Dict[str, Tensor] = life_states if life_states is not None else {}
         # KF-E01 (spec 9.2 "use redistributed credit during eligible training updates"): record -> the stored
@@ -351,6 +403,8 @@ class PolicyImprovementLoss:
         ts = torch.tensor([r.decision.ts for r in recs], dtype=torch.float64, device=dev)
         ib = InnerBatch(exp_ids=[r.exp_id for r in recs], b=b, e_a=e_a, a_mask=a_mask, e_g=e_g, chosen=chosen,
                         behaviour_logp=blp, ts=ts, z=pick(enc.z), mix=float(self.mixer.mix))
+        if self.lcl_policy:
+            ib.offset, ib.off_scale, ib.off_w = lcl_offsets(recs, int(a_mask.shape[1]), dev)
         if policy_only:
             return ib
         if enc.b_next is not None:

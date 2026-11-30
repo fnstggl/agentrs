@@ -14,6 +14,9 @@ WORK=/workspace/agentrs-cache/backup_work; mkdir -p "$WORK"
 while true; do
   CK=$(readlink -f "$RUN/checkpoints/LATEST" 2>/dev/null || true)
   [ -n "$CK" ] && [ -d "$CK" ] || CK=$(ls -d "$RUN"/checkpoints/ckpt_* 2>/dev/null | tail -1)
+  if [ -z "$CK" ] || [ ! -d "$CK" ]; then          # a run just started: back up its first checkpoint soon
+    echo "$(date -u +%FT%TZ) no checkpoint in $RUN yet; retrying in 120 s"; sleep 120; continue
+  fi
   if [ -n "$CK" ] && [ -d "$CK" ]; then
     STAGE=$(mktemp -d -p "$WORK" stage-XXXX); D="$STAGE/$NAME"; mkdir -p "$D/checkpoints"
     cp -a "$CK" "$D/checkpoints/" && cp -a "$RUN/learner" "$D/" 2>/dev/null

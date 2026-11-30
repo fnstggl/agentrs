@@ -1032,6 +1032,10 @@ class CamLiveAgent:
         self.meta = MetaLearner(self.model, self.store, cfg, check_signature=self._check_signature,
                                 check_measurement=self._check_measurement,
                                 ledger_path=os.path.join(self.dir, "outcome_ledger.jsonl"), clock=self.clock)
+        if self.lcl is not None and self.lcl.c.reward_residual and s.selection_rule == "lcl":
+            # LCL (2026-11-30): the inner policy-improvement update and the meta-gradient act on the deployed LCL
+            # policy, with the policy head as the learned-reward residual (reward.inner.lcl_offsets)
+            self.meta.inner.lcl_policy = True
         # ---- credit ----
         self.linker = OutcomeLinker(self.store, clock=self.clock, retro_predecessors=64)
         self.rudder = ReturnDecompositionProvider(self.model, self.store, beta=s.credit_beta, seed=cfg.seed)

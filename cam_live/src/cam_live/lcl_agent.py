@@ -17,8 +17,8 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import torch
 
-from .predict.lcl import (LCLConfig, LCLLoss, LCLState, attach_lcl_heads, experiment_dist, read_trajectory,
-                          score_candidates, support_weights, tilt)
+from .predict.lcl import (LCLConfig, LCLLoss, LCLState, attach_lcl_heads, experiment_dist, lcl_policies,
+                          plan_advantage, read_trajectory, score_candidates, support_weights, tilt)
 
 RULE_LCL = "lcl"
 
@@ -46,7 +46,19 @@ class LCLController:
     #: decisions awaiting their consequences (evidence); live outcomes mature after up to 24 h
     MAX_PENDING = 4096
 
+    def _sync_objective(self) -> None:
+        """The current objective is always one of LCL's objectives. ``begin_objective`` runs only when the agent
+        switches objectives; a lifetime continued into a new run on the same objective id (the live deployment)
+        restores the task without a switch while the lifetime carry empties ``objectives`` - LCL then sampled
+        nothing and matured no evidence (found in discord-100-live-20261130T185222Z)."""
+        t = self.a.task
+        oid = getattr(t, "objective_id", "") if t is not None else ""
+        if oid and oid not in self.objectives:
+            self.objectives.append(oid)
+            self.objectives = self.objectives[-4 * self.c.max_objectives:]
+
     def _trajectories(self) -> List[Tuple[str, List[Any]]]:
+        self._sync_objective()
         key = (self.a.n_decisions, len(self.objectives))
         if getattr(self, "_traj_cache", (None, None))[0] == key:
             return self._traj_cache[1]
@@ -101,10 +113,21 @@ class LCLController:
                 it = None
         if it is None and c.intent and self.open_now and self.a.task is not None:
             opts = list(self.open_now)
-            with torch.no_grad():
+            transition, _, depth = self._components()
+            last = list(getattr(self, "last_cands", []) or [])
+            plan_on = transition is not None and bool(last) and c.plan_intent > 0
+            with torch.no_grad():                 # imagination: the latest candidate set stands in for what is on offer
                 sc = score_candidates(self.a.model, self.heads, items, self.a._goal_text(),
-                                      [self._null_action()], opts)
+                                      last if plan_on else [self._null_action()], opts,
+                                      transition=transition if plan_on else None, plan_depth=depth if plan_on else 0,
+                                      feas=getattr(self, "last_feas", None) if plan_on else None, gamma=c.gamma)
             I = sc["intent"].mean(-1).float().cpu()                                     # [U]
+            pv = None
+            if "plan" in sc and "intent_first" in sc:   # prefer intentions whose pursuit opens better imagined futures
+                fl = torch.tensor([bool(x) for x in (getattr(self, "last_feas", None) or [True] * len(last))])
+                A = plan_advantage(sc["plan"].float().cpu(), sc["q_obj"].float().cpu().mean(-1), fl, c.gamma)
+                pv = A[sc["intent_first"].cpu()]
+                I = I + c.plan_intent * st.level("plan") * st.reliab * (pv - pv.mean())
             sig = max(st.sigma(), 1e-3)
             q_full = torch.softmax(c.intent_beta * (I - I.max()) / sig, -1).tolist() + [0.0]
             lam = st.intent_lambda()
@@ -113,7 +136,8 @@ class LCLController:
                 st.rng.randrange(1 << 30))))
             u = opts[k] if k < len(opts) else None
             st.intention = {"u": u, "k": k, "q_full": q_full, "q_exec": q_exec, "start": n, "options": opts,
-                            "values": I.tolist(), "lam": lam}
+                            "values": I.tolist(), "lam": lam,
+                            "plan_values": None if pv is None else [round(float(v), 4) for v in pv]}
             st.counts["intentions"] = st.counts.get("intentions", 0) + 1
             if u is not None:
                 st.counts["intentions_set"] = st.counts.get("intentions_set", 0) + 1
@@ -139,7 +163,11 @@ class LCLController:
         c = self.c
         cands = [e.action for e in evals]
         opts = list(self.open_now)
-        sc = score_candidates(self.a.model, self.heads, items, self.a._goal_text(), cands, opts)
+        feas = [bool(e.feasible) for e in evals]
+        transition, policy, depth = self._components()
+        sc = score_candidates(self.a.model, self.heads, items, self.a._goal_text(), cands, opts, policy=policy,
+                              transition=transition, plan_depth=depth, feas=feas, gamma=c.gamma)
+        self.last_cands, self.last_feas = list(cands), feas
         qo = sc["q_obj"].float().cpu()                                                  # [N, M]
         qr = sc["q_rep"].float().cpu()                                                  # [U, N, M]
         ver = sc["ver"].float().cpu()
@@ -156,13 +184,39 @@ class LCLController:
         pv = torch.sigmoid(ver)
         U = um.mean(-1) + c.w_ver * pv
         m = self.state.rng.randrange(um.shape[-1])
+        # planning advantage: the change in what remains possible that the transition model foresees (lcl.plan_advantage)
+        A_plan = plan_std = pol = None
+        if "plan" in sc:
+            pl = sc["plan"].float().cpu()                                               # [N, M_transition]
+            A_plan = plan_advantage(pl, qo.mean(-1), torch.tensor(feas), c.gamma)
+            plan_std = pl.std(-1) if pl.shape[-1] > 1 else torch.zeros(len(evals))
+        if "pol" in sc:
+            pol = sc["pol"].float().cpu()
         self.cur = {"U": U, "U_sample": um[:, m] + c.w_ver * pv, "info": um.std(-1), "ver": ver, "pv": pv,
-                    "q_obj": qo.mean(-1), "rep": rep.mean(-1), "n": len(evals), "intention": u}
+                    "q_obj": qo.mean(-1), "rep": rep.mean(-1), "n": len(evals), "intention": u,
+                    "A_plan": A_plan, "pol": pol, "plan_depth": depth}
         for i, e in enumerate(evals):
             e.extras["lcl_U"] = float(U[i])
             e.extras["lcl_q_obj"] = float(qo[i].mean())
             e.extras["lcl_q_rep"] = float(rep[i].mean())
             e.extras["lcl_p_verified"] = float(pv[i])
+            if A_plan is not None:
+                e.extras["lcl_plan_adv"] = float(A_plan[i])
+                e.extras["lcl_plan_std"] = float(plan_std[i])
+            if pol is not None:
+                e.extras["lcl_reward_policy"] = float(pol[i])
+
+    def _components(self) -> Tuple[Any, Any, int]:
+        """(transition ensemble, reward-policy head, imagined depth) as configured and available."""
+        c, heads = self.c, self.a.model.heads
+        transition = heads["predict_transition"] if c.plan and "predict_transition" in heads else None
+        policy = heads["predict_policy"] if c.reward_residual and "predict_policy" in heads else None
+        depth = 0
+        if transition is not None:
+            planner = getattr(self.a, "planner", None)
+            allowed = planner.controller.allowed() if planner is not None else 1    # the planner's accuracy control
+            depth = max(1, min(int(c.plan_depth), int(allowed)))
+        return transition, policy, depth
 
     # ------------------------------------------------------------------------------------------------ select
     def select(self, evals: Sequence[Any], base_rule: str, objective_id: str, did: str, now: float,
@@ -180,7 +234,8 @@ class LCLController:
         if cur is None:                                       # no learned scores (should not happen): the base rule
             mu = p_base
             mode = "base"
-            pi_l = pi_x = pi_o = p_base
+            pi_l = pi_x = pi_o = pi_probe = p_base
+            pi_lp = pi_lr = None
         else:
             U = cur["U"].double()
             sig = st.sigma()
@@ -188,25 +243,43 @@ class LCLController:
             done = getattr(self, "done_keys", set())
             sup = support_weights(raw, c.support_lo_nats, c.support_hi_nats,
                                   [action_key(e.action) in done for e in evals])
-            pi_o = tilt(p_base, U, st.alpha(), sig, feas, sup)
-            pi_l = tilt(p_base, U, c.alpha_max if c.alpha_fixed < 0 else c.alpha_fixed, sig, feas, sup)
+            A = cur.get("A_plan")
+            L = cur.get("pol")
+            pols = lcl_policies(p_base, U, None if A is None else A.double(), None if L is None else L.double(),
+                                st, sig, feas, sup)
+            pi_o, pi_l, pi_lp, pi_lr, pi_probe = (pols["ordinary"], pols["learned"], pols.get("plan"),
+                                                  pols.get("reward"), pols["probe"])
             pi_x = experiment_dist(p_base, cur["U_sample"].double(), cur["ver"].double(), cur["info"].double(), c,
                                    sig, feas)
             perms = (a.task.data_permissions or {}) if a.task is not None else {}
             e_rate = c.explore_rate if perms.get("experiments", True) is not False else 0.0
+            if e_rate > 0 and c.adapt and c.alpha_fixed < 0:   # changed mechanics: more informative experiments
+                e_rate = min(0.5, e_rate * (2.0 - st.reliab))
             r_rate = c.probe_rate if c.alpha_fixed < 0 else 0.0
-            mu = e_rate * pi_x + r_rate * pi_l + (1.0 - e_rate - r_rate) * pi_o
+            mu = e_rate * pi_x + r_rate * pi_probe + (1.0 - e_rate - r_rate) * pi_o
             x = st.rng.random()
             mode = "experiment" if x < e_rate else ("probe" if x < e_rate + r_rate else "ordinary")
             diag.update(support=None if sup is None else [round(float(v), 3) for v in sup],
                         U=[round(float(v), 4) for v in U], pi_ordinary=[round(float(v), 4) for v in pi_o],
                         pi_learned=[round(float(v), 4) for v in pi_l], pi_experiment=[round(float(v), 4) for v in pi_x],
                         p_base=[round(float(v), 4) for v in p_base], intention=cur.get("intention"),
-                        rates={"experiment": e_rate, "probe": r_rate})
+                        rates={"experiment": e_rate, "probe": r_rate}, reliability=round(st.reliab, 4),
+                        beta_plan=st.beta_plan(), beta_reward=st.beta_reward(), plan_depth=cur.get("plan_depth"))
+            if A is not None:
+                diag.update(plan_adv=[round(float(v), 4) for v in A], pi_plan=[round(float(v), 4) for v in pi_lp])
+            if L is not None:                     # the deployed residual policy, exactly (reward.inner.lcl_offsets)
+                pb = p_base * feas
+                pb = pb / pb.sum().clamp_min(1e-12)
+                sp = sup.double() if sup is not None else torch.ones_like(pb)
+                w = pb * sp
+                w = w / w.sum().clamp_min(1e-12)
+                diag.update(log_pi_l=[round(math.log(max(float(v), 1e-13)), 6) for v in pi_l],
+                            res_scale=[round(c.reward_beta_max * float(v), 6) for v in sp],
+                            res_w=[round(float(v), 8) for v in w], pi_reward=[round(float(v), 4) for v in pi_lr])
         n_f = int(feas.sum())
         unif = feas.double() / max(1, n_f)
         mu = (1.0 - c.eps) * mu + c.eps * unif
-        mode_dist = {"experiment": pi_x, "probe": pi_l, "ordinary": pi_o}.get(mode, mu)
+        mode_dist = {"experiment": pi_x, "probe": pi_probe, "ordinary": pi_o}.get(mode, mu)
         draw = (1.0 - c.eps) * mode_dist + c.eps * unif if mode != "base" else mu
         idx = int(torch.multinomial(draw.float(), 1, generator=a.gen))
         sel = dict(sc.get("selection") or {})
@@ -224,6 +297,10 @@ class LCLController:
         info = {"a": idx, "mu": [float(v) for v in mu], "p_base": [float(v) for v in p_base], "mode": mode}
         if cur is not None:
             info.update(pi_l=[float(v) for v in pi_l], pi_x=[float(v) for v in pi_x], p_ver=float(cur["pv"][idx]))
+            if pi_lp is not None:
+                info["pi_lp"] = [float(v) for v in pi_lp]
+            if pi_lr is not None:
+                info["pi_lr"] = [float(v) for v in pi_lr]
         st.pending[dec.decision_id] = info
         st.counts[mode] = st.counts.get(mode, 0) + 1
         self.cur = {}
@@ -232,6 +309,7 @@ class LCLController:
     # ------------------------------------------------------------------------------------------------ learn
     def after_learn(self, budget_s: float) -> List[Any]:
         st = self.state
+        self._sync_objective()
         if st.pending:
             for oid in list(dict.fromkeys(self.objectives[-3:])):
                 recs = [r for r in self.a.store.trajectory(oid)
@@ -245,6 +323,8 @@ class LCLController:
             if len(st.pending) > self.MAX_PENDING:
                 for k in list(st.pending)[:-self.MAX_PENDING]:
                     st.pending.pop(k, None)
+        # changed mechanics: while reliability is low, LCL's replay emphasises the newest decisions
+        self.provider.recency = (1.0 - st.reliab) if self.c.adapt else 0.0
         if not (self.c.learn and self.a.settings.learning) or self.c.steps_per_decision <= 0:
             return []
         ups = self.a.learner.run_providers([self.provider.name], self.c.steps_per_decision, budget_s=budget_s,

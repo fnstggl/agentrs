@@ -88,3 +88,50 @@ intention head values the outcomes (tls certificate 0.25, database 0.17-0.20; un
 different intention where there was a choice (tls certificate, a prerequisite of most components, vs database);
 Ornith's generated actions followed it (first proposal install tls self-signed vs managed); choices differed in 7 / 11,
 progress choices 6 vs 2. Caveat: after the first situation of a seed the agent's own history differs between arms.
+
+**Frozen Ornith with its own earlier records** (CAM Reuse's stronger in-context baseline; digest block
+`past_objectives`, 6000 chars: every earlier objective's executed actions with the environment's responses and its
+independently verified result; held-out world 0, code 9e4270372): trained weights + records (EH) 5 / 8 vs frozen
+Ornith + records (AH) 3 / 8, return 0.431 vs 0.236 (+0.195 [0.066, 0.304], p 0.039); vs pre-learning weights + records
+(FH) +0.258 [0.192, 0.325], p 0.008 (progress actions +0.198, p 0.016). Without records the trained weights' margin
+over frozen Ornith *with* records is +0.108 [-0.023, 0.214] (p 0.156): in-context history closes about half the gap,
+and history and acquired weights add (E 0.344 -> EH 0.431). One world; seed noise is large (CAM Reuse: 15 / 32 vs
+21 / 32 for one frozen arm). Evidence `heldout_hist_*_w0.md`.
+
+## Targeted integrations (2026-11-30, second directive)
+
+One tilt of the base distribution (Ornith's pooled prior, LA's calibrated residual) carries every learned component:
+
+    log pi(a) = log p_base(a) + s(a) [alpha (U - E_w U) + beta_p (A_plan - E_w A_plan)] / sigma
+                              + s(a) beta_r (l(a) - E_w l)                                   (predict.lcl.lcl_policies)
+
+s: support weights (Ornith's raw prior + CAM's verified record), w: base mass on the support. Each coefficient is
+its maximum x its own betting-test level x the reliability below; probes execute `learned` (alpha_max), `plan`
+(+ beta_p max) and `reward` (+ beta_r max) in equal shares, so every test collects evidence and none starves.
+Tests: `ordinary` (learned vs base), `plan` (plan vs learned), `reward` (reward vs learned), propensity-weighted
+with the exact logged mixture mu.
+
+* **Meta-learned intrinsic reward -> the deployed policy.** l(a) is the raw logit of the policy head that
+  `reward.inner.PolicyImprovementLoss` trains on the mixed bootstrap / R_psi reward. Each LCL decision logs
+  `log_pi_l`, `res_scale` (beta_r max x support) and `res_w` (centring weights); `AdaptableSubset.forward` returns
+  the deployed policy softmax(log pi_L + res_scale (l - sum res_w l)) for those rows (`reward.inner.lcl_offsets`),
+  so the inner update, its KL trust region and entropy, and the pooled meta-gradient (IS-weighted verified policy
+  gradient through the exact unrolled inner update into psi) all act on the policy CAM executes in its `reward`
+  probes. Ornith's prior, LCL's utility, support, feasibility and evidence gating are constants of that
+  derivative. The verified ledger stays the only outer signal; the existing mix / validity / placebo gates stand;
+  LCL's targets never see R_psi. Not claimed: the meta-gradient does not differentiate intention choice or
+  Ornith's generation.
+* **Imagination -> selection and intentions.** `predict.lcl.imagined_values`: the planner's transition ensemble
+  (`predict_transition`, trained on observed transitions) imagines each candidate's next belief per member; LCL's
+  own Q(. | O) values it (greedy over the remaining candidates, depth min(`plan_depth`, the planner's accuracy
+  controller)); A_plan = max(0, gamma^k V_leaf - Q(a | O)) is only what imagination adds beyond the bootstrapped
+  value (no double counting). Intentions: the imagined continuation of each intention's first action (best
+  Q(a | u)) shifts its learned value, weighted by the planning evidence. Imagined values are never labels.
+* **Changed mechanics.** CUSUM of the consequence head's standardised surprise (matured verified predictions);
+  a persistent change sets reliability to `adapt_floor`, which multiplies alpha, beta_p, beta_r and the intention
+  share, doubles the experiment rate at most, and points LCL's replay at the newest `adapt_window` decisions; it
+  recovers as surprise returns to normal. Weights and retained knowledge are never reset.
+
+Checks: `tests/predict/test_lcl_integrations.py` (deployed-policy logp exact; meta-gradient applied to psi only;
+an inner update changes the deployed LCL policy; imagination reveals a preparation action; components act only
+with evidence and their tests see their own targets; surprise lowers and restores influence; state round trip).

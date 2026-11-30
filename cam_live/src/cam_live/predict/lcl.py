@@ -111,6 +111,20 @@ class LCLConfig:
     max_repertoire: int = 24
     digest: bool = True
     learn: bool = True                   # false: no lcl gradient steps (the no-update twin / frozen evaluation)
+    # --- 2026-11-30 targeted integrations (each component earns ordinary influence through its own betting test,
+    # fed by probes that execute the component at full strength; nothing has influence before evidence) ---
+    reward_residual: bool = True         # the meta-learned reward's policy (head ``predict_policy``) as a residual
+    reward_beta_max: float = 1.0         # its scale in the probe policy (and the meta-gradient's deployed policy)
+    plan: bool = True                    # imagined continuations: the planner's transition ensemble + LCL's values
+    plan_beta_max: float = 1.0           # scale of the planning advantage (reward units, as U) at full evidence
+    plan_depth: int = 2                  # imagined steps at most (also bounded by the planner's accuracy controller)
+    plan_intent: float = 1.0             # weight of an intention's imagined continuation (x the planning evidence)
+    adapt: bool = True                   # surprise-driven reliability of learned influence (changed mechanics)
+    adapt_k: float = 0.5                 # CUSUM allowance (standardised surprise of the consequence head)
+    adapt_h: float = 4.0                 # CUSUM threshold: persistent unexpected consequences
+    adapt_floor: float = 0.25            # learned influence is reduced to at least this share after a change
+    adapt_recover: float = 0.1           # per matured decision without surprise, reliability regains this share
+    adapt_window: int = 32               # "recent" decisions emphasised in LCL replay while reliability is low
 
     @classmethod
     def from_cfg(cls, cfg: Any) -> "LCLConfig":
@@ -237,6 +251,7 @@ class LCLLoss:
         self.trajectories = trajectories            # callable: () -> [(objective_id, [records in order])], newest last
         self.rng = random.Random(f"lcl:{seed}")
         self.steps = 0
+        self.recency = 0.0                          # share of recent-pool draws from the newest decisions (adapt)
 
     def eligible(self, record: Any) -> bool:
         return getattr(record, "result", None) is not None
@@ -268,6 +283,10 @@ class LCLLoss:
         cur_recs, cur_steps = pools[-1]
         out.append((cur_recs, cur_steps, len(cur_steps) - 1))           # the newest decision, always
         while len(out) < n_recent:
+            if self.recency > 0 and self.rng.random() < self.recency:   # changed mechanics: the newest experience
+                w = max(1, min(len(cur_steps), int(self.c.adapt_window)))
+                out.append((cur_recs, cur_steps, len(cur_steps) - 1 - self.rng.randrange(w)))
+                continue
             recs, steps = recent[self.rng.randrange(len(recent))]
             out.append((recs, steps, self.rng.randrange(len(steps))))
         while len(out) < B:
@@ -470,6 +489,34 @@ def tilt(p_base: Tensor, U: Tensor, alpha: float, sigma: float, feas: Tensor,
     return torch.softmax(s, -1)
 
 
+def lcl_policies(p_base: Tensor, U: Tensor, A_plan: Optional[Tensor], L: Optional[Tensor], st: "LCLState",
+                 sigma: float, feas: Tensor, support: Optional[Tensor] = None) -> Dict[str, Tensor]:
+    """The policies of one LCL decision, each one tilt of the base distribution by
+        alpha * U + beta_p * A_plan + beta_r * sigma * L
+    (U: LCL's utility, A_plan: the planning advantage - both reward units; L: the learned-reward policy residual's
+    logits - log-probability units). ``ordinary``: the evidence-scaled coefficients (x reliability); ``learned``:
+    U at full authority (the ordinary test's target); ``plan`` / ``reward``: ``learned`` plus that component at full
+    strength (their tests' targets, compared with ``learned``); ``probe``: the mean of the targets (bounded
+    policy-level experimentation that collects every test's evidence)."""
+    c = st.c
+    Az = A_plan if A_plan is not None else torch.zeros_like(U)
+    Lz = L if L is not None else torch.zeros_like(U)
+
+    def comp(al: float, bp: float, br: float) -> Tensor:
+        return tilt(p_base, al * U + bp * Az + br * sigma * Lz, 1.0, sigma, feas, support)
+    a_full = c.alpha_max if c.alpha_fixed < 0 else c.alpha_fixed
+    out = {"ordinary": comp(st.alpha(), st.beta_plan() if A_plan is not None else 0.0,
+                            st.beta_reward() if L is not None else 0.0),
+           "learned": comp(a_full, 0.0, 0.0)}
+    if A_plan is not None and c.plan:
+        out["plan"] = comp(a_full, c.plan_beta_max, 0.0)
+    if L is not None and c.reward_residual:
+        out["reward"] = comp(a_full, 0.0, c.reward_beta_max)
+    probes = [out[k] for k in ("learned", "plan", "reward") if k in out]
+    out["probe"] = sum(probes) / len(probes)
+    return out
+
+
 def experiment_dist(p_base: Tensor, U_sample: Tensor, ver_logit: Tensor, info: Tensor, c: LCLConfig, sigma: float,
                     feas: Tensor) -> Tensor:
     """LC's experimental policy: one posterior sample of the untrusted utility, the goal-free verified head and the
@@ -499,7 +546,10 @@ class LCLState:
         self.c = c
         self.rng = random.Random(f"lcl-select:{seed}")
         self.tests = {k: RestartBetting(alpha=c.bet_alpha) for k in ("consequence", "experiment", "ordinary",
-                                                                     "intention")}
+                                                                     "intention", "plan", "reward")}
+        # changed mechanics (adapt): CUSUM of the consequence head's standardised surprise; reliability multiplies
+        # every learned influence and recovers as predictions become reliable again (weights are never reset)
+        self.ad_m, self.ad_v, self.ad_n, self.ad_c, self.reliab = 0.0, 1.0, 0, 0.0, 1.0
         self.r_n, self.r_s, self.r_ss = 0, 0.0, 0.0
         self.base_k, self.base_n = 1.0, 2.0          # base-rate forecaster of "new verified outcome"
         self.repertoire: List[str] = []
@@ -516,12 +566,47 @@ class LCLState:
     def alpha(self) -> float:
         if self.c.alpha_fixed >= 0:
             return float(self.c.alpha_fixed)
-        return self.c.alpha_max * self.level("ordinary")
+        return self.c.alpha_max * self.level("ordinary") * self.reliab
+
+    def beta_plan(self) -> float:
+        if not self.c.plan:
+            return 0.0
+        if self.c.alpha_fixed >= 0:                   # frozen evaluation: full strength only with the full evidence
+            return self.c.plan_beta_max * self.level("plan")
+        return self.c.plan_beta_max * self.level("plan") * self.reliab
+
+    def beta_reward(self) -> float:
+        if not self.c.reward_residual:
+            return 0.0
+        if self.c.alpha_fixed >= 0:
+            return self.c.reward_beta_max * self.level("reward")
+        return self.c.reward_beta_max * self.level("reward") * self.reliab
+
+    def note_surprise(self, ll: float) -> Optional[bool]:
+        """One matured prediction's log loss (consequence head): update the CUSUM; True when it signals a change."""
+        if not self.c.adapt:
+            return None
+        self.ad_n += 1
+        sd = math.sqrt(max(self.ad_v, 1e-4))
+        z = (ll - self.ad_m) / sd if self.ad_n > 4 else 0.0   # standardised against the surprise seen so far
+        w = 1.0 / min(self.ad_n + 1.0, 200.0)             # running moments (window ~200 matured predictions)
+        d = ll - self.ad_m
+        self.ad_m += w * d
+        self.ad_v = (1 - w) * self.ad_v + w * d * (ll - self.ad_m)
+        self.ad_c = max(0.0, self.ad_c + z - self.c.adapt_k)
+        if self.ad_c > self.c.adapt_h:
+            self.ad_c = 0.0
+            self.reliab = min(self.reliab, self.c.adapt_floor)
+            self.counts["changes_detected"] = self.counts.get("changes_detected", 0) + 1
+            return True
+        if z <= 0.0 and self.reliab < 1.0:
+            self.reliab = min(1.0, self.reliab + self.c.adapt_recover * (1.0 - self.reliab) + 1e-3)
+        return False
 
     def intent_lambda(self) -> float:
         if self.c.intent_fixed >= 0:
             return float(self.c.intent_fixed)
-        return max(self.c.intent_probe, self.level("intention"))
+        return max(self.c.intent_probe, self.level("intention") * self.reliab)
 
     def sigma(self) -> float:
         n0, s0 = 8.0, self.c.sigma0
@@ -532,7 +617,8 @@ class LCLState:
         return math.sqrt((n0 * s0 ** 2 + var) / (n0 + self.r_n))
 
     def summary(self) -> Dict[str, Any]:
-        return {"alpha": self.alpha(), "levels": {k: self.level(k) for k in self.tests},
+        return {"alpha": self.alpha(), "beta_plan": self.beta_plan(), "beta_reward": self.beta_reward(),
+                "reliability": self.reliab, "levels": {k: self.level(k) for k in self.tests},
                 "log_wealth": {k: t.log_w for k, t in self.tests.items()},
                 "n": {k: t.t for k, t in self.tests.items()}, "sigma": self.sigma(),
                 "repertoire": len(self.repertoire), "counts": dict(self.counts)}
@@ -549,7 +635,8 @@ class LCLState:
         return {"tests": {k: t.state_dict() for k, t in self.tests.items()}, "r": [self.r_n, self.r_s, self.r_ss],
                 "base": [self.base_k, self.base_n], "repertoire": list(self.repertoire),
                 "pending": {k: {kk: vv for kk, vv in v.items()} for k, v in self.pending.items()},
-                "intention": self.intention, "counts": dict(self.counts), "log": self.log[-200:]}
+                "intention": self.intention, "counts": dict(self.counts), "log": self.log[-200:],
+                "adapt": [self.ad_m, self.ad_v, self.ad_n, self.ad_c, self.reliab]}
 
     def load_state_dict(self, d: Dict[str, Any]) -> None:
         for k, t in (d.get("tests") or {}).items():
@@ -562,6 +649,8 @@ class LCLState:
         self.intention = d.get("intention")
         self.counts = dict(d.get("counts", {}))
         self.log = list(d.get("log", []))
+        if d.get("adapt"):
+            self.ad_m, self.ad_v, self.ad_n, self.ad_c, self.reliab = d["adapt"]
 
     # ------------------------------------------------------------------------------------------------ evidence
     def mature(self, decision_id: str, step: Step) -> Optional[Dict[str, Any]]:
@@ -588,6 +677,13 @@ class LCLState:
             x = bet_increment(torch.tensor(info["pi_x"], dtype=torch.float64), pb, mu, a, r)
             self.tests["experiment"].update(x)
             row["x_experiment"] = x
+        if "pi_l" in info:                        # components: each against the LCL policy it is added to
+            pl = torch.tensor(info["pi_l"], dtype=torch.float64)
+            for name, key in (("plan", "pi_lp"), ("reward", "pi_lr")):
+                if key in info:
+                    x = bet_increment(torch.tensor(info[key], dtype=torch.float64), pl, mu, a, r)
+                    self.tests[name].update(x)
+                    row["x_" + name] = x
         pv = info.get("p_ver")
         if pv is not None:                        # prequential: the head vs the base-rate forecaster, log loss
             pr = self.base_k / self.base_n
@@ -596,6 +692,9 @@ class LCLState:
             x = max(-1.0, min(1.0, (ll(pr) - ll(float(pv))) / 4.0))
             self.tests["consequence"].update(x)
             row["x_consequence"] = x
+            ch = self.note_surprise(ll(float(pv)))
+            if ch:
+                row["change_detected"] = True
             self.base_k += y
             self.base_n += 1.0
         self.log.append(row)
@@ -617,11 +716,74 @@ class LCLState:
         return x
 
 
+def imagined_values(model: Any, heads: Dict[str, Any], transition: Any, b: Tensor, e_a: Tensor, e_g0: Tensor,
+                    za: Any, firsts: Tensor, feas: Tensor, dt: Tensor, depth: int, gamma: float) -> Tensor:
+    """Receding-horizon imagination with the planner's transition ensemble and LCL's own goal values.
+
+    For every first action i in ``firsts`` and every transition member m: b_1 = F_m(z(b, a_i), dt_i, b); then up to
+    ``depth - 1`` greedy imagined steps (the best feasible candidate not yet used on that path, under LCL's
+    Q(b_k, . | O)); the leaf value is max Q(b_d, a' | O) over the remaining feasible candidates, discounted by the
+    number of imagined steps. The current candidate set stands in for future actions (an imagined future may offer
+    others; an action is not repeated on a path). [len(firsts), M] float. Imagined values are hypotheses for
+    selection only: never labels, never evidence."""
+    n, d = e_a.shape[1], b.shape[-1]
+    m = int(transition.n_members)
+    k = int(firsts.numel())
+    rows = k * m
+    z0 = model.decision_latent(b, e_a, e_g0)[0]                                         # [N, D] plain trunk latent
+    out = transition(z0[firsts], dt[firsts], b.expand(k, d))                            # member_mean [M, k, D]
+    bm = out.member_mean.permute(1, 0, 2).reshape(rows, d)                              # row = first * M + member
+    member = torch.arange(m, device=b.device).repeat(k)
+    used = torch.zeros(rows, n, dtype=torch.bool, device=b.device)
+    used[torch.arange(rows, device=b.device), firsts.repeat_interleave(m)] = True
+    za_r = za if not isinstance(za, Tensor) else za.expand(rows, -1, -1)
+    steps = 1
+    while True:
+        zf = model.decision_latent(bm, e_a.expand(rows, -1, -1), e_g0.expand(rows, -1))    # [rows, N, D]
+        q = torch.sigmoid(heads["lcl_value"](zf + za_r)).mean(-1)                       # [rows, N]
+        q = q.masked_fill(~feas[None] | used, float("-inf"))
+        best, j = q.max(-1)
+        best = torch.where(torch.isfinite(best), best, torch.zeros_like(best))
+        if steps >= depth or not bool(torch.isfinite(q).any()):
+            return (best * float(gamma) ** steps).reshape(k, m)
+        ar = torch.arange(rows, device=b.device)
+        o2 = transition(zf[ar, j], dt[j], bm)
+        bm = o2.member_mean[member, ar]                                                 # each row keeps its member
+        used[ar, j] = True
+        steps += 1
+
+
+def plan_advantage(plan: Tensor, q_obj: Tensor, feas: Tensor, gamma: float) -> Tensor:
+    """What imagination adds to LCL's own values, per candidate [N] (reward units):
+
+        A(a) = E_m[imagined continuation value after a]  -  gamma * max_{a' != a, feasible} Q(a' | O)
+
+    the model's predicted change in the value of what remains possible: ~0 for every candidate when the transition
+    model foresees no change (doing a and then the best other action is then worth gamma x that action's value now -
+    the comparison removes it, so an uninformative model cannot flatten or invert LCL's ranking), > 0 for a
+    preparation that makes later options better, < 0 for an action that spoils them. Q(a | O) itself is not part of
+    it (no double counting of the value LCL already bootstraps)."""
+    q = q_obj.to(plan.dtype)
+    n = q.shape[0]
+    f = feas.to(torch.bool)
+    qf = q.masked_fill(~f, float("-inf"))
+    excl = torch.full((n,), float("-inf"), dtype=q.dtype)
+    for i in range(n):                                 # best feasible alternative to each candidate
+        if n > 1:
+            excl[i] = torch.cat([qf[:i], qf[i + 1:]]).max()
+    excl = torch.where(torch.isfinite(excl), excl, torch.zeros_like(excl))
+    return plan.mean(-1) - float(gamma) * excl
+
+
 @torch.no_grad()
 def score_candidates(model: Any, heads: Dict[str, Any], items: Sequence[Any], goal: str, cands: Sequence[Any],
-                     outcomes: Sequence[str]) -> Dict[str, Tensor]:
+                     outcomes: Sequence[str], *, policy: Any = None, transition: Any = None, plan_depth: int = 0,
+                     feas: Optional[Sequence[bool]] = None, gamma: float = 0.9) -> Dict[str, Tensor]:
     """Per candidate: Q(a | O) [N, M], Q(a | u) [U, N, M] for each outcome u, the verified head's logit [N]; and the
-    intention values I(u | O) [U, M]."""
+    intention values I(u | O) [U, M]. With ``policy`` (head ``predict_policy``) its raw logits [N] (the learned-reward
+    residual); with ``transition`` and ``plan_depth`` > 0 the imagined continuation values ``plan`` [N, M] of every
+    candidate (``imagined_values``), and per outcome u ``intent_first`` [U]: the feasible candidate that pursuing u
+    would take first (its best Q(a | u))."""
     tok = model.tokenize([list(items)])
     out = model.core_forward(tok, None)
     b, h, pad = out.b, out.h, tok.pad_mask
@@ -639,4 +801,18 @@ def score_candidates(model: Any, heads: Dict[str, Any], items: Sequence[Any], go
         e_u = e_g[1:].unsqueeze(0)                                                      # [1, U, D] as actions
         zi = model.decision_latent(b, e_u, e_g[:1]) + (att(e_u, h, pad) if att is not None else 0.0)
         res["intent"] = torch.sigmoid(heads["lcl_intent"](zi))[0]                       # [U, M]
+    n = e_a.shape[1]
+    if policy is not None:
+        zp = model.decision_latent(b, e_a, e_g[:1])                                     # the head's own input
+        res["pol"] = policy(zp, torch.ones(1, n, dtype=torch.bool, device=b.device), b).raw_logits[0]
+    if transition is not None and plan_depth > 0 and n > 0:
+        fm = torch.tensor([bool(x) for x in feas], device=b.device) if feas is not None and len(feas) == n \
+            else torch.ones(n, dtype=torch.bool, device=b.device)
+        dt = torch.tensor([max(float(getattr(getattr(a, "est_cost", None), "seconds", 1.0) or 1.0), 1.0)
+                           for a in cands], device=b.device)
+        firsts = torch.arange(n, device=b.device)
+        res["plan"] = imagined_values(model, heads, transition, b, e_a, e_g[:1], za, firsts, fm, dt, plan_depth,
+                                      gamma)
+        if outcomes:                          # the candidate each intention would take first (its best Q(a | u))
+            res["intent_first"] = q[1:].mean(-1).masked_fill(~fm[None], float("-inf")).argmax(-1)   # [U]
     return res
