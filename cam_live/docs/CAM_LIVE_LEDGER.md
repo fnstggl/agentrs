@@ -682,3 +682,51 @@ The run continues until its scheduled checkpointed stop, 900 s before the signed
 
 The relaunched run stopped itself at its window-end checkpoint (`ckpt_00000095`, 88 decisions). The outcome is in
 `docs/evidence/live/planning_20261129/README.md`. BK is backing up its final state as CAM's newest lifetime state.
+
+### 2026-11-30 ~07:30-08:10 UTC — new instance (4 x RTX 3090): lifetime state restored
+
+- Restored `ckpt_00000095` (m73.6) from `backup/cam-live`: `git lfs pull` stalled, so the objects were fetched
+  through the LFS batch API (`tools/lfs_fetch.py`); 695 / 695 files match the backup manifest.
+- Lifetime warm start failed in `copy_records` (retention records copied out of lifetime order: "seq 13 is not after
+  the lifetime head 52"); fixed (copy in lifetime order, renumber behind the head). Then: manifest intact,
+  470 / 470 tensors equal after loading, 81.47 M trainable / 52.72 M experiential parameters, optimizers and 12
+  retention records carried, model m73.6 (`tools/restore_check.py`, `runs/cam_live/restore/restore_check.json`).
+- Environment: `.venv_ornith` on the system torch 2.11 / cu128 (driver 12.8), transformers 5.24, fla 0.6,
+  causal-conv1d 1.7.0; Ornith-1.5-9B @ 489cb979 shared read-only with the CAM Reuse session on this machine (GPUs
+  0-1 CAM Live, 2-3 CAM Reuse; GPU 2 lent until 13:00).
+
+### 2026-11-30 ~08:10-10:50 UTC — LCL: LC's learning cycle integrated into the live agent (docs/LCL.md)
+
+- Shared learned values on the decision latent (verified-change head, goal-queryable value with hindsight goals and
+  n-step targets, intention usefulness), trained by the continual learner (provider `lcl` + per-decision steps);
+  rule `lcl`: calibrated_residual tilted by them with policy-specific, propensity-weighted betting authority
+  (restart mixture), bounded probes of the learned ordinary policy, LC's experimental policy, learned intentions in
+  the proposer's digest, behaviour-support constraint; verifiable intermediate outcomes measured by the verifier
+  (ServiceLab health checks; live Discord: people responding to CAM's message, joining through CAM's invite).
+- Base-policy defect found and fixed: the generated prior pool counted each distinct proposal once, so one sample
+  listing seven inspects outweighed three samples choosing the same install now (0.015 of the mass); the frozen
+  backbone acting directly did better than CAM's base. Now each sample's first call is its vote.
+- Deployment fixes: `[clock]` line from the runtime clock in every digest (invented dates); separate read-only
+  research rate (`read_actions_per_hour`); navigate states that results pages load by URL (search-button timeouts);
+  the request tool offered (records only); evidence waits for late live outcomes.
+
+### 2026-11-30 ~08:42-10:10 UTC — LCL acceptance, learning phase (ServiceLab world 0, live Ornith, real runtime)
+
+8 matched objectives (4 train features x 2), 16 decisions each, all arms from m73.6 (weights), code cc594b87:
+
+| arm | achieved | discounted verified return | progress actions (all) | learned utility's ranking (AUC vs oracle) |
+|---|---|---|---|---|
+| L: LCL learning | 6 / 8 | 0.376 | 0.297 | 0.85 (0.52 -> 0.95 after one objective) |
+| NL: identical, no persistent updates | 1 / 8 | 0.173 | 0.172 | 0.40 |
+| A: frozen Ornith acting directly | 3 / 8 | 0.321 | 0.242 | - (Ornith's base prior: 0.63-0.69) |
+
+L - NL: return +0.203 [0.104, 0.296] (p 0.016), progress +0.126 (p 0.016); ordinary authority earned in-run
+(alpha 0 -> 2.9 of 4); ordinary decisions 0.36 vs 0.18 progress in objectives 4-7 (not significant over all 8).
+L - A: achieved 6 vs 3, return +0.055 n.s. Reports: `docs/evidence/LCL/`. L's final checkpoint and all records:
+release `ckpt-camlive-lcl-sl-w0-learn-20261130` (verified).
+
+Held-out evaluation at full authority then exposed extrapolation: the trained values preferred installs that had
+succeeded in training even when already installed (13 / 13 no-op repeats) and overrode Ornith's own -10 to -18
+nats. Fix: the learned advantage applies only within the backbone's support (raw prior >= -12 nats, full at -6) and
+never to an exact repeat whose verified change already happened (the agent's own record). Held-out, other-mechanics
+and generation-probe runs restarted 10:48 on that code.
