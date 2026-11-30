@@ -5,7 +5,7 @@ Owner: workstream LC. Code: `src/cam_live/predict/lc.py` (section `lc`, off by d
 `scripts/lc_report.py`, `scripts/lc_probe.py`, `scripts/lc_batch.sh`; config `configs/lc_cycle.yaml` (extends
 `ornith_live6.yaml`); tests `tests/predict/test_lc.py`. Outputs: `/workspace/camlive/runs/cam_live/lc/`.
 
-**Status (2026-11-29 23:45 UTC, final for this instance; numbers in §6-§8).** On the full-size Ornith CAM (Ornith-1.5-9B embeddings,
+**Status (2026-11-30 00:05 UTC, final for this instance; numbers in §6-§8, §11).** On the full-size Ornith CAM (Ornith-1.5-9B embeddings,
 52.7 M experiential network) in ServiceLab, 8 worlds x 8 objectives x 20 decisions, paired by world:
 * **v1** (n-step goal-conditioned value + hindsight + CandidateAttention + authority gate): understanding improves
   (outcome log-loss 2.12 -> 0.39; the value's ranking against the oracle 0.45 -> 0.72, +0.109 [0.014, 0.203] over the
@@ -25,6 +25,9 @@ Owner: workstream LC. Code: `src/cam_live/predict/lc.py` (section `lc`, off by d
   not rank the intermediate verifiable goals either - an informative negative. v4 (without prioritised replay) and
   v5 (with the one-step value, ranking 0.64) give the same: beta 0.05 / 0.003, no exploit-choice gain. **No gated
   goal-value result**: the learned goal value has not yet earned authority in exploit choices in any arm.
+* **v6** (XA's in-run goal-family head on z + an anytime-valid, propensity-weighted betting authority): the head
+  ranks at chance (0.505) because the goal reward is sparse here (1-6 rewarded decisions per lifetime); the betting
+  wealth never grows (log W <= 0.04 of 3.0), beta 0.01, behaviour equals v2's. Clean negative (§11).
 * **Transfer (weights only; memory, replay, optimizer, target, gate, calibration reset):** v2's weights on
   unfamiliar objectives of the same mechanics: return +0.112 [0.061, 0.170] (p 0.008), 4 vs 0 of 32 achieved, vs a
   fresh agent with the same backbone, tools, context and budget - again through the experiments. In a world with
@@ -314,3 +317,40 @@ feeding an evidence-aware gate (§9 item 1).
   from verified future outcomes, realised returns, the authority gate under two nulls and with signal, selection,
   anti-collapse terms, EMA target, candidate attention, and that ServiceLab's hidden mechanics reach the learner only
   through what was observed).
+
+## 11. v6: XA's in-run goal-family head with an evidence-aware, anytime-valid authority (`runs/cam_live/lc/v6`)
+
+Coordinator's next step (00:00), on the same protocol (8 worlds x 8 objectives x 20 decisions, paired, matched
+budgets; configs/lc_cycle6.yaml = v2 + `lc.glm_authority`; code f027c09b):
+* **Head** (`predict.lc.InRunGLM`): Bayesian linear regression of the executed action's verified goal reward (the
+  objective's acceptance-share change) on fixed random-projection features (32 + bias) of the layer-normalised decision
+  latent z_t(a), updated after every executed decision (prequential), forgetting 0.98, not reset between the objectives
+  of a lifetime (one world). It decides the exploit choices: pi ~ pi0 exp(beta (mu - max mu) / sigma).
+* **Authority** (`predict.lc.betting_increment` + LA's `reward.validity.BettingTest`): the off-policy,
+  propensity-weighted increment of "pi_L (the head at full authority) beats pi0", x_t = (pi_L - pi0)(a_t) / p(a_t)
+  r_t / B_t with the exact executed propensity p and a predictable bound B_t, |x| <= 1, E[x | past] <= 0 under H0;
+  aGRAPA bets, Ville's inequality (anytime-valid). beta_t = 20 x clip(log W_t / log 20, 0, 1): no authority until the
+  evidence accrues, full at W = 1 / alpha. LC's value and gate are still trained and logged but give no authority.
+* Arms: v6 L (network updates on) and its twin v6 NL (network frozen; the in-run head still learns in context),
+  against v2 L / NL.
+
+**Result (8 worlds, paired; `runs/cam_live/lc/v6/report_from0.md`): a clean negative, with its cause.**
+
+| measure | v6 L | v2 L | v6 NL (network frozen, head in context) | v6 L - v2 L | v6 L - v6 NL |
+|---|---:|---:|---:|---|---|
+| in-run head's ranking vs the oracle (AUC over 32 candidates) | 0.505 | - | 0.499 | | +0.006 [-0.081, 0.098] |
+| authority beta (mean; by objective 0, 0, 0, 0, 0.01, 0.03, 0.02, 0.02) | 0.010 | 0.086 | 0.000 | -0.075 [-0.162, 0.003] | |
+| chosen-action progress **outside experiments** | 0.044 | 0.046 | 0.036 | -0.001 [-0.003, 0.000] | +0.008 [-0.008, 0.027] |
+| chosen-action progress in experiments | 0.206 | 0.204 | 0.044 | +0.003 | +0.162 [0.092, 0.232] |
+| discounted verified return | 0.121 | 0.125 | 0.055 | -0.004 [-0.011, 0.000] | +0.066 [0.020, 0.110], p 0.047 |
+| objectives achieved | 5 / 64 | 5 / 64 | 1 / 64 | | |
+
+The betting wealth never grew (max log W over the 8 lifetimes 0.04; full authority needs log 20 = 3.0): the in-run
+head ranks at chance. Cause: in ServiceLab the goal family's verified reward is sparse - 1 to 6 rewarded decisions
+in a 160-decision lifetime - so a regression refit on "this objective's executed outcomes" has almost nothing to
+fit; XA's 0.74 was on the workshop, where every executed run returns units. The anytime-valid, propensity-weighted
+authority behaved as designed (no evidence, no authority, no harm: v6's behaviour equals v2's). In this environment
+the informative per-decision signal is the goal-free one (did the action yield a verified outcome: v2's head, every
+decision labelled), and that is what carries every gain so far - through experiments. Next: give the in-run head the
+dense verified-outcome family as its target (goal relevance validated separately, as LA does), or test it on the
+workshop where the goal family is dense.
