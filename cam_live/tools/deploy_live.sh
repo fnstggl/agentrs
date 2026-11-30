@@ -37,10 +37,15 @@ export CUDA_VISIBLE_DEVICES=$GPU
 # 3. the run (what tools/launch_live.sh does after its signing step)
 R=${CAM_LIVE_RUN_DIR:-$REPO/runs/cam_live/live/discord-100-live-$(date -u +%Y%m%dT%H%M%SZ)}
 [ ! -e "$R/state.json" ] || { echo "deploy_live.sh: $R already holds a run" >&2; exit 3; }
-mkdir -p "$R/auth/keys"
+# the separated services' system users (no login, no home; idempotent) - live mode refuses to start without them
+$PY -c "from cam_live.harness import ensure_service_users; ensure_service_users()"
+mkdir -p "$R"
 echo "run directory: $R"
 [ -e "$REPO/runs/gpu_heavy.lock" ] || install -m 0666 /dev/null "$REPO/runs/gpu_heavy.lock"
+# the credential first: credentials.store treats a run directory that already has auth/ as prepared by the supervisor
+# (and then expects its verifier/ directory to exist)
 $PY -m cam_live.harness.credentials set discord_bot_token --run-dir "$R" --from-file "$CONF/discord_bot_token"
+mkdir -p "$R/auth/keys"
 install -m 0644 "$CONF/operator_ed25519.pub" "$R/auth/keys/operator.pub"
 cp "$SIGNED" "$R.signed.json"
 $PY -m cam_live.harness.browser --install-shared >/dev/null
