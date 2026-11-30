@@ -146,7 +146,8 @@ CAM-original research code (not upstream, marked as such in the files):
 2. **Working experiential memory:** the common experience store (verbatim, provenance-tagged records) plus a
    grounded mechanism-fact layer re-extracted from the records after every objective and given in context — the
    component that demonstrably drives improvement today (R2, R4).
-3. **Persistent consolidation:** periodically distil the fact layer into a LoRA adapter by on-policy context
+3. **Persistent consolidation:** periodically distil the fact layer into a LoRA adapter (repeated cycles keep
+   improving the weights-only policy, RESULTS R6, but drift accumulates: gate every cycle) by on-policy context
    distillation with a proper (tail-bucket) KL, on the decision contexts the agent met plus self-posed practice
    contexts, and **accept an adapter only if it beats the frozen policy weights-only on held-out objectives**
    (the gate that OEL- and SDPO-consolidated adapters would have failed). Keep the memory as the source of truth;

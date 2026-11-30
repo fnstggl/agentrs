@@ -20,9 +20,14 @@
    achieved +0.25 [+0.12, +0.41] p 0.016, return +0.17 [+0.11, +0.25] p 0.008 over 8 worlds; the recipe was fixed
    before worlds 4-7 were run and holds there (14 / 16, return +0.22, all 4 worlds positive). It approaches the
    in-context memory (29 / 32) (R2f, R2g).
-5. **The full cycle works within a lifetime with grounded memory in context:** 50 / 64 vs frozen 30 / 64 over 8
-   sequential objectives (+0.31 p 0.047; return +0.18 p 0.008) (R4).
-6. **The numerical core (ARROW, DreamerV3 lineage) does not learn transferable competence at this scale.** 200k
+5. **The full cycle works within a lifetime** — with grounded memory in context (50 / 64 vs frozen 30 / 64, R4) and,
+   with no memory in context, with repeated consolidation into the same adapter: objectives 2-7 33 / 48 vs frozen
+   21 / 48 (return +0.16 p 0.008), the gap over frozen growing every cycle (+0.10, +0.17, +0.21); retention of early
+   objectives partial (return +0.11, achievement = frozen); invalid calls rise in later cycles (R6).
+6. **No measurable forgetting outside ServiceLab** for any consolidated adapter, including four consolidation cycles
+   (exact-answer tasks and an unrelated tool unchanged; drift 0.005-0.04 nats/token) (R5, R6). Weights and the same
+   facts in context do not add (R2h).
+7. **The numerical core (ARROW, DreamerV3 lineage) does not learn transferable competence at this scale.** 200k
    simulated steps over 256 worlds: unseen worlds at random level (2 / 64 vs 0 / 64); with Ornith's experience as an
    observational buffer + BC: 13 % in training worlds, random on unseen worlds. Fixed along the way: reward
    hallucination (ARROW's MSE reward head -> DreamerV3 twohot) (R3).
@@ -340,10 +345,11 @@ Development findings so far:
 
 ## Unproven (as of this document)
 
-* **Generality of the consolidation result.** One consolidation recipe (R2g) beats frozen Ornith weights-only on
-  unfamiliar objectives of the same world (8 worlds, p <= 0.016), but: one environment family, one consolidation
-  cycle per world (no iterated lifetime consolidation yet), the recipe's three ingredients not separated, and no
-  measurement of what the adapters do to unrelated capabilities (forgetting).
+* **Generality of the consolidation result.** The facts-consolidation recipe beats frozen Ornith weights-only on
+  unfamiliar objectives of the same world (single cycle: 8 worlds, p <= 0.016; four cycles: return p 0.008), but
+  only in one environment family, the recipe's three ingredients are not separated, and continued consolidation
+  shows rising invalid calls and incomplete retention — no stopping / regularisation rule (e.g. the weights-only
+  acceptance gate per cycle, replay of earlier contexts with a KL anchor to the previous adapter) has been tested.
 * **Weights-only transfer across worlds or task families.** Not shown for any learner (Path B: random on unseen
   worlds; Path A cross-world adapters no better than own-world).
 * **Long-horizon strategic value learning.** ARROW's imagined returns exceeded the achievable maximum (1.46, 2.1)
@@ -352,8 +358,8 @@ Development findings so far:
   learned.
 * **Open-world (Discord / internet) operation.** Not attempted by CAM Reuse; the learner is not validated, and CAM
   Live's live deployment runs on the shared machine and bot.
-* **Retention / plasticity over long lifetimes.** ARROW's replay retention mechanisms run, but no forgetting or
-  plasticity measurement has been made; Path A lifetimes are single-cycle.
+* **Retention / plasticity over long lifetimes.** Measured over 4 consolidation cycles only (R6): plasticity
+  maintained, retention partial; nothing beyond 8 objectives per world.
 * **Generality beyond ServiceLab.** All controlled evidence is from one environment family (hidden prerequisite DAG
   and compatible variants); the contrast "grounded mechanism facts >> generic lessons" may not hold where useful
   knowledge is strategic rather than factual.
@@ -402,3 +408,53 @@ All 8 objectives: achieved 50 / 64 vs 30 / 64, **+0.312 [+0.094, +0.500] p 0.047
 yet), which is also a check that the two arms run the same harness. **The experience -> grounded knowledge ->
 better decisions cycle works within a lifetime when the knowledge is kept in context.** Whether it persists in
 weights is R2f.
+
+## R6. A lifetime with repeated consolidation into weights (`experiments/pathA/lifetime_consolidate`)
+
+Same worlds and objective sequence as R4 (4 train features, then the 4 held-out features), in blocks of 2 objectives.
+Block 0 is acted on by frozen Ornith (no experience yet). After every block the world's records so far are compressed
+into grounded facts and the world's LoRA **continues** training on them (R2g's recipe: facts as the teacher context,
+all decision contexts so far + self-posed practice contexts, tail-bucket reverse KL, 30 steps at lr 2e-4 per cycle);
+the next block is acted on by the new adapter with **no experience in context**. After the last block the final
+adapters revisit the four train features (new seeds) to measure retention. `scripts/run_lifetime_consolidate.py`
+(every step a separate, resumable process; worlds split over two GPUs).
+
+| objective | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---:|---:|---:|---:|---:|---:|
+| weights-only lifetime (achieved of 8) | 3 | 7 | 7 | 4 | 6 | 6 |
+| memory lifetime, R4 (facts in context) | 5 | 7 | 7 | 5 | 7 | 8 |
+| frozen Ornith | 0 | 6 | 5 | 4 | 3 | 3 |
+
+Objectives 2-7 (8 worlds): weights-only 33 / 48, return 0.380; memory 39 / 48, 0.433; frozen 21 / 48, 0.218.
+**weights - frozen: return +0.162 [+0.100, +0.222] p 0.008, chosen progress +0.089 [+0.042, +0.139] p 0.008,
+achieved +0.250 [+0.083, +0.417] p 0.062**; memory - weights: return +0.054 [-0.010, +0.120] (n.s.), achieved
++0.125 (n.s.).
+
+**Plasticity across cycles.** Return of the weights-only lifetime by block (adapter after cycle 0 / 1 / 2): 0.273 /
+0.446 / 0.420, vs frozen on the same objectives 0.171 / 0.274 / 0.209 — the gap over frozen grows with every cycle
+(+0.10, +0.17, +0.21): later experience is still being learned into the same adapter.
+
+**Retention.** The final adapters (after 4 cycles) on the first objectives (train features, new seeds): 16 / 32,
+return 0.334 vs frozen's first attempt 15 / 32, 0.227 — return +0.106 [+0.021, +0.187] p 0.062, achieved +0.031
+(n.s.). What was learned early is partly retained (return), but the final adapters are no better than frozen at
+*completing* those first objectives, and below the memory lifetime there (23 / 32).
+
+**Costs.** Invalid calls per block: 8 (frozen), 5, 21, 17 — they rise in the later cycles as the continued adapter
+drifts. One episode (world 5, cycle-1 adapter) shows the characteristic failure: the adapter installed the right
+variant first (knowledge used) but skipped the documented prerequisite, read the resulting "dependency error" as a
+variant problem, invented non-existent variants and ended in a degenerate repeated token — consolidated knowledge
+made the policy less responsive to the environment's own error feedback.
+
+Forgetting outside ServiceLab across cycles (R5's probe, worlds 0-3):
+
+| adapter (worlds 0-3) | exact-answer tasks (base 0.70) | unrelated tool calls valid | KL drift, nats/token (mean, range) |
+|---|---:|---:|---|
+| after cycle 0 | 0.696 | 1.00 | 0.0171 (0.0055-0.0297) |
+| after cycle 1 | 0.733 | 1.00 | 0.0275 (0.0172-0.0464) |
+| after cycle 2 | 0.721 | 1.00 | 0.0420 (0.0270-0.0745) |
+| after cycle 3 | 0.704 | 1.00 | 0.0414 (0.0243-0.0738) |
+
+Drift on unrelated text grows over the first cycles and then levels off (0.017 -> 0.041 nats/token); exact-answer
+accuracy and unrelated tool use are unchanged. **Within these four cycles there is no measurable capability loss
+outside ServiceLab; inside it, drift shows up as more invalid calls and as incomplete retention of completion
+ability.**

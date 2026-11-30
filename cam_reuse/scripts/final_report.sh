@@ -37,6 +37,16 @@ $PY scripts/report.py "frozen=$FROZEN" \
 # 3. lifetime with growing grounded memory vs frozen on the same objective sequence (objectives 0-7: train then test)
 $PY scripts/report.py "lifetime_facts=$A/lifetime_facts" "frozen_first=$A/frozen_all1" --pairs lifetime_facts:frozen_first --md $R/lifetime_all.md
 $PY scripts/report.py "lifetime_facts=$A/lifetime_facts" "frozen_first=$A/frozen_all1" --from-obj 4 --pairs lifetime_facts:frozen_first --md $R/lifetime_obj4-7.md
+# 3b. lifetime with repeated consolidation (R6): weights-only blocks vs memory lifetime vs frozen; retention revisit
+$PY scripts/report.py "weights_lifetime=$A/lifetime_consolidate/act_b*/g*" "memory_lifetime=$A/lifetime_facts" "frozen=$A/frozen_all1" \
+  --from-obj 2 --pairs weights_lifetime:frozen,memory_lifetime:frozen,memory_lifetime:weights_lifetime --md $R/lifetime_consolidate.md
+$PY scripts/report.py "revisit_final_adapters=$A/lifetime_consolidate/revisit/g*" "frozen=$A/frozen_all1" --features train \
+  --pairs revisit_final_adapters:frozen --md $R/lifetime_consolidate_retention.md
+# 3c. adapters + the same facts in context (R2h)
+$PY scripts/report.py "frozen=$FROZEN" "lora_plus_memory=$A/cycle1/eval_lora_memory_facts120" "memory_facts=$A/cycle1/eval_memory_facts" \
+  "lora_facts120=$A/cycle1/eval_lora_raw_best120tail,$A/cycle1/eval_lora_raw_best120tail_w4-7" --features test \
+  --pairs lora_plus_memory:memory_facts,lora_plus_memory:lora_facts120 --md $R/additivity.md
+cp $X/report/probe_table.md $R/probe_table.md 2>/dev/null || true
 # 4. train features, first attempt: frozen Ornith vs CAM Live LC
 $PY scripts/report.py "frozen=$A/frozen_all1" "camlive_L=$LC/v2_p1_L/w*" "camlive_NL=$LC/v2_p1_NL/w*" \
   --to-obj 3 --pairs frozen:camlive_L --md $R/train_first_attempt.md
