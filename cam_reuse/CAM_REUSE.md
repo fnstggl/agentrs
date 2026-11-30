@@ -127,16 +127,34 @@ CAM-original research code (not upstream, marked as such in the files):
 * **Experience is valuable when kept grounded**: verbatim records of earlier attempts in the same environment raise
   Ornith from ~56 % to ~84 % on unfamiliar objectives there. LLM-written generic lessons (OEL v4) lose this and
   their consolidation harms the policy.
-* **Persistent neural knowledge is the open problem**: consolidating the grounded records into LoRA (OPCD-style
-  on-policy context distillation) at a modest dose neither harms nor helps; dose and context-distribution
-  experiments (R2c, R2d) and SDPO (R2e) test whether any consolidation route closes the gap to in-context memory.
+* **Grounded, mechanism-specific extraction beats generic lessons**: facts that the records directly show (which
+  variant worked, which prerequisites a component lists) in context: 29 / 32; OEL's "general, not map-specific"
+  lessons: 12 / 32. Over a lifetime, re-extracting the facts after every objective gives 50 / 64 vs frozen 30 / 64.
+* **Persistent neural knowledge is possible but not yet established**: OEL-lesson and SDPO consolidation harm the
+  policy; raw-record consolidation at 30 steps is neutral; the best-shot recipe (grounded facts as the teacher
+  context, the train-feature contexts plus self-posed practice contexts, 120 steps, a tail-bucket reverse KL because
+  OEL's default top-k KL has a degenerate optimum) matched the in-context memory on return on 4 worlds (+0.13 vs
+  frozen) — replication on 4 more worlds and a dose ablation are the next facts to establish (RESULTS R2f).
 * **The numerical core (ARROW) is not yet useful**: it does not learn transferable competence from 200k simulated
   steps, with or without Ornith's experience. Its world model may still be useful later as a source of grounded
   predictions; its actor should not control action selection until it beats Ornith-in-context somewhere.
 
-Recommended structure (provisional): Ornith policy + a grounded experience store (verbatim, provenance-tagged
-records, retrieval into context) as the primary working memory, with periodic consolidation of that store into LoRA
-weights evaluated weights-only before it is trusted; the numerical core kept as a research track.
+**Recommended unified architecture (from these results):**
+
+1. **Policy:** Ornith (native tool calls), acting with its episode history in context.
+2. **Working experiential memory:** the common experience store (verbatim, provenance-tagged records) plus a
+   grounded mechanism-fact layer re-extracted from the records after every objective and given in context — the
+   component that demonstrably drives improvement today (R2, R4).
+3. **Persistent consolidation:** periodically distil the fact layer into a LoRA adapter by on-policy context
+   distillation with a proper (tail-bucket) KL, on the decision contexts the agent met plus self-posed practice
+   contexts, and **accept an adapter only if it beats the frozen policy weights-only on held-out objectives**
+   (the gate that OEL- and SDPO-consolidated adapters would have failed). Keep the memory as the source of truth;
+   weights are a compressed, verified cache of it that frees context and survives without retrieval.
+4. **Numerical core:** research track (world-model predictions as grounded facts, not action selection) until it
+   beats Ornith-in-context on some measure.
+
+Not recommended from this evidence: LLM-written generic lessons as the knowledge format; SDPO-style one-step
+self-feedback consolidation; letting a learned value or a numerical actor select actions.
 
 ## 9. Running
 
