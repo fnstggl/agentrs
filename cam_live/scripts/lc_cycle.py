@@ -571,6 +571,8 @@ def run_lifetime(a: argparse.Namespace) -> Dict[str, Any]:
 def objectives(spec: str, world: int) -> List[str]:
     if spec == "train2":
         return lc_env.TRAIN_FEATURES * 2
+    if spec.startswith("train") and spec[5:].isdigit():          # trainN: N passes over the train features
+        return lc_env.TRAIN_FEATURES * int(spec[5:])
     if spec == "test":
         return list(lc_env.TEST_FEATURES)
     if spec == "test2":
