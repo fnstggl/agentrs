@@ -39,6 +39,14 @@ class InternalExecutor:
         self._wakes: List[Dict[str, Any]] = []
         self._notes_path = os.path.join(self.run_dir, "workspace", "notes.jsonl")
         os.makedirs(os.path.dirname(self._notes_path), exist_ok=True)
+        try:                                         # notes CAM wrote in earlier runs of its lifetime (once)
+            from ..runtime.carried_notes import CARRIED_NOTES, adopt_into_notebook
+            for d in (self.run_dir, os.path.dirname(self.run_dir)):
+                if os.path.isfile(os.path.join(d, CARRIED_NOTES)):
+                    adopt_into_notebook(self._notes_path, d)
+                    break
+        except Exception:  # noqa: BLE001 - a notebook problem never stops the executor
+            pass
         self.requests = OperatorRequests(self.run_dir, now=lambda: self.clock.now())
 
     # ---- hooks --------------------------------------------------------------------------------------------------

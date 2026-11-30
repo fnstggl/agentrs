@@ -105,6 +105,8 @@ class AgentSettings:
                                              # of this objective with arguments, expectation and result, and the text
                                              # of what it wrote into its own records); 0 = no section
     proposer_history: int = 32               # executed actions of the objective that section lists at most
+    proposer_carried_notes_chars: int = 4000  # digest block ``earlier_notes``: an index of the notes CAM wrote in
+                                             # earlier runs of its lifetime (runtime.carried_notes); 0 = none
     proposer_past_objectives_chars: int = 0  # characters of the agent's own records of EARLIER objectives of this
                                              # process (objective text, executed actions with status and detail),
                                              # most recent first kept, as digest block ``past_objectives``; 0 = none
@@ -1154,6 +1156,7 @@ class CamLiveAgent:
         self.surface: Optional[Dict[str, Any]] = None     # latest observed interactive surface
         #: BB / LA entry point (set_digest_block): named data blocks of the proposer's observation digest
         self.digest_blocks: Dict[str, Tuple[Any, int]] = {}
+        self._register_carried_notes()
         self.skill_catalog: Dict[str, Dict[str, Any]] = {}  # skill id -> summary, as the skill library reported it
         self.validate_fn: Any = None                      # EnvironmentAdapter.validate_action (runtime hook)
         self.objective_ops: List[Dict[str, Any]] = []     # executed actions of the current objective, in order
@@ -2177,6 +2180,20 @@ class CamLiveAgent:
             detail = f"{result.failure_class}: {' '.join(str(result.failure_detail or '').split())[:160]}"
         return {"args": args, "expected": " ".join(str(a.expected or "").split())[:200],
                 "status": str(result.status), "detail": detail, "seen": seen, "authored": bool(authored)}
+
+    def _register_carried_notes(self) -> None:
+        """Digest block ``earlier_notes`` when this run continues a lifetime whose notes were carried."""
+        budget = int(getattr(self.settings, "proposer_carried_notes_chars", 0) or 0)
+        if budget <= 0:
+            return
+        try:
+            from .runtime.carried_notes import digest_index
+            text = digest_index(self.run_dir, budget)
+        except Exception:  # noqa: BLE001
+            self.counters["digest_block_errors"] += 1
+            return
+        if text:
+            self.set_digest_block("earlier_notes", text, max_chars=budget + 400)
 
     def _remember_past_objective(self) -> None:
         """Keep the finished objective's executed actions for the ``past_objectives`` digest block (only with

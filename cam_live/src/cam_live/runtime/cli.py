@@ -541,6 +541,12 @@ def _stage_warm_start(a: argparse.Namespace, cfg: CamLiveConfig, run_dir: str, s
         return 3
     prov["requested"] = os.path.abspath(a.init_from)
     prov["allow"] = list(a.init_allow)
+    if a.init_mode == "lifetime":                    # CAM's own notes continue with its lifetime (carried_notes)
+        try:
+            from .carried_notes import stage as stage_notes
+            prov.update(stage_notes(src_path, run_dir))
+        except Exception as e:  # noqa: BLE001 - reported, never blocks the start
+            prov["carried_notes_error"] = f"{type(e).__name__}: {e}"
     print(f"cam-live run: warm start ({a.init_mode}) from {prov['path']} ({prov['checkpoint_id']}); private copy "
           f"{prov['staged']}", flush=True)
     return prov
