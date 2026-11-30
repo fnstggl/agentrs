@@ -1,5 +1,23 @@
 # CAM Reuse — results (living document; every number links to its run directory under `$CAM_REUSE_HOME/experiments`)
 
+## Summary (2026-11-30, first day)
+
+1. **Baseline reset.** Frozen Ornith-1.5-9B acting in CAM Live's native tool-call format with its own episode
+   history achieves 15 / 32 train-feature objectives on first attempt vs 1 / 32 for CAM Live's LC learner (same
+   worlds, budget, metric; p 0.016). CAM Live's learner used Ornith only as a history-free prior. Every CAM Reuse
+   learner is measured against frozen Ornith-in-context (R1).
+2. **Experience contains transferable world knowledge.** Ornith with the verbatim records of its earlier attempts in a
+   world solves 27 / 32 *unfamiliar* objectives there vs 36 / 64 without (+0.28 [+0.08, +0.45], p 0.047; return
+   +0.10, p 0.008) (R2).
+3. **OEL's extraction loses it, and consolidating OEL's lessons hurts.** OEL (LMOps textgame v4) lessons in context:
+   12 / 32; consolidated into LoRA (weights only): 10 / 32, -0.25 [-0.36, -0.14] vs frozen, p 0.016. Lessons are
+   generic and partly wrong (audit) (R2).
+4. **Raw-context consolidation (OPCD-style) into LoRA:** see R2b (pending at the time of writing).
+5. **The numerical core (ARROW, DreamerV3 lineage) does not learn transferable competence at this scale.** 200k
+   simulated steps over 256 worlds: unseen worlds at random level (2 / 64 vs 0 / 64); with Ornith's experience as an
+   observational buffer + BC: 13 % in training worlds, random on unseen worlds. Fixed along the way: reward
+   hallucination (ARROW's MSE reward head -> DreamerV3 twohot) (R3).
+
 Environment for all controlled comparisons: CAM Live's ServiceLab (`cam_live/scripts/lc_env.py`, unchanged), worlds
 0-7 (LC's worlds), 20 decisions per objective, every objective from an empty installation and an empty episode
 context, LC's measures (`cam_live.predict.lc.realised_return`, gamma 0.9) and statistics (`lc_report.boot_ci`,
