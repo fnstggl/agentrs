@@ -153,10 +153,14 @@ def test_lifetime_mode_continues_the_lifetime_with_its_own_ledger(source, tmp_pa
         assert a.meta.mixer.state_dict() == source["mixer"] and a.meta._life == source["life"] + 1
         assert a.lifetime == 3 and a.novelty_pool == [3.0, 7.0] and "lab.metric" in a.heads.scaler.stats
         assert json.dumps(a.decider.prior_calibration.state_dict(), sort_keys=True, default=str) == source["prior_cal"]
-        # the run's own ledger, store and records: only the anchored records were copied, for retention replay
+        # the run's own ledger, store and records: only the anchored records (retention replay) and the records whose
+        # outcomes are still to be measured (learning obligations) were copied
         assert len(a.meta.ledger) == 0 and not a.meta.events and source["ledger"] > 0
         assert sorted(a.anchors.refs) == source["anchors"]
-        assert a.store.count() == len(source["anchors"]) < source["n_records"]
+        carried = {a.store.by_decision(i["decision_id"]).exp_id for i in a.carried_outcomes}
+        assert carried and rep["obligations"]["records"] == len(carried)
+        assert {r.exp_id for r in a.store.all()} == set(source["anchors"]) | carried
+        assert a.store.count() < source["n_records"]
         assert all(a.store.get(i) is not None for i in source["anchors"])
         assert rep["providers"]["retention"]["copied"] == len(source["anchors"])
         assert all(a.learner.fast_state.n_updates(k) == 0 for k in ("count", "real", "binary"))
@@ -358,3 +362,230 @@ def test_weights_mode_decision0_inputs_equal_a_fresh_agents(tmp_path):
     assert sorted(fs2["prompt_tools"]) == sorted(ws2["prompt_tools"])
     assert fs2["prompt_tools"] != ws2["prompt_tools"] and fs2["prompt_sha256"] != ws2["prompt_sha256"]  # learned order
     assert pair_check([fres2, wres2], inputs_only=True)["ok"]
+
+
+# ------------------------------------------------------------------------------------------------ learning obligations
+# A lifetime continued in a new run (an authorization / budget boundary) keeps the delayed outcomes of its last
+# decisions: the record, the query, the runtime's pending item and the LCL / LA evidence entries carry over with the
+# ids they had; the outcome reaches the original decision once.
+def _lcl_agent(path, clock, world, objective):
+    cfg = agent_config(0, use_backbone=False, planner=False, selection_rule="lcl")
+    cfg.sections["lcl"] = {"enabled": True}
+    a = CamLiveAgent(cfg, str(path), clock=clock)
+    a.attach_verifier(LabVerifier(world))
+    a.set_objective(lab_task(world, objective))
+    return a
+
+
+def _verifiable_step(a, world, clock, st):
+    """One decision in the order of the runtime loop. The world's attributed outcomes are issued as verifiable
+    intermediate outcomes (as ``harness.discord.verifiable_queries`` issues them) and left pending. Returns the
+    decision and the LCL / LA entries its ``select`` wrote."""
+    from cam_live.contracts import ActionResult, Cost
+    from cam_live.diagnostics.world import AllowAllPolicy
+    events, st.cursor = world.poll_events(st.cursor)
+    a.ingest(list(world.observe()) + list(events))
+    a.update_beliefs()
+    cands = [c for c in a.propose(world.discover_tools(), 8) if not world.validate_action(c)]
+    d = a.select(a.evaluate([c for c in cands if c.operation == "lab.act"] or cands))   # mostly interventions
+    wrote = {"lcl": json.loads(json.dumps(a.lcl.state.pending.get(d.decision_id))),
+             "la": json.loads(json.dumps(a.decider.la.pending.get(d.decision_id)))}
+    if d.chosen.operation == "wait":
+        t0 = clock.now()
+        clock.advance(min(float(d.chosen.arguments["seconds"]), 1800.0))
+        res = ActionResult(action_id=d.chosen.action_id, status="ok", started=t0, ended=clock.now(),
+                           cost=Cost(seconds=clock.now() - t0), verified=True)
+    else:
+        res = world.execute(d.chosen, AllowAllPolicy().authorize(d.chosen, a.task, {}))
+    for q in res.expected_outcomes:
+        q.categories = sorted(set(q.categories or []) | {"verifiable"})
+    a.record_result(d, res)
+    a.internal_rewards()
+    a.learn(1e9)
+    return d, wrote
+
+
+@pytest.fixture(scope="module")
+def lcl_source(tmp_path_factory):
+    """An LCL agent (rule ``lcl``) whose last decisions wait for verifiable outcomes; one of them was answered
+    (absorbed) before the checkpoint."""
+    from cam_live.contracts import OutcomeObservation
+    root = tmp_path_factory.mktemp("lcl_src")
+    clock = SimClock()
+    world = LabWorld(lab_config(3), clock)
+    a = _lcl_agent(root / "run", clock, world, "obj_src")
+    st, steps = DriverState(), []
+    try:
+        for _ in range(12):
+            steps.append(_verifiable_step(a, world, clock, st))
+            if sum(1 for d, w in steps if d.decision_id in a.lcl.state.pending) >= 2 and len(steps) >= 3:
+                break
+        waiting = [d for d, _ in steps if d.decision_id in a.lcl.state.pending]
+        assert len(waiting) >= 2
+        d0 = waiting[0]                                               # answered in the source run (absorbed)
+        r0 = a.store.by_decision(d0.decision_id)
+        q0 = r0.result.expected_outcomes[0].query_id
+        clock.advance(60.0)
+        obs0 = OutcomeObservation(query_id=q0, status="observed", value=1.0, observed_at=clock.now(), verified=True,
+                                  source="verifier", dedup_key=f"verified:{q0}")
+        a.reconcile([obs0])
+        a.learn(1e9)
+        assert d0.decision_id not in a.lcl.state.pending                 # matured: evidence in the source's tests
+        d1 = waiting[-1]                                                 # still waiting at the boundary
+        r1 = a.store.by_decision(d1.decision_id)
+        recs = {r.decision.decision_id: {"exp_id": r.exp_id, "decision": r.decision.to_dict(),
+                                         "result": r.result.to_dict()} for r in a.store.all() if r.result is not None}
+        last_d, last_w = steps[-1]
+        path = str(root / "run" / "checkpoints" / "ckpt_00000001")
+        a.save(path)
+        return {"path": path, "now": clock.now(), "records": recs,
+                "absorbed": {"did": d0.decision_id, "qid": q0, "obs": obs0.to_dict()},
+                "carry": {"did": d1.decision_id, "qid": r1.result.expected_outcomes[0].query_id},
+                "lcl_pending": json.loads(json.dumps(a.lcl.state.pending)),
+                "la_pending": sorted(a.decider.la.pending),
+                "replay": {"decision": json.loads(json.dumps(last_d.to_dict(), default=str)), **last_w},
+                "n_records": a.store.count()}
+    finally:
+        a.close()
+
+
+def test_lifetime_carries_delayed_outcomes_to_their_decisions(lcl_source, tmp_path):
+    from cam_live.contracts import OutcomeObservation
+    from cam_live.contracts import RunFiles
+    from cam_live.diagnostics.world import AllowAllPolicy
+    from cam_live.runtime.logs import RunReader
+    from cam_live.runtime.loop import LiveRuntime, RuntimeConfig
+    src = lcl_source
+    clock = SimClock(src["now"] + 600.0)                              # the next run starts 10 minutes later
+    world = LabWorld(lab_config(5), clock)
+    a = _lcl_agent(tmp_path / "next", clock, world, "obj_next")
+    try:
+        rep = a.init_from(src["path"], "lifetime")
+        ob = rep["obligations"]
+        did, qid = src["carry"]["did"], src["carry"]["qid"]
+        # the originating experience, as stored (exp_id, decision / action ids, behaviour probabilities, versions)
+        rec = a.store.by_decision(did)
+        want = src["records"][did]
+        assert rec.exp_id == want["exp_id"] and rec.decision.to_dict() == want["decision"]
+        assert rec.result.to_dict() == want["result"] and rec.objective_id == "obj_src"
+        assert qid in {q.query_id for q in a.store.pending_all()} and a.store.query(qid) is not None
+        assert a.store.count() == ob["records"] < src["n_records"]     # no retention state here: just the obligations
+        # the runtime's pending item, under the query's own id
+        item = next(i for i in a.carried_outcomes if i["query"]["query_id"] == qid)
+        assert item["decision_id"] == did and item["action_id"] == rec.result.action_id
+        assert item["origin"] == "environment"
+        absorbed = src["absorbed"]
+        assert absorbed["qid"] not in {i["query"]["query_id"] for i in a.carried_outcomes}
+        # the decisions' pending evidence entries continue (LCL: as written by select; LA: with its predictions)
+        assert set(a.lcl.state.pending) == set(src["lcl_pending"]) and ob["lcl_pending"] == len(src["lcl_pending"])
+        assert {k: v for k, v in a.lcl.state.pending[did].items() if k not in ("carried", "exp_id")} == \
+            src["lcl_pending"][did]
+        carried_d = {i["decision_id"] for i in a.carried_outcomes}
+        la = a.decider.la
+        assert did in la.pending and set(la.pending) == set(src["la_pending"]) & carried_d
+        assert all(p in a.predictions for d in la.pending for p in la.pending[d]["goal_pids"]
+                   if p not in la.pending[d]["done"])
+        closed = {v[0] for v in la._closed.values() if v[1] is None}     # dropped: closed without a test increment
+        assert set(src["la_pending"]) - carried_d <= closed
+        # the run's runtime asks it when due
+        policy = AllowAllPolicy()
+        rt = LiveRuntime(a, world, policy, LabVerifier(world), a.task, str(tmp_path / "next"), clock,
+                         RuntimeConfig(fsync=False))
+        rt.start()
+        assert rt.pending.has(qid) and {i.decision_id for i in rt.pending.items()} >= {did}
+        (ev,) = RunReader(str(tmp_path / "next")).records(RunFiles.EVENTS, types=["outcomes_carried"])
+        assert qid in ev["data"]["query_ids"] and ev["data"]["n"] == len(a.carried_outcomes)
+        # a verification that is still pending is no label
+        a.learn(1e9)
+        assert did in a.lcl.state.pending
+        n_ord = a.lcl.state.tests["ordinary"].t
+        # the verifier's answer: attached to the original record, LCL evidence for the decision that executed it
+        clock.advance(60.0)
+        obs = OutcomeObservation(query_id=qid, status="observed", value=1.0, observed_at=clock.now(), verified=True,
+                                 source="verifier", dedup_key=f"verified:{qid}")
+        assert rt.pending.resolve(obs).decision_id == did
+        a.reconcile([obs])
+        a.learn(1e9)
+        assert [o.query_id for o in a.store.get(rec.exp_id).outcomes].count(qid) == 1
+        assert did not in a.lcl.state.pending
+        rows = [r for r in a.lcl.state.log if r.get("d") == did]
+        assert len(rows) == 1 and rows[0]["r"] == 1.0
+        assert a.lcl.state.tests["ordinary"].t == n_ord + int("pi_l" in src["lcl_pending"][did])
+        # once: delivered again (a restart's re-delivery; another report of the same event) changes nothing
+        assert rt.pending.resolve(obs) is None
+        a.reconcile([obs])
+        a.reconcile([OutcomeObservation.from_dict({**obs.to_dict(), "observed_at": clock.now() + 5.0})])
+        a.learn(1e9)
+        assert [o.query_id for o in a.store.get(rec.exp_id).outcomes].count(qid) == 1
+        assert len([r for r in a.lcl.state.log if r.get("d") == did]) == 1
+        assert a.lcl.state.tests["ordinary"].t == n_ord + int("pi_l" in src["lcl_pending"][did])
+        # an outcome the source run absorbed is not applied again (its evidence row came with the carried state)
+        before = [r for r in a.lcl.state.log if r.get("d") == absorbed["did"]]
+        a.reconcile([OutcomeObservation.from_dict(absorbed["obs"])])
+        a.learn(1e9)
+        assert len(before) == 1 and [r for r in a.lcl.state.log if r.get("d") == absorbed["did"]] == before
+        r0 = a.store.by_decision(absorbed["did"])
+        assert r0 is None or [o.query_id for o in r0.outcomes].count(absorbed["qid"]) <= 1
+        rt.close()
+    finally:
+        a.close()
+
+
+def test_weights_mode_carries_no_obligations(lcl_source, tmp_path):
+    clock = SimClock(lcl_source["now"] + 600.0)
+    world = LabWorld(lab_config(5), clock)
+    e = _lcl_agent(tmp_path / "e", clock, world, "obj_e")
+    try:
+        rep = e.init_from(lcl_source["path"], "weights")
+        assert "obligations" not in rep and getattr(e, "carried_outcomes", None) is None
+        assert e.store.count() == 0 and not e.store.pending_all() and len(e.predictions) == 0
+        assert not e.lcl.state.pending and not e.decider.la.pending and not e.query_owner
+    finally:
+        e.close()
+
+
+def test_replayed_decision_rebuilds_the_entries_select_wrote(lcl_source, tmp_path):
+    """Same-run restart (F-6): a decision journalled after the checkpoint the agent was restored from gets back the
+    pending evidence entries its ``select`` wrote (LCL: policies rounded to 4 decimals in the decision record)."""
+    from cam_live.contracts import Decision
+    rp = lcl_source["replay"]
+    clock = SimClock(lcl_source["now"])
+    world = LabWorld(lab_config(3), clock)
+    a = _lcl_agent(tmp_path / "r", clock, world, "obj_src")
+    try:
+        d = Decision.from_dict(rp["decision"])
+        assert a.replayed_decision(d) == {"lcl": rp["lcl"] is not None, "la": rp["la"] is not None}
+        assert a.replayed_decision(d) == {"lcl": False, "la": False}       # an entry it holds is left as it is
+        if rp["lcl"] is not None:
+            got = a.lcl.state.pending[d.decision_id]
+            assert got["a"] == rp["lcl"]["a"] and got["mu"] == rp["lcl"]["mu"] and got["mode"] == rp["lcl"]["mode"]
+            assert got.get("p_ver") == rp["lcl"].get("p_ver")
+            for k in ("p_base", "pi_l", "pi_x"):
+                if k in rp["lcl"]:
+                    assert max(abs(x - y) for x, y in zip(got[k], rp["lcl"][k])) <= 5e-5 + 1e-12, k
+        if rp["la"] is not None:
+            got = a.decider.la.pending[d.decision_id]
+            for k in ("op", "key", "chosen", "pb", "pi0", "pi_l", "pi_x", "y_mean", "sigma", "x", "experiment"):
+                assert got[k] == rp["la"][k], k
+            assert set(got["comps"]) == set(rp["la"]["comps"])
+    finally:
+        a.close()
+
+
+def test_staged_lifetime_copy_holds_the_obligations(lcl_source, tmp_path):
+    """``cam-live run --init-from OLD_RUN --init-mode lifetime``: the run's private copy (``init/store``) holds the
+    records with learning obligations, and the learner process carries them from there."""
+    src_run = os.path.dirname(os.path.dirname(lcl_source["path"]))
+    prov = ck.stage_warm_source(src_run, str(tmp_path / "run"), "lifetime")
+    assert prov["obligation_records"] >= len(lcl_source["lcl_pending"]) and prov["retention_records"] == 0
+    clock = SimClock(lcl_source["now"] + 600.0)
+    world = LabWorld(lab_config(5), clock)
+    a = _lcl_agent(tmp_path / "run", clock, world, "obj_next")
+    try:
+        rep = a.init_from(prov["staged"], "lifetime")
+        assert rep["obligations"]["records"] == len(lcl_source["lcl_pending"])
+        assert {i["decision_id"] for i in a.carried_outcomes} == set(lcl_source["lcl_pending"])
+        assert all(a.store.by_decision(d).exp_id == lcl_source["records"][d]["exp_id"]
+                   for d in lcl_source["lcl_pending"])
+    finally:
+        a.close()

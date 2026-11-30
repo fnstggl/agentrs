@@ -911,6 +911,12 @@ class SqliteExperienceStore:
         return [record_from_dict(OutcomeQuery, json.loads(b)) for (b,) in
                 self._q("SELECT body FROM queries WHERE resolved=0 ORDER BY due_at, query_id")]
 
+    def pending_exp_ids(self) -> List[str]:
+        """Records that registered at least one unresolved query, in lifetime order (LL: the learning obligations a
+        continued lifetime carries into a new run, ``credit.checkpoint.copy_records(obligations=True)``)."""
+        return [e for (e,) in self._q("SELECT e.exp_id FROM experiences e WHERE EXISTS (SELECT 1 FROM queries q WHERE "
+                                      "q.exp_id=e.exp_id AND q.resolved=0) ORDER BY e.seq")]
+
     def next_due(self) -> Optional[float]:
         """Earliest due time among unresolved queries (what the runtime sleeps until), or ``None``."""
         v = self._q("SELECT MIN(due_at) FROM queries WHERE resolved=0")[0][0]

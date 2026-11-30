@@ -3534,17 +3534,41 @@ class CamLiveAgent:
             d["admitted_to_evaluator"] = False
             self._evaluator_add(VerifiedOutcome.from_dict(d["outcome"]), d)
 
+    def replayed_decision(self, decision: Decision) -> Dict[str, bool]:
+        """F-6: a decision the runtime journalled after the checkpoint this agent was restored from and whose result
+        it replays (``select`` is not run again). The pending evidence entries ``select`` wrote are rebuilt from the
+        decision record before its result is recorded: LCL's (``LCLController.restore_pending``) and LA's (the
+        selection numbers it logged). An entry the agent holds already is left as it is."""
+        out = {"lcl": False, "la": False}
+        if self.lcl is not None:
+            out["lcl"] = bool(self.lcl.restore_pending(decision))
+        sel = (decision.diagnostics or {}).get("selection")
+        info = sel.get("la") if isinstance(sel, dict) else None
+        la = self.decider.la
+        if decision.exploration in (RULE_CALIBRATED, RULE_LCL) and isinstance(info, dict) and \
+                decision.decision_id not in la.pending:
+            try:
+                la.note(decision.decision_id, int(info.get("chosen", decision.chosen_index)), decision.probabilities,
+                        decision.candidates, info)
+                out["la"] = True
+            except Exception as e:  # noqa: BLE001 — an incomplete record: the decision contributes no LA evidence
+                self.last["replay_la_error"] = f"{type(e).__name__}: {e}"
+        return out
+
     def init_from(self, path: str, mode: str = "weights", *, allow: Sequence[str] = ()) -> Dict[str, Any]:
         """LL (amendments 2026-11-29b 3E, 2026-11-29c 6): start this agent - freshly built, in its own run directory,
         with or without its objective set - from previously acquired intelligence, instead of fresh weights.
 
         ``mode="lifetime"``: the lifetime continues into this run's objective (neural weights, optimizer states,
-        schedules, learned calibration, retention replay); this run's ledger, store, registries and records stay
-        its own. ``mode="weights"``: acquired neural weights only (arm E). What each carries:
+        schedules, learned calibration, retention replay) with its learning obligations (the source's decisions
+        whose delayed outcomes are still to be measured: ``credit.checkpoint.carry_obligations``; their queries are
+        left in ``self.carried_outcomes`` for the runtime); otherwise this run's ledger, store, registries and
+        records stay its own. ``mode="weights"``: acquired neural weights only (arm E). What each carries:
         ``credit.checkpoint.WARM_START_CONTENTS``. ``path``: checkpoint, weights-only export, checkpoint root or run
         directory. An architecture that differs (other than added / removed heads, or the dotted signature paths in
         ``allow``) is refused before anything is loaded (``WarmStartMismatch``)."""
-        from .credit.checkpoint import (LIFETIME_KEYS, WARM_MODES, WarmStartError, WarmStartMismatch, copy_records,
+        from .credit.checkpoint import (LIFETIME_KEYS, WARM_MODES, WarmStartError, WarmStartMismatch,
+                                        adopt_obligations, carry_obligations, copy_records,
                                         load_optimizer_state, load_warm_state, overlay, provider_carries_lifetime,
                                         provider_record_ids, resolve_warm_source, warm_load_weights,
                                         warm_meta_state, warm_mismatch_message, warm_provenance, warm_signature_check,
@@ -3623,8 +3647,11 @@ class CamLiveAgent:
                 if sp:
                     copy_records(sp, self.store, missing)
             self.meta.load_state_dict(warm_meta_state(self.meta.state_dict(), ag.get("meta") or {}))
+            carry = carry_obligations(self, src)          # delayed outcomes of the source's decisions (same ids)
             if ex.get("agent"):
-                self._load_json_state(warm_state("agent", json.loads(json.dumps(self._json_state())), ex["agent"]))
+                self._load_json_state(warm_state("agent", json.loads(json.dumps(self._json_state())), ex["agent"],
+                                                 keep=carry["decisions"]))
+            rep["obligations"] = adopt_obligations(self, carry, st, src)
             if "scaler" in ex:
                 self.heads.scaler.load_state(ex["scaler"])
             if ex.get("planner"):

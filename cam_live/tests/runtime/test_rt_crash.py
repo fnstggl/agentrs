@@ -110,6 +110,14 @@ def test_kill_between_results_and_commit_then_resume(host):
     assert len(resumed) == 1 and resumed[0]["data"]["inflight_recovered"] == []
     assert resumed[0]["data"]["replayed_results"]                 # journalled results were delivered again
     assert all(h.execute_calls[a] == 1 for a in executed_before)  # nothing was re-issued, let alone re-run
+    # F-6: the learner rebuilt the decision-time state of each decision selected after its checkpoint, once, before
+    # that decision's replayed result was recorded
+    rebuilt = s["replayed"]
+    assert rebuilt and len(rebuilt) == resumed[0]["data"]["decision_state_rebuilt"]
+    ids = [a for a, _ in rebuilt]
+    assert len(set(ids)) == len(ids) and set(ids) <= set(resumed[0]["data"]["replayed_results"])
+    held = [a for a, _ in s["results"]]
+    assert all(a not in held[:n] and held[n] == a for a, n in rebuilt)
 
 
 def test_external_kill_at_an_arbitrary_moment_then_resume(host):

@@ -124,6 +124,12 @@ class KillingAgent(LabAgent):
             os.kill(os.getpid(), signal.SIGKILL)
         return super().save(path)
 
+    def replayed_decision(self, decision):
+        """F-6 hook: a journalled decision whose result is replayed (recorded with the number of results the agent
+        held when it was asked: before the replayed result is recorded)."""
+        self.replayed = getattr(self, "replayed", []) + [[decision.chosen.action_id, len(self.results)]]
+        return {"lab": True}
+
 
 def main():
     sock, run_dir, max_iter, summary = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4]
@@ -141,7 +147,7 @@ def main():
     status = rt.run(max_iterations=max_iter)
     json.dump({"status": status, "results": agent.results, "reconciled": agent.reconciled,
                "queries": agent.queries, "experience": [e["action_id"] for e in agent.experience],
-               "loads": agent.calls.get("load", 0)}, open(summary, "w"))
+               "loads": agent.calls.get("load", 0), "replayed": getattr(agent, "replayed", [])}, open(summary, "w"))
     rt.close()
 
 
