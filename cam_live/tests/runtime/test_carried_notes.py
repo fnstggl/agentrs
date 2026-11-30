@@ -30,3 +30,19 @@ def test_notes_enter_the_notebook_once_and_the_index_shows_real_times(tmp_path):
 
 def test_nothing_without_carried_notes(tmp_path):
     assert cn.digest_index(str(tmp_path), 4000) == "" and cn.adopt_into_notebook(str(tmp_path / "nb"), str(tmp_path)) == 0
+
+
+def test_notes_are_read_a_page_at_a_time_with_the_paging_first(tmp_path):
+    from types import SimpleNamespace as NS
+    from cam_live.harness.internal import InternalExecutor
+    run = tmp_path / "run"
+    (run / "exec").mkdir(parents=True)
+    cn.write_carried(str(run), _notes(7))
+    ex = InternalExecutor(str(run / "exec"))                   # adopts the carried notes into its notebook
+    text = ex._inspect(NS(arguments={"what": "notes", "offset": 2, "limit": 2}, action_id="a",
+                          operation="internal.inspect")).text
+    assert text.index('"index"') < text.index('"notes"')       # survives a cut of the long texts
+    assert '"next_offset": 4' in text and '"showing": "notes 3-4 of 7 (oldest first)"' in text
+    assert '"n": 3' in text and '"at_utc": "2026-11-29T22:31:35Z"' in text and "note 2:" in text
+    last = ex._inspect(NS(arguments={"what": "notes"}, action_id="b", operation="internal.inspect")).text
+    assert '"next_offset": null' in last and "note 6:" in last and "note 3:" not in last

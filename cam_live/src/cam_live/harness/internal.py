@@ -13,6 +13,7 @@ import json
 import os
 import re
 import threading
+import time
 from typing import Any, Dict, List, Optional
 
 from ..contracts import (ActionResult, ActionSpec, AuthVerdict, Clock, Cost, ExecContext, FailureClass, Level, Modality,
@@ -115,7 +116,10 @@ class InternalExecutor:
                            Level.PRIMITIVE, "", "none", Cost()),
             ToolDescriptor("internal.inspect", Modality.INTERNAL, "Read this environment's own records: recent "
                            "actions and results, one action in full, events, pending outcomes, resources, notes, "
-                           "tools, or a slice of the full payload of an observation that was too large (what=blob).",
+                           "tools, or a slice of the full payload of an observation that was too large (what=blob). "
+                           "Notes are read a page at a time, oldest first: offset = index of the first note, limit = "
+                           "how many (default 3; the newest page without offset); the result states the total and the "
+                           "next offset.",
                            {"type": "object", "properties": {
                                "what": {"type": "string", "enum": list(_KINDS)},
                                "action_id": {"type": "string"},
@@ -272,8 +276,25 @@ class InternalExecutor:
     def _inspect(self, action: ActionSpec) -> Observation:
         what, limit = action.arguments["what"], int(action.arguments.get("limit", 20))
         env = self._env
-        if what == "notes":
-            data: Any = self.notes(limit)
+        if what == "notes":                          # one page, oldest first, the paging stated first
+            rows = self.notes(1 << 30)
+            total = len(rows)
+            lim = int(action.arguments.get("limit", 3))
+            off = action.arguments.get("offset")
+            off = max(0, total - lim) if off is None else max(0, min(int(off), total))
+            page = rows[off:off + lim]
+            data: Any = {"index": {"total_notes": total,    # sorts before "notes": seen even if the text is cut
+                                   "showing": (f"notes {off + 1}-{off + len(page)} of {total} (oldest first)"
+                                               if page else "none"),
+                                   "next_offset": off + len(page) if off + len(page) < total else None,
+                                   "previous_offset": max(0, off - lim) if off > 0 else None},
+                         "notes": [{"n": off + i + 1,
+                                    "at_utc": ((r.get("carried_from") or {}).get("time_utc")
+                                                    or (time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(float(r["ts"])))
+                                                        if r.get("ts") else "")),
+                                    "earlier_run": (r.get("carried_from") or {}).get("run", ""),
+                                    "tags": r.get("tags", []), "text": r.get("text", "")}
+                                   for i, r in enumerate(page)]}
         elif env is None:
             data = {"error": "the internal executor is not attached to an environment"}
         elif what == "actions":
