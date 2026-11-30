@@ -105,6 +105,9 @@ class AgentSettings:
                                              # of this objective with arguments, expectation and result, and the text
                                              # of what it wrote into its own records); 0 = no section
     proposer_history: int = 32               # executed actions of the objective that section lists at most
+    proposer_past_objectives_chars: int = 0  # characters of the agent's own records of EARLIER objectives of this
+                                             # process (objective text, executed actions with status and detail),
+                                             # most recent first kept, as digest block ``past_objectives``; 0 = none
     proposer_authored_chars: int = 700       # characters of one self-authored record's text shown there
     proposer_expected: bool = False          # the output format has the action contract's "expected" field (the
                                              # observable result the action is expected to produce)
@@ -1301,6 +1304,7 @@ class CamLiveAgent:
         self.tools_ref = ""
         self.recent_obs.clear()
         self.active_goals = {}
+        self._remember_past_objective()
         self.objective_ops, self.progress_mark, self.goal_level = [], 0, None
         self.novelty_hist = {}                             # CB: per objective (the pooled prior carries over)
         goal = ExperienceItem(kind=ItemKind.GOAL, text=task.objective or "no assigned objective", ts=now,
@@ -2169,6 +2173,52 @@ class CamLiveAgent:
             detail = f"{result.failure_class}: {' '.join(str(result.failure_detail or '').split())[:160]}"
         return {"args": args, "expected": " ".join(str(a.expected or "").split())[:200],
                 "status": str(result.status), "detail": detail, "seen": seen, "authored": bool(authored)}
+
+    def _remember_past_objective(self) -> None:
+        """Keep the finished objective's executed actions for the ``past_objectives`` digest block (only with
+        ``proposer_past_objectives_chars`` > 0): what was done and what the environment returned, nothing added."""
+        budget = int(getattr(self.settings, "proposer_past_objectives_chars", 0) or 0)
+        if budget <= 0:
+            return
+        if "past_objectives" not in self.digest_blocks:
+            self.set_digest_block("past_objectives", self._past_objectives_text, max_chars=budget)
+        ops = [d for d in self.objective_ops if "status" in d]
+        if self.task is None or not ops:
+            return
+        past = getattr(self, "past_objectives", None)
+        if past is None:
+            past = self.past_objectives = []
+        goal = " ".join(str(self.task.objective or self.task.objective_id).split())[:140]
+        lines = []
+        for d in ops:
+            ln = f"  {d['operation']} {d.get('args', '')} -> {d['status']}"
+            if d.get("detail"):
+                ln += f" ({d['detail'][:120]})"
+            elif d.get("seen"):
+                ln += f" | {d['seen'][:80]}"
+            lines.append(ln)
+        past.append({"objective": goal, "lines": lines})
+        del past[:-32]
+
+    def _past_objectives_text(self) -> str:
+        """Earlier objectives' records, most recent kept first within the block's budget, printed oldest first."""
+        budget = int(getattr(self.settings, "proposer_past_objectives_chars", 0) or 0)
+        out: List[str] = []
+        used = 0
+        past = list(getattr(self, "past_objectives", None) or [])
+        for i in range(len(past) - 1, -1, -1):
+            p = past[i]
+            head = f"earlier objective {i + 1}: {p['objective']}"
+            body = list(p["lines"])
+            cost = len(head) + 20 + sum(len(x) + 20 for x in body)
+            while body and used + cost > budget:          # the objective's oldest actions go first
+                cost -= len(body[0]) + 20
+                body.pop(0)
+            if not body or used + cost > budget:          # a heading without any of its records says nothing
+                break
+            out = [head] + body + out
+            used += cost
+        return "\n".join(out)
 
     def _memory_digest(self, budget: Optional[int] = None) -> str:
         """The OWN RECORDS section: the actions the agent executed in this objective, oldest first, one line each
