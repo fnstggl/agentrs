@@ -2693,6 +2693,8 @@ class CamLiveAgent:
                                                        self.decider.la.cfg.seed)):
                     ev.extras["la_region"] = float(r)
         tm["predictor_s"] = time.perf_counter() - t_ev
+        for k_, v_ in (getattr(self.predictor, "timing", None) or {}).items():
+            tm["predictor_" + k_] = v_
         t_l = time.perf_counter()
         if self.lcl is not None:
             try:                                           # LCL: learned values of every candidate (extras)

@@ -112,6 +112,10 @@ class LearnerSettings:
     slow_backoff: float = 0.5            # a rejected slow step halves the next adapter step (lr factor) ...
     slow_backoff_min: float = 1.0 / 16   # ... down to this factor; an accepted one grows it again by slow_recover
     slow_recover: float = 1.5            # (ReduceLROnPlateau-like trust region driven by the held-out verdicts)
+    slow_micro_batch: int = 0            # > 0: the slow step's records are encoded and differentiated this many at a
+                                         # time and the providers' gradients accumulated with row weights (exact for
+                                         # row-mean losses, the same direction for the others; the slow guard still
+                                         # validates every step) at a fraction of the activation memory; 0 = one pass
     slow_protect_readers: bool = True    # also keep the update from raising the loss of judged providers that read the
                                          # representation without training the adapters (COCOA's hindsight model)
     slow_balance: bool = True            # conflict-aware combination of the providers' adapter gradients (PCGrad
@@ -1061,6 +1065,47 @@ class ContinualLearner:
                                                      allow_unused=True))
         return losses, metrics, grads, rows_used
 
+    def _collect_chunks(self, providers: Sequence[LossProvider], chunks: Sequence[Sequence[ExperienceRecord]],
+                        params: Sequence[torch.nn.Parameter]
+                        ) -> Tuple[Dict[str, float], Dict[str, Dict[str, float]], Dict[str, List[Optional[Tensor]]],
+                                   Dict[str, int]]:
+        """``_collect`` over the records in chunks (``slow_micro_batch``): each provider's gradient is the row-weighted
+        mean of its chunk gradients - exact for a loss that is a mean over rows, an estimate with the same direction
+        for one that averages other counts (the world model's targets and transitions). Providers that read their own
+        data instead of the batch (``uses_batch`` False) are evaluated once."""
+        s, model = self.settings, self.model
+        gsum: Dict[str, List[Optional[Tensor]]] = {}
+        lsum: Dict[str, float] = {}
+        msum: Dict[str, Dict[str, float]] = {}
+        wsum: Dict[str, float] = {}
+        rows_used: Dict[str, int] = {}
+        by_name = {p.name: p for p in providers}
+        for ci, chunk in enumerate(chunks):
+            provs = list(providers) if ci == 0 else [p for p in providers if getattr(p, "uses_batch", True)]
+            b = encode_with_adapter_grad(model, self.store, chunk, grad_last=s.grad_last, with_next=s.with_next)
+            l, m, g, r = self._collect(provs, b, params)
+            del b
+            for name in set(l) | set(m):
+                batched = getattr(by_name.get(name), "uses_batch", True)
+                w = float(r.get(name, 0)) if batched else 1.0
+                if w <= 0:
+                    continue
+                rows_used[name] = rows_used.get(name, 0) + int(r.get(name, 0))
+                wsum[name] = wsum.get(name, 0.0) + w
+                if name in l:
+                    lsum[name] = lsum.get(name, 0.0) + w * l[name]
+                for k, v in (m.get(name) or {}).items():
+                    msum.setdefault(name, {})[k] = msum.get(name, {}).get(k, 0.0) + w * float(v)
+                if name in g:
+                    acc = gsum.setdefault(name, [None] * len(g[name]))
+                    for j, x in enumerate(g[name]):
+                        if x is not None:
+                            acc[j] = w * x if acc[j] is None else acc[j] + w * x
+        losses = {k: v / wsum[k] for k, v in lsum.items()}
+        metrics = {k: {kk: vv / wsum[k] for kk, vv in d.items()} for k, d in msum.items()}
+        grads = {k: [None if x is None else x / wsum[k] for x in gs] for k, gs in gsum.items()}
+        return losses, metrics, grads, rows_used
+
     def _frequent_update(self, plan: UpdatePlan, credit_changes: Dict[str, float]) -> LearningUpdateRecord:
         s, model = self.settings, self.model
         providers = [p for p in self.providers if p.timescale == TIMESCALE_FREQUENT]
@@ -1168,9 +1213,18 @@ class ContinualLearner:
         was = model.training
         model.train()
         running = self._running_state()          # the slow step changes the adapters only (see _running_state)
+        micro = max(0, int(getattr(s, "slow_micro_batch", 0) or 0))
+        chunks = [list(records)] if micro <= 0 or len(records) <= micro else \
+            [list(records[i:i + micro]) for i in range(0, len(records), micro)]
         try:
-            batch = encode_with_adapter_grad(model, self.store, records, grad_last=s.grad_last, with_next=s.with_next)
-            losses, metrics, grads, rows_used = self._collect(providers, batch, params)
+            if len(chunks) == 1:
+                batch = encode_with_adapter_grad(model, self.store, records, grad_last=s.grad_last,
+                                                 with_next=s.with_next)
+                losses, metrics, grads, rows_used = self._collect(providers, batch, params)
+            else:
+                batch = None
+                losses, metrics, grads, rows_used = self._collect_chunks(providers, chunks, params)
+                notes["micro_batches"] = [len(c) for c in chunks]
         finally:
             model.train(was)
             notes["running_state_restored"] = self._restore_running_state(running)
@@ -1191,7 +1245,19 @@ class ContinualLearner:
                                                f"({', '.join(unvalidated)}): the slow step is deferred")
         protect = {k: g for k, g in grads.items() if _norm(g) > 0}      # the providers' own adapter gradients
         if s.slow_balance and s.slow_protect_readers:
-            extra = self._reader_sensitivity(batch, params, validated, set(protect))
+            if batch is not None:
+                extra = self._reader_sensitivity(batch, params, validated, set(protect))
+            else:                                   # micro-batched: each chunk's sensitivity, weighted by its share
+                extra = {}
+                for c in chunks:
+                    cb = encode_with_adapter_grad(model, self.store, c, grad_last=s.grad_last, with_next=s.with_next)
+                    w = len(c) / max(1, len(records))
+                    for k, gs in self._reader_sensitivity(cb, params, validated, set(protect)).items():
+                        acc = extra.setdefault(k, [None] * len(gs))
+                        for j, g in enumerate(gs):
+                            if g is not None:
+                                acc[j] = w * g if acc[j] is None else acc[j] + w * g
+                    del cb
             if extra:
                 notes["protected_readers"] = {k: _norm(g) for k, g in extra.items()}
                 protect.update(extra)

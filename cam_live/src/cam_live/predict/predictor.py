@@ -24,6 +24,7 @@ from __future__ import annotations
 import collections
 import dataclasses
 import math
+import time
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple, Union
 
@@ -327,12 +328,20 @@ class Predictor:
         decision_id = decision_id or new_id("dec")
         model, heads, cfg = self.model, self.heads, self.cfg
         n = len(cands)
+        tm: Dict[str, float] = {}                         # latency telemetry (agent decision diagnostics "timing")
+        t_ = time.perf_counter()
         tok = model.tokenize([list(context_items)])
+        tm["tokenize_s"] = time.perf_counter() - t_
+        t_ = time.perf_counter()
         core_out = model.core_forward(tok, None)
         b = core_out.b
+        tm["core_s"] = time.perf_counter() - t_
+        t_ = time.perf_counter()
         e_a, _ = model.encode_actions([cands])
         e_g = model.encode_goals([goal_text])
         z = model.decision_latent(b, e_a, e_g)                                               # [1, N, D]
+        tm["encode_s"] = time.perf_counter() - t_
+        t_ = time.perf_counter()
         reasons = [(validate(a) if validate is not None else []) for a in cands]
         feasible = torch.tensor([not r for r in reasons], device=z.device)
         if not bool(feasible.any()):
@@ -369,9 +378,12 @@ class Predictor:
         seconds = torch.tensor([a.est_cost.seconds for a in cands], dtype=F64)
         net_cost = cfg.cost_weight * money + cfg.time_weight * seconds
         voi = info = None
+        tm["world_s"] = time.perf_counter() - t_
+        t_ = time.perf_counter()
         if compute_voi and has_q and any_goal and self.fast is not None:
             voi, info = self._voi(wb, view, gmask, feasible.cpu(), net_cost, context_items, goal_text, cands,
                                   e_a, e_g, generator, means=(mean, epi))
+        tm["voi_s"] = time.perf_counter() - t_
         # ---- records ---------------------------------------------------------------------------------------------
         out: List[CandidateEvaluation] = []
         p_succ, q_logit = ev_q.p_success[0].double().cpu(), ev_q.success_logit[0].double().cpu()
@@ -381,9 +393,14 @@ class Predictor:
         if content is not None:                         # information an action's returned content would carry
             co = content(z[0])
             c_ig, c_epi = co.information_gain().cpu(), co.epistemic_var.mean(-1).cpu()
+        t_ = time.perf_counter()
         cq = self._consequences(tok, core_out, cands, e_a, z, now,      # EU: history-dependent consequences
                                 context_items=context_items, e_g=e_g)
+        tm["consequences_s"] = time.perf_counter() - t_
+        t_ = time.perf_counter()
         hz = self._horizons(cands, z, b, context_items, e_a)          # EU: multi-horizon content uncertainty
+        tm["horizons_s"] = time.perf_counter() - t_
+        self.timing = tm
         for i, a in enumerate(cands):
             preds: List[PredictionRecord] = []
             for j, q in enumerate(concrete[i]):
@@ -900,7 +917,7 @@ class Predictor:
         if dev is not None:
             v = _View(**{f.name: getattr(v, f.name).to(dev) for f in dataclasses.fields(_View)})
         _, epi = self._means(v, self.fast)
-        after = float((epi.cpu() * gv["gmask"]).sum(-1).sqrt()[0])
+        after = float((epi.cpu() * gv["gmask"].cpu()).sum(-1).sqrt()[0])     # gmask may be restored on the device
         return {"epistemic_before": float(gv["before"]), "epistemic_after": after}
 
     def forget_goal_view(self, decision_id: str) -> None:

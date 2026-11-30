@@ -244,3 +244,35 @@ def test_the_slow_step_does_not_move_running_statistics_so_the_guard_measures_th
     assert g["by_provider"]["normalised"]["paired_change"] == 0.0 and g["accepted"]
     assert set(notes["running_state_restored"]) >= {"dx_running", "_Scaler"}
     assert p.heads.scaler.stats["loc"] == 0.0 and float(m.dx_running) == 0.0
+
+
+def test_micro_batched_slow_gradients_equal_the_single_pass(lab_factory):
+    """slow_micro_batch (live GPU memory, 2026-11-30): chunked encoding + row-weighted accumulation gives the
+    single-pass gradients up to the providers whose loss is not a plain mean over rows (the world model averages
+    targets and transitions separately): the same direction; every slow step is still checked by the slow guard."""
+    from cam_live.credit.learner import encode_with_adapter_grad
+    cfg = CamLiveConfig.debug()
+    torch.manual_seed(0)
+    lab = lab_factory(n_worlds=8, n_decisions=6, cfg=cfg, world=True, policy=False, credit=True,
+                      settings=LearnerSettings.from_cfg(cfg, slow_batch_size=4, warmup_steps=0))
+    L, m = lab.learner, lab.model
+    L.refresh_eligibility(full=True)
+    provs = [p for p in L.providers if getattr(p, "uses_batch", True)]
+    params = m.param_groups()[GROUP_ADAPTERS]
+    recs = lab.store.get_many(lab.store.sample_ids(4, loss=provs[0].name, seed=3))
+    m.eval()
+    batch = encode_with_adapter_grad(m, lab.store, recs, grad_last=4)
+    l1, _, g1, r1 = L._collect(provs, batch, params)
+    l2, _, g2, r2 = L._collect_chunks(provs, [recs[:2], recs[2:]], params)
+    assert g1 and set(g1) == set(g2) and r1 == r2
+    checked = 0
+    for k in g1:
+        if all(x is None for x in g1[k]):
+            assert all(x is None for x in g2[k]), k
+            continue
+        checked += 1
+        a = torch.cat([x.flatten() for x in g1[k] if x is not None])
+        b = torch.cat([x.flatten() for x in g2[k] if x is not None])
+        cos = float(torch.nn.functional.cosine_similarity(a, b, dim=0))
+        assert cos > 0.95 and 0.8 < float(b.norm() / a.norm()) < 1.25, (k, cos)
+    assert checked >= 1
