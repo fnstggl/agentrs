@@ -115,7 +115,20 @@ needs) are mostly dropped. The raw-trajectory arms test whether the useful knowl
 memory_raw - frozen: achievement **+0.281 [+0.078, +0.453] p 0.047**, return **+0.100 [+0.063, +0.136] p 0.008**,
 chosen progress +0.064 [+0.038, +0.090] p 0.008. memory_raw - memory_oel: achievement +0.469 [+0.219, +0.688]
 p 0.023. **The experience does contain knowledge that makes Ornith markedly better on unfamiliar objectives of the
-same world (84 % vs 56 %); OEL's generic extraction discards it** (and adds errors). The question for persistent
+same world (84 % vs 56 %); OEL's generic extraction discards it** (and adds errors).
+
+Replication and mechanism control (`eval_memory_raw_s12`, `eval_memory_raw_xworld`):
+
+| arm (held-out features) | achieved | return | decisions |
+|---|---:|---:|---:|
+| own-world raw records in context, 2 seeds pooled | **52 / 64** | **0.346** | 14.6 |
+| *another* world's raw records in context (world w gets world w+1's) | 12 / 32 | 0.210 | 17.7 |
+| frozen, 2 seeds pooled | 36 / 64 | 0.254 | 16.6 |
+
+own-world - frozen: achieved +0.250 [+0.031, +0.422] p 0.094, return +0.092 [+0.059, +0.130] p 0.008; own-world -
+other-world: achieved **+0.438 [+0.328, +0.516] p 0.008**, return +0.136 p 0.008; other-world - frozen: -0.188
+[-0.344, -0.047] p 0.078. **The benefit is world-specific mechanism knowledge** (another world's records mislead),
+not generic demonstrations of how to act. The question for persistent
 neural learning is therefore whether consolidation can move what the raw records provide into the weights.
 
 **R2b. Raw-context consolidation (OPCD-style: same OEL objective, teacher context = the raw records; weights only;

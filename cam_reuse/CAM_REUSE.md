@@ -120,7 +120,25 @@ CAM-original research code (not upstream, marked as such in the files):
 | AgentEvolver / ACuRL / SkillRL | curriculum / attribution / skill prompts; verl stacks with transformers < 5.2 | Later: curriculum is not the bottleneck yet. |
 | continual-dreamer | no LICENSE; its reservoir + recency replay is what ARROW implements | Not used. |
 
-## 8. Running
+## 8. What the evidence says about the unified architecture (see RESULTS.md; updated as results arrive)
+
+* The strongest competence on ServiceLab comes from **Ornith acting in context**; CAM Live's learned reranking of a
+  history-free prior was far below it. Any learned component must add to Ornith-in-context, not replace it.
+* **Experience is valuable when kept grounded**: verbatim records of earlier attempts in the same environment raise
+  Ornith from ~56 % to ~84 % on unfamiliar objectives there. LLM-written generic lessons (OEL v4) lose this and
+  their consolidation harms the policy.
+* **Persistent neural knowledge is the open problem**: consolidating the grounded records into LoRA (OPCD-style
+  on-policy context distillation) at a modest dose neither harms nor helps; dose and context-distribution
+  experiments (R2c, R2d) and SDPO (R2e) test whether any consolidation route closes the gap to in-context memory.
+* **The numerical core (ARROW) is not yet useful**: it does not learn transferable competence from 200k simulated
+  steps, with or without Ornith's experience. Its world model may still be useful later as a source of grounded
+  predictions; its actor should not control action selection until it beats Ornith-in-context somewhere.
+
+Recommended structure (provisional): Ornith policy + a grounded experience store (verbatim, provenance-tagged
+records, retrieval into context) as the primary working memory, with periodic consolidation of that store into LoRA
+weights evaluated weights-only before it is trusted; the numerical core kept as a research track.
+
+## 9. Running
 
 ```bash
 export CAM_REUSE_HOME=/workspace/cam-reuse HF_HOME=$CAM_REUSE_HOME/hf_home HF_HUB_OFFLINE=1
