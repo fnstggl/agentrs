@@ -237,6 +237,31 @@ chosen progress 0.295, 13.8 decisions** — best30 - frozen: return **+0.211 [+0
 records as teacher, OEL's top-k KL, 30 steps: = frozen), what changed is the teacher context (grounded facts instead of
 raw records) and the KL (tail bucket). Replications on worlds 4-7 (30 and 120 steps) below.
 
+**R2g. Replication on worlds 4-7 and all 8 worlds (facts teacher + practice contexts + tail KL, 30 steps, lr 2e-4;
+`eval_lora_raw_best30tail`, `eval_lora_raw_best30tail_w4-7`):**
+
+| arm (held-out features, weights only unless noted) | achieved | return | chosen progress | decisions |
+|---|---:|---:|---:|---:|
+| frozen Ornith (3 seeds) | 51 / 96 | 0.237 | 0.206 | 17.0 |
+| **facts-consolidated LoRA, 8 worlds** | **23 / 32** | **0.402** | **0.281** | **14.5** |
+| facts-consolidated LoRA, worlds 4-7 only (replication) | 10 / 16 | 0.357 | 0.267 | 15.3 |
+| mechanism facts *in context* (not weights) | 29 / 32 | 0.410 | 0.320 | 13.8 |
+| raw-record LoRA (R2b) | 18 / 32 | 0.268 | 0.201 | 17.1 |
+| OEL-lesson LoRA (R2) | 10 / 32 | 0.194 | 0.169 | 17.9 |
+
+8 worlds: LoRA - frozen return **+0.166 [+0.080, +0.242] p 0.016**, chosen progress **+0.075 [+0.028, +0.123] p
+0.039**, achieved +0.188 [+0.021, +0.365] p 0.109; facts in context - LoRA: return +0.008 [-0.106, +0.120] (n.s.),
+achieved +0.188 (p 0.25); LoRA - OEL LoRA: achieved +0.406 p 0.039, return +0.208 p 0.008. Worlds 4-7 alone:
+return +0.120 [-0.008, +0.229], achieved +0.083 [-0.125, +0.292] (4 worlds; same direction, not significant on its
+own). Caveat: the 30-step dose was chosen after seeing worlds 0-3 (R2f), so worlds 4-7 are the clean replication;
+the 8-world statistic includes the selection worlds.
+
+**Reading: weights alone, with no experience in context, improve decisions on objectives the agent has never seen
+in that world — the consolidated knowledge reaches the in-context memory's return though not yet its achievement
+rate.** What made the difference relative to the failed routes: (1) the teacher context is grounded mechanism facts,
+not LLM lessons or one-step self-feedback; (2) self-posed practice contexts exercise those facts outside the visited
+states; (3) a proper (tail-bucket) KL. Not yet separated: the contribution of each of the three.
+
 **Consolidation scorecard (held-out features, weights only, vs frozen):** OEL lessons -0.22 (p 0.023), SDPO -0.25
 (p 0.031), raw records (OPCD-style) +0.03 (n.s.). The two objectives whose teachers carry *less grounded* signal
 (generic lessons; one-step self-feedback) damage the policy; distilling the grounded records is neutral.
