@@ -105,6 +105,10 @@ class AgentSettings:
                                              # of this objective with arguments, expectation and result, and the text
                                              # of what it wrote into its own records); 0 = no section
     proposer_history: int = 32               # executed actions of the objective that section lists at most
+    proposer_reasoning_carry_chars: int = 1500  # digest block ``previous_reasoning``: the end of the reasoning behind
+                                             # the previous executed decision (the sample that proposed it), so a
+                                             # decision continues from the last one's deliberation instead of
+                                             # rebuilding it within its own budget (live 2026-11-30); 0 = none
     proposer_carried_notes_chars: int = 4000  # digest block ``earlier_notes``: an index of the notes CAM wrote in
                                              # earlier runs of its lifetime (runtime.carried_notes); 0 = none
     proposer_past_objectives_chars: int = 0  # characters of the agent's own records of EARLIER objectives of this
@@ -889,7 +893,8 @@ class AgentProposer(BackboneProposer):
         #: each sample's vote (action id -> [first, later]): the first valid call of a sample is the action the backbone
         #: would take now (what the frozen backbone acting directly executes); its later calls are planned next steps
         self.last_votes: Dict[str, List[float]] = {}
-        for text in texts:
+        self.last_action_sample: Dict[str, int] = {}     # action id -> the first sample that proposed it
+        for s_idx, text in enumerate(texts):
             if native:                                   # BB: native tool calls -> CAM's action schema, one per line
                 from .native_format import native_calls
                 text = "\n".join(json.dumps(x) for x in native_calls(str(text)))
@@ -916,6 +921,7 @@ class AgentProposer(BackboneProposer):
             for j, a in enumerate(res.actions):
                 v = self.last_votes.setdefault(a.action_id, [0.0, 0.0])
                 v[0 if j == 0 else 1] += 1.0
+                self.last_action_sample.setdefault(a.action_id, s_idx)
             seen_ids = {a.action_id for a in actions}
             new = [a for a in res.actions if a.action_id not in seen_ids]     # the same action in two samples: once
             notes["duplicate_across_samples"] = notes.get("duplicate_across_samples", 0) + len(res.actions) - len(new)
@@ -2815,6 +2821,20 @@ class CamLiveAgent:
                     "thinking", "think_finished", "think_seconds", "think_tokens_budget", "prompt_think_sha256")})
             if ps.get("prompt_text"):                  # G3A-4: what proposal learning trains on (the real prompt)
                 decision.diagnostics["generation"]["prompt"] = ps["prompt_text"]
+        try:                                               # previous_reasoning: what the next decision continues from
+            budget_r = int(self.settings.proposer_reasoning_carry_chars)
+            th = ps.get("thinking") or []
+            if budget_r > 0 and th and decision.chosen is not None:
+                si = (getattr(self.proposer, "last_action_sample", None) or {}).get(decision.chosen.action_id, 0)
+                body = " ".join(str(th[si] if si < len(th) else th[0]).split())
+                if body:
+                    cut = body if len(body) <= budget_r else "... " + body[-budget_r:]
+                    self.set_digest_block("previous_reasoning", (
+                        f"the end of CAM's own reasoning before its previous action ({decision.chosen.operation}, "
+                        f"{time.strftime('%H:%M UTC', time.gmtime(float(self.clock.now())))}): {cut}"),
+                        max_chars=budget_r + 300)
+        except Exception:  # noqa: BLE001 - a carry problem never blocks a decision
+            self.counters["digest_block_errors"] += 1
         tm = getattr(self, "_timing", None) or {}
         if "t_select" in tm:
             tm["select_s"] = time.perf_counter() - tm.pop("t_select")
