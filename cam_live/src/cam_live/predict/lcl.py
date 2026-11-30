@@ -98,8 +98,8 @@ class LCLConfig:
     explore_verified: float = 1.0
     explore_mix: float = 0.5
     eps: float = 0.02
-    support_lo_nats: float = -12.0       # behaviour support: the backbone's raw prior log-score relative to its best
-    support_hi_nats: float = -6.0        # candidate; no learned advantage at or below lo, all of it at or above hi
+    support_lo_nats: float = -20.0       # behaviour support: the backbone's raw prior log-score relative to its best
+    support_hi_nats: float = -10.0       # candidate; no learned advantage at or below lo, all of it at or above hi
     bet_alpha: float = 0.05
     sigma0: float = 0.3
     # ---- intentions
