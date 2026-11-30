@@ -2197,7 +2197,10 @@ class CamLiveAgent:
             elif d.get("seen"):
                 ln += f" | {d['seen'][:80]}"
             lines.append(ln)
-        past.append({"objective": goal, "lines": lines})
+        lv = self.goal_level                              # the objective's highest independently verified level
+        result = ("no verified outcome" if lv is None else "achieved" if float(lv) >= 1.0 - 1e-9
+                  else f"not achieved (verified level {float(lv):.2f})")
+        past.append({"objective": goal, "lines": lines, "result": result})
         del past[:-32]
 
     def _past_objectives_text(self) -> str:
@@ -2208,7 +2211,7 @@ class CamLiveAgent:
         past = list(getattr(self, "past_objectives", None) or [])
         for i in range(len(past) - 1, -1, -1):
             p = past[i]
-            head = f"earlier objective {i + 1}: {p['objective']}"
+            head = f"earlier objective {i + 1}: {p['objective']} | verified result: {p.get('result', 'unknown')}"
             body = list(p["lines"])
             cost = len(head) + 20 + sum(len(x) + 20 for x in body)
             while body and used + cost > budget:          # the objective's oldest actions go first

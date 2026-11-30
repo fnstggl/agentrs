@@ -26,7 +26,7 @@ case "$MODE:$ARM" in
 esac
 # arms ending in H (AH, EH, FH): the same arm with the agent's own records of its EARLIER objectives in the prompt
 # (digest block past_objectives; the stronger in-context baseline reported by the CAM Reuse session, 2026-11-30)
-case "$ARM" in AH|EH|FH) EXTRA+=(--set 'agent.proposer_past_objectives_chars=2400') ;; esac
+case "$ARM" in AH|EH|FH) EXTRA+=(--set 'agent.proposer_past_objectives_chars=6000') ;; esac
 if [ "$MODE" = learn ]; then FEATS="user login,full-text search,file uploads,background jobs"; PASSES=2
 elif [ "$WORLD" = 0 ]; then FEATS="page caching,https access,public website,order history"; PASSES=${SL_PASSES:-2}
 else FEATS="user login,full-text search,file uploads,background jobs"; PASSES=${SL_PASSES:-1}; fi   # other mechanics
