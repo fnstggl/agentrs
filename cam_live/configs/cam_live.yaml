@@ -63,8 +63,9 @@ credit:
   learner:
     # live GPU memory (2026-11-30): the slow adapter step (4 records, the newest 8 context items of each with an
     # adapter graph through Ornith) ran out of memory beside the 9B backbone on a 24 GB GPU; its records are now
-    # encoded and differentiated two at a time and the gradients accumulated (the slow guard validates every step)
-    slow_micro_batch: 2
+    # encoded and differentiated one at a time and the gradients accumulated (the slow guard validates every step;
+    # two at a time still ran out of memory 4 times in discord-100-live-20261130T205713Z)
+    slow_micro_batch: 1
 
 # Disk space (cam_live.storage): below min_free_gb no checkpoint is written — the runtime pauses the run with a
 # resource obstacle and the learner's promotions are refused; below warn_free_gb a warning is logged.
