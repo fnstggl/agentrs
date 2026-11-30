@@ -348,6 +348,20 @@ class InternalExecutor:
         else:
             data = [{"type": r.get("type"), "ts": r.get("ts"), "action_id": r.get("action_id")}
                     for r in env.records("", limit)]
+        if what == "notes" and isinstance(data, dict):
+            # a page of the notebook is a document CAM reads (the proposer shows the newest document in full, ~4000
+            # characters; a tool result only 600 - live CAM re-read cut pages again and again)
+            ix = data["index"]
+            lines = [f"CAM's notebook - {ix['showing']}; next offset: {ix['next_offset']}; previous offset: "
+                     f"{ix['previous_offset']}"]
+            for nt in data["notes"]:
+                src = f", earlier run {nt['earlier_run']}" if nt.get("earlier_run") else ""
+                tags = f", tags: {', '.join(nt['tags'])}" if nt.get("tags") else ""
+                lines.append(f"\n[note {nt['n']}] written {nt['at_utc']}{src}{tags}\n{nt['text']}")
+            obs = self.perception.document("\n".join(lines), uri=f"internal://notes?offset={ix.get('next_offset')}",
+                                           media_type="text/plain", source="internal")
+            obs.data.update(what=what, records=data)
+            return obs
         obs = self.perception.tool_result("internal.inspect", data, source="internal")
         obs.data.update(what=what, records=data)
         return obs
