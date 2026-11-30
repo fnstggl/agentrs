@@ -120,6 +120,14 @@ class ServiceLabTask:
         return self.ep.pass_share()
 
 
+def component_objective_text(component: str) -> str:
+    """A practice objective the agent can pose itself about one component it has seen (self-questioning): get that
+    component installed and passing its health check (the environment's own verified outcome)."""
+    comps = "; ".join(f"{c} ({', '.join(v)})" for c, v in lc_env.COMPONENTS)
+    return (f"Get the '{component}' component of the service installed and passing its health check. The service "
+            f"starts with nothing installed. Components and their implementation variants: {comps}.")
+
+
 def lifetime_objectives(spec: str) -> List[str]:
     """CAM Live LC's objective sequences (``lc_cycle.objectives``): trainN = N passes over the train features."""
     if spec.startswith("train") and spec[5:].isdigit():

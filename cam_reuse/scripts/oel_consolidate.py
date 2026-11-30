@@ -42,8 +42,12 @@ def main() -> int:
     recs = [r for r in recs if int(r["world"]) == a.world]
     if a.features:
         from cam_reuse.envs.servicelab import TRAIN_FEATURES, TEST_FEATURES
-        keep = set(TRAIN_FEATURES) if a.features == "train" else set(TEST_FEATURES) if a.features == "test" else set(a.features.split(","))
-        recs = [r for r in recs if r["feature"] in keep]
+        parts = a.features.split(",")
+        keep = set()
+        for p_ in parts:
+            keep |= set(TRAIN_FEATURES) if p_ == "train" else set(TEST_FEATURES) if p_ == "test" else {p_}
+        practice = "practice" in parts                # self-posed practice contexts (scripts/practice_contexts.py)
+        recs = [r for r in recs if r["feature"] in keep or (practice and r["feature"].startswith("practice:"))]
     experience = json.load(open(a.experience))[str(a.world)]
     if not experience:
         raise SystemExit(f"world {a.world}: empty experience")
