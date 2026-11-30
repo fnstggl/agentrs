@@ -78,7 +78,7 @@ REJECTED_KEYS = tuple(TaskSpec.FORBIDDEN_KEYS) + (
     "todo", "todos", "outline", "cadence", "growth", "growthplan", "audience", "focus", "niches", "moves", "tasks",
     "checklist", "agenda", "itinerary", "goals", "objectives", "estrategia", "plan_de")
 #: schema keys that contain a rejected token but are part of the contract itself
-_SCHEMA_SAFE_KEYS = ("max_external_actions", "external_actions_per_hour")
+_SCHEMA_SAFE_KEYS = ("max_external_actions", "external_actions_per_hour", "read_actions_per_hour")
 #: text patterns that read as a way of achieving the objective (label -> regex)
 REJECTED_TEXT: Dict[str, str] = {
     "enumerated procedure": r"(?im)^\s*\d+[.)]\s+\S|\bstep\s*\d+\b|\b(?:first|second|third)(?:ly)?,"

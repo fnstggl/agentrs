@@ -1,0 +1,45 @@
+#!/bin/bash
+# Periodic off-box backup of a live run's learning state as GitHub Release assets (tools/release_backup.py):
+# the newest learner checkpoint (weights, optimizer states, aux / calibration state), the learner stores (experience
+# store, registries, ledger) and the run's records. Vaults, keys, verifier secrets and browser profiles are excluded;
+# every file is scanned for the run's credentials before anything is uploaded; each backup is downloaded again and
+# its sha256 checked. Keeps the newest KEEP periodic backups of the run (milestone tags are never deleted).
+#
+#   backup_loop.sh RUN_DIR [INTERVAL_S=7200] [KEEP=3]        (run it under supervisor or nohup)
+set -u
+RUN=$(readlink -f "$1"); INTERVAL=${2:-7200}; KEEP=${3:-3}
+REPO=$(cd "$(dirname "$0")/../.." && pwd)
+NAME=$(basename "$RUN")
+WORK=/workspace/agentrs-cache/backup_work; mkdir -p "$WORK"
+while true; do
+  CK=$(readlink -f "$RUN/checkpoints/LATEST" 2>/dev/null || true)
+  [ -n "$CK" ] && [ -d "$CK" ] || CK=$(ls -d "$RUN"/checkpoints/ckpt_* 2>/dev/null | tail -1)
+  if [ -n "$CK" ] && [ -d "$CK" ]; then
+    STAGE=$(mktemp -d -p "$WORK" stage-XXXX); D="$STAGE/$NAME"; mkdir -p "$D/checkpoints"
+    cp -a "$CK" "$D/checkpoints/" && cp -a "$RUN/learner" "$D/" 2>/dev/null
+    for f in "$RUN"/*.jsonl "$RUN"/*.json "$RUN"/journal.md "$RUN"/task.yaml; do [ -f "$f" ] && cp -a "$f" "$D/"; done
+    [ -d "$RUN/init" ] && cp -a "$RUN/init/source.json" "$D/" 2>/dev/null
+    LABEL="live-$NAME-$(date -u +%Y%m%dT%H%M%SZ)"
+    python3 "$REPO/cam_live/tools/release_backup.py" --label "$LABEL" --verify --work "$WORK" \
+        --note "CAM Live periodic backup of $NAME ($(basename "$CK")): learner checkpoint, learner stores, run records" \
+        "$D" && echo "$(date -u +%FT%TZ) backed up $LABEL" || echo "$(date -u +%FT%TZ) backup FAILED for $NAME"
+    rm -rf "$STAGE"
+    # rotate: keep the newest KEEP periodic backups of this run
+    python3 - "$NAME" "$KEEP" <<'EOF'
+import json, sys, urllib.request
+name, keep = sys.argv[1], int(sys.argv[2])
+tok = open("/root/.secrets/github_token").read().strip()
+H = {"Authorization": f"Bearer {tok}", "User-Agent": "camlive-backup", "Accept": "application/vnd.github+json"}
+api = "https://api.github.com/repos/fnstggl/agentrs"
+rels = json.load(urllib.request.urlopen(urllib.request.Request(f"{api}/releases?per_page=100", headers=H)))
+mine = sorted([r for r in rels if r["tag_name"].startswith(f"ckpt-camlive-live-{name}-")], key=lambda r: r["tag_name"])
+for r in mine[:-keep]:
+    urllib.request.urlopen(urllib.request.Request(f"{api}/releases/{r['id']}", method="DELETE", headers=H))
+    urllib.request.urlopen(urllib.request.Request(f"{api}/git/refs/tags/{r['tag_name']}", method="DELETE", headers=H))
+    print("rotated out", r["tag_name"])
+EOF
+  fi
+  [ -f "$RUN/state.json" ] && grep -q '"status": *"\(stopped\|finished\|exhausted\)"' "$RUN/state.json" && \
+      { echo "run ended; final backup done"; exit 0; }
+  sleep "$INTERVAL"
+done

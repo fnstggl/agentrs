@@ -1,0 +1,8 @@
+# CAM Live default (configs/cam_live.yaml) with LCL enabled (docs/LCL.md): the shared learned consequence / goal values
+# trained by the continual learner and acting through rule lcl with policy-specific authority and learned intentions.
+extends: cam_live.yaml
+agent:
+  selection_rule: lcl
+lcl:
+  enabled: true
+  steps_per_decision: 3

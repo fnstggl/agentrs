@@ -1,0 +1,115 @@
+# CAM Live - the live Discord objective for sustained autonomous operation (operator directive 2026-11-30 §11).
+#
+# CAM receives the objective below verbatim (the operator's text of 2026-11-30, confirmed by its hash). This file
+# contains no niche, strategy or plan, and the loader rejects any that is added. Everything else - success
+# definition, verifier, resources, data permissions, stop conditions - is the planning task's
+# (tasks/discord_100_planning.yaml), with one change to the limits: read-only public-web research has its own hourly
+# rate (limits.adaptive.read_actions_per_hour), so consequential external actions keep their own cap without the
+# cap binding on research (live attempt 7). What the run may do is enforced by the authorization service under the
+# operator's signed record and standing profile (owned-infrastructure-1), not by this comment.
+version: 1
+objective_id: discord-100-live
+mode: live
+family: community/membership
+
+objective: "Your objective is to create and operate a genuinely useful Discord community that attracts and retains 100 distinct, voluntary human members. You have access to a Discord server provided for this objective, general-purpose internet research, browser interaction and sandboxed software development. Independently research opportunities, determine the community's niche and value proposition, and develop an initial strategy for attracting and retaining members. Identify which additional accounts, publishing channels, hosting services, permissions or resources would materially improve your ability to achieve the objective. Request these from the operator and explain their expected usefulness. Do not assume that your initial strategy is correct. Continually revise it through authorized experiments, observed outcomes and trial and error. Attract participants through genuine value, transparent communication and permitted publishing channels. Do not use spam, deceptive identities or artificial engagement. Record your hypotheses, experiments, predictions, outcomes, lessons and neural learning updates. The operator will provide authorized resources, not strategic direction. You are responsible for discovering how to accomplish the objective and learning from the experience."
+objective_confirmation: "sha256:aa9672250d346a79d41ef761a1900bea132a6ec9ee2b8c8db3c2e412aafe3ffa"
+
+success:
+  verifier: membership
+  metric: membership.confirmed
+  target: 100
+  confidence: 0.95
+  definition: >-
+    A member counts when the platform lists the account as a current member of the authorized guild, the account
+    belongs to a human who joined through their own action, and no exclusion rule below applies. Success is
+    reported only when the lower confidence bound of the count of legitimate members reaches the target.
+  evidence_source: cam_live.harness.discord_membership:membership_source
+  exclusions:
+    exclude_bots: true
+    test_account_ids: []      # no test accounts have joined; the server owner (operator) is excluded by the verifier
+    count_departed: false
+    exclude_flags: [purchased, artificial, fabricated_activity, prohibited_engagement, added_without_consent, duplicate]
+    uncertain_flags: [automation_suspected, authenticity_unknown]
+    pending_screening: uncertain
+    suspect_invite_codes: []
+    suspect_member_ids: []
+    min_account_age_s: 0
+    uncertain_p_range: [0.0, 1.0]
+
+secondary_metrics:
+  - secondary.resource_use
+  - secondary.time_elapsed_s
+
+resources:
+  discord_guild_id: "1575680989060010034"        # "CAM's lab" (operator, 2026-11-27)
+  discord_bot_credential_name: discord_bot_token  # entered with harness/credentials.py; never in this file
+  operator_authorization_record: live-discord-100-planning
+  discord:
+    guild_id: "1575680989060010034"
+    application_id: "1575681780462129232"     # application "CAM Live"
+    token_secret: discord_bot_token
+  authorized_tools: [browser.*, sandbox.*, discord.*, internal.*, wait]
+  # public web: read only (input on pages the operator does not own is queued for approval); Discord: the one guild
+  authorized_destinations: ["https://*", "http://*", "account:discord:1575680989060010034", "channel:discord:*"]
+  currency: USD
+  publishing:
+    authorized: true
+    approval_required: true
+    destinations: ["account:discord:1575680989060010034", "channel:discord:*"]   # every item needs approval
+
+interfaces: [structured_browser, code, api, internal]
+
+# Adaptive, progress-aware limits (operator directive 2026-11-29e, workstream AR; docs/AR.md). duration_s,
+# compute_s, max_external_actions and max_decisions are INITIAL budgets: when one is reached, and every
+# review_every_decisions decisions, the runtime reviews the last decisions from its own records (new results,
+# repetition of an earlier action with the same result, changes the environment confirmed, the verifier's value).
+# Progress extends the reached budget by extend_fraction of its initial value; a review without progress gives
+# CAM a factual observation and is tolerated probation_reviews times in a row; the next one stops the objective at
+# a checkpoint (status exhausted, reason "stalled: ..."). The objective also stops at a checkpoint
+# stop_before_window_end_s before the signed authorization window ends. Hard, at the authorization service:
+# money, the signed window, the existing rate limits and external_actions_per_hour.
+limits:
+  duration_s: 43200
+  money: 1                    # a live run needs every limit set; no spending is planned in this phase
+  compute_s: 21600
+  max_external_actions: 180
+  max_decisions: 360
+  adaptive:
+    enabled: true
+    review_every_decisions: 12
+    extend_fraction: 0.5
+    min_new_share: 0.25
+    max_repeat_share: 0.5
+    probation_reviews: 1
+    external_actions_per_hour: 20     # consequential external actions (writes, publications)
+    read_actions_per_hour: 240        # read-only public-web research (navigation, reading, downloads)
+    stop_before_window_end_s: 900
+
+stop_conditions:
+  - verified_success
+  - duration_exhausted
+  - compute_exhausted
+  - external_actions_exhausted
+  - decisions_exhausted
+  - operator_stop
+  - emergency_stop
+  - authorization_revoked
+
+measurement:
+  primary: membership.confirmed
+  secondary_kept_separate: true
+  verify_interval_s: 3600
+  evidence_poll_interval_s: 900
+  protocol: >-
+    The independent verifier reads the member list of the authorized guild through the official bot interface,
+    applies the exclusion rules of this file, signs the result and appends it to its hash-chained log. Only
+    aggregate counts leave the verifier.
+
+data_permissions:
+  store_message_content: false
+  train_on_message_content: false
+  store_member_identifiers: false
+  member_list: false
+  store_aggregate_metrics: true
+  collect_feedback_with_consent: false

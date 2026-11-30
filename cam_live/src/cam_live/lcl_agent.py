@@ -36,22 +36,30 @@ class LCLController:
         self.updates = 0
 
     # ------------------------------------------------------------------------------------------------ data
+    #: newest records of one objective that LCL reads (a long live objective is not re-read in full every step)
+    MAX_RECORDS = 600
+
     def _trajectories(self) -> List[Tuple[str, List[Any]]]:
+        key = (self.a.n_decisions, len(self.objectives))
+        if getattr(self, "_traj_cache", (None, None))[0] == key:
+            return self._traj_cache[1]
         out = []
         for oid in self.objectives[-self.c.max_objectives:]:
             try:
-                recs = [r for r in self.a.store.trajectory(oid) if r.decision is not None]
+                recs = [r for r in self.a.store.trajectory(oid) if r.decision is not None][-self.MAX_RECORDS:]
             except Exception:  # noqa: BLE001
                 recs = []
             if recs:
                 out.append((oid, recs))
+        self._traj_cache = (key, out)
         return out
 
     def _current_steps(self) -> List[Any]:
         t = self.a.task
         if t is None:
             return []
-        recs = [r for r in self.a.store.trajectory(t.objective_id) if r.decision is not None and r.result is not None]
+        recs = [r for r in self.a.store.trajectory(t.objective_id)
+                if r.decision is not None and r.result is not None][-self.MAX_RECORDS:]
         return list(zip(recs, read_trajectory(recs)))
 
     def begin_objective(self, task: Any) -> None:
@@ -68,7 +76,9 @@ class LCLController:
         c, st = self.c, self.state
         steps = self._current_steps()
         achieved = {u for _, s in steps for u in s.achieved}
-        st.add_outcomes([u for _, s in steps for u in s.achieved])
+        # the repertoire: verifiable outcomes CAM achieved or attempted (an attempted one is a possible intention;
+        # its usefulness and how to achieve it are learned only from verified answers)
+        st.add_outcomes([u for _, s in steps for u in list(s.achieved) + list(s.asked)])
         self.open_now = [u for u in st.repertoire if u not in achieved]
         it = st.intention
         n = len(steps)
@@ -210,7 +220,8 @@ class LCLController:
         st = self.state
         if st.pending:
             for oid in list(dict.fromkeys(self.objectives[-3:])):
-                recs = [r for r in self.a.store.trajectory(oid) if r.decision is not None and r.result is not None]
+                recs = [r for r in self.a.store.trajectory(oid)
+                        if r.decision is not None and r.result is not None][-self.MAX_RECORDS:]
                 steps = read_trajectory(recs)
                 for r, s in zip(recs, steps):
                     if r.decision.decision_id in st.pending:

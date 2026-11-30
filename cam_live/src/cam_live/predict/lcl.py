@@ -143,8 +143,9 @@ class Step:
     exp_id: str
     r_obj: float                     # the decision's verified objective reward (0 when it has none)
     achieved: List[str]              # verified positive intermediate outcomes produced by its action
-    new: Optional[bool]              # it produced an outcome not verified earlier in the objective; None = pending
+    new: Optional[bool]              # it produced a verified positive change; None = a verification is pending
     has_verifiable: bool
+    asked: List[str] = field(default_factory=list)    # descriptions of the verifiable outcomes the action attempted
 
 
 def _verifiable_queries(rec: Any) -> Dict[str, Any]:
@@ -183,7 +184,8 @@ def read_trajectory(records: Sequence[Any]) -> List[Step]:
         rs = (rec.decision.diagnostics or {}).get("reward_signals") if isinstance(rec.decision.diagnostics,
                                                                                     dict) else None
         r = float(rs.get("verified_progress_delta", 0.0)) if isinstance(rs, dict) else 0.0
-        out.append(Step(rec.exp_id, max(0.0, min(1.0, r)) if math.isfinite(r) else 0.0, ach, new, bool(qs)))
+        out.append(Step(rec.exp_id, max(0.0, min(1.0, r)) if math.isfinite(r) else 0.0, ach, new, bool(qs),
+                        sorted({outcome_text(q) for q in qs.values()})))
     return out
 
 

@@ -842,7 +842,9 @@ _TARGET = {"ref": {"type": "string", "description": "element ref from an observa
            "nth": {"type": "integer", "minimum": 0, "description": "index among several matches"}}
 
 TOOLS: List[ToolDescriptor] = [
-    _tool("browser.navigate", "Load a URL in a tab and return the resulting page observation.",
+    _tool("browser.navigate", "Load a URL in a tab and return the resulting page observation. Web search needs no "
+          "clicking: load a results page directly, e.g. https://html.duckduckgo.com/html/?q=WORDS or "
+          "https://www.bing.com/search?q=WORDS (words joined by +).",
           {"url": {"type": "string"}, "wait_until": {"type": "string", "enum": ["domcontentloaded", "load", "networkidle"]}},
           ("url",), "external_read", seconds=2.0),
     _tool("browser.open_tab", "Open a new tab, optionally loading a URL in it.", {"url": {"type": "string"}},
