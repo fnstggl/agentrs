@@ -1,0 +1,25 @@
+{
+ "tag": "ckpt-camreuse-pathB-arrow-twohot-200k-20261130-102918",
+ "commit": "c6e288ea521d36f9dd81fd2759d91adb63fbb6b5",
+ "branch": "feat/cam-reuse",
+ "paths": [
+  "/workspace/cam-reuse/experiments/pathB/mw_arrow_th/checkpoints/ckpt_000005_31de67b6",
+  "/workspace/cam-reuse/experiments/pathB/mw_arrow_th/run.json",
+  "/workspace/cam-reuse/experiments/pathB/mw_arrow_th/train_log.jsonl",
+  "/workspace/cam-reuse/experiments/pathB/mw_arrow_th/episodes.json"
+ ],
+ "note": "Path B: ARROW + twohot reward head, 200k env steps on ServiceLab worlds 100-355 (train features); final lifetime state (weights, optimisers, FIFO + LTDM replay). Unseen worlds 0-7: not above random (RESULTS R3).",
+ "created_utc": "20261130-102918",
+ "archive_sha256": "e4fb1fd1b2d47334bd3629ead7741b77715661f1948fa78bea53bd553832ab59",
+ "archive_bytes": 48423684,
+ "parts": [
+  {
+   "name": "pathB-arrow-twohot-200k.tar.gz.part00",
+   "sha256": "e4fb1fd1b2d47334bd3629ead7741b77715661f1948fa78bea53bd553832ab59",
+   "bytes": 48423684
+  }
+ ],
+ "restore": "cat <name>.tar.gz.part* > <name>.tar.gz && sha256sum <name>.tar.gz (= archive_sha256) && tar xzf <name>.tar.gz",
+ "n_files": 13,
+ "url": "https://github.com/fnstggl/agentrs/releases/tag/ckpt-camreuse-pathB-arrow-twohot-200k-20261130-102918"
+}
