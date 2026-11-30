@@ -284,6 +284,9 @@ Development findings so far:
   feature -> component association in familiar worlds, not a transferable way to discover a new world's mechanics
   within an episode. Its imagined lambda-return (2.1) again exceeded the achievable maximum (1.0): value estimates
   remain untrustworthy.
+* For scale, frozen Ornith-in-context on the same unseen worlds 8-15 (all 8 features, `baselines/frozen_w8-15`):
+  30 / 64 achieved, return 0.187 — vs the observational ARROW core 1 / 64, 0.086 (achieved +0.48 [+0.38, +0.60],
+  p 0.008).
 * Bug found and fixed in the first observational run: own experience was also written into the observational
   buffer (`FieldMulti.add`), so after ~60 chunks Ornith's episodes were overwritten and the BC term became empty
   (NaN); that run is kept as `mw_arrow_obs_th_BUG_overwritten` and rerun.
