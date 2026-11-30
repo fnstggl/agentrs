@@ -4,6 +4,7 @@
 # usage: CKPT=... OUT=... WORLDS="0 1 2 3 4 5 6 7" OBJ=all1 bash eval_pathB.sh
 export CAM_LIVE_HOME=/workspace/cam-reuse/cam_live_home OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 PYTHONUNBUFFERED=1
 PY=/workspace/cam-reuse/venvs/cam-reuse/bin/python
+mkdir -p $OUT
 OBJ=${OBJ:-all1}; WORLDS=${WORLDS:-"0 1 2 3 4 5 6 7"}
 for arm in ${ARMS:-arrow arrow_nl}; do
   for w in $WORLDS; do

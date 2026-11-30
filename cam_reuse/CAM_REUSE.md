@@ -109,7 +109,18 @@ CAM-original research code (not upstream, marked as such in the files):
 * **Raw-trajectory arms** (`scripts/build_raw_experience.py`): the same consolidation with the verbatim records as
   the teacher context, the comparison the spec asks for (extracted knowledge vs raw trajectories).
 
-## 7. Running
+## 7. Investigated and not adopted (yet), with the reason
+
+| component | finding | decision |
+|---|---|---|
+| Agent Lightning (v1.0 server / v0.x LightningStore) | its training path is verl + vLLM; the gateway records `prompt_token_ids`, `response_token_ids`, `response_log_probs` through vLLM extensions. On this host PyPI torch 2.11 / vLLM wheels are CUDA 13 builds (driver: CUDA 12.8); vLLM 0.24.0+cu129 might run by minor-version compatibility (untested). | Not needed for correctness: CAM Reuse already records Ornith's exact generated text, per-token log-probabilities under the sampling distribution, prompt hash and temperature in every `Step`, and consolidation trains the same model on its own samples. Adopt the gateway when Ornith is served by vLLM for throughput. |
+| SDPO `compute_self_distillation_loss` | pure torch, vendorable; single-turn, on-policy, teacher = model conditioned on a successful sibling or textual feedback | Next objective to compare on the same trainer (`consolidate.py`) once OEL's effect is measured; ServiceLab is resettable, so on-policy environment feedback for the student's own sampled action is available. |
+| Director (manager/worker, goal VAE) | TF2 2022 stack, no LICENSE; portable onto ARROW's latent (~300-400 lines) | Deferred until the numerical core beats random on unseen worlds; no point adding hierarchy to a core that has not learned. |
+| AMAGO / TD-MPC2 | AMAGO: fixed discrete heads (p >= 1e-3 clip breaks masking), model-free; TD-MPC2: world model / Q(z, e_k) importable, MPPI assumes continuous actions | Fallback cores if ARROW keeps failing; TD-MPC2's `WorldModel` was driven with candidate embeddings in a probe. |
+| AgentEvolver / ACuRL / SkillRL | curriculum / attribution / skill prompts; verl stacks with transformers < 5.2 | Later: curriculum is not the bottleneck yet. |
+| continual-dreamer | no LICENSE; its reservoir + recency replay is what ARROW implements | Not used. |
+
+## 8. Running
 
 ```bash
 export CAM_REUSE_HOME=/workspace/cam-reuse HF_HOME=$CAM_REUSE_HOME/hf_home HF_HUB_OFFLINE=1
