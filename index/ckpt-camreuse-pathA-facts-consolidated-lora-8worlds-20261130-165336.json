@@ -1,0 +1,26 @@
+{
+ "tag": "ckpt-camreuse-pathA-facts-consolidated-lora-8worlds-20261130-165336",
+ "commit": "08939526e7d39af1aadb539d82673ef9a7452275",
+ "branch": "feat/cam-reuse",
+ "paths": [
+  "/workspace/cam-reuse/experiments/pathA/cycle1/adapters_raw_best30tail",
+  "/workspace/cam-reuse/experiments/pathA/cycle1/adapters_raw_best30tail_w4-7",
+  "/workspace/cam-reuse/experiments/pathA/cycle1/experience_facts.json",
+  "/workspace/cam-reuse/experiments/pathA/cycle1/experience_facts.log.jsonl",
+  "/workspace/cam-reuse/experiments/pathA/cycle1/practice_deploy.jsonl"
+ ],
+ "note": "Path A: per-world LoRA adapters consolidated from grounded mechanism facts (teacher context) on train-feature + self-posed practice contexts, 30 steps, lr 2e-4, tail-bucket reverse KL; Ornith-1.5-9B @489cb97. Weights only on held-out objectives: 23/32 vs frozen 51/96, return +0.166 p 0.016 (RESULTS R2g).",
+ "created_utc": "20261130-165336",
+ "archive_sha256": "fb121f152567773ef53a608c3b00caf175b608e437521c7311a70e93fae470f8",
+ "archive_bytes": 442930383,
+ "parts": [
+  {
+   "name": "pathA-facts-consolidated-lora-8worlds.tar.gz.part00",
+   "sha256": "fb121f152567773ef53a608c3b00caf175b608e437521c7311a70e93fae470f8",
+   "bytes": 442930383
+  }
+ ],
+ "restore": "cat <name>.tar.gz.part* > <name>.tar.gz && sha256sum <name>.tar.gz (= archive_sha256) && tar xzf <name>.tar.gz",
+ "n_files": 43,
+ "url": "https://github.com/fnstggl/agentrs/releases/tag/ckpt-camreuse-pathA-facts-consolidated-lora-8worlds-20261130-165336"
+}
