@@ -117,7 +117,9 @@ added when it ends). Its records, learner stores, `init/source.json` and `init/s
 | `emb/emb_cache.pt`, `emb2/emb_cache.pt`, `emb*/prior.json` | Ornith-1.5-9B embeddings of every ServiceLab text and Ornith's prior over each objective's action set (the one GPU job, `scripts/lc_embed.py`); with the code they reproduce every LC run | 0.03 GB |
 | everything else under `lc/` | every arm's and world's `decisions.jsonl`, `summary.json`, `run.log`, the job lists, batch / chain logs, reports and probes (`cmp/` holds relative links to the compared runs) | (git) |
 
-The selection is LC's own keep-list, in its priority order. `experiments/cam_live/xa/`: XA's datasets and records (`data`,
+The selection is LC's own keep-list, in its priority order (`lc/KEEP.txt`). Records refreshed at 00:45 UTC
+(LC final as of 00:42, its commit 0f6cb56f): `v2`-`v6`, `v2long` (16 objectives per lifetime) and the first records of
+`v2xl`; the optional v6 weights file (`v6/p1/L/w0`) is not included (budget: the relaunched live run first). `experiments/cam_live/xa/`: XA's datasets and records (`data`,
 `ds`, `ws_ornith/XAo_s0` records and `XAo_s0.json`, logs). Its checkpoints are not included (`UNBACKED.md`); its findings are
 in `docs/XA.md` and `docs/evidence` on `feat/cam-live`. `experiments/scratchpad/lc/`: LC's scratch records (smoke and
 pre-flight runs) without their weights. Load an LC weights file with LC's harness (`scripts/lc_cycle.py`, `docs/LC.md`

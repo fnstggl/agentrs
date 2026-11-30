@@ -1,0 +1,14 @@
+# LC backup keep-list (weights; ~0.22 GB each), priority order. Everything else under runs/cam_live/lc that is not
+# a .pt is a record (decisions.jsonl, summary.json, run.log, reports, job lists, driver logs) and goes up regardless.
+# Weights not listed here are reproducible from the code commit in each run's summary.json ("code") + emb2/.
+1 v2/p1/L/w0/weights_final.pt        # v2 lifetime (headline cycle arm), transfer source of v2/p3/*/w0 and v2/p4/Ex/w8
+2 main_gpu/p1/L/w0/weights_final.pt  # v1 lifetime: value ranking 0.72, transfer source of main_gpu/p3/*/w0
+3 v2/p1/L/w1/weights_final.pt        # v2 lifetime, world 1
+4 v2/p3/E/w0/weights_final.pt        # v2 after weights-only transfer + in-run learning on unfamiliar objectives
+5 main_gpu/p1/L/w1/weights_final.pt  # v1 lifetime, world 1
+6 v2/p1/L/w2/weights_final.pt        # v2 lifetime, world 2
+# Essential small non-weight inputs (records, please keep): emb2/emb_cache.pt (18 MB: Ornith-1.5-9B embeddings of
+# every ServiceLab text, the only GPU-made input), emb2/prior.json (Ornith's prior per objective), code_*/ (frozen
+# git archives of the LC commits the runs used).
+23:37 weights_final.pt of reproducible arms deleted for disk space (live run needs >= 20 GB free): main_gpu/p3, v2/p2, v2/p3 (except E/w0), v2/p4, v3/p1, v4/p1. Records kept; weights reproducible from summary.json's code + emb2 + seeds.
+v6/p1/L/w0/weights_final.pt  # v6 (optional, the one v6 file; reproducible)
