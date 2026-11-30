@@ -128,8 +128,9 @@ def test_restart_betting_is_valid_under_the_null_and_recovers_after_improvement(
 
 
 def test_support_weights_keep_learned_advantage_inside_the_prior_support():
-    s = L.support_weights([0.5, 0.25, 0.004, 1e-7], 1e-4, 1e-2)
-    assert float(s[0]) == 1.0 and float(s[1]) == 1.0 and float(s[3]) == 0.0 and 0.0 < float(s[2]) < 1.0
+    s = L.support_weights([-1.0, -4.0, -10.0, -20.0, None], -12.0, -6.0, [False, True, False, False, False])
+    assert float(s[0]) == 1.0 and float(s[1]) == 0.0 and 0.0 < float(s[2]) < 1.0 and float(s[3]) == 0.0
+    assert float(s[4]) == 1.0                    # no prior score: kept
     pb = torch.tensor([0.5, 0.3, 0.2], dtype=torch.float64)
     feas = torch.ones(3, dtype=torch.bool)
     U = torch.tensor([0.0, 0.0, 3.0], dtype=torch.float64)

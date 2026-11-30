@@ -23,6 +23,11 @@ from .predict.lcl import (LCLConfig, LCLLoss, LCLState, attach_lcl_heads, experi
 RULE_LCL = "lcl"
 
 
+def action_key(a: Any) -> str:
+    import json
+    return f"{a.operation}:{json.dumps(a.arguments or {}, sort_keys=True, default=str)}"
+
+
 class LCLController:
     def __init__(self, agent: Any, cfg: Any):
         self.a = agent
@@ -78,6 +83,8 @@ class LCLController:
         c, st = self.c, self.state
         steps = self._current_steps()
         achieved = {u for _, s in steps for u in s.achieved}
+        # exact actions whose verified change already happened in this objective (evidence for the support weights)
+        self.done_keys = {action_key(r.decision.chosen) for r, s in steps if s.new}
         # the repertoire: verifiable outcomes CAM achieved or attempted (an attempted one is a possible intention;
         # its usefulness and how to achieve it are learned only from verified answers)
         st.add_outcomes([u for _, s in steps for u in list(s.achieved) + list(s.asked)])
@@ -177,8 +184,10 @@ class LCLController:
         else:
             U = cur["U"].double()
             sig = st.sigma()
-            la0 = ((sc.get("selection") or {}).get("la") or {}).get("pi0")
-            sup = support_weights(la0, c.support_lo, c.support_hi) if la0 and len(la0) == len(evals) else None
+            raw = [(e.extras or {}).get("prior_raw") for e in evals]
+            done = getattr(self, "done_keys", set())
+            sup = support_weights(raw, c.support_lo_nats, c.support_hi_nats,
+                                  [action_key(e.action) in done for e in evals])
             pi_o = tilt(p_base, U, st.alpha(), sig, feas, sup)
             pi_l = tilt(p_base, U, c.alpha_max if c.alpha_fixed < 0 else c.alpha_fixed, sig, feas, sup)
             pi_x = experiment_dist(p_base, cur["U_sample"].double(), cur["ver"].double(), cur["info"].double(), c,

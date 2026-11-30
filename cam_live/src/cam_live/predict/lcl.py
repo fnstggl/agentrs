@@ -98,8 +98,8 @@ class LCLConfig:
     explore_verified: float = 1.0
     explore_mix: float = 0.5
     eps: float = 0.02
-    support_lo: float = 1.0e-4           # behaviour support (Ornith's prior relative to its top candidate): below this
-    support_hi: float = 1.0e-2           # the learned advantage is not applied, above it in full (log-linear between)
+    support_lo_nats: float = -12.0       # behaviour support: the backbone's raw prior log-score relative to its best
+    support_hi_nats: float = -6.0        # candidate; no learned advantage at or below lo, all of it at or above hi
     bet_alpha: float = 0.05
     sigma0: float = 0.3
     # ---- intentions
@@ -429,18 +429,28 @@ class RestartBetting:
 
 
 # ================================================================================================ selection maths
-def support_weights(pi0: Sequence[float], lo: float, hi: float) -> Tensor:
-    """s(a) in [0, 1]: the share of the learned advantage applied to candidate a, from its support under the
-    backbone's prior pi0 relative to the prior's top candidate (behaviour-constrained policy improvement, BCQ-style):
-    1 at ratio >= hi, 0 at ratio <= lo, log-linear between. The learner's evidence comes from executed actions, and
-    actions the prior all but excludes are almost never executed: their learned values are extrapolations
-    (ServiceLab held-out, full authority: 13 of 13 repeated no-op installs had ratio <= 1e-4.7 under Ornith's prior)."""
-    p = torch.tensor([max(float(x), 0.0) for x in pi0], dtype=torch.float64)
-    m = float(p.max()) if p.numel() else 0.0
-    if m <= 0:
-        return torch.ones_like(p)
-    r = (p / m).clamp_min(1e-300).log10()
-    return ((r - math.log10(lo)) / (math.log10(hi) - math.log10(lo))).clamp(0.0, 1.0)
+def support_weights(raw_logp: Sequence[Optional[float]], lo_nats: float, hi_nats: float,
+                    contradicted: Optional[Sequence[bool]] = None) -> Tensor:
+    """s(a) in [0, 1]: the share of the learned advantage applied to candidate a (behaviour-constrained policy
+    improvement, BCQ-style). Support: the backbone's raw prior log-score relative to its best candidate, 0 at or below
+    ``lo_nats``, 1 at or above ``hi_nats``, linear between; a candidate without a prior score keeps 1. Evidence:
+    ``contradicted[a]`` - the agent's own verified record already shows the change this exact action makes (the
+    identical action produced its verified outcome earlier in the objective), so a *new* verified change, which the
+    learned values predict, is contradicted: 0. Learned values come from executed actions; actions the backbone all but
+    excludes are rarely executed, so their values are extrapolations (ServiceLab held-out at full authority: 13 of 13
+    repeated no-op installs; verified head 0.90 on them)."""
+    known = [float(x) for x in raw_logp if x is not None and math.isfinite(float(x))]
+    m = max(known) if known else 0.0
+    out = []
+    for i, x in enumerate(raw_logp):
+        if x is None or not math.isfinite(float(x)):
+            s = 1.0
+        else:
+            s = min(1.0, max(0.0, (float(x) - m - lo_nats) / (hi_nats - lo_nats)))
+        if contradicted is not None and i < len(contradicted) and contradicted[i]:
+            s = 0.0
+        out.append(s)
+    return torch.tensor(out, dtype=torch.float64)
 
 
 def tilt(p_base: Tensor, U: Tensor, alpha: float, sigma: float, feas: Tensor,
