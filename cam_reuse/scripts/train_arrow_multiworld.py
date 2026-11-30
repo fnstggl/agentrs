@@ -59,13 +59,15 @@ def main() -> int:
     ap.add_argument("--ckpt-every", type=int, default=50000)
     ap.add_argument("--store-every", type=int, default=10, help="record every k-th episode in the store")
     ap.add_argument("--init", default="")
+    ap.add_argument("--threads", type=int, default=4)
     a = ap.parse_args()
-    torch.set_num_threads(4)
+    torch.set_num_threads(a.threads)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     commit = subprocess.run(["git", "-C", str(HERE), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
     over = json.loads(a.cfg) if a.cfg else {}
-    cfg = ArrowConfig(device="cuda", seed=a.seed, **over)
+    over.setdefault("device", "cuda")
+    cfg = ArrowConfig(seed=a.seed, **over)
     emb = EmbeddingCache(a.emb)
     L = ArrowLearner(cfg, emb, build_projection(emb, cfg, a.emb), learn=True)
     if a.init:

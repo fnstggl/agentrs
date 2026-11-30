@@ -31,12 +31,18 @@ def main() -> int:
     ap.add_argument("--thinking", action="store_true")
     ap.add_argument("--temperature", type=float, default=0.7)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--features", default="", help="only episodes of these features (train | comma list)")
     a = ap.parse_args()
+    keep = None
+    if a.features:
+        from cam_reuse.envs.servicelab import TRAIN_FEATURES, TEST_FEATURES
+        keep = set(TRAIN_FEATURES) if a.features == "train" else set(TEST_FEATURES) if a.features == "test" else set(a.features.split(","))
     eps = defaultdict(list)
     for p in a.rounds:
         for ln in open(p):
             r = json.loads(ln)
-            eps[int(r["world"])].append(r)
+            if keep is None or r["feature"] in keep:
+                eps[int(r["world"])].append(r)
     worlds = sorted(eps)
     exp = {int(k): v for k, v in json.load(open(a.prev)).items()} if a.prev else {w: "" for w in worlds}
     P = OrnithPolicy("cuda", thinking=a.thinking)

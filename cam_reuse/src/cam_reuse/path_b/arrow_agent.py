@@ -91,6 +91,7 @@ class ArrowConfig:
     ac_n_sync: int = 32
     train_every: int = 1          # env steps between training phases
     warmup_steps: int = 20        # env steps before the first training phase
+    reward_head: str = "mse"      # "mse" (ARROW wm.py) | "twohot" (DreamerV3: symlog twohot, zero-init output; C9)
     ac_start_wm_updates: int = 0  # world-model updates before actor-critic training starts (ARROW train.py
                                   # pretrains the world model before the first actor-critic phase)
     # Plan2Explore (dreamerv3-torch exploration.py, MIT; defaults there: 10 models, 4x400, target stoch, log)
@@ -123,6 +124,62 @@ class VecDecoder(nn.Module):
 
     def forward(self, zh: torch.Tensor) -> torch.Tensor:
         return self.net(zh.flatten(1)).view(-1, self.d_out, 1, 1)
+
+
+# ------------------------------------------------------------------------------------------------ C9: reward head
+class TwohotWorldModel(arrow_wm.WorldModel):
+    """ARROW's ``WorldModel`` with DreamerV3's reward head: 255 symlog twohot bins (ARROW's own ``ac.rew_symlog_to_2hot``
+    and bin layout), output layer zero-initialised, cross-entropy loss; the expected reward is
+    ``symexp(softmax(logits) @ bins)``. ``compute_loss`` is upstream's line for line except the two reward lines.
+    Why: ARROW regresses symlog reward with MSE from a randomly initialised output layer; with rare rewards its
+    predictions on imagined (prior) states drift positive and the actor exploits them (dev runs: imagined
+    lambda-return 1.46 > the maximum achievable 1.0). DreamerV3's head predicts exactly 0 until reward is observed."""
+
+    def __init__(self, *args, **kw):
+        super().__init__(*args, **kw)
+        fcs = get_mlp_layers(self.zh_transform.out_features, arrow_ac.N_CRITIC_BINS, final_activation=None,
+                             hidden_features=kw.get("mlp_features", 512), layers=kw.get("mlp_layers", 2))
+        torch.nn.init.constant_(fcs[-1].weight, 0)
+        torch.nn.init.constant_(fcs[-1].bias, 0)
+        self.reward_fc = nn.Sequential(*fcs)
+        self.register_buffer("symlog_bins", torch.linspace(-20, 20, arrow_ac.N_CRITIC_BINS).float().unsqueeze(1))
+
+    def reward_value(self, zh: torch.Tensor) -> torch.Tensor:
+        return symexp(self.reward_fc(zh).softmax(-1) @ self.symlog_bins)
+
+    def compute_loss(self, actions, xs, rews, conts, resets):
+        if len(actions.shape) == 2:
+            raise ValueError("Time dimension required")
+        _, n, _ = actions.shape
+        init_z, init_h = self.rssm.initial_state(n)
+        z_posts, z_samples, hiddens = self.rssm(init_z, actions, init_h, xs, resets)
+        z_priors = self.rssm.transition(hiddens)
+        dyn_loss_scale = 0.5
+        rep_loss_scale = 0.1
+        posts_dist = td.Categorical(logits=z_posts)
+        posts_dist_sg = td.Categorical(logits=z_posts.detach())
+        priors_dist = td.Categorical(logits=z_priors)
+        priors_dist_sg = td.Categorical(logits=z_priors.detach())
+        one = torch.tensor(1, device=z_posts.device)
+        dyn_loss = td.kl_divergence(posts_dist_sg, priors_dist).sum(-1).maximum(one).mean()
+        rep_losses = td.kl_divergence(posts_dist, priors_dist_sg).sum(-1).maximum(one)
+        rep_loss = rep_losses.mean()
+        z_repr_loss = dyn_loss_scale * dyn_loss + rep_loss_scale * rep_loss
+        zhs = self.zh_transform(z_samples, hiddens)
+        t, n, x = zhs.shape
+        recon = self.decoder(zhs.view(-1, x)).view(t, n, *xs.shape[-3:])
+        recon_losses = (recon - xs).square().sum([2, 3, 4])
+        recon_loss = recon_losses.mean()
+        rew_logp = self.reward_fc(zhs).log_softmax(-1)                                   # C9 (was: MSE)
+        rews_loss = -(rew_logp * arrow_ac.rew_symlog_to_2hot(symlog(rews))).sum(-1).mean()  # C9
+        conts_pred = self.continue_fc(zhs)
+        conts_loss = torch.nn.functional.binary_cross_entropy(conts_pred, conts, reduction="mean")
+        with torch.no_grad():
+            low_kl = rep_losses < 1 + 1e-3
+            metrics = {"Loss/kl": z_repr_loss, "Loss/recon": recon_loss, "Loss/rew": rews_loss, "Loss/cont": conts_loss,
+                       "Metric/neg_cont_mean": conts_pred[conts == 0].mean(), "Metric/low_kl": low_kl.float().mean(),
+                       "Metric/low_kl_recon_loss": recon_losses[low_kl].mean()}
+        return z_repr_loss + recon_loss + rews_loss + conts_loss, metrics
 
 
 # ------------------------------------------------------------------------------------------------ C2: scorer
@@ -272,7 +329,7 @@ def dream_rollout(wm, ac, data, n_sync: int = 1, n_steps: int = 16, discount: fl
     for _ in range(n_steps):
         state = torch.cat([arrow_ac.zh_to_ac_state(z, h), goal], -1)
         zh = wm.zh_transform(z, h)
-        reward = symexp(wm.reward_fc(zh))
+        reward = wm.reward_value(zh) if hasattr(wm, "reward_value") else symexp(wm.reward_fc(zh))
         expl = getattr(ac, "explorer", None)
         if expl is not None:                  # Plan2Explore: expl_extr_scale * r_ext + expl_intr_scale * r_int
             reward = ac.expl_extr_scale * reward + ac.expl_intr_scale * expl.intrinsic(zh)
@@ -322,8 +379,9 @@ class ArrowLearner:
         self.dev = torch.device(cfg.device)
         d_x = cfg.d_obs + cfg.d_goal
         self.d_x = d_x
-        self.wm = arrow_wm.WorldModel(1, tuple(cfg.latent), cfg.d_act, cfg.h_dim, cnn_depth=8,
-                                      mlp_features=cfg.mlp_features, mlp_layers=cfg.mlp_layers)
+        WM = TwohotWorldModel if cfg.reward_head == "twohot" else arrow_wm.WorldModel
+        self.wm = WM(1, tuple(cfg.latent), cfg.d_act, cfg.h_dim, cnn_depth=8,
+                     mlp_features=cfg.mlp_features, mlp_layers=cfg.mlp_layers)
         self.wm.rssm.image_embedder = VecEncoder(d_x, self.wm.rssm.image_embedder.output_size, cfg.enc_hidden)
         self.wm.decoder = VecDecoder(self.wm.zh_transform.out_features, d_x, cfg.enc_hidden)
         self.wm.to(self.dev)

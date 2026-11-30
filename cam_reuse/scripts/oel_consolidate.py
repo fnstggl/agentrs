@@ -36,9 +36,14 @@ def main() -> int:
     ap.add_argument("--rank", type=int, default=16)
     ap.add_argument("--topk", type=int, default=256)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--features", default="")
     a = ap.parse_args()
     recs = [json.loads(l) for p in a.deploy for l in open(p)]
     recs = [r for r in recs if int(r["world"]) == a.world]
+    if a.features:
+        from cam_reuse.envs.servicelab import TRAIN_FEATURES, TEST_FEATURES
+        keep = set(TRAIN_FEATURES) if a.features == "train" else set(TEST_FEATURES) if a.features == "test" else set(a.features.split(","))
+        recs = [r for r in recs if r["feature"] in keep]
     experience = json.load(open(a.experience))[str(a.world)]
     if not experience:
         raise SystemExit(f"world {a.world}: empty experience")
