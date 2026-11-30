@@ -131,6 +131,24 @@ other-world: achieved **+0.438 [+0.328, +0.516] p 0.008**, return +0.136 p 0.008
 not generic demonstrations of how to act. The question for persistent
 neural learning is therefore whether consolidation can move what the raw records provide into the weights.
 
+**Grounded mechanism facts in context (CAM-original extraction, `scripts/extract_facts.py`; `eval_memory_facts`):**
+the frozen model compresses each world's raw records into the facts they directly show ("- FACT: the cache component
+installed successfully with variant memcached", "... documentation lists web server as a prerequisite"; 19-33 facts
+per world, ~1/5 of the raw records' length; world 1's 24 facts checked by hand against the true mechanics: all
+correct).
+
+| arm (held-out features) | achieved | return | chosen progress | decisions |
+|---|---:|---:|---:|---:|
+| **mechanism facts in context** | **29 / 32** | **0.410** | **0.320** | **13.8** |
+| raw records in context (2 seeds) | 52 / 64 | 0.346 | 0.279 | 14.6 |
+| OEL lessons in context | 12 / 32 | 0.209 | 0.179 | 18.2 |
+| frozen (2 seeds) | 36 / 64 | 0.254 | 0.219 | 16.6 |
+
+facts - frozen: achieved +0.344 [+0.141, +0.531] p 0.062, return **+0.156 [+0.054, +0.252] p 0.039**, chosen
+progress +0.101 p 0.031; facts - OEL lessons: +0.531 [+0.312, +0.719] p 0.016; raw - facts: -0.094 (n.s.).
+**Grounded, mechanism-specific extraction is the best experiential memory found** — the opposite design choice to
+OEL's "general, not map-specific" lessons.
+
 **R2b. Raw-context consolidation (OPCD-style: same OEL objective, teacher context = the raw records; weights only;
 `cycle1/adapters_raw`, `cycle1/eval_lora_raw`):** 30 steps x 4 on-policy samples, lr 1e-4, r 16. KL/token per world
 first -> last batch: 0.04->0.13, 0.41->0.006, 0.09->0.09, 0.27->0.03, 0.04->0.0005, 0.21->0.04, 0.05->0.13,
