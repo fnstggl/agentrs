@@ -15,3 +15,9 @@ Standalone: nothing in this package imports CAM Unified, Crucible or the older a
     agent         the integrated learner (implements contracts.AgentAPI)
 """
 __version__ = "1.0.0"
+
+import os as _os
+
+# GPU memory (2026-11-30): grow allocator segments instead of fragmenting the 24 GB device. Every service imports this
+# package before torch initialises CUDA; an explicit setting in the environment wins.
+_os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")

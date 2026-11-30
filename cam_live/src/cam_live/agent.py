@@ -201,6 +201,8 @@ class AgentSettings:
                                              # Discord ids; never credentials) are a data line of the proposer's
                                              # observation digest, as the success definition is: what the operator
                                              # authorized, nothing about what to do with it
+    proposer_shared_prefill: bool = True     # latency (2026-11-30): reasoning + answer of every sample from ONE
+                                             # prefill of the prompt (branched generation state); False = two calls
     proposer_think_tokens: int = 0           # BB: > 0 = the backbone first reasons in its own thinking format for at
                                              # most this many tokens per sample (its records, the observation, what
                                              # the next action should find out or change), then writes the candidate
@@ -743,6 +745,7 @@ class AgentProposer(BackboneProposer):
     think_tokens: int = 0                       # BB: reasoning budget per sample before the actions (0 = off)
     fmt: str = "cam"                            # BB: "cam" | "native" (agent.proposer_format)
     think_chars: int = 3000                     # characters of each sample's reasoning kept in the stats
+    shared_prefill: bool = True                 # one prefill, branched samples (nn.backbone.generate_think_act)
 
     def prompt(self, tools: Sequence[ToolDescriptor], observation_digest: str, objective: str = "",
                k: Optional[int] = None, memory: str = "", thinking: bool = False) -> str:
@@ -793,25 +796,42 @@ class AgentProposer(BackboneProposer):
             p_bare = self.prompt(tools, observation_digest, objective, k, memory=memory)
             p_think = self.prompt(tools, observation_digest, objective, k, memory=memory, thinking=True)
         t0 = time.perf_counter()
-        first = self.model.generate([p_think], latent=latent, max_new_tokens=int(self.think_tokens),
-                                    temperature=self.temperature, num_return_sequences=n_seq, seed=seed)[0]
-        t_think = time.perf_counter() - t0
-        bodies, finished, second = [], [], []
+        branched = None
+        if self.shared_prefill and hasattr(self.model, "generate_think_act"):
+            # one prefill, n branched [reasoning -> answer] rows (nn.backbone.generate_think_act); None: no such path
+            branched = self.model.generate_think_act(p_think, latent=latent, n=n_seq,
+                                                     think_tokens=int(self.think_tokens),
+                                                     act_tokens=int(self.max_new_tokens),
+                                                     temperature=self.temperature, seed=seed)
+        if branched is not None:
+            first, texts, finished, gstats = branched
+            t_think = time.perf_counter() - t0
+        else:
+            first = self.model.generate([p_think], latent=latent, max_new_tokens=int(self.think_tokens),
+                                        temperature=self.temperature, num_return_sequences=n_seq, seed=seed)[0]
+            t_think = time.perf_counter() - t0
+            finished, gstats = [], {}
+        bodies, second = [], []
         for t in first:
             body = str(t).split("</think>")[0].replace("<think>", "").strip()
             bodies.append(body)
-            finished.append("</think>" in str(t))
+            if branched is None:
+                finished.append("</think>" in str(t))
             second.append((p_think if p_think.rstrip().endswith("<think>") else p_think + "<think>\n") + body
                           + "\n</think>\n\n")
-        lat = None if latent is None else latent.repeat(n_seq, *([1] * (latent.dim() - 1)))
-        texts = [r[0] for r in self.model.generate(second, latent=lat, max_new_tokens=self.max_new_tokens,
-                                                   temperature=self.temperature, num_return_sequences=1,
-                                                   seed=seed + 1)]
+        if branched is None:
+            lat = None if latent is None else latent.repeat(n_seq, *([1] * (latent.dim() - 1)))
+            texts = [r[0] for r in self.model.generate(second, latent=lat, max_new_tokens=self.max_new_tokens,
+                                                       temperature=self.temperature, num_return_sequences=1,
+                                                       seed=seed + 1)]
         self.last_reasoned_prompt = (p_bare, second[0])
-        return texts, {"think_tokens_budget": int(self.think_tokens), "think_finished": finished,
-                       "think_seconds": round(t_think, 3),
-                       "thinking": [b[:max(0, int(self.think_chars))] for b in bodies],
-                       "prompt_think_sha256": hashlib.sha256(p_think.encode("utf-8")).hexdigest()}
+        out = {"think_tokens_budget": int(self.think_tokens), "think_finished": list(finished),
+               "think_seconds": round(t_think, 3), "generation_path": "branched" if branched is not None else "two-call",
+               "thinking": [b[:max(0, int(self.think_chars))] for b in bodies],
+               "prompt_think_sha256": hashlib.sha256(p_think.encode("utf-8")).hexdigest()}
+        if gstats:
+            out["generation_timing"] = gstats
+        return texts, out
 
     def reasoned_prompt(self, prompt: str) -> str:
         """The prompt the backbone prior reads: after the first sample's reasoning when this prompt was just
@@ -1102,6 +1122,7 @@ class CamLiveAgent:
         self.proposer.rotate = bool(s.proposer_rotate_samples)
         self.proposer.keep_prompt = bool((s.proposal_learning and s.use_backbone and s.adapters) or s.keep_prompts)
         self.proposer.think_tokens = max(0, int(s.proposer_think_tokens))
+        self.proposer.shared_prefill = bool(s.proposer_shared_prefill)
         if s.proposer_format not in ("cam", "native"):
             raise ValueError(f"agent.proposer_format must be 'cam' or 'native', got {s.proposer_format!r}")
         self.proposer.fmt = str(s.proposer_format)
@@ -1661,6 +1682,7 @@ class CamLiveAgent:
 
     # ============================================================================================ step 6
     def propose(self, tools: Sequence[ToolDescriptor], k: int) -> List[ActionSpec]:
+        self._timing = {"t_propose": time.perf_counter()}     # latency telemetry (decision diagnostics "timing")
         s = self.settings
         now = float(self.clock.now())
         given = list(tools)
@@ -2651,6 +2673,10 @@ class CamLiveAgent:
         cands = list(candidates)
         if not cands:
             return []
+        tm = getattr(self, "_timing", None) or {}
+        t_ev = time.perf_counter()
+        if "t_propose" in tm:
+            tm["propose_s"] = t_ev - tm.pop("t_propose")
         refs = self._window()
         items = self._items(refs)
         did = self._decision_id()
@@ -2666,6 +2692,8 @@ class CamLiveAgent:
                 for ev, r in zip(evals, latent_regions(z[0].float().cpu(), self.decider.la.cfg.region_bits,
                                                        self.decider.la.cfg.seed)):
                     ev.extras["la_region"] = float(r)
+        tm["predictor_s"] = time.perf_counter() - t_ev
+        t_l = time.perf_counter()
         if self.lcl is not None:
             try:                                           # LCL: learned values of every candidate (extras)
                 with self._live():
@@ -2674,7 +2702,10 @@ class CamLiveAgent:
                 self.counters["lcl_score_errors"] += 1
                 self.last["lcl_error"] = f"score: {type(e).__name__}: {e}"
                 self.lcl.cur = {}
+        tm["lcl_score_s"] = time.perf_counter() - t_l
+        t_n = time.perf_counter()
         hc_mu, hc_sd = self._hcpc_novelty(items, [ev.action for ev in evals])
+        tm["novelty_s"] = time.perf_counter() - t_n
         for ev, mu_, sd_ in zip(evals, hc_mu, hc_sd):    # CT: learned share of new content in the result (recorded)
             ev.extras["hcpc_novelty"], ev.extras["hcpc_novelty_sd"] = mu_, sd_
         prior = self.last.get("prior") or {}
@@ -2691,6 +2722,7 @@ class CamLiveAgent:
                 ev.extras["prior_raw"] = float(pr["prior"])
                 ev.extras["prior_logp"] = float(pr["prior"]) + (nov if self.settings.novelty else 0.0)
         imagined = None
+        t_p = time.perf_counter()
         allowed = self.planner.controller.allowed() if self.settings.planner else 0
         if allowed >= 1:                                   # only where multi-step accuracy has been measured
             try:
@@ -2705,6 +2737,10 @@ class CamLiveAgent:
                 self.last["planner_error"] = f"{type(e).__name__}: {e}"
         self.pending_eval = {"decision_id": did, "refs": refs, "imagined": imagined is not None,
                              "planner_horizon": allowed}
+        tm["planner_s"] = time.perf_counter() - t_p
+        tm["evaluate_s"] = time.perf_counter() - t_ev
+        tm["t_select"] = time.perf_counter()
+        self._timing = tm
         return evals
 
     # ============================================================================================ step 9
@@ -2770,6 +2806,19 @@ class CamLiveAgent:
                     "thinking", "think_finished", "think_seconds", "think_tokens_budget", "prompt_think_sha256")})
             if ps.get("prompt_text"):                  # G3A-4: what proposal learning trains on (the real prompt)
                 decision.diagnostics["generation"]["prompt"] = ps["prompt_text"]
+        tm = getattr(self, "_timing", None) or {}
+        if "t_select" in tm:
+            tm["select_s"] = time.perf_counter() - tm.pop("t_select")
+        timing = {k: round(float(v), 3) for k, v in tm.items() if k.endswith("_s")}
+        for k2 in ("think_seconds", "prior_seconds"):
+            if ps.get(k2) is not None:
+                timing[k2.replace("seconds", "s")] = round(float(ps[k2]), 3)
+        if ps.get("generation_timing"):
+            timing["generation"] = ps["generation_timing"]
+        if getattr(self, "_last_learn_s", None) is not None:
+            timing["previous_learn_s"] = round(float(self._last_learn_s), 3)
+        decision.diagnostics["timing"] = timing           # latency telemetry (2026-11-30)
+        self._timing = {}
         decision.diagnostics["planner_horizon"] = self.pending_eval.get("planner_horizon", 0)
         if self.last.get("prior_error"):                  # CB: a failed prior is visible in the decision record
             decision.diagnostics["prior_error"] = str(self.last["prior_error"])[:500]
@@ -3253,6 +3302,13 @@ class CamLiveAgent:
 
     # ============================================================================================ step 14
     def learn(self, budget_s: float) -> List[LearningUpdateRecord]:
+        t_learn = time.perf_counter()
+        try:
+            return self._learn(budget_s)
+        finally:                                           # latency telemetry: shown in the next decision's timing
+            self._last_learn_s = time.perf_counter() - t_learn
+
+    def _learn(self, budget_s: float) -> List[LearningUpdateRecord]:
         t0 = time.perf_counter()
         out: List[LearningUpdateRecord] = list(self.fast_records)
         self.fast_records = []

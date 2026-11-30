@@ -128,6 +128,14 @@ class CamLiveModel(LatentModelAPI):
         return self.backbone.generate(prompts, latent=latent, max_new_tokens=max_new_tokens, temperature=temperature,
                                       num_return_sequences=num_return_sequences, seed=seed)
 
+    def generate_think_act(self, prompt: str, **kw: Any) -> Any:
+        """One prefill, n branched [reasoning -> answer] samples (``SemanticBackbone.generate_think_act``); None when
+        the backbone has no such path (the caller then uses two ``generate`` calls)."""
+        fn = getattr(self.backbone, "generate_think_act", None)
+        if fn is None or not getattr(self.backbone, "pretrained", False):
+            return None
+        return fn(prompt, **kw)
+
     def generation_logprob(self, prompts: Sequence[str], completions: Sequence[str], *,
                            latent: Optional[Tensor] = None) -> Tensor:
         return self.backbone.generation_logprob(prompts, completions, latent=latent)

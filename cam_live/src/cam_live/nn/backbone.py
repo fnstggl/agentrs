@@ -706,6 +706,141 @@ class _Backbone(nn.Module):
         self.stats["generate_s"] += time.time() - t0
         return [texts[i * r: (i + 1) * r] for i in range(len(prompts))]
 
+    def generate_think_act(self, prompt: str, *, latent: Optional[Tensor] = None, n: int = 1, think_tokens: int = 512,
+                           act_tokens: int = 384, temperature: float = 0.7, top_p: float = 1.0,
+                           seed: Optional[int] = None, think_end: str = "</think>", close: str = "\n</think>\n\n",
+                           group: int = 0) -> Tuple[List[str], List[str], List[bool], Dict[str, Any]]:
+        """``n`` independent samples of [reasoning, then answer] after ONE prefill of ``prompt`` (decision latency,
+        2026-11-30). The prompt is prefilled once with the latent bridge; its complete generation state - the
+        full-attention keys / values and the DeltaNet conv and recurrent states of the hybrid layers - is branched
+        into rows (``Cache.reorder_cache``, the beam-search mechanism: each row is exactly the state a separate
+        prefill would give) and the rows are decoded together, ``group`` rows at a time (0 = all; on CUDA out of
+        memory a group is retried with half as many rows, down to one). A row's reasoning ends at its own
+        ``think_end`` token, or after ``think_tokens`` tokens with ``close`` forced (as the two-call path closes an
+        unfinished one); the row then continues from that state into its answer (``act_tokens`` at most) - nothing is
+        prefilled again. Every row keeps the latent conditioning on every step. Returns (reasoning texts as
+        generated, with ``think_end`` when finished; answers; finished flags; timing / token stats)."""
+        import copy
+        n = max(1, int(n))
+        self.sync_caches()
+        ids = self._prompt_ids(prompt)
+        gen = None
+        if seed is not None:
+            gen = torch.Generator(device=self.device)
+            gen.manual_seed(int(seed))
+        mem1 = None if latent is None else self.bridge.memory(latent.reshape(1, -1).to(self.device))
+        end_id = self._encode(think_end)
+        end_id = end_id[0] if len(end_id) == 1 else None
+        close_ids = self._encode(close)
+        eos = torch.tensor(sorted(self.eos_ids), device=self.device)
+        stats: Dict[str, Any] = {"prompt_tokens": len(ids), "rows": n}
+        t0 = time.time()
+        think: List[List[int]] = [[] for _ in range(n)]
+        act: List[List[int]] = [[] for _ in range(n)]
+        finished = [False] * n
+        steps_total = 0
+
+        def decode(rows: List[int], cache: Any, logits: Tensor) -> int:
+            m = len(rows)
+            attn = torch.ones(m, len(ids), dtype=torch.long, device=self.device)
+            mem = None if mem1 is None else mem1.repeat_interleave(m, 0)
+            phase = ["think"] * m
+            count = [0] * m
+            forced: List[List[int]] = [[] for _ in range(m)]
+            th: List[List[int]] = [[] for _ in range(m)]
+            ac: List[List[int]] = [[] for _ in range(m)]
+            fin = [False] * m
+            steps = 0
+            with self._bridged(mem):
+                while True:
+                    if temperature <= 0:
+                        nxt = logits.argmax(-1)
+                    else:
+                        probs = torch.softmax(logits / temperature, -1)
+                        if top_p < 1.0:
+                            sp, si = probs.sort(-1, descending=True)
+                            keep = (sp.cumsum(-1) - sp) < top_p
+                            probs = torch.zeros_like(probs).scatter(-1, si, sp * keep)
+                        nxt = torch.multinomial(probs, 1, generator=gen).squeeze(-1)
+                    is_eos = torch.isin(nxt, eos).tolist()
+                    toks = nxt.tolist()
+                    for i in range(m):
+                        if phase[i] == "done":
+                            toks[i] = self.pad_id
+                            continue
+                        if forced[i]:              # closing an unfinished reasoning: the forced tokens, in order
+                            toks[i] = forced[i].pop(0)
+                            if not forced[i]:
+                                phase[i], count[i] = "act", 0
+                            continue
+                        if phase[i] == "think":
+                            th[i].append(toks[i])
+                            if end_id is not None and toks[i] == end_id:
+                                fin[i] = True
+                                phase[i], count[i] = "act", 0
+                                continue
+                            count[i] += 1
+                            if count[i] >= int(think_tokens):
+                                forced[i] = list(close_ids)
+                            continue
+                        if is_eos[i]:
+                            phase[i] = "done"
+                            continue
+                        ac[i].append(toks[i])
+                        count[i] += 1
+                        if count[i] >= int(act_tokens):
+                            phase[i] = "done"
+                    if all(ph == "done" for ph in phase):
+                        break
+                    cur = torch.tensor(toks, dtype=torch.long, device=self.device).unsqueeze(1)
+                    attn = torch.cat([attn, torch.ones(m, 1, dtype=attn.dtype, device=self.device)], 1)
+                    logits, cache = self._step(cur, attn, cache)
+                    steps += 1
+            for j, r in enumerate(rows):
+                think[r], act[r], finished[r] = th[j], ac[j], fin[j]
+            return steps
+
+        with torch.no_grad():
+            x = torch.tensor([ids], dtype=torch.long, device=self.device)
+            with self._bridged(mem1):
+                logits1, prefix = self._step(x, torch.ones_like(x), None)          # the one prefill
+            if self.device.type == "cuda":
+                torch.cuda.synchronize()
+            stats["prefill_s"] = round(time.time() - t0, 3)
+            t1 = time.time()
+            g = n if int(group) <= 0 else max(1, min(n, int(group)))
+            todo = list(range(n))
+            groups_used: List[int] = []
+            while todo:
+                rows = todo[:g]
+                last = len(rows) == len(todo)
+                try:
+                    cache = prefix if last else copy.deepcopy(prefix)
+                    if len(rows) > 1:
+                        cache.reorder_cache(torch.zeros(len(rows), dtype=torch.long, device=self.device))
+                    steps_total += decode(rows, cache, logits1.expand(len(rows), -1).clone())
+                    del cache
+                    groups_used.append(len(rows))
+                    todo = todo[len(rows):]
+                except torch.OutOfMemoryError:
+                    if len(rows) == 1 or last:
+                        raise                      # nothing smaller to try (or the prefix itself was consumed)
+                    cache = None
+                    torch.cuda.empty_cache()
+                    g = max(1, len(rows) // 2)
+                    self.stats["branched_oom_retries"] = self.stats.get("branched_oom_retries", 0) + 1
+            del prefix
+        if self.device.type == "cuda":
+            torch.cuda.synchronize()
+        dec = time.time() - t1
+        gen_toks = sum(len(t) for t in think) + sum(len(a) for a in act)
+        self.stats["generated_tokens"] += gen_toks
+        self.stats["generate_s"] += time.time() - t0
+        stats.update(decode_s=round(dec, 3), decode_steps=steps_total, groups=groups_used, generated_tokens=gen_toks,
+                     tokens_per_s=round(gen_toks / max(dec, 1e-6), 1), think_tokens=[len(t) for t in think],
+                     act_tokens=[len(a) for a in act])
+        return [self._decode(t) for t in think], [self._decode(a) for a in act], finished, stats
+
     def _generate_rows(self, rows: Sequence[Sequence[int]], mem: Optional[Tensor], max_new: int, temperature: float,
                        top_p: float, gen: Optional[torch.Generator]) -> List[str]:
         ids, attn = self._pad(rows, left=True)
