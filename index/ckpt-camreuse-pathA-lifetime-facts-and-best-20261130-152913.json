@@ -1,0 +1,28 @@
+{
+ "tag": "ckpt-camreuse-pathA-lifetime-facts-and-best-20261130-152913",
+ "commit": "8495a110efc194482fff86afdb8686f0628ab02a",
+ "branch": "feat/cam-reuse",
+ "paths": [
+  "/workspace/cam-reuse/experiments/pathA/lifetime_facts/memory.json",
+  "/workspace/cam-reuse/experiments/pathA/lifetime_facts/summaries.jsonl",
+  "/workspace/cam-reuse/experiments/pathA/lifetime_facts/rounds.jsonl",
+  "/workspace/cam-reuse/experiments/pathA/lifetime_facts/experience.sqlite",
+  "/workspace/cam-reuse/experiments/pathA/cycle1/adapters_raw_best120tail",
+  "/workspace/cam-reuse/experiments/pathA/cycle1/experience_facts.json",
+  "/workspace/cam-reuse/experiments/pathA/cycle1/practice_deploy.jsonl"
+ ],
+ "note": "Path A: lifetime memory state (raw records + mechanism facts per world, after 8 objectives) with its experience store; best-shot LoRA adapters (facts teacher + practice contexts + 120 steps + tail KL), worlds 0-3. RESULTS R2f, R4.",
+ "created_utc": "20261130-152913",
+ "archive_sha256": "7a93fafc6efb0bf8e65e789db9b77bf9d8d553ea6b2dc2f4347118e705ec7576",
+ "archive_bytes": 222398186,
+ "parts": [
+  {
+   "name": "pathA-lifetime-facts-and-best.tar.gz.part00",
+   "sha256": "7a93fafc6efb0bf8e65e789db9b77bf9d8d553ea6b2dc2f4347118e705ec7576",
+   "bytes": 222398186
+  }
+ ],
+ "restore": "cat <name>.tar.gz.part* > <name>.tar.gz && sha256sum <name>.tar.gz (= archive_sha256) && tar xzf <name>.tar.gz",
+ "n_files": 26,
+ "url": "https://github.com/fnstggl/agentrs/releases/tag/ckpt-camreuse-pathA-lifetime-facts-and-best-20261130-152913"
+}
