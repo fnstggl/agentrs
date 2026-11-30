@@ -359,6 +359,9 @@ class LCLController:
             pv = (ex or {}).get("lcl_p_verified")
             info.update(pi_l=[float(x) for x in d["pi_learned"]], pi_x=[float(x) for x in d["pi_experiment"]],
                         p_ver=None if pv is None else float(pv))
+            for key, src in (("pi_lp", "pi_plan"), ("pi_lr", "pi_reward")):   # the components' probe targets
+                if d.get(src) is not None:
+                    info[key] = [float(x) for x in d[src]]
         st.pending[decision.decision_id] = info
         st.counts[mode] = st.counts.get(mode, 0) + 1
         return True

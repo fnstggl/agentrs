@@ -46,8 +46,11 @@ def test_the_default_is_ornith_with_attempt_6s_model():
     assert d.backbone.name == "ornith-ai/Ornith-1.5-9B" and d.backbone.loader == "qwen3_5"
     assert d.backbone.revision == "489cb97981b8654bcfcf30ce1f94ed1b62e07b53"
     assert d.backbone == a6.backbone and d.core == a6.core
+    # nn.gen_batch (how many samples are generated at once) is computation only, not architecture (2026-11-30: 1
+    # in the default, for the live prompt's memory)
+    strip = lambda sec, x: {k: v for k, v in x.items() if not (sec == "nn" and k == "gen_batch")}   # noqa: E731
     for sec in ("nn", "predict", "consequence"):
-        assert d.section(sec) == a6.section(sec), sec
+        assert strip(sec, d.section(sec)) == strip(sec, a6.section(sec)), sec
     assert d.section("agent")["proposer_format"] == "native"
     # written out in full: tools/planning_rehearsal.py reads the default file directly, without ``extends``
     import yaml
