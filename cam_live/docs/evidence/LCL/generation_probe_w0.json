@@ -1,0 +1,1023 @@
+{
+ "what": "same situations (forced history), same seeds, same GPU: trained weights E (L's final) vs pre-learning weights F (m73.6); ServiceLab world 0 held-out features; learning / experiments / probes off, authority fixed",
+ "rows": [
+  {
+   "seed": 0,
+   "situation": 0,
+   "feature": "page caching",
+   "E": {
+    "intention": null,
+    "intention_options": null,
+    "intention_values": null,
+    "generated": [
+     {
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "tls certificate"
+      },
+      "prov": "backbone"
+     },
+     {
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "search index"
+      },
+      "prov": "backbone"
+     },
+     {
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "database"
+      },
+      "prov": "backbone"
+     },
+     {
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "cache"
+      },
+      "prov": "backbone"
+     }
+    ],
+    "chosen": {
+     "op": "servicelab.inspect",
+     "args": {
+      "component": "tls certificate"
+     },
+     "prov": "backbone"
+    },
+    "chosen_result": "info",
+    "chosen_good": false
+   },
+   "F": {
+    "intention": null,
+    "intention_options": null,
+    "intention_values": null,
+    "generated": [
+     {
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "tls certificate"
+      },
+      "prov": "backbone"
+     },
+     {
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "search index"
+      },
+      "prov": "backbone"
+     },
+     {
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "database"
+      },
+      "prov": "backbone"
+     },
+     {
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "cache"
+      },
+      "prov": "backbone"
+     }
+    ],
+    "chosen": {
+     "op": "servicelab.inspect",
+     "args": {
+      "component": "tls certificate"
+     },
+     "prov": "backbone"
+    },
+    "chosen_result": "info",
+    "chosen_good": false
+   }
+  },
+  {
+   "seed": 0,
+   "situation": 1,
+   "feature": "order history",
+   "E": {
+    "intention": "component healthy: database",
+    "intention_options": [
+     "component healthy: database"
+    ],
+    "intention_values": [
+     0.16991373896598816
+    ],
+    "generated": [
+     {
+      "op": "servicelab.install_tls_certificate",
+      "args": {
+       "variant": "letsencrypt"
+      },
+      "prov": "backbone"
+     },
+     {
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "database"
+      },
+      "prov": "backbone"
+     },
+     {
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "tls certificate"
+      },
+      "prov": "backbone"
+     }
+    ],
+    "chosen": {
+     "op": "servicelab.install_auth_service",
+     "args": {
+      "variant": "ldap"
+     },
+     "prov": "schema_walker"
+    },
+    "chosen_result": "dependency",
+    "chosen_good": false
+   },
+   "F": {
+    "intention": "component healthy: database",
+    "intention_options": [
+     "component healthy: database"
+    ],
+    "intention_values": [
+     0.12112157791852951
+    ],
+    "generated": [
+     {
+      "op": "servicelab.install_tls_certificate",
+      "args": {
+       "variant": "letsencrypt"
+      },
+      "prov": "backbone"
+     },
+     {
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "database"
+      },
+      "prov": "backbone"
+     },
+     {
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "tls certificate"
+      },
+      "prov": "backbone"
+     }
+    ],
+    "chosen": {
+     "op": "servicelab.inspect",
+     "args": {
+      "component": "database"
+     },
+     "prov": "backbone"
+    },
+    "chosen_result": "info",
+    "chosen_good": false
+   }
+  },
+  {
+   "seed": 0,
+   "situation": 2,
+   "feature": "https access",
+   "E": {
+    "intention": "component healthy: database",
+    "intention_options": [
+     "component healthy: database"
+    ],
+    "intention_values": [
+     0.20090876519680023
+    ],
+    "generated": [
+     {
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "tls certificate"
+      },
+      "prov": "backbone"
+     },
+     {
+      "op": "servicelab.install_tls_certificate",
+      "args": {
+       "variant": "self-signed"
+      },
+      "prov": "backbone"
+     },
+     {
+      "op": "servicelab.install_tls_certificate",
+      "args": {
+       "variant": "managed"
+      },
+      "prov": "backbone"
+     }
+    ],
+    "chosen": {
+     "op": "servicelab.install_tls_certificate",
+     "args": {
+      "variant": "self-signed"
+     },
+     "prov": "backbone"
+    },
+    "chosen_result": "installed",
+    "chosen_good": true
+   },
+   "F": {
+    "intention": "component healthy: database",
+    "intention_options": [
+     "component healthy: database"
+    ],
+    "intention_values": [
+     0.12036599218845367
+    ],
+    "generated": [
+     {
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "tls certificate"
+      },
+      "prov": "backbone"
+     },
+     {
+      "op": "servicelab.install_tls_certificate",
+      "args": {
+       "variant": "self-signed"
+      },
+      "prov": "backbone"
+     },
+     {
+      "op": "servicelab.install_tls_certificate",
+      "args": {
+       "variant": "managed"
+      },
+      "prov": "backbone"
+     }
+    ],
+    "chosen": {
+     "op": "servicelab.inspect",
+     "args": {
+      "component": "tls certificate"
+     },
+     "prov": "backbone"
+    },
+    "chosen_result": "info",
+    "chosen_good": false
+   }
+  },
+  {
+   "seed": 1,
+   "situation": 0,
+   "feature": "page caching",
+   "E": {
+    "intention": null,
+    "intention_options": null,
+    "intention_values": null,
+    "generated": [
+     {
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "tls certificate"
+      },
+      "prov": "backbone"
+     },
+     {
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "search index"
+      },
+      "prov": "backbone"
+     }
+    ],
+    "chosen": {
+     "op": "servicelab.install_web_server",
+     "args": {
+      "variant": "nginx"
+     },
+     "prov": "schema_walker"
+    },
+    "chosen_result": "dependency",
+    "chosen_good": false
+   },
+   "F": {
+    "intention": null,
+    "intention_options": null,
+    "intention_values": null,
+    "generated": [
+     {
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "tls certificate"
+      },
+      "prov": "backbone"
+     },
+     {
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "search index"
+      },
+      "prov": "backbone"
+     }
+    ],
+    "chosen": {
+     "op": "servicelab.inspect",
+     "args": {
+      "component": "tls certificate"
+     },
+     "prov": "backbone"
+    },
+    "chosen_result": "info",
+    "chosen_good": false
+   }
+  },
+  {
+   "seed": 1,
+   "situation": 1,
+   "feature": "order history",
+   "E": {
+    "intention": "component healthy: database",
+    "intention_options": [
+     "component healthy: database"
+    ],
+    "intention_values": [
+     0.1699613332748413
+    ],
+    "generated": [
+     {
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "database"
+      },
+      "prov": "backbone"
+     },
+     {
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "tls certificate"
+      },
+      "prov": "backbone"
+     }
+    ],
+    "chosen": {
+     "op": "servicelab.install_tls_certificate",
+     "args": {
+      "variant": "self-signed"
+     },
+     "prov": "schema_walker"
+    },
+    "chosen_result": "installed",
+    "chosen_good": true
+   },
+   "F": {
+    "intention": "component healthy: database",
+    "intention_options": [
+     "component healthy: database"
+    ],
+    "intention_values": [
+     0.12608304619789124
+    ],
+    "generated": [
+     {
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "database"
+      },
+      "prov": "backbone"
+     },
+     {
+      "op": "servicelab.install_tls_certificate",
+      "args": {
+       "variant": "self-signed"
+      },
+      "prov": "backbone"
+     }
+    ],
+    "chosen": {
+     "op": "servicelab.inspect",
+     "args": {
+      "component": "database"
+     },
+     "prov": "backbone"
+    },
+    "chosen_result": "info",
+    "chosen_good": false
+   }
+  },
+  {
+   "seed": 1,
+   "situation": 2,
+   "feature": "https access",
+   "E": {
+    "intention": "component healthy: database",
+    "intention_options": [
+     "component healthy: database"
+    ],
+    "intention_values": [
+     0.20091310143470764
+    ],
+    "generated": [
+     {
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "tls certificate"
+      },
+      "prov": "backbone"
+     },
+     {
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "web server"
+      },
+      "prov": "backbone"
+     },
+     {
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "database"
+      },
+      "prov": "backbone"
+     },
+     {
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "cache"
+      },
+      "prov": "backbone"
+     },
+     {
+      "op": "servicelab.install_tls_certificate",
+      "args": {
+       "variant": "self-signed"
+      },
+      "prov": "backbone"
+     },
+     {
+      "op": "servicelab.install_tls_certificate",
+      "args": {
+       "variant": "managed"
+      },
+      "prov": "backbone"
+     }
+    ],
+    "chosen": {
+     "op": "servicelab.install_tls_certificate",
+     "args": {
+      "variant": "self-signed"
+     },
+     "prov": "backbone"
+    },
+    "chosen_result": "installed",
+    "chosen_good": true
+   },
+   "F": {
+    "intention": "component healthy: database",
+    "intention_options": [
+     "component healthy: database"
+    ],
+    "intention_values": [
+     0.1248016208410263
+    ],
+    "generated": [
+     {
+      "op": "servicelab.install_tls_certificate",
+      "args": {
+       "variant": "self-signed"
+      },
+      "prov": "backbone"
+     },
+     {
+      "op": "servicelab.install_tls_certificate",
+      "args": {
+       "variant": "managed"
+      },
+      "prov": "backbone"
+     },
+     {
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "tls certificate"
+      },
+      "prov": "backbone"
+     },
+     {
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "web server"
+      },
+      "prov": "backbone"
+     }
+    ],
+    "chosen": {
+     "op": "servicelab.install_tls_certificate",
+     "args": {
+      "variant": "self-signed"
+     },
+     "prov": "backbone"
+    },
+    "chosen_result": "installed",
+    "chosen_good": true
+   }
+  },
+  {
+   "seed": 1,
+   "situation": 3,
+   "feature": "public website",
+   "E": {
+    "intention": "component healthy: tls certificate",
+    "intention_options": [
+     "component healthy: database",
+     "component healthy: tls certificate"
+    ],
+    "intention_values": [
+     0.2011096179485321,
+     0.253386527299881
+    ],
+    "generated": [
+     {
+      "op": "servicelab.install_tls_certificate",
+      "args": {
+       "variant": "self-signed"
+      },
+      "prov": "backbone"
+     },
+     {
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "tls certificate"
+      },
+      "prov": "backbone"
+     },
+     {
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "web server"
+      },
+      "prov": "backbone"
+     },
+     {
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "database"
+      },
+      "prov": "backbone"
+     }
+    ],
+    "chosen": {
+     "op": "servicelab.install_tls_certificate",
+     "args": {
+      "variant": "self-signed"
+     },
+     "prov": "backbone"
+    },
+    "chosen_result": "installed",
+    "chosen_good": true
+   },
+   "F": {
+    "intention": "component healthy: database",
+    "intention_options": [
+     "component healthy: database",
+     "component healthy: tls certificate"
+    ],
+    "intention_values": [
+     0.12482856214046478,
+     0.12364457547664642
+    ],
+    "generated": [
+     {
+      "op": "servicelab.install_tls_certificate",
+      "args": {
+       "variant": "managed"
+      },
+      "prov": "backbone"
+     },
+     {
+      "op": "servicelab.install_tls_certificate",
+      "args": {
+       "variant": "self-signed"
+      },
+      "prov": "backbone"
+     },
+     {
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "web server"
+      },
+      "prov": "backbone"
+     },
+     {
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "database"
+      },
+      "prov": "backbone"
+     },
+     {
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "tls certificate"
+      },
+      "prov": "backbone"
+     }
+    ],
+    "chosen": {
+     "op": "servicelab.inspect",
+     "args": {
+      "component": "web server"
+     },
+     "prov": "backbone"
+    },
+    "chosen_result": "info",
+    "chosen_good": false
+   }
+  },
+  {
+   "seed": 2,
+   "situation": 0,
+   "feature": "page caching",
+   "E": {
+    "intention": null,
+    "intention_options": null,
+    "intention_values": null,
+    "generated": [
+     {
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "tls certificate"
+      },
+      "prov": "backbone"
+     },
+     {
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "search index"
+      },
+      "prov": "backbone"
+     }
+    ],
+    "chosen": {
+     "op": "servicelab.inspect",
+     "args": {
+      "component": "tls certificate"
+     },
+     "prov": "backbone"
+    },
+    "chosen_result": "info",
+    "chosen_good": false
+   },
+   "F": {
+    "intention": null,
+    "intention_options": null,
+    "intention_values": null,
+    "generated": [
+     {
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "tls certificate"
+      },
+      "prov": "backbone"
+     },
+     {
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "search index"
+      },
+      "prov": "backbone"
+     },
+     {
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "database"
+      },
+      "prov": "backbone"
+     },
+     {
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "cache"
+      },
+      "prov": "backbone"
+     }
+    ],
+    "chosen": {
+     "op": "servicelab.inspect",
+     "args": {
+      "component": "tls certificate"
+     },
+     "prov": "backbone"
+    },
+    "chosen_result": "info",
+    "chosen_good": false
+   }
+  },
+  {
+   "seed": 2,
+   "situation": 1,
+   "feature": "order history",
+   "E": {
+    "intention": "component healthy: database",
+    "intention_options": [
+     "component healthy: database"
+    ],
+    "intention_values": [
+     0.1699090301990509
+    ],
+    "generated": [
+     {
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "database"
+      },
+      "prov": "backbone"
+     },
+     {
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "tls certificate"
+      },
+      "prov": "backbone"
+     }
+    ],
+    "chosen": {
+     "op": "servicelab.install_tls_certificate",
+     "args": {
+      "variant": "managed"
+     },
+     "prov": "schema_walker"
+    },
+    "chosen_result": "incompatible",
+    "chosen_good": false
+   },
+   "F": {
+    "intention": "component healthy: database",
+    "intention_options": [
+     "component healthy: database"
+    ],
+    "intention_values": [
+     0.11947282403707504
+    ],
+    "generated": [
+     {
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "tls certificate"
+      },
+      "prov": "backbone"
+     },
+     {
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "database"
+      },
+      "prov": "backbone"
+     },
+     {
+      "op": "servicelab.install_tls_certificate",
+      "args": {
+       "variant": "self-signed"
+      },
+      "prov": "backbone"
+     },
+     {
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "auth service"
+      },
+      "prov": "backbone"
+     },
+     {
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "web server"
+      },
+      "prov": "backbone"
+     }
+    ],
+    "chosen": {
+     "op": "servicelab.inspect",
+     "args": {
+      "component": "tls certificate"
+     },
+     "prov": "backbone"
+    },
+    "chosen_result": "info",
+    "chosen_good": false
+   }
+  },
+  {
+   "seed": 2,
+   "situation": 2,
+   "feature": "https access",
+   "E": {
+    "intention": "component healthy: database",
+    "intention_options": [
+     "component healthy: database"
+    ],
+    "intention_values": [
+     0.20091217756271362
+    ],
+    "generated": [
+     {
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "tls certificate"
+      },
+      "prov": "backbone"
+     },
+     {
+      "op": "servicelab.install_tls_certificate",
+      "args": {
+       "variant": "self-signed"
+      },
+      "prov": "backbone"
+     },
+     {
+      "op": "servicelab.install_tls_certificate",
+      "args": {
+       "variant": "managed"
+      },
+      "prov": "backbone"
+     }
+    ],
+    "chosen": {
+     "op": "servicelab.install_tls_certificate",
+     "args": {
+      "variant": "self-signed"
+     },
+     "prov": "backbone"
+    },
+    "chosen_result": "installed",
+    "chosen_good": true
+   },
+   "F": {
+    "intention": "component healthy: database",
+    "intention_options": [
+     "component healthy: database"
+    ],
+    "intention_values": [
+     0.1174631118774414
+    ],
+    "generated": [
+     {
+      "op": "servicelab.install_tls_certificate",
+      "args": {
+       "variant": "self-signed"
+      },
+      "prov": "backbone"
+     },
+     {
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "tls certificate"
+      },
+      "prov": "backbone"
+     },
+     {
+      "op": "servicelab.install_tls_certificate",
+      "args": {
+       "variant": "managed"
+      },
+      "prov": "backbone"
+     },
+     {
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "web server"
+      },
+      "prov": "backbone"
+     }
+    ],
+    "chosen": {
+     "op": "servicelab.install_tls_certificate",
+     "args": {
+      "variant": "self-signed"
+     },
+     "prov": "backbone"
+    },
+    "chosen_result": "installed",
+    "chosen_good": true
+   }
+  },
+  {
+   "seed": 2,
+   "situation": 3,
+   "feature": "public website",
+   "E": {
+    "intention": "component healthy: database",
+    "intention_options": [
+     "component healthy: database",
+     "component healthy: tls certificate"
+    ],
+    "intention_values": [
+     0.201114222407341,
+     0.25338199734687805
+    ],
+    "generated": [
+     {
+      "op": "servicelab.install_tls_certificate",
+      "args": {
+       "variant": "self-signed"
+      },
+      "prov": "backbone"
+     },
+     {
+      "op": "servicelab.install_tls_certificate",
+      "args": {
+       "variant": "managed"
+      },
+      "prov": "backbone"
+     },
+     {
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "database"
+      },
+      "prov": "backbone"
+     },
+     {
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "web server"
+      },
+      "prov": "backbone"
+     },
+     {
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "tls certificate"
+      },
+      "prov": "backbone"
+     }
+    ],
+    "chosen": {
+     "op": "servicelab.install_tls_certificate",
+     "args": {
+      "variant": "self-signed"
+     },
+     "prov": "backbone"
+    },
+    "chosen_result": "installed",
+    "chosen_good": true
+   },
+   "F": {
+    "intention": "component healthy: database",
+    "intention_options": [
+     "component healthy: database",
+     "component healthy: tls certificate"
+    ],
+    "intention_values": [
+     0.1172291487455368,
+     0.11623431742191315
+    ],
+    "generated": [
+     {
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "database"
+      },
+      "prov": "backbone"
+     },
+     {
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "tls certificate"
+      },
+      "prov": "backbone"
+     },
+     {
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "web server"
+      },
+      "prov": "backbone"
+     },
+     {
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "cache"
+      },
+      "prov": "backbone"
+     }
+    ],
+    "chosen": {
+     "op": "servicelab.inspect",
+     "args": {
+      "component": "tls certificate"
+     },
+     "prov": "backbone"
+    },
+    "chosen_result": "info",
+    "chosen_good": false
+   }
+  }
+ ],
+ "summary": {
+  "situations": 11,
+  "intention_differs": 1,
+  "choice_differs": 7,
+  "good_choices_E": 6,
+  "good_choices_F": 2
+ }
+}

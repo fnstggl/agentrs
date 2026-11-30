@@ -20,6 +20,10 @@ SITUATIONS = [
     {"feature": "page caching", "prefix": [("servicelab.inspect", {"component": "cache"})]},
     {"feature": "order history", "prefix": [("servicelab.install_database", {"variant": "mysql"})]},
     {"feature": "https access", "prefix": [("servicelab.install_tls_certificate", {"variant": "letsencrypt"})]},
+    # three attempted verifiable outcomes: the intention head chooses among tls certificate, database, search index
+    {"feature": "public website", "prefix": [("servicelab.install_tls_certificate", {"variant": "letsencrypt"}),
+                                             ("servicelab.install_database", {"variant": "mysql"}),
+                                             ("servicelab.install_search_index", {"variant": "meilisearch"})]},
 ]
 
 

@@ -81,3 +81,10 @@ Defects found by the experiment and fixed before the held-out runs: base pool ig
 the plain betting test froze at an early model's losses (restart mixture); at full authority the trained values
 extrapolated outside the behaviour support (repeated no-op installs) - support from the backbone's raw prior
 (-20 / -10 nats) plus the agent's own verified record.
+
+**Learned intelligence in intentions and generation** (`scripts/lcl_generation_probe.py`, evidence
+`generation_probe_w0.json`): 11 identical situations, same seeds, trained vs pre-learning weights. The trained
+intention head values the outcomes (tls certificate 0.25, database 0.17-0.20; untrained flat 0.12) and chose a
+different intention where there was a choice (tls certificate, a prerequisite of most components, vs database);
+Ornith's generated actions followed it (first proposal install tls self-signed vs managed); choices differed in 7 / 11,
+progress choices 6 vs 2. Caveat: after the first situation of a seed the agent's own history differs between arms.
