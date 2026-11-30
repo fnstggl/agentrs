@@ -1,13 +1,3 @@
-# CAM Live default (configs/cam_live.yaml) with LCL enabled (docs/LCL.md): the shared learned consequence / goal values
-# trained by the continual learner and acting through rule lcl with policy-specific authority and learned intentions.
+# Since 2026-11-30 the default configuration (configs/cam_live.yaml) has LCL enabled; this file is kept for the
+# deployment tools that name it and resolves to exactly the default.
 extends: cam_live.yaml
-agent:
-  selection_rule: lcl
-  # the objective asks CAM to request resources from the operator: the request tool only records a request
-  # (operator_requests.jsonl; the operator answers with harness.operator_requests); nothing is sent, nothing waits
-  operator_requests: interactive
-lcl:
-  enabled: true
-  steps_per_decision: 3
-  probe_rate: 0.1                     # live: bounded policy-level probes of the learned ordinary policy
-  explore_rate: 0.15                  # live: designated experiments

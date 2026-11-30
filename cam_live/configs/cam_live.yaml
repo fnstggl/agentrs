@@ -77,9 +77,14 @@ runtime:
 # agent (agent.AgentSettings). The candidate set comes from the backbone's proposals; the agent's executed actions
 # with their results are a data section of the proposer prompt (OWN RECORDS, CB-1).
 agent:
-  # LA (predict.policy): the backbone's prior pooled over operation classes, corrected by CAM's learned residual only
-  # with calibrated reliability (section la); the Qwen3-4B record selects with backbone_prior (CB)
-  selection_rule: calibrated_residual
+  # LCL (2026-11-30, docs/LCL.md): calibrated_residual (LA: the backbone's prior pooled over operation classes with
+  # the samples' votes, corrected by CAM's calibrated residual) tilted by the shared learned values with
+  # policy-specific, propensity-weighted authority; the held-out ServiceLab evaluation established that the acquired
+  # weights alone improve ordinary decisions and verified outcomes (docs/evidence/LCL/). Record: calibrated_residual
+  # until 2026-11-30 (configs/ornith_live6.yaml); the Qwen3-4B record selects with backbone_prior (CB)
+  selection_rule: lcl
+  # the objective asks CAM to request resources: the request tool only records a request (nothing waits)
+  operator_requests: interactive
   proposer_memory_chars: 2400
   # LL (2026-11-29): the proposer lists the tools in the environment's order. Ordering them by the trainable policy
   # (true) would let learned weights shape generation without LA's calibrated reliability.
@@ -114,3 +119,13 @@ consequence:                          # EU (predict.consequence): the consequenc
   refresh_steps: 4
   refresh_lr: 1.0e-3
   refresh_retain: 0.5
+
+# LCL (predict.lcl, docs/LCL.md): LC's learning cycle in the live agent - the shared learned consequence / goal values
+# on the decision latent, trained by the continual learner (provider lcl + per-decision steps), acting through rule lcl
+# with bounded probes of the learned ordinary policy and a behaviour-support constraint; learned intentions in the
+# proposer's digest; verified intermediate outcomes from the independent verifier.
+lcl:
+  enabled: true
+  steps_per_decision: 3
+  probe_rate: 0.1
+  explore_rate: 0.15
