@@ -1,0 +1,472 @@
+"""Path B: ARROW (Cerenaut/ARROW @ cb05e7d, DreamerV3 + continual replay) as CAM's numerical experiential core.
+
+Upstream code is imported unchanged from ``cam_reuse/third_party/arrow`` (rssm.py, wm.py, ac.py, replay.py, vae.py;
+sha256 in SHA256SUMS):
+
+* ``rssm.Rssm`` - recurrent state-space model (GRU deterministic state, 32x32 / configurable categorical latent,
+  straight-through, 1 % unimix), representation and transition networks;
+* ``wm.WorldModel.compute_loss`` - DreamerV3 KL balancing (dyn 0.5 / rep 0.1, free bits 1), reconstruction,
+  symlog reward, continue BCE;
+* ``ac.ActorCritic`` - twohot symlog critic (255 bins, zero-initialised output), ``compute_loss`` (REINFORCE with a
+  value baseline and percentile return normalisation, entropy), ``ac.train_ac_from_wm`` (the training loop: return
+  scale EMA, entropy coefficient 3e-4, grad clip 100);
+* ``replay.FifoReplay`` / ``LongTermReplay`` / ``MultiTypeReplay`` - ARROW's recent FIFO + reservoir long-term
+  (distribution-matching) replay and their 50/50 mixture.
+
+Compatibility changes (each the smallest that makes the upstream code accept CAM's interface; listed in
+CAM_REUSE.md section 6 with what they change):
+
+C1  Observations are vectors, not 64x64 images: the encoder/decoder modules are replaced after construction by MLPs
+    (DreamerV3's vector path: symlog input). Observations are stored as [D, 1, 1] so rssm.py / wm.py run unchanged.
+    The observation is [P_o e(observation text), P_g e(objective text)], e = Ornith embedding, P = fixed PCA.
+C2  Actions are semantic: the RSSM's action input is the action's embedding P_a e(action text) instead of a one-hot
+    (rssm.Recurrent takes any a_dim-vector). The actor is a candidate scorer, logits_k = <f(s), g(e_k)> / sqrt(d)
+    over the state's candidate set (masked), replacing the fixed-size softmax head. ``ActorCritic.compute_loss`` is
+    unchanged (actions are one-hot over the candidate set, which is exactly what it expects).
+C3  ``ac.dream_rollout`` is replaced by :func:`dream_rollout` (``train_ac_from_wm`` looks it up as a module global):
+    the image-shape assert is dropped, the goal is appended to the actor-critic state, the candidate set of the last
+    real context state is held fixed over the imagined horizon (ServiceLab's candidate set is state-independent, so
+    this is exact there; in general it is an approximation, see CAM_REUSE.md), the sampled candidate's embedding is
+    fed to the RSSM, and the final bootstrap uses V(s_H) instead of upstream's V(s_{H-1}) (ac.py:171).
+C4  Replay stores a dictionary of fields (plus candidate ids, mask) with the same FIFO / reservoir / mixture rules.
+
+Everything else - losses, optimisers, schedules inside ``train_ac_from_wm``, the latent, the critic - is upstream's.
+"""
+from __future__ import annotations
+
+import copy
+import math
+import random
+import sys
+import time
+from dataclasses import asdict, dataclass, field
+from typing import Any, Dict, List, Optional, Sequence, Tuple
+
+import numpy as np
+import torch
+import torch.distributions as td
+import torch.nn as nn
+from torch.optim import Adam
+
+import cam_reuse
+from ..embed import EmbeddingCache, Projection
+
+# ------------------------------------------------------------------------------------------------ upstream import
+_ARROW = str(cam_reuse.THIRD_PARTY / "arrow")
+if _ARROW not in sys.path:
+    sys.path.insert(0, _ARROW)
+import rssm as arrow_rssm  # noqa: E402  (upstream, unchanged)
+import wm as arrow_wm  # noqa: E402
+import ac as arrow_ac  # noqa: E402
+import replay as arrow_replay  # noqa: E402
+from sortedcontainers import SortedList  # noqa: E402
+
+get_mlp_layers = arrow_rssm.get_mlp_layers
+symlog, symexp = arrow_wm.symlog, arrow_wm.symexp
+
+
+# ------------------------------------------------------------------------------------------------ configuration
+@dataclass
+class ArrowConfig:
+    d_obs: int = 128              # PCA dims of the observation-text embedding
+    d_goal: int = 32              # PCA dims of the objective-text embedding
+    d_act: int = 64               # PCA dims of the action-text embedding
+    latent: Tuple[int, int] = (16, 16)
+    h_dim: int = 256
+    mlp_features: int = 256
+    mlp_layers: int = 2
+    enc_hidden: int = 256
+    scorer_d: int = 128
+    k_max: int = 32
+    chunk_t: int = 32             # replay chunk length (ARROW data_t; 512 upstream for Atari)
+    fifo_chunks: int = 64
+    ltdm_chunks: int = 64
+    mb_t: int = 16
+    mb_n: int = 16
+    wm_lr: float = 1e-4           # upstream config wm_lr
+    ac_lr: float = 3e-5           # upstream train_ac_from_wm default
+    wm_steps: int = 8             # world-model steps per training phase
+    ac_steps: int = 8             # actor-critic steps per training phase
+    dream_steps: int = 15
+    ac_n_sync: int = 32
+    train_every: int = 1          # env steps between training phases
+    warmup_steps: int = 20        # env steps before the first training phase
+    seed: int = 0
+    device: str = "cuda"
+
+
+# ------------------------------------------------------------------------------------------------ C1: vector obs
+class VecEncoder(nn.Module):
+    def __init__(self, d_in: int, out: int, hidden: int):
+        super().__init__()
+        self.output_size = out
+        self.net = nn.Sequential(*get_mlp_layers(d_in, out, hidden_features=hidden, layers=2))
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return self.net(symlog(x.flatten(1)))
+
+
+class VecDecoder(nn.Module):
+    def __init__(self, d_in: int, d_out: int, hidden: int):
+        super().__init__()
+        self.d_out = d_out
+        self.net = nn.Sequential(*get_mlp_layers(d_in, d_out, final_activation=None, hidden_features=hidden))
+
+    def forward(self, zh: torch.Tensor) -> torch.Tensor:
+        return self.net(zh.flatten(1)).view(-1, self.d_out, 1, 1)
+
+
+# ------------------------------------------------------------------------------------------------ C2: scorer
+class CandidateScorer(nn.Module):
+    """logits_k = <f(s), g(e_k)> / sqrt(d) over the bound candidate set; masked entries get -1e9 (finite)."""
+
+    def __init__(self, s_dim: int, a_dim: int, d: int):
+        super().__init__()
+        self.d = d
+        self.fs = nn.Sequential(*get_mlp_layers(s_dim, d, final_activation=None))
+        self.fa = nn.Sequential(*get_mlp_layers(a_dim, d, final_activation=None))
+        self._c: Optional[Tuple[torch.Tensor, torch.Tensor]] = None
+
+    def bind(self, cand_emb: torch.Tensor, cand_mask: torch.Tensor) -> "CandidateScorer":
+        self._c = (cand_emb, cand_mask)
+        return self
+
+    def forward(self, s: torch.Tensor) -> torch.Tensor:
+        e, m = self._c
+        logits = (self.fs(s).unsqueeze(-2) * self.fa(e)).sum(-1) / math.sqrt(self.d)
+        return logits.masked_fill(~m, -1e9).log_softmax(-1)
+
+
+# ------------------------------------------------------------------------------------------------ C4: replay
+class _Fields:
+    def _alloc(self, t: int, n: int, spec: Dict[str, Tuple[tuple, torch.dtype]]) -> None:
+        self.t, self.n, self.spec = t, n, spec
+        self.f = {k: torch.zeros(t, n, *s, dtype=dt) for k, (s, dt) in spec.items()}
+
+    def minibatch(self, mb_t: int, mb_n: int, mb_device: str = "cpu") -> Dict[str, torch.Tensor]:
+        # == replay.Replay.minibatch (same window and slot sampling), for every field
+        t_size = min(mb_t, self.t)
+        t0 = np.random.randint(0, self.t - t_size + 1, size=mb_n)
+        ns = np.random.randint(0, self.n_valid, size=mb_n)
+        return {k: torch.stack([v[a:a + t_size, i] for a, i in zip(t0, ns)], 1).to(mb_device)
+                for k, v in self.f.items()}
+
+
+class FieldFifo(_Fields, arrow_replay.FifoReplay):
+    def __init__(self, t: int, n: int, spec):
+        arrow_replay.Replay.__init__(self)
+        self._alloc(t, n, spec)
+        self.n_idx = 0
+
+    def add(self, **b: torch.Tensor) -> None:                   # == FifoReplay.add
+        dn = next(iter(b.values())).shape[1]
+        idx = (self.n_idx + torch.arange(dn)) % self.n
+        for k, v in b.items():
+            self.f[k][:, idx] = v
+        self.n_idx = int((self.n_idx + dn) % self.n)
+        self.n_valid = min(self.n_valid + dn, self.n)
+
+
+class FieldLTDM(_Fields, arrow_replay.LongTermReplay):
+    def __init__(self, t: int, n: int, spec):
+        arrow_replay.Replay.__init__(self)
+        self._alloc(t, n, spec)
+        self.collection = SortedList([(float("-inf"), i) for i in range(n)])
+        self.n_valid = 0
+
+    def add(self, **b: torch.Tensor) -> None:                   # == LongTermReplay.add (random-priority reservoir)
+        for j in range(next(iter(b.values())).shape[1]):
+            lp, li = self.collection[0]
+            rp = float(np.random.randn())
+            if rp > lp:
+                del self.collection[0]
+                self.collection.add((rp, li))
+                self.n_valid = min(self.n, self.n_valid + 1)
+                for k, v in b.items():
+                    self.f[k][:, li] = v[:, j]
+
+
+class FieldMulti(arrow_replay.MultiTypeReplay):
+    def add(self, **b: torch.Tensor) -> None:
+        for r in self.replays:
+            r.add(**b)
+
+    def minibatch(self, mb_t: int, mb_n: int, mb_device: str = "cpu"):
+        # == MultiTypeReplay.minibatch, restricted to sub-buffers that hold data
+        ok = [(r, w) for r, w in zip(self.replays, self.sampling_weights) if r.n_valid > 0]
+        r = random.choices([x for x, _ in ok], weights=[w for _, w in ok])[0]
+        return r.minibatch(mb_t, mb_n, mb_device)
+
+    @property
+    def n_valid_total(self) -> int:
+        return sum(r.n_valid for r in self.replays)
+
+
+# ------------------------------------------------------------------------------------------------ C3: imagination
+_BANK: Dict[int, torch.Tensor] = {}
+
+
+@torch.no_grad()
+def dream_rollout(wm, ac, data, n_sync: int = 1, n_steps: int = 16, discount: float = 0.997, lam: float = 0.95,
+                  temperature: float = 1.0, n_ctx_frames: int = 4):
+    """``ac.dream_rollout`` with the C3 changes; the lambda-return recursion is upstream's."""
+    z, h = wm.rssm.initial_state(n_sync)
+    dev = z.device
+    no_reset = torch.zeros(n_sync, 1, device=dev)
+    ctx = data.minibatch(n_ctx_frames, n_sync, mb_device=dev)
+    _, z, h = wm.rssm(z, ctx["acts"], h, ctx["obss"], ctx["resets"], temperature=temperature)
+    z, h = z[-1], h[-1]
+    goal = ctx["obss"][-1, :, -ac.d_goal:, 0, 0]
+    bank = _BANK[id(ac)]
+    cids, cmask = ctx["cand_ids"][-1], ctx["cand_mask"][-1]
+    cemb = bank[cids]
+    ac.actor.bind(cemb, cmask)
+    states, actions, rewards, returns_preds, conts = [], [], [], [], []
+    for _ in range(n_steps):
+        state = torch.cat([arrow_ac.zh_to_ac_state(z, h), goal], -1)
+        zh = wm.zh_transform(z, h)
+        reward = symexp(wm.reward_fc(zh))
+        cont = wm.continue_fc(zh)
+        action_log, returns_pred = ac(state)
+        action = td.OneHotCategorical(logits=action_log).sample()
+        states.append(state)
+        actions.append(action)
+        rewards.append(reward)
+        returns_preds.append(returns_pred)
+        conts.append(cont)
+        a_emb = (action.unsqueeze(-1) * cemb).sum(-2)
+        _, z, h = wm.rssm(z, a_emb, h, None, no_reset, temperature=temperature)
+    final_state = torch.cat([arrow_ac.zh_to_ac_state(z, h), goal], -1)
+    states = torch.stack(states)
+    actions = torch.stack(actions)
+    rewards = torch.stack(rewards)
+    returns_preds = torch.stack(returns_preds)
+    lam_returns = torch.zeros_like(returns_preds)
+    for t in reversed(range(n_steps)):
+        if t == n_steps - 1:
+            _, final_returns_pred = ac(final_state)              # V(s_H) (upstream: V(s_{H-1}))
+            next_returns_pred = final_returns_pred
+            next_r = final_returns_pred
+        else:
+            next_returns_pred = returns_preds[t + 1]
+            next_r = lam_returns[t + 1]
+        lam_returns[t] = rewards[t] + discount * conts[t] * ((1 - lam) * next_returns_pred + lam * next_r)
+    return states, actions, rewards, lam_returns
+
+
+arrow_ac.dream_rollout = dream_rollout          # C3: the one module-global train_ac_from_wm calls
+
+
+# ------------------------------------------------------------------------------------------------ the learner
+class ArrowLearner:
+    """ARROW world model + candidate-scoring actor-critic over CAM's text interface, with ARROW's continual replay.
+
+    Persistent lifetime state: both networks, both optimisers, both replay buffers, the projection, RNG and counters
+    (:meth:`state` / :meth:`load_state`, written with CAM Live's checkpoint module)."""
+
+    def __init__(self, cfg: ArrowConfig, emb: EmbeddingCache, proj: Dict[str, Projection], learn: bool = True):
+        self.cfg, self.emb, self.proj, self.learn = cfg, emb, proj, learn
+        torch.manual_seed(cfg.seed)
+        np.random.seed(cfg.seed)
+        random.seed(cfg.seed)
+        self.dev = torch.device(cfg.device)
+        d_x = cfg.d_obs + cfg.d_goal
+        self.d_x = d_x
+        self.wm = arrow_wm.WorldModel(1, tuple(cfg.latent), cfg.d_act, cfg.h_dim, cnn_depth=8,
+                                      mlp_features=cfg.mlp_features, mlp_layers=cfg.mlp_layers)
+        self.wm.rssm.image_embedder = VecEncoder(d_x, self.wm.rssm.image_embedder.output_size, cfg.enc_hidden)
+        self.wm.decoder = VecDecoder(self.wm.zh_transform.out_features, d_x, cfg.enc_hidden)
+        self.wm.to(self.dev)
+        self.wm_opt = Adam(self.wm.parameters(), lr=cfg.wm_lr)
+        s_dim = int(np.prod(cfg.latent)) + cfg.h_dim + cfg.d_goal
+        self.ac = arrow_ac.ActorCritic(s_dim, 1)                 # upstream critic; actor replaced (C2)
+        self.ac.actor = CandidateScorer(s_dim, cfg.d_act, cfg.scorer_d)
+        self.ac.d_goal = cfg.d_goal
+        self.ac.to(self.dev)
+        self.aco = arrow_ac.ActorCriticOpt(self.ac, Adam(self.ac.parameters(), lr=cfg.ac_lr))
+        spec = {"acts": ((cfg.d_act,), torch.float32), "obss": ((d_x, 1, 1), torch.float32),
+                "rews": ((1,), torch.float32), "conts": ((1,), torch.float32), "resets": ((1,), torch.float32),
+                "cand_ids": ((cfg.k_max,), torch.long), "cand_mask": ((cfg.k_max,), torch.bool)}
+        self.replay = FieldMulti(FieldFifo(cfg.chunk_t, cfg.fifo_chunks, spec),
+                                 FieldLTDM(cfg.chunk_t, cfg.ltdm_chunks, spec), sampling_weights=(0.5, 0.5))
+        # action bank: id -> projected embedding of the action text (ids are stable per text)
+        self.action_ids: Dict[str, int] = {}
+        self.bank = torch.zeros(0, cfg.d_act, device=self.dev)
+        _BANK[id(self.ac)] = self.bank
+        self.stream: List[Dict[str, torch.Tensor]] = []        # current (incomplete) chunk
+        self.n_env_steps = 0
+        self.n_updates = 0
+        self.metrics: Dict[str, float] = {}
+        # acting state (filtered posterior of the current episode)
+        self._z = self._h = None
+        self._goal_text = ""
+
+    # ---------------------------------------------------------------- representations
+    def _x(self, obs_text: str, goal_text: str) -> torch.Tensor:
+        o = self.proj["obs"](self.emb.get([obs_text]))[0]
+        g = self.proj["goal"](self.emb.get([goal_text]))[0]
+        return torch.tensor(np.concatenate([o, g]), dtype=torch.float32)
+
+    def _ids(self, texts: Sequence[str]) -> torch.Tensor:
+        new = [t for t in texts if t not in self.action_ids]
+        if new:
+            e = torch.tensor(self.proj["act"](self.emb.get(new)), dtype=torch.float32, device=self.dev)
+            for t in new:
+                self.action_ids[t] = len(self.action_ids)
+            self.bank = torch.cat([self.bank, e], 0)
+            _BANK[id(self.ac)] = self.bank
+        return torch.tensor([self.action_ids[t] for t in texts], dtype=torch.long)
+
+    def _cands(self, texts: Sequence[str]) -> Tuple[torch.Tensor, torch.Tensor]:
+        k = len(texts)
+        if k > self.cfg.k_max:
+            raise ValueError(f"{k} candidates > k_max {self.cfg.k_max}")
+        ids = torch.zeros(self.cfg.k_max, dtype=torch.long)
+        mask = torch.zeros(self.cfg.k_max, dtype=torch.bool)
+        ids[:k] = self._ids(texts)
+        mask[:k] = True
+        return ids, mask
+
+    # ---------------------------------------------------------------- acting
+    @torch.no_grad()
+    def begin_episode(self, goal_text: str, obs_text: str, cand_texts: Sequence[str]) -> None:
+        self._goal_text = goal_text
+        z, h = self.wm.rssm.initial_state(1)
+        self._z, self._h = z, h
+        self._observe(torch.zeros(self.cfg.d_act), obs_text, 0.0, 1.0, reset=True, cand_texts=cand_texts)
+
+    @torch.no_grad()
+    def _observe(self, a_emb: torch.Tensor, obs_text: str, rew: float, cont: float, reset: bool,
+                 cand_texts: Sequence[str]) -> None:
+        x = self._x(obs_text, self._goal_text)
+        ids, mask = self._cands(cand_texts)
+        a = a_emb.to(self.dev).view(1, 1, -1)
+        _, z, h = self.wm.rssm(self._z, a, self._h, x.to(self.dev).view(1, 1, -1, 1, 1),
+                               torch.tensor([[[1.0 if reset else 0.0]]], device=self.dev))
+        self._z, self._h = z[-1], h[-1]
+        self.stream.append({"acts": a_emb.cpu().float(), "obss": x.view(-1, 1, 1), "rews": torch.tensor([rew]),
+                            "conts": torch.tensor([cont]), "resets": torch.tensor([1.0 if reset else 0.0]),
+                            "cand_ids": ids, "cand_mask": mask})
+        if len(self.stream) == self.cfg.chunk_t:
+            self._push_chunk()
+
+    def _push_chunk(self) -> None:
+        b = {k: torch.stack([s[k] for s in self.stream]).unsqueeze(1) for k in self.stream[0]}
+        self.replay.add(**b)
+        self.stream = []
+
+    @torch.no_grad()
+    def policy(self, cand_texts: Sequence[str]) -> np.ndarray:
+        ids, mask = self._cands(cand_texts)
+        s = torch.cat([arrow_ac.zh_to_ac_state(self._z, self._h), self._goal_vec()], -1)
+        self.ac.actor.bind(self.bank[ids.to(self.dev)].unsqueeze(0), mask.to(self.dev).unsqueeze(0))
+        logp = self.ac.actor(s)[0, :len(cand_texts)]
+        return logp.exp().cpu().numpy()
+
+    def _goal_vec(self) -> torch.Tensor:
+        g = self.proj["goal"](self.emb.get([self._goal_text]))[0]
+        return torch.tensor(g, dtype=torch.float32, device=self.dev).view(1, -1)
+
+    @torch.no_grad()
+    def value(self) -> float:
+        s = torch.cat([arrow_ac.zh_to_ac_state(self._z, self._h), self._goal_vec()], -1)
+        return float(symexp(self.ac.critic(s).exp() @ self.ac.symlog_bins).item())
+
+    def observe(self, action_text: str, obs_text: str, rew: float, achieved: bool,
+                next_cand_texts: Sequence[str]) -> None:
+        a_emb = self.bank[self.action_ids[action_text]].cpu()
+        self._observe(a_emb, obs_text, rew, 0.0 if achieved else 1.0, reset=False, cand_texts=next_cand_texts)
+        self.n_env_steps += 1
+        if self.learn and self.n_env_steps >= self.cfg.warmup_steps and self.n_env_steps % self.cfg.train_every == 0:
+            self.train_phase()
+
+    # ---------------------------------------------------------------- learning
+    def _ensure_data(self) -> bool:
+        # the incomplete current chunk is trainable as soon as it is long enough for a minibatch window: copy it
+        # into the FIFO only at chunk boundaries (upstream semantics); before the first full chunk, train on a
+        # zero-padded snapshot is NOT done - training waits for a full chunk.
+        return self.replay.n_valid_total > 0
+
+    def train_phase(self) -> None:
+        if not self._ensure_data():
+            return
+        cfg = self.cfg
+        self.wm.train()
+        for _ in range(cfg.wm_steps):
+            mb = self.replay.minibatch(cfg.mb_t, cfg.mb_n, mb_device=self.dev)
+            loss, m = self.wm.compute_loss(mb["acts"], mb["obss"], mb["rews"], mb["conts"], mb["resets"])
+            self.wm_opt.zero_grad()
+            loss.backward()
+            torch.nn.utils.clip_grad_norm_(self.wm.parameters(), 1000)     # upstream train.py clip
+            self.wm_opt.step()
+        self.metrics.update({k: float(v.detach()) for k, v in m.items()})
+        self.aco, perf = arrow_ac.train_ac_from_wm(self.wm, self.replay, cfg.ac_steps, n_sync=cfg.ac_n_sync,
+                                                   dream_steps=cfg.dream_steps, aco=self.aco, lr=cfg.ac_lr)
+        self.metrics["ac/lam_return_ema"] = float(perf)
+        self.n_updates += 1
+
+    # ---------------------------------------------------------------- persistence
+    def state(self):
+        from cam_live.credit.checkpoint import CheckpointState, capture_rng, optimizer_state
+        rep = {}
+        for name, r in (("fifo", self.replay.replays[0]), ("ltdm", self.replay.replays[1])):
+            rep[name] = {"f": {k: v.clone() for k, v in r.f.items()}, "n_valid": r.n_valid}
+            if name == "fifo":
+                rep[name]["n_idx"] = r.n_idx
+            else:
+                rep[name]["collection"] = list(r.collection)
+        aux = {"replay": rep, "stream": self.stream, "bank": self.bank.cpu(), "proj":
+               {k: p.state() for k, p in self.proj.items()}, "np_rng": np.random.get_state(),
+               "py_rng": random.getstate()}
+        return CheckpointState(
+            weights={"wm": dict(self.wm.state_dict()), "ac": dict(self.ac.state_dict())},
+            optimizers={"wm": optimizer_state(self.wm_opt, self.wm), "ac": optimizer_state(self.aco.opt, self.ac)},
+            rng=capture_rng(), aux_state=aux, model_version=f"arrow-cam@{self.n_updates}",
+            arch_signature={"arch": "arrow_cam", **{k: (list(v) if isinstance(v, tuple) else v)
+                                                    for k, v in asdict(self.cfg).items() if k != "device"}},
+            extra={"n_env_steps": self.n_env_steps, "n_updates": self.n_updates, "action_ids": self.action_ids},
+            schedules={"n_env_steps": self.n_env_steps, "n_updates": self.n_updates})
+
+    def save(self, root: str, notes: str = "") -> str:
+        from cam_live.credit.checkpoint import save_checkpoint
+        info = save_checkpoint(root, self.state(), notes=notes)
+        return info.path
+
+    def load(self, path: str, weights_only: bool = False) -> None:
+        """Load a checkpoint. ``weights_only``: networks only - fresh optimisers, empty replay, fresh RNG (the
+        weights-only transfer condition: no prior trajectories, no optimiser moments)."""
+        import os
+        from safetensors.torch import load_file
+        from cam_live.credit.checkpoint import load_optimizer_state, restore_rng, verify_checkpoint
+        bad = verify_checkpoint(path)
+        if bad:
+            raise RuntimeError(f"checkpoint {path} failed verification: {bad[:3]}")
+        self.wm.load_state_dict(load_file(os.path.join(path, "weights", "wm.safetensors")))
+        self.ac.load_state_dict(load_file(os.path.join(path, "weights", "ac.safetensors")))
+        aux = torch.load(os.path.join(path, "aux.pt"), map_location="cpu", weights_only=False)["aux_state"]
+        self.proj = {k: Projection.from_state(v) for k, v in aux["proj"].items()}
+        import json
+        st = json.load(open(os.path.join(path, "state.json")))
+        self.action_ids = dict(st["extra"]["action_ids"])
+        self.bank = aux["bank"].to(self.dev)
+        _BANK[id(self.ac)] = self.bank
+        if weights_only:
+            return
+        load_optimizer_state(self.wm_opt, self.wm, torch.load(os.path.join(path, "optim", "wm.pt"),
+                                                               map_location="cpu", weights_only=False))
+        load_optimizer_state(self.aco.opt, self.ac, torch.load(os.path.join(path, "optim", "ac.pt"),
+                                                               map_location="cpu", weights_only=False))
+        for name, r in (("fifo", self.replay.replays[0]), ("ltdm", self.replay.replays[1])):
+            d = aux["replay"][name]
+            r.f = {k: v.clone() for k, v in d["f"].items()}
+            r.n_valid = d["n_valid"]
+            if name == "fifo":
+                r.n_idx = d["n_idx"]
+            else:
+                r.collection = SortedList([tuple(x) for x in d["collection"]])
+        self.stream = aux["stream"]
+        np.random.set_state(aux["np_rng"])
+        random.setstate(aux["py_rng"])
+        restore_rng(torch.load(os.path.join(path, "rng.pt"), map_location="cpu", weights_only=False))
+        self.n_env_steps = st["extra"]["n_env_steps"]
+        self.n_updates = st["extra"]["n_updates"]
