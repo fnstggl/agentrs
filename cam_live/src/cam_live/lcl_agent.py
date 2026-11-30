@@ -240,6 +240,13 @@ class LCLController:
                 for r, s in zip(recs, steps):
                     if r.decision.decision_id in st.pending:
                         st.mature(r.decision.decision_id, s)
+            # decisions carried from the run this lifetime continues (credit.checkpoint.adopt_obligations): their
+            # records belong to an objective of that run and are read by exp id
+            carried = {v["exp_id"]: d for d, v in st.pending.items() if v.get("carried") and v.get("exp_id")}
+            if carried:
+                recs = [r for r in self.a.store.get_many(list(carried)) if r.result is not None]
+                for r, s in zip(recs, read_trajectory(recs)):
+                    st.mature(carried[r.exp_id], s)
             # decisions whose records never arrive (refused, lost) are dropped oldest first; the bound is large
             # because live outcomes mature late (a message's responses after 6 h, an invite's joins after 24 h)
             if len(st.pending) > self.MAX_PENDING:
@@ -252,10 +259,35 @@ class LCLController:
         self.updates += sum(1 for u in ups if u.param_groups)
         return ups
 
+    def restore_pending(self, decision: Any) -> bool:
+        """The pending evidence entry of a decision ``select`` made after the checkpoint the agent was restored from
+        (runtime WAL replay; ``CamLiveAgent.replayed_decision``), rebuilt from the decision record: the executed
+        behaviour probabilities mu (exact), chosen index and mode, the logged policies (pi_L, pi_X, p_base: rounded
+        to 4 decimals in the diagnostics) and the verified head's probability (the candidate's extras)."""
+        st = self.state
+        sel = (decision.diagnostics or {}).get("selection")
+        d = sel.get("lcl") if isinstance(sel, dict) else None
+        if decision.exploration != RULE_LCL or not isinstance(d, dict) or decision.decision_id in st.pending:
+            return False
+        mu = [float(x) for x in decision.probabilities]
+        idx = int(d.get("chosen", decision.chosen_index))
+        mode = str(d.get("mode", "base"))
+        info: Dict[str, Any] = {"a": idx, "mu": mu, "p_base": [float(x) for x in (d.get("p_base") or mu)],
+                                "mode": mode}
+        if d.get("pi_learned") is not None and d.get("pi_experiment") is not None:
+            ex = decision.candidates[idx].extras if 0 <= idx < len(decision.candidates) else {}
+            pv = (ex or {}).get("lcl_p_verified")
+            info.update(pi_l=[float(x) for x in d["pi_learned"]], pi_x=[float(x) for x in d["pi_experiment"]],
+                        p_ver=None if pv is None else float(pv))
+        st.pending[decision.decision_id] = info
+        st.counts[mode] = st.counts.get(mode, 0) + 1
+        return True
+
     # ------------------------------------------------------------------------------------------------ state
     def state_dict(self) -> Dict[str, Any]:
         """Flat (``credit.checkpoint.LIFETIME_CLEAR`` empties ``pending`` / ``intention`` / ``objectives`` when a
-        lifetime continues in a new run: they refer to the source run's decisions and store)."""
+        lifetime continues in a new run: they refer to the source run's decisions and store; ``pending`` keeps the
+        decisions whose outcomes are carried)."""
         return {**self.state.state_dict(), "objectives": list(self.objectives), "updates": self.updates}
 
     def load_state_dict(self, d: Dict[str, Any]) -> None:

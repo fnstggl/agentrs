@@ -32,6 +32,7 @@ Guarantees:
 from __future__ import annotations
 
 import collections
+import dataclasses
 import hashlib
 import json
 import math
@@ -1246,9 +1247,11 @@ def load_exported_model(export_dir: str, *, cfg: Any = None, register_heads: Opt
 #               the meta-learner's optimizer states, the learning schedules, every learned calibration (backbone-prior /
 #               execution calibration, selection calibration, reward mixer / gate / validity evidence, imagination
 #               calibration, outcome scaler, credit-estimator selection, goal-free calibration and its fast state) and
-#               the retention-replay state (anchors and the records they need, copied into the new store). The new
-#               run keeps its own objective-specific ledger and records: experience store, outcome ledger, prediction /
-#               experiment registries, pending outcomes, meta-update events, caches and RNG are fresh.
+#               the retention-replay state (anchors and the records they need, copied into the new store), and the
+#               source's learning obligations (delayed outcomes of its decisions that are still to be measured:
+#               :func:`carry_obligations`). The new run keeps its own objective-specific ledger and records:
+#               experience store, outcome ledger, prediction / experiment registries, pending outcomes, meta-update
+#               events, caches and RNG are fresh apart from what those obligations bring along.
 # ``weights``   acquired neural weights only (arm E): no optimizer state, no written memory, no replay records, no
 #               calibration, no fast / temporary adaptive state (fast beliefs at the loaded learned prior, R_psi's
 #               lifetime context reset, placebo controls drawn at the loaded R_psi), no own records.
@@ -1271,7 +1274,8 @@ LIFETIME_KEYS: Dict[str, Tuple[str, ...]] = {
     "extra": ("scaler", "planner"),
     "aux": ("goal_free", "goal_free_fast"),
 }
-#: parts of a carried state that refer to the source run's decisions / records: emptied (owner.key -> {field: empty})
+#: parts of a carried state that refer to the source run's decisions / records: emptied (owner.key -> {field: empty});
+#: a ``pending`` map keeps the entries of the decisions whose outcomes are carried (``warm_state(keep=...)``)
 LIFETIME_CLEAR: Dict[str, Dict[str, Any]] = {
     "meta.validity": {"rows": [], "slot": {}},          # pending rows wait for the source's decisions' outcomes
     "agent.la": {"pending": {}, "history": []},         # LA: decisions awaiting their predictions' outcomes
@@ -1287,9 +1291,13 @@ WARM_START_CONTENTS: Dict[str, Dict[str, List[str]]] = {
                              "placebos, u_ema, meta optimizer)", "agent calibration (backbone prior, execution, "
                              "pooled novelty, lifetime count)", "credit-estimator selection", "outcome scaler",
                              "imagination calibration", "goal-free calibration + fast state",
-                             "retention-replay state (+ the records it references)"],
+                             "retention-replay state (+ the records it references)",
+                             "learning obligations: unresolved outcome queries whose horizon has not expired, with "
+                             "the decisions' records, their LCL / LA pending evidence entries and LA's predictions "
+                             "(same ids; asked by this run's runtime)"],
                  "fresh": ["experience store", "outcome ledger", "prediction / experiment registries",
-                           "pending outcomes", "meta-update events and cached batches", "predictor cache / detectors",
+                           "pending outcomes (apart from the carried obligations)",
+                           "meta-update events and cached batches", "predictor cache / detectors",
                            "objective fast beliefs (reset to the learned prior)", "persistent core state",
                            "RNG (seeded by the configuration)", "run records"]},
     "weights": {"carried": ["weights (all trainable groups + persistent buffers; R_psi's lifetime context reset)"],
@@ -1510,15 +1518,28 @@ def overlay(fresh: Dict[str, Any], saved: Optional[Dict[str, Any]], keys: Sequen
     return out
 
 
-def warm_state(owner: str, fresh: Dict[str, Any], saved: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+def warm_state(owner: str, fresh: Dict[str, Any], saved: Optional[Dict[str, Any]],
+               keep: Iterable[str] = ()) -> Dict[str, Any]:
     """``owner``'s state in a continued lifetime: ``fresh`` (the new run's own) with the source's
     ``LIFETIME_KEYS[owner]`` entries, the parts of them that refer to the source's decisions emptied
-    (``LIFETIME_CLEAR``)."""
+    (``LIFETIME_CLEAR``) - except the ``pending`` entries of the decisions ``keep`` (decision ids whose outcomes
+    this run measures: :func:`carry_obligations`). LA's dropped pending decisions are closed without a test
+    increment: its tests apply closed decisions in decision order and would otherwise wait for them forever."""
     out = overlay(fresh, saved, LIFETIME_KEYS[owner])
+    keep = set(keep)
     for path, empty in LIFETIME_CLEAR.items():
         o, _, key = path.partition(".")
         if o == owner and isinstance(out.get(key), dict) and out[key] is not fresh.get(key):
-            out[key] = {**out[key], **{k: type(v)() for k, v in empty.items()}}
+            old = out[key]
+            out[key] = {**old, **{k: type(v)() for k, v in empty.items()}}
+            pend = old.get("pending")
+            if "pending" in empty and isinstance(pend, dict):
+                out[key]["pending"] = {d: v for d, v in pend.items() if d in keep}
+                if path == "agent.la":
+                    closed = dict(old.get("closed") or {})
+                    closed.update({str(int(v["seq"])): [d, None] for d, v in pend.items()
+                                   if d not in keep and isinstance(v, dict) and "seq" in v})
+                    out[key]["closed"] = closed
     return out
 
 
@@ -1551,14 +1572,45 @@ def _store_head(store: Any) -> Optional[int]:
         return None
 
 
-def copy_records(src_store_path: str, dst_store: Any, exp_ids: Sequence[str]) -> Dict[str, Any]:
+#: an unresolved query of the source run is carried while its horizon has not expired: it is due, or overdue by at
+#: most this many of its own horizons (a reading much later than asked for would answer another question)
+CARRY_MAX_OVERDUE = 1.0
+_FINAL_STATUS = ("observed", "censored", "unobservable")      # contracts.OutcomeStatus final answers
+
+
+def obligation_queries(rec: Any, now: Optional[float] = None,
+                       max_overdue: float = CARRY_MAX_OVERDUE) -> List[Tuple[Any, str]]:
+    """The learning obligations of one experience record: its unresolved queries that the runtime asks - those the
+    environment issued with the executed result (origin ``environment``) and the learner's own questions kept
+    pending on the record (origin ``learner``; the agent-internal self queries are answered inside the agent) -
+    as (query, origin). With ``now``: only those whose horizon has not expired (:data:`CARRY_MAX_OVERDUE`)."""
+    if getattr(rec, "decision", None) is None or getattr(rec, "result", None) is None:
+        return []
+    final = {o.query_id for o in rec.outcomes or [] if str(o.status) in _FINAL_STATUS}
+    env = {q.query_id for q in rec.result.expected_outcomes or []}
+    own = {q.query_id for q in rec.queries or []}
+    out: List[Tuple[Any, str]] = []
+    for q in list(rec.result.expected_outcomes or []) + list(rec.pending_queries or []):
+        if q.query_id in final or q.query_id in own or any(q.query_id == x.query_id for x, _ in out):
+            continue
+        if now is not None and float(now) > q.due_at + max_overdue * max(0.0, float(q.horizon_s)):
+            continue
+        out.append((q, "environment" if q.query_id in env else "learner"))
+    return out
+
+
+def copy_records(src_store_path: str, dst_store: Any, exp_ids: Sequence[str], *, obligations: bool = False,
+                 now: Optional[float] = None) -> Dict[str, Any]:
     """Copy experience records (with the items they refer to) from the store file ``src_store_path`` into
     ``dst_store``. The source is read from a private copy of the database file (the source run stays untouched);
-    records the destination already has are skipped."""
+    records the destination already has are skipped. ``obligations``: also every record with a learning obligation
+    (:func:`obligation_queries` at ``now``), listed in ``rep["obligations"]``."""
     from .replay import SqliteExperienceStore
     rep: Dict[str, Any] = {"requested": len(set(exp_ids)), "copied": [], "missing": [], "present": []}
     ids = sorted(set(exp_ids))
-    if not ids:
+    if obligations:
+        rep["obligations"] = []
+    if not ids and not obligations:
         return rep
     work = os.path.join(os.path.dirname(os.path.abspath(dst_store.path if hasattr(dst_store, "path") else ".")),
                         f".warm-src-{uuid.uuid4().hex[:8]}")
@@ -1566,11 +1618,18 @@ def copy_records(src_store_path: str, dst_store: Any, exp_ids: Sequence[str]) ->
     try:
         db = os.path.join(work, "experience.sqlite")
         shutil.copy2(src_store_path, db)
+        if os.path.isfile(src_store_path + "-wal"):      # transactions not yet checkpointed into the main file
+            shutil.copy2(src_store_path + "-wal", db + "-wal")
         blobs = src_store_path + ".blobs"
         if os.path.isdir(blobs):
             os.symlink(blobs, db + ".blobs")             # read only: blobs are content-addressed files
         src = SqliteExperienceStore(db, durable=False)
         try:
+            if obligations:
+                rep["obligations"] = [r.exp_id for r in src.get_many(src.pending_exp_ids())
+                                      if obligation_queries(r, now)]
+                ids = sorted(set(ids) | set(rep["obligations"]))
+                rep["requested"] = len(ids)
             # in lifetime order; a record whose source position is not after the destination's head (a second copy
             # pass, e.g. the retention sets after the retention provider's records) gets the next position there:
             # the store's sequence is this run's lifetime order, the source's is kept in ``renumbered``
@@ -1592,6 +1651,107 @@ def copy_records(src_store_path: str, dst_store: Any, exp_ids: Sequence[str]) ->
             src.close()
     finally:
         shutil.rmtree(work, ignore_errors=True)
+    return rep
+
+
+# ------------------------------------------------------------------------------------------------ learning obligations
+# A lifetime that continues into a new run directory (an authorization or budget boundary) keeps the delayed outcomes
+# of its last decisions: a message's responses are measured 6 h after it was posted, an invite's joins after 24 h.
+# The runtime asks such a query when it is due and the outcome attaches to the decision that registered it
+# (SqliteExperienceStore.add_outcome by query id). Carried, with the ids they had: the experience record (exp_id,
+# decision / action ids, behaviour probabilities, model / reward versions: as stored), its query rows, the runtime's
+# pending item (``agent.carried_outcomes``, adopted by ``LiveRuntime``), the agent's query owner (and the predictor's
+# environment -> predicted query alias), LCL's pending evidence entry and LA's pending entry with the predictions it
+# scores (registered in this run's registry before their outcome is known). An outcome the source absorbed is part of
+# the copied record: the store refuses it again; a query that is not answered stays pending (never a failure).
+
+def carry_obligations(agent: Any, src: WarmSource) -> Dict[str, Any]:
+    """Step 1 (before the agent's carried state is loaded): copy the records with learning obligations from the
+    source's store into the agent's store. Returns {"records": [(record, [(query, origin)])], "decisions": ids,
+    "report"}; the obligations are those still open in this run's store (an outcome absorbed by an earlier start of
+    this run is not carried again)."""
+    sp = src.store_path() if src.kind == "checkpoint" else ""
+    if not sp:
+        return {"records": [], "decisions": set(), "report": {"records": 0, "queries": 0,
+                                                              "note": "no source experience store"}}
+    now = float(agent.clock.now())
+    c = copy_records(sp, agent.store, [], obligations=True, now=now)
+    recs = []
+    for r in agent.store.get_many(c["obligations"]):
+        qs = obligation_queries(r, now)
+        if qs:
+            recs.append((r, qs))
+    return {"records": recs, "decisions": {r.decision.decision_id for r, _ in recs},
+            "report": {"records": len(recs), "queries": sum(len(q) for _, q in recs), "copied": len(c["copied"]),
+                       "present": len(c["present"]), "missing": c["missing"][:20], "at": now}}
+
+
+def _register_carried_predictions(registry: Any, rec: Any, entry: Dict[str, Any]) -> Tuple[int, bool]:
+    """The predictions an LA pending entry still waits for, registered in this run's registry from the stored decision
+    (same prediction ids, unresolved). Returns (registered, every goal-relevant one is known)."""
+    from ..contracts import OutcomeStatus
+    d = rec.decision
+    i = int(entry.get("chosen", d.chosen_index))
+    preds = {p.prediction_id: p for p in (d.candidates[i].predictions if 0 <= i < len(d.candidates) else [])}
+    goal, done, n, ok = set(entry.get("goal_pids") or []), set(entry.get("done") or []), 0, True
+    for pid in entry.get("comps") or {}:
+        if pid in done or pid in registry:
+            continue
+        p = preds.get(pid)
+        try:
+            if p is None:
+                raise KeyError(pid)
+            registry.register(dataclasses.replace(p, registered_at=None, resolved_at=None, resolved_value=None,
+                                                  resolved_status=OutcomeStatus.PENDING, nll=None))
+            n += 1
+        except Exception:  # noqa: BLE001 — unknown / refused (e.g. made after this run's clock): not scoreable here
+            ok = ok and pid not in goal
+    return n, ok
+
+
+def adopt_obligations(agent: Any, carry: Dict[str, Any], st: "CheckpointState", src: WarmSource) -> Dict[str, Any]:
+    """Step 2 (after the carried state is loaded with ``warm_state(keep=carry["decisions"])``): the agent-side maps
+    of the carried decisions and the runtime's pending items (``agent.carried_outcomes``). An LA entry whose goal
+    predictions cannot be registered here is closed without a test increment (an unknown prediction would close with
+    a realised value of 0: a failure that was never observed)."""
+    aux = (st.aux_state or {}).get("agent") or {} if isinstance(st.aux_state, dict) else {}
+    alias = dict((aux.get("predictor") or {}).get("alias") or {})
+    lcl = getattr(agent, "lcl", None)
+    la = getattr(getattr(agent, "decider", None), "la", None)
+    owner_map = getattr(agent, "query_owner", None)
+    rep = {**carry["report"], "lcl_pending": 0, "la_pending": 0, "la_closed_unscoreable": 0, "predictions": 0}
+    items: List[Dict[str, Any]] = []
+    for rec, qs in carry["records"]:
+        d = rec.decision
+        did = d.decision_id
+        eid = d.experiment_id or d.chosen.experiment_id
+        owner = {"exp_id": rec.exp_id, "action_id": d.chosen.action_id, "experiment_id": eid,
+                 "arm": str((d.diagnostics or {}).get("arm", ""))}
+        i = d.chosen_index
+        own = [p.query.query_id for p in (d.candidates[i].predictions if 0 <= i < len(d.candidates) else [])]
+        for q, origin in qs:
+            items.append({"query": q.to_dict(), "action_id": rec.result.action_id if origin == "environment"
+                          else d.chosen.action_id, "decision_id": did, "experiment_id": eid, "not_before": 0.0,
+                          "attempts": 0, "origin": origin})
+            if q.query_id in alias and hasattr(agent, "predictor"):
+                agent.predictor._alias[q.query_id] = alias[q.query_id]
+        if isinstance(owner_map, dict):
+            for qid in [q.query_id for q, _ in qs] + own:
+                owner_map[qid] = dict(owner)
+        if lcl is not None and did in lcl.state.pending:
+            lcl.state.pending[did].update(carried=src.checkpoint_id, exp_id=rec.exp_id)   # read by decision id
+            rep["lcl_pending"] += 1
+        if la is not None and did in la.pending:
+            n, ok = _register_carried_predictions(agent.predictions, rec, la.pending[did])
+            rep["predictions"] += n
+            if ok:
+                rep["la_pending"] += 1
+            else:
+                e = la.pending.pop(did)
+                if "seq" in e:
+                    la._closed[int(e["seq"])] = (did, None)
+                rep["la_closed_unscoreable"] += 1
+    agent.carried_outcomes = items
     return rep
 
 
@@ -1632,8 +1792,8 @@ def lifetime_record_ids_of(state: CheckpointState) -> List[str]:
 
 def stage_warm_source(path: str, run_dir: str, mode: str, *, owner_uid: Optional[int] = None) -> Dict[str, Any]:
     """Make the run's private, verified copy of a warm-start source in ``<run_dir>/init`` (the original is only
-    read): ``lifetime`` -> the complete checkpoint (``init/checkpoint``) and, when its retention state refers to
-    records, a store holding just those records (``init/store``); ``weights`` -> a weights-only export
+    read): ``lifetime`` -> the complete checkpoint (``init/checkpoint``) and a store holding just the records its
+    retention state refers to and those with learning obligations (``init/store``); ``weights`` -> a weights-only export
     (``init/weights``: tensors, signature and configuration, nothing else). ``init/source.json`` names the original.
     ``owner_uid``: the learner's uid in a separated run (the copy is chowned to it). Returns the provenance."""
     if mode not in WARM_MODES:
@@ -1658,20 +1818,22 @@ def stage_warm_source(path: str, run_dir: str, mode: str, *, owner_uid: Optional
                 raise WarmStartError(f"warm start: the copy of {src.path} does not verify: {bad[:3]}")
             ids = lifetime_record_ids_of(load_checkpoint(os.path.join(tmp, "checkpoint"), verify=False))
             extra["retention_records"] = len(ids)
-            if ids:
+            sp = src.store_path()
+            if ids and not sp:
+                raise WarmStartError(f"warm start: the checkpoint's retention state refers to {len(ids)} records but "
+                                     f"the source run's experience store was not found next to {src.path}")
+            if sp:              # the retention records and every record with a learning obligation (carry_obligations)
                 from .replay import SqliteExperienceStore
-                sp = src.store_path()
-                if not sp:
-                    raise WarmStartError(f"warm start: the checkpoint's retention state refers to {len(ids)} records but "
-                                         f"the source run's experience store was not found next to {src.path}")
                 os.makedirs(os.path.join(tmp, "store"))
                 dst = SqliteExperienceStore(os.path.join(tmp, "store", "experience.sqlite"), durable=True)
                 try:
-                    rep = copy_records(sp, dst, ids)
+                    rep = copy_records(sp, dst, ids, obligations=True)
                 finally:
                     dst.close()
-                extra["retention_records_copied"] = len(rep["copied"])
+                want = set(ids)
+                extra["retention_records_copied"] = sum(1 for i in rep["copied"] if i in want)
                 extra["retention_records_missing"] = rep["missing"][:20]
+                extra["obligation_records"] = len(rep["obligations"])
             staged = os.path.join(init, "checkpoint")
         else:
             if src.kind == "export":

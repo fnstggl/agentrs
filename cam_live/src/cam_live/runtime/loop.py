@@ -400,10 +400,36 @@ class LiveRuntime:
                                        "adaptive_limits": self._adaptive.to_dict() if self._adaptive else None,
                                        "config": dataclasses.asdict(self.cfg)}, consequential=True,
                        trust=Trust.OPERATOR)
+        self._adopt_carried()
         self._committed = self._snapshot(None)
         self._wal_reset()
         self._triggers.append("start")
         self._save_state()
+
+    def _adopt_carried(self) -> None:
+        """LL: a run that continues a lifetime (``cam-live run --init-from .. --init-mode lifetime``) measures the
+        outcome queries its source run left unresolved, under their own ids, when they are due - the learner carried
+        the decisions that registered them (``credit.checkpoint.carry_obligations``: ``agent.carried_outcomes``)."""
+        items = getattr(self.agent, "carried_outcomes", None)
+        if not isinstance(items, (list, tuple)) or not items:
+            return
+        added = []
+        for d in items:
+            try:
+                it = PendingItem.from_dict(d)
+            except Exception as e:  # noqa: BLE001 — malformed: not asked
+                self._note_error("learner", "carried_outcomes", e)
+                continue
+            if self.pending.add(it.query, action_id=it.action_id, decision_id=it.decision_id,
+                                experiment_id=it.experiment_id, origin=it.origin):
+                added.append(it)
+        if added:
+            self.log.event("outcomes_carried", {
+                "n": len(added), "query_ids": [i.query.query_id for i in added],
+                "decision_ids": sorted({i.decision_id for i in added}),
+                "next_due": min(i.ready_at for i in added),
+                "why": "outcome queries of decisions made earlier in this lifetime (the run it continues): measured "
+                       "when due and attributed to those decisions"}, consequential=True)
 
     def _caps(self) -> Dict[str, Any]:
         try:
@@ -540,7 +566,7 @@ class LiveRuntime:
         logged = self._logged_since_commit()
         open_: Dict[str, Dict[str, Any]] = {}
         done: List[str] = []
-        outcomes = 0
+        outcomes = rebuilt = 0
         self._wal_known = set()
         for e in self._wal_entries():
             if e.get("g") != self.generation:
@@ -560,6 +586,8 @@ class LiveRuntime:
                 result = ActionResult.from_dict(e["result"])
                 self._ensure_decision_record(decision, slot.get("decided"), logged)
                 self._ensure_result_records(decision, result, e, logged)
+                if slot.get("decided") is not None:          # selected after the checkpoint the learner restored
+                    rebuilt += self._replayed_decision(decision)
                 self._absorb(decision, result, e.get("delta", {}), (slot.get("decided") or b).get("preds", []),
                              e.get("approval_id", ""), e.get("kind", ""))
                 done.append(aid)
@@ -582,7 +610,18 @@ class LiveRuntime:
                                "interrupted", d.get("preds", []), d.get("approval_id", ""))
                 interrupted.append(aid)
         return {"replayed_results": done, "inflight_recovered": inflight, "decisions_closed_unhandled": interrupted,
-                "replayed_outcomes": outcomes, "redelivered_outcomes": len(self._redeliver)}
+                "replayed_outcomes": outcomes, "redelivered_outcomes": len(self._redeliver),
+                "decision_state_rebuilt": rebuilt}
+
+    def _replayed_decision(self, decision: Decision) -> int:
+        """A replayed decision with its journalled result: the learner rebuilds the decision-time state that only its
+        ``select`` writes (pending evidence entries; ``CamLiveAgent.replayed_decision``) before the result is
+        recorded. Decisions closed without a real result (interrupted, in flight) are not rebuilt: whether their
+        action took effect is unknown, so they contribute no evidence."""
+        if not callable(getattr(self.agent, "replayed_decision", None)):
+            return 0
+        got = self._agent_try("replayed_decision", decision, default={})
+        return int(isinstance(got, dict) and any(got.values()))
 
     def _ensure_decision_record(self, decision: Decision, decided: Optional[Dict[str, Any]],
                                 logged: Dict[str, set]) -> None:
