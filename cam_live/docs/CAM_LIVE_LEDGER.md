@@ -586,3 +586,19 @@ Next step started on the remaining compute:
   the KL cap tied to the evidence;
 - arms v6 vs v2 vs NL on ServiceLab;
 - commit by 01:40, with records joining BK's final records push.
+
+### 2026-11-30 ~00:05 UTC — LC v6: clean negative (sparse goal reward); v2-long started
+
+**v6** (XA's in-run goal-family z-head plus propensity-weighted, anytime-valid betting authority):
+- the head ranks at chance on ServiceLab (0.505; frozen twin 0.499);
+- the betting wealth never grew (max log W 0.04 vs 3.0 needed); β averaged 0.010;
+- no change outside experiments.
+Cause: ServiceLab's goal reward is too sparse (1–6 rewarded decisions per 160-decision lifetime) for an in-run
+regression. XA's 0.74 came from the workshop, where every run returns units. The authority behaved as designed:
+no evidence, no authority, no harm. v6 against its no-update twin again gives +0.066 [0.020, 0.110] through the
+experiments.
+
+Remaining compute (directive 2026-11-29e: extend while progress continues): **v2-long**, with 16 objectives per
+lifetime on 8 worlds and matched twins. It tests whether v2's rising β (0 → 0.27 by objective 8) opens the gate
+with more experience: the experience-scaling question of directive 2026-11-29d, Directive 2 §2. Records are final
+by 01:35.
