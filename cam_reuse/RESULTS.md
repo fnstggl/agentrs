@@ -118,6 +118,23 @@ p 0.023. **The experience does contain knowledge that makes Ornith markedly bett
 same world (84 % vs 56 %); OEL's generic extraction discards it** (and adds errors). The question for persistent
 neural learning is therefore whether consolidation can move what the raw records provide into the weights.
 
+**R2b. Raw-context consolidation (OPCD-style: same OEL objective, teacher context = the raw records; weights only;
+`cycle1/adapters_raw`, `cycle1/eval_lora_raw`):** 30 steps x 4 on-policy samples, lr 1e-4, r 16. KL/token per world
+first -> last batch: 0.04->0.13, 0.41->0.006, 0.09->0.09, 0.27->0.03, 0.04->0.0005, 0.21->0.04, 0.05->0.13,
+0.18->0.07 (the raw-context teacher differs from the student 2-4x more than OEL's).
+
+| arm (held-out features, 8 worlds) | achieved | return | chosen progress |
+|---|---:|---:|---:|
+| frozen Ornith (2 runs) | 36 / 64 | 0.254 | 0.219 |
+| raw records in context | 27 / 32 | 0.354 | 0.283 |
+| **raw records consolidated into LoRA, no records in context** | 18 / 32 | 0.268 | 0.201 |
+| OEL lessons consolidated into LoRA | 10 / 32 | 0.194 | 0.169 |
+
+lora_raw - frozen: +0.000 [-0.188, +0.172] achieved, +0.014 [-0.039, +0.062] return (n.s.); lora_raw - lora_oel:
++0.250 [+0.062, +0.438] p 0.094; memory_raw - lora_raw: +0.281 [+0.125, +0.438] p 0.031. **Consolidating the
+grounded raw records does not damage the policy (unlike OEL's lessons) but, at this dose, moves none of the
+in-context benefit into the weights.** Dose-response (120 steps, lr 2e-4, worlds 0-3): R2c.
+
 Grounding audit of the extracted knowledge (world 1, by hand against the world's true mechanics; evaluation only):
 of the world-specific claims, "database and cache require the web server" is correct; "auth service requires
 cache, database and message queue" adds a wrong prerequisite (database); the account of what "user login" still
