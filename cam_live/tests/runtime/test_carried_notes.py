@@ -44,5 +44,12 @@ def test_notes_are_read_a_page_at_a_time_with_the_paging_first(tmp_path):
     assert text.index('"index"') < text.index('"notes"')       # survives a cut of the long texts
     assert '"next_offset": 4' in text and '"showing": "notes 3-4 of 7 (oldest first)"' in text
     assert '"n": 3' in text and '"at_utc": "2026-11-29T22:31:35Z"' in text and "note 2:" in text
-    last = ex._inspect(NS(arguments={"what": "notes"}, action_id="b", operation="internal.inspect")).text
-    assert '"next_offset": null' in last and "note 6:" in last and "note 3:" not in last
+    # without offset: the next unread notes (a readable page), page after page, then the newest
+    pages = [ex._inspect(NS(arguments={"what": "notes"}, action_id=f"b{i}", operation="internal.inspect")).text
+             for i in range(4)]
+    assert "note 4:" in pages[0] and "note 2:" not in pages[0] and all(len(p) < 4200 for p in pages)
+    assert any("note 6:" in p for p in pages[:3]) and '"next_offset": null' in pages[-1]
+    st = ex.snapshot_state()
+    ex2 = InternalExecutor(str(run / "exec"))
+    ex2.restore_state(st)
+    assert ex2._notes_cursor == ex._notes_cursor == 7

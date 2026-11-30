@@ -22,6 +22,9 @@ from .operator_requests import KINDS as REQUEST_KINDS, REQUEST_DETAILS, Operator
 from .perception import Perception
 
 DAY = 86400.0
+#: characters of notes a default page holds: the part of one result the proposer reads (``proposer_read_text_chars``
+#: ~4000 incl. the page index)
+NOTES_PAGE_CHARS = 3500
 _KINDS = ("actions", "action", "results", "events", "pending", "resources", "notes", "log", "tools", "blob")
 
 
@@ -49,6 +52,7 @@ class InternalExecutor:
         except Exception:  # noqa: BLE001 - a notebook problem never stops the executor
             pass
         self.requests = OperatorRequests(self.run_dir, now=lambda: self.clock.now())
+        self._notes_cursor = 0                       # notes read so far in this run (inspect without offset)
 
     # ---- hooks --------------------------------------------------------------------------------------------------
     def bind(self, env: Any) -> None:
@@ -57,11 +61,12 @@ class InternalExecutor:
 
     def snapshot_state(self) -> Dict[str, Any]:
         with self._lock:
-            return {"wakes": [dict(w) for w in self._wakes]}
+            return {"wakes": [dict(w) for w in self._wakes], "notes_cursor": int(self._notes_cursor)}
 
     def restore_state(self, state: Dict[str, Any]) -> None:
         with self._lock:
             self._wakes = [dict(w) for w in (state or {}).get("wakes", [])]
+            self._notes_cursor = int((state or {}).get("notes_cursor", 0))
 
     def next_wake(self) -> Optional[float]:
         with self._lock:
@@ -117,9 +122,9 @@ class InternalExecutor:
             ToolDescriptor("internal.inspect", Modality.INTERNAL, "Read this environment's own records: recent "
                            "actions and results, one action in full, events, pending outcomes, resources, notes, "
                            "tools, or a slice of the full payload of an observation that was too large (what=blob). "
-                           "Notes are read a page at a time, oldest first: offset = index of the first note, limit = "
-                           "how many (default 3; the newest page without offset); the result states the total and the "
-                           "next offset.",
+                           "Notes are read a page at a time, oldest first: without offset, the next notes not yet read "
+                           "in this run (then the newest); offset = index of the first note; limit = how many (default: "
+                           "as many as fit in one readable result). The result states the total and the next offset.",
                            {"type": "object", "properties": {
                                "what": {"type": "string", "enum": list(_KINDS)},
                                "action_id": {"type": "string"},
@@ -279,10 +284,23 @@ class InternalExecutor:
         if what == "notes":                          # one page, oldest first, the paging stated first
             rows = self.notes(1 << 30)
             total = len(rows)
-            lim = int(action.arguments.get("limit", 3))
+            lim_arg = action.arguments.get("limit")
             off = action.arguments.get("offset")
-            off = max(0, total - lim) if off is None else max(0, min(int(off), total))
-            page = rows[off:off + lim]
+            if off is None:                          # the next unread notes, then the newest
+                off = self._notes_cursor if self._notes_cursor < total else max(0, total - int(lim_arg or 3))
+            off = max(0, min(int(off), total))
+            if lim_arg is not None:
+                page = rows[off:off + int(lim_arg)]
+            else:                                    # as many as one readable result holds (its first ~3500 chars)
+                page, used = [], 0
+                for r in rows[off:]:
+                    n_ch = len(str(r.get("text", ""))) + 160
+                    if page and used + n_ch > NOTES_PAGE_CHARS:
+                        break
+                    page.append(r)
+                    used += n_ch
+            lim = max(1, len(page))
+            self._notes_cursor = max(self._notes_cursor, off + len(page))
             data: Any = {"index": {"total_notes": total,    # sorts before "notes": seen even if the text is cut
                                    "showing": (f"notes {off + 1}-{off + len(page)} of {total} (oldest first)"
                                                if page else "none"),
