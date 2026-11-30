@@ -1,0 +1,22 @@
+{
+ "tag": "ckpt-camreuse-emb-servicelab-20261130-085145",
+ "commit": "410820204107f6788b7a87891662b1809cfd7672",
+ "branch": "feat/cam-reuse",
+ "paths": [
+  "/workspace/cam-reuse/emb"
+ ],
+ "note": "Ornith-1.5-9B embeddings of ServiceLab's 922-text inventory (cam_live backbone embed, d=12288) and the fixed PCA projection used by every Path B arm.",
+ "created_utc": "20261130-085145",
+ "archive_sha256": "dc1affe7ce398f7ca772e21034c9637de3ae810c4f0b17030ad493e6497bd3f9",
+ "archive_bytes": 31336046,
+ "parts": [
+  {
+   "name": "emb-servicelab.tar.gz.part00",
+   "sha256": "dc1affe7ce398f7ca772e21034c9637de3ae810c4f0b17030ad493e6497bd3f9",
+   "bytes": 31336046
+  }
+ ],
+ "restore": "cat <name>.tar.gz.part* > <name>.tar.gz && sha256sum <name>.tar.gz (= archive_sha256) && tar xzf <name>.tar.gz",
+ "n_files": 2,
+ "url": "https://github.com/fnstggl/agentrs/releases/tag/ckpt-camreuse-emb-servicelab-20261130-085145"
+}
