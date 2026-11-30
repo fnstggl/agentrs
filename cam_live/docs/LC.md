@@ -5,7 +5,7 @@ Owner: workstream LC. Code: `src/cam_live/predict/lc.py` (section `lc`, off by d
 `scripts/lc_report.py`, `scripts/lc_probe.py`, `scripts/lc_batch.sh`; config `configs/lc_cycle.yaml` (extends
 `ornith_live6.yaml`); tests `tests/predict/test_lc.py`. Outputs: `/workspace/camlive/runs/cam_live/lc/`.
 
-**Status (2026-11-30 00:45 UTC, final for this instance; numbers in §6-§8, §11, §12).** On the full-size Ornith CAM (Ornith-1.5-9B embeddings,
+**Status (2026-11-30 01:30 UTC, final for this instance; numbers in §6-§8, §11-§13).** On the full-size Ornith CAM (Ornith-1.5-9B embeddings,
 52.7 M experiential network) in ServiceLab, 8 worlds x 8 objectives x 20 decisions, paired by world:
 * **v1** (n-step goal-conditioned value + hindsight + CandidateAttention + authority gate): understanding improves
   (outcome log-loss 2.12 -> 0.39; the value's ranking against the oracle 0.45 -> 0.72, +0.109 [0.014, 0.203] over the
@@ -32,6 +32,11 @@ Owner: workstream LC. Code: `src/cam_live/predict/lc.py` (section `lc`, off by d
   objectives), +0.077 [0.039, 0.114] over counting; **authority starts to be earned** (beta 0.34 in objectives 8-15,
   0.66 at 15) and exploit choices beat counting (+0.017 [0.007, 0.028], p 0.016), though not yet the no-update twin
   (+0.011 [-0.001, 0.023]).
+* **v2, extended to 24 objectives** (§13): the verified-outcome gain keeps growing (+0.071, +0.150, +0.187 per
+  8-objective block; 26 vs 5 of 192 objectives) and beta keeps rising (0.08, 0.17, 0.45), but the outside-experiment
+  gain over the no-update twin does not become significant (+0.009, +0.001, -0.004): the gate's evidence (mostly from
+  experiment-chosen actions) does not represent the exploit distribution - step 7 outside experiments is not
+  established; the off-policy-valid authority for an informative head is the next step.
 * **Transfer (weights only; memory, replay, optimizer, target, gate, calibration reset):** v2's weights on
   unfamiliar objectives of the same mechanics: return +0.112 [0.061, 0.170] (p 0.008), 4 vs 0 of 32 achieved, vs a
   fresh agent with the same backbone, tools, context and budget - again through the experiments. In a world with
@@ -384,3 +389,36 @@ half, earned from realised returns, not granted), and the exploit choices begin 
 the exploit gain is not yet significant (+0.011 [-0.001, 0.023]). The value's ranking over all 32 candidates stays at
 0.50: what earns the authority is the value's preference between the actions actually chosen (the gate's partial
 correlation), not a global ranking. The weights of these runs are not kept (reproducible; LFS budget).
+
+## 13. v2 extended to 24 objectives (D2 §2 experience scaling; `runs/cam_live/lc/v2xl`)
+
+Identical to v2-long but 24 objectives per lifetime (6 passes), the same 8 worlds, matched NL and R twins (L worlds 0-5
+on the GPU with the stop / resume protocol, worlds 6-7 on the CPU; twins on the CPU; code 56ace9dd). Complete: 8 of 8
+worlds x 24 objectives. Paired by world, by objective block (`v2xl/report_{all,0_7,8_15,16_23}.md`):
+
+| block | authority beta (L / NL) | chosen progress outside experiments, L - NL | L - R | return, L - NL | achieved L / NL |
+|---|---|---|---|---|---|
+| objectives 0-7 | 0.076 / 0.078 | +0.009 [-0.009, 0.028] | +0.014 [0.001, 0.028] | +0.071 [0.032, 0.109] | 5 / 1 of 64 |
+| objectives 8-15 | 0.166 / 0.005 | +0.001 [-0.009, 0.013] | +0.008 [0.000, 0.017] | +0.150 [0.097, 0.194] | 8 / 1 of 64 |
+| objectives 16-23 | **0.449** / 0.032 | -0.004 [-0.041, 0.032] | +0.003 [-0.029, 0.035] | **+0.187 [0.126, 0.240], p 0.008** | 13 / 3 of 64 |
+| all 24 | 0.230 / 0.038 (+0.192 [0.068, 0.331], p 0.031) | +0.002 [-0.015, 0.018] | +0.009 [-0.004, 0.021] | +0.136 [0.092, 0.166], p 0.016 | 26 / 5 of 192 |
+
+By objective, L's authority reaches 0.65-0.97 in objectives 15-21. Its return rises from 0.03 to 0.38. Its
+outside-experiment progress stays at 0.01-0.14 with no trend.
+
+**Reading: the experience-scaling curve splits.**
+* What keeps growing with experience:
+  * The verified-outcome gain over the identical network without updates: +0.071, then +0.150, then +0.187 per block.
+  * Objectives achieved: 13 vs 3 of 64 in the last block.
+  * The authority the gate grants: beta 0.08, 0.17, 0.45.
+* What does not: the outside-experiment gain over the no-update twin does not become significant, and shrinks toward
+  zero as authority grows (+0.009, +0.001, -0.004).
+* The authority is earned, but using it in exploit choices does not choose better than pi0. The gate's evidence
+  comes mostly from decisions the experiments chose (where the verified-outcome head is good). The value's ranking
+  over all 32 candidates in exploit states stays at chance (0.51).
+* So the evidence does not represent the distribution on which the authority is used. That is the off-policy gap
+  the next step must close: propensity-weighted, anytime-valid evidence for the policy that will act (LA's machinery;
+  v6 had it but no informative head). Step 7 outside experiments is therefore **not** established, even with
+  480-decision lifetimes. Steps 1-6 and 8 (better verified outcomes, carried by the experiments) scale with
+  experience.
+* No weights of these runs are kept.
