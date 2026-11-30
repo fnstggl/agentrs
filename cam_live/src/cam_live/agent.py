@@ -201,6 +201,9 @@ class AgentSettings:
                                              # Discord ids; never credentials) are a data line of the proposer's
                                              # observation digest, as the success definition is: what the operator
                                              # authorized, nothing about what to do with it
+    torch_threads: int = 8                   # CPU threads of torch in the learner (0 = torch's default, one per core:
+                                             # 56 here - the fast state's 128x128 float64 updates in VOI ran 3-5x
+                                             # slower than with 8; latency 2026-11-30)
     proposer_shared_prefill: bool = True     # latency (2026-11-30): reasoning + answer of every sample from ONE
                                              # prefill of the prompt (branched generation state); False = two calls
     proposer_think_tokens: int = 0           # BB: > 0 = the backbone first reasons in its own thinking format for at
@@ -1025,6 +1028,10 @@ class CamLiveAgent:
         self.cfg = cfg
         self.run_dir = os.path.abspath(run_dir)
         self.dir = os.path.join(self.run_dir, LEARNER_DIR)
+        _threads = int((settings.torch_threads if settings is not None
+                        else cfg.section("agent").get("torch_threads", AgentSettings.torch_threads)) or 0)
+        if _threads > 0:
+            torch.set_num_threads(_threads)
         os.makedirs(self.dir, exist_ok=True)
         self.clock = clock or WallClock()
         self.settings = settings or AgentSettings.from_cfg(cfg)
