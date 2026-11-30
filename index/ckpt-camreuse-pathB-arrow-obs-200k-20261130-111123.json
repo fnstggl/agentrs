@@ -1,0 +1,25 @@
+{
+ "tag": "ckpt-camreuse-pathB-arrow-obs-200k-20261130-111123",
+ "commit": "14d1c9495791c17b92c62e4791d2f1bac01b71f7",
+ "branch": "feat/cam-reuse",
+ "paths": [
+  "/workspace/cam-reuse/experiments/pathB/mw_arrow_obs_th/checkpoints/ckpt_000005_e34a08b6",
+  "/workspace/cam-reuse/experiments/pathB/mw_arrow_obs_th/run.json",
+  "/workspace/cam-reuse/experiments/pathB/mw_arrow_obs_th/train_log.jsonl",
+  "/workspace/cam-reuse/experiments/pathB/mw_arrow_obs_th/episodes.json"
+ ],
+ "note": "Path B: ARROW + twohot + Ornith observational buffer (frozen Ornith, worlds 0-7) + BC 1.0, 200k env steps on worlds 100-355; final lifetime state incl. the observational buffer. 13.2% in training worlds, random on unseen worlds 8-15 (RESULTS R3).",
+ "created_utc": "20261130-111123",
+ "archive_sha256": "8f80d6628e9114235f4fe41ec32c690f7ff36ed2b862276810a0dea5afb0ca7d",
+ "archive_bytes": 52859090,
+ "parts": [
+  {
+   "name": "pathB-arrow-obs-200k.tar.gz.part00",
+   "sha256": "8f80d6628e9114235f4fe41ec32c690f7ff36ed2b862276810a0dea5afb0ca7d",
+   "bytes": 52859090
+  }
+ ],
+ "restore": "cat <name>.tar.gz.part* > <name>.tar.gz && sha256sum <name>.tar.gz (= archive_sha256) && tar xzf <name>.tar.gz",
+ "n_files": 13,
+ "url": "https://github.com/fnstggl/agentrs/releases/tag/ckpt-camreuse-pathB-arrow-obs-200k-20261130-111123"
+}
