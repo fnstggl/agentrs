@@ -59,6 +59,25 @@ Heads are registered at build (before any load): checkpoints carry them; older c
 The non-neural state (evidence, reward scale, repertoire, pending decisions, intention) is agent state `lcl`:
 carried in lifetime mode (pending decisions / intention / objective list emptied), reset in weights mode.
 
-## Results
+## Results (ServiceLab, live Ornith, the real runtime; `docs/evidence/LCL/`)
 
-See `docs/evidence/LCL/` and the ledger entry of 2026-11-30.
+Learning phase, world 0, 8 matched objectives from m73.6 (code cc594b87): learning CAM 6 / 8 achieved, return 0.376;
+identical network without persistent updates 1 / 8, 0.173 (+0.203 [0.104, 0.296], p 0.016); frozen Ornith acting
+directly 3 / 8, 0.321. Learned utility's within-decision ranking of goal-relevant actions 0.85 (0.52 -> 0.95 after one
+objective) vs 0.40; ordinary authority earned in-run 0 -> 2.9. Final architecture (L2, code 4c5412e7): 6 / 8,
+return 0.393, authority 0 -> 4.0, ranking 0.86.
+
+**Held-out transfer through the weights alone** (unfamiliar features, same mechanics; learning, experiments and
+probes off; non-neural state reset; code e66b87cb): trained weights 5 / 8 achieved vs the same agent's pre-learning
+weights 0 / 8; return 0.344 vs 0.152 (+0.192 [0.069, 0.307], p 0.023); ordinary progress-action rate 0.268 vs 0.172
+(+0.097 [0.038, 0.161], p 0.062); learned ranking 0.78 vs 0.41, executed policy 0.79 vs 0.64; vs frozen Ornith
++0.167 [0.071, 0.275] (p 0.031).
+
+**Other mechanics** (world 1, 4 objectives): no transfer (return 0.194 vs 0.189, ranking 0.56 vs 0.56); the trained
+weights inspect less but carry world-0 variant / prerequisite knowledge that is wrong there. Cross-domain
+generalisation is not established.
+
+Defects found by the experiment and fixed before the held-out runs: base pool ignored the backbone's sample votes;
+the plain betting test froze at an early model's losses (restart mixture); at full authority the trained values
+extrapolated outside the behaviour support (repeated no-op installs) - support from the backbone's raw prior
+(-20 / -10 nats) plus the agent's own verified record.

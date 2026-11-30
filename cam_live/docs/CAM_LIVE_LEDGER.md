@@ -730,3 +730,13 @@ succeeded in training even when already installed (13 / 13 no-op repeats) and ov
 nats. Fix: the learned advantage applies only within the backbone's support (raw prior >= -12 nats, full at -6) and
 never to an exact repeat whose verified change already happened (the agent's own record). Held-out, other-mechanics
 and generation-probe runs restarted 10:48 on that code.
+
+### 2026-11-30 ~11:10-13:05 UTC — LCL held-out transfer and other mechanics (final architecture)
+
+- Held-out (world 0, unfamiliar features, same mechanics; weights only; learning / experiments / probes off):
+  trained weights vs pre-learning weights 5 / 8 vs 0 / 8 achieved; return +0.192 [0.069, 0.307] (p 0.023); ordinary
+  progress +0.097 [0.038, 0.161] (p 0.062); learned ranking 0.78 vs 0.41; vs frozen Ornith +0.167 (p 0.031).
+  **The acquired weights themselves improve ordinary consequential decisions and verified outcomes.**
+- Other mechanics (world 1): no transfer (0.194 vs 0.189). Not claimed.
+- L2 (learning, final code): 6 / 8, authority 0 -> 4.0. LCL made the live default (bc9d242f).
+- Backups: releases `ckpt-camlive-lcl-sl-w0-learn-20261130`, `ckpt-camlive-lcl-sl-w0-final-20261130` (verified).
