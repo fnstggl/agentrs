@@ -79,7 +79,15 @@ def main() -> int:
         raise SystemExit(f"{out} already has results; use a new --out")
     commit = subprocess.run(["git", "-C", str(HERE), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
     emb = EmbeddingCache(None, HashBackend(256)) if a.hash_emb else EmbeddingCache(a.emb)
-    cfg = ArrowConfig(device=a.device, seed=a.seed, **(json.loads(a.cfg) if a.cfg else {}))
+    over = json.loads(a.cfg) if a.cfg else {}
+    if a.init and not a.cfg:            # the architecture of the checkpoint (its arch_signature), this run's device/seed
+        sig = json.load(open(Path(a.init) / "state.json"))["arch_signature"]
+        fields = set(ArrowConfig.__dataclass_fields__)
+        over = {k: (tuple(v) if k == "latent" else v) for k, v in sig.items() if k in fields and k not in ("seed",)}
+        over["obs_chunks"] = 0          # the observational buffer is not part of a lifetime that starts from weights
+        over["bc_coef"] = 0.0
+    over["device"] = a.device
+    cfg = ArrowConfig(seed=a.seed, **over)
     rng = np.random.default_rng(a.seed + 1000 * a.world)
     agent = None
     learner = None

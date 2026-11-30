@@ -298,7 +298,9 @@ class FieldLTDM(_Fields, arrow_replay.LongTermReplay):
 
 class FieldMulti(arrow_replay.MultiTypeReplay):
     def add(self, **b: torch.Tensor) -> None:
-        for r in self.replays:
+        # own experience goes to ARROW's two buffers (FIFO, LTDM); a third (observational) buffer is written only by
+        # ArrowLearner.load_observational
+        for r in self.replays[:2]:
             r.add(**b)
 
     def minibatch(self, mb_t: int, mb_n: int, mb_device: str = "cpu"):

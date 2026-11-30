@@ -93,6 +93,21 @@ the store), authorization boundary, predictions, model versions, timestamps. `Fe
 | C6 | ARROW `train.py` schedule | own loop: N parallel environments, k world-model + k actor-critic steps per tick, world-model warm-up before actor-critic | Atari / Procgen specific | replay ratio and data collection differ from the Atari configs |
 | C7 | OEL `ray_trainer` / `dp_actor` (verl) | plain transformers + PEFT trainer: LoRA instead of full fine-tuning (lr 1e-6 -> 1e-4), single GPU, HF generate instead of vLLM, teacher = same weights with adapter disabled (upstream: frozen initial model) | verl fork cannot load Ornith (transformers < 5.2) | learning rate / parameterisation; teacher identical in function |
 | C8 | OEL teacher template | "game's rules" -> "environment's rules" | wording | none |
+| C9 | ARROW `wm.WorldModel` reward head | DreamerV3's twohot symlog reward head (255 bins, zero-initialised output, cross-entropy), option `reward_head="twohot"` | with rare rewards ARROW's MSE head hallucinated reward on imagined states and the actor exploited it (imagined return 1.46 > max 1.0) | reward loss; everything else in `compute_loss` line for line |
+
+CAM-original research code (not upstream, marked as such in the files):
+
+* **Observational learning for the numerical core** (`ArrowLearner.load_observational`, `_bc_step`): other agents'
+  episodes from the common experience store (Ornith's, here) go into a third replay buffer next to ARROW's FIFO and
+  LTDM (upstream `MultiTypeReplay` supports N buffers; weights `(1-w)/2, (1-w)/2, w`); the world model and the
+  imagination actor-critic learn from them like from own experience; an optional behaviour-cloning term (`bc_coef`)
+  starts the actor near the observed agent's choices. Observational data is never treated as the learner's own
+  on-policy data (the actor-critic only learns in imagination; BC is a separate, switchable term).
+* **Grounding of extracted experience** (`scripts/ground_experience.py`): each extracted item is judged by the frozen
+  model against the verbatim environment records (SUPPORTED / CONTRADICTED / UNVERIFIED); contradicted items are
+  dropped, unverified ones are labelled.
+* **Raw-trajectory arms** (`scripts/build_raw_experience.py`): the same consolidation with the verbatim records as
+  the teacher context, the comparison the spec asks for (extracted knowledge vs raw trajectories).
 
 ## 7. Running
 

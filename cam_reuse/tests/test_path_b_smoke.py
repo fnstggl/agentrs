@@ -38,3 +38,29 @@ def test_lifetime_and_checkpoint_roundtrip(tmp_path):
     L3 = _learner(tmp_path)
     L3.load(p, weights_only=True)
     assert L3.replay.n_valid_total == 0
+
+
+def test_observational_buffer_is_not_overwritten_by_own_experience(tmp_path):
+    from cam_reuse.experience import Behaviour, Step
+    L = _learner(tmp_path)
+    import dataclasses
+    L.cfg = dataclasses.replace(L.cfg, obs_chunks=4)
+    L2 = ArrowLearner(L.cfg, L.emb, L.proj)
+    t = ServiceLabTask(0, "user login", budget=10)
+    cands = t.candidates()
+    ep, obs = [], t.initial_obs()
+    for k in range(10):
+        r = t.step(cands[k % len(cands)])
+        ep.append(Step(lifetime="o", episode="e", t=k, objective=t.objective, env="x", obs=obs, candidates=cands,
+                       action=k % len(cands), behaviour=Behaviour(policy="ornith"), next_obs=r.obs, reward=r.reward,
+                       achieved=r.achieved))
+        obs = r.obs
+        if t.done:
+            break
+    L2.load_observational([ep] * 6)
+    before = {k: v.clone() for k, v in L2.replay.replays[2].f.items()}
+    rng = np.random.default_rng(0)
+    for i in range(3):
+        run_objective(ArrowAgent(L2), ServiceLabTask(0, "file uploads", budget=12), lifetime="t", index=i, rng=rng)
+    for k, v in L2.replay.replays[2].f.items():
+        assert torch.equal(v, before[k]), k
