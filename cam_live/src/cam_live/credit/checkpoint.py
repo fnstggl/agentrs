@@ -1266,7 +1266,7 @@ LIFETIME_KEYS: Dict[str, Tuple[str, ...]] = {
     "meta": ("mixer", "life", "promo", "promo_scale", "u_ema", "n_events", "optimizer", "stats", "gate", "selection",
              "validity", "placebos"),
     "agent": ("lifetime", "novelty_pool", "prior_calibration", "exec_calibration", "retention_sets",
-              "retention_ref", "la"),
+              "retention_ref", "la", "lcl"),
     "credit": ("selector",),
     "extra": ("scaler", "planner"),
     "aux": ("goal_free", "goal_free_fast"),
@@ -1275,6 +1275,7 @@ LIFETIME_KEYS: Dict[str, Tuple[str, ...]] = {
 LIFETIME_CLEAR: Dict[str, Dict[str, Any]] = {
     "meta.validity": {"rows": [], "slot": {}},          # pending rows wait for the source's decisions' outcomes
     "agent.la": {"pending": {}, "history": []},         # LA: decisions awaiting their predictions' outcomes
+    "agent.lcl": {"pending": {}, "intention": None, "objectives": []},   # LCL: the source's decisions / objectives
 }
 #: learner providers whose state carries over in ``lifetime`` mode besides those that declare ``carries_lifetime``
 LIFETIME_PROVIDERS = ("retention",)
@@ -1541,6 +1542,15 @@ def provider_record_ids(p: Any) -> List[str]:
     return [str(x) for x in refs] if isinstance(refs, dict) else []
 
 
+def _store_head(store: Any) -> Optional[int]:
+    """The highest lifetime sequence number in an experience store (None when it cannot be read)."""
+    try:
+        with store._tx() as db:
+            return int(db.execute("SELECT COALESCE(MAX(seq), 0) FROM experiences").fetchone()[0])
+    except Exception:  # noqa: BLE001 — another store implementation: no renumbering
+        return None
+
+
 def copy_records(src_store_path: str, dst_store: Any, exp_ids: Sequence[str]) -> Dict[str, Any]:
     """Copy experience records (with the items they refer to) from the store file ``src_store_path`` into
     ``dst_store``. The source is read from a private copy of the database file (the source run stays untouched);
@@ -1561,12 +1571,19 @@ def copy_records(src_store_path: str, dst_store: Any, exp_ids: Sequence[str]) ->
             os.symlink(blobs, db + ".blobs")             # read only: blobs are content-addressed files
         src = SqliteExperienceStore(db, durable=False)
         try:
-            for r in src.get_many(ids):
+            # in lifetime order; a record whose source position is not after the destination's head (a second copy
+            # pass, e.g. the retention sets after the retention provider's records) gets the next position there:
+            # the store's sequence is this run's lifetime order, the source's is kept in ``renumbered``
+            for r in sorted(src.get_many(ids), key=lambda x: (int(x.seq or 0), x.exp_id)):
                 if dst_store.get(r.exp_id) is not None:
                     rep["present"].append(r.exp_id)
                     continue
                 refs = list(dict.fromkeys(list(r.context_item_refs) + list(r.post_item_refs)))
                 dst_store.put_items(src.items(refs, missing_ok=True))
+                head = _store_head(dst_store)
+                if r.seq and head is not None and int(r.seq) <= head:
+                    rep.setdefault("renumbered", []).append([r.exp_id, int(r.seq)])
+                    r.seq = 0
                 dst_store.append(r)
                 rep["copied"].append(r.exp_id)
             got = set(rep["copied"]) | set(rep["present"])

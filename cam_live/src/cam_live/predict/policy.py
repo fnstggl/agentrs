@@ -58,8 +58,9 @@ RULE_THOMPSON_POLICY = "thompson_policy"
 RULE_RANDOMIZED = "randomized"
 RULE_BACKBONE_PRIOR = "backbone_prior"
 RULE_CALIBRATED = "calibrated_residual"   # LA: locally calibrated residual over the backbone prior (predict.trust)
+RULE_LCL = "lcl"                          # LCL: calibrated_residual tilted by the shared learned values (predict.lcl)
 RULES = (RULE_POLICY, RULE_THOMPSON, RULE_UCB, RULE_GREEDY, RULE_INFO_GAIN, RULE_THOMPSON_POLICY, RULE_BACKBONE_PRIOR,
-         RULE_CALIBRATED, RULE_RANDOMIZED)
+         RULE_CALIBRATED, RULE_RANDOMIZED, RULE_LCL)
 
 
 @dataclass

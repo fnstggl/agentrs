@@ -64,7 +64,7 @@ from .predict.candidates import BackboneProposer
 from .predict.heads import attach_heads, canonical_query
 from .predict.imagination import is_imagined
 from .predict.planner import LatentPlanner
-from .predict.policy import RULE_BACKBONE_PRIOR, RULE_CALIBRATED, RULES, DecisionMaker
+from .predict.policy import RULE_BACKBONE_PRIOR, RULE_CALIBRATED, RULE_LCL, RULES, DecisionMaker
 from .predict.predictor import Predictor
 from .predict.providers import default_providers
 from .predict.registry import ExperimentRegistry, PredictionRegistry, RegistryError
@@ -1002,6 +1002,9 @@ class CamLiveAgent:
         # ---- neural model and heads ----
         self.model = model if model is not None else build_model(cfg)
         self.heads = attach_heads(self.model)
+        # LCL (predict.lcl): the shared learned consequence / goal values, registered before any checkpoint load
+        from .lcl_agent import LCLController
+        self.lcl: Optional[LCLController] = LCLController(self, cfg) if cfg.section("lcl").get("enabled") else None
         # ---- durable experience, registries ----
         self.store = SqliteExperienceStore(os.path.join(self.dir, RunFiles.STORE), seed=cfg.seed, durable=s.durable)
         # ---- persistent latent state of the experiential core, carried across decisions (PS, KF-E04) ----
@@ -1049,6 +1052,8 @@ class CamLiveAgent:
             self.learner.register(p)
         self.learner.register(self.rudder)
         self.learner.register(self.cocoa)
+        if self.lcl is not None:
+            self.learner.register(self.lcl.provider)
         self.anchors = AnchorSet()
         if s.retention:
             self.learner.register(RetentionProvider(self.anchors, seed=cfg.seed))
@@ -1283,6 +1288,8 @@ class CamLiveAgent:
         if callable(reg):                                  # the ledger admits outcomes of registered objectives only
             reg(task)
         self.objective_started_at = now
+        if self.lcl is not None:
+            self.lcl.begin_objective(task)
         self.ctx = []
         self.tools_ref = ""
         self.recent_obs.clear()
@@ -1605,7 +1612,7 @@ class CamLiveAgent:
         out: Dict[str, Any] = {"n_outcomes": len(self.buffer)}
         if self.settings.learning:
             out["prior_calibration_added"] = self._refresh_prior_calibration()
-        if self.settings.selection_rule == RULE_CALIBRATED:   # LA: score registered predictions whose outcomes arrived
+        if self.settings.selection_rule in (RULE_CALIBRATED, RULE_LCL):   # LA: score registered predictions whose outcomes arrived
             out["la_scored"] = self.decider.la.refresh(self.predictions)
         if self.buffer and not self.settings.learning:
             self.buffer = []
@@ -1657,6 +1664,13 @@ class CamLiveAgent:
                 self._put(ti)
         items = self._items()
         b = self._belief(items)
+        if self.lcl is not None and self.task is not None:
+            try:                                           # LCL: CAM's learned intention conditions generation
+                with self._live():
+                    self.lcl.choose_intention(items)
+            except Exception as e:  # noqa: BLE001 — recorded; the decision proceeds without an intention
+                self.counters["lcl_intention_errors"] += 1
+                self.last["lcl_error"] = f"intention: {type(e).__name__}: {e}"
         self._reserve_decision_number()
         prefix = f"a{self.uid}{self.n_decisions:06d}"
         vocab = self._vocab()
@@ -2221,7 +2235,7 @@ class CamLiveAgent:
 
     # ============================================================================================ CB helpers
     def _prior_rule(self) -> bool:
-        return (self.settings.selection_rule in (RULE_BACKBONE_PRIOR, RULE_CALIBRATED)   # LA: same prior input
+        return (self.settings.selection_rule in (RULE_BACKBONE_PRIOR, RULE_CALIBRATED, RULE_LCL)   # LA: same prior input
                 and not self._goal_free_active())
 
     @staticmethod
@@ -2555,13 +2569,21 @@ class CamLiveAgent:
             evals = self.predictor.evaluate_candidates(
                 items, self._goal_text(), cands, queries=self._queries_for, decision_id=did, objective_id=objective,
                 deadline=self._deadline(), objective_scale=self._scale(), compute_voi=True, generator=self.gen)
-        if self.settings.selection_rule == RULE_CALIBRATED:     # LA: latent region of each candidate (local calibration)
+        if self.settings.selection_rule in (RULE_CALIBRATED, RULE_LCL):     # LA: latent region of each candidate (local calibration)
             from .predict.trust import latent_regions
             z = (self.predictor.last or {}).get("z")
             if z is not None and z.shape[1] == len(evals):
                 for ev, r in zip(evals, latent_regions(z[0].float().cpu(), self.decider.la.cfg.region_bits,
                                                        self.decider.la.cfg.seed)):
                     ev.extras["la_region"] = float(r)
+        if self.lcl is not None:
+            try:                                           # LCL: learned values of every candidate (extras)
+                with self._live():
+                    self.lcl.score(items, evals)
+            except Exception as e:  # noqa: BLE001 — recorded; selection falls back to the base rule
+                self.counters["lcl_score_errors"] += 1
+                self.last["lcl_error"] = f"score: {type(e).__name__}: {e}"
+                self.lcl.cur = {}
         hc_mu, hc_sd = self._hcpc_novelty(items, [ev.action for ev in evals])
         for ev, mu_, sd_ in zip(evals, hc_mu, hc_sd):    # CT: learned share of new content in the result (recorded)
             ev.extras["hcpc_novelty"], ev.extras["hcpc_novelty_sd"] = mu_, sd_
@@ -2603,6 +2625,9 @@ class CamLiveAgent:
                       reward_version=self.meta.reward.version)
         decision, rec = None, None
         rule = self.settings.goal_free_rule if self._goal_free_active() else self.settings.selection_rule
+        lcl_rule = rule == RULE_LCL and self.lcl is not None
+        if rule == RULE_LCL:
+            rule = RULE_CALIBRATED                         # LCL tilts the calibrated residual's distribution
         if rule == RULE_CALIBRATED:          # LA: experiments are the rule's own explicit pathway (la.experiments)
             perms = (self.task.data_permissions or {}) if self.task is not None else {}
             self.decider.la.experiments_allowed = perms.get("experiments", True) is not False
@@ -2612,6 +2637,8 @@ class CamLiveAgent:
             prop = self.decider.propose_experiment(evals)
             if prop is not None and prop.get("expected_flip_probability", 0.0) >= self.settings.experiment_min_flip:
                 decision, rec = self._experiment(evals, prop, objective_id, did, now, fields)
+        if decision is None and lcl_rule:
+            decision = self.lcl.select(evals, RULE_CALIBRATED, objective_id, did, now, fields)
         if decision is None:
             vw = float(self.settings.value_weight)
             if rule == "policy" and vw > 0 and any("q_goal" in e.extras for e in evals):
@@ -2802,7 +2829,7 @@ class CamLiveAgent:
         if result.status != ResultStatus.OK:
             fc = self.failure_counts.setdefault(a.operation, {})
             fc[result.failure_class] = fc.get(result.failure_class, 0) + 1
-        if decision.exploration == RULE_CALIBRATED and result.status != ResultStatus.NEEDS_APPROVAL and not replay:
+        if decision.exploration in (RULE_CALIBRATED, RULE_LCL) and result.status != ResultStatus.NEEDS_APPROVAL and not replay:
             # LA: the executed result names the attributed outcomes the environment will report for this action; an
             # attributed goal family it does not name (e.g. a refused run) produced nothing: its realised value is 0
             self.decider.la.result(decision.decision_id, {canonical_query(q, [a.action_id]).metric
@@ -3138,6 +3165,12 @@ class CamLiveAgent:
         if self._storage_alarm is not None:
             alarm, self._storage_alarm = self._storage_alarm, None
             raise alarm                                    # the runtime pauses the run with a resource obstacle
+        if self.lcl is not None:                           # LCL: matured evidence; per-decision steps when learning
+            try:
+                out += self.lcl.after_learn(float(budget_s))
+            except Exception as e:  # noqa: BLE001 — recorded, the other learning still runs
+                self.counters["lcl_learn_errors"] += 1
+                self.last["lcl_error"] = f"learn: {type(e).__name__}: {e}"
         if not self.settings.learning:
             self.rewarded_since_update = []
             return out
@@ -3597,11 +3630,14 @@ class CamLiveAgent:
             "prior_pending": self.prior_pending,
             "prior_calibration": self.decider.prior_calibration.state_dict(),
             "exec_calibration": self.decider.exec_calibration.state_dict(),
-            "la": self.decider.la.state_dict()})
+            "la": self.decider.la.state_dict(),
+            "lcl": self.lcl.state_dict() if self.lcl is not None else None})
 
     def _load_json_state(self, d: Dict[str, Any]) -> None:
         if not d:
             return
+        if self.lcl is not None and d.get("lcl"):
+            self.lcl.load_state_dict(d["lcl"])
         self.lifetime = int(d["lifetime"])
         self.ctx, self.goal_ref, self.tools_ref = list(d["ctx"]), d["goal_ref"], d["tools_ref"]
         self.recent_obs = collections.deque(d["recent_obs"], maxlen=RECENT_OBS)

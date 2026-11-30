@@ -1225,7 +1225,9 @@ class LiveRuntime:
             return []
         now = self.clock.now()
         got: Dict[str, OutcomeObservation] = {}
-        goal = [i.query for i in due if i.query.goal_relevant]
+        # goal-relevant queries and verifiable intermediate outcomes (category "verifiable": an environmental change
+        # the independent verifier checks, e.g. a component's health check) are asked of the verifier first
+        goal = [i.query for i in due if i.query.goal_relevant or "verifiable" in (i.query.categories or [])]
         if goal:
             try:
                 for o in self.verifier.measure(goal) or []:

@@ -1,0 +1,552 @@
+"""cam_live.predict.lcl — LC's learning cycle inside the live agent (directive 2026-11-30: "convert acquired neural
+knowledge into better ordinary consequential decisions"). Section ``lcl`` of the configuration.
+
+LC (``predict/lc.py``, ``scripts/lc_cycle.py``, docs/LC.md) showed on the full-size Ornith CAM that a goal-free
+head "this action yields an independently verified outcome" learned from every executed action, read from the
+action-conditioned decision latent z_t(a) = DecisionTrunk(b_t, e(a), e(g)) with CandidateAttention over the core's
+own token states, improves verified outcomes - but only through experiments, because (i) the goal value ranked at
+chance in exploit states and (ii) the authority earned by experiment-chosen actions was spent on a different
+(ordinary) policy. This module puts the mechanism into the agent itself and closes both gaps:
+
+* **One shared acquired understanding, trained by the live continual learner** (provider ``lcl``, frequent
+  timescale, the learner's own optimizers and checkpoints; ``ContinualLearner.run_providers`` adds per-decision
+  steps, EU's refresh recipe). Every loss recomputes z from the stored window through the experiential core, so
+  the gradients reach the core, the trunk, the encoders and CandidateAttention, not only detached heads:
+    - ``lcl_verified``: P(the action yields a *new* independently verified outcome | h, a) - goal-free, every
+      matured executed decision is a label (verified positives and verified negatives; a pending verification is
+      never a label);
+    - ``lcl_value``: Q(h, a, g) ~ discounted probability that goal g is verifiably achieved, n-step targets over
+      the executed trajectory, bootstrapped from the online network without gradient (no bootstrap at the end of a
+      trajectory), for the objective g = O (its verified reward: ``reward_signals.verified_progress_delta``) and,
+      by hindsight relabelling, for intermediate outcomes u that were verified later in the same trajectory
+      (reward 1 at the decision whose action produced it) - P(outcome | history, action, outcome query, horizon);
+    - ``lcl_intent``: I(h, u | O) ~ the discounted verified objective return that followed achieving u (horizon
+      ``intent_horizon``): the learned usefulness of an intermediate outcome for the objective, separate from
+      knowing how to achieve it. Only outcomes that were achieved get labels.
+  Mechanism-relevant replay (the current and previous objective) is mixed with broader retention replay.
+
+* **Ordinary policy from the shared values** (rule ``lcl`` on top of the configured base rule, normally
+  ``calibrated_residual``): U(a) = w_obj Q(a | O) + w_rep sum_u w(u) Q(a | u) + w_ver P_verified(a), over the
+  outcomes u of CAM's repertoire not yet achieved in this objective (w uniform, or concentrated on the active
+  intention). pi_ord ~ pi_base exp(alpha (U - E_base U) / sigma), sigma a historical scale of realised rewards.
+
+* **Policy-specific, distribution-aware authority.** Separate anytime-valid betting tests (LA's ``BettingTest``)
+  with the exact executed propensities: (1) consequence prediction (prequential log-loss of ``lcl_verified``
+  against a base-rate forecaster), (2) the experimental policy against pi_base, (3) the *ordinary learned policy*
+  pi_L (full authority) against pi_base, (4) learned intention selection against no intention. alpha =
+  alpha_max x level(3): evidence earned by experiments never confers ordinary authority.
+  Circular starvation is removed by **bounded policy-level experimentation**: a share ``probe_rate`` of decisions
+  executes pi_L itself, so the policy that will act accrues direct evidence; the logged behaviour probability is
+  the exact mixture mu = e pi_X + r pi_L + (1 - e - r) pi_ord. The increment
+  x = (pi_L(a) - pi_base(a)) / mu(a) r / B (B = max |pi_L - pi_base| / mu) has E[x | past] = (V_L - V_base) / B.
+
+* **Learned intentions condition generation.** At each decision CAM's intention head scores its repertoire of
+  verified-outcome goals; an intention is sampled from (1 - lam) delta_O + lam q_learned (lam = max(intent_probe,
+  level(4))), held for ``intent_commit`` decisions or until achieved, given to the backbone's proposer as a data
+  line of the digest, and weights U. Its evidence is the verified objective progress during the commitment.
+
+Nothing here invents outcomes: novelty, information and experiment scores are exploration terms only; rewards are
+signed verifier observations; unexecuted actions get no labels.
+"""
+from __future__ import annotations
+
+import math
+import random
+from dataclasses import dataclass, field
+from typing import Any, Dict, List, Optional, Sequence, Tuple
+
+import torch
+import torch.nn.functional as F
+from torch import Tensor
+
+from .lc import CandidateAttention, GoalValueHead, OutcomeHead, goal_text, standardise
+from ..reward.validity import BettingTest
+
+VERIFIABLE = "verifiable"
+
+
+@dataclass
+class LCLConfig:
+    enabled: bool = False
+    hidden: int = 256
+    n_members: int = 3
+    attend: bool = True
+    # ---- training (provider "lcl")
+    weight: float = 1.0
+    steps_per_decision: int = 2
+    batch: int = 12
+    gamma: float = 0.9
+    n_step: int = 3
+    bootstrap: bool = True
+    her_ratio: float = 0.5
+    w_value: float = 1.0
+    w_verified: float = 1.0
+    w_intent: float = 0.5
+    recent_share: float = 0.6            # share of a batch from the current and the previous objective
+    intent_horizon: int = 8
+    max_objectives: int = 48
+    # ---- selection (rule "lcl")
+    w_obj: float = 1.0
+    w_rep: float = 1.0
+    w_ver: float = 1.0
+    alpha_max: float = 4.0
+    alpha_fixed: float = -1.0            # >= 0: fixed authority (matched evaluations), no evidence needed
+    probe_rate: float = 0.2              # bounded policy-level experimentation with the learned ordinary policy
+    explore_rate: float = 0.2            # designated experiments (uncertainty-driven)
+    explore_beta: float = 4.0
+    explore_info: float = 1.0
+    explore_verified: float = 1.0
+    explore_mix: float = 0.5
+    eps: float = 0.02
+    bet_alpha: float = 0.05
+    sigma0: float = 0.3
+    # ---- intentions
+    intent: bool = True
+    intent_probe: float = 0.2
+    intent_beta: float = 4.0
+    intent_commit: int = 4
+    intent_fixed: float = -1.0           # >= 0: fixed intention authority (matched evaluations)
+    max_repertoire: int = 24
+    digest: bool = True
+    learn: bool = True                   # false: no lcl gradient steps (the no-update twin / frozen evaluation)
+
+    @classmethod
+    def from_cfg(cls, cfg: Any) -> "LCLConfig":
+        sec = dict(cfg.section("lcl")) if hasattr(cfg, "section") else {}
+        unknown = sorted(set(sec) - set(cls.__dataclass_fields__))
+        if unknown:
+            raise KeyError(f"unknown keys in the 'lcl' config section: {unknown}")
+        return cls(**sec)
+
+
+def attach_lcl_heads(model: Any, c: LCLConfig, seed: int = 0) -> Dict[str, Any]:
+    """Register the heads at build time (before any checkpoint load, so their saved tensors load)."""
+    d = int(model.d_model)
+    heads: Dict[str, Any] = {}
+    for name, mod, group in (("lcl_value", GoalValueHead(d, c.hidden, c.n_members, seed + 101), "heads"),
+                             ("lcl_intent", GoalValueHead(d, c.hidden, c.n_members, seed + 211), "heads"),
+                             ("lcl_verified", OutcomeHead(d, 1, c.hidden), "heads")):
+        if name in getattr(model, "heads", {}):
+            heads[name] = model.heads[name]
+        else:
+            heads[name] = model.register_head(name, mod, group=group)
+    if c.attend:
+        heads["lcl_attend"] = model.heads["lcl_attend"] if "lcl_attend" in model.heads else \
+            model.register_head("lcl_attend", CandidateAttention(d), group="experiential")
+    return heads
+
+
+# ================================================================================================ experience
+@dataclass
+class Step:
+    """What LCL reads of one stored decision."""
+    exp_id: str
+    r_obj: float                     # the decision's verified objective reward (0 when it has none)
+    achieved: List[str]              # verified positive intermediate outcomes produced by its action
+    new: Optional[bool]              # it produced an outcome not verified earlier in the objective; None = pending
+    has_verifiable: bool
+
+
+def _verifiable_queries(rec: Any) -> Dict[str, Any]:
+    qs: Dict[str, Any] = {}
+    res = getattr(rec, "result", None)
+    for q in list(getattr(rec, "pending_queries", []) or []) + list(getattr(res, "expected_outcomes", []) or []):
+        if VERIFIABLE in (q.categories or []):
+            qs[q.query_id] = q
+    return qs
+
+
+def outcome_text(q: Any) -> str:
+    return str(q.description or q.metric).strip()
+
+
+def read_trajectory(records: Sequence[Any]) -> List[Step]:
+    """Steps of one objective's executed decisions in order (records without a decision or result are skipped).
+    ``new`` is True when the action produced a verified positive outcome not verified earlier in this objective,
+    False when its verifiable outcomes were all answered (or it had none and its result is in), None while a
+    verification is pending."""
+    out: List[Step] = []
+    seen: set = set()
+    for rec in records:
+        if getattr(rec, "decision", None) is None or getattr(rec, "result", None) is None:
+            continue
+        qs = _verifiable_queries(rec)
+        ans = {o.query_id: o for o in (rec.outcomes or []) if o.query_id in qs}
+        ach = []
+        for qid, q in qs.items():
+            o = ans.get(qid)
+            if o is not None and o.verified and o.value is not None and float(o.value) > 0 \
+                    and o.status == "observed":
+                ach.append(outcome_text(q))
+        pending = any(qid not in ans for qid in qs)
+        fresh = [u for u in ach if u not in seen]
+        new = True if fresh else (None if pending else False)
+        seen.update(ach)
+        rs = (rec.decision.diagnostics or {}).get("reward_signals") if isinstance(rec.decision.diagnostics,
+                                                                                    dict) else None
+        r = float(rs.get("verified_progress_delta", 0.0)) if isinstance(rs, dict) else 0.0
+        out.append(Step(rec.exp_id, max(0.0, min(1.0, r)) if math.isfinite(r) else 0.0, ach, new, bool(qs)))
+    return out
+
+
+def first_achieved(steps: Sequence[Step], t: int) -> List[Tuple[int, str]]:
+    """(index, outcome) of every outcome first verified at or after decision t (its first verification)."""
+    first: Dict[str, int] = {}
+    for i, s in enumerate(steps):
+        for u in s.achieved:
+            first.setdefault(u, i)
+    return sorted([(j, u) for u, j in first.items() if j >= t])
+
+
+def nstep_parts(rewards: Sequence[float], t: int, n: int, gamma: float, term: Optional[int],
+                bootstrap: bool) -> Tuple[float, Optional[int]]:
+    """(discounted reward over the next min(n, T - t) decisions, bootstrap index or None). No bootstrap after the
+    goal's completion or at the end of the stored trajectory (the window after the last decision is not stored)."""
+    T = len(rewards)
+    m = min(int(n), T - t)
+    part = 0.0
+    for k in range(m):
+        part += gamma ** k * float(rewards[t + k])
+        if term is not None and t + k == term:
+            return part, None
+    if not bootstrap or t + m >= T:
+        return part, None
+    return part, t + m
+
+
+def realised(rewards: Sequence[float], j: int, horizon: int, gamma: float) -> float:
+    return sum(gamma ** (k - j) * float(rewards[k]) for k in range(j, min(len(rewards), j + int(horizon))))
+
+
+# ================================================================================================ provider
+class LCLLoss:
+    """Learner provider ``lcl`` (frequent timescale; reads its own trajectories, so ``uses_batch`` is False)."""
+
+    timescale = "frequent"
+    uses_batch = False
+    needs_latents = False
+    adapter_grad = False
+    carries_lifetime = False
+
+    def __init__(self, heads: Dict[str, Any], c: LCLConfig, trajectories: Any, seed: int = 0):
+        self.name = "lcl"
+        self.heads, self.c = heads, c
+        self.weight = float(c.weight)
+        self.trajectories = trajectories            # callable: () -> [(objective_id, [records in order])], newest last
+        self.rng = random.Random(f"lcl:{seed}")
+        self.steps = 0
+
+    def eligible(self, record: Any) -> bool:
+        return getattr(record, "result", None) is not None
+
+    def state_dict(self) -> Dict[str, Any]:
+        return {"steps": self.steps, "rng": list(self.rng.getstate()[1]), "rng_v": self.rng.getstate()[0]}
+
+    def load_state_dict(self, d: Dict[str, Any]) -> None:
+        self.steps = int(d.get("steps", 0))
+        try:
+            self.rng.setstate((d["rng_v"], tuple(d["rng"]), None))
+        except Exception:  # noqa: BLE001 — a fresh stream is fine
+            pass
+
+    # ------------------------------------------------------------------------------------------------ sampling
+    def _sample(self) -> List[Tuple[List[Any], List[Step], int]]:
+        trajs = [(oid, recs) for oid, recs in (self.trajectories() or []) if recs][-self.c.max_objectives:]
+        pools: List[Tuple[List[Any], List[Step]]] = []
+        for _, recs in trajs:
+            recs = [r for r in recs if getattr(r, "decision", None) is not None and r.result is not None]
+            if recs:
+                pools.append((recs, read_trajectory(recs)))
+        if not pools:
+            return []
+        B = int(self.c.batch)
+        recent = pools[-2:]
+        out: List[Tuple[List[Any], List[Step], int]] = []
+        n_recent = int(round(self.c.recent_share * B)) if len(pools) > 2 else B
+        cur_recs, cur_steps = pools[-1]
+        out.append((cur_recs, cur_steps, len(cur_steps) - 1))           # the newest decision, always
+        while len(out) < n_recent:
+            recs, steps = recent[self.rng.randrange(len(recent))]
+            out.append((recs, steps, self.rng.randrange(len(steps))))
+        while len(out) < B:
+            recs, steps = pools[self.rng.randrange(len(pools))]
+            out.append((recs, steps, self.rng.randrange(len(steps))))
+        return out
+
+    # ------------------------------------------------------------------------------------------------ latents
+    def _z(self, model: Any, b: Tensor, h: Tensor, pad: Tensor, e_a: Tensor, e_g: Tensor) -> Tensor:
+        z = model.decision_latent(b, e_a, e_g)
+        att = self.heads.get("lcl_attend")
+        if att is not None:
+            z = z + att(e_a, h, pad)
+        return z
+
+    def loss(self, model: Any, batch: Any, store: Any) -> Tuple[Optional[Tensor], Dict[str, float]]:
+        if not self.c.learn:
+            return None, {}
+        rows = self._sample()
+        if not rows:
+            return None, {}
+        c = self.c
+        recs_t, goals, obj_goals, ver_y, ver_m = [], [], [], [], []
+        parts, boot, int_rows = [], [], []
+        for recs, steps, t in rows:
+            rec = recs[t]
+            obj = rec.goal_text
+            fut = first_achieved(steps, t)
+            if c.her_ratio > 0 and fut and self.rng.random() < c.her_ratio:
+                j, u = fut[self.rng.randrange(len(fut))]
+                rew = [1.0 if k == j else 0.0 for k in range(len(steps))]
+                g, term = goal_text(u), j
+            else:
+                rew = [s.r_obj for s in steps]
+                g = obj
+                term = None
+            part, bi = nstep_parts(rew, t, c.n_step, c.gamma, term, c.bootstrap)
+            recs_t.append(rec)
+            goals.append(g)
+            obj_goals.append(obj)
+            parts.append(part)
+            boot.append((recs[bi], g) if bi is not None else None)
+            boot_k = (bi - t) if bi is not None else 0
+            parts[-1] = (part, boot_k)
+            nw = steps[t].new
+            ver_y.append(1.0 if nw else 0.0)
+            ver_m.append(nw is not None)
+            if fut:                                    # intention usefulness: what followed achieving u
+                j, u = fut[self.rng.randrange(len(fut))]
+                y_i = realised([s.r_obj for s in steps], j, c.intent_horizon, c.gamma)
+                int_rows.append((len(recs_t) - 1, goal_text(u), min(1.0, y_i)))
+        dev = model.device
+        ctx = [store.items(r.context_item_refs) for r in recs_t]
+        tok = model.tokenize(ctx)
+        out = model.core_forward(tok, None)
+        e_a, _ = model.encode_actions([[r.decision.chosen] for r in recs_t])               # [B, 1, D]
+        e_g = model.encode_goals(goals)
+        e_o = model.encode_goals(obj_goals)
+        z = self._z(model, out.b, out.h, tok.pad_mask, e_a, e_g)[:, 0]                      # [B, D]
+        q_logit = self.heads["lcl_value"](z)                                               # [B, M]
+        # n-step targets, bootstrapped from the online network without gradient
+        y = torch.tensor([p for p, _ in parts], dtype=torch.float32, device=dev)
+        bi_rows = [i for i, x in enumerate(boot) if x is not None]
+        if bi_rows:
+            with torch.no_grad():
+                brecs = [boot[i][0] for i in bi_rows]
+                btok = model.tokenize([store.items(r.context_item_refs) for r in brecs])
+                bout = model.core_forward(btok, None)
+                cands = [[cv.action for cv in r.decision.candidates] or [r.decision.chosen] for r in brecs]
+                be_a, bmask = model.encode_actions(cands)
+                be_g = model.encode_goals([boot[i][1] for i in bi_rows])
+                bz = self._z(model, bout.b, bout.h, btok.pad_mask, be_a, be_g)
+                bq = torch.sigmoid(self.heads["lcl_value"](bz)).mean(-1)                   # [R, N]
+                bq = bq.masked_fill(~bmask.bool(), -1.0).max(-1).values.clamp_min(0.0)
+                for r_, i in enumerate(bi_rows):
+                    y[i] = y[i] + c.gamma ** parts[i][1] * bq[r_]
+        y = y.clamp(0.0, 1.0)
+        l_val = F.binary_cross_entropy_with_logits(q_logit, y.unsqueeze(-1).expand_as(q_logit))
+        loss = c.w_value * l_val
+        metrics = {"value": float(l_val.detach()), "y_mean": float(y.mean()), "rows": float(len(rows))}
+        # goal-free verified-outcome head, on the objective-conditioned latent
+        vm = torch.tensor(ver_m, device=dev)
+        if c.w_verified > 0 and bool(vm.any()):
+            zo = self._z(model, out.b, out.h, tok.pad_mask, e_a, e_o)[:, 0]
+            vl = self.heads["lcl_verified"](zo)[:, 0]
+            vy = torch.tensor(ver_y, dtype=torch.float32, device=dev)
+            l_ver = F.binary_cross_entropy_with_logits(vl[vm], vy[vm])
+            loss = loss + c.w_verified * l_ver
+            metrics["verified"] = float(l_ver.detach())
+            metrics["verified_pos"] = float(vy[vm].mean())
+        if c.w_intent > 0 and int_rows:
+            idx = torch.tensor([i for i, _, _ in int_rows], device=dev)
+            e_u = model.encode_goals([u for _, u, _ in int_rows]).unsqueeze(1)              # [R, 1, D]
+            zi = self._z(model, out.b[idx], out.h[idx], tok.pad_mask[idx], e_u, e_o[idx])[:, 0]
+            il = self.heads["lcl_intent"](zi)
+            iy = torch.tensor([v for _, _, v in int_rows], dtype=torch.float32, device=dev)
+            l_int = F.binary_cross_entropy_with_logits(il, iy.unsqueeze(-1).expand_as(il))
+            loss = loss + c.w_intent * l_int
+            metrics["intent"] = float(l_int.detach())
+        self.steps += 1
+        return loss, metrics
+
+
+# ================================================================================================ selection maths
+def tilt(p_base: Tensor, U: Tensor, alpha: float, sigma: float, feas: Tensor) -> Tensor:
+    """pi ~ p_base exp(alpha (U - E_base U) / sigma) over the feasible candidates."""
+    pb = p_base * feas
+    pb = pb / pb.sum().clamp_min(1e-12)
+    A = (U - (pb * U).sum()) / max(float(sigma), 1e-6)
+    s = torch.log(pb.clamp_min(1e-30)) + float(alpha) * A
+    s = s.masked_fill(~feas, -math.inf)
+    return torch.softmax(s, -1)
+
+
+def experiment_dist(p_base: Tensor, U_sample: Tensor, ver_logit: Tensor, info: Tensor, c: LCLConfig, sigma: float,
+                    feas: Tensor) -> Tensor:
+    """LC's experimental policy: one posterior sample of the untrusted utility, the goal-free verified head and the
+    value ensemble's disagreement (exploration only), mixed with the base policy."""
+    pb = p_base * feas
+    pb = pb / pb.sum().clamp_min(1e-12)
+    s = torch.log(pb.clamp_min(1e-30)) + c.explore_beta * (U_sample - U_sample.max()) / max(sigma, 1e-6)
+    s = s + c.explore_verified * ver_logit.clamp(-8.0, 8.0) + c.explore_info * standardise(info)
+    s = s.masked_fill(~feas, -math.inf)
+    return c.explore_mix * torch.softmax(s, -1) + (1.0 - c.explore_mix) * pb
+
+
+def bet_increment(pi_l: Tensor, pi_b: Tensor, mu: Tensor, a: int, r: float) -> float:
+    """x = (pi_L(a) - pi_b(a)) / mu(a) * r / B, B = max |pi_L - pi_b| / mu: |x| <= 1, E[x | past] = (V_L - V_b) / B."""
+    ratio = (pi_l - pi_b) / mu.clamp_min(1e-12)
+    B = float(ratio.abs().max())
+    if B <= 1e-12:
+        return 0.0
+    return float(ratio[a]) * max(0.0, min(1.0, float(r))) / B
+
+
+class LCLState:
+    """Non-neural LCL state of an agent: evidence (betting tests), the reward scale, the repertoire, the active
+    intention and the decisions whose consequences are pending. Reset with calibration (weights-only transfer)."""
+
+    def __init__(self, c: LCLConfig, seed: int = 0):
+        self.c = c
+        self.rng = random.Random(f"lcl-select:{seed}")
+        self.tests = {k: BettingTest(alpha=c.bet_alpha, sign=1) for k in ("consequence", "experiment", "ordinary",
+                                                                          "intention")}
+        self.r_n, self.r_s, self.r_ss = 0, 0.0, 0.0
+        self.base_k, self.base_n = 1.0, 2.0          # base-rate forecaster of "new verified outcome"
+        self.repertoire: List[str] = []
+        self.pending: Dict[str, Dict[str, Any]] = {}
+        self.intention: Optional[Dict[str, Any]] = None
+        self.counts: Dict[str, int] = {}
+        self.log: List[Dict[str, Any]] = []
+
+    # ------------------------------------------------------------------------------------------------ levels
+    def level(self, name: str) -> float:
+        t = self.tests[name]
+        return float(max(0.0, min(1.0, t.log_w / math.log(1.0 / self.c.bet_alpha))))
+
+    def alpha(self) -> float:
+        if self.c.alpha_fixed >= 0:
+            return float(self.c.alpha_fixed)
+        return self.c.alpha_max * self.level("ordinary")
+
+    def intent_lambda(self) -> float:
+        if self.c.intent_fixed >= 0:
+            return float(self.c.intent_fixed)
+        return max(self.c.intent_probe, self.level("intention"))
+
+    def sigma(self) -> float:
+        n0, s0 = 8.0, self.c.sigma0
+        if self.r_n == 0:
+            return s0
+        m = self.r_s / self.r_n
+        var = max(0.0, self.r_ss / self.r_n - m * m) * self.r_n
+        return math.sqrt((n0 * s0 ** 2 + var) / (n0 + self.r_n))
+
+    def summary(self) -> Dict[str, Any]:
+        return {"alpha": self.alpha(), "levels": {k: self.level(k) for k in self.tests},
+                "log_wealth": {k: t.log_w for k, t in self.tests.items()},
+                "n": {k: t.t for k, t in self.tests.items()}, "sigma": self.sigma(),
+                "repertoire": len(self.repertoire), "counts": dict(self.counts)}
+
+    # ------------------------------------------------------------------------------------------------ repertoire
+    def add_outcomes(self, outcomes: Sequence[str]) -> None:
+        for u in outcomes:
+            if u and u not in self.repertoire:
+                self.repertoire.append(u)
+        self.repertoire = self.repertoire[-self.c.max_repertoire:]
+
+    # ------------------------------------------------------------------------------------------------ state
+    def state_dict(self) -> Dict[str, Any]:
+        return {"tests": {k: t.state_dict() for k, t in self.tests.items()}, "r": [self.r_n, self.r_s, self.r_ss],
+                "base": [self.base_k, self.base_n], "repertoire": list(self.repertoire),
+                "pending": {k: {kk: vv for kk, vv in v.items()} for k, v in self.pending.items()},
+                "intention": self.intention, "counts": dict(self.counts), "log": self.log[-200:]}
+
+    def load_state_dict(self, d: Dict[str, Any]) -> None:
+        for k, t in (d.get("tests") or {}).items():
+            if k in self.tests:
+                self.tests[k].load_state_dict(t)
+        self.r_n, self.r_s, self.r_ss = d.get("r", [0, 0.0, 0.0])
+        self.base_k, self.base_n = d.get("base", [1.0, 2.0])
+        self.repertoire = list(d.get("repertoire", []))
+        self.pending = dict(d.get("pending", {}))
+        self.intention = d.get("intention")
+        self.counts = dict(d.get("counts", {}))
+        self.log = list(d.get("log", []))
+
+    # ------------------------------------------------------------------------------------------------ evidence
+    def mature(self, decision_id: str, step: Step) -> Optional[Dict[str, Any]]:
+        """The decision's consequences are in: update the evidence of the policy that executed it."""
+        info = self.pending.pop(decision_id, None)
+        if info is None or step.new is None:
+            if info is not None and step.new is None:
+                self.pending[decision_id] = info
+            return None
+        a = int(info["a"])
+        mu = torch.tensor(info["mu"], dtype=torch.float64)
+        pb = torch.tensor(info["p_base"], dtype=torch.float64)
+        r = 1.0 if (step.new or step.r_obj > 0) else 0.0
+        # reward scale (historical, never the candidate set's spread)
+        self.r_n += 1
+        self.r_s += r
+        self.r_ss += r * r
+        row: Dict[str, Any] = {"d": decision_id, "mode": info.get("mode"), "r": r}
+        if "pi_l" in info:
+            x = bet_increment(torch.tensor(info["pi_l"], dtype=torch.float64), pb, mu, a, r)
+            self.tests["ordinary"].update(x)
+            row["x_ordinary"] = x
+        if "pi_x" in info:
+            x = bet_increment(torch.tensor(info["pi_x"], dtype=torch.float64), pb, mu, a, r)
+            self.tests["experiment"].update(x)
+            row["x_experiment"] = x
+        pv = info.get("p_ver")
+        if pv is not None:                        # prequential: the head vs the base-rate forecaster, log loss
+            pr = self.base_k / self.base_n
+            y = 1.0 if step.new else 0.0
+            ll = lambda p: -(y * math.log(max(p, 1e-6)) + (1 - y) * math.log(max(1 - p, 1e-6)))   # noqa: E731
+            x = max(-1.0, min(1.0, (ll(pr) - ll(float(pv))) / 4.0))
+            self.tests["consequence"].update(x)
+            row["x_consequence"] = x
+            self.base_k += y
+            self.base_n += 1.0
+        self.log.append(row)
+        self.log = self.log[-400:]
+        return row
+
+    def end_intention(self, progress: float) -> Optional[float]:
+        it = self.intention
+        self.intention = None
+        if not it:
+            return None
+        q_full, q_exec, k = it.get("q_full"), it.get("q_exec"), it.get("k")
+        if q_full is None or q_exec is None or k is None:
+            return None
+        base = [1.0 if i == len(q_full) - 1 else 0.0 for i in range(len(q_full))]     # the last option is "none"
+        x = bet_increment(torch.tensor(q_full, dtype=torch.float64), torch.tensor(base, dtype=torch.float64),
+                          torch.tensor(q_exec, dtype=torch.float64), int(k), 1.0 if progress > 0 else 0.0)
+        self.tests["intention"].update(x)
+        return x
+
+
+@torch.no_grad()
+def score_candidates(model: Any, heads: Dict[str, Any], items: Sequence[Any], goal: str, cands: Sequence[Any],
+                     outcomes: Sequence[str]) -> Dict[str, Tensor]:
+    """Per candidate: Q(a | O) [N, M], Q(a | u) [U, N, M] for each outcome u, the verified head's logit [N]; and the
+    intention values I(u | O) [U, M]."""
+    tok = model.tokenize([list(items)])
+    out = model.core_forward(tok, None)
+    b, h, pad = out.b, out.h, tok.pad_mask
+    e_a, _ = model.encode_actions([list(cands)])                                        # [1, N, D]
+    gl = [goal] + [goal_text(u) for u in outcomes]
+    e_g = model.encode_goals(gl)                                                        # [1 + U, D]
+    G = len(gl)
+    att = heads.get("lcl_attend")
+    za = att(e_a, h, pad) if att is not None else 0.0
+    z = model.decision_latent(b.expand(G, -1), e_a.expand(G, -1, -1), e_g) + za          # [G, N, D]
+    q = torch.sigmoid(heads["lcl_value"](z))                                            # [G, N, M]
+    ver = heads["lcl_verified"](z[0])[:, 0]                                             # [N]
+    res = {"q_obj": q[0], "q_rep": q[1:], "ver": ver}
+    if outcomes:
+        e_u = e_g[1:].unsqueeze(0)                                                      # [1, U, D] as actions
+        zi = model.decision_latent(b, e_u, e_g[:1]) + (att(e_u, h, pad) if att is not None else 0.0)
+        res["intent"] = torch.sigmoid(heads["lcl_intent"](zi))[0]                       # [U, M]
+    return res

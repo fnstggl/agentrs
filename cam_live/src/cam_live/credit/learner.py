@@ -276,6 +276,28 @@ class ContinualLearner:
         self._sync_optimizers()
         return provider
 
+    def run_providers(self, names: Sequence[str], steps: int = 1, budget_s: float = 30.0,
+                      trigger: str = "per-decision") -> List[LearningUpdateRecord]:
+        """Per-decision gradient steps of the named frequent-timescale providers only (EU's refresh recipe; LCL),
+        with the learner's own optimizers, clipping, schedules and update log: each step is an ordinary frequent
+        update restricted to those providers."""
+        sel = [p for p in self.providers if p.name in set(names) and p.timescale == TIMESCALE_FREQUENT]
+        if not sel:
+            return []
+        keep = self.providers
+        out: List[LearningUpdateRecord] = []
+        t0 = time.perf_counter()
+        self.providers = sel
+        try:
+            for _ in range(max(1, int(steps))):
+                rec = self._frequent_update(UpdatePlan(trigger=f"{trigger}: {','.join(names)}"), {})
+                out.append(rec)
+                if not rec.param_groups or time.perf_counter() - t0 > budget_s:
+                    break
+        finally:
+            self.providers = keep
+        return out
+
     def add_probe(self, name: str, fn: ProbeFn) -> None:
         """A behavioural probe: named tensors (predictions, action probabilities ...) on the fixed probe batch."""
         self.probes[name] = fn
@@ -1048,7 +1070,7 @@ class ContinualLearner:
         notes: Dict[str, Any] = {}
         sampled = [p for p in providers if getattr(p, "uses_batch", True)]
         records, origin = self._sample(sampled, s.batch_size, plan.exp_ids) if sampled else ([], {})
-        if not records:
+        if sampled and not records:
             return self._skip(rec, notes, "no eligible experience")
         hash_before = self.group_hashes()
         probe_before = self.probe()
@@ -1057,7 +1079,9 @@ class ContinualLearner:
         was = model.training
         model.train()
         try:
-            if any(getattr(p, "needs_latents", True) for p in sampled):
+            if not sampled:                        # only self-sampling providers (e.g. lcl): no shared batch
+                batch = None
+            elif any(getattr(p, "needs_latents", True) for p in sampled):
                 batch = encode_decisions(model, self.store, records, with_next=s.with_next)
             else:
                 batch = records_only_batch(model, records)
