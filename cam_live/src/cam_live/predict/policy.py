@@ -60,7 +60,7 @@ RULE_BACKBONE_PRIOR = "backbone_prior"
 RULE_CALIBRATED = "calibrated_residual"   # LA: locally calibrated residual over the backbone prior (predict.trust)
 RULE_LCL = "lcl"                          # LCL: calibrated_residual tilted by the shared learned values (predict.lcl)
 RULES = (RULE_POLICY, RULE_THOMPSON, RULE_UCB, RULE_GREEDY, RULE_INFO_GAIN, RULE_THOMPSON_POLICY, RULE_BACKBONE_PRIOR,
-         RULE_CALIBRATED, RULE_RANDOMIZED, RULE_LCL)
+         RULE_CALIBRATED, RULE_LCL, RULE_RANDOMIZED)
 
 
 @dataclass
@@ -1160,7 +1160,7 @@ class DecisionMaker:
             sc["selection"] = extra["diag"]
             sc["log_policy"] = extra["log_policy"]
             return p[0], sc
-        if mode == RULE_CALIBRATED:
+        if mode in (RULE_CALIBRATED, RULE_LCL):     # LCL: the base distribution (the agent applies the learned tilt)
             raw, extra = self.calibrated_residual(sc, evaluations)
             p = apply_floor(raw, sc["a_mask"], cfg.eps_floor)
             sc["selection"] = extra["diag"]
@@ -1204,7 +1204,7 @@ class DecisionMaker:
             extra = {"selection": {"rule": mode, **sel}}
         dec = self._decision(evaluations, idx, [float(x) for x in p], mode, sc, objective_id=objective_id,
                              decision_id=decision_id, ts=ts, extra_diag=extra, **fields)
-        if mode == RULE_CALIBRATED:
+        if mode in (RULE_CALIBRATED, RULE_LCL):
             la = dec.diagnostics["selection"]["la"]
             la["chosen"] = idx
             la["propensity"] = float(p[idx])
