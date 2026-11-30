@@ -20,17 +20,20 @@ from cam_reuse.path_a.ornith_policy import parse_call  # noqa: E402
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--rounds", required=True)
+    ap.add_argument("--rounds", required=True, nargs="+")
     ap.add_argument("--features", default="train")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     from cam_reuse.envs.servicelab import TEST_FEATURES, TRAIN_FEATURES, action_text
     keep = set(TRAIN_FEATURES) if a.features == "train" else set(TEST_FEATURES) if a.features == "test" else None
     eps = defaultdict(list)
-    for ln in open(a.rounds):
-        r = json.loads(ln)
-        if keep is None or r["feature"] in keep:
-            eps[int(r["world"])].append(r)
+    for path in a.rounds:
+        for ln in open(path):
+            r = json.loads(ln)
+            if keep is None or r["feature"] in keep:
+                eps[int(r["world"])].append(r)
+    for w in eps:
+        eps[w].sort(key=lambda r: r["index"])
     out = {}
     for w, rs in sorted(eps.items()):
         parts = []

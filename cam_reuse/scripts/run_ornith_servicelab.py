@@ -56,6 +56,8 @@ def main() -> int:
     ap.add_argument("--temperature", type=float, default=1.0)
     ap.add_argument("--max-new-tokens", type=int, default=160)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--index-offset", type=int, default=0,
+                    help="objective index of the first objective (blocks of a longer lifetime: same seeds / ids)")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     out = Path(a.out)
@@ -98,7 +100,7 @@ def main() -> int:
         policy.model.eval()
     info = {"backbone": f"{ORNITH}@{ORNITH_REV}", "code": commit, "adapter": a.adapter, "mode": a.mode,
             "adapter_of_world": json.dumps(adapter_of_world)}
-    for i, f in enumerate(feats):
+    for i, f in enumerate(feats, start=a.index_offset):
         slots = [Slot(task=ServiceLabTask(w, f, budget=a.budget), lifetime=f"ornith-{a.mode}-w{w}", index=i,
                       experience=exp.get(str(w), "") if a.mode == "memory" else "") for w in worlds]
         t0 = time.time()
