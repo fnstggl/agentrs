@@ -6,30 +6,38 @@ PY=/workspace/cam-reuse/venvs/cam-reuse/bin/python
 R=$X/report; mkdir -p $R
 cd "$(dirname "$0")/.."
 LC=$X/camlive_lc
-# 1. held-out features (test), weights-only Path A arms vs frozen / memory / CAM Live transfer
+A=$X/pathA
+FROZEN="$A/frozen_all1,$A/cycle1/eval_frozen,$A/cycle1/eval_frozen_s12"
+# 1. held-out features of the same world: every Path A arm vs frozen Ornith (3 seeds) and CAM Live's transfer arms
 $PY scripts/report.py \
-  "frozen=$X/pathA/cycle1/eval_frozen" \
-  "frozen_first=$X/pathA/frozen_all1" \
-  "memory_oel=$X/pathA/cycle1/eval_memory" \
-  "memory_raw=$X/pathA/cycle1/eval_memory_raw" \
-  "lora_oel=$X/pathA/cycle1/eval_lora" \
-  "lora_raw=$X/pathA/cycle1/eval_lora_raw" \
-  "lora_oel_xworld=$X/pathA/cycle1/eval_lora_xworld" \
-  "lora_oel_c2=$X/pathA/cycle2/eval_lora" \
-  "memory_oel_c2=$X/pathA/cycle2/eval_memory" \
-  "lora_sdpo=$X/pathA/sdpo1/eval_lora" \
+  "frozen=$FROZEN" \
+  "memory_raw=$A/cycle1/eval_memory_raw,$A/cycle1/eval_memory_raw_s12" \
+  "memory_facts=$A/cycle1/eval_memory_facts" \
+  "memory_oel=$A/cycle1/eval_memory" \
+  "memory_raw_otherworld=$A/cycle1/eval_memory_raw_xworld" \
+  "lora_raw=$A/cycle1/eval_lora_raw" \
+  "lora_raw_practice=$A/cycle1/eval_lora_raw_practice" \
+  "lora_oel=$A/cycle1/eval_lora" \
+  "lora_oel_otherworld=$A/cycle1/eval_lora_xworld" \
+  "lora_sdpo=$A/sdpo1/eval_lora" \
   "camlive_E=$LC/v2_p3_E/w*" "camlive_Ef=$LC/v2_p3_Ef/w*" \
   "uniform=$X/baselines/uniform_all1/w[0-7]" \
   --features test \
-  --pairs lora_oel:frozen,memory_oel:frozen,lora_raw:frozen,memory_raw:frozen,lora_oel_xworld:frozen,lora_oel:lora_oel_xworld,lora_oel_c2:frozen,lora_sdpo:frozen,frozen:camlive_E \
+  --pairs memory_raw:frozen,memory_facts:frozen,memory_oel:frozen,memory_raw_otherworld:frozen,memory_raw:memory_raw_otherworld,lora_raw:frozen,lora_raw_practice:frozen,lora_oel:frozen,lora_sdpo:frozen,memory_facts:lora_raw,frozen:camlive_E \
   --md $R/heldout_features.md
-# 2. train features, first attempt: frozen Ornith vs CAM Live LC
-$PY scripts/report.py "frozen=$X/pathA/frozen_all1" "camlive_L=$LC/v2_p1_L/w*" "camlive_NL=$LC/v2_p1_NL/w*" \
+# 2. best-shot consolidation (worlds 0-3 only)
+$PY scripts/report.py "frozen_w0-3=$FROZEN" "lora_best=$A/cycle1/eval_lora_raw_best120tail" "memory_facts=$A/cycle1/eval_memory_facts" \
+  --features test --pairs lora_best:frozen_w0-3,memory_facts:lora_best --md $R/best_shot.md
+# 3. lifetime with growing grounded memory vs frozen on the same objective sequence (objectives 0-7: train then test)
+$PY scripts/report.py "lifetime_facts=$A/lifetime_facts" "frozen_first=$A/frozen_all1" --pairs lifetime_facts:frozen_first --md $R/lifetime_all.md
+$PY scripts/report.py "lifetime_facts=$A/lifetime_facts" "frozen_first=$A/frozen_all1" --from-obj 4 --pairs lifetime_facts:frozen_first --md $R/lifetime_obj4-7.md
+# 4. train features, first attempt: frozen Ornith vs CAM Live LC
+$PY scripts/report.py "frozen=$A/frozen_all1" "camlive_L=$LC/v2_p1_L/w*" "camlive_NL=$LC/v2_p1_NL/w*" \
   --to-obj 3 --pairs frozen:camlive_L --md $R/train_first_attempt.md
-# 3. Path B on unseen worlds
+# 5. Path B on unseen worlds
 for d in $X/pathB/eval_*; do
   n=$(basename $d)
-  $PY scripts/report.py "${n}_learn=$d/arrow/w*" "${n}_frozenW=$d/arrow_nl/w*" "uniform=$X/baselines/uniform_all1/w[0-7]" \
-    "frozen_ornith=$X/pathA/frozen_all1" --pairs ${n}_learn:uniform,${n}_frozenW:uniform --md $R/pathB_$n.md
+  $PY scripts/report.py "${n}_learn=$d/arrow/w*" "${n}_frozenW=$d/arrow_nl/w*" "uniform=$X/baselines/uniform_all1/w*" \
+    --pairs ${n}_learn:uniform,${n}_frozenW:uniform --md $R/pathB_$n.md > /dev/null
 done
 ls $R

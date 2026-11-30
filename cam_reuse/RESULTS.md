@@ -190,6 +190,15 @@ contexts x 4 siblings per world, self-teacher (current weights) with SDPO's repr
 frozen seed (s12: 15 / 32) the pooled frozen rate is 53 %: lora_raw +0.031 (n.s.), lora_oel -0.219 [-0.312, -0.115]
 p 0.023.
 
+**R2c. A hazard in OEL's default consolidation objective.** OEL's scripts use `kl_penalty(..., "full")` over the
+student's top-k indices with `KL_RENORM_TOPK=False`. Over a subset of the vocabulary the sum
+sum_k p_s (log p_s - log p_t) is not a divergence: it can be negative, and its minimiser sets the student's probability
+on each top-k token to p_t / e, moving the rest of the mass to unconstrained tail tokens. The best-shot run (facts as
+teacher context, 120 steps, lr 2e-4) converged there: KL/token crossed zero at step 64 and fell to -0.27 by step 120
+(`adapters_raw_best120_INVALID_negKL`, quarantined, not evaluated). The 30-step lr-1e-4 runs above never went
+negative (minimum >= 0 in all 16 adapters), so R2 / R2b are not affected. Fix: `--kl-mode tail` (SDPO's tail bucket
+with alpha = 1: the reverse KL over the top-k plus one tail bucket, >= 0; checked against a direct computation).
+
 **Consolidation scorecard (held-out features, weights only, vs frozen):** OEL lessons -0.22 (p 0.023), SDPO -0.25
 (p 0.031), raw records (OPCD-style) +0.03 (n.s.). The two objectives whose teachers carry *less grounded* signal
 (generic lessons; one-step self-feedback) damage the policy; distilling the grounded records is neutral.
