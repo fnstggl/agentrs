@@ -273,6 +273,17 @@ rate.** What made the difference relative to the failed routes: (1) the teacher 
 not LLM lessons or one-step self-feedback; (2) self-posed practice contexts exercise those facts outside the visited
 states; (3) a proper (tail-bucket) KL. Not yet separated: the contribution of each of the three.
 
+**R2h. Do consolidated weights and in-context facts add? (`eval_lora_memory_facts120`, mode `lora_memory`)** The
+facts-consolidated adapters (120 steps, all 8 worlds) *with* the same facts in context: 23 / 32, return 0.427, chosen
+progress 0.333, 13.3 decisions; vs facts in context alone (29 / 32, 0.410): achieved -0.188 [-0.312, -0.094] p 0.062,
+return +0.017 (n.s.); vs the adapters alone (25 / 32, 0.411): n.s.; vs frozen: return +0.190 [+0.101, +0.284] p 0.008.
+**They do not add**: the adapter encodes the same facts the context supplies, so either source alone gives the same
+return, and the combination is, if anything, worse on achievement (13 invalid calls on one objective). (CAM Live's
+LCL weights do add to records in world 0 — a different mechanism: a learned value / reranker, not consolidated
+facts; `cam_live/docs/LCL.md` on feat/cam-live.) Consequence for the architecture: consolidation is a way to carry
+knowledge *without* the context (when it no longer fits, or across restarts without retrieval), not a way to
+stack more knowledge on top of the same memory.
+
 **Consolidation scorecard (held-out features, weights only, vs frozen):** OEL lessons -0.22 (p 0.023), SDPO -0.25
 (p 0.031), raw records (OPCD-style) +0.03 (n.s.). The two objectives whose teachers carry *less grounded* signal
 (generic lessons; one-step self-feedback) damage the policy; distilling the grounded records is neutral.

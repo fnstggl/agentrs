@@ -45,7 +45,7 @@ def parse_range(s):
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--mode", required=True, choices=["frozen", "memory", "lora"])
+    ap.add_argument("--mode", required=True, choices=["frozen", "memory", "lora", "lora_memory"])
     ap.add_argument("--worlds", default="0-7")
     ap.add_argument("--objectives", default="train1")
     ap.add_argument("--budget", type=int, default=20)
@@ -80,7 +80,7 @@ def main() -> int:
     policy = OrnithPolicy("cuda", adapter_path=None if per_world_adapters else (a.adapter or None),
                           thinking=a.thinking)
     adapter_of_world = {}
-    if a.mode == "lora" and per_world_adapters:          # one LoRA per world, all loaded: mixed-adapter batches
+    if a.mode in ("lora", "lora_memory") and per_world_adapters:          # one LoRA per world, all loaded: mixed-adapter batches
         from peft import PeftModel
         first = True
         for w in worlds:
@@ -102,9 +102,9 @@ def main() -> int:
             "adapter_of_world": json.dumps(adapter_of_world)}
     for i, f in enumerate(feats, start=a.index_offset):
         slots = [Slot(task=ServiceLabTask(w, f, budget=a.budget), lifetime=f"ornith-{a.mode}-w{w}", index=i,
-                      experience=exp.get(str(w), "") if a.mode == "memory" else "") for w in worlds]
+                      experience=exp.get(str(w), "") if a.mode in ("memory", "lora_memory") else "") for w in worlds]
         t0 = time.time()
-        sums = run_batch(policy, slots, agent=f"ornith-{a.mode}", adapter=(a.mode == "lora"),
+        sums = run_batch(policy, slots, agent=f"ornith-{a.mode}", adapter=(a.mode in ("lora", "lora_memory")),
                          temperature=a.temperature, max_new_tokens=a.max_new_tokens, store=store,
                          seed=a.seed * 1000 + i, model_info=info,
                          adapter_of={j: adapter_of_world[w] for j, w in enumerate(worlds)} if adapter_of_world else None)
