@@ -113,6 +113,31 @@ class DiscordMembershipSource:
         return counts
 
 
+    def message_responses(self, channel_id: str, message_id: str) -> int:
+        """People's responses to one bot message: messages by human authors after it in its channel (up to 100) plus
+        reactions on it other than the bot's own. Counts only; no message text is read into a structure."""
+        c = self._client
+        cid, mid = str(channel_id), str(message_id)
+        n = 0
+        for m in c._request("GET", f"/channels/{cid}/messages", route=f"/channels/{cid}/messages",
+                            params={"after": mid, "limit": "100"}) or []:
+            a = m.get("author") or {}
+            if a.get("id") and not a.get("bot") and not a.get("system"):
+                n += 1
+        msg = c._request("GET", f"/channels/{cid}/messages/{mid}", route=f"/channels/{cid}/messages/{{id}}") or {}
+        for r in msg.get("reactions") or []:
+            n += max(0, int(r.get("count", 0)) - (1 if r.get("me") else 0))
+        return n
+
+    def invite_uses(self, code: str) -> int:
+        """How many people joined through one invite of the guild (its ``uses``; 0 when it no longer exists)."""
+        c, g = self._client, self.guild_id
+        for i in c._request("GET", f"/guilds/{g}/invites", route=f"/guilds/{g}/invites") or []:
+            if str(i.get("code")) == str(code):
+                return int(i.get("uses") or 0)
+        return 0
+
+
 def membership_source(task: TaskSpec, run_dir: str) -> DiscordMembershipSource:
     """Factory named by ``success.evidence_source``; called inside the verifier process as ``factory(task, run_dir)``."""
     s = guild_settings(task)

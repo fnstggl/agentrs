@@ -162,11 +162,11 @@ def outcome_text(q: Any) -> str:
 
 def read_trajectory(records: Sequence[Any]) -> List[Step]:
     """Steps of one objective's executed decisions in order (records without a decision or result are skipped).
-    ``new`` is True when the action produced a verified positive outcome not verified earlier in this objective,
-    False when its verifiable outcomes were all answered (or it had none and its result is in), None while a
+    Verifiable queries ask about a change the action attempted (environments issue none for an action that could
+    change nothing), so ``new`` is True when a verifiable query of the action was answered positively by the
+    verifier, False when they were all answered otherwise (or it had none and its result is in), None while a
     verification is pending."""
     out: List[Step] = []
-    seen: set = set()
     for rec in records:
         if getattr(rec, "decision", None) is None or getattr(rec, "result", None) is None:
             continue
@@ -179,9 +179,7 @@ def read_trajectory(records: Sequence[Any]) -> List[Step]:
                     and o.status == "observed":
                 ach.append(outcome_text(q))
         pending = any(qid not in ans for qid in qs)
-        fresh = [u for u in ach if u not in seen]
-        new = True if fresh else (None if pending else False)
-        seen.update(ach)
+        new = True if ach else (None if pending else False)
         rs = (rec.decision.diagnostics or {}).get("reward_signals") if isinstance(rec.decision.diagnostics,
                                                                                     dict) else None
         r = float(rs.get("verified_progress_delta", 0.0)) if isinstance(rs, dict) else 0.0

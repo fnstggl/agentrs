@@ -811,8 +811,9 @@ class PolicyService:
             return self._decision(DENY, ah, [("L-PRIMITIVES", f"{RESOURCE_PREFIX}the action declares {n_ext} external "
                                                               f"steps; at most {self.policy.max_external_primitives_per_action} "
                                                               f"per action")]), info
+        n_read = sum(1 for ne in nodes if self._external(ne) and ne.effect == "external_read")
         want = {"money": money, "compute_s": float(action.est_cost.compute_s), "external_actions": float(n_ext),
-                "decisions": 1.0}
+                "external_reads": float(n_read), "decisions": 1.0}
         lim = self.ledger.check(tc.task_id, tc.limits, want, now, tc.started_at, strict_unset=tc.strict_unset,
                                 window=tc.window, adaptive=tc.adaptive)
         if lim:
@@ -856,7 +857,8 @@ class PolicyService:
                           approval_id, j(reserve), j(effects)))
             self.ledger.add(tc.task_id, {"decisions": 1.0}, now)
             if tc.adaptive is not None and n_ext:
-                self.ledger.ext_rate_hit(tc.task_id, n_ext, now)        # AR: the hourly external-action rate
+                self.ledger.ext_rate_hit(tc.task_id, n_ext, now, reads=n_read,     # AR: the hourly rates
+                                         adaptive=tc.adaptive)
             for k, n in rate_hits.items():
                 for _ in range(n):
                     self.ledger.rate_hit(k, now)
@@ -1144,7 +1146,9 @@ class PolicyService:
                     self.store.x("UPDATE grants SET effects_json=? WHERE nonce=?", (j((granted + more)[:512]), nonce))
             if bump:
                 if tc.adaptive is not None and bump.get("external_actions"):
-                    self.ledger.ext_rate_hit(tc.task_id, bump["external_actions"], now)
+                    self.ledger.ext_rate_hit(tc.task_id, bump["external_actions"], now,
+                                             reads=bump["external_actions"] if ne.effect == "external_read" else 0.0,
+                                             adaptive=tc.adaptive)
                 for k, v in bump.items():
                     reserve[k] = float(reserve.get(k, 0.0)) + v
                 self.store.x("UPDATE grants SET reserve_json=? WHERE nonce=?", (j(reserve), nonce))

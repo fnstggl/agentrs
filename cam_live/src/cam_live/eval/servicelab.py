@@ -266,6 +266,9 @@ class SLWorld:
                 text = f"{c} ({v}) installed"
                 entry["result"] = "installed"
             obs.append(self._obs("tool_result", text, parent=action.action_id))
+        if op != "servicelab.inspect" and entry["result"] != "noop":
+            # a verifiable change was attempted: the verifier checks the component's health (a no-op install could
+            # change nothing and carries no query)
             q = OutcomeQuery(query_id=new_id("q"), metric=f"{HEALTHY}{c}", kind=OutcomeKind.BINARY, horizon_s=1.0,
                              issued_at=now + dur, goal_relevant=False, categories=[VERIFIABLE],
                              description=f"component healthy: {c}")

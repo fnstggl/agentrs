@@ -184,6 +184,7 @@ class AgentSettings:
     novelty_strength: float = 2.0            # pseudo-observations of the pooled prior
     refusal_detail_items: bool = False       # EU (D-EU-3): a refusal's detail (limit, retry-after, ...) becomes an item
                                              # of the experience, with its numbers in the value channel
+    proposer_clock: bool = True              # a [clock] line (UTC date / time from the runtime's clock) in the digest
     proposer_evidence_chars: int = 0         # CB2: characters of the OUTCOME EVIDENCE lines of the proposer digest:
                                              # what the agent itself measured about its executed actions in this
                                              # objective - per operation and argument setting: executions, how many
@@ -2051,8 +2052,17 @@ class CamLiveAgent:
                 read_id = doc["obs_id"]
                 read_line = "[document] " + (txt if len(txt) <= n_read else txt[:max(0, n_read - 4)].rstrip() + " ...")
         task_line = ""
+        if self.settings.proposer_clock:
+            # temporal grounding from the runtime's own clock (live: the system clock), never from the model: live
+            # attempt 7 wrote invented dates ("2025-09-11", "2026-08-09") into its notes minutes after reading date -u
+            now_ts = float(self.clock.now())
+            el = max(0.0, now_ts - float(getattr(self, "objective_started_at", now_ts) or now_ts))
+            task_line = ("[clock] current date and time (UTC, from the runtime's clock): "
+                         + time.strftime("%Y-%m-%d %H:%M UTC (%A)", time.gmtime(now_ts))
+                         + f"; this objective started {int(el // 3600)} h {int(el % 3600 // 60)} min ago")
         if self.task is not None and self.task.success:
-            task_line = "[task] success definition: " + json.dumps(self.task.success, sort_keys=True, default=str)
+            task_line = (task_line + "\n" if task_line else "") + "[task] success definition: " + \
+                json.dumps(self.task.success, sort_keys=True, default=str)
         evidence = self._evidence_digest() if self.settings.proposer_evidence_chars > 0 else ""
         if evidence:
             task_line = (task_line + "\n" if task_line else "") + evidence

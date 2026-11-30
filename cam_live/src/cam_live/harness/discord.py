@@ -558,6 +558,31 @@ class DiscordClient:
                 "newest": snowflake_iso(ids[-1]) if ids else None, "oldest": snowflake_iso(ids[0]) if ids else None}
 
 
+#: LCL (predict.lcl): verifiable intermediate outcomes of CAM's own Discord actions, answered and signed by the
+#: independent verifier with its own read credential (``runtime.verifier.MembershipVerifier.measure``). They are
+#: consequences the action may cause - people responding to CAM's message, people joining through CAM's invite -
+#: never activity counts; the descriptions are shared by every such action, so they form reusable intentions.
+RESPONSES = "discord.human_responses."
+INVITE_JOINS = "discord.invite_joins."
+RESPONSE_HORIZON_S = 6 * 3600.0
+JOIN_HORIZON_S = 24 * 3600.0
+
+
+def verifiable_queries(name: str, data: Mapping[str, Any], now: float) -> List[Any]:
+    from ..contracts import OutcomeKind, OutcomeQuery, new_id
+    if name == "discord.send_message" and data.get("message_id") and data.get("channel_id"):
+        return [OutcomeQuery(query_id=new_id("q"), metric=f"{RESPONSES}{data['channel_id']}.{data['message_id']}",
+                             kind=OutcomeKind.COUNT, horizon_s=RESPONSE_HORIZON_S, issued_at=float(now),
+                             categories=["verifiable"],
+                             description="a person in the server responded to a message CAM posted")]
+    if name == "discord.create_invite" and data.get("invite_code"):
+        return [OutcomeQuery(query_id=new_id("q"), metric=f"{INVITE_JOINS}{data['invite_code']}",
+                             kind=OutcomeKind.COUNT, horizon_s=JOIN_HORIZON_S, issued_at=float(now),
+                             categories=["verifiable"],
+                             description="a person joined the server through an invite CAM created")]
+    return []
+
+
 def evidence_of(err: BaseException) -> FailureEvidence:
     """Observable evidence of a Discord failure, for :func:`cam_live.harness.failures.classify`."""
     if isinstance(err, (DiscordUnavailable, DiscordMissingPermission)):
@@ -1195,7 +1220,8 @@ class DiscordExecutor:
         return ActionResult(action_id=action.action_id, status=ResultStatus.OK, started=started, ended=now,
                             observations=[obs], ops=ops, verified=True,
                             cost=Cost(seconds=now - started, primitive_ops=len(ops)),
-                            artifacts={k: str(v) for k, v in data.items() if k in _ARTIFACT_KEYS})
+                            artifacts={k: str(v) for k, v in data.items() if k in _ARTIFACT_KEYS},
+                            expected_outcomes=verifiable_queries(name, data, now))
 
     # ---- the operations ------------------------------------------------------------------------------------
     def _call(self, name: str, a: Dict[str, Any], client: DiscordClient, action: ActionSpec,

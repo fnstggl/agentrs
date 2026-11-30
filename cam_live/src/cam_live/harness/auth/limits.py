@@ -43,11 +43,21 @@ def adaptive_of(task: Any) -> Optional[Dict[str, float]]:
         return None
     r = raw.get("external_actions_per_hour")
     ok = not isinstance(r, bool) and isinstance(r, (int, float)) and r == r and 0 < float(r) < float("inf")
-    return {"external_actions_per_hour": float(r) if ok else 0.0}
+    out = {"external_actions_per_hour": float(r) if ok else 0.0}
+    # read-only external steps (public-web research) may have their own, separate hourly rate; absent: they count
+    # against external_actions_per_hour as before (nothing is assumed unlimited)
+    rr = raw.get("read_actions_per_hour")
+    if not isinstance(rr, bool) and isinstance(rr, (int, float)) and rr == rr and 0 < float(rr) < float("inf"):
+        out["read_actions_per_hour"] = float(rr)
+    return out
 
 
 def ext_rate_key(task_id: str) -> str:
     return f"x:{task_id}"
+
+
+def read_rate_key(task_id: str) -> str:
+    return f"r:{task_id}"
 
 
 def min_nonzero(*vals: Optional[float]) -> float:
@@ -152,6 +162,18 @@ class LimitLedger:
             if strict_unset and window is None:
                 out.append(("L-ADAPTIVE", f"{RESOURCE_PREFIX}adaptive limits need the signed authorization window"))
             need = float(want.get("external_actions", 0.0))
+            rrate = float(adaptive.get("read_actions_per_hour", 0.0))
+            if rrate > 0:                    # reads have their own rate: the external rate counts the rest
+                reads = min(need, float(want.get("external_reads", 0.0)))
+                need -= reads
+                if reads > 0:
+                    have_r = self.rate_count(read_rate_key(task_id), EXT_RATE_WINDOW_S, now)
+                    if have_r + reads > rrate + 1e-9:
+                        retry = max(0.0, self.rate_oldest(read_rate_key(task_id), EXT_RATE_WINDOW_S, now)
+                                    + EXT_RATE_WINDOW_S - now)
+                        out.append(("L-RATE-READ", f"{RESOURCE_PREFIX}read-only external-action rate reached "
+                                                   f"({rrate:g} per hour; {have_r} used, {reads:g} more requested); "
+                                                   f"retry in {retry:.0f} s"))
             if rate > 0 and need > 0:
                 have = self.rate_count(ext_rate_key(task_id), EXT_RATE_WINDOW_S, now)
                 if have + need > rate + 1e-9:
@@ -182,8 +204,15 @@ class LimitLedger:
         r = self.store.one("SELECT MIN(ts) AS t FROM rate_events WHERE k=? AND ts > ?", (key, now - window_s))
         return float(r["t"]) if r is not None and r["t"] is not None else now
 
-    def ext_rate_hit(self, task_id: str, n: float, now: float) -> None:
-        """AR: count ``n`` granted external actions against the task's hourly external-action rate."""
+    def ext_rate_hit(self, task_id: str, n: float, now: float, reads: float = 0.0,
+                     adaptive: Optional[Dict[str, float]] = None) -> None:
+        """AR: count ``n`` granted external actions against the task's hourly external-action rate; with a separate
+        read rate (``read_actions_per_hour``), the ``reads`` among them count against that one instead."""
+        if adaptive is not None and float(adaptive.get("read_actions_per_hour", 0.0)) > 0:
+            reads = min(float(n), float(reads))
+            for _ in range(int(round(reads))):
+                self.rate_hit(read_rate_key(task_id), now)
+            n = float(n) - reads
         for _ in range(int(round(n))):
             self.rate_hit(ext_rate_key(task_id), now)
 

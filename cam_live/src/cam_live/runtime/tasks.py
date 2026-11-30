@@ -354,6 +354,8 @@ SCHEMA = _Map({
                         "probation_reviews": _Scalar("an integer >= 0", lambda v: isinstance(v, int)
                                                      and not isinstance(v, bool) and v >= 0),
                         "external_actions_per_hour": _num(1e-6, what="a number > 0 (external actions per hour)"),
+                        "read_actions_per_hour": _num(1e-6, what="a number > 0 (read-only external actions per "
+                                                                 "hour; absent: reads count as external actions)"),
                         "stop_before_window_end_s": _num(0.0),
                     })}),
     "measurement": _Map({

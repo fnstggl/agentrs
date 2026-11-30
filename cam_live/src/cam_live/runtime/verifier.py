@@ -898,10 +898,40 @@ class MembershipVerifier(SignedVerifier):
         vals.update({q.name: q.value for q in self._secondary(task, ev)})
         return vals
 
+    #: verifiable intermediate outcomes of CAM's own actions (harness.discord.verifiable_queries): metric prefix ->
+    #: the evidence source's reader (people responding to a message; people joining through an invite)
+    VERIFIABLE_READERS = {"discord.human_responses.": "message_responses", "discord.invite_joins.": "invite_uses"}
+
+    def _verifiable_value(self, metric: str) -> Optional[float]:
+        for prefix, fn in self.VERIFIABLE_READERS.items():
+            if metric.startswith(prefix):
+                read = getattr(self.source, fn, None)
+                if not callable(read):
+                    return None
+                key = metric[len(prefix):]
+                if fn == "message_responses":
+                    cid, _, mid = key.partition(".")
+                    return float(read(cid, mid)) if cid and mid else None
+                return float(read(key))
+        return None
+
     def measure(self, queries: Sequence[OutcomeQuery]) -> List[OutcomeObservation]:
         if self.pinned_task is None:
             raise RuntimeError("measure() needs the operator's task: construct the verifier with pinned_task")
-        return self._measure(queries, lambda: self._values(self._current_task()), self.source.name)
+        now = self.clock.now()
+
+        def values() -> Dict[str, float]:
+            vals = self._values(self._current_task())
+            for q in queries:
+                if now >= q.due_at and q.metric.startswith(tuple(self.VERIFIABLE_READERS)):
+                    try:
+                        v = self._verifiable_value(q.metric)
+                    except Exception:  # noqa: BLE001 — unobservable this time; never invented
+                        v = None
+                    if v is not None:
+                        vals[q.metric] = v
+            return vals
+        return self._measure(queries, values, self.source.name)
 
 
 # --------------------------------------------------------------------------------------------------------------
