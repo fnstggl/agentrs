@@ -677,3 +677,8 @@ The adaptive resource management (AR) worked end to end in the relaunched live r
 Under the old hard limits the lifetime would have ended here, as attempt 6's did at 20:20.
 
 The run continues until its scheduled checkpointed stop, 900 s before the signed window ends at 02:20.
+
+### 2026-11-30 ~02:10 UTC — attempt 7 ended at its signed window; final backup in progress
+
+The relaunched run stopped itself at its window-end checkpoint (`ckpt_00000095`, 88 decisions). The outcome is in
+`docs/evidence/live/planning_20261129/README.md`. BK is backing up its final state as CAM's newest lifetime state.

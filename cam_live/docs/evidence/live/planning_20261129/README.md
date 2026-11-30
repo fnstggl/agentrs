@@ -100,3 +100,40 @@ Started 20:53 UTC. It continues CAM's lifetime:
 - the same code snapshot `code_2865f19` and `configs/ornith_live6.yaml`, which resolves identically to the new
   default `configs/cam_live.yaml`;
 - a 4-hour authorization window.
+
+### Attempt 7 outcome: the adaptive relaunch `discord-100-planning-20261129T213850Z`
+
+The run went from 21:39 to 02:05 UTC. It stopped itself at a checkpoint 900 s before its signed window ended
+(`ckpt_00000095`; M closed the run at 02:07 for the backup). Earlier in the attempt, the first run (`…205254Z`)
+made no decision and was stopped at 21:38.
+
+Files: `attempt7_plan_report.md`, `attempt7_plan_report.json.gz`.
+
+Counts:
+- 88 decisions: 78 executed, 10 refused.
+- 52 external actions.
+- 19 notes.
+- 0 operator requests, no money spent.
+
+Adaptive budgets:
+- five reviews with progress and one stall (a DuckDuckGo click loop, 00:49), followed by probation;
+- CAM recovered (all results new), and the compute budget was extended from 7200 to 10868 s at decision 71;
+- the run ended at the signed window, not at an internal budget.
+
+What CAM did:
+- created 12 channels (`#resources` twice) and edited the server description;
+- posted its first community message, a morning welcome with a daily challenge, and edited one message;
+- researched promotion channels on the web.
+
+The 10 refusals, all ordinary unavailable results:
+- 4 from the new hourly external-action rate (20/h);
+- 3 `browser.press` calls: pressing Enter in DuckDuckGo's search box is input on a site the operator does not own,
+  which the read-only web authorization forbids, while searching through the query URL works;
+- 1 `modify_guild`, where the content check matched a prohibited class;
+- 1 from Discord's write rate (10 writes per hour);
+- 1 `member_list` data permission.
+
+Influence of acquired intelligence: KL ≤ 2.2e-6 nats; unshrunk values would have changed 0 of 88 choices. The live
+selection rule is still the one XA and LC diagnosed.
+
+Defect: CAM's notes carry invented dates.
