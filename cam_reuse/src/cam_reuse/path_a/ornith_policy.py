@@ -88,7 +88,8 @@ class OrnithPolicy:
     @torch.no_grad()
     def generate(self, prompts: Sequence[str], max_new_tokens: int = 96, temperature: float = 1.0,
                  top_p: float = 1.0, seed: Optional[int] = None, adapter: bool = True,
-                 logprobs: bool = True) -> List[Generation]:
+                 logprobs: bool = True, adapter_names: Optional[List[str]] = None) -> List[Generation]:
+        """adapter_names: one PEFT adapter name per prompt (mixed-adapter batch; e.g. one LoRA per world)."""
         if seed is not None:
             torch.manual_seed(seed)
         enc = self.tok(list(prompts), return_tensors="pt", padding=True).to(self.device)
@@ -97,7 +98,8 @@ class OrnithPolicy:
             out = self.model.generate(**enc, max_new_tokens=max_new_tokens, do_sample=temperature > 0, use_cache=True,
                                       temperature=max(temperature, 1e-5), top_p=top_p, top_k=0,
                                       output_scores=logprobs, return_dict_in_generate=True,
-                                      pad_token_id=self.tok.pad_token_id)
+                                      pad_token_id=self.tok.pad_token_id,
+                                      **({"adapter_names": list(adapter_names)} if adapter_names else {}))
         n0 = enc["input_ids"].shape[1]
         seqs = out.sequences[:, n0:]
         # log-probabilities of the sampled tokens under the sampling distribution (temperature-scaled scores),

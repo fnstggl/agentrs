@@ -64,3 +64,23 @@ Development findings so far:
   head the imagined lambda-return rose to 1.46, above the maximum achievable return of 1.0, while real achievement fell
   below random (0.6 %): the actor exploited reward hallucinated on imagined states. DreamerV3's twohot reward head
   (zero-initialised output, C9) removes this (imagined return 0.13-0.15). Learning curves: R3a.
+* Plan2Explore (intrinsic scale 0.1, twohot): achievement fell below random (1.0 % at 32k steps, return 0.08) —
+  novelty-seeking pulls the policy away from installs; stopped.
+* Representation is not the bottleneck: on all 232 documentation texts, a ridge probe decodes every
+  "requires <component>" relation from the 128-d PCA of Ornith's embedding with held-out accuracy 1.00 (base 0.76),
+  same as from the full 12288-d embedding (`RESULTS` probe, 10 random 2/3-1/3 splits per relation).
+* Pure ARROW + twohot at 50k steps, lifetimes on unseen worlds 0-7 (all 8 features; in-lifetime learning on /
+  frozen weights): 2 / 64 and 0 / 64 achieved, return 0.094 / 0.067 vs uniform 0 / 64, 0.066 — not different from
+  random (`experiments/pathB/eval_th50k`). At 83k steps the training-world achievement is still at random level
+  (3.4 %).
+* Pure ARROW + twohot at 150k steps (2310 actor-critic updates; training-world achievement still 3.4 %), lifetimes
+  on unseen worlds 0-7: learning 2 / 64, frozen weights 4 / 64, uniform 0 / 64; return 0.120 / 0.101 / 0.066;
+  learning - uniform return +0.054 [-0.006, +0.114], p 0.156 (`eval_th150k`). Not established above random.
+* ARROW + Ornith's observational experience (third buffer, BC 1.0, imagination actor-critic) at 50k steps, lifetimes
+  on unseen worlds 8-15 (its Ornith data came from worlds 0-7): 3 / 64 vs uniform 2 / 64, return 0.083 vs 0.077
+  (`eval_obs50k_w8-15`). In its training worlds it reaches 7.2 % achievement / return 0.246 at 90k steps (random
+  ~3-5 % / ~0.19), and BC-only distillation of Ornith reaches NLL 0.91 but 4-6 % achievement in new worlds: 64
+  episodes from 8 worlds teach world-specific choices, not Ornith's in-context strategy.
+* Bug found and fixed in the first observational run: own experience was also written into the observational
+  buffer (`FieldMulti.add`), so after ~60 chunks Ornith's episodes were overwritten and the BC term became empty
+  (NaN); that run is kept as `mw_arrow_obs_th_BUG_overwritten` and rerun.

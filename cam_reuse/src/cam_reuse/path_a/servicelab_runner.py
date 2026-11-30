@@ -56,7 +56,9 @@ def final_feedback(s: Slot) -> str:
 
 def run_batch(policy: OrnithPolicy, slots: Sequence[Slot], *, agent: str, adapter: bool, temperature: float = 1.0,
               max_new_tokens: int = 160, store: Optional[ExperienceStore] = None, seed: int = 0,
-              model_info: Optional[Dict[str, str]] = None) -> List[EpisodeSummary]:
+              model_info: Optional[Dict[str, str]] = None,
+              adapter_of: Optional[Dict[int, str]] = None) -> List[EpisodeSummary]:
+    """adapter_of: {slot index: PEFT adapter name} for a mixed-adapter batch (one LoRA per world)."""
     for s in slots:
         s.obs = s.task.initial_obs()
     step = 0
@@ -68,8 +70,9 @@ def run_batch(policy: OrnithPolicy, slots: Sequence[Slot], *, agent: str, adapte
         for s in live:
             prompts.append(policy.render(policy.messages(s.task.objective, s.history, s.obs, s.experience), TOOLS))
             msgs_noexp.append(policy.messages(s.task.objective, s.history, s.obs, ""))
+        names = [adapter_of[slots.index(s)] for s in live] if adapter_of else None
         gens = policy.generate(prompts, max_new_tokens=max_new_tokens, temperature=temperature,
-                               seed=seed * 100003 + step, adapter=adapter)
+                               seed=seed * 100003 + step, adapter=adapter, adapter_names=names)
         for s, g, pr, mn in zip(live, gens, prompts, msgs_noexp):
             call = parse_call(g.text)
             idx, why = s.task.match(call)
@@ -99,7 +102,8 @@ def run_batch(policy: OrnithPolicy, slots: Sequence[Slot], *, agent: str, adapte
                 store.append(Step(
                     lifetime=s.lifetime, episode=f"{s.lifetime}/o{s.index:03d}", t=t, objective=s.task.objective,
                     env=s.task.env_id, obs=s.obs, candidates=cands, action=idx_rec,
-                    behaviour=Behaviour(policy=agent, version=(model_info or {}).get("adapter", ""),
+                    behaviour=Behaviour(policy=agent, version=(adapter_of or {}).get(slots.index(s),
+                                                                                       (model_info or {}).get("adapter", "")),
                                         generated=g.text, token_logprobs=g.token_logprobs, temperature=temperature,
                                         prompt_sha256=hashlib.sha256(pr.encode()).hexdigest()),
                     next_obs=res.obs, status=res.status, failure_class=res.failure_class, reward=res.reward,

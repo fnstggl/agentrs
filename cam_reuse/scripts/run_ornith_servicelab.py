@@ -75,38 +75,46 @@ def main() -> int:
     store = ExperienceStore(out / "experience.sqlite")
     store.set_meta("run", run)
 
-    if a.mode == "lora" and per_world_adapters:
-        groups = {}
+    policy = OrnithPolicy("cuda", adapter_path=None if per_world_adapters else (a.adapter or None),
+                          thinking=a.thinking)
+    adapter_of_world = {}
+    if a.mode == "lora" and per_world_adapters:          # one LoRA per world, all loaded: mixed-adapter batches
+        from peft import PeftModel
+        first = True
         for w in worlds:
-            groups.setdefault(wmap.get(w, w), []).append(w)
-        plan = [(Path(a.adapter) / f"w{aw}", ws) for aw, ws in groups.items()]
-    else:
-        plan = [(Path(a.adapter) if a.adapter else None, worlds)]
-    policy = None
-    for adapter_dir, ws in plan:
-        if policy is None:
-            policy = OrnithPolicy("cuda", adapter_path=str(adapter_dir) if adapter_dir else None, thinking=a.thinking)
-        elif adapter_dir is not None:
-            policy.model.load_adapter(str(adapter_dir), adapter_name=adapter_dir.name)
-            policy.model.set_adapter(adapter_dir.name)
-        info = {"backbone": f"{ORNITH}@{ORNITH_REV}", "code": commit, "adapter": str(adapter_dir or ""),
-                "mode": a.mode}
-        for i, f in enumerate(feats):
-            slots = [Slot(task=ServiceLabTask(w, f, budget=a.budget), lifetime=f"ornith-{a.mode}-w{w}", index=i,
-                          experience=exp.get(str(w), "") if a.mode == "memory" else "") for w in ws]
-            t0 = time.time()
-            sums = run_batch(policy, slots, agent=f"ornith-{a.mode}", adapter=(a.mode == "lora"),
-                             temperature=a.temperature, max_new_tokens=a.max_new_tokens, store=store,
-                             seed=a.seed * 1000 + i, model_info=info)
-            write_jsonl(out / "summaries.jsonl", [asdict(s) for s in sums])
-            write_jsonl(out / "deploy.jsonl", [r for s in slots for r in s.deploy])
-            write_jsonl(out / "rounds.jsonl", [{"world": s.task.world_seed, "feature": s.task.feature, "index": i,
-                                                "rounds": s.rounds, "final_feedback": final_feedback(s)}
-                                               for s in slots])
-            ach = sum(s.achieved for s in sums)
-            print(f"[{a.mode}] obj {i} {f:18s} achieved {ach}/{len(sums)} ret "
-                  f"{sum(s.verified_return for s in sums) / len(sums):.3f} invalid "
-                  f"{sum(s.extra['invalid'] for s in sums)} {time.time() - t0:.0f}s", flush=True)
+            aw = wmap.get(w, w)
+            name = f"w{aw}"
+            if name in adapter_of_world.values():
+                adapter_of_world[w] = name
+                continue
+            path = str(Path(a.adapter) / name)
+            if first:
+                policy.model = PeftModel.from_pretrained(policy.model, path, adapter_name=name)
+                policy.peft = True
+                first = False
+            else:
+                policy.model.load_adapter(path, adapter_name=name)
+            adapter_of_world[w] = name
+        policy.model.eval()
+    info = {"backbone": f"{ORNITH}@{ORNITH_REV}", "code": commit, "adapter": a.adapter, "mode": a.mode,
+            "adapter_of_world": json.dumps(adapter_of_world)}
+    for i, f in enumerate(feats):
+        slots = [Slot(task=ServiceLabTask(w, f, budget=a.budget), lifetime=f"ornith-{a.mode}-w{w}", index=i,
+                      experience=exp.get(str(w), "") if a.mode == "memory" else "") for w in worlds]
+        t0 = time.time()
+        sums = run_batch(policy, slots, agent=f"ornith-{a.mode}", adapter=(a.mode == "lora"),
+                         temperature=a.temperature, max_new_tokens=a.max_new_tokens, store=store,
+                         seed=a.seed * 1000 + i, model_info=info,
+                         adapter_of={j: adapter_of_world[w] for j, w in enumerate(worlds)} if adapter_of_world else None)
+        write_jsonl(out / "summaries.jsonl", [asdict(s) for s in sums])
+        write_jsonl(out / "deploy.jsonl", [r for s in slots for r in s.deploy])
+        write_jsonl(out / "rounds.jsonl", [{"world": s.task.world_seed, "feature": s.task.feature, "index": i,
+                                            "rounds": s.rounds, "final_feedback": final_feedback(s)}
+                                           for s in slots])
+        ach = sum(s.achieved for s in sums)
+        print(f"[{a.mode}] obj {i} {f:18s} achieved {ach}/{len(sums)} ret "
+              f"{sum(s.verified_return for s in sums) / len(sums):.3f} invalid "
+              f"{sum(s.extra['invalid'] for s in sums)} {time.time() - t0:.0f}s", flush=True)
     run["finished"] = time.time()
     json.dump(run, open(out / "run.json", "w"), indent=1)
     return 0
