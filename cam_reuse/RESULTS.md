@@ -64,7 +64,22 @@ evaluation on the 4 held-out features of the same world.
 | OEL-consolidated LoRA, weights only | 10 / 32 | 0.194 | 0.169 |
 
 LoRA - frozen: achievement -0.156 [-0.281, -0.031] p 0.125; return -0.047 [-0.120, +0.031]. memory - frozen:
--0.094 [-0.281, +0.094]. **Neither the extracted experience in context nor its consolidation improves Ornith on
+-0.094 [-0.281, +0.094].
+
+Frozen Ornith's own run-to-run sampling variance is large: a second frozen run (seed 11, `cycle1/eval_frozen`)
+achieved 21 / 32 vs 15 / 32 (+0.188 [-0.062, +0.438], p 0.28). Against **both frozen runs pooled (36 / 64)**:
+
+| arm (held-out features) | achieved | return | achievement vs frozen (paired by world) |
+|---|---:|---:|---|
+| frozen Ornith, 2 runs pooled | 36 / 64 | 0.254 | — |
+| OEL experience in context | 12 / 32 | 0.209 | -0.188 [-0.328, -0.047], p 0.094 |
+| OEL-consolidated LoRA (own world), weights only | 10 / 32 | 0.194 | **-0.250 [-0.359, -0.141], p 0.016** |
+| OEL-consolidated LoRA of *another* world | 10 / 32 | 0.135 | own - other world: +0.000 achieved, +0.059 [-0.043, +0.167] return |
+
+**OEL consolidation as specified (textgame v4 extraction, 30 steps, LoRA r16, lr 1e-4) significantly harms Ornith on
+unfamiliar objectives**, and the own-world adapter is not better than another world's on achievement: what was
+consolidated is not world-specific mechanism knowledge. LoRA arms also made more invalid calls (5-6 per objective
+across 8 worlds vs 1-5 frozen). **Neither the extracted experience in context nor its consolidation improves Ornith on
 unfamiliar objectives of the same world; consolidation is, if anything, slightly harmful.** Reading: OEL's textgame v4
 prompt asks for "generally useful [lessons] rather than only applicable for the current map"; the items are mostly
 generic advice Ornith already follows (inspect prerequisites, try other variants) plus some wrong specifics (audit
