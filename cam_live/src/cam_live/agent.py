@@ -858,6 +858,9 @@ class AgentProposer(BackboneProposer):
         notes: Dict[str, int] = {}
         n_items = n_lines = 0
         per_sample: List[Dict[str, int]] = []
+        #: each sample's vote (action id -> [first, later]): the first valid call of a sample is the action the backbone
+        #: would take now (what the frozen backbone acting directly executes); its later calls are planned next steps
+        self.last_votes: Dict[str, List[float]] = {}
         for text in texts:
             if native:                                   # BB: native tool calls -> CAM's action schema, one per line
                 from .native_format import native_calls
@@ -882,6 +885,9 @@ class AgentProposer(BackboneProposer):
                 fixed += [json.dumps(normalise_proposal(x, tmap, notes)) for x in items]
             res = parse_actions("\n".join(fixed) if len(fixed) > 1 else (fixed[0] if fixed else ""), tools,
                                 provenance=PROV_BACKBONE, id_prefix=id_prefix, parent_decision_id=parent_decision_id)
+            for j, a in enumerate(res.actions):
+                v = self.last_votes.setdefault(a.action_id, [0.0, 0.0])
+                v[0 if j == 0 else 1] += 1.0
             seen_ids = {a.action_id for a in actions}
             new = [a for a in res.actions if a.action_id not in seen_ids]     # the same action in two samples: once
             notes["duplicate_across_samples"] = notes.get("duplicate_across_samples", 0) + len(res.actions) - len(new)
@@ -2598,7 +2604,11 @@ class CamLiveAgent:
         for ev, mu_, sd_ in zip(evals, hc_mu, hc_sd):    # CT: learned share of new content in the result (recorded)
             ev.extras["hcpc_novelty"], ev.extras["hcpc_novelty_sd"] = mu_, sd_
         prior = self.last.get("prior") or {}
+        votes = getattr(self.proposer, "last_votes", None) or {}
         for ev in evals:                                   # CB: inputs of rule backbone_prior (recorded always)
+            v = votes.get(ev.action.action_id)
+            if v is not None:                              # the backbone's samples that chose / planned this action
+                ev.extras["gen_votes_first"], ev.extras["gen_votes_later"] = float(v[0]), float(v[1])
             nov = self._novelty_logp(ev.action)
             ev.extras["novelty_logp"] = nov
             ev.extras["novelty_repeats"] = float(len(self.novelty_hist.get(self._novelty_key(ev.action), [])))

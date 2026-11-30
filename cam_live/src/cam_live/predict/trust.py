@@ -132,6 +132,8 @@ class TrustConfig:
     #   0.56 -> 0.96 of the executed mass, no-ops 0.28 -> 0.04; workshop rule quality 0.127 -> 0.168, no run worse
     prior_pool: str = "generated"
     prior_strength: float = 1.0      # m of "generated": the scored prior is worth this many generated calls
+    sample_votes: bool = True        # LCL: a generated candidate's evidence is its samples' votes (first call 1, later
+                                     # calls 0.25), not 1 per distinct proposal
     follow_temperature: float = 0.5  # the executed distribution is pi^(1/t) (1: sample pi; 0: its mode, ties split);
                                      # experiments are never sharpened (the explicit exploration pathway)
     sharpen_level: str = "class"     # "candidate": pi^(1/t) per candidate; "class": per operation class (the class
@@ -1091,8 +1093,8 @@ def _generated(a: Any) -> bool:
 
 
 def prior_distribution(log_prior: Sequence[float], feasible: Sequence[bool], actions: Sequence[Any], *,
-                       pool: str = "flat", strength: float = 1.0, temperature: float = 1.0
-                       ) -> Tuple[List[float], Dict[str, Any]]:
+                       pool: str = "flat", strength: float = 1.0, temperature: float = 1.0,
+                       votes: Optional[Sequence[Optional[float]]] = None) -> Tuple[List[float], Dict[str, Any]]:
     """pi0 over the candidates (0 for an infeasible one) and what it was built from (``TrustConfig.prior_pool``).
     Classes are operations (a sequence: its first step's), the unit the prior's head scores; a class's log score
     is its best member's prior_logp / T, its mass is split within it by the members' own scores."""
@@ -1121,6 +1123,13 @@ def prior_distribution(log_prior: Sequence[float], feasible: Sequence[bool], act
     if pool == "classes":
         return ps, info
     cnt = [1.0 if (f and _generated(a)) else 0.0 for a, f in zip(actions, feasible)]
+    if votes is not None and any(v is not None for v in votes):
+        # the generator's evidence is its samples' votes (LCL, 2026-11-30): a sample's first call counts 1, its
+        # later calls (planned next steps) 0.25 - one sample listing seven calls no longer outweighs three samples
+        # that chose the same action now
+        cnt = [float(v) if (f and _generated(a) and v is not None) else c
+               for a, f, v, c in zip(actions, feasible, votes, cnt)]
+        info["votes"] = True
     N = sum(cnt)
     m = max(float(strength), 1e-9)
     info.update(generated=int(N), strength=m)
@@ -1432,8 +1441,10 @@ class EarnedTrust:
         c = self.cfg
         n = len(evaluations)
         T = max(float(temperature), 1e-6)
+        votes = [((e.extras or {}).get("gen_votes_first", 0.0) + 0.25 * (e.extras or {}).get("gen_votes_later", 0.0))
+                 if "gen_votes_first" in (e.extras or {}) else None for e in evaluations] if c.sample_votes else None
         p0, prior_info = prior_distribution(log_prior, feasible, [e.action for e in evaluations], pool=c.prior_pool,
-                                            strength=c.prior_strength, temperature=T)
+                                            strength=c.prior_strength, temperature=T, votes=votes)
         sig = max(self.scale.sd, 1e-9)
         comps = [candidate_components(e) for e in evaluations]
         regions = [int((e.extras or {}).get("la_region", 0)) for e in evaluations]

@@ -17,7 +17,7 @@ PY=$REPO/.venv_ornith/bin/python
 LCL=(--set 'lcl.enabled=true' --set 'agent.selection_rule="lcl"' --set 'lcl.steps_per_decision=3')
 mkdir -p "$ROOT/w$WORLD"
 case "$MODE:$ARM" in
-  learn:L)  EXTRA=("${LCL[@]}"); BASE=C; FROM=(--init-from "$LIFE" --init-mode weights) ;;
+  learn:L|learn:L2)  EXTRA=("${LCL[@]}"); BASE=C; FROM=(--init-from "$LIFE" --init-mode weights) ;;
   learn:NL) EXTRA=("${LCL[@]}" --set 'agent.learning=false'); BASE=C; FROM=(--init-from "$LIFE" --init-mode weights) ;;
   learn:A)  EXTRA=(); BASE=A; FROM=() ;;
   eval:A)   EXTRA=(); BASE=A; FROM=() ;;
