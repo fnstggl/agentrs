@@ -166,6 +166,19 @@ lora_raw - frozen: +0.000 [-0.188, +0.172] achieved, +0.014 [-0.039, +0.062] ret
 grounded raw records does not damage the policy (unlike OEL's lessons) but, at this dose, moves none of the
 in-context benefit into the weights.** Dose-response (120 steps, lr 2e-4, worlds 0-3): R2c.
 
+**R2e. SDPO (lasgroup/SDPO loss and templates, verbatim; on-policy environment feedback; `sdpo1/`):** 20 steps x 2
+contexts x 4 siblings per world, self-teacher (current weights) with SDPO's reprompt (successful sibling as
+"Correct solution", the real environment response as "feedback from your unsuccessful earlier attempt"), JSD alpha
+0.5 over top-100 + tail. 3-6 of 8 samples per step carried a teacher signal; JSD per token fell 4-25x (e.g. world 6:
+0.0109 -> 0.0005). Held-out features, weights only: **9 / 32** vs frozen (3 seeds pooled, 51 / 96): **-0.250
+[-0.375, -0.115] p 0.031**; one objective had 14 invalid calls across 8 worlds (formatting damage). With a third
+frozen seed (s12: 15 / 32) the pooled frozen rate is 53 %: lora_raw +0.031 (n.s.), lora_oel -0.219 [-0.312, -0.115]
+p 0.023.
+
+**Consolidation scorecard (held-out features, weights only, vs frozen):** OEL lessons -0.22 (p 0.023), SDPO -0.25
+(p 0.031), raw records (OPCD-style) +0.03 (n.s.). The two objectives whose teachers carry *less grounded* signal
+(generic lessons; one-step self-feedback) damage the policy; distilling the grounded records is neutral.
+
 Grounding audit of the extracted knowledge (world 1, by hand against the world's true mechanics; evaluation only):
 of the world-specific claims, "database and cache require the web server" is correct; "auth service requires
 cache, database and message queue" adds a wrong prerequisite (database); the account of what "user login" still
