@@ -199,6 +199,14 @@ teacher context, 120 steps, lr 2e-4) converged there: KL/token crossed zero at s
 negative (minimum >= 0 in all 16 adapters), so R2 / R2b are not affected. Fix: `--kl-mode tail` (SDPO's tail bucket
 with alpha = 1: the reverse KL over the top-k plus one tail bucket, >= 0; checked against a direct computation).
 
+**R2d. Broader consolidation contexts (self-posed practice objectives; `adapters_raw_practice`,
+`eval_lora_raw_practice`):** the raw-record consolidation of R2b with 24 practice contexts per world added
+(the initial state of "get <component> installed and healthy" for every component in the world's records, x3; no
+new environment interaction). On practice contexts the teacher-student gap is much larger (KL/token 0.24-0.38 vs
+0.01-0.09 on the train-feature contexts). Held-out features, weights only: **17 / 32** vs frozen 51 / 96 (+0.000
+[-0.167, +0.167]); vs R2b -0.031 (n.s.); raw memory in context - practice LoRA: +0.281 [+0.125, +0.422] p 0.023.
+**Widening the context distribution does not, at 30 steps, move the in-context knowledge into the weights.**
+
 **Consolidation scorecard (held-out features, weights only, vs frozen):** OEL lessons -0.22 (p 0.023), SDPO -0.25
 (p 0.031), raw records (OPCD-style) +0.03 (n.s.). The two objectives whose teachers carry *less grounded* signal
 (generic lessons; one-step self-feedback) damage the policy; distilling the grounded records is neutral.
