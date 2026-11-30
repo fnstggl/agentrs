@@ -25,9 +25,15 @@ $PY scripts/report.py \
   --features test \
   --pairs memory_raw:frozen,memory_facts:frozen,memory_oel:frozen,memory_raw_otherworld:frozen,memory_raw:memory_raw_otherworld,lora_raw:frozen,lora_raw_practice:frozen,lora_oel:frozen,lora_sdpo:frozen,memory_facts:lora_raw,frozen:camlive_E \
   --md $R/heldout_features.md
-# 2. best-shot consolidation (worlds 0-3 only)
-$PY scripts/report.py "frozen_w0-3=$FROZEN" "lora_best=$A/cycle1/eval_lora_raw_best120tail" "memory_facts=$A/cycle1/eval_memory_facts" \
-  --features test --pairs lora_best:frozen_w0-3,memory_facts:lora_best --md $R/best_shot.md
+# 2. facts-teacher consolidation (R2f / R2g): 30 and 120 steps, worlds 0-3 and 4-7
+$PY scripts/report.py "frozen=$FROZEN" \
+  "lora_facts30=$A/cycle1/eval_lora_raw_best30tail,$A/cycle1/eval_lora_raw_best30tail_w4-7" \
+  "lora_facts30_w4-7=$A/cycle1/eval_lora_raw_best30tail_w4-7" \
+  "lora_facts120=$A/cycle1/eval_lora_raw_best120tail,$A/cycle1/eval_lora_raw_best120tail_w4-7" \
+  "lora_facts120_w4-7=$A/cycle1/eval_lora_raw_best120tail_w4-7" \
+  "memory_facts=$A/cycle1/eval_memory_facts" "lora_raw=$A/cycle1/eval_lora_raw" "lora_oel=$A/cycle1/eval_lora" \
+  --features test --pairs lora_facts30:frozen,lora_facts30_w4-7:frozen,lora_facts120:frozen,lora_facts120_w4-7:frozen,memory_facts:lora_facts30,lora_facts30:lora_oel \
+  --md $R/facts_consolidation.md
 # 3. lifetime with growing grounded memory vs frozen on the same objective sequence (objectives 0-7: train then test)
 $PY scripts/report.py "lifetime_facts=$A/lifetime_facts" "frozen_first=$A/frozen_all1" --pairs lifetime_facts:frozen_first --md $R/lifetime_all.md
 $PY scripts/report.py "lifetime_facts=$A/lifetime_facts" "frozen_first=$A/frozen_all1" --from-obj 4 --pairs lifetime_facts:frozen_first --md $R/lifetime_obj4-7.md
@@ -35,9 +41,9 @@ $PY scripts/report.py "lifetime_facts=$A/lifetime_facts" "frozen_first=$A/frozen
 $PY scripts/report.py "frozen=$A/frozen_all1" "camlive_L=$LC/v2_p1_L/w*" "camlive_NL=$LC/v2_p1_NL/w*" \
   --to-obj 3 --pairs frozen:camlive_L --md $R/train_first_attempt.md
 # 5. Path B on unseen worlds
-for d in $X/pathB/eval_*; do
+for d in $X/pathB/eval_*/; do d=${d%/}
   n=$(basename $d)
   $PY scripts/report.py "${n}_learn=$d/arrow/w*" "${n}_frozenW=$d/arrow_nl/w*" "uniform=$X/baselines/uniform_all1/w*" \
     --pairs ${n}_learn:uniform,${n}_frozenW:uniform --md $R/pathB_$n.md > /dev/null
 done
-ls $R
+mkdir -p results && cp $R/*.md results/ && ls results

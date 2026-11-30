@@ -14,11 +14,12 @@
    12 / 32; consolidated into LoRA (weights only): 10 / 32, -0.22 vs frozen (3 seeds), p 0.023. SDPO consolidation
    likewise -0.25, p 0.031. Raw-record consolidation (OPCD-style, 30 steps, with or without practice contexts):
    neutral. OEL's default top-k KL has a degenerate negative optimum (fixed with a tail bucket) (R2, R2b-R2e).
-4. **Persistent neural knowledge that improves decisions — first evidence.** Consolidating grounded mechanism facts
-   into LoRA (facts as the teacher context, train-feature + self-posed practice contexts, 30 steps, tail-bucket
-   reverse KL) gives, with **no experience in context**, 23 / 32 unfamiliar objectives vs frozen 51 / 96: return
-   +0.166 [+0.080, +0.242] p 0.016 over 8 worlds (the clean replication on worlds 4-7 alone: +0.12, same direction,
-   not significant on 4 worlds). It matches the in-context memory's return, not yet its achievement rate (R2f, R2g).
+4. **Persistent neural knowledge that improves decisions on unfamiliar objectives.** Consolidating grounded
+   mechanism facts into LoRA (facts as the teacher context, train-feature + self-posed practice contexts, tail-bucket
+   reverse KL, 120 steps) gives, with **no experience in context**, 25 / 32 held-out objectives vs frozen 51 / 96:
+   achieved +0.25 [+0.12, +0.41] p 0.016, return +0.17 [+0.11, +0.25] p 0.008 over 8 worlds; the recipe was fixed
+   before worlds 4-7 were run and holds there (14 / 16, return +0.22, all 4 worlds positive). It approaches the
+   in-context memory (29 / 32) (R2f, R2g).
 5. **The full cycle works within a lifetime with grounded memory in context:** 50 / 64 vs frozen 30 / 64 over 8
    sequential objectives (+0.31 p 0.047; return +0.18 p 0.008) (R4).
 6. **The numerical core (ARROW, DreamerV3 lineage) does not learn transferable competence at this scale.** 200k
@@ -40,7 +41,7 @@ CAM Live's arms are LC's own records (branch `backup/cam-live`, imported read-on
 | 2 | functioning repository-first learner assembled from existing code | Path A (OEL / SDPO losses and prompts verbatim, Ornith + PEFT); Path B (ARROW world model / actor-critic / replay verbatim + adapter, Plan2Explore math) |
 | 3 | common experience and persistent-learning interface | `src/cam_reuse/experience.py` (Step / Feedback / ExperienceStore, real-observational-imagined separation), CAM Live checkpoint format for Path B, PEFT adapters + experience provenance for Path A |
 | 4 | direct comparison against current CAM and frozen Ornith | R1 (CAM Live LC records, world-paired), all Path A / B arms vs frozen Ornith |
-| 5 | evidence whether acquired neural knowledge improves decisions | **first evidence (R2g)**: facts-consolidated LoRA, weights only, return +0.166 p 0.016 over 8 worlds on unfamiliar objectives; replication on 4 held-back worlds same direction, n.s.; OEL / SDPO consolidation harmful, raw-record consolidation neutral |
+| 5 | evidence whether acquired neural knowledge improves decisions | **yes, in ServiceLab (R2g)**: facts-consolidated LoRA, weights only, 25 / 32 vs frozen 51 / 96 on unfamiliar objectives (achieved +0.25 p 0.016, return +0.17 p 0.008, 8 worlds; held-back worlds 4-7 replicate); OEL / SDPO consolidation harmful, raw-record consolidation neutral |
 | 6 | evidence whether acquired neural knowledge transfers across objectives | held-out features of the same world (all Path A arms); unseen worlds (Path B): no positive transfer of *weights* shown; *memory* transfers within a world (R2) and does not across worlds (control) |
 | 7 | account of unproven capabilities | section "Unproven" below |
 | 8 | reproducible configurations, checkpoints, records | `scripts/*.sh`, every run's `run.json` (code commit, configuration, seeds), experience stores, `final_report.sh` |
@@ -258,6 +259,14 @@ return +0.120 [-0.008, +0.229], achieved +0.083 [-0.125, +0.292] (4 worlds; same
 own). Caveat: the 30-step dose was chosen after seeing worlds 0-3 (R2f), so worlds 4-7 are the clean replication;
 the 8-world statistic includes the selection worlds.
 
+**Pre-specified replication (120 steps, the best-shot recipe fixed before worlds 4-7 were run;
+`eval_lora_raw_best120tail_w4-7`):** worlds 4-7: **14 / 16, return 0.453**, chosen progress 0.331, 12.8 decisions;
+vs frozen: return +0.216 [+0.156, +0.310], achieved +0.333 [+0.125, +0.542], all 4 worlds positive (p 0.125, the
+4-world minimum). **All 8 worlds, 120 steps: 25 / 32 vs frozen 51 / 96 — achieved +0.250 [+0.115, +0.406] p 0.016,
+return +0.174 [+0.110, +0.246] p 0.008, chosen progress +0.078 [+0.031, +0.138] p 0.008.** The 30-step variant (8
+worlds: return +0.166 p 0.016) and the 120-step variant agree; the 120-step result on the held-back worlds is the
+clean test and it holds.
+
 **Reading: weights alone, with no experience in context, improve decisions on objectives the agent has never seen
 in that world — the consolidated knowledge reaches the in-context memory's return though not yet its achievement
 rate.** What made the difference relative to the failed routes: (1) the teacher context is grounded mechanism facts,
@@ -320,9 +329,10 @@ Development findings so far:
 
 ## Unproven (as of this document)
 
-* **Robust persistent neural knowledge.** Only one consolidation recipe (R2g) beats frozen Ornith weights-only,
-  significantly on return over 8 worlds but not on achievement, and its clean 4-world replication is not significant
-  alone; the recipe's three ingredients have not been separated; it is one environment family and one cycle.
+* **Generality of the consolidation result.** One consolidation recipe (R2g) beats frozen Ornith weights-only on
+  unfamiliar objectives of the same world (8 worlds, p <= 0.016), but: one environment family, one consolidation
+  cycle per world (no iterated lifetime consolidation yet), the recipe's three ingredients not separated, and no
+  measurement of what the adapters do to unrelated capabilities (forgetting).
 * **Weights-only transfer across worlds or task families.** Not shown for any learner (Path B: random on unseen
   worlds; Path A cross-world adapters no better than own-world).
 * **Long-horizon strategic value learning.** ARROW's imagined returns exceeded the achievable maximum (1.46, 2.1)

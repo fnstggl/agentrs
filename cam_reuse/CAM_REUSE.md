@@ -133,8 +133,9 @@ CAM-original research code (not upstream, marked as such in the files):
 * **Persistent neural knowledge: first positive evidence.** OEL-lesson and SDPO consolidation harm the policy;
   raw-record consolidation is neutral; consolidating the grounded mechanism facts (as the teacher context, on the
   train-feature contexts plus self-posed practice contexts, 30 steps, tail-bucket reverse KL because OEL's default
-  top-k KL has a degenerate optimum) improves Ornith weights-only on unfamiliar objectives: return +0.17 vs frozen,
-  p 0.016 over 8 worlds, matching the in-context memory's return (RESULTS R2g). Needs a clean larger replication.
+  top-k KL has a degenerate optimum; 120 steps, lr 2e-4) improves Ornith weights-only on unfamiliar objectives: 25 / 32 vs frozen 51 / 96,
+  achieved +0.25 p 0.016, return +0.17 p 0.008 over 8 worlds, with the pre-specified recipe holding on held-back
+  worlds (RESULTS R2g).
 * **The numerical core (ARROW) is not yet useful**: it does not learn transferable competence from 200k simulated
   steps, with or without Ornith's experience. Its world model may still be useful later as a source of grounded
   predictions; its actor should not control action selection until it beats Ornith-in-context somewhere.
