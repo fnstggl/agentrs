@@ -347,6 +347,28 @@ Development findings so far:
   and compatible variants); the contrast "grounded mechanism facts >> generic lessons" may not hold where useful
   knowledge is strategic rather than factual.
 
+## R5. Forgetting outside ServiceLab (`scripts/capability_probe.py`, `experiments/probe/`)
+
+Each consolidated adapter vs the base model (greedy, thinking off): 60 programmatic exact-answer tasks (2-digit
+multiplication, alphabetical sorting, small word problems), 20 tool calls to an unrelated `get_weather(city)` tool,
+and mean per-token KL(base || adapter) under teacher forcing on 27 held-out passages of CAM Live's documentation and
+source (text no consolidation saw).
+
+| adapter set (worlds 0-3) | exact-answer tasks (base 0.70) | unrelated tool calls valid (base 1.00) | KL drift on general text, nats/token (mean, range) |
+|---|---:|---:|---|
+| oel | 0.717 | 1.00 | 0.0051 (0.0033-0.0070) |
+| sdpo | 0.712 | 1.00 | 0.0063 (0.0030-0.0106) |
+| raw | 0.708 | 1.00 | 0.0065 (0.0042-0.0094) |
+| raw_practice | 0.713 | 1.00 | 0.0074 (0.0036-0.0129) |
+| facts30 | 0.696 | 1.00 | 0.0174 (0.0083-0.0313) |
+| facts120 | 0.712 | 1.00 | 0.0382 (0.0247-0.0555) |
+
+**No measurable loss of the probed capabilities from any consolidation route** (task accuracy within +-0.03 of base,
+i.e. within noise for 60 items; every unrelated tool call valid). The adapters that changed ServiceLab behaviour
+most (facts teacher) also move the model most on unrelated text — facts120 about 7x the drift of OEL — but drift
+stays small (0.04 nats/token). OEL's and SDPO's harm in R2 is therefore task-specific (wrong ServiceLab decisions),
+not general damage. Multi-cycle adapters: R6.
+
 ## R4. A lifetime with a growing grounded memory (`experiments/pathA/lifetime_facts`)
 
 Ornith works through the 8 objectives of each world in sequence (4 train features, then the 4 held-out features;
