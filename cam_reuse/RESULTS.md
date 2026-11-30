@@ -1,0 +1,55 @@
+# CAM Reuse — results (living document; every number links to its run directory under `$CAM_REUSE_HOME/experiments`)
+
+Environment for all controlled comparisons: CAM Live's ServiceLab (`cam_live/scripts/lc_env.py`, unchanged), worlds
+0-7 (LC's worlds), 20 decisions per objective, every objective from an empty installation and an empty episode
+context, LC's measures (`cam_live.predict.lc.realised_return`, gamma 0.9) and statistics (`lc_report.boot_ci`,
+`signflip_p`: per world the mean over objectives, then over worlds; cluster bootstrap 95 % CI; exact sign-flip p).
+CAM Live's arms are LC's own records (branch `backup/cam-live`, imported read-only by `scripts/import_lc_records.py`).
+
+## R1. Frozen Ornith acting with its own episode history already outperforms CAM Live's learner (2026-11-30)
+
+`experiments/pathA/frozen_all1` (Ornith-1.5-9B, frozen, CAM Live's native tool-call format, temperature 1.0, no
+thinking; objectives = the 4 train features then the 4 held-out features, one pass) vs CAM Live LC
+(`camlive_lc/v2_p1_L`, `v2xl_p1_L`: the full learning cycle, objectives 0-7 = the 4 train features twice).
+
+| measure (8 worlds x 8 objectives) | frozen Ornith | CAM Live LC v2 L | CAM Live LC v2-xl L (first 8) |
+|---|---:|---:|---:|
+| objectives achieved | **30 / 64** | 5 / 64 | 5 / 64 |
+| discounted verified return | **0.234** | 0.125 | 0.126 |
+| chosen action makes progress (oracle) | **0.209** | 0.088 | 0.091 |
+
+Paired by world: achievement +0.391 [+0.250, +0.562], p 0.008; return +0.110 [+0.050, +0.179], p 0.016.
+Over all 24 objectives CAM Live LC v2-xl L reaches 26 / 192 (13.5 %; its last block 13 / 64), still below frozen
+Ornith's first pass. Reading: CAM Live's LC agent used Ornith only through a *history-free* prior (its own records
+were empty, LC.md §2) and its learned value could only tilt that prior; Ornith given the episode's own observations
+is a far stronger policy than anything CAM Live's learner reached. Any CAM Reuse learner must therefore be measured
+against frozen Ornith-in-context, not against CAM Live.
+Caveat: the feature mix of objectives 0-7 differs (frozen: 4 train + 4 held-out; LC: train features twice); the
+matched comparison on the train features only is in R1b below.
+
+**R1b, matched** (objectives 0-3 = the four train features, first attempt in each world, both arms):
+
+| measure (8 worlds x 4 objectives) | frozen Ornith | CAM Live LC v2 L | LC v2 NL (no updates) | LC v2-xl L, objectives 20-23 (after 20 objectives of learning) |
+|---|---:|---:|---:|---:|
+| objectives achieved | **15 / 32** | 1 / 32 | 0 / 32 | 8 / 32 |
+| discounted verified return | 0.227 | 0.070 | 0.053 | **0.282** |
+| chosen action makes progress | 0.213 | 0.059 | 0.042 | — |
+
+frozen Ornith - LC v2 L: achievement +0.438 [+0.281, +0.562] p 0.016; return +0.158 [+0.113, +0.214] p 0.008.
+CAM Live's learner does accumulate world knowledge: after 20 objectives in the same world its return (0.282) passes
+frozen Ornith's first-attempt return, though it still achieves fewer objectives. The question for CAM Reuse is whether
+experience can be added *on top of* Ornith-in-context.
+
+## R2. Path A — OEL consolidation into Ornith (in progress)
+
+## R3. Path B — ARROW numerical core (in progress)
+
+Development findings so far:
+* Single-lifetime ARROW (one world, 12 objectives, 240 decisions; `experiments/dev`, `dev2`): no objective achieved
+  in any variant (pure, world-model warm-up, Plan2Explore 0.1 / 1.0). The policy collapsed onto non-progress actions
+  in the pure variant (mass on progress actions 0.03 -> 0.00) — 240 decisions are two to three orders of magnitude
+  less experience than Dreamer-family learners use.
+* Multi-world training (64 parallel worlds out of 256 training worlds, train features only): with ARROW's MSE reward
+  head the imagined lambda-return rose to 1.46, above the maximum achievable return of 1.0, while real achievement fell
+  below random (0.6 %): the actor exploited reward hallucinated on imagined states. DreamerV3's twohot reward head
+  (zero-initialised output, C9) removes this (imagined return 0.13-0.15). Learning curves: R3a.

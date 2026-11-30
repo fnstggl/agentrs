@@ -57,7 +57,8 @@ def main() -> int:
             prompts.append(P.tok.apply_chat_template(msg, tokenize=False, add_generation_prompt=True,
                                                      enable_thinking=a.thinking))
         t0 = time.time()
-        gens = P.generate(prompts, max_new_tokens=a.max_new_tokens, temperature=a.temperature, seed=a.seed + i)
+        gens = P.generate(prompts, max_new_tokens=a.max_new_tokens, temperature=a.temperature, seed=a.seed + i,
+                          logprobs=False)
         for (w, r), g in zip(batch, gens):
             text = P.tok.decode(g.token_ids, skip_special_tokens=True)
             items = oel.parse_experience(text)

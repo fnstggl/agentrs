@@ -64,7 +64,7 @@ def consolidate(policy: OrnithPolicy, records: Sequence[Dict[str, Any]], experie
         t_prompts = [policy.render(m, tools) for m in t_msgs]
         model.eval()
         gens = policy.generate(s_prompts, max_new_tokens=max_new_tokens, temperature=temperature,
-                               seed=seed * 7919 + step, adapter=True)                 # on-policy samples
+                               seed=seed * 7919 + step, adapter=True, logprobs=False)  # on-policy samples
         model.train()
         opt.zero_grad()
         tot, n_tok = 0.0, 0

@@ -87,7 +87,8 @@ class OrnithPolicy:
     # ------------------------------------------------------------------ acting
     @torch.no_grad()
     def generate(self, prompts: Sequence[str], max_new_tokens: int = 96, temperature: float = 1.0,
-                 top_p: float = 1.0, seed: Optional[int] = None, adapter: bool = True) -> List[Generation]:
+                 top_p: float = 1.0, seed: Optional[int] = None, adapter: bool = True,
+                 logprobs: bool = True) -> List[Generation]:
         if seed is not None:
             torch.manual_seed(seed)
         enc = self.tok(list(prompts), return_tensors="pt", padding=True).to(self.device)
@@ -95,13 +96,18 @@ class OrnithPolicy:
         with ctx:
             out = self.model.generate(**enc, max_new_tokens=max_new_tokens, do_sample=temperature > 0, use_cache=True,
                                       temperature=max(temperature, 1e-5), top_p=top_p, top_k=0,
-                                      output_scores=True, return_dict_in_generate=True,
+                                      output_scores=logprobs, return_dict_in_generate=True,
                                       pad_token_id=self.tok.pad_token_id)
         n0 = enc["input_ids"].shape[1]
         seqs = out.sequences[:, n0:]
-        # log-probabilities of the sampled tokens under the sampling distribution (temperature-scaled scores)
-        logps = torch.stack([s.float().log_softmax(-1) for s in out.scores], 1)      # [B, T, V]
-        tok_lp = logps.gather(-1, seqs[:, :logps.shape[1]].unsqueeze(-1)).squeeze(-1)
+        # log-probabilities of the sampled tokens under the sampling distribution (temperature-scaled scores),
+        # gathered step by step (a [B, T, V] float32 stack is ~1 GB per 1k tokens at batch 1 with this vocabulary)
+        if logprobs:
+            tok_lp = torch.stack([s.float().log_softmax(-1).gather(-1, seqs[:, j:j + 1]).squeeze(-1)
+                                  for j, s in enumerate(out.scores)], 1)
+            del out
+        else:
+            tok_lp = torch.zeros(seqs.shape, device=seqs.device)
         res = []
         eos = set([self.tok.eos_token_id, self.tok.pad_token_id] +
                   ([self.tok.convert_tokens_to_ids("<|im_end|>")] if "<|im_end|>" in self.tok.get_vocab() else []))
