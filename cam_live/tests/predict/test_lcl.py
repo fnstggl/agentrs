@@ -87,7 +87,7 @@ def test_state_mature_uses_executed_policy_evidence():
                                "pi_x": [0.2, 0.8], "mode": "probe", "p_ver": 0.9}
         st.mature(f"d{i}", L.Step("e", 0.0, ["u"], True, True))
     assert st.tests["ordinary"].log_w > 0 and st.level("ordinary") > 0
-    assert st.tests["experiment"].log_w == 0.0          # pi_X == base: no evidence for the experimental policy
+    assert abs(st.tests["experiment"].log_w) < 1e-9       # pi_X == base: no evidence for the experimental policy
     assert st.alpha() > 0
 
 
@@ -101,3 +101,27 @@ def test_lifetime_clear_and_state_roundtrip():
     assert st2.repertoire == ["u1", "u2"] and "x" in st2.pending
     from cam_live.credit.checkpoint import LIFETIME_CLEAR, LIFETIME_KEYS
     assert "lcl" in LIFETIME_KEYS["agent"] and LIFETIME_CLEAR["agent.lcl"]["pending"] == {}
+
+
+def test_restart_betting_is_valid_under_the_null_and_recovers_after_improvement():
+    rng = random.Random(1)
+    alpha = 0.05
+    false = 0
+    for rep in range(200):                         # H0: E[x] = 0 (and < 0): wealth rarely reaches 1 / alpha
+        b = L.RestartBetting(alpha)
+        hit = False
+        for _ in range(300):
+            b.update(max(-1.0, min(1.0, rng.gauss(-0.02, 0.5))))
+            hit = hit or b.log_w >= math.log(1 / alpha)
+        false += hit
+    assert false / 200 <= alpha + 0.03
+    b, plain = L.RestartBetting(alpha), L.BettingTest(alpha, sign=1)
+    for t in range(200):                           # bad early, informative later: the restarts recover
+        x = -0.6 if t < 60 else 0.35
+        b.update(x)
+        plain.update(x)
+    assert b.log_w >= math.log(1 / alpha) and b.log_w > plain.log_w
+    st = b.state_dict()
+    b2 = L.RestartBetting(alpha)
+    b2.load_state_dict(st)
+    assert abs(b2.log_w - b.log_w) < 1e-9

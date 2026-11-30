@@ -369,6 +369,63 @@ class LCLLoss:
         return loss, metrics
 
 
+# ================================================================================================ evidence
+class RestartBetting:
+    """Anytime-valid evidence that recovers from an improving model's early losses: a mixture, with fixed weights,
+    of LA's ``BettingTest`` wealth processes started at decisions 0, 8, 16, 32, 64, ... (a process not started yet
+    counts as wealth 1). Each started process is a nonnegative supermartingale with initial value 1 under H0 (E[x |
+    past] <= 0), and so is the weighted average: P(sup_t W_t >= 1 / alpha) <= alpha (Ville). Without restarts the
+    test bets on the all-time mean, so the losses of a head before it learned keep its authority at 0 (LCL, first
+    ServiceLab lifetime: the consequence test's log-wealth stuck at -1.28)."""
+
+    STARTS = (0, 8, 16, 32, 64, 128, 256, 512, 1024, 2048)
+
+    def __init__(self, alpha: float, cap: float = 0.75):
+        self.alpha, self.cap = float(alpha), float(cap)
+        self.t = 0
+        self.w = [1.0 / len(self.STARTS)] * len(self.STARTS)
+        self.parts: List[Optional[BettingTest]] = [None] * len(self.STARTS)
+        self.max_log_w = 0.0
+
+    def update(self, x: float) -> None:
+        for i, s in enumerate(self.STARTS):
+            if self.parts[i] is None and self.t >= s:
+                self.parts[i] = BettingTest(alpha=self.alpha, sign=1, cap=self.cap)
+            if self.parts[i] is not None:
+                self.parts[i].update(x)
+        self.t += 1
+        self.max_log_w = max(self.max_log_w, self.log_w)
+
+    @property
+    def log_w(self) -> float:
+        tot = 0.0
+        for w, p in zip(self.w, self.parts):
+            tot += w * (math.exp(min(p.log_w, 700.0)) if p is not None else 1.0)
+        return math.log(max(tot, 1e-300))
+
+    def state_dict(self) -> Dict[str, Any]:
+        return {"alpha": self.alpha, "cap": self.cap, "t": self.t, "max_log_w": self.max_log_w,
+                "parts": [None if p is None else p.state_dict() for p in self.parts]}
+
+    def load_state_dict(self, d: Dict[str, Any]) -> None:
+        if "parts" not in d:                 # a plain BettingTest's state (older checkpoints): its single process
+            bt = BettingTest(alpha=float(d.get("alpha", self.alpha)), sign=1, cap=float(d.get("cap", self.cap)))
+            bt.load_state_dict(d)
+            self.t = int(bt.t)
+            self.parts = [bt] + [None] * (len(self.STARTS) - 1)
+            return
+        self.t, self.max_log_w = int(d["t"]), float(d.get("max_log_w", 0.0))
+        parts = []
+        for st in d["parts"]:
+            if st is None:
+                parts.append(None)
+            else:
+                bt = BettingTest(alpha=self.alpha, sign=1, cap=self.cap)
+                bt.load_state_dict(st)
+                parts.append(bt)
+        self.parts = parts + [None] * (len(self.STARTS) - len(parts))
+
+
 # ================================================================================================ selection maths
 def tilt(p_base: Tensor, U: Tensor, alpha: float, sigma: float, feas: Tensor) -> Tensor:
     """pi ~ p_base exp(alpha (U - E_base U) / sigma) over the feasible candidates."""
@@ -408,8 +465,8 @@ class LCLState:
     def __init__(self, c: LCLConfig, seed: int = 0):
         self.c = c
         self.rng = random.Random(f"lcl-select:{seed}")
-        self.tests = {k: BettingTest(alpha=c.bet_alpha, sign=1) for k in ("consequence", "experiment", "ordinary",
-                                                                          "intention")}
+        self.tests = {k: RestartBetting(alpha=c.bet_alpha) for k in ("consequence", "experiment", "ordinary",
+                                                                     "intention")}
         self.r_n, self.r_s, self.r_ss = 0, 0.0, 0.0
         self.base_k, self.base_n = 1.0, 2.0          # base-rate forecaster of "new verified outcome"
         self.repertoire: List[str] = []

@@ -20,11 +20,13 @@ case "$MODE:$ARM" in
   learn:L)  EXTRA=("${LCL[@]}"); BASE=C; FROM=(--init-from "$LIFE" --init-mode weights) ;;
   learn:NL) EXTRA=("${LCL[@]}" --set 'agent.learning=false'); BASE=C; FROM=(--init-from "$LIFE" --init-mode weights) ;;
   learn:A)  EXTRA=(); BASE=A; FROM=() ;;
+  eval:A)   EXTRA=(); BASE=A; FROM=() ;;
   eval:*)   EXTRA=("${LCL[@]}" --set 'agent.learning=false' --set 'lcl.explore_rate=0.0' --set 'lcl.alpha_fixed=4.0'
                    --set 'lcl.intent_fixed=1.0'); BASE=C; FROM=(--init-from "$INIT" --init-mode weights) ;;
 esac
 if [ "$MODE" = learn ]; then FEATS="user login,full-text search,file uploads,background jobs"; PASSES=2
-else FEATS="page caching,https access,public website,order history"; PASSES=1; fi
+elif [ "$WORLD" = 0 ]; then FEATS="page caching,https access,public website,order history"; PASSES=${SL_PASSES:-2}
+else FEATS="user login,full-text search,file uploads,background jobs"; PASSES=${SL_PASSES:-1}; fi   # other mechanics
 NAME=${MODE}_${ARM}
 exec $PY -m cam_live.eval.servicelab run --name "$NAME" --root "$ROOT/w$WORLD" --world "$WORLD" --base $BASE \
     --features "$FEATS" --passes $PASSES --decisions ${SL_DECISIONS:-16} --resume "${FROM[@]}" "${EXTRA[@]}" \
