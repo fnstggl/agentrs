@@ -68,6 +68,7 @@ DEFAULT_SOCKETS = {"auth": SOCK_AUTH, "exec": SOCK_EXEC, "verifier": SOCK_VERIFY
 ENV_PASSTHROUGH = ("PATH", "LANG", "LC_ALL", "TZ", "HF_HOME", "HF_HUB_OFFLINE", "TOKENIZERS_PARALLELISM",
                    "CUDA_VISIBLE_DEVICES", "NVIDIA_VISIBLE_DEVICES", "NVIDIA_DRIVER_CAPABILITIES", "LD_LIBRARY_PATH",
                    "PLAYWRIGHT_BROWSERS_PATH", "CAM_LIVE_GPU_LOCK", "CAM_LIVE_HOME", "OMP_NUM_THREADS",
+                   "CAM_LIVE_SEARXNG_URL",     # the web executor's search service (default http://127.0.0.1:8888)
                    "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS",
                    # this instance's public address: the authorization service counts it as an address of this
                    # machine (localnet), so it must see it in the separated deployment too (G2-harness D7)

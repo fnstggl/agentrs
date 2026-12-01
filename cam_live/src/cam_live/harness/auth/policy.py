@@ -1090,7 +1090,10 @@ class PolicyService:
                                                                     f"{money_used - ne.money:g}, requested {ne.money:g}, "
                                                                     f"limit {pa:g})")])
         if bump:
-            lim = self.ledger.check(tc.task_id, tc.limits, bump, now, tc.started_at, strict_unset=tc.strict_unset,
+            # an undeclared read primitive (a redirect hop, one more page of web.fetch_many, a web.search query) is
+            # checked against the rate it is charged to below: the read rate, not the consequential one
+            want = dict(bump, external_reads=bump.get("external_actions", 0.0) if ne.effect == "external_read" else 0.0)
+            lim = self.ledger.check(tc.task_id, tc.limits, want, now, tc.started_at, strict_unset=tc.strict_unset,
                                     window=tc.window, adaptive=tc.adaptive)
             if lim:
                 self._limit_event(tc.task_id, lim)

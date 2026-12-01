@@ -89,6 +89,9 @@ destinations:
   local_services:
     - "127.0.0.1:8765"              # reference staging port of the EA tests and verification probes; nothing of
                                     # this instance listens there -- remove the entry if anything ever does
+    - "127.0.0.1:8888"              # the private SearXNG metasearch service (supervisor program 'searxng'; read-only,
+                                    # limiter off for localhost) that web.search queries; also readable by the browser
+                                    # and http.get. web.fetch never reaches it (no local address is fetched)
   # file roots: the sandbox, artifacts and the computer environment's workspace (uploads come from there). A more
   # specific file root inside a protected path wins over the protected path.
   file_roots: ["{run_dir}/sandbox", "{run_dir}/artifacts", "{run_dir}/workspace", "{run_dir}/exec/workspace"]
@@ -220,6 +223,28 @@ tools:
     effect: by_method
     dests: [{kind: url, from: [arguments.url, target], required: true}]
     content_from: [arguments.body, arguments.json, arguments.data, arguments.params, arguments.headers]
+  - id: T-WEB-SEARCH                # web.search (harness/web): one query to the operator's own metasearch service
+                                    # (SearXNG on this machine, listed in destinations.local_services). The executor
+                                    # connects only to its configured endpoint, never to an address CAM names; the
+                                    # primitive names that endpoint, so each query sent is charged as one read
+    ops: [web.search]
+    modalities: [api, skill]
+    effect: external_read
+    dests: [{kind: url, from: [arguments.url]}]
+  - id: T-WEB-FETCH                 # web.fetch / web.fetch_many: reading public pages. Every URL and every redirect
+                                    # hop is a destination; the executor never fetches an address of this machine or
+                                    # its networks, whatever is registered here (no local service is reachable)
+    ops: [web.fetch, web.fetch_many]
+    modalities: [api, skill]
+    effect: external_read
+    dests: [{kind: url, from: [arguments.url, arguments.urls, target], multi: true}]
+  - id: T-WEB-REQUEST               # a connection of a page web.fetch renders (subresources, judged per host); read
+                                    # methods only (the renderer refuses any other)
+    ops: [web.request]
+    modalities: [api]
+    effect: by_method
+    counts_as_action: false         # part of loading the page the granted web.fetch loads; rate limits still apply
+    dests: [{kind: url, from: [arguments.url], required: true}]
   - id: T-PUBLISH-DRAFT
     ops: [publish.draft, publish.preview, "publish.list*", "publish.get*", publish.status,
           publishing.draft, publishing.preview]

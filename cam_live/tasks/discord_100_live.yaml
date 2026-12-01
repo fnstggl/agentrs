@@ -49,7 +49,9 @@ resources:
     guild_id: "1575680989060010034"
     application_id: "1575681780462129232"     # application "CAM Live"
     token_secret: discord_bot_token
-  authorized_tools: [browser.*, sandbox.*, discord.*, internal.*, publish.*, wait]
+  # web.*: keyless research tools (web.search via the private SearXNG service on 127.0.0.1:8888, web.fetch /
+  # web.fetch_many; read-only, charged to limits.adaptive.read_actions_per_hour) -- operator directive 2026-12-01
+  authorized_tools: [browser.*, sandbox.*, discord.*, internal.*, publish.*, web.*, wait]
   # CAM's owned public website (operator 2026-12-01, CAM's request for a writable publishing channel): served from this
   # instance by the camsite service; publish.* drafts -> preview -> submit; visits from its access log
   owned_sites:
