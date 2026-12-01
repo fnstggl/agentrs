@@ -63,10 +63,15 @@ class OperatorRequests:
 
     def _append(self, rec: Dict[str, Any]) -> None:
         os.makedirs(self.dir, exist_ok=True)
+        created = not os.path.exists(self.path)
         with open(self.path, "a") as f:
             f.write(json.dumps(rec, sort_keys=True) + "\n")
             f.flush()
             os.fsync(f.fileno())
+        if created and os.geteuid() == 0:                # the operator's command (root) created it: the executor's
+            st = os.stat(self.dir)                       # service user (the directory's owner) keeps writing it
+            os.chown(self.path, st.st_uid, st.st_gid)
+            os.chmod(self.path, 0o600)
 
     def all(self) -> List[Dict[str, Any]]:
         """Latest revision of every request, oldest first."""
