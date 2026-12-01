@@ -49,6 +49,7 @@ def test_run_episodes_all_families(tmp_path):
     from cam_reuse.experience import ExperienceStore
     tasks = [make_task("workshop", 1), make_task("mech", 2), make_task("servicelab", 3, "user login")]
     seen = []
+    tasks += [make_task("workshop", 1), make_task("workshop", 1)]
     eps = run_episodes(Scripted(), tasks, adapter=False, store=ExperienceStore(tmp_path / "e.sqlite"),
                        on_decision=lambda i, p, g: seen.append(i))
     for ep, t in zip(eps, tasks):

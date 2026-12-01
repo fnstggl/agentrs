@@ -60,7 +60,7 @@ def collect(policy, specs, group, *, chunk, seed, store, tag, adapter=True):
         def on_decision(i, prompt, gen):
             trans[i].append((prompt, gen.token_ids, gen.token_logprobs))
         eps = run_episodes(policy, tasks, adapter=adapter, seed=seed * 1000 + ci, store=store, lifetime=tag,
-                           on_decision=on_decision)
+                           on_decision=on_decision, episode_ids=[f"{sp['id']}-g{g}" for sp, g in part])
         for (sp, g), ep, tr in zip(part, eps, trans):
             s = ep.summary()
             r = Rollout(rollout_id=f"{sp['id']}-g{g}", task_id=sp["id"], reward=float(s["return"]), info=s)
@@ -93,14 +93,16 @@ def main() -> int:
     ap.add_argument("--tasks", type=int, default=6)
     ap.add_argument("--group", type=int, default=8)
     ap.add_argument("--minibatches", type=int, default=2)
-    ap.add_argument("--lr", type=float, default=2e-5)
+    ap.add_argument("--lr", type=float, default=5e-5)
     ap.add_argument("--rank", type=int, default=16)
     ap.add_argument("--kl-coef", type=float, default=0.0)
     ap.add_argument("--chunk", type=int, default=16)
     ap.add_argument("--eval-every", type=int, default=5)
     ap.add_argument("--init-adapter", default="")
     ap.add_argument("--seed", type=int, default=0)
-    ap.add_argument("--engine", default="hf", choices=["hf", "vllm"],
+    ap.add_argument("--max-transitions", type=int, default=6, help="transitions trained per rollout per update "
+                    "(random subset; 0 = all)")
+    ap.add_argument("--engine", default="vllm", choices=["hf", "vllm"],
                     help="rollout engine: transformers generate, or a vLLM server sharing the GPU (sleep mode)")
     a = ap.parse_args()
     fams = a.families.split(",")
@@ -186,7 +188,8 @@ def main() -> int:
         ups = []
         for m in range(a.minibatches):
             ids = {sp["id"] for sp in specs[m::a.minibatches]}
-            ups.append(policy_update(policy, [r for r in rs if r.task_id in ids], opt, kl_coef=a.kl_coef))
+            ups.append(policy_update(policy, [r for r in rs if r.task_id in ids], opt, kl_coef=a.kl_coef,
+                                     max_transitions=a.max_transitions, seed=it * 100 + m))
         rec = {"iter": it, "train": summarize(rs), "updates": ups, "t_rollout": t_roll, "t_total": time.time() - t0,
                "groups": {sp["id"]: [round(r.reward, 4) for r in rs if r.task_id == sp["id"]] for sp in specs}}
         write_jsonl(out / "train_log.jsonl", [rec])

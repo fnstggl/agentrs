@@ -34,8 +34,9 @@ def main() -> int:
     ap.add_argument("--seeds", default="30000-30023")
     ap.add_argument("--reps", type=int, default=2)
     ap.add_argument("--arms", nargs="+", default=["frozen"], help="frozen | NAME=ADAPTER_DIR")
-    ap.add_argument("--chunk", type=int, default=16)
+    ap.add_argument("--chunk", type=int, default=64)
     ap.add_argument("--seed", type=int, default=777)
+    ap.add_argument("--engine", default="vllm", choices=["hf", "vllm"])
     a = ap.parse_args()
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -43,21 +44,36 @@ def main() -> int:
     if (out / "episodes.jsonl").exists():
         done = {(r["arm"], r["family"], r["seed"], r["rep"]) for l in open(out / "episodes.jsonl") for r in [json.loads(l)]}
     json.dump(vars(a), open(out / "run.json", "w"), indent=1)
-    policy = OrnithPolicy("cuda")
     arms = {}
-    from peft import PeftModel
-    for spec in a.arms:
-        if spec == "frozen":
-            arms["frozen"] = None
-            continue
-        name, d = spec.split("=", 1)
-        if not policy.peft:
-            policy.model = PeftModel.from_pretrained(policy.model, d, adapter_name=name)
-            policy.peft = True
-        else:
-            policy.model.load_adapter(d, adapter_name=name)
-        arms[name] = d
-    policy.model.eval()
+    srv = None
+    if a.engine == "vllm":                           # same sampling for every arm: one server, LoRAs side by side
+        from transformers import AutoTokenizer
+        from cam_reuse.path_a.ornith_policy import snapshot_path
+        from cam_reuse.path_a.vllm_engine import VllmPolicy, VllmServer
+        srv = VllmServer(log=str(out / "vllm_server.log"), sleep_mode=False)
+        policy = VllmPolicy(srv, AutoTokenizer.from_pretrained(snapshot_path()))
+        for spec in a.arms:
+            if spec == "frozen":
+                arms["frozen"] = None
+            else:
+                name, d = spec.split("=", 1)
+                policy.load_lora(name, d, str(out / "vllm_loras"))
+                arms[name] = d
+    else:
+        policy = OrnithPolicy("cuda")
+        from peft import PeftModel
+        for spec in a.arms:
+            if spec == "frozen":
+                arms["frozen"] = None
+                continue
+            name, d = spec.split("=", 1)
+            if not policy.peft:
+                policy.model = PeftModel.from_pretrained(policy.model, d, adapter_name=name)
+                policy.peft = True
+            else:
+                policy.model.load_adapter(d, adapter_name=name)
+            arms[name] = d
+        policy.model.eval()
     store = ExperienceStore(out / "experience.sqlite")
     items = [(arm, f, s, r) for arm in arms for f in a.families.split(",") for s in parse_range(a.seeds)
              for r in range(a.reps) if (arm, f, s, r) not in done]
@@ -71,11 +87,14 @@ def main() -> int:
             tasks.append(make_task(f, s, sp["variant"], episode=r))
         names = ["__base__" if arms[arm] is None else arm for arm, *_ in part] if policy.peft else None
         eps = run_episodes(policy, tasks, adapter=policy.peft, seed=a.seed * 1000 + ci, store=store,
-                           lifetime="eval", adapter_names=names)
+                           lifetime="eval", adapter_names=names,
+                           episode_ids=[f"{arm}-{f}-{s}-r{r}" for arm, f, s, r in part])
         write_jsonl(out / "episodes.jsonl", [dict(arm=arm, family=f, seed=s, rep=r, variant=sp["variant"],
                                                   **ep.summary()) for (arm, f, s, r), sp, ep in zip(part, specs, eps)])
         print(f"[eval] {ci + len(part)}/{len(items)} {time.time() - t0:.0f}s", flush=True)
     json.dump(dict(vars(a), finished=time.time()), open(out / "run.json", "w"), indent=1)
+    if srv is not None:
+        srv.close()
     return 0
 
 

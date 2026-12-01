@@ -240,6 +240,7 @@ class MechTask(TextTask):
 
 class ServiceLabText(TextTask):
     family = "servicelab"
+    show_budget = False             # ServiceLab observations stay exactly as in every earlier experiment
 
     def __init__(self, world: int, feature: str, budget: int = 20, **kw):
         super().__init__()

@@ -13,6 +13,7 @@
 """
 from __future__ import annotations
 
+import atexit
 import json
 import os
 import shutil
@@ -46,6 +47,14 @@ def export_for_vllm(adapter_dir: str, out_dir: str) -> str:
     return str(out)
 
 
+def _die_with_parent():
+    """The server (and the engine core it spawns, via its own handling) must not outlive the process that owns it:
+    an orphaned server keeps the GPU (observed)."""
+    import ctypes
+    import signal
+    ctypes.CDLL("libc.so.6").prctl(1, signal.SIGTERM)          # PR_SET_PDEATHSIG
+
+
 def _free_port() -> int:
     s = socket.socket()
     s.bind(("127.0.0.1", 0))
@@ -55,7 +64,7 @@ def _free_port() -> int:
 
 
 class VllmServer:
-    def __init__(self, *, log: str, gpu_mem: float = 0.95, max_num_seqs: int = 32, max_model_len: int = 8192,
+    def __init__(self, *, log: str, gpu_mem: float = 0.92, max_num_seqs: int = 32, max_model_len: int = 8192,
                  max_lora_rank: int = 16, sleep_mode: bool = True, port: Optional[int] = None):
         self.port = port or _free_port()
         self.base = f"http://127.0.0.1:{self.port}"
@@ -71,8 +80,14 @@ class VllmServer:
                 "--enable-lora", "--max-lora-rank", str(max_lora_rank), "--max-loras", "4",
                 "--limit-mm-per-prompt", json.dumps({"image": 0, "video": 0}), "--seed", "0"] + \
             (["--enable-sleep-mode"] if sleep_mode else [])
-        self.proc = subprocess.Popen(argv, stdout=open(log, "a"), stderr=subprocess.STDOUT, env=env, cwd="/tmp")
-        self._wait_ready()
+        self.proc = subprocess.Popen(argv, stdout=open(log, "a"), stderr=subprocess.STDOUT, env=env, cwd="/tmp",
+                                     preexec_fn=_die_with_parent)
+        atexit.register(self.close)
+        try:
+            self._wait_ready()
+        except BaseException:
+            self.close()
+            raise
         self.asleep = False
 
     def _req(self, path: str, body: Optional[Dict[str, Any]] = None, method: str = "POST", timeout: float = 600):
@@ -143,6 +158,8 @@ class VllmServer:
             return list(ex.map(one, range(len(prompts))))
 
     def close(self):
+        if self.proc.poll() is not None:
+            return
         try:
             self.proc.terminate()
             self.proc.wait(timeout=60)

@@ -38,6 +38,7 @@ class StepOut:
 class TextTask:
     family = "base"
     budget = 12
+    show_budget = True              # remaining actions in every observation (a budgeted agent knows its budget)
 
     def __init__(self):
         self.t = 0
@@ -70,6 +71,8 @@ class TextTask:
         self.t += 1
         if out.achieved or self.t >= self.budget:
             self.done = True
+        if self.show_budget and not self.done:
+            out.obs += f" [{self.budget - self.t} actions left]"
         self.history.append((out.action_text, out.obs))
         return out
 
@@ -95,7 +98,8 @@ def run_episodes(policy, tasks: Sequence[TextTask], *, adapter: bool, temperatur
                  max_new_tokens: int = 128, seed: int = 0, store: Optional[ExperienceStore] = None,
                  lifetime: str = "run", on_decision: Optional[Callable] = None,
                  adapter_names: Optional[Sequence[str]] = None, logprobs: bool = True,
-                 extra_context: Optional[Sequence[str]] = None) -> List[EpisodeOut]:
+                 extra_context: Optional[Sequence[str]] = None,
+                 episode_ids: Optional[Sequence[str]] = None) -> List[EpisodeOut]:
     from ..path_a.ornith_policy import parse_call
     eps = [EpisodeOut(t) for t in tasks]
     hist: List[List[tuple]] = [[] for _ in tasks]            # (call dict, response) for the prompt
@@ -128,7 +132,9 @@ def run_episodes(policy, tasks: Sequence[TextTask], *, adapter: bool, temperatur
                 ep.t_ach = task.t - 1
             if store is not None:
                 store.append(Step(
-                    lifetime=lifetime, episode=f"{lifetime}/{task.env_id}", t=task.t - 1, objective=task.objective,
+                    lifetime=lifetime, episode=f"{lifetime}/" + (episode_ids[i] if episode_ids else
+                                                                  f"{task.env_id}/{i}-s{seed}"),
+                    t=task.t - 1, objective=task.objective,
                     env=task.env_id, obs=obs[i],
                     candidates=[Candidate(text=out.action_text or g.text[-200:], op=(call or {}).get("name", "none"),
                                           args={k: str(v) for k, v in ((call or {}).get("arguments") or {}).items()},

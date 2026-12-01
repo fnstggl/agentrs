@@ -9,7 +9,7 @@ does that acquired intelligence make subsequent learning in an unfamiliar family
 One LoRA (rank 16, Ornith attention + linear-attention projections) trained by LightningRL-style GRPO:
 verl's GRPO advantage computed once per rollout over the G rollouts of the same task, broadcast to every LLM call
 of the rollout (Agent Lightning), per-rollout-mean dual-clip PPO (Agent Lightning; clip 0.2/0.28, c = 3), fully
-on-policy (behaviour log-probabilities from the sampling pass), AdamW lr 2e-5, no KL to the base (drift is measured
+on-policy (behaviour log-probabilities from the sampling pass), AdamW lr 5e-5 (2 optimiser steps per iteration), no KL to the base (drift is measured
 instead with the R5 capability probe). Reward = the episode's verified discounted return (CAM Live realised_return,
 gamma 0.9) over independently verified progress and the verified objective check - no novelty, validity or
 tool-success shaping.
@@ -36,6 +36,17 @@ validation instances, capability probe (task accuracy, unrelated tool use, KL dr
    seeds; compare mech validation/test return after k = 0, 5, 10 iterations. "Experienced CAM learns faster" is
    supported only if (a) exceeds (b) at matched k beyond its zero-shot head start (the difference at k > 0 larger
    than at k = 0), i.e. the learning rate itself, not only the starting point, is higher.
+
+## Amendments before any R8 result (from a 2-iteration smoke test, 2026-12-01)
+- Frozen Ornith never submitted on mech (it measured until the budget ran out: 0/12 validation episodes), so GRPO
+  could get no signal there; workshop and mech observations now end with "[k actions left]" (the remaining budget, which
+  any budgeted agent knows; ServiceLab observations are unchanged). This is information, not reward shaping.
+- Each update trains a random subset of at most 6 transitions per rollout (the per-rollout token mean is estimated on
+  the subset) to keep an iteration near 6-7 minutes on the one available GPU.
+- Rollouts are sampled by vLLM 0.26 (LoRA served from the trainer's adapter each iteration; its sampled-token
+  log-probabilities agree with transformers + PEFT to 0.0003 nats mean, 0.055 max on 225 tokens), training is
+  transformers + PEFT on the same GPU (vLLM sleep mode in between).
+- R8 run: 25 iterations x 6 tasks (2 per family) x 8 rollouts.
 
 ## Not claimed without evidence
 A training-curve rise is not a result; only test-instance outcomes against frozen Ornith are. If RL does not beat

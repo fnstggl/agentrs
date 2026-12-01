@@ -105,14 +105,13 @@ def _resp_logprobs(model, prompt_ids, resp_ids, device, temperature: float = 1.0
 
 def policy_update(policy, rollouts: Sequence[Rollout], opt, *, clip_low: float = 0.2, clip_high: float = 0.28,
                   clip_c: float = 3.0, kl_coef: float = 0.0, max_grad_norm: float = 1.0, temperature: float = 1.0,
-                  log: Callable = print) -> Dict[str, float]:
+                  max_transitions: int = 0, seed: int = 0, log: Callable = print) -> Dict[str, float]:
     """One optimiser step on every transition of the given rollouts (gradient accumulation, one transition at a
     time). Rollouts whose group had no reward variance carry zero advantage and are skipped (no gradient)."""
     model, dev = policy.model, policy.device
     adv = rollout_advantages(rollouts)
     live = [r for r in rollouts if abs(adv[r.rollout_id]) > 1e-8 and r.transitions]
     n_roll = max(1, len(live))
-    tok_count = {r.rollout_id: sum(len(t.resp_ids) for t in r.transitions) for r in live}
     cfg = _Cfg(clip_ratio=clip_low, clip_ratio_low=clip_low, clip_ratio_high=clip_high, clip_ratio_c=clip_c,
                global_batch_info={"dp_size": 1})
     params = [p for p in model.parameters() if p.requires_grad]
@@ -120,7 +119,17 @@ def policy_update(policy, rollouts: Sequence[Rollout], opt, *, clip_low: float =
     opt.zero_grad()
     stats = defaultdict(float)
     n_tok = 0
-    rows = [(r, t) for r in live for t in r.transitions if t.resp_ids]
+    import random as _random
+    rng = _random.Random(seed)
+    rows = []
+    for r in live:                                  # optional subsample of each rollout's transitions (CAM Reuse):
+        ts = [t for t in r.transitions if t.resp_ids]   # the per-rollout token mean is then estimated on the subset
+        if max_transitions and len(ts) > max_transitions:
+            ts = rng.sample(ts, max_transitions)
+        rows += [(r, t) for t in ts]
+    tok_count = {}
+    for r, t in rows:
+        tok_count[r.rollout_id] = tok_count.get(r.rollout_id, 0) + len(t.resp_ids)
     if rows:                                                   # upstream broadcast + normalisation on a padded batch
         T = max(len(t.resp_ids) for _, t in rows)
         pmask = torch.zeros(len(rows), T)
