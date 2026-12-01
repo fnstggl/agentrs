@@ -212,12 +212,14 @@ class LCLController:
         (rate, distribution, diagnostics); rate 0 when not stuck or nothing different is on offer."""
         c, a = self.c, self.a
         streak = int(getattr(a, "redundant_streak", 0) or 0)
-        if not c.recovery or streak < int(c.recovery_after):
+        reads = int(getattr(a, "internal_read_streak", 0) or 0)
+        over = max(streak - int(c.recovery_after) + 1, reads - int(c.recovery_after_internal) + 1)
+        if not c.recovery or over < 1:
             return 0.0, None, {}
         recent = {d.get("operation") for d in (a.objective_ops or [])[-int(c.recovery_window):] if "status" in d}
         S = [i for i, e in enumerate(evals) if bool(feas[i]) and e.action.operation not in recent]
         if not S:
-            return 0.0, None, {"streak": streak, "candidates": 0}
+            return 0.0, None, {"streak": streak, "internal_reads": reads, "candidates": 0}
         pb = p_base.double()
         mass = float(sum(float(pb[i]) for i in S))
         w = torch.zeros(len(evals), dtype=torch.float64)
@@ -226,9 +228,9 @@ class LCLController:
             nov = (evals[i].extras or {}).get("hcpc_novelty")        # learned share of new content in the result
             w[i] = base * ((0.5 + min(1.0, max(0.0, float(nov)))) if nov is not None else 1.0)
         w = w / w.sum()
-        rate = min(float(c.recovery_rate_max),
-                   float(c.recovery_rate_max) * (streak - int(c.recovery_after) + 1) / max(1, int(c.recovery_after)))
-        return rate, w, {"streak": streak, "candidates": len(S), "recent_operations": sorted(x for x in recent if x)}
+        rate = min(float(c.recovery_rate_max), float(c.recovery_rate_max) * over / max(1, int(c.recovery_after)))
+        return rate, w, {"streak": streak, "internal_reads": reads, "candidates": len(S),
+                         "recent_operations": sorted(x for x in recent if x)}
 
     def _components(self) -> Tuple[Any, Any, int]:
         """(transition ensemble, reward-policy head, imagined depth) as configured and available."""

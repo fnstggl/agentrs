@@ -194,7 +194,7 @@ def test_repeated_results_are_detected_and_recovery_explores_unused_operations()
     ctl = LCLController.__new__(LCLController)
     ctl.c = L.LCLConfig()
     ops = [{"operation": "internal.inspect", "status": "ok"}] * 4 + [{"operation": "discord.get_guild_stats", "status": "ok"}]
-    ctl.a = NS(redundant_streak=1, objective_ops=ops)
+    ctl.a = NS(redundant_streak=1, internal_read_streak=0, objective_ops=ops)
     ev = lambda op, nov=None: NS(action=NS(operation=op), extras={} if nov is None else {"hcpc_novelty": nov})  # noqa
     evals = [ev("internal.inspect"), ev("discord.get_guild_stats"), ev("browser.navigate", 0.9), ev("sandbox.run", 0.1)]
     feas = torch.ones(4, dtype=torch.bool)
@@ -205,3 +205,5 @@ def test_repeated_results_are_detected_and_recovery_explores_unused_operations()
     assert 0 < rate <= ctl.c.recovery_rate_max and info["candidates"] == 2
     assert float(w[0]) == 0.0 and float(w[1]) == 0.0 and abs(float(w.sum()) - 1.0) < 1e-9
     assert float(w[2]) > float(w[3])                                       # more expected new content, more weight
+    ctl.a.redundant_streak, ctl.a.internal_read_streak = 0, 4               # reassessment: reading own records
+    assert ctl._recovery(evals, feas, pb)[0] > 0

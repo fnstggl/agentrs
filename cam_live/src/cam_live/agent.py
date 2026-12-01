@@ -1349,7 +1349,7 @@ class CamLiveAgent:
         self.active_goals = {}
         self._remember_past_objective()
         self.objective_ops, self.progress_mark, self.goal_level = [], 0, None
-        self._seen_shingles, self.redundant_streak = set(), 0
+        self._seen_shingles, self.redundant_streak, self.internal_read_streak = set(), 0, 0
         self.novelty_hist = {}                             # CB: per objective (the pooled prior carries over)
         goal = ExperienceItem(kind=ItemKind.GOAL, text=task.objective or "no assigned objective", ts=now,
                               ref=f"goal:{task.objective_id}", trust=Trust.OPERATOR,
@@ -3073,6 +3073,9 @@ class CamLiveAgent:
         if result.status == ResultStatus.OK:               # repetition: consecutive results that told CAM nothing new
             self.redundant_streak = (int(getattr(self, "redundant_streak", 0)) + 1
                                      if entry["new_info"] < REDUNDANT_SHARE else 0)
+        # reassessment: consecutive reads of CAM's own records (notes, actions, events) without acting in between
+        self.internal_read_streak = (int(getattr(self, "internal_read_streak", 0)) + 1
+                                     if a.operation == "internal.inspect" else 0)
         prev = next((d for d in reversed(self.objective_ops[-64:]) if d["action_id"] == a.action_id), None)
         if prev is not None:                               # the executed result of an action queued for approval
             prev.update(ok=result.status == ResultStatus.OK, **entry)
@@ -3907,6 +3910,12 @@ class CamLiveAgent:
             else:
                 break
         self.redundant_streak = streak
+        reads = 0
+        for op_ in reversed([x for x in self.objective_ops if "status" in x]):
+            if op_.get("operation") != "internal.inspect":
+                break
+            reads += 1
+        self.internal_read_streak = reads
         self.progress_mark = int(d.get("progress_mark", 0))
         self.goal_level = d.get("goal_level")
         self.success_traces = [list(t) for t in d.get("success_traces") or []]

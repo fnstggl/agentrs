@@ -131,6 +131,7 @@ class LCLConfig:
     # "recovery" inside the exact behaviour probability; it is exploration, never reward ---
     recovery: bool = True
     recovery_after: int = 3
+    recovery_after_internal: int = 4     # ... or this many consecutive reads of CAM's own records (reassessment)
     recovery_rate_max: float = 0.5
     recovery_window: int = 6
 

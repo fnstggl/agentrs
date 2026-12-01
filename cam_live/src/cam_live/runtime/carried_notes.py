@@ -119,24 +119,39 @@ def adopt_into_notebook(notebook: str, run_dir: str) -> int:
     return len(new)
 
 
-def digest_index(run_dir: str, budget: int) -> str:
-    """The ``earlier_notes`` digest block: one line per carried note (real time, run, beginning), newest kept within
-    ``budget`` characters, printed oldest first."""
+def digest_index(run_dir: str, budget: int, full_share: float = 0.55) -> str:
+    """The ``earlier_notes`` digest block: CAM's newest notes in full (up to ``full_share`` of ``budget`` - its latest
+    consolidated state, without re-reading), then one line per older note (real time, beginning), newest kept within
+    the rest, printed oldest first."""
     notes = read(run_dir)
     if not notes or budget <= 0:
         return ""
     runs = list(dict.fromkeys(str(r.get("run", "")) for r in notes))
-    head = (f"{len(notes)} notes CAM wrote in earlier runs of this lifetime ({', '.join(runs)}) are in its notebook "
-            f"(full text: internal.inspect what=notes). Each line: when it was written (UTC), its beginning:")
-    lines: List[str] = []
-    used = len(head)
-    for r in reversed(notes):
-        t = r.get("time_utc") or (time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(float(r["ts"]))) if r.get("ts")
-                                  else "")
-        body = " ".join(str(r.get("text", "")).split())
-        ln = f"{t}: {body[:150]}{' ...' if len(body) > 150 else ''}"
-        if used + len(ln) + 20 > budget:
+
+    def when(r: Dict[str, Any]) -> str:
+        return r.get("time_utc") or (time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(float(r["ts"]))) if r.get("ts")
+                                     else "")
+    full: List[str] = []
+    used, k = 0, len(notes)
+    for r in reversed(notes):                         # the newest notes, complete
+        body = str(r.get("text", "")).strip()
+        blk = f"[note {k}, written {when(r)}, in full]\n{body}"
+        if full and used + len(blk) > full_share * budget or len(blk) > full_share * budget:
             break
-        lines.append(ln)
-        used += len(ln) + 20
-    return "\n".join([head] + list(reversed(lines)))
+        full.insert(0, blk)
+        used += len(blk) + 2
+        k -= 1
+    head = (f"{len(notes)} notes CAM wrote in earlier runs of this lifetime ({', '.join(runs)}); the newest "
+            f"{len(full)} in full below, the others as their beginnings (each in full: internal.inspect what=notes "
+            f"offset=<n - 1>). Times are when each was written:")
+    lines: List[str] = []
+    rest = budget - used - len(head)
+    for i in range(k - 1, -1, -1):
+        r = notes[i]
+        body = " ".join(str(r.get("text", "")).split())
+        ln = f"[note {i + 1}] {when(r)}: {body[:150]}{' ...' if len(body) > 150 else ''}"
+        if len(ln) + 20 > rest:
+            break
+        lines.insert(0, ln)
+        rest -= len(ln) + 20
+    return "\n".join([head] + lines + full)

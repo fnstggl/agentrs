@@ -20,12 +20,14 @@ def test_notes_enter_the_notebook_once_and_the_index_shows_real_times(tmp_path):
     rows = [json.loads(x) for x in open(nb)]
     assert [r["note_id"] for r in rows] == ["note_0", "note_1", "note_2"]
     assert rows[0]["carried_from"]["run"] == "discord-100-planning" and rows[0]["text"].startswith("note 0")
-    idx = cn.digest_index(str(run), 4000)
+    idx = cn.digest_index(str(run), 1000)                     # room for the newest note in full only
     lines = idx.splitlines()
-    assert "3 notes CAM wrote in earlier runs" in lines[0] and lines[1].startswith("2026-11-29T22:29:35Z: note 0")
-    assert len(lines) == 4 and all(len(x) < 200 for x in lines[1:])
-    short = cn.digest_index(str(run), 420)                    # tight budget: the newest notes are kept
-    assert "note 2" in short and "note 0" not in short
+    assert "3 notes CAM wrote in earlier runs" in lines[0] and "the newest 1 in full" in lines[0]
+    assert "[note 3, written 2026-11-29T22:31:35Z, in full]" in idx and ("note 2: hypothesis" + "x" * 0) in idx
+    assert "[note 2] 2026-11-29T22:30:35Z: note 1:" in idx         # older ones as their beginnings, newest kept
+    assert idx.index("[note 2]") < idx.index("[note 3, written")
+    short = cn.digest_index(str(run), 700)                    # tight budget: the newest note is kept
+    assert "note 2:" in short and "note 0:" not in short
 
 
 def test_nothing_without_carried_notes(tmp_path):
