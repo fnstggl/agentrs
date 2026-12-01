@@ -57,3 +57,19 @@ def test_notes_are_read_a_page_at_a_time_with_the_paging_first(tmp_path):
     ex2 = InternalExecutor(str(run / "exec"))
     ex2.restore_state(st)
     assert ex2._notes_cursor == ex._notes_cursor == 7
+
+
+def test_the_whole_notebook_is_shown_when_it_fits(tmp_path):
+    """Live run 6: 20 short notes as an index of beginnings sent CAM back to read them page by page (30 of 60
+    decisions). When every note fits the budget, all are shown in full and nothing is left to read."""
+    run = tmp_path / "run"
+    run.mkdir()
+    cn.write_carried(str(run), _notes(3))
+    idx = cn.digest_index(str(run), 4000)
+    assert "every one of them in full" in idx.splitlines()[0]
+    for i in range(3):
+        assert f"[note {i + 1}, written" in idx and f"note {i}: hypothesis and lesson " + "x" * 300 in idx
+    assert "offset=" not in idx
+    big = cn.digest_index(str(run), 1000)                        # does not fit: the index as before
+    assert "every one of them" not in big and "the newest 1 in full" in big
+

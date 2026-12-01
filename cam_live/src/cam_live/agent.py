@@ -241,6 +241,13 @@ class AgentSettings:
                                              # the head of the observation digest, before its element list; 0 = off
                                              # (the digest shows the current page's elements only: its text is
                                              # skipped with its observation)
+    proposer_read_docs: int = 1              # reading memory (2026-12-01): with proposer_read_text_chars > 0, the
+                                             # newest this many distinct documents the agent read stay in the digest
+                                             # in full (oldest first), within proposer_read_total_chars together; a
+                                             # repeated read of the same text is shown once. 1 = the newest only (live
+                                             # run 6: each read of a notes page replaced the one before - CAM read the
+                                             # same pages again and again)
+    proposer_read_total_chars: int = 0       # 0: proposer_read_text_chars
     proposer_read_text_chars: int = 0        # BB: > 0: the newest document observation (what the agent's own read
                                              # returned) is shown with up to this many characters, within its own
                                              # budget; 0 = as every observation: its first 600 characters (RORN
@@ -1951,6 +1958,7 @@ class CamLiveAgent:
         s = self.settings
         budget = int(s.proposer_max_obs_chars)
         mbudget = int(s.proposer_memory_chars)
+        self._read_docs_cap = 0
         digest = self._digest(budget)
         memory = self._memory_digest(mbudget)
         bb = getattr(self.model, "backbone", None)
@@ -1971,6 +1979,11 @@ class CamLiveAgent:
             digest, memory = self._digest(budget), self._memory_digest(mbudget)
             n = count()
             info.update(fitted=True, obs_budget=budget, memory_budget=mbudget)
+        if n is not None and n > limit - margin and int(s.proposer_read_docs) > 1:
+            self._read_docs_cap = 1                     # then the reading memory: the newest document only
+            digest = self._digest(budget)
+            n = count()
+            info.update(fitted=True, read_docs=1)
         for chars in (100, 0):                          # then shorter tool descriptions; every tool stays listed
             if n is None or n <= limit - margin:
                 break
@@ -2291,15 +2304,34 @@ class CamLiveAgent:
             page_len = len(head) - len(surface_digest(self.surface, max_chars=int(budget * 0.6)))
         excluded = {x.strip() for x in str(self.settings.proposer_digest_exclude or "").split(",") if x.strip()}
         skip = (self.surface or {}).get("obs_id", "")
-        read_line, read_id = "", ""
+        read_line, read_ids = "", set()
         n_read = int(self.settings.proposer_read_text_chars)
         if n_read > 0 and "document" not in excluded:
-            # BB: the newest read in full (up to n_read characters), outside the observation budget
-            doc = next((o for o in reversed(self.recent_obs) if o["kind"] == "document"), None)
-            if doc is not None and doc["obs_id"] != skip:
-                txt = str(doc["text"])
-                read_id = doc["obs_id"]
-                read_line = "[document] " + (txt if len(txt) <= n_read else txt[:max(0, n_read - 4)].rstrip() + " ...")
+            # BB: the newest reads in full (up to n_read characters each), outside the observation budget; reading
+            # memory: the newest proposer_read_docs distinct documents within proposer_read_total_chars
+            n_docs = max(1, int(getattr(self, "_read_docs_cap", 0) or self.settings.proposer_read_docs))
+            total = int(self.settings.proposer_read_total_chars) or n_read
+            docs, seen, used = [], set(), 0
+            for o in reversed(self.recent_obs):
+                if o["kind"] != "document":
+                    continue
+                if o["obs_id"] == skip:                   # the current page itself (shown at the head)
+                    if n_docs == 1 and not docs:
+                        break
+                    continue
+                txt = str(o["text"])
+                key = " ".join(txt.split())[:600]
+                if key in seen:                           # the same text read again: shown once (the newest)
+                    read_ids.add(o["obs_id"])
+                    continue
+                cut = txt if len(txt) <= n_read else txt[:max(0, n_read - 4)].rstrip() + " ..."
+                if docs and (len(docs) >= n_docs or used + len(cut) > total):
+                    break
+                docs.append(cut)
+                seen.add(key)
+                read_ids.add(o["obs_id"])
+                used += len(cut)
+            read_line = "\n".join("[document] " + c for c in reversed(docs))
         task_line = ""
         if self.settings.proposer_clock:
             # temporal grounding from the runtime's own clock (live: the system clock), never from the model: live
@@ -2322,7 +2354,7 @@ class CamLiveAgent:
         blocks = self._digest_block_text()                # set_digest_block: their own budgets
         lines, n = [], len(head) - page_len + len(task_line)      # the page text has its own budget
         for o in reversed(self.recent_obs):
-            if o["obs_id"] in (skip, read_id) or o["kind"] in excluded:
+            if o["obs_id"] == skip or o["obs_id"] in read_ids or o["kind"] in excluded:
                 continue
             q = ", ".join(f"{a}={b:g}" for a, b in o["quantities"][:8])
             line = f"[{o['kind']}] {str(o['text'])[:600]}" + (f" ({q})" if q else "")
@@ -2443,7 +2475,8 @@ class CamLiveAgent:
             self.counters["digest_block_errors"] += 1
             return
         if text:
-            self.set_digest_block("earlier_notes", text, max_chars=budget + 400)
+            # the budget is for CAM's text; each line's "[earlier_notes] " prefix is not counted against it
+            self.set_digest_block("earlier_notes", text, max_chars=budget + 17 * (text.count("\n") + 1) + 400)
 
     def _remember_past_objective(self) -> None:
         """Keep the finished objective's executed actions for the ``past_objectives`` digest block (only with

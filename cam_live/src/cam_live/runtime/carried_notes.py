@@ -10,9 +10,9 @@ run's redaction rules: ``runtime.plan_report.build_report``) - are written to ``
 (0644: the learner and the executor services read it):
 
 * the internal executor adds them, once, to the new run's notebook (``internal.inspect`` what=notes returns them);
-* the learner shows a short index of them as the digest block ``earlier_notes`` (``agent.proposer_carried_notes_chars``):
-  each note's real time (the runtime's clock when it was written - not any date inside the text), its run and its
-  beginning.
+* the learner shows them as the digest block ``earlier_notes`` (``agent.proposer_carried_notes_chars``): all of them
+  in full when they fit, else the newest in full and the others as an index (each note's real time - the runtime's
+  clock when it was written, not any date inside the text - its run and its beginning).
 
 Only what CAM wrote is carried; nothing is added, summarised or selected by anyone else. Weights-only starts carry
 nothing (deliberate evaluation)."""
@@ -131,12 +131,21 @@ def digest_index(run_dir: str, budget: int, full_share: float = 0.55) -> str:
     def when(r: Dict[str, Any]) -> str:
         return r.get("time_utc") or (time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(float(r["ts"]))) if r.get("ts")
                                      else "")
+    # the whole notebook when it fits (live run 6, 2026-12-01: 20 short notes, 12 k characters; an index of their
+    # beginnings sent CAM back to read them a page at a time, 30 of 60 decisions, until the stall review stopped it)
+    every = [f"[note {i + 1}, written {when(r)}, in full]\n{str(r.get('text', '')).strip()}"
+             for i, r in enumerate(notes)]
+    head_all = (f"{len(notes)} notes CAM wrote in earlier runs of this lifetime ({', '.join(runs)}), every one of them "
+                f"in full below (the notebook holds no other notes from those runs). Times are when each was written:")
+    if len(head_all) + sum(len(b) + 1 for b in every) <= budget:
+        return "\n".join([head_all] + every)
     full: List[str] = []
     used, k = 0, len(notes)
     for r in reversed(notes):                         # the newest notes, complete
         body = str(r.get("text", "")).strip()
         blk = f"[note {k}, written {when(r)}, in full]\n{body}"
-        if full and used + len(blk) > full_share * budget or len(blk) > full_share * budget:
+        # the newest note always (CAM's latest consolidated state) unless it alone nearly fills the budget
+        if full and used + len(blk) > full_share * budget or not full and len(blk) > 0.9 * budget:
             break
         full.insert(0, blk)
         used += len(blk) + 2
