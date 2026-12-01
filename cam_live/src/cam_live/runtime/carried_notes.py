@@ -136,7 +136,9 @@ def digest_index(run_dir: str, budget: int, full_share: float = 0.55) -> str:
     every = [f"[note {i + 1}, written {when(r)}, in full]\n{str(r.get('text', '')).strip()}"
              for i, r in enumerate(notes)]
     head_all = (f"{len(notes)} notes CAM wrote in earlier runs of this lifetime ({', '.join(runs)}), every one of them "
-                f"in full below (the notebook holds no other notes from those runs). Times are when each was written:")
+                f"in full below (the notebook holds no other notes from those runs). Each records what CAM observed or "
+                f"believed when it was written; the resources and permissions in force now are the [task] lines. Times "
+                f"are when each was written:")
     if len(head_all) + sum(len(b) + 1 for b in every) <= budget:
         return "\n".join([head_all] + every)
     full: List[str] = []
@@ -152,7 +154,8 @@ def digest_index(run_dir: str, budget: int, full_share: float = 0.55) -> str:
         k -= 1
     head = (f"{len(notes)} notes CAM wrote in earlier runs of this lifetime ({', '.join(runs)}); the newest "
             f"{len(full)} in full below, the others as their beginnings (each in full: internal.inspect what=notes "
-            f"offset=<n - 1>). Times are when each was written:")
+            f"offset=<n - 1>). Each records what CAM observed or believed when it was written; the resources and "
+            f"permissions in force now are the [task] lines. Times are when each was written:")
     lines: List[str] = []
     rest = budget - used - len(head)
     for i in range(k - 1, -1, -1):
