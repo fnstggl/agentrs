@@ -360,13 +360,15 @@ def commitment(rows: List[Dict[str, Any]], cur: Optional[str], c: MSConfig, lam:
     return {"sid": best["sid"], "kind": kind}
 
 
-def deliberation_voc(v_best: float, gen_values: Sequence[float], n_gen: int, n_novel: int, c: MSConfig) -> float:
+def deliberation_voc(v_best: float, m_prior: float, gen_values: Sequence[float], n_gen: int, n_novel: int,
+                     c: MSConfig) -> float:
     """Value of computation of generating new candidate strategies: P(novel) E[max(0, V_new - v_best)] - cost, with
-    V_new ~ N(m, s^2) from the first evaluations of earlier generated strategies (prior 0.3 +- 0.2, 2 pseudo
-    observations) and P(novel) from how many earlier generations were new (Beta(2, 1) prior)."""
+    V_new ~ N(m, s^2) from the first evaluations of earlier generated strategies, prior mean ``m_prior`` (the mean
+    value of the strategies CAM knows now: an untried generator is a priori as good as they are) +- 0.2 with 2
+    pseudo observations, and P(novel) from how many earlier generations added something (Beta(2, 1) prior)."""
     vals = [float(x) for x in gen_values]
     n = len(vals)
-    m = (2 * 0.3 + sum(vals)) / (2 + n)
+    m = (2 * float(m_prior) + sum(vals)) / (2 + n)
     var = (2 * 0.04 + sum((x - m) ** 2 for x in vals)) / (2 + n)
     p_nov = (2.0 + n_novel) / (3.0 + n_gen)
     return p_nov * vpi(m, math.sqrt(var), v_best) - c.delib_cost

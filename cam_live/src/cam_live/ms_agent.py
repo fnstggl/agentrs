@@ -247,7 +247,7 @@ class MSController:
         # deliberation (deeper strategic reasoning) only when its value of computation is positive
         if self._generator_ready() and rows:
             vb = max(r["v"] for r in rows)
-            voc = deliberation_voc(vb, st.gen_values, st.n_gen, st.n_novel, c)
+            voc = deliberation_voc(vb, sum(r["v"] for r in rows) / len(rows), st.gen_values, st.n_gen, st.n_novel, c)
             rec["voc"] = round(voc, 4)
             if voc > 0:
                 try:

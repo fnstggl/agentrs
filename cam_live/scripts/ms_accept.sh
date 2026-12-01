@@ -4,6 +4,7 @@
 #                                                    learning off) | MS (strategic level with learning)
 #   ms_accept.sh eval  DEV WORLD ARM INIT [SEED]     held-out features, weights-only start from INIT; learning,
 #                                                    experiments and probes off; learned influence at full authority
+#                                                    (ARM MSF / LF with INIT fresh|life: the pre-learning weights)
 # DEV = cpu (debug-scale agent, no backbone generation: the lightweight phase) or a GPU index (live Ornith, CAM's
 # lifetime weights m73.6: the focused validation). Resumable (--resume).
 set -u
@@ -25,7 +26,8 @@ fi
 case "$ARM" in
   L)   ARMSET=() ;;
   MS0) ARMSET=(--set 'ms.enabled=true' --set 'ms.learn=false') ;;
-  MS)  ARMSET=(--set 'ms.enabled=true') ;;
+  MS|MSF)  ARMSET=(--set 'ms.enabled=true') ;;
+  LF)  ARMSET=() ;;
   *) echo "unknown arm $ARM"; exit 2 ;;
 esac
 if [ "$MODE" = learn ]; then
@@ -34,11 +36,13 @@ if [ "$MODE" = learn ]; then
 else
   FEATS="page caching,https access,public website,order history"; PASSES=${MS_EVAL_PASSES:-2}
   FROM=(--init-from "$INIT" --init-mode weights)
+  [ "$INIT" = fresh ] && FROM=()          # pre-learning weights (CPU: the seed's initial weights)
+  [ "$INIT" = life ] && FROM=(--init-from "$LIFE" --init-mode weights)   # pre-learning weights (GPU: m73.6)
   EXTRA=("${LCL[@]}" "${ARMSET[@]}" --set 'agent.learning=false' --set 'lcl.explore_rate=0.0'
          --set 'lcl.alpha_fixed=4.0' --set 'lcl.intent_fixed=1.0')
   # the strategic network at full authority only where it learned (MS); MS0 keeps its evidence model
   # (agent.learning=false stops every gradient step; ms.learn stays as trained so its conditioning is used)
-  [ "$ARM" = MS ] && EXTRA+=(--set 'ms.authority_fixed=1.0')
+  case "$ARM" in MS|MSF) EXTRA+=(--set 'ms.authority_fixed=1.0') ;; esac
 fi
 mkdir -p "$ROOT/$SUB/w$WORLD"
 NAME=${MODE}_${ARM}_s${SEED}${MS_TAG:-}

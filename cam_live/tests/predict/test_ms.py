@@ -94,9 +94,11 @@ def test_commitment_kinds():
 
 def test_deliberation_voc_falls_as_the_best_value_rises_and_with_failed_generations():
     c = M.MSConfig(delib_cost=0.03)
-    assert M.deliberation_voc(0.05, [], 0, 0, c) > 0
-    assert M.deliberation_voc(0.9, [], 0, 0, c) < 0
-    assert M.deliberation_voc(0.2, [0.1, 0.1], 10, 0, c) < M.deliberation_voc(0.2, [0.1, 0.1], 2, 2, c)
+    assert M.deliberation_voc(0.52, 0.5, [], 0, 0, c) > 0          # never generated: worth trying once
+    assert M.deliberation_voc(0.9, 0.3, [], 0, 0, c) < 0
+    assert M.deliberation_voc(0.52, 0.5, [0.2, 0.25, 0.2], 3, 1, c) < 0   # generations disappointed: not again
+    assert M.deliberation_voc(0.05, 0.05, [0.2, 0.25, 0.2], 3, 1, c) > 0  # ... unless everything known fails
+    assert M.deliberation_voc(0.2, 0.2, [0.1, 0.1], 10, 0, c) < M.deliberation_voc(0.2, 0.2, [0.1, 0.1], 2, 2, c)
 
 
 def test_model_average_includes_disagreement():
