@@ -19,3 +19,9 @@ decision; selectors: first sample (reference), Ornith's own most likely sample (
 value head's highest predicted return-to-go. Verified return / achievement paired by instance vs the first-sample
 reference. The head "earns inclusion" only if value selection beats both the reference and the log-probability
 selector on test instances.
+
+## R10b - do the RL policy and the value head add? (fixed 2026-12-01 after R8 and R10 results, before any R10b run)
+The acting policy is R8's RL adapter (adapter_it25); the value head is R10's unchanged (trained on frozen Ornith's
+decisions, features always frozen Ornith's). Same 16 test instances per family (seeds 30000-30015), N = 4, selectors
+first and value. Outcome: value - first on the RL adapter's samples, paired by instance; and RL+value vs R10's frozen
+first-sample arm (same instances). The mechanisms "add" only if value - first > 0 with the RL policy as well.
