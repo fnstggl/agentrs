@@ -45,7 +45,7 @@ clones, per-learner venvs, data restored from CAM Reuse's release assets (sha256
 | N2 | does imagination add (sample efficiency, transfer) once real-trajectory learning works; a *faithful* DreamerV3 vs ARROW | dreamerv3-torch (unmodified) | adapter runs; deferred (GPU contention) |
 | N3 | MuZero-style search over learned latent dynamics; equal-compute comparison | LightZero UniZero (installed, ctree built) | gated on a learner with useful values (spec section 8) |
 | N4 | contextual token-level Ornith representations | Ornith hidden states (N5 uses them) | folded into N5 |
-| N5 | integration with Ornith: numerical critic on Ornith's contextual state, one-step improvement of Ornith's candidate prior | `ornith_scorer.py`, `ornith_critic.py` | **positive** on unseen worlds: 57 -> 71 / 128 achieved (p 0.027), return +0.030 (p 0.003); replication running |
+| N5 | integration with Ornith: numerical critic on Ornith's contextual state, one-step improvement of Ornith's candidate prior | `ornith_scorer.py`, `ornith_critic.py` | **positive, replicated** on unseen worlds (2 seeds pooled): return +0.030 (p 0.0001, 14 / 16 worlds), progress +0.015 (p 0.0008); achieved +6.6 pts (p 0.06) |
 | N6 | a second environment family with continuous, nonlinear, probabilistic hidden mechanisms | AMAGO on Crucible 4.0 `MechVecEnv` | done: learns within training families (-1.28 -> -0.07, success 17 %), no transfer to held-out families (-0.31 vs scripted +0.19) |
 | N7 | persistence and transfer: one learner across environments, weights-only lifetime checkpoints vs fresh | best of N1-N6 | queued |
 

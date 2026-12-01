@@ -118,7 +118,7 @@ succeeded, because of the 25 % exploration mixed into Ornith's behaviour).
 
 ## N5. Numerical critic over Ornith's contextual representation
 
-**Result (seed 7; replication with a new sampling seed running).** On the held-out worlds 0-15 (all 8 features,
+**Result, replicated (two sampling seeds).** On the held-out worlds 0-15 (all 8 features,
 128 objectives per arm, every objective from an empty context, sampled at temperature 1), Ornith's candidate prior
 tilted by the numerical critic (beta = 30, selected on worlds 16-31 by realised return) against Ornith's candidate
 prior alone, paired by world (16 worlds; LC's cluster bootstrap and exact sign-flip test,
@@ -133,17 +133,32 @@ prior alone, paired by world (16 worlds; LC's cluster bootstrap and exact sign-f
 | *train features only* achieved / return | 0.438 / 0.204 | 0.594 / 0.236 | +0.156 (p 0.047) / +0.032 (p 0.035) | | |
 | *held-out features only* achieved / return | 0.453 / 0.197 | 0.516 / 0.225 | +0.062 (n.s.) / **+0.028 (p 0.018)** | | |
 
+That table is seed 7. **Replication with a new sampling seed (11), same worlds, beta fixed at 30 beforehand**
+(`n5/final_paired_beta30_vs_beta0_s11.json`): Ornith prior 59 / 128, return 0.198; + critic 62 / 128, 0.227 —
+return +0.029 [+0.017, +0.043] p 0.0005 (14 / 2 worlds), chosen progress +0.014 p 0.009, achieved +0.023 (n.s.).
+**Both seeds pooled** (`n5/final_paired_beta30_vs_beta0_pooled_s7_s11.json`; 16 worlds x 16 objectives per arm):
+
+| measure (pooled, worlds 0-15) | Ornith prior | + critic | difference [95 % CI] | p | worlds better / worse |
+|---|---:|---:|---:|---:|---:|
+| realised return | 0.199 | 0.229 | **+0.030 [+0.018, +0.042]** | **0.0001** | 14 / 2 |
+| chosen progress | 0.188 | 0.203 | **+0.015 [+0.008, +0.024]** | **0.0008** | 13 / 3 |
+| objectives achieved | 45.3 % | 51.9 % | +0.066 [+0.012, +0.133] | 0.063 | 9 / 4 |
+| decisions used | 18.1 | 17.7 | -0.39 [-0.73, -0.07] | 0.043 | |
+| held-out features: return / progress / achieved | 0.197 / 0.184 / 45.3 % | 0.224 / 0.201 / 50.0 % | +0.027 (p 0.007) / +0.017 (p 0.008) / +0.047 (n.s.) | | |
+
 Selection on worlds 16-31 (held-out features, 64 objectives each): beta 0: 28 / 64, return 0.205; beta 10: 27 / 64,
 0.201; beta 30: 33 / 64, 0.232.
 
 **Reading.** A small numerical value head on Ornith's frozen contextual state, trained only on real returns from
-*other* worlds (255 training worlds, train features), improves Ornith's decisions on unseen worlds by ~11 points of
-achievement and ~15 % in return — knowledge acquired from experience, held in weights (the critic's), and
+*other* worlds (255 training worlds, train features), makes Ornith's decisions on unseen worlds reliably more
+productive — return +15 % (p 0.0001 pooled, 14 of 16 worlds), more decisions that make progress, fewer decisions
+used — while the gain in completed objectives is smaller and less certain than the first seed suggested (+6.6
+points pooled, p 0.06; +10.9 on seed 7, +2.3 on seed 11) — knowledge acquired from experience, held in weights (the critic's), and
 transferring to unfamiliar worlds; the return gain also holds on objective families the critic never saw. CAM Reuse
 had no weights-only cross-world transfer for any learner. This is not extra inference compute: both arms score the
-same 32 candidates with Ornith; the critic adds a two-layer MLP on hidden states Ornith already computed. Caveats:
-one evaluation seed so far (ServiceLab's run-to-run sampling variance is large: CAM Reuse saw 15 / 32 vs 21 / 32
-for two frozen seeds); the critic's offline diagnostics were weak (value R^2 ~0.1, AUC 0.61 vs 0.59), i.e. a modest
+same 32 candidates with Ornith; the critic adds a two-layer MLP on hidden states Ornith already computed. Caveats: the
+achievement effect needs more seeds / worlds to settle (ServiceLab's run-to-run sampling variance is large: CAM
+Reuse saw 15 / 32 vs 21 / 32 for two frozen seeds); the critic's offline diagnostics were weak (value R^2 ~0.1, AUC 0.61 vs 0.59), i.e. a modest
 signal that pays off only when weighted strongly; Ornith's candidate prior (44.5 %) is the matched baseline — free
 generation (CAM Reuse, 47 %) differs in format, not significantly in level.
 
