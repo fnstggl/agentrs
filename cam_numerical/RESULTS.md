@@ -107,6 +107,24 @@ candidate prior mixed with 25 % uniform exploration, every decision also written
 with its behaviour probabilities. Critic: Q(s, a) = V(z) + <Wz, k(e_a)>, trained on real Monte Carlo returns
 (no bootstrapping); acting policy pi ~ p_Ornith * exp(beta * A). Results below when the collection finishes.
 
+**N5a. Is the decision-relevant belief state recoverable from a representation? (`scripts/probe_belief.py`;
+preliminary, first 2,000 decisions, linear probes trained on 80 % of the training worlds, scored on the other 20 %;
+balanced accuracy, 0.5 = chance).** Belief variables are derived only from what the agent saw in the episode.
+
+| representation | component installed (8) | variant known incompatible (24) | documentation read (8) | acceptance reading moved |
+|---|---:|---:|---:|---:|
+| Ornith context, layer 12 (objective + whole history in the prompt) | **0.876** | **0.770** | **0.878** | **0.984** |
+| Ornith context, layer 20 | 0.779 | 0.654 | 0.809 | 0.906 |
+| Ornith context, layers 28 / 32 | 0.735 / 0.743 | 0.637 / 0.667 | 0.781 / 0.777 | 0.864 / 0.889 |
+| latest-observation embedding, 12288-d (N1 `full`) | 0.596 | 0.621 | 0.568 | 0.531 |
+| latest-observation PCA-128 (Path B / N1 `pca`) | 0.608 | 0.624 | 0.581 | 0.599 |
+
+Ornith's contextual state carries most of the episode's belief state in linearly readable form (best in the middle
+layers) — exactly what the from-scratch learners had to build in their own recurrent / Transformer state and, by
+the N1 failure analysis, did not (they re-installed variants that had just failed). This is direct evidence for the
+"pretrained access" confound of Path B: the per-step inputs Path B and N1 received cannot contain this
+information, and their learned memory did not reconstruct it at these budgets.
+
 ## N6. Second environment: Crucible 4.0 hidden-mechanism families (running)
 
 Crucible's numeric `MechVecEnv` (61-d observation of opaque gauges / settings, 12 continuous levers, a new hidden
