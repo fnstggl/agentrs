@@ -434,3 +434,39 @@ Before §7.2 (2) the first decision's pi_S was one-hot (S = L while Q_hat spanne
 skills as options with a precondition head and search-driven `skill.induce` (only the `SearchResult.is_skill` hook
 field exists, unset); the Dreamer loss (`actor_loss` accepts only `kl`); `actor_grad_core: true` is implemented but
 untested at scale; the offer's inclusion probabilities; the digest line (`digest` is unused).
+
+## 8. Phase 1 results (2026-12-01, ServiceLab world 0, live Ornith, the real runtime; code 1213f5d68 - 1ac67f100)
+
+Independent review before the runs (5 defects fixed, 1213f5d68: imagined leaves backed up 0; memory retrieval
+fail-open on interface / deadline; specs without verify / target; w_S unclamped and unguarded calls; IG* double
+counting) and one confound removed (held-out SL arms without information-gain slots, 70b18d86a).
+
+**Learning** (4 train features x 2 passes, 16 decisions; matched objectives):
+
+| arm | achieved | mean return |
+|---|---|---|
+| L (LCL, superlearner off) | 5 / 8 | 0.309 |
+| S (superlearner) | 5 / 8 | 0.391 (higher in 6 / 8 objectives, +0.082) |
+
+`level(search)` stayed 0 in every objective of S: pi_S never earned weight in the ordinary policy (w_S 0) and acted
+only in probes. S's learning-phase difference therefore comes from its other parts - the actor's offer slots, the
+action memory, the information-gain slots, the actor's and the one-step reward head's training (the reward head's
+loss reaches the core) - not from search.
+
+**Held out** (unfamiliar features; learning, experiments and probes off; weights-only starts; paired by objective
+against E):
+
+| arm | achieved | mean return | vs E |
+|---|---|---|---|
+| A frozen Ornith | 4 / 8 | 0.201 | -0.225, 8 / 8 lower, sign p 0.008 |
+| E LCL trained (the live default) | 3 / 8 | 0.426 | - |
+| ES superlearner, pi_S forced to full weight | 1 / 8 | 0.253 | -0.174, 7 / 7 nonzero lower, p 0.016 |
+| ESG superlearner as designed (pi_S weight from its own test: 0) | 2 / 8 | 0.335 | -0.092, 6 / 6 nonzero lower, p 0.031 |
+
+**Verdict: not promising in phase 1; not made the default.** The search policy did not earn its own evidence while
+learning, and forcing it held out halves LCL's gain over frozen Ornith. Without search, the superlearner's remaining
+parts also transfer worse than LCL alone (ESG < E on every objective that differed), although they raised the
+learning-phase return - a sign of fitting the training features (candidates: the reward head's gradient into the
+core; remembered training-world actions and actor slots crowding the held-out offer). One world, eight objectives per
+arm. Next, if pursued: ablate within S (reward-head gradient into the core off; memory off; actor slots off) on the
+learning and held-out arms to locate the loss before any further search work.
