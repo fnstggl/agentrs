@@ -95,6 +95,22 @@ remains — but simply tying the output layer to frozen action features does not
 it completed ~100 updates in 25 minutes; stopped (`*_aborted_contention`) to free the GPU for N5, to be rerun at the
 small size when the GPU is less contended.
 
+**N1c / N1d: more updates, and Ornith's real episodes as demonstrations (history-free PCA arm, matched otherwise;
+mean of the last three evaluations up to ~1M steps):**
+
+| arm | achieved (of 128) | train / held-out features (of 64) | return |
+|---|---:|---:|---:|
+| wave 1 (75 replayed timesteps per new one) | 20.3 | 9.7 / 10.7 | 0.200 |
+| N1c: 4x updates per environment step | 19.7 | 10.7 / 9.0 | 0.193 |
+| N1d: + Ornith's 512 real training-world episodes in replay (25 % of samples, R2D3-style `MixtureOfDatasets`) | 17.7 | 8.0 / 9.7 | 0.194 |
+
+Neither 4x the gradient updates nor Ornith's demonstrations move the from-scratch learner at 1M steps (the N1c run
+continues to 2M; its later evaluations stay at 20-22 / 128 with one high point of 29). The Transformer arm with
+demonstrations (`n1d/k1_full_tf_demo25`) is, if anything, lower than without (4-10 / 128 at 0.5-0.7M). Reading: the
+plateau is not an update-budget or data-quality artefact; with action indices as outputs and observation-only inputs,
+the learner does not extract Ornith's procedure from Ornith's own trajectories either (only 21 % of those episodes
+succeeded, because of the 25 % exploration mixed into Ornith's behaviour).
+
 ## N5. Numerical critic over Ornith's contextual representation (running)
 
 Frozen Ornith-1.5-9B scores all 32 valid tool calls at every decision (its own chat template; one prefill per
