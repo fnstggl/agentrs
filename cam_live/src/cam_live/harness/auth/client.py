@@ -131,6 +131,26 @@ class AuthClient:
     def secret_has(self, name: str) -> bool:
         return bool(self._rpc.call("secret_has", name))
 
+    def secret_generate(self, name: str, action: C.ActionSpec, decision: C.AuthorizationDecision,
+                        destinations: Any, operations: Any, ttl_s: Any = None) -> Dict[str, Any]:
+        try:
+            return self._rpc.call("secret_generate", name, action, decision, list(destinations), list(operations),
+                                  ttl_s)
+        except rpc.RemoteError as e:
+            if e.kind in ("SecretError", "PermissionError"):
+                raise SecretError(e.message) from None
+            raise
+
+    def secret_store_derived(self, name: str, value: str, action: C.ActionSpec, decision: C.AuthorizationDecision,
+                             destinations: Any, operations: Any, ttl_s: Any = None) -> Dict[str, Any]:
+        try:
+            return self._rpc.call("secret_store_derived", name, value, action, decision, list(destinations),
+                                  list(operations), ttl_s)
+        except rpc.RemoteError as e:
+            if e.kind in ("SecretError", "PermissionError"):
+                raise SecretError(e.message) from None
+            raise
+
     def scrub(self, text: str) -> str:
         return self._rpc.call("scrub", text)
 
@@ -140,7 +160,8 @@ class AuthClient:
     @property
     def secrets(self) -> ExecutorSecrets:
         """Handle for ``ExecContext.secrets`` (works only when this process runs as the executor uid)."""
-        return ExecutorSecrets(self.secret_get, self.scrub, self.scrub_obj)
+        return ExecutorSecrets(self.secret_get, self.scrub, self.scrub_obj, self.secret_generate,
+                               self.secret_store_derived)
 
     def ping(self) -> Dict[str, Any]:
         return self._rpc.call("__ping__")

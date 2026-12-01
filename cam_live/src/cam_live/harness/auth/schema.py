@@ -126,6 +126,8 @@ class DestRule:
     location: bool = False       # may fall back to the browser location tracked from executor reports
     context: bool = False        # checked like any destination, but when the node names another (more specific)
                                  # destination the effect lands there: e.g. the server of a channel
+    value: str = ""              # the destination when no argument names one (a tool bound to one fixed endpoint,
+                                 # e.g. CAM's own inbox)
 
 
 @dataclass
@@ -268,6 +270,14 @@ class Standing:
     owned_profiles: List[str] = field(default_factory=list)
     owned_routine_operations: List[str] = field(default_factory=list)
     owned_argument_bounds: List[Dict[str, Any]] = field(default_factory=list)
+    # external-presence profiles (operator directive 2026-12-01): CAM's own accounts and correspondence on external
+    # services. Retained approvals lifted for named operations ({ops, ids}), operations that cannot create a charge
+    # (no money reading), money words that name an account registration on an external page (not a charge)
+    external_profiles: List[str] = field(default_factory=list)
+    external_retained_lift: List[Dict[str, Any]] = field(default_factory=list)
+    external_spend_lift_ops: List[str] = field(default_factory=list)
+    external_money_exempt_tokens: List[str] = field(default_factory=list)
+    external_routine_operations: List[str] = field(default_factory=list)
 
 
 @dataclass
@@ -374,13 +384,15 @@ def _tool(i: int, d: Any) -> ToolRule:
     dests = []
     for jx, r in enumerate(d.get("dests") or []):
         ww = f"{w}.dests[{jx}]"
-        r = _keys(r, ww, required=("kind", "from"), optional=("platform", "required", "multi", "location", "context"))
+        r = _keys(r, ww, required=("kind", "from"), optional=("platform", "required", "multi", "location", "context",
+                                                             "value"))
         kind = _choice(r["kind"], f"{ww}.kind", D.KINDS)
         if kind in ("account", "channel") and not r.get("platform"):
             raise PolicyError(f"{ww}: account/channel destinations need a platform")
         dests.append(DestRule(kind=kind, frm=_strs(r["from"], f"{ww}.from"), platform=_str(r.get("platform", ""), ww),
                               required=_bool(r.get("required", False), ww), multi=_bool(r.get("multi", False), ww),
-                              location=_bool(r.get("location", False), ww), context=_bool(r.get("context", False), ww)))
+                              location=_bool(r.get("location", False), ww), context=_bool(r.get("context", False), ww),
+                              value=_str(r.get("value", ""), f"{ww}.value")))
     ops = _strs(d["ops"], f"{w}.ops")
     if not ops:
         raise PolicyError(f"{w}.ops: empty")
@@ -409,7 +421,9 @@ def _standing(d: Any) -> Standing:
         return Standing()
     d = _keys(d, "standing", required=("profiles", "retained_approval"),
               optional=("routine_operations", "consequence", "argument_bounds", "own_resources", "creates",
-                        "owned_profiles", "owned_routine_operations", "owned_argument_bounds"))
+                        "owned_profiles", "owned_routine_operations", "owned_argument_bounds",
+                        "external_profiles", "external_retained_lift", "external_spend_lift_ops",
+                        "external_money_exempt_tokens", "external_routine_operations"))
     profiles = _strs(d["profiles"], "standing.profiles")
     ra = _keys(d["retained_approval"], "standing.retained_approval", required=("modes", "rules"))
     modes = [_choice(m, "standing.retained_approval.modes", MODES) for m in _strs(ra["modes"], "standing.retained_approval.modes")]
@@ -463,12 +477,36 @@ def _standing(d: Any) -> Standing:
     for op_ in owned_profiles:
         if op_ not in profiles:
             raise PolicyError(f"standing.owned_profiles: {op_!r} is not among standing.profiles")
+    external_profiles = _strs(d.get("external_profiles"), "standing.external_profiles")
+    for ep in external_profiles:
+        if ep not in profiles:
+            raise PolicyError(f"standing.external_profiles: {ep!r} is not among standing.profiles")
+    lifts: List[Dict[str, Any]] = []
+    if not isinstance(d.get("external_retained_lift") or [], list):
+        raise PolicyError("standing.external_retained_lift: expected a list")
+    for i, e in enumerate(d.get("external_retained_lift") or []):
+        w = f"standing.external_retained_lift[{i}]"
+        e = _keys(e, w, required=("ops", "ids"))
+        item = {"ops": _strs(e["ops"], f"{w}.ops"), "ids": _strs(e["ids"], f"{w}.ids")}
+        if not item["ops"] or not item["ids"]:
+            raise PolicyError(f"{w}: ops and ids must not be empty")
+        unknown = [x for x in item["ids"] if x not in ids]
+        if unknown:
+            raise PolicyError(f"{w}: {unknown} are not retained rule ids")
+        lifts.append(item)
     return Standing(profiles=profiles, retained_modes=modes, retained=rules, routine_operations=routine_ops,
                     consequence=consequence, argument_bounds=bounds, own_resources=own, creates=made,
                     owned_profiles=owned_profiles,
                     owned_routine_operations=_strs(d.get("owned_routine_operations"),
                                                    "standing.owned_routine_operations"),
-                    owned_argument_bounds=owned_bounds)
+                    owned_argument_bounds=owned_bounds,
+                    external_profiles=external_profiles, external_retained_lift=lifts,
+                    external_spend_lift_ops=_strs(d.get("external_spend_lift_ops"),
+                                                  "standing.external_spend_lift_ops"),
+                    external_money_exempt_tokens=[x.lower() for x in _strs(d.get("external_money_exempt_tokens"),
+                                                                            "standing.external_money_exempt_tokens")],
+                    external_routine_operations=_strs(d.get("external_routine_operations"),
+                                                      "standing.external_routine_operations"))
 
 
 def _bound(b: Any, w: str) -> Dict[str, Any]:

@@ -183,6 +183,11 @@ class RecordingSecrets:
         self._echoes.add(v)
         return v
 
+    def store_derived(self, name: str, value: str, action: Any, decision: Any, destinations: Any, operations: Any,
+                      ttl_s: Any = None) -> Any:
+        self._echoes.add(value)                 # scrubbed from this run's observations and logs at once
+        return self._inner.store_derived(name, value, action, decision, destinations, operations, ttl_s)
+
     def scrub(self, text: str) -> str:
         return self._echoes.scrub(scrub_with(self._inner, text))
 
@@ -214,6 +219,12 @@ class _BoundRecording:
 
     def get(self, name: str, destination: str) -> str:
         return self._h.get(name, self._action, self._decision, destination)
+
+    def generate(self, name: str, destinations: Any, operations: Any, ttl_s: Any = None) -> Any:
+        return self._h.generate(name, self._action, self._decision, destinations, operations, ttl_s)
+
+    def store_derived(self, name: str, value: str, destinations: Any, operations: Any, ttl_s: Any = None) -> Any:
+        return self._h.store_derived(name, value, self._action, self._decision, destinations, operations, ttl_s)
 
     def scrub(self, text: str) -> str:
         return self._h.scrub(text)

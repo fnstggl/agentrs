@@ -142,16 +142,27 @@ def test_revoking_a_destination_denies_it_and_its_secrets(svc):
 
 
 def test_executor_handle_has_no_way_to_list_or_change_secrets(svc):
+    """It cannot list, read without a grant, replace or revoke. It can ask the service to generate a credential of
+    CAM's own account or to store a one-time value from CAM's own mail - refused outside an external-presence
+    profile, outside the granted action of their own operation, and never over an existing secret
+    (tests/harness/autonomy/test_au_external_presence.py)."""
     h = svc.secrets_handle()
     assert isinstance(h, ExecutorSecrets)
-    assert sorted(n for n in dir(h) if not n.startswith("_")) == ["bind", "get", "scrub", "scrub_obj", "scrub_record"]
+    assert sorted(n for n in dir(h) if not n.startswith("_")) == ["bind", "generate", "get", "scrub", "scrub_obj",
+                                                                  "scrub_record", "store_derived"]
     svc.put_secret("site_token", CANARY, [API + "/*"])
     a = act("http.get", arguments={"url": API + "/x"})
     bound = h.bind(a, start(svc, a, task()))                    # what an executor gets for one granted action
-    assert sorted(n for n in dir(bound) if not n.startswith("_")) == ["get", "scrub", "scrub_obj", "scrub_record"]
+    assert sorted(n for n in dir(bound) if not n.startswith("_")) == ["generate", "get", "scrub", "scrub_obj",
+                                                                      "scrub_record", "store_derived"]
     assert bound.get("site_token", API + "/x") == CANARY and bound.scrub("x " + CANARY) == "x [REDACTED:site_token]"
     with pytest.raises(SecretError):
         bound.get("site_token", "http://localhost:1/")
+    with pytest.raises(SecretError):                            # not an external-presence task, not its operation
+        bound.generate("acct.example.org.1", ["https://example.org/*"], ["browser.fill"])
+    with pytest.raises(SecretError):
+        bound.store_derived("site_token", "x" * 12, ["https://example.org/*"], ["browser.fill"])
+    assert bound.get("site_token", API + "/x") == CANARY        # nothing replaced
 
 
 def test_broker_reloads_files_added_by_the_operator_and_ignores_broken_ones(tmp_path):

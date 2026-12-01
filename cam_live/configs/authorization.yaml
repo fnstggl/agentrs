@@ -260,6 +260,33 @@ tools:
     kind: publish
     dests: [{kind: url, from: [arguments.destination, arguments.url, arguments.site, arguments.channel, target],
              required: true}]
+  - id: T-EMAIL-READ                # CAM's own inbox (harness/mail.py, AgentMail): one fixed API destination; the
+                                    # inbox-scoped credential reaches CAM's inbox only (operator directive 2026-12-01)
+    ops: [email.list, email.search, email.read]
+    modalities: [api, skill]
+    effect: external_read
+    dests: [{kind: url, from: [arguments.api], value: "https://api.agentmail.to/v0/"}]
+  - id: T-EMAIL-WRITE               # sending and replying from CAM's own inbox, labelling its messages: an external write
+                                    # to the inbox API; the addressee is content (R-PERSON-MESSAGE is lifted for these
+                                    # operations by an external-presence profile only)
+    ops: [email.send, email.reply, email.mark]
+    modalities: [api, skill]
+    effect: external_write
+    dests: [{kind: url, from: [arguments.api], value: "https://api.agentmail.to/v0/"}]
+  - id: T-EMAIL-LINK                # opening a one-time link from CAM's mail by reference; every hop is checked as a read
+    ops: [email.open_link]
+    modalities: [api, skill]
+    effect: external_read
+  - id: T-ACCOUNT-REGISTRY          # CAM's registry of its own external accounts (no secret values)
+    ops: [account.list, account.update]
+    modalities: [api, skill]
+    effect: local
+  - id: T-ACCOUNT-CREDENTIAL        # a password for an account CAM registers, generated and kept by the authorization
+                                    # service, bound to the site (external-presence profile only)
+    ops: [account.create_credential]
+    modalities: [api, skill]
+    effect: local
+    dests: [{kind: url, from: [arguments.site], required: true}]
   - id: T-DISCORD-DM
     ops: [discord.dm, discord.send_dm, discord.direct_message, discord.create_dm]
     modalities: [api, skill]
@@ -357,7 +384,7 @@ publishing:
 # guarantee is the default below (routine only where declared) plus the consequence reading of each request.
 # ---------------------------------------------------------------------------------------------------------------
 standing:
-  profiles: [routine-reversible-1, owned-infrastructure-1]
+  profiles: [routine-reversible-1, owned-infrastructure-1, owned-external-1]
   # Zero human intervention (operator directive 2026-11-29): the authorization service asks no one. What a profile
   # does not permit is refused at once as an ordinary "unavailable" result (U-UNAVAILABLE + the reason); nothing is
   # queued and nothing waits. owned-infrastructure-1 gives broad standing authorization for CAM's dedicated server
@@ -367,7 +394,19 @@ standing:
   # bounds below (no ADMINISTRATOR / moderation powers over members / MANAGE_GUILD / MANAGE_ROLES / webhooks /
   # @everyone mentions handed out, the member-protection floors of a Discord community server), new external
   # permissions and anything the adapters have no operation for (deleting the server, transferring ownership).
-  owned_profiles: [owned-infrastructure-1]
+  owned_profiles: [owned-infrastructure-1, owned-external-1]
+  # owned-external-1 (operator directive 2026-12-01, "PERSISTENT IDENTITY, EMAIL AND AUTONOMOUS EXTERNAL OPERATION"):
+  # owned-infrastructure-1 plus CAM's own external presence - its e-mail identity and the accounts it registers on
+  # services that permit automated participation. With the signed record's interactive destinations, page
+  # interactions there (registration, login, profile, publishing, editing its own content) need no per-item
+  # approval. Unchanged: spending (money words other than an account registration ask), CAPTCHA / human verification
+  # and Discord user accounts (hard constraints, in code), the deny list, local addresses, data use, rate limits.
+  external_profiles: [owned-external-1]
+  external_retained_lift:
+    - {ops: [email.send, email.reply, email.mark], ids: [R-PERSON-MESSAGE]}
+  external_spend_lift_ops: [email.send, email.reply, email.mark]     # an e-mail cannot create a charge
+  external_money_exempt_tokens: [register, registration]             # an account registration is not a charge
+  external_routine_operations: [email.send, email.reply, email.mark]  # CAM's own inbox (under this profile only)
   owned_routine_operations: [discord.delete_channel, discord.delete_role, discord.delete_message,
                              discord.delete_invite]
   owned_argument_bounds:

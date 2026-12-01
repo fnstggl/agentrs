@@ -115,8 +115,10 @@ def api(run_dir: str, clock: Optional[Clock] = None, secrets: Any = None, task: 
     local SearXNG service (``WebConfig``: ``$CAM_LIVE_SEARXNG_URL`` or http://127.0.0.1:8888) and keeps retrieved
     documents under ``<run_dir>/web``. Discord is configured from ``task.resources["discord"]``; publishing
     destinations from ``task.resources`` (``owned_sites``, ``discord.channels``)."""
+    from .accounts import AccountsExecutor
     from .discord import DiscordExecutor
     from .http_api import ApiModality, HttpApiExecutor
+    from .mail import EmailExecutor
     from .publishing import PublishingExecutor
     from .web import WebResearchExecutor
     task = task or TaskSpec(objective_id="", objective="")
@@ -129,7 +131,13 @@ def api(run_dir: str, clock: Optional[Clock] = None, secrets: Any = None, task: 
     for site in (_resources(task).get("owned_sites") or []):
         if isinstance(site, dict) and site.get("base_url"):
             _webnet.register_owned(site["base_url"])
-    return ApiModality([HttpApiExecutor(), web, publishing, discord])
+    members: List[Any] = [HttpApiExecutor(), web, publishing, discord]
+    # CAM's own inbox and external accounts (operator directive 2026-12-01; resources.email / resources.identity)
+    email = EmailExecutor.from_resources(_resources(task), secrets=secrets, clock=clock)
+    if email is not None:
+        members.append(email)
+        members.append(AccountsExecutor.from_resources(_resources(task), state, secrets=secrets, clock=clock))
+    return ApiModality(members)
 
 
 def skills(run_dir: str, clock: Optional[Clock] = None, **_: Any) -> ModalityExecutor:

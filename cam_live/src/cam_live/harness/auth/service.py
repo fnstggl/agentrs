@@ -52,6 +52,8 @@ METHODS: Dict[str, tuple] = {
     "record": (EXECUTOR,),
     "secret_get": (EXECUTOR,),
     "secret_has": (EXECUTOR,),
+    "secret_generate": (EXECUTOR,),
+    "secret_store_derived": (EXECUTOR,),
     "scrub": (EXECUTOR, VERIFIER),
     "scrub_obj": (EXECUTOR, VERIFIER),
     "resolve_approval": (),

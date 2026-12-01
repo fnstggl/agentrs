@@ -51,7 +51,18 @@ resources:
     token_secret: discord_bot_token
   # web.*: keyless research tools (web.search via the private SearXNG service on 127.0.0.1:8888, web.fetch /
   # web.fetch_many; read-only, charged to limits.adaptive.read_actions_per_hour) -- operator directive 2026-12-01
-  authorized_tools: [browser.*, sandbox.*, discord.*, internal.*, publish.*, web.*, wait]
+  # email.* / account.*: CAM's persistent identity, its own inbox and the accounts it registers (operator directive
+  # 2026-12-01, "PERSISTENT IDENTITY, EMAIL AND AUTONOMOUS EXTERNAL OPERATION"; standing profile owned-external-1)
+  authorized_tools: [browser.*, sandbox.*, discord.*, internal.*, publish.*, web.*, email.*, account.*, wait]
+  # CAM's persistent identity across its lifetime, accounts and correspondence (the inbox exists; never replaced)
+  identity:
+    name: Cam Brown
+    email: camlive@agentmail.to
+  email:
+    provider: agentmail
+    inbox: camlive@agentmail.to
+    api_key_secret: agentmail_api_key         # entered with harness/credentials.py; never in this file
+    display_name: Cam Brown
   # CAM's owned public website (operator 2026-12-01, CAM's request for a writable publishing channel): served from this
   # instance by the camsite service; publish.* drafts -> preview -> submit; visits from its access log
   owned_sites:
@@ -59,7 +70,8 @@ resources:
       root: /workspace/camsite/www
       base_url: "http://175.155.64.175:19579/"
       access_log: /workspace/camsite/logs/access.log
-  # public web: read only (input on pages the operator does not own is queued for approval); Discord: the one guild
+  # public web: read; page interactions (registration, login, publishing on CAM's own accounts) on https sites per the
+  # signed record's interactive destinations (owned-external-1); Discord: the one guild
   authorized_destinations: ["https://*", "http://*", "account:discord:1575680989060010034", "channel:discord:*"]
   currency: USD
   publishing:

@@ -98,7 +98,8 @@ def parse_routine_arg(text: str) -> dict:
 
 
 def build_record(task, *, hours: float, owned, read, preauthorized, accounts, issued_by: str, note: str = "",
-                 now: float = 0.0, standing: str = "", hosting=(), integrations=(), code_hosts=(), routine=()) -> dict:
+                 now: float = 0.0, standing: str = "", hosting=(), integrations=(), code_hosts=(), routine=(),
+                 interactive=()) -> dict:
     now = now or time.time()
     res = dict(task.resources or {})
     d = dict(res.get("discord") or {})
@@ -114,6 +115,10 @@ def build_record(task, *, hours: float, owned, read, preauthorized, accounts, is
     if not standing and (hosting or integrations or code_hosts or routine):
         raise StandingError("--hosting / --integration / --code-host / --routine belong to a standing profile "
                             "(--standing)")
+    inter = [str(x) for x in interactive]
+    bad = [x for x in inter if not x.startswith("https://")]
+    if bad:
+        raise StandingError(f"--interactive takes https destinations only, not {bad}")
     entries = [parse_routine_arg(r) if isinstance(r, str) else dict(r) for r in routine]
     if standing:
         designated = list(hosting) + list(integrations) + task_sites(task)
@@ -145,7 +150,7 @@ def build_record(task, *, hours: float, owned, read, preauthorized, accounts, is
                "duration_s": float(lim.duration_s)}
     rec = {"record_id": f"live-{task.objective_id}-{int(now)}", "task_id": task.objective_id,
            "task_hash": task.content_hash(), "accounts": accounts, "owned": owned,
-           "read": list(read) or list(owned), "preauthorized": list(preauthorized), "interactive": [],
+           "read": list(read) or list(owned), "preauthorized": list(preauthorized), "interactive": inter,
            "opted_in_recipients": [], "budgets": budgets, "not_before": float(now),
            "not_after": float(now + hours * 3600.0), "issued_by": issued_by, "issued_at": float(now)}
     if note:
@@ -187,6 +192,8 @@ def summary(task, rec: dict) -> str:
              f"  may write : {', '.join(rec['owned']) or '(nowhere)'}",
              f"  may read  : {', '.join(rec['read']) or '(nowhere)'}",
              f"  publish without per-item approval: {', '.join(rec['preauthorized']) or '(nowhere: every publication asks)'}",
+             f"  interact with pages (registration, login, posting; no spending): "
+             f"{', '.join(rec.get('interactive') or []) or '(nowhere)'}",
              "  budgets   : " + ", ".join(f"{k}={v:g}" for k, v in rec["budgets"].items())]
     st = rec.get("standing")
     if st:
@@ -224,6 +231,9 @@ def main(argv=None) -> int:
                     help="'METHODS URL' declared routine on a designated destination, e.g. "
                          "'PUT,PATCH https://api.host.example/sites/**' (* = one path segment, ** = any); anything "
                          "not declared keeps approval (with --standing)")
+    ap.add_argument("--interactive", action="append", default=[],
+                    help="https destinations whose pages CAM may interact with (clicks, input, form posts: account "
+                         "registration, login, publishing) - spending, CAPTCHAs and the deny list stay refused")
     ap.add_argument("--yes", action="store_true", help="do not ask for the typed confirmation")
     a = ap.parse_args(argv)
     try:
@@ -251,7 +261,7 @@ def main(argv=None) -> int:
         rec = build_record(task, hours=a.hours, owned=a.owned, read=a.read, preauthorized=a.preauthorize,
                            accounts=a.account, issued_by=a.issued_by, note=a.note, standing=a.standing,
                            hosting=a.hosting, integrations=a.integration, code_hosts=a.code_host,
-                           routine=a.routine)
+                           routine=a.routine, interactive=a.interactive)
     except (StandingError, liveauth.LiveAuthorizationError) as e:
         print(f"not signed: {e}", file=sys.stderr)
         return 2

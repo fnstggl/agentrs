@@ -12,6 +12,8 @@ REPO=$(cd "$(dirname "$0")/../.." && pwd)
 NAME=$(basename "$RUN")
 WORK=/workspace/agentrs-cache/backup_work; mkdir -p "$WORK"
 while true; do
+  # CAM's external account credentials and registry: a local root-only mirror (never uploaded; runtime/carried_accounts)
+  PYTHONPATH="$REPO/cam_live/src" python3 -c "import sys; from cam_live.runtime.carried_accounts import mirror; mirror(sys.argv[1])" "$RUN" 2>/dev/null || true
   CK=$(readlink -f "$RUN/checkpoints/LATEST" 2>/dev/null || true)
   [ -n "$CK" ] && [ -d "$CK" ] || CK=$(ls -d "$RUN"/checkpoints/ckpt_* 2>/dev/null | tail -1)
   if [ -z "$CK" ] || [ ! -d "$CK" ]; then          # a run just started: back up its first checkpoint soon

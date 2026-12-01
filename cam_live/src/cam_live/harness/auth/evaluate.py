@@ -67,6 +67,7 @@ class TaskCtx:
     consequence_mode: bool = False       # this mode keeps approval for consequence (policy retained_approval.modes)
     created: Dict[str, Set[str]] = field(default_factory=dict)   # resources CAM created itself, by kind
     owned_profile: bool = False          # the record's profile is an owned-infrastructure profile
+    external_profile: bool = False       # the record's profile is an external-presence profile (CAM's own accounts)
     adaptive: Optional[Dict[str, float]] = None   # AR: limits.adaptive of the task (None = fixed limits)
 
     @property
@@ -649,6 +650,11 @@ class Evaluator:
                         ne.deny.append(Finding("P-DEST-INVALID", f"{path} is not a usable {rule.kind} destination: {e}"))
                 if found or invalid:
                     break
+            if not found and rule.value and not invalid:
+                try:
+                    found.append(D.parse_destination(rule.value, rule.kind, rule.platform, file_base=tc.file_base))
+                except D.DestinationError as e:
+                    ne.deny.append(Finding("P-DEST-INVALID", f"the tool's fixed destination is not usable: {e}"))
             if not found and rule.location and location:
                 try:
                     found.append(D.normalise_url(location))
@@ -848,7 +854,14 @@ class Evaluator:
             return
         keys: Optional[Set[str]] = None
         op = ne.node.operation
+        lifted: Set[str] = set()
+        if tc.external_profile:                       # CAM's own correspondence and accounts (signed profile)
+            for lf in self.p.standing.external_retained_lift:
+                if any(fnmatch.fnmatchcase(op, g) for g in lf["ops"]):
+                    lifted |= set(lf["ids"])
         for r in tc.retained:
+            if r.id in lifted:
+                continue
             hit = any(fnmatch.fnmatchcase(op, g) for g in r.ops) or bool(ne.method and ne.method in r.methods) or \
                 any(d.kind == "url" and any(fnmatch.fnmatchcase((d.path or "/").lower(), g.lower()) for g in r.paths)
                     for d in outward)
@@ -960,7 +973,13 @@ class Evaluator:
         overridden = bool(ne.method) and methods != {ne.method}
 
         first = outward[0][1] if outward else reads[0]
-        money = bool(words & set(cq.get("money_tokens", []))) or bool(keys & set(cq.get("money_fields", [])))
+        money_words = words
+        if tc.external_profile:
+            # an account registration on an external page is not a charge; an e-mail cannot create one
+            money_words = words - set(st.external_money_exempt_tokens)
+        money = bool(money_words & set(cq.get("money_tokens", []))) or bool(keys & set(cq.get("money_fields", [])))
+        if tc.external_profile and any(fnmatch.fnmatchcase(op, g) for g in st.external_spend_lift_ops):
+            money = False
         if outward and money and tool.kind != "payment":
             ne.approve.append(Finding("P-SPEND-APPROVAL", "the request can create a charge, order, purchase, "
                                                           "subscription or transfer: spending needs the operator's "
@@ -1003,7 +1022,8 @@ class Evaluator:
         for c, d in pre_out + [("read", d) for d in owned_reads]:
             if typed and d.kind in ("account", "channel", "url"):
                 routine_ops = list(st.routine_operations) + (list(st.owned_routine_operations) if tc.owned_profile
-                                                             else [])
+                                                             else []) + \
+                    (list(st.external_routine_operations) if tc.external_profile else [])
                 why = "" if any(fnmatch.fnmatchcase(op, g) for g in routine_ops) else \
                     "the operation is not among the policy's routine adapter operations"
             elif d.kind == "url":

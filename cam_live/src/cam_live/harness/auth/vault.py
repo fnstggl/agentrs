@@ -35,6 +35,9 @@ from . import destinations as D
 
 NAME_RE = re.compile(r"^[A-Za-z0-9_.\-]{1,64}$")
 MIN_SECRET_LEN = 8
+#: one-time codes from CAM's own mail (stored by the authorization service, never entered): 5 characters at least - a
+#: shorter value (a year, a page number) would be scrubbed from every record
+DERIVED_PREFIX, DERIVED_MIN_LEN = "mail.", 5
 SUFFIX = ".secret.json"
 
 
@@ -139,7 +142,7 @@ class SecretBroker:
                     name, value = d["name"], d["value"]
                     if fn != name + SUFFIX or not NAME_RE.match(name) or not isinstance(value, str):
                         raise ValueError("name does not match the file or the value is not a string")
-                    if len(value) < MIN_SECRET_LEN:
+                    if len(value) < (DERIVED_MIN_LEN if name.startswith(DERIVED_PREFIX) else MIN_SECRET_LEN):
                         raise ValueError("value shorter than %d characters" % MIN_SECRET_LEN)
                     s = Secret(name=name, value=value, destinations=[str(x) for x in d.get("destinations", [])],
                                scopes=[str(x) for x in d.get("scopes", [])], created_at=float(d.get("created_at", 0)),
@@ -173,11 +176,11 @@ class SecretBroker:
     # -- operator side ---------------------------------------------------------------------------------------
     def put(self, name: str, value: str, destinations: Sequence[str], scopes: Sequence[str] = (),
             by: str = "operator", note: str = "", ts: float = 0.0, expires_at: Optional[float] = None,
-            operations: Sequence[str] = ()) -> Dict[str, Any]:
+            operations: Sequence[str] = (), min_len: int = MIN_SECRET_LEN) -> Dict[str, Any]:
         if not NAME_RE.match(name or ""):
             raise ValueError("secret names are 1-64 characters of [A-Za-z0-9_.-]")
-        if not isinstance(value, str) or len(value) < MIN_SECRET_LEN:
-            raise ValueError("a secret value must be a string of at least %d characters" % MIN_SECRET_LEN)
+        if not isinstance(value, str) or len(value) < int(min_len):
+            raise ValueError("a secret value must be a string of at least %d characters" % int(min_len))
         if not destinations:
             raise ValueError("a secret must be bound to at least one destination pattern")
         D.parse_patterns(destinations)                 # malformed binding -> refuse to store
@@ -314,11 +317,30 @@ class ExecutorSecrets:
     """The handle placed in ``ExecContext.secrets``. It can obtain a secret only for a granted action that is
     being executed, and scrub text; it cannot list values, add, or revoke."""
 
-    def __init__(self, getter: Any, scrubber: Any, obj_scrubber: Any = None):
+    def __init__(self, getter: Any, scrubber: Any, obj_scrubber: Any = None, generator: Any = None,
+                 deriver: Any = None):
         self._get, self._scrub, self._scrub_obj = getter, scrubber, obj_scrubber
+        self._generate, self._derive = generator, deriver
 
     def get(self, name: str, action: Any, decision: Any, destination: str) -> str:
         return self._get(name, action, decision, destination)
+
+    def generate(self, name: str, action: Any, decision: Any, destinations: Sequence[str],
+                 operations: Sequence[str], ttl_s: Optional[float] = None) -> Dict[str, Any]:
+        """A new credential generated and stored by the authorization service for the granted, executing action
+        (an account CAM registers); returns its public metadata only - the value never leaves the vault except
+        through ``get`` to an operation it is bound to."""
+        if self._generate is None:
+            raise SecretError("this broker cannot generate credentials")
+        return self._generate(name, action, decision, list(destinations), list(operations), ttl_s)
+
+    def store_derived(self, name: str, value: str, action: Any, decision: Any, destinations: Sequence[str],
+                      operations: Sequence[str], ttl_s: Optional[float] = None) -> Dict[str, Any]:
+        """Store a value the executor obtained for the granted, executing action (a one-time verification link or
+        code from CAM's own mail) so that it is used by reference and scrubbed everywhere; public metadata only."""
+        if self._derive is None:
+            raise SecretError("this broker cannot store derived values")
+        return self._derive(name, value, action, decision, list(destinations), list(operations), ttl_s)
 
     def scrub(self, text: str) -> str:
         return self._scrub(text)
@@ -351,6 +373,14 @@ class BoundSecrets:
 
     def get(self, name: str, destination: str) -> str:
         return self._h.get(name, self._action, self._decision, destination)
+
+    def generate(self, name: str, destinations: Sequence[str], operations: Sequence[str],
+                 ttl_s: Optional[float] = None) -> Dict[str, Any]:
+        return self._h.generate(name, self._action, self._decision, destinations, operations, ttl_s)
+
+    def store_derived(self, name: str, value: str, destinations: Sequence[str], operations: Sequence[str],
+                      ttl_s: Optional[float] = None) -> Dict[str, Any]:
+        return self._h.store_derived(name, value, self._action, self._decision, destinations, operations, ttl_s)
 
     def scrub(self, text: str) -> str:
         return self._h.scrub(text)

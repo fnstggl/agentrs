@@ -422,8 +422,10 @@ def test_the_run_policy_is_the_fixed_default_and_is_what_a_run_loads(svc):
     assert svc.policy_path == RUN_POLICY_PATH
     pol = load_policy(RUN_POLICY_PATH)
     assert pol.modes["staging"].own_process_services and not pol.modes["live"].own_process_services
-    # 8765: the EA reference staging port; 8888: the private SearXNG service web.search queries (harness/web)
-    assert pol.local_services == [("127.0.0.1", 8765), ("127.0.0.1", 8888)] and pol.rate_write_global is not None
+    # 8765: the EA reference staging port; 19579: CAM's owned site at this instance's public address (camsite);
+    # 8888: the private SearXNG service web.search queries (harness/web)
+    assert pol.local_services == [("127.0.0.1", 8765), ("175.155.64.175", 19579), ("127.0.0.1", 8888)] \
+        and pol.rate_write_global is not None
 
 
 # ---------------------------------------------------------------------------------------------------------------

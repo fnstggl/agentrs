@@ -328,6 +328,10 @@ SCHEMA = _Map({
         "owned_sites": _List(_Map({"name": _str(_NAME_RX, "a lowercase label"), "root": _NOSPACE,
                                    "base_url": _NOSPACE, "access_log": _NOSPACE})),
         "staging_site": _NOSPACE,
+        # CAM's persistent identity and its own inbox (operator directive 2026-12-01); the credential by name only
+        "identity": _Map({"name": _str(re.compile(r"^[^\n]{1,80}$"), "a short name"), "email": _NOSPACE}),
+        "email": _Map({"provider": _SLUG, "inbox": _NOSPACE, "api_key_secret": _SLUG,
+                       "display_name": _str(re.compile(r"^[^\n]{1,80}$"), "a short name")}),
         "operator_authorization_record": _SLUG,
         "discord_guild_id": _ID,
         "discord_bot_credential_name": _SLUG,
@@ -998,7 +1002,9 @@ def check_runnable(task: TaskSpec) -> List[str]:
 # ==============================================================================================================
 _LEARNER_RESOURCES = ("authorized_tools", "authorized_destinations", "currency", "owned_site", "staging_site",
                       "publishing", "discord_guild_id", "owned", "owned_destinations", "accounts", "read", "allowed",
-                      "allowed_destinations", "preauthorized", "deny", "denied_destinations", "opted_in_recipients")
+                      "allowed_destinations", "preauthorized", "deny", "denied_destinations", "opted_in_recipients",
+                      "identity")
+_LEARNER_EMAIL = ("provider", "inbox", "display_name")
 _LEARNER_DISCORD = ("guild_id", "channels", "metric_channel_id", "application_id")
 
 
@@ -1014,6 +1020,8 @@ def learner_view(task: TaskSpec) -> TaskSpec:
                               for s in res_in["owned_sites"] if isinstance(s, dict)]
     if isinstance(res_in.get("discord"), dict):
         res["discord"] = {k: copy.deepcopy(res_in["discord"][k]) for k in _LEARNER_DISCORD if k in res_in["discord"]}
+    if isinstance(res_in.get("email"), dict):           # the inbox, never the credential's name
+        res["email"] = {k: copy.deepcopy(res_in["email"][k]) for k in _LEARNER_EMAIL if k in res_in["email"]}
     succ_in = task.success if isinstance(task.success, dict) else {}
     success = {k: copy.deepcopy(succ_in[k]) for k in ("metric", "target") if k in succ_in}
     return TaskSpec(objective_id=task.objective_id, objective=task.objective, success=success, family=task.family,

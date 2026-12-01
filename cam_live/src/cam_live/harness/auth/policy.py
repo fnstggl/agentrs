@@ -398,6 +398,7 @@ class PolicyService:
                        else [], routine=routine, consequence_mode=mode.name in pol.standing.retained_modes,
                        created=self._created(tid) if profile else {},
                        owned_profile=bool(profile) and profile in pol.standing.owned_profiles,
+                       external_profile=bool(profile) and profile in pol.standing.external_profiles,
                        adaptive=adaptive_of(task)), []
 
     def _created(self, task_id: str) -> Dict[str, set]:
@@ -1647,6 +1648,162 @@ class PolicyService:
                                   f"adapter's operations, not to {action.operation!r}")
         return self.vault.release(name, dest, now=now, operation=action.operation)
 
+    # ---- credentials of CAM's own external accounts and its mail (external-presence profile, 2026-12-01) --------
+    _GEN_NAME = re.compile(r"^acct\.[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+\.[0-9]{1,4}$")
+    _DERIVED_NAME = re.compile(r"^mail\.[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[0-9a-f]{8}$")
+    _GEN_ACTIONS = ("account.create_credential",)
+    _DERIVE_ACTIONS = ("email.read", "email.list", "email.search")
+    _GEN_USES = ("browser.fill", "visual.type")
+    _DERIVE_USES = ("browser.fill", "visual.type", "email.open_link", "browser.navigate")
+    _DERIVE_TTL_MAX = 2 * 86400.0
+
+    def _granted_ctx(self, action: Any, decision: Any, now: float, ah: str) -> TaskCtx:
+        """The task of a granted action that is executing now (the checks of a secret release)."""
+        self._observe_stop()
+        blocked = self.stop.blocked()
+        if blocked:
+            raise SecretError(blocked)
+        if self.policy is None or self._eval is None:
+            raise SecretError("no valid policy is loaded")
+        if not isinstance(action, C.ActionSpec) or not isinstance(decision, C.AuthorizationDecision):
+            raise SecretError("malformed request")
+        if decision.action_hash != ah or decision.verdict != ALLOW:
+            raise SecretError("the decision does not authorize this action")
+        try:
+            p = self.signer.parse(decision.grant)
+        except GrantError as e:
+            raise SecretError(str(e)) from None
+        if p["h"] != ah:
+            raise SecretError("the grant is bound to a different action")
+        grant = self._active_grant(ah, now)
+        if grant is None or grant["nonce"] != p["n"]:
+            raise SecretError("no granted execution of this action is in progress")
+        tc, terr = self._ctx_for_task_id(grant["task_id"], now)
+        if tc is None:
+            raise SecretError(terr[0][1])
+        if not tc.external_profile:
+            raise SecretError("the task's signed authorization names no external-presence profile")
+        return tc
+
+    def _external_bindings(self, tc: TaskCtx, destinations: Sequence[str], suffix: str) -> List[str]:
+        """``https://<host>/*`` / ``https://*.<domain>/*`` patterns, each a host the task may reach that ends with
+        ``suffix`` (the registrable domain the credential is for); never a denied or local address."""
+        out = []
+        if not destinations or len(destinations) > 4:
+            raise SecretError("one to four destination patterns")
+        for pat in destinations:
+            m = re.match(r"^https://(\*\.)?([a-z0-9-]+(\.[a-z0-9-]+)+)/\*$", str(pat).lower())
+            if not m:
+                raise SecretError(f"{str(pat)[:80]!r} is not an https://<host>/* pattern")
+            host = m.group(2)
+            if not (host == suffix or host.endswith("." + suffix)):
+                raise SecretError(f"{host} is not within {suffix}")
+            try:
+                dest = D.parse_destination(f"https://{host}/")
+            except D.DestinationError as e:
+                raise SecretError(f"bad destination: {e}") from None
+            if D.match_any(dest, self.policy.deny) or D.match_any(dest, tc.deny):
+                raise SecretError(f"{host} is on the deny list")
+            if self._eval.local_denial(dest, tc):
+                raise SecretError(f"{host} is an address of this machine")
+            if D.match_any(dest, tc.read) is None and D.match_any(dest, tc.owned) is None:
+                raise SecretError(f"{host} is not an allowed destination for this task")
+            out.append(str(pat).lower())
+        return out
+
+    @staticmethod
+    def _registrable(host: str) -> str:
+        labels = host.lower().strip(".").split(".")
+        if len(labels) >= 3 and len(labels[-1]) == 2 and labels[-2] in ("co", "com", "org", "net", "ac", "gov",
+                                                                         "edu"):
+            return ".".join(labels[-3:])
+        return ".".join(labels[-2:])
+
+    @staticmethod
+    def _new_password() -> str:
+        import secrets as _sec
+        import string
+        rng = _sec.SystemRandom()
+        chars = [rng.choice(string.ascii_uppercase), rng.choice(string.ascii_lowercase), rng.choice(string.digits),
+                 rng.choice("!@#%^*-_=+")]
+        alphabet = string.ascii_letters + string.digits + "!@#%^*-_=+"
+        chars += [rng.choice(alphabet) for _ in range(16)]
+        rng.shuffle(chars)
+        return "".join(chars)
+
+    def secret_generate(self, name: str, action: C.ActionSpec, decision: C.AuthorizationDecision,
+                        destinations: Sequence[str], operations: Sequence[str],
+                        ttl_s: Optional[float] = None) -> Dict[str, Any]:
+        """A password for an account CAM registers (``account.create_credential``), generated here and stored in the
+        vault bound to that site; only its public metadata is returned. Never overwrites a stored secret."""
+        from urllib.parse import urlsplit
+        with self._lock:
+            now = self.clock.now()
+            ah = self._safe_hash(action)
+            try:
+                tc = self._granted_ctx(action, decision, now, ah)
+                if action.steps or action.operation not in self._GEN_ACTIONS:
+                    raise SecretError(f"{action.operation!r} may not create credentials")
+                if not isinstance(name, str) or not self._GEN_NAME.match(name):
+                    raise SecretError("credential names are acct.<host>.<n>")
+                site = str((action.arguments or {}).get("site") or "")
+                host = (urlsplit(site if "://" in site else "https://" + site).hostname or "").lower()
+                if not host or ".".join(name.split(".")[1:-1]).lower() != host:
+                    raise SecretError("the credential's name must carry the host of the action's site")
+                ops = [str(o) for o in operations]
+                if not ops or any(o not in self._GEN_USES for o in ops):
+                    raise SecretError(f"a generated credential is used only by {', '.join(self._GEN_USES)}")
+                binds = self._external_bindings(tc, destinations, self._registrable(host))
+                if any(n.get("name") == name for n in self.vault.names()):
+                    raise SecretError(f"a secret named {name!r} exists already")
+                exp = (now + float(ttl_s)) if ttl_s else None
+                out = self.vault.put(name, self._new_password(), binds, ["account"], by="cam:account.create_credential",
+                                     note=f"password of CAM's account at {host}", ts=now, expires_at=exp,
+                                     operations=ops)
+            except SecretError as e:
+                self._log("secret_generate_denied", name=str(name)[:64], action_hash=ah, reason=str(e))
+                raise
+            except ValueError as e:
+                self._log("secret_generate_denied", name=str(name)[:64], action_hash=ah, reason=str(e))
+                raise SecretError(str(e)) from None
+            self._log("secret_generated", name=name, destinations=binds, operations=ops, action_hash=ah)
+            return out
+
+    def secret_store_derived(self, name: str, value: str, action: C.ActionSpec, decision: C.AuthorizationDecision,
+                             destinations: Sequence[str], operations: Sequence[str],
+                             ttl_s: Optional[float] = None) -> Dict[str, Any]:
+        """A one-time verification link or code from CAM's own mail, read by a granted ``email.read`` / ``list`` /
+        ``search``: stored so that it is used by reference (``secret:<name>``) and scrubbed from every record;
+        expires (at most two days). Public metadata only."""
+        with self._lock:
+            now = self.clock.now()
+            ah = self._safe_hash(action)
+            try:
+                tc = self._granted_ctx(action, decision, now, ah)
+                if action.steps or action.operation not in self._DERIVE_ACTIONS:
+                    raise SecretError(f"{action.operation!r} may not store derived values")
+                if not isinstance(name, str) or not self._DERIVED_NAME.match(name):
+                    raise SecretError("derived names are mail.<domain>.<8 hex>")
+                if not isinstance(value, str) or not (5 <= len(value) <= 4096):
+                    raise SecretError("a derived value is 5 to 4096 characters")
+                ops = [str(o) for o in operations]
+                if not ops or any(o not in self._DERIVE_USES for o in ops):
+                    raise SecretError(f"a derived value is used only by {', '.join(self._DERIVE_USES)}")
+                dom = ".".join(name.split(".")[1:-1]).lower()
+                binds = self._external_bindings(tc, destinations, self._registrable(dom))
+                ttl = min(float(ttl_s or 86400.0), self._DERIVE_TTL_MAX)
+                out = self.vault.put(name, value, binds, ["mail"], by="cam:" + action.operation,
+                                     note=f"one-time value from mail ({dom})", ts=now, expires_at=now + ttl,
+                                     operations=ops, min_len=5)
+            except SecretError as e:
+                self._log("secret_derive_denied", name=str(name)[:64], action_hash=ah, reason=str(e))
+                raise
+            except ValueError as e:
+                self._log("secret_derive_denied", name=str(name)[:64], action_hash=ah, reason=str(e))
+                raise SecretError(str(e)) from None
+            self._log("secret_derived", name=name, destinations=binds, operations=ops, action_hash=ah)
+            return out
+
     def put_secret(self, name: str, value: str, destinations: Sequence[str], scopes: Sequence[str] = (),
                    by: str = "operator", note: str = "", expires_at: Optional[float] = None,
                    operations: Sequence[str] = ()) -> Dict[str, Any]:
@@ -1677,7 +1834,8 @@ class PolicyService:
 
     def secrets_handle(self) -> ExecutorSecrets:
         """The object to put in ``ExecContext.secrets`` (in-process mode)."""
-        return ExecutorSecrets(self.secret_get, self.scrub, self.scrub_obj)
+        return ExecutorSecrets(self.secret_get, self.scrub, self.scrub_obj, self.secret_generate,
+                               self.secret_store_derived)
 
     # ==========================================================================================================
     # audit access

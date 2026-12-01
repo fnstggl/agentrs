@@ -46,6 +46,12 @@ echo "run directory: $R"
 # the credential first: credentials.store treats a run directory that already has auth/ as prepared by the supervisor
 # (and then expects its verifier/ directory to exist)
 $PY -m cam_live.harness.credentials set discord_bot_token --run-dir "$R" --from-file "$CONF/discord_bot_token"
+# CAM's own inbox (operator directive 2026-12-01): the inbox-scoped AgentMail key, bound to the AgentMail API and to the
+# email.* operations; released only to a granted e-mail action, never to CAM's context
+if [ -s "$CONF/agentmail_api_key" ]; then
+  $PY -m cam_live.harness.credentials set agentmail_api_key --run-dir "$R" --from-file "$CONF/agentmail_api_key" \
+      --dest 'https://api.agentmail.to/*' --op 'email.*'
+fi
 mkdir -p "$R/auth/keys"
 install -m 0644 "$CONF/operator_ed25519.pub" "$R/auth/keys/operator.pub"
 cp "$SIGNED" "$R.signed.json"

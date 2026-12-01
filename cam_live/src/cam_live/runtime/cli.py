@@ -547,6 +547,11 @@ def _stage_warm_start(a: argparse.Namespace, cfg: CamLiveConfig, run_dir: str, s
             prov.update(stage_notes(src_path, run_dir))
         except Exception as e:  # noqa: BLE001 - reported, never blocks the start
             prov["carried_notes_error"] = f"{type(e).__name__}: {e}"
+        try:                                         # CAM's external accounts and their credentials (vault)
+            from .carried_accounts import stage as stage_accounts
+            prov.update(stage_accounts(src_path, run_dir))
+        except Exception as e:  # noqa: BLE001 - reported, never blocks the start
+            prov["carried_accounts_error"] = f"{type(e).__name__}: {e}"
     print(f"cam-live run: warm start ({a.init_mode}) from {prov['path']} ({prov['checkpoint_id']}); private copy "
           f"{prov['staged']}", flush=True)
     return prov
