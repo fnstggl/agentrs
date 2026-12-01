@@ -410,7 +410,25 @@ names `actor` / `explore`; timing `sl_offer_s`, `sl_search_s`; learner metrics `
     `steve_var_floor`, `learn`, `weight`, `recent_share`, `max_objectives`, `reanalyse_k`, `imag_nodes`,
     `reward_members`, `ig_signal`, `ig_rate`. `superlearner.enabled` without `lcl.enabled` is a configuration error.
 
-### 7.3 Gaps left for phase 2
+### 7.3 Measured (2026-12-01, RTX 3090 GPU 3, Ornith-1.5-9B + 50m core, ServiceLab w0 "user login", weights from
+`sl/main/w0/learn_L`, LCL overrides of `sl_accept.sh`)
+
+| run | decisions | errors | sl_offer_s (median) | sl_search_s (median) | search ms / rows | previous_learn_s (median) | nvidia-smi peak |
+|---|---|---|---|---|---|---|---|
+| L (LCL only) | 4 | 0 | - | - | - | 2.6 | 20.06 GB |
+| S (depth 1: measured horizon <= 1) | 8 | 0 | 0.05 | 0.06 | 12-23 / 48 | 5.7 | 20.28 GB |
+| S, `depth_min: 3` | 4 | 0 | 0.17 | 0.11 | 61-86 / 2064 | 5.1 | 20.24 GB |
+
+Every decision offered 4 actor and 2 explore slots (16 candidates, backbone slots untouched); memory retrievals from
+the fifth decision on (3 per decision, cosine 0.60-0.72, all accepted); the search's GPU allocation returns to its
+level before (transient < 0.1 GB; the process peak is set by generation and learning); provider steps every decision
+(8 rows reanalysed; KL 0.09 -> 0.001, prior KL 1.78 -> 1.09, proto 0.99 -> 0.38, reward BCE 0.13 -> 0.04, top-1
+agreement of pi_theta with pi_S 0 -> ~1 within 4 decisions); STEVE weights at depth 3 spread over all horizons (e.g.
+0.18 / 0.13 / 0.24 / 0.44); the `search` / `actor` tests mature with every decision. Added latency ~0.1-0.3 s on the
+decision path and ~2.5-3 s of learning per decision (2 provider steps with reanalysis), within §5's criterion (5).
+Before §7.2 (2) the first decision's pi_S was one-hot (S = L while Q_hat spanned 1.2).
+
+### 7.4 Gaps left for phase 2
 
 `scripts/sl_actor_warmstart.py` (offline warm start of the actor) is not written; world-head BALD; `realise()`;
 skills as options with a precondition head and search-driven `skill.induce` (only the `SearchResult.is_skill` hook
