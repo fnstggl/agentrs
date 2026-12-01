@@ -49,7 +49,8 @@
     training seed, 2026-12-01).** An adapter trained by RL only on servicelab + workshop beats frozen Ornith on unseen
     mech instances zero-shot (return +0.065, p 0.000; it submits and hypothesises more). Trained further on mech, it
     gains *less* than a fresh adapter trained identically (pre-registered Dk - D0: k = 5 -0.113, k = 10 -0.067,
-    p <= 0.003); after 10 iterations both reach the same level (0.127 vs 0.129) - but the experienced adapter also
+    p <= 0.003); after 10 iterations both reach the same level (0.127 vs 0.129) - a second training seed does not
+    repeat this (D10 - D0 +0.051; verdict after the third, R9r) - and the experienced adapter also
     keeps its servicelab + workshop skill completely (-0.002 vs before, p 0.87), so one continually trained adapter
     holds all three. Replication with two further training seeds (R9r) is running (R9).
 
@@ -375,9 +376,9 @@ Development findings so far:
   worlds; Path A cross-world adapters no better than own-world). R8's RL adapter transfers to unseen *instances* of
   the families it trained on; R9's servicelab + workshop adapter transfers zero-shot to mech (+0.065 return), a
   family it never trained on - one experience run, one unfamiliar family, small absolute effect.
-* **Compounding (experienced CAM learns an unfamiliar family faster than fresh CAM).** Not supported: in R9 (one
-  training seed per arm) experience gave a head start but a smaller learning gain, and no advantage after 10
-  iterations. Replication (R9r) running.
+* **Compounding (experienced CAM learns an unfamiliar family faster than fresh CAM).** Undecided: in R9 (training
+  seed 1) experience gave a head start but a smaller learning gain; training seed 2 gives the opposite sign at k = 10.
+  The pre-registered three-seed verdict (R9r) is pending.
 * **Long-horizon strategic value learning.** ARROW's imagined returns exceeded the achievable maximum (1.46, 2.1)
   in two configurations. R10's head on Ornith's states predicts immediate consequences well enough to choose among
   sampled actions of frozen Ornith (+0.045 return; nothing over the RL adapter, R10b), but its return-to-go
@@ -606,6 +607,10 @@ R8's feedback cost: stale repeats 0.02 vs frozen 0.00 per episode (R8's rl25: 0.
 * Caveats: one training seed per arm - the CIs cover test instances, not training runs, and the dip at k = 5 may be one
   unlucky update; one experience run; one unfamiliar family. Replication with training seeds 2 and 3 (R9r,
   pre-registered with a decision rule) is running.
+* *Interim, R9r seed 2 (2026-12-01 23:55 UTC; no verdict before seed 3, per the pre-registration):* seed 2 does not
+  repeat seed 1. exp10_s2 0.269 vs fresh10_s2 0.153; D10 - D0 = +0.051 (seed 1: -0.067), D5 - D0 = -0.010 (seed 1:
+  -0.113). Two-seed per-instance mean: D10 - D0 -0.008 [-0.047, +0.029] p 0.68, D5 - D0 -0.061 p 0.005. The seed-1
+  result was largely training-run noise; R9's negative "compounding" conclusion is withdrawn pending seed 3.
   R8's mech result (0.326 after 25 mixed iterations) is not comparable with fresh10 here (10 vs 25 updates).
 
 ## R10. Learned value on Ornith's own hidden states, used to choose actions (`experiments/predictive/r10`)
