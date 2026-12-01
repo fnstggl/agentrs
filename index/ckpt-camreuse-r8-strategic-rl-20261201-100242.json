@@ -1,0 +1,45 @@
+{
+ "tag": "ckpt-camreuse-r8-strategic-rl-20261201-100242",
+ "commit": "2605aac97aa74b523b46471c1bbb550c5c940af7",
+ "branch": "feat/cam-reuse",
+ "paths": [
+  "/workspace/cam-reuse/experiments/strategic_rl/r8/adapter_it5",
+  "/workspace/cam-reuse/experiments/strategic_rl/r8/adapter_it10",
+  "/workspace/cam-reuse/experiments/strategic_rl/r8/adapter_it15",
+  "/workspace/cam-reuse/experiments/strategic_rl/r8/adapter_it20",
+  "/workspace/cam-reuse/experiments/strategic_rl/r8/adapter_it25",
+  "/workspace/cam-reuse/experiments/strategic_rl/r8/adapter_last",
+  "/workspace/cam-reuse/experiments/strategic_rl/r8/optim.pt",
+  "/workspace/cam-reuse/experiments/strategic_rl/r8/state.json",
+  "/workspace/cam-reuse/experiments/strategic_rl/r8/train_log.jsonl",
+  "/workspace/cam-reuse/experiments/strategic_rl/r8/val_it0.json",
+  "/workspace/cam-reuse/experiments/strategic_rl/r8/val_it5.json",
+  "/workspace/cam-reuse/experiments/strategic_rl/r8/val_it10.json",
+  "/workspace/cam-reuse/experiments/strategic_rl/r8/val_it15.json",
+  "/workspace/cam-reuse/experiments/strategic_rl/r8/val_it20.json",
+  "/workspace/cam-reuse/experiments/strategic_rl/r8/val_it25.json",
+  "/workspace/cam-reuse/experiments/strategic_rl/r8/experience.sqlite",
+  "/workspace/cam-reuse/experiments/strategic_rl/r8/train.log",
+  "/workspace/cam-reuse/experiments/strategic_rl/r8/eval.log",
+  "/workspace/cam-reuse/experiments/strategic_rl/r8/probe.log",
+  "/workspace/cam-reuse/experiments/strategic_rl/r8/probe.json",
+  "/workspace/cam-reuse/experiments/strategic_rl/r8/report_test.md",
+  "/workspace/cam-reuse/experiments/strategic_rl/r8/eval_test/episodes.jsonl",
+  "/workspace/cam-reuse/experiments/strategic_rl/r8/eval_test/experience.sqlite",
+  "/workspace/cam-reuse/experiments/strategic_rl/r8/eval_test/run.json"
+ ],
+ "note": "R8: GRPO adapters (it5-25), optimiser, train/val/test records",
+ "created_utc": "20261201-100242",
+ "archive_sha256": "4f590e59e51b9a6aedc61788ef37c08767e0fc024d5bdb611d73798742d9b294",
+ "archive_bytes": 455364455,
+ "parts": [
+  {
+   "name": "r8-strategic-rl.tar.gz.part00",
+   "sha256": "4f590e59e51b9a6aedc61788ef37c08767e0fc024d5bdb611d73798742d9b294",
+   "bytes": 455364455
+  }
+ ],
+ "restore": "cat <name>.tar.gz.part* > <name>.tar.gz && sha256sum <name>.tar.gz (= archive_sha256) && tar xzf <name>.tar.gz",
+ "n_files": 35,
+ "url": "https://github.com/fnstggl/agentrs/releases/tag/ckpt-camreuse-r8-strategic-rl-20261201-100242"
+}
