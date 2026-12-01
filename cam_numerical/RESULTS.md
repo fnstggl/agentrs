@@ -131,3 +131,10 @@ AMAGO (Transformer over the whole episode, real trajectories only), 2M steps: ru
 * (2026-12-01) ServiceLab rewards a systematic experimentation *procedure* that frozen Ornith does not follow
   (N0): a policy-RL signal on ServiceLab has ~27 points of first-attempt headroom over frozen Ornith and ~20 points
   over Ornith + memory in a lifetime.
+* (2026-12-01) Learners started from scratch on numerical observations (AMAGO, 1M steps) reach 8-16 % on unseen
+  worlds versus Ornith's 47 % (N1); representation and memory were not the limiting factors. Do not expect a
+  from-scratch numerical policy to supply better ServiceLab trajectories for policy RL soon; Ornith-centred
+  combinations (N5) are the near-term source.
+* (2026-12-01) Experience records: N5 writes every Ornith decision (with the full candidate distribution and the
+  behaviour probabilities) to the common `ExperienceStore`, under
+  `$CAM_NUM_HOME/experiments/n5/*/experience.sqlite`; these are usable as on- or off-policy data by the RL workstream.

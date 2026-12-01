@@ -48,6 +48,12 @@ GPU, append a line to `$CAM_NUM_HOME/../GPU_LEASES.log` (`/workspace/GPU_LEASES.
 fits; Ornith-9B inference needs ~19 GB in bf16 and must not be co-scheduled with another Ornith job. The numerical
 learners of N1 use ~0.7 GB each. When the policy-RL session runs on another machine, leases are only advisory.
 
+Many small learners share the GPU through **NVIDIA MPS** (`nvidia-cuda-mps-control -d` with
+`CUDA_MPS_PIPE_DIRECTORY=/workspace/cam-num/mps/pipe`; `run_isolated.sh` passes it). Without MPS, 8-10 small processes
+time-slice and each runs several times slower. A process that does not set the variable runs outside MPS, which
+also works. To give a priority job (an Ornith run) the GPU without losing a learner's progress, pause the learner
+with `kill -STOP <pid>` (and its children) and resume with `kill -CONT`; note it in the lease log.
+
 ## 4. Shared findings
 
 Findings that change the other workstream's decisions are summarised in `cam_numerical/RESULTS.md` (section
