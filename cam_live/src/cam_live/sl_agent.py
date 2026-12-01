@@ -278,8 +278,20 @@ class SuperLearner:
             a.validate_fn = saved
         for k_, v_ in invalid.items():
             fails[k_] = fails.get(k_, 0) + int(v_)
+        # the filter keeps everything when every candidate fails its interface or deadline check (a fail-open meant for
+        # the backbone's whole proposal set); a remembered action is judged on its own (review 2026-12-01)
+        perm = set(a.task.interfaces) if a.task is not None and a.task.interfaces else set()
+        deadline = a._deadline()
+        own = []
+        for x in kept:
+            if perm and any(md not in perm and md != "internal" for md in [x.modality] + [y.modality for y in x.steps]):
+                fails["interface_not_permitted"] = fails.get("interface_not_permitted", 0) + 1
+            elif deadline is not None and float(x.est_cost.seconds) > max(deadline - now, 0.0):
+                fails["exceeds_time_left"] = fails.get("exceeds_time_left", 0) + 1
+            else:
+                own.append(x)
         out = []
-        for x in kept:                                      # ... then the environment's validator, one by one
+        for x in own:                                       # ... then the environment's validator, one by one
             errs: List[Any] = []
             if saved is not None:
                 try:
@@ -424,7 +436,8 @@ class SuperLearner:
             lc_ = logits[:n].double().cpu().masked_fill(~feas, float("-inf"))
             pi_actor = torch.softmax(lc_, -1)
             done = getattr(self.lcl, "done_keys", set()) or set()
-            allowed = torch.tensor([exact_key(x) not in done for x in U], device=dev)
+            from .lcl_agent import action_key           # LCL's done_keys use its own key (operation + arguments)
+            allowed = torch.tensor([action_key(x) not in done for x in U], device=dev)
             allowed[:n] &= feas.to(dev)
             depth = self._depth()
             nrm = self.state.norm
@@ -446,19 +459,22 @@ class SuperLearner:
         scale = nrm.scale()
         pol = search_policy(res, pi_actor, sup, feas, c.beta_search, c.kappa, scale) if res is not None else None
         # IG over C_t: IG* from the search's first level, else the pool's IG computed for the offer
-        ig = None
+        ig = ig_x = None
         if res is not None and res.ig_star is not None:
             ig = res.ig_star.cpu()
+            ig_x = res.ig_dyn_star.cpu() if res.ig_dyn_star is not None else None
         else:
             co = getattr(self, "cur_offer", None) or {}
             pos = {i_: j for j, i_ in enumerate(co.get("ids", []))}
             if co and all(x.action_id in pos for x in cands):
                 ig = torch.tensor([float(co["ig"][pos[x.action_id]]) for x in cands], dtype=torch.float64)
+                if co.get("ig_dyn") is not None:
+                    ig_x = torch.tensor([float(co["ig_dyn"][pos[x.action_id]]) for x in cands], dtype=torch.float64)
         top = torch.argsort(logits[n:].double().cpu(), descending=True)[:16].tolist() if len(rest) else []
         pi_U = torch.softmax(logits.double().cpu(), -1)
         st = self.lcl.state
         self.cur = {
-            "n": n, "pi_s": pol["pi_s"] if pol else None, "pi_actor": pi_actor, "ig": ig,
+            "n": n, "pi_s": pol["pi_s"] if pol else None, "pi_actor": pi_actor, "ig": ig, "ig_explore": ig_x,
             "pool_specs": [spec_compact(x) for x in rest],
             "diag": {"pool": len(self.pool), "universe": len(U), "goals": [{"text": t, "w": round(w, 4)}
                                                                             for t, w in zip(texts, ws)],
@@ -496,8 +512,8 @@ class SuperLearner:
     def explore_signal(self, n: int) -> Optional[List[float]]:
         """IG* over the offered candidates: one (averaged) epistemic signal of LCL's exploratory values."""
         cur = self.cur if self.cur.get("n") == n else {}
-        ig = cur.get("ig")
-        if not self.c.ig_signal or ig is None or len(ig) != n:
+        ig = cur.get("ig_explore")                       # the transition ensemble's part: LCL adds the value ensemble's
+        if not self.c.ig_signal or ig is None or len(ig) != n:   # disagreement itself (no double counting)
             return None
         vals = [float(x) for x in ig]
         if not all(math.isfinite(x) for x in vals):
@@ -510,9 +526,8 @@ class SuperLearner:
 
     def weight(self) -> float:
         st = self.lcl.state
-        if self.c.w_fixed >= 0:
-            return float(self.c.w_fixed)
-        return float(self.c.w_max) * st.level("search") * st.reliab
+        w = float(self.c.w_fixed) if self.c.w_fixed >= 0 else float(self.c.w_max) * st.level("search") * st.reliab
+        return min(1.0, max(0.0, w))                      # a mixture weight: pi_o stays a distribution
 
     def mixture(self, evals: Sequence[Any], feas: torch.Tensor) -> Optional[Dict[str, Any]]:
         """pi_S and pi_theta(. | C_t) on LCL's feasible support, the weight of pi_S in the ordinary policy, and the

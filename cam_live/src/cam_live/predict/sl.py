@@ -323,7 +323,8 @@ def bald(p: Tensor) -> Tensor:
 
 
 # ================================================================================================ specs
-_SPEC_SKIP = ("rationale", "verify", "parent_decision_id", "experiment_id", "prerequisites")
+_SPEC_SKIP = ("rationale", "parent_decision_id", "experiment_id", "prerequisites")   # verify kept: a re-instantiated
+# action keeps its own VerificationCondition (review 2026-12-01)
 
 
 def spec_compact(a: Any) -> Dict[str, Any]:
@@ -350,7 +351,8 @@ def spec_from(d: Dict[str, Any]) -> Any:
 
 def exact_key(a: Any) -> str:
     import json
-    return f"{a.operation}:{json.dumps(a.arguments or {}, sort_keys=True, default=str)}"
+    return (f"{a.operation}:{json.dumps(a.arguments or {}, sort_keys=True, default=str)}"
+            f"{'@' + str(a.target) if getattr(a, 'target', '') else ''}")
 
 
 def r4(x: Optional[Tensor], n: int = 4) -> Optional[List[float]]:

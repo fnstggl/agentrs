@@ -511,3 +511,98 @@ def test_checkpoint_and_lifetime_round_trip_and_older_checkpoints_load(tmp_path)
         assert c.sl.state.memory == {} and "search" in c.lcl.state.tests and c.lcl.state.tests["search"].t == 0
     finally:
         c.close()
+
+
+# ------------------------------------------------------------------------------------------------ review 2026-12-01
+class _FlatHead(torch.nn.Module):
+    def __init__(self, vals):
+        super().__init__()
+        self.v = torch.tensor(vals)
+
+    def forward(self, z):
+        return self.v.expand(*z.shape[:-1], len(self.v))
+
+
+class _ZeroActor:
+    def logits(self, z, mask, b, e_u=None):
+        return z.sum(-1) * 0
+
+
+class _StillTrans:
+    n_members = 2
+
+    def __call__(self, z, dt, b):
+        mm = torch.stack([b + 0.0 * z, b + 0.0 * z])
+        return NS(member_mean=mm, member_log_var=torch.zeros_like(mm))
+
+
+def test_an_imagined_node_with_no_action_left_backs_up_its_bootstrap_value_not_zero():
+    """A universe of 2 actions at depth 2: the second imagined node has nothing left to sample. Its horizons fall back
+    to the bootstrapped Q(b, a), so every horizon's target stays near the flat value (it used to back up r + gamma 0,
+    a low-variance target that STEVE trusted: q_hat 0.54 against 0.79 with 6 actions)."""
+    model = NS(decision_latent=lambda b, e, g: e + b.unsqueeze(-2))
+    heads = {"lcl_value": _FlatHead([1.0, 1.1, 0.9]), "lcl_verified": _FlatHead([0.0])}     # Q ~ 0.73
+    q = {}
+    for na in (2, 6):
+        res = latent_search(model, heads, _ZeroActor(), _FlatHead([-2.0, -2.05, -1.95]), _StillTrans(),
+                            b=torch.zeros(1, D), h=torch.zeros(1, 1, D), pad=torch.ones(1, 1, dtype=torch.bool),
+                            e_A=torch.randn(1, na, D, generator=torch.Generator().manual_seed(1)), dt_A=torch.ones(na),
+                            n_root=2, root_feas=torch.ones(2, dtype=torch.bool),
+                            allowed=torch.ones(na, dtype=torch.bool), e_goals=torch.zeros(1, D), w_goals=[1.0],
+                            w_ver=0.0, gamma=0.9, depth=2, k_child=6, beta=3.0, scale=0.1,
+                            generator=torch.Generator().manual_seed(0))
+        assert res.depth == 2
+        assert float(res.t_means[0].min()) > 0.7
+        q[na] = float(res.q_hat[0])
+    assert q[2] > 0.7 and q[6] > 0.7
+
+
+def test_review_fixes_memory_spec_weight_clamp_guarded_mixture_and_support_without_a_prior(tmp_path):
+    from test_lcl_explore import _select, _cands
+    from cam_live.contracts import ToolDescriptor
+    # the stored spec keeps the action's own verification and its target; the key tells targets apart
+    a1 = ActionSpec("x", "browser.click", modality="browser", arguments={"ref": "e1"}, target="https://a.example/")
+    a1.verify.kind = "element_state"
+    a1.verify.spec = {"changed": True}
+    back = S.spec_from(S.spec_compact(a1))
+    assert back.verify.kind == "element_state" and back.verify.spec == {"changed": True}
+    assert back.target == "https://a.example/"
+    a2 = ActionSpec("y", "browser.click", modality="browser", arguments={"ref": "e1"}, target="https://b.example/")
+    assert S.exact_key(a1) != S.exact_key(a2)
+    # w_S is a mixture weight
+    ctl, sl, arm, evals, _ = _ctl_with_sl([0.05, 0.05, 0.05, 0.8, 0.05], [0.2] * 5, w_fixed=2.5)
+    assert sl.weight() == 1.0
+    arm()
+    d = _select(ctl, evals, 0)
+    assert all(p >= 0 for p in d.probabilities) and abs(sum(d.probabilities) - 1.0) < 1e-9
+    # a failing superlearner never takes the decision down: LCL's own policy acts
+    def boom(*_a, **_k):
+        raise RuntimeError("sl broke")
+    sl.mixture = boom
+    sl.explore_signal = boom
+    arm()
+    d = _select(ctl, _cands(), 1)
+    assert "sl_error" in d.diagnostics["selection"]["lcl"] and abs(sum(d.probabilities) - 1.0) < 1e-9
+    # no backbone prior at all (independence arms): only experience supports a learned value
+    s0 = L.support_weights([None, None, None], -20.0, -10.0, experience=[0.5, None, 0.0], missing=0.0)
+    assert s0.tolist() == [0.5, 0.0, 0.0]
+    s1 = L.support_weights([None, None], -20.0, -10.0)
+    assert s1.tolist() == [1.0, 1.0]
+    # a remembered action is judged on its own interface (the filter's fail-open is for whole proposal sets)
+    agent = _agent(tmp_path)
+    try:
+        assert "browser" not in (agent.task.interfaces or ["browser"])
+        sl2 = agent.sl
+        sl2.c.memory_min_cos = -1.0
+        tools = _tools(tmp_path) + [ToolDescriptor("browser.open", "browser", "Open a page.",
+                                                   {"type": "object", "properties": {"url": {"type": "string"}},
+                                                    "required": ["url"]}, side_effects="external_read")]
+        sl2.state.memory.clear()
+        sl2.state.remember(ActionSpec("m", "browser.open", modality="browser",
+                                      arguments={"url": "https://a.example"}), "executed", 1)
+        items = agent._items()
+        out = sl2.retrieve(items, agent._belief(items), [], [t for t in tools if t.available], 1000.0, "pfx")
+        assert out == []
+        assert sl2.offer["memory"]["failures"].get("interface_not_permitted") == 1
+    finally:
+        agent.close()

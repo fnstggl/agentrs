@@ -296,8 +296,11 @@ class LCLController:
         ig = [(e.extras or {}).get("info_gain_nats") for e in evals]
         if n and all(x is not None and math.isfinite(float(x)) for x in ig):
             sigs.append([float(x) for x in ig])
-        sl = getattr(self.a, "sl", None)                  # superlearner: IG* of the learned models (one more signal,
-        sig_sl = sl.explore_signal(n) if sl is not None else None    # averaged with the others: no double counting)
+        sl = getattr(self.a, "sl", None)                  # superlearner: IG* of the transition ensemble (one more
+        try:                                              # signal, averaged with the others; the value ensemble's
+            sig_sl = sl.explore_signal(n) if sl is not None else None   # disagreement is cur["info"] already)
+        except Exception:  # noqa: BLE001 - the superlearner never takes a decision down
+            sig_sl = None
         if sig_sl is not None:
             sigs.append(sig_sl)
         eps = [0.5] * n
@@ -411,8 +414,10 @@ class LCLController:
         if c.support_experience > 0:                      # executed approaches: learned values, not extrapolation
             cnt = self._approach_counts()
             exp_sup = [min(1.0, cnt.get(self._akey(e.action), 0) / float(c.support_experience)) for e in evals]
+        no_prior = not bool(getattr(getattr(self.a, "settings", None), "use_backbone", True))
         sup = support_weights(raw, c.support_lo_nats, c.support_hi_nats,
-                              [action_key(e.action) in done for e in evals], experience=exp_sup)
+                              [action_key(e.action) in done for e in evals], experience=exp_sup,
+                              missing=0.0 if no_prior else 1.0)
         return sup, exp_sup
 
     # ------------------------------------------------------------------------------------------------ select
@@ -456,7 +461,11 @@ class LCLController:
             # superlearner (docs/SUPERLEARNER.md §3.8): pi_S enters the ordinary policy only with its own evidence
             # (w_S = w_max level(search) x reliability) and joins the probe mixture that collects that evidence
             sl = getattr(a, "sl", None)
-            sl_mix = sl.mixture(evals, feas) if sl is not None else None
+            try:
+                sl_mix = sl.mixture(evals, feas) if sl is not None else None
+            except Exception as ex:  # noqa: BLE001 - the superlearner never takes a decision down: LCL's own policy
+                sl_mix = None
+                diag["sl_error"] = f"{type(ex).__name__}: {ex}"[:200]
             if sl_mix is not None:
                 pi_s, pi_act, w_s = sl_mix["pi_s"], sl_mix["pi_actor"], float(sl_mix["w"])
                 if pi_s is not None and w_s > 0:

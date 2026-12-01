@@ -488,7 +488,7 @@ class RestartBetting:
 # ================================================================================================ selection maths
 def support_weights(raw_logp: Sequence[Optional[float]], lo_nats: float, hi_nats: float,
                     contradicted: Optional[Sequence[bool]] = None,
-                    experience: Optional[Sequence[float]] = None) -> Tensor:
+                    experience: Optional[Sequence[float]] = None, missing: float = 1.0) -> Tensor:
     """s(a) in [0, 1]: the share of the learned advantage applied to candidate a (behaviour-constrained policy
     improvement, BCQ-style). Support: the backbone's raw prior log-score relative to its best candidate, 0 at or below
     ``lo_nats``, 1 at or above ``hi_nats``, linear between; a candidate without a prior score keeps 1. Evidence:
@@ -499,13 +499,14 @@ def support_weights(raw_logp: Sequence[Optional[float]], lo_nats: float, hi_nats
     repeated no-op installs; verified head 0.90 on them). Experience (2026-12-01): ``experience[a]`` in [0, 1], the
     share of full support that executed, matured decisions of a's approach give (``support_experience``): once
     exploration has executed an action the backbone all but excludes, its learned value is no extrapolation, so the
-    larger of the two counts."""
+    larger of the two counts. ``missing``: the support of a candidate without a prior score (1; 0 where no prior
+    exists at all - the independence arms without the backbone - so only experience supports a learned value)."""
     known = [float(x) for x in raw_logp if x is not None and math.isfinite(float(x))]
     m = max(known) if known else 0.0
     out = []
     for i, x in enumerate(raw_logp):
         if x is None or not math.isfinite(float(x)):
-            s = 1.0
+            s = float(missing)
         else:
             s = min(1.0, max(0.0, (float(x) - m - lo_nats) / (hi_nats - lo_nats)))
         if experience is not None and i < len(experience) and experience[i] is not None:

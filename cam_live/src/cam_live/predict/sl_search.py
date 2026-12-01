@@ -46,6 +46,8 @@ class SearchResult:
     skipped: str = ""                     # why a deeper level was not expanded (budget), "" otherwise
     ig: Optional[Tensor] = None           # [N_root] IG at the root (scaled)
     ig_star: Optional[Tensor] = None      # [N_root] IG* = IG + gamma mean_m max IG at the next imagined step
+    ig_dyn_star: Optional[Tensor] = None  # [N_root] IG* of the transition ensemble alone (LCL's exploration signal:
+                                          # LCL supplies the value ensemble's disagreement itself)
     nodes: Dict[str, Tensor] = field(default_factory=dict)   # depth-1 nodes: b, S, valid, wbar (actor's loss)
     is_skill: Optional[List[bool]] = None  # root actions that are skills (procedures hook, phase 2)
     imagined: bool = True                 # model output, never an observation or a label
@@ -114,7 +116,7 @@ def latent_search(model: Any, lcl_heads: Dict[str, Any], actor: Any, reward: Any
     nF = int(F_.numel())
     targets: List[Tensor] = [T0]
     nodes: Dict[str, Tensor] = {}
-    ig = ig_star = None
+    ig = ig_star = ig_dyn = ig_dyn_star = None
     depth = max(0, int(depth))
     if nF == 0 or transition is None:
         depth = 0
@@ -129,6 +131,8 @@ def latent_search(model: Any, lcl_heads: Dict[str, Any], actor: Any, reward: Any
         ig_con0 = bald(Q0[F_, 0, :])                                                       # [nF]
         ig = torch.full((n_root,), float("nan"), dtype=torch.float64, device=dev)
         ig[F_] = ig_dyn0 / s_dyn + float(ig_w_consequence) * ig_con0 / s_con
+        ig_dyn = torch.full((n_root,), float("nan"), dtype=torch.float64, device=dev)
+        ig_dyn[F_] = ig_dyn0 / s_dyn
         bm = out.member_mean.permute(1, 0, 2).reshape(nF * M, D)                           # row = root * M + member
         member = torch.arange(M, device=dev).repeat(nF)
         used = torch.zeros(nF * M, NA, dtype=torch.bool, device=dev)
@@ -195,6 +199,7 @@ def latent_search(model: Any, lcl_heads: Dict[str, Any], actor: Any, reward: Any
                     ki = torch.arange(K, device=dev).view(1, K).expand(r, K)
                     ch_b[i:j] = o.member_mean[mi, ri, ki]
             if need_ig:
+                lev["ig_dyn"] = ig1.masked_fill(~valid, float("-inf"))                     # model disagreement only
                 ig1 = ig1 + float(ig_w_consequence) * bald(Q[:, :, 0, :]) / s_con
                 lev["ig"] = ig1.masked_fill(~valid, float("-inf"))
             if not go:
@@ -211,9 +216,14 @@ def latent_search(model: Any, lcl_heads: Dict[str, Any], actor: Any, reward: Any
             Q, RH, lS, valid = lev["Q"], lev["RH"], lev["lS"], lev["valid"]
             R, K = valid.shape
             pi = torch.exp(set_log_softmax(lS, valid))                                      # actor on the set
+            # a child with no action left to sample (every allowed action already used on its path, or done) is a
+            # leaf: its horizons fall back to this level's bootstrapped Q(b, a), not to r + gamma 0 (review 2026-12-01)
+            leaf = (~levels[L]["valid"].any(-1)).view(R, K, 1, 1) if L < depth_eff else None
             V: List[Tensor] = []
             for t in range(0, depth_eff - L + 1):
                 Qs = Q if t == 0 else RH + float(gamma) * Vn[t - 1].view(R, K, G, J)
+                if t > 0 and leaf is not None:
+                    Qs = torch.where(leaf, Q, Qs)
                 c = (wg.view(1, 1, G, 1) * Qs).sum(2).mean(-1)                               # [R, K] composite
                 c = torch.where(valid, c, torch.zeros_like(c))
                 A = c - (pi * c).sum(-1, keepdim=True)
@@ -224,11 +234,12 @@ def latent_search(model: Any, lcl_heads: Dict[str, Any], actor: Any, reward: Any
                     nodes = {"b": lev["b"].detach(), "S": lev["S"], "valid": valid, "wbar": w.detach(),
                              "member": lev["member"]}
             Vn = V
-        R0F = R0[F_]
+        R0F, Q0F = R0[F_], Q0[F_]
+        leaf1 = (~levels[0]["valid"].any(-1)).view(nF, M, 1, 1)                             # imagined leaves
         for hh in range(1, depth_eff + 1):
             Vh = Vn[hh - 1].view(nF, M, G, J)
-            T = (wg.view(1, 1, G, 1) * (R0F[:, None] + float(gamma) * Vh)).sum(2) + float(w_ver) * pver[F_].view(
-                nF, 1, 1)
+            inner = torch.where(leaf1, Q0F[:, None].expand(nF, M, G, J), R0F[:, None] + float(gamma) * Vh)
+            T = (wg.view(1, 1, G, 1) * inner).sum(2) + float(w_ver) * pver[F_].view(nF, 1, 1)
             full = torch.full((n_root, M * J), float("nan"), dtype=torch.float64, device=dev)
             full[F_] = T.reshape(nF, M * J)
             targets.append(full)
@@ -237,12 +248,17 @@ def latent_search(model: Any, lcl_heads: Dict[str, Any], actor: Any, reward: Any
             best = torch.where(torch.isfinite(best), best, torch.zeros_like(best)).view(nF, M).mean(-1)
             ig_star = ig.clone()
             ig_star[F_] = ig[F_] + float(gamma) * best
+            bd = levels[0]["ig_dyn"].max(-1).values
+            bd = torch.where(torch.isfinite(bd), bd, torch.zeros_like(bd)).view(nF, M).mean(-1)
+            ig_dyn_star = ig_dyn.clone()
+            ig_dyn_star[F_] = ig_dyn[F_] + float(gamma) * bd
     q_hat, sigma_q, w = steve_combine([torch.nan_to_num(t, nan=0.0) for t in targets], var_floor)
     q_hat = q_hat.masked_fill(~root_feas.to(dev), float("nan"))
     t_means = torch.stack([t.double().mean(-1) for t in targets], -1)
     return SearchResult(q_hat=q_hat, sigma_q=sigma_q, t_means=t_means, steve_w=w, depth=depth_eff,
                         depth_target=depth, k_child=int(k_child), rows=rows_total,
-                        ms=(time.perf_counter() - t0) * 1000.0, skipped=skipped, ig=ig, ig_star=ig_star, nodes=nodes)
+                        ms=(time.perf_counter() - t0) * 1000.0, skipped=skipped, ig=ig, ig_star=ig_star,
+                        ig_dyn_star=ig_dyn_star, nodes=nodes)
 
 
 def search_policy(res: SearchResult, pi_actor: Tensor, support: Optional[Tensor], feas: Tensor, beta: float,
