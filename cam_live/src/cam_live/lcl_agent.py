@@ -296,6 +296,10 @@ class LCLController:
         ig = [(e.extras or {}).get("info_gain_nats") for e in evals]
         if n and all(x is not None and math.isfinite(float(x)) for x in ig):
             sigs.append([float(x) for x in ig])
+        sl = getattr(self.a, "sl", None)                  # superlearner: IG* of the learned models (one more signal,
+        sig_sl = sl.explore_signal(n) if sl is not None else None    # averaged with the others: no double counting)
+        if sig_sl is not None:
+            sigs.append(sig_sl)
         eps = [0.5] * n
         if sigs:
             parts = []
@@ -397,6 +401,20 @@ class LCLController:
             depth = max(1, min(int(c.plan_depth), int(allowed)))
         return transition, policy, depth
 
+    def support(self, evals: Sequence[Any]) -> Tuple[torch.Tensor, Optional[List[float]]]:
+        """(s(a) over the candidates, the experience part): the backbone's raw prior support, raised by matured
+        executions of the candidate's approach, 0 where the identical action's verified change already happened."""
+        c = self.c
+        raw = [(e.extras or {}).get("prior_raw") for e in evals]
+        done = getattr(self, "done_keys", set())
+        exp_sup = None
+        if c.support_experience > 0:                      # executed approaches: learned values, not extrapolation
+            cnt = self._approach_counts()
+            exp_sup = [min(1.0, cnt.get(self._akey(e.action), 0) / float(c.support_experience)) for e in evals]
+        sup = support_weights(raw, c.support_lo_nats, c.support_hi_nats,
+                              [action_key(e.action) in done for e in evals], experience=exp_sup)
+        return sup, exp_sup
+
     # ------------------------------------------------------------------------------------------------ select
     def select(self, evals: Sequence[Any], base_rule: str, objective_id: str, did: str, now: float,
                fields: Dict[str, Any]) -> Any:
@@ -415,6 +433,7 @@ class LCLController:
         diag: Dict[str, Any] = {"alpha": st.alpha(), "levels": {k: st.level(k) for k in st.tests},
                                 "sigma": st.sigma()}
         q_div = pi_xa = None
+        sl_mix = None
         lam = 0.0
         component = None
         x_info: Dict[str, Any] = {}
@@ -427,20 +446,24 @@ class LCLController:
         else:
             U = cur["U"].double()
             sig = st.sigma()
-            raw = [(e.extras or {}).get("prior_raw") for e in evals]
-            done = getattr(self, "done_keys", set())
-            exp_sup = None
-            if c.support_experience > 0:                      # executed approaches: learned values, not extrapolation
-                cnt = self._approach_counts()
-                exp_sup = [min(1.0, cnt.get(self._akey(e.action), 0) / float(c.support_experience)) for e in evals]
-            sup = support_weights(raw, c.support_lo_nats, c.support_hi_nats,
-                                  [action_key(e.action) in done for e in evals], experience=exp_sup)
+            sup, exp_sup = self.support(evals)
             A = cur.get("A_plan")
             L = cur.get("pol")
             pols = lcl_policies(p_base, U, None if A is None else A.double(), None if L is None else L.double(),
                                 st, sig, feas, sup)
             pi_o, pi_l, pi_lp, pi_lr, pi_probe = (pols["ordinary"], pols["learned"], pols.get("plan"),
                                                   pols.get("reward"), pols["probe"])
+            # superlearner (docs/SUPERLEARNER.md §3.8): pi_S enters the ordinary policy only with its own evidence
+            # (w_S = w_max level(search) x reliability) and joins the probe mixture that collects that evidence
+            sl = getattr(a, "sl", None)
+            sl_mix = sl.mixture(evals, feas) if sl is not None else None
+            if sl_mix is not None:
+                pi_s, pi_act, w_s = sl_mix["pi_s"], sl_mix["pi_actor"], float(sl_mix["w"])
+                if pi_s is not None and w_s > 0:
+                    pi_o = (1.0 - w_s) * pi_o + w_s * pi_s
+                if pi_s is not None and sl.c.probe:
+                    probes = [pols[k] for k in ("learned", "plan", "reward") if k in pols]
+                    pi_probe = (sum(probes) + pi_s) / (len(probes) + 1)
             pi_x = experiment_dist(p_base, cur["U_sample"].double(), cur["ver"].double(), cur["info"].double(), c,
                                    sig, feas)
             # the need to explore: no consequence evidence yet, or predictions that keep failing (reliability)
@@ -491,6 +514,8 @@ class LCLController:
                                "write_weight": c.explore_write, "component": component, **x_info}
             if A is not None:
                 diag.update(plan_adv=[round(float(v), 4) for v in A], pi_plan=[round(float(v), 4) for v in pi_lp])
+            if sl_mix is not None:
+                diag["sl"] = sl_mix["diag"]
             if L is not None:                     # the deployed residual policy, exactly (reward.inner.lcl_offsets)
                 pb = p_base * feas
                 pb = pb / pb.sum().clamp_min(1e-12)
@@ -537,6 +562,10 @@ class LCLController:
                 info["pi_lp"] = [float(v) for v in pi_lp]
             if pi_lr is not None:
                 info["pi_lr"] = [float(v) for v in pi_lr]
+            if sl_mix is not None:                # the search's test target and the actor's (monitor) evidence
+                if sl_mix["pi_s"] is not None:
+                    info["pi_s"] = [float(v) for v in sl_mix["pi_s"]]
+                info["pi_actor"] = [float(v) for v in sl_mix["pi_actor"]]
         if component is not None:
             info["component"] = component
         st.pending[dec.decision_id] = info
@@ -659,6 +688,9 @@ class LCLController:
             for key, src in (("pi_lp", "pi_plan"), ("pi_lr", "pi_reward")):   # the components' probe targets
                 if d.get(src) is not None:
                     info[key] = [float(x) for x in d[src]]
+            sl = getattr(self.a, "sl", None)
+            if sl is not None and isinstance(d.get("sl"), dict):            # superlearner: search / actor tests
+                info.update(sl.restore_pending_info(d["sl"], len(mu)))
         st.pending[decision.decision_id] = info
         st.counts[mode] = st.counts.get(mode, 0) + 1
         return True

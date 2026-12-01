@@ -767,8 +767,8 @@ class LCLState:
             row["x_experiment"] = x
         if "pi_l" in info:                        # components: each against the LCL policy it is added to
             pl = torch.tensor(info["pi_l"], dtype=torch.float64)
-            for name, key in (("plan", "pi_lp"), ("reward", "pi_lr")):
-                if key in info:
+            for name, key in (("plan", "pi_lp"), ("reward", "pi_lr"), ("search", "pi_s"), ("actor", "pi_actor")):
+                if key in info and name in self.tests:       # search / actor: the superlearner (predict.sl)
                     x = bet_increment(torch.tensor(info[key], dtype=torch.float64), pl, mu, a, r)
                     self.tests[name].update(x)
                     row["x_" + name] = x

@@ -1269,7 +1269,7 @@ LIFETIME_KEYS: Dict[str, Tuple[str, ...]] = {
     "meta": ("mixer", "life", "promo", "promo_scale", "u_ema", "n_events", "optimizer", "stats", "gate", "selection",
              "validity", "placebos"),
     "agent": ("lifetime", "novelty_pool", "prior_calibration", "exec_calibration", "retention_sets",
-              "retention_ref", "la", "lcl", "carry_reasoning"),
+              "retention_ref", "la", "lcl", "carry_reasoning", "superlearner"),
     "credit": ("selector",),
     "extra": ("scaler", "planner"),
     "aux": ("goal_free", "goal_free_fast"),
@@ -1280,6 +1280,7 @@ LIFETIME_CLEAR: Dict[str, Dict[str, Any]] = {
     "meta.validity": {"rows": [], "slot": {}},          # pending rows wait for the source's decisions' outcomes
     "agent.la": {"pending": {}, "history": []},         # LA: decisions awaiting their predictions' outcomes
     "agent.lcl": {"pending": {}, "intention": None, "objectives": []},   # LCL: the source's decisions / objectives
+    "agent.superlearner": {"last": {}, "log": []},     # superlearner: summaries of the source's decisions
 }
 #: learner providers whose state carries over in ``lifetime`` mode besides those that declare ``carries_lifetime``
 LIFETIME_PROVIDERS = ("retention",)

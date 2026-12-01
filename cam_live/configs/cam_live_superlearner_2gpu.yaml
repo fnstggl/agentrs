@@ -1,0 +1,5 @@
+# The superlearner configuration with the backbone as a two-device pipeline (as configs/cam_live_lcl_2gpu.yaml; needs
+# CUDA_VISIBLE_DEVICES with two devices).
+extends: cam_live_superlearner.yaml
+backbone:
+  devices: [cuda:0, cuda:1]

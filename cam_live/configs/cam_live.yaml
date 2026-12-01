@@ -146,3 +146,11 @@ lcl:
   steps_per_decision: 3
   probe_rate: 0.1
   explore_rate: 0.15
+
+# Superlearner (docs/SUPERLEARNER.md; predict.sl / sl_search / sl_loss, sl_agent): CAM's own actor over the whole
+# authorized pool (actor / information-gain slots in the offer, grounded action memory), a sampled search over the
+# learned latent model trained back into the actor (provider superlearner), directed exploration by the learned
+# models' information gain. Builds on LCL; its policy pi_S acts only through its own betting test and LCL's probes.
+# Off by default on this branch: configs/cam_live_superlearner.yaml enables it (keys: predict.sl.SLConfig).
+superlearner:
+  enabled: false

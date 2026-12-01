@@ -1,9 +1,10 @@
 # SUPERLEARNER — CAM as an independent model-based learner (design, 2026-12-01)
 
-Status: design only (branch `feat/cam-superlearner`, base `b184e7b3a`). Nothing here is implemented. It builds on LCL
-(docs/LCL.md) and on the Ornith-independent exploration that is being written now on `feat/cam-live-explore`
-(`predict.lcl.diverse_dist`, `predict.candidates.approach_key`, `support_weights(experience=...)`, the offer reserve
-with `origins`, `propensity_in_mode`). Where this document names those, it means that branch once merged.
+Status: **phase 1 implemented** on branch `feat/cam-superlearner` (after the merge of `feat/cam-live-explore`), off by
+default (`superlearner.enabled: false`; `configs/cam_live_superlearner.yaml` enables it). §7 lists what was built, where
+it deviates from §3 and why, and what was measured. It builds on LCL (docs/LCL.md) and on the Ornith-independent
+exploration (`predict.lcl.diverse_dist`, `predict.candidates.approach_key`, `support_weights(experience=...)`, the
+offer reserve with `origins`, `propensity_given_offer`).
 
 ## 1. The closed loop in one picture
 
@@ -339,3 +340,79 @@ independence); in D, S's return over the first two objectives and decisions-to-f
   collapse, memory crowding.
 * **Representation and retention** — actor gradients stop at z; replay mixes objectives; the actor probe shows
   drift. Free-text live actions: memory excludes writes; realisation waits for phase 2.
+
+## 7. Phase 1 as implemented (2026-12-01)
+
+### 7.1 Where things are
+
+| design | code |
+|---|---|
+| `SLConfig`, `SLActor`, `attach_sl_heads`, `gumbel_top_k`, `set_log_softmax`, `kl_on_set`, `improved_policy`, `PercentileNormaliser`, `RunningRMS`, `steve_combine`, `transition_ig`, `bald`, compact specs | `predict/sl.py` |
+| latent search (§3.3), `SearchResult`, `search_policy` (pessimism, support gate, pi_S) | `predict/sl_search.py` |
+| provider `superlearner` (§3.4: KL, prior, entropy, proto, imagined-state KL, reward head, reanalysis) | `predict/sl_loss.py` (`SuperLearnerLoss`) |
+| agent side: memory retrieval, offer slots, scoring + search, mixture, logging, learning steps, state | `sl_agent.py` (`SuperLearner`, `SLState`) |
+| wiring | `agent.py` (build, `propose` memory + slots, `_offer`, `evaluate`, `select`, `record_result`, `_learn`, JSON state, probe `sl_actor`); `lcl_agent.py` (`support()`, pi_S in ordinary / probe, pending, `restore_pending`, IG* in `_explore_values`); `predict/lcl.py` (`LCLState.mature`: tests `search`, `actor`); `credit/checkpoint.py` (`LIFETIME_KEYS["agent"]` += `superlearner`, `LIFETIME_CLEAR["agent.superlearner"] = {last, log}`) |
+| configuration | `configs/cam_live.yaml` (`superlearner.enabled: false`), `configs/cam_live_superlearner.yaml`, `configs/cam_live_superlearner_2gpu.yaml` |
+| experiment arms | `scripts/sl_accept.sh`: `learn S`, `learn S0` (search off), `eval ES` / `ESH` (w_fixed 1), `eval CS` / `CF` (independence) |
+| tests | `tests/predict/test_sl.py` (10 tests, CPU) |
+
+Per decision, `diagnostics.selection.lcl.sl` holds: pool / universe size, goals and weights, pi_actor and pi_search over
+C_t, the actor's top 16 over the pool, the search (depth, target depth, K', rows, ms, skipped, STEVE weights, q_hat,
+sigma_q, raw and gated advantages, per-horizon means, scale, beta, kappa), IG and IG*, support, levels of `search` /
+`actor`, lambda_t, the offer slots (ids, operations, Gumbel keys, logits / IG), memory retrievals with failures by
+reason, w_search, GPU memory around the search. `diagnostics.sl_pool` holds P_t \ C_t (compact specs); `offer.origins`
+names `actor` / `explore`; timing `sl_offer_s`, `sl_search_s`; learner metrics `kl`, `prior_kl`, `entropy`, `proto`,
+`imag_kl`, `reward_bce`, `reanalysed`, `top1_agree`, `lambda`.
+
+### 7.2 Deviations from §3 (and why)
+
+1. **Centring of the root advantage.** Â(a) = Q~(a) - sum_b w(b) Q~(b) with w ~ pi_theta(b) s(b) (the supported mass,
+   as LCL's `tilt`), not pi_theta over all of C_t. With the plain centring, the supported actions' negative advantages
+   let an unsupported action with a high extrapolated value gain mass *relatively* (found by
+   `test_search_reduces_to_the_actor_...`); with full support both are identical.
+2. **Normaliser order.** S_t is updated with the decision's Q_hat before it scales pi_S (DreamerV3's order). The node
+   policies inside the search use the previous S, or, before the normaliser has data, the P95 - P5 spread of the root's
+   model-free targets T_0 (>= L). Without this the first decision of the real-model smoke had S = L = 0.05 while Q_hat
+   spanned 1.2: pi_S was one-hot.
+3. **Horizon floor and variance floor.** H = max(`depth_min` 1, min(`depth_max`, the planner's measured horizon)), as
+   LCL's `plan_depth` (ServiceLab's measured horizon is <= 1: without the floor the search would never imagine); STEVE's
+   per-horizon variances are floored at `steve_var_floor` 1e-4 (value members that agree almost exactly would otherwise
+   give h = 0 all the weight whatever the model's members say).
+4. **Reward head.** `sl_reward` is a 3-member `GoalValueHead` (bias -2: a low initial reward); its members are paired
+   with LCL's value members for the target variances. Rows whose verification is pending get no reward label.
+5. **Memory.** Retrieved specs are re-grounded in the tool as the environment describes it now (modality, auth scope),
+   an unavailable tool is a failure (`tool_unavailable`; the feasibility filter does not check availability), writes are
+   excluded at retrieval too (`external_write_excluded`), and the environment validator is applied to each retrieval
+   (the filter's fail-open fallback - keep everything when the validator refuses everything - is bypassed for
+   memory). Executions with status ok and backbone proposals that passed the feasibility filter enter the memory
+   (never writes, programs, `skill.induce`, `wait`); embeddings are cached and recomputed every `memory_refresh` (32)
+   decisions instead of every decision. Retrievals keep provenance `memory`; the actor / explore slots are pool
+   candidates, so no `backbone+actor` provenance merge arises (`offer.origins` records the slot).
+6. **Offer accounting.** The superlearner's slots are taken after backbone and skill slots and before the reserve (whose
+   count shrinks only when the slots would not fit otherwise); within the walker / grounded groups the random draws
+   keep the number they would have had, the policy-ranked share gives the slots up. Sets with superlearner slots are
+   untracked (no `proposal_probs`): Gumbel-top-k inclusion probabilities are not computed (§6).
+7. **Provider details.** No loss without gradient (the learner's held-out validation): the actor's KL to moving targets
+   is not a held-out prediction loss and must not gate promotion (drift: the `sl_actor` retention probe, which reads the
+   probe batch's plain trunk latent). All rows are reanalysed (depth <= `reanalyse_depth`, K' = `reanalyse_k`); the
+   newest row's KL target is its decision-time pi_S, its imagined nodes come from the reanalysis. L_imag uses at most
+   `imag_nodes` (8) depth-1 nodes per row; at a node the actor scores the whole universe C_i u P_i (as at decision time)
+   and is renormalised on S_n. lambda_t's n_t is LCL's count of matured decisions (`LCLState.r_n`).
+8. **Search off (`search: false`, arm S0).** No pi_S at all (no KL, imagined-state or proto loss; nothing in ordinary or
+   probe policies): the actor learns by prior distillation and entropy only and acts through its slots.
+9. **Information gain.** IG over the pool is computed when the offer is built (one transition call over backbone ∪
+   pool); the consequence term is BALD over LCL's value members on Q(a | O) (the §3.5 fallback; the world-head members
+   variant is not implemented). IG* over C_t comes from the search's first level (or the pool IG with the search off).
+10. **Randomness.** Gumbel keys and the search's draws use generators seeded by (seed, decision number, purpose):
+    reproducible after a restore without a checkpointed generator state.
+11. **Chunking.** `chunk_rows` x 16 latents per chunk (the trunk's and the actor's transient tensors).
+12. **Other new keys** (strict like `LCLConfig`): `proto_hidden`, `memory_refresh`, `depth_min`, `deep_actions`,
+    `steve_var_floor`, `learn`, `weight`, `recent_share`, `max_objectives`, `reanalyse_k`, `imag_nodes`,
+    `reward_members`, `ig_signal`, `ig_rate`. `superlearner.enabled` without `lcl.enabled` is a configuration error.
+
+### 7.3 Gaps left for phase 2
+
+`scripts/sl_actor_warmstart.py` (offline warm start of the actor) is not written; world-head BALD; `realise()`;
+skills as options with a precondition head and search-driven `skill.induce` (only the `SearchResult.is_skill` hook
+field exists, unset); the Dreamer loss (`actor_loss` accepts only `kl`); `actor_grad_core: true` is implemented but
+untested at scale; the offer's inclusion probabilities; the digest line (`digest` is unused).

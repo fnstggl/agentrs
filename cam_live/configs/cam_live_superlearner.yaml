@@ -1,0 +1,8 @@
+# The superlearner (docs/SUPERLEARNER.md, phase 1) on top of LCL (configs/cam_live_lcl.yaml = the default with LCL):
+# CAM's actor over the authorized pool with actor / information-gain slots in the offer and a grounded action memory,
+# the sampled latent search whose improved policy pi_S trains the actor (provider superlearner) and acts only through
+# its own betting test (`search`) and LCL's probes, IG* as one averaged epistemic signal of LCL's diverse exploration.
+# Every other key: predict.sl.SLConfig defaults.
+extends: cam_live_lcl.yaml
+superlearner:
+  enabled: true

@@ -1064,6 +1064,11 @@ class CamLiveAgent:
         # LCL (predict.lcl): the shared learned consequence / goal values, registered before any checkpoint load
         from .lcl_agent import LCLController
         self.lcl: Optional[LCLController] = LCLController(self, cfg) if cfg.section("lcl").get("enabled") else None
+        # superlearner (docs/SUPERLEARNER.md): CAM's own actor, latent search and directed exploration on top of LCL;
+        # its heads too are registered before any checkpoint load
+        from .sl_agent import SuperLearner
+        self.sl: Optional[SuperLearner] = SuperLearner(self, cfg) if cfg.section("superlearner").get("enabled") \
+            else None
         # ---- durable experience, registries ----
         self.store = SqliteExperienceStore(os.path.join(self.dir, RunFiles.STORE), seed=cfg.seed, durable=s.durable)
         # ---- persistent latent state of the experiential core, carried across decisions (PS, KF-E04) ----
@@ -1117,6 +1122,8 @@ class CamLiveAgent:
         self.learner.register(self.cocoa)
         if self.lcl is not None:
             self.learner.register(self.lcl.provider)
+        if self.sl is not None:
+            self.learner.register(self.sl.provider)
         self.anchors = AnchorSet()
         if s.retention:
             self.learner.register(RetentionProvider(self.anchors, seed=cfg.seed))
@@ -1127,6 +1134,8 @@ class CamLiveAgent:
             self.learner.register(ProposalLearningProvider(self.model, instructions=(
                 PROPOSAL_INSTRUCTIONS_EXPECTED if s.proposer_expected else PROPOSAL_INSTRUCTIONS).format(k=s.proposer_k)))
         self.learner.add_probe("policy", self._policy_probe)
+        if self.sl is not None:                            # the actor's drift on the fixed probe batch (retention)
+            self.learner.add_probe("sl_actor", self.sl.probe)
         self.meta.inner.credit_fn = self._credit_for        # KF-E01: retrospective credit reaches the policy update
         self.meta.check_learner_optimizers(list(self.learner.optimizers.values()))
         self.evaluator_loss = next((p for p in self.providers if p.name == "evaluator"), None)
@@ -1762,6 +1771,14 @@ class CamLiveAgent:
             _, pool, _ = self._dedup([], pool, None, dedup)
         n_first = sum(1 for a in pool if a.provenance.split("+")[0] in (PROV_SKILL, PROV_EXPERIENCE))
         pool = self._spread(pool, s.pool_max, first=n_first)
+        t_sl = time.perf_counter()
+        if self.sl is not None:
+            try:                                           # superlearner: grounded actions from its action memory
+                pool = pool + self.sl.retrieve(items, b, pool, tools, now, prefix)
+            except Exception as e:  # noqa: BLE001 — recorded; the decision proceeds with the pool as built
+                self.counters["sl_memory_errors"] += 1
+                self.last["sl_error"] = f"memory: {type(e).__name__}: {e}"
+        sl_s = time.perf_counter() - t_sl
         probs = self.policy_distribution(items, pool) if pool else None
         stats: Dict[str, Any] = {"latent_conditioned": False}
         backbone: List[ActionSpec] = []
@@ -1819,6 +1836,8 @@ class CamLiveAgent:
             seen = {a.action_id for a in pool}
             backbone = [a for a in self._feasible([a for a in res.actions if "backbone" in a.provenance.split("+")],
                                                   tools, now, invalid) if a.action_id not in seen]
+            if self.sl is not None:                        # proposals the environment accepted join the memory
+                self.sl.note_proposals(backbone)
         n_backbone_feasible = len(backbone)
         if s.offer_dedup and (backbone or pool):           # the backbone's variants of one approach, and pool copies
             backbone, pool, probs = self._dedup(backbone, pool, probs, dedup)
@@ -1830,7 +1849,12 @@ class CamLiveAgent:
             except Exception as e:  # noqa: BLE001 — recorded; the trainable policy's ranking is kept
                 self.counters["lcl_offer_rank_errors"] += 1
                 self.last["lcl_error"] = f"offer ranking: {type(e).__name__}: {e}"
+        if self.sl is not None:
+            self.sl.begin_offer(items)
         cands = self._offer(backbone, pool, probs, k_max, vocab=vocab)
+        if self.sl is not None:
+            self.sl.pool = list(pool)
+            self._timing["sl_offer_s"] = sl_s + float(((self.sl.offer.get("slots") or {}).get("ms") or 0.0)) / 1000.0
         self.offer["dedup"] = dedup
         self.offer["considered"] = {"raw": n_raw, "walker": len(walker), "grounded": len(grounded),
                                     "skills": len(skills), "feasible_pool": n_feasible,
@@ -2029,19 +2053,38 @@ class CamLiveAgent:
         bb = backbone[:max(0, s.backbone_slots, int(round(s.backbone_share * k)))]
         sk_idx = [i for i, a in enumerate(pool) if a.provenance.split("+")[0] in (PROV_SKILL, PROV_EXPERIENCE)]
         sk_idx = sk_idx[:max(0, s.skill_slots)]
-        n_res = min(max(0, int(s.offer_reserve)), max(0, k - len(bb) - len(sk_idx))) if bb else 0
-        res_idx, res_info = self._reserve_indices(bb + [pool[i] for i in sk_idx], pool, set(sk_idx), probs, n_res,
-                                                  vocab or {})
-        slots = max(0, k - len(bb) - len(sk_idx) - len(res_idx))
-        fixed = set(sk_idx) | set(res_idx)
+        # superlearner (docs/SUPERLEARNER.md §3.2): actor and explore slots after backbone and skill slots, before the
+        # reserve; they come out of the policy-ranked walker / grounded share (the random draws keep their number)
+        sl_act: List[int] = []
+        sl_exp: List[int] = []
+        sl_info: Dict[str, Any] = {}
+        if getattr(self, "sl", None) is not None:
+            try:
+                sl_act, sl_exp, sl_info = self.sl.offer_slots(bb, pool, set(sk_idx), max(0, k - len(bb) - len(sk_idx)))
+            except Exception as e:  # noqa: BLE001 — recorded; the offer is built without the superlearner's slots
+                self.counters["sl_offer_errors"] += 1
+                self.last["sl_error"] = f"offer: {type(e).__name__}: {e}"
+                sl_act, sl_exp, sl_info = [], [], {}
+        sl_idx = sl_act + sl_exp
+        n_res = min(max(0, int(s.offer_reserve)), max(0, k - len(bb) - len(sk_idx) - len(sl_idx))) if bb else 0
+        res_idx, res_info = self._reserve_indices(bb + [pool[i] for i in sk_idx + sl_idx], pool,
+                                                  set(sk_idx) | set(sl_idx), probs, n_res, vocab or {})
+        slots = max(0, k - len(bb) - len(sk_idx) - len(sl_idx) - len(res_idx))
+        fixed = set(sk_idx) | set(res_idx) | set(sl_idx)
         grounded = [i for i in range(len(pool)) if i not in fixed and PROV_GROUNDED in pool[i].provenance.split("+")]
         other = [i for i in range(len(pool)) if i not in fixed and i not in set(grounded)]
-        n_g = min(len(grounded), int(round(s.grounded_share * slots)))
-        n_o = min(len(other), slots - n_g)
-        n_g = min(len(grounded), slots - n_o)               # a group with too few candidates leaves its slots
+
+        def split(n_slots: int) -> Tuple[int, int]:
+            a_ = min(len(grounded), int(round(s.grounded_share * n_slots)))
+            b_ = min(len(other), n_slots - a_)
+            return min(len(grounded), n_slots - b_), b_    # a group with too few candidates leaves its slots
+        n_g, n_o = split(slots)
+        full = dict(zip(("grounded", "pool"), split(slots + len(sl_idx)))) if sl_idx else {}
         incl: Dict[str, float] = {pool[i].action_id: 1.0 for i in sk_idx + res_idx}
         origins: Dict[str, str] = {a.action_id: "backbone" for a in bb}
         origins.update({pool[i].action_id: "skill" for i in sk_idx})
+        origins.update({pool[i].action_id: "actor" for i in sl_act})
+        origins.update({pool[i].action_id: "explore" for i in sl_exp})
         origins.update({pool[i].action_id: "reserve" for i in res_idx})
         picked: List[int] = []
         n_top = n_rnd = 0
@@ -2055,6 +2098,9 @@ class CamLiveAgent:
                 n_top += len(group)
                 continue
             m = min(n, int(round(s.policy_share * n)))
+            if name in full:                               # the random share as without the superlearner's slots
+                nf = full[name]
+                m = n - min(n, nf - min(nf, int(round(s.policy_share * nf))))
             top = sorted(group, key=lambda i: (-float(probs[i]), i))[:m] if (m > 0 and probs is not None) else []
             tops = set(top)
             left = [i for i in group if i not in tops]
@@ -2066,13 +2112,17 @@ class CamLiveAgent:
             origins.update({pool[i].action_id: name + "_random" for i in rnd})
             picked += top + rnd
             n_top, n_rnd = n_top + len(top), n_rnd + len(rnd)
-        chosen = [pool[i] for i in sk_idx] + [pool[i] for i in res_idx] + [pool[i] for i in picked]
+        chosen = [pool[i] for i in sk_idx] + [pool[i] for i in sl_idx] + [pool[i] for i in res_idx] + \
+            [pool[i] for i in picked]
         n_grounded = sum(1 for a in chosen if PROV_GROUNDED in a.provenance.split("+"))
-        self.offer = {"inclusion": incl, "tracked": not bb, "pool": len(pool), "policy_ranked": n_top,
+        # the superlearner's Gumbel-top-k inclusion probabilities are not tracked: sets with its slots are untracked
+        self.offer = {"inclusion": incl, "tracked": not bb and not sl_idx, "pool": len(pool), "policy_ranked": n_top,
                       "random": n_rnd, "backbone": len(bb), "skills": len(sk_idx), "grounded": n_grounded,
                       "reserve": len(res_idx), "reserve_detail": res_info, "origins": origins,
                       "not_offered": {"backbone": len(backbone) - len(bb),
-                                      "pool": len(pool) - len(sk_idx) - len(res_idx) - len(picked)}}
+                                      "pool": len(pool) - len(sk_idx) - len(sl_idx) - len(res_idx) - len(picked)}}
+        if sl_info:
+            self.offer.update(sl=sl_info, actor=len(sl_act), explore=len(sl_exp))
         return bb + chosen
 
     #: executed actions of the objective whose operations count as used recently (reserve ranking)
@@ -2953,6 +3003,16 @@ class CamLiveAgent:
             if pr is not None:
                 ev.extras["prior_raw"] = float(pr["prior"])
                 ev.extras["prior_logp"] = float(pr["prior"]) + (nov if self.settings.novelty else 0.0)
+        if self.sl is not None:                            # superlearner: actor, latent search, pi_S, IG* (extras)
+            t_s = time.perf_counter()
+            try:
+                with self._live():
+                    self.sl.score(items, evals)
+            except Exception as e:  # noqa: BLE001 — recorded; selection proceeds without pi_S (LCL as it is)
+                self.counters["sl_score_errors"] += 1
+                self.last["sl_error"] = f"score: {type(e).__name__}: {e}"
+                self.sl.cur = {}
+            tm["sl_search_s"] = time.perf_counter() - t_s
         imagined = None
         t_p = time.perf_counter()
         allowed = self.planner.controller.allowed() if self.settings.planner else 0
@@ -3024,9 +3084,15 @@ class CamLiveAgent:
         orig = self.offer.get("origins") or {}
         decision.diagnostics["offer"].update(
             {k: self.offer.get(k) for k in ("reserve", "reserve_detail", "not_offered", "dedup", "considered",
-                                            "ranking") if self.offer.get(k) is not None},
+                                            "ranking", "sl", "actor", "explore") if self.offer.get(k) is not None},
             origins=[orig.get(c.action.action_id, "") for c in decision.candidates],
             provenance=[c.action.provenance for c in decision.candidates])
+        if self.sl is not None:                            # the logged pool (reanalysis), counts, the recent log
+            try:
+                self.sl.after_select(decision)
+            except Exception as e:  # noqa: BLE001
+                self.counters["sl_select_errors"] += 1
+                self.last["sl_error"] = f"select: {type(e).__name__}: {e}"
         ps = (self.last.get("proposal") or {}).get("stats") or {}
         if ps.get("n_items") is not None:                  # what the backbone wrote and what became of it (logged)
             decision.diagnostics["generation"] = {
@@ -3292,6 +3358,8 @@ class CamLiveAgent:
                 cut = len(self.objective_ops) - 512
                 self.objective_ops = self.objective_ops[cut:]
                 self.progress_mark = max(0, self.progress_mark - cut)
+        if self.sl is not None and not replay:             # accepted executions join the grounded action memory
+            self.sl.note_result(decision, result)
         if a.operation == "skill.induce" and a.arguments.get("traces"):
             sig = hashlib.sha256("|".join(a.arguments["traces"][-1]).encode()).hexdigest()[:16]
             if sig not in self.induced:
@@ -3583,6 +3651,12 @@ class CamLiveAgent:
             except Exception as e:  # noqa: BLE001 — recorded, the other learning still runs
                 self.counters["lcl_learn_errors"] += 1
                 self.last["lcl_error"] = f"learn: {type(e).__name__}: {e}"
+        if self.sl is not None:                            # superlearner: per-decision actor / reward-head steps
+            try:
+                out += self.sl.after_learn(float(budget_s))
+            except Exception as e:  # noqa: BLE001 — recorded, the other learning still runs
+                self.counters["sl_learn_errors"] += 1
+                self.last["sl_error"] = f"learn: {type(e).__name__}: {e}"
         if not self.settings.learning:
             self.rewarded_since_update = []
             return out
@@ -4046,7 +4120,8 @@ class CamLiveAgent:
         return rep
 
     def _json_state(self) -> Dict[str, Any]:
-        return _jsonable({
+        sl = {"superlearner": self.sl.state_dict()} if getattr(self, "sl", None) is not None else {}
+        return _jsonable({**sl,
             "version": AGENT_STATE_VERSION, "lifetime": self.lifetime, "ctx": self.ctx, "goal_ref": self.goal_ref,
             "carry_reasoning": getattr(self, "_carry_reasoning", ""),
             "tools_ref": self.tools_ref, "recent_obs": list(self.recent_obs),
@@ -4078,6 +4153,8 @@ class CamLiveAgent:
             return
         if self.lcl is not None and d.get("lcl"):
             self.lcl.load_state_dict(d["lcl"])
+        if self.sl is not None and d.get("superlearner"):
+            self.sl.load_state_dict(d["superlearner"])
         if d.get("carry_reasoning") and int(getattr(self.settings, "proposer_reasoning_carry_chars", 0) or 0) > 0:
             self._carry_reasoning = str(d["carry_reasoning"])   # CAM's last deliberation survives restarts / runs
             self.set_digest_block("previous_reasoning", self._carry_reasoning,
