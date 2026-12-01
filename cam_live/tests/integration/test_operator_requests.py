@@ -70,3 +70,23 @@ def test_invalid_kind_and_request_flood_are_refused(tmp_path):
     assert [x["status"] for x in reqs.undelivered_answers()] == ["denied"] and reqs.undelivered_answers() == []
     lines = [json.loads(x) for x in open(os.path.join(str(tmp_path / "x"), oreq.FILE))]
     assert len(lines) == 5                                                                  # append-only revisions
+
+
+def test_a_reworded_open_request_is_the_open_one_and_distinct_needs_stay_apart(tmp_path):
+    """Live run 8: the same two needs were asked for nine times in other words while they were open."""
+    r = oreq.OperatorRequests(str(tmp_path))
+    a = r.request("resource", "Publishable indexable public URL (domain) for external funnel",
+                  "I need a publishable, indexable public URL to serve as the external funnel to the Discord. The "
+                  "static site is an IP:port, not indexed by search engines and not shareable as a memorable link.")
+    b = r.request("capability", "Discoverable public domain for the community funnel",
+                  "An IP:port URL is not indexed by search engines and cannot be shared as a memorable link. A real, "
+                  "indexable public domain (a free subdomain or static-host URL) for the external funnel to the Discord.")
+    assert b["request_id"] == a["request_id"] and b.get("duplicate") and b.get("reworded")
+    c = r.request("account", "Accounts on external publishing platforms",
+                  "Accounts on Reddit, X, Hacker News or Indie Hackers with real human audiences, to post genuinely "
+                  "useful content there.")
+    assert c["request_id"] != a["request_id"] and not c.get("duplicate")
+    r.resolve(a["request_id"], "answered", "no decision yet")
+    d = r.request("resource", "Discoverable public domain for the community funnel", b_desc := (
+        "An IP:port URL is not indexed by search engines; a real indexable public domain for the external funnel."))
+    assert d["request_id"] != a["request_id"] and b_desc                  # answered: a new request may be made

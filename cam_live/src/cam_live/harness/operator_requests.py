@@ -41,6 +41,21 @@ REQUEST_DETAILS = {"service": 300, "permissions": 1500, "essential": 0, "expecte
 FILE = "operator_requests.jsonl"
 
 
+#: share of the smaller request's distinct words found in the other above which a new request is an open one reworded
+SAME_REQUEST = 0.6
+_STOP = frozenset("a an and are as at be by for from i in into is it its my of on or that the this to with without "
+                  "can not no so which would will we".split())
+
+
+def _words(text: str) -> set:
+    return {w for w in re.findall(r"[a-z0-9]+", str(text).lower()) if len(w) > 2 and w not in _STOP}
+
+
+def _overlap(a: set, b: set) -> float:
+    """Shared share of the smaller set; 0 below 6 distinct words (too little text to call two requests the same)."""
+    return len(a & b) / min(len(a), len(b)) if min(len(a), len(b)) >= 6 else 0.0
+
+
 def _key(kind: str, title: str) -> str:
     return kind + ":" + re.sub(r"[^a-z0-9]+", " ", title.lower()).strip()
 
@@ -96,6 +111,13 @@ class OperatorRequests:
             for r in existing:
                 if r.get("status") == "open" and r.get("key") == key:
                     return dict(r, duplicate=True)
+            # the same request reworded (live run 8, 2026-12-01: 9 of 41 decisions asked again, in other words, for
+            # what was already open): an open request whose title and description share most of their words is it
+            mine = _words(title + " " + description)
+            for r in existing:
+                if r.get("status") == "open" and _overlap(mine, _words(r.get("title", "") + " " +
+                                                                        r.get("description", ""))) >= SAME_REQUEST:
+                    return dict(r, duplicate=True, reworded=True)
             if sum(1 for r in existing if r.get("status") == "open") >= self.max_open:
                 raise PermissionError(f"{self.max_open} requests are already waiting for the operator")
             rec = {"request_id": "req_" + os.urandom(6).hex(), "ts": float(self.now()), "status": "open", "kind": kind,
