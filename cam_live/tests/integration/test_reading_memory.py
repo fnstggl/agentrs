@@ -139,3 +139,24 @@ def test_cams_open_requests_are_listed_until_the_operator_answers(tmp_path):
             b.close()
     finally:
         a.close()
+
+
+def test_the_verifiers_latest_signed_reading_is_a_data_line(tmp_path):
+    """Live run 8 asked the operator for the confirmed member count it is measured by."""
+    import tempfile
+    from cam_live.agent import CamLiveAgent
+    from cam_live.contracts import SimClock, TaskSpec
+    from int_helpers import agent_config
+    t = TaskSpec(objective_id="o", objective="x", interfaces=["api", "internal"], mode="staging",
+                 success={"metric": "membership.confirmed", "target": 100})
+    a = CamLiveAgent(agent_config(seed=0, id_salt="vp", proposer_verified_progress=True),
+                     tempfile.mkdtemp(dir=str(tmp_path)), clock=SimClock(), task=t)
+    try:
+        assert "[task] verified progress: no signed reading of membership.confirmed received yet" in a._digest()
+        a._verified_level(3.0, "", 3600.0)
+        a._verified_level(2.0, "", 7200.0)                       # the latest reading, not the best one
+        assert ("[task] verified progress (the independent verifier's signed reading): membership.confirmed = 2 of "
+                "target 100, read 1970-01-01 02:00 UTC") in a._digest()
+        assert a.goal_level == 3.0                               # the agent's own progress bookkeeping unchanged
+    finally:
+        a.close()

@@ -107,6 +107,9 @@ class AgentSettings:
                                              # of this objective with arguments, expectation and result, and the text
                                              # of what it wrote into its own records); 0 = no section
     proposer_history: int = 32               # executed actions of the objective that section lists at most
+    proposer_verified_progress: bool = False  # the independent verifier's latest signed reading of the objective's
+                                             # metric (value, target, time) as a [task] data line (2026-12-01: live
+                                             # run 8 asked the operator for the count it is measured by)
     proposer_operator_msgs: int = 6          # digest block ``operator`` (2026-12-01, live run 8): the operator's newest
                                              # answers and notices, kept in the prompt with their time (they scrolled
                                              # out of the observation budget within a few decisions while older notes
@@ -1383,6 +1386,7 @@ class CamLiveAgent:
         self.active_goals = {}
         self._remember_past_objective()
         self.objective_ops, self.progress_mark, self.goal_level = [], 0, None
+        self.verified_reading = None
         self._seen_shingles, self.redundant_streak, self.internal_read_streak = set(), 0, 0
         self.novelty_hist = {}                             # CB: per objective (the pooled prior carries over)
         goal = ExperienceItem(kind=ItemKind.GOAL, text=task.objective or "no assigned objective", ts=now,
@@ -1567,6 +1571,11 @@ class CamLiveAgent:
             if info["verified"].get("accepted") and verified.objective_id == getattr(self.task, "objective_id", None):
                 self.decider.la.verified(float(verified.value), float(verified.evaluated_at),  # LA: relevance check
                                          verified.objective_id)
+            if info["verified"].get("accepted") and verified.objective_id == getattr(self.task, "objective_id", None) \
+                    and float(verified.evaluated_at) >= float((getattr(self, "verified_reading", None) or {})
+                                                              .get("at", -1.0)):
+                self.verified_reading = {"value": float(verified.value), "at": float(verified.evaluated_at),
+                                         "status": str(verified.status)}
             if info["verified"].get("accepted") and self.goal_level is None and \
                     verified.objective_id == getattr(self.task, "objective_id", None):
                 self.goal_level = float(verified.value)
@@ -1631,6 +1640,8 @@ class CamLiveAgent:
         executed since the previous rise up to the one it was measured after form a sequence that produced verified
         progress: a trace offered for skill induction (12A.8)."""
         prev = self.goal_level
+        if float(at) >= float((getattr(self, "verified_reading", None) or {}).get("at", -1.0)):
+            self.verified_reading = {"value": float(value), "at": float(at)}
         if prev is None or value > prev + 1e-12:
             idx = next((i for i, d in enumerate(self.objective_ops) if d["action_id"] == action_id), None)
             if prev is not None and idx is not None and idx >= self.progress_mark:
@@ -2382,6 +2393,16 @@ class CamLiveAgent:
         if self.task is not None and self.task.success:
             task_line = (task_line + "\n" if task_line else "") + "[task] success definition: " + \
                 json.dumps(self.task.success, sort_keys=True, default=str)
+        vr = getattr(self, "verified_reading", None)
+        if self.settings.proposer_verified_progress and self.task is not None and self.task.success:
+            metric = str(self.task.success.get("metric", "")) or "the objective's metric"
+            target = self.task.success.get("target")
+            if vr:
+                task_line += ("\n[task] verified progress (the independent verifier's signed reading): "
+                              f"{metric} = {vr['value']:g}" + (f" of target {target}" if target is not None else "")
+                              + time.strftime(", read %Y-%m-%d %H:%M UTC", time.gmtime(float(vr["at"]))))
+            else:
+                task_line += f"\n[task] verified progress: no signed reading of {metric} received yet"
         evidence = self._evidence_digest() if self.settings.proposer_evidence_chars > 0 else ""
         if evidence:
             task_line = (task_line + "\n" if task_line else "") + evidence
@@ -4144,6 +4165,7 @@ class CamLiveAgent:
             "version": AGENT_STATE_VERSION, "lifetime": self.lifetime, "ctx": self.ctx, "goal_ref": self.goal_ref,
             "carry_reasoning": getattr(self, "_carry_reasoning", ""),
             "operator_msgs": list(getattr(self, "operator_msgs", [])),
+            "verified_reading": getattr(self, "verified_reading", None),
             "own_requests": list(getattr(self, "own_requests", [])),
             "tools_ref": self.tools_ref, "recent_obs": list(self.recent_obs),
             "metric_kinds": list(self.metric_kinds.items()), "templates": self.templates,
@@ -4182,6 +4204,8 @@ class CamLiveAgent:
             self.operator_msgs = [str(x) for x in d["operator_msgs"]]
         if d.get("own_requests"):
             self.own_requests = [dict(x) for x in d["own_requests"]]
+        if d.get("verified_reading"):
+            self.verified_reading = dict(d["verified_reading"])
         self.lifetime = int(d["lifetime"])
         self.ctx, self.goal_ref, self.tools_ref = list(d["ctx"]), d["goal_ref"], d["tools_ref"]
         self.recent_obs = collections.deque(d["recent_obs"], maxlen=RECENT_OBS)
