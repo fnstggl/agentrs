@@ -39,7 +39,8 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--mode", choices=["collect", "eval"], required=True)
     ap.add_argument("--worlds", default="100-355")
-    ap.add_argument("--features", default="train", choices=["train", "all"])
+    ap.add_argument("--features", default="train", choices=["train", "all", "test"],
+                    help="collect: features sampled; eval: 'test' restricts to the 4 held-out features")
     ap.add_argument("--episodes", type=int, default=512, help="collect: number of objectives")
     ap.add_argument("--eps", type=float, default=0.25, help="collect: uniform exploration probability")
     ap.add_argument("--critic", default=None, help="eval: critic checkpoint")
@@ -66,7 +67,8 @@ def main() -> None:
     if a.mode == "collect":
         jobs = [(rng.choice(worlds), rng.choice(feats)) for _ in range(a.episodes)]
     else:
-        jobs = [(w, f) for w in worlds for f in order]
+        ev_feats = [f for f in order if f not in TRAIN_FEATURES] if a.features == "test" else order
+        jobs = [(w, f) for w in worlds for f in ev_feats]
     run = {"kind": f"ornith_servicelab_{a.mode}", "args": vars(a), "scorer": sc.info, "started": time.time(),
            "n_jobs": len(jobs)}
     (out / "run.json").write_text(json.dumps(run, indent=1))
