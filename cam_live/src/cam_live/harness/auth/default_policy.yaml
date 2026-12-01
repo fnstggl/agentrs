@@ -89,6 +89,8 @@ destinations:
   local_services:
     - "127.0.0.1:8765"              # reference staging port of the EA tests and verification probes; nothing of
                                     # this instance listens there -- remove the entry if anything ever does
+    - "175.155.64.175:19579"        # CAM's owned public website (camsite, task owned_sites cam-site) on this
+                                    # instance's public address: CAM may read its own published pages (2026-12-01)
     - "127.0.0.1:8888"              # the private SearXNG metasearch service (supervisor program 'searxng'; read-only,
                                     # limiter off for localhost) that web.search queries; also readable by the browser
                                     # and http.get. web.fetch never reaches it (no local address is fetched)

@@ -19,3 +19,53 @@ def test_reading_memory_keeps_the_newest_distinct_reads_in_full(tmp_path):
     assert [ln[:35] for ln in full] == [f"[document] CAM's notebook - notes {i}" for i in (1, 2, 3)]
     assert all(ln.endswith(chr(97 + i) * 2000) for ln, i in zip(full, (1, 2, 3)))
     assert d.count("notes 3:") == 1 and "notes 0: " + "a" * 600 not in d      # the oldest only as its beginning
+
+
+def test_the_native_prompt_keeps_the_whole_digest_and_shortens_descriptions_only_when_fitted():
+    """Live run 6: the native prompt cut its observation digest at 6000 characters - the newest results and the
+    documents CAM read are at its end and never reached the backbone."""
+    from types import SimpleNamespace as NS
+    from cam_live import native_format as F
+    obs = "[earlier_notes] " + "n" * 9000 + "\n[document] the page CAM just read"
+    msgs = F.native_messages("objective", "", obs)
+    assert msgs[-1]["content"].count("the page CAM just read") == 1
+    assert "the page CAM just read" not in F.native_messages("objective", "", obs, obs_chars=6000)[-1]["content"]
+    t = NS(name="x.run", description="d" * 500, arg_schema={"type": "object", "properties": {}})
+    assert F.native_tools([t])[0]["function"]["description"] == "d" * 500
+    assert F.native_tools([t], 100)[0]["function"]["description"] == "d" * 100 + " ..."
+    assert F.native_tools([t], 0)[0]["function"]["description"] == ""
+
+
+def test_the_prompt_fit_measures_the_native_prompt_generation_reads(tmp_path):
+    import tempfile
+    from cam_live.agent import CamLiveAgent
+    from cam_live.contracts import Observation, SimClock
+    from int_helpers import agent_config
+    a = CamLiveAgent(agent_config(seed=0, id_salt="fitn", proposer_read_text_chars=4000, proposer_read_docs=3,
+                                  proposer_read_total_chars=10000, proposer_fit_prompt=True),
+                     tempfile.mkdtemp(dir=str(tmp_path)), clock=SimClock())
+    try:
+        for i in range(4):
+            a._note_obs(Observation(obs_id=f"obs_doc_{i}", ts=float(i), kind="document", text=f"doc {i} " + "w " * 1500,
+                                    data={}))
+        bb = a.model.backbone
+        pr = a.proposer
+        seen = []
+
+        def native(tools, digest, goal, memory, thinking=False):      # a native format 4x longer than the cam one
+            seen.append(len(digest))
+            return "tool " * 3000 + digest * 4
+        pr._native_ready = lambda: True
+        pr._thinking_ready = lambda: True
+        pr.native_prompt = native
+        old, bb.pretrained = bb.nn_cfg.max_prompt_tokens, True
+        cam_n = len(bb._encode(pr.prompt([], a._digest(), "g", a.settings.proposer_k)))
+        bb.nn_cfg.max_prompt_tokens = cam_n + 200                       # the cam prompt fits, the native one not
+        try:
+            digest, memory, info = a._fitted_digest([])
+        finally:
+            bb.nn_cfg.max_prompt_tokens, bb.pretrained = old, False
+        assert seen and info["fitted"] and info.get("read_docs") == 1     # the native prompt was measured and fitted
+        assert info["tokens"] == len(bb._encode(native([], digest, "g", memory)))
+    finally:
+        a.close()

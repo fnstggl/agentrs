@@ -47,8 +47,11 @@ def test_the_default_is_ornith_with_attempt_6s_model():
     assert d.backbone.revision == "489cb97981b8654bcfcf30ce1f94ed1b62e07b53"
     assert d.backbone == a6.backbone and d.core == a6.core
     # nn.gen_batch (how many samples are generated at once) is computation only, not architecture (2026-11-30: 1
-    # in the default, for the live prompt's memory)
-    strip = lambda sec, x: {k: v for k, v in x.items() if not (sec == "nn" and k == "gen_batch")}   # noqa: E731
+    # in the default, for the live prompt's memory); nn.max_prompt_tokens is the generation window (2026-12-01:
+    # 32768 in the default - the native prompt's tool definitions alone are ~14 k tokens)
+    strip = lambda sec, x: {k: v for k, v in x.items()                                                # noqa: E731
+                            if not (sec == "nn" and k in ("gen_batch", "max_prompt_tokens"))}
+    assert d.section("nn")["max_prompt_tokens"] == 32768
     for sec in ("nn", "predict", "consequence"):
         assert strip(sec, d.section(sec)) == strip(sec, a6.section(sec)), sec
     assert d.section("agent")["proposer_format"] == "native"

@@ -808,7 +808,9 @@ class AgentProposer(BackboneProposer):
         from .native_format import native_messages, native_tools
         obs = observation_digest if isinstance(observation_digest, str) else str(observation_digest)
         return self.model.backbone.tok.apply_chat_template(
-            native_messages(objective, memory, obs), tools=native_tools([t for t in tools if t.available]),
+            native_messages(objective, memory, obs),
+            tools=native_tools([t for t in tools if t.available],
+                               None if int(self.desc_chars) >= TOOL_DESCRIPTION_CHARS else int(self.desc_chars)),
             tokenize=False, add_generation_prompt=True, enable_thinking=bool(thinking))
 
     def _think_then_act(self, tools: Sequence[ToolDescriptor], observation_digest: str, objective: str,
@@ -1968,8 +1970,16 @@ class CamLiveAgent:
             return digest, memory, info
         goal = self._goal_text()
 
+        pr = self.proposer
+
         def count() -> Optional[int]:
-            return prompt_tokens(self.model, self.proposer.prompt(ptools, digest, goal, s.proposer_k, memory=memory))
+            # the prompt generation actually reads: the native agent format (with its thinking turn) when the backbone
+            # takes it (live run 6: the "cam" prompt measured 8 k tokens while the native one was 17-18 k and lost its
+            # beginning to the window)
+            if callable(getattr(pr, "_native_ready", None)) and pr._native_ready():
+                think = callable(getattr(pr, "_thinking_ready", None)) and pr._thinking_ready()
+                return prompt_tokens(self.model, pr.native_prompt(ptools, digest, goal, memory, thinking=bool(think)))
+            return prompt_tokens(self.model, pr.prompt(ptools, digest, goal, s.proposer_k, memory=memory))
         n = count()
         info["tokens_before_fit"] = n
         margin = 8

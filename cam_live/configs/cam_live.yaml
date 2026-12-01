@@ -37,7 +37,10 @@ backbone:
 # (S-6b) and the OWN RECORDS section (ST-1); the native prompt with the information settings of section agent is up
 # to ~7.5 k tokens (RORNT), so 16384 (Qwen3-4B's record: 8192).
 nn:
-  max_prompt_tokens: 16384
+  # 2026-12-01 (live run 6): the native prompt is ~14 k tokens of tool definitions (67 tools) before any observation;
+  # at 16384 it lost its beginning and its observation digest was cut to 6000 characters. Generation reads up to 32 k
+  # (the prompt fit, measuring the native prompt itself, keeps it inside); training prompts are built short.
+  max_prompt_tokens: 32768
   # the live Discord prompt is ~7k tokens: four samples prefilled together need more than the ~3.5 GB a 24 GB GPU has
   # beside Ornith-9B (CUDA OOM in every propose of discord-100-live-20261130T180728Z); samples are generated one by one
   gen_batch: 1

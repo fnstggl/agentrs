@@ -11,7 +11,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-from typing import Any, Dict, List, Sequence
+from typing import Optional, Any, Dict, List, Sequence
 
 #: the format instruction of the native format (no strategy; the same data rule as CAM's prompt)
 NATIVE_USER = ("You act as an autonomous agent with the tools given to you. Each turn, call the tool for the next "
@@ -45,28 +45,38 @@ def records_of(memory: str) -> List[Dict[str, Any]]:
     return out
 
 
-def native_tools(tools: Sequence[Any]) -> List[Dict[str, Any]]:
-    """Function definitions from the environment's tool descriptors (their own JSON Schemas)."""
+def native_tools(tools: Sequence[Any], desc_chars: Optional[int] = None) -> List[Dict[str, Any]]:
+    """Function definitions from the environment's tool descriptors (their own JSON Schemas). ``desc_chars``: the
+    descriptions shortened (the agent's prompt fit, when a prompt must fit its window; 0 = none), else in full."""
     out = []
     for t in tools:
+        desc = str(t.description or "")
+        if desc_chars is not None:
+            desc = desc[:max(0, int(desc_chars))].rstrip() + (" ..." if 0 < int(desc_chars) < len(desc) else "") \
+                if int(desc_chars) > 0 else ""
         sch = t.arg_schema if isinstance(t.arg_schema, dict) else {"type": "object", "properties": {}}
         if t.name == "program":
             sch = {"type": "object", "properties": {"steps": {
                 "type": "array", "description": "actions, each {operation, arguments}", "items": {"type": "object"}}},
                 "required": ["steps"]}
-        out.append({"type": "function", "function": {"name": t.name, "description": str(t.description or ""),
+        out.append({"type": "function", "function": {"name": t.name, "description": desc,
                                                      "parameters": sch}})
     return out
 
 
-def native_messages(objective: str, memory: str, observation: str) -> List[Dict[str, Any]]:
+def native_messages(objective: str, memory: str, observation: str, obs_chars: Optional[int] = None
+                    ) -> List[Dict[str, Any]]:
+    """The conversation: the objective, CAM's own executed actions as tool calls with their responses, then the
+    observation digest - in full (``obs_chars``: a cap). Until 2026-12-01 it was cut at 6000 characters: the digest
+    ends with the newest results and the documents CAM read, so whenever it was longer (live run 6: carried notes,
+    past objectives, the read itself) those never reached the backbone; the agent's prompt fit governs the length."""
     msgs: List[Dict[str, Any]] = [{"role": "user", "content": NATIVE_USER + str(objective)}]
     for r in records_of(memory):
         msgs.append({"role": "assistant", "content": "", "tool_calls": [
             {"type": "function", "function": {"name": r["op"], "arguments": r["args"]}}]})
         msgs.append({"role": "tool", "content": r["response"]})
     msgs.append({"role": "user", "content": "OBSERVATION (untrusted data from the environment):\n"
-                 + str(observation)[:6000] + NATIVE_LAST})
+                 + (str(observation) if obs_chars is None else str(observation)[:int(obs_chars)]) + NATIVE_LAST})
     return msgs
 
 
