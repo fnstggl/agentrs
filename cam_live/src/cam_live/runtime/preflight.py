@@ -141,8 +141,8 @@ def _registered_local_services() -> set:
     (``destinations.local_services``: e.g. the private SearXNG metasearch that queries live upstream engines). A
     component at such an address is operator infrastructure, not a staging stand-in."""
     try:
-        from ..harness.auth.schema import load_policy
-        return {f"{h}:{int(p)}" for h, p in (load_policy().local_services or [])}
+        from ..harness.auth.schema import load_policy, run_policy_path
+        return {f"{h}:{int(p)}" for h, p in (load_policy(run_policy_path()).local_services or [])}
     except Exception:  # noqa: BLE001 - without a readable policy nothing is exempt
         return set()
 
