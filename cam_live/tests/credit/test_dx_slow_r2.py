@@ -308,3 +308,39 @@ def test_a_failing_reader_is_skipped_and_counted_and_runs_without_core_checkpoin
     assert all(getattr(x, "activation_checkpoint", True) for x in cores)    # restored afterwards
     assert L.counters.get("reader_sensitivity_error", 0) >= 1 and "cocoa" in L.last_reader_error
     assert "cocoa" not in (notes.get("protected_readers") or {})
+
+
+def test_reverted_slow_steps_back_off_and_a_kept_step_resets_it(lab_factory):
+    """Live run 8: 11 slow steps of ~20 min each were reverted one after another. After k reverts in a row the next
+    attempt waits adapter_every * 2**min(k, 4) frequent updates; a kept step resets the count."""
+    import json as _json
+    cfg = CamLiveConfig.debug()
+    lab = lab_factory(n_worlds=4, n_decisions=4, cfg=cfg, world=False, policy=False, credit=True, bridge=True,
+                      settings=LearnerSettings.from_cfg(cfg, slow_guard=True, val_split="record", val_fraction=0.3,
+                                                        slow_batch_size=4, warmup_steps=0))
+    L = lab.learner
+    every = max(1, int(L.settings.adapter_every))
+
+    def fake(reverted, groups):
+        def impl(plan, forced):
+            from cam_live.credit.learner import LearningUpdateRecord, TIMESCALE_SLOW
+            r = LearningUpdateRecord(update_id="u", ts=0.0, timescale=TIMESCALE_SLOW, trigger="t", model_version="m")
+            r.notes = _json.dumps({"guard": {"reverted": reverted}})
+            r.param_groups = groups
+            return r
+        return impl
+    L.counters["frequent"] = 10 * every
+    L._slow_update_impl = fake(True, [])
+    from cam_live.learning_api import UpdatePlan as _UP
+    plan = _UP(trigger="t", timescales=())
+    for k in (1, 2):
+        rec = L._slow_update(plan, forced=False)
+        assert L.slow_guard_state["consecutive_reverts"] == k and _json.loads(rec.notes)["consecutive_reverts"] == k
+    assert not L._slow_due()                                   # 2 reverts: wait 4 x adapter_every
+    L.counters["frequent"] += 4 * every - 1
+    assert not L._slow_due()
+    L.counters["frequent"] += 1
+    assert L._slow_due()
+    L._slow_update_impl = fake(False, ["adapters"])
+    L._slow_update(plan, forced=False)
+    assert L.slow_guard_state["consecutive_reverts"] == 0 and L._slow_due()

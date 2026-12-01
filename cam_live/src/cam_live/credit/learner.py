@@ -1039,7 +1039,7 @@ class ContinualLearner:
                 out.append(rec)
                 applied = bool(rec.param_groups)
                 if applied and self.counters["frequent"] % max(1, self.settings.adapter_every) == 0 \
-                        and GROUP_ADAPTERS in self.optimizers:
+                        and GROUP_ADAPTERS in self.optimizers and self._slow_due():
                     out.append(self._slow_update(plan, forced=False))
                 if not applied or time.perf_counter() - t0 > plan.budget_s:
                     break
@@ -1209,12 +1209,43 @@ class ContinualLearner:
         del before
         return self._finish(rec, notes, hash_before, probe_before)
 
+    #: after k reverted slow steps in a row the next one is attempted only after adapter_every * 2**min(k, cap) more
+    #: frequent updates (live run 8, 2026-12-01: 11 steps of ~20 min each were reverted one after another)
+    SLOW_REVERT_BACKOFF_CAP = 4
+
+    def _slow_due(self) -> bool:
+        k = int(self.slow_guard_state.get("consecutive_reverts", 0) or 0)
+        if k <= 0:
+            return True
+        wait = max(1, int(self.settings.adapter_every)) * (2 ** min(k, self.SLOW_REVERT_BACKOFF_CAP))
+        if self.counters["frequent"] - int(self.slow_guard_state.get("last_attempt_frequent", 0) or 0) >= wait:
+            return True
+        self.counters["slow_backoff"] = self.counters.get("slow_backoff", 0) + 1
+        return False
+
     def _slow_update(self, plan: UpdatePlan, forced: bool) -> LearningUpdateRecord:
         """The slow adapter step; out of GPU memory it is skipped (recorded) instead of aborting the whole learning
         call - the frequent updates and LCL's steps of the same cycle still happen (live 2026-11-30: every cycle
         was lost while the slow step could not fit beside the 9B backbone)."""
+        self.slow_guard_state["last_attempt_frequent"] = int(self.counters.get("frequent", 0))
+        t0 = time.perf_counter()
         try:
-            return self._slow_update_impl(plan, forced)
+            rec = self._slow_update_impl(plan, forced)
+            try:
+                notes = json.loads(rec.notes) if rec.notes else {}
+            except (TypeError, ValueError):
+                notes = {}
+            g = notes.get("guard") if isinstance(notes, dict) else None
+            if isinstance(g, dict) and g.get("reverted"):
+                self.slow_guard_state["consecutive_reverts"] = int(
+                    self.slow_guard_state.get("consecutive_reverts", 0) or 0) + 1
+            elif rec.param_groups:
+                self.slow_guard_state["consecutive_reverts"] = 0
+            if isinstance(notes, dict):
+                notes["total_s"] = round(time.perf_counter() - t0, 1)
+                notes["consecutive_reverts"] = int(self.slow_guard_state.get("consecutive_reverts", 0) or 0)
+                rec.notes = json.dumps(notes, sort_keys=True, default=str)
+            return rec
         except torch.OutOfMemoryError as e:
             for p in self._params(GROUP_ADAPTERS):
                 p.grad = None
@@ -1251,6 +1282,7 @@ class ContinualLearner:
         model.train()
         running = self._running_state()          # the slow step changes the adapters only (see _running_state)
         micro = max(0, int(getattr(s, "slow_micro_batch", 0) or 0))
+        _tc0 = time.perf_counter()
         chunks = [list(records)] if micro <= 0 or len(records) <= micro else \
             [list(records[i:i + micro]) for i in range(0, len(records), micro)]
         try:
@@ -1267,6 +1299,7 @@ class ContinualLearner:
             notes["running_state_restored"] = self._restore_running_state(running)
         if FAULT_HOOK is not None:
             FAULT_HOOK(TIMESCALE_SLOW, "after_backward")
+        notes["collect_s"] = round(time.perf_counter() - _tc0, 1)
         rec.losses, rec.n_experiences, rec.exp_ids = losses, len(records), [r.exp_id for r in records]
         notes.update({"strata": origin, "rows": rows_used, "metrics": metrics, "grad_last": s.grad_last,
                       "adapter_grad_norm_by_loss": {k: _norm(g) for k, g in grads.items()}})
@@ -1281,6 +1314,7 @@ class ContinualLearner:
                 return self._defer(rec, notes, f"no loss that reaches the adapters has held-out validation records "
                                                f"({', '.join(unvalidated)}): the slow step is deferred")
         protect = {k: g for k, g in grads.items() if _norm(g) > 0}      # the providers' own adapter gradients
+        _tr0 = time.perf_counter()
         if s.slow_balance and s.slow_protect_readers:
             if batch is not None:
                 extra = self._reader_sensitivity(batch, params, validated, set(protect))
@@ -1298,6 +1332,7 @@ class ContinualLearner:
             if extra:
                 notes["protected_readers"] = {k: _norm(g) for k, g in extra.items()}
                 protect.update(extra)
+        notes["readers_s"] = round(time.perf_counter() - _tr0, 1)
         if s.slow_balance:
             grads, notes["slow_balance"] = self._balance_adapter_grads(grads)
         for j, p in enumerate(params):
