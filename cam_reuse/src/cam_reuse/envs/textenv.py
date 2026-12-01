@@ -146,7 +146,8 @@ def run_episodes(policy, tasks: Sequence[TextTask], *, adapter: bool, temperatur
                     next_obs=out.obs, status="failed" if out.failure_class in ("invalid", "failed") else "ok",
                     failure_class=out.failure_class, reward=float(out.reward), done=task.done,
                     achieved=bool(out.achieved), authorization=f"{task.family}:offline-simulated",
-                    extra={"family": task.family, **{k: v for k, v in out.info.items() if k != "hidden"}}))
+                    extra={"family": task.family, "call": call, "prompt_tokens": g.prompt_tokens,
+                           **{k: v for k, v in out.info.items() if k != "hidden"}}))
             c = call if call and call.get("name") in {x["function"]["name"] for x in task.tools} else \
                 {"name": (call or {}).get("name", "none"), "arguments": (call or {}).get("arguments", {})}
             hist[i].append((c, out.obs))
