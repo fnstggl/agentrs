@@ -49,8 +49,9 @@
     training seed, 2026-12-01).** An adapter trained by RL only on servicelab + workshop beats frozen Ornith on unseen
     mech instances zero-shot (return +0.065, p 0.000; it submits and hypothesises more). Trained further on mech, it
     gains *less* than a fresh adapter trained identically (pre-registered Dk - D0: k = 5 -0.113, k = 10 -0.067,
-    p <= 0.003); after 10 iterations both reach the same level (0.127 vs 0.129). Replication with two further training
-    seeds (R9r) is running (R9).
+    p <= 0.003); after 10 iterations both reach the same level (0.127 vs 0.129) - but the experienced adapter also
+    keeps its servicelab + workshop skill completely (-0.002 vs before, p 0.87), so one continually trained adapter
+    holds all three. Replication with two further training seeds (R9r) is running (R9).
 
 Environment for the R1-R6 comparisons: CAM Live's ServiceLab (`cam_live/scripts/lc_env.py`, unchanged), worlds
 0-7 (LC's worlds), 20 decisions per objective, every objective from an empty installation and an empty episode
@@ -594,9 +595,17 @@ R8's feedback cost: stale repeats 0.02 vs frozen 0.00 per episode (R8's rl25: 0.
   faster learning.
 * Not signal starvation: the experienced arm's training groups had as much within-group reward variance as the fresh
   arm's (share of all-equal groups 0.17 vs 0.23).
+* **Retention: complete** (R9r, `report_retention.md`; servicelab + workshop test instances x 2). After 10 mech
+  iterations the experienced adapter keeps its servicelab + workshop skill: exp10 0.370 vs sw25 0.373 return
+  (-0.002 [-0.034, +0.024] p 0.87; servicelab -0.031, workshop +0.026, both n.s.), invalid calls 0.008 vs 0.011
+  per decision. The fresh adapter trained only on mech is at frozen level there (0.254 vs frozen 0.266). So the
+  continually trained adapter ends with both skills (mech 0.127 = fresh10's 0.129, servicelab + workshop +0.104 over
+  frozen), where the specialist has only one: sequential RL on a new family did not overwrite the earlier ones over
+  10 iterations - the property a single persistent learner needs, though not the faster learning the compounding
+  hypothesis predicts.
 * Caveats: one training seed per arm - the CIs cover test instances, not training runs, and the dip at k = 5 may be one
-  unlucky update; one experience run; one unfamiliar family. Replication with training seeds 2 and 3 and a retention
-  check of the mech-trained adapters on servicelab + workshop (R9r, pre-registered with a decision rule) is running.
+  unlucky update; one experience run; one unfamiliar family. Replication with training seeds 2 and 3 (R9r,
+  pre-registered with a decision rule) is running.
   R8's mech result (0.326 after 25 mixed iterations) is not comparable with fresh10 here (10 vs 25 updates).
 
 ## R10. Learned value on Ornith's own hidden states, used to choose actions (`experiments/predictive/r10`)
