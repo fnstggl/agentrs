@@ -87,9 +87,12 @@ def test_a_reworded_open_request_is_the_open_one_and_distinct_needs_stay_apart(t
                   "useful content there.")
     assert c["request_id"] != a["request_id"] and not c.get("duplicate")
     r.resolve(a["request_id"], "answered", "no decision yet")
-    d = r.request("resource", "Discoverable public domain for the community funnel", b_desc := (
-        "An IP:port URL is not indexed by search engines; a real indexable public domain for the external funnel."))
-    assert d["request_id"] != a["request_id"] and b_desc                  # answered: a new request may be made
+    desc = "An IP:port URL is not indexed by search engines; a real indexable public domain for the external funnel."
+    d = r.request("resource", "Discoverable public domain for the community funnel", desc)
+    assert d["request_id"] == a["request_id"] and d.get("answered_before")   # just answered: the answer
+    r.now = lambda: __import__("time").time() + oreq.ANSWER_FRESH_S + 60
+    e = r.request("resource", "Discoverable public domain for the community funnel", desc)
+    assert e["request_id"] != a["request_id"] and not e.get("duplicate")   # an old answer: it may be asked anew
 
 
 def test_the_same_title_with_a_new_description_is_the_open_request(tmp_path):
@@ -103,3 +106,17 @@ def test_the_same_title_with_a_new_description_is_the_open_request(tmp_path):
     c = r.request("capability", "Authorize publishing to my owned cam-site as a content funnel",
                   "Whether publishing on my own site is authorized and whether it could be indexed.")
     assert c["request_id"] != a["request_id"]
+
+
+def test_a_request_answered_earlier_returns_its_answer_instead_of_a_new_record(tmp_path):
+    r = oreq.OperatorRequests(str(tmp_path))
+    a = r.request("permission", "Enable member_list data permission (get_member_events)",
+                  "The member_list permission is denied; get_member_events returns nothing, so I cannot see joins.")
+    r.resolve(a["request_id"], "answered", "Already granted; your get_member_events calls returned ok.")
+    b = r.request("permission", "Enable get_member_events / member_list data permission",
+                  "Currently get_member_events returns DENIED for lack of the member_list data permission; I need joins.")
+    assert b["request_id"] == a["request_id"] and b.get("answered_before") and "Already granted" in b["resolution_note"]
+    assert len(r.open_requests()) == 0
+    c = r.request("account", "Accounts on external publishing platforms",
+                  "Accounts on Reddit, X, Hacker News or Indie Hackers with real human audiences for genuine content.")
+    assert c["request_id"] != a["request_id"] and not c.get("duplicate")

@@ -46,6 +46,8 @@ SAME_REQUEST = 0.6
 #: ... or whose title's distinct words (>= 4) are this share of the other title's (live run 8: "Discoverable public
 #: domain for the community content funnel" re-asked, its description worded anew: full-text overlap 0.46)
 SAME_TITLE = 0.8
+#: an answer this recent is returned for the same request asked again; an older one lets it be asked anew
+ANSWER_FRESH_S = 6 * 3600.0
 _STOP = frozenset("a an and are as at be by for from i in into is it its my of on or that the this to with without "
                   "can not no so which would will we".split())
 
@@ -126,6 +128,19 @@ class OperatorRequests:
                 if same_title or _overlap(mine, _words(r.get("title", "") + " " + r.get("description", ""))) \
                         >= SAME_REQUEST:
                     return dict(r, duplicate=True, reworded=True)
+            # the same request answered earlier in this run: its answer, not a new record (live run 8 asked a third
+            # time for a permission it had been told twice it held, its own calls of it returning ok)
+            now = float(self.now())
+            for r in reversed(existing):
+                if r.get("status") not in ("answered", "granted", "denied") or not r.get("resolution_note") or \
+                        now - float(r.get("resolved_at") or 0.0) > ANSWER_FRESH_S:
+                    continue
+                theirs_t = _words(r.get("title", ""))
+                same_title = min(len(mine_t), len(theirs_t)) >= 4 and \
+                    len(mine_t & theirs_t) / min(len(mine_t), len(theirs_t)) >= SAME_TITLE
+                if same_title or _overlap(mine, _words(r.get("title", "") + " " + r.get("description", ""))) \
+                        >= SAME_REQUEST:
+                    return dict(r, duplicate=True, answered_before=True)
             if sum(1 for r in existing if r.get("status") == "open") >= self.max_open:
                 raise PermissionError(f"{self.max_open} requests are already waiting for the operator")
             rec = {"request_id": "req_" + os.urandom(6).hex(), "ts": float(self.now()), "status": "open", "kind": kind,

@@ -122,6 +122,9 @@ agent:
   proposer_resources: true
   proposer_operator_msgs: 6           # the operator's answers and notices stay in the prompt (digest block operator)
   proposer_verified_progress: true    # the verifier's latest signed reading of the objective's metric, as data
+  # CB2 outcome evidence: per operation, CAM's own executions by result status, repeats and what was new (counts and
+  # the environment's words; live run 8 told the operator get_member_events was "denied" after its calls returned ok)
+  proposer_evidence_chars: 1500
   proposer_digest_exclude: metric
   # BB (e9c321bd, docs/CB.md 10.12): each tool's description states its reach in this run as data from the signed
   # resources (the browser's authorized read addresses; the sandbox's network) - attempt 5 concluded "cannot browse

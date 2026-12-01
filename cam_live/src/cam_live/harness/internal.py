@@ -268,10 +268,13 @@ class InternalExecutor:
             return self.perception.tool_result("internal.request_operator", {"recorded": False, "reason": str(e)},
                                                source="internal")
         n_open = len(self.requests.open_requests())
-        obs = self.perception.tool_result(
-            "internal.request_operator",
-            {"recorded": not rec.get("duplicate", False), "request_id": rec["request_id"],
-             "already_open": bool(rec.get("duplicate", False)), "open_requests": n_open}, source="internal")
+        body = {"recorded": not rec.get("duplicate", False), "request_id": rec["request_id"],
+                "already_open": bool(rec.get("duplicate", False)) and not rec.get("answered_before"),
+                "open_requests": n_open}
+        if rec.get("answered_before"):               # asked again after the operator answered it: the answer
+            body.update(answered_before=True, status=rec.get("status"),
+                        operator_answer=str(rec.get("resolution_note", ""))[:1500])
+        obs = self.perception.tool_result("internal.request_operator", body, source="internal")
         obs.quantities.append(Quantity("operator.requests.open", float(n_open), kind="count"))
         obs.refs["request"] = rec["request_id"]
         return obs
