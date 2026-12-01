@@ -151,7 +151,23 @@ mechanism.
 | scripted experimenter (`probe_exploit`) | **+0.136** (success 17 %) | **+0.187** (success 19 %) |
 | *Crucible report, other seeds:* model-based (120k steps) / recurrent PPO / neural process | +0.240 / -0.046 / +0.292 | — / — / +0.176 |
 
-AMAGO (Transformer over the whole episode, real trajectories only), 2M steps: running.
+**AMAGO (Transformer over the whole episode, real trajectories only, `n6/amago_tf`), 2M steps, ~12k updates:**
+
+| AMAGO on the same 40 tasks | training families (24) | held-out validation families (16) |
+|---|---:|---:|
+| start (untrained, sampled) | -1.28 | -0.24 |
+| 0.5M steps | -0.39 | -0.43 |
+| 1.0M steps | -0.13 | -0.31 |
+| **final (mean of last 3 evaluations, 1.8-2.0M)** | **-0.072** (success 16.7 %) | **-0.312** (success 6.2 %) |
+| best single evaluation | -0.03 (success 25 % at 2.0M) | -0.24 |
+
+Reading: on Crucible's continuous, nonlinear, delayed mechanisms the same real-trajectory learner learns steadily
+within the training families (from far below idle to just below idle, with an objective-success rate that reaches
+and passes the scripted experimenter's 17 % — it succeeds more often but loses more on the tasks it fails), but
+it does not transfer to held-out mechanism families (-0.31, below idle; the scripted experimenter scores +0.19
+there). This matches Crucible's own findings for recurrent PPO (below idle) and supports the ServiceLab reading:
+undirected numerical RL from scratch acquires family-specific competence slowly and does not yet acquire a
+transferable way to experiment with an unfamiliar mechanism.
 
 ## For the other workstreams
 

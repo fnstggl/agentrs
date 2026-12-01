@@ -46,7 +46,7 @@ clones, per-learner venvs, data restored from CAM Reuse's release assets (sha256
 | N3 | MuZero-style search over learned latent dynamics; equal-compute comparison | LightZero UniZero (installed, ctree built) | gated on a learner with useful values (spec section 8) |
 | N4 | contextual token-level Ornith representations | Ornith hidden states (N5 uses them) | folded into N5 |
 | N5 | integration with Ornith: numerical critic on Ornith's contextual state, one-step improvement of Ornith's candidate prior | `ornith_scorer.py`, `ornith_critic.py` | collecting |
-| N6 | a second environment family with continuous, nonlinear, probabilistic hidden mechanisms | AMAGO on Crucible 4.0 `MechVecEnv` | running |
+| N6 | a second environment family with continuous, nonlinear, probabilistic hidden mechanisms | AMAGO on Crucible 4.0 `MechVecEnv` | done: learns within training families (-1.28 -> -0.07, success 17 %), no transfer to held-out families (-0.31 vs scripted +0.19) |
 | N7 | persistence and transfer: one learner across environments, weights-only lifetime checkpoints vs fresh | best of N1-N6 | queued |
 
 **Working hypothesis after N0-N1 (to be tested by N5 / N3).** The from-scratch learners fail at exploration and at
