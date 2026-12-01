@@ -136,8 +136,32 @@ def _local_address(v: str) -> str:
         return ""
 
 
-def _labels(caps: Any, path: str = "capabilities") -> List[str]:
+def _registered_local_services() -> set:
+    """``host:port`` of the local services the operator registered in the authorization policy
+    (``destinations.local_services``: e.g. the private SearXNG metasearch that queries live upstream engines). A
+    component at such an address is operator infrastructure, not a staging stand-in."""
+    try:
+        from ..harness.auth.schema import load_policy
+        return {f"{h}:{int(p)}" for h, p in (load_policy().local_services or [])}
+    except Exception:  # noqa: BLE001 - without a readable policy nothing is exempt
+        return set()
+
+
+def _is_registered_local(v: str, registered: set) -> bool:
+    if not registered or "://" not in v:
+        return False
+    try:
+        u = urlsplit(v.strip())
+        port = u.port or (443 if u.scheme == "https" else 80)
+        return f"{u.hostname}:{port}" in registered
+    except ValueError:
+        return False
+
+
+def _labels(caps: Any, path: str = "capabilities", registered: Optional[set] = None) -> List[str]:
     """Every component inside the environment's capabilities that says it is not live (recursively)."""
+    if registered is None:
+        registered = _registered_local_services()
     out: List[str] = []
     if isinstance(caps, dict):
         for k, v in caps.items():
@@ -149,14 +173,14 @@ def _labels(caps: Any, path: str = "capabilities") -> List[str]:
                 out.append(f"{p} = False")
             elif key in ("staging", "simulated", "simulated_time") and v is True and path != "capabilities":
                 out.append(f"{p} = True")
-            elif isinstance(v, str) and _local_address(v):
+            elif isinstance(v, str) and _local_address(v) and not _is_registered_local(v, registered):
                 # any value that is a URL, whatever its key (base_url, api_base, endpoint, ...)
                 out.append(f"{p} = {v!r} (a {_local_address(v)} address: a local service)")
             else:
-                out += _labels(v, p)
+                out += _labels(v, p, registered)
     elif isinstance(caps, list):
         for i, v in enumerate(caps):
-            out += _labels(v, f"{path}[{i}]")
+            out += _labels(v, f"{path}[{i}]", registered)
     return out
 
 
