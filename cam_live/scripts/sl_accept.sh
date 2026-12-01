@@ -28,6 +28,9 @@ PY=$REPO/.venv_ornith/bin/python
 LCL=(--set 'lcl.enabled=true' --set 'agent.selection_rule="lcl"' --set 'lcl.steps_per_decision=3')
 SL=(--config "$CODE/cam_live/configs/cam_live_superlearner.yaml")
 EVAL=(--set 'agent.learning=false' --set 'lcl.explore_rate=0.0' --set 'lcl.alpha_fixed=4.0' --set 'lcl.intent_fixed=1.0')
+# the superlearner's held-out arms: its information-gain exploration slots off as LCL's experiments are (review
+# 2026-12-01: otherwise their offers differ from arm E's by exploration, not by the learned actor / search / memory)
+SLEVAL=(--set 'superlearner.explore_slots=0')
 mkdir -p "$ROOT/w$WORLD"
 case "$MODE:$ARM" in
   learn:L|learn:L2)  EXTRA=("${LCL[@]}"); BASE=C; FROM=(--init-from "$LIFE" --init-mode weights) ;;
@@ -37,9 +40,9 @@ case "$MODE:$ARM" in
             FROM=(--init-from "$LIFE" --init-mode weights) ;;
   learn:A)  EXTRA=(); BASE=A; FROM=() ;;
   eval:A|eval:AH)   EXTRA=(); BASE=A; FROM=() ;;
-  eval:ES|eval:ESH) EXTRA=("${SL[@]}" "${LCL[@]}" "${EVAL[@]}" --set 'superlearner.w_fixed=1.0'); BASE=C
+  eval:ES|eval:ESH) EXTRA=("${SL[@]}" "${LCL[@]}" "${EVAL[@]}" "${SLEVAL[@]}" --set 'superlearner.w_fixed=1.0'); BASE=C
                     FROM=(--init-from "$INIT" --init-mode weights) ;;
-  eval:CS|eval:CF)  EXTRA=("${SL[@]}" "${LCL[@]}" "${EVAL[@]}" --set 'superlearner.w_fixed=1.0'
+  eval:CS|eval:CF)  EXTRA=("${SL[@]}" "${LCL[@]}" "${EVAL[@]}" "${SLEVAL[@]}" --set 'superlearner.w_fixed=1.0'
                          --set 'agent.use_backbone=false'); BASE=C; FROM=(--init-from "$INIT" --init-mode weights) ;;
   eval:*)   EXTRA=("${LCL[@]}" "${EVAL[@]}"); BASE=C; FROM=(--init-from "$INIT" --init-mode weights) ;;
 esac
