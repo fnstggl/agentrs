@@ -152,6 +152,20 @@ class CamLiveModel(LatentModelAPI):
         """Invalidate cached embeddings after an adapter update (also detected automatically)."""
         self.backbone.mark_adapters_updated()
 
+    # ACCEL (credit.learner): exact restructurings of the slow step's adapter-gradient work
+    def adapter_cache_state(self) -> Dict[str, Any]:
+        return self.backbone.cache_state()
+
+    def restore_adapter_cache_state(self, state: Optional[Dict[str, Any]]) -> bool:
+        return self.backbone.restore_cache_state(state)
+
+    def deferred_embedding_grad(self) -> Any:
+        return self.backbone.deferred_embedding_grad()
+
+    def embedding_vjp(self, cotangents: Dict[str, Sequence[Tuple[Sequence[str], Tensor]]],
+                      params: Sequence[Tensor]) -> Dict[str, List[Optional[Tensor]]]:
+        return self.backbone.embedding_vjp(cotangents, params)
+
     # ---- experience encoding ---------------------------------------------------------------------------------------------
     def _semantic(self, batch: Dict[str, Any], with_grad: bool, grad_last: Optional[int] = None) -> Tensor:
         """[B, T, d_sem] embeddings of the item texts of a collated batch (zeros where an item has no text)."""

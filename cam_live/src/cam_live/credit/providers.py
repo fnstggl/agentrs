@@ -709,6 +709,13 @@ class HindsightProvider:
 
         return tuple(cat(k) for k in ("b", "u", "cand", "mask", "logp", "taken", "elapsed"))
 
+    #: ACCEL (credit.learner slow_reader_dedup): the sensitivity reads ``batch.records`` only (it encodes the units'
+    #: trajectories itself) and is a function of the ordered units :meth:`sensitivity_key` returns
+    sensitivity_reads_records_only = True
+
+    def sensitivity_key(self, batch: DecisionBatch, max_trajectories: int = 2) -> Tuple[str, ...]:
+        return tuple(_batch_objectives(batch, max_trajectories, self.units))
+
     def adapter_sensitivity_loss(self, model: LatentModelAPI, batch: DecisionBatch, store: Any, *,
                                  train_ok: Optional[Callable[[str], bool]] = None, max_trajectories: int = 2,
                                  max_len: int = 8, grad_last: Optional[int] = 8) -> Optional[Tensor]:
