@@ -765,3 +765,20 @@ continued as `discord-100-live-20261130T205713Z` after the adaptive budget's sta
   threads 56 -> 8 (fast-state updates 14 ms -> 2.5-5.7 ms). Telemetry in every decision (`diagnostics.timing`).
 * Backups: GitHub Release assets every 2 h per run, verified by re-download (`tools/backup_loop.sh`; it now retries
   a fresh run's first checkpoint after 2 min).
+
+## 2026-12-01 — runs 5-7: web tools, CAM's own site, the note-reading loop
+
+* **Run 6** (`discord-100-live-20261201T034527Z`, GPUs 0 + 1, web.* tools through the self-hosted SearXNG, owned
+  site `camsite`, Part B exploration): 60 decisions, 11 external actions (web.search, web.fetch and browser.navigate
+  of its own site - HTTP 404, nothing published yet - server reads, sandbox), 281 learning updates (278 with a
+  measured behavioural change). Stopped by its stall review: 30 of 60 decisions were `internal.inspect what=notes`.
+* **Why** (Ornith's own reasoning: "Let me read note 20 in full first, then 19 and 18"): the prompt showed the 20
+  carried notes (12 k characters in all) as an index of beginnings plus the newest three in full, the index named how
+  to read each in full, and CAM's newest note ends "NEXT: read full notes"; each read was shown in full only until
+  the next read replaced it, so the same pages were read again and again.
+* **Changed** (ceb7f9160): the whole carried notebook is in the prompt when it fits (`proposer_carried_notes_chars`
+  14000; otherwise the index as before); a reading memory keeps the newest 3 distinct documents CAM read in full
+  (`proposer_read_docs`, `proposer_read_total_chars` 10000; a repeated read shown once; the prompt fit drops it to the
+  newest read before anything else is shortened).
+* **Run 7** (`discord-100-live-20261201T054306Z`): lifetime continuation of run 6 (ckpt_00000064) with these changes;
+  same signed record (valid to 2026-12-04 03:38 UTC).
