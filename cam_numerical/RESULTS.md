@@ -104,8 +104,11 @@ mean of the last three evaluations up to ~1M steps):**
 | N1c: 4x updates per environment step | 19.7 | 10.7 / 9.0 | 0.193 |
 | N1d: + Ornith's 512 real training-world episodes in replay (25 % of samples, R2D3-style `MixtureOfDatasets`) | 17.7 | 8.0 / 9.7 | 0.194 |
 
-Neither 4x the gradient updates nor Ornith's demonstrations move the from-scratch learner at 1M steps (the N1c run
-continues to 2M; its later evaluations stay at 20-22 / 128 with one high point of 29). The Transformer arm with
+Neither 4x the gradient updates nor Ornith's demonstrations move the from-scratch learner at 1M steps. Continued to
+2M steps (~235k updates), the N1c run does improve slowly: evaluations 19, 20, 22, 29, 22, 29, 28 / 128 between 1.0M
+and 2.0M; **final (mean of last three): 26.3 / 128 (20.6 %), train features 15.3 / 64, held-out features 11.0 / 64,
+return 0.204, chosen progress 0.138** — the best from-scratch numerical result in this workstream, still under half
+of frozen Ornith's 47 % and about a quarter of the scripted reference. The Transformer arm with
 demonstrations (`n1d/k1_full_tf_demo25`) is, if anything, lower than without (4-10 / 128 at 0.5-0.7M). Reading: the
 plateau is not an update-budget or data-quality artefact; with action indices as outputs and observation-only inputs,
 the learner does not extract Ornith's procedure from Ornith's own trajectories either (only 21 % of those episodes
