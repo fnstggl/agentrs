@@ -125,6 +125,15 @@ the N1 failure analysis, did not (they re-installed variants that had just faile
 "pretrained access" confound of Path B: the per-step inputs Path B and N1 received cannot contain this
 information, and their learned memory did not reconstruct it at these budgets.
 
+**N5b. Action-conditioned consequence model on Ornith's state (`scripts/train_consequence_model.py`).** Predict the
+outcome class of an action (documentation / installed / already installed / dependency error / incompatible)
+from (state, action semantics), trained on real executed transitions only; evaluated on held-out worlds against
+*counterfactual* ground truth for all 32 actions (the simulator re-run from each state — evaluation only). First
+pass on 2,000 decisions: every state-conditioned model overfit (held-out executed log-loss 1.1-2.1 vs 0.85 for an
+action-only model), and none predicted the knowable "already installed" outcome (it almost never occurs among
+Ornith's executed actions, so real-trajectory training data barely contains it — a coverage limit of learning
+consequences from a competent agent's experience). Rerun with early stopping on the full collection pending.
+
 ## N6. Second environment: Crucible 4.0 hidden-mechanism families (running)
 
 Crucible's numeric `MechVecEnv` (61-d observation of opaque gauges / settings, 12 continuous levers, a new hidden
