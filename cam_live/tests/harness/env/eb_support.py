@@ -151,7 +151,7 @@ class HttpExecutor:
 def op_modality(op):
     if op.startswith("browser."):
         return Modality.STRUCTURED_BROWSER
-    if op.startswith("http."):
+    if op.startswith(("http.", "web.")):
         return Modality.API
     return Modality.INTERNAL
 
