@@ -10,6 +10,7 @@ modality                  executor
 ``code``                  :class:`~cam_live.harness.sandbox.SandboxExecutor` (+ background jobs)
 ``visual``                :class:`~cam_live.harness.visual.VisualExecutor` on the browser's screens
 ``api``                   :class:`~cam_live.harness.http_api.ApiModality` of ``HttpApiExecutor``,
+                          ``WebResearchExecutor`` (web.search / web.fetch / web.fetch_many),
                           ``PublishingExecutor.from_resources(task.resources)`` and
                           ``DiscordExecutor.from_task(task)``
 ``skill``                 :class:`~cam_live.harness.skills.SkillExecutor` over a library in ``<run_dir>/skills``
@@ -109,19 +110,22 @@ def _named_secrets(task: Optional[TaskSpec]) -> set:
 
 
 def api(run_dir: str, clock: Optional[Clock] = None, secrets: Any = None, task: Optional[TaskSpec] = None,
-        discord_base_url: str = "", policy: Any = None, **_: Any) -> ModalityExecutor:
-    """Generic HTTP, publishing and Discord behind the one ``api`` modality. Discord is configured from
-    ``task.resources["discord"]``; publishing destinations from ``task.resources`` (``owned_sites``,
-    ``discord.channels``)."""
+        discord_base_url: str = "", policy: Any = None, web_config: Any = None, **_: Any) -> ModalityExecutor:
+    """Generic HTTP, web research, publishing and Discord behind the one ``api`` modality. Web research uses the
+    local SearXNG service (``WebConfig``: ``$CAM_LIVE_SEARXNG_URL`` or http://127.0.0.1:8888) and keeps retrieved
+    documents under ``<run_dir>/web``. Discord is configured from ``task.resources["discord"]``; publishing
+    destinations from ``task.resources`` (``owned_sites``, ``discord.channels``)."""
     from .discord import DiscordExecutor
     from .http_api import ApiModality, HttpApiExecutor
     from .publishing import PublishingExecutor
+    from .web import WebResearchExecutor
     task = task or TaskSpec(objective_id="", objective="")
     state = os.path.join(os.path.abspath(run_dir), "state")
     discord = DiscordExecutor.from_task(task, base_url=discord_base_url, secrets=secrets,
                                         credential_probe=credential_probe(policy, task))
     publishing = PublishingExecutor.from_resources(_resources(task), state, discord=discord, clock=clock)
-    return ApiModality([HttpApiExecutor(), publishing, discord])
+    web = WebResearchExecutor(run_dir, clock=clock, config=web_config)
+    return ApiModality([HttpApiExecutor(), web, publishing, discord])
 
 
 def skills(run_dir: str, clock: Optional[Clock] = None, **_: Any) -> ModalityExecutor:

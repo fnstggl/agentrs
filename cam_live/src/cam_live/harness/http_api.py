@@ -727,6 +727,18 @@ class ApiModality:
     def tools(self) -> List[ToolDescriptor]:
         return [t for m in self.members for t in m.tools()]
 
+    def capabilities(self) -> Dict[str, Any]:
+        """The members' own ``capabilities()`` (those that have one), by member class name."""
+        out: Dict[str, Any] = {}
+        for m in self.members:
+            fn = getattr(m, "capabilities", None)
+            if callable(fn):
+                try:
+                    out[type(m).__name__] = fn()
+                except Exception as e:  # noqa: BLE001 — one member's report does not hide the others
+                    out[type(m).__name__] = {"error": type(e).__name__}
+        return out
+
     def validate(self, action: ActionSpec) -> List[str]:
         m = self._owner(action.operation)
         return m.validate(action) if m is not None else [f"unknown api operation {action.operation!r}"]

@@ -13,6 +13,9 @@ dependencies = ["torch>=2.4", "transformers>=4.51", "safetensors", "numpy", "pyy
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "pytest-timeout>=2", "scipy"]
+# harness/web: page extraction (trafilatura) and JavaScript rendering (crawl4ai on the shared Playwright Chromium);
+# web.search needs no package, only the private SearXNG service (supervisor program 'searxng')
+web = ["trafilatura>=2.0", "crawl4ai>=0.9"]
 
 [project.scripts]
 cam-live = "cam_live.runtime.cli:main"
@@ -21,7 +24,7 @@ cam-live = "cam_live.runtime.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-"cam_live" = ["**/*.html", "**/*.js", "**/*.css", "**/*.yaml", "**/*.json"]
+"cam_live" = ["**/*.html", "**/*.js", "**/*.css", "**/*.yaml", "**/*.json", "**/LICENSE.*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
