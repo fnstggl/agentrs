@@ -35,8 +35,8 @@
 8. **Strategic RL beats frozen Ornith across task families (2026-12-01).** One LoRA trained by GRPO (Agent
    Lightning / verl, vendored) on its own verified outcomes in three families improves unseen test instances of all
    three: return +0.146 [+0.103, +0.188] p 0.000, achieved +0.160 p 0.002 (mech +0.27, servicelab +0.08, workshop
-   +0.09), no forgetting outside them. Cost: in servicelab it retries already-failed actions 6.5x as often as frozen
-   Ornith (R8).
+   +0.09), no forgetting outside them. Cost: in servicelab it retries failed installs with nothing changed in
+   between (0.90 per episode vs 0.02 for frozen Ornith) (R8).
 
 9. **Learned numerical knowledge on Ornith's own states improves decisions, modestly (2026-12-01).** A small head on
    frozen Ornith hidden states predicts the immediate verified consequence of a candidate action on unseen instances
@@ -44,6 +44,13 @@
    sampled calls by it beats ordinary sampling (+0.045 return, p 0.027) and Ornith's own most likely call (+0.071,
    p 0.000) (R10). It does **not** add to the RL adapter: over the RL policy's samples, value - first = +0.002
    (p 0.95) (R10b).
+
+10. **Strategy learned by RL transfers to a family never trained on, but does not speed up learning there (one
+    training seed, 2026-12-01).** An adapter trained by RL only on servicelab + workshop beats frozen Ornith on unseen
+    mech instances zero-shot (return +0.065, p 0.000; it submits and hypothesises more). Trained further on mech, it
+    gains *less* than a fresh adapter trained identically (pre-registered Dk - D0: k = 5 -0.113, k = 10 -0.067,
+    p <= 0.003); after 10 iterations both reach the same level (0.127 vs 0.129). Replication with two further training
+    seeds (R9r) is running (R9).
 
 Environment for the R1-R6 comparisons: CAM Live's ServiceLab (`cam_live/scripts/lc_env.py`, unchanged), worlds
 0-7 (LC's worlds), 20 decisions per objective, every objective from an empty installation and an empty episode
@@ -365,7 +372,11 @@ Development findings so far:
   acceptance gate per cycle, replay of earlier contexts with a KL anchor to the previous adapter) has been tested.
 * **Weights-only transfer across worlds or task families.** Not shown for any learner (Path B: random on unseen
   worlds; Path A cross-world adapters no better than own-world). R8's RL adapter transfers to unseen *instances* of
-  the families it trained on; transfer to a family never trained on is R9 (queued).
+  the families it trained on; R9's servicelab + workshop adapter transfers zero-shot to mech (+0.065 return), a
+  family it never trained on - one experience run, one unfamiliar family, small absolute effect.
+* **Compounding (experienced CAM learns an unfamiliar family faster than fresh CAM).** Not supported: in R9 (one
+  training seed per arm) experience gave a head start but a smaller learning gain, and no advantage after 10
+  iterations. Replication (R9r) running.
 * **Long-horizon strategic value learning.** ARROW's imagined returns exceeded the achievable maximum (1.46, 2.1)
   in two configurations. R10's head on Ornith's states predicts immediate consequences well enough to choose among
   sampled actions of frozen Ornith (+0.045 return; nothing over the RL adapter, R10b), but its return-to-go
@@ -519,23 +530,74 @@ What changed in behaviour (test episodes, `eval_test/experience.sqlite`; per epi
 | workshop | inspect actions | 1.48 | 0.19 | 0.29 |
 | servicelab | inspect actions | 8.1 | 4.2 | 2.5 |
 | servicelab | failed actions | 5.2 | 6.8 | 9.5 |
-| servicelab | **stale repeats** (an action that already failed, retried with no progress since) | **0.35** | **0.92** | **2.27** |
+| servicelab | **stale repeats**: an exact call that already failed, retried with nothing successfully installed since | **0.02** | **0.23** | **0.90** |
+| servicelab | the same, reset only by reward (the definition first reported here; over-counts, see below) | 0.35 | 0.92 | 2.27 |
+| servicelab | retries of a variant already reported "incompatible with this environment" | 0.02 | 0.02 | 0.04 |
 
 * **mech:** a strategy change, not only "submit more": it hypothesises earlier (first fit after 5 instead of 11
   measurements), tests more alternative forms, and its submissions succeed more often (0.47 vs 0.35).
 * **workshop / servicelab:** the policy learned that information-gathering actions (inspect) rarely pay back under a
   discounted, budget-limited return, and acts sooner.
-* **Cost - less responsive to environmental feedback in servicelab.** The RL adapter retries actions that already
-  failed, with nothing changed in between, 6.5x as often as frozen Ornith (2.27 vs 0.35 per episode); the return
-  does not penalise a failed action beyond the time it costs, so trial-and-error installs beat inspecting. rl15
-  (0.92) has the better servicelab return (+0.145) with fewer stale repeats. This is the same failure as R6's
-  consolidated adapters (less responsive to error feedback), now produced by RL; the pre-registered reward was not
-  changed after the fact.
+* **Cost - less responsive to environmental feedback in servicelab.** The RL adapter retries an exact install that
+  already failed, with nothing successfully installed in between, 0.90 times per episode vs 0.02 for frozen Ornith
+  (mostly "dependency error" installs retried before the missing prerequisite exists); it does not retry variants
+  reported incompatible (0.04 vs 0.02). The return does not penalise a failed action beyond the time it costs, so
+  trial-and-error installs beat inspecting. rl15 has the better servicelab return (+0.145) with fewer stale repeats
+  (0.23). This is the same failure as R6's consolidated adapters (less responsive to error feedback), now produced by
+  RL; the pre-registered reward was not changed after the fact.
+* *Correction (2026-12-01, `scripts/behaviour_report.py`, `experiments/strategic_rl/r8/report_behaviour.md`):* the
+  first version of this section reported 2.27 vs 0.35 ("6.5x") with a definition that reset only on positive reward
+  and so also counted retries made after a prerequisite had been installed in between, which are legitimate. The
+  stricter count above is the one to use; the direction is unchanged, the absolute size is smaller.
 
 Caveats: one RL training seed; one backbone; three families whose mechanics are CAM Live's toy environments; the
 budget display on workshop / mech observations was added before any result (frozen Ornith never submitted on mech
-without it). R9 (queued) tests whether the strategy transfers to a family never trained on and whether it speeds up
-learning there.
+without it). R9 below tests whether the strategy transfers to a family never trained on and whether it speeds up learning
+there.
+
+## R9. Does RL experience transfer to an unfamiliar family, and does it make learning there faster? (`experiments/strategic_rl/r9`)
+
+Pre-registration: `designs/R8_R9_strategic_rl.md` (R9 run specification, fixed before any R9 rollout). Same GRPO
+recipe as R8. (1) Experience: 25 iterations on servicelab + workshop only (seed 0) -> `sw25`. (2) Learning mech, a
+family neither arm has trained on: 10 iterations of 6 mech tasks x 8 rollouts with identical tasks (training seed 1),
+from `sw25` (**exp**) or from a fresh LoRA (**fresh**). Test: mech seeds 30000-30023 x 4 repetitions; servicelab +
+workshop seeds 30000-30023 x 2. Paired by instance; cluster bootstrap 95 % CI; sign-flip p.
+
+**Experience stage (servicelab + workshop test instances):** sw25 vs frozen: servicelab +0.173 [+0.117, +0.226]
+p 0.000, workshop +0.042 p 0.053, both +0.107 [+0.069, +0.146] p 0.000 (validation 0.287 -> 0.390). It does not show
+R8's feedback cost: stale repeats 0.02 vs frozen 0.00 per episode (R8's rl25: 0.90).
+
+**Mech test instances:**
+
+| arm | mech iterations | return | achieved |
+|---|---:|---:|---:|
+| frozen | 0 | 0.037 | 0.104 |
+| sw25 (experience only) | 0 | 0.102 | 0.219 |
+| fresh5 / fresh10 | 5 / 10 | 0.117 / 0.129 | 0.198 / 0.219 |
+| exp5 / exp10 | 5 / 10 | 0.070 / 0.127 | 0.125 / 0.219 |
+
+| quantity (return) | estimate |
+|---|---|
+| D0 = sw25 - frozen (zero-shot head start) | **+0.065 [+0.038, +0.096] p 0.000** (achieved +0.115 p 0.027) |
+| D5 - D0 (pre-registered learning-rate difference) | **-0.113 [-0.153, -0.073] p 0.000** |
+| D10 - D0 | **-0.067 [-0.104, -0.028] p 0.003** |
+| D10 = exp10 - fresh10 | -0.002 [-0.035, +0.032] p 0.90 |
+| gain exp10 - sw25 / fresh10 - frozen | +0.025 (n.s.) / +0.092 p 0.000 |
+
+* **Transfer to a family never trained on: yes, zero-shot.** RL on servicelab + workshop alone makes Ornith better on
+  mech (+0.065 return). Behaviour (`report_behaviour.md`): it submits a formula in 0.60 of episodes vs 0.30 and
+  fits 1.80 hypothesised forms vs 0.95 - the "act / hypothesise sooner under a budget" strategy carries across
+  families. The first weights-only transfer across families in this branch.
+* **Compounding: not supported.** The experienced adapter gains less from the same mech training than the fresh one
+  (pre-registered Dk - D0 < 0 at k = 5 and 10). At k = 5 it is *below* its own starting point (exp5 - sw25 = -0.032
+  p 0.025; validation dips too); at k = 10 both arms are at the same level. The head start is not converted into
+  faster learning.
+* Not signal starvation: the experienced arm's training groups had as much within-group reward variance as the fresh
+  arm's (share of all-equal groups 0.17 vs 0.23).
+* Caveats: one training seed per arm - the CIs cover test instances, not training runs, and the dip at k = 5 may be one
+  unlucky update; one experience run; one unfamiliar family. Replication with training seeds 2 and 3 and a retention
+  check of the mech-trained adapters on servicelab + workshop (R9r, pre-registered with a decision rule) is running.
+  R8's mech result (0.326 after 25 mixed iterations) is not comparable with fresh10 here (10 vs 25 updates).
 
 ## R10. Learned value on Ornith's own hidden states, used to choose actions (`experiments/predictive/r10`)
 
