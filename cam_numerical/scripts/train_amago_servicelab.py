@@ -27,18 +27,12 @@ from amago.loading import DiskTrajDataset  # noqa: E402
 
 from cam_numerical import HOME  # noqa: E402
 from cam_numerical.amago_ext import encoders  # noqa: E402,F401  (registers "cam_text_table")
+from cam_numerical.amago_ext.heads import SemanticActor, SemanticCritics  # noqa: E402
 from cam_numerical.envs.servicelab_meta import ServiceLabMeta, eval_tasks  # noqa: E402
 from cam_numerical.reps import TextIndex, OUT as REPS  # noqa: E402
+from cam_numerical.evaluation import parse_range, summarize  # noqa: E402
 
 from cam_reuse.envs.servicelab import TRAIN_FEATURES, FEATURES  # noqa: E402
-
-
-def parse_range(s: str):
-    out = []
-    for part in s.split(","):
-        a, _, b = part.partition("-")
-        out += list(range(int(a), int(b) + 1)) if b else [int(a)]
-    return out
 
 
 def main() -> None:
@@ -54,10 +48,16 @@ def main() -> None:
     ap.add_argument("--eval_every_steps", type=int, default=50_000)
     ap.add_argument("--parallel_actors", type=int, default=32)
     ap.add_argument("--batches_per_epoch", type=int, default=300)
+    ap.add_argument("--episodes_per_epoch", type=int, default=1,
+                    help="lifetimes per actor per epoch (AMAGO rebuilds its dataloader every epoch; larger epochs "
+                         "amortise that for short episodes)")
     ap.add_argument("--batch_size", type=int, default=32)
     ap.add_argument("--memory_size", type=int, default=128)
     ap.add_argument("--layers", type=int, default=3)
     ap.add_argument("--informative", action="store_true")
+    ap.add_argument("--heads", default="index", choices=["index", "semantic"],
+                    help="index: AMAGO's per-index output units; semantic: actions scored by their representation")
+    ap.add_argument("--reps_dir", default=None, help="representation tables (default $CAM_NUM_HOME/data/reps_v2)")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
@@ -67,13 +67,14 @@ def main() -> None:
     budget = 20
     k = args.k
     eval_k = args.eval_k or (8 if k > 1 else 1)
-    steps_per_epoch_per_actor = budget * k
+    steps_per_epoch_per_actor = budget * k * args.episodes_per_epoch
     steps_per_epoch = steps_per_epoch_per_actor * args.parallel_actors
     epochs = max(1, args.env_steps // steps_per_epoch)
     eval_every = max(1, args.eval_every_steps // steps_per_epoch)
     max_seq_len = budget * k
     feats = list(TRAIN_FEATURES) if args.train_features == "train" else list(FEATURES)
-    index = TextIndex(REPS / "none.npz")
+    reps_dir = Path(args.reps_dir) if args.reps_dir else HOME / "data" / "reps_v2"
+    index = TextIndex(reps_dir / "none.npz")
     train_worlds = parse_range(args.train_worlds)
     ev_worlds = parse_range(args.eval_worlds)
     run = {"kind": "amago_servicelab", "args": vars(args), "epochs": epochs, "steps_per_epoch": steps_per_epoch,
@@ -89,11 +90,17 @@ def main() -> None:
         extra["attention_type"] = VanillaAttention
     traj_type = cli_utils.switch_traj_encoder(config, arch=args.seq_model, memory_size=args.memory_size,
                                               layers=args.layers, **extra)
-    tstep_type = cli_utils.switch_tstep_encoder(config, arch="cam_text_table", table_path=str(REPS / f"{args.rep}.npz"))
+    tstep_type = cli_utils.switch_tstep_encoder(config, arch="cam_text_table", table_path=str(reps_dir / f"{args.rep}.npz"))
     expl_type = cli_utils.switch_exploration(config, strategy="egreedy", eps_start=1.0, eps_end=0.05,
                                             steps_anneal=max(1, args.env_steps // args.parallel_actors // 2),
                                             randomize_eps=True)
-    agent_type = cli_utils.switch_agent(config, "agent", tau=0.004)
+    agent_kw = {}
+    if args.heads == "semantic":
+        tp = str(reps_dir / f"{args.rep}.npz")
+        config["cam_numerical.amago_ext.heads.SemanticActor.table_path"] = tp
+        config["cam_numerical.amago_ext.heads.SemanticCritics.table_path"] = tp
+        agent_kw = {"actor_type": SemanticActor, "critic_type": SemanticCritics}
+    agent_type = cli_utils.switch_agent(config, "agent", tau=0.004, **agent_kw)
     cli_utils.use_config(config)
 
     def make_train():
@@ -138,10 +145,17 @@ def main() -> None:
                 f.write(json.dumps(row) + "\n")
 
         def evaluate_val(self):
-            tag = f"ep{self.epoch:05d}"
+            # environment steps actually collected so far (AMAGO sets self.epoch only at the end of an epoch, so
+            # epoch-based counts are one epoch low for every evaluation after the first)
+            try:
+                frames = int(self.x_axis_metrics().get("total_frames", 0))
+            except Exception:
+                frames = -1
+            self._n_eval = getattr(self, "_n_eval", -1) + 1
+            tag = f"ev{self._n_eval:03d}_{frames:09d}"
             fs, rec = eval_factories(tag)
             self.evaluate_test(fs, timesteps=budget * 8 + 2)
-            summarize(rec, out, tag, self.epoch * steps_per_epoch)
+            summarize(rec, out, tag, frames)
 
     dset = DiskTrajDataset(dset_root=str(out / "buffer"), dset_name="servicelab", dset_max_size=20_000)
     exp = Exp(make_train_env=make_train, make_val_env=make_train, max_seq_len=max_seq_len,
@@ -157,22 +171,6 @@ def main() -> None:
     exp.evaluate_val()
     run["finished"] = time.time()
     (out / "run.json").write_text(json.dumps(run, indent=1))
-
-
-def summarize(rec: Path, out: Path, tag: str, env_steps: int) -> None:
-    rows = [json.loads(l) for l in open(rec)] if rec.exists() else []
-    test = set(FEATURES) - set(TRAIN_FEATURES)
-    s = {"tag": tag, "env_steps": env_steps, "n": len(rows)}
-    for name, sel in (("all", rows), ("train_feat", [r for r in rows if r["feature"] not in test]),
-                      ("test_feat", [r for r in rows if r["feature"] in test])):
-        if sel:
-            s[f"{name}_achieved"] = sum(r["achieved"] for r in sel)
-            s[f"{name}_n"] = len(sel)
-            s[f"{name}_return"] = float(np.mean([r["return"] for r in sel]))
-            s[f"{name}_progress"] = float(np.mean([r["chosen_progress"] for r in sel]))
-    with open(out / "eval_summary.jsonl", "a") as f:
-        f.write(json.dumps(s) + "\n")
-    print("EVAL", json.dumps(s), flush=True)
 
 
 if __name__ == "__main__":

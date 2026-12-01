@@ -146,11 +146,29 @@ def build(out: Path = OUT) -> Dict[str, Path]:
         "random": (R, R[:, :32].copy()),
         "none": (np.zeros((len(texts), 1), np.float32), np.zeros((len(texts), 1), np.float32)),
     }
+    # action tables: one row per ServiceLab action, in the environment's candidate order (semantic action heads)
+    from cam_reuse.envs.servicelab import ServiceLabTask, FEATURES
+    cands = ServiceLabTask(0, FEATURES[0], 20).candidates()
+    A = np.stack([cache[sha(c.text)].float().numpy() for c in cands])
+    import lc_env  # type: ignore
+    allv = [v for c in lc_env.NAMES for v in lc_env.VARIANTS[c]]
+    PA = np.zeros((len(cands), 2 + 8 + len(allv)), np.float32)
+    for i, c in enumerate(cands):
+        PA[i, 0 if c.op == "inspect" else 1] = 1
+        PA[i, 2 + lc_env.NAMES.index(c.args["component"])] = 1
+        if c.op == "install":
+            PA[i, 10 + allv.index(c.args["variant"])] = 1
+    RA = np.stack([np.random.default_rng(int(sha("random-act:" + c.text)[:15], 16)).standard_normal(64)
+                   for c in cands]).astype(np.float32)
+    p_act = proj["act"]
+    acts = {"pca": (((A - p_act["mean"]) @ p_act["basis"]) / p_act["scale"]).astype(np.float32),
+            "full": A.astype(np.float16), "parsed": PA, "random": RA, "none": np.zeros((len(cands), 1), np.float32)}
     out.mkdir(parents=True, exist_ok=True)
     paths = {}
     for name, (o, g) in tables.items():
         p = out / f"{name}.npz"
-        np.savez(p, texts=np.array(texts, dtype=object), obs=o, goal=g)
+        np.savez(p, texts=np.array(texts, dtype=object), obs=o, goal=g, act=acts[name],
+                 act_texts=np.array([c.text for c in cands], dtype=object))
         paths[name] = p
     n_obs = sum(v is not None for v in parsed_o)
     n_goal = sum(v is not None for v in parsed_g)
