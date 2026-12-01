@@ -1,0 +1,43 @@
+{
+ "tag": "ckpt-camnum-amago-runs-w1-n1b-n1c-n1d-n6-20261201-083446",
+ "commit": "2417ecaeac48d634402a635c9eb9bbe3a1886e8d",
+ "branch": "feat/cam-numerical",
+ "paths": [
+  "/workspace/cam-num/experiments/n1/k1_full_tf",
+  "/workspace/cam-num/experiments/n1/k1_parsed_tf",
+  "/workspace/cam-num/experiments/n1/k1_pca_ff",
+  "/workspace/cam-num/experiments/n1/k1_pca_tf",
+  "/workspace/cam-num/experiments/n1/k1_random_tf",
+  "/workspace/cam-num/experiments/n1/k8_full_tf",
+  "/workspace/cam-num/experiments/n1/k8_parsed_tf",
+  "/workspace/cam-num/experiments/n1/k8_pca_tf",
+  "/workspace/cam-num/experiments/n1b/k8_full_sem_stopped_276k",
+  "/workspace/cam-num/experiments/n1b/k8_parsed_sem_stopped_276k",
+  "/workspace/cam-num/experiments/n1b/k8_pca_sem_stopped_276k",
+  "/workspace/cam-num/experiments/n1c/k1_pca_ff_x4",
+  "/workspace/cam-num/experiments/n1d/k1_full_tf_demo25",
+  "/workspace/cam-num/experiments/n1d/k1_pca_ff_demo25",
+  "/workspace/cam-num/experiments/n6/amago_tf",
+  "/workspace/cam-num/experiments/n6/eval_tasks_o400"
+ ],
+ "note": "AMAGO runs N1 wave 1, N1b (stopped), N1c k1 (2M), N1d, N6 Crucible: run.json, evaluation records and summaries, logs, final weights (ckpt/*/ckpts/latest); optimizer states, per-evaluation weight history and replay buffers excluded (regenerable from code + configs). RESULTS.md N1, N6.",
+ "excluded": [
+  "training_states",
+  "policy_weights",
+  "/buffer/",
+  "/demos/"
+ ],
+ "created_utc": "20261201-083446",
+ "archive_sha256": "eb036d1a386ac552cc60d7631fbec732c1d490f58b858e0fa46c944d01053d77",
+ "archive_bytes": 520804560,
+ "parts": [
+  {
+   "name": "amago-runs-w1-n1b-n1c-n1d-n6.tar.gz.part00",
+   "sha256": "eb036d1a386ac552cc60d7631fbec732c1d490f58b858e0fa46c944d01053d77",
+   "bytes": 520804560
+  }
+ ],
+ "restore": "cat <name>.tar.gz.part* > <name>.tar.gz && sha256sum <name>.tar.gz (= archive_sha256) && tar xzf <name>.tar.gz -C $CAM_NUM_HOME   (paths are relative to $CAM_NUM_HOME)",
+ "n_files": 242,
+ "url": "https://github.com/fnstggl/agentrs/releases/tag/ckpt-camnum-amago-runs-w1-n1b-n1c-n1d-n6-20261201-083446"
+}

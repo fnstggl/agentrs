@@ -1,0 +1,43 @@
+{
+ "tag": "ckpt-camnum-n5-ornith-critic-20261201-082323",
+ "commit": "2417ecaeac48d634402a635c9eb9bbe3a1886e8d",
+ "branch": "feat/cam-numerical",
+ "paths": [
+  "/workspace/cam-num/experiments/n5/collect_eps25_s1",
+  "/workspace/cam-num/experiments/n5/critic_full",
+  "/workspace/cam-num/experiments/n5/critic_debug_shard0",
+  "/workspace/cam-num/experiments/n5/select_w16-31_beta0",
+  "/workspace/cam-num/experiments/n5/select_w16-31_beta10",
+  "/workspace/cam-num/experiments/n5/select_w16-31_beta30",
+  "/workspace/cam-num/experiments/n5/final_w0-15_beta0",
+  "/workspace/cam-num/experiments/n5/final_w0-15_beta30",
+  "/workspace/cam-num/experiments/n5/probe_belief_full.json",
+  "/workspace/cam-num/experiments/n5/probe_belief_shard0.json",
+  "/workspace/cam-num/experiments/n5/consequence_full.json",
+  "/workspace/cam-num/experiments/n5/consequence_shard0.json",
+  "/workspace/cam-num/experiments/n5/final_paired_beta30_vs_beta0.json",
+  "/workspace/cam-num/data/demos",
+  "/workspace/cam-num/data/reps_v2"
+ ],
+ "note": "N5: Ornith contextual critic (collection with hidden states, critic, probes, consequence models, selection/final evals with records and experience stores; eval hidden-state shards excluded), representation tables v2, Ornith demonstrations. RESULTS.md N5.",
+ "excluded": [
+  "select_w16-31_beta0/shard_",
+  "select_w16-31_beta10/shard_",
+  "select_w16-31_beta30/shard_",
+  "final_w0-15_beta0/shard_",
+  "final_w0-15_beta30/shard_"
+ ],
+ "created_utc": "20261201-082323",
+ "archive_sha256": "18088d7a67faaca7c03b649d3febcbc330a8044a922b0d45d1f35300f6d1dd1d",
+ "archive_bytes": 398733291,
+ "parts": [
+  {
+   "name": "n5-ornith-critic.tar.gz.part00",
+   "sha256": "18088d7a67faaca7c03b649d3febcbc330a8044a922b0d45d1f35300f6d1dd1d",
+   "bytes": 398733291
+  }
+ ],
+ "restore": "cat <name>.tar.gz.part* > <name>.tar.gz && sha256sum <name>.tar.gz (= archive_sha256) && tar xzf <name>.tar.gz -C $CAM_NUM_HOME   (paths are relative to $CAM_NUM_HOME)",
+ "n_files": 555,
+ "url": "https://github.com/fnstggl/agentrs/releases/tag/ckpt-camnum-n5-ornith-critic-20261201-082323"
+}
