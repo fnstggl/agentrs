@@ -421,8 +421,9 @@ def achieved_index(steps: Sequence[Step]) -> Optional[int]:
 def value_target(recs: Sequence[Any], steps: Sequence[Step], seg: SegRow, c: MSConfig, closed: bool
                  ) -> Optional[Tuple[float, Optional[int], int]]:
     """Intra-option n-step target of Q_S(h_t, s): (discounted credited reward, bootstrap index or None, its power)
-    or None when the row is immature (a pending verification inside the window, or the window reaches the end of a
-    still-running objective)."""
+    or None when the row is immature (its own verification is pending, or the window reaches the end of a still-
+    running objective). A later decision whose verification is pending ends the window early: the target
+    bootstraps at that decision instead of counting its unknown outcome as nothing."""
     T = len(steps)
     t = seg.t
     m = min(int(c.n_step), seg.end - t)
@@ -431,7 +432,9 @@ def value_target(recs: Sequence[Any], steps: Sequence[Step], seg: SegRow, c: MSC
     for k in range(m):
         s = steps[t + k]
         if s.new is None:
-            return None                                   # pending: lack of evidence, no label yet
+            if k == 0:
+                return None                               # its own outcome is pending: lack of evidence, no label
+            return part, t + k, k                         # bootstrap before the unresolved decision
         op = recs[t + k].decision.chosen.operation
         if credited(op, seg.ops):
             part += c.gamma ** k * float(s.r_obj)

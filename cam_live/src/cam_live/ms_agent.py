@@ -150,10 +150,17 @@ class MSController:
             if self.state.add(s):
                 self.state.counts["structural_added"] = self.state.counts.get("structural_added", 0) + 1
 
-    def _value_rows(self, items: Sequence[Any], ev: Dict[str, Dict[str, int]], R: int) -> Tuple[List[Dict[str, Any]],
-                                                                                              float]:
+    def eligible(self, tools: Sequence[Any]) -> List[Strategy]:
+        """The strategies CAM can pursue now: those with an available tool (a strategy without declared operations
+        always)."""
+        from .predict.ms import affine
+        avail = [t.name for t in tools if getattr(t, "available", True)]
+        return [s for s in self.state.repertoire if not s.ops or any(affine(n, s.ops) for n in avail)]
+
+    def _value_rows(self, items: Sequence[Any], ev: Dict[str, Dict[str, int]], R: int,
+                    reps: Sequence[Strategy]) -> Tuple[List[Dict[str, Any]], float]:
         st, c = self.state, self.c
-        reps = list(st.repertoire)
+        reps = list(reps)
         lam = st.level() if (c.learn or c.authority_fixed >= 0) else 0.0
         net = None
         if reps and (c.learn or c.authority_fixed >= 0):
@@ -227,7 +234,7 @@ class MSController:
         self._refresh(tools)
         ev, pairs = self._evidence()
         R = self._remaining()
-        rows, lam = self._value_rows(items, ev, R)
+        rows, lam = self._value_rows(items, ev, R, self.eligible(tools))
         rec: Dict[str, Any] = {"authority": round(lam, 4), "remaining": R}
         # deliberation (deeper strategic reasoning) only when its value of computation is positive
         if self._generator_ready() and rows:
@@ -243,7 +250,7 @@ class MSController:
                     rec["deliberated"] = {"proposed": [s.text for s in new], "added": [s.sid for s in added]}
                     st.counts["deliberations"] = st.counts.get("deliberations", 0) + 1
                     if added:
-                        rows, lam = self._value_rows(items, ev, R)
+                        rows, lam = self._value_rows(items, ev, R, self.eligible(tools))
                         for r in rows:
                             if r["sid"] in {s.sid for s in added}:
                                 st.gen_values.append(float(r["v"]))
@@ -251,12 +258,21 @@ class MSController:
                     st.counts["deliberation_errors"] = st.counts.get("deliberation_errors", 0) + 1
                     rec["deliberation_error"] = f"{type(e).__name__}: {e}"[:300]
         cur = st.current if st.by_sid(st.current) is not None else None
+        gone = cur is not None and all(r["sid"] != cur for r in rows)
+        if gone:                                  # its tools are no longer available: it cannot be pursued
+            cur = None
         cs = st.by_sid(cur)
         last_failed = bool(cs is not None and ev.get(cs.text, {}).get("last_failed"))
         w_R = min(1.0, R / max(1.0, float(c.delay_max)))
         d = commitment(rows, cur, c, lam, w_R, last_failed)
         kind, sid = d["kind"], d["sid"]
         prev = cur
+        if gone:
+            prev = st.current
+            kind = "switch" if sid is not None else "none"
+            rec["unavailable"] = prev
+        if kind == "none":
+            st.current = None
         if kind in ("start", "switch", "investigate") and sid is not None:
             if prev is not None:
                 pr = next((r for r in rows if r["sid"] == prev), {})
