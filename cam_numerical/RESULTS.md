@@ -108,7 +108,9 @@ Neither 4x the gradient updates nor Ornith's demonstrations move the from-scratc
 2M steps (~235k updates), the N1c run does improve slowly: evaluations 19, 20, 22, 29, 22, 29, 28 / 128 between 1.0M
 and 2.0M; **final (mean of last three): 26.3 / 128 (20.6 %), train features 15.3 / 64, held-out features 11.0 / 64,
 return 0.204, chosen progress 0.138** — the best from-scratch numerical result in this workstream, still under half
-of frozen Ornith's 47 % and about a quarter of the scripted reference. The Transformer arm with
+of frozen Ornith's 47 % and about a quarter of the scripted reference. The lifetime Transformer with 4x updates
+(`n1c/k8_pca_tf_x4`, 2M steps) ends at 12.3 / 128 (mean of last three; return 0.180) — inside wave 1's lifetime band
+(11-14 / 128): extra updates do not make the lifetime context useful. The Transformer arm with
 demonstrations (`n1d/k1_full_tf_demo25`) is clearly lower than without: final (last three, ~0.9-1.0M) **7.3 / 128,
 return 0.103, vs 16.7 / 128, 0.185 without demonstrations** — replaying another agent's (exploration-mixed)
 behaviour at a fixed 25 % hurt this off-policy learner. Reading: the
