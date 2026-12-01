@@ -27,6 +27,11 @@ backbone:
   lora_layers: all
   bridge_tokens: 8
   grad_checkpoint: true
+  # two-device pipeline (nn.backbone, BackboneConfig.devices): decoder layers [split_layer:] on the second GPU, all
+  # else on the first; same computation. Off (one device) unless set, e.g. devices: [cuda:0, cuda:1]; split_layer 0 =
+  # automatic (Ornith-1.5-9B: 11, 8.2 / 8.4 GiB of weights)
+  # devices: [cuda:0, cuda:1]
+  # split_layer: 0
 
 # backbone runtime (nn section, read by nn.presets.NNConfig): the proposer prompt lists every tool the task permits
 # (S-6b) and the OWN RECORDS section (ST-1); the native prompt with the information settings of section agent is up

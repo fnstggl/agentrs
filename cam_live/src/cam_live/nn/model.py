@@ -33,8 +33,16 @@ from .tokens import MAX_ARGUMENTS, ExperienceTokenizer, _cost_quantities, argume
 #: 2: argument value channel of actions, count dispersion exp(disp_raw), exact-length embedding batches, float32
 #: LM-head logits.
 ENCODING_VERSION = 2
-#: backbone settings that do not change what the model computes (excluded from the signature)
-_OPERATIONAL_BACKBONE_KEYS = ("local_files_only", "embed_cache_items", "grad_checkpoint")
+#: backbone settings that do not change what the model computes (excluded from the signature); ``devices`` /
+#: ``split_layer`` place the same computation on one or two devices
+_OPERATIONAL_BACKBONE_KEYS = ("local_files_only", "embed_cache_items", "grad_checkpoint", "devices", "split_layer")
+
+
+def _stack(xs: Sequence[Tensor]) -> Tensor:
+    """``torch.stack`` of per-parameter scalars that may live on two devices (a pipeline-split backbone), on the
+    first one's device."""
+    return torch.stack([x.to(xs[0].device) for x in xs])
+
 
 _TENSOR_KEYS = ("pad_mask", "has_text", "time", "kind_ids", "trust_ids", "values", "value_mask", "name_ids",
                 "unit_ids", "qkind", "exposure")
@@ -415,7 +423,7 @@ class CamLiveModel(LatentModelAPI):
         for g, ps in self.param_groups().items():
             if g != GROUP_BACKBONE_FROZEN:
                 sq = [p.detach().to(torch.float32).pow(2).sum() for p in ps]
-                out[g] = float(torch.stack(sq).sum().sqrt()) if sq else 0.0
+                out[g] = float(_stack(sq).sum().sqrt()) if sq else 0.0
         return out
 
     def group_delta_norms(self, previous: Dict[str, Tensor]) -> Dict[str, float]:
@@ -433,7 +441,7 @@ class CamLiveModel(LatentModelAPI):
         out = {}
         for g, ps in self.param_groups().items():
             sq = [p.grad.detach().to(torch.float32).pow(2).sum() for p in ps if p.grad is not None]
-            out[g] = float(torch.stack(sq).sum().sqrt()) if sq else 0.0
+            out[g] = float(_stack(sq).sum().sqrt()) if sq else 0.0
         return out
 
     def clip_gradients(self, max_norms: Dict[str, float]) -> Dict[str, float]:

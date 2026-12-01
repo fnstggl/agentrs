@@ -162,6 +162,22 @@ class GpuOffload:
         return tensors
 
     @staticmethod
+    def _devices(pairs: list) -> list:
+        """The CUDA devices among ``(tensor, device)`` pairs' devices (two with a pipeline-split backbone)."""
+        return sorted({d for _, d in pairs if d.type == "cuda"}, key=str)
+
+    @staticmethod
+    def _allocated(devs: list) -> int:
+        import torch
+        return sum(torch.cuda.memory_allocated(d) for d in devs)
+
+    @staticmethod
+    def _synchronize(devs: list) -> None:
+        import torch
+        for d in devs:
+            torch.cuda.synchronize(d)
+
+    @staticmethod
     def _move(pairs: list) -> list:
         """Move each ``(tensor, device)`` in place; returns the ``(tensor, previous device)`` pairs moved."""
         done = []
@@ -190,7 +206,8 @@ class GpuOffload:
             self._last_skip = time.time()
             return {"skipped": f"host memory: {room >> 20} MiB free, {need >> 20} MiB to move"}
         t0 = time.time()
-        before = torch.cuda.memory_allocated()
+        devs = self._devices([(t, t.device) for t in tensors])
+        before = self._allocated(devs)
         cpu = torch.device("cpu")
         done: list = []
         try:
@@ -199,14 +216,14 @@ class GpuOffload:
         except BaseException:
             self._move(done)                      # all or nothing: the learner never runs half on the host
             raise
-        torch.cuda.synchronize()
+        self._synchronize(devs)
         # old device storage can still be held by unreachable reference cycles (e.g. a finished autograd graph);
         # measured on the debug agent: without a collection 15 % of what was moved stayed allocated
         gc.collect()
         torch.cuda.empty_cache()
         self._moved, self.offloaded = done, True
         dt = time.time() - t0
-        after = torch.cuda.memory_allocated()
+        after = self._allocated(devs)
         self.stats.update(offloads=self.stats["offloads"] + 1, offload_s_total=self.stats["offload_s_total"] + dt,
                           moved_bytes_last=int(need), freed_bytes_last=int(max(0, before - after)),
                           resident_bytes_last=int(after))
@@ -225,7 +242,7 @@ class GpuOffload:
         try:
             for pair in self._moved:
                 done += self._move([pair])
-            torch.cuda.synchronize()
+            self._synchronize(self._devices(self._moved))
         except BaseException:
             self._move(done)
             torch.cuda.empty_cache()

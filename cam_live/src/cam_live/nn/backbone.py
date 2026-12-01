@@ -26,6 +26,11 @@ Shared machinery (:class:`_Backbone`):
   prefix leaked into generated strings in an earlier system.)
 * ``generate`` (sampling with a KV cache, per-call generator) and ``generation_logprob`` (differentiable w.r.t. the
   adapters, the bridge and the latent), gradient checkpointing for the adapter path.
+* **Two-device pipeline** (``BackboneConfig.devices``, 2026-11-30): a pretrained backbone's decoder layers from
+  ``split_layer`` on (and its final norm) run on a second device, with their LoRA adapters and caches; embeddings,
+  output layer, bridge, taps and every returned tensor stay on the first (``device``). Hidden states cross once per
+  forward, the bridge's residual is computed on its own device and the float32 output layer on the head's. Measured
+  on Ornith-1.5-9B over two RTX 3090s: logits, embeddings, generations and gradients bitwise equal to one device.
 
 Provenance: the loading pattern and the calibration idea follow
 ``superlearner/cam_unified/semantic/encoder.py`` (commit 3968583); the gated cross-attention idea follows
@@ -42,6 +47,7 @@ import math
 import os
 import re
 import time
+import weakref
 from collections import OrderedDict
 from typing import Any, Dict, Iterator, List, Optional, Sequence, Tuple
 
@@ -246,6 +252,129 @@ class LatentBridge(nn.Module):
 
 
 # --------------------------------------------------------------------------------------------------------------------
+# Pipeline placement of a pretrained LM over two devices (BackboneConfig.devices)
+# --------------------------------------------------------------------------------------------------------------------
+class _DeviceMemo:
+    """Copies of constant (no-grad) tensors on another device, reused while their source lives unchanged: the masks,
+    position embeddings and position ids that one decoder forward passes to every layer are copied once per device,
+    not once per layer (a padded long prompt's attention mask is L x L)."""
+
+    def __init__(self) -> None:
+        self._d: Dict[Tuple[int, str], Tuple[Any, int, int, Tensor]] = {}
+
+    def to(self, t: Tensor, dev: torch.device) -> Tensor:
+        if t.device == dev or t.requires_grad:
+            return t.to(dev)
+        key = (id(t), str(dev))
+        try:
+            ver = t._version
+        except RuntimeError:                              # inference tensors track no version: not memoised
+            return t.to(dev)
+        hit = self._d.get(key)
+        if hit is not None and hit[0]() is t and hit[1] == t.data_ptr() and hit[2] == ver:
+            return hit[3]
+        out = t.to(dev)
+        try:
+            ref = weakref.ref(t, lambda _r, k=key, d=self._d: d.pop(k, None))
+        except TypeError:
+            return out
+        self._d[key] = (ref, t.data_ptr(), ver, out)
+        return out
+
+
+def _to_device(x: Any, dev: torch.device, memo: Optional[_DeviceMemo] = None) -> Any:
+    """``x`` with every tensor in it (recursively in tuples, lists and dicts) on ``dev``; anything else - a cache
+    object, flags - unchanged."""
+    if isinstance(x, Tensor):
+        if x.device == dev:
+            return x
+        return memo.to(x, dev) if memo is not None else x.to(dev)
+    if isinstance(x, tuple):
+        vals = [_to_device(v, dev, memo) for v in x]
+        return type(x)(*vals) if hasattr(x, "_fields") else tuple(vals)        # a namedtuple keeps its type
+    if isinstance(x, list):
+        return [_to_device(v, dev, memo) for v in x]
+    if isinstance(x, dict):
+        out = {k: _to_device(v, dev, memo) for k, v in x.items()}
+        if type(x) is dict:
+            return out
+        try:
+            return type(x)(out)
+        except Exception:                                                     # noqa: BLE001 - a plain dict will do
+            return out
+    return x
+
+
+def _run_on(module: nn.Module, dev: torch.device, memo: _DeviceMemo) -> None:
+    """Let ``module`` (already on ``dev``) take inputs from any device: every tensor argument is moved to ``dev`` and
+    the forward runs with ``dev`` as the current CUDA device (Triton / fla kernels launch on the current device); the
+    outputs stay on ``dev``. The class's own forward runs (transformers' gradient checkpointing included: its replay
+    receives the moved inputs); module hooks stay outside, as nn.Module calls them."""
+    inner = module.forward
+
+    def forward(*args: Any, **kwargs: Any) -> Any:
+        args, kwargs = _to_device(args, dev, memo), _to_device(kwargs, dev, memo)
+        with torch.cuda.device(dev) if dev.type == "cuda" else contextlib.nullcontext():
+            return inner(*args, **kwargs)
+    module.forward = forward                         # an instance attribute: what nn.Module.__call__ calls
+
+
+def _unique_bytes(mods: Sequence[nn.Module], seen: set) -> int:
+    """Bytes of the parameters and buffers of ``mods`` not in ``seen`` (ids; updated: tied weights count once)."""
+    n = 0
+    for m in mods:
+        for t in list(m.parameters()) + list(m.buffers()):
+            if id(t) not in seen:
+                seen.add(id(t))
+                n += t.numel() * t.element_size()
+    return n
+
+
+def auto_split_layer(layer_bytes: Sequence[int], first_bytes: int, last_bytes: int) -> int:
+    """The first layer on the second device that makes the weight bytes of the two devices most nearly equal, at
+    least one layer on each: ``first_bytes`` (embeddings, output layer) are on the first device, ``last_bytes`` (the
+    final norm) on the second. Ties go to the earlier split."""
+    n = len(layer_bytes)
+    if n < 2:
+        raise ValueError("a pipeline split needs at least two decoder layers")
+    total = sum(layer_bytes)
+    best, best_s, head = None, 1, 0
+    for s in range(1, n):
+        head += layer_bytes[s - 1]
+        gap = abs((first_bytes + head) - (last_bytes + total - head))
+        if best is None or gap < best:
+            best, best_s = gap, s
+    return best_s
+
+
+def _move_except(mod: nn.Module, dev: torch.device, skip: set) -> None:
+    """``mod.to(dev)`` except the submodules whose ids are in ``skip`` (placed elsewhere)."""
+    if id(mod) in skip:
+        return
+    if not any(id(m) in skip for m in mod.modules()):
+        mod.to(dev)
+        return
+    mod._apply(lambda t: t.to(dev), recurse=False)
+    for child in mod.children():
+        _move_except(child, dev, skip)
+
+
+def resolve_devices(spec: Sequence[Any]) -> List[torch.device]:
+    """``BackboneConfig.devices`` as devices: [] (one device, the model's), [d] or [first, second]."""
+    out = []
+    for d in spec:
+        d = torch.device(d)
+        if d.type == "cuda" and d.index is None:
+            d = torch.device("cuda", torch.cuda.current_device())
+        out.append(d)
+    if len(out) > 2:
+        raise ValueError(f"backbone.devices: at most two devices (a two-stage pipeline), got {list(spec)}")
+    if len(out) == 2 and out[0] == out[1]:
+        raise ValueError(f"backbone.devices names one device twice: {list(spec)}")
+    return out
+
+
+# --------------------------------------------------------------------------------------------------------------------
 # The tiny random LM (tests only)
 # --------------------------------------------------------------------------------------------------------------------
 class _TinyAttention(nn.Module):
@@ -343,6 +472,9 @@ class _Backbone(nn.Module):
         self._mem: Optional[Tensor] = None
         self._capture: Optional[Dict[int, Tensor]] = None
         self.adapter_version = 0
+        #: the two-device pipeline (``BackboneConfig.devices``): devices, split layer, weight bytes per device; None
+        #: on one device
+        self.shard: Optional[Dict[str, Any]] = None
 
     # The two backbones implement: _lm_module, _layer_list, _encode, _decode, _forward_hidden (final hidden
     # states; layer hooks fire), _step (one cached decoding step -> last-position logits) and _logits.
@@ -375,7 +507,7 @@ class _Backbone(nn.Module):
                     setattr(parent, target, wrapped)
                     self.lora_modules.append(wrapped)
         self._lora_params: List[nn.Parameter] = [p for m in self.lora_modules for p in (m.lora_A, m.lora_B)]
-        self._adapter_snapshot: Optional[Tensor] = None
+        self._adapter_snapshot: Optional[Tuple[Tensor, ...]] = None
         # taps and bridge
         self.tap_ids = [max(0, min(self.n_layers - 1, int(round(f * self.n_layers)) - 1)) for f in cfg.tap_layers]
         self.n_taps = len(self.tap_ids)
@@ -405,6 +537,23 @@ class _Backbone(nn.Module):
     def device(self) -> torch.device:
         return next(self._lm_module().parameters()).device
 
+    @property
+    def devices(self) -> List[torch.device]:
+        """Every device the decoder runs on: ``[device]``, or the pipeline's first and second device (read from
+        where the weights are, so it follows an offload to host memory)."""
+        out = [self.device]
+        if self.shard is not None:
+            d = next(self._layer_list()[-1].parameters()).device
+            if d != out[0]:
+                out.append(d)
+        return out
+
+    def _synchronize(self) -> None:
+        """Wait for every device of the backbone (timings)."""
+        for d in self.devices:
+            if d.type == "cuda":
+                torch.cuda.synchronize(d)
+
     def train(self, mode: bool = True) -> "_Backbone":
         super().train(mode)
         self._lm_module().eval()         # the frozen LM leaves eval mode only transiently, for checkpointing
@@ -427,10 +576,14 @@ class _Backbone(nn.Module):
         cal = [self.cal_mu, self.cal_sd] if hasattr(self, "cal_mu") else []
         return list(self._lora_params) + cal
 
-    def _adapter_content(self) -> Tensor:
+    def _adapter_content(self) -> Tuple[Tensor, ...]:
+        """The cache inputs' content: one float32 vector per device they live on (two with a pipeline split; no
+        copy between devices)."""
         with torch.no_grad():
-            parts = [t.detach().reshape(-1).to(torch.float32) for t in self._cache_inputs()]
-            return torch.cat(parts) if parts else torch.zeros(0, device=self.device)
+            by: Dict[torch.device, List[Tensor]] = {}
+            for t in self._cache_inputs():
+                by.setdefault(t.device, []).append(t.detach().reshape(-1).to(torch.float32))
+            return tuple(torch.cat(v) for v in by.values())
 
     def sync_caches(self) -> bool:
         """Invalidate the caches if any tensor they depend on changed since the last check — by content, so an
@@ -440,7 +593,8 @@ class _Backbone(nn.Module):
         invalidated."""
         cur = self._adapter_content()
         snap = self._adapter_snapshot
-        if snap is not None and snap.shape == cur.shape and snap.device == cur.device and torch.equal(snap, cur):
+        if snap is not None and len(snap) == len(cur) and all(
+                a.shape == b.shape and a.device == b.device and torch.equal(a, b) for a, b in zip(snap, cur)):
             return False
         self._invalidate()
         self._adapter_snapshot = cur
@@ -461,13 +615,17 @@ class _Backbone(nn.Module):
 
     # ---- hooks ----------------------------------------------------------------------------------------------------------
     def _layer_hook(self, idx: int, _module: nn.Module, _inputs: Any, output: Any) -> Any:
+        # with a pipeline split ``h`` may be on the second device: the bridge computes on its own device (its
+        # parameters and the latent memory) and its residual returns to h's; taps are pooled on the first device.
+        # On one device every ``.to`` below is the identity.
         h = output[0] if isinstance(output, tuple) else output
         changed = False
         if self._mem is not None and idx in self._bridge_slot:
-            h = h + self.bridge.delta(self._bridge_slot[idx], h, self._mem)
+            mem = self._mem
+            h = h + self.bridge.delta(self._bridge_slot[idx], h.to(mem.device), mem).to(h.device)
             changed = True
         if self._capture is not None:
-            self._capture[idx] = h
+            self._capture[idx] = h.to(self.device)
         if not changed:
             return None
         return (h,) + tuple(output[1:]) if isinstance(output, tuple) else h
@@ -804,8 +962,7 @@ class _Backbone(nn.Module):
             x = torch.tensor([ids], dtype=torch.long, device=self.device)
             with self._bridged(mem1):
                 logits1, prefix = self._step(x, torch.ones_like(x), None)          # the one prefill
-            if self.device.type == "cuda":
-                torch.cuda.synchronize()
+            self._synchronize()
             stats["prefill_s"] = round(time.time() - t0, 3)
             t1 = time.time()
             g = n if int(group) <= 0 else max(1, min(n, int(group)))
@@ -830,8 +987,7 @@ class _Backbone(nn.Module):
                     g = max(1, len(rows) // 2)
                     self.stats["branched_oom_retries"] = self.stats.get("branched_oom_retries", 0) + 1
             del prefix
-        if self.device.type == "cuda":
-            torch.cuda.synchronize()
+        self._synchronize()
         dec = time.time() - t1
         gen_toks = sum(len(t) for t in think) + sum(len(a) for a in act)
         self.stats["generated_tokens"] += gen_toks
@@ -943,6 +1099,8 @@ class TinyBackbone(_Backbone):
     def __init__(self, cfg: BackboneConfig, nn_cfg: Optional[NNConfig] = None, d_latent: int = 64,
                  device: Optional[str] = None, seed: int = 0):
         super().__init__(cfg, nn_cfg or NNConfig(), d_latent)
+        if len(tuple(cfg.devices)) > 1:
+            raise ValueError("backbone.devices: the tiny test backbone runs on one device")
         self.name, self.revision, self.pretrained = "tiny", "", False
         self.hidden, self.n_layers = int(cfg.tiny_d), int(cfg.tiny_layers)
         self.vocab = int(cfg.tiny_vocab)
@@ -999,7 +1157,8 @@ class SemanticBackbone(_Backbone):
             os.environ.setdefault("HF_HUB_OFFLINE", "1")
         os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
         from transformers import AutoModelForCausalLM, AutoTokenizer
-        dev = torch.device(device or ("cuda" if torch.cuda.is_available() else "cpu"))
+        devs = resolve_devices(cfg.devices)
+        dev = devs[0] if devs else torch.device(device or ("cuda" if torch.cuda.is_available() else "cpu"))
         dtype = getattr(torch, cfg.dtype) if dev.type == "cuda" else torch.float32
         kw: Dict[str, Any] = {"local_files_only": cfg.local_files_only, "cache_dir": os.path.join(hf_home, "hub")}
         if cfg.revision:
@@ -1010,7 +1169,11 @@ class SemanticBackbone(_Backbone):
             lm = AutoModelForCausalLM.from_pretrained(cfg.name, dtype=dtype, **kw)
         except TypeError:                                        # transformers < 4.56 names the argument torch_dtype
             lm = AutoModelForCausalLM.from_pretrained(cfg.name, torch_dtype=dtype, **kw)
-        self.lm = lm.to(dev).eval()
+        if len(devs) > 1:
+            self.lm = lm.eval()
+            self._shard(devs)
+        else:
+            self.lm = lm.to(dev).eval()
         self.name, self.pretrained = cfg.name, True
         self.revision = cfg.revision or str(getattr(lm.config, "_commit_hash", "") or "")
         self.hidden, self.n_layers = int(lm.config.hidden_size), int(lm.config.num_hidden_layers)
@@ -1039,17 +1202,50 @@ class SemanticBackbone(_Backbone):
             self._pre_norm["x"] = inputs[0]
 
     def _norm32(self, x: Tensor) -> Tensor:
+        """float32 final norm of the decoder's last hidden states, on the first device (with a pipeline split the
+        bf16 input comes from the second: it is moved first, exactly, and normalised there)."""
         norm = self._final_norm
         eps = float(getattr(norm, "variance_epsilon", getattr(norm, "eps", 1e-6)))
-        x = x.to(torch.float32)
-        return x * torch.rsqrt(x.pow(2).mean(-1, keepdim=True) + eps) * norm.weight.to(torch.float32)
+        x = x.to(self.device).to(torch.float32)
+        return x * torch.rsqrt(x.pow(2).mean(-1, keepdim=True) + eps) * norm.weight.to(x.device, torch.float32)
+
+    def _decoder(self) -> nn.Module:
+        """The decoder stack (``embed_tokens``, ``layers``, ``norm``)."""
+        return self.lm.model
+
+    def _shard(self, devs: Sequence[torch.device], keep_host: Sequence[nn.Module] = ()) -> None:
+        """Place the loaded (host-resident) LM as a two-stage pipeline (``BackboneConfig.devices``): decoder layers
+        ``[split:]`` and the final norm on ``devs[1]``, everything else - embeddings, rotary tables, layers before the
+        split, the output layer - on ``devs[0]`` (``keep_host`` modules stay where they are). The second stage's
+        modules accept inputs from any device (:func:`_run_on`): the decoder's own loop hands the hidden states over
+        at the split, and every layer receives the masks / position embeddings computed on the first device. Split
+        layer: ``split_layer``, or 0 = about half of the weight bytes on each device."""
+        dec = self._decoder()
+        layers = list(dec.layers)
+        first, second = devs
+        host = {id(t) for m in keep_host for t in list(m.parameters()) + list(m.buffers())}
+        total = _unique_bytes([self.lm], set(host))
+        lb = [_unique_bytes([layer], set()) for layer in layers]
+        nb = _unique_bytes([dec.norm], set())
+        split = int(self.cfg.split_layer) or auto_split_layer(lb, total - sum(lb) - nb, nb)
+        if not 0 < split < len(layers):
+            raise ValueError(f"backbone.split_layer {split} is not inside the {len(layers)} decoder layers")
+        memo = _DeviceMemo()
+        stage2 = layers[split:] + [dec.norm]
+        for m in stage2:
+            m.to(second)
+            _run_on(m, second, memo)
+        _move_except(self.lm, first, {id(m) for m in stage2} | {id(m) for m in keep_host})
+        b2 = sum(lb[split:]) + nb
+        self.shard = {"devices": [str(first), str(second)], "split_layer": split, "auto": not int(self.cfg.split_layer),
+                      "weight_bytes": {str(first): total - b2, str(second): b2}}
 
     @torch.no_grad()
     def _check_final_norm(self) -> None:
         """The float32 recomputation must be the module's own function (it is the plain Qwen RMSNorm)."""
         x = torch.randn(4, self.hidden, device=self.device, generator=torch.Generator(self.device).manual_seed(0))
         x = (x * 3.0).to(next(self.lm.parameters()).dtype)
-        ref = self._final_norm(x).to(torch.float32)
+        ref = self._final_norm(x).to(self.device, torch.float32)
         rel = float((self._norm32(x) - ref).norm() / ref.norm())
         if not rel < 1e-2:
             raise RuntimeError(f"final norm of {self.name} is not a plain RMSNorm (relative difference {rel:.3g})")
@@ -1098,14 +1294,15 @@ class SemanticBackbone(_Backbone):
         return self._logits(h[:, -1]), new_cache
 
     def _logits(self, h: Tensor) -> Tensor:
-        """float32 logits [..., V] of float32 (or bf16) hidden states [..., H]."""
+        """float32 logits [..., V] of float32 (or bf16) hidden states [..., H], computed on the output layer's
+        device and returned on the first device."""
         w, bias = self._head()
-        flat = h.reshape(-1, h.shape[-1]).to(torch.float32)
-        return _HeadLogits.apply(flat, w, bias).reshape(*h.shape[:-1], w.shape[0])
+        flat = h.reshape(-1, h.shape[-1]).to(w.device, torch.float32)
+        return _HeadLogits.apply(flat, w, bias).reshape(*h.shape[:-1], w.shape[0]).to(self.device)
 
     def _token_logprob(self, h: Tensor, tgt: Tensor) -> Tensor:
         w, bias = self._head()
-        return _TokenLogprob.apply(h.to(torch.float32), w, bias, tgt)
+        return _TokenLogprob.apply(h.to(w.device, torch.float32), w, bias, tgt.to(w.device)).to(self.device)
 
     def chat_prompt(self, user: str, system: str = "", thinking: bool = False) -> str:
         msgs = ([{"role": "system", "content": system}] if system else []) + [{"role": "user", "content": user}]
@@ -1139,7 +1336,8 @@ class Qwen35Backbone(SemanticBackbone):
             os.environ.setdefault("HF_HUB_OFFLINE", "1")
         os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
         from transformers import AutoTokenizer, Qwen3_5ForConditionalGeneration
-        dev = torch.device(device or ("cuda" if torch.cuda.is_available() else "cpu"))
+        devs = resolve_devices(cfg.devices)
+        dev = devs[0] if devs else torch.device(device or ("cuda" if torch.cuda.is_available() else "cpu"))
         dtype = getattr(torch, cfg.dtype) if dev.type == "cuda" else torch.float32
         kw: Dict[str, Any] = {"local_files_only": cfg.local_files_only, "cache_dir": os.path.join(hf_home, "hub")}
         if cfg.revision:
@@ -1147,12 +1345,17 @@ class Qwen35Backbone(SemanticBackbone):
         t0 = time.time()
         self.tok = AutoTokenizer.from_pretrained(cfg.name, **kw)
         lm = Qwen3_5ForConditionalGeneration.from_pretrained(cfg.name, dtype=dtype, **kw)
-        self.lm = lm.to(dev).eval()
-        self.text = self.lm.model.language_model
-        vis = getattr(self.lm.model, "visual", None)
-        if vis is not None and dev.type == "cuda":         # CAM uses the text path only (``_run``: self.text); the
-            vis.to("cpu")                                  # vision tower (0.9 GB) is never executed: host memory
-            torch.cuda.empty_cache()
+        vis = getattr(lm.model, "visual", None)
+        if len(devs) > 1:                                  # two-device pipeline; the vision tower stays on the host
+            self.lm = lm.eval()
+            self.text = self.lm.model.language_model
+            self._shard(devs, keep_host=[vis] if vis is not None else [])
+        else:
+            self.lm = lm.to(dev).eval()
+            self.text = self.lm.model.language_model
+            if vis is not None and dev.type == "cuda":     # CAM uses the text path only (``_run``: self.text); the
+                vis.to("cpu")                              # vision tower (0.9 GB) is never executed: host memory
+                torch.cuda.empty_cache()
         tcfg = getattr(lm.config, "text_config", lm.config)
         self.name, self.pretrained = cfg.name, True
         self.revision = cfg.revision or str(getattr(lm.config, "_commit_hash", "") or "")
@@ -1200,7 +1403,7 @@ class Qwen35Backbone(SemanticBackbone):
                 if not isinstance(base, nn.Linear):
                     raise ValueError(f"LoRA target {target!r} is not a linear projection of layer {i} "
                                      f"({self.layer_types[i]})")
-                wrapped = LoRALinear(base, rank, cfg.lora_alpha, g).to(self.device)
+                wrapped = LoRALinear(base, rank, cfg.lora_alpha, g).to(base.weight.device)   # its layer's device
                 setattr(parent, target, wrapped)
                 self.lora_modules.append(wrapped)
         self._lora_params = [p for m in self.lora_modules for p in (m.lora_A, m.lora_B)]
@@ -1209,8 +1412,11 @@ class Qwen35Backbone(SemanticBackbone):
     def _norm32(self, x: Tensor) -> Tensor:
         norm = self._final_norm
         eps = float(getattr(norm, "eps", getattr(norm, "variance_epsilon", 1e-6)))
-        x = x.to(torch.float32)
-        return x * torch.rsqrt(x.pow(2).mean(-1, keepdim=True) + eps) * (1.0 + norm.weight.to(torch.float32))
+        x = x.to(self.device).to(torch.float32)
+        return x * torch.rsqrt(x.pow(2).mean(-1, keepdim=True) + eps) * (1.0 + norm.weight.to(x.device, torch.float32))
+
+    def _decoder(self) -> nn.Module:
+        return self.text
 
     def _run(self, **kw: Any) -> Tuple[Tensor, Any]:
         prev, self._pre_norm = self._pre_norm, {}
