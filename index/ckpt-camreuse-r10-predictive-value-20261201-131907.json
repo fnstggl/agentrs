@@ -1,0 +1,34 @@
+{
+ "tag": "ckpt-camreuse-r10-predictive-value-20261201-131907",
+ "commit": "91be0fea6cada55b43d0c74301f472c19f45aa2c",
+ "branch": "feat/cam-reuse",
+ "paths": [
+  "/workspace/cam-reuse/experiments/predictive/r10/collect/episodes.jsonl",
+  "/workspace/cam-reuse/experiments/predictive/r10/collect/experience.sqlite",
+  "/workspace/cam-reuse/experiments/predictive/r10/collect/run.json",
+  "/workspace/cam-reuse/experiments/predictive/r10/states.pt",
+  "/workspace/cam-reuse/experiments/predictive/r10/head.pt",
+  "/workspace/cam-reuse/experiments/predictive/r10/heads.json",
+  "/workspace/cam-reuse/experiments/predictive/r10/rerank",
+  "/workspace/cam-reuse/experiments/predictive/r10/report_rerank.md",
+  "/workspace/cam-reuse/experiments/predictive/r10/report_rerank_vs_logprob.md",
+  "/workspace/cam-reuse/experiments/predictive/r10/collect.log",
+  "/workspace/cam-reuse/experiments/predictive/r10/extract.log",
+  "/workspace/cam-reuse/experiments/predictive/r10/head.log",
+  "/workspace/cam-reuse/experiments/predictive/r10/rerank.log"
+ ],
+ "note": "R10: frozen-Ornith decisions, hidden states, value head, rerank episodes",
+ "created_utc": "20261201-131907",
+ "archive_sha256": "d7110b6219e94967827bd4cf815b39aed2d04321b4d840daac01c32d216b1687",
+ "archive_bytes": 470483462,
+ "parts": [
+  {
+   "name": "r10-predictive-value.tar.gz.part00",
+   "sha256": "d7110b6219e94967827bd4cf815b39aed2d04321b4d840daac01c32d216b1687",
+   "bytes": 470483462
+  }
+ ],
+ "restore": "cat <name>.tar.gz.part* > <name>.tar.gz && sha256sum <name>.tar.gz (= archive_sha256) && tar xzf <name>.tar.gz",
+ "n_files": 14,
+ "url": "https://github.com/fnstggl/agentrs/releases/tag/ckpt-camreuse-r10-predictive-value-20261201-131907"
+}
