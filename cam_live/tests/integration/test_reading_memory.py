@@ -107,3 +107,35 @@ def test_operator_answers_stay_in_the_prompt_and_the_data_permissions_are_shown(
             b.close()
     finally:
         a.close()
+
+
+def test_cams_open_requests_are_listed_until_the_operator_answers(tmp_path):
+    """Live run 8: 9 of 41 decisions re-asked, reworded, what was already with the operator."""
+    import tempfile
+    from types import SimpleNamespace as NS
+    from cam_live.agent import CamLiveAgent
+    from cam_live.contracts import ActionSpec, Observation, ResultStatus, SimClock, Trust
+    from int_helpers import agent_config
+    a = CamLiveAgent(agent_config(seed=0, id_salt="rq"), tempfile.mkdtemp(dir=str(tmp_path)), clock=SimClock())
+    try:
+        for i, rid in enumerate(("req_aa01", "req_bb02")):
+            a._note_obs(Observation(obs_id=f"obs_r{i}", ts=60.0 * (i + 1), kind="tool_result", data={},
+                                    text='internal.request_operator: {"already_open": false, "open_requests": 1, '
+                                         f'"recorded": true, "request_id": "{rid}"}}'))
+            a.own_requests[-1]["title"] = f"title {i}"
+        dg = a._digest()
+        assert "2 of your requests are open with the operator" in dg and "req_aa01 since 00:01 UTC: title 0" in dg
+        ans = Observation(obs_id="obs_ans", ts=300.0, kind="event", data={},
+                          text="operator answered request req_aa01 (resource); operator note: done")
+        ans.provenance.trust = Trust.OPERATOR
+        a._note_obs(ans)
+        dg = a._digest()
+        assert "1 of your requests are open" in dg and "req_aa01 since" not in dg and "req_bb02" in dg
+        b = CamLiveAgent(agent_config(seed=0, id_salt="rq"), tempfile.mkdtemp(dir=str(tmp_path)), clock=SimClock())
+        try:
+            b._load_json_state(a._json_state())
+            assert "req_bb02" in b._digest()                       # survives a restart of the run
+        finally:
+            b.close()
+    finally:
+        a.close()

@@ -1221,8 +1221,12 @@ class CamLiveAgent:
         self.digest_blocks: Dict[str, Tuple[Any, int]] = {}
         self._register_carried_notes()
         self.operator_msgs: List[str] = []
+        #: CAM's own requests to the operator and their status (request id, title, time): the open ones are a digest
+        #: block, so CAM knows what is already with the operator (live run 8: 9 of 41 decisions re-asked, reworded)
+        self.own_requests: List[Dict[str, Any]] = []
         if int(getattr(self.settings, "proposer_operator_msgs", 0) or 0) > 0:
             self.set_digest_block("operator", lambda: "\n".join(self.operator_msgs), max_chars=4500)
+            self.set_digest_block("open_requests", self._open_requests_text, max_chars=1500)
         self.skill_catalog: Dict[str, Dict[str, Any]] = {}  # skill id -> summary, as the skill library reported it
         self.validate_fn: Any = None                      # EnvironmentAdapter.validate_action (runtime hook)
         self.objective_ops: List[Dict[str, Any]] = []     # executed actions of the current objective, in order
@@ -1418,6 +1422,17 @@ class CamLiveAgent:
                 and o.kind == "event" and str(o.text or "").strip():
             when = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime(float(o.ts)))
             self.operator_msgs = (self.operator_msgs + [f"{when}: {' '.join(str(o.text).split())[:700]}"])[-n_op:]
+            m = re.match(r"operator (answered|granted|denied|withdrew|withdrawn) request (req_[0-9a-f]+)", str(o.text))
+            if m:
+                for r in self.own_requests:
+                    if r.get("id") == m.group(2):
+                        r["status"] = m.group(1)
+        if n_op > 0 and o.kind == "tool_result" and str(o.text or "").startswith("internal.request_operator:"):
+            m = re.search(r'"request_id": "(req_[0-9a-f]+)"', str(o.text))
+            if m and not any(r.get("id") == m.group(1) for r in self.own_requests):
+                title, self._request_title = getattr(self, "_request_title", ""), ""
+                self.own_requests = (self.own_requests + [{"id": m.group(1), "title": title, "t": float(o.ts),
+                                                           "status": "open"}])[-24:]
         n_read = int(self.settings.proposer_read_text_chars)
         n_txt = n_read + 1 if o.kind == "document" and n_read > 600 else 600    # + 1: the digest marks a cut
         self.recent_obs.append({"obs_id": o.obs_id, "ts": o.ts, "kind": o.kind, "text": (o.text or "")[:n_txt],
@@ -2490,6 +2505,17 @@ class CamLiveAgent:
             seen.clear()
         return round(len(new) / max(1, len(sh)), 3)
 
+    def _open_requests_text(self) -> str:
+        """Digest block ``open_requests``: CAM's own requests the operator has not answered yet (data)."""
+        rows = [r for r in getattr(self, "own_requests", []) if r.get("status") == "open"]
+        if not rows:
+            return ""
+        out = [f"{len(rows)} of your requests are open with the operator (recorded; no answer yet):"]
+        for r in rows[-8:]:
+            when = time.strftime("%H:%M UTC", time.gmtime(float(r.get("t") or 0.0)))
+            out.append(f"{r.get('id')} since {when}: {r.get('title') or '(untitled)'}")
+        return "\n".join(out)
+
     def _register_carried_notes(self) -> None:
         """Digest block ``earlier_notes`` when this run continues a lifetime whose notes were carried."""
         budget = int(getattr(self.settings, "proposer_carried_notes_chars", 0) or 0)
@@ -3352,6 +3378,14 @@ class CamLiveAgent:
                 cut = len(self.objective_ops) - 512
                 self.objective_ops = self.objective_ops[cut:]
                 self.progress_mark = max(0, self.progress_mark - cut)
+        if a.operation == "internal.request_operator" and result.status == ResultStatus.OK:
+            title = str(a.arguments.get("title") or a.arguments.get("description") or "")
+            title = " ".join(title.split())[:120]
+            r = next((x for x in reversed(getattr(self, "own_requests", [])) if not x.get("title")), None)
+            if r is not None:
+                r["title"] = title
+            else:                                         # its result observation is noted after the result
+                self._request_title = title
         if a.operation == "skill.induce" and a.arguments.get("traces"):
             sig = hashlib.sha256("|".join(a.arguments["traces"][-1]).encode()).hexdigest()[:16]
             if sig not in self.induced:
@@ -4110,6 +4144,7 @@ class CamLiveAgent:
             "version": AGENT_STATE_VERSION, "lifetime": self.lifetime, "ctx": self.ctx, "goal_ref": self.goal_ref,
             "carry_reasoning": getattr(self, "_carry_reasoning", ""),
             "operator_msgs": list(getattr(self, "operator_msgs", [])),
+            "own_requests": list(getattr(self, "own_requests", [])),
             "tools_ref": self.tools_ref, "recent_obs": list(self.recent_obs),
             "metric_kinds": list(self.metric_kinds.items()), "templates": self.templates,
             "self_pending": self.self_pending, "query_owner": self.query_owner,
@@ -4145,6 +4180,8 @@ class CamLiveAgent:
                                   max_chars=int(self.settings.proposer_reasoning_carry_chars) + 300)
         if d.get("operator_msgs"):                       # the operator's answers survive restarts and runs
             self.operator_msgs = [str(x) for x in d["operator_msgs"]]
+        if d.get("own_requests"):
+            self.own_requests = [dict(x) for x in d["own_requests"]]
         self.lifetime = int(d["lifetime"])
         self.ctx, self.goal_ref, self.tools_ref = list(d["ctx"]), d["goal_ref"], d["tools_ref"]
         self.recent_obs = collections.deque(d["recent_obs"], maxlen=RECENT_OBS)
