@@ -117,6 +117,10 @@ agent:
   proposer_read_docs: 3               # reading memory (2026-12-01, live run 6): the newest 3 distinct reads in full
   proposer_read_total_chars: 10000
   proposer_carried_notes_chars: 14000 # CAM's carried notebook in full while it fits (run 6: 20 notes, 12 k chars)
+  # what the signed task authorizes (its learner view: destinations, tools, owned sites, Discord ids - never credentials -
+  # and its data permissions) as data lines of the prompt (live run 8 asked twice for member_list, which it held)
+  proposer_resources: true
+  proposer_operator_msgs: 6           # the operator's answers and notices stay in the prompt (digest block operator)
   proposer_digest_exclude: metric
   # BB (e9c321bd, docs/CB.md 10.12): each tool's description states its reach in this run as data from the signed
   # resources (the browser's authorized read addresses; the sandbox's network) - attempt 5 concluded "cannot browse

@@ -107,6 +107,11 @@ class AgentSettings:
                                              # of this objective with arguments, expectation and result, and the text
                                              # of what it wrote into its own records); 0 = no section
     proposer_history: int = 32               # executed actions of the objective that section lists at most
+    proposer_operator_msgs: int = 6          # digest block ``operator`` (2026-12-01, live run 8): the operator's newest
+                                             # answers and notices, kept in the prompt with their time (they scrolled
+                                             # out of the observation budget within a few decisions while older notes
+                                             # stayed: CAM asked again for a permission it had been told it held);
+                                             # persisted and carried with the lifetime. 0 = off
     proposer_reasoning_carry_chars: int = 1500  # digest block ``previous_reasoning``: the end of the reasoning behind
                                              # the previous executed decision (the sample that proposed it), so a
                                              # decision continues from the last one's deliberation instead of
@@ -1215,6 +1220,9 @@ class CamLiveAgent:
         #: BB / LA entry point (set_digest_block): named data blocks of the proposer's observation digest
         self.digest_blocks: Dict[str, Tuple[Any, int]] = {}
         self._register_carried_notes()
+        self.operator_msgs: List[str] = []
+        if int(getattr(self.settings, "proposer_operator_msgs", 0) or 0) > 0:
+            self.set_digest_block("operator", lambda: "\n".join(self.operator_msgs), max_chars=4500)
         self.skill_catalog: Dict[str, Dict[str, Any]] = {}  # skill id -> summary, as the skill library reported it
         self.validate_fn: Any = None                      # EnvironmentAdapter.validate_action (runtime hook)
         self.objective_ops: List[Dict[str, Any]] = []     # executed actions of the current objective, in order
@@ -1405,6 +1413,11 @@ class CamLiveAgent:
     def _note_obs(self, o: Observation) -> None:
         """One observation into the experience stream and the agent's view of the interface it is operating."""
         self._put(observation_item(o, self.settings.max_obs_text))
+        n_op = int(getattr(self.settings, "proposer_operator_msgs", 0) or 0)
+        if n_op > 0 and str(getattr(getattr(o, "provenance", None), "trust", "")) == Trust.OPERATOR \
+                and o.kind == "event" and str(o.text or "").strip():
+            when = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime(float(o.ts)))
+            self.operator_msgs = (self.operator_msgs + [f"{when}: {' '.join(str(o.text).split())[:700]}"])[-n_op:]
         n_read = int(self.settings.proposer_read_text_chars)
         n_txt = n_read + 1 if o.kind == "document" and n_read > 600 else 600    # + 1: the digest marks a cut
         self.recent_obs.append({"obs_id": o.obs_id, "ts": o.ts, "kind": o.kind, "text": (o.text or "")[:n_txt],
@@ -2361,6 +2374,10 @@ class CamLiveAgent:
                 and self.task.resources:
             res = json.dumps(self.task.resources, sort_keys=True, default=str)
             task_line = (task_line + "\n" if task_line else "") + "[task] authorized resources: " + res[:1500]
+        if self.settings.proposer_resources and self.task is not None and self.task.data_permissions:
+            # what the signed task permits CAM to do with data (live run 8: member_list granted, never shown)
+            dp = json.dumps(self.task.data_permissions, sort_keys=True, default=str)
+            task_line = (task_line + "\n" if task_line else "") + "[task] data permissions: " + dp[:600]
         blocks = self._digest_block_text()                # set_digest_block: their own budgets
         lines, n = [], len(head) - page_len + len(task_line)      # the page text has its own budget
         for o in reversed(self.recent_obs):
@@ -4092,6 +4109,7 @@ class CamLiveAgent:
         return _jsonable({
             "version": AGENT_STATE_VERSION, "lifetime": self.lifetime, "ctx": self.ctx, "goal_ref": self.goal_ref,
             "carry_reasoning": getattr(self, "_carry_reasoning", ""),
+            "operator_msgs": list(getattr(self, "operator_msgs", [])),
             "tools_ref": self.tools_ref, "recent_obs": list(self.recent_obs),
             "metric_kinds": list(self.metric_kinds.items()), "templates": self.templates,
             "self_pending": self.self_pending, "query_owner": self.query_owner,
@@ -4125,6 +4143,8 @@ class CamLiveAgent:
             self._carry_reasoning = str(d["carry_reasoning"])   # CAM's last deliberation survives restarts / runs
             self.set_digest_block("previous_reasoning", self._carry_reasoning,
                                   max_chars=int(self.settings.proposer_reasoning_carry_chars) + 300)
+        if d.get("operator_msgs"):                       # the operator's answers survive restarts and runs
+            self.operator_msgs = [str(x) for x in d["operator_msgs"]]
         self.lifetime = int(d["lifetime"])
         self.ctx, self.goal_ref, self.tools_ref = list(d["ctx"]), d["goal_ref"], d["tools_ref"]
         self.recent_obs = collections.deque(d["recent_obs"], maxlen=RECENT_OBS)
