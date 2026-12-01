@@ -151,7 +151,25 @@ from (state, action semantics), trained on real executed transitions only; evalu
 pass on 2,000 decisions: every state-conditioned model overfit (held-out executed log-loss 1.1-2.1 vs 0.85 for an
 action-only model), and none predicted the knowable "already installed" outcome (it almost never occurs among
 Ornith's executed actions, so real-trajectory training data barely contains it — a coverage limit of learning
-consequences from a competent agent's experience). Rerun with early stopping on the full collection pending.
+consequences from a competent agent's experience). **Full collection with early stopping (9,682 decisions;
+2,065 held-out decisions x 32 counterfactual actions; counterfactual class mix: dependency 39 %, documentation 25 %,
+incompatible 16 %, already 12 %, installed 8 %):**
+
+| input + action semantics | executed log-loss | counterfactual log-loss | counterfactual accuracy | knowable "dependency error" | knowable "already installed" |
+|---|---:|---:|---:|---:|---:|
+| Ornith context, all 4 layers | 0.736 | **1.025** | **0.555** | **0.58** | 0.00 |
+| Ornith context, layer 12 | 0.720 | 1.034 | 0.510 | 0.33 | 0.01 |
+| latest-observation embedding (12288-d) | **0.697** | 1.061 | 0.547 | 0.53 | 0.03 |
+| action only | 0.776 | 1.096 | 0.440 | 0.23 | 0.00 |
+
+Every state-conditioned model predicts consequences better than the action-only prior, and Ornith's full
+contextual state is best on the counterfactual measures, but the margins are small and **no model learns the
+trivially knowable "already installed" outcome** although the probes show Ornith's state encodes what is installed
+(0.95). Re-installing an installed component is rare among the actions actually taken (Ornith seldom does it; 25 %
+uniform exploration does it occasionally), so a consequence model trained only on real experience does not learn
+it. For model-based planning (N3) this is the central data problem: a learned model is only trustworthy for the
+actions the data covers, so search over the full candidate set would need either broader (deliberately
+experimental) data or uncertainty-aware restriction to well-covered actions.
 
 ## N6. Second environment: Crucible 4.0 hidden-mechanism families (running)
 
