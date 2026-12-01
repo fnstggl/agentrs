@@ -32,6 +32,18 @@ for what in "$@"; do
         launch "$E/n2/dreamer_k1_${rep}" dreamer train_dreamer_servicelab.py --rep $rep --k 1 \
           --env_steps 1000000 --eval_every_steps 100000 --envs 16 --train_ratio 32
       done ;;
+    n1c) launch "$E/n1c/k1_pca_ff_x4" amago train_amago_servicelab.py --rep pca --k 1 --seq_model ff \
+          --env_steps 4000000 --eval_every_steps 250000 --parallel_actors 64 --episodes_per_epoch 5 \
+          --batches_per_epoch 376 --batch_size 256
+        launch "$E/n1c/k8_pca_tf_x4" amago train_amago_servicelab.py --rep pca --k 8 --seq_model transformer \
+          --env_steps 4000000 --eval_every_steps 250000 --parallel_actors 64 --batches_per_epoch 600 --batch_size 32 ;;
+    n2s) for rep in pca; do
+        launch "$E/n2/dreamer_k1_${rep}_S" dreamer train_dreamer_servicelab.py --rep $rep --k 1 --size S \
+          --env_steps 1000000 --eval_every_steps 100000 --envs 16 --train_ratio 32
+      done ;;
     *) echo "unknown wave part $what"; exit 1 ;;
   esac
 done
+# Wave 3 (N1c): does the real-trajectory learner keep improving with experience and updates? The two strongest wave-1
+# configurations, 4x the updates per environment step (300 replayed timesteps per new one) and 4M steps, with the
+# GPU less shared. usage: launch_wave2.sh n1c
