@@ -109,7 +109,9 @@ Neither 4x the gradient updates nor Ornith's demonstrations move the from-scratc
 and 2.0M; **final (mean of last three): 26.3 / 128 (20.6 %), train features 15.3 / 64, held-out features 11.0 / 64,
 return 0.204, chosen progress 0.138** — the best from-scratch numerical result in this workstream, still under half
 of frozen Ornith's 47 % and about a quarter of the scripted reference. The Transformer arm with
-demonstrations (`n1d/k1_full_tf_demo25`) is, if anything, lower than without (4-10 / 128 at 0.5-0.7M). Reading: the
+demonstrations (`n1d/k1_full_tf_demo25`) is clearly lower than without: final (last three, ~0.9-1.0M) **7.3 / 128,
+return 0.103, vs 16.7 / 128, 0.185 without demonstrations** — replaying another agent's (exploration-mixed)
+behaviour at a fixed 25 % hurt this off-policy learner. Reading: the
 plateau is not an update-budget or data-quality artefact; with action indices as outputs and observation-only inputs,
 the learner does not extract Ornith's procedure from Ornith's own trajectories either (only 21 % of those episodes
 succeeded, because of the 25 % exploration mixed into Ornith's behaviour).
