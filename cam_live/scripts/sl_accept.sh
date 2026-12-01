@@ -10,6 +10,8 @@
 #                                            and probes off, learned influence fixed at full authority;
 #                                            ES (ESH): the superlearner's held-out arm (INIT = its learn_S checkpoint),
 #                                            pi_S in the ordinary policy at fixed weight 1 (superlearner.w_fixed);
+#                                            ESG: the superlearner as designed (pi_S's weight from its own betting
+#                                            test; the actor's slots and memory in the offer);
 #                                            CS / CF: independence arms (Ornith gives embeddings only:
 #                                            agent.use_backbone=false), the superlearner at w_fixed 1
 # Resumable (--resume): a job restarted after an interruption continues at its next objective.
@@ -42,6 +44,8 @@ case "$MODE:$ARM" in
   eval:A|eval:AH)   EXTRA=(); BASE=A; FROM=() ;;
   eval:ES|eval:ESH) EXTRA=("${SL[@]}" "${LCL[@]}" "${EVAL[@]}" "${SLEVAL[@]}" --set 'superlearner.w_fixed=1.0'); BASE=C
                     FROM=(--init-from "$INIT" --init-mode weights) ;;
+  eval:ESG)        EXTRA=("${SL[@]}" "${LCL[@]}" "${EVAL[@]}" "${SLEVAL[@]}"); BASE=C       # as designed: pi_S's
+                    FROM=(--init-from "$INIT" --init-mode weights) ;;   # weight earned by its own test (none yet held out)
   eval:CS|eval:CF)  EXTRA=("${SL[@]}" "${LCL[@]}" "${EVAL[@]}" "${SLEVAL[@]}" --set 'superlearner.w_fixed=1.0'
                          --set 'agent.use_backbone=false'); BASE=C; FROM=(--init-from "$INIT" --init-mode weights) ;;
   eval:*)   EXTRA=("${LCL[@]}" "${EVAL[@]}"); BASE=C; FROM=(--init-from "$INIT" --init-mode weights) ;;
