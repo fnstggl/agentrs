@@ -60,6 +60,42 @@ from ..config import BackboneConfig
 from .core import CrossAttention, RMSNorm
 from .presets import NNConfig
 
+
+def serialize_autotuner_runs(cls: Any) -> bool:
+    """Make ``cls.run`` (Triton's ``Autotuner.run``) exclusive per autotuner instance; returns whether it patched.
+
+    ``Autotuner.run`` keeps the call's arguments in ``self.nargs`` from its start to its end and benchmarks a new input
+    shape in between. PyTorch's autograd engine runs backward work on one thread per CUDA device, so with the backbone
+    on two GPUs (``devices``) the DeltaNet layers' backward kernels (fla's ``l2norm_bwd``) ran the same autotuner from
+    both device threads; one finished and set ``nargs`` to None while the other benchmarked (live run 8, 2026-12-01:
+    "TypeError: 'NoneType' object is not a mapping" in ``autotuner._bench``, every few slow learning steps). A lock per
+    instance: different kernels still run concurrently; the same one waits at most for a benchmark."""
+    import threading
+    if getattr(cls, "_cam_serialized", False):
+        return False
+    orig = cls.run
+    guard = threading.Lock()
+
+    def run(self: Any, *args: Any, **kwargs: Any) -> Any:
+        lk = self.__dict__.get("_cam_run_lock")
+        if lk is None:
+            with guard:
+                lk = self.__dict__.setdefault("_cam_run_lock", threading.RLock())
+        with lk:
+            return orig(self, *args, **kwargs)
+    run.__wrapped__ = orig  # type: ignore[attr-defined]
+    cls.run = run
+    cls._cam_serialized = True
+    return True
+
+
+def _serialize_triton_autotuners() -> None:
+    try:
+        from triton.runtime.autotuner import Autotuner
+    except Exception:  # noqa: BLE001 - no Triton (CPU-only installs): nothing to serialize
+        return
+    serialize_autotuner_runs(Autotuner)
+
 #: fixed, neutral calibration corpus for the per-dimension standardisation of pooled hidden states
 CALIBRATION_TEXTS: Tuple[str, ...] = (
     "seconds", "milliseconds", "days", "count", "fraction", "percent", "bytes", "kilograms", "requests per second",
@@ -1152,6 +1188,7 @@ class SemanticBackbone(_Backbone):
     def __init__(self, cfg: BackboneConfig, nn_cfg: Optional[NNConfig] = None, d_latent: int = 768,
                  device: Optional[str] = None, seed: int = 0):
         super().__init__(cfg, nn_cfg or NNConfig(), d_latent)
+        _serialize_triton_autotuners()                 # backward on several devices runs kernels from several threads
         hf_home = os.environ.setdefault("HF_HOME", "/workspace/.hf_home")
         if cfg.local_files_only:
             os.environ.setdefault("HF_HUB_OFFLINE", "1")

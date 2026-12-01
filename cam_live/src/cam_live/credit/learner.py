@@ -909,9 +909,10 @@ class ContinualLearner:
 
             was = model.training
             model.eval()
-            # the core's activation checkpointing is for training steps; this pass takes torch.autograd.grad through
-            # it (live run 8, 2026-12-01: "TypeError: 'NoneType' object is not a mapping" inside autograd.grad took the
-            # whole slow update down) - eval mode on one reader's records needs no recomputation
+            # eval mode on one reader's records: no recomputation needed, so the core's activation checkpointing is
+            # off here. (Live run 8's "'NoneType' object is not a mapping" here was a Triton autotuner race between the
+            # two GPUs' backward threads, fixed in nn.backbone.serialize_autotuner_runs; a reader that fails for any
+            # reason is skipped and counted below.)
             cores = [m for m in model.modules() if type(m).__name__ == "ExperientialCore"]
             ck = [getattr(m, "activation_checkpoint", True) for m in cores]
             for m in cores:
