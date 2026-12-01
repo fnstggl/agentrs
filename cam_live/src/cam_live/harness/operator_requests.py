@@ -48,6 +48,9 @@ SAME_REQUEST = 0.6
 SAME_TITLE = 0.8
 #: an answer this recent is returned for the same request asked again; an older one lets it be asked anew
 ANSWER_FRESH_S = 6 * 3600.0
+#: new requests recorded per rolling hour (repeats of an open or recently answered request are not new); live run 8,
+#: 2026-12-01: 31 of 162 decisions were requests, most re-asking settled questions in other words
+MAX_PER_HOUR = 4
 _STOP = frozenset("a an and are as at be by for from i in into is it its my of on or that the this to with without "
                   "can not no so which would will we".split())
 
@@ -68,8 +71,9 @@ def _key(kind: str, title: str) -> str:
 class OperatorRequests:
     """Append-only request file in ``directory``. Safe for one writer process per side (executor / operator)."""
 
-    def __init__(self, directory: str, now: Any = time.time, max_open: int = 20):
+    def __init__(self, directory: str, now: Any = time.time, max_open: int = 20, max_per_hour: int = MAX_PER_HOUR):
         self.dir, self.now, self.max_open = os.path.abspath(directory), now, max_open
+        self.max_per_hour = int(max_per_hour)
         self.path = os.path.join(self.dir, FILE)
         self._lock = threading.Lock()
 
@@ -143,6 +147,15 @@ class OperatorRequests:
                     return dict(r, duplicate=True, answered_before=True)
             if sum(1 for r in existing if r.get("status") == "open") >= self.max_open:
                 raise PermissionError(f"{self.max_open} requests are already waiting for the operator")
+            now = float(self.now())
+            recent = sorted(float(r.get("ts", 0.0)) for r in existing
+                            if str(r.get("request_id", "")).startswith("req_") and r.get("title")
+                            and now - float(r.get("ts", 0.0)) < 3600.0)
+            if self.max_per_hour > 0 and len(recent) >= self.max_per_hour:
+                retry = 3600.0 - (now - recent[-self.max_per_hour])
+                raise PermissionError(f"{len(recent)} new requests were recorded in the last hour (at most "
+                                      f"{self.max_per_hour} per hour); the operator has them. This one was not "
+                                      f"recorded; a new request can be recorded in {retry / 60.0:.0f} min.")
             rec = {"request_id": "req_" + os.urandom(6).hex(), "ts": float(self.now()), "status": "open", "kind": kind,
                    "key": key, "title": title[:200], "description": description[:4000],
                    "justification": justification[:4000], "blocking": bool(blocking), "action_id": action_id,

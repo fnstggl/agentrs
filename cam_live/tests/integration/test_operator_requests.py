@@ -120,3 +120,21 @@ def test_a_request_answered_earlier_returns_its_answer_instead_of_a_new_record(t
     c = r.request("account", "Accounts on external publishing platforms",
                   "Accounts on Reddit, X, Hacker News or Indie Hackers with real human audiences for genuine content.")
     assert c["request_id"] != a["request_id"] and not c.get("duplicate")
+
+
+def test_at_most_four_new_requests_are_recorded_per_hour(tmp_path):
+    t = [1000.0]
+    r = oreq.OperatorRequests(str(tmp_path), now=lambda: t[0])
+    asks = [("Static hosting", "Somewhere to serve pages."), ("Postgres database", "Rows for stored events."),
+            ("Analytics dashboard", "Charts of visits."), ("Mailing list", "Weekly letters to subscribers.")]
+    recs = []
+    for title, desc in asks:
+        recs.append(r.request("resource", title, desc))
+        t[0] += 60.0
+    assert len({x["request_id"] for x in recs}) == 4 and not any(x.get("duplicate") for x in recs)
+    with pytest.raises(PermissionError, match="at most 4 per hour"):
+        r.request("resource", "Calendar booking", "Slots for office hours.")
+    dup = r.request("resource", "Static hosting", "Somewhere to serve pages.")
+    assert dup.get("duplicate")                                  # a repeat of an open one is not refused
+    t[0] = 1000.0 + 3600.0 + 1.0
+    assert r.request("resource", "Calendar booking", "Slots for office hours.")["request_id"]
