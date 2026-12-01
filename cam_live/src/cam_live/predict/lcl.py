@@ -45,6 +45,15 @@ chance in exploit states and (ii) the authority earned by experiment-chosen acti
   level(4))), held for ``intent_commit`` decisions or until achieved, given to the backbone's proposer as a data
   line of the digest, and weights U. Its evidence is the verified objective progress during the commitment.
 
+* **Diverse exploration** (2026-12-01). The experimental policy is pi_X = (1 - lam) pi_X^LC + lam q_div: LC's
+  anchored experiment (a tilt of pi_base mixed with pi_base) and q_div, uniform over the operations (approach
+  clusters) of the feasible offered candidates and over the distinct approaches within them, tilted by an
+  exploratory value E in [0, 1] (expected information novelty of the result, discounted by what CAM's earlier results
+  of the same approach already told it, x epistemic uncertainty; external writes weighted down unless their
+  consequences are learned) - independent of the prior, so an alternative the backbone all but excludes is still
+  tried. need = 1 - level(consequence) x reliability sets lam and the experiment rate. Experience support: an
+  approach executed and matured ``support_experience`` times gets full support for its learned advantage.
+
 Nothing here invents outcomes: novelty, information and experiment scores are exploration terms only; rewards are
 signed verifier observations; unexecuted actions get no labels.
 """
@@ -134,6 +143,26 @@ class LCLConfig:
     recovery_after_internal: int = 4     # ... or this many consecutive reads of CAM's own records (reassessment)
     recovery_rate_max: float = 0.5
     recovery_window: int = 6
+    # --- diverse exploration (2026-12-01; live discord-100-live-20261130T233954Z: every decision offered external
+    # alternatives - 8.3 distinct external approaches per decision - but p_base put 4.7 % of its mass on them and LCL's
+    # utility was flat, so the experimental policy, a tilt of p_base mixed with p_base, inherited the trap). The
+    # experimental policy mixes in q_div: uniform over the operations (approach clusters) of the feasible offered
+    # candidates, tilted by exploratory value in [0, 1] (``LCLController._explore_values``: expected information
+    # novelty of the result x epistemic uncertainty, external writes weighted down unless their consequences are
+    # learned); its share and the experiment rate grow with the need to explore, 1 - consequence level x reliability.
+    # Exploration only: never reward, never labels ---
+    diverse: bool = True
+    diverse_beta: float = 3.0            # tilt of q_div (exploratory values in [0, 1]: clusters differ <= e^beta)
+    diverse_min: float = 0.25            # share of q_div in the experimental policy at full consequence evidence ...
+    diverse_max: float = 0.75            # ... and without any
+    explore_need: float = 1.0            # experiment rate explore_rate x (1 + explore_need x need) (adapt; earlier
+                                         # explore_rate x (2 - reliability))
+    explore_rate_max: float = 0.5
+    explore_write: float = 0.25          # exploratory weight of an external write, raised to consequence level x
+                                         # reliability x its predicted verified outcome when that is larger
+    support_experience: int = 3          # executions (matured) of an approach that give its learned values full
+                                         # support whatever the backbone's prior (0: prior support only)
+    explore_digest: bool = True          # CAM's exploratory focus as a data block of the proposer's digest
 
     @classmethod
     def from_cfg(cls, cfg: Any) -> "LCLConfig":
@@ -458,7 +487,8 @@ class RestartBetting:
 
 # ================================================================================================ selection maths
 def support_weights(raw_logp: Sequence[Optional[float]], lo_nats: float, hi_nats: float,
-                    contradicted: Optional[Sequence[bool]] = None) -> Tensor:
+                    contradicted: Optional[Sequence[bool]] = None,
+                    experience: Optional[Sequence[float]] = None) -> Tensor:
     """s(a) in [0, 1]: the share of the learned advantage applied to candidate a (behaviour-constrained policy
     improvement, BCQ-style). Support: the backbone's raw prior log-score relative to its best candidate, 0 at or below
     ``lo_nats``, 1 at or above ``hi_nats``, linear between; a candidate without a prior score keeps 1. Evidence:
@@ -466,7 +496,10 @@ def support_weights(raw_logp: Sequence[Optional[float]], lo_nats: float, hi_nats
     identical action produced its verified outcome earlier in the objective), so a *new* verified change, which the
     learned values predict, is contradicted: 0. Learned values come from executed actions; actions the backbone all but
     excludes are rarely executed, so their values are extrapolations (ServiceLab held-out at full authority: 13 of 13
-    repeated no-op installs; verified head 0.90 on them)."""
+    repeated no-op installs; verified head 0.90 on them). Experience (2026-12-01): ``experience[a]`` in [0, 1], the
+    share of full support that executed, matured decisions of a's approach give (``support_experience``): once
+    exploration has executed an action the backbone all but excludes, its learned value is no extrapolation, so the
+    larger of the two counts."""
     known = [float(x) for x in raw_logp if x is not None and math.isfinite(float(x))]
     m = max(known) if known else 0.0
     out = []
@@ -475,6 +508,8 @@ def support_weights(raw_logp: Sequence[Optional[float]], lo_nats: float, hi_nats
             s = 1.0
         else:
             s = min(1.0, max(0.0, (float(x) - m - lo_nats) / (hi_nats - lo_nats)))
+        if experience is not None and i < len(experience) and experience[i] is not None:
+            s = max(s, min(1.0, max(0.0, float(experience[i]))))
         if contradicted is not None and i < len(contradicted) and contradicted[i]:
             s = 0.0
         out.append(s)
@@ -536,6 +571,50 @@ def experiment_dist(p_base: Tensor, U_sample: Tensor, ver_logit: Tensor, info: T
     s = s + c.explore_verified * ver_logit.clamp(-8.0, 8.0) + c.explore_info * standardise(info)
     s = s.masked_fill(~feas, -math.inf)
     return c.explore_mix * torch.softmax(s, -1) + (1.0 - c.explore_mix) * pb
+
+
+def information_novelty(new_infos: Sequence[float], k: float, m: float, learned: Optional[float] = None) -> float:
+    """Expected share of new information in the next result of an approach (2026-12-01): the posterior mean
+    (k m + sum x_i) / (k + n) over the information novelty x_i of its n executions in this objective (each result's
+    share of text CAM had not seen before; ``agent._information_novelty``), prior mean m with strength k (CAM's pooled
+    novelty of repeats). An approach not executed yet: ``learned`` (a learned prediction of new content, e.g.
+    hcpc_novelty) when given, else 1. Repeated unchanged observations drive it towards 0."""
+    vals = [min(1.0, max(0.0, float(x))) for x in new_infos if x is not None and math.isfinite(float(x))]
+    if not vals:
+        if learned is None or not math.isfinite(float(learned)):
+            return 1.0
+        return min(1.0, max(0.0, float(learned)))
+    return (float(k) * float(m) + sum(vals)) / max(float(k) + len(vals), 1e-12)
+
+
+def diverse_dist(groups: Sequence[str], keys: Sequence[str], value: Tensor, feas: Tensor, beta: float) -> Tensor:
+    """q_div over candidates: uniform over the groups (operations: approach clusters) of the feasible candidates
+    tilted by exp(beta v_g), v_g the group's best exploratory value; within a group over its distinct approaches
+    (``keys``) tilted the same way; within an approach uniform over its members (near-identical candidates share one
+    approach's mass). Every feasible candidate keeps positive mass and the prior plays no part: a candidate the
+    backbone all but excludes gets at least 1 / (1 + (G - 1) e^beta) of a group's share."""
+    n = len(groups)
+    out = torch.zeros(n, dtype=torch.float64)
+    idx = [i for i in range(n) if bool(feas[i])]
+    if not idx:
+        return out
+    v = [float(x) for x in value.double()]
+    by_g: Dict[str, Dict[str, List[int]]] = {}
+    for i in idx:
+        by_g.setdefault(str(groups[i]), {}).setdefault(str(keys[i]), []).append(i)
+    gv = {g: max(v[i] for m in d.values() for i in m) for g, d in by_g.items()}
+    top = max(gv.values())
+    gw = {g: math.exp(float(beta) * (x - top)) for g, x in gv.items()}
+    gt = sum(gw.values())
+    for g, d in by_g.items():
+        kv = {k: max(v[i] for i in m) for k, m in d.items()}
+        kt_top = max(kv.values())
+        kw = {k: math.exp(float(beta) * (x - kt_top)) for k, x in kv.items()}
+        kt = sum(kw.values())
+        for k, m in d.items():
+            for i in m:
+                out[i] = gw[g] / gt * kw[k] / kt / len(m)
+    return out / out.sum().clamp_min(1e-300)
 
 
 def bet_increment(pi_l: Tensor, pi_b: Tensor, mu: Tensor, a: int, r: float) -> float:

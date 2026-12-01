@@ -168,6 +168,18 @@ class AgentSettings:
     backbone_share: float = 0.5              # ... at least this share of C_t (S-6: the learned policy, not dilution
                                              # among walker candidates, decides about what the backbone wrote)
     skill_slots: int = 2                     # slots reserved for skill-library candidates (12A.7 initial preference)
+    # ---- candidate diversity (2026-12-01; live discord-100: 166 of 221 backbone proposals read CAM's own records,
+    # near-identical variants of one read filled the offered set) ----
+    offer_dedup: bool = True                 # one candidate per approach (predict.candidates.approach_key): near-
+                                             # identical candidates are dropped before the offer, backbone first, and
+                                             # a dropped backbone proposal's sample votes go to the one kept
+    offer_reserve: int = 4                   # with backbone proposals: slots for candidates of operations on the
+                                             # environment not otherwise offered, chosen without the backbone's
+                                             # preference: from the pool
+                                             # (skills, grounded, schema walker; feasible and authorized), reads before
+                                             # writes, never a walker write (its arguments are enumerated, not
+                                             # grounded), operations not used recently first, then the information
+                                             # they are expected to add
     proposer_tools: int = 0                  # 0: the backbone's prompt lists every tool the task permits (S-6b,
                                              # INT3A); > 0 bounds the list (ablation only, recorded per decision)
     proposer_fit_prompt: bool = True         # shrink the observation digest (never tools / objective) so the
@@ -1142,6 +1154,7 @@ class CamLiveAgent:
             raise ValueError(f"agent.proposer_format must be 'cam' or 'native', got {s.proposer_format!r}")
         self.proposer.fmt = str(s.proposer_format)
         self.tool_meta: Dict[str, Tuple[str, str]] = {}  # operation -> (modality, side effects) as last discovered
+        self.tool_required: Dict[str, List[str]] = {}    # operation -> its schema's required arguments (approach_key)
         self.goal_free = GoalFreeMode(self.model, self.model.new_fast_state(),
                                       GoalFreeBudget(seconds=s.goal_free_seconds, decisions=s.goal_free_decisions),
                                       clock=self.clock)
@@ -1713,6 +1726,8 @@ class CamLiveAgent:
         tools = [t for t in given if t.available]
         for t in given:
             self.tool_meta[t.name] = (str(t.modality), str(t.side_effects))
+            req = (t.arg_schema or {}).get("required") if isinstance(t.arg_schema, dict) else None
+            self.tool_required[t.name] = [str(x) for x in req] if isinstance(req, (list, tuple)) else []
         if self.task is not None:
             ti = tools_item(tools, now, self.task.objective_id)
             if ti.ref != self.tools_ref:
@@ -1741,6 +1756,10 @@ class CamLiveAgent:
         invalid: Dict[str, int] = {}
         pool = self._feasible(merge_candidates(skills, grounded, self._spread(walker, 2 * s.pool_max)), tools,
                               now, invalid)
+        n_feasible = len(pool)
+        dedup: Dict[str, Any] = {"dropped": 0, "by_operation": {}, "examples": []}
+        if s.offer_dedup:                                  # near-identical candidates: one per approach
+            _, pool, _ = self._dedup([], pool, None, dedup)
         n_first = sum(1 for a in pool if a.provenance.split("+")[0] in (PROV_SKILL, PROV_EXPERIENCE))
         pool = self._spread(pool, s.pool_max, first=n_first)
         probs = self.policy_distribution(items, pool) if pool else None
@@ -1790,7 +1809,8 @@ class CamLiveAgent:
                 else "environment"
             stats["prompt_fit"] = fit
             stats["tools_permitted"] = len(permitted)
-            stats["tools_not_listed"] = [t.name for t in permitted if t not in ptools]
+            listed = {t.name for t in ptools}
+            stats["tools_not_listed"] = [t.name for t in permitted if t.name not in listed]
             stats["tools_unavailable"] = {t.name: (t.unavailable_reason or "unavailable")[:300] for t in given
                                           if not t.available and self._modality_permitted(t.modality)
                                           and self._tool_authorized(t.name, t.modality)}
@@ -1799,7 +1819,25 @@ class CamLiveAgent:
             seen = {a.action_id for a in pool}
             backbone = [a for a in self._feasible([a for a in res.actions if "backbone" in a.provenance.split("+")],
                                                   tools, now, invalid) if a.action_id not in seen]
-        cands = self._offer(backbone, pool, probs, k_max)
+        n_backbone_feasible = len(backbone)
+        if s.offer_dedup and (backbone or pool):           # the backbone's variants of one approach, and pool copies
+            backbone, pool, probs = self._dedup(backbone, pool, probs, dedup)
+        rank_info: Dict[str, Any] = {}
+        if self.lcl is not None and pool and probs is not None:
+            try:                                           # LCL's learned values rank the pool once they have authority
+                with self._live():
+                    probs = self.lcl.offer_ranking(items, pool, probs, rank_info)
+            except Exception as e:  # noqa: BLE001 — recorded; the trainable policy's ranking is kept
+                self.counters["lcl_offer_rank_errors"] += 1
+                self.last["lcl_error"] = f"offer ranking: {type(e).__name__}: {e}"
+        cands = self._offer(backbone, pool, probs, k_max, vocab=vocab)
+        self.offer["dedup"] = dedup
+        self.offer["considered"] = {"raw": n_raw, "walker": len(walker), "grounded": len(grounded),
+                                    "skills": len(skills), "feasible_pool": n_feasible,
+                                    "backbone_feasible": n_backbone_feasible,
+                                    "discarded_infeasible": dict(invalid)}
+        if rank_info:
+            self.offer["ranking"] = rank_info
         if self._goal_free_active():
             cands = self._goal_free_candidates(b, cands)
         self.last["prior"] = {}
@@ -1967,40 +2005,53 @@ class CamLiveAgent:
         return out
 
     def _offer(self, backbone: List[ActionSpec], pool: List[ActionSpec], probs: Optional[torch.Tensor],
-               k: int) -> List[ActionSpec]:
+               k: int, vocab: Optional[Dict[str, List[str]]] = None) -> List[ActionSpec]:
         """The candidate set C_t offered for evaluation (the trainable policy then selects among it):
 
         * up to ``backbone_slots`` backbone proposals and up to ``skill_slots`` skill-library candidates (validated
           skills; induction from verified-successful runs) — the initial preference of spec 12A.7;
+        * when the backbone's proposals take slots, up to ``offer_reserve`` candidates of operations nothing above
+          offers (:meth:`_reserve_indices`): a bounded reserve of distinct, feasible, grounded alternatives that does
+          not depend on the backbone's preference of the moment (2026-12-01: live discord-100, 166 of 221 backbone
+          proposals read CAM's own records); without backbone proposals no slot depends on that preference;
         * of the remaining slots, ``grounded_share`` go to candidates grounded in the currently observed interface
           (structured operations on its elements), the rest to the other tools' candidates (schema walker);
         * within each of those two groups, ``policy_share`` of its slots go to the candidates the trainable policy
-          ranks highest in the current context and the rest are drawn uniformly at random from the group.
+          ranks highest in the current context (LCL's learned values tilt that ranking once they have authority:
+          ``LCLController.offer_ranking``) and the rest are drawn uniformly at random from the group.
 
         This is an initial engineering heuristic about execution modalities, not a strategy: what is done is decided
         by the policy over C_t and changes with its learning. The inclusion probability of every non-backbone
-        candidate is recorded (``proposal_probs`` of the decision); backbone generation probabilities are not
-        tracked, so sets with a backbone proposal are marked untracked."""
+        candidate is recorded (``proposal_probs`` of the decision; the reserve is a deterministic function of the
+        state: 1); backbone generation probabilities are not tracked, so sets with a backbone proposal are marked
+        untracked. ``origins`` names how each offered candidate entered."""
         s = self.settings
         bb = backbone[:max(0, s.backbone_slots, int(round(s.backbone_share * k)))]
         sk_idx = [i for i, a in enumerate(pool) if a.provenance.split("+")[0] in (PROV_SKILL, PROV_EXPERIENCE)]
         sk_idx = sk_idx[:max(0, s.skill_slots)]
-        slots = max(0, k - len(bb) - len(sk_idx))
-        fixed = set(sk_idx)
+        n_res = min(max(0, int(s.offer_reserve)), max(0, k - len(bb) - len(sk_idx))) if bb else 0
+        res_idx, res_info = self._reserve_indices(bb + [pool[i] for i in sk_idx], pool, set(sk_idx), probs, n_res,
+                                                  vocab or {})
+        slots = max(0, k - len(bb) - len(sk_idx) - len(res_idx))
+        fixed = set(sk_idx) | set(res_idx)
         grounded = [i for i in range(len(pool)) if i not in fixed and PROV_GROUNDED in pool[i].provenance.split("+")]
         other = [i for i in range(len(pool)) if i not in fixed and i not in set(grounded)]
         n_g = min(len(grounded), int(round(s.grounded_share * slots)))
         n_o = min(len(other), slots - n_g)
         n_g = min(len(grounded), slots - n_o)               # a group with too few candidates leaves its slots
-        incl: Dict[str, float] = {pool[i].action_id: 1.0 for i in sk_idx}
+        incl: Dict[str, float] = {pool[i].action_id: 1.0 for i in sk_idx + res_idx}
+        origins: Dict[str, str] = {a.action_id: "backbone" for a in bb}
+        origins.update({pool[i].action_id: "skill" for i in sk_idx})
+        origins.update({pool[i].action_id: "reserve" for i in res_idx})
         picked: List[int] = []
         n_top = n_rnd = 0
-        for group, n in ((grounded, n_g), (other, n_o)):
+        for group, n, name in ((grounded, n_g, "grounded"), (other, n_o, "pool")):
             if n <= 0:
                 continue
             if len(group) <= n:
                 picked += group
                 incl.update({pool[i].action_id: 1.0 for i in group})
+                origins.update({pool[i].action_id: name + "_all" for i in group})
                 n_top += len(group)
                 continue
             m = min(n, int(round(s.policy_share * n)))
@@ -2011,12 +2062,155 @@ class CamLiveAgent:
             rnd = sorted(self.rng.sample(left, r)) if r > 0 else []
             incl.update({pool[i].action_id: 1.0 for i in top})
             incl.update({pool[i].action_id: r / len(left) for i in rnd})
+            origins.update({pool[i].action_id: name + "_policy" for i in top})
+            origins.update({pool[i].action_id: name + "_random" for i in rnd})
             picked += top + rnd
             n_top, n_rnd = n_top + len(top), n_rnd + len(rnd)
-        chosen = [pool[i] for i in sk_idx] + [pool[i] for i in picked]
+        chosen = [pool[i] for i in sk_idx] + [pool[i] for i in res_idx] + [pool[i] for i in picked]
+        n_grounded = sum(1 for a in chosen if PROV_GROUNDED in a.provenance.split("+"))
         self.offer = {"inclusion": incl, "tracked": not bb, "pool": len(pool), "policy_ranked": n_top,
-                      "random": n_rnd, "backbone": len(bb), "skills": len(sk_idx), "grounded": n_g}
+                      "random": n_rnd, "backbone": len(bb), "skills": len(sk_idx), "grounded": n_grounded,
+                      "reserve": len(res_idx), "reserve_detail": res_info, "origins": origins,
+                      "not_offered": {"backbone": len(backbone) - len(bb),
+                                      "pool": len(pool) - len(sk_idx) - len(res_idx) - len(picked)}}
         return bb + chosen
+
+    #: executed actions of the objective whose operations count as used recently (reserve ranking)
+    RESERVE_RECENT = 6
+
+    def _side_effects(self, operation: str) -> str:
+        """The tool's declared side effects ("none" | "local" | "external_read" | "external_write"); an operation
+        whose descriptor is unknown counts as a write (as the executor's journal treats it)."""
+        return (self.tool_meta.get(operation) or ("", "external_write"))[1] or "external_write"
+
+    def _reserve_indices(self, offered: Sequence[ActionSpec], pool: List[ActionSpec], fixed: set,
+                         probs: Optional[torch.Tensor], n: int, vocab: Dict[str, List[str]]
+                         ) -> Tuple[List[int], List[Dict[str, Any]]]:
+        """Up to ``n`` pool indices, one per operation that nothing in ``offered`` uses: operations on the environment
+        only (a tool without external side effects returns or changes what CAM itself holds - its records, its
+        sandbox - and stays reachable through the backbone and the other slots), and never a write whose arguments
+        the schema walker enumerated (only grounded, skill and experience writes: observed elements, validated
+        procedures). Per operation its most grounded candidate (provenance grounded / skill / experience or an
+        argument value from the authorized resources or the latest observations, then one without arguments);
+        operations ordered: reads before grounded writes; not used in the last ``RESERVE_RECENT`` executed actions
+        first; most grounded; most information expected (:meth:`approach_novelty`); the trainable policy's ranking;
+        pool order. Deterministic given the agent's state (no draw), so inclusion probabilities stay exact."""
+        if n <= 0 or not pool:
+            return [], []
+        have = {a.operation for a in offered}
+        recent = {d.get("operation") for d in self.objective_ops[-self.RESERVE_RECENT:] if "status" in d}
+        vals = {str(v) for vs in (vocab or {}).values() for v in vs}
+        hist = self._approach_history()
+
+        def grounding(a: ActionSpec) -> int:
+            prov = set(a.provenance.split("+"))
+            if prov & {PROV_GROUNDED, PROV_SKILL, PROV_EXPERIENCE}:
+                return 2
+            if not a.arguments:
+                return 1
+            return 2 if any(isinstance(v, str) and v in vals for v in a.arguments.values()) else 0
+
+        best: Dict[str, Tuple[Tuple, int, Dict[str, Any]]] = {}
+        for i, a in enumerate(pool):
+            if i in fixed or a.operation in have:
+                continue
+            se = self._side_effects(a.operation)
+            g = grounding(a)
+            if se not in ("external_read", "external_write") or (se == "external_write" and not (
+                    set(a.provenance.split("+")) & {PROV_GROUNDED, PROV_SKILL, PROV_EXPERIENCE})):
+                continue                                   # CAM's own records / a walker write: not in the reserve
+            nov = self.approach_novelty(a, history=hist)
+            cls = 0 if se == "external_read" else 1
+            pr = float(probs[i]) if probs is not None and i < len(probs) else 0.0
+            key = (cls, a.operation in recent, -g, -nov, -pr, i)
+            if a.operation not in best or key[2:] < best[a.operation][0][2:]:
+                best[a.operation] = (key, i, {"operation": a.operation, "side_effects": se, "grounding": g,
+                                              "novelty": round(nov, 3), "recent": a.operation in recent})
+        order = sorted(best.values(), key=lambda x: x[0])[:n]
+        return [i for _, i, _ in order], [d for _, _, d in order]
+
+    def approach_key(self, a: Any) -> str:
+        """``predict.candidates.approach_key`` with the tool's required arguments (as last discovered)."""
+        from .predict.candidates import approach_key
+        return approach_key(a, self.tool_required.get(getattr(a, "operation", "")))
+
+    def _entry_approach(self, d: Dict[str, Any]) -> str:
+        """The approach of an executed action of ``objective_ops`` (entries written before 2026-12-01 carry only
+        their content key, from which it is rebuilt)."""
+        if d.get("approach"):
+            return str(d["approach"])
+        try:
+            c = json.loads(d.get("key") or "")
+            return self.approach_key(ActionSpec(action_id="", operation=str(c.get("op", d.get("operation", ""))),
+                                                arguments=dict(c.get("args") or {})))
+        except Exception:  # noqa: BLE001
+            return f"{d.get('operation', '')}:?"
+
+    def _approach_history(self) -> Dict[str, List[float]]:
+        """approach -> the information-novelty shares (``new_info``) of its executions in this objective, in order."""
+        out: Dict[str, List[float]] = {}
+        for d in self.objective_ops:
+            if "status" in d and d.get("new_info") is not None:
+                out.setdefault(self._entry_approach(d), []).append(float(d["new_info"]))
+        return out
+
+    def approach_novelty(self, a: Any, learned: Optional[float] = None,
+                         history: Optional[Dict[str, List[float]]] = None) -> float:
+        """Expected share of new information in the result of ``a`` (``predict.lcl.information_novelty``): from the
+        information novelty of the earlier results of its approach in this objective (prior: CAM's pooled novelty
+        of repeats), ``learned`` (a learned prediction, e.g. hcpc_novelty) or 1 for an approach not executed yet."""
+        from .predict.lcl import information_novelty
+        hist = self._approach_history() if history is None else history
+        pa, pb = self._novelty_prior()
+        return information_novelty(hist.get(self.approach_key(a), []), pa + pb, pa / max(pa + pb, 1e-12), learned)
+
+    def _dedup(self, backbone: List[ActionSpec], pool: List[ActionSpec], probs: Optional[torch.Tensor],
+               info: Dict[str, Any]) -> Tuple[List[ActionSpec], List[ActionSpec], Optional[torch.Tensor]]:
+        """One candidate per approach (:meth:`approach_key`), backbone proposals first, then the pool in its order
+        (skills, grounded, schema walker). A dropped backbone proposal's sample votes (``proposer.last_votes``, the
+        generator's own calls that LA's prior pools) are added to the proposal kept for its approach. ``info``
+        accumulates what was dropped (count, per operation, a few examples)."""
+        seen: Dict[str, ActionSpec] = {}
+        votes = getattr(self.proposer, "last_votes", None)
+        out_b: List[ActionSpec] = []
+        for a in backbone:
+            key = self.approach_key(a)
+            if key in seen:
+                kept = seen[key]
+                if isinstance(votes, dict) and a.action_id in votes:
+                    v = votes.setdefault(kept.action_id, [0.0, 0.0])
+                    for j, x in enumerate(votes[a.action_id][:2]):
+                        v[j] = float(v[j]) + float(x)
+                self._note_dropped(info, a, kept)
+                continue
+            seen[key] = a
+            out_b.append(a)
+        keep_idx: List[int] = []
+        for i, a in enumerate(pool):
+            key = self.approach_key(a)
+            if key in seen:
+                self._note_dropped(info, a, seen[key])
+                continue
+            seen[key] = a
+            keep_idx.append(i)
+        out_p = [pool[i] for i in keep_idx]
+        if probs is not None and len(keep_idx) != len(pool):
+            probs = probs[torch.tensor(keep_idx, dtype=torch.long)] if keep_idx else None
+            if probs is not None and float(probs.sum()) > 0:
+                probs = probs / probs.sum()
+        return out_b, out_p, probs
+
+    @staticmethod
+    def _note_dropped(info: Dict[str, Any], a: ActionSpec, kept: ActionSpec) -> None:
+        info["dropped"] = int(info.get("dropped", 0)) + 1
+        by = info.setdefault("by_operation", {})
+        by[a.operation] = by.get(a.operation, 0) + 1
+        ex = info.setdefault("examples", [])
+        if len(ex) < 6:
+            ex.append({"operation": a.operation, "provenance": a.provenance,
+                       "dropped": json.dumps(a.arguments, sort_keys=True, default=str)[:120],
+                       "kept": json.dumps(kept.arguments, sort_keys=True, default=str)[:120],
+                       "kept_provenance": kept.provenance})
 
     def _skill_candidates(self, tools: Sequence[ToolDescriptor], prefix: str,
                           vocab: Dict[str, List[str]]) -> List[ActionSpec]:
@@ -2825,6 +3019,14 @@ class CamLiveAgent:
             decision.diagnostics["proposal_probs"] = pp          # inclusion probability of each offered candidate
         decision.diagnostics["offer"] = {k: self.offer.get(k) for k in ("pool", "policy_ranked", "random", "backbone",
                                                                         "skills", "grounded")}
+        # 2026-12-01: where each offered candidate came from and what was considered and discarded on the way (the
+        # feasibility filter's reasons, near-identical candidates dropped, candidates not given a slot)
+        orig = self.offer.get("origins") or {}
+        decision.diagnostics["offer"].update(
+            {k: self.offer.get(k) for k in ("reserve", "reserve_detail", "not_offered", "dedup", "considered",
+                                            "ranking") if self.offer.get(k) is not None},
+            origins=[orig.get(c.action.action_id, "") for c in decision.candidates],
+            provenance=[c.action.provenance for c in decision.candidates])
         ps = (self.last.get("proposal") or {}).get("stats") or {}
         if ps.get("n_items") is not None:                  # what the backbone wrote and what became of it (logged)
             decision.diagnostics["generation"] = {
@@ -3070,6 +3272,7 @@ class CamLiveAgent:
                 self.level_before.pop(next(iter(self.level_before)))
         entry = self._memory_entry(a, result)              # ST: kept for the OWN RECORDS section of the prompt
         entry["new_info"] = self._information_novelty(result)
+        entry["approach"] = self.approach_key(a)          # near-identical actions share it (exploration, reserve)
         if result.status == ResultStatus.OK:               # repetition: consecutive results that told CAM nothing new
             self.redundant_streak = (int(getattr(self, "redundant_streak", 0)) + 1
                                      if entry["new_info"] < REDUNDANT_SHARE else 0)
