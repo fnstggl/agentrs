@@ -1,0 +1,22 @@
+{
+ "tag": "ckpt-camreuse-r10b-value-over-rl-20261201-143648",
+ "commit": "d1953fdb88ad84af7991eb5e24eaf8e0bc872b39",
+ "branch": "feat/cam-reuse",
+ "paths": [
+  "/workspace/cam-reuse/experiments/predictive/r10b"
+ ],
+ "note": "R10b: value-head selection over the R8 RL adapter's samples; pre-registered criterion not met",
+ "created_utc": "20261201-143648",
+ "archive_sha256": "bfdf860fa7266b92ffee3d95d126b9fbea99b0361e9b1d6689b0da01bafa01b0",
+ "archive_bytes": 9493,
+ "parts": [
+  {
+   "name": "r10b-value-over-rl.tar.gz.part00",
+   "sha256": "bfdf860fa7266b92ffee3d95d126b9fbea99b0361e9b1d6689b0da01bafa01b0",
+   "bytes": 9493
+  }
+ ],
+ "restore": "cat <name>.tar.gz.part* > <name>.tar.gz && sha256sum <name>.tar.gz (= archive_sha256) && tar xzf <name>.tar.gz",
+ "n_files": 8,
+ "url": "https://github.com/fnstggl/agentrs/releases/tag/ckpt-camreuse-r10b-value-over-rl-20261201-143648"
+}
