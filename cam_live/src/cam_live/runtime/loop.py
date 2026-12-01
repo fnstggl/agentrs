@@ -905,7 +905,9 @@ class LiveRuntime:
         rec = {"ts": self.clock.now(), "who": who, "what": what, "error": f"{type(e).__name__}: {e}"[:500]}
         self._errors.append({**rec, "error": self.log.redact.text(rec["error"])})
         self._errors = self._errors[-50:]
-        self.log.event("error", {**rec, "trace": traceback.format_exc(limit=8)}, consequential=True)
+        # the innermost frames (where it was raised): limit=8 kept the outermost eight, which in a learning step all
+        # lie above the provider that raised (live run 8, 2026-12-01)
+        self.log.event("error", {**rec, "trace": traceback.format_exc(limit=-24)}, consequential=True)
 
     # ==========================================================================================================
     # operator commands
