@@ -38,6 +38,12 @@
    +0.09), no forgetting outside them. Cost: in servicelab it retries already-failed actions 6.5x as often as frozen
    Ornith (R8).
 
+9. **Learned numerical knowledge on Ornith's own states improves decisions, modestly (2026-12-01).** A small head on
+   frozen Ornith hidden states predicts the immediate verified consequence of a candidate action on unseen instances
+   (failure class 0.88 vs 0.76 from the clock) but not long-horizon value better than the clock; choosing among 4
+   sampled calls by it beats ordinary sampling (+0.045 return, p 0.027) and Ornith's own most likely call (+0.071,
+   p 0.000) (R10).
+
 Environment for the R1-R6 comparisons: CAM Live's ServiceLab (`cam_live/scripts/lc_env.py`, unchanged), worlds
 0-7 (LC's worlds), 20 decisions per objective, every objective from an empty installation and an empty episode
 context, LC's measures (`cam_live.predict.lc.realised_return`, gamma 0.9) and statistics (`lc_report.boot_ci`,
@@ -360,7 +366,9 @@ Development findings so far:
   worlds; Path A cross-world adapters no better than own-world). R8's RL adapter transfers to unseen *instances* of
   the families it trained on; transfer to a family never trained on is R9 (queued).
 * **Long-horizon strategic value learning.** ARROW's imagined returns exceeded the achievable maximum (1.46, 2.1)
-  in two configurations; no learned value in this branch is trustworthy enough to act on.
+  in two configurations. R10's head on Ornith's states predicts immediate consequences well enough to choose among
+  sampled actions (+0.045 return), but its return-to-go predictions are no better than the clock's: no learned
+  long-horizon value in this branch is trustworthy enough for planning or imagination.
 * **Learned strategic intentions / hierarchical control (Director).** Not attempted: the core it would sit on has not
   learned.
 * **Open-world (Discord / internet) operation.** Not attempted by CAM Reuse; the learner is not validated, and CAM
@@ -526,3 +534,45 @@ Caveats: one RL training seed; one backbone; three families whose mechanics are 
 budget display on workshop / mech observations was added before any result (frozen Ornith never submitted on mech
 without it). R9 (queued) tests whether the strategy transfers to a family never trained on and whether it speeds up
 learning there.
+
+## R10. Learned value on Ornith's own hidden states, used to choose actions (`experiments/predictive/r10`)
+
+Pre-registration: `designs/R10_predictive_value.md`. Data: frozen Ornith on 200 fresh instances per family (seeds
+12000-12199; 600 episodes, 8,664 decisions, every context stored). Features: frozen Ornith hidden states (layers 8, 16,
+24, 32) at the last response token (state-action) or last prompt token (state). Labels, all verified: immediate
+progress, failure class, return-to-go (gamma 0.9), eventual achievement. Head: LayerNorm-MLP 2 x 256, trained on 70 %
+of instances, scored on the other 30 % (180 instances, 2,595 decisions, instance-disjoint).
+
+**Prediction on unseen instances:**
+
+| representation | progress AUC | failure-class acc. | return-to-go R^2 | achievement AUC |
+|---|---:|---:|---:|---:|
+| state-action, layer 8 | 0.919 | 0.879 | 0.166 | 0.708 |
+| state-action, layer 24 | 0.907 | 0.881 | 0.210 | 0.685 |
+| state-action, 4 layers | 0.872 | 0.884 | 0.143 | 0.691 |
+| state-action, 4 layers, PCA-128 | 0.907 | 0.873 | 0.129 | 0.699 |
+| state only, 4 layers | 0.870 | 0.803 | 0.105 | 0.724 |
+| family + step fraction only | 0.888 | 0.761 | **0.359** | **0.785** |
+
+* Ornith's state-action representation carries **action-conditioned knowledge of the immediate verified consequence**:
+  failure class 0.88 vs 0.80 from the state alone and 0.76 from the clock; progress AUC up to 0.92.
+* It does **not** give a better long-horizon value than the clock: return-to-go R^2 and achievement AUC are best for
+  family + step fraction, and per-family return-to-go R^2 of every hidden-state head is negative (overfitting at 6k
+  decisions). PCA-128 loses almost nothing for these heads, so Path B's failure was not mainly the 128-d budget.
+
+**Deciding with it.** On 16 test instances per family (seeds 30000-30015), frozen Ornith samples 4 candidate calls at
+every decision; a selector picks one. Verified outcomes, paired by instance:
+
+| selector | return (all) | vs first sample | vs Ornith's most likely sample |
+|---|---:|---|---|
+| first sample (= ordinary sampling) | 0.196 | | |
+| Ornith's most likely sample (log-prob) | 0.170 | -0.026 (n.s.) | |
+| **value head** | **0.241** | **+0.045 [+0.008, +0.084] p 0.027** | **+0.071 [+0.038, +0.105] p 0.000** |
+
+Per family vs first sample: servicelab +0.084 p 0.046, workshop +0.055 (n.s.), mech -0.004 (n.s.). The log-prob
+selector is worst on mech (0 / 16 achieved: Ornith's most likely call is always another measurement). Achievement:
+value 0.29 vs first 0.25 (n.s.). **The pre-registered inclusion criterion (beat both reference and log-prob selector on
+test instances) is met; the effect is modest (one repetition, 48 instances) and about a third of R8's RL gain
+(+0.146).** Because all candidates of a decision share the clock, the ranking comes from the action-conditioned part
+of the prediction (the part the hidden states do better than the clock). Not yet tested: value selection over the RL
+adapter's samples (whether the two mechanisms add).
