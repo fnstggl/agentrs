@@ -125,6 +125,10 @@ def api(run_dir: str, clock: Optional[Clock] = None, secrets: Any = None, task: 
                                         credential_probe=credential_probe(policy, task))
     publishing = PublishingExecutor.from_resources(_resources(task), state, discord=discord, clock=clock)
     web = WebResearchExecutor(run_dir, clock=clock, config=web_config)
+    from .web import net as _webnet                        # CAM may read its own owned sites (exact host:port)
+    for site in (_resources(task).get("owned_sites") or []):
+        if isinstance(site, dict) and site.get("base_url"):
+            _webnet.register_owned(site["base_url"])
     return ApiModality([HttpApiExecutor(), web, publishing, discord])
 
 

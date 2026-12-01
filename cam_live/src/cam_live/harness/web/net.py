@@ -86,6 +86,20 @@ def host_reason(host: str) -> str:
     return kind
 
 
+#: exact (host, port) of the operator's owned sites (task ``resources.owned_sites[].base_url``, e.g. CAM's website on
+#: this instance's public address): CAM may read its own published pages there. Nothing else of this machine.
+OWNED_ENDPOINTS: set = set()
+
+
+def register_owned(base_url: str) -> None:
+    try:
+        u = urlsplit(str(base_url))
+        if u.scheme in ("http", "https") and u.hostname:
+            OWNED_ENDPOINTS.add((u.hostname.lower(), u.port or (443 if u.scheme == "https" else 80)))
+    except ValueError:
+        pass
+
+
 def check_url(url: str) -> Tuple[str, str, int]:
     """(scheme, host, port) of a fetchable URL, or :class:`Blocked`."""
     try:
@@ -98,6 +112,8 @@ def check_url(url: str) -> Tuple[str, str, int]:
     if u.username or u.password:
         raise Blocked("credentials must not be embedded in the URL", kind="url", url=url)
     host = (u.hostname or "").lower()
+    if (host, port or (443 if u.scheme == "https" else 80)) in OWNED_ENDPOINTS:
+        return u.scheme, host, port or (443 if u.scheme == "https" else 80)
     why = host_reason(host)
     if why:
         raise Blocked(f"{host or 'the URL'} is an address or name of this machine or its networks ({why}); "
@@ -132,6 +148,8 @@ def resolve(host: str, port: int, timeout_s: float = 10.0) -> List[str]:
         addrs = list(dict.fromkeys(i[4][0] for i in sorted(infos, key=lambda i: i[0] != socket.AF_INET)))
     if not addrs:
         raise FetchFailed(f"the name {h} has no address", kind="dns")
+    if (h.lower(), int(port)) in OWNED_ENDPOINTS:   # the operator's own site at this machine's address
+        return addrs
     for ip in addrs:
         why = address_reason(ip)
         if why:
