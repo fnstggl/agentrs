@@ -35,7 +35,7 @@ REQUEST_TOOL = "internal.request_operator"
 #: the passive operator-visible report of exceptional resource limitations (CB): written once per distinct limitation,
 #: read by the operator only (``... report``), never by the learner, never waited on, never counted as progress
 REPORT_FILE = "operator_report.jsonl"
-STATUSES = ("open", "granted", "denied", "answered", "withdrawn")
+STATUSES = ("open", "granted", "denied", "answered", "withdrawn", "notice")
 #: optional structured fields of a request (what the operator needs to provision a resource; 2026-11-30)
 REQUEST_DETAILS = {"service": 300, "permissions": 1500, "essential": 0, "expected_cost": 600, "operator_setup": 2000}
 FILE = "operator_requests.jsonl"
@@ -108,12 +108,27 @@ class OperatorRequests:
     def undelivered_answers(self) -> List[Dict[str, Any]]:
         """Resolved requests whose answer the learner has not seen yet; marks them delivered."""
         with self._lock:
-            out = [r for r in self.all() if r.get("status") in ("granted", "denied", "answered") and not r.get("delivered")]
+            out = [r for r in self.all() if r.get("status") in ("granted", "denied", "answered", "notice")
+                   and not r.get("delivered")]
             for r in out:
                 self._append({"request_id": r["request_id"], "delivered": True, "delivered_at": float(self.now())})
             return out
 
     # ---- operator side -------------------------------------------------------------------------------------
+    def notify(self, text: str, by: str = "operator") -> Dict[str, Any]:
+        """An operator notice CAM did not ask for (environmental information: a repaired interface, a provisioned
+        resource, a changed limit). Delivered once as an ``operator.notice`` observation; grants nothing."""
+        text = str(text or "").strip()
+        if not text:
+            raise ValueError("a notice needs text")
+        with self._lock:
+            now = float(self.now())
+            rec = {"request_id": "ntc_" + os.urandom(6).hex(), "ts": now, "status": "notice", "kind": "information",
+                   "key": "", "title": "operator notice", "description": "", "resolution_note": text[:6000],
+                   "resolved_at": now, "resolved_by": by, "source": "operator", "delivered": False}
+            self._append(rec)
+            return rec
+
     def resolve(self, request_id: str, status: str, note: str = "", by: str = "operator") -> Dict[str, Any]:
         if status not in ("granted", "denied", "answered", "withdrawn"):
             raise ValueError("status must be granted, denied, answered or withdrawn")
@@ -204,7 +219,7 @@ def find_file(run_dir: str) -> str:
 def main(argv: Optional[List[str]] = None) -> int:
     ap = argparse.ArgumentParser(prog="cam_live.harness.operator_requests")
     ap.add_argument("--run-dir", required=True)
-    ap.add_argument("command", choices=["list", "grant", "deny", "answer", "report"])
+    ap.add_argument("command", choices=["list", "grant", "deny", "answer", "report", "notify"])
     ap.add_argument("request_id", nargs="?", default="")
     ap.add_argument("--note", default="")
     ap.add_argument("--all", action="store_true")
@@ -216,6 +231,14 @@ def main(argv: Optional[List[str]] = None) -> int:
     if a.command == "list":
         rows = reqs.all() if a.all else reqs.open_requests()
         print(json.dumps(rows, indent=1, sort_keys=True))
+        return 0
+    if a.command == "notify":                      # information CAM did not ask for, delivered as an observation
+        try:
+            out = reqs.notify(a.note)
+        except ValueError as e:
+            print(str(e), file=sys.stderr)
+            return 2
+        print(json.dumps(out, indent=1, sort_keys=True))
         return 0
     if not a.request_id:
         ap.error("a request id is required")

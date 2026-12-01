@@ -91,6 +91,12 @@ class InternalExecutor:
         under ``trust=operator``, and — separately, under ``trust=self`` — the request as the learner wrote it
         (title, description), so nothing the learner wrote is ever returned under the operator's label."""
         note = str(r.get("resolution_note") or "")
+        if r.get("status") == "notice":                  # unsolicited operator information: one observation
+            ev = self.perception.event(
+                "operator.notice", f"operator notice ({time.strftime('%Y-%m-%d %H:%M UTC', time.gmtime(float(r.get('ts', now))))}): "
+                + note, data={"notice_id": r["request_id"], "operator_note": note}, source="operator")
+            ev.provenance.trust = Trust.OPERATOR
+            return [ev]
         op = self.perception.event(
             "operator.answer", f"operator {r['status']} request {r['request_id']} ({r['kind']})"
             + (f"; operator note: {note}" if note else ""),

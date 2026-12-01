@@ -72,6 +72,8 @@ from .reward.metalearner import MetaLearner
 from .reward.selfgoals import GoalFreeBudget, GoalFreeMode
 
 AGENT_STATE_VERSION = 1
+#: a result with less than this share of new information is a repeat (repetition detector, 2026-12-01)
+REDUNDANT_SHARE = 0.15
 LEARNER_DIR = "learner"                      # <run_dir>/learner: everything the learner process owns
 QUERY_EXEC_OK = "action.succeeded"           # immediate execution outcome the agent asks about every action
 OBS_PREFIX = "observed."                     # later reading of a metric the environment reports
@@ -1347,6 +1349,7 @@ class CamLiveAgent:
         self.active_goals = {}
         self._remember_past_objective()
         self.objective_ops, self.progress_mark, self.goal_level = [], 0, None
+        self._seen_shingles, self.redundant_streak = set(), 0
         self.novelty_hist = {}                             # CB: per objective (the pooled prior carries over)
         goal = ExperienceItem(kind=ItemKind.GOAL, text=task.objective or "no assigned objective", ts=now,
                               ref=f"goal:{task.objective_id}", trust=Trust.OPERATOR,
@@ -2216,6 +2219,24 @@ class CamLiveAgent:
         return {"args": args, "expected": " ".join(str(a.expected or "").split())[:200],
                 "status": str(result.status), "detail": detail, "seen": seen, "authored": bool(authored)}
 
+    def _information_novelty(self, result: ActionResult) -> float:
+        """Share of a result's observed text CAM had not seen before in this objective (numbers normalised, so a
+        repeated reading of the same state counts as a repeat; 40-character shingles). 1.0 without text."""
+        import hashlib as _h
+        text = " ".join(str(o.text or "") for o in (result.observations or [])[:3])
+        norm = re.sub(r"\d+", "#", " ".join(text.lower().split()))
+        if len(norm) < 20:
+            return 1.0
+        seen = getattr(self, "_seen_shingles", None)
+        if seen is None:
+            seen = self._seen_shingles = set()
+        sh = {_h.md5(norm[i:i + 40].encode()).hexdigest()[:12] for i in range(0, max(1, len(norm) - 39), 20)}
+        new = sh - seen
+        seen |= sh
+        if len(seen) > 200_000:                         # bounded memory for very long objectives
+            seen.clear()
+        return round(len(new) / max(1, len(sh)), 3)
+
     def _register_carried_notes(self) -> None:
         """Digest block ``earlier_notes`` when this run continues a lifetime whose notes were carried."""
         budget = int(getattr(self.settings, "proposer_carried_notes_chars", 0) or 0)
@@ -2303,6 +2324,8 @@ class CamLiveAgent:
             ln += f" -> {d['status']}" + (f" ({d['detail']})" if d.get("detail") else "")
             if d.get("seen"):
                 ln += f" | returned: {d['seen']}"
+            if d.get("new_info") is not None and float(d["new_info"]) < REDUNDANT_SHARE:
+                ln += " [nothing new: the result repeated earlier results]"
             return ln
         lines = [(d, line(d)) for d in keep]
         total = sum(len(x) + 1 for _, x in lines)
@@ -3046,6 +3069,10 @@ class CamLiveAgent:
             if len(self.level_before) > 4096:
                 self.level_before.pop(next(iter(self.level_before)))
         entry = self._memory_entry(a, result)              # ST: kept for the OWN RECORDS section of the prompt
+        entry["new_info"] = self._information_novelty(result)
+        if result.status == ResultStatus.OK:               # repetition: consecutive results that told CAM nothing new
+            self.redundant_streak = (int(getattr(self, "redundant_streak", 0)) + 1
+                                     if entry["new_info"] < REDUNDANT_SHARE else 0)
         prev = next((d for d in reversed(self.objective_ops[-64:]) if d["action_id"] == a.action_id), None)
         if prev is not None:                               # the executed result of an action queued for approval
             prev.update(ok=result.status == ResultStatus.OK, **entry)
@@ -3873,6 +3900,13 @@ class CamLiveAgent:
         self.surface = d.get("surface")
         self.skill_catalog = dict(d.get("skill_catalog") or {})
         self.objective_ops = list(d.get("objective_ops") or [])
+        streak = 0                                         # repetition streak, from the restored records
+        for op_ in reversed([x for x in self.objective_ops if "status" in x and x.get("ok", True)]):
+            if op_.get("new_info") is not None and float(op_["new_info"]) < REDUNDANT_SHARE:
+                streak += 1
+            else:
+                break
+        self.redundant_streak = streak
         self.progress_mark = int(d.get("progress_mark", 0))
         self.goal_level = d.get("goal_level")
         self.success_traces = [list(t) for t in d.get("success_traces") or []]

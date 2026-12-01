@@ -179,3 +179,29 @@ def test_the_current_objective_is_always_sampled_and_matured():
     ctl.c, ctl.objectives = L.LCLConfig(), []
     ctl.a = NS(task=NS(objective_id="discord-100-live"), n_decisions=0, store=NS(trajectory=lambda oid: []))
     assert ctl._trajectories() == [] and ctl.objectives == ["discord-100-live"]
+
+
+# ------------------------------------------------------------------------------------------------ repetition
+def test_repeated_results_are_detected_and_recovery_explores_unused_operations():
+    from cam_live.agent import CamLiveAgent, REDUNDANT_SHARE
+    from cam_live.lcl_agent import LCLController
+    ag = NS(_seen_shingles=set())
+    res = lambda txt: NS(observations=[NS(text=txt)])                     # noqa: E731
+    first = CamLiveAgent._information_novelty(ag, res("guild stats: members 2, channels 21, checked at 00:01:13 " * 3))
+    again = CamLiveAgent._information_novelty(ag, res("guild stats: members 2, channels 21, checked at 00:07:42 " * 3))
+    other = CamLiveAgent._information_novelty(ag, res("search results: ten pages about building communities " * 3))
+    assert first == 1.0 and again < REDUNDANT_SHARE and other > 0.8      # a changed clock is not new information
+    ctl = LCLController.__new__(LCLController)
+    ctl.c = L.LCLConfig()
+    ops = [{"operation": "internal.inspect", "status": "ok"}] * 4 + [{"operation": "discord.get_guild_stats", "status": "ok"}]
+    ctl.a = NS(redundant_streak=1, objective_ops=ops)
+    ev = lambda op, nov=None: NS(action=NS(operation=op), extras={} if nov is None else {"hcpc_novelty": nov})  # noqa
+    evals = [ev("internal.inspect"), ev("discord.get_guild_stats"), ev("browser.navigate", 0.9), ev("sandbox.run", 0.1)]
+    feas = torch.ones(4, dtype=torch.bool)
+    pb = torch.tensor([0.9, 0.06, 0.02, 0.02], dtype=torch.float64)
+    assert ctl._recovery(evals, feas, pb)[0] == 0.0                         # not stuck: no recovery
+    ctl.a.redundant_streak = 5
+    rate, w, info = ctl._recovery(evals, feas, pb)
+    assert 0 < rate <= ctl.c.recovery_rate_max and info["candidates"] == 2
+    assert float(w[0]) == 0.0 and float(w[1]) == 0.0 and abs(float(w.sum()) - 1.0) < 1e-9
+    assert float(w[2]) > float(w[3])                                       # more expected new content, more weight

@@ -125,6 +125,14 @@ class LCLConfig:
     adapt_floor: float = 0.25            # learned influence is reduced to at least this share after a change
     adapt_recover: float = 0.1           # per matured decision without surprise, reliability regains this share
     adapt_window: int = 32               # "recent" decisions emphasised in LCL replay while reliability is low
+    # --- repetition recovery (2026-12-01): after `recovery_after` consecutive results that told CAM nothing new, a
+    # share of decisions (growing to `recovery_rate_max`) samples among operations not used in the last
+    # `recovery_window` actions, weighted by the base policy and the learned prediction of new content; logged as mode
+    # "recovery" inside the exact behaviour probability; it is exploration, never reward ---
+    recovery: bool = True
+    recovery_after: int = 3
+    recovery_rate_max: float = 0.5
+    recovery_window: int = 6
 
     @classmethod
     def from_cfg(cls, cfg: Any) -> "LCLConfig":

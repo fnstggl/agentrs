@@ -206,6 +206,30 @@ class LCLController:
             if pol is not None:
                 e.extras["lcl_reward_policy"] = float(pol[i])
 
+    def _recovery(self, evals: Sequence[Any], feas: torch.Tensor, p_base: torch.Tensor
+                  ) -> Tuple[float, Optional[torch.Tensor], Dict[str, Any]]:
+        """Bounded recovery exploration after repeated results that told CAM nothing new (agent.redundant_streak):
+        (rate, distribution, diagnostics); rate 0 when not stuck or nothing different is on offer."""
+        c, a = self.c, self.a
+        streak = int(getattr(a, "redundant_streak", 0) or 0)
+        if not c.recovery or streak < int(c.recovery_after):
+            return 0.0, None, {}
+        recent = {d.get("operation") for d in (a.objective_ops or [])[-int(c.recovery_window):] if "status" in d}
+        S = [i for i, e in enumerate(evals) if bool(feas[i]) and e.action.operation not in recent]
+        if not S:
+            return 0.0, None, {"streak": streak, "candidates": 0}
+        pb = p_base.double()
+        mass = float(sum(float(pb[i]) for i in S))
+        w = torch.zeros(len(evals), dtype=torch.float64)
+        for i in S:
+            base = 0.5 * (float(pb[i]) / mass if mass > 1e-12 else 1.0 / len(S)) + 0.5 / len(S)
+            nov = (evals[i].extras or {}).get("hcpc_novelty")        # learned share of new content in the result
+            w[i] = base * ((0.5 + min(1.0, max(0.0, float(nov)))) if nov is not None else 1.0)
+        w = w / w.sum()
+        rate = min(float(c.recovery_rate_max),
+                   float(c.recovery_rate_max) * (streak - int(c.recovery_after) + 1) / max(1, int(c.recovery_after)))
+        return rate, w, {"streak": streak, "candidates": len(S), "recent_operations": sorted(x for x in recent if x)}
+
     def _components(self) -> Tuple[Any, Any, int]:
         """(transition ensemble, reward-policy head, imagined depth) as configured and available."""
         c, heads = self.c, self.a.model.heads
@@ -235,7 +259,7 @@ class LCLController:
             mu = p_base
             mode = "base"
             pi_l = pi_x = pi_o = pi_probe = p_base
-            pi_lp = pi_lr = None
+            pi_lp = pi_lr = pi_rec = None
         else:
             U = cur["U"].double()
             sig = st.sigma()
@@ -257,8 +281,17 @@ class LCLController:
                 e_rate = min(0.5, e_rate * (2.0 - st.reliab))
             r_rate = c.probe_rate if c.alpha_fixed < 0 else 0.0
             mu = e_rate * pi_x + r_rate * pi_probe + (1.0 - e_rate - r_rate) * pi_o
+            rec_rate, pi_rec, rec_info = self._recovery(evals, feas, p_base) if c.alpha_fixed < 0 else (0.0, None, {})
             x = st.rng.random()
-            mode = "experiment" if x < e_rate else ("probe" if x < e_rate + r_rate else "ordinary")
+            if rec_rate > 0 and pi_rec is not None:
+                mu = (1.0 - rec_rate) * mu + rec_rate * pi_rec
+            if rec_rate > 0 and pi_rec is not None and x < rec_rate:
+                mode = "recovery"
+            else:
+                x = (x - rec_rate) / max(1e-12, 1.0 - rec_rate) if rec_rate > 0 and pi_rec is not None else x
+                mode = "experiment" if x < e_rate else ("probe" if x < e_rate + r_rate else "ordinary")
+            if rec_info:
+                diag["recovery"] = {**rec_info, "rate": round(rec_rate, 4)}
             diag.update(support=None if sup is None else [round(float(v), 3) for v in sup],
                         U=[round(float(v), 4) for v in U], pi_ordinary=[round(float(v), 4) for v in pi_o],
                         pi_learned=[round(float(v), 4) for v in pi_l], pi_experiment=[round(float(v), 4) for v in pi_x],
@@ -279,7 +312,10 @@ class LCLController:
         n_f = int(feas.sum())
         unif = feas.double() / max(1, n_f)
         mu = (1.0 - c.eps) * mu + c.eps * unif
-        mode_dist = {"experiment": pi_x, "probe": pi_probe, "ordinary": pi_o}.get(mode, mu)
+        mode_dist = {"experiment": pi_x, "probe": pi_probe, "ordinary": pi_o,
+                     "recovery": pi_rec if cur is not None and mode == "recovery" else None}.get(mode, mu)
+        if mode_dist is None:
+            mode_dist = mu
         draw = (1.0 - c.eps) * mode_dist + c.eps * unif if mode != "base" else mu
         idx = int(torch.multinomial(draw.float(), 1, generator=a.gen))
         sel = dict(sc.get("selection") or {})
