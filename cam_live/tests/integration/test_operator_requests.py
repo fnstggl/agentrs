@@ -90,3 +90,16 @@ def test_a_reworded_open_request_is_the_open_one_and_distinct_needs_stay_apart(t
     d = r.request("resource", "Discoverable public domain for the community funnel", b_desc := (
         "An IP:port URL is not indexed by search engines; a real indexable public domain for the external funnel."))
     assert d["request_id"] != a["request_id"] and b_desc                  # answered: a new request may be made
+
+
+def test_the_same_title_with_a_new_description_is_the_open_request(tmp_path):
+    r = oreq.OperatorRequests(str(tmp_path))
+    a = r.request("capability", "Discoverable public domain for the community funnel",
+                  "An IP:port URL is not indexed by search engines and cannot be shared as a memorable link.")
+    b = r.request("resource", "Discoverable public domain for the community content funnel",
+                  "A fresh public site gets almost no organic traffic; please provision a free subdomain so the funnel "
+                  "is permanent, brandable and shareable by real humans.")
+    assert b["request_id"] == a["request_id"] and b.get("reworded")
+    c = r.request("capability", "Authorize publishing to my owned cam-site as a content funnel",
+                  "Whether publishing on my own site is authorized and whether it could be indexed.")
+    assert c["request_id"] != a["request_id"]

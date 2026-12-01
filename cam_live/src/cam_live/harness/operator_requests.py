@@ -43,6 +43,9 @@ FILE = "operator_requests.jsonl"
 
 #: share of the smaller request's distinct words found in the other above which a new request is an open one reworded
 SAME_REQUEST = 0.6
+#: ... or whose title's distinct words (>= 4) are this share of the other title's (live run 8: "Discoverable public
+#: domain for the community content funnel" re-asked, its description worded anew: full-text overlap 0.46)
+SAME_TITLE = 0.8
 _STOP = frozenset("a an and are as at be by for from i in into is it its my of on or that the this to with without "
                   "can not no so which would will we".split())
 
@@ -113,10 +116,15 @@ class OperatorRequests:
                     return dict(r, duplicate=True)
             # the same request reworded (live run 8, 2026-12-01: 9 of 41 decisions asked again, in other words, for
             # what was already open): an open request whose title and description share most of their words is it
-            mine = _words(title + " " + description)
+            mine, mine_t = _words(title + " " + description), _words(title)
             for r in existing:
-                if r.get("status") == "open" and _overlap(mine, _words(r.get("title", "") + " " +
-                                                                        r.get("description", ""))) >= SAME_REQUEST:
+                if r.get("status") != "open":
+                    continue
+                theirs_t = _words(r.get("title", ""))
+                same_title = min(len(mine_t), len(theirs_t)) >= 4 and \
+                    len(mine_t & theirs_t) / min(len(mine_t), len(theirs_t)) >= SAME_TITLE
+                if same_title or _overlap(mine, _words(r.get("title", "") + " " + r.get("description", ""))) \
+                        >= SAME_REQUEST:
                     return dict(r, duplicate=True, reworded=True)
             if sum(1 for r in existing if r.get("status") == "open") >= self.max_open:
                 raise PermissionError(f"{self.max_open} requests are already waiting for the operator")
