@@ -1,0 +1,28 @@
+{
+ "tag": "ckpt-camnum-n5-replication-s11-20261201-091347",
+ "commit": "617b1a4ce4b1bdf1ba988066aa0cda8e57895931",
+ "branch": "feat/cam-numerical",
+ "paths": [
+  "/workspace/cam-num/experiments/n5/final_w0-15_beta0_s11",
+  "/workspace/cam-num/experiments/n5/final_w0-15_beta30_s11",
+  "/workspace/cam-num/experiments/n5/final_paired_beta30_vs_beta0_s11.json",
+  "/workspace/cam-num/experiments/n5/final_paired_beta30_vs_beta0_pooled_s7_s11.json"
+ ],
+ "note": "N5 replication (sampling seed 11): evaluation records and experience stores (hidden-state shards excluded), paired statistics. RESULTS.md N5.",
+ "excluded": [
+  "shard_"
+ ],
+ "created_utc": "20261201-091347",
+ "archive_sha256": "b5ef586fc0c52083ae7a7be926d8e1554c3cef85548ffac1e4ebf6fd08ae58cd",
+ "archive_bytes": 4267302,
+ "parts": [
+  {
+   "name": "n5-replication-s11.tar.gz.part00",
+   "sha256": "b5ef586fc0c52083ae7a7be926d8e1554c3cef85548ffac1e4ebf6fd08ae58cd",
+   "bytes": 4267302
+  }
+ ],
+ "restore": "cat <name>.tar.gz.part* > <name>.tar.gz && sha256sum <name>.tar.gz (= archive_sha256) && tar xzf <name>.tar.gz -C $CAM_NUM_HOME   (paths are relative to $CAM_NUM_HOME)",
+ "n_files": 10,
+ "url": "https://github.com/fnstggl/agentrs/releases/tag/ckpt-camnum-n5-replication-s11-20261201-091347"
+}
