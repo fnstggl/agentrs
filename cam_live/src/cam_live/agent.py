@@ -1085,6 +1085,11 @@ class CamLiveAgent:
         # LCL (predict.lcl): the shared learned consequence / goal values, registered before any checkpoint load
         from .lcl_agent import LCLController
         self.lcl: Optional[LCLController] = LCLController(self, cfg) if cfg.section("lcl").get("enabled") else None
+        # multiscale strategic level (predict.ms; docs/MULTISCALE.md): a level of LCL's decision cycle, registered
+        # before any checkpoint load as well
+        from .ms_agent import MSController
+        self.ms: Optional[MSController] = MSController(self, cfg) \
+            if (self.lcl is not None and cfg.section("ms").get("enabled")) else None
         # ---- durable experience, registries ----
         self.store = SqliteExperienceStore(os.path.join(self.dir, RunFiles.STORE), seed=cfg.seed, durable=s.durable)
         # ---- persistent latent state of the experiential core, carried across decisions (PS, KF-E04) ----
@@ -1138,6 +1143,8 @@ class CamLiveAgent:
         self.learner.register(self.cocoa)
         if self.lcl is not None:
             self.learner.register(self.lcl.provider)
+        if self.ms is not None:
+            self.learner.register(self.ms.provider)
         self.anchors = AnchorSet()
         if s.retention:
             self.learner.register(RetentionProvider(self.anchors, seed=cfg.seed))
@@ -1384,6 +1391,8 @@ class CamLiveAgent:
         self.objective_started_at = now
         if self.lcl is not None:
             self.lcl.begin_objective(task)
+        if self.ms is not None:
+            self.ms.begin_objective(task)
         self.ctx = []
         self.tools_ref = ""
         self.recent_obs.clear()
@@ -1789,6 +1798,14 @@ class CamLiveAgent:
                 self._put(ti)
         items = self._items()
         b = self._belief(items)
+        if self.ms is not None and self.task is not None and self.settings.selection_rule == "lcl":
+            try:                                           # strategic level: monitoring and commitment
+                with self._live():
+                    self.ms.step(items, tools)
+            except Exception as e:  # noqa: BLE001 — recorded; the decision proceeds with the last strategy
+                self.counters["ms_step_errors"] += 1
+                self.last["ms_error"] = f"step: {type(e).__name__}: {e}"
+                self.ms.cur = {}
         if self.lcl is not None and self.task is not None:
             try:                                           # LCL: CAM's learned intention conditions generation
                 with self._live():
@@ -3748,6 +3765,12 @@ class CamLiveAgent:
             except Exception as e:  # noqa: BLE001 — recorded, the other learning still runs
                 self.counters["lcl_learn_errors"] += 1
                 self.last["lcl_error"] = f"learn: {type(e).__name__}: {e}"
+        if self.ms is not None:                            # strategic level: matured forecasts; per-decision steps
+            try:
+                out += self.ms.after_learn(float(budget_s))
+            except Exception as e:  # noqa: BLE001 — recorded, the other learning still runs
+                self.counters["ms_learn_errors"] += 1
+                self.last["ms_error"] = f"learn: {type(e).__name__}: {e}"
         if not self.settings.learning:
             self.rewarded_since_update = []
             return out
@@ -4240,13 +4263,16 @@ class CamLiveAgent:
             "prior_calibration": self.decider.prior_calibration.state_dict(),
             "exec_calibration": self.decider.exec_calibration.state_dict(),
             "la": self.decider.la.state_dict(),
-            "lcl": self.lcl.state_dict() if self.lcl is not None else None})
+            "lcl": self.lcl.state_dict() if self.lcl is not None else None,
+            "ms": self.ms.state_dict() if self.ms is not None else None})
 
     def _load_json_state(self, d: Dict[str, Any]) -> None:
         if not d:
             return
         if self.lcl is not None and d.get("lcl"):
             self.lcl.load_state_dict(d["lcl"])
+        if self.ms is not None and d.get("ms"):
+            self.ms.load_state_dict(d["ms"])
         if d.get("carry_reasoning") and int(getattr(self.settings, "proposer_reasoning_carry_chars", 0) or 0) > 0:
             self._carry_reasoning = str(d["carry_reasoning"])   # CAM's last deliberation survives restarts / runs
             self.set_digest_block("previous_reasoning", self._carry_reasoning,

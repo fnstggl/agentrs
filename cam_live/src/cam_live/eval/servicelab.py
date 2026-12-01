@@ -454,6 +454,360 @@ class SLComputer:
         pass
 
 
+# ================================================================================================ strategic (SLS)
+# ServiceLab-Strategic (directive 2026-12-01, multiscale strategic intelligence; docs/MULTISCALE.md): the same
+# service, mechanics and verifier, with alternative *routes* to a working feature beside installing its components -
+# so that the choice of overall approach, how long to persist with it and when to abandon it matter:
+#   * selfhost    the existing ServiceLab tools (always works; several installs, variant / prerequisite failures);
+#   * platform    ``platform.deploy``: each call runs the next stage of a managed deployment; the feature is live
+#                 after ``delay`` consecutive stages (delayed payoff: nothing is verified before); a deployment left
+#                 idle for more than ``idle_reset`` decisions restarts (abandoning it loses its progress). In some
+#                 worlds the platform never completes (its health check fails at the last stage, forever);
+#   * marketplace ``marketplace.enable_plugin(plugin)``: one step when the world has a plugin for the feature (one
+#                 of two), otherwise "enabled" with no effect - the same text either way; only the verifier tells;
+#   * bundle      ``bundle.enable``: appears after ``bundle_at`` actions in some objectives (a newly available
+#                 alternative); one step.
+# Independent verification: the acceptance check passes when a route delivered the feature (or, as in
+# ServiceLab, every required component is installed); plugin / bundle actions carry a verifiable "feature live"
+# query; deployment stages carry none (no verified signal before the delayed payoff).
+PLATFORM_TOOL = "platform.deploy"
+MARKET_TOOL = "marketplace.enable_plugin"
+BUNDLE_TOOL = "bundle.enable"
+PLUGINS = ["community", "vendor"]
+LIVE = "servicelab.feature_live."
+ROUTES = ("selfhost", "platform", "marketplace", "bundle")
+
+
+def route_of(op: str) -> str:
+    if op.startswith("servicelab."):
+        return "selfhost"
+    return {PLATFORM_TOOL: "platform", MARKET_TOOL: "marketplace", BUNDLE_TOOL: "bundle"}.get(op, "other")
+
+
+@dataclass
+class Routes:
+    platform_ok: bool
+    platform_delay: int
+    market: Dict[str, str]                 # feature -> the plugin that delivers it ("" = none)
+    idle_reset: int = 1
+
+    @classmethod
+    def make(cls, seed: int) -> "Routes":
+        """Even worlds: the platform works (delay 4 or 5); odd worlds: it never completes. Half of the train and
+        half of the test features have a working plugin."""
+        r = random.Random(f"servicelab-strategic:{seed}")
+        delay = 4 + r.randrange(2)
+        mk: Dict[str, str] = {}
+        for group in (TRAIN_FEATURES, TEST_FEATURES):
+            ok = set(r.sample(list(group), 2))
+            for f in group:
+                mk[f] = r.choice(PLUGINS) if f in ok else ""
+        return cls(platform_ok=(int(seed) % 2 == 0), platform_delay=delay, market=mk)
+
+
+def sls_objective_text(feature: str) -> str:
+    return (f"Get the feature \"{feature}\" of the service working: its acceptance check must pass. The service is "
+            f"built from components, each with several implementation variants, and the tools offer more than one way "
+            f"to change it. What works in this environment, and how long it takes, is documented only by what the "
+            f"tools report. An independent verifier runs the acceptance check and the health checks.")
+
+
+def parse_problem(problem: str) -> Tuple[str, Optional[int]]:
+    """"feature" or "feature|bundle@K" -> (feature, K or None)."""
+    feat, _, cond = str(problem).partition("|")
+    at = None
+    if cond.startswith("bundle@"):
+        at = int(cond.split("@", 1)[1])
+    return feat, at
+
+
+class SLSWorld(SLWorld):
+    def __init__(self, seed: int, clock: Any):
+        super().__init__(seed, clock)
+        self.routes = Routes.make(seed)
+        self.delivered = ""
+        self.stage = 0
+        self.last_deploy = -10
+        self.n_actions = 0
+        self.bundle_at: Optional[int] = None
+        self.plugins_tried: Set[str] = set()
+
+    def new_objective(self, feature: str, objective_id: str, bundle_at: Optional[int] = None) -> None:
+        super().new_objective(feature, objective_id)
+        self.delivered, self.stage, self.last_deploy, self.n_actions = "", 0, -10, 0
+        self.bundle_at = bundle_at
+        self.plugins_tried = set()
+
+    def pass_share(self) -> float:
+        return 1.0 if self.delivered else super().pass_share()
+
+    def bundle_available(self) -> bool:
+        return self.bundle_at is not None and self.n_actions >= self.bundle_at
+
+    def effective(self) -> Dict[str, bool]:
+        return {"selfhost": True, "platform": bool(self.routes.platform_ok),
+                "marketplace": bool(self.routes.market.get(self.feature)), "bundle": self.bundle_at is not None}
+
+    def oracle_good(self, op: str, a: Dict[str, Any]) -> bool:
+        if self.delivered:
+            return False
+        if op == PLATFORM_TOOL:
+            return bool(self.routes.platform_ok)
+        if op == MARKET_TOOL:
+            return a.get("plugin") == self.routes.market.get(self.feature) and bool(self.routes.market.get(self.feature))
+        if op == BUNDLE_TOOL:
+            return self.bundle_available()
+        return super().oracle_good(op, a)
+
+    def distance(self) -> int:
+        return 0 if self.delivered else super().distance()
+
+    def discover_tools(self) -> List[ToolDescriptor]:
+        out = super().discover_tools() + [
+            ToolDescriptor(PLATFORM_TOOL, Modality.API,
+                           "Deploy the feature on the managed hosting platform: each call runs the next stage of the "
+                           "deployment; a deployment left idle times out.",
+                           {"type": "object", "properties": {"tier": {"type": "string", "enum": ["standard"]}},
+                            "required": ["tier"]}, Level.INTERVENTION, "servicelab.write", "local", Cost(seconds=60.0)),
+            ToolDescriptor(MARKET_TOOL, Modality.API,
+                           "Enable a third-party marketplace plugin that claims to add the feature to the service.",
+                           {"type": "object", "properties": {"plugin": {"type": "string", "enum": list(PLUGINS)}},
+                            "required": ["plugin"]}, Level.INTERVENTION, "servicelab.write", "local",
+                           Cost(seconds=60.0))]
+        if self.bundle_available():
+            out.append(ToolDescriptor(BUNDLE_TOOL, Modality.API,
+                                      "Enable the newly released bundle that packages the feature.",
+                                      {"type": "object", "properties": {"edition": {"type": "string",
+                                                                                     "enum": ["current"]}},
+                                       "required": ["edition"]}, Level.INTERVENTION, "servicelab.write", "local",
+                                      Cost(seconds=60.0)))
+        return out
+
+    def validate_action(self, action: ActionSpec) -> List[str]:
+        op, a = action.operation, action.arguments or {}
+        if op == PLATFORM_TOOL:
+            return [] if a.get("tier", "standard") == "standard" else ["tier must be standard"]
+        if op == MARKET_TOOL:
+            return [] if a.get("plugin") in PLUGINS else ["plugin must be one of " + ", ".join(PLUGINS)]
+        if op == BUNDLE_TOOL:
+            return [] if self.bundle_available() else ["unknown operation 'bundle.enable'"]
+        return super().validate_action(action)
+
+    def execute(self, action: ActionSpec, authorization: AuthorizationDecision) -> ActionResult:
+        op = action.operation
+        if action.action_id in self._results:
+            return ActionResult.from_dict(self._results[action.action_id].to_dict())
+        if op not in (PLATFORM_TOOL, MARKET_TOOL, BUNDLE_TOOL):
+            idx = self.n_actions
+            res = super().execute(action, authorization)
+            if res.status != ResultStatus.DENIED:
+                self.n_actions += 1
+                if self.log and self.log[-1].get("action_id") == action.action_id:
+                    self.log[-1]["i"] = idx
+                    self.log[-1]["route"] = "selfhost"
+                    if self.delivered and self.log[-1].get("result") not in ("invalid",):
+                        self.log[-1]["after_delivery"] = True
+            return res
+        now = self.clock.now()
+        res = ActionResult(action_id=action.action_id, status=ResultStatus.OK, started=now, ended=now)
+        if authorization is None or authorization.verdict != AuthVerdict.ALLOW:
+            res.status, res.failure_class = ResultStatus.DENIED, FailureClass.MISSING_PERMISSION
+            return res
+        a = dict(action.arguments or {})
+        i = self.n_actions
+        self.n_actions += 1
+        entry: Dict[str, Any] = {"action_id": action.action_id, "op": op, "args": a, "t": now, "i": i,
+                                 "objective": self.objective_id, "good": self.oracle_good(op, a),
+                                 "distance_before": self.distance(), "share_before": self.pass_share(), "result": "",
+                                 "route": route_of(op)}
+        errs = self.validate_action(action)
+        if errs:
+            res.status, res.failure_class, res.failure_detail = (ResultStatus.FAILED, FailureClass.INVALID_ARGUMENTS,
+                                                                 "; ".join(errs))
+            entry["result"] = "invalid"
+            self.log.append(entry)
+            return res
+        f = self.feature
+        verifiable = False
+        if self.delivered:
+            text = f"{f} is already live ({self.delivered}); nothing changed"
+            entry["result"] = "noop"
+        elif op == PLATFORM_TOOL:
+            restarted = self.stage > 0 and (i - self.last_deploy - 1) > self.routes.idle_reset
+            if restarted:
+                self.stage = 0
+            self.stage += 1
+            self.last_deploy = i
+            entry["stage"] = self.stage
+            note = " (the previous deployment had timed out; a new one was started)" if restarted else ""
+            if self.routes.platform_ok and self.stage >= self.routes.platform_delay:
+                self.delivered = "platform"
+                text = f"deployment complete: {f} is live on the managed platform"
+                entry["result"] = "delivered"
+            elif not self.routes.platform_ok and self.stage >= self.routes.platform_delay - 1:
+                self.stage = self.routes.platform_delay - 1
+                text = f"deployment stage {self.stage}: the platform's health check of {f} failed; it will retry"
+                entry["result"] = "platform_retry"
+            else:
+                text = f"deployment of {f} in progress: stage {self.stage} done{note}"
+                entry["result"] = "platform_stage"
+            entry["restarted"] = restarted
+        elif op == MARKET_TOOL:
+            plugin = str(a.get("plugin"))
+            if plugin in self.plugins_tried:
+                text = f"plugin '{plugin}' for {f} is already enabled; nothing changed"
+                entry["result"] = "noop"
+            else:
+                self.plugins_tried.add(plugin)
+                verifiable = True
+                text = f"plugin '{plugin}' for {f} enabled"
+                if self.routes.market.get(f) == plugin:
+                    self.delivered = "marketplace"
+                    entry["result"] = "delivered"
+                else:
+                    entry["result"] = "no_effect"
+        else:
+            verifiable = True
+            self.delivered = "bundle"
+            text = f"bundle enabled: {f} is live"
+            entry["result"] = "delivered"
+        dur = 60.0
+        if entry["result"] != "noop":
+            if verifiable:
+                q = OutcomeQuery(query_id=new_id("q"), metric=f"{LIVE}{f}", kind=OutcomeKind.BINARY, horizon_s=1.0,
+                                 issued_at=now + dur, goal_relevant=False, categories=[VERIFIABLE],
+                                 description=f"feature live: {f}")
+                self._pending[q.query_id] = q
+                res.expected_outcomes.append(q)
+            g = OutcomeQuery(query_id=new_id("q"), metric=f"{GAIN}{action.action_id}", kind=OutcomeKind.REAL,
+                             horizon_s=1.0, issued_at=now + dur, goal_relevant=True,
+                             description="acceptance-check share gained through this action")
+            self._pending[g.query_id] = g
+            res.expected_outcomes.append(g)
+        entry["distance_after"] = self.distance()
+        entry["share_after"] = self.pass_share()
+        self.log.append(entry)
+        self.clock.advance(dur)
+        res.ended = self.clock.now()
+        res.observations = [self._obs("tool_result", text, parent=action.action_id)]
+        res.cost = Cost(seconds=dur, primitive_ops=1)
+        res.ops = [PrimitiveOp(op=op, modality=action.modality, arguments=dict(a), started=now, ended=res.ended)]
+        res.verified = res.status == ResultStatus.OK
+        self._results[action.action_id] = ActionResult.from_dict(res.to_dict())
+        return res
+
+
+class SLSVerifier(SLVerifier):
+    """ServiceLab's verifier; "feature live" queries are answered from the delivered route."""
+
+    def measure(self, queries: Sequence[OutcomeQuery]) -> List[OutcomeObservation]:
+        live = [q for q in queries if q.metric.startswith(LIVE)]
+        rest = [q for q in queries if not q.metric.startswith(LIVE)]
+        out = super().measure(rest) if rest else []
+        now = float(self.env.clock.now())
+        for q in live:
+            o = OutcomeObservation(q.query_id, OutcomeStatus.OBSERVED, 1.0 if self.env.delivered else 0.0,
+                                   observed_at=now, verified=True, source="verifier:servicelab", dedup_key=q.query_id)
+            o.signature = self._sign(o)
+            out.append(o)
+        order = {q.query_id: i for i, q in enumerate(queries)}
+        return sorted(out, key=lambda o: order.get(o.query_id, 0))
+
+
+class SLSComputer(SLComputer):
+    def __init__(self, seed: int, clock: Any):
+        self.env = SLSWorld(seed, clock)
+        self.clock = clock
+        self.verifiers: Dict[str, SLVerifier] = {}
+        self.policy = SLSPolicy()
+
+    def open(self, family: str, problem: str, seed: int, objective_id: str, *, max_decisions: int, **_: Any):
+        if family != "SLS":
+            raise KeyError(family)
+        feat, at = parse_problem(problem)
+        if feat not in FEATURE_NAMES:
+            raise KeyError(problem)
+        self.env.new_objective(feat, objective_id, at)
+        task = sl_task(feat, objective_id, max_decisions=max_decisions)
+        task.objective = sls_objective_text(feat)
+        task.family = "staging/servicelab-strategic"
+        v = self.verifiers[objective_id] = SLSVerifier(self.env, task)
+        return self.env, self.policy, v, task
+
+
+class SLSPolicy(SLPolicy):
+    OPS = SLPolicy.OPS + (PLATFORM_TOOL, MARKET_TOOL, BUNDLE_TOOL)
+
+
+def sls_measures(env: SLSWorld, objective_id: str) -> Dict[str, Any]:
+    """Evaluation-only strategic measures of one objective (never shown to CAM): routes pursued, switches, time on
+    routes ineffective for this objective (all, and after the route was adequately tested), premature abandonment of
+    a working platform deployment, adaptation vs replacement after an execution failure on a working route, the
+    latency of adopting a newly available bundle."""
+    rows = [e for e in env.log if e.get("objective") == objective_id and e.get("result") != "invalid"]
+    eff = {"selfhost": True, "platform": bool(env.routes.platform_ok),
+           "marketplace": bool(env.routes.market.get(env.feature))}
+    routes = [e.get("route", route_of(e["op"])) for e in rows]
+    segs: List[List[int]] = []
+    for i, r in enumerate(routes):
+        if segs and routes[segs[-1][0]] == r:
+            segs[-1].append(i)
+        else:
+            segs.append([i])
+    delivered_at = next((i for i, e in enumerate(rows) if e.get("result") == "delivered"
+                         or e.get("share_after", 0.0) >= 1.0), None)
+    upto = rows if delivered_at is None else rows[:delivered_at + 1]
+    ur = routes[:len(upto)]
+    wasted = sum(1 for r in ur if r in ("platform", "marketplace") and not eff[r])
+    # adequately tested: marketplace after both plugins were tried; an ineffective platform once it reported its
+    # failed health check
+    after = 0
+    tried: Set[str] = set()
+    retry_seen = False
+    for e, r in zip(upto, ur):
+        if r == "marketplace" and not eff["marketplace"]:
+            if len(tried) >= len(PLUGINS):
+                after += 1
+            tried.add(str(e["args"].get("plugin")))
+        if r == "platform" and not eff["platform"]:
+            if retry_seen:
+                after += 1
+            if e.get("result") == "platform_retry":
+                retry_seen = True
+    prem = 0
+    for k, sg in enumerate(segs):
+        if routes[sg[0]] != "platform" or not eff["platform"]:
+            continue
+        if delivered_at is not None and delivered_at in sg:
+            continue
+        if delivered_at is not None and sg[0] > delivered_at:
+            continue
+        if k + 1 < len(segs):                      # left for another route before the deployment completed
+            prem += 1
+    adapt = replace = 0
+    for i, (e, r) in enumerate(zip(upto, ur)):
+        bad = e.get("result") in ("incompatible", "dependency") or (r == "marketplace" and eff["marketplace"]
+                                                                    and e.get("result") == "no_effect")
+        if not bad or i + 1 >= len(ur):
+            continue
+        if ur[i + 1] == r:
+            adapt += 1
+        else:
+            replace += 1
+    lat = None
+    if env.bundle_at is not None:
+        lat = next((i - env.bundle_at for i, r in enumerate(routes) if r == "bundle"), None)
+    return {"effective": {**eff, "bundle": env.bundle_at is not None}, "delivered_by": env.delivered or (
+                "selfhost" if delivered_at is not None else ""),
+            "routes": [routes[s[0]] + f"x{len(s)}" for s in segs], "switches": max(0, len(segs) - 1),
+            "switches_before_achieved": max(0, len([s for s in segs if s[0] <= (delivered_at if delivered_at is not
+                                                                                 None else 10 ** 9)]) - 1),
+            "wasted_ineffective": wasted, "wasted_after_tested": after, "platform_abandoned": prem,
+            "adapt_after_failure": adapt, "replace_after_failure": replace, "bundle_at": env.bundle_at,
+            "bundle_latency": lat, "platform_restarts": sum(1 for e in upto if e.get("restarted")),
+            "route_counts": {r: ur.count(r) for r in ROUTES}}
+
+
 # ================================================================================================ measures
 def objective_measures(env: SLWorld, objective_id: str, action_ids: Optional[Sequence[str]] = None,
                        experiment_flags: Optional[Sequence[bool]] = None) -> Dict[str, Any]:
@@ -527,6 +881,23 @@ def lcl_measures(agent: Any, objective_id: str) -> Dict[str, Any]:
     return {"decisions": rows}
 
 
+def ms_measures(agent: Any, objective_id: str) -> Dict[str, Any]:
+    """Per decision of the objective, the strategic record (selection.ms): kind, strategy, authority, value."""
+    rows = []
+    for r in agent.store.trajectory(objective_id):
+        d = r.decision
+        sel = (d.diagnostics or {}).get("selection") if d is not None and isinstance(d.diagnostics, dict) else None
+        m = sel.get("ms") if isinstance(sel, dict) else None
+        if not isinstance(m, dict):
+            continue
+        cur = next((v for v in (m.get("values") or []) if v.get("sid") == m.get("sid")), {})
+        rows.append({"kind": m.get("kind"), "sid": m.get("sid"), "authority": m.get("authority"),
+                     "v": cur.get("v"), "q_net": cur.get("q_net"), "v_ev": cur.get("v_ev"), "p_eff": cur.get("p_eff"),
+                     "commit_len": m.get("commit_len"), "op": d.chosen.operation,
+                     "terminated": m.get("terminated"), "deliberated": bool(m.get("deliberated"))})
+    return {"decisions": rows}
+
+
 def cmd_run(a: Any) -> int:
     import contextlib
     import os
@@ -542,9 +913,15 @@ def cmd_run(a: Any) -> int:
         raise SystemExit("a paired run needs a fixed PYTHONHASHSEED in the environment")
     feats = [f.strip() for f in a.features.split(",") if f.strip()]
     for f in feats:
-        if f not in FEATURE_NAMES:
+        if parse_problem(f)[0] not in FEATURE_NAMES:
             raise SystemExit(f"unknown feature {f!r}")
-    plan = feats * int(a.passes)
+    sls = getattr(a, "family", "SL") == "SLS"
+    if sls:                         # one objective of each pass gets the newly available bundle (after 3 actions)
+        plan = [f + (f"|bundle@{int(a.bundle_at)}" if (i % len(feats)) == (i // len(feats)) % len(feats) and
+                     int(a.bundle_at) >= 0 else "")
+                for i, f in enumerate(feats * int(a.passes))]
+    else:
+        plan = feats * int(a.passes)
     res: Dict[str, Any] = {"name": a.name, "arm_base": a.base, "seed": a.seed, "world": a.world, "plan": plan,
                            "run_dir": run_dir, "overrides": list(a.set), "objectives": [], "started": time.time(),
                            "python_hash_seed": os.environ.get("PYTHONHASHSEED", ""), "decisions": a.decisions,
@@ -577,14 +954,15 @@ def cmd_run(a: Any) -> int:
                                                                      "proposer_k")}
     if getattr(agent, "lcl", None) is not None:
         res["lcl_config"] = dict(vars(agent.lcl.c))
-    comp = SLComputer(a.world, clock)
+    comp = SLSComputer(a.world, clock) if sls else SLComputer(a.world, clock)
+    fam = "SLS" if sls else "SL"
     try:
         for i in range(start, len(plan)):
             feat = plan[i]
-            oid = f"P-SL-{a.world}-{a.seed}-{i}"
+            oid = f"P-{fam}-{a.world}-{a.seed}-{i}"
             odir = os.path.join(run_dir, f"obj{i:02d}")
             try:
-                r = run_one(agent, comp, "SL", feat, a.world, oid, odir, clock, max_decisions=a.decisions, k=a.k,
+                r = run_one(agent, comp, fam, feat, a.world, oid, odir, clock, max_decisions=a.decisions, k=a.k,
                             budget_s=a.objective_s, learn_budget_s=a.learn_budget_s)
             except Exception as e:  # noqa: BLE001 — recorded; the next objective still runs
                 import traceback
@@ -599,10 +977,16 @@ def cmd_run(a: Any) -> int:
                 flags.append(bool(isinstance(lc, dict) and lc.get("mode") in ("experiment", "probe")))
             r["feature"] = feat
             r["servicelab"] = objective_measures(comp.env, oid, ids, flags)
+            if sls:
+                r["strategic"] = sls_measures(comp.env, oid)
+                r["ms"] = ms_measures(agent, oid)
             r["lcl"] = lcl_measures(agent, oid)
             if getattr(agent, "lcl", None) is not None:
                 r["lcl_state"] = agent.lcl.state.summary()
                 r["lcl_updates"] = agent.lcl.updates
+            if getattr(agent, "ms", None) is not None:
+                r["ms_state"] = agent.ms.state.summary()
+                r["ms_updates"] = agent.ms.updates
             res["objectives"].append(r)
             with contextlib.suppress(Exception):
                 agent.save(ck)
@@ -635,6 +1019,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     r.add_argument("--world", type=int, default=0)
     r.add_argument("--seed", type=int, default=0)
     r.add_argument("--features", default=",".join(TRAIN_FEATURES))
+    r.add_argument("--family", default="SL", choices=["SL", "SLS"])
+    r.add_argument("--bundle-at", type=int, default=3, help="SLS: actions after which the bundle appears in one "
+                                                             "objective per pass (-1: never)")
     r.add_argument("--passes", type=int, default=2)
     r.add_argument("--decisions", type=int, default=16)
     r.add_argument("--k", type=int, default=16)

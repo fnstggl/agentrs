@@ -40,7 +40,8 @@ class LCLController:
         self.heads = attach_lcl_heads(agent.model, self.c, int(cfg.seed))
         self.state = LCLState(self.c, int(cfg.seed))
         self.objectives: List[str] = []
-        self.provider = LCLLoss(self.heads, self.c, self._trajectories, seed=int(cfg.seed))
+        self.provider = LCLLoss(self.heads, self.c, self._trajectories, seed=int(cfg.seed),
+                                goal_fn=self._train_goal)
         self.cur: Dict[str, Any] = {}
         self.open_now: List[str] = []           # repertoire outcomes not yet achieved in this objective
         self.updates = 0
@@ -50,6 +51,12 @@ class LCLController:
     MAX_RECORDS = 600
     #: decisions awaiting their consequences (evidence); live outcomes mature after up to 24 h
     MAX_PENDING = 4096
+
+    def _goal(self) -> str:
+        """The goal LCL's values and intentions are evaluated for: the objective, under CAM's current strategy when
+        the multiscale strategic level is on (``ms_agent.MSController.goal``)."""
+        ms = getattr(self.a, "ms", None)
+        return ms.goal() if ms is not None else self.a._goal_text()
 
     def _sync_objective(self) -> None:
         """The current objective is always one of LCL's objectives. ``begin_objective`` runs only when the agent
@@ -77,6 +84,10 @@ class LCLController:
                 out.append((oid, recs))
         self._traj_cache = (key, out)
         return out
+
+    def _train_goal(self, rec: Any, u: float) -> str:
+        ms = getattr(self.a, "ms", None)
+        return ms.goal_for_record(rec, u) if ms is not None else rec.goal_text
 
     def _current_steps(self) -> List[Any]:
         t = self.a.task
@@ -123,7 +134,7 @@ class LCLController:
             last = list(getattr(self, "last_cands", []) or [])
             plan_on = transition is not None and bool(last) and c.plan_intent > 0
             with torch.no_grad():                 # imagination: the latest candidate set stands in for what is on offer
-                sc = score_candidates(self.a.model, self.heads, items, self.a._goal_text(),
+                sc = score_candidates(self.a.model, self.heads, items, self._goal(),
                                       last if plan_on else [self._null_action()], opts,
                                       transition=transition if plan_on else None, plan_depth=depth if plan_on else 0,
                                       feas=getattr(self, "last_feas", None) if plan_on else None, gamma=c.gamma)
@@ -171,7 +182,7 @@ class LCLController:
         opts = list(self.open_now)
         feas = [bool(e.feasible) for e in evals]
         transition, policy, depth = self._components()
-        sc = score_candidates(self.a.model, self.heads, items, self.a._goal_text(), cands, opts, policy=policy,
+        sc = score_candidates(self.a.model, self.heads, items, self._goal(), cands, opts, policy=policy,
                               transition=transition, plan_depth=depth, feas=feas, gamma=c.gamma)
         self.last_cands, self.last_feas = list(cands), feas
         qo, rep, um, ver, pv, U = self._utility(sc, opts)
@@ -232,7 +243,7 @@ class LCLController:
         if alpha <= 0 or not pool or probs is None:
             return probs
         opts = list(self.open_now)
-        sc = score_candidates(self.a.model, self.heads, items, self.a._goal_text(), list(pool), opts)
+        sc = score_candidates(self.a.model, self.heads, items, self._goal(), list(pool), opts)
         U = self._utility(sc, opts)[-1].double()
         done = getattr(self, "done_keys", set())
         sup = support_weights([None] * len(pool), c.support_lo_nats, c.support_hi_nats,
@@ -327,6 +338,9 @@ class LCLController:
         groups = [e.action.operation for e in evals]
         keys = [self._akey(e.action) for e in evals]
         q = diverse_dist(groups, keys, E, feas, self.c.diverse_beta)
+        ms = getattr(self.a, "ms", None)
+        if ms is not None:                                    # exploration within the current strategy
+            q = ms.focus(q, evals)
         info.update(n_clusters=len({g for g, f in zip(groups, feas) if bool(f)}),
                     n_approaches=len({k for k, f in zip(keys, feas) if bool(f)}))
         self._last_explore = {"ops": groups, "keys": keys, "E": [float(x) for x in E], "nov": info["novelty"],
@@ -408,6 +422,9 @@ class LCLController:
         dm = a.decider
         p, sc = dm.probabilities(evals, base_rule)
         p_base = p.detach().double().cpu()
+        ms = getattr(a, "ms", None)
+        if ms is not None:                                    # the operational level acts through CAM's strategy
+            p_base = ms.focus(p_base, evals)
         cur = self.cur if self.cur.get("n") == len(evals) else None
         feas = torch.tensor([bool(e.feasible) for e in evals]) & (p_base > 0)
         if not bool(feas.any()):
@@ -523,6 +540,10 @@ class LCLController:
                                        "mu": round(sum(float(mu[i]) for i in range(len(ext)) if ext[i]), 4)},
                     argmax_changed=bool(int(torch.argmax(mu)) != int(torch.argmax(p_base))))
         extra = {"selection": {"rule": RULE_LCL, "base_rule": base_rule, **sel, "lcl": diag}}
+        if ms is not None:                                    # the strategic record of the decision (passive journal)
+            md = ms.decision_diag()
+            if md:
+                extra["selection"]["ms"] = md
         dec = dm._decision(evals, idx, [float(v) for v in mu], RULE_LCL, sc, objective_id=objective_id,
                            decision_id=did, ts=now, extra_diag=extra, **fields)
         la = dec.diagnostics["selection"].get("la")
@@ -541,6 +562,8 @@ class LCLController:
             info["component"] = component
         st.pending[dec.decision_id] = info
         st.counts[mode] = st.counts.get(mode, 0) + 1
+        if ms is not None:
+            ms.on_decision(dec.decision_id)
         if component is not None:
             st.counts["experiment_" + component] = st.counts.get("experiment_" + component, 0) + 1
         self.cur = {}
