@@ -593,7 +593,9 @@ class MSLoss:
                     texts: List[List[str]] = []
                     for i, r in zip(bi, brecs):
                         own = use[i][2].text
-                        alts = [a for a in ((record_ms(r) or {}).get("alts") or []) if a != own]
+                        mb = record_ms(r) or {}
+                        cand = list(mb.get("alts") or []) + ([mb["text"]] if mb.get("text") else [])
+                        alts = list(dict.fromkeys(a for a in cand if a != own))     # every strategy valued at b
                         texts.append([own] + alts[: max(0, c.max_repertoire - 1)])
                     K = max(len(x) for x in texts)
                     flat = [x for row in texts for x in row + [row[0]] * (K - len(row))]
