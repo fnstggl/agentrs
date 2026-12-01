@@ -108,22 +108,41 @@ with its behaviour probabilities. Critic: Q(s, a) = V(z) + <Wz, k(e_a)>, trained
 (no bootstrapping); acting policy pi ~ p_Ornith * exp(beta * A). Results below when the collection finishes.
 
 **N5a. Is the decision-relevant belief state recoverable from a representation? (`scripts/probe_belief.py`;
-preliminary, first 2,000 decisions, linear probes trained on 80 % of the training worlds, scored on the other 20 %;
-balanced accuracy, 0.5 = chance).** Belief variables are derived only from what the agent saw in the episode.
+full collection: 9,682 decisions from 512 objectives in 255 training worlds; linear probes trained on 80 % of the
+worlds, scored on the other 20 % (2,065 decisions); balanced accuracy, 0.5 = chance; the first-2,000-decision run
+gave the same ordering, layer 12: 0.88 / 0.77 / 0.88 / 0.98).** Belief variables are derived only from what the
+agent saw in the episode.
 
 | representation | component installed (8) | variant known incompatible (24) | documentation read (8) | acceptance reading moved |
 |---|---:|---:|---:|---:|
-| Ornith context, layer 12 (objective + whole history in the prompt) | **0.876** | **0.770** | **0.878** | **0.984** |
-| Ornith context, layer 20 | 0.779 | 0.654 | 0.809 | 0.906 |
-| Ornith context, layers 28 / 32 | 0.735 / 0.743 | 0.637 / 0.667 | 0.781 / 0.777 | 0.864 / 0.889 |
-| latest-observation embedding, 12288-d (N1 `full`) | 0.596 | 0.621 | 0.568 | 0.531 |
-| latest-observation PCA-128 (Path B / N1 `pca`) | 0.608 | 0.624 | 0.581 | 0.599 |
+| Ornith context, layer 12 (objective + whole history in the prompt) | **0.949** | **0.870** | **0.943** | **0.999** |
+| Ornith context, layer 20 | 0.889 | 0.771 | 0.873 | 0.984 |
+| Ornith context, layers 28 / 32 | 0.848 / 0.844 | 0.734 / 0.743 | 0.847 / 0.846 | 0.966 / 0.978 |
+| latest-observation embedding, 12288-d (N1 `full`) | 0.586 | 0.597 | 0.591 | 0.546 |
+| latest-observation PCA-128 (Path B / N1 `pca`) | 0.631 | 0.603 | 0.610 | 0.598 |
 
 Ornith's contextual state carries most of the episode's belief state in linearly readable form (best in the middle
 layers) — exactly what the from-scratch learners had to build in their own recurrent / Transformer state and, by
 the N1 failure analysis, did not (they re-installed variants that had just failed). This is direct evidence for the
 "pretrained access" confound of Path B: the per-step inputs Path B and N1 received cannot contain this
 information, and their learned memory did not reconstruct it at these budgets.
+
+**N5c. The numerical critic on Ornith's state (`n5/critic_full`, 7,948 training / 1,734 validation decisions,
+validation = 15 % of the training worlds).** Value fit: validation MSE 0.0353 vs 0.0393 for a constant (~10 % of the
+return variance explained). Preferences, against the evaluation-only oracle label "this action installs a missing
+required component correctly now" (never used for training or selection):
+
+| scorer (validation worlds) | AUC good vs other candidates | top-1 is good |
+|---|---:|---:|
+| Ornith's candidate prior | 0.589 | 15.1 % |
+| critic Q alone | **0.611** | 4.5 % |
+| prior + 10 x advantage | 0.593 | 15.4 % |
+| prior + 30 x advantage | 0.601 | 16.0 % |
+
+The critic ranks candidates slightly better than Ornith overall but its single favourite is rarely right, and the
+learned advantages are small (hundredths of a return unit), so a useful tilt of Ornith's prior needs beta ~10-30.
+The planned selection grid (beta 0 / 1 / 3) was therefore replaced by 0 / 10 / 30 before any evaluation ran;
+selection by realised return on worlds 16-31, final comparison on worlds 0-15 (running).
 
 **N5b. Action-conditioned consequence model on Ornith's state (`scripts/train_consequence_model.py`).** Predict the
 outcome class of an action (documentation / installed / already installed / dependency error / incompatible)

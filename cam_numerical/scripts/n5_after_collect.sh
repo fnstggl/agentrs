@@ -23,7 +23,7 @@ evalrun() {  # out worlds beta features
     --critic "$E/critic_full/critic.pt" --beta "$3" --features "$4" --seed 7 --out "$1" > "$L/n5_$(basename "$1").log" 2>&1
 }
 best=0; bestR=-1
-for b in 0 1 3; do
+for b in ${BETAS:-0 10 30}; do
   evalrun "$E/select_w16-31_beta$b" 16-31 "$b" test
   R=$(python3 -c "import json;print(json.loads(open('$E/select_w16-31_beta$b/eval_summary.jsonl').readline())['all_return'])")
   echo "select beta=$b return=$R" >> "$L/n5_select.log"
