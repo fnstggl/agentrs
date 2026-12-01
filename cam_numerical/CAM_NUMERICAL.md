@@ -1,0 +1,72 @@
+# CAM Numerical — numerical experiential intelligence, repository-first (branch `feat/cam-numerical`)
+
+Status: **experimental, in progress** (started 2026-12-01). Results: `RESULTS.md`. Upstream provenance and the two
+code audits: `UPSTREAM.md`. Coordination with the strategic-RL workstream: `COORDINATION.md`.
+
+## 1. Question
+
+Can established numerical RL / world-model implementations, given the right representation, learning signal and
+amount of experience, acquire transferable strategic competence from experience — and does it add to what CAM
+Reuse's linguistic consolidation already gives Ornith? CAM Reuse's Path B (ARROW) said "not at this scale"; this
+workstream determines *why*, with matched controls, before building anything larger.
+
+## 2. Relation to the other branches
+
+Branches from `feat/cam-reuse` at `67563b43e` (the R6 head; its learning state is indexed on `backup/cam-reuse`).
+CAM Reuse and CAM Live code is imported in place (`cam_reuse/src`, `cam_live/{src,scripts}` on `sys.path`), never
+copied or modified. All state of this workstream is under `$CAM_NUM_HOME` (default `/workspace/cam-num`): upstream
+clones, per-learner venvs, data restored from CAM Reuse's release assets (sha256-verified), experiments, logs.
+
+## 3. Diagnosis of the Path B failure (what was confounded, what the audits found)
+
+1. **Memory, not compression, is the first suspect.** Success on an unseen ServiceLab world needs a belief over the
+   whole 20-decision episode (which variants failed, what the documentation listed, whether the acceptance reading
+   moved). Path B's RSSM was trained on 16-step windows from a zero state and its actor learned in imagination from
+   4-step contexts (audit 1, `UPSTREAM.md`). The ridge probe that recovered prerequisites from the 128-d PCA (CAM Reuse
+   R3) tested single texts, not the episode belief.
+2. **Imagined value had no anchor to reality**: no continuation weighting of imagined states, no slow critic, no value
+   loss on replayed real returns — DreamerV3 has all three; their absence explains imagined returns of 1.46 / 2.1 > 1.
+3. **The task is learnable from the visible information.** An observation-only scripted experimenter (evaluation
+   reference, never a learner) reaches 74 % on a first attempt in unseen worlds and 97-98 % when it keeps what it
+   learned across a world's objectives (8,000 objectives: 74.2 % / 96.5 %), vs frozen Ornith 47 %, Ornith with
+   grounded memory 78 %, Path B ~3 %, uniform 3.5 % (`RESULTS.md` N0). Path B's failure is therefore not evidence that
+   the knowledge is only acquirable linguistically.
+4. Remaining confounds tested directly: representation (PCA vs full vs parsed vs identity-only vs none), history
+   (Transformer vs feed-forward), experience quantity (learning curves to 1M+ steps), imagination vs real
+   trajectories, pretrained access (Ornith representations; Ornith-in-context baselines).
+
+## 4. Experimental program (prioritised; each stage gated on the previous one's evidence)
+
+| stage | question | learner (upstream) | status |
+|---|---|---|---|
+| N0 | how much is achievable from visible information; reference points | uniform, scripted experimenter (evaluation only) | done |
+| N1 | does a real-trajectory, long-context learner acquire transferable discovery strategy; which representation; does history / lifetime context matter; learning curve vs experience | AMAGO (unmodified) + table encoder | running |
+| N2 | does imagination add (sample efficiency, transfer) once real-trajectory learning works; a *faithful* DreamerV3 vs ARROW | dreamerv3-torch / ARROW with the audit's fixes | queued |
+| N3 | MuZero-style search over learned latent dynamics; equal-compute comparison | LightZero UniZero (vector obs) | queued |
+| N4 | contextual token-level Ornith representations (layer activations, learned pooling) | AMAGO + token encoder | queued (if N1 shows a representation gap) |
+| N5 | integration with Ornith: numerical critic / product-of-experts over Ornith's candidates; numerical-policy trajectories as verified training data for consolidation | CAM Reuse consolidation / RL workstream trainer | queued |
+| N6 | a second environment family with continuous, nonlinear, probabilistic hidden mechanisms | Crucible 4.0 OpenWorld mechanisms (`crucible/`) | queued |
+| N7 | persistence and transfer: one learner across environments, weights-only lifetime checkpoints vs fresh | best of N1-N6 | queued |
+
+Evaluation everywhere: CAM Reuse's unseen worlds 0-15 (Path B and frozen Ornith have records there), all 8 features
+(4 trained, 4 held-out), LC's measures (achievement, realised discounted return gamma 0.9, chosen-progress oracle —
+evaluation only), paired by world. Training: worlds 100-355 (Path B's) with the 4 train features unless stated.
+
+## 5. Components
+
+* `src/cam_numerical/reps.py` — matched representation tables (`pca`, `full`, `parsed`, `random`, `none`).
+* `src/cam_numerical/envs/servicelab_meta.py` — ServiceLab as a gymnasium meta-RL environment (lifetimes of k
+  objective attempts in one hidden world; observation = table row ids; records with evaluation-only oracle data).
+* `src/cam_numerical/amago_ext/encoders.py` — AMAGO `TstepEncoder` over a frozen table + trainable projection.
+* `src/cam_numerical/baselines.py` — uniform and scripted references.
+* `scripts/train_amago_servicelab.py`, `scripts/launch_n1.sh`, `scripts/run_isolated.sh` (credential-free launcher).
+
+## 6. Running
+
+```bash
+export CAM_NUM_HOME=/workspace/cam-num
+cam_numerical/scripts/run_isolated.sh amago cam_numerical/scripts/train_amago_servicelab.py \
+    --rep full --k 1 --env_steps 1000000 --out $CAM_NUM_HOME/experiments/n1/k1_full_tf
+cam_numerical/scripts/launch_n1.sh                                    # the whole N1 wave
+(cd cam_numerical/src && python -m cam_numerical.baselines --worlds 0-15 --seeds 4)
+```
