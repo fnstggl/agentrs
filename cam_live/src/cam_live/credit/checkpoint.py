@@ -1269,7 +1269,7 @@ LIFETIME_KEYS: Dict[str, Tuple[str, ...]] = {
     "meta": ("mixer", "life", "promo", "promo_scale", "u_ema", "n_events", "optimizer", "stats", "gate", "selection",
              "validity", "placebos"),
     "agent": ("lifetime", "novelty_pool", "prior_calibration", "exec_calibration", "retention_sets",
-              "retention_ref", "la", "lcl", "carry_reasoning", "operator_msgs"),
+              "retention_ref", "la", "lcl", "carry_reasoning", "operator_msgs", "known_accounts"),
     "credit": ("selector",),
     "extra": ("scaler", "planner"),
     "aux": ("goal_free", "goal_free_fast"),

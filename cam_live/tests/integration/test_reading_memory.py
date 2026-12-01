@@ -160,3 +160,37 @@ def test_the_verifiers_latest_signed_reading_is_a_data_line(tmp_path):
         assert a.goal_level == 3.0                               # the agent's own progress bookkeeping unchanged
     finally:
         a.close()
+
+
+def test_the_identity_line_states_who_cam_is_its_tools_and_its_accounts(tmp_path):
+    import tempfile
+    from cam_live.agent import CamLiveAgent
+    from cam_live.contracts import Observation, Provenance, SimClock, TaskSpec, Trust
+    from int_helpers import agent_config
+    t = TaskSpec(objective_id="o", objective="x", interfaces=["api", "internal"], mode="staging",
+                 resources={"identity": {"name": "Cam Brown", "email": "camlive@agentmail.to"},
+                            "email": {"provider": "agentmail", "inbox": "camlive@agentmail.to"},
+                            "authorized_tools": ["email.*", "account.*", "web.*"]})
+    a = CamLiveAgent(agent_config(seed=0, id_salt="id", proposer_identity=True), tempfile.mkdtemp(dir=str(tmp_path)),
+                     clock=SimClock(), task=t)
+    try:
+        d = a._digest()
+        assert "[identity] You are Cam Brown, e-mail camlive@agentmail.to." in d and "Your accounts: none" in d
+        o = Observation(obs_id="obs_acc", ts=1.0, kind="tool_result", text="account.create_credential: ok",
+                        data={"account": {"account_id": "a1", "host": "codeberg.org", "username": "cambrown",
+                                          "status": "credential_created"}},
+                        provenance=Provenance(source="accounts", trust=Trust.SELF))
+        a._note_obs(o)
+        for i in range(60):                                  # many later observations: the line stays
+            a._note_obs(Observation(obs_id=f"obs_{i}", ts=2.0 + i, kind="tool_result", text="y" * 400, data={}))
+        d = a._digest()
+        assert "Your accounts: codeberg.org as cambrown (credential_created)." in d
+        b = CamLiveAgent(agent_config(seed=0, id_salt="id", proposer_identity=True),
+                         tempfile.mkdtemp(dir=str(tmp_path)), clock=SimClock(), task=t)
+        try:
+            b._load_json_state(a._json_state())
+            assert "codeberg.org as cambrown" in b._digest()
+        finally:
+            b.close()
+    finally:
+        a.close()

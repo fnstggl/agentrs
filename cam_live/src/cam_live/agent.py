@@ -107,6 +107,10 @@ class AgentSettings:
                                              # of this objective with arguments, expectation and result, and the text
                                              # of what it wrote into its own records); 0 = no section
     proposer_history: int = 32               # executed actions of the objective that section lists at most
+    proposer_identity: bool = False          # (2026-12-01) a protected [identity] line: CAM's name and inbox (task
+                                             # resources.identity / email), what its email.* / account.* tools do,
+                                             # the scope of the operator's standing authorization for them, and the
+                                             # accounts CAM has registered (from its own account.* results; carried)
     proposer_verified_progress: bool = False  # the independent verifier's latest signed reading of the objective's
                                              # metric (value, target, time) as a [task] data line (2026-12-01: live
                                              # run 8 asked the operator for the count it is measured by)
@@ -1431,6 +1435,8 @@ class CamLiveAgent:
                 for r in self.own_requests:
                     if r.get("id") == m.group(2):
                         r["status"] = m.group(1)
+        if isinstance(o.data, dict) and (getattr(o.provenance, "source", "") == "accounts"):
+            self._note_accounts(o.data)
         if n_op > 0 and o.kind == "tool_result" and str(o.text or "").startswith("internal.request_operator:"):
             m = re.search(r'"request_id": "(req_[0-9a-f]+)"', str(o.text))
             if m and not any(r.get("id") == m.group(1) for r in self.own_requests):
@@ -2390,6 +2396,10 @@ class CamLiveAgent:
             task_line = ("[clock] current date and time (UTC, from the runtime's clock): "
                          + time.strftime("%Y-%m-%d %H:%M UTC (%A)", time.gmtime(now_ts))
                          + f"; this objective started {int(el // 3600)} h {int(el % 3600 // 60)} min ago")
+        if self.settings.proposer_identity:
+            ident = self._identity_line()
+            if ident:
+                task_line = (task_line + "\n" if task_line else "") + ident
         if self.task is not None and self.task.success:
             task_line = (task_line + "\n" if task_line else "") + "[task] success definition: " + \
                 json.dumps(self.task.success, sort_keys=True, default=str)
@@ -2525,6 +2535,46 @@ class CamLiveAgent:
         if len(seen) > 200_000:                         # bounded memory for very long objectives
             seen.clear()
         return round(len(new) / max(1, len(sh)), 3)
+
+    def _note_accounts(self, data: Dict[str, Any]) -> None:
+        """CAM's external accounts as its own account.* tools report them (no secret values: the registry holds the
+        credential's reference only)."""
+        rows = list(data.get("accounts") or []) + ([data["account"]] if isinstance(data.get("account"), dict) else [])
+        known = dict(getattr(self, "known_accounts", {}) or {})
+        for r in rows:
+            if not isinstance(r, dict) or not r.get("account_id"):
+                continue
+            known[str(r["account_id"])] = {k: str(r.get(k) or "")[:120] for k in
+                                           ("host", "platform", "username", "status", "profile_url")}
+        self.known_accounts = dict(list(known.items())[-24:])
+
+    def _identity_line(self) -> str:
+        res = self.task.resources if self.task is not None and isinstance(self.task.resources, dict) else {}
+        ident = res.get("identity") if isinstance(res.get("identity"), dict) else {}
+        mail = res.get("email") if isinstance(res.get("email"), dict) else {}
+        if not ident and not mail:
+            return ""
+        name = str(ident.get("name") or mail.get("display_name") or "")
+        addr = str(ident.get("email") or mail.get("inbox") or "")
+        tools = [str(t) for t in (res.get("authorized_tools") or [])]
+        parts = [f"[identity] You are {name}" + (f", e-mail {addr}" if addr else "") + "."]
+        if any(t.startswith("email") for t in tools) and mail:
+            parts.append(f"The inbox {mail.get('inbox', addr)} is your own (email.* tools: read, search, send, reply; "
+                         f"one-time verification links and codes arrive as secret:mail.* references).")
+        if any(t.startswith("account") for t in tools):
+            parts.append("account.* tools keep the registry of your own external accounts (passwords are generated "
+                         "for you and used by reference, never shown). Under the operator's standing authorization "
+                         "you may register and operate accounts of your own on services that permit automated "
+                         "participation, publish, and correspond, without per-action approval; no spending; "
+                         "CAPTCHAs and human verification are not yours to answer.")
+        known = getattr(self, "known_accounts", {}) or {}
+        if known:
+            items = [f"{v.get('host') or v.get('platform')}" + (f" as {v['username']}" if v.get("username") else "")
+                     + (f" ({v['status']})" if v.get("status") else "") for v in list(known.values())[-12:]]
+            parts.append("Your accounts: " + "; ".join(items) + ".")
+        elif any(t.startswith("account") for t in tools):
+            parts.append("Your accounts: none registered yet.")
+        return " ".join(parts)
 
     def _open_requests_text(self) -> str:
         """Digest block ``open_requests``: CAM's own requests the operator has not answered yet (data)."""
@@ -4167,6 +4217,7 @@ class CamLiveAgent:
             "operator_msgs": list(getattr(self, "operator_msgs", [])),
             "verified_reading": getattr(self, "verified_reading", None),
             "own_requests": list(getattr(self, "own_requests", [])),
+            "known_accounts": dict(getattr(self, "known_accounts", {}) or {}),
             "tools_ref": self.tools_ref, "recent_obs": list(self.recent_obs),
             "metric_kinds": list(self.metric_kinds.items()), "templates": self.templates,
             "self_pending": self.self_pending, "query_owner": self.query_owner,
@@ -4204,6 +4255,8 @@ class CamLiveAgent:
             self.operator_msgs = [str(x) for x in d["operator_msgs"]]
         if d.get("own_requests"):
             self.own_requests = [dict(x) for x in d["own_requests"]]
+        if d.get("known_accounts"):
+            self.known_accounts = dict(d["known_accounts"])
         if d.get("verified_reading"):
             self.verified_reading = dict(d["verified_reading"])
         self.lifetime = int(d["lifetime"])
