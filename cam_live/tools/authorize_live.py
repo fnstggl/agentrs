@@ -163,12 +163,28 @@ def build_record(task, *, hours: float, owned, read, preauthorized, accounts, is
     return rec
 
 
-def retained_lines(policy_path: str = "") -> list:
-    """What keeps the operator's approval under a standing profile, read from the policy file the run will use."""
+def retained_lines(policy_path: str = "", profile: str = "", interactive=()) -> list:
+    """What keeps the operator's approval under a standing profile, read from the policy file the run will use; for
+    an external-presence profile also what that profile lifts (so the operator signs what will actually happen)."""
     try:
         pol = load_policy(policy_path or run_policy_path())
     except PolicyError as e:
         return [f"  (the policy file cannot be read: {e})"]
+    if profile and profile in pol.standing.external_profiles:
+        lifted = "; ".join(f"{', '.join(lf['ids'])} for {', '.join(lf['ops'])}" for lf in pol.standing.external_retained_lift)
+        head = [f"  external presence ({profile}) - WITHOUT per-item approval:",
+                "  - page interactions on the interactive destinations (" + (", ".join(interactive) or "none") + "): "
+                "registering, logging into and operating accounts of CAM's own, publishing, editing its own content",
+                f"  - lifted retained rules: {lifted}; routine: {', '.join(pol.standing.external_routine_operations)}",
+                "  - not counted as money words on those pages: " + ", ".join(pol.standing.external_money_exempt_tokens),
+                "  still refused or kept under this profile:"]
+        out = head + [f"  - {r.id} ({r.cls}): {r.reason} (typed operations named "
+                      f"{', '.join(r.ops[:4]) or 'by its fields / methods'}...)" for r in pol.standing.retained]
+        out += ["  - P-SPEND-APPROVAL: any spending of real money (also on external pages)",
+                "  - data_use: member lists, personal data, message content only with the task's data permissions",
+                "  - never, whatever is approved: X-HUMAN-VERIFICATION (CAPTCHAs), X-USER-ACCOUNT (Discord user "
+                "accounts), X-PLATFORM-ADAPTER; the deny list; addresses of this machine"]
+        return out
     out = ["  - R-NOT-ROUTINE: every operation on a designated destination that is not declared routine (typed "
            "adapter operations: " + ", ".join(pol.standing.routine_operations) + "; HTTP / page interactions: the "
            "routine list above)",
@@ -203,7 +219,8 @@ def summary(task, rec: dict) -> str:
                       f"{','.join(e['methods'])} {e['dest']}" + (f" [{','.join(e['operations'])}]" if e.get("operations")
                                                                   else "") for e in st.get("routine", [])) or "(none)"),
                   f"  generated code may reach without a per-job approval: {', '.join(st.get('code_network') or []) or '(nothing)'}",
-                  "  approval is kept for:"] + retained_lines()
+                  "  approval is kept for:"] + retained_lines(profile=st.get("profile", ""),
+                                                                   interactive=rec.get("interactive") or [])
     return "\n".join(lines)
 
 
