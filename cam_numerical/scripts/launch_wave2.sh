@@ -41,6 +41,13 @@ for what in "$@"; do
           --eval_every_steps 100000 ;;
     n6ff) launch "$E/n6/amago_ff" amago train_amago_crucible.py --seq_model ff --env_steps 2000000 \
           --eval_every_steps 100000 ;;
+    n1d) # learning from Ornith's real episodes (R2D3-style replay mixture), wave-1 configuration otherwise
+        launch "$E/n1d/k1_pca_ff_demo25" amago train_amago_servicelab.py --rep pca --k 1 --seq_model ff \
+          --env_steps 1000000 --eval_every_steps 100000 --parallel_actors 64 --episodes_per_epoch 5 \
+          --batches_per_epoch 94 --batch_size 256 --demos "$CAM_NUM_HOME/data/demos/ornith_collect_eps25_s1" --demo_weight 0.25
+        launch "$E/n1d/k1_full_tf_demo25" amago train_amago_servicelab.py --rep full --k 1 --seq_model transformer \
+          --env_steps 1000000 --eval_every_steps 100000 --parallel_actors 64 --episodes_per_epoch 5 \
+          --batches_per_epoch 94 --batch_size 256 --demos "$CAM_NUM_HOME/data/demos/ornith_collect_eps25_s1" --demo_weight 0.25 ;;
     n2s) for rep in pca; do
         launch "$E/n2/dreamer_k1_${rep}_S" dreamer train_dreamer_servicelab.py --rep $rep --k 1 --size S \
           --env_steps 1000000 --eval_every_steps 100000 --envs 16 --train_ratio 32

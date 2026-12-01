@@ -40,13 +40,21 @@ clones, per-learner venvs, data restored from CAM Reuse's release assets (sha256
 | stage | question | learner (upstream) | status |
 |---|---|---|---|
 | N0 | how much is achievable from visible information; reference points | uniform, scripted experimenter (evaluation only) | done |
-| N1 | does a real-trajectory, long-context learner acquire transferable discovery strategy; which representation; does history / lifetime context matter; learning curve vs experience | AMAGO (unmodified) + table encoder | running |
-| N2 | does imagination add (sample efficiency, transfer) once real-trajectory learning works; a *faithful* DreamerV3 vs ARROW | dreamerv3-torch / ARROW with the audit's fixes | queued |
-| N3 | MuZero-style search over learned latent dynamics; equal-compute comparison | LightZero UniZero (vector obs) | queued |
-| N4 | contextual token-level Ornith representations (layer activations, learned pooling) | AMAGO + token encoder | queued (if N1 shows a representation gap) |
-| N5 | integration with Ornith: numerical critic / product-of-experts over Ornith's candidates; numerical-policy trajectories as verified training data for consolidation | CAM Reuse consolidation / RL workstream trainer | queued |
-| N6 | a second environment family with continuous, nonlinear, probabilistic hidden mechanisms | Crucible 4.0 OpenWorld mechanisms (`crucible/`) | queued |
+| N1 | does a real-trajectory, long-context learner acquire transferable discovery strategy; which representation; does history / lifetime context matter; learning curve vs experience | AMAGO (unmodified) + table encoder | wave 1 done (learns, far below Ornith; representation and memory not the bottleneck); N1c (4x updates) running |
+| N1b | semantic action heads (actions scored by representation) | AMAGO + `heads.py` | negative in this form (collapse) |
+| N2 | does imagination add (sample efficiency, transfer) once real-trajectory learning works; a *faithful* DreamerV3 vs ARROW | dreamerv3-torch (unmodified) | adapter runs; deferred (GPU contention) |
+| N3 | MuZero-style search over learned latent dynamics; equal-compute comparison | LightZero UniZero (installed, ctree built) | gated on a learner with useful values (spec section 8) |
+| N4 | contextual token-level Ornith representations | Ornith hidden states (N5 uses them) | folded into N5 |
+| N5 | integration with Ornith: numerical critic on Ornith's contextual state, one-step improvement of Ornith's candidate prior | `ornith_scorer.py`, `ornith_critic.py` | collecting |
+| N6 | a second environment family with continuous, nonlinear, probabilistic hidden mechanisms | AMAGO on Crucible 4.0 `MechVecEnv` | running |
 | N7 | persistence and transfer: one learner across environments, weights-only lifetime checkpoints vs fresh | best of N1-N6 | queued |
+
+**Working hypothesis after N0-N1 (to be tested by N5 / N3).** The from-scratch learners fail at exploration and at
+binding observed consequences to actions, not at representation: ServiceLab's successful procedure is rarely
+reached by undirected exploration (uniform: 3.5 %), and once reached the sparse reward must teach a 32-way action
+choice per state. Ornith already explores sensibly (47 %). The AlphaGo-style division of labour — a pretrained
+policy prior that proposes, a value learned from experience that evaluates, and later search that combines them —
+is the natural numerical + Ornith architecture; N5 tests its first two parts with real returns only.
 
 Evaluation everywhere: CAM Reuse's unseen worlds 0-15 (Path B and frozen Ornith have records there), all 8 features
 (4 trained, 4 held-out), LC's measures (achievement, realised discounted return gamma 0.9, chosen-progress oracle —

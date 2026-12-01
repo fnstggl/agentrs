@@ -58,6 +58,9 @@ def main() -> None:
     ap.add_argument("--heads", default="index", choices=["index", "semantic"],
                     help="index: AMAGO's per-index output units; semantic: actions scored by their representation")
     ap.add_argument("--reps_dir", default=None, help="representation tables (default $CAM_NUM_HOME/data/reps_v2)")
+    ap.add_argument("--demos", default=None, help="directory of AMAGO trajectory files from another agent's real "
+                    "experience (store_to_amago.py): mixed into replay at --demo_weight (R2D3-style)")
+    ap.add_argument("--demo_weight", type=float, default=0.25)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
@@ -158,6 +161,23 @@ def main() -> None:
             summarize(rec, out, tag, frames)
 
     dset = DiskTrajDataset(dset_root=str(out / "buffer"), dset_name="servicelab", dset_max_size=20_000)
+    if args.demos:
+        from amago.loading import MixtureOfDatasets
+        import shutil
+
+        class DemoDataset(DiskTrajDataset):
+            """Read-only demonstrations in the protected buffer; new rollouts never go here."""
+            @property
+            def save_new_trajs_to(self):
+                return None
+
+        demo_root = out / "demos"
+        prot = demo_root / "demos" / "buffer" / "protected"
+        prot.mkdir(parents=True, exist_ok=True)
+        for f in Path(args.demos).glob("*.npz"):
+            shutil.copy(f, prot / f.name)
+        demo = DemoDataset(dset_root=str(demo_root), dset_name="demos", dset_max_size=10 ** 9)
+        dset = MixtureOfDatasets([dset, demo], sampling_weights=[1 - args.demo_weight, args.demo_weight])
     exp = Exp(make_train_env=make_train, make_val_env=make_train, max_seq_len=max_seq_len,
               traj_save_len=max_seq_len, dataset=dset, ckpt_base_dir=str(out / "ckpt"), agent_type=agent_type,
               exploration_wrapper_type=expl_type, tstep_encoder_type=tstep_type, traj_encoder_type=traj_type,
