@@ -38,6 +38,7 @@ def main() -> int:
     ap.add_argument("--runs", nargs="+", default=[], help="NAME=GRPO_RUN_DIR (validation curves)")
     ap.add_argument("--family", default="mech")
     ap.add_argument("--ks", default="5,10")
+    ap.add_argument("--suffixes", default="", help="training-seed arm suffixes, e.g. ',_s2,_s3' (R9r)")
     ap.add_argument("--md", required=True)
     a = ap.parse_args()
     rows = [json.loads(l) for p in a.episodes for l in open(p)]
@@ -76,6 +77,25 @@ def main() -> int:
                  f"{fmt(diff(f'exp{k}', 'sw25', 'achieved'))} |")
         L.append(f"| gain fresh{k} - frozen | {fmt(diff(f'fresh{k}', 'frozen', 'return'))} | "
                  f"{fmt(diff(f'fresh{k}', 'frozen', 'achieved'))} |")
+    sfx = a.suffixes.split(",") if a.suffixes else []
+    if len(sfx) > 1:
+        L += ["", "## Over training seeds (arm suffixes " + ", ".join(repr(x) for x in sfx) + ")", "",
+              "Per training seed, and the per-instance mean over seeds (CI and p over instances).", "",
+              "| quantity | " + " | ".join(f"seed{x or ' 1'}" for x in sfx) + " | mean over seeds | seeds > 0 |",
+              "|---|" + "---|" * (len(sfx) + 2)]
+        for k in a.ks.split(","):
+            for what, f in ((f"D{k} - D0 return", lambda x: dd(f"exp{k}{x}", f"fresh{k}{x}", "sw25", "frozen", "return")),
+                            (f"D{k} - D0 achieved", lambda x: dd(f"exp{k}{x}", f"fresh{k}{x}", "sw25", "frozen", "achieved")),
+                            (f"D{k} return", lambda x: diff(f"exp{k}{x}", f"fresh{k}{x}", "return")),
+                            (f"gain exp{k} - sw25 return", lambda x: diff(f"exp{k}{x}", "sw25", "return")),
+                            (f"gain fresh{k} - frozen return", lambda x: diff(f"fresh{k}{x}", "frozen", "return"))):
+                per_seed = [f(x) for x in sfx]
+                if not all(per_seed) or len({len(v) for v in per_seed}) != 1:
+                    L.append(f"| {what} | " + " | ".join(f"{mean(v):+.3f}" if v else "n/a" for v in per_seed) + " | n/a | |")
+                    continue
+                pooled = [mean(v[i] for v in per_seed) for i in range(len(per_seed[0]))]
+                L.append(f"| {what} | " + " | ".join(f"{mean(v):+.3f}" for v in per_seed) + f" | {fmt(pooled)} | "
+                         f"{sum(mean(v) > 0 for v in per_seed)}/{len(sfx)} |")
     if a.runs:
         L += ["", "## Validation curves (mech validation seeds, descriptive)", "", "| run | k | return | achieved |",
               "|---|---|---|---|"]

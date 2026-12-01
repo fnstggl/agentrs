@@ -63,3 +63,20 @@ capacity or exploration was limiting (group reward variance, share of trained ro
 - Statistic (scripts/compounding_report.py): per instance, D0 = sw25 - frozen, Dk = expk - freshk, and Dk - D0,
   cluster bootstrap and sign-flip p over the 24 instances. One training seed per arm: a positive Dk - D0 is a
   first indication, to be replicated with further training seeds before it is called a result.
+
+## R9r - replication of the mech stage, and retention (fixed 2026-12-01 after R9's seed-1 result, before any R9r run)
+R9 (training seed 1) gave D5 - D0 = -0.113 and D10 - D0 = -0.067 (p <= 0.003). Those intervals cover variation over
+test instances only, not over training runs: with one run per arm a single unlucky update (exp's validation and test
+return both dip at k = 5) can decide the sign. R9r repeats the mech stage with training seeds 2 and 3 for both arms
+(fresh: new LoRA; exp: from the same sw/adapter_it25), every other setting as R9.
+- Test: mech seeds 30000-30023 x 4 repetitions; arms exp5/fresh5/exp10/fresh10 of each seed (suffix _s2, _s3), one
+  eval run of 4 adapters per seed. D0 is R9's (frozen and sw25 on the same instances; the experience stage is shared).
+- Statistic: Dk - D0 per training seed (as in R9) and the per-instance mean over seeds 1-3, cluster bootstrap and
+  sign-flip p over instances; plus the sign of each seed's estimate.
+- Decision rule: "experienced CAM learns mech faster" only if the 3-seed mean D10 - D0 > 0 with the CI excluding 0 and
+  at least 2 of 3 seeds positive; "slower" by the symmetric rule; otherwise "no detectable difference in learning
+  rate". The experience stage itself (one sw run, seed 0) is not replicated: the conclusion is about this experienced
+  adapter.
+- Retention (descriptive, the gate experiment's requirement that a new adapter be compared with the previously accepted
+  one): exp10 and fresh10 of seed 1 on servicelab + workshop test seeds x 2 repetitions, against sw25 and frozen
+  from R9's eval_sw (same instances).
