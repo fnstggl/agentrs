@@ -27,6 +27,16 @@ offline Hugging Face, wandb disabled). Upstream code is used **unmodified**; CAM
 | [danijar/director](https://github.com/danijar/director) | `a6a649efedc2…` | **none** | TF2 | hierarchical manager/worker | ideas only |
 | [modelscope/AgentEvolver](https://github.com/modelscope/AgentEvolver), [OSU-NLP-Group/ACuRL](https://github.com/OSU-NLP-Group/ACuRL) (no license), [aiming-lab/SkillRL](https://github.com/aiming-lab/SkillRL), [microsoft/agent-lightning](https://github.com/microsoft/agent-lightning), [lasgroup/SDPO](https://github.com/lasgroup/SDPO), [microsoft/LMOps `oel/`](https://github.com/microsoft/LMOps) | as on `feat/cam-reuse` (`cam_reuse/UPSTREAM.md`) | | | policy-consolidation side: owned by CAM Reuse and the strategic-RL workstream | not duplicated here |
 
+## Second environment: Crucible (this repository, `crucible/`)
+
+Crucible 4.0 "OpenWorld" (CAM's own environment platform, imported in place, installed editable into `venvs/amago`):
+`crucible.research.envs.MechVecEnv` (numeric, batched), `research.tasks.{train_stream, eval_tasks, families_by}`,
+`research.learners.make` for its own reference learners. Rules followed: training only on the training seed range;
+evaluation only on validation-split families / seeds at a fresh offset (400); the test families and the sealed sets
+(`research/sealed.py`, salt in `~/.crucible`, access-logged) are never created, opened or evaluated here. Task cache:
+`$CAM_NUM_HOME/data/crucible_cache` (`CRUCIBLE_CACHE`). Costs measured here: unvalidated task 0.00-0.05 s, step
+0.09-0.37 ms; validated tasks seconds each (built once, 16 workers).
+
 ## Backbone
 
 `ornith-ai/Ornith-1.5-9B` @ `489cb97981b8654bcfcf30ce1f94ed1b62e07b53` (public, MIT per model card), downloaded to

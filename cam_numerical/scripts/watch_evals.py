@@ -25,9 +25,14 @@ while True:
                     s = json.loads(l)
                 except Exception:
                     continue
-                print(f"{run}: {s['env_steps'] // 1000}k all {s.get('all_achieved')}/{s.get('all_n')} "
-                      f"trainF {s.get('train_feat_achieved')}/64 testF {s.get('test_feat_achieved')}/64 "
-                      f"R {s.get('all_return', 0):.3f} prog {s.get('all_progress', 0):.3f}", flush=True)
+                if "train_families_score" in s:          # Crucible (N6)
+                    print(f"{run}: {s['env_steps'] // 1000}k score trainFam {s.get('train_families_score', 0):+.3f} "
+                          f"(succ {s.get('train_families_success', 0):.2f}) valFam {s.get('val_families_score', 0):+.3f} "
+                          f"(succ {s.get('val_families_success', 0):.2f})", flush=True)
+                else:
+                    print(f"{run}: {s['env_steps'] // 1000}k all {s.get('all_achieved')}/{s.get('all_n')} "
+                          f"trainF {s.get('train_feat_achieved')}/64 testF {s.get('test_feat_achieved')}/64 "
+                          f"R {s.get('all_return', 0):.3f} prog {s.get('all_progress', 0):.3f}", flush=True)
             seen[f] = len(lines)
     for log in glob.glob("/workspace/cam-num/logs/*.log"):
         if log in errs:

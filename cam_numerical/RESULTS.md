@@ -40,7 +40,23 @@ across objectives in the Transformer's context). Configuration: 64 parallel acto
 timestep, 5,120 timesteps per update (k1: 256 sequences x 20; k8: 32 x 160), AMAGO defaults otherwise
 (multi-gamma critics, filtered BC + policy gradient actor, epsilon-greedy collection), GPU shared under NVIDIA MPS.
 
-**Wave 1, interim (0.6-0.9M environment steps, ~10-15k updates; held-out worlds 0-15, 128 objectives):**
+**Wave 1, final (1M environment steps, ~15k updates; held-out worlds 0-15, 128 objectives; mean of the last three
+evaluations at ~0.9-1.0M steps, because single evaluations of these stochastic policies vary by +-4 objectives):**
+
+| arm | achieved (of 128) | train features (of 64) | held-out features (of 64) | return | chosen progress |
+|---|---:|---:|---:|---:|---:|
+| k1 pca, **history-free** (feed-forward) | **20.3 (15.9 %)** | 9.7 | 10.7 | **0.200** | **0.121** |
+| k1 full (12288-d + learned projection), Transformer | 16.7 (13.0 %) | 7.7 | 9.0 | 0.185 | 0.109 |
+| k1 pca, Transformer | 14.7 (11.5 %) | 8.0 | 6.7 | 0.164 | 0.100 |
+| k8 pca, Transformer, lifetime | 13.7 (10.7 %) | 7.0 | 6.7 | 0.191 | 0.091 |
+| k1 parsed, Transformer | 12.0 (9.4 %) | 7.0 | 5.0 | 0.140 | 0.091 |
+| k8 parsed, lifetime | 11.3 (8.9 %) | 5.0 | 6.3 | 0.199 | 0.099 |
+| k8 full, lifetime | 11.0 (8.6 %) | 5.0 | 6.0 | 0.172 | 0.091 |
+| k1 random (identity-only table) | 9.7 (7.6 %) | 4.7 | 5.0 | 0.135 | 0.091 |
+| uniform / Path B (200k, worlds 0-7 / 8-15) | 4.5 (3.5 %) / ~2-5 % | | | 0.079 / 0.08-0.09 | 0.05 |
+| frozen Ornith (CAM Reuse records, worlds 0-15) / scripted reference | ~60 (47 %) / 95 (74 %) | | | ~0.21 / 0.40 | ~0.21 / — |
+
+**Wave 1, interim table (0.6-0.9M steps), kept for the record:**
 
 | arm | best / latest achieved of 128 | latest return | training-world achievement (with exploration) |
 |---|---:|---:|---:|
@@ -67,13 +83,48 @@ updates) — the learner has not connected "installing X (v) failed" with the ac
 (5) Learning curves are still rising at 1M steps with ~15k updates (AMAGO's published meta-RL runs use orders of
 magnitude more updates): the next test is updates / experience at scale (wave 3), not a bigger representation.
 
-**Semantic action heads (N1b, `amago_ext/heads.py`)**: actions scored by their representation (DRRN-style) instead of
-per-index output units, to address (4). Early (92k steps) they collapse onto one action (53-68 % of decisions);
-running to 2M steps.
+**Semantic action heads (N1b, `amago_ext/heads.py`) — negative in this form.** Actions scored by their
+representation (DRRN-style dot product of a state query and an action key; dueling critic) instead of per-index
+output units, to address (4). With pca / parsed / full action tables in the lifetime setting they collapsed onto one
+action within ~1k updates (53-68 % of decisions on a single install) and stayed at or below uniform through 276k
+steps (1-4 / 128, return 0.09-0.12; the index heads were at 4-7 / 128, 0.13-0.15 by then); stopped to free the GPU
+(`n1b/*_stopped_276k`). Not a verdict on semantic action representation in general — the structural problem in (4)
+remains — but simply tying the output layer to frozen action features does not fix it inside AMAGO's objective.
 
 **N2 (DreamerV3, dreamerv3-torch)**: the adapter runs end to end (smoke test), but with 13 learners sharing the GPU
 it completed ~100 updates in 25 minutes; stopped (`*_aborted_contention`) to free the GPU for N5, to be rerun at the
 small size when the GPU is less contended.
+
+## N5. Numerical critic over Ornith's contextual representation (running)
+
+Frozen Ornith-1.5-9B scores all 32 valid tool calls at every decision (its own chat template; one prefill per
+prompt, cache expanded over candidates; `ornith_scorer.py`) and exposes its last-prompt-token hidden states at
+layers 12 / 20 / 28 / 32 — a representation that contains the objective and the whole episode history, unlike
+every table above. Ornith puts 0.6-0.98 of its probability mass on the 32 valid calls at most decisions (almost
+none at an episode's very first decision, where it would rather emit something else); the prior is normalised over
+the candidates. Collection: 512 objectives on training worlds 100-355 (train features), behaviour = Ornith's
+candidate prior mixed with 25 % uniform exploration, every decision also written to the common experience store
+with its behaviour probabilities. Critic: Q(s, a) = V(z) + <Wz, k(e_a)>, trained on real Monte Carlo returns
+(no bootstrapping); acting policy pi ~ p_Ornith * exp(beta * A). Results below when the collection finishes.
+
+## N6. Second environment: Crucible 4.0 hidden-mechanism families (running)
+
+Crucible's numeric `MechVecEnv` (61-d observation of opaque gauges / settings, 12 continuous levers, a new hidden
+mechanism every episode: structural causal models with delays / gates, agent-based markets; 96-160 ticks), wrapped
+for AMAGO without changing anything (`envs/crucible_mech.py`). Evaluation set: validated tasks at a fresh
+validation offset (400; Crucible's report consumed 0-11 and 100-111): 4 worlds of each of the 6 training families
+(24) and of each of the 4 held-out validation families (16). Test families and the sealed sets are never touched.
+Crucible's normalised score: 0 = levers left at defaults, 1 = the reference policy found by search on the true
+mechanism.
+
+| reference learner (Crucible's own, offset-400 tasks) | training families (24) | held-out validation families (16) |
+|---|---:|---:|
+| hold (defaults) | -0.005 | +0.001 |
+| random settings | -1.744 | -0.597 |
+| scripted experimenter (`probe_exploit`) | **+0.136** (success 17 %) | **+0.187** (success 19 %) |
+| *Crucible report, other seeds:* model-based (120k steps) / recurrent PPO / neural process | +0.240 / -0.046 / +0.292 | — / — / +0.176 |
+
+AMAGO (Transformer over the whole episode, real trajectories only), 2M steps: running.
 
 ## For the other workstreams
 
