@@ -339,6 +339,35 @@ def content_key(a: ActionSpec) -> str:
                    "steps": [content_key(s) for s in a.steps]})
 
 
+def _approach_value(v: Any) -> Any:
+    if isinstance(v, str):
+        t = " ".join(v.lower().split())
+        return t if len(t) <= 64 else "#" + hashlib.sha256(t.encode("utf-8", "replace")).hexdigest()[:12]
+    if isinstance(v, (list, tuple)):
+        return [_approach_value(x) for x in v[:8]]
+    if isinstance(v, dict):
+        return {str(k): _approach_value(x) for k, x in sorted(v.items())}
+    return v
+
+
+def approach_key(a: Any, required: Optional[Iterable[str]] = None) -> str:
+    """The approach an action takes, shared by near-identical actions (2026-12-01, candidate diversity): its operation
+    and its arguments, text compared with case and whitespace normalised; when the tool's schema says which arguments
+    are ``required``, optional numbers, booleans and nulls are left out (page sizes, offsets, character limits, scroll
+    amounts and durations change how much of the same thing an action reads, not what it does: live discord-100
+    offered internal.inspect of the notes with up to five offset / limit settings per decision). Required arguments
+    and text always count (another channel, address or message is another approach). Without ``required`` every
+    argument counts. A program's approach is its steps'."""
+    steps = list(getattr(a, "steps", None) or [])
+    if steps:
+        return "program:" + "|".join(approach_key(s) for s in steps[:16])
+    req = None if required is None else set(required)
+    args = getattr(a, "arguments", None) or {}
+    keep = {k: _approach_value(v) for k, v in args.items()
+            if req is None or k in req or isinstance(v, (str, list, tuple, dict))}
+    return f"{a.operation}:{_canon(keep)}"
+
+
 def parse_actions(text: str, tools: Sequence[ToolDescriptor], *, provenance: str = PROV_BACKBONE,
                   max_candidates: int = 64, max_steps: int = 16, max_chars: int = 60000, id_prefix: str = "act",
                   parent_decision_id: str = "", experiment_id: str = "") -> ParseResult:
