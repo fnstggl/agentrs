@@ -69,7 +69,20 @@ evaluation only), paired by world. Training: worlds 100-355 (Path B's) with the 
 * `src/cam_numerical/baselines.py` — uniform and scripted references.
 * `scripts/train_amago_servicelab.py`, `scripts/launch_n1.sh`, `scripts/run_isolated.sh` (credential-free launcher).
 
-## 6. Running
+## 6. Durable backups
+
+GitHub release assets on fnstggl/agentrs (`scripts/backup_state.py`, CAM Reuse's format), indexed on branch
+`backup/cam-numerical`:
+
+| release | content | size | restore check |
+|---|---|---:|---|
+| `ckpt-camnum-n5-ornith-critic-20261201-082323` | N5: Ornith collection with hidden states + experience store, critic, probes, consequence models, selection / final evaluation records and stores; reps v2; Ornith demonstrations | 399 MB | downloaded, sha256 OK |
+| `ckpt-camnum-amago-runs-w1-n1b-n1c-n1d-n6-20261201-083446` | AMAGO runs N1, N1b, N1c k1, N1d, N6: configs, evaluation records, logs, final weights | 521 MB | uploaded parts sha256-verified |
+
+Not backed up (regenerable from the pinned code and configs): optimizer states, per-evaluation weight histories,
+replay buffers. Runs still in progress are backed up when they finish.
+
+## 7. Running
 
 ```bash
 export CAM_NUM_HOME=/workspace/cam-num
