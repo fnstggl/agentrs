@@ -1,0 +1,6 @@
+microsoft/agent-lightning @ 6d7f272806d0f210f6c98b32081adeccdeb343f7 (2026-11-26), MIT
+files copied verbatim (renamed *.orig; functions are loaded from them by AST in cam_reuse.path_a.rl):
+  agentlightning/verl/rollout_level_advantage.py  - LightningRL: advantage once per rollout (GRPO over rollouts of
+                                                    the same task), broadcast to every transition (LLM call)
+  agentlightning/verl/per_rollout_loss.py         - per-rollout-mean clipped PPO loss (each rollout weighs the same
+                                                    regardless of its number of transitions / tokens)

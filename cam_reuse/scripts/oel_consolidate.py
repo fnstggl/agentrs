@@ -38,9 +38,16 @@ def main() -> int:
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--features", default="")
     ap.add_argument("--kl-mode", default="oel", choices=["oel", "tail"])
+    ap.add_argument("--replay", nargs="*", default=[], help="earlier contexts (deploy / practice jsonl), sampled as "
+                    "--replay-frac of every batch; --deploy are then the current block's contexts")
+    ap.add_argument("--replay-frac", type=float, default=0.5)
+    ap.add_argument("--anchor", default="", help="previously accepted adapter dir, or 'base': reverse-KL anchor on "
+                    "replayed contexts")
+    ap.add_argument("--anchor-beta", type=float, default=1.0)
     a = ap.parse_args()
     recs = [json.loads(l) for p in a.deploy for l in open(p)]
     recs = [r for r in recs if int(r["world"]) == a.world]
+    replay = [r for p in a.replay for l in open(p) for r in [json.loads(l)] if int(r["world"]) == a.world]
     if a.features:
         from cam_reuse.envs.servicelab import TRAIN_FEATURES, TEST_FEATURES
         parts = a.features.split(",")
@@ -55,6 +62,17 @@ def main() -> int:
     t0 = time.time()
     P = OrnithPolicy("cuda", lora_rank=0 if a.init_adapter else a.rank, adapter_path=a.init_adapter or None,
                      gradient_checkpointing=True)
+    anchor = None
+    if a.anchor:
+        if a.anchor == "base":
+            anchor = "__base__"
+        else:
+            P.model.load_adapter(a.anchor, adapter_name="anchor")    # frozen; the student stays the active adapter
+            P.model.set_adapter("default")
+            for n_, p_ in P.model.named_parameters():
+                if ".anchor." in n_:
+                    p_.requires_grad_(False)
+            anchor = "anchor"
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     logf = open(out / "consolidate_log.jsonl", "w")
@@ -63,14 +81,18 @@ def main() -> int:
         print(msg, flush=True)
 
     hist = consolidate(P, recs, experience, TOOLS, steps=a.steps, batch=a.batch, lr=a.lr, topk=a.topk, seed=a.seed,
-                       log=log, kl_mode=a.kl_mode)
+                       log=log, kl_mode=a.kl_mode, replay=replay or None, replay_frac=a.replay_frac, anchor=anchor,
+                       anchor_beta=a.anchor_beta)
+    if anchor == "anchor":
+        P.model.delete_adapter("anchor")
     for h in hist:
         logf.write(json.dumps(h) + "\n")
     P.model.save_pretrained(str(out))
     meta = {"world": a.world, "n_records": len(recs), "deploy": a.deploy, "experience_sha256":
             hashlib.sha256(experience.encode()).hexdigest(), "experience_items": experience.count("- EXPERIENCE ITEM:"),
             "steps": a.steps, "batch": a.batch, "lr": a.lr, "rank": a.rank, "topk": a.topk,
-            "init_adapter": a.init_adapter, "kl_mode": a.kl_mode, "seconds": time.time() - t0,
+            "init_adapter": a.init_adapter, "kl_mode": a.kl_mode, "n_replay": len(replay), "replay": a.replay,
+            "replay_frac": a.replay_frac if replay else 0.0, "anchor": a.anchor, "anchor_beta": a.anchor_beta, "seconds": time.time() - t0,
             "peak_gib": torch.cuda.max_memory_allocated() / 2 ** 30,
             "kl_first": hist[0]["kl_token"] if hist else None, "kl_last": hist[-1]["kl_token"] if hist else None}
     json.dump(meta, open(out / "meta.json", "w"), indent=1)
