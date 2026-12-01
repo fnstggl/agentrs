@@ -265,3 +265,23 @@ def test_the_strategic_level_inside_the_real_agent_on_servicelab_strategic(tmp_p
         assert again.ms is not None
     finally:
         again.close()
+
+
+def test_the_journal_restates_strategic_records_passively():
+    from cam_live.runtime.journal import strategic_facts
+
+    def dec(i, kind, sid, term=None):
+        ms = {"kind": kind, "sid": sid, "text": "use " + sid, "authority": 0.2,
+              "values": [{"sid": sid, "v": 0.4, "sd": 0.1, "q_net": 0.3, "v_ev": 0.45, "p_eff": 0.5}]}
+        if term:
+            ms["terminated"] = term
+        return {"rid": f"dec-{i}", "data": {"decision": {"diagnostics": {"selection": {"ms": ms}}}}}
+    decs = [dec(0, "start", "a"), dec(1, "continue", "a"),
+            dec(2, "switch", "b", {"sid": "a", "decisions": 2, "v": 0.1, "p_eff": 0.2, "replaced_by": "b"})]
+    ups = [{"rid": "lu-1", "data": {"trigger": "ms per-decision: ms", "losses": {"ms": 0.5}}},
+           {"rid": "lu-2", "data": {"trigger": "lcl per-decision: lcl", "losses": {"lcl": 0.5}}}]
+    lines = strategic_facts(decs, ups)
+    text = "\n".join(lines)
+    assert "3 decisions under 2 strategy pursuit(s)" in text and "ended after 2 decision(s)" in text
+    assert "1 learning update(s) of the strategic network" in text and all(ln.startswith("- [FACT]") for ln in lines)
+    assert strategic_facts([{"rid": "dec-9", "data": {"decision": {"diagnostics": {}}}}], []) == []

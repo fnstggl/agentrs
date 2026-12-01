@@ -82,6 +82,14 @@ class MSController:
         from .predict.ms import affine
         return [affine(e.action.operation, s.ops) for e in evals]
 
+    def focus_actions(self, p: torch.Tensor, actions: Sequence[Any]) -> torch.Tensor:
+        """The same focus over actions (the offer's pool ranking: which candidates are offered at all)."""
+        s = self.strategy()
+        if s is None or not s.ops:
+            return p
+        from .predict.ms import affine
+        return focus_dist(p, [affine(a.operation, s.ops) for a in actions], self.c.focus_share)
+
     def focus(self, p: torch.Tensor, evals: Sequence[Any]) -> torch.Tensor:
         """Every LCL distribution acts through the current strategy (``predict.ms.focus_dist``)."""
         return focus_dist(p, self.affinity(evals), self.c.focus_share)

@@ -239,6 +239,12 @@ class LCLController:
         ordinary policy's evidence-scaled authority alpha (as ``tilt``; the support constraint is applied when the
         offered set is selected from). alpha = 0 (no ordinary evidence): ``probs`` unchanged and nothing computed."""
         st, c = self.state, self.c
+        ms = getattr(self.a, "ms", None)
+        if ms is not None and pool and probs is not None:   # the strategy's actions are what its policy offers
+            p0 = probs.double().clamp_min(0.0)
+            if float(p0.sum()) > 0:
+                probs = ms.focus_actions(p0 / p0.sum(), pool).to(probs.dtype)
+                info["ms_focus"] = True
         alpha = float(st.alpha())
         if alpha <= 0 or not pool or probs is None:
             return probs
