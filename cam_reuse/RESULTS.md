@@ -42,7 +42,8 @@
    frozen Ornith hidden states predicts the immediate verified consequence of a candidate action on unseen instances
    (failure class 0.88 vs 0.76 from the clock) but not long-horizon value better than the clock; choosing among 4
    sampled calls by it beats ordinary sampling (+0.045 return, p 0.027) and Ornith's own most likely call (+0.071,
-   p 0.000) (R10).
+   p 0.000) (R10). It does **not** add to the RL adapter: over the RL policy's samples, value - first = +0.002
+   (p 0.95) (R10b).
 
 Environment for the R1-R6 comparisons: CAM Live's ServiceLab (`cam_live/scripts/lc_env.py`, unchanged), worlds
 0-7 (LC's worlds), 20 decisions per objective, every objective from an empty installation and an empty episode
@@ -367,7 +368,8 @@ Development findings so far:
   the families it trained on; transfer to a family never trained on is R9 (queued).
 * **Long-horizon strategic value learning.** ARROW's imagined returns exceeded the achievable maximum (1.46, 2.1)
   in two configurations. R10's head on Ornith's states predicts immediate consequences well enough to choose among
-  sampled actions (+0.045 return), but its return-to-go predictions are no better than the clock's: no learned
+  sampled actions of frozen Ornith (+0.045 return; nothing over the RL adapter, R10b), but its return-to-go
+  predictions are no better than the clock's: no learned
   long-horizon value in this branch is trustworthy enough for planning or imagination.
 * **Learned strategic intentions / hierarchical control (Director).** Not attempted: the core it would sit on has not
   learned.
@@ -574,5 +576,22 @@ selector is worst on mech (0 / 16 achieved: Ornith's most likely call is always 
 value 0.29 vs first 0.25 (n.s.). **The pre-registered inclusion criterion (beat both reference and log-prob selector on
 test instances) is met; the effect is modest (one repetition, 48 instances) and about a third of R8's RL gain
 (+0.146).** Because all candidates of a decision share the clock, the ranking comes from the action-conditioned part
-of the prediction (the part the hidden states do better than the clock). Not yet tested: value selection over the RL
-adapter's samples (whether the two mechanisms add).
+of the prediction (the part the hidden states do better than the clock). Whether the two mechanisms add: R10b below.
+
+**R10b: does value selection add to the RL policy? No** (pre-registered in `designs/R10_predictive_value.md`,
+`experiments/predictive/r10b`). Acting policy: R8's RL adapter (it25); value head: R10's, unchanged. Same 16 test
+instances per family, N = 4:
+
+| arm | return (all) | achieved (all) | vs frozen first sample (R10) |
+|---|---:|---:|---|
+| frozen, first sample (R10) | 0.196 | 0.250 | |
+| RL, first sample | 0.358 | 0.500 | +0.162 [+0.099, +0.223] p 0.000 |
+| RL, value-head selection | 0.360 | 0.458 | +0.163 [+0.103, +0.223] p 0.000 |
+
+Value - first with the RL policy: **+0.002 [-0.049, +0.052] p 0.95** (mech +0.026, servicelab +0.033, workshop
+-0.054 p 0.13; workshop achieved 0.50 -> 0.25). **The pre-registered criterion ("add" only if value - first > 0 with
+the RL policy) is not met.** RL alone reproduces R8's gain on these 48 instances (+0.162). The head was trained on
+frozen Ornith's decisions only; whether it fails here because the RL policy's candidates are outside its training
+distribution, or because RL already absorbed the immediate-consequence knowledge the head carries, is not separated
+(the candidates' value scores were not stored). Status: the value head is useful over frozen Ornith only; the
+deployable learner is the RL adapter.
