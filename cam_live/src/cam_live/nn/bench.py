@@ -271,7 +271,7 @@ def gpu_benchmark(cfg: CamLiveConfig, log=print) -> Dict[str, Any]:
             model.zero_grad(set_to_none=True)
             lp = model.generation_logprob(prompts, comps, latent=lat4)
             (-lp.mean() / 128.0).backward()                                 # mean negative log-likelihood per token
-            gl = torch.stack([p.grad.pow(2).sum() for p in bb.lora_parameters()]).sum().sqrt()
+            gl = torch.stack([p.grad.pow(2).sum().to(bb.device) for p in bb.lora_parameters()]).sum().sqrt()
             gb = torch.stack([p.grad.pow(2).sum() for p in bb.bridge.parameters() if p.grad is not None]).sum().sqrt()
             return {"grad_norm_adapters": round(model.grad_norms()[GROUP_ADAPTERS], 5),
                     "grad_norm_lora": round(float(gl), 5), "grad_norm_bridge": round(float(gb), 5)}

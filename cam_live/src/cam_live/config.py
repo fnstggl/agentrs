@@ -56,6 +56,16 @@ class BackboneConfig:
     #: LoRA targets inside linear-attention (Gated DeltaNet) layers of a "qwen3_5" backbone; ``lora_targets`` apply
     #: to its softmax-attention layers. Ignored by "causal_lm".
     lora_targets_linear: tuple = ()
+    #: pipeline split of a pretrained backbone over two devices (2026-11-30: Ornith-1.5-9B's 16.7 GB of weights left
+    #: too little of one 24 GB GPU for the learning steps). Empty = one device (the model's ``device``, unchanged).
+    #: ``("cuda:0", "cuda:1")``: decoder layers ``[split_layer:]`` and the final norm run on the second device; the
+    #: embeddings, the output layer, the layers before the split, the LoRA adapters of those layers, the latent bridge
+    #: and everything of CAM's own stay on the first (the backbone's ``device``). A purely computational change: same
+    #: weights, adapters, gradients and generation (nn.backbone.SemanticBackbone._shard). Not available for the
+    #: "tiny" backbone.
+    devices: tuple = ()
+    #: first decoder layer on the second device; 0 = automatic (about half of the weight bytes on each device)
+    split_layer: int = 0
 
 
 #: experiential-core presets. ``target_params`` is the engineering target; the model reports the actual count.

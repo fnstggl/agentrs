@@ -211,8 +211,8 @@ def records_only_batch(model: LatentModelAPI, records: Sequence[ExperienceRecord
 
 
 def _norm(ts: Sequence[Optional[Tensor]]) -> float:
-    sq = [t.detach().float().pow(2).sum() for t in ts if t is not None]
-    return float(torch.stack(sq).sum().sqrt()) if sq else 0.0
+    sq = [t.detach().float().pow(2).sum() for t in ts if t is not None]      # tensors may live on two devices
+    return float(torch.stack([s.to(sq[0].device) for s in sq]).sum().sqrt()) if sq else 0.0
 
 
 def latent_probe(model: LatentModelAPI, batch: DecisionBatch, store: Any) -> Dict[str, Tensor]:
@@ -937,8 +937,8 @@ class ContinualLearner:
         passes over the providers in name order). Records each provider's first-order change before and after."""
         delta = [p.detach() - b for p, b in zip(params, before)]
 
-        def dot(g: List[Optional[Tensor]], d: List[Tensor]) -> float:
-            return float(sum((x.double() * y.double()).sum() for x, y in zip(g, d) if x is not None))
+        def dot(g: List[Optional[Tensor]], d: List[Tensor]) -> float:     # per tensor: they may live on two devices
+            return float(sum(float((x.double() * y.double()).sum()) for x, y in zip(g, d) if x is not None))
 
         sq = {k: dot(g, [x if x is not None else torch.zeros(()) for x in g]) for k, g in protect.items()}
         first = {k: dot(g, delta) for k, g in protect.items()}
