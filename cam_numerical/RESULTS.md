@@ -280,6 +280,14 @@ transferable way to experiment with an unfamiliar mechanism.
   worlds versus Ornith's 47 % (N1); representation and memory were not the limiting factors. Do not expect a
   from-scratch numerical policy to supply better ServiceLab trajectories for policy RL soon; Ornith-centred
   combinations (N5) are the near-term source.
+* (2026-12-01) **Usable now by the policy-RL workstream:** a value head on frozen Ornith's contextual state
+  (`n5/critic_full/critic.pt`, `ornith_critic.OrnithCritic`; input = last-prompt-token hidden states at layers
+  12 / 20 / 28 / 32 of the native ServiceLab prompt, candidates scored by action-text embedding) trained on real
+  returns from training worlds raises realised return on unseen worlds by +0.030 (p 0.0001, two seeds) when used as
+  a one-step improvement of Ornith's candidate prior. It is a calibrated-enough advantage signal to try as an RL
+  baseline / advantage estimator or as a reward-shaping critic for Ornith's acting policy; its value fit is weak
+  (R^2 ~0.1), so use it for ranking, not absolute values. Ornith's middle layers (12) carry the episode's belief
+  state almost perfectly (N5a), which makes them a good input for any learned head on Ornith.
 * (2026-12-01) Experience records: N5 writes every Ornith decision (with the full candidate distribution and the
   behaviour probabilities) to the common `ExperienceStore`, under
   `$CAM_NUM_HOME/experiments/n5/*/experience.sqlite`; these are usable as on- or off-policy data by the RL workstream.
