@@ -116,7 +116,36 @@ plateau is not an update-budget or data-quality artefact; with action indices as
 the learner does not extract Ornith's procedure from Ornith's own trajectories either (only 21 % of those episodes
 succeeded, because of the 25 % exploration mixed into Ornith's behaviour).
 
-## N5. Numerical critic over Ornith's contextual representation (running)
+## N5. Numerical critic over Ornith's contextual representation
+
+**Result (seed 7; replication with a new sampling seed running).** On the held-out worlds 0-15 (all 8 features,
+128 objectives per arm, every objective from an empty context, sampled at temperature 1), Ornith's candidate prior
+tilted by the numerical critic (beta = 30, selected on worlds 16-31 by realised return) against Ornith's candidate
+prior alone, paired by world (16 worlds; LC's cluster bootstrap and exact sign-flip test,
+`scripts/paired_report.py`, `n5/final_paired_beta30_vs_beta0.json`):
+
+| measure | Ornith prior | Ornith prior + critic | difference [95 % CI] | p | worlds better / worse |
+|---|---:|---:|---:|---:|---:|
+| objectives achieved | 57 / 128 (44.5 %) | **71 / 128 (55.5 %)** | **+0.109 [+0.031, +0.195]** | 0.027 | 8 / 1 |
+| realised return | 0.201 | **0.230** | **+0.030 [+0.014, +0.049]** | 0.003 | 12 / 4 |
+| chosen progress | 0.189 | 0.206 | +0.017 [+0.006, +0.028] | 0.008 | 12 / 4 |
+| decisions used | 18.1 | 17.6 | -0.46 [-0.87, -0.08] | 0.045 | |
+| *train features only* achieved / return | 0.438 / 0.204 | 0.594 / 0.236 | +0.156 (p 0.047) / +0.032 (p 0.035) | | |
+| *held-out features only* achieved / return | 0.453 / 0.197 | 0.516 / 0.225 | +0.062 (n.s.) / **+0.028 (p 0.018)** | | |
+
+Selection on worlds 16-31 (held-out features, 64 objectives each): beta 0: 28 / 64, return 0.205; beta 10: 27 / 64,
+0.201; beta 30: 33 / 64, 0.232.
+
+**Reading.** A small numerical value head on Ornith's frozen contextual state, trained only on real returns from
+*other* worlds (255 training worlds, train features), improves Ornith's decisions on unseen worlds by ~11 points of
+achievement and ~15 % in return — knowledge acquired from experience, held in weights (the critic's), and
+transferring to unfamiliar worlds; the return gain also holds on objective families the critic never saw. CAM Reuse
+had no weights-only cross-world transfer for any learner. This is not extra inference compute: both arms score the
+same 32 candidates with Ornith; the critic adds a two-layer MLP on hidden states Ornith already computed. Caveats:
+one evaluation seed so far (ServiceLab's run-to-run sampling variance is large: CAM Reuse saw 15 / 32 vs 21 / 32
+for two frozen seeds); the critic's offline diagnostics were weak (value R^2 ~0.1, AUC 0.61 vs 0.59), i.e. a modest
+signal that pays off only when weighted strongly; Ornith's candidate prior (44.5 %) is the matched baseline — free
+generation (CAM Reuse, 47 %) differs in format, not significantly in level.
 
 Frozen Ornith-1.5-9B scores all 32 valid tool calls at every decision (its own chat template; one prefill per
 prompt, cache expanded over candidates; `ornith_scorer.py`) and exposes its last-prompt-token hidden states at
