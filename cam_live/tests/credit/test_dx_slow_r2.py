@@ -276,3 +276,35 @@ def test_micro_batched_slow_gradients_equal_the_single_pass(lab_factory):
         cos = float(torch.nn.functional.cosine_similarity(a, b, dim=0))
         assert cos > 0.95 and 0.8 < float(b.norm() / a.norm()) < 1.25, (k, cos)
     assert checked >= 1
+
+
+def test_a_failing_reader_is_skipped_and_counted_and_runs_without_core_checkpointing(lab_factory):
+    """Live run 8: torch.autograd.grad in one reader's sensitivity pass raised a TypeError and took the whole slow
+    update down. The pass runs without the core's activation checkpointing, and a reader that still fails is skipped
+    (counted) as an OOM is - the slow guard still validates the step."""
+    cfg = CamLiveConfig.debug()
+    cfg.optim.lr_adapters = 1e-3
+    torch.manual_seed(0)
+    lab = lab_factory(n_worlds=8, n_decisions=6, cfg=cfg, world=False, policy=False, credit=True, bridge=True,
+                      settings=LearnerSettings.from_cfg(cfg, slow_guard=True, val_split="record", val_fraction=0.3,
+                                                        slow_batch_size=4, warmup_steps=0))
+    L, m, cocoa = lab.learner, lab.model, lab.cocoa
+    L.refresh_eligibility(full=True)
+    from cam_live.learning_api import TIMESCALE_FREQUENT
+    for _ in range(4):
+        L.learn(UpdatePlan(trigger="test", timescales=(TIMESCALE_FREQUENT,), max_steps=2))
+    cores = [x for x in m.modules() if type(x).__name__ == "ExperientialCore"]
+    assert cores
+    seen = []
+    orig = cocoa.adapter_sensitivity_loss
+
+    def failing(*a, **k):
+        seen.append([getattr(x, "activation_checkpoint", True) for x in cores])
+        orig(*a, **k)
+        raise TypeError("'NoneType' object is not a mapping")
+    cocoa.adapter_sensitivity_loss = failing
+    rec, notes = _slow(L)
+    assert seen and all(v is False for v in seen[0])                       # no checkpointing inside the pass
+    assert all(getattr(x, "activation_checkpoint", True) for x in cores)    # restored afterwards
+    assert L.counters.get("reader_sensitivity_error", 0) >= 1 and "cocoa" in L.last_reader_error
+    assert "cocoa" not in (notes.get("protected_readers") or {})

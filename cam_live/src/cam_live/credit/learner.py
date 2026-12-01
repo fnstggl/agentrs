@@ -909,6 +909,13 @@ class ContinualLearner:
 
             was = model.training
             model.eval()
+            # the core's activation checkpointing is for training steps; this pass takes torch.autograd.grad through
+            # it (live run 8, 2026-12-01: "TypeError: 'NoneType' object is not a mapping" inside autograd.grad took the
+            # whole slow update down) - eval mode on one reader's records needs no recomputation
+            cores = [m for m in model.modules() if type(m).__name__ == "ExperientialCore"]
+            ck = [getattr(m, "activation_checkpoint", True) for m in cores]
+            for m in cores:
+                m.activation_checkpoint = False
             try:
                 with torch.enable_grad():
                     loss = p.adapter_sensitivity_loss(model, batch, st, train_ok=train_ok, grad_last=self.settings.grad_last)
@@ -921,8 +928,14 @@ class ContinualLearner:
                     torch.cuda.empty_cache()
                 self.counters["reader_sensitivity_oom"] = self.counters.get("reader_sensitivity_oom", 0) + 1
                 continue
+            except Exception as ex:  # noqa: BLE001 - as an OOM: one reader's protection skipped, counted and named
+                self.counters["reader_sensitivity_error"] = self.counters.get("reader_sensitivity_error", 0) + 1
+                self.last_reader_error = f"{p.name}: {type(ex).__name__}: {ex}"[:200]
+                continue
             finally:
                 model.train(was)
+                for m, v in zip(cores, ck):
+                    m.activation_checkpoint = v
             if _norm(g) > 0 and all(x is None or bool(torch.isfinite(x).all()) for x in g):
                 out[p.name] = g
         return out
