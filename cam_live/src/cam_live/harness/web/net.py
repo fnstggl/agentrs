@@ -172,8 +172,12 @@ class _PinnedBackend(httpcore.NetworkBackend):
         if not addrs:
             raise Blocked(f"connection to {host}:{port} was not checked", kind="address")
         last: Optional[BaseException] = None
+        # the operator's own site at this machine's address (register_owned: exact host and port) was checked by
+        # resolve with that exemption; elsewhere pins hold public addresses only (live run 8: web.fetch of CAM's own
+        # site skipped every address here and reported "no checked address ... accepted the connection: None")
+        owned = (host.lower().strip("[]"), int(port)) in OWNED_ENDPOINTS
         for ip in addrs:
-            if address_reason(ip):                      # belt and braces: pins hold public addresses only
+            if address_reason(ip) and not owned:        # belt and braces
                 continue
             try:
                 stream = self._inner.connect_tcp(ip, port, timeout=timeout, local_address=local_address,
