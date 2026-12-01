@@ -10,8 +10,9 @@ until [ -f $X/state.json ] && $PY -c "import json,sys; sys.exit(0 if 'finished' 
   $PY scripts/gpu_pool.py --priority $X/train.log -- $PY scripts/grpo_families.py --out $X --families servicelab,workshop,mech \
     --iters 25 --tasks 6 --group 8 --eval-every 5 || sleep 60
 done
-$PY scripts/gpu_pool.py --priority $X/eval.log -- $PY scripts/eval_families.py --out $X/eval_test --seeds 30000-30023 --reps 2 \
+grep -qs finished $X/eval_test/run.json || \
+  $PY scripts/gpu_pool.py --priority $X/eval.log -- $PY scripts/eval_families.py --out $X/eval_test --seeds 30000-30023 --reps 2 \
   --arms frozen rl25=$X/adapter_it25 rl15=$X/adapter_it15
 $PY scripts/families_report.py --episodes $X/eval_test/episodes.jsonl --ref frozen --md $X/report_test.md --title "R8 - strategic RL, test instances"
-$PY scripts/gpu_pool.py --priority $X/probe.log -- $PY scripts/capability_probe.py --adapters rl25=$X/adapter_it25 --out $X/probe.json
+[ -f $X/probe.json ] || $PY scripts/gpu_pool.py --priority $X/probe.log -- $PY scripts/capability_probe.py --adapters rl25=$X/adapter_it25 --out $X/probe.json
 echo "R8 DONE $(date)" >> $X/done.txt

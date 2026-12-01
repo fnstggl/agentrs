@@ -112,7 +112,7 @@ def main() -> int:
             specs = [task_spec(f, s) for f, s in part]
             tasks = [make_task(f, s, sp["variant"]) for (f, s), sp in zip(part, specs)]
             eps = run_episodes(sel, tasks, adapter=bool(a.adapter), seed=a.seed * 1000 + ci, logprobs=True)
-            write_jsonl(out / "episodes.jsonl", [dict(mode=mode, arm=mode, family=f, seed=s, rep=0, **ep.summary())
+            write_jsonl(out / "episodes.jsonl", [dict(ep.summary(), mode=mode, arm=mode, family=f, seed=s, rep=0)
                                                  for (f, s), ep in zip(part, eps)])
             print(f"[rerank] {mode} {ci + len(part)}/{len(items)} {time.time() - t0:.0f}s", flush=True)
     json.dump(vars(a), open(out / "run.json", "w"), indent=1)

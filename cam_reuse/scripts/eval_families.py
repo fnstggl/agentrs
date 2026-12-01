@@ -89,8 +89,8 @@ def main() -> int:
         eps = run_episodes(policy, tasks, adapter=policy.peft, seed=a.seed * 1000 + ci, store=store,
                            lifetime="eval", adapter_names=names,
                            episode_ids=[f"{arm}-{f}-{s}-r{r}" for arm, f, s, r in part])
-        write_jsonl(out / "episodes.jsonl", [dict(arm=arm, family=f, seed=s, rep=r, variant=sp["variant"],
-                                                  **ep.summary()) for (arm, f, s, r), sp, ep in zip(part, specs, eps)])
+        write_jsonl(out / "episodes.jsonl", [dict(ep.summary(), arm=arm, family=f, seed=s, rep=r, variant=sp["variant"])
+                                             for (arm, f, s, r), sp, ep in zip(part, specs, eps)])
         print(f"[eval] {ci + len(part)}/{len(items)} {time.time() - t0:.0f}s", flush=True)
     json.dump(dict(vars(a), finished=time.time()), open(out / "run.json", "w"), indent=1)
     if srv is not None:

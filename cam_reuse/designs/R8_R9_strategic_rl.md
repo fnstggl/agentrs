@@ -52,3 +52,14 @@ validation instances, capability probe (task accuracy, unrelated tool use, KL dr
 A training-curve rise is not a result; only test-instance outcomes against frozen Ornith are. If RL does not beat
 frozen Ornith on test instances, report which of experience quality (all-equal groups = no signal), the objective,
 capacity or exploration was limiting (group reward variance, share of trained rollouts, entropy of calls).
+
+## R9 run specification (fixed 2026-12-01 before any R9 rollout; R8 validation curve known, R8 test result not yet)
+- Experience: 25 iterations on servicelab + workshop (6 tasks, 8 rollouts, same settings as R8, seed 0).
+- Mech learning: 10 iterations, 6 mech tasks x 8 rollouts, training seed 1 for both arms (identical tasks), fresh
+  optimiser; (a) initialised from the servicelab+workshop adapter after 25 iterations, (b) a fresh zero LoRA.
+- Test: mech seeds 30000-30023 x 4 repetitions for frozen, sw25 (k = 0), exp5/exp10, fresh5/fresh10 (two eval runs
+  on identical seeds because vLLM serves at most 4 adapters side by side); servicelab + workshop test x 2 reps for
+  frozen and sw25.
+- Statistic (scripts/compounding_report.py): per instance, D0 = sw25 - frozen, Dk = expk - freshk, and Dk - D0,
+  cluster bootstrap and sign-flip p over the 24 instances. One training seed per arm: a positive Dk - D0 is a
+  first indication, to be replicated with further training seeds before it is called a result.
