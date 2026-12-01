@@ -91,9 +91,14 @@ steps (1-4 / 128, return 0.09-0.12; the index heads were at 4-7 / 128, 0.13-0.15
 (`n1b/*_stopped_276k`). Not a verdict on semantic action representation in general — the structural problem in (4)
 remains — but simply tying the output layer to frozen action features does not fix it inside AMAGO's objective.
 
-**N2 (DreamerV3, dreamerv3-torch)**: the adapter runs end to end (smoke test), but with 13 learners sharing the GPU
-it completed ~100 updates in 25 minutes; stopped (`*_aborted_contention`) to free the GPU for N5, to be rerun at the
-small size when the GPU is less contended.
+**N2 (DreamerV3, dreamerv3-torch, unmodified)**: the adapter runs end to end; the first runs were stopped under GPU
+contention (`*_aborted_contention`). Rerun at the small size (`n2/dreamer_k1_pca_S`, PCA table, single-objective
+episodes, train ratio 32; ~63 environment steps/s), **interim at 102k steps / 3.2k updates:** imagined values stay
+bounded — max imagined lambda-target 0.5 and critic value max 0.1 against the achievable 1.0 (Path B's ARROW
+adaptation: 1.46 and 2.1), i.e. DreamerV3's continuation weighting / slow critic / twohot heads remove the
+overestimation diagnosed in audit 1; but the actor has not learned yet (entropy 3.3 vs uniform 3.47), and upstream
+evaluates greedily (`actor.mode()`), so the near-uniform policy's arbitrary argmax gives 0 / 128 (51 % of decisions
+on one install) — not comparable to AMAGO's sampled evaluation until the actor sharpens. Running to 1M steps.
 
 **N1c / N1d: more updates, and Ornith's real episodes as demonstrations (history-free PCA arm, matched otherwise;
 mean of the last three evaluations up to ~1M steps):**
