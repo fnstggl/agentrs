@@ -46,3 +46,25 @@ def test_the_real_triton_autotuner_is_patched_when_triton_is_present():
     from cam_live.nn.backbone import _serialize_triton_autotuners
     _serialize_triton_autotuners()
     assert getattr(Autotuner, "_cam_serialized", False) and hasattr(Autotuner.run, "__wrapped__")
+
+
+def test_constructing_any_backbone_installs_it():
+    """Live run 8: the lock was installed in SemanticBackbone's constructor, which Qwen35Backbone (the live backbone)
+    does not call - the race went on. It is installed by the constructor every backbone calls."""
+    try:
+        from triton.runtime.autotuner import Autotuner
+    except Exception:  # noqa: BLE001
+        return
+    import inspect
+    from cam_live.nn import backbone as B
+    src = inspect.getsource(B._Backbone.__init__)
+    assert "_serialize_triton_autotuners()" in src
+    q = inspect.getsource(B.Qwen35Backbone.__init__)
+    assert "_Backbone.__init__(self" in q or "super().__init__(" in q
+    if getattr(Autotuner, "_cam_serialized", False):          # an earlier test patched it already: undo for the check
+        Autotuner.run = Autotuner.run.__wrapped__
+        Autotuner._cam_serialized = False
+    from cam_live.config import CamLiveConfig
+    cfg = CamLiveConfig.debug()
+    B.TinyBackbone(cfg.backbone, cfg.nn if hasattr(cfg, "nn") else None)
+    assert getattr(Autotuner, "_cam_serialized", False)

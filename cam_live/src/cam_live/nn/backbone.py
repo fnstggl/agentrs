@@ -499,6 +499,9 @@ class _Backbone(nn.Module):
 
     def __init__(self, cfg: BackboneConfig, nn_cfg: NNConfig, d_latent: int):
         super().__init__()
+        # every backbone (Qwen35Backbone calls this constructor directly, not SemanticBackbone's): backward on several
+        # devices runs Triton kernels from several threads (serialize_autotuner_runs)
+        _serialize_triton_autotuners()
         self.cfg, self.nn_cfg, self.d_latent = cfg, nn_cfg, int(d_latent)
         self.stats: Dict[str, float] = {"cache_hits": 0, "cache_misses": 0, "embedded_texts": 0,
                                         "embedded_tokens": 0, "embed_s": 0.0, "truncated_tokens": 0,
@@ -1188,7 +1191,6 @@ class SemanticBackbone(_Backbone):
     def __init__(self, cfg: BackboneConfig, nn_cfg: Optional[NNConfig] = None, d_latent: int = 768,
                  device: Optional[str] = None, seed: int = 0):
         super().__init__(cfg, nn_cfg or NNConfig(), d_latent)
-        _serialize_triton_autotuners()                 # backward on several devices runs kernels from several threads
         hf_home = os.environ.setdefault("HF_HOME", "/workspace/.hf_home")
         if cfg.local_files_only:
             os.environ.setdefault("HF_HUB_OFFLINE", "1")
