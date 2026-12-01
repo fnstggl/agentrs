@@ -2829,10 +2829,10 @@ class CamLiveAgent:
                 body = " ".join(str(th[si] if si < len(th) else th[0]).split())
                 if body:
                     cut = body if len(body) <= budget_r else "... " + body[-budget_r:]
-                    self.set_digest_block("previous_reasoning", (
+                    self._carry_reasoning = (
                         f"the end of CAM's own reasoning before its previous action ({decision.chosen.operation}, "
-                        f"{time.strftime('%H:%M UTC', time.gmtime(float(self.clock.now())))}): {cut}"),
-                        max_chars=budget_r + 300)
+                        f"{time.strftime('%Y-%m-%d %H:%M UTC', time.gmtime(float(self.clock.now())))}): {cut}")
+                    self.set_digest_block("previous_reasoning", self._carry_reasoning, max_chars=budget_r + 300)
         except Exception:  # noqa: BLE001 - a carry problem never blocks a decision
             self.counters["digest_block_errors"] += 1
         tm = getattr(self, "_timing", None) or {}
@@ -3815,6 +3815,7 @@ class CamLiveAgent:
     def _json_state(self) -> Dict[str, Any]:
         return _jsonable({
             "version": AGENT_STATE_VERSION, "lifetime": self.lifetime, "ctx": self.ctx, "goal_ref": self.goal_ref,
+            "carry_reasoning": getattr(self, "_carry_reasoning", ""),
             "tools_ref": self.tools_ref, "recent_obs": list(self.recent_obs),
             "metric_kinds": list(self.metric_kinds.items()), "templates": self.templates,
             "self_pending": self.self_pending, "query_owner": self.query_owner,
@@ -3844,6 +3845,10 @@ class CamLiveAgent:
             return
         if self.lcl is not None and d.get("lcl"):
             self.lcl.load_state_dict(d["lcl"])
+        if d.get("carry_reasoning") and int(getattr(self.settings, "proposer_reasoning_carry_chars", 0) or 0) > 0:
+            self._carry_reasoning = str(d["carry_reasoning"])   # CAM's last deliberation survives restarts / runs
+            self.set_digest_block("previous_reasoning", self._carry_reasoning,
+                                  max_chars=int(self.settings.proposer_reasoning_carry_chars) + 300)
         self.lifetime = int(d["lifetime"])
         self.ctx, self.goal_ref, self.tools_ref = list(d["ctx"]), d["goal_ref"], d["tools_ref"]
         self.recent_obs = collections.deque(d["recent_obs"], maxlen=RECENT_OBS)

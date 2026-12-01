@@ -1,0 +1,5 @@
+# Live deployment on two GPUs (2026-12-01): the backbone's decoder layers as a two-device pipeline (identical values
+# and gradients; nn.backbone._shard). Needs CUDA_VISIBLE_DEVICES with two devices - tools/deploy_live.sh "0,1".
+extends: cam_live_lcl.yaml
+backbone:
+  devices: [cuda:0, cuda:1]

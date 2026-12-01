@@ -11,7 +11,7 @@
 #      (configs/cam_live_lcl.yaml) and acts with zero routine intervention inside what the record authorizes;
 #   4. starts off-box learning-state backups every 2 h (GitHub Release assets, tools/backup_loop.sh).
 #
-#   bash cam_live/tools/deploy_live.sh [HOURS=72] [GPU=0] [INIT_FROM]
+#   bash cam_live/tools/deploy_live.sh [HOURS=72] [GPU=0 | "0,1"] [INIT_FROM]
 # Afterwards: status  PYTHONPATH=cam_live/src .venv_ornith/bin/python -m cam_live.runtime.cli status --run-dir <run>
 #             CAM's own report  ... -m cam_live.runtime.cli plan-report --run-dir <run>
 #             CAM's resource requests  ... -m cam_live.harness.operator_requests --run-dir <run> list
@@ -25,6 +25,7 @@ CONF=/root/.config/camlive
 PY=$REPO/.venv_ornith/bin/python
 TASK=$REPO/cam_live/tasks/discord_100_live.yaml
 CFG=$REPO/cam_live/configs/cam_live_lcl.yaml
+case "$GPU" in *,*) CFG=$REPO/cam_live/configs/cam_live_lcl_2gpu.yaml ;; esac   # "0,1": the backbone on two GPUs
 SIGNED=$CONF/discord-100-live.signed.json
 export PYTHONPATH=$REPO/cam_live/src HF_HUB_OFFLINE=1 HF_HOME=${HF_HOME:-/workspace/agentrs-cache/hf_home}
 [ -s "$CONF/discord_bot_token" ] || { echo "deploy_live.sh: $CONF/discord_bot_token (0600) is missing" >&2; exit 2; }
