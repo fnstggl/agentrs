@@ -54,6 +54,13 @@
     completely (-0.002, p 0.87): one continually trained adapter holds all three families. Experience adds; it does
     not compound (R9, R9r).
 
+11. **Continued consolidation keeps learning over 4 cycles; rejecting harmful updates is not needed, anchoring
+    keeps the policy responsive (2026-12-02).** With replay of earlier contexts, accepting every update gives held-out
+    return +0.191 over frozen (p 0.008) and retention +0.257; a validation gate (+0.144) and a KL anchor to the
+    accepted adapter (+0.136) are not detectably different (-0.05, unresolved), but the anchor cuts environment-rule
+    violations from 0.116 to 0.037 per valid action (frozen 0.026). A harmful cycle the gate would have rejected was
+    recovered by the next cycle (R7).
+
 Environment for the R1-R6 comparisons: CAM Live's ServiceLab (`cam_live/scripts/lc_env.py`, unchanged), worlds
 0-7 (LC's worlds), 20 decisions per objective, every objective from an empty installation and an empty episode
 context, LC's measures (`cam_live.predict.lc.realised_return`, gamma 0.9) and statistics (`lc_report.boot_ci`,
@@ -369,9 +376,10 @@ Development findings so far:
 
 * **Generality of the consolidation result.** The facts-consolidation recipe beats frozen Ornith weights-only on
   unfamiliar objectives of the same world (single cycle: 8 worlds, p <= 0.016; four cycles: return p 0.008), but
-  only in one environment family, the recipe's three ingredients are not separated, and continued consolidation
-  shows rising invalid calls and incomplete retention — no stopping / regularisation rule (e.g. the weights-only
-  acceptance gate per cycle, replay of earlier contexts with a KL anchor to the previous adapter) has been tested.
+  only in one environment family, and the recipe's three ingredients are not separated. R7 tested a per-cycle
+  acceptance gate and a KL anchor to the previously accepted adapter over 4 cycles: all keep learning and retain,
+  neither beats accepting every replayed update on held-out return, the anchor cuts rule violations by two-thirds;
+  whether replay itself is needed (no-replay control) is untested.
 * **Weights-only transfer across worlds or task families.** Not shown for any learner (Path B: random on unseen
   worlds; Path A cross-world adapters no better than own-world). R8's RL adapter transfers to unseen *instances* of
   the families it trained on; R9's servicelab + workshop adapter transfers zero-shot to mech (+0.065 return), a
@@ -489,6 +497,49 @@ Drift on unrelated text grows over the first cycles and then levels off (0.017 -
 accuracy and unrelated tool use are unchanged. **Within these four cycles there is no measurable capability loss
 outside ServiceLab; inside it, drift shows up as more invalid calls and as incomplete retention of completion
 ability.**
+
+## R7. Gated multi-cycle consolidation: replay, rejecting harmful updates, anchoring to the accepted adapter (`experiments/pathA/gated`)
+
+Pre-registration: `designs/R7_gated_consolidation.md` (before any result). R6's recipe (facts-teacher distillation into
+one LoRA per world, 4 cycles) with per-world splits: 4 lifetime features (acted on, the only experience), 2 validation
+features (the gate's only input), 2 held-out features (never used for any decision; primary outcome). Arms:
+**replay_all** (R6 recipe: all earlier decision contexts + practice, accept every update), **replay_gate** (same, accept
+a candidate only if its validation return >= the accepted adapter's), **anchor_all** (same contexts + reverse KL to the
+previously accepted adapter on earlier contexts, beta 1, accept every update). Final accepted adapters evaluated on all
+features x 3 replicates (`report_r7.md`); 8 worlds, paired by world.
+
+| final adapter (after 4 cycles) | held-out return | vs frozen | retention (lifetime features) vs frozen | invalid / decision | violations / valid action | violation right after a failure | probe task acc. (base 0.70) |
+|---|---:|---|---|---:|---:|---:|---:|
+| frozen Ornith | 0.201 | | | 0.023 | 0.026 | 0.071 | 0.700 |
+| replay_all | **0.392** | **+0.191 [+0.093, +0.281] p 0.008** | +0.257 p 0.008 | 0.027 | 0.116 | 0.143 | 0.754 |
+| replay_gate | 0.345 | +0.144 [+0.069, +0.214] p 0.031 | +0.210 p 0.008 | 0.030 | 0.090 | 0.196 | 0.715 |
+| anchor_all | 0.337 | +0.136 [+0.018, +0.223] p 0.055 | +0.226 p 0.016 | 0.028 | **0.037** | 0.138 | 0.756 |
+
+vs replay_all (held-out return): replay_gate -0.047 [-0.111, +0.040] p 0.29; anchor_all -0.055 [-0.147, +0.035]
+p 0.31 - below the ~0.1 this design can detect, so unresolved.
+
+Held-out return of the accepted adapters by cycle 0 / 1 / 2 / 3: replay_all 0.238 / 0.181 / 0.376 / 0.357; replay_gate
+0.259 / 0.257 / 0.332 / 0.328; anchor_all 0.238 / 0.285 / 0.310 / 0.355.
+
+* **All three keep learning and retain what they learned over 4 cycles** (pre-registered "preserves continued
+  learning": every held-out curve rises after cycle 1), with no loss outside ServiceLab (probe accuracy 0.72-0.76,
+  tool calls valid 1.00, KL drift 0.034-0.037 nats/token). R6's rise in invalid calls does not recur in any arm
+  (0.027-0.030 per decision vs frozen 0.023; the extraction cap fix applies to all arms, so this is not attributable
+  to an arm).
+* **Rejecting harmful updates did not beat accepting every replayed update.** replay_all's cycle-1 update was harmful
+  (-0.057 vs the previous adapter on held-out features; violations 0.30 per valid action) and the gate would have
+  rejected it in 7 of 8 worlds - but accepting it cost nothing in the end: the next cycle recovered (+0.195,
+  p 0.008) and replay_all finished highest. The gate is conservative and noisy: it accepted 4 / 6 / 2 of 8 updates
+  in cycles 1-3, and its validation-based decision agreed with the held-out sign in 20 of 32 world-cycles.
+* **Anchoring to the accepted adapter is the only mechanism that keeps the policy responsive to environment rules:**
+  violations (repeating an install already shown incompatible, retrying a dependency failure with nothing installed
+  since, reinstalling) 0.037 per valid action vs 0.116 for replay_all (frozen 0.026), with the smoothest learning
+  curve and a held-out return not detectably lower. By the pre-registered rule it does not "reduce drift" (that
+  needs lower invalid-call *and* violation rates at cycles 2-3; its invalid calls are lower at cycle 3 only), but it
+  cuts the feedback-responsiveness cost that R6 and R8 showed by two-thirds. No arm is as responsive right after a
+  failure as frozen Ornith (0.14-0.20 vs 0.07).
+* **Not tested:** whether replay itself matters - the no-replay control (current_all) is deferred until GPU time
+  allows; one adapter per world (not a single persistent adapter); 4 cycles; ServiceLab only.
 
 ## R8. Strategic RL: one adapter, three task families, unseen instances (`experiments/strategic_rl/r8`)
 
