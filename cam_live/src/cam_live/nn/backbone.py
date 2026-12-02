@@ -1168,6 +1168,100 @@ class _Backbone(nn.Module):
                 think[r], act[r], finished[r] = th[j], ac[j], fin[j]
             return steps
 
+        def decode_device(rows: List[int], cache: Any, logits: Tensor) -> int:
+            """``decode`` with the rows' control state on the device (ACCEL, ``embed``-independent operational option
+            ``decode_sync_free``): the same sampling calls on the same logits in the same order, the same tokens fed
+            to the model, the same recorded reasoning / answer tokens - without reading every sampled token back to
+            the host, so the host queues the next step while the device works. Completion is read every
+            ``decode_sync_every`` steps; steps run after every row is done are discarded (the generator is the
+            call's own, so later calls are unaffected)."""
+            m = len(rows)
+            dev = self.device
+            every = max(1, int(getattr(self.cfg, "decode_sync_every", 16) or 16))
+            attn = torch.ones(m, len(ids), dtype=torch.long, device=dev)
+            mem = None if mem1 is None else mem1.repeat_interleave(m, 0)
+            close_t = torch.tensor(close_ids if close_ids else [self.pad_id], dtype=torch.long, device=dev)
+            n_close = len(close_ids)
+            cap = int(think_tokens) + n_close + int(act_tokens) + every + 4
+            samp = torch.full((m, cap), self.pad_id, dtype=torch.long, device=dev)
+            kind = torch.zeros(m, cap, dtype=torch.int8, device=dev)       # 1 reasoning token, 2 answer token
+            phase = torch.zeros(m, dtype=torch.long, device=dev)           # 0 think, 1 act, 2 done
+            count = torch.zeros(m, dtype=torch.long, device=dev)
+            fpos = torch.full((m,), -1, dtype=torch.long, device=dev)      # position in the forced close, -1 none
+            fin = torch.zeros(m, dtype=torch.bool, device=dev)
+            done_at = torch.full((), -1, dtype=torch.long, device=dev)     # first step after which every row is done
+            s_t = torch.zeros((), dtype=torch.long, device=dev)            # the step index, kept on the device
+            pad = torch.full((m,), self.pad_id, dtype=torch.long, device=dev)
+            end_t = None if end_id is None else torch.tensor(int(end_id), device=dev)
+            # the random stream: its state after each step's draw (host-side seed / offset, no device sync), so the
+            # steps run past the last real one give their draws back - later row groups of this call share it
+            rng = gen if gen is not None else (torch.cuda.default_generators[dev.index or 0] if dev.type == "cuda"
+                                               else torch.default_generator)
+            states: List[Any] = []
+            s = 0
+            with self._bridged(mem):
+                while True:
+                    if temperature <= 0:
+                        nxt = logits.argmax(-1)
+                    else:
+                        probs = torch.softmax(logits / temperature, -1)
+                        if top_p < 1.0:
+                            sp, si = probs.sort(-1, descending=True)
+                            keep = (sp.cumsum(-1) - sp) < top_p
+                            probs = torch.zeros_like(probs).scatter(-1, si, sp * keep)
+                        nxt = torch.multinomial(probs, 1, generator=gen).squeeze(-1)
+                        states.append(rng.get_state())
+                    is_eos = torch.isin(nxt, eos)
+                    done = phase == 2
+                    forced = (fpos >= 0) & ~done
+                    thinking = (phase == 0) & ~forced & ~done
+                    acting = (phase == 1) & ~forced & ~done
+                    tok = torch.where(done, pad, nxt)
+                    tok = torch.where(forced, close_t[fpos.clamp(min=0, max=max(0, n_close - 1))], tok)
+                    if s < cap:
+                        samp[:, s] = nxt
+                        kind[:, s] = torch.where(thinking, 1, torch.where(acting & ~is_eos, 2, 0)).to(torch.int8)
+                    # forced close: one token per step; the last one ends the reasoning
+                    nf = torch.where(forced, fpos + 1, fpos)
+                    end_forced = forced & (nf >= n_close)
+                    nf = torch.where(end_forced, torch.full_like(nf, -1), nf)
+                    # reasoning: its own end token, or the budget (the close is forced from the next step)
+                    hit_end = thinking & (nxt == end_t) if end_t is not None else torch.zeros_like(thinking)
+                    inc = thinking & ~hit_end
+                    count = torch.where(inc, count + 1, count)
+                    reach = inc & (count >= int(think_tokens))
+                    nf = torch.where(reach, torch.zeros_like(nf), nf)
+                    fin = fin | hit_end
+                    to_act = hit_end | end_forced
+                    phase = torch.where(to_act, torch.ones_like(phase), phase)
+                    count = torch.where(to_act, torch.zeros_like(count), count)
+                    # answer: end of sequence, or the budget
+                    count = torch.where(acting & ~is_eos, count + 1, count)
+                    stop = (acting & is_eos) | (acting & ~is_eos & (count >= int(act_tokens)))
+                    phase = torch.where(stop, torch.full_like(phase, 2), phase)
+                    fpos = nf
+                    all_done = (phase == 2).all()
+                    done_at = torch.where((done_at < 0) & all_done, s_t, done_at)
+                    s_t = s_t + 1
+                    s += 1
+                    if s % every == 0 and bool((done_at >= 0).item()):
+                        break
+                    if s >= cap + every:                    # cannot happen with the budgets above; bounded anyway
+                        break
+                    cur = tok.unsqueeze(1)
+                    attn = torch.cat([attn, torch.ones(m, 1, dtype=attn.dtype, device=dev)], 1)
+                    logits, cache = self._step(cur, attn, cache)
+            S = int(done_at.item()) if int(done_at.item()) >= 0 else s - 1
+            if states and S + 1 < len(states):
+                rng.set_state(states[S])                    # as if the loop had stopped after step S
+            n = min(S + 1, cap)
+            samp_h, kind_h, fin_h = samp[:, :n].tolist(), kind[:, :n].tolist(), fin.tolist()
+            for j, r in enumerate(rows):
+                think[r] = [t for t, k in zip(samp_h[j], kind_h[j]) if k == 1]
+                act[r] = [t for t, k in zip(samp_h[j], kind_h[j]) if k == 2]
+                finished[r] = bool(fin_h[j])
+            return S
+
         with torch.no_grad():
             x = torch.tensor([ids], dtype=torch.long, device=self.device)
             with self._bridged(mem1):
@@ -1185,7 +1279,8 @@ class _Backbone(nn.Module):
                     cache = prefix if last else copy.deepcopy(prefix)
                     if len(rows) > 1:
                         cache.reorder_cache(torch.zeros(len(rows), dtype=torch.long, device=self.device))
-                    steps_total += decode(rows, cache, logits1.expand(len(rows), -1).clone())
+                    dec_fn = decode_device if (getattr(self.cfg, "decode_sync_free", False) and close_ids) else decode
+                    steps_total += dec_fn(rows, cache, logits1.expand(len(rows), -1).clone())
                     del cache
                     groups_used.append(len(rows))
                     todo = todo[len(rows):]

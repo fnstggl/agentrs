@@ -76,11 +76,11 @@ def main() -> int:
            "tokens_per_s": st1.get("tokens_per_s"), "plain_call_s": round(plain_s, 2), "deterministic": deterministic,
            "profiled_steps": steps, "cuda_kernel_ms_per_step_all_devices": round(cuda_total / steps, 2),
            "matmul_like_ms_per_step": round(head / steps, 2), "top_kernels": rows,
-           "think_tokens": st1.get("think_tokens"),
+           "think_tokens": st1.get("think_tokens"), "outputs": {"think": th1, "act": ac1, "finished": fin1},
            "peak_gib": [round(torch.cuda.max_memory_allocated(d) / 2 ** 30, 2) for d in bb.devices if d.type == "cuda"]}
     with open(a.out, "w") as f:
         json.dump(out, f, indent=1)
-    print(json.dumps({k: v for k, v in out.items() if k != "top_kernels"}, indent=1))
+    print(json.dumps({k: v for k, v in out.items() if k not in ("top_kernels", "outputs")}, indent=1))
     for r in rows[:12]:
         print(r)
     return 0

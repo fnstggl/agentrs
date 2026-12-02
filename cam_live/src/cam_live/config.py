@@ -58,6 +58,12 @@ class BackboneConfig:
     #: synchronisation per batch (pinned non-blocking input copies, token statistics from the rows), so the two devices
     #: of a pipeline split work on consecutive batches at once; the same kernels on the same shapes (bitwise values)
     embed_pipeline_overlap: bool = False
+    #: ACCEL (operational, research, off): the reasoning decode loop (``generate_think_act``) keeps its per-row
+    #: control state on the device and reads completion every ``decode_sync_every`` steps instead of every sampled
+    #: token (the same draws, model inputs and outputs; measured: ~20 ms of a ~59 ms step was the device waiting
+    #: for the host)
+    decode_sync_free: bool = False
+    decode_sync_every: int = 16
     #: ACCEL (operational): tokens per forward of ``embedding_vjp`` (0 = ``nn.embed_grad_batch_tokens``); bounds the
     #: peak memory of the deferred adapter gradient
     vjp_batch_tokens: int = 0
