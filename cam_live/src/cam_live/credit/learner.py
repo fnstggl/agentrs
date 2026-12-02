@@ -150,6 +150,9 @@ class LearnerSettings:
     # ACCEL (exact): one held-out validation pass encodes a set of records once, whichever providers sampled it
     #   (no-gradient, eval-mode encoding is a deterministic function of the records and the weights)
     slow_validation_reuse: bool = False
+    # ACCEL (exact): one eligibility refresh computes each credit unit's trajectory return once per estimator
+    #   (``_ReturnCache.pass_memo``); live run 8 decoded the closed lifetime once per record: 1029-1287 s per learn call
+    eligibility_return_memo: bool = False
     betas: Tuple[float, float] = (0.9, 0.999)
     seed: int = 0
 
@@ -541,7 +544,11 @@ class ContinualLearner:
                 for r in st.trajectory(o):
                     recs.setdefault(r.exp_id, r)
         changed = n_train = n_val = 0
-        with st.batch():
+        memos = [p.returns.pass_memo() for p in self.providers
+                 if self.settings.eligibility_return_memo and hasattr(getattr(p, "returns", None), "pass_memo")]
+        with st.batch(), contextlib.ExitStack() as es:
+            for mm in memos:
+                es.enter_context(mm)
             for rec in recs.values():
                 val, dirty = self.is_validation(rec), False
                 for p in self.providers:

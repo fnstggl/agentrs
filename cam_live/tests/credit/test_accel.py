@@ -292,3 +292,31 @@ def test_validation_without_the_unusable_gradient_forward_is_bitwise_the_referen
     finally:
         m.backbone.cfg.vjp_batch_tokens = 0
     _assert_same(g1, g2, 1e-5)
+
+
+def test_eligibility_refresh_with_the_return_memo_writes_the_same_flags(lab_factory):
+    """Live run 8 from 19:16: refresh_eligibility recomputed a closed lifetime's (not yet matured) trajectory return
+    for every record and estimator - 1029-1287 s per learn call. Memoised per pass, the flags are the same."""
+    lab = _lab(lab_factory)
+    L, st = lab.learner, lab.store
+    for oid in st.objective_ids():                 # closed lifetimes whose outcomes may still be pending
+        if st.objective_outcome(oid) is None and hasattr(st, "put_objective_outcome"):
+            break
+    L.refresh_eligibility(full=True)
+    ref = {r.exp_id: dict(r.eligible) for r in st.iter_records(since_seq=0)}
+    for p in (lab.rudder, lab.cocoa):
+        p.returns._final.clear()
+        p.returns.stats.update(computed=0, memo_hits=0)
+    for r in st.iter_records(since_seq=0):          # force every flag to be re-derived and written again
+        r.eligible = {}
+        st.update(r)
+    L.settings.eligibility_return_memo = True
+    try:
+        L.refresh_eligibility(full=True)
+    finally:
+        L.settings.eligibility_return_memo = False
+    got = {r.exp_id: dict(r.eligible) for r in st.iter_records(since_seq=0)}
+    assert got == ref
+    n_units = len(st.objective_ids())
+    for p in (lab.rudder, lab.cocoa):
+        assert p.returns.stats["computed"] <= 2 * n_units, p.returns.stats    # once per unit, not once per record
