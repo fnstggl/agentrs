@@ -131,28 +131,31 @@ class LearnerSettings:
     slow_guard_rule: str = "legacy"
     slow_guard_material_rel: float = 1e-3
     slow_guard_max_rel: float = 0.01
-    # ACCEL (docs/ACCELERATION.md): exact restructurings of the slow step, each off by default and validated on its own.
-    # slow_deferred_vjp: the adapter gradient of every embedding with gradient is taken at the representation boundary
+    # ACCEL (docs/ACCELERATION.md). The exact switches (slow_reader_dedup, slow_cache_restore, slow_validation_reuse,
+    # eligibility_return_memo; with backbone.embed_cache_dedup / embed_grad_only_in_grad_mode) are the CAM Live default
+    # since 2026-12-02 (run-10 transition): they change no value a loss, gradient, verdict or eligibility flag is
+    # computed from, only remove redundant work; False restores the earlier computation path. The others stay off
+    # (not established: section 7). slow_deferred_vjp (experimental, off): the adapter gradient of every embedding with gradient is taken at the representation boundary
     #   (backward through the experiential network only, per loss and micro-batch) and pushed through the backbone in
     #   one VJP per loss over the deduplicated texts of the whole step (nn.backbone.embedding_vjp)
     slow_deferred_vjp: bool = False
     # slow_reader_dedup: the readers' sensitivity in a micro-batched step reads records only (no re-encoding of each
     #   chunk with an adapter graph that nothing uses), and chunks whose sensitivity is the same function (the same
     #   credit units, HindsightProvider.sensitivity_key) are computed once with their summed weight
-    slow_reader_dedup: bool = False
+    slow_reader_dedup: bool = True
     # slow_cache_restore: a reverted step gives back the embedding cache of the restored (bitwise equal) adapters
     #   instead of re-embedding every text with them
-    slow_cache_restore: bool = False
-    # ACCEL, algorithmic (not exact): a reader whose sensitivity found no matured unit among the step's records (live
+    slow_cache_restore: bool = True
+    # ACCEL, algorithmic (not exact; experimental, off): a reader whose sensitivity found no matured unit among the step's records (live
     #   run 9, 23:31: COCOA unprotected, then the step's sole veto) is protected on the newest matured units it may be
     #   trained on instead (training data only: the guard's held-out records are never used)
     slow_reader_fallback: bool = False
     # ACCEL (exact): one held-out validation pass encodes a set of records once, whichever providers sampled it
     #   (no-gradient, eval-mode encoding is a deterministic function of the records and the weights)
-    slow_validation_reuse: bool = False
+    slow_validation_reuse: bool = True
     # ACCEL (exact): one eligibility refresh computes each credit unit's trajectory return once per estimator
     #   (``_ReturnCache.pass_memo``); live run 8 decoded the closed lifetime once per record: 1029-1287 s per learn call
-    eligibility_return_memo: bool = False
+    eligibility_return_memo: bool = True
     betas: Tuple[float, float] = (0.9, 0.999)
     seed: int = 0
 

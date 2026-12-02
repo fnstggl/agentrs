@@ -16,10 +16,17 @@ from cam_live.learning_api import TIMESCALE_FREQUENT, TIMESCALE_SLOW, UpdatePlan
 from cam_live.nn.api import GROUP_ADAPTERS
 
 
+#: the reference computation path: every ACCEL switch off (the exact ones are on by default since 2026-12-02)
+REFERENCE = dict(slow_deferred_vjp=False, slow_reader_dedup=False, slow_cache_restore=False, slow_reader_fallback=False,
+                 slow_validation_reuse=False, eligibility_return_memo=False)
+
+
 def _lab(lab_factory, **st):
     cfg = CamLiveConfig.debug()
     cfg.optim.lr_adapters = 1e-3
-    s = dict(slow_guard=True, val_split="record", val_fraction=0.3, slow_batch_size=4, warmup_steps=0)
+    cfg.backbone.embed_cache_dedup = False
+    cfg.backbone.embed_grad_only_in_grad_mode = False
+    s = dict(slow_guard=True, val_split="record", val_fraction=0.3, slow_batch_size=4, warmup_steps=0, **REFERENCE)
     s.update(st)
     torch.manual_seed(0)
     lab = lab_factory(n_worlds=8, n_decisions=6, cfg=cfg, world=True, policy=False, credit=True, bridge=True,
@@ -320,3 +327,25 @@ def test_eligibility_refresh_with_the_return_memo_writes_the_same_flags(lab_fact
     n_units = len(st.objective_ids())
     for p in (lab.rudder, lab.cocoa):
         assert p.returns.stats["computed"] <= 2 * n_units, p.returns.stats    # once per unit, not once per record
+
+
+def test_the_exact_accelerations_are_the_default_and_the_experimental_ones_are_off():
+    """2026-12-02: the exact switches are CAM Live's permanent default - in the code defaults and in the canonical
+    configuration every deployment configuration extends; the experimental ones stay off everywhere."""
+    import glob
+    import os
+    from cam_live.config import BackboneConfig
+    exact = ("eligibility_return_memo", "slow_cache_restore", "slow_validation_reuse", "slow_reader_dedup")
+    experimental = ("slow_deferred_vjp", "slow_reader_fallback")
+    d = LearnerSettings()
+    assert all(getattr(d, k) is True for k in exact) and all(getattr(d, k) is False for k in experimental)
+    assert BackboneConfig().embed_cache_dedup is True and BackboneConfig().embed_grad_only_in_grad_mode is True
+    root = os.path.join(os.path.dirname(__file__), "..", "..", "configs")
+    names = ["cam_live.yaml", "cam_live_lcl.yaml", "cam_live_lcl_2gpu.yaml"]
+    for name in names + [os.path.basename(p) for p in glob.glob(os.path.join(root, "cam_live*.yaml"))
+                         if os.path.basename(p) not in names]:
+        cfg = CamLiveConfig.load(os.path.join(root, name))
+        ls = LearnerSettings.from_cfg(cfg)
+        assert all(getattr(ls, k) is True for k in exact), name
+        assert all(getattr(ls, k) is False for k in experimental), name
+        assert cfg.backbone.embed_cache_dedup and cfg.backbone.embed_grad_only_in_grad_mode, name

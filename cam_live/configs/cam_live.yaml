@@ -27,6 +27,11 @@ backbone:
   lora_layers: all
   bridge_tokens: 8
   grad_checkpoint: true
+  # learning acceleration (ACCEL, docs/ACCELERATION.md; the default since 2026-12-02, also the code defaults): operational
+  # options that leave every value bitwise the same - an embedding call stacks each distinct text once, and a
+  # with-gradient embedding requested while gradients are off (held-out validation) skips the graph nobody can use
+  embed_cache_dedup: true
+  embed_grad_only_in_grad_mode: true
   # two-device pipeline (nn.backbone, BackboneConfig.devices): decoder layers [split_layer:] on the second GPU, all
   # else on the first; same computation. Off (one device) unless set, e.g. devices: [cuda:0, cuda:1]; split_layer 0 =
   # automatic (Ornith-1.5-9B: 11, 8.2 / 8.4 GiB of weights)
@@ -74,6 +79,15 @@ credit:
     # encoded and differentiated one at a time and the gradients accumulated (the slow guard validates every step;
     # two at a time still ran out of memory 4 times in discord-100-live-20261130T205713Z)
     slow_micro_batch: 1
+    # learning acceleration (ACCEL, docs/ACCELERATION.md section 7; the default since 2026-12-02, also the code
+    # defaults): exact - no value a loss, gradient, guard verdict or eligibility flag is computed from changes, only
+    # redundant work goes. Eligibility refresh of the closed lifetime 1227.7 s -> 18.2 s (identical flags); a reverted
+    # slow step keeps its embedding cache; validation encodes a record set once and readers re-encode nothing unused.
+    # Not enabled (not established): slow_deferred_vjp, slow_reader_fallback, the gradient-direction slow step.
+    eligibility_return_memo: true
+    slow_cache_restore: true
+    slow_validation_reuse: true
+    slow_reader_dedup: true
 
 # Disk space (cam_live.storage): below min_free_gb no checkpoint is written — the runtime pauses the run with a
 # resource obstacle and the learner's promotions are refused; below warn_free_gb a warning is logged.

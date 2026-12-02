@@ -8,18 +8,8 @@ agent:
   # The budget only bounds how long CAM's own reasoning may run before it acts; a sample that concludes earlier
   # stops there.
   proposer_think_tokens: 2048
-# Learning acceleration (workstream ACCEL, docs/ACCELERATION.md section 7; integrated at the run-10 transition,
-# 2026-12-02): only the exact switches - bitwise-identical values, or identical written eligibility flags for all 339
-# records of the real store - measured 67x faster on the eligibility refresh behind the ~20-min learn calls
-# (1227.7 s -> 18.2 s). slow_deferred_vjp (bf16 gradients ~4 % apart, one verdict flip in two matched steps:
-# inconclusive) and the optimizer change of section 7 are NOT enabled.
+# Learning acceleration (workstream ACCEL): the exact switches are CAM Live's default since 2026-12-02 - set in
+# configs/cam_live.yaml (and the code defaults), so this file, cam_live_lcl.yaml and every derived configuration inherit
+# them. Only the pipeline split is specific to this file.
 backbone:
   devices: [cuda:0, cuda:1]
-  embed_cache_dedup: true
-  embed_grad_only_in_grad_mode: true
-credit:
-  learner:
-    eligibility_return_memo: true
-    slow_cache_restore: true
-    slow_validation_reuse: true
-    slow_reader_dedup: true

@@ -46,13 +46,14 @@ class BackboneConfig:
     bridge_tokens: int = 8                   # virtual prefix tokens carrying CAM's latent into generation
     grad_checkpoint: bool = True
     embed_cache_items: int = 200_000
-    #: ACCEL (operational, docs/ACCELERATION.md): an embedding call looks each distinct text up once and expands the
-    #: rows on the device (bitwise the same tensor; a validation pass looked up ~245 k rows of ~2 k distinct texts)
-    embed_cache_dedup: bool = False
+    #: ACCEL (operational, docs/ACCELERATION.md; the default since 2026-12-02): an embedding call looks each distinct
+    #: text up once and expands the rows on the device (bitwise the same tensor; a validation pass looked up ~245 k rows
+    #: of ~2 k distinct texts)
+    embed_cache_dedup: bool = True
     #: ACCEL (operational): ``embed(with_grad=True)`` called while gradients are disabled returns the canonical value
     #: without building the graph nobody can use (held-out validation re-encoded world_model_adapters' records with a
-    #: full with-gradient forward: ~310 texts / 58 k tokens per slow step, measured on Ornith)
-    embed_grad_only_in_grad_mode: bool = False
+    #: full with-gradient forward: ~310 texts / 58 k tokens per slow step, measured on Ornith). Default since 2026-12-02.
+    embed_grad_only_in_grad_mode: bool = True
     #: ACCEL (operational): tokens per forward of ``embedding_vjp`` (0 = ``nn.embed_grad_batch_tokens``); bounds the
     #: peak memory of the deferred adapter gradient
     vjp_batch_tokens: int = 0

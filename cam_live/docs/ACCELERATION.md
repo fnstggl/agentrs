@@ -236,6 +236,27 @@ nondeterminism after one sign-descent step (two reference runs' updates 0.92 cos
 
 ## 7. Integration decision
 
+**Status (2026-12-02):** integrated at the run-10 transition (merge 78853ebf9, live 2-GPU config) and made CAM Live's
+permanent default (`feat/cam-accel-default` -> `feat/cam-live`): the four learner switches and the two backbone options
+default to on in the code (`LearnerSettings`, `BackboneConfig`) and are written out in the canonical
+`configs/cam_live.yaml`, which `cam_live_lcl.yaml` and `cam_live_lcl_2gpu.yaml` extend (the 2-GPU file now carries
+only its pipeline split). Every configuration, checkpoint restoration (learner settings are not restored from a
+checkpoint; the operational backbone options are outside the architecture signature), GPU migration (the one-GPU
+configuration extends the same file) and branch built on `feat/cam-live` - the multiscale track included, which
+changes none of these files - inherits them; `tests/credit/test_accel.py::test_the_exact_accelerations_are_the_default_and_the_experimental_ones_are_off`
+fails if one of them is dropped or an experimental switch is turned on. Run 10 (started 20:51 UTC with the 2-GPU
+override, the same values) needs no restart. Verified in the running process: its newest checkpoint's learner
+settings have the four switches on and slow_deferred_vjp / slow_reader_fallback off; its slow steps' journal lines
+show the backbone options at work (`grad_skipped_texts` 120 and 216) and both reverted steps restoring the cache
+(`cache_restores` 1).
+
+**Live measurements, run 10 (first 1.7 h, 25 decisions; measured, not extrapolated):** learn calls median 8.7 s,
+maximum 225 s, none above 300 s (run 8 after 19:16: 1029-1287 s each); slow steps 210.9 s and 111.9 s (validation
+before 20.0 / 18.3 s, after 40.7 / 44.6 s, collect 107.9 / 39.2 s, readers 40.8 / 8.3 s), both reverted by the guard
+(bridge_grounding +0.030 over the 0.01 absolute cap; cocoa +1.3e-4, fast_prior and lcl). Too short to compare
+decisions per hour or retained competence with earlier runs; the passive journal now carries what that comparison
+needs (every slow line: total_s, timing, backbone_work, consecutive_reverts).
+
 **Integration-ready (exact; recommended):** `eligibility_return_memo` (the largest effect: the ~20-min learn calls),
 `slow_cache_restore`, `slow_validation_reuse`, `backbone.embed_cache_dedup`, `backbone.embed_grad_only_in_grad_mode`,
 `slow_reader_dedup`, and the journal fix (each slow step's line now carries `total_s`, `consecutive_reverts`, phase
