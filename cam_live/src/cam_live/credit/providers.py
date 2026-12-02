@@ -508,6 +508,11 @@ class ReturnDecompositionProvider:
         self.trained_objectives = set(st.get("trained_objectives", []))
 
     # ---- LossProvider -------------------------------------------------------------------------------------
+    def loss_unit_of(self, record: ExperienceRecord) -> str:
+        """The credit unit a record contributes to this loss through (the loss of a batch is a function of its units;
+        ``ContinualLearner.slow_guard_unit_chunks``)."""
+        return _unit_of(self.units, record)
+
     def eligible(self, record: ExperienceRecord) -> bool:
         return is_top_level(record) and self.returns.get(_unit_of(self.units, record)).matured
 
@@ -648,6 +653,11 @@ class HindsightProvider:
 
     def load_state_dict(self, st: Dict[str, Any]) -> None:
         self.trained_objectives = set(st.get("trained_objectives", []))
+
+    def loss_unit_of(self, record: ExperienceRecord) -> str:
+        """The credit unit a record contributes to this loss through (the loss of a batch is a function of its units;
+        ``ContinualLearner.slow_guard_unit_chunks``)."""
+        return _unit_of(self.units, record)
 
     def eligible(self, record: ExperienceRecord) -> bool:
         return is_top_level(record) and bool(record.decision.probabilities) and \

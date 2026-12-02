@@ -854,8 +854,12 @@ class CheckpointManager:
     """Checkpoint root with retention, promotion gated by validation and retention metrics, and rollback."""
 
     def __init__(self, root: str, *, keep_last: int = 3, keep_promoted: int = 5, gates: Optional[PromotionGates] = None,
-                 clock: Optional[Clock] = None, keep_optim: int = 1):
+                 clock: Optional[Clock] = None, keep_optim: int = 1, keep_promoted_optim: bool = False):
         self.root = os.path.abspath(root)
+        #: ACCEL (research switch, off): the newest promoted checkpoint - the rollback target - keeps its optimizer state,
+        #: so a rollback restores the moments that belong to the restored weights instead of starting AdamW empty
+        #: (live run 8: two rollbacks left the adapters' AdamW empty, every later slow step was lr * sign(g))
+        self.keep_promoted_optim = bool(keep_promoted_optim)
         self.keep_last, self.keep_promoted = max(2, int(keep_last)), max(1, int(keep_promoted))
         #: kept checkpoints that keep their optimizer state: the newest ``keep_optim`` (cam_live.storage's retention
         #: policy: optimizer state only in the newest checkpoint of a group; weights in every kept one)
@@ -1031,8 +1035,10 @@ class CheckpointManager:
         if removed:
             fsync_dir(self.root)
         kept = [i for i in infos if i.checkpoint_id in keep]
+        target = set(self.promoted_ids()[-1:]) if self.keep_promoted_optim else set()
         for i in kept[:max(0, len(kept) - self.keep_optim)]:
-            strip_optimizer_state(i.path)
+            if i.checkpoint_id not in target:
+                strip_optimizer_state(i.path)
         return removed
 
 
@@ -1140,7 +1146,7 @@ def load_learner(source: Union[str, "CheckpointManager"], learner: Any, *, check
 
 def promote_learner(manager: "CheckpointManager", learner: Any, *, retention: Dict[str, float],
                     validation: Optional[Dict[str, float]] = None, notes: str = "", rollback: bool = True,
-                    **capture_kw: Any) -> Tuple[PromotionDecision, CheckpointInfo, Optional[Dict[str, Any]]]:
+                    keep_unchanged_moments: bool = False, **capture_kw: Any) -> Tuple[PromotionDecision, CheckpointInfo, Optional[Dict[str, Any]]]:
     """Checkpoint the learner and ask for promotion on independent evidence: ``validation`` (default: the negated
     held-out losses of ``learner.validate()``) and ``retention`` (``retention.retention_metrics`` of a measured
     forgetting report). When promotion is refused and ``rollback`` is set, the learner is returned to the last
@@ -1177,16 +1183,28 @@ def promote_learner(manager: "CheckpointManager", learner: Any, *, retention: Di
         learner.set_slow_reference(info.checkpoint_id)       # the slow-update drift bound starts again here
     if not dec.promoted and rollback and manager.promoted() is not None:
         _info, state = manager.rollback("; ".join(dec.reasons)[:500])
+        pre_steps = dict(getattr(learner, "sched_step", {}) or {})
+        pre_hash = learner.group_hashes() if keep_unchanged_moments and hasattr(learner, "group_hashes") else {}
         rb = restore_learner(learner, state)
         rb["rolled_back_to"] = dec.baseline_id
         # a promoted checkpoint that is not the newest keeps no optimizer state (retention policy): the moments of
         # the refused trajectory do not belong to the restored weights, so the learner's optimizers start fresh
-        reset = []
+        reset, kept = [], []
+        post_hash = learner.group_hashes() if keep_unchanged_moments and hasattr(learner, "group_hashes") else {}
+        post_steps = dict(getattr(learner, "sched_step", {}) or {})
         for name, opt in getattr(learner, "optimizers", {}).items():
             if name not in state.optimizers:
+                # ACCEL (research switch, off): a group whose weights and step count are what the promoted checkpoint
+                # holds took no step since the promotion, so its moments are the promoted ones (bitwise): they belong
+                # to the restored weights and are kept
+                if keep_unchanged_moments and name in pre_steps and pre_steps.get(name) == post_steps.get(name) \
+                        and pre_hash.get(name) is not None and pre_hash.get(name) == post_hash.get(name):
+                    kept.append(name)
+                    continue
                 opt.state.clear()
                 reset.append(name)
         rb["optimizer_state_reset"] = reset
+        rb["optimizer_state_kept"] = kept
         if hasattr(learner, "set_slow_reference"):
             learner.set_slow_reference(dec.baseline_id)
     return dec, info, rb

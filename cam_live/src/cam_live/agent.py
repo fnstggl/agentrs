@@ -1278,7 +1278,8 @@ class CamLiveAgent:
             self.ckpts = CheckpointManager(os.path.join(self.dir, "promoted"), keep_last=2, keep_promoted=1,
                                            gates=PromotionGates(max_validation_drop=s.promotion_max_validation_drop,
                                                                 max_retention_drop=s.promotion_max_retention_drop),
-                                           clock=self.clock)
+                                           clock=self.clock,
+                                           keep_promoted_optim=bool(self.learner.settings.keep_promoted_optim))
         if task is not None:
             self.set_objective(task)
 
@@ -3906,6 +3907,7 @@ class CamLiveAgent:
         try:
             dec, info, rb = promote_learner(
                 self.ckpts, self.learner, retention=retention, notes=trigger[:200],
+                keep_unchanged_moments=bool(self.learner.settings.rollback_keep_unchanged_moments),
                 extra_optimizers={"reward_meta": self.meta.optimizer},
                 lifetime_context=self.meta.reward.lifetime.state.detach().clone(),
                 current_task=self.task.to_dict() if self.task is not None else None,

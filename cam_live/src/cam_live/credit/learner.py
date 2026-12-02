@@ -156,6 +156,15 @@ class LearnerSettings:
     # ACCEL (exact): one eligibility refresh computes each credit unit's trajectory return once per estimator
     #   (``_ReturnCache.pass_memo``); live run 8 decoded the closed lifetime once per record: 1029-1287 s per learn call
     eligibility_return_memo: bool = True
+    # ACCEL research switches (off; not established - docs/ACCELERATION.md): optimizer-state consistency through a
+    # refused promotion. keep_promoted_optim: the rollback target keeps its optimizer state on disk (~0.6 GB);
+    # rollback_keep_unchanged_moments: a group untouched since the promotion keeps its (identical) moments
+    keep_promoted_optim: bool = False
+    rollback_keep_unchanged_moments: bool = False
+    # ACCEL research switch (off): the guard's validation chunks of a provider whose loss is a function of its records'
+    # credit units (``loss_unit_of``: COCOA, RUDDER) hold whole units, at most one chunk per distinct unit - two records
+    # of one held-out segment were two "independent" chunks with identical losses (paired SE 0, live runs 8-9)
+    slow_guard_unit_chunks: bool = False
     betas: Tuple[float, float] = (0.9, 0.999)
     seed: int = 0
 
@@ -755,6 +764,14 @@ class ContinualLearner:
                     continue
                 recs = self._as_validation(p, recs)
                 k = max(1, min(int(self.settings.slow_guard_chunks), len(recs)))
+                chunk_rows: Optional[List[List[int]]] = None
+                if self.settings.slow_guard_unit_chunks and hasattr(p, "loss_unit_of"):
+                    order: Dict[str, List[int]] = {}
+                    for i, r in enumerate(recs):
+                        order.setdefault(str(p.loss_unit_of(r)), []).append(i)
+                    units = list(order.values())
+                    k = max(1, min(int(self.settings.slow_guard_chunks), len(units)))
+                    chunk_rows = [[i for u in units[j::k] for i in u] for j in range(k)]
                 full = None
                 if getattr(p, "needs_latents", True):
                     key = tuple(r.exp_id for r in recs)
@@ -767,7 +784,7 @@ class ContinualLearner:
                         if self.settings.slow_validation_reuse:
                             memo[key] = full
                 for j in range(k):
-                    rows = list(range(j, len(recs), k))
+                    rows = chunk_rows[j] if chunk_rows is not None else list(range(j, len(recs), k))
                     sub = take(full, rows) if full is not None else records_only_batch(self.model, [recs[i] for i in rows])
                     loss, _ = p.loss(self.model, sub, self.store)
                     if loss is not None and math.isfinite(float(loss)):

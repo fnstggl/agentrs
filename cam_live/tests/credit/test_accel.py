@@ -349,3 +349,73 @@ def test_the_exact_accelerations_are_the_default_and_the_experimental_ones_are_o
         assert all(getattr(ls, k) is True for k in exact), name
         assert all(getattr(ls, k) is False for k in experimental), name
         assert cfg.backbone.embed_cache_dedup and cfg.backbone.embed_grad_only_in_grad_mode, name
+
+
+def test_a_rollback_keeps_moments_that_belong_to_the_restored_weights(lab_factory, tmp_path):
+    """Research switches (off by default). Live run 8: two rollbacks to promoted checkpoints without optimizer state
+    left the adapters' AdamW empty; every later slow step was lr * sign(g). (a) rollback_keep_unchanged_moments: a group
+    that took no step since the promotion keeps its moments, any other starts fresh as before; (b) keep_promoted_optim:
+    the rollback target keeps its optimizer state on disk and the rollback restores it."""
+    import os
+    from cam_live.credit import checkpoint as C
+    from cam_live.nn.api import GROUP_EXPERIENTIAL
+    lab = _lab(lab_factory)
+    L = lab.learner
+    ret = {"lab/base/neg_nll": -1.0}
+    plan = lambda: UpdatePlan(trigger="t", timescales=(TIMESCALE_FREQUENT,), max_steps=1, budget_s=1e9,  # noqa: E731
+                              exp_ids=[r.exp_id for r in lab.store.all()])
+    # (a) the adapters take a step before the promotion and none after it; the experiential group keeps stepping
+    torch.manual_seed(3)
+    _slow(lab)
+    mgr = C.CheckpointManager(str(tmp_path / "a"), keep_last=2, keep_promoted=1)
+    dec, _, _ = C.promote_learner(mgr, L, retention=ret, validation={"v": 0.0})
+    assert dec.promoted
+    L.learn(plan())
+    ad = L.optimizers[GROUP_ADAPTERS]
+    moments = {id(p): {k: (v.clone() if torch.is_tensor(v) else v) for k, v in ad.state[p].items()}
+               for g in ad.param_groups for p in g["params"] if p in ad.state}
+    assert moments
+    dec, _, rb = C.promote_learner(mgr, L, retention=ret, validation={"v": -100.0}, keep_unchanged_moments=True)
+    assert not dec.promoted and rb["optimizer_state_kept"] == [GROUP_ADAPTERS]
+    assert GROUP_EXPERIENTIAL in rb["optimizer_state_reset"] and not L.optimizers[GROUP_EXPERIENTIAL].state
+    for g in ad.param_groups:
+        for p in g["params"]:
+            if id(p) in moments:
+                assert all(torch.equal(ad.state[p][k], v) if torch.is_tensor(v) else ad.state[p][k] == v
+                           for k, v in moments[id(p)].items())
+    # (b) the promoted checkpoint keeps its optimizer state; the rollback restores every group's moments
+    mgr2 = C.CheckpointManager(str(tmp_path / "b"), keep_last=2, keep_promoted=1, keep_promoted_optim=True)
+    dec, info, _ = C.promote_learner(mgr2, L, retention=ret, validation={"v": 0.0})
+    exp = L.optimizers[GROUP_EXPERIENTIAL]
+    saved = {id(p): exp.state[p]["exp_avg"].clone() for g in exp.param_groups for p in g["params"] if p in exp.state}
+    L.learn(plan())
+    dec, _, rb = C.promote_learner(mgr2, L, retention=ret, validation={"v": -100.0})
+    assert not dec.promoted and rb["optimizer_state_reset"] == []
+    assert os.listdir(os.path.join(mgr2.get(info.checkpoint_id).path, "optim"))
+    for g in exp.param_groups:
+        for p in g["params"]:
+            if id(p) in saved:
+                assert torch.equal(exp.state[p]["exp_avg"], saved[id(p)])
+
+
+def test_unit_level_providers_get_one_validation_chunk_per_distinct_unit(lab_factory):
+    """Research switch slow_guard_unit_chunks (off by default): COCOA's / RUDDER's held-out loss is a function of the
+    credit units of a chunk's records; chunks now hold whole units (no unit in two chunks), so the paired change over
+    chunks is a mean over independent units. Other providers' cells are unchanged."""
+    lab = _lab(lab_factory, val_batch=32, slow_guard_chunks=8)
+    L = lab.learner
+    ref = L._validation_cells()
+    L.settings.slow_guard_unit_chunks = True
+    try:
+        got = L._validation_cells()
+    finally:
+        L.settings.slow_guard_unit_chunks = False
+    for name in {n for n, _ in ref}:
+        p = L.provider(name)
+        if hasattr(p, "loss_unit_of"):
+            recs = L.store.sample(L.settings.val_batch, loss="val:" + name, seed=L.settings.seed,
+                                  strata={"family": 1.0}, provenance=L.settings.provenance)
+            n_units = len({p.loss_unit_of(r) for r in recs})
+            assert len([1 for n, _ in got if n == name]) <= min(8, n_units)
+        else:
+            assert {k: v for k, v in got.items() if k[0] == name} == {k: v for k, v in ref.items() if k[0] == name}
