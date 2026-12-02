@@ -493,6 +493,28 @@ class MetaGradient:
         return MetaGradResult(True, "", est.estimator, grads=out, grad_norm=norm, objective=Jm,
                               score_term_used=any_score, **common)
 
+    def outer_only(self, theta_K: Params, psi: Params, query: QueryData, estimator: str = "on_policy", *, K: int,
+                   inner_lr: float, mode: str = "", note_objective: bool = False) -> MetaGradResult:
+        """ACCEL-META: :meth:`meta_gradient`'s outer estimate on theta_K's *values* (no graph): the same support
+        checks, refusal reason, estimator, objective, ESS, weights and clipping (they are functions of those values
+        only). ``note_objective=True`` — for a window whose gradient the caller has established to be identically
+        zero (every advantage exactly 0, no inner-data score term) — also returns zero gradients and advances the
+        running mean of J_hat exactly as :meth:`meta_gradient` does for a supported window; otherwise a supported
+        result carries no gradient and changes no state (the caller differentiates the window after all)."""
+        base = dict(K=int(K), inner_lr=float(inner_lr), mode=mode, inner_losses=[])
+        with torch.no_grad():
+            est = self.outer_surrogate({n: v.detach() for n, v in theta_K.items()}, query, estimator)
+        common = dict(n=est.n, n_groups=est.n_groups, ess=est.ess, max_weight=est.max_weight,
+                      clipped_fraction=est.clipped_fraction, **base)
+        if not est.supported:
+            return MetaGradResult(False, est.reason, est.estimator, **common)
+        Jm = float(est.objective.mean())
+        if not note_objective:
+            return MetaGradResult(True, "", est.estimator, objective=Jm, **common)
+        out = {n: torch.zeros_like(p) for n, p in psi.items()}
+        self.objective_ema = Jm if self.objective_ema is None else (1 - self.ema) * self.objective_ema + self.ema * Jm
+        return MetaGradResult(True, "", est.estimator, grads=out, grad_norm=0.0, objective=Jm, **common)
+
     def _adjoint(self, trace: InnerTrace, theta_K: Params, surrogate: Tensor, coef: Tensor,
                  psi_list: List[Tensor]) -> List[Optional[Tensor]]:
         """Reverse sweep over the stored theta_k values: one inner step is rebuilt, differentiated and freed at a

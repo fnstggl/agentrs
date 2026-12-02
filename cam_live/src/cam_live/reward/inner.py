@@ -47,10 +47,11 @@ The per-group norm clip of the inner gradient (:class:`GroupClip`) is part of th
 """
 from __future__ import annotations
 
+import contextlib
 import dataclasses
 import math
 from dataclasses import dataclass, field
-from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, Iterator, List, Optional, Sequence, Tuple
 
 import torch
 from torch import Tensor, nn
@@ -113,6 +114,11 @@ class InnerConfig:
     goal_coef: float = 1.0           # weight of the goal term u (verified progress, else calibrated prediction)
     goal_predicted: bool = True      # pending decisions use the calibrated decision-time prediction (else 0)
     model_coef: float = 1.0          # weight of the all-candidate term -sum_i pi(i) beta_q z_i (world model's values)
+    # ACCEL-META (exact, off by default; docs in PolicyImprovementLoss.returns_scope / functional):
+    returns_memo: bool = False       # inside a returns_scope(), the psi-side of the loss (R_psi, r, G, standardised G)
+                                     # is computed once per (psi, batch) and shared by every inner step / step-size try
+    value_baseline_reuse: bool = False   # a value baseline on a detached alias of theta is the main forward's value,
+                                         # detached (bitwise the same tensor values), not a second policy forward
 
     @classmethod
     def from_cfg(cls, cfg: Any) -> "InnerConfig":
@@ -179,6 +185,47 @@ class AdaptableSubset:
         centre = (lat.off_w.to(raw.dtype) * raw).sum(-1, keepdim=True)     # LCL's centring on the supported mass
         logits = lat.offset.to(raw.dtype) + lat.off_scale.to(raw.dtype) * (raw - centre)
         return PolicyOutput(logits, lat.a_mask, out.value, out.q)
+
+
+def _signature(obj: Any) -> Any:
+    """Identity signature of a loss input (ACCEL-META memo key): tensors by object identity and version counter
+    (an in-place change is a different input), containers element by element, other values by value."""
+    if isinstance(obj, Tensor):
+        return ("T", obj, obj._version)
+    if dataclasses.is_dataclass(obj) and not isinstance(obj, type):
+        return ("D", type(obj), tuple((f.name, _signature(getattr(obj, f.name))) for f in dataclasses.fields(obj)))
+    if isinstance(obj, dict):
+        return ("M", tuple((k, _signature(v)) for k, v in obj.items()))
+    if isinstance(obj, (list, tuple)):
+        return ("L", type(obj), tuple(_signature(v) for v in obj))
+    return ("V", obj)
+
+
+def _sig_equal(a: Any, b: Any) -> bool:
+    """Do two :func:`_signature` values describe the same input (same tensor objects at the same versions, same
+    container structure, equal plain values)?"""
+    tag = a[0]
+    if tag != b[0]:
+        return False
+    if tag == "T":
+        return a[1] is b[1] and a[2] == b[2]
+    if tag == "V":
+        x, y = a[1], b[1]
+        if type(x) is not type(y):
+            return False
+        try:
+            return bool(x == y)
+        except Exception:  # noqa: BLE001 — incomparable values are different inputs
+            return False
+    if tag == "M":
+        return len(a[1]) == len(b[1]) and all(ka == kb and _sig_equal(va, vb)
+                                              for (ka, va), (kb, vb) in zip(a[1], b[1]))
+    # "D" (dataclass: type, named fields) and "L" (list / tuple: type, elements)
+    if a[1] is not b[1] or len(a[2]) != len(b[2]):
+        return False
+    if tag == "D":
+        return all(na == nb and _sig_equal(va, vb) for (na, va), (nb, vb) in zip(a[2], b[2]))
+    return all(_sig_equal(x, y) for x, y in zip(a[2], b[2]))
 
 
 #: floor of a logged LCL log-probability used as a policy offset (a candidate LCL gave ~0 mass stays possible for
@@ -335,6 +382,8 @@ class PolicyImprovementLoss:
         # retrospective credit the goal term may use, as (value, estimator, return_like) or None. Set by the
         # integrated agent (the estimator is the evidence-selected ``CreditAssigner.default``); None: no credit
         self.credit_fn: Optional[Callable[[ExperienceRecord], Optional[Tuple[float, str, bool]]]] = None
+        self._returns_memo: Optional[List[Tuple[Tuple[Any, ...], Tuple[Any, ...]]]] = None   # open returns_scope
+        self.memo_stats: Dict[str, int] = {"returns_hit": 0, "returns_miss": 0, "value_reuse": 0}
 
     # --------------------------------------------------------------------------------------------- batches
     def eligible(self, record: ExperienceRecord) -> bool:
@@ -586,13 +635,16 @@ class PolicyImprovementLoss:
         K >= 2). Without it the baseline is ``v.detach()``: the same update, first-order use."""
         out = self.subset.forward(theta, ib)
         lp = out.log_prob(ib.chosen)
-        r, rl = self.intrinsic(psi, ib, detach_reward=detach_reward)
-        G = discounted_returns(r, gamma=ib.gamma.to(r.dtype))
-        if ib.g_credit_ok is not None and bool(ib.g_credit_ok.any()):
-            G = G + self.credited_goal_return(ib, r.dtype) - self._goal_return(ib, r.dtype)
-        Gn = scale_normalise(G) if self.cfg.normalise else G
+        r, rl, G, Gn = self._psi_side(psi, ib, detach_reward)
         v = out.value
-        adv = Gn - (v.detach() if theta_sg is None else self.subset.forward(theta_sg, ib).value)
+        if theta_sg is None:
+            base = v.detach()
+        elif self.cfg.value_baseline_reuse and self._detached_alias(theta_sg, theta):
+            base = v.detach()                     # V(theta_sg) == V(theta) bitwise: same storage, same forward
+            self.memo_stats["value_reuse"] += 1
+        else:
+            base = self.subset.forward(theta_sg, ib).value
+        adv = Gn - base
         ent = out.entropy()
         loss = -(lp * adv).mean() + self.cfg.value_coef * (0.5 * (v - Gn) ** 2).mean() \
             - self.cfg.entropy_coef * ent.mean()
@@ -613,6 +665,70 @@ class PolicyImprovementLoss:
                       "goal_verified": float(sum(1 for x in ib.goal_source if x == "verified")),
                       "goal_credit": float(sum(1 for x in ib.goal_source if x.startswith("credit:"))),
                       "goal_predicted": float(sum(1 for x in ib.goal_source if x == "predicted"))}
+
+    # --------------------------------------------------------------------------------------------- ACCEL-META
+    def _psi_side_compute(self, psi: Params, ib: InnerBatch, detach_reward: bool
+                          ) -> Tuple[Tensor, Tensor, Tensor, Tensor]:
+        """Everything of the loss that depends on psi and the batch but not on theta: (r, learned part, G, G_n)."""
+        r, rl = self.intrinsic(psi, ib, detach_reward=detach_reward)
+        G = discounted_returns(r, gamma=ib.gamma.to(r.dtype))
+        if ib.g_credit_ok is not None and bool(ib.g_credit_ok.any()):
+            G = G + self.credited_goal_return(ib, r.dtype) - self._goal_return(ib, r.dtype)
+        Gn = scale_normalise(G) if self.cfg.normalise else G
+        return r, rl, G, Gn
+
+    def _psi_side(self, psi: Params, ib: InnerBatch, detach_reward: bool) -> Tuple[Tensor, Tensor, Tensor, Tensor]:
+        memo = self._returns_memo
+        if memo is None:
+            return self._psi_side_compute(psi, ib, detach_reward)
+        key = (bool(detach_reward), torch.is_grad_enabled(), _signature(psi), _signature(ib))
+        for k, val in memo:
+            if k[0] == key[0] and k[1] == key[1] and _sig_equal(k[2], key[2]) and _sig_equal(k[3], key[3]):
+                self.memo_stats["returns_hit"] += 1
+                return val
+        val = self._psi_side_compute(psi, ib, detach_reward)
+        memo.append((key, val))
+        self.memo_stats["returns_miss"] += 1
+        return val
+
+    @contextlib.contextmanager
+    def returns_scope(self) -> Iterator[None]:
+        """ACCEL-META (``InnerConfig.returns_memo``, default off). Inside this scope the psi-side of the loss — R_psi
+        on the batch (with its in-graph lifetime recurrence), the mixed reward r with the goal term, the returns G
+        (credited goal returns included) and their standardisation G_n — is computed once per (psi tensors, batch
+        inputs, ``detach_reward``, grad mode) and the *same tensors* serve every later evaluation: the K steps of an
+        inner update and every try of the live step-size search. None of these depends on theta, so each value, each
+        inner gradient and theta_K are bitwise those of recomputing them; in a differentiable unroll the K uses share
+        one subgraph into psi instead of K copies, so the meta-gradient is the same sum of the same terms accumulated
+        in another order (float rounding only). Inputs are matched by tensor identity and version counter (an
+        in-place change of any input is a miss), never by value. Scopes nest; the memo (and any graph it holds) is
+        released when the outermost scope closes. Without the switch it does nothing."""
+        if not self.cfg.returns_memo or self._returns_memo is not None:
+            yield
+            return
+        self._returns_memo = []
+        try:
+            yield
+        finally:
+            self._returns_memo = None
+
+    def _detached_alias(self, theta_sg: Params, theta: Params) -> bool:
+        """Is every tensor of ``theta_sg`` a detached view of the same storage as ``theta`` (the stop-gradient copy the
+        engine passes at step 0 of an unroll and at every step of an update without a graph)? Its value baseline is
+        then bitwise ``V(theta).detach()``. Never with a state-changing trunk forward (EU ``center_belief`` while
+        training updates a running mean on every forward)."""
+        trunk = self.subset.trunk
+        if trunk is not None and getattr(trunk, "center_belief", False) and trunk.training:
+            return False
+        if theta_sg.keys() != theta.keys():
+            return False
+        for n, s in theta_sg.items():
+            t = theta[n]
+            if (s.requires_grad or s.dtype != t.dtype or s.device != t.device or s.shape != t.shape
+                    or s.stride() != t.stride() or s.storage_offset() != t.storage_offset()
+                    or s.untyped_storage().data_ptr() != t.untyped_storage().data_ptr()):
+                return False
+        return True
 
     def _goal_return(self, ib: InnerBatch, dtype: torch.dtype) -> Tensor:
         """The part of ``discounted_returns(r)`` that comes from the per-row goal rewards (constants)."""
