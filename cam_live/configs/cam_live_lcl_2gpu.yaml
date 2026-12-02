@@ -3,3 +3,10 @@
 extends: cam_live_lcl.yaml
 backbone:
   devices: [cuda:0, cuda:1]
+agent:
+  # 2026-12-02 (live runs 7-9): with the prompt grown to ~25 k tokens (the whole carried notebook, reading memory,
+  # identity and resources) Ornith's reasoning no longer concluded within 512 tokens - finished in 0.5-9 % of samples,
+  # against 60-80 % in runs 2-6 at 16-17 k - so every action was written after a reasoning cut off mid-deliberation.
+  # The budget only bounds how long CAM's own reasoning may run before it acts; a sample that concludes earlier
+  # stops there.
+  proposer_think_tokens: 2048

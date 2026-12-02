@@ -784,7 +784,9 @@ class AgentProposer(BackboneProposer):
     keep_prompt: bool = False                   # keep the exact prompt in the stats (proposal learning trains on it)
     think_tokens: int = 0                       # BB: reasoning budget per sample before the actions (0 = off)
     fmt: str = "cam"                            # BB: "cam" | "native" (agent.proposer_format)
-    think_chars: int = 3000                     # characters of each sample's reasoning kept in the stats
+    think_chars: int = 6000                     # characters of each sample's reasoning kept in the stats: all of it,
+                                                # or its beginning and its END (``_head_tail``: the digest block
+                                                # previous_reasoning carries the end, where the reasoning concluded)
     shared_prefill: bool = True                 # one prefill, branched samples (nn.backbone.generate_think_act)
 
     def prompt(self, tools: Sequence[ToolDescriptor], observation_digest: str, objective: str = "",
@@ -869,7 +871,7 @@ class AgentProposer(BackboneProposer):
         self.last_reasoned_prompt = (p_bare, second[0])
         out = {"think_tokens_budget": int(self.think_tokens), "think_finished": list(finished),
                "think_seconds": round(t_think, 3), "generation_path": "branched" if branched is not None else "two-call",
-               "thinking": [b[:max(0, int(self.think_chars))] for b in bodies],
+               "thinking": [_head_tail(b, int(self.think_chars)) for b in bodies],
                "prompt_think_sha256": hashlib.sha256(p_think.encode("utf-8")).hexdigest()}
         if gstats:
             out["generation_timing"] = gstats
@@ -1005,6 +1007,18 @@ class AgentProposer(BackboneProposer):
             stats["prompt_text"] = prompt
         return ProposalResult(actions if max_n is None else actions[:max_n], stats, rejections,
                               [str(t) for t in texts])
+
+
+def _head_tail(text: str, limit: int) -> str:
+    """``text`` when it has at most ``limit`` characters, else its first third and its last two thirds of ``limit``
+    joined by `` [...] `` (2026-12-02: with a longer reasoning budget the beginning alone would lose the conclusion)."""
+    text = str(text)
+    if limit <= 0:
+        return ""
+    if len(text) <= limit:
+        return text
+    head = limit // 3
+    return text[:head] + " [...] " + text[-(limit - head):]
 
 
 def prompt_window(model: Any) -> Optional[int]:
@@ -1328,6 +1342,16 @@ class CamLiveAgent:
         t = self.task
         return t is not None and (not t.objective.strip() or not t.success)
 
+    def set_deadline(self, ts: Optional[float]) -> None:
+        """The runtime's current deadline for this objective (``runtime.loop.Loop._deadline``: its start plus the
+        current soft duration budget - adaptive extensions included, paused time excluded - or the stop before the
+        signed authorization window ends), given before every proposal. Live run 9 (2026-12-02): after a 15.6 h
+        storage pause the agent's own deadline (objective start on the wall clock + the initial duration_s) had passed
+        while 5.7 h of the 12 h budget were used; every candidate with a positive time estimate was then filtered as
+        exceeding the time left (132-136 per decision), only internal actions and zero-second waits were offered, and
+        the stall review stopped the run for taking no environment actions. ``None`` returns to the agent's own."""
+        self._runtime_deadline = None if ts is None else float(ts)
+
     def _deadline(self) -> Optional[float]:
         t = self.task
         if t is None:
@@ -1335,6 +1359,9 @@ class CamLiveAgent:
         d = t.measurement.get("deadline_ts") if isinstance(t.measurement, dict) else None
         if isinstance(d, (int, float)) and d > 0:
             return float(d)
+        rd = getattr(self, "_runtime_deadline", None)
+        if rd is not None:
+            return rd
         if t.limits.duration_s > 0:
             return float(self.objective_started_at + t.limits.duration_s)
         return None

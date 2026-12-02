@@ -76,7 +76,7 @@ _LIMIT_COUNTER = {"money": "money", "compute_s": "compute_s", "max_external_acti
 WITHHELD_FROM_LEARNER = ("success (except metric and target)", "measurement", "resources: credential names, test "
                          "accounts, operator authorization record, evidence settings")
 #: learner calls that do no heavy (GPU) work: no shared-lock guard around them
-_NO_GPU_CALLS = ("status", "next_wake", "drain_experiments", "set_action_validator")
+_NO_GPU_CALLS = ("status", "next_wake", "drain_experiments", "set_action_validator", "set_deadline")
 MAX_LEARNER_QUERIES_PER_DECISION = 16
 MAX_LEARNER_QUERIES_PENDING = 2000
 MAX_LEARNER_HORIZON_S = 10 * 365 * 86400.0
@@ -1410,6 +1410,10 @@ class LiveRuntime:
         self._tools = {t.name: t for t in tools}
         self._tool_effects = {t.name: t.side_effects for t in tools}
         self._set_activity("deciding")
+        if callable(getattr(self.agent, "set_deadline", None)):
+            # the runtime's own deadline (paused time excluded, adaptive extensions included): the agent's wall-clock
+            # one had passed after live run 9's storage pause and filtered out every environment action
+            self._agent_try("set_deadline", self._deadline())
         cands = [c for c in (self._agent_try("propose", tools, self.cfg.candidates_k, default=[]) or [])
                  if isinstance(c, ActionSpec)]
         queued = {a["signature"]: k for k, a in self.approvals.items() if a["status"] in ("pending", "approved")}
