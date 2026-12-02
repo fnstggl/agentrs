@@ -104,6 +104,8 @@ class MSConfig:
     generate: bool = True                 # the backbone generates candidates when deliberation is worth its cost
     gen_k: int = 3
     gen_tokens: int = 220
+    dup_cos: float = 0.9                  # a generated strategy this similar (semantic goal encoding) to a known one is a
+                                          # restatement, not a new candidate (live Ornith restates known strategies)
     focus_share: float = 0.95             # least share of every LCL distribution on the current strategy's actions
                                           # (committing = acting through it; exploration between strategies is the
                                           # strategic level's: investigation, optimal abandonment)

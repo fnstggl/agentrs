@@ -427,3 +427,16 @@ def test_heads_only_strategic_learning_leaves_the_shared_network_unchanged(tmp_p
         assert all(v.grad is None for k, v in named.items() if "ms_" not in k)
     finally:
         agent.close()
+
+
+def test_restated_strategies_are_not_novel():
+    from cam_live.ms_agent import MSController
+    ms = MSController.__new__(MSController)
+    ms.c = M.MSConfig(dup_cos=0.9)
+    ms.state = M.MSState(ms.c)
+    ms.state.add(M.Strategy("family:a", "use the platform", ["platform."]))
+    vecs = {"use the platform": [1.0, 0.0], "deploy on the platform": [0.99, 0.05], "enable a plugin": [0.0, 1.0]}
+    ms.a = NS(model=NS(encode_goals=lambda ts: torch.tensor([vecs[t] for t in ts])))
+    got = ms._novel([M.Strategy("g1", "deploy on the platform", [], "generated"),
+                     M.Strategy("g2", "enable a plugin", [], "generated")])
+    assert [s.sid for s in got] == ["g2"] and ms.state.counts["restatements"] == 1

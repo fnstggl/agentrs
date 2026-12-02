@@ -260,6 +260,27 @@ class MSController:
             res.append(Strategy(sid, body, ops, "generated", rating))
         return res
 
+    def _novel(self, new: Sequence[Strategy]) -> List[Strategy]:
+        """The generated strategies that are not restatements of known ones (or of each other): cosine similarity of
+        their semantic goal encodings below ``dup_cos``."""
+        if not new:
+            return []
+        known = [s.text for s in self.state.repertoire]
+        texts = known + [s.text for s in new]
+        with torch.no_grad():
+            e = torch.nn.functional.normalize(self.a.model.encode_goals(texts).float(), dim=-1)
+        keep: List[Strategy] = []
+        kept_idx = list(range(len(known)))
+        for j, s in enumerate(new):
+            i = len(known) + j
+            sim = float((e[kept_idx] @ e[i]).max()) if kept_idx else 0.0
+            if sim < float(self.c.dup_cos):
+                keep.append(s)
+                kept_idx.append(i)
+            else:
+                self.state.counts["restatements"] = self.state.counts.get("restatements", 0) + 1
+        return keep
+
     def step(self, items: Sequence[Any], tools: Sequence[Any]) -> Dict[str, Any]:
         """Lightweight strategic monitoring and the commitment decision for the coming decision."""
         st, c = self.state, self.c
@@ -275,7 +296,7 @@ class MSController:
             rec["voc"] = round(voc, 4)
             if voc > 0:
                 try:
-                    new = self._generate(tools, rows, pairs)
+                    new = self._novel(self._generate(tools, rows, pairs))
                     st.n_gen += 1
                     added = [s for s in new if st.add(s)]
                     st.n_novel += 1 if added else 0
