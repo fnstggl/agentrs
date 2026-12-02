@@ -17,6 +17,8 @@ for step in "$@"; do
     smoke) MS_PASSES=1 MS_DECISIONS=4 MS_TAG=_smoke bash $S learn $GPU 0 MS 0 ;;
     learn:*) bash $S learn $GPU 0 ${step#learn:} 0 ;;
     eval:MSF) bash $S eval $GPU 0 MSF life 0 ;;
+    eval:MSn) bash $S eval $GPU 0 MSn $R/learn_MS_s0/agent_checkpoint 0 ;;
+    wait:*) until grep -q "${step#wait:} rc=" $R/chain.log; do sleep 60; done ;;
     eval:*) A=${step#eval:}; bash $S eval $GPU 0 $A $R/learn_${A}_s0/agent_checkpoint 0 ;;
   esac
   log "$step rc=$?"

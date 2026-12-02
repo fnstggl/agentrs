@@ -30,6 +30,7 @@ case "$ARM" in
   MS0) ARMSET=(--set 'ms.enabled=true' --set 'ms.learn=false') ;;
   MS|MSF)  ARMSET=(--set 'ms.enabled=true') ;;
   MSh) ARMSET=(--set 'ms.enabled=true' --set 'ms.train_core=false' --set 'ms.condition_values=false') ;;
+  MSn) ARMSET=(--set 'ms.enabled=true' --set 'ms.learn=false') ;;   # eval: MS's weights, strategic network off
   LF)  ARMSET=() ;;
   *) echo "unknown arm $ARM"; exit 2 ;;
 esac
