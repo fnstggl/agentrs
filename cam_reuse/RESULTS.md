@@ -45,14 +45,14 @@
    p 0.000) (R10). It does **not** add to the RL adapter: over the RL policy's samples, value - first = +0.002
    (p 0.95) (R10b).
 
-10. **Strategy learned by RL transfers to a family never trained on, but does not speed up learning there (one
-    training seed, 2026-12-01).** An adapter trained by RL only on servicelab + workshop beats frozen Ornith on unseen
-    mech instances zero-shot (return +0.065, p 0.000; it submits and hypothesises more). Trained further on mech, it
-    gains *less* than a fresh adapter trained identically (pre-registered Dk - D0: k = 5 -0.113, k = 10 -0.067,
-    p <= 0.003); after 10 iterations both reach the same level (0.127 vs 0.129) - a second training seed does not
-    repeat this (D10 - D0 +0.051; verdict after the third, R9r) - and the experienced adapter also
-    keeps its servicelab + workshop skill completely (-0.002 vs before, p 0.87), so one continually trained adapter
-    holds all three. Replication with two further training seeds (R9r) is running (R9).
+10. **Strategy learned by RL transfers to a family never trained on and is kept through further learning, but does
+    not speed up learning there (2026-12-01/02).** An adapter trained by RL only on servicelab + workshop beats frozen
+    Ornith on unseen mech instances zero-shot (return +0.065, p 0.000; it submits and hypothesises more). Trained
+    further on mech it gains as much as a fresh adapter trained identically - over three training seeds the
+    pre-registered learning-rate difference is nil (D10 - D0 +0.007 [-0.026, +0.040], p 0.71; the first seed alone
+    had shown -0.067) - so it stays ahead (exp10 - fresh10 +0.071, p 0.000) and keeps its servicelab + workshop skill
+    completely (-0.002, p 0.87): one continually trained adapter holds all three families. Experience adds; it does
+    not compound (R9, R9r).
 
 Environment for the R1-R6 comparisons: CAM Live's ServiceLab (`cam_live/scripts/lc_env.py`, unchanged), worlds
 0-7 (LC's worlds), 20 decisions per objective, every objective from an empty installation and an empty episode
@@ -376,9 +376,10 @@ Development findings so far:
   worlds; Path A cross-world adapters no better than own-world). R8's RL adapter transfers to unseen *instances* of
   the families it trained on; R9's servicelab + workshop adapter transfers zero-shot to mech (+0.065 return), a
   family it never trained on - one experience run, one unfamiliar family, small absolute effect.
-* **Compounding (experienced CAM learns an unfamiliar family faster than fresh CAM).** Undecided: in R9 (training
-  seed 1) experience gave a head start but a smaller learning gain; training seed 2 gives the opposite sign at k = 10.
-  The pre-registered three-seed verdict (R9r) is pending.
+* **Compounding (experienced CAM learns an unfamiliar family faster than fresh CAM).** Not shown. Over three training
+  seeds (R9r) experience gives a head start that persists (+0.071 after 10 iterations) and full retention, but the
+  same learning gain as a fresh adapter (D10 - D0 +0.007 [-0.026, +0.040]). Untested: more and more varied prior
+  families, longer learning curves, unfamiliar families further from the experienced ones.
 * **Long-horizon strategic value learning.** ARROW's imagined returns exceeded the achievable maximum (1.46, 2.1)
   in two configurations. R10's head on Ornith's states predicts immediate consequences well enough to choose among
   sampled actions of frozen Ornith (+0.045 return; nothing over the RL adapter, R10b), but its return-to-go
@@ -590,8 +591,8 @@ R8's feedback cost: stale repeats 0.02 vs frozen 0.00 per episode (R8's rl25: 0.
   mech (+0.065 return). Behaviour (`report_behaviour.md`): it submits a formula in 0.60 of episodes vs 0.30 and
   fits 1.80 hypothesised forms vs 0.95 - the "act / hypothesise sooner under a budget" strategy carries across
   families. The first weights-only transfer across families in this branch.
-* **Compounding: not supported.** The experienced adapter gains less from the same mech training than the fresh one
-  (pre-registered Dk - D0 < 0 at k = 5 and 10). At k = 5 it is *below* its own starting point (exp5 - sw25 = -0.032
+* **Compounding, training seed 1 only (superseded by R9r below):** the experienced adapter gains less from the same
+  mech training than the fresh one (pre-registered Dk - D0 < 0 at k = 5 and 10). At k = 5 it is *below* its own starting point (exp5 - sw25 = -0.032
   p 0.025; validation dips too); at k = 10 both arms are at the same level. The head start is not converted into
   faster learning.
 * Not signal starvation: the experienced arm's training groups had as much within-group reward variance as the fresh
@@ -602,15 +603,33 @@ R8's feedback cost: stale repeats 0.02 vs frozen 0.00 per episode (R8's rl25: 0.
   per decision. The fresh adapter trained only on mech is at frozen level there (0.254 vs frozen 0.266). So the
   continually trained adapter ends with both skills (mech 0.127 = fresh10's 0.129, servicelab + workshop +0.104 over
   frozen), where the specialist has only one: sequential RL on a new family did not overwrite the earlier ones over
-  10 iterations - the property a single persistent learner needs, though not the faster learning the compounding
-  hypothesis predicts.
-* Caveats: one training seed per arm - the CIs cover test instances, not training runs, and the dip at k = 5 may be one
-  unlucky update; one experience run; one unfamiliar family. Replication with training seeds 2 and 3 (R9r,
-  pre-registered with a decision rule) is running.
-* *Interim, R9r seed 2 (2026-12-01 23:55 UTC; no verdict before seed 3, per the pre-registration):* seed 2 does not
-  repeat seed 1. exp10_s2 0.269 vs fresh10_s2 0.153; D10 - D0 = +0.051 (seed 1: -0.067), D5 - D0 = -0.010 (seed 1:
-  -0.113). Two-seed per-instance mean: D10 - D0 -0.008 [-0.047, +0.029] p 0.68, D5 - D0 -0.061 p 0.005. The seed-1
-  result was largely training-run noise; R9's negative "compounding" conclusion is withdrawn pending seed 3.
+  10 iterations - the property a single persistent learner needs.
+* Caveat on the seed-1 analysis: the CIs cover test instances, not training runs - hence R9r.
+
+**R9r: three training seeds (pre-registered decision rule; `report_compounding_3seeds.md`, `report_behaviour_all.md`).**
+Mech stage repeated with training seeds 2 and 3, same experience adapter, same test instances (24 x 4 per arm):
+
+| quantity (return; per training seed 1 / 2 / 3) | per seed | 3-seed mean, per instance | seeds > 0 |
+|---|---|---|---|
+| exp10 / fresh10 | 0.127 / 0.269 / 0.247 vs 0.129 / 0.153 / 0.146 | 0.214 vs 0.143 | |
+| **D10 - D0** (pre-registered learning-rate difference) | -0.067 / +0.051 / +0.036 | **+0.007 [-0.026, +0.040] p 0.71** | 2/3 |
+| D5 - D0 | -0.113 / -0.010 / +0.002 | -0.040 [-0.068, -0.013] p 0.010 | 1/3 |
+| **D10 = exp10 - fresh10** (end point) | -0.002 / +0.116 / +0.101 | **+0.071 [+0.044, +0.099] p 0.000** | 2/3 |
+| gain exp10 - sw25 / fresh10 - frozen | +0.025 / +0.167 / +0.145 vs +0.092 / +0.116 / +0.109 | +0.112 vs +0.106 | 3/3, 3/3 |
+| exp10 - frozen | | +0.177 [+0.133, +0.223] p 0.000 (achieved +0.194 p 0.002) | |
+
+* **Pre-registered verdict: no detectable difference in learning rate.** The three-seed D10 - D0 is +0.007 with a CI
+  including 0. Experience neither speeds up nor slows down what 10 iterations of mech RL add (+0.112 vs +0.106).
+  Seed 1's negative result (R9 above) was one training run; seeds 2 and 3 go the other way. Early (k = 5) the
+  experienced arm gains somewhat less (-0.040, p 0.010; driven by seed 1).
+* **The head start is kept, not used up:** after 10 mech iterations the experienced adapter is still ahead of the fresh
+  one by about its zero-shot head start (D10 +0.071 vs D0 +0.065; achieved +0.049 p 0.07). With complete retention of
+  servicelab + workshop (above), the continually trained adapter is better than the specialist on the new family *and*
+  keeps the old ones. Experience adds; it does not compound.
+* Behaviour, seeds 2-3: the experienced adapters hypothesise earlier (first fit after 5.1 / 4.5 measurements vs 6.4 /
+  9.3 for fresh) and submit in 0.92 / 0.99 of episodes (fresh 0.95 / 0.69).
+* Limits: one experience run (seed 0) and one unfamiliar family; 10 mech iterations; the "learning rate" is measured
+  as gain over 5 and 10 iterations, not over a longer curve.
   R8's mech result (0.326 after 25 mixed iterations) is not comparable with fresh10 here (10 vs 25 updates).
 
 ## R10. Learned value on Ornith's own hidden states, used to choose actions (`experiments/predictive/r10`)
