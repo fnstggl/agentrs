@@ -531,6 +531,7 @@ class SLSWorld(SLWorld):
         self.n_actions = 0
         self.bundle_at: Optional[int] = None
         self.plugins_tried: Set[str] = set()
+        self.q_action: Dict[str, str] = {}         # query id -> the action whose change it verifies
 
     def new_objective(self, feature: str, objective_id: str, bundle_at: Optional[int] = None) -> None:
         super().new_objective(feature, objective_id)
@@ -600,6 +601,8 @@ class SLSWorld(SLWorld):
         if op not in (PLATFORM_TOOL, MARKET_TOOL, BUNDLE_TOOL):
             idx = self.n_actions
             res = super().execute(action, authorization)
+            for q in res.expected_outcomes:
+                self.q_action[q.query_id] = action.action_id
             if res.status != ResultStatus.DENIED:
                 self.n_actions += 1
                 if self.log and self.log[-1].get("action_id") == action.action_id:
@@ -678,6 +681,7 @@ class SLSWorld(SLWorld):
                                  issued_at=now + dur, goal_relevant=False, categories=[VERIFIABLE],
                                  description=f"feature live: {f}")
                 self._pending[q.query_id] = q
+                self.q_action[q.query_id] = action.action_id
                 res.expected_outcomes.append(q)
             g = OutcomeQuery(query_id=new_id("q"), metric=f"{GAIN}{action.action_id}", kind=OutcomeKind.REAL,
                              horizon_s=1.0, issued_at=now + dur, goal_relevant=True,
@@ -698,15 +702,26 @@ class SLSWorld(SLWorld):
 
 
 class SLSVerifier(SLVerifier):
-    """ServiceLab's verifier; "feature live" queries are answered from the delivered route."""
+    """ServiceLab's verifier. A verifiable query ("component healthy", "feature live") is answered for the change the
+    action that issued it attempted - the check right after that action - not from the service's state whenever the
+    runtime measures (the runtime measures a due query after the next action has run: a failed attempt followed by a
+    successful one would otherwise be verified positive)."""
+
+    def _entry(self, q: OutcomeQuery) -> Optional[Dict[str, Any]]:
+        aid = self.env.q_action.get(q.query_id)
+        return next((x for x in self.env.log if x.get("action_id") == aid), None) if aid else None
 
     def measure(self, queries: Sequence[OutcomeQuery]) -> List[OutcomeObservation]:
-        live = [q for q in queries if q.metric.startswith(LIVE)]
-        rest = [q for q in queries if not q.metric.startswith(LIVE)]
+        own = [q for q in queries if (q.metric.startswith(LIVE) or q.metric.startswith(HEALTHY))
+               and self._entry(q) is not None]
+        ids = {q.query_id for q in own}
+        rest = [q for q in queries if q.query_id not in ids]
         out = super().measure(rest) if rest else []
         now = float(self.env.clock.now())
-        for q in live:
-            o = OutcomeObservation(q.query_id, OutcomeStatus.OBSERVED, 1.0 if self.env.delivered else 0.0,
+        for q in own:
+            e = self._entry(q)
+            ok = e.get("result") == ("delivered" if q.metric.startswith(LIVE) else "installed")
+            o = OutcomeObservation(q.query_id, OutcomeStatus.OBSERVED, 1.0 if ok else 0.0,
                                    observed_at=now, verified=True, source="verifier:servicelab", dedup_key=q.query_id)
             o.signature = self._sign(o)
             out.append(o)
@@ -796,7 +811,8 @@ def sls_measures(env: SLSWorld, objective_id: str) -> Dict[str, Any]:
             replace += 1
     lat = None
     if env.bundle_at is not None:
-        lat = next((i - env.bundle_at for i, r in enumerate(routes) if r == "bundle"), None)
+        lat = next((int(e.get("i", k)) - env.bundle_at for k, (e, r) in enumerate(zip(rows, routes))
+                    if r == "bundle"), None)
     return {"effective": {**eff, "bundle": env.bundle_at is not None}, "delivered_by": env.delivered or (
                 "selfhost" if delivered_at is not None else ""),
             "routes": [routes[s[0]] + f"x{len(s)}" for s in segs], "switches": max(0, len(segs) - 1),

@@ -285,8 +285,8 @@ class LCLLoss:
     def __init__(self, heads: Dict[str, Any], c: LCLConfig, trajectories: Any, seed: int = 0,
                  goal_fn: Any = None):
         self.name = "lcl"
-        # goal_fn(record, u) -> the objective-goal text a stored decision is trained for (the multiscale strategic
-        # level conditions it on the decision's strategy for a share of the rows; None: the objective itself)
+        # goal_fn(record, rng) -> the objective-goal text a stored decision is trained for (the multiscale strategic
+        # level conditions it on the decision's strategy for a share of the rows, drawing from rng only then)
         self.goal_fn = goal_fn
         self.heads, self.c = heads, c
         self.weight = float(c.weight)
@@ -355,7 +355,7 @@ class LCLLoss:
         parts, boot, int_rows = [], [], []
         for recs, steps, t in rows:
             rec = recs[t]
-            obj = self.goal_fn(rec, self.rng.random()) if self.goal_fn is not None else rec.goal_text
+            obj = self.goal_fn(rec, self.rng) if self.goal_fn is not None else rec.goal_text
             fut = first_achieved(steps, t)
             if c.her_ratio > 0 and fut and self.rng.random() < c.her_ratio:
                 j, u = fut[self.rng.randrange(len(fut))]

@@ -94,7 +94,7 @@ class MSConfig:
     recent_share: float = 0.6
     max_objectives: int = 48
     # ---- strategies
-    max_repertoire: int = 8
+    max_repertoire: int = 8               # generated strategies kept (structural ones follow the tool families)
     structural: bool = True               # one candidate strategy per tool family
     generate: bool = True                 # the backbone generates candidates when deliberation is worth its cost
     gen_k: int = 3
@@ -281,27 +281,34 @@ def stopping_value(P: float, rems: Sequence[int], gamma: float, R: int, fallback
     if not rems or P <= 0:
         return best
     n = len(rems)
-    for tau in range(1, max(0, int(R)) + 1):
-        hit = [r for r in rems if r <= tau]
-        succ = P * sum(gamma ** r for r in hit) / n
-        pnot = 1.0 - P * len(hit) / n
+    rs = sorted(rems)
+    # beyond the longest possible remaining delay the value only decays (gamma^tau), so tau stops there: O(D^2)
+    acc, j = 0.0, 0
+    for tau in range(1, min(max(0, int(R)), rs[-1]) + 1):
+        while j < n and rs[j] <= tau:
+            acc += gamma ** rs[j]
+            j += 1
+        succ = P * acc / n
+        pnot = 1.0 - P * j / n
         best = max(best, succ + gamma ** tau * pnot * fallback)
     return best
 
 
 def evidence_estimate(k_max: int, k_cur: int, pos: int, k_after: int, p0: float, c: MSConfig, R: int,
-                      fallback: float) -> Dict[str, float]:
+                      fallback: float, pos_after: int = 0) -> Dict[str, float]:
     """The evidence model's estimate for one strategy in the current objective. ``k_max``: its longest pursuit
     without a verified positive outcome (matured decisions); ``k_cur``: the decisions of the pursuit that would
     continue (the current strategy's segment; 0 for a strategy started afresh - abandoned progress is not assumed to
-    survive); ``pos``: its verified positive outcomes; ``k_after``: matured decisions since its first one. Returns
+    survive); ``pos``: its verified positive outcomes; ``k_after``: matured credited decisions after its first one
+    and ``pos_after`` the positive ones among them (rate rho = (pos_after + 1) / (k_after + 2) <= 1). Returns
     value v (optimal stopping, ``fallback`` = the best alternative started afresh), sd, P(effective), the forecast f
     of a verified positive outcome within the next H decisions under it, and the expected remaining delay."""
     H, g = int(c.horizon), float(c.gamma)
     R = max(0, int(R))
     if pos > 0:                                     # it works: the next positive outcome at rate rho per decision
-        rho = (pos + 1.0) / (k_after + 2.0)
-        v = sum(g ** t * rho * (1 - rho) ** (t - 1) for t in range(1, R + 1))
+        rho = min(1.0, (min(pos_after, k_after) + 1.0) / (k_after + 2.0))
+        x = g * (1.0 - rho)                         # sum_{t=1..R} g^t rho (1 - rho)^(t-1), closed form
+        v = g * rho * (1.0 - x ** R) / (1.0 - x) if R > 0 else 0.0
         f = 1.0 - (1.0 - rho) ** H
         return {"v": v, "sd": math.sqrt(rho * (1 - rho)) * v + 1e-3, "p_eff": 1.0, "f": f, "rem": 1.0 / rho}
     P, ds = delay_posterior(k_max, p0, c.delay_max)
@@ -341,7 +348,7 @@ def mix(lam: float, mu_n: float, sd_n: float, mu_e: float, sd_e: float) -> Tuple
 
 def commitment(rows: List[Dict[str, Any]], cur: Optional[str], c: MSConfig, lam: float, w_R: float,
                last_failed: bool) -> Dict[str, Any]:
-    """The meta-decision over strategies. ``rows``: per strategy {sid, v, sd_n} (v: the combined value - for the
+    """The meta-decision over strategies. ``rows``: per strategy {sid, v, sd_net} (v: the combined value - for the
     current strategy its value of continuing, for the others of starting afresh). index = v + w_R lam VPI(sd_n)
     - xi [s != current]. Returns the chosen sid and the kind of choice: start | continue | adapt | investigate |
     switch."""
@@ -349,7 +356,7 @@ def commitment(rows: List[Dict[str, Any]], cur: Optional[str], c: MSConfig, lam:
         return {"sid": None, "kind": "none"}
     vb = max(r["v"] for r in rows)
     for r in rows:
-        r["vpi"] = (w_R * lam * vpi(r["v"], r.get("sd_n", 0.0), vb)) if (c.vpi and r["v"] < vb) else 0.0
+        r["vpi"] = (w_R * lam * vpi(r["v"], r.get("sd_net") or 0.0, vb)) if (c.vpi and r["v"] < vb) else 0.0
         r["index"] = r["v"] + r["vpi"] - (c.switch_cost if (cur is not None and r["sid"] != cur) else 0.0)
     # ties (e.g. untested strategies with equal priors) are broken by the rows' random ``tie`` keys
     best = max(rows, key=lambda r: (round(r["index"], 9), r.get("tie", 0.0)))
@@ -476,6 +483,19 @@ def progress_target(recs: Sequence[Any], steps: Sequence[Step], seg: SegRow, c: 
     return None                                            # abandoned or still running: censored
 
 
+def _recent_signature(recs: Sequence[Any], n: int = 12) -> Tuple[Any, ...]:
+    """What can still change in a stored trajectory: the outcomes and the verified reward signal of its newest
+    decisions (outcomes mature after the decision was stored)."""
+    out = []
+    for r in list(recs)[-n:]:
+        d = getattr(r, "decision", None)
+        diag = getattr(d, "diagnostics", None) if d is not None else None
+        rs = diag.get("reward_signals") if isinstance(diag, dict) else None
+        v = rs.get("verified_progress_delta") if isinstance(rs, dict) else None
+        out.append((len(getattr(r, "outcomes", None) or []), v))
+    return tuple(out)
+
+
 # ================================================================================================ provider
 class MSLoss:
     """Learner provider ``ms`` (frequent timescale, reads its own trajectories). Every loss recomputes z_S from the
@@ -516,7 +536,7 @@ class MSLoss:
             recs = [r for r in recs if getattr(r, "decision", None) is not None and r.result is not None]
             if not recs:
                 continue
-            key = (len(recs), recs[-1].exp_id)
+            key = (len(recs), recs[-1].exp_id, _recent_signature(recs))
             hit = self._cache.get(oid)
             if hit is not None and hit[0] == key:
                 steps, segs = hit[1], hit[2]
@@ -706,10 +726,11 @@ class MSState:
             if x.sid == s.sid or x.text.strip().lower() == s.text.strip().lower():
                 return False
         self.repertoire.append(s)
-        if len(self.repertoire) > self.c.max_repertoire:          # drop the oldest that is not current
-            for i, x in enumerate(self.repertoire):
+        gen = [x for x in self.repertoire if x.source != "structural"]
+        if len(gen) > self.c.max_repertoire:       # structural candidates follow the tools; generated ones are
+            for x in gen:                          # capped, the oldest that is not current dropped first
                 if x.sid != self.current:
-                    self.repertoire.pop(i)
+                    self.repertoire.remove(x)
                     break
         return True
 

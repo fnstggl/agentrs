@@ -85,9 +85,9 @@ class LCLController:
         self._traj_cache = (key, out)
         return out
 
-    def _train_goal(self, rec: Any, u: float) -> str:
+    def _train_goal(self, rec: Any, rng: Any) -> str:
         ms = getattr(self.a, "ms", None)
-        return ms.goal_for_record(rec, u) if ms is not None else rec.goal_text
+        return ms.goal_for_record(rec, rng) if ms is not None else rec.goal_text
 
     def _current_steps(self) -> List[Any]:
         t = self.a.task

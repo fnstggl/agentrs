@@ -4065,6 +4065,11 @@ class CamLiveAgent:
         out = {"lcl": False, "la": False}
         if self.lcl is not None:
             out["lcl"] = bool(self.lcl.restore_pending(decision))
+        if self.ms is not None:
+            try:
+                out["ms"] = bool(self.ms.restore_decision(decision))
+            except Exception as e:  # noqa: BLE001 — an incomplete record: no strategic forecast for it
+                self.last["replay_ms_error"] = f"{type(e).__name__}: {e}"
         sel = (decision.diagnostics or {}).get("selection")
         info = sel.get("la") if isinstance(sel, dict) else None
         la = self.decider.la

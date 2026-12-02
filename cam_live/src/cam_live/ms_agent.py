@@ -68,10 +68,11 @@ class MSController:
             return base
         return strategy_goal(base, s.text)
 
-    def goal_for_record(self, rec: Any, u: float) -> str:
-        """LCL's training goal of a stored decision: under its recorded strategy for a share ``condition_share``."""
+    def goal_for_record(self, rec: Any, rng: Any) -> str:
+        """LCL's training goal of a stored decision: under its recorded strategy for a share ``condition_share`` (the
+        random draw is taken only when conditioning applies, so LCL's sampling is otherwise unchanged)."""
         m = record_ms(rec)
-        if m is None or not self.conditioned() or u >= self.c.condition_share:
+        if m is None or not self.conditioned() or rng.random() >= self.c.condition_share:
             return rec.goal_text
         return strategy_goal(rec.goal_text, m["text"])
 
@@ -121,8 +122,8 @@ class MSController:
             if seg is None:
                 prev_text = None
                 continue
-            e = ev.setdefault(seg.text, {"k_max": 0, "k_cur": 0, "pos": 0, "k_after": 0, "last_failed": 0,
-                                         "n": 0})
+            e = ev.setdefault(seg.text, {"k_max": 0, "k_cur": 0, "pos": 0, "k_after": 0, "pos_after": 0,
+                                         "last_failed": 0, "n": 0})
             if seg.text != prev_text:
                 e["k_cur"] = 0                          # a new pursuit of the strategy begins here
             prev_text = seg.text
@@ -132,6 +133,9 @@ class MSController:
             if not credited(op, seg.ops) or s.new is None:
                 continue                                # not a test of the strategy / not matured: no evidence
             if s.new or s.r_obj > 0:
+                if e["pos"] > 0:                        # the rate after the first positive counts positives too
+                    e["k_after"] += 1
+                    e["pos_after"] += 1
                 e["pos"] += 1
                 e["last_failed"] = 0
             else:
@@ -157,6 +161,26 @@ class MSController:
         for s in structural_strategies(tools):
             if self.state.add(s):
                 self.state.counts["structural_added"] = self.state.counts.get("structural_added", 0) + 1
+
+    def restore_decision(self, decision: Any) -> bool:
+        """A decision replayed from the runtime's journal after a restore (``select`` is not run again): the objective's
+        decision count, the strategy and its segment, and its pending forecasts are rebuilt from its record."""
+        sel = (decision.diagnostics or {}).get("selection")
+        m = sel.get("ms") if isinstance(sel, dict) else None
+        if not isinstance(m, dict):
+            return False
+        st = self.state
+        sid = m.get("sid")
+        if sid is not None and st.by_sid(sid) is not None:
+            if sid != st.current:
+                st.current, st.seg_start = sid, self.n_obj - int(m.get("commit_len") or 0)
+        r = next((x for x in m.get("values") or [] if x.get("sid") == sid), None)
+        if r is not None and r.get("f_net") is not None and r.get("f_ev") is not None and \
+                decision.decision_id not in st.pending:
+            st.pending[decision.decision_id] = {"sid": sid, "f_net": r["f_net"], "f_ev": r["f_ev"],
+                                                "objective": st.objective}
+        self.n_obj += 1
+        return True
 
     def eligible(self, tools: Sequence[Any]) -> List[Strategy]:
         """The strategies CAM can pursue now: those with an available tool (a strategy without declared operations
@@ -189,7 +213,7 @@ class MSController:
             fb = max(0.0, max(others) - c.switch_cost) if others else 0.0
             is_cur = s.sid == st.current
             est = evidence_estimate(e.get("k_max", 0), e.get("k_cur", 0) if is_cur else 0,
-                                    e.get("pos", 0), e.get("k_after", 0), p0, c, R, fb)
+                                    e.get("pos", 0), e.get("k_after", 0), p0, c, R, fb, e.get("pos_after", 0))
             row = {"sid": s.sid, "text": s.text, "source": s.source, "v_ev": est["v"], "sd_ev": est["sd"],
                    "p_eff": est["p_eff"], "f_ev": est["f"], "rem": est["rem"], "k_max": e.get("k_max", 0),
                    "k_cur": e.get("k_cur", 0) if is_cur else 0, "pos": e.get("pos", 0), "p0": p0,

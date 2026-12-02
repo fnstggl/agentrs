@@ -77,7 +77,7 @@ def test_vpi_properties():
 
 
 def _rows(**v):
-    return [{"sid": k, "v": a, "sd_n": b, "tie": 0.0} for k, (a, b) in v.items()]
+    return [{"sid": k, "v": a, "sd_net": b, "tie": 0.0} for k, (a, b) in v.items()]
 
 
 def test_commitment_kinds():
@@ -311,3 +311,89 @@ def test_the_strategy_shapes_what_is_offered_and_every_lcl_distribution():
     assert info.get("ms_focus") and int(torch.argmax(r)) == 9
     evals = [NS(action=a) for a in pool]
     assert float(ms.focus(p, evals)[9]) == pytest.approx(0.8)
+
+
+def test_recovery_defers_to_the_strategic_level_on_the_strategys_own_repeats():
+    from cam_live.lcl_agent import LCLController
+    from cam_live.ms_agent import MSController
+    ms = MSController.__new__(MSController)
+    ms.c = M.MSConfig()
+    ms.state = M.MSState(ms.c)
+    ms.state.add(M.Strategy("family:platform", "use the platform", ["platform."]))
+    ms.state.current = "family:platform"
+    ops = ["platform.deploy", "servicelab.install_cache", "servicelab.inspect"]
+    evals = [NS(action=NS(operation=o, arguments={}), extras={}, feasible=True) for o in ops]
+    ctl = LCLController.__new__(LCLController)
+    ctl.c = L.LCLConfig(diverse=False)
+    ctl.state = L.LCLState(ctl.c)
+    ctl.cur = {}
+    p = torch.tensor([0.8, 0.1, 0.1], dtype=torch.float64)
+    feas = torch.ones(3, dtype=torch.bool)
+    q = torch.full((3,), 1 / 3, dtype=torch.float64)
+    own = [{"operation": "platform.deploy", "status": "ok"}] * 4
+    ctl.a = NS(redundant_streak=4, internal_read_streak=0, objective_ops=own, ms=ms)
+    rate, dist, info = ctl._recovery(evals, feas, p, q)
+    assert rate == 0.0 and dist is None and info.get("deferred_to_strategy")
+    # repeats of something else (e.g. re-reading notes): recovery as before
+    reads = [{"operation": "internal.inspect", "status": "ok"}] * 4
+    ctl.a = NS(redundant_streak=4, internal_read_streak=0, objective_ops=reads, ms=ms)
+    rate, dist, info = ctl._recovery(evals, feas, p, q)
+    assert rate > 0 and dist is not None and not info.get("deferred_to_strategy")
+
+
+# ------------------------------------------------------------------------------------------------ review regressions
+def test_consecutive_positive_outcomes_keep_the_rate_a_probability():
+    from cam_live.ms_agent import MSController
+    recs = [_rec(f"s.i{i}", "S", ["s."]) for i in range(3)]
+    steps = [_step(r=0.25, new=True, verifiable=True)] * 3
+    ms = MSController.__new__(MSController)
+    ms.c = M.MSConfig()
+    ms.a = NS(lcl=NS(_current_steps=lambda: list(zip(recs, steps))))
+    ev, _ = ms._evidence()
+    e = ev["S"]
+    assert e["pos"] == 3 and e["k_after"] == 2 and e["pos_after"] == 2
+    est = M.evidence_estimate(e["k_max"], e["k_cur"], e["pos"], e["k_after"], 0.5, ms.c, 16, 0.0, e["pos_after"])
+    assert 0.0 < est["v"] <= 1.0 and math.isfinite(est["sd"]) and est["f"] <= 1.0
+
+
+def test_stopping_value_is_bounded_in_time_for_long_horizons():
+    import time
+    t0 = time.perf_counter()
+    big = M.evidence_estimate(2, 2, 0, 0, 0.5, C, 10 ** 6, 0.3)["v"]
+    assert time.perf_counter() - t0 < 0.05
+    assert big == pytest.approx(M.evidence_estimate(2, 2, 0, 0, 0.5, C, C.delay_max, 0.3)["v"])
+    w = M.evidence_estimate(0, 0, 1, 0, 0.5, C, 10 ** 6, 0.0)["v"]
+    assert w == pytest.approx(M.evidence_estimate(0, 0, 1, 0, 0.5, C, 400, 0.0)["v"], abs=1e-9)
+
+
+def test_the_training_cache_sees_outcomes_that_arrive_after_the_decision():
+    rec = _rec("s.a", "S", ["s."])
+    rec.outcomes = []
+    rec.result = NS(expected_outcomes=[NS(query_id="q", categories=[L.VERIFIABLE], description="x", metric="m")])
+    rec.pending_queries = []
+    loss = M.MSLoss({}, M.MSConfig(), lambda: [("o", [rec])], lambda: "")
+    first = loss._pools()[0][2][0]
+    assert first.new is None                                         # pending at first
+    rec.outcomes = [NS(query_id="q", verified=True, value=1.0, status="observed")]
+    rec.decision.diagnostics["reward_signals"] = {"verified_progress_delta": 1.0}
+    again = loss._pools()[0][2][0]
+    assert again.new is True and again.r_obj == 1.0
+
+
+def test_the_sls_verifier_answers_for_the_action_that_attempted_the_change():
+    from cam_live.contracts import ActionSpec, AuthorizationDecision, AuthVerdict
+    from cam_live.eval.servicelab import MARKET_TOOL, Routes, SLSVerifier, SLSWorld, sl_task
+    from cam_live.validation import OffsetClock
+    w = next(i for i in range(10) if Routes.make(i).market.get("user login"))
+    env = SLSWorld(w, OffsetClock())
+    env.new_objective("user login", "o")
+    good = env.routes.market["user login"]
+    bad = next(p for p in ("community", "vendor") if p != good)
+    allow = AuthorizationDecision(AuthVerdict.ALLOW)
+    r1 = env.execute(ActionSpec("a1", MARKET_TOOL, arguments={"plugin": bad}), allow)
+    r2 = env.execute(ActionSpec("a2", MARKET_TOOL, arguments={"plugin": good}), allow)
+    v = SLSVerifier(env, sl_task("user login", "o", max_decisions=4))
+    q1 = [q for q in r1.expected_outcomes if L.VERIFIABLE in (q.categories or [])]
+    q2 = [q for q in r2.expected_outcomes if L.VERIFIABLE in (q.categories or [])]
+    o = {x.query_id: x.value for x in v.measure(q1 + q2)}                # measured after both actions ran
+    assert o[q1[0].query_id] == 0.0 and o[q2[0].query_id] == 1.0

@@ -32,9 +32,11 @@ available tool are candidates; one whose tools disappear is terminated.
 
 **How a strategy conditions behaviour.** (a) the proposer's digest gets a data line `[strategy] CAM's current
 strategy, chosen by its strategic values: ...` (Ornith generates under it); (b) LCL's values and intentions are
-evaluated for O (+) s; (c) every LCL distribution (base, ordinary, probes, both experiment components, q_div) is the
-strategy's intra-option policy: when the strategy's actions hold less than `focus_share` (0.95) of the mass they
-are scaled up to it, preferences within each group unchanged; the offer's pool ranking is focused the same way (with
+evaluated for O (+) s; (c) LCL's base distribution and its diverse-exploration distribution q_div - so every
+distribution LCL builds from them (ordinary, probes, both experiment components, recovery) - become the strategy's
+intra-option policy: when the strategy's actions hold less than `focus_share` (0.95) of the mass they are scaled up
+to it, preferences within each group unchanged (LCL's learned tilts and the exploration floor act on top, so a
+learned advantage with authority can still move mass off the strategy; the logged behaviour probabilities stay exact); the offer's pool ranking is focused the same way (with
 16 offered candidates of ~35, a strategy's action that is not offered cannot be taken). Exploration therefore happens
 within the strategy; exploration *between* strategies is the strategic level's job (investigation, optimal
 abandonment). LCL's repetition recovery explores the strategy's unused operations when the repeats are the
