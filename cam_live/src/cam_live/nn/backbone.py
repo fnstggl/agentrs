@@ -862,6 +862,10 @@ class _Backbone(nn.Module):
             sl = slice(L - len(r), L) if left else slice(0, len(r))
             ids[i, sl] = torch.tensor(list(r), dtype=torch.long)
             attn[i, sl] = 1
+        if getattr(self.cfg, "embed_pipeline_overlap", False) and self.device.type == "cuda":
+            # ACCEL: pinned, non-blocking copies - the host does not wait for the device to drain before the next batch
+            return (ids.pin_memory().to(self.device, non_blocking=True),
+                    attn.pin_memory().to(self.device, non_blocking=True))
         return ids.to(self.device), attn.to(self.device)
 
     # ---- semantic embedding ---------------------------------------------------------------------------------------------
@@ -886,6 +890,8 @@ class _Backbone(nn.Module):
         repeating its first text — so its embedding never depends on which other texts share the call (with
         batch-dependent shapes the bf16 kernels change their reduction order: ~1 % relative, and the cache kept
         whichever version came first)."""
+        overlap = bool(getattr(self.cfg, "embed_pipeline_overlap", False))
+        n_tok = 0 if not overlap else None          # overlap: tokens counted from the rows, no per-batch device sync
         groups: "OrderedDict[int, List[int]]" = OrderedDict()
         for i in sorted(range(len(rows)), key=lambda i: -len(rows[i])):
             groups.setdefault(self.embed_bucket(len(rows[i])), []).append(i)
@@ -911,7 +917,10 @@ class _Backbone(nn.Module):
                     captures.append(({k: v[: len(grp)] for k, v in cap.items()}, real))
                 for r, j in enumerate(grp):
                     out[j] = pooled[r]
-                self.stats["embedded_tokens"] += int(real.sum())
+                if overlap:
+                    self.stats["embedded_tokens"] += sum(len(rows[j]) for j in grp)
+                else:
+                    self.stats["embedded_tokens"] += int(real.sum())
         return torch.stack(out, 0)    # type: ignore[arg-type]
 
     @torch.no_grad()

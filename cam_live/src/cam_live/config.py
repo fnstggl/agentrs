@@ -54,6 +54,10 @@ class BackboneConfig:
     #: without building the graph nobody can use (held-out validation re-encoded world_model_adapters' records with a
     #: full with-gradient forward: ~310 texts / 58 k tokens per slow step, measured on Ornith). Default since 2026-12-02.
     embed_grad_only_in_grad_mode: bool = True
+    #: ACCEL (operational, research, off): the canonical embedding loop issues its fixed-shape forwards without a host
+    #: synchronisation per batch (pinned non-blocking input copies, token statistics from the rows), so the two devices
+    #: of a pipeline split work on consecutive batches at once; the same kernels on the same shapes (bitwise values)
+    embed_pipeline_overlap: bool = False
     #: ACCEL (operational): tokens per forward of ``embedding_vjp`` (0 = ``nn.embed_grad_batch_tokens``); bounds the
     #: peak memory of the deferred adapter gradient
     vjp_batch_tokens: int = 0
