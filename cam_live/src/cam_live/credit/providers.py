@@ -310,9 +310,16 @@ class TrajectoryEncoder:
         credit assignment, so that no decision of a long trajectory is left without credit). ``semantic``: with a
         graph into the semantic adapters (newest ``grad_last`` context items) for the newest ``last`` decisions,
         never cached (the slow step's protection of readers of the representation, ``learner``)."""
-        recs = [r for r in (records if records is not None else self.records(objective_id)) if is_top_level(r)]
-        if not full:
-            recs = recs[-(int(last) if last else self.max_len):]
+        u = self.units
+        if records is None and not full and u is not None and u.incremental and parse_unit(objective_id)[1] is None:
+            # ACCEL (CreditUnits.incremental): the newest top-level decisions of a lifetime are read by id instead of
+            # decoding the whole lifetime and keeping its tail (the same records, in the same order)
+            u._sync(objective_id)
+            recs = self.store.get_many(u._light[objective_id][3][-(int(last) if last else self.max_len):])
+        else:
+            recs = [r for r in (records if records is not None else self.records(objective_id)) if is_top_level(r)]
+            if not full:
+                recs = recs[-(int(last) if last else self.max_len):]
         if not recs:
             return None
         key = (objective_id, len(recs))
@@ -953,12 +960,22 @@ class CreditAssigner:
     def __init__(self, model: LatentModelAPI, store: SqliteExperienceStore, *,
                  rudder: Optional[ReturnDecompositionProvider] = None, cocoa: Optional[HindsightProvider] = None,
                  selector: Optional[EstimatorSelector] = None, beta: float = 0.0, clock: Optional[Clock] = None,
-                 goal_relevant_only: bool = True, segment_decisions: int = 16):
+                 goal_relevant_only: bool = True, segment_decisions: int = 16, share_encoder: bool = False,
+                 incremental_units: bool = False):
         self.model, self.store, self.rudder, self.cocoa = model, store, rudder, cocoa
+        #: ACCEL (exact, off): RUDDER and COCOA read the latents of the same trajectories under the same model; with
+        #: their own encoders (CamLiveAgent) every ``assign`` encoded each credited unit twice. Shared only when the
+        #: two encoders would chunk and window identically (the same inputs, so the same tensors)
+        if share_encoder and rudder is not None and cocoa is not None and rudder.encoder is not cocoa.encoder:
+            a, b = rudder.encoder, cocoa.encoder
+            if (a.model is b.model and a.store is b.store and a.max_len == b.max_len and a.chunk == b.chunk
+                    and not b._cache):
+                cocoa.encoder = a
+        self.shared_encoder = rudder is not None and cocoa is not None and rudder.encoder is cocoa.encoder
         #: credit units (``credit.segments``): a closed objective is one unit; an open objective's complete blocks of
         #: ``segment_decisions`` top-level decisions are units, so learned credit and held-out evidence exist inside
         #: one long objective (CR). 0 = lifetimes only (the behaviour before CR).
-        self.units = CreditUnits(store, segment_decisions)
+        self.units = CreditUnits(store, segment_decisions, incremental=incremental_units)
         for prov in (rudder, cocoa):
             if prov is not None:
                 prov.units = self.units

@@ -1100,7 +1100,10 @@ class CamLiveAgent:
         from .lcl_agent import LCLController
         self.lcl: Optional[LCLController] = LCLController(self, cfg) if cfg.section("lcl").get("enabled") else None
         # ---- durable experience, registries ----
-        self.store = SqliteExperienceStore(os.path.join(self.dir, RunFiles.STORE), seed=cfg.seed, durable=s.durable)
+        # ACCEL scaling (docs/ACCELERATION.md section 8; exact, all off unless configured): credit.store may set
+        # decode_cache_mb, fast_update, lookup_indexes, shared_sample_index
+        self.store = SqliteExperienceStore(os.path.join(self.dir, RunFiles.STORE), seed=cfg.seed, durable=s.durable,
+                                           **_store_accel(cfg.section("credit").get("store", {})))
         # ---- persistent latent state of the experiential core, carried across decisions (PS, KF-E04) ----
         pss = PersistSettings.from_cfg(cfg)
         self.persist: Optional[PersistentStateChain] = None
@@ -1127,7 +1130,10 @@ class CamLiveAgent:
         self.selector = EstimatorSelector(log_path=os.path.join(self.dir, "credit_selection.jsonl"), clock=self.clock)
         self.assigner = CreditAssigner(self.model, self.store, rudder=self.rudder, cocoa=self.cocoa,
                                        selector=self.selector, beta=s.credit_beta, clock=self.clock,
-                                       segment_decisions=int(cfg.section("credit").get("segment_decisions", 16)))
+                                       segment_decisions=int(cfg.section("credit").get("segment_decisions", 16)),
+                                       share_encoder=bool(cfg.section("credit").get("share_trajectory_encoder",
+                                                                                     False)),
+                                       incremental_units=bool(cfg.section("credit").get("incremental_units", False)))
         # the agent's experiments reach the experience store and credit-estimator selection runs on held-out
         # experiment lifetimes when they exist (RC-08, change request DX-1)
         self.assigner.attach_experiments(self.experiments)
@@ -4557,3 +4563,14 @@ def build_agent(cfg: Optional[CamLiveConfig] = None, run_dir: str = "", clock: O
     run_dir = run_dir or os.path.join(cfg.resolved_home(), "runs", new_id("run"))
     s = AgentSettings.from_cfg(cfg, **settings) if settings else None
     return CamLiveAgent(cfg, run_dir, clock=clock, task=task, verifier=verifier, settings=s)
+
+
+#: SqliteExperienceStore options the configuration may set (``credit.store``): the exact ACCEL scaling switches only
+_STORE_ACCEL = ("decode_cache_mb", "fast_update", "lookup_indexes", "shared_sample_index")
+
+
+def _store_accel(sec: Dict[str, Any]) -> Dict[str, Any]:
+    unknown = set(sec or {}) - set(_STORE_ACCEL)
+    if unknown:
+        raise KeyError(f"unknown credit.store options {sorted(unknown)}; known: {list(_STORE_ACCEL)}")
+    return dict(sec or {})
