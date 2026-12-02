@@ -47,19 +47,24 @@ repeats itself; its evidence model knows how long that is consistent with succes
 
 Every loss recomputes z_S from the stored window through the core, so strategic gradients reach the shared network.
 
-* **Q_S(h, s)**: intra-option n-step targets (n = 6, gamma = 0.95) over the decisions executed under s,
-  y_t = sum_k gamma^k r_{t+k} + gamma^m U(h_{t+m}, s), U(h', s) = max(Q_S(h', s), max_{s'} Q_S(h', s') - xi):
-  the value of continuing s with the option to interrupt it optimally later (Sutton, Precup & Singh 1999; the
-  interruption theorem). The window ends at the point CAM switched and bootstraps there, so a switch is never
-  counted as failure of s; invested effort enters only through what it changed in h (no sunk cost).
+* **Q_S(h, s)**, the committed value of pursuing s from h: intra-option n-step targets (n = 6, gamma = 0.95) over
+  the decisions executed under s, y_t = sum_k gamma^k r_{t+k} + gamma^m Q_S(h_{t+m}, s) (Sutton, Precup & Singh
+  1999). The window ends where CAM switched and bootstraps there with s's own continuation value, so a switch is never
+  counted as failure of s; invested effort enters only through what it changed in h (no sunk cost). Switching is the
+  decision rule's job (greedy interruption on these values, the interruption theorem). A first version bootstrapped
+  with max(Q_S(h', s), max_s' Q_S(h', s') - xi) ("continue or switch optimally"): with cheap switching every
+  strategy is then worth about the best one (measured 0.85-0.89 for all at an objective's start) and the values lose
+  exactly the distinctions commitment needs.
 * **Cautious credit**: only verified objective progress produced by the strategy's own actions is credited to it;
   an exploratory action of another family inside the segment contributes nothing.
 * **Lack of evidence is not evidence of failure**: a row whose own verification is pending gets no label; a later
   pending verification ends the window early (bootstrap before it); a window reaching the end of a still-running
   objective gives no label.
-* **ms_progress**: P(the strategy's own actions produce a verified positive outcome within the next H = 6 decisions
-  under it | h), labelled only when the strategy was pursued for H decisions, produced an outcome, or the objective
-  ended; abandoned earlier = censored (not adequately tested).
+* **ms_progress**, the strategic consequence prediction: P(the next action through s produces a verified positive
+  outcome | h). Every matured decision that acted through s is a label (a one-step hazard), so abandoning a strategy
+  censors nothing. (A first version labelled H-decision windows only when the strategy was pursued for H decisions or
+  succeeded; abandonment is informative, so this dropped exactly the abandoned failures: forecasts ~0.95 everywhere
+  and the network never earned authority.)
 * **Honest uncertainty**: each ensemble member sees a Poisson(1) bootstrap weighting of the rows (bootstrapped
   ensembles, Osband et al. 2016); their disagreement is the network's epistemic uncertainty.
 * Strategy-conditioned LCL rows: for decisions taken under a strategy, `condition_share` (0.5) of LCL's training
@@ -81,7 +86,8 @@ need; then it is abandoned.
 
 **Authority.** v = lam Q_S + (1 - lam) v_E with variance lam s_N^2 + (1 - lam) s_E^2 + lam (1 - lam) (Q_S - v_E)^2;
 lam is the level of an anytime-valid betting test (LCL's `RestartBetting`) of the network's strategic consequence
-forecasts against the evidence model's, prequential log loss on the same matured labels. Nothing learned has
+forecasts against the evidence model's (its forecast of the same event: P(eff | k_max) P(d = k_cur + 1 | d > k_max),
+or the observed rate once the strategy works), prequential log loss on the same matured one-step labels. Nothing learned has
 influence before evidence; experiments never confer it.
 
 **Commitment.** index(s) = v(s) + w_R lam VPI(s) - xi [s != current], VPI the myopic expected value of perfect

@@ -21,7 +21,7 @@ def _rec(op, text=None, ops=(), alts=(), goal="obj"):
                                                      decision_id="d" + op), result=NS())
 
 
-C = M.MSConfig(enabled=True, gamma=0.9, n_step=3, horizon=3, delay_max=8, switch_cost=0.03)
+C = M.MSConfig(enabled=True, gamma=0.9, n_step=3, delay_max=8, switch_cost=0.03)
 
 
 # ------------------------------------------------------------------------------------------------ evidence model
@@ -61,7 +61,7 @@ def test_remaining_resources_bound_the_value():
 
 
 def test_a_working_strategy_is_valued_by_its_rate():
-    e = M.evidence_estimate(0, 0, 2, 1, 0.5, C, 16, 0.0)
+    e = M.evidence_estimate(0, 0, 2, 1, 0.5, C, 16, 0.0, pos_after=1)
     assert e["p_eff"] == 1.0 and e["f"] > 0.5 and e["v"] > 0.5
 
 
@@ -135,17 +135,24 @@ def test_value_target_is_terminal_at_verified_completion_and_immature_with_pendi
     assert M.value_target(recs, steps_p, segs[1], C, closed=True) is None             # its own outcome pending
 
 
-def test_progress_labels_are_censored_unless_the_strategy_was_adequately_tested():
-    recs = [_rec("p.d", "P", ["p."]), _rec("p.d", "P", ["p."]), _rec("s.i", "S", ["s."]), _rec("s.i", "S", ["s."]),
-            _rec("s.i", "S", ["s."]), _rec("s.i", "S", ["s."])]
-    steps = [_step() for _ in range(6)]
+def test_consequence_labels_are_one_step_and_never_censored_by_abandonment():
+    recs = [_rec("p.d", "P", ["p."]), _rec("s.i", "P", ["p."]), _rec("s.i", "S", ["s."]), _rec("s.i", "S", ["s."])]
+    steps = [_step(), _step(r=0.25, new=True, verifiable=True), _step(new=True, verifiable=True),
+             L.Step("e", 0.0, [], None, True)]
     segs = M.strategic_rows(recs, steps)
-    assert M.progress_target(recs, steps, segs[0], C, closed=True) is None      # abandoned after 2 < H: censored
-    assert M.progress_target(recs, steps, segs[2], C, closed=False) == 0.0      # pursued H = 3 decisions: failure
-    assert M.progress_target(recs, steps, segs[4], C, closed=False) is None     # still running
-    assert M.progress_target(recs, steps, segs[4], C, closed=True) == 0.0       # the objective ended under it
-    steps[1] = _step(r=0.0, new=True, verifiable=True)
-    assert M.progress_target(recs, steps, segs[0], C, closed=True) == 1.0
+    assert M.progress_target(recs, steps, segs[0], C, closed=False) == 0.0     # abandoned after one step: still a label
+    assert M.progress_target(recs, steps, segs[1], C, closed=False) is None    # acted through another strategy
+    assert M.progress_target(recs, steps, segs[2], C, closed=False) == 1.0
+    assert M.progress_target(recs, steps, segs[3], C, closed=True) is None     # pending verification
+
+
+def test_evidence_forecast_is_the_next_decisions_outcome():
+    fresh = M.evidence_estimate(0, 0, 0, 0, 0.5, C, 16, 0.0)
+    assert fresh["f"] == pytest.approx(0.5 / 8)
+    cont = M.evidence_estimate(3, 3, 0, 0, 0.5, C, 16, 0.0)
+    P, ds = M.delay_posterior(3, 0.5, 8)
+    assert cont["f"] == pytest.approx(P / len(ds))
+    assert M.evidence_estimate(3, 0, 0, 0, 0.5, C, 16, 0.0)["f"] == 0.0         # a restart cannot pay off at once
 
 
 # ------------------------------------------------------------------------------------------------ focus / text

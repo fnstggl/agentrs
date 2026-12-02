@@ -15,18 +15,20 @@ scripted supervisor, no hardcoded strategy:
   strategy as a data line of its digest.
 
 * **Learned strategic value and consequence prediction** (new heads; everything else is shared):
-    - ``ms_value``  Q_S(h, s) in [0, 1], an ensemble: discounted verified objective return of pursuing s from h with
-      the option to interrupt it later. Intra-option n-step targets (Sutton, Precup & Singh 1999) over the decisions
-      executed under s, bootstrapped (no gradient) at the end of the window or at the point where CAM switched with
-      U(h', s) = max(Q_S(h', s), max_s' Q_S(h', s') - xi) - the value of continuing *or* interrupting optimally, so
-      a switch never counts as failure of s and invested effort enters only through what it changed in h. Only
+    - ``ms_value``  Q_S(h, s) in [0, 1], an ensemble: discounted verified objective return of pursuing s from h (the
+      committed continuation value of the option). Intra-option n-step targets (Sutton, Precup & Singh 1999) over the
+      decisions executed under s, bootstrapped (no gradient) with Q_S(h', s) at the end of the window or at the point
+      where CAM switched - a switch never counts as failure of s, and invested effort enters only through what it
+      changed in h. (A bootstrap that may also switch, max(Q_S(h', s), max_s' Q_S(h', s') - xi), makes every
+      strategy worth about the best one when switching is cheap - measured: 0.85-0.89 for all at an objective's start
+      - and erases what the commitment decision needs; interruption is the decision rule's job.) Only
       outcomes produced by the strategy's own actions are credited to it (cautious credit); a window whose
       verifications are pending, or that reaches the end of a still-running objective, gives no label (lack of
       evidence is not evidence of failure). Each member sees a Poisson(1) bootstrap weighting of the rows, so its
       disagreement is an honest epistemic signal.
-    - ``ms_progress`` P(the strategy's own actions produce a verified positive outcome within the next H decisions
-      under it | h): labelled only when the strategy was actually pursued for H decisions, produced a verified
-      outcome, or the objective ended; a strategy abandoned earlier is censored (not adequately tested).
+    - ``ms_progress`` P(the next action through s produces a verified positive outcome | h): every matured decision
+      that acted through s is a label (one-step hazard), so abandonment censors nothing. (H-decision windows censored
+      at abandonment dropped exactly the abandoned failures: forecasts ~0.95 everywhere, authority never earned.)
 
 * **Pretrained / unlearned bootstrap: the evidence model** (non-neural, within one objective only, nothing carried
   across objectives - the "strategic learning off" arm keeps exactly this): each strategy is effective (H1) with
@@ -46,7 +48,9 @@ scripted supervisor, no hardcoded strategy:
 * **Commitment** (lightweight monitoring every decision; option interruption with honest uncertainty and value of
   information, rational metareasoning): index(s) = v(s) + w_R VPI(s) - xi [s != current]. VPI is the myopic expected
   value of perfect information (Dearden, Friedman & Russell 1998) of the network's epistemic uncertainty about s
-  against the best value, weighted by the share of the remaining budget that could still use it. argmax: continue
+  against the best value, weighted by the share of the remaining budget that could still use it; with full authority
+  this is greedy interruption on the learned committed values (Sutton, Precup & Singh 1999), with none the evidence
+  model's optimal stopping, in between their authority-weighted average. argmax: continue
   the current strategy; *adapt* (keep it, replace the tactic) when its own latest action failed verifiably;
   *investigate* an alternative chosen for its information value; *switch* (terminate and replace) to an
   alternative with a higher value. Deeper strategic reasoning (the backbone generates new candidates) runs only
@@ -87,7 +91,6 @@ class MSConfig:
     batch: int = 12
     gamma: float = 0.95
     n_step: int = 6
-    horizon: int = 6                      # H of the strategic consequence prediction (decisions under the strategy)
     w_value: float = 1.0
     w_progress: float = 1.0
     bootstrap_weights: bool = True        # Poisson(1) row weights per ensemble member
@@ -302,21 +305,20 @@ def evidence_estimate(k_max: int, k_cur: int, pos: int, k_after: int, p0: float,
     survive); ``pos``: its verified positive outcomes; ``k_after``: matured credited decisions after its first one
     and ``pos_after`` the positive ones among them (rate rho = (pos_after + 1) / (k_after + 2) <= 1). Returns
     value v (optimal stopping, ``fallback`` = the best alternative started afresh), sd, P(effective), the forecast f
-    of a verified positive outcome within the next H decisions under it, and the expected remaining delay."""
-    H, g = int(c.horizon), float(c.gamma)
+    that its next decision produces a verified positive outcome, and the expected remaining delay."""
+    g = float(c.gamma)
     R = max(0, int(R))
     if pos > 0:                                     # it works: the next positive outcome at rate rho per decision
         rho = min(1.0, (min(pos_after, k_after) + 1.0) / (k_after + 2.0))
         x = g * (1.0 - rho)                         # sum_{t=1..R} g^t rho (1 - rho)^(t-1), closed form
         v = g * rho * (1.0 - x ** R) / (1.0 - x) if R > 0 else 0.0
-        f = 1.0 - (1.0 - rho) ** H
-        return {"v": v, "sd": math.sqrt(rho * (1 - rho)) * v + 1e-3, "p_eff": 1.0, "f": f, "rem": 1.0 / rho}
+        return {"v": v, "sd": math.sqrt(rho * (1 - rho)) * v + 1e-3, "p_eff": 1.0, "f": rho, "rem": 1.0 / rho}
     P, ds = delay_posterior(k_max, p0, c.delay_max)
     kc = min(int(k_cur), int(k_max))
     rems = [d - kc for d in ds]
     v = stopping_value(P, rems, g, R, fallback)
     n = len(rems)
-    f = P * sum(1 for r in rems if r <= H) / n if n else 0.0
+    f = P * sum(1 for r in rems if r == 1) / n if n else 0.0          # the next decision: P(d = k_cur + 1)
     mg = sum(g ** r for r in rems) / n if n else 0.0
     return {"v": v, "sd": math.sqrt(max(P * (1 - P), 0.0)) * mg + 1e-3, "p_eff": P, "f": f,
             "rem": sum(rems) / n if n else float("inf")}
@@ -431,7 +433,9 @@ def achieved_index(steps: Sequence[Step]) -> Optional[int]:
 
 def value_target(recs: Sequence[Any], steps: Sequence[Step], seg: SegRow, c: MSConfig, closed: bool
                  ) -> Optional[Tuple[float, Optional[int], int]]:
-    """Intra-option n-step target of Q_S(h_t, s): (discounted credited reward, bootstrap index or None, its power)
+    """Intra-option n-step target of the committed value Q_S(h_t, s) - pursuing s from h_t: (discounted credited
+    reward, bootstrap index or None, its power), bootstrapped with Q_S(h_b, s) itself (also at a switch point: the
+    value of continuing s there, so a switch never counts as its failure)
     or None when the row is immature (its own verification is pending, or the window reaches the end of a still-
     running objective). A later decision whose verification is pending ends the window early: the target
     bootstraps at that decision instead of counting its unknown outcome as nothing."""
@@ -453,7 +457,7 @@ def value_target(recs: Sequence[Any], steps: Sequence[Step], seg: SegRow, c: MSC
             return part, None, k + 1                      # verified completion: terminal
     b = t + m
     if b < T:
-        return part, b, m                                 # bootstrap with U(h_b, s) (intra-option)
+        return part, b, m                                 # bootstrap with Q_S(h_b, s) (intra-option)
     if closed:
         return part, None, m                              # the objective is over: nothing follows
     return None
@@ -461,26 +465,17 @@ def value_target(recs: Sequence[Any], steps: Sequence[Step], seg: SegRow, c: MSC
 
 def progress_target(recs: Sequence[Any], steps: Sequence[Step], seg: SegRow, c: MSConfig, closed: bool
                     ) -> Optional[float]:
-    """1 / 0 for "a verified positive outcome of the strategy's own actions within the next H decisions under it",
-    None when censored (abandoned earlier, still running, or a verification pending)."""
-    T = len(steps)
+    """The strategic consequence label of decision t under strategy s: 1 / 0 for "its action, acting through s,
+    produced a verified positive outcome (an intermediate outcome or verified objective progress)"; None when the
+    action did not act through s (not a test of it) or its verification is pending. Every matured decision is
+    labelled, so abandoning a strategy early censors nothing (an H-decision window censored at abandonment biased
+    the labels toward success: abandoned failures were dropped)."""
     t = seg.t
-    W = min(int(c.horizon), seg.end - t)
-    for k in range(W):
-        s = steps[t + k]
-        op = recs[t + k].decision.chosen.operation
-        if credited(op, seg.ops) and (s.new or s.r_obj > 0):
-            return 1.0
-        if s.new is None:
-            return None
-    if seg.end - t >= c.horizon:
-        return 0.0                                         # pursued for H decisions: adequately tested
-    if closed and seg.end == T:
-        return 0.0                                         # the objective ended under it
-    term = achieved_index(steps)
-    if term is not None and term < seg.end:
-        return 0.0
-    return None                                            # abandoned or still running: censored
+    s = steps[t]
+    op = recs[t].decision.chosen.operation
+    if not credited(op, seg.ops) or s.new is None:
+        return None
+    return 1.0 if (s.new or s.r_obj > 0) else 0.0
 
 
 def _recent_signature(recs: Sequence[Any], n: int = 12) -> Tuple[Any, ...]:
@@ -608,27 +603,14 @@ class MSLoss:
             y = torch.tensor([use[i][3][0] for i in vi], dtype=torch.float32, device=dev)
             bi = [i for i in vi if use[i][3][1] is not None]
             if bi:
-                with torch.no_grad():                       # U(h_b, s) = max(Q(h_b, s), max_s' Q(h_b, s') - xi)
+                with torch.no_grad():                       # the committed continuation value Q_S(h_b, s)
                     brecs = [use[i][0][use[i][3][1]] for i in bi]
                     btok = model.tokenize([store.items(r.context_item_refs) for r in brecs])
                     bout = model.core_forward(btok, None)
-                    texts: List[List[str]] = []
-                    for i, r in zip(bi, brecs):
-                        own = use[i][2].text
-                        mb = record_ms(r) or {}
-                        cand = list(mb.get("alts") or []) + ([mb["text"]] if mb.get("text") else [])
-                        alts = list(dict.fromkeys(a for a in cand if a != own))     # every strategy valued at b
-                        texts.append([own] + alts[: max(0, c.max_repertoire - 1)])
-                    K = max(len(x) for x in texts)
-                    flat = [x for row in texts for x in row + [row[0]] * (K - len(row))]
-                    be_s = model.encode_goals(flat).view(len(bi), K, -1)
+                    be_s = model.encode_goals([use[i][2].text for i in bi]).unsqueeze(1)
                     be_o = model.encode_goals([r.goal_text for r in brecs])
-                    bz = self._z(model, bout.b, bout.h, btok.pad_mask, be_s, be_o)
-                    bq = torch.sigmoid(self.heads["ms_value"](bz)).mean(-1)               # [R, K]
-                    mask = torch.tensor([[j < len(row) for j in range(K)] for row in texts], device=dev)
-                    alt = bq.masked_fill(~mask, -1.0)
-                    alt[:, 0] = -1.0
-                    u = torch.maximum(bq[:, 0], alt.max(-1).values - c.switch_cost).clamp_min(0.0)
+                    bz = self._z(model, bout.b, bout.h, btok.pad_mask, be_s, be_o)[:, 0]
+                    u = torch.sigmoid(self.heads["ms_value"](bz)).mean(-1)                 # [R]
                 for r_, i in enumerate(bi):
                     y[vi.index(i)] = y[vi.index(i)] + c.gamma ** use[i][3][2] * u[r_]
             y = y.clamp(0.0, 1.0)
