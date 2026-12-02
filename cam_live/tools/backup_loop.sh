@@ -12,6 +12,8 @@ REPO=$(cd "$(dirname "$0")/../.." && pwd)
 NAME=$(basename "$RUN")
 WORK=/workspace/agentrs-cache/backup_work; mkdir -p "$WORK"
 while true; do
+  # staging left by an interrupted backup (killed loop, failed upload): removed after 6 h
+  find "$WORK" -maxdepth 1 -mindepth 1 \( -name 'camlive-backup-*' -o -name 'stage-*' \) -mmin +360 -exec rm -rf {} + 2>/dev/null
   # CAM's external account credentials and registry: a local root-only mirror (never uploaded; runtime/carried_accounts)
   PYTHONPATH="$REPO/cam_live/src" python3 -c "import sys; from cam_live.runtime.carried_accounts import mirror; mirror(sys.argv[1])" "$RUN" 2>/dev/null || true
   CK=$(readlink -f "$RUN/checkpoints/LATEST" 2>/dev/null || true)

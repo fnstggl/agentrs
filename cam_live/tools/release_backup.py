@@ -136,9 +136,16 @@ def backup(a) -> int:
         if name.startswith(f"{tag}.tar.part"):
             os.remove(path)
     print(json.dumps({"tag": tag, "release": rel.get("html_url"), "parts": len(parts), "files": len(files)}))
-    if a.verify:
-        return verify(tag, os.path.join(work, "verify"))
-    return 0
+    try:
+        if a.verify:
+            return verify(tag, os.path.join(work, "verify"))
+        return 0
+    finally:
+        # the work directory (manifest, the verification download: a full copy of the backup) is removed once the
+        # backup is uploaded and checked - left behind, every 2-hourly backup kept ~2.5 GB (live 2026-12-02: 57 GB,
+        # the run paused for lack of space)
+        import shutil
+        shutil.rmtree(work, ignore_errors=True)
 
 
 def download(tag: str, out: str) -> dict:
