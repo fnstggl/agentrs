@@ -124,6 +124,37 @@ The four validation cases: **persistence** (platform best: no plugin, platform w
 odd worlds' platform), **poor execution on a promising route** (incompatible / dependency failures in self-host, the
 wrong plugin where a plugin works), **newly available superior alternative** (bundle objectives).
 
-## 5. Results
+## 5. Development record (what the pilots and an independent review found; all fixed before the reported runs)
+
+Every defect below was found by running the real agent or by an independent read of the code, and fixed with a
+regression test (`tests/predict/test_ms.py`, 26 tests; LCL's own 21 tests unchanged and passing). Runs made before a
+fix are kept under `runs/cam_live/ms/superseded/` and are not reported.
+
+1. A strategy whose tools are not available in the current objective (the bundle of an earlier one) stayed a
+   candidate and was "pursued" for a whole objective without evidence. Only strategies with an available tool are
+   candidates; a current one whose tools disappear is terminated.
+2. The offer: 16 candidates of ~35 are offered, ranked by the trainable policy; a strategy's action that is not
+   offered cannot be taken (strategy "platform", 7 of 8 executed actions self-host). The strategy now focuses the
+   offer's pool ranking too.
+3. A focus of 0.8 left enough off-strategy mass to break a deployment that needs consecutive stages (two
+   off-strategy actions in a row restart it). Committing means acting through the strategy: 0.95.
+4. Independent review (5 real defects): the evidence model's post-success rate could exceed 1 and raise inside the
+   decision cycle (two positives in a row; the strategic records froze for the rest of the objective); the training
+   cache did not see outcomes arriving after a decision (delivering steps of closed objectives learned as failures);
+   a key mismatch disabled value-of-information investigation; the optimal-stopping value was O(R x D) for live
+   budgets (now O(D^2)); SLS answered "feature live" when the runtime measured (after the *next* action) instead of
+   for the action that attempted it. Also: bundle latency index, LCL's random stream drawn without the strategic
+   level (now untouched), WAL replay of strategic records, repertoire churn.
+5. Interrupting values: a bootstrap max(Q(h', s), max_s' Q(h', s') - xi) made all strategies worth the best one
+   (0.85-0.89 at every objective's start). Replaced by the committed continuation value (section 2).
+6. Censoring bias: strategic consequence labels on H-decision windows dropped abandoned failures (forecasts ~0.95,
+   authority never earned). Replaced by one-step labels (section 2).
+7. **Checkpoints of the experiment driver** (`eval/servicelab.py cmd_run`, pre-existing): checkpoints are immutable,
+   so `agent.save(agent_checkpoint)` after every objective failed silently after the first one; held-out runs
+   started from the weights after the FIRST objective. Fixed (`save_latest`: a new directory per objective, the link
+   `agent_checkpoint` points at the newest, errors recorded). **This also affects LCL's earlier ServiceLab held-out
+   evidence** (docs/LCL.md: `learn_L/agent_checkpoint` holds `agent decisions=13`, the first of 8 objectives).
+
+## 6. Results
 
 (pending)
