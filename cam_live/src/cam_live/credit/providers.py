@@ -25,12 +25,13 @@ Nothing here produces a reward: credit is bookkeeping about verified / measured 
 from __future__ import annotations
 
 import bisect
+import contextlib
 import dataclasses
 import hashlib
 import json
 import math
 from dataclasses import dataclass, field
-from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Set, Tuple
+from typing import Any, Callable, Dict, Iterable, Iterator, List, Optional, Sequence, Set, Tuple
 
 import torch
 from torch import Tensor
@@ -387,11 +388,40 @@ class _ReturnCache:
         self.store, self.beta, self.require_closed, self.verified_only = store, beta, require_closed, verified_only
         self.units = units
         self._final: Dict[str, TrajectoryReturn] = {}
+        self._memo: Optional[Dict[str, TrajectoryReturn]] = None
+        self.stats = {"computed": 0, "memo_hits": 0}
+
+    @contextlib.contextmanager
+    def pass_memo(self) -> Iterator[None]:
+        """ACCEL: inside this block a unit's return is computed once, matured or not (``get`` without ``records``).
+        For a pass that writes nothing a return depends on (``ContinualLearner.refresh_eligibility`` writes eligibility
+        flags only): live run 8 recomputed the whole closed lifetime's return - every record decoded from the store -
+        once per record and estimator, 1029-1287 s per learn call."""
+        if self._memo is not None:
+            yield
+            return
+        self._memo = {}
+        try:
+            yield
+        finally:
+            self._memo = None
 
     def get(self, objective_id: str, records: Optional[Sequence[ExperienceRecord]] = None) -> TrajectoryReturn:
         hit = self._final.get(objective_id)
         if hit is not None:
             return hit
+        if self._memo is not None and records is None:
+            m = self._memo.get(objective_id)
+            if m is not None:
+                self.stats["memo_hits"] += 1
+                return m
+            tr = self._get(objective_id, None)
+            self._memo[objective_id] = tr
+            return tr
+        return self._get(objective_id, records)
+
+    def _get(self, objective_id: str, records: Optional[Sequence[ExperienceRecord]] = None) -> TrajectoryReturn:
+        self.stats["computed"] += 1
         oid, k = parse_unit(objective_id)
         if k is not None:              # a segment of an open objective (credit.segments): final once complete + resolved
             if self.units is None or not self.units.complete(objective_id):
@@ -708,6 +738,13 @@ class HindsightProvider:
             return torch.cat(parts)
 
         return tuple(cat(k) for k in ("b", "u", "cand", "mask", "logp", "taken", "elapsed"))
+
+    #: ACCEL (credit.learner slow_reader_dedup): the sensitivity reads ``batch.records`` only (it encodes the units'
+    #: trajectories itself) and is a function of the ordered units :meth:`sensitivity_key` returns
+    sensitivity_reads_records_only = True
+
+    def sensitivity_key(self, batch: DecisionBatch, max_trajectories: int = 2) -> Tuple[str, ...]:
+        return tuple(_batch_objectives(batch, max_trajectories, self.units))
 
     def adapter_sensitivity_loss(self, model: LatentModelAPI, batch: DecisionBatch, store: Any, *,
                                  train_ok: Optional[Callable[[str], bool]] = None, max_trajectories: int = 2,

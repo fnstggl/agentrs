@@ -1,8 +1,6 @@
 # Live deployment on two GPUs (2026-12-01): the backbone's decoder layers as a two-device pipeline (identical values
 # and gradients; nn.backbone._shard). Needs CUDA_VISIBLE_DEVICES with two devices - tools/deploy_live.sh "0,1".
 extends: cam_live_lcl.yaml
-backbone:
-  devices: [cuda:0, cuda:1]
 agent:
   # 2026-12-02 (live runs 7-9): with the prompt grown to ~25 k tokens (the whole carried notebook, reading memory,
   # identity and resources) Ornith's reasoning no longer concluded within 512 tokens - finished in 0.5-9 % of samples,
@@ -10,3 +8,18 @@ agent:
   # The budget only bounds how long CAM's own reasoning may run before it acts; a sample that concludes earlier
   # stops there.
   proposer_think_tokens: 2048
+# Learning acceleration (workstream ACCEL, docs/ACCELERATION.md section 7; integrated at the run-10 transition,
+# 2026-12-02): only the exact switches - bitwise-identical values, or identical written eligibility flags for all 339
+# records of the real store - measured 67x faster on the eligibility refresh behind the ~20-min learn calls
+# (1227.7 s -> 18.2 s). slow_deferred_vjp (bf16 gradients ~4 % apart, one verdict flip in two matched steps:
+# inconclusive) and the optimizer change of section 7 are NOT enabled.
+backbone:
+  devices: [cuda:0, cuda:1]
+  embed_cache_dedup: true
+  embed_grad_only_in_grad_mode: true
+credit:
+  learner:
+    eligibility_return_memo: true
+    slow_cache_restore: true
+    slow_validation_reuse: true
+    slow_reader_dedup: true

@@ -1,0 +1,213 @@
+Loading weights:   0%|          | 0/760 [00:00<?, ?it/s]Loading weights:  69%|██████▉   | 525/760 [00:00<00:00, 5247.34it/s]Loading weights: 100%|██████████| 760/760 [00:00<00:00, 4703.15it/s]
+{"n_records": 339, "exp_ids": ["exp_beda7a000259", "exp_beda7a000260", "exp_beda7a000261", "exp_beda7a000262"], "units": ["discord-100-live"], "objective_outcomes": ["discord-100-live"]}
+{"repeat": 0, "phase": "record_experiments", "s": 0.0, "encoder_stats": {"encoded": 0, "hits": 0, "invalidations": 0}, "backbone": {"cache_hits": 0, "cache_misses": 0, "embedded_texts": 0, "embed_s": 0.0}}
+         7 function calls in 0.000 seconds
+
+   Ordered by: cumulative time
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.000    0.000    0.000    0.000 /workspace/agentrs-wt-accel/cam_live/scripts/accel_preamble.py:72(<lambda>)
+        1    0.000    0.000    0.000    0.000 {method 'disable' of '_lsprof.Profiler' objects}
+        1    0.000    0.000    0.000    0.000 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/providers.py:1292(record_experiments)
+        1    0.000    0.000    0.000    0.000 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/providers.py:1280(_source_records)
+        2    0.000    0.000    0.000    0.000 {built-in method builtins.hasattr}
+        1    0.000    0.000    0.000    0.000 /workspace/agentrs-wt-accel/cam_live/src/cam_live/predict/registry.py:505(records)
+
+
+
+{"repeat": 0, "phase": "assign", "s": 43.3, "encoder_stats": {"encoded": 0, "hits": 0, "invalidations": 0}, "backbone": {"cache_hits": 0, "cache_misses": 0, "embedded_texts": 0, "embed_s": 0.0}}
+         4110345 function calls (2633700 primitive calls) in 42.626 seconds
+
+   Ordered by: cumulative time
+   List reduced from 166 to 25 due to restriction <25>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+      2/1    0.181    0.091   43.300   43.300 /workspace/agentrs-wt-accel/cam_live/scripts/accel_preamble.py:74(<lambda>)
+        1    0.578    0.578   43.064   43.064 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/providers.py:988(assign)
+     1726    0.579    0.000   41.483    0.024 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/replay.py:801(_row)
+     1726    0.043    0.000   40.875    0.024 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/replay.py:794(_decode)
+        5    0.000    0.000   36.365    7.273 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/replay.py:898(trajectory)
+        5    0.008    0.002   31.870    6.374 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/replay.py:872(iter_records)
+        5    0.000    0.000   28.647    5.729 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/providers.py:391(get)
+     5536    0.023    0.000   18.239    0.003 /venv/main/lib/python3.12/json/__init__.py:299(loads)
+     5536    0.043    0.000   18.208    0.003 /venv/main/lib/python3.12/json/decoder.py:333(decode)
+     5536   18.117    0.003   18.117    0.003 /venv/main/lib/python3.12/json/decoder.py:344(raw_decode)
+721745/1726    9.088    0.000   12.558    0.007 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/replay.py:287(record_from_dict)
+720019/20384    1.159    0.000   12.380    0.001 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/replay.py:283(<lambda>)
+66902/13808    0.301    0.000   12.104    0.001 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/replay.py:273(<lambda>)
+        1    0.115    0.115    6.727    6.727 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/providers.py:751(credit)
+      287    0.011    0.000    5.371    0.019 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/replay.py:1066(set_credits)
+        1    0.014    0.014    5.366    5.366 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/providers.py:551(redistribute)
+        1    0.161    0.161    5.351    5.351 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/providers.py:507(_matured)
+      287    0.002    0.000    5.350    0.019 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/replay.py:826(get)
+        3    0.000    0.000    5.326    1.775 /venv/main/lib/python3.12/threading.py:637(wait)
+        3    0.000    0.000    5.326    1.775 /venv/main/lib/python3.12/threading.py:323(wait)
+       15    5.326    0.355    5.326    0.355 {method 'acquire' of '_thread.lock' objects}
+     5178    0.020    0.000    4.738    0.001 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/replay.py:522(_unpack)
+     1726    0.088    0.000    4.579    0.003 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/replay.py:509(get_blob)
+     1726    3.136    0.002    3.136    0.002 {built-in method zlib.decompress}
+     1726    0.731    0.000    0.731    0.000 {built-in method _hashlib.openssl_sha256}
+
+
+
+{"repeat": 0, "phase": "refresh_eligibility", "s": 3007.43, "encoder_stats": {"encoded": 0, "hits": 0, "invalidations": 0}, "backbone": {"cache_hits": 0, "cache_misses": 0, "embedded_texts": 0, "embed_s": 0.0}}
+         408243502 function calls (257563271 primitive calls) in 2953.214 seconds
+
+   Ordered by: cumulative time
+   List reduced from 182 to 25 due to restriction <25>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+     3444    0.036    0.000 2922.285    0.849 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/learner.py:560(_provider_eligible)
+      574    0.061    0.000 2885.282    5.027 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/providers.py:391(get)
+      575    0.005    0.000 2880.277    5.009 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/replay.py:898(trajectory)
+      576    1.500    0.003 2880.272    5.000 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/replay.py:872(iter_records)
+      295    0.042    0.000 2880.147    9.763 /venv/main/lib/python3.12/threading.py:637(wait)
+      295    0.034    0.000 2880.015    9.763 /venv/main/lib/python3.12/threading.py:323(wait)
+   165025   38.783    0.000 2876.537    0.017 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/replay.py:801(_row)
+   165597    5.005    0.000 2844.056    0.017 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/replay.py:794(_decode)
+      287   35.409    0.123 1483.094    5.168 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/providers.py:481(eligible)
+   498511    2.958    0.000 1474.871    0.003 /venv/main/lib/python3.12/json/__init__.py:299(loads)
+      287   35.996    0.125 1473.602    5.135 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/providers.py:622(eligible)
+   498511    4.637    0.000 1471.159    0.003 /venv/main/lib/python3.12/json/decoder.py:333(decode)
+   498511 1461.947    0.003 1461.947    0.003 /venv/main/lib/python3.12/json/decoder.py:344(raw_decode)
+69311096/165597  643.017    0.000  898.898    0.005 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/replay.py:287(record_from_dict)
+69145499/1956014   82.865    0.000  887.102    0.000 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/replay.py:283(<lambda>)
+6424268/1324776   21.354    0.000  869.234    0.001 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/replay.py:273(<lambda>)
+   496791    2.605    0.000  361.604    0.001 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/replay.py:522(_unpack)
+   165597    4.171    0.000  347.197    0.002 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/replay.py:509(get_blob)
+        1    0.061    0.061  241.620  241.620 /workspace/agentrs-wt-accel/cam_live/scripts/accel_preamble.py:75(<lambda>)
+        1    0.004    0.004  241.559  241.559 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/learner.py:522(refresh_eligibility)
+   165597  237.849    0.001  237.849    0.001 {built-in method zlib.decompress}
+     1183  111.104    0.094  145.713    0.123 {method 'acquire' of '_thread.lock' objects}
+   165597   63.198    0.000   63.198    0.000 {built-in method _hashlib.openssl_sha256}
+      286    0.029    0.000   45.507    0.159 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/replay.py:746(update)
+      286    1.345    0.005   45.428    0.159 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/replay.py:651(_write)
+
+
+
+{"repeat": 0, "phase": "poll", "s": 0.0, "encoder_stats": {"encoded": 0, "hits": 0, "invalidations": 0}, "backbone": {"cache_hits": 0, "cache_misses": 0, "embedded_texts": 0, "embed_s": 0.0}}
+         15 function calls in 0.000 seconds
+
+   Ordered by: cumulative time
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.000    0.000    0.000    0.000 /workspace/agentrs-wt-accel/cam_live/scripts/accel_preamble.py:76(<lambda>)
+        1    0.000    0.000    0.000    0.000 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/learner.py:601(poll)
+        1    0.000    0.000    0.000    0.000 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/replay.py:1267(retrain_queue)
+        1    0.000    0.000    0.000    0.000 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/replay.py:463(_q)
+        1    0.000    0.000    0.000    0.000 {method 'execute' of 'sqlite3.Connection' objects}
+        1    0.000    0.000    0.000    0.000 {method 'disable' of '_lsprof.Profiler' objects}
+        1    0.000    0.000    0.000    0.000 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/replay.py:830(get_many)
+        5    0.000    0.000    0.000    0.000 {built-in method builtins.len}
+        1    0.000    0.000    0.000    0.000 {method 'fetchall' of 'sqlite3.Cursor' objects}
+        1    0.000    0.000    0.000    0.000 {method '__exit__' of '_thread.RLock' objects}
+        1    0.000    0.000    0.000    0.000 {method 'values' of 'dict' objects}
+
+
+
+{"repeat": 1, "phase": "record_experiments", "s": 0.0, "encoder_stats": {"encoded": 0, "hits": 0, "invalidations": 0}, "backbone": {"cache_hits": 0, "cache_misses": 0, "embedded_texts": 0, "embed_s": 0.0}}
+         7 function calls in 0.000 seconds
+
+   Ordered by: cumulative time
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.000    0.000    0.000    0.000 {method 'disable' of '_lsprof.Profiler' objects}
+        1    0.000    0.000    0.000    0.000 /workspace/agentrs-wt-accel/cam_live/scripts/accel_preamble.py:72(<lambda>)
+        1    0.000    0.000    0.000    0.000 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/providers.py:1292(record_experiments)
+        1    0.000    0.000    0.000    0.000 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/providers.py:1280(_source_records)
+        2    0.000    0.000    0.000    0.000 {built-in method builtins.hasattr}
+        1    0.000    0.000    0.000    0.000 /workspace/agentrs-wt-accel/cam_live/src/cam_live/predict/registry.py:505(records)
+
+
+
+{"repeat": 1, "phase": "assign", "s": 15.08, "encoder_stats": {"encoded": 0, "hits": 0, "invalidations": 0}, "backbone": {"cache_hits": 0, "cache_misses": 0, "embedded_texts": 0, "embed_s": 0.0}}
+         4109576 function calls (2632960 primitive calls) in 14.797 seconds
+
+   Ordered by: cumulative time
+   List reduced from 142 to 25 due to restriction <25>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.080    0.080   15.079   15.079 /workspace/agentrs-wt-accel/cam_live/scripts/accel_preamble.py:74(<lambda>)
+        1    0.155    0.155   14.999   14.999 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/providers.py:988(assign)
+     1726    0.116    0.000   14.546    0.008 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/replay.py:801(_row)
+     1726    0.019    0.000   14.422    0.008 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/replay.py:794(_decode)
+        5    0.000    0.000   12.499    2.500 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/replay.py:898(trajectory)
+        5    0.007    0.001   12.499    2.500 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/replay.py:872(iter_records)
+        5    0.000    0.000   10.414    2.083 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/providers.py:391(get)
+     5536    0.012    0.000    7.010    0.001 /venv/main/lib/python3.12/json/__init__.py:299(loads)
+     5536    0.022    0.000    6.993    0.001 /venv/main/lib/python3.12/json/decoder.py:333(decode)
+     5536    6.947    0.001    6.947    0.001 /venv/main/lib/python3.12/json/decoder.py:344(raw_decode)
+721745/1726    4.022    0.000    5.374    0.003 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/replay.py:287(record_from_dict)
+720019/20384    0.467    0.000    5.315    0.000 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/replay.py:283(<lambda>)
+66902/13808    0.107    0.000    5.226    0.000 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/replay.py:273(<lambda>)
+        1    0.067    0.067    3.047    3.047 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/providers.py:751(credit)
+        1    0.000    0.000    2.884    2.884 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/providers.py:551(redistribute)
+        1    0.059    0.059    2.884    2.884 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/providers.py:507(_matured)
+      287    0.005    0.000    2.110    0.007 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/replay.py:1066(set_credits)
+      287    0.001    0.000    2.097    0.007 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/replay.py:826(get)
+     5178    0.011    0.000    2.023    0.000 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/replay.py:522(_unpack)
+     1726    0.022    0.000    1.947    0.001 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/replay.py:509(get_blob)
+     1726    1.314    0.001    1.314    0.001 {built-in method zlib.decompress}
+     1726    0.379    0.000    0.379    0.000 {built-in method _hashlib.openssl_sha256}
+   725087    0.156    0.000    0.156    0.000 {method 'items' of 'dict' objects}
+   740463    0.155    0.000    0.155    0.000 {method 'get' of 'dict' objects}
+     1726    0.118    0.000    0.118    0.000 {built-in method _io.open}
+
+
+
+{"repeat": 1, "phase": "refresh_eligibility", "s": 1304.13, "encoder_stats": {"encoded": 0, "hits": 0, "invalidations": 0}, "backbone": {"cache_hits": 0, "cache_misses": 0, "embedded_texts": 0, "embed_s": 0.0}}
+         383520903 function calls (242575753 primitive calls) in 1281.268 seconds
+
+   Ordered by: cumulative time
+   List reduced from 144 to 25 due to restriction <25>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+     3444    0.021    0.000 1293.224    0.376 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/learner.py:560(_provider_eligible)
+      574    0.014    0.000 1270.958    2.214 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/providers.py:391(get)
+      575    0.002    0.000 1269.346    2.208 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/replay.py:898(trajectory)
+      576    0.551    0.001 1269.344    2.204 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/replay.py:872(iter_records)
+   165025    9.602    0.000 1267.358    0.008 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/replay.py:801(_row)
+   165025    1.556    0.000 1257.017    0.008 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/replay.py:794(_decode)
+      128    0.002    0.000  936.650    7.318 /venv/main/lib/python3.12/threading.py:637(wait)
+      128    0.013    0.000  936.647    7.318 /venv/main/lib/python3.12/threading.py:323(wait)
+      287   14.986    0.052  684.384    2.385 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/providers.py:622(eligible)
+   496223    0.963    0.000  678.414    0.001 /venv/main/lib/python3.12/json/__init__.py:299(loads)
+   496223    1.583    0.000  677.129    0.001 /venv/main/lib/python3.12/json/decoder.py:333(decode)
+   496223  673.918    0.001  673.918    0.001 /venv/main/lib/python3.12/json/decoder.py:344(raw_decode)
+      287   15.033    0.052  616.599    2.148 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/providers.py:481(eligible)
+        1    0.065    0.065  391.430  391.430 /workspace/agentrs-wt-accel/cam_live/scripts/accel_preamble.py:75(<lambda>)
+        1    0.005    0.005  391.365  391.365 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/learner.py:522(refresh_eligibility)
+69071300/165025  260.659    0.000  374.626    0.002 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/replay.py:287(record_from_dict)
+68906275/1949250   41.071    0.000  369.849    0.000 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/replay.py:283(<lambda>)
+6402050/1320200    9.122    0.000  362.605    0.000 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/replay.py:273(<lambda>)
+   495075    0.875    0.000  179.425    0.000 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/replay.py:522(_unpack)
+   165025    1.724    0.000  173.184    0.001 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/replay.py:509(get_blob)
+   165025  114.707    0.001  114.707    0.001 {built-in method zlib.decompress}
+   165025   33.111    0.000   33.111    0.000 {built-in method _hashlib.openssl_sha256}
+      515   22.505    0.044   30.366    0.059 {method 'acquire' of '_thread.lock' objects}
+ 69236038   12.918    0.000   12.918    0.000 {method 'items' of 'dict' objects}
+ 70200696   12.581    0.000   12.581    0.000 {method 'get' of 'dict' objects}
+
+
+
+{"repeat": 1, "phase": "poll", "s": 0.0, "encoder_stats": {"encoded": 0, "hits": 0, "invalidations": 0}, "backbone": {"cache_hits": 0, "cache_misses": 0, "embedded_texts": 0, "embed_s": 0.0}}
+         15 function calls in 0.000 seconds
+
+   Ordered by: cumulative time
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.000    0.000    0.000    0.000 /workspace/agentrs-wt-accel/cam_live/scripts/accel_preamble.py:76(<lambda>)
+        1    0.000    0.000    0.000    0.000 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/learner.py:601(poll)
+        1    0.000    0.000    0.000    0.000 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/replay.py:1267(retrain_queue)
+        1    0.000    0.000    0.000    0.000 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/replay.py:463(_q)
+        1    0.000    0.000    0.000    0.000 {method 'execute' of 'sqlite3.Connection' objects}
+        1    0.000    0.000    0.000    0.000 {method 'disable' of '_lsprof.Profiler' objects}
+        1    0.000    0.000    0.000    0.000 /workspace/agentrs-wt-accel/cam_live/src/cam_live/credit/replay.py:830(get_many)
+        5    0.000    0.000    0.000    0.000 {built-in method builtins.len}
+        1    0.000    0.000    0.000    0.000 {method 'values' of 'dict' objects}
+        1    0.000    0.000    0.000    0.000 {method 'fetchall' of 'sqlite3.Cursor' objects}
+        1    0.000    0.000    0.000    0.000 {method '__exit__' of '_thread.RLock' objects}
+
+
+
+EXIT 0

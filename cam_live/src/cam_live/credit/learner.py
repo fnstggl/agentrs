@@ -35,6 +35,7 @@ Design decisions that answer failures of earlier projects
 """
 from __future__ import annotations
 
+import contextlib
 import dataclasses
 import hashlib
 import inspect
@@ -130,6 +131,28 @@ class LearnerSettings:
     slow_guard_rule: str = "legacy"
     slow_guard_material_rel: float = 1e-3
     slow_guard_max_rel: float = 0.01
+    # ACCEL (docs/ACCELERATION.md): exact restructurings of the slow step, each off by default and validated on its own.
+    # slow_deferred_vjp: the adapter gradient of every embedding with gradient is taken at the representation boundary
+    #   (backward through the experiential network only, per loss and micro-batch) and pushed through the backbone in
+    #   one VJP per loss over the deduplicated texts of the whole step (nn.backbone.embedding_vjp)
+    slow_deferred_vjp: bool = False
+    # slow_reader_dedup: the readers' sensitivity in a micro-batched step reads records only (no re-encoding of each
+    #   chunk with an adapter graph that nothing uses), and chunks whose sensitivity is the same function (the same
+    #   credit units, HindsightProvider.sensitivity_key) are computed once with their summed weight
+    slow_reader_dedup: bool = False
+    # slow_cache_restore: a reverted step gives back the embedding cache of the restored (bitwise equal) adapters
+    #   instead of re-embedding every text with them
+    slow_cache_restore: bool = False
+    # ACCEL, algorithmic (not exact): a reader whose sensitivity found no matured unit among the step's records (live
+    #   run 9, 23:31: COCOA unprotected, then the step's sole veto) is protected on the newest matured units it may be
+    #   trained on instead (training data only: the guard's held-out records are never used)
+    slow_reader_fallback: bool = False
+    # ACCEL (exact): one held-out validation pass encodes a set of records once, whichever providers sampled it
+    #   (no-gradient, eval-mode encoding is a deterministic function of the records and the weights)
+    slow_validation_reuse: bool = False
+    # ACCEL (exact): one eligibility refresh computes each credit unit's trajectory return once per estimator
+    #   (``_ReturnCache.pass_memo``); live run 8 decoded the closed lifetime once per record: 1029-1287 s per learn call
+    eligibility_return_memo: bool = False
     betas: Tuple[float, float] = (0.9, 0.999)
     seed: int = 0
 
@@ -215,6 +238,34 @@ def _norm(ts: Sequence[Optional[Tensor]]) -> float:
     return float(torch.stack([s.to(sq[0].device) for s in sq]).sum().sqrt()) if sq else 0.0
 
 
+@dataclass
+class _LazyGrad:
+    """A provider's adapter gradient before its embedding part is pushed through the backbone (``slow_deferred_vjp``):
+    ``direct`` w.r.t. the parameters (paths that do not pass through ``embed(with_grad=True)``, e.g. the bridge
+    log-likelihood) and ``cots``, (texts, d loss / d embedding) of every embedding leaf it reached."""
+    direct: List[Optional[Tensor]]
+    cots: List[Tuple[List[str], Tensor]]
+
+    def scaled(self, w: float) -> "_LazyGrad":
+        return _LazyGrad([None if x is None else w * x for x in self.direct], [(t, w * c) for t, c in self.cots])
+
+    def plus(self, other: "_LazyGrad") -> "_LazyGrad":
+        d = [b if a is None else (a if b is None else a + b) for a, b in zip(self.direct, other.direct)]
+        return _LazyGrad(d, self.cots + other.cots)
+
+    def finite(self) -> bool:
+        return all(x is None or bool(torch.isfinite(x).all()) for x in self.direct) and \
+            all(bool(torch.isfinite(c).all()) for _, c in self.cots)
+
+
+def _lazy_grad(loss: Tensor, params: Sequence[Tensor], leaves: Sequence[Tuple[List[str], Tensor]],
+               retain_graph: bool) -> _LazyGrad:
+    n = len(params)
+    gs = torch.autograd.grad(loss, list(params) + [lf for _, lf in leaves], retain_graph=retain_graph,
+                             allow_unused=True)
+    return _LazyGrad(list(gs[:n]), [(t, c.detach()) for (t, _), c in zip(leaves, gs[n:]) if c is not None])
+
+
 def latent_probe(model: LatentModelAPI, batch: DecisionBatch, store: Any) -> Dict[str, Tensor]:
     """Built-in probe: the belief and the decision latent of the executed candidate."""
     return {"latent_b": batch.b, "latent_z": batch.z_chosen}
@@ -253,6 +304,8 @@ class ContinualLearner:
         self._val_cache: Dict[Tuple[str, int, float], bool] = {}      # record split decisions (history is immutable)
         self.credit_selection: Dict[str, Any] = {}                      # last estimator-selection pass (RC-08)
         self.slow_guard_state: Dict[str, Any] = self._fresh_guard_state()
+        self._slow_t0: Optional[float] = None          # set during a slow attempt (its notes' total_s)
+        self._slow_bb0: Dict[str, Any] = {}
         #: objectives with a record in a batch that a parameter step was taken on (never validation data)
         self.trained_objectives: set = set()
         #: credit units (segments of open objectives, ``credit.segments``) with such a record, plus their objectives
@@ -491,7 +544,11 @@ class ContinualLearner:
                 for r in st.trajectory(o):
                     recs.setdefault(r.exp_id, r)
         changed = n_train = n_val = 0
-        with st.batch():
+        memos = [p.returns.pass_memo() for p in self.providers
+                 if self.settings.eligibility_return_memo and hasattr(getattr(p, "returns", None), "pass_memo")]
+        with st.batch(), contextlib.ExitStack() as es:
+            for mm in memos:
+                es.enter_context(mm)
             for rec in recs.values():
                 val, dirty = self.is_validation(rec), False
                 for p in self.providers:
@@ -686,6 +743,7 @@ class ContinualLearner:
         out: Dict[Tuple[str, int], float] = {}
         was = self.model.training
         self.model.eval()
+        memo: Dict[Tuple[str, ...], DecisionBatch] = {}
         try:
             for p in self.providers:
                 recs = self.store.sample(self.settings.val_batch, loss=VAL_PREFIX + p.name, seed=self.settings.seed,
@@ -694,8 +752,17 @@ class ContinualLearner:
                     continue
                 recs = self._as_validation(p, recs)
                 k = max(1, min(int(self.settings.slow_guard_chunks), len(recs)))
-                full = encode_decisions(self.model, self.store, recs, with_next=self.settings.with_next, grad=False) \
-                    if getattr(p, "needs_latents", True) else None
+                full = None
+                if getattr(p, "needs_latents", True):
+                    key = tuple(r.exp_id for r in recs)
+                    hit = memo.get(key) if self.settings.slow_validation_reuse else None
+                    if hit is not None:          # the same tensors; this provider's copies of the records
+                        full = dataclasses.replace(hit, records=list(recs))
+                    else:
+                        full = encode_decisions(self.model, self.store, recs, with_next=self.settings.with_next,
+                                                grad=False)
+                        if self.settings.slow_validation_reuse:
+                            memo[key] = full
                 for j in range(k):
                     rows = list(range(j, len(recs), k))
                     sub = take(full, rows) if full is not None else records_only_batch(self.model, [recs[i] for i in rows])
@@ -890,11 +957,38 @@ class ContinualLearner:
                 changed.append(f"{type(sc).__name__}")
         return changed
 
+    def _readers(self, validated: set, have: set) -> List[LossProvider]:
+        return [p for p in self.providers
+                if p.name in validated and p.name not in have and hasattr(p, "adapter_sensitivity_loss")]
+
+    def _reader_fallback_records(self, p: LossProvider, max_units: int = 2) -> List[ExperienceRecord]:
+        """One record of each of the newest ``max_units`` credit units holding a record ``p`` may be trained on (its
+        ``eligible`` flag; for COCOA that requires a matured unit) - training data only."""
+        st, units = self.store, self._units()
+        head = int(st.head_seq()) if hasattr(st, "head_seq") else 0
+        out: List[ExperienceRecord] = []
+        seen: set = set()
+        for since in (max(0, head - 512), 0):
+            for r in sorted(st.iter_records(since_seq=since), key=lambda r: -int(r.seq or 0)):
+                if not r.eligible.get(p.name, False):
+                    continue
+                u = units.unit_of(r) if units is not None else r.objective_id
+                if u in seen:
+                    continue
+                seen.add(u)
+                out.append(r)
+                if len(out) >= max_units:
+                    return out
+            if out:
+                return out
+        return out
+
     def _reader_sensitivity(self, batch: DecisionBatch, params: Sequence[torch.nn.Parameter], validated: set,
-                            have: set) -> Dict[str, List[Optional[Tensor]]]:
+                            have: set, deferred: Any = None) -> Dict[str, Any]:
         """Adapter gradients of judged providers that read the representation but do not train the adapters (they
-        define ``adapter_sensitivity_loss``), evaluated in eval mode on their own training records only."""
-        out: Dict[str, List[Optional[Tensor]]] = {}
+        define ``adapter_sensitivity_loss``), evaluated in eval mode on their own training records only. With
+        ``deferred`` (``slow_deferred_vjp``) each is a :class:`_LazyGrad`, checked once materialised."""
+        out: Dict[str, Any] = {}
         model, st = self.model, self.store
         for p in self.providers:
             if p.name not in validated or p.name in have or not hasattr(p, "adapter_sensitivity_loss"):
@@ -917,12 +1011,16 @@ class ContinualLearner:
             ck = [getattr(m, "activation_checkpoint", True) for m in cores]
             for m in cores:
                 m.activation_checkpoint = False
+            mark = deferred.mark() if deferred is not None else 0
             try:
                 with torch.enable_grad():
                     loss = p.adapter_sensitivity_loss(model, batch, st, train_ok=train_ok, grad_last=self.settings.grad_last)
                     if loss is None or not loss.requires_grad or not math.isfinite(float(loss.detach())):
                         continue
-                    g = list(torch.autograd.grad(p.weight * loss, params, allow_unused=True))
+                    if deferred is not None:
+                        g = _lazy_grad(p.weight * loss, params, deferred.since(mark), retain_graph=False)
+                    else:
+                        g = list(torch.autograd.grad(p.weight * loss, params, allow_unused=True))
             except torch.OutOfMemoryError:            # this reader's protection is skipped (counted); the slow guard
                 loss = None                           # still validates the step on held-out records
                 if torch.cuda.is_available():
@@ -937,7 +1035,10 @@ class ContinualLearner:
                 model.train(was)
                 for m, v in zip(cores, ck):
                     m.activation_checkpoint = v
-            if _norm(g) > 0 and all(x is None or bool(torch.isfinite(x).all()) for x in g):
+            if deferred is not None:
+                if g.finite():
+                    out[p.name] = g
+            elif _norm(g) > 0 and all(x is None or bool(torch.isfinite(x).all()) for x in g):
                 out[p.name] = g
         return out
 
@@ -1061,8 +1162,11 @@ class ContinualLearner:
         return out
 
     def _collect(self, providers: Sequence[LossProvider], batch: DecisionBatch, params: Sequence[torch.nn.Parameter],
-                 ) -> Tuple[Dict[str, float], Dict[str, Dict[str, float]], Dict[str, List[Optional[Tensor]]], Dict[str, int]]:
-        """Loss, metrics and gradient (w.r.t. ``params``) of each provider on its eligible rows of ``batch``."""
+                 deferred: Any = None, mark: int = 0,
+                 ) -> Tuple[Dict[str, float], Dict[str, Dict[str, float]], Dict[str, Any], Dict[str, int]]:
+        """Loss, metrics and gradient (w.r.t. ``params``) of each provider on its eligible rows of ``batch``. With
+        ``deferred`` (``slow_deferred_vjp``) each gradient is a :class:`_LazyGrad` over the embedding leaves recorded
+        since ``mark`` (the batch's encoding and whatever a provider encodes itself)."""
         losses, metrics, grads, rows_used = {}, {}, {}, {}
         live = []
         for p in providers:
@@ -1081,20 +1185,23 @@ class ContinualLearner:
             losses[p.name] = float(loss.detach())
             live.append((p, loss))
         for i, (p, loss) in enumerate(live):
+            if deferred is not None:
+                grads[p.name] = _lazy_grad(p.weight * loss, params, deferred.since(mark),
+                                           retain_graph=i < len(live) - 1)
+                continue
             grads[p.name] = list(torch.autograd.grad(p.weight * loss, params, retain_graph=i < len(live) - 1,
                                                      allow_unused=True))
         return losses, metrics, grads, rows_used
 
     def _collect_chunks(self, providers: Sequence[LossProvider], chunks: Sequence[Sequence[ExperienceRecord]],
-                        params: Sequence[torch.nn.Parameter]
-                        ) -> Tuple[Dict[str, float], Dict[str, Dict[str, float]], Dict[str, List[Optional[Tensor]]],
-                                   Dict[str, int]]:
+                        params: Sequence[torch.nn.Parameter], deferred: Any = None
+                        ) -> Tuple[Dict[str, float], Dict[str, Dict[str, float]], Dict[str, Any], Dict[str, int]]:
         """``_collect`` over the records in chunks (``slow_micro_batch``): each provider's gradient is the row-weighted
         mean of its chunk gradients - exact for a loss that is a mean over rows, an estimate with the same direction
         for one that averages other counts (the world model's targets and transitions). Providers that read their own
         data instead of the batch (``uses_batch`` False) are evaluated once."""
         s, model = self.settings, self.model
-        gsum: Dict[str, List[Optional[Tensor]]] = {}
+        gsum: Dict[str, Any] = {}
         lsum: Dict[str, float] = {}
         msum: Dict[str, Dict[str, float]] = {}
         wsum: Dict[str, float] = {}
@@ -1102,8 +1209,9 @@ class ContinualLearner:
         by_name = {p.name: p for p in providers}
         for ci, chunk in enumerate(chunks):
             provs = list(providers) if ci == 0 else [p for p in providers if getattr(p, "uses_batch", True)]
+            mark = deferred.mark() if deferred is not None else 0
             b = encode_with_adapter_grad(model, self.store, chunk, grad_last=s.grad_last, with_next=s.with_next)
-            l, m, g, r = self._collect(provs, b, params)
+            l, m, g, r = self._collect(provs, b, params, deferred=deferred, mark=mark)
             del b
             for name in set(l) | set(m):
                 batched = getattr(by_name.get(name), "uses_batch", True)
@@ -1116,15 +1224,30 @@ class ContinualLearner:
                     lsum[name] = lsum.get(name, 0.0) + w * l[name]
                 for k, v in (m.get(name) or {}).items():
                     msum.setdefault(name, {})[k] = msum.get(name, {}).get(k, 0.0) + w * float(v)
-                if name in g:
+                if name in g and isinstance(g[name], _LazyGrad):
+                    gsum[name] = g[name].scaled(w) if name not in gsum else gsum[name].plus(g[name].scaled(w))
+                elif name in g:
                     acc = gsum.setdefault(name, [None] * len(g[name]))
                     for j, x in enumerate(g[name]):
                         if x is not None:
                             acc[j] = w * x if acc[j] is None else acc[j] + w * x
         losses = {k: v / wsum[k] for k, v in lsum.items()}
         metrics = {k: {kk: vv / wsum[k] for kk, vv in d.items()} for k, d in msum.items()}
-        grads = {k: [None if x is None else x / wsum[k] for x in gs] for k, gs in gsum.items()}
+        grads = {k: (gs.scaled(1.0 / wsum[k]) if isinstance(gs, _LazyGrad)
+                     else [None if x is None else x / wsum[k] for x in gs]) for k, gs in gsum.items()}
         return losses, metrics, grads, rows_used
+
+    def _materialize(self, grads: Dict[str, Any], params: Sequence[torch.nn.Parameter]
+                     ) -> Dict[str, List[Optional[Tensor]]]:
+        """:class:`_LazyGrad` entries -> gradients w.r.t. ``params``: one ``embedding_vjp`` for all of them."""
+        lazy = {k: v for k, v in grads.items() if isinstance(v, _LazyGrad)}
+        if not lazy:
+            return grads
+        vj = self.model.embedding_vjp({k: v.cots for k, v in lazy.items()}, params)
+        out = dict(grads)
+        for k, v in lazy.items():
+            out[k] = [b if a is None else (a if b is None else a + b.to(a.device)) for a, b in zip(v.direct, vj[k])]
+        return out
 
     def _frequent_update(self, plan: UpdatePlan, credit_changes: Dict[str, float]) -> LearningUpdateRecord:
         s, model = self.settings, self.model
@@ -1228,23 +1351,20 @@ class ContinualLearner:
         call - the frequent updates and LCL's steps of the same cycle still happen (live 2026-11-30: every cycle
         was lost while the slow step could not fit beside the 9B backbone)."""
         self.slow_guard_state["last_attempt_frequent"] = int(self.counters.get("frequent", 0))
-        t0 = time.perf_counter()
+        self._slow_t0 = time.perf_counter()
+        bb = getattr(self.model, "backbone", None)
+        self._slow_bb0 = dict(getattr(bb, "stats", {}) or {})
+        self._slow_booked = False
         try:
             rec = self._slow_update_impl(plan, forced)
-            try:
-                notes = json.loads(rec.notes) if rec.notes else {}
-            except (TypeError, ValueError):
-                notes = {}
-            g = notes.get("guard") if isinstance(notes, dict) else None
-            if isinstance(g, dict) and g.get("reverted"):
-                self.slow_guard_state["consecutive_reverts"] = int(
-                    self.slow_guard_state.get("consecutive_reverts", 0) or 0) + 1
-            elif rec.param_groups:
-                self.slow_guard_state["consecutive_reverts"] = 0
-            if isinstance(notes, dict):
-                notes["total_s"] = round(time.perf_counter() - t0, 1)
-                notes["consecutive_reverts"] = int(self.slow_guard_state.get("consecutive_reverts", 0) or 0)
-                rec.notes = json.dumps(notes, sort_keys=True, default=str)
+            if not self._slow_booked:              # an attempt that did not end in _finish / _skip
+                try:
+                    notes = json.loads(rec.notes) if rec.notes else {}
+                except (TypeError, ValueError):
+                    notes = {}
+                if isinstance(notes, dict):
+                    self._slow_bookkeeping(rec, notes)
+                    rec.notes = json.dumps(notes, sort_keys=True, default=str)
             return rec
         except torch.OutOfMemoryError as e:
             for p in self._params(GROUP_ADAPTERS):
@@ -1256,6 +1376,29 @@ class ContinualLearner:
                                        trigger=plan.trigger if forced else "slow adapter step",
                                        model_version=self.model_version)
             return self._skip(rec, {"forced": forced}, f"out of GPU memory: {str(e)[:160]}")
+        finally:
+            self._slow_t0 = None
+
+    def _slow_bookkeeping(self, rec: LearningUpdateRecord, notes: Dict[str, Any]) -> None:
+        """Revert streak (``_slow_due``), total duration and the backbone's work counters of a slow attempt, written
+        into its notes before the record is logged (they were added after the log line before ACCEL, so the journal's
+        rows never had total_s / consecutive_reverts)."""
+        t0 = getattr(self, "_slow_t0", None)
+        if t0 is None or rec.timescale != TIMESCALE_SLOW:
+            return
+        self._slow_booked = True
+        g = notes.get("guard")
+        if isinstance(g, dict) and g.get("reverted"):
+            self.slow_guard_state["consecutive_reverts"] = int(
+                self.slow_guard_state.get("consecutive_reverts", 0) or 0) + 1
+        elif rec.param_groups:
+            self.slow_guard_state["consecutive_reverts"] = 0
+        notes["total_s"] = round(time.perf_counter() - t0, 1)
+        notes["consecutive_reverts"] = int(self.slow_guard_state.get("consecutive_reverts", 0) or 0)
+        bb = getattr(self.model, "backbone", None)
+        st, st0 = dict(getattr(bb, "stats", {}) or {}), getattr(self, "_slow_bb0", {}) or {}
+        notes["backbone_work"] = {k: round(float(v) - float(st0.get(k, 0) or 0), 3) for k, v in st.items()
+                                  if isinstance(v, (int, float)) and float(v) != float(st0.get(k, 0) or 0)}
 
     def _slow_update_impl(self, plan: UpdatePlan, forced: bool) -> LearningUpdateRecord:
         s, model = self.settings, self.model
@@ -1263,37 +1406,57 @@ class ContinualLearner:
                                    trigger=plan.trigger if forced else f"{self.counters['frequent']} frequent updates "
                                    f"(adapter_every={s.adapter_every})", model_version=self.model_version)
         notes: Dict[str, Any] = {"forced": forced}
+        timing: Dict[str, float] = {}
+        notes["timing"] = timing
+        _t = [time.perf_counter()]
+
+        def lap(name: str) -> None:                   # phase durations (seconds) of this attempt
+            now = time.perf_counter()
+            timing[name] = round(timing.get(name, 0.0) + now - _t[0], 2)
+            _t[0] = now
+
         params = self._params(GROUP_ADAPTERS)
         if not params or GROUP_ADAPTERS not in self.optimizers:
             return self._skip(rec, notes, "the model has no trainable semantic adapters")
         providers = [p for p in self.providers if getattr(p, "uses_batch", True)
                      and (p.timescale == TIMESCALE_SLOW or getattr(p, "adapter_grad", True))]
         records, origin = self._sample(providers, s.slow_batch_size) if providers else ([], {})
+        lap("sample_s")
         if not records:
             return self._skip(rec, notes, "no eligible experience")
         val_before = self._validation_cells() if s.slow_guard else {}
+        lap("validation_before_s")
         validated = {k[0] for k in val_before}
         if s.slow_guard and not validated:          # fail closed (G2L-4): nothing can show the step is safe
             return self._defer(rec, notes, "no provider has held-out validation records: the slow step is deferred "
                                            "until held-out evidence exists")
         hash_before = self.group_hashes()
         probe_before = self.probe()
+        lap("hash_probe_before_s")
         was = model.training
         model.train()
         running = self._running_state()          # the slow step changes the adapters only (see _running_state)
         micro = max(0, int(getattr(s, "slow_micro_batch", 0) or 0))
+        deferred_vjp = bool(s.slow_deferred_vjp) and hasattr(model, "deferred_embedding_grad")
         _tc0 = time.perf_counter()
         chunks = [list(records)] if micro <= 0 or len(records) <= micro else \
             [list(records[i:i + micro]) for i in range(0, len(records), micro)]
         try:
-            if len(chunks) == 1:
-                batch = encode_with_adapter_grad(model, self.store, records, grad_last=s.grad_last,
-                                                 with_next=s.with_next)
-                losses, metrics, grads, rows_used = self._collect(providers, batch, params)
-            else:
-                batch = None
-                losses, metrics, grads, rows_used = self._collect_chunks(providers, chunks, params)
-                notes["micro_batches"] = [len(c) for c in chunks]
+            with (model.deferred_embedding_grad() if deferred_vjp else contextlib.nullcontext()) as dfr:
+                if len(chunks) == 1:
+                    mark = dfr.mark() if dfr is not None else 0
+                    batch = encode_with_adapter_grad(model, self.store, records, grad_last=s.grad_last,
+                                                     with_next=s.with_next)
+                    losses, metrics, grads, rows_used = self._collect(providers, batch, params, deferred=dfr,
+                                                                      mark=mark)
+                else:
+                    batch = None
+                    losses, metrics, grads, rows_used = self._collect_chunks(providers, chunks, params, deferred=dfr)
+                    notes["micro_batches"] = [len(c) for c in chunks]
+            lap("collect_core_s")
+            if deferred_vjp:
+                grads = self._materialize(grads, params)
+                lap("collect_vjp_s")
         finally:
             model.train(was)
             notes["running_state_restored"] = self._restore_running_state(running)
@@ -1315,24 +1478,14 @@ class ContinualLearner:
                                                f"({', '.join(unvalidated)}): the slow step is deferred")
         protect = {k: g for k, g in grads.items() if _norm(g) > 0}      # the providers' own adapter gradients
         _tr0 = time.perf_counter()
+        lap("combine_s")
         if s.slow_balance and s.slow_protect_readers:
-            if batch is not None:
-                extra = self._reader_sensitivity(batch, params, validated, set(protect))
-            else:                                   # micro-batched: each chunk's sensitivity, weighted by its share
-                extra = {}
-                for c in chunks:
-                    cb = encode_with_adapter_grad(model, self.store, c, grad_last=s.grad_last, with_next=s.with_next)
-                    w = len(c) / max(1, len(records))
-                    for k, gs in self._reader_sensitivity(cb, params, validated, set(protect)).items():
-                        acc = extra.setdefault(k, [None] * len(gs))
-                        for j, g in enumerate(gs):
-                            if g is not None:
-                                acc[j] = w * g if acc[j] is None else acc[j] + w * g
-                    del cb
+            extra = self._reader_pass(batch, chunks, records, params, validated, set(protect), deferred_vjp, notes)
             if extra:
                 notes["protected_readers"] = {k: _norm(g) for k, g in extra.items()}
                 protect.update(extra)
         notes["readers_s"] = round(time.perf_counter() - _tr0, 1)
+        lap("readers_s")
         if s.slow_balance:
             grads, notes["slow_balance"] = self._balance_adapter_grads(grads)
         for j, p in enumerate(params):
@@ -1359,6 +1512,9 @@ class ContinualLearner:
             opt_before = ({p: ({k: (v.clone() if torch.is_tensor(v) else v) for k, v in opt.state[p].items()}
                                if p in opt.state else None) for pg in opt.param_groups for p in pg["params"]},
                           [pg["lr"] for pg in opt.param_groups], self.sched_step[GROUP_ADAPTERS])
+        cache_handle = model.adapter_cache_state() \
+            if (s.slow_cache_restore and s.slow_guard and val_before and hasattr(model, "adapter_cache_state")) else None
+        lap("combine_s")
         with_grad = [p for p in params if p.grad is not None]
         rec.grad_norms[GROUP_ADAPTERS] = float(torch.nn.utils.clip_grad_norm_(with_grad, self.clip[GROUP_ADAPTERS]))
         notes.setdefault("lr", {})[GROUP_ADAPTERS] = self._set_lr(GROUP_ADAPTERS)
@@ -1367,6 +1523,7 @@ class ContinualLearner:
         self.sched_step[GROUP_ADAPTERS] += 1
         for p in params:
             p.grad = None
+        lap("step_s")
         if s.slow_balance and len(protect) > 1:    # the update itself, not only its gradient (AdamW rescales per
             notes["update_projection"] = self._project_update(params, before, protect)   # coordinate)
         if hasattr(model, "mark_adapters_updated"):
@@ -1377,10 +1534,12 @@ class ContinualLearner:
                 notes["adapter_delta_norm"] = {
                     "lora": _norm([p - b for p, b in zip(params, before) if id(p) in lora]),
                     "bridge": _norm([p - b for p, b in zip(params, before) if id(p) not in lora])}
+        lap("project_s")
         reverted = False
         if s.slow_guard and val_before:
             unjudged = sorted(set(self._providers_with_training_data()) - validated)
             verdict = self._guard_verdict(val_before, self._validation_cells(), unjudged)
+            lap("validation_after_s")
             if verdict is None:                    # cannot happen with val_before non-empty; never keep unjudged
                 verdict = {"accepted": False, "reasons": ["no held-out verdict could be formed"], "rule": "per_provider"}
             if verdict is not None:
@@ -1407,7 +1566,9 @@ class ContinualLearner:
                     for pg, lr in zip(opt.param_groups, lrs):
                         pg["lr"] = lr
                     self.sched_step[GROUP_ADAPTERS] = step
-                    if hasattr(model, "mark_adapters_updated"):
+                    if cache_handle is not None:
+                        notes["embedding_cache_restored"] = bool(model.restore_adapter_cache_state(cache_handle))
+                    elif hasattr(model, "mark_adapters_updated"):
                         model.mark_adapters_updated()
                     self.counters["slow_reverted"] += 1
                     self.slow_guard_state["rejected"] = int(self.slow_guard_state.get("rejected", 0)) + 1
@@ -1416,12 +1577,88 @@ class ContinualLearner:
                     notes["guard"]["reverted"] = True
                     rec.weight_delta = {GROUP_ADAPTERS: 0.0}
                     reverted = True
-        del before
+                    lap("revert_s")
+        del before, cache_handle
         if not reverted:
             self.counters["slow"] += 1
             self.trained_objectives.update(r.objective_id for r in records if r.objective_id)
             self.trained_units |= self._unit_ids(records)
-        return self._finish(rec, notes, hash_before, probe_before)
+        out = self._finish(rec, notes, hash_before, probe_before, timing=timing, lap=lap)
+        return out
+
+    def _reader_pass(self, batch: Optional[DecisionBatch], chunks: Sequence[Sequence[ExperienceRecord]],
+                     records: Sequence[ExperienceRecord], params: Sequence[torch.nn.Parameter], validated: set,
+                     have: set, deferred_vjp: bool, notes: Dict[str, Any]) -> Dict[str, List[Optional[Tensor]]]:
+        """The readers' adapter sensitivity of one slow step (see :meth:`_reader_sensitivity`): on the step's batch,
+        or micro-batched, each chunk's sensitivity weighted by its share of the records. ``slow_reader_dedup``: no
+        chunk is re-encoded with an adapter graph when every reader reads records only, and chunks with the same
+        ``sensitivity_key`` are evaluated once with their summed weight (the same function of the same inputs)."""
+        s, model = self.settings, self.model
+        readers = self._readers(validated, have)
+        if not readers:
+            return {}
+        dctx = model.deferred_embedding_grad if deferred_vjp else None
+        out: Dict[str, Any] = {}
+        if batch is not None:
+            with (dctx() if dctx else contextlib.nullcontext()) as dfr:
+                out = self._reader_sensitivity(batch, params, validated, have, deferred=dfr)
+        else:
+            groups: List[Tuple[Sequence[ExperienceRecord], float]] = []
+            records_only = bool(s.slow_reader_dedup) and all(
+                getattr(p, "sensitivity_reads_records_only", False) for p in readers)
+            keyed = records_only and all(hasattr(p, "sensitivity_key") for p in readers)
+            index: Dict[Any, int] = {}
+            for c in chunks:
+                w = len(c) / max(1, len(records))
+                if keyed:
+                    rb = records_only_batch(model, c)
+                    key = tuple(p.sensitivity_key(rb) for p in readers)
+                    if key in index:
+                        groups[index[key]] = (groups[index[key]][0], groups[index[key]][1] + w)
+                        continue
+                    index[key] = len(groups)
+                groups.append((c, w))
+            if keyed:
+                notes["reader_chunks_evaluated"] = len(groups)
+            with (dctx() if dctx else contextlib.nullcontext()) as dfr:
+                for c, w in groups:
+                    if records_only:
+                        cb = records_only_batch(model, c)
+                    else:
+                        cb = encode_with_adapter_grad(model, self.store, c, grad_last=s.grad_last,
+                                                      with_next=s.with_next)
+                    for k, gs in self._reader_sensitivity(cb, params, validated, have, deferred=dfr).items():
+                        if isinstance(gs, _LazyGrad):
+                            out[k] = gs.scaled(w) if k not in out else out[k].plus(gs.scaled(w))
+                            continue
+                        acc = out.setdefault(k, [None] * len(gs))
+                        for j, g in enumerate(gs):
+                            if g is not None:
+                                acc[j] = w * g if acc[j] is None else acc[j] + w * g
+                    del cb
+        if s.slow_reader_fallback:
+            missing = [p for p in readers if p.name not in out]
+            for p in missing:
+                fb = self._reader_fallback_records(p)
+                if not fb:
+                    continue
+                with (dctx() if dctx else contextlib.nullcontext()) as dfr:
+                    got = self._reader_sensitivity(records_only_batch(model, fb), params, validated,
+                                                   have | {q.name for q in readers if q is not p}, deferred=dfr)
+                if p.name in got:
+                    out[p.name] = got[p.name]
+                    notes.setdefault("reader_fallback", {})[p.name] = [r.exp_id for r in fb]
+        if deferred_vjp and out:
+            try:
+                out = self._materialize(out, params)
+            except torch.OutOfMemoryError:            # as an OOM inside one reader: the protection is skipped
+                if torch.cuda.is_available():
+                    torch.cuda.empty_cache()
+                self.counters["reader_sensitivity_oom"] = self.counters.get("reader_sensitivity_oom", 0) + 1
+                return {}
+            out = {k: g for k, g in out.items()
+                   if _norm(g) > 0 and all(x is None or bool(torch.isfinite(x).all()) for x in g)}
+        return out
 
     # ------------------------------------------------------------------------------------------ records
     def _defer(self, rec: LearningUpdateRecord, notes: Dict[str, Any], why: str) -> LearningUpdateRecord:
@@ -1435,12 +1672,14 @@ class ContinualLearner:
     def _skip(self, rec: LearningUpdateRecord, notes: Dict[str, Any], why: str) -> LearningUpdateRecord:
         self.counters["skipped"] += 1
         notes["skipped"] = why
+        self._slow_bookkeeping(rec, notes)
         rec.notes = json.dumps(notes, sort_keys=True, default=str)
         self._log(rec)
         return rec
 
     def _finish(self, rec: LearningUpdateRecord, notes: Dict[str, Any], hash_before: Dict[str, str],
-                probe_before: Dict[str, Tensor]) -> LearningUpdateRecord:
+                probe_before: Dict[str, Tensor], timing: Optional[Dict[str, float]] = None,
+                lap: Optional[Callable[[str], None]] = None) -> LearningUpdateRecord:
         hash_after = self.group_hashes()
         rec.hash_before = {g: h for g, h in hash_before.items() if g != GROUP_BACKBONE_FROZEN}
         rec.hash_after = {g: h for g, h in hash_after.items() if g != GROUP_BACKBONE_FROZEN}
@@ -1448,11 +1687,14 @@ class ContinualLearner:
         if GROUP_REWARD in rec.param_groups:
             raise RuntimeError("a continual-learner update changed the reward parameters")
         rec.prediction_change = self._probe_change(probe_before, self.probe())
+        if lap is not None:
+            lap("hash_probe_after_s")
         changed = rec.prediction_change.get("max_abs", 0.0) > self.settings.probe_tol
         notes["behaviour_changed"] = changed
         if rec.param_groups and not changed:
             notes["flag"] = "weights changed but probe predictions and action probabilities did not"
         rec.model_version = self.model_version
+        self._slow_bookkeeping(rec, notes)
         rec.notes = json.dumps(notes, sort_keys=True, default=str)
         self._log(rec)
         return rec

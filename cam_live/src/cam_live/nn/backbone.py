@@ -290,6 +290,19 @@ class LatentBridge(nn.Module):
 # --------------------------------------------------------------------------------------------------------------------
 # Pipeline placement of a pretrained LM over two devices (BackboneConfig.devices)
 # --------------------------------------------------------------------------------------------------------------------
+class DeferredEmbedGrad:
+    """The (texts, leaf) pairs ``embed(with_grad=True)`` handed out inside ``_Backbone.deferred_embedding_grad``."""
+
+    def __init__(self) -> None:
+        self.leaves: List[Tuple[List[str], Tensor]] = []
+
+    def mark(self) -> int:
+        return len(self.leaves)
+
+    def since(self, mark: int) -> List[Tuple[List[str], Tensor]]:
+        return self.leaves[mark:]
+
+
 class _DeviceMemo:
     """Copies of constant (no-grad) tensors on another device, reused while their source lives unchanged: the masks,
     position embeddings and position ids that one decoder forward passes to every layer are copied once per device,
@@ -506,8 +519,15 @@ class _Backbone(nn.Module):
         self.stats: Dict[str, float] = {"cache_hits": 0, "cache_misses": 0, "embedded_texts": 0,
                                         "embedded_tokens": 0, "embed_s": 0.0, "truncated_tokens": 0,
                                         "generated_tokens": 0, "generate_s": 0.0, "load_s": 0.0,
-                                        "cache_invalidations": 0}
+                                        "cache_invalidations": 0, "cache_restores": 0,
+                                        # adapter-gradient work (ACCEL): texts / tokens through a with-grad forward,
+                                        # backward passes (VJPs) through the embedding path, log-probability tokens
+                                        "grad_texts": 0, "grad_tokens": 0, "deferred_texts": 0, "vjp_passes": 0,
+                                        "vjp_texts": 0, "vjp_tokens": 0, "vjp_s": 0.0, "logprob_calls": 0,
+                                        "logprob_tokens": 0}
         self._cache: "OrderedDict[str, Tensor]" = OrderedDict()
+        #: ACCEL: inside :meth:`deferred_embedding_grad`, ``embed(with_grad=True)`` hands out leaves (see there)
+        self._deferred: Optional["DeferredEmbedGrad"] = None
         self._mem: Optional[Tensor] = None
         self._capture: Optional[Dict[int, Tensor]] = None
         self.adapter_version = 0
@@ -640,7 +660,8 @@ class _Backbone(nn.Module):
         return True
 
     def _invalidate(self) -> None:
-        self._cache.clear()
+        # a new dict rather than clear(): a snapshot taken by cache_state() keeps the entries it refers to
+        self._cache = OrderedDict()
         for m in self.lora_modules:
             m.invalidate()
         self.adapter_version += 1
@@ -651,6 +672,128 @@ class _Backbone(nn.Module):
         correctness — every call checks the adapter content itself (:meth:`sync_caches`) — but cheap."""
         self._invalidate()
         self._adapter_snapshot = self._adapter_content()
+
+    def cache_state(self) -> Dict[str, Any]:
+        """A handle on the current embedding cache and the adapter content it was computed from (ACCEL). After an
+        adapter step that is undone exactly (the slow guard's revert), :meth:`restore_cache_state` brings the entries
+        back instead of re-embedding every text with the restored weights. No copy: :meth:`_invalidate` replaces the
+        dict rather than clearing it."""
+        self.sync_caches()
+        return {"cache": self._cache, "snapshot": self._adapter_snapshot}
+
+    def restore_cache_state(self, state: Optional[Dict[str, Any]]) -> bool:
+        """Reinstate a :meth:`cache_state` handle iff every tensor the cache depends on (LoRA weights, calibration
+        statistics) is bitwise what it was when the handle was taken - the cached embeddings are then exactly what
+        recomputing them would give (each is a function of its text and those tensors alone, :meth:`_pooled`).
+        Otherwise the caches are invalidated as usual. Returns True when restored."""
+        snap = None if state is None else state.get("snapshot")
+        cur = self._adapter_content()
+        same = snap is not None and len(snap) == len(cur) and all(
+            a.shape == b.shape and a.device == b.device and torch.equal(a, b) for a, b in zip(snap, cur))
+        self._invalidate()                         # LoRA inference casts are rebuilt in any case (cheap)
+        self._adapter_snapshot = cur
+        if same:
+            self._cache = state["cache"]
+            self.stats["cache_restores"] += 1
+        return same
+
+    # ---- deferred adapter gradients of the embedding path (ACCEL) ----------------------------------------------------------
+    @contextlib.contextmanager
+    def deferred_embedding_grad(self) -> Iterator["DeferredEmbedGrad"]:
+        """Inside this block ``embed(texts, with_grad=True)`` returns the canonical embeddings (the same values as
+        outside it) as fresh leaf tensors that require grad, and records (texts, leaf). A caller takes the gradient of
+        each loss w.r.t. those leaves (a backward through the small experiential network only) and then calls
+        :meth:`embedding_vjp` once for all losses: each unique text runs one forward with gradient, and each loss one
+        backward over the unique texts, instead of a forward per encoding call and a backward through the backbone
+        per loss and per micro-batch. The adapter gradient is the same vector-Jacobian product (linearity of the
+        VJP in the cotangent); only bf16 rounding differs, as it already does between two with-grad calls whose
+        texts are padded together differently (:meth:`_pooled_dynamic`)."""
+        if self._deferred is not None:
+            yield self._deferred
+            return
+        d = DeferredEmbedGrad()
+        self._deferred = d
+        try:
+            yield d
+        finally:
+            self._deferred = None
+
+    def embedding_vjp(self, cotangents: Dict[str, Sequence[Tuple[Sequence[str], Tensor]]],
+                      params: Sequence[Tensor]) -> Dict[str, List[Optional[Tensor]]]:
+        """{name: [(texts, cotangent [n, d_sem])...]} -> {name: gradient w.r.t. ``params``} of
+        sum <embed(texts, with_grad=True), cotangent> over the pairs (rows of one text are summed first). Texts are
+        deduplicated across every pair and name, batched by length as :meth:`_pooled_dynamic` does, and each length
+        group runs one forward with gradient and one backward per name with a non-zero cotangent there. A name whose
+        cotangents are all exactly zero (a loss connected to the embeddings with zero gradient) gets zeros on the
+        parameters the others reached - as the per-loss backward it replaces gave."""
+        t0 = time.time()
+        params = list(params)
+        uniq: "OrderedDict[str, int]" = OrderedDict()
+        for pairs in cotangents.values():
+            for texts, _ in pairs:
+                for t in texts:
+                    uniq.setdefault(t, len(uniq))
+        out: Dict[str, List[Optional[Tensor]]] = {k: [None] * len(params) for k in cotangents}
+        if not uniq:
+            return out
+        dev = self.device
+        U: Dict[str, Tensor] = {}
+        for name, pairs in cotangents.items():
+            acc = None
+            for texts, cot in pairs:
+                if cot is None:
+                    continue
+                if acc is None:
+                    acc = torch.zeros(len(uniq), self.d_sem, dtype=torch.float32, device=dev)
+                idx = torch.tensor([uniq[t] for t in texts], dtype=torch.long, device=dev)
+                acc.index_add_(0, idx, cot.detach().to(dev, torch.float32))
+            if acc is not None:
+                U[name] = acc
+        texts = list(uniq)
+        rows = [self._text_ids(t, self.cfg.max_text_tokens) for t in texts]
+        order = sorted(range(len(rows)), key=lambda i: -len(rows[i]))
+        reached: List[bool] = [False] * len(params)
+        zero_names = [k for k, u in U.items() if not bool(u.any())]
+        # every name zero: one of them still runs (its exact zeros fix which parameters the path reaches)
+        live = [k for k in U if k not in zero_names] or zero_names[:1]
+        zero_names = [k for k in zero_names if k not in live]
+        i = 0
+        while i < len(order) and live:
+            L = len(rows[order[i]])
+            budget = int(getattr(self.cfg, "vjp_batch_tokens", 0) or self.nn_cfg.embed_grad_batch_tokens)
+            grp = order[i: i + max(1, budget // max(L, 1))]
+            i += len(grp)
+            gi = torch.tensor(grp, dtype=torch.long, device=dev)
+            names = [k for k in live if bool(U[k].index_select(0, gi).any()) or k not in U or not bool(U[k].any())]
+            if not names:
+                continue
+            ids, attn = self._pad([rows[j] for j in grp])
+            prev, self._capture = self._capture, {}
+            try:
+                with torch.enable_grad():
+                    self._hidden(ids, attn)
+                    cap = self._capture
+                    m = attn.to(torch.float32).unsqueeze(-1)
+                    g = self._standardise(torch.cat([(cap[t].to(torch.float32) * m).sum(1) / m.sum(1)
+                                                     for t in self.tap_ids], -1))
+            finally:
+                self._capture = prev
+            self.stats["vjp_texts"] += len(grp)
+            self.stats["vjp_tokens"] += int(attn.sum())
+            for n_i, name in enumerate(names):
+                gs = torch.autograd.grad(g, params, grad_outputs=U[name].index_select(0, gi).to(g.dtype),
+                                         retain_graph=n_i < len(names) - 1, allow_unused=True)
+                self.stats["vjp_passes"] += 1
+                acc = out[name]
+                for j, x in enumerate(gs):
+                    if x is not None:
+                        reached[j] = True
+                        acc[j] = x if acc[j] is None else acc[j] + x
+            del g, cap
+        for name in zero_names:
+            out[name] = [torch.zeros_like(p) if reached[j] else None for j, p in enumerate(params)]
+        self.stats["vjp_s"] += time.time() - t0
+        return out
 
     # ---- hooks ----------------------------------------------------------------------------------------------------------
     def _layer_hook(self, idx: int, _module: nn.Module, _inputs: Any, output: Any) -> Any:
@@ -814,10 +957,22 @@ class _Backbone(nn.Module):
         t0 = time.time()
         self.sync_caches()
         canon = self._cached(texts)
+        if with_grad and not torch.is_grad_enabled() and getattr(self.cfg, "embed_grad_only_in_grad_mode", False):
+            with_grad = False                    # the caller computes without gradients: the value alone is used
+            self.stats["grad_skipped_texts"] = self.stats.get("grad_skipped_texts", 0) + len(texts)
+        if with_grad and self._deferred is not None:     # ACCEL: same value; the adapter gradient comes from
+            leaf = canon.detach().requires_grad_(True)    # embedding_vjp over the recorded leaves
+            self._deferred.leaves.append((list(texts), leaf))
+            self.stats["deferred_texts"] += len(texts)
+            self.stats["embed_s"] += time.time() - t0
+            return leaf
         if with_grad:
             uniq = list(dict.fromkeys(texts))
+            rows = [self._text_ids(t, self.cfg.max_text_tokens) for t in uniq]
+            self.stats["grad_texts"] += len(uniq)
+            self.stats["grad_tokens"] += sum(len(r) for r in rows)
             with torch.enable_grad():
-                g = self._standardise(self._pooled_dynamic([self._text_ids(t, self.cfg.max_text_tokens) for t in uniq]))
+                g = self._standardise(self._pooled_dynamic(rows))
             pos = {t: i for i, t in enumerate(uniq)}
             g = g.index_select(0, torch.tensor([pos[t] for t in texts], device=self.device))
             canon = canon + (g - g.detach())
@@ -848,6 +1003,13 @@ class _Backbone(nn.Module):
             while len(self._cache) > self.cfg.embed_cache_items:
                 self._cache.popitem(last=False)
             self.stats["embedded_texts"] += len(todo)
+        if getattr(self.cfg, "embed_cache_dedup", False) and len(keys) > 1:
+            uk = list(dict.fromkeys(keys))
+            if len(uk) < len(keys):              # each distinct text once over the bus, expanded on the device
+                pos = {k: i for i, k in enumerate(uk)}
+                u = torch.stack([fresh[k] if k in fresh else self._cache[k] for k in uk], 0)
+                idx = torch.tensor([pos[k] for k in keys], dtype=torch.long)
+                return u.to(self.device).index_select(0, idx.to(self.device)).to(torch.float32)
         out = torch.stack([fresh[k] if k in fresh else self._cache[k] for k in keys], 0)
         return out.to(self.device).to(torch.float32)     # convert on the device (a CPU fp16 -> fp32 cast is slow)
 
@@ -1084,6 +1246,8 @@ class _Backbone(nn.Module):
         P = [self._prompt_ids(p) for p in prompts]
         C = [(self._encode(c) if c else []) + ([self.eos_id] if append_eos else []) for c in completions]
         ids, attn = self._pad([p + c for p, c in zip(P, C)])
+        self.stats["logprob_calls"] += 1
+        self.stats["logprob_tokens"] += int(attn.sum())
         mem = None
         if latent is not None:
             if latent.shape[0] != len(prompts):

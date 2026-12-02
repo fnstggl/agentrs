@@ -35,7 +35,8 @@ from .tokens import MAX_ARGUMENTS, ExperienceTokenizer, _cost_quantities, argume
 ENCODING_VERSION = 2
 #: backbone settings that do not change what the model computes (excluded from the signature); ``devices`` /
 #: ``split_layer`` place the same computation on one or two devices
-_OPERATIONAL_BACKBONE_KEYS = ("local_files_only", "embed_cache_items", "grad_checkpoint", "devices", "split_layer")
+_OPERATIONAL_BACKBONE_KEYS = ("local_files_only", "embed_cache_items", "grad_checkpoint", "devices", "split_layer",
+                              "embed_cache_dedup", "embed_grad_only_in_grad_mode", "vjp_batch_tokens")
 
 
 def _stack(xs: Sequence[Tensor]) -> Tensor:
@@ -151,6 +152,20 @@ class CamLiveModel(LatentModelAPI):
     def mark_adapters_updated(self) -> None:
         """Invalidate cached embeddings after an adapter update (also detected automatically)."""
         self.backbone.mark_adapters_updated()
+
+    # ACCEL (credit.learner): exact restructurings of the slow step's adapter-gradient work
+    def adapter_cache_state(self) -> Dict[str, Any]:
+        return self.backbone.cache_state()
+
+    def restore_adapter_cache_state(self, state: Optional[Dict[str, Any]]) -> bool:
+        return self.backbone.restore_cache_state(state)
+
+    def deferred_embedding_grad(self) -> Any:
+        return self.backbone.deferred_embedding_grad()
+
+    def embedding_vjp(self, cotangents: Dict[str, Sequence[Tuple[Sequence[str], Tensor]]],
+                      params: Sequence[Tensor]) -> Dict[str, List[Optional[Tensor]]]:
+        return self.backbone.embedding_vjp(cotangents, params)
 
     # ---- experience encoding ---------------------------------------------------------------------------------------------
     def _semantic(self, batch: Dict[str, Any], with_grad: bool, grad_last: Optional[int] = None) -> Tensor:
