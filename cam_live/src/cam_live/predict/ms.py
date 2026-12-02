@@ -99,7 +99,9 @@ class MSConfig:
     generate: bool = True                 # the backbone generates candidates when deliberation is worth its cost
     gen_k: int = 3
     gen_tokens: int = 220
-    focus_share: float = 0.8              # least share of every LCL distribution on the current strategy's actions
+    focus_share: float = 0.95             # least share of every LCL distribution on the current strategy's actions
+                                          # (committing = acting through it; exploration between strategies is the
+                                          # strategic level's: investigation, optimal abandonment)
     condition_values: bool = True         # LCL values / intentions evaluated for the goal O (+) s
     condition_share: float = 0.5          # share of LCL rows of strategic decisions trained with that goal
     # ---- commitment

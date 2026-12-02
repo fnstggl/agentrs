@@ -287,3 +287,27 @@ def test_the_journal_restates_strategic_records_passively():
     assert "3 decisions under 2 strategy pursuit(s)" in text and "ended after 2 decision(s)" in text
     assert "1 learning update(s) of the strategic network" in text and all(ln.startswith("- [FACT]") for ln in lines)
     assert strategic_facts([{"rid": "dec-9", "data": {"decision": {"diagnostics": {}}}}], []) == []
+
+
+def test_the_strategy_shapes_what_is_offered_and_every_lcl_distribution():
+    """The offer's pool ranking and LCL's base distribution put the focus share on the strategy's actions."""
+    from cam_live.lcl_agent import LCLController
+    from cam_live.ms_agent import MSController
+    ms = MSController.__new__(MSController)
+    ms.c = M.MSConfig(focus_share=0.8)
+    ms.state = M.MSState(ms.c)
+    ms.state.add(M.Strategy("family:platform", "use the platform", ["platform."]))
+    ms.state.current = "family:platform"
+    pool = [NS(operation="servicelab.install_cache")] * 9 + [NS(operation="platform.deploy")]
+    p = torch.full((10,), 0.1, dtype=torch.float64)
+    q = ms.focus_actions(p, pool)
+    assert float(q[9]) == pytest.approx(0.8) and int(torch.argmax(q)) == 9
+    ctl = LCLController.__new__(LCLController)
+    ctl.a = NS(ms=ms)
+    ctl.c = L.LCLConfig()
+    ctl.state = L.LCLState(ctl.c)
+    info = {}
+    r = ctl.offer_ranking([], pool, p.float(), info)                # no LCL authority: only the strategy's focus
+    assert info.get("ms_focus") and int(torch.argmax(r)) == 9
+    evals = [NS(action=a) for a in pool]
+    assert float(ms.focus(p, evals)[9]) == pytest.approx(0.8)

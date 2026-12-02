@@ -388,6 +388,21 @@ class LCLController:
             return 0.0, None, {}
         recent = {d.get("operation") for d in (a.objective_ops or [])[-int(c.recovery_window):] if "status" in d}
         S = [i for i, e in enumerate(evals) if bool(feas[i]) and e.action.operation not in recent]
+        ms = getattr(a, "ms", None)
+        strat = ms.strategy() if ms is not None else None
+        if strat is not None and strat.ops:
+            # one hierarchy, no competing controllers: when the repeats are the current strategy's own actions,
+            # recovery explores the strategy's unused operations; if it has none, leaving the strategy is the
+            # strategic level's decision (its evidence model knows that a delayed strategy repeats itself)
+            from .predict.ms import affine
+            rep_ops = [d.get("operation") for d in (a.objective_ops or [])[-max(1, streak):] if "status" in d]
+            own = bool(rep_ops) and all(affine(str(o), strat.ops) for o in rep_ops)
+            S_aff = [i for i in S if affine(evals[i].action.operation, strat.ops)]
+            if own:
+                if not S_aff:
+                    return 0.0, None, {"streak": streak, "internal_reads": reads, "candidates": 0,
+                                       "deferred_to_strategy": True}
+                S = S_aff
         if not S:
             return 0.0, None, {"streak": streak, "internal_reads": reads, "candidates": 0}
         pb = p_base.double()
