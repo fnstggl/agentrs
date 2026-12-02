@@ -30,7 +30,11 @@ VARIANTS = {"ref": {}, "vjp": {"slow_deferred_vjp": True}, "readers": {"slow_rea
             "all": {"slow_deferred_vjp": True, "slow_reader_dedup": True, "slow_cache_restore": True},
             "valreuse": {"slow_validation_reuse": True}, "dedup": {"bb.embed_cache_dedup": True},
             "all2": {"slow_deferred_vjp": True, "slow_reader_dedup": True, "slow_cache_restore": True,
-                     "slow_validation_reuse": True, "bb.embed_cache_dedup": True}}
+                     "slow_validation_reuse": True, "bb.embed_cache_dedup": True},
+            "nograd": {"bb.embed_grad_only_in_grad_mode": True},
+            "all3": {"slow_deferred_vjp": True, "slow_reader_dedup": True, "slow_cache_restore": True,
+                     "slow_validation_reuse": True, "bb.embed_cache_dedup": True,
+                     "bb.embed_grad_only_in_grad_mode": True, "bb.vjp_batch_tokens": 4096}}
 
 
 def _copy_sqlite(src: str, dst: str) -> None:
@@ -373,7 +377,10 @@ def main() -> int:
                    "step_scale": notes.get("step_scale"), "lr": notes.get("lr"),
                    "embedding_cache_restored": notes.get("embedding_cache_restored"),
                    "reader_chunks_evaluated": notes.get("reader_chunks_evaluated"), "micro": notes.get("micro_batches")}
-            extras = vi == 0 and step == 0              # diagnosis / alternatives: the first variant's step only
+            extras = vi == 0                            # diagnosis / alternatives: the first variant's steps only
+            post = None
+            if extras and (a.diagnose or a.alt) and not g.get("reverted"):
+                post = ([p.detach().clone() for p in params], m.backbone.cache_state())
             if extras and a.diagnose and saved.get("delta") is not None:
                 reverted = bool(g.get("reverted"))
                 if not reverted:                 # measure at the pre-step weights, as the guard's "before"
@@ -389,6 +396,11 @@ def main() -> int:
                         for p, w in zip(params, w_before):
                             p.copy_(w.to(p.device, p.dtype))
                 row["alt"] = alt_updates([x for x in a.alt.split(",") if x], row)
+            if post is not None:                         # the accepted step's weights and its cache, as after the step
+                with torch.no_grad():
+                    for p, w in zip(params, post[0]):
+                        p.copy_(w)
+                row["post_step_cache_restored"] = m.backbone.restore_cache_state(post[1])
             with open(a.out, "a") as f:
                 f.write(json.dumps(row, default=str) + "\n")
             print(json.dumps({k: row.get(k) for k in ("variant", "step", "wall_s", "total_s", "accepted", "reasons",

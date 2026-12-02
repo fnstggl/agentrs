@@ -760,7 +760,8 @@ class _Backbone(nn.Module):
         i = 0
         while i < len(order) and live:
             L = len(rows[order[i]])
-            grp = order[i: i + max(1, int(self.nn_cfg.embed_grad_batch_tokens) // max(L, 1))]
+            budget = int(getattr(self.cfg, "vjp_batch_tokens", 0) or self.nn_cfg.embed_grad_batch_tokens)
+            grp = order[i: i + max(1, budget // max(L, 1))]
             i += len(grp)
             gi = torch.tensor(grp, dtype=torch.long, device=dev)
             names = [k for k in live if bool(U[k].index_select(0, gi).any()) or k not in U or not bool(U[k].any())]
@@ -956,6 +957,9 @@ class _Backbone(nn.Module):
         t0 = time.time()
         self.sync_caches()
         canon = self._cached(texts)
+        if with_grad and not torch.is_grad_enabled() and getattr(self.cfg, "embed_grad_only_in_grad_mode", False):
+            with_grad = False                    # the caller computes without gradients: the value alone is used
+            self.stats["grad_skipped_texts"] = self.stats.get("grad_skipped_texts", 0) + len(texts)
         if with_grad and self._deferred is not None:     # ACCEL: same value; the adapter gradient comes from
             leaf = canon.detach().requires_grad_(True)    # embedding_vjp over the recorded leaves
             self._deferred.leaves.append((list(texts), leaf))

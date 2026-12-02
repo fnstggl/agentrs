@@ -258,3 +258,37 @@ def test_validation_reuse_and_cache_dedup_are_bitwise_the_reference(lab_factory)
     finally:
         L.settings.slow_validation_reuse = False
         m.backbone.cfg.embed_cache_dedup = False
+
+
+def test_validation_without_the_unusable_gradient_forward_is_bitwise_the_reference(lab_factory):
+    from cam_live.predict.providers import encode_with_adapters
+    lab = _lab(lab_factory)
+    L, m = lab.learner, lab.model
+    recs = lab.store.get_many(lab.store.sample_ids(3, loss="cocoa", seed=0))
+    with torch.no_grad():
+        a = encode_with_adapters(m, lab.store, recs, grad_last=2)
+        st0 = dict(m.backbone.stats)
+        m.backbone.cfg.embed_grad_only_in_grad_mode = True
+        try:
+            b = encode_with_adapters(m, lab.store, recs, grad_last=2)
+        finally:
+            m.backbone.cfg.embed_grad_only_in_grad_mode = False
+    assert torch.equal(a.b, b.b) and torch.equal(a.z, b.z) and torch.equal(a.e_g, b.e_g)
+    assert m.backbone.stats["grad_texts"] == st0["grad_texts"] and m.backbone.stats["grad_skipped_texts"] > 0
+    provs = _slow_providers(L)                                         # many small VJP forwards: the same gradient
+    params = m.param_groups()[GROUP_ADAPTERS]
+    m.eval()
+    chunks = [[r] for r in recs]
+    torch.manual_seed(5)
+    _, _, g1, _ = L._collect_chunks(provs, chunks, params)
+    m.backbone.cfg.vjp_batch_tokens = 16
+    try:
+        torch.manual_seed(5)
+        with m.deferred_embedding_grad() as d:
+            _, _, g2, _ = L._collect_chunks(provs, chunks, params, deferred=d)
+        st0 = m.backbone.stats["vjp_passes"]
+        g2 = L._materialize(g2, params)
+        assert m.backbone.stats["vjp_passes"] - st0 > len(g2)          # several forwards per loss
+    finally:
+        m.backbone.cfg.vjp_batch_tokens = 0
+    _assert_same(g1, g2, 1e-5)

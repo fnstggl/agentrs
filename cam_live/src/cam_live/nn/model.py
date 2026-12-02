@@ -36,7 +36,7 @@ ENCODING_VERSION = 2
 #: backbone settings that do not change what the model computes (excluded from the signature); ``devices`` /
 #: ``split_layer`` place the same computation on one or two devices
 _OPERATIONAL_BACKBONE_KEYS = ("local_files_only", "embed_cache_items", "grad_checkpoint", "devices", "split_layer",
-                              "embed_cache_dedup")
+                              "embed_cache_dedup", "embed_grad_only_in_grad_mode", "vjp_batch_tokens")
 
 
 def _stack(xs: Sequence[Tensor]) -> Tensor:
