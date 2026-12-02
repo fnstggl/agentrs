@@ -276,6 +276,9 @@ credit:
     slow_reader_dedup: true
 ```
 
+**Not integrated (research, section 8):** `slow_guard_unit_chunks`, `slow_guard_paired_draws`, `slow_guard_evidence`
+(record only), `slow_reader_fallback`.
+
 **Not integrated:** `slow_deferred_vjp` (2x faster gradient collection, peak memory below the reference with
 `vjp_batch_tokens: 4096`, exact in exact arithmetic, but bf16 gradients ~4 % apart and one verdict flip in two matched
 steps: inconclusive, so not evidence of preservation); `slow_reader_fallback` (algorithmic, untested at full size: no
@@ -293,3 +296,173 @@ metrics) and the ServiceLab weights-only evaluation of `scripts/sl_accept.sh` on
 Guard findings for the operator (not changed): COCOA's paired SE is 0 whenever its held-out records share one credit
 unit (its chunk losses are copies of one number), which puts its tolerance at the 1e-4 floor; bridge_grounding was
 vetoed twice within noise by the legacy absolute cap (0.01 nats, paired SE 0.02-0.06).
+## 8. COCOA / RUDDER held-out evidence (workstream item 3; branch `feat/cam-accel-cocoa`, CPU only)
+
+Switches (`LearnerSettings`, all **off**; `tests/credit/test_accel_cocoa.py` checks the defaults and every canonical
+config): `slow_guard_unit_chunks` (from `feat/cam-accel`: chunks hold whole credit units, at most one chunk per unit),
+**`slow_guard_paired_draws`** (new: each held-out cell's random draws - COCOA's subsample of `max_pairs` = 512 pairs -
+come from a seed of the cell's own, identical before and after the step; the global RNG is left untouched) and
+**`slow_guard_evidence`** (new, record only: no tolerance, no verdict changes). With `slow_guard_evidence` every
+provider's verdict carries `evidence` = {`noise_estimate`: "independent" | "correlated" (chunks of a unit-level provider
+share credit units: copies or overlapping functions of the same units) | "none" (one chunk / one unit); `units`,
+`chunks_share_units`, `distinct_chunk_unit_sets`, `units_trained_on` (held-out units the provider itself trained on);
+`t`, `t_critical` (one-sided Student t at the guard's own level Phi(z), n - 1 dof: 13.97 for 2 chunks, 4.53 for 3,
+2.43 for 8), `significant`; `veto_basis`: **"demonstrated_degradation"** (independent and significant) /
+"rise_not_significant" (independent, above a cap, the floor or z SE but not significant) /
+**"insufficient_independent_evidence"** (correlated or no noise estimate)} and the guard record `veto_basis`
+{provider: basis} and `degradation_demonstrated`. Tools: `scripts/accel_cocoa_guard.py` (controlled cases),
+`scripts/accel_cocoa_live.py` (CPU reconstruction of the live guard samples), `scripts/accel_profile.py --guard-alt`
+(GPU replay, 8.6). Evidence: `docs/evidence/ACCEL/cocoa_*.json`.
+
+### 8.1 What COCOA's held-out evidence was in the live runs (CPU reconstruction, read-only copies of the stores)
+
+`accel_cocoa_live.py` rebuilds the guard's sample of every historical COCOA / RUDDER verdict (held-out records whose
+credit unit was matured at the step's time, drawn with the store's own `sample`); 41 of 42 entries reproduce the
+logged chunk count and SE-0 pattern (the exception: RUDDER 12-02 19:14).
+
+* Runs 5-10, every n = 2 verdict: **one unit**, `discord-100-live#seg00000` (the first segment keeps the record
+  split): 2 held-out records of a segment that COCOA and RUDDER **train on** (it is in their `trained_objectives` at
+  every run start checked: runs 7, 8, 9, 10). Their "held-out" loss there was an in-sample loss of a training unit.
+* Run 8, 12:19-16:35: 3 units, 34 records (seg00000: 2, seg00002: 16, seg00009: 14); runs 9-10 at n = 8: 2 units
+  (seg00000: 2, seg00002: 16). seg00002 / seg00009 are genuinely held out.
+* COCOA's loss per segment covers 117-124 pairs (deterministic). Once an objective closes its lifetime becomes one
+  unit: run 9's after 12-02 20:32 had **2014 pairs**, so its held-out loss is a random 512-pair subsample drawn from
+  the global generator at every evaluation - "paired" before / after cells would be different subsets. No slow step
+  was judged in that state (both closures came after the run's last slow step), but the next closure produces it.
+
+### 8.2 Controlled cases: known unit effects (debug lab, 400 replications per row)
+
+A judged unit-level loss whose chunk loss is the mean over the chunk's units of base_u + s_u x(theta) (COCOA's loss is
+a function of its chunk's units); held-out sample with the unit / record structure of each row; s_u ~ N(mu, 1) redrawn
+per replication (mu = 0: the population of units is not degraded, any "significant rise" is a false statement about
+new units); adapters moved by a fixed step; legacy rule, z = 2, 8 chunks. **SE cal.** = reported RMS SE / actual
+spread of d over replications (1 = calibrated). `cocoa_guard_stats.json`.
+
+| held-out sample | record chunks (live): SE cal. / veto rate mu=0 / mu=+1 / mu=+3 | unit chunks: n / SE cal. / veto mu=0 / +1 / +3 / t-significant mu=0 / mu=+3 |
+|---|---|---|
+| 1 unit x 2 records (live n = 2) | SE 0 always / 0.41 / 0.78 / 1.00 | 1 / - / 0.41 / 0.78 / 1.00 / 0 / 0 (all vetoes "insufficient") |
+| 2 units: 2 + 16 records (runs 9-10) | 0.13 / 0.40 / 0.84 / 1.00 | 2 / 0.95 / 0.15 / 0.50 / 0.94 / 0.025 / 0.27 |
+| 3 units x 6 | 0.35 / 0.28 / 0.87 / 1.00 | 3 / 1.01 / 0.08 / 0.51 / 1.00 / 0.022 / 0.74 |
+| 8 units x 4 | 0.45 / 0.19 / 0.99 / 1.00 | 8 / 1.04 / 0.05 / 0.81 / 1.00 / 0.030 / 1.00 |
+| 16 units x 2 | 0.68 / 0.12 / 0.99 / 1.00 | 8 / 1.01 / 0.05 / 0.97 / 1.00 / 0.033 / 1.00 |
+| 16 units x 1 (independent records) | 1.04 / 0.04 / 0.98 / 1.00 | 8 / 1.04 / 0.04 / 0.98 / 1.00 / 0.022 / 1.00 |
+
+* Duplicated units make the record-chunk SE 32-100 % too small, and the guard vetoed 12-41 % of steps that degrade
+  nothing (vs 4 % with independent records). Unit chunks are calibrated (0.95-1.04) and cut those false vetoes to
+  5-15 % (one unit stays at 41 %: fail-closed at the floor); the t-based label stays at its nominal 2.3 % (2.2-3.3 %).
+* Real degradation is still caught: at mu = +3 sd unit chunks veto 94 % (2 units) and 100 % (>= 3 units); at +1 sd,
+  50 / 51 / 81 / 97 % for 2 / 3 / 8 / 16 units (record chunks 84-99 %, bought with the false vetoes above).
+* Nothing is relaxed: with one unit both chunkings give the same d and the same floor tolerance (1e-4 of the loss),
+  vetoes stay vetoes, labelled "insufficient_independent_evidence"; with 2-3 units the legacy z = 2 rule is still
+  anti-conservative (1 or 2 dof), which the label shows ("demonstrated" 27 % / 74 % at +3 sd) and the verdict does not
+  change. Record chunks that share units are never labelled "demonstrated".
+
+### 8.3 The real COCOA (debug lab; `cocoa_guard_draws_harm.json`)
+
+* **Draws** (24 lifetimes, objective split, max_pairs lowered to 16 so the subsample is active): two validation passes
+  of *unchanged* weights gave d = +1.2e-4 (SE 3.2e-4, record chunks) / -1.4e-4 (unit chunks) - pure draw noise - and
+  consumed the global RNG; with `slow_guard_paired_draws` d = 0 exactly, the RNG untouched. Below the pair count
+  (max_pairs 512 in the lab) the switch changes no cell (bitwise).
+* **Harmful adapter changes** (30 lifetimes, 11 held-out units, none trained on): along COCOA's own sensitivity gradient
+  on its training units, along the gradient of its held-out loss (an oracle), per-unit-normalised oracle, random,
+  helpful; norms 0.03-30. COCOA's held-out loss saturates at ~+1.6e-4 relative (the debug backbone's adapters bound
+  their effect on its inputs); per unit the oracle change raised 8-9 of 11 units and lowered 2-3 (by up to 2.4e-3), t
+  over units 0.6-1.8: not a consistent degradation. Record chunks reported an SE 1.6-2.5x smaller than unit chunks on
+  every row and vetoed both oracle steps at norm 0.3 (d 2.8-3.0e-4 > tol 2.2-2.4e-4; labelled
+  "insufficient_independent_evidence"); unit chunks accepted them (SE 2.2-2.4e-4, tol 4.4-4.9e-4). The cosine between COCOA's
+  training-unit and held-out gradients was 0.28. A large consistent degradation of the real COCOA could not be produced
+  in the debug lab; detection is shown on the known-effect losses (8.2).
+
+### 8.4 `slow_reader_fallback` (`cocoa_reader_fallback.json`)
+
+Twin labs (24 lifetimes, adapter lr 1e-2), 3 slow steps per variant from bitwise the same state; each batch = 4
+records of 6 unmatured open lifetimes (COCOA's sensitivity on them is None, as in live run 9 at 23:31); matured
+training units exist; tolerances disabled (every step kept, measurement only); held-out changes measured with unit
+chunks + paired draws; 6 seeds. Fallback on: COCOA protected on its 2 newest matured training units in every step.
+
+| COCOA held-out units | COCOA held-out change (rel.), off -> on | bridge_grounding 1st-order gain lost | held-out rel. change off -> on: bridge / world / rudder |
+|---|---|---|---|
+| inside units COCOA trains on (record split = live seg00000) | **+1.07e-4 -> +4.4e-5** (-59 %; lower in 6/6 seeds; diff -6.3e-5, sd 1.5e-5) | 0.9-2.3 % | bridge -18.9 -> -18.9 %; world -2.0 -> -1.7 % (sign varies by seed); rudder +2.3 -> +2.0 % |
+| disjoint from training (objective split) | -1.4e-5 -> -2.9e-5 (no rise to prevent) | 1.4-4.7 % | bridge -18.6 -> -18.8 %; **world -2.35 -> -0.20 %** (worse in 6/6 seeds); rudder +2.9 -> +2.3 % |
+
+It reduces COCOA's rise where the guard's COCOA unit is also a training unit - where protection and measurement
+concern the same unit - at ~2 % of the main adapter objective's first-order gain; with genuinely held-out units there
+was nothing to protect and the extra projection removed ~90 % of the world model's held-out gain. Not established.
+
+### 8.5 Every historical COCOA / RUDDER veto under unit chunks (`cocoa_live_vetoes.json`)
+
+From the logged d, SE, n and the reconstructed sample: one unit - unit chunks give one chunk, the same d, the same
+floor tolerance (decided); 2-3 units - the per-unit changes consistent with the logged d and SE (2 points / an ellipse;
+chunk loss = pair-weighted mean of its units', COCOA) are each judged as unit chunks would (decided when they agree).
+
+| run, time (UTC) | provider | logged n, d, SE, tol (t = d/SE) | sample | other vetoes of the step | unit chunks |
+|---|---|---|---|---|---|
+| 7, 12-01 06:00 | cocoa | 2, 5.21e-4, 0, 7.8e-5 | 1 unit (seg00000, trained) | world_model, wm_adapters | veto stands (decided) |
+| 8, 06:33 | cocoa | 2, 6.05e-4, 0, 7.8e-5 | 1 unit (seg00000) | bridge (abs cap), lcl | veto stands (decided) |
+| 8, 12:19 | cocoa | 8, 1.15e-3, 2.2e-4, 4.4e-4 (5.2) | 3 units | rudder, fast_prior, world_model, wm_adapters | **accepted** for every consistent split (unit SE 6.8e-4-1.35e-3, 3-6x the logged; t <= 1.9); step still rejected |
+| 8, 12:19 | rudder | 8, 4.7e-7, 7.2e-9, 1.05e-7 | 3 units | as above | not identified (equal unit weights): GPU |
+| 8, 13:07 | cocoa (**sole blocker**) | 8, 9.2e-4, 8.9e-5, 2.0e-4 (10.3) | 3 units | none | **undecided**: 33 % of the consistent splits accept (unit t 0.95-3.5 < t_crit 4.53): GPU |
+| 8, 14:25 | cocoa | 8, 5.36e-4, 2.8e-5, 1.9e-4 (18.9) | 3 units | bridge (abs cap), world_model | veto stands for every split (decided; t 2.4-6.3) |
+| 8, 15:13 | cocoa | 8, 9.13e-4, 5.5e-5, 2.0e-4 (16.6) | 3 units | fast_prior | undecided (5 % of splits accept): GPU; step rejected anyway |
+| 9, 23:31 | cocoa (**sole blocker**) | 2, 2.62e-4, 0, 9.3e-5 | 1 unit (seg00000) | none | veto stands (decided) |
+| 9, 12-02 19:14 | cocoa | 8, 0.0118, 0.0204, 0.01 (abs cap) | 2 units | fast_prior, wm_adapters | undecided: d -0.084 (accept) or +0.107 (veto) with unit SE 0.127 (6.2x the logged): GPU; step rejected anyway |
+| 10, 22:20 | cocoa | 2, 1.33e-4, 0, 8.3e-5 | 1 unit (seg00000) | fast_prior, lcl | veto stands (decided) |
+
+Accepted entries: all 27 decided ones stay accepted (12 COCOA, run 8's 16:35 included; 15 RUDDER); 5 RUDDER entries
+are undecided (run 8: equal unit weights leave the split unidentified; 19:14 does not reproduce). **Under record chunks every one of these vetoes rests on chunks that share credit
+units ("insufficient_independent_evidence"); none was a demonstrated degradation.** Step outcomes: unit chunks change
+none that can be decided; the only step whose outcome could change is run 8's 13:07 (COCOA sole blocker). Paired draws
+change no historical verdict (no unit above 512 pairs was ever judged). For comparison only (a threshold policy, not
+studied here): the EU calibrated rule accepts all five one-unit vetoes (1.6e-4 - 7.8e-4 relative < 1e-3).
+
+### 8.6 GPU replay procedure (decides what the logs cannot)
+
+No stored state precedes a historical veto exactly (runs keep their newest two checkpoints; reverted updates are not
+saved; run 8's final store is past the closure, where COCOA has no held-out unit), so the replay decides the guard's
+behaviour on the same evidence structure, judging each step's *own* applied update both ways in one process
+(`--guard-alt`: held-out cells at the pre-step and post-step adapters under each alternative; RNG, settings, adapters
+and embedding cache restored afterwards, so the step itself is the reference's). On two free GPUs, `nice -n 19`:
+
+```bash
+cd /workspace/agentrs-wt-cocoa
+export HF_HUB_OFFLINE=1 HF_HOME=/workspace/agentrs-cache/hf_home PYTHONHASHSEED=0 TOKENIZERS_PARALLELISM=false \
+       PYTHONPATH=$PWD/cam_live/src CUDA_VISIBLE_DEVICES=<two free GPUs>
+L=/workspace/agentrs/runs/cam_live/live
+# (a) two units, seg00000 + seg00002: the structure of run 9's 19:14 veto and run 10's steps
+nice -n 19 /workspace/agentrs/.venv_ornith/bin/python cam_live/scripts/accel_profile.py \
+  --src $L/discord-100-live-20261202T204943Z --ckpt $(cat $L/discord-100-live-20261202T204943Z/checkpoints/LATEST) \
+  --work /workspace/agentrs-accel/cocoa_r10 --variants ref --steps 20 --guard-alt evidence,unit,unit_paired \
+  --out cocoa_r10.jsonl
+# (b) one closed lifetime of 2014 pairs (the random-subsample case): run 9's end state
+nice -n 19 /workspace/agentrs/.venv_ornith/bin/python cam_live/scripts/accel_profile.py \
+  --src $L/discord-100-live-20261201T231705Z --ckpt ckpt_00000114 --work /workspace/agentrs-accel/cocoa_r9end \
+  --variants ref --steps 10 --guard-alt evidence,paired,unit_paired --out cocoa_r9end.jsonl
+```
+
+(Check `LATEST` names a complete checkpoint of the running run 10; `prepare` copies its store with the SQLite backup
+API and never writes the source.) Each line's `guard_alt.<alt>.by_provider.{cocoa,rudder}` holds d, SE, n, tolerance,
+verdict and evidence for the same update. Decide: (a) over the 20 steps, how often COCOA's verdict differs between
+`evidence` (record chunks) and `unit` / `unit_paired`, and how many vetoes rest on a demonstrated degradation; (b)
+whether record-chunk d / SE are draw noise (`paired` d of an unchanged-structure step vs `evidence` d). Cost: ~6-8 min
+per step plus two cached validation passes per alternative; (a) ~3 h, (b) ~1.5 h. Run 8's three-unit pool (the 13:07
+and 15:13 questions) needs one more tool that does not exist: a copy of run 8's store truncated to the step's time
+(records up to the store head at T, outcome observations up to T); with it, the promoted `ckpt_000001_1703132b`
+(12:12 UTC, m1433.10, 7 versions before 12:19, adapter AdamW empty as in all promoted checkpoints) is the closest state
+and command (a) applies unchanged.
+
+### 8.7 Recommendation
+
+1. `slow_guard_evidence` changes nothing that is decided and makes every veto say what it rests on; it is the cheap
+   first step (a candidate for the live config, record only).
+2. `slow_guard_unit_chunks` + `slow_guard_paired_draws` make the unit-level providers' noise estimate valid (8.2: SE
+   calibrated, false vetoes 12-40 % -> 5-15 %, real degradations still vetoed) without touching a threshold; on the
+   live history they flip no decidable step outcome. Enable them together after replay (a) on the full model; paired
+   draws must be on before a closed lifetime (> 512 pairs) enters COCOA's guard sample, which the next closure does.
+3. The larger problem is not the chunking: in runs 5-10 COCOA's only held-out unit at n = 2 was seg00000, a unit it
+   trains on (record split of the first segment). Four of the 9 COCOA vetoes (06:00, 06:33, 23:31, 22:20; 23:31 a
+   step's sole veto) judged its in-sample loss on that single unit, and seg00000 is in every larger sample too.
+   Options (not implemented, operator decision): exclude from a unit-level provider's guard sample the units it trains
+   on (`units_trained_on` already counts them; COCOA would then be unjudged until a genuinely held-out segment
+   matures), or hold out the first segment as a block as well.
+4. `slow_reader_fallback`: not established (8.4) - it mostly protects the guard's own training unit and cost the world
+   model ~90 % of its held-out gain where COCOA's units were genuinely held out. Keep off.

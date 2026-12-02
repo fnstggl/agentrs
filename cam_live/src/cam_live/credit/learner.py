@@ -165,6 +165,19 @@ class LearnerSettings:
     # credit units (``loss_unit_of``: COCOA, RUDDER) hold whole units, at most one chunk per distinct unit - two records
     # of one held-out segment were two "independent" chunks with identical losses (paired SE 0, live runs 8-9)
     slow_guard_unit_chunks: bool = False
+    # ACCEL-COCOA research switches (off; docs/ACCELERATION.md section 8). slow_guard_paired_draws: each held-out cell
+    # is evaluated under a seed of its own (provider and the cell's records), the same before and after the step, and
+    # the global RNG is left as it was. COCOA subsamples max_pairs (512) of its pairs with the global generator: once
+    # live run 9's objective closed (12-02 20:32) its held-out unit was the whole lifetime with 2014 pairs, and a
+    # "paired" before / after comparison would compare two different random subsets (no slow step was judged there)
+    slow_guard_paired_draws: bool = False
+    # slow_guard_evidence: every provider's verdict also records how independent its held-out evidence is (distinct
+    # credit units of a unit-level provider, whether chunks share units, held-out units the provider itself trained on,
+    # the t-test over the chunks) and what a veto rests on: "demonstrated_degradation" (a significant rise over >= 2
+    # independent chunks), "rise_not_significant" (above a cap, the floor or z SE, not significant by the t-test) or
+    # "insufficient_independent_evidence" (one chunk / one unit, or chunks that share credit units). Record only: no
+    # tolerance and no verdict changes
+    slow_guard_evidence: bool = False
     # ACCEL research switch: the slow adapter update. "adamw" (default, the established optimizer). "gradient_trust"
     # (experimental, not established): the clipped, balanced gradient direction scaled to the norm AdamW's step has from
     # empty state at the current trust scale (lr * sqrt(n), n = coordinates with a gradient), plus AdamW's decoupled
@@ -250,6 +263,18 @@ def records_only_batch(model: LatentModelAPI, records: Sequence[ExperienceRecord
                          ts=torch.tensor([r.decision.ts for r in records], dtype=torch.float64, device=dev))
 
 
+def _t_critical(z: float, dof: int) -> float:
+    """One-sided critical value of Student's t with ``dof`` degrees of freedom at the normal level Phi(z) (the guard's
+    z = 2 is t 13.97 for 1 degree of freedom, 2.43 for 7); z itself without scipy or for dof <= 0."""
+    if dof <= 0:
+        return math.inf
+    try:
+        from scipy import stats
+    except ImportError:                 # pragma: no cover - scipy is a dependency of cam_live
+        return float(z)
+    return float(stats.t.ppf(stats.norm.cdf(float(z)), int(dof)))
+
+
 def _norm(ts: Sequence[Optional[Tensor]]) -> float:
     sq = [t.detach().float().pow(2).sum() for t in ts if t is not None]      # tensors may live on two devices
     return float(torch.stack([s.to(sq[0].device) for s in sq]).sum().sqrt()) if sq else 0.0
@@ -321,6 +346,8 @@ class ContinualLearner:
         self._val_cache: Dict[Tuple[str, int, float], bool] = {}      # record split decisions (history is immutable)
         self.credit_selection: Dict[str, Any] = {}                      # last estimator-selection pass (RC-08)
         self.slow_guard_state: Dict[str, Any] = self._fresh_guard_state()
+        #: per provider, the unit structure of the guard's last validation sample (``slow_guard_evidence``)
+        self._guard_sample_info: Dict[str, Dict[str, Any]] = {}
         self._slow_t0: Optional[float] = None          # set during a slow attempt (its notes' total_s)
         self._slow_bb0: Dict[str, Any] = {}
         #: objectives with a record in a batch that a parameter step was taken on (never validation data)
@@ -753,10 +780,31 @@ class ContinualLearner:
             self.model.train(was)
         return out
 
+    @contextlib.contextmanager
+    def _cell_rng(self, name: str, exp_ids: Sequence[str]) -> Any:
+        """``slow_guard_paired_draws``: a held-out cell's random draws (COCOA's subsample of max_pairs pairs) come from
+        a seed of the cell's own - the same before and after the step, so the paired difference measures the adapter
+        change and not two different draws - and the global RNG streams are left exactly as they were."""
+        h = hashlib.sha1(f"{self.settings.seed}|guard-cell|{name}|{'|'.join(exp_ids)}".encode()).hexdigest()
+        devs = list(range(torch.cuda.device_count())) if torch.cuda.is_available() else []
+        with torch.random.fork_rng(devices=devs):
+            torch.manual_seed(int(h[:12], 16))
+            yield
+
     @torch.no_grad()
-    def _validation_cells(self) -> Dict[Tuple[str, int], float]:
+    def _validation_cells(self, *, unit_chunks: Optional[bool] = None, paired_draws: Optional[bool] = None,
+                          info_out: Optional[Dict[str, Dict[str, Any]]] = None) -> Dict[Tuple[str, int], float]:
         """Held-out loss of every provider on each chunk of its fixed validation sample (the sample ``validate``
-        uses): {(provider, chunk): loss}. The chunks give the noise estimate of the slow-step guard."""
+        uses): {(provider, chunk): loss}. The chunks give the noise estimate of the slow-step guard.
+        ``unit_chunks`` / ``paired_draws`` override ``slow_guard_unit_chunks`` / ``slow_guard_paired_draws`` (an
+        offline comparison of chunkings on the same adapters, ``scripts/accel_profile.py --guard-alt``). With
+        ``slow_guard_evidence`` (or ``info_out``) the unit structure of each unit-level provider's sample is recorded
+        (``info_out``, else ``self._guard_sample_info``) for :meth:`_provider_verdict`."""
+        s = self.settings
+        unit_chunks = s.slow_guard_unit_chunks if unit_chunks is None else bool(unit_chunks)
+        paired_draws = s.slow_guard_paired_draws if paired_draws is None else bool(paired_draws)
+        record = info_out is not None or s.slow_guard_evidence
+        info: Dict[str, Dict[str, Any]] = info_out if info_out is not None else {}
         out: Dict[Tuple[str, int], float] = {}
         was = self.model.training
         self.model.eval()
@@ -770,13 +818,16 @@ class ContinualLearner:
                 recs = self._as_validation(p, recs)
                 k = max(1, min(int(self.settings.slow_guard_chunks), len(recs)))
                 chunk_rows: Optional[List[List[int]]] = None
-                if self.settings.slow_guard_unit_chunks and hasattr(p, "loss_unit_of"):
+                if unit_chunks and hasattr(p, "loss_unit_of"):
                     order: Dict[str, List[int]] = {}
                     for i, r in enumerate(recs):
                         order.setdefault(str(p.loss_unit_of(r)), []).append(i)
                     units = list(order.values())
                     k = max(1, min(int(self.settings.slow_guard_chunks), len(units)))
                     chunk_rows = [[i for u in units[j::k] for i in u] for j in range(k)]
+                if record and hasattr(p, "loss_unit_of"):
+                    rows_of = chunk_rows if chunk_rows is not None else [list(range(j, len(recs), k)) for j in range(k)]
+                    info[p.name] = self._sample_unit_info(p, recs, rows_of)
                 full = None
                 if getattr(p, "needs_latents", True):
                     key = tuple(r.exp_id for r in recs)
@@ -791,12 +842,33 @@ class ContinualLearner:
                 for j in range(k):
                     rows = chunk_rows[j] if chunk_rows is not None else list(range(j, len(recs), k))
                     sub = take(full, rows) if full is not None else records_only_batch(self.model, [recs[i] for i in rows])
-                    loss, _ = p.loss(self.model, sub, self.store)
+                    with (self._cell_rng(p.name, [recs[i].exp_id for i in rows]) if paired_draws
+                          else contextlib.nullcontext()):
+                        loss, _ = p.loss(self.model, sub, self.store)
                     if loss is not None and math.isfinite(float(loss)):
                         out[(p.name, j)] = float(loss)
         finally:
             self.model.train(was)
+        if record and info_out is None:
+            self._guard_sample_info = info
         return out
+
+    @staticmethod
+    def _sample_unit_info(p: LossProvider, recs: Sequence[ExperienceRecord], rows_of: Sequence[Sequence[int]]
+                          ) -> Dict[str, Any]:
+        """Unit structure of a unit-level provider's guard sample: its loss on a chunk is a function of the chunk's
+        credit units, so two chunks that share a unit are not independent measurements (and two chunks of the same
+        units are one measurement counted twice). ``units_trained_on``: units of the sample that entered a training
+        loss of the provider itself (``trained_objectives``; e.g. a record-split segment whose other records it trains
+        on) - its held-out loss there is an in-sample loss of that unit."""
+        unit = [str(p.loss_unit_of(r)) for r in recs]
+        sets = [frozenset(unit[i] for i in rows) for rows in rows_of if rows]
+        share = any(a & b for i, a in enumerate(sets) for b in sets[i + 1:])
+        distinct = sorted(set(unit))
+        trained = set(getattr(p, "trained_objectives", ()) or ())
+        return {"records": len(recs), "units": len(distinct), "chunks": len(sets), "chunks_share_units": bool(share),
+                "distinct_chunk_unit_sets": len(set(sets)),
+                "units_trained_on": sum(1 for u in distinct if u in trained)}
 
     @staticmethod
     def _fresh_guard_state() -> Dict[str, Any]:
@@ -813,9 +885,62 @@ class ContinualLearner:
         self.slow_guard_state["step_scale"] = scale                  # the trust region is not reset by a promotion
         self.slow_guard_state["reference"] = label or self.model_version
 
-    def _provider_verdict(self, name: str, before: Dict[int, float], after: Dict[int, float]) -> Dict[str, Any]:
+    def _provider_verdict(self, name: str, before: Dict[int, float], after: Dict[int, float],
+                          info: Optional[Dict[str, Dict[str, Any]]] = None) -> Dict[str, Any]:
         """Paired before / after change of one provider's held-out loss over its validation chunks, its tolerance
-        and the drift bound (see the module docstring)."""
+        and the drift bound (see the module docstring). ``slow_guard_evidence``: also the independence of the
+        evidence and the basis of a veto (:meth:`_evidence`; ``info`` = the sample's unit structure, default the last
+        validation pass's)."""
+        out = self._provider_verdict_core(name, before, after)
+        if self.settings.slow_guard_evidence:
+            src = self._guard_sample_info if info is None else info
+            out["evidence"] = self._evidence(out, (src or {}).get(name))
+        return out
+
+    def _evidence(self, v: Dict[str, Any], unit_info: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+        """What one provider's verdict rests on (record only: the tolerance and the verdict are unchanged).
+
+        noise_estimate  "independent": >= 2 chunks with a finite paired SE whose measurements are independent (records,
+                        or a unit-level provider's chunks holding disjoint sets of credit units); "correlated": the
+                        chunks of a unit-level provider share credit units - copies or overlapping functions of the
+                        same units, so their spread is not the noise of the change (SE 0 when they are copies);
+                        "none": one chunk (one unit), no noise estimate at all
+        significant     the one-sided t-test of the paired change over the independent chunks at the guard's own
+                        level (Phi(slow_guard_z); t with n - 1 degrees of freedom, so 2 chunks need ~14 SE at z = 2)
+        veto_basis      for a veto on the size of the rise: "demonstrated_degradation" (independent and significant),
+                        "rise_not_significant" (independent, but not significant by that test: the rise exceeded a
+                        cap, the floor or z * SE over too few chunks), "insufficient_independent_evidence"
+                        (noise_estimate "none" or "correlated"); None otherwise"""
+        n, d, se = int(v.get("n_chunks") or 0), v.get("paired_change"), v.get("paired_se")
+        z = self.settings.slow_guard_z
+        ui = dict(unit_info or {})
+        unit_level = bool(ui)
+        if n < 2 or se is None or not math.isfinite(se):
+            noise = "none"
+        elif unit_level and (ui.get("chunks_share_units") or int(ui.get("units", n)) < 2):
+            noise = "correlated"
+        else:
+            noise = "independent"
+        t = t_crit = None
+        significant = False
+        if noise == "independent" and d is not None and math.isfinite(d):
+            t_crit = _t_critical(z, n - 1)
+            t = (d / se) if se > 0 else (math.inf if d > 0 else (-math.inf if d < 0 else 0.0))
+            significant = t > t_crit
+        rose = any(" rose by " in r for r in v.get("reasons") or [])
+        basis = None
+        if rose:
+            basis = ("insufficient_independent_evidence" if noise != "independent"
+                     else "demonstrated_degradation" if significant else "rise_not_significant")
+        out = {"noise_estimate": noise, "independent_chunks": {"independent": n, "none": min(n, 1)}.get(noise),
+               "t": t, "t_critical": t_crit, "significant": significant, "veto_basis": basis}
+        if unit_level:
+            out.update({"units": ui.get("units"), "chunks_share_units": ui.get("chunks_share_units"),
+                        "distinct_chunk_unit_sets": ui.get("distinct_chunk_unit_sets"),
+                        "units_trained_on": ui.get("units_trained_on")})
+        return out
+
+    def _provider_verdict_core(self, name: str, before: Dict[int, float], after: Dict[int, float]) -> Dict[str, Any]:
         s = self.settings
         common = sorted(j for j in before if j in after)
         c = [after[j] - before[j] for j in common]
@@ -862,7 +987,8 @@ class ContinualLearner:
                 "accepted": not reasons, "reasons": reasons}
 
     def _guard_verdict(self, before: Dict[Tuple[str, int], float], after: Dict[Tuple[str, int], float],
-                       unjudged: Sequence[str] = ()) -> Optional[Dict[str, Any]]:
+                       unjudged: Sequence[str] = (), info: Optional[Dict[str, Dict[str, Any]]] = None
+                       ) -> Optional[Dict[str, Any]]:
         """Accept / reject a slow step from the paired held-out losses of *every* provider that has held-out records
         (``None`` when there are none: the caller treats that as "not shown safe"). The top-level numbers are those
         of the provider closest to (or furthest over) its tolerance; ``by_provider`` has all of them."""
@@ -874,7 +1000,7 @@ class ContinualLearner:
         aft: Dict[str, Dict[int, float]] = {}
         for (name, j), v in after.items():
             aft.setdefault(name, {})[j] = v
-        per = {name: self._provider_verdict(name, b, aft.get(name, {})) for name, b in sorted(by.items())}
+        per = {name: self._provider_verdict(name, b, aft.get(name, {}), info) for name, b in sorted(by.items())}
 
         def margin(v: Dict[str, Any]) -> float:
             if not v["accepted"]:
@@ -887,14 +1013,19 @@ class ContinualLearner:
         cells = [(k, j) for k, j in before if (k, j) in after]
         agg_b = sum(before[k] for k in cells) / len(cells) if cells else float("nan")
         agg_a = sum(after[k] for k in cells) / len(cells) if cells else float("nan")
-        return {"validation_before": w["validation_before"], "validation_after": w["validation_after"],
-                "paired_change": w["paired_change"], "paired_se": w["paired_se"], "n_chunks": w["n_chunks"],
-                "tolerance": w["tolerance"], "noise_tolerance": w["noise_tolerance"], "drift_before": w["drift_before"],
-                "drift_after": w["drift_after"], "binding_provider": worst,
-                "reference": self.slow_guard_state.get("reference"), "accepted": not reasons, "reasons": reasons,
-                "rule": "per_provider", "judged": sorted(per), "unjudged": sorted(unjudged),
-                "by_provider": per, "mean_over_cells": {"before": agg_b, "after": agg_a,
-                                                        "change": agg_a - agg_b}}
+        out = {"validation_before": w["validation_before"], "validation_after": w["validation_after"],
+               "paired_change": w["paired_change"], "paired_se": w["paired_se"], "n_chunks": w["n_chunks"],
+               "tolerance": w["tolerance"], "noise_tolerance": w["noise_tolerance"], "drift_before": w["drift_before"],
+               "drift_after": w["drift_after"], "binding_provider": worst,
+               "reference": self.slow_guard_state.get("reference"), "accepted": not reasons, "reasons": reasons,
+               "rule": "per_provider", "judged": sorted(per), "unjudged": sorted(unjudged),
+               "by_provider": per, "mean_over_cells": {"before": agg_b, "after": agg_a,
+                                                       "change": agg_a - agg_b}}
+        if self.settings.slow_guard_evidence:   # what each veto rests on (record only)
+            vb = {k: v["evidence"]["veto_basis"] for k, v in per.items() if (v.get("evidence") or {}).get("veto_basis")}
+            out["veto_basis"] = vb
+            out["degradation_demonstrated"] = any(b == "demonstrated_degradation" for b in vb.values())
+        return out
 
     def _balance_adapter_grads(self, grads: Dict[str, List[Optional[Tensor]]]
                                ) -> Tuple[Dict[str, List[Optional[Tensor]]], Dict[str, Any]]:
