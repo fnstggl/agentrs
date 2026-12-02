@@ -1,7 +1,9 @@
 #!/bin/bash
 # Multiscale strategic level (docs/MULTISCALE.md): three-arm comparison on ServiceLab-Strategic (family SLS).
 #   ms_accept.sh learn DEV WORLD ARM [SEED]          ARM = L (current CAM: LCL) | MS0 (strategic level, strategic
-#                                                    learning off) | MS (strategic level with learning)
+#                                                    learning off) | MS (strategic level with learning) | MSh (its
+#                                                    heads-only variant: no strategic gradient into the shared core,
+#                                                    no strategy-conditioned LCL values)
 #   ms_accept.sh eval  DEV WORLD ARM INIT [SEED]     held-out features, weights-only start from INIT; learning,
 #                                                    experiments and probes off; learned influence at full authority
 #                                                    (ARM MSF / LF with INIT fresh|life: the pre-learning weights)
@@ -27,6 +29,7 @@ case "$ARM" in
   L)   ARMSET=() ;;
   MS0) ARMSET=(--set 'ms.enabled=true' --set 'ms.learn=false') ;;
   MS|MSF)  ARMSET=(--set 'ms.enabled=true') ;;
+  MSh) ARMSET=(--set 'ms.enabled=true' --set 'ms.train_core=false' --set 'ms.condition_values=false') ;;
   LF)  ARMSET=() ;;
   *) echo "unknown arm $ARM"; exit 2 ;;
 esac
@@ -42,7 +45,7 @@ else
          --set 'lcl.alpha_fixed=4.0' --set 'lcl.intent_fixed=1.0')
   # the strategic network at full authority only where it learned (MS); MS0 keeps its evidence model
   # (agent.learning=false stops every gradient step; ms.learn stays as trained so its conditioning is used)
-  case "$ARM" in MS|MSF) EXTRA+=(--set 'ms.authority_fixed=1.0') ;; esac
+  case "$ARM" in MS|MSF|MSh) EXTRA+=(--set 'ms.authority_fixed=1.0') ;; esac
 fi
 mkdir -p "$ROOT/$SUB/w$WORLD"
 NAME=${MODE}_${ARM}_s${SEED}${MS_TAG:-}

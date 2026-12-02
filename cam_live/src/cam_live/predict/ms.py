@@ -93,6 +93,8 @@ class MSConfig:
     n_step: int = 6
     w_value: float = 1.0
     w_progress: float = 1.0
+    train_core: bool = True               # false: strategic losses train the strategic heads only (the shared core,
+                                          # trunk, encoders and attention are read, not changed by them)
     bootstrap_weights: bool = True        # Poisson(1) row weights per ensemble member
     recent_share: float = 0.6
     max_objectives: int = 48
@@ -590,11 +592,14 @@ class MSLoss:
             return None, {"rows": 0.0}
         dev = model.device
         recs_t = [recs[seg.t] for recs, _, seg, _, _ in use]
-        tok = model.tokenize([store.items(r.context_item_refs) for r in recs_t])
-        out = model.core_forward(tok, None)
-        e_s = model.encode_goals([seg.text for _, _, seg, _, _ in use]).unsqueeze(1)      # [B, 1, D] as actions
-        e_o = model.encode_goals([r.goal_text for r in recs_t])
-        z = self._z(model, out.b, out.h, tok.pad_mask, e_s, e_o)[:, 0]                     # [B, D]
+        with torch.set_grad_enabled(bool(c.train_core) and torch.is_grad_enabled()):
+            tok = model.tokenize([store.items(r.context_item_refs) for r in recs_t])
+            out = model.core_forward(tok, None)
+            e_s = model.encode_goals([seg.text for _, _, seg, _, _ in use]).unsqueeze(1)  # [B, 1, D] as actions
+            e_o = model.encode_goals([r.goal_text for r in recs_t])
+            z = self._z(model, out.b, out.h, tok.pad_mask, e_s, e_o)[:, 0]                 # [B, D]
+        if not c.train_core:
+            z = z.detach()
         metrics: Dict[str, float] = {"rows": float(len(use))}
         loss: Optional[Tensor] = None
         M = int(c.n_members)

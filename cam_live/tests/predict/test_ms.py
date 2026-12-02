@@ -404,3 +404,26 @@ def test_the_sls_verifier_answers_for_the_action_that_attempted_the_change():
     q2 = [q for q in r2.expected_outcomes if L.VERIFIABLE in (q.categories or [])]
     o = {x.query_id: x.value for x in v.measure(q1 + q2)}                # measured after both actions ran
     assert o[q1[0].query_id] == 0.0 and o[q2[0].query_id] == 1.0
+
+
+def test_heads_only_strategic_learning_leaves_the_shared_network_unchanged(tmp_path):
+    from cam_live.eval.competence import arm_config, build_arm, run_one
+    from cam_live.eval.servicelab import SLSComputer
+    from cam_live.validation import OffsetClock
+    sets = ['lcl.enabled=true', 'agent.selection_rule="lcl"', 'agent.use_backbone=false', 'ms.enabled=true',
+            'ms.train_core=false', 'ms.steps_per_decision=0', 'lcl.steps_per_decision=0', 'agent.learning=false']
+    clock = OffsetClock()
+    agent = build_arm("C", arm_config("C", 0, real=False, sets=sets), str(tmp_path / "a"), clock)
+    try:
+        run_one(agent, SLSComputer(0, clock), "SLS", "file uploads", 0, "P-H-0", str(tmp_path / "o"), clock,
+                max_decisions=8, k=64, budget_s=1800.0)
+        agent.task = None
+        p = agent.ms.provider
+        loss, met = p.loss(agent.model, None, agent.store)
+        assert loss is not None
+        loss.backward()
+        named = dict(agent.model.named_parameters())
+        assert any(v.grad is not None for k, v in named.items() if "ms_value" in k)
+        assert all(v.grad is None for k, v in named.items() if "ms_" not in k)
+    finally:
+        agent.close()
