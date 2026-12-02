@@ -155,6 +155,67 @@ fix are kept under `runs/cam_live/ms/superseded/` and are not reported.
    `agent_checkpoint` points at the newest, errors recorded). **This also affects LCL's earlier ServiceLab held-out
    evidence** (docs/LCL.md: `learn_L/agent_checkpoint` holds `agent decisions=13`, the first of 8 objectives).
 
-## 6. Results
+## 6. Lightweight phase: the real agent at debug scale on CPU (code 84b77cd1c)
 
-(pending)
+The actual `CamLiveAgent` - same LCL, runtime, verifier, learner, checkpoints - with the debug-scale core and no
+backbone generation (the schema walker offers the candidates; 16 offered of ~35). Two worlds (0: the platform works,
+delay 4; 1: it never completes), two seeds each, every arm from the seed's identical initial weights; learning: the
+4 train features x 3 passes (12 objectives, 16 decisions, one objective per pass with the bundle after 3 actions);
+held-out: the 4 unfamiliar test features x 2 passes, weights-only start from each lifetime's final checkpoint,
+learning / experiments / probes off, LCL at full authority, the strategic network at full authority (MS, MSh, MSF).
+Arms: **L** current CAM (LCL); **MS0** the strategic level with strategic learning off (evidence model only; LCL
+learns as in L); **MS** with strategic learning; **MSh** heads-only strategic learning (no strategic gradient into
+the shared core, no strategy-conditioned LCL values); **MSF** (held-out only) the strategic level with the
+pre-learning weights. Paired by (world, seed, objective); bootstrap 95 % intervals, sign-flip p. Evidence:
+`docs/evidence/MULTISCALE/cpu/` (reports, case tables, per-objective records); runs `runs/cam_live/ms/cpu/`.
+
+**Verified return (mean discounted, 1 = achieved at once) and objectives achieved**
+
+| | L | MS0 | MS | MSh | MSF |
+|---|---|---|---|---|---|
+| learning, world 0 (24 objectives) | 0.248, 10 | **0.659, 22** | 0.609, 20 | 0.515, 19 | - |
+| learning, world 1 (24) | 0.329, 12 | **0.446, 14** | 0.415, 13 | 0.413, 13 | - |
+| held-out, world 0 (16) | 0.476, 10 | **0.650, 15** | 0.626, 15 | 0.395, 8 | 0.554, 12 |
+| held-out, world 1 (16) | 0.056, 2 | **0.276, 6** | 0.242, 5 | 0.202, 7 | 0.125, 2 |
+
+Paired differences:
+* **The strategic mechanism vs current CAM (MS0 - L):** learning world 0 +0.412 [+0.299, +0.518] (p < 0.001; 20 of 24
+  higher), world 1 +0.117 [-0.005, +0.246] (p 0.088); held-out world 0 +0.174 [-0.014, +0.349] (p 0.094), world 1
+  +0.220 [+0.059, +0.411] (p 0.031).
+* **Strategic learning vs the same mechanism without it (MS - MS0):** learning -0.050 [-0.148, +0.041] (w0, p 0.35),
+  -0.030 [-0.149, +0.073] (w1, p 0.64); held-out -0.024 [-0.207, +0.144] (w0), -0.034 [-0.288, +0.214] (w1). No
+  measurable gain. Heads-only learning (MSh) is worse than MS held-out in world 0 (0.395 vs 0.626).
+* **What the strategic network acquired (MS vs MSF, both at full authority, held-out):** world 0 0.626 vs 0.554, world
+  1 0.242 vs 0.125; time on ineffective routes 0.31 vs 2.50 (w0) and 5.5 vs 12.8 decisions per objective (w1). The
+  trained network carries real strategic knowledge - it is just not better than the evidence model.
+* **Authority:** the strategic network never earned in-run authority (level 0.00 after 61-120 matured labels in each
+  of the four lifetimes): during learning, MS decided like MS0 (its in-run differences come from strategy-conditioned
+  LCL values and strategic gradients in the shared core, slightly negative, n.s.).
+* **Experience within a lifetime:** no arm's late objectives (6-11) are better than its early ones (0-5); MS0 0.73 ->
+  0.59 (w0), MS 0.64 -> 0.58 (w0) (early blocks hold two of the three bundle objectives).
+
+**The four validation cases** (`scripts/ms_cases.py`; learning phase unless noted)
+
+| case | L | MS0 | MS |
+|---|---|---|---|
+| persistence: platform-best objectives (w0) achieved / via platform / working deployments abandoned | 1 of 12 / 0 / 4 | 10 of 12 / 8 / 5 | 9 of 12 / 8 / 3 |
+| ... held-out (w0) | 5 of 8 / 0 / 2 | 7 of 8 / 5 / 7 | **8 of 8 / 8 / 3** |
+| ineffective: decisions per objective on routes that cannot work (w0 / w1) | 0.50 / 1.75 | 1.00 / 4.58 | 1.25 / 5.13 |
+| ... after the route was adequately tested (w0 / w1) | 0.00 / 0.29 | 0.46 / 1.42 | 0.83 / 1.92 |
+| ... held-out (w0 / w1) | 0.44 / 6.25 | 1.06 / 4.44 | 0.31 / 5.50 |
+| execution failure on a route: next action adapts (stays) / replaces, w0+w1 | 294 / 59 | 66 / 38 | 80 / 31 |
+| superior alternative (bundle): adopted / mean latency (actions) / achieved, w0+w1 | 6 of 12 / 4.8 / 10 | 6 of 12 / 2.0 / 12 | 5 of 12 / 2.6 / 12 |
+| route switches before achievement (w0 / w1) | 2.38 / 3.13 | 1.17 / 3.00 | 1.33 / 2.00 |
+
+Reading: committing to a strategy and abandoning it only on adequate evidence is what lets CAM complete a delayed
+route at all (current CAM never completed the platform deployment while learning: its exploration interleaves
+routes and the deployment restarts), and the switching is lower. The cost is time on routes that cannot work: the
+evidence model needs up to `delay_max` matured decisions to conclude that a route without verified signals is
+ineffective, and in world 1 this costs ~3 more decisions per objective than current CAM spends there. Learning was
+expected to remove that cost; at this scale it did not (it did reduce abandoning working deployments held-out:
+3 vs 7). The adapt / replace counts mix routes (current CAM stays mostly on self-host, the only route it uses).
+
+## 7. Results with the actual CAM Live architecture
+
+(pending: live Ornith-1.5-9B, m73.6 weights, world 0, seed 0 - learn L, learn MS; held-out MS (strategic network at
+full authority), MSn (the same MS weights, strategic network off), L)

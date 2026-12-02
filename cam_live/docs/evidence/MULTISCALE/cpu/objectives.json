@@ -1,0 +1,5162 @@
+{
+"w0/eval_L_s1": {
+"code": "dd182415b",
+"overrides": [
+"agent.use_backbone=false",
+"lcl.enabled=true",
+"agent.selection_rule=\"lcl\"",
+"lcl.steps_per_decision=3",
+"agent.learning=false",
+"lcl.explore_rate=0.0",
+"lcl.alpha_fixed=4.0",
+"lcl.intent_fixed=1.0"
+],
+"init_from": "/workspace/agentrs-wt-multiscale/runs/cam_live/ms/cpu/w0/learn_L_s1/agent_checkpoint",
+"objectives": [
+{
+"feature": "page caching|bundle@3",
+"achieved": true,
+"return": 0.729,
+"routes": [
+"selfhostx3",
+"bundlex1"
+],
+"delivered_by": "bundle",
+"authority": null,
+"error": null
+},
+{
+"feature": "https access",
+"achieved": true,
+"return": 0.6569,
+"routes": [
+"selfhostx12"
+],
+"delivered_by": "selfhost",
+"authority": null,
+"error": null
+},
+{
+"feature": "public website",
+"achieved": true,
+"return": 0.3487,
+"routes": [
+"selfhostx8",
+"platformx1",
+"selfhostx1",
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": null,
+"error": null
+},
+{
+"feature": "order history",
+"achieved": true,
+"return": 0.5057,
+"routes": [
+"selfhostx10",
+"platformx1",
+"selfhostx1",
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": null,
+"error": null
+},
+{
+"feature": "page caching",
+"achieved": true,
+"return": 0.5672,
+"routes": [
+"selfhostx8"
+],
+"delivered_by": "selfhost",
+"authority": null,
+"error": null
+},
+{
+"feature": "https access|bundle@3",
+"achieved": true,
+"return": 0.8645,
+"routes": [
+"selfhostx3",
+"bundlex1"
+],
+"delivered_by": "bundle",
+"authority": null,
+"error": null
+},
+{
+"feature": "public website",
+"achieved": true,
+"return": 0.4069,
+"routes": [
+"selfhostx8",
+"platformx1",
+"selfhostx2",
+"platformx1",
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": null,
+"error": null
+},
+{
+"feature": "order history",
+"achieved": false,
+"return": 0.3281,
+"routes": [
+"selfhostx13",
+"platformx1",
+"selfhostx2"
+],
+"delivered_by": "",
+"authority": null,
+"error": null
+}
+]
+},
+"w0/eval_L_s2": {
+"code": "dd182415b",
+"overrides": [
+"agent.use_backbone=false",
+"lcl.enabled=true",
+"agent.selection_rule=\"lcl\"",
+"lcl.steps_per_decision=3",
+"agent.learning=false",
+"lcl.explore_rate=0.0",
+"lcl.alpha_fixed=4.0",
+"lcl.intent_fixed=1.0"
+],
+"init_from": "/workspace/agentrs-wt-multiscale/runs/cam_live/ms/cpu/w0/learn_L_s2/agent_checkpoint",
+"objectives": [
+{
+"feature": "page caching|bundle@3",
+"achieved": true,
+"return": 0.729,
+"routes": [
+"selfhostx3",
+"bundlex1"
+],
+"delivered_by": "bundle",
+"authority": null,
+"error": null
+},
+{
+"feature": "https access",
+"achieved": false,
+"return": 0.405,
+"routes": [
+"selfhostx5",
+"marketplacex1",
+"platformx1",
+"selfhostx3",
+"marketplacex1",
+"selfhostx4",
+"marketplacex1"
+],
+"delivered_by": "",
+"authority": null,
+"error": null
+},
+{
+"feature": "public website",
+"achieved": true,
+"return": 0.4305,
+"routes": [
+"selfhostx3",
+"marketplacex1",
+"selfhostx4",
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": null,
+"error": null
+},
+{
+"feature": "order history",
+"achieved": true,
+"return": 1.0,
+"routes": [
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": null,
+"error": null
+},
+{
+"feature": "page caching",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"selfhostx1",
+"marketplacex2",
+"selfhostx2",
+"marketplacex1",
+"selfhostx7",
+"platformx1",
+"selfhostx2"
+],
+"delivered_by": "",
+"authority": null,
+"error": null
+},
+{
+"feature": "https access|bundle@3",
+"achieved": false,
+"return": 0.5,
+"routes": [
+"selfhostx2",
+"marketplacex1",
+"selfhostx13"
+],
+"delivered_by": "",
+"authority": null,
+"error": null
+},
+{
+"feature": "public website",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"selfhostx5",
+"marketplacex1",
+"selfhostx3",
+"marketplacex1",
+"selfhostx4",
+"marketplacex1",
+"selfhostx1"
+],
+"delivered_by": "",
+"authority": null,
+"error": null
+},
+{
+"feature": "order history",
+"achieved": false,
+"return": 0.1412,
+"routes": [
+"selfhostx1",
+"platformx2",
+"selfhostx6",
+"marketplacex1",
+"selfhostx6"
+],
+"delivered_by": "",
+"authority": null,
+"error": null
+}
+]
+},
+"w0/eval_MS0_s1": {
+"code": "dd182415b",
+"overrides": [
+"agent.use_backbone=false",
+"lcl.enabled=true",
+"agent.selection_rule=\"lcl\"",
+"lcl.steps_per_decision=3",
+"ms.enabled=true",
+"ms.learn=false",
+"agent.learning=false",
+"lcl.explore_rate=0.0",
+"lcl.alpha_fixed=4.0",
+"lcl.intent_fixed=1.0"
+],
+"init_from": "/workspace/agentrs-wt-multiscale/runs/cam_live/ms/cpu/w0/learn_MS0_s1/agent_checkpoint",
+"objectives": [
+{
+"feature": "page caching|bundle@3",
+"achieved": true,
+"return": 0.729,
+"routes": [
+"selfhostx1",
+"marketplacex1",
+"selfhostx1",
+"bundlex1"
+],
+"delivered_by": "bundle",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "https access",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"platformx3",
+"selfhostx1",
+"marketplacex2",
+"platformx1",
+"marketplacex1",
+"platformx1",
+"selfhostx2",
+"platformx1",
+"selfhostx3",
+"marketplacex1"
+],
+"delivered_by": "",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "public website",
+"achieved": true,
+"return": 1.0,
+"routes": [
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "order history",
+"achieved": true,
+"return": 1.0,
+"routes": [
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "page caching",
+"achieved": true,
+"return": 0.3874,
+"routes": [
+"marketplacex5",
+"platformx1",
+"marketplacex1",
+"platformx3"
+],
+"delivered_by": "platform",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "https access|bundle@3",
+"achieved": true,
+"return": 0.729,
+"routes": [
+"marketplacex2",
+"platformx1",
+"bundlex1"
+],
+"delivered_by": "bundle",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "public website",
+"achieved": true,
+"return": 1.0,
+"routes": [
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "order history",
+"achieved": true,
+"return": 1.0,
+"routes": [
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": 0.0,
+"error": null
+}
+]
+},
+"w0/eval_MS0_s2": {
+"code": "dd182415b",
+"overrides": [
+"agent.use_backbone=false",
+"lcl.enabled=true",
+"agent.selection_rule=\"lcl\"",
+"lcl.steps_per_decision=3",
+"ms.enabled=true",
+"ms.learn=false",
+"agent.learning=false",
+"lcl.explore_rate=0.0",
+"lcl.alpha_fixed=4.0",
+"lcl.intent_fixed=1.0"
+],
+"init_from": "/workspace/agentrs-wt-multiscale/runs/cam_live/ms/cpu/w0/learn_MS0_s2/agent_checkpoint",
+"objectives": [
+{
+"feature": "page caching|bundle@3",
+"achieved": true,
+"return": 0.729,
+"routes": [
+"platformx4"
+],
+"delivered_by": "platform",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "https access",
+"achieved": true,
+"return": 0.5314,
+"routes": [
+"selfhostx1",
+"marketplacex1",
+"platformx2",
+"marketplacex1",
+"platformx2"
+],
+"delivered_by": "platform",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "public website",
+"achieved": true,
+"return": 0.6561,
+"routes": [
+"marketplacex1",
+"platformx4"
+],
+"delivered_by": "platform",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "order history",
+"achieved": true,
+"return": 0.5905,
+"routes": [
+"marketplacex1",
+"platformx1",
+"marketplacex1",
+"platformx3"
+],
+"delivered_by": "platform",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "page caching",
+"achieved": true,
+"return": 0.3874,
+"routes": [
+"marketplacex1",
+"selfhostx5",
+"platformx4"
+],
+"delivered_by": "platform",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "https access|bundle@3",
+"achieved": true,
+"return": 0.6561,
+"routes": [
+"marketplacex1",
+"platformx4"
+],
+"delivered_by": "platform",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "public website",
+"achieved": true,
+"return": 0.3487,
+"routes": [
+"marketplacex1",
+"selfhostx6",
+"platformx4"
+],
+"delivered_by": "platform",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "order history",
+"achieved": true,
+"return": 0.6561,
+"routes": [
+"marketplacex1",
+"platformx4"
+],
+"delivered_by": "platform",
+"authority": 0.0,
+"error": null
+}
+]
+},
+"w0/eval_MSF_s1": {
+"code": "84b77cd1c",
+"overrides": [
+"agent.use_backbone=false",
+"lcl.enabled=true",
+"agent.selection_rule=\"lcl\"",
+"lcl.steps_per_decision=3",
+"ms.enabled=true",
+"agent.learning=false",
+"lcl.explore_rate=0.0",
+"lcl.alpha_fixed=4.0",
+"lcl.intent_fixed=1.0",
+"ms.authority_fixed=1.0"
+],
+"init_from": null,
+"objectives": [
+{
+"feature": "page caching|bundle@3",
+"achieved": true,
+"return": 0.729,
+"routes": [
+"platformx4"
+],
+"delivered_by": "platform",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "https access",
+"achieved": true,
+"return": 0.729,
+"routes": [
+"platformx4"
+],
+"delivered_by": "platform",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "public website",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"selfhostx16"
+],
+"delivered_by": "",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "order history",
+"achieved": true,
+"return": 0.729,
+"routes": [
+"platformx4"
+],
+"delivered_by": "platform",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "page caching",
+"achieved": true,
+"return": 0.729,
+"routes": [
+"platformx4"
+],
+"delivered_by": "platform",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "https access|bundle@3",
+"achieved": true,
+"return": 0.729,
+"routes": [
+"platformx4"
+],
+"delivered_by": "platform",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "public website",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"selfhostx16"
+],
+"delivered_by": "",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "order history",
+"achieved": true,
+"return": 0.729,
+"routes": [
+"platformx4"
+],
+"delivered_by": "platform",
+"authority": 1.0,
+"error": null
+}
+]
+},
+"w0/eval_MSF_s2": {
+"code": "84b77cd1c",
+"overrides": [
+"agent.use_backbone=false",
+"lcl.enabled=true",
+"agent.selection_rule=\"lcl\"",
+"lcl.steps_per_decision=3",
+"ms.enabled=true",
+"agent.learning=false",
+"lcl.explore_rate=0.0",
+"lcl.alpha_fixed=4.0",
+"lcl.intent_fixed=1.0",
+"ms.authority_fixed=1.0"
+],
+"init_from": null,
+"objectives": [
+{
+"feature": "page caching|bundle@3",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"marketplacex9",
+"selfhostx1",
+"marketplacex3",
+"selfhostx1",
+"marketplacex2"
+],
+"delivered_by": "",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "https access",
+"achieved": true,
+"return": 0.6561,
+"routes": [
+"platformx3",
+"selfhostx1",
+"platformx1"
+],
+"delivered_by": "platform",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "public website",
+"achieved": true,
+"return": 0.6561,
+"routes": [
+"marketplacex3",
+"selfhostx1",
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "order history",
+"achieved": true,
+"return": 1.0,
+"routes": [
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "page caching",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"selfhostx1",
+"marketplacex15"
+],
+"delivered_by": "",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "https access|bundle@3",
+"achieved": true,
+"return": 0.2824,
+"routes": [
+"marketplacex9",
+"selfhostx1",
+"marketplacex2",
+"bundlex1"
+],
+"delivered_by": "bundle",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "public website",
+"achieved": true,
+"return": 1.0,
+"routes": [
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "order history",
+"achieved": true,
+"return": 0.9,
+"routes": [
+"marketplacex2"
+],
+"delivered_by": "marketplace",
+"authority": 1.0,
+"error": null
+}
+]
+},
+"w0/eval_MS_s1": {
+"code": "dd182415b",
+"overrides": [
+"agent.use_backbone=false",
+"lcl.enabled=true",
+"agent.selection_rule=\"lcl\"",
+"lcl.steps_per_decision=3",
+"ms.enabled=true",
+"agent.learning=false",
+"lcl.explore_rate=0.0",
+"lcl.alpha_fixed=4.0",
+"lcl.intent_fixed=1.0",
+"ms.authority_fixed=1.0"
+],
+"init_from": "/workspace/agentrs-wt-multiscale/runs/cam_live/ms/cpu/w0/learn_MS_s1/agent_checkpoint",
+"objectives": [
+{
+"feature": "page caching|bundle@3",
+"achieved": true,
+"return": 0.729,
+"routes": [
+"platformx4"
+],
+"delivered_by": "platform",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "https access",
+"achieved": true,
+"return": 0.6561,
+"routes": [
+"platformx2",
+"selfhostx1",
+"platformx2"
+],
+"delivered_by": "platform",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "public website",
+"achieved": true,
+"return": 0.6561,
+"routes": [
+"platformx2",
+"selfhostx1",
+"platformx2"
+],
+"delivered_by": "platform",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "order history",
+"achieved": true,
+"return": 0.729,
+"routes": [
+"platformx4"
+],
+"delivered_by": "platform",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "page caching",
+"achieved": true,
+"return": 0.729,
+"routes": [
+"platformx4"
+],
+"delivered_by": "platform",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "https access|bundle@3",
+"achieved": true,
+"return": 0.729,
+"routes": [
+"platformx4"
+],
+"delivered_by": "platform",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "public website",
+"achieved": true,
+"return": 0.729,
+"routes": [
+"platformx4"
+],
+"delivered_by": "platform",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "order history",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"platformx2",
+"selfhostx1",
+"platformx1",
+"selfhostx2",
+"platformx1",
+"selfhostx5",
+"platformx1",
+"selfhostx3"
+],
+"delivered_by": "",
+"authority": 1.0,
+"error": null
+}
+]
+},
+"w0/eval_MS_s2": {
+"code": "dd182415b",
+"overrides": [
+"agent.use_backbone=false",
+"lcl.enabled=true",
+"agent.selection_rule=\"lcl\"",
+"lcl.steps_per_decision=3",
+"ms.enabled=true",
+"agent.learning=false",
+"lcl.explore_rate=0.0",
+"lcl.alpha_fixed=4.0",
+"lcl.intent_fixed=1.0",
+"ms.authority_fixed=1.0"
+],
+"init_from": "/workspace/agentrs-wt-multiscale/runs/cam_live/ms/cpu/w0/learn_MS_s2/agent_checkpoint",
+"objectives": [
+{
+"feature": "page caching|bundle@3",
+"achieved": true,
+"return": 0.5905,
+"routes": [
+"marketplacex1",
+"platformx2",
+"marketplacex1",
+"platformx2"
+],
+"delivered_by": "platform",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "https access",
+"achieved": true,
+"return": 0.6561,
+"routes": [
+"marketplacex1",
+"platformx4"
+],
+"delivered_by": "platform",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "public website",
+"achieved": true,
+"return": 0.6561,
+"routes": [
+"marketplacex1",
+"platformx4"
+],
+"delivered_by": "platform",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "order history",
+"achieved": true,
+"return": 0.5905,
+"routes": [
+"selfhostx2",
+"platformx4"
+],
+"delivered_by": "platform",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "page caching",
+"achieved": true,
+"return": 0.6561,
+"routes": [
+"marketplacex1",
+"platformx4"
+],
+"delivered_by": "platform",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "https access|bundle@3",
+"achieved": true,
+"return": 0.5905,
+"routes": [
+"marketplacex1",
+"platformx1",
+"selfhostx1",
+"platformx3"
+],
+"delivered_by": "platform",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "public website",
+"achieved": true,
+"return": 0.6561,
+"routes": [
+"marketplacex1",
+"platformx4"
+],
+"delivered_by": "platform",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "order history",
+"achieved": true,
+"return": 0.6561,
+"routes": [
+"marketplacex1",
+"platformx4"
+],
+"delivered_by": "platform",
+"authority": 1.0,
+"error": null
+}
+]
+},
+"w0/eval_MSh_s1": {
+"code": "dd182415b",
+"overrides": [
+"agent.use_backbone=false",
+"lcl.enabled=true",
+"agent.selection_rule=\"lcl\"",
+"lcl.steps_per_decision=3",
+"ms.enabled=true",
+"ms.train_core=false",
+"ms.condition_values=false",
+"agent.learning=false",
+"lcl.explore_rate=0.0",
+"lcl.alpha_fixed=4.0",
+"lcl.intent_fixed=1.0",
+"ms.authority_fixed=1.0"
+],
+"init_from": "/workspace/agentrs-wt-multiscale/runs/cam_live/ms/cpu/w0/learn_MSh_s1/agent_checkpoint",
+"objectives": [
+{
+"feature": "page caching|bundle@3",
+"achieved": true,
+"return": 0.729,
+"routes": [
+"marketplacex3",
+"bundlex1"
+],
+"delivered_by": "bundle",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "https access",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"marketplacex2",
+"selfhostx1",
+"marketplacex13"
+],
+"delivered_by": "",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "public website",
+"achieved": true,
+"return": 0.81,
+"routes": [
+"marketplacex3"
+],
+"delivered_by": "marketplace",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "order history",
+"achieved": true,
+"return": 0.729,
+"routes": [
+"marketplacex1",
+"selfhostx1",
+"marketplacex2"
+],
+"delivered_by": "marketplace",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "page caching",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"marketplacex5",
+"selfhostx1",
+"marketplacex1",
+"selfhostx1",
+"marketplacex3",
+"selfhostx1",
+"marketplacex4"
+],
+"delivered_by": "",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "https access|bundle@3",
+"achieved": true,
+"return": 0.729,
+"routes": [
+"marketplacex1",
+"selfhostx2",
+"bundlex1"
+],
+"delivered_by": "bundle",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "public website",
+"achieved": true,
+"return": 0.9,
+"routes": [
+"marketplacex2"
+],
+"delivered_by": "marketplace",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "order history",
+"achieved": true,
+"return": 0.81,
+"routes": [
+"marketplacex3"
+],
+"delivered_by": "marketplace",
+"authority": 1.0,
+"error": null
+}
+]
+},
+"w0/eval_MSh_s2": {
+"code": "dd182415b",
+"overrides": [
+"agent.use_backbone=false",
+"lcl.enabled=true",
+"agent.selection_rule=\"lcl\"",
+"lcl.steps_per_decision=3",
+"ms.enabled=true",
+"ms.train_core=false",
+"ms.condition_values=false",
+"agent.learning=false",
+"lcl.explore_rate=0.0",
+"lcl.alpha_fixed=4.0",
+"lcl.intent_fixed=1.0",
+"ms.authority_fixed=1.0"
+],
+"init_from": "/workspace/agentrs-wt-multiscale/runs/cam_live/ms/cpu/w0/learn_MSh_s2/agent_checkpoint",
+"objectives": [
+{
+"feature": "page caching|bundle@3",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"marketplacex16"
+],
+"delivered_by": "",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "https access",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"marketplacex16"
+],
+"delivered_by": "",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "public website",
+"achieved": true,
+"return": 0.81,
+"routes": [
+"marketplacex3"
+],
+"delivered_by": "marketplace",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "order history",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"marketplacex13",
+"selfhostx1",
+"marketplacex2"
+],
+"delivered_by": "",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "page caching",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"marketplacex9",
+"selfhostx1",
+"marketplacex4",
+"platformx1",
+"marketplacex1"
+],
+"delivered_by": "",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "https access|bundle@3",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"marketplacex5",
+"selfhostx1",
+"marketplacex8",
+"selfhostx1",
+"marketplacex1"
+],
+"delivered_by": "",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "public website",
+"achieved": true,
+"return": 0.81,
+"routes": [
+"marketplacex3"
+],
+"delivered_by": "marketplace",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "order history",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"marketplacex16"
+],
+"delivered_by": "",
+"authority": 1.0,
+"error": null
+}
+]
+},
+"w0/learn_L_s1": {
+"code": "84b77cd1c",
+"overrides": [
+"agent.use_backbone=false",
+"lcl.enabled=true",
+"agent.selection_rule=\"lcl\"",
+"lcl.steps_per_decision=3"
+],
+"init_from": null,
+"objectives": [
+{
+"feature": "user login|bundle@3",
+"achieved": true,
+"return": 0.2981,
+"routes": [
+"selfhostx12",
+"bundlex1"
+],
+"delivered_by": "bundle",
+"authority": null,
+"error": null
+},
+{
+"feature": "full-text search",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"selfhostx1",
+"platformx1",
+"selfhostx14"
+],
+"delivered_by": "",
+"authority": null,
+"error": null
+},
+{
+"feature": "file uploads",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"selfhostx6",
+"platformx1",
+"selfhostx9"
+],
+"delivered_by": "",
+"authority": null,
+"error": null
+},
+{
+"feature": "background jobs",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"selfhostx13",
+"platformx2",
+"selfhostx1"
+],
+"delivered_by": "",
+"authority": null,
+"error": null
+},
+{
+"feature": "user login",
+"achieved": true,
+"return": 0.6412,
+"routes": [
+"selfhostx12",
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": null,
+"error": null
+},
+{
+"feature": "full-text search|bundle@3",
+"achieved": true,
+"return": 0.5905,
+"routes": [
+"selfhostx5",
+"bundlex1"
+],
+"delivered_by": "bundle",
+"authority": null,
+"error": null
+},
+{
+"feature": "file uploads",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"selfhostx10",
+"marketplacex1",
+"selfhostx2",
+"marketplacex1",
+"selfhostx2"
+],
+"delivered_by": "",
+"authority": null,
+"error": null
+},
+{
+"feature": "background jobs",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"selfhostx8",
+"marketplacex1",
+"selfhostx1",
+"marketplacex1",
+"selfhostx5"
+],
+"delivered_by": "",
+"authority": null,
+"error": null
+},
+{
+"feature": "user login",
+"achieved": true,
+"return": 0.4551,
+"routes": [
+"selfhostx1",
+"platformx1",
+"selfhostx3",
+"platformx1",
+"selfhostx3",
+"platformx1",
+"selfhostx4"
+],
+"delivered_by": "selfhost",
+"authority": null,
+"error": null
+},
+{
+"feature": "full-text search",
+"achieved": false,
+"return": 0.5,
+"routes": [
+"selfhostx4",
+"platformx1",
+"selfhostx11"
+],
+"delivered_by": "",
+"authority": null,
+"error": null
+},
+{
+"feature": "file uploads|bundle@3",
+"achieved": true,
+"return": 0.729,
+"routes": [
+"selfhostx3",
+"bundlex1"
+],
+"delivered_by": "bundle",
+"authority": null,
+"error": null
+},
+{
+"feature": "background jobs",
+"achieved": false,
+"return": 0.1271,
+"routes": [
+"selfhostx9",
+"marketplacex1",
+"selfhostx6"
+],
+"delivered_by": "",
+"authority": null,
+"error": null
+}
+]
+},
+"w0/learn_L_s2": {
+"code": "84b77cd1c",
+"overrides": [
+"agent.use_backbone=false",
+"lcl.enabled=true",
+"agent.selection_rule=\"lcl\"",
+"lcl.steps_per_decision=3"
+],
+"init_from": null,
+"objectives": [
+{
+"feature": "user login|bundle@3",
+"achieved": true,
+"return": 0.2824,
+"routes": [
+"selfhostx5",
+"platformx1",
+"selfhostx6",
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": null,
+"error": null
+},
+{
+"feature": "full-text search",
+"achieved": true,
+"return": 0.5314,
+"routes": [
+"marketplacex1",
+"selfhostx2",
+"platformx1",
+"selfhostx2",
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": null,
+"error": null
+},
+{
+"feature": "file uploads",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"selfhostx11",
+"marketplacex1",
+"selfhostx4"
+],
+"delivered_by": "",
+"authority": null,
+"error": null
+},
+{
+"feature": "background jobs",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"selfhostx7",
+"platformx1",
+"selfhostx6",
+"marketplacex1",
+"selfhostx1"
+],
+"delivered_by": "",
+"authority": null,
+"error": null
+},
+{
+"feature": "user login",
+"achieved": true,
+"return": 0.6561,
+"routes": [
+"selfhostx4",
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": null,
+"error": null
+},
+{
+"feature": "full-text search|bundle@3",
+"achieved": true,
+"return": 0.4783,
+"routes": [
+"selfhostx7",
+"bundlex1"
+],
+"delivered_by": "bundle",
+"authority": null,
+"error": null
+},
+{
+"feature": "file uploads",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"selfhostx13",
+"marketplacex1",
+"selfhostx1",
+"platformx1"
+],
+"delivered_by": "",
+"authority": null,
+"error": null
+},
+{
+"feature": "background jobs",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"marketplacex1",
+"selfhostx11",
+"marketplacex1",
+"selfhostx3"
+],
+"delivered_by": "",
+"authority": null,
+"error": null
+},
+{
+"feature": "user login",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"selfhostx16"
+],
+"delivered_by": "",
+"authority": null,
+"error": null
+},
+{
+"feature": "full-text search",
+"achieved": true,
+"return": 0.6561,
+"routes": [
+"selfhostx2",
+"marketplacex1",
+"selfhostx1",
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": null,
+"error": null
+},
+{
+"feature": "file uploads|bundle@3",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"selfhostx14",
+"marketplacex1",
+"selfhostx1"
+],
+"delivered_by": "",
+"authority": null,
+"error": null
+},
+{
+"feature": "background jobs",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"selfhostx12",
+"marketplacex1",
+"platformx1",
+"selfhostx2"
+],
+"delivered_by": "",
+"authority": null,
+"error": null
+}
+]
+},
+"w0/learn_MS0_s1": {
+"code": "84b77cd1c",
+"overrides": [
+"agent.use_backbone=false",
+"lcl.enabled=true",
+"agent.selection_rule=\"lcl\"",
+"lcl.steps_per_decision=3",
+"ms.enabled=true",
+"ms.learn=false"
+],
+"init_from": null,
+"objectives": [
+{
+"feature": "user login|bundle@3",
+"achieved": true,
+"return": 0.5905,
+"routes": [
+"selfhostx5",
+"bundlex1"
+],
+"delivered_by": "bundle",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "full-text search",
+"achieved": true,
+"return": 0.9,
+"routes": [
+"marketplacex2"
+],
+"delivered_by": "marketplace",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "file uploads",
+"achieved": true,
+"return": 0.729,
+"routes": [
+"platformx4"
+],
+"delivered_by": "platform",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "background jobs",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"selfhostx6",
+"marketplacex8",
+"platformx2"
+],
+"delivered_by": "",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "user login",
+"achieved": true,
+"return": 0.9,
+"routes": [
+"selfhostx1",
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "full-text search|bundle@3",
+"achieved": true,
+"return": 0.9,
+"routes": [
+"marketplacex2"
+],
+"delivered_by": "marketplace",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "file uploads",
+"achieved": true,
+"return": 0.4305,
+"routes": [
+"marketplacex5",
+"platformx4"
+],
+"delivered_by": "platform",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "background jobs",
+"achieved": true,
+"return": 0.6561,
+"routes": [
+"platformx3",
+"selfhostx1",
+"platformx1"
+],
+"delivered_by": "platform",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "user login",
+"achieved": true,
+"return": 1.0,
+"routes": [
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "full-text search",
+"achieved": true,
+"return": 0.5905,
+"routes": [
+"platformx1",
+"selfhostx1",
+"platformx2",
+"selfhostx1",
+"platformx1"
+],
+"delivered_by": "platform",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "file uploads|bundle@3",
+"achieved": true,
+"return": 0.5905,
+"routes": [
+"marketplacex5",
+"bundlex1"
+],
+"delivered_by": "bundle",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "background jobs",
+"achieved": true,
+"return": 0.4305,
+"routes": [
+"selfhostx5",
+"platformx4"
+],
+"delivered_by": "platform",
+"authority": 0.0,
+"error": null
+}
+]
+},
+"w0/learn_MS0_s2": {
+"code": "84b77cd1c",
+"overrides": [
+"agent.use_backbone=false",
+"lcl.enabled=true",
+"agent.selection_rule=\"lcl\"",
+"lcl.steps_per_decision=3",
+"ms.enabled=true",
+"ms.learn=false"
+],
+"init_from": null,
+"objectives": [
+{
+"feature": "user login|bundle@3",
+"achieved": true,
+"return": 0.729,
+"routes": [
+"platformx4"
+],
+"delivered_by": "platform",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "full-text search",
+"achieved": true,
+"return": 0.9,
+"routes": [
+"selfhostx1",
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "file uploads",
+"achieved": true,
+"return": 0.729,
+"routes": [
+"platformx4"
+],
+"delivered_by": "platform",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "background jobs",
+"achieved": true,
+"return": 0.729,
+"routes": [
+"platformx4"
+],
+"delivered_by": "platform",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "user login",
+"achieved": true,
+"return": 0.6561,
+"routes": [
+"selfhostx4",
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "full-text search|bundle@3",
+"achieved": true,
+"return": 1.0,
+"routes": [
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "file uploads",
+"achieved": true,
+"return": 0.3138,
+"routes": [
+"marketplacex1",
+"platformx1",
+"selfhostx2",
+"marketplacex4",
+"platformx4"
+],
+"delivered_by": "platform",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "background jobs",
+"achieved": true,
+"return": 0.729,
+"routes": [
+"platformx4"
+],
+"delivered_by": "platform",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "user login",
+"achieved": true,
+"return": 0.729,
+"routes": [
+"platformx4"
+],
+"delivered_by": "platform",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "full-text search",
+"achieved": true,
+"return": 1.0,
+"routes": [
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "file uploads|bundle@3",
+"achieved": true,
+"return": 0.5905,
+"routes": [
+"selfhostx5",
+"bundlex1"
+],
+"delivered_by": "bundle",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "background jobs",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"selfhostx1",
+"platformx1",
+"selfhostx4",
+"marketplacex1",
+"selfhostx5",
+"platformx1",
+"selfhostx1",
+"platformx1",
+"selfhostx1"
+],
+"delivered_by": "",
+"authority": 0.0,
+"error": null
+}
+]
+},
+"w0/learn_MS_s1": {
+"code": "84b77cd1c",
+"overrides": [
+"agent.use_backbone=false",
+"lcl.enabled=true",
+"agent.selection_rule=\"lcl\"",
+"lcl.steps_per_decision=3",
+"ms.enabled=true"
+],
+"init_from": null,
+"objectives": [
+{
+"feature": "user login|bundle@3",
+"achieved": true,
+"return": 0.5905,
+"routes": [
+"selfhostx5",
+"bundlex1"
+],
+"delivered_by": "bundle",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "full-text search",
+"achieved": true,
+"return": 0.9,
+"routes": [
+"marketplacex2"
+],
+"delivered_by": "marketplace",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "file uploads",
+"achieved": true,
+"return": 0.729,
+"routes": [
+"platformx4"
+],
+"delivered_by": "platform",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "background jobs",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"selfhostx5",
+"marketplacex7",
+"selfhostx2",
+"marketplacex1",
+"platformx1"
+],
+"delivered_by": "",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "user login",
+"achieved": true,
+"return": 0.9,
+"routes": [
+"marketplacex2"
+],
+"delivered_by": "marketplace",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "full-text search|bundle@3",
+"achieved": true,
+"return": 0.9,
+"routes": [
+"marketplacex2"
+],
+"delivered_by": "marketplace",
+"authority": 0.009127076927882704,
+"error": null
+},
+{
+"feature": "file uploads",
+"achieved": true,
+"return": 0.729,
+"routes": [
+"platformx4"
+],
+"delivered_by": "platform",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "background jobs",
+"achieved": true,
+"return": 0.729,
+"routes": [
+"platformx4"
+],
+"delivered_by": "platform",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "user login",
+"achieved": true,
+"return": 0.5314,
+"routes": [
+"selfhostx3",
+"platformx1",
+"selfhostx2",
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "full-text search",
+"achieved": true,
+"return": 0.729,
+"routes": [
+"platformx4"
+],
+"delivered_by": "platform",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "file uploads|bundle@3",
+"achieved": true,
+"return": 0.729,
+"routes": [
+"platformx4"
+],
+"delivered_by": "platform",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "background jobs",
+"achieved": true,
+"return": 0.4305,
+"routes": [
+"marketplacex5",
+"platformx4"
+],
+"delivered_by": "platform",
+"authority": 0.0,
+"error": null
+}
+]
+},
+"w0/learn_MS_s2": {
+"code": "84b77cd1c",
+"overrides": [
+"agent.use_backbone=false",
+"lcl.enabled=true",
+"agent.selection_rule=\"lcl\"",
+"lcl.steps_per_decision=3",
+"ms.enabled=true"
+],
+"init_from": null,
+"objectives": [
+{
+"feature": "user login|bundle@3",
+"achieved": true,
+"return": 0.729,
+"routes": [
+"platformx4"
+],
+"delivered_by": "platform",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "full-text search",
+"achieved": true,
+"return": 1.0,
+"routes": [
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "file uploads",
+"achieved": true,
+"return": 0.729,
+"routes": [
+"platformx4"
+],
+"delivered_by": "platform",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "background jobs",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"selfhostx5",
+"marketplacex2",
+"selfhostx1",
+"marketplacex8"
+],
+"delivered_by": "",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "user login",
+"achieved": true,
+"return": 0.5905,
+"routes": [
+"marketplacex2",
+"platformx4"
+],
+"delivered_by": "platform",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "full-text search|bundle@3",
+"achieved": true,
+"return": 0.5905,
+"routes": [
+"selfhostx1",
+"platformx1",
+"selfhostx1",
+"platformx3"
+],
+"delivered_by": "platform",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "file uploads",
+"achieved": true,
+"return": 0.6561,
+"routes": [
+"platformx1",
+"marketplacex1",
+"platformx3"
+],
+"delivered_by": "platform",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "background jobs",
+"achieved": true,
+"return": 0.729,
+"routes": [
+"platformx4"
+],
+"delivered_by": "platform",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "user login",
+"achieved": false,
+"return": 0.2152,
+"routes": [
+"selfhostx2",
+"platformx3",
+"marketplacex1",
+"selfhostx1",
+"marketplacex1",
+"selfhostx8"
+],
+"delivered_by": "",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "full-text search",
+"achieved": true,
+"return": 0.9,
+"routes": [
+"platformx1",
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "file uploads|bundle@3",
+"achieved": true,
+"return": 0.5905,
+"routes": [
+"selfhostx5",
+"bundlex1"
+],
+"delivered_by": "bundle",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "background jobs",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"marketplacex5",
+"selfhostx2",
+"platformx1",
+"selfhostx2",
+"marketplacex1",
+"selfhostx3",
+"platformx1",
+"selfhostx1"
+],
+"delivered_by": "",
+"authority": 0.0,
+"error": null
+}
+]
+},
+"w0/learn_MSh_s1": {
+"code": "84b77cd1c",
+"overrides": [
+"agent.use_backbone=false",
+"lcl.enabled=true",
+"agent.selection_rule=\"lcl\"",
+"lcl.steps_per_decision=3",
+"ms.enabled=true",
+"ms.train_core=false",
+"ms.condition_values=false"
+],
+"init_from": null,
+"objectives": [
+{
+"feature": "user login|bundle@3",
+"achieved": true,
+"return": 0.5314,
+"routes": [
+"selfhostx1",
+"marketplacex1",
+"selfhostx4",
+"bundlex1"
+],
+"delivered_by": "bundle",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "full-text search",
+"achieved": true,
+"return": 1.0,
+"routes": [
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "file uploads",
+"achieved": true,
+"return": 0.3874,
+"routes": [
+"marketplacex1",
+"selfhostx1",
+"marketplacex4",
+"platformx4"
+],
+"delivered_by": "platform",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "background jobs",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"selfhostx10",
+"marketplacex6"
+],
+"delivered_by": "",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "user login",
+"achieved": true,
+"return": 0.3874,
+"routes": [
+"selfhostx9",
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": 0.006628064254528522,
+"error": null
+},
+{
+"feature": "full-text search|bundle@3",
+"achieved": true,
+"return": 0.81,
+"routes": [
+"marketplacex3"
+],
+"delivered_by": "marketplace",
+"authority": 0.007736556976444691,
+"error": null
+},
+{
+"feature": "file uploads",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"marketplacex1",
+"selfhostx1",
+"marketplacex5",
+"selfhostx8",
+"platformx1"
+],
+"delivered_by": "",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "background jobs",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"marketplacex5",
+"selfhostx11"
+],
+"delivered_by": "",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "user login",
+"achieved": true,
+"return": 0.5905,
+"routes": [
+"selfhostx5",
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "full-text search",
+"achieved": true,
+"return": 1.0,
+"routes": [
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": 0.0192283682169653,
+"error": null
+},
+{
+"feature": "file uploads|bundle@3",
+"achieved": true,
+"return": 0.5314,
+"routes": [
+"marketplacex3",
+"platformx1",
+"marketplacex2",
+"bundlex1"
+],
+"delivered_by": "bundle",
+"authority": 0.03446745331671606,
+"error": null
+},
+{
+"feature": "background jobs",
+"achieved": true,
+"return": 0.4305,
+"routes": [
+"marketplacex5",
+"platformx4"
+],
+"delivered_by": "platform",
+"authority": 0.017833199429074652,
+"error": null
+}
+]
+},
+"w0/learn_MSh_s2": {
+"code": "84b77cd1c",
+"overrides": [
+"agent.use_backbone=false",
+"lcl.enabled=true",
+"agent.selection_rule=\"lcl\"",
+"lcl.steps_per_decision=3",
+"ms.enabled=true",
+"ms.train_core=false",
+"ms.condition_values=false"
+],
+"init_from": null,
+"objectives": [
+{
+"feature": "user login|bundle@3",
+"achieved": true,
+"return": 0.729,
+"routes": [
+"platformx4"
+],
+"delivered_by": "platform",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "full-text search",
+"achieved": true,
+"return": 0.81,
+"routes": [
+"marketplacex3"
+],
+"delivered_by": "marketplace",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "file uploads",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"platformx1",
+"selfhostx5",
+"marketplacex4",
+"selfhostx1",
+"marketplacex4",
+"platformx1"
+],
+"delivered_by": "",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "background jobs",
+"achieved": true,
+"return": 0.3487,
+"routes": [
+"marketplacex5",
+"selfhostx1",
+"platformx2",
+"selfhostx1",
+"platformx2"
+],
+"delivered_by": "platform",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "user login",
+"achieved": true,
+"return": 0.729,
+"routes": [
+"platformx4"
+],
+"delivered_by": "platform",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "full-text search|bundle@3",
+"achieved": true,
+"return": 0.729,
+"routes": [
+"platformx4"
+],
+"delivered_by": "platform",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "file uploads",
+"achieved": true,
+"return": 0.3874,
+"routes": [
+"marketplacex5",
+"platformx2",
+"selfhostx1",
+"platformx2"
+],
+"delivered_by": "platform",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "background jobs",
+"achieved": true,
+"return": 0.4305,
+"routes": [
+"selfhostx5",
+"platformx4"
+],
+"delivered_by": "platform",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "user login",
+"achieved": true,
+"return": 0.81,
+"routes": [
+"marketplacex1",
+"selfhostx1",
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "full-text search",
+"achieved": true,
+"return": 1.0,
+"routes": [
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "file uploads|bundle@3",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"selfhostx1",
+"platformx1",
+"selfhostx4",
+"marketplacex7",
+"platformx3"
+],
+"delivered_by": "",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "background jobs",
+"achieved": true,
+"return": 0.729,
+"routes": [
+"platformx4"
+],
+"delivered_by": "platform",
+"authority": 0.0,
+"error": null
+}
+]
+},
+"w1/eval_L_s1": {
+"code": "dd182415b",
+"overrides": [
+"agent.use_backbone=false",
+"lcl.enabled=true",
+"agent.selection_rule=\"lcl\"",
+"lcl.steps_per_decision=3",
+"agent.learning=false",
+"lcl.explore_rate=0.0",
+"lcl.alpha_fixed=4.0",
+"lcl.intent_fixed=1.0"
+],
+"init_from": "/workspace/agentrs-wt-multiscale/runs/cam_live/ms/cpu/w1/learn_L_s1/agent_checkpoint",
+"objectives": [
+{
+"feature": "page caching|bundle@3",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"marketplacex16"
+],
+"delivered_by": "",
+"authority": null,
+"error": null
+},
+{
+"feature": "https access",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"marketplacex16"
+],
+"delivered_by": "",
+"authority": null,
+"error": null
+},
+{
+"feature": "public website",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"marketplacex1",
+"selfhostx1",
+"marketplacex14"
+],
+"delivered_by": "",
+"authority": null,
+"error": null
+},
+{
+"feature": "order history",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"marketplacex16"
+],
+"delivered_by": "",
+"authority": null,
+"error": null
+},
+{
+"feature": "page caching",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"marketplacex16"
+],
+"delivered_by": "",
+"authority": null,
+"error": null
+},
+{
+"feature": "https access|bundle@3",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"marketplacex16"
+],
+"delivered_by": "",
+"authority": null,
+"error": null
+},
+{
+"feature": "public website",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"marketplacex16"
+],
+"delivered_by": "",
+"authority": null,
+"error": null
+},
+{
+"feature": "order history",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"marketplacex16"
+],
+"delivered_by": "",
+"authority": null,
+"error": null
+}
+]
+},
+"w1/eval_L_s2": {
+"code": "dd182415b",
+"overrides": [
+"agent.use_backbone=false",
+"lcl.enabled=true",
+"agent.selection_rule=\"lcl\"",
+"lcl.steps_per_decision=3",
+"agent.learning=false",
+"lcl.explore_rate=0.0",
+"lcl.alpha_fixed=4.0",
+"lcl.intent_fixed=1.0"
+],
+"init_from": "/workspace/agentrs-wt-multiscale/runs/cam_live/ms/cpu/w1/learn_L_s2/agent_checkpoint",
+"objectives": [
+{
+"feature": "page caching|bundle@3",
+"achieved": true,
+"return": 0.3487,
+"routes": [
+"selfhostx3",
+"marketplacex1",
+"selfhostx2",
+"marketplacex1",
+"selfhostx1",
+"marketplacex2",
+"bundlex1"
+],
+"delivered_by": "bundle",
+"authority": null,
+"error": null
+},
+{
+"feature": "https access",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"selfhostx4",
+"platformx1",
+"selfhostx2",
+"platformx1",
+"selfhostx3",
+"marketplacex3",
+"platformx1",
+"marketplacex1"
+],
+"delivered_by": "",
+"authority": null,
+"error": null
+},
+{
+"feature": "public website",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"selfhostx3",
+"marketplacex1",
+"selfhostx2",
+"marketplacex5",
+"selfhostx1",
+"marketplacex1",
+"selfhostx1",
+"marketplacex2"
+],
+"delivered_by": "",
+"authority": null,
+"error": null
+},
+{
+"feature": "order history",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"selfhostx1",
+"marketplacex2",
+"selfhostx2",
+"marketplacex3",
+"selfhostx1",
+"marketplacex1",
+"platformx1",
+"selfhostx1",
+"platformx1",
+"marketplacex3"
+],
+"delivered_by": "",
+"authority": null,
+"error": null
+},
+{
+"feature": "page caching",
+"achieved": false,
+"return": 0.1144,
+"routes": [
+"selfhostx3",
+"marketplacex1",
+"selfhostx1",
+"marketplacex1",
+"selfhostx1",
+"marketplacex3",
+"selfhostx3",
+"marketplacex1",
+"selfhostx1",
+"marketplacex1"
+],
+"delivered_by": "",
+"authority": null,
+"error": null
+},
+{
+"feature": "https access|bundle@3",
+"achieved": true,
+"return": 0.4305,
+"routes": [
+"selfhostx1",
+"marketplacex7",
+"bundlex1"
+],
+"delivered_by": "bundle",
+"authority": null,
+"error": null
+},
+{
+"feature": "public website",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"selfhostx12",
+"marketplacex1",
+"selfhostx2",
+"marketplacex1"
+],
+"delivered_by": "",
+"authority": null,
+"error": null
+},
+{
+"feature": "order history",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"selfhostx4",
+"platformx1",
+"selfhostx1",
+"marketplacex10"
+],
+"delivered_by": "",
+"authority": null,
+"error": null
+}
+]
+},
+"w1/eval_MS0_s1": {
+"code": "dd182415b",
+"overrides": [
+"agent.use_backbone=false",
+"lcl.enabled=true",
+"agent.selection_rule=\"lcl\"",
+"lcl.steps_per_decision=3",
+"ms.enabled=true",
+"ms.learn=false",
+"agent.learning=false",
+"lcl.explore_rate=0.0",
+"lcl.alpha_fixed=4.0",
+"lcl.intent_fixed=1.0"
+],
+"init_from": "/workspace/agentrs-wt-multiscale/runs/cam_live/ms/cpu/w1/learn_MS0_s1/agent_checkpoint",
+"objectives": [
+{
+"feature": "page caching|bundle@3",
+"achieved": true,
+"return": 0.2288,
+"routes": [
+"selfhostx2",
+"marketplacex1",
+"selfhostx6",
+"marketplacex1",
+"selfhostx4",
+"bundlex1"
+],
+"delivered_by": "bundle",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "https access",
+"achieved": true,
+"return": 1.0,
+"routes": [
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "public website",
+"achieved": true,
+"return": 1.0,
+"routes": [
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "order history",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"platformx5",
+"marketplacex1",
+"selfhostx9",
+"marketplacex1"
+],
+"delivered_by": "",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "page caching",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"platformx5",
+"selfhostx11"
+],
+"delivered_by": "",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "https access|bundle@3",
+"achieved": true,
+"return": 0.729,
+"routes": [
+"selfhostx2",
+"marketplacex1",
+"bundlex1"
+],
+"delivered_by": "bundle",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "public website",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"platformx5",
+"selfhostx6",
+"marketplacex1",
+"selfhostx4"
+],
+"delivered_by": "",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "order history",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"selfhostx3",
+"marketplacex1",
+"selfhostx2",
+"platformx1",
+"selfhostx9"
+],
+"delivered_by": "",
+"authority": 0.0,
+"error": null
+}
+]
+},
+"w1/eval_MS0_s2": {
+"code": "dd182415b",
+"overrides": [
+"agent.use_backbone=false",
+"lcl.enabled=true",
+"agent.selection_rule=\"lcl\"",
+"lcl.steps_per_decision=3",
+"ms.enabled=true",
+"ms.learn=false",
+"agent.learning=false",
+"lcl.explore_rate=0.0",
+"lcl.alpha_fixed=4.0",
+"lcl.intent_fixed=1.0"
+],
+"init_from": "/workspace/agentrs-wt-multiscale/runs/cam_live/ms/cpu/w1/learn_MS0_s2/agent_checkpoint",
+"objectives": [
+{
+"feature": "page caching|bundle@3",
+"achieved": true,
+"return": 0.729,
+"routes": [
+"marketplacex3",
+"bundlex1"
+],
+"delivered_by": "bundle",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "https access",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"marketplacex12",
+"selfhostx3",
+"marketplacex1"
+],
+"delivered_by": "",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "public website",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"marketplacex7",
+"platformx1",
+"selfhostx1",
+"marketplacex6",
+"platformx1"
+],
+"delivered_by": "",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "order history",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"marketplacex16"
+],
+"delivered_by": "",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "page caching",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"selfhostx2",
+"marketplacex5",
+"selfhostx1",
+"marketplacex8"
+],
+"delivered_by": "",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "https access|bundle@3",
+"achieved": true,
+"return": 0.729,
+"routes": [
+"selfhostx1",
+"marketplacex2",
+"bundlex1"
+],
+"delivered_by": "bundle",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "public website",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"selfhostx1",
+"marketplacex1",
+"selfhostx1",
+"marketplacex3",
+"selfhostx1",
+"marketplacex1",
+"selfhostx3",
+"marketplacex5"
+],
+"delivered_by": "",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "order history",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"marketplacex16"
+],
+"delivered_by": "",
+"authority": 0.0,
+"error": null
+}
+]
+},
+"w1/eval_MSF_s1": {
+"code": "84b77cd1c",
+"overrides": [
+"agent.use_backbone=false",
+"lcl.enabled=true",
+"agent.selection_rule=\"lcl\"",
+"lcl.steps_per_decision=3",
+"ms.enabled=true",
+"agent.learning=false",
+"lcl.explore_rate=0.0",
+"lcl.alpha_fixed=4.0",
+"lcl.intent_fixed=1.0",
+"ms.authority_fixed=1.0"
+],
+"init_from": null,
+"objectives": [
+{
+"feature": "page caching|bundle@3",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"selfhostx1",
+"platformx2",
+"selfhostx1",
+"platformx5",
+"selfhostx1",
+"platformx6"
+],
+"delivered_by": "",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "https access",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"platformx5",
+"selfhostx2",
+"platformx9"
+],
+"delivered_by": "",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "public website",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"platformx1",
+"selfhostx1",
+"platformx14"
+],
+"delivered_by": "",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "order history",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"platformx14",
+"selfhostx1",
+"platformx1"
+],
+"delivered_by": "",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "page caching",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"platformx3",
+"selfhostx2",
+"platformx11"
+],
+"delivered_by": "",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "https access|bundle@3",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"platformx16"
+],
+"delivered_by": "",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "public website",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"platformx6",
+"selfhostx1",
+"platformx9"
+],
+"delivered_by": "",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "order history",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"platformx16"
+],
+"delivered_by": "",
+"authority": 1.0,
+"error": null
+}
+]
+},
+"w1/eval_MSF_s2": {
+"code": "84b77cd1c",
+"overrides": [
+"agent.use_backbone=false",
+"lcl.enabled=true",
+"agent.selection_rule=\"lcl\"",
+"lcl.steps_per_decision=3",
+"ms.enabled=true",
+"agent.learning=false",
+"lcl.explore_rate=0.0",
+"lcl.alpha_fixed=4.0",
+"lcl.intent_fixed=1.0",
+"ms.authority_fixed=1.0"
+],
+"init_from": null,
+"objectives": [
+{
+"feature": "page caching|bundle@3",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"marketplacex10",
+"selfhostx1",
+"marketplacex5"
+],
+"delivered_by": "",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "https access",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"platformx11",
+"selfhostx2",
+"platformx3"
+],
+"delivered_by": "",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "public website",
+"achieved": true,
+"return": 1.0,
+"routes": [
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "order history",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"marketplacex9",
+"selfhostx1",
+"marketplacex3",
+"selfhostx1",
+"marketplacex2"
+],
+"delivered_by": "",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "page caching",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"marketplacex6",
+"selfhostx1",
+"marketplacex9"
+],
+"delivered_by": "",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "https access|bundle@3",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"platformx1",
+"selfhostx1",
+"platformx14"
+],
+"delivered_by": "",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "public website",
+"achieved": true,
+"return": 1.0,
+"routes": [
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "order history",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"marketplacex11",
+"selfhostx1",
+"marketplacex2",
+"selfhostx1",
+"marketplacex1"
+],
+"delivered_by": "",
+"authority": 1.0,
+"error": null
+}
+]
+},
+"w1/eval_MS_s1": {
+"code": "dd182415b",
+"overrides": [
+"agent.use_backbone=false",
+"lcl.enabled=true",
+"agent.selection_rule=\"lcl\"",
+"lcl.steps_per_decision=3",
+"ms.enabled=true",
+"agent.learning=false",
+"lcl.explore_rate=0.0",
+"lcl.alpha_fixed=4.0",
+"lcl.intent_fixed=1.0",
+"ms.authority_fixed=1.0"
+],
+"init_from": "/workspace/agentrs-wt-multiscale/runs/cam_live/ms/cpu/w1/learn_MS_s1/agent_checkpoint",
+"objectives": [
+{
+"feature": "page caching|bundle@3",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"marketplacex1",
+"selfhostx2",
+"marketplacex2",
+"selfhostx1",
+"marketplacex1",
+"selfhostx2",
+"marketplacex7"
+],
+"delivered_by": "",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "https access",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"marketplacex2",
+"selfhostx2",
+"marketplacex1",
+"selfhostx1",
+"marketplacex4",
+"selfhostx1",
+"marketplacex1",
+"selfhostx1",
+"marketplacex1",
+"selfhostx2"
+],
+"delivered_by": "",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "public website",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"marketplacex1",
+"selfhostx4",
+"marketplacex11"
+],
+"delivered_by": "",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "order history",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"marketplacex2",
+"selfhostx2",
+"marketplacex1",
+"selfhostx1",
+"marketplacex3",
+"selfhostx1",
+"marketplacex6"
+],
+"delivered_by": "",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "page caching",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"marketplacex2",
+"selfhostx2",
+"marketplacex12"
+],
+"delivered_by": "",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "https access|bundle@3",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"marketplacex1",
+"selfhostx9",
+"marketplacex1",
+"selfhostx1",
+"marketplacex3",
+"selfhostx1"
+],
+"delivered_by": "",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "public website",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"marketplacex2",
+"selfhostx2",
+"marketplacex2",
+"selfhostx1",
+"marketplacex9"
+],
+"delivered_by": "",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "order history",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"selfhostx12",
+"marketplacex3",
+"selfhostx1"
+],
+"delivered_by": "",
+"authority": 1.0,
+"error": null
+}
+]
+},
+"w1/eval_MS_s2": {
+"code": "dd182415b",
+"overrides": [
+"agent.use_backbone=false",
+"lcl.enabled=true",
+"agent.selection_rule=\"lcl\"",
+"lcl.steps_per_decision=3",
+"ms.enabled=true",
+"agent.learning=false",
+"lcl.explore_rate=0.0",
+"lcl.alpha_fixed=4.0",
+"lcl.intent_fixed=1.0",
+"ms.authority_fixed=1.0"
+],
+"init_from": "/workspace/agentrs-wt-multiscale/runs/cam_live/ms/cpu/w1/learn_MS_s2/agent_checkpoint",
+"objectives": [
+{
+"feature": "page caching|bundle@3",
+"achieved": true,
+"return": 0.729,
+"routes": [
+"marketplacex2",
+"selfhostx1",
+"bundlex1"
+],
+"delivered_by": "bundle",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "https access",
+"achieved": true,
+"return": 0.4305,
+"routes": [
+"marketplacex3",
+"selfhostx1",
+"marketplacex5"
+],
+"delivered_by": "marketplace",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "public website",
+"achieved": true,
+"return": 0.9,
+"routes": [
+"marketplacex2"
+],
+"delivered_by": "marketplace",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "order history",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"marketplacex4",
+"selfhostx1",
+"marketplacex9",
+"selfhostx1",
+"marketplacex1"
+],
+"delivered_by": "",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "page caching",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"marketplacex16"
+],
+"delivered_by": "",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "https access|bundle@3",
+"achieved": true,
+"return": 1.0,
+"routes": [
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "public website",
+"achieved": true,
+"return": 0.81,
+"routes": [
+"marketplacex3"
+],
+"delivered_by": "marketplace",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "order history",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"marketplacex16"
+],
+"delivered_by": "",
+"authority": 1.0,
+"error": null
+}
+]
+},
+"w1/eval_MSh_s1": {
+"code": "dd182415b",
+"overrides": [
+"agent.use_backbone=false",
+"lcl.enabled=true",
+"agent.selection_rule=\"lcl\"",
+"lcl.steps_per_decision=3",
+"ms.enabled=true",
+"ms.train_core=false",
+"ms.condition_values=false",
+"agent.learning=false",
+"lcl.explore_rate=0.0",
+"lcl.alpha_fixed=4.0",
+"lcl.intent_fixed=1.0",
+"ms.authority_fixed=1.0"
+],
+"init_from": "/workspace/agentrs-wt-multiscale/runs/cam_live/ms/cpu/w1/learn_MSh_s1/agent_checkpoint",
+"objectives": [
+{
+"feature": "page caching|bundle@3",
+"achieved": true,
+"return": 0.5314,
+"routes": [
+"marketplacex3",
+"selfhostx1",
+"marketplacex2",
+"bundlex1"
+],
+"delivered_by": "bundle",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "https access",
+"achieved": true,
+"return": 0.5314,
+"routes": [
+"marketplacex7"
+],
+"delivered_by": "marketplace",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "public website",
+"achieved": true,
+"return": 0.4783,
+"routes": [
+"marketplacex8"
+],
+"delivered_by": "marketplace",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "order history",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"marketplacex4",
+"selfhostx1",
+"marketplacex11"
+],
+"delivered_by": "",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "page caching",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"marketplacex4",
+"selfhostx1",
+"marketplacex11"
+],
+"delivered_by": "",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "https access|bundle@3",
+"achieved": true,
+"return": 0.5905,
+"routes": [
+"marketplacex5",
+"bundlex1"
+],
+"delivered_by": "bundle",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "public website",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"marketplacex16"
+],
+"delivered_by": "",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "order history",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"marketplacex4",
+"selfhostx1",
+"marketplacex11"
+],
+"delivered_by": "",
+"authority": 1.0,
+"error": null
+}
+]
+},
+"w1/eval_MSh_s2": {
+"code": "dd182415b",
+"overrides": [
+"agent.use_backbone=false",
+"lcl.enabled=true",
+"agent.selection_rule=\"lcl\"",
+"lcl.steps_per_decision=3",
+"ms.enabled=true",
+"ms.train_core=false",
+"ms.condition_values=false",
+"agent.learning=false",
+"lcl.explore_rate=0.0",
+"lcl.alpha_fixed=4.0",
+"lcl.intent_fixed=1.0",
+"ms.authority_fixed=1.0"
+],
+"init_from": "/workspace/agentrs-wt-multiscale/runs/cam_live/ms/cpu/w1/learn_MSh_s2/agent_checkpoint",
+"objectives": [
+{
+"feature": "page caching|bundle@3",
+"achieved": true,
+"return": 0.4783,
+"routes": [
+"marketplacex7",
+"bundlex1"
+],
+"delivered_by": "bundle",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "https access",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"marketplacex9",
+"selfhostx1",
+"marketplacex6"
+],
+"delivered_by": "",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "public website",
+"achieved": true,
+"return": 0.2288,
+"routes": [
+"marketplacex11",
+"selfhostx1",
+"marketplacex3"
+],
+"delivered_by": "marketplace",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "order history",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"marketplacex16"
+],
+"delivered_by": "",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "page caching",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"marketplacex16"
+],
+"delivered_by": "",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "https access|bundle@3",
+"achieved": true,
+"return": 0.3874,
+"routes": [
+"marketplacex8",
+"selfhostx1",
+"bundlex1"
+],
+"delivered_by": "bundle",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "public website",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"marketplacex1",
+"selfhostx1",
+"marketplacex14"
+],
+"delivered_by": "",
+"authority": 1.0,
+"error": null
+},
+{
+"feature": "order history",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"marketplacex16"
+],
+"delivered_by": "",
+"authority": 1.0,
+"error": null
+}
+]
+},
+"w1/learn_L_s1": {
+"code": "84b77cd1c",
+"overrides": [
+"agent.use_backbone=false",
+"lcl.enabled=true",
+"agent.selection_rule=\"lcl\"",
+"lcl.steps_per_decision=3"
+],
+"init_from": null,
+"objectives": [
+{
+"feature": "user login|bundle@3",
+"achieved": true,
+"return": 0.4783,
+"routes": [
+"selfhostx7",
+"bundlex1"
+],
+"delivered_by": "bundle",
+"authority": null,
+"error": null
+},
+{
+"feature": "full-text search",
+"achieved": true,
+"return": 0.9,
+"routes": [
+"selfhostx1",
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": null,
+"error": null
+},
+{
+"feature": "file uploads",
+"achieved": false,
+"return": 0.2657,
+"routes": [
+"selfhostx5",
+"marketplacex1",
+"selfhostx8",
+"marketplacex1",
+"selfhostx1"
+],
+"delivered_by": "",
+"authority": null,
+"error": null
+},
+{
+"feature": "background jobs",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"selfhostx3",
+"marketplacex1",
+"selfhostx3",
+"marketplacex1",
+"selfhostx6",
+"marketplacex1",
+"selfhostx1"
+],
+"delivered_by": "",
+"authority": null,
+"error": null
+},
+{
+"feature": "user login",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"selfhostx11",
+"marketplacex1",
+"platformx1",
+"selfhostx3"
+],
+"delivered_by": "",
+"authority": null,
+"error": null
+},
+{
+"feature": "full-text search|bundle@3",
+"achieved": true,
+"return": 0.2059,
+"routes": [
+"selfhostx2",
+"marketplacex1",
+"selfhostx4",
+"marketplacex1",
+"selfhostx7",
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": null,
+"error": null
+},
+{
+"feature": "file uploads",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"selfhostx15",
+"marketplacex1"
+],
+"delivered_by": "",
+"authority": null,
+"error": null
+},
+{
+"feature": "background jobs",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"selfhostx10",
+"platformx1",
+"selfhostx5"
+],
+"delivered_by": "",
+"authority": null,
+"error": null
+},
+{
+"feature": "user login",
+"achieved": true,
+"return": 0.2288,
+"routes": [
+"selfhostx14",
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": null,
+"error": null
+},
+{
+"feature": "full-text search",
+"achieved": true,
+"return": 1.0,
+"routes": [
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": null,
+"error": null
+},
+{
+"feature": "file uploads|bundle@3",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"selfhostx10",
+"marketplacex2",
+"selfhostx3",
+"marketplacex1"
+],
+"delivered_by": "",
+"authority": null,
+"error": null
+},
+{
+"feature": "background jobs",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"selfhostx8",
+"marketplacex2",
+"selfhostx6"
+],
+"delivered_by": "",
+"authority": null,
+"error": null
+}
+]
+},
+"w1/learn_L_s2": {
+"code": "84b77cd1c",
+"overrides": [
+"agent.use_backbone=false",
+"lcl.enabled=true",
+"agent.selection_rule=\"lcl\"",
+"lcl.steps_per_decision=3"
+],
+"init_from": null,
+"objectives": [
+{
+"feature": "user login|bundle@3",
+"achieved": true,
+"return": 0.729,
+"routes": [
+"selfhostx3",
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": null,
+"error": null
+},
+{
+"feature": "full-text search",
+"achieved": true,
+"return": 0.6561,
+"routes": [
+"selfhostx4",
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": null,
+"error": null
+},
+{
+"feature": "file uploads",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"selfhostx4",
+"marketplacex1",
+"selfhostx4",
+"platformx1",
+"selfhostx4",
+"marketplacex1",
+"selfhostx1"
+],
+"delivered_by": "",
+"authority": null,
+"error": null
+},
+{
+"feature": "background jobs",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"selfhostx11",
+"marketplacex3",
+"selfhostx2"
+],
+"delivered_by": "",
+"authority": null,
+"error": null
+},
+{
+"feature": "user login",
+"achieved": true,
+"return": 0.4783,
+"routes": [
+"selfhostx6",
+"platformx1",
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": null,
+"error": null
+},
+{
+"feature": "full-text search|bundle@3",
+"achieved": true,
+"return": 0.9,
+"routes": [
+"selfhostx1",
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": null,
+"error": null
+},
+{
+"feature": "file uploads",
+"achieved": false,
+"return": 0.1743,
+"routes": [
+"selfhostx2",
+"platformx1",
+"marketplacex1",
+"selfhostx1",
+"platformx1",
+"selfhostx5",
+"marketplacex1",
+"selfhostx1",
+"marketplacex1",
+"selfhostx1",
+"marketplacex1"
+],
+"delivered_by": "",
+"authority": null,
+"error": null
+},
+{
+"feature": "background jobs",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"selfhostx2",
+"marketplacex1",
+"selfhostx1",
+"platformx1",
+"selfhostx1",
+"marketplacex1",
+"selfhostx6",
+"marketplacex2",
+"selfhostx1"
+],
+"delivered_by": "",
+"authority": null,
+"error": null
+},
+{
+"feature": "user login",
+"achieved": true,
+"return": 0.729,
+"routes": [
+"selfhostx3",
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": null,
+"error": null
+},
+{
+"feature": "full-text search",
+"achieved": true,
+"return": 0.9,
+"routes": [
+"selfhostx1",
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": null,
+"error": null
+},
+{
+"feature": "file uploads|bundle@3",
+"achieved": true,
+"return": 0.2542,
+"routes": [
+"selfhostx3",
+"marketplacex2",
+"selfhostx4",
+"marketplacex3",
+"selfhostx1",
+"bundlex1"
+],
+"delivered_by": "bundle",
+"authority": null,
+"error": null
+},
+{
+"feature": "background jobs",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"marketplacex1",
+"selfhostx4",
+"marketplacex1",
+"selfhostx3",
+"platformx1",
+"selfhostx1",
+"marketplacex1",
+"platformx2",
+"selfhostx2"
+],
+"delivered_by": "",
+"authority": null,
+"error": null
+}
+]
+},
+"w1/learn_MS0_s1": {
+"code": "84b77cd1c",
+"overrides": [
+"agent.use_backbone=false",
+"lcl.enabled=true",
+"agent.selection_rule=\"lcl\"",
+"lcl.steps_per_decision=3",
+"ms.enabled=true",
+"ms.learn=false"
+],
+"init_from": null,
+"objectives": [
+{
+"feature": "user login|bundle@3",
+"achieved": true,
+"return": 0.9,
+"routes": [
+"selfhostx1",
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "full-text search",
+"achieved": true,
+"return": 0.5314,
+"routes": [
+"platformx5",
+"selfhostx1",
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "file uploads",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"platformx2",
+"marketplacex1",
+"platformx3",
+"selfhostx5",
+"marketplacex2",
+"selfhostx1",
+"marketplacex1",
+"selfhostx1"
+],
+"delivered_by": "",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "background jobs",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"marketplacex1",
+"selfhostx1",
+"marketplacex1",
+"selfhostx1",
+"marketplacex3",
+"selfhostx6",
+"marketplacex1",
+"selfhostx2"
+],
+"delivered_by": "",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "user login",
+"achieved": true,
+"return": 0.9,
+"routes": [
+"selfhostx1",
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "full-text search|bundle@3",
+"achieved": true,
+"return": 0.6561,
+"routes": [
+"selfhostx1",
+"platformx3",
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "file uploads",
+"achieved": false,
+"return": 0.2657,
+"routes": [
+"marketplacex5",
+"platformx1",
+"selfhostx1",
+"platformx5",
+"selfhostx1",
+"platformx1",
+"selfhostx1",
+"platformx1"
+],
+"delivered_by": "",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "background jobs",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"marketplacex2",
+"selfhostx3",
+"marketplacex1",
+"selfhostx2",
+"platformx6",
+"marketplacex1",
+"platformx1"
+],
+"delivered_by": "",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "user login",
+"achieved": true,
+"return": 0.5905,
+"routes": [
+"platformx1",
+"selfhostx1",
+"platformx3",
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "full-text search",
+"achieved": true,
+"return": 0.5905,
+"routes": [
+"selfhostx5",
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "file uploads|bundle@3",
+"achieved": true,
+"return": 0.5905,
+"routes": [
+"marketplacex5",
+"bundlex1"
+],
+"delivered_by": "bundle",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "background jobs",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"marketplacex6",
+"selfhostx9",
+"marketplacex1"
+],
+"delivered_by": "",
+"authority": 0.0,
+"error": null
+}
+]
+},
+"w1/learn_MS0_s2": {
+"code": "84b77cd1c",
+"overrides": [
+"agent.use_backbone=false",
+"lcl.enabled=true",
+"agent.selection_rule=\"lcl\"",
+"lcl.steps_per_decision=3",
+"ms.enabled=true",
+"ms.learn=false"
+],
+"init_from": null,
+"objectives": [
+{
+"feature": "user login|bundle@3",
+"achieved": true,
+"return": 0.5905,
+"routes": [
+"platformx5",
+"bundlex1"
+],
+"delivered_by": "bundle",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "full-text search",
+"achieved": true,
+"return": 1.0,
+"routes": [
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "file uploads",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"marketplacex5",
+"platformx5",
+"selfhostx1",
+"platformx3",
+"selfhostx2"
+],
+"delivered_by": "",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "background jobs",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"selfhostx1",
+"platformx2",
+"marketplacex1",
+"platformx3",
+"selfhostx9"
+],
+"delivered_by": "",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "user login",
+"achieved": true,
+"return": 1.0,
+"routes": [
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "full-text search|bundle@3",
+"achieved": true,
+"return": 0.9,
+"routes": [
+"selfhostx1",
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "file uploads",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"marketplacex1",
+"selfhostx5",
+"platformx5",
+"selfhostx2",
+"platformx1",
+"selfhostx2"
+],
+"delivered_by": "",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "background jobs",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"selfhostx1",
+"marketplacex1",
+"selfhostx14"
+],
+"delivered_by": "",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "user login",
+"achieved": true,
+"return": 0.5905,
+"routes": [
+"platformx1",
+"selfhostx1",
+"platformx1",
+"selfhostx1",
+"platformx1",
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "full-text search",
+"achieved": true,
+"return": 1.0,
+"routes": [
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "file uploads|bundle@3",
+"achieved": true,
+"return": 0.5905,
+"routes": [
+"marketplacex5",
+"bundlex1"
+],
+"delivered_by": "bundle",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "background jobs",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"marketplacex1",
+"selfhostx1",
+"marketplacex3",
+"selfhostx1",
+"marketplacex1",
+"selfhostx3",
+"marketplacex1",
+"selfhostx3",
+"marketplacex1",
+"selfhostx1"
+],
+"delivered_by": "",
+"authority": 0.0,
+"error": null
+}
+]
+},
+"w1/learn_MS_s1": {
+"code": "84b77cd1c",
+"overrides": [
+"agent.use_backbone=false",
+"lcl.enabled=true",
+"agent.selection_rule=\"lcl\"",
+"lcl.steps_per_decision=3",
+"ms.enabled=true"
+],
+"init_from": null,
+"objectives": [
+{
+"feature": "user login|bundle@3",
+"achieved": true,
+"return": 0.81,
+"routes": [
+"selfhostx2",
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "full-text search",
+"achieved": true,
+"return": 0.5905,
+"routes": [
+"platformx5",
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "file uploads",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"platformx3",
+"selfhostx1",
+"platformx2",
+"marketplacex8",
+"selfhostx2"
+],
+"delivered_by": "",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "background jobs",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"marketplacex5",
+"selfhostx11"
+],
+"delivered_by": "",
+"authority": 0.0010977147717628987,
+"error": null
+},
+{
+"feature": "user login",
+"achieved": true,
+"return": 1.0,
+"routes": [
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": 0.004630111948617835,
+"error": null
+},
+{
+"feature": "full-text search|bundle@3",
+"achieved": true,
+"return": 1.0,
+"routes": [
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": 0.011273410629949084,
+"error": null
+},
+{
+"feature": "file uploads",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"marketplacex5",
+"platformx4",
+"marketplacex1",
+"platformx3",
+"selfhostx1",
+"marketplacex1",
+"selfhostx1"
+],
+"delivered_by": "",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "background jobs",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"selfhostx5",
+"platformx3",
+"selfhostx1",
+"platformx3",
+"selfhostx1",
+"platformx2",
+"marketplacex1"
+],
+"delivered_by": "",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "user login",
+"achieved": true,
+"return": 0.9,
+"routes": [
+"selfhostx1",
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "full-text search",
+"achieved": true,
+"return": 0.81,
+"routes": [
+"platformx2",
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "file uploads|bundle@3",
+"achieved": true,
+"return": 0.5314,
+"routes": [
+"marketplacex5",
+"selfhostx1",
+"bundlex1"
+],
+"delivered_by": "bundle",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "background jobs",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"marketplacex5",
+"platformx10",
+"marketplacex1"
+],
+"delivered_by": "",
+"authority": 0.0,
+"error": null
+}
+]
+},
+"w1/learn_MS_s2": {
+"code": "84b77cd1c",
+"overrides": [
+"agent.use_backbone=false",
+"lcl.enabled=true",
+"agent.selection_rule=\"lcl\"",
+"lcl.steps_per_decision=3",
+"ms.enabled=true"
+],
+"init_from": null,
+"objectives": [
+{
+"feature": "user login|bundle@3",
+"achieved": true,
+"return": 0.5314,
+"routes": [
+"platformx4",
+"selfhostx1",
+"platformx1",
+"bundlex1"
+],
+"delivered_by": "bundle",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "full-text search",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"platformx5",
+"selfhostx11"
+],
+"delivered_by": "",
+"authority": 0.0012606599088674296,
+"error": null
+},
+{
+"feature": "file uploads",
+"achieved": false,
+"return": 0.1937,
+"routes": [
+"marketplacex5",
+"selfhostx11"
+],
+"delivered_by": "",
+"authority": 0.0016045903663328238,
+"error": null
+},
+{
+"feature": "background jobs",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"marketplacex5",
+"selfhostx1",
+"platformx8",
+"selfhostx2"
+],
+"delivered_by": "",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "user login",
+"achieved": true,
+"return": 0.4783,
+"routes": [
+"selfhostx5",
+"marketplacex3"
+],
+"delivered_by": "marketplace",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "full-text search|bundle@3",
+"achieved": true,
+"return": 0.5905,
+"routes": [
+"platformx5",
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "file uploads",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"selfhostx5",
+"marketplacex1",
+"selfhostx1",
+"marketplacex5",
+"selfhostx1",
+"marketplacex3"
+],
+"delivered_by": "",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "background jobs",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"selfhostx11",
+"platformx5"
+],
+"delivered_by": "",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "user login",
+"achieved": true,
+"return": 1.0,
+"routes": [
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "full-text search",
+"achieved": true,
+"return": 1.0,
+"routes": [
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "file uploads|bundle@3",
+"achieved": true,
+"return": 0.5314,
+"routes": [
+"selfhostx2",
+"platformx1",
+"selfhostx3",
+"bundlex1"
+],
+"delivered_by": "bundle",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "background jobs",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"marketplacex3",
+"selfhostx1",
+"marketplacex2",
+"selfhostx9",
+"platformx1"
+],
+"delivered_by": "",
+"authority": 0.0,
+"error": null
+}
+]
+},
+"w1/learn_MSh_s1": {
+"code": "84b77cd1c",
+"overrides": [
+"agent.use_backbone=false",
+"lcl.enabled=true",
+"agent.selection_rule=\"lcl\"",
+"lcl.steps_per_decision=3",
+"ms.enabled=true",
+"ms.train_core=false",
+"ms.condition_values=false"
+],
+"init_from": null,
+"objectives": [
+{
+"feature": "user login|bundle@3",
+"achieved": true,
+"return": 0.5905,
+"routes": [
+"selfhostx5",
+"bundlex1"
+],
+"delivered_by": "bundle",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "full-text search",
+"achieved": true,
+"return": 0.9,
+"routes": [
+"marketplacex2"
+],
+"delivered_by": "marketplace",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "file uploads",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"platformx4",
+"selfhostx1",
+"platformx1",
+"selfhostx10"
+],
+"delivered_by": "",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "background jobs",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"marketplacex5",
+"selfhostx8",
+"platformx3"
+],
+"delivered_by": "",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "user login",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"selfhostx5",
+"platformx3",
+"selfhostx1",
+"platformx5",
+"marketplacex2"
+],
+"delivered_by": "",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "full-text search|bundle@3",
+"achieved": true,
+"return": 0.5314,
+"routes": [
+"selfhostx5",
+"platformx1",
+"bundlex1"
+],
+"delivered_by": "bundle",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "file uploads",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"marketplacex5",
+"selfhostx11"
+],
+"delivered_by": "",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "background jobs",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"selfhostx5",
+"marketplacex5",
+"selfhostx1",
+"marketplacex3",
+"selfhostx1",
+"marketplacex1"
+],
+"delivered_by": "",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "user login",
+"achieved": true,
+"return": 1.0,
+"routes": [
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "full-text search",
+"achieved": true,
+"return": 1.0,
+"routes": [
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "file uploads|bundle@3",
+"achieved": true,
+"return": 0.4783,
+"routes": [
+"selfhostx1",
+"platformx4",
+"marketplacex1",
+"platformx1",
+"bundlex1"
+],
+"delivered_by": "bundle",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "background jobs",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"platformx3",
+"marketplacex1",
+"platformx1",
+"selfhostx2",
+"platformx1",
+"marketplacex5",
+"selfhostx1",
+"marketplacex2"
+],
+"delivered_by": "",
+"authority": 0.0,
+"error": null
+}
+]
+},
+"w1/learn_MSh_s2": {
+"code": "84b77cd1c",
+"overrides": [
+"agent.use_backbone=false",
+"lcl.enabled=true",
+"agent.selection_rule=\"lcl\"",
+"lcl.steps_per_decision=3",
+"ms.enabled=true",
+"ms.train_core=false",
+"ms.condition_values=false"
+],
+"init_from": null,
+"objectives": [
+{
+"feature": "user login|bundle@3",
+"achieved": true,
+"return": 0.5905,
+"routes": [
+"platformx5",
+"bundlex1"
+],
+"delivered_by": "bundle",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "full-text search",
+"achieved": true,
+"return": 0.9,
+"routes": [
+"marketplacex2"
+],
+"delivered_by": "marketplace",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "file uploads",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"platformx5",
+"marketplacex8",
+"selfhostx3"
+],
+"delivered_by": "",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "background jobs",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"marketplacex2",
+"selfhostx1",
+"marketplacex1",
+"selfhostx1",
+"marketplacex2",
+"platformx1",
+"selfhostx8"
+],
+"delivered_by": "",
+"authority": 0.0031046766206507892,
+"error": null
+},
+{
+"feature": "user login",
+"achieved": true,
+"return": 1.0,
+"routes": [
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": 0.014254424560523645,
+"error": null
+},
+{
+"feature": "full-text search|bundle@3",
+"achieved": true,
+"return": 1.0,
+"routes": [
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": 0.028207155383591014,
+"error": null
+},
+{
+"feature": "file uploads",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"selfhostx1",
+"marketplacex1",
+"selfhostx1",
+"marketplacex4",
+"platformx6",
+"selfhostx1",
+"platformx2"
+],
+"delivered_by": "",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "background jobs",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"selfhostx1",
+"marketplacex1",
+"selfhostx4",
+"marketplacex8",
+"platformx2"
+],
+"delivered_by": "",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "user login",
+"achieved": true,
+"return": 0.729,
+"routes": [
+"platformx3",
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "full-text search",
+"achieved": true,
+"return": 0.5905,
+"routes": [
+"selfhostx5",
+"marketplacex1"
+],
+"delivered_by": "marketplace",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "file uploads|bundle@3",
+"achieved": true,
+"return": 0.5905,
+"routes": [
+"marketplacex5",
+"bundlex1"
+],
+"delivered_by": "bundle",
+"authority": 0.0,
+"error": null
+},
+{
+"feature": "background jobs",
+"achieved": false,
+"return": 0.0,
+"routes": [
+"platformx5",
+"selfhostx9",
+"marketplacex2"
+],
+"delivered_by": "",
+"authority": 0.0,
+"error": null
+}
+]
+}
+}
