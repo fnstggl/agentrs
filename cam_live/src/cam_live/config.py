@@ -46,6 +46,9 @@ class BackboneConfig:
     bridge_tokens: int = 8                   # virtual prefix tokens carrying CAM's latent into generation
     grad_checkpoint: bool = True
     embed_cache_items: int = 200_000
+    #: ACCEL (operational, docs/ACCELERATION.md): an embedding call looks each distinct text up once and expands the
+    #: rows on the device (bitwise the same tensor; a validation pass looked up ~245 k rows of ~2 k distinct texts)
+    embed_cache_dedup: bool = False
     tiny_d: int = 64
     tiny_layers: int = 2
     tiny_vocab: int = 512

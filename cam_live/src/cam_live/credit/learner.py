@@ -143,6 +143,13 @@ class LearnerSettings:
     # slow_cache_restore: a reverted step gives back the embedding cache of the restored (bitwise equal) adapters
     #   instead of re-embedding every text with them
     slow_cache_restore: bool = False
+    # ACCEL, algorithmic (not exact): a reader whose sensitivity found no matured unit among the step's records (live
+    #   run 9, 23:31: COCOA unprotected, then the step's sole veto) is protected on the newest matured units it may be
+    #   trained on instead (training data only: the guard's held-out records are never used)
+    slow_reader_fallback: bool = False
+    # ACCEL (exact): one held-out validation pass encodes a set of records once, whichever providers sampled it
+    #   (no-gradient, eval-mode encoding is a deterministic function of the records and the weights)
+    slow_validation_reuse: bool = False
     betas: Tuple[float, float] = (0.9, 0.999)
     seed: int = 0
 
@@ -729,6 +736,7 @@ class ContinualLearner:
         out: Dict[Tuple[str, int], float] = {}
         was = self.model.training
         self.model.eval()
+        memo: Dict[Tuple[str, ...], DecisionBatch] = {}
         try:
             for p in self.providers:
                 recs = self.store.sample(self.settings.val_batch, loss=VAL_PREFIX + p.name, seed=self.settings.seed,
@@ -737,8 +745,17 @@ class ContinualLearner:
                     continue
                 recs = self._as_validation(p, recs)
                 k = max(1, min(int(self.settings.slow_guard_chunks), len(recs)))
-                full = encode_decisions(self.model, self.store, recs, with_next=self.settings.with_next, grad=False) \
-                    if getattr(p, "needs_latents", True) else None
+                full = None
+                if getattr(p, "needs_latents", True):
+                    key = tuple(r.exp_id for r in recs)
+                    hit = memo.get(key) if self.settings.slow_validation_reuse else None
+                    if hit is not None:          # the same tensors; this provider's copies of the records
+                        full = dataclasses.replace(hit, records=list(recs))
+                    else:
+                        full = encode_decisions(self.model, self.store, recs, with_next=self.settings.with_next,
+                                                grad=False)
+                        if self.settings.slow_validation_reuse:
+                            memo[key] = full
                 for j in range(k):
                     rows = list(range(j, len(recs), k))
                     sub = take(full, rows) if full is not None else records_only_batch(self.model, [recs[i] for i in rows])
@@ -936,6 +953,28 @@ class ContinualLearner:
     def _readers(self, validated: set, have: set) -> List[LossProvider]:
         return [p for p in self.providers
                 if p.name in validated and p.name not in have and hasattr(p, "adapter_sensitivity_loss")]
+
+    def _reader_fallback_records(self, p: LossProvider, max_units: int = 2) -> List[ExperienceRecord]:
+        """One record of each of the newest ``max_units`` credit units holding a record ``p`` may be trained on (its
+        ``eligible`` flag; for COCOA that requires a matured unit) - training data only."""
+        st, units = self.store, self._units()
+        head = int(st.head_seq()) if hasattr(st, "head_seq") else 0
+        out: List[ExperienceRecord] = []
+        seen: set = set()
+        for since in (max(0, head - 512), 0):
+            for r in sorted(st.iter_records(since_seq=since), key=lambda r: -int(r.seq or 0)):
+                if not r.eligible.get(p.name, False):
+                    continue
+                u = units.unit_of(r) if units is not None else r.objective_id
+                if u in seen:
+                    continue
+                seen.add(u)
+                out.append(r)
+                if len(out) >= max_units:
+                    return out
+            if out:
+                return out
+        return out
 
     def _reader_sensitivity(self, batch: DecisionBatch, params: Sequence[torch.nn.Parameter], validated: set,
                             have: set, deferred: Any = None) -> Dict[str, Any]:
@@ -1590,6 +1629,18 @@ class ContinualLearner:
                             if g is not None:
                                 acc[j] = w * g if acc[j] is None else acc[j] + w * g
                     del cb
+        if s.slow_reader_fallback:
+            missing = [p for p in readers if p.name not in out]
+            for p in missing:
+                fb = self._reader_fallback_records(p)
+                if not fb:
+                    continue
+                with (dctx() if dctx else contextlib.nullcontext()) as dfr:
+                    got = self._reader_sensitivity(records_only_batch(model, fb), params, validated,
+                                                   have | {q.name for q in readers if q is not p}, deferred=dfr)
+                if p.name in got:
+                    out[p.name] = got[p.name]
+                    notes.setdefault("reader_fallback", {})[p.name] = [r.exp_id for r in fb]
         if deferred_vjp and out:
             try:
                 out = self._materialize(out, params)

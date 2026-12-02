@@ -212,3 +212,49 @@ def test_the_journal_line_of_a_slow_step_carries_its_timing_total_and_revert_str
     assert line["timescale"] == TIMESCALE_SLOW and logged["total_s"] >= 0 and "consecutive_reverts" in logged
     assert {"validation_before_s", "collect_core_s", "readers_s"} <= set(logged["timing"])
     assert "backbone_work" in logged and logged == notes
+
+
+def test_a_reader_without_matured_units_in_the_batch_is_protected_on_its_newest_training_units(lab_factory):
+    lab = _lab(lab_factory, slow_micro_batch=1)
+    L, m, cocoa = lab.learner, lab.model, lab.cocoa
+    params = m.param_groups()[GROUP_ADAPTERS]
+    recs = lab.store.get_many(lab.store.sample_ids(4, loss=cocoa.name, seed=1))
+    batch_ids = {r.exp_id for r in recs}
+    orig = cocoa.adapter_sensitivity_loss
+
+    def immature_batch(model, batch, store, **kw):      # the step's own records: no matured unit (live run 9)
+        if {r.exp_id for r in batch.records} <= batch_ids:
+            return None
+        return orig(model, batch, store, **kw)
+    cocoa.adapter_sensitivity_loss = immature_batch
+    chunks = [[r] for r in recs]
+    assert not L._reader_pass(None, chunks, recs, params, {cocoa.name}, set(), False, {})
+    L.settings.slow_reader_fallback = True
+    notes = {}
+    got = L._reader_pass(None, chunks, recs, params, {cocoa.name}, set(), True, notes)
+    assert cocoa.name in got and notes["reader_fallback"][cocoa.name]
+    for e in notes["reader_fallback"][cocoa.name]:                    # training records only, never held out
+        r = lab.store.get(e)
+        assert r.eligible.get(cocoa.name) and not L.is_validation(r)
+
+
+def test_validation_reuse_and_cache_dedup_are_bitwise_the_reference(lab_factory):
+    lab = _lab(lab_factory)
+    L, m = lab.learner, lab.model
+    ref = L._validation_cells()
+    L.settings.slow_validation_reuse = True
+    m.backbone.cfg.embed_cache_dedup = True
+    try:
+        got = L._validation_cells()
+        assert got == ref and len(ref) > 0                           # every (provider, chunk) cell, bitwise
+        texts = []
+        for r in lab.store.get_many(lab.store.sample_ids(6, loss="cocoa", seed=0)):
+            texts += [it.text for it in lab.store.items(r.context_item_refs) if it.text]
+        texts = texts + texts[::-1]                                   # repeated texts: what dedup exploits
+        a = m.backbone.embed(texts)
+        m.backbone.cfg.embed_cache_dedup = False
+        b = m.backbone.embed(texts)
+        assert torch.equal(a, b)
+    finally:
+        L.settings.slow_validation_reuse = False
+        m.backbone.cfg.embed_cache_dedup = False

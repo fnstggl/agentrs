@@ -999,6 +999,13 @@ class _Backbone(nn.Module):
             while len(self._cache) > self.cfg.embed_cache_items:
                 self._cache.popitem(last=False)
             self.stats["embedded_texts"] += len(todo)
+        if getattr(self.cfg, "embed_cache_dedup", False) and len(keys) > 1:
+            uk = list(dict.fromkeys(keys))
+            if len(uk) < len(keys):              # each distinct text once over the bus, expanded on the device
+                pos = {k: i for i, k in enumerate(uk)}
+                u = torch.stack([fresh[k] if k in fresh else self._cache[k] for k in uk], 0)
+                idx = torch.tensor([pos[k] for k in keys], dtype=torch.long)
+                return u.to(self.device).index_select(0, idx.to(self.device)).to(torch.float32)
         out = torch.stack([fresh[k] if k in fresh else self._cache[k] for k in keys], 0)
         return out.to(self.device).to(torch.float32)     # convert on the device (a CPU fp16 -> fp32 cast is slow)
 

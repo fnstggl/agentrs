@@ -27,7 +27,10 @@ import time
 
 VARIANTS = {"ref": {}, "vjp": {"slow_deferred_vjp": True}, "readers": {"slow_reader_dedup": True},
             "cache": {"slow_cache_restore": True},
-            "all": {"slow_deferred_vjp": True, "slow_reader_dedup": True, "slow_cache_restore": True}}
+            "all": {"slow_deferred_vjp": True, "slow_reader_dedup": True, "slow_cache_restore": True},
+            "valreuse": {"slow_validation_reuse": True}, "dedup": {"bb.embed_cache_dedup": True},
+            "all2": {"slow_deferred_vjp": True, "slow_reader_dedup": True, "slow_cache_restore": True,
+                     "slow_validation_reuse": True, "bb.embed_cache_dedup": True}}
 
 
 def _copy_sqlite(src: str, dst: str) -> None:
@@ -108,6 +111,7 @@ def diagnose(L, delta, grad_last_values, names=None, log=print):
     out = {}
     was = m.training
     m.eval()
+    running = L._running_state()       # losses with gradients move running statistics (world-model normaliser)
     try:
         for p in L.providers:
             if names is not None and p.name not in names:
@@ -167,6 +171,7 @@ def diagnose(L, delta, grad_last_values, names=None, log=print):
             log(json.dumps({"diagnose": p.name, **res}, default=str))
     finally:
         m.train(was)
+        out["_running_state_restored"] = L._restore_running_state(running)
     return out
 
 
@@ -208,6 +213,7 @@ def main() -> int:
     agent.load(ck)
     L, m = agent.learner, agent.model
     base_settings = {f: getattr(L.settings, f) for f in L.settings.__dataclass_fields__}
+    base_bb = {f: getattr(m.backbone.cfg, f) for f in m.backbone.cfg.__dataclass_fields__}
     t_loaded = time.time()
     if not a.no_warm:                            # the live process has its whole lifetime in the embedding cache
         run = L._running_state()
@@ -324,7 +330,14 @@ def main() -> int:
                 restored = m.backbone.restore_cache_state(warm)
                 for k, v in base_settings.items():
                     setattr(L.settings, k, v)
+                for k, v in base_bb.items():
+                    setattr(m.backbone.cfg, k, v)
                 for k, v in over.items():
+                    if k.startswith("bb."):             # an operational backbone option
+                        if not hasattr(m.backbone.cfg, k[3:]):
+                            raise KeyError(k)
+                        setattr(m.backbone.cfg, k[3:], v)
+                        continue
                     if not hasattr(L.settings, k):
                         raise KeyError(k)
                     setattr(L.settings, k, v)
