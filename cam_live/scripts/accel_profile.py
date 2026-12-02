@@ -59,8 +59,8 @@ def prepare(src_run: str, ckpt: str, work: str) -> None:
     os.makedirs(dst_l, exist_ok=True)
     for name in sorted(os.listdir(src_l)):
         p = os.path.join(src_l, name)
-        if name.startswith(".") or name.endswith((".lock", "-wal", "-shm")) or name == "runtime.key":
-            continue
+        if name.startswith(".") or name.endswith((".lock", "-wal", "-shm")) or name in ("runtime.key", "promoted"):
+            continue                              # promoted/: the agent's promotion store, never used offline (~1 GB)
         q = os.path.join(dst_l, name)
         if name.endswith(".sqlite"):
             _copy_sqlite(p, q)
