@@ -32,6 +32,8 @@ VARIANTS = {"ref": {}, "vjp": {"slow_deferred_vjp": True}, "readers": {"slow_rea
             "all2": {"slow_deferred_vjp": True, "slow_reader_dedup": True, "slow_cache_restore": True,
                      "slow_validation_reuse": True, "bb.embed_cache_dedup": True},
             "nograd": {"bb.embed_grad_only_in_grad_mode": True},
+            # the matched optimizer experiment (ACCELERATION.md section 7): the live default vs the gradient direction
+            "adamw": {"slow_update_rule": "adamw"}, "gradtrust": {"slow_update_rule": "gradient_trust"},
             "all3": {"slow_deferred_vjp": True, "slow_reader_dedup": True, "slow_cache_restore": True,
                      "slow_validation_reuse": True, "bb.embed_cache_dedup": True,
                      "bb.embed_grad_only_in_grad_mode": True, "bb.vjp_batch_tokens": 4096}}
@@ -179,6 +181,45 @@ def diagnose(L, delta, grad_last_values, names=None, log=print):
     return out
 
 
+def independent_heldout(L, agent, seed_offset: int = 1000) -> dict:
+    """Held-out losses on records the guard never judges by: each provider's validation pool sampled with another
+    seed, minus the guard's own fixed sample; plus the agent's retention metrics (forgetting). Evaluation only."""
+    import math
+    import torch
+    from cam_live.credit.learner import VAL_PREFIX, records_only_batch
+    from cam_live.learning_api import encode_decisions
+    s, m = L.settings, L.model
+    out: dict = {"losses": {}, "n": {}}
+    was = m.training
+    m.eval()
+    run = L._running_state()
+    try:
+        with torch.no_grad():
+            for p in L.providers:
+                guard = {r.exp_id for r in L.store.sample(s.val_batch, loss=VAL_PREFIX + p.name, seed=s.seed,
+                                                          strata={"family": 1.0}, provenance=s.provenance)}
+                recs = [r for r in L.store.sample(4 * s.val_batch, loss=VAL_PREFIX + p.name, seed=s.seed + seed_offset,
+                                                  strata={"family": 1.0}, provenance=s.provenance)
+                        if r.exp_id not in guard][:s.val_batch]
+                if not recs:
+                    continue
+                recs = L._as_validation(p, recs)
+                b = encode_decisions(m, L.store, recs, with_next=s.with_next, grad=False) \
+                    if getattr(p, "needs_latents", True) else records_only_batch(m, recs)
+                loss, _ = p.loss(m, b, L.store)
+                if loss is not None and math.isfinite(float(loss)):
+                    out["losses"][p.name] = float(loss)
+                    out["n"][p.name] = len(recs)
+        try:
+            out["retention"] = {k: v.get("value") for k, v in agent.retention_metrics().items()}
+        except Exception as e:  # noqa: BLE001
+            out["retention_error"] = f"{type(e).__name__}: {e}"[:200]
+    finally:
+        m.train(was)
+        L._restore_running_state(run)
+    return out
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--src", required=True)
@@ -198,6 +239,8 @@ def main() -> int:
                     "the step's own held-out 'before' cells: half, quarter (the applied update scaled), grad (the "
                     "balanced, projected gradient direction at the applied update's norm), sign_check (statistics)")
     ap.add_argument("--diag-names", default="cocoa,world_model,world_model_adapters,fast_prior,content,bridge_grounding")
+    ap.add_argument("--final-eval", action="store_true", help="independent held-out losses and retention before the "
+                    "first and after the last step of every variant (the matched optimizer experiment)")
     ap.add_argument("--no-warm", action="store_true")
     ap.add_argument("--prepare-only", action="store_true")
     a = ap.parse_args()
@@ -347,6 +390,11 @@ def main() -> int:
                     setattr(L.settings, k, v)
                 print(json.dumps({"variant": spec, "reload_s": round(time.time() - t_r, 1),
                                   "warm_cache_restored": restored}), flush=True)
+                if a.final_eval:
+                    ev = independent_heldout(L, agent)
+                    with open(a.out, "a") as f:
+                        f.write(json.dumps({"variant": spec, "eval": "start", **ev}, default=str) + "\n")
+                    m.backbone.restore_cache_state(warm)
             for d in devs:
                 torch.cuda.synchronize(d)
                 torch.cuda.reset_peak_memory_stats(d)
@@ -405,6 +453,14 @@ def main() -> int:
                 f.write(json.dumps(row, default=str) + "\n")
             print(json.dumps({k: row.get(k) for k in ("variant", "step", "wall_s", "total_s", "accepted", "reasons",
                                                        "timing", "peak_gib", "backbone_work")}, default=str), flush=True)
+            if a.final_eval and step == a.steps - 1:
+                ev = independent_heldout(L, agent)
+                with open(a.out, "a") as f:
+                    f.write(json.dumps({"variant": spec, "eval": "end", "steps": a.steps,
+                                        "accepted": int(L.slow_guard_state.get("accepted", 0) or 0),
+                                        "slow_counter": int(L.counters.get("slow", 0)),
+                                        "reverted_counter": int(L.counters.get("slow_reverted", 0)), **ev},
+                                       default=str) + "\n")
             if a.save_grads:
                 keep = {k: saved[k] for k in ("provider_grads", "delta", "protect") if k in saved}
                 torch.save(keep, os.path.join(a.work, f"grads_v{vi}_{spec.replace('+', '_').replace('=', '')}_{step}.pt"))

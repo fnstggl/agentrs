@@ -165,6 +165,11 @@ class LearnerSettings:
     # credit units (``loss_unit_of``: COCOA, RUDDER) hold whole units, at most one chunk per distinct unit - two records
     # of one held-out segment were two "independent" chunks with identical losses (paired SE 0, live runs 8-9)
     slow_guard_unit_chunks: bool = False
+    # ACCEL research switch: the slow adapter update. "adamw" (default, the established optimizer). "gradient_trust"
+    # (experimental, not established): the clipped, balanced gradient direction scaled to the norm AdamW's step has from
+    # empty state at the current trust scale (lr * sqrt(n), n = coordinates with a gradient), plus AdamW's decoupled
+    # weight decay; the update projection and the guard as for AdamW; the AdamW moments are left as they are
+    slow_update_rule: str = "adamw"
     betas: Tuple[float, float] = (0.9, 0.999)
     seed: int = 0
 
@@ -1539,7 +1544,12 @@ class ContinualLearner:
         rec.grad_norms[GROUP_ADAPTERS] = float(torch.nn.utils.clip_grad_norm_(with_grad, self.clip[GROUP_ADAPTERS]))
         notes.setdefault("lr", {})[GROUP_ADAPTERS] = self._set_lr(GROUP_ADAPTERS)
         notes["step_scale"] = float(self.slow_guard_state.get("step_scale", 1.0))
-        opt.step()
+        if s.slow_update_rule == "adamw":
+            opt.step()
+        elif s.slow_update_rule == "gradient_trust":
+            notes["update_rule"] = self._gradient_trust_step(opt)
+        else:
+            raise ValueError(f"unknown slow_update_rule {s.slow_update_rule!r} (adamw | gradient_trust)")
         self.sched_step[GROUP_ADAPTERS] += 1
         for p in params:
             p.grad = None
@@ -1605,6 +1615,23 @@ class ContinualLearner:
             self.trained_units |= self._unit_ids(records)
         out = self._finish(rec, notes, hash_before, probe_before, timing=timing, lap=lap)
         return out
+
+    @torch.no_grad()
+    def _gradient_trust_step(self, opt: torch.optim.Optimizer) -> Dict[str, Any]:
+        """``slow_update_rule = "gradient_trust"`` (research): p <- p (1 - lr wd) - rho g / |g| over the parameters with
+        a gradient, rho = lr * sqrt(n) (AdamW's step norm from empty state, whose every coordinate moves by lr)."""
+        ps = [(p, pg) for pg in opt.param_groups for p in pg["params"] if p.grad is not None]
+        n = sum(int(p.grad.numel()) for p, _ in ps)
+        gn = math.sqrt(sum(float(p.grad.detach().double().pow(2).sum()) for p, _ in ps)) if ps else 0.0
+        lr = float(opt.param_groups[0]["lr"]) if opt.param_groups else 0.0
+        rho = lr * math.sqrt(max(n, 1))
+        if gn <= 0 or not math.isfinite(gn):
+            return {"rule": "gradient_trust", "skipped": "zero or non-finite gradient"}
+        for p, pg in ps:
+            if pg.get("weight_decay", 0.0):
+                p.mul_(1.0 - float(pg["lr"]) * float(pg["weight_decay"]))
+            p.add_(p.grad.to(p.dtype), alpha=-rho / gn)
+        return {"rule": "gradient_trust", "trust_norm": rho, "grad_norm": gn, "n": n}
 
     def _reader_pass(self, batch: Optional[DecisionBatch], chunks: Sequence[Sequence[ExperienceRecord]],
                      records: Sequence[ExperienceRecord], params: Sequence[torch.nn.Parameter], validated: set,

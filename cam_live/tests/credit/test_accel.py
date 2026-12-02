@@ -419,3 +419,26 @@ def test_unit_level_providers_get_one_validation_chunk_per_distinct_unit(lab_fac
             assert len([1 for n, _ in got if n == name]) <= min(8, n_units)
         else:
             assert {k: v for k, v in got.items() if k[0] == name} == {k: v for k, v in ref.items() if k[0] == name}
+
+
+def test_the_gradient_trust_rule_steps_along_the_gradient_with_the_sign_steps_norm(lab_factory):
+    """Research switch slow_update_rule="gradient_trust" (off by default): the applied update (before the projection)
+    is the clipped, balanced gradient direction with the norm of AdamW's empty-state step; AdamW's moments untouched;
+    the guard and its revert are unchanged."""
+    lab = _lab(lab_factory, slow_protect_readers=False, slow_balance=False)
+    L, m = lab.learner, lab.model
+    L.settings.slow_update_rule = "gradient_trust"
+    opt = L.optimizers[GROUP_ADAPTERS]
+    before_state = {id(p): dict(opt.state[p]) for g in opt.param_groups for p in g["params"] if p in opt.state}
+    ps = m.param_groups()[GROUP_ADAPTERS]
+    w0 = [p.detach().clone() for p in ps]
+    rec, notes = _slow(lab)
+    ur = notes.get("update_rule") or {}
+    assert ur.get("rule") == "gradient_trust" and ur["trust_norm"] > 0
+    lr = notes["lr"][GROUP_ADAPTERS]
+    assert abs(ur["trust_norm"] - lr * (ur["n"] ** 0.5)) < 1e-9 * max(1.0, ur["trust_norm"])
+    if not (notes.get("guard") or {}).get("reverted"):
+        d = torch.cat([(p.detach() - w).flatten() for p, w in zip(ps, w0)])
+        assert 0.5 * ur["trust_norm"] < float(d.norm()) < 1.5 * ur["trust_norm"]
+    after_state = {id(p): dict(opt.state[p]) for g in opt.param_groups for p in g["params"] if p in opt.state}
+    assert set(after_state) == set(before_state)
