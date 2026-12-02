@@ -220,9 +220,10 @@ nondeterminism after one sign-descent step (two reference runs' updates 0.92 cos
   two reference runs moved world_model by -0.0016 / -0.0032 at step 1; all3 by +0.0024. Inconclusive for
   `slow_deferred_vjp` (one flip in two steps, within the reference's own trajectory variability but not shown to be
   equivalent).
-* **Eligibility memo**: identical flags by construction and by test; matched timing on the real store: 18.2 s with
-  the memo vs 1304-3007 s without (same store, same code path; the no-memo CPU rerun is in
-  `/workspace/agentrs-accel/logs/elig_nomemo.log`). At run 8's rate (13 such learn calls in 3.5 h), ~4 h of learner
+* **Eligibility memo**: matched on the same machine (CPU), two identical copies of the real store, the same full
+  refresh of all 339 records: **1227.7 s without the memo (339 return computations per estimator) vs 18.2 s with it
+  (7 per estimator), 67x**; the flags written to the two stores are identical for all 339 records (and 1304-3007 s on
+  the GPU copy, section 4). At run 8's rate (13 such learn calls in 3.5 h), ~4 h of learner
   time per 3.5 h of operation become ~4 min: the learner can make ~10x more decisions per hour in that regime
   (decision cycle ~1.5 min + learn ~20 min -> ~1.5 min + 20 s).
 * **Slow-step exact set** (cache restore, validation reuse, cache dedup, no-grad skip, reader dedup): no value changes,
