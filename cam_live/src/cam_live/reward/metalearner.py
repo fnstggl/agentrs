@@ -55,7 +55,7 @@ from ..nn.api import GROUP_HEADS, GROUP_REWARD
 from .assemble import SignalAssembler
 from .bootstrap import BootstrapReward, RewardMixer, paired_policy_value_diffs
 from .inner import (POLICY_PREFIX, TRUNK_PREFIX, GroupClip, InnerBatch, InnerConfig, PolicyImprovementLoss,
-                    verified_progress)
+                    _sig_equal, _signature, verified_progress)
 from .integrity import (SUPERVISING_ORIGINS, AdmitResult, IntegrityError, OutcomeLedger, PsiGuard,
                         assert_optimizers_disjoint, assert_reward_optimizer_exclusive, params_hash, screen_verified)
 from .intrinsic import IntrinsicReward
@@ -118,6 +118,19 @@ class MetaConfig:
     target_kl: float = 0.05              # trust region of the live policy step (0: fixed inner_lr; INT2-7)
     max_inner_lr: float = 2.0            # largest live step the trust region may choose
     replay_matured: int = 16             # earlier decisions with final verified outcomes added to a support batch
+    # ACCEL-META (computation-preserving, all off by default; MetaLearner._episode_memo / _query_meta_update):
+    replay_memo: bool = False            # the no-graph replay deciding "the logged policy is the recomputed one" is
+                                         # remembered per update event while every input of it is unchanged
+    theta_memo: bool = False             # theta_K (values) of the differentiable unroll is remembered the same way;
+                                         # the outer estimate's support checks then run on it first and an episode
+                                         # they refuse is refused without building the unroll's graph
+    theta_memo_cpu: bool = True          # ... remembered theta_K kept in host memory (bitwise copies)
+    zero_advantage_first: bool = False   # when every candidate query row's advantage U - b is exactly 0 the gradient of
+                                         # an episode without an inner-data score term is identically 0: it is not
+                                         # differentiated (support checks, objective and J_hat's running mean as usual)
+    lazy_query_encode: bool = False      # the query rows are encoded only once the independent-outcome count admits a
+                                         # meta-update (a refused call encodes nothing; an admitted one the same rows,
+                                         # in the same order, under the same model)
 
     @classmethod
     def from_cfg(cls, cfg: Any, **over: Any) -> "MetaConfig":
@@ -166,6 +179,7 @@ class _Episode:
     discarded: List[str]
     indep: List[str] = field(default_factory=list)          # independent-outcome group of each row
     prefix_base: List[float] = field(default_factory=list)  # running mean utility when the decision was registered
+    ready_recs: List[ExperienceRecord] = field(default_factory=list)   # ACCEL-META lazy_query_encode: ibq not built yet
 
 
 def _ib_state(ib: Optional[InnerBatch]) -> Optional[Dict[str, Any]]:
@@ -367,6 +381,10 @@ class MetaLearner:
         self._goal_metric: Dict[str, str] = {}                       # objective -> its level (success) metric
         self.stats: Dict[str, float] = {"evicted_query_rows": 0.0, "discarded_rows": 0.0, "policy_updates": 0.0,
                                         "meta_applied": 0.0, "meta_skipped": 0.0}
+        # ACCEL-META: event chain (ids) -> (validity signature, remembered values); never checkpointed
+        self._ep_memo: Dict[Tuple[int, ...], Tuple[Any, Dict[str, Any]]] = {}
+        self.accel_stats: Dict[str, int] = {"replay_memo_hit": 0, "theta_memo_hit": 0, "precheck_refused": 0,
+                                            "zero_advantage_skipped": 0, "unrolls": 0, "replays": 0}
 
     # ------------------------------------------------------------------------------------------- bookkeeping
     def _grid_step(self) -> float:
@@ -579,7 +597,8 @@ class MetaLearner:
         psi = {k: v.detach() for k, v in self.reward.psi().items()}
         h_reward = params_hash(self.reward)
         tried: List[Tuple[float, float]] = []
-        with PsiGuard(self.reward, "policy update"):
+        # ACCEL-META returns_memo: R_psi and the returns are computed once for the K steps of every step-size try
+        with PsiGuard(self.reward, "policy update"), self.inner.returns_scope():
             trace = self.engine.inner_update(theta0, psi, [ib], lr, K, create_graph=False)
             theta = trace.detached()
             kl, p0, p1 = self._kl(theta0, theta, ib)
@@ -781,13 +800,34 @@ class MetaLearner:
             has_u.append(bool(obj[a]) or any(bool(mea[j]) for j in js))
         # baseline group: every row whose utility can contain this row's outcome is in it (return-to-go chain)
         group = [f"rtg:life={life[a]}:held={int(held[a])}" for a in range(n)] if rtg else list(indep)
-        ibq = self.inner.build_batch(self.store, [r for r, _ in ready], policy_only=True)
-        pos = {i: k for k, i in enumerate(ibq.exp_ids)}
-        order = [pos[r.exp_id] for r, _ in ready]
-        ibq = ibq.select(order)
+        lazy = self._lazy_encode()
+        ibq = None if lazy else self._query_batch([r for r, _ in ready])
         return _Episode(ei, evs, pair.support.window_id, pair.query.window_id, ibq, [r.exp_id for r, _ in ready],
                         U, has_u, group, held, {indep[a] for a in range(n) if obj[a] or mea[a]}, discarded,
-                        indep=indep, prefix_base=[self._base_at.get(r.exp_id, 0.0) for r, _ in ready])
+                        indep=indep, prefix_base=[self._base_at.get(r.exp_id, 0.0) for r, _ in ready],
+                        ready_recs=[r for r, _ in ready] if lazy else [])
+
+    def _query_batch(self, recs: Sequence[ExperienceRecord]) -> InnerBatch:
+        """Policy-side latents of ready query rows under the current model, rows in the given order."""
+        ibq = self.inner.build_batch(self.store, list(recs), policy_only=True)
+        pos = {i: k for k, i in enumerate(ibq.exp_ids)}
+        return ibq.select([pos[r.exp_id] for r in recs])
+
+    def _lazy_encode(self) -> bool:
+        """ACCEL-META ``lazy_query_encode``: encode the query rows only once a meta-update will use them (after the
+        independent-outcome count, which does not need them), all episodes in the same order as the eager path and with
+        nothing in between that changes the model. Never when an encoder forward draws random numbers (dropout in
+        training mode), whose order of draws the eager path fixes."""
+        if not self.mc.lazy_query_encode:
+            return False
+        mods = self.model.modules() if isinstance(self.model, nn.Module) else []
+        return not any(isinstance(m, nn.modules.dropout._DropoutNd) and m.p > 0 and m.training for m in mods)
+
+    def _encode_queries(self, eps: Sequence[_Episode]) -> None:
+        for e in eps:
+            if e.ibq is None and e.ready_recs:
+                e.ibq = self._query_batch(e.ready_recs)
+                e.ready_recs = []
 
     def _collect(self) -> Tuple[List[_Episode], Set[str], Set[str]]:
         eps = [e for e in (self._episode(i) for i in range(len(self.events))) if e is not None]
@@ -856,10 +896,11 @@ class MetaLearner:
         """The query-window estimator (one outer step from the decisions taken after each update event)."""
         eps, used_groups, held_groups = self._collect()
         self._discard(eps)
-        eps = [e for e in eps if e.ibq is not None]
+        eps = [e for e in eps if e.ibq is not None or e.ready_recs]
         if len(used_groups) < self.mc.min_independent:
             return self._skip(f"insufficient_independent_outcomes:{len(used_groups)}<{self.mc.min_independent}",
                               now, eps, len(used_groups), {"n_heldout_groups": float(len(held_groups))})
+        self._encode_queries(eps)                    # ACCEL-META lazy_query_encode (no-op on the eager path)
         v_before, h_before = self.reward.version, params_hash(self.reward)
         psi = self.reward.psi()
         dev = next(iter(psi.values())).device
@@ -878,6 +919,12 @@ class MetaLearner:
         adv: List[float] = []                                  # U - b of every supported outer row
         u_rows: List[float] = []
         traces: Dict[int, Tuple[List[InnerBatch], Params]] = {}
+        memo_on = self.mc.replay_memo or self.mc.theta_memo
+        if memo_on:
+            self._prune_episode_memo()
+        # ACCEL-META zero_advantage_first: every candidate row's advantage (in the float32 values the estimate uses) is
+        # exactly 0, so every supported episode without a score term has an identically zero gradient
+        zero_all = bool(self.mc.zero_advantage_first and rows) and self._all_advantages_zero(eps, rows, base_of, dev)
         with self.reward.meta_window():
             for k, e in enumerate(eps):
                 idx = [a for a in range(len(e.exp_ids)) if e.has_u[a] and not e.held[a]]
@@ -888,18 +935,39 @@ class MetaLearner:
                 if not idx:
                     continue
                 lr = e.events[-1].inner_lr
-                trace = self.engine.inner_update(theta0, psi, steps, lr, len(steps), create_graph=True,
-                                                 on_policy=flags, mode=self.mc.mode)
+                memo = self._episode_memo(e.events, lr, len(steps), dev) if memo_on else None
+                trace = None
+                thK_memo = memo.get("theta_K") if (memo is not None and self.mc.theta_memo) else None
+                if thK_memo is None:
+                    with self.inner.returns_scope():
+                        trace = self.engine.inner_update(theta0, psi, steps, lr, len(steps), create_graph=True,
+                                                         on_policy=flags, mode=self.mc.mode)
+                    self.accel_stats["unrolls"] += 1
+                    thK = trace.detached()
+                    if memo is not None and self.mc.theta_memo:
+                        memo["theta_K"] = {n_: v_.to("cpu" if self.mc.theta_memo_cpu else v_.device, copy=True)
+                                           for n_, v_ in thK.items()}
+                else:
+                    self.accel_stats["theta_memo_hit"] += 1
+                    thK = {n_: v_.to(dev) for n_, v_ in thK_memo.items()}
                 ibq = e.ibq.select(idx)
                 with torch.no_grad():
-                    lpK = self.inner.logp(trace.detached(), ibq)
+                    lpK = self.inner.logp(thK, ibq)
                     lp0 = self.inner.logp(theta0, ibq)
                 blp = ibq.behaviour_logp
                 current = False
                 if all(not ev.external and ev.theta1_hash for ev in e.events):   # replay the live update exactly
-                    replay = self.engine.inner_update(theta0, {n_: v_.detach() for n_, v_ in psi.items()}, steps, lr,
-                                                      len(steps), create_graph=False).detached()
-                    current = self.logged_policy_is_current(e.events, replay)
+                    if memo is not None and self.mc.replay_memo and "current" in memo:
+                        current = bool(memo["current"])
+                        self.accel_stats["replay_memo_hit"] += 1
+                    else:
+                        with self.inner.returns_scope():
+                            replay = self.engine.inner_update(theta0, {n_: v_.detach() for n_, v_ in psi.items()},
+                                                              steps, lr, len(steps), create_graph=False).detached()
+                        self.accel_stats["replays"] += 1
+                        current = self.logged_policy_is_current(e.events, replay)
+                        if memo is not None and self.mc.replay_memo:
+                            memo["current"] = current
                 match = current and bool(torch.isfinite(blp).all()) and \
                     float((lpK.exp().to(torch.float64) - blp.exp()).abs().max()) <= self.mc.on_policy_tol
                 U = torch.tensor([e.utility[a] for a in idx], dtype=torch.float32, device=dev)
@@ -910,7 +978,30 @@ class MetaLearner:
                 q = QueryData(batch=ibq, utility=U, baseline=base, behaviour_logp=blp.to(torch.float32),
                               weights=torch.full((len(idx),), 1.0 / N, device=dev), groups=gi,
                               verified=torch.ones(len(idx), dtype=torch.bool, device=dev))
-                res = self.engine.meta_gradient(trace, q, "on_policy" if match else "importance")
+                est_name = "on_policy" if match else "importance"
+                # zero gradient without differentiating: no score term, and every value the zero cotangent meets first
+                # (theta_K, log pi_theta_K of the query rows) finite. The reference backpropagates exact zeros through
+                # the unroll and obtains exactly 0 unless some saved value inside the graph is non-finite (0 * inf):
+                # then it reports non_finite_meta_gradient (and consumes the rows) where this reports zero_advantage.
+                skip_grad = zero_all and not any(f and j >= 1 for j, f in enumerate(flags)) \
+                    and bool(torch.isfinite(lpK).all()) and all(bool(torch.isfinite(v_).all()) for v_ in thK.values())
+                if trace is not None and not skip_grad:
+                    res = self.engine.meta_gradient(trace, q, est_name)
+                else:
+                    # the outer estimate's checks on theta_K's values: a refused episode needs no graph (and with
+                    # skip_grad a supported one neither); MetaGradient.outer_only = meta_gradient's bookkeeping
+                    res = self.engine.outer_only(thK, psi, q, est_name, K=len(steps), inner_lr=lr, mode=self.mc.mode,
+                                                 note_objective=skip_grad)
+                    if not res.supported:
+                        self.accel_stats["precheck_refused"] += int(trace is None)
+                    elif skip_grad:
+                        self.accel_stats["zero_advantage_skipped"] += 1
+                    else:                                    # supported, gradient needed: the unroll after all
+                        with self.inner.returns_scope():
+                            trace = self.engine.inner_update(theta0, psi, steps, lr, len(steps), create_graph=True,
+                                                             on_policy=flags, mode=self.mc.mode)
+                        self.accel_stats["unrolls"] += 1
+                        res = self.engine.meta_gradient(trace, q, est_name)
                 if not res.supported:
                     unsupported[res.reason.split(":")[0]] = unsupported.get(res.reason.split(":")[0], 0) + 1
                     continue
@@ -924,7 +1015,7 @@ class MetaLearner:
                 ess, max_w = min(ess, res.ess), max(max_w, res.max_weight)
                 clipped += res.clipped_fraction * len(idx)
                 obj += res.objective
-                K_used, lr_used = max(K_used, trace.K), lr
+                K_used, lr_used = max(K_used, len(steps)), lr               # (= trace.K)
                 d_policy.append(float((lpK.exp() - lp0.exp()).abs().mean()))
         if n_used == 0:
             self._used.update(used_ids)
@@ -996,6 +1087,53 @@ class MetaLearner:
             bootstrap_mix=self.mixer.mix, applied=True, skipped_reason="", diagnostics=diag)
         self.records.append(rec)
         return rec
+
+    # ------------------------------------------------------------------------------------------- ACCEL-META
+    @staticmethod
+    def _all_advantages_zero(eps: Sequence[_Episode], rows: Sequence[Tuple[int, int]],
+                             base_of: Mapping[Tuple[int, int], float], dev: Any) -> bool:
+        """Is U - b exactly 0 for every row the query estimate may use, in the float32 values it is computed from? Then
+        so it is for whichever subset of rows is supported: the refusal is ``zero_advantage`` and the gradient of every
+        episode without a score term is identically zero."""
+        U = torch.tensor([eps[k].utility[a] for k, a in rows], dtype=torch.float32, device=dev)
+        B = torch.tensor([base_of[r] for r in rows], dtype=torch.float32, device=dev)
+        d = U.to(torch.float64) - B.to(torch.float64)
+        return bool(torch.isfinite(d).all()) and float(d.abs().max()) == 0.0
+
+    def _episode_signature(self, evs: Sequence[UpdateEvent], lr: float, K: int, dev: Any) -> Tuple[Any, ...]:
+        """Everything theta_K of an episode's unroll (and of its no-graph replay) is a function of: psi and R_psi's
+        input statistics (``reward.version``), each event's snapshot, cached support batch (tensor identities and
+        version counters), mix and step count, the step, K and unroll mode, the inner loss's configuration, the
+        policy's and trunk's buffers and train/eval mode, the per-group clip, device and the CPU thread count."""
+        mix = [float(e.mix if self.mc.meta_mix is None else self.mc.meta_mix) for e in evs]
+        bufs = [b for m in (self.subset.policy, self.subset.trunk) if m is not None for _, b in m.named_buffers()]
+        clip = getattr(self.engine.grad_transform, "max_norms", None)
+        return _signature((self.reward.version, [(e.event_id, e.steps, e.theta1_hash, e.external, e.theta0, e.ib)
+                                                  for e in evs],
+                           mix, float(lr), int(K), self.mc.mode, params_hash(bufs) if bufs else "",
+                           tuple(bool(m.training) for m in (self.subset.policy, self.subset.trunk) if m is not None),
+                           dataclasses.astuple(self.inner.cfg), bool(self.inner.lcl_policy),
+                           tuple(sorted(clip.items())) if isinstance(clip, dict) else repr(self.engine.grad_transform),
+                           str(dev), torch.get_num_threads(), torch.are_deterministic_algorithms_enabled()))
+
+    def _episode_memo(self, evs: Sequence[UpdateEvent], lr: float, K: int, dev: Any) -> Dict[str, Any]:
+        """ACCEL-META ``replay_memo`` / ``theta_memo``: the remembered values of one episode (event chain), valid
+        while :meth:`_episode_signature` is unchanged — in practice until psi moves (an applied meta-update, a
+        rollback) — and recomputed afresh otherwise. Values only (no graph); the same computation on the same inputs
+        in the same process gives bitwise the same values, so reusing them changes nothing."""
+        chain = tuple(e.event_id for e in evs)
+        sig = self._episode_signature(evs, lr, K, dev)
+        hit = self._ep_memo.get(chain)
+        if hit is not None and _sig_equal(hit[0], sig):
+            return hit[1]
+        entry: Dict[str, Any] = {}
+        self._ep_memo[chain] = (sig, entry)
+        return entry
+
+    def _prune_episode_memo(self) -> None:
+        live = {e.event_id for e in self.events}
+        for chain in [c for c in self._ep_memo if not set(c) <= live]:
+            del self._ep_memo[chain]
 
     # ------------------------------------------------------------------------------------------- pooled estimator
     def _pool(self, ev: UpdateEvent) -> Tuple[List[ExperienceRecord], List[float], List[str], Dict[str, int]]:
@@ -1116,8 +1254,9 @@ class MetaLearner:
         v_before, h_before = self.reward.version, params_hash(self.reward)
         with self.reward.meta_window():
             steps, _ = self._steps_of([ev])
-            trace = self.engine.inner_update(theta0, psi, steps, ev.inner_lr, len(steps), create_graph=True,
-                                             mode="unroll")
+            with self.inner.returns_scope():
+                trace = self.engine.inner_update(theta0, psi, steps, ev.inner_lr, len(steps), create_graph=True,
+                                                 mode="unroll")
             thK = trace.theta_K
             surrogate = sum((gvec[k].to(thK[k].dtype) * thK[k]).sum() for k in names)
             pnames = list(psi)
@@ -1219,7 +1358,7 @@ class MetaLearner:
             ibq = e.ibq.select(idx)
             if not bool(torch.isfinite(ibq.behaviour_logp).all()):
                 continue
-            with self.reward.meta_window():
+            with self.reward.meta_window(), self.inner.returns_scope():
                 th_l = self.engine.inner_update(theta0, psi, [s.with_mix(0.0) for s in steps], lr, len(steps),
                                                 create_graph=False).detached()
                 th_b = self.engine.inner_update(theta0, psi, [s.with_mix(1.0) for s in steps], lr, len(steps),
@@ -1346,6 +1485,7 @@ class MetaLearner:
             self._val_reg = {}
             self.restored_fresh.append("validity (not in the checkpoint)")
         self.records = [MetaUpdateRecord.from_dict(d) for d in sd.get("records", [])]
+        self._ep_memo = {}                          # ACCEL-META: remembered values belong to the events they replace
         self.events = [UpdateEvent(event_id=e["event_id"], ts=e["ts"], exp_ids=list(e["exp_ids"]),
                                    inner_lr=e["inner_lr"], steps=e["steps"], mix=e["mix"],
                                    reward_version=e["reward_version"], lifetime=e["lifetime"],
