@@ -7,8 +7,10 @@ COCOA's `sensitivity_key`), `src/cam_live/nn/backbone.py` (`deferred_embedding_g
 `scripts/accel_profile.py` (full-size slow steps offline on a copy of a live run's learner state),
 `scripts/accel_preamble.py` (the learn call's phases before its first update), `scripts/accel_parity.py`,
 `scripts/accel_rejections.py`, `scripts/accel_summary.py`; tests `tests/credit/test_accel.py` (9 parity tests).
-Nothing here changes the live deployment: every switch is off by default. Raw results:
-`/workspace/agentrs-accel/r8_288/results_main.jsonl`, `results_run2.jsonl`, `parity_*.json`, `/workspace/agentrs-accel/logs/`.
+Nothing here changes the live deployment: every switch is off by default. Raw results: `docs/evidence/ACCEL/`
+(`results_main.jsonl` and `results_run2.jsonl`: one line per slow step and variant; `parity_*.json`; `preamble.json`;
+run logs; `rejections_live_runs.json`). The checkpoint copies and per-provider gradient dumps they came from were
+deleted afterwards (disk space; ~13 GB).
 
 **Summary.** (1) The learn calls of ~20 min in live run 8 were not slow updates but the eligibility refresh, which
 decoded the whole closed lifetime once per record and estimator: an exact memo takes that phase from 1304-3007 s to
