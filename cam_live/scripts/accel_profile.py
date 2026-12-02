@@ -10,6 +10,10 @@ that copy, so variants start from bitwise the same state (weights, optimizer mom
 timed step the embedding cache is warmed with every stored record (the live process has its lifetime in cache), and
 the running statistics are restored after the warm-up.
 
+``--guard-alt unit,unit_paired`` (ACCEL-COCOA) also judges every step's own applied update under other guard settings
+(unit chunks, paired draws, the evidence record) in the same process, from the same pre-step and post-step adapters
+(``guard_alt`` in the output line); the live step continues unchanged.
+
 Variants (credit.learner.LearnerSettings switches): ref (the live implementation), vjp (slow_deferred_vjp), readers
 (slow_reader_dedup), cache (slow_cache_restore), all (the three). Each run appends one JSON line per slow step:
 notes timing / backbone work / verdict, peak GPU memory per device, wall time; ``--save-grads`` also writes the
@@ -37,6 +41,58 @@ VARIANTS = {"ref": {}, "vjp": {"slow_deferred_vjp": True}, "readers": {"slow_rea
             "all3": {"slow_deferred_vjp": True, "slow_reader_dedup": True, "slow_cache_restore": True,
                      "slow_validation_reuse": True, "bb.embed_cache_dedup": True,
                      "bb.embed_grad_only_in_grad_mode": True, "bb.vjp_batch_tokens": 4096}}
+
+
+#: ACCEL-COCOA (docs/ACCELERATION.md section 8): alternative guard settings judged on the same applied update
+GUARD_ALTS = {"evidence": {"slow_guard_evidence": True},
+              "unit": {"slow_guard_unit_chunks": True, "slow_guard_evidence": True},
+              "paired": {"slow_guard_paired_draws": True, "slow_guard_evidence": True},
+              "unit_paired": {"slow_guard_unit_chunks": True, "slow_guard_paired_draws": True,
+                              "slow_guard_evidence": True}}
+
+
+def guard_alternatives(L, verdict_fn, params, w_before, pre_cache, unjudged, alts) -> dict:
+    """The step's applied update judged under other guard settings, in this process (two processes' bf16 updates
+    differ by ~8 %, enough to flip a verdict): the held-out cells at the pre-step adapters (``w_before``, with their
+    embedding cache ``pre_cache``) and at the post-step adapters, for every alternative. Afterwards the post-step
+    adapters, their embedding cache, the settings and every RNG stream are exactly as before, so the live step goes on
+    unchanged. Returns {alt: {accepted, reasons, veto_basis, by_provider: {d, se, n, tol, accepted, evidence}}}."""
+    import torch
+    m = L.model
+    post = [p.detach().clone() for p in params]
+    post_cache = m.adapter_cache_state() if hasattr(m, "adapter_cache_state") else None
+
+    def put(ws, cache):
+        with torch.no_grad():
+            for p, w in zip(params, ws):
+                p.copy_(w.to(p.device, p.dtype))
+        if cache is not None and hasattr(m, "restore_adapter_cache_state"):
+            m.restore_adapter_cache_state(cache)
+        elif hasattr(m, "mark_adapters_updated"):
+            m.mark_adapters_updated()
+    devs = list(range(torch.cuda.device_count())) if torch.cuda.is_available() else []
+    out = {}
+    with torch.random.fork_rng(devices=devs):
+        for name, over in alts.items():
+            old = {k: getattr(L.settings, k) for k in over}
+            try:
+                for k, v in over.items():
+                    setattr(L.settings, k, v)
+                put(w_before, pre_cache)
+                b = L._validation_cells(info_out={})
+                put(post, post_cache)
+                ia: dict = {}
+                a = L._validation_cells(info_out=ia)
+                v = verdict_fn(b, a, unjudged, info=ia)
+            finally:
+                for k, val in old.items():
+                    setattr(L.settings, k, val)
+            out[name] = {"accepted": v["accepted"], "reasons": v["reasons"], "veto_basis": v.get("veto_basis"),
+                         "by_provider": {n: {"d": x["paired_change"], "se": x["paired_se"], "n": x["n_chunks"],
+                                             "tol": x["tolerance"], "accepted": x["accepted"],
+                                             "evidence": x.get("evidence")} for n, x in v["by_provider"].items()}}
+    put(post, post_cache)
+    return out
 
 
 def _copy_sqlite(src: str, dst: str) -> None:
@@ -241,6 +297,8 @@ def main() -> int:
     ap.add_argument("--diag-names", default="cocoa,world_model,world_model_adapters,fast_prior,content,bridge_grounding")
     ap.add_argument("--final-eval", action="store_true", help="independent held-out losses and retention before the "
                     "first and after the last step of every variant (the matched optimizer experiment)")
+    ap.add_argument("--guard-alt", default="", help="comma-separated alternative guard settings judged on every "
+                    "step's own applied update in this process (ACCEL-COCOA): " + ",".join(GUARD_ALTS))
     ap.add_argument("--no-warm", action="store_true")
     ap.add_argument("--prepare-only", action="store_true")
     a = ap.parse_args()
@@ -295,11 +353,17 @@ def main() -> int:
                                 for k, g in protect.items()}
         return orig_proj(prms, before, protect, passes)
 
-    def verdict(before, after, unjudged=()):
+    alts = {k: GUARD_ALTS[k] for k in a.guard_alt.split(",") if k}
+
+    def verdict(before, after, unjudged=(), info=None):
         saved["delta"] = [p.detach().float().cpu() - w for p, w in zip(params, w_before)]   # the applied update
         saved["val_before"] = dict(before)
         saved["unjudged"] = list(unjudged)
-        return orig_verdict(before, after, unjudged)
+        v = orig_verdict(before, after, unjudged, info=info)
+        if alts:
+            saved["guard_alt"] = guard_alternatives(L, orig_verdict, params, w_before, saved.get("pre_cache"),
+                                                    unjudged, alts)
+        return v
 
     def alt_updates(kinds, row):
         """The guard's verdict on other updates from the same state and the same 'before' cells."""
@@ -400,6 +464,7 @@ def main() -> int:
                 torch.cuda.reset_peak_memory_stats(d)
             w_before[:] = [p.detach().float().cpu().clone() for p in params]
             saved.clear()
+            saved["pre_cache"] = m.backbone.cache_state() if alts else None    # fills with the step's "before" pass
             torch.manual_seed(a.seed + step)
             t0 = time.time()
             rec = L._slow_update(UpdatePlan(trigger=f"accel_profile {spec}", timescales=(TIMESCALE_SLOW,)),
@@ -424,7 +489,8 @@ def main() -> int:
                    "update_projection": notes.get("update_projection"), "weight_delta": rec.weight_delta,
                    "step_scale": notes.get("step_scale"), "lr": notes.get("lr"),
                    "embedding_cache_restored": notes.get("embedding_cache_restored"),
-                   "reader_chunks_evaluated": notes.get("reader_chunks_evaluated"), "micro": notes.get("micro_batches")}
+                   "reader_chunks_evaluated": notes.get("reader_chunks_evaluated"), "micro": notes.get("micro_batches"),
+                   "guard_alt": saved.get("guard_alt"), "veto_basis": g.get("veto_basis")}
             extras = vi == 0                            # diagnosis / alternatives: the first variant's steps only
             post = None
             if extras and (a.diagnose or a.alt) and not g.get("reverted"):

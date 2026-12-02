@@ -1,0 +1,1212 @@
+{
+ "settings": {
+  "command": "accel_cocoa_guard.py --parts fallback --lr 1e-2 --fb-steps 3 (seeds 11-16)",
+  "note": "3 slow steps per variant from bitwise the same state; batch = 4 records of 6 unmatured, open lifetimes (COCOA's sensitivity on them is None); guard tolerances disabled so every step is kept (measurement only); unit chunks + paired draws for the held-out measurement"
+ },
+ "runs": {
+  "objective": [
+   {
+    "seed": 11,
+    "off": {
+     "total_held_out_d": {
+      "bridge_grounding": -2.934761166572571,
+      "cocoa": -3.546476364135742e-05,
+      "rudder": 0.0013894898092985386,
+      "world": -0.05360831320285797
+     },
+     "total_held_out_rel": {
+      "bridge_grounding": -0.1702618793909013,
+      "cocoa": -1.6142835279295602e-05,
+      "rudder": 0.02597821792334038,
+      "world": -0.021899709108159457
+     },
+     "total_held_out_se": {
+      "bridge_grounding": 0.4633694776557966,
+      "cocoa": 0.0003687555526241739,
+      "rudder": 0.00044596352883802384,
+      "world": 0.024472082088746863
+     },
+     "skipped": null,
+     "protected": [],
+     "fallback_records": null,
+     "accepted": true,
+     "held_out_d": {
+      "bridge_grounding": -0.7825262546539307,
+      "cocoa": -1.1563301086425781e-05,
+      "rudder": 0.0007254091769937077,
+      "world": -0.04808208346366882
+     },
+     "held_out_se": {
+      "bridge_grounding": 0.1609126561105007,
+      "cocoa": 0.00010726444984598316,
+      "rudder": 0.00023966693688781118,
+      "world": 0.029427880199348003
+     },
+     "first_order_before": null,
+     "first_order_after": null,
+     "update_norm": null,
+     "weight_delta": {
+      "semantic_adapters": 1.438411831855774
+     },
+     "veto_basis": {}
+    },
+    "on": {
+     "total_held_out_d": {
+      "bridge_grounding": -2.989540696144104,
+      "cocoa": -7.098913192749023e-05,
+      "rudder": 0.0012125106036364741,
+      "world": -0.016979634761810303
+     },
+     "total_held_out_rel": {
+      "bridge_grounding": -0.1734399457232602,
+      "cocoa": -3.231280137418666e-05,
+      "rudder": 0.02266937438823751,
+      "world": -0.006936406684525451
+     },
+     "total_held_out_se": {
+      "bridge_grounding": 0.45907229175739694,
+      "cocoa": 0.00012425456058659293,
+      "rudder": 0.00038758670772628804,
+      "world": 0.04408811904095899
+     },
+     "skipped": null,
+     "protected": [
+      "cocoa"
+     ],
+     "fallback_records": [
+      "exp_obj_lab-base_3021_5",
+      "exp_obj_lab-base_3020_5"
+     ],
+     "accepted": true,
+     "held_out_d": {
+      "bridge_grounding": -0.8223288059234619,
+      "cocoa": -2.5779008865356445e-05,
+      "rudder": 0.0006396549065357249,
+      "world": -0.01362830400466919
+     },
+     "held_out_se": {
+      "bridge_grounding": 0.16542853347865222,
+      "cocoa": 5.271033394318688e-05,
+      "rudder": 0.0002085798320132386,
+      "world": 0.04139831918236521
+     },
+     "first_order_before": {
+      "bridge_grounding": -0.2764641618817629,
+      "cocoa": 0.0006580190037628107
+     },
+     "first_order_after": {
+      "bridge_grounding": -0.2727405286350557,
+      "cocoa": 2.8532014880412932e-12
+     },
+     "update_norm": 1.4390790462493896,
+     "weight_delta": {
+      "semantic_adapters": 1.4390790462493896
+     },
+     "veto_basis": {}
+    }
+   },
+   {
+    "seed": 12,
+    "off": {
+     "total_held_out_d": {
+      "bridge_grounding": -3.244355082511902,
+      "cocoa": -2.664327621459961e-05,
+      "rudder": 0.001888025231892243,
+      "world": -0.08391165733337402
+     },
+     "total_held_out_rel": {
+      "bridge_grounding": -0.1882231508484285,
+      "cocoa": -1.2127474571168293e-05,
+      "rudder": 0.03529894972286468,
+      "world": -0.0342790283184377
+     },
+     "total_held_out_se": {
+      "bridge_grounding": 0.4037060107758822,
+      "cocoa": 0.0003770899663808085,
+      "rudder": 0.0006177121114213495,
+      "world": 0.022408122644437013
+     },
+     "skipped": null,
+     "protected": [],
+     "fallback_records": null,
+     "accepted": true,
+     "held_out_d": {
+      "bridge_grounding": -0.6188249588012695,
+      "cocoa": 7.152557373046875e-07,
+      "rudder": 0.0009615562321414473,
+      "world": -0.05014863610267639
+     },
+     "held_out_se": {
+      "bridge_grounding": 0.09447281400685803,
+      "cocoa": 0.00010980596482955151,
+      "rudder": 0.00031913211840833036,
+      "world": 0.02507786369145851
+     },
+     "first_order_before": null,
+     "first_order_after": null,
+     "update_norm": null,
+     "weight_delta": {
+      "semantic_adapters": 1.4432164430618286
+     },
+     "veto_basis": {}
+    },
+    "on": {
+     "total_held_out_d": {
+      "bridge_grounding": -3.2678452730178833,
+      "cocoa": -5.245208740234375e-05,
+      "rudder": 0.0013742853197982186,
+      "world": -0.026596754789352417
+     },
+     "total_held_out_rel": {
+      "bridge_grounding": -0.18958594794018285,
+      "cocoa": -2.387511772400022e-05,
+      "rudder": 0.025693951324903177,
+      "world": -0.010865128154728296
+     },
+     "total_held_out_se": {
+      "bridge_grounding": 0.3939198090115247,
+      "cocoa": 0.0001383953109301642,
+      "rudder": 0.00045114810559896724,
+      "world": 0.04689734052714342
+     },
+     "skipped": null,
+     "protected": [
+      "cocoa"
+     ],
+     "fallback_records": [
+      "exp_obj_lab-base_3021_5",
+      "exp_obj_lab-base_3020_5"
+     ],
+     "accepted": true,
+     "held_out_d": {
+      "bridge_grounding": -0.6409362554550171,
+      "cocoa": -7.539987564086914e-06,
+      "rudder": 0.0006131901327535161,
+      "world": -0.004140317440032959
+     },
+     "held_out_se": {
+      "bridge_grounding": 0.09268935169524074,
+      "cocoa": 4.937670271234879e-05,
+      "rudder": 0.0002042354017003247,
+      "world": 0.03266437420981034
+     },
+     "first_order_before": {
+      "bridge_grounding": -0.24541074542952254,
+      "cocoa": 0.0007759057567290457
+     },
+     "first_order_after": {
+      "bridge_grounding": -0.23921317791597688,
+      "cocoa": -3.233768808646175e-11
+     },
+     "update_norm": 1.4450509548187256,
+     "weight_delta": {
+      "semantic_adapters": 1.4450509548187256
+     },
+     "veto_basis": {}
+    }
+   },
+   {
+    "seed": 13,
+    "off": {
+     "total_held_out_d": {
+      "bridge_grounding": -3.2337095737457275,
+      "cocoa": -5.182623863220215e-05,
+      "rudder": 0.0015335841885644186,
+      "world": -0.04321485757827759
+     },
+     "total_held_out_rel": {
+      "bridge_grounding": -0.18760554545339803,
+      "cocoa": -2.3590244160247944e-05,
+      "rudder": 0.028672239254801054,
+      "world": -0.017653844218779958
+     },
+     "total_held_out_se": {
+      "bridge_grounding": 0.44315151072563413,
+      "cocoa": 0.00034230391249407685,
+      "rudder": 0.0005004717041872805,
+      "world": 0.03092642159282365
+     },
+     "skipped": null,
+     "protected": [],
+     "fallback_records": null,
+     "accepted": true,
+     "held_out_d": {
+      "bridge_grounding": -0.7427887916564941,
+      "cocoa": -1.150369644165039e-05,
+      "rudder": 0.0007897233140283788,
+      "world": -0.030341461300849915
+     },
+     "held_out_se": {
+      "bridge_grounding": 0.1431577457479052,
+      "cocoa": 0.00010884671487753916,
+      "rudder": 0.0002634175851703032,
+      "world": 0.034564874479167194
+     },
+     "first_order_before": null,
+     "first_order_after": null,
+     "update_norm": null,
+     "weight_delta": {
+      "semantic_adapters": 1.4561694860458374
+     },
+     "veto_basis": {}
+    },
+    "on": {
+     "total_held_out_d": {
+      "bridge_grounding": -3.2505435943603516,
+      "cocoa": -9.21785831451416e-05,
+      "rudder": 0.001325181344327575,
+      "world": 0.005318000912666321
+     },
+     "total_held_out_rel": {
+      "bridge_grounding": -0.18858218096984056,
+      "cocoa": -4.195780631837084e-05,
+      "rudder": 0.024775892216342518,
+      "world": 0.0021724741195197697
+     },
+     "total_held_out_se": {
+      "bridge_grounding": 0.43420501675280565,
+      "cocoa": 0.00013240899692981857,
+      "rudder": 0.00043536259837221285,
+      "world": 0.0536896753949163
+     },
+     "skipped": null,
+     "protected": [
+      "cocoa"
+     ],
+     "fallback_records": [
+      "exp_obj_lab-base_3021_5",
+      "exp_obj_lab-base_3020_5"
+     ],
+     "accepted": true,
+     "held_out_d": {
+      "bridge_grounding": -0.7736513614654541,
+      "cocoa": -2.9474496841430664e-05,
+      "rudder": 0.0005946339051661198,
+      "world": 0.012096717953681946
+     },
+     "held_out_se": {
+      "bridge_grounding": 0.14509968558240807,
+      "cocoa": 5.280961796406537e-05,
+      "rudder": 0.0001992159710601655,
+      "world": 0.03879157924764411
+     },
+     "first_order_before": {
+      "bridge_grounding": -0.2699614167140816,
+      "cocoa": 0.0006784070356363116
+     },
+     "first_order_after": {
+      "bridge_grounding": -0.2659722019001486,
+      "cocoa": 3.0381791828408675e-12
+     },
+     "update_norm": 1.456058382987976,
+     "weight_delta": {
+      "semantic_adapters": 1.456058382987976
+     },
+     "veto_basis": {}
+    }
+   },
+   {
+    "seed": 14,
+    "off": {
+     "total_held_out_d": {
+      "bridge_grounding": -3.3948299884796143,
+      "cocoa": -3.6835670471191406e-05,
+      "rudder": 0.0018711622387854732,
+      "world": -0.040759071707725525
+     },
+     "total_held_out_rel": {
+      "bridge_grounding": -0.196953040211505,
+      "cocoa": -1.6766844037991065e-05,
+      "rudder": 0.03498367536328618,
+      "world": -0.016650623020726084
+     },
+     "total_held_out_se": {
+      "bridge_grounding": 0.47010583673041745,
+      "cocoa": 0.0003699240394489932,
+      "rudder": 0.0006163061286067982,
+      "world": 0.057218561671938895
+     },
+     "skipped": null,
+     "protected": [],
+     "fallback_records": null,
+     "accepted": true,
+     "held_out_d": {
+      "bridge_grounding": -0.6574770212173462,
+      "cocoa": -3.3974647521972656e-06,
+      "rudder": 0.0010412325477773265,
+      "world": -0.010798320174217224
+     },
+     "held_out_se": {
+      "bridge_grounding": 0.13620776699241183,
+      "cocoa": 0.00014766564626873726,
+      "rudder": 0.0003481842194669501,
+      "world": 0.04407023680452817
+     },
+     "first_order_before": null,
+     "first_order_after": null,
+     "update_norm": null,
+     "weight_delta": {
+      "semantic_adapters": 1.4351956844329834
+     },
+     "veto_basis": {}
+    },
+    "on": {
+     "total_held_out_d": {
+      "bridge_grounding": -3.4062044620513916,
+      "cocoa": -8.061528205871582e-05,
+      "rudder": 0.0015433716812367493,
+      "world": 0.03372451663017273
+     },
+     "total_held_out_rel": {
+      "bridge_grounding": -0.19761293692455667,
+      "cocoa": -3.6694428092852614e-05,
+      "rudder": 0.028855228446850806,
+      "world": 0.013776913689101018
+     },
+     "total_held_out_se": {
+      "bridge_grounding": 0.45764712986952044,
+      "cocoa": 0.00013799270967326864,
+      "rudder": 0.0005101154463858462,
+      "world": 0.09018921133960775
+     },
+     "skipped": null,
+     "protected": [
+      "cocoa"
+     ],
+     "fallback_records": [
+      "exp_obj_lab-base_3021_5",
+      "exp_obj_lab-base_3020_5"
+     ],
+     "accepted": true,
+     "held_out_d": {
+      "bridge_grounding": -0.681577205657959,
+      "cocoa": -2.5480985641479492e-05,
+      "rudder": 0.0007275139641933492,
+      "world": 0.042381733655929565
+     },
+     "held_out_se": {
+      "bridge_grounding": 0.13522380244569823,
+      "cocoa": 5.498621705742157e-05,
+      "rudder": 0.00024381575327769237,
+      "world": 0.05028616555377792
+     },
+     "first_order_before": {
+      "bridge_grounding": -0.2551090319260626,
+      "cocoa": 0.000805616950462359
+     },
+     "first_order_after": {
+      "bridge_grounding": -0.24548577246063646,
+      "cocoa": -2.3683140852621372e-11
+     },
+     "update_norm": 1.434342622756958,
+     "weight_delta": {
+      "semantic_adapters": 1.434342622756958
+     },
+     "veto_basis": {}
+    }
+   },
+   {
+    "seed": 15,
+    "off": {
+     "total_held_out_d": {
+      "bridge_grounding": -3.3421547412872314,
+      "cocoa": -4.786252975463867e-05,
+      "rudder": 0.0014897415094310418,
+      "world": -0.04604323208332062
+     },
+     "total_held_out_rel": {
+      "bridge_grounding": -0.1938970550477005,
+      "cocoa": -2.1786044923150203e-05,
+      "rudder": 0.027852546540793364,
+      "world": -0.018809272830663134
+     },
+     "total_held_out_se": {
+      "bridge_grounding": 0.4955209552524217,
+      "cocoa": 0.0003341137506528575,
+      "rudder": 0.000493798895773084,
+      "world": 0.03927375209401917
+     },
+     "skipped": null,
+     "protected": [],
+     "fallback_records": null,
+     "accepted": true,
+     "held_out_d": {
+      "bridge_grounding": -0.6922522783279419,
+      "cocoa": -6.288290023803711e-06,
+      "rudder": 0.0008048205932027486,
+      "world": -0.006443917751312256
+     },
+     "held_out_se": {
+      "bridge_grounding": 0.12750405688236116,
+      "cocoa": 0.0001468996790267983,
+      "rudder": 0.00027237291447156813,
+      "world": 0.03589611028867506
+     },
+     "first_order_before": null,
+     "first_order_after": null,
+     "update_norm": null,
+     "weight_delta": {
+      "semantic_adapters": 1.4027620553970337
+     },
+     "veto_basis": {}
+    },
+    "on": {
+     "total_held_out_d": {
+      "bridge_grounding": -3.352117896080017,
+      "cocoa": -8.77678394317627e-05,
+      "rudder": 0.001078920400232164,
+      "world": -0.0018464922904968262
+     },
+     "total_held_out_rel": {
+      "bridge_grounding": -0.1944750732793044,
+      "cocoa": -3.995012596430719e-05,
+      "rudder": 0.020171741520953274,
+      "world": -0.000754316665016495
+     },
+     "total_held_out_se": {
+      "bridge_grounding": 0.48899140802913715,
+      "cocoa": 0.0001313937733872384,
+      "rudder": 0.00036348864188136536,
+      "world": 0.06582635874431574
+     },
+     "skipped": null,
+     "protected": [
+      "cocoa"
+     ],
+     "fallback_records": [
+      "exp_obj_lab-base_3021_5",
+      "exp_obj_lab-base_3020_5"
+     ],
+     "accepted": true,
+     "held_out_d": {
+      "bridge_grounding": -0.7225031852722168,
+      "cocoa": -2.6732683181762695e-05,
+      "rudder": 0.0003555373900780978,
+      "world": 0.022326305508613586
+     },
+     "held_out_se": {
+      "bridge_grounding": 0.1287268374833563,
+      "cocoa": 4.010554137518226e-05,
+      "rudder": 0.00012550629467698247,
+      "world": 0.037350130255522446
+     },
+     "first_order_before": {
+      "bridge_grounding": -0.22658039957314194,
+      "cocoa": 0.0007379632480339215
+     },
+     "first_order_after": {
+      "bridge_grounding": -0.21598972017580007,
+      "cocoa": 3.711262498066434e-12
+     },
+     "update_norm": 1.4038656949996948,
+     "weight_delta": {
+      "semantic_adapters": 1.4038656949996948
+     },
+     "veto_basis": {}
+    }
+   },
+   {
+    "seed": 16,
+    "off": {
+     "total_held_out_d": {
+      "bridge_grounding": -3.0928611755371094,
+      "cocoa": 2.0265579223632812e-05,
+      "rudder": 0.0010734066004260967,
+      "world": -0.07760074734687805
+     },
+     "total_held_out_rel": {
+      "bridge_grounding": -0.1794341435480756,
+      "cocoa": 9.22447730245463e-06,
+      "rudder": 0.02006865426404133,
+      "world": -0.0317009376333409
+     },
+     "total_held_out_se": {
+      "bridge_grounding": 0.41443245736977674,
+      "cocoa": 0.00041371939268444464,
+      "rudder": 0.0003491153570233922,
+      "world": 0.020014363947157103
+     },
+     "skipped": null,
+     "protected": [],
+     "fallback_records": null,
+     "accepted": true,
+     "held_out_d": {
+      "bridge_grounding": -0.7615852355957031,
+      "cocoa": 9.238719940185547e-06,
+      "rudder": 0.0007466092997674423,
+      "world": -0.046826332807540894
+     },
+     "held_out_se": {
+      "bridge_grounding": 0.11701400354229795,
+      "cocoa": 0.00011579959733455632,
+      "rudder": 0.0002486339379224153,
+      "world": 0.015433412890830424
+     },
+     "first_order_before": null,
+     "first_order_after": null,
+     "update_norm": null,
+     "weight_delta": {
+      "semantic_adapters": 1.4691107273101807
+     },
+     "veto_basis": {}
+    },
+    "on": {
+     "total_held_out_d": {
+      "bridge_grounding": -3.133493185043335,
+      "cocoa": -3.129243850708008e-06,
+      "rudder": 0.0007294518486560264,
+      "world": -0.022410854697227478
+     },
+     "total_held_out_rel": {
+      "bridge_grounding": -0.18179143325899214,
+      "cocoa": -1.4243678187613768e-06,
+      "rudder": 0.013637997891136955,
+      "world": -0.009155132281019909
+     },
+     "total_held_out_se": {
+      "bridge_grounding": 0.40343545223098126,
+      "cocoa": 0.00011789593340689958,
+      "rudder": 0.00023204627180347824,
+      "world": 0.04070015088403388
+     },
+     "skipped": null,
+     "protected": [
+      "cocoa"
+     ],
+     "fallback_records": [
+      "exp_obj_lab-base_3021_5",
+      "exp_obj_lab-base_3020_5"
+     ],
+     "accepted": true,
+     "held_out_d": {
+      "bridge_grounding": -0.7810266017913818,
+      "cocoa": 7.152557373046875e-07,
+      "rudder": 0.0005619664693767845,
+      "world": -0.008968338370323181
+     },
+     "held_out_se": {
+      "bridge_grounding": 0.11672483702121933,
+      "cocoa": 4.897634785621097e-05,
+      "rudder": 0.00018273179964390092,
+      "world": 0.029431611689925325
+     },
+     "first_order_before": {
+      "bridge_grounding": -0.25945459826959366,
+      "cocoa": 0.0007564449584150253
+     },
+     "first_order_after": {
+      "bridge_grounding": -0.25466215479577137,
+      "cocoa": -7.61700713031952e-12
+     },
+     "update_norm": 1.4790239334106445,
+     "weight_delta": {
+      "semantic_adapters": 1.4790239334106445
+     },
+     "veto_basis": {}
+    }
+   }
+  ],
+  "record": [
+   {
+    "seed": 11,
+    "off": {
+     "total_held_out_d": {
+      "bridge_grounding": -3.243125796318054,
+      "cocoa": 0.0002739131450653076,
+      "rudder": 0.002486087381839752,
+      "world": -0.06486904621124268
+     },
+     "total_held_out_rel": {
+      "bridge_grounding": -0.1906411840374503,
+      "cocoa": 0.0001247111449849491,
+      "rudder": 0.024992857337165955,
+      "world": -0.02476027631937094
+     },
+     "total_held_out_se": {
+      "bridge_grounding": 0.24971053319036973,
+      "cocoa": 0.00021849405449742384,
+      "rudder": 0.0003471497197865989,
+      "world": 0.020148015472017854
+     },
+     "skipped": null,
+     "protected": [],
+     "fallback_records": null,
+     "accepted": true,
+     "held_out_d": {
+      "bridge_grounding": -0.7100731134414673,
+      "cocoa": 8.597970008850098e-05,
+      "rudder": 0.0010894527658820152,
+      "world": -0.03610512614250183
+     },
+     "held_out_se": {
+      "bridge_grounding": 0.06500328511679834,
+      "cocoa": 6.326352772991154e-05,
+      "rudder": 0.0001526040474411842,
+      "world": 0.029149394111941607
+     },
+     "first_order_before": null,
+     "first_order_after": null,
+     "update_norm": null,
+     "weight_delta": {
+      "semantic_adapters": 1.4323786497116089
+     },
+     "veto_basis": {}
+    },
+    "on": {
+     "total_held_out_d": {
+      "bridge_grounding": -3.267085075378418,
+      "cocoa": 0.00011917948722839355,
+      "rudder": 0.002362441271543503,
+      "world": -0.05550144612789154
+     },
+     "total_held_out_rel": {
+      "bridge_grounding": -0.19204958618266993,
+      "cocoa": 5.426176355073567e-05,
+      "rudder": 0.023749832004467154,
+      "world": -0.02118469782608122
+     },
+     "total_held_out_se": {
+      "bridge_grounding": 0.251001049044336,
+      "cocoa": 0.00013940040085564038,
+      "rudder": 0.00032879038660829754,
+      "world": 0.03986828252253146
+     },
+     "skipped": null,
+     "protected": [
+      "cocoa"
+     ],
+     "fallback_records": [
+      "exp_obj_lab-base_3023_5",
+      "exp_obj_lab-base_3022_5"
+     ],
+     "accepted": true,
+     "held_out_d": {
+      "bridge_grounding": -0.7268756628036499,
+      "cocoa": 1.3619661331176758e-05,
+      "rudder": 0.0008822763338685036,
+      "world": -0.018816664814949036
+     },
+     "held_out_se": {
+      "bridge_grounding": 0.06641291935883924,
+      "cocoa": 3.0300186097488803e-05,
+      "rudder": 0.0001241668123124881,
+      "world": 0.038347751478082705
+     },
+     "first_order_before": {
+      "bridge_grounding": -0.2341764685768272,
+      "cocoa": 0.00070535988898415
+     },
+     "first_order_after": {
+      "bridge_grounding": -0.2293436157235779,
+      "cocoa": -1.3311357436579367e-11
+     },
+     "update_norm": 1.4302681684494019,
+     "weight_delta": {
+      "semantic_adapters": 1.4302681684494019
+     },
+     "veto_basis": {}
+    }
+   },
+   {
+    "seed": 12,
+    "off": {
+     "total_held_out_d": {
+      "bridge_grounding": -3.003998041152954,
+      "cocoa": 0.0002650618553161621,
+      "rudder": 0.0020872452296316624,
+      "world": -0.043792396783828735
+     },
+     "total_held_out_rel": {
+      "bridge_grounding": -0.17658449883805158,
+      "cocoa": 0.00012068120155544961,
+      "rudder": 0.020983261744106647,
+      "world": -0.016715396762951095
+     },
+     "total_held_out_se": {
+      "bridge_grounding": 0.2642828502004177,
+      "cocoa": 0.0002099955163905212,
+      "rudder": 0.0003054623614616567,
+      "world": 0.027129029695105725
+     },
+     "skipped": null,
+     "protected": [],
+     "fallback_records": null,
+     "accepted": true,
+     "held_out_d": {
+      "bridge_grounding": -0.6634470224380493,
+      "cocoa": 7.715821266174316e-05,
+      "rudder": 0.0010842499323189259,
+      "world": -0.038405999541282654
+     },
+     "held_out_se": {
+      "bridge_grounding": 0.07685687642036441,
+      "cocoa": 6.0939120169639404e-05,
+      "rudder": 0.0001558373204710008,
+      "world": 0.04094831470054743
+     },
+     "first_order_before": null,
+     "first_order_after": null,
+     "update_norm": null,
+     "weight_delta": {
+      "semantic_adapters": 1.4646650552749634
+     },
+     "veto_basis": {}
+    },
+    "on": {
+     "total_held_out_d": {
+      "bridge_grounding": -3.009417772293091,
+      "cocoa": 7.763504981994629e-05,
+      "rudder": 0.0016947709955275059,
+      "world": -0.022227361798286438
+     },
+     "total_held_out_rel": {
+      "bridge_grounding": -0.17690308776324631,
+      "cocoa": 3.534681021497035e-05,
+      "rudder": 0.017037683397532293,
+      "world": -0.008484102235509945
+     },
+     "total_held_out_se": {
+      "bridge_grounding": 0.26053640905298886,
+      "cocoa": 0.00011651919849691256,
+      "rudder": 0.00024268643672295884,
+      "world": 0.03818405238102269
+     },
+     "skipped": null,
+     "protected": [
+      "cocoa"
+     ],
+     "fallback_records": [
+      "exp_obj_lab-base_3023_5",
+      "exp_obj_lab-base_3022_5"
+     ],
+     "accepted": true,
+     "held_out_d": {
+      "bridge_grounding": -0.6610109806060791,
+      "cocoa": 1.0460615158081055e-05,
+      "rudder": 0.0007538576610386372,
+      "world": -0.013206332921981812
+     },
+     "held_out_se": {
+      "bridge_grounding": 0.07421885517870695,
+      "cocoa": 3.344466150673943e-05,
+      "rudder": 0.00010565701164412393,
+      "world": 0.04430331890590304
+     },
+     "first_order_before": {
+      "bridge_grounding": -0.2704918885654954,
+      "cocoa": 0.000743141521329585
+     },
+     "first_order_after": {
+      "bridge_grounding": -0.2642314489884347,
+      "cocoa": -1.0060066004689068e-11
+     },
+     "update_norm": 1.4570056200027466,
+     "weight_delta": {
+      "semantic_adapters": 1.4570056200027466
+     },
+     "veto_basis": {}
+    }
+   },
+   {
+    "seed": 13,
+    "off": {
+     "total_held_out_d": {
+      "bridge_grounding": -3.3055059909820557,
+      "cocoa": 0.0001722574234008789,
+      "rudder": 0.0028242100961506367,
+      "world": -0.07962006330490112
+     },
+     "total_held_out_rel": {
+      "bridge_grounding": -0.19430808902915098,
+      "cocoa": 7.84278552946367e-05,
+      "rudder": 0.028392035026155154,
+      "world": -0.03039068528270554
+     },
+     "total_held_out_se": {
+      "bridge_grounding": 0.26623102239084395,
+      "cocoa": 0.000154292396429994,
+      "rudder": 0.0004047895094180038,
+      "world": 0.046646275890138325
+     },
+     "skipped": null,
+     "protected": [],
+     "fallback_records": null,
+     "accepted": true,
+     "held_out_d": {
+      "bridge_grounding": -0.8008798360824585,
+      "cocoa": 6.026029586791992e-05,
+      "rudder": 0.0014313720166683197,
+      "world": -0.0600757896900177
+     },
+     "held_out_se": {
+      "bridge_grounding": 0.07682734032043988,
+      "cocoa": 5.2517529440429044e-05,
+      "rudder": 0.0001971353522437379,
+      "world": 0.028820525185904344
+     },
+     "first_order_before": null,
+     "first_order_after": null,
+     "update_norm": null,
+     "weight_delta": {
+      "semantic_adapters": 1.4709172248840332
+     },
+     "veto_basis": {}
+    },
+    "on": {
+     "total_held_out_d": {
+      "bridge_grounding": -3.3012118339538574,
+      "cocoa": 6.151199340820312e-05,
+      "rudder": 0.0026138988323509693,
+      "world": -0.08454827964305878
+     },
+     "total_held_out_rel": {
+      "bridge_grounding": -0.19405566490757425,
+      "cocoa": 2.800607151005712e-05,
+      "rudder": 0.026277757205134068,
+      "world": -0.03227176733063726
+     },
+     "total_held_out_se": {
+      "bridge_grounding": 0.2658947866885269,
+      "cocoa": 0.00011177767411031986,
+      "rudder": 0.0003723825127157804,
+      "world": 0.03313939494925166
+     },
+     "skipped": null,
+     "protected": [
+      "cocoa"
+     ],
+     "fallback_records": [
+      "exp_obj_lab-base_3023_5",
+      "exp_obj_lab-base_3022_5"
+     ],
+     "accepted": true,
+     "held_out_d": {
+      "bridge_grounding": -0.7828304767608643,
+      "cocoa": 1.379847526550293e-05,
+      "rudder": 0.0012338780798017979,
+      "world": -0.05257454514503479
+     },
+     "held_out_se": {
+      "bridge_grounding": 0.07432547875496215,
+      "cocoa": 3.5575405247218186e-05,
+      "rudder": 0.00016844972710867157,
+      "world": 0.04349242897145152
+     },
+     "first_order_before": {
+      "bridge_grounding": -0.25696384164590386,
+      "cocoa": 0.00038082483277284123
+     },
+     "first_order_after": {
+      "bridge_grounding": -0.25465134526732297,
+      "cocoa": 4.728321355616474e-12
+     },
+     "update_norm": 1.4678499698638916,
+     "weight_delta": {
+      "semantic_adapters": 1.4678499698638916
+     },
+     "veto_basis": {}
+    }
+   },
+   {
+    "seed": 14,
+    "off": {
+     "total_held_out_d": {
+      "bridge_grounding": -3.317278265953064,
+      "cocoa": 0.00027295947074890137,
+      "rudder": 0.0020998124964535236,
+      "world": -0.07235570251941681
+     },
+     "total_held_out_rel": {
+      "bridge_grounding": -0.1950001005576077,
+      "cocoa": 0.00012427694232587845,
+      "rudder": 0.02110960159406174,
+      "world": -0.027617905492688825
+     },
+     "total_held_out_se": {
+      "bridge_grounding": 0.3190118370075686,
+      "cocoa": 0.0002145785161233753,
+      "rudder": 0.000283164594844655,
+      "world": 0.02571079541219667
+     },
+     "skipped": null,
+     "protected": [],
+     "fallback_records": null,
+     "accepted": true,
+     "held_out_d": {
+      "bridge_grounding": -0.7376054525375366,
+      "cocoa": 8.755922317504883e-05,
+      "rudder": 0.001096939668059349,
+      "world": -0.05626058578491211
+     },
+     "held_out_se": {
+      "bridge_grounding": 0.08305086022579264,
+      "cocoa": 6.605519013289179e-05,
+      "rudder": 0.00014992065499053802,
+      "world": 0.034266527774049774
+     },
+     "first_order_before": null,
+     "first_order_after": null,
+     "update_norm": null,
+     "weight_delta": {
+      "semantic_adapters": 1.4171582460403442
+     },
+     "veto_basis": {}
+    },
+    "on": {
+     "total_held_out_d": {
+      "bridge_grounding": -3.3376015424728394,
+      "cocoa": 0.00011664628982543945,
+      "rudder": 0.0018528932705521584,
+      "world": -0.06663559377193451
+     },
+     "total_held_out_rel": {
+      "bridge_grounding": -0.1961947669820952,
+      "cocoa": 5.310841273757924e-05,
+      "rudder": 0.018627300677434483,
+      "world": -0.025434561025077924
+     },
+     "total_held_out_se": {
+      "bridge_grounding": 0.3213799234889811,
+      "cocoa": 0.00013499079805671138,
+      "rudder": 0.00024607015151947354,
+      "world": 0.02701722192084261
+     },
+     "skipped": null,
+     "protected": [
+      "cocoa"
+     ],
+     "fallback_records": [
+      "exp_obj_lab-base_3023_5",
+      "exp_obj_lab-base_3022_5"
+     ],
+     "accepted": true,
+     "held_out_d": {
+      "bridge_grounding": -0.7513729333877563,
+      "cocoa": 1.7136335372924805e-05,
+      "rudder": 0.000773947685956955,
+      "world": -0.038427889347076416
+     },
+     "held_out_se": {
+      "bridge_grounding": 0.0847015502846517,
+      "cocoa": 3.1991601781140374e-05,
+      "rudder": 0.00010458566969698241,
+      "world": 0.04556222525654671
+     },
+     "first_order_before": {
+      "bridge_grounding": -0.23302782670560118,
+      "cocoa": 0.0006736043688624276
+     },
+     "first_order_after": {
+      "bridge_grounding": -0.22936331339634858,
+      "cocoa": -5.015098943699186e-13
+     },
+     "update_norm": 1.4154528379440308,
+     "weight_delta": {
+      "semantic_adapters": 1.4154528379440308
+     },
+     "veto_basis": {}
+    }
+   },
+   {
+    "seed": 15,
+    "off": {
+     "total_held_out_d": {
+      "bridge_grounding": -3.2033265829086304,
+      "cocoa": 0.00021162629127502441,
+      "rudder": 0.0024027531035244465,
+      "world": -0.0045402199029922485
+     },
+     "total_held_out_rel": {
+      "bridge_grounding": -0.18830166048990685,
+      "cocoa": 9.635228381439709e-05,
+      "rudder": 0.024155090433056237,
+      "world": -0.0017329852358660424
+     },
+     "total_held_out_se": {
+      "bridge_grounding": 0.3062292892748657,
+      "cocoa": 0.00019132468091570846,
+      "rudder": 0.00033821163747763014,
+      "world": 0.05856981679756964
+     },
+     "skipped": null,
+     "protected": [],
+     "fallback_records": null,
+     "accepted": true,
+     "held_out_d": {
+      "bridge_grounding": -0.6745080947875977,
+      "cocoa": 9.113550186157227e-05,
+      "rudder": 0.0011025876738131046,
+      "world": 0.00231267511844635
+     },
+     "held_out_se": {
+      "bridge_grounding": 0.07685179549460032,
+      "cocoa": 7.212790759602665e-05,
+      "rudder": 0.00015217117997966351,
+      "world": 0.061723003071800384
+     },
+     "first_order_before": null,
+     "first_order_after": null,
+     "update_norm": null,
+     "weight_delta": {
+      "semantic_adapters": 1.4201233386993408
+     },
+     "veto_basis": {}
+    },
+    "on": {
+     "total_held_out_d": {
+      "bridge_grounding": -3.1935436725616455,
+      "cocoa": 0.00010266900062561035,
+      "rudder": 0.002101015765219927,
+      "world": -0.013365894556045532
+     },
+     "total_held_out_rel": {
+      "bridge_grounding": -0.18772659010133333,
+      "cocoa": 4.6744630015574986e-05,
+      "rudder": 0.021121698161880174,
+      "world": -0.00510171278587269
+     },
+     "total_held_out_se": {
+      "bridge_grounding": 0.3057282630602822,
+      "cocoa": 0.0001448197181814589,
+      "rudder": 0.0002869729025255197,
+      "world": 0.07315059272901693
+     },
+     "skipped": null,
+     "protected": [
+      "cocoa"
+     ],
+     "fallback_records": [
+      "exp_obj_lab-base_3023_5",
+      "exp_obj_lab-base_3022_5"
+     ],
+     "accepted": true,
+     "held_out_d": {
+      "bridge_grounding": -0.6704792976379395,
+      "cocoa": 1.65402889251709e-05,
+      "rudder": 0.0008026463910937309,
+      "world": -0.0015762895345687866
+     },
+     "held_out_se": {
+      "bridge_grounding": 0.07672023415710914,
+      "cocoa": 4.13282816338004e-05,
+      "rudder": 0.00010288426482538586,
+      "world": 0.06839558598137069
+     },
+     "first_order_before": {
+      "bridge_grounding": -0.2234317100962676,
+      "cocoa": 0.0005107375616278047
+     },
+     "first_order_after": {
+      "bridge_grounding": -0.21853385193387262,
+      "cocoa": 2.86165199821342e-12
+     },
+     "update_norm": 1.4210593700408936,
+     "weight_delta": {
+      "semantic_adapters": 1.4210593700408936
+     },
+     "veto_basis": {}
+    }
+   },
+   {
+    "seed": 16,
+    "off": {
+     "total_held_out_d": {
+      "bridge_grounding": -3.1990498304367065,
+      "cocoa": 0.00021314620971679688,
+      "rudder": 0.0016377652063965797,
+      "world": -0.047944679856300354
+     },
+     "total_held_out_rel": {
+      "bridge_grounding": -0.18805025946315412,
+      "cocoa": 9.704429430229094e-05,
+      "rudder": 0.016464599134465293,
+      "world": -0.01830030793762511
+     },
+     "total_held_out_se": {
+      "bridge_grounding": 0.336267592022895,
+      "cocoa": 0.0001839773891179661,
+      "rudder": 0.0002233529110573281,
+      "world": 0.05469012657491945
+     },
+     "skipped": null,
+     "protected": [],
+     "fallback_records": null,
+     "accepted": true,
+     "held_out_d": {
+      "bridge_grounding": -0.6447412967681885,
+      "cocoa": 9.66489315032959e-05,
+      "rudder": 0.0010062153451144695,
+      "world": -0.03602337837219238
+     },
+     "held_out_se": {
+      "bridge_grounding": 0.0919415391205838,
+      "cocoa": 7.903940551459769e-05,
+      "rudder": 0.00013981181682718396,
+      "world": 0.05585799222645825
+     },
+     "first_order_before": null,
+     "first_order_after": null,
+     "update_norm": null,
+     "weight_delta": {
+      "semantic_adapters": 1.4704711437225342
+     },
+     "veto_basis": {}
+    },
+    "on": {
+     "total_held_out_d": {
+      "bridge_grounding": -3.202256917953491,
+      "cocoa": 0.00010269880294799805,
+      "rudder": 0.0015027248300611973,
+      "world": -0.03270538151264191
+     },
+     "total_held_out_rel": {
+      "bridge_grounding": -0.1882387822032235,
+      "cocoa": 4.675819884867094e-05,
+      "rudder": 0.01510702623290066,
+      "world": -0.012483523817298108
+     },
+     "total_held_out_se": {
+      "bridge_grounding": 0.3357627955960523,
+      "cocoa": 0.00012610034210781436,
+      "rudder": 0.0002006801410146875,
+      "world": 0.07679037235890034
+     },
+     "skipped": null,
+     "protected": [
+      "cocoa"
+     ],
+     "fallback_records": [
+      "exp_obj_lab-base_3023_5",
+      "exp_obj_lab-base_3022_5"
+     ],
+     "accepted": true,
+     "held_out_d": {
+      "bridge_grounding": -0.6487667560577393,
+      "cocoa": 3.0368566513061523e-05,
+      "rudder": 0.0008686105720698833,
+      "world": -0.01793980598449707
+     },
+     "held_out_se": {
+      "bridge_grounding": 0.09124058316134517,
+      "cocoa": 4.360257859732557e-05,
+      "rudder": 0.00011748157713216645,
+      "world": 0.06967000816823593
+     },
+     "first_order_before": {
+      "bridge_grounding": -0.2370015986193684,
+      "cocoa": 0.00048345359156845265
+     },
+     "first_order_after": {
+      "bridge_grounding": -0.23341181363940852,
+      "cocoa": 7.710461129199298e-12
+     },
+     "update_norm": 1.4646961688995361,
+     "weight_delta": {
+      "semantic_adapters": 1.4646961688995361
+     },
+     "veto_basis": {}
+    }
+   }
+  ]
+ }
+}
