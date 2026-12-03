@@ -1861,6 +1861,16 @@ class LiveRuntime:
         self._agent_try("record_result", decision, result)
         self._dirty = True
 
+    def _open_consequences(self) -> int:
+        """RF: the environment's consequence questions about this run's own earlier actions that are still open
+        (not goal-relevant: the verifier's objective readings are the verified-progress evidence). Questions carried
+        from an earlier run of the lifetime are still measured and learned from, but do not defer this run's stall:
+        a consequence that could not arrive (an invite never shared) would otherwise grant every new run its
+        deferrals (live run 14, from run 13's invite). A question issued before this run started (``started_at`` is
+        persisted, so this holds across restarts of the run) was carried in."""
+        return sum(1 for i in self.pending.items() if i.origin == "environment" and not i.query.goal_relevant
+                   and float(i.query.issued_at or 0.0) >= float(self.started_at or 0.0))
+
     def _schedule_feedback(self) -> int:
         """RF: the learner's consequence obligations that are due (``agent.feedback_due``; absent: nothing) join the
         pending queue with origin ``obligation`` and are measured like every other question (verifier first for
@@ -2201,10 +2211,7 @@ class LiveRuntime:
         if not exhausted and n_dec - int(b.s["last_review_decisions"]) < st.review_every_decisions:
             return ""
         vv = _finite((self._last_verified.get("outcome") or {}).get("value"))
-        # RF: the environment's consequence questions about earlier actions that are still open (not goal-relevant:
-        # the verifier's objective readings are the verified-progress evidence)
-        n_open = sum(1 for i in self.pending.items() if i.origin == "environment" and not i.query.goal_relevant)
-        ev = b.assess(vv, n_open)
+        ev = b.assess(vv, self._open_consequences())
         lim = self._limit_state()
         used = {f: float(lim[f]["used"]) for f in SOFT}
         b.s.update(last_review_decisions=n_dec, reviews=int(b.s["reviews"]) + 1)
