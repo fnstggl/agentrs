@@ -37,7 +37,8 @@ ENCODING_VERSION = 2
 #: ``split_layer`` place the same computation on one or two devices
 _OPERATIONAL_BACKBONE_KEYS = ("local_files_only", "embed_cache_items", "grad_checkpoint", "devices", "split_layer",
                               "embed_cache_dedup", "embed_grad_only_in_grad_mode", "vjp_batch_tokens",
-                              "embed_pipeline_overlap", "decode_sync_free", "decode_sync_every")
+                              "embed_pipeline_overlap", "decode_sync_free", "decode_sync_every",
+                              "decode_kv_growable")
 
 
 def _stack(xs: Sequence[Tensor]) -> Tensor:

@@ -748,3 +748,16 @@ A matured-outcome frequent update: 6.3-10.5 s (group hashes 0.48 s, probe 0.4 s)
 untouched adapters' 21 M parameters included) and the probe 1.2-1.6 s (~25 %). Learning is ~10 % of a decision
 cycle, so item 7's exact ceiling is a few % of elapsed time; per-group hash caching (identical hashes) would save
 ~0.5 % of the cycle. Not built yet.
+
+### 10.7 Negative results (kept off; recorded so they are not retried blindly)
+
+* `embed_pipeline_overlap` (two GPUs, run-10 copy, ref / overlap / ref / overlap, one slow step each): validation
+  after the step 60.3 / 60.5 / 60.2 / 60.3 s - no gain. Embedding-based held-out cells bitwise identical to the
+  reference; bridge_grounding's (direct LM path) differed by 2.4e-7 on 12.97, the size of its known run-to-run
+  nondeterminism (section 3: 1.8e-7 between processes). The canonical embedding loop is launch-bound like the
+  decoder, so removing its per-batch host syncs changes nothing measurable.
+* `decode_kv_growable` (one GPU, 4 rows, 384 reasoning tokens): 12 k-token prompt 60.22 -> 60.07 ms/step (no gain;
+  the KV copies run while the device waits for launches anyway); at 20 k tokens the extra buffer did not fit beside
+  the model on one GPU (reference 74.24 ms/step: the context-dependent part of a step is ~1.75 ms per 1 k tokens).
+* Both confirm 10.2: at this batch size the decision path and the embedding loop are bound by kernel launches,
+  so the exact lever that remains is fewer launches (CUDA graphs over fixed-shape layers), not less device work.

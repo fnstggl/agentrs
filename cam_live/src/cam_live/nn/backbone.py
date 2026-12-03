@@ -290,6 +290,51 @@ class LatentBridge(nn.Module):
 # --------------------------------------------------------------------------------------------------------------------
 # Pipeline placement of a pretrained LM over two devices (BackboneConfig.devices)
 # --------------------------------------------------------------------------------------------------------------------
+def _growable_kv(cache: Any, extra: int) -> int:
+    """ACCEL (backbone option ``decode_kv_growable``): every append-only attention layer of a generation cache (the
+    Hugging Face ``DynamicLayer``s, which concatenate keys / values with every token - an O(context) copy per step)
+    writes new tokens into a buffer with room for ``extra`` more and hands out views of its filled part: the same
+    values, the same lengths. Returns the number of layers converted (instance-level; nothing else changes)."""
+    import types
+    try:
+        from transformers.cache_utils import DynamicLayer
+    except Exception:  # noqa: BLE001 - another cache implementation: unchanged
+        return 0
+    layers = getattr(cache, "layers", None) or []
+    n = 0
+    for layer in layers:
+        if type(layer) is not DynamicLayer or not getattr(layer, "is_initialized", False) or layer.keys is None \
+                or layer.keys.numel() == 0:
+            continue
+        k, v = layer.keys, layer.values
+        L = k.shape[-2]
+        cap = L + max(1, int(extra))
+        kb = k.new_empty(k.shape[:-2] + (cap, k.shape[-1]))
+        vb = v.new_empty(v.shape[:-2] + (cap, v.shape[-1]))
+        kb[..., :L, :].copy_(k)
+        vb[..., :L, :].copy_(v)
+        layer._acc_kb, layer._acc_vb, layer._acc_len = kb, vb, L
+        layer.keys, layer.values = kb[..., :L, :], vb[..., :L, :]
+
+        def update(self: Any, key_states: Tensor, value_states: Tensor, *a: Any, **kw: Any) -> Tuple[Tensor, Tensor]:
+            L0, t = self._acc_len, key_states.shape[-2]
+            if L0 + t > self._acc_kb.shape[-2]:          # beyond the reserve: grow (rare; the values are copied)
+                c = max(2 * self._acc_kb.shape[-2], L0 + t)
+                nk = self._acc_kb.new_empty(self._acc_kb.shape[:-2] + (c, self._acc_kb.shape[-1]))
+                nv = self._acc_vb.new_empty(self._acc_vb.shape[:-2] + (c, self._acc_vb.shape[-1]))
+                nk[..., :L0, :].copy_(self._acc_kb[..., :L0, :])
+                nv[..., :L0, :].copy_(self._acc_vb[..., :L0, :])
+                self._acc_kb, self._acc_vb = nk, nv
+            self._acc_kb[..., L0:L0 + t, :].copy_(key_states)
+            self._acc_vb[..., L0:L0 + t, :].copy_(value_states)
+            self._acc_len = L0 + t
+            self.keys, self.values = self._acc_kb[..., :L0 + t, :], self._acc_vb[..., :L0 + t, :]
+            return self.keys, self.values
+        layer.update = types.MethodType(update, layer)
+        n += 1
+    return n
+
+
 class DeferredEmbedGrad:
     """The (texts, leaf) pairs ``embed(with_grad=True)`` handed out inside ``_Backbone.deferred_embedding_grad``."""
 
@@ -1280,6 +1325,9 @@ class _Backbone(nn.Module):
                     if len(rows) > 1:
                         cache.reorder_cache(torch.zeros(len(rows), dtype=torch.long, device=self.device))
                     dec_fn = decode_device if (getattr(self.cfg, "decode_sync_free", False) and close_ids) else decode
+                    if getattr(self.cfg, "decode_kv_growable", False):
+                        stats["kv_growable_layers"] = _growable_kv(
+                            cache, int(think_tokens) + len(close_ids) + int(act_tokens) + 64)
                     steps_total += dec_fn(rows, cache, logits1.expand(len(rows), -1).clone())
                     del cache
                     groups_used.append(len(rows))

@@ -64,6 +64,10 @@ class BackboneConfig:
     #: for the host)
     decode_sync_free: bool = False
     decode_sync_every: int = 16
+    #: ACCEL (operational, research, off): during reasoning decode the attention layers' key / value caches are written
+    #: into reserved buffers and read as views instead of being concatenated with every token (an O(context) copy per
+    #: step: 3.7 ms of a ~59 ms step at 12 k tokens); the same values reach the same attention kernels
+    decode_kv_growable: bool = False
     #: ACCEL (operational): tokens per forward of ``embedding_vjp`` (0 = ``nn.embed_grad_batch_tokens``); bounds the
     #: peak memory of the deferred adapter gradient
     vjp_batch_tokens: int = 0
