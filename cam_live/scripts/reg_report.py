@@ -22,10 +22,11 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     ap.add_argument("root")
     ap.add_argument("--arms", default="L,P")
     ap.add_argument("--json", default="")
+    ap.add_argument("--suffix", default="_s0", help="run-name suffix after the arm (e.g. _s0 or _s0_c)")
     a = ap.parse_args(argv)
     rep: Dict[str, Any] = {}
     for arm in [x for x in a.arms.split(",") if x]:
-        p = os.path.join(a.root, f"reg_{arm}_s0.json")
+        p = os.path.join(a.root, f"reg_{arm}{a.suffix}.json")
         if not os.path.exists(p):
             continue
         d = json.load(open(p))

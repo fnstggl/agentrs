@@ -1,9 +1,11 @@
 #!/bin/bash
 # Browser staging procedure (family REG; eval/regsite.py; docs/MULTISCALE2.md): register on an unfamiliar site,
 # publish, observe - live Ornith on one GPU, CAM's actual lifetime weights (live run 10, final checkpoint, read only).
-#   reg_gpu.sh GPU ARM [OBJECTIVES] [DECISIONS]    ARM = L (current CAM) | P (+ procedure carry-forward)
+#   reg_gpu.sh GPU ARM [OBJECTIVES] [DECISIONS] [SEED]   ARM = L (current CAM) | P (+ procedure carry-forward) |
+#                                          P2 (+ carry-forward with a 160-token reasoning budget per carried step)
+# REG_TAG: run-name suffix (a confirmation round next to the pilot)
 set -u
-GPU=$1; ARM=$2; N=${3:-3}; D=${4:-24}
+GPU=$1; ARM=$2; N=${3:-3}; D=${4:-24}; SEED=${5:-0}; TAG=${REG_TAG:-}
 WT=${MS_WT:-/workspace/agentrs-wt-msprocr}
 ROOT=$WT/runs/cam_live/reg/gpu
 LIFE=${REG_LIFE:-/workspace/agentrs/runs/cam_live/live/discord-100-live-20261202T204943Z}
@@ -15,8 +17,10 @@ SETS=(--set 'lcl.enabled=true' --set 'agent.selection_rule="lcl"' --set 'lcl.ste
 case "$ARM" in
   L) ;;
   P) SETS+=(--set 'proc.enabled=true') ;;
+  P2) SETS+=(--set 'proc.enabled=true' --set 'proc.think_tokens=160') ;;
   *) echo "unknown arm $ARM"; exit 2 ;;
 esac
 mkdir -p $ROOT
-exec $PY -m cam_live.eval.regsite run --name reg_${ARM}_s0 --root $ROOT --seed 0 --objectives $N --decisions $D --k 16 \
-    --threads 2 --init-from "$LIFE" --init-mode weights "${SETS[@]}" >> $ROOT/reg_${ARM}_s0.log 2>&1
+exec $PY -m cam_live.eval.regsite run --name reg_${ARM}_s${SEED}${TAG} --root $ROOT --seed $SEED --objectives $N \
+    --decisions $D --k 16 --threads 2 --init-from "$LIFE" --init-mode weights "${SETS[@]}" \
+    >> $ROOT/reg_${ARM}_s${SEED}${TAG}.log 2>&1
