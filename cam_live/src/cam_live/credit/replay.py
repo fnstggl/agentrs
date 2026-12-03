@@ -1454,9 +1454,10 @@ class SqliteExperienceStore:
         rows = self._q("SELECT provenance FROM experiences ORDER BY seq DESC LIMIT 1")
         return (rows[0][0],) if rows else ("live",)
 
-    def _base_index(self, prov: Tuple[str, ...]) -> _Index:
+    def _base_index(self, prov: Tuple[str, ...]) -> Tuple[_Index, Dict[str, int]]:
         """ACCEL ``shared_sample_index``: every record of the provenance stratum in lifetime order (the columns of
-        the sampling index), read once per store generation and shared by every loss's index."""
+        the sampling index) and each record's position, read once per store generation and shared by every loss's
+        index."""
         hit = self._base_cache.get(prov)
         if hit is not None and hit[0] == self._gen:
             return hit[1]
@@ -1469,10 +1470,11 @@ class SqliteExperienceStore:
                     success=np.array([-1 if r[3] is None else r[3] for r in rows], dtype=np.int64),
                     delayed=np.array([r[4] for r in rows], dtype=np.int64),
                     score=np.array([max(r[5], 0.0) + r[6] for r in rows], dtype=np.float64))
+        pos = {e: i for i, e in enumerate(ix.exp_id.tolist())}
         if len(self._base_cache) > 4:
             self._base_cache.clear()
-        self._base_cache[prov] = (self._gen, ix)
-        return ix
+        self._base_cache[prov] = (self._gen, (ix, pos))
+        return ix, pos
 
     def _index(self, loss: str, prov: Tuple[str, ...]) -> _Index:
         key = (loss, prov)
@@ -1482,24 +1484,25 @@ class SqliteExperienceStore:
         ph = ",".join("?" * len(prov))
         if self.shared_sample_index and not self.readonly and self._depth == 0:
             # the rows of the per-loss query below, in the same (seq) order: the stratum's records, masked by
-            # COALESCE(flag, eligible_default) = 1 (one integer per record from SQL instead of seven columns). Every
+            # COALESCE(flag, eligible_default) = 1 (the loss's flags only, instead of seven columns again). Every
             # write commits through _tx and bumps the generation, so outside a transaction one generation is one
             # committed state (inside a transaction, or on a read-only store, the reference path is used)
             if len(self._index_cache) > 16:
                 self._index_cache.clear()
-            base = self._base_index(prov)
+            base, pos = self._base_index(prov)
             if loss == ANY_LOSS:
                 keep = np.ones(len(base.seq), dtype=bool)
             else:
-                flags = self._q("SELECT COALESCE(g.flag, ?) FROM experiences e LEFT JOIN eligibility g ON "
-                                f"g.exp_id=e.exp_id AND g.loss=? WHERE e.provenance IN ({ph}) ORDER BY e.seq",
-                                (int(self.eligible_default), loss) + prov)
-                keep = np.array([f == 1 for (f,) in flags], dtype=bool)
-            if len(keep) == len(base.seq):
-                ix = _Index(exp_id=base.exp_id[keep], seq=base.seq[keep], family=base.family[keep],
-                            success=base.success[keep], delayed=base.delayed[keep], score=base.score[keep])
-                self._index_cache[key] = (self._gen, ix)
-                return ix
+                # COALESCE(flag, default) = 1 per record: the loss's flags by primary key (no join), placed by exp id
+                keep = np.full(len(base.seq), bool(self.eligible_default))
+                for e, f in self._q("SELECT exp_id, flag FROM eligibility WHERE loss=?", (loss,)):
+                    i = pos.get(e)
+                    if i is not None:
+                        keep[i] = f == 1
+            ix = _Index(exp_id=base.exp_id[keep], seq=base.seq[keep], family=base.family[keep],
+                        success=base.success[keep], delayed=base.delayed[keep], score=base.score[keep])
+            self._index_cache[key] = (self._gen, ix)
+            return ix
         if loss == ANY_LOSS:
             rows = self._q("SELECT exp_id, seq, family, success, delayed, surprise, credit_mag FROM experiences WHERE "
                            f"provenance IN ({ph}) ORDER BY seq", prov)
