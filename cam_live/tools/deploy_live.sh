@@ -58,7 +58,15 @@ cp "$SIGNED" "$R.signed.json"
 $PY -m cam_live.harness.browser --install-shared >/dev/null
 $PY -m cam_live.runtime.cli run --task "$TASK" --authorization "$R.signed.json" --run-dir "$R" --config "$CFG" \
     --init-from "$INIT" --init-mode lifetime --accept-ephemeral-storage
-# 4. off-box backups while the run lives
-nohup bash "$REPO/cam_live/tools/backup_loop.sh" "$R" 7200 3 >> "$R.backup.log" 2>&1 &
-echo "backups: every 2 h to GitHub Releases ckpt-camlive-live-$(basename "$R")-* (log $R.backup.log)"
+# 4. the current live run for the supervisor services (2026-12-03, after a container stop killed run 10 and its loose
+#    backup loop): camlive_keeper resumes this run after a container restart (only while its status is running);
+#    camlive_backup backs it up every 2 h to GitHub Releases and does its final backup when it ends. Without those
+#    services (another machine), the loop is started here as before.
+echo "$R" > "$CONF/current_run"; chmod 600 "$CONF/current_run"
+if supervisorctl status camlive_backup 2>/dev/null | grep -q RUNNING; then
+  echo "backups: camlive_backup (supervisor) every 2 h to GitHub Releases ckpt-camlive-live-$(basename "$R")-* (log $R.backup.log)"
+else
+  nohup bash "$REPO/cam_live/tools/backup_loop.sh" "$R" 7200 3 >> "$R.backup.log" 2>&1 &
+  echo "backups: every 2 h to GitHub Releases ckpt-camlive-live-$(basename "$R")-* (log $R.backup.log)"
+fi
 echo "follow: tail -f $R/logs/supervisor.log ; $PY -m cam_live.runtime.cli status --run-dir $R"
