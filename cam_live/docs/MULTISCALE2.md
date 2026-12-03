@@ -238,8 +238,8 @@ The no-gate ablation MS2g (both seeds; same code as MS2u): **removing the inform
 higher).**
 
 On the real agent under the information-preferring proposer, the gate is the mechanism that matters most. The lab
-understated it (n.s. there): the lab's stylised operational level has no LCL exploration modes that keep re-proposing
-reads.
+understated it (n.s. there), probably (not tested) because the lab's stylised operational level lacks LCL's
+exploration modes, which keep re-proposing reads.
 
 
 
