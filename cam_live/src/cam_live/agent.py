@@ -1101,6 +1101,13 @@ class CamLiveAgent:
         self._proc_mode = ""                          # this decision: "" | "carried" | "declared"
         self._proc_ended = ""                         # why the last procedure ended (shown to the next deliberation)
         self.proc_counts: Dict[str, int] = {}
+        # subgoal-focused execution (cam_live.procedure, SG): CAM's own intermediate objective in a focused context
+        from .procedure import SGConfig
+        self.sg_cfg = SGConfig.from_cfg(cfg)
+        self.sg: Any = None
+        self._sg_mode = ""
+        self._sg_goal: Optional[str] = None
+        self._sg_end_after = ""
         # ---- durable experience, registries ----
         self.store = SqliteExperienceStore(os.path.join(self.dir, RunFiles.STORE), seed=cfg.seed, durable=s.durable)
         # ---- persistent latent state of the experiential core, carried across decisions (PS, KF-E04) ----
@@ -1340,6 +1347,8 @@ class CamLiveAgent:
             return self.model.core_forward(self.model.tokenize([list(items)]), None).b
 
     def _goal_text(self) -> str:
+        if getattr(self, "_sg_goal", None):            # SG: the proposer's focused objective (scoped to its call)
+            return str(self._sg_goal)
         return (self.task.objective if self.task is not None else "") or ""
 
     def _goal_free_active(self) -> bool:
@@ -1866,6 +1875,18 @@ class CamLiveAgent:
                 res_ = self.task.resources if isinstance(self.task.resources, dict) else {}
                 ptools = [with_reach(t, res_) for t in ptools]
             carried = self._proc_ready()
+            focused = self._sg_ready()
+            sg_saved = None
+            if focused:                                # SG: a focused context for CAM's own intermediate objective
+                from .procedure import focused_objective, subgoal_block
+                keep = {x.strip() for x in str(self.sg_cfg.keep_blocks or "").split(",") if x.strip()}
+                sg_saved = (dict(self.digest_blocks), self.recent_obs, int(s.proposer_memory_chars))
+                self.digest_blocks = {k: v for k, v in self.digest_blocks.items() if k in keep}
+                self.set_digest_block("subgoal", subgoal_block(self.sg), 1600)
+                self.recent_obs = collections.deque([o for o in sg_saved[1] if float(o.get("ts", 0.0)) >=
+                                                     float(self.sg.start_ts)], maxlen=RECENT_OBS)
+                s.proposer_memory_chars = 0
+                self._sg_goal = focused_objective(self.sg, (self.task.objective if self.task else "") or "")
             digest, memory, fit = self._fitted_digest(ptools)
             saved_think = (getattr(self.proposer, "think_tokens", 0), getattr(self.proposer, "samples", 1))
             if carried:                                # a step of CAM's own declared plan: no re-deliberation
@@ -1902,7 +1923,12 @@ class CamLiveAgent:
             finally:
                 self.proposer.desc_chars = TOOL_DESCRIPTION_CHARS
                 self.proposer.think_tokens, self.proposer.samples = saved_think
+                if sg_saved is not None:               # the full context returns for everything after the proposer
+                    self.digest_blocks, self.recent_obs = sg_saved[0], sg_saved[1]
+                    s.proposer_memory_chars = sg_saved[2]
+                    self._sg_goal = None
             self._proc_mode = "carried" if carried else ""
+            self._sg_mode = "focused" if focused else ""
             if not carried and self._proc_ended:      # the end of a procedure was shown to this deliberation once
                 self._proc_ended = ""
                 self.set_digest_block("procedure", None)
@@ -3257,6 +3283,10 @@ class CamLiveAgent:
                     "thinking", "think_finished", "think_seconds", "think_tokens_budget", "prompt_think_sha256")})
             if ps.get("prompt_text"):                  # G3A-4: what proposal learning trains on (the real prompt)
                 decision.diagnostics["generation"]["prompt"] = ps["prompt_text"]
+        try:                                               # subgoal-focused execution (cam_live.procedure, SG)
+            self._sg_after_select(decision, ps)
+        except Exception:  # noqa: BLE001
+            self.counters["subgoal_errors"] += 1
         try:                                               # persistent procedural state (cam_live.procedure)
             self._proc_after_select(decision, ps)
         except Exception:  # noqa: BLE001 - a procedure problem never blocks a decision
@@ -3423,6 +3453,90 @@ class CamLiveAgent:
                 self.proc_counts["human_verification"] = self.proc_counts.get("human_verification", 0) + 1
             self._proc_end(out["stop"])
 
+    # ------------------------------------------------------------------------------------------------ subgoal (SG)
+    def _sg_end(self, reason: str) -> None:
+        sg = self.sg
+        if sg is None:
+            return
+        self.sg = None
+        self.proc_counts["sg_ended"] = self.proc_counts.get("sg_ended", 0) + 1
+        self.sg_log = (getattr(self, "sg_log", []) + [{"declared_at": sg.declared_at, "text": sg.text[:200],
+                                                       "focused": len(sg.done), "reason": reason[:200]}])[-50:]
+        self.set_digest_block("subgoal_ended", f"CAM's intermediate objective \"{sg.text[:160]}\" (set at decision "
+                              f"{sg.declared_at}) ended after {len(sg.done)} focused step(s): {reason}.", 500)
+        self._sg_ended_shown = False
+
+    def _sg_ready(self) -> bool:
+        c, sg = self.sg_cfg, self.sg
+        if getattr(self, "_sg_ended_shown", True) is False:          # the end was shown to one full deliberation
+            self._sg_ended_shown = True
+        elif "subgoal_ended" in self.digest_blocks:
+            self.set_digest_block("subgoal_ended", None)
+        if not c.enabled or sg is None:
+            return False
+        oid = getattr(self.task, "objective_id", "") if self.task is not None else ""
+        if self._sg_end_after:
+            reason, self._sg_end_after = self._sg_end_after, ""
+            self._sg_end(reason)
+            return False
+        if sg.objective and oid != sg.objective:
+            self._sg_end("a new objective began")
+            return False
+        if sg.strategy is not None and self._proc_strategy() not in (None, sg.strategy):
+            self._sg_end("CAM's strategic level changed its approach")
+            return False
+        if len(sg.done) >= int(c.max_steps):
+            self._sg_end(f"{len(sg.done)} focused steps (the bound before the full context returns)")
+            return False
+        if self.n_decisions - sg.declared_at > int(c.max_decisions):
+            self._sg_end("the intermediate objective is older than the bound")
+            return False
+        return True
+
+    def _sg_after_select(self, decision: Decision, ps: Dict[str, Any]) -> None:
+        from .procedure import Subgoal, extract_subgoal, subgoal_marker
+        c = self.sg_cfg
+        if not c.enabled or decision.chosen is None:
+            return
+        th = ps.get("thinking") or []
+        si = (getattr(self.proposer, "last_action_sample", None) or {}).get(decision.chosen.action_id, 0)
+        body = str(th[si] if si < len(th) else (th[0] if th else ""))
+        info: Dict[str, Any] = {"mode": self._sg_mode or "none"}
+        if self._sg_mode == "focused" and self.sg is not None:
+            info.update(text=self.sg.text, step=len(self.sg.done) + 1, declared_at=self.sg.declared_at)
+            m = subgoal_marker(body)
+            if m:                                      # CAM declared it done / wrong: this decision is its last
+                self._sg_end_after = m
+                info["marker"] = m
+            self.proc_counts["sg_focused"] = self.proc_counts.get("sg_focused", 0) + 1
+        else:
+            text = extract_subgoal(body)
+            if text:
+                self.sg = Subgoal(text, self.n_decisions, float(self.clock.now()),
+                                  objective=getattr(self.task, "objective_id", "") if self.task else "",
+                                  strategy=self._proc_strategy())
+                self._sg_mode = "declared"
+                info.update(mode="declared", text=text)
+                self.proc_counts["sg_declared"] = self.proc_counts.get("sg_declared", 0) + 1
+        decision.diagnostics["subgoal"] = info
+
+    def _sg_after_result(self, decision: Decision, result: ActionResult) -> None:
+        from .procedure import step_outcome
+        sg = self.sg
+        info = decision.diagnostics.get("subgoal") if isinstance(decision.diagnostics, dict) else None
+        if sg is None or not isinstance(info, dict) or info.get("mode") not in ("focused", "declared"):
+            return
+        out = step_outcome(result, bool(self.sg_cfg.stop_on_error_text))
+        sg.done.append({"op": decision.chosen.operation, "status": out["status"], "obs": out["obs"]})
+        if out["stop"]:
+            if "human verification" in out["stop"]:
+                rep = getattr(self, "operator_report", None)
+                if rep is not None:
+                    rep.add(decision.chosen.operation, "human_verification", out["stop"] + " - " + out["obs"],
+                            status=out["status"], action_id=decision.chosen.action_id,
+                            objective_id=decision.objective_id)
+            self._sg_end(out["stop"])
+
     def record_result(self, decision: Decision, result: ActionResult) -> None:
         """Idempotent. A repeated delivery of a result the agent already holds changes nothing. A result the store
         holds but the restored agent state does not know (a decision journalled after the checkpoint the runtime
@@ -3445,6 +3559,10 @@ class CamLiveAgent:
                 self._proc_after_result(decision, result)
             except Exception:  # noqa: BLE001
                 self.counters["procedure_errors"] += 1
+            try:
+                self._sg_after_result(decision, result)
+            except Exception:  # noqa: BLE001
+                self.counters["subgoal_errors"] += 1
         refs = list(decision.diagnostics.get("context_item_refs") or self._window())
         self._put(action_item(a, decision.ts, result))
         ri = refusal_item(a, decision.ts, result) if self.settings.refusal_detail_items else None
@@ -4371,6 +4489,7 @@ class CamLiveAgent:
             "version": AGENT_STATE_VERSION, "lifetime": self.lifetime, "ctx": self.ctx, "goal_ref": self.goal_ref,
             "carry_reasoning": getattr(self, "_carry_reasoning", ""),
             "procedure": self.proc.to_dict() if getattr(self, "proc", None) is not None else None,
+            "subgoal": self.sg.to_dict() if getattr(self, "sg", None) is not None else None,
             "operator_msgs": list(getattr(self, "operator_msgs", [])),
             "verified_reading": getattr(self, "verified_reading", None),
             "own_requests": list(getattr(self, "own_requests", [])),
@@ -4411,6 +4530,9 @@ class CamLiveAgent:
             self._carry_reasoning = str(d["carry_reasoning"])   # CAM's last deliberation survives restarts / runs
             self.set_digest_block("previous_reasoning", self._carry_reasoning,
                                   max_chars=int(self.settings.proposer_reasoning_carry_chars) + 300)
+        if d.get("subgoal") and getattr(self, "sg_cfg", None) is not None and self.sg_cfg.enabled:
+            from .procedure import Subgoal
+            self.sg = Subgoal.from_dict(d["subgoal"])
         if d.get("procedure") and getattr(self, "proc_cfg", None) is not None and self.proc_cfg.enabled:
             from .procedure import Procedure
             self.proc = Procedure.from_dict(d["procedure"])

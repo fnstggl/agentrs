@@ -3,7 +3,8 @@
 # publish, observe - live Ornith on one GPU, CAM's actual lifetime weights (live run 10, final checkpoint, read only).
 #   reg_gpu.sh GPU ARM [OBJECTIVES] [DECISIONS] [SEED]   ARM = L (current CAM) | P (+ procedure carry-forward) |
 #                                          P2 (+ carry-forward with a 160-token reasoning budget per carried step)
-# REG_TAG: run-name suffix (a confirmation round next to the pilot)
+# REG_TAG: run-name suffix (a confirmation round next to the pilot). REG_LIVE=1: family REGL (the live objective and
+# context, CAM's notes and last reasoning from REG_LIFE); arm SG = subgoal-focused execution
 set -u
 GPU=$1; ARM=$2; N=${3:-3}; D=${4:-24}; SEED=${5:-0}; TAG=${REG_TAG:-}
 WT=${MS_WT:-/workspace/agentrs-wt-msprocr}
@@ -18,9 +19,11 @@ case "$ARM" in
   L) ;;
   P) SETS+=(--set 'proc.enabled=true') ;;
   P2) SETS+=(--set 'proc.enabled=true' --set 'proc.think_tokens=160') ;;
+  SG) SETS+=(--set 'sg.enabled=true') ;;
   *) echo "unknown arm $ARM"; exit 2 ;;
 esac
 mkdir -p $ROOT
 exec $PY -m cam_live.eval.regsite run --name reg_${ARM}_s${SEED}${TAG} --root $ROOT --seed $SEED --objectives $N \
     --decisions $D --k 16 --threads 2 --init-from "$LIFE" --init-mode weights "${SETS[@]}" \
+    ${REG_LIVE:+--live-context --live-run "$LIFE"} \
     >> $ROOT/reg_${ARM}_s${SEED}${TAG}.log 2>&1

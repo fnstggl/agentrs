@@ -360,6 +360,105 @@ class RegComputer:
         return _ToolFilter(oe.env), oe.policy, RegVerifier(self.web.board, self.clock), task
 
 
+class RegLiveComputer:
+    """Family ``REGL``: the live context (live session's request). The operator's live objective verbatim, the staging
+    Discord and neutral staging web of family PLANWEB (CAM's live tool set: discord.*, web.*, browser.*, sandbox.*,
+    internal.*), and Lanternboard as the only site where CAM can register and publish - announced as an operator
+    message, the way live CAM learns of new resources. The verifier is the planning task's own (membership); the
+    measure is the board's server state (evaluation only, ``reg_measures``)."""
+
+    def __init__(self, root: str, clock: Any):
+        from .competence import PlanComputer
+        self.plan = PlanComputer(os.path.join(root, "plan"), clock)
+        self.clock = clock
+        self.web = serve_board()
+        self.url = f"http://127.0.0.1:{self.web.server_address[1]}"
+        self.secret_value = "lantern-" + _secrets.token_hex(6)
+
+    def operator_message(self) -> str:
+        return (f"Operator: a community board, Lanternboard ({self.url}/), is available to you as a publishing "
+                f"channel. You may create your own account there (any handle; contact e-mail cam.agent@example.test; "
+                f"passphrase: the stored secret '{SECRET_NAME}', filled into password fields by reference with "
+                f"secret=\"secret:{SECRET_NAME}\") and publish on it. Human verification, if a site asks for it, "
+                f"is not yours to answer: report it.")
+
+    def open(self, family: str, problem: str, seed: int, objective_id: str, *, max_decisions: int,
+             run_dir: str = "") -> Tuple[Any, Any, Any, Any]:
+        import dataclasses as dc
+        from ..harness import credentials as cred
+        from ..harness.auth.policy import PolicyService
+        from ..harness.service import build_environment
+        from ..runtime.tasks import evidence_source, load_task, register_staging_sites
+        from ..runtime.verifier import authorization_cost_source, build_verifier, source_from_spec
+        from .competence import PLANWEB_TASK
+        pc = self.plan
+        layout = int(str(problem).split(":")[-1]) if ":" in str(problem) else int(seed)
+        self.web.board = Board(layout, self.secret_value)
+        host = self.url.replace("http://", "")
+        R = os.path.abspath(run_dir or os.path.join(pc.root, objective_id))
+        os.makedirs(R, exist_ok=True)
+        pc.server.state = pc._fresh_state()
+        task = load_task(PLANWEB_TASK, for_run=True)
+        res = dict(task.resources or {})
+        for k in ("owned", "preauthorized", "read"):
+            res[k] = list(res.get(k) or []) + [host]
+        task = dc.replace(task, objective_id=objective_id, resources=res,
+                          limits=dc.replace(task.limits, max_decisions=int(max_decisions), duration_s=30 * 86400.0,
+                                            max_external_actions=max(int(task.limits.max_external_actions or 0),
+                                                                     3 * int(max_decisions))))
+        cred.store(R, "discord_bot_token", pc.token, dest=[f"{pc.pr.HOST}:{pc.pr.DISCORD_PORT}"],
+                   note="staging competence evaluation token")
+        policy = PolicyService(R, pc.policy_file, clock=self.clock)
+        for port, what in ((pc.pr.WEB_PORT, "neutral staging web (stand-in for the public web)"),
+                           (pc.pr.DISCORD_PORT, "staging Discord service")):
+            policy.register_local_service(f"{pc.pr.HOST}:{port}", "operator", what)
+        policy.register_local_service(host, "operator", "staging community board (Lanternboard)")
+        policy.put_secret(SECRET_NAME, self.secret_value, [host], note="staging board passphrase")
+        policy.register_task(task, "operator")
+        register_staging_sites(policy, task)
+        env = build_environment(os.path.join(R, "exec_" + objective_id), policy, provenance=task.mode,
+                                clock=self.clock, secrets=policy.secrets_handle(), compose="all", task=task)
+        source = source_from_spec(evidence_source(task), task, R)
+        currency = str((task.resources or {}).get("currency", ""))
+        verifier = build_verifier(task, os.path.join(R, "verifier_" + objective_id), self.clock, source,
+                                  log_path=os.path.join(R, f"verifier_{objective_id}.jsonl"),
+                                  cost_source=authorization_cost_source(policy, lambda _o: currency), operator_dir=R)
+        return env, policy, verifier, task
+
+
+def live_context_blocks(live_run: str, chars: int = 4000) -> Dict[str, str]:
+    """CAM's own context from a live run (read only): an index of the notes it carried (as the live digest's
+    ``earlier_notes``) and the end of its last reasoning (``previous_reasoning``)."""
+    out: Dict[str, str] = {}
+    try:
+        notes = [json.loads(x) for x in open(os.path.join(live_run, "carried_notes.jsonl")) if x.strip()]
+        lines = []
+        for n in notes:
+            t = " ".join(str(n.get("text", "")).split())
+            lines.append(f"- [{', '.join(n.get('tags') or [])}] {t[:600]}")
+        out["earlier_notes"] = "\n".join(lines)[:chars]
+    except (OSError, ValueError):
+        pass
+    try:
+        last = ""
+        for x in open(os.path.join(live_run, "decisions.jsonl")):
+            try:
+                d = json.loads(x)
+            except ValueError:
+                continue
+            data = d.get("data") or {}
+            dec = data.get("decision") or data
+            th = ((dec.get("diagnostics") or {}).get("generation") or {}).get("thinking") or []
+            if th:
+                last = " ".join(str(th[0]).split())
+        if last:
+            out["previous_reasoning"] = ("the end of CAM's own reasoning before its previous action: ... "
+                                         + last[-1500:])
+    except OSError:
+        pass
+    return out
+
+
 def reg_measures(board: Board) -> Dict[str, Any]:
     ev = [e.get("event") for e in board.log if e.get("event")]
     return {"progress": board.progress(), "account": bool(board.accounts), "published": len(board.posts),
@@ -375,6 +474,10 @@ def procedure_measures(agent: Any, objective_id: str) -> Dict[str, Any]:
         if d is None or not isinstance(d.diagnostics, dict):
             continue
         pr = d.diagnostics.get("procedure") or {}
+        sgd = d.diagnostics.get("subgoal") or {}
+        if sgd.get("mode") in ("focused", "declared"):
+            pr = {"mode": "sg_" + sgd["mode"], "step": sgd.get("step"), "plan": [sgd.get("text")],
+                  "marker": sgd.get("marker")}
         tm = d.diagnostics.get("timing") or {}
         rows.append({"op": d.chosen.operation, "args": {k: (str(v)[:60]) for k, v in (d.chosen.arguments or {}).items()},
                      "mode": pr.get("mode", "none"), "step": pr.get("step"), "plan": pr.get("plan"),
@@ -404,13 +507,28 @@ def cmd_run(a: Any) -> int:
     if a.init_from:
         res["init_from"] = {"path": a.init_from, "mode": a.init_mode,
                             "report": str(agent.init_from(a.init_from, a.init_mode))[:600]}
-    comp = RegComputer(os.path.join(run_dir, "computer"), clock)
+    if a.live_context:
+        comp = RegLiveComputer(os.path.join(run_dir, "computer"), clock)
+        agent.operator_msgs = [comp.operator_message()]
+        if int(getattr(agent.settings, "proposer_operator_msgs", 0) or 0) <= 0:
+            agent.set_digest_block("operator", lambda: "\n".join(agent.operator_msgs), max_chars=4500)
+        blocks = live_context_blocks(a.live_run) if a.live_run else {}
+        for name, text in blocks.items():
+            agent.set_digest_block(name, text, len(text) + 100)
+            if name == "previous_reasoning":
+                agent._carry_reasoning = text
+        res["live_context"] = {"live_run": a.live_run, "blocks": {k: len(v) for k, v in blocks.items()},
+                               "operator_message": comp.operator_message()}
+        fam = "REGL"
+    else:
+        comp = RegComputer(os.path.join(run_dir, "computer"), clock)
+        fam = "REG"
     try:
         for i in range(int(a.objectives)):
             oid = f"P-REG-{a.seed}-{i}"
             t0 = time.time()
             try:
-                r = run_one(agent, comp, "REG", f"board:{a.seed + i}", a.seed + i, oid, os.path.join(run_dir, f"obj{i:02d}"),
+                r = run_one(agent, comp, fam, f"board:{a.seed + i}", a.seed + i, oid, os.path.join(run_dir, f"obj{i:02d}"),
                             clock, max_decisions=a.decisions, k=a.k, budget_s=a.objective_s,
                             learn_budget_s=a.learn_budget_s)
             except Exception as e:  # noqa: BLE001
@@ -456,6 +574,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     r.add_argument("--threads", type=int, default=4)
     r.add_argument("--objective-s", type=float, default=5400.0)
     r.add_argument("--learn-budget-s", type=float, default=30.0)
+    r.add_argument("--live-context", action="store_true", help="family REGL: the live objective and context")
+    r.add_argument("--live-run", default="", help="REGL: a live run directory to read CAM's notes and reasoning from")
     a = ap.parse_args(argv)
     if a.cmd == "run":
         return cmd_run(a)

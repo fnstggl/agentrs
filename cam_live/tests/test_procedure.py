@@ -155,3 +155,68 @@ def test_page_error_text_returns_control():
     assert "page reported a problem" in step_outcome(r)["stop"]
     assert step_outcome(r, check_errors=False)["stop"] is None
     assert error_text("Welcome, cam! Your account is ready.") is None
+
+
+# ------------------------------------------------------------------------------------------------ subgoal focus (SG)
+from cam_live.procedure import SGConfig, extract_subgoal, focused_objective  # noqa: E402
+
+
+class _SGStub(_Stub):
+    _sg_end = CamLiveAgent._sg_end
+    _sg_ready = CamLiveAgent._sg_ready
+    _sg_after_select = CamLiveAgent._sg_after_select
+    _sg_after_result = CamLiveAgent._sg_after_result
+
+    def __init__(self):
+        super().__init__()
+        self.sg_cfg = SGConfig(enabled=True)
+        self.sg, self._sg_mode, self._sg_goal, self._sg_end_after = None, "", None, ""
+        self.clock = SimpleNamespace(now=lambda: 100.0)
+        self.digest_blocks = {}
+
+    def set_digest_block(self, name, block, max_chars=600):
+        if block is None:
+            self.digest_blocks.pop(name, None)
+        else:
+            self.digest_blocks[name] = (block, max_chars)
+
+
+def _ok(text="ok"):
+    return SimpleNamespace(status="ok", failure_class=None, failure_detail="",
+                           observations=[SimpleNamespace(text=text)])
+
+
+def test_subgoal_is_cams_own_intermediate_objective():
+    r = ("Let me plan: 1. Register an account on the board NOW. 2. Publish an introduction. 3. Check it. "
+         "First, gather state: discord.list_channels, then register.")
+    assert extract_subgoal(r) == "Register an account on the board NOW."
+    assert extract_subgoal("Let me read the inbox again.") is None
+    assert "SUBGOAL_DONE" in focused_objective(SimpleNamespace(text="Register"), "Grow a community. More text.")
+
+
+def test_sg_declared_then_focused_and_ends_on_cams_marker():
+    a = _SGStub()
+    d = _decision()
+    a._sg_after_select(d, {"thinking": ["Now I will register on the board with my handle."]})
+    a._sg_after_result(d, _ok())
+    assert a.sg is not None and d.diagnostics["subgoal"]["mode"] == "declared"
+    assert a._sg_ready()
+    a._sg_mode = "focused"
+    d2 = _decision("browser.fill")
+    a._sg_after_select(d2, {"thinking": ["The account exists now. SUBGOAL_DONE"]})
+    a._sg_after_result(d2, _ok())
+    assert not a._sg_ready() and a.sg is None and "subgoal_ended" in a.digest_blocks
+
+
+def test_sg_failure_and_human_verification_return_control():
+    a = _SGStub()
+    d = _decision()
+    a._sg_after_select(d, {"thinking": ["Now I'll publish the post."]})
+    a._sg_after_result(d, _ok("Please verify you are human"))
+    assert a.sg is None and a.operator_report.rows[0][1] == "human_verification"
+    b = _SGStub()
+    d = _decision()
+    b._sg_after_select(d, {"thinking": ["Now I'll publish the post."]})
+    b._sg_after_result(d, SimpleNamespace(status="denied", failure_class="missing_permission", failure_detail="",
+                                          observations=[]))
+    assert b.sg is None

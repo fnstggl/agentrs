@@ -152,7 +152,7 @@ def extract_plan(reasoning: str, max_items: int = 10) -> List[str]:
         items = [x for x in c["items"] if x]
         if len(items) < 2 or sum(_is_action(x) for x in items) * 2 < len(items):
             continue
-        before = text[max(0, c["pos"] - 160):c["pos"]]
+        before = text[max(0, c["pos"] - 60):c["pos"]]          # the words just before the list
         c["framed"] = bool(_FRAME.search(before))
         c["read_only"] = all(_is_read(x) for x in items)
         cands.append(c)
@@ -252,3 +252,92 @@ def step_outcome(result: Any, check_errors: bool = True) -> Dict[str, Any]:
     elif check_errors and error_text(obs):
         stop = f"the page reported a problem: \"{error_text(obs)}\""
     return {"status": str(st), "obs": _short(obs, 160), "stop": stop}
+
+
+# ================================================================================================ subgoal focus (SG)
+# Subgoal-focused execution (live session's proposal, 2026-12-03; the operator's wording: "CAM chooses an intermediate
+# objective and can then carry out a coherent sequence ... without invoking its entire high-level reasoning"). After a
+# fully deliberated decision, the intermediate objective CAM states in its own reasoning becomes a temporary focused
+# task: the following decisions keep CAM's normal (short) reasoning but read a focused context - the subgoal as the
+# objective text, the steps done and observations since it was set, the tool list, the identity / resource lines; no
+# carried notes, no earlier history, no data blocks. Control returns to the full context when CAM writes SUBGOAL_DONE
+# or SUBGOAL_ABANDON, on a failed / denied step, a human-verification request, a page reporting a problem, a step or
+# age bound, a new objective or a strategic switch. Selection and authorization are unchanged (LCL's values keep the
+# full objective); nothing is site-specific.
+
+@dataclass
+class SGConfig:
+    enabled: bool = False
+    max_steps: int = 10                 # focused decisions before the full context returns
+    max_decisions: int = 14
+    stop_on_error_text: bool = True
+    keep_blocks: str = ""               # digest blocks kept in the focused context (comma-separated; default none)
+
+    @classmethod
+    def from_cfg(cls, cfg: Any) -> "SGConfig":
+        sec = dict(cfg.section("sg")) if hasattr(cfg, "section") else {}
+        unknown = sorted(set(sec) - set(cls.__dataclass_fields__))
+        if unknown:
+            raise KeyError(f"unknown keys in the 'sg' config section: {unknown}")
+        return cls(**sec)
+
+
+_NOW = re.compile(r"(?:^|[.!\n]\s*)(?:so\s+)?(?:now|next|right now|first)[,:]?\s+(?:i(?:'ll| will| need to| should)|"
+                  r"let me|let's|we(?:'ll| will))\s+([^.!\n]{6,180})", re.IGNORECASE)
+
+
+def extract_subgoal(reasoning: str) -> Optional[str]:
+    """The intermediate objective CAM states in its own reasoning: the first action step of its declared plan that is
+    not a read batch (e.g. "Register an account NOW"); else the last "now / next I'll ... / let me ..." action
+    sentence. None when CAM states none (nothing is invented)."""
+    plan = extract_plan(reasoning)
+    for st in plan:
+        if st.startswith("first the reads"):
+            continue
+        if _is_action(st) and not _is_read(st):
+            return _short(st, 180)
+    hits = [m.group(1).strip() for m in _NOW.finditer(str(reasoning or ""))]
+    hits = [h for h in hits if _is_action(h) and not _is_read(h)]
+    return _short(hits[-1], 180) if hits else None
+
+
+@dataclass
+class Subgoal:
+    text: str
+    declared_at: int
+    start_ts: float
+    objective: str = ""
+    strategy: Optional[str] = None
+    done: List[Dict[str, Any]] = field(default_factory=list)
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {"text": self.text, "declared_at": self.declared_at, "start_ts": self.start_ts,
+                "objective": self.objective, "strategy": self.strategy, "done": list(self.done[-12:])}
+
+    @classmethod
+    def from_dict(cls, d: Dict[str, Any]) -> "Subgoal":
+        return cls(str(d.get("text", "")), int(d.get("declared_at", 0)), float(d.get("start_ts", 0.0)),
+                   str(d.get("objective", "")), d.get("strategy"), list(d.get("done") or []))
+
+
+def focused_objective(sg: Subgoal, objective: str) -> str:
+    first = str(objective or "").strip().split(". ")[0][:240]
+    return (f"Your current intermediate objective, which you (CAM) set yourself toward your overall objective "
+            f"(\"{first}\"): {sg.text}\nWork on this intermediate objective now, step by step, with the tools "
+            f"listed. When it is achieved, write SUBGOAL_DONE in your reasoning; if it turns out to be wrong or "
+            f"impossible, write SUBGOAL_ABANDON and say why.")
+
+
+def subgoal_block(sg: Subgoal) -> str:
+    done = "\n".join(f"- {d.get('op')}: {d.get('status')} {d.get('obs', '')}"[:220] for d in sg.done[-8:])
+    return (f"steps taken for this intermediate objective so far (decision {sg.declared_at} onward):\n" +
+            (done or "- none yet"))
+
+
+def subgoal_marker(text: str) -> Optional[str]:
+    t = str(text or "")
+    if "SUBGOAL_DONE" in t:
+        return "CAM declared the intermediate objective achieved"
+    if "SUBGOAL_ABANDON" in t:
+        return "CAM declared the intermediate objective wrong or impossible"
+    return None
