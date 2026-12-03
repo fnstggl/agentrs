@@ -114,10 +114,11 @@ class InnerConfig:
     goal_coef: float = 1.0           # weight of the goal term u (verified progress, else calibrated prediction)
     goal_predicted: bool = True      # pending decisions use the calibrated decision-time prediction (else 0)
     model_coef: float = 1.0          # weight of the all-candidate term -sum_i pi(i) beta_q z_i (world model's values)
-    # ACCEL-META (exact, off by default; docs in PolicyImprovementLoss.returns_scope / functional):
-    returns_memo: bool = False       # inside a returns_scope(), the psi-side of the loss (R_psi, r, G, standardised G)
+    # ACCEL-META (exact; the CAM Live default since 2026-12-03, docs/ACCELERATION.md section 10.5; docs in
+    # PolicyImprovementLoss.returns_scope / functional):
+    returns_memo: bool = True        # inside a returns_scope(), the psi-side of the loss (R_psi, r, G, standardised G)
                                      # is computed once per (psi, batch) and shared by every inner step / step-size try
-    value_baseline_reuse: bool = False   # a value baseline on a detached alias of theta is the main forward's value,
+    value_baseline_reuse: bool = True    # a value baseline on a detached alias of theta is the main forward's value,
                                          # detached (bitwise the same tensor values), not a second policy forward
 
     @classmethod

@@ -40,9 +40,9 @@ def _stack(seed=0, *, inner=(), meta=(), min_independent=2):
     auth = dg.LabMeasurementAuth()
     model, store, clock, ml = dg.make_stack(seed, ec, mix=1.0, meta_mix=0.0, check_measurement=auth,
                                             estimator="query", utility="direct", target_kl=0.05, replay_matured=16,
-                                            goal_coef=1.0, model_coef=1.0, **{k: True for k in meta})
-    for k in inner:
-        setattr(ml.inner.cfg, k, True)
+                                            goal_coef=1.0, model_coef=1.0, **{k: (k in meta) for k in META_SW})
+    for k in INNER_SW:                   # the reference path is explicit: the switches are on by default since 2026-12-03
+        setattr(ml.inner.cfg, k, k in inner)
     return ec, auth, store, clock, ml
 
 
@@ -126,13 +126,14 @@ def _opt_state(ml):
 
 
 # ============================================================================================================ tests
-def test_switches_default_off():
+def test_switches_are_the_default():
+    """2026-12-03: the exact meta switches are CAM Live's default (bitwise GPU parity on a run-10 copy)."""
     for f in INNER_SW:
-        assert getattr(InnerConfig(), f) is False
-        assert getattr(InnerConfig.from_cfg(CamLiveConfig.debug()), f) is False
+        assert getattr(InnerConfig(), f) is True
+        assert getattr(InnerConfig.from_cfg(CamLiveConfig.debug()), f) is True
     for f in META_SW:
-        assert getattr(MetaConfig(), f) is False
-        assert getattr(MetaConfig.from_cfg(CamLiveConfig.debug()), f) is False
+        assert getattr(MetaConfig(), f) is True
+        assert getattr(MetaConfig.from_cfg(CamLiveConfig.debug()), f) is True
     assert MetaConfig().theta_memo_cpu is True
 
 

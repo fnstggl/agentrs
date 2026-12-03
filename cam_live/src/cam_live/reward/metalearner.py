@@ -38,12 +38,14 @@
 """
 from __future__ import annotations
 
+import contextlib
+
 import copy
 import dataclasses
 import hashlib
 import math
 from dataclasses import dataclass, field
-from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Set, Tuple
+from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Set, Tuple, Iterator
 
 import torch
 from torch import Tensor, nn
@@ -118,17 +120,19 @@ class MetaConfig:
     target_kl: float = 0.05              # trust region of the live policy step (0: fixed inner_lr; INT2-7)
     max_inner_lr: float = 2.0            # largest live step the trust region may choose
     replay_matured: int = 16             # earlier decisions with final verified outcomes added to a support batch
-    # ACCEL-META (computation-preserving, all off by default; MetaLearner._episode_memo / _query_meta_update):
-    replay_memo: bool = False            # the no-graph replay deciding "the logged policy is the recomputed one" is
+    # ACCEL-META (computation-preserving; the CAM Live default since 2026-12-03 after bitwise GPU parity on a run-10
+    # copy - docs/ACCELERATION.md section 10.5; False restores the earlier computation; MetaLearner._episode_memo /
+    # _query_meta_update):
+    replay_memo: bool = True             # the no-graph replay deciding "the logged policy is the recomputed one" is
                                          # remembered per update event while every input of it is unchanged
-    theta_memo: bool = False             # theta_K (values) of the differentiable unroll is remembered the same way;
+    theta_memo: bool = True              # theta_K (values) of the differentiable unroll is remembered the same way;
                                          # the outer estimate's support checks then run on it first and an episode
                                          # they refuse is refused without building the unroll's graph
     theta_memo_cpu: bool = True          # ... remembered theta_K kept in host memory (bitwise copies)
-    zero_advantage_first: bool = False   # when every candidate query row's advantage U - b is exactly 0 the gradient of
+    zero_advantage_first: bool = True    # when every candidate query row's advantage U - b is exactly 0 the gradient of
                                          # an episode without an inner-data score term is identically 0: it is not
                                          # differentiated (support checks, objective and J_hat's running mean as usual)
-    lazy_query_encode: bool = False      # the query rows are encoded only once the independent-outcome count admits a
+    lazy_query_encode: bool = True       # the query rows are encoded only once the independent-outcome count admits a
                                          # meta-update (a refused call encodes nothing; an admitted one the same rows,
                                          # in the same order, under the same model)
 
@@ -800,7 +804,7 @@ class MetaLearner:
             has_u.append(bool(obj[a]) or any(bool(mea[j]) for j in js))
         # baseline group: every row whose utility can contain this row's outcome is in it (return-to-go chain)
         group = [f"rtg:life={life[a]}:held={int(held[a])}" for a in range(n)] if rtg else list(indep)
-        lazy = self._lazy_encode()
+        lazy = bool(getattr(self, "_collect_lazy", False)) and self._lazy_encode()
         ibq = None if lazy else self._query_batch([r for r, _ in ready])
         return _Episode(ei, evs, pair.support.window_id, pair.query.window_id, ibq, [r.exp_id for r, _ in ready],
                         U, has_u, group, held, {indep[a] for a in range(n) if obj[a] or mea[a]}, discarded,
@@ -829,6 +833,18 @@ class MetaLearner:
                 e.ibq = self._query_batch(e.ready_recs)
                 e.ready_recs = []
 
+    @contextlib.contextmanager
+    def _lazy_scope(self) -> Iterator[None]:
+        """ACCEL-META ``lazy_query_encode``: inside, ``_collect`` may leave the query rows unencoded - only the
+        meta-update path enters it (it encodes them itself, ``_encode_queries``, once a meta-update is admitted, or
+        only counts outcome groups); every other caller of ``_collect`` gets fully encoded episodes."""
+        prev = getattr(self, "_collect_lazy", False)
+        self._collect_lazy = True
+        try:
+            yield
+        finally:
+            self._collect_lazy = prev
+
     def _collect(self) -> Tuple[List[_Episode], Set[str], Set[str]]:
         eps = [e for e in (self._episode(i) for i in range(len(self.events))) if e is not None]
         groups = set().union(*[e.outcome_groups for e in eps]) if eps else set()
@@ -839,7 +855,8 @@ class MetaLearner:
         """Is there enough independent verified query evidence for a meta-update right now?"""
         if not self.events:
             return False, "no_policy_update_recorded"
-        _, used, _ = self._collect()
+        with self._lazy_scope():                     # outcome groups only: nothing is encoded for the count
+            _, used, _ = self._collect()
         if len(used) < self.mc.min_independent:
             return False, f"insufficient_independent_outcomes:{len(used)}<{self.mc.min_independent}"
         return True, ""
@@ -894,7 +911,8 @@ class MetaLearner:
 
     def _query_meta_update(self, now: float) -> MetaUpdateRecord:
         """The query-window estimator (one outer step from the decisions taken after each update event)."""
-        eps, used_groups, held_groups = self._collect()
+        with self._lazy_scope():
+            eps, used_groups, held_groups = self._collect()
         self._discard(eps)
         eps = [e for e in eps if e.ibq is not None or e.ready_recs]
         if len(used_groups) < self.mc.min_independent:

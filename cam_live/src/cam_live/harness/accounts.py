@@ -64,7 +64,8 @@ _TOOLS = {
                                   "(status credential_created). The password is generated and kept by the "
                                   "authorization service, bound to the site's host and registrable domain, and usable "
                                   "only by browser.fill and visual.type as secret:acct.<host>.<n> (credential_ref); "
-                                  "its value is not shown."),
+                                  "its value is not shown. Nothing is sent to the site: the account exists there only "
+                                  "after you register on the site's own sign-up page."),
     "account.update": ("local", "accounts.write",
                        "Update a registry entry: username, status (credential_created, registration_submitted, "
                        "verification_pending, active, failed, suspended, closed), profile_url, capabilities, "
