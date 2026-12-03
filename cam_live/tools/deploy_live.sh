@@ -56,7 +56,9 @@ mkdir -p "$R/auth/keys"
 install -m 0644 "$CONF/operator_ed25519.pub" "$R/auth/keys/operator.pub"
 cp "$SIGNED" "$R.signed.json"
 $PY -m cam_live.harness.browser --install-shared >/dev/null
-$PY -m cam_live.runtime.cli run --task "$TASK" --authorization "$R.signed.json" --run-dir "$R" --config "$CFG" \
+# the run's processes inherit the CPUs reserved for the live run (supervisor program camlive_cpuguard), if installed
+RES=$(python3 /opt/supervisor-scripts/camlive_cpuguard.py --print-reserved 2>/dev/null || true)
+${RES:+taskset -c "$RES"} $PY -m cam_live.runtime.cli run --task "$TASK" --authorization "$R.signed.json" --run-dir "$R" --config "$CFG" \
     --init-from "$INIT" --init-mode lifetime --accept-ephemeral-storage
 # 4. the current live run for the supervisor services (2026-12-03, after a container stop killed run 10 and its loose
 #    backup loop): camlive_keeper resumes this run after a container restart (only while its status is running);

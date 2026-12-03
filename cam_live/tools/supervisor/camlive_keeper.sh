@@ -25,7 +25,9 @@ while true; do
     fi
     if [ "$dead" -ge 3 ]; then
       echo "$(date -u +%FT%TZ) $R: '$line' -> cam-live resume"
-      (cd "$REPO" && $PY -m cam_live.runtime.cli resume --run-dir "$R" 2>&1 | tail -8)
+      # the run's processes inherit the CPUs reserved for the live run (camlive_cpuguard --print-reserved)
+      RES=$(python3 /opt/supervisor-scripts/camlive_cpuguard.py --print-reserved 2>/dev/null)
+      (cd "$REPO" && ${RES:+taskset -c "$RES"} $PY -m cam_live.runtime.cli resume --run-dir "$R" 2>&1 | tail -8)
       dead=0
       sleep 600
     fi

@@ -27,10 +27,38 @@ def _siblings(c):
 
 RESERVED = set().union(*(_siblings(c) for c in range(N)))
 RESEARCH = set(range(ncpu)) - RESERVED
+
+
+def _package(c):
+    try:
+        return int(open(f"/sys/devices/system/cpu/cpu{c}/topology/physical_package_id").read())
+    except OSError:
+        return 0
+
+
+# CPU-only research runs on the other socket(s): with research on the live socket's unreserved cores, the live decode
+# step still took 120-130 ms instead of 65-80 (shared cache and memory bandwidth). Research jobs that use a GPU (their
+# CUDA_VISIBLE_DEVICES names one) keep the live socket's unreserved cores as well, next to the GPUs they drive.
+if "--print-reserved" in sys.argv:            # for the live launch tools: `taskset -c $(... --print-reserved) ...`
+    print(",".join(str(c) for c in sorted(RESERVED)))
+    sys.exit(0)
+LIVE_SOCKET = _package(0)
+RESEARCH_CPU = {c for c in RESEARCH if _package(c) != LIVE_SOCKET} or RESEARCH
+
+
+def _uses_gpu(pid):
+    try:
+        env = open(f"/proc/{pid}/environ", "rb").read().split(b"\0")
+    except OSError:
+        return False
+    for kv in env:
+        if kv.startswith(b"CUDA_VISIBLE_DEVICES="):
+            return any(ch.isdigit() for ch in kv.split(b"=", 1)[1].decode(errors="replace"))
+    return False
 VENVS = ("/workspace/agentrs/.venv_ornith/bin/python", "/workspace/cam-reuse/venvs/")   # research interpreters
 SKIP = ("cam_live.runtime", "service_boot.py", "export_live_logs", "camlive_", "harness.credentials", "harness.browser")
 print(f"{time.strftime('%FT%TZ', time.gmtime())} camlive_cpuguard: reserved for the live run {sorted(RESERVED)}; "
-      f"research on {len(RESEARCH)} CPUs", flush=True)
+      f"GPU research on {len(RESEARCH)} CPUs, CPU-only research on {len(RESEARCH_CPU)} (other socket)", flush=True)
 while True:
     changed = []
     for p in os.listdir("/proc"):
@@ -46,12 +74,13 @@ while True:
         if not any(v in cmd for v in VENVS) or any(s in cmd for s in SKIP):
             continue
         n = 0
+        allowed = RESEARCH if _uses_gpu(pid) else RESEARCH_CPU
         try:
             for t in os.listdir(f"/proc/{p}/task"):
                 tid = int(t)
                 cur = os.sched_getaffinity(tid)
-                if cur & RESERVED:
-                    os.sched_setaffinity(tid, (cur & RESEARCH) or RESEARCH)
+                if cur - allowed:
+                    os.sched_setaffinity(tid, (cur & allowed) or allowed)
                     n += 1
         except OSError:
             continue
