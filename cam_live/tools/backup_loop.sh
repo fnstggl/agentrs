@@ -11,6 +11,26 @@ RUN=$(readlink -f "$1"); INTERVAL=${2:-7200}; KEEP=${3:-3}
 REPO=$(cd "$(dirname "$0")/../.." && pwd)
 NAME=$(basename "$RUN")
 WORK=/workspace/agentrs-cache/backup_work; mkdir -p "$WORK"
+# a restarted loop (supervisor or container restart) first waits out the interval since this run's newest complete
+# backup (2026-12-03: an upload of ~1 GB took ~1 h; an immediate repeat would only add another)
+AGE=$(python3 - "$NAME" <<'EOF' 2>/dev/null
+import json, sys, time, calendar, urllib.request
+name = sys.argv[1]
+tok = open("/root/.secrets/github_token").read().strip()
+H = {"Authorization": f"Bearer {tok}", "User-Agent": "camlive-backup", "Accept": "application/vnd.github+json"}
+rels = json.load(urllib.request.urlopen(urllib.request.Request(
+    "https://api.github.com/repos/fnstggl/agentrs/releases?per_page=100", headers=H)))
+done = [r for r in rels if r["tag_name"].startswith(f"ckpt-camlive-live-{name}-") and r["assets"]
+        and all(a["state"] == "uploaded" for a in r["assets"])]
+if done:
+    newest = max(calendar.timegm(time.strptime(r["created_at"], "%Y-%m-%dT%H:%M:%SZ")) for r in done)
+    print(int(time.time() - newest))
+EOF
+)
+if [ -n "$AGE" ] && [ "$AGE" -lt "$INTERVAL" ]; then
+  echo "$(date -u +%FT%TZ) newest complete backup of $NAME is ${AGE} s old; next in $((INTERVAL - AGE)) s"
+  sleep $((INTERVAL - AGE))
+fi
 while true; do
   # staging left by an interrupted backup (killed loop, failed upload): removed after 6 h
   find "$WORK" -maxdepth 1 -mindepth 1 \( -name 'camlive-backup-*' -o -name 'stage-*' \) -mmin +360 -exec rm -rf {} + 2>/dev/null
