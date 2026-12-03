@@ -17,7 +17,8 @@ import sys
 from typing import Any, Dict, List, Optional, Sequence
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
-from cam_live.procedure import _SEQ, _is_action, _is_read, _lead, _short, extract_plan  # noqa: E402
+from cam_live.procedure import (_SEQ, _is_action, _is_read, _lead, _short, extract_plan,  # noqa: E402
+                                extract_subgoal)
 
 OUTWARD = set("""register post publish send submit reply invite join sign signup sign-up email message announce upload
 share launch deploy pin""".split())
@@ -56,6 +57,8 @@ def outward(step: str) -> bool:
     if t.startswith("first the reads"):
         return False
     w = re.split(r"[\s(:,.;/]+", t, maxsplit=1)[0] if t else ""
+    if w in ("create", "set", "open", "make") and re.search(r"\baccount|\bprofile\b", t):
+        return True                                  # creating an account is an outward step
     return w in OUTWARD or bool(re.match(r"^[a-z_]+\.(send|post|publish|create|register|submit|reply)", t))
 
 
@@ -103,6 +106,20 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                      "first_outward_step_index": {"mean": round(sum(firsts) / len(firsts), 2) if firsts else None,
                                                   "at_0_or_1": sum(1 for x in firsts if x <= 1)}}
         print(name, rep[name])
+    # SG: the intermediate objective CAM states in its own reasoning (what subgoal-focused execution would pursue)
+    kinds: Dict[str, int] = {}
+    examples: Dict[str, List[str]] = {}
+    for t in texts:
+        g = extract_subgoal(t)
+        k = "none" if not g else ("outward" if outward(g) else ("read" if _is_read(g) else "internal"))
+        kinds[k] = kinds.get(k, 0) + 1
+        if g and len(examples.setdefault(k, [])) < 8:
+            examples[k].append(g)
+    rep["subgoal"] = {"kinds": kinds, "share": {k: round(v / max(1, len(texts)), 3) for k, v in kinds.items()},
+                      "examples": examples}
+    print("subgoal", rep["subgoal"]["share"])
+    for k, v in examples.items():
+        print("  ", k, [x[:70] for x in v[:5]])
     if a.json:
         with open(a.json, "w") as f:
             json.dump(rep, f, indent=1)

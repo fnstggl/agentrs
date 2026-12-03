@@ -66,7 +66,7 @@ attach link research study explore compare analyze analyse plan iterate improve 
 set-up sign-up signup login log-in pin generate design implement code compose summarize summarise note record
 commit figure determine identify evaluate assess""".split())
 _READ_VERBS = set("""check read get list search fetch inspect review look view browse recheck test monitor observe track
-measure research study explore compare analyze analyse gather collect find see""".split())
+measure research study explore compare analyze analyse gather collect find see re-establish reestablish""".split())
 _READ_TOOL = re.compile(r"\b[a-z_]+\.(get|list|read|fetch|search|inspect|status|stats|events|info|view|find)\w*",
                         re.IGNORECASE)
 
@@ -286,18 +286,29 @@ _NOW = re.compile(r"(?:^|[.!\n]\s*)(?:so\s+)?(?:now|next|right now|first)[,:]?\s
                   r"let me|let's|we(?:'ll| will))\s+([^.!\n]{6,180})", re.IGNORECASE)
 
 
+_DELIBERATE = set("""decide commit determine choose pick plan consider figure evaluate assess think reconsider iterate
+reflect""".split())
+
+
+def _executable(step: str) -> bool:
+    """An action step that is neither a read nor a deliberation (deciding is what the full context is for)."""
+    t = _lead(step)
+    w = re.split(r"[\s(:,.;/+]+", t.lower(), maxsplit=1)[0] if t else ""
+    return _is_action(step) and not _is_read(step) and w not in _DELIBERATE
+
+
 def extract_subgoal(reasoning: str) -> Optional[str]:
-    """The intermediate objective CAM states in its own reasoning: the first action step of its declared plan that is
-    not a read batch (e.g. "Register an account NOW"); else the last "now / next I'll ... / let me ..." action
-    sentence. None when CAM states none (nothing is invented)."""
+    """The intermediate objective CAM states in its own reasoning: the first executable step of its declared plan
+    (not a read batch, not a deliberation such as "decide the niche"; e.g. "Register an account NOW"); else the last
+    "now / next I'll ... / let me ..." executable sentence. None when CAM states none (nothing is invented)."""
     plan = extract_plan(reasoning)
     for st in plan:
         if st.startswith("first the reads"):
             continue
-        if _is_action(st) and not _is_read(st):
+        if _executable(st):
             return _short(st, 180)
     hits = [m.group(1).strip() for m in _NOW.finditer(str(reasoning or ""))]
-    hits = [h for h in hits if _is_action(h) and not _is_read(h)]
+    hits = [h for h in hits if _executable(h)]
     return _short(hits[-1], 180) if hits else None
 
 
