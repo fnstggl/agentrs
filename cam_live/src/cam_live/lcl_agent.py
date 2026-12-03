@@ -41,6 +41,14 @@ class LCLController:
         self.state = LCLState(self.c, int(cfg.seed))
         self.objectives: List[str] = []
         self.provider = LCLLoss(self.heads, self.c, self._trajectories, seed=int(cfg.seed))
+        # RF (docs/RF.md section 6): learned objective relevance of verifiable intermediate outcomes (off by default)
+        self.relevance = None
+        if self.c.relevance:
+            from .feedback.agent_hook import AgentFeedback
+            from .feedback.lcl_relevance import LCLRelevance, RelevanceConfig
+            self.relevance = LCLRelevance(RelevanceConfig.from_lcl(self.c), embed=AgentFeedback._embedder(agent))
+            if self.c.relevance_targets:
+                self.provider.relevance_label = self._relevance_label
         self.cur: Dict[str, Any] = {}
         self.open_now: List[str] = []           # repertoire outcomes not yet achieved in this objective
         self.updates = 0
@@ -199,6 +207,22 @@ class LCLController:
             if pol is not None:
                 e.extras["lcl_reward_policy"] = float(pol[i])
 
+    def _relevance_label(self, rec: Any) -> float:
+        """RF: the soft label of ``lcl_verified`` for a decision with verified positives: the largest weight."""
+        from .feedback.lcl_relevance import positives
+        pos, _ = positives(rec)
+        if not pos or self.relevance is None:
+            return 1.0
+        goal = str(getattr(rec, "goal_text", "") or "")
+        return max(self.relevance.weight(goal, k) for k, _ in pos)
+
+    def _goal(self) -> str:
+        fn = getattr(self.a, "_goal_text", None)
+        try:
+            return str(fn()) if callable(fn) else str(getattr(self.a.task, "objective", "") or "")
+        except Exception:  # noqa: BLE001
+            return ""
+
     def _utility(self, sc: Dict[str, torch.Tensor], opts: Sequence[str]) -> Tuple[torch.Tensor, ...]:
         """(Q(a | O) [N, M], repertoire value [N, M], member utilities [N, M], verified logit [N], P_verified [N],
         U [N]) from ``score_candidates``: U = mean_m (w_obj Q(a | O) + w_rep sum_u w(u) Q(a | u)) + w_ver P_verified."""
@@ -209,6 +233,12 @@ class LCLController:
         u = (self.state.intention or {}).get("u")
         if opts:
             w = torch.full((len(opts),), 1.0 / len(opts))
+            if self.relevance is not None and self.c.relevance_repertoire and self.relevance.a > 0:
+                # RF: the repertoire weighted by what each outcome is learned to be worth for this objective
+                g = self._goal()
+                rw = torch.tensor([self.relevance.weight_text(g, x) for x in opts])
+                if float(rw.sum()) > 0:
+                    w = rw / rw.sum()
             if u in opts:
                 w = 0.5 * w
                 w[list(opts).index(u)] += 0.5
@@ -629,6 +659,8 @@ class LCLController:
                     st.pending.pop(k, None)
         # changed mechanics: while reliability is low, LCL's replay emphasises the newest decisions
         self.provider.recency = (1.0 - st.reliab) if self.c.adapt else 0.0
+        if self.relevance is not None:                    # RF: notes, hindsight targets, refits, authority evidence
+            self.last_relevance = self.relevance.update(self._trajectories(), float(self.a.clock.now()))
         if not (self.c.learn and self.a.settings.learning) or self.c.steps_per_decision <= 0:
             return []
         ups = self.a.learner.run_providers([self.provider.name], self.c.steps_per_decision, budget_s=budget_s,

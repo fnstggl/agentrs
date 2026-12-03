@@ -163,6 +163,15 @@ class LCLConfig:
     support_experience: int = 3          # executions (matured) of an approach that give its learned values full
                                          # support whatever the backbone's prior (0: prior support only)
     explore_digest: bool = True          # CAM's exploratory focus as a data block of the proposer's digest
+    # --- RF (2026-12-03, docs/RF.md section 6): the learned objective relevance of verifiable intermediate outcomes
+    # (feedback.lcl_relevance). Off: every verified positive counts 1 (as before). On: the weight of a positive is
+    # a rho(g, u) + (1 - a), a = the relevance's authority from prospective evidence (0 until earned) ---
+    relevance: bool = False
+    relevance_targets: bool = True       # the soft label of lcl_verified: the largest weight among the positives
+    relevance_repertoire: bool = True    # the ordinary utility's repertoire weights proportional to the weights
+    relevance_fixed: float = -1.0        # >= 0: fixed relevance authority (matched evaluations), no evidence needed
+    relevance_horizon: int = 6           # decisions of verified objective progress credited to an outcome
+    relevance_seed: int = 0
 
     @classmethod
     def from_cfg(cls, cfg: Any) -> "LCLConfig":
@@ -290,6 +299,8 @@ class LCLLoss:
         self.rng = random.Random(f"lcl:{seed}")
         self.steps = 0
         self.recency = 0.0                          # share of recent-pool draws from the newest decisions (adapt)
+        #: RF: record -> soft label of a decision with a verified positive (None: 1, as before)
+        self.relevance_label: Any = None
 
     def eligible(self, record: Any) -> bool:
         return getattr(record, "result", None) is not None
@@ -370,7 +381,10 @@ class LCLLoss:
             boot_k = (bi - t) if bi is not None else 0
             parts[-1] = (part, boot_k)
             nw = steps[t].new
-            ver_y.append(1.0 if nw else 0.0)
+            y_v = 1.0 if nw else 0.0
+            if nw and self.relevance_label is not None:      # RF: a positive counts what it is learned to be worth
+                y_v = max(0.0, min(1.0, float(self.relevance_label(rec))))
+            ver_y.append(y_v)
             ver_m.append(nw is not None)
             if fut:                                    # intention usefulness: what followed achieving u
                 j, u = fut[self.rng.randrange(len(fut))]

@@ -4042,7 +4042,9 @@ class CamLiveAgent:
                                     "goal_free_fast": self.goal_free.fast.state_dict(),
                                     "py_rng": _rng_state(self.rng), "proposer_rng": _rng_state(self.proposer.rng),
                                     "persistent_state": self.persist.state_dict() if self.persist is not None else None,
-                                    "feedback": self.feedback.state_dict() if self.feedback is not None else None}
+                                    "feedback": self.feedback.state_dict() if self.feedback is not None else None,
+                                    "lcl_relevance": self.lcl.relevance.state_dict()
+                                    if self.lcl is not None and self.lcl.relevance is not None else None}
         init = getattr(self, "init_provenance", None)        # LL: a warm-started lifetime names where it began
         info = save_checkpoint_at(path, state, notes=f"agent decisions={self.n_decisions}", clock=self.clock,
                                   parent=(self.checkpoint_id or f"{init['checkpoint_id']} ({init['mode']} warm start)")
@@ -4072,6 +4074,9 @@ class CamLiveAgent:
         self._load_meta_batches(aux.get("meta_batches", {}))
         if self.feedback is not None:                      # RF: None = a checkpoint written before RF (starts empty)
             self.restore_report["feedback_restored"] = self.feedback.load_state_dict(aux.get("feedback"))
+        if self.lcl is not None and self.lcl.relevance is not None and aux.get("lcl_relevance"):
+            self.lcl.relevance.load_state_dict(aux["lcl_relevance"])           # RF: LCL relevance (section 6)
+            self.restore_report["lcl_relevance_restored"] = True
         self.predictor.set_fast_state(self.learner.fast_state)
         self._load_predictor_state(aux.get("predictor", {}))
         if aux.get("goal_free"):
@@ -4176,6 +4181,14 @@ class CamLiveAgent:
         self.goal_free = GoalFreeMode(self.model, self.model.new_fast_state(),     # at the loaded learned prior
                                       GoalFreeBudget(seconds=s.goal_free_seconds, decisions=s.goal_free_decisions),
                                       clock=self.clock)
+        rel = (((st.aux_state or {}).get("agent") or {}).get("lcl_relevance")
+               if isinstance(st.aux_state, dict) else None)
+        if self.lcl is not None and self.lcl.relevance is not None and rel:
+            # RF: the learned relevance network is acquired knowledge (weights mode: the network only - its evidence
+            # and authority are not carried; a matched evaluation fixes authority with lcl.relevance_fixed)
+            self.lcl.relevance.load_state_dict(rel, weights_only=(mode == "weights"))
+            rep["lcl_relevance"] = {"loaded": True, "weights_only": mode == "weights",
+                                    "value_version": self.lcl.relevance.value.version}
         if mode == "weights":
             self.meta.reward.lifetime.new_lifetime()       # R_psi's lifetime context is temporary adaptive state
             if self.meta.placebos is not None:             # never-trained controls: psi_0 = this run's initial R_psi

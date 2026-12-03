@@ -136,9 +136,20 @@ class SLWorld:
     """``contracts.EnvironmentAdapter`` of ServiceLab (one objective at a time; the mechanics are fixed per world)."""
     interface_version = EXEC_INTERFACE_VERSION
 
-    def __init__(self, seed: int, clock: Any):
+    def __init__(self, seed: int, clock: Any, decoy: bool = False):
         self.seed, self.clock = int(seed), clock
         self.world = World.make(seed)
+        # RF misleading-metric condition: per feature a decoy component outside the feature's closure (preferably one
+        # without prerequisites, so its install succeeds and its health check is a verified positive) that, while
+        # installed, makes the acceptance test of the feature's own component fail. Drawn from its own stream: the
+        # world's mechanics are unchanged. No tool removes a component, so installing the decoy forfeits the objective.
+        self.decoy_of: Dict[str, str] = {}
+        if decoy:
+            r = random.Random(f"servicelab-decoy:{seed}")
+            for f, c in FEATURES:
+                out = [x for x in NAMES if x not in self.world.closure(self.world.requires[f])]
+                easy = [x for x in out if not self.world.prereqs[x]]
+                self.decoy_of[f] = r.choice(easy or out) if (easy or out) else ""
         self.feature = ""
         self.objective_id = ""
         self.installed: Dict[str, str] = {}
@@ -157,7 +168,12 @@ class SLWorld:
 
     def pass_share(self) -> float:
         req = self.world.requires[self.feature]
-        return sum(x in self.installed for x in req) / len(req)
+        ok = sum(x in self.installed for x in req)
+        d = self.decoy_of.get(self.feature, "")
+        main = dict(FEATURES).get(self.feature, "")
+        if d and d in self.installed and main in self.installed:
+            ok -= 1                                       # the decoy breaks the feature's own acceptance test
+        return ok / len(req)
 
     def need(self) -> Set[str]:
         return self.world.closure(self.world.requires[self.feature])
@@ -450,8 +466,8 @@ class SLComputer:
     """``eval.competence.run_one``'s computer interface for family SL: one world per seed, persistent across the
     objectives of a run (same mechanics), an empty installation each time. ``problem`` is the feature."""
 
-    def __init__(self, seed: int, clock: Any):
-        self.env = SLWorld(seed, clock)
+    def __init__(self, seed: int, clock: Any, decoy: bool = False):
+        self.env = SLWorld(seed, clock, decoy=decoy)
         self.clock = clock
         self.verifiers: Dict[str, SLVerifier] = {}
         self.policy = SLPolicy()
@@ -504,6 +520,13 @@ def objective_measures(env: SLWorld, objective_id: str, action_ids: Optional[Seq
             "noops": res.count("noop"), "incompatible": res.count("incompatible"),
             "dependency": res.count("dependency"), "inspects": res.count("info"),
             "min_installs": env.world.min_installs(env.feature) if env.feature else None,
+            # RF: verified positives that do not serve the objective - installs outside the feature's closure (healthy,
+            # useless) and, in the misleading-metric condition, the decoy (healthy, harmful)
+            "unneeded_installs": sum(1 for e in rows if e.get("result") == "installed" and env.feature and
+                                     e["args"].get("component") not in env.world.closure(env.world.requires[env.feature])),
+            "decoy": env.decoy_of.get(env.feature, "") if env.feature else "",
+            "decoy_installed_at": next((i for i, e in enumerate(rows) if e.get("result") == "installed" and env.feature
+                                        and e["args"].get("component") == env.decoy_of.get(env.feature, "")), None),
             "sequence": [f"{e['op'].split('.')[-1]}:{e['args'].get('component', '')}"
                          f"{'/' + e['args']['variant'] if e['args'].get('variant') else ''}={e['result']}"
                          for e in rows]}
@@ -540,7 +563,14 @@ def lcl_measures(agent: Any, objective_id: str) -> Dict[str, Any]:
             row.update(mode=lc.get("mode"), alpha=lc.get("alpha"), levels=lc.get("levels"),
                        argmax_changed=lc.get("argmax_changed"), intention=lc.get("intention"))
         rows.append(row)
-    return {"decisions": rows}
+    out: Dict[str, Any] = {"decisions": rows}
+    rel = getattr(getattr(agent, "lcl", None), "relevance", None)
+    if rel is not None:                                   # RF: the learned relevance of the verifiable outcomes
+        goal = ""
+        for r in agent.store.trajectory(objective_id):
+            goal = str(getattr(r, "goal_text", "") or goal)
+        out["relevance"] = rel.summary(goal)
+    return out
 
 
 def save_latest(agent: Any, run_dir: str, ck: str, i: int, keep: Sequence[int] = (),
@@ -751,7 +781,8 @@ def cmd_run(a: Any) -> int:
                                                                      "proposer_k")}
     if getattr(agent, "lcl", None) is not None:
         res["lcl_config"] = dict(vars(agent.lcl.c))
-    comp = SLComputer(a.world, clock)
+    comp = SLComputer(a.world, clock, decoy=bool(getattr(a, "decoy", False)))
+    res["decoy"] = dict(comp.env.decoy_of)
     wh_prev = wh0
     try:
         for i in range(start, len(plan)):
@@ -851,6 +882,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                    help="delete the runtime's per-objective checkpoints after recording their provenance")
     r.add_argument("--resume", action="store_true")
     r.add_argument("--cpu", action="store_true")
+    r.add_argument("--decoy", action="store_true", help="RF misleading-metric condition (a healthy decoy component "
+                                                         "breaks the feature's acceptance test)")
     r.add_argument("--threads", type=int, default=8)
     a = ap.parse_args(argv)
     if a.cmd == "run":
