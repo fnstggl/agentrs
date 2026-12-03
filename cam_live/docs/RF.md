@@ -193,6 +193,47 @@ version, authority), `consequence_outcome` (verified progress and the estimate's
 (evidence decisions), `consequence_value_update` (applied refits), `feedback_step`, `feedback_scheduled`. No new
 model inference for reporting.
 
+### 2.9 Browser-based environmental feedback (operator amendment §19) — `feedback/page_metrics.py`, runtime
+
+The generalized feedback does not depend on platform APIs: CAM can follow any page it may read through the browser.
+
+* **Discovery and extraction from ordinary pages** (`page_metrics.extract`): from a structured browser observation
+  (visible-text digest, control names, tables, headings, and what perception already parsed) every count the page
+  shows, in the general forms pages use — labelled (`Visitors: 1,234`, `Stars 45`, `Comments (4)`), number before a
+  noun (`1,234 views`, `57 points by ... | 12 comments`), dashboard cards (a label line and a number line) and table
+  cells — with the words shown, the section (nearest heading, numbers removed so it stays stable), occurrence and a
+  confidence. Time expressions, scale maxima (`out of 5 stars`), numbers glued to names and per-person list items are
+  not counts; nothing is invented. No code knows any site.
+* **Tracking** (`page_metrics.match`): a locator (key, section, occurrence) finds the same measurement on a later
+  observation, also after the page was re-arranged; a measurement no longer shown is missing (never 0); new ones are
+  added; HTTP 404 / 410 is removal.
+* **Persistent references** (`FeedbackHub.watch_page`): a page CAM published (`publish.submit` names its address) or a
+  page CAM chose to follow with the new tool `internal.watch(url, kind, reason)` (artifact or account page; off unless
+  `InternalExecutor(watch_tool=True)` or `CAM_FEEDBACK_WATCH=1` in the environment service: it changes the live tool
+  set). For an artifact, what the page showed when the reference was made is the baseline, so later changes are its
+  consequences; account / dashboard changes are recorded without crediting any decision. Metric keys
+  `web.<site>.<key>` carry their meaning, section, source and the extraction confidence as reliability.
+* **Scheduled observation without deliberation** (`LiveRuntime._watch_measure`): the hub's obligation for a page
+  becomes a due question of category `browser_watch`; the runtime itself performs `browser.open_tab` →
+  `browser.navigate` → `browser.close_tab` in the isolated read-only session `research:watch` (never the identity
+  session or the learner's tabs), each primitive authorized by the policy like any action (destination rules, rate
+  limits, audit), at most 4 per cycle, intervals adapting to whether the page changed (5 min - 2 days per page).
+  One observation costs up to three read primitives against the task's hourly read budget
+  (`limits.adaptive.read_actions_per_hour`, 240 in the live task), so a handful of followed pages use a small share of
+  it; the authorization service, not this code, enforces the limit. The page goes to the hub
+  (readings, value learning, world-model targets of the originating decision) and one factual line ("scheduled
+  observation of <url>: view 1,290 (+56), like 26 (+2)") to the learner's context; no decision is taken.
+* **Not done**: authenticated dashboards need the identity session (persistent cookies) and therefore a background-tab
+  protocol in the browser service owned by the procedural session (feat/cam-ms2) — agreed, not built; visual
+  extraction (screenshots / grounding models) is not used: the live task offers no `visual.*` tools.
+* **Validation** (`tests/harness/env/test_rf_page_metrics.py`, `test_rf_watch_runtime.py`, real Chromium,
+  `-m browser`): seven unfamiliar layouts (`harness/staging/feedback_sites.py`: forum thread, blog post, code
+  repository, analytics dashboard, store listing, video page, Q&A) — every ground-truth count discovered (recall 1.0),
+  at most one stray metric, every tracked measurement re-identified with its new value after the counts changed,
+  removal detected; through the real runtime, a page followed once is observed on schedule, its changes reach the
+  ledger as changes of the originating artifact, the obligation outcomes are unverified, the learner's context gets the
+  factual line, and no action other than the single `internal.watch` and waits is ever decided.
+
 <!-- EXPERIMENTS -->
 
 ## 5. Integration proposal (directive section 18; for the live session, at a run transition)
@@ -207,6 +248,7 @@ it starts the hub empty (`restore_report.feedback_restored = False`).
 | D1 artifact-id canonical questions + runtime skips placeholder metrics | none (code) | `test_canonical_query_strips_artifact_ids...`; 0 of the 11 metrics CAM ever predicted live are affected (neutral today) | integrate: fixes the misattribution CAM's first outward messages would trigger |
 | D2 publication / skill results keep consequence questions | none (code) | harness skill and publishing tests (227 passed) | integrate |
 | D4 verifier secondary measures into the ledger | with `feedback.enabled` | `test_verified_secondary_measures...` | with the hub |
+| §19 page references, scheduled read-only browser observation, generic page metrics | `feedback.enabled` + `CAM_FEEDBACK_WATCH=1` (tool) | 2 real-browser tests (seven unfamiliar layouts; runtime schedule) | integrate with the hub; the tool changes the live tool set (live session's decision) |
 | consequence ledger, obligations, re-measurements through verifier / environment, world-model targets at every measured horizon, value learning, journal records | `feedback.enabled: true`, `use_value: false` | 16 unit tests; `test_rf_feedback_agent` (agent + real runtime: obligations scheduled with origin `obligation`, measured by the environment and never verified, re-measurements attached at their horizon, labelled records logged, checkpoint round trip) | integrate as a permanent default (observation and learning only; no decision influence). Live today it has nothing to follow until CAM posts or creates an invite |
 | progress review under `consequence` | `runtime.progress_rule: consequence` (+ `progress_information_reviews`, `progress_awaiting_reviews`) | 2 tests + the 12 existing AR tests; replay of runs 2-11 | the live session's decision: under the replay every run 2-11 would have stopped at review 3 (~36 decisions) instead of being extended on read-only novelty. Its effect on what CAM then does (the stall observation reaches the learner sooner) is not measured |
 | learned value in the goal term of pending decisions | `feedback.use_value: true` | section 4 | see section 4's conclusion |
