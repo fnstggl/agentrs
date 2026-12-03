@@ -278,7 +278,17 @@ Paired return differences:
 the focus made the newly available bundle unreachable: 0 of 8 bundles, 2 of 44 achieved, -0.099 against L. Hence the
 structural candidates for uncovered tool families.
 
-**Not yet in:** the learning arm with causal approaches (MS2s) and the SLC held-out evaluations are running.
+**Learning with causal approaches (MS2s).**
+- It is *worse* than MS2us while learning: -0.052 [-0.101, -0.013] (p 0.012; 12 of 48 objectives lower, 2 higher;
+  12/48 achieved).
+- Within 12 objectives the policy test cannot grant authority. Randomised control of 20 % of the objectives by an
+  untrained learned policy is then pure cost, as section 2.3 predicts.
+- Its held-out evaluation (MS2sF / MS2sn) is still running.
+
+**Held-out** (4 unfamiliar features x 2 passes, weights-only from each arm's final checkpoint, learning off;
+`slc_heldout.json`): MS2us 8/32, 0.182 against L 8/32, 0.174 (+0.009, n.s.). The cross-family gain while learning
+did not carry over to unfamiliar features at this scale. In both arms the held-out objectives were won almost only by
+the bundle and the marketplace.
 
 
 ## 5. Focused validation on the actual architecture (live Ornith-1.5-9B, m73.6 weights, GPU 3)
