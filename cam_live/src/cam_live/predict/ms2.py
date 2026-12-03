@@ -76,6 +76,11 @@ class Strategy2:
     p0: Optional[float] = None                         # author's rating P(achieves the objective)
 
     @property
+    def ops(self) -> List[str]:
+        """The tools it lists (the interface generation-1 code reads: recovery, credit)."""
+        return self.tools
+
+    @property
     def text(self) -> str:
         """The structured text the shared network encodes (its learned representation's input)."""
         s = self.effect.strip()

@@ -1088,8 +1088,12 @@ class CamLiveAgent:
         # multiscale strategic level (predict.ms; docs/MULTISCALE.md): a level of LCL's decision cycle, registered
         # before any checkpoint load as well
         from .ms_agent import MSController
-        self.ms: Optional[MSController] = MSController(self, cfg) \
-            if (self.lcl is not None and cfg.section("ms").get("enabled")) else None
+        _ms_on = self.lcl is not None and cfg.section("ms").get("enabled")
+        if _ms_on and int(cfg.section("ms").get("gen", 1) or 1) == 2:     # second generation (docs/MULTISCALE2.md)
+            from .ms2_agent import MS2Controller
+            self.ms: Optional[MSController] = MS2Controller(self, cfg)
+        else:
+            self.ms = MSController(self, cfg) if _ms_on else None
         # ---- durable experience, registries ----
         self.store = SqliteExperienceStore(os.path.join(self.dir, RunFiles.STORE), seed=cfg.seed, durable=s.durable)
         # ---- persistent latent state of the experiential core, carried across decisions (PS, KF-E04) ----

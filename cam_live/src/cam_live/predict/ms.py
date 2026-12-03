@@ -123,6 +123,22 @@ class MSConfig:
     digest: bool = True
     digest_chars: int = 600
     prog_floor: float = 0.02              # forecasts are clipped to [floor, 1 - floor] in the betting test
+    # ---- generation 2 (predict.ms2 / ms2_agent; docs/MULTISCALE2.md); ignored unless gen = 2
+    gen: int = 1
+    info_gate: bool = True                # information mass by its measured effect on decisions
+    gate_decay: float = 0.35
+    gate_floor: float = 0.02
+    vpi_scale: float = 0.25               # weight of the value of information about alternatives (lab: 1.0 investigates
+                                          # too often and interrupts procedures; 0.25 best)
+    exec_split: bool = True               # execution competence apart from strategic effectiveness
+    milestones: bool = True               # learned Bayes factors of intermediate outcomes
+    suspend: bool = True                  # a complete procedure awaiting its outcome is suspended, not repeated
+    delay_child_n: float = 2.0            # pseudo-pursuits shrinking a strategy's own delays to the pooled ones
+    w_net: float = 0.5                    # weight of the strategic network in the learned policy's values
+    q_min: float = 0.5                    # policy test: least probability of either choice at a randomised point
+    k_rand: int = 2                       # policy test: randomised disagreement points per objective
+    gen2_structural: str = "fallback"     # structural (tool-family) candidates: always | fallback (only without a
+                                          # generator or when generation gave nothing) | never
 
     @classmethod
     def from_cfg(cls, cfg: Any) -> "MSConfig":
@@ -514,6 +530,7 @@ class MSLoss:
         self.trajectories, self.current = trajectories, current
         self.rng = random.Random(f"ms:{seed}")
         self.steps = 0
+        self.progress_fn = progress_target        # generation 2 labels strategic (objective-level) progress
         self._cache: Dict[str, Tuple[int, List[Step], List[Optional[SegRow]]]] = {}
 
     def eligible(self, record: Any) -> bool:
@@ -586,7 +603,7 @@ class MSLoss:
         use = []
         for oid, recs, steps, seg, closed in rows:
             vt = value_target(recs, steps, seg, c, closed)
-            pt = progress_target(recs, steps, seg, c, closed)
+            pt = self.progress_fn(recs, steps, seg, c, closed)
             if vt is None and pt is None:
                 continue
             use.append((recs, steps, seg, vt, pt))
