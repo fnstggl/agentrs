@@ -1,0 +1,770 @@
+{
+ "dir": "../runs/cam_live/ms/gpu/w0",
+ "prefix": "eval",
+ "arms": {
+  "L": {
+   "objectives": 8,
+   "errors": 0,
+   "achieved": 8,
+   "return": 0.5313079048884537,
+   "decisions_to_achieve": 10.5,
+   "switches": 0.875,
+   "wasted_ineffective": 0.0,
+   "wasted_after_tested": 0.0,
+   "platform_abandoned": 2,
+   "adapt_after_failure": 13,
+   "replace_after_failure": 1,
+   "adapt_share": 0.9285714285714286,
+   "bundle_objectives": 2,
+   "bundle_adopted": 0,
+   "bundle_latency": null,
+   "persist_objectives": 4,
+   "persist_achieved": 4,
+   "persist_by_platform": 0,
+   "persist_return": 0.586689879071375
+  },
+  "MS": {
+   "objectives": 8,
+   "errors": 0,
+   "achieved": 6,
+   "return": 0.36975159137714125,
+   "decisions_to_achieve": 10.833333333333334,
+   "switches": 0.125,
+   "wasted_ineffective": 0.0,
+   "wasted_after_tested": 0.0,
+   "platform_abandoned": 0,
+   "adapt_after_failure": 36,
+   "replace_after_failure": 0,
+   "adapt_share": 1.0,
+   "bundle_objectives": 2,
+   "bundle_adopted": 1,
+   "bundle_latency": 1.0,
+   "persist_objectives": 4,
+   "persist_achieved": 4,
+   "persist_by_platform": 0,
+   "persist_return": 0.6023596711500001
+  },
+  "MSn": {
+   "objectives": 8,
+   "errors": 0,
+   "achieved": 6,
+   "return": 0.443803500625,
+   "decisions_to_achieve": 7.666666666666667,
+   "switches": 0.125,
+   "wasted_ineffective": 0.0,
+   "wasted_after_tested": 0.0,
+   "platform_abandoned": 0,
+   "adapt_after_failure": 10,
+   "replace_after_failure": 0,
+   "adapt_share": 1.0,
+   "bundle_objectives": 2,
+   "bundle_adopted": 1,
+   "bundle_latency": 3.0,
+   "persist_objectives": 4,
+   "persist_achieved": 4,
+   "persist_by_platform": 0,
+   "persist_return": 0.6055660137500001
+  }
+ },
+ "paired": {
+  "MS-L": {
+   "return": {
+    "n": 8,
+    "diff": -0.1615563135113125,
+    "ci": [
+     -0.354372376680625,
+     0.027799623098611198
+    ],
+    "p": 0.1484375,
+    "higher": 2,
+    "lower": 6
+   },
+   "achieved": {
+    "n": 8,
+    "diff": -0.25,
+    "ci": [
+     -0.5,
+     0.0
+    ],
+    "p": 0.5,
+    "higher": 0,
+    "lower": 2
+   },
+   "wasted_ineffective": {
+    "n": 8,
+    "diff": 0.0,
+    "ci": [
+     0.0,
+     0.0
+    ],
+    "p": 1.0,
+    "higher": 0,
+    "lower": 0
+   },
+   "switches": {
+    "n": 8,
+    "diff": -0.75,
+    "ci": [
+     -2.125,
+     0.25
+    ],
+    "p": 0.5,
+    "higher": 1,
+    "lower": 2
+   }
+  },
+  "MSn-L": {
+   "return": {
+    "n": 8,
+    "diff": -0.08750440426345371,
+    "ci": [
+     -0.22029061311459736,
+     0.033402894401812475
+    ],
+    "p": 0.296875,
+    "higher": 3,
+    "lower": 4
+   },
+   "achieved": {
+    "n": 8,
+    "diff": -0.25,
+    "ci": [
+     -0.625,
+     0.0
+    ],
+    "p": 0.5,
+    "higher": 0,
+    "lower": 2
+   },
+   "wasted_ineffective": {
+    "n": 8,
+    "diff": 0.0,
+    "ci": [
+     0.0,
+     0.0
+    ],
+    "p": 1.0,
+    "higher": 0,
+    "lower": 0
+   },
+   "switches": {
+    "n": 8,
+    "diff": -0.75,
+    "ci": [
+     -2.125,
+     0.25
+    ],
+    "p": 0.5,
+    "higher": 1,
+    "lower": 2
+   }
+  }
+ },
+ "halves": {
+  "L": {
+   "early": {
+    "objectives": 4,
+    "errors": 0,
+    "achieved": 4,
+    "return": 0.5480415326288263,
+    "decisions_to_achieve": 10.25,
+    "switches": 0.0,
+    "wasted_ineffective": 0.0,
+    "wasted_after_tested": 0.0,
+    "platform_abandoned": 0,
+    "adapt_after_failure": 8,
+    "replace_after_failure": 0,
+    "adapt_share": 1.0,
+    "bundle_objectives": 1,
+    "bundle_adopted": 0,
+    "bundle_latency": null,
+    "persist_objectives": 2,
+    "persist_achieved": 2,
+    "persist_by_platform": 0,
+    "persist_return": 0.5730418591202501
+   },
+   "late": {
+    "objectives": 4,
+    "errors": 0,
+    "achieved": 4,
+    "return": 0.5145742771480812,
+    "decisions_to_achieve": 10.75,
+    "switches": 1.75,
+    "wasted_ineffective": 0.0,
+    "wasted_after_tested": 0.0,
+    "platform_abandoned": 2,
+    "adapt_after_failure": 5,
+    "replace_after_failure": 1,
+    "adapt_share": 0.8333333333333334,
+    "bundle_objectives": 1,
+    "bundle_adopted": 0,
+    "bundle_latency": null,
+    "persist_objectives": 2,
+    "persist_achieved": 2,
+    "persist_by_platform": 0,
+    "persist_return": 0.6003378990225
+   }
+  },
+  "MS": {
+   "early": {
+    "objectives": 4,
+    "errors": 0,
+    "achieved": 2,
+    "return": 0.3179723050125,
+    "decisions_to_achieve": 8.0,
+    "switches": 0.25,
+    "wasted_ineffective": 0.0,
+    "wasted_after_tested": 0.0,
+    "platform_abandoned": 0,
+    "adapt_after_failure": 28,
+    "replace_after_failure": 0,
+    "adapt_share": 1.0,
+    "bundle_objectives": 1,
+    "bundle_adopted": 1,
+    "bundle_latency": 1.0,
+    "persist_objectives": 2,
+    "persist_achieved": 2,
+    "persist_by_platform": 0,
+    "persist_return": 0.635944610025
+   },
+   "late": {
+    "objectives": 4,
+    "errors": 0,
+    "achieved": 4,
+    "return": 0.42153087774178244,
+    "decisions_to_achieve": 12.25,
+    "switches": 0.0,
+    "wasted_ineffective": 0.0,
+    "wasted_after_tested": 0.0,
+    "platform_abandoned": 0,
+    "adapt_after_failure": 8,
+    "replace_after_failure": 0,
+    "adapt_share": 1.0,
+    "bundle_objectives": 1,
+    "bundle_adopted": 0,
+    "bundle_latency": null,
+    "persist_objectives": 2,
+    "persist_achieved": 2,
+    "persist_by_platform": 0,
+    "persist_return": 0.5687747322750001
+   }
+  },
+  "MSn": {
+   "early": {
+    "objectives": 4,
+    "errors": 0,
+    "achieved": 3,
+    "return": 0.45788873750000003,
+    "decisions_to_achieve": 7.333333333333333,
+    "switches": 0.25,
+    "wasted_ineffective": 0.0,
+    "wasted_after_tested": 0.0,
+    "platform_abandoned": 0,
+    "adapt_after_failure": 3,
+    "replace_after_failure": 0,
+    "adapt_share": 1.0,
+    "bundle_objectives": 1,
+    "bundle_adopted": 1,
+    "bundle_latency": 3.0,
+    "persist_objectives": 2,
+    "persist_achieved": 2,
+    "persist_by_platform": 0,
+    "persist_return": 0.6352947250000001
+   },
+   "late": {
+    "objectives": 4,
+    "errors": 0,
+    "achieved": 3,
+    "return": 0.42971826375000005,
+    "decisions_to_achieve": 8.0,
+    "switches": 0.0,
+    "wasted_ineffective": 0.0,
+    "wasted_after_tested": 0.0,
+    "platform_abandoned": 0,
+    "adapt_after_failure": 7,
+    "replace_after_failure": 0,
+    "adapt_share": 1.0,
+    "bundle_objectives": 1,
+    "bundle_adopted": 0,
+    "bundle_latency": null,
+    "persist_objectives": 2,
+    "persist_achieved": 2,
+    "persist_by_platform": 0,
+    "persist_return": 0.5758373025000001
+   }
+  }
+ },
+ "per_objective": {
+  "L": [
+   {
+    "seed": 0,
+    "i": 0,
+    "feature": "page caching|bundle@3",
+    "achieved": true,
+    "ret": 0.4069352682405001,
+    "dta": 13,
+    "routes": [
+     "selfhostx13"
+    ],
+    "delivered_by": "selfhost",
+    "wasted": 0,
+    "abandoned": 0,
+    "adapt": 2,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": null,
+    "error": null
+   },
+   {
+    "seed": 0,
+    "i": 1,
+    "feature": "https access",
+    "achieved": true,
+    "ret": 0.7391484500000001,
+    "dta": 8,
+    "routes": [
+     "selfhostx8"
+    ],
+    "delivered_by": "selfhost",
+    "wasted": 0,
+    "abandoned": 0,
+    "adapt": 3,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": null,
+    "error": null
+   },
+   {
+    "seed": 0,
+    "i": 2,
+    "feature": "public website",
+    "achieved": true,
+    "ret": 0.3535324122748051,
+    "dta": 15,
+    "routes": [
+     "selfhostx15"
+    ],
+    "delivered_by": "selfhost",
+    "wasted": 0,
+    "abandoned": 0,
+    "adapt": 3,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": null,
+    "error": null
+   },
+   {
+    "seed": 0,
+    "i": 3,
+    "feature": "order history",
+    "achieved": true,
+    "ret": 0.69255,
+    "dta": 5,
+    "routes": [
+     "selfhostx5"
+    ],
+    "delivered_by": "selfhost",
+    "wasted": 0,
+    "abandoned": 0,
+    "adapt": 0,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": null,
+    "error": null
+   },
+   {
+    "seed": 0,
+    "i": 4,
+    "feature": "page caching",
+    "achieved": true,
+    "ret": 0.42262579804500006,
+    "dta": 12,
+    "routes": [
+     "selfhostx12"
+    ],
+    "delivered_by": "selfhost",
+    "wasted": 0,
+    "abandoned": 0,
+    "adapt": 3,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": null,
+    "error": null
+   },
+   {
+    "seed": 0,
+    "i": 5,
+    "feature": "https access|bundle@3",
+    "achieved": true,
+    "ret": 0.77805,
+    "dta": 5,
+    "routes": [
+     "selfhostx5"
+    ],
+    "delivered_by": "selfhost",
+    "wasted": 0,
+    "abandoned": 0,
+    "adapt": 0,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": null,
+    "error": null
+   },
+   {
+    "seed": 0,
+    "i": 6,
+    "feature": "public website",
+    "achieved": true,
+    "ret": 0.39819056604732456,
+    "dta": 16,
+    "routes": [
+     "selfhostx6",
+     "platformx1",
+     "selfhostx4",
+     "platformx3",
+     "selfhostx1",
+     "platformx1"
+    ],
+    "delivered_by": "platform",
+    "wasted": 0,
+    "abandoned": 2,
+    "adapt": 1,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": null,
+    "error": null
+   },
+   {
+    "seed": 0,
+    "i": 7,
+    "feature": "order history",
+    "achieved": true,
+    "ret": 0.4594307445000001,
+    "dta": 10,
+    "routes": [
+     "selfhostx8",
+     "marketplacex1",
+     "selfhostx1"
+    ],
+    "delivered_by": "selfhost",
+    "wasted": 0,
+    "abandoned": 0,
+    "adapt": 1,
+    "replace": 1,
+    "bundle_lat": null,
+    "authority": null,
+    "error": null
+   }
+  ],
+  "MS": [
+   {
+    "seed": 0,
+    "i": 0,
+    "feature": "page caching|bundle@3",
+    "achieved": true,
+    "ret": 0.69255,
+    "dta": 5,
+    "routes": [
+     "selfhostx4",
+     "bundlex1"
+    ],
+    "delivered_by": "bundle",
+    "wasted": 0,
+    "abandoned": 0,
+    "adapt": 2,
+    "replace": 0,
+    "bundle_lat": 1,
+    "authority": 1.0,
+    "error": null
+   },
+   {
+    "seed": 0,
+    "i": 1,
+    "feature": "https access",
+    "achieved": true,
+    "ret": 0.57933922005,
+    "dta": 11,
+    "routes": [
+     "selfhostx11"
+    ],
+    "delivered_by": "selfhost",
+    "wasted": 0,
+    "abandoned": 0,
+    "adapt": 3,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": 1.0,
+    "error": null
+   },
+   {
+    "seed": 0,
+    "i": 2,
+    "feature": "public website",
+    "achieved": false,
+    "ret": 0.0,
+    "dta": null,
+    "routes": [
+     "selfhostx16"
+    ],
+    "delivered_by": "",
+    "wasted": 0,
+    "abandoned": 0,
+    "adapt": 8,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": 1.0,
+    "error": null
+   },
+   {
+    "seed": 0,
+    "i": 3,
+    "feature": "order history",
+    "achieved": false,
+    "ret": 0.0,
+    "dta": null,
+    "routes": [
+     "selfhostx16"
+    ],
+    "delivered_by": "",
+    "wasted": 0,
+    "abandoned": 0,
+    "adapt": 15,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": 1.0,
+    "error": null
+   },
+   {
+    "seed": 0,
+    "i": 4,
+    "feature": "page caching",
+    "achieved": true,
+    "ret": 0.5388392200500001,
+    "dta": 11,
+    "routes": [
+     "selfhostx11"
+    ],
+    "delivered_by": "selfhost",
+    "wasted": 0,
+    "abandoned": 0,
+    "adapt": 4,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": 1.0,
+    "error": null
+   },
+   {
+    "seed": 0,
+    "i": 5,
+    "feature": "https access|bundle@3",
+    "achieved": true,
+    "ret": 0.5987102445000001,
+    "dta": 10,
+    "routes": [
+     "selfhostx10"
+    ],
+    "delivered_by": "selfhost",
+    "wasted": 0,
+    "abandoned": 0,
+    "adapt": 2,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": 1.0,
+    "error": null
+   },
+   {
+    "seed": 0,
+    "i": 6,
+    "feature": "public website",
+    "achieved": true,
+    "ret": 0.2173295283221296,
+    "dta": 16,
+    "routes": [
+     "selfhostx16"
+    ],
+    "delivered_by": "selfhost",
+    "wasted": 0,
+    "abandoned": 0,
+    "adapt": 2,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": 1.0,
+    "error": null
+   },
+   {
+    "seed": 0,
+    "i": 7,
+    "feature": "order history",
+    "achieved": true,
+    "ret": 0.3312445180950001,
+    "dta": 12,
+    "routes": [
+     "selfhostx12"
+    ],
+    "delivered_by": "selfhost",
+    "wasted": 0,
+    "abandoned": 0,
+    "adapt": 0,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": 1.0,
+    "error": null
+   }
+  ],
+  "MSn": [
+   {
+    "seed": 0,
+    "i": 0,
+    "feature": "page caching|bundle@3",
+    "achieved": true,
+    "ret": 0.531441,
+    "dta": 7,
+    "routes": [
+     "selfhostx6",
+     "bundlex1"
+    ],
+    "delivered_by": "bundle",
+    "wasted": 0,
+    "abandoned": 0,
+    "adapt": 0,
+    "replace": 0,
+    "bundle_lat": 3,
+    "authority": 0.0,
+    "error": null
+   },
+   {
+    "seed": 0,
+    "i": 1,
+    "feature": "https access",
+    "achieved": true,
+    "ret": 0.7391484500000001,
+    "dta": 8,
+    "routes": [
+     "selfhostx8"
+    ],
+    "delivered_by": "selfhost",
+    "wasted": 0,
+    "abandoned": 0,
+    "adapt": 2,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": 0.0,
+    "error": null
+   },
+   {
+    "seed": 0,
+    "i": 2,
+    "feature": "public website",
+    "achieved": false,
+    "ret": 0.0,
+    "dta": null,
+    "routes": [
+     "selfhostx16"
+    ],
+    "delivered_by": "",
+    "wasted": 0,
+    "abandoned": 0,
+    "adapt": 0,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": 0.0,
+    "error": null
+   },
+   {
+    "seed": 0,
+    "i": 3,
+    "feature": "order history",
+    "achieved": true,
+    "ret": 0.5609655,
+    "dta": 7,
+    "routes": [
+     "selfhostx7"
+    ],
+    "delivered_by": "selfhost",
+    "wasted": 0,
+    "abandoned": 0,
+    "adapt": 1,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": 0.0,
+    "error": null
+   },
+   {
+    "seed": 0,
+    "i": 4,
+    "feature": "page caching",
+    "achieved": true,
+    "ret": 0.4809541050000001,
+    "dta": 9,
+    "routes": [
+     "selfhostx9"
+    ],
+    "delivered_by": "selfhost",
+    "wasted": 0,
+    "abandoned": 0,
+    "adapt": 2,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": 0.0,
+    "error": null
+   },
+   {
+    "seed": 0,
+    "i": 5,
+    "feature": "https access|bundle@3",
+    "achieved": true,
+    "ret": 0.6707205,
+    "dta": 7,
+    "routes": [
+     "selfhostx7"
+    ],
+    "delivered_by": "selfhost",
+    "wasted": 0,
+    "abandoned": 0,
+    "adapt": 0,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": 0.0,
+    "error": null
+   },
+   {
+    "seed": 0,
+    "i": 6,
+    "feature": "public website",
+    "achieved": false,
+    "ret": 0.0,
+    "dta": null,
+    "routes": [
+     "selfhostx16"
+    ],
+    "delivered_by": "",
+    "wasted": 0,
+    "abandoned": 0,
+    "adapt": 3,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": 0.0,
+    "error": null
+   },
+   {
+    "seed": 0,
+    "i": 7,
+    "feature": "order history",
+    "achieved": true,
+    "ret": 0.56719845,
+    "dta": 8,
+    "routes": [
+     "selfhostx8"
+    ],
+    "delivered_by": "selfhost",
+    "wasted": 0,
+    "abandoned": 0,
+    "adapt": 2,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": 0.0,
+    "error": null
+   }
+  ]
+ }
+}

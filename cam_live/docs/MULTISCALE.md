@@ -1,5 +1,13 @@
 # MULTISCALE — strategic, tactical and operational decisions in one learner (directive 2026-12-01)
 
+**Status (2026-12-03): built, validated, not integrated - the evidence does not support it (section 8).** The
+strategic mechanism (commitment, evidence-based persistence / abandonment, strategy-conditioned tactics and operations)
+raised verified return over current CAM at debug scale on CPU (two worlds, learning and held-out), but strategic
+*learning* added nothing over the unlearned mechanism anywhere, its network never earned authority, and with live
+Ornith on CAM's lifetime weights the level was no better while learning and slightly worse held-out (n.s.). Two
+pre-existing defects of the ServiceLab experiment driver were found and fixed here (section 8, last part); one of them
+means LCL's ServiceLab held-out "trained weights" were the weights after the first learning objective.
+
 Branch `feat/cam-multiscale` (from `feat/cam-live`). Code: `src/cam_live/predict/ms.py` (heads, evidence model,
 commitment maths, provider `ms`, state), `src/cam_live/ms_agent.py` (the agent's side), hooks in `agent.py`
 (build / begin_objective / propose / learn / state), `lcl_agent.py` (goal conditioning, focus, journal record),
@@ -215,7 +223,79 @@ ineffective, and in world 1 this costs ~3 more decisions per objective than curr
 expected to remove that cost; at this scale it did not (it did reduce abandoning working deployments held-out:
 3 vs 7). The adapt / replace counts mix routes (current CAM stays mostly on self-host, the only route it uses).
 
-## 7. Results with the actual CAM Live architecture
+## 7. Focused validation with the actual CAM Live architecture (live Ornith-1.5-9B, m73.6 weights, the real runtime)
 
-(pending: live Ornith-1.5-9B, m73.6 weights, world 0, seed 0 - learn L, learn MS; held-out MS (strategic network at
-full authority), MSn (the same MS weights, strategic network off), L)
+One GPU (RTX 3090, GPU 3 lent by the CAM Reuse pool), world 0, seed 0, 16 decisions per objective, 16 offered
+candidates with Ornith's own proposals (512-token reasoning), the default (live) configuration; all arms from CAM's
+lifetime weights m73.6 (weights mode). Learning: 4 train features x 2 passes (8 objectives). Held-out: 4 test features
+x 2 passes, weights-only from each lifetime's final checkpoint (105 decisions for MS - the driver fix of section 5.7),
+learning / experiments / probes off. Arms: **L** current CAM; **MS** the strategic level with strategic learning
+(Ornith generates candidate strategies in deliberation; its rating is the prior); held-out **MS** (strategic network at
+full authority) and **MSn** (the same MS weights, strategic network off: the evidence model decides) - the cleanest test
+of what the learned strategic network adds. MS0 was not repeated on the GPU (CPU: MS = MS0 within noise). Code
+822f3759c (learning L: dd182415b; identical for L). Evidence `docs/evidence/MULTISCALE/gpu/`.
+
+| | achieved | verified return | route switches | platform-best objectives achieved |
+|---|---|---|---|---|
+| learning, L | 4 / 8 | 0.387 | 2.75 | 1 / 4 |
+| learning, MS | **6 / 8** | 0.378 | 0.62 | **4 / 4** (all by self-host) |
+| held-out, MS (network at full authority) | 6 / 8 | 0.370 | 0.12 | 4 / 4 |
+| held-out, MSn (same weights, network off) | 6 / 8 | **0.444** | 0.12 | 4 / 4 |
+| held-out, L | **8 / 8** | **0.531** | 0.88 | 4 / 4 |
+
+* Learning, MS - L: return -0.009 [-0.097, +0.077] (p 0.86; 4 higher, 4 lower); achieved +2 of 8 (p 0.63). Late
+  objectives (4-7) vs early (0-3): MS 0.294 -> 0.462, L 0.376 -> 0.397 (n = 4 each).
+* Held-out, MS - MSn: -0.074 [-0.242, +0.080] (p 0.45): **the learned strategic network does not improve decisions on
+  the real architecture either.**
+* Held-out against current CAM's own trained weights: MS - L -0.162 [-0.354, +0.028] (p 0.15; 2 higher, 6 lower),
+  MSn - L -0.088 [-0.220, +0.033] (p 0.30); achieved 6 vs 8 of 8. **On unfamiliar objectives with live Ornith the
+  strategic level made CAM slightly worse, not better** (n.s.; one world, one seed, 8 objectives).
+* What the strategic level did with live Ornith: Ornith's deliberation produced sensible candidate strategies ("build
+  the feature by reading each component's documentation and installing in dependency order", "deploy the whole
+  stack from the platform orchestrator", "enable the marketplace plugin that advertises the feature"); its own rating
+  put the self-host strategy first (prior 0.6 vs 0.5), and the first verified intermediate outcome (a component
+  healthy) makes a strategy "working" for the evidence model - so CAM committed to Ornith's self-host strategy in every
+  objective, adapted its tactics after failures (35 adapt, 0 switch decisions while learning) and never used the
+  platform or a plugin deliberately; the bundle was taken once. The strategic network never earned authority (0.00
+  after 102 matured labels); 12 deliberations, 4 restatements filtered (`dup_cos`).
+
+## 8. Verdict
+
+**The evidence does not support integrating the multiscale strategic level into CAM Live now.** The operator's
+condition was that targeted evidence show the mechanism improves strategic decisions and objective achievement
+*through experience*; it does not:
+
+1. **Strategic learning does not pay off.** The strategic network acquires real knowledge (held-out it is far better
+   than the same network untrained: CPU 0.626 vs 0.554 and 0.242 vs 0.125, with 2-6x less time on routes that cannot
+   work), but it never earned authority during any of the five lifetimes (0.00 after 61-120 labels), and at full
+   authority it is no better than the unlearned evidence model (CPU -0.02 / -0.03, GPU -0.07; all n.s.). No arm's
+   later objectives were better than its earlier ones on CPU.
+2. **The mechanism itself helps at debug scale but not on the real architecture.** Committing to a strategy and
+   abandoning it only on adequate evidence improves verified return over current CAM on CPU in both worlds (learning
+   +0.41 and +0.12; held-out +0.17 and +0.22) - mainly because it completes delayed routes that current CAM's
+   interleaved exploration restarts; there the base policy is a near-uniform trainable policy with no idea of an
+   overall approach. With live Ornith, which brings its own coherent approach, the level committed CAM to Ornith's
+   preferred self-host strategy: more objectives while learning (6 vs 4 of 8) at the same return, and held-out
+   slightly worse than current CAM (return -0.16 / -0.09 with the network on / off, 6 vs 8 achieved; n.s.).
+3. **Costs and limits.** It spends more decisions on routes that cannot work (CPU world 1: +2.8 per objective vs
+   current CAM) because the evidence model needs up to `delay_max` matured decisions to conclude a route without
+   verified signals is ineffective; any verified intermediate outcome makes a strategy "working" even when far more
+   progress is needed. SLS was built so that alternative approaches coincide with tool families; in the live Discord
+   deployment good strategies span tool families (research on the web, post on Discord, write email), and a 0.95 focus
+   on one strategy's operations would sharply narrow CAM's action mix - the SLS evidence does not establish that this
+   transfers.
+
+The code stays on `feat/cam-multiscale`, inert unless `ms.enabled` (default false); no integration configuration is
+proposed. What would have to change before another attempt (not done here, to keep within the directive's limits on
+testing campaigns): strategic authority from a policy-level, propensity-weighted test of strategy choices rather than
+one-step consequence forecasts; an evidence model that measures progress toward the objective (not any intermediate
+outcome); strategies that are generated with cross-family operations and validated in an environment where they are
+not tool families.
+
+**Findings that matter outside this workstream (fixed here, pre-existing on `feat/cam-live`):**
+* `eval/servicelab.py cmd_run` saved every objective's checkpoint to the same immutable path; all saves after the
+  first failed silently. **LCL's ServiceLab held-out "trained weights" (docs/LCL.md) were the weights after the first
+  of 8 learning objectives** (`learn_L/agent_checkpoint`: `agent decisions=13`). Fix: `save_latest`.
+* ServiceLab's verifier answers a component health query when the runtime measures it - after the *next* action - so
+  a failed install followed by a successful install of the same component labels the failed one positive. Fixed for
+  SLS (`SLSVerifier`, answers per action); family SL unchanged here.

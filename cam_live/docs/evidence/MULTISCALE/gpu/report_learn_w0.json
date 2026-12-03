@@ -1,0 +1,523 @@
+{
+ "dir": "../runs/cam_live/ms/gpu/w0",
+ "prefix": "learn",
+ "arms": {
+  "L": {
+   "objectives": 8,
+   "errors": 0,
+   "achieved": 4,
+   "return": 0.38665922363845373,
+   "decisions_to_achieve": 12.5,
+   "switches": 2.75,
+   "wasted_ineffective": 0.125,
+   "wasted_after_tested": 0.0,
+   "platform_abandoned": 10,
+   "adapt_after_failure": 36,
+   "replace_after_failure": 4,
+   "adapt_share": 0.9,
+   "bundle_objectives": 2,
+   "bundle_adopted": 0,
+   "bundle_latency": null,
+   "persist_objectives": 4,
+   "persist_achieved": 1,
+   "persist_by_platform": 0,
+   "persist_return": 0.24306600719695617
+  },
+  "MS": {
+   "objectives": 8,
+   "errors": 0,
+   "achieved": 6,
+   "return": 0.37812706813426,
+   "decisions_to_achieve": 12.166666666666666,
+   "switches": 0.625,
+   "wasted_ineffective": 0.125,
+   "wasted_after_tested": 0.0,
+   "platform_abandoned": 1,
+   "adapt_after_failure": 35,
+   "replace_after_failure": 0,
+   "adapt_share": 1.0,
+   "bundle_objectives": 2,
+   "bundle_adopted": 1,
+   "bundle_latency": 1.0,
+   "persist_objectives": 4,
+   "persist_achieved": 4,
+   "persist_by_platform": 0,
+   "persist_return": 0.32392096875601994
+  }
+ },
+ "paired": {
+  "MS-L": {
+   "return": {
+    "n": 8,
+    "diff": -0.00853215550419376,
+    "ci": [
+     -0.09694460277540565,
+     0.0774029665815587
+    ],
+    "p": 0.859375,
+    "higher": 4,
+    "lower": 4
+   },
+   "achieved": {
+    "n": 8,
+    "diff": 0.25,
+    "ci": [
+     -0.25,
+     0.625
+    ],
+    "p": 0.625,
+    "higher": 3,
+    "lower": 1
+   },
+   "wasted_ineffective": {
+    "n": 8,
+    "diff": 0.0,
+    "ci": [
+     0.0,
+     0.0
+    ],
+    "p": 1.0,
+    "higher": 0,
+    "lower": 0
+   },
+   "switches": {
+    "n": 8,
+    "diff": -2.125,
+    "ci": [
+     -4.125,
+     -0.5
+    ],
+    "p": 0.125,
+    "higher": 0,
+    "lower": 4
+   }
+  }
+ },
+ "halves": {
+  "L": {
+   "early": {
+    "objectives": 4,
+    "errors": 0,
+    "achieved": 1,
+    "return": 0.37644968701125003,
+    "decisions_to_achieve": 12.0,
+    "switches": 4.75,
+    "wasted_ineffective": 0.25,
+    "wasted_after_tested": 0.0,
+    "platform_abandoned": 9,
+    "adapt_after_failure": 20,
+    "replace_after_failure": 3,
+    "adapt_share": 0.8695652173913043,
+    "bundle_objectives": 1,
+    "bundle_adopted": 0,
+    "bundle_latency": null,
+    "persist_objectives": 2,
+    "persist_achieved": 0,
+    "persist_by_platform": 0,
+    "persist_return": 0.267196725
+   },
+   "late": {
+    "objectives": 4,
+    "errors": 0,
+    "achieved": 3,
+    "return": 0.3968687602656574,
+    "decisions_to_achieve": 12.666666666666666,
+    "switches": 0.75,
+    "wasted_ineffective": 0.0,
+    "wasted_after_tested": 0.0,
+    "platform_abandoned": 1,
+    "adapt_after_failure": 16,
+    "replace_after_failure": 1,
+    "adapt_share": 0.9411764705882353,
+    "bundle_objectives": 1,
+    "bundle_adopted": 0,
+    "bundle_latency": null,
+    "persist_objectives": 2,
+    "persist_achieved": 1,
+    "persist_by_platform": 0,
+    "persist_return": 0.21893528939391232
+   }
+  },
+  "MS": {
+   "early": {
+    "objectives": 4,
+    "errors": 0,
+    "achieved": 2,
+    "return": 0.29388738526565744,
+    "decisions_to_achieve": 15.5,
+    "switches": 1.0,
+    "wasted_ineffective": 0.25,
+    "wasted_after_tested": 0.0,
+    "platform_abandoned": 1,
+    "adapt_after_failure": 21,
+    "replace_after_failure": 0,
+    "adapt_share": 1.0,
+    "bundle_objectives": 1,
+    "bundle_adopted": 0,
+    "bundle_latency": null,
+    "persist_objectives": 2,
+    "persist_achieved": 2,
+    "persist_by_platform": 0,
+    "persist_return": 0.27612727053131486
+   },
+   "late": {
+    "objectives": 4,
+    "errors": 0,
+    "achieved": 4,
+    "return": 0.46236675100286256,
+    "decisions_to_achieve": 10.5,
+    "switches": 0.25,
+    "wasted_ineffective": 0.0,
+    "wasted_after_tested": 0.0,
+    "platform_abandoned": 0,
+    "adapt_after_failure": 14,
+    "replace_after_failure": 0,
+    "adapt_share": 1.0,
+    "bundle_objectives": 1,
+    "bundle_adopted": 1,
+    "bundle_latency": 1.0,
+    "persist_objectives": 2,
+    "persist_achieved": 2,
+    "persist_by_platform": 0,
+    "persist_return": 0.3717146669807251
+   }
+  }
+ },
+ "per_objective": {
+  "L": [
+   {
+    "seed": 0,
+    "i": 0,
+    "feature": "user login|bundle@3",
+    "achieved": true,
+    "ret": 0.5214052980450001,
+    "dta": 12,
+    "routes": [
+     "selfhostx12"
+    ],
+    "delivered_by": "selfhost",
+    "wasted": 0,
+    "abandoned": 0,
+    "adapt": 5,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": null,
+    "error": null
+   },
+   {
+    "seed": 0,
+    "i": 1,
+    "feature": "full-text search",
+    "achieved": false,
+    "ret": 0.45,
+    "dta": null,
+    "routes": [
+     "selfhostx2",
+     "platformx2",
+     "selfhostx1",
+     "platformx1",
+     "selfhostx4",
+     "platformx1",
+     "selfhostx1",
+     "platformx1",
+     "selfhostx3"
+    ],
+    "delivered_by": "",
+    "wasted": 0,
+    "abandoned": 4,
+    "adapt": 4,
+    "replace": 1,
+    "bundle_lat": null,
+    "authority": null,
+    "error": null
+   },
+   {
+    "seed": 0,
+    "i": 2,
+    "feature": "file uploads",
+    "achieved": false,
+    "ret": 0.29524500000000004,
+    "dta": null,
+    "routes": [
+     "selfhostx6",
+     "marketplacex1",
+     "platformx1",
+     "selfhostx1",
+     "platformx1",
+     "selfhostx3",
+     "platformx1",
+     "selfhostx2"
+    ],
+    "delivered_by": "",
+    "wasted": 1,
+    "abandoned": 3,
+    "adapt": 6,
+    "replace": 1,
+    "bundle_lat": null,
+    "authority": null,
+    "error": null
+   },
+   {
+    "seed": 0,
+    "i": 3,
+    "feature": "background jobs",
+    "achieved": false,
+    "ret": 0.23914845000000004,
+    "dta": null,
+    "routes": [
+     "selfhostx8",
+     "platformx1",
+     "selfhostx1",
+     "platformx2",
+     "selfhostx4"
+    ],
+    "delivered_by": "",
+    "wasted": 0,
+    "abandoned": 2,
+    "adapt": 5,
+    "replace": 1,
+    "bundle_lat": null,
+    "authority": null,
+    "error": null
+   },
+   {
+    "seed": 0,
+    "i": 4,
+    "feature": "user login",
+    "achieved": true,
+    "ret": 0.4788839622748051,
+    "dta": 15,
+    "routes": [
+     "selfhostx5",
+     "platformx1",
+     "selfhostx9"
+    ],
+    "delivered_by": "selfhost",
+    "wasted": 0,
+    "abandoned": 1,
+    "adapt": 5,
+    "replace": 1,
+    "bundle_lat": null,
+    "authority": null,
+    "error": null
+   },
+   {
+    "seed": 0,
+    "i": 5,
+    "feature": "full-text search|bundle@3",
+    "achieved": true,
+    "ret": 0.6707205,
+    "dta": 7,
+    "routes": [
+     "selfhostx3",
+     "platformx4"
+    ],
+    "delivered_by": "platform",
+    "wasted": 0,
+    "abandoned": 0,
+    "adapt": 0,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": null,
+    "error": null
+   },
+   {
+    "seed": 0,
+    "i": 6,
+    "feature": "file uploads",
+    "achieved": false,
+    "ret": 0.14121476824050005,
+    "dta": null,
+    "routes": [
+     "selfhostx16"
+    ],
+    "delivered_by": "",
+    "wasted": 0,
+    "abandoned": 0,
+    "adapt": 7,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": null,
+    "error": null
+   },
+   {
+    "seed": 0,
+    "i": 7,
+    "feature": "background jobs",
+    "achieved": true,
+    "ret": 0.2966558105473246,
+    "dta": 16,
+    "routes": [
+     "selfhostx16"
+    ],
+    "delivered_by": "selfhost",
+    "wasted": 0,
+    "abandoned": 0,
+    "adapt": 4,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": null,
+    "error": null
+   }
+  ],
+  "MS": [
+   {
+    "seed": 0,
+    "i": 0,
+    "feature": "user login|bundle@3",
+    "achieved": false,
+    "ret": 0.32805,
+    "dta": null,
+    "routes": [
+     "selfhostx16"
+    ],
+    "delivered_by": "",
+    "wasted": 0,
+    "abandoned": 0,
+    "adapt": 8,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": 0.0,
+    "error": null
+   },
+   {
+    "seed": 0,
+    "i": 1,
+    "feature": "full-text search",
+    "achieved": false,
+    "ret": 0.29524500000000004,
+    "dta": null,
+    "routes": [
+     "selfhostx16"
+    ],
+    "delivered_by": "",
+    "wasted": 0,
+    "abandoned": 0,
+    "adapt": 5,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": 0.0,
+    "error": null
+   },
+   {
+    "seed": 0,
+    "i": 2,
+    "feature": "file uploads",
+    "achieved": true,
+    "ret": 0.25559873051530513,
+    "dta": 15,
+    "routes": [
+     "selfhostx2",
+     "marketplacex1",
+     "selfhostx10",
+     "platformx1",
+     "selfhostx1"
+    ],
+    "delivered_by": "selfhost",
+    "wasted": 1,
+    "abandoned": 1,
+    "adapt": 5,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": 0.0,
+    "error": null
+   },
+   {
+    "seed": 0,
+    "i": 3,
+    "feature": "background jobs",
+    "achieved": true,
+    "ret": 0.2966558105473246,
+    "dta": 16,
+    "routes": [
+     "selfhostx16"
+    ],
+    "delivered_by": "selfhost",
+    "wasted": 0,
+    "abandoned": 0,
+    "adapt": 3,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": 0.0,
+    "error": null
+   },
+   {
+    "seed": 0,
+    "i": 4,
+    "feature": "user login",
+    "achieved": true,
+    "ret": 0.4134876700500001,
+    "dta": 11,
+    "routes": [
+     "selfhostx11"
+    ],
+    "delivered_by": "selfhost",
+    "wasted": 0,
+    "abandoned": 0,
+    "adapt": 4,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": 0.0,
+    "error": null
+   },
+   {
+    "seed": 0,
+    "i": 5,
+    "feature": "full-text search|bundle@3",
+    "achieved": true,
+    "ret": 0.69255,
+    "dta": 5,
+    "routes": [
+     "selfhostx4",
+     "bundlex1"
+    ],
+    "delivered_by": "bundle",
+    "wasted": 0,
+    "abandoned": 0,
+    "adapt": 1,
+    "replace": 0,
+    "bundle_lat": 1,
+    "authority": 0.0,
+    "error": null
+   },
+   {
+    "seed": 0,
+    "i": 6,
+    "feature": "file uploads",
+    "achieved": true,
+    "ret": 0.35061554254500005,
+    "dta": 12,
+    "routes": [
+     "selfhostx12"
+    ],
+    "delivered_by": "selfhost",
+    "wasted": 0,
+    "abandoned": 0,
+    "adapt": 4,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": 0.0,
+    "error": null
+   },
+   {
+    "seed": 0,
+    "i": 7,
+    "feature": "background jobs",
+    "achieved": true,
+    "ret": 0.39281379141645006,
+    "dta": 14,
+    "routes": [
+     "selfhostx14"
+    ],
+    "delivered_by": "selfhost",
+    "wasted": 0,
+    "abandoned": 0,
+    "adapt": 5,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": 0.0,
+    "error": null
+   }
+  ]
+ }
+}
