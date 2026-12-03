@@ -146,6 +146,7 @@ class SLWorld:
         self._pending: Dict[str, OutcomeQuery] = {}
         self._results: Dict[str, ActionResult] = {}
         self._first = True
+        self.q_action: Dict[str, str] = {}     # query id -> the action whose change it verifies (kept across objectives)
 
     # ------------------------------------------------------------------------------------------------ objective
     def new_objective(self, feature: str, objective_id: str) -> None:
@@ -265,6 +266,7 @@ class SLWorld:
                 self.installed[c] = v
                 text = f"{c} ({v}) installed"
                 entry["result"] = "installed"
+            entry["healthy_after"] = c in self.installed   # the verifier's health check right after THIS action
             obs.append(self._obs("tool_result", text, parent=action.action_id))
         if op != "servicelab.inspect" and entry["result"] != "noop":
             # a verifiable change was attempted: the verifier checks the component's health (a no-op install could
@@ -273,12 +275,14 @@ class SLWorld:
                              issued_at=now + dur, goal_relevant=False, categories=[VERIFIABLE],
                              description=f"component healthy: {c}")
             self._pending[q.query_id] = q
+            self.q_action[q.query_id] = action.action_id
             res.expected_outcomes.append(q)
             # the objective's acceptance share gained through this action (attributed, verified by the verifier)
             g = OutcomeQuery(query_id=new_id("q"), metric=f"{GAIN}{action.action_id}", kind=OutcomeKind.REAL,
                              horizon_s=1.0, issued_at=now + dur, goal_relevant=True,
                              description="acceptance-check share gained through this action")
             self._pending[g.query_id] = g
+            self.q_action[g.query_id] = action.action_id
             res.expected_outcomes.append(g)
         entry["distance_after"] = self.distance()
         entry["share_after"] = self.pass_share()
@@ -315,7 +319,13 @@ class SLWorld:
 
 class SLVerifier:
     """Independent verifier: the feature's acceptance check (signed ``VerifiedOutcome``: share of passing tests) and
-    the components' health checks (signed ``OutcomeObservation`` for ``servicelab.healthy.<c>`` queries)."""
+    the components' health checks (signed ``OutcomeObservation`` for ``servicelab.healthy.<c>`` queries).
+
+    A health query is answered for the action that issued it: the component's health check right after THAT action
+    (``SLWorld.q_action`` -> its log entry), never from the installation's state whenever the runtime asks. The runtime
+    measures a due query after the next action has run, so until 2026-12-03 a failed install followed by a successful
+    install of the same component was verified POSITIVE for the failed action (found by the multiscale workstream for
+    SLS, feat/cam-multiscale be8604b55; fixed here for family SL). A query this world did not issue is unobservable."""
 
     def __init__(self, env: SLWorld, task: TaskSpec, secret: bytes = b"servicelab-verifier-key"):
         self.env, self.task, self._secret = env, task, secret
@@ -361,9 +371,10 @@ class SLVerifier:
                     o.signature = self._sign(o)
                 out.append(o)
                 continue
-            if q.metric.startswith(HEALTHY):
-                c = q.metric[len(HEALTHY):]
-                o = OutcomeObservation(q.query_id, OutcomeStatus.OBSERVED, 1.0 if c in self.env.installed else 0.0,
+            e = self.issuing_entry(q) if q.metric.startswith(HEALTHY) else None
+            if e is not None and e.get("args", {}).get("component") == q.metric[len(HEALTHY):] \
+                    and "healthy_after" in e:
+                o = OutcomeObservation(q.query_id, OutcomeStatus.OBSERVED, 1.0 if e["healthy_after"] else 0.0,
                                        observed_at=now, verified=True, source="verifier:servicelab",
                                        dedup_key=q.query_id)
                 o.signature = self._sign(o)
@@ -376,6 +387,11 @@ class SLVerifier:
     def check_measurement(self, obs: OutcomeObservation) -> bool:
         return (isinstance(obs, OutcomeObservation) and bool(obs.signature)
                 and hmac.compare_digest(obs.signature, self._sign(obs)))
+
+    def issuing_entry(self, q: OutcomeQuery) -> Optional[Dict[str, Any]]:
+        """The world's log entry of the action that issued ``q`` (None: not a query of this world)."""
+        aid = self.env.q_action.get(q.query_id)
+        return next((x for x in self.env.log if x.get("action_id") == aid), None) if aid else None
 
 
 class SLPolicy:
@@ -527,17 +543,23 @@ def lcl_measures(agent: Any, objective_id: str) -> Dict[str, Any]:
     return {"decisions": rows}
 
 
-def save_latest(agent: Any, run_dir: str, ck: str, i: int) -> str:
+def save_latest(agent: Any, run_dir: str, ck: str, i: int, keep: Sequence[int] = (),
+                provenance: Optional[Dict[str, Any]] = None) -> str:
     """Save the agent after objective ``i`` into a new directory (checkpoints are immutable: saving again at the same
     path raises - until 2026-12-02 every save after the first objective failed silently, so ``agent_checkpoint`` held
     the weights after the FIRST objective only; found by the multiscale workstream, feat/cam-multiscale 84b77cd1c) and
-    point ``ck`` (a symlink) at it; the previous one is removed."""
+    point ``ck`` (a symlink) at it; the previous one is removed unless its objective is in ``keep`` (the evaluation
+    points of a learning curve). ``provenance`` is written next to it (``<dir>.provenance.json``: the checkpoint
+    itself is immutable)."""
     import os
     import shutil
     path = os.path.join(run_dir, f"agent_checkpoint_obj{i:02d}")
     if os.path.isdir(path):
         shutil.rmtree(path)
     agent.save(path)
+    if provenance is not None:
+        with open(path + ".provenance.json", "w") as f:
+            json.dump(provenance, f, default=str, indent=1)
     old = os.path.realpath(ck) if os.path.islink(ck) else None
     tmp = ck + ".tmp"
     if os.path.lexists(tmp):
@@ -546,9 +568,112 @@ def save_latest(agent: Any, run_dir: str, ck: str, i: int) -> str:
     if os.path.isdir(ck) and not os.path.islink(ck):
         shutil.rmtree(ck)                     # a directory left by the earlier (pre-fix) code
     os.replace(tmp, ck)
-    if old and os.path.isdir(old) and os.path.realpath(old) != os.path.realpath(path):
+    kept = {f"agent_checkpoint_obj{int(k):02d}" for k in keep}
+    if old and os.path.isdir(old) and os.path.realpath(old) != os.path.realpath(path) \
+            and os.path.basename(old) not in kept:
         shutil.rmtree(old, ignore_errors=True)
+        if os.path.exists(old + ".provenance.json"):
+            os.remove(old + ".provenance.json")
     return path
+
+
+def checkpoint_provenance(path: str) -> Dict[str, Any]:
+    """What a checkpoint directory says it holds: resolved path, id, the agent's decision count at save, model
+    version, per-group content hashes (MANIFEST) and, for checkpoints saved by ``cmd_run``, the sidecar provenance
+    (run, objectives completed, code)."""
+    import os
+    import re
+    p = os.path.realpath(path)
+    out: Dict[str, Any] = {"path": p, "given": path}
+    mf = os.path.join(p, "MANIFEST.json")
+    if not os.path.isfile(mf):
+        out["error"] = "not a checkpoint directory (no MANIFEST.json)"
+        return out
+    with open(mf) as f:
+        m = json.load(f)
+    notes = str(m.get("notes", ""))
+    d = re.search(r"decisions=(\d+)", notes)
+    out.update(checkpoint_id=m.get("checkpoint_id"), notes=notes, decisions=int(d.group(1)) if d else None,
+               model_version=m.get("model_version"), created_at=m.get("created_at"),
+               group_hashes=dict(m.get("group_hashes") or {}),
+               init_from=(m.get("init_from") or {}).get("path"))
+    side = p + ".provenance.json"
+    if os.path.isfile(side):
+        with open(side) as f:
+            out["sidecar"] = json.load(f)
+    return out
+
+
+def check_expectations(prov: Dict[str, Any], expect: Sequence[str]) -> List[str]:
+    """``expect``: ``decisions=N`` (the agent's decision count at save), ``objectives=N`` (objectives completed, from
+    the sidecar), ``<group>=<hash prefix>`` (MANIFEST group hash). Returns the violated ones."""
+    bad = []
+    for e in expect:
+        k, _, v = str(e).partition("=")
+        k, v = k.strip(), v.strip()
+        if k == "decisions":
+            ok = prov.get("decisions") == int(v)
+        elif k == "objectives":
+            ok = (prov.get("sidecar") or {}).get("objectives_completed") == int(v)
+        else:
+            ok = bool(v) and str((prov.get("group_hashes") or {}).get(k, "")).startswith(v)
+        if not ok:
+            bad.append(f"{e} (checkpoint: decisions={prov.get('decisions')}, objectives="
+                       f"{(prov.get('sidecar') or {}).get('objectives_completed')}, "
+                       f"{k}={str((prov.get('group_hashes') or {}).get(k, ''))[:16]})")
+    return bad
+
+
+def _weight_hashes(agent: Any) -> Dict[str, str]:
+    """Content hashes of every trainable group of the live model (the frozen backbone by identity)."""
+    try:
+        return dict(agent.model.group_hashes())
+    except Exception as e:  # noqa: BLE001 - recorded
+        return {"error": f"{type(e).__name__}: {e}"[:200]}
+
+
+ADAPTIVE_GROUPS = ("buffers",)   # persistent buffers: running statistics and R_psi's lifetime context (temporary
+#                                  adaptive state that moves with every decision, learning or not); not learned weights
+
+
+def _changed(a: Dict[str, str], b: Dict[str, str], *, weights_only: bool = False) -> List[str]:
+    return sorted(g for g in set(a) | set(b) if g != "error" and a.get(g) != b.get(g)
+                  and not (weights_only and g in ADAPTIVE_GROUPS))
+
+
+def _code_identity() -> Dict[str, Any]:
+    import os
+    import subprocess
+    d = os.path.dirname(os.path.abspath(__file__))
+    out: Dict[str, Any] = {"package_dir": d}
+    try:
+        out["commit"] = subprocess.run(["git", "-C", d, "rev-parse", "HEAD"], capture_output=True, text=True,
+                                       timeout=10).stdout.strip()
+        out["dirty"] = bool(subprocess.run(["git", "-C", d, "status", "--porcelain", "--", "."], capture_output=True,
+                                           text=True, timeout=10).stdout.strip())
+    except Exception as e:  # noqa: BLE001
+        out["error"] = str(e)[:200]
+    return out
+
+
+def _runtime_checkpoints(odir: str, prune: bool) -> List[Dict[str, Any]]:
+    """Provenance of the runtime's own checkpoints of one objective (``<odir>/checkpoints``); pruned afterwards when
+    asked (the per-objective agent checkpoint is the one kept; disk is tight)."""
+    import os
+    import shutil
+    root = os.path.join(odir, "checkpoints")
+    if not os.path.isdir(root):
+        return []
+    out = []
+    for n in sorted(os.listdir(root)):
+        p = os.path.join(root, n)
+        if os.path.isdir(p) and os.path.isfile(os.path.join(p, "MANIFEST.json")):
+            pv = checkpoint_provenance(p)
+            out.append({k: pv.get(k) for k in ("checkpoint_id", "decisions", "model_version", "group_hashes")})
+            if prune:
+                shutil.rmtree(p, ignore_errors=True)
+                out[-1]["pruned"] = True
+    return out
 
 
 def cmd_run(a: Any) -> int:
@@ -564,6 +689,19 @@ def cmd_run(a: Any) -> int:
     out_path = a.out or os.path.join(root, f"{a.name}.json")
     if not os.environ.get("PYTHONHASHSEED"):
         raise SystemExit("a paired run needs a fixed PYTHONHASHSEED in the environment")
+    keep = [int(x) for x in str(a.keep_checkpoints or "").split(",") if x.strip()]
+    init_prov: Dict[str, Any] = {}
+    if a.init_from:
+        # the intended start, checked BEFORE anything is built: an explicit checkpoint directory (``--init-explicit``)
+        # and the expectations (``--init-expect``: decisions / objectives completed / group hash prefix)
+        from ..credit.checkpoint import resolve_warm_source
+        if a.init_explicit and not os.path.isfile(os.path.join(os.path.realpath(a.init_from), "MANIFEST.json")):
+            raise SystemExit(f"--init-explicit: {a.init_from} is not a checkpoint directory (a run directory or "
+                             "checkpoint root would resolve to whichever checkpoint is newest)")
+        init_prov = checkpoint_provenance(resolve_warm_source(a.init_from).path)
+        bad = check_expectations(init_prov, a.init_expect)
+        if bad:
+            raise SystemExit("the start checkpoint is not the intended one: " + "; ".join(bad))
     feats = [f.strip() for f in a.features.split(",") if f.strip()]
     for f in feats:
         if f not in FEATURE_NAMES:
@@ -572,7 +710,8 @@ def cmd_run(a: Any) -> int:
     res: Dict[str, Any] = {"name": a.name, "arm_base": a.base, "seed": a.seed, "world": a.world, "plan": plan,
                            "run_dir": run_dir, "overrides": list(a.set), "objectives": [], "started": time.time(),
                            "python_hash_seed": os.environ.get("PYTHONHASHSEED", ""), "decisions": a.decisions,
-                           "code": os.environ.get("CAM_LIVE_EVAL_COMMIT", "")}
+                           "code": os.environ.get("CAM_LIVE_EVAL_COMMIT", ""), "code_identity": _code_identity(),
+                           "keep_checkpoints": list(keep)}
     ck = os.path.join(run_dir, "agent_checkpoint")
     start = 0
     if a.resume and os.path.exists(out_path) and os.path.isdir(ck):
@@ -595,13 +734,23 @@ def cmd_run(a: Any) -> int:
     if start > 0:
         res.setdefault("restore", []).append({"from": ck, "report": str(agent.load(ck))[:400]})
     elif a.init_from:
-        res["init_from"] = {"path": a.init_from, "mode": a.init_mode,
-                            "report": agent.init_from(a.init_from, a.init_mode)}
+        res["init_from"] = {"path": a.init_from, "mode": a.init_mode, "source": init_prov,
+                            "expect": list(a.init_expect), "report": agent.init_from(a.init_from, a.init_mode)}
+        differ = ((res["init_from"]["report"] or {}).get("tensors_at_start") or {}).get("differ", [])
+        # weights mode: every loaded tensor equals the source's, apart from R_psi's lifetime context (reset by design)
+        res["init_from"]["exact"] = all(str(n).startswith("heads.reward.lifetime.") for n in differ)
+    wh0 = _weight_hashes(agent)
+    if start > 0:
+        res["restore"][-1]["weights"] = wh0               # must equal the last objective's weights_after
+        res.setdefault("weights_at_start", wh0)
+    else:
+        res["weights_at_start"] = wh0
     res["agent_settings"] = {k: getattr(agent.settings, k) for k in ("selection_rule", "learning", "novelty",
                                                                      "proposer_k")}
     if getattr(agent, "lcl", None) is not None:
         res["lcl_config"] = dict(vars(agent.lcl.c))
     comp = SLComputer(a.world, clock)
+    wh_prev = wh0
     try:
         for i in range(start, len(plan)):
             feat = plan[i]
@@ -627,9 +776,19 @@ def cmd_run(a: Any) -> int:
             if getattr(agent, "lcl", None) is not None:
                 r["lcl_state"] = agent.lcl.state.summary()
                 r["lcl_updates"] = agent.lcl.updates
+            wh = _weight_hashes(agent)
+            r["weights_after"], r["weights_changed"] = wh, _changed(wh_prev, wh, weights_only=True)
+            r["agent_decisions"] = int(getattr(agent, "n_decisions", -1))
+            r["runtime_checkpoints"] = _runtime_checkpoints(odir, bool(a.prune_runtime_checkpoints))
+            wh_prev = wh
             res["objectives"].append(r)
+            prov = {"run": a.name, "run_dir": run_dir, "objective_index": i, "objectives_completed": i + 1,
+                    "features_completed": plan[:i + 1], "agent_decisions": r["agent_decisions"], "weights": wh,
+                    "learning": bool(getattr(agent.settings, "learning", None)), "world": a.world, "seed": a.seed,
+                    "arm_base": a.base, "overrides": list(a.set), "code": res["code"],
+                    "code_identity": res["code_identity"], "init_from": (res.get("init_from") or {}).get("source")}
             try:
-                res["saved"] = save_latest(agent, run_dir, ck, i)
+                res["saved"] = save_latest(agent, run_dir, ck, i, keep=keep, provenance=prov)
                 res["saved_after_objective"] = i
             except Exception as e:  # noqa: BLE001 - recorded (it was silently suppressed before 2026-12-02)
                 res.setdefault("save_errors", []).append({"objective": i, "error": f"{type(e).__name__}: {e}"[:300]})
@@ -645,6 +804,14 @@ def cmd_run(a: Any) -> int:
         with contextlib.suppress(Exception):
             agent.close()
     res["wall_s"] = time.time() - res["started"]
+    learning = bool(res.get("agent_settings", {}).get("learning"))
+    w0 = res.get("weights_at_start") or {}
+    changed = _changed(w0, wh_prev, weights_only=True) if res.get("objectives") else []
+    res["integrity"] = {"learning_enabled": learning, "weights_changed_during_run": changed,
+                        "adaptive_state_changed": sorted(set(_changed(w0, wh_prev)) - set(changed)),
+                        "no_learning_verified": (not changed) if not learning else None,
+                        "save_errors": len(res.get("save_errors", [])),
+                        "init_exact": (res.get("init_from") or {}).get("exact")}
     with open(out_path, "w") as f:
         json.dump(res, f, default=str, indent=1)
     return 0
@@ -672,6 +839,14 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     r.add_argument("--set", action="append", default=[])
     r.add_argument("--init-from", default="")
     r.add_argument("--init-mode", default="weights")
+    r.add_argument("--init-explicit", action="store_true",
+                   help="the start must be a checkpoint directory itself (not a run directory resolved to its newest)")
+    r.add_argument("--init-expect", action="append", default=[],
+                   help="decisions=N | objectives=N | <group>=<hash prefix>: refuse any other start checkpoint")
+    r.add_argument("--keep-checkpoints", default="",
+                   help="objective indices whose checkpoint is kept (comma separated; the latest is always kept)")
+    r.add_argument("--prune-runtime-checkpoints", action="store_true",
+                   help="delete the runtime's per-objective checkpoints after recording their provenance")
     r.add_argument("--resume", action="store_true")
     r.add_argument("--cpu", action="store_true")
     r.add_argument("--threads", type=int, default=8)
