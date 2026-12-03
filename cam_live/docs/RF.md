@@ -442,3 +442,54 @@ it starts the hub empty (`restore_report.feedback_restored = False`).
 * **World-model gain from re-measurements** (better consequence predictions at longer horizons) is wired and tested
   for plumbing, not measured.
 
+## 6. The learned consequence value in LCL's targets (live session's request (b), 2026-12-03)
+
+**Why here.** Live selection is LCL (`lcl` on `calibrated_residual`), not the policy head the reward pathway trains
+(3.1). LCL treats every independently verified positive intermediate outcome alike: the goal-free head
+`lcl_verified` is trained toward *any* new verified positive (label 1) and carries weight `w_ver` in the ordinary
+utility, and the repertoire of intermediate outcomes is weighted uniformly. A verified change that does not serve the
+objective (a ServiceLab component the feature does not need) - or harms it (a decoy) - is reinforced like one that
+does; LCL's objective reward is clipped at 0, so it cannot see harm at all.
+
+**What** (`feedback/lcl_relevance.py`, switches `lcl.relevance*`, all off by default; with relevance off LCL is
+unchanged):
+
+* Relevance model: `feedback.value.ConsequenceValue` (goal x metric-description network, ensemble, zero-initialised)
+  trained from LCL's own trajectories as a **lagged return decomposition**: every decision's signed verified progress
+  is explained by the verified positive intermediate outcomes of the H decisions before it, each at its lag; relevance
+  rho(g, m) = clamp(sum_k gamma^k w(g, m, k), 0, 1). (A per-decision hindsight return was tried first: it credits an
+  outcome with the base rate and its neighbours' effects - an irrelevant outcome got 0.24 - and was replaced.)
+* Authority: the same prospective validity test (`feedback.authority`), units = decisions with verified positives,
+  noted when their answers are in, resolved with their hindsight return over H decisions; baseline = LCL's implicit
+  relevance (the count of verified positives, each worth 1); controls = 8 never-trained value networks and the fixed
+  proxy, both signs. `lcl.relevance_fixed` fixes authority for matched evaluations (as `lcl.alpha_fixed`).
+* Use in LCL: the soft label of `lcl_verified` = the largest gated weight `a rho + (1 - a)` among a decision's
+  verified positives; the repertoire weights proportional to the gated weights. LCL's goal-conditioned values
+  Q(a | u) are unchanged (how to achieve an outcome is learned whatever it is worth).
+* Persistence: the relevance state rides in the agent checkpoint; a lifetime warm start carries all of it, a weights
+  warm start only the network (knowledge, not authority).
+* ServiceLab misleading-metric condition (`servicelab run --decoy`): per feature a decoy component outside the
+  feature's closure (preferably without prerequisites) whose install passes its verified health check but breaks the
+  feature's own acceptance test while installed (no tool removes it); evaluation-only measures `unneeded_installs`,
+  `decoy_installed_at`.
+
+**Unit evidence** (`tests/feedback/test_lcl_relevance.py`, 3 tests; existing LCL tests 16 pass): with eight outcome
+kinds the model learns prerequisite / required outcomes 1.0, irrelevant ~0, harmful 0 (clamped); without authority
+every weight is 1 (LCL unchanged); a weights-only restore carries the network but not authority. **The gate is slow
+when outcomes are dense**: a decision's hindsight return also carries its neighbours' effects, so with an achievement
+at most decisions and effects two decisions later, agreement over 1,500 decisions was 0.22 [0.02, 0.39] against the
+best control's 0.12 and 3 of 10 control tests rejected (no promotion yet); with sparser, immediate effects it promoted
+at decision 662. With few outcome kinds (three) a never-trained control can order them like the truth by chance and
+the gate rightly cannot attribute agreement to learning. Consequence for ServiceLab (128 decisions per learning run):
+the gated arm is not expected to promote within one run, so what learned relevance contributes is measured with
+fixed authority, as LCL's own matched evaluations do.
+
+**CPU checks** (debug model, `--cpu`): a learning arm with relevance in the decoy world runs end to end (relevance
+state in every objective's record, checkpoints kept); a weights-only held-out arm from its checkpoint loads the
+relevance network (`weights_only`), all model tensors exact, no weight changes during the held-out objective.
+
+**Full-scale plan** (`scripts/rf_sl_chain.sh`, live Ornith, one GPU, corrected evaluation code): baseline = the LCL
+re-validation session's corrected `learn_L` (world 0); learn_LRf (relevance fixed), eval_ELRf (held-out, weights
+only), learn_Ld vs learn_LRfd (decoy condition), then learn_LRd (gated, decoy) and retention eval_RLd / eval_RLRfd
+(decoy-learned weights on world 0's held-out features without decoys). Paired by objective position. Results: pending
+a GPU slot (requested from CAM REPO SEARCH behind the procedural session's SG pilot and the LCL replication).
