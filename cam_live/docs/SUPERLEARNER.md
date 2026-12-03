@@ -470,3 +470,11 @@ learning-phase return - a sign of fitting the training features (candidates: the
 core; remembered training-world actions and actor slots crowding the held-out offer). One world, eight objectives per
 arm. Next, if pursued: ablate within S (reward-head gradient into the core off; memory off; actor slots off) on the
 learning and held-out arms to locate the loss before any further search work.
+
+**Correction (2026-12-03).** Every held-out arm above that started from trained weights (E, ES, ESG) loaded the weights
+after the FIRST of the 8 learning objectives, not after all 8: agent checkpoints are immutable and
+`eval/servicelab.py cmd_run` saved each objective to the same path inside `contextlib.suppress(Exception)`, so every
+later save failed silently (`agentrs-cache/sl_super/w0/learn_L` and `learn_S`: 8 objectives over ~67 min each,
+`agent_checkpoint` written 7 min after the start). The verdict above therefore compares ~1 objective of learning per
+arm; it does not establish how the superlearner's fully trained weights compare. Fixed on feat/cam-live 7d96c6adf
+(found by the multiscale workstream); these runs have not been repeated.
