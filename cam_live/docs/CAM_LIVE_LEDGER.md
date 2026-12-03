@@ -739,6 +739,13 @@ and generation-probe runs restarted 10:48 on that code.
   **The acquired weights themselves improve ordinary consequential decisions and verified outcomes.**
 - Other mechanics (world 1): no transfer (0.194 vs 0.189). Not claimed.
 - L2 (learning, final code): 6 / 8, authority 0 -> 4.0. LCL made the live default (bc9d242f).
+- **Correction (2026-12-03).** The "trained weights" in the held-out and world-1 comparisons above (and the generation
+  probe) were learn_L's weights after the FIRST of its 8 learning objectives (agent decisions 13 of 107): ServiceLab
+  saved every objective to one immutable path and every later save failed silently (fixed 7d96c6adf). Separately, in
+  the arms without learning, ServiceLab's verifier answered some component-health queries after the next action
+  (eval_E 17 of 77 labels, eval_F 13 of 65; learning arms unaffected). The numbers measure about one objective of
+  learning under that verifier; a re-validation from the real final weights is under way (feat/lcl-sl-revalidate; see
+  docs/LCL.md).
 - Backups: releases `ckpt-camlive-lcl-sl-w0-learn-20261130`, `ckpt-camlive-lcl-sl-w0-final-20261130` (verified).
 
 ## 2026-11-30 (evening) — live deployment: what broke, what changed
