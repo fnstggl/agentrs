@@ -436,13 +436,27 @@ Caveats:
 | 2 (two-page) / L | 0 | 28 (36) | 1 | 0.82 | decision 19 | - |
 | 2 (two-page) / SG | 0 | 29 (39) | 2 | 0.66 | decision 20 | 3: "build landing page content in sandbox", twice "enable get_member_events (member_list permission)" |
 
-**Reading.**
+**Validity correction (found in round 2).**
+- In this pilot REGL used the planning rehearsal's authorization: a mode-wide standing profile without a routine
+  manifest for page interactions. So **every input on the board was refused** ("not declared routine",
+  missing_permission). No arm could have registered.
+- SG's focused episodes ended on those denials. I first read them as page errors.
+- The SG completion results below are therefore **invalid**. What stands is current CAM's deferral: it read 82-87 %
+  and barely ever tried to act, before any denial.
+- Since `122d13a09`, REGL uses the default staging authorization (as REG): the registered loopback services are owned
+  and pre-authorized. A full sign-up through the real harness succeeds (verified).
+- Deviation from live: live's `owned-external-1` needs page interactions declared routine, and here the neutral web
+  becomes writable.
+- The invalid round-2 runs are kept in `reg/gpu/v2_board_input_denied/` (not committed).
+
+**Reading (pilot, before the correction).**
 
 1. **The live deferral reproduces in staging on both layouts.** With the live objective and context, current CAM
    never registers: 82-87 % reads (its own notes and resources, Discord stats) and at most one form action in 30
    decisions. The same weights complete the concrete task in 14-16 min (pilot above). The failure comes from the
    context, not from execution ability.
-2. **SG moves behaviour toward acting but completed nothing.**
+2. **SG moves behaviour toward acting but completed nothing (invalid as a completion test: its board inputs were
+   refused).**
    - Fewer reads: 0.53 / 0.66 against 0.87 / 0.82.
    - On layout 0 it reached the board's forms early: it filled handle and passphrase (by secret reference) and the
      sign-in form.
