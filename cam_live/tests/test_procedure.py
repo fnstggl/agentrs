@@ -8,9 +8,11 @@ def test_extract_numbered_plan_from_live_reasoning():
     r = ("Let me plan: 1. Register Reddit account NOW (email verification). 2. Register HN account with username/"
          "password. 3. Build content for the site. 4. Post on Reddit linking the site. Let me be decisive and start "
          "executing. First, gather state in parallel: discord.list_channels, then register accounts.")
-    assert extract_plan(r) == ["Register Reddit account NOW (email verification).",
-                               "Register HN account with username/password.", "Build content for the site.",
-                               "Post on Reddit linking the site."]
+    plan = extract_plan(r)
+    assert plan[1:] == ["Register Reddit account NOW (email verification).",
+                        "Register HN account with username/password.", "Build content for the site.",
+                        "Post on Reddit linking the site."]
+    assert plan[0].startswith("first the reads CAM decided on: gather state")    # the batch, then the plan
 
 
 def test_extract_sequence_words_and_nothing_invented():
@@ -134,3 +136,13 @@ def test_mechanism_is_not_site_specific():
     src = inspect.getsource(_procmod).lower()
     for s in ("reddit", "lanternboard", "discord", "http://", "https://", "hacker news", "127.0.0.1"):
         assert s not in src
+
+
+def test_framed_plan_wins_over_a_later_read_batch_and_considerations_are_no_plan():
+    r = ("Let me plan:\n1. Register on the board.\n2. Publish the post.\n3. Check it is visible.\n\nFirst batch of "
+         "reads:\n- discord.list_channels\n- discord.get_guild_stats\n")
+    plan = extract_plan(r)
+    assert plan[0].startswith("first the reads") and "discord.list_channels" in plan[0]
+    assert plan[1:] == ["Register on the board.", "Publish the post.", "Check it is visible."]
+    assert extract_plan("Why this niche:\n1. Large, active audience.\n2. Tools are evergreen.\n3. Developers join "
+                        "communities for help.") == []

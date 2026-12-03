@@ -50,40 +50,129 @@ class ProcConfig:
         return cls(**sec)
 
 
-def extract_plan(reasoning: str, max_items: int = 10) -> List[str]:
-    """The plan CAM declared in its own reasoning: the *last* numbered list (1., 2., ... in order) with at least two
-    items; else "first X ... then Y ... finally Z" segments of its last paragraph that contains them. Steps are kept
-    in CAM's words (shortened)."""
-    text = str(reasoning or "")
-    lines = [ln.strip() for ln in text.replace("\r", "").split("\n")]
-    # numbered lists may also be inline: "1. a 2. b 3. c"
-    flat = " ".join(lines)
-    best: List[str] = []
+#: plan framing in CAM's own words (generic English, no site or platform)
+_FRAME = re.compile(r"(let me plan|plan:|my plan|the plan|plan is|steps:|next steps|step by step|i will|i'll|"
+                    r"here's what|to do:|action plan|execution plan|approach is|approach:|let me do|let me execute|"
+                    r"execute:|order:|sequence:)", re.IGNORECASE)
+#: action verbs that start an executable step (generic English); a tool name (word.word) is an action too
+_VERBS = set("""register create post publish send write build draft open navigate fill click submit sign log verify
+check read get list search fetch inspect review look view browse recheck test try run set configure install deploy
+enable disable start continue finish gather collect establish re-establish reestablish decide choose pick find use go
+visit prepare edit save follow request ask reply respond join invite update add make share upload download reach contact
+schedule launch announce email message call wait monitor observe track measure confirm complete close move copy
+attach link research study explore compare analyze analyse plan iterate improve fix repair retry solve handle setup
+set-up sign-up signup login log-in pin generate design implement code compose summarize summarise note record
+commit figure determine identify evaluate assess""".split())
+_READ_VERBS = set("""check read get list search fetch inspect review look view browse recheck test monitor observe track
+measure research study explore compare analyze analyse gather collect find see""".split())
+_READ_TOOL = re.compile(r"\b[a-z_]+\.(get|list|read|fetch|search|inspect|status|stats|events|info|view|find)\w*",
+                        re.IGNORECASE)
+
+
+def _lead(item: str) -> str:
+    t = re.sub(r"^[\s*_`\-\u2022]+", "", str(item)).strip()
+    t = re.sub(r"^(i'll|i will|then|first|next|finally|now|and|also|let me|we'll|we will|to)[,:]?\s+", "", t,
+               flags=re.IGNORECASE)
+    t = re.sub(r"^(i'll|i will|let me)\s+", "", t, flags=re.IGNORECASE)
+    return t
+
+
+def _is_action(item: str) -> bool:
+    t = _lead(item)
+    if re.match(r"^[a-z_]+\.[a-z_]+", t):                  # a tool call written as its name
+        return True
+    w = re.split(r"[\s(:,.;/]+", t.lower(), maxsplit=1)[0] if t else ""
+    return w in _VERBS
+
+
+def _is_read(item: str) -> bool:
+    t = _lead(item)
+    if _READ_TOOL.match(t):
+        return True
+    w = re.split(r"[\s(:,.;/]+", t.lower(), maxsplit=1)[0] if t else ""
+    return w in _READ_VERBS
+
+
+def _lists(text: str) -> List[Dict[str, Any]]:
+    """Candidate step lists with their position: numbered lists (inline or one per line), bullet lists, and
+    "first ... then ... finally" sequences."""
+    out: List[Dict[str, Any]] = []
     cur: List[str] = []
-    expect = 1
-    for m in re.finditer(r"(?:^|\s)(\d{1,2})[.)]\s+(.+?)(?=(?:\s\d{1,2}[.)]\s)|$)", flat):
+    start, expect = 0, 1
+    for m in re.finditer(r"(?:^|\s)(\d{1,2})[.)]\s+(.+?)(?=(?:\s\d{1,2}[.)]\s)|\n\s*\n|$)", text, re.DOTALL):
         n = int(m.group(1))
+        item = " ".join(m.group(2).split())
         if n == 1:
             if len(cur) >= 2:
-                best = cur
-            cur, expect = [m.group(2).strip()], 2
+                out.append({"items": cur, "pos": start, "kind": "numbered"})
+            cur, start, expect = [item], m.start(), 2
         elif n == expect and cur:
-            cur.append(m.group(2).strip())
+            cur.append(item)
             expect += 1
     if len(cur) >= 2:
-        best = cur
-    if best:                                    # a step is its first sentence (the list may run into prose)
-        return [_short(re.split(r"(?<=[.!?])\s+(?=[A-Z])", s)[0]) for s in best[:max_items]]
-    paras = [p for p in re.split(r"\n\s*\n", text) if _SEQ.search(p)]
-    if not paras:
+        out.append({"items": cur, "pos": start, "kind": "numbered"})
+    lines = text.split("\n")
+    pos, blk, bstart = 0, [], 0
+    for ln in lines + [""]:
+        if re.match(r"^\s*[-*\u2022]\s+\S", ln):
+            if not blk:
+                bstart = pos
+            blk.append(re.sub(r"^\s*[-*\u2022]\s+", "", ln).strip())
+        else:
+            if len(blk) >= 2:
+                out.append({"items": blk, "pos": bstart, "kind": "bullets"})
+            blk = []
+        pos += len(ln) + 1
+    for para in re.finditer(r"[^\n]+(?:\n[^\n]+)*", text):
+        p = para.group(0)
+        f = re.search(r"\bfirst\b", p, re.IGNORECASE)
+        if not f or not re.search(r"\b(then|next|finally|after that)\b", p[f.start():], re.IGNORECASE):
+            continue
+        p = p[f.start():]                             # the sequence starts at "first" (positions compare lists)
+        parts = [x.strip(" .;") for x in _SEQ.split(p)]
+        steps = [parts[k + 1].split(". ")[0].strip(" .;") for k in range(1, len(parts) - 1, 2) if parts[k + 1].strip()]
+        if len(steps) >= 2:
+            out.append({"items": steps, "pos": para.start() + f.start(), "kind": "sequence"})
+    return out
+
+
+def extract_plan(reasoning: str, max_items: int = 10) -> List[str]:
+    """The plan CAM declared in its own reasoning (live review of runs 10-11: the last list was often a read batch
+    or a list of considerations). Candidate lists (numbered, bullets, first/then sequences) qualify when at least
+    half their items are actions (an action verb or a tool name). A list CAM *frames* as its plan ("let me plan",
+    "plan:", "steps:", "I will", "next steps", "the approach is" ...) wins over unframed ones; among equals the
+    last. When the chosen plan is followed by a qualifying read-only list (the batch CAM reads first), that batch
+    becomes the plan's first step (its leading run of reads, e.g. "first, gather state: ... then register"), so the
+    reads are done and execution continues into the plan instead of ending after them. Steps are kept in CAM's words (their first sentence)."""
+    text = str(reasoning or "").replace("\r", "")
+    cands = []
+    for c in _lists(text):
+        items = [x for x in c["items"] if x]
+        if len(items) < 2 or sum(_is_action(x) for x in items) * 2 < len(items):
+            continue
+        before = text[max(0, c["pos"] - 160):c["pos"]]
+        c["framed"] = bool(_FRAME.search(before))
+        c["read_only"] = all(_is_read(x) for x in items)
+        cands.append(c)
+    if not cands:
         return []
-    parts = [p.strip(" .;") for p in _SEQ.split(paras[-1])]
-    steps = []
-    for i in range(1, len(parts) - 1, 2):
-        s = parts[i + 1].split(". ")[0].strip(" .;")
-        if s:
-            steps.append(s)
-    return [_short(s) for s in steps[:max_items]] if len(steps) >= 2 else []
+    framed = [c for c in cands if c["framed"] and not c["read_only"]]
+    if framed:
+        plan = max(framed, key=lambda c: c["pos"])
+    else:
+        acting = [c for c in cands if not c["read_only"]]
+        plan = max(acting or cands, key=lambda c: c["pos"])
+    steps = [re.split(r"(?<=[.!?])\s+(?=[A-Z])", x)[0] for x in plan["items"]]
+    later = [c for c in _lists(text) if c["pos"] > plan["pos"]]
+    if later and not plan["read_only"]:
+        batch: List[str] = []
+        for x in later[-1]["items"]:                 # the reads CAM decided to do first (a leading run of reads)
+            if not _is_read(x):
+                break
+            batch.append(_lead(x))
+        if batch:
+            steps = ["first the reads CAM decided on: " + "; ".join(batch)[:200]] + steps
+    return [_short(x) for x in steps[:max_items]]
 
 
 def _short(s: str, n: int = 180) -> str:
