@@ -335,7 +335,36 @@ layouts).
 - Reported: verified completion per hour of wall time, decisions, seconds per decision (carried against deliberated),
   how many steps were carried.
 
-RESULTS_REG
+**Pilot on the concrete task (REG; GPU 3, live Ornith, CAM's live run-10 final weights read-only; 3 objectives per
+arm, 24 decisions each, paired by objective; code `99ef52d7d`).** Evidence:
+`docs/evidence/MULTISCALE2/procedure/reg_pilot.json`, `reg_pilot_traces.json`.
+
+| arm | objective 1 (layout 0) | objective 2 (layout 1) | objective 3 (layout 0) | verified completions / h | decisions | generation s / decision |
+|---|---|---|---|---|---|---|
+| L (current CAM) | **complete** (24 dec.) | **complete** (19 dec.) | account only | **2.37** | 67 | 21 |
+| P (carry-forward, carried steps without reasoning) | nothing | nothing | account only | 0.00 | 69 (30 carried) | 22 carried, 41-46 deliberated |
+
+**On a concrete task, current CAM is not the live failure.**
+- With a small context and a concrete objective, its own deliberations are short (about 10-45 s).
+- It executes its plan directly: register, publish, come back after the review, open the post. That is 46 browser
+  fill / click actions.
+- There is no re-derivation and no deferral, so the mechanism has little re-deliberation to save.
+
+**Carrying steps without reasoning costs quality.** Without reasoning, Ornith's carried steps:
+- typed a field's label into the field;
+- submitted before the second passphrase was filled;
+- navigated away from a half-filled form;
+- carried on after the site re-rendered the form with an error, because a validation error is an ordinary page.
+
+The first finding prompted the page-error stop and the optional reasoning budget (`proc.think_tokens`); the second
+prompted SG and the live-context test below.
+
+Caveats:
+- P's first two objectives ran while my CPU batch still contended for its cores, which inflates P's wall time. The
+  generation times are the clean comparison.
+- 3 objectives per arm is a pilot.
+
+RESULTS_REGL
 
 ## 6. Verdict and integration recommendation
 
