@@ -82,6 +82,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     ap.add_argument("--json", default="")
     a = ap.parse_args(argv)
     texts = []
+    tools: set = set()
     for p in a.paths:
         for ln in open(p):
             try:
@@ -90,7 +91,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 continue
             data = d.get("data") or {}
             dec = data.get("decision") or data
-            th = ((dec.get("diagnostics") or {}).get("generation") or {}).get("thinking") or []
+            gen = (dec.get("diagnostics") or {}).get("generation") or {}
+            tools.update(gen.get("prompt_tools") or [])
+            th = gen.get("thinking") or []
             if th:
                 texts.append(str(th[0]))
     rep: Dict[str, Any] = {"n": len(texts)}
@@ -115,6 +118,18 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         kinds[k] = kinds.get(k, 0) + 1
         if g and len(examples.setdefault(k, [])) < 8:
             examples[k].append(g)
+    # subgoals resting on an obsolete belief: asking to enable / request / get permission for a capability that is
+    # among the tools CAM was offered in that run (e.g. "enable get_member_events" while it is listed)
+    obs_re = re.compile(r"\b(enable|request|ask for|get permission|permission|access to|unlock|grant)\b", re.I)
+    short = {t.split(".", 1)[-1]: t for t in tools}
+    obsolete = []
+    for t in texts:
+        g = extract_subgoal(t)
+        if g and obs_re.search(g) and any(len(k) > 5 and k in g for k in short):
+            obsolete.append(g)
+    rep["obsolete_subgoals"] = {"n": len(obsolete), "share_of_decisions": round(len(obsolete) / max(1, len(texts)), 3),
+                                "examples": obsolete[:8]}
+    print("obsolete-belief subgoals", rep["obsolete_subgoals"]["n"], "of", len(texts), [x[:80] for x in obsolete[:4]])
     rep["subgoal"] = {"kinds": kinds, "share": {k: round(v / max(1, len(texts)), 3) for k, v in kinds.items()},
                       "examples": examples}
     print("subgoal", rep["subgoal"]["share"])
