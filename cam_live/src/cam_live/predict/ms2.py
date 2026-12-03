@@ -644,9 +644,13 @@ class PolicyTest:
     restart betting test once per objective. ``mode = "points"``: the first ``k_rand`` disagreement points are each
     randomised and control returns to the mixture afterwards - this measures one-step deviations, not the policy,
     and in the strategy lab it never granted authority to a learned policy that was much better (section 2).
-    Authority = log-wealth / log(1/alpha), clipped; it falls again when the evidence turns."""
+    Authority = log-wealth / log(1/alpha), clipped; it falls again when the evidence turns. The learned policy's share
+    of the randomised objectives is q = clip(authority, q_min, 1 - q_min): ``q_min`` of them while it is untested
+    (bounded exploration), up to 1 - q_min once it has earned authority (the bootstrap keeps q_min so degradation can
+    still be detected). With q_min = 0.5 the share stays 1/2 whatever the evidence (strategy lab, misleading ratings:
+    authority 0.70 after 150 objectives changed nothing)."""
 
-    def __init__(self, alpha: float = 0.05, q_min: float = 0.5, k_rand: int = 2, seed: int = 0,
+    def __init__(self, alpha: float = 0.05, q_min: float = 0.2, k_rand: int = 2, seed: int = 0,
                  mode: str = "remainder"):
         self.alpha, self.q_min, self.k_rand, self.mode = float(alpha), float(q_min), int(k_rand), str(mode)
         self.test = RestartBetting(alpha=alpha)

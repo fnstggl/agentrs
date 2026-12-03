@@ -149,7 +149,7 @@ def test_policy_remainder_mode_measures_the_policy():
     """A learned policy that is better only when it controls the rest of the objective (one deviation alone gains
     nothing): the remainder design earns authority, the per-point design does not."""
     def run(mode: str, seed: int) -> float:
-        t = PolicyTest(alpha=0.05, q_min=0.5, seed=seed, mode=mode, k_rand=2)
+        t = PolicyTest(alpha=0.05, q_min=0.5, seed=seed, mode=mode, k_rand=2)   # fair coins: test power only
         rng = random.Random(seed)
         for _ in range(120):
             picks = [t.choose(k, t.level(), 0.5, 0.5)[0] for k in range(3)]
@@ -158,3 +158,15 @@ def test_policy_remainder_mode_measures_the_policy():
         return t.level()
     assert run("remainder", 1) > 0.9
     assert run("points", 1) < 0.5
+
+
+def test_authority_raises_the_learned_policys_share():
+    t = PolicyTest(alpha=0.05, q_min=0.2, seed=3)
+    shares = []
+    for lam in (0.0, 1.0):
+        k = 0
+        for _ in range(400):
+            k += 1 if t.choose(0, lam, 0.5, 0.5)[0] else 0
+            t.controller, t.points = None, []
+        shares.append(k / 400)
+    assert 0.15 < shares[0] < 0.25 and 0.75 < shares[1] < 0.85

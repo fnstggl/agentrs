@@ -135,7 +135,8 @@ class MSConfig:
     suspend: bool = True                  # a complete procedure awaiting its outcome is suspended, not repeated
     delay_child_n: float = 2.0            # pseudo-pursuits shrinking a strategy's own delays to the pooled ones
     w_net: float = 0.5                    # weight of the strategic network in the learned policy's values
-    q_min: float = 0.5                    # policy test: least probability of either choice at a randomised point
+    q_min: float = 0.2                    # policy test: the learned policy controls clip(authority, q_min, 1 - q_min)
+                                          # of the randomised objectives
     k_rand: int = 2                       # policy test: randomised disagreement points per objective
     gen2_sim: bool = False                # debug scale only: the environment's stand-in proposer replaces the backbone's
                                           # generation (eval harness sets it; never live)
