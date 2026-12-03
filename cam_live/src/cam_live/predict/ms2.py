@@ -688,9 +688,11 @@ class PolicyTest:
             Y = min(1.0, max(0.0, float(returns_from[p.t]) if p.t < len(returns_from) else 0.0))
             qa = p.qhat_l if p.chose_learned else p.qhat_b
             w = (1.0 / p.q) if p.chose_learned else (-1.0 / (1.0 - p.q))
-            tot += (Y - qa) * w + (p.qhat_l - p.qhat_b)
+            # each point's score is bounded by 1 / min(q, 1 - q), a predictable quantity: scaling by it keeps
+            # E[x] <= 0 under the null and uses the test's full range at every q
+            tot += ((Y - qa) * w + (p.qhat_l - p.qhat_b)) * min(p.q, 1.0 - p.q)
         k = 1 if self.mode == "remainder" else self.k_rand
-        x = max(-1.0, min(1.0, tot * self.q_min / k))
+        x = max(-1.0, min(1.0, tot / k))
         self.test.update(x)
         self.history.append({"x": x, "n": float(len(self.points)), "level": self.level()})
         self.points = []
