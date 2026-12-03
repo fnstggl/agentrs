@@ -14,8 +14,9 @@
 # Steps "cur_*": this checkout (corrected verifier, explicit checked starts, kept checkpoints) via sl_accept.sh.
 #     cur_L cur_NL (learning arms, 8 objectives from m73.6)  cur_F (m73.6)  cur_E1 cur_E4 cur_E8 (cur_L after 1 / 4 / 8)
 #     cur_A (frozen Ornith acting directly)
-# Before every step: the GPU must be free of other processes and /workspace must keep 45 GB free. The runtime's
-# per-objective checkpoints are reduced to their MANIFEST.json (hashes, decision count) after each e66 step.
+# Before every step: the GPU must be free of other processes and /workspace must keep SL_MIN_FREE_GB (default 45) free.
+# After each step the runtime's per-objective checkpoints (e66) and the learner's promoted rollback copies (all; in a
+# held-out arm they duplicate the unchanged start weights) are reduced to their metadata.
 set -u
 GPU=$1; shift
 REPO=/workspace/agentrs
@@ -35,14 +36,14 @@ gate() {
   procs=$(nvidia-smi -i "$GPU" --query-compute-apps=pid --format=csv,noheader | wc -l)
   free=$(df -BG --output=avail /workspace | tail -1 | tr -dc 0-9)
   if [ "$procs" -gt 0 ] || [ "$used" -gt 1500 ]; then say "GPU $GPU busy ($procs processes, $used MiB): stop"; exit 3; fi
-  if [ "$free" -lt 45 ]; then say "/workspace has ${free} GB free (< 45): stop"; exit 4; fi
+  if [ "$free" -lt "${SL_MIN_FREE_GB:-45}" ]; then say "/workspace has ${free} GB free (< ${SL_MIN_FREE_GB:-45}): stop"; exit 4; fi
 }
 
 decisions_of() { $PY -c "import json,re,sys; m=json.load(open(sys.argv[1]+'/MANIFEST.json')); print(re.search(r'decisions=(\d+)', m.get('notes','')).group(1))" "$1"; }
 
 slim() {   # keep the runtime checkpoints' MANIFEST.json (provenance), drop their payload
   local run=$1
-  for c in "$run"/obj*/checkpoints/ckpt_* "$run"/agent_checkpoint; do
+  for c in "$run"/obj*/checkpoints/ckpt_* "$run"/agent_checkpoint "$run"/agent/learner/promoted/ckpt_*; do
     [ -d "$c" ] || continue
     find "$c" -mindepth 1 -maxdepth 1 ! -name MANIFEST.json -exec rm -rf {} +
   done
@@ -71,7 +72,11 @@ cur() {   # MODE ARM NAME INIT EXPECT
   local mode=$1 arm=$2 name=$3 init=${4:-} expect=${5:-}
   say "start $name (code $(git -C "$HERE" rev-parse --short HEAD), $mode $arm, start ${init:-default} ${expect})"
   SL_ROOT=$ROOT/cur SL_NAME=$name SL_INIT_EXPECT=$expect bash "$HERE/cam_live/scripts/sl_accept.sh" "$mode" "$GPU" 0 "$arm" "$init"
-  say "end $name rc=$?"
+  local rc=$?
+  for c in "$ROOT/cur/w0/$name"/agent/learner/promoted/ckpt_*; do
+    [ -d "$c" ] && find "$c" -mindepth 1 -maxdepth 1 ! -name MANIFEST.json ! -name state.json -exec rm -rf {} +
+  done
+  say "end $name rc=$rc"
 }
 
 W0="page caching,https access,public website,order history"
