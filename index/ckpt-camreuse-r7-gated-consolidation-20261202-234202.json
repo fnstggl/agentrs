@@ -1,0 +1,32 @@
+{
+ "tag": "ckpt-camreuse-r7-gated-consolidation-20261202-234202",
+ "commit": "9a9e6534aed1694d552b93af34d8bd72bb934d31",
+ "branch": "feat/cam-reuse",
+ "paths": [
+  "/workspace/cam-reuse/experiments/pathA/gated"
+ ],
+ "note": "R7: replay_all / replay_gate / anchor_all, 4 cycles x 8 worlds: all candidate adapters, evaluations, facts, final eval, probes, report_r7.md",
+ "created_utc": "20261202-234202",
+ "archive_sha256": "90579d7480784add36f188969fcb66a2809d066f3648dab4293732e90c6d7b22",
+ "archive_bytes": 4451021133,
+ "parts": [
+  {
+   "name": "r7-gated-consolidation.tar.gz.part00",
+   "sha256": "df034893aa5edbda8092031dcadeca004d14fa2a054bbdc8ac0ba3cd46794aa6",
+   "bytes": 1900000000
+  },
+  {
+   "name": "r7-gated-consolidation.tar.gz.part01",
+   "sha256": "a5729c9da571c2fdcb7e46075381610958f3fcdeb507a1c03ad47cf2335c5610",
+   "bytes": 1900000000
+  },
+  {
+   "name": "r7-gated-consolidation.tar.gz.part02",
+   "sha256": "d13ad0458090746fa867a735338217f4c764219072769848944993ca72e0026b",
+   "bytes": 651021133
+  }
+ ],
+ "restore": "cat <name>.tar.gz.part* > <name>.tar.gz && sha256sum <name>.tar.gz (= archive_sha256) && tar xzf <name>.tar.gz",
+ "n_files": 739,
+ "url": "https://github.com/fnstggl/agentrs/releases/tag/ckpt-camreuse-r7-gated-consolidation-20261202-234202"
+}
