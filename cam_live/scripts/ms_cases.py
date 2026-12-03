@@ -20,11 +20,12 @@ import os
 from typing import Any, Dict, List, Optional, Sequence
 
 
-def objectives(root: str, prefix: str, arm: str, seeds: Sequence[int], worlds: Sequence[int]) -> List[Dict[str, Any]]:
+def objectives(root: str, prefix: str, arm: str, seeds: Sequence[int], worlds: Sequence[int], tag: str = ""
+               ) -> List[Dict[str, Any]]:
     out = []
     for w in worlds:
         for s in seeds:
-            p = os.path.join(root, f"w{w}", f"{prefix}_{arm}_s{s}.json")
+            p = os.path.join(root, f"w{w}", f"{prefix}_{arm}_s{s}{tag}.json")
             if not os.path.exists(p):
                 continue
             with open(p) as f:
@@ -68,10 +69,11 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     ap.add_argument("--seeds", default="1,2")
     ap.add_argument("--worlds", default="0,1")
     ap.add_argument("--json", default="")
+    ap.add_argument("--tag", default="")
     a = ap.parse_args(argv)
     seeds = [int(x) for x in a.seeds.split(",") if x]
     worlds = [int(x) for x in a.worlds.split(",") if x]
-    rep = {arm: cases(objectives(a.root, a.prefix, arm, seeds, worlds)) for arm in a.arms.split(",") if arm}
+    rep = {arm: cases(objectives(a.root, a.prefix, arm, seeds, worlds, a.tag)) for arm in a.arms.split(",") if arm}
     if a.json:
         with open(a.json, "w") as f:
             json.dump(rep, f, indent=1)

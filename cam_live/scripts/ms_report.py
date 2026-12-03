@@ -120,6 +120,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     ap.add_argument("--prefix", default="learn")
     ap.add_argument("--seeds", default="0")
     ap.add_argument("--json", default="")
+    ap.add_argument("--tag", default="", help="run-name suffix of a condition (e.g. _procr)")
     a = ap.parse_args(argv)
     arms = [x for x in a.arms.split(",") if x]
     seeds = [int(x) for x in a.seeds.split(",") if x != ""]
@@ -127,7 +128,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     for arm in arms:
         rows = []
         for s in seeds:
-            res = load(os.path.join(a.dir, f"{a.prefix}_{arm}_s{s}.json"))
+            res = load(os.path.join(a.dir, f"{a.prefix}_{arm}_s{s}{a.tag}.json"))
             if res is None:
                 continue
             for r in rows_of(res):

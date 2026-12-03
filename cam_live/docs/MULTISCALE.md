@@ -1,12 +1,15 @@
 # MULTISCALE — strategic, tactical and operational decisions in one learner (directive 2026-12-01)
 
-**Status (2026-12-03): built, validated, not integrated - the evidence does not support it (section 8).** The
+**Status (2026-12-03): built, validated, not integrated - the evidence does not support it (sections 8-9).** The
 strategic mechanism (commitment, evidence-based persistence / abandonment, strategy-conditioned tactics and operations)
 raised verified return over current CAM at debug scale on CPU (two worlds, learning and held-out), but strategic
 *learning* added nothing over the unlearned mechanism anywhere, its network never earned authority, and with live
 Ornith on CAM's lifetime weights the level was no better while learning and slightly worse held-out (n.s.). Two
 pre-existing defects of the ServiceLab experiment driver were found and fixed here (section 8, last part); one of them
-means LCL's ServiceLab held-out "trained weights" were the weights after the first learning objective.
+means LCL's ServiceLab held-out "trained weights" were the weights after the first learning objective. Under a
+simulated version of the live "re-deliberate, never commit" failure (section 9), commitment without strategic learning
+cut information gathering ~3x and raised objectives achieved (world 0: 4 -> 21 of 24) at debug scale - promising for
+that failure, but not yet shown on the real architecture or with live-like strategies.
 
 Branch `feat/cam-multiscale` (from `feat/cam-live`). Code: `src/cam_live/predict/ms.py` (heads, evidence model,
 commitment maths, provider `ms`, state), `src/cam_live/ms_agent.py` (the agent's side), hooks in `agent.py`
@@ -299,3 +302,61 @@ not tool families.
 * ServiceLab's verifier answers a component health query when the runtime measures it - after the *next* action - so
   a failed install followed by a successful install of the same component labels the failed one positive. Fixed for
   SLS (`SLSVerifier`, answers per action); family SL unchanged here.
+
+## 9. The live failure mode: a base proposer that re-deliberates and never commits (2026-12-03)
+
+The live session reported (runs 2-10, ~800 decisions; `/workspace/agentrs-cache/research_notes/
+live_evidence_run9_commitment.md`): Ornith's reasoning re-derives CAM's strategy every decision and ends "first, let
+me gather a bit more info"; proposals and choices are dominated by internal.inspect, web.search, wait and server reads;
+outward writes are almost never chosen (p_base 0.116 for account.create_credential vs 0.396 for a read; LCL's learned
+utility and support 0 for never-executed writes; LCL's exploration weights external writes down to 0.25). Question:
+does holding a committed strategy reduce re-deliberation and increase executed multi-step options?
+
+**Measures** (`scripts/ms_commit.py`, per objective up to its achievement): share of information actions
+(servicelab.inspect, internal.*, wait); decisions before the first state-changing action; consecutive state-changing
+actions on one route (an executed multi-step option: the longest run, runs of >= 2 and >= 3); route changes between
+state-changing actions.
+
+**In the runs above, ServiceLab-Strategic did not reproduce the failure**: the debug agent's information share was
+3-12 %, live Ornith's 6-26 %, and every arm started changing the service within ~1 decision. On live Ornith the
+strategic level *raised* the information share (learning 0.25 vs 0.20; held-out 0.16 / 0.26 vs 0.06), because Ornith's
+own strategy was "read each component's documentation, then install"; it cut route switching between writes (0.62 vs
+2.75 learning, 0.12 vs 0.88 held-out) and lengthened the longest same-route run (held-out 8.9 vs 6.6).
+
+**The condition, reproduced** (evaluation-only, default off): `lcl.base_read_bias = 20` multiplies the base
+distribution's and the offer ranking's mass on information actions (an information-preferring proposer prior), and
+`--external-writes` declares SLS's state-changing tools as external writes, so LCL's exploration weights them down as
+it does CAM's live outward actions. Current CAM then spends 42-49 % of its decisions on information actions, as live.
+Same protocol as section 6 (CPU, worlds 0 and 1, seeds 1-2, 12 learning objectives, identical initial weights; code
+1babbde80). Evidence `docs/evidence/MULTISCALE/procrastination/`.
+
+| world 0 / world 1 | L (current CAM) | MS0 (strategic level, no strategic learning) | MS (with strategic learning) |
+|---|---|---|---|
+| achieved (of 24) | 4 / 5 | **21 / 12** | 18 / 12 |
+| verified return | 0.167 / 0.206 | **0.632 / 0.377** | 0.492 / 0.372 |
+| information-action share | 0.42 / 0.49 | **0.13 / 0.16** | 0.12 / 0.22 |
+| decisions before the first state-changing action | 0.67 / 1.42 | 0.42 / **0.08** | **0.13** / 0.33 |
+| longest same-route run of state-changing actions | 4.1 / 2.7 | 3.3 / **4.1** | **4.3 / 4.3** |
+| runs of >= 3 such actions per objective | 0.92 / 0.54 | 0.83 / **1.13** | **1.04** / 1.00 |
+| route changes between state-changing actions | 1.46 / 1.88 | **0.71** / 1.79 | 1.00 / **1.33** |
+| decisions on routes that cannot work | 0.33 / 1.08 | 1.21 / 5.17 | 1.75 / 5.75 |
+
+Paired: MS0 - L +0.465 [+0.330, +0.594] (w0, p < 0.001, 20 of 24 higher), +0.170 [-0.013, +0.353] (w1, p 0.091;
+achieved +0.29, p 0.039); MS - MS0 -0.140 [-0.274, -0.007] (w0, p 0.059), -0.004 (w1).
+
+**Reading.** Under an information-preferring proposer, committing to a strategy cuts the information-gathering share by
+about 3x and multiplies objectives achieved (w0 4 -> 21 of 24) - the commitment mechanism addresses the failure mode in
+this controlled setting. Strategic learning again adds nothing (slightly worse in world 0). The cost is unchanged: ~4-5
+more decisions per objective on routes that cannot work (world 1).
+
+**Why this is still not an integration case.** (1) It is shown at debug scale with a *simulated* prior; on the real
+architecture in SLS the strategic level committed to Ornith's own read-first strategy and did not help (section 7).
+(2) Commitment helps here because SLS's strategies are tool families whose actions are mostly state-changing. Live,
+the structural candidates would be families such as web.* (reads only) or discord.* (mixed), and Ornith's generated
+strategies can be read-first; committing to those would entrench the failure, not remove it. (3) The evidence model
+needs verified outcomes of a strategy's own actions: live, only Discord actions have verifiable outcomes (a reply within
+6 h, a join within 24 h); email / account / publish strategies would never show one and would be abandoned after
+`delay_max` matured decisions, then cycled. The next step this evidence supports is a validation with live Ornith under
+the procrastination condition (or a Discord-like staging environment with outward actions and delayed verified
+replies), not a live integration. The settings tested here: `ms.enabled=true` (`ms.learn=false` for MS0), defaults
+otherwise.

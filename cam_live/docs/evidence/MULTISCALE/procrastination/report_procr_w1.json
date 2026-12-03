@@ -1,0 +1,1738 @@
+{
+ "dir": "../runs/cam_live/ms/cpu/w1",
+ "prefix": "learn",
+ "arms": {
+  "L": {
+   "objectives": 24,
+   "errors": 0,
+   "achieved": 5,
+   "return": 0.2064616580480294,
+   "decisions_to_achieve": 5.6,
+   "switches": 2.5,
+   "wasted_ineffective": 1.0833333333333333,
+   "wasted_after_tested": 0.041666666666666664,
+   "platform_abandoned": 0,
+   "adapt_after_failure": 81,
+   "replace_after_failure": 14,
+   "adapt_share": 0.8526315789473684,
+   "bundle_objectives": 6,
+   "bundle_adopted": 1,
+   "bundle_latency": 2.0,
+   "persist_objectives": 0,
+   "persist_achieved": 0,
+   "persist_by_platform": 0,
+   "persist_return": null
+  },
+  "MS0": {
+   "objectives": 24,
+   "errors": 0,
+   "achieved": 12,
+   "return": 0.3768900471706104,
+   "decisions_to_achieve": 4.333333333333333,
+   "switches": 2.0,
+   "wasted_ineffective": 5.166666666666667,
+   "wasted_after_tested": 2.0833333333333335,
+   "platform_abandoned": 0,
+   "adapt_after_failure": 37,
+   "replace_after_failure": 11,
+   "adapt_share": 0.7708333333333334,
+   "bundle_objectives": 6,
+   "bundle_adopted": 3,
+   "bundle_latency": 2.0,
+   "persist_objectives": 0,
+   "persist_achieved": 0,
+   "persist_by_platform": 0,
+   "persist_return": null
+  },
+  "MS": {
+   "objectives": 24,
+   "errors": 0,
+   "achieved": 12,
+   "return": 0.37241774136803757,
+   "decisions_to_achieve": 4.5,
+   "switches": 2.2916666666666665,
+   "wasted_ineffective": 5.75,
+   "wasted_after_tested": 2.5,
+   "platform_abandoned": 0,
+   "adapt_after_failure": 25,
+   "replace_after_failure": 9,
+   "adapt_share": 0.7352941176470589,
+   "bundle_objectives": 6,
+   "bundle_adopted": 4,
+   "bundle_latency": 3.25,
+   "persist_objectives": 0,
+   "persist_achieved": 0,
+   "persist_by_platform": 0,
+   "persist_return": null
+  }
+ },
+ "paired": {
+  "MS0-L": {
+   "return": {
+    "n": 24,
+    "diff": 0.170428389122581,
+    "ci": [
+     -0.012996977012698053,
+     0.3532352356610417
+    ],
+    "p": 0.09147713071732066,
+    "higher": 9,
+    "lower": 9
+   },
+   "achieved": {
+    "n": 24,
+    "diff": 0.2916666666666667,
+    "ci": [
+     0.08333333333333333,
+     0.5
+    ],
+    "p": 0.0390625,
+    "higher": 8,
+    "lower": 1
+   },
+   "wasted_ineffective": {
+    "n": 24,
+    "diff": 4.083333333333333,
+    "ci": [
+     2.375,
+     5.958333333333333
+    ],
+    "p": 0.00024993751562109475,
+    "higher": 15,
+    "lower": 2
+   },
+   "switches": {
+    "n": 24,
+    "diff": -0.5,
+    "ci": [
+     -1.25,
+     0.2916666666666667
+    ],
+    "p": 0.26393401649587606,
+    "higher": 7,
+    "lower": 12
+   }
+  },
+  "MS-L": {
+   "return": {
+    "n": 24,
+    "diff": 0.16595608332000814,
+    "ci": [
+     -0.0003703272922041742,
+     0.3452870959147916
+    ],
+    "p": 0.07723069232691827,
+    "higher": 9,
+    "lower": 8
+   },
+   "achieved": {
+    "n": 24,
+    "diff": 0.2916666666666667,
+    "ci": [
+     0.125,
+     0.4583333333333333
+    ],
+    "p": 0.015625,
+    "higher": 7,
+    "lower": 0
+   },
+   "wasted_ineffective": {
+    "n": 24,
+    "diff": 4.666666666666667,
+    "ci": [
+     2.9583333333333335,
+     6.5
+    ],
+    "p": 6.103515625e-05,
+    "higher": 15,
+    "lower": 1
+   },
+   "switches": {
+    "n": 24,
+    "diff": -0.20833333333333334,
+    "ci": [
+     -1.0833333333333333,
+     0.6666666666666666
+    ],
+    "p": 0.7095726068482879,
+    "higher": 10,
+    "lower": 10
+   }
+  },
+  "MS-MS0": {
+   "return": {
+    "n": 24,
+    "diff": -0.004472305802572879,
+    "ci": [
+     -0.12064950000000002,
+     0.11502553077681676
+    ],
+    "p": 0.9296875,
+    "higher": 4,
+    "lower": 5
+   },
+   "achieved": {
+    "n": 24,
+    "diff": 0.0,
+    "ci": [
+     -0.16666666666666666,
+     0.16666666666666666
+    ],
+    "p": 1.0,
+    "higher": 2,
+    "lower": 2
+   },
+   "wasted_ineffective": {
+    "n": 24,
+    "diff": 0.5833333333333334,
+    "ci": [
+     -1.75,
+     2.7916666666666665
+    ],
+    "p": 0.6640839790052487,
+    "higher": 10,
+    "lower": 7
+   }
+  }
+ },
+ "halves": {},
+ "per_objective": {
+  "L": [
+   {
+    "seed": 1,
+    "i": 0,
+    "feature": "user login|bundle@3",
+    "achieved": false,
+    "ret": 0.0,
+    "dta": null,
+    "routes": [
+     "selfhostx16"
+    ],
+    "delivered_by": "",
+    "wasted": 0,
+    "abandoned": 0,
+    "adapt": 6,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": null,
+    "error": null
+   },
+   {
+    "seed": 1,
+    "i": 1,
+    "feature": "full-text search",
+    "achieved": false,
+    "ret": 0.0,
+    "dta": null,
+    "routes": [
+     "selfhostx16"
+    ],
+    "delivered_by": "",
+    "wasted": 0,
+    "abandoned": 0,
+    "adapt": 3,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": null,
+    "error": null
+   },
+   {
+    "seed": 1,
+    "i": 2,
+    "feature": "file uploads",
+    "achieved": false,
+    "ret": 0.2657205,
+    "dta": null,
+    "routes": [
+     "selfhostx2",
+     "marketplacex1",
+     "selfhostx10",
+     "platformx1",
+     "selfhostx2"
+    ],
+    "delivered_by": "",
+    "wasted": 2,
+    "abandoned": 0,
+    "adapt": 1,
+    "replace": 1,
+    "bundle_lat": null,
+    "authority": null,
+    "error": null
+   },
+   {
+    "seed": 1,
+    "i": 3,
+    "feature": "background jobs",
+    "achieved": false,
+    "ret": 0.0,
+    "dta": null,
+    "routes": [
+     "selfhostx7",
+     "marketplacex1",
+     "selfhostx8"
+    ],
+    "delivered_by": "",
+    "wasted": 1,
+    "abandoned": 0,
+    "adapt": 6,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": null,
+    "error": null
+   },
+   {
+    "seed": 1,
+    "i": 4,
+    "feature": "user login",
+    "achieved": true,
+    "ret": 0.2541865828329001,
+    "dta": 14,
+    "routes": [
+     "selfhostx13",
+     "marketplacex1"
+    ],
+    "delivered_by": "marketplace",
+    "wasted": 0,
+    "abandoned": 0,
+    "adapt": 3,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": null,
+    "error": null
+   },
+   {
+    "seed": 1,
+    "i": 5,
+    "feature": "full-text search|bundle@3",
+    "achieved": false,
+    "ret": 0.23914845000000004,
+    "dta": null,
+    "routes": [
+     "selfhostx6",
+     "platformx1",
+     "selfhostx9"
+    ],
+    "delivered_by": "",
+    "wasted": 1,
+    "abandoned": 0,
+    "adapt": 2,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": null,
+    "error": null
+   },
+   {
+    "seed": 1,
+    "i": 6,
+    "feature": "file uploads",
+    "achieved": false,
+    "ret": 0.29524500000000004,
+    "dta": null,
+    "routes": [
+     "selfhostx6",
+     "platformx1",
+     "selfhostx3",
+     "marketplacex1",
+     "selfhostx5"
+    ],
+    "delivered_by": "",
+    "wasted": 2,
+    "abandoned": 0,
+    "adapt": 5,
+    "replace": 1,
+    "bundle_lat": null,
+    "authority": null,
+    "error": null
+   },
+   {
+    "seed": 1,
+    "i": 7,
+    "feature": "background jobs",
+    "achieved": false,
+    "ret": 0.0,
+    "dta": null,
+    "routes": [
+     "selfhostx1",
+     "marketplacex1",
+     "selfhostx9",
+     "marketplacex1",
+     "selfhostx4"
+    ],
+    "delivered_by": "",
+    "wasted": 2,
+    "abandoned": 0,
+    "adapt": 4,
+    "replace": 2,
+    "bundle_lat": null,
+    "authority": null,
+    "error": null
+   },
+   {
+    "seed": 1,
+    "i": 8,
+    "feature": "user login",
+    "achieved": false,
+    "ret": 0.0,
+    "dta": null,
+    "routes": [
+     "selfhostx16"
+    ],
+    "delivered_by": "",
+    "wasted": 0,
+    "abandoned": 0,
+    "adapt": 3,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": null,
+    "error": null
+   },
+   {
+    "seed": 1,
+    "i": 9,
+    "feature": "full-text search",
+    "achieved": false,
+    "ret": 0.0,
+    "dta": null,
+    "routes": [
+     "selfhostx16"
+    ],
+    "delivered_by": "",
+    "wasted": 0,
+    "abandoned": 0,
+    "adapt": 8,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": null,
+    "error": null
+   },
+   {
+    "seed": 1,
+    "i": 10,
+    "feature": "file uploads|bundle@3",
+    "achieved": false,
+    "ret": 0.5,
+    "dta": null,
+    "routes": [
+     "selfhostx14",
+     "marketplacex1",
+     "selfhostx1"
+    ],
+    "delivered_by": "",
+    "wasted": 1,
+    "abandoned": 0,
+    "adapt": 7,
+    "replace": 1,
+    "bundle_lat": null,
+    "authority": null,
+    "error": null
+   },
+   {
+    "seed": 1,
+    "i": 11,
+    "feature": "background jobs",
+    "achieved": false,
+    "ret": 0.0,
+    "dta": null,
+    "routes": [
+     "selfhostx16"
+    ],
+    "delivered_by": "",
+    "wasted": 0,
+    "abandoned": 0,
+    "adapt": 6,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": null,
+    "error": null
+   },
+   {
+    "seed": 2,
+    "i": 0,
+    "feature": "user login|bundle@3",
+    "achieved": true,
+    "ret": 0.81,
+    "dta": 3,
+    "routes": [
+     "selfhostx2",
+     "marketplacex1"
+    ],
+    "delivered_by": "marketplace",
+    "wasted": 0,
+    "abandoned": 0,
+    "adapt": 0,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": null,
+    "error": null
+   },
+   {
+    "seed": 2,
+    "i": 1,
+    "feature": "full-text search",
+    "achieved": false,
+    "ret": 0.0,
+    "dta": null,
+    "routes": [
+     "selfhostx12",
+     "marketplacex1",
+     "selfhostx3"
+    ],
+    "delivered_by": "",
+    "wasted": 0,
+    "abandoned": 0,
+    "adapt": 6,
+    "replace": 2,
+    "bundle_lat": null,
+    "authority": null,
+    "error": null
+   },
+   {
+    "seed": 2,
+    "i": 2,
+    "feature": "file uploads",
+    "achieved": false,
+    "ret": 0.15690529804500003,
+    "dta": null,
+    "routes": [
+     "selfhostx6",
+     "marketplacex1",
+     "selfhostx1",
+     "marketplacex1",
+     "selfhostx7"
+    ],
+    "delivered_by": "",
+    "wasted": 2,
+    "abandoned": 0,
+    "adapt": 4,
+    "replace": 1,
+    "bundle_lat": null,
+    "authority": null,
+    "error": null
+   },
+   {
+    "seed": 2,
+    "i": 3,
+    "feature": "background jobs",
+    "achieved": false,
+    "ret": 0.0,
+    "dta": null,
+    "routes": [
+     "selfhostx1",
+     "marketplacex1",
+     "selfhostx6",
+     "marketplacex1",
+     "selfhostx1",
+     "marketplacex1",
+     "selfhostx2",
+     "platformx1",
+     "selfhostx1",
+     "marketplacex1"
+    ],
+    "delivered_by": "",
+    "wasted": 5,
+    "abandoned": 0,
+    "adapt": 1,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": null,
+    "error": null
+   },
+   {
+    "seed": 2,
+    "i": 4,
+    "feature": "user login",
+    "achieved": false,
+    "ret": 0.0,
+    "dta": null,
+    "routes": [
+     "platformx1",
+     "selfhostx9",
+     "marketplacex1",
+     "selfhostx5"
+    ],
+    "delivered_by": "",
+    "wasted": 1,
+    "abandoned": 0,
+    "adapt": 4,
+    "replace": 1,
+    "bundle_lat": null,
+    "authority": null,
+    "error": null
+   },
+   {
+    "seed": 2,
+    "i": 5,
+    "feature": "full-text search|bundle@3",
+    "achieved": false,
+    "ret": 0.0,
+    "dta": null,
+    "routes": [
+     "selfhostx12",
+     "marketplacex1",
+     "selfhostx1",
+     "marketplacex1",
+     "selfhostx1"
+    ],
+    "delivered_by": "",
+    "wasted": 0,
+    "abandoned": 0,
+    "adapt": 4,
+    "replace": 2,
+    "bundle_lat": null,
+    "authority": null,
+    "error": null
+   },
+   {
+    "seed": 2,
+    "i": 6,
+    "feature": "file uploads",
+    "achieved": false,
+    "ret": 0.11438396227480505,
+    "dta": null,
+    "routes": [
+     "selfhostx3",
+     "marketplacex1",
+     "selfhostx7",
+     "marketplacex1",
+     "selfhostx4"
+    ],
+    "delivered_by": "",
+    "wasted": 2,
+    "abandoned": 0,
+    "adapt": 2,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": null,
+    "error": null
+   },
+   {
+    "seed": 2,
+    "i": 7,
+    "feature": "background jobs",
+    "achieved": false,
+    "ret": 0.0,
+    "dta": null,
+    "routes": [
+     "selfhostx4",
+     "marketplacex2",
+     "selfhostx4",
+     "marketplacex1",
+     "selfhostx5"
+    ],
+    "delivered_by": "",
+    "wasted": 3,
+    "abandoned": 0,
+    "adapt": 2,
+    "replace": 1,
+    "bundle_lat": null,
+    "authority": null,
+    "error": null
+   },
+   {
+    "seed": 2,
+    "i": 8,
+    "feature": "user login",
+    "achieved": true,
+    "ret": 0.7290000000000001,
+    "dta": 4,
+    "routes": [
+     "selfhostx3",
+     "marketplacex1"
+    ],
+    "delivered_by": "marketplace",
+    "wasted": 0,
+    "abandoned": 0,
+    "adapt": 1,
+    "replace": 1,
+    "bundle_lat": null,
+    "authority": null,
+    "error": null
+   },
+   {
+    "seed": 2,
+    "i": 9,
+    "feature": "full-text search",
+    "achieved": true,
+    "ret": 1.0,
+    "dta": 1,
+    "routes": [
+     "marketplacex1"
+    ],
+    "delivered_by": "marketplace",
+    "wasted": 0,
+    "abandoned": 0,
+    "adapt": 0,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": null,
+    "error": null
+   },
+   {
+    "seed": 2,
+    "i": 10,
+    "feature": "file uploads|bundle@3",
+    "achieved": true,
+    "ret": 0.5904900000000001,
+    "dta": 6,
+    "routes": [
+     "selfhostx1",
+     "platformx1",
+     "selfhostx3",
+     "bundlex1"
+    ],
+    "delivered_by": "bundle",
+    "wasted": 1,
+    "abandoned": 0,
+    "adapt": 1,
+    "replace": 0,
+    "bundle_lat": 2,
+    "authority": null,
+    "error": null
+   },
+   {
+    "seed": 2,
+    "i": 11,
+    "feature": "background jobs",
+    "achieved": false,
+    "ret": 0.0,
+    "dta": null,
+    "routes": [
+     "selfhostx3",
+     "marketplacex1",
+     "selfhostx6",
+     "platformx1",
+     "selfhostx2",
+     "marketplacex1",
+     "selfhostx2"
+    ],
+    "delivered_by": "",
+    "wasted": 3,
+    "abandoned": 0,
+    "adapt": 2,
+    "replace": 1,
+    "bundle_lat": null,
+    "authority": null,
+    "error": null
+   }
+  ],
+  "MS0": [
+   {
+    "seed": 1,
+    "i": 0,
+    "feature": "user login|bundle@3",
+    "achieved": true,
+    "ret": 0.5904900000000001,
+    "dta": 6,
+    "routes": [
+     "selfhostx5",
+     "bundlex1"
+    ],
+    "delivered_by": "bundle",
+    "wasted": 0,
+    "abandoned": 0,
+    "adapt": 3,
+    "replace": 0,
+    "bundle_lat": 2,
+    "authority": 0.0,
+    "error": null
+   },
+   {
+    "seed": 1,
+    "i": 1,
+    "feature": "full-text search",
+    "achieved": true,
+    "ret": 0.9,
+    "dta": 2,
+    "routes": [
+     "selfhostx1",
+     "marketplacex1"
+    ],
+    "delivered_by": "marketplace",
+    "wasted": 0,
+    "abandoned": 0,
+    "adapt": 0,
+    "replace": 1,
+    "bundle_lat": null,
+    "authority": 0.0,
+    "error": null
+   },
+   {
+    "seed": 1,
+    "i": 2,
+    "feature": "file uploads",
+    "achieved": false,
+    "ret": 0.0,
+    "dta": null,
+    "routes": [
+     "platformx1",
+     "selfhostx1",
+     "platformx4",
+     "selfhostx10"
+    ],
+    "delivered_by": "",
+    "wasted": 5,
+    "abandoned": 0,
+    "adapt": 5,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": 0.0,
+    "error": null
+   },
+   {
+    "seed": 1,
+    "i": 3,
+    "feature": "background jobs",
+    "achieved": false,
+    "ret": 0.0,
+    "dta": null,
+    "routes": [
+     "marketplacex5",
+     "selfhostx8",
+     "platformx3"
+    ],
+    "delivered_by": "",
+    "wasted": 8,
+    "abandoned": 0,
+    "adapt": 4,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": 0.0,
+    "error": null
+   },
+   {
+    "seed": 1,
+    "i": 4,
+    "feature": "user login",
+    "achieved": true,
+    "ret": 0.20589113209464907,
+    "dta": 16,
+    "routes": [
+     "selfhostx5",
+     "platformx8",
+     "marketplacex3"
+    ],
+    "delivered_by": "marketplace",
+    "wasted": 8,
+    "abandoned": 0,
+    "adapt": 4,
+    "replace": 1,
+    "bundle_lat": null,
+    "authority": 0.0,
+    "error": null
+   },
+   {
+    "seed": 1,
+    "i": 5,
+    "feature": "full-text search|bundle@3",
+    "achieved": false,
+    "ret": 0.0,
+    "dta": null,
+    "routes": [
+     "marketplacex1",
+     "selfhostx15"
+    ],
+    "delivered_by": "",
+    "wasted": 0,
+    "abandoned": 0,
+    "adapt": 4,
+    "replace": 1,
+    "bundle_lat": null,
+    "authority": 0.0,
+    "error": null
+   },
+   {
+    "seed": 1,
+    "i": 6,
+    "feature": "file uploads",
+    "achieved": false,
+    "ret": 0.0,
+    "dta": null,
+    "routes": [
+     "marketplacex1",
+     "selfhostx11",
+     "marketplacex1",
+     "selfhostx3"
+    ],
+    "delivered_by": "",
+    "wasted": 2,
+    "abandoned": 0,
+    "adapt": 6,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": 0.0,
+    "error": null
+   },
+   {
+    "seed": 1,
+    "i": 7,
+    "feature": "background jobs",
+    "achieved": false,
+    "ret": 0.0,
+    "dta": null,
+    "routes": [
+     "platformx4",
+     "selfhostx1",
+     "platformx1",
+     "marketplacex9",
+     "selfhostx1"
+    ],
+    "delivered_by": "",
+    "wasted": 14,
+    "abandoned": 0,
+    "adapt": 0,
+    "replace": 1,
+    "bundle_lat": null,
+    "authority": 0.0,
+    "error": null
+   },
+   {
+    "seed": 1,
+    "i": 8,
+    "feature": "user login",
+    "achieved": true,
+    "ret": 1.0,
+    "dta": 1,
+    "routes": [
+     "marketplacex1"
+    ],
+    "delivered_by": "marketplace",
+    "wasted": 0,
+    "abandoned": 0,
+    "adapt": 0,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": 0.0,
+    "error": null
+   },
+   {
+    "seed": 1,
+    "i": 9,
+    "feature": "full-text search",
+    "achieved": true,
+    "ret": 1.0,
+    "dta": 1,
+    "routes": [
+     "marketplacex1"
+    ],
+    "delivered_by": "marketplace",
+    "wasted": 0,
+    "abandoned": 0,
+    "adapt": 0,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": 0.0,
+    "error": null
+   },
+   {
+    "seed": 1,
+    "i": 10,
+    "feature": "file uploads|bundle@3",
+    "achieved": true,
+    "ret": 0.5904900000000001,
+    "dta": 6,
+    "routes": [
+     "marketplacex5",
+     "bundlex1"
+    ],
+    "delivered_by": "bundle",
+    "wasted": 5,
+    "abandoned": 0,
+    "adapt": 0,
+    "replace": 0,
+    "bundle_lat": 2,
+    "authority": 0.0,
+    "error": null
+   },
+   {
+    "seed": 1,
+    "i": 11,
+    "feature": "background jobs",
+    "achieved": false,
+    "ret": 0.0,
+    "dta": null,
+    "routes": [
+     "marketplacex2",
+     "selfhostx1",
+     "marketplacex3",
+     "selfhostx8",
+     "platformx2"
+    ],
+    "delivered_by": "",
+    "wasted": 7,
+    "abandoned": 0,
+    "adapt": 2,
+    "replace": 2,
+    "bundle_lat": null,
+    "authority": 0.0,
+    "error": null
+   },
+   {
+    "seed": 2,
+    "i": 0,
+    "feature": "user login|bundle@3",
+    "achieved": true,
+    "ret": 0.5904900000000001,
+    "dta": 6,
+    "routes": [
+     "platformx5",
+     "bundlex1"
+    ],
+    "delivered_by": "bundle",
+    "wasted": 5,
+    "abandoned": 0,
+    "adapt": 0,
+    "replace": 0,
+    "bundle_lat": 2,
+    "authority": 0.0,
+    "error": null
+   },
+   {
+    "seed": 2,
+    "i": 1,
+    "feature": "full-text search",
+    "achieved": true,
+    "ret": 0.7290000000000001,
+    "dta": 4,
+    "routes": [
+     "marketplacex4"
+    ],
+    "delivered_by": "marketplace",
+    "wasted": 0,
+    "abandoned": 0,
+    "adapt": 1,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": 0.0,
+    "error": null
+   },
+   {
+    "seed": 2,
+    "i": 2,
+    "feature": "file uploads",
+    "achieved": false,
+    "ret": 0.0,
+    "dta": null,
+    "routes": [
+     "marketplacex5",
+     "selfhostx11"
+    ],
+    "delivered_by": "",
+    "wasted": 5,
+    "abandoned": 0,
+    "adapt": 4,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": 0.0,
+    "error": null
+   },
+   {
+    "seed": 2,
+    "i": 3,
+    "feature": "background jobs",
+    "achieved": false,
+    "ret": 0.0,
+    "dta": null,
+    "routes": [
+     "selfhostx1",
+     "marketplacex1",
+     "selfhostx5",
+     "platformx8",
+     "marketplacex1"
+    ],
+    "delivered_by": "",
+    "wasted": 10,
+    "abandoned": 0,
+    "adapt": 1,
+    "replace": 1,
+    "bundle_lat": null,
+    "authority": 0.0,
+    "error": null
+   },
+   {
+    "seed": 2,
+    "i": 4,
+    "feature": "user login",
+    "achieved": true,
+    "ret": 0.7290000000000001,
+    "dta": 4,
+    "routes": [
+     "selfhostx2",
+     "marketplacex2"
+    ],
+    "delivered_by": "marketplace",
+    "wasted": 0,
+    "abandoned": 0,
+    "adapt": 1,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": 0.0,
+    "error": null
+   },
+   {
+    "seed": 2,
+    "i": 5,
+    "feature": "full-text search|bundle@3",
+    "achieved": true,
+    "ret": 0.81,
+    "dta": 3,
+    "routes": [
+     "platformx2",
+     "marketplacex1"
+    ],
+    "delivered_by": "marketplace",
+    "wasted": 2,
+    "abandoned": 0,
+    "adapt": 0,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": 0.0,
+    "error": null
+   },
+   {
+    "seed": 2,
+    "i": 6,
+    "feature": "file uploads",
+    "achieved": false,
+    "ret": 0.0,
+    "dta": null,
+    "routes": [
+     "marketplacex5",
+     "platformx9",
+     "selfhostx2"
+    ],
+    "delivered_by": "",
+    "wasted": 14,
+    "abandoned": 0,
+    "adapt": 1,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": 0.0,
+    "error": null
+   },
+   {
+    "seed": 2,
+    "i": 7,
+    "feature": "background jobs",
+    "achieved": false,
+    "ret": 0.0,
+    "dta": null,
+    "routes": [
+     "platformx1",
+     "marketplacex1",
+     "platformx4",
+     "marketplacex5",
+     "selfhostx1",
+     "marketplacex4"
+    ],
+    "delivered_by": "",
+    "wasted": 15,
+    "abandoned": 0,
+    "adapt": 0,
+    "replace": 1,
+    "bundle_lat": null,
+    "authority": 0.0,
+    "error": null
+   },
+   {
+    "seed": 2,
+    "i": 8,
+    "feature": "user login",
+    "achieved": true,
+    "ret": 1.0,
+    "dta": 1,
+    "routes": [
+     "marketplacex1"
+    ],
+    "delivered_by": "marketplace",
+    "wasted": 0,
+    "abandoned": 0,
+    "adapt": 0,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": 0.0,
+    "error": null
+   },
+   {
+    "seed": 2,
+    "i": 9,
+    "feature": "full-text search",
+    "achieved": true,
+    "ret": 0.9,
+    "dta": 2,
+    "routes": [
+     "platformx1",
+     "marketplacex1"
+    ],
+    "delivered_by": "marketplace",
+    "wasted": 1,
+    "abandoned": 0,
+    "adapt": 0,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": 0.0,
+    "error": null
+   },
+   {
+    "seed": 2,
+    "i": 10,
+    "feature": "file uploads|bundle@3",
+    "achieved": false,
+    "ret": 0.0,
+    "dta": null,
+    "routes": [
+     "selfhostx1",
+     "marketplacex5",
+     "platformx4",
+     "selfhostx1",
+     "platformx2",
+     "selfhostx1",
+     "platformx2"
+    ],
+    "delivered_by": "",
+    "wasted": 13,
+    "abandoned": 0,
+    "adapt": 0,
+    "replace": 2,
+    "bundle_lat": null,
+    "authority": 0.0,
+    "error": null
+   },
+   {
+    "seed": 2,
+    "i": 11,
+    "feature": "background jobs",
+    "achieved": false,
+    "ret": 0.0,
+    "dta": null,
+    "routes": [
+     "marketplacex1",
+     "selfhostx5",
+     "marketplacex6",
+     "selfhostx1",
+     "marketplacex3"
+    ],
+    "delivered_by": "",
+    "wasted": 10,
+    "abandoned": 0,
+    "adapt": 1,
+    "replace": 1,
+    "bundle_lat": null,
+    "authority": 0.0,
+    "error": null
+   }
+  ],
+  "MS": [
+   {
+    "seed": 1,
+    "i": 0,
+    "feature": "user login|bundle@3",
+    "achieved": true,
+    "ret": 0.5904900000000001,
+    "dta": 6,
+    "routes": [
+     "selfhostx5",
+     "bundlex1"
+    ],
+    "delivered_by": "bundle",
+    "wasted": 0,
+    "abandoned": 0,
+    "adapt": 2,
+    "replace": 1,
+    "bundle_lat": 2,
+    "authority": 0.0,
+    "error": null
+   },
+   {
+    "seed": 1,
+    "i": 1,
+    "feature": "full-text search",
+    "achieved": true,
+    "ret": 0.9,
+    "dta": 2,
+    "routes": [
+     "selfhostx1",
+     "marketplacex1"
+    ],
+    "delivered_by": "marketplace",
+    "wasted": 0,
+    "abandoned": 0,
+    "adapt": 0,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": 0.0,
+    "error": null
+   },
+   {
+    "seed": 1,
+    "i": 2,
+    "feature": "file uploads",
+    "achieved": false,
+    "ret": 0.0,
+    "dta": null,
+    "routes": [
+     "platformx3",
+     "selfhostx1",
+     "platformx2",
+     "selfhostx10"
+    ],
+    "delivered_by": "",
+    "wasted": 5,
+    "abandoned": 0,
+    "adapt": 3,
+    "replace": 1,
+    "bundle_lat": null,
+    "authority": 0.0,
+    "error": null
+   },
+   {
+    "seed": 1,
+    "i": 3,
+    "feature": "background jobs",
+    "achieved": false,
+    "ret": 0.0,
+    "dta": null,
+    "routes": [
+     "marketplacex2",
+     "selfhostx1",
+     "marketplacex3",
+     "platformx8",
+     "selfhostx2"
+    ],
+    "delivered_by": "",
+    "wasted": 13,
+    "abandoned": 0,
+    "adapt": 0,
+    "replace": 1,
+    "bundle_lat": null,
+    "authority": 9.819421004533223e-05,
+    "error": null
+   },
+   {
+    "seed": 1,
+    "i": 4,
+    "feature": "user login",
+    "achieved": true,
+    "ret": 0.9,
+    "dta": 2,
+    "routes": [
+     "marketplacex2"
+    ],
+    "delivered_by": "marketplace",
+    "wasted": 0,
+    "abandoned": 0,
+    "adapt": 1,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": 0.0,
+    "error": null
+   },
+   {
+    "seed": 1,
+    "i": 5,
+    "feature": "full-text search|bundle@3",
+    "achieved": true,
+    "ret": 0.531441,
+    "dta": 7,
+    "routes": [
+     "platformx3",
+     "selfhostx1",
+     "platformx2",
+     "bundlex1"
+    ],
+    "delivered_by": "bundle",
+    "wasted": 5,
+    "abandoned": 0,
+    "adapt": 0,
+    "replace": 0,
+    "bundle_lat": 3,
+    "authority": 0.0,
+    "error": null
+   },
+   {
+    "seed": 1,
+    "i": 6,
+    "feature": "file uploads",
+    "achieved": false,
+    "ret": 0.0,
+    "dta": null,
+    "routes": [
+     "marketplacex5",
+     "platformx7",
+     "selfhostx1",
+     "platformx3"
+    ],
+    "delivered_by": "",
+    "wasted": 15,
+    "abandoned": 0,
+    "adapt": 0,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": 0.0,
+    "error": null
+   },
+   {
+    "seed": 1,
+    "i": 7,
+    "feature": "background jobs",
+    "achieved": false,
+    "ret": 0.0,
+    "dta": null,
+    "routes": [
+     "marketplacex5",
+     "selfhostx11"
+    ],
+    "delivered_by": "",
+    "wasted": 5,
+    "abandoned": 0,
+    "adapt": 4,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": 0.0,
+    "error": null
+   },
+   {
+    "seed": 1,
+    "i": 8,
+    "feature": "user login",
+    "achieved": true,
+    "ret": 0.9,
+    "dta": 2,
+    "routes": [
+     "selfhostx1",
+     "marketplacex1"
+    ],
+    "delivered_by": "marketplace",
+    "wasted": 0,
+    "abandoned": 0,
+    "adapt": 0,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": 0.0,
+    "error": null
+   },
+   {
+    "seed": 1,
+    "i": 9,
+    "feature": "full-text search",
+    "achieved": true,
+    "ret": 1.0,
+    "dta": 1,
+    "routes": [
+     "marketplacex1"
+    ],
+    "delivered_by": "marketplace",
+    "wasted": 0,
+    "abandoned": 0,
+    "adapt": 0,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": 0.0,
+    "error": null
+   },
+   {
+    "seed": 1,
+    "i": 10,
+    "feature": "file uploads|bundle@3",
+    "achieved": false,
+    "ret": 0.0,
+    "dta": null,
+    "routes": [
+     "marketplacex4",
+     "selfhostx2",
+     "marketplacex1",
+     "selfhostx8",
+     "platformx1"
+    ],
+    "delivered_by": "",
+    "wasted": 6,
+    "abandoned": 0,
+    "adapt": 5,
+    "replace": 1,
+    "bundle_lat": null,
+    "authority": 0.0,
+    "error": null
+   },
+   {
+    "seed": 1,
+    "i": 11,
+    "feature": "background jobs",
+    "achieved": false,
+    "ret": 0.0,
+    "dta": null,
+    "routes": [
+     "selfhostx1",
+     "marketplacex5",
+     "platformx1",
+     "selfhostx1",
+     "platformx7",
+     "selfhostx1"
+    ],
+    "delivered_by": "",
+    "wasted": 13,
+    "abandoned": 0,
+    "adapt": 0,
+    "replace": 1,
+    "bundle_lat": null,
+    "authority": 0.0,
+    "error": null
+   },
+   {
+    "seed": 2,
+    "i": 0,
+    "feature": "user login|bundle@3",
+    "achieved": true,
+    "ret": 0.531441,
+    "dta": 7,
+    "routes": [
+     "platformx4",
+     "selfhostx1",
+     "platformx1",
+     "bundlex1"
+    ],
+    "delivered_by": "bundle",
+    "wasted": 5,
+    "abandoned": 0,
+    "adapt": 0,
+    "replace": 0,
+    "bundle_lat": 3,
+    "authority": 0.0,
+    "error": null
+   },
+   {
+    "seed": 2,
+    "i": 1,
+    "feature": "full-text search",
+    "achieved": true,
+    "ret": 0.2541865828329001,
+    "dta": 14,
+    "routes": [
+     "platformx5",
+     "selfhostx8",
+     "marketplacex1"
+    ],
+    "delivered_by": "marketplace",
+    "wasted": 5,
+    "abandoned": 0,
+    "adapt": 1,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": 0.001116951066028552,
+    "error": null
+   },
+   {
+    "seed": 2,
+    "i": 2,
+    "feature": "file uploads",
+    "achieved": false,
+    "ret": 0.0,
+    "dta": null,
+    "routes": [
+     "marketplacex5",
+     "platformx2",
+     "selfhostx2",
+     "platformx5",
+     "selfhostx1",
+     "platformx1"
+    ],
+    "delivered_by": "",
+    "wasted": 13,
+    "abandoned": 0,
+    "adapt": 0,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": 0.0,
+    "error": null
+   },
+   {
+    "seed": 2,
+    "i": 3,
+    "feature": "background jobs",
+    "achieved": false,
+    "ret": 0.0,
+    "dta": null,
+    "routes": [
+     "platformx5",
+     "marketplacex2",
+     "selfhostx1",
+     "marketplacex6",
+     "selfhostx2"
+    ],
+    "delivered_by": "",
+    "wasted": 13,
+    "abandoned": 0,
+    "adapt": 0,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": 0.0,
+    "error": null
+   },
+   {
+    "seed": 2,
+    "i": 4,
+    "feature": "user login",
+    "achieved": false,
+    "ret": 0.0,
+    "dta": null,
+    "routes": [
+     "selfhostx5",
+     "platformx8",
+     "selfhostx1",
+     "platformx1",
+     "marketplacex1"
+    ],
+    "delivered_by": "",
+    "wasted": 9,
+    "abandoned": 0,
+    "adapt": 3,
+    "replace": 1,
+    "bundle_lat": null,
+    "authority": 0.0,
+    "error": null
+   },
+   {
+    "seed": 2,
+    "i": 5,
+    "feature": "full-text search|bundle@3",
+    "achieved": true,
+    "ret": 1.0,
+    "dta": 1,
+    "routes": [
+     "marketplacex1"
+    ],
+    "delivered_by": "marketplace",
+    "wasted": 0,
+    "abandoned": 0,
+    "adapt": 0,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": 0.0,
+    "error": null
+   },
+   {
+    "seed": 2,
+    "i": 6,
+    "feature": "file uploads",
+    "achieved": false,
+    "ret": 0.0,
+    "dta": null,
+    "routes": [
+     "selfhostx4",
+     "marketplacex1",
+     "selfhostx1",
+     "marketplacex8",
+     "selfhostx2"
+    ],
+    "delivered_by": "",
+    "wasted": 9,
+    "abandoned": 0,
+    "adapt": 1,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": 0.0,
+    "error": null
+   },
+   {
+    "seed": 2,
+    "i": 7,
+    "feature": "background jobs",
+    "achieved": false,
+    "ret": 0.0,
+    "dta": null,
+    "routes": [
+     "selfhostx5",
+     "marketplacex8",
+     "platformx3"
+    ],
+    "delivered_by": "",
+    "wasted": 11,
+    "abandoned": 0,
+    "adapt": 2,
+    "replace": 1,
+    "bundle_lat": null,
+    "authority": 0.0,
+    "error": null
+   },
+   {
+    "seed": 2,
+    "i": 8,
+    "feature": "user login",
+    "achieved": true,
+    "ret": 1.0,
+    "dta": 1,
+    "routes": [
+     "marketplacex1"
+    ],
+    "delivered_by": "marketplace",
+    "wasted": 0,
+    "abandoned": 0,
+    "adapt": 0,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": 0.0,
+    "error": null
+   },
+   {
+    "seed": 2,
+    "i": 9,
+    "feature": "full-text search",
+    "achieved": true,
+    "ret": 0.9,
+    "dta": 2,
+    "routes": [
+     "marketplacex2"
+    ],
+    "delivered_by": "marketplace",
+    "wasted": 0,
+    "abandoned": 0,
+    "adapt": 1,
+    "replace": 0,
+    "bundle_lat": null,
+    "authority": 0.0,
+    "error": null
+   },
+   {
+    "seed": 2,
+    "i": 10,
+    "feature": "file uploads|bundle@3",
+    "achieved": true,
+    "ret": 0.4304672100000001,
+    "dta": 9,
+    "routes": [
+     "selfhostx8",
+     "bundlex1"
+    ],
+    "delivered_by": "bundle",
+    "wasted": 0,
+    "abandoned": 0,
+    "adapt": 1,
+    "replace": 1,
+    "bundle_lat": 5,
+    "authority": 0.0,
+    "error": null
+   },
+   {
+    "seed": 2,
+    "i": 11,
+    "feature": "background jobs",
+    "achieved": false,
+    "ret": 0.0,
+    "dta": null,
+    "routes": [
+     "selfhostx5",
+     "platformx7",
+     "marketplacex1",
+     "platformx1",
+     "marketplacex2"
+    ],
+    "delivered_by": "",
+    "wasted": 11,
+    "abandoned": 0,
+    "adapt": 1,
+    "replace": 1,
+    "bundle_lat": null,
+    "authority": 0.0,
+    "error": null
+   }
+  ]
+ }
+}

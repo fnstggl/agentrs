@@ -67,11 +67,12 @@ def measures(o: Dict[str, Any]) -> Optional[Dict[str, float]]:
             "runs3": sum(1 for r in runs if r >= 3), "write_switch": switches}
 
 
-def collect(root: str, prefix: str, arm: str, seeds: Sequence[int], worlds: Sequence[int]) -> List[Dict[str, float]]:
+def collect(root: str, prefix: str, arm: str, seeds: Sequence[int], worlds: Sequence[int], tag: str = ""
+            ) -> List[Dict[str, float]]:
     out = []
     for w in worlds:
         for s in seeds:
-            p = os.path.join(root, f"w{w}", f"{prefix}_{arm}_s{s}.json")
+            p = os.path.join(root, f"w{w}", f"{prefix}_{arm}_s{s}{tag}.json")
             if not os.path.exists(p):
                 continue
             with open(p) as f:
@@ -90,6 +91,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     ap.add_argument("--seeds", default="1,2")
     ap.add_argument("--worlds", default="0,1")
     ap.add_argument("--json", default="")
+    ap.add_argument("--tag", default="", help="run-name suffix of a condition (e.g. _procr)")
     a = ap.parse_args(argv)
     seeds = [int(x) for x in a.seeds.split(",") if x]
     worlds = [int(x) for x in a.worlds.split(",") if x]
@@ -97,7 +99,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     print(f"{'arm':5} {'obj':>4} {'read_share':>10} {'first_write':>11} {'max_run':>8} {'runs>=2':>8} {'runs>=3':>8} "
           f"{'write_switch':>12}")
     for arm in [x for x in a.arms.split(",") if x]:
-        ms = collect(a.root, a.prefix, arm, seeds, worlds)
+        ms = collect(a.root, a.prefix, arm, seeds, worlds, a.tag)
         if not ms:
             continue
         agg = {k: round(sum(m[k] for m in ms) / len(ms), 3) for k in ms[0]}
