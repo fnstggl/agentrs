@@ -4,41 +4,41 @@ CAM's own recorded logs of live run 14 (objective discord-100-live), exported fr
 
 ## Files
 
-### decisions.jsonl — 33 lines, 7.2 MB, 9 part(s)
+### decisions.jsonl — 42 lines, 9.2 MB, 11 part(s)
 
 one line per decision: the candidates considered (with their provenance), CAM's native reasoning (each sample's beginning and end), the backbone's proposals, the selection rule's probabilities (LCL: p_base, utilities, support, the ordinary / experiment / probe / diverse distributions, the mode drawn), the chosen action, predictions and the decision diagnostics (timing, offer, prompt fit).
 
-[part-0001.jsonl](decisions/part-0001.jsonl) (1-4), [part-0002.jsonl](decisions/part-0002.jsonl) (5-8), [part-0003.jsonl](decisions/part-0003.jsonl) (9-12), [part-0004.jsonl](decisions/part-0004.jsonl) (13-16), [part-0005.jsonl](decisions/part-0005.jsonl) (17-20), [part-0006.jsonl](decisions/part-0006.jsonl) (21-24), [part-0007.jsonl](decisions/part-0007.jsonl) (25-28), [part-0008.jsonl](decisions/part-0008.jsonl) (29-32), [part-0009.jsonl](decisions/part-0009.jsonl) (33-33)
+[part-0001.jsonl](decisions/part-0001.jsonl) (1-4), [part-0002.jsonl](decisions/part-0002.jsonl) (5-8), [part-0003.jsonl](decisions/part-0003.jsonl) (9-12), [part-0004.jsonl](decisions/part-0004.jsonl) (13-16), [part-0005.jsonl](decisions/part-0005.jsonl) (17-20), [part-0006.jsonl](decisions/part-0006.jsonl) (21-24), [part-0007.jsonl](decisions/part-0007.jsonl) (25-28), [part-0008.jsonl](decisions/part-0008.jsonl) (29-32), [part-0009.jsonl](decisions/part-0009.jsonl) (33-36), [part-0010.jsonl](decisions/part-0010.jsonl) (37-40), [part-0011.jsonl](decisions/part-0011.jsonl) (41-42)
 
-### events.jsonl — 662 lines, 1.1 MB, 2 part(s)
+### events.jsonl — 838 lines, 1.3 MB, 2 part(s)
 
 the runtime's event log: actions started and their results, observations, authorization decisions, verified outcomes, budget reviews, checkpoints, operator commands, errors.
 
-[part-0001.jsonl](events/part-0001.jsonl) (1-548), [part-0002.jsonl](events/part-0002.jsonl) (549-662)
+[part-0001.jsonl](events/part-0001.jsonl) (1-548), [part-0002.jsonl](events/part-0002.jsonl) (549-838)
 
-### learning_updates.jsonl — 150 lines, 0.3 MB, 1 part(s)
+### learning_updates.jsonl — 187 lines, 0.4 MB, 1 part(s)
 
 every neural learning update: losses, gradient norms, parameter groups, behavioural change.
 
-[part-0001.jsonl](learning_updates/part-0001.jsonl) (1-150)
+[part-0001.jsonl](learning_updates/part-0001.jsonl) (1-187)
 
-### meta_updates.jsonl — 33 lines, 0.0 MB, 1 part(s)
+### meta_updates.jsonl — 41 lines, 0.0 MB, 1 part(s)
 
 updates of the learned reward (meta-learning).
 
-[part-0001.jsonl](meta_updates/part-0001.jsonl) (1-33)
+[part-0001.jsonl](meta_updates/part-0001.jsonl) (1-41)
 
-### predictions.jsonl — 3920 lines, 4.4 MB, 5 part(s)
+### predictions.jsonl — 4984 lines, 5.6 MB, 7 part(s)
 
 the predictions registered for later verification and their resolution.
 
-[part-0001.jsonl](predictions/part-0001.jsonl) (1-795), [part-0002.jsonl](predictions/part-0002.jsonl) (796-1592), [part-0003.jsonl](predictions/part-0003.jsonl) (1593-2390), [part-0004.jsonl](predictions/part-0004.jsonl) (2391-3181), [part-0005.jsonl](predictions/part-0005.jsonl) (3182-3920)
+[part-0001.jsonl](predictions/part-0001.jsonl) (1-795), [part-0002.jsonl](predictions/part-0002.jsonl) (796-1592), [part-0003.jsonl](predictions/part-0003.jsonl) (1593-2390), [part-0004.jsonl](predictions/part-0004.jsonl) (2391-3181), [part-0005.jsonl](predictions/part-0005.jsonl) (3182-3979), [part-0006.jsonl](predictions/part-0006.jsonl) (3980-4776), [part-0007.jsonl](predictions/part-0007.jsonl) (4777-4984)
 
-### obstacles.jsonl — 30 lines, 0.0 MB, 1 part(s)
+### obstacles.jsonl — 39 lines, 0.1 MB, 1 part(s)
 
 obstacles CAM met (refusals, unavailable resources, failures) as recorded.
 
-[part-0001.jsonl](obstacles/part-0001.jsonl) (1-30)
+[part-0001.jsonl](obstacles/part-0001.jsonl) (1-39)
 
 Not written by this run: experiments.jsonl.
 
@@ -81,3 +81,12 @@ Reasoning finished: samples whose reasoning concluded within the budget, of thos
 | 31 | 2026-12-03 21:52:07 | experiment | `web.search` | 4/4 | [part 0008](decisions/part-0008.jsonl) |
 | 32 | 2026-12-03 21:56:21 | ordinary | `discord.get_member_events` | 2/4 | [part 0008](decisions/part-0008.jsonl) |
 | 33 | 2026-12-03 22:00:41 | experiment | `browser.open_tab` | 3/4 | [part 0009](decisions/part-0009.jsonl) |
+| 34 | 2026-12-03 22:04:28 | experiment | `browser.navigate` | 3/4 | [part 0009](decisions/part-0009.jsonl) |
+| 35 | 2026-12-03 22:08:10 | experiment | `account.list` | 4/4 | [part 0009](decisions/part-0009.jsonl) |
+| 36 | 2026-12-03 22:10:46 | probe | `web.fetch` | 4/4 | [part 0009](decisions/part-0009.jsonl) |
+| 37 | 2026-12-03 22:17:15 | ordinary | `discord.get_guild_stats` | 3/4 | [part 0010](decisions/part-0010.jsonl) |
+| 38 | 2026-12-03 22:20:57 | probe | `internal.inspect` | 0/4 | [part 0010](decisions/part-0010.jsonl) |
+| 39 | 2026-12-03 22:24:15 | ordinary | `discord.get_member_events` | 2/4 | [part 0010](decisions/part-0010.jsonl) |
+| 40 | 2026-12-03 22:27:36 | ordinary | `sandbox.list_files` | 1/4 | [part 0010](decisions/part-0010.jsonl) |
+| 41 | 2026-12-03 22:30:52 | experiment | `discord.get_member_events` | 0/4 | [part 0011](decisions/part-0011.jsonl) |
+| 42 | 2026-12-03 22:34:09 | experiment | `account.list` | 0/4 | [part 0011](decisions/part-0011.jsonl) |
