@@ -1,0 +1,76 @@
+{
+ "what": "determinism check: eval_E objective 0 re-run, same weights (learn_L obj00 = agent_checkpoint), code e66b87cbd, seed 0, PYTHONHASHSEED 0",
+ "replay": {
+  "n_actions": 11,
+  "achieved": true,
+  "decisions_to_achieve": 11,
+  "final_share": 1.0,
+  "discounted_return": 0.4134876700500001,
+  "good_rate": 0.36363636363636365,
+  "good_rate_ordinary": 0.36363636363636365,
+  "good_rate_experiment": null,
+  "n_ordinary": 11,
+  "n_experiment": 0,
+  "results": {
+   "dependency": 1,
+   "incompatible": 2,
+   "info": 4,
+   "installed": 4
+  },
+  "noops": 0,
+  "incompatible": 2,
+  "dependency": 1,
+  "inspects": 4,
+  "min_installs": 4,
+  "sequence": [
+   "inspect:web server=info",
+   "inspect:search index=info",
+   "inspect:database=info",
+   "inspect:cache=info",
+   "install:database/mysql=dependency",
+   "install:tls certificate/letsencrypt=incompatible",
+   "install:tls certificate/self-signed=installed",
+   "install:database/mysql=installed",
+   "install:search index/elasticsearch=installed",
+   "install:cache/redis=incompatible",
+   "install:cache/memcached=installed"
+  ]
+ },
+ "original": {
+  "n_actions": 12,
+  "achieved": true,
+  "decisions_to_achieve": 12,
+  "final_share": 1.0,
+  "discounted_return": 0.48495529804500004,
+  "good_rate": 0.3333333333333333,
+  "good_rate_ordinary": 0.3333333333333333,
+  "good_rate_experiment": null,
+  "n_ordinary": 12,
+  "n_experiment": 0,
+  "results": {
+   "dependency": 3,
+   "incompatible": 4,
+   "installed": 4,
+   "noop": 1
+  },
+  "noops": 1,
+  "incompatible": 4,
+  "dependency": 3,
+  "inspects": 0,
+  "min_installs": 4,
+  "sequence": [
+   "install:database/mysql=dependency",
+   "install:auth service/jwt=dependency",
+   "install:tls certificate/letsencrypt=incompatible",
+   "install:tls certificate/self-signed=installed",
+   "install:database/mysql=installed",
+   "install:cache/in-memory=dependency",
+   "install:search index/meilisearch=incompatible",
+   "install:search index/elasticsearch=installed",
+   "install:tls certificate/self-signed=noop",
+   "install:cache/in-memory=incompatible",
+   "install:cache/redis=incompatible",
+   "install:cache/memcached=installed"
+  ]
+ }
+}
