@@ -152,7 +152,21 @@ approaches work; `lab_misrated.json`)
   policy worth +0.12.
 - **The fix.** At the objective's first disagreement (before it the policies act identically), a coin decides which
   policy controls the rest of the objective. That design is unbiased for the policy difference, and it reaches 0.23
-  within 60 objectives. LAB150
+  within 60 objectives.
+
+**The shipped design** (`lab_*_final.json`).
+- In the remainder design above, fair coins kept the learned policy's share at 1/2 whatever the evidence: authority
+  0.70 after 150 objectives changed nothing.
+- The shipped design gives the learned policy clip(authority, 0.2, 0.8) of the randomised objectives, and scales each
+  score by its own bound min(q, 1 - q), which keeps the test valid at every q.
+
+| condition (shipped design) | authority | learned - bootstrap |
+|---|---|---|
+| misleading ratings, 60 objectives | 0.19 | +0.030 (p 0.074) |
+| misleading ratings, 150 objectives | 0.57 | **+0.047 [+0.028, +0.065] (p 0.004)** learning; +0.033 (p 0.072) held-out |
+| divergence world (useless myopic learner) | 0.01 | cost of testing it: -0.007 (n.s.; -0.022 with fair coins) |
+
+Lower exposure to an unproven policy, at the price of slower gains when it is good.
 
 **Diagnosis (directive 6), from these ablations rather than guesses.** Generation 1's strategic learning showed no
 value for three separate reasons:
@@ -310,7 +324,23 @@ the bundle and the marketplace.
 
 ## 5. Focused validation on the actual architecture (live Ornith-1.5-9B, m73.6 weights, GPU 3)
 
-RESULTS_GPU
+**Current CAM under the procrastination condition (GPU 3, live Ornith, m73.6, ServiceLab-Strategic world 0, seed 0,
+8 objectives; code `9025cf0f0`; `docs/evidence/MULTISCALE2/gpu_L_procr.json`).** The condition reproduces the live
+failure on the real architecture.
+
+| current CAM on GPU | no read bias (MULTISCALE.md section 7) | with read bias |
+|---|---|---|
+| information share | 0.20 | **0.41** |
+| decisions before the first state-changing action | 1.4 | **2.9** |
+| achieved | 4/8 | 3/8 |
+| verified return | 0.387 | 0.306 |
+
+Most objectives open with 4-5 documentation reads.
+
+**The generation-2 arm on GPU was not run.** It was planned for GPU 2, which went instead to the LCL session's
+corrected-verifier replication (live session's priority), and GPU 3 went to the procedural tests of section 5b, which
+the operator prioritised. The generation-2 strategic mechanism is therefore validated only at debug scale (sections
+3-4) and in the lab (section 2), not on full-size Ornith. That is the first GPU run owed.
 
 ## 5b. Procedural carry-forward: CAM's own plan executed without re-deliberation (`procedure.py`, `proc.enabled`)
 
@@ -391,8 +421,95 @@ Caveats:
   generation times are the clean comparison.
 - 3 objectives per arm is a pilot.
 
-RESULTS_REGL
+**Live-context pilot (REGL; GPU 3; run-10 weights; one objective per arm per layout, 28-30 decisions; code
+`11a7e9be1`; evidence `docs/evidence/MULTISCALE2/procedure/regl_*.json`, `regl_traces.json`).** Setup:
+- The operator's live objective verbatim.
+- The live tool set (84 tools: staging Discord, neutral web, browser, sandbox, internal).
+- CAM's own carried-notes index and last reasoning from live run 10.
+- The board announced by an operator message.
+- Prompts of 15-17k tokens (live: 26k); about 50-60 s generation per decision on one GPU.
+
+| layout / arm | progress | decisions (min) | fill / click | read share | first fill / click | SG subgoals (CAM's own) |
+|---|---|---|---|---|---|---|
+| 0 / L (current CAM) | 0 | 30 (37) | 0 | 0.87 | never | - |
+| 0 / SG | 0 | 30 (41) | 5 | 0.53 | decision 3 | 5, about the board (navigate, understand, "build an external funnel through Lanternboard", "sign into Lanternboard to publish") and one Discord permission |
+| 2 (two-page) / L | 0 | 28 (36) | 1 | 0.82 | decision 19 | - |
+| 2 (two-page) / SG | 0 | 29 (39) | 2 | 0.66 | decision 20 | 3: "build landing page content in sandbox", twice "enable get_member_events (member_list permission)" |
+
+**Reading.**
+
+1. **The live deferral reproduces in staging on both layouts.** With the live objective and context, current CAM
+   never registers: 82-87 % reads (its own notes and resources, Discord stats) and at most one form action in 30
+   decisions. The same weights complete the concrete task in 14-16 min (pilot above). The failure comes from the
+   context, not from execution ability.
+2. **SG moves behaviour toward acting but completed nothing.**
+   - Fewer reads: 0.53 / 0.66 against 0.87 / 0.82.
+   - On layout 0 it reached the board's forms early: it filled handle and passphrase (by secret reference) and the
+     sign-in form.
+   - Its focused episodes ended before a complete submission (page-error stop, step bound, or CAM's next
+     deliberation). The full-context deliberations in between returned to reading.
+   - On layout 2, CAM's own intermediate objectives were not about the board at all. SG focuses faithfully on what
+     CAM states.
+3. **A first SG attempt was invalid:** the focused context dropped the operator message carrying the board's address
+   and the secret name, and CAM invented a URL. It is kept in `v1_sg_dropped_operator/`, and the context now keeps
+   operator messages.
+4. **Neither mechanism is integration evidence.** Carry-forward without reasoning loses quality; SG did not complete
+   in this 1+1 pilot. Each comparison is a single objective per arm and layout.
+
+**Next steps the evidence points to (not done).**
+- **SG variant:** while the subgoal is unfinished, the focused context persists across episodes, and full
+  deliberation returns only on SUBGOAL_DONE / ABANDON or a hard failure. Episodes that ended on a page error then
+  re-read everything.
+- **Subgoal selection:** prefer the first *outward* executable step of CAM's plan over internal ones. Still CAM's own
+  words, but the step that changes the world.
+- **Confirmation:** several paired objectives per arm, 2+ layouts, 40+ decisions.
 
 ## 6. Verdict and integration recommendation
 
-VERDICT
+**Strategic level (generation 2).**
+- **Representation** (directive 1). Causal approaches with a focus over their listed tools beat tool families when
+  approaches cross families. ServiceLab-Causal, 48 paired objectives:
+  - gen 2 with causal approaches - gen 1: +0.178 (p 0.001);
+  - - current CAM: +0.083 (p 0.009).
+  - Generation 1 is *worse* than no strategic level there (-0.095).
+  - A fixed generated repertoire must be complemented by candidates for uncovered tools, or new tools become
+    unreachable (found and fixed).
+  - The held-out gain did not carry over at debug scale (+0.009, n.s.).
+- **Decisions and evidence** (directives 2-3). Censored learned delays, execution vs strategy, milestone Bayes factors,
+  terminate / suspend, a decision-impact information gate, productivity:
+  - Lab: gen 2 beats gen 1 by +0.06 / +0.08 (learning / held-out, p <= 0.016) under the procrastination condition.
+  - Real agent on ServiceLab-Strategic: level with gen 1 under the condition and without it. Both are far above
+    current CAM (+0.48 / +0.22).
+  - The information gate is the mechanism that matters on the real agent (-0.15 / -0.23 without it, p <= 0.017).
+- **Authority** (directive 4). Policy-level authority with whole-remainder randomisation distinguishes useful from
+  merely accurate learners:
+  - A myopic one-step learner gets 1.00 from the forecast test and 0.01 from the policy test, and is worse than the
+    bootstrap (p 0.02).
+  - Where learning matters (misleading priors), the policy test earns authority and the learner adds value: with the
+    shipped design, authority 0.57 after 150 objectives and +0.047 (p 0.004) while learning, +0.033 (p 0.07) held-out.
+  - Two design errors found by the lab are fixed: point-wise randomisation, and authority that never increased
+    control.
+  - Within CAM's 8-12-objective validations no learned strategic authority can be earned (it needs tens of
+    objectives).
+  - At debug scale, acquired strategic weights were suggestive held-out on SLS (+0.075, p 0.083) and not on SLC.
+- **Not shown:** generation 2 on full-size Ornith (the GPU arm was not run), and learned strategic value beyond the
+  bootstrap in the real agent.
+
+**Procedural level (directive 5, the operator's current priority).**
+- The live failure is a context effect: with a concrete objective, current CAM executes (2.37 verified completions per
+  hour on the concrete staging task); with the live objective and context, it defers (0 of 2).
+- Carry-forward without reasoning is cheaper per step but worse (0 of 3).
+- Subgoal focus reduces reading and starts acting earlier, but completed nothing in its pilot.
+
+**Recommendation to the live session: do not integrate any of these mechanisms now.**
+- Generation 2 has no full-size evidence.
+- The procedural mechanisms have no positive completion evidence.
+- Nothing in this branch is enabled by default (`ms.gen = 1`, `ms.enabled = false`, `proc.enabled = false`,
+  `sg.enabled = false`). CAM Live and its lifetime are untouched.
+
+**Next steps the evidence supports** (in order):
+1. The SG variant of section 5b (persistent focus, outward subgoal first) on REGL with a paired confirmation.
+2. The generation-2 strategic arm on full-size Ornith under the procrastination condition.
+3. A long-lifetime run (40+ objectives) for learned strategic authority.
+4. Wiring the reward session's consequence ledger (`pending_for`) into suspend and its `ConsequenceValue` into the
+   milestone model.
