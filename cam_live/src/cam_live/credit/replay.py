@@ -32,14 +32,17 @@ Design decisions (each answers a failure of an earlier project):
 """
 from __future__ import annotations
 
+import collections
 import collections.abc
 import contextlib
+import copy
 import dataclasses
 import fcntl
 import hashlib
 import json
 import math
 import os
+import pickle
 import sqlite3
 import threading
 import typing
@@ -284,19 +287,82 @@ def _converter(tp: Any):
     return None
 
 
-def record_from_dict(cls: type, d: Dict[str, Any]):
-    """Equivalent of ``cls.from_dict(d)`` for contract records, with cached type plans."""
+def _plan(cls: type) -> Dict[str, Any]:
     plan = _PLANS.get(cls)
     if plan is None:
         hints = typing.get_type_hints(cls)
         plan = {f.name: _converter(hints.get(f.name, Any)) for f in dataclasses.fields(cls)}
         _PLANS[cls] = plan
+    return plan
+
+
+def record_from_dict(cls: type, d: Dict[str, Any]):
+    """Equivalent of ``cls.from_dict(d)`` for contract records, with cached type plans."""
+    plan = _plan(cls)
     kw = {}
     for k, v in d.items():
         if k in plan:
             c = plan[k]
             kw[k] = v if (c is None or v is None) else c(v)
     return cls(**kw)
+
+
+class _PartCache:
+    """ACCEL (``SqliteExperienceStore(decode_cache_mb=...)``): decoded record parts, keyed by the stored part itself.
+
+    A record is stored as three JSON parts (static, result, dynamic); decoding one is ``json.loads`` of each part and
+    the conversion of its fields through the contract's type plan (``record_from_dict``). Both are pure functions of
+    the part's text, so the converted fields of a part are cached under the exact text as it is stored (an inline
+    part's JSON, or the ``blob:<sha256>`` reference of a part stored by content address): a rewritten part is a
+    different key and can never be served stale, whatever wrote it. Values are pickled, and every read unpickles a
+    fresh, independent object graph - callers may mutate the records they get (``refresh_eligibility``,
+    ``set_credits`` and ``add_outcome`` do) without touching the cache. Bounded by bytes (key + value), least
+    recently used first. One difference from an uncached read: a blob part's SHA-256 is verified when it is first
+    decoded, not again on a hit."""
+
+    def __init__(self, max_bytes: int):
+        self.max_bytes = int(max_bytes)
+        self._d: "collections.OrderedDict[Tuple[str, str], bytes]" = collections.OrderedDict()
+        self.bytes = 0
+        self.stats = {"hits": 0, "misses": 0, "evicted": 0}
+        self._lock = threading.Lock()
+
+    def get(self, kind: str, body: str, build: Callable[[str], Dict[str, Any]]) -> Dict[str, Any]:
+        key = (kind, body)
+        with self._lock:
+            hit = self._d.get(key)
+            if hit is not None:
+                self._d.move_to_end(key)
+                self.stats["hits"] += 1
+        if hit is not None:
+            return pickle.loads(hit)
+        val = build(body)
+        blob = pickle.dumps(val, protocol=pickle.HIGHEST_PROTOCOL)
+        size = len(body) + len(blob) + 64
+        with self._lock:
+            self.stats["misses"] += 1
+            if size <= self.max_bytes and key not in self._d:
+                self._d[key] = blob
+                self.bytes += size
+                while self.bytes > self.max_bytes and self._d:
+                    (k, _), b = self._d.popitem(last=False)
+                    self.bytes -= len(k) + len(b) + 64
+                    self.stats["evicted"] += 1
+        return val
+
+    def clear(self) -> None:
+        with self._lock:
+            self._d.clear()
+            self.bytes = 0
+
+
+def _blank_static(rec: "ExperienceRecord") -> "ExperienceRecord":
+    """A shallow copy of ``rec`` whose static fields are None: ``to_dict()`` of it gives the record's other fields
+    exactly as ``rec.to_dict()`` does, without serialising the decision (``fast_update``)."""
+    light = copy.copy(rec)
+    for k in _STATIC:
+        setattr(light, k, None)
+    return light
 
 
 _SCHEMA = """
@@ -347,6 +413,16 @@ CREATE TABLE IF NOT EXISTS credit_history(exp_id TEXT NOT NULL, estimator TEXT N
 """
 
 
+#: ACCEL ``lookup_indexes``: per-record statements of every update / outcome that otherwise scan a whole table -
+#: ``DELETE FROM eligibility WHERE exp_id=?`` (the primary key is (loss, exp_id): 24 rows per record with 12
+#: providers, 240 k rows scanned per update at 10 k records) and the outcome look-ups by query id in ``add_outcome``.
+#: Indexes change no result (every read that returns rows in an order states it); once created they stay in the file.
+_LOOKUP_INDEXES = """
+CREATE INDEX IF NOT EXISTS eligibility_exp ON eligibility(exp_id);
+CREATE INDEX IF NOT EXISTS outcomes_query ON outcomes(query_id);
+"""
+
+
 def _dumps(obj: Any) -> str:
     return json.dumps(obj, sort_keys=True, separators=(",", ":"), default=str)
 
@@ -375,6 +451,17 @@ class SqliteExperienceStore:
                          (only for stores whose items are not used as decision context)
     strict_items         ``items`` raises ``KeyError`` for refs that were never stored instead of skipping them with a
                          warning (the reference ``MemoryStore`` skips silently)
+    decode_cache_mb      ACCEL (exact, off = 0): keep up to this many MB of decoded record parts, keyed by the stored
+                         part (:class:`_PartCache`); every read still returns an independent record
+    fast_update          ACCEL (exact, off): ``update`` decodes the stored record once instead of twice and serialises
+                         the new record once instead of twice; the history check compares the same values (when the
+                         static part is unchanged its fields are left out of both sides before serialising, as the
+                         check drops them anyway)
+    lookup_indexes       ACCEL (exact, off): index eligibility flags by record and outcomes by query (``_LOOKUP_INDEXES``):
+                         without them every ``update`` scans the whole eligibility table (O(store) per record write)
+    shared_sample_index  ACCEL (exact, off): after a write, the sampling indices of all losses are built from one read
+                         of the stratum's records plus one eligibility flag per record and loss (the reference reads
+                         every column again per loss: 12 providers = 12 full reads per learn call)
     """
 
     def __init__(self, path: str, *, provenance: Union[None, str, Sequence[str]] = None, seed: int = 0,
@@ -382,7 +469,8 @@ class SqliteExperienceStore:
                  uniform_floor: float = 0.1, delayed_min_s: float = 1.0, blob_threshold: int = 64 * 1024,
                  durable: bool = True, readonly: bool = False, eligible_default: bool = True,
                  item_conflict: str = "keep_first", strict_items: bool = False,
-                 strata: Optional[Dict[str, float]] = None):
+                 strata: Optional[Dict[str, float]] = None, decode_cache_mb: float = 0.0, fast_update: bool = False,
+                 shared_sample_index: bool = False, lookup_indexes: bool = False):
         self.path = os.path.abspath(path)
         self.blob_dir = self.path + ".blobs"
         self.readonly = bool(readonly)
@@ -404,6 +492,11 @@ class SqliteExperienceStore:
         self._depth, self._poisoned = 0, False
         self._gen = 0
         self._index_cache: Dict[Tuple, Tuple[int, _Index]] = {}
+        self._base_cache: Dict[Tuple, Tuple[int, _Index]] = {}
+        self._parts_cache: Optional[_PartCache] = _PartCache(int(decode_cache_mb * 2 ** 20)) \
+            if decode_cache_mb and decode_cache_mb > 0 else None
+        self.fast_update = bool(fast_update)
+        self.shared_sample_index = bool(shared_sample_index)
         self._lockfile = None
         os.makedirs(os.path.dirname(self.path), exist_ok=True)
         if not self.readonly:
@@ -422,6 +515,8 @@ class SqliteExperienceStore:
             self._db.execute("PRAGMA journal_mode=WAL")
             self._db.execute(f"PRAGMA synchronous={'FULL' if durable else 'NORMAL'}")
             self._db.executescript(_SCHEMA)
+            if lookup_indexes:
+                self._db.executescript(_LOOKUP_INDEXES)
             row = self._db.execute("SELECT value FROM meta WHERE key='schema'").fetchone()
             if row is None:
                 self._db.execute("INSERT INTO meta VALUES('schema', ?)", (str(SCHEMA_VERSION),))
@@ -642,7 +737,10 @@ class SqliteExperienceStore:
             rec.outcomes = [best[x] if isinstance(x, str) else x for x in order]
 
     def _parts(self, rec: ExperienceRecord) -> Tuple[str, str, str]:
-        d = rec.to_dict()
+        return self._parts_of(rec.to_dict())
+
+    @staticmethod
+    def _parts_of(d: Dict[str, Any]) -> Tuple[str, str, str]:
         static = _dumps({k: d[k] for k in _STATIC})
         result = _dumps({k: d[k] for k in _RESULT})
         dyn = _dumps({k: v for k, v in d.items() if k not in _STATIC and k not in _RESULT})
@@ -672,19 +770,38 @@ class SqliteExperienceStore:
                 rec.seq = old[0]                      # the lifetime position never changes
             self._dedup_outcomes(rec)
             queries = self._queries_of(rec)
-            known = () if new else {_outcome_sig(o) for o in self._decode(old[8], old[9], old[10]).outcomes}
+            fast = self.fast_update and not new
+            old_rec = self._decode(old[8], old[9], old[10]) if fast else None
+            known = () if new else {_outcome_sig(o) for o in (old_rec if fast else
+                                                              self._decode(old[8], old[9], old[10])).outcomes}
             bad = misdated_outcomes(rec, queries, known)
             if bad:                                  # same rule as add_outcome, for outcomes appended directly
                 self.stats["refused_outcomes"] = self.stats.get("refused_outcomes", 0) + 1
                 raise OutcomeTimingError(rec.exp_id, bad)
             ix = self._derive(rec, queries)
-            static, result, dyn = self._parts(rec)
+            if fast:
+                full = rec.to_dict()
+                static, result, dyn = self._parts_of(full)
+            else:
+                static, result, dyn = self._parts(rec)
             shas = (_sha(static), _sha(result), _sha(dyn))
             if not new:
                 # history is immutable: only derived data and appended outcomes / queries may change
                 # both sides through the current contract (fields added to the contract later get their defaults)
-                prev = json.loads(_dumps(self._decode(old[8], old[9], old[10]).to_dict()))
-                cur = json.loads(_dumps(rec.to_dict()))
+                if fast and shas[0] == old[1]:
+                    # ACCEL fast_update: the same two dicts without their static fields (dropped below in the
+                    # reference): the stored record's other fields as to_dict gives them, the new record's from its
+                    # own serialised result and dynamic parts (the same JSON text per field)
+                    prev = json.loads(_dumps({k: v for k, v in _blank_static(old_rec).to_dict().items()
+                                              if k not in _STATIC}))
+                    cur = json.loads(result)
+                    cur.update(json.loads(dyn))
+                elif fast:
+                    prev = json.loads(_dumps(old_rec.to_dict()))
+                    cur = json.loads(_dumps(full))
+                else:
+                    prev = json.loads(_dumps(self._decode(old[8], old[9], old[10]).to_dict()))
+                    cur = json.loads(_dumps(rec.to_dict()))
                 if shas[0] == old[1]:                 # identical static part: nothing to compare there
                     for k in _STATIC:
                         prev.pop(k, None)
@@ -793,10 +910,30 @@ class SqliteExperienceStore:
     # ------------------------------------------------------------------------------------------ records: read
     def _decode(self, static: str, result: str, dyn: str) -> ExperienceRecord:
         """Raw decoder of the three stored parts (no index check; reads go through :meth:`_row`)."""
+        if self._parts_cache is not None:
+            # the same fields as below: record_from_dict converts every key on its own, a later part's key wins
+            kw: Dict[str, Any] = {}
+            for kind, body in (("s", static), ("r", result), ("d", dyn)):
+                kw.update(self._parts_cache.get(kind, body, self._convert_part))
+            return ExperienceRecord(**kw)
         d = json.loads(self._unpack(static))
         d.update(json.loads(self._unpack(result)))
         d.update(json.loads(self._unpack(dyn)))
         return record_from_dict(ExperienceRecord, d)
+
+    def _convert_part(self, body: str) -> Dict[str, Any]:
+        """One stored part's fields converted through the contract (``record_from_dict``'s per-key conversion)."""
+        plan = _plan(ExperienceRecord)
+        out: Dict[str, Any] = {}
+        for k, v in json.loads(self._unpack(body)).items():
+            if k in plan:
+                c = plan[k]
+                out[k] = v if (c is None or v is None) else c(v)
+        return out
+
+    def decode_cache_stats(self) -> Dict[str, Any]:
+        c = self._parts_cache
+        return {} if c is None else dict(c.stats, entries=len(c._d), mb=round(c.bytes / 2 ** 20, 3))
 
     def _row(self, row: Sequence[Any]) -> ExperienceRecord:
         """Decode a row selected with :data:`_COLS` and verify that every index column agrees with the stored
@@ -1317,12 +1454,55 @@ class SqliteExperienceStore:
         rows = self._q("SELECT provenance FROM experiences ORDER BY seq DESC LIMIT 1")
         return (rows[0][0],) if rows else ("live",)
 
+    def _base_index(self, prov: Tuple[str, ...]) -> Tuple[_Index, Dict[str, int]]:
+        """ACCEL ``shared_sample_index``: every record of the provenance stratum in lifetime order (the columns of
+        the sampling index) and each record's position, read once per store generation and shared by every loss's
+        index."""
+        hit = self._base_cache.get(prov)
+        if hit is not None and hit[0] == self._gen:
+            return hit[1]
+        ph = ",".join("?" * len(prov))
+        rows = self._q("SELECT exp_id, seq, family, success, delayed, surprise, credit_mag FROM experiences WHERE "
+                       f"provenance IN ({ph}) ORDER BY seq", prov)
+        ix = _Index(exp_id=np.array([r[0] for r in rows], dtype=object),
+                    seq=np.array([r[1] for r in rows], dtype=np.int64),
+                    family=np.array([r[2] or "" for r in rows], dtype=object),
+                    success=np.array([-1 if r[3] is None else r[3] for r in rows], dtype=np.int64),
+                    delayed=np.array([r[4] for r in rows], dtype=np.int64),
+                    score=np.array([max(r[5], 0.0) + r[6] for r in rows], dtype=np.float64))
+        pos = {e: i for i, e in enumerate(ix.exp_id.tolist())}
+        if len(self._base_cache) > 4:
+            self._base_cache.clear()
+        self._base_cache[prov] = (self._gen, (ix, pos))
+        return ix, pos
+
     def _index(self, loss: str, prov: Tuple[str, ...]) -> _Index:
         key = (loss, prov)
         hit = self._index_cache.get(key)
         if hit is not None and hit[0] == self._gen and not self.readonly:
             return hit[1]
         ph = ",".join("?" * len(prov))
+        if self.shared_sample_index and not self.readonly and self._depth == 0:
+            # the rows of the per-loss query below, in the same (seq) order: the stratum's records, masked by
+            # COALESCE(flag, eligible_default) = 1 (the loss's flags only, instead of seven columns again). Every
+            # write commits through _tx and bumps the generation, so outside a transaction one generation is one
+            # committed state (inside a transaction, or on a read-only store, the reference path is used)
+            if len(self._index_cache) > 16:
+                self._index_cache.clear()
+            base, pos = self._base_index(prov)
+            if loss == ANY_LOSS:
+                keep = np.ones(len(base.seq), dtype=bool)
+            else:
+                # COALESCE(flag, default) = 1 per record: the loss's flags by primary key (no join), placed by exp id
+                keep = np.full(len(base.seq), bool(self.eligible_default))
+                for e, f in self._q("SELECT exp_id, flag FROM eligibility WHERE loss=?", (loss,)):
+                    i = pos.get(e)
+                    if i is not None:
+                        keep[i] = f == 1
+            ix = _Index(exp_id=base.exp_id[keep], seq=base.seq[keep], family=base.family[keep],
+                        success=base.success[keep], delayed=base.delayed[keep], score=base.score[keep])
+            self._index_cache[key] = (self._gen, ix)
+            return ix
         if loss == ANY_LOSS:
             rows = self._q("SELECT exp_id, seq, family, success, delayed, surprise, credit_mag FROM experiences WHERE "
                            f"provenance IN ({ph}) ORDER BY seq", prov)

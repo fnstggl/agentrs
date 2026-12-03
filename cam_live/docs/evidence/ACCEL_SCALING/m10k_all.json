@@ -1,0 +1,2466 @@
+{
+ "meta": {
+  "n": 10000,
+  "objectives": [
+   [
+    "past-0000",
+    100,
+    "matured"
+   ],
+   [
+    "past-0001",
+    100,
+    "matured"
+   ],
+   [
+    "past-0002",
+    100,
+    "matured"
+   ],
+   [
+    "past-0003",
+    100,
+    "matured"
+   ],
+   [
+    "past-0004",
+    100,
+    "matured"
+   ],
+   [
+    "past-0005",
+    100,
+    "matured"
+   ],
+   [
+    "past-0006",
+    100,
+    "matured"
+   ],
+   [
+    "past-0007",
+    100,
+    "matured"
+   ],
+   [
+    "past-0008",
+    100,
+    "matured"
+   ],
+   [
+    "past-0009",
+    100,
+    "matured"
+   ],
+   [
+    "past-0010",
+    100,
+    "matured"
+   ],
+   [
+    "past-0011",
+    100,
+    "matured"
+   ],
+   [
+    "past-0012",
+    100,
+    "matured"
+   ],
+   [
+    "past-0013",
+    100,
+    "matured"
+   ],
+   [
+    "past-0014",
+    100,
+    "matured"
+   ],
+   [
+    "past-0015",
+    100,
+    "matured"
+   ],
+   [
+    "past-0016",
+    100,
+    "matured"
+   ],
+   [
+    "past-0017",
+    100,
+    "matured"
+   ],
+   [
+    "past-0018",
+    100,
+    "matured"
+   ],
+   [
+    "past-0019",
+    100,
+    "matured"
+   ],
+   [
+    "past-0020",
+    100,
+    "matured"
+   ],
+   [
+    "past-0021",
+    100,
+    "matured"
+   ],
+   [
+    "past-0022",
+    100,
+    "matured"
+   ],
+   [
+    "past-0023",
+    100,
+    "matured"
+   ],
+   [
+    "past-0024",
+    100,
+    "matured"
+   ],
+   [
+    "life-closed",
+    2500,
+    "closed"
+   ],
+   [
+    "life-open",
+    5000,
+    "open"
+   ]
+  ],
+  "now": 1802754960.0,
+  "outcomes": 13071,
+  "pending_queries": 439,
+  "build_s": 82.68576993793249,
+  "bytes": 239325184,
+  "pad": 0,
+  "withheld": [
+   "qg_life-closed_2492",
+   "qg_life-closed_2493",
+   "qg_life-closed_2494"
+  ],
+  "prime_refresh_s": 119.23009633645415,
+  "prime_assign_s": 279.2048679664731,
+  "prime_refresh": {
+   "checked": 10000,
+   "changed": 10000,
+   "train_flags": 75102,
+   "val_flags": 13362
+  },
+  "prime_matured_units": 224,
+  "prime_units": 309,
+  "prime_written": {
+   "simple": 8574,
+   "rudder": 5437,
+   "rudder_rtg": 5437,
+   "rudder_contribution": 5437,
+   "cocoa": 5437
+  }
+ },
+ "switches": [
+  "store.decode_cache_mb=1024",
+  "store.fast_update=true",
+  "store.lookup_indexes=true",
+  "store.shared_sample_index=true",
+  "credit.share_encoder=true",
+  "credit.incremental_units=true"
+ ],
+ "decode": {
+  "n": 300,
+  "ms_per_record": {
+   "sql": 0.0374,
+   "unpack": 0.0037,
+   "json": 0.1144,
+   "from_dict": 0.1475,
+   "check": 0.004,
+   "row_total": 0.1546
+  },
+  "bytes_per_record": {
+   "static": 5736,
+   "result": 1199,
+   "dyn": 1492
+  },
+  "blob_parts": 0
+ },
+ "rows": [
+  {
+   "op": "learner construction (segment split: every stored objective read)",
+   "i": 0,
+   "cpu": 11.685482,
+   "s": null,
+   "counts": {}
+  },
+  {
+   "op": "refresh_eligibility.full(memo=True)",
+   "i": 0,
+   "s": 11.837534,
+   "cpu": 11.836843,
+   "counts": {
+    "rows": 24999,
+    "returns": {
+     "rudder": {
+      "computed": 309,
+      "memo_hits": 3490
+     },
+     "cocoa": {
+      "computed": 309,
+      "memo_hits": 3490
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     }
+    }
+   },
+   "out": {
+    "checked": 10000,
+    "changed": 0,
+    "train_flags": 75102,
+    "val_flags": 13362
+   }
+  },
+  {
+   "op": "store.append(new decision)",
+   "i": 0,
+   "s": 0.002248,
+   "cpu": 0.002247,
+   "counts": {
+    "rows": 0,
+    "returns": {
+     "rudder": {
+      "computed": 0,
+      "memo_hits": 0
+     },
+     "cocoa": {
+      "computed": 0,
+      "memo_hits": 0
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     }
+    }
+   }
+  },
+  {
+   "op": "poll",
+   "i": 0,
+   "s": 0.008646,
+   "cpu": 0.008642,
+   "counts": {
+    "rows": 23,
+    "returns": {
+     "rudder": {
+      "computed": 0,
+      "memo_hits": 0
+     },
+     "cocoa": {
+      "computed": 0,
+      "memo_hits": 0
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     }
+    }
+   }
+  },
+  {
+   "op": "credit.assign(open: plan of 217 records)",
+   "i": 0,
+   "s": 0.832665,
+   "cpu": 1.954637,
+   "counts": {
+    "rows": 711,
+    "returns": {
+     "rudder": {
+      "computed": 32,
+      "memo_hits": 0
+     },
+     "cocoa": {
+      "computed": 22,
+      "memo_hits": 0
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 80,
+      "hits": 5,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 80,
+      "hits": 5,
+      "invalidations": 0
+     }
+    }
+   },
+   "units": 15
+  },
+  {
+   "op": "refresh_eligibility.incremental(open plan, memo=True)",
+   "i": 0,
+   "s": 3.494395,
+   "cpu": 3.491198,
+   "counts": {
+    "rows": 6420,
+    "returns": {
+     "rudder": {
+      "computed": 82,
+      "memo_hits": 1219
+     },
+     "cocoa": {
+      "computed": 82,
+      "memo_hits": 1219
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     }
+    }
+   },
+   "out": {
+    "checked": 5004,
+    "changed": 45,
+    "train_flags": 34002,
+    "val_flags": 6076
+   }
+  },
+  {
+   "op": "learn.frequent_update(1 step)",
+   "i": 0,
+   "s": 6.353379,
+   "cpu": 7.655769,
+   "counts": {
+    "rows": 7271,
+    "returns": {
+     "rudder": {
+      "computed": 112,
+      "memo_hits": 1219
+     },
+     "cocoa": {
+      "computed": 102,
+      "memo_hits": 1219
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 16,
+      "hits": 13,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 16,
+      "hits": 13,
+      "invalidations": 0
+     }
+    }
+   }
+  },
+  {
+   "op": "store.append(new decision)",
+   "i": 0,
+   "s": 0.001996,
+   "cpu": 0.001995,
+   "counts": {
+    "rows": 0,
+    "returns": {
+     "rudder": {
+      "computed": 0,
+      "memo_hits": 0
+     },
+     "cocoa": {
+      "computed": 0,
+      "memo_hits": 0
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     }
+    }
+   }
+  },
+  {
+   "op": "poll",
+   "i": 0,
+   "s": 0.008633,
+   "cpu": 0.008632,
+   "counts": {
+    "rows": 23,
+    "returns": {
+     "rudder": {
+      "computed": 0,
+      "memo_hits": 0
+     },
+     "cocoa": {
+      "computed": 0,
+      "memo_hits": 0
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     }
+    }
+   }
+  },
+  {
+   "op": "credit.assign(open: plan of 261 records)",
+   "i": 0,
+   "s": 0.82633,
+   "cpu": 1.735608,
+   "counts": {
+    "rows": 899,
+    "returns": {
+     "rudder": {
+      "computed": 41,
+      "memo_hits": 0
+     },
+     "cocoa": {
+      "computed": 28,
+      "memo_hits": 0
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 96,
+      "hits": 6,
+      "invalidations": 1
+     },
+     "cocoa": {
+      "encoded": 96,
+      "hits": 6,
+      "invalidations": 1
+     }
+    }
+   },
+   "units": 19
+  },
+  {
+   "op": "refresh_eligibility.incremental(open plan, memo=True)",
+   "i": 0,
+   "s": 3.886811,
+   "cpu": 3.883101,
+   "counts": {
+    "rows": 6389,
+    "returns": {
+     "rudder": {
+      "computed": 80,
+      "memo_hits": 1193
+     },
+     "cocoa": {
+      "computed": 80,
+      "memo_hits": 1193
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     }
+    }
+   },
+   "out": {
+    "checked": 5008,
+    "changed": 44,
+    "train_flags": 34102,
+    "val_flags": 6088
+   }
+  },
+  {
+   "op": "credit.assign(closed lifetime of 2500 records)",
+   "i": 0,
+   "s": 7.626847,
+   "cpu": 7.626382,
+   "counts": {
+    "rows": 15065,
+    "returns": {
+     "rudder": {
+      "computed": 3,
+      "memo_hits": 0
+     },
+     "cocoa": {
+      "computed": 2,
+      "memo_hits": 0
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     }
+    }
+   },
+   "units": 1
+  },
+  {
+   "op": "refresh_eligibility.incremental(closed lifetime, memo=True)",
+   "i": 0,
+   "s": 4.017522,
+   "cpu": 4.017312,
+   "counts": {
+    "rows": 7500,
+    "returns": {
+     "rudder": {
+      "computed": 1,
+      "memo_hits": 2245
+     },
+     "cocoa": {
+      "computed": 1,
+      "memo_hits": 2245
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     }
+    }
+   },
+   "out": {
+    "checked": 2500,
+    "changed": 0,
+    "train_flags": 18681,
+    "val_flags": 3309
+   }
+  },
+  {
+   "op": "credit.assign(matured closed lifetime of 2500 records)",
+   "i": 0,
+   "s": 363.291162,
+   "cpu": 435.339627,
+   "counts": {
+    "rows": 15000,
+    "returns": {
+     "rudder": {
+      "computed": 1,
+      "memo_hits": 0
+     },
+     "cocoa": {
+      "computed": 0,
+      "memo_hits": 0
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 2246,
+      "hits": 1,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 2246,
+      "hits": 1,
+      "invalidations": 0
+     }
+    }
+   },
+   "cocoa_pairs": 3267436
+  },
+  {
+   "op": "refresh_eligibility.incremental(matured closed lifetime)",
+   "i": 0,
+   "s": 4.162429,
+   "cpu": 4.144877,
+   "counts": {
+    "rows": 2500,
+    "returns": {
+     "rudder": {
+      "computed": 0,
+      "memo_hits": 0
+     },
+     "cocoa": {
+      "computed": 0,
+      "memo_hits": 0
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     }
+    }
+   },
+   "out": {
+    "checked": 2500,
+    "changed": 2246,
+    "train_flags": 22487,
+    "val_flags": 3997
+   }
+  },
+  {
+   "op": "learn.frequent_update(matured lifetime in replay)",
+   "i": 0,
+   "s": 349.586912,
+   "cpu": 410.826329,
+   "counts": {
+    "rows": 15203,
+    "returns": {
+     "rudder": {
+      "computed": 0,
+      "memo_hits": 0
+     },
+     "cocoa": {
+      "computed": 0,
+      "memo_hits": 0
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 80,
+      "hits": 6,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 80,
+      "hits": 6,
+      "invalidations": 0
+     }
+    }
+   }
+  },
+  {
+   "op": "poll(after closure: whole lifetime queued)",
+   "i": 0,
+   "s": 2.854247,
+   "cpu": 2.853717,
+   "counts": {
+    "rows": 5495,
+    "returns": {
+     "rudder": {
+      "computed": 0,
+      "memo_hits": 0
+     },
+     "cocoa": {
+      "computed": 0,
+      "memo_hits": 0
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     }
+    }
+   }
+  },
+  {
+   "op": "credit.assign(closure: open lifetime of 5008 records)",
+   "i": 0,
+   "s": 20.446636,
+   "cpu": 20.420847,
+   "counts": {
+    "rows": 35056,
+    "returns": {
+     "rudder": {
+      "computed": 3,
+      "memo_hits": 0
+     },
+     "cocoa": {
+      "computed": 2,
+      "memo_hits": 0
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     }
+    }
+   }
+  },
+  {
+   "op": "refresh_eligibility.incremental(closure)",
+   "i": 0,
+   "s": 11.514019,
+   "cpu": 11.485285,
+   "counts": {
+    "rows": 15024,
+    "returns": {
+     "rudder": {
+      "computed": 1,
+      "memo_hits": 4520
+     },
+     "cocoa": {
+      "computed": 1,
+      "memo_hits": 4520
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     }
+    }
+   },
+   "out": {
+    "checked": 5008,
+    "changed": 3248,
+    "train_flags": 28596,
+    "val_flags": 5098
+   }
+  },
+  {
+   "op": "store.trajectory(life-open)",
+   "i": 0,
+   "s": 2.716876,
+   "cpu": 2.716821,
+   "counts": {
+    "rows": 5008,
+    "returns": {
+     "rudder": {
+      "computed": 0,
+      "memo_hits": 0
+     },
+     "cocoa": {
+      "computed": 0,
+      "memo_hits": 0
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     }
+    }
+   }
+  },
+  {
+   "op": "store.trajectory(life-open)",
+   "i": 1,
+   "s": 0.887894,
+   "cpu": 0.887855,
+   "counts": {
+    "rows": 5008,
+    "returns": {
+     "rudder": {
+      "computed": 0,
+      "memo_hits": 0
+     },
+     "cocoa": {
+      "computed": 0,
+      "memo_hits": 0
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     }
+    }
+   }
+  },
+  {
+   "op": "store.trajectory(life-open)",
+   "i": 2,
+   "s": 4.001003,
+   "cpu": 4.000921,
+   "counts": {
+    "rows": 5008,
+    "returns": {
+     "rudder": {
+      "computed": 0,
+      "memo_hits": 0
+     },
+     "cocoa": {
+      "computed": 0,
+      "memo_hits": 0
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     }
+    }
+   }
+  },
+  {
+   "op": "store.trajectory(life-closed)",
+   "i": 0,
+   "s": 0.460447,
+   "cpu": 0.460407,
+   "counts": {
+    "rows": 2500,
+    "returns": {
+     "rudder": {
+      "computed": 0,
+      "memo_hits": 0
+     },
+     "cocoa": {
+      "computed": 0,
+      "memo_hits": 0
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     }
+    }
+   }
+  },
+  {
+   "op": "store.trajectory(life-closed)",
+   "i": 1,
+   "s": 1.982734,
+   "cpu": 1.982699,
+   "counts": {
+    "rows": 2500,
+    "returns": {
+     "rudder": {
+      "computed": 0,
+      "memo_hits": 0
+     },
+     "cocoa": {
+      "computed": 0,
+      "memo_hits": 0
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     }
+    }
+   }
+  },
+  {
+   "op": "store.trajectory(life-closed)",
+   "i": 2,
+   "s": 0.481687,
+   "cpu": 0.481693,
+   "counts": {
+    "rows": 2500,
+    "returns": {
+     "rudder": {
+      "computed": 0,
+      "memo_hits": 0
+     },
+     "cocoa": {
+      "computed": 0,
+      "memo_hits": 0
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     }
+    }
+   }
+  },
+  {
+   "op": "store.trajectory(past-0000, 100 records)",
+   "i": 0,
+   "s": 0.020684,
+   "cpu": 0.020684,
+   "counts": {
+    "rows": 100,
+    "returns": {
+     "rudder": {
+      "computed": 0,
+      "memo_hits": 0
+     },
+     "cocoa": {
+      "computed": 0,
+      "memo_hits": 0
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     }
+    }
+   }
+  },
+  {
+   "op": "store.trajectory(past-0000, 100 records)",
+   "i": 1,
+   "s": 0.016952,
+   "cpu": 0.016957,
+   "counts": {
+    "rows": 100,
+    "returns": {
+     "rudder": {
+      "computed": 0,
+      "memo_hits": 0
+     },
+     "cocoa": {
+      "computed": 0,
+      "memo_hits": 0
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     }
+    }
+   }
+  },
+  {
+   "op": "store.trajectory(past-0000, 100 records)",
+   "i": 2,
+   "s": 0.016766,
+   "cpu": 0.016769,
+   "counts": {
+    "rows": 100,
+    "returns": {
+     "rudder": {
+      "computed": 0,
+      "memo_hits": 0
+     },
+     "cocoa": {
+      "computed": 0,
+      "memo_hits": 0
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     }
+    }
+   }
+  },
+  {
+   "op": "store.iter_records(all)",
+   "i": 0,
+   "s": 3.579152,
+   "cpu": 3.57897,
+   "counts": {
+    "rows": 10008,
+    "returns": {
+     "rudder": {
+      "computed": 0,
+      "memo_hits": 0
+     },
+     "cocoa": {
+      "computed": 0,
+      "memo_hits": 0
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     }
+    }
+   }
+  },
+  {
+   "op": "store.get_many(100)",
+   "i": 0,
+   "s": 0.020219,
+   "cpu": 0.020219,
+   "counts": {
+    "rows": 100,
+    "returns": {
+     "rudder": {
+      "computed": 0,
+      "memo_hits": 0
+     },
+     "cocoa": {
+      "computed": 0,
+      "memo_hits": 0
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     }
+    }
+   }
+  },
+  {
+   "op": "store.get_many(100)",
+   "i": 1,
+   "s": 0.019492,
+   "cpu": 0.019497,
+   "counts": {
+    "rows": 100,
+    "returns": {
+     "rudder": {
+      "computed": 0,
+      "memo_hits": 0
+     },
+     "cocoa": {
+      "computed": 0,
+      "memo_hits": 0
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     }
+    }
+   }
+  },
+  {
+   "op": "store.get_many(100)",
+   "i": 2,
+   "s": 0.018907,
+   "cpu": 0.01891,
+   "counts": {
+    "rows": 100,
+    "returns": {
+     "rudder": {
+      "computed": 0,
+      "memo_hits": 0
+     },
+     "cocoa": {
+      "computed": 0,
+      "memo_hits": 0
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     }
+    }
+   }
+  },
+  {
+   "op": "store.get_many(1000)",
+   "i": 0,
+   "s": 0.200341,
+   "cpu": 0.200291,
+   "counts": {
+    "rows": 1000,
+    "returns": {
+     "rudder": {
+      "computed": 0,
+      "memo_hits": 0
+     },
+     "cocoa": {
+      "computed": 0,
+      "memo_hits": 0
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     }
+    }
+   }
+  },
+  {
+   "op": "store.get_many(1000)",
+   "i": 1,
+   "s": 0.203247,
+   "cpu": 0.202741,
+   "counts": {
+    "rows": 1000,
+    "returns": {
+     "rudder": {
+      "computed": 0,
+      "memo_hits": 0
+     },
+     "cocoa": {
+      "computed": 0,
+      "memo_hits": 0
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     }
+    }
+   }
+  },
+  {
+   "op": "store.get_many(1000)",
+   "i": 2,
+   "s": 0.246633,
+   "cpu": 0.245655,
+   "counts": {
+    "rows": 1000,
+    "returns": {
+     "rudder": {
+      "computed": 0,
+      "memo_hits": 0
+     },
+     "cocoa": {
+      "computed": 0,
+      "memo_hits": 0
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     }
+    }
+   }
+  },
+  {
+   "op": "store.get(1)",
+   "i": 0,
+   "s": 0.001409,
+   "cpu": 0.001326,
+   "counts": {
+    "rows": 1,
+    "returns": {
+     "rudder": {
+      "computed": 0,
+      "memo_hits": 0
+     },
+     "cocoa": {
+      "computed": 0,
+      "memo_hits": 0
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     }
+    }
+   }
+  },
+  {
+   "op": "store.get(1)",
+   "i": 1,
+   "s": 0.000244,
+   "cpu": 0.000244,
+   "counts": {
+    "rows": 1,
+    "returns": {
+     "rudder": {
+      "computed": 0,
+      "memo_hits": 0
+     },
+     "cocoa": {
+      "computed": 0,
+      "memo_hits": 0
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     }
+    }
+   }
+  },
+  {
+   "op": "store.get(1)",
+   "i": 2,
+   "s": 0.000205,
+   "cpu": 0.000206,
+   "counts": {
+    "rows": 1,
+    "returns": {
+     "rudder": {
+      "computed": 0,
+      "memo_hits": 0
+     },
+     "cocoa": {
+      "computed": 0,
+      "memo_hits": 0
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     }
+    }
+   }
+  },
+  {
+   "op": "store.sample_ids(16, world) after a write",
+   "i": 0,
+   "s": 0.093749,
+   "cpu": 0.093531,
+   "counts": {
+    "rows": 0,
+    "returns": {
+     "rudder": {
+      "computed": 0,
+      "memo_hits": 0
+     },
+     "cocoa": {
+      "computed": 0,
+      "memo_hits": 0
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     }
+    }
+   }
+  },
+  {
+   "op": "store.sample_ids(16, world) cached index",
+   "i": 0,
+   "s": 0.001209,
+   "cpu": 0.001207,
+   "counts": {
+    "rows": 0,
+    "returns": {
+     "rudder": {
+      "computed": 0,
+      "memo_hits": 0
+     },
+     "cocoa": {
+      "computed": 0,
+      "memo_hits": 0
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     }
+    }
+   }
+  },
+  {
+   "op": "store.sample_ids(16, world) cached index",
+   "i": 1,
+   "s": 0.0008,
+   "cpu": 0.000801,
+   "counts": {
+    "rows": 0,
+    "returns": {
+     "rudder": {
+      "computed": 0,
+      "memo_hits": 0
+     },
+     "cocoa": {
+      "computed": 0,
+      "memo_hits": 0
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     }
+    }
+   }
+  },
+  {
+   "op": "store.sample_ids(16, world) cached index",
+   "i": 2,
+   "s": 0.000713,
+   "cpu": 0.000714,
+   "counts": {
+    "rows": 0,
+    "returns": {
+     "rudder": {
+      "computed": 0,
+      "memo_hits": 0
+     },
+     "cocoa": {
+      "computed": 0,
+      "memo_hits": 0
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     }
+    }
+   }
+  },
+  {
+   "op": "store.sample_ids(16, rudder) after a write",
+   "i": 0,
+   "s": 0.08398,
+   "cpu": 0.083979,
+   "counts": {
+    "rows": 0,
+    "returns": {
+     "rudder": {
+      "computed": 0,
+      "memo_hits": 0
+     },
+     "cocoa": {
+      "computed": 0,
+      "memo_hits": 0
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     }
+    }
+   }
+  },
+  {
+   "op": "store.sample_ids(16, rudder) cached index",
+   "i": 0,
+   "s": 0.00092,
+   "cpu": 0.000918,
+   "counts": {
+    "rows": 0,
+    "returns": {
+     "rudder": {
+      "computed": 0,
+      "memo_hits": 0
+     },
+     "cocoa": {
+      "computed": 0,
+      "memo_hits": 0
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     }
+    }
+   }
+  },
+  {
+   "op": "store.sample_ids(16, rudder) cached index",
+   "i": 1,
+   "s": 0.000531,
+   "cpu": 0.000532,
+   "counts": {
+    "rows": 0,
+    "returns": {
+     "rudder": {
+      "computed": 0,
+      "memo_hits": 0
+     },
+     "cocoa": {
+      "computed": 0,
+      "memo_hits": 0
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     }
+    }
+   }
+  },
+  {
+   "op": "store.sample_ids(16, rudder) cached index",
+   "i": 2,
+   "s": 0.000456,
+   "cpu": 0.000457,
+   "counts": {
+    "rows": 0,
+    "returns": {
+     "rudder": {
+      "computed": 0,
+      "memo_hits": 0
+     },
+     "cocoa": {
+      "computed": 0,
+      "memo_hits": 0
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     }
+    }
+   }
+  },
+  {
+   "op": "learner._sample(12 providers, 16) after a write",
+   "i": 0,
+   "s": 0.513862,
+   "cpu": 0.513851,
+   "counts": {
+    "rows": 23,
+    "returns": {
+     "rudder": {
+      "computed": 0,
+      "memo_hits": 0
+     },
+     "cocoa": {
+      "computed": 0,
+      "memo_hits": 0
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     }
+    }
+   }
+  },
+  {
+   "op": "store.count(loss=world)",
+   "i": 0,
+   "s": 0.005992,
+   "cpu": 0.00599,
+   "counts": {
+    "rows": 0,
+    "returns": {
+     "rudder": {
+      "computed": 0,
+      "memo_hits": 0
+     },
+     "cocoa": {
+      "computed": 0,
+      "memo_hits": 0
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     }
+    }
+   }
+  },
+  {
+   "op": "store.count(loss=world)",
+   "i": 1,
+   "s": 0.005188,
+   "cpu": 0.005188,
+   "counts": {
+    "rows": 0,
+    "returns": {
+     "rudder": {
+      "computed": 0,
+      "memo_hits": 0
+     },
+     "cocoa": {
+      "computed": 0,
+      "memo_hits": 0
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     }
+    }
+   }
+  },
+  {
+   "op": "store.count(loss=world)",
+   "i": 2,
+   "s": 0.005044,
+   "cpu": 0.005045,
+   "counts": {
+    "rows": 0,
+    "returns": {
+     "rudder": {
+      "computed": 0,
+      "memo_hits": 0
+     },
+     "cocoa": {
+      "computed": 0,
+      "memo_hits": 0
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     }
+    }
+   }
+  },
+  {
+   "op": "store.mark_for_retraining(100)",
+   "i": 0,
+   "s": 0.000574,
+   "cpu": 0.000571,
+   "counts": {
+    "rows": 0,
+    "returns": {
+     "rudder": {
+      "computed": 0,
+      "memo_hits": 0
+     },
+     "cocoa": {
+      "computed": 0,
+      "memo_hits": 0
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     }
+    }
+   }
+  },
+  {
+   "op": "store.retrain_queue() (100 queued)",
+   "i": 0,
+   "s": 0.000436,
+   "cpu": 0.000432,
+   "counts": {
+    "rows": 0,
+    "returns": {
+     "rudder": {
+      "computed": 0,
+      "memo_hits": 0
+     },
+     "cocoa": {
+      "computed": 0,
+      "memo_hits": 0
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     }
+    }
+   }
+  },
+  {
+   "op": "store.retrain_queue() (100 queued)",
+   "i": 1,
+   "s": 0.000189,
+   "cpu": 0.00019,
+   "counts": {
+    "rows": 0,
+    "returns": {
+     "rudder": {
+      "computed": 0,
+      "memo_hits": 0
+     },
+     "cocoa": {
+      "computed": 0,
+      "memo_hits": 0
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     }
+    }
+   }
+  },
+  {
+   "op": "store.retrain_queue() (100 queued)",
+   "i": 2,
+   "s": 0.000183,
+   "cpu": 0.000183,
+   "counts": {
+    "rows": 0,
+    "returns": {
+     "rudder": {
+      "computed": 0,
+      "memo_hits": 0
+     },
+     "cocoa": {
+      "computed": 0,
+      "memo_hits": 0
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     }
+    }
+   }
+  },
+  {
+   "op": "store.pop_retrain(100)",
+   "i": 0,
+   "s": 0.000478,
+   "cpu": 0.000474,
+   "counts": {
+    "rows": 0,
+    "returns": {
+     "rudder": {
+      "computed": 0,
+      "memo_hits": 0
+     },
+     "cocoa": {
+      "computed": 0,
+      "memo_hits": 0
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     }
+    }
+   }
+  },
+  {
+   "op": "store.mark_for_retraining(all)",
+   "i": 0,
+   "s": 0.025657,
+   "cpu": 0.025658,
+   "counts": {
+    "rows": 0,
+    "returns": {
+     "rudder": {
+      "computed": 0,
+      "memo_hits": 0
+     },
+     "cocoa": {
+      "computed": 0,
+      "memo_hits": 0
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     }
+    }
+   }
+  },
+  {
+   "op": "store.retrain_queue() (all queued)",
+   "i": 0,
+   "s": 0.028129,
+   "cpu": 0.028127,
+   "counts": {
+    "rows": 0,
+    "returns": {
+     "rudder": {
+      "computed": 0,
+      "memo_hits": 0
+     },
+     "cocoa": {
+      "computed": 0,
+      "memo_hits": 0
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     }
+    }
+   }
+  },
+  {
+   "op": "store.retrain_queue() (all queued)",
+   "i": 1,
+   "s": 0.028289,
+   "cpu": 0.028291,
+   "counts": {
+    "rows": 0,
+    "returns": {
+     "rudder": {
+      "computed": 0,
+      "memo_hits": 0
+     },
+     "cocoa": {
+      "computed": 0,
+      "memo_hits": 0
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     }
+    }
+   }
+  },
+  {
+   "op": "store.retrain_queue() (all queued)",
+   "i": 2,
+   "s": 0.028022,
+   "cpu": 0.028024,
+   "counts": {
+    "rows": 0,
+    "returns": {
+     "rudder": {
+      "computed": 0,
+      "memo_hits": 0
+     },
+     "cocoa": {
+      "computed": 0,
+      "memo_hits": 0
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     }
+    }
+   }
+  },
+  {
+   "op": "store.pop_retrain(all)",
+   "i": 0,
+   "s": 0.018387,
+   "cpu": 0.018386,
+   "counts": {
+    "rows": 0,
+    "returns": {
+     "rudder": {
+      "computed": 0,
+      "memo_hits": 0
+     },
+     "cocoa": {
+      "computed": 0,
+      "memo_hits": 0
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     }
+    }
+   }
+  },
+  {
+   "op": "store.set_credits x20",
+   "i": 0,
+   "s": 0.05182,
+   "cpu": 0.04989,
+   "counts": {
+    "rows": 20,
+    "returns": {
+     "rudder": {
+      "computed": 0,
+      "memo_hits": 0
+     },
+     "cocoa": {
+      "computed": 0,
+      "memo_hits": 0
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     }
+    }
+   }
+  },
+  {
+   "op": "store.update(eligibility flag) x20",
+   "i": 0,
+   "s": 0.047108,
+   "cpu": 0.045201,
+   "counts": {
+    "rows": 0,
+    "returns": {
+     "rudder": {
+      "computed": 0,
+      "memo_hits": 0
+     },
+     "cocoa": {
+      "computed": 0,
+      "memo_hits": 0
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     }
+    }
+   }
+  },
+  {
+   "op": "store.position_in_objective x100",
+   "i": 0,
+   "s": 0.029715,
+   "cpu": 0.029714,
+   "counts": {
+    "rows": 100,
+    "returns": {
+     "rudder": {
+      "computed": 0,
+      "memo_hits": 0
+     },
+     "cocoa": {
+      "computed": 0,
+      "memo_hits": 0
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     }
+    }
+   }
+  },
+  {
+   "op": "store.objective_ids()",
+   "i": 0,
+   "s": 0.00117,
+   "cpu": 0.001166,
+   "counts": {
+    "rows": 0,
+    "returns": {
+     "rudder": {
+      "computed": 0,
+      "memo_hits": 0
+     },
+     "cocoa": {
+      "computed": 0,
+      "memo_hits": 0
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     }
+    }
+   }
+  },
+  {
+   "op": "store.objective_ids()",
+   "i": 1,
+   "s": 0.000827,
+   "cpu": 0.000827,
+   "counts": {
+    "rows": 0,
+    "returns": {
+     "rudder": {
+      "computed": 0,
+      "memo_hits": 0
+     },
+     "cocoa": {
+      "computed": 0,
+      "memo_hits": 0
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     }
+    }
+   }
+  },
+  {
+   "op": "store.objective_ids()",
+   "i": 2,
+   "s": 0.000805,
+   "cpu": 0.000806,
+   "counts": {
+    "rows": 0,
+    "returns": {
+     "rudder": {
+      "computed": 0,
+      "memo_hits": 0
+     },
+     "cocoa": {
+      "computed": 0,
+      "memo_hits": 0
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     }
+    }
+   }
+  },
+  {
+   "op": "store.pending(now)",
+   "i": 0,
+   "s": 0.000281,
+   "cpu": 0.000277,
+   "counts": {
+    "rows": 0,
+    "returns": {
+     "rudder": {
+      "computed": 0,
+      "memo_hits": 0
+     },
+     "cocoa": {
+      "computed": 0,
+      "memo_hits": 0
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     }
+    }
+   }
+  },
+  {
+   "op": "linker.reconcile(1 outcome: add_outcome + link + queue 64 predecessors)",
+   "i": 0,
+   "s": 0.00441,
+   "cpu": 0.004409,
+   "counts": {
+    "rows": 2,
+    "returns": {
+     "rudder": {
+      "computed": 0,
+      "memo_hits": 0
+     },
+     "cocoa": {
+      "computed": 0,
+      "memo_hits": 0
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     }
+    }
+   }
+  },
+  {
+   "op": "linker.reconcile(1 outcome: add_outcome + link + queue 64 predecessors)",
+   "i": 1,
+   "s": 0.00357,
+   "cpu": 0.003572,
+   "counts": {
+    "rows": 2,
+    "returns": {
+     "rudder": {
+      "computed": 0,
+      "memo_hits": 0
+     },
+     "cocoa": {
+      "computed": 0,
+      "memo_hits": 0
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     }
+    }
+   }
+  },
+  {
+   "op": "linker.reconcile(1 outcome: add_outcome + link + queue 64 predecessors)",
+   "i": 2,
+   "s": 0.003238,
+   "cpu": 0.003241,
+   "counts": {
+    "rows": 2,
+    "returns": {
+     "rudder": {
+      "computed": 0,
+      "memo_hits": 0
+     },
+     "cocoa": {
+      "computed": 0,
+      "memo_hits": 0
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     }
+    }
+   }
+  },
+  {
+   "op": "linker.reconcile(1 outcome: add_outcome + link + queue 64 predecessors)",
+   "i": 3,
+   "s": 0.003258,
+   "cpu": 0.003261,
+   "counts": {
+    "rows": 2,
+    "returns": {
+     "rudder": {
+      "computed": 0,
+      "memo_hits": 0
+     },
+     "cocoa": {
+      "computed": 0,
+      "memo_hits": 0
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     }
+    }
+   }
+  },
+  {
+   "op": "linker.reconcile(1 outcome: add_outcome + link + queue 64 predecessors)",
+   "i": 4,
+   "s": 0.003561,
+   "cpu": 0.003565,
+   "counts": {
+    "rows": 2,
+    "returns": {
+     "rudder": {
+      "computed": 0,
+      "memo_hits": 0
+     },
+     "cocoa": {
+      "computed": 0,
+      "memo_hits": 0
+     }
+    },
+    "encoder": {
+     "rudder": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     },
+     "cocoa": {
+      "encoded": 0,
+      "hits": 0,
+      "invalidations": 0
+     }
+    }
+   }
+  }
+ ],
+ "info": {
+  "cycle0_plan": 217,
+  "cycle1_plan": 261,
+  "closed_plan": 65,
+  "cocoa_pairs_matured_lifetime": 3267436,
+  "n_before": 10000
+ },
+ "threads": 4,
+ "mem": false,
+ "decode_cache": {
+  "hits": 644856,
+  "misses": 41160,
+  "evicted": 0,
+  "entries": 41160,
+  "mb": 177.264
+ },
+ "units": {
+  "light_syncs": 10,
+  "light_decoded": 7508
+ },
+ "maxrss_mb": 16884.39453125
+}

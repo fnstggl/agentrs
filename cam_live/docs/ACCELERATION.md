@@ -21,6 +21,10 @@ around it (1.22x on the step under equal load, plus ~3 min of re-embedding avoid
 the adapters' AdamW state: every one of 21.17 M coordinates moves by lr whatever its gradient, and the guard's
 world-model verdict is decided by the sign of noise coordinates; the same step along the gradient direction lowered
 the main adapter objective's held-out loss by ~0.037 nats/word (reproduced) where the sign step did nothing.
+(4) Scaling with the lifetime (section 8, branch `feat/cam-accel-scaling`): every record write scanned the whole
+eligibility table (O(store) per write, O(lifetime x store) per pass); with an index and five other exact switches (all
+off) a learn call at 10 k records is ~2x cheaper and closure 4-6x; COCOA's credit over a matured lifetime stays
+quadratic in time and memory (not exactly fixable: an operator decision).
 
 ## 1. What the live learner spends its time on (live runs 8 and 9, read-only)
 
@@ -466,3 +470,212 @@ and command (a) applies unchanged.
    matures), or hold out the first segment as a block as well.
 4. `slow_reader_fallback`: not established (8.4) - it mostly protects the guard's own training unit and cost the world
    model ~90 % of its held-out gain where COCOA's units were genuinely held out. Keep off.
+## 9. Scaling with the lifetime (items 9-10: incremental lifetime processing, replay / store efficiency)
+
+Branch `feat/cam-accel-scaling` (worktree `/workspace/agentrs-wt-scaling`, from `feat/cam-accel`). Tool
+`scripts/accel_scaling.py` (`build`, `measure`, `payload`, `report`); tests `tests/credit/test_accel_scaling.py`.
+CPU only, debug model (`CamLiveConfig.debug()`), `nice -n 19`, 4 torch threads; times are CPU seconds of the process
+(`time.process_time`), one run per cell (the machine was shared: repeated reference runs differed by up to ~40 %).
+Nothing here changes the live deployment: every new switch is off by default and none is in any configuration.
+
+**Synthetic stores, real schema** (`accel_scaling.py build`): records written through `SqliteExperienceStore.append`
+and outcomes through `OutcomeLinker.reconcile` (links, de-duplication, re-training queue with 64 predecessors), in time
+order: a quarter closed objectives of 100 records whose outcomes all matured, a quarter one long **closed but
+unmatured** lifetime (three goal-relevant measurements outstanding: run 8's regime), half the **open current lifetime**
+(credit units = segments of 16 top-level decisions). Decisions 60 s apart, ~10 % sub-decisions, every top-level
+decision a goal-relevant query with horizon 5 min / 1 h / 6 h / 24 h (outcomes mature out of order, hours later;
+the last day's stay pending), 5 candidates with a registered prediction, 8 context items. Then primed to steady
+state (every flag and every estimator's credit written). Records ~7.3 kB of JSON (21 kB on disk with links, flags,
+queries); 1 k = 21 MB, 10 k = 240 MB, 30 k = 735 MB. The learner is wired as `CamLiveAgent` wires it: RUDDER and COCOA
+with their own trajectory encoders, segment units, the segment split, experiments not held out, 12 providers (world
+model + nine record-local stand-ins with the live providers' eligibility rules + RUDDER + COCOA). Measured scenario:
+full refresh; two decision cycles (4 new decisions of the open lifetime, 30 min of delayed outcomes, `poll`,
+`credit.assign(plan)`, incremental refresh, one frequent update); an outcome of the closed lifetime; its maturation
+(credit over the whole lifetime, a learn call whose plan touches it); closure of the open lifetime (the agent queues
+every record); then single store operations. 30 k was stopped after its first steps (disk floor, parent request) and
+its reference is extrapolated.
+
+**Result.** (1) The worst scaling fault is in the store, not the learner: every record write
+(`update` / `set_credits` / `append` / `add_outcome`) scans the whole eligibility table, so each pass that writes L
+records costs O(L x store) - at 10 k records 22-24 ms per write, a closure 81-125 s of `assign` and 72-92 s of
+refresh; an index makes a write constant again (`lookup_indexes`: writes 10x, closure 4-6x, the matured lifetime's
+refresh 10x). (2) Per learn call, the open lifetime is decoded several times over (the credit units' index is rebuilt
+from the whole lifetime after any write; `refresh_eligibility` re-reads every record of the touched objectives by
+design); `incremental_units` + `decode_cache_mb` + `fast_update` halve a whole learn call at 10 k (14.3 -> 7.7 s) and
+make `assign` independent of the lifetime (3.6-6.6 -> 1.7-2.0 s at 10 k and 30 k). (3) A decode is ~0.25 ms for these
+records but ~2.6-5 ms at live size (blob read + zlib + sha256 and json dominate); a cached hit is 0.14-0.40 ms, an update
+2-4x cheaper. (4) Not fixable exactly: COCOA's credit over a matured lifetime is quadratic in time and memory (3.27 M
+pairs, 485 s, 16.6 GB for a 2.5 k-record lifetime on the debug model) and is recomputed whenever a learn call touches
+the lifetime - the next scaling decision (8.5). All six switches are exact (bitwise parity: 8.4) and off.
+
+### 9.1 What one record costs (`accel_scaling.py payload`, 150 records, CPU ms per record)
+
+| record JSON (static part) | decode, reference: what dominates | decode, cached hit | `update` ref / switched | `set_credits` ref / switched |
+|---|---|---|---|---|
+| 7.3 kB (5.5 kB inline) | 0.25: `record_from_dict` 0.14, json 0.10, SQL 0.03 | 0.14 | 2.33 / 1.21 | 2.73 / 1.42 |
+| 127 kB (125 kB blob) | 0.79: blob read + zlib + sha256 0.32, json 0.32, `record_from_dict` 0.16 | 0.18 | 5.11 / 1.52 | 5.93 / 1.77 |
+| 607 kB (605 kB blob) | 2.64: blob read + zlib + sha256 1.26, json 1.16, `record_from_dict` 0.20 | 0.40 | 15.7 / 4.05 | 18.6 / 4.53 |
+
+The live records are of the last kind: the memo-less refresh of section 6 (678 trajectory computations of 339 records
+in 1227 s) is ~5 ms per decode, and run 8's cProfile split it the same way (zlib + json ~half, `record_from_dict` ~a
+third). A write costs 6-7 decodes' worth: `update` decodes the stored record twice and runs `dataclasses.asdict` three
+times (asdict was the largest single cost of `update` in cProfile). "Switched" = `decode_cache_mb` + `fast_update`.
+Python's cyclic GC adds to a decode when many records are alive at once (a refresh holds the whole lifetime): a cached
+hit cost 0.12 ms with GC off and 0.34 ms with it on at 10 k; pausing GC during store reads saved 10-20 % of a full
+refresh (not implemented, see 8.5).
+
+### 9.2 Operations x store size (CPU s; "dec" = records decoded; bold = speed-up >= 1.5x with all six switches)
+
+| operation | 1k reference | 1k switched | 10k reference | 10k switched |
+|---|---|---|---|---|
+| learner construction (segment split: every stored objective read) | 2.4 s | 2.44 s | 10.3 s | 11.7 s |
+| refresh_eligibility.full(memo=True) | 1.19 s (2000 dec) | 0.963 s (2488 dec) | 13.3 s (20000 dec) | 11.8 s (24999 dec) |
+| store.append(new decision) | 0.005 s | 0.00189 s **2.7x** | 0.0201 s | 0.00199 s **10.1x** |
+| poll | 0.011 s (22 dec) | 0.00662 s (19 dec) **1.7x** | 0.0114 s (23 dec) | 0.00863 s (23 dec) |
+| credit.assign(open: plan) | 0.24 s (428 dec) | 0.17 s (714 dec) | 3.62 s (464 dec) | 1.74 s (899 dec) **2.1x** |
+| refresh_eligibility.incremental(open plan, memo=True) | 0.4 s (1020 dec) | 0.24 s (996 dec) **1.7x** | 7.49 s (10012 dec) | 3.49 s (6420 dec) **2.1x** |
+| learn.frequent_update(1 step) | 3.13 s (2189 dec) | 2.05 s (1951 dec) **1.5x** | 14.3 s (20591 dec) | 7.66 s (7271 dec) **1.9x** |
+| credit.assign(closed lifetime) | 0.491 s (1565 dec) | 0.512 s (1565 dec) | 7.44 s (15065 dec) | 7.63 s (15065 dec) |
+| refresh_eligibility.incremental(closed lifetime, memo=True) | 0.251 s (750 dec) | 0.143 s (750 dec) **1.8x** | 3.37 s (7500 dec) | 4.02 s (7500 dec) |
+| credit.assign(matured closed lifetime) | 10.9 s (1498 dec) | 7.95 s (1498 dec) | 485 s (15000 dec) | 435 s (15000 dec) |
+| refresh_eligibility.incremental(matured closed lifetime) | 1.12 s (250 dec) | 0.402 s (250 dec) **2.8x** | 41.5 s (2500 dec) | 4.14 s (2500 dec) **10.0x** |
+| learn.frequent_update(matured lifetime in replay) | 7.86 s (1789 dec) | 6.97 s (1667 dec) | 449 s (22547 dec) | 411 s (15203 dec) |
+| poll(after closure: whole lifetime queued) | 0.172 s (567 dec) | 0.111 s (567 dec) **1.6x** | 3.07 s (5495 dec) | 2.85 s (5495 dec) |
+| credit.assign(closure: open lifetime) | 1.49 s (3556 dec) | 1.07 s (3556 dec) | 80.7 s (35056 dec) | 20.4 s (35056 dec) **4.0x** |
+| refresh_eligibility.incremental(closure) | 0.683 s (1524 dec) | 0.514 s (1524 dec) | 72 s (15024 dec) | 11.5 s (15024 dec) **6.3x** |
+| store.trajectory(life-open) | 0.136 s (508 dec) | 0.083 s (508 dec) **1.6x** | 2.48 s (5008 dec) | 0.888 s (5008 dec) **2.8x** |
+| store.trajectory(life-closed) | 0.082 s (250 dec) | 0.0424 s (250 dec) **1.9x** | 0.732 s (2500 dec) | 0.46 s (2500 dec) **1.6x** |
+| store.trajectory(past-0000, 100 records) | 0.0317 s (100 dec) | 0.0155 s (100 dec) **2.0x** | 0.0286 s (100 dec) | 0.0168 s (100 dec) **1.7x** |
+| store.iter_records(all) | 0.326 s (1008 dec) | 0.164 s (1008 dec) **2.0x** | 5.21 s (10008 dec) | 3.58 s (10008 dec) |
+| store.get_many(100) | 0.0319 s (100 dec) | 0.0165 s (100 dec) **1.9x** | 0.029 s (100 dec) | 0.0189 s (100 dec) **1.5x** |
+| store.get_many(1000) | 0.331 s (1000 dec) | 0.174 s (1000 dec) **1.9x** | 0.295 s (1000 dec) | 0.2 s (1000 dec) |
+| store.get(1) | 0.000358 s (1 dec) | 0.000181 s (1 dec) **2.0x** | 0.000322 s (1 dec) | 0.000206 s (1 dec) **1.6x** |
+| store.sample_ids(16, world) after a write | 0.00684 s | 0.00681 s | 0.0485 s | 0.0935 s |
+| store.sample_ids(16, world) cached index | 0.000315 s | 0.000247 s | 0.00115 s | 0.000714 s **1.6x** |
+| store.sample_ids(16, rudder) after a write | 0.00574 s | 0.00728 s | 0.0505 s | 0.084 s |
+| store.sample_ids(16, rudder) cached index | 0.000269 s | 0.00023 s | 0.000662 s | 0.000457 s |
+| learner._sample(12 providers, 16) after a write | 0.0837 s (23 dec) | 0.0267 s (23 dec) **3.1x** | 0.709 s (23 dec) | 0.514 s (23 dec) |
+| store.count(loss=world) | 0.000517 s | 0.000459 s | 0.00629 s | 0.00505 s |
+| store.mark_for_retraining(100) | 0.000556 s | 0.000555 s | 0.000602 s | 0.000571 s |
+| store.retrain_queue() (100 queued) | 0.000205 s | 0.000178 s | 0.000198 s | 0.000183 s |
+| store.pop_retrain(100) | 0.000483 s | 0.000484 s | 0.000512 s | 0.000474 s |
+| store.mark_for_retraining(all) | 0.00295 s | 0.00834 s | 0.0296 s | 0.0257 s |
+| store.retrain_queue() (all queued) | 0.00222 s | 0.00187 s | 0.0325 s | 0.028 s |
+| store.pop_retrain(all) | 0.00233 s | 0.00245 s | 0.022 s | 0.0184 s |
+| store.set_credits x20 | 0.108 s (20 dec) | 0.0381 s (20 dec) **2.8x** | 0.488 s (20 dec) | 0.0499 s (20 dec) **9.8x** |
+| store.update(eligibility flag) x20 | 0.104 s | 0.0381 s **2.7x** | 0.447 s | 0.0452 s **9.9x** |
+| store.position_in_objective x100 | 0.036 s (100 dec) | 0.0212 s (100 dec) **1.7x** | 0.0412 s (100 dec) | 0.0297 s (100 dec) |
+| store.objective_ids() | 0.000112 s | 9.9e-05 s | 0.0008 s | 0.000806 s |
+| store.pending(now) | 0.000234 s | 0.000377 s | 0.000289 s | 0.000277 s |
+| linker.reconcile(1 outcome: add_outcome + link + queue 64 predecessors) | 0.00674 s (2 dec) | 0.0029 s (2 dec) **2.3x** | 0.029 s (2 dec) | 0.00324 s (2 dec) **8.9x** |
+
+Rows with a single repetition carry the machine's noise (two reference runs at 10 k: `assign(open plan)` 3.6 / 6.6 s,
+closure `assign` 80.7 / 125 s, closure refresh 72 / 92 s). The 10 k switched sampling rows were measured with the first
+version of `shared_sample_index` (flags through the join); the committed version reads them by primary key: 12 losses
+after a write 0.50 -> 0.16 s at 10 k (3.1x, identical samples), `learner._sample` 0.084 -> 0.027 s at 1 k.
+
+**30 k** (15 k-record open lifetime, 7.5 k-record closed lifetime), measured with the switches before the run was
+stopped: full refresh 52 s, `assign(open plan)` 1.9-2.0 s, incremental refresh of the open plan 8.8-9.2 s, one learn
+call (assign + refresh + frequent update) 13.5 s, `assign` of the unmatured closed lifetime 26 s and its refresh 15 s.
+The reference was not run (disk); extrapolated from the classes below: every record write ~3x its 10 k cost (the flag
+table has 720 k rows), so closure ~700 s `assign` + ~600 s refresh (switched, linear: ~60 s + ~35 s), the open plan's
+`assign` 10-20 s and refresh ~25-30 s per learn call. The maturation of the 7.5 k-record lifetime (~29 M COCOA pairs)
+was not run in either configuration (8.5).
+
+### 9.3 Classes (reference)
+
+| operation | class | evidence |
+|---|---|---|
+| decode of one record | constant in the store, linear in the record's size | 8.1 (0.25 / 0.79 / 2.64 ms) |
+| `store.update`, `set_credits`, `append` | **linear in the store** (every write runs `DELETE FROM eligibility WHERE exp_id=?`, which scans the whole flag table: its key is (loss, exp_id); 24 rows per record) | 5 -> 22-24 ms per write from 1 k to 10 k (240 k flag rows); ~60 ms projected at 30 k (720 k rows) |
+| `add_outcome` (in `reconcile`) | linear in the number of outcomes (look-up and delete by query id scan `outcomes`) | 3.7 ms per look-up at 13 k outcomes |
+| any pass that writes L records (`assign`, `refresh`, closure) | **O(L x store)** (quadratic over a run) | closure at 10 k: `assign` 81-125 s, refresh 72-92 s for 5 k records (1 k: 1.5 s, 0.7 s) |
+| `poll` | linear in the queue (changed records), constant in the lifetime | 9-14 ms; 2.9-3.7 s when closure queues 5 k records |
+| `refresh_eligibility` incremental | **linear in the touched lifetimes** (every record of every objective in the plan, by design) plus its writes | open plan: 0.4 s (1 k, 500-record lifetime), 7.5-9.5 s (10 k, 5 k) |
+| `refresh_eligibility` full | linear in the store (3 decodes per record) | 1.0-1.2 s, 13-18 s (30 k switched: 52 s) |
+| `refresh_eligibility` without the return memo | **quadratic in a closed unmatured lifetime** | 1 k: full 52 s vs 0.95 s; closure 194 s vs 0.7 s |
+| `credit.assign(plan)` on the open lifetime | **linear in the lifetime** (the units' index is rebuilt by decoding the whole lifetime after any store write) + linear in the plan's units | 0.21-0.24 s (1 k), 3.6-6.6 s (10 k) |
+| `credit.assign` of an unmatured closed lifetime | linear in the lifetime (6 decodes per record) | 0.44-0.49 s, 7.4-9.5 s |
+| `credit.assign` of a **matured** lifetime | **quadratic in the lifetime, time and memory**: COCOA evaluates every (decision, later outcome) pair at once | 250 records: 40 k pairs, 10.9 s; 2.5 k records: 3.27 M pairs, 485 s, peak RSS 16.6 GB (switched 435 s) |
+| the same lifetime in a learn call's plan | the whole matured lifetime is credited again in every learn call that touches one of its records | 2.5 k: 449 s (switched 411 s) |
+| `store.trajectory(o)` / `iter_records` / `get_many(k)` / `get` | linear in the lifetime / store / k; constant | 2.6 s per 5 k-record lifetime (10 k) |
+| sampling index after any write | linear in the store per loss; 12 losses per learn call | 12 losses 0.50-0.71 s (10 k), 0.08 s (1 k) |
+| `retrain_queue` / `mark` / `pop` | linear in the queue / ids | <= 30 ms with 10 k queued |
+| learner construction (segment split) | linear in the store (decodes every objective once) | 2.4 s (1 k), 10.3 s (10 k) |
+
+### 9.4 Exact fixes (switches, all off by default)
+
+| switch | what it does | parity evidence |
+|---|---|---|
+| store `lookup_indexes` | `CREATE INDEX eligibility_exp ON eligibility(exp_id)`, `outcomes_query ON outcomes(query_id)`: the per-record delete of the flags and the per-outcome look-ups use an index instead of scanning the table (query plans of every other statement on these tables unchanged, checked with `EXPLAIN QUERY PLAN`; indexes never change a result) | identical rows (tests below) |
+| store `fast_update` | `update` decodes the stored record once (it decoded it twice), serialises the new record once (twice), and when the static part is unchanged builds both sides of the history check without the static fields (the check drops them anyway) from the same values | identical stored bytes and hashes; identical `ImmutableHistoryError` / `OutcomeTimingError` messages for 14 kinds of refused rewrite |
+| store `decode_cache_mb` | decoded record parts cached under the stored part itself (inline JSON text or `blob:<sha256>`): a rewritten part is a new key, nothing can be served stale; values pickled, every read unpickles independent objects (callers mutate what they read); LRU by bytes; `decode_cache_stats()` | identical records (types and float bits), mutation of returned records does not leak; a deliberately shared cache fails the test |
+| store `shared_sample_index` | after a write, one read of the stratum's records per store generation plus each loss's flags by primary key, instead of the seven columns again per loss; only outside a transaction and on a writer (else the reference path) | identical samples (seeded and counter stream, inside and outside transactions) |
+| credit `incremental_units` (`CreditAssigner` / `CreditUnits`) | the top-level index of a lifetime is kept from record identities: a read of (exp_id, static sha) in lifetime order says which records are new or changed and only those are decoded (it decoded the whole lifetime after any store write); segment members are indexed once per sync and a segment's records read by id; the encoder's newest-window of a lifetime is read by id | identical units, returns, credit, flags; a deliberately shifted index fails the test |
+| credit `share_encoder` (`CreditAssigner`) | RUDDER and COCOA use one `TrajectoryEncoder` (only when both would chunk and window identically): `assign` encodes each credited unit once per model version (the agent built two encoders, so every unit was encoded twice) | identical credit and parameters |
+
+Agent configuration (not set anywhere): `credit.store: {lookup_indexes, fast_update, decode_cache_mb,
+shared_sample_index}`, `credit.incremental_units`, `credit.share_trajectory_encoder`.
+
+Parity (`tests/credit/test_accel_scaling.py`, 5 tests): (1) store: reference vs switched store on identical content,
+reads (twice), mutation of returned records, 12 updates, a static change (annotation, inline and blob), delayed and
+misdated outcomes, history violations, odd floats (nan, -0.0, 1e-300), `set_credits`, `add_outcome` (late, duplicate,
+verified upgrade), `set_eligible`, `refresh_eligibility`, sampling, closure, reopen (an empty cache) and more
+writes: every return value / error and every row of every table identical; (2) every refused rewrite raises the same
+error; (3) the learning path: a primed 200-record store of the benchmark's structure, the whole scenario (new
+decisions, delayed outcomes, `poll`, `assign`, incremental and full refresh, frequent updates, maturation, closure),
+then a checkpoint restoration (model, learner, assigner and sampler state into a new lab on the reopened store) and
+three more cycles: every step's result, every stored row, every record and every parameter identical with all six
+switches on; (4) defaults off; (5) the agent applies the configuration. The whole `tests/credit` suite also passes
+with all six switches forced on in every store and assigner it builds (193 passed; the one failure is (3)'s own
+assertion that its reference has them off; `test_retention.py::test_anchor_penalty_...` fails with and without the
+switches, at the base commit too), and `test_accel.py`, `test_replay.py`, `test_providers.py`, `test_cr.py`,
+`test_learner.py` pass with the defaults.
+
+### 9.5 Not done, and why
+
+* **RUDDER / COCOA are not made incremental.** Both are functions of the whole unit under the current weights: every
+  frequent update changes every decision latent (b_t, e_a, z) and the heads, RUDDER's redistribution of each step
+  depends on the whole sequence (its prefix predictions and the conservation residual), and COCOA's weight of a pair
+  depends on the current hindsight model. Nothing computed under an older model version is reused (the encoder's
+  cache is keyed by the parameters' versions and stays so). What is quadratic is COCOA's credit over a **matured**
+  lifetime: all (decision, later outcome) pairs are materialised at once (2.5 k records: 3.27 M pairs, 435-485 s,
+  16.9 GB peak RSS on the debug model; the 30 k store's 7.5 k-record lifetime would be ~29 M pairs, ~1 h and on the
+  order of 150 GB, so it was not run), and every learn call whose plan touches one record of that lifetime credits the
+  whole lifetime again (411 s at 2.5 k records). Chunking the pairs would bound the memory with the same arithmetic per
+  pair, but a GEMM's rounding may depend on the batch shape, so it is not exact by construction and needs the evidence
+  standard of `slow_deferred_vjp`; bounding the work (pairs within a horizon, crediting only units whose return
+  changed, or segment-wise credit after closure) changes the estimator. Recommended next decision for the operator,
+  before live lifetimes reach thousands of decisions.
+* **`refresh_eligibility` still re-checks every record of every objective in the plan** (linear in the lifetime per
+  learn call, ~3.5 s for 5 k records with the switches). Narrowing it to changed records is not exact without a
+  declared dependency of each provider's `eligible`: the evaluator's eligibility changes for every record when the
+  objective closes, RUDDER's / COCOA's when a unit matures, without any of those records changing.
+* **No shared record objects, no caches keyed by exp_id or store generation**: callers mutate what they read
+  (`refresh_eligibility`, `set_credits`, `add_outcome`), the dynamic part changes with every credit / flag write, and
+  the generation with every write; the cache is keyed by stored content and copies on read.
+* **No dataclass equality in place of the history check's JSON comparison** (1 vs 1.0, -0.0, nan would change what
+  is refused).
+* **GC**: pausing the cyclic collector during store reads gained 10-20 % of a full refresh at 10 k; `gc.freeze()`
+  after the agent has loaded is an operational option to try, not a code change made here.
+* **Agent-level whole-lifetime reads per decision** (outside credit/learner, not changed): LCL `_current_steps`,
+  `_trajectories`, `after_learn` and the planner decode the whole lifetime to keep its newest records;
+  `_information_value` decodes it once per pending record per learn call. `decode_cache_mb` makes them cheaper; an
+  exact tail read (`iter_records(objective_id=..., since_seq=...)`) would make them independent of the lifetime.
+* **Learner construction** decodes every stored objective once (segment-split bookkeeping): 11.7 s at 10 k records, per
+  process start.
+* **`decode_cache_mb` budget**: LRU; a scan larger than the budget evicts before reuse and then every read is a miss,
+  which costs ~1.2-1.7x an uncached decode (pickling). Budget >= the parts of the lifetimes read per learn call (the
+  10 k scenario used 177 MB for 41 k parts; live-size records need ~0.6 MB each).
+
+### 9.6 Recommendation
+
+Integration-ready (exact; a configuration change at a run transition, nothing restored from a checkpoint depends on
+them): `credit.store.lookup_indexes` first (the only fix of an O(store)-per-write cost; creating the two indexes on
+the live store is one statement each, they then stay in the file and any code version uses them), then
+`credit.store.fast_update`, `credit.incremental_units`, `credit.share_trajectory_encoder` (at full size every
+`assign` encodes each credited unit twice today), `credit.store.shared_sample_index`, and
+`credit.store.decode_cache_mb` with a budget covering the lifetimes a learn call reads (live records ~0.6 MB of parts
+each, so ~0.6 GB per 1 k records read per learn call; watch `decode_cache_stats()` for evictions). Raw results:
+`docs/evidence/ACCEL_SCALING/` (`m{1k,10k}_{base,all}.json`, `m1k_memooff.json`, `payload.json`, the stopped 30 k run's
+log).
