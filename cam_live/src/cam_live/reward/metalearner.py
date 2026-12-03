@@ -372,6 +372,12 @@ class MetaLearner:
         self.ledger = ledger or OutcomeLedger(check_signature or (lambda v: False), check_measurement,
                                               path=ledger_path)
         self.measurement_utility = measurement_utility or _default_measurement_utility
+        # RF (directive 2026-12-03 section 7; off: None): the provisional value of a matured decision whose verified
+        # progress is not final yet - the learned consequence value, given only while it has authority from
+        # prospective evidence against verified outcomes (feedback.hub.FeedbackHub.credit_fn). The pooled outer
+        # estimator then also learns psi from such decisions (labelled ``provisional`` in the record); a decision
+        # with signed utility always uses that
+        self.provisional_utility: Optional[Callable[[ExperienceRecord], Optional[float]]] = None
         self.events: List[UpdateEvent] = []
         self._n_events = 0
         self._used: Set[str] = set()
@@ -1161,7 +1167,9 @@ class MetaLearner:
         in both the inner update and the outer estimate). The ``pool_size`` most recent ones, oldest first.
         Utilities as in :meth:`_episode` (``utility="return_to_go"``: discounted measured outcomes of the later pool
         decisions of the segment, plus objective outcomes credited to the decision)."""
-        stats = {"candidates": 0, "support_or_its_group": 0, "unresolved": 0, "no_signed_utility": 0}
+        stats = {"candidates": 0, "support_or_its_group": 0, "unresolved": 0, "no_signed_utility": 0,
+                 "provisional": 0}
+        prov: Dict[str, float] = {}
         sup = set(ev.exp_ids)
         sup_recs = [r for r in (self.store.get(i) for i in ev.exp_ids) if r is not None]
         sup_groups = {independence_key(r) for r in sup_recs}
@@ -1176,9 +1184,15 @@ class MetaLearner:
             if r.exp_id in sup or independence_key(r) in sup_groups or not self.inner.eligible(r):
                 stats["support_or_its_group"] += 1
                 continue
-            if not r.decision.probabilities or not self._resolved(r):
+            if not r.decision.probabilities:
                 stats["unresolved"] += 1
                 continue
+            if not self._resolved(r):
+                pv = self.provisional_utility(r) if self.provisional_utility is not None else None
+                if pv is None or not math.isfinite(float(pv)):
+                    stats["unresolved"] += 1
+                    continue
+                prov[r.exp_id] = float(pv)
             cand.append(r)
         self.admit_measurements(cand)
         obj = [[e for e in self.ledger.by_exp(r.exp_id) if e.kind == "objective"] for r in cand]
@@ -1187,6 +1201,11 @@ class MetaLearner:
         beta = self.inner.cfg.beta
         U, keep = [], []
         for a, r in enumerate(cand):
+            if r.exp_id in prov:                       # RF: authorised provisional value of an unverified decision
+                U.append(prov[r.exp_id])
+                keep.append(a)
+                stats["provisional"] += 1
+                continue
             js = range(a, len(cand)) if rtg else [a]
             has = bool(obj[a]) or any(bool(mea[j]) for j in js)
             if not has:

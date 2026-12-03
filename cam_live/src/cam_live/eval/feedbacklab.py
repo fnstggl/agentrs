@@ -298,7 +298,7 @@ class FeedbackCollector(LabCollector):
 
 
 # ================================================================================================ experiment driver
-ARMS = ("current", "observe", "fixed", "frozen", "learned", "learned_forced")
+ARMS = ("current", "observe", "fixed", "frozen", "learned", "learned_forced", "learned_meta")
 #: the designer's proxy of the "fixed intermediate rewards" arm: every engagement number counts, complaints count
 #: against (symlog of each change; ``fixed_scale`` puts the sum on the scale of a few adopters)
 FIXED_WEIGHTS = {"feed.views.*": 1.0, "feed.likes.*": 1.0, "feed.clicks.*": 1.0, "feed.complaints.*": -1.0}
@@ -340,7 +340,7 @@ def run(arm: str, seed: int, *, n_decisions: int = 300, update_every: int = 6, w
     hub = None
     if arm != "current":
         force = {"fixed": 1.0, "frozen": 1.0, "learned_forced": 1.0}.get(arm)
-        hcfg = HubConfig(use_value=arm != "fixed", train_value=arm in ("learned", "learned_forced"),
+        hcfg = HubConfig(use_value=arm != "fixed", train_value=arm in ("learned", "learned_forced", "learned_meta"),
                          fixed_weights=FIXED_WEIGHTS if arm == "fixed" else None, fixed_scale=fixed_scale)
         hub = FeedbackHub(cfg=hcfg, value_cfg=ValueConfig(enabled=True, seed=seed),
                           authority_cfg=AuthorityConfig(enabled=True, note_after_s=note_after_s, force=force))
@@ -348,8 +348,10 @@ def run(arm: str, seed: int, *, n_decisions: int = 300, update_every: int = 6, w
             for m in hub.value.members:
                 torch.nn.init.normal_(m.out.weight, std=hub.value.cfg.placebo_std,
                                       generator=torch.Generator().manual_seed(77 + seed))
-        if arm in ("fixed", "frozen", "learned", "learned_forced"):
+        if arm in ("fixed", "frozen", "learned", "learned_forced", "learned_meta"):
             ml.inner.credit_fn = hub.credit_fn
+        if arm == "learned_meta":            # R_psi's pooled outer utility also uses the authorised value
+            ml.provisional_utility = lambda r: (hub.credit_fn(r) or (None,))[0]
     gen = torch.Generator().manual_seed(50_000 + seed)
     act = dg.model_policy(ml, store, gen)
     ver = dg.LabVerifier(world)
@@ -451,7 +453,122 @@ def run(arm: str, seed: int, *, n_decisions: int = 300, update_every: int = 6, w
         mets = [f"feed.{m}.*" for m in METRICS]
         out["learned_weights"] = hub.value.weights(task.objective, [m for m in mets if hub.registry.get(m)])
         out["value_fits"] = hub.value.fit_log[-3:]
+        # accuracy of the prospective estimates against the later verified outcome (decisions with consequences)
+        rows_j = hub.journal(clear=False)
+        noted = {x["exp_id"]: x for x in rows_j if x["type"] == "consequence_value" and x["n_events"] > 0}
+        got = [(noted[x["exp_id"]]["estimate"], x["verified_progress"]) for x in rows_j
+               if x["type"] == "consequence_outcome" and x["exp_id"] in noted]
+        half = got[len(got) // 2:]
+        out["value_prediction"] = {"n": len(got), "kendall_tau_b_like": _concordance(got),
+                                   "kendall_second_half": _concordance(half),
+                                   "mean_abs_error": (sum(abs(a - b) for a, b in got) / len(got)) if got else None,
+                                   "mean_verified": (sum(b for _, b in got) / len(got)) if got else None}
     return out
+
+
+def run_transfer(seed: int, *, n1: int = 400, n2: int = 400, shared: bool = True, world_seed: int = 61_000,
+                 learner: str = "responsive", note_after_s: float = 7200.0, n_channels: int = 6) -> Dict[str, Any]:
+    """Section 14: one lifetime, two objectives in the same world - first "adopters" (``n1`` decisions), then "reach"
+    (``n2``). The consequence value is learned throughout; at the switch its authority is reset (``new_objective``)
+    and the value model is kept (``shared``) or replaced by a fresh one. Same seeds for both variants."""
+    import time
+    import torch
+    from ..feedback.authority import AuthorityConfig
+    from ..feedback.hub import FeedbackHub, HubConfig
+    from ..feedback.value import ConsequenceValue, ValueConfig
+    from ..reward import diagnose as dg
+    from ..reward.assemble import STORED_KEY
+    t0 = time.time()
+    auth = dg.LabMeasurementAuth()
+    ec = dg.ExperimentConfig(min_independent=4, lr_reward=1e-4)
+    lk = dict(half_life_s=DAY, target_kl=0.05) if learner == "agent" else dict(half_life_s=600.0, target_kl=0.0)
+    model, store, clock, ml = dg.make_stack(seed, ec, mix=1.0, mix_step=0.25, check_measurement=auth,
+                                            estimator="auto", utility="direct", goal_coef=1.0, replay_matured=16,
+                                            **lk)
+    lab = dict(ec.lab)
+    lab.update(horizon_s=800 * DAY, budget=10 ** 6, target=10 ** 9, n_channels=n_channels, seed=world_seed + seed)
+    world = FeedbackWorld(FeedbackConfig(lab=LabConfig(**lab), objective="adopters"), clock=clock)
+    hub = FeedbackHub(cfg=HubConfig(), value_cfg=ValueConfig(enabled=True, seed=seed),
+                      authority_cfg=AuthorityConfig(enabled=True, note_after_s=note_after_s))
+    ml.inner.credit_fn = hub.credit_fn
+    gen = torch.Generator().manual_seed(50_000 + seed)
+    act = dg.model_policy(ml, store, gen)
+    ver = dg.LabVerifier(world)
+    phases: List[Dict[str, Any]] = []
+    for k, (objective, n) in enumerate((("adopters", n1), ("reach", n2))):
+        world.fc.objective = objective
+        if k == 1:
+            ml.new_objective()
+            hub.new_objective()
+            if not shared:
+                hub.value = ConsequenceValue(hub.registry, ValueConfig(enabled=True, seed=seed + 100))
+        prefix = "feed.reach.from." if objective == "reach" else "lab.adopters.from."
+        rows, pending, recs, buf = [], [], [], []
+
+        def annotate() -> None:
+            keep = []
+            for r in pending:
+                rec = store.get(r)
+                if rec is None:
+                    continue
+                if rec.pending_queries:
+                    keep.append(r)
+                    continue
+                y = sum(float(o.value) for o in rec.outcomes if o.verified and o.value is not None
+                        and str(o.query_id) in {q.query_id for q in rec.result.expected_outcomes
+                                                if q.metric.startswith(prefix)})
+                rec.decision = dataclasses.replace(rec.decision, diagnostics={
+                    **(rec.decision.diagnostics or {}), STORED_KEY: {"verified_progress_delta": y}})
+                store.update(rec)
+            pending[:] = keep
+
+        def on_step(rec) -> None:
+            auth.register(rec, ver)
+            truth = world.expected_value(rec.decision.chosen, rec.decision.ts)
+            ml.internal_rewards([rec])
+            pending.append(rec.exp_id)
+            recs.append(rec.exp_id)
+            buf.append(rec)
+            if len(buf) >= 6:
+                ml.policy_update(list(buf))
+                buf.clear()
+            annotate()
+            hub.step([x for x in (store.get(i) for i in recs[-400:]) if x is not None], clock.now())
+            ml.meta_update()
+            rows.append({"truth": truth, "authority": hub.authority.authority})
+
+        task = feedback_task(world, objective_id=f"obj_tr_{seed}_{k}")
+        FeedbackCollector(store, hub=hub, observe=True, max_context=ec.max_context).run(
+            world, act, n, seed=seed + 1000 * k, on_step=on_step, task=task, segment=k)
+        rows_j = hub.journal(clear=True)
+        noted = {x["exp_id"]: x for x in rows_j if x["type"] == "consequence_value" and x["n_events"] > 0}
+        got = [(noted[x["exp_id"]]["estimate"], x["verified_progress"]) for x in rows_j
+               if x["type"] == "consequence_outcome" and x["exp_id"] in noted]
+        kk = max(1, len(rows) // 3)
+        mets = [f"feed.{m}.*" for m in METRICS]
+        phases.append({"objective": objective, "decisions": len(rows), "goal": task.objective,
+                       "truth_by_third": [sum(r["truth"] for r in rows[j * kk:(j + 1) * kk if j < 2 else None])
+                                          / max(1, len(rows[j * kk:(j + 1) * kk if j < 2 else None]))
+                                          for j in range(3)],
+                       "first_authority_at": next((i for i, r in enumerate(rows) if r["authority"] > 0), None),
+                       "authority_end": hub.authority.authority,
+                       "value_prediction": {"n": len(got), "first_half": _concordance(got[:len(got) // 2]),
+                                            "second_half": _concordance(got[len(got) // 2:])},
+                       "weights_for_this_goal": hub.value.weights(task.objective, mets)})
+    goals = [p["goal"] for p in phases]
+    return {"seed": seed, "shared": shared, "learner": learner, "seconds": time.time() - t0, "phases": phases,
+            "weights_by_goal_end": {g: hub.value.weights(g, [f"feed.{m}.*" for m in METRICS]) for g in goals}}
+
+
+def _concordance(pairs: Sequence[Tuple[float, float]]) -> Optional[float]:
+    """(concordant - discordant) / (pairs not tied in either value), over all pairs."""
+    c = d = 0
+    for i in range(len(pairs)):
+        for j in range(i + 1, len(pairs)):
+            s = (pairs[i][0] - pairs[j][0]) * (pairs[i][1] - pairs[j][1])
+            c += s > 0
+            d += s < 0
+    return (c - d) / (c + d) if c + d else None
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
@@ -469,11 +586,23 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     ap.add_argument("--log-every", type=int, default=50)
     ap.add_argument("--learner", default="agent", choices=("agent", "responsive"))
     ap.add_argument("--flip-at-decision", type=int, default=0)
+    ap.add_argument("--transfer", choices=("shared", "fresh"), default=None,
+                    help="section 14: two objectives in one lifetime (ignores --arms)")
     ap.add_argument("--out", required=True)
     a = ap.parse_args(argv)
     import torch
     torch.set_num_threads(a.threads)
     res = []
+    if a.transfer:
+        for seed in a.seeds:
+            r = run_transfer(seed, n1=a.decisions, n2=a.decisions, shared=a.transfer == "shared", learner=a.learner)
+            res.append(r)
+            print(json.dumps({"seed": seed, "shared": r["shared"], "phases": [
+                {k: p[k] for k in ("objective", "truth_by_third", "first_authority_at", "value_prediction")}
+                for p in r["phases"]]}), flush=True)
+            with open(a.out, "w") as f:
+                json.dump({"args": vars(a), "runs": res}, f)
+        return 0
     for seed in a.seeds:
         for arm in a.arms:
             r = run(arm, seed, n_decisions=a.decisions, flip_at_s=a.flip_at_days * DAY, objective=a.objective,
