@@ -163,6 +163,12 @@ class LCLConfig:
     support_experience: int = 3          # executions (matured) of an approach that give its learned values full
                                          # support whatever the backbone's prior (0: prior support only)
     explore_digest: bool = True          # CAM's exploratory focus as a data block of the proposer's digest
+    # --- evaluation condition only (2026-12-03, multiscale track): a base proposer that prefers to gather
+    # information (live runs 2-10: Ornith proposed and the prior favoured reads - internal.inspect, web.search, wait -
+    # and CAM re-deliberated instead of committing to outward actions). > 1 multiplies the base distribution's and the
+    # offer ranking's mass on information actions (declared side effects none / external_read, internal.*, wait) by
+    # this factor before anything else acts on them. 1 = off (the default; never set in a deployment).
+    base_read_bias: float = 1.0
 
     @classmethod
     def from_cfg(cls, cfg: Any) -> "LCLConfig":

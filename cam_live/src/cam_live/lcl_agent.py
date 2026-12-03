@@ -52,6 +52,23 @@ class LCLController:
     #: decisions awaiting their consequences (evidence); live outcomes mature after up to 24 h
     MAX_PENDING = 4096
 
+    def _is_read(self, op: str) -> bool:
+        if op == "wait" or op.startswith("internal."):
+            return True
+        meta = getattr(self.a, "tool_meta", None) or {}
+        se = (meta.get(op) or ("", ""))[1]
+        return se in ("none", "external_read")
+
+    def _read_bias(self, p: torch.Tensor, ops: Sequence[str]) -> torch.Tensor:
+        """Evaluation condition ``base_read_bias`` (an information-preferring base proposer); identity at 1."""
+        b = float(getattr(self.c, "base_read_bias", 1.0) or 1.0)
+        if b == 1.0 or not len(ops):
+            return p
+        w = torch.tensor([b if self._is_read(o) else 1.0 for o in ops], dtype=p.dtype)
+        q = p * w
+        s = q.sum()
+        return q / s if float(s) > 0 else p
+
     def _goal(self) -> str:
         """The goal LCL's values and intentions are evaluated for: the objective, under CAM's current strategy when
         the multiscale strategic level is on (``ms_agent.MSController.goal``)."""
@@ -239,6 +256,10 @@ class LCLController:
         ordinary policy's evidence-scaled authority alpha (as ``tilt``; the support constraint is applied when the
         offered set is selected from). alpha = 0 (no ordinary evidence): ``probs`` unchanged and nothing computed."""
         st, c = self.state, self.c
+        if pool and probs is not None and float(getattr(c, "base_read_bias", 1.0) or 1.0) != 1.0:
+            p0 = probs.double().clamp_min(0.0)
+            if float(p0.sum()) > 0:
+                probs = self._read_bias(p0 / p0.sum(), [x.operation for x in pool]).to(probs.dtype)
         ms = getattr(self.a, "ms", None)
         if ms is not None and pool and probs is not None:   # the strategy's actions are what its policy offers
             p0 = probs.double().clamp_min(0.0)
@@ -443,6 +464,7 @@ class LCLController:
         dm = a.decider
         p, sc = dm.probabilities(evals, base_rule)
         p_base = p.detach().double().cpu()
+        p_base = self._read_bias(p_base, [e.action.operation for e in evals])
         ms = getattr(a, "ms", None)
         if ms is not None:                                    # the operational level acts through CAM's strategy
             p_base = ms.focus(p_base, evals)

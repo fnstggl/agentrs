@@ -522,8 +522,11 @@ def parse_problem(problem: str) -> Tuple[str, Optional[int]]:
 
 
 class SLSWorld(SLWorld):
-    def __init__(self, seed: int, clock: Any):
+    def __init__(self, seed: int, clock: Any, external_writes: bool = False):
         super().__init__(seed, clock)
+        # declare the state-changing tools as external writes (changing a running service is outward), as CAM's live
+        # outward actions are - LCL's exploration weights those down (explore_write); the live condition of runs 2-10
+        self.external_writes = bool(external_writes)
         self.routes = Routes.make(seed)
         self.delivered = ""
         self.stage = 0
@@ -582,6 +585,10 @@ class SLSWorld(SLWorld):
                                                                                      "enum": ["current"]}},
                                        "required": ["edition"]}, Level.INTERVENTION, "servicelab.write", "local",
                                       Cost(seconds=60.0)))
+        if self.external_writes:
+            for t in out:
+                if t.name != "servicelab.inspect":
+                    t.side_effects = "external_write"
         return out
 
     def validate_action(self, action: ActionSpec) -> List[str]:
@@ -730,8 +737,8 @@ class SLSVerifier(SLVerifier):
 
 
 class SLSComputer(SLComputer):
-    def __init__(self, seed: int, clock: Any):
-        self.env = SLSWorld(seed, clock)
+    def __init__(self, seed: int, clock: Any, external_writes: bool = False):
+        self.env = SLSWorld(seed, clock, external_writes=external_writes)
         self.clock = clock
         self.verifiers: Dict[str, SLVerifier] = {}
         self.policy = SLSPolicy()
@@ -993,7 +1000,9 @@ def cmd_run(a: Any) -> int:
                                                                      "proposer_k")}
     if getattr(agent, "lcl", None) is not None:
         res["lcl_config"] = dict(vars(agent.lcl.c))
-    comp = SLSComputer(a.world, clock) if sls else SLComputer(a.world, clock)
+    comp = SLSComputer(a.world, clock, external_writes=bool(getattr(a, "external_writes", False))) if sls \
+        else SLComputer(a.world, clock)
+    res["external_writes"] = bool(getattr(a, "external_writes", False))
     fam = "SLS" if sls else "SL"
     try:
         for i in range(start, len(plan)):
@@ -1061,6 +1070,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     r.add_argument("--seed", type=int, default=0)
     r.add_argument("--features", default=",".join(TRAIN_FEATURES))
     r.add_argument("--family", default="SL", choices=["SL", "SLS"])
+    r.add_argument("--external-writes", action="store_true", help="SLS: state-changing tools declared as external "
+                                                                    "writes (the live condition)")
     r.add_argument("--bundle-at", type=int, default=3, help="SLS: actions after which the bundle appears in one "
                                                              "objective per pass (-1: never)")
     r.add_argument("--passes", type=int, default=2)

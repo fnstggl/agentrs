@@ -440,3 +440,17 @@ def test_restated_strategies_are_not_novel():
     got = ms._novel([M.Strategy("g1", "deploy on the platform", [], "generated"),
                      M.Strategy("g2", "enable a plugin", [], "generated")])
     assert [s.sid for s in got] == ["g2"] and ms.state.counts["restatements"] == 1
+
+
+def test_the_procrastination_condition_is_an_identity_unless_set():
+    from cam_live.lcl_agent import LCLController
+    ctl = LCLController.__new__(LCLController)
+    ctl.a = NS(tool_meta={"servicelab.inspect": ("api", "none"), "servicelab.install_cache": ("api", "local"),
+                          "web.search": ("api", "external_read")})
+    ops = ["servicelab.inspect", "servicelab.install_cache", "web.search", "internal.inspect", "wait"]
+    p = torch.full((5,), 0.2, dtype=torch.float64)
+    ctl.c = L.LCLConfig()
+    assert torch.equal(ctl._read_bias(p, ops), p)
+    ctl.c = L.LCLConfig(base_read_bias=9.0)
+    q = ctl._read_bias(p, ops)
+    assert float(q[1]) == pytest.approx(1 / 37) and float(q.sum()) == pytest.approx(1.0)

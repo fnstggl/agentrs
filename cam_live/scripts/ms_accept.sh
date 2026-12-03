@@ -48,6 +48,9 @@ else
   # (agent.learning=false stops every gradient step; ms.learn stays as trained so its conditioning is used)
   case "$ARM" in MS|MSF|MSh) EXTRA+=(--set 'ms.authority_fixed=1.0') ;; esac
 fi
+# further KEY=VALUE overrides of an experimental condition (e.g. MS_SETS="lcl.base_read_bias=10"), recorded in the run
+for kv in ${MS_SETS:-}; do EXTRA+=(--set "$kv"); done
+[ -n "${MS_EXTERNAL_WRITES:-}" ] && EXTRA+=(--external-writes)
 mkdir -p "$ROOT/$SUB/w$WORLD"
 NAME=${MODE}_${ARM}_s${SEED}${MS_TAG:-}
 exec $PY -m cam_live.eval.servicelab run --name "$NAME" --root "$ROOT/$SUB/w$WORLD" --world "$WORLD" --seed "$SEED" \
