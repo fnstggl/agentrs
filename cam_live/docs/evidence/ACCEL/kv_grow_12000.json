@@ -1,0 +1,187 @@
+{
+ "config": "cam_live_lcl.yaml",
+ "set": [
+  "decode_kv_growable=true"
+ ],
+ "devices": [
+  "cuda:0"
+ ],
+ "load_s": 21.1,
+ "prompt_tokens": 12003,
+ "rows": 4,
+ "prefill_s": 2.853,
+ "decode_s": 33.409,
+ "decode_steps": 450,
+ "ms_per_step": 74.24,
+ "tokens_per_s": 45.0,
+ "plain_call_s": 36.3,
+ "deterministic": true,
+ "profiled_steps": 450,
+ "cuda_kernel_ms_per_step_all_devices": 79.12,
+ "matmul_like_ms_per_step": 29.94,
+ "top_kernels": [
+  {
+   "kernel": "aten::mm",
+   "ms_total": 13473.6,
+   "calls": 129888,
+   "ms_per_step": 29.941
+  },
+  {
+   "kernel": "ampere_bf16_s16816gemm_bf16_64x64_sliced1x2_ldg8_f2f_stages_64x6_tn",
+   "ms_total": 4506.0,
+   "calls": 54000,
+   "ms_per_step": 10.013
+  },
+  {
+   "kernel": "void cutlass::Kernel2<cutlass_80_wmma_tensorop_bf16_s161616gemm_bf16_16x16_128x1_tn_align8",
+   "ms_total": 3374.7,
+   "calls": 28800,
+   "ms_per_step": 7.499
+  },
+  {
+   "kernel": "void cutlass::Kernel2<cutlass_80_tensorop_bf16_s16816gemm_relu_bf16_256x128_32x3_tn_align8",
+   "ms_total": 2271.3,
+   "calls": 200,
+   "ms_per_step": 5.047
+  },
+  {
+   "kernel": "void cutlass::Kernel2<cutlass_80_tensorop_s16816gemm_bf16_256x64_32x4_tn_align8>(cutlass_8",
+   "ms_total": 2212.1,
+   "calls": 6314,
+   "ms_per_step": 4.916
+  },
+  {
+   "kernel": "aten::_flash_attention_forward",
+   "ms_total": 1091.4,
+   "calls": 3608,
+   "ms_per_step": 2.425
+  },
+  {
+   "kernel": "Command Buffer Full",
+   "ms_total": 925.1,
+   "calls": 739,
+   "ms_per_step": 2.056
+  },
+  {
+   "kernel": "void pytorch_flash::flash_fwd_splitkv_kernel<Flash_fwd_kernel_traits<256, 64, 64, 4, false",
+   "ms_total": 919.5,
+   "calls": 3600,
+   "ms_per_step": 2.043
+  },
+  {
+   "kernel": "aten::copy_",
+   "ms_total": 915.2,
+   "calls": 257116,
+   "ms_per_step": 2.034
+  },
+  {
+   "kernel": "void cutlass::Kernel2<cutlass_80_wmma_tensorop_bf16_s161616gemm_bf16_16x16_128x2_tn_align8",
+   "ms_total": 641.2,
+   "calls": 21600,
+   "ms_per_step": 1.425
+  },
+  {
+   "kernel": "aten::mul",
+   "ms_total": 484.3,
+   "calls": 153794,
+   "ms_per_step": 1.076
+  },
+  {
+   "kernel": "void at::native::unrolled_elementwise_kernel<at::native::direct_copy_kernel_cuda(at::Tenso",
+   "ms_total": 386.5,
+   "calls": 119966,
+   "ms_per_step": 0.859
+  },
+  {
+   "kernel": "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native:",
+   "ms_total": 276.3,
+   "calls": 98772,
+   "ms_per_step": 0.614
+  },
+  {
+   "kernel": "aten::add",
+   "ms_total": 256.8,
+   "calls": 138460,
+   "ms_per_step": 0.571
+  },
+  {
+   "kernel": "aten::mean",
+   "ms_total": 229.9,
+   "calls": 47808,
+   "ms_per_step": 0.511
+  },
+  {
+   "kernel": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<float, at::native::MeanOps<flo",
+   "ms_total": 229.9,
+   "calls": 47808,
+   "ms_per_step": 0.511
+  },
+  {
+   "kernel": "Memcpy DtoD (Device -> Device)",
+   "ms_total": 223.1,
+   "calls": 11275,
+   "ms_per_step": 0.496
+  },
+  {
+   "kernel": "FusedRecurrentFunction",
+   "ms_total": 198.7,
+   "calls": 10800,
+   "ms_per_step": 0.441
+  },
+  {
+   "kernel": "fused_recurrent_gated_delta_rule_fwd_kernel",
+   "ms_total": 198.7,
+   "calls": 10800,
+   "ms_per_step": 0.441
+  },
+  {
+   "kernel": "ampere_s16816gemm_bf16_64x64_sliced1x2_ldg8_stages_64x6_tn",
+   "ms_total": 173.5,
+   "calls": 900,
+   "ms_per_step": 0.386
+  },
+  {
+   "kernel": "ampere_bf16_s16816gemm_bf16_64x64_ldg8_f2f_stages_64x6_tn",
+   "ms_total": 147.9,
+   "calls": 7200,
+   "ms_per_step": 0.329
+  },
+  {
+   "kernel": "void pytorch_flash::flash_fwd_kernel<Flash_fwd_kernel_traits<256, 64, 64, 4, false, false,",
+   "ms_total": 145.3,
+   "calls": 8,
+   "ms_per_step": 0.323
+  },
+  {
+   "kernel": "void at::native::vectorized_elementwise_kernel<4, at::native::bfloat16_copy_kernel_cuda(at",
+   "ms_total": 137.8,
+   "calls": 69003,
+   "ms_per_step": 0.306
+  },
+  {
+   "kernel": "void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl_nocast<at::native:",
+   "ms_total": 128.0,
+   "calls": 43328,
+   "ms_per_step": 0.285
+  },
+  {
+   "kernel": "void at::native::vectorized_elementwise_kernel<4, at::native::CUDAFunctorOnSelf_add<float>",
+   "ms_total": 120.3,
+   "calls": 84790,
+   "ms_per_step": 0.267
+  }
+ ],
+ "think_tokens": [
+  384,
+  384,
+  95,
+  384
+ ],
+ "outputs": {
+  "note": "generated texts omitted",
+  "identical_to_reference": null
+ },
+ "peak_gib": [
+  21.98
+ ]
+}

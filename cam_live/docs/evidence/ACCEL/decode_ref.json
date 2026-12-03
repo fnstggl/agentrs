@@ -1,0 +1,185 @@
+{
+ "config": "cam_live_lcl.yaml",
+ "set": [],
+ "devices": [
+  "cuda:0"
+ ],
+ "load_s": 19.8,
+ "prompt_tokens": 12003,
+ "rows": 4,
+ "prefill_s": 2.848,
+ "decode_s": 27.451,
+ "decode_steps": 450,
+ "ms_per_step": 61.0,
+ "tokens_per_s": 65.3,
+ "plain_call_s": 30.33,
+ "deterministic": true,
+ "profiled_steps": 450,
+ "cuda_kernel_ms_per_step_all_devices": 85.47,
+ "matmul_like_ms_per_step": 29.67,
+ "top_kernels": [
+  {
+   "kernel": "aten::mm",
+   "ms_total": 13353.1,
+   "calls": 129888,
+   "ms_per_step": 29.674
+  },
+  {
+   "kernel": "ampere_bf16_s16816gemm_bf16_64x64_sliced1x2_ldg8_f2f_stages_64x6_tn",
+   "ms_total": 4448.6,
+   "calls": 54000,
+   "ms_per_step": 9.886
+  },
+  {
+   "kernel": "void cutlass::Kernel2<cutlass_80_wmma_tensorop_bf16_s161616gemm_bf16_16x16_128x1_tn_align8",
+   "ms_total": 3361.3,
+   "calls": 28800,
+   "ms_per_step": 7.469
+  },
+  {
+   "kernel": "void cutlass::Kernel2<cutlass_80_tensorop_bf16_s16816gemm_relu_bf16_256x128_32x3_tn_align8",
+   "ms_total": 2287.6,
+   "calls": 200,
+   "ms_per_step": 5.084
+  },
+  {
+   "kernel": "void cutlass::Kernel2<cutlass_80_tensorop_s16816gemm_bf16_256x64_32x4_tn_align8>(cutlass_8",
+   "ms_total": 2191.9,
+   "calls": 6314,
+   "ms_per_step": 4.871
+  },
+  {
+   "kernel": "aten::cat",
+   "ms_total": 1743.2,
+   "calls": 23452,
+   "ms_per_step": 3.874
+  },
+  {
+   "kernel": "void at::native::(anonymous namespace)::CatArrayBatchedCopy_vectorized<at::native::(anonym",
+   "ms_total": 1679.2,
+   "calls": 7200,
+   "ms_per_step": 3.732
+  },
+  {
+   "kernel": "aten::_flash_attention_forward",
+   "ms_total": 1082.5,
+   "calls": 3608,
+   "ms_per_step": 2.405
+  },
+  {
+   "kernel": "Command Buffer Full",
+   "ms_total": 920.4,
+   "calls": 751,
+   "ms_per_step": 2.045
+  },
+  {
+   "kernel": "void pytorch_flash::flash_fwd_splitkv_kernel<Flash_fwd_kernel_traits<256, 64, 64, 4, false",
+   "ms_total": 910.8,
+   "calls": 3600,
+   "ms_per_step": 2.024
+  },
+  {
+   "kernel": "aten::copy_",
+   "ms_total": 864.6,
+   "calls": 249900,
+   "ms_per_step": 1.921
+  },
+  {
+   "kernel": "void cutlass::Kernel2<cutlass_80_wmma_tensorop_bf16_s161616gemm_bf16_16x16_128x2_tn_align8",
+   "ms_total": 611.5,
+   "calls": 21600,
+   "ms_per_step": 1.359
+  },
+  {
+   "kernel": "aten::mul",
+   "ms_total": 466.2,
+   "calls": 153794,
+   "ms_per_step": 1.036
+  },
+  {
+   "kernel": "void at::native::unrolled_elementwise_kernel<at::native::direct_copy_kernel_cuda(at::Tenso",
+   "ms_total": 369.8,
+   "calls": 119966,
+   "ms_per_step": 0.822
+  },
+  {
+   "kernel": "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native:",
+   "ms_total": 265.8,
+   "calls": 98772,
+   "ms_per_step": 0.591
+  },
+  {
+   "kernel": "aten::add",
+   "ms_total": 245.3,
+   "calls": 138460,
+   "ms_per_step": 0.545
+  },
+  {
+   "kernel": "Memcpy DtoD (Device -> Device)",
+   "ms_total": 222.5,
+   "calls": 11275,
+   "ms_per_step": 0.494
+  },
+  {
+   "kernel": "aten::mean",
+   "ms_total": 218.9,
+   "calls": 47808,
+   "ms_per_step": 0.486
+  },
+  {
+   "kernel": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<float, at::native::MeanOps<flo",
+   "ms_total": 218.9,
+   "calls": 47808,
+   "ms_per_step": 0.486
+  },
+  {
+   "kernel": "FusedRecurrentFunction",
+   "ms_total": 195.6,
+   "calls": 10800,
+   "ms_per_step": 0.435
+  },
+  {
+   "kernel": "fused_recurrent_gated_delta_rule_fwd_kernel",
+   "ms_total": 195.6,
+   "calls": 10800,
+   "ms_per_step": 0.435
+  },
+  {
+   "kernel": "ampere_s16816gemm_bf16_64x64_sliced1x2_ldg8_stages_64x6_tn",
+   "ms_total": 170.8,
+   "calls": 900,
+   "ms_per_step": 0.38
+  },
+  {
+   "kernel": "void pytorch_flash::flash_fwd_kernel<Flash_fwd_kernel_traits<256, 64, 64, 4, false, false,",
+   "ms_total": 146.2,
+   "calls": 8,
+   "ms_per_step": 0.325
+  },
+  {
+   "kernel": "ampere_bf16_s16816gemm_bf16_64x64_ldg8_f2f_stages_64x6_tn",
+   "ms_total": 140.5,
+   "calls": 7200,
+   "ms_per_step": 0.312
+  },
+  {
+   "kernel": "void at::native::vectorized_elementwise_kernel<4, at::native::bfloat16_copy_kernel_cuda(at",
+   "ms_total": 132.6,
+   "calls": 69003,
+   "ms_per_step": 0.295
+  }
+ ],
+ "think_tokens": [
+  384,
+  384,
+  384,
+  384
+ ],
+ "outputs": {
+  "note": "generated texts omitted",
+  "identical_to_reference": null
+ },
+ "peak_gib": [
+  18.83
+ ]
+}

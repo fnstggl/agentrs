@@ -761,3 +761,41 @@ cycle, so item 7's exact ceiling is a few % of elapsed time; per-group hash cach
   the model on one GPU (reference 74.24 ms/step: the context-dependent part of a step is ~1.75 ms per 1 k tokens).
 * Both confirm 10.2: at this batch size the decision path and the embedding loop are bound by kernel launches,
   so the exact lever that remains is fewer launches (CUDA graphs over fixed-shape layers), not less device work.
+
+### 10.8 The matched optimizer experiment (run-10 copy, two GPUs; `evidence/ACCEL/optimizer_experiment_r10.jsonl`)
+
+`accel_profile.py --variants adamw,gradtrust --steps 20 --final-eval` from `ckpt_00000035` (adapters' AdamW with one
+step of moments, step_scale 1/16): 20 AdamW steps, then the gradient-direction rule (`slow_update_rule:
+gradient_trust`); the container went down at 02:34 UTC after 15 of its 20 steps. **Every step of both arms was
+rejected by the guard** (AdamW 0/20, gradient direction 0/15), so every step k of both arms started from the same
+weights, moments and trust scale on the same batch: 15 exactly paired comparisons of the two update rules.
+
+| provider | mean held-out change, AdamW | gradient direction | paired t | gradient better |
+|---|---|---|---|---|
+| bridge_grounding (~90 % of the step) | +0.0023 | **-0.0178** | **-5.45** | 13 / 15 |
+| world_model | +0.0041 | +0.0038 | -0.33 | 9 / 15 |
+| world_model_adapters | +0.0043 | +0.0042 | -0.06 | 9 / 15 |
+| fast_prior | +1.2e-4 | +8.1e-5 | -1.54 | 12 / 15 |
+| cocoa | +1.6e-4 | +2.6e-4 | +0.71 | 7 / 15 |
+
+(Vetoes: AdamW world_model 11, world_model_adapters 11, fast_prior 9, cocoa 8; gradient world_model_adapters 11,
+fast_prior 10, cocoa 9, world_model 9. The gradient rule stepped at the full trust radius lr*sqrt(n) = 0.0144,
+AdamW at t = 2 applied 0.0106; section 3's equal-norm comparison gave the same direction effect.)
+
+Conclusions:
+1. The gradient direction optimizes the adapters' own (dominant) objective far better than AdamW's near-sign step -
+   reproduced over 15 independent batches. Improved optimization of one loss, not yet of continual intelligence.
+2. It does not make slow steps acceptable in this state: under both rules the update raises the world model's
+   held-out loss by ~0.004 per step (1-3 SE), and the guard vetoes. The binding constraint is held-out
+   interference between the dominant bridge objective and the world model (and fast_prior / cocoa), which the
+   training-batch protections (PCGrad, the update projection on 4 records) do not capture. Section 2's
+   attribution of the world-model vetoes to sign noise was incomplete: noise decides individual verdicts, the
+   interference is systematic.
+3. The independent held-out evaluation was empty: run 10's held-out pools are smaller than the guard's sample, so no
+   disjoint records exist; with zero accepted steps there was no learning difference to evaluate either.
+   Not integrated (an optimizer change without evidence of better retained learning).
+4. Next experiment (Stage B, cheap): protect the readers of the representation with gradients from a larger
+   *training* sample (e.g. 16-32 records for world_model / fast_prior / cocoa instead of the step's 4), and test
+   whether the update projection then keeps their held-out losses flat at the same trust radius; only if steps
+   become acceptable does a multi-step run with ServiceLab weights-only evaluation make sense. The 02:34 outage
+   killed run 10; run 11 started with these defaults.
