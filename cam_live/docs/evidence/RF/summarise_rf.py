@@ -32,7 +32,7 @@ def load(tag):
     """``tag`` may join several batches of one condition with '+' (e.g. resp600+resp600b)."""
     runs = []
     for t in tag.split("+"):
-        for f in sorted(glob.glob(os.path.join(HERE, f"{t}_*.json"))):
+        for f in sorted(glob.glob(os.path.join(HERE, f"{t}_*.json")) + glob.glob(os.path.join(HERE, f"{t}.json"))):
             runs += json.load(open(f))["runs"]
     return runs
 

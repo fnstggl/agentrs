@@ -7,7 +7,34 @@ Branch `feat/cam-reward` (from `feat/cam-live` 9e1ca0780). Code: `src/cam_live/f
 `docs/evidence/RF/`. Everything new is **off by default**; nothing here changes the live run until the live session
 integrates it at a run transition.
 
-<!-- RESULTS-SUMMARY -->
+## 0. Summary
+
+**Audit.** In live runs 2-11 no environmental consequence of CAM's actions ever reached learning: CAM acted outward
+only twice (no message, invite or publication), and the only utility R_psi may learn from is the verified member
+count, 0 in all 802 readings - so 0 of 819 meta-updates were applied. Four defects in the feedback path were found
+(stale question templates would misattribute the responses to CAM's first messages; publications and skills dropped
+their consequence questions; verifier secondary measures were never read; the budget review counted read-only novelty
+as progress), and two more reported (section 1.4).
+
+**Built** (`feedback/`, all off by default): a semantic metric representation and discovery; a hash-chained
+consequence ledger that credits every change once (late, corrected, negative, removed, unavailable readings); measurement
+obligations re-measuring declared consequences through the existing verifier / environment paths across decisions,
+objectives and run transitions; browser-based feedback (§19: generic page metric extraction and tracking, persistent
+page references, scheduled read-only observation by the runtime); a goal-conditioned learned value of consequences
+(per-decision or interval targets, ensemble uncertainty); prospective authority for it (RW's validity test with
+never-trained and fixed controls, revocation); its use for pending decisions' goal term and optionally R_psi's
+meta-gradient; a consequence-aware progress review; labelled journal records; FeedbackLab.
+
+**Evidence** (debug scale, section 3). Consequences observed but not valued do nothing; fixed values mislead (1 of 8
+worlds collapsed onto bait); a learned value identifies the consequences that matter for each goal and, with a learner
+that learns from its goal term, improved verified achievement in 8 of 8 worlds (median +3.2 adopters per decision);
+gated by evidence it gains authority late (~decision 400) and realises about half of that, but it never let a value
+whose relationship had inverted steer. With CAM's own live update settings no arm learned within 600 decisions.
+Browser feedback found and tracked every count on seven unfamiliar layouts and runs on schedule without decisions.
+
+**For live now**: the infrastructure and fixes (section 4); the learned value is safe to enable but has nothing to
+learn from until the member count moves.
+
 
 ## 1. Audit (directive section 2): what CAM's environment currently teaches it
 
@@ -61,7 +88,7 @@ sparse objective that has not moved gives any learned reward nothing to agree wi
 if (a) CAM's actions produce consequences (live: it does not act outward), (b) those consequences are measured and
 reach learning (live: no path), and (c) their *value* for the objective is learned from verified outcomes that vary —
 which, for the live objective, has not yet happened. (a) is a behaviour question (multiscale gen 2, the progress review
-below), (b) is built here, (c) is built here and validated where verified outcomes vary (FeedbackLab, section 4).
+below), (b) is built here, (c) is built here and validated where verified outcomes vary (FeedbackLab, section 3).
 
 ### 1.4 Defects found (and fixed here unless stated)
 
@@ -77,7 +104,7 @@ below), (b) is built here, (c) is built here and validated where verified outcom
 * **D2 publication and skill results dropped consequence questions** (`harness/publishing.py._submit`,
   `harness/skills.py._run_skill`): now carried onto the returned result.
 * **D3 progress review counted read-only novelty as progress** (directive section 13; `runtime/budget.py:180`):
-  new rule, section 3.8.
+  new rule, section 2.6.
 * **D4 `VerifiedOutcome.secondary` unused** (retention, participation, feedback, operating cost): with the hub on they
   become verified objective-scope readings in the ledger (`FeedbackHub.on_verified`, only when the signature checked;
   no decision is credited with them).
@@ -91,12 +118,12 @@ below), (b) is built here, (c) is built here and validated where verified outcom
 
 ## 2. What was built (directive sections 3-17), and what it reuses
 
-Five representations are kept apart (section 5): **A** observed consequences (`feedback.ledger`), **B** predicted
+Five representations are kept apart (directive section 5): **A** observed consequences (`feedback.ledger`), **B** predicted
 consequences (the existing world model, now also trained on re-measured consequences), **C** estimated objective
 value (`feedback.value`, always labelled `estimate`), **D** information / learning value (the existing bootstrap
 terms), **E** verified achievement (the verifier and `reward.integrity.OutcomeLedger`, untouched).
 
-### 2.1 Measurement representation and discovery (section 3) — `feedback/metrics.py`
+### 2.1 Measurement representation and discovery (directive section 3) — `feedback/metrics.py`
 
 `MetricDescriptor`: key, meaning (the text the shared network encodes), unit, outcome kind, semantics (`level` /
 `cumulative` / `increment` / `event`), scope (action / artifact / account / objective / environment), source,
@@ -108,7 +135,7 @@ schemas (`arg_schema["x-metrics"]`, the extension point for harness adapters). U
 falling cumulative readings lower reliability. `split_metric` separates the shared metric key from the artifact
 instance.
 
-### 2.2 Asynchronous feedback (section 4) — `feedback/ledger.py`, `feedback/obligations.py`
+### 2.2 Asynchronous feedback (directive section 4) — `feedback/ledger.py`, `feedback/obligations.py`
 
 `ConsequenceLedger`: append-only, hash-chained (verified on replay), one event per reading; readings become changes —
 anchor (delta from a creator-declared baseline, else unknown), change (negative kept), late (0: interval already
@@ -124,14 +151,14 @@ question each; persisted and carried across run transitions (outstanding questio
 them in its existing pending queue (origin `obligation`) and measures them through the existing paths — verifier for
 `verifiable` questions, the environment adapter otherwise. No new permission, path or data source.
 
-### 2.3 World model on all consequences (section 6)
+### 2.3 World model on all consequences (directive section 6)
 
 Reused unchanged: each answered re-measurement is appended to its record as a question asked at the action's end with
 the horizon at which it was answered, plus its answer (the store's permitted change), so `WorldModelLoss` trains the
 metric-conditioned heads on every consequence at every horizon it was measured — without making the record pending
 again for LCL or the verified-progress bookkeeping.
 
-### 2.4 Goal-conditioned learned value of consequences (sections 7, 8, 10, 14) — `feedback/value.py`
+### 2.4 Goal-conditioned learned value of consequences (directive sections 7, 8, 10, 14) — `feedback/value.py`
 
     V(t | g) = sum_e w_theta(g, m_e, h_e, rho_e) * delta_e / s_m
 
@@ -140,7 +167,7 @@ metric descriptor's embedding (the shared network's semantic encoder in the agen
 in diagnostics) and the event's horizon, reliability, provenance and semantics. Linear in the observed changes, so the
 same model fits per-decision verified progress and unattributed verified level changes over intervals (return
 decomposition), and correlated metrics reporting one consequence share its weight in a joint fit instead of each being
-credited with it (section 10: no double counting). Zero-initialised output: an untrained value is 0 for every
+credited with it (directive section 10: no double counting). Zero-initialised output: an untrained value is 0 for every
 consequence. Bootstrapped ensemble (5 members) for epistemic uncertainty; the provisional value is shrunk by it.
 Targets: verified outcomes only, both at the moment the decision was noted and when final (hindsight with horizon
 conditioning). Directly attributable consequences only (artifact origin) enter a decision's value: an action that
@@ -148,10 +175,10 @@ merely preceded a change gets nothing from it. **Level-only objectives** (the li
 measures a count, not who caused it) use `HubConfig.targets="interval"`, chosen by the agent from whether the
 environment attributes outcomes: each interval between two signed level readings is one sample (every attributable
 consequence observed in it -> the level change), so no decision is credited with the growth that merely followed it
-(section 10); per-decision notes and authority are off in that mode (`consequence_interval` journal rows record each
+(directive section 10); per-decision notes and authority are off in that mode (`consequence_interval` journal rows record each
 interval's estimate and error).
 
-### 2.5 Authority (sections 8, 11, 12) — `feedback/authority.py`
+### 2.5 Authority (directive sections 8, 11, 12) — `feedback/authority.py`
 
 The learned value can replace only the *provisional* goal value CAM already uses for decisions whose verified outcome
 is pending (`reward.inner` goal term; the calibrated decision-time prediction, else nothing). It gets weight only by
@@ -163,20 +190,20 @@ betting e-processes, fixed-sequence walk of the baseline weight; lowering requir
 a restartable e-process on the value's disagreement with verified outcomes since its promotion returns authority to 0
 and restarts the evidence. A new objective resets authority (the learned value is kept). `credit_fn` enters it into the
 goal term only while authority > 0; `MetaLearner.provisional_utility` (off) lets R_psi's pooled meta-gradient use it
-for matured, unverified decisions (section 7's extension of the meta-learned reward: dense, but grounded).
+for matured, unverified decisions (directive section 7's extension of the meta-learned reward: dense, but grounded).
 
-Integrity (section 12): the value never reaches the verifier, the ledger, or the objective; observed readings are
+Integrity (directive section 12): the value never reaches the verifier, the ledger, or the objective; observed readings are
 `observed`, estimates `estimate`, verified outcomes stay the only supervision; nothing fabricated or self-reported is
 a target; an engagement number has no built-in sign (the experiments' misleading channels test exactly this).
 
-### 2.6 Progress review (section 13) — `runtime/budget.py`, `RuntimeConfig.progress_rule`
+### 2.6 Progress review (directive section 13) — `runtime/budget.py`, `RuntimeConfig.progress_rule`
 
 `"novelty"` (default, unchanged) or `"consequence"`: verified gain, confirmed effects and observed consequences of
 CAM's own actions are progress; novel read-only content counts for at most `progress_information_reviews` (1) reviews
 in a row; open consequence questions of earlier actions defer a stall at most `progress_awaiting_reviews` (2) times
 (`budget_review_awaiting`). Each review reports `progress_kind`.
 
-### 2.7 Multiscale (section 9)
+### 2.7 Multiscale (directive section 9)
 
 Coordinated by design with `feat/cam-ms2`, not duplicated: ledger origins carry `strategy` / `procedure` ids;
 `ObligationBook.pending_for(strategy=, procedure=)` answers "are this strategy's consequences still arriving" (gen 2's
@@ -184,7 +211,7 @@ Coordinated by design with `feat/cam-ms2`, not duplicated: ledger origins carry 
 `MilestoneModel` Bayes factors (which value an intermediate outcome only after it was seen in achieving pursuits). The
 hand-off is listed in section 6.
 
-### 2.8 Observability (section 17)
+### 2.8 Observability (directive section 17)
 
 The runtime logs the hub's records as their own events in `events.jsonl` (exported every 30 min by
 `tools/export_live_logs.py` with its existing scrubbing; no new file): `consequence_reading` (label `observed`: metric,
@@ -234,9 +261,140 @@ The generalized feedback does not depend on platform APIs: CAM can follow any pa
   ledger as changes of the originating artifact, the obligation outcomes are unverified, the learner's context gets the
   factual line, and no action other than the single `internal.watch` and waits is ever decided.
 
-<!-- EXPERIMENTS -->
+## 3. Experiments (directive section 15) — FeedbackLab, debug scale, CPU
 
-## 5. Integration proposal (directive section 18; for the live session, at a run transition)
+**Setting.** `eval/feedbacklab.py` (LabWorld plus a platform layer; diagnostic only). Each intervention publishes a post
+whose views, likes, clicks and complaints arrive within hours as unverified platform readings (re-measured through the
+obligation book); adopters arrive 6 h - 2 days after a click and are attributed by the independent verifier within a
+3-day window (the final objective is sparse and late). Bait channels have the most views and likes, draw complaints and
+almost no adopters (views and likes **mislead** across channels); clicks precede and predict adoption; dud channels
+execute fine and produce nothing (procedural success without outcome); posts with 3 complaints are removed. The real
+`MetaLearner` stack on the debug model (`reward.diagnose.make_stack`: R_psi, bootstrap mix, validity evidence, pooled
+meta-gradient, goal term), one objective of 600 decisions per run, the same world and seeds for every arm. *Truth* =
+the expected verified adopters of the chosen action (never visible to the learner); *last 200* = its mean over the
+last 200 decisions. The value never enters action selection, only learning, so last-200 truth is competence held in
+the policy's weights.
+
+Arms (directive section 15): `current` (CAM's mechanisms: no consequences measured), `observe` (consequences measured and put
+into the context, reward unchanged), `fixed` (the goal term of pending decisions = hand-set proxy views + likes + clicks
+- complaints, symlog), `frozen` (a never-trained value network with authority forced to 1), `learned` (continual value
+learning, authority only by evidence - the mechanism proposed for deployment), `learned_forced` (continual learning,
+authority forced to 1 - isolates learning from the gate), `learned_meta` (learned + R_psi's pooled meta-gradient uses
+the authorised value).
+
+### 3.1 The agent's own live-update settings (trust region KL 0.05, 1-day return half-life), 4 seeds
+
+No arm learns over 600 decisions (`current` by thirds 1.96 / 1.55 / 1.89). Last-200 differences to `current`:
+`observe` +0.14, `learned` +0.20, `learned_forced` -0.21, `fixed` -0.42, `frozen` -0.44 (every 95 % t interval over
+seeds includes 0; `summary_base600.json`). The learned value earned authority in 3 of 4 seeds (decisions 291, 437,
+422). **At debug scale, the policy update CAM uses live does not learn from its goal term within 600 decisions, so no
+reward mechanism can show an effect through it** - the same limit RW section 6 diagnosed (the 1-day return half-life
+smears credit over earlier decisions).
+
+### 3.2 A learner that learns (fixed inner step, 600 s return half-life, matured replay, goal term), 8 seeds
+
+`summary_resp600_8seeds.json` (`observe` seeds 0-3, `learned_meta` seeds 4-7):
+
+| arm | last-200 truth (mean) | minus `current` [95 % t, seeds] | better than `current` | bait share | value's prospective concordance with verified outcomes | authority from decision |
+|---|---|---|---|---|---|---|
+| current | 2.38 | - | - | 0.40 | - | - |
+| observe | 2.08 (4) | -0.14 [-0.79, 0.51] | 2/4 | 0.36 | - | - |
+| fixed proxy | 7.10 | +4.7 [-1.4, 10.8] | 7/8 | 0.38 (seed 5: 0.86) | 0.07 | forced |
+| frozen value | 3.52 | +1.1 [-2.2, 4.5] | 3/8 | 0.52 | -0.15 | forced |
+| learned (gated) | 6.17 | +3.8 [-0.7, 8.3] | 7/8 | 0.37 | 0.60 | 374-494 (6 of 8 seeds; never in 2) |
+| learned_forced | 11.08 | +8.7 [-1.4, 18.8] | **8/8** (sign test p = 0.008) | **0.26** | 0.57 | forced |
+| learned_meta | = learned | 0.0 (identical decisions) | - | - | - | as learned |
+
+Paired distinctions (same seeds): learned_forced - frozen +7.6 [-2.9, 18.0], 8/8 (**learning, not the architecture,
+carries the effect**); learned_forced - fixed +4.0 [-0.3, 8.2], 7/8 (a learned value beats the designer's proxy and does
+not collapse onto misleading channels); learned_forced - learned +4.9 [-0.8, 10.7], 7/8 (the evidence gate costs about
+half the benefit: authority waits for ~3 days of verification delay plus ~70 prospective pairs); observe - current
+-0.14 (richer observations alone do nothing). Learned weights in every seed: clicks +0.75 .. +1.5 per typical change,
+views / likes / complaints near 0. Effects are heavy-tailed across worlds (learned_forced - current per seed: +19.9,
++6.3, +0.6, +1.6, +34.3, +1.7, +0.5, +4.7; median +3.2): with 8 seeds the t intervals include 0 while the sign tests do
+not.
+
+R_psi: with `meta_provisional` the pooled meta-gradient does use the authorised value, but the bootstrap mix never left
+1 in these objectives, so R_psi had no weight in any live update (identical decisions). Dense, grounded utility gives
+R_psi something to learn from; whether R_psi then earns weight is RW's validity question and was not reached in 600
+decisions.
+
+### 3.3 Goal conditioning and transfer to another objective (directive section 14), 4 seeds
+
+One lifetime, 400 decisions toward adopters, then 400 toward reach (verified views) in the same world; the value model
+kept (`shared`) or replaced (`fresh`) at the switch; authority reset either way (`transfer_*.json`). The shared model
+ends with opposite values for the same consequences by goal (seed 0: adopters goal clicks +0.19, views -0.02; reach
+goal views +1.40, clicks -0.01). Under the new objective the value learned that views matter (+0.58 .. +1.40) in every
+run. Carrying the model over helped little: prospective concordance in the first half of the reach objective 0.31
+(shared) vs 0.29 (fresh), shared better in 3 of 4 seeds. Neither re-earned authority within 400 decisions - correctly:
+when views *are* the objective, the fixed "more engagement" control agrees as well as the learned value, and the rule
+requires beating every control.
+
+### 3.4 A useful metric changes its relationship to success (flip at decision 300), 4 seeds
+
+Two variants (`flip600_*.json`, `flipinv600_*.json`; truth over decisions 450-600 minus `current`):
+
+* **mechanism change** (`flip_mode="likes"`: adoption comes through likes; clicks become noise that still scales with
+  the channel's adopter rate, so clicks stay predictive *across channels*): the learned value kept its click weight,
+  earned and kept authority (decisions 374 / 404 / 411 in 3 of 4 seeds), no revocation, and kept helping: learned
+  +5.2, learned_forced +5.0, fixed +9.4 (all 4 of 4 seeds positive for learned). Correct behaviour: the
+  relationship the value relied on did not break.
+* **inversion** (`flip_mode="invert"`: adoption through likes, clicks now come from the bait channels - a metric that
+  predicted success now predicts failure): the **gated** value never earned authority (its prospective evidence was
+  contradicted from the flip on) and stayed equal to `current` (-0.09); the **forced** value carried its stale click
+  weight into the inverted world and in seed 3 drove the policy onto the bait channels (bait share 0.06 -> 0.92,
+  truth 2.69 -> 0.98); fixed +4.3 (dropping after the flip in seeds 0 and 1). The value itself adapted partly within
+  300 decisions (likes +0.5 .. +0.66, complaints -0.4 .. -1.5 in 3 of 4 seeds). Revocation was not exercised in the
+  loop (the gated value had no authority to revoke; forced authority cannot be revoked) - it is covered by
+  `test_authority_needs_a_value_better_than_every_control_and_is_revoked_when_it_turns_misleading` only.
+
+### 3.5 Another objective in the same world (`objective="reach"`: verified views), 4 seeds
+
+`summary_reach600.json` (last-200 verified views per decision): current 89; fixed proxy 152 (+62 [2.9, 122] - here the
+proxy *is* aligned with the objective); learned_forced 190 (+101 [-33, 235], better than current in 4 of 4); learned
+(gated) 80 (authority in 1 of 4 seeds). The value learned the goal-specific relevance (views +0.39 .. +0.66,
+complaints negative; concordance 0.65), but the gate seldom promoted it because the fixed "more engagement" control is
+as good as the learned value when engagement is the objective, and the rule requires beating every control.
+**Trade-off to decide:** the controls make a promotion attributable to *learning* (the directive's requirement); they
+also withhold authority from a learned value that is useful but no better than a naive proxy. Removing the fixed
+proxy from the controls would promote sooner in such objectives; it was not changed here.
+
+
+### 3.6 Live replay of the progress review (directive section 13)
+
+`budget_review_replay.json`: under the consequence rule every live run 2-11 would have been stopped at review 3 (~36
+decisions); under the novelty rule run 8 was extended through 22 of 23 reviews with 0 confirmed effects and 0 verifier
+gain.
+
+### 3.7 Browser feedback (§19)
+
+Section 2.9: seven unfamiliar layouts, recall 1.0, at most one stray metric, all tracked through change, removal
+detected; scheduled observation through the real runtime without decisions.
+
+### 3.8 Conclusions
+
+1. **Measuring consequences without learning their value does nothing** (`observe`), and **assigning them fixed
+   values is unsafe** (`fixed` collapsed onto misleading engagement in 1 of 8 worlds; `frozen` hurt in 5 of 8).
+2. **A goal-conditioned value learned from verified outcomes identifies which consequences matter** (clicks, not views
+   or likes, in every seed; views under the reach goal) and, when it shapes the learning of decisions whose outcome is
+   pending, **improves verified achievement in every one of 8 worlds** with a learner that learns from its goal term
+   (median +3.2 adopters per decision, sign test p = 0.008).
+3. **The evidence gate is valid, protective and slow**: it kept a value whose relationship had inverted from ever
+   steering (3.4, where the forced value drove one world onto misleading channels), but it grants authority only
+   after the verified outcomes it is judged against
+   have matured (~decision 400 of 600 here) and so realises about half of the benefit; it never promoted an untrained
+   value in the tests (`test_authority_needs_a_value_better_than_every_control...`: an uninformative value is never
+   promoted; a never-trained value is exchangeable with the 8 never-trained controls it must beat in both signs, so its
+   promotion probability is at most 1/17 - no gated never-trained arm was run in FeedbackLab) and correctly withheld
+   authority where the value was not better than "more engagement" (3.3).
+4. **With CAM's live update settings, none of this reaches behaviour at debug scale** (3.1): the bottleneck for
+   learning from any goal signal is the live policy update itself (trust region and the 1-day return half-life), not
+   the reward signal. That is the acceleration / learning-mechanism workstream's question and is reported to it.
+5. **The live objective cannot ground the value yet** (membership never varied): the infrastructure is what helps now
+   (consequences of CAM's first outward actions will be measured correctly, re-measured, attributed and learned from).
+
+
+## 4. Integration proposal (directive section 18; for the live session, at a run transition)
 
 Integration preserves the lifetime: nothing here changes weights, optimizer states, the experience store, the reward
 mixer or the verifier; the hub state rides in the agent checkpoint (`aux_state.agent.feedback`) and through lifetime
@@ -251,16 +409,16 @@ it starts the hub empty (`restore_report.feedback_restored = False`).
 | §19 page references, scheduled read-only browser observation, generic page metrics | `feedback.enabled` + `CAM_FEEDBACK_WATCH=1` (tool) | 2 real-browser tests (seven unfamiliar layouts; runtime schedule) | integrate with the hub; the tool changes the live tool set (live session's decision) |
 | consequence ledger, obligations, re-measurements through verifier / environment, world-model targets at every measured horizon, value learning, journal records | `feedback.enabled: true`, `use_value: false` | 16 unit tests; `test_rf_feedback_agent` (agent + real runtime: obligations scheduled with origin `obligation`, measured by the environment and never verified, re-measurements attached at their horizon, labelled records logged, checkpoint round trip) | integrate as a permanent default (observation and learning only; no decision influence). Live today it has nothing to follow until CAM posts or creates an invite |
 | progress review under `consequence` | `runtime.progress_rule: consequence` (+ `progress_information_reviews`, `progress_awaiting_reviews`) | 2 tests + the 12 existing AR tests; replay of runs 2-11 | the live session's decision: under the replay every run 2-11 would have stopped at review 3 (~36 decisions) instead of being extended on read-only novelty. Its effect on what CAM then does (the stall observation reaches the learner sooner) is not measured |
-| learned value in the goal term of pending decisions | `feedback.use_value: true` | section 4 | see section 4's conclusion |
-| learned value in R_psi's pooled meta-gradient | `feedback.meta_provisional: true` | section 4 (`learned_meta`) | experimental |
+| learned value in the goal term of pending decisions | `feedback.use_value: true` | section 3 | see section 3's conclusions |
+| learned value in R_psi's pooled meta-gradient | `feedback.meta_provisional: true` | section 3 (`learned_meta`) | experimental |
 
-## 6. Limitations and next steps
+## 5. Limitations and next steps
 
 * **The live objective cannot ground a learned value yet.** The value learns what consequences are worth from
   verified outcomes that vary; `membership.confirmed` has not varied. Until it does, the value's authority for the live
   objective stays 0 (correctly), whatever is measured. What can change that is behaviour (outward actions whose
   consequences are measured), which is the multiscale / progress-review side, and transfer from objectives whose
-  verified outcomes do vary (section 4.4).
+  verified outcomes do vary (section 3.3).
 * **Interval (level-only) evidence for authority** is not defined: in a level-only objective the value learns from
   intervals and records its prediction errors, but cannot gain decision authority (that needs a prospective interval
   test - next step).
