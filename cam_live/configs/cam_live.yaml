@@ -88,6 +88,11 @@ credit:
     slow_cache_restore: true
     slow_validation_reuse: true
     slow_reader_dedup: true
+  # experience store (ACCEL section 9, default since 2026-12-03): index eligibility flags by record and outcomes by query
+  # - every record write deleted its flags with a full scan of the flag table (O(store) per write); the index changes
+  # no result. The learned reward's exact meta-update switches (section 10.5) are code defaults (MetaConfig, InnerConfig).
+  store:
+    lookup_indexes: true
 
 # Disk space (cam_live.storage): below min_free_gb no checkpoint is written — the runtime pauses the run with a
 # resource obstacle and the learner's promotions are refused; below warn_free_gb a warning is logged.

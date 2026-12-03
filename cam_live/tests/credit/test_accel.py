@@ -349,6 +349,14 @@ def test_the_exact_accelerations_are_the_default_and_the_experimental_ones_are_o
         assert all(getattr(ls, k) is True for k in exact), name
         assert all(getattr(ls, k) is False for k in experimental), name
         assert cfg.backbone.embed_cache_dedup and cfg.backbone.embed_grad_only_in_grad_mode, name
+        assert cfg.section("credit").get("store", {}).get("lookup_indexes") is True, name
+        from cam_live.reward.inner import InnerConfig
+        from cam_live.reward.metalearner import MetaConfig
+        mc, ic = MetaConfig.from_cfg(cfg), InnerConfig.from_cfg(cfg)
+        assert all(getattr(mc, k) for k in ("replay_memo", "theta_memo", "zero_advantage_first", "lazy_query_encode"))
+        assert ic.returns_memo and ic.value_baseline_reuse, name
+        assert ls.slow_update_rule == "adamw" and not ls.keep_promoted_optim and not ls.slow_guard_unit_chunks, name
+        assert not cfg.backbone.decode_sync_free and not cfg.backbone.embed_pipeline_overlap, name
 
 
 def test_a_rollback_keeps_moments_that_belong_to_the_restored_weights(lab_factory, tmp_path):

@@ -118,17 +118,19 @@ class MetaConfig:
     target_kl: float = 0.05              # trust region of the live policy step (0: fixed inner_lr; INT2-7)
     max_inner_lr: float = 2.0            # largest live step the trust region may choose
     replay_matured: int = 16             # earlier decisions with final verified outcomes added to a support batch
-    # ACCEL-META (computation-preserving, all off by default; MetaLearner._episode_memo / _query_meta_update):
-    replay_memo: bool = False            # the no-graph replay deciding "the logged policy is the recomputed one" is
+    # ACCEL-META (computation-preserving; the CAM Live default since 2026-12-03 after bitwise GPU parity on a run-10
+    # copy - docs/ACCELERATION.md section 10.5; False restores the earlier computation; MetaLearner._episode_memo /
+    # _query_meta_update):
+    replay_memo: bool = True             # the no-graph replay deciding "the logged policy is the recomputed one" is
                                          # remembered per update event while every input of it is unchanged
-    theta_memo: bool = False             # theta_K (values) of the differentiable unroll is remembered the same way;
+    theta_memo: bool = True              # theta_K (values) of the differentiable unroll is remembered the same way;
                                          # the outer estimate's support checks then run on it first and an episode
                                          # they refuse is refused without building the unroll's graph
     theta_memo_cpu: bool = True          # ... remembered theta_K kept in host memory (bitwise copies)
-    zero_advantage_first: bool = False   # when every candidate query row's advantage U - b is exactly 0 the gradient of
+    zero_advantage_first: bool = True    # when every candidate query row's advantage U - b is exactly 0 the gradient of
                                          # an episode without an inner-data score term is identically 0: it is not
                                          # differentiated (support checks, objective and J_hat's running mean as usual)
-    lazy_query_encode: bool = False      # the query rows are encoded only once the independent-outcome count admits a
+    lazy_query_encode: bool = True       # the query rows are encoded only once the independent-outcome count admits a
                                          # meta-update (a refused call encodes nothing; an admitted one the same rows,
                                          # in the same order, under the same model)
 
