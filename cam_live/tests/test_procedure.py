@@ -146,3 +146,12 @@ def test_framed_plan_wins_over_a_later_read_batch_and_considerations_are_no_plan
     assert plan[1:] == ["Register on the board.", "Publish the post.", "Check it is visible."]
     assert extract_plan("Why this niche:\n1. Large, active audience.\n2. Tools are evergreen.\n3. Developers join "
                         "communities for help.") == []
+
+
+def test_page_error_text_returns_control():
+    from cam_live.procedure import error_text
+    r = SimpleNamespace(status="ok", failure_class=None, failure_detail="",
+                        observations=[SimpleNamespace(text="Join. The two passphrases must match and have 8 characters.")])
+    assert "page reported a problem" in step_outcome(r)["stop"]
+    assert step_outcome(r, check_errors=False)["stop"] is None
+    assert error_text("Welcome, cam! Your account is ready.") is None

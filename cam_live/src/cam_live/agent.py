@@ -1869,7 +1869,7 @@ class CamLiveAgent:
             digest, memory, fit = self._fitted_digest(ptools)
             saved_think = (getattr(self.proposer, "think_tokens", 0), getattr(self.proposer, "samples", 1))
             if carried:                                # a step of CAM's own declared plan: no re-deliberation
-                self.proposer.think_tokens = 0
+                self.proposer.think_tokens = int(self.proc_cfg.think_tokens)
                 self.proposer.samples = max(1, int(self.proc_cfg.samples))
             try:
                 prior_prompt = self.proposer.prompt(ptools, digest, self._goal_text(), s.proposer_k, memory=memory)
@@ -3410,7 +3410,7 @@ class CamLiveAgent:
         info = decision.diagnostics.get("procedure") if isinstance(decision.diagnostics, dict) else None
         if p is None or not isinstance(info, dict) or info.get("mode") not in ("carried", "declared"):
             return
-        out = step_outcome(result)
+        out = step_outcome(result, bool(self.proc_cfg.stop_on_error_text))
         if info.get("mode") == "carried":
             p.done.append({"op": decision.chosen.operation, "status": out["status"], "obs": out["obs"]})
         if out["stop"]:

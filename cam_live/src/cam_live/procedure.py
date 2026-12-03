@@ -38,7 +38,9 @@ class ProcConfig:
     min_steps: int = 2
     max_steps: int = 8                  # steps executed under one declared plan before full deliberation again
     max_decisions: int = 12             # age bound (decisions since the plan was declared)
-    samples: int = 2                    # proposer samples per procedural step (thinking off)
+    samples: int = 2                    # proposer samples per procedural step
+    think_tokens: int = 0               # reasoning budget of a carried step (0: none; the full deliberation's is ~512)
+    stop_on_error_text: bool = True     # a page / observation reporting a problem returns control
     block_chars: int = 1400
 
     @classmethod
@@ -180,6 +182,17 @@ def _short(s: str, n: int = 180) -> str:
     return s if len(s) <= n else s[: n - 3] + "..."
 
 
+_ERR = re.compile(r"(^|[.!:;]\s)[^.!\n]{0,80}\b(error|invalid|must|is required|are required|incorrect|wrong|failed|"
+                  r"not allowed|try again|does not match|doesn't match|is taken|already taken|denied|refused|"
+                  r"could not|cannot be|unable to)\b[^.!\n]{0,80}", re.IGNORECASE)
+
+
+def error_text(text: str) -> Optional[str]:
+    """A problem the page / observation reports in words (a validation error answered with an ordinary page)."""
+    m = _ERR.search(str(text or ""))
+    return " ".join(m.group(0).split())[:160] if m else None
+
+
 def human_check(text: str) -> Optional[str]:
     t = str(text or "").lower()
     return next((m for m in HUMAN_CHECK if m in t), None)
@@ -225,7 +238,7 @@ def ended_block(p: Procedure, reason: str) -> str:
             f"Reconsider the situation from the latest observations.")
 
 
-def step_outcome(result: Any) -> Dict[str, Any]:
+def step_outcome(result: Any, check_errors: bool = True) -> Dict[str, Any]:
     """What a carried step's result says: ok / stop reason."""
     st = getattr(getattr(result, "status", None), "value", getattr(result, "status", ""))
     fc = getattr(getattr(result, "failure_class", None), "value", getattr(result, "failure_class", None))
@@ -236,4 +249,6 @@ def step_outcome(result: Any) -> Dict[str, Any]:
         stop = f"the step's result was {st}" + (f" ({fc})" if fc else "")
     elif hc:
         stop = f"human verification requested ('{hc}'): CAM must stop and report it, never bypass it"
+    elif check_errors and error_text(obs):
+        stop = f"the page reported a problem: \"{error_text(obs)}\""
     return {"status": str(st), "obs": _short(obs, 160), "stop": stop}
