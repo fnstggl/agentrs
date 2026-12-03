@@ -81,6 +81,15 @@ def summarise(tag):
             row["controls_beaten"] = {r["seed"]: r["hub"]["authority"].get("controls_beaten") for r in rs}
             row["revoked"] = {r["seed"]: r["hub"]["authority"].get("revoked") for r in rs}
         out["arms"][a] = row
+    # the directive's distinctions (section 15), paired by seed on the same worlds
+    pairs = {}
+    for a, b in (("learned", "observe"), ("learned_forced", "observe"), ("learned", "frozen"),
+                 ("learned_forced", "frozen"), ("learned", "fixed"), ("learned_forced", "fixed"),
+                 ("observe", "current"), ("learned_meta", "learned"), ("learned_forced", "learned")):
+        d = [last_k(by[(a, s)]) - last_k(by[(b, s)]) for s in seeds if (a, s) in by and (b, s) in by]
+        if d:
+            pairs[f"{a}_minus_{b}_truth_last200"] = t_interval(d)
+    out["paired"] = pairs
     return out
 
 

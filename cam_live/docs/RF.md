@@ -78,8 +78,9 @@ below), (b) is built here, (c) is built here and validated where verified outcom
   `harness/skills.py._run_skill`): now carried onto the returned result.
 * **D3 progress review counted read-only novelty as progress** (directive section 13; `runtime/budget.py:180`):
   new rule, section 3.8.
-* **D4 `VerifiedOutcome.secondary` unused** (retention, participation, feedback): not changed here (follow-up: admit
-  them as verified consequences in the ledger).
+* **D4 `VerifiedOutcome.secondary` unused** (retention, participation, feedback, operating cost): with the hub on they
+  become verified objective-scope readings in the ledger (`FeedbackHub.on_verified`, only when the signature checked;
+  no decision is credited with them).
 * **D5 self-answered learner questions logged as unobservable**: the runtime queues `action.succeeded`, `result.new`,
   `action.refused`, `observed.*` (not covered by an environment question) and `env.measure` answers "unobservable";
   the agent answers them itself, but `predictions.jsonl` therefore holds no resolution of any execution prediction,
@@ -143,7 +144,12 @@ credited with it (section 10: no double counting). Zero-initialised output: an u
 consequence. Bootstrapped ensemble (5 members) for epistemic uncertainty; the provisional value is shrunk by it.
 Targets: verified outcomes only, both at the moment the decision was noted and when final (hindsight with horizon
 conditioning). Directly attributable consequences only (artifact origin) enter a decision's value: an action that
-merely preceded a change gets nothing from it.
+merely preceded a change gets nothing from it. **Level-only objectives** (the live membership objective: the verifier
+measures a count, not who caused it) use `HubConfig.targets="interval"`, chosen by the agent from whether the
+environment attributes outcomes: each interval between two signed level readings is one sample (every attributable
+consequence observed in it -> the level change), so no decision is credited with the growth that merely followed it
+(section 10); per-decision notes and authority are off in that mode (`consequence_interval` journal rows record each
+interval's estimate and error).
 
 ### 2.5 Authority (sections 8, 11, 12) — `feedback/authority.py`
 
@@ -188,3 +194,39 @@ version, authority), `consequence_outcome` (verified progress and the estimate's
 model inference for reporting.
 
 <!-- EXPERIMENTS -->
+
+## 5. Integration proposal (directive section 18; for the live session, at a run transition)
+
+Integration preserves the lifetime: nothing here changes weights, optimizer states, the experience store, the reward
+mixer or the verifier; the hub state rides in the agent checkpoint (`aux_state.agent.feedback`) and through lifetime
+warm starts (obligations re-issued in the new run, authority re-earned for the run's objective); a checkpoint without
+it starts the hub empty (`restore_report.feedback_restored = False`).
+
+| change | switch | evidence | recommendation |
+|---|---|---|---|
+| D1 artifact-id canonical questions + runtime skips placeholder metrics | none (code) | `test_canonical_query_strips_artifact_ids...`; 0 of the 11 metrics CAM ever predicted live are affected (neutral today) | integrate: fixes the misattribution CAM's first outward messages would trigger |
+| D2 publication / skill results keep consequence questions | none (code) | harness skill and publishing tests (227 passed) | integrate |
+| D4 verifier secondary measures into the ledger | with `feedback.enabled` | `test_verified_secondary_measures...` | with the hub |
+| consequence ledger, obligations, re-measurements through verifier / environment, world-model targets at every measured horizon, value learning, journal records | `feedback.enabled: true`, `use_value: false` | 16 unit tests; `test_rf_feedback_agent` (agent + real runtime: obligations scheduled with origin `obligation`, measured by the environment and never verified, re-measurements attached at their horizon, labelled records logged, checkpoint round trip) | integrate as a permanent default (observation and learning only; no decision influence). Live today it has nothing to follow until CAM posts or creates an invite |
+| progress review under `consequence` | `runtime.progress_rule: consequence` (+ `progress_information_reviews`, `progress_awaiting_reviews`) | 2 tests + the 12 existing AR tests; replay of runs 2-11 | the live session's decision: under the replay every run 2-11 would have stopped at review 3 (~36 decisions) instead of being extended on read-only novelty. Its effect on what CAM then does (the stall observation reaches the learner sooner) is not measured |
+| learned value in the goal term of pending decisions | `feedback.use_value: true` | section 4 | see section 4's conclusion |
+| learned value in R_psi's pooled meta-gradient | `feedback.meta_provisional: true` | section 4 (`learned_meta`) | experimental |
+
+## 6. Limitations and next steps
+
+* **The live objective cannot ground a learned value yet.** The value learns what consequences are worth from
+  verified outcomes that vary; `membership.confirmed` has not varied. Until it does, the value's authority for the live
+  objective stays 0 (correctly), whatever is measured. What can change that is behaviour (outward actions whose
+  consequences are measured), which is the multiscale / progress-review side, and transfer from objectives whose
+  verified outcomes do vary (section 4.4).
+* **Interval (level-only) evidence for authority** is not defined: in a level-only objective the value learns from
+  intervals and records its prediction errors, but cannot gain decision authority (that needs a prospective interval
+  test - next step).
+* **Debug scale only.** FeedbackLab runs the debug backbone and core on CPU; no GPU or real-model run was made.
+* **D5** (runtime logs self-answered learner questions as unobservable) and **D6** (event links always goal-relevant)
+  are reported, not fixed.
+* **Multiscale hand-off.** `Origin.strategy` / `procedure` are not filled by the agent yet (gen 2's controller is on
+  `feat/cam-ms2`); `ObligationBook.pending_for` is ready for its `suspend` decision.
+* **World-model gain from re-measurements** (better consequence predictions at longer horizons) is wired and tested
+  for plumbing, not measured.
+

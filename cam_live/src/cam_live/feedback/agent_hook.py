@@ -20,6 +20,9 @@ What it does in the agent (every call is guarded by ``agent.feedback is not None
   the journal rows the runtime logs (section 17: observed readings with provenance, estimates and their errors,
   authority decisions, model versions — labelled observed / estimate / verified).
 * ``credit_fn`` chained in front of the agent's own credit: only with ``use_value`` and authority > 0.
+* ``on_level`` from ``_verified_level``: in an objective whose environment does not attribute outcomes to decisions
+  (the live membership objective), the hub's targets are intervals between signed level readings
+  (``HubConfig.targets="interval"``), never the change after one decision.
 """
 from __future__ import annotations
 
@@ -29,7 +32,8 @@ from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from ..contracts import ExperienceRecord, OutcomeObservation, OutcomeQuery, OutcomeStatus
 from .authority import AuthorityConfig
-from .hub import FeedbackHub, HubConfig
+from .hub import WATCH_PREFIX, FeedbackHub, HubConfig
+from .ledger import Origin
 from .obligations import ObligationConfig
 from .value import ValueConfig
 
@@ -85,7 +89,42 @@ class AgentFeedback:
             return 0
         vers = {"model": str(getattr(self.agent.model, "version", "") or ""),
                 "reward": str(getattr(getattr(self.agent.meta, "reward", None), "version", "") or "")}
-        return self.hub.on_result(rec, segment=self.segment(), now=float(self.agent.clock.now()), versions=vers)
+        now = float(self.agent.clock.now())
+        n = self.hub.on_result(rec, segment=self.segment(), now=now, versions=vers)
+        self._watch_from(rec, now, vers)
+        return n
+
+    def _watch_from(self, rec: ExperienceRecord, now: float, vers: Mapping[str, str]) -> Optional[str]:
+        """§19: persistent page references - a page CAM chose to follow (``internal.watch``) or a page it published
+        (``publish.submit`` to a site: the result names the page's address)."""
+        if rec.result is None or str(rec.result.status) != "ok":
+            return None
+        a, d = rec.decision.chosen, rec.decision
+        url, scope, reason = "", "artifact", ""
+        if a.operation == "internal.watch":
+            url = str(a.arguments.get("url", ""))
+            scope = "account" if a.arguments.get("kind") == "account" else "artifact"
+            reason = str(a.arguments.get("reason", ""))
+        elif a.operation == "publish.submit":
+            for o in rec.result.observations:
+                where = (o.data or {}).get("where") or {}
+                cand = str(where.get("url") or "") if isinstance(where, Mapping) else ""
+                if cand.startswith(("http://", "https://")):
+                    url, reason = cand, "published by CAM"
+                    break
+        if not url:
+            return None
+        origin = Origin(decision_id=d.decision_id, exp_id=rec.exp_id, action_id=a.action_id,
+                        objective_id=rec.objective_id, operation=a.operation,
+                        ts=float(rec.result.ended or d.ts), versions=dict(vers))
+        return self.hub.watch_page(url, origin=origin, now=now, scope=scope, reason=reason)
+
+    def watch_target(self, query_id: str) -> Optional[Dict[str, str]]:
+        return self.hub.watch_target(query_id)
+
+    def page(self, query_id: str, obs: Any) -> Dict[str, Any]:
+        summary = self.hub.on_page(query_id, obs, float(self.agent.clock.now()))
+        return {"summary": summary, "text": self.hub.page_text(summary)}
 
     def due(self) -> List[OutcomeQuery]:
         return self.hub.due(float(self.agent.clock.now()))
@@ -108,9 +147,20 @@ class AgentFeedback:
                 continue
             ev = self.hub.on_outcome(q, o, now)
             n += int(ev is not None)
-            if ob is not None and o.status == OutcomeStatus.OBSERVED and o.value is not None:
+            if ob is not None and o.status == OutcomeStatus.OBSERVED and o.value is not None \
+                    and not str(q.metric).startswith(WATCH_PREFIX):
                 self._attach(own[0], q, o)
         return n
+
+    def on_level(self, value: float, at: float) -> None:
+        """A signed reading of the objective's level metric (the agent's ``_verified_level``)."""
+        t = getattr(self.agent, "task", None)
+        if t is None:
+            return
+        attributing = t.objective_id in (getattr(self.agent, "attributing", None) or set())
+        self.hub.cfg.targets = "decision" if attributing else "interval"
+        self.hub.on_level(t.objective_id, self.agent._goal_text() if hasattr(self.agent, "_goal_text")
+                          else t.objective, float(value), float(at))
 
     def on_verified(self, vo: Any, checked: bool) -> int:
         return self.hub.on_verified(vo, float(self.agent.clock.now()), checked=checked)
