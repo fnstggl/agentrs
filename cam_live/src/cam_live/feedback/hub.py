@@ -156,6 +156,37 @@ class FeedbackHub:
                                   "observed_at": ev.observed_at, "event": ev.eid})
         return ev
 
+    def on_verified(self, vo: Any, now: float, *, checked: bool) -> int:
+        """The verifier's signed secondary measures of the objective (retention, participation, consented feedback,
+        operating cost, ...) as verified readings of the objective (scope ``objective``, no decision origin: no single
+        decision caused them, so they enter no decision's value). Only a signature that checked (``checked``)."""
+        if not checked or vo is None:
+            return 0
+        art = f"objective:{vo.objective_id}"
+        n = 0
+        for q in list(getattr(vo, "secondary", None) or []):
+            try:
+                v = float(q.value)
+            except (TypeError, ValueError):
+                continue
+            key = "verified.secondary." + ".".join(p for p in str(q.name).split(".") if p)
+            self.registry.register(MetricDescriptor(
+                key=key, meaning=f"{q.name} of the objective, measured by the independent verifier", unit=q.unit,
+                semantics="level", scope="objective", source="verifier", provenance=PROV_VERIFIER, reliability=0.98,
+                verified=True), now)
+            if art not in self.ledger.artifacts:
+                self.ledger.register_artifact(art, Origin(objective_id=str(vo.objective_id),
+                                                          ts=float(vo.evaluated_at)), scope="objective")
+            ev = self.ledger.admit(Reading(metric=key, value=v, observed_at=float(vo.evaluated_at), artifact=art,
+                                           source="verifier", dedup_key=f"{art}|{key}|{float(vo.evaluated_at)!r}"))
+            if ev is not None:
+                n += 1
+                self.journal_rows.append({"type": "consequence_reading", "label": "verified", "metric": key,
+                                          "kind": ev.kind, "value": ev.value, "delta": ev.delta,
+                                          "provenance": "verifier", "observed_at": ev.observed_at,
+                                          "event": ev.eid})
+        return n
+
     # ------------------------------------------------------------------------------------------- values
     def _events(self, exp_id: str, until: Optional[float] = None) -> List[Any]:
         evs = self.ledger.for_exp(exp_id)

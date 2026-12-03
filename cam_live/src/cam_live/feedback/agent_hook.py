@@ -112,6 +112,9 @@ class AgentFeedback:
                 self._attach(own[0], q, o)
         return n
 
+    def on_verified(self, vo: Any, checked: bool) -> int:
+        return self.hub.on_verified(vo, float(self.agent.clock.now()), checked=checked)
+
     def _attach(self, exp_id: str, q: OutcomeQuery, o: OutcomeObservation) -> None:
         """An answered re-measurement joins its record as a question asked from the action's end with the horizon
         at which it was answered (appending a question and its answer is the store's permitted change)."""

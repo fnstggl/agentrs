@@ -340,3 +340,51 @@ def test_canonical_query_strips_artifact_ids_so_templates_never_name_an_earlier_
     assert is_template_metric(c1.metric) and not is_template_metric("membership.confirmed")
     assert not is_level(c1.metric) and is_level("membership.confirmed")
 
+
+
+# ============================================================================================ R_psi extension (RF)
+def test_pooled_meta_estimator_uses_a_provisional_value_only_when_given():
+    from cam_live.diagnostics.collect import LabCollector
+    from cam_live.diagnostics.world import LabConfig, LabWorld, lab_task
+    from cam_live.reward import diagnose as dg
+    ec = dg.ExperimentConfig(min_independent=2)
+    model, store, clock, ml = dg.make_stack(0, ec, estimator="pooled_first_order", utility="direct",
+                                            goal_coef=1.0, replay_matured=0)
+    world = LabWorld(LabConfig(seed=5, n_channels=3, horizon_s=60 * 86400.0, budget=10 ** 5, target=10 ** 6,
+                               outcome_horizon_s=10 * 86400.0), clock=clock)
+    gen = torch.Generator().manual_seed(0)
+    act = dg.model_policy(ml, store, gen)
+    buf = []
+
+    def on_step(rec):
+        ml.internal_rewards([rec])
+        buf.append(rec)
+        if len(buf) >= 4:
+            ml.policy_update(list(buf))
+            buf.clear()
+    LabCollector(store, max_context=ec.max_context).run(world, act, 24, seed=0, on_step=on_step,
+                                                        task=lab_task(world, "obj_prov"), finish=False)
+    ev = ml.events[-1]
+    _, U0, _, st0 = ml._pool(ev)
+    assert st0["provisional"] == 0 and U0 == []          # nothing verified yet: no pool without the hook
+    ml.provisional_utility = lambda r: 0.5 if r.decision.chosen.operation == "lab.act" else None
+    rows, U1, _, st1 = ml._pool(ev)
+    assert st1["provisional"] > 0 and all(u == 0.5 for u in U1)
+    assert all(r.decision.chosen.operation == "lab.act" for r in rows)
+
+
+def test_verified_secondary_measures_become_objective_readings_only_when_signed():
+    from cam_live.contracts import VerifiedOutcome
+    hub = FeedbackHub()
+    vo = VerifiedOutcome(objective_id="obj", status="pending", value=3.0, evaluated_at=100.0,
+                         secondary=[Quantity("secondary.retention_7d", 0.5), Quantity("secondary.participation", 4.0)])
+    assert hub.on_verified(vo, 100.0, checked=False) == 0
+    assert hub.on_verified(vo, 100.0, checked=True) == 2
+    assert hub.on_verified(vo, 100.0, checked=True) == 0                 # the same reading again: nothing
+    vo2 = VerifiedOutcome(objective_id="obj", status="pending", value=3.0, evaluated_at=200.0,
+                          secondary=[Quantity("secondary.participation", 6.0)])
+    assert hub.on_verified(vo2, 200.0, checked=True) == 1
+    ev = hub.ledger.events[-1]
+    assert ev.metric == "verified.secondary.secondary.participation" and ev.delta == 2.0 and ev.verified
+    assert ev.origin.get("exp_id", "") == ""                              # no decision is credited with it
+    assert hub.registry.get(ev.metric).scope == "objective"

@@ -215,8 +215,8 @@ class Budget:
         n_cons = int(self.s.get("consequences", 0))
         n_read_new = sum(1 for e in acts if e["new"] and e.get("read", False))
         kind, awaiting = ("verified" if gain > 0 else "effect" if n_eff > 0 else "novelty" if novel else ""), False
+        self.s["consequences"] = 0                       # counted per review window under either rule
         if self.rule == CONSEQUENCE:
-            self.s["consequences"] = 0
             if gain > 0 or n_eff > 0 or n_cons > 0:
                 progress, kind = True, ("verified" if gain > 0 else "effect" if n_eff > 0 else "consequence")
                 self.s["info_streak"] = self.s["awaiting_streak"] = 0
