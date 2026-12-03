@@ -115,8 +115,10 @@ runtime:
   # RF (2026-12-03, docs/RF.md section 2.6): the adaptive budget review's notion of progress. "novelty" (new results
   # of any action) is the behaviour of runs 2-11; "consequence" counts verified gain, confirmed effects and observed
   # consequences, allows read-only novelty for progress_information_reviews reviews in a row and lets open consequence
-  # questions defer a stall progress_awaiting_reviews times. Integration decision of the live session.
-  progress_rule: novelty
+  # questions defer a stall progress_awaiting_reviews times. Integrated as the default at the run-12 transition
+  # (operator directive 2026-12-03 section 13: new read-only content alone no longer extends a run; replay: runs 2-11
+  # would have stopped at review 3 instead of being extended on read-only novelty).
+  progress_rule: consequence
   progress_information_reviews: 1
   progress_awaiting_reviews: 2
 
@@ -193,9 +195,12 @@ lcl:
 # verifier / the environment adapter, never a new path), the goal-conditioned consequence value learns from verified
 # outcomes and its prospective evidence is recorded; use_value: the value may enter policy updates for decisions whose
 # verified outcome is pending, only while it has authority from that evidence; meta_provisional: R_psi's pooled
-# meta-gradient may also use it. All off until the live session integrates them.
+# meta-gradient may also use it. Integrated at the run-12 transition (docs/RF.md section 4): the hub (ledger,
+# obligations, verifier secondary measures, scheduled read-only observation of CAM's publications) is on - observation
+# and learning only, no decision influence; use_value stays off (the evidence-gated value's interval included 0:
+# +3.8 [-0.7, 8.3]; inconclusive) as does meta_provisional; the internal.watch tool (CAM_FEEDBACK_WATCH) is not enabled.
 feedback:
-  enabled: false
+  enabled: true
   use_value: false
   meta_provisional: false
   note_after_s: 7200
