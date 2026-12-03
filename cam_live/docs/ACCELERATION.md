@@ -731,3 +731,20 @@ query utilities have contrast the meta-learner cannot learn; that is a learning-
   many records are O(lifetime x store). `lookup_indexes` and five more exact store / credit switches (section 9.4)
   measured 2-10x on the affected operations at 10 k records. The scaling hazard that needs a decision: COCOA's credit
   over a matured lifetime is O(pairs) in time and memory (5 k-record lifetime: 485 s, 16.6 GB RSS).
+
+### 10.5 GPU parity of the meta switches (run-10 copy, Ornith on one GPU; `scripts/accel_meta_gpu_parity.py`)
+
+Reference vs all six meta switches, separate processes from the same `ckpt_00000035` copy, three consecutive
+`meta_update` calls at one clock time (the live steady state re-evaluates the same evidence each cycle): records,
+R_psi and policy-head hashes bitwise identical after every call; 23.3 / 2.8 / 2.8 s (reference; the first call cold)
+vs 1.9 / 1.9 / 1.3 s per call. This state is in the "fewer than 8 independent outcomes" regime; the zero-advantage
+regime (the subagent's larger measured gain) cannot be reproduced from this checkpoint. Integrated as defaults
+(section 7 status; branch feat/cam-accel-default2).
+
+### 10.6 Frequent experiential and LCL learning (item 7; `scripts/accel_frequent_profile.py`, run-10 copy, one GPU)
+
+A matured-outcome frequent update: 6.3-10.5 s (group hashes 0.48 s, probe 0.4 s); LCL's three per-decision steps:
+5.5-5.9 s, of which `group_hashes` 1.4 s (~25 %: every update hashes every trainable group on the host, the
+untouched adapters' 21 M parameters included) and the probe 1.2-1.6 s (~25 %). Learning is ~10 % of a decision
+cycle, so item 7's exact ceiling is a few % of elapsed time; per-group hash caching (identical hashes) would save
+~0.5 % of the cycle. Not built yet.
