@@ -224,8 +224,22 @@ authority, which stayed at 0.00 within 12 objectives) is evaluated twice from it
 learning (12 objectives are far too few for the policy test, section 2.3), and its learning-phase arm was not better
 (MS2 - MS2u -0.086 / -0.003, n.s.).
 
-The no-gate ablation MS2g has one seed so far. It is worse in world 1 (-0.223 [-0.363, -0.094], p 0.016, 0 of 7
-differing objectives higher) and n.s. in world 0.
+**Without the procrastination condition** (section 6 protocol, `sls_nocondition.json`; L / MS0 / MS are section 6's
+runs):
+- MS2u: 34/48 achieved, return 0.503.
+- MS0: 36/48, 0.552.
+- L: 22/48, 0.288.
+- MS2u - MS0: -0.050 [-0.141, +0.039] (n.s.).
+
+Where commitment alone helps, generation 2 is level with generation 1, and both are far above current CAM.
+
+The no-gate ablation MS2g (both seeds; same code as MS2u): **removing the information gate costs -0.152 [-0.261,
+-0.042] in world 0 (p 0.017) and -0.228 [-0.325, -0.130] in world 1 (p < 0.001; 0 of 14 differing objectives
+higher).**
+
+On the real agent under the information-preferring proposer, the gate is the mechanism that matters most. The lab
+understated it (n.s. there): the lab's stylised operational level has no LCL exploration modes that keep re-proposing
+reads.
 
 
 
@@ -283,10 +297,13 @@ structural candidates for uncovered tool families.
   12/48 achieved).
 - Within 12 objectives the policy test cannot grant authority. Randomised control of 20 % of the objectives by an
   untrained learned policy is then pure cost, as section 2.3 predicts.
-- Its held-out evaluation (MS2sF / MS2sn) is still running.
+- Held-out, its learned strategic policy at full authority is no better than the bootstrap with the same weights:
+  MS2sF 0.206 against MS2sn 0.226 (-0.020, n.s.).
 
 **Held-out** (4 unfamiliar features x 2 passes, weights-only from each arm's final checkpoint, learning off;
-`slc_heldout.json`): MS2us 8/32, 0.182 against L 8/32, 0.174 (+0.009, n.s.). The cross-family gain while learning
+`slc_heldout.json`): MS2us 8/32, 0.182 against L 8/32, 0.174 (+0.009, n.s.). MS2sn (the learning arm's weights,
+bootstrap strategy) 9/32, 0.226 against L: +0.053 [+0.009, +0.115] (p 0.031). This is one of several held-out
+comparisons, so it is weak evidence. The cross-family gain while learning
 did not carry over to unfamiliar features at this scale. In both arms the held-out objectives were won almost only by
 the bundle and the marketplace.
 
