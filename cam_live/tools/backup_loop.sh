@@ -27,20 +27,24 @@ while true; do
     for f in "$RUN"/*.jsonl "$RUN"/*.json "$RUN"/journal.md "$RUN"/task.yaml; do [ -f "$f" ] && cp -a "$f" "$D/"; done
     [ -d "$RUN/init" ] && cp -a "$RUN/init/source.json" "$D/" 2>/dev/null
     LABEL="live-$NAME-$(date -u +%Y%m%dT%H%M%SZ)"
-    python3 "$REPO/cam_live/tools/release_backup.py" --label "$LABEL" --verify --work "$WORK" \
+    if python3 "$REPO/cam_live/tools/release_backup.py" --label "$LABEL" --verify --work "$WORK" \
         --note "CAM Live periodic backup of $NAME ($(basename "$CK")): learner checkpoint, learner stores, run records" \
-        "$D" && echo "$(date -u +%FT%TZ) backed up $LABEL" || echo "$(date -u +%FT%TZ) backup FAILED for $NAME"
+        "$D"; then echo "$(date -u +%FT%TZ) backed up $LABEL"; OK=1; else echo "$(date -u +%FT%TZ) backup FAILED for $NAME"; OK=0; fi
     rm -rf "$STAGE"
-    # rotate: keep the newest KEEP periodic backups of this run
-    python3 - "$NAME" "$KEEP" <<'EOF'
+    # rotate: keep the newest KEEP COMPLETE periodic backups of this run; a failed attempt's release (no assets, or
+    # assets not all uploaded) is deleted, never counted (2026-12-03: an upload timed out, its empty release counted as
+    # one of the newest three and a complete backup was rotated out)
+    python3 - "$NAME" "$KEEP" "$OK" <<'EOF'
 import json, sys, urllib.request
-name, keep = sys.argv[1], int(sys.argv[2])
+name, keep, ok = sys.argv[1], int(sys.argv[2]), sys.argv[3] == "1"
 tok = open("/root/.secrets/github_token").read().strip()
 H = {"Authorization": f"Bearer {tok}", "User-Agent": "camlive-backup", "Accept": "application/vnd.github+json"}
 api = "https://api.github.com/repos/fnstggl/agentrs"
 rels = json.load(urllib.request.urlopen(urllib.request.Request(f"{api}/releases?per_page=100", headers=H)))
 mine = sorted([r for r in rels if r["tag_name"].startswith(f"ckpt-camlive-live-{name}-")], key=lambda r: r["tag_name"])
-for r in mine[:-keep]:
+complete = [r for r in mine if r["assets"] and all(a["state"] == "uploaded" for a in r["assets"])]
+broken = [r for r in mine if r not in complete]
+for r in broken + (complete[:-keep] if ok else []):
     urllib.request.urlopen(urllib.request.Request(f"{api}/releases/{r['id']}", method="DELETE", headers=H))
     urllib.request.urlopen(urllib.request.Request(f"{api}/git/refs/tags/{r['tag_name']}", method="DELETE", headers=H))
     print("rotated out", r["tag_name"])
