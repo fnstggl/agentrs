@@ -8,7 +8,7 @@ exported every 30 minutes (supervisor program `camlive_logsync`, `cam_live/tools
 | 8 | [run-08_discord-100-live-20261201T062427Z](run-08_discord-100-live-20261201T062427Z/README.md) | 263 |
 | 9 | [run-09_discord-100-live-20261201T231705Z](run-09_discord-100-live-20261201T231705Z/README.md) | 108 |
 | 10 | [run-10_discord-100-live-20261202T204943Z](run-10_discord-100-live-20261202T204943Z/README.md) | 80 |
-| 11 | [run-11_discord-100-live-20261203T080614Z](run-11_discord-100-live-20261203T080614Z/README.md) | 2 |
+| 11 | [run-11_discord-100-live-20261203T080614Z](run-11_discord-100-live-20261203T080614Z/README.md) | 3 |
 
 Each run directory holds `decisions/`, `events/`, `learning_updates/`, `meta_updates/`, `predictions/`,
 `obstacles/` (and `experiments/` when a run writes one) as JSON Lines split into parts of at most 900 kB, a
