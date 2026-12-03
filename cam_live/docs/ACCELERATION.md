@@ -679,3 +679,55 @@ the live store is one statement each, they then stay in the file and any code ve
 each, so ~0.6 GB per 1 k records read per learn call; watch `decode_cache_stats()` for evictions). Raw results:
 `docs/evidence/ACCEL_SCALING/` (`m{1k,10k}_{base,all}.json`, `m1k_memooff.json`, `payload.json`, the stopped 30 k run's
 log).
+
+## 10. The rate of useful intelligence acquisition (directive 2026-12-02, Stage A first)
+
+### 10.1 Where elapsed time goes (live run 10, 20:56-00:20 UTC, ~50 decisions; measured)
+
+A decision cycle takes ~230 s (15.4 decisions per hour at 20:56-22:45). Per decision: Ornith's reasoning decode
+**168 s (73 %)** (4 branched rows decoded together, ~2,200 steps, half of the rows reaching the 2,048-token budget;
+prefill of the ~25.5 k-token prompt only 7.6 s), learning 23 s mean / 8.7 s median (10 %), prior + evaluator +
+predictor ~19 s (8 %), the action ~2 s; no sleeps, no GPU-lock waits. Consequences: experiences per hour are bound
+by decision inference; asynchronous actor-learner execution (item 6) can add at most ~10-15 % (learning's share),
+so it is designed but not built; prefix KV caching (item 11) can save at most the prefill's ~3-4 %.
+
+### 10.2 The reasoning decode is CPU-launch-bound (item 11)
+
+`scripts/accel_decode_profile.py` (Ornith on one GPU, 12 k-token prompt, 4 rows, torch.profiler): 58.7-61.0 ms per
+decode step of which ~34-38 ms are CUDA kernels (GEMMs near the weights' bandwidth floor, 3.7 ms of KV-cache
+concatenation, small elementwise kernels); the rest is the device waiting for the host to launch ~2,000 kernels per
+step (Python modelling code and Triton launches of the DeltaNet layers). Live (two GPUs, 25.5 k prompt): 63-112 ms
+per step, rising from ~71 ms (21:00-21:30) to ~80-88 ms while CPU-heavy research jobs shared the machine (112 ms at
+23:19) - consistent with launch-bound decoding (correlation, not a controlled measurement).
+* `decode_sync_free` (exact; research switch, off): the loop's per-token host reads removed (control state on the
+  device, completion read every 16 steps, the generator's state restored after the last real step). Outputs
+  bitwise identical on Ornith (same seed: identical reasoning, answers, flags, 450 steps), CPU parity tests
+  (`tests/nn/test_accel_decode.py`). Gain 2 % (61.0 -> 59.8 ms/step): not meaningful, kept off.
+* Next exact candidate (not built): CUDA-graph capture of the fixed-shape parts of a decode step - the 24 Gated
+  DeltaNet layers (constant-size recurrent state) and every MLP - replayed with the same kernels, the 8 attention
+  layers with growing KV caches eager. Ceiling ~35-40 ms per step, i.e. up to ~1.5-2x decode and ~1.4-1.6x
+  decisions per hour. Operational, measured-only suggestion: keep CPU-heavy research jobs off the live machine's
+  cores (or give the live process priority), since its decode rate depends on host launch throughput.
+
+### 10.3 Learned intrinsic reward and meta-gradients (item 8; branch feat/cam-accel-meta, merged into feat/cam-accel)
+
+**0 of 756 live meta-updates were ever applied** (all runs; verified from `meta_updates.jsonl`): 414 refused for
+zero advantage - every query utility exactly 0, meta-gradient norm exactly 0.0 - the rest for fewer than 8
+independent outcomes. CAM's learned reward has never changed in live operation, while meta_learn takes ~9-10 % of
+active time in the steady state. Six exact switches (`InnerConfig.returns_memo`, `value_baseline_reuse`;
+`MetaConfig.replay_memo`, `theta_memo`, `zero_advantage_first`, `lazy_query_encode`; all off) make a steady-state
+call ~2.8x faster on the debug model (bitwise records and psi; the returns memo's meta-gradient within rounding),
+a refused call 1.13 -> 0.02 s; GPU parity on a run-10 copy: section 10.5. The larger finding is algorithmic: until
+query utilities have contrast the meta-learner cannot learn; that is a learning-mechanism question, not a speed one.
+
+### 10.4 Held-out evidence of COCOA / RUDDER (item 3, section 8) and lifetime scaling (items 9-10, section 9)
+
+* The guard's COCOA veto evidence was largely in-sample: every single-unit COCOA entry (runs 5-10) used
+  `discord-100-live#seg00000`, which COCOA and RUDDER train on (their `trained_objectives` in run 10's checkpoint).
+  Unit-level chunks + paired draws (switches) give a calibrated noise estimate; how to keep a unit-level provider's
+  guard sample out of sample is a design decision for the operator (exclude trained units, or hold out segment 0).
+* Every store write runs `DELETE FROM eligibility WHERE exp_id=?` against a table keyed (loss, exp_id): a full
+  scan (`EXPLAIN QUERY PLAN`: SCAN eligibility; 2,568 rows live today), so each write is O(store) and passes writing
+  many records are O(lifetime x store). `lookup_indexes` and five more exact store / credit switches (section 9.4)
+  measured 2-10x on the affected operations at 10 k records. The scaling hazard that needs a decision: COCOA's credit
+  over a matured lifetime is O(pairs) in time and memory (5 k-record lifetime: 485 s, 16.6 GB RSS).
