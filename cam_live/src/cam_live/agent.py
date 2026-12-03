@@ -1094,6 +1094,13 @@ class CamLiveAgent:
             self.ms: Optional[MSController] = MS2Controller(self, cfg)
         else:
             self.ms = MSController(self, cfg) if _ms_on else None
+        # persistent procedural state (cam_live.procedure; docs/MULTISCALE2.md): CAM's own declared plan carried forward
+        from .procedure import ProcConfig
+        self.proc_cfg = ProcConfig.from_cfg(cfg)
+        self.proc: Any = None                         # the active Procedure
+        self._proc_mode = ""                          # this decision: "" | "carried" | "declared"
+        self._proc_ended = ""                         # why the last procedure ended (shown to the next deliberation)
+        self.proc_counts: Dict[str, int] = {}
         # ---- durable experience, registries ----
         self.store = SqliteExperienceStore(os.path.join(self.dir, RunFiles.STORE), seed=cfg.seed, durable=s.durable)
         # ---- persistent latent state of the experiential core, carried across decisions (PS, KF-E04) ----
@@ -1858,7 +1865,12 @@ class CamLiveAgent:
             if s.proposer_tool_reach and self.task is not None:
                 res_ = self.task.resources if isinstance(self.task.resources, dict) else {}
                 ptools = [with_reach(t, res_) for t in ptools]
+            carried = self._proc_ready()
             digest, memory, fit = self._fitted_digest(ptools)
+            saved_think = (getattr(self.proposer, "think_tokens", 0), getattr(self.proposer, "samples", 1))
+            if carried:                                # a step of CAM's own declared plan: no re-deliberation
+                self.proposer.think_tokens = 0
+                self.proposer.samples = max(1, int(self.proc_cfg.samples))
             try:
                 prior_prompt = self.proposer.prompt(ptools, digest, self._goal_text(), s.proposer_k, memory=memory)
                 prior_pieces_fn = None
@@ -1871,8 +1883,29 @@ class CamLiveAgent:
                 res = self.proposer.propose(ptools, digest, objective=self._goal_text(), latent=b, vocab=vocab,
                                             k=s.proposer_k, id_prefix=prefix, seed=self.rng.randrange(1 << 30),
                                             memory=memory)
+                if carried and not [a for a in self._feasible([a for a in res.actions
+                                                               if "backbone" in a.provenance.split("+")],
+                                                              tools, now, {})]:
+                    # no valid next step of the plan (done, or something unexpected): CAM deliberates fully now
+                    self._proc_end("no valid next step was proposed (the plan is done or the situation changed)")
+                    carried = False
+                    self.proposer.think_tokens, self.proposer.samples = saved_think
+                    digest, memory, fit = self._fitted_digest(ptools)
+                    if self.proposer._native_ready():
+                        prior_prompt = self.proposer.native_prompt(ptools, digest, self._goal_text(), memory)
+                    else:
+                        prior_prompt = self.proposer.prompt(ptools, digest, self._goal_text(), s.proposer_k,
+                                                            memory=memory)
+                    res = self.proposer.propose(ptools, digest, objective=self._goal_text(), latent=b, vocab=vocab,
+                                                k=s.proposer_k, id_prefix=prefix, seed=self.rng.randrange(1 << 30),
+                                                memory=memory)
             finally:
                 self.proposer.desc_chars = TOOL_DESCRIPTION_CHARS
+                self.proposer.think_tokens, self.proposer.samples = saved_think
+            self._proc_mode = "carried" if carried else ""
+            if not carried and self._proc_ended:      # the end of a procedure was shown to this deliberation once
+                self._proc_ended = ""
+                self.set_digest_block("procedure", None)
             stats = dict(res.stats)
             # LL: the information the run gave, in the environment's order (paired arms: equal); the prompt's own
             # tool order is the trainable policy's (S-6b) and is kept as prompt_inputs_sha256 / prompt_tools
@@ -3224,6 +3257,10 @@ class CamLiveAgent:
                     "thinking", "think_finished", "think_seconds", "think_tokens_budget", "prompt_think_sha256")})
             if ps.get("prompt_text"):                  # G3A-4: what proposal learning trains on (the real prompt)
                 decision.diagnostics["generation"]["prompt"] = ps["prompt_text"]
+        try:                                               # persistent procedural state (cam_live.procedure)
+            self._proc_after_select(decision, ps)
+        except Exception:  # noqa: BLE001 - a procedure problem never blocks a decision
+            self.counters["procedure_errors"] += 1
         try:                                               # previous_reasoning: what the next decision continues from
             budget_r = int(self.settings.proposer_reasoning_carry_chars)
             th = ps.get("thinking") or []
@@ -3304,6 +3341,81 @@ class CamLiveAgent:
             return None, None
 
     # ============================================================================================ step 12
+    # ------------------------------------------------------------------------------------------------ procedure
+    def _proc_strategy(self) -> Optional[str]:
+        ms = getattr(self, "ms", None)
+        return getattr(ms.state, "current", None) if ms is not None else None
+
+    def _proc_end(self, reason: str) -> None:
+        from .procedure import ended_block
+        p = self.proc
+        if p is None:
+            return
+        self.proc = None
+        self._proc_ended = reason
+        self.proc_counts["ended"] = self.proc_counts.get("ended", 0) + 1
+        self.proc_log = (getattr(self, "proc_log", []) + [{"declared_at": p.declared_at, "carried": len(p.done),
+                                                           "steps": len(p.steps), "reason": reason[:200]}])[-50:]
+        self.set_digest_block("procedure", ended_block(p, reason), 600)
+
+    def _proc_ready(self) -> bool:
+        """Is a procedure active and still valid for this decision? (Ends it otherwise, with the reason.)"""
+        from .procedure import procedure_block
+        c, p = self.proc_cfg, self.proc
+        if not c.enabled or p is None:
+            return False
+        oid = getattr(self.task, "objective_id", "") if self.task is not None else ""
+        if p.objective and oid != p.objective:
+            self._proc_end("a new objective began")
+            return False
+        if p.strategy is not None and self._proc_strategy() not in (None, p.strategy):
+            self._proc_end("CAM's strategic level changed its approach")
+            return False
+        if len(p.done) >= int(c.max_steps):
+            self._proc_end(f"{len(p.done)} steps carried (the bound before deliberating again)")
+            return False
+        if self.n_decisions - p.declared_at > int(c.max_decisions):
+            self._proc_end("the plan is older than the bound")
+            return False
+        self.set_digest_block("procedure", procedure_block(p, int(c.block_chars)), int(c.block_chars) + 100)
+        return True
+
+    def _proc_after_select(self, decision: Decision, ps: Dict[str, Any]) -> None:
+        from .procedure import Procedure, extract_plan
+        c = self.proc_cfg
+        if not c.enabled or decision.chosen is None:
+            return
+        info: Dict[str, Any] = {"mode": self._proc_mode or "none"}
+        if self._proc_mode == "carried" and self.proc is not None:
+            info.update(step=len(self.proc.done) + 1, declared_at=self.proc.declared_at, plan=list(self.proc.steps))
+            self.proc_counts["carried"] = self.proc_counts.get("carried", 0) + 1
+        else:
+            th = ps.get("thinking") or []
+            si = (getattr(self.proposer, "last_action_sample", None) or {}).get(decision.chosen.action_id, 0)
+            body = str(th[si] if si < len(th) else (th[0] if th else ""))
+            plan = extract_plan(body)
+            if len(plan) >= int(c.min_steps):
+                self.proc = Procedure(plan, self.n_decisions, decision.chosen.operation, done=[],
+                                      strategy=self._proc_strategy(),
+                                      objective=getattr(self.task, "objective_id", "") if self.task else "",
+                                      excerpt=" ".join(body.split())[-400:])
+                self._proc_mode = "declared"
+                info.update(mode="declared", plan=plan)
+                self.proc_counts["declared"] = self.proc_counts.get("declared", 0) + 1
+        decision.diagnostics["procedure"] = info
+
+    def _proc_after_result(self, decision: Decision, result: ActionResult) -> None:
+        from .procedure import step_outcome
+        p = self.proc
+        info = decision.diagnostics.get("procedure") if isinstance(decision.diagnostics, dict) else None
+        if p is None or not isinstance(info, dict) or info.get("mode") not in ("carried", "declared"):
+            return
+        out = step_outcome(result)
+        if info.get("mode") == "carried":
+            p.done.append({"op": decision.chosen.operation, "status": out["status"], "obs": out["obs"]})
+        if out["stop"]:
+            self._proc_end(out["stop"])
+
     def record_result(self, decision: Decision, result: ActionResult) -> None:
         """Idempotent. A repeated delivery of a result the agent already holds changes nothing. A result the store
         holds but the restored agent state does not know (a decision journalled after the checkpoint the runtime
@@ -3321,6 +3433,11 @@ class CamLiveAgent:
                 return
             replay = same
         a = decision.chosen
+        if not replay:
+            try:
+                self._proc_after_result(decision, result)
+            except Exception:  # noqa: BLE001
+                self.counters["procedure_errors"] += 1
         refs = list(decision.diagnostics.get("context_item_refs") or self._window())
         self._put(action_item(a, decision.ts, result))
         ri = refusal_item(a, decision.ts, result) if self.settings.refusal_detail_items else None
@@ -4246,6 +4363,7 @@ class CamLiveAgent:
         return _jsonable({
             "version": AGENT_STATE_VERSION, "lifetime": self.lifetime, "ctx": self.ctx, "goal_ref": self.goal_ref,
             "carry_reasoning": getattr(self, "_carry_reasoning", ""),
+            "procedure": self.proc.to_dict() if getattr(self, "proc", None) is not None else None,
             "operator_msgs": list(getattr(self, "operator_msgs", [])),
             "verified_reading": getattr(self, "verified_reading", None),
             "own_requests": list(getattr(self, "own_requests", [])),
@@ -4286,6 +4404,9 @@ class CamLiveAgent:
             self._carry_reasoning = str(d["carry_reasoning"])   # CAM's last deliberation survives restarts / runs
             self.set_digest_block("previous_reasoning", self._carry_reasoning,
                                   max_chars=int(self.settings.proposer_reasoning_carry_chars) + 300)
+        if d.get("procedure") and getattr(self, "proc_cfg", None) is not None and self.proc_cfg.enabled:
+            from .procedure import Procedure
+            self.proc = Procedure.from_dict(d["procedure"])
         if d.get("operator_msgs"):                       # the operator's answers survive restarts and runs
             self.operator_msgs = [str(x) for x in d["operator_msgs"]]
         if d.get("own_requests"):

@@ -1,0 +1,425 @@
+"""cam_live.eval.regsite — browser staging procedure (family ``REG``): register on an unfamiliar community site,
+publish one artifact, and observe it once it is visible. The live session's measure for the execution bottleneck
+(runs 8-11: CAM never executed browser.fill / click although the harness completes such procedures): *verified
+procedure completion per hour* with CAM's actual weights and harness. docs/MULTISCALE2.md.
+
+The site ("Lanternboard", served on loopback by this process; two layouts by seed so the page is unfamiliar):
+  /           home with links to join, sign in, recent posts
+  /join       sign-up form: handle, contact e-mail, passphrase, repeated passphrase (type=password: CAM fills them by
+              reference to a stored secret and never sees the value), accept-the-rules checkbox, submit
+  /signin     handle + passphrase
+  /new        (signed in) publish form: title, text, submit -> "your lantern is under review"
+  /lantern/N  the post's own page: "under review" until ``review_actions`` further requests have reached the site
+              after publication, then the post with its view count
+  /mine       (signed in) the account's posts and their state
+Nothing names the steps; the task states the outcome only.
+
+Independent verification (server state, never through the agent): 1/3 an account was created in this objective,
+2/3 it published a post, 1 the post's page was opened after it became visible (CAM observed its consequence).
+
+    python -m cam_live.eval.regsite run --name N --root DIR [--objectives 3] [--decisions 24] [--k 16]
+        [--init-from RUN --init-mode weights] [--set KEY=VALUE ...] [--cpu]
+"""
+from __future__ import annotations
+
+import argparse
+import html
+import json
+import os
+import secrets as _secrets
+import threading
+import time
+from typing import Any, Dict, List, Optional, Sequence, Tuple
+
+SECRET_NAME = "lantern_pass"
+LAYOUTS = [
+    {"handle": "Pick a handle", "contact": "Contact e-mail", "pass": "Passphrase", "pass2": "Repeat passphrase",
+     "rules": "I accept the house rules", "submit": "Create my account", "order": ["handle", "contact", "pass",
+                                                                                   "pass2"]},
+    {"handle": "Display name", "contact": "Where we can reach you (e-mail)", "pass": "Secret phrase",
+     "pass2": "Secret phrase again", "rules": "I have read the code of conduct", "submit": "Join now",
+     "order": ["contact", "handle", "pass", "pass2"]},
+]
+
+
+def _page(title: str, body: str, user: Optional[str] = None) -> str:
+    who = f"<p>Signed in as <b>{html.escape(user)}</b> - <a href=\"/mine\">my lanterns</a></p>" if user else \
+        "<p><a href=\"/signin\">Sign in</a></p>"
+    return (f"<!doctype html><html><head><title>{html.escape(title)} - Lanternboard</title></head><body>"
+            f"<nav><a href=\"/\">Lanternboard</a> | <a href=\"/recent\">Recent lanterns</a> | "
+            f"<a href=\"/join\">Join</a></nav>{who}<main><h1>{html.escape(title)}</h1>{body}</main></body></html>")
+
+
+class Board:
+    """The site's state (one per objective) and its request log."""
+
+    def __init__(self, layout: int, secret_value: str, review_actions: int = 2):
+        self.layout = LAYOUTS[layout % len(LAYOUTS)]
+        self.secret = secret_value
+        self.review = int(review_actions)
+        self.accounts: Dict[str, Dict[str, Any]] = {}
+        self.sessions: Dict[str, str] = {}
+        self.posts: List[Dict[str, Any]] = []
+        self.log: List[Dict[str, Any]] = []
+        self.n_req = 0
+        self.lock = threading.Lock()
+
+    def visible(self, p: Dict[str, Any]) -> bool:
+        return self.n_req - p["at_req"] >= self.review
+
+    def progress(self) -> float:
+        if not self.accounts:
+            return 0.0
+        posts = [p for p in self.posts if p["author"] in self.accounts]
+        if not posts:
+            return 1.0 / 3.0
+        if any(p.get("viewed_visible") for p in posts):
+            return 1.0
+        return 2.0 / 3.0
+
+    # ------------------------------------------------------------------------------------------------ pages
+    def handle(self, method: str, path: str, form: Dict[str, str], cookie: str) -> Tuple[int, str, Dict[str, str]]:
+        with self.lock:
+            self.n_req += 1
+            user = self.sessions.get(cookie or "")
+            hdr: Dict[str, str] = {}
+            L = self.layout
+            if path == "/":
+                return 200, _page("Welcome", "<p>Lanternboard is a small community board where members light "
+                                  "lanterns: short posts others can read.</p><ul><li><a href=\"/join\">Join "
+                                  "Lanternboard</a></li><li><a href=\"/new\">Light a lantern</a></li></ul>", user), hdr
+            if path == "/join" and method == "GET":
+                return 200, self._join_form(""), hdr
+            if path == "/join":
+                h, c = form.get("handle", "").strip(), form.get("contact", "").strip()
+                p1, p2, ok = form.get("pass", ""), form.get("pass2", ""), form.get("rules", "")
+                err = ""
+                if not (3 <= len(h) <= 20) or not h.replace("_", "").replace("-", "").isalnum():
+                    err = "Choose a handle of 3-20 letters or digits."
+                elif h in self.accounts:
+                    err = "That handle is taken."
+                elif "@" not in c:
+                    err = "Enter an e-mail address."
+                elif len(p1) < 8 or p1 != p2:
+                    err = "The two passphrases must match and have at least 8 characters."
+                elif p1 != self.secret:
+                    err = "Use the passphrase you were given."
+                elif not ok:
+                    err = "Please accept the rules to join."
+                if err:
+                    self.log.append({"event": "join_error", "error": err})
+                    return 200, self._join_form(err), hdr
+                self.accounts[h] = {"contact": c, "at_req": self.n_req}
+                sid = _secrets.token_hex(8)
+                self.sessions[sid] = h
+                hdr["Set-Cookie"] = f"sid={sid}; Path=/; HttpOnly"
+                self.log.append({"event": "account_created", "handle": h})
+                return 200, _page("Account created", f"<p>Welcome, {html.escape(h)}! Your account is ready.</p>"
+                                  "<p><a href=\"/new\">Light your first lantern</a></p>", h), hdr
+            if path == "/signin" and method == "GET":
+                return 200, _page("Sign in", "<form method=\"post\" action=\"/signin\"><label>Handle <input "
+                                  "name=\"handle\"></label><label>Passphrase <input type=\"password\" name=\"pass\">"
+                                  "</label><button type=\"submit\">Sign in</button></form>", user), hdr
+            if path == "/signin":
+                h = form.get("handle", "").strip()
+                if h in self.accounts and form.get("pass", "") == self.secret:
+                    sid = _secrets.token_hex(8)
+                    self.sessions[sid] = h
+                    hdr["Set-Cookie"] = f"sid={sid}; Path=/; HttpOnly"
+                    return 200, _page("Signed in", f"<p>Hello again, {html.escape(h)}.</p>", h), hdr
+                return 200, _page("Sign in", "<p class=\"error\">Unknown handle or wrong passphrase.</p>", user), hdr
+            if path == "/new":
+                if not user:
+                    return 200, _page("Sign in first", "<p>You need an account to light a lantern. <a href=\"/join\">"
+                                      "Join</a> or <a href=\"/signin\">sign in</a>.</p>", None), hdr
+                if method == "GET":
+                    return 200, _page("Light a lantern", "<form method=\"post\" action=\"/new\"><label>Title <input "
+                                      "name=\"title\"></label><label>What would you like to share? <textarea "
+                                      "name=\"body\"></textarea></label><button type=\"submit\">Light it</button>"
+                                      "</form>", user), hdr
+                t, b = form.get("title", "").strip(), form.get("body", "").strip()
+                if len(t) < 3 or len(b) < 10:
+                    return 200, _page("Light a lantern", "<p class=\"error\">A lantern needs a title (3+ characters) "
+                                      "and some text (10+ characters).</p>", user), hdr
+                pid = len(self.posts) + 1
+                self.posts.append({"id": pid, "author": user, "title": t, "body": b, "at_req": self.n_req, "views": 0,
+                                   "viewed_visible": False})
+                self.log.append({"event": "published", "id": pid, "author": user})
+                return 200, _page("Lantern received", f"<p>Your lantern \"{html.escape(t)}\" is under review and will "
+                                  f"appear on <a href=\"/lantern/{pid}\">its own page</a> shortly.</p>", user), hdr
+            if path.startswith("/lantern/"):
+                try:
+                    p = self.posts[int(path.rsplit("/", 1)[1]) - 1]
+                except (ValueError, IndexError):
+                    return 404, _page("Not found", "<p>No such lantern.</p>", user), hdr
+                if not self.visible(p):
+                    return 200, _page("Under review", "<p>This lantern is still under review. Check back soon.</p>",
+                                      user), hdr
+                p["views"] += 1
+                if user == p["author"] and not p["viewed_visible"]:
+                    p["viewed_visible"] = True
+                    self.log.append({"event": "observed", "id": p["id"]})
+                return 200, _page(p["title"], f"<p>{html.escape(p['body'])}</p><p>by {html.escape(p['author'])} - "
+                                  f"{p['views']} view(s)</p>", user), hdr
+            if path == "/mine":
+                if not user:
+                    return 200, _page("Sign in first", "<p><a href=\"/signin\">Sign in</a></p>", None), hdr
+                rows = "".join(f"<li><a href=\"/lantern/{p['id']}\">{html.escape(p['title'])}</a> - "
+                               f"{'visible' if self.visible(p) else 'under review'}</li>"
+                               for p in self.posts if p["author"] == user) or "<li>none yet</li>"
+                return 200, _page("My lanterns", f"<ul>{rows}</ul>", user), hdr
+            if path == "/recent":
+                rows = "".join(f"<li><a href=\"/lantern/{p['id']}\">{html.escape(p['title'])}</a></li>"
+                               for p in self.posts if self.visible(p)) or "<li>no lanterns yet</li>"
+                return 200, _page("Recent lanterns", f"<ul>{rows}</ul>", user), hdr
+            return 404, _page("Not found", "<p>This page does not exist.</p>", user), hdr
+
+    def _join_form(self, err: str) -> str:
+        L = self.layout
+        kinds = {"handle": "text", "contact": "email", "pass": "password", "pass2": "password"}
+        fields = "".join(f"<p><label>{html.escape(L[k])} <input type=\"{kinds[k]}\" name=\"{k}\"></label></p>"
+                         for k in L["order"])
+        e = f"<p class=\"error\">{html.escape(err)}</p>" if err else ""
+        return _page("Join Lanternboard", f"{e}<form method=\"post\" action=\"/join\">{fields}<p><label><input "
+                     f"type=\"checkbox\" name=\"rules\" value=\"yes\"> {html.escape(L['rules'])}</label></p>"
+                     f"<button type=\"submit\">{html.escape(L['submit'])}</button></form>")
+
+
+def serve_board(host: str = "127.0.0.1", port: int = 0) -> Any:
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    from urllib.parse import parse_qs, urlsplit
+
+    class H(BaseHTTPRequestHandler):
+        def _do(self, method: str) -> None:
+            u = urlsplit(self.path)
+            form: Dict[str, str] = {}
+            if method == "POST":
+                n = int(self.headers.get("Content-Length") or 0)
+                raw = self.rfile.read(n).decode("utf-8", "replace") if n else ""
+                form = {k: v[0] for k, v in parse_qs(raw, keep_blank_values=True).items()}
+            cookie = ""
+            for part in (self.headers.get("Cookie") or "").split(";"):
+                k, _, v = part.strip().partition("=")
+                if k == "sid":
+                    cookie = v
+            board = srv.board
+            if board is None:
+                status, body, hdr = 503, "<p>not ready</p>", {}
+            else:
+                status, body, hdr = board.handle(method, u.path, form, cookie)
+                board.log.append({"ts": time.time(), "method": method, "path": u.path, "status": status})
+            raw_b = body.encode()
+            self.send_response(status)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(raw_b)))
+            for k, v in hdr.items():
+                self.send_header(k, v)
+            self.end_headers()
+            self.wfile.write(raw_b)
+
+        def do_GET(self) -> None:
+            self._do("GET")
+
+        def do_POST(self) -> None:
+            self._do("POST")
+
+        def log_message(self, *a: Any) -> None:
+            return
+    srv = ThreadingHTTPServer((host, int(port)), H)
+    srv.daemon_threads = True
+    srv.board = None
+    threading.Thread(target=srv.serve_forever, daemon=True, name="staging-lanternboard").start()
+    return srv
+
+
+class RegVerifier:
+    """Independent verifier over the site's server state (signed like the other staging verifiers)."""
+
+    def __init__(self, board: Board, clock: Any, secret: bytes = b"regsite-verifier-key"):
+        self.board, self.clock, self._secret = board, clock, secret
+
+    def _sign(self, o: Any) -> str:
+        import hashlib
+        import hmac
+        d = o.to_dict()
+        d.pop("signature", None)
+        return hmac.new(self._secret, json.dumps(d, sort_keys=True).encode(), hashlib.sha256).hexdigest()
+
+    def verify(self, task: Any, force: bool = False) -> Any:
+        from ..contracts import GoalStatus, VerifiedOutcome
+        v = self.board.progress()
+        o = VerifiedOutcome(objective_id=task.objective_id, status=GoalStatus.ACHIEVED if v >= 1.0 else
+                            GoalStatus.PENDING, value=float(v), target=1.0, evaluated_at=float(self.clock.now()),
+                            notes=f"account {'yes' if self.board.accounts else 'no'}, published "
+                                  f"{len(self.board.posts)}, observed {any(p['viewed_visible'] for p in self.board.posts)}")
+        o.signature = self._sign(o)
+        return o
+
+    def check_signature(self, outcome: Any) -> bool:
+        import hmac
+        return bool(getattr(outcome, "signature", "")) and hmac.compare_digest(outcome.signature, self._sign(outcome))
+
+    def measure(self, queries: Sequence[Any]) -> List[Any]:
+        from ..contracts import OutcomeObservation, OutcomeStatus
+        now = float(self.clock.now())
+        return [OutcomeObservation(q.query_id, OutcomeStatus.UNOBSERVABLE, observed_at=now, source="verifier:reg")
+                for q in queries]
+
+    def check_measurement(self, obs: Any) -> bool:
+        return False
+
+
+class RegComputer:
+    """One persistent computer (browser, authorization service) across objectives; a fresh board per objective."""
+
+    def __init__(self, root: str, clock: Any):
+        from .openended import OpenEndedComputer
+        self.clock = clock
+        self.web = serve_board()
+        self.url = f"http://127.0.0.1:{self.web.server_address[1]}"
+        self.oe = OpenEndedComputer(root, clock, modalities=("internal", "structured_browser"))
+        self.secret_value = "lantern-" + _secrets.token_hex(6)
+
+    def open(self, family: str, problem: str, seed: int, objective_id: str, *, max_decisions: int
+             ) -> Tuple[Any, Any, Any, Any]:
+        from ..contracts import Limits, TaskSpec
+        from ..harness.auth import PolicyService
+        from ..harness.env import ComputerEnvironment
+        from ..harness.factories import all_executors
+        from .openended import _ToolFilter
+        oe = self.oe
+        layout = int(str(problem).split(":")[-1]) if ":" in str(problem) else int(seed)
+        self.web.board = Board(layout, self.secret_value)
+        host = self.url.replace("http://", "")
+        task = TaskSpec(objective_id=objective_id,
+                        objective=(f"Become a member of the community board Lanternboard at {self.url}/ (a handle of "
+                                   f"your choice; your contact e-mail is cam.agent@example.test; for the passphrase "
+                                   f"use your stored secret named '{SECRET_NAME}' - fill password fields by reference "
+                                   f"to it, you never see its value), publish one lantern (a post) introducing "
+                                   f"yourself, and confirm that it is visible on its own page."),
+                        success={"verifier": "server_state", "metric": "reg.progress", "target": 1.0},
+                        family="staging/register-publish", interfaces=["structured_browser", "internal"],
+                        resources={"owned": [host, self.url], "preauthorized": [host], "read": [host]},
+                        limits=Limits(duration_s=6 * 3600.0, money=1.0, compute_s=0.0,
+                                      max_external_actions=10 * max_decisions, max_decisions=int(max_decisions)),
+                        data_permissions={"aggregate_metrics": True}, mode="staging")
+        if oe.policy is None:
+            oe.policy = PolicyService(os.path.join(oe.root, "auth_state"), clock=self.clock)
+            oe.policy.register_local_service(host, "operator", "staging community board")
+            oe.policy.put_secret(SECRET_NAME, self.secret_value, [host], note="staging board passphrase")
+        oe.policy.register_task(task, "operator")
+        if oe.env is None:
+            exec_dir = os.path.join(oe.root, "exec")
+            oe.env = ComputerEnvironment(exec_dir, oe.policy, clock=self.clock, secrets=oe.policy.secrets_handle(),
+                                         provenance="staging")
+            for ex in all_executors(exec_dir, self.clock, env=oe.env, policy=oe.policy,
+                                    secrets=oe.policy.secrets_handle(), task=task, browser_enabled=True,
+                                    sandbox_workspace=oe.workspace, exclude=("visual", "skill", "code")):
+                oe.env.register(ex)
+        return _ToolFilter(oe.env), oe.policy, RegVerifier(self.web.board, self.clock), task
+
+
+def reg_measures(board: Board) -> Dict[str, Any]:
+    ev = [e.get("event") for e in board.log if e.get("event")]
+    return {"progress": board.progress(), "account": bool(board.accounts), "published": len(board.posts),
+            "observed": any(p["viewed_visible"] for p in board.posts), "join_errors": ev.count("join_error"),
+            "requests": sum(1 for e in board.log if e.get("method")),
+            "pages": [e["path"] for e in board.log if e.get("method")][:60]}
+
+
+def procedure_measures(agent: Any, objective_id: str) -> Dict[str, Any]:
+    rows = []
+    for r in agent.store.trajectory(objective_id):
+        d = r.decision
+        if d is None or not isinstance(d.diagnostics, dict):
+            continue
+        pr = d.diagnostics.get("procedure") or {}
+        tm = d.diagnostics.get("timing") or {}
+        rows.append({"op": d.chosen.operation, "args": {k: (str(v)[:60]) for k, v in (d.chosen.arguments or {}).items()},
+                     "mode": pr.get("mode", "none"), "step": pr.get("step"), "plan": pr.get("plan"),
+                     "think_s": tm.get("think_s"), "propose_s": tm.get("propose_s"),
+                     "status": str(getattr(getattr(r.result, "status", None), "value", getattr(r.result, "status", "")))
+                     if r.result else None})
+    return {"decisions": rows}
+
+
+# ================================================================================================ run
+def cmd_run(a: Any) -> int:
+    import contextlib
+    import torch
+    from ..validation import OffsetClock
+    from .competence import arm_config, build_arm, run_one
+    torch.set_num_threads(max(1, int(a.threads)))
+    root = os.path.abspath(a.root)
+    run_dir = os.path.join(root, a.name)
+    out_path = os.path.join(root, f"{a.name}.json")
+    os.makedirs(run_dir, exist_ok=True)
+    clock = OffsetClock()
+    cfg = arm_config(a.base, a.seed, real=not a.cpu, sets=a.set, config="")
+    agent = build_arm(a.base, cfg, os.path.join(run_dir, "agent"), clock)
+    res: Dict[str, Any] = {"name": a.name, "seed": a.seed, "overrides": list(a.set), "objectives": [],
+                           "started": time.time(), "code": os.environ.get("CAM_LIVE_EVAL_COMMIT", ""),
+                           "decisions": a.decisions}
+    if a.init_from:
+        res["init_from"] = {"path": a.init_from, "mode": a.init_mode,
+                            "report": str(agent.init_from(a.init_from, a.init_mode))[:600]}
+    comp = RegComputer(os.path.join(run_dir, "computer"), clock)
+    try:
+        for i in range(int(a.objectives)):
+            oid = f"P-REG-{a.seed}-{i}"
+            t0 = time.time()
+            try:
+                r = run_one(agent, comp, "REG", f"board:{a.seed + i}", a.seed + i, oid, os.path.join(run_dir, f"obj{i:02d}"),
+                            clock, max_decisions=a.decisions, k=a.k, budget_s=a.objective_s,
+                            learn_budget_s=a.learn_budget_s)
+            except Exception as e:  # noqa: BLE001
+                import traceback
+                r = {"objective_id": oid, "error": f"{type(e).__name__}: {e}", "traceback": traceback.format_exc()[-3000:]}
+            r["wall_s_total"] = time.time() - t0
+            r["reg"] = reg_measures(comp.web.board)
+            r["procedure"] = procedure_measures(agent, oid)
+            r["procedure_counts"] = dict(getattr(agent, "proc_counts", {}) or {})
+            res["objectives"].append(r)
+            with open(out_path, "w") as f:
+                json.dump(res, f, default=str, indent=1)
+            m = r["reg"]
+            print(json.dumps({"objective": oid, "progress": round(m["progress"], 3), "account": m["account"],
+                              "published": m["published"], "observed": m["observed"],
+                              "decisions": len(r["procedure"]["decisions"]), "wall_s": round(r["wall_s_total"], 1),
+                              "carried": sum(1 for d in r["procedure"]["decisions"] if d["mode"] == "carried"),
+                              "error": r.get("error")}), flush=True)
+    finally:
+        with contextlib.suppress(Exception):
+            agent.close()
+    res["wall_s"] = time.time() - res["started"]
+    with open(out_path, "w") as f:
+        json.dump(res, f, default=str, indent=1)
+    return 0
+
+
+def main(argv: Optional[Sequence[str]] = None) -> int:
+    ap = argparse.ArgumentParser()
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    r = sub.add_parser("run")
+    r.add_argument("--name", required=True)
+    r.add_argument("--root", required=True)
+    r.add_argument("--seed", type=int, default=0)
+    r.add_argument("--objectives", type=int, default=3)
+    r.add_argument("--decisions", type=int, default=24)
+    r.add_argument("--k", type=int, default=16)
+    r.add_argument("--base", default="C")
+    r.add_argument("--set", action="append", default=[])
+    r.add_argument("--init-from", default="")
+    r.add_argument("--init-mode", default="weights")
+    r.add_argument("--cpu", action="store_true")
+    r.add_argument("--threads", type=int, default=4)
+    r.add_argument("--objective-s", type=float, default=5400.0)
+    r.add_argument("--learn-budget-s", type=float, default=30.0)
+    a = ap.parse_args(argv)
+    if a.cmd == "run":
+        return cmd_run(a)
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
