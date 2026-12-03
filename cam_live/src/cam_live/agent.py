@@ -1693,6 +1693,8 @@ class CamLiveAgent:
         executed since the previous rise up to the one it was measured after form a sequence that produced verified
         progress: a trace offered for skill induction (12A.8)."""
         prev = self.goal_level
+        if self.feedback is not None:                      # RF: level changes as interval targets of the value
+            self.feedback.on_level(float(value), float(at))
         if float(at) >= float((getattr(self, "verified_reading", None) or {}).get("at", -1.0)):
             self.verified_reading = {"value": float(value), "at": float(at)}
         if prev is None or value > prev + 1e-12:
@@ -3777,6 +3779,17 @@ class CamLiveAgent:
         if self.feedback is not None:                      # RF: notes, verified targets, value refits, journal rows
             out["feedback"] = self.feedback.step()
         return _jsonable(out)
+
+    def feedback_watch(self, query_id: str) -> Optional[Dict[str, str]]:
+        """RF §19: the page a due ``browser_watch`` question asks the runtime to observe (None: not one of ours)."""
+        return None if self.feedback is None else self.feedback.watch_target(query_id)
+
+    def feedback_page(self, query_id: str, observation: Dict[str, Any]) -> Dict[str, Any]:
+        """RF §19: a scheduled page observation the runtime made: readings for the ledger and learning; returns a
+        summary and one factual line the runtime may put into the learner's context."""
+        if self.feedback is None:
+            return {}
+        return _jsonable(self.feedback.page(query_id, observation))
 
     def feedback_due(self) -> List[Dict[str, Any]]:
         """RF: re-measurement questions of the consequence obligations that are due (the runtime schedules them in

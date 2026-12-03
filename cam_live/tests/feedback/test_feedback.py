@@ -388,3 +388,32 @@ def test_verified_secondary_measures_become_objective_readings_only_when_signed(
     assert ev.metric == "verified.secondary.secondary.participation" and ev.delta == 2.0 and ev.verified
     assert ev.origin.get("exp_id", "") == ""                              # no decision is credited with it
     assert hub.registry.get(ev.metric).scope == "objective"
+
+
+def test_level_only_objectives_train_on_intervals_never_on_the_change_after_one_decision():
+    hub = FeedbackHub(cfg=HubConfig(targets="interval"),
+                      value_cfg=ValueConfig(enabled=True, refit_every=4, min_samples=4, steps_per_fit=80, n_placebo=2),
+                      authority_cfg=AuthorityConfig(enabled=True, note_after_s=10.0))
+    rng = random.Random(9)
+    level, recs = 0.0, []
+    assert hub.on_level("obj", "grow members", level, 0.0) is None          # the first reading anchors
+    for i in range(1, 80):
+        ts = 1000.0 * i
+        r = _rec(i, ts, ("joins", "views"))
+        hub.on_result(r, now=ts)
+        recs.append(r)
+        joins = rng.randint(0, 3)
+        for q in r.result.expected_outcomes[:2]:
+            v = joins if "joins" in q.metric else rng.randint(0, 50)
+            hub.on_outcome(q, OutcomeObservation(q.query_id, OutcomeStatus.OBSERVED, float(v), observed_at=ts + 60),
+                           ts + 60)
+        r.decision.diagnostics = {STORED_KEY: {"verified_progress_delta": 99.0}}   # the change after it: ignored
+        hub.step(recs, ts + 100)
+        level += joins
+        row = hub.on_level("obj", "grow members", level, ts + 500)
+        assert row is not None and row["level_change"] == joins and row["n_events"] == 2
+    assert hub.counters["notes"] == 0 and hub.authority.validity.n_units == 0
+    assert hub.credit_fn(recs[-1]) is None
+    w = hub.value.weights("grow members", ["feed.joins.*", "feed.views.*"])
+    assert w["feed.joins.*"] > abs(w["feed.views.*"])
+    assert hub.on_level("obj", "grow members", level, 10.0) is None          # older than the latest: nothing

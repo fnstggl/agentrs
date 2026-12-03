@@ -33,8 +33,12 @@ class InternalExecutor:
     modality = Modality.INTERNAL
 
     def __init__(self, run_dir: str, *, clock: Optional[Clock] = None, advance_sim_clock: bool = True,
-                 max_block_s: float = 30.0, max_wait_s: float = 30 * DAY, perception: Optional[Perception] = None):
+                 max_block_s: float = 30.0, max_wait_s: float = 30 * DAY, perception: Optional[Perception] = None,
+                 watch_tool: Optional[bool] = None):
         self.run_dir = os.path.abspath(run_dir)
+        # RF (directive 2026-12-03 §19): ``internal.watch`` - off unless enabled here or by CAM_FEEDBACK_WATCH=1 in
+        # the environment service's environment (the live tool set does not change until the live session decides)
+        self.watch_tool = (os.environ.get("CAM_FEEDBACK_WATCH", "") == "1") if watch_tool is None else bool(watch_tool)
         self.clock = clock or WallClock()
         self.advance_sim_clock, self.max_block_s, self.max_wait_s = advance_sim_clock, max_block_s, max_wait_s
         self.perception = perception or Perception(self.clock)
@@ -168,7 +172,19 @@ class InternalExecutor:
                                "blocking": {"type": "boolean"}},
                             "required": ["kind", "title", "description"], "additionalProperties": False},
                            Level.PRIMITIVE, "", "local", Cost()),
-        ]
+        ] + ([ToolDescriptor(
+            "internal.watch", Modality.INTERNAL, "Keep following a web page: something you published or changed "
+            "(kind=artifact) or a page of an account or dashboard you may read (kind=account). The page is then "
+            "observed again on a schedule through the browser's read-only session and the counts it shows (views, "
+            "replies, votes, visitors, errors, ...) reach your records and learning as they change, without you "
+            "having to revisit it. Nothing is sent anywhere; reading it later is subject to the same authorization "
+            "as any page read.",
+            {"type": "object", "properties": {
+                "url": {"type": "string", "minLength": 8, "maxLength": 2000},
+                "kind": {"type": "string", "enum": ["artifact", "account"]},
+                "reason": {"type": "string", "maxLength": 400}},
+             "required": ["url"], "additionalProperties": False},
+            Level.PRIMITIVE, "", "none", Cost())] if self.watch_tool else [])
 
     def validate(self, action: ActionSpec) -> List[str]:
         from .env import validate_args
@@ -210,6 +226,15 @@ class InternalExecutor:
             obs = self._note(action, ctx)
         elif action.operation == "internal.request_operator":
             obs = self._request(action, res, op)
+        elif action.operation == "internal.watch":
+            url = str(a.get("url", ""))
+            if not url.startswith(("http://", "https://")):
+                res.status, res.failure_class, res.failure_detail = (ResultStatus.FAILED,
+                                                                     FailureClass.INVALID_ARGUMENTS,
+                                                                     "url must be an http(s) address")
+                return res
+            obs = self.perception.tool_result("internal.watch", {"watching": url, "kind": a.get("kind", "artifact")},
+                                              source="internal")
         else:
             obs = self._inspect(action)
         obs.parent_action_id = action.action_id

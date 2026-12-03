@@ -30,9 +30,12 @@ from .ledger import OBSERVED, REMOVED, UNAVAILABLE, ConsequenceLedger, Origin, R
 from .metrics import (CUMULATIVE, PROV_PLATFORM, PROV_RESULT, PROV_VERIFIER, SCOPE_ARTIFACT, MetricDescriptor,
                       MetricRegistry, split_metric)
 from .obligations import ObligationBook, ObligationConfig
+from .page_metrics import PageView, canonical_url, extract, match, page_id, site_key
 from .value import ConsequenceValue, Sample, ValueConfig
 
 LABEL = "consequence"
+WATCH = "browser_watch"           # category of a scheduled browser observation question
+WATCH_PREFIX = "watch."
 
 
 @dataclass
@@ -47,6 +50,12 @@ class HubConfig:
     fixed_scale: float = 1.0
     baseline_fn: Optional[Callable[[ExperienceRecord], Optional[float]]] = None
     max_pending_notes: int = 4096
+    #: "decision": targets are the per-decision verified progress the environment attributes (each decision its own
+    #: outcome); "interval": the objective's verifier measures only a level (e.g. a member count), so each interval
+    #: between two signed level readings is one target - the level change against every attributable consequence
+    #: observed in it (return decomposition); a decision is never credited with the change that followed it, and no
+    #: per-decision authority evidence is formed (the value informs nothing until interval evidence is defined)
+    targets: str = "decision"
 
 
 class FeedbackHub:
@@ -66,6 +75,8 @@ class FeedbackHub:
         self.exp_meta: Dict[str, Dict[str, Any]] = {}          # exp_id -> {goal, ts, objective, segment, group}
         self.noted: Dict[str, Dict[str, Any]] = {}             # exp_id -> the prospective note
         self.trained: set = set()
+        self.levels: Dict[str, Tuple[float, float]] = {}          # objective -> (latest signed level, its time)
+        self.pages: Dict[str, Dict[str, Any]] = {}                 # page id -> persistent page reference (§19)
         self.journal_rows: List[Dict[str, Any]] = []
         self.counters: Dict[str, int] = {"readings": 0, "events": 0, "duplicates": 0, "notes": 0, "targets": 0,
                                          "refits": 0, "credit_calls": 0, "credit_given": 0}
@@ -130,8 +141,8 @@ class FeedbackHub:
         """An answer to a consequence question (the environment's own or a re-measurement). Unknown questions are
         ignored (they are not consequences this hub follows)."""
         own = self.q_owner.get(q.query_id)
-        if own is None:
-            return None
+        if own is None or str(q.metric).startswith(WATCH_PREFIX):
+            return None                       # a page observation's readings arrive through ``on_page``
         exp_id, artifact, shared = own
         self.counters["readings"] += 1
         status = {OutcomeStatus.OBSERVED: OBSERVED}.get(o.status, UNAVAILABLE)
@@ -155,6 +166,156 @@ class FeedbackHub:
                                   "reliability": round(ev.reliability, 4), "verified": ev.verified,
                                   "observed_at": ev.observed_at, "event": ev.eid})
         return ev
+
+    # ------------------------------------------------------------------------------------------- web pages (§19)
+    def watch_page(self, url: str, *, origin: Origin, now: float, view: Optional[PageView] = None,
+                   scope: str = SCOPE_ARTIFACT, session: str = "research:watch", reason: str = "") -> Optional[str]:
+        """Keep a persistent reference to a page: CAM's own artifact (``scope="artifact"``: what the page showed when
+        the reference was made is the baseline, so later changes are the artifact's consequences) or an account /
+        dashboard page (``scope="account"``: changes are recorded, no decision is credited with them). It is then
+        observed on a schedule (an obligation of category ``browser_watch``) without any decision by the learner.
+        Returns the page id (None for a non-web URL)."""
+        if not str(url).startswith(("http://", "https://")):
+            return None
+        pid = page_id(url)
+        if pid in self.pages:
+            return pid
+        canon, site = canonical_url(url), site_key(url)
+        found = extract(view) if view is not None else []
+        locs, base = [], {}
+        for pm in found:
+            key = self._page_metric(site, pm, canon)
+            locs.append({**pm.locator, "metric": key})
+            if scope == SCOPE_ARTIFACT:
+                base[key] = pm.value
+        if scope != SCOPE_ARTIFACT:
+            origin = Origin(objective_id=origin.objective_id, ts=origin.ts, operation=origin.operation)
+        self.ledger.register_artifact(pid, origin, baselines=base, scope=scope, kind="web_page")
+        self.pages[pid] = {"url": canon, "session": session, "scope": scope, "site": site, "locators": locs,
+                           "created": float(now), "reason": str(reason)[:200], "reads": 0, "missing": 0}
+        q = OutcomeQuery(query_id=f"q_{pid}_0", metric=f"{WATCH_PREFIX}{pid}", kind="real", horizon_s=0.0,
+                         issued_at=float(now), categories=[WATCH], description=f"scheduled observation of {canon}")
+        self.obligations.open(q, artifact=pid, origin=origin.to_dict(), now=float(now),
+                              first_due=float(now) + self.obligations.cfg.min_interval_s)
+        self.journal_rows.append({"type": "consequence_watch", "label": "reference", "page": pid, "url": canon,
+                                  "scope": scope, "metrics": [l["metric"] for l in locs], "reason": str(reason)[:200]})
+        return pid
+
+    def _page_metric(self, site: str, pm: Any, url: str) -> str:
+        key = f"web.{site}.{pm.key}"
+        self.registry.register(MetricDescriptor(
+            key=key, meaning=f"{pm.label} shown on a {site.replace('_', '.')} page" +
+            (f" (section {pm.context})" if pm.context else ""), unit=pm.unit, kind="real", semantics="level",
+            scope=SCOPE_ARTIFACT, source=site, provenance="observation", reliability=round(0.9 * pm.confidence, 3)),
+            self.ledger._now())
+        return key
+
+    def watch_target(self, query_id: str) -> Optional[Dict[str, str]]:
+        """What the runtime should observe for a due ``browser_watch`` question (None: not a page of this hub)."""
+        ob = self.obligations.items.get(self.obligations.by_query.get(query_id, ""))
+        page = self.pages.get(ob.artifact) if ob is not None else None
+        return None if page is None else {"url": page["url"], "session": page["session"], "page": ob.artifact}
+
+    def on_page(self, query_id: str, obs: Any, now: float) -> Dict[str, Any]:
+        """A scheduled observation of a watched page arrived: each remembered measurement found again becomes a
+        reading (a change since the last one), a vanished one is missing (never 0), new ones are added, a page the
+        site answers 404 / 410 for is removed. Returns a short summary (also for the learner's context)."""
+        ob = self.obligations.items.get(self.obligations.by_query.get(query_id, ""))
+        pid = ob.artifact if ob is not None else ""
+        page = self.pages.get(pid)
+        if page is None:
+            return {"page": pid, "known": False}
+        view = PageView.from_observation(obs)
+        page["reads"] += 1
+        out: Dict[str, Any] = {"page": pid, "url": page["url"], "http_status": view.http_status, "changes": [],
+                               "missing": [], "new": []}
+        if view.http_status in (404, 410):
+            self.ledger.admit(Reading(metric=page["locators"][0]["metric"] if page["locators"] else
+                                      f"web.{page['site']}.page", value=None, observed_at=float(now), artifact=pid,
+                                      status=REMOVED, source="browser"))
+            self.obligations.answered(query_id, None, now, status="removed")
+            out["removed"] = True
+            self.journal_rows.append({"type": "consequence_reading", "label": "observed", "page": pid,
+                                      "kind": "removed", "http_status": view.http_status})
+            return out
+        found = extract(view)
+        hits = match(page["locators"], found)
+        used = {id(h) for h in hits if h is not None}
+        fp = 0.0
+        for loc, pm in zip(page["locators"], hits):
+            if pm is None:
+                out["missing"].append(loc["metric"])
+                continue
+            ev = self.ledger.admit(Reading(metric=loc["metric"], value=pm.value, observed_at=float(now), artifact=pid,
+                                           source="browser", uncertainty=0.0))
+            fp += pm.value
+            if ev is not None:
+                self.counters["events"] += 1
+                self.value.note_event(ev)
+                if ev.delta:
+                    out["changes"].append((loc["metric"], pm.value, ev.delta))
+        for pm in found:                              # measurements the page shows now that were not there before
+            if id(pm) in used or len(page["locators"]) >= 64:
+                continue
+            key = self._page_metric(page["site"], pm, page["url"])
+            page["locators"].append({**pm.locator, "metric": key})
+            self.ledger.admit(Reading(metric=key, value=pm.value, observed_at=float(now), artifact=pid,
+                                      source="browser"))
+            out["new"].append((key, pm.value))
+        page["missing"] = len(out["missing"])
+        self.counters["readings"] += 1
+        self.obligations.answered(query_id, fp if hits else None, now,
+                                  status="observed" if any(h is not None for h in hits) or not hits else "unavailable")
+        self.journal_rows.append({"type": "consequence_reading", "label": "observed", "page": pid,
+                                  "url": page["url"], "http_status": view.http_status,
+                                  "changes": [[m, v, d] for m, v, d in out["changes"]], "missing": out["missing"],
+                                  "new": [[m, v] for m, v in out["new"]]})
+        return out
+
+    def page_text(self, summary: Mapping[str, Any]) -> str:
+        """One factual line for the learner's context about a scheduled page observation (no advice)."""
+        if not summary.get("known", True):
+            return ""
+        if summary.get("removed"):
+            return f"scheduled observation: {summary.get('url')} is gone (HTTP {summary.get('http_status')})"
+        parts = [f"{m.split('.')[-1]} {v:g} ({d:+g})" for m, v, d in summary.get("changes", [])[:8]]
+        miss = [m.split(".")[-1] for m in summary.get("missing", [])[:4]]
+        txt = f"scheduled observation of {summary.get('url')}: " + (", ".join(parts) if parts else "no change")
+        if miss:
+            txt += "; no longer shown: " + ", ".join(miss)
+        return txt
+
+    def on_level(self, objective_id: str, goal: str, value: float, at: float) -> Optional[Dict[str, Any]]:
+        """A signed reading of the objective's level metric (``targets="interval"``): the interval since the previous
+        reading becomes one value-model sample. Returns the sample's summary (None for the first reading, a reading
+        not later than the previous one, or ``targets="decision"``)."""
+        if self.cfg.targets != "interval" or not math.isfinite(float(value)):
+            return None
+        prev = self.levels.get(objective_id)
+        if prev is not None and float(at) <= prev[1]:
+            return None
+        self.levels[objective_id] = (float(value), float(at))
+        if prev is None:
+            return None
+        v0, t0 = prev
+        evs = [e for e in self.ledger.for_objective(objective_id)
+               if t0 < e.observed_at <= float(at) and e.origin.get("exp_id")]
+        tup = [t for t in (self.value.event_tuple(e, self.registry) for e in evs) if t is not None]
+        est = self.value._values(list(self.value.members), goal, tup, kind="interval", dt_s=float(at) - t0) \
+            if tup else None
+        pred = float(est.mean()) if est is not None and len(est) else 0.0
+        y = float(value) - v0
+        refit = False
+        if self.cfg.train_value and self.cfg.use_value:
+            refit = self.value.add_sample(Sample(goal, tup, y, kind="interval", dt_s=float(at) - t0,
+                                                 key=f"{objective_id}@{float(at)!r}"))
+            self.counters["targets"] += 1
+            self.counters["refits"] += int(refit)
+        row = {"type": "consequence_interval", "label": "verified", "objective": objective_id, "from": t0,
+               "to": float(at), "level_change": y, "n_events": len(tup), "estimate_before_fit": pred,
+               "error": y - pred, "value_version": self.value.version, "refit": refit}
+        self.journal_rows.append(row)
+        return row
 
     def on_verified(self, vo: Any, now: float, *, checked: bool) -> int:
         """The verifier's signed secondary measures of the objective (retention, participation, consented feedback,
@@ -209,7 +370,7 @@ class FeedbackHub:
         """``reward.inner.PolicyImprovementLoss.credit_fn``: (provisional goal value, label, return_like=False) for a
         pending decision while the value has authority; None otherwise (the row keeps its other goal source)."""
         self.counters["credit_calls"] += 1
-        if verified_progress(rec) is not None:
+        if verified_progress(rec) is not None or self.cfg.targets == "interval":
             return None
         a = self.authority.authority
         if a <= 0 or rec.exp_id not in self.exp_meta:
@@ -234,6 +395,8 @@ class FeedbackHub:
             if meta is None:
                 continue
             y = verified_progress(rec)
+            if self.cfg.targets == "interval":
+                continue                                 # no per-decision targets or notes (see HubConfig.targets)
             if y is None and rec.exp_id not in self.noted and now - meta["ts"] >= note_after \
                     and len(self.noted) < self.cfg.max_pending_notes:
                 est = self.estimate(rec.exp_id, meta["goal"], until=now)
@@ -315,7 +478,9 @@ class FeedbackHub:
                 "q_owner": {k: list(v) for k, v in list(self.q_owner.items())[-20_000:]},
                 "exp_meta": {k: self.exp_meta[k] for k in keep},
                 "noted": {k: v for k, v in self.noted.items() if k in self.exp_meta},
-                "trained": sorted(self.trained)[-20_000:], "counters": dict(self.counters)}
+                "trained": sorted(self.trained)[-20_000:], "counters": dict(self.counters),
+                "levels": {k: list(v) for k, v in self.levels.items()},
+                "pages": dict(self.pages)}
 
     def load_state_dict(self, d: Mapping[str, Any]) -> None:
         self.registry.load_state_dict(d["registry"])
@@ -327,6 +492,8 @@ class FeedbackHub:
         self.exp_meta = dict(d.get("exp_meta") or {})
         self.noted = dict(d.get("noted") or {})
         self.trained = set(d.get("trained") or [])
+        self.levels = {k: (float(v[0]), float(v[1])) for k, v in (d.get("levels") or {}).items()}
+        self.pages = {k: dict(v) for k, v in (d.get("pages") or {}).items()}
         self.counters.update({k: int(v) for k, v in (d.get("counters") or {}).items()})
 
     def summary(self) -> Dict[str, Any]:

@@ -80,6 +80,8 @@ _NO_GPU_CALLS = ("status", "next_wake", "drain_experiments", "set_action_validat
 MAX_LEARNER_QUERIES_PER_DECISION = 16
 MAX_LEARNER_QUERIES_PENDING = 2000
 MAX_LEARNER_HORIZON_S = 10 * 365 * 86400.0
+MAX_WATCH_READS_PER_CYCLE = 4            # RF §19: scheduled page observations per cycle (the rest wait a cycle)
+WATCH_CATEGORY = "browser_watch"
 #: results of these kinds mean the chosen action (or the wait) actually happened
 _RAN = (ResultStatus.OK, ResultStatus.FAILED, ResultStatus.TIMEOUT)
 
@@ -130,6 +132,9 @@ class RuntimeConfig:
                                          # may count as progress (the research allowance)
     progress_awaiting_reviews: int = 2   # RF consequence rule: reviews in a row that open consequence questions may
                                          # defer a stall
+    watch_session: str = "research:watch"   # RF §19: browser session of scheduled page observations (isolated,
+                                         # read-only: the learner's own tabs and identity session are never touched)
+    watch_to_context: bool = True        # RF §19: one factual line per scheduled page observation joins the context
     error_backoff_s: float = 30.0
     max_consecutive_errors: int = 5      # service or learner errors in a row before the run backs off (it never
                                          # pauses itself: zero human intervention, operator directive 2026-11-29)
@@ -1279,9 +1284,22 @@ class LiveRuntime:
             return []
         now = self.clock.now()
         got: Dict[str, OutcomeObservation] = {}
+        # RF §19: scheduled page observations are made by the runtime itself through the browser (below)
+        watch = [i for i in due if WATCH_CATEGORY in (i.query.categories or [])]
+        if watch:
+            due = [i for i in due if WATCH_CATEGORY not in (i.query.categories or [])]
+            for i, item in enumerate(watch):
+                if i >= MAX_WATCH_READS_PER_CYCLE:
+                    self.pending.defer(item.query.query_id, now + 60.0)
+                    continue
+                o = self._watch_measure(item)
+                if o is not None:
+                    got[o.query_id] = o
+                    due = due + [item]
         # goal-relevant queries and verifiable intermediate outcomes (category "verifiable": an environmental change
         # the independent verifier checks, e.g. a component's health check) are asked of the verifier first
-        goal = [i.query for i in due if i.query.goal_relevant or "verifiable" in (i.query.categories or [])]
+        goal = [i.query for i in due if (i.query.goal_relevant or "verifiable" in (i.query.categories or []))
+                and i.query.query_id not in got]
         if goal:
             try:
                 for o in self.verifier.measure(goal) or []:
@@ -1293,7 +1311,7 @@ class LiveRuntime:
             except Exception as e:  # noqa: BLE001
                 self._note_error("verifier", "measure", e)
         rest = [i.query for i in due if i.query.query_id not in got]
-        if rest:
+        if rest:                                                       # (page observations are already in got)
             try:
                 for o in self.env.measure(rest) or []:
                     if isinstance(o, OutcomeObservation):
@@ -1324,6 +1342,76 @@ class LiveRuntime:
             self._log_outcome(item, o, matched)
             out.append(o)
         return out
+
+    def _watch_measure(self, item: PendingItem) -> Optional[OutcomeObservation]:
+        """RF §19: one scheduled observation of a page the learner follows: browser.open_tab, browser.navigate,
+        browser.close_tab in the isolated read-only session, each authorized by the policy exactly like an action
+        (rate limits and destination rules apply; a refusal is final). The page goes to the learner's feedback hub
+        (``agent.feedback_page``) without a decision; the question is answered with the number of measurements read
+        (or as unobservable)."""
+        q, now = item.query, self.clock.now()
+        fn = getattr(self.agent, "feedback_watch", None)
+        tgt = None
+        if callable(fn):
+            try:
+                tgt = fn(q.query_id)
+            except Exception as e:  # noqa: BLE001
+                self._note_error("learner", "feedback_watch", e)
+        if not tgt or not str(tgt.get("url", "")).startswith(("http://", "https://")):
+            return OutcomeObservation(q.query_id, OutcomeStatus.UNOBSERVABLE, observed_at=now, source="browser_watch")
+        session = self.cfg.watch_session
+        ctx = {"run_id": self.log.run_id, "actor_id": self.actor_id, "decision_id": "", "purpose": "scheduled_observation",
+               "objective_id": self.task.objective_id, "mode": self.task.mode, "now": now,
+               "counters": dict(self.counters)}
+
+        def run(op: str, **args: Any) -> Optional[ActionResult]:
+            a = ActionSpec(action_id=new_id("watch"), operation=op, modality=Modality.STRUCTURED_BROWSER,
+                           arguments={"session": session, **args}, provenance="runtime_scheduled_observation",
+                           timeout_s=60.0)
+            try:
+                auth = self.policy.authorize(a, self.task, ctx)
+            except Exception as e:  # noqa: BLE001 - fail closed
+                self._note_error("authorization", "authorize", e)
+                return None
+            if auth.verdict != AuthVerdict.ALLOW or not look_grant(self.policy, a, auth):
+                self.log.event("watch_refused", {"operation": op, "url": tgt.get("url"), "reasons": auth.reasons})
+                return None
+            try:
+                return self.env.execute(a, auth)
+            except Exception as e:  # noqa: BLE001
+                self._note_error("environment", f"watch:{op}", e)
+                return None
+
+        opened = run("browser.open_tab")
+        res = run("browser.navigate", url=str(tgt["url"])) if opened is not None and opened.status == "ok" else None
+        if opened is not None and opened.status == "ok":
+            run("browser.close_tab")
+        page = next((o for o in (res.observations if res is not None else []) if o.kind == "page"), None)
+        if page is None:
+            self.log.event("watch_observation", {"url": tgt.get("url"), "page": tgt.get("page"), "read": False,
+                                                 "status": res.status if res is not None else "refused"})
+            return OutcomeObservation(q.query_id, OutcomeStatus.UNOBSERVABLE, observed_at=now, source="browser_watch")
+        out: Dict[str, Any] = {}
+        fb = getattr(self.agent, "feedback_page", None)
+        if callable(fb):
+            try:
+                out = fb(q.query_id, page.to_dict()) or {}
+            except Exception as e:  # noqa: BLE001
+                self._note_error("learner", "feedback_page", e)
+        summ = out.get("summary") or {}
+        self.log.event("watch_observation", {"url": tgt.get("url"), "page": tgt.get("page"), "read": True,
+                                             "http_status": (page.data or {}).get("http_status"),
+                                             "changes": summ.get("changes"), "missing": summ.get("missing"),
+                                             "new": summ.get("new"), "removed": bool(summ.get("removed"))})
+        if self.cfg.watch_to_context and out.get("text"):
+            self._review_obs.append(Observation(
+                obs_id=new_id("obs"), ts=now, kind="event", text=str(out["text"])[:600],
+                quantities=[Quantity(str(m)[:80], float(v)) for m, v, _ in (summ.get("changes") or [])[:8]],
+                provenance=Provenance(source="browser_watch", uri=str(tgt.get("url", "")), retrieved_at=now,
+                                      trust=Trust.UNTRUSTED)))
+        n = len(summ.get("changes") or []) + len(summ.get("new") or [])
+        return OutcomeObservation(q.query_id, OutcomeStatus.OBSERVED, float(n), observed_at=now,
+                                  source="browser_watch", dedup_key=f"watch:{q.query_id}")
 
     def _matching_preds(self, item: PendingItem, o: OutcomeObservation) -> List[Dict[str, Any]]:
         return [p for p in self._open_preds

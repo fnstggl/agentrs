@@ -50,9 +50,10 @@ def default_sandbox_workspace(run_dir: str) -> str:
     return os.path.join(run_dir, "sandbox")
 
 
-def internal(run_dir: str, clock: Optional[Clock] = None, **_: Any) -> ModalityExecutor:
+def internal(run_dir: str, clock: Optional[Clock] = None, watch_tool: Optional[bool] = None,
+             **_: Any) -> ModalityExecutor:
     from .internal import InternalExecutor
-    return InternalExecutor(run_dir, clock=clock)
+    return InternalExecutor(run_dir, clock=clock, watch_tool=watch_tool)
 
 
 def browser(run_dir: str, clock: Optional[Clock] = None, browser_config: Any = None, **_: Any) -> ModalityExecutor:
