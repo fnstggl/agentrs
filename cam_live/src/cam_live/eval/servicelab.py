@@ -618,9 +618,11 @@ def check_expectations(prov: Dict[str, Any], expect: Sequence[str]) -> List[str]
         else:
             ok = bool(v) and str((prov.get("group_hashes") or {}).get(k, "")).startswith(v)
         if not ok:
-            bad.append(f"{e} (checkpoint: decisions={prov.get('decisions')}, objectives="
-                       f"{(prov.get('sidecar') or {}).get('objectives_completed')}, "
-                       f"{k}={str((prov.get('group_hashes') or {}).get(k, ''))[:16]})")
+            held = (f"decisions={prov.get('decisions')}, "
+                    f"objectives={(prov.get('sidecar') or {}).get('objectives_completed')}")
+            if k not in ("decisions", "objectives"):
+                held += f", {k}={str((prov.get('group_hashes') or {}).get(k, ''))[:16]}"
+            bad.append(f"{e} (the checkpoint holds {held}; {prov.get('path')})")
     return bad
 
 
