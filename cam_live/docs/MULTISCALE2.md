@@ -169,7 +169,42 @@ adds a lot, and the remainder test lets it earn influence.
 
 ## 3. ServiceLab-Strategic under the procrastination condition, debug-scale agent on CPU (section 9 protocol)
 
-RESULTS_CPU_SLS
+Protocol: section 9 of MULTISCALE.md.
+- Debug-scale agent on CPU, ServiceLab-Strategic, `lcl.base_read_bias = 20` with `--external-writes`.
+- Worlds 0 and 1, seeds 1-2, 12 learning objectives each (24 paired objectives per world).
+- MS2u at code `154f068f1`. L / MS0 / MS are section 9's runs (code `1babbde80`); the base agent is identical and
+  `ms.gen = 2` is inert for them.
+- Strategies here are generation 1's structural tool-family candidates (no generator at debug scale), so this tests
+  the gen-2 *mechanisms* with the gen-1 *representation*.
+
+Evidence: `docs/evidence/MULTISCALE2/cpu/sls_procr_w*.json`.
+
+| world 0 / world 1 | L (current CAM) | MS0 (gen 1, unlearned) | MS (gen 1, learning) | **MS2u (gen 2, unlearned)** |
+|---|---|---|---|---|
+| achieved (of 24) | 4 / 5 | 21 / 12 | 18 / 12 | **23 / 14** |
+| verified return | 0.167 / 0.206 | 0.632 / 0.377 | 0.492 / 0.372 | **0.651 / 0.427** |
+| information-action share | 0.42 / 0.49 | 0.13 / 0.16 | 0.12 / 0.22 | **0.06 / 0.16** |
+| decisions before the first state-changing action | 0.67 / 1.42 | 0.42 / 0.08 | 0.13 / 0.33 | 0.13 / 0.25 |
+| route changes between state-changing actions | 1.46 / 1.88 | 0.71 / 1.79 | 1.00 / 1.33 | 1.00 / 2.08 |
+| decisions on routes that cannot work | 0.33 / 1.08 | 1.21 / 5.17 | 1.75 / 5.75 | 0.92 / 6.29 |
+
+Paired return differences:
+
+| comparison | world 0 | world 1 |
+|---|---|---|
+| MS2u - L | +0.484 [+0.370, +0.591] (p < 0.001; achieved +0.79) | +0.220 [+0.054, +0.394] (p 0.021; achieved +0.38, p 0.004) |
+| MS2u - MS0 | +0.018 [-0.087, +0.147] (p 0.79) | +0.050 [-0.062, +0.184] (p 0.46) |
+
+**Reading.**
+- On the environment built so that approaches coincide with tool families, generation 2's mechanisms do as well as
+  generation 1's commitment: no significant difference.
+- Both are far better than current CAM under the information-preferring proposer.
+- Generation 2 halves the information share in world 0.
+- It still spends many decisions on the platform route in world 1, where the platform never completes. Probably
+  (not separately tested) this is because the heavy-tailed delay prior keeps a strategy with no verified signal
+  plausible for longer than gen 1's uniform{1..8}.
+- Whether generation 2's *representation* matters is the question of ServiceLab-Causal (section 4).
+
 
 ## 4. ServiceLab-Causal: cross-family strategies (debug-scale agent on CPU)
 

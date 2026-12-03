@@ -140,8 +140,9 @@ class MSConfig:
     k_rand: int = 2                       # policy test: randomised disagreement points per objective
     gen2_sim: bool = False                # debug scale only: the environment's stand-in proposer replaces the backbone's
                                           # generation (eval harness sets it; never live)
-    gen2_structural: str = "fallback"     # structural (tool-family) candidates: always | fallback (only without a
-                                          # generator or when generation gave nothing) | never
+    gen2_structural: str = "uncovered"    # structural (tool-family) candidates: always | uncovered (without a
+                                          # generator, when generation gave nothing, and for every available tool
+                                          # family no generated strategy lists) | fallback (the first two) | never
 
     @classmethod
     def from_cfg(cls, cfg: Any) -> "MSConfig":

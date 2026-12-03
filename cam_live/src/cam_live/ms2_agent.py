@@ -87,8 +87,17 @@ class MS2Controller(MSController):
                     break
         return True
 
-    def _structural(self, tools: Sequence[Any]) -> None:
+    def _structural(self, tools: Sequence[Any], uncovered_only: bool = False) -> None:
+        """Structural (tool-family) candidates. ``uncovered_only``: only for families no current strategy lists, so
+        the focus can never make an available tool unreachable (ServiceLab-Causal: a fixed generated repertoire
+        never took a newly available tool - 0 of 8 bundles against 8 of 8 with structural candidates)."""
         for s in structural_strategies(tools):
+            if uncovered_only:
+                fam = s.ops[0] if s.ops else ""
+                names = [t.name for t in tools if getattr(t, "available", True) and t.name.startswith(fam)]
+                others = [x for x in self.reps2 if x.source != "structural"]
+                if not names or any(listed(n, x.tools) for x in others for n in names):
+                    continue
             st2 = Strategy2(s.sid, s.text, tools=list(s.ops), source="structural")
             if self._add(st2):
                 self.state.counts["structural_added"] = self.state.counts.get("structural_added", 0) + 1
@@ -405,8 +414,10 @@ class MS2Controller(MSController):
         st, c = self.state, self.c
         self.cur = {}
         gen_ready = self._generator_ready()
-        if c.gen2_structural == "always" or (c.gen2_structural == "fallback" and not gen_ready):
+        if c.gen2_structural == "always" or (c.gen2_structural in ("fallback", "uncovered") and not gen_ready):
             self._structural(tools)
+        elif c.gen2_structural == "uncovered" and self.reps2:
+            self._structural(tools, uncovered_only=True)
         ev, pairs = self._evidence2()
         R = self._remaining()
         reps = self.eligible(tools)
@@ -444,7 +455,7 @@ class MS2Controller(MSController):
                 except Exception as e:  # noqa: BLE001
                     st.counts["deliberation_errors"] = st.counts.get("deliberation_errors", 0) + 1
                     rec["deliberation_error"] = f"{type(e).__name__}: {e}"[:300]
-            if not reps and c.gen2_structural == "fallback":
+            if not reps and c.gen2_structural in ("fallback", "uncovered"):
                 self._structural(tools)
                 reps = self.eligible(tools)
                 rows_b = self._rows2(ev, R, reps, False, None)
