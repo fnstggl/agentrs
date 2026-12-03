@@ -35,12 +35,14 @@ case "$ARM" in
   # generation 2 (docs/MULTISCALE2.md): MS2u improved mechanism, nothing learned (bootstrap only); MS2 with lifetime
   # learning (statistical delays / milestones, strategic network, authority from the policy test); MS2g MS2u without
   # the information gate; MS2s MS2u with generation 1's tool-family focus only (no gate, no exec split, no suspend)
-  MS2u) ARMSET=(--set 'ms.enabled=true' --set 'ms.gen=2' --set 'ms.learn=false') ;;
+  MS2u|MS2n) ARMSET=(--set 'ms.enabled=true' --set 'ms.gen=2' --set 'ms.learn=false') ;;   # MS2n: eval, MS2's
+                                                       # weights with the bootstrap's strategic decisions
   MS2|MS2F)  ARMSET=(--set 'ms.enabled=true' --set 'ms.gen=2') ;;
   MS2g) ARMSET=(--set 'ms.enabled=true' --set 'ms.gen=2' --set 'ms.learn=false' --set 'ms.info_gate=false') ;;
   # with causal strategies from the debug-scale stand-in proposer (family SLC only): unlearned / learning
   MS2us) ARMSET=(--set 'ms.enabled=true' --set 'ms.gen=2' --set 'ms.learn=false' --set 'ms.gen2_sim=true') ;;
   MS2s|MS2sF) ARMSET=(--set 'ms.enabled=true' --set 'ms.gen=2' --set 'ms.gen2_sim=true') ;;
+  MS2sn) ARMSET=(--set 'ms.enabled=true' --set 'ms.gen=2' --set 'ms.learn=false' --set 'ms.gen2_sim=true') ;;
   *) echo "unknown arm $ARM"; exit 2 ;;
 esac
 if [ "$MODE" = learn ]; then
@@ -56,6 +58,8 @@ else
   # the strategic network at full authority only where it learned (MS); MS0 keeps its evidence model
   # (agent.learning=false stops every gradient step; ms.learn stays as trained so its conditioning is used)
   case "$ARM" in MS|MSF|MSh|MS2|MS2F|MS2s|MS2sF) EXTRA+=(--set 'ms.authority_fixed=1.0') ;; esac
+  # generation 2's acquired strategic knowledge is used only through the learned policy (MS2F / MS2sF); MS2n / MS2sn
+  # keep the same weights with the bootstrap's strategic decisions
 fi
 # further KEY=VALUE overrides of an experimental condition (e.g. MS_SETS="lcl.base_read_bias=10"), recorded in the run
 for kv in ${MS_SETS:-}; do EXTRA+=(--set "$kv"); done
