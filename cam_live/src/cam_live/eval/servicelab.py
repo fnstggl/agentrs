@@ -527,6 +527,30 @@ def lcl_measures(agent: Any, objective_id: str) -> Dict[str, Any]:
     return {"decisions": rows}
 
 
+def save_latest(agent: Any, run_dir: str, ck: str, i: int) -> str:
+    """Save the agent after objective ``i`` into a new directory (checkpoints are immutable: saving again at the same
+    path raises - until 2026-12-02 every save after the first objective failed silently, so ``agent_checkpoint`` held
+    the weights after the FIRST objective only; found by the multiscale workstream, feat/cam-multiscale 84b77cd1c) and
+    point ``ck`` (a symlink) at it; the previous one is removed."""
+    import os
+    import shutil
+    path = os.path.join(run_dir, f"agent_checkpoint_obj{i:02d}")
+    if os.path.isdir(path):
+        shutil.rmtree(path)
+    agent.save(path)
+    old = os.path.realpath(ck) if os.path.islink(ck) else None
+    tmp = ck + ".tmp"
+    if os.path.lexists(tmp):
+        os.remove(tmp)
+    os.symlink(os.path.basename(path), tmp)
+    if os.path.isdir(ck) and not os.path.islink(ck):
+        shutil.rmtree(ck)                     # a directory left by the earlier (pre-fix) code
+    os.replace(tmp, ck)
+    if old and os.path.isdir(old) and os.path.realpath(old) != os.path.realpath(path):
+        shutil.rmtree(old, ignore_errors=True)
+    return path
+
+
 def cmd_run(a: Any) -> int:
     import contextlib
     import os
@@ -604,9 +628,11 @@ def cmd_run(a: Any) -> int:
                 r["lcl_state"] = agent.lcl.state.summary()
                 r["lcl_updates"] = agent.lcl.updates
             res["objectives"].append(r)
-            with contextlib.suppress(Exception):
-                agent.save(ck)
-                res["saved"] = ck
+            try:
+                res["saved"] = save_latest(agent, run_dir, ck, i)
+                res["saved_after_objective"] = i
+            except Exception as e:  # noqa: BLE001 - recorded (it was silently suppressed before 2026-12-02)
+                res.setdefault("save_errors", []).append({"objective": i, "error": f"{type(e).__name__}: {e}"[:300]})
             with open(out_path, "w") as f:
                 json.dump(res, f, default=str, indent=1)
             w = r["servicelab"]
