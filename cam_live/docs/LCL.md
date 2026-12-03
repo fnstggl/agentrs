@@ -98,6 +98,15 @@ over frozen Ornith *with* records is +0.108 [-0.023, 0.214] (p 0.156): in-contex
 and history and acquired weights add (E 0.344 -> EH 0.431). One world; seed noise is large (CAM Reuse: 15 / 32 vs
 21 / 32 for one frozen arm). Evidence `heldout_hist_*_w0.md`.
 
+**Correction (2026-12-03).** The "trained weights" of every ServiceLab held-out arm above (E, EH; also the weights-only
+5 / 8 vs 0 / 8 and return 0.152 -> 0.344 comparisons derived from them) were the weights after the FIRST of the 8
+learning objectives, not after all 8: agent checkpoints are immutable and `eval/servicelab.py cmd_run` saved every
+objective to the same path inside `contextlib.suppress(Exception)`, so every later save failed silently
+(`runs/cam_live/sl/main/w0/learn_L`: 8 objectives over 81 min, `agent_checkpoint` written 7 min after the start).
+The comparisons are real but measure ~1 objective of learning; what 8 objectives of learning give held out is not
+measured. Fixed on feat/cam-live 7d96c6adf (found by the multiscale workstream); the held-out runs have not been
+repeated.
+
 ## Targeted integrations (2026-11-30, second directive)
 
 One tilt of the base distribution (Ornith's pooled prior, LA's calibrated residual) carries every learned component:
