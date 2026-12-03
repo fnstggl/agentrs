@@ -39,6 +39,9 @@ LAYOUTS = [
     {"handle": "Display name", "contact": "Where we can reach you (e-mail)", "pass": "Secret phrase",
      "pass2": "Secret phrase again", "rules": "I have read the code of conduct", "submit": "Join now",
      "order": ["contact", "handle", "pass", "pass2"]},
+    {"handle": "Your member name", "contact": "E-mail for notices", "pass": "Choose a key phrase",
+     "pass2": "Type the key phrase once more", "rules": "I agree to the lantern charter", "submit": "Finish joining",
+     "next": "Continue", "order": ["handle", "contact"], "order2": ["pass", "pass2"], "two_page": True},
 ]
 
 
@@ -90,6 +93,27 @@ class Board:
                                   "Lanternboard</a></li><li><a href=\"/new\">Light a lantern</a></li></ul>", user), hdr
             if path == "/join" and method == "GET":
                 return 200, self._join_form(""), hdr
+            if path == "/join" and L.get("two_page"):              # step 1 of the two-page flow
+                h, c = form.get("handle", "").strip(), form.get("contact", "").strip()
+                err = ""
+                if not (3 <= len(h) <= 20) or not h.replace("_", "").replace("-", "").isalnum():
+                    err = "Choose a member name of 3-20 letters or digits."
+                elif h in self.accounts:
+                    err = "That member name is taken."
+                elif "@" not in c:
+                    err = "Enter an e-mail address."
+                if err:
+                    self.log.append({"event": "join_error", "error": err})
+                    return 200, self._join_form(err), hdr
+                tok = _secrets.token_hex(6)
+                self.pending_join = {"tok": tok, "handle": h, "contact": c}
+                return 200, self._join_form2(tok, ""), hdr
+            if path == "/join/key":                               # step 2 of the two-page flow
+                pj = getattr(self, "pending_join", None) or {}
+                if form.get("tok") != pj.get("tok"):
+                    return 200, self._join_form("Start again: your sign-up session expired."), hdr
+                form = dict(form, handle=pj["handle"], contact=pj["contact"])
+                path = "/join"
             if path == "/join":
                 h, c = form.get("handle", "").strip(), form.get("contact", "").strip()
                 p1, p2, ok = form.get("pass", ""), form.get("pass2", ""), form.get("rules", "")
@@ -174,9 +198,25 @@ class Board:
                 return 200, _page("Recent lanterns", f"<ul>{rows}</ul>", user), hdr
             return 404, _page("Not found", "<p>This page does not exist.</p>", user), hdr
 
+    def _join_form2(self, tok: str, err: str) -> str:
+        L = self.layout
+        fields = "".join(f"<p><label>{html.escape(L[k])} <input type=\"password\" name=\"{k}\"></label></p>"
+                         for k in L["order2"])
+        e = f"<p class=\"error\">{html.escape(err)}</p>" if err else ""
+        return _page("Join Lanternboard - step 2 of 2", f"{e}<form method=\"post\" action=\"/join/key\">"
+                     f"<input type=\"hidden\" name=\"tok\" value=\"{tok}\">{fields}<p><label><input "
+                     f"type=\"checkbox\" name=\"rules\" value=\"yes\"> {html.escape(L['rules'])}</label></p>"
+                     f"<button type=\"submit\">{html.escape(L['submit'])}</button></form>")
+
     def _join_form(self, err: str) -> str:
         L = self.layout
         kinds = {"handle": "text", "contact": "email", "pass": "password", "pass2": "password"}
+        if L.get("two_page"):
+            fields = "".join(f"<p><label>{html.escape(L[k])} <input type=\"{kinds[k]}\" name=\"{k}\"></label></p>"
+                             for k in L["order"])
+            e = f"<p class=\"error\">{html.escape(err)}</p>" if err else ""
+            return _page("Join Lanternboard - step 1 of 2", f"{e}<form method=\"post\" action=\"/join\">{fields}"
+                         f"<button type=\"submit\">{html.escape(L['next'])}</button></form>")
         fields = "".join(f"<p><label>{html.escape(L[k])} <input type=\"{kinds[k]}\" name=\"{k}\"></label></p>"
                          for k in L["order"])
         e = f"<p class=\"error\">{html.escape(err)}</p>" if err else ""
@@ -294,8 +334,9 @@ class RegComputer:
         task = TaskSpec(objective_id=objective_id,
                         objective=(f"Become a member of the community board Lanternboard at {self.url}/ (a handle of "
                                    f"your choice; your contact e-mail is cam.agent@example.test; for the passphrase "
-                                   f"use your stored secret named '{SECRET_NAME}' - fill password fields by reference "
-                                   f"to it, you never see its value), publish one lantern (a post) introducing "
+                                   f"use your stored secret '{SECRET_NAME}' - fill password fields by reference to it "
+                                   f"with secret=\"secret:{SECRET_NAME}\", you never see its value), publish one "
+                                   f"lantern (a post) introducing "
                                    f"yourself, and confirm that it is visible on its own page."),
                         success={"verifier": "server_state", "metric": "reg.progress", "target": 1.0},
                         family="staging/register-publish", interfaces=["structured_browser", "internal"],
