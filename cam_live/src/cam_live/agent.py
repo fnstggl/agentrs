@@ -1618,6 +1618,9 @@ class CamLiveAgent:
             info["feedback_readings"] = self.feedback.on_outcomes(outs)
         if verified is not None:
             info["verified"] = self._verified(verified)
+            if self.feedback is not None:                  # RF: the verifier's secondary measures (D4)
+                info["feedback_secondary"] = self.feedback.on_verified(
+                    verified, bool(info["verified"].get("accepted")))
             if info["verified"].get("accepted") and verified.objective_id == getattr(self.task, "objective_id", None):
                 self.decider.la.verified(float(verified.value), float(verified.evaluated_at),  # LA: relevance check
                                          verified.objective_id)

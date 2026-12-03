@@ -112,6 +112,13 @@ runtime:
   # states wait in host memory and the CUDA cache is emptied; restored exactly before the next learner call (AU)
   gpu_offload: true
   gpu_offload_after_s: 120
+  # RF (2026-12-03, docs/RF.md section 2.6): the adaptive budget review's notion of progress. "novelty" (new results
+  # of any action) is the behaviour of runs 2-11; "consequence" counts verified gain, confirmed effects and observed
+  # consequences, allows read-only novelty for progress_information_reviews reviews in a row and lets open consequence
+  # questions defer a stall progress_awaiting_reviews times. Integration decision of the live session.
+  progress_rule: novelty
+  progress_information_reviews: 1
+  progress_awaiting_reviews: 2
 
 # agent (agent.AgentSettings). The candidate set comes from the backbone's proposals; the agent's executed actions
 # with their results are a data section of the proposer prompt (OWN RECORDS, CB-1).
@@ -180,3 +187,16 @@ lcl:
   steps_per_decision: 3
   probe_rate: 0.1
   explore_rate: 0.15
+
+# RF (2026-12-03, docs/RF.md): generalized environmental feedback. enabled: the consequence ledger and measurement
+# obligations follow the environment's declared consequence questions of CAM's own artifacts (re-measured through the
+# verifier / the environment adapter, never a new path), the goal-conditioned consequence value learns from verified
+# outcomes and its prospective evidence is recorded; use_value: the value may enter policy updates for decisions whose
+# verified outcome is pending, only while it has authority from that evidence; meta_provisional: R_psi's pooled
+# meta-gradient may also use it. All off until the live session integrates them.
+feedback:
+  enabled: false
+  use_value: false
+  meta_provisional: false
+  note_after_s: 7200
+  obligation_horizon_s: 1209600

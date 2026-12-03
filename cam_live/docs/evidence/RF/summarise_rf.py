@@ -29,9 +29,11 @@ def t_interval(xs):
 
 
 def load(tag):
+    """``tag`` may join several batches of one condition with '+' (e.g. resp600+resp600b)."""
     runs = []
-    for f in sorted(glob.glob(os.path.join(HERE, f"{tag}_*.json"))):
-        runs += json.load(open(f))["runs"]
+    for t in tag.split("+"):
+        for f in sorted(glob.glob(os.path.join(HERE, f"{t}_*.json"))):
+            runs += json.load(open(f))["runs"]
     return runs
 
 
@@ -63,6 +65,12 @@ def summarise(tag):
                   if (a, s) in by and ("current", s) in by]
             row["minus_current_truth_last200"] = t_interval(d)
             row["minus_current_verified_total"] = t_interval(dv)
+        vp = [r.get("value_prediction") for r in rs if r.get("value_prediction")]
+        if vp:
+            row["value_prediction_concordance"] = t_interval([v["kendall_tau_b_like"] for v in vp
+                                                              if v.get("kendall_tau_b_like") is not None])
+            row["value_prediction_concordance_second_half"] = t_interval(
+                [v["kendall_second_half"] for v in vp if v.get("kendall_second_half") is not None])
         if any("hub" in r for r in rs):
             row["first_authority_at"] = {r["seed"]: r.get("first_authority_at") for r in rs}
             row["learned_weights"] = {r["seed"]: {k: round(v, 3) for k, v in (r.get("learned_weights") or {}).items()}
