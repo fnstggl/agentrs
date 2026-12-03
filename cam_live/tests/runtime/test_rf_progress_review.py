@@ -66,3 +66,23 @@ def test_consequences_count_as_progress_and_pending_ones_defer_a_stall_a_bounded
     b.s["verified_at_review"] = 1.0
     b.note(_act(100), _res(100, "posted"), "execute", True, "external_write")
     assert b.assess(1.0)["progress_kind"] == "effect"
+
+
+def test_consequences_carried_from_an_earlier_run_do_not_defer_this_runs_stall(tmp_path):
+    from cam_live.contracts import OutcomeQuery
+    rt = _make(tmp_path, lambda i: i, "consequence")
+    rt.step()
+    t0 = float(rt.started_at)
+    carried = OutcomeQuery(query_id="q_old", metric="discord.invite_joins.AbC12", kind="count", horizon_s=86400.0,
+                           issued_at=t0 - 3600.0, categories=["verifiable"])
+    own = OutcomeQuery(query_id="q_new", metric="discord.invite_joins.XyZ34", kind="count", horizon_s=86400.0,
+                       issued_at=t0 + 1.0, categories=["verifiable"])
+    goal = OutcomeQuery(query_id="q_goal", metric="membership.confirmed", kind="count", horizon_s=60.0,
+                        issued_at=t0 + 1.0, goal_relevant=True)
+    rt.pending.add(carried, origin="environment")
+    assert rt._open_consequences() == 0                      # an earlier run's invite: measured, but no deferral
+    rt.pending.add(goal, origin="environment")
+    assert rt._open_consequences() == 0                      # the objective's own readings never defer a stall
+    rt.pending.add(own, origin="environment")
+    assert rt._open_consequences() == 1
+    rt.close()
