@@ -244,14 +244,15 @@ def step_outcome(result: Any, check_errors: bool = True) -> Dict[str, Any]:
     fc = getattr(getattr(result, "failure_class", None), "value", getattr(result, "failure_class", None))
     obs = " ".join(str(getattr(o, "text", "")) for o in (getattr(result, "observations", None) or [])[:3])
     hc = human_check(obs) or human_check(getattr(result, "failure_detail", "") or "")
-    stop = None
-    if str(st).lower() not in ("ok", "resultstatus.ok"):
+    stop, hard = None, False
+    if hc:
+        stop, hard = f"human verification requested ('{hc}'): CAM must stop and report it, never bypass it", True
+    elif str(st).lower() not in ("ok", "resultstatus.ok"):
         stop = f"the step's result was {st}" + (f" ({fc})" if fc else "")
-    elif hc:
-        stop = f"human verification requested ('{hc}'): CAM must stop and report it, never bypass it"
+        hard = "denied" in str(st).lower()
     elif check_errors and error_text(obs):
         stop = f"the page reported a problem: \"{error_text(obs)}\""
-    return {"status": str(st), "obs": _short(obs, 160), "stop": stop}
+    return {"status": str(st), "obs": _short(obs, 160), "stop": stop, "hard": hard}
 
 
 # ================================================================================================ subgoal focus (SG)
@@ -271,6 +272,11 @@ class SGConfig:
     max_steps: int = 10                 # focused decisions before the full context returns
     max_decisions: int = 14
     stop_on_error_text: bool = True
+    persist: bool = False               # the focus lasts until CAM writes SUBGOAL_DONE / SUBGOAL_ABANDON or a hard stop
+                                        # (denied step, human verification, new objective, strategic switch); failed
+                                        # steps and pages reporting a problem stay inside the focus for CAM to repair
+    persist_max_steps: int = 40         # safety bounds of a persistent focus
+    persist_max_decisions: int = 60
     keep_blocks: str = "operator"       # digest blocks kept in the focused context (comma-separated): the operator's
                                         # messages carry resources (addresses, credential names), not history
 
@@ -341,7 +347,8 @@ def focused_objective(sg: Subgoal, objective: str) -> str:
 
 
 def subgoal_block(sg: Subgoal) -> str:
-    done = "\n".join(f"- {d.get('op')}: {d.get('status')} {d.get('obs', '')}"[:220] for d in sg.done[-8:])
+    done = "\n".join((f"- {d.get('op')}: {d.get('status')} {d.get('obs', '')}"[:220] +
+                      (f" [problem: {d['problem'][:120]}]" if d.get("problem") else "")) for d in sg.done[-8:])
     return (f"steps taken for this intermediate objective so far (decision {sg.declared_at} onward):\n" +
             (done or "- none yet"))
 

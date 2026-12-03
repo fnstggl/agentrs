@@ -220,3 +220,30 @@ def test_sg_failure_and_human_verification_return_control():
     b._sg_after_result(d, SimpleNamespace(status="denied", failure_class="missing_permission", failure_detail="",
                                           observations=[]))
     assert b.sg is None
+
+
+def test_persistent_focus_survives_soft_problems_and_ends_on_marker():
+    a = _SGStub()
+    a.sg_cfg = SGConfig(enabled=True, persist=True)
+    d = _decision()
+    a._sg_after_select(d, {"thinking": ["Now I will register on the board."]})
+    a._sg_after_result(d, _ok("Join. The two passphrases must match."))          # soft: stays focused
+    assert a.sg is not None and a.sg.done[-1].get("problem")
+    a._sg_after_result(d, SimpleNamespace(status="failed", failure_class="stale_observation", failure_detail="",
+                                          observations=[]))                    # soft: stays focused
+    assert a.sg is not None
+    a.sg.done = a.sg.done[:2]
+    a.n_decisions = 6
+    assert a._sg_ready()                                                       # beyond 10 steps' default bound too
+    a._sg_mode = "focused"
+    d2 = _decision("browser.click")
+    a._sg_after_select(d2, {"thinking": ["Account created. SUBGOAL_DONE"]})
+    a._sg_after_result(d2, _ok())
+    assert not a._sg_ready() and a.sg is None and a.sg_log[-1]["reason"].startswith("CAM declared")
+    b = _SGStub()
+    b.sg_cfg = SGConfig(enabled=True, persist=True)
+    d = _decision()
+    b._sg_after_select(d, {"thinking": ["Now I will register on the board."]})
+    b._sg_after_result(d, SimpleNamespace(status="denied", failure_class="missing_permission", failure_detail="",
+                                          observations=[]))                    # hard: ends
+    assert b.sg is None

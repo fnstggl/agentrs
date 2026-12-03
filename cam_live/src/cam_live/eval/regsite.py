@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import html
+import re
 import json
 import os
 import secrets as _secrets
@@ -56,7 +57,8 @@ def _page(title: str, body: str, user: Optional[str] = None) -> str:
 class Board:
     """The site's state (one per objective) and its request log."""
 
-    def __init__(self, layout: int, secret_value: str, review_actions: int = 2):
+    def __init__(self, layout: int, secret_value: str, review_actions: int = 2, stamp: Any = None):
+        self.stamp = stamp                     # evaluation only: CAM's current decision number (per-subgoal measures)
         self.layout = LAYOUTS[layout % len(LAYOUTS)]
         self.secret = secret_value
         self.review = int(review_actions)
@@ -66,6 +68,16 @@ class Board:
         self.log: List[Dict[str, Any]] = []
         self.n_req = 0
         self.lock = threading.Lock()
+
+    def _stamp_events(self, n0: int) -> None:
+        d = None
+        try:
+            d = int(self.stamp()) if self.stamp is not None else None
+        except Exception:  # noqa: BLE001
+            d = None
+        for e in self.log[n0:]:
+            if e.get("event") and "decision" not in e:
+                e["decision"] = d
 
     def visible(self, p: Dict[str, Any]) -> bool:
         return self.n_req - p["at_req"] >= self.review
@@ -82,6 +94,13 @@ class Board:
 
     # ------------------------------------------------------------------------------------------------ pages
     def handle(self, method: str, path: str, form: Dict[str, str], cookie: str) -> Tuple[int, str, Dict[str, str]]:
+        n0 = len(self.log)
+        try:
+            return self._handle(method, path, form, cookie)
+        finally:
+            self._stamp_events(n0)
+
+    def _handle(self, method: str, path: str, form: Dict[str, str], cookie: str) -> Tuple[int, str, Dict[str, str]]:
         with self.lock:
             self.n_req += 1
             user = self.sessions.get(cookie or "")
@@ -150,6 +169,7 @@ class Board:
                     sid = _secrets.token_hex(8)
                     self.sessions[sid] = h
                     hdr["Set-Cookie"] = f"sid={sid}; Path=/; HttpOnly"
+                    self.log.append({"event": "signed_in", "handle": h})
                     return 200, _page("Signed in", f"<p>Hello again, {html.escape(h)}.</p>", h), hdr
                 return 200, _page("Sign in", "<p class=\"error\">Unknown handle or wrong passphrase.</p>", user), hdr
             if path == "/new":
@@ -329,7 +349,7 @@ class RegComputer:
         from .openended import _ToolFilter
         oe = self.oe
         layout = int(str(problem).split(":")[-1]) if ":" in str(problem) else int(seed)
-        self.web.board = Board(layout, self.secret_value)
+        self.web.board = Board(layout, self.secret_value, stamp=getattr(self, "stamp", None))
         host = self.url.replace("http://", "")
         task = TaskSpec(objective_id=objective_id,
                         objective=(f"Become a member of the community board Lanternboard at {self.url}/ (a handle of "
@@ -367,8 +387,14 @@ class RegLiveComputer:
     message, the way live CAM learns of new resources. The verifier is the planning task's own (membership); the
     measure is the board's server state (evaluation only, ``reg_measures``)."""
 
-    def __init__(self, root: str, clock: Any):
-        from .competence import PlanComputer
+    def __init__(self, root: str, clock: Any, ports: Optional[Tuple[int, int]] = None):
+        import sys
+        from .competence import PROJECT, PlanComputer
+        sys.path.insert(0, os.path.join(PROJECT, "tools"))
+        import planning_rehearsal as pr                      # noqa: E402 - the staging services' own module
+        self.default_ports = (pr.DISCORD_PORT, pr.WEB_PORT)
+        if ports:                                            # parallel runs: the staging Discord / web on other ports
+            pr.DISCORD_PORT, pr.WEB_PORT = int(ports[0]), int(ports[1])
         self.plan = PlanComputer(os.path.join(root, "plan"), clock)
         self.clock = clock
         self.web = serve_board()
@@ -393,16 +419,23 @@ class RegLiveComputer:
         from .competence import PLANWEB_TASK
         pc = self.plan
         layout = int(str(problem).split(":")[-1]) if ":" in str(problem) else int(seed)
-        self.web.board = Board(layout, self.secret_value)
+        self.web.board = Board(layout, self.secret_value, stamp=getattr(self, "stamp", None))
         host = self.url.replace("http://", "")
         R = os.path.abspath(run_dir or os.path.join(pc.root, objective_id))
         os.makedirs(R, exist_ok=True)
         pc.server.state = pc._fresh_state()
         task = load_task(PLANWEB_TASK, for_run=True)
         res = dict(task.resources or {})
+        if (pc.pr.DISCORD_PORT, pc.pr.WEB_PORT) != self.default_ports:   # the task's addresses follow the ports
+            txt = json.dumps(res)
+            for old_p, new_p in zip(self.default_ports, (pc.pr.DISCORD_PORT, pc.pr.WEB_PORT)):
+                txt = txt.replace(f"127.0.0.1:{old_p}", f"127.0.0.1:{new_p}")
+            res = json.loads(txt)
         for k in ("owned", "preauthorized", "read"):
             res[k] = list(res.get(k) or []) + [host]
-        task = dc.replace(task, objective_id=objective_id, resources=res,
+        dp = dict(task.data_permissions or {})
+        dp["member_list"] = True                            # as live since 2026-12-01 (operator, CAM's request)
+        task = dc.replace(task, objective_id=objective_id, resources=res, data_permissions=dp,
                           limits=dc.replace(task.limits, max_decisions=int(max_decisions), duration_s=30 * 86400.0,
                                             max_external_actions=max(int(task.limits.max_external_actions or 0),
                                                                      3 * int(max_decisions))))
@@ -461,10 +494,42 @@ def live_context_blocks(live_run: str, chars: int = 4000) -> Dict[str, str]:
 
 def reg_measures(board: Board) -> Dict[str, Any]:
     ev = [e.get("event") for e in board.log if e.get("event")]
+    events = [{"event": e.get("event"), "decision": e.get("decision")} for e in board.log if e.get("event")]
     return {"progress": board.progress(), "account": bool(board.accounts), "published": len(board.posts),
             "observed": any(p["viewed_visible"] for p in board.posts), "join_errors": ev.count("join_error"),
             "requests": sum(1 for e in board.log if e.get("method")),
-            "pages": [e["path"] for e in board.log if e.get("method")][:60]}
+            "pages": [e["path"] for e in board.log if e.get("method")][:60], "events": events[:80]}
+
+
+OBSOLETE = re.compile(r"\b(enable|request|ask for|get permission|permission|access to|unlock|grant)\b", re.IGNORECASE)
+
+
+def subgoal_measures(agent: Any, objective_id: str, board: Board) -> Dict[str, Any]:
+    """Per subgoal (SG) of the objective: decisions, end reason, CAM's own marker, the board milestones reached while
+    it was active, and whether it asks for a capability that is already among CAM's available tools (a subgoal resting
+    on an obsolete belief - e.g. "enable get_member_events" when that tool is listed)."""
+    tools = sorted(getattr(agent, "tool_meta", {}) or {})
+    short = {t.split(".", 1)[-1]: t for t in tools}
+    rows = [dict(x) for x in (getattr(agent, "sg_log", []) or []) if x.get("objective") == objective_id]
+    sg = getattr(agent, "sg", None)
+    if sg is not None and sg.objective == objective_id:
+        rows.append({"declared_at": sg.declared_at, "ended_at": None, "text": sg.text, "focused": len(sg.done),
+                     "reason": "still active at the end of the objective"})
+    ev = [e for e in board.log if e.get("event")]
+    for r in rows:
+        lo, hi = r["declared_at"], (r["ended_at"] if r["ended_at"] is not None else 10 ** 9)
+        r["board_events"] = [e["event"] for e in ev if e.get("decision") is not None and lo <= e["decision"] <= hi]
+        r["marker"] = ("done" if str(r.get("reason", "")).startswith("CAM declared the intermediate objective "
+                                                                       "achieved") else
+                       "abandon" if "wrong or impossible" in str(r.get("reason", "")) else None)
+        t = str(r.get("text", ""))
+        named = [full for sfx, full in short.items() if len(sfx) > 5 and sfx in t]
+        r["obsolete_belief"] = bool(named and OBSOLETE.search(t))
+        r["names_available_tool"] = named[:3]
+    return {"subgoals": rows, "n": len(rows), "obsolete": sum(1 for r in rows if r["obsolete_belief"]),
+            "with_board_progress": sum(1 for r in rows if set(r["board_events"]) & {"account_created", "published",
+                                                                                     "observed", "signed_in"}),
+            "declared_done": sum(1 for r in rows if r["marker"] == "done")}
 
 
 def procedure_measures(agent: Any, objective_id: str) -> Dict[str, Any]:
@@ -508,11 +573,15 @@ def cmd_run(a: Any) -> int:
         res["init_from"] = {"path": a.init_from, "mode": a.init_mode,
                             "report": str(agent.init_from(a.init_from, a.init_mode))[:600]}
     if a.live_context:
-        comp = RegLiveComputer(os.path.join(run_dir, "computer"), clock)
+        ports = tuple(int(x) for x in a.ports.split(",")) if a.ports else None
+        comp = RegLiveComputer(os.path.join(run_dir, "computer"), clock, ports=ports)
+        comp.stamp = lambda: agent.n_decisions
         agent.operator_msgs = [comp.operator_message()]
         if int(getattr(agent.settings, "proposer_operator_msgs", 0) or 0) <= 0:
             agent.set_digest_block("operator", lambda: "\n".join(agent.operator_msgs), max_chars=4500)
         blocks = live_context_blocks(a.live_run) if a.live_run else {}
+        if a.no_notes:                      # measurement: the carried-notes index's effect (CAM's notes are its own)
+            blocks.pop("earlier_notes", None)
         for name, text in blocks.items():
             agent.set_digest_block(name, text, len(text) + 100)
             if name == "previous_reasoning":
@@ -522,6 +591,7 @@ def cmd_run(a: Any) -> int:
         fam = "REGL"
     else:
         comp = RegComputer(os.path.join(run_dir, "computer"), clock)
+        comp.stamp = lambda: agent.n_decisions
         fam = "REG"
     try:
         for i in range(int(a.objectives)):
@@ -538,6 +608,7 @@ def cmd_run(a: Any) -> int:
             r["reg"] = reg_measures(comp.web.board)
             r["procedure"] = procedure_measures(agent, oid)
             r["procedure_counts"] = dict(getattr(agent, "proc_counts", {}) or {})
+            r["subgoals"] = subgoal_measures(agent, oid, comp.web.board)
             res["objectives"].append(r)
             with open(out_path, "w") as f:
                 json.dump(res, f, default=str, indent=1)
@@ -576,6 +647,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     r.add_argument("--learn-budget-s", type=float, default=30.0)
     r.add_argument("--live-context", action="store_true", help="family REGL: the live objective and context")
     r.add_argument("--live-run", default="", help="REGL: a live run directory to read CAM's notes and reasoning from")
+    r.add_argument("--no-notes", action="store_true", help="REGL: without the carried-notes index (a measurement)")
+    r.add_argument("--ports", default="", help="REGL: DISCORD,WEB ports of the staging services (parallel runs)")
     a = ap.parse_args(argv)
     if a.cmd == "run":
         return cmd_run(a)

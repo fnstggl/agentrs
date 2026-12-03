@@ -3460,8 +3460,11 @@ class CamLiveAgent:
             return
         self.sg = None
         self.proc_counts["sg_ended"] = self.proc_counts.get("sg_ended", 0) + 1
-        self.sg_log = (getattr(self, "sg_log", []) + [{"declared_at": sg.declared_at, "text": sg.text[:200],
-                                                       "focused": len(sg.done), "reason": reason[:200]}])[-50:]
+        self.sg_log = (getattr(self, "sg_log", []) + [{"declared_at": sg.declared_at, "ended_at": self.n_decisions,
+                                                       "text": sg.text[:200], "focused": len(sg.done),
+                                                       "reason": reason[:200],
+                                                       "objective": getattr(self.task, "objective_id", "")
+                                                       if self.task is not None else ""}])[-50:]
         self.set_digest_block("subgoal_ended", f"CAM's intermediate objective \"{sg.text[:160]}\" (set at decision "
                               f"{sg.declared_at}) ended after {len(sg.done)} focused step(s): {reason}.", 500)
         self._sg_ended_shown = False
@@ -3485,10 +3488,12 @@ class CamLiveAgent:
         if sg.strategy is not None and self._proc_strategy() not in (None, sg.strategy):
             self._sg_end("CAM's strategic level changed its approach")
             return False
-        if len(sg.done) >= int(c.max_steps):
+        max_steps = int(c.persist_max_steps if c.persist else c.max_steps)
+        max_dec = int(c.persist_max_decisions if c.persist else c.max_decisions)
+        if len(sg.done) >= max_steps:
             self._sg_end(f"{len(sg.done)} focused steps (the bound before the full context returns)")
             return False
-        if self.n_decisions - sg.declared_at > int(c.max_decisions):
+        if self.n_decisions - sg.declared_at > max_dec:
             self._sg_end("the intermediate objective is older than the bound")
             return False
         return True
@@ -3528,6 +3533,10 @@ class CamLiveAgent:
             return
         out = step_outcome(result, bool(self.sg_cfg.stop_on_error_text))
         sg.done.append({"op": decision.chosen.operation, "status": out["status"], "obs": out["obs"]})
+        if out["stop"] and self.sg_cfg.persist and not out.get("hard"):
+            sg.done[-1]["problem"] = out["stop"][:200]       # stays in the focus: CAM repairs it (persistent focus)
+            self.proc_counts["sg_soft_problems"] = self.proc_counts.get("sg_soft_problems", 0) + 1
+            return
         if out["stop"]:
             if "human verification" in out["stop"]:
                 rep = getattr(self, "operator_report", None)
