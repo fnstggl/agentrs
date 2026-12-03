@@ -324,6 +324,7 @@ class PublishingExecutor:
                         [Quantity(f"publish.drafts.{s}", float(n), kind=OutcomeKind.COUNT) for s, n in counts.items()])
 
     def _submit(self, action: ActionSpec, ctx: ExecContext, started: float) -> ActionResult:
+        declared: List[Any] = []                          # RF: consequence questions the publication declares
         clock = ctx.clock
         d = self._drafts[action.arguments["draft_id"]]
         if d["state"] == PUBLISHED and (d.get("published") or {}).get("content_sha256") == d["content_sha256"]:
@@ -389,6 +390,7 @@ class PublishingExecutor:
                          "location": where["location"], "message_id": msg["id"],
                          "environment": res.observations[0].data.get("environment", "")}
             ops, uri = res.ops, f"discord:{dest.channel_id}/{msg['id']}"
+            declared = list(res.expected_outcomes)        # RF: the message's consequence questions (responses)
         else:
             op = PrimitiveOp(op="publish.write", modality=Modality.API, started=clock.now(),
                              arguments={"destination": where["address"], "destination_name": dest.name,
@@ -420,10 +422,12 @@ class PublishingExecutor:
         d.update(state=PUBLISHED, published=published, approval_id="", reasons=[], updated_at=now)
         d["history"].append({"ts": now, "event": "published", "revision": d["revision"], "location": published["location"]})
         self._save()
-        return self._ok(action, ctx, started, f"draft {d['draft_id']} revision {d['revision']} published to "
+        out = self._ok(action, ctx, started, f"draft {d['draft_id']} revision {d['revision']} published to "
                                               f"{published['location']}", dict(self._public(d), where=self._where(d)),
                         [Quantity("publish.published.bytes", float(len(d["content"].encode("utf-8"))), unit="bytes",
                                   kind=OutcomeKind.COUNT)], ops=ops, uri=uri, sha=d["content_sha256"])
+        out.expected_outcomes = declared
+        return out
 
     @staticmethod
     def _content_binding(action: ActionSpec, ctx: ExecContext, d: Dict[str, Any]) -> str:

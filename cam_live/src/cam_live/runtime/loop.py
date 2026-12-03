@@ -121,6 +121,15 @@ class RuntimeConfig:
     min_idle_sleep_s: float = 1.0        # lower bound of one idle sleep (no busy loop when the learner returns at once)
     min_cycle_interval_s: float = 0.0    # pause between cycles whose decision did not execute successfully
     pending_retry_s: float = 300.0       # re-ask for an outcome the environment says is not available yet
+    progress_rule: str = "novelty"       # RF: the adaptive budget review's notion of progress (runtime.budget):
+                                         # "novelty" (new results of any action, the behaviour before RF) or
+                                         # "consequence" (verified progress, confirmed effects and observed
+                                         # consequences; read-only novelty for a bounded number of reviews; open
+                                         # consequence questions defer a stall for a bounded number of reviews)
+    progress_information_reviews: int = 1   # RF consequence rule: reviews in a row that new read-only content alone
+                                         # may count as progress (the research allowance)
+    progress_awaiting_reviews: int = 2   # RF consequence rule: reviews in a row that open consequence questions may
+                                         # defer a stall
     error_backoff_s: float = 30.0
     max_consecutive_errors: int = 5      # service or learner errors in a row before the run backs off (it never
                                          # pauses itself: zero human intervention, operator directive 2026-11-29)
@@ -312,6 +321,10 @@ class LiveRuntime:
         self.cfg = self._with_measurement(task)
         self._adaptive = AdaptiveSettings.from_task(task)
         self._budget = Budget(task, self._adaptive) if self._adaptive is not None else None
+        if self._budget is not None:
+            self._budget.rule = "consequence" if self.cfg.progress_rule == "consequence" else "novelty"
+            self._adaptive.max_information_reviews = max(0, int(self.cfg.progress_information_reviews))
+            self._adaptive.max_awaiting_reviews = max(0, int(self.cfg.progress_awaiting_reviews))
         self.log.provenance = task.mode
         self.log.redact.set_permissions(task.data_permissions)
         self.log.redact.set_keep_ids(self._keep_ids(task))
@@ -1298,6 +1311,9 @@ class LiveRuntime:
                 o.value, o.status = None, OutcomeStatus.UNOBSERVABLE
             if self.pending.resolve(o) is None:
                 continue                                       # duplicate of an event already reconciled
+            if (self._budget is not None and item.origin == "environment" and not item.query.goal_relevant
+                    and o.status == OutcomeStatus.OBSERVED and (_finite(o.value) or 0.0) > 0.0):
+                self._budget.note_consequence()                # RF: an observed consequence of CAM's own action
             matched = self._matching_preds(item, o)
             # journalled before it is logged: a restart neither measures it again nor loses it
             self._wal_write({"t": "outcome", "kind": item.origin, "action_id": item.action_id,
@@ -1753,9 +1769,35 @@ class LiveRuntime:
         if self._budget is not None and kind != "wait":
             ew = self._tool_effects.get(action.operation, "") == "external_write" or any(
                 self._tool_effects.get(s.operation, "") == "external_write" for s in (action.steps or []))
-            self._budget.note(action, result, kind, ew)
+            self._budget.note(action, result, kind, ew, self._tool_effects.get(action.operation, ""))
         self._agent_try("record_result", decision, result)
         self._dirty = True
+
+    def _schedule_feedback(self) -> int:
+        """RF: the learner's consequence obligations that are due (``agent.feedback_due``; absent: nothing) join the
+        pending queue with origin ``obligation`` and are measured like every other question (verifier first for
+        verifiable ones, else the environment adapter)."""
+        fn = getattr(self.agent, "feedback_due", None)
+        if not callable(fn):
+            return 0
+        try:
+            qs = fn() or []
+        except Exception as e:  # noqa: BLE001
+            self._note_error("learner", "feedback_due", e)
+            return 0
+        n = 0
+        for qd in qs[:64]:
+            try:
+                q = OutcomeQuery.from_dict(qd) if isinstance(qd, dict) else qd
+            except Exception:  # noqa: BLE001
+                continue
+            if not isinstance(q.metric, str) or not q.metric or len(q.metric) > 200 or "{" in q.metric:
+                continue
+            n += int(self.pending.add(q, decision_id=q.decision_id, origin="obligation"))
+        if n:
+            self.log.event("feedback_scheduled", {"n": n, "metrics": sorted({q.get("metric", "") if isinstance(q, dict)
+                                                                             else q.metric for q in qs[:64]})[:16]})
+        return n
 
     def _add_learner_queries(self, decision: Decision, result: ActionResult, preds: List[Dict[str, Any]],
                              exp_id: str) -> None:
@@ -1776,6 +1818,11 @@ class LiveRuntime:
             horizon, issued = _finite(q.horizon_s), _finite(q.issued_at)
             if (not isinstance(q.metric, str) or not q.metric or len(q.metric) > 200 or not isinstance(q.query_id, str)
                     or not q.query_id or horizon is None or horizon < 0 or horizon > MAX_LEARNER_HORIZON_S):
+                continue
+            if "{artifact}" in q.metric or "{action}" in q.metric:
+                # RF: a question template about an artifact the action creates is answered under the environment's
+                # own question for that artifact (the agent links the two); measured as such it names nothing (and,
+                # before canonical_query stripped artifact ids, it re-measured an earlier artifact's responses)
                 continue
             if (n >= MAX_LEARNER_QUERIES_PER_DECISION
                     or self.pending.count_origin("learner") >= MAX_LEARNER_QUERIES_PENDING):
@@ -2066,7 +2113,10 @@ class LiveRuntime:
         if not exhausted and n_dec - int(b.s["last_review_decisions"]) < st.review_every_decisions:
             return ""
         vv = _finite((self._last_verified.get("outcome") or {}).get("value"))
-        ev = b.assess(vv)
+        # RF: the environment's consequence questions about earlier actions that are still open (not goal-relevant:
+        # the verifier's objective readings are the verified-progress evidence)
+        n_open = sum(1 for i in self.pending.items() if i.origin == "environment" and not i.query.goal_relevant)
+        ev = b.assess(vv, n_open)
         lim = self._limit_state()
         used = {f: float(lim[f]["used"]) for f in SOFT}
         b.s.update(last_review_decisions=n_dec, reviews=int(b.s["reviews"]) + 1)
@@ -2082,6 +2132,15 @@ class LiveRuntime:
                            {"trigger": trigger, "evidence": ev, "extensions": exts, "used": used,
                             "limits": {f: b.limit(f) for f in SOFT}}, consequential=bool(exts))
             left = [f for f in reached if b.limit(f) <= used[f] + 1e-9]      # extend_fraction 0: nothing to add
+            return left[0] if left else ""
+        if ev.get("awaiting"):
+            # RF: nothing counted as progress, but consequences of earlier actions are still to be measured: the
+            # reached budget is extended on probation and no stall is counted (bounded: max_awaiting_reviews)
+            exts = [b.extend(f, used[f], "awaiting_consequences", n_dec, now) for f in reached]
+            self.log.event("budget_review_awaiting", {"trigger": trigger, "evidence": ev, "extensions": exts,
+                                                      "used": used, "limits": {f: b.limit(f) for f in SOFT}},
+                           consequential=bool(exts))
+            left = [f for f in reached if b.limit(f) <= used[f] + 1e-9]
             return left[0] if left else ""
         b.s["stalled"] = int(b.s["stalled"]) + 1
         stop = b.s["stalled"] > st.probation_reviews
@@ -2172,6 +2231,7 @@ class LiveRuntime:
             return rep
         if events:
             reasons.append("events")
+        self._schedule_feedback()                                                   # RF: re-measurements due
         due = self.pending.due(now)
         if due:
             reasons.append("outcomes_due")
@@ -2269,7 +2329,13 @@ class LiveRuntime:
         self._set_activity("learning")
         rewards = self._agent_try("internal_rewards", default={})                  # step 13
         if rewards:
+            fb = rewards.pop("feedback", None) if isinstance(rewards, dict) else None
             self.log.event("internal_rewards", rewards if isinstance(rewards, dict) else {"value": rewards})
+            if isinstance(fb, dict):                       # RF (section 17): consequence records, labelled
+                for row in fb.pop("journal", None) or []:
+                    if isinstance(row, dict) and str(row.get("type", "")).startswith("consequence_"):
+                        self.log.event(str(row["type"]), row)
+                self.log.event("feedback_step", fb)
         budget = self._compute_budget(self.cfg.learn_budget_s)
         updates = [u for u in (self._agent_try("learn", budget, default=[]) or []) if u is not None] \
             if budget > 0 else []                                                  # step 14

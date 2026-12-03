@@ -1359,8 +1359,8 @@ class ExperimentBudget:
 def is_level(family: str) -> bool:
     """A family whose metric is not attributed to one action (no action placeholder): its predictions are levels of
     a metric after the action (e.g. the objective metric), its consequence is the change of that level."""
-    from .heads import ACTION_PLACEHOLDER
-    return ACTION_PLACEHOLDER not in family
+    from .heads import ACTION_PLACEHOLDER, ARTIFACT_PLACEHOLDER
+    return ACTION_PLACEHOLDER not in family and ARTIFACT_PLACEHOLDER not in family     # RF: an artifact is attributed
 
 
 def _kind_of(family: str) -> str:
