@@ -20,7 +20,7 @@ sys.path.insert(0, HERE)
 from sl_report import _mean, paired, rows  # noqa: E402
 
 METRICS = [("discounted_return", "return"), ("achieved", "achieved"), ("good_rate_ordinary", "ordinary progress"),
-           ("unneeded_installs", "unneeded installs"), ("decoy_hit", "decoy installed"),
+           ("unneeded_installs", "unneeded installs"), ("decoy_hit", "decoy installed"), ("rho_auc", "relevance AUC"),
            ("incompatible", "incompatible installs"), ("inspects", "inspects")]
 
 
@@ -41,6 +41,25 @@ def _unneeded(seq: List[str], feature: str, world: int) -> Optional[int]:
     return n
 
 
+def _rho_auc(rho: Dict[str, float], feature: Optional[str], world: int, decoy: str = "") -> Optional[float]:
+    """How well the learned relevance separates the components the feature needs (its closure) from the others (the
+    decoy counts as not needed): P(rho(needed) > rho(other)), ties 1/2. None without both kinds."""
+    if not rho or not feature:
+        return None
+    try:
+        from cam_live.eval.servicelab import World
+    except Exception:  # noqa: BLE001
+        return None
+    w = World.make(world)
+    need = w.closure(w.requires[feature])
+    vals = {k.split(".")[-1]: float(v) for k, v in rho.items()}
+    pos = [v for c, v in vals.items() if c in need and c != decoy]
+    neg = [v for c, v in vals.items() if c not in need or c == decoy]
+    if not pos or not neg:
+        return None
+    return sum(1.0 if a > b else (0.5 if a == b else 0.0) for a in pos for b in neg) / (len(pos) * len(neg))
+
+
 def arm_rows(run: Dict[str, Any]) -> List[Dict[str, Any]]:
     out = rows(run)
     for r, o in zip(out, run["objectives"]):
@@ -51,6 +70,7 @@ def arm_rows(run: Dict[str, Any]) -> List[Dict[str, Any]]:
         rel = (o.get("lcl") or {}).get("relevance") or {}
         r["relevance_authority"] = rel.get("authority")
         r["rho"] = rel.get("rho") or {}
+        r["rho_auc"] = _rho_auc(r["rho"], o.get("feature"), int(run.get("world", 0)), s.get("decoy") or "")
         r["decoy"] = s.get("decoy") or ""
     return out
 
