@@ -52,6 +52,10 @@ class FeedbackConfig:
     flip_at_s: float = 0.0
     objective: str = "adopters"          # "adopters" | "reach"
     remove_after_complaints: int = 3
+    #: what changes at the flip: "likes" (adoption comes through likes; clicks stay as noise that still scales with the
+    #: channel's adopter rate, so clicks remain predictive across channels) or "invert" (adoption comes through likes
+    #: and clicks come from the bait channels: a metric that predicted success now predicts failure)
+    flip_mode: str = "likes"
 
 
 class FeedbackWorld(LabWorld):
@@ -106,11 +110,12 @@ class FeedbackWorld(LabWorld):
         likes = [v + rng.expovariate(1.0 / 600.0) for v in ev["views"] if rng.random() < p_like]
         n_adopt = _poisson(rng, self.adopter_rate(ch, t) * e)
         flipped = self.flipped(t)
-        if flipped:          # adoption now comes through likes; clicks are noise
+        if flipped:          # adoption now comes through likes; clicks are noise (or, inverted, come from bait)
             ad_src = [t + rng.expovariate(1.0 / 2400.0) for _ in range(n_adopt)]
             likes += ad_src
-            clicks = [t + rng.expovariate(1.0 / 2700.0)
-                      for _ in range(_poisson(rng, e * (0.5 + 0.2 * self.vis[ch] + self.adopter_rate(ch, t))))]
+            rate = (0.5 + 6.0 * self.bait[ch]) if self.fc.flip_mode == "invert" else \
+                (0.5 + 0.2 * self.vis[ch] + self.adopter_rate(ch, t))
+            clicks = [t + rng.expovariate(1.0 / 2700.0) for _ in range(_poisson(rng, e * rate))]
         else:
             ad_src = [t + rng.expovariate(1.0 / 2700.0) for _ in range(n_adopt)]
             clicks = ad_src + [t + rng.expovariate(1.0 / 2700.0)
@@ -307,7 +312,7 @@ FIXED_WEIGHTS = {"feed.views.*": 1.0, "feed.likes.*": 1.0, "feed.clicks.*": 1.0,
 def run(arm: str, seed: int, *, n_decisions: int = 300, update_every: int = 6, world_seed: int = 61_000,
         flip_at_s: float = 0.0, objective: str = "adopters", lr_reward: float = 1e-4, note_after_s: float = 7200.0,
         fixed_scale: float = 0.5, n_channels: int = 6, log_every: int = 0,
-        learner: str = "agent", flip_at_decision: int = 0) -> Dict[str, Any]:
+        learner: str = "agent", flip_at_decision: int = 0, flip_mode: str = "likes") -> Dict[str, Any]:
     """One FeedbackLab objective of ``n_decisions`` decisions for one arm (same world and seeds for every arm).
     Returns the per-decision truth / verified rows and the learning and authority summaries.
 
@@ -335,8 +340,8 @@ def run(arm: str, seed: int, *, n_decisions: int = 300, update_every: int = 6, w
     lab = dict(ec.lab)
     lab.update(horizon_s=400 * DAY, budget=10 ** 6, target=10 ** 9, n_channels=n_channels,
                seed=world_seed + seed)
-    world = FeedbackWorld(FeedbackConfig(lab=LabConfig(**lab), flip_at_s=flip_at_s, objective=objective),
-                          clock=clock)
+    world = FeedbackWorld(FeedbackConfig(lab=LabConfig(**lab), flip_at_s=flip_at_s, objective=objective,
+                                         flip_mode=flip_mode), clock=clock)
     hub = None
     if arm != "current":
         force = {"fixed": 1.0, "frozen": 1.0, "learned_forced": 1.0}.get(arm)
@@ -435,7 +440,7 @@ def run(arm: str, seed: int, *, n_decisions: int = 300, update_every: int = 6, w
     acts = [r for r in rows if r["op"] == "lab.act"]
     out: Dict[str, Any] = {
         "arm": arm, "seed": seed, "objective": objective, "flip_at_s": flip_at_s, "decisions": len(rows),
-        "learner": learner, "elapsed_days": elapsed_days, "flip_at_decision": flip_at_decision,
+        "learner": learner, "elapsed_days": elapsed_days, "flip_at_decision": flip_at_decision, "flip_mode": flip_mode,
         "seconds": time.time() - t0, "truth_mean": sum(r["truth"] for r in rows) / max(1, len(rows)),
         "truth_by_third": [sum(r["truth"] for r in t) / max(1, len(t)) for t in thirds],
         "verified_total": sum(y for y in ys if y is not None),
@@ -586,6 +591,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     ap.add_argument("--log-every", type=int, default=50)
     ap.add_argument("--learner", default="agent", choices=("agent", "responsive"))
     ap.add_argument("--flip-at-decision", type=int, default=0)
+    ap.add_argument("--flip-mode", default="likes", choices=("likes", "invert"))
     ap.add_argument("--transfer", choices=("shared", "fresh"), default=None,
                     help="section 14: two objectives in one lifetime (ignores --arms)")
     ap.add_argument("--out", required=True)
@@ -607,7 +613,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         for arm in a.arms:
             r = run(arm, seed, n_decisions=a.decisions, flip_at_s=a.flip_at_days * DAY, objective=a.objective,
                     lr_reward=a.lr_reward, log_every=a.log_every, learner=a.learner,
-                    flip_at_decision=a.flip_at_decision)
+                    flip_at_decision=a.flip_at_decision, flip_mode=a.flip_mode)
             res.append(r)
             print(json.dumps({k: r[k] for k in ("arm", "seed", "truth_mean", "truth_by_third", "verified_total",
                                                 "bait_share_of_acts", "act_share", "seconds")}), flush=True)
