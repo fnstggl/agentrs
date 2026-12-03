@@ -14,7 +14,7 @@ for w in 0 1; do for s in 1 2; do
   one MS2u MS2u $w $s _procr SLS "lcl.base_read_bias=20" 1 &
   one MS2 MS2F $w $s _procr SLS "lcl.base_read_bias=20" 1 &
   one MS2 MS2n $w $s _procr SLS "lcl.base_read_bias=20" 1 &
-  for a in L MS0 MS2u MS2us; do one $a $a $w $s _slc SLC "" 1 & done
+  for a in L MS2us; do one $a $a $w $s _slc SLC "" 1 & done
   one MS2s MS2sF $w $s _slc SLC "" 1 &
   one MS2s MS2sn $w $s _slc SLC "" 1 &
 done; done
