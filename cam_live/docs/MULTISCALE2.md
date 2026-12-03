@@ -205,10 +205,81 @@ Paired return differences:
   plausible for longer than gen 1's uniform{1..8}.
 - Whether generation 2's *representation* matters is the question of ServiceLab-Causal (section 4).
 
+**Held-out (acquired weights, learning off; 4 unfamiliar features x 2 passes, worlds 0-1, seeds 1-2; same condition;
+`sls_procr_heldout.json`).** The learning arm MS2 (strategic network + lifetime delay / milestone models, policy-test
+authority, which stayed at 0.00 within 12 objectives) is evaluated twice from its final checkpoint:
+- **MS2F**: the learned strategic policy decides (authority fixed at 1).
+- **MS2n**: the same weights with the bootstrap's strategic decisions.
+
+| | achieved (w0 / w1) | verified return (w0 / w1) |
+|---|---|---|
+| MS2n (acquired weights, bootstrap strategy) | 13/16 / 6/16 | 0.594 / 0.208 |
+| **MS2F (acquired weights, learned strategy)** | 15/16 / 5/16 | **0.704** / 0.249 |
+| MS2u (unlearned arm's weights, bootstrap) | 15/16 / 6/16 | 0.592 / 0.240 |
+
+- MS2F - MS2n: +0.110 [+0.018, +0.214] in world 0 (p 0.047, 8 higher / 2 lower), +0.041 (n.s.) in world 1.
+- Pooled: +0.075 [-0.003, +0.160] (p 0.083, 11 higher / 5 lower of 32).
+
+**Suggestive, not established:** acquired strategic knowledge may add value held-out. It did not earn authority while
+learning (12 objectives are far too few for the policy test, section 2.3), and its learning-phase arm was not better
+(MS2 - MS2u -0.086 / -0.003, n.s.).
+
+The no-gate ablation MS2g has one seed so far. It is worse in world 1 (-0.223 [-0.363, -0.094], p 0.016, 0 of 7
+differing objectives higher) and n.s. in world 0.
+
+
 
 ## 4. ServiceLab-Causal: cross-family strategies (debug-scale agent on CPU)
 
-RESULTS_CPU_SLC
+Protocol:
+- Family `SLC` (`eval/servicelab_causal.py`). Approaches span tool families and share tools:
+  - self-host = servicelab + config;
+  - platform = access request (delayed reply) + status check (the only place the issued token appears: necessary
+    information) + config + consecutive deploys;
+  - marketplace = access + plugin;
+  - a newly available bundle;
+  - a mid-objective tier change for deploys;
+  - forum.search returns novel but irrelevant text.
+- External writes are declared as live; no read bias.
+- Debug-scale agent, worlds 0-1, seeds 1-2, 12 learning objectives (48 paired objectives per arm).
+- Strategies:
+  - L: none.
+  - MS0 / MS2u: generation 1's tool-family candidates.
+  - MS2us: the four approaches of the stand-in proposer (fixed, world-independent, one read-first), plus structural
+    candidates for every tool family no approach lists.
+- Code `2f42cbe57`. Evidence: `docs/evidence/MULTISCALE2/cpu/slc_learn.json`.
+
+| arm | achieved (of 48) | verified return | delivered by bundle / marketplace | necessary token reads | irrelevant forum reads | info share |
+|---|---|---|---|---|---|---|
+| L (current CAM) | 9 | 0.132 | 8 / 1 | 2 | 64 | 0.27 |
+| MS0 (generation 1, tool families) | 3 | 0.037 | 2 / 1 | 2 | 97 | 0.37 |
+| MS2u (generation 2 mechanisms, tool families) | 15 | 0.176 | 9 / 6 | 4 | 37 | 0.17 |
+| **MS2us (generation 2, causal approaches)** | 15 | **0.215** | 12 / 3 | **6** | 40 | 0.23 |
+
+Paired return differences:
+
+| comparison | difference |
+|---|---|
+| MS2us - L | +0.083 [+0.027, +0.145] (p 0.009) |
+| MS2us - MS0 | **+0.178 [+0.093, +0.267] (p 0.001)** |
+| MS2us - MS2u | +0.039 [-0.030, +0.108] (p 0.30; 17 higher / 6 lower) |
+| MS0 - L | -0.095 (p 0.008) |
+
+**Reading.**
+- **Generation 1 is worse than no strategic level when approaches cross tool families.** A tool-family strategy with
+  a 0.95 focus cannot complete a route that needs four families. Its information share is the highest (0.37), with
+  97 irrelevant forum reads, because the forum family is one of its "strategies".
+- **Generation 2 is better than both.** The causal representation is ahead of the tool-family representation under
+  the same mechanisms (+0.039, n.s.). It takes 3x the necessary token reads and the most bundles.
+- At debug scale no arm completes the platform route: a cross-family procedure of 8+ precise steps is beyond an
+  untrained debug agent. Section 5b addresses that procedural competence.
+
+**What the first run showed (code `154f068f1`, kept in `slc_v1_uncovered_bug/`).** With only generated approaches,
+the focus made the newly available bundle unreachable: 0 of 8 bundles, 2 of 44 achieved, -0.099 against L. Hence the
+structural candidates for uncovered tool families.
+
+**Not yet in:** the learning arm with causal approaches (MS2s) and the SLC held-out evaluations are running.
+
 
 ## 5. Focused validation on the actual architecture (live Ornith-1.5-9B, m73.6 weights, GPU 3)
 
