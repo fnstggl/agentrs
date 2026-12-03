@@ -1,18 +1,36 @@
 #!/usr/bin/env python3
 """CAM Live CPU reservation (2026-12-03): research CPU batches saturated the machine (load 160-220 on 112 cores) and
 slowed the live run's launch-bound reasoning decode 2-3x. Every minute, every root-owned research process of the
-project's venv or CAM Reuse's venvs (ServiceLab arms, research scripts, tests) is confined, thread by thread, to cores RESEARCH (default
-24-111), keeping a narrower affinity it already has; cores 0-23 are left to the live run. The live run's own
-processes (its service users, the runtime and its supervisor, the log export) are never touched. Nothing is killed
-or reniced; it only logs what it changed."""
+project's venv or CAM Reuse's venvs (ServiceLab arms, research scripts, tests) is confined, thread by thread, to the
+research CPUs, keeping a narrower affinity it already has. Reserved for the live run: WHOLE physical cores
+0..N-1 (N = CAMLIVE_RESERVED_CORES, default 12) - both hyperthreads of each (here CPU k and k+56 share a core: an
+earlier reservation of logical CPUs 0-23 left their siblings 56-79 to research and the live decode thread on CPU 0
+ran at about half speed, 150-175 ms per step instead of 65-80). The GPUs sit on socket 0, as do cores 0..N-1. The
+live run's own processes (its service users, the runtime and its supervisor, the log export) are never touched.
+Nothing is killed or reniced; it only logs what it changed."""
 import os, sys, time
-LIVE_LO, LIVE_HI = 0, int(os.environ.get("CAMLIVE_RESERVED_LAST_CORE", "23"))
 ncpu = os.cpu_count() or 1
-RESEARCH = set(range(LIVE_HI + 1, ncpu))
+N = int(os.environ.get("CAMLIVE_RESERVED_CORES", "12"))
+
+
+def _siblings(c):
+    try:
+        txt = open(f"/sys/devices/system/cpu/cpu{c}/topology/thread_siblings_list").read().strip()
+    except OSError:
+        return {c}
+    out = set()
+    for part in txt.split(","):
+        a, _, b = part.partition("-")
+        out.update(range(int(a), int(b or a) + 1))
+    return out
+
+
+RESERVED = set().union(*(_siblings(c) for c in range(N)))
+RESEARCH = set(range(ncpu)) - RESERVED
 VENVS = ("/workspace/agentrs/.venv_ornith/bin/python", "/workspace/cam-reuse/venvs/")   # research interpreters
 SKIP = ("cam_live.runtime", "service_boot.py", "export_live_logs", "camlive_", "harness.credentials", "harness.browser")
-print(f"{time.strftime('%FT%TZ', time.gmtime())} camlive_cpuguard: research confined to {min(RESEARCH)}-{max(RESEARCH)}",
-      flush=True)
+print(f"{time.strftime('%FT%TZ', time.gmtime())} camlive_cpuguard: reserved for the live run {sorted(RESERVED)}; "
+      f"research on {len(RESEARCH)} CPUs", flush=True)
 while True:
     changed = []
     for p in os.listdir("/proc"):
@@ -32,7 +50,7 @@ while True:
             for t in os.listdir(f"/proc/{p}/task"):
                 tid = int(t)
                 cur = os.sched_getaffinity(tid)
-                if cur & set(range(LIVE_LO, LIVE_HI + 1)):
+                if cur & RESERVED:
                     os.sched_setaffinity(tid, (cur & RESEARCH) or RESEARCH)
                     n += 1
         except OSError:
