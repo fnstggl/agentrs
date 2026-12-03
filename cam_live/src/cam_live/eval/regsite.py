@@ -442,7 +442,12 @@ class RegLiveComputer:
                                                                      3 * int(max_decisions))))
         cred.store(R, "discord_bot_token", pc.token, dest=[f"{pc.pr.HOST}:{pc.pr.DISCORD_PORT}"],
                    note="staging competence evaluation token")
-        policy = PolicyService(R, pc.policy_file, clock=self.clock)
+        # the default staging authorization (as family REG): every registered loopback service - the board, the staging
+        # Discord, the neutral web - is owned and pre-authorized, so registering and publishing on the board are
+        # permitted as they are on external sites live under owned-external-1. (The rehearsal policy with its
+        # mode-wide standing profile has no routine manifest for page interactions: every board input was refused as
+        # "not declared routine" - round 2, layout 0.) Deviation from live recorded in docs/MULTISCALE2.md 5b.
+        policy = PolicyService(R, clock=self.clock)
         for port, what in ((pc.pr.WEB_PORT, "neutral staging web (stand-in for the public web)"),
                            (pc.pr.DISCORD_PORT, "staging Discord service")):
             policy.register_local_service(f"{pc.pr.HOST}:{port}", "operator", what)
