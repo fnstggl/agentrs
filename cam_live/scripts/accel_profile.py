@@ -38,6 +38,7 @@ VARIANTS = {"ref": {}, "vjp": {"slow_deferred_vjp": True}, "readers": {"slow_rea
             "nograd": {"bb.embed_grad_only_in_grad_mode": True},
             # the matched optimizer experiment (ACCELERATION.md section 7): the live default vs the gradient direction
             "adamw": {"slow_update_rule": "adamw"}, "gradtrust": {"slow_update_rule": "gradient_trust"},
+            "overlap": {"bb.embed_pipeline_overlap": True},
             "all3": {"slow_deferred_vjp": True, "slow_reader_dedup": True, "slow_cache_restore": True,
                      "slow_validation_reuse": True, "bb.embed_cache_dedup": True,
                      "bb.embed_grad_only_in_grad_mode": True, "bb.vjp_batch_tokens": 4096}}
