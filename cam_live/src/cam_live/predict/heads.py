@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import dataclasses
 import math
+import re
 from dataclasses import dataclass, field
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
@@ -248,14 +249,36 @@ def _attach_content(model: LatentModelAPI, heads: PredictHeads, pcfg: PredictCon
 # ----------------------------------------------------------------------------------------------------------------
 # queries and outcomes -> tensors
 # ----------------------------------------------------------------------------------------------------------------
+#: RF: a metric segment that names one artifact (a message / channel id, an invite code, a post id) rather than a
+#: kind of measurement; such segments are replaced by ``ARTIFACT_PLACEHOLDER`` (contains a digit and is at least 5
+#: characters, a run of at least 5 digits, or a long hex string - the shapes of platform identifiers)
+ARTIFACT_PLACEHOLDER = "{artifact}"
+_ARTIFACT_SEGMENT = re.compile(r"^(?=.*\d)[A-Za-z0-9_\-:]{5,}$|^\d{5,}$|^[0-9a-f]{8,}$")
+
+
 def canonical_query(q: OutcomeQuery, action_ids: Iterable[str] = ()) -> OutcomeQuery:
     """The query with every occurrence of an action id in its metric replaced by a placeholder, so the metric
-    name (and its hashed embedding) is shared by all actions instead of being unique per action."""
+    name (and its hashed embedding) is shared by all actions instead of being unique per action.
+
+    RF: every segment that identifies an artifact (``discord.human_responses.<channel>.<message>``,
+    ``discord.invite_joins.<code>``) is replaced by ``{artifact}`` as well. Before, such a metric stayed unique per
+    message: a question template learned from one send asked every later send about the *first* message (the runtime
+    then measured that message's responses as the new action's outcome), the world model could not share what it
+    learned across messages, and ``trust.is_level`` read the family as an unattributed level."""
     metric = q.metric
     for aid in action_ids:
         if aid and aid in metric:
             metric = metric.replace(aid, ACTION_PLACEHOLDER)
+    if any(_ARTIFACT_SEGMENT.match(s) for s in metric.split(".")):
+        metric = ".".join(ARTIFACT_PLACEHOLDER if (s != ACTION_PLACEHOLDER and _ARTIFACT_SEGMENT.match(s)) else s
+                          for s in metric.split("."))
     return q if metric == q.metric else dataclasses.replace(q, metric=metric)
+
+
+def is_template_metric(metric: str) -> bool:
+    """A metric that still contains a placeholder names no measurable quantity by itself: it is answered under the
+    environment's own question for the concrete artifact (``Predictor.adopt_queries`` links the two)."""
+    return ACTION_PLACEHOLDER in metric or ARTIFACT_PLACEHOLDER in metric
 
 
 @dataclass

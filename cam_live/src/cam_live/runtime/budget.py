@@ -19,6 +19,23 @@ tolerated ``probation_reviews`` times in a row (a reached budget is extended onc
 stops the objective at a checkpoint with status ``exhausted`` and reason ``stalled: ...``. The objective is also
 stopped at a checkpoint ``stop_before_window_end_s`` before the signed authorization window ends.
 
+RF (directive 2026-12-03 section 13; ``RuntimeConfig.progress_rule``): under the rule ``novelty`` (the behaviour
+above, the default) a window of read-only actions that return new content is progress — in live runs 8-10 it extended
+the budget through 45+ read-only decisions. Under ``consequence`` the review keeps apart what the window contained:
+
+* **verified progress** (a rise of the verifier's signed value), **procedural completion** (confirmed executed world
+  changes) and **environmental consequences** (answers to the environment's own consequence questions about CAM's
+  actions with a positive count, e.g. people responding to a message, joining through an invite) are progress;
+* **novel observations** of read-only / local actions are information, which justifies at most
+  ``max_information_reviews`` reviews in a row without any of the above (a new observation alone does not keep
+  extending the budget);
+* **pending consequences**: when nothing else counts but the environment's consequence questions about earlier actions
+  are still open, the review is ``awaiting`` — the reached budget is extended on probation without counting a stall,
+  for at most ``max_awaiting_reviews`` reviews in a row (an effective strategy is not stopped merely because its
+  feedback has not arrived; an endless wait is).
+
+The review is not the reward function: it only decides budgets.
+
 Hard bounds are not here: money, the authorization window and the hourly external-action rate are enforced by the
 authorization service (``harness/auth/limits.py``), which ignores the soft totals of an adaptive task. Nothing the
 learner sends reaches this module except through the results of the actions it chose.
@@ -39,6 +56,7 @@ from .tasks import ADAPTIVE_KEY
 #: the soft totals of an adaptive task (initial budgets); money is never one
 SOFT = ("duration_s", "compute_s", "max_decisions", "max_external_actions")
 STALLED, WINDOW = "stalled", "authorization_window"
+NOVELTY, CONSEQUENCE = "novelty", "consequence"          # RuntimeConfig.progress_rule
 _RING = 256
 _SEEN = 4000
 #: volatile parts of a result (times, ids, long numbers, timing decimals), as agent.result_signature removes them
@@ -55,6 +73,9 @@ class AdaptiveSettings:
     probation_reviews: int = 1            # stalled reviews in a row that are tolerated (one probation extension)
     external_actions_per_hour: float = 0.0   # hard rate, enforced by the authorization service (required)
     stop_before_window_end_s: float = 600.0  # stop at a checkpoint this long before the authorization window ends
+    # RF (consequence rule only; runtime configuration, not task fields)
+    max_information_reviews: int = 1      # reviews in a row that new read-only content alone may count as progress
+    max_awaiting_reviews: int = 2         # reviews in a row that open consequence questions may defer a stall
 
     @classmethod
     def from_task(cls, task: TaskSpec) -> Optional["AdaptiveSettings"]:
@@ -107,7 +128,9 @@ class Budget:
             "objective_id": task.objective_id, "initial": init, "limits": dict(init), "extensions": [],
             "n_extensions": 0, "reviews": 0, "stalled": 0, "last_review_decisions": 0, "verified_at_review": None,
             "stop": "", "stop_reason": "", "window_end": None, "window_checked_at": None,
-            "ring": [], "seen_results": [], "seen_repeats": []}
+            "ring": [], "seen_results": [], "seen_repeats": [],
+            "info_streak": 0, "awaiting_streak": 0, "consequences": 0}
+        self.rule = NOVELTY
 
     # -- persistence ---------------------------------------------------------------------------------------------
     def to_state(self) -> Dict[str, Any]:
@@ -141,8 +164,11 @@ class Budget:
         return ext
 
     # -- evidence ------------------------------------------------------------------------------------------------
-    def note(self, action: ActionSpec, result: ActionResult, kind: str, external_write: bool) -> None:
-        """One decision's result (waits are not recorded). Idempotent per action id (journal replay)."""
+    def note(self, action: ActionSpec, result: ActionResult, kind: str, external_write: bool,
+             side_effects: str = "") -> None:
+        """One decision's result (waits are not recorded). Idempotent per action id (journal replay).
+        ``side_effects``: the tool's declared class ("external_write" | "external_read" | "local" | "none"); an
+        action that writes nothing outside CAM is a read for the consequence rule."""
         ring: List[Dict[str, Any]] = self.s["ring"]
         if any(e["action_id"] == action.action_id for e in ring[-64:]):
             return
@@ -162,11 +188,18 @@ class Budget:
                 self.s["seen_repeats"] = (self.s["seen_repeats"] + [rep_key])[-_SEEN:]
         ring.append({"action_id": action.action_id, "op": action.operation[:80], "internal": internal,
                      "executed": executed, "status": str(result.status)[:16], "new": new, "repeat": repeat,
-                     "effect": effect})
+                     "effect": effect, "read": (not internal) and not external_write
+                     and side_effects != "external_write"})
         self.s["ring"] = ring[-_RING:]
 
-    def assess(self, verified_value: Optional[float]) -> Dict[str, Any]:
-        """Progress over the last W recorded decisions (facts only; see the module docstring)."""
+    def note_consequence(self, n: int = 1) -> None:
+        """An answer to one of the environment's consequence questions about CAM's actions showed a positive count
+        (counted towards the next review, then reset)."""
+        self.s["consequences"] = int(self.s.get("consequences", 0)) + int(n)
+
+    def assess(self, verified_value: Optional[float], pending_consequences: int = 0) -> Dict[str, Any]:
+        """Progress over the last W recorded decisions (facts only; see the module docstring). Under the consequence
+        rule this also advances the information / awaiting streaks: call it once per review."""
         st = self.settings
         window = self.s["ring"][-st.review_every_decisions:]
         acts = [e for e in window if not e["internal"]]
@@ -177,12 +210,31 @@ class Budget:
         prev = self.s["verified_at_review"]
         gain = (verified_value - prev) if (verified_value is not None and prev is not None) else 0.0
         new_share, rep_share = (n_new / n if n else 0.0), (n_rep / n if n else 0.0)
-        progress = bool(n_eff > 0 or gain > 0 or (n > 0 and new_share >= st.min_new_share
-                                                  and rep_share <= st.max_repeat_share))
+        novel = bool(n > 0 and new_share >= st.min_new_share and rep_share <= st.max_repeat_share)
+        progress = bool(n_eff > 0 or gain > 0 or novel)
+        n_cons = int(self.s.get("consequences", 0))
+        n_read_new = sum(1 for e in acts if e["new"] and e.get("read", False))
+        kind, awaiting = ("verified" if gain > 0 else "effect" if n_eff > 0 else "novelty" if novel else ""), False
+        if self.rule == CONSEQUENCE:
+            self.s["consequences"] = 0
+            if gain > 0 or n_eff > 0 or n_cons > 0:
+                progress, kind = True, ("verified" if gain > 0 else "effect" if n_eff > 0 else "consequence")
+                self.s["info_streak"] = self.s["awaiting_streak"] = 0
+            elif novel and int(self.s.get("info_streak", 0)) < st.max_information_reviews:
+                progress, kind = True, "information"
+                self.s["info_streak"] = int(self.s.get("info_streak", 0)) + 1
+            else:
+                progress, kind = False, ""
+                if pending_consequences > 0 and int(self.s.get("awaiting_streak", 0)) < st.max_awaiting_reviews:
+                    awaiting = True
+                    self.s["awaiting_streak"] = int(self.s.get("awaiting_streak", 0)) + 1
         ops: Dict[str, int] = {}
         for e in acts:
             ops[e["op"]] = ops.get(e["op"], 0) + 1
-        return {"progress": progress, "window_decisions": len(window), "environment_actions": n,
+        return {"progress": progress, "progress_kind": kind, "awaiting": awaiting, "rule": self.rule,
+                "consequences": n_cons, "pending_consequences": int(pending_consequences),
+                "new_read_results": n_read_new, "information_streak": int(self.s.get("info_streak", 0)),
+                "window_decisions": len(window), "environment_actions": n,
                 "executed": sum(1 for e in acts if e["executed"]), "new_results": n_new, "repeats": n_rep,
                 "verified_effects": n_eff, "verifier_gain": gain, "new_share": round(new_share, 4),
                 "repeat_share": round(rep_share, 4), "operations": dict(sorted(ops.items(), key=lambda kv: -kv[1])[:8]),

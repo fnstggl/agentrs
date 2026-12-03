@@ -1752,6 +1752,7 @@ class SkillExecutor:
         observations: List[Observation] = []
         step_log: List[Dict[str, Any]] = []
         state = {"termination": "", "interface_changed": False, "start_obs": "", "end_obs": "", "post": []}
+        expected: List[Any] = []     # RF: consequence questions the steps' environments declared (kept, not dropped)
         start_state = [self._state] if self._state is not None else []
         feats = state_features(start_state)
         app = skill.applicability_model()
@@ -1784,6 +1785,9 @@ class SkillExecutor:
                             compute_s=sum(s.get("compute_s", 0.0) for s in step_log),
                             money=sum(s.get("money", 0.0) for s in step_log))
             res.artifacts.update(skill_id=skill.skill_id, skill_version=str(skill.version), termination=state["termination"])
+            if expected:                                   # RF: what the executed steps will have consequences on
+                have = {q.query_id for q in res.expected_outcomes}
+                res.expected_outcomes = list(res.expected_outcomes) + [q for q in expected if q.query_id not in have]
             option["applicability"] = {"p": app.p(feats), "n": app.n}
             if self._depth == 1:
                 self._ops_total += len(ops)
@@ -1869,6 +1873,7 @@ class SkillExecutor:
                 state["termination"] = "denied" if refused.status == ResultStatus.DENIED else "needs_approval"
                 return None, finish(refused, refused.status, refused.failure_class, refused.failure_detail, None)
             sub = self._dispatch(step, ctx)
+            expected.extend(sub.expected_outcomes or [])
             self._note_observations(sub.observations)     # nested skills start from the state the steps produced
             if sub.ops:
                 ops.extend(sub.ops)

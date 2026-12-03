@@ -1169,6 +1169,12 @@ class CamLiveAgent:
                 PROPOSAL_INSTRUCTIONS_EXPECTED if s.proposer_expected else PROPOSAL_INSTRUCTIONS).format(k=s.proposer_k)))
         self.learner.add_probe("policy", self._policy_probe)
         self.meta.inner.credit_fn = self._credit_for        # KF-E01: retrospective credit reaches the policy update
+        # RF (directive 2026-12-03): generalized environmental feedback (section ``feedback``, off by default)
+        self.feedback = None
+        if (cfg.section("feedback") or {}).get("enabled"):
+            from .feedback.agent_hook import AgentFeedback
+            self.feedback = AgentFeedback(self, cfg.section("feedback"))
+            self.meta.inner.credit_fn = self.feedback.chain(self._credit_for)
         self.meta.check_learner_optimizers(list(self.learner.optimizers.values()))
         self.evaluator_loss = next((p for p in self.providers if p.name == "evaluator"), None)
         # ---- prediction, decision, generation, imagination (one fast state, shared) ----
@@ -1407,6 +1413,8 @@ class CamLiveAgent:
                 except DiskSpaceLow as e:                  # reported to the runtime by the next learn()
                     self._storage_alarm = e
             self.meta.new_objective()                      # KF-E05: R_psi's lifetime context is not reset
+            if self.feedback is not None:                  # RF: the value is kept, its authority is re-earned
+                self.feedback.hub.new_objective()
             self.lifetime += 1
         self.learner.reset_fast()
         self.predictor.set_fast_state(self.learner.fast_state)
@@ -1606,6 +1614,8 @@ class CamLiveAgent:
             self._goal_free_outcome(o, owner, q)
         for ex in touched:
             self._annotate_verified_delta(ex)
+        if self.feedback is not None:                      # RF: consequence readings (ledger, obligations)
+            info["feedback_readings"] = self.feedback.on_outcomes(outs)
         if verified is not None:
             info["verified"] = self._verified(verified)
             if info["verified"].get("accepted") and verified.objective_id == getattr(self.task, "objective_id", None):
@@ -3401,6 +3411,8 @@ class CamLiveAgent:
             existing.outcomes = list(existing.outcomes) + [o for o in outcomes if o.query_id not in held]
             existing.duration_s = max(0.0, float(result.ended - result.started)) if result.ended else 0.0
             self.store.update(existing)
+        if self.feedback is not None and not replay:       # RF: its consequence questions become obligations
+            self.feedback.on_result(exp_id)
         if self.persist is not None:                       # PS: this decision becomes the next position of the chain
             self.persist.commit(decision.decision_id, context_refs=refs, post_refs=post,
                                 objective_id=decision.objective_id, ts=float(decision.ts))
@@ -3759,7 +3771,16 @@ class CamLiveAgent:
         self.rewarded_since_update.extend(ids)
         self.unrewarded = []
         out["exp_ids"] = ids
+        if self.feedback is not None:                      # RF: notes, verified targets, value refits, journal rows
+            out["feedback"] = self.feedback.step()
         return _jsonable(out)
+
+    def feedback_due(self) -> List[Dict[str, Any]]:
+        """RF: re-measurement questions of the consequence obligations that are due (the runtime schedules them in
+        its pending queue with origin ``obligation`` and measures them through the verifier / the environment)."""
+        if self.feedback is None:
+            return []
+        return [q.to_dict() for q in self.feedback.due()]
 
     # ============================================================================================ step 14
     def learn(self, budget_s: float) -> List[LearningUpdateRecord]:
@@ -4004,7 +4025,8 @@ class CamLiveAgent:
                                     "goal_free": self.goal_free.state_dict(),
                                     "goal_free_fast": self.goal_free.fast.state_dict(),
                                     "py_rng": _rng_state(self.rng), "proposer_rng": _rng_state(self.proposer.rng),
-                                    "persistent_state": self.persist.state_dict() if self.persist is not None else None}
+                                    "persistent_state": self.persist.state_dict() if self.persist is not None else None,
+                                    "feedback": self.feedback.state_dict() if self.feedback is not None else None}
         init = getattr(self, "init_provenance", None)        # LL: a warm-started lifetime names where it began
         info = save_checkpoint_at(path, state, notes=f"agent decisions={self.n_decisions}", clock=self.clock,
                                   parent=(self.checkpoint_id or f"{init['checkpoint_id']} ({init['mode']} warm start)")
@@ -4032,6 +4054,8 @@ class CamLiveAgent:
         if getattr(self.meta, "restored_fresh", None):          # RW-1: parts absent from an older checkpoint
             self.restore_report["meta_restored_fresh"] = list(self.meta.restored_fresh)
         self._load_meta_batches(aux.get("meta_batches", {}))
+        if self.feedback is not None:                      # RF: None = a checkpoint written before RF (starts empty)
+            self.restore_report["feedback_restored"] = self.feedback.load_state_dict(aux.get("feedback"))
         self.predictor.set_fast_state(self.learner.fast_state)
         self._load_predictor_state(aux.get("predictor", {}))
         if aux.get("goal_free"):
@@ -4182,6 +4206,12 @@ class CamLiveAgent:
                 if sp:
                     copy_records(sp, self.store, missing)
             self.meta.load_state_dict(warm_meta_state(self.meta.state_dict(), ag.get("meta") or {}))
+            if self.feedback is not None:                  # RF: consequences still arriving follow the lifetime
+                rep["feedback"] = self.feedback.load_state_dict(ag.get("feedback"))
+                if rep["feedback"]:
+                    hub = self.feedback.hub
+                    hub.obligations = hub.obligations.carry(float(self.clock.now()))
+                    hub.q_owner = {k: v for k, v in hub.q_owner.items() if k not in hub.obligations.by_query}
             carry = carry_obligations(self, src)          # delayed outcomes of the source's decisions (same ids)
             if ex.get("agent"):
                 self._load_json_state(warm_state("agent", json.loads(json.dumps(self._json_state())), ex["agent"],
@@ -4202,6 +4232,8 @@ class CamLiveAgent:
                 pend()
             # the run's objective is a new objective of the continuing lifetime (as set_objective after another)
             self.meta.new_objective()
+            if self.feedback is not None:
+                self.feedback.hub.new_objective()
             self.lifetime += 1
             if self.task is not None:
                 self.meta.register_objective(self.task)
@@ -4429,7 +4461,10 @@ class CamLiveAgent:
     # ============================================================================================ step 17 / status
     def next_wake(self) -> Optional[float]:
         """The agent itself needs no wake-up: outcomes the environment will report are scheduled by the runtime and
-        the readings it predicts arrive with the next observation of meaningful work."""
+        the readings it predicts arrive with the next observation of meaningful work. RF: with consequence
+        obligations, the next re-measurement time (the runtime then schedules it through ``feedback_due``)."""
+        if self.feedback is not None:
+            return self.feedback.hub.obligations.next_due()
         return None
 
     def status(self) -> Dict[str, Any]:
@@ -4442,6 +4477,7 @@ class CamLiveAgent:
             "reward_validity": {k: v for k, v in self.meta.validity.summary().items() if k != "by_mix"}
             if hasattr(self.meta, "validity") else None,
             "meta_events": len(self.meta.events), "ledger_entries": len(self.meta.ledger),
+            "feedback": self.feedback.status() if self.feedback is not None else None,
             "credit_default": self.assigner.default, "store_records": self.store.count(),
             "predictions": len(self.predictions), "planner_horizon": self.planner.controller.allowed(),
             "parameters": {k: cp[k] for k in ("frozen", "experiential", "adapters", "adapters_lora",
