@@ -36,3 +36,101 @@ def test_block_states_plan_and_next_step():
                   [{"op": "browser.fill", "status": "ok", "obs": "e-mail filled"}])
     b = procedure_block(p)
     assert "declared at its decision 7" in b and "NEXT unfinished step" in b and "browser.fill: ok" in b
+
+
+# ------------------------------------------------------------------------------------------------ agent hooks (safety)
+import inspect  # noqa: E402
+
+from cam_live import procedure as _procmod  # noqa: E402
+from cam_live.agent import CamLiveAgent  # noqa: E402
+from cam_live.procedure import ProcConfig  # noqa: E402
+
+
+class _Report:
+    def __init__(self):
+        self.rows = []
+
+    def add(self, operation, failure_class, detail, **kw):
+        self.rows.append((operation, failure_class, detail))
+        return {"new": True}
+
+
+class _Stub:
+    _proc_end = CamLiveAgent._proc_end
+    _proc_ready = CamLiveAgent._proc_ready
+    _proc_after_result = CamLiveAgent._proc_after_result
+    _proc_after_select = CamLiveAgent._proc_after_select
+    _proc_strategy = CamLiveAgent._proc_strategy
+
+    def __init__(self):
+        self.proc_cfg = ProcConfig(enabled=True)
+        self.proc, self._proc_mode, self._proc_ended, self.proc_counts = None, "", "", {}
+        self.blocks, self.n_decisions, self.ms = {}, 5, None
+        self.task = SimpleNamespace(objective_id="o1")
+        self.operator_report = _Report()
+        self.proposer = SimpleNamespace(last_action_sample={})
+
+    def set_digest_block(self, name, block, max_chars=600):
+        self.blocks[name] = block
+
+
+def _decision(op="browser.navigate"):
+    return SimpleNamespace(chosen=SimpleNamespace(operation=op, action_id="a1"), diagnostics={}, objective_id="o1")
+
+
+def _declare(a):
+    d = _decision()
+    a._proc_after_select(d, {"thinking": ["Plan: 1. open the join page. 2. fill the form. 3. submit it."]})
+    a._proc_after_result(d, SimpleNamespace(status="ok", failure_class=None, failure_detail="",
+                                            observations=[SimpleNamespace(text="page loaded")]))
+    return d
+
+
+def test_agent_captures_declared_plan_and_carries_it():
+    a = _Stub()
+    d = _declare(a)
+    assert d.diagnostics["procedure"]["mode"] == "declared" and a.proc is not None
+    assert a._proc_ready() and "NEXT unfinished step" in a.blocks["procedure"]
+
+
+def test_human_verification_returns_control_and_reports():
+    a = _Stub()
+    _declare(a)
+    a._proc_ready()
+    a._proc_mode = "carried"
+    d = _decision("browser.click")
+    a._proc_after_select(d, {})
+    a._proc_after_result(d, SimpleNamespace(status="ok", failure_class=None, failure_detail="",
+                                            observations=[SimpleNamespace(text="Please complete the CAPTCHA")]))
+    assert a.proc is None and "human verification" in a._proc_ended
+    assert a.operator_report.rows and a.operator_report.rows[0][1] == "human_verification"
+    assert "ended" in a.blocks["procedure"]
+
+
+def test_denied_step_returns_control():
+    a = _Stub()
+    _declare(a)
+    a._proc_ready()
+    a._proc_mode = "carried"
+    d = _decision("browser.fill")
+    a._proc_after_select(d, {})
+    a._proc_after_result(d, SimpleNamespace(status="denied", failure_class="missing_permission", failure_detail="",
+                                            observations=[]))
+    assert a.proc is None and "denied" in a._proc_ended
+
+
+def test_new_objective_and_step_bound_end_the_procedure():
+    a = _Stub()
+    _declare(a)
+    a.task = SimpleNamespace(objective_id="o2")
+    assert not a._proc_ready() and a.proc is None
+    b = _Stub()
+    _declare(b)
+    b.proc.done = [{"op": "x", "status": "ok"}] * b.proc_cfg.max_steps
+    assert not b._proc_ready() and "bound" in b._proc_ended
+
+
+def test_mechanism_is_not_site_specific():
+    src = inspect.getsource(_procmod).lower()
+    for s in ("reddit", "lanternboard", "discord", "http://", "https://", "hacker news", "127.0.0.1"):
+        assert s not in src

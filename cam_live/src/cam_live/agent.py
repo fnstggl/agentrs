@@ -3414,6 +3414,13 @@ class CamLiveAgent:
         if info.get("mode") == "carried":
             p.done.append({"op": decision.chosen.operation, "status": out["status"], "obs": out["obs"]})
         if out["stop"]:
+            if "human verification" in out["stop"]:          # stop and report it to the operator, never bypass it
+                rep = getattr(self, "operator_report", None)
+                if rep is not None:
+                    rep.add(decision.chosen.operation, "human_verification", out["stop"] + " - " + out["obs"],
+                            status=out["status"], action_id=decision.chosen.action_id,
+                            objective_id=decision.objective_id)
+                self.proc_counts["human_verification"] = self.proc_counts.get("human_verification", 0) + 1
             self._proc_end(out["stop"])
 
     def record_result(self, decision: Decision, result: ActionResult) -> None:
