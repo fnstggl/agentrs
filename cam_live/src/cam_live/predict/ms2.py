@@ -478,7 +478,7 @@ def stopping_value2(P: float, pt: Sequence[float], gamma: float, R: int, fallbac
     return best, best_ps
 
 
-def productivity(ev: Evidence2, a0: float = 3.0, b0: float = 1.0) -> float:
+def productivity(ev: Evidence2, a0: float = 1.5, b0: float = 0.5) -> float:
     """P(a decision under the strategy is a state-changing attempt), Beta(a0, b0) prior: information decisions are
     not evidence about effectiveness, but they cost time - an approach that only reads never reaches its outcome
     (live: Ornith's read-first strategies; ServiceLab-Causal smoke run: entrenchment on a read-only approach)."""
@@ -575,15 +575,19 @@ def decide2(rows: List[Dict[str, Any]], cur: Optional[str], switch_cost: float, 
 # ================================================================================================ information
 @dataclass
 class InfoGate:
-    """Value of information actions from their measured effect on decisions (directive 2, VOI). Per objective:
-    ``open`` while decision-relevant uncertainty is open - at the start of a strategy, after a verified execution
-    failure, after a strategic switch, or when the last information action was followed by a changed state-changing
-    choice (it mattered). Each consecutive information action since the uncertainty was last opened that changed no
-    decision multiplies the information mass by ``decay`` (floor ``floor``). Information is never excluded."""
+    """Value of information actions from their effect on what CAM does next (directive 2, VOI). ``streak`` counts
+    consecutive information decisions since the last state-changing attempt or strategic event (start / switch /
+    adapt after an execution failure): the first information action after an attempt keeps its full prior mass,
+    each further one in a row multiplies the information mass by ``decay`` (floor ``floor``) - repeated reading,
+    checking and deliberation lose value unless something is done with what was learned; one attempt reopens it.
+    Information is never excluded. (A first version also reopened the gate whenever the policy's preferred state-
+    changing operation changed after a read; with a debug-scale policy that preference changes at random, so the
+    gate almost never closed - ServiceLab-Causal trace, docs/MULTISCALE2.md section 4. ``after_info`` still records
+    whether the preference changed, as a diagnostic.)"""
     decay: float = 0.35
     floor: float = 0.02
-    streak: int = 0                      # consecutive information actions without a decision change
-    last_choice: Optional[str] = None    # the key of the state-changing choice preferred before the info streak
+    streak: int = 0
+    last_choice: Optional[str] = None
     changed: int = 0
     unchanged: int = 0
 
@@ -593,16 +597,17 @@ class InfoGate:
     def open(self) -> None:
         self.streak = 0
 
+    def after_action(self) -> None:
+        """A state-changing attempt was executed: what was learned has been acted on."""
+        self.streak = 0
+
     def after_info(self, preferred_before: Optional[str], preferred_after: Optional[str]) -> bool:
-        """An information action was executed; ``preferred_*``: the state-changing action the policy preferred
-        before it and preferred now. Returns whether it changed the decision."""
         ch = preferred_before is not None and preferred_after is not None and preferred_before != preferred_after
         if ch:
             self.changed += 1
-            self.streak = 0
         else:
             self.unchanged += 1
-            self.streak += 1
+        self.streak += 1
         return ch
 
     def state_dict(self) -> Dict[str, Any]:
@@ -626,22 +631,28 @@ class PolicyPoint:
 
 
 class PolicyTest:
-    """Authority from demonstrated policy effectiveness (directive 4). At the first ``k_rand`` points of an
-    objective where the learned strategic policy's choice differs from the bootstrap's, the learned choice is
-    followed with probability q = clip(lambda, q_min, 1 - q_min) (recorded); when the objective closes, each point's
-    doubly robust score
-        s = (Y - Qhat(A)) (I / q - (1 - I) / (1 - q)) + Qhat(l) - Qhat(b),
-    Y = the verified discounted return from the point to the objective's end, is an unbiased estimate of the
-    learned-minus-bootstrap value of that choice (whatever Qhat is). With Y, Qhat in [0, 1], |s| <= 1 / min(q, 1 - q)
-    <= 1 / q_min, so x = q_min sum_k s_k / k_rand in [-1, 1] has E[x] <= 0 when the learned choice is nowhere better, and feeds an anytime-valid restart betting test
-    once per objective (objectives, not points, are the independent units: points of one objective share their
-    returns). Authority = log-wealth / log(1/alpha), clipped; it falls again when the evidence turns."""
+    """Authority from demonstrated policy effectiveness (directive 4).
 
-    def __init__(self, alpha: float = 0.05, q_min: float = 0.5, k_rand: int = 2, seed: int = 0):
-        self.alpha, self.q_min, self.k_rand = float(alpha), float(q_min), int(k_rand)
+    ``mode = "remainder"`` (default): at the *first* point of an objective where the learned strategic policy's choice
+    differs from the bootstrap's (before it the two act identically), a coin with P(learned) = q = clip(lambda, q_min,
+    1 - q_min) decides which policy controls every strategic decision for the rest of the objective. When the
+    objective closes, the doubly robust score
+        s = (Y - Qhat(A)) (I / q - (1 - I) / (1 - q)) + Qhat(l) - Qhat(b),
+    Y = the verified discounted return from that point to the objective's end, is an unbiased estimate of the value of
+    the learned policy minus the bootstrap's from there on (for any predictable Qhat); |s| <= 1 / q_min for Y, Qhat
+    in [0, 1], so x = q_min s in [-1, 1] has E[x] <= 0 when the learned policy is no better, and feeds an anytime-valid
+    restart betting test once per objective. ``mode = "points"``: the first ``k_rand`` disagreement points are each
+    randomised and control returns to the mixture afterwards - this measures one-step deviations, not the policy,
+    and in the strategy lab it never granted authority to a learned policy that was much better (section 2).
+    Authority = log-wealth / log(1/alpha), clipped; it falls again when the evidence turns."""
+
+    def __init__(self, alpha: float = 0.05, q_min: float = 0.5, k_rand: int = 2, seed: int = 0,
+                 mode: str = "remainder"):
+        self.alpha, self.q_min, self.k_rand, self.mode = float(alpha), float(q_min), int(k_rand), str(mode)
         self.test = RestartBetting(alpha=alpha)
         self.rng = random.Random(f"ms2-policy:{seed}")
         self.points: List[PolicyPoint] = []
+        self.controller: Optional[bool] = None             # remainder mode: does the learned policy control now?
         self.history: List[Dict[str, float]] = []
 
     def level(self) -> float:
@@ -649,24 +660,33 @@ class PolicyTest:
 
     def choose(self, t: int, lam: float, qhat_l: float, qhat_b: float) -> Tuple[bool, Optional[float]]:
         """At a disagreement point: (follow the learned choice?, q or None when the point is not randomised)."""
+        q = min(1.0 - self.q_min, max(self.q_min, float(lam))) if self.q_min < 0.5 else 0.5
+        if self.mode == "remainder":
+            if self.controller is not None:
+                return self.controller, None
+            i = self.rng.random() < q
+            self.controller = bool(i)
+            self.points.append(PolicyPoint(int(t), bool(i), q, float(qhat_l), float(qhat_b)))
+            return i, q
         if len(self.points) >= self.k_rand:
             return (lam >= 0.5), None
-        q = min(1.0 - self.q_min, max(self.q_min, float(lam))) if self.q_min < 0.5 else 0.5
         i = self.rng.random() < q
         self.points.append(PolicyPoint(int(t), bool(i), q, float(qhat_l), float(qhat_b)))
         return i, q
 
     def close(self, returns_from: Sequence[float]) -> Optional[float]:
         """The objective closed; ``returns_from[t]``: verified discounted return from decision t to its end."""
+        self.controller = None
         if not self.points:
             return None
         tot = 0.0
         for p in self.points:
-            Y = float(returns_from[p.t]) if p.t < len(returns_from) else 0.0
+            Y = min(1.0, max(0.0, float(returns_from[p.t]) if p.t < len(returns_from) else 0.0))
             qa = p.qhat_l if p.chose_learned else p.qhat_b
             w = (1.0 / p.q) if p.chose_learned else (-1.0 / (1.0 - p.q))
             tot += (Y - qa) * w + (p.qhat_l - p.qhat_b)
-        x = max(-1.0, min(1.0, tot * self.q_min / self.k_rand))
+        k = 1 if self.mode == "remainder" else self.k_rand
+        x = max(-1.0, min(1.0, tot * self.q_min / k))
         self.test.update(x)
         self.history.append({"x": x, "n": float(len(self.points)), "level": self.level()})
         self.points = []
@@ -674,12 +694,14 @@ class PolicyTest:
 
     def state_dict(self) -> Dict[str, Any]:
         return {"test": self.test.state_dict(), "points": [p.__dict__ for p in self.points],
-                "history": self.history[-200:], "rng": list(self.rng.getstate()[1]), "rng_v": self.rng.getstate()[0]}
+                "controller": self.controller, "history": self.history[-200:], "rng": list(self.rng.getstate()[1]),
+                "rng_v": self.rng.getstate()[0], "mode": self.mode}
 
     def load_state_dict(self, d: Dict[str, Any]) -> None:
         if d.get("test"):
             self.test.load_state_dict(d["test"])
         self.points = [PolicyPoint(**p) for p in d.get("points") or []]
+        self.controller = d.get("controller")
         self.history = list(d.get("history") or [])
         try:
             self.rng.setstate((d["rng_v"], tuple(d["rng"]), None))

@@ -113,6 +113,13 @@ class World:
         self.rng, self.R = rng, R
         k = rng.choice([3, 4])
         names = rng.sample(sorted(types), k)
+        if RATINGS.get("world") == "divergence":
+            # one-step accuracy and long-horizon usefulness diverge: superficial busywork (always verifiably
+            # "successful") is always offered; the effective approaches give no immediate verified signal
+            bw = next(n for n in sorted(types) if n.startswith("busywork"))
+            slow = [n for n in sorted(types) if n.startswith(("deploy", "async"))]
+            other = [n for n in sorted(types) if n.startswith("quick")]
+            names = [bw, rng.choice(slow)] + other
         self.strats: List[Inst] = []
         for nm in names:
             ty = types[nm]
@@ -492,6 +499,8 @@ class G2(Strategic):
         self.rewards.append(0.0)
         if act[0] in ("info", "noise", "wait"):
             self.gate.after_info("before", "after" if obs["changed"] else "before")
+        else:
+            self.gate.after_action()
         if act[0] == "step" and act[1] is not None:
             p = self.pursuits.setdefault(act[1], {"steps": 0, "first_obj": None})
             if not obs["noop"] and obs["exec"] is not False:
@@ -563,7 +572,7 @@ def measures(world: World, agent: Any) -> Dict[str, Any]:
 def run_lifetime(rule: str, seed: int, n_obj: int, n_held: int, bias: float, R: int) -> Dict[str, Any]:
     rng = random.Random(f"lab:{rule}:{seed}")
     wrng = random.Random(f"world:{seed}")       # identical objectives for every rule
-    life = Lifetime(policy=PolicyTest(seed=seed))
+    life = Lifetime(policy=PolicyTest(seed=seed, mode="points" if rule.endswith("-pts") else "remainder"))
     def mk(learn: bool) -> Any:
         if rule == "L":
             return L(bias, rng)
@@ -571,7 +580,7 @@ def run_lifetime(rule: str, seed: int, n_obj: int, n_held: int, bias: float, R: 
             return G1(bias, rng)
         kw = {"G2u": {}, "G2u-tilt": {"focus": "tilt"}, "G2u-exec": {"exec_split": False}, "G2u-delay": {"delay": "uniform"}, "G2u-geom": {"delay": "geom"},
               "G2u-gate": {"gate": False}, "G2u-novpi": {"vpi_scale": 0.0}, "G2u-vpi1": {"vpi_scale": 1.0}, "G2u-suspend": {"suspend": False},
-              "G2l": {"learned": True, "learn": learn}, "G2f": {"learned": True, "learn": learn, "full": True},
+              "G2l": {"learned": True, "learn": learn}, "G2l-pts": {"learned": True, "learn": learn}, "G2f": {"learned": True, "learn": learn, "full": True},
               "G2m-fc": {"learned": True, "learn": learn, "myopic": True},
               "G2m-pt": {"learned": True, "learn": learn, "myopic": True, "myopic_auth": "policy"},
               "G2m-full": {"learned": True, "learn": learn, "myopic": True, "full": True}}[rule]
@@ -613,8 +622,10 @@ def main(argv=None) -> int:
     ap.add_argument("--rules", default="L,G1,G2u,G2u-tilt,G2u-geom,G2u-exec,G2u-delay,G2u-gate,G2u-suspend,G2u-novpi,G2u-vpi1,G2l,G2f,G2m-fc,G2m-pt,G2m-full")
     ap.add_argument("--json", default="")
     ap.add_argument("--ratings", default="honest", choices=["honest", "misleading"])
+    ap.add_argument("--world", default="mixed", choices=["mixed", "divergence"])
     a = ap.parse_args(argv)
     RATINGS["mode"] = a.ratings
+    RATINGS["world"] = a.world
     rep: Dict[str, Any] = {"args": vars(a), "rules": {}}
     hdr = f"{'rule':12} {'phase':8} {'ach':>6} {'ret':>6} {'info':>6} {'useful':>6} {'useless':>7} {'ineff':>6} " \
           f"{'prem':>5} {'sw':>5} {'auth':>5}"

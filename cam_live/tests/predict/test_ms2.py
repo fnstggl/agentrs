@@ -92,19 +92,19 @@ def test_time_pmf_and_stopping():
     assert abs(v - sum(pt)) < 1e-9
 
 
-def test_info_gate_decays_only_without_decision_change():
+def test_info_gate_decays_on_reading_streaks_and_reopens_on_action():
     g = InfoGate(decay=0.5, floor=0.05)
     assert g.factor() == 1.0
     g.after_info("install a", "install a")
-    g.after_info("install a", "install a")
+    g.after_info("install a", "install b")             # a changed preference does not reopen it (noise at debug scale)
     assert abs(g.factor() - 0.25) < 1e-9
-    g.after_info("install a", "install b")              # the information changed the decision: it mattered
+    g.after_action()                                   # acting on what was learned reopens it
     assert g.factor() == 1.0
 
 
 def _policy_run(delta: float, n_obj: int, seed: int) -> float:
     """Each objective: 3 disagreement points; following the learned choice adds ``delta`` to the eventual return."""
-    t = PolicyTest(alpha=0.05, q_min=0.5, k_rand=3, seed=seed)
+    t = PolicyTest(alpha=0.05, q_min=0.5, k_rand=3, seed=seed, mode="points")
     rng = random.Random(seed)
     for _ in range(n_obj):
         gain = 0.0
@@ -133,7 +133,7 @@ def test_read_only_approach_loses_value_without_being_refuted():
     fresh = estimate2(Evidence2(), 0.6, d, None, 0.95, 16, 0.0)
     reading = estimate2(Evidence2(n=6, info=6), 0.6, d, None, 0.95, 16, 0.0)
     assert abs(reading.p_eff - fresh.p_eff) < 1e-9
-    assert reading.prod < 0.4 and reading.v < 0.6 * fresh.v
+    assert reading.prod < 0.3 and reading.v < 0.5 * fresh.v
 
 
 def test_parse_generated2_markdown():
@@ -143,3 +143,18 @@ def test_parse_generated2_markdown():
     out = parse_generated2(txt, ["servicelab.install_cache", "config.set", "platform.deploy"], 3)
     assert [s.effect for s in out] == ["the feature runs on our own service", "host it on the platform"]
     assert out[0].tools == ["config.set", "servicelab."] and out[0].p0 == 0.7 and out[1].p0 == 0.55
+
+
+def test_policy_remainder_mode_measures_the_policy():
+    """A learned policy that is better only when it controls the rest of the objective (one deviation alone gains
+    nothing): the remainder design earns authority, the per-point design does not."""
+    def run(mode: str, seed: int) -> float:
+        t = PolicyTest(alpha=0.05, q_min=0.5, seed=seed, mode=mode, k_rand=2)
+        rng = random.Random(seed)
+        for _ in range(120):
+            picks = [t.choose(k, t.level(), 0.5, 0.5)[0] for k in range(3)]
+            y = 0.35 + (0.25 if all(picks) else 0.0) + rng.uniform(-0.1, 0.1)
+            t.close([y, y, y])
+        return t.level()
+    assert run("remainder", 1) > 0.9
+    assert run("points", 1) < 0.5

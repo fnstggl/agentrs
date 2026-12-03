@@ -66,7 +66,117 @@ Rules compared:
 - `G2m`: a *myopic* learner (one-step verified-outcome rates) whose authority comes from generation 1's forecast
   test.
 
-Results: RESULTS_LAB
+Code `9025cf0f0`..`62ca0dc4a` (the rules' mathematics is identical in the agent).
+
+Protocol:
+- 10 seeds. Each seed is one lifetime: 60 learning objectives, then 30 held-out objectives with learning off.
+- R = 24 decisions per objective, return gamma^t at verified achievement.
+- Every rule sees the same objectives for a given seed.
+- Paired differences are over the seeds' mean returns, with a bootstrap 95 % interval and a sign-flip p.
+
+Evidence: `docs/evidence/MULTISCALE2/lab/`.
+
+**2.1 Procrastination condition (`--bias 1.0`), honest author ratings.**
+
+| rule | achieved (learn / held-out) | return (learn / held-out) | information share | necessary info | useless info | steps on ineffective | premature abandonment | route switches |
+|---|---|---|---|---|---|---|---|---|
+| L (no strategic level) | 0.743 / 0.640 | 0.445 / 0.386 | 0.39 | 0.36 | 5.83 | 4.44 | 0.71 | 4.22 |
+| G1 (generation 1) | 0.835 / 0.790 | 0.554 / 0.491 | 0.32 | 0.10 | 3.94 | 2.68 | 0.11 | 0.48 |
+| **G2u (generation 2, unlearned)** | **0.935 / 0.927** | **0.630 / 0.594** | 0.27 | 0.27 | **2.64** | **2.13** | 0.25 | 1.95 |
+| G2u, soft tilt instead of the focus | 0.898 / 0.860 | 0.555 / 0.534 | 0.30 | 0.25 | 3.56 | 3.32 | 0.58 | 4.75 |
+| G2u, geometric (decreasing-hazard) delay prior | 0.943 / 0.907 | 0.598 / 0.581 | 0.29 | 0.36 | 2.96 | 2.44 | 0.50 | 3.71 |
+| G2u, no execution / strategy split | 0.948 / 0.920 | 0.602 / 0.576 | 0.29 | 0.33 | 2.94 | 2.44 | 0.42 | 2.20 |
+| G2u, gen-1 uniform delay 1..8 | 0.945 / 0.913 | 0.640 / 0.589 | 0.27 | 0.23 | 2.54 | 2.34 | 0.15 | 1.93 |
+| G2u, no information gate | 0.923 / 0.877 | 0.604 / 0.560 | 0.31 | 0.28 | 3.31 | 2.17 | 0.27 | 1.93 |
+| G2u, no suspend | 0.892 / 0.853 | 0.595 / 0.535 | 0.24 | 0.20 | 2.38 | 3.01 | 0.15 | 1.11 |
+| G2u, full VPI (scale 1) | 0.917 / 0.897 | 0.602 / 0.583 | 0.28 | 0.36 | 2.81 | 3.27 | 0.35 | 2.94 |
+| G2f (learned models, full authority) | 0.923 / 0.913 | 0.652 / 0.603 | 0.28 | 0.28 | 2.47 | 2.40 | 0.17 | 1.97 |
+
+Column definitions:
+- "Necessary info": information actions that changed what the next step does, per objective.
+- "Useless info": information actions that changed nothing.
+- "Premature abandonment": effective strategies left with progress and never completed.
+
+Paired against G1 (10 seeds):
+- G2u: +0.075 [+0.042, +0.111] learning and +0.103 [+0.068, +0.141] held-out (p 0.002, 10 of 10 seeds higher).
+- L - G1: -0.109 learning and -0.105 held-out.
+
+Against G2u, every ablation is lower on held-out return:
+- soft tilt -0.060
+- geometric prior -0.013
+- no execution split -0.018
+- no gate -0.034
+- no suspend -0.059
+- full VPI -0.011
+- uniform delay -0.005 (n.s.)
+
+Selected and set as the agent's defaults: the focus over the listed tools (not a soft tilt), the information gate,
+suspend, the execution split, `vpi_scale = 0.25`, and the uniform-mixture delay prior. The gen-1 uniform prior is
+as good *here*, because the lab's delays are all at most 8. The mixture is kept for long-delay outcomes such as
+live replies.
+
+What generation 2 does better, and how:
+- It spends fewer decisions on information that changes nothing (2.6 against 3.9 for G1 and 5.8 for L).
+- It still takes the necessary information (0.27 against 0.10 for G1: the 0.95 focus starved it).
+- It spends fewer steps on ineffective strategies (2.1 against 2.7), through terminate on confirmed failure and
+  learned delays.
+- It suspends a completed procedure while its outcome is pending, instead of repeating it.
+
+What it does worse than G1:
+- More premature abandonment (0.25 against 0.11) and more switches (1.95 against 0.48). Part of this is legitimate:
+  suspend and terminate both count as switches. The rest is the cost of not over-committing.
+- The geometric delay prior doubles premature abandonment (0.50). Its decreasing hazard means "the longer without
+  evidence, the longer the remaining wait", which penalises persistence. The per-strategy delay models remove most
+  of what is left.
+
+**2.2 Learning and authority: where one-step accuracy and long-horizon usefulness differ.**
+
+- **Honest ratings (2.1).** Learned models add little (G2f - G2u +0.022 learning, +0.009 held-out). The bootstrap
+  is already near what this world allows.
+- **Myopic learner.** It learns each strategy's one-step verified-success rate and uses it as the strategy's value.
+  That makes it an *accurate one-step predictor*: generation 1's forecast test gives it authority 1.00 in every
+  lifetime. With no evidence model behind its choices it prefers strategies with frequent procedural success
+  (busywork, quick fixes), and it takes 0.14 necessary information against 0.27. Its returns are still similar to
+  G2u's (0.624 / 0.634) because the evidence model's suspend / terminate still guards it.
+- **The policy test (G2m-pt)** grants that same learner authority 0.03, which is correct: its policy is not better
+  than the bootstrap's (-0.002 / -0.008).
+
+**Misleading author ratings** (`--ratings misleading`): the proposer systematically misjudges which approaches
+work, the case where learning must correct the bootstrap.
+
+| rule | achieved (learn / held-out) | return (learn / held-out) | steps on ineffective | authority after 60 |
+|---|---|---|---|---|
+| L | 0.743 / 0.640 | 0.445 / 0.386 | 4.44 | - |
+| G1 | 0.243 / 0.283 | 0.181 / 0.193 | 12.18 | - |
+| G2u (unlearned) | 0.820 / 0.790 | 0.524 / 0.486 | 5.65 | - |
+| G2l, per-point policy test | 0.817 / 0.817 | 0.535 / 0.516 | 5.23 | 0.08 |
+| **G2l, remainder policy test** | 0.862 / 0.827 | 0.580 / 0.526 | 4.18 | **0.24** |
+| G2f (learned, full authority) | **0.933 / 0.873** | **0.647 / 0.549** | **2.70** | (forced) |
+
+- **Learning adds value beyond the bootstrap here.** G2f - G2u is +0.123 [+0.106, +0.140] learning and +0.063
+  [+0.043, +0.083] held-out, 10 of 10 seeds. The learning curve is G2f's early third 0.621 against its late third
+  0.660.
+- **Generation 1 collapses** under misleading priors (0.18). With no learned prior and an evidence model that keeps
+  "working" strategies on any intermediate success, it persists on whatever the proposer overrates.
+- **The first policy-test design was wrong.** It randomised single disagreement points and then returned control to
+  the bootstrap, so it estimated the value of a one-step deviation, not of the learned policy. The bootstrap
+  reverses most one-step deviations, so authority stayed at 0.08 after 60 objectives for a policy worth +0.12.
+- **The fix.** At the first disagreement of an objective (before it the two policies act identically), a coin
+  decides which policy controls the rest of the objective. The doubly robust score of that one point is unbiased
+  for the policy difference. That design earns authority 0.24 within 60 objectives and realises part of the gain
+  (+0.056). AUTH150
+
+**Diagnosis (directive 6, from these ablations, not guesses).** Generation 1's strategic learning showed nothing for
+three separate reasons:
+
+1. *Authority was tested on the wrong quantity*: one-step forecasts, which a useless (myopic) model passes.
+2. *Its policy test, had it been one, would have needed whole-policy randomisation.*
+3. *The comparative experience is too short.* Even the correct test needs tens of objectives for effects of
+   0.05-0.12 per objective: about 40-80 at 2-3 randomised points, and tens of objectives with whole-remainder
+   randomisation. CAM's 8-12-objective validations can never show learned strategic authority.
+
+Where the bootstrap is already good (honest ratings), learning has little to add. Where it is bad, learning adds a
+lot, and the remainder test lets it earn influence.
 
 ## 3. ServiceLab-Strategic under the procrastination condition, debug-scale agent on CPU (section 9 protocol)
 

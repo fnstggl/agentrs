@@ -152,6 +152,7 @@ class MS2Controller(MSController):
         rec, _ = pairs[-1]
         op = rec.decision.chosen.operation
         if not self._is_info(op):
+            self.gate.after_action()               # the previous decision acted: the gate reopens
             return
         m = record_ms(rec) or {}
         before = m.get("pref")
