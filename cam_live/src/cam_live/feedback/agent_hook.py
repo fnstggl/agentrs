@@ -4,6 +4,7 @@ off by default; docs/RF.md).
     feedback:
       enabled: false            # follow consequences: ledger + obligations (+ value learning, journal records)
       use_value: false          # the learned value may enter policy updates (only with authority from evidence)
+      meta_provisional: false   # R_psi's pooled meta-gradient also learns from the authorised value (needs use_value)
       note_after_s: 7200        # when a decision's consequences are scored prospectively
       obligation_horizon_s: 1209600
 
@@ -50,6 +51,9 @@ class AgentFeedback:
                                             horizon_s=float(sec.get("obligation_horizon_s", 14 * 86400.0))),
             embed=embed)
         self.attached = 0
+        if self.use_value and bool(sec.get("meta_provisional", False)):
+            # R_psi's pooled outer utility may use the value of matured, unverified decisions (only with authority)
+            agent.meta.provisional_utility = lambda r: (self.hub.credit_fn(r) or (None,))[0]
 
     @staticmethod
     def _embedder(agent: Any) -> Optional[Callable[[Sequence[str]], Any]]:
