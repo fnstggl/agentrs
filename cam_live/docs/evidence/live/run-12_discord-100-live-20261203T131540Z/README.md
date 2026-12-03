@@ -4,41 +4,41 @@ CAM's own recorded logs of live run 12 (objective discord-100-live), exported fr
 
 ## Files
 
-### decisions.jsonl — 12 lines, 2.6 MB, 3 part(s)
+### decisions.jsonl — 20 lines, 4.3 MB, 5 part(s)
 
 one line per decision: the candidates considered (with their provenance), CAM's native reasoning (each sample's beginning and end), the backbone's proposals, the selection rule's probabilities (LCL: p_base, utilities, support, the ordinary / experiment / probe / diverse distributions, the mode drawn), the chosen action, predictions and the decision diagnostics (timing, offer, prompt fit).
 
-[part-0001.jsonl](decisions/part-0001.jsonl) (1-4), [part-0002.jsonl](decisions/part-0002.jsonl) (5-8), [part-0003.jsonl](decisions/part-0003.jsonl) (9-12)
+[part-0001.jsonl](decisions/part-0001.jsonl) (1-4), [part-0002.jsonl](decisions/part-0002.jsonl) (5-8), [part-0003.jsonl](decisions/part-0003.jsonl) (9-12), [part-0004.jsonl](decisions/part-0004.jsonl) (13-16), [part-0005.jsonl](decisions/part-0005.jsonl) (17-20)
 
-### events.jsonl — 241 lines, 0.3 MB, 1 part(s)
+### events.jsonl — 408 lines, 0.6 MB, 1 part(s)
 
 the runtime's event log: actions started and their results, observations, authorization decisions, verified outcomes, budget reviews, checkpoints, operator commands, errors.
 
-[part-0001.jsonl](events/part-0001.jsonl) (1-241)
+[part-0001.jsonl](events/part-0001.jsonl) (1-408)
 
-### learning_updates.jsonl — 53 lines, 0.1 MB, 1 part(s)
+### learning_updates.jsonl — 90 lines, 0.2 MB, 1 part(s)
 
 every neural learning update: losses, gradient norms, parameter groups, behavioural change.
 
-[part-0001.jsonl](learning_updates/part-0001.jsonl) (1-53)
+[part-0001.jsonl](learning_updates/part-0001.jsonl) (1-90)
 
-### meta_updates.jsonl — 12 lines, 0.0 MB, 1 part(s)
+### meta_updates.jsonl — 20 lines, 0.0 MB, 1 part(s)
 
 updates of the learned reward (meta-learning).
 
-[part-0001.jsonl](meta_updates/part-0001.jsonl) (1-12)
+[part-0001.jsonl](meta_updates/part-0001.jsonl) (1-20)
 
-### predictions.jsonl — 1428 lines, 1.6 MB, 2 part(s)
+### predictions.jsonl — 2380 lines, 2.7 MB, 3 part(s)
 
 the predictions registered for later verification and their resolution.
 
-[part-0001.jsonl](predictions/part-0001.jsonl) (1-795), [part-0002.jsonl](predictions/part-0002.jsonl) (796-1428)
+[part-0001.jsonl](predictions/part-0001.jsonl) (1-795), [part-0002.jsonl](predictions/part-0002.jsonl) (796-1593), [part-0003.jsonl](predictions/part-0003.jsonl) (1594-2380)
 
-### obstacles.jsonl — 17 lines, 0.0 MB, 1 part(s)
+### obstacles.jsonl — 25 lines, 0.0 MB, 1 part(s)
 
 obstacles CAM met (refusals, unavailable resources, failures) as recorded.
 
-[part-0001.jsonl](obstacles/part-0001.jsonl) (1-17)
+[part-0001.jsonl](obstacles/part-0001.jsonl) (1-25)
 
 Not written by this run: experiments.jsonl.
 
@@ -60,3 +60,11 @@ Reasoning finished: samples whose reasoning concluded within the budget, of thos
 | 10 | 2026-12-03 13:50:32 | probe | `browser.navigate` | 2/4 | [part 0003](decisions/part-0003.jsonl) |
 | 11 | 2026-12-03 13:54:12 | ordinary | `browser.navigate` | 3/4 | [part 0003](decisions/part-0003.jsonl) |
 | 12 | 2026-12-03 13:58:26 | ordinary | `discord.get_guild_stats` | 3/4 | [part 0003](decisions/part-0003.jsonl) |
+| 13 | 2026-12-03 14:02:22 | ordinary | `browser.navigate` | 1/4 | [part 0004](decisions/part-0004.jsonl) |
+| 14 | 2026-12-03 14:06:43 | experiment | `internal.inspect` | 1/4 | [part 0004](decisions/part-0004.jsonl) |
+| 15 | 2026-12-03 14:10:56 | probe | `internal.inspect` | 3/4 | [part 0004](decisions/part-0004.jsonl) |
+| 16 | 2026-12-03 14:15:11 | experiment | `publish.status` | 0/4 | [part 0004](decisions/part-0004.jsonl) |
+| 17 | 2026-12-03 14:19:09 | ordinary | `web.fetch` | 0/4 | [part 0005](decisions/part-0005.jsonl) |
+| 18 | 2026-12-03 14:22:35 | experiment | `browser.wait_for` | 4/4 | [part 0005](decisions/part-0005.jsonl) |
+| 19 | 2026-12-03 14:25:41 | ordinary | `discord.get_guild_settings` | 3/4 | [part 0005](decisions/part-0005.jsonl) |
+| 20 | 2026-12-03 14:29:04 | ordinary | `discord.get_guild_stats` | 1/4 | [part 0005](decisions/part-0005.jsonl) |
