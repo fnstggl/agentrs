@@ -301,6 +301,12 @@ def write_index(out: str, reg: Dict[str, int]) -> bool:
         except (OSError, ValueError):
             nd = ""
         rows.append(f"| {n} | [{d}]({d}/README.md) | {nd} |")
+    known = {f"run-{n:02d}_{name}" for name, n in reg.items()}
+    other = sorted(x for x in os.listdir(os.path.join(out, EVIDENCE))
+                   if os.path.isdir(os.path.join(out, EVIDENCE, x)) and x not in known)
+    if other:                                  # evidence placed here earlier by hand (planning runs)
+        rows += ["", "Earlier evidence in this folder (not exported by this tool): "
+                 + ", ".join(f"[{x}]({x})" for x in other) + "."]
     return _write_if_changed(os.path.join(out, EVIDENCE, "README.md"), INDEX.format(runs="\n".join(rows)).encode())
 
 
