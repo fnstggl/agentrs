@@ -271,7 +271,8 @@ class SGConfig:
     max_steps: int = 10                 # focused decisions before the full context returns
     max_decisions: int = 14
     stop_on_error_text: bool = True
-    keep_blocks: str = ""               # digest blocks kept in the focused context (comma-separated; default none)
+    keep_blocks: str = "operator"       # digest blocks kept in the focused context (comma-separated): the operator's
+                                        # messages carry resources (addresses, credential names), not history
 
     @classmethod
     def from_cfg(cls, cfg: Any) -> "SGConfig":
