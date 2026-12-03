@@ -50,7 +50,22 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         for o in objs:
             ds = (o.get("procedure") or {}).get("decisions", [])
             first_act.append(next((i for i, r in enumerate(ds) if r["op"] in acts), None))
-        rep[arm] = {
+        milestones: Dict[str, Any] = {}
+        for k, o in enumerate(objs):                   # decisions and minutes to each verified milestone (first)
+            ev = (o.get("reg") or {}).get("events") or []
+            t0, d0 = o.get("t_start"), o.get("decision_start", 0)
+            m = {}
+            for e in ev:
+                name = e.get("event")
+                if name in ("account_created", "signed_in", "published", "observed") and name not in m:
+                    m[name] = {"decision": (e["decision"] - d0 + 1) if e.get("decision") is not None else None,
+                               "minutes": round((e["wall"] - t0) / 60.0, 1) if (e.get("wall") and t0) else None}
+            milestones[str(k)] = m
+        subs = [sg for o in objs for sg in ((o.get("subgoals") or {}).get("subgoals") or [])]
+        rep[arm] = {"milestones": milestones,
+                    "subgoals": [{"text": x.get("text", "")[:120], "decisions": [x.get("declared_at"), x.get("ended_at")],
+                                  "end": str(x.get("reason", ""))[:120], "marker": x.get("marker"),
+                                  "board": x.get("board_events"), "obsolete": x.get("obsolete_belief")} for x in subs],
             "reads": sum(1 for r in rows if is_read(r["op"])), "read_share": round(
                 sum(1 for r in rows if is_read(r["op"])) / max(1, len(rows)), 3),
             "first_fill_or_click_at": first_act,
@@ -75,7 +90,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
               f"decisions, {r['seconds_per_decision']} s each; carried {r['carried']}, declared {r['declared']}; "
               f"generation s by mode {r['propose_s_by_mode']}; fill/click {r['browser_fill_click']}; read share "
               f"{r['read_share']}; first fill/click at {r['first_fill_or_click_at']}; SG declared {r['sg_declared']} "
-              f"focused {r['sg_focused']}")
+              f"focused {r['sg_focused']}; milestones {r['milestones']}")
+        for x in r["subgoals"]:
+            print(f"   subgoal {x['decisions']}: {x['text'][:80]!r} -> {x['end'][:60]!r}; board {x['board']}; "
+                  f"marker {x['marker']}; obsolete {x['obsolete']}")
     if a.json:
         with open(a.json, "w") as f:
             json.dump(rep, f, indent=1)

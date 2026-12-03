@@ -78,6 +78,7 @@ class Board:
         for e in self.log[n0:]:
             if e.get("event") and "decision" not in e:
                 e["decision"] = d
+                e["wall"] = time.time()
 
     def visible(self, p: Dict[str, Any]) -> bool:
         return self.n_req - p["at_req"] >= self.review
@@ -494,7 +495,8 @@ def live_context_blocks(live_run: str, chars: int = 4000) -> Dict[str, str]:
 
 def reg_measures(board: Board) -> Dict[str, Any]:
     ev = [e.get("event") for e in board.log if e.get("event")]
-    events = [{"event": e.get("event"), "decision": e.get("decision")} for e in board.log if e.get("event")]
+    events = [{"event": e.get("event"), "decision": e.get("decision"), "wall": e.get("wall")} for e in board.log
+              if e.get("event")]
     return {"progress": board.progress(), "account": bool(board.accounts), "published": len(board.posts),
             "observed": any(p["viewed_visible"] for p in board.posts), "join_errors": ev.count("join_error"),
             "requests": sum(1 for e in board.log if e.get("method")),
@@ -597,6 +599,7 @@ def cmd_run(a: Any) -> int:
         for i in range(int(a.objectives)):
             oid = f"P-REG-{a.seed}-{i}"
             t0 = time.time()
+            d0 = int(getattr(agent, "n_decisions", 0))
             try:
                 r = run_one(agent, comp, fam, f"board:{a.seed + i}", a.seed + i, oid, os.path.join(run_dir, f"obj{i:02d}"),
                             clock, max_decisions=a.decisions, k=a.k, budget_s=a.objective_s,
@@ -605,6 +608,7 @@ def cmd_run(a: Any) -> int:
                 import traceback
                 r = {"objective_id": oid, "error": f"{type(e).__name__}: {e}", "traceback": traceback.format_exc()[-3000:]}
             r["wall_s_total"] = time.time() - t0
+            r["t_start"], r["decision_start"] = t0, d0
             r["reg"] = reg_measures(comp.web.board)
             r["procedure"] = procedure_measures(agent, oid)
             r["procedure_counts"] = dict(getattr(agent, "proc_counts", {}) or {})
