@@ -1,0 +1,22 @@
+# CAM Live run logs
+
+CAM Live's own recorded logs, one directory per live run, kept across run transitions. The current run's logs are
+exported every 30 minutes (supervisor program `camlive_logsync`, `cam_live/tools/export_live_logs.py`).
+
+| run | directory | decisions |
+|---|---|---|
+| 8 | [run-08_discord-100-live-20261201T062427Z](run-08_discord-100-live-20261201T062427Z/README.md) | 263 |
+| 9 | [run-09_discord-100-live-20261201T231705Z](run-09_discord-100-live-20261201T231705Z/README.md) | 108 |
+| 10 | [run-10_discord-100-live-20261202T204943Z](run-10_discord-100-live-20261202T204943Z/README.md) | 80 |
+| 11 | [run-11_discord-100-live-20261203T080614Z](run-11_discord-100-live-20261203T080614Z/README.md) | 2 |
+
+Each run directory holds `decisions/`, `events/`, `learning_updates/`, `meta_updates/`, `predictions/`,
+`obstacles/` (and `experiments/` when a run writes one) as JSON Lines split into parts of at most 900 kB, a
+`README.md` with a decision index and a `manifest.json` (line ranges, sizes, sha256 of every part).
+
+**What was removed.** The runtime already writes its logs with addresses and credentials redacted
+(`[REDACTED:...]`) and Discord members as pseudonyms (`member:<hash>`). The export additionally replaces the literal
+values of the instance's credentials and of every value in the runs' credential vaults (account passwords, stored
+verification codes), token shapes, e-mail addresses and non-local IPv4 addresses; counts per rule are in each
+`manifest.json`. Nothing else is changed: no line is added, dropped or rewritten otherwise, and no reasoning is
+generated for the export.
