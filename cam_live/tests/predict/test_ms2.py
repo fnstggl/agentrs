@@ -134,3 +134,12 @@ def test_read_only_approach_loses_value_without_being_refuted():
     reading = estimate2(Evidence2(n=6, info=6), 0.6, d, None, 0.95, 16, 0.0)
     assert abs(reading.p_eff - fresh.p_eff) < 1e-9
     assert reading.prod < 0.4 and reading.v < 0.6 * fresh.v
+
+
+def test_parse_generated2_markdown():
+    txt = ("Here are approaches:\n1. **STRATEGY:** the feature runs on our own service | **WHY:** its components "
+           "pass the check | **EXPECT:** components healthy; route active | **TOOLS:** servicelab, config.set | "
+           "**P:** 0.7\n- STRATEGY: host it on the platform | WHY: deployment serves it | TOOLS: platform.deploy | P: 55%")
+    out = parse_generated2(txt, ["servicelab.install_cache", "config.set", "platform.deploy"], 3)
+    assert [s.effect for s in out] == ["the feature runs on our own service", "host it on the platform"]
+    assert out[0].tools == ["config.set", "servicelab."] and out[0].p0 == 0.7 and out[1].p0 == 0.55

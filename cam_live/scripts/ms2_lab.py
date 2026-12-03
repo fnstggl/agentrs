@@ -104,6 +104,10 @@ class Inst:
     available_from: int = 0
 
 
+RATINGS = {"mode": "honest"}      # "misleading": the author's ratings invert the true rates (a proposer that
+                                  # systematically misjudges which approaches work: learning must correct it)
+
+
 class World:
     def __init__(self, rng: random.Random, types: Dict[str, SType], R: int):
         self.rng, self.R = rng, R
@@ -113,7 +117,8 @@ class World:
         for nm in names:
             ty = types[nm]
             eff = rng.random() < ty.eff
-            self.strats.append(Inst(nm, ty, eff, min(0.95, max(0.05, ty.eff + rng.uniform(-0.25, 0.25))),
+            base = ty.eff if RATINGS["mode"] == "honest" else 1.0 - ty.eff
+            self.strats.append(Inst(nm, ty, eff, min(0.95, max(0.05, base + rng.uniform(-0.25, 0.25))),
                                     p=ty.p_exec))
         if rng.random() < 0.3:
             self.strats.append(Inst("fresh", FRESH, True, 0.5, p=0.95, available_from=rng.randint(4, 10)))
@@ -607,7 +612,9 @@ def main(argv=None) -> int:
     ap.add_argument("--R", type=int, default=24)
     ap.add_argument("--rules", default="L,G1,G2u,G2u-tilt,G2u-geom,G2u-exec,G2u-delay,G2u-gate,G2u-suspend,G2u-novpi,G2u-vpi1,G2l,G2f,G2m-fc,G2m-pt,G2m-full")
     ap.add_argument("--json", default="")
+    ap.add_argument("--ratings", default="honest", choices=["honest", "misleading"])
     a = ap.parse_args(argv)
+    RATINGS["mode"] = a.ratings
     rep: Dict[str, Any] = {"args": vars(a), "rules": {}}
     hdr = f"{'rule':12} {'phase':8} {'ach':>6} {'ret':>6} {'info':>6} {'useful':>6} {'useless':>7} {'ineff':>6} " \
           f"{'prem':>5} {'sw':>5} {'auth':>5}"

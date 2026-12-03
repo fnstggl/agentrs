@@ -147,11 +147,12 @@ def parse_generated2(text: str, tool_names: Sequence[str], k: int) -> List[Strat
     fams = {n.split(".", 1)[0] for n in names if "." in n}
     out: List[Strategy2] = []
     for ln in str(text or "").splitlines():
-        ln = ln.strip().lstrip("-*0123456789. ").strip()
+        ln = ln.replace("**", "").replace("__", "").replace("`", "")
+        ln = ln.strip().lstrip("-*#0123456789.) ").strip()
         if not ln.upper().startswith("STRATEGY"):
             continue
         parts = [p.strip() for p in ln.split("|")]
-        body = parts[0].split(":", 1)[-1].strip()
+        body = parts[0].split(":", 1)[-1].strip().strip("\"'")
         if len(body) < 8:
             continue
         s = Strategy2(sid="", effect=body[:300])
