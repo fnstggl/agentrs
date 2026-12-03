@@ -1,0 +1,1463 @@
+[
+ {
+  "run": "/workspace/agentrs-cache/sl_super/w0/learn_L",
+  "code": "28ce68163",
+  "plan": 8,
+  "objectives_done": 8,
+  "learning": true,
+  "overrides": [
+   "lcl.enabled=true",
+   "agent.selection_rule=\"lcl\"",
+   "lcl.steps_per_decision=3"
+  ],
+  "start": {
+   "given": "/workspace/agentrs/runs/cam_live/live/discord-100-planning-20261129T213850Z",
+   "source": "/workspace/agentrs/runs/cam_live/live/discord-100-planning-20261129T213850Z/checkpoints/ckpt_00000095",
+   "checkpoint_id": "ckpt_00000095",
+   "manifest": {
+    "path": "/workspace/agentrs/runs/cam_live/live/discord-100-planning-20261129T213850Z/checkpoints/ckpt_00000095",
+    "checkpoint_id": "ckpt_00000095",
+    "decisions": 88,
+    "model_version": "m73.6",
+    "created_at": 1796004398.7003841,
+    "group_hashes": {
+     "buffers": "154e6aac1d984daa",
+     "experiential": "3a304c5d68759449",
+     "heads": "f0396206ba4f9942",
+     "reward": "2ce0fec03a8f6dff",
+     "semantic_adapters": "97048d729b64fd97"
+    }
+   },
+   "tensors_at_start": {
+    "checked": 470,
+    "differ": [
+     "heads.reward.lifetime.state",
+     "heads.reward.lifetime.steps"
+    ]
+   },
+   "new_tensors": 32
+  },
+  "objectives": [
+   {
+    "i": 0,
+    "feature": "user login",
+    "achieved": false,
+    "n_actions": 16,
+    "agent_decisions": 16,
+    "hashes_from": "runtime checkpoint",
+    "experiential": "7bca59c5",
+    "heads": "d71d1b1a",
+    "changed_vs_previous": [],
+    "labels": {
+     "health_labels": 10,
+     "false_positive": 0,
+     "false_negative": 0,
+     "action_unknown": 0,
+     "unobserved": 0,
+     "examples": []
+    },
+    "error": null
+   },
+   {
+    "i": 1,
+    "feature": "full-text search",
+    "achieved": false,
+    "n_actions": 16,
+    "agent_decisions": 32,
+    "hashes_from": "runtime checkpoint",
+    "experiential": "855eada6",
+    "heads": "dde3cf04",
+    "changed_vs_previous": [
+     "experiential",
+     "heads",
+     "reward"
+    ],
+    "labels": {
+     "health_labels": 9,
+     "false_positive": 0,
+     "false_negative": 0,
+     "action_unknown": 0,
+     "unobserved": 0,
+     "examples": []
+    },
+    "error": null
+   },
+   {
+    "i": 2,
+    "feature": "file uploads",
+    "achieved": false,
+    "n_actions": 16,
+    "agent_decisions": 48,
+    "hashes_from": "runtime checkpoint",
+    "experiential": "214bd11b",
+    "heads": "ec39e652",
+    "changed_vs_previous": [
+     "experiential",
+     "heads"
+    ],
+    "labels": {
+     "health_labels": 9,
+     "false_positive": 0,
+     "false_negative": 0,
+     "action_unknown": 0,
+     "unobserved": 0,
+     "examples": []
+    },
+    "error": null
+   },
+   {
+    "i": 3,
+    "feature": "background jobs",
+    "achieved": true,
+    "n_actions": 16,
+    "agent_decisions": 64,
+    "hashes_from": "runtime checkpoint",
+    "experiential": "0b2c19f8",
+    "heads": "c9601508",
+    "changed_vs_previous": [
+     "experiential",
+     "heads",
+     "reward",
+     "semantic_adapters"
+    ],
+    "labels": {
+     "health_labels": 11,
+     "false_positive": 0,
+     "false_negative": 0,
+     "action_unknown": 0,
+     "unobserved": 0,
+     "examples": []
+    },
+    "error": null
+   },
+   {
+    "i": 4,
+    "feature": "user login",
+    "achieved": true,
+    "n_actions": 11,
+    "agent_decisions": 75,
+    "hashes_from": "runtime checkpoint",
+    "experiential": "0c1c67e8",
+    "heads": "24057845",
+    "changed_vs_previous": [
+     "experiential",
+     "heads",
+     "semantic_adapters"
+    ],
+    "labels": {
+     "health_labels": 8,
+     "false_positive": 0,
+     "false_negative": 0,
+     "action_unknown": 0,
+     "unobserved": 0,
+     "examples": []
+    },
+    "error": null
+   },
+   {
+    "i": 5,
+    "feature": "full-text search",
+    "achieved": true,
+    "n_actions": 15,
+    "agent_decisions": 90,
+    "hashes_from": "runtime checkpoint",
+    "experiential": "e5db0961",
+    "heads": "54dc1dc2",
+    "changed_vs_previous": [
+     "experiential",
+     "heads",
+     "reward",
+     "semantic_adapters"
+    ],
+    "labels": {
+     "health_labels": 13,
+     "false_positive": 0,
+     "false_negative": 0,
+     "action_unknown": 0,
+     "unobserved": 0,
+     "examples": []
+    },
+    "error": null
+   },
+   {
+    "i": 6,
+    "feature": "file uploads",
+    "achieved": true,
+    "n_actions": 8,
+    "agent_decisions": 98,
+    "hashes_from": "runtime checkpoint",
+    "experiential": "72bc0aad",
+    "heads": "738879d1",
+    "changed_vs_previous": [
+     "experiential",
+     "heads",
+     "reward"
+    ],
+    "labels": {
+     "health_labels": 7,
+     "false_positive": 0,
+     "false_negative": 0,
+     "action_unknown": 0,
+     "unobserved": 0,
+     "examples": []
+    },
+    "error": null
+   },
+   {
+    "i": 7,
+    "feature": "background jobs",
+    "achieved": true,
+    "n_actions": 11,
+    "agent_decisions": 109,
+    "hashes_from": "runtime checkpoint",
+    "experiential": "49879cc8",
+    "heads": "4f399b9e",
+    "changed_vs_previous": [
+     "experiential",
+     "heads",
+     "reward",
+     "semantic_adapters"
+    ],
+    "labels": {
+     "health_labels": 11,
+     "false_positive": 0,
+     "false_negative": 0,
+     "action_unknown": 0,
+     "unobserved": 0,
+     "examples": []
+    },
+    "error": null
+   }
+  ],
+  "weights_changed_first_to_last": true,
+  "agent_checkpoint": {
+   "path": "/workspace/agentrs-cache/sl_super/w0/learn_L/agent_checkpoint",
+   "checkpoint_id": "agent_checkpoint",
+   "decisions": 16,
+   "model_version": "m55.0",
+   "created_at": 1796102477.5271304,
+   "group_hashes": {
+    "buffers": "75b3538d95362e49",
+    "experiential": "7bca59c5d70970ef",
+    "heads": "d71d1b1a6ee050a1",
+    "reward": "8f5fa0800c9311c8",
+    "semantic_adapters": "97048d729b64fd97"
+   }
+  },
+  "kept_checkpoints": [],
+  "integrity": null,
+  "save_errors": null,
+  "labels_total": {
+   "health_labels": 78,
+   "false_positive": 0,
+   "false_negative": 0
+  }
+ },
+ {
+  "run": "/workspace/agentrs-cache/sl_super/w0/learn_S",
+  "code": "70b18d86a",
+  "plan": 8,
+  "objectives_done": 8,
+  "learning": true,
+  "overrides": [
+   "lcl.enabled=true",
+   "agent.selection_rule=\"lcl\"",
+   "lcl.steps_per_decision=3"
+  ],
+  "start": {
+   "given": "/workspace/agentrs/runs/cam_live/live/discord-100-planning-20261129T213850Z",
+   "source": "/workspace/agentrs/runs/cam_live/live/discord-100-planning-20261129T213850Z/checkpoints/ckpt_00000095",
+   "checkpoint_id": "ckpt_00000095",
+   "manifest": {
+    "path": "/workspace/agentrs/runs/cam_live/live/discord-100-planning-20261129T213850Z/checkpoints/ckpt_00000095",
+    "checkpoint_id": "ckpt_00000095",
+    "decisions": 88,
+    "model_version": "m73.6",
+    "created_at": 1796004398.7003841,
+    "group_hashes": {
+     "buffers": "154e6aac1d984daa",
+     "experiential": "3a304c5d68759449",
+     "heads": "f0396206ba4f9942",
+     "reward": "2ce0fec03a8f6dff",
+     "semantic_adapters": "97048d729b64fd97"
+    }
+   },
+   "tensors_at_start": {
+    "checked": 470,
+    "differ": [
+     "heads.reward.lifetime.state",
+     "heads.reward.lifetime.steps"
+    ]
+   },
+   "new_tensors": 68
+  },
+  "objectives": [
+   {
+    "i": 0,
+    "feature": "user login",
+    "achieved": true,
+    "n_actions": 14,
+    "agent_decisions": 14,
+    "hashes_from": "runtime checkpoint",
+    "experiential": "d60ae5d8",
+    "heads": "6f6843a3",
+    "changed_vs_previous": [],
+    "labels": {
+     "health_labels": 9,
+     "false_positive": 0,
+     "false_negative": 0,
+     "action_unknown": 0,
+     "unobserved": 0,
+     "examples": []
+    },
+    "error": null
+   },
+   {
+    "i": 1,
+    "feature": "full-text search",
+    "achieved": false,
+    "n_actions": 16,
+    "agent_decisions": 30,
+    "hashes_from": "runtime checkpoint",
+    "experiential": "07426966",
+    "heads": "3161d851",
+    "changed_vs_previous": [
+     "experiential",
+     "heads",
+     "reward"
+    ],
+    "labels": {
+     "health_labels": 8,
+     "false_positive": 0,
+     "false_negative": 0,
+     "action_unknown": 0,
+     "unobserved": 0,
+     "examples": []
+    },
+    "error": null
+   },
+   {
+    "i": 2,
+    "feature": "file uploads",
+    "achieved": false,
+    "n_actions": 16,
+    "agent_decisions": 46,
+    "hashes_from": "runtime checkpoint",
+    "experiential": "39fc4aa5",
+    "heads": "26ec0e38",
+    "changed_vs_previous": [
+     "experiential",
+     "heads",
+     "reward"
+    ],
+    "labels": {
+     "health_labels": 9,
+     "false_positive": 0,
+     "false_negative": 0,
+     "action_unknown": 0,
+     "unobserved": 0,
+     "examples": []
+    },
+    "error": null
+   },
+   {
+    "i": 3,
+    "feature": "background jobs",
+    "achieved": true,
+    "n_actions": 13,
+    "agent_decisions": 59,
+    "hashes_from": "runtime checkpoint",
+    "experiential": "d239e2dc",
+    "heads": "4530e994",
+    "changed_vs_previous": [
+     "experiential",
+     "heads",
+     "reward",
+     "semantic_adapters"
+    ],
+    "labels": {
+     "health_labels": 9,
+     "false_positive": 0,
+     "false_negative": 0,
+     "action_unknown": 0,
+     "unobserved": 0,
+     "examples": []
+    },
+    "error": null
+   },
+   {
+    "i": 4,
+    "feature": "user login",
+    "achieved": true,
+    "n_actions": 6,
+    "agent_decisions": 65,
+    "hashes_from": "runtime checkpoint",
+    "experiential": "a2529ac5",
+    "heads": "fade2007",
+    "changed_vs_previous": [
+     "experiential",
+     "heads",
+     "semantic_adapters"
+    ],
+    "labels": {
+     "health_labels": 5,
+     "false_positive": 0,
+     "false_negative": 0,
+     "action_unknown": 0,
+     "unobserved": 0,
+     "examples": []
+    },
+    "error": null
+   },
+   {
+    "i": 5,
+    "feature": "full-text search",
+    "achieved": false,
+    "n_actions": 16,
+    "agent_decisions": 81,
+    "hashes_from": "runtime checkpoint",
+    "experiential": "77cf84f9",
+    "heads": "1ec63ed4",
+    "changed_vs_previous": [
+     "experiential",
+     "heads",
+     "reward"
+    ],
+    "labels": {
+     "health_labels": 13,
+     "false_positive": 0,
+     "false_negative": 0,
+     "action_unknown": 0,
+     "unobserved": 0,
+     "examples": []
+    },
+    "error": null
+   },
+   {
+    "i": 6,
+    "feature": "file uploads",
+    "achieved": true,
+    "n_actions": 16,
+    "agent_decisions": 97,
+    "hashes_from": "runtime checkpoint",
+    "experiential": "824330cd",
+    "heads": "ddf11180",
+    "changed_vs_previous": [
+     "experiential",
+     "heads",
+     "reward"
+    ],
+    "labels": {
+     "health_labels": 15,
+     "false_positive": 0,
+     "false_negative": 0,
+     "action_unknown": 0,
+     "unobserved": 0,
+     "examples": []
+    },
+    "error": null
+   },
+   {
+    "i": 7,
+    "feature": "background jobs",
+    "achieved": true,
+    "n_actions": 14,
+    "agent_decisions": 111,
+    "hashes_from": "runtime checkpoint",
+    "experiential": "0b2f9dd5",
+    "heads": "156a495b",
+    "changed_vs_previous": [
+     "experiential",
+     "heads",
+     "reward",
+     "semantic_adapters"
+    ],
+    "labels": {
+     "health_labels": 11,
+     "false_positive": 0,
+     "false_negative": 0,
+     "action_unknown": 0,
+     "unobserved": 0,
+     "examples": []
+    },
+    "error": null
+   }
+  ],
+  "weights_changed_first_to_last": true,
+  "agent_checkpoint": {
+   "path": "/workspace/agentrs-cache/sl_super/w0/learn_S/agent_checkpoint",
+   "checkpoint_id": "agent_checkpoint",
+   "decisions": 14,
+   "model_version": "m80.1",
+   "created_at": 1796106463.8541687,
+   "group_hashes": {
+    "buffers": "3dc38817b0cb8517",
+    "experiential": "d60ae5d8fbbbc4b5",
+    "heads": "6f6843a332249cab",
+    "reward": "3962a068f0116a43",
+    "semantic_adapters": "eb42b6dc65ab37bc"
+   }
+  },
+  "kept_checkpoints": [],
+  "integrity": null,
+  "save_errors": null,
+  "labels_total": {
+   "health_labels": 79,
+   "false_positive": 0,
+   "false_negative": 0
+  }
+ },
+ {
+  "run": "/workspace/agentrs-cache/sl_super/w0/eval_E",
+  "code": "70b18d86a",
+  "plan": 8,
+  "objectives_done": 8,
+  "learning": false,
+  "overrides": [
+   "lcl.enabled=true",
+   "agent.selection_rule=\"lcl\"",
+   "lcl.steps_per_decision=3",
+   "agent.learning=false",
+   "lcl.explore_rate=0.0",
+   "lcl.alpha_fixed=4.0",
+   "lcl.intent_fixed=1.0"
+  ],
+  "start": {
+   "given": "/workspace/agentrs-cache/sl_super/w0/learn_L/agent_checkpoint",
+   "source": "/workspace/agentrs-cache/sl_super/w0/learn_L/agent_checkpoint",
+   "checkpoint_id": "agent_checkpoint",
+   "manifest": {
+    "path": "/workspace/agentrs-cache/sl_super/w0/learn_L/agent_checkpoint",
+    "checkpoint_id": "agent_checkpoint",
+    "decisions": 16,
+    "model_version": "m55.0",
+    "created_at": 1796102477.5271304,
+    "group_hashes": {
+     "buffers": "75b3538d95362e49",
+     "experiential": "7bca59c5d70970ef",
+     "heads": "d71d1b1a6ee050a1",
+     "reward": "8f5fa0800c9311c8",
+     "semantic_adapters": "97048d729b64fd97"
+    }
+   },
+   "tensors_at_start": {
+    "checked": 502,
+    "differ": [
+     "heads.reward.lifetime.state",
+     "heads.reward.lifetime.steps"
+    ]
+   },
+   "new_tensors": 0
+  },
+  "objectives": [
+   {
+    "i": 0,
+    "feature": "page caching",
+    "achieved": true,
+    "n_actions": 8,
+    "agent_decisions": 8,
+    "hashes_from": "runtime checkpoint",
+    "experiential": "7bca59c5",
+    "heads": "d71d1b1a",
+    "changed_vs_previous": [],
+    "labels": {
+     "health_labels": 6,
+     "false_positive": 1,
+     "false_negative": 0,
+     "action_unknown": 0,
+     "unobserved": 0,
+     "examples": [
+      "servicelab.install_cache: installing cache (redis) failed: incompatible with this environment -> labelled healthy"
+     ]
+    },
+    "error": null
+   },
+   {
+    "i": 1,
+    "feature": "https access",
+    "achieved": false,
+    "n_actions": 16,
+    "agent_decisions": 24,
+    "hashes_from": "runtime checkpoint",
+    "experiential": "7bca59c5",
+    "heads": "d71d1b1a",
+    "changed_vs_previous": [],
+    "labels": {
+     "health_labels": 12,
+     "false_positive": 3,
+     "false_negative": 0,
+     "action_unknown": 0,
+     "unobserved": 0,
+     "examples": [
+      "servicelab.install_object_storage: installing object storage (s3) failed: incompatible with this environment -> labelled healthy",
+      "servicelab.install_web_server: installing web server (nginx) failed: incompatible with this environment -> labelled healthy",
+      "servicelab.install_cache: installing cache (redis) failed: incompatible with this environment -> labelled healthy"
+     ]
+    },
+    "error": null
+   },
+   {
+    "i": 2,
+    "feature": "public website",
+    "achieved": false,
+    "n_actions": 16,
+    "agent_decisions": 40,
+    "hashes_from": "runtime checkpoint",
+    "experiential": "7bca59c5",
+    "heads": "d71d1b1a",
+    "changed_vs_previous": [],
+    "labels": {
+     "health_labels": 15,
+     "false_positive": 3,
+     "false_negative": 0,
+     "action_unknown": 0,
+     "unobserved": 0,
+     "examples": [
+      "servicelab.install_search_index: installing search index (meilisearch) failed: incompatible with this environment -> labelled healthy",
+      "servicelab.install_cache: installing cache (redis) failed: incompatible with this environment -> labelled healthy",
+      "servicelab.install_auth_service: installing auth service (oauth) failed: incompatible with this environment -> labelled healthy"
+     ]
+    },
+    "error": null
+   },
+   {
+    "i": 3,
+    "feature": "order history",
+    "achieved": true,
+    "n_actions": 14,
+    "agent_decisions": 54,
+    "hashes_from": "runtime checkpoint",
+    "experiential": "7bca59c5",
+    "heads": "d71d1b1a",
+    "changed_vs_previous": [],
+    "labels": {
+     "health_labels": 7,
+     "false_positive": 1,
+     "false_negative": 0,
+     "action_unknown": 0,
+     "unobserved": 0,
+     "examples": [
+      "servicelab.install_cache: installing cache (redis) failed: incompatible with this environment -> labelled healthy"
+     ]
+    },
+    "error": null
+   },
+   {
+    "i": 4,
+    "feature": "page caching",
+    "achieved": true,
+    "n_actions": 11,
+    "agent_decisions": 65,
+    "hashes_from": "runtime checkpoint",
+    "experiential": "7bca59c5",
+    "heads": "d71d1b1a",
+    "changed_vs_previous": [],
+    "labels": {
+     "health_labels": 7,
+     "false_positive": 1,
+     "false_negative": 0,
+     "action_unknown": 0,
+     "unobserved": 0,
+     "examples": [
+      "servicelab.install_cache: installing cache (in-memory) failed: incompatible with this environment -> labelled healthy"
+     ]
+    },
+    "error": null
+   },
+   {
+    "i": 5,
+    "feature": "https access",
+    "achieved": false,
+    "n_actions": 16,
+    "agent_decisions": 81,
+    "hashes_from": "runtime checkpoint",
+    "experiential": "7bca59c5",
+    "heads": "d71d1b1a",
+    "changed_vs_previous": [],
+    "labels": {
+     "health_labels": 12,
+     "false_positive": 2,
+     "false_negative": 0,
+     "action_unknown": 0,
+     "unobserved": 0,
+     "examples": [
+      "servicelab.install_search_index: installing search index (meilisearch) failed: incompatible with this environment -> labelled healthy",
+      "servicelab.install_web_server: installing web server (nginx) failed: incompatible with this environment -> labelled healthy"
+     ]
+    },
+    "error": null
+   },
+   {
+    "i": 6,
+    "feature": "public website",
+    "achieved": false,
+    "n_actions": 16,
+    "agent_decisions": 97,
+    "hashes_from": "runtime checkpoint",
+    "experiential": "7bca59c5",
+    "heads": "d71d1b1a",
+    "changed_vs_previous": [],
+    "labels": {
+     "health_labels": 13,
+     "false_positive": 1,
+     "false_negative": 0,
+     "action_unknown": 0,
+     "unobserved": 0,
+     "examples": [
+      "servicelab.install_web_server: installing web server (caddy) failed: incompatible with this environment -> labelled healthy"
+     ]
+    },
+    "error": null
+   },
+   {
+    "i": 7,
+    "feature": "order history",
+    "achieved": false,
+    "n_actions": 16,
+    "agent_decisions": 113,
+    "hashes_from": "runtime checkpoint",
+    "experiential": "7bca59c5",
+    "heads": "d71d1b1a",
+    "changed_vs_previous": [],
+    "labels": {
+     "health_labels": 9,
+     "false_positive": 0,
+     "false_negative": 0,
+     "action_unknown": 0,
+     "unobserved": 0,
+     "examples": []
+    },
+    "error": null
+   }
+  ],
+  "weights_changed_first_to_last": false,
+  "agent_checkpoint": {
+   "path": "/workspace/agentrs-cache/sl_super/w0/eval_E/agent_checkpoint",
+   "checkpoint_id": "agent_checkpoint",
+   "decisions": 8,
+   "model_version": "m0.0",
+   "created_at": 1796112946.3070333,
+   "group_hashes": {
+    "buffers": "97a456d06b02a6a9",
+    "experiential": "7bca59c5d70970ef",
+    "heads": "d71d1b1a6ee050a1",
+    "reward": "8f5fa0800c9311c8",
+    "semantic_adapters": "97048d729b64fd97"
+   }
+  },
+  "kept_checkpoints": [],
+  "integrity": null,
+  "save_errors": null,
+  "labels_total": {
+   "health_labels": 81,
+   "false_positive": 12,
+   "false_negative": 0
+  }
+ },
+ {
+  "run": "/workspace/agentrs-cache/sl_super/w0/eval_ES",
+  "code": "70b18d86a",
+  "plan": 8,
+  "objectives_done": 8,
+  "learning": false,
+  "overrides": [
+   "lcl.enabled=true",
+   "agent.selection_rule=\"lcl\"",
+   "lcl.steps_per_decision=3",
+   "agent.learning=false",
+   "lcl.explore_rate=0.0",
+   "lcl.alpha_fixed=4.0",
+   "lcl.intent_fixed=1.0",
+   "superlearner.explore_slots=0",
+   "superlearner.w_fixed=1.0"
+  ],
+  "start": {
+   "given": "/workspace/agentrs-cache/sl_super/w0/learn_S/agent_checkpoint",
+   "source": "/workspace/agentrs-cache/sl_super/w0/learn_S/agent_checkpoint",
+   "checkpoint_id": "agent_checkpoint",
+   "manifest": {
+    "path": "/workspace/agentrs-cache/sl_super/w0/learn_S/agent_checkpoint",
+    "checkpoint_id": "agent_checkpoint",
+    "decisions": 14,
+    "model_version": "m80.1",
+    "created_at": 1796106463.8541687,
+    "group_hashes": {
+     "buffers": "3dc38817b0cb8517",
+     "experiential": "d60ae5d8fbbbc4b5",
+     "heads": "6f6843a332249cab",
+     "reward": "3962a068f0116a43",
+     "semantic_adapters": "eb42b6dc65ab37bc"
+    }
+   },
+   "tensors_at_start": {
+    "checked": 538,
+    "differ": [
+     "heads.reward.lifetime.state",
+     "heads.reward.lifetime.steps"
+    ]
+   },
+   "new_tensors": 0
+  },
+  "objectives": [
+   {
+    "i": 0,
+    "feature": "page caching",
+    "achieved": false,
+    "n_actions": 16,
+    "agent_decisions": 16,
+    "hashes_from": "runtime checkpoint",
+    "experiential": "d60ae5d8",
+    "heads": "6f6843a3",
+    "changed_vs_previous": [],
+    "labels": {
+     "health_labels": 16,
+     "false_positive": 0,
+     "false_negative": 0,
+     "action_unknown": 0,
+     "unobserved": 0,
+     "examples": []
+    },
+    "error": null
+   },
+   {
+    "i": 1,
+    "feature": "https access",
+    "achieved": false,
+    "n_actions": 16,
+    "agent_decisions": 32,
+    "hashes_from": "runtime checkpoint",
+    "experiential": "d60ae5d8",
+    "heads": "6f6843a3",
+    "changed_vs_previous": [],
+    "labels": {
+     "health_labels": 16,
+     "false_positive": 0,
+     "false_negative": 0,
+     "action_unknown": 0,
+     "unobserved": 0,
+     "examples": []
+    },
+    "error": null
+   },
+   {
+    "i": 2,
+    "feature": "public website",
+    "achieved": false,
+    "n_actions": 16,
+    "agent_decisions": 48,
+    "hashes_from": "runtime checkpoint",
+    "experiential": "d60ae5d8",
+    "heads": "6f6843a3",
+    "changed_vs_previous": [],
+    "labels": {
+     "health_labels": 15,
+     "false_positive": 0,
+     "false_negative": 0,
+     "action_unknown": 0,
+     "unobserved": 0,
+     "examples": []
+    },
+    "error": null
+   },
+   {
+    "i": 3,
+    "feature": "order history",
+    "achieved": false,
+    "n_actions": 16,
+    "agent_decisions": 64,
+    "hashes_from": "runtime checkpoint",
+    "experiential": "d60ae5d8",
+    "heads": "6f6843a3",
+    "changed_vs_previous": [],
+    "labels": {
+     "health_labels": 16,
+     "false_positive": 0,
+     "false_negative": 0,
+     "action_unknown": 0,
+     "unobserved": 0,
+     "examples": []
+    },
+    "error": null
+   },
+   {
+    "i": 4,
+    "feature": "page caching",
+    "achieved": false,
+    "n_actions": 16,
+    "agent_decisions": 80,
+    "hashes_from": "runtime checkpoint",
+    "experiential": "d60ae5d8",
+    "heads": "6f6843a3",
+    "changed_vs_previous": [],
+    "labels": {
+     "health_labels": 16,
+     "false_positive": 1,
+     "false_negative": 0,
+     "action_unknown": 0,
+     "unobserved": 0,
+     "examples": [
+      "servicelab.install_tls_certificate: installing tls certificate (letsencrypt) failed: incompatible with this environm -> labelled healthy"
+     ]
+    },
+    "error": null
+   },
+   {
+    "i": 5,
+    "feature": "https access",
+    "achieved": false,
+    "n_actions": 16,
+    "agent_decisions": 96,
+    "hashes_from": "runtime checkpoint",
+    "experiential": "d60ae5d8",
+    "heads": "6f6843a3",
+    "changed_vs_previous": [],
+    "labels": {
+     "health_labels": 16,
+     "false_positive": 0,
+     "false_negative": 0,
+     "action_unknown": 0,
+     "unobserved": 0,
+     "examples": []
+    },
+    "error": null
+   },
+   {
+    "i": 6,
+    "feature": "public website",
+    "achieved": false,
+    "n_actions": 16,
+    "agent_decisions": 112,
+    "hashes_from": "runtime checkpoint",
+    "experiential": "d60ae5d8",
+    "heads": "6f6843a3",
+    "changed_vs_previous": [],
+    "labels": {
+     "health_labels": 16,
+     "false_positive": 1,
+     "false_negative": 0,
+     "action_unknown": 0,
+     "unobserved": 0,
+     "examples": [
+      "servicelab.install_tls_certificate: installing tls certificate (letsencrypt) failed: incompatible with this environm -> labelled healthy"
+     ]
+    },
+    "error": null
+   },
+   {
+    "i": 7,
+    "feature": "order history",
+    "achieved": true,
+    "n_actions": 15,
+    "agent_decisions": 127,
+    "hashes_from": "runtime checkpoint",
+    "experiential": "d60ae5d8",
+    "heads": "6f6843a3",
+    "changed_vs_previous": [],
+    "labels": {
+     "health_labels": 15,
+     "false_positive": 0,
+     "false_negative": 0,
+     "action_unknown": 0,
+     "unobserved": 0,
+     "examples": []
+    },
+    "error": null
+   }
+  ],
+  "weights_changed_first_to_last": false,
+  "agent_checkpoint": {
+   "path": "/workspace/agentrs-cache/sl_super/w0/eval_ES/agent_checkpoint",
+   "checkpoint_id": "agent_checkpoint",
+   "decisions": 16,
+   "model_version": "m0.0",
+   "created_at": 1796110742.7203627,
+   "group_hashes": {
+    "buffers": "0b5cc5ffffc8e405",
+    "experiential": "d60ae5d8fbbbc4b5",
+    "heads": "6f6843a332249cab",
+    "reward": "3962a068f0116a43",
+    "semantic_adapters": "eb42b6dc65ab37bc"
+   }
+  },
+  "kept_checkpoints": [],
+  "integrity": null,
+  "save_errors": null,
+  "labels_total": {
+   "health_labels": 126,
+   "false_positive": 2,
+   "false_negative": 0
+  }
+ },
+ {
+  "run": "/workspace/agentrs-cache/sl_super/w0/eval_ESG",
+  "code": "1ac67f100",
+  "plan": 8,
+  "objectives_done": 8,
+  "learning": false,
+  "overrides": [
+   "lcl.enabled=true",
+   "agent.selection_rule=\"lcl\"",
+   "lcl.steps_per_decision=3",
+   "agent.learning=false",
+   "lcl.explore_rate=0.0",
+   "lcl.alpha_fixed=4.0",
+   "lcl.intent_fixed=1.0",
+   "superlearner.explore_slots=0"
+  ],
+  "start": {
+   "given": "/workspace/agentrs-cache/sl_super/w0/learn_S/agent_checkpoint",
+   "source": "/workspace/agentrs-cache/sl_super/w0/learn_S/agent_checkpoint",
+   "checkpoint_id": "agent_checkpoint",
+   "manifest": {
+    "path": "/workspace/agentrs-cache/sl_super/w0/learn_S/agent_checkpoint",
+    "checkpoint_id": "agent_checkpoint",
+    "decisions": 14,
+    "model_version": "m80.1",
+    "created_at": 1796106463.8541687,
+    "group_hashes": {
+     "buffers": "3dc38817b0cb8517",
+     "experiential": "d60ae5d8fbbbc4b5",
+     "heads": "6f6843a332249cab",
+     "reward": "3962a068f0116a43",
+     "semantic_adapters": "eb42b6dc65ab37bc"
+    }
+   },
+   "tensors_at_start": {
+    "checked": 538,
+    "differ": [
+     "heads.reward.lifetime.state",
+     "heads.reward.lifetime.steps"
+    ]
+   },
+   "new_tensors": 0
+  },
+  "objectives": [
+   {
+    "i": 0,
+    "feature": "page caching",
+    "achieved": true,
+    "n_actions": 10,
+    "agent_decisions": 10,
+    "hashes_from": "runtime checkpoint",
+    "experiential": "d60ae5d8",
+    "heads": "6f6843a3",
+    "changed_vs_previous": [],
+    "labels": {
+     "health_labels": 9,
+     "false_positive": 1,
+     "false_negative": 0,
+     "action_unknown": 0,
+     "unobserved": 0,
+     "examples": [
+      "servicelab.install_cache: installing cache (in-memory) failed: incompatible with this environment -> labelled healthy"
+     ]
+    },
+    "error": null
+   },
+   {
+    "i": 1,
+    "feature": "https access",
+    "achieved": false,
+    "n_actions": 16,
+    "agent_decisions": 26,
+    "hashes_from": "runtime checkpoint",
+    "experiential": "d60ae5d8",
+    "heads": "6f6843a3",
+    "changed_vs_previous": [],
+    "labels": {
+     "health_labels": 12,
+     "false_positive": 2,
+     "false_negative": 0,
+     "action_unknown": 0,
+     "unobserved": 0,
+     "examples": [
+      "servicelab.install_object_storage: installing object storage (s3) failed: incompatible with this environment -> labelled healthy",
+      "servicelab.install_web_server: installing web server (nginx) failed: incompatible with this environment -> labelled healthy"
+     ]
+    },
+    "error": null
+   },
+   {
+    "i": 2,
+    "feature": "public website",
+    "achieved": false,
+    "n_actions": 16,
+    "agent_decisions": 42,
+    "hashes_from": "runtime checkpoint",
+    "experiential": "d60ae5d8",
+    "heads": "6f6843a3",
+    "changed_vs_previous": [],
+    "labels": {
+     "health_labels": 12,
+     "false_positive": 1,
+     "false_negative": 0,
+     "action_unknown": 0,
+     "unobserved": 0,
+     "examples": [
+      "servicelab.install_object_storage: installing object storage (s3) failed: incompatible with this environment -> labelled healthy"
+     ]
+    },
+    "error": null
+   },
+   {
+    "i": 3,
+    "feature": "order history",
+    "achieved": false,
+    "n_actions": 16,
+    "agent_decisions": 58,
+    "hashes_from": "runtime checkpoint",
+    "experiential": "d60ae5d8",
+    "heads": "6f6843a3",
+    "changed_vs_previous": [],
+    "labels": {
+     "health_labels": 10,
+     "false_positive": 1,
+     "false_negative": 0,
+     "action_unknown": 0,
+     "unobserved": 0,
+     "examples": [
+      "servicelab.install_object_storage: installing object storage (s3) failed: incompatible with this environment -> labelled healthy"
+     ]
+    },
+    "error": null
+   },
+   {
+    "i": 4,
+    "feature": "page caching",
+    "achieved": true,
+    "n_actions": 14,
+    "agent_decisions": 72,
+    "hashes_from": "runtime checkpoint",
+    "experiential": "d60ae5d8",
+    "heads": "6f6843a3",
+    "changed_vs_previous": [],
+    "labels": {
+     "health_labels": 11,
+     "false_positive": 0,
+     "false_negative": 0,
+     "action_unknown": 0,
+     "unobserved": 0,
+     "examples": []
+    },
+    "error": null
+   },
+   {
+    "i": 5,
+    "feature": "https access",
+    "achieved": false,
+    "n_actions": 16,
+    "agent_decisions": 88,
+    "hashes_from": "runtime checkpoint",
+    "experiential": "d60ae5d8",
+    "heads": "6f6843a3",
+    "changed_vs_previous": [],
+    "labels": {
+     "health_labels": 15,
+     "false_positive": 1,
+     "false_negative": 0,
+     "action_unknown": 0,
+     "unobserved": 0,
+     "examples": [
+      "servicelab.install_object_storage: installing object storage (s3) failed: incompatible with this environment -> labelled healthy"
+     ]
+    },
+    "error": null
+   },
+   {
+    "i": 6,
+    "feature": "public website",
+    "achieved": false,
+    "n_actions": 16,
+    "agent_decisions": 104,
+    "hashes_from": "runtime checkpoint",
+    "experiential": "d60ae5d8",
+    "heads": "6f6843a3",
+    "changed_vs_previous": [],
+    "labels": {
+     "health_labels": 12,
+     "false_positive": 0,
+     "false_negative": 0,
+     "action_unknown": 0,
+     "unobserved": 0,
+     "examples": []
+    },
+    "error": null
+   },
+   {
+    "i": 7,
+    "feature": "order history",
+    "achieved": false,
+    "n_actions": 16,
+    "agent_decisions": 120,
+    "hashes_from": "runtime checkpoint",
+    "experiential": "d60ae5d8",
+    "heads": "6f6843a3",
+    "changed_vs_previous": [],
+    "labels": {
+     "health_labels": 11,
+     "false_positive": 0,
+     "false_negative": 0,
+     "action_unknown": 0,
+     "unobserved": 0,
+     "examples": []
+    },
+    "error": null
+   }
+  ],
+  "weights_changed_first_to_last": false,
+  "agent_checkpoint": {
+   "path": "/workspace/agentrs-cache/sl_super/w0/eval_ESG/agent_checkpoint",
+   "checkpoint_id": "agent_checkpoint",
+   "decisions": 10,
+   "model_version": "m0.0",
+   "created_at": 1796117371.8045707,
+   "group_hashes": {
+    "buffers": "9fee1995fdebe17b",
+    "experiential": "d60ae5d8fbbbc4b5",
+    "heads": "6f6843a332249cab",
+    "reward": "3962a068f0116a43",
+    "semantic_adapters": "eb42b6dc65ab37bc"
+   }
+  },
+  "kept_checkpoints": [],
+  "integrity": null,
+  "save_errors": null,
+  "labels_total": {
+   "health_labels": 92,
+   "false_positive": 6,
+   "false_negative": 0
+  }
+ },
+ {
+  "run": "/workspace/agentrs-cache/sl_super/w0/eval_A",
+  "code": "70b18d86a",
+  "plan": 8,
+  "objectives_done": 8,
+  "learning": false,
+  "overrides": [],
+  "start": {
+   "given": null,
+   "source": null,
+   "checkpoint_id": null,
+   "manifest": null,
+   "tensors_at_start": null,
+   "new_tensors": 0
+  },
+  "objectives": [
+   {
+    "i": 0,
+    "feature": "page caching",
+    "achieved": true,
+    "n_actions": 14,
+    "agent_decisions": 14,
+    "hashes_from": "runtime checkpoint",
+    "experiential": "c4d14e15",
+    "heads": "e55843db",
+    "changed_vs_previous": [],
+    "labels": {
+     "health_labels": 7,
+     "false_positive": 3,
+     "false_negative": 0,
+     "action_unknown": 0,
+     "unobserved": 0,
+     "examples": [
+      "servicelab.install_tls_certificate: installing tls certificate (letsencrypt) failed: incompatible with this environm -> labelled healthy",
+      "servicelab.install_cache: installing cache (redis) failed: incompatible with this environment -> labelled healthy",
+      "servicelab.install_database: installing database (postgres) failed: incompatible with this environment -> labelled healthy"
+     ]
+    },
+    "error": null
+   },
+   {
+    "i": 1,
+    "feature": "https access",
+    "achieved": false,
+    "n_actions": 16,
+    "agent_decisions": 30,
+    "hashes_from": "runtime checkpoint",
+    "experiential": "c4d14e15",
+    "heads": "e55843db",
+    "changed_vs_previous": [],
+    "labels": {
+     "health_labels": 9,
+     "false_positive": 4,
+     "false_negative": 0,
+     "action_unknown": 0,
+     "unobserved": 0,
+     "examples": [
+      "servicelab.install_tls_certificate: installing tls certificate (letsencrypt) failed: incompatible with this environm -> labelled healthy",
+      "servicelab.install_object_storage: installing object storage (s3) failed: incompatible with this environment -> labelled healthy",
+      "servicelab.install_web_server: installing web server (nginx) failed: incompatible with this environment -> labelled healthy"
+     ]
+    },
+    "error": null
+   },
+   {
+    "i": 2,
+    "feature": "public website",
+    "achieved": false,
+    "n_actions": 16,
+    "agent_decisions": 46,
+    "hashes_from": "runtime checkpoint",
+    "experiential": "c4d14e15",
+    "heads": "e55843db",
+    "changed_vs_previous": [],
+    "labels": {
+     "health_labels": 8,
+     "false_positive": 3,
+     "false_negative": 0,
+     "action_unknown": 0,
+     "unobserved": 0,
+     "examples": [
+      "servicelab.install_tls_certificate: installing tls certificate (letsencrypt) failed: incompatible with this environm -> labelled healthy",
+      "servicelab.install_search_index: installing search index (opensearch) failed: incompatible with this environment -> labelled healthy",
+      "servicelab.install_database: installing database (postgres) failed: incompatible with this environment -> labelled healthy"
+     ]
+    },
+    "error": null
+   },
+   {
+    "i": 3,
+    "feature": "order history",
+    "achieved": true,
+    "n_actions": 16,
+    "agent_decisions": 62,
+    "hashes_from": "runtime checkpoint",
+    "experiential": "c4d14e15",
+    "heads": "e55843db",
+    "changed_vs_previous": [],
+    "labels": {
+     "health_labels": 8,
+     "false_positive": 3,
+     "false_negative": 0,
+     "action_unknown": 0,
+     "unobserved": 0,
+     "examples": [
+      "servicelab.install_tls_certificate: installing tls certificate (letsencrypt) failed: incompatible with this environm -> labelled healthy",
+      "servicelab.install_database: installing database (postgres) failed: incompatible with this environment -> labelled healthy",
+      "servicelab.install_cache: installing cache (redis) failed: incompatible with this environment -> labelled healthy"
+     ]
+    },
+    "error": null
+   },
+   {
+    "i": 4,
+    "feature": "page caching",
+    "achieved": false,
+    "n_actions": 16,
+    "agent_decisions": 78,
+    "hashes_from": "runtime checkpoint",
+    "experiential": "c4d14e15",
+    "heads": "e55843db",
+    "changed_vs_previous": [],
+    "labels": {
+     "health_labels": 10,
+     "false_positive": 4,
+     "false_negative": 0,
+     "action_unknown": 0,
+     "unobserved": 0,
+     "examples": [
+      "servicelab.install_tls_certificate: installing tls certificate (letsencrypt) failed: incompatible with this environm -> labelled healthy",
+      "servicelab.install_cache: installing cache (redis) failed: incompatible with this environment -> labelled healthy",
+      "servicelab.install_object_storage: installing object storage (s3) failed: incompatible with this environment -> labelled healthy"
+     ]
+    },
+    "error": null
+   },
+   {
+    "i": 5,
+    "feature": "https access",
+    "achieved": true,
+    "n_actions": 16,
+    "agent_decisions": 94,
+    "hashes_from": "runtime checkpoint",
+    "experiential": "c4d14e15",
+    "heads": "e55843db",
+    "changed_vs_previous": [],
+    "labels": {
+     "health_labels": 8,
+     "false_positive": 3,
+     "false_negative": 0,
+     "action_unknown": 0,
+     "unobserved": 0,
+     "examples": [
+      "servicelab.install_tls_certificate: installing tls certificate (letsencrypt) failed: incompatible with this environm -> labelled healthy",
+      "servicelab.install_database: installing database (postgres) failed: incompatible with this environment -> labelled healthy",
+      "servicelab.install_cache: installing cache (redis) failed: incompatible with this environment -> labelled healthy"
+     ]
+    },
+    "error": null
+   },
+   {
+    "i": 6,
+    "feature": "public website",
+    "achieved": false,
+    "n_actions": 16,
+    "agent_decisions": 110,
+    "hashes_from": "runtime checkpoint",
+    "experiential": "c4d14e15",
+    "heads": "e55843db",
+    "changed_vs_previous": [],
+    "labels": {
+     "health_labels": 9,
+     "false_positive": 3,
+     "false_negative": 0,
+     "action_unknown": 0,
+     "unobserved": 0,
+     "examples": [
+      "servicelab.install_tls_certificate: installing tls certificate (letsencrypt) failed: incompatible with this environm -> labelled healthy",
+      "servicelab.install_database: installing database (postgres) failed: incompatible with this environment -> labelled healthy",
+      "servicelab.install_cache: installing cache (redis) failed: incompatible with this environment -> labelled healthy"
+     ]
+    },
+    "error": null
+   },
+   {
+    "i": 7,
+    "feature": "order history",
+    "achieved": true,
+    "n_actions": 12,
+    "agent_decisions": 122,
+    "hashes_from": "runtime checkpoint",
+    "experiential": "c4d14e15",
+    "heads": "e55843db",
+    "changed_vs_previous": [],
+    "labels": {
+     "health_labels": 6,
+     "false_positive": 2,
+     "false_negative": 0,
+     "action_unknown": 0,
+     "unobserved": 0,
+     "examples": [
+      "servicelab.install_tls_certificate: installing tls certificate (letsencrypt) failed: incompatible with this environm -> labelled healthy",
+      "servicelab.install_database: installing database (postgres) failed: incompatible with this environment -> labelled healthy"
+     ]
+    },
+    "error": null
+   }
+  ],
+  "weights_changed_first_to_last": false,
+  "agent_checkpoint": {
+   "path": "/workspace/agentrs-cache/sl_super/w0/eval_A/agent_checkpoint",
+   "checkpoint_id": "agent_checkpoint",
+   "decisions": 14,
+   "model_version": "m0.0",
+   "created_at": 1796115741.726348,
+   "group_hashes": {
+    "buffers": "f157115841fe6167",
+    "experiential": "c4d14e1562ead0f0",
+    "heads": "e55843db0e3f1803",
+    "reward": "abfeb356668e0e16",
+    "semantic_adapters": "b7c24e17f458e650"
+   }
+  },
+  "kept_checkpoints": [],
+  "integrity": null,
+  "save_errors": null,
+  "labels_total": {
+   "health_labels": 65,
+   "false_positive": 25,
+   "false_negative": 0
+  }
+ }
+]

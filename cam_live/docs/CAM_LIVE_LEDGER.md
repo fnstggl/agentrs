@@ -747,6 +747,13 @@ and generation-probe runs restarted 10:48 on that code.
   learning under that verifier; a re-validation from the real final weights is under way (feat/lcl-sl-revalidate; see
   docs/LCL.md).
 - Backups: releases `ckpt-camlive-lcl-sl-w0-learn-20261130`, `ckpt-camlive-lcl-sl-w0-final-20261130` (verified).
+- **Correction (2026-12-03, LCL re-validation; docs/LCL.md "Re-validation").** The "trained weights" of the held-out,
+  other-mechanics and generation-probe runs above were the weights after the FIRST of the 8 learning objectives
+  (`learn_L/agent_checkpoint`, decisions=13; every later save had failed silently), and ServiceLab's verifier
+  labelled a failed install healthy when the same component was installed by the next action (17 of 77 health labels
+  in eval_E, 13 of 65 in eval_F; 0 in the learning runs). The numbers above are kept as recorded; what they measure
+  and the re-run with the real final weights are in LCL.md. Whether the `-final-` backup release was made from
+  `agent_checkpoint` was not verified (no release access from the re-validation session).
 
 ## 2026-11-30 (evening) — live deployment: what broke, what changed
 
