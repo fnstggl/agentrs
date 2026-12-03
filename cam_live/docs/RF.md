@@ -291,6 +291,17 @@ seeds includes 0; `summary_base600.json`). The learned value earned authority in
 reward mechanism can show an effect through it** - the same limit RW section 6 diagnosed (the 1-day return half-life
 smears credit over earlier decisions).
 
+**Correction (2026-12-03, after code reading): what 3.1 is about.** Under the live selection rules `lcl` and
+`calibrated_residual` the action distribution is Ornith's prior tilted by LA's calibrated residual and LCL's learned
+values (`predict/policy.py` `calibrated_residual`: `log_policy` is zeros). The CandidatePolicy head that the inner
+update trains (goal term, R_psi, bootstrap, and the consequence value through `credit_fn`) never selects an action
+live, and the trust region's KL constrains that unused head. The update still runs every 4 rewarded decisions
+(`agent.py` `learn`) and moves the shared decision trunk that LCL's heads read (`model.decision_latent`). So the
+finding "the live update settings learn nothing from the goal term" applies to the policy head, which live behaviour
+does not use; it is **not** evidence that live learning from goal signals is limited by those settings. FeedbackLab's
+debug stack selects with the policy head (`reward.diagnose.model_policy`), which is why the reward pathway mattered
+there. The pathway that drives live behaviour is LCL's: section 6 routes the consequence value into it.
+
 ### 3.2 A learner that learns (fixed inner step, 600 s return half-life, matured replay, goal term), 8 seeds
 
 `summary_resp600_8seeds.json` (`observe` seeds 0-3, `learned_meta` seeds 4-7):
@@ -387,9 +398,10 @@ detected; scheduled observation through the real runtime without decisions.
    promoted; a never-trained value is exchangeable with the 8 never-trained controls it must beat in both signs, so its
    promotion probability is at most 1/17 - no gated never-trained arm was run in FeedbackLab) and correctly withheld
    authority where the value was not better than "more engagement" (3.3).
-4. **With CAM's live update settings, none of this reaches behaviour at debug scale** (3.1): the bottleneck for
-   learning from any goal signal is the live policy update itself (trust region and the 1-day return half-life), not
-   the reward signal. That is the acceleration / learning-mechanism workstream's question and is reported to it.
+4. **With CAM's live update settings, none of this reaches behaviour at debug scale** (3.1) - but see the
+   correction in 3.1: live selection (LCL) does not use the policy head this pathway trains, so the reward pathway
+   (R_psi, goal term, consequence value as `credit_fn`) cannot reach live behaviour whatever its settings; the
+   consequence value has to enter LCL's targets (section 6).
 5. **The live objective cannot ground the value yet** (membership never varied): the infrastructure is what helps now
    (consequences of CAM's first outward actions will be measured correctly, re-measured, attributed and learned from).
 
@@ -409,7 +421,7 @@ it starts the hub empty (`restore_report.feedback_restored = False`).
 | §19 page references, scheduled read-only browser observation, generic page metrics | `feedback.enabled` + `CAM_FEEDBACK_WATCH=1` (tool) | 2 real-browser tests (seven unfamiliar layouts; runtime schedule) | integrate with the hub; the tool changes the live tool set (live session's decision) |
 | consequence ledger, obligations, re-measurements through verifier / environment, world-model targets at every measured horizon, value learning, journal records | `feedback.enabled: true`, `use_value: false` | 16 unit tests; `test_rf_feedback_agent` (agent + real runtime: obligations scheduled with origin `obligation`, measured by the environment and never verified, re-measurements attached at their horizon, labelled records logged, checkpoint round trip) | integrate as a permanent default (observation and learning only; no decision influence). Live today it has nothing to follow until CAM posts or creates an invite |
 | progress review under `consequence` | `runtime.progress_rule: consequence` (+ `progress_information_reviews`, `progress_awaiting_reviews`) | 2 tests + the 12 existing AR tests; replay of runs 2-11 | the live session's decision: under the replay every run 2-11 would have stopped at review 3 (~36 decisions) instead of being extended on read-only novelty. Its effect on what CAM then does (the stall observation reaches the learner sooner) is not measured |
-| learned value in the goal term of pending decisions | `feedback.use_value: true` | section 3 | see section 3's conclusions |
+| learned value in the goal term of pending decisions | `feedback.use_value: true` | section 3 | off (live session, inconclusive gated interval); note: under `lcl` selection the goal term trains a head that does not select (3.1) |
 | learned value in R_psi's pooled meta-gradient | `feedback.meta_provisional: true` | section 3 (`learned_meta`) | experimental |
 
 ## 5. Limitations and next steps
