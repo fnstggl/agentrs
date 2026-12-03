@@ -68,6 +68,7 @@ class MS2Controller(MSController):
         self.gate = InfoGate(decay=c.gate_decay, floor=c.gate_floor)
         self.prev_oid: Optional[str] = None
         self.counts2: Dict[str, int] = {}
+        self.sim_proposer: Optional[Any] = None           # debug-scale stand-in for generation (eval harness only)
 
     # ------------------------------------------------------------------------------------------------ strategies
     def strategy(self) -> Optional[Strategy2]:          # type: ignore[override]
@@ -284,10 +285,23 @@ class MS2Controller(MSController):
         return rows
 
     # ------------------------------------------------------------------------------------------------ generation
+    def _generator_ready(self) -> bool:
+        if self.c.gen2_sim and self.sim_proposer is not None:
+            return True
+        return super()._generator_ready()
+
     def _generate2(self, tools: Sequence[Any], rows: Sequence[Dict[str, Any]], pairs: Sequence[Any]
                    ) -> List[Strategy2]:
-        bb = self.a.model.backbone
         names = [t.name for t in tools if getattr(t, "available", True)]
+        if self.c.gen2_sim and self.sim_proposer is not None:
+            out2 = []
+            for j, d in enumerate(self.sim_proposer()):
+                s = Strategy2(f"sim:{j}", d["effect"], d.get("hypothesis", ""), list(d.get("milestones") or []),
+                              tools=[t for t in d.get("tools") or [] if t.endswith(".") or t in names],
+                              source="simulated", p0=d.get("p0"))
+                out2.append(s)
+            return out2
+        bb = self.a.model.backbone
         known = "\n".join(f"- {r['text'][:220]} (value {r['v']:.2f}; pursued {r['k_prod'] or r['k_max']} steps)"
                           for r in rows) or "- none yet"
         recent = []
@@ -396,6 +410,7 @@ class MS2Controller(MSController):
         R = self._remaining()
         reps = self.eligible(tools)
         rec: Dict[str, Any] = {"gen": 2, "remaining": R}
+
         learned_ok = bool(c.learn or c.authority_fixed >= 0)
 
         def score(rs: Sequence[Strategy2]) -> Optional[Dict[str, torch.Tensor]]:
@@ -476,6 +491,7 @@ class MS2Controller(MSController):
             self.gate.open()
         st.counts[kind] = st.counts.get(kind, 0) + 1
         s = self.strategy()
+        self._done_now = list(ev.get(s.text, Evidence2()).milestones) if s is not None else []
         rows_show = rows_l if (rows_l is not None and lam >= 0.5) else rows_b
         rec.update(kind=kind, sid=s.sid if s else None, text=s.text if s else None, effect=s.effect if s else None,
                    hypothesis=s.hypothesis if s else None, milestones=list(s.milestones) if s else [],
@@ -506,6 +522,9 @@ class MS2Controller(MSController):
         out += f" (pursued for {k} decisions; {val})"
         if s.milestones:
             out += "\nexpected intermediate outcomes: " + "; ".join(s.milestones[:4])
+        done = list(dict.fromkeys(getattr(self, "_done_now", []) or []))
+        if done:                                  # procedural state: what is already verified under this approach
+            out += "\nalready verified under it: " + "; ".join(done[-6:]) + " (do not redo these)"
         if r is not None and r.get("last_exec_failed"):
             out += "\nits last step failed: repair the step (another variant / a missing prerequisite), the approach " \
                    "itself is not refuted by that"

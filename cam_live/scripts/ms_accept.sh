@@ -38,6 +38,9 @@ case "$ARM" in
   MS2u) ARMSET=(--set 'ms.enabled=true' --set 'ms.gen=2' --set 'ms.learn=false') ;;
   MS2|MS2F)  ARMSET=(--set 'ms.enabled=true' --set 'ms.gen=2') ;;
   MS2g) ARMSET=(--set 'ms.enabled=true' --set 'ms.gen=2' --set 'ms.learn=false' --set 'ms.info_gate=false') ;;
+  # with causal strategies from the debug-scale stand-in proposer (family SLC only): unlearned / learning
+  MS2us) ARMSET=(--set 'ms.enabled=true' --set 'ms.gen=2' --set 'ms.learn=false' --set 'ms.gen2_sim=true') ;;
+  MS2s|MS2sF) ARMSET=(--set 'ms.enabled=true' --set 'ms.gen=2' --set 'ms.gen2_sim=true') ;;
   *) echo "unknown arm $ARM"; exit 2 ;;
 esac
 if [ "$MODE" = learn ]; then
@@ -52,7 +55,7 @@ else
          --set 'lcl.alpha_fixed=4.0' --set 'lcl.intent_fixed=1.0')
   # the strategic network at full authority only where it learned (MS); MS0 keeps its evidence model
   # (agent.learning=false stops every gradient step; ms.learn stays as trained so its conditioning is used)
-  case "$ARM" in MS|MSF|MSh|MS2|MS2F) EXTRA+=(--set 'ms.authority_fixed=1.0') ;; esac
+  case "$ARM" in MS|MSF|MSh|MS2|MS2F|MS2s|MS2sF) EXTRA+=(--set 'ms.authority_fixed=1.0') ;; esac
 fi
 # further KEY=VALUE overrides of an experimental condition (e.g. MS_SETS="lcl.base_read_bias=10"), recorded in the run
 for kv in ${MS_SETS:-}; do EXTRA+=(--set "$kv"); done
@@ -60,5 +63,5 @@ for kv in ${MS_SETS:-}; do EXTRA+=(--set "$kv"); done
 mkdir -p "$ROOT/$SUB/w$WORLD"
 NAME=${MODE}_${ARM}_s${SEED}${MS_TAG:-}
 exec $PY -m cam_live.eval.servicelab run --name "$NAME" --root "$ROOT/$SUB/w$WORLD" --world "$WORLD" --seed "$SEED" \
-    --family SLS --base C --features "$FEATS" --passes $PASSES --decisions ${MS_DECISIONS:-16} --k ${MS_K:-$K} \
+    --family ${MS_FAMILY:-SLS} --base C --features "$FEATS" --passes $PASSES --decisions ${MS_DECISIONS:-16} --k ${MS_K:-$K} \
     --resume "${FROM[@]}" "${DEVARGS[@]}" "${EXTRA[@]}" >> "$ROOT/$SUB/w$WORLD/$NAME.log" 2>&1

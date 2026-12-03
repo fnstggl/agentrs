@@ -961,8 +961,12 @@ def cmd_run(a: Any) -> int:
     for f in feats:
         if parse_problem(f)[0] not in FEATURE_NAMES:
             raise SystemExit(f"unknown feature {f!r}")
-    sls = getattr(a, "family", "SL") == "SLS"
-    if sls:                         # one objective of each pass gets the newly available bundle (after 3 actions)
+    slc = getattr(a, "family", "SL") == "SLC"
+    sls = getattr(a, "family", "SL") == "SLS" or slc
+    if slc:                         # ServiceLab-Causal (generation 2): bundle in one, tier change in another per pass
+        from .servicelab_causal import slc_plan
+        plan = slc_plan(feats, int(a.passes), int(a.bundle_at))
+    elif sls:                         # one objective of each pass gets the newly available bundle (after 3 actions)
         plan = [f + (f"|bundle@{int(a.bundle_at)}" if (i % len(feats)) == (i // len(feats)) % len(feats) and
                      int(a.bundle_at) >= 0 else "")
                 for i, f in enumerate(feats * int(a.passes))]
@@ -1000,10 +1004,18 @@ def cmd_run(a: Any) -> int:
                                                                      "proposer_k")}
     if getattr(agent, "lcl", None) is not None:
         res["lcl_config"] = dict(vars(agent.lcl.c))
-    comp = SLSComputer(a.world, clock, external_writes=bool(getattr(a, "external_writes", False))) if sls \
-        else SLComputer(a.world, clock)
+    if slc:
+        from .servicelab_causal import SLCComputer, slc_measures, slc_proposals
+        comp = SLCComputer(a.world, clock, external_writes=bool(getattr(a, "external_writes", False)))
+        ms = getattr(agent, "ms", None)
+        if ms is not None and getattr(ms.c, "gen2_sim", False) and hasattr(ms, "sim_proposer"):
+            ms.sim_proposer = slc_proposals   # debug-scale stand-in for the backbone's strategy generation
+            res["sim_proposer"] = "slc_proposals (stand-in for backbone generation)"
+    else:
+        comp = SLSComputer(a.world, clock, external_writes=bool(getattr(a, "external_writes", False))) if sls \
+            else SLComputer(a.world, clock)
     res["external_writes"] = bool(getattr(a, "external_writes", False))
-    fam = "SLS" if sls else "SL"
+    fam = "SLC" if slc else ("SLS" if sls else "SL")
     try:
         for i in range(start, len(plan)):
             feat = plan[i]
@@ -1025,7 +1037,10 @@ def cmd_run(a: Any) -> int:
                 flags.append(bool(isinstance(lc, dict) and lc.get("mode") in ("experiment", "probe")))
             r["feature"] = feat
             r["servicelab"] = objective_measures(comp.env, oid, ids, flags)
-            if sls:
+            if slc:
+                r["strategic"] = slc_measures(comp.env, oid)
+                r["ms"] = ms_measures(agent, oid)
+            elif sls:
                 r["strategic"] = sls_measures(comp.env, oid)
                 r["ms"] = ms_measures(agent, oid)
             r["lcl"] = lcl_measures(agent, oid)
@@ -1033,7 +1048,7 @@ def cmd_run(a: Any) -> int:
                 r["lcl_state"] = agent.lcl.state.summary()
                 r["lcl_updates"] = agent.lcl.updates
             if getattr(agent, "ms", None) is not None:
-                r["ms_state"] = agent.ms.state.summary()
+                r["ms_state"] = agent.ms.summary() if hasattr(agent.ms, "summary") else agent.ms.state.summary()
                 r["ms_updates"] = agent.ms.updates
             res["objectives"].append(r)
             try:
@@ -1069,7 +1084,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     r.add_argument("--world", type=int, default=0)
     r.add_argument("--seed", type=int, default=0)
     r.add_argument("--features", default=",".join(TRAIN_FEATURES))
-    r.add_argument("--family", default="SL", choices=["SL", "SLS"])
+    r.add_argument("--family", default="SL", choices=["SL", "SLS", "SLC"])
     r.add_argument("--external-writes", action="store_true", help="SLS: state-changing tools declared as external "
                                                                     "writes (the live condition)")
     r.add_argument("--bundle-at", type=int, default=3, help="SLS: actions after which the bundle appears in one "

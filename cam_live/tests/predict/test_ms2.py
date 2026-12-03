@@ -124,3 +124,13 @@ def test_policy_authority_earned_only_by_effectiveness():
 
 def test_returns_from():
     assert returns_from([0.0, 1.0], 0.5) == [0.5, 1.0, 0.0]
+
+
+def test_read_only_approach_loses_value_without_being_refuted():
+    """Information decisions do not refute an approach, but an approach that only reads never reaches its outcome:
+    its value falls with its productivity while its effectiveness stays."""
+    d = DelayModel()
+    fresh = estimate2(Evidence2(), 0.6, d, None, 0.95, 16, 0.0)
+    reading = estimate2(Evidence2(n=6, info=6), 0.6, d, None, 0.95, 16, 0.0)
+    assert abs(reading.p_eff - fresh.p_eff) < 1e-9
+    assert reading.prod < 0.4 and reading.v < 0.6 * fresh.v

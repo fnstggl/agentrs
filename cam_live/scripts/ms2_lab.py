@@ -252,8 +252,11 @@ class Strategic(Base):
             elif sign < 0:
                 e.confirmed_fail = True
             self.pend[asid] = max(0, self.pend.get(asid, 0) - 1)
-        if kind == "info" and sid is not None:
-            self.e(sid).info += 1
+        if kind in ("info", "noise", "wait"):          # an information decision under the current strategy
+            cs = sid if (kind == "info" and sid is not None) else self.cur
+            if cs is not None:
+                self.e(cs).info += 1
+                self.e(cs).n += 1
         if kind != "step" or sid is None:
             return
         e = self.e(sid)
@@ -371,7 +374,8 @@ class G2(Strategic):
 
     def __init__(self, bias, rng, life: Lifetime, learned: bool = False, learn: bool = False, full: bool = False,
                  exec_split: bool = True, delay: str = "prior", gate: bool = True, suspend: bool = True,
-                 myopic: bool = False, name: str = "G2", focus: str = "share", vpi_scale: float = 1.0):
+                 myopic: bool = False, name: str = "G2", focus: str = "share", vpi_scale: float = 0.25,
+                 myopic_auth: str = "forecast"):
         super().__init__(bias, rng)
         self.life, self.learned, self.learn, self.full = life, learned, learn, full
         self.exec_split, self.delay_mode, self.use_gate, self.use_suspend = exec_split, delay, gate, suspend
@@ -379,6 +383,7 @@ class G2(Strategic):
         self.name = name
         self.focus_mode = focus
         self.vpi_scale = vpi_scale
+        self.myopic_auth = myopic_auth
 
     def begin(self, world):
         super().begin(world)
@@ -396,6 +401,16 @@ class G2(Strategic):
 
     def _rows(self, avail, learned: bool) -> List[Dict[str, Any]]:
         R = self.world.R - self.world.t
+        if learned and self.myopic:        # a one-step consequence model used as the strategic value
+            out = []
+            for s in avail:
+                a, n = self.life.one_step.get(type_of(s.sid), [0.0, 0.0])
+                e = self.e(s.sid)
+                out.append({"sid": s.sid, "v": (a + 1.0) / (n + 2.0), "sd": 0.05, "p_eff": (a + 1.0) / (n + 2.0),
+                            "f": (a + 1.0) / (n + 2.0), "confirmed_fail": e.confirmed_fail, "complete": e.complete,
+                            "pending": self.pend.get(s.sid, 0), "last_exec_failed": e.last_exec_failed,
+                            "tie": self.rng.random()})
+            return out
         dm = self._delay(learned)
         mm = self.life.miles if learned else None
         p0s = []
@@ -442,10 +457,11 @@ class G2(Strategic):
             if self.full:
                 d = lrn
             elif lrn["sid"] != boot["sid"]:
-                lam = self.life.policy.level() if not self.myopic else min(1.0, max(0.0, self.life.forecast.log_w /
-                                                                                    math.log(20.0)))
+                fc = self.myopic and self.myopic_auth == "forecast"
+                lam = self.life.policy.level() if not fc else min(1.0, max(0.0, self.life.forecast.log_w /
+                                                                             math.log(20.0)))
                 vl = {r["sid"]: r["v"] for r in rows_l}
-                if self.myopic:
+                if fc:
                     d = lrn if self.rng.random() < lam else boot
                 else:
                     follow, _q = self.life.policy.choose(self.world.t, lam, vl.get(lrn["sid"], 0.0),
@@ -497,7 +513,7 @@ class G2(Strategic):
         rew = [0.0] * T
         if world.achieved_at is not None:
             rew[world.achieved_at] = 1.0
-        if self.learned and not self.full and not self.myopic:
+        if self.learned and not self.full and not (self.myopic and self.myopic_auth == "forecast"):
             self.life.policy.close(returns_from(rew, GAMMA))
         if not self.learn:
             return
@@ -549,10 +565,11 @@ def run_lifetime(rule: str, seed: int, n_obj: int, n_held: int, bias: float, R: 
         if rule == "G1":
             return G1(bias, rng)
         kw = {"G2u": {}, "G2u-tilt": {"focus": "tilt"}, "G2u-exec": {"exec_split": False}, "G2u-delay": {"delay": "uniform"}, "G2u-geom": {"delay": "geom"},
-              "G2u-gate": {"gate": False}, "G2u-novpi": {"vpi_scale": 0.0}, "G2u-vpi25": {"vpi_scale": 0.25},
-              "G2l-novpi": {"learned": True, "learn": learn, "vpi_scale": 0.25}, "G2u-suspend": {"suspend": False},
+              "G2u-gate": {"gate": False}, "G2u-novpi": {"vpi_scale": 0.0}, "G2u-vpi1": {"vpi_scale": 1.0}, "G2u-suspend": {"suspend": False},
               "G2l": {"learned": True, "learn": learn}, "G2f": {"learned": True, "learn": learn, "full": True},
-              "G2m": {"learned": True, "learn": learn, "myopic": True}}[rule]
+              "G2m-fc": {"learned": True, "learn": learn, "myopic": True},
+              "G2m-pt": {"learned": True, "learn": learn, "myopic": True, "myopic_auth": "policy"},
+              "G2m-full": {"learned": True, "learn": learn, "myopic": True, "full": True}}[rule]
         return G2(bias, rng, life, name=rule, **kw)
     out: Dict[str, List[Dict[str, Any]]] = {"learn": [], "heldout": []}
     for phase, n, types, learn in (("learn", n_obj, TYPES, True), ("heldout", n_held, HELDOUT_TYPES, False)):
@@ -568,8 +585,9 @@ def run_lifetime(rule: str, seed: int, n_obj: int, n_held: int, bias: float, R: 
             ag.end(world)
             m = measures(world, ag)
             m["kinds"] = dict(getattr(ag, "kinds", {}))
-            m["authority"] = life.policy.level() if rule != "G2m" else min(1.0, max(0.0, life.forecast.log_w /
-                                                                                    math.log(20.0)))
+            m["authority"] = life.policy.level() if rule != "G2m-fc" else min(1.0, max(0.0, life.forecast.log_w /
+                                                                                       math.log(20.0)))
+            m["forecast_authority"] = min(1.0, max(0.0, life.forecast.log_w / math.log(20.0)))
             out[phase].append(m)
     return out
 
@@ -587,7 +605,7 @@ def main(argv=None) -> int:
     ap.add_argument("--seeds", type=int, default=8)
     ap.add_argument("--bias", type=float, default=1.0)
     ap.add_argument("--R", type=int, default=24)
-    ap.add_argument("--rules", default="L,G1,G2u,G2u-tilt,G2u-geom,G2u-exec,G2u-delay,G2u-gate,G2u-suspend,G2l,G2f,G2m")
+    ap.add_argument("--rules", default="L,G1,G2u,G2u-tilt,G2u-geom,G2u-exec,G2u-delay,G2u-gate,G2u-suspend,G2u-novpi,G2u-vpi1,G2l,G2f,G2m-fc,G2m-pt,G2m-full")
     ap.add_argument("--json", default="")
     a = ap.parse_args(argv)
     rep: Dict[str, Any] = {"args": vars(a), "rules": {}}

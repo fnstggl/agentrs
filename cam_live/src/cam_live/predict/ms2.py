@@ -430,6 +430,7 @@ class Est2:
     sd: float
     p_eff: float
     c_exec: float
+    prod: float              # productivity: P(a decision under it is a state-changing attempt)
     f_obj: float             # P(objective-level evidence at its next decision)
     f_exec: float            # P(its next state-changing attempt succeeds procedurally)
     rem: float               # expected remaining decisions to objective-level evidence, given effective
@@ -476,19 +477,30 @@ def stopping_value2(P: float, pt: Sequence[float], gamma: float, R: int, fallbac
     return best, best_ps
 
 
+def productivity(ev: Evidence2, a0: float = 3.0, b0: float = 1.0) -> float:
+    """P(a decision under the strategy is a state-changing attempt), Beta(a0, b0) prior: information decisions are
+    not evidence about effectiveness, but they cost time - an approach that only reads never reaches its outcome
+    (live: Ornith's read-first strategies; ServiceLab-Causal smoke run: entrenchment on a read-only approach)."""
+    return (ev.n - ev.info + a0) / (ev.n + a0 + b0)
+
+
 def estimate2(ev: Evidence2, p0: float, delay: DelayModel, milestones: Optional[MilestoneModel], gamma: float,
-              R: int, fallback: float, use_milestones: bool = True, exec_split: bool = True) -> Est2:
+              R: int, fallback: float, use_milestones: bool = True, exec_split: bool = True,
+              use_prod: bool = True) -> Est2:
     """The unlearned (bootstrap) estimate of one strategy, generation 2. ``exec_split`` false: execution failures
-    count as productive steps without evidence (generation 1's confusion of execution with strategy)."""
+    count as productive steps without evidence (generation 1's confusion of execution with strategy). Decisions per
+    productive step: 1 / (competence x productivity)."""
     R = max(0, int(R))
+    pr = productivity(ev) if use_prod else 1.0
     c = competence(ev) if exec_split else 1.0
     if ev.confirmed_fail:
-        return Est2(0.0, 1e-3, 0.0, c, 0.0, c, float("inf"), 0.0)
+        return Est2(0.0, 1e-3, 0.0, c, pr, 0.0, c, float("inf"), 0.0)
     if ev.obj_pos > 0:                        # verified strategic progress: it works; next evidence at rate rho
-        rho = min(1.0, (min(ev.pos_after, ev.k_after) + 1.0) / (ev.k_after + 2.0))
+        rho = min(1.0, (min(ev.pos_after, ev.k_after) + 1.0) / (ev.k_after + 2.0)) * pr
         x = gamma * (1.0 - rho)
         v = gamma * rho * (1.0 - x ** R) / (1.0 - x) if R > 0 else 0.0
-        return Est2(v, math.sqrt(rho * (1 - rho)) * v + 1e-3, 1.0, c, rho, c, 1.0 / rho, 1.0 - (1 - rho) ** R)
+        return Est2(v, math.sqrt(rho * (1 - rho)) * v + 1e-3, 1.0, c, pr, rho, c, 1.0 / max(rho, 1e-6),
+                    1.0 - (1 - rho) ** R)
     odds = p0 / max(1e-9, 1.0 - p0)
     if use_milestones and milestones is not None:
         for m in dict.fromkeys(ev.milestones):
@@ -499,13 +511,13 @@ def estimate2(ev: Evidence2, p0: float, delay: DelayModel, milestones: Optional[
     P = p0m * S[km] / (p0m * S[km] + 1.0 - p0m) if (p0m * S[km] + 1.0 - p0m) > 1e-12 else 0.0
     kc = min(int(ev.k_prod), km)
     rem = delay.remaining_pmf(kc)
-    pt = time_pmf(rem, c, R)
+    pt = time_pmf(rem, c * pr, R)
     v, ps = stopping_value2(P, pt, gamma, R, fallback)
     n = sum(w for _, w in rem)
     f_obj = P * (pt[1] if len(pt) > 1 else 0.0)
-    mrem = sum(r * w for r, w in rem) / n / c if n > 0 else float("inf")
+    mrem = sum(r * w for r, w in rem) / n / max(1e-6, c * pr) if n > 0 else float("inf")
     mg = sum(gamma ** t * pt[t] for t in range(1, len(pt)))
-    return Est2(v, math.sqrt(max(P * (1 - P), 0.0)) * mg + 1e-3, P, c, f_obj, c, mrem, ps)
+    return Est2(v, math.sqrt(max(P * (1 - P), 0.0)) * mg + 1e-3, P, c, pr, f_obj, c, mrem, ps)
 
 
 # ================================================================================================ decisions

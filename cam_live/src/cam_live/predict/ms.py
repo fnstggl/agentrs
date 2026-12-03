@@ -137,6 +137,8 @@ class MSConfig:
     w_net: float = 0.5                    # weight of the strategic network in the learned policy's values
     q_min: float = 0.5                    # policy test: least probability of either choice at a randomised point
     k_rand: int = 2                       # policy test: randomised disagreement points per objective
+    gen2_sim: bool = False                # debug scale only: the environment's stand-in proposer replaces the backbone's
+                                          # generation (eval harness sets it; never live)
     gen2_structural: str = "fallback"     # structural (tool-family) candidates: always | fallback (only without a
                                           # generator or when generation gave nothing) | never
 
