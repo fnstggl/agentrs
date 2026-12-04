@@ -10,11 +10,11 @@ one line per decision: the candidates considered (with their provenance), CAM's 
 
 [part-0001.jsonl](decisions/part-0001.jsonl) (1-4), [part-0002.jsonl](decisions/part-0002.jsonl) (5-8), [part-0003.jsonl](decisions/part-0003.jsonl) (9-12), [part-0004.jsonl](decisions/part-0004.jsonl) (13-16), [part-0005.jsonl](decisions/part-0005.jsonl) (17-20), [part-0006.jsonl](decisions/part-0006.jsonl) (21-24), [part-0007.jsonl](decisions/part-0007.jsonl) (25-28), [part-0008.jsonl](decisions/part-0008.jsonl) (29-32), [part-0009.jsonl](decisions/part-0009.jsonl) (33-36)
 
-### events.jsonl — 763 lines, 1.2 MB, 2 part(s)
+### events.jsonl — 765 lines, 1.2 MB, 2 part(s)
 
 the runtime's event log: actions started and their results, observations, authorization decisions, verified outcomes, budget reviews, checkpoints, operator commands, errors.
 
-[part-0001.jsonl](events/part-0001.jsonl) (1-538), [part-0002.jsonl](events/part-0002.jsonl) (539-763)
+[part-0001.jsonl](events/part-0001.jsonl) (1-538), [part-0002.jsonl](events/part-0002.jsonl) (539-765)
 
 ### learning_updates.jsonl — 171 lines, 0.4 MB, 1 part(s)
 
