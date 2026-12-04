@@ -4,41 +4,41 @@ CAM's own recorded logs of live run 17 (objective discord-100-live), exported fr
 
 ## Files
 
-### decisions.jsonl — 14 lines, 3.1 MB, 4 part(s)
+### decisions.jsonl — 21 lines, 4.6 MB, 6 part(s)
 
 one line per decision: the candidates considered (with their provenance), CAM's native reasoning (each sample's beginning and end), the backbone's proposals, the selection rule's probabilities (LCL: p_base, utilities, support, the ordinary / experiment / probe / diverse distributions, the mode drawn), the chosen action, predictions and the decision diagnostics (timing, offer, prompt fit).
 
-[part-0001.jsonl](decisions/part-0001.jsonl) (1-4), [part-0002.jsonl](decisions/part-0002.jsonl) (5-8), [part-0003.jsonl](decisions/part-0003.jsonl) (9-12), [part-0004.jsonl](decisions/part-0004.jsonl) (13-14)
+[part-0001.jsonl](decisions/part-0001.jsonl) (1-4), [part-0002.jsonl](decisions/part-0002.jsonl) (5-8), [part-0003.jsonl](decisions/part-0003.jsonl) (9-12), [part-0004.jsonl](decisions/part-0004.jsonl) (13-16), [part-0005.jsonl](decisions/part-0005.jsonl) (17-20), [part-0006.jsonl](decisions/part-0006.jsonl) (21-21)
 
-### events.jsonl — 290 lines, 0.4 MB, 1 part(s)
+### events.jsonl — 437 lines, 0.6 MB, 1 part(s)
 
 the runtime's event log: actions started and their results, observations, authorization decisions, verified outcomes, budget reviews, checkpoints, operator commands, errors.
 
-[part-0001.jsonl](events/part-0001.jsonl) (1-290)
+[part-0001.jsonl](events/part-0001.jsonl) (1-437)
 
-### learning_updates.jsonl — 63 lines, 0.1 MB, 1 part(s)
+### learning_updates.jsonl — 96 lines, 0.2 MB, 1 part(s)
 
 every neural learning update: losses, gradient norms, parameter groups, behavioural change.
 
-[part-0001.jsonl](learning_updates/part-0001.jsonl) (1-63)
+[part-0001.jsonl](learning_updates/part-0001.jsonl) (1-96)
 
-### meta_updates.jsonl — 14 lines, 0.0 MB, 1 part(s)
+### meta_updates.jsonl — 21 lines, 0.0 MB, 1 part(s)
 
 updates of the learned reward (meta-learning).
 
-[part-0001.jsonl](meta_updates/part-0001.jsonl) (1-14)
+[part-0001.jsonl](meta_updates/part-0001.jsonl) (1-21)
 
-### predictions.jsonl — 1666 lines, 1.9 MB, 3 part(s)
+### predictions.jsonl — 2499 lines, 2.8 MB, 4 part(s)
 
 the predictions registered for later verification and their resolution.
 
-[part-0001.jsonl](predictions/part-0001.jsonl) (1-794), [part-0002.jsonl](predictions/part-0002.jsonl) (795-1591), [part-0003.jsonl](predictions/part-0003.jsonl) (1592-1666)
+[part-0001.jsonl](predictions/part-0001.jsonl) (1-794), [part-0002.jsonl](predictions/part-0002.jsonl) (795-1591), [part-0003.jsonl](predictions/part-0003.jsonl) (1592-2389), [part-0004.jsonl](predictions/part-0004.jsonl) (2390-2499)
 
-### obstacles.jsonl — 5 lines, 0.0 MB, 1 part(s)
+### obstacles.jsonl — 9 lines, 0.0 MB, 1 part(s)
 
 obstacles CAM met (refusals, unavailable resources, failures) as recorded.
 
-[part-0001.jsonl](obstacles/part-0001.jsonl) (1-5)
+[part-0001.jsonl](obstacles/part-0001.jsonl) (1-9)
 
 Not written by this run: experiments.jsonl.
 
@@ -62,3 +62,10 @@ Reasoning finished: samples whose reasoning concluded within the budget, of thos
 | 12 | 2026-12-04 05:25:28 | experiment | `internal.inspect` | 0/4 | [part 0003](decisions/part-0003.jsonl) |
 | 13 | 2026-12-04 05:29:04 | experiment | `discord.list_invites` | 2/4 | [part 0004](decisions/part-0004.jsonl) |
 | 14 | 2026-12-04 05:33:44 | ordinary | `discord.get_member_events` | 1/4 | [part 0004](decisions/part-0004.jsonl) |
+| 15 | 2026-12-04 05:38:13 | ordinary | `sandbox.list_files` | 1/4 | [part 0004](decisions/part-0004.jsonl) |
+| 16 | 2026-12-04 05:42:01 | ordinary | `discord.list_channels` | 1/4 | [part 0004](decisions/part-0004.jsonl) |
+| 17 | 2026-12-04 05:46:16 | experiment | `browser.wait_for` | 0/4 | [part 0005](decisions/part-0005.jsonl) |
+| 18 | 2026-12-04 05:50:10 | probe | `browser.navigate` | 1/4 | [part 0005](decisions/part-0005.jsonl) |
+| 19 | 2026-12-04 05:54:28 | ordinary | `internal.inspect` | 0/4 | [part 0005](decisions/part-0005.jsonl) |
+| 20 | 2026-12-04 06:02:28 | experiment | `publish.status` | 1/4 | [part 0005](decisions/part-0005.jsonl) |
+| 21 | 2026-12-04 06:06:45 | ordinary | `account.list` | 2/4 | [part 0006](decisions/part-0006.jsonl) |
