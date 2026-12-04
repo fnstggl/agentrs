@@ -1,0 +1,25 @@
+{
+ "tag": "ckpt-camreuse-r7-current-all-20261204-062219",
+ "commit": "7bf590d0d5f5496e04bec6f5813c5394ee3f9fa0",
+ "branch": "feat/cam-reuse",
+ "paths": [
+  "/workspace/cam-reuse/experiments/pathA/gated/current_all",
+  "/workspace/cam-reuse/experiments/pathA/gated/current_all.driver.log",
+  "/workspace/cam-reuse/experiments/pathA/gated/launch_current_all.log",
+  "/workspace/cam-reuse/experiments/pathA/gated/report_r7_4arms.md"
+ ],
+ "note": "R7 no-replay control (current_all), 4 cycles x 8 worlds: candidate adapters, evaluations, facts, final eval, probe; four-arm report",
+ "created_utc": "20261204-062219",
+ "archive_sha256": "65f9ce4804f8741b38b33352bee69251b0a628ae507fde44c300add1b332869e",
+ "archive_bytes": 1334837820,
+ "parts": [
+  {
+   "name": "r7-current-all.tar.gz.part00",
+   "sha256": "65f9ce4804f8741b38b33352bee69251b0a628ae507fde44c300add1b332869e",
+   "bytes": 1334837820
+  }
+ ],
+ "restore": "cat <name>.tar.gz.part* > <name>.tar.gz && sha256sum <name>.tar.gz (= archive_sha256) && tar xzf <name>.tar.gz",
+ "n_files": 221,
+ "url": "https://github.com/fnstggl/agentrs/releases/tag/ckpt-camreuse-r7-current-all-20261204-062219"
+}
