@@ -4,35 +4,35 @@ CAM's own recorded logs of live run 17 (objective discord-100-live), exported fr
 
 ## Files
 
-### decisions.jsonl — 35 lines, 7.7 MB, 9 part(s)
+### decisions.jsonl — 36 lines, 7.9 MB, 9 part(s)
 
 one line per decision: the candidates considered (with their provenance), CAM's native reasoning (each sample's beginning and end), the backbone's proposals, the selection rule's probabilities (LCL: p_base, utilities, support, the ordinary / experiment / probe / diverse distributions, the mode drawn), the chosen action, predictions and the decision diagnostics (timing, offer, prompt fit).
 
-[part-0001.jsonl](decisions/part-0001.jsonl) (1-4), [part-0002.jsonl](decisions/part-0002.jsonl) (5-8), [part-0003.jsonl](decisions/part-0003.jsonl) (9-12), [part-0004.jsonl](decisions/part-0004.jsonl) (13-16), [part-0005.jsonl](decisions/part-0005.jsonl) (17-20), [part-0006.jsonl](decisions/part-0006.jsonl) (21-24), [part-0007.jsonl](decisions/part-0007.jsonl) (25-28), [part-0008.jsonl](decisions/part-0008.jsonl) (29-32), [part-0009.jsonl](decisions/part-0009.jsonl) (33-35)
+[part-0001.jsonl](decisions/part-0001.jsonl) (1-4), [part-0002.jsonl](decisions/part-0002.jsonl) (5-8), [part-0003.jsonl](decisions/part-0003.jsonl) (9-12), [part-0004.jsonl](decisions/part-0004.jsonl) (13-16), [part-0005.jsonl](decisions/part-0005.jsonl) (17-20), [part-0006.jsonl](decisions/part-0006.jsonl) (21-24), [part-0007.jsonl](decisions/part-0007.jsonl) (25-28), [part-0008.jsonl](decisions/part-0008.jsonl) (29-32), [part-0009.jsonl](decisions/part-0009.jsonl) (33-36)
 
-### events.jsonl — 726 lines, 1.0 MB, 2 part(s)
+### events.jsonl — 758 lines, 1.1 MB, 2 part(s)
 
 the runtime's event log: actions started and their results, observations, authorization decisions, verified outcomes, budget reviews, checkpoints, operator commands, errors.
 
-[part-0001.jsonl](events/part-0001.jsonl) (1-651), [part-0002.jsonl](events/part-0002.jsonl) (652-726)
+[part-0001.jsonl](events/part-0001.jsonl) (1-651), [part-0002.jsonl](events/part-0002.jsonl) (652-758)
 
-### learning_updates.jsonl — 161 lines, 0.4 MB, 1 part(s)
+### learning_updates.jsonl — 170 lines, 0.4 MB, 1 part(s)
 
 every neural learning update: losses, gradient norms, parameter groups, behavioural change.
 
-[part-0001.jsonl](learning_updates/part-0001.jsonl) (1-161)
+[part-0001.jsonl](learning_updates/part-0001.jsonl) (1-170)
 
-### meta_updates.jsonl — 35 lines, 0.0 MB, 1 part(s)
+### meta_updates.jsonl — 37 lines, 0.0 MB, 1 part(s)
 
 updates of the learned reward (meta-learning).
 
-[part-0001.jsonl](meta_updates/part-0001.jsonl) (1-35)
+[part-0001.jsonl](meta_updates/part-0001.jsonl) (1-37)
 
-### predictions.jsonl — 4165 lines, 4.7 MB, 6 part(s)
+### predictions.jsonl — 4284 lines, 4.8 MB, 6 part(s)
 
 the predictions registered for later verification and their resolution.
 
-[part-0001.jsonl](predictions/part-0001.jsonl) (1-794), [part-0002.jsonl](predictions/part-0002.jsonl) (795-1591), [part-0003.jsonl](predictions/part-0003.jsonl) (1592-2389), [part-0004.jsonl](predictions/part-0004.jsonl) (2390-3185), [part-0005.jsonl](predictions/part-0005.jsonl) (3186-3983), [part-0006.jsonl](predictions/part-0006.jsonl) (3984-4165)
+[part-0001.jsonl](predictions/part-0001.jsonl) (1-794), [part-0002.jsonl](predictions/part-0002.jsonl) (795-1591), [part-0003.jsonl](predictions/part-0003.jsonl) (1592-2389), [part-0004.jsonl](predictions/part-0004.jsonl) (2390-3185), [part-0005.jsonl](predictions/part-0005.jsonl) (3186-3983), [part-0006.jsonl](predictions/part-0006.jsonl) (3984-4284)
 
 ### obstacles.jsonl — 18 lines, 0.0 MB, 1 part(s)
 
@@ -83,3 +83,4 @@ Reasoning finished: samples whose reasoning concluded within the budget, of thos
 | 33 | 2026-12-04 07:00:25 | experiment | `browser.open_tab` | 1/4 | [part 0009](decisions/part-0009.jsonl) |
 | 34 | 2026-12-04 07:04:40 | experiment | `discord.list_events` | 2/4 | [part 0009](decisions/part-0009.jsonl) |
 | 35 | 2026-12-04 07:07:45 | experiment | `sandbox.list_files` | 4/4 | [part 0009](decisions/part-0009.jsonl) |
+| 36 | 2026-12-04 07:11:49 | probe | `internal.inspect` | 2/4 | [part 0009](decisions/part-0009.jsonl) |
