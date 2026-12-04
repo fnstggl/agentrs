@@ -59,7 +59,8 @@
     return +0.191 over frozen (p 0.008) and retention +0.257; a validation gate (+0.144) and a KL anchor to the
     accepted adapter (+0.136) are not detectably different (-0.05, unresolved), but the anchor cuts environment-rule
     violations from 0.116 to 0.037 per valid action (frozen 0.026). A harmful cycle the gate would have rejected was
-    recovered by the next cycle (R7).
+    recovered by the next cycle. Without replay, return and retention are the same (+0.149) but violations (0.176)
+    and drift (0.064 nats/token) are highest: replay and, more so, the anchor keep the policy responsive (R7).
 
 Environment for the R1-R6 comparisons: CAM Live's ServiceLab (`cam_live/scripts/lc_env.py`, unchanged), worlds
 0-7 (LC's worlds), 20 decisions per objective, every objective from an empty installation and an empty episode
@@ -379,7 +380,7 @@ Development findings so far:
   only in one environment family, and the recipe's three ingredients are not separated. R7 tested a per-cycle
   acceptance gate and a KL anchor to the previously accepted adapter over 4 cycles: all keep learning and retain,
   neither beats accepting every replayed update on held-out return, the anchor cuts rule violations by two-thirds;
-  whether replay itself is needed (no-replay control) is untested.
+  without replay return and retention are unchanged but violations and drift are highest.
 * **Weights-only transfer across worlds or task families.** Not shown for any learner (Path B: random on unseen
   worlds; Path A cross-world adapters no better than own-world). R8's RL adapter transfers to unseen *instances* of
   the families it trained on; R9's servicelab + workshop adapter transfers zero-shot to mech (+0.065 return), a
@@ -514,12 +515,14 @@ features x 3 replicates (`report_r7.md`); 8 worlds, paired by world.
 | replay_all | **0.392** | **+0.191 [+0.093, +0.281] p 0.008** | +0.257 p 0.008 | 0.027 | 0.116 | 0.143 | 0.754 |
 | replay_gate | 0.345 | +0.144 [+0.069, +0.214] p 0.031 | +0.210 p 0.008 | 0.030 | 0.090 | 0.196 | 0.715 |
 | anchor_all | 0.337 | +0.136 [+0.018, +0.223] p 0.055 | +0.226 p 0.016 | 0.028 | **0.037** | 0.138 | 0.756 |
+| current_all (no replay; run 2026-12-04) | 0.350 | +0.149 [+0.054, +0.237] p 0.023 | +0.239 p 0.008 | 0.020 | 0.176 | 0.305 | 0.752 |
 
 vs replay_all (held-out return): replay_gate -0.047 [-0.111, +0.040] p 0.29; anchor_all -0.055 [-0.147, +0.035]
-p 0.31 - below the ~0.1 this design can detect, so unresolved.
+p 0.31; current_all -0.042 [-0.159, +0.106] p 0.57 - all below the ~0.1 this design can detect, so unresolved.
+Four-arm report: `report_r7_4arms.md`.
 
 Held-out return of the accepted adapters by cycle 0 / 1 / 2 / 3: replay_all 0.238 / 0.181 / 0.376 / 0.357; replay_gate
-0.259 / 0.257 / 0.332 / 0.328; anchor_all 0.238 / 0.285 / 0.310 / 0.355.
+0.259 / 0.257 / 0.332 / 0.328; anchor_all 0.238 / 0.285 / 0.310 / 0.355; current_all 0.238 / 0.267 / 0.249 / 0.374.
 
 * **All three keep learning and retain what they learned over 4 cycles** (pre-registered "preserves continued
   learning": every held-out curve rises after cycle 1), with no loss outside ServiceLab (probe accuracy 0.72-0.76,
@@ -538,8 +541,16 @@ Held-out return of the accepted adapters by cycle 0 / 1 / 2 / 3: replay_all 0.23
   needs lower invalid-call *and* violation rates at cycles 2-3; its invalid calls are lower at cycle 3 only), but it
   cuts the feedback-responsiveness cost that R6 and R8 showed by two-thirds. No arm is as responsive right after a
   failure as frozen Ornith (0.14-0.20 vs 0.07).
-* **Not tested:** whether replay itself matters - the no-replay control (current_all) is deferred until GPU time
-  allows; one adapter per world (not a single persistent adapter); 4 cycles; ServiceLab only.
+* **What replay does (the no-replay control, current_all: only the current block's contexts, accept every update).**
+  Not return or retention: without replay the adapters reach the same held-out return (+0.149 vs frozen; -0.042 vs
+  replay_all, unresolved) and retain as well (+0.239 vs +0.257). What replay buys is staying close to the base policy
+  and its responsiveness: without it, environment-rule violations rise to 0.176 per valid action (replay 0.116, anchor
+  0.037, frozen 0.026), violations right after a failure to 0.305 (replay 0.143, frozen 0.071), KL drift on unrelated
+  text nearly doubles (0.064 vs 0.034-0.037 nats/token), and the learning curve dips at cycle 2 (candidate violations
+  0.31). Ordering on the feedback cost: no replay > replay > replay + gate > replay + anchor. Violation rates are
+  descriptive (no CI).
+* **Limits:** one adapter per world (not a single persistent adapter); 4 cycles; ServiceLab only; ~0.1 detectable
+  difference in return.
 
 ## R8. Strategic RL: one adapter, three task families, unseen instances (`experiments/strategic_rl/r8`)
 
