@@ -478,3 +478,21 @@ later save failed silently (`agentrs-cache/sl_super/w0/learn_L` and `learn_S`: 8
 `agent_checkpoint` written 7 min after the start). The verdict above therefore compares ~1 objective of learning per
 arm; it does not establish how the superlearner's fully trained weights compare. Fixed on feat/cam-live 7d96c6adf
 (found by the multiscale workstream); these runs have not been repeated.
+
+**Re-validation with the final checkpoints (2026-12-04).** Re-run by the LCL re-validation on branch
+`feat/superlearner-reval` d940b3eab (this branch plus feat/cam-live's fixed `eval/servicelab.py`); starts checked
+(learn_L objective 7, decisions 109; learn_S objective 7, decisions 111), weights unchanged during evaluation, 0 wrong
+health labels. Held-out, world 0, 8 objectives:
+
+| arm | achieved | return |
+|---|---|---|
+| E8 (LCL alone, final weights) | 5 / 8 | 0.371 |
+| ES8 (superlearner, search on) | 5 / 8 | 0.324 |
+| ESG8 (superlearner parts without search) | 7 / 8 | 0.491 |
+| A (frozen Ornith, original record) | 4 / 8 | 0.201 |
+
+ES8 - E8 -0.047 (p 0.73); ESG8 - E8 +0.120 (p 0.36; progress +0.139, p 0.10); ESG8 - A +0.290 (p 0.008). **The verdict
+above ("forcing search halves LCL's gain", "the remaining parts transfer worse") does not hold**: with the real final
+weights there is no detectable difference from LCL alone in either direction. ESG's search level stayed 0, so its
+(non-significant) edge comes from the actor slots and memory in the offer, not from search. The earlier 3 / 8, 1 / 8 and
+2 / 8 were weights after the first objective. Evidence: feat/lcl-sl-revalidate `docs/evidence/LCL/reval/`.
