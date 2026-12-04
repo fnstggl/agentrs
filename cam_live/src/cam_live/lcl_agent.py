@@ -659,9 +659,11 @@ class LCLController:
                     st.pending.pop(k, None)
         # changed mechanics: while reliability is low, LCL's replay emphasises the newest decisions
         self.provider.recency = (1.0 - st.reliab) if self.c.adapt else 0.0
-        if self.relevance is not None:                    # RF: notes, hindsight targets, refits, authority evidence
+        learning = bool(self.c.learn and self.a.settings.learning)
+        if self.relevance is not None and learning:       # RF: notes, hindsight targets, refits, authority evidence
+            # only while learning: a held-out evaluation (learning off) must not refit the relevance network either
             self.last_relevance = self.relevance.update(self._trajectories(), float(self.a.clock.now()))
-        if not (self.c.learn and self.a.settings.learning) or self.c.steps_per_decision <= 0:
+        if not learning or self.c.steps_per_decision <= 0:
             return []
         ups = self.a.learner.run_providers([self.provider.name], self.c.steps_per_decision, budget_s=budget_s,
                                            trigger="lcl per-decision")

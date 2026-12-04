@@ -64,6 +64,11 @@ for step in "$@"; do
     LRd)   run learn_LRd "$TRAIN" 2 "$LIFE" decisions=88 "${LCL[@]}" "${REL[@]}" --decoy --keep-checkpoints 0,3,7 ;;
     RLRfd) run eval_RLRfd "$TEST" 2 "$ROOT/w0/learn_LRfd/agent_checkpoint_obj07" objectives=8 "${LCL[@]}" "${EVAL[@]}" "${RELF[@]}" ;;
     RLd)   run eval_RLd "$TEST" 2 "$ROOT/w0/learn_Ld/agent_checkpoint_obj07" objectives=8 "${LCL[@]}" "${EVAL[@]}" ;;
+    # re-runs after the held-out fix (relevance no longer refitted while learning is off; ELRf / RLRfd above refitted
+    # it during evaluation), and RLRfd with relevance off at evaluation (LRfd's LCL weights alone)
+    ELRfz)  run eval_ELRfz "$TEST" 2 "$ROOT/w0/learn_LRf/agent_checkpoint_obj07" objectives=8 "${LCL[@]}" "${EVAL[@]}" "${RELF[@]}" ;;
+    RLRfdz) run eval_RLRfdz "$TEST" 2 "$ROOT/w0/learn_LRfd/agent_checkpoint_obj07" objectives=8 "${LCL[@]}" "${EVAL[@]}" "${RELF[@]}" ;;
+    RLRfd0) run eval_RLRfd0 "$TEST" 2 "$ROOT/w0/learn_LRfd/agent_checkpoint_obj07" objectives=8 "${LCL[@]}" "${EVAL[@]}" ;;
     *) say "unknown step $step"; exit 2 ;;
   esac
 done

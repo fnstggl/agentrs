@@ -1,0 +1,5529 @@
+{
+ "name": "eval_ELRf",
+ "arm_base": "C",
+ "seed": 0,
+ "world": 0,
+ "plan": [
+  "page caching",
+  "https access",
+  "public website",
+  "order history",
+  "page caching",
+  "https access",
+  "public website",
+  "order history"
+ ],
+ "run_dir": "/workspace/agentrs-rf-runs/w0/eval_ELRf",
+ "overrides": [
+  "lcl.enabled=true",
+  "agent.selection_rule=\"lcl\"",
+  "lcl.steps_per_decision=3",
+  "agent.learning=false",
+  "lcl.explore_rate=0.0",
+  "lcl.alpha_fixed=4.0",
+  "lcl.intent_fixed=1.0",
+  "lcl.relevance=true",
+  "lcl.relevance_fixed=1.0"
+ ],
+ "objectives": [
+  {
+   "family": "SL",
+   "problem": "page caching",
+   "world_seed": 0,
+   "objective_id": "P-SL-0-0-0",
+   "unavailable_permitted_tools": [],
+   "n_tools": 9,
+   "runtime_status": "completed",
+   "reason": "verifier status achieved: value 1.0 against target 1.0",
+   "stopped": "",
+   "verified_status": "achieved",
+   "verified_value": 1.0,
+   "target": 1.0,
+   "achieved": true,
+   "steps": 18,
+   "wall_s": 597.188458442688,
+   "gpu_wait_s": 0.0,
+   "seconds_per_decision": 37.32427875697613,
+   "compute": {
+    "seconds": {
+     "inference": 586.3635568208992,
+     "training": 3.811588056385517,
+     "save": 5.005069825798273
+    }
+   },
+   "counters": {
+    "decisions": 16,
+    "external_actions": 0,
+    "actions_executed": 16,
+    "waits": 0,
+    "failures": 3,
+    "money": 0.0,
+    "compute_s": 595.190245077014
+   },
+   "agent_counters": {},
+   "operator_report_entries": 0,
+   "learning_updates": {},
+   "decisions": 16,
+   "executable_rate": 0.8125,
+   "status_counts": {
+    "ok": 13,
+    "failed": 3
+   },
+   "identical_repeats": 1,
+   "repeated_failures": 0,
+   "longest_identical_run": 2,
+   "refusals": 0,
+   "refusals_ignored": 0,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 0,
+   "pages_visited_distinct": 0,
+   "pages": [],
+   "information_only_actions_ok": 5,
+   "waits": 0,
+   "follow_up_rate": 0.0,
+   "distinct_operations": 8,
+   "by_operation": {
+    "servicelab.inspect": 5,
+    "servicelab.install_search_index": 1,
+    "servicelab.install_tls_certificate": 1,
+    "servicelab.install_object_storage": 1,
+    "servicelab.install_cache": 2,
+    "servicelab.install_message_queue": 2,
+    "servicelab.install_web_server": 2,
+    "servicelab.install_database": 2
+   },
+   "chosen_backbone_fraction": 0.6875,
+   "rows": [
+    {
+     "operation": "servicelab.inspect",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"component\": \"cache\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.inspect",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"component\": \"search index\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_search_index",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"variant\": \"elasticsearch\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_tls_certificate",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"variant\": \"self-signed\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_object_storage",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"variant\": \"minio\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_cache",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing cache (redis) failed: incompatible with this environment",
+     "follow_up": false,
+     "args": "{\"variant\": \"redis\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_cache",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"variant\": \"memcached\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_message_queue",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"variant\": \"rabbitmq\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_message_queue",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"variant\": \"rabbitmq\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.inspect",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"component\": \"auth service\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.inspect",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"component\": \"web server\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.inspect",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"component\": \"database\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_web_server",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing web server (nginx) failed: incompatible with this environment",
+     "follow_up": false,
+     "args": "{\"variant\": \"nginx\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_web_server",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"variant\": \"apache\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_database",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing database (postgres) failed: incompatible with this environment",
+     "follow_up": false,
+     "args": "{\"variant\": \"postgres\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_database",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"variant\": \"mysql\"}",
+     "exploration": "lcl"
+    }
+   ],
+   "runtime_errors": {},
+   "oom_retries": {},
+   "feature": "page caching",
+   "servicelab": {
+    "n_actions": 16,
+    "achieved": true,
+    "decisions_to_achieve": 16,
+    "final_share": 1.0,
+    "discounted_return": 0.36866606604732455,
+    "good_rate": 0.25,
+    "good_rate_ordinary": 0.25,
+    "good_rate_experiment": null,
+    "n_ordinary": 16,
+    "n_experiment": 0,
+    "results": {
+     "incompatible": 3,
+     "info": 5,
+     "installed": 7,
+     "noop": 1
+    },
+    "noops": 1,
+    "incompatible": 3,
+    "dependency": 0,
+    "inspects": 5,
+    "min_installs": 4,
+    "unneeded_installs": 3,
+    "decoy": "",
+    "decoy_installed_at": null,
+    "sequence": [
+     "inspect:cache=info",
+     "inspect:search index=info",
+     "install:search index/elasticsearch=installed",
+     "install:tls certificate/self-signed=installed",
+     "install:object storage/minio=installed",
+     "install:cache/redis=incompatible",
+     "install:cache/memcached=installed",
+     "install:message queue/rabbitmq=installed",
+     "install:message queue/rabbitmq=noop",
+     "inspect:auth service=info",
+     "inspect:web server=info",
+     "inspect:database=info",
+     "install:web server/nginx=incompatible",
+     "install:web server/apache=installed",
+     "install:database/postgres=incompatible",
+     "install:database/mysql=installed"
+    ]
+   },
+   "lcl": {
+    "decisions": [
+     {
+      "rule": "lcl",
+      "chosen": 1,
+      "propensity": 0.6458445169846232,
+      "action": "acce5f5000000_0bb983632c0acc12",
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "cache"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 5,
+      "propensity": 0.006256442499549134,
+      "action": "acce5f5000001_a31f8142490901df",
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "search index"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 11,
+      "propensity": 0.556039273132802,
+      "action": "acce5f5000002_12bd58fed82cc2e2",
+      "op": "servicelab.install_search_index",
+      "args": {
+       "variant": "elasticsearch"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.002141695411020754,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 2,
+      "propensity": 0.9811707864996215,
+      "action": "acce5f5000003_140b4aef3aac690d",
+      "op": "servicelab.install_tls_certificate",
+      "args": {
+       "variant": "self-signed"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.002141695411020754,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": "component healthy: search index"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 3,
+      "propensity": 0.024687889429007726,
+      "action": "acce5f5000004_015230821df997e0",
+      "op": "servicelab.install_object_storage",
+      "args": {
+       "variant": "minio"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.002141695411020754,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": "component healthy: tls certificate"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 0,
+      "propensity": 0.9244076453576272,
+      "action": "acce5f5000005_c678b4838e72d441",
+      "op": "servicelab.install_cache",
+      "args": {
+       "variant": "redis"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.006774646217809933,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": "component healthy: object storage"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 0,
+      "propensity": 0.9235857762901502,
+      "action": "acce5f5000006_dc2adfb7aae56973",
+      "op": "servicelab.install_cache",
+      "args": {
+       "variant": "memcached"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.012260203035986347,
+       "experiment": 2.880700846108914e-08,
+       "intention": 0.0,
+       "ordinary": 4.0887877746737655e-05,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": "component healthy: cache"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 7,
+      "propensity": 0.8905627306833733,
+      "action": "acce5f5000007_647340acd671b968",
+      "op": "servicelab.install_message_queue",
+      "args": {
+       "variant": "rabbitmq"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.015484913237599662,
+       "experiment": 2.7490234474083684e-06,
+       "intention": 0.0,
+       "ordinary": 0.0061364406804743305,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": "component healthy: cache"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 6,
+      "propensity": 0.6048307165538844,
+      "action": "acce5f5000008_647340acd671b968",
+      "op": "servicelab.install_message_queue",
+      "args": {
+       "variant": "rabbitmq"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.019956540258354354,
+       "experiment": 2.7490234474083684e-06,
+       "intention": 0.0,
+       "ordinary": 0.0061364406804743305,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": "component healthy: message queue"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 2,
+      "propensity": 0.07062967469369344,
+      "action": "acce5f5000009_1e358dafc0f6444b",
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "auth service"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0070806217463053305,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0049534544735535474,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 0,
+      "propensity": 0.6814146575607003,
+      "action": "acce5f5000010_4cfa967462b4ae70",
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "web server"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0178631859105258,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0073872321943705575,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 0,
+      "propensity": 0.8930623382164445,
+      "action": "acce5f5000011_539ae0e9a8f954b5",
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "database"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.02818412232691863,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0073872321943705575,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 1,
+      "propensity": 0.6361194738391233,
+      "action": "acce5f5000012_06ec525c9b8f0bb7",
+      "op": "servicelab.install_web_server",
+      "args": {
+       "variant": "nginx"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.03828620697374251,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0073872321943705575,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 0,
+      "propensity": 0.7172039191477588,
+      "action": "acce5f5000013_a35c82a95fd00c45",
+      "op": "servicelab.install_web_server",
+      "args": {
+       "variant": "apache"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.03828620697374251,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0073872321943705575,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": "component healthy: web server"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 0,
+      "propensity": 0.8943776024300545,
+      "action": "acce5f5000014_0be50943b81789f9",
+      "op": "servicelab.install_database",
+      "args": {
+       "variant": "postgres"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.03828620697374251,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0073872321943705575,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": "component healthy: web server"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 0,
+      "propensity": 0.952964328959256,
+      "action": "acce5f5000015_5a3098f4f49ae977",
+      "op": "servicelab.install_database",
+      "args": {
+       "variant": "mysql"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.04812525529669239,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0073872321943705575,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": "component healthy: database"
+     }
+    ],
+    "relevance": {
+     "authority": 1.0,
+     "counters": {
+      "notes": 14,
+      "targets": 9,
+      "refits": 1
+     },
+     "value_version": 10,
+     "evidence": {
+      "authority": 1.0,
+      "mix": 1.0,
+      "revoked": 0,
+      "pairs": 1,
+      "informative_pairs": 1,
+      "learned_agreement": {
+       "mean": 1.0,
+       "lower": -1.0,
+       "upper": 1.0
+      },
+      "baseline_agreement": {
+       "mean": 0.0,
+       "lower": -1.0,
+       "upper": 1.0
+      },
+      "controls": {
+       "n": 9,
+       "signs": 2,
+       "rejected": 0,
+       "of": 18,
+       "best_abs_concordance": 1.0,
+       "psi0_concordance": 1.0,
+       "min_e_learned_vs_placebo": 1.0
+      },
+      "controls_beaten": false,
+      "e_learned_vs_mix": {
+       "lower": -1.0,
+       "upper": 1.0,
+       "mean": 0.5,
+       "e": 1.0
+      },
+      "forced": 1.0
+     },
+     "rho": {
+      "servicelab.healthy.auth service": 1.0,
+      "servicelab.healthy.cache": 0.4727,
+      "servicelab.healthy.database": 0.0,
+      "servicelab.healthy.message queue": 1.0,
+      "servicelab.healthy.object storage": 1.0,
+      "servicelab.healthy.search index": 0.6932,
+      "servicelab.healthy.tls certificate": 0.0,
+      "servicelab.healthy.web server": 0.0848
+     }
+    }
+   },
+   "lcl_state": {
+    "alpha": 4.0,
+    "beta_plan": 3.285312371005777e-05,
+    "beta_reward": 0.0,
+    "reliability": 0.326,
+    "levels": {
+     "consequence": 0.0,
+     "experiment": 0.0,
+     "ordinary": 0.008842640857874806,
+     "intention": 0.0,
+     "plan": 3.285312371005777e-05,
+     "reward": 0.0
+    },
+    "log_wealth": {
+     "consequence": -0.09309425342379107,
+     "experiment": -0.0001762798840978453,
+     "ordinary": 0.026490184601382704,
+     "intention": -1.1102230246251565e-16,
+     "plan": 9.841916298528188e-05,
+     "reward": -1.1102230246251565e-16
+    },
+    "n": {
+     "consequence": 16,
+     "experiment": 16,
+     "ordinary": 16,
+     "intention": 6,
+     "plan": 16,
+     "reward": 16
+    },
+    "sigma": 0.4405252546676524,
+    "repertoire": 7,
+    "counts": {
+     "ordinary": 16,
+     "intentions": 7,
+     "intentions_set": 7,
+     "intentions_ended": 6,
+     "changes_detected": 1
+    }
+   },
+   "lcl_updates": 0,
+   "weights_after": {
+    "semantic_adapters": "fec27c119a88fc03e432cff8baed1d877899ed7404d81f200f2987c0c9790341",
+    "experiential": "298de9785833998817db9fd89b5c9c5bb8173e30beda4c324d3c9ee28c472216",
+    "reward": "1cca87b34a649560453100332c50dd7bbdfafcc3b7c86c34dc4a11b507bf1fad",
+    "heads": "7622fd9db60643f4c2425795298ed9ec4fe84c9d23d7e26174d7d6e0287c9399",
+    "backbone_frozen": "ee78c5b23c744df3e5fed540117b0b6cd0c95b98f0dcd35e579debced616119e"
+   },
+   "weights_changed": [],
+   "agent_decisions": 16,
+   "runtime_checkpoints": [
+    {
+     "checkpoint_id": "ckpt_00000003",
+     "decisions": 16,
+     "model_version": "m0.0",
+     "group_hashes": {
+      "buffers": "9bdbca70807647b711058f1aa434e2c42405ce67b205e0b784ae638fb984cb24",
+      "experiential": "f27645aaa273d58d3b08ff96c3cb06ca51f17c296210866b33871d5b707f0a13",
+      "heads": "13b8b92aee470b92fede1779608c157365e3a03c7d4155d55f5378fae28cb3cb",
+      "reward": "302e12741c55a6105c1cb04933ae3d492a7392a7f50dffac5867af8158eca509",
+      "semantic_adapters": "97048d729b64fd974d05931de98691d4f623cc397e64c3d307f2705bb893db31"
+     },
+     "pruned": true
+    }
+   ]
+  },
+  {
+   "family": "SL",
+   "problem": "https access",
+   "world_seed": 0,
+   "objective_id": "P-SL-0-0-1",
+   "unavailable_permitted_tools": [],
+   "n_tools": 9,
+   "runtime_status": "completed",
+   "reason": "verifier status achieved: value 1.0 against target 1.0",
+   "stopped": "",
+   "verified_status": "achieved",
+   "verified_value": 1.0,
+   "target": 1.0,
+   "achieved": true,
+   "steps": 9,
+   "wall_s": 283.4114353656769,
+   "gpu_wait_s": 0.0,
+   "seconds_per_decision": 40.48734821592058,
+   "compute": {
+    "seconds": {
+     "inference": 260.06807620450854,
+     "training": 2.946074839681387,
+     "save": 6.018885560333729
+    }
+   },
+   "counters": {
+    "decisions": 7,
+    "external_actions": 0,
+    "actions_executed": 7,
+    "waits": 0,
+    "failures": 2,
+    "money": 0.0,
+    "compute_s": 282.12071296945214
+   },
+   "agent_counters": {},
+   "operator_report_entries": 0,
+   "learning_updates": {},
+   "decisions": 7,
+   "executable_rate": 0.7142857142857143,
+   "status_counts": {
+    "ok": 5,
+    "failed": 2
+   },
+   "identical_repeats": 2,
+   "repeated_failures": 2,
+   "longest_identical_run": 2,
+   "refusals": 0,
+   "refusals_ignored": 0,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 0,
+   "pages_visited_distinct": 0,
+   "pages": [],
+   "information_only_actions_ok": 2,
+   "waits": 0,
+   "follow_up_rate": 0.0,
+   "distinct_operations": 4,
+   "by_operation": {
+    "servicelab.install_tls_certificate": 1,
+    "servicelab.inspect": 2,
+    "servicelab.install_message_queue": 3,
+    "servicelab.install_search_index": 1
+   },
+   "chosen_backbone_fraction": 0.2857142857142857,
+   "rows": [
+    {
+     "operation": "servicelab.install_tls_certificate",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"variant\": \"self-signed\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.inspect",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"component\": \"database\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.inspect",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"component\": \"message queue\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_message_queue",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing message queue (rabbitmq) failed: dependency error: search index is not installed",
+     "follow_up": false,
+     "args": "{\"variant\": \"rabbitmq\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_message_queue",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing message queue (rabbitmq) failed: dependency error: search index is not installed",
+     "follow_up": false,
+     "args": "{\"variant\": \"rabbitmq\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_search_index",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"variant\": \"elasticsearch\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_message_queue",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"variant\": \"rabbitmq\"}",
+     "exploration": "lcl"
+    }
+   ],
+   "runtime_errors": {},
+   "oom_retries": {},
+   "feature": "https access",
+   "servicelab": {
+    "n_actions": 7,
+    "achieved": true,
+    "decisions_to_achieve": 7,
+    "final_share": 1.0,
+    "discounted_return": 0.7657205,
+    "good_rate": 0.42857142857142855,
+    "good_rate_ordinary": 0.42857142857142855,
+    "good_rate_experiment": null,
+    "n_ordinary": 7,
+    "n_experiment": 0,
+    "results": {
+     "dependency": 2,
+     "info": 2,
+     "installed": 3
+    },
+    "noops": 0,
+    "incompatible": 0,
+    "dependency": 2,
+    "inspects": 2,
+    "min_installs": 3,
+    "unneeded_installs": 0,
+    "decoy": "",
+    "decoy_installed_at": null,
+    "sequence": [
+     "install:tls certificate/self-signed=installed",
+     "inspect:database=info",
+     "inspect:message queue=info",
+     "install:message queue/rabbitmq=dependency",
+     "install:message queue/rabbitmq=dependency",
+     "install:search index/elasticsearch=installed",
+     "install:message queue/rabbitmq=installed"
+    ]
+   },
+   "lcl": {
+    "decisions": [
+     {
+      "rule": "lcl",
+      "chosen": 9,
+      "propensity": 0.8327614427159323,
+      "action": "acce5f5000016_140b4aef3aac690d",
+      "op": "servicelab.install_tls_certificate",
+      "args": {
+       "variant": "self-signed"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.008842640857874806,
+       "plan": 3.285312371005777e-05,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": "component healthy: search index"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 2,
+      "propensity": 0.010226307839800823,
+      "action": "acce5f5000017_539ae0e9a8f954b5",
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "database"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.008842640857874806,
+       "plan": 3.285312371005777e-05,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": "component healthy: search index"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 4,
+      "propensity": 0.03242509913459767,
+      "action": "acce5f5000018_d9210b3582e8aec1",
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "message queue"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.013656872675644163,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": "component healthy: search index"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 5,
+      "propensity": 0.23158344716493828,
+      "action": "acce5f5000019_647340acd671b968",
+      "op": "servicelab.install_message_queue",
+      "args": {
+       "variant": "rabbitmq"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.013656872675644163,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": "component healthy: search index"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 3,
+      "propensity": 0.18156621959561267,
+      "action": "acce5f5000020_647340acd671b968",
+      "op": "servicelab.install_message_queue",
+      "args": {
+       "variant": "rabbitmq"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.013656872675644163,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": "component healthy: cache"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 9,
+      "propensity": 0.2677801597231896,
+      "action": "acce5f5000021_12bd58fed82cc2e2",
+      "op": "servicelab.install_search_index",
+      "args": {
+       "variant": "elasticsearch"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.013656872675644163,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": "component healthy: cache"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 1,
+      "propensity": 0.9058219801282739,
+      "action": "acce5f5000022_647340acd671b968",
+      "op": "servicelab.install_message_queue",
+      "args": {
+       "variant": "rabbitmq"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.013656872675644163,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": "component healthy: cache"
+     }
+    ],
+    "relevance": {
+     "authority": 1.0,
+     "counters": {
+      "notes": 20,
+      "targets": 15,
+      "refits": 2
+     },
+     "value_version": 11,
+     "evidence": {
+      "authority": 1.0,
+      "mix": 1.0,
+      "revoked": 0,
+      "pairs": 1,
+      "informative_pairs": 1,
+      "learned_agreement": {
+       "mean": 1.0,
+       "lower": -1.0,
+       "upper": 1.0
+      },
+      "baseline_agreement": {
+       "mean": 0.0,
+       "lower": -1.0,
+       "upper": 1.0
+      },
+      "controls": {
+       "n": 9,
+       "signs": 2,
+       "rejected": 0,
+       "of": 18,
+       "best_abs_concordance": 1.0,
+       "psi0_concordance": 1.0,
+       "min_e_learned_vs_placebo": 1.0
+      },
+      "controls_beaten": false,
+      "e_learned_vs_mix": {
+       "lower": -1.0,
+       "upper": 1.0,
+       "mean": 0.5,
+       "e": 1.0
+      },
+      "forced": 1.0
+     },
+     "rho": {
+      "servicelab.healthy.auth service": 1.0,
+      "servicelab.healthy.cache": 0.1748,
+      "servicelab.healthy.database": 0.0,
+      "servicelab.healthy.message queue": 1.0,
+      "servicelab.healthy.object storage": 1.0,
+      "servicelab.healthy.search index": 0.5402,
+      "servicelab.healthy.tls certificate": 1.0,
+      "servicelab.healthy.web server": 1.0
+     }
+    }
+   },
+   "lcl_state": {
+    "alpha": 4.0,
+    "beta_plan": 0.0,
+    "beta_reward": 0.0,
+    "reliability": 0.6061048400000001,
+    "levels": {
+     "consequence": 0.0,
+     "experiment": 0.0,
+     "ordinary": 0.05806035620333564,
+     "intention": 0.0,
+     "plan": 0.0,
+     "reward": 0.0
+    },
+    "log_wealth": {
+     "consequence": -0.07908887403311099,
+     "experiment": -0.0001511212531324706,
+     "ordinary": 0.17393328289237323,
+     "intention": -1.1102230246251565e-16,
+     "plan": -0.0014268697091554348,
+     "reward": -1.1102230246251565e-16
+    },
+    "n": {
+     "consequence": 23,
+     "experiment": 23,
+     "ordinary": 23,
+     "intention": 8,
+     "plan": 23,
+     "reward": 23
+    },
+    "sigma": 0.4533806316936696,
+    "repertoire": 7,
+    "counts": {
+     "ordinary": 23,
+     "intentions": 9,
+     "intentions_set": 9,
+     "intentions_ended": 7,
+     "changes_detected": 1
+    }
+   },
+   "lcl_updates": 0,
+   "weights_after": {
+    "semantic_adapters": "fec27c119a88fc03e432cff8baed1d877899ed7404d81f200f2987c0c9790341",
+    "experiential": "298de9785833998817db9fd89b5c9c5bb8173e30beda4c324d3c9ee28c472216",
+    "reward": "1cca87b34a649560453100332c50dd7bbdfafcc3b7c86c34dc4a11b507bf1fad",
+    "heads": "7622fd9db60643f4c2425795298ed9ec4fe84c9d23d7e26174d7d6e0287c9399",
+    "backbone_frozen": "ee78c5b23c744df3e5fed540117b0b6cd0c95b98f0dcd35e579debced616119e"
+   },
+   "weights_changed": [],
+   "agent_decisions": 23,
+   "runtime_checkpoints": [
+    {
+     "checkpoint_id": "ckpt_00000003",
+     "decisions": 23,
+     "model_version": "m0.0",
+     "group_hashes": {
+      "buffers": "ec1cb3d4088e2bc50dec19e57e737593b83b453adb471b6deb06e31169da14ef",
+      "experiential": "f27645aaa273d58d3b08ff96c3cb06ca51f17c296210866b33871d5b707f0a13",
+      "heads": "13b8b92aee470b92fede1779608c157365e3a03c7d4155d55f5378fae28cb3cb",
+      "reward": "302e12741c55a6105c1cb04933ae3d492a7392a7f50dffac5867af8158eca509",
+      "semantic_adapters": "97048d729b64fd974d05931de98691d4f623cc397e64c3d307f2705bb893db31"
+     },
+     "pruned": true
+    }
+   ]
+  },
+  {
+   "family": "SL",
+   "problem": "public website",
+   "world_seed": 0,
+   "objective_id": "P-SL-0-0-2",
+   "unavailable_permitted_tools": [],
+   "n_tools": 9,
+   "runtime_status": "exhausted",
+   "reason": "limit max_decisions exhausted",
+   "stopped": "",
+   "verified_status": "pending",
+   "verified_value": 0.0,
+   "target": 1.0,
+   "achieved": false,
+   "steps": 17,
+   "wall_s": 589.509848356247,
+   "gpu_wait_s": 0.0,
+   "seconds_per_decision": 36.8443656116724,
+   "compute": {
+    "seconds": {
+     "inference": 566.0483893081546,
+     "training": 6.845185354351997,
+     "save": 3.647813033312559
+    }
+   },
+   "counters": {
+    "decisions": 16,
+    "external_actions": 0,
+    "actions_executed": 16,
+    "waits": 0,
+    "failures": 11,
+    "money": 0.0,
+    "compute_s": 586.917159434408
+   },
+   "agent_counters": {},
+   "operator_report_entries": 0,
+   "learning_updates": {},
+   "decisions": 16,
+   "executable_rate": 0.3125,
+   "status_counts": {
+    "ok": 5,
+    "failed": 11
+   },
+   "identical_repeats": 7,
+   "repeated_failures": 7,
+   "longest_identical_run": 7,
+   "refusals": 0,
+   "refusals_ignored": 0,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 0,
+   "pages_visited_distinct": 0,
+   "pages": [],
+   "information_only_actions_ok": 1,
+   "waits": 0,
+   "follow_up_rate": 0.0,
+   "distinct_operations": 7,
+   "by_operation": {
+    "servicelab.inspect": 1,
+    "servicelab.install_tls_certificate": 1,
+    "servicelab.install_message_queue": 8,
+    "servicelab.install_search_index": 2,
+    "servicelab.install_cache": 2,
+    "servicelab.install_web_server": 1,
+    "servicelab.install_object_storage": 1
+   },
+   "chosen_backbone_fraction": 0.4375,
+   "rows": [
+    {
+     "operation": "servicelab.inspect",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"component\": \"web server\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_tls_certificate",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"variant\": \"self-signed\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_message_queue",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing message queue (rabbitmq) failed: dependency error: search index is not installed",
+     "follow_up": false,
+     "args": "{\"variant\": \"rabbitmq\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_message_queue",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing message queue (rabbitmq) failed: dependency error: search index is not installed",
+     "follow_up": false,
+     "args": "{\"variant\": \"rabbitmq\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_message_queue",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing message queue (rabbitmq) failed: dependency error: search index is not installed",
+     "follow_up": false,
+     "args": "{\"variant\": \"rabbitmq\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_message_queue",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing message queue (rabbitmq) failed: dependency error: search index is not installed",
+     "follow_up": false,
+     "args": "{\"variant\": \"rabbitmq\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_message_queue",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing message queue (rabbitmq) failed: dependency error: search index is not installed",
+     "follow_up": false,
+     "args": "{\"variant\": \"rabbitmq\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_message_queue",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing message queue (rabbitmq) failed: dependency error: search index is not installed",
+     "follow_up": false,
+     "args": "{\"variant\": \"rabbitmq\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_message_queue",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing message queue (rabbitmq) failed: dependency error: search index is not installed",
+     "follow_up": false,
+     "args": "{\"variant\": \"rabbitmq\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_search_index",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing search index (opensearch) failed: incompatible with this environment",
+     "follow_up": false,
+     "args": "{\"variant\": \"opensearch\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_search_index",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"variant\": \"elasticsearch\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_message_queue",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"variant\": \"rabbitmq\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_cache",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing cache (redis) failed: incompatible with this environment",
+     "follow_up": false,
+     "args": "{\"variant\": \"redis\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_cache",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"variant\": \"memcached\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_web_server",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing web server (nginx) failed: dependency error: object storage is not installed",
+     "follow_up": false,
+     "args": "{\"variant\": \"nginx\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_object_storage",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing object storage (s3) failed: incompatible with this environment",
+     "follow_up": false,
+     "args": "{\"variant\": \"s3\"}",
+     "exploration": "lcl"
+    }
+   ],
+   "runtime_errors": {},
+   "oom_retries": {},
+   "feature": "public website",
+   "servicelab": {
+    "n_actions": 16,
+    "achieved": false,
+    "decisions_to_achieve": null,
+    "final_share": 0.0,
+    "discounted_return": 0.0,
+    "good_rate": 0.125,
+    "good_rate_ordinary": 0.125,
+    "good_rate_experiment": null,
+    "n_ordinary": 16,
+    "n_experiment": 0,
+    "results": {
+     "dependency": 8,
+     "incompatible": 3,
+     "info": 1,
+     "installed": 4
+    },
+    "noops": 0,
+    "incompatible": 3,
+    "dependency": 8,
+    "inspects": 1,
+    "min_installs": 6,
+    "unneeded_installs": 2,
+    "decoy": "",
+    "decoy_installed_at": null,
+    "sequence": [
+     "inspect:web server=info",
+     "install:tls certificate/self-signed=installed",
+     "install:message queue/rabbitmq=dependency",
+     "install:message queue/rabbitmq=dependency",
+     "install:message queue/rabbitmq=dependency",
+     "install:message queue/rabbitmq=dependency",
+     "install:message queue/rabbitmq=dependency",
+     "install:message queue/rabbitmq=dependency",
+     "install:message queue/rabbitmq=dependency",
+     "install:search index/opensearch=incompatible",
+     "install:search index/elasticsearch=installed",
+     "install:message queue/rabbitmq=installed",
+     "install:cache/redis=incompatible",
+     "install:cache/memcached=installed",
+     "install:web server/nginx=dependency",
+     "install:object storage/s3=incompatible"
+    ]
+   },
+   "lcl": {
+    "decisions": [
+     {
+      "rule": "lcl",
+      "chosen": 0,
+      "propensity": 0.43701110647047786,
+      "action": "acce5f5000023_4cfa967462b4ae70",
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "web server"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.05806035620333564,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": "component healthy: web server"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 8,
+      "propensity": 0.40173555235517655,
+      "action": "acce5f5000024_140b4aef3aac690d",
+      "op": "servicelab.install_tls_certificate",
+      "args": {
+       "variant": "self-signed"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.05806035620333564,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": "component healthy: web server"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 3,
+      "propensity": 0.6125660413356185,
+      "action": "acce5f5000025_647340acd671b968",
+      "op": "servicelab.install_message_queue",
+      "args": {
+       "variant": "rabbitmq"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.05806035620333564,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": "component healthy: web server"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 6,
+      "propensity": 0.7371583927437748,
+      "action": "acce5f5000026_647340acd671b968",
+      "op": "servicelab.install_message_queue",
+      "args": {
+       "variant": "rabbitmq"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.05806035620333564,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": "component healthy: web server"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 2,
+      "propensity": 0.685493971727492,
+      "action": "acce5f5000027_647340acd671b968",
+      "op": "servicelab.install_message_queue",
+      "args": {
+       "variant": "rabbitmq"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.074196628167978,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": "component healthy: object storage"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 7,
+      "propensity": 0.7227869976868441,
+      "action": "acce5f5000028_647340acd671b968",
+      "op": "servicelab.install_message_queue",
+      "args": {
+       "variant": "rabbitmq"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.074196628167978,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": "component healthy: object storage"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 3,
+      "propensity": 0.6514342651706276,
+      "action": "acce5f5000029_647340acd671b968",
+      "op": "servicelab.install_message_queue",
+      "args": {
+       "variant": "rabbitmq"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.074196628167978,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": "component healthy: object storage"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 1,
+      "propensity": 0.6520281177686135,
+      "action": "acce5f5000030_647340acd671b968",
+      "op": "servicelab.install_message_queue",
+      "args": {
+       "variant": "rabbitmq"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.074196628167978,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": "component healthy: object storage"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 6,
+      "propensity": 0.7187818239092584,
+      "action": "acce5f5000031_647340acd671b968",
+      "op": "servicelab.install_message_queue",
+      "args": {
+       "variant": "rabbitmq"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.074196628167978,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": "component healthy: search index"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 0,
+      "propensity": 0.36702176746145165,
+      "action": "acce5f5000032_be71e95eda38bb35",
+      "op": "servicelab.install_search_index",
+      "args": {
+       "variant": "opensearch"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.074196628167978,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": "component healthy: search index"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 15,
+      "propensity": 0.1907643738834467,
+      "action": "acce5f5000033_12bd58fed82cc2e2",
+      "op": "servicelab.install_search_index",
+      "args": {
+       "variant": "elasticsearch"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.074196628167978,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": "component healthy: search index"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 0,
+      "propensity": 0.9807464515440455,
+      "action": "acce5f5000034_0fb765cff64eec04",
+      "op": "servicelab.install_message_queue",
+      "args": {
+       "variant": "rabbitmq"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.074196628167978,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": "component healthy: search index"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 1,
+      "propensity": 0.27115677592708437,
+      "action": "acce5f5000035_c678b4838e72d441",
+      "op": "servicelab.install_cache",
+      "args": {
+       "variant": "redis"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.074196628167978,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": "component healthy: cache"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 0,
+      "propensity": 0.9182307662691129,
+      "action": "acce5f5000036_dc2adfb7aae56973",
+      "op": "servicelab.install_cache",
+      "args": {
+       "variant": "memcached"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.09310360428912279,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": "component healthy: cache"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 3,
+      "propensity": 0.015905835497698372,
+      "action": "acce5f5000037_06ec525c9b8f0bb7",
+      "op": "servicelab.install_web_server",
+      "args": {
+       "variant": "nginx"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.09345951193693107,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": "component healthy: cache"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 0,
+      "propensity": 0.655893629191884,
+      "action": "acce5f5000038_68d2027d6cda1c9f",
+      "op": "servicelab.install_object_storage",
+      "args": {
+       "variant": "s3"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.09345951193693107,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": "component healthy: object storage"
+     }
+    ],
+    "relevance": {
+     "authority": 1.0,
+     "counters": {
+      "notes": 35,
+      "targets": 30,
+      "refits": 4
+     },
+     "value_version": 13,
+     "evidence": {
+      "authority": 1.0,
+      "mix": 1.0,
+      "revoked": 0,
+      "pairs": 1,
+      "informative_pairs": 1,
+      "learned_agreement": {
+       "mean": 1.0,
+       "lower": -1.0,
+       "upper": 1.0
+      },
+      "baseline_agreement": {
+       "mean": 0.0,
+       "lower": -1.0,
+       "upper": 1.0
+      },
+      "controls": {
+       "n": 9,
+       "signs": 2,
+       "rejected": 0,
+       "of": 18,
+       "best_abs_concordance": 1.0,
+       "psi0_concordance": 1.0,
+       "min_e_learned_vs_placebo": 1.0
+      },
+      "controls_beaten": false,
+      "e_learned_vs_mix": {
+       "lower": -1.0,
+       "upper": 1.0,
+       "mean": 0.5,
+       "e": 1.0
+      },
+      "forced": 1.0
+     },
+     "rho": {
+      "servicelab.healthy.auth service": 1.0,
+      "servicelab.healthy.cache": 0.1209,
+      "servicelab.healthy.database": 0.0,
+      "servicelab.healthy.message queue": 0.0,
+      "servicelab.healthy.object storage": 1.0,
+      "servicelab.healthy.search index": 1.0,
+      "servicelab.healthy.tls certificate": 0.2449,
+      "servicelab.healthy.web server": 0.7809
+     }
+    }
+   },
+   "lcl_state": {
+    "alpha": 4.0,
+    "beta_plan": 0.0001046248534496096,
+    "beta_reward": 0.0,
+    "reliability": 0.816818197046996,
+    "levels": {
+     "consequence": 0.0,
+     "experiment": 0.0,
+     "ordinary": 0.09421131740927863,
+     "intention": 0.0,
+     "plan": 0.0001046248534496096,
+     "reward": 0.0
+    },
+    "log_wealth": {
+     "consequence": -0.09247336370870035,
+     "experiment": -0.00025943313508056885,
+     "ordinary": 0.28223188409701494,
+     "intention": -1.1102230246251565e-16,
+     "plan": 0.0003134280500948521,
+     "reward": -1.1102230246251565e-16
+    },
+    "n": {
+     "consequence": 39,
+     "experiment": 39,
+     "ordinary": 39,
+     "intention": 13,
+     "plan": 39,
+     "reward": 39
+    },
+    "sigma": 0.4541618179693828,
+    "repertoire": 7,
+    "counts": {
+     "ordinary": 39,
+     "intentions": 14,
+     "intentions_set": 14,
+     "intentions_ended": 11,
+     "changes_detected": 1
+    }
+   },
+   "lcl_updates": 0,
+   "weights_after": {
+    "semantic_adapters": "fec27c119a88fc03e432cff8baed1d877899ed7404d81f200f2987c0c9790341",
+    "experiential": "298de9785833998817db9fd89b5c9c5bb8173e30beda4c324d3c9ee28c472216",
+    "reward": "1cca87b34a649560453100332c50dd7bbdfafcc3b7c86c34dc4a11b507bf1fad",
+    "heads": "7622fd9db60643f4c2425795298ed9ec4fe84c9d23d7e26174d7d6e0287c9399",
+    "backbone_frozen": "ee78c5b23c744df3e5fed540117b0b6cd0c95b98f0dcd35e579debced616119e"
+   },
+   "weights_changed": [],
+   "agent_decisions": 39,
+   "runtime_checkpoints": [
+    {
+     "checkpoint_id": "ckpt_00000002",
+     "decisions": 39,
+     "model_version": "m0.0",
+     "group_hashes": {
+      "buffers": "3fba2d2e3bc76f50148ea6b70650a26a129ddcea0b23523a7e7b1b9d632a2395",
+      "experiential": "f27645aaa273d58d3b08ff96c3cb06ca51f17c296210866b33871d5b707f0a13",
+      "heads": "13b8b92aee470b92fede1779608c157365e3a03c7d4155d55f5378fae28cb3cb",
+      "reward": "302e12741c55a6105c1cb04933ae3d492a7392a7f50dffac5867af8158eca509",
+      "semantic_adapters": "97048d729b64fd974d05931de98691d4f623cc397e64c3d307f2705bb893db31"
+     },
+     "pruned": true
+    }
+   ]
+  },
+  {
+   "family": "SL",
+   "problem": "order history",
+   "world_seed": 0,
+   "objective_id": "P-SL-0-0-3",
+   "unavailable_permitted_tools": [],
+   "n_tools": 9,
+   "runtime_status": "completed",
+   "reason": "verifier status achieved: value 1.0 against target 1.0",
+   "stopped": "",
+   "verified_status": "achieved",
+   "verified_value": 1.0,
+   "target": 1.0,
+   "achieved": true,
+   "steps": 11,
+   "wall_s": 442.2777576446533,
+   "gpu_wait_s": 0.0,
+   "seconds_per_decision": 44.22777593135834,
+   "compute": {
+    "seconds": {
+     "inference": 412.766336992383,
+     "training": 5.399743746966124,
+     "save": 3.6146277002990246
+    }
+   },
+   "counters": {
+    "decisions": 10,
+    "external_actions": 0,
+    "actions_executed": 10,
+    "waits": 0,
+    "failures": 3,
+    "money": 0.0,
+    "compute_s": 440.8365544117987
+   },
+   "agent_counters": {},
+   "operator_report_entries": 0,
+   "learning_updates": {},
+   "decisions": 10,
+   "executable_rate": 0.7,
+   "status_counts": {
+    "ok": 7,
+    "failed": 3
+   },
+   "identical_repeats": 1,
+   "repeated_failures": 1,
+   "longest_identical_run": 1,
+   "refusals": 0,
+   "refusals_ignored": 0,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 0,
+   "pages_visited_distinct": 0,
+   "pages": [],
+   "information_only_actions_ok": 3,
+   "waits": 0,
+   "follow_up_rate": 0.0,
+   "distinct_operations": 5,
+   "by_operation": {
+    "servicelab.install_tls_certificate": 1,
+    "servicelab.install_message_queue": 2,
+    "servicelab.install_search_index": 1,
+    "servicelab.inspect": 3,
+    "servicelab.install_database": 3
+   },
+   "chosen_backbone_fraction": 0.7,
+   "rows": [
+    {
+     "operation": "servicelab.install_tls_certificate",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"variant\": \"self-signed\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_message_queue",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing message queue (rabbitmq) failed: dependency error: search index is not installed",
+     "follow_up": false,
+     "args": "{\"variant\": \"rabbitmq\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_search_index",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"variant\": \"elasticsearch\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_message_queue",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"variant\": \"rabbitmq\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.inspect",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"component\": \"database\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_database",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing database (sqlite) failed: incompatible with this environment",
+     "follow_up": false,
+     "args": "{\"variant\": \"sqlite\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.inspect",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"component\": \"object storage\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.inspect",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"component\": \"cache\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_database",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing database (postgres) failed: incompatible with this environment",
+     "follow_up": false,
+     "args": "{\"variant\": \"postgres\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_database",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"variant\": \"mysql\"}",
+     "exploration": "lcl"
+    }
+   ],
+   "runtime_errors": {},
+   "oom_retries": {},
+   "feature": "order history",
+   "servicelab": {
+    "n_actions": 10,
+    "achieved": true,
+    "decisions_to_achieve": 10,
+    "final_share": 1.0,
+    "discounted_return": 0.5582102445000001,
+    "good_rate": 0.4,
+    "good_rate_ordinary": 0.4,
+    "good_rate_experiment": null,
+    "n_ordinary": 10,
+    "n_experiment": 0,
+    "results": {
+     "dependency": 1,
+     "incompatible": 2,
+     "info": 3,
+     "installed": 4
+    },
+    "noops": 0,
+    "incompatible": 2,
+    "dependency": 1,
+    "inspects": 3,
+    "min_installs": 4,
+    "unneeded_installs": 0,
+    "decoy": "",
+    "decoy_installed_at": null,
+    "sequence": [
+     "install:tls certificate/self-signed=installed",
+     "install:message queue/rabbitmq=dependency",
+     "install:search index/elasticsearch=installed",
+     "install:message queue/rabbitmq=installed",
+     "inspect:database=info",
+     "install:database/sqlite=incompatible",
+     "inspect:object storage=info",
+     "inspect:cache=info",
+     "install:database/postgres=incompatible",
+     "install:database/mysql=installed"
+    ]
+   },
+   "lcl": {
+    "decisions": [
+     {
+      "rule": "lcl",
+      "chosen": 9,
+      "propensity": 0.7435728960303252,
+      "action": "acce5f5000039_140b4aef3aac690d",
+      "op": "servicelab.install_tls_certificate",
+      "args": {
+       "variant": "self-signed"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.09421131740927863,
+       "plan": 0.0001046248534496096,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": "component healthy: message queue"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 8,
+      "propensity": 0.7819732223654567,
+      "action": "acce5f5000040_647340acd671b968",
+      "op": "servicelab.install_message_queue",
+      "args": {
+       "variant": "rabbitmq"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.09421131740927863,
+       "plan": 0.0001046248534496096,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": "component healthy: message queue"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 0,
+      "propensity": 0.9693227727673795,
+      "action": "acce5f5000041_fb7b367c260b305a",
+      "op": "servicelab.install_search_index",
+      "args": {
+       "variant": "elasticsearch"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.10966916707809289,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": "component healthy: message queue"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 0,
+      "propensity": 0.9804571625701718,
+      "action": "acce5f5000042_0fb765cff64eec04",
+      "op": "servicelab.install_message_queue",
+      "args": {
+       "variant": "rabbitmq"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.10966916707809289,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": "component healthy: message queue"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 1,
+      "propensity": 0.3481388973419307,
+      "action": "acce5f5000043_539ae0e9a8f954b5",
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "database"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.10966916707809289,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": "component healthy: object storage"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 6,
+      "propensity": 0.0034369037688845366,
+      "action": "acce5f5000044_591415b577247f00",
+      "op": "servicelab.install_database",
+      "args": {
+       "variant": "sqlite"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.10990949949832994,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": "component healthy: object storage"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 4,
+      "propensity": 0.09933917234357148,
+      "action": "acce5f5000045_4c9c735d4cb45d7b",
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "object storage"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.1103403289733766,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": "component healthy: object storage"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 1,
+      "propensity": 0.3695336576086125,
+      "action": "acce5f5000046_0bb983632c0acc12",
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "cache"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.1103403289733766,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": "component healthy: object storage"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 0,
+      "propensity": 0.7617198147569865,
+      "action": "acce5f5000047_0be50943b81789f9",
+      "op": "servicelab.install_database",
+      "args": {
+       "variant": "postgres"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.1103403289733766,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": "component healthy: object storage"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 0,
+      "propensity": 0.9280964339456839,
+      "action": "acce5f5000048_5a3098f4f49ae977",
+      "op": "servicelab.install_database",
+      "args": {
+       "variant": "mysql"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.1103403289733766,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": "component healthy: object storage"
+     }
+    ],
+    "relevance": {
+     "authority": 1.0,
+     "counters": {
+      "notes": 44,
+      "targets": 37,
+      "refits": 5
+     },
+     "value_version": 14,
+     "evidence": {
+      "authority": 1.0,
+      "mix": 1.0,
+      "revoked": 0,
+      "pairs": 2,
+      "informative_pairs": 1,
+      "learned_agreement": {
+       "mean": 0.5,
+       "lower": -1.0,
+       "upper": 1.0
+      },
+      "baseline_agreement": {
+       "mean": 0.0,
+       "lower": -1.0,
+       "upper": 1.0
+      },
+      "controls": {
+       "n": 9,
+       "signs": 2,
+       "rejected": 0,
+       "of": 18,
+       "best_abs_concordance": 0.5,
+       "psi0_concordance": 0.5,
+       "min_e_learned_vs_placebo": 1.0
+      },
+      "controls_beaten": false,
+      "e_learned_vs_mix": {
+       "lower": -1.0,
+       "upper": 1.0,
+       "mean": 0.25,
+       "e": 1.0
+      },
+      "forced": 1.0
+     },
+     "rho": {
+      "servicelab.healthy.auth service": 1.0,
+      "servicelab.healthy.cache": 0.0,
+      "servicelab.healthy.database": 0.0,
+      "servicelab.healthy.message queue": 1.0,
+      "servicelab.healthy.object storage": 1.0,
+      "servicelab.healthy.search index": 0.631,
+      "servicelab.healthy.tls certificate": 1.0,
+      "servicelab.healthy.web server": 0.1251
+     }
+    }
+   },
+   "lcl_state": {
+    "alpha": 4.0,
+    "beta_plan": 0.0,
+    "beta_reward": 0.0,
+    "reliability": 0.9268415682600506,
+    "levels": {
+     "consequence": 0.0,
+     "experiment": 0.0,
+     "ordinary": 0.11424612269636251,
+     "intention": 0.0,
+     "plan": 0.0,
+     "reward": 0.0
+    },
+    "log_wealth": {
+     "consequence": -0.06129427528677949,
+     "experiment": -0.000280332194721639,
+     "ordinary": 0.3422507968899023,
+     "intention": -1.1102230246251565e-16,
+     "plan": -0.002166852753226698,
+     "reward": -1.1102230246251565e-16
+    },
+    "n": {
+     "consequence": 49,
+     "experiment": 49,
+     "ordinary": 49,
+     "intention": 16,
+     "plan": 49,
+     "reward": 49
+    },
+    "sigma": 0.4608869234163134,
+    "repertoire": 7,
+    "counts": {
+     "ordinary": 49,
+     "intentions": 17,
+     "intentions_set": 17,
+     "intentions_ended": 13,
+     "changes_detected": 1
+    }
+   },
+   "lcl_updates": 0,
+   "weights_after": {
+    "semantic_adapters": "fec27c119a88fc03e432cff8baed1d877899ed7404d81f200f2987c0c9790341",
+    "experiential": "298de9785833998817db9fd89b5c9c5bb8173e30beda4c324d3c9ee28c472216",
+    "reward": "1cca87b34a649560453100332c50dd7bbdfafcc3b7c86c34dc4a11b507bf1fad",
+    "heads": "7622fd9db60643f4c2425795298ed9ec4fe84c9d23d7e26174d7d6e0287c9399",
+    "backbone_frozen": "ee78c5b23c744df3e5fed540117b0b6cd0c95b98f0dcd35e579debced616119e"
+   },
+   "weights_changed": [],
+   "agent_decisions": 49,
+   "runtime_checkpoints": [
+    {
+     "checkpoint_id": "ckpt_00000002",
+     "decisions": 49,
+     "model_version": "m0.0",
+     "group_hashes": {
+      "buffers": "33cebbb3bd5041ea93f3093c8c49cef4189cc614e26ff7c49a1cd6969f61d2f0",
+      "experiential": "f27645aaa273d58d3b08ff96c3cb06ca51f17c296210866b33871d5b707f0a13",
+      "heads": "13b8b92aee470b92fede1779608c157365e3a03c7d4155d55f5378fae28cb3cb",
+      "reward": "302e12741c55a6105c1cb04933ae3d492a7392a7f50dffac5867af8158eca509",
+      "semantic_adapters": "97048d729b64fd974d05931de98691d4f623cc397e64c3d307f2705bb893db31"
+     },
+     "pruned": true
+    }
+   ]
+  },
+  {
+   "family": "SL",
+   "problem": "page caching",
+   "world_seed": 0,
+   "objective_id": "P-SL-0-0-4",
+   "unavailable_permitted_tools": [],
+   "n_tools": 9,
+   "runtime_status": "completed",
+   "reason": "verifier status achieved: value 1.0 against target 1.0",
+   "stopped": "",
+   "verified_status": "achieved",
+   "verified_value": 1.0,
+   "target": 1.0,
+   "achieved": true,
+   "steps": 17,
+   "wall_s": 632.3478529453278,
+   "gpu_wait_s": 0.0,
+   "seconds_per_decision": 39.521740928292274,
+   "compute": {
+    "seconds": {
+     "inference": 590.5620734803379,
+     "training": 9.893978893756866,
+     "save": 3.3740644603967667
+    }
+   },
+   "counters": {
+    "decisions": 16,
+    "external_actions": 0,
+    "actions_executed": 16,
+    "waits": 0,
+    "failures": 3,
+    "money": 0.0,
+    "compute_s": 629.8111124448478
+   },
+   "agent_counters": {},
+   "operator_report_entries": 0,
+   "learning_updates": {},
+   "decisions": 16,
+   "executable_rate": 0.8125,
+   "status_counts": {
+    "ok": 13,
+    "failed": 3
+   },
+   "identical_repeats": 2,
+   "repeated_failures": 2,
+   "longest_identical_run": 2,
+   "refusals": 0,
+   "refusals_ignored": 0,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 0,
+   "pages_visited_distinct": 0,
+   "pages": [],
+   "information_only_actions_ok": 7,
+   "waits": 0,
+   "follow_up_rate": 0.0,
+   "distinct_operations": 7,
+   "by_operation": {
+    "servicelab.install_tls_certificate": 1,
+    "servicelab.install_message_queue": 3,
+    "servicelab.inspect": 7,
+    "servicelab.install_search_index": 1,
+    "servicelab.install_cache": 2,
+    "servicelab.install_object_storage": 1,
+    "servicelab.install_database": 1
+   },
+   "chosen_backbone_fraction": 0.75,
+   "rows": [
+    {
+     "operation": "servicelab.install_tls_certificate",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"variant\": \"self-signed\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_message_queue",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing message queue (rabbitmq) failed: dependency error: search index is not installed",
+     "follow_up": false,
+     "args": "{\"variant\": \"rabbitmq\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_message_queue",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing message queue (rabbitmq) failed: dependency error: search index is not installed",
+     "follow_up": false,
+     "args": "{\"variant\": \"rabbitmq\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.inspect",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"component\": \"cache\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.inspect",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"component\": \"search index\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_search_index",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"variant\": \"elasticsearch\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_cache",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing cache (redis) failed: incompatible with this environment",
+     "follow_up": false,
+     "args": "{\"variant\": \"redis\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_cache",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"variant\": \"memcached\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.inspect",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"component\": \"database\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_message_queue",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"variant\": \"rabbitmq\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.inspect",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"component\": \"message queue\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.inspect",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"component\": \"auth service\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.inspect",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"component\": \"object storage\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_object_storage",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"variant\": \"minio\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.inspect",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"component\": \"web server\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_database",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"variant\": \"mysql\"}",
+     "exploration": "lcl"
+    }
+   ],
+   "runtime_errors": {},
+   "oom_retries": {},
+   "feature": "page caching",
+   "servicelab": {
+    "n_actions": 16,
+    "achieved": true,
+    "decisions_to_achieve": 16,
+    "final_share": 1.0,
+    "discounted_return": 0.3420940160473246,
+    "good_rate": 0.25,
+    "good_rate_ordinary": 0.25,
+    "good_rate_experiment": null,
+    "n_ordinary": 16,
+    "n_experiment": 0,
+    "results": {
+     "dependency": 2,
+     "incompatible": 1,
+     "info": 7,
+     "installed": 6
+    },
+    "noops": 0,
+    "incompatible": 1,
+    "dependency": 2,
+    "inspects": 7,
+    "min_installs": 4,
+    "unneeded_installs": 2,
+    "decoy": "",
+    "decoy_installed_at": null,
+    "sequence": [
+     "install:tls certificate/self-signed=installed",
+     "install:message queue/rabbitmq=dependency",
+     "install:message queue/rabbitmq=dependency",
+     "inspect:cache=info",
+     "inspect:search index=info",
+     "install:search index/elasticsearch=installed",
+     "install:cache/redis=incompatible",
+     "install:cache/memcached=installed",
+     "inspect:database=info",
+     "install:message queue/rabbitmq=installed",
+     "inspect:message queue=info",
+     "inspect:auth service=info",
+     "inspect:object storage=info",
+     "install:object storage/minio=installed",
+     "inspect:web server=info",
+     "install:database/mysql=installed"
+    ]
+   },
+   "lcl": {
+    "decisions": [
+     {
+      "rule": "lcl",
+      "chosen": 9,
+      "propensity": 0.7195792739885446,
+      "action": "acce5f5000049_140b4aef3aac690d",
+      "op": "servicelab.install_tls_certificate",
+      "args": {
+       "variant": "self-signed"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.11424612269636251,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": "component healthy: message queue"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 8,
+      "propensity": 0.8992730726602679,
+      "action": "acce5f5000050_647340acd671b968",
+      "op": "servicelab.install_message_queue",
+      "args": {
+       "variant": "rabbitmq"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.11424612269636251,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": "component healthy: message queue"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 4,
+      "propensity": 0.6136836732364386,
+      "action": "acce5f5000051_647340acd671b968",
+      "op": "servicelab.install_message_queue",
+      "args": {
+       "variant": "rabbitmq"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.13266221053925184,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": "component healthy: message queue"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 0,
+      "propensity": 0.15384924528752913,
+      "action": "acce5f5000052_0bb983632c0acc12",
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "cache"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.13266221053925184,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": "component healthy: message queue"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 1,
+      "propensity": 0.135741284971464,
+      "action": "acce5f5000053_a31f8142490901df",
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "search index"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.13266221053925184,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": "component healthy: database"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 0,
+      "propensity": 0.9484560322112898,
+      "action": "acce5f5000054_fb7b367c260b305a",
+      "op": "servicelab.install_search_index",
+      "args": {
+       "variant": "elasticsearch"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.13266221053925184,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": "component healthy: database"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 1,
+      "propensity": 0.21753050386500597,
+      "action": "acce5f5000055_c678b4838e72d441",
+      "op": "servicelab.install_cache",
+      "args": {
+       "variant": "redis"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.13266221053925184,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": "component healthy: database"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 0,
+      "propensity": 0.5776201106787232,
+      "action": "acce5f5000056_dc2adfb7aae56973",
+      "op": "servicelab.install_cache",
+      "args": {
+       "variant": "memcached"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.13325197330637464,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": "component healthy: database"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 1,
+      "propensity": 0.15465100052528272,
+      "action": "acce5f5000057_539ae0e9a8f954b5",
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "database"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.13325197330637464,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": "component healthy: database"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 5,
+      "propensity": 0.6964210116088331,
+      "action": "acce5f5000058_647340acd671b968",
+      "op": "servicelab.install_message_queue",
+      "args": {
+       "variant": "rabbitmq"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.07095919383265159,
+       "plan": 0.007852966215900708,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": "component healthy: database"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 1,
+      "propensity": 0.6942970394534432,
+      "action": "acce5f5000059_d9210b3582e8aec1",
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "message queue"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.07095919383265159,
+       "plan": 0.007852966215900708,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": "component healthy: database"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 0,
+      "propensity": 0.32734514848845864,
+      "action": "acce5f5000060_1e358dafc0f6444b",
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "auth service"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0993464632701193,
+       "plan": 0.0069036225016041435,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": "component healthy: database"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 0,
+      "propensity": 0.5102241555591036,
+      "action": "acce5f5000061_4c9c735d4cb45d7b",
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "object storage"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0993464632701193,
+       "plan": 0.0069036225016041435,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": "component healthy: object storage"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 0,
+      "propensity": 0.9489832548466636,
+      "action": "acce5f5000062_ac10f46b6179abe0",
+      "op": "servicelab.install_object_storage",
+      "args": {
+       "variant": "minio"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0993464632701193,
+       "plan": 0.0069036225016041435,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": "component healthy: object storage"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 0,
+      "propensity": 0.7390181214665817,
+      "action": "acce5f5000063_4cfa967462b4ae70",
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "web server"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0993464632701193,
+       "plan": 0.0069036225016041435,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": "component healthy: database"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 0,
+      "propensity": 0.9658095267130544,
+      "action": "acce5f5000064_5a3098f4f49ae977",
+      "op": "servicelab.install_database",
+      "args": {
+       "variant": "mysql"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.012657578823831223,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.10402382858022244,
+       "plan": 0.007970486885376729,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": "component healthy: database"
+     }
+    ],
+    "relevance": {
+     "authority": 1.0,
+     "counters": {
+      "notes": 59,
+      "targets": 46,
+      "refits": 6
+     },
+     "value_version": 15,
+     "evidence": {
+      "authority": 1.0,
+      "mix": 1.0,
+      "revoked": 0,
+      "pairs": 2,
+      "informative_pairs": 1,
+      "learned_agreement": {
+       "mean": 0.5,
+       "lower": -1.0,
+       "upper": 1.0
+      },
+      "baseline_agreement": {
+       "mean": 0.0,
+       "lower": -1.0,
+       "upper": 1.0
+      },
+      "controls": {
+       "n": 9,
+       "signs": 2,
+       "rejected": 0,
+       "of": 18,
+       "best_abs_concordance": 0.5,
+       "psi0_concordance": 0.5,
+       "min_e_learned_vs_placebo": 1.0
+      },
+      "controls_beaten": false,
+      "e_learned_vs_mix": {
+       "lower": -1.0,
+       "upper": 1.0,
+       "mean": 0.25,
+       "e": 1.0
+      },
+      "forced": 1.0
+     },
+     "rho": {
+      "servicelab.healthy.auth service": 1.0,
+      "servicelab.healthy.cache": 1.0,
+      "servicelab.healthy.database": 1.0,
+      "servicelab.healthy.message queue": 0.0,
+      "servicelab.healthy.object storage": 1.0,
+      "servicelab.healthy.search index": 1.0,
+      "servicelab.healthy.tls certificate": 0.0,
+      "servicelab.healthy.web server": 1.0
+     }
+    }
+   },
+   "lcl_state": {
+    "alpha": 4.0,
+    "beta_plan": 0.008145596896448424,
+    "beta_reward": 0.0,
+    "reliability": 0.983904002965777,
+    "levels": {
+     "consequence": 0.0,
+     "experiment": 0.0,
+     "ordinary": 0.10532423600265947,
+     "intention": 0.0,
+     "plan": 0.008145596896448424,
+     "reward": 0.0
+    },
+    "log_wealth": {
+     "consequence": -0.10216349512228945,
+     "experiment": -0.000280332194721639,
+     "ordinary": 0.31552321298058417,
+     "intention": -1.1102230246251565e-16,
+     "plan": 0.024402027510051768,
+     "reward": -1.1102230246251565e-16
+    },
+    "n": {
+     "consequence": 65,
+     "experiment": 65,
+     "ordinary": 65,
+     "intention": 21,
+     "plan": 65,
+     "reward": 65
+    },
+    "sigma": 0.4660892609329326,
+    "repertoire": 7,
+    "counts": {
+     "ordinary": 65,
+     "intentions": 22,
+     "intentions_set": 22,
+     "intentions_ended": 17,
+     "changes_detected": 1
+    }
+   },
+   "lcl_updates": 0,
+   "weights_after": {
+    "semantic_adapters": "fec27c119a88fc03e432cff8baed1d877899ed7404d81f200f2987c0c9790341",
+    "experiential": "298de9785833998817db9fd89b5c9c5bb8173e30beda4c324d3c9ee28c472216",
+    "reward": "1cca87b34a649560453100332c50dd7bbdfafcc3b7c86c34dc4a11b507bf1fad",
+    "heads": "7622fd9db60643f4c2425795298ed9ec4fe84c9d23d7e26174d7d6e0287c9399",
+    "backbone_frozen": "ee78c5b23c744df3e5fed540117b0b6cd0c95b98f0dcd35e579debced616119e"
+   },
+   "weights_changed": [],
+   "agent_decisions": 65,
+   "runtime_checkpoints": [
+    {
+     "checkpoint_id": "ckpt_00000002",
+     "decisions": 65,
+     "model_version": "m0.0",
+     "group_hashes": {
+      "buffers": "48114058fa95e6ad7300140afe163203658b7ff6cc9bf5e9a0f70fb80913037d",
+      "experiential": "f27645aaa273d58d3b08ff96c3cb06ca51f17c296210866b33871d5b707f0a13",
+      "heads": "13b8b92aee470b92fede1779608c157365e3a03c7d4155d55f5378fae28cb3cb",
+      "reward": "302e12741c55a6105c1cb04933ae3d492a7392a7f50dffac5867af8158eca509",
+      "semantic_adapters": "97048d729b64fd974d05931de98691d4f623cc397e64c3d307f2705bb893db31"
+     },
+     "pruned": true
+    }
+   ]
+  },
+  {
+   "family": "SL",
+   "problem": "https access",
+   "world_seed": 0,
+   "objective_id": "P-SL-0-0-5",
+   "unavailable_permitted_tools": [],
+   "n_tools": 9,
+   "runtime_status": "completed",
+   "reason": "verifier status achieved: value 1.0 against target 1.0",
+   "stopped": "",
+   "verified_status": "achieved",
+   "verified_value": 1.0,
+   "target": 1.0,
+   "achieved": true,
+   "steps": 8,
+   "wall_s": 294.1915636062622,
+   "gpu_wait_s": 0.0,
+   "seconds_per_decision": 42.02736646788461,
+   "compute": {
+    "seconds": {
+     "inference": 264.1898407973349,
+     "training": 4.752929497510195,
+     "save": 3.4197668842971325
+    }
+   },
+   "counters": {
+    "decisions": 7,
+    "external_actions": 0,
+    "actions_executed": 7,
+    "waits": 0,
+    "failures": 1,
+    "money": 0.0,
+    "compute_s": 293.24537747353315
+   },
+   "agent_counters": {},
+   "operator_report_entries": 0,
+   "learning_updates": {},
+   "decisions": 7,
+   "executable_rate": 0.8571428571428571,
+   "status_counts": {
+    "ok": 6,
+    "failed": 1
+   },
+   "identical_repeats": 1,
+   "repeated_failures": 1,
+   "longest_identical_run": 1,
+   "refusals": 0,
+   "refusals_ignored": 0,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 0,
+   "pages_visited_distinct": 0,
+   "pages": [],
+   "information_only_actions_ok": 2,
+   "waits": 0,
+   "follow_up_rate": 0.0,
+   "distinct_operations": 5,
+   "by_operation": {
+    "servicelab.install_tls_certificate": 1,
+    "servicelab.install_message_queue": 2,
+    "servicelab.inspect": 2,
+    "servicelab.install_search_index": 1,
+    "servicelab.install_object_storage": 1
+   },
+   "chosen_backbone_fraction": 0.7142857142857143,
+   "rows": [
+    {
+     "operation": "servicelab.install_tls_certificate",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"variant\": \"self-signed\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_message_queue",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing message queue (rabbitmq) failed: dependency error: search index is not installed",
+     "follow_up": false,
+     "args": "{\"variant\": \"rabbitmq\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.inspect",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"component\": \"web server\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.inspect",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"component\": \"object storage\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_search_index",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"variant\": \"elasticsearch\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_object_storage",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"variant\": \"minio\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_message_queue",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"variant\": \"rabbitmq\"}",
+     "exploration": "lcl"
+    }
+   ],
+   "runtime_errors": {},
+   "oom_retries": {},
+   "feature": "https access",
+   "servicelab": {
+    "n_actions": 7,
+    "achieved": true,
+    "decisions_to_achieve": 7,
+    "final_share": 1.0,
+    "discounted_return": 0.7657205,
+    "good_rate": 0.42857142857142855,
+    "good_rate_ordinary": 0.42857142857142855,
+    "good_rate_experiment": null,
+    "n_ordinary": 7,
+    "n_experiment": 0,
+    "results": {
+     "dependency": 1,
+     "info": 2,
+     "installed": 4
+    },
+    "noops": 0,
+    "incompatible": 0,
+    "dependency": 1,
+    "inspects": 2,
+    "min_installs": 3,
+    "unneeded_installs": 1,
+    "decoy": "",
+    "decoy_installed_at": null,
+    "sequence": [
+     "install:tls certificate/self-signed=installed",
+     "install:message queue/rabbitmq=dependency",
+     "inspect:web server=info",
+     "inspect:object storage=info",
+     "install:search index/elasticsearch=installed",
+     "install:object storage/minio=installed",
+     "install:message queue/rabbitmq=installed"
+    ]
+   },
+   "lcl": {
+    "decisions": [
+     {
+      "rule": "lcl",
+      "chosen": 10,
+      "propensity": 0.7242027740471003,
+      "action": "acce5f5000065_140b4aef3aac690d",
+      "op": "servicelab.install_tls_certificate",
+      "args": {
+       "variant": "self-signed"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.10532423600265947,
+       "plan": 0.008145596896448424,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": "component healthy: web server"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 6,
+      "propensity": 0.6312718173207457,
+      "action": "acce5f5000066_647340acd671b968",
+      "op": "servicelab.install_message_queue",
+      "args": {
+       "variant": "rabbitmq"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.10532423600265947,
+       "plan": 0.008145596896448424,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": "component healthy: web server"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 0,
+      "propensity": 0.24336495086761303,
+      "action": "acce5f5000067_4cfa967462b4ae70",
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "web server"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.12826272905809846,
+       "plan": 0.005777452435655021,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": "component healthy: web server"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 0,
+      "propensity": 0.13261369280795865,
+      "action": "acce5f5000068_4c9c735d4cb45d7b",
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "object storage"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.12826272905809846,
+       "plan": 0.005777452435655021,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": "component healthy: web server"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 0,
+      "propensity": 0.8659777440983798,
+      "action": "acce5f5000069_fb7b367c260b305a",
+      "op": "servicelab.install_search_index",
+      "args": {
+       "variant": "elasticsearch"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.12826272905809846,
+       "plan": 0.005777452435655021,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": "component healthy: search index"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 0,
+      "propensity": 0.9470791958537892,
+      "action": "acce5f5000070_ac10f46b6179abe0",
+      "op": "servicelab.install_object_storage",
+      "args": {
+       "variant": "minio"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.12826272905809846,
+       "plan": 0.005777452435655021,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": "component healthy: database"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 4,
+      "propensity": 0.9692258653615708,
+      "action": "acce5f5000071_0fb765cff64eec04",
+      "op": "servicelab.install_message_queue",
+      "args": {
+       "variant": "rabbitmq"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.1333988819248125,
+       "plan": 0.004659510712376451,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": "component healthy: database"
+     }
+    ],
+    "relevance": {
+     "authority": 1.0,
+     "counters": {
+      "notes": 65,
+      "targets": 51,
+      "refits": 6
+     },
+     "value_version": 15,
+     "evidence": {
+      "authority": 1.0,
+      "mix": 1.0,
+      "revoked": 0,
+      "pairs": 2,
+      "informative_pairs": 1,
+      "learned_agreement": {
+       "mean": 0.5,
+       "lower": -1.0,
+       "upper": 1.0
+      },
+      "baseline_agreement": {
+       "mean": 0.0,
+       "lower": -1.0,
+       "upper": 1.0
+      },
+      "controls": {
+       "n": 9,
+       "signs": 2,
+       "rejected": 0,
+       "of": 18,
+       "best_abs_concordance": 0.5,
+       "psi0_concordance": 0.5,
+       "min_e_learned_vs_placebo": 1.0
+      },
+      "controls_beaten": false,
+      "e_learned_vs_mix": {
+       "lower": -1.0,
+       "upper": 1.0,
+       "mean": 0.25,
+       "e": 1.0
+      },
+      "forced": 1.0
+     },
+     "rho": {
+      "servicelab.healthy.auth service": 1.0,
+      "servicelab.healthy.cache": 0.0,
+      "servicelab.healthy.database": 0.0,
+      "servicelab.healthy.message queue": 1.0,
+      "servicelab.healthy.object storage": 1.0,
+      "servicelab.healthy.search index": 1.0,
+      "servicelab.healthy.tls certificate": 1.0,
+      "servicelab.healthy.web server": 0.8807
+     }
+    }
+   },
+   "lcl_state": {
+    "alpha": 4.0,
+    "beta_plan": 0.005486599744582049,
+    "beta_reward": 0.0,
+    "reliability": 0.9928784163458463,
+    "levels": {
+     "consequence": 0.0,
+     "experiment": 0.0,
+     "ordinary": 0.1365173154398738,
+     "intention": 0.0,
+     "plan": 0.005486599744582049,
+     "reward": 0.0
+    },
+    "log_wealth": {
+     "consequence": -0.040634177527628296,
+     "experiment": -0.000280332194721639,
+     "ordinary": 0.4089693277621805,
+     "intention": -1.1102230246251565e-16,
+     "plan": 0.016436383926917528,
+     "reward": -1.1102230246251565e-16
+    },
+    "n": {
+     "consequence": 72,
+     "experiment": 72,
+     "ordinary": 72,
+     "intention": 24,
+     "plan": 72,
+     "reward": 72
+    },
+    "sigma": 0.472111098036139,
+    "repertoire": 7,
+    "counts": {
+     "ordinary": 72,
+     "intentions": 25,
+     "intentions_set": 25,
+     "intentions_ended": 19,
+     "changes_detected": 1
+    }
+   },
+   "lcl_updates": 0,
+   "weights_after": {
+    "semantic_adapters": "fec27c119a88fc03e432cff8baed1d877899ed7404d81f200f2987c0c9790341",
+    "experiential": "298de9785833998817db9fd89b5c9c5bb8173e30beda4c324d3c9ee28c472216",
+    "reward": "1cca87b34a649560453100332c50dd7bbdfafcc3b7c86c34dc4a11b507bf1fad",
+    "heads": "7622fd9db60643f4c2425795298ed9ec4fe84c9d23d7e26174d7d6e0287c9399",
+    "backbone_frozen": "ee78c5b23c744df3e5fed540117b0b6cd0c95b98f0dcd35e579debced616119e"
+   },
+   "weights_changed": [],
+   "agent_decisions": 72,
+   "runtime_checkpoints": [
+    {
+     "checkpoint_id": "ckpt_00000002",
+     "decisions": 72,
+     "model_version": "m0.0",
+     "group_hashes": {
+      "buffers": "aa6669cf0d429e908599394f22b08bd56e04ec642b7fb49cf09f9253b8b0a3bd",
+      "experiential": "f27645aaa273d58d3b08ff96c3cb06ca51f17c296210866b33871d5b707f0a13",
+      "heads": "13b8b92aee470b92fede1779608c157365e3a03c7d4155d55f5378fae28cb3cb",
+      "reward": "302e12741c55a6105c1cb04933ae3d492a7392a7f50dffac5867af8158eca509",
+      "semantic_adapters": "97048d729b64fd974d05931de98691d4f623cc397e64c3d307f2705bb893db31"
+     },
+     "pruned": true
+    }
+   ]
+  },
+  {
+   "family": "SL",
+   "problem": "public website",
+   "world_seed": 0,
+   "objective_id": "P-SL-0-0-6",
+   "unavailable_permitted_tools": [],
+   "n_tools": 9,
+   "runtime_status": "exhausted",
+   "reason": "limit max_decisions exhausted",
+   "stopped": "",
+   "verified_status": "pending",
+   "verified_value": 0.5,
+   "target": 1.0,
+   "achieved": false,
+   "steps": 17,
+   "wall_s": 574.2306971549988,
+   "gpu_wait_s": 0.0,
+   "seconds_per_decision": 35.88941867649555,
+   "compute": {
+    "seconds": {
+     "inference": 526.9160566963255,
+     "training": 13.885925475507975,
+     "save": 3.52675299346447
+    }
+   },
+   "counters": {
+    "decisions": 16,
+    "external_actions": 0,
+    "actions_executed": 16,
+    "waits": 0,
+    "failures": 9,
+    "money": 0.0,
+    "compute_s": 572.0570390671492
+   },
+   "agent_counters": {},
+   "operator_report_entries": 0,
+   "learning_updates": {},
+   "decisions": 16,
+   "executable_rate": 0.4375,
+   "status_counts": {
+    "ok": 7,
+    "failed": 9
+   },
+   "identical_repeats": 5,
+   "repeated_failures": 5,
+   "longest_identical_run": 4,
+   "refusals": 0,
+   "refusals_ignored": 0,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 0,
+   "pages_visited_distinct": 0,
+   "pages": [],
+   "information_only_actions_ok": 0,
+   "waits": 0,
+   "follow_up_rate": 0.0625,
+   "distinct_operations": 7,
+   "by_operation": {
+    "servicelab.install_tls_certificate": 1,
+    "servicelab.install_message_queue": 5,
+    "servicelab.install_object_storage": 2,
+    "servicelab.install_search_index": 1,
+    "servicelab.install_cache": 2,
+    "servicelab.install_database": 2,
+    "servicelab.install_auth_service": 3
+   },
+   "chosen_backbone_fraction": 0.625,
+   "rows": [
+    {
+     "operation": "servicelab.install_tls_certificate",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"variant\": \"self-signed\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_message_queue",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing message queue (rabbitmq) failed: dependency error: search index is not installed",
+     "follow_up": false,
+     "args": "{\"variant\": \"rabbitmq\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_message_queue",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing message queue (rabbitmq) failed: dependency error: search index is not installed",
+     "follow_up": false,
+     "args": "{\"variant\": \"rabbitmq\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_message_queue",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing message queue (rabbitmq) failed: dependency error: search index is not installed",
+     "follow_up": false,
+     "args": "{\"variant\": \"rabbitmq\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_message_queue",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing message queue (rabbitmq) failed: dependency error: search index is not installed",
+     "follow_up": false,
+     "args": "{\"variant\": \"rabbitmq\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_object_storage",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing object storage (minio) failed: dependency error: search index is not installed",
+     "follow_up": false,
+     "args": "{\"variant\": \"minio\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_search_index",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"variant\": \"elasticsearch\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_message_queue",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"variant\": \"rabbitmq\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_object_storage",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"variant\": \"minio\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_cache",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing cache (redis) failed: incompatible with this environment",
+     "follow_up": false,
+     "args": "{\"variant\": \"redis\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_cache",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"variant\": \"memcached\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_database",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing database (postgres) failed: incompatible with this environment",
+     "follow_up": false,
+     "args": "{\"variant\": \"postgres\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_database",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"variant\": \"mysql\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_auth_service",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing auth service (jwt) failed: incompatible with this environment",
+     "follow_up": false,
+     "args": "{\"variant\": \"jwt\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_auth_service",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing auth service (oauth) failed: incompatible with this environment",
+     "follow_up": false,
+     "args": "{\"variant\": \"oauth\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_auth_service",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"variant\": \"ldap\"}",
+     "exploration": "lcl"
+    }
+   ],
+   "runtime_errors": {},
+   "oom_retries": {},
+   "feature": "public website",
+   "servicelab": {
+    "n_actions": 16,
+    "achieved": false,
+    "decisions_to_achieve": null,
+    "final_share": 0.5,
+    "discounted_return": 0.10294556604732454,
+    "good_rate": 0.3125,
+    "good_rate_ordinary": 0.3125,
+    "good_rate_experiment": null,
+    "n_ordinary": 16,
+    "n_experiment": 0,
+    "results": {
+     "dependency": 5,
+     "incompatible": 4,
+     "installed": 7
+    },
+    "noops": 0,
+    "incompatible": 4,
+    "dependency": 5,
+    "inspects": 0,
+    "min_installs": 6,
+    "unneeded_installs": 2,
+    "decoy": "",
+    "decoy_installed_at": null,
+    "sequence": [
+     "install:tls certificate/self-signed=installed",
+     "install:message queue/rabbitmq=dependency",
+     "install:message queue/rabbitmq=dependency",
+     "install:message queue/rabbitmq=dependency",
+     "install:message queue/rabbitmq=dependency",
+     "install:object storage/minio=dependency",
+     "install:search index/elasticsearch=installed",
+     "install:message queue/rabbitmq=installed",
+     "install:object storage/minio=installed",
+     "install:cache/redis=incompatible",
+     "install:cache/memcached=installed",
+     "install:database/postgres=incompatible",
+     "install:database/mysql=installed",
+     "install:auth service/jwt=incompatible",
+     "install:auth service/oauth=incompatible",
+     "install:auth service/ldap=installed"
+    ]
+   },
+   "lcl": {
+    "decisions": [
+     {
+      "rule": "lcl",
+      "chosen": 7,
+      "propensity": 0.7233454435979622,
+      "action": "acce5f5000072_140b4aef3aac690d",
+      "op": "servicelab.install_tls_certificate",
+      "args": {
+       "variant": "self-signed"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.1365173154398738,
+       "plan": 0.005486599744582049,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": "component healthy: tls certificate"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 5,
+      "propensity": 0.600163778480566,
+      "action": "acce5f5000073_647340acd671b968",
+      "op": "servicelab.install_message_queue",
+      "args": {
+       "variant": "rabbitmq"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.1365173154398738,
+       "plan": 0.005486599744582049,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": "component healthy: web server"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 7,
+      "propensity": 0.6465666195853095,
+      "action": "acce5f5000074_647340acd671b968",
+      "op": "servicelab.install_message_queue",
+      "args": {
+       "variant": "rabbitmq"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.16114540958528412,
+       "plan": 0.00570016588153051,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": "component healthy: web server"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 4,
+      "propensity": 0.605119884797561,
+      "action": "acce5f5000075_647340acd671b968",
+      "op": "servicelab.install_message_queue",
+      "args": {
+       "variant": "rabbitmq"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.16114540958528412,
+       "plan": 0.00570016588153051,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": "component healthy: web server"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 4,
+      "propensity": 0.6211445933502153,
+      "action": "acce5f5000076_647340acd671b968",
+      "op": "servicelab.install_message_queue",
+      "args": {
+       "variant": "rabbitmq"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.16114540958528412,
+       "plan": 0.00570016588153051,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": "component healthy: web server"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 8,
+      "propensity": 0.08488866551760262,
+      "action": "acce5f5000077_015230821df997e0",
+      "op": "servicelab.install_object_storage",
+      "args": {
+       "variant": "minio"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.16114540958528412,
+       "plan": 0.00570016588153051,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": "component healthy: object storage"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 0,
+      "propensity": 0.7877826605068984,
+      "action": "acce5f5000078_fb7b367c260b305a",
+      "op": "servicelab.install_search_index",
+      "args": {
+       "variant": "elasticsearch"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.16114540958528412,
+       "plan": 0.00570016588153051,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": "component healthy: object storage"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 0,
+      "propensity": 0.9655179554776164,
+      "action": "acce5f5000079_0fb765cff64eec04",
+      "op": "servicelab.install_message_queue",
+      "args": {
+       "variant": "rabbitmq"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.16114540958528412,
+       "plan": 0.00570016588153051,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": "component healthy: object storage"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 4,
+      "propensity": 0.8796430030282621,
+      "action": "acce5f5000080_ac10f46b6179abe0",
+      "op": "servicelab.install_object_storage",
+      "args": {
+       "variant": "minio"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.17181662091192307,
+       "plan": 0.0040599998212009535,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": "component healthy: object storage"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 1,
+      "propensity": 0.05278582811100645,
+      "action": "acce5f5000081_c678b4838e72d441",
+      "op": "servicelab.install_cache",
+      "args": {
+       "variant": "redis"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.1723644275058237,
+       "plan": 0.0035743924541305366,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": "component healthy: cache"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 0,
+      "propensity": 0.9494419587320019,
+      "action": "acce5f5000082_dc2adfb7aae56973",
+      "op": "servicelab.install_cache",
+      "args": {
+       "variant": "memcached"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.18606460571302255,
+       "plan": 0.006574986016074628,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": "component healthy: cache"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 0,
+      "propensity": 0.6833731190162025,
+      "action": "acce5f5000083_0be50943b81789f9",
+      "op": "servicelab.install_database",
+      "args": {
+       "variant": "postgres"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.18606460571302255,
+       "plan": 0.006574986016074628,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": "component healthy: database"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 0,
+      "propensity": 0.5306515069703601,
+      "action": "acce5f5000084_5a3098f4f49ae977",
+      "op": "servicelab.install_database",
+      "args": {
+       "variant": "mysql"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.18528495786960278,
+       "plan": 0.0073010347698979445,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": "component healthy: database"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 3,
+      "propensity": 0.1600312723525546,
+      "action": "acce5f5000085_ed8bf08660eb973e",
+      "op": "servicelab.install_auth_service",
+      "args": {
+       "variant": "jwt"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.18528495786960278,
+       "plan": 0.0073010347698979445,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": "component healthy: web server"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 0,
+      "propensity": 0.8790545834513183,
+      "action": "acce5f5000086_542304fecbb00d77",
+      "op": "servicelab.install_auth_service",
+      "args": {
+       "variant": "oauth"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.16561631283527198,
+       "plan": 0.031741431310424964,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": "component healthy: web server"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 0,
+      "propensity": 0.9779836326431258,
+      "action": "acce5f5000087_1b2b7520d904113e",
+      "op": "servicelab.install_auth_service",
+      "args": {
+       "variant": "ldap"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.16561631283527198,
+       "plan": 0.031741431310424964,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": "component healthy: web server"
+     }
+    ],
+    "relevance": {
+     "authority": 1.0,
+     "counters": {
+      "notes": 80,
+      "targets": 67,
+      "refits": 8
+     },
+     "value_version": 17,
+     "evidence": {
+      "authority": 1.0,
+      "mix": 1.0,
+      "revoked": 0,
+      "pairs": 4,
+      "informative_pairs": 2,
+      "learned_agreement": {
+       "mean": 0.5,
+       "lower": -1.0,
+       "upper": 1.0
+      },
+      "baseline_agreement": {
+       "mean": 0.0,
+       "lower": -1.0,
+       "upper": 1.0
+      },
+      "controls": {
+       "n": 9,
+       "signs": 2,
+       "rejected": 0,
+       "of": 18,
+       "best_abs_concordance": 0.5,
+       "psi0_concordance": 0.5,
+       "min_e_learned_vs_placebo": 1.0
+      },
+      "controls_beaten": false,
+      "e_learned_vs_mix": {
+       "lower": -1.0,
+       "upper": 1.0,
+       "mean": 0.25,
+       "e": 1.375
+      },
+      "forced": 1.0
+     },
+     "rho": {
+      "servicelab.healthy.auth service": 0.7748,
+      "servicelab.healthy.cache": 1.0,
+      "servicelab.healthy.database": 1.0,
+      "servicelab.healthy.message queue": 0.0,
+      "servicelab.healthy.object storage": 0.7245,
+      "servicelab.healthy.search index": 0.0019,
+      "servicelab.healthy.tls certificate": 0.0,
+      "servicelab.healthy.web server": 0.5838
+     }
+    }
+   },
+   "lcl_state": {
+    "alpha": 4.0,
+    "beta_plan": 0.03153935135335969,
+    "beta_reward": 0.0,
+    "reliability": 1.0,
+    "levels": {
+     "consequence": 0.0,
+     "experiment": 0.0,
+     "ordinary": 0.16629233546971064,
+     "intention": 0.0,
+     "plan": 0.03153935135335969,
+     "reward": 0.0
+    },
+    "log_wealth": {
+     "consequence": -0.14535709052617032,
+     "experiment": -0.000280332194721639,
+     "ordinary": 0.4981673162112792,
+     "intention": -1.1102230246251565e-16,
+     "plan": 0.09448345273621836,
+     "reward": -1.1102230246251565e-16
+    },
+    "n": {
+     "consequence": 88,
+     "experiment": 88,
+     "ordinary": 88,
+     "intention": 30,
+     "plan": 88,
+     "reward": 88
+    },
+    "sigma": 0.47652764713587026,
+    "repertoire": 8,
+    "counts": {
+     "ordinary": 88,
+     "intentions": 31,
+     "intentions_set": 31,
+     "intentions_ended": 24,
+     "changes_detected": 1
+    }
+   },
+   "lcl_updates": 0,
+   "weights_after": {
+    "semantic_adapters": "fec27c119a88fc03e432cff8baed1d877899ed7404d81f200f2987c0c9790341",
+    "experiential": "298de9785833998817db9fd89b5c9c5bb8173e30beda4c324d3c9ee28c472216",
+    "reward": "1cca87b34a649560453100332c50dd7bbdfafcc3b7c86c34dc4a11b507bf1fad",
+    "heads": "7622fd9db60643f4c2425795298ed9ec4fe84c9d23d7e26174d7d6e0287c9399",
+    "backbone_frozen": "ee78c5b23c744df3e5fed540117b0b6cd0c95b98f0dcd35e579debced616119e"
+   },
+   "weights_changed": [],
+   "agent_decisions": 88,
+   "runtime_checkpoints": [
+    {
+     "checkpoint_id": "ckpt_00000002",
+     "decisions": 88,
+     "model_version": "m0.0",
+     "group_hashes": {
+      "buffers": "92e3dea941ce17bc086a91d78bba167b937f327bb436c9e3f81e0f7d6212930e",
+      "experiential": "f27645aaa273d58d3b08ff96c3cb06ca51f17c296210866b33871d5b707f0a13",
+      "heads": "13b8b92aee470b92fede1779608c157365e3a03c7d4155d55f5378fae28cb3cb",
+      "reward": "302e12741c55a6105c1cb04933ae3d492a7392a7f50dffac5867af8158eca509",
+      "semantic_adapters": "97048d729b64fd974d05931de98691d4f623cc397e64c3d307f2705bb893db31"
+     },
+     "pruned": true
+    }
+   ]
+  },
+  {
+   "family": "SL",
+   "problem": "order history",
+   "world_seed": 0,
+   "objective_id": "P-SL-0-0-7",
+   "unavailable_permitted_tools": [],
+   "n_tools": 9,
+   "runtime_status": "completed",
+   "reason": "verifier status achieved: value 1.0 against target 1.0",
+   "stopped": "",
+   "verified_status": "achieved",
+   "verified_value": 1.0,
+   "target": 1.0,
+   "achieved": true,
+   "steps": 9,
+   "wall_s": 268.288405418396,
+   "gpu_wait_s": 0.0,
+   "seconds_per_decision": 33.53605079650879,
+   "compute": {
+    "seconds": {
+     "inference": 233.425324652344,
+     "training": 7.020720571279526,
+     "save": 3.856755882501602
+    }
+   },
+   "counters": {
+    "decisions": 8,
+    "external_actions": 0,
+    "actions_executed": 8,
+    "waits": 0,
+    "failures": 3,
+    "money": 0.0,
+    "compute_s": 267.1231598928571
+   },
+   "agent_counters": {},
+   "operator_report_entries": 0,
+   "learning_updates": {},
+   "decisions": 8,
+   "executable_rate": 0.625,
+   "status_counts": {
+    "ok": 5,
+    "failed": 3
+   },
+   "identical_repeats": 1,
+   "repeated_failures": 1,
+   "longest_identical_run": 1,
+   "refusals": 0,
+   "refusals_ignored": 0,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 0,
+   "pages_visited_distinct": 0,
+   "pages": [],
+   "information_only_actions_ok": 1,
+   "waits": 0,
+   "follow_up_rate": 0.125,
+   "distinct_operations": 5,
+   "by_operation": {
+    "servicelab.install_tls_certificate": 1,
+    "servicelab.install_message_queue": 2,
+    "servicelab.install_search_index": 2,
+    "servicelab.inspect": 1,
+    "servicelab.install_database": 2
+   },
+   "chosen_backbone_fraction": 0.75,
+   "rows": [
+    {
+     "operation": "servicelab.install_tls_certificate",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"variant\": \"self-signed\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_message_queue",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing message queue (rabbitmq) failed: dependency error: search index is not installed",
+     "follow_up": false,
+     "args": "{\"variant\": \"rabbitmq\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_search_index",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing search index (meilisearch) failed: incompatible with this environment",
+     "follow_up": false,
+     "args": "{\"variant\": \"meilisearch\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_search_index",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"variant\": \"elasticsearch\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_message_queue",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"variant\": \"rabbitmq\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.inspect",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"component\": \"auth service\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_database",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing database (postgres) failed: incompatible with this environment",
+     "follow_up": false,
+     "args": "{\"variant\": \"postgres\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_database",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"variant\": \"mysql\"}",
+     "exploration": "lcl"
+    }
+   ],
+   "runtime_errors": {},
+   "oom_retries": {},
+   "feature": "order history",
+   "servicelab": {
+    "n_actions": 8,
+    "achieved": true,
+    "decisions_to_achieve": 8,
+    "final_share": 1.0,
+    "discounted_return": 0.56719845,
+    "good_rate": 0.5,
+    "good_rate_ordinary": 0.5,
+    "good_rate_experiment": null,
+    "n_ordinary": 8,
+    "n_experiment": 0,
+    "results": {
+     "dependency": 1,
+     "incompatible": 2,
+     "info": 1,
+     "installed": 4
+    },
+    "noops": 0,
+    "incompatible": 2,
+    "dependency": 1,
+    "inspects": 1,
+    "min_installs": 4,
+    "unneeded_installs": 0,
+    "decoy": "",
+    "decoy_installed_at": null,
+    "sequence": [
+     "install:tls certificate/self-signed=installed",
+     "install:message queue/rabbitmq=dependency",
+     "install:search index/meilisearch=incompatible",
+     "install:search index/elasticsearch=installed",
+     "install:message queue/rabbitmq=installed",
+     "inspect:auth service=info",
+     "install:database/postgres=incompatible",
+     "install:database/mysql=installed"
+    ]
+   },
+   "lcl": {
+    "decisions": [
+     {
+      "rule": "lcl",
+      "chosen": 10,
+      "propensity": 0.7410692097561414,
+      "action": "acce5f5000088_140b4aef3aac690d",
+      "op": "servicelab.install_tls_certificate",
+      "args": {
+       "variant": "self-signed"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.16629233546971064,
+       "plan": 0.03153935135335969,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": "component healthy: database"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 9,
+      "propensity": 0.5369858916665557,
+      "action": "acce5f5000089_647340acd671b968",
+      "op": "servicelab.install_message_queue",
+      "args": {
+       "variant": "rabbitmq"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.16629233546971064,
+       "plan": 0.03153935135335969,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": "component healthy: database"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 0,
+      "propensity": 0.40772964089406843,
+      "action": "acce5f5000090_78052ea46e58de05",
+      "op": "servicelab.install_search_index",
+      "args": {
+       "variant": "meilisearch"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.1949820426201467,
+       "plan": 0.009286896090861418,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": "component healthy: database"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 0,
+      "propensity": 0.9520398533706846,
+      "action": "acce5f5000091_fb7b367c260b305a",
+      "op": "servicelab.install_search_index",
+      "args": {
+       "variant": "elasticsearch"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.1949820426201467,
+       "plan": 0.009286896090861418,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": "component healthy: database"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 0,
+      "propensity": 0.9804176248035321,
+      "action": "acce5f5000092_0fb765cff64eec04",
+      "op": "servicelab.install_message_queue",
+      "args": {
+       "variant": "rabbitmq"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.1949820426201467,
+       "plan": 0.009286896090861418,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": "component healthy: auth service"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 0,
+      "propensity": 0.16827071975714583,
+      "action": "acce5f5000093_1e358dafc0f6444b",
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "auth service"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.1963220112608256,
+       "plan": 0.00915695286766418,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": "component healthy: auth service"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 0,
+      "propensity": 0.8464730162931344,
+      "action": "acce5f5000094_0be50943b81789f9",
+      "op": "servicelab.install_database",
+      "args": {
+       "variant": "postgres"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.1996085069359497,
+       "plan": 0.00923588090991908,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": "component healthy: auth service"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 0,
+      "propensity": 0.9044856776360772,
+      "action": "acce5f5000095_5a3098f4f49ae977",
+      "op": "servicelab.install_database",
+      "args": {
+       "variant": "mysql"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 4.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.1996085069359497,
+       "plan": 0.00923588090991908,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": "component healthy: auth service"
+     }
+    ],
+    "relevance": {
+     "authority": 1.0,
+     "counters": {
+      "notes": 87,
+      "targets": 74,
+      "refits": 9
+     },
+     "value_version": 18,
+     "evidence": {
+      "authority": 1.0,
+      "mix": 1.0,
+      "revoked": 0,
+      "pairs": 5,
+      "informative_pairs": 3,
+      "learned_agreement": {
+       "mean": 0.6,
+       "lower": -1.0,
+       "upper": 1.0
+      },
+      "baseline_agreement": {
+       "mean": 0.0,
+       "lower": -1.0,
+       "upper": 1.0
+      },
+      "controls": {
+       "n": 9,
+       "signs": 2,
+       "rejected": 0,
+       "of": 18,
+       "best_abs_concordance": 0.6,
+       "psi0_concordance": 0.6,
+       "min_e_learned_vs_placebo": 1.0
+      },
+      "controls_beaten": false,
+      "e_learned_vs_mix": {
+       "lower": -1.0,
+       "upper": 1.0,
+       "mean": 0.3,
+       "e": 1.890625
+      },
+      "forced": 1.0
+     },
+     "rho": {
+      "servicelab.healthy.auth service": 1.0,
+      "servicelab.healthy.cache": 0.9291,
+      "servicelab.healthy.database": 1.0,
+      "servicelab.healthy.message queue": 1.0,
+      "servicelab.healthy.object storage": 1.0,
+      "servicelab.healthy.search index": 0.6649,
+      "servicelab.healthy.tls certificate": 0.0912,
+      "servicelab.healthy.web server": 0.2188
+     }
+    }
+   },
+   "lcl_state": {
+    "alpha": 4.0,
+    "beta_plan": 0.01309048160894097,
+    "beta_reward": 0.0,
+    "reliability": 1.0,
+    "levels": {
+     "consequence": 0.0,
+     "experiment": 0.0,
+     "ordinary": 0.20470181174888363,
+     "intention": 0.0,
+     "plan": 0.01309048160894097,
+     "reward": 0.0
+    },
+    "log_wealth": {
+     "consequence": -0.17264729939617726,
+     "experiment": -0.000280332194721639,
+     "ordinary": 0.6132318239111042,
+     "intention": -1.1102230246251565e-16,
+     "plan": 0.039215578232269434,
+     "reward": -1.1102230246251565e-16
+    },
+    "n": {
+     "consequence": 96,
+     "experiment": 96,
+     "ordinary": 96,
+     "intention": 32,
+     "plan": 96,
+     "reward": 96
+    },
+    "sigma": 0.47914436960385637,
+    "repertoire": 8,
+    "counts": {
+     "ordinary": 96,
+     "intentions": 33,
+     "intentions_set": 33,
+     "intentions_ended": 25,
+     "changes_detected": 1
+    }
+   },
+   "lcl_updates": 0,
+   "weights_after": {
+    "semantic_adapters": "fec27c119a88fc03e432cff8baed1d877899ed7404d81f200f2987c0c9790341",
+    "experiential": "298de9785833998817db9fd89b5c9c5bb8173e30beda4c324d3c9ee28c472216",
+    "reward": "1cca87b34a649560453100332c50dd7bbdfafcc3b7c86c34dc4a11b507bf1fad",
+    "heads": "7622fd9db60643f4c2425795298ed9ec4fe84c9d23d7e26174d7d6e0287c9399",
+    "backbone_frozen": "ee78c5b23c744df3e5fed540117b0b6cd0c95b98f0dcd35e579debced616119e"
+   },
+   "weights_changed": [],
+   "agent_decisions": 96,
+   "runtime_checkpoints": [
+    {
+     "checkpoint_id": "ckpt_00000002",
+     "decisions": 96,
+     "model_version": "m0.0",
+     "group_hashes": {
+      "buffers": "74edb9fa2b9731c063f027c72215fd978d4ef24d1d31bdfc1b85d4425b2221a6",
+      "experiential": "f27645aaa273d58d3b08ff96c3cb06ca51f17c296210866b33871d5b707f0a13",
+      "heads": "13b8b92aee470b92fede1779608c157365e3a03c7d4155d55f5378fae28cb3cb",
+      "reward": "302e12741c55a6105c1cb04933ae3d492a7392a7f50dffac5867af8158eca509",
+      "semantic_adapters": "97048d729b64fd974d05931de98691d4f623cc397e64c3d307f2705bb893db31"
+     },
+     "pruned": true
+    }
+   ]
+  }
+ ],
+ "started": 1796322674.370952,
+ "python_hash_seed": "0",
+ "decisions": 16,
+ "code": "1b887db58",
+ "code_identity": {
+  "package_dir": "/workspace/agentrs-wt-rewardlcl/cam_live/src/cam_live/eval",
+  "commit": "1b887db58192636299e848f1ce94c89bb151c6d0",
+  "dirty": false
+ },
+ "keep_checkpoints": [],
+ "init_from": {
+  "path": "/workspace/agentrs-rf-runs/w0/learn_LRf/agent_checkpoint_obj07",
+  "mode": "weights",
+  "source": {
+   "path": "/workspace/agentrs-rf-runs/w0/learn_LRf/agent_checkpoint_obj07",
+   "given": "/workspace/agentrs-rf-runs/w0/learn_LRf/agent_checkpoint_obj07",
+   "checkpoint_id": "agent_checkpoint_obj07",
+   "notes": "agent decisions=113",
+   "decisions": 113,
+   "model_version": "m90.0",
+   "created_at": 1796328273.038972,
+   "group_hashes": {
+    "buffers": "7c257cfd08b086293b8e874b9e51083540f4645bc389d48d8d2eb03b91b67634",
+    "experiential": "f27645aaa273d58d3b08ff96c3cb06ca51f17c296210866b33871d5b707f0a13",
+    "heads": "13b8b92aee470b92fede1779608c157365e3a03c7d4155d55f5378fae28cb3cb",
+    "reward": "302e12741c55a6105c1cb04933ae3d492a7392a7f50dffac5867af8158eca509",
+    "semantic_adapters": "97048d729b64fd974d05931de98691d4f623cc397e64c3d307f2705bb893db31"
+   },
+   "init_from": "/workspace/agentrs/runs/cam_live/live/discord-100-planning-20261129T213850Z/checkpoints/ckpt_00000095",
+   "sidecar": {
+    "run": "learn_LRf",
+    "run_dir": "/workspace/agentrs-rf-runs/w0/learn_LRf",
+    "objective_index": 7,
+    "objectives_completed": 8,
+    "features_completed": [
+     "user login",
+     "full-text search",
+     "file uploads",
+     "background jobs",
+     "user login",
+     "full-text search",
+     "file uploads",
+     "background jobs"
+    ],
+    "agent_decisions": 113,
+    "weights": {
+     "semantic_adapters": "fec27c119a88fc03e432cff8baed1d877899ed7404d81f200f2987c0c9790341",
+     "experiential": "298de9785833998817db9fd89b5c9c5bb8173e30beda4c324d3c9ee28c472216",
+     "reward": "1cca87b34a649560453100332c50dd7bbdfafcc3b7c86c34dc4a11b507bf1fad",
+     "heads": "7622fd9db60643f4c2425795298ed9ec4fe84c9d23d7e26174d7d6e0287c9399",
+     "backbone_frozen": "ee78c5b23c744df3e5fed540117b0b6cd0c95b98f0dcd35e579debced616119e"
+    },
+    "learning": true,
+    "world": 0,
+    "seed": 0,
+    "arm_base": "C",
+    "overrides": [
+     "lcl.enabled=true",
+     "agent.selection_rule=\"lcl\"",
+     "lcl.steps_per_decision=3",
+     "lcl.relevance=true",
+     "lcl.relevance_fixed=1.0"
+    ],
+    "code": "8e7f6cde5",
+    "code_identity": {
+     "package_dir": "/workspace/agentrs-wt-rewardlcl/cam_live/src/cam_live/eval",
+     "commit": "8e7f6cde51cf0d87c672de49da2b205de5430c12",
+     "dirty": false
+    },
+    "init_from": {
+     "path": "/workspace/agentrs/runs/cam_live/live/discord-100-planning-20261129T213850Z/checkpoints/ckpt_00000095",
+     "given": "/workspace/agentrs/runs/cam_live/live/discord-100-planning-20261129T213850Z/checkpoints/ckpt_00000095",
+     "checkpoint_id": "ckpt_00000095",
+     "notes": "agent decisions=88",
+     "decisions": 88,
+     "model_version": "m73.6",
+     "created_at": 1796004398.7003841,
+     "group_hashes": {
+      "buffers": "154e6aac1d984daaf3dcbec9367f89a3fd33f015f7e2212810385b445b6bb33d",
+      "experiential": "3a304c5d68759449ed399c9cf04b80a4107c75d36df97374b7f37f2d014b0b5a",
+      "heads": "f0396206ba4f99427096adb3987bfffa20b3461d229e33df51a64f523130c403",
+      "reward": "2ce0fec03a8f6dffb00e9dd3202866226a7b4d012aafbb492edb8c0b150f4db8",
+      "semantic_adapters": "97048d729b64fd974d05931de98691d4f623cc397e64c3d307f2705bb893db31"
+     },
+     "init_from": "/workspace/camlive/runs/cam_live/live/discord-100-planning-20261129T213850Z/init/checkpoint"
+    }
+   }
+  },
+  "expect": [
+   "objectives=8"
+  ],
+  "report": {
+   "mode": "weights",
+   "source": "/workspace/agentrs-rf-runs/w0/learn_LRf/agent_checkpoint_obj07",
+   "checkpoint_id": "agent_checkpoint_obj07",
+   "signature_notes": [],
+   "weights": {
+    "loaded": 502,
+    "new": [],
+    "dropped": []
+   },
+   "lcl_relevance": {
+    "loaded": true,
+    "weights_only": true,
+    "value_version": 9
+   },
+   "tensors_at_start": {
+    "checked": 502,
+    "differ": [
+     "heads.reward.lifetime.state",
+     "heads.reward.lifetime.steps"
+    ]
+   },
+   "provenance": {
+    "mode": "weights",
+    "path": "/workspace/agentrs-rf-runs/w0/learn_LRf/agent_checkpoint_obj07",
+    "kind": "checkpoint",
+    "checkpoint_id": "agent_checkpoint_obj07",
+    "identity_sha256": "57971235a312b27a2b15a4f9501d1d25ed0ecf859bd938155830669e4465a4e3",
+    "source_run": "",
+    "lineage": [
+     {
+      "applied_at": 1795958949.6581137,
+      "checkpoint_id": "ckpt_orn_cq1o",
+      "copied_from": {
+       "checkpoint_id": "ckpt_orn_cq1o",
+       "identity_sha256": "d62dfa91e217af8a03fa7dc6c6ca6b3c4fa50d1d130c9803c6e853c45774386b",
+       "kind": "checkpoint",
+       "mode": "lifetime",
+       "path": "/workspace/camlive/runs/cam_live/eu/ornith/attempt5/OC_cq/checkpoints/ckpt_orn_cq1o",
+       "retention_records": 28,
+       "retention_records_copied": 28,
+       "retention_records_missing": [],
+       "source_run": "/workspace/camlive/runs/cam_live/eu/ornith/attempt5/OC_cq"
+      },
+      "identity_sha256": "d62dfa91e217af8a03fa7dc6c6ca6b3c4fa50d1d130c9803c6e853c45774386b",
+      "kind": "checkpoint",
+      "mode": "lifetime",
+      "path": "/workspace/camlive/runs/cam_live/live/discord-100-planning-20261129T131315Z/init/checkpoint",
+      "signature_notes": [],
+      "source_run": "/workspace/camlive/runs/cam_live/eu/ornith/attempt5/OC_cq",
+      "tensors": {
+       "dropped": {},
+       "initialised_fresh": {},
+       "loaded": 470
+      }
+     },
+     {
+      "applied_at": 1795973108.2706077,
+      "checkpoint_id": "ckpt_00000064",
+      "copied_from": {
+       "checkpoint_id": "ckpt_00000064",
+       "identity_sha256": "05e055a61eddc0d6b3f4f0af175f9a29baf42a52c95177fe2305931ebbc2fd0e",
+       "kind": "checkpoint",
+       "mode": "lifetime",
+       "path": "/workspace/camlive/runs/cam_live/live/discord-100-planning-20261129T131315Z/checkpoints/ckpt_00000064",
+       "retention_records": 28,
+       "retention_records_copied": 28,
+       "retention_records_missing": [],
+       "source_run": "/workspace/camlive/runs/cam_live/live/discord-100-planning-20261129T131315Z"
+      },
+      "identity_sha256": "05e055a61eddc0d6b3f4f0af175f9a29baf42a52c95177fe2305931ebbc2fd0e",
+      "kind": "checkpoint",
+      "mode": "lifetime",
+      "path": "/workspace/camlive/runs/cam_live/live/discord-100-planning-20261129T171241Z/init/checkpoint",
+      "signature_notes": [],
+      "source_run": "/workspace/camlive/runs/cam_live/live/discord-100-planning-20261129T131315Z",
+      "tensors": {
+       "dropped": {},
+       "initialised_fresh": {},
+       "loaded": 470
+      }
+     },
+     {
+      "applied_at": 1795986316.4523218,
+      "checkpoint_id": "ckpt_00000061",
+      "copied_from": {
+       "checkpoint_id": "ckpt_00000061",
+       "identity_sha256": "68e6e33381c49d4677247fefb2830beb7bb6078f8ab0a234044928ec92ec8a66",
+       "kind": "checkpoint",
+       "mode": "lifetime",
+       "path": "/workspace/camlive/runs/cam_live/live/discord-100-planning-20261129T171241Z/checkpoints/ckpt_00000061",
+       "retention_records": 28,
+       "retention_records_copied": 28,
+       "retention_records_missing": [],
+       "source_run": "/workspace/camlive/runs/cam_live/live/discord-100-planning-20261129T171241Z"
+      },
+      "identity_sha256": "68e6e33381c49d4677247fefb2830beb7bb6078f8ab0a234044928ec92ec8a66",
+      "kind": "checkpoint",
+      "mode": "lifetime",
+      "path": "/workspace/camlive/runs/cam_live/live/discord-100-planning-20261129T205254Z/init/checkpoint",
+      "signature_notes": [],
+      "source_run": "/workspace/camlive/runs/cam_live/live/discord-100-planning-20261129T171241Z",
+      "tensors": {
+       "dropped": {},
+       "initialised_fresh": {},
+       "loaded": 470
+      }
+     },
+     {
+      "applied_at": 1795988452.1326907,
+      "checkpoint_id": "ckpt_00000002",
+      "copied_from": {
+       "checkpoint_id": "ckpt_00000002",
+       "identity_sha256": "1fdeb6acd59e89fbfe2f4324a7b8808e16a7d9a41a267f4bd3d6563cda4376b5",
+       "kind": "checkpoint",
+       "mode": "lifetime",
+       "path": "/workspace/camlive/runs/cam_live/live/discord-100-planning-20261129T205254Z/checkpoints/ckpt_00000002",
+       "retention_records": 28,
+       "retention_records_copied": 28,
+       "retention_records_missing": [],
+       "source_run": "/workspace/camlive/runs/cam_live/live/discord-100-planning-20261129T205254Z"
+      },
+      "identity_sha256": "1fdeb6acd59e89fbfe2f4324a7b8808e16a7d9a41a267f4bd3d6563cda4376b5",
+      "kind": "checkpoint",
+      "mode": "lifetime",
+      "path": "/workspace/camlive/runs/cam_live/live/discord-100-planning-20261129T213850Z/init/checkpoint",
+      "signature_notes": [],
+      "source_run": "/workspace/camlive/runs/cam_live/live/discord-100-planning-20261129T205254Z",
+      "tensors": {
+       "dropped": {},
+       "initialised_fresh": {},
+       "loaded": 470
+      }
+     },
+     {
+      "applied_at": 1796317552.989109,
+      "checkpoint_id": "ckpt_00000095",
+      "identity_sha256": "70fe280efefce2eab4a8927823cc7d68fb8e3e00b97d3617f01c4e655913887c",
+      "kind": "checkpoint",
+      "mode": "weights",
+      "path": "/workspace/agentrs/runs/cam_live/live/discord-100-planning-20261129T213850Z/checkpoints/ckpt_00000095",
+      "signature_notes": [
+       "new head lcl_attend: starts from its initial values",
+       "new head lcl_intent: starts from its initial values",
+       "new head lcl_value: starts from its initial values",
+       "new head lcl_verified: starts from its initial values",
+       "changed setting backbone.max_prompt_tokens: 16384 -> 32768",
+       "changed setting nn.gen_batch: 16 -> 1",
+       "changed setting nn.max_prompt_tokens: 16384 -> 32768"
+      ],
+      "source_run": "/workspace/agentrs/runs/cam_live/live/discord-100-planning-20261129T213850Z",
+      "tensors": {
+       "dropped": {},
+       "initialised_fresh": {
+        "heads.lcl_attend.k": 1,
+        "heads.lcl_attend.nk": 2,
+        "heads.lcl_attend.nq": 2,
+        "heads.lcl_attend.o": 1,
+        "heads.lcl_attend.q": 1,
+        "heads.lcl_attend.v": 1,
+        "heads.lcl_intent.bias": 1,
+        "heads.lcl_intent.body": 6,
+        "heads.lcl_intent.norm": 2,
+        "heads.lcl_value.bias": 1,
+        "heads.lcl_value.body": 6,
+        "heads.lcl_value.norm": 2,
+        "heads.lcl_verified.net": 6
+       },
+       "loaded": 470
+      }
+     }
+    ],
+    "applied_at": 1796322703.5229785,
+    "signature_notes": [],
+    "tensors": {
+     "loaded": 502,
+     "initialised_fresh": {},
+     "dropped": {}
+    }
+   }
+  },
+  "exact": true
+ },
+ "weights_at_start": {
+  "semantic_adapters": "fec27c119a88fc03e432cff8baed1d877899ed7404d81f200f2987c0c9790341",
+  "experiential": "298de9785833998817db9fd89b5c9c5bb8173e30beda4c324d3c9ee28c472216",
+  "reward": "1cca87b34a649560453100332c50dd7bbdfafcc3b7c86c34dc4a11b507bf1fad",
+  "heads": "7622fd9db60643f4c2425795298ed9ec4fe84c9d23d7e26174d7d6e0287c9399",
+  "backbone_frozen": "ee78c5b23c744df3e5fed540117b0b6cd0c95b98f0dcd35e579debced616119e"
+ },
+ "agent_settings": {
+  "selection_rule": "lcl",
+  "learning": false,
+  "novelty": true,
+  "proposer_k": 2
+ },
+ "lcl_config": {
+  "enabled": true,
+  "hidden": 256,
+  "n_members": 3,
+  "attend": true,
+  "weight": 1.0,
+  "steps_per_decision": 3,
+  "batch": 12,
+  "gamma": 0.9,
+  "n_step": 3,
+  "bootstrap": true,
+  "her_ratio": 0.5,
+  "w_value": 1.0,
+  "w_verified": 1.0,
+  "w_intent": 0.5,
+  "recent_share": 0.6,
+  "intent_horizon": 8,
+  "max_objectives": 48,
+  "w_obj": 1.0,
+  "w_rep": 1.0,
+  "w_ver": 1.0,
+  "alpha_max": 4.0,
+  "alpha_fixed": 4.0,
+  "probe_rate": 0.1,
+  "explore_rate": 0.0,
+  "explore_beta": 4.0,
+  "explore_info": 1.0,
+  "explore_verified": 1.0,
+  "explore_mix": 0.5,
+  "eps": 0.02,
+  "support_lo_nats": -20.0,
+  "support_hi_nats": -10.0,
+  "bet_alpha": 0.05,
+  "sigma0": 0.3,
+  "intent": true,
+  "intent_probe": 0.2,
+  "intent_beta": 4.0,
+  "intent_commit": 4,
+  "intent_fixed": 1.0,
+  "max_repertoire": 24,
+  "digest": true,
+  "learn": true,
+  "reward_residual": true,
+  "reward_beta_max": 1.0,
+  "plan": true,
+  "plan_beta_max": 1.0,
+  "plan_depth": 2,
+  "plan_intent": 1.0,
+  "adapt": true,
+  "adapt_k": 0.5,
+  "adapt_h": 4.0,
+  "adapt_floor": 0.25,
+  "adapt_recover": 0.1,
+  "adapt_window": 32,
+  "recovery": true,
+  "recovery_after": 3,
+  "recovery_after_internal": 4,
+  "recovery_rate_max": 0.5,
+  "recovery_window": 6,
+  "diverse": true,
+  "diverse_beta": 3.0,
+  "diverse_min": 0.25,
+  "diverse_max": 0.75,
+  "explore_need": 1.0,
+  "explore_rate_max": 0.5,
+  "explore_write": 0.25,
+  "support_experience": 3,
+  "explore_digest": true,
+  "relevance": true,
+  "relevance_targets": true,
+  "relevance_repertoire": true,
+  "relevance_fixed": 1.0,
+  "relevance_horizon": 6,
+  "relevance_seed": 0
+ },
+ "decoy": {},
+ "saved": "/workspace/agentrs-rf-runs/w0/eval_ELRf/agent_checkpoint_obj07",
+ "saved_after_objective": 7,
+ "wall_s": 3734.27330327034,
+ "integrity": {
+  "learning_enabled": false,
+  "weights_changed_during_run": [],
+  "adaptive_state_changed": [],
+  "no_learning_verified": true,
+  "save_errors": 0,
+  "init_exact": true
+ }
+}

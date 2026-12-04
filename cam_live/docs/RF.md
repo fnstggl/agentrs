@@ -35,6 +35,11 @@ Browser feedback found and tracked every count on seven unfamiliar layouts and r
 **For live now**: the infrastructure and fixes (section 4); the learned value is safe to enable but has nothing to
 learn from until the member count moves.
 
+**LCL relevance (section 6, ServiceLab, live Ornith).** Weighting LCL's verified positives by their learned objective
+relevance gave no gain (LRf - L +0.016, p 0.73; held-out equal) because 128 decisions do not teach it (AUC at chance);
+its evidence gate never granted authority, and forced authority after misleading-metric training cost held-out
+achievement (-0.31 vs current LCL's retention, p 0.023). Stays off.
+
 
 ## 1. Audit (directive section 2): what CAM's environment currently teaches it
 
@@ -486,10 +491,65 @@ fixed authority, as LCL's own matched evaluations do.
 
 **CPU checks** (debug model, `--cpu`): a learning arm with relevance in the decoy world runs end to end (relevance
 state in every objective's record, checkpoints kept); a weights-only held-out arm from its checkpoint loads the
-relevance network (`weights_only`), all model tensors exact, no weight changes during the held-out objective.
+relevance network (`weights_only`), all model tensors exact, no weight changes during the held-out objective. (That
+check compared the model's tensors, not the relevance network: see the held-out defect below.)
 
 **Full-scale plan** (`scripts/rf_sl_chain.sh`, live Ornith, one GPU, corrected evaluation code): baseline = the LCL
 re-validation session's corrected `learn_L` (world 0); learn_LRf (relevance fixed), eval_ELRf (held-out, weights
 only), learn_Ld vs learn_LRfd (decoy condition), then learn_LRd (gated, decoy) and retention eval_RLd / eval_RLRfd
-(decoy-learned weights on world 0's held-out features without decoys). Paired by objective position. Results: pending
-a GPU slot (requested from CAM REPO SEARCH behind the procedural session's SG pilot and the LCL replication).
+(decoy-learned weights on world 0's held-out features without decoys). Paired by objective position.
+
+### 6.1 Results (GPU 3, 2026-12-03 17:05 to 2026-12-04 02:08 UTC)
+
+Every arm: world 0, 8 objectives (4 features x 2 passes), 16 decisions each, started from m73.6 (learning) or a
+learning arm's checkpoint after 8 objectives (held-out: weights only, learning off, LCL authorities fixed). Paired by
+objective position: mean difference [95 % bootstrap interval], exact sign-flip p. Relevance AUC = P(rho(needed
+component) > rho(other)) for the objective's feature (the decoy counts as not needed). Full tables, per-objective
+values: `docs/evidence/RF/sl/{learn_w0,learn_decoy,heldout_w0}.{md,json}` (`scripts/rf_sl_summary.py`).
+
+| arm | return | achieved | ordinary progress | decoy installed | relevance AUC | relevance authority |
+|---|---|---|---|---|---|---|
+| L: current LCL (re-validation's corrected run) | 0.346 | 5/8 | 0.256 | - | - | - |
+| NL: no LCL learning (reference) | 0.260 | 2/8 | 0.246 | - | - | - |
+| LRf: + relevance, authority fixed 1 | 0.362 | 3/8 | 0.299 | - | 0.54 | 1 (fixed) |
+| Ld: current LCL, decoy condition | 0.344 | 4/8 | 0.297 | 2/8 | - | - |
+| LRfd: LRf, decoy condition | 0.242 | 1/8 | 0.231 | 3/8 | 0.48 | 1 (fixed) |
+| LRd: + relevance, authority earned (deployable), decoy | 0.242 | 1/8 | 0.262 | 4/8 | 0.53 | 0 throughout |
+| E8: held-out from L (re-validation) | 0.434 | 7/8 | 0.380 | - | - | - |
+| F: held-out, pre-learning m73.6 (re-validation) | 0.148 | 0/8 | 0.172 | - | - | - |
+| ELRf: held-out from LRf | 0.434 | 6/8 | 0.337 | - | 0.55 | 1 (fixed) |
+| RLd: held-out from Ld (retention, no decoys) | 0.437 | 6/8 | 0.360 | - | - | - |
+| RLRfd: held-out from LRfd (retention, no decoys) | 0.128 | 1/8 | 0.137 | - | 0.36 | 1 (fixed) |
+
+* **Learning, no decoys.** LRf - L: return +0.016 [-0.063, +0.102] p 0.73, achieved -0.25 p 0.63. Held-out ELRf - E8:
+  return 0.000 [-0.151, +0.141] p 1.0, with more incompatible installs (+1.1, p 0.031) and inspects (+2.25, p 0.016).
+  No benefit from learned relevance.
+* **Relevance is not learned at this scale.** Over 128 learning decisions (83-86 resolved targets, 9 refits) the
+  needed-vs-other AUC stays at chance (0.47-0.55), rho is mostly saturated at 0 or 1, and a component three of the four
+  training features need gets 0 (database in LRf, LRfd, LRd). As the unit power analysis predicted, the gate saw 4-5
+  prospective pairs per run.
+* **Decoy condition.** LRfd - Ld: return -0.102 [-0.235, +0.040] p 0.22, decoy installed +0.125 p 1.0. LRd had
+  authority 0 throughout (4 pairs, 0 of 18 control tests rejected), so its learning targets were exactly LCL's (every
+  weight 1), yet LRd - Ld is the same -0.101 [-0.209, +0.010] p 0.15 (LRfd - LRd: 0.000, achieved identical): at n = 8
+  the run-to-run variation of a learning run is as large as LRfd's difference. Relevance neither reduced nor
+  measurably increased decoy installs (2/8, 3/8, 4/8).
+* **Retention.** Current LCL's decoy-trained weights transfer like its clean ones (RLd - E8 +0.003 p 0.96). LRfd's do
+  not: RLRfd - RLd -0.309 [-0.482, -0.134] p 0.023, RLRfd - F -0.019 p 0.88 - held-out performance at the
+  pre-learning level. In RLRfd the relevance network ranked the held-out features' needed components below the others
+  (AUC 0.36; on page caching's first pass cache, database, search index and TLS all ~0), and at fixed authority 1 that
+  steers LCL's repertoire weights away from them.
+* **Held-out defect (fixed).** `LCLController.after_learn` refitted the relevance network before checking whether
+  learning is on, so in ELRf and RLRfd the network kept training on the held-out trajectories (rho changed between
+  passes) - not weights-only for the relevance part; LCL's own weights were frozen as intended. Fixed: relevance is
+  updated only while learning is on (`tests/feedback/test_lcl_relevance.py::test_relevance_is_not_refitted_while_
+  learning_is_off`). ELRf's and RLRfd's numbers stand for "trained relevance + in-evaluation refits at authority 1";
+  whether RLRfd's loss comes from the relevance at selection or from LRfd's LCL weights is not yet separated. Queued
+  (`rf_sl_chain.sh` ELRfz, RLRfdz: frozen relevance; RLRfd0: relevance off at evaluation, LRfd's LCL weights alone;
+  ~1 h each on one GPU).
+
+**Conclusion.** At ServiceLab's scale learned relevance has nothing to offer LCL: it is not learned (AUC at chance)
+and gives no gain at forced authority. The evidence gate behaved as designed - it never granted authority, so the
+deployable configuration (LRd) is current LCL - and the one significant effect is the harm it prevents: relevance
+trained in the misleading-metric world and given authority by setting left held-out achievement at the pre-learning
+level (attribution pending the re-runs). Relevance stays off; nothing to integrate. A test that could show a benefit
+needs far more decisions per objective family or sparser outcomes (unit analysis above) - a proposal, not planned.

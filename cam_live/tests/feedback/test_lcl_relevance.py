@@ -81,3 +81,25 @@ def test_an_uninformative_world_gives_no_authority():
     for k in range(1, len(recs) + 1):
         rel.update([("o", recs[:k])])
     assert rel.a == 0.0
+
+
+def test_relevance_is_not_refitted_while_learning_is_off():
+    """A held-out evaluation (agent.learning false) keeps the relevance network as loaded, like LCL's own weights."""
+    from types import SimpleNamespace as NS
+
+    from cam_live.lcl_agent import LCLController
+    from cam_live.predict import lcl as L
+    calls = []
+    ctl = LCLController.__new__(LCLController)
+    ctl.c, ctl.objectives = L.LCLConfig(relevance=True), []
+    ctl.state = NS(pending={}, reliab=1.0)
+    ctl.provider, ctl.updates = NS(recency=0.0, name="lcl"), 0
+    ctl.relevance = NS(update=lambda traj, now: calls.append(now) or {})
+    ctl._sync_objective = lambda: None
+    ctl._trajectories = lambda: []
+    ctl.a = NS(settings=NS(learning=False), clock=NS(now=lambda: 1.0),
+               learner=NS(run_providers=lambda *a, **k: []))
+    assert ctl.after_learn(1.0) == [] and calls == []
+    ctl.a.settings.learning = True
+    ctl.after_learn(1.0)
+    assert calls == [1.0]
