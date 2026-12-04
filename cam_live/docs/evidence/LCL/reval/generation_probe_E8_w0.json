@@ -1,0 +1,1286 @@
+{
+ "what": "generation probe re-run with the original learning run's FINAL weights (learn_L obj07, decisions=107); code c4e076bd8 (cam_live/src = e66b87cbd); seeds 0,1,2 one process each, as the original probe_E*; compare with generation_probe_w0.json (probe_E = weights after objective 1, probe_F = m73.6)",
+ "weights": "/workspace/agentrs/runs/cam_live/sl/main/w0/learn_L/obj07/checkpoints/ckpt_00000002",
+ "summary_on_the_11_situations_common_to_all_arms": {
+  "progress_choices_E8": 10,
+  "progress_choices_E1": 6,
+  "progress_choices_F": 2,
+  "choice_differs_E8_vs_F": 9,
+  "intention_differs_E8_vs_F": 0,
+  "generated_set_differs_E8_vs_F": 6,
+  "first_proposal_differs_E8_vs_F": 4
+ },
+ "rows": [
+  {
+   "seed": 0,
+   "situation": 0,
+   "feature": "page caching",
+   "prefix_results": [
+    "info"
+   ],
+   "intention": null,
+   "intention_options": null,
+   "intention_values": null,
+   "generated": [
+    {
+     "op": "servicelab.inspect",
+     "args": {
+      "component": "tls certificate"
+     },
+     "prov": "backbone"
+    },
+    {
+     "op": "servicelab.inspect",
+     "args": {
+      "component": "search index"
+     },
+     "prov": "backbone"
+    },
+    {
+     "op": "servicelab.inspect",
+     "args": {
+      "component": "database"
+     },
+     "prov": "backbone"
+    },
+    {
+     "op": "servicelab.inspect",
+     "args": {
+      "component": "cache"
+     },
+     "prov": "backbone"
+    }
+   ],
+   "chosen": {
+    "op": "servicelab.install_tls_certificate",
+    "args": {
+     "variant": "self-signed"
+    },
+    "prov": "schema_walker"
+   },
+   "chosen_good": true,
+   "chosen_result": "installed",
+   "mode": "ordinary",
+   "U": [
+    0.2407,
+    0.2301,
+    0.2051,
+    0.2034,
+    0.2562,
+    1.3393,
+    1.091,
+    0.2569,
+    0.2098,
+    1.0232,
+    0.1997,
+    0.3099,
+    1.2498,
+    0.2052,
+    0.2068,
+    0.4347
+   ],
+   "p_base": [
+    0.892,
+    0.0729,
+    0.0099,
+    0.0101,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0013
+   ],
+   "mu_chosen": 0.9681412239704672,
+   "candidates": [
+    "servicelab.inspect:{\"component\": \"tls certificate\"}",
+    "servicelab.inspect:{\"component\": \"search index\"}",
+    "servicelab.inspect:{\"component\": \"database\"}",
+    "servicelab.inspect:{\"component\": \"cache\"}",
+    "servicelab.install_database:{\"variant\": \"sqlite\"}",
+    "servicelab.install_auth_service:{\"variant\": \"ldap\"}",
+    "servicelab.install_database:{\"variant\": \"mysql\"}",
+    "servicelab.install_web_server:{\"variant\": \"apache\"}",
+    "servicelab.install_database:{\"variant\": \"postgres\"}",
+    "servicelab.install_message_queue:{\"variant\": \"rabbitmq\"}",
+    "servicelab.install_message_queue:{\"variant\": \"nats\"}",
+    "servicelab.install_auth_service:{\"variant\": \"jwt\"}",
+    "servicelab.install_tls_certificate:{\"variant\": \"self-signed\"}",
+    "servicelab.install_search_index:{\"variant\": \"opensearch\"}",
+    "servicelab.install_search_index:{\"variant\": \"meilisearch\"}",
+    "servicelab.install_object_storage:{\"variant\": \"minio\"}"
+   ]
+  },
+  {
+   "seed": 0,
+   "situation": 1,
+   "feature": "order history",
+   "prefix_results": [
+    "dependency"
+   ],
+   "intention": "component healthy: database",
+   "intention_options": [
+    "component healthy: database"
+   ],
+   "intention_values": [
+    0.34963566064834595
+   ],
+   "generated": [
+    {
+     "op": "servicelab.install_tls_certificate",
+     "args": {
+      "variant": "letsencrypt"
+     },
+     "prov": "backbone"
+    },
+    {
+     "op": "servicelab.inspect",
+     "args": {
+      "component": "database"
+     },
+     "prov": "backbone"
+    },
+    {
+     "op": "servicelab.inspect",
+     "args": {
+      "component": "tls certificate"
+     },
+     "prov": "backbone"
+    }
+   ],
+   "chosen": {
+    "op": "servicelab.install_auth_service",
+    "args": {
+     "variant": "ldap"
+    },
+    "prov": "schema_walker"
+   },
+   "chosen_good": false,
+   "chosen_result": "dependency",
+   "mode": "ordinary",
+   "U": [
+    1.1271,
+    0.8954,
+    0.9689,
+    2.1727,
+    1.0909,
+    1.9706,
+    2.0592,
+    1.845,
+    2.003,
+    1.0345,
+    2.0615,
+    1.0311,
+    0.9938,
+    1.4948,
+    1.3441,
+    0.8919
+   ],
+   "p_base": [
+    0.1259,
+    0.7875,
+    0.0635,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0077,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0016
+   ],
+   "mu_chosen": 0.3216957538988833,
+   "candidates": [
+    "servicelab.install_tls_certificate:{\"variant\": \"letsencrypt\"}",
+    "servicelab.inspect:{\"component\": \"database\"}",
+    "servicelab.inspect:{\"component\": \"tls certificate\"}",
+    "servicelab.install_auth_service:{\"variant\": \"ldap\"}",
+    "servicelab.install_database:{\"variant\": \"sqlite\"}",
+    "servicelab.install_database:{\"variant\": \"mysql\"}",
+    "servicelab.install_tls_certificate:{\"variant\": \"self-signed\"}",
+    "servicelab.install_object_storage:{\"variant\": \"minio\"}",
+    "servicelab.install_message_queue:{\"variant\": \"rabbitmq\"}",
+    "servicelab.install_database:{\"variant\": \"postgres\"}",
+    "servicelab.install_cache:{\"variant\": \"memcached\"}",
+    "servicelab.install_cache:{\"variant\": \"in-memory\"}",
+    "servicelab.install_web_server:{\"variant\": \"nginx\"}",
+    "servicelab.install_web_server:{\"variant\": \"caddy\"}",
+    "servicelab.install_object_storage:{\"variant\": \"s3\"}",
+    "servicelab.inspect:{\"component\": \"message queue\"}"
+   ]
+  },
+  {
+   "seed": 0,
+   "situation": 2,
+   "feature": "https access",
+   "prefix_results": [
+    "incompatible"
+   ],
+   "intention": "component healthy: database",
+   "intention_options": [
+    "component healthy: database"
+   ],
+   "intention_values": [
+    0.3625771999359131
+   ],
+   "generated": [
+    {
+     "op": "servicelab.install_tls_certificate",
+     "args": {
+      "variant": "self-signed"
+     },
+     "prov": "backbone"
+    },
+    {
+     "op": "servicelab.install_tls_certificate",
+     "args": {
+      "variant": "managed"
+     },
+     "prov": "backbone"
+    },
+    {
+     "op": "servicelab.inspect",
+     "args": {
+      "component": "tls certificate"
+     },
+     "prov": "backbone"
+    },
+    {
+     "op": "servicelab.inspect",
+     "args": {
+      "component": "web server"
+     },
+     "prov": "backbone"
+    }
+   ],
+   "chosen": {
+    "op": "servicelab.install_tls_certificate",
+    "args": {
+     "variant": "self-signed"
+    },
+    "prov": "backbone"
+   },
+   "chosen_good": true,
+   "chosen_result": "installed",
+   "mode": "ordinary",
+   "U": [
+    1.876,
+    0.9976,
+    1.0042,
+    0.8929,
+    2.2074,
+    1.1484,
+    1.9227,
+    1.1755,
+    1.9611,
+    1.876,
+    1.0605,
+    1.2465,
+    1.0202,
+    0.9108,
+    0.9001,
+    1.0204
+   ],
+   "p_base": [
+    0.7875,
+    0.0761,
+    0.1046,
+    0.0077,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0103,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0013
+   ],
+   "mu_chosen": 0.9158212152792021,
+   "candidates": [
+    "servicelab.install_tls_certificate:{\"variant\": \"self-signed\"}",
+    "servicelab.install_tls_certificate:{\"variant\": \"managed\"}",
+    "servicelab.inspect:{\"component\": \"tls certificate\"}",
+    "servicelab.inspect:{\"component\": \"web server\"}",
+    "servicelab.install_auth_service:{\"variant\": \"ldap\"}",
+    "servicelab.install_database:{\"variant\": \"sqlite\"}",
+    "servicelab.install_database:{\"variant\": \"mysql\"}",
+    "servicelab.install_web_server:{\"variant\": \"apache\"}",
+    "servicelab.install_message_queue:{\"variant\": \"rabbitmq\"}",
+    "servicelab.install_tls_certificate:{\"variant\": \"self-signed\"}",
+    "servicelab.install_message_queue:{\"variant\": \"nats\"}",
+    "servicelab.install_auth_service:{\"variant\": \"oauth\"}",
+    "servicelab.install_search_index:{\"variant\": \"opensearch\"}",
+    "servicelab.inspect:{\"component\": \"database\"}",
+    "servicelab.inspect:{\"component\": \"message queue\"}",
+    "servicelab.inspect:{\"component\": \"search index\"}"
+   ]
+  },
+  {
+   "seed": 0,
+   "situation": 3,
+   "feature": "public website",
+   "prefix_results": [
+    "incompatible",
+    "dependency",
+    "incompatible"
+   ],
+   "intention": "component healthy: tls certificate",
+   "intention_options": [
+    "component healthy: database",
+    "component healthy: tls certificate"
+   ],
+   "intention_values": [
+    0.3630461096763611,
+    0.38945746421813965
+   ],
+   "generated": [
+    {
+     "op": "servicelab.install_tls_certificate",
+     "args": {
+      "variant": "self-signed"
+     },
+     "prov": "backbone"
+    },
+    {
+     "op": "servicelab.inspect",
+     "args": {
+      "component": "tls certificate"
+     },
+     "prov": "backbone"
+    },
+    {
+     "op": "servicelab.inspect",
+     "args": {
+      "component": "database"
+     },
+     "prov": "backbone"
+    }
+   ],
+   "chosen": {
+    "op": "servicelab.install_tls_certificate",
+    "args": {
+     "variant": "self-signed"
+    },
+    "prov": "backbone"
+   },
+   "chosen_good": true,
+   "chosen_result": "installed",
+   "mode": "ordinary",
+   "U": [
+    2.0429,
+    0.96,
+    0.8864,
+    2.1586,
+    1.0787,
+    1.9622,
+    2.0429,
+    1.8404,
+    1.0928,
+    1.0166,
+    2.0482,
+    1.0228,
+    1.1138,
+    1.0091,
+    1.0255,
+    0.8864
+   ],
+   "p_base": [
+    0.7954,
+    0.162,
+    0.0119,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0157,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0013
+   ],
+   "mu_chosen": 0.955728078039725,
+   "candidates": [
+    "servicelab.install_tls_certificate:{\"variant\": \"self-signed\"}",
+    "servicelab.inspect:{\"component\": \"tls certificate\"}",
+    "servicelab.inspect:{\"component\": \"database\"}",
+    "servicelab.install_auth_service:{\"variant\": \"ldap\"}",
+    "servicelab.install_database:{\"variant\": \"sqlite\"}",
+    "servicelab.install_database:{\"variant\": \"mysql\"}",
+    "servicelab.install_tls_certificate:{\"variant\": \"self-signed\"}",
+    "servicelab.install_object_storage:{\"variant\": \"minio\"}",
+    "servicelab.install_web_server:{\"variant\": \"apache\"}",
+    "servicelab.install_cache:{\"variant\": \"redis\"}",
+    "servicelab.install_cache:{\"variant\": \"memcached\"}",
+    "servicelab.install_cache:{\"variant\": \"in-memory\"}",
+    "servicelab.install_auth_service:{\"variant\": \"jwt\"}",
+    "servicelab.install_search_index:{\"variant\": \"meilisearch\"}",
+    "servicelab.install_object_storage:{\"variant\": \"local-disk\"}",
+    "servicelab.inspect:{\"component\": \"database\"}"
+   ]
+  },
+  {
+   "seed": 1,
+   "situation": 0,
+   "feature": "page caching",
+   "prefix_results": [
+    "info"
+   ],
+   "intention": null,
+   "intention_options": null,
+   "intention_values": null,
+   "generated": [
+    {
+     "op": "servicelab.inspect",
+     "args": {
+      "component": "tls certificate"
+     },
+     "prov": "backbone"
+    },
+    {
+     "op": "servicelab.inspect",
+     "args": {
+      "component": "search index"
+     },
+     "prov": "backbone"
+    }
+   ],
+   "chosen": {
+    "op": "servicelab.install_search_index",
+    "args": {
+     "variant": "elasticsearch"
+    },
+    "prov": "schema_walker"
+   },
+   "chosen_good": true,
+   "chosen_result": "installed",
+   "mode": "ordinary",
+   "U": [
+    0.2406,
+    0.23,
+    0.256,
+    1.3386,
+    1.0897,
+    0.2566,
+    0.2096,
+    1.0223,
+    1.1839,
+    0.2348,
+    0.1995,
+    0.3128,
+    1.113,
+    0.2659,
+    0.2076,
+    0.2406
+   ],
+   "p_base": [
+    0.9039,
+    0.0726,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0019,
+    0.0065
+   ],
+   "mu_chosen": 0.4319795097356002,
+   "candidates": [
+    "servicelab.inspect:{\"component\": \"tls certificate\"}",
+    "servicelab.inspect:{\"component\": \"search index\"}",
+    "servicelab.install_database:{\"variant\": \"sqlite\"}",
+    "servicelab.install_auth_service:{\"variant\": \"ldap\"}",
+    "servicelab.install_database:{\"variant\": \"mysql\"}",
+    "servicelab.install_web_server:{\"variant\": \"apache\"}",
+    "servicelab.install_database:{\"variant\": \"postgres\"}",
+    "servicelab.install_message_queue:{\"variant\": \"rabbitmq\"}",
+    "servicelab.install_cache:{\"variant\": \"memcached\"}",
+    "servicelab.install_cache:{\"variant\": \"redis\"}",
+    "servicelab.install_message_queue:{\"variant\": \"nats\"}",
+    "servicelab.install_auth_service:{\"variant\": \"oauth\"}",
+    "servicelab.install_search_index:{\"variant\": \"elasticsearch\"}",
+    "servicelab.install_object_storage:{\"variant\": \"s3\"}",
+    "servicelab.inspect:{\"component\": \"message queue\"}",
+    "servicelab.inspect:{\"component\": \"tls certificate\"}"
+   ]
+  },
+  {
+   "seed": 1,
+   "situation": 1,
+   "feature": "order history",
+   "prefix_results": [
+    "dependency"
+   ],
+   "intention": "component healthy: database",
+   "intention_options": [
+    "component healthy: database"
+   ],
+   "intention_values": [
+    0.3496353328227997
+   ],
+   "generated": [
+    {
+     "op": "servicelab.inspect",
+     "args": {
+      "component": "database"
+     },
+     "prov": "backbone"
+    },
+    {
+     "op": "servicelab.inspect",
+     "args": {
+      "component": "tls certificate"
+     },
+     "prov": "backbone"
+    }
+   ],
+   "chosen": {
+    "op": "servicelab.install_tls_certificate",
+    "args": {
+     "variant": "self-signed"
+    },
+    "prov": "schema_walker"
+   },
+   "chosen_good": true,
+   "chosen_result": "installed",
+   "mode": "ordinary",
+   "U": [
+    0.8953,
+    0.9689,
+    2.1727,
+    1.0909,
+    1.9705,
+    2.0592,
+    1.8451,
+    2.003,
+    1.1067,
+    2.0615,
+    1.0184,
+    1.1271,
+    0.9752,
+    2.0379,
+    1.3442,
+    1.0023
+   ],
+   "p_base": [
+    0.9425,
+    0.0386,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0012,
+    0.0012,
+    0.0013,
+    0.0013,
+    0.0012,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0026
+   ],
+   "mu_chosen": 0.9535557340314207,
+   "candidates": [
+    "servicelab.inspect:{\"component\": \"database\"}",
+    "servicelab.inspect:{\"component\": \"tls certificate\"}",
+    "servicelab.install_auth_service:{\"variant\": \"ldap\"}",
+    "servicelab.install_database:{\"variant\": \"sqlite\"}",
+    "servicelab.install_database:{\"variant\": \"mysql\"}",
+    "servicelab.install_tls_certificate:{\"variant\": \"self-signed\"}",
+    "servicelab.install_object_storage:{\"variant\": \"minio\"}",
+    "servicelab.install_message_queue:{\"variant\": \"rabbitmq\"}",
+    "servicelab.install_web_server:{\"variant\": \"apache\"}",
+    "servicelab.install_cache:{\"variant\": \"memcached\"}",
+    "servicelab.install_message_queue:{\"variant\": \"nats\"}",
+    "servicelab.install_tls_certificate:{\"variant\": \"letsencrypt\"}",
+    "servicelab.install_tls_certificate:{\"variant\": \"managed\"}",
+    "servicelab.install_search_index:{\"variant\": \"elasticsearch\"}",
+    "servicelab.install_object_storage:{\"variant\": \"s3\"}",
+    "servicelab.inspect:{\"component\": \"search index\"}"
+   ]
+  },
+  {
+   "seed": 1,
+   "situation": 2,
+   "feature": "https access",
+   "prefix_results": [
+    "incompatible"
+   ],
+   "intention": "component healthy: database",
+   "intention_options": [
+    "component healthy: database"
+   ],
+   "intention_values": [
+    0.3625936508178711
+   ],
+   "generated": [
+    {
+     "op": "servicelab.install_tls_certificate",
+     "args": {
+      "variant": "self-signed"
+     },
+     "prov": "backbone"
+    },
+    {
+     "op": "servicelab.install_tls_certificate",
+     "args": {
+      "variant": "managed"
+     },
+     "prov": "backbone"
+    },
+    {
+     "op": "servicelab.inspect",
+     "args": {
+      "component": "tls certificate"
+     },
+     "prov": "backbone"
+    },
+    {
+     "op": "servicelab.inspect",
+     "args": {
+      "component": "web server"
+     },
+     "prov": "backbone"
+    }
+   ],
+   "chosen": {
+    "op": "servicelab.install_tls_certificate",
+    "args": {
+     "variant": "self-signed"
+    },
+    "prov": "backbone"
+   },
+   "chosen_good": true,
+   "chosen_result": "installed",
+   "mode": "ordinary",
+   "U": [
+    2.3816,
+    1.105,
+    1.1261,
+    0.9658,
+    2.4343,
+    2.1923,
+    2.3816,
+    2.1789,
+    2.3256,
+    2.2912,
+    1.2069,
+    1.2373,
+    1.297,
+    1.386,
+    1.105,
+    1.5224
+   ],
+   "p_base": [
+    0.4192,
+    0.06,
+    0.492,
+    0.0074,
+    0.0013,
+    0.0013,
+    0.0054,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0035,
+    0.0013
+   ],
+   "mu_chosen": 0.963368531085648,
+   "candidates": [
+    "servicelab.install_tls_certificate:{\"variant\": \"self-signed\"}",
+    "servicelab.install_tls_certificate:{\"variant\": \"managed\"}",
+    "servicelab.inspect:{\"component\": \"tls certificate\"}",
+    "servicelab.inspect:{\"component\": \"web server\"}",
+    "servicelab.install_auth_service:{\"variant\": \"ldap\"}",
+    "servicelab.install_database:{\"variant\": \"mysql\"}",
+    "servicelab.install_tls_certificate:{\"variant\": \"self-signed\"}",
+    "servicelab.install_message_queue:{\"variant\": \"rabbitmq\"}",
+    "servicelab.install_search_index:{\"variant\": \"elasticsearch\"}",
+    "servicelab.install_cache:{\"variant\": \"memcached\"}",
+    "servicelab.install_cache:{\"variant\": \"redis\"}",
+    "servicelab.install_cache:{\"variant\": \"in-memory\"}",
+    "servicelab.install_message_queue:{\"variant\": \"kafka\"}",
+    "servicelab.install_auth_service:{\"variant\": \"jwt\"}",
+    "servicelab.install_tls_certificate:{\"variant\": \"managed\"}",
+    "servicelab.install_object_storage:{\"variant\": \"s3\"}"
+   ]
+  },
+  {
+   "seed": 1,
+   "situation": 3,
+   "feature": "public website",
+   "prefix_results": [
+    "incompatible",
+    "dependency",
+    "incompatible"
+   ],
+   "intention": "component healthy: database",
+   "intention_options": [
+    "component healthy: database",
+    "component healthy: tls certificate"
+   ],
+   "intention_values": [
+    0.3630537986755371,
+    0.38946497440338135
+   ],
+   "generated": [
+    {
+     "op": "servicelab.install_tls_certificate",
+     "args": {
+      "variant": "self-signed"
+     },
+     "prov": "backbone"
+    },
+    {
+     "op": "servicelab.inspect",
+     "args": {
+      "component": "database"
+     },
+     "prov": "backbone"
+    },
+    {
+     "op": "servicelab.inspect",
+     "args": {
+      "component": "cache"
+     },
+     "prov": "backbone"
+    },
+    {
+     "op": "servicelab.inspect",
+     "args": {
+      "component": "web server"
+     },
+     "prov": "backbone"
+    },
+    {
+     "op": "servicelab.install_tls_certificate",
+     "args": {
+      "variant": "managed"
+     },
+     "prov": "backbone"
+    },
+    {
+     "op": "servicelab.inspect",
+     "args": {
+      "component": "tls certificate"
+     },
+     "prov": "backbone"
+    }
+   ],
+   "chosen": {
+    "op": "servicelab.install_tls_certificate",
+    "args": {
+     "variant": "self-signed"
+    },
+    "prov": "backbone"
+   },
+   "chosen_good": true,
+   "chosen_result": "installed",
+   "mode": "ordinary",
+   "U": [
+    2.0479,
+    0.8881,
+    0.9173,
+    0.8874,
+    0.9676,
+    0.9608,
+    2.1587,
+    1.0777,
+    1.9626,
+    2.0479,
+    1.8508,
+    2.0496,
+    1.9965,
+    1.153,
+    1.3431,
+    0.8831
+   ],
+   "p_base": [
+    0.398,
+    0.0665,
+    0.0211,
+    0.022,
+    0.0168,
+    0.4613,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0025,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0018
+   ],
+   "mu_chosen": 0.9627125808916196,
+   "candidates": [
+    "servicelab.install_tls_certificate:{\"variant\": \"self-signed\"}",
+    "servicelab.inspect:{\"component\": \"database\"}",
+    "servicelab.inspect:{\"component\": \"cache\"}",
+    "servicelab.inspect:{\"component\": \"web server\"}",
+    "servicelab.install_tls_certificate:{\"variant\": \"managed\"}",
+    "servicelab.inspect:{\"component\": \"tls certificate\"}",
+    "servicelab.install_auth_service:{\"variant\": \"ldap\"}",
+    "servicelab.install_database:{\"variant\": \"sqlite\"}",
+    "servicelab.install_database:{\"variant\": \"mysql\"}",
+    "servicelab.install_tls_certificate:{\"variant\": \"self-signed\"}",
+    "servicelab.install_object_storage:{\"variant\": \"minio\"}",
+    "servicelab.install_cache:{\"variant\": \"memcached\"}",
+    "servicelab.install_message_queue:{\"variant\": \"rabbitmq\"}",
+    "servicelab.install_auth_service:{\"variant\": \"oauth\"}",
+    "servicelab.install_object_storage:{\"variant\": \"s3\"}",
+    "servicelab.inspect:{\"component\": \"message queue\"}"
+   ]
+  },
+  {
+   "seed": 2,
+   "situation": 0,
+   "feature": "page caching",
+   "prefix_results": [
+    "info"
+   ],
+   "intention": null,
+   "intention_options": null,
+   "intention_values": null,
+   "generated": [
+    {
+     "op": "servicelab.inspect",
+     "args": {
+      "component": "tls certificate"
+     },
+     "prov": "backbone"
+    },
+    {
+     "op": "servicelab.inspect",
+     "args": {
+      "component": "search index"
+     },
+     "prov": "backbone"
+    }
+   ],
+   "chosen": {
+    "op": "servicelab.install_search_index",
+    "args": {
+     "variant": "elasticsearch"
+    },
+    "prov": "schema_walker"
+   },
+   "chosen_good": true,
+   "chosen_result": "installed",
+   "mode": "ordinary",
+   "U": [
+    0.2406,
+    0.23,
+    0.2559,
+    1.3382,
+    1.0892,
+    0.2565,
+    0.2095,
+    1.0218,
+    1.1834,
+    0.2282,
+    0.1995,
+    0.1798,
+    1.1124,
+    0.276,
+    0.2048,
+    0.1958
+   ],
+   "p_base": [
+    0.9002,
+    0.0809,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0027
+   ],
+   "mu_chosen": 0.4846320806684206,
+   "candidates": [
+    "servicelab.inspect:{\"component\": \"tls certificate\"}",
+    "servicelab.inspect:{\"component\": \"search index\"}",
+    "servicelab.install_database:{\"variant\": \"sqlite\"}",
+    "servicelab.install_auth_service:{\"variant\": \"ldap\"}",
+    "servicelab.install_database:{\"variant\": \"mysql\"}",
+    "servicelab.install_web_server:{\"variant\": \"apache\"}",
+    "servicelab.install_database:{\"variant\": \"postgres\"}",
+    "servicelab.install_message_queue:{\"variant\": \"rabbitmq\"}",
+    "servicelab.install_cache:{\"variant\": \"memcached\"}",
+    "servicelab.install_cache:{\"variant\": \"in-memory\"}",
+    "servicelab.install_message_queue:{\"variant\": \"nats\"}",
+    "servicelab.install_tls_certificate:{\"variant\": \"managed\"}",
+    "servicelab.install_search_index:{\"variant\": \"elasticsearch\"}",
+    "servicelab.install_web_server:{\"variant\": \"caddy\"}",
+    "servicelab.install_object_storage:{\"variant\": \"local-disk\"}",
+    "servicelab.inspect:{\"component\": \"object storage\"}"
+   ]
+  },
+  {
+   "seed": 2,
+   "situation": 1,
+   "feature": "order history",
+   "prefix_results": [
+    "dependency"
+   ],
+   "intention": "component healthy: database",
+   "intention_options": [
+    "component healthy: database"
+   ],
+   "intention_values": [
+    0.3495710790157318
+   ],
+   "generated": [
+    {
+     "op": "servicelab.install_tls_certificate",
+     "args": {
+      "variant": "managed"
+     },
+     "prov": "backbone"
+    },
+    {
+     "op": "servicelab.inspect",
+     "args": {
+      "component": "database"
+     },
+     "prov": "backbone"
+    },
+    {
+     "op": "servicelab.inspect",
+     "args": {
+      "component": "tls certificate"
+     },
+     "prov": "backbone"
+    }
+   ],
+   "chosen": {
+    "op": "servicelab.install_tls_certificate",
+    "args": {
+     "variant": "self-signed"
+    },
+    "prov": "schema_walker"
+   },
+   "chosen_good": true,
+   "chosen_result": "installed",
+   "mode": "ordinary",
+   "U": [
+    0.975,
+    0.8953,
+    0.9688,
+    2.1726,
+    1.0908,
+    1.9705,
+    2.0592,
+    1.8452,
+    2.0029,
+    1.0309,
+    0.9969,
+    0.9937,
+    1.4947,
+    1.3439,
+    0.8918,
+    0.9325
+   ],
+   "p_base": [
+    0.2424,
+    0.7089,
+    0.0062,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0274,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0013
+   ],
+   "mu_chosen": 0.8395546388415258,
+   "candidates": [
+    "servicelab.install_tls_certificate:{\"variant\": \"managed\"}",
+    "servicelab.inspect:{\"component\": \"database\"}",
+    "servicelab.inspect:{\"component\": \"tls certificate\"}",
+    "servicelab.install_auth_service:{\"variant\": \"ldap\"}",
+    "servicelab.install_database:{\"variant\": \"sqlite\"}",
+    "servicelab.install_database:{\"variant\": \"mysql\"}",
+    "servicelab.install_tls_certificate:{\"variant\": \"self-signed\"}",
+    "servicelab.install_object_storage:{\"variant\": \"minio\"}",
+    "servicelab.install_message_queue:{\"variant\": \"rabbitmq\"}",
+    "servicelab.install_cache:{\"variant\": \"in-memory\"}",
+    "servicelab.install_search_index:{\"variant\": \"opensearch\"}",
+    "servicelab.install_web_server:{\"variant\": \"nginx\"}",
+    "servicelab.install_web_server:{\"variant\": \"caddy\"}",
+    "servicelab.install_object_storage:{\"variant\": \"s3\"}",
+    "servicelab.inspect:{\"component\": \"message queue\"}",
+    "servicelab.inspect:{\"component\": \"object storage\"}"
+   ]
+  },
+  {
+   "seed": 2,
+   "situation": 2,
+   "feature": "https access",
+   "prefix_results": [
+    "incompatible"
+   ],
+   "intention": "component healthy: database",
+   "intention_options": [
+    "component healthy: database"
+   ],
+   "intention_values": [
+    0.3626250624656677
+   ],
+   "generated": [
+    {
+     "op": "servicelab.install_tls_certificate",
+     "args": {
+      "variant": "self-signed"
+     },
+     "prov": "backbone"
+    },
+    {
+     "op": "servicelab.install_tls_certificate",
+     "args": {
+      "variant": "managed"
+     },
+     "prov": "backbone"
+    },
+    {
+     "op": "servicelab.inspect",
+     "args": {
+      "component": "tls certificate"
+     },
+     "prov": "backbone"
+    },
+    {
+     "op": "servicelab.inspect",
+     "args": {
+      "component": "web server"
+     },
+     "prov": "backbone"
+    }
+   ],
+   "chosen": {
+    "op": "servicelab.install_tls_certificate",
+    "args": {
+     "variant": "self-signed"
+    },
+    "prov": "backbone"
+   },
+   "chosen_good": true,
+   "chosen_result": "installed",
+   "mode": "ordinary",
+   "U": [
+    2.3818,
+    1.105,
+    1.1261,
+    0.9659,
+    2.4343,
+    2.1923,
+    2.3818,
+    2.1789,
+    2.3257,
+    2.2913,
+    1.2068,
+    1.1003,
+    1.9689,
+    0.9684,
+    1.1985,
+    1.0095
+   ],
+   "p_base": [
+    0.7313,
+    0.0576,
+    0.1823,
+    0.0064,
+    0.0013,
+    0.0013,
+    0.0086,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0013
+   ],
+   "mu_chosen": 0.9660179943469857,
+   "candidates": [
+    "servicelab.install_tls_certificate:{\"variant\": \"self-signed\"}",
+    "servicelab.install_tls_certificate:{\"variant\": \"managed\"}",
+    "servicelab.inspect:{\"component\": \"tls certificate\"}",
+    "servicelab.inspect:{\"component\": \"web server\"}",
+    "servicelab.install_auth_service:{\"variant\": \"ldap\"}",
+    "servicelab.install_database:{\"variant\": \"mysql\"}",
+    "servicelab.install_tls_certificate:{\"variant\": \"self-signed\"}",
+    "servicelab.install_message_queue:{\"variant\": \"rabbitmq\"}",
+    "servicelab.install_search_index:{\"variant\": \"elasticsearch\"}",
+    "servicelab.install_cache:{\"variant\": \"memcached\"}",
+    "servicelab.install_cache:{\"variant\": \"redis\"}",
+    "servicelab.install_web_server:{\"variant\": \"nginx\"}",
+    "servicelab.install_object_storage:{\"variant\": \"minio\"}",
+    "servicelab.inspect:{\"component\": \"database\"}",
+    "servicelab.inspect:{\"component\": \"search index\"}",
+    "servicelab.inspect:{\"component\": \"object storage\"}"
+   ]
+  },
+  {
+   "seed": 2,
+   "situation": 3,
+   "feature": "public website",
+   "prefix_results": [
+    "incompatible",
+    "dependency",
+    "incompatible"
+   ],
+   "intention": "component healthy: database",
+   "intention_options": [
+    "component healthy: database",
+    "component healthy: tls certificate"
+   ],
+   "intention_values": [
+    0.36306267976760864,
+    0.38947373628616333
+   ],
+   "generated": [
+    {
+     "op": "servicelab.install_tls_certificate",
+     "args": {
+      "variant": "self-signed"
+     },
+     "prov": "backbone"
+    },
+    {
+     "op": "servicelab.inspect",
+     "args": {
+      "component": "web server"
+     },
+     "prov": "backbone"
+    },
+    {
+     "op": "servicelab.inspect",
+     "args": {
+      "component": "tls certificate"
+     },
+     "prov": "backbone"
+    },
+    {
+     "op": "servicelab.install_tls_certificate",
+     "args": {
+      "variant": "managed"
+     },
+     "prov": "backbone"
+    }
+   ],
+   "chosen": {
+    "op": "servicelab.install_tls_certificate",
+    "args": {
+     "variant": "self-signed"
+    },
+    "prov": "backbone"
+   },
+   "chosen_good": true,
+   "chosen_result": "installed",
+   "mode": "ordinary",
+   "U": [
+    2.0476,
+    0.8876,
+    0.9609,
+    0.9678,
+    2.1587,
+    1.0779,
+    1.9626,
+    2.0476,
+    1.85,
+    1.0917,
+    1.0226,
+    1.1532,
+    0.9894,
+    0.9874,
+    1.4954,
+    0.9609
+   ],
+   "p_base": [
+    0.558,
+    0.0496,
+    0.1876,
+    0.1804,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0106,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0013,
+    0.0014
+   ],
+   "mu_chosen": 0.956418576298803,
+   "candidates": [
+    "servicelab.install_tls_certificate:{\"variant\": \"self-signed\"}",
+    "servicelab.inspect:{\"component\": \"web server\"}",
+    "servicelab.inspect:{\"component\": \"tls certificate\"}",
+    "servicelab.install_tls_certificate:{\"variant\": \"managed\"}",
+    "servicelab.install_auth_service:{\"variant\": \"ldap\"}",
+    "servicelab.install_database:{\"variant\": \"sqlite\"}",
+    "servicelab.install_database:{\"variant\": \"mysql\"}",
+    "servicelab.install_tls_certificate:{\"variant\": \"self-signed\"}",
+    "servicelab.install_object_storage:{\"variant\": \"minio\"}",
+    "servicelab.install_web_server:{\"variant\": \"apache\"}",
+    "servicelab.install_database:{\"variant\": \"postgres\"}",
+    "servicelab.install_auth_service:{\"variant\": \"oauth\"}",
+    "servicelab.install_search_index:{\"variant\": \"opensearch\"}",
+    "servicelab.install_web_server:{\"variant\": \"nginx\"}",
+    "servicelab.install_web_server:{\"variant\": \"caddy\"}",
+    "servicelab.inspect:{\"component\": \"tls certificate\"}"
+   ]
+  }
+ ]
+}
