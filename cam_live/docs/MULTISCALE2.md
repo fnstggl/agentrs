@@ -337,10 +337,29 @@ failure on the real architecture.
 
 Most objectives open with 4-5 documentation reads.
 
-**The generation-2 arm on GPU was not run.** It was planned for GPU 2, which went instead to the LCL session's
-corrected-verifier replication (live session's priority), and GPU 3 went to the procedural tests of section 5b, which
-the operator prioritised. The generation-2 strategic mechanism is therefore validated only at debug scale (sections
-3-4) and in the lab (section 2), not on full-size Ornith. That is the first GPU run owed.
+**Generation 2 on full-size Ornith, same protocol** (GPU 2; MS2u, unlearned; Ornith generates the strategies with
+the generation-2 prompt; code `122d13a09`; `gpu_procr_L_vs_MS2u.json`, `gpu_procr_commit.json`,
+`gpu_learn_MS2u_s0_procr_objectives.json`).
+
+| under the read bias, live Ornith, m73.6, 8 objectives | L (current CAM) | **MS2u (generation 2)** |
+|---|---|---|
+| information-action share | 0.41 | **0.12** |
+| decisions before the first state-changing action | 2.9 | **0.0** |
+| runs of >= 3 consecutive state-changing actions on one route | 1.25 | 2.0 |
+| route changes between state-changing actions | 0.75 | 1.88 |
+| achieved | 3/8 | **5/8** |
+| verified return | 0.306 | 0.329 (+0.023 [-0.131, +0.182], n.s.; 4 higher / 4 lower) |
+| decisions on routes that cannot work | 0.0 | 1.1 |
+
+- **On the real architecture, generation 2 removes the read-first failure the condition induces.** The information
+  share falls 3.5x; it acts at its first decision instead of after ~3 reads; it achieves two more objectives.
+- The verified return is not significantly higher, from one seed and 8 objectives.
+- Unlike generation 1's GPU run (section 7 of MULTISCALE.md: it committed to Ornith's "read each component's
+  documentation" strategy), the generation-2 prompt yielded 51 distinct, action-oriented strategies, for example
+  "install the database component first to satisfy the auth service's dependency, then ...", "enable a marketplace
+  plugin that provides login", and "let platform.deploy run additional stages ...". The structural candidate for the
+  uncovered platform family was used too.
+- The cost: more route changes and a few decisions on routes that cannot work.
 
 ## 5b. Procedural carry-forward: CAM's own plan executed without re-deliberation (`procedure.py`, `proc.enabled`)
 
@@ -522,8 +541,10 @@ budget for both arms; layout 0; one objective per arm; code `122d13a09`; `regl_r
   - Within CAM's 8-12-objective validations no learned strategic authority can be earned (it needs tens of
     objectives).
   - At debug scale, acquired strategic weights were suggestive held-out on SLS (+0.075, p 0.083) and not on SLC.
-- **Not shown:** generation 2 on full-size Ornith (the GPU arm was not run), and learned strategic value beyond the
-  bootstrap in the real agent.
+- **On full-size Ornith** (one arm, 8 objectives): generation 2 cuts the information share 3.5x (0.41 to 0.12), acts
+  at once, and achieves 5/8 against 3/8. The return is +0.023 (n.s.).
+- **Not shown:** a significant return gain on full size (one seed, 8 objectives), and learned strategic value beyond
+  the bootstrap in the real agent.
 
 **Procedural level (directive 5, the operator's current priority).**
 - The live failure is a context effect: with a concrete objective, current CAM executes (2.37 verified completions per
@@ -532,14 +553,14 @@ budget for both arms; layout 0; one objective per arm; code `122d13a09`; `regl_r
 - Subgoal focus reduces reading and starts acting earlier, but completed nothing in its pilot.
 
 **Recommendation to the live session: do not integrate any of these mechanisms now.**
-- Generation 2 has no full-size evidence.
+- Generation 2's full-size evidence is one arm with a large behavioural effect and no significant return gain.
 - The procedural mechanisms have no positive completion evidence.
 - Nothing in this branch is enabled by default (`ms.gen = 1`, `ms.enabled = false`, `proc.enabled = false`,
   `sg.enabled = false`). CAM Live and its lifetime are untouched.
 
 **Next steps the evidence supports** (in order):
 1. The SG variant of section 5b (persistent focus, outward subgoal first) on REGL with a paired confirmation.
-2. The generation-2 strategic arm on full-size Ornith under the procrastination condition.
+2. A paired full-size confirmation of generation 2 (2+ seeds, both worlds), then a live-context test of it.
 3. A long-lifetime run (40+ objectives) for learned strategic authority.
 4. Wiring the reward session's consequence ledger (`pending_for`) into suspend and its `ConsequenceValue` into the
    milestone model.

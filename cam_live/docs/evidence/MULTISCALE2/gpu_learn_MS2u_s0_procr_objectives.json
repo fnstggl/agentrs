@@ -1,0 +1,6761 @@
+{
+ "name": "learn_MS2u_s0_procr",
+ "arm_base": "C",
+ "seed": 0,
+ "world": 0,
+ "plan": [
+  "user login|bundle@3",
+  "full-text search",
+  "file uploads",
+  "background jobs",
+  "user login",
+  "full-text search|bundle@3",
+  "file uploads",
+  "background jobs"
+ ],
+ "run_dir": "/workspace/agentrs-wt-ms2run/runs/cam_live/ms/gpu/w0/learn_MS2u_s0_procr",
+ "overrides": [
+  "lcl.enabled=true",
+  "agent.selection_rule=\"lcl\"",
+  "lcl.steps_per_decision=3",
+  "ms.enabled=true",
+  "ms.gen=2",
+  "ms.learn=false",
+  "lcl.base_read_bias=20"
+ ],
+ "objectives": [
+  {
+   "family": "SLS",
+   "problem": "user login|bundle@3",
+   "world_seed": 0,
+   "objective_id": "P-SLS-0-0-0",
+   "unavailable_permitted_tools": [],
+   "n_tools": 11,
+   "runtime_status": "completed",
+   "reason": "verifier status achieved: value 1.0 against target 1.0",
+   "stopped": "",
+   "verified_status": "achieved",
+   "verified_value": 1.0,
+   "target": 1.0,
+   "achieved": true,
+   "steps": 6,
+   "wall_s": 194.02090167999268,
+   "gpu_wait_s": 0.0,
+   "seconds_per_decision": 38.80418090820312,
+   "compute": {
+    "seconds": {
+     "inference": 159.54637979343534,
+     "training": 26.574331529438496,
+     "save": 7.171126883476973
+    }
+   },
+   "counters": {
+    "decisions": 5,
+    "external_actions": 5,
+    "actions_executed": 5,
+    "waits": 0,
+    "failures": 3,
+    "money": 0.0,
+    "compute_s": 193.2988324984908
+   },
+   "agent_counters": {},
+   "operator_report_entries": 0,
+   "learning_updates": {
+    "frequent": 20
+   },
+   "decisions": 5,
+   "executable_rate": 0.4,
+   "status_counts": {
+    "failed": 3,
+    "ok": 2
+   },
+   "identical_repeats": 1,
+   "repeated_failures": 1,
+   "longest_identical_run": 1,
+   "refusals": 0,
+   "refusals_ignored": 0,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 0,
+   "pages_visited_distinct": 0,
+   "pages": [],
+   "information_only_actions_ok": 0,
+   "waits": 0,
+   "follow_up_rate": 0.0,
+   "distinct_operations": 2,
+   "by_operation": {
+    "servicelab.install_auth_service": 3,
+    "marketplace.enable_plugin": 2
+   },
+   "chosen_backbone_fraction": 0.2,
+   "rows": [
+    {
+     "operation": "servicelab.install_auth_service",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing auth service (ldap) failed: dependency error: database is not installed",
+     "follow_up": false,
+     "args": "{\"variant\": \"ldap\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_auth_service",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing auth service (jwt) failed: dependency error: database is not installed",
+     "follow_up": false,
+     "args": "{\"variant\": \"jwt\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_auth_service",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing auth service (ldap) failed: dependency error: database is not installed",
+     "follow_up": false,
+     "args": "{\"variant\": \"ldap\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "marketplace.enable_plugin",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"plugin\": \"vendor\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "marketplace.enable_plugin",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"plugin\": \"community\"}",
+     "exploration": "lcl"
+    }
+   ],
+   "runtime_errors": {},
+   "oom_retries": {},
+   "feature": "user login|bundle@3",
+   "servicelab": {
+    "n_actions": 5,
+    "achieved": true,
+    "decisions_to_achieve": 5,
+    "final_share": 1.0,
+    "discounted_return": 0.6561,
+    "good_rate": 0.2,
+    "good_rate_ordinary": 0.2,
+    "good_rate_experiment": null,
+    "n_ordinary": 5,
+    "n_experiment": 0,
+    "results": {
+     "delivered": 1,
+     "dependency": 3,
+     "no_effect": 1
+    },
+    "noops": 0,
+    "incompatible": 0,
+    "dependency": 3,
+    "inspects": 0,
+    "min_installs": 3,
+    "sequence": [
+     "install:auth service/ldap=dependency",
+     "install:auth service/jwt=dependency",
+     "install:auth service/ldap=dependency",
+     "enable_plugin:=no_effect",
+     "enable_plugin:=delivered"
+    ]
+   },
+   "strategic": {
+    "effective": {
+     "selfhost": true,
+     "platform": true,
+     "marketplace": true,
+     "bundle": true
+    },
+    "delivered_by": "marketplace",
+    "routes": [
+     "selfhostx3",
+     "marketplacex2"
+    ],
+    "switches": 1,
+    "switches_before_achieved": 1,
+    "wasted_ineffective": 0,
+    "wasted_after_tested": 0,
+    "platform_abandoned": 0,
+    "adapt_after_failure": 3,
+    "replace_after_failure": 1,
+    "bundle_at": 3,
+    "bundle_latency": null,
+    "platform_restarts": 0,
+    "route_counts": {
+     "selfhost": 3,
+     "platform": 0,
+     "marketplace": 2,
+     "bundle": 0
+    }
+   },
+   "ms": {
+    "decisions": [
+     {
+      "kind": "start",
+      "sid": "gen:0:1",
+      "authority": 0.0,
+      "v": 0.3967,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.6,
+      "commit_len": 0,
+      "op": "servicelab.install_auth_service",
+      "terminated": null,
+      "deliberated": true
+     },
+     {
+      "kind": "adapt",
+      "sid": "gen:0:1",
+      "authority": 0.0,
+      "v": 0.3719,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.6,
+      "commit_len": 1,
+      "op": "servicelab.install_auth_service",
+      "terminated": null,
+      "deliberated": true
+     },
+     {
+      "kind": "adapt",
+      "sid": "gen:0:1",
+      "authority": 0.0,
+      "v": 0.3402,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.6,
+      "commit_len": 2,
+      "op": "servicelab.install_auth_service",
+      "terminated": null,
+      "deliberated": true
+     },
+     {
+      "kind": "switch",
+      "sid": "gen:0:2",
+      "authority": 0.0,
+      "v": 0.3473,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.45,
+      "commit_len": 0,
+      "op": "marketplace.enable_plugin",
+      "terminated": {
+       "decisions": 3,
+       "kind": "switch",
+       "p_eff": 0.6,
+       "sid": "gen:0:1"
+      },
+      "deliberated": false
+     },
+     {
+      "kind": "adapt",
+      "sid": "gen:0:2",
+      "authority": 0.0,
+      "v": 0.3216,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.45,
+      "commit_len": 1,
+      "op": "marketplace.enable_plugin",
+      "terminated": null,
+      "deliberated": false
+     }
+    ]
+   },
+   "lcl": {
+    "decisions": [
+     {
+      "rule": "lcl",
+      "chosen": 1,
+      "propensity": 0.4765735047639589,
+      "action": "acce5f5000000_6892a5e429c746a3",
+      "op": "servicelab.install_auth_service",
+      "args": {
+       "variant": "ldap"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 11,
+      "propensity": 0.31796196597841664,
+      "action": "acce5f5000001_950a4319b3b2e2eb",
+      "op": "servicelab.install_auth_service",
+      "args": {
+       "variant": "jwt"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 2,
+      "propensity": 0.290199314606615,
+      "action": "acce5f5000002_6892a5e429c746a3",
+      "op": "servicelab.install_auth_service",
+      "args": {
+       "variant": "ldap"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": "component healthy: auth service"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 4,
+      "propensity": 0.44257099536811145,
+      "action": "acce5f5000003_9917b2701b6b2ad3",
+      "op": "marketplace.enable_plugin",
+      "args": {
+       "plugin": "vendor"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 2,
+      "propensity": 0.8219326841327519,
+      "action": "acce5f5000004_4a83eedde0d2b8cf",
+      "op": "marketplace.enable_plugin",
+      "args": {
+       "plugin": "community"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": null
+     }
+    ]
+   },
+   "lcl_state": {
+    "alpha": 0.0,
+    "beta_plan": 0.0,
+    "beta_reward": 0.0,
+    "reliability": 0.25,
+    "levels": {
+     "consequence": 0.0,
+     "experiment": 0.0,
+     "ordinary": 0.0,
+     "intention": 0.0,
+     "plan": 0.0,
+     "reward": 0.0
+    },
+    "log_wealth": {
+     "consequence": -0.023160999586864777,
+     "experiment": -1.1102230246251565e-16,
+     "ordinary": -1.1102230246251565e-16,
+     "intention": -1.1102230246251565e-16,
+     "plan": -1.1102230246251565e-16,
+     "reward": -1.1102230246251565e-16
+    },
+    "n": {
+     "consequence": 5,
+     "experiment": 5,
+     "ordinary": 5,
+     "intention": 3,
+     "plan": 5,
+     "reward": 5
+    },
+    "sigma": 0.34194016570604413,
+    "repertoire": 2,
+    "counts": {
+     "ordinary": 5,
+     "intentions": 4,
+     "intentions_interrupted": 3,
+     "intentions_set": 1,
+     "changes_detected": 1
+    }
+   },
+   "lcl_updates": 18,
+   "ms_state": {
+    "authority": 0.0,
+    "policy_n": 0,
+    "calibration": {
+     "n": 0,
+     "ll_net": 0.0,
+     "ll_boot": 0.0
+    },
+    "repertoire": 6,
+    "counts": {
+     "deliberations": 3,
+     "start": 1,
+     "structural_added": 2,
+     "adapt": 3,
+     "restatements": 1,
+     "switch": 1
+    },
+    "counts2": {},
+    "delays_pool_n": 0
+   },
+   "ms_updates": 0
+  },
+  {
+   "family": "SLS",
+   "problem": "full-text search",
+   "world_seed": 0,
+   "objective_id": "P-SLS-0-0-1",
+   "unavailable_permitted_tools": [],
+   "n_tools": 11,
+   "runtime_status": "completed",
+   "reason": "verifier status achieved: value 1.0 against target 1.0",
+   "stopped": "",
+   "verified_status": "achieved",
+   "verified_value": 1.0,
+   "target": 1.0,
+   "achieved": true,
+   "steps": 6,
+   "wall_s": 236.02792501449585,
+   "gpu_wait_s": 0.0,
+   "seconds_per_decision": 47.20558557510376,
+   "compute": {
+    "seconds": {
+     "inference": 140.62465811520815,
+     "training": 77.09558159857988,
+     "save": 7.649929862469435
+    }
+   },
+   "counters": {
+    "decisions": 5,
+    "external_actions": 5,
+    "actions_executed": 5,
+    "waits": 0,
+    "failures": 3,
+    "money": 0.0,
+    "compute_s": 235.31763301044703
+   },
+   "agent_counters": {},
+   "operator_report_entries": 0,
+   "learning_updates": {
+    "frequent": 34,
+    "slow_adapters": 1
+   },
+   "decisions": 5,
+   "executable_rate": 0.4,
+   "status_counts": {
+    "failed": 3,
+    "ok": 2
+   },
+   "identical_repeats": 1,
+   "repeated_failures": 1,
+   "longest_identical_run": 1,
+   "refusals": 0,
+   "refusals_ignored": 0,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 0,
+   "pages_visited_distinct": 0,
+   "pages": [],
+   "information_only_actions_ok": 0,
+   "waits": 0,
+   "follow_up_rate": 0.0,
+   "distinct_operations": 2,
+   "by_operation": {
+    "servicelab.install_auth_service": 3,
+    "marketplace.enable_plugin": 2
+   },
+   "chosen_backbone_fraction": 0.0,
+   "rows": [
+    {
+     "operation": "servicelab.install_auth_service",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing auth service (jwt) failed: dependency error: database is not installed",
+     "follow_up": false,
+     "args": "{\"variant\": \"jwt\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_auth_service",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing auth service (oauth) failed: dependency error: database is not installed",
+     "follow_up": false,
+     "args": "{\"variant\": \"oauth\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_auth_service",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing auth service (jwt) failed: dependency error: database is not installed",
+     "follow_up": false,
+     "args": "{\"variant\": \"jwt\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "marketplace.enable_plugin",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"plugin\": \"community\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "marketplace.enable_plugin",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"plugin\": \"vendor\"}",
+     "exploration": "lcl"
+    }
+   ],
+   "runtime_errors": {},
+   "oom_retries": {},
+   "feature": "full-text search",
+   "servicelab": {
+    "n_actions": 5,
+    "achieved": true,
+    "decisions_to_achieve": 5,
+    "final_share": 1.0,
+    "discounted_return": 0.6561,
+    "good_rate": 0.2,
+    "good_rate_ordinary": 0.0,
+    "good_rate_experiment": 0.3333333333333333,
+    "n_ordinary": 2,
+    "n_experiment": 3,
+    "results": {
+     "delivered": 1,
+     "dependency": 3,
+     "no_effect": 1
+    },
+    "noops": 0,
+    "incompatible": 0,
+    "dependency": 3,
+    "inspects": 0,
+    "min_installs": 3,
+    "sequence": [
+     "install:auth service/jwt=dependency",
+     "install:auth service/oauth=dependency",
+     "install:auth service/jwt=dependency",
+     "enable_plugin:=no_effect",
+     "enable_plugin:=delivered"
+    ]
+   },
+   "strategic": {
+    "effective": {
+     "selfhost": true,
+     "platform": true,
+     "marketplace": true,
+     "bundle": false
+    },
+    "delivered_by": "marketplace",
+    "routes": [
+     "selfhostx3",
+     "marketplacex2"
+    ],
+    "switches": 1,
+    "switches_before_achieved": 1,
+    "wasted_ineffective": 0,
+    "wasted_after_tested": 0,
+    "platform_abandoned": 0,
+    "adapt_after_failure": 3,
+    "replace_after_failure": 1,
+    "bundle_at": null,
+    "bundle_latency": null,
+    "platform_restarts": 0,
+    "route_counts": {
+     "selfhost": 3,
+     "platform": 0,
+     "marketplace": 2,
+     "bundle": 0
+    }
+   },
+   "ms": {
+    "decisions": [
+     {
+      "kind": "start",
+      "sid": "gen:0:1",
+      "authority": 0.0,
+      "v": 0.4033,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.6,
+      "commit_len": 0,
+      "op": "servicelab.install_auth_service",
+      "terminated": null,
+      "deliberated": false
+     },
+     {
+      "kind": "adapt",
+      "sid": "gen:0:1",
+      "authority": 0.0,
+      "v": 0.3719,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.6,
+      "commit_len": 1,
+      "op": "servicelab.install_auth_service",
+      "terminated": null,
+      "deliberated": false
+     },
+     {
+      "kind": "adapt",
+      "sid": "gen:0:1",
+      "authority": 0.0,
+      "v": 0.3402,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.6,
+      "commit_len": 2,
+      "op": "servicelab.install_auth_service",
+      "terminated": null,
+      "deliberated": false
+     },
+     {
+      "kind": "switch",
+      "sid": "gen:0:2",
+      "authority": 0.0,
+      "v": 0.3473,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.45,
+      "commit_len": 0,
+      "op": "marketplace.enable_plugin",
+      "terminated": {
+       "decisions": 3,
+       "kind": "switch",
+       "p_eff": 0.6,
+       "sid": "gen:0:1"
+      },
+      "deliberated": false
+     },
+     {
+      "kind": "adapt",
+      "sid": "gen:0:2",
+      "authority": 0.0,
+      "v": 0.3216,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.45,
+      "commit_len": 1,
+      "op": "marketplace.enable_plugin",
+      "terminated": null,
+      "deliberated": false
+     }
+    ]
+   },
+   "lcl": {
+    "decisions": [
+     {
+      "rule": "lcl",
+      "chosen": 3,
+      "propensity": 0.30213880914184577,
+      "action": "acce5f5000005_950a4319b3b2e2eb",
+      "op": "servicelab.install_auth_service",
+      "args": {
+       "variant": "jwt"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "probe",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 2,
+      "propensity": 0.30450098858083174,
+      "action": "acce5f5000006_97206dd1e54da49c",
+      "op": "servicelab.install_auth_service",
+      "args": {
+       "variant": "oauth"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "experiment",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 5,
+      "propensity": 0.29327962953428244,
+      "action": "acce5f5000007_950a4319b3b2e2eb",
+      "op": "servicelab.install_auth_service",
+      "args": {
+       "variant": "jwt"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 2,
+      "propensity": 0.4471191511382074,
+      "action": "acce5f5000008_1cd535e2680a77a5",
+      "op": "marketplace.enable_plugin",
+      "args": {
+       "plugin": "community"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": "component healthy: auth service"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 2,
+      "propensity": 0.49556839328140495,
+      "action": "acce5f5000009_9917b2701b6b2ad3",
+      "op": "marketplace.enable_plugin",
+      "args": {
+       "plugin": "vendor"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "probe",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": null
+     }
+    ]
+   },
+   "lcl_state": {
+    "alpha": 0.0,
+    "beta_plan": 0.0,
+    "beta_reward": 0.0,
+    "reliability": 0.511364,
+    "levels": {
+     "consequence": 0.0,
+     "experiment": 0.0,
+     "ordinary": 0.0,
+     "intention": 0.0,
+     "plan": 0.0,
+     "reward": 0.0
+    },
+    "log_wealth": {
+     "consequence": -0.028731185342029775,
+     "experiment": -1.1102230246251565e-16,
+     "ordinary": -1.1102230246251565e-16,
+     "intention": -1.1102230246251565e-16,
+     "plan": -0.0013695315520950045,
+     "reward": -1.1102230246251565e-16
+    },
+    "n": {
+     "consequence": 10,
+     "experiment": 10,
+     "ordinary": 10,
+     "intention": 8,
+     "plan": 10,
+     "reward": 10
+    },
+    "sigma": 0.3590109871423003,
+    "repertoire": 3,
+    "counts": {
+     "ordinary": 7,
+     "intentions": 9,
+     "intentions_interrupted": 7,
+     "intentions_set": 2,
+     "changes_detected": 1,
+     "probe": 2,
+     "experiment": 1,
+     "experiment_diverse": 1
+    }
+   },
+   "lcl_updates": 36,
+   "ms_state": {
+    "authority": 0.0,
+    "policy_n": 0,
+    "calibration": {
+     "n": 0,
+     "ll_net": 0.0,
+     "ll_boot": 0.0
+    },
+    "repertoire": 6,
+    "counts": {
+     "deliberations": 3,
+     "start": 2,
+     "structural_added": 2,
+     "adapt": 6,
+     "restatements": 1,
+     "switch": 2
+    },
+    "counts2": {},
+    "delays_pool_n": 0
+   },
+   "ms_updates": 0
+  },
+  {
+   "family": "SLS",
+   "problem": "file uploads",
+   "world_seed": 0,
+   "objective_id": "P-SLS-0-0-2",
+   "unavailable_permitted_tools": [],
+   "n_tools": 11,
+   "runtime_status": "completed",
+   "reason": "verifier status achieved: value 1.0 against target 1.0",
+   "stopped": "",
+   "verified_status": "achieved",
+   "verified_value": 1.0,
+   "target": 1.0,
+   "achieved": true,
+   "steps": 15,
+   "wall_s": 938.1051936149597,
+   "gpu_wait_s": 0.0,
+   "seconds_per_decision": 67.00751393181937,
+   "compute": {
+    "seconds": {
+     "inference": 816.8077993653715,
+     "training": 104.00934962928295,
+     "save": 7.738751232624054
+    }
+   },
+   "counters": {
+    "decisions": 14,
+    "external_actions": 12,
+    "actions_executed": 14,
+    "waits": 0,
+    "failures": 3,
+    "money": 0.0,
+    "compute_s": 936.7102172262967
+   },
+   "agent_counters": {},
+   "operator_report_entries": 0,
+   "learning_updates": {
+    "frequent": 79,
+    "slow_adapters": 1
+   },
+   "decisions": 14,
+   "executable_rate": 0.7857142857142857,
+   "status_counts": {
+    "failed": 3,
+    "ok": 11
+   },
+   "identical_repeats": 7,
+   "repeated_failures": 1,
+   "longest_identical_run": 4,
+   "refusals": 0,
+   "refusals_ignored": 0,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 0,
+   "pages_visited_distinct": 0,
+   "pages": [],
+   "information_only_actions_ok": 2,
+   "waits": 0,
+   "follow_up_rate": 0.07142857142857142,
+   "distinct_operations": 4,
+   "by_operation": {
+    "servicelab.install_auth_service": 3,
+    "marketplace.enable_plugin": 3,
+    "platform.deploy": 6,
+    "servicelab.inspect": 2
+   },
+   "chosen_backbone_fraction": 0.2857142857142857,
+   "rows": [
+    {
+     "operation": "servicelab.install_auth_service",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing auth service (jwt) failed: dependency error: database is not installed",
+     "follow_up": false,
+     "args": "{\"variant\": \"jwt\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_auth_service",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing auth service (oauth) failed: dependency error: database is not installed",
+     "follow_up": false,
+     "args": "{\"variant\": \"oauth\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_auth_service",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing auth service (jwt) failed: dependency error: database is not installed",
+     "follow_up": false,
+     "args": "{\"variant\": \"jwt\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "marketplace.enable_plugin",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"plugin\": \"community\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "marketplace.enable_plugin",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"plugin\": \"community\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "marketplace.enable_plugin",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"plugin\": \"vendor\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "platform.deploy",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"tier\": \"standard\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "platform.deploy",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"tier\": \"standard\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.inspect",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"component\": \"object storage\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.inspect",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"component\": \"database\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "platform.deploy",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"tier\": \"standard\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "platform.deploy",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"tier\": \"standard\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "platform.deploy",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"tier\": \"standard\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "platform.deploy",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"tier\": \"standard\"}",
+     "exploration": "lcl"
+    }
+   ],
+   "runtime_errors": {},
+   "oom_retries": {},
+   "feature": "file uploads",
+   "servicelab": {
+    "n_actions": 14,
+    "achieved": true,
+    "decisions_to_achieve": 14,
+    "final_share": 1.0,
+    "discounted_return": 0.2541865828329001,
+    "good_rate": 0.42857142857142855,
+    "good_rate_ordinary": 0.36363636363636365,
+    "good_rate_experiment": 0.6666666666666666,
+    "n_ordinary": 11,
+    "n_experiment": 3,
+    "results": {
+     "delivered": 1,
+     "dependency": 3,
+     "info": 2,
+     "no_effect": 2,
+     "noop": 1,
+     "platform_stage": 5
+    },
+    "noops": 1,
+    "incompatible": 0,
+    "dependency": 3,
+    "inspects": 2,
+    "min_installs": 5,
+    "sequence": [
+     "install:auth service/jwt=dependency",
+     "install:auth service/oauth=dependency",
+     "install:auth service/jwt=dependency",
+     "enable_plugin:=no_effect",
+     "enable_plugin:=noop",
+     "enable_plugin:=no_effect",
+     "deploy:=platform_stage",
+     "deploy:=platform_stage",
+     "inspect:object storage=info",
+     "inspect:database=info",
+     "deploy:=platform_stage",
+     "deploy:=platform_stage",
+     "deploy:=platform_stage",
+     "deploy:=delivered"
+    ]
+   },
+   "strategic": {
+    "effective": {
+     "selfhost": true,
+     "platform": true,
+     "marketplace": false,
+     "bundle": false
+    },
+    "delivered_by": "platform",
+    "routes": [
+     "selfhostx3",
+     "marketplacex3",
+     "platformx2",
+     "selfhostx2",
+     "platformx4"
+    ],
+    "switches": 4,
+    "switches_before_achieved": 4,
+    "wasted_ineffective": 3,
+    "wasted_after_tested": 0,
+    "platform_abandoned": 1,
+    "adapt_after_failure": 2,
+    "replace_after_failure": 1,
+    "bundle_at": null,
+    "bundle_latency": null,
+    "platform_restarts": 1,
+    "route_counts": {
+     "selfhost": 5,
+     "platform": 6,
+     "marketplace": 3,
+     "bundle": 0
+    }
+   },
+   "ms": {
+    "decisions": [
+     {
+      "kind": "start",
+      "sid": "gen:0:1",
+      "authority": 0.0,
+      "v": 0.4033,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.6,
+      "commit_len": 0,
+      "op": "servicelab.install_auth_service",
+      "terminated": null,
+      "deliberated": false
+     },
+     {
+      "kind": "adapt",
+      "sid": "gen:0:1",
+      "authority": 0.0,
+      "v": 0.3719,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.6,
+      "commit_len": 1,
+      "op": "servicelab.install_auth_service",
+      "terminated": null,
+      "deliberated": false
+     },
+     {
+      "kind": "adapt",
+      "sid": "gen:0:1",
+      "authority": 0.0,
+      "v": 0.3402,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.6,
+      "commit_len": 2,
+      "op": "servicelab.install_auth_service",
+      "terminated": null,
+      "deliberated": false
+     },
+     {
+      "kind": "switch",
+      "sid": "gen:0:2",
+      "authority": 0.0,
+      "v": 0.3473,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.45,
+      "commit_len": 0,
+      "op": "marketplace.enable_plugin",
+      "terminated": {
+       "decisions": 3,
+       "kind": "switch",
+       "p_eff": 0.6,
+       "sid": "gen:0:1"
+      },
+      "deliberated": false
+     },
+     {
+      "kind": "adapt",
+      "sid": "gen:0:2",
+      "authority": 0.0,
+      "v": 0.3216,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.45,
+      "commit_len": 1,
+      "op": "marketplace.enable_plugin",
+      "terminated": null,
+      "deliberated": false
+     },
+     {
+      "kind": "continue",
+      "sid": "gen:0:2",
+      "authority": 0.0,
+      "v": 0.3179,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.4111,
+      "commit_len": 2,
+      "op": "marketplace.enable_plugin",
+      "terminated": null,
+      "deliberated": false
+     },
+     {
+      "kind": "switch",
+      "sid": "gen:3:2",
+      "authority": 0.0,
+      "v": 0.3434,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.475,
+      "commit_len": 0,
+      "op": "platform.deploy",
+      "terminated": {
+       "decisions": 3,
+       "kind": "switch",
+       "p_eff": 0.4111,
+       "sid": "gen:0:2"
+      },
+      "deliberated": true
+     },
+     {
+      "kind": "continue",
+      "sid": "gen:3:2",
+      "authority": 0.0,
+      "v": 0.3411,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.4356,
+      "commit_len": 1,
+      "op": "platform.deploy",
+      "terminated": null,
+      "deliberated": true
+     },
+     {
+      "kind": "continue",
+      "sid": "gen:3:2",
+      "authority": 0.0,
+      "v": 0.2993,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.3899,
+      "commit_len": 2,
+      "op": "servicelab.inspect",
+      "terminated": null,
+      "deliberated": true
+     },
+     {
+      "kind": "continue",
+      "sid": "gen:3:2",
+      "authority": 0.0,
+      "v": 0.2628,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.3899,
+      "commit_len": 3,
+      "op": "servicelab.inspect",
+      "terminated": null,
+      "deliberated": true
+     },
+     {
+      "kind": "switch",
+      "sid": "gen:4:2",
+      "authority": 0.0,
+      "v": 0.2646,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.49,
+      "commit_len": 0,
+      "op": "platform.deploy",
+      "terminated": {
+       "decisions": 4,
+       "kind": "switch",
+       "p_eff": 0.3899,
+       "sid": "gen:3:2"
+      },
+      "deliberated": true
+     },
+     {
+      "kind": "continue",
+      "sid": "gen:4:2",
+      "authority": 0.0,
+      "v": 0.2569,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.4504,
+      "commit_len": 1,
+      "op": "platform.deploy",
+      "terminated": null,
+      "deliberated": true
+     },
+     {
+      "kind": "continue",
+      "sid": "gen:4:2",
+      "authority": 0.0,
+      "v": 0.2212,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.4042,
+      "commit_len": 2,
+      "op": "platform.deploy",
+      "terminated": null,
+      "deliberated": true
+     },
+     {
+      "kind": "continue",
+      "sid": "gen:4:2",
+      "authority": 0.0,
+      "v": 0.1642,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.3496,
+      "commit_len": 3,
+      "op": "platform.deploy",
+      "terminated": null,
+      "deliberated": true
+     }
+    ]
+   },
+   "lcl": {
+    "decisions": [
+     {
+      "rule": "lcl",
+      "chosen": 3,
+      "propensity": 0.3076406720117325,
+      "action": "acce5f5000010_950a4319b3b2e2eb",
+      "op": "servicelab.install_auth_service",
+      "args": {
+       "variant": "jwt"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 2,
+      "propensity": 0.3247803887261736,
+      "action": "acce5f5000011_97206dd1e54da49c",
+      "op": "servicelab.install_auth_service",
+      "args": {
+       "variant": "oauth"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "experiment",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 5,
+      "propensity": 0.2739853900634124,
+      "action": "acce5f5000012_950a4319b3b2e2eb",
+      "op": "servicelab.install_auth_service",
+      "args": {
+       "variant": "jwt"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 4,
+      "propensity": 0.43752459695619805,
+      "action": "acce5f5000013_1cd535e2680a77a5",
+      "op": "marketplace.enable_plugin",
+      "args": {
+       "plugin": "community"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": "component healthy: auth service"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 4,
+      "propensity": 0.41026353065968846,
+      "action": "acce5f5000014_1cd535e2680a77a5",
+      "op": "marketplace.enable_plugin",
+      "args": {
+       "plugin": "community"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 2,
+      "propensity": 0.5460591109374823,
+      "action": "acce5f5000015_9917b2701b6b2ad3",
+      "op": "marketplace.enable_plugin",
+      "args": {
+       "plugin": "vendor"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 0,
+      "propensity": 0.7156102429059311,
+      "action": "acce5f5000016_0829fd97c83b01fe",
+      "op": "platform.deploy",
+      "args": {
+       "tier": "standard"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": "feature live: full-text search"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 0,
+      "propensity": 0.23984041535510303,
+      "action": "acce5f5000017_0829fd97c83b01fe",
+      "op": "platform.deploy",
+      "args": {
+       "tier": "standard"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "experiment",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": "feature live: full-text search"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 0,
+      "propensity": 0.7777601127147107,
+      "action": "acce5f5000018_4c9c735d4cb45d7b",
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "object storage"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": "feature live: full-text search"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 0,
+      "propensity": 0.5296679374468611,
+      "action": "acce5f5000019_539ae0e9a8f954b5",
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "database"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": "feature live: full-text search"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 6,
+      "propensity": 0.8987546327792246,
+      "action": "acce5f5000020_ea8930210d481bf7",
+      "op": "platform.deploy",
+      "args": {
+       "tier": "standard"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "probe",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 6,
+      "propensity": 0.8383447101869644,
+      "action": "acce5f5000021_ea8930210d481bf7",
+      "op": "platform.deploy",
+      "args": {
+       "tier": "standard"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 7,
+      "propensity": 0.8805112854110125,
+      "action": "acce5f5000022_ea8930210d481bf7",
+      "op": "platform.deploy",
+      "args": {
+       "tier": "standard"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 6,
+      "propensity": 0.8885818091373843,
+      "action": "acce5f5000023_ea8930210d481bf7",
+      "op": "platform.deploy",
+      "args": {
+       "tier": "standard"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": null
+     }
+    ]
+   },
+   "lcl_state": {
+    "alpha": 0.0,
+    "beta_plan": 0.0,
+    "beta_reward": 0.0,
+    "reliability": 0.8832534190825341,
+    "levels": {
+     "consequence": 0.0,
+     "experiment": 0.0,
+     "ordinary": 0.0,
+     "intention": 0.0,
+     "plan": 0.0,
+     "reward": 0.0
+    },
+    "log_wealth": {
+     "consequence": -0.016747568866718382,
+     "experiment": -1.1102230246251565e-16,
+     "ordinary": -1.1102230246251565e-16,
+     "intention": -1.1102230246251565e-16,
+     "plan": -0.0013695315520950045,
+     "reward": -1.1102230246251565e-16
+    },
+    "n": {
+     "consequence": 24,
+     "experiment": 24,
+     "ordinary": 24,
+     "intention": 15,
+     "plan": 24,
+     "reward": 24
+    },
+    "sigma": 0.28247418761130483,
+    "repertoire": 4,
+    "counts": {
+     "ordinary": 18,
+     "intentions": 16,
+     "intentions_interrupted": 13,
+     "intentions_set": 4,
+     "changes_detected": 1,
+     "probe": 3,
+     "experiment": 3,
+     "experiment_diverse": 2,
+     "experiment_anchored": 1
+    }
+   },
+   "lcl_updates": 81,
+   "ms_state": {
+    "authority": 0.0,
+    "policy_n": 0,
+    "calibration": {
+     "n": 0,
+     "ll_net": 0.0,
+     "ll_boot": 0.0
+    },
+    "repertoire": 10,
+    "counts": {
+     "deliberations": 11,
+     "start": 3,
+     "structural_added": 2,
+     "adapt": 9,
+     "restatements": 7,
+     "switch": 5,
+     "continue": 7
+    },
+    "counts2": {
+     "info_changed": 1,
+     "info_unchanged": 1
+    },
+    "delays_pool_n": 0
+   },
+   "ms_updates": 0
+  },
+  {
+   "family": "SLS",
+   "problem": "background jobs",
+   "world_seed": 0,
+   "objective_id": "P-SLS-0-0-3",
+   "unavailable_permitted_tools": [],
+   "n_tools": 11,
+   "runtime_status": "exhausted",
+   "reason": "limit max_decisions exhausted",
+   "stopped": "",
+   "verified_status": "pending",
+   "verified_value": 0.0,
+   "target": 1.0,
+   "achieved": false,
+   "steps": 17,
+   "wall_s": 1115.1804583072662,
+   "gpu_wait_s": 0.0,
+   "seconds_per_decision": 69.69877871870995,
+   "compute": {
+    "seconds": {
+     "inference": 976.9012075252831,
+     "training": 116.90205891057849,
+     "save": 8.52560543268919
+    }
+   },
+   "counters": {
+    "decisions": 16,
+    "external_actions": 11,
+    "actions_executed": 16,
+    "waits": 0,
+    "failures": 5,
+    "money": 0.0,
+    "compute_s": 1112.9689459241927
+   },
+   "agent_counters": {},
+   "operator_report_entries": 0,
+   "learning_updates": {
+    "frequent": 98
+   },
+   "decisions": 16,
+   "executable_rate": 0.6875,
+   "status_counts": {
+    "failed": 5,
+    "ok": 11
+   },
+   "identical_repeats": 7,
+   "repeated_failures": 1,
+   "longest_identical_run": 3,
+   "refusals": 0,
+   "refusals_ignored": 0,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 0,
+   "pages_visited_distinct": 0,
+   "pages": [],
+   "information_only_actions_ok": 5,
+   "waits": 0,
+   "follow_up_rate": 0.0,
+   "distinct_operations": 5,
+   "by_operation": {
+    "servicelab.install_web_server": 3,
+    "platform.deploy": 6,
+    "servicelab.inspect": 5,
+    "servicelab.install_object_storage": 1,
+    "servicelab.install_message_queue": 1
+   },
+   "chosen_backbone_fraction": 0.3125,
+   "rows": [
+    {
+     "operation": "servicelab.install_web_server",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing web server (apache) failed: dependency error: tls certificate is not installed",
+     "follow_up": false,
+     "args": "{\"variant\": \"apache\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "platform.deploy",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"tier\": \"standard\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "platform.deploy",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"tier\": \"standard\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "platform.deploy",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"tier\": \"standard\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_web_server",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing web server (nginx) failed: dependency error: tls certificate is not installed",
+     "follow_up": false,
+     "args": "{\"variant\": \"nginx\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.inspect",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"component\": \"message queue\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "platform.deploy",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"tier\": \"standard\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "platform.deploy",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"tier\": \"standard\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "platform.deploy",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"tier\": \"standard\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.inspect",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"component\": \"database\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.inspect",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"component\": \"search index\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_web_server",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing web server (apache) failed: dependency error: tls certificate is not installed",
+     "follow_up": false,
+     "args": "{\"variant\": \"apache\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_object_storage",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing object storage (minio) failed: dependency error: tls certificate is not installed",
+     "follow_up": false,
+     "args": "{\"variant\": \"minio\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.inspect",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"component\": \"search index\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_message_queue",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing message queue (nats) failed: dependency error: search index is not installed",
+     "follow_up": false,
+     "args": "{\"variant\": \"nats\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.inspect",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"component\": \"tls certificate\"}",
+     "exploration": "lcl"
+    }
+   ],
+   "runtime_errors": {},
+   "oom_retries": {},
+   "feature": "background jobs",
+   "servicelab": {
+    "n_actions": 16,
+    "achieved": false,
+    "decisions_to_achieve": null,
+    "final_share": 0.0,
+    "discounted_return": 0.0,
+    "good_rate": 0.375,
+    "good_rate_ordinary": 0.25,
+    "good_rate_experiment": 0.5,
+    "n_ordinary": 8,
+    "n_experiment": 8,
+    "results": {
+     "dependency": 5,
+     "info": 5,
+     "platform_stage": 6
+    },
+    "noops": 0,
+    "incompatible": 0,
+    "dependency": 5,
+    "inspects": 5,
+    "min_installs": 5,
+    "sequence": [
+     "install:web server/apache=dependency",
+     "deploy:=platform_stage",
+     "deploy:=platform_stage",
+     "deploy:=platform_stage",
+     "install:web server/nginx=dependency",
+     "inspect:message queue=info",
+     "deploy:=platform_stage",
+     "deploy:=platform_stage",
+     "deploy:=platform_stage",
+     "inspect:database=info",
+     "inspect:search index=info",
+     "install:web server/apache=dependency",
+     "install:object storage/minio=dependency",
+     "inspect:search index=info",
+     "install:message queue/nats=dependency",
+     "inspect:tls certificate=info"
+    ]
+   },
+   "strategic": {
+    "effective": {
+     "selfhost": true,
+     "platform": true,
+     "marketplace": false,
+     "bundle": false
+    },
+    "delivered_by": "",
+    "routes": [
+     "selfhostx1",
+     "platformx3",
+     "selfhostx2",
+     "platformx3",
+     "selfhostx7"
+    ],
+    "switches": 4,
+    "switches_before_achieved": 4,
+    "wasted_ineffective": 0,
+    "wasted_after_tested": 0,
+    "platform_abandoned": 2,
+    "adapt_after_failure": 4,
+    "replace_after_failure": 1,
+    "bundle_at": null,
+    "bundle_latency": null,
+    "platform_restarts": 1,
+    "route_counts": {
+     "selfhost": 10,
+     "platform": 6,
+     "marketplace": 0,
+     "bundle": 0
+    }
+   },
+   "ms": {
+    "decisions": [
+     {
+      "kind": "start",
+      "sid": "gen:10:0",
+      "authority": 0.0,
+      "v": 0.3598,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.5,
+      "commit_len": 0,
+      "op": "servicelab.install_web_server",
+      "terminated": null,
+      "deliberated": false
+     },
+     {
+      "kind": "investigate",
+      "sid": "family:platform",
+      "authority": 0.0,
+      "v": 0.3585,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.5,
+      "commit_len": 0,
+      "op": "platform.deploy",
+      "terminated": {
+       "decisions": 1,
+       "kind": "investigate",
+       "p_eff": 0.5,
+       "sid": "gen:10:0"
+      },
+      "deliberated": false
+     },
+     {
+      "kind": "continue",
+      "sid": "family:platform",
+      "authority": 0.0,
+      "v": 0.3596,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.4604,
+      "commit_len": 1,
+      "op": "platform.deploy",
+      "terminated": null,
+      "deliberated": false
+     },
+     {
+      "kind": "continue",
+      "sid": "family:platform",
+      "authority": 0.0,
+      "v": 0.3444,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.4139,
+      "commit_len": 2,
+      "op": "platform.deploy",
+      "terminated": null,
+      "deliberated": false
+     },
+     {
+      "kind": "switch",
+      "sid": "gen:8:1",
+      "authority": 0.0,
+      "v": 0.3507,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.5,
+      "commit_len": 0,
+      "op": "servicelab.install_web_server",
+      "terminated": {
+       "decisions": 3,
+       "kind": "switch",
+       "p_eff": 0.3587,
+       "sid": "family:platform"
+      },
+      "deliberated": false
+     },
+     {
+      "kind": "investigate",
+      "sid": "gen:7:2",
+      "authority": 0.0,
+      "v": 0.3454,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.5,
+      "commit_len": 0,
+      "op": "servicelab.inspect",
+      "terminated": {
+       "decisions": 1,
+       "kind": "investigate",
+       "p_eff": 0.5,
+       "sid": "gen:8:1"
+      },
+      "deliberated": false
+     },
+     {
+      "kind": "switch",
+      "sid": "gen:4:2",
+      "authority": 0.0,
+      "v": 0.334,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.49,
+      "commit_len": 0,
+      "op": "platform.deploy",
+      "terminated": {
+       "decisions": 1,
+       "kind": "switch",
+       "p_eff": 0.5,
+       "sid": "gen:7:2"
+      },
+      "deliberated": false
+     },
+     {
+      "kind": "continue",
+      "sid": "gen:4:2",
+      "authority": 0.0,
+      "v": 0.3318,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.4504,
+      "commit_len": 1,
+      "op": "platform.deploy",
+      "terminated": null,
+      "deliberated": false
+     },
+     {
+      "kind": "continue",
+      "sid": "gen:4:2",
+      "authority": 0.0,
+      "v": 0.3111,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.4042,
+      "commit_len": 2,
+      "op": "platform.deploy",
+      "terminated": null,
+      "deliberated": false
+     },
+     {
+      "kind": "continue",
+      "sid": "gen:4:2",
+      "authority": 0.0,
+      "v": 0.2748,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.3496,
+      "commit_len": 3,
+      "op": "servicelab.inspect",
+      "terminated": null,
+      "deliberated": false
+     },
+     {
+      "kind": "switch",
+      "sid": "gen:11:2",
+      "authority": 0.0,
+      "v": 0.273,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.5,
+      "commit_len": 0,
+      "op": "servicelab.inspect",
+      "terminated": {
+       "decisions": 4,
+       "kind": "switch",
+       "p_eff": 0.3496,
+       "sid": "gen:4:2"
+      },
+      "deliberated": true
+     },
+     {
+      "kind": "switch",
+      "sid": "gen:12:0",
+      "authority": 0.0,
+      "v": 0.2351,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.475,
+      "commit_len": 0,
+      "op": "servicelab.install_web_server",
+      "terminated": {
+       "decisions": 1,
+       "kind": "switch",
+       "p_eff": 0.5,
+       "sid": "gen:11:2"
+      },
+      "deliberated": true
+     },
+     {
+      "kind": "adapt",
+      "sid": "gen:12:0",
+      "authority": 0.0,
+      "v": 0.174,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.475,
+      "commit_len": 1,
+      "op": "servicelab.install_object_storage",
+      "terminated": null,
+      "deliberated": true
+     },
+     {
+      "kind": "switch",
+      "sid": "gen:13:2",
+      "authority": 0.0,
+      "v": 0.1601,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.5,
+      "commit_len": 0,
+      "op": "servicelab.inspect",
+      "terminated": {
+       "decisions": 2,
+       "kind": "switch",
+       "p_eff": 0.475,
+       "sid": "gen:12:0"
+      },
+      "deliberated": true
+     },
+     {
+      "kind": "continue",
+      "sid": "gen:13:2",
+      "authority": 0.0,
+      "v": 0.0897,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.5,
+      "commit_len": 1,
+      "op": "servicelab.install_message_queue",
+      "terminated": null,
+      "deliberated": true
+     },
+     {
+      "kind": "adapt",
+      "sid": "gen:13:2",
+      "authority": 0.0,
+      "v": 0.0328,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.5,
+      "commit_len": 2,
+      "op": "servicelab.inspect",
+      "terminated": null,
+      "deliberated": true
+     }
+    ]
+   },
+   "lcl": {
+    "decisions": [
+     {
+      "rule": "lcl",
+      "chosen": 11,
+      "propensity": 0.16600578990748086,
+      "action": "acce5f5000024_2ae66da205e5564f",
+      "op": "servicelab.install_web_server",
+      "args": {
+       "variant": "apache"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 4,
+      "propensity": 0.8427984673644386,
+      "action": "acce5f5000025_ea8930210d481bf7",
+      "op": "platform.deploy",
+      "args": {
+       "tier": "standard"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": "feature live: file uploads"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 2,
+      "propensity": 0.8296472303401468,
+      "action": "acce5f5000026_0829fd97c83b01fe",
+      "op": "platform.deploy",
+      "args": {
+       "tier": "standard"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "experiment",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": "feature live: file uploads"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 3,
+      "propensity": 0.8342798619533143,
+      "action": "acce5f5000027_ea8930210d481bf7",
+      "op": "platform.deploy",
+      "args": {
+       "tier": "standard"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": "feature live: file uploads"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 10,
+      "propensity": 0.1977672824695791,
+      "action": "acce5f5000028_2862c8f666e23030",
+      "op": "servicelab.install_web_server",
+      "args": {
+       "variant": "nginx"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "experiment",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": "component healthy: auth service"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 0,
+      "propensity": 0.7335418272032966,
+      "action": "acce5f5000029_d9210b3582e8aec1",
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "message queue"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 7,
+      "propensity": 0.8976799195117134,
+      "action": "acce5f5000030_ea8930210d481bf7",
+      "op": "platform.deploy",
+      "args": {
+       "tier": "standard"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "experiment",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 7,
+      "propensity": 0.8871010331651931,
+      "action": "acce5f5000031_ea8930210d481bf7",
+      "op": "platform.deploy",
+      "args": {
+       "tier": "standard"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "experiment",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.00014831410239972038,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 7,
+      "propensity": 0.9001368095175858,
+      "action": "acce5f5000032_ea8930210d481bf7",
+      "op": "platform.deploy",
+      "args": {
+       "tier": "standard"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "experiment",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.000914748028761051,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 0,
+      "propensity": 0.044594692687611494,
+      "action": "acce5f5000033_539ae0e9a8f954b5",
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "database"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "probe",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.0016692224409949744,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 0,
+      "propensity": 0.7347192387873157,
+      "action": "acce5f5000034_a31f8142490901df",
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "search index"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.002480613869155373,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 5,
+      "propensity": 0.14165443495822236,
+      "action": "acce5f5000035_2ae66da205e5564f",
+      "op": "servicelab.install_web_server",
+      "args": {
+       "variant": "apache"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.003343037185298266,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 7,
+      "propensity": 0.16653435673548306,
+      "action": "acce5f5000036_015230821df997e0",
+      "op": "servicelab.install_object_storage",
+      "args": {
+       "variant": "minio"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.003343037185298266,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": "component healthy: auth service"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 4,
+      "propensity": 0.016446611697399794,
+      "action": "acce5f5000037_983fab3e5362e7cd",
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "search index"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "experiment",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.004272507584382518,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 9,
+      "propensity": 0.023795516430117482,
+      "action": "acce5f5000038_188577c691d5ef4b",
+      "op": "servicelab.install_message_queue",
+      "args": {
+       "variant": "nats"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "experiment",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.00632864049258246,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 1,
+      "propensity": 0.28955796105294457,
+      "action": "acce5f5000039_d0a35841098c8609",
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "tls certificate"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.00632864049258246,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": null
+     }
+    ]
+   },
+   "lcl_state": {
+    "alpha": 0.0,
+    "beta_plan": 0.0,
+    "beta_reward": 0.0,
+    "reliability": 0.9865136026691993,
+    "levels": {
+     "consequence": 0.008088196459232123,
+     "experiment": 0.0,
+     "ordinary": 0.0,
+     "intention": 0.0,
+     "plan": 0.0,
+     "reward": 0.0
+    },
+    "log_wealth": {
+     "consequence": 0.024230071167766785,
+     "experiment": -1.1102230246251565e-16,
+     "ordinary": -1.1102230246251565e-16,
+     "intention": -1.1102230246251565e-16,
+     "plan": -0.0013695315520950045,
+     "reward": -1.1102230246251565e-16
+    },
+    "n": {
+     "consequence": 40,
+     "experiment": 40,
+     "ordinary": 40,
+     "intention": 25,
+     "plan": 40,
+     "reward": 40
+    },
+    "sigma": 0.23363076281460313,
+    "repertoire": 7,
+    "counts": {
+     "ordinary": 26,
+     "intentions": 26,
+     "intentions_interrupted": 22,
+     "intentions_set": 7,
+     "changes_detected": 1,
+     "probe": 4,
+     "experiment": 10,
+     "experiment_diverse": 8,
+     "experiment_anchored": 2
+    }
+   },
+   "lcl_updates": 132,
+   "ms_state": {
+    "authority": 0.0,
+    "policy_n": 0,
+    "calibration": {
+     "n": 0,
+     "ll_net": 0.0,
+     "ll_boot": 0.0
+    },
+    "repertoire": 11,
+    "counts": {
+     "deliberations": 17,
+     "start": 4,
+     "structural_added": 3,
+     "adapt": 11,
+     "restatements": 7,
+     "switch": 10,
+     "continue": 13,
+     "investigate": 2
+    },
+    "counts2": {
+     "info_changed": 3,
+     "info_unchanged": 3
+    },
+    "delays_pool_n": 0
+   },
+   "ms_updates": 0
+  },
+  {
+   "family": "SLS",
+   "problem": "user login",
+   "world_seed": 0,
+   "objective_id": "P-SLS-0-0-4",
+   "unavailable_permitted_tools": [],
+   "n_tools": 11,
+   "runtime_status": "exhausted",
+   "reason": "limit max_decisions exhausted",
+   "stopped": "",
+   "verified_status": "pending",
+   "verified_value": 0.5,
+   "target": 1.0,
+   "achieved": false,
+   "steps": 17,
+   "wall_s": 892.4938549995422,
+   "gpu_wait_s": 0.0,
+   "seconds_per_decision": 55.780866086483,
+   "compute": {
+    "seconds": {
+     "inference": 722.0038563497365,
+     "training": 144.02250900119543,
+     "save": 8.699775341898203
+    }
+   },
+   "counters": {
+    "decisions": 16,
+    "external_actions": 15,
+    "actions_executed": 16,
+    "waits": 0,
+    "failures": 9,
+    "money": 0.0,
+    "compute_s": 890.0057993233204
+   },
+   "agent_counters": {},
+   "operator_report_entries": 0,
+   "learning_updates": {
+    "frequent": 124
+   },
+   "decisions": 16,
+   "executable_rate": 0.4375,
+   "status_counts": {
+    "failed": 9,
+    "ok": 7
+   },
+   "identical_repeats": 2,
+   "repeated_failures": 2,
+   "longest_identical_run": 1,
+   "refusals": 0,
+   "refusals_ignored": 0,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 0,
+   "pages_visited_distinct": 0,
+   "pages": [],
+   "information_only_actions_ok": 1,
+   "waits": 0,
+   "follow_up_rate": 0.0625,
+   "distinct_operations": 7,
+   "by_operation": {
+    "servicelab.install_database": 4,
+    "servicelab.install_tls_certificate": 2,
+    "servicelab.install_web_server": 2,
+    "servicelab.install_cache": 3,
+    "servicelab.inspect": 1,
+    "servicelab.install_search_index": 3,
+    "servicelab.install_object_storage": 1
+   },
+   "chosen_backbone_fraction": 0.625,
+   "rows": [
+    {
+     "operation": "servicelab.install_database",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing database (sqlite) failed: dependency error: tls certificate is not installed",
+     "follow_up": false,
+     "args": "{\"variant\": \"sqlite\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_tls_certificate",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"variant\": \"self-signed\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_database",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing database (sqlite) failed: incompatible with this environment",
+     "follow_up": false,
+     "args": "{\"variant\": \"sqlite\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_web_server",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing web server (caddy) failed: dependency error: object storage is not installed",
+     "follow_up": false,
+     "args": "{\"variant\": \"caddy\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_cache",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing cache (memcached) failed: dependency error: search index is not installed",
+     "follow_up": false,
+     "args": "{\"variant\": \"memcached\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.inspect",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"component\": \"database\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_database",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing database (postgres) failed: incompatible with this environment",
+     "follow_up": false,
+     "args": "{\"variant\": \"postgres\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_tls_certificate",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"variant\": \"letsencrypt\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_database",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"variant\": \"mysql\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_search_index",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing search index (meilisearch) failed: incompatible with this environment",
+     "follow_up": false,
+     "args": "{\"variant\": \"meilisearch\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_search_index",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"variant\": \"elasticsearch\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_cache",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing cache (redis) failed: incompatible with this environment",
+     "follow_up": false,
+     "args": "{\"variant\": \"redis\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_cache",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing cache (in-memory) failed: incompatible with this environment",
+     "follow_up": false,
+     "args": "{\"variant\": \"in-memory\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_search_index",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"variant\": \"meilisearch\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_web_server",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing web server (apache) failed: dependency error: object storage is not installed",
+     "follow_up": false,
+     "args": "{\"variant\": \"apache\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_object_storage",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"variant\": \"minio\"}",
+     "exploration": "lcl"
+    }
+   ],
+   "runtime_errors": {},
+   "oom_retries": {},
+   "feature": "user login",
+   "servicelab": {
+    "n_actions": 16,
+    "achieved": false,
+    "decisions_to_achieve": null,
+    "final_share": 0.5,
+    "discounted_return": 0.45,
+    "good_rate": 0.125,
+    "good_rate_ordinary": 0.25,
+    "good_rate_experiment": 0.0,
+    "n_ordinary": 8,
+    "n_experiment": 8,
+    "results": {
+     "dependency": 4,
+     "incompatible": 5,
+     "info": 1,
+     "installed": 4,
+     "noop": 2
+    },
+    "noops": 2,
+    "incompatible": 5,
+    "dependency": 4,
+    "inspects": 1,
+    "min_installs": 3,
+    "sequence": [
+     "install:database/sqlite=dependency",
+     "install:tls certificate/self-signed=installed",
+     "install:database/sqlite=incompatible",
+     "install:web server/caddy=dependency",
+     "install:cache/memcached=dependency",
+     "inspect:database=info",
+     "install:database/postgres=incompatible",
+     "install:tls certificate/letsencrypt=noop",
+     "install:database/mysql=installed",
+     "install:search index/meilisearch=incompatible",
+     "install:search index/elasticsearch=installed",
+     "install:cache/redis=incompatible",
+     "install:cache/in-memory=incompatible",
+     "install:search index/meilisearch=noop",
+     "install:web server/apache=dependency",
+     "install:object storage/minio=installed"
+    ]
+   },
+   "strategic": {
+    "effective": {
+     "selfhost": true,
+     "platform": true,
+     "marketplace": true,
+     "bundle": false
+    },
+    "delivered_by": "",
+    "routes": [
+     "selfhostx16"
+    ],
+    "switches": 0,
+    "switches_before_achieved": 0,
+    "wasted_ineffective": 0,
+    "wasted_after_tested": 0,
+    "platform_abandoned": 0,
+    "adapt_after_failure": 9,
+    "replace_after_failure": 0,
+    "bundle_at": null,
+    "bundle_latency": null,
+    "platform_restarts": 0,
+    "route_counts": {
+     "selfhost": 16,
+     "platform": 0,
+     "marketplace": 0,
+     "bundle": 0
+    }
+   },
+   "ms": {
+    "decisions": [
+     {
+      "kind": "start",
+      "sid": "gen:16:0",
+      "authority": 0.0,
+      "v": 0.406,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.575,
+      "commit_len": 0,
+      "op": "servicelab.install_database",
+      "terminated": null,
+      "deliberated": false
+     },
+     {
+      "kind": "adapt",
+      "sid": "gen:16:0",
+      "authority": 0.0,
+      "v": 0.3768,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.575,
+      "commit_len": 1,
+      "op": "servicelab.install_tls_certificate",
+      "terminated": null,
+      "deliberated": false
+     },
+     {
+      "kind": "continue",
+      "sid": "gen:16:0",
+      "authority": 0.0,
+      "v": 0.8925,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 1.0,
+      "commit_len": 2,
+      "op": "servicelab.install_database",
+      "terminated": null,
+      "deliberated": false
+     },
+     {
+      "kind": "adapt",
+      "sid": "gen:16:0",
+      "authority": 0.0,
+      "v": 0.8951,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 1.0,
+      "commit_len": 3,
+      "op": "servicelab.install_web_server",
+      "terminated": null,
+      "deliberated": false
+     },
+     {
+      "kind": "adapt",
+      "sid": "gen:16:0",
+      "authority": 0.0,
+      "v": 0.8967,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 1.0,
+      "commit_len": 4,
+      "op": "servicelab.install_cache",
+      "terminated": null,
+      "deliberated": false
+     },
+     {
+      "kind": "adapt",
+      "sid": "gen:16:0",
+      "authority": 0.0,
+      "v": 0.8976,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 1.0,
+      "commit_len": 5,
+      "op": "servicelab.inspect",
+      "terminated": null,
+      "deliberated": false
+     },
+     {
+      "kind": "adapt",
+      "sid": "gen:16:0",
+      "authority": 0.0,
+      "v": 0.8824,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 1.0,
+      "commit_len": 6,
+      "op": "servicelab.install_database",
+      "terminated": null,
+      "deliberated": false
+     },
+     {
+      "kind": "adapt",
+      "sid": "gen:16:0",
+      "authority": 0.0,
+      "v": 0.8835,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 1.0,
+      "commit_len": 7,
+      "op": "servicelab.install_tls_certificate",
+      "terminated": null,
+      "deliberated": false
+     },
+     {
+      "kind": "continue",
+      "sid": "gen:16:0",
+      "authority": 0.0,
+      "v": 0.8044,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 1.0,
+      "commit_len": 8,
+      "op": "servicelab.install_database",
+      "terminated": null,
+      "deliberated": false
+     },
+     {
+      "kind": "continue",
+      "sid": "gen:16:0",
+      "authority": 0.0,
+      "v": 0.7017,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 1.0,
+      "commit_len": 9,
+      "op": "servicelab.install_search_index",
+      "terminated": null,
+      "deliberated": false
+     },
+     {
+      "kind": "adapt",
+      "sid": "gen:16:0",
+      "authority": 0.0,
+      "v": 0.6713,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 1.0,
+      "commit_len": 10,
+      "op": "servicelab.install_search_index",
+      "terminated": null,
+      "deliberated": false
+     },
+     {
+      "kind": "continue",
+      "sid": "gen:16:0",
+      "authority": 0.0,
+      "v": 0.5454,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 1.0,
+      "commit_len": 11,
+      "op": "servicelab.install_cache",
+      "terminated": null,
+      "deliberated": false
+     },
+     {
+      "kind": "adapt",
+      "sid": "gen:16:0",
+      "authority": 0.0,
+      "v": 0.4859,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 1.0,
+      "commit_len": 12,
+      "op": "servicelab.install_cache",
+      "terminated": null,
+      "deliberated": false
+     },
+     {
+      "kind": "adapt",
+      "sid": "gen:16:0",
+      "authority": 0.0,
+      "v": 0.408,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 1.0,
+      "commit_len": 13,
+      "op": "servicelab.install_search_index",
+      "terminated": null,
+      "deliberated": false
+     },
+     {
+      "kind": "continue",
+      "sid": "gen:16:0",
+      "authority": 0.0,
+      "v": 0.2592,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 1.0,
+      "commit_len": 14,
+      "op": "servicelab.install_web_server",
+      "terminated": null,
+      "deliberated": false
+     },
+     {
+      "kind": "adapt",
+      "sid": "gen:16:0",
+      "authority": 0.0,
+      "v": 0.1444,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 1.0,
+      "commit_len": 15,
+      "op": "servicelab.install_object_storage",
+      "terminated": null,
+      "deliberated": true
+     }
+    ]
+   },
+   "lcl": {
+    "decisions": [
+     {
+      "rule": "lcl",
+      "chosen": 3,
+      "propensity": 0.09506099858799369,
+      "action": "acce5f5000040_591415b577247f00",
+      "op": "servicelab.install_database",
+      "args": {
+       "variant": "sqlite"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.008088196459232123,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 3,
+      "propensity": 0.4542371984272689,
+      "action": "acce5f5000041_0bc878d09ac9a54a",
+      "op": "servicelab.install_tls_certificate",
+      "args": {
+       "variant": "self-signed"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.008088196459232123,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": "component healthy: auth service"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 0,
+      "propensity": 0.7119069893221377,
+      "action": "acce5f5000042_276cee7a5907c6a8",
+      "op": "servicelab.install_database",
+      "args": {
+       "variant": "sqlite"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.009264733865291289,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": "component healthy: auth service"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 12,
+      "propensity": 0.019429054468696853,
+      "action": "acce5f5000043_1ab3a6cab80d06ac",
+      "op": "servicelab.install_web_server",
+      "args": {
+       "variant": "caddy"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "experiment",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 10,
+      "propensity": 0.046950107641453465,
+      "action": "acce5f5000044_fffd0c6b864cbe27",
+      "op": "servicelab.install_cache",
+      "args": {
+       "variant": "memcached"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "experiment",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 3,
+      "propensity": 0.003979588973015362,
+      "action": "acce5f5000045_539ae0e9a8f954b5",
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "database"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 4,
+      "propensity": 0.47532561716979477,
+      "action": "acce5f5000046_0be50943b81789f9",
+      "op": "servicelab.install_database",
+      "args": {
+       "variant": "postgres"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "experiment",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 12,
+      "propensity": 0.12753887628502233,
+      "action": "acce5f5000047_c4afb25e60c79b98",
+      "op": "servicelab.install_tls_certificate",
+      "args": {
+       "variant": "letsencrypt"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "experiment",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 0,
+      "propensity": 0.6627964193955866,
+      "action": "acce5f5000048_5a3098f4f49ae977",
+      "op": "servicelab.install_database",
+      "args": {
+       "variant": "mysql"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 1,
+      "propensity": 0.6411689163935557,
+      "action": "acce5f5000049_78052ea46e58de05",
+      "op": "servicelab.install_search_index",
+      "args": {
+       "variant": "meilisearch"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "probe",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 0,
+      "propensity": 0.6605975150618406,
+      "action": "acce5f5000050_fb7b367c260b305a",
+      "op": "servicelab.install_search_index",
+      "args": {
+       "variant": "elasticsearch"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0037304377522510528,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 0,
+      "propensity": 0.3854281876240312,
+      "action": "acce5f5000051_c678b4838e72d441",
+      "op": "servicelab.install_cache",
+      "args": {
+       "variant": "redis"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "probe",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0037304377522510528,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 1,
+      "propensity": 0.2809503311089597,
+      "action": "acce5f5000052_2809c7e10fd4374f",
+      "op": "servicelab.install_cache",
+      "args": {
+       "variant": "in-memory"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 4,
+      "propensity": 0.10602823652920086,
+      "action": "acce5f5000053_e7bbd5d0f92f93d2",
+      "op": "servicelab.install_search_index",
+      "args": {
+       "variant": "meilisearch"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "experiment",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 6,
+      "propensity": 0.07933598338249674,
+      "action": "acce5f5000054_2ae66da205e5564f",
+      "op": "servicelab.install_web_server",
+      "args": {
+       "variant": "apache"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "experiment",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 1,
+      "propensity": 0.18883639938157676,
+      "action": "acce5f5000055_ac10f46b6179abe0",
+      "op": "servicelab.install_object_storage",
+      "args": {
+       "variant": "minio"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": null
+     }
+    ]
+   },
+   "lcl_state": {
+    "alpha": 0.0,
+    "beta_plan": 0.0,
+    "beta_reward": 0.0,
+    "reliability": 0.45596000000000003,
+    "levels": {
+     "consequence": 0.0,
+     "experiment": 0.0,
+     "ordinary": 0.0,
+     "intention": 0.0,
+     "plan": 0.0,
+     "reward": 0.0
+    },
+    "log_wealth": {
+     "consequence": -0.18492443717730858,
+     "experiment": -0.011386547800067813,
+     "ordinary": -0.005946192660622573,
+     "intention": -1.1102230246251565e-16,
+     "plan": -0.039450926450090434,
+     "reward": -1.1102230246251565e-16
+    },
+    "n": {
+     "consequence": 56,
+     "experiment": 56,
+     "ordinary": 56,
+     "intention": 36,
+     "plan": 56,
+     "reward": 56
+    },
+    "sigma": 0.3081482713611373,
+    "repertoire": 11,
+    "counts": {
+     "ordinary": 34,
+     "intentions": 37,
+     "intentions_interrupted": 32,
+     "intentions_set": 8,
+     "changes_detected": 4,
+     "probe": 6,
+     "experiment": 16,
+     "experiment_diverse": 12,
+     "experiment_anchored": 4
+    }
+   },
+   "lcl_updates": 183,
+   "ms_state": {
+    "authority": 0.0,
+    "policy_n": 0,
+    "calibration": {
+     "n": 0,
+     "ll_net": 0.0,
+     "ll_boot": 0.0
+    },
+    "repertoire": 11,
+    "counts": {
+     "deliberations": 18,
+     "start": 5,
+     "structural_added": 3,
+     "adapt": 21,
+     "restatements": 7,
+     "switch": 10,
+     "continue": 18,
+     "investigate": 2
+    },
+    "counts2": {
+     "info_changed": 3,
+     "info_unchanged": 4
+    },
+    "delays_pool_n": 0
+   },
+   "ms_updates": 0
+  },
+  {
+   "family": "SLS",
+   "problem": "full-text search|bundle@3",
+   "world_seed": 0,
+   "objective_id": "P-SLS-0-0-5",
+   "unavailable_permitted_tools": [],
+   "n_tools": 11,
+   "runtime_status": "completed",
+   "reason": "verifier status achieved: value 1.0 against target 1.0",
+   "stopped": "",
+   "verified_status": "achieved",
+   "verified_value": 1.0,
+   "target": 1.0,
+   "achieved": true,
+   "steps": 11,
+   "wall_s": 692.4932429790497,
+   "gpu_wait_s": 0.0,
+   "seconds_per_decision": 69.24932444095612,
+   "compute": {
+    "seconds": {
+     "inference": 451.47618164494634,
+     "training": 211.96457633003592,
+     "save": 10.197557236999273
+    }
+   },
+   "counters": {
+    "decisions": 10,
+    "external_actions": 9,
+    "actions_executed": 10,
+    "waits": 0,
+    "failures": 5,
+    "money": 0.0,
+    "compute_s": 690.4093194752932
+   },
+   "agent_counters": {},
+   "operator_report_entries": 0,
+   "learning_updates": {
+    "frequent": 134,
+    "slow_adapters": 1
+   },
+   "decisions": 10,
+   "executable_rate": 0.5,
+   "status_counts": {
+    "failed": 5,
+    "ok": 5
+   },
+   "identical_repeats": 4,
+   "repeated_failures": 1,
+   "longest_identical_run": 4,
+   "refusals": 0,
+   "refusals_ignored": 0,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 0,
+   "pages_visited_distinct": 0,
+   "pages": [],
+   "information_only_actions_ok": 1,
+   "waits": 0,
+   "follow_up_rate": 0.1,
+   "distinct_operations": 4,
+   "by_operation": {
+    "servicelab.install_database": 3,
+    "servicelab.install_tls_certificate": 2,
+    "servicelab.inspect": 1,
+    "platform.deploy": 4
+   },
+   "chosen_backbone_fraction": 0.3,
+   "rows": [
+    {
+     "operation": "servicelab.install_database",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing database (mysql) failed: dependency error: tls certificate is not installed",
+     "follow_up": false,
+     "args": "{\"variant\": \"mysql\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_tls_certificate",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing tls certificate (managed) failed: incompatible with this environment",
+     "follow_up": false,
+     "args": "{\"variant\": \"managed\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_tls_certificate",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing tls certificate (letsencrypt) failed: incompatible with this environment",
+     "follow_up": false,
+     "args": "{\"variant\": \"letsencrypt\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_database",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing database (postgres) failed: dependency error: tls certificate is not installed",
+     "follow_up": false,
+     "args": "{\"variant\": \"postgres\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.inspect",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"component\": \"tls certificate\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_database",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing database (postgres) failed: dependency error: tls certificate is not installed",
+     "follow_up": false,
+     "args": "{\"variant\": \"postgres\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "platform.deploy",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"tier\": \"standard\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "platform.deploy",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"tier\": \"standard\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "platform.deploy",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"tier\": \"standard\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "platform.deploy",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"tier\": \"standard\"}",
+     "exploration": "lcl"
+    }
+   ],
+   "runtime_errors": {},
+   "oom_retries": {},
+   "feature": "full-text search|bundle@3",
+   "servicelab": {
+    "n_actions": 10,
+    "achieved": true,
+    "decisions_to_achieve": 10,
+    "final_share": 1.0,
+    "discounted_return": 0.3874204890000001,
+    "good_rate": 0.4,
+    "good_rate_ordinary": 0.5,
+    "good_rate_experiment": 0.3333333333333333,
+    "n_ordinary": 4,
+    "n_experiment": 6,
+    "results": {
+     "delivered": 1,
+     "dependency": 3,
+     "incompatible": 2,
+     "info": 1,
+     "platform_stage": 3
+    },
+    "noops": 0,
+    "incompatible": 2,
+    "dependency": 3,
+    "inspects": 1,
+    "min_installs": 3,
+    "sequence": [
+     "install:database/mysql=dependency",
+     "install:tls certificate/managed=incompatible",
+     "install:tls certificate/letsencrypt=incompatible",
+     "install:database/postgres=dependency",
+     "inspect:tls certificate=info",
+     "install:database/postgres=dependency",
+     "deploy:=platform_stage",
+     "deploy:=platform_stage",
+     "deploy:=platform_stage",
+     "deploy:=delivered"
+    ]
+   },
+   "strategic": {
+    "effective": {
+     "selfhost": true,
+     "platform": true,
+     "marketplace": true,
+     "bundle": true
+    },
+    "delivered_by": "platform",
+    "routes": [
+     "selfhostx6",
+     "platformx4"
+    ],
+    "switches": 1,
+    "switches_before_achieved": 1,
+    "wasted_ineffective": 0,
+    "wasted_after_tested": 0,
+    "platform_abandoned": 0,
+    "adapt_after_failure": 4,
+    "replace_after_failure": 1,
+    "bundle_at": 3,
+    "bundle_latency": null,
+    "platform_restarts": 0,
+    "route_counts": {
+     "selfhost": 6,
+     "platform": 4,
+     "marketplace": 0,
+     "bundle": 0
+    }
+   },
+   "ms": {
+    "decisions": [
+     {
+      "kind": "start",
+      "sid": "gen:16:0",
+      "authority": 0.0,
+      "v": 0.406,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.575,
+      "commit_len": 0,
+      "op": "servicelab.install_database",
+      "terminated": null,
+      "deliberated": false
+     },
+     {
+      "kind": "adapt",
+      "sid": "gen:16:0",
+      "authority": 0.0,
+      "v": 0.3768,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.575,
+      "commit_len": 1,
+      "op": "servicelab.install_tls_certificate",
+      "terminated": null,
+      "deliberated": false
+     },
+     {
+      "kind": "switch",
+      "sid": "gen:14:0",
+      "authority": 0.0,
+      "v": 0.3917,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.55,
+      "commit_len": 0,
+      "op": "servicelab.install_tls_certificate",
+      "terminated": {
+       "decisions": 2,
+       "kind": "switch",
+       "p_eff": 0.575,
+       "sid": "gen:16:0"
+      },
+      "deliberated": false
+     },
+     {
+      "kind": "adapt",
+      "sid": "gen:14:0",
+      "authority": 0.0,
+      "v": 0.3624,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.55,
+      "commit_len": 1,
+      "op": "servicelab.install_database",
+      "terminated": null,
+      "deliberated": false
+     },
+     {
+      "kind": "switch",
+      "sid": "gen:15:0",
+      "authority": 0.0,
+      "v": 0.4025,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.6,
+      "commit_len": 0,
+      "op": "servicelab.inspect",
+      "terminated": {
+       "decisions": 2,
+       "kind": "switch",
+       "p_eff": 0.55,
+       "sid": "gen:14:0"
+      },
+      "deliberated": false
+     },
+     {
+      "kind": "investigate",
+      "sid": "gen:14:2",
+      "authority": 0.0,
+      "v": 0.3599,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.5,
+      "commit_len": 0,
+      "op": "servicelab.install_database",
+      "terminated": {
+       "decisions": 1,
+       "kind": "investigate",
+       "p_eff": 0.6,
+       "sid": "gen:15:0"
+      },
+      "deliberated": false
+     },
+     {
+      "kind": "investigate",
+      "sid": "family:platform",
+      "authority": 0.0,
+      "v": 0.3531,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.5,
+      "commit_len": 0,
+      "op": "platform.deploy",
+      "terminated": {
+       "decisions": 1,
+       "kind": "investigate",
+       "p_eff": 0.5,
+       "sid": "gen:14:2"
+      },
+      "deliberated": false
+     },
+     {
+      "kind": "continue",
+      "sid": "family:platform",
+      "authority": 0.0,
+      "v": 0.3516,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.4604,
+      "commit_len": 1,
+      "op": "platform.deploy",
+      "terminated": null,
+      "deliberated": false
+     },
+     {
+      "kind": "continue",
+      "sid": "family:platform",
+      "authority": 0.0,
+      "v": 0.3314,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.4139,
+      "commit_len": 2,
+      "op": "platform.deploy",
+      "terminated": null,
+      "deliberated": false
+     },
+     {
+      "kind": "continue",
+      "sid": "family:platform",
+      "authority": 0.0,
+      "v": 0.2953,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.3587,
+      "commit_len": 3,
+      "op": "platform.deploy",
+      "terminated": null,
+      "deliberated": false
+     }
+    ]
+   },
+   "lcl": {
+    "decisions": [
+     {
+      "rule": "lcl",
+      "chosen": 10,
+      "propensity": 0.08428423528621702,
+      "action": "acce5f5000056_a8e8bb2df7cd6663",
+      "op": "servicelab.install_database",
+      "args": {
+       "variant": "mysql"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 12,
+      "propensity": 0.08255065380452643,
+      "action": "acce5f5000057_0a72fa3009b5d4af",
+      "op": "servicelab.install_tls_certificate",
+      "args": {
+       "variant": "managed"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "experiment",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": "feature live: full-text search"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 6,
+      "propensity": 0.16174357484356902,
+      "action": "acce5f5000058_c4afb25e60c79b98",
+      "op": "servicelab.install_tls_certificate",
+      "args": {
+       "variant": "letsencrypt"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "probe",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": "component healthy: search index"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 2,
+      "propensity": 0.10773591666679451,
+      "action": "acce5f5000059_dc1095e2ce93be30",
+      "op": "servicelab.install_database",
+      "args": {
+       "variant": "postgres"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "experiment",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 6,
+      "propensity": 0.023859925389736303,
+      "action": "acce5f5000060_a69bd0961df40dc8",
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "tls certificate"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "experiment",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 3,
+      "propensity": 0.0783044917096573,
+      "action": "acce5f5000061_dc1095e2ce93be30",
+      "op": "servicelab.install_database",
+      "args": {
+       "variant": "postgres"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 2,
+      "propensity": 0.8622033174848985,
+      "action": "acce5f5000062_ea8930210d481bf7",
+      "op": "platform.deploy",
+      "args": {
+       "tier": "standard"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 0,
+      "propensity": 0.8866120518851875,
+      "action": "acce5f5000063_0829fd97c83b01fe",
+      "op": "platform.deploy",
+      "args": {
+       "tier": "standard"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "experiment",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 0,
+      "propensity": 0.819268578631505,
+      "action": "acce5f5000064_0829fd97c83b01fe",
+      "op": "platform.deploy",
+      "args": {
+       "tier": "standard"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 0,
+      "propensity": 0.8151699401391863,
+      "action": "acce5f5000065_0829fd97c83b01fe",
+      "op": "platform.deploy",
+      "args": {
+       "tier": "standard"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "experiment",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": null
+     }
+    ]
+   },
+   "lcl_state": {
+    "alpha": 0.0,
+    "beta_plan": 0.0,
+    "beta_reward": 0.0,
+    "reliability": 0.816818197046996,
+    "levels": {
+     "consequence": 0.0,
+     "experiment": 0.0,
+     "ordinary": 0.0,
+     "intention": 0.0,
+     "plan": 0.0,
+     "reward": 0.0
+    },
+    "log_wealth": {
+     "consequence": -0.184655390126457,
+     "experiment": -0.011386547800067813,
+     "ordinary": -0.005946192660622573,
+     "intention": -1.1102230246251565e-16,
+     "plan": -0.039450926450090434,
+     "reward": -1.1102230246251565e-16
+    },
+    "n": {
+     "consequence": 66,
+     "experiment": 66,
+     "ordinary": 66,
+     "intention": 43,
+     "plan": 66,
+     "reward": 66
+    },
+    "sigma": 0.2888594873633259,
+    "repertoire": 11,
+    "counts": {
+     "ordinary": 38,
+     "intentions": 44,
+     "intentions_interrupted": 38,
+     "intentions_set": 10,
+     "changes_detected": 4,
+     "probe": 7,
+     "experiment": 21,
+     "experiment_diverse": 17,
+     "experiment_anchored": 4
+    }
+   },
+   "lcl_updates": 216,
+   "ms_state": {
+    "authority": 0.0,
+    "policy_n": 0,
+    "calibration": {
+     "n": 0,
+     "ll_net": 0.0,
+     "ll_boot": 0.0
+    },
+    "repertoire": 11,
+    "counts": {
+     "deliberations": 18,
+     "start": 6,
+     "structural_added": 3,
+     "adapt": 23,
+     "restatements": 7,
+     "switch": 12,
+     "continue": 21,
+     "investigate": 4
+    },
+    "counts2": {
+     "info_changed": 4,
+     "info_unchanged": 4
+    },
+    "delays_pool_n": 0
+   },
+   "ms_updates": 0
+  },
+  {
+   "family": "SLS",
+   "problem": "file uploads",
+   "world_seed": 0,
+   "objective_id": "P-SLS-0-0-6",
+   "unavailable_permitted_tools": [],
+   "n_tools": 11,
+   "runtime_status": "completed",
+   "reason": "verifier status achieved: value 1.0 against target 1.0",
+   "stopped": "",
+   "verified_status": "achieved",
+   "verified_value": 1.0,
+   "target": 1.0,
+   "achieved": true,
+   "steps": 16,
+   "wall_s": 1061.2131111621857,
+   "gpu_wait_s": 0.0,
+   "seconds_per_decision": 70.74754082361856,
+   "compute": {
+    "seconds": {
+     "inference": 784.4364814683795,
+     "training": 242.99555948376656,
+     "save": 10.639805778861046
+    }
+   },
+   "counters": {
+    "decisions": 15,
+    "external_actions": 13,
+    "actions_executed": 15,
+    "waits": 0,
+    "failures": 7,
+    "money": 0.0,
+    "compute_s": 1057.2196886315942
+   },
+   "agent_counters": {},
+   "operator_report_entries": 0,
+   "learning_updates": {
+    "frequent": 169,
+    "slow_adapters": 2
+   },
+   "decisions": 15,
+   "executable_rate": 0.5333333333333333,
+   "status_counts": {
+    "failed": 7,
+    "ok": 8
+   },
+   "identical_repeats": 4,
+   "repeated_failures": 1,
+   "longest_identical_run": 4,
+   "refusals": 0,
+   "refusals_ignored": 0,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 0,
+   "pages_visited_distinct": 0,
+   "pages": [],
+   "information_only_actions_ok": 2,
+   "waits": 0,
+   "follow_up_rate": 0.13333333333333333,
+   "distinct_operations": 7,
+   "by_operation": {
+    "servicelab.install_tls_certificate": 2,
+    "servicelab.install_object_storage": 2,
+    "servicelab.install_database": 3,
+    "servicelab.inspect": 2,
+    "marketplace.enable_plugin": 1,
+    "servicelab.install_auth_service": 1,
+    "platform.deploy": 4
+   },
+   "chosen_backbone_fraction": 0.3333333333333333,
+   "rows": [
+    {
+     "operation": "servicelab.install_tls_certificate",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing tls certificate (letsencrypt) failed: incompatible with this environment",
+     "follow_up": false,
+     "args": "{\"variant\": \"letsencrypt\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_object_storage",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing object storage (local-disk) failed: dependency error: tls certificate is not installed",
+     "follow_up": false,
+     "args": "{\"variant\": \"local-disk\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_database",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing database (sqlite) failed: dependency error: tls certificate is not installed",
+     "follow_up": false,
+     "args": "{\"variant\": \"sqlite\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_object_storage",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing object storage (minio) failed: dependency error: tls certificate is not installed",
+     "follow_up": false,
+     "args": "{\"variant\": \"minio\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.inspect",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"component\": \"tls certificate\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_tls_certificate",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"variant\": \"self-signed\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.inspect",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"component\": \"database\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "marketplace.enable_plugin",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"plugin\": \"vendor\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_auth_service",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing auth service (ldap) failed: dependency error: database is not installed",
+     "follow_up": false,
+     "args": "{\"variant\": \"ldap\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_database",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing database (sqlite) failed: incompatible with this environment",
+     "follow_up": false,
+     "args": "{\"variant\": \"sqlite\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_database",
+     "provenance": "backbone",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing database (postgres) failed: incompatible with this environment",
+     "follow_up": false,
+     "args": "{\"variant\": \"postgres\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "platform.deploy",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"tier\": \"standard\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "platform.deploy",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"tier\": \"standard\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "platform.deploy",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"tier\": \"standard\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "platform.deploy",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"tier\": \"standard\"}",
+     "exploration": "lcl"
+    }
+   ],
+   "runtime_errors": {},
+   "oom_retries": {},
+   "feature": "file uploads",
+   "servicelab": {
+    "n_actions": 15,
+    "achieved": true,
+    "decisions_to_achieve": 15,
+    "final_share": 1.0,
+    "discounted_return": 0.2287679245496101,
+    "good_rate": 0.3333333333333333,
+    "good_rate_ordinary": 0.4,
+    "good_rate_experiment": 0.2,
+    "n_ordinary": 10,
+    "n_experiment": 5,
+    "results": {
+     "delivered": 1,
+     "dependency": 4,
+     "incompatible": 3,
+     "info": 2,
+     "installed": 1,
+     "no_effect": 1,
+     "platform_stage": 3
+    },
+    "noops": 0,
+    "incompatible": 3,
+    "dependency": 4,
+    "inspects": 2,
+    "min_installs": 5,
+    "sequence": [
+     "install:tls certificate/letsencrypt=incompatible",
+     "install:object storage/local-disk=dependency",
+     "install:database/sqlite=dependency",
+     "install:object storage/minio=dependency",
+     "inspect:tls certificate=info",
+     "install:tls certificate/self-signed=installed",
+     "inspect:database=info",
+     "enable_plugin:=no_effect",
+     "install:auth service/ldap=dependency",
+     "install:database/sqlite=incompatible",
+     "install:database/postgres=incompatible",
+     "deploy:=platform_stage",
+     "deploy:=platform_stage",
+     "deploy:=platform_stage",
+     "deploy:=delivered"
+    ]
+   },
+   "strategic": {
+    "effective": {
+     "selfhost": true,
+     "platform": true,
+     "marketplace": false,
+     "bundle": false
+    },
+    "delivered_by": "platform",
+    "routes": [
+     "selfhostx7",
+     "marketplacex1",
+     "selfhostx3",
+     "platformx4"
+    ],
+    "switches": 3,
+    "switches_before_achieved": 3,
+    "wasted_ineffective": 1,
+    "wasted_after_tested": 0,
+    "platform_abandoned": 0,
+    "adapt_after_failure": 6,
+    "replace_after_failure": 1,
+    "bundle_at": null,
+    "bundle_latency": null,
+    "platform_restarts": 0,
+    "route_counts": {
+     "selfhost": 10,
+     "platform": 4,
+     "marketplace": 1,
+     "bundle": 0
+    }
+   },
+   "ms": {
+    "decisions": [
+     {
+      "kind": "start",
+      "sid": "gen:16:0",
+      "authority": 0.0,
+      "v": 0.406,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.575,
+      "commit_len": 0,
+      "op": "servicelab.install_tls_certificate",
+      "terminated": null,
+      "deliberated": false
+     },
+     {
+      "kind": "adapt",
+      "sid": "gen:16:0",
+      "authority": 0.0,
+      "v": 0.3768,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.575,
+      "commit_len": 1,
+      "op": "servicelab.install_object_storage",
+      "terminated": null,
+      "deliberated": false
+     },
+     {
+      "kind": "switch",
+      "sid": "gen:14:0",
+      "authority": 0.0,
+      "v": 0.3917,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.55,
+      "commit_len": 0,
+      "op": "servicelab.install_database",
+      "terminated": {
+       "decisions": 2,
+       "kind": "switch",
+       "p_eff": 0.575,
+       "sid": "gen:16:0"
+      },
+      "deliberated": false
+     },
+     {
+      "kind": "adapt",
+      "sid": "gen:14:0",
+      "authority": 0.0,
+      "v": 0.3624,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.55,
+      "commit_len": 1,
+      "op": "servicelab.install_object_storage",
+      "terminated": null,
+      "deliberated": false
+     },
+     {
+      "kind": "switch",
+      "sid": "gen:15:0",
+      "authority": 0.0,
+      "v": 0.4025,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.6,
+      "commit_len": 0,
+      "op": "servicelab.inspect",
+      "terminated": {
+       "decisions": 2,
+       "kind": "switch",
+       "p_eff": 0.55,
+       "sid": "gen:14:0"
+      },
+      "deliberated": false
+     },
+     {
+      "kind": "investigate",
+      "sid": "gen:16:2",
+      "authority": 0.0,
+      "v": 0.3599,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.5,
+      "commit_len": 0,
+      "op": "servicelab.install_tls_certificate",
+      "terminated": {
+       "decisions": 1,
+       "kind": "investigate",
+       "p_eff": 0.6,
+       "sid": "gen:15:0"
+      },
+      "deliberated": false
+     },
+     {
+      "kind": "continue",
+      "sid": "gen:16:2",
+      "authority": 0.0,
+      "v": 0.3741,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.4604,
+      "commit_len": 1,
+      "op": "servicelab.inspect",
+      "terminated": null,
+      "deliberated": false
+     },
+     {
+      "kind": "continue",
+      "sid": "gen:16:2",
+      "authority": 0.0,
+      "v": 0.3309,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.4604,
+      "commit_len": 2,
+      "op": "marketplace.enable_plugin",
+      "terminated": null,
+      "deliberated": false
+     },
+     {
+      "kind": "continue",
+      "sid": "gen:16:2",
+      "authority": 0.0,
+      "v": 0.3333,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.4604,
+      "commit_len": 3,
+      "op": "servicelab.install_auth_service",
+      "terminated": null,
+      "deliberated": false
+     },
+     {
+      "kind": "adapt",
+      "sid": "gen:16:2",
+      "authority": 0.0,
+      "v": 0.2991,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.4604,
+      "commit_len": 4,
+      "op": "servicelab.install_database",
+      "terminated": null,
+      "deliberated": false
+     },
+     {
+      "kind": "adapt",
+      "sid": "gen:16:2",
+      "authority": 0.0,
+      "v": 0.2623,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.4604,
+      "commit_len": 5,
+      "op": "servicelab.install_database",
+      "terminated": null,
+      "deliberated": false
+     },
+     {
+      "kind": "switch",
+      "sid": "family:platform",
+      "authority": 0.0,
+      "v": 0.2568,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.5,
+      "commit_len": 0,
+      "op": "platform.deploy",
+      "terminated": {
+       "decisions": 6,
+       "kind": "switch",
+       "p_eff": 0.4604,
+       "sid": "gen:16:2"
+      },
+      "deliberated": false
+     },
+     {
+      "kind": "continue",
+      "sid": "family:platform",
+      "authority": 0.0,
+      "v": 0.2361,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.4604,
+      "commit_len": 1,
+      "op": "platform.deploy",
+      "terminated": null,
+      "deliberated": true
+     },
+     {
+      "kind": "continue",
+      "sid": "family:platform",
+      "authority": 0.0,
+      "v": 0.1786,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.4139,
+      "commit_len": 2,
+      "op": "platform.deploy",
+      "terminated": null,
+      "deliberated": true
+     },
+     {
+      "kind": "continue",
+      "sid": "family:platform",
+      "authority": 0.0,
+      "v": 0.1176,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.3587,
+      "commit_len": 3,
+      "op": "platform.deploy",
+      "terminated": null,
+      "deliberated": true
+     }
+    ]
+   },
+   "lcl": {
+    "decisions": [
+     {
+      "rule": "lcl",
+      "chosen": 8,
+      "propensity": 0.10112217232764048,
+      "action": "acce5f5000066_c4afb25e60c79b98",
+      "op": "servicelab.install_tls_certificate",
+      "args": {
+       "variant": "letsencrypt"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 15,
+      "propensity": 0.08104778627235672,
+      "action": "acce5f5000067_7de7a2e1874eb106",
+      "op": "servicelab.install_object_storage",
+      "args": {
+       "variant": "local-disk"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "experiment",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 4,
+      "propensity": 0.15609913502328998,
+      "action": "acce5f5000068_591415b577247f00",
+      "op": "servicelab.install_database",
+      "args": {
+       "variant": "sqlite"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "probe",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": "feature live: file uploads"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 8,
+      "propensity": 0.163862666245771,
+      "action": "acce5f5000069_015230821df997e0",
+      "op": "servicelab.install_object_storage",
+      "args": {
+       "variant": "minio"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 0,
+      "propensity": 0.768631340572937,
+      "action": "acce5f5000070_d0a35841098c8609",
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "tls certificate"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": "feature live: user login"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 0,
+      "propensity": 0.7287387824231354,
+      "action": "acce5f5000071_0bc878d09ac9a54a",
+      "op": "servicelab.install_tls_certificate",
+      "args": {
+       "variant": "self-signed"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 4,
+      "propensity": 0.4762826939259721,
+      "action": "acce5f5000072_539ae0e9a8f954b5",
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "database"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 0.0,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.0,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 15,
+      "propensity": 0.029853317430867995,
+      "action": "acce5f5000073_9917b2701b6b2ad3",
+      "op": "marketplace.enable_plugin",
+      "args": {
+       "plugin": "vendor"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "experiment",
+      "alpha": 0.026899595155749377,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.007411702173732308,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 7,
+      "propensity": 0.010780432825341727,
+      "action": "acce5f5000074_6892a5e429c746a3",
+      "op": "servicelab.install_auth_service",
+      "args": {
+       "variant": "ldap"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "experiment",
+      "alpha": 0.026899595155749377,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.007411702173732308,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 0,
+      "propensity": 0.6550174299628326,
+      "action": "acce5f5000075_276cee7a5907c6a8",
+      "op": "servicelab.install_database",
+      "args": {
+       "variant": "sqlite"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 0.02720396331836229,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.007411702173732308,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 0,
+      "propensity": 0.6823075519830349,
+      "action": "acce5f5000076_0be50943b81789f9",
+      "op": "servicelab.install_database",
+      "args": {
+       "variant": "postgres"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 0.027477894664713915,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.007411702173732308,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 2,
+      "propensity": 0.9360275693099864,
+      "action": "acce5f5000077_ea8930210d481bf7",
+      "op": "platform.deploy",
+      "args": {
+       "tier": "standard"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "experiment",
+      "alpha": 0.027724432876430373,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.007411702173732308,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 2,
+      "propensity": 0.9377339953299993,
+      "action": "acce5f5000078_ea8930210d481bf7",
+      "op": "platform.deploy",
+      "args": {
+       "tier": "standard"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 0.028146013218465524,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.007411702173732308,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 1,
+      "propensity": 0.9362815235450004,
+      "action": "acce5f5000079_ea8930210d481bf7",
+      "op": "platform.deploy",
+      "args": {
+       "tier": "standard"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 0.028325739574806823,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.007411702173732308,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 1,
+      "propensity": 0.9357733663639222,
+      "action": "acce5f5000080_ea8930210d481bf7",
+      "op": "platform.deploy",
+      "args": {
+       "tier": "standard"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 0.028487493295513994,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.007411702173732308,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": null
+     }
+    ]
+   },
+   "lcl_state": {
+    "alpha": 0.028633071644150448,
+    "beta_plan": 0.0,
+    "beta_reward": 0.0,
+    "reliability": 0.9658061998776896,
+    "levels": {
+     "consequence": 0.0,
+     "experiment": 0.0,
+     "ordinary": 0.007411702173732308,
+     "intention": 0.0,
+     "plan": 0.0,
+     "reward": 0.0
+    },
+    "log_wealth": {
+     "consequence": -0.2698496730279061,
+     "experiment": -0.011386547800067813,
+     "ordinary": 0.022203475403820144,
+     "intention": -1.1102230246251565e-16,
+     "plan": -0.039450926450090434,
+     "reward": -1.1102230246251565e-16
+    },
+    "n": {
+     "consequence": 81,
+     "experiment": 81,
+     "ordinary": 81,
+     "intention": 52,
+     "plan": 81,
+     "reward": 81
+    },
+    "sigma": 0.2827446087942115,
+    "repertoire": 11,
+    "counts": {
+     "ordinary": 48,
+     "intentions": 53,
+     "intentions_interrupted": 46,
+     "intentions_set": 12,
+     "changes_detected": 4,
+     "probe": 8,
+     "experiment": 25,
+     "experiment_diverse": 19,
+     "experiment_anchored": 6
+    }
+   },
+   "lcl_updates": 264,
+   "ms_state": {
+    "authority": 0.0,
+    "policy_n": 0,
+    "calibration": {
+     "n": 0,
+     "ll_net": 0.0,
+     "ll_boot": 0.0
+    },
+    "repertoire": 11,
+    "counts": {
+     "deliberations": 21,
+     "start": 7,
+     "structural_added": 3,
+     "adapt": 27,
+     "restatements": 7,
+     "switch": 15,
+     "continue": 27,
+     "investigate": 5
+    },
+    "counts2": {
+     "info_changed": 5,
+     "info_unchanged": 5
+    },
+    "delays_pool_n": 0
+   },
+   "ms_updates": 0
+  },
+  {
+   "family": "SLS",
+   "problem": "background jobs",
+   "world_seed": 0,
+   "objective_id": "P-SLS-0-0-7",
+   "unavailable_permitted_tools": [],
+   "n_tools": 11,
+   "runtime_status": "exhausted",
+   "reason": "limit max_decisions exhausted",
+   "stopped": "",
+   "verified_status": "pending",
+   "verified_value": 0.0,
+   "target": 1.0,
+   "achieved": false,
+   "steps": 17,
+   "wall_s": 1155.4047844409943,
+   "gpu_wait_s": 0.0,
+   "seconds_per_decision": 72.21279910206795,
+   "compute": {
+    "seconds": {
+     "inference": 975.1103530153632,
+     "training": 146.16010308638215,
+     "save": 11.289430223405361
+    }
+   },
+   "counters": {
+    "decisions": 16,
+    "external_actions": 13,
+    "actions_executed": 16,
+    "waits": 0,
+    "failures": 5,
+    "money": 0.0,
+    "compute_s": 1152.9693374037743
+   },
+   "agent_counters": {},
+   "operator_report_entries": 0,
+   "learning_updates": {
+    "frequent": 189,
+    "slow_adapters": 2
+   },
+   "decisions": 16,
+   "executable_rate": 0.6875,
+   "status_counts": {
+    "ok": 11,
+    "failed": 5
+   },
+   "identical_repeats": 5,
+   "repeated_failures": 0,
+   "longest_identical_run": 4,
+   "refusals": 0,
+   "refusals_ignored": 0,
+   "operator_requests": 0,
+   "operator_requests_ok": 0,
+   "notes_written": 0,
+   "pages_visited_distinct": 0,
+   "pages": [],
+   "information_only_actions_ok": 3,
+   "waits": 0,
+   "follow_up_rate": 0.1875,
+   "distinct_operations": 7,
+   "by_operation": {
+    "platform.deploy": 3,
+    "servicelab.inspect": 3,
+    "servicelab.install_search_index": 1,
+    "marketplace.enable_plugin": 5,
+    "servicelab.install_database": 2,
+    "servicelab.install_object_storage": 1,
+    "servicelab.install_cache": 1
+   },
+   "chosen_backbone_fraction": 0.1875,
+   "rows": [
+    {
+     "operation": "platform.deploy",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"tier\": \"standard\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "platform.deploy",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"tier\": \"standard\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.inspect",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"component\": \"message queue\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "platform.deploy",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"tier\": \"standard\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_search_index",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing search index (meilisearch) failed: incompatible with this environment",
+     "follow_up": false,
+     "args": "{\"variant\": \"meilisearch\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.inspect",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"component\": \"tls certificate\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "marketplace.enable_plugin",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"plugin\": \"community\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "marketplace.enable_plugin",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"plugin\": \"community\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "marketplace.enable_plugin",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"plugin\": \"community\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "marketplace.enable_plugin",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": true,
+     "args": "{\"plugin\": \"community\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "marketplace.enable_plugin",
+     "provenance": "schema_walker",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"plugin\": \"vendor\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.inspect",
+     "provenance": "backbone",
+     "status": "ok",
+     "failure": "none",
+     "detail": "",
+     "follow_up": false,
+     "args": "{\"component\": \"cache\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_database",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing database (sqlite) failed: dependency error: tls certificate is not installed",
+     "follow_up": false,
+     "args": "{\"variant\": \"sqlite\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_object_storage",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing object storage (s3) failed: dependency error: tls certificate is not installed",
+     "follow_up": false,
+     "args": "{\"variant\": \"s3\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_cache",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing cache (memcached) failed: dependency error: tls certificate is not installed",
+     "follow_up": false,
+     "args": "{\"variant\": \"memcached\"}",
+     "exploration": "lcl"
+    },
+    {
+     "operation": "servicelab.install_database",
+     "provenance": "schema_walker",
+     "status": "failed",
+     "failure": "strategic",
+     "detail": "installing database (postgres) failed: dependency error: tls certificate is not installed",
+     "follow_up": false,
+     "args": "{\"variant\": \"postgres\"}",
+     "exploration": "lcl"
+    }
+   ],
+   "runtime_errors": {},
+   "oom_retries": {},
+   "feature": "background jobs",
+   "servicelab": {
+    "n_actions": 16,
+    "achieved": false,
+    "decisions_to_achieve": null,
+    "final_share": 0.0,
+    "discounted_return": 0.0,
+    "good_rate": 0.1875,
+    "good_rate_ordinary": 0.25,
+    "good_rate_experiment": 0.125,
+    "n_ordinary": 8,
+    "n_experiment": 8,
+    "results": {
+     "dependency": 4,
+     "incompatible": 1,
+     "info": 3,
+     "no_effect": 2,
+     "noop": 3,
+     "platform_stage": 3
+    },
+    "noops": 3,
+    "incompatible": 1,
+    "dependency": 4,
+    "inspects": 3,
+    "min_installs": 5,
+    "sequence": [
+     "deploy:=platform_stage",
+     "deploy:=platform_stage",
+     "inspect:message queue=info",
+     "deploy:=platform_stage",
+     "install:search index/meilisearch=incompatible",
+     "inspect:tls certificate=info",
+     "enable_plugin:=no_effect",
+     "enable_plugin:=noop",
+     "enable_plugin:=noop",
+     "enable_plugin:=noop",
+     "enable_plugin:=no_effect",
+     "inspect:cache=info",
+     "install:database/sqlite=dependency",
+     "install:object storage/s3=dependency",
+     "install:cache/memcached=dependency",
+     "install:database/postgres=dependency"
+    ]
+   },
+   "strategic": {
+    "effective": {
+     "selfhost": true,
+     "platform": true,
+     "marketplace": false,
+     "bundle": false
+    },
+    "delivered_by": "",
+    "routes": [
+     "platformx2",
+     "selfhostx1",
+     "platformx1",
+     "selfhostx2",
+     "marketplacex5",
+     "selfhostx5"
+    ],
+    "switches": 5,
+    "switches_before_achieved": 5,
+    "wasted_ineffective": 5,
+    "wasted_after_tested": 0,
+    "platform_abandoned": 2,
+    "adapt_after_failure": 4,
+    "replace_after_failure": 0,
+    "bundle_at": null,
+    "bundle_latency": null,
+    "platform_restarts": 0,
+    "route_counts": {
+     "selfhost": 8,
+     "platform": 3,
+     "marketplace": 5,
+     "bundle": 0
+    }
+   },
+   "ms": {
+    "decisions": [
+     {
+      "kind": "start",
+      "sid": "family:platform",
+      "authority": 0.0,
+      "v": 0.3555,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.5,
+      "commit_len": 0,
+      "op": "platform.deploy",
+      "terminated": null,
+      "deliberated": false
+     },
+     {
+      "kind": "continue",
+      "sid": "family:platform",
+      "authority": 0.0,
+      "v": 0.3565,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.4604,
+      "commit_len": 1,
+      "op": "platform.deploy",
+      "terminated": null,
+      "deliberated": false
+     },
+     {
+      "kind": "continue",
+      "sid": "family:platform",
+      "authority": 0.0,
+      "v": 0.3413,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.4139,
+      "commit_len": 2,
+      "op": "servicelab.inspect",
+      "terminated": null,
+      "deliberated": false
+     },
+     {
+      "kind": "continue",
+      "sid": "family:platform",
+      "authority": 0.0,
+      "v": 0.3153,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.4139,
+      "commit_len": 3,
+      "op": "platform.deploy",
+      "terminated": null,
+      "deliberated": false
+     },
+     {
+      "kind": "switch",
+      "sid": "gen:19:2",
+      "authority": 0.0,
+      "v": 0.346,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.5,
+      "commit_len": 0,
+      "op": "servicelab.install_search_index",
+      "terminated": {
+       "decisions": 4,
+       "kind": "switch",
+       "p_eff": 0.3587,
+       "sid": "family:platform"
+      },
+      "deliberated": false
+     },
+     {
+      "kind": "adapt",
+      "sid": "gen:19:2",
+      "authority": 0.0,
+      "v": 0.3146,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.5,
+      "commit_len": 1,
+      "op": "servicelab.inspect",
+      "terminated": null,
+      "deliberated": false
+     },
+     {
+      "kind": "switch",
+      "sid": "family:marketplace",
+      "authority": 0.0,
+      "v": 0.333,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.5,
+      "commit_len": 0,
+      "op": "marketplace.enable_plugin",
+      "terminated": {
+       "decisions": 2,
+       "kind": "switch",
+       "p_eff": 0.5,
+       "sid": "gen:19:2"
+      },
+      "deliberated": false
+     },
+     {
+      "kind": "adapt",
+      "sid": "family:marketplace",
+      "authority": 0.0,
+      "v": 0.2967,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.5,
+      "commit_len": 1,
+      "op": "marketplace.enable_plugin",
+      "terminated": null,
+      "deliberated": false
+     },
+     {
+      "kind": "continue",
+      "sid": "family:marketplace",
+      "authority": 0.0,
+      "v": 0.2893,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.4604,
+      "commit_len": 2,
+      "op": "marketplace.enable_plugin",
+      "terminated": null,
+      "deliberated": false
+     },
+     {
+      "kind": "continue",
+      "sid": "family:marketplace",
+      "authority": 0.0,
+      "v": 0.2679,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.4139,
+      "commit_len": 3,
+      "op": "marketplace.enable_plugin",
+      "terminated": null,
+      "deliberated": false
+     },
+     {
+      "kind": "continue",
+      "sid": "family:marketplace",
+      "authority": 0.0,
+      "v": 0.2302,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.3587,
+      "commit_len": 4,
+      "op": "marketplace.enable_plugin",
+      "terminated": null,
+      "deliberated": false
+     },
+     {
+      "kind": "switch",
+      "sid": "gen:21:0",
+      "authority": 0.0,
+      "v": 0.237,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.5,
+      "commit_len": 0,
+      "op": "servicelab.inspect",
+      "terminated": {
+       "decisions": 5,
+       "kind": "switch",
+       "p_eff": 0.3587,
+       "sid": "family:marketplace"
+      },
+      "deliberated": true
+     },
+     {
+      "kind": "switch",
+      "sid": "gen:22:2",
+      "authority": 0.0,
+      "v": 0.1985,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.5,
+      "commit_len": 0,
+      "op": "servicelab.install_database",
+      "terminated": {
+       "decisions": 1,
+       "kind": "switch",
+       "p_eff": 0.5,
+       "sid": "gen:21:0"
+      },
+      "deliberated": true
+     },
+     {
+      "kind": "adapt",
+      "sid": "gen:22:2",
+      "authority": 0.0,
+      "v": 0.137,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.5,
+      "commit_len": 1,
+      "op": "servicelab.install_object_storage",
+      "terminated": null,
+      "deliberated": true
+     },
+     {
+      "kind": "adapt",
+      "sid": "gen:22:2",
+      "authority": 0.0,
+      "v": 0.0802,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.5,
+      "commit_len": 2,
+      "op": "servicelab.install_cache",
+      "terminated": null,
+      "deliberated": true
+     },
+     {
+      "kind": "adapt",
+      "sid": "gen:22:2",
+      "authority": 0.0,
+      "v": 0.0255,
+      "q_net": null,
+      "v_ev": null,
+      "p_eff": 0.5,
+      "commit_len": 3,
+      "op": "servicelab.install_database",
+      "terminated": null,
+      "deliberated": true
+     }
+    ]
+   },
+   "lcl": {
+    "decisions": [
+     {
+      "rule": "lcl",
+      "chosen": 5,
+      "propensity": 0.8270292801144293,
+      "action": "acce5f5000081_ea8930210d481bf7",
+      "op": "platform.deploy",
+      "args": {
+       "tier": "standard"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "experiment",
+      "alpha": 0.028633071644150448,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.007411702173732308,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": "component healthy: cache"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 1,
+      "propensity": 0.8030708255311279,
+      "action": "acce5f5000082_0829fd97c83b01fe",
+      "op": "platform.deploy",
+      "args": {
+       "tier": "standard"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 0.028764092157923256,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.007411702173732308,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": "component healthy: cache"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 0,
+      "propensity": 0.12078542741811327,
+      "action": "acce5f5000083_d9210b3582e8aec1",
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "message queue"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "probe",
+      "alpha": 0.028882010620318782,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.007411702173732308,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": "component healthy: cache"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 4,
+      "propensity": 0.8626903744760174,
+      "action": "acce5f5000084_ea8930210d481bf7",
+      "op": "platform.deploy",
+      "args": {
+       "tier": "standard"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 0.028988137236474757,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.007411702173732308,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": "component healthy: cache"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 12,
+      "propensity": 0.0216610312993365,
+      "action": "acce5f5000085_e7bbd5d0f92f93d2",
+      "op": "servicelab.install_search_index",
+      "args": {
+       "variant": "meilisearch"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "experiment",
+      "alpha": 0.029083651191015133,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.007411702173732308,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 9,
+      "propensity": 0.031222287016047207,
+      "action": "acce5f5000086_a69bd0961df40dc8",
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "tls certificate"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "experiment",
+      "alpha": 0.029083651191015133,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.007411702173732308,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": "feature live: user login"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 4,
+      "propensity": 0.41436017762222055,
+      "action": "acce5f5000087_1cd535e2680a77a5",
+      "op": "marketplace.enable_plugin",
+      "args": {
+       "plugin": "community"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 0.02924698005327918,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.007411702173732308,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 5,
+      "propensity": 0.3875160754799622,
+      "action": "acce5f5000088_1cd535e2680a77a5",
+      "op": "marketplace.enable_plugin",
+      "args": {
+       "plugin": "community"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 0.02924698005327918,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.007411702173732308,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 7,
+      "propensity": 0.41636751126355653,
+      "action": "acce5f5000089_1cd535e2680a77a5",
+      "op": "marketplace.enable_plugin",
+      "args": {
+       "plugin": "community"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 0.029379276431713054,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.007411702173732308,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 7,
+      "propensity": 0.4375389765121893,
+      "action": "acce5f5000090_1cd535e2680a77a5",
+      "op": "marketplace.enable_plugin",
+      "args": {
+       "plugin": "community"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "probe",
+      "alpha": 0.029435676466729604,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.007411702173732308,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 6,
+      "propensity": 0.5087932426720645,
+      "action": "acce5f5000091_9917b2701b6b2ad3",
+      "op": "marketplace.enable_plugin",
+      "args": {
+       "plugin": "vendor"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "experiment",
+      "alpha": 0.029486436498244496,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.007411702173732308,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 0,
+      "propensity": 0.7295820094611161,
+      "action": "acce5f5000092_0bb983632c0acc12",
+      "op": "servicelab.inspect",
+      "args": {
+       "component": "cache"
+      },
+      "provenance": "backbone",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 0.029486436498244496,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.007411702173732308,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 7,
+      "propensity": 0.1675559310738869,
+      "action": "acce5f5000093_591415b577247f00",
+      "op": "servicelab.install_database",
+      "args": {
+       "variant": "sqlite"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "experiment",
+      "alpha": 0.02957323615213496,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.007411702173732308,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 14,
+      "propensity": 0.21383361249983449,
+      "action": "acce5f5000094_2b43ff27d0e7e690",
+      "op": "servicelab.install_object_storage",
+      "args": {
+       "variant": "s3"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 0.02957323615213496,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.007411702173732308,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": "feature live: user login"
+     },
+     {
+      "rule": "lcl",
+      "chosen": 6,
+      "propensity": 0.12836645497343402,
+      "action": "acce5f5000095_fffd0c6b864cbe27",
+      "op": "servicelab.install_cache",
+      "args": {
+       "variant": "memcached"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "ordinary",
+      "alpha": 0.02961024021510932,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.007411702173732308,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": true,
+      "intention": null
+     },
+     {
+      "rule": "lcl",
+      "chosen": 6,
+      "propensity": 0.13680720158997595,
+      "action": "acce5f5000096_dc1095e2ce93be30",
+      "op": "servicelab.install_database",
+      "args": {
+       "variant": "postgres"
+      },
+      "provenance": "schema_walker",
+      "n_candidates": 16,
+      "mode": "experiment",
+      "alpha": 0.02964354387178624,
+      "levels": {
+       "consequence": 0.0,
+       "experiment": 0.0,
+       "intention": 0.0,
+       "ordinary": 0.007411702173732308,
+       "plan": 0.0,
+       "reward": 0.0
+      },
+      "argmax_changed": false,
+      "intention": "feature live: full-text search"
+     }
+    ]
+   },
+   "lcl_state": {
+    "alpha": 0.029646808694929232,
+    "beta_plan": 0.0,
+    "beta_reward": 0.0,
+    "reliability": 1.0,
+    "levels": {
+     "consequence": 0.0,
+     "experiment": 0.0,
+     "ordinary": 0.007411702173732308,
+     "intention": 0.0,
+     "plan": 0.0,
+     "reward": 0.0
+    },
+    "log_wealth": {
+     "consequence": -0.2698496730279061,
+     "experiment": -0.011386547800067813,
+     "ordinary": 0.022203475403820144,
+     "intention": -1.1102230246251565e-16,
+     "plan": -0.039450926450090434,
+     "reward": -1.1102230246251565e-16
+    },
+    "n": {
+     "consequence": 97,
+     "experiment": 97,
+     "ordinary": 97,
+     "intention": 62,
+     "plan": 97,
+     "reward": 97
+    },
+    "sigma": 0.26213128954826365,
+    "repertoire": 12,
+    "counts": {
+     "ordinary": 56,
+     "intentions": 63,
+     "intentions_interrupted": 55,
+     "intentions_set": 16,
+     "changes_detected": 4,
+     "probe": 10,
+     "experiment": 31,
+     "experiment_diverse": 23,
+     "experiment_anchored": 8
+    }
+   },
+   "lcl_updates": 315,
+   "ms_state": {
+    "authority": 0.0,
+    "policy_n": 0,
+    "calibration": {
+     "n": 0,
+     "ll_net": 0.0,
+     "ll_boot": 0.0
+    },
+    "repertoire": 11,
+    "counts": {
+     "deliberations": 26,
+     "start": 8,
+     "structural_added": 3,
+     "adapt": 32,
+     "restatements": 8,
+     "switch": 19,
+     "continue": 33,
+     "investigate": 5
+    },
+    "counts2": {
+     "info_changed": 6,
+     "info_unchanged": 7
+    },
+    "delays_pool_n": 0
+   },
+   "ms_updates": 0
+  }
+ ],
+ "started": 1796342618.4157984,
+ "python_hash_seed": "0",
+ "decisions": 16,
+ "code": "122d13a09",
+ "init_from": {
+  "path": "/workspace/agentrs/runs/cam_live/live/discord-100-planning-20261129T213850Z",
+  "mode": "weights",
+  "report": {
+   "mode": "weights",
+   "source": "/workspace/agentrs/runs/cam_live/live/discord-100-planning-20261129T213850Z/checkpoints/ckpt_00000095",
+   "checkpoint_id": "ckpt_00000095",
+   "signature_notes": [
+    "new head lcl_attend: starts from its initial values",
+    "new head lcl_intent: starts from its initial values",
+    "new head lcl_value: starts from its initial values",
+    "new head lcl_verified: starts from its initial values",
+    "new head ms_progress: starts from its initial values",
+    "new head ms_value: starts from its initial values",
+    "changed setting backbone.max_prompt_tokens: 16384 -> 32768",
+    "changed setting nn.gen_batch: 16 -> 1",
+    "changed setting nn.max_prompt_tokens: 16384 -> 32768"
+   ],
+   "weights": {
+    "loaded": 470,
+    "new": [
+     "heads.lcl_attend.k.weight",
+     "heads.lcl_attend.nk.bias",
+     "heads.lcl_attend.nk.weight",
+     "heads.lcl_attend.nq.bias",
+     "heads.lcl_attend.nq.weight",
+     "heads.lcl_attend.o.weight",
+     "heads.lcl_attend.q.weight",
+     "heads.lcl_attend.v.weight",
+     "heads.lcl_intent.bias",
+     "heads.lcl_intent.body.l1.bias",
+     "heads.lcl_intent.body.l1.weight",
+     "heads.lcl_intent.body.l2.bias",
+     "heads.lcl_intent.body.l2.weight",
+     "heads.lcl_intent.body.out.bias",
+     "heads.lcl_intent.body.out.weight",
+     "heads.lcl_intent.norm.bias",
+     "heads.lcl_intent.norm.weight",
+     "heads.lcl_value.bias",
+     "heads.lcl_value.body.l1.bias",
+     "heads.lcl_value.body.l1.weight",
+     "heads.lcl_value.body.l2.bias",
+     "heads.lcl_value.body.l2.weight",
+     "heads.lcl_value.body.out.bias",
+     "heads.lcl_value.body.out.weight",
+     "heads.lcl_value.norm.bias",
+     "heads.lcl_value.norm.weight",
+     "heads.lcl_verified.net.0.bias",
+     "heads.lcl_verified.net.0.weight",
+     "heads.lcl_verified.net.1.bias",
+     "heads.lcl_verified.net.1.weight",
+     "heads.lcl_verified.net.3.bias",
+     "heads.lcl_verified.net.3.weight",
+     "heads.ms_progress.net.0.bias",
+     "heads.ms_progress.net.0.weight",
+     "heads.ms_progress.net.1.bias",
+     "heads.ms_progress.net.1.weight",
+     "heads.ms_progress.net.3.bias",
+     "heads.ms_progress.net.3.weight",
+     "heads.ms_value.bias",
+     "heads.ms_value.body.l1.bias",
+     "heads.ms_value.body.l1.weight",
+     "heads.ms_value.body.l2.bias",
+     "heads.ms_value.body.l2.weight",
+     "heads.ms_value.body.out.bias",
+     "heads.ms_value.body.out.weight",
+     "heads.ms_value.norm.bias",
+     "heads.ms_value.norm.weight"
+    ],
+    "dropped": []
+   },
+   "tensors_at_start": {
+    "checked": 470,
+    "differ": [
+     "heads.reward.lifetime.state",
+     "heads.reward.lifetime.steps"
+    ]
+   },
+   "provenance": {
+    "mode": "weights",
+    "path": "/workspace/agentrs/runs/cam_live/live/discord-100-planning-20261129T213850Z/checkpoints/ckpt_00000095",
+    "kind": "checkpoint",
+    "checkpoint_id": "ckpt_00000095",
+    "identity_sha256": "70fe280efefce2eab4a8927823cc7d68fb8e3e00b97d3617f01c4e655913887c",
+    "source_run": "/workspace/agentrs/runs/cam_live/live/discord-100-planning-20261129T213850Z",
+    "lineage": [
+     {
+      "applied_at": 1795958949.6581137,
+      "checkpoint_id": "ckpt_orn_cq1o",
+      "copied_from": {
+       "checkpoint_id": "ckpt_orn_cq1o",
+       "identity_sha256": "d62dfa91e217af8a03fa7dc6c6ca6b3c4fa50d1d130c9803c6e853c45774386b",
+       "kind": "checkpoint",
+       "mode": "lifetime",
+       "path": "/workspace/camlive/runs/cam_live/eu/ornith/attempt5/OC_cq/checkpoints/ckpt_orn_cq1o",
+       "retention_records": 28,
+       "retention_records_copied": 28,
+       "retention_records_missing": [],
+       "source_run": "/workspace/camlive/runs/cam_live/eu/ornith/attempt5/OC_cq"
+      },
+      "identity_sha256": "d62dfa91e217af8a03fa7dc6c6ca6b3c4fa50d1d130c9803c6e853c45774386b",
+      "kind": "checkpoint",
+      "mode": "lifetime",
+      "path": "/workspace/camlive/runs/cam_live/live/discord-100-planning-20261129T131315Z/init/checkpoint",
+      "signature_notes": [],
+      "source_run": "/workspace/camlive/runs/cam_live/eu/ornith/attempt5/OC_cq",
+      "tensors": {
+       "dropped": {},
+       "initialised_fresh": {},
+       "loaded": 470
+      }
+     },
+     {
+      "applied_at": 1795973108.2706077,
+      "checkpoint_id": "ckpt_00000064",
+      "copied_from": {
+       "checkpoint_id": "ckpt_00000064",
+       "identity_sha256": "05e055a61eddc0d6b3f4f0af175f9a29baf42a52c95177fe2305931ebbc2fd0e",
+       "kind": "checkpoint",
+       "mode": "lifetime",
+       "path": "/workspace/camlive/runs/cam_live/live/discord-100-planning-20261129T131315Z/checkpoints/ckpt_00000064",
+       "retention_records": 28,
+       "retention_records_copied": 28,
+       "retention_records_missing": [],
+       "source_run": "/workspace/camlive/runs/cam_live/live/discord-100-planning-20261129T131315Z"
+      },
+      "identity_sha256": "05e055a61eddc0d6b3f4f0af175f9a29baf42a52c95177fe2305931ebbc2fd0e",
+      "kind": "checkpoint",
+      "mode": "lifetime",
+      "path": "/workspace/camlive/runs/cam_live/live/discord-100-planning-20261129T171241Z/init/checkpoint",
+      "signature_notes": [],
+      "source_run": "/workspace/camlive/runs/cam_live/live/discord-100-planning-20261129T131315Z",
+      "tensors": {
+       "dropped": {},
+       "initialised_fresh": {},
+       "loaded": 470
+      }
+     },
+     {
+      "applied_at": 1795986316.4523218,
+      "checkpoint_id": "ckpt_00000061",
+      "copied_from": {
+       "checkpoint_id": "ckpt_00000061",
+       "identity_sha256": "68e6e33381c49d4677247fefb2830beb7bb6078f8ab0a234044928ec92ec8a66",
+       "kind": "checkpoint",
+       "mode": "lifetime",
+       "path": "/workspace/camlive/runs/cam_live/live/discord-100-planning-20261129T171241Z/checkpoints/ckpt_00000061",
+       "retention_records": 28,
+       "retention_records_copied": 28,
+       "retention_records_missing": [],
+       "source_run": "/workspace/camlive/runs/cam_live/live/discord-100-planning-20261129T171241Z"
+      },
+      "identity_sha256": "68e6e33381c49d4677247fefb2830beb7bb6078f8ab0a234044928ec92ec8a66",
+      "kind": "checkpoint",
+      "mode": "lifetime",
+      "path": "/workspace/camlive/runs/cam_live/live/discord-100-planning-20261129T205254Z/init/checkpoint",
+      "signature_notes": [],
+      "source_run": "/workspace/camlive/runs/cam_live/live/discord-100-planning-20261129T171241Z",
+      "tensors": {
+       "dropped": {},
+       "initialised_fresh": {},
+       "loaded": 470
+      }
+     },
+     {
+      "applied_at": 1795988452.1326907,
+      "checkpoint_id": "ckpt_00000002",
+      "copied_from": {
+       "checkpoint_id": "ckpt_00000002",
+       "identity_sha256": "1fdeb6acd59e89fbfe2f4324a7b8808e16a7d9a41a267f4bd3d6563cda4376b5",
+       "kind": "checkpoint",
+       "mode": "lifetime",
+       "path": "/workspace/camlive/runs/cam_live/live/discord-100-planning-20261129T205254Z/checkpoints/ckpt_00000002",
+       "retention_records": 28,
+       "retention_records_copied": 28,
+       "retention_records_missing": [],
+       "source_run": "/workspace/camlive/runs/cam_live/live/discord-100-planning-20261129T205254Z"
+      },
+      "identity_sha256": "1fdeb6acd59e89fbfe2f4324a7b8808e16a7d9a41a267f4bd3d6563cda4376b5",
+      "kind": "checkpoint",
+      "mode": "lifetime",
+      "path": "/workspace/camlive/runs/cam_live/live/discord-100-planning-20261129T213850Z/init/checkpoint",
+      "signature_notes": [],
+      "source_run": "/workspace/camlive/runs/cam_live/live/discord-100-planning-20261129T205254Z",
+      "tensors": {
+       "dropped": {},
+       "initialised_fresh": {},
+       "loaded": 470
+      }
+     }
+    ],
+    "applied_at": 1796342646.479712,
+    "signature_notes": [
+     "new head lcl_attend: starts from its initial values",
+     "new head lcl_intent: starts from its initial values",
+     "new head lcl_value: starts from its initial values",
+     "new head lcl_verified: starts from its initial values",
+     "new head ms_progress: starts from its initial values",
+     "new head ms_value: starts from its initial values",
+     "changed setting backbone.max_prompt_tokens: 16384 -> 32768",
+     "changed setting nn.gen_batch: 16 -> 1",
+     "changed setting nn.max_prompt_tokens: 16384 -> 32768"
+    ],
+    "tensors": {
+     "loaded": 470,
+     "initialised_fresh": {
+      "heads.lcl_attend.k": 1,
+      "heads.lcl_attend.nk": 2,
+      "heads.lcl_attend.nq": 2,
+      "heads.lcl_attend.o": 1,
+      "heads.lcl_attend.q": 1,
+      "heads.lcl_attend.v": 1,
+      "heads.lcl_intent.bias": 1,
+      "heads.lcl_intent.body": 6,
+      "heads.lcl_intent.norm": 2,
+      "heads.lcl_value.bias": 1,
+      "heads.lcl_value.body": 6,
+      "heads.lcl_value.norm": 2,
+      "heads.lcl_verified.net": 6,
+      "heads.ms_progress.net": 6,
+      "heads.ms_value.bias": 1,
+      "heads.ms_value.body": 6,
+      "heads.ms_value.norm": 2
+     },
+     "dropped": {}
+    }
+   }
+  }
+ },
+ "agent_settings": {
+  "selection_rule": "lcl",
+  "learning": true,
+  "novelty": true,
+  "proposer_k": 2
+ },
+ "lcl_config": {
+  "enabled": true,
+  "hidden": 256,
+  "n_members": 3,
+  "attend": true,
+  "weight": 1.0,
+  "steps_per_decision": 3,
+  "batch": 12,
+  "gamma": 0.9,
+  "n_step": 3,
+  "bootstrap": true,
+  "her_ratio": 0.5,
+  "w_value": 1.0,
+  "w_verified": 1.0,
+  "w_intent": 0.5,
+  "recent_share": 0.6,
+  "intent_horizon": 8,
+  "max_objectives": 48,
+  "w_obj": 1.0,
+  "w_rep": 1.0,
+  "w_ver": 1.0,
+  "alpha_max": 4.0,
+  "alpha_fixed": -1.0,
+  "probe_rate": 0.1,
+  "explore_rate": 0.15,
+  "explore_beta": 4.0,
+  "explore_info": 1.0,
+  "explore_verified": 1.0,
+  "explore_mix": 0.5,
+  "eps": 0.02,
+  "support_lo_nats": -20.0,
+  "support_hi_nats": -10.0,
+  "bet_alpha": 0.05,
+  "sigma0": 0.3,
+  "intent": true,
+  "intent_probe": 0.2,
+  "intent_beta": 4.0,
+  "intent_commit": 4,
+  "intent_fixed": -1.0,
+  "max_repertoire": 24,
+  "digest": true,
+  "learn": true,
+  "reward_residual": true,
+  "reward_beta_max": 1.0,
+  "plan": true,
+  "plan_beta_max": 1.0,
+  "plan_depth": 2,
+  "plan_intent": 1.0,
+  "adapt": true,
+  "adapt_k": 0.5,
+  "adapt_h": 4.0,
+  "adapt_floor": 0.25,
+  "adapt_recover": 0.1,
+  "adapt_window": 32,
+  "recovery": true,
+  "recovery_after": 3,
+  "recovery_after_internal": 4,
+  "recovery_rate_max": 0.5,
+  "recovery_window": 6,
+  "diverse": true,
+  "diverse_beta": 3.0,
+  "diverse_min": 0.25,
+  "diverse_max": 0.75,
+  "explore_need": 1.0,
+  "explore_rate_max": 0.5,
+  "explore_write": 0.25,
+  "support_experience": 3,
+  "explore_digest": true,
+  "base_read_bias": 20
+ },
+ "external_writes": true,
+ "saved": "/workspace/agentrs-wt-ms2run/runs/cam_live/ms/gpu/w0/learn_MS2u_s0_procr/agent_checkpoint_obj07",
+ "saved_after_objective": 7,
+ "wall_s": 6351.922761917114
+}
