@@ -470,6 +470,22 @@ Caveats:
 4. **Neither mechanism is integration evidence.** Carry-forward without reasoning loses quality; SG did not complete
    in this 1+1 pilot. Each comparison is a single objective per arm and layout.
 
+**Round 2, corrected** (REGL with board input allowed, verified through the real harness; `sg.persist`; 60-decision
+budget for both arms; layout 0; one objective per arm; code `122d13a09`; `regl_round2_s0.json`,
+`regl_round2_traces.json`):
+
+| arm | progress | decisions (min) | fill / click | read share | first fill / click | subgoals (CAM's own) |
+|---|---|---|---|---|---|---|
+| L (current CAM) | 0 | 59 (86) | 1 | 0.92 | decision 41 | - |
+| SGp (persistent subgoal focus, notes on) | 0 | 59 (82) | 5 | 0.75 | decision 21 | (1) "build a website/blog in the sandbox and deploy it" (decisions 2-13, SUBGOAL_DONE); (2) "ENABLE get_member_events (data permission member_list)" (13-50, SUBGOAL_DONE) - **an obsolete belief**: member_list is granted here as live; (3) "create an account" (51-end, still active) |
+
+- Neither arm registered within 60 decisions.
+- The persistent focus does hold CAM on its subgoal: 53 focused decisions, and fewer reads than L.
+- But 37 of its 59 decisions went to a subgoal resting on a stale belief from its carried notes, and the board subgoal
+  came last.
+- The notes ablation (SGp without the carried-notes index) is the next measurement. It was not run: the GPU slot went
+  to the generation-2 arm (section 5). Layout 2 is also open.
+
 **Next steps the evidence points to (not done).**
 - **SG variant:** while the subgoal is unfinished, the focused context persists across episodes, and full
   deliberation returns only on SUBGOAL_DONE / ABANDON or a hard failure. Episodes that ended on a page error then
