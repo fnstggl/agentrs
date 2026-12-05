@@ -1,10 +1,10 @@
 {
- "exported_at": "2026-12-05T21:57:14Z",
+ "exported_at": "2026-12-05T22:27:31Z",
  "files": {
   "decisions": {
-   "bytes": 2265957,
+   "bytes": 4226171,
    "invalid_json_lines": 0,
-   "lines": 14,
+   "lines": 25,
    "parts": [
     {
      "bytes": 766914,
@@ -32,61 +32,104 @@
      ],
      "part": "decisions/part-0003.jsonl",
      "sha256": "56bb5af3acff18655ab436077dd4f5ff38490d782da584714d3fd180208dd98a"
+    },
+    {
+     "bytes": 887458,
+     "lines": [
+      15,
+      19
+     ],
+     "part": "decisions/part-0004.jsonl",
+     "sha256": "07f1c6451a43b3c11bb4962eb0d88c0d33e32fc3f804daa7bf055c4f3b6724ff"
+    },
+    {
+     "bytes": 850571,
+     "lines": [
+      20,
+      24
+     ],
+     "part": "decisions/part-0005.jsonl",
+     "sha256": "b02b79c68b4a39529c55ab8fdff8d0f38f34cd2e8122663d0318c6bcf3147fa5"
+    },
+    {
+     "bytes": 222185,
+     "lines": [
+      25,
+      25
+     ],
+     "part": "decisions/part-0006.jsonl",
+     "sha256": "0628252920a8d31af53617ca65e9d3bd453107eade3a5c3bce72ed10f3058d1d"
     }
    ]
   },
   "events": {
-   "bytes": 407778,
+   "bytes": 791122,
    "invalid_json_lines": 0,
-   "lines": 290,
+   "lines": 517,
    "parts": [
     {
-     "bytes": 407778,
+     "bytes": 791122,
      "lines": [
       1,
-      290
+      517
      ],
      "part": "events/part-0001.jsonl",
-     "sha256": "270abc9fcdc67812550f0afe446f65be336606fb180f490032becfc0299f535b"
+     "sha256": "c1d069e125159e68c790a9c57c44cd778225bb462ba0071c7a2d915e2d260e87"
     }
    ]
   },
   "learning_updates": {
-   "bytes": 139718,
+   "bytes": 245744,
    "invalid_json_lines": 0,
-   "lines": 62,
+   "lines": 112,
    "parts": [
     {
-     "bytes": 139718,
+     "bytes": 245744,
      "lines": [
       1,
-      62
+      112
      ],
      "part": "learning_updates/part-0001.jsonl",
-     "sha256": "75908d1a08e8c65f27d3480f95a1979c2033a863a22187271fbc55ad824a9081"
+     "sha256": "bf7d33d09cfb65ef636fa489811a55a48b414d04c7cad691bb5906e0395cd614"
     }
    ]
   },
   "meta_updates": {
-   "bytes": 12452,
+   "bytes": 22520,
    "invalid_json_lines": 0,
-   "lines": 14,
+   "lines": 25,
    "parts": [
     {
-     "bytes": 12452,
+     "bytes": 22520,
      "lines": [
       1,
-      14
+      25
      ],
      "part": "meta_updates/part-0001.jsonl",
-     "sha256": "816ef4b254931596782b656dc8bb80a8a76c8ddc74b412c7701c29dac13ccb6a"
+     "sha256": "6febd8697cd5e0e8e7c12eeba65b3ab8c8ad0c4b8497185516ac5e7f9dff03d4"
+    }
+   ]
+  },
+  "obstacles": {
+   "bytes": 15327,
+   "invalid_json_lines": 0,
+   "lines": 11,
+   "parts": [
+    {
+     "bytes": 15327,
+     "lines": [
+      1,
+      11
+     ],
+     "part": "obstacles/part-0001.jsonl",
+     "sha256": "e80768e376405da60f1a4ddecbf3c62425d0fb1c9e7c5280edc580370f26ec19"
     }
    ]
   },
   "predictions": {
-   "bytes": 1392363,
+   "bytes": 2625394,
    "invalid_json_lines": 0,
-   "lines": 1247,
+   "lines": 2346,
    "parts": [
     {
      "bytes": 899152,
@@ -98,13 +141,22 @@
      "sha256": "70c288d9ba292efde251c33222e98c48d8b5fb4615917797bddafbc5b945ae3d"
     },
     {
-     "bytes": 493211,
+     "bytes": 899743,
      "lines": [
       810,
-      1247
+      1607
      ],
      "part": "predictions/part-0002.jsonl",
-     "sha256": "bca307187143b175a86dfc10d8e8eca9ff580a1df282e6c13c922559dd3757cb"
+     "sha256": "51b31b0f4460385865b75bf206e6ed52f227d5a1622c655cf99bdc45ae809322"
+    },
+    {
+     "bytes": 826499,
+     "lines": [
+      1608,
+      2346
+     ],
+     "part": "predictions/part-0003.jsonl",
+     "sha256": "2ea5ddf84dc0aeae39256db3c46e46741ea70e9ddb612ae6e8b8b3e3edddaa59"
     }
    ]
   }
@@ -115,24 +167,28 @@
  "scrubbed": {},
  "source": {
   "decisions": [
-   2265957,
-   1796507481
+   4226171,
+   1796509591
   ],
   "events": [
-   407778,
-   1796507566
+   791122,
+   1796509637
   ],
   "learning_updates": [
-   139718,
-   1796507508
+   245744,
+   1796509612
   ],
   "meta_updates": [
-   12452,
-   1796507509
+   22520,
+   1796509613
+  ],
+  "obstacles": [
+   15327,
+   1796509612
   ],
   "predictions": [
-   1392363,
-   1796507549
+   2625394,
+   1796509636
   ]
  },
  "source_dir": "/workspace/agentrs/runs/cam_live/live/discord-100-live-20261205T204716Z"
