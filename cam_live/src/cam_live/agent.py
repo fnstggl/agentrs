@@ -147,10 +147,15 @@ class AgentSettings:
                                              # (completed, failed or not executable), the next decision continues the
                                              # backbone's conversation from its own turn, one tool response per call
                                              # (what was returned, or why it was not executed), instead of a rebuilt
-                                             # prompt. Evaluation and selection are unchanged; the thread ends when CAM
-                                             # selects an action that is not the thread's, after plan_thread_turns
-                                             # turns, when an operator message arrives, when it no longer fits the
-                                             # window, or after plan_thread_max_age_s; a rebuilt prompt follows
+                                             # prompt. Evaluation and selection are unchanged; an action CAM selects
+                                             # that the backbone did not write in this conversation (an exploration
+                                             # of the schema walker) is a turn of it too - CAM's call and its
+                                             # response, as the rebuilt prompt lists CAM's executed actions as its
+                                             # own calls (live run 19: ending the thread there ended 10 of 16
+                                             # continued conversations after 1-3 turns). The thread ends after
+                                             # plan_thread_turns turns, when an operator message arrives, when it no
+                                             # longer fits the window, or after plan_thread_max_age_s; a rebuilt
+                                             # prompt follows
     plan_thread_turns: int = 8               # PT: at most this many of the backbone's own turns in one thread
     plan_thread_result_chars: int = 2000     # PT: characters of each tool response of the newest turn (older: 600)
     plan_thread_max_age_s: float = 3600.0    # PT: a thread older than this ends (what it shows is no longer current)
@@ -2185,7 +2190,7 @@ class CamLiveAgent:
         self.proposer.last_sample_plans = []
         if cont:
             if best is None:
-                self._end_thread(f"CAM selected {ch.operation}, not a call the backbone wrote in this conversation")
+                self._thread_cam_turn(decision, ch)
             else:
                 self._thread_turn(decision, ch, best[1], best[2][:max(0, int(self.settings.plan_max_steps))])
         if best is None or not best[2]:
@@ -2238,14 +2243,9 @@ class CamLiveAgent:
         texts = list(getattr(self.proposer, "last_sample_texts", None) or [])
         reasons = list(getattr(self.proposer, "last_sample_reasoning", None) or [])
         raw = str(texts[s_idx]) if s_idx < len(texts) else ""
-        def call_of(a: ActionSpec) -> Dict[str, Any]:
-            args = _jsonable(a.arguments) if isinstance(a.arguments, dict) else {}
-            if a.steps and not args.get("steps"):         # a program: the steps it was written with
-                args = {"steps": [{"operation": x.operation, "arguments": _jsonable(x.arguments)} for x in a.steps]}
-            return {"operation": a.operation, "arguments": args}
         turn = {"reasoning": (str(reasons[s_idx]) if s_idx < len(reasons) else "")[:12000],
                 "content": raw.split("<tool_call>")[0].strip()[:2000],
-                "calls": [call_of(a) for a in [ch] + list(steps)],
+                "calls": [self._thread_call_of(a) for a in [ch] + list(steps)],
                 "responses": [], "end": "", "decision": decision.decision_id}
         inp = self._proposal_inputs or {}
         if inp.get("thread") and self.thread is not None:
@@ -2269,6 +2269,33 @@ class CamLiveAgent:
                                           "calls": [c["operation"] for c in turn["calls"]]}
 
     @staticmethod
+    def _thread_call_of(a: ActionSpec) -> Dict[str, Any]:
+        args = _jsonable(a.arguments) if isinstance(a.arguments, dict) else {}
+        if a.steps and not args.get("steps"):             # a program: the steps it was written with
+            args = {"steps": [{"operation": x.operation, "arguments": _jsonable(x.arguments)} for x in a.steps]}
+        return {"operation": a.operation, "arguments": args}
+
+    def _thread_cam_turn(self, decision: Decision, ch: ActionSpec) -> None:
+        """CAM selected a call the backbone did not write in this conversation (an exploration of the schema walker,
+        or the only feasible candidate when no sample's call was valid): the conversation continues with CAM's call
+        and, after its execution, its response - as the rebuilt prompt lists every executed action as CAM's own call
+        (``native_format.native_messages``). The backbone's own turns keep their reasoning and calls. Live run 19
+        (2026-12-05): ending the conversation here ended 10 of 16 continued conversations after 1-3 turns, and each
+        next decision read a rebuilt prompt again."""
+        if self.thread is None:
+            return
+        if not (self._proposal_inputs or {}).get("thread"):
+            self._end_thread(f"CAM selected {ch.operation} in a decision that did not continue the conversation")
+            return
+        self.thread["turns"].append({"reasoning": "", "content": "", "calls": [self._thread_call_of(ch)],
+                                     "responses": [], "end": "", "decision": decision.decision_id, "by": "cam"})
+        self.counters["thread_cam_turns"] += 1
+        self.thread["await"] = decision.decision_id
+        decision.diagnostics["thread"] = {"turn": len(self.thread["turns"]),
+                                          "from_decision": self.thread["from_decision"],
+                                          "calls": [ch.operation], "by": "cam"}
+
+    @staticmethod
     def _thread_response(result: ActionResult) -> str:
         """One tool response: the status (with the environment's detail when it did not succeed) and what the
         environment returned, each observation with its id (element references belong to it)."""
@@ -2290,14 +2317,17 @@ class CamLiveAgent:
         th["turns"][-1]["responses"].append(self._thread_response(result))
 
     def _render_thread(self, level: int) -> List[Dict[str, Any]]:
-        """The turns as the backbone reads them: level 0 - the newest turn's reasoning, its responses within
-        ``plan_thread_result_chars``, older turns without reasoning and responses within 600 characters; level 1 -
-        no reasoning, 1200 / 300 characters. A call without a response was not executed: its response says why."""
+        """The turns as the backbone reads them: level 0 - the reasoning of the newest turn the backbone wrote, the
+        responses from that turn on within ``plan_thread_result_chars``, older turns without reasoning and responses
+        within 600 characters; level 1 - no reasoning, 1200 / 300 characters. A call without a response was not
+        executed: its response says why. (CAM's own turns - ``by: cam`` - have no reasoning.)"""
         s = self.settings
         turns = (self.thread or {}).get("turns") or []
+        own = [i for i, t in enumerate(turns) if t.get("by") != "cam"]
+        last_own = own[-1] if own else len(turns) - 1
         out = []
         for i, t in enumerate(turns):
-            newest = i == len(turns) - 1
+            newest = i >= last_own
             rc = int(s.plan_thread_result_chars) if newest else 600
             if level >= 1:
                 rc = min(rc, 1200 if newest else 300)
@@ -2306,7 +2336,7 @@ class CamLiveAgent:
                 r = t["responses"][j] if j < len(t["responses"]) else \
                     f"not executed: {t.get('end') or 'the plan ended before this call'}"
                 resp.append(r if len(r) <= rc else r[:max(0, rc - 4)].rstrip() + " ...")
-            out.append({"reasoning": t["reasoning"] if newest and level == 0 else "", "content": t["content"],
+            out.append({"reasoning": t["reasoning"] if i == last_own and level == 0 else "", "content": t["content"],
                         "calls": t["calls"], "responses": resp})
         return out
 

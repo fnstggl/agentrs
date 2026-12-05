@@ -156,23 +156,57 @@ def test_a_step_that_fails_is_answered_with_the_failure_and_the_rest_with_why_it
         agent.close()
 
 
-def test_the_thread_ends_on_another_choice_an_operator_message_or_its_turn_limit(tmp_path):
+def test_a_call_cam_selects_itself_is_a_turn_of_the_conversation(tmp_path):
+    """Live run 19: CAM's exploration (a schema-walker candidate) ended 10 of 16 continued conversations after 1-3
+    turns. Its call and response are now a turn of the conversation, and the backbone continues after it."""
     tools = _tools(walker=True)
     agent, seen = _agent(tmp_path)
-    try:                                                       # CAM selects a candidate the backbone did not write
+    try:
         d0 = _choose(agent, agent.propose(tools, 12), "api.read_page")
-        agent.record_result(d0, _result(agent, d0, text="r"))
+        agent.record_result(d0, _result(agent, d0, text="credential secret:acct.example.org.1"))
         cands = agent.propose(tools, 12)
         assert _thread_of(seen[-1])                            # it was offered the continued conversation
         other = [c for c in cands if "backbone" not in c.provenance.split("+")]
         d1 = agent.select([e for e in agent.evaluate(cands) if e.action.action_id == other[0].action_id])
-        assert agent.thread is None and "not a call the backbone wrote" in agent.last["thread_end"]
-        assert "thread" not in d1.diagnostics
-        agent.record_result(d1, _result(agent, d1))
-        agent.propose(tools, 12)
-        assert _thread_of(seen[-1]) == []                      # a rebuilt prompt again
+        assert agent.thread is not None and agent.counters["thread_cam_turns"] == 1
+        assert d1.diagnostics["thread"] == {"turn": 2, "from_decision": d0.decision_id,
+                                            "calls": [other[0].operation], "by": "cam"}
+        assert agent.plan is None                              # the backbone's unexecuted turn is not committed
+        agent.record_result(d1, _result(agent, d1, text="marked"))
+        cands = agent.propose(tools, 12)
+        th = _thread_of(seen[-1])
+        assert [m["role"] for m in th] == ["assistant", "tool", "assistant", "tool"]
+        assert th[0]["content"] == "I need my credential first."   # the backbone's own turn, unchanged
+        assert th[2]["content"] == "" and th[2]["tool_calls"][0]["function"]["name"] == other[0].operation
+        assert th[3]["content"].startswith("status: ok | returned: observation obs_r")
+        assert th[3]["content"].endswith(": marked")
+        assert "credential secret:acct.example.org.1" in th[1]["content"]
+        d2 = _choose(agent, cands, "api.fill")                 # the backbone continues after CAM's call
+        assert d2.diagnostics["thread"]["turn"] == 3 and agent.counters["threads_started"] == 1
     finally:
         agent.close()
+
+
+def test_the_newest_backbone_turn_keeps_its_reasoning_after_cams_call(tmp_path):
+    agent, _ = _agent(tmp_path)
+    try:
+        call = {"operation": "api.read_page", "arguments": {"url": "u"}}
+        agent.thread = {"turns": [
+            {"reasoning": "old plan", "content": "a", "calls": [call], "responses": ["r" * 900], "end": ""},
+            {"reasoning": "register on the site now", "content": "b", "calls": [call], "responses": ["s" * 900],
+             "end": ""},
+            {"reasoning": "", "content": "", "calls": [call], "responses": ["t" * 900], "end": "", "by": "cam"}]}
+        r0 = agent._render_thread(0)
+        assert [t["reasoning"] for t in r0] == ["", "register on the site now", ""]
+        assert [len(t["responses"][0]) for t in r0] == [600, 900, 900]   # full from the backbone's newest turn on
+        assert all(t["reasoning"] == "" for t in agent._render_thread(1))
+    finally:
+        agent.thread = None
+        agent.close()
+
+
+def test_the_thread_ends_on_an_operator_message_or_its_turn_limit(tmp_path):
+    tools = _tools(walker=True)
     agent, seen = _agent(tmp_path)
     try:                                                       # an operator message arrives
         d0 = _choose(agent, agent.propose(tools, 12), "api.read_page")
