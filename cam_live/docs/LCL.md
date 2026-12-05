@@ -254,10 +254,61 @@ progress +0.206 (p 0.0001); E1 - F return +0.152 [+0.070, +0.233], p 0.005, achi
 -0.028 (p 0.66), incompatible installs -1.25 (p 0.002)**. Pooling mixes code versions and the old verifier in the
 first half; each half stands on its own above.
 
-**Not repeated (pending a GPU):** world 1 on the corrected code (does the changed-mechanics adaptation of the targeted
-integrations - reliability lowering alpha - stop the perseveration?) and the generation probe with the real final
-weights (`scripts/sl_reval_tail.sh`, ~1.5 h). Frozen Ornith (A) and the in-context-history arms (EH / FH / AH) were not
-re-run: E8 - A above uses the original eval_A (other code, 54da77ace).
+### Second part (2026-12-04; `scripts/sl_reval_chain2.sh`, GPU 3)
+
+**Different mechanics on the corrected code** (world 1, 4 objectives; evidence `reval/othermech_cur_w1.md`): F 1 / 4,
+return 0.103; E8 (the corrected run's final weights) 0 / 4, 0.000, progress-action rate 0.000 vs 0.179, learned ranking
+0.42 vs 0.65. The perseveration is worse than on the original code: **63 of 64 decisions were `install object storage
+(minio)`** - world 0's compatible variant; world 1's is local-disk - each answered "incompatible". The changed-mechanics
+detector of the targeted integrations never fired (reliability stayed 1.0 in all four objectives, beta_plan 0), and in
+these evaluations authority is fixed at full. Neither LCL's support rule (it withholds the learned advantage only
+from exact repeats whose verified change *succeeded*) nor anything else stops CAM from repeating an action whose
+verified result was a failure fifteen times in a row. This is a robustness defect of acting at full authority on
+acquired values, not only a limit of transfer: in the live agent authority is earned and can be lost, but nothing
+blocks an identical repeat of a verified failure within an objective.
+
+**Generation probe with the real final weights** (original probe code c4e076bd8, same 11 situations and seeds;
+`reval/generation_probe_E8_w0.json`): progress choices **10 / 11** (first-objective weights 6 / 11, pre-learning
+2 / 11); the chosen action differs from the pre-learning arm's in 9 / 11. The intention head's values are higher and
+differentiated (0.35-0.39 vs a flat 0.12 pre-learning, 0.17-0.25 after one objective), but the sampled intention was
+the pre-learning arm's in all 11 situations, and what Ornith generated differed in 6 / 11 - where, as in the original
+probe, the arms' own histories also differ after the first situation of a seed. So with the final weights the acquired
+competence shows in **selection** (which candidate is executed); "the learned intention changes what Ornith generates"
+is not re-established.
+
+**Frozen Ornith with its own earlier records, final weights** (the comparison's original code 9e4270372, matched with
+the original eval_FH / eval_AH; evidence `reval/records_e9e_w0.md`):
+
+| arm (past objectives' records in the prompt) | achieved | return | ordinary progress | incompatible / obj |
+|---|---:|---:|---:|---:|
+| FH: pre-learning weights + records | 0 / 8 | 0.173 | 0.156 | 1.62 |
+| AH: frozen Ornith + records | 3 / 8 | 0.236 | 0.225 | 1.88 |
+| EH (earlier): first-objective weights + records | 5 / 8 | 0.431 | 0.355 | 1.38 |
+| **EH8: final weights + records (new)** | **6 / 8** | **0.367** | **0.335** | **0.12** |
+
+EH8 - FH: return **+0.193 [+0.065, +0.296], p 0.039**, achieved +6 (p 0.031), progress +0.178 (p 0.039): the acquired
+weights add beyond in-context records. EH8 - AH: return +0.130 [-0.006, +0.244], **p 0.094** (achieved +3, p 0.375;
+incompatible -1.75, p 0.016): the margin over frozen Ornith *with* records is smaller than reported (EH - AH +0.195,
+p 0.039) and not significant over 8 objectives. EH8 - EH: -0.064, p 0.61. Records on top of the final weights did not
+add return here (E8 0.412 without records on e66b87cbd, EH8 0.367 with; different commits, so not paired).
+
+**Superlearner's held-out arms from their final checkpoints** (feat/cam-superlearner + the fixed `servicelab.py`, branch
+`feat/superlearner-reval` d940b3eab; starts `sl_super/w0/learn_L/obj07` decisions=109 and `learn_S/obj07` decisions=111;
+all arms weights-unchanged, start exact, 0 wrong labels; evidence `reval/superlearner_heldout_final_w0.md`):
+
+| arm | weights | achieved | return | ordinary progress | learned ranking U / executed |
+|---|---|---:|---:|---:|---|
+| A: frozen Ornith (original record, 70b18d86a) | - | 4 / 8 | 0.201 | 0.218 | - |
+| E (earlier) / **E8** | LCL learning run, objective 1 / **final** | 3 / 8 / **5 / 8** | 0.426 / **0.371** | 0.269 / **0.269** | 0.63 / 0.71 -> **0.70 / 0.80** |
+| ES (earlier) / **ES8** (pi_S at fixed weight 1) | superlearner run, objective 1 / **final** | 1 / 8 / **5 / 8** | 0.253 / **0.324** | 0.190 / **0.267** | 0.67 / 0.79 -> **0.88 / 0.90** |
+| ESG (earlier) / **ESG8** (as designed) | superlearner run, objective 1 / **final** | 2 / 8 / **7 / 8** | 0.335 / **0.491** | 0.219 / **0.407** | 0.64 / 0.73 -> **0.85 / 0.89** |
+
+ES8 - E8: return -0.047 [-0.292, +0.213], p 0.73; ESG8 - E8: +0.120 [-0.103, +0.352], p 0.36 (progress +0.139,
+p 0.10); ESG8 - A +0.290 [+0.168, +0.409], p 0.008; E8 - A +0.170, p 0.078. Superlearner's verdict that its parts
+"transfer worse" came from first-objective weights and does not hold: with the final weights no difference from
+LCL alone is detectable (8 objectives each), and the point estimates favour the design-as-intended arm. ESG8's
+search authority `level(search)` stayed 0 in every objective, so its margin is the actor's slots and memory in the
+offer, not search.
 
 ### Audit: which earlier results stand
 
@@ -267,10 +318,10 @@ re-run: E8 - A above uses the original eval_A (other code, 54da77ace).
 | L2 6 / 8, return 0.393, authority 0 -> 4.0 | learning run | no (its own agent_checkpoint is also first-objective, decisions=11, but no reported arm loaded it) | no (0 / 65) | supported |
 | held-out E vs F 5 / 8 vs 0 / 8, +0.192 (p 0.023); ranking 0.78 vs 0.41; vs frozen Ornith +0.167 | weights after objective 1 | **yes** | yes (E 17, F 13) | **correct for 1 objective of learning, not for "trained weights"**; one-objective competence did not replicate (corrected E1 0 / 8, +0.112, p 0.125). The trained-weights claim now rests on E8: 5 / 8 and 7 / 8 vs 0 / 8, +0.260 and +0.286 (p 0.008 each) |
 | other mechanics: no transfer (0.194 vs 0.189) | weights after objective 1 | **yes** | yes (E 7, F 6) | **corrected**: the final weights transfer negatively (0 / 4, 0.000 vs 0.189), perseverating on world-0 solutions |
-| generation probe: intention head values outcomes, generation follows, progress choices 6 vs 2 of 11 | probe_E loaded `learn_L/agent_checkpoint` (objective 1) | **yes** | n/a | **needs re-validation** (re-run with the final weights queued) |
-| frozen Ornith + own records: EH 5 / 8 vs AH 3 / 8 (+0.195), vs FH +0.258; E -> EH 0.344 -> 0.431 | EH: weights after objective 1 | **yes** (EH) | yes (EH 5, FH 2, AH 8) | **needs re-validation** (not repeated) |
+| generation probe: intention head values outcomes, generation follows, progress choices 6 vs 2 of 11 | probe_E loaded `learn_L/agent_checkpoint` (objective 1) | **yes** | n/a | **partly**: with the final weights progress choices 10 / 11 vs 2 / 11 and higher intention values, but the sampled intention is the pre-learning arm's in 11 / 11, so "generation follows the learned intention" is not re-established |
+| frozen Ornith + own records: EH 5 / 8 vs AH 3 / 8 (+0.195), vs FH +0.258; E -> EH 0.344 -> 0.431 | EH: weights after objective 1 | **yes** (EH) | yes (EH 5, FH 2, AH 8) | **partly**: final weights + records vs pre-learning + records +0.193, p 0.039 (holds); vs frozen Ornith + records +0.130, p 0.094 (not significant); records did not add return on top of the final weights |
 | SUPERLEARNER.md:446-454 learning phase (L 5 / 8 vs S 5 / 8; level(search) 0) | learning runs | no | no (0 / 78, 0 / 79) | supported (one world, one seed) |
-| SUPERLEARNER.md:459-472 held-out E 3 / 8 0.426, ES 1 / 8, ESG 2 / 8 and its verdict; :413-431 smoke "weights from sl/main/w0/learn_L" | their learn_L / learn_S `agent_checkpoint`: decisions 16 / 14 of ~110 (objective 1) | **yes** | yes (E 12, ES 2, ESG 6, A 25) | **needs re-validation**; the final runtime checkpoints exist (learn_L obj07 decisions=109, learn_S obj07 111), so it is one held-out run per arm. feat/cam-superlearner still has the pre-fix `servicelab.py` |
+| SUPERLEARNER.md:459-472 held-out E 3 / 8 0.426, ES 1 / 8, ESG 2 / 8 and its verdict ("the remaining parts transfer worse"); :413-431 smoke "weights from sl/main/w0/learn_L" | their learn_L / learn_S `agent_checkpoint`: decisions 16 / 14 of ~110 (objective 1) | **yes** | yes (E 12, ES 2, ESG 6, A 25) | **verdict not supported** with the final checkpoints (below): ES8 - E8 -0.047, p 0.73; ESG8 - E8 +0.120, p 0.36 - no detectable difference either way; the smoke's weight source is misdescribed |
 | CAM_LIVE_LEDGER.md (2026-11-30 11:10-13:05 entry) | cites eval_E | yes | yes | correction note added there |
 
 Audit evidence: `reval/audit_lcl_original_runs.{txt,json}`, `reval/audit_superlearner_runs.{txt,json}` (every run's start
@@ -296,7 +347,13 @@ transfer negatively (0 / 4, return 0.000 vs 0.189), perseverating on world-0 sol
 acquired neural intelligence is real, it accumulates and is retained with experience, and it transfers to new goals
 over familiar mechanics; it is not (yet) a general strategy. Limits: one world, one seed per arm, runs not
 reproducible step for step (the two replications are the robustness evidence), the old held-out arms ran on the old
-verifier, and the generation probe and in-context-history comparisons remain to be re-run with the final weights.
+verifier. With the final weights (second part, 2026-12-04) the competence shows in which action is selected (probe:
+progress choices 10 / 11 vs 2 / 11) rather than in the intention chosen; it adds beyond in-context records over the
+pre-learning weights (+0.193, p 0.039) but not significantly over frozen Ornith with records (+0.130, p 0.094);
+Superlearner's "transfers worse" verdict does not hold (no detectable difference from LCL alone). On different
+mechanics the corrected code repeats one failing world-0 action 63 of 64 times: at full authority nothing stops an
+identical repeat of a verified failure - a defect to fix before acquired values act with high authority on unfamiliar
+mechanics.
 
 ## Targeted integrations (2026-11-30, second directive)
 
