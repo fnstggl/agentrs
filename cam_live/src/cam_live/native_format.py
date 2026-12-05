@@ -80,6 +80,26 @@ def native_messages(objective: str, memory: str, observation: str, obs_chars: Op
     return msgs
 
 
+def native_thread_messages(turns: Sequence[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """PT (2026-12-05): CAM's own conversation continued - each turn the backbone wrote (its reasoning, the text
+    before its calls, its calls) followed by one tool response per call: what the environment returned for an
+    executed call, or why it was not executed. Appended after :func:`native_messages`, so the backbone continues from
+    its own turn as in its native agent loop instead of starting over from a rebuilt prompt. Nothing is added that
+    the backbone did not write or the environment did not return."""
+    msgs: List[Dict[str, Any]] = []
+    for t in turns or ():
+        m: Dict[str, Any] = {"role": "assistant", "content": str(t.get("content") or ""), "tool_calls": [
+            {"type": "function", "function": {"name": str(c.get("operation")),
+                                              "arguments": dict(c.get("arguments") or {})}}
+            for c in t.get("calls") or ()]}
+        if t.get("reasoning"):
+            m["reasoning_content"] = str(t["reasoning"])
+        msgs.append(m)
+        for r in t.get("responses") or ():
+            msgs.append({"role": "tool", "content": str(r)})
+    return msgs
+
+
 def native_calls(text: str) -> List[Dict[str, Any]]:
     """Tool calls in the native formats: ``<tool_call>{"name": .., "arguments": {..}}</tool_call>`` (Qwen3) and
     ``<tool_call><function=NAME><parameter=K>V</parameter>...</function></tool_call>`` (Qwen3.5, Nanbeige)."""

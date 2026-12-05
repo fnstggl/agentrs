@@ -60,7 +60,7 @@ from .credit.select import EstimatorSelector
 from .learning_api import DecisionBatch
 from .nn.model import build_model
 from .nn.persist import PersistentStateChain, PersistSettings
-from .predict.candidates import BackboneProposer
+from .predict.candidates import PROV_BACKBONE, BackboneProposer
 from .predict.heads import attach_heads, canonical_query
 from .predict.imagination import is_imagined
 from .predict.planner import LatentPlanner
@@ -123,6 +123,37 @@ class AgentSettings:
                                              # the previous executed decision (the sample that proposed it), so a
                                              # decision continues from the last one's deliberation instead of
                                              # rebuilding it within its own budget (live 2026-11-30); 0 = none
+    plan_commitment: bool = False            # PC (2026-12-04, live runs 1-18): the backbone writes an ordered sequence
+                                             # of calls per sample (its first call is the action now, the later ones
+                                             # its next steps), but each decision executed one call and the next
+                                             # decision re-deliberated from scratch, so no multi-step procedure ever
+                                             # completed (5 account credentials created, 0 sign-up forms submitted,
+                                             # 0 publications or messages in 18 runs). On: when the executed action is
+                                             # a call of a backbone sample, the rest of that sample is CAM's committed
+                                             # plan - its next step is the next decision's only candidate (provenance
+                                             # ``plan``, no re-deliberation), checked, authorized, rate-limited and
+                                             # recorded as every decision; the plan ends at the first step that is
+                                             # infeasible or does not succeed, and a new deliberation follows
+    plan_max_steps: int = 6                  # PC: at most this many committed steps after the executed call
+    plan_continuation: bool = False          # PT (2026-12-05, replay of live run 18's last state on its checkpoint):
+                                             # from CAM's rebuilt prompt the backbone wrote a write or setup step
+                                             # first in ~1 of 24 samples (its reasoning said "register now", its call
+                                             # was a lookup it needed first); when its own turn (reasoning + calls,
+                                             # one of them account.list) was continued with the environment's full
+                                             # results, 12 of 16 continuations filled or opened the sign-up form. Each
+                                             # decision re-read a rebuilt prompt in which the results it had asked
+                                             # for were cut to 160 characters, so the next step never came. On (with
+                                             # plan_commitment, native format): once the executed call's plan is over
+                                             # (completed, failed or not executable), the next decision continues the
+                                             # backbone's conversation from its own turn, one tool response per call
+                                             # (what was returned, or why it was not executed), instead of a rebuilt
+                                             # prompt. Evaluation and selection are unchanged; the thread ends when CAM
+                                             # selects an action that is not the thread's, after plan_thread_turns
+                                             # turns, when an operator message arrives, when it no longer fits the
+                                             # window, or after plan_thread_max_age_s; a rebuilt prompt follows
+    plan_thread_turns: int = 8               # PT: at most this many of the backbone's own turns in one thread
+    plan_thread_result_chars: int = 2000     # PT: characters of each tool response of the newest turn (older: 600)
+    plan_thread_max_age_s: float = 3600.0    # PT: a thread older than this ends (what it shows is no longer current)
     proposer_carried_notes_chars: int = 4000  # digest block ``earlier_notes``: an index of the notes CAM wrote in
                                              # earlier runs of its lifetime (runtime.carried_notes); 0 = none
     proposer_past_objectives_chars: int = 0  # characters of the agent's own records of EARLIER objectives of this
@@ -380,6 +411,7 @@ def _jsonable(x: Any) -> Any:
 #: properties of a tool schema that locate an element, and the ones that pick a session / tab
 LOCATOR_PROPS = ("ref", "obs_id", "role", "name", "selector", "nth")
 CONTEXT_PROPS = ("session", "tab")
+PROV_PLAN = "plan"                           # PC: the next step of CAM's committed plan (AgentSettings.plan_commitment)
 PROV_GROUNDED = "grounded"                   # deterministic enumeration from the latest structured observation
 PROV_SKILL = "skill_library"
 PROV_EXPERIENCE = "experience_trace"         # arguments taken from the agent's own verified-successful executions
@@ -554,6 +586,8 @@ PROPOSAL_INSTRUCTIONS_EXPECTED = _INSTRUCTIONS_HEAD + (
     "as listed, and giving every argument marked required.\n") + _INSTRUCTIONS_TAIL
 
 _TOP_KEYS = ("operation", "arguments", "target", "expected", "rationale", "timeout_s", "prerequisites", "verify")
+#: a stored secret's reference (``secret:<vault name>``, harness.browser.SECRET_REF / harness.auth.vault.NAME_RE)
+_SECRET_REF = re.compile(r"secret:[A-Za-z0-9_.\-]{1,64}")
 
 
 def _type_of(sch: Any, depth: int = 0) -> str:
@@ -731,6 +765,13 @@ def normalise_proposal(obj: Any, tools: Dict[str, ToolDescriptor], notes: Dict[s
                 if new is not v:
                     args[k] = new
                     notes[f"coerced:{op}.{k}"] = notes.get(f"coerced:{op}.{k}", 0) + 1
+    if (tool is not None and isinstance(args, dict) and "secret" in props and "text" in props
+            and "secret" not in args and isinstance(args.get("text"), str)
+            and _SECRET_REF.fullmatch(args["text"].strip())):
+        # PC (live run 18, decision 35): a stored secret's reference written as the text to type. Typed, it would set
+        # the literal reference ("secret:acct.<host>.<n>") as the password; it is the secret argument
+        args["secret"] = args.pop("text").strip()
+        notes[f"secret_ref_from_text:{op}"] = notes.get(f"secret_ref_from_text:{op}", 0) + 1
     if args is not None and ("arguments" in out or args):
         out["arguments"] = args
     return out
@@ -817,25 +858,31 @@ class AgentProposer(BackboneProposer):
                 and hasattr(getattr(bb, "tok", None), "apply_chat_template"))
 
     def native_prompt(self, tools: Sequence[ToolDescriptor], observation_digest: str, objective: str = "",
-                      memory: str = "", thinking: bool = False) -> str:
-        """BB: the generation prompt in the backbone's native agent format (cam_live.native_format)."""
-        from .native_format import native_messages, native_tools
+                      memory: str = "", thinking: bool = False, thread: Optional[Sequence[Dict[str, Any]]] = None
+                      ) -> str:
+        """BB: the generation prompt in the backbone's native agent format (cam_live.native_format). PT: ``thread``
+        = CAM's own turns since this prompt was read (``native_thread_messages``), continued in the same conversation."""
+        from .native_format import native_messages, native_thread_messages, native_tools
         obs = observation_digest if isinstance(observation_digest, str) else str(observation_digest)
-        return self.model.backbone.tok.apply_chat_template(
-            native_messages(objective, memory, obs),
-            tools=native_tools([t for t in tools if t.available],
-                               None if int(self.desc_chars) >= TOOL_DESCRIPTION_CHARS else int(self.desc_chars)),
-            tokenize=False, add_generation_prompt=True, enable_thinking=bool(thinking))
+        msgs = native_messages(objective, memory, obs) + (native_thread_messages(thread) if thread else [])
+        return self._apply_template(msgs, native_tools(
+            [t for t in tools if t.available],
+            None if int(self.desc_chars) >= TOOL_DESCRIPTION_CHARS else int(self.desc_chars)), bool(thinking))
+
+    def _apply_template(self, messages: List[Dict[str, Any]], tools: List[Dict[str, Any]], thinking: bool) -> str:
+        return self.model.backbone.tok.apply_chat_template(messages, tools=tools, tokenize=False,
+                                                           add_generation_prompt=True, enable_thinking=thinking)
 
     def _think_then_act(self, tools: Sequence[ToolDescriptor], observation_digest: str, objective: str,
-                        k: Optional[int], memory: str, latent: Any, n_seq: int, seed: int
-                        ) -> Tuple[List[str], Dict[str, Any]]:
+                        k: Optional[int], memory: str, latent: Any, n_seq: int, seed: int,
+                        thread: Optional[Sequence[Dict[str, Any]]] = None) -> Tuple[List[str], Dict[str, Any]]:
         """BB: ``n_seq`` samples, each the backbone's own reasoning (its thinking format, at most ``think_tokens``
         tokens; an unfinished one is closed where the budget ended) followed by its answer to the same prompt. The
-        user text is exactly the non-thinking prompt's; only the assistant turn differs."""
+        user text is exactly the non-thinking prompt's; only the assistant turn differs. PT: ``thread`` continues
+        CAM's own conversation (native format only)."""
         if self._native_ready():
-            p_bare = self.native_prompt(tools, observation_digest, objective, memory)
-            p_think = self.native_prompt(tools, observation_digest, objective, memory, thinking=True)
+            p_bare = self.native_prompt(tools, observation_digest, objective, memory, thread=thread)
+            p_think = self.native_prompt(tools, observation_digest, objective, memory, thinking=True, thread=thread)
         else:
             p_bare = self.prompt(tools, observation_digest, objective, k, memory=memory)
             p_think = self.prompt(tools, observation_digest, objective, k, memory=memory, thinking=True)
@@ -869,6 +916,7 @@ class AgentProposer(BackboneProposer):
                                                        temperature=self.temperature, num_return_sequences=1,
                                                        seed=seed + 1)]
         self.last_reasoned_prompt = (p_bare, second[0])
+        self.last_sample_reasoning = list(bodies)          # PT: each sample's whole reasoning (a thread continues it)
         out = {"think_tokens_budget": int(self.think_tokens), "think_finished": list(finished),
                "think_seconds": round(t_think, 3), "generation_path": "branched" if branched is not None else "two-call",
                "thinking": [_head_tail(b, int(self.think_chars)) for b in bodies],
@@ -887,9 +935,13 @@ class AgentProposer(BackboneProposer):
                 latent: Any = None, skills: Any = (), vocab: Any = (), k: Optional[int] = None,
                 max_n: Optional[int] = None, validate: Any = None, id_prefix: str = "act",
                 parent_decision_id: str = "", seed: Optional[int] = None,
-                num_return_sequences: Optional[int] = None, memory: str = "") -> Any:
+                num_return_sequences: Optional[int] = None, memory: str = "",
+                thread: Optional[Sequence[Dict[str, Any]]] = None) -> Any:
         from .predict.candidates import PROV_BACKBONE, ProposalResult, Rejection, _strict_loads, parse_actions
         tools = list(tools)
+        native = self._native_ready()
+        thread = list(thread) if thread and native else None   # PT: a continued conversation (native format only)
+        self.last_sample_reasoning: List[str] = []
         tmap = {t.name: t for t in tools}
         self._calls += 1
         seed = self._calls if seed is None else int(seed)
@@ -898,14 +950,13 @@ class AgentProposer(BackboneProposer):
         avail = [t for t in tools if t.available]
         think_stats: Dict[str, Any] = {}
         self.last_reasoned_prompt = None
-        native = self._native_ready()
         if self._thinking_ready():
             texts, think_stats = self._think_then_act(tools, observation_digest, objective, k, memory, latent, n_seq,
-                                                      seed)
+                                                      seed, thread=thread)
             if native:
-                prompt = self.native_prompt(tools, observation_digest, objective, memory)
+                prompt = self.native_prompt(tools, observation_digest, objective, memory, thread=thread)
         elif native:
-            prompt = self.native_prompt(tools, observation_digest, objective, memory)
+            prompt = self.native_prompt(tools, observation_digest, objective, memory, thread=thread)
             texts = self.model.generate([prompt], latent=latent, max_new_tokens=self.max_new_tokens,
                                         temperature=self.temperature, num_return_sequences=n_seq, seed=seed)[0]
         elif self.rotate and n_seq > 1 and len(avail) > 1:
@@ -931,6 +982,12 @@ class AgentProposer(BackboneProposer):
         #: would take now (what the frozen backbone acting directly executes); its later calls are planned next steps
         self.last_votes: Dict[str, List[float]] = {}
         self.last_action_sample: Dict[str, int] = {}     # action id -> the first sample that proposed it
+        #: PC: each sample's valid calls in the order it wrote them (the agent commits to the rest of the sample whose
+        #: call it executes: AgentSettings.plan_commitment)
+        self.last_sample_plans: List[List[ActionSpec]] = []
+        self.last_sample_texts: List[str] = [str(t) for t in texts]      # PT: each sample's answer after its reasoning
+        if len(self.last_sample_reasoning) != len(texts):
+            self.last_sample_reasoning = [""] * len(texts)
         for s_idx, text in enumerate(texts):
             if native:                                   # BB: native tool calls -> CAM's action schema, one per line
                 from .native_format import native_calls
@@ -955,6 +1012,7 @@ class AgentProposer(BackboneProposer):
                 fixed += [json.dumps(normalise_proposal(x, tmap, notes)) for x in items]
             res = parse_actions("\n".join(fixed) if len(fixed) > 1 else (fixed[0] if fixed else ""), tools,
                                 provenance=PROV_BACKBONE, id_prefix=id_prefix, parent_decision_id=parent_decision_id)
+            self.last_sample_plans.append(list(res.actions))
             for j, a in enumerate(res.actions):
                 v = self.last_votes.setdefault(a.action_id, [0.0, 0.0])
                 v[0 if j == 0 else 1] += 1.0
@@ -999,6 +1057,8 @@ class AgentProposer(BackboneProposer):
                  "samples": len(texts), "per_sample": per_sample, "memory_chars": len(memory or ""),
                  "raw": [str(t)[:max(0, int(self.raw_chars))] for t in texts]}
         stats.update(think_stats)
+        if thread:
+            stats["thread_turns"] = len(thread)
         from .native_format import inputs_sha256          # BB: the information given, independent of the format
         stats["inputs_sha256"] = inputs_sha256(objective, avail, memory, observation_digest)
         if self.fmt != "cam":
@@ -1257,6 +1317,13 @@ class CamLiveAgent:
         #: CAM's own requests to the operator and their status (request id, title, time): the open ones are a digest
         #: block, so CAM knows what is already with the operator (live run 8: 9 of 41 decisions re-asked, reworded)
         self.own_requests: List[Dict[str, Any]] = []
+        #: PC: CAM's committed plan - the remaining calls of the backbone sample whose call it executed last (steps,
+        #: the decision it came from, the operations done). Process-local: element references and observation ids
+        #: do not survive a restart, so it is neither saved nor carried
+        self.plan: Optional[Dict[str, Any]] = None
+        #: PT: CAM's own conversation continued across decisions (AgentSettings.plan_continuation); process-local
+        self.thread: Optional[Dict[str, Any]] = None
+        self._proposal_inputs: Dict[str, Any] = {}
         if int(getattr(self.settings, "proposer_operator_msgs", 0) or 0) > 0:
             self.set_digest_block("operator", lambda: "\n".join(self.operator_msgs), max_chars=4500)
             self.set_digest_block("open_requests", self._open_requests_text, max_chars=1500)
@@ -1416,6 +1483,8 @@ class CamLiveAgent:
             if self.feedback is not None:                  # RF: the value is kept, its authority is re-earned
                 self.feedback.hub.new_objective()
             self.lifetime += 1
+        self.plan = None                                   # PC: a new objective starts without a plan
+        self.thread = None                                 # PT: and without a conversation to continue
         self.learner.reset_fast()
         self.predictor.set_fast_state(self.learner.fast_state)
         self.predictor.forget_goal_views()
@@ -1847,6 +1916,11 @@ class CamLiveAgent:
                 self.last["lcl_error"] = f"intention: {type(e).__name__}: {e}"
         self._reserve_decision_number()
         prefix = f"a{self.uid}{self.n_decisions:06d}"
+        self._proposal_inputs = {}
+        if s.plan_commitment and self.plan is not None:
+            planned = self._plan_step(tools, prefix, now)
+            if planned is not None:                        # PC: the committed plan's next step, no re-deliberation
+                return planned
         vocab = self._vocab()
         k_max = max(1, min(int(k), s.max_candidates))
         from .predict.candidates import merge_candidates, schema_candidates
@@ -1887,18 +1961,27 @@ class CamLiveAgent:
                 res_ = self.task.resources if isinstance(self.task.resources, dict) else {}
                 ptools = [with_reach(t, res_) for t in ptools]
             digest, memory, fit = self._fitted_digest(ptools)
+            goal = self._goal_text()
+            thread_turns: Optional[List[Dict[str, Any]]] = None
+            if s.plan_continuation and s.plan_commitment and self.thread is not None:
+                thread_turns, ptools = self._thread_prompt_turns(ptools)    # None: the thread ended (reason kept)
+            if thread_turns is not None:                   # PT: CAM's own conversation, continued from its turn
+                digest, memory, goal = self.thread["digest"], self.thread["memory"], self.thread["objective"]
+            self._proposal_inputs = {"digest": digest, "memory": memory, "objective": goal,
+                                     "tools": [t.name for t in ptools], "desc_chars": int(self.proposer.desc_chars),
+                                     "thread": thread_turns is not None}
             try:
-                prior_prompt = self.proposer.prompt(ptools, digest, self._goal_text(), s.proposer_k, memory=memory)
+                prior_prompt = self.proposer.prompt(ptools, digest, goal, s.proposer_k, memory=memory)
                 prior_pieces_fn = None
                 if self.proposer._native_ready():          # BB: the prior read in the format the backbone proposed in
                     from .native_format import native_call_style
                     from .predict.candidates import native_prior_pieces
-                    prior_prompt = self.proposer.native_prompt(ptools, digest, self._goal_text(), memory)
+                    prior_prompt = self.proposer.native_prompt(ptools, digest, goal, memory, thread=thread_turns)
                     style = native_call_style(self.model.backbone.tok)
                     prior_pieces_fn = lambda a, _st=style: native_prior_pieces(a, _st)  # noqa: E731
-                res = self.proposer.propose(ptools, digest, objective=self._goal_text(), latent=b, vocab=vocab,
+                res = self.proposer.propose(ptools, digest, objective=goal, latent=b, vocab=vocab,
                                             k=s.proposer_k, id_prefix=prefix, seed=self.rng.randrange(1 << 30),
-                                            memory=memory)
+                                            memory=memory, thread=thread_turns)
             finally:
                 self.proposer.desc_chars = TOOL_DESCRIPTION_CHARS
             stats = dict(res.stats)
@@ -1911,6 +1994,10 @@ class CamLiveAgent:
             stats["prompt_order"] = "policy" if [t.name for t in ptools] != [t.name for t in permitted] \
                 else "environment"
             stats["prompt_fit"] = fit
+            if thread_turns is not None:
+                stats["thread"] = {"turns": len(thread_turns), "from_decision": self.thread["from_decision"],
+                                   "render": self.thread.get("render", 0)}
+                self.counters["thread_continuations"] += 1
             stats["tools_permitted"] = len(permitted)
             listed = {t.name for t in ptools}
             stats["tools_not_listed"] = [t.name for t in permitted if t.name not in listed]
@@ -2017,6 +2104,262 @@ class CamLiveAgent:
             else:
                 kept.append(a)
         return kept or cands
+
+    # ---- PC: plan commitment -----------------------------------------------------------------------------------
+    def _plan_step(self, tools: Sequence[ToolDescriptor], prefix: str, now: float) -> Optional[List[ActionSpec]]:
+        """The committed plan's next step as this decision's only candidate (provenance ``plan``), or ``None`` (the
+        plan ends; the decision deliberates as usual) when no step is left or the next one is infeasible now: a tool
+        that is not available, permitted or authorized, the time left, or the environment's structural validation
+        for the interface it currently shows. Everything after the offer - evaluation, selection, the
+        authorization service's grant, the rate limits, execution, records and learning - is that of any decision."""
+        plan = self.plan or {}
+        steps = list(plan.get("steps") or [])
+        if not steps:
+            self._end_plan("completed")
+            return None
+        nxt = copy.deepcopy(steps[0])
+        nxt.action_id = f"{prefix}_{nxt.action_id.rsplit('_', 1)[-1]}"   # this decision's namespace, same content hash
+        nxt.provenance = f"{PROV_PLAN}+{PROV_BACKBONE}"
+        nxt.parent_decision_id = str(plan.get("from_decision", ""))
+        invalid: Dict[str, int] = {}
+        names = {t.name for t in tools}                    # the tools available to this decision
+        if not all(x.operation in names or x.operation == "program" for x in [nxt] + list(nxt.steps)):
+            invalid["tool_not_available"] = 1
+        offered = self._feasible([nxt], tools, now, invalid)
+        errs: List[str] = []
+        if self.validate_fn is not None:                   # _feasible keeps a lone invalid candidate; a step is not
+            try:
+                errs = [str(e) for e in (self.validate_fn(nxt) or [])]
+            except Exception as e:  # noqa: BLE001 - a validator failure ends the plan, it does not execute the step
+                errs = [f"validator error: {type(e).__name__}: {e}"]
+        if not offered or errs or invalid:
+            why = "; ".join(errs[:2]) or ", ".join(sorted(invalid)) or "infeasible"
+            self._end_plan(f"step {nxt.operation} not executable now: {why}"[:300])
+            return None
+        self.plan["steps"] = steps[1:]
+        # the step is the backbone's own action now: one vote, no stale prior of the deliberation it came from
+        self.proposer.last_votes = {nxt.action_id: [1.0, 0.0]}
+        self.proposer.last_action_sample = {nxt.action_id: 0}
+        self.proposer.last_sample_plans = []
+        self.last["prior"] = {}
+        self.last.pop("prior_error", None)
+        info = {"from_decision": plan.get("from_decision", ""), "step": len(plan.get("done") or []) + 1,
+                "of": int(plan.get("total", 0) or 0), "operation": nxt.operation}
+        self.offer = {"pool": 0, "policy_ranked": 0, "random": 0, "backbone": 0, "skills": 0, "grounded": 0,
+                      "plan": info, "origins": {nxt.action_id: PROV_PLAN}}
+        self.last["proposal"] = {"n": 1, "prefix": prefix, "stats": _jsonable(
+            {"plan_step": info, "n_backbone_valid": 0, "offered_by_provenance": {PROV_PLAN: 1}})}
+        self.counters["plan_steps_offered"] += 1
+        self.counters["candidates_offered"] += 1
+        return [nxt]
+
+    def _commit_plan(self, decision: Decision) -> None:
+        """After a selection: a plan step continues its plan; an executed call of a backbone sample commits CAM to the
+        rest of that sample (the sample in which it is the first call preferred, then the longest rest); any other
+        choice ends a plan."""
+        ch = decision.chosen
+        cont = bool(self.settings.plan_continuation)
+        if ch is None:
+            self._end_plan("no action selected")
+            self._end_thread("no action selected")
+            return
+        if PROV_PLAN in (ch.provenance or "").split("+"):
+            if self.plan is not None:
+                self.plan.setdefault("done", []).append(ch.operation)
+                self.plan["last_decision"] = decision.decision_id
+            if self.thread is not None:                    # PT: its result is the response to this call of the turn
+                self.thread["await"] = decision.decision_id
+            return
+        if self.plan is not None:
+            self._end_plan(f"a new deliberation chose {ch.operation}")
+        best: Optional[Tuple[Tuple[bool, int], int, List[ActionSpec]]] = None
+        for s_idx, seq in enumerate(getattr(self.proposer, "last_sample_plans", None) or []):
+            ids = [x.action_id for x in seq]
+            if ch.action_id not in ids:
+                continue
+            j = ids.index(ch.action_id)
+            rest = list(seq[j + 1:])
+            key = (j == 0, len(rest))
+            if best is None or key > best[0]:
+                best = (key, s_idx, rest)
+        self.proposer.last_sample_plans = []
+        if cont:
+            if best is None:
+                self._end_thread(f"CAM selected {ch.operation}, not a call the backbone wrote in this conversation")
+            else:
+                self._thread_turn(decision, ch, best[1], best[2][:max(0, int(self.settings.plan_max_steps))])
+        if best is None or not best[2]:
+            return
+        steps = best[2][:max(0, int(self.settings.plan_max_steps))]
+        if not steps:
+            return
+        self.plan = {"steps": steps, "from_decision": decision.decision_id, "sample": best[1],
+                     "done": [ch.operation], "total": 1 + len(steps), "last_decision": decision.decision_id,
+                     "started": float(self.clock.now())}
+        self.counters["plans_committed"] += 1
+        decision.diagnostics["plan"] = {"committed_steps": [s.operation for s in steps], "sample": best[1]}
+
+    def _plan_result(self, decision: Decision, result: ActionResult) -> None:
+        """A plan continues only while its steps succeed (the step just executed, or the call that started it)."""
+        if self.plan is None or decision.decision_id != self.plan.get("last_decision"):
+            return
+        if result.status != ResultStatus.OK:
+            detail = f" ({result.failure_detail[:160]})" if result.failure_detail else ""
+            self._end_plan(f"{decision.chosen.operation} ended {getattr(result.status, 'value', result.status)}"
+                           f"{detail}")
+        elif not self.plan.get("steps"):
+            self._end_plan("completed")
+
+    def _end_plan(self, reason: str) -> None:
+        """Ends the committed plan; the steps it did not execute and why are a digest block (data) for the next
+        deliberation, which otherwise sees only the executed ones in its own records."""
+        plan, self.plan = self.plan, None
+        if not plan:
+            return
+        if self.thread is not None and self.thread.get("turns"):
+            self.thread["turns"][-1]["end"] = str(reason)[:400]   # PT: why the rest of the turn was not executed
+        left = [s.operation for s in plan.get("steps") or []]
+        self.counters["plans_completed" if reason == "completed" and not left else "plans_ended_early"] += 1
+        done = ", ".join(plan.get("done") or []) or "none"
+        text = (f"CAM's previous plan (decision {plan.get('from_decision', '')}, {plan.get('total', 0)} calls): "
+                f"executed {done}" + (f"; not executed: {', '.join(left)} - {reason}" if left else f"; {reason}"))
+        self.set_digest_block("plan", text[:600], max_chars=600)
+        self.last["plan_end"] = text[:600]
+
+    # ---- PT: CAM's own conversation continued ----------------------------------------------------------------------
+    def _operator_mark(self) -> str:
+        msgs = getattr(self, "operator_msgs", None) or []
+        return str(msgs[-1]) if msgs else ""
+
+    def _thread_turn(self, decision: Decision, ch: ActionSpec, s_idx: int, steps: List[ActionSpec]) -> None:
+        """The backbone's turn whose call was executed: its reasoning, the text before its calls, and the executed
+        call with the committed rest (the calls the responses will answer, in execution order). A deliberation that
+        read the thread extends it; one that read a rebuilt prompt starts a new thread from that prompt."""
+        texts = list(getattr(self.proposer, "last_sample_texts", None) or [])
+        reasons = list(getattr(self.proposer, "last_sample_reasoning", None) or [])
+        raw = str(texts[s_idx]) if s_idx < len(texts) else ""
+        def call_of(a: ActionSpec) -> Dict[str, Any]:
+            args = _jsonable(a.arguments) if isinstance(a.arguments, dict) else {}
+            if a.steps and not args.get("steps"):         # a program: the steps it was written with
+                args = {"steps": [{"operation": x.operation, "arguments": _jsonable(x.arguments)} for x in a.steps]}
+            return {"operation": a.operation, "arguments": args}
+        turn = {"reasoning": (str(reasons[s_idx]) if s_idx < len(reasons) else "")[:12000],
+                "content": raw.split("<tool_call>")[0].strip()[:2000],
+                "calls": [call_of(a) for a in [ch] + list(steps)],
+                "responses": [], "end": "", "decision": decision.decision_id}
+        inp = self._proposal_inputs or {}
+        if inp.get("thread") and self.thread is not None:
+            self.thread["turns"].append(turn)
+            self.counters["thread_turns"] += 1
+        else:
+            if not inp:                                    # no prompt of this decision to continue from
+                self._end_thread("the decision read no backbone prompt")
+                return
+            if self.thread is not None:
+                self._end_thread("a rebuilt prompt started a new conversation")
+            self.thread = {"digest": inp.get("digest", ""), "memory": inp.get("memory", ""),
+                           "objective": inp.get("objective", ""), "tools": list(inp.get("tools") or []),
+                           "desc_chars": int(inp.get("desc_chars", TOOL_DESCRIPTION_CHARS)), "turns": [turn],
+                           "from_decision": decision.decision_id, "started": float(self.clock.now()),
+                           "operator_mark": self._operator_mark()}
+            self.counters["threads_started"] += 1
+        self.thread["await"] = decision.decision_id
+        decision.diagnostics["thread"] = {"turn": len(self.thread["turns"]),
+                                          "from_decision": self.thread["from_decision"],
+                                          "calls": [c["operation"] for c in turn["calls"]]}
+
+    @staticmethod
+    def _thread_response(result: ActionResult) -> str:
+        """One tool response: the status (with the environment's detail when it did not succeed) and what the
+        environment returned, each observation with its id (element references belong to it)."""
+        st = getattr(result.status, "value", result.status)
+        head = f"status: {st}"
+        if result.status == ResultStatus.NEEDS_APPROVAL:
+            head += " (queued for operator approval)"
+        elif result.status != ResultStatus.OK:
+            head += f" ({result.failure_class}: {' '.join(str(result.failure_detail or '').split())[:600]})"
+        body = "\n".join(f"observation {o.obs_id}: {str(o.text).strip()}" for o in (result.observations or [])[:3]
+                         if str(o.text or "").strip())
+        return (head + (f" | returned: {body}" if body else ""))[:12000]
+
+    def _thread_result(self, decision: Decision, result: ActionResult) -> None:
+        th = self.thread
+        if th is None or not th.get("await") or th["await"] != decision.decision_id:
+            return
+        th["await"] = ""
+        th["turns"][-1]["responses"].append(self._thread_response(result))
+
+    def _render_thread(self, level: int) -> List[Dict[str, Any]]:
+        """The turns as the backbone reads them: level 0 - the newest turn's reasoning, its responses within
+        ``plan_thread_result_chars``, older turns without reasoning and responses within 600 characters; level 1 -
+        no reasoning, 1200 / 300 characters. A call without a response was not executed: its response says why."""
+        s = self.settings
+        turns = (self.thread or {}).get("turns") or []
+        out = []
+        for i, t in enumerate(turns):
+            newest = i == len(turns) - 1
+            rc = int(s.plan_thread_result_chars) if newest else 600
+            if level >= 1:
+                rc = min(rc, 1200 if newest else 300)
+            resp = []
+            for j in range(len(t["calls"])):
+                r = t["responses"][j] if j < len(t["responses"]) else \
+                    f"not executed: {t.get('end') or 'the plan ended before this call'}"
+                resp.append(r if len(r) <= rc else r[:max(0, rc - 4)].rstrip() + " ...")
+            out.append({"reasoning": t["reasoning"] if newest and level == 0 else "", "content": t["content"],
+                        "calls": t["calls"], "responses": resp})
+        return out
+
+    def _thread_prompt_turns(self, ptools: List[ToolDescriptor]
+                             ) -> Tuple[Optional[List[Dict[str, Any]]], List[ToolDescriptor]]:
+        """The thread to continue in this decision (and the tool list in the conversation's order), or None with the
+        thread ended: not the native format, a result still missing, ``plan_thread_turns`` reached, older than
+        ``plan_thread_max_age_s``, an operator message arrived, a tool of the conversation is no longer offered, or
+        it does not fit the backbone's window even without reasoning."""
+        s, th = self.settings, self.thread
+        why = ""
+        cur = {t.name: t for t in ptools}
+        if not self.proposer._native_ready():
+            why = "the backbone has no native agent format"
+        elif th.get("await"):
+            why = "the result of its last call is missing"
+        elif len(th["turns"]) >= int(s.plan_thread_turns):
+            why = f"{len(th['turns'])} turns (plan_thread_turns)"
+        elif float(self.clock.now()) - float(th["started"]) > float(s.plan_thread_max_age_s):
+            why = "older than plan_thread_max_age_s"
+        elif self._operator_mark() != th["operator_mark"]:
+            why = "an operator message arrived"
+        elif any(n not in cur for n in th["tools"]):
+            why = "a tool of the conversation is no longer offered"
+        if why:
+            self._end_thread(why)
+            return None, ptools
+        names = set(th["tools"])
+        ordered = [cur[n] for n in th["tools"]] + [t for t in ptools if t.name not in names]
+        self.proposer.desc_chars = int(th["desc_chars"])
+        limit = prompt_window(self.model)
+        pretrained = getattr(getattr(self.model, "backbone", None), "pretrained", False)
+        think = bool(self.proposer._thinking_ready())
+        for level in (0, 1):
+            turns = self._render_thread(level)
+            if not (s.proposer_fit_prompt and limit and pretrained):
+                th["render"] = level
+                return turns, ordered
+            n = prompt_tokens(self.model, self.proposer.native_prompt(ordered, th["digest"], th["objective"],
+                                                                     th["memory"], thinking=think, thread=turns))
+            if n is None or n <= limit - 8:
+                th["render"] = level
+                return turns, ordered
+        self._end_thread("it no longer fits the backbone's window")
+        return None, ptools
+
+    def _end_thread(self, reason: str) -> None:
+        th, self.thread = self.thread, None
+        if not th:
+            return
+        self.counters["threads_ended"] += 1
+        self.last["thread_end"] = f"conversation from decision {th.get('from_decision', '')} ended after " \
+                                  f"{len(th.get('turns') or [])} turn(s): {reason}"[:400]
 
     def _modality_permitted(self, modality: str) -> bool:
         allowed = set(self.task.interfaces) if self.task is not None and self.task.interfaces else set()
@@ -2587,14 +2930,18 @@ class CamLiveAgent:
 
     def _note_accounts(self, data: Dict[str, Any]) -> None:
         """CAM's external accounts as its own account.* tools report them (no secret values: the registry holds the
-        credential's reference only)."""
+        credential's reference only). PT (2026-12-05): the reference (``secret:acct.<host>.<n>``) is kept with the
+        account - measured in live runs 1-18, CAM looked it up with account.list 47 times and never used it: the
+        identity line listed the accounts without it and the own-records line cut the result at 160 characters, so
+        every lookup was lost by the next decision (0 browser.fill / browser.click executed in 18 runs)."""
         rows = list(data.get("accounts") or []) + ([data["account"]] if isinstance(data.get("account"), dict) else [])
         known = dict(getattr(self, "known_accounts", {}) or {})
         for r in rows:
             if not isinstance(r, dict) or not r.get("account_id"):
                 continue
             known[str(r["account_id"])] = {k: str(r.get(k) or "")[:120] for k in
-                                           ("host", "platform", "username", "status", "profile_url")}
+                                           ("host", "platform", "username", "status", "profile_url",
+                                            "credential_ref")}
         self.known_accounts = dict(list(known.items())[-24:])
 
     def _identity_line(self) -> str:
@@ -2618,8 +2965,13 @@ class CamLiveAgent:
                          "CAPTCHAs and human verification are not yours to answer.")
         known = getattr(self, "known_accounts", {}) or {}
         if known:
+            def _state(v: Dict[str, Any]) -> str:
+                bits = [str(v[k2]) for k2 in ("status",) if v.get(k2)]
+                if v.get("credential_ref"):                # a reference, never the secret (used as browser.fill secret)
+                    bits.append(f"credential {v['credential_ref']}")
+                return f" ({'; '.join(bits)})" if bits else ""
             items = [f"{v.get('host') or v.get('platform')}" + (f" as {v['username']}" if v.get("username") else "")
-                     + (f" ({v['status']})" if v.get("status") else "") for v in list(known.values())[-12:]]
+                     + _state(v) for v in list(known.values())[-12:]]
             parts.append("Your accounts: " + "; ".join(items) + ".")
         elif any(t.startswith("account") for t in tools):
             parts.append("Your accounts: none registered yet.")
@@ -3246,7 +3598,8 @@ class CamLiveAgent:
                 "samples": ps.get("samples"), "per_sample": ps.get("per_sample"),
                 "memory_chars": ps.get("memory_chars"), "by_operation": ps.get("by_operation"),
                 "raw": ps.get("raw"), "inputs_sha256": ps.get("inputs_sha256"), "format": ps.get("format"),
-                "prompt_inputs_sha256": ps.get("prompt_inputs_sha256"), "prompt_order": ps.get("prompt_order")}
+                "prompt_inputs_sha256": ps.get("prompt_inputs_sha256"), "prompt_order": ps.get("prompt_order"),
+                "thread": ps.get("thread")}
             if ps.get("thinking") is not None:             # BB: the backbone's reasoning before its proposals
                 decision.diagnostics["generation"].update({k2: ps.get(k2) for k2 in (
                     "thinking", "think_finished", "think_seconds", "think_tokens_budget", "prompt_think_sha256")})
@@ -3284,6 +3637,14 @@ class CamLiveAgent:
             decision.diagnostics["prior_error"] = str(self.last["prior_error"])[:500]
         if rec is not None:
             self.exp_out[rec.experiment_id] = rec
+        if self.settings.plan_commitment:
+            try:
+                self._commit_plan(decision)
+            except Exception as e:  # noqa: BLE001 - a plan problem never blocks a decision; the next one deliberates
+                self.plan = None
+                self.thread = None
+                self.counters["plan_errors"] += 1
+                self.last["plan_error"] = f"{type(e).__name__}: {e}"
         self.n_decisions += 1
         self.pending_eval = {}
         return decision
@@ -3348,6 +3709,10 @@ class CamLiveAgent:
             if not same and existing.result.status != ResultStatus.NEEDS_APPROVAL:
                 return
             replay = same
+        if self.thread is not None and not replay:
+            self._thread_result(decision, result)          # PT: the response to the call, before the plan judges it
+        if self.plan is not None and not replay:
+            self._plan_result(decision, result)
         a = decision.chosen
         refs = list(decision.diagnostics.get("context_item_refs") or self._window())
         self._put(action_item(a, decision.ts, result))
@@ -4051,6 +4416,8 @@ class CamLiveAgent:
         return info.checkpoint_id
 
     def load(self, path: str) -> None:
+        self.plan = None                                   # PC: a plan is process-local (element refs, observations)
+        self.thread = None                                 # PT: so is the conversation it continues
         st = load_checkpoint(path, map_location=self.model.device)
         _generator_states_to_cpu(st.aux_state)     # torch.Generator.set_state takes a CPU ByteTensor only
         current = self.task

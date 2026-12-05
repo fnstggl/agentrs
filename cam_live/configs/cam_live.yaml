@@ -159,6 +159,19 @@ agent:
   # resources (the browser's authorized read addresses; the sandbox's network) - attempt 5 concluded "cannot browse
   # the internet" from the sandbox's "no network" description alone
   proposer_tool_reach: true
+  # PC (2026-12-04, tests/integration/test_plan_commitment.py): the rest of the backbone sample whose call CAM executes
+  # is its committed plan - each next step is the next decision's only candidate (no re-deliberation; authorized,
+  # rate-limited and recorded as any decision) until a step is infeasible or does not succeed. Live runs 1-18 executed
+  # one call per deliberation: 5 credentials created, 0 sign-up forms submitted, 0 publications / messages / emails.
+  plan_commitment: true
+  plan_max_steps: 6
+  # PT (2026-12-05, tests/integration/test_plan_continuation.py): once a plan is over, the next decision continues the
+  # backbone's own conversation (its turn, then the environment's full response to each call) instead of a rebuilt
+  # prompt. Replay of live run 18's last state: from the rebuilt prompt ~1 of 24 samples wrote a write or setup step
+  # first; continuing its own turn after account.list, 12 of 16 filled or opened the sign-up form.
+  plan_continuation: true
+  plan_thread_turns: 8
+  plan_thread_result_chars: 2000
 
 la:
   interactions: true
