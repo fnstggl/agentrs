@@ -568,3 +568,67 @@ blocks 0 / 18 / 1,324, deliveries from outside the window 0 / 133 / 6,180; check
 about a third of 5x these pilot totals (the evidence run has 5x the worlds), lower for rare events.
 
 **Does not establish:** as E7/v1.
+
+---
+
+## E7/v3 — multiple agents exchange signals, manipulate shared artifacts and persist records  (`E7/v3`)
+
+**Deviation record (E7/v2 -> E7/v3; a POST-RESULT change, DECISION_LOG D6-32, defect C6-E7-1).** The registered E7/v2
+run (feat 74dc11414, clean tree, evaluation seeds 8,500,000+ / 8,800,000+, full scale; record
+crucible6/evidence/E7.json) passed C1-C6, C8 and C9 and FAILED C7 with 5/10 fault kinds: symbol_altered,
+out_of_range_shown, utterance_charged_twice, recv_off_by_one and utterance_heat_on_neighbour were never injected,
+because E7/v2's injector scheduled each kind at the first applicable tick at or after a hash-chosen tick (ticks
+104-145 for these five) and the random-controller agents had mostly died by about tick 130, so no applicable event
+followed. Every injected fault was detected. This change is made AFTER seeing those results; it changes ONLY C7's
+scheduling rule (and the seeds), so the E7/v2 result stands as FAILED, and E7/v3 is a complete rerun of every
+criterion on fresh evaluation seeds followed by an independent review. The E7/v2 pilots (120 ticks) could not show
+the defect; the E7/v3 pilot below runs the full tick length.
+
+**Unchanged from E7/v2 (by reference, verbatim):** prerequisites; configurations E7-A, E7-B, E7-C and E7-T; the
+random and face-and-give controllers (seed offsets 503 and 607); the declared E7-T setup; the designed units D1-D3
+with 8 placement variants each; tick counts (300) and world counts (10 per configuration); and criteria C1-C6, C8 and
+C9 with every threshold and coverage minimum, the registration amendments of D6-27 (C3 causes; C9: identical support
+and max |ref - jaxb| <= 1e-6) and rulings M12-M15. Criterion ids are renamed E7v3.C1 ... E7v3.C9.
+
+**Seeds (fresh, disjoint from E7/v2's 8,500,000-8,800,009, from every pilot and from all other procedures).**
+Generated units: `8,900,000 + 10,000 * config_index + i` (E7-A 0, E7-B 1, E7-C 2; i < 10); E7-T: `8,950,000 + i`
+(i < 10); all through `gen.generate_admitted`. Pilots use 9,900,000+ (E7-A 9,900,000, E7-B 9,910,000, E7-C 9,920,000,
+E7-T 9,950,000).
+
+**E7v3.C7 checker power (the only changed criterion).** During the run, every (unit, tick) of the generated and E7-T
+units, and every D3 variant, is tested for each fault kind's applicability (computed on the real transition of that
+tick):
+1. symbol_altered: an E7-A/B/C tick with at least one delivered (speaking sender, receiver) pair;
+2. out_of_range_shown: an E7-A/B tick with a speaking sender and an alive receiver beyond comm_range;
+3. los_blocked_delivered: an E7-A/B/C tick with a speaking sender whose pair is blocked only by line of sight;
+4. utterance_charged_twice, 9. utterance_heat_on_neighbour, 10. non_energy_change_outside_cone: an E7-A/B/C tick
+   with a speaker whose check-a result is "exact" (affordable, no death); the lowest such slot is the speaker;
+5. transfer_creates_energy: a unit-tick with a successful TRANSFER_E turn;
+6. recv_off_by_one: a unit-tick with a successful TRANSFER (E or M) turn;
+7. mark_erased_after_restore: a D3 variant whose restored state was replayed to the reader's perception tick;
+8. heard_count_off_by_one: an E7-A/B/C tick with at least one alive agent.
+For each kind (index j in this list order), the applicable events are ordered (unit in run order, then tick) and
+k = 3 of them are drawn without replacement, uniformly, by a partial Fisher-Yates shuffle driven by
+`rng.hash4(0x7E7, j, STREAM_LEARNER, draw)`. At each drawn event, the state of that tick is reconstructed by replaying
+the unit's recorded actions and utterances on the reference backend, the fault is injected into a copy of the real
+transition, observation, arm or restored state exactly as in E7/v2, and the corresponding check must report it at
+that tick. **Pass rule:** for each of the 10 kinds, at least 3 injections, every one detected (30/30). A kind with
+fewer than 3 applicable events in the whole run FAILS C7 (a coverage failure, reported with its applicable-event
+count), never a silent skip.
+
+**Pilot (pilot seeds 9,900,000+, FULL tick length 300, 2 worlds per configuration, 8 variants; code c6/n
+b58feb960 with this section uncommitted; raw `/workspace/crucible6-runs/acceptance/E7/pilot-pilot-20261206T154955Z-
+b58feb960`, SHA256SUMS sha256 d319c09735a01de1...).** Every criterion passed. The late-window effect is visible:
+applicable events of the generated units end at ticks 77-101 (agents dead; the runs go on to tick 299) and of the
+E7-T units at ticks 92-122, which is why E7/v2's schedule (up to tick 152) could miss. C7: applicable events per kind
+353 (symbol_altered), 359 (out_of_range_shown), 209 (los_blocked_delivered), 562 (each of the three utterance-cost
+kinds), 148 (transfer_creates_energy), 198 (recv_off_by_one), 8 (mark_erased_after_restore), 564
+(heard_count_off_by_one); 30 injections drawn at ticks 4-92, 30 detected. Other criteria: C1 0 mismatches (5,207
+delivered pairs, 7,921 range non-deliveries, 2,497 line-of-sight blocks, 4,350 deliveries from outside the window);
+C2 2,784 paid utterances, 0 failures, 32 unaffordable, 7 expected deaths; C3 0 unexplained (causes: speaker death
+16, heat-threshold reaction 1); C4 D1 8/8, D2 8/8; C5 8/8; C6 0 mismatches, E7-T 230 TRANSFER_E, 254 TRANSFER_M, 86
+failed; C8 48 trajectories bit-equal; C9 2,400 ticks, 0 support mismatches, worst |diff| 6.0e-8. The pilot's
+coverage is below some C2 / C6 minimums only because it has 2 of the registered 10 worlds per configuration (the
+E7/v2 full run had 14,108 paid utterances and 2,539 transfers).
+
+**Does not establish:** as E7/v1.
