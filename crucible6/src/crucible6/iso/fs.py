@@ -524,10 +524,10 @@ class _Mirror:
             self.done.add(cur)
 
     def _link(self, src: str, d: str) -> None:
-        try:
-            os.link(src, d)
-        except OSError:
-            shutil.copy2(src, d)
+        """A private inode for `src` (C4' / C6-ISO-7 follow-up): a reflink clone where the filesystem has one, a copy
+        otherwise. Hard links made the jail's files the host's own inodes (6,263 of 6,264), so lock state, atime and
+        page-cache residency of the shared interpreter and site-packages were shared with every host process."""
+        private_copy(src, d)
 
     def tree(self, top: str, skip=()) -> None:
         self.path(top)
@@ -554,6 +554,38 @@ class _Mirror:
                     self._link(p, d)
 
 
+FICLONE = 0x40049409
+ATIME_FROZEN = 2 ** 31 - 2 * 86400            # January 2038: later than any time the relatime rule compares with
+
+
+def private_copy(src: str, dst: str) -> None:
+    """Copy `src` to a new inode `dst` (mode and mtime kept): a reflink clone (no data copied) where the filesystem
+    supports one, a full copy otherwise."""
+    import fcntl
+    with open(src, "rb") as fi, open(dst, "wb") as fo:
+        try:
+            fcntl.ioctl(fo.fileno(), FICLONE, fi.fileno())
+        except OSError:
+            shutil.copyfileobj(fi, fo, 1 << 20)
+    shutil.copystat(src, dst)
+
+
+def freeze_atimes(top: str) -> int:
+    """Set the access time of every regular file below `top` (the jail's own copies) to ATIME_FROZEN, after its
+    mtime and ctime. Reads then never update it (relatime updates only when atime <= mtime or ctime, or when it is
+    a day old), so a learner reading a shared file shows nothing to another learner that stats it (C4'). Returns
+    the number of files."""
+    n = 0
+    for dp, _, fns in os.walk(top):
+        for f in fns:
+            q = os.path.join(dp, f)
+            st = os.lstat(q)
+            if stat.S_ISREG(st.st_mode):
+                os.utime(q, ns=(ATIME_FROZEN * 10 ** 9, st.st_mtime_ns), follow_symlinks=False)
+                n += 1
+    return n
+
+
 def _root_sources(paths, trees) -> list:
     """(kind, path) of everything a learner root mirrors: `paths` (single entries) and `trees` (recursive)."""
     import sysconfig
@@ -568,7 +600,7 @@ def _root_sources(paths, trees) -> list:
 
 
 def _sources_key(sources) -> str:
-    h = hashlib.sha256(b"crucible6-learner-root/1\n")
+    h = hashlib.sha256(b"crucible6-learner-root/2-private-inodes\n")
     for kind, p in sources:
         h.update(f"{kind}|{p}\n".encode())
         top = os.path.realpath(p)
@@ -621,6 +653,7 @@ def learner_root_base(paths=(), trees=()) -> str:
                 pass
         os.makedirs(m.dst(BASE), 0o711, exist_ok=True)
         os.chmod(m.dst(BASE), 0o711)
+        freeze_atimes(tmp)
         open(os.path.join(tmp, ".complete"), "w").close()
         os.chmod(os.path.join(tmp, ".complete"), 0o600)
         try:
@@ -633,7 +666,8 @@ def learner_root_base(paths=(), trees=()) -> str:
 
 
 def learner_root(base_tree: str) -> str:
-    """A per-instance copy of a learner root (hard links; nothing of another learner exists in it)."""
+    """A per-instance copy of a learner root (hard links to the base's private inodes, which no host process
+    uses; nothing of another learner exists in it)."""
     dst = tempfile.mkdtemp(prefix="chroot-", dir=base())
     os.rmdir(dst)
     r = subprocess.run(["cp", "-al", base_tree, dst], capture_output=True, text=True)

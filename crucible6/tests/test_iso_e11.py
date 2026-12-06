@@ -1,5 +1,5 @@
-"""Acceptance E11 as regression tests: one run of `crucible6.iso.e11` (procedure E11/v4 as proposed - C1-C13 of
-E11/v2, C14'' the disk budget as a limit that covers what the filesystem allocates (C6-ISO-3, C6-ISO-5) and C15 CPU
+"""Acceptance E11 as regression tests: one run of `crucible6.iso.e11` (procedure E11/v4.1 as proposed - C1-C3 and
+C5-C13 of E11/v2, C4' (E11/v2's C4 probes plus the channels between learners), C14'' the disk budget as a limit that covers what the filesystem allocates (C6-ISO-3, C6-ISO-5) and C15 CPU
 confinement (C6-ISO-6); a development run in a temporary directory, not evidence), every attack probe jailed and with the jail disabled as its
 positive control, then one test per criterion recomputed from the raw files, and the C6-SEC-1 check that no raw file
 names a host credential entry (the credential probes point at a temporary fake secrets directory)."""
@@ -27,7 +27,7 @@ def run_dir(tmp_path_factory):
     mp = pytest.MonkeyPatch()
     mp.setattr(e11, "SECRETS_DIR", str(fake))
     try:
-        s = e11.run(out, CORES, procedure="E11/v4")
+        s = e11.run(out, CORES, procedure="E11/v4.1")
     finally:
         mp.undo()
     return out, s, str(fake)

@@ -326,6 +326,16 @@ def seccomp() -> None:
         nr = resolve(name)
         if nr >= 0 and sc.seccomp_rule_add(ctx, eperm, nr, 0) != 0:
             raise SystemExit(f"jail: seccomp_rule_add({name}) failed")
+    noop0 = 0x00050000                             # SCMP_ACT_ERRNO(0): returns 0, does nothing
+    for name in CFG.get("seccomp_noop", []):       # advisory calls made no-ops (C4': fadvise cannot evict shared pages)
+        nr = resolve(name)
+        if nr >= 0 and sc.seccomp_rule_add(ctx, noop0, nr, 0) != 0:
+            raise SystemExit(f"jail: seccomp no-op rule for {name} failed")
+    nr = resolve("madvise")
+    for advice in CFG.get("madvise_noop", []):     # MADV_COLD / MADV_PAGEOUT: page out shared file pages
+        cmp = (ArgCmp * 1)(ArgCmp(2, 7, 0xFFFFFFFF, int(advice)))
+        if nr >= 0 and sc.seccomp_rule_add_array(ctx, noop0, nr, 1, cmp) != 0:
+            raise SystemExit(f"jail: seccomp madvise rule {advice} failed")
     if CFG.get("deny_tmpfile"):
         # O_TMPFILE creates an unnamed file in a directory (a file the directory listing never shows): refused in
         # open/openat (openat2 takes its flags in a structure seccomp cannot read, so it is denied outright)
