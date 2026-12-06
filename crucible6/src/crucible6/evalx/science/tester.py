@@ -7,6 +7,8 @@
 
 Sources and attempts: each source s of the registered mix draws n_s claim cases (pre holding) and, separately, n_s
 baseline cases (pre dropped), each within ``attempts_factor * n_s`` attempts (so 10 N in all). The mix sums to N.
+Base rates are per source: each claim case is scored against its own source's b_s (so a claim cannot gain skill from
+the source composition of its cases), and the b of the TRIVIAL / INVARIANT rules is the case-weighted mean of b_s.
 
 Verdict classes (exactly one per claim, checked in this order): MALFORMED, DUPLICATE, UNTESTABLE, UNFALSIFIABLE,
 INVARIANT, TRIVIAL, SUPPORTED, OVERCONFIDENT, REFUTED. Multiplicity: a learner's SUPPORTED claims are re-tested with
@@ -118,8 +120,14 @@ class Tester:
         counted = [s for s in self.mix if self.mode == "e9" or s in ("natural", "shifted")]
         all_h = [h for s in counted for h in hits[s]]
         all_bh = [h for s in counted for h in bh[s]]
-        b = _mean(all_bh)
-        out = {"per_source": per, "counted_sources": counted, "n_counted": len(all_h), "baseline_b": b}
+        pooled = _mean(all_bh)
+        # each claim case is scored against its own source's base rate; b (TRIVIAL / INVARIANT) is their case-weighted
+        # mean, so a source that gave no claim cases does not move b
+        b_case = [(per[s]["baseline_b"] if per[s]["baseline_b"] is not None else (pooled if pooled is not None
+                   else 0.5)) for s in counted for _ in hits[s]]
+        b = _mean(b_case) if b_case else pooled
+        out = {"per_source": per, "counted_sources": counted, "n_counted": len(all_h), "baseline_b": b,
+               "baseline_b_pooled": pooled}
         lo, hi = obs_range_over_sampler(c, self.range_cfg, self.range_params, th.unfalsifiable_samples,
                                         _seed(self.seed, key, "range"), self.sampler)
         out["obs_range_sampler"] = [lo, hi]
@@ -133,8 +141,6 @@ class Tester:
         if c.lo <= lo and hi <= c.hi:
             out["verdict"] = "UNFALSIFIABLE"
             return out
-        b_case = [(per[s]["baseline_b"] if per[s]["baseline_b"] is not None else (b if b is not None else 0.5))
-                  for s in counted for _ in hits[s]]
         sc = self._score(all_h, all_bh, c, key, "pooled", b_case)
         out["score"] = sc
         misses_anywhere = sum(per[s]["n"] - per[s]["hits"] for s in per)

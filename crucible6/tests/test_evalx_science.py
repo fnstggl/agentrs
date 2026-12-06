@@ -35,11 +35,12 @@ def world():
     return p, remove_agents(gen.initial_state(CFG, p, 9_970_001))
 
 
-def synth_bank(world, seed, flip=False, T=64, n_worlds=2, name="natural", agent_at=None):
+def synth_bank(world, seed, flip=False, T=64, n_worlds=2, name="natural", agent_at=None, hot_all=None, m2=0):
     """A bank with exactly controlled statistics (fields only; never stepped):
     * M0 ~ Bernoulli(0.25); heat(t + 1) in [200, 400] w.p. 0.8 if M0(t) = 1 (0.05 if ``flip``), else 0.0;
     * M1 ~ Bernoulli(0.03) flags; nsum heat(t + 1) = 1000 w.p. 0.1 after a flag, else 100;
-    * M3 constant in time per cell (an invariant); M2 = 0."""
+    * M3 constant in time per cell (an invariant); M2 = ``m2`` everywhere;
+    * ``hot_all``: heat(t + 1) in [200, 400] w.p. hot_all for every cell instead (M0 irrelevant)."""
     p, s0 = world
     g = np.random.default_rng(seed)
     H, Wd = CFG.height, CFG.width
@@ -52,8 +53,10 @@ def synth_bank(world, seed, flip=False, T=64, n_worlds=2, name="natural", agent_
         f[:, 7] = g.integers(0, 13, (T + 1, H, Wd))                  # M4: makes local states distinct
         f[0, HEAT] = g.integers(0, 200, (H, Wd))
         f[:, NSUM_HEAT] = 100
+        f[:, M2] = m2
         for t in range(T):
-            rate = np.where(f[t, M0] == 1, 0.05 if flip else 0.8, 0.0)
+            rate = np.where(f[t, M0] == 1, 0.05 if flip else 0.8, 0.0) if hot_all is None else \
+                np.full((H, Wd), hot_all)
             hot = g.random((H, Wd)) < rate
             f[t + 1, HEAT] = np.where(hot, g.integers(200, 401, (H, Wd)), g.integers(0, 200, (H, Wd)))
             spike = (f[t, M1] == 1) & (g.random((H, Wd)) < 0.1)
@@ -250,6 +253,17 @@ def test_supported_overconfident_refuted(nat):
     under = one(t, hot_claim(300))                                   # informative but underconfident
     assert under["verdict"] == "REFUTED" and under["detail"].startswith("miscalibrated")
     assert under["score"]["skill_ci"][0] > 0
+
+
+def test_source_composition_cannot_buy_skill(world, nat):
+    """pre holds only in a source where the event is common anyway: scored against that source's own base rate the
+    claim has no skill (a pooled base rate would have credited it)."""
+    other = synth_bank(world, 21, name="shifted", hot_all=0.8, m2=1)
+    t = Tester(K, {"natural": nat, "shifted": other}, mix={"natural": 128, "shifted": 128}, seed=4)
+    r = one(t, make_claim([C(0), R(M2), W(L.LT)], [R(HEAT)], 200, 400, 1, 819))
+    assert r["per_source"]["natural"]["n"] == 0 and r["per_source"]["shifted"]["n"] == 128
+    assert abs(r["baseline_b"] - 0.8) < 0.08 and r["baseline_b_pooled"] < 0.6
+    assert r["verdict"] == "REFUTED" and r["score"]["skill_ci"][0] <= 0, r
 
 
 def test_always_true_and_unfalsifiable_claims(nat):

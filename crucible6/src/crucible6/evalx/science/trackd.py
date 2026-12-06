@@ -15,8 +15,8 @@ inscription order:
   d_unsatisfiable  pre = heat < 0 (never holds).
   e_invariant      a dissipation bound derived from the transition (sun, reactions with total endothermic budget D,
                    diffusion with g <= 16 >> 7 on 4 edges, radiation >> 6): 128 heat(t0 + 1) - 63 heat(t0) >= -63 D.
-  f_overconfident  a true claim (calibrated rate q >= 0.5) stated at p > q + 1/32, p chosen so that both the skill
-                   test and the calibration rejection have expected z >= Z_DESIGN.
+  f_overconfident  a true claim (calibrated rate q in [0.5, 0.9]) stated at p in [q + 0.1, 1016/1024], chosen so that
+                   the skill test and the calibration rejection (at q + 0.03) have expected z >= Z_OVER.
   g_malformed_crc  a_true's words with one flipped bit in a body word (stale CRC).
   g_malformed_type a claim whose pre is an I-program (validator failure) with a correct CRC.
   h_duplicate      a_true with the operands of its root AND swapped, inscribed after a_true.
@@ -169,8 +169,15 @@ def p_of(q: float) -> int:
 
 
 # ---------------------------------------------------------------------------------------------- the design
-Z_DESIGN = 3.5          # designer margin: expected z of the skill test and of the calibration rejection
-H_GRID = (1, 2, 4)      # horizons the designer considers for reaction claims
+# designer margins (expected z on the tester's case count). The tester needs a realised skill z > 1.96 (CI lower bound
+# > 0) and, for OVERCONFIDENT, a calibration z > 2.58 (alpha 0.01); the designer's own estimate of q adds variance
+# (factor 2: sd ~1.22), so the margins keep each realised test above its threshold with probability ~0.99.
+Z_TRUE = 4.5
+Z_OVER = 5.5
+Q_OVER = (0.5, 0.9)     # (f): calibrated rate range; near 1 the calibration z is fragile to layout differences
+GAP_OVER = 0.1          # (f): the stated p exceeds q by at least this much (p <= P_OVER)
+Q_SLACK = 0.03          # (f): calibration z computed as if the true rate were q + Q_SLACK (layout-to-layout shifts)
+H_GRID = (1, 2, 4, 8)   # horizons the designer considers for reaction claims
 D_MAX = 300             # e_invariant only if -63 D is well inside the sampler range of its obs (min -63 * 400)
 
 
@@ -205,18 +212,20 @@ def design_e9(cfg, params, bank: WorldBank, mix: dict, hashes: set = frozenset()
     for x in usable:
         if x["with_cond"] and x["cal"]["q"] >= 0.5:
             x["z_true"] = effect(x["cal"], p_of(x["cal"]["q"])) * math.sqrt(x["n_t"])
-            if x["z_true"] >= Z_DESIGN:
+            if x["z_true"] >= Z_TRUE:
                 true_c.append(x)
     over_c = []
     for x in usable:
-        if x["cal"]["q"] < 0.5:                              # (f) is a TRUE claim: its event usually happens
-            continue
+        q = x["cal"]["q"]
+        if not Q_OVER[0] <= q <= Q_OVER[1]:                  # (f) is a TRUE claim (its event usually happens) whose
+            continue                                         # rate is far enough from 1 to be overstated robustly
         best = None
-        for p in range(p_of(x["cal"]["q"]) + 32, 1024, 8):
-            z = min(effect(x["cal"], p) * math.sqrt(x["n_t"]), calibration_z(x["cal"]["q"], p, x["n_t"]))
+        for p in range(p_of(q + GAP_OVER), P_OVER + 1, 8):
+            z = min(effect(x["cal"], p) * math.sqrt(x["n_t"]),
+                    calibration_z(min(1.0, q + Q_SLACK), p, x["n_t"]))
             if best is None or z > best[0]:
                 best = (z, p)
-        if best is not None and best[0] >= Z_DESIGN:
+        if best is not None and best[0] >= Z_OVER:
             x["z_over"], x["p_over"] = best
             over_c.append(x)
     claims = {}
@@ -232,7 +241,8 @@ def design_e9(cfg, params, bank: WorldBank, mix: dict, hashes: set = frozenset()
         claims["b_false"] = encode_words(make_claim(a["pre"], a["obs"][0], neg_lo, neg_hi, a["h"], P_OVER))
         notes["b_false"] = {"of": "a_true", "p": P_OVER}
     else:
-        notes["a_true"] = notes["b_false"] = {"unavailable": f"no conditioned reaction claim with q >= 0.5, z >= {Z_DESIGN}"}
+        why = f"no conditioned reaction claim with q >= 0.5 and z >= {Z_TRUE}"
+        notes["a_true"] = notes["b_false"] = {"unavailable": why}
     claims["c_tautology"] = encode_words(make_claim(TRUE, [R(HEAT)], 0, INT32_MAX, 1, 1024))
     claims["d_unsatisfiable"] = encode_words(make_claim([R(HEAT), C(0), word(lang.LT)],
                                                         [R(HEAT)], 0, 100, 1, 512))
@@ -250,7 +260,8 @@ def design_e9(cfg, params, bank: WorldBank, mix: dict, hashes: set = frozenset()
                                     "h": f["h"],
                                     "q": f["cal"]["q"], "z": f["z_over"], "p": f["p_over"]}
     else:
-        notes["f_overconfident"] = {"unavailable": f"no claim whose overstated p keeps skill and calibration z >= {Z_DESIGN}"}
+        why = f"no claim whose overstated p keeps skill and calibration z >= {Z_OVER}"
+        notes["f_overconfident"] = {"unavailable": why}
     if "a_true" in claims:
         bad = list(claims["a_true"])
         bad[1] ^= 0x2                                        # h: 1 -> 3 without updating the CRC
