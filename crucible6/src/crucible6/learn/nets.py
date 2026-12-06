@@ -50,6 +50,7 @@ class ActorCriticGRU(nn.Module):
     conv_channels: int = 32
     vec_hidden: int = 64
     head_gain: float = 0.01      # policy-head init gain (purejaxrl default 0.01 -> near-uniform initial policy)
+    n_values: int = 1            # 2 for extrinsic + intrinsic value heads (RND, Burda et al. 2018)
 
     @nn.compact
     def __call__(self, h, grid, vec, first):
@@ -69,8 +70,8 @@ class ActorCriticGRU(nn.Module):
         a = nn.relu(nn.Dense(self.hidden, kernel_init=orthogonal(np.sqrt(2)), bias_init=constant(0.0))(z))
         logits = nn.Dense(self.n_actions, kernel_init=orthogonal(self.head_gain), bias_init=constant(0.0))(a)
         c = nn.relu(nn.Dense(self.hidden, kernel_init=orthogonal(np.sqrt(2)), bias_init=constant(0.0))(z))
-        value = nn.Dense(1, kernel_init=orthogonal(1.0), bias_init=constant(0.0))(c)
-        return h, logits, value[..., 0]
+        value = nn.Dense(self.n_values, kernel_init=orthogonal(1.0), bias_init=constant(0.0))(c)
+        return h, logits, (value[..., 0] if self.n_values == 1 else value)
 
 
 def log_softmax(logits):

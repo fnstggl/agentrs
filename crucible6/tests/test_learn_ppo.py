@@ -182,6 +182,7 @@ def test_patch_conv_equals_standard_conv():
     np.testing.assert_allclose(np.asarray(pc.apply(p, x)), np.asarray(conv.apply(cp, x)), rtol=1e-5, atol=1e-5)
 
 
+@pytest.mark.skipif(not os.environ.get("CRUCIBLE6_SLOW"), reason="slow subprocess (~25 s); set CRUCIBLE6_SLOW=1")
 def test_data_parallel_host_devices_keep_replicas_identical_and_learn():
     """FusedTrainer over 2 XLA host devices (subprocess: the device count is fixed at jax import)."""
     import subprocess

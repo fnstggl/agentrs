@@ -88,6 +88,18 @@ class LearnerBase:
     def update(self, ls, batch):
         return ls, {}
 
+    # learner-side state that the fused trainer carries besides params/optimizer (e.g. RND target network and running
+    # normalisation statistics); empty for plain PPO
+    def init_extra(self, ls, n_actors: int):
+        return {}
+
+    def store_extra(self, ls, extra):
+        return ls
+
+    def update_ex(self, params, opt_state, extra, batch, rng, axis_name=None):
+        params, opt_state, rng, metrics = self.update_pure(params, opt_state, batch, rng, axis_name=axis_name)
+        return params, opt_state, extra, rng, metrics
+
     def param_count(self) -> int:
         return 0
 
