@@ -150,3 +150,18 @@ changes a declared outcome TOTAL over the horizon (e.g. target reactions, matter
 than the largest change caused by any of K >= 8 matched placebo removals (same cell count and bond strength, placed
 in the artifact's neighbourhood), with a preregistered margin; per-tick divergence is reported, never gating. This
 is the definition L5/L7 invention metrics will use. E5/v3 implements it.
+
+## D6-22 Learnability ladder outcome; the "intake" signal mode (2026-12-06)
+The ladder (crucible6/docs/status/EL_ladder.md, c6/el 638a5125e) found learning fails even at Level 0 (single-species
+exothermic option within 4 cells, dense deposits): plain PPO and PPO+RND acquire no net chemical energy and survive
+less than WAIT-only, while the privileged Track D ceiling acquires +1,150..+2,100 at every level, and pipeline checks
+found no bug. Diagnosis: under the `viability` signal the return is the discounted energy level, so action costs are
+penalised every tick while gains need a multi-step skill; once the critic is accurate, WAIT is the best response for
+an agent that cannot yet acquire energy (collapse after ~1.6-2.5M steps; RND delays, does not prevent). With reward =
+the agent's own net chemical energy (no cost penalty) the same learner did not collapse and rose to +14.9 (random
++0.7) at 3M steps, still rising - a genuine but sample-inefficient learning signal (~0.7% of the ceiling).
+Decision: add an environment-provided signal mode `intake` = per-tick net chemical energy credited to the agent by its
+own successful REACTs (exactly the L1-A2 metric's per-tick term; cycling a reaction and its reverse nets <= 0), declared
+per experiment like the others (D6-7). It is a resource signal, not observation-only learning, and every experiment
+using it says so. Next: pilots with larger budgets and non-decaying exploration (E3B / count-based) at Level 0 and the
+default level; an L1-C registration only after a pilot shows learning beyond the controls on validation worlds.
