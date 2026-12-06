@@ -1572,7 +1572,7 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
   "file": "docs/v5/workstreams/I-fw.json",
   "finding": null,
   "location": "integration_notes[0] and compatibility_checks c5c/w3b-dom3",
-  "location_note": "moved from source.finding, which holds an audit's critical-finding index or null (qa.defects crashed on the text, DEFECTS C6-REC-11)"
+  "location_note": "moved from source.finding, which holds an audit's critical-finding index or null (qa.defects crashed on the text, DEFECTS C5B-11)"
  },
  "status": "fixed",
  "summary": "The dom3 domains (9.11-9.15) were built on domains-framework/2: free objective callables (N.1 generator 'domain'), every mechanic self-reported as a number through _dom3.measured (unverified, counts 0), the organization's providers' decisions recorded by the system (0 attributed), structure hooks of information/marketplace/crisis/commercialization reading module configuration (DeclarationAccess), and 4 unregistered failure-like draws (SP-9.16)."
@@ -4237,7 +4237,7 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
 }
 ```
 
-### C6-REC-1 (low, open): tests/test_v5_innovation_needs.py::test_growing_use_creates_a_supply_need_that_a_new_service_addresses is timi
+### C5B-1 (low, open): tests/test_v5_innovation_needs.py::test_growing_use_creates_a_supply_need_that_a_new_service_addresses is timi
 
 ```json
 {
@@ -4245,7 +4245,7 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
  "area": "G_innovation",
  "evidence": "docs/v5/evidence/recovered/c6-rec-1/outcomes.json (every run, with the need's evidence history), docs/v5/evidence/recovered/c6-rec-1/probe_rec1.py",
  "fix": "not fixed (the assertion is not weakened here). Owner G to choose: make the scenario's strain clear the threshold after the new service (e.g. a capacity margin so anaroute's remaining users do not saturate it), or assert on what is robust (addressing by the new service) and test resolution in a deterministic-cost scenario",
- "id": "C6-REC-1",
+ "id": "C5B-1",
  "owner": "G",
  "regression_tests": "tests/test_v5_innovation_needs.py::test_growing_use_creates_a_supply_need_that_a_new_service_addresses",
  "requirements": [],
@@ -4259,7 +4259,7 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
 }
 ```
 
-### C6-REC-2 (medium, fixed): Sandboxed programs of one interpreter could not import numpy (PermissionError) once another interpreter had us
+### C5B-2 (medium, fixed): Sandboxed programs of one interpreter could not import numpy (PermissionError) once another interpreter had us
 
 ```json
 {
@@ -4267,7 +4267,7 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
  "area": "O_security",
  "fix": "sandbox/runner.py _pkg_dir: one link directory per site-packages directory (_pkgs/<blake2b of its real path>), links created race-tolerantly; nothing else changes (the sandbox still reads only the approved packages)",
  "fixed_by": "5ccdc5e01 sandbox/runner.py _pkg_dir (branch c6/a-baseline)",
- "id": "C6-REC-2",
+ "id": "C5B-2",
  "owner": "O",
  "regression_tests": "tests/test_sandbox.py::test_isolation_matrix, tests/test_v5_security_sandbox.py::test_module_level_work_is_billed_and_trusted_imports_are_preloaded",
  "requirements": [],
@@ -4281,14 +4281,14 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
 }
 ```
 
-### C6-REC-3 (medium, open): Merge interaction (first bad merge b1210716c, c5c/w3b-obs): the Tier 2 domain modules cannot be loaded into on
+### C5B-3 (medium, open): Merge interaction (first bad merge b1210716c, c5c/w3b-obs): the Tier 2 domain modules cannot be loaded into on
 
 ```json
 {
  "analysis": "World creation with every shipped module (probe: 99 modules at the base, 100 at the econ2 tip, 101 at the rapid merge f1e1c1de0 - all created; 114 from the obs merge on - all fail). Layered causes, each found by removing the previous one in a scratch tree: (1) population activity 'develop' is registered by devpop (domains/software.py, obs/dom1) and by devs (innovation/devs.py, econ2) - activity names are one namespace per world (population.core.register_activity raises); (2) 'shop' is registered by mktplace (domains/marketplace_domain.py) and by work (economy/work.py) - this one already fails on the c5c/w3b-obs tip itself; (3) the modules then register 28 activities, more than the default profile's 16 habit slots (pop dims.H); (4) domains/crisis.py genesis fails without its domain's districts (ValueError: high <= 0) when loaded with an empty config. The test predates the domain modules (unchanged since the integration base), and facts.shipped_modules() now includes them.",
  "area": "I_domains",
  "fix": "not fixed here (a cross-workstream decision): namespace the domain activities (e.g. software.develop, market.shop), size pop dims.H to the registered activities in the test (or derive it), and either make domain modules loadable with an empty config or exclude modules whose genesis needs a domain config from the all-modules check with a stated reason",
- "id": "C6-REC-3",
+ "id": "C5B-3",
  "owner": "I, G, F",
  "regression_tests": "tests/test_v5_substrate_modes.py::test_every_module_loaded_into_one_world_is_not_an_integrated_civilization",
  "requirements": [],
@@ -4302,7 +4302,7 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
 }
 ```
 
-### C6-REC-4 (medium, fixed): torchvision is required but undeclared: crucible.semantic.space.align.image_concepts imports torchvision.model
+### C5B-4 (medium, fixed): torchvision is required but undeclared: crucible.semantic.space.align.image_concepts imports torchvision.model
 
 ```json
 {
@@ -4310,7 +4310,7 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
  "area": "D_semantic",
  "fix": "requirements.lock.txt: torchvision==0.29.1+cu126 (the build matching torch==2.14.1+cu126 on the PyTorch index); pyproject.toml extra v5-semantic-encoders: torchvision>=0.19",
  "fixed_by": "5ccdc5e01 requirements.lock.txt, pyproject.toml (branch c6/a-baseline)",
- "id": "C6-REC-4",
+ "id": "C5B-4",
  "owner": "D",
  "regression_tests": "tests/test_v5_civ_determinism.py::test_segment_replay_and_snapshot_checks_run_in_children, tests/test_v5_domains_content.py::test_platforms_carry_a_generated_back_catalogue_at_genesis",
  "requirements": [],
@@ -4324,7 +4324,7 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
 }
 ```
 
-### C6-REC-5 (low, fixed): Merge interaction (first bad merge 97839a3ad, c5c/w3b-research): the file-stash control test trains its lever-
+### C5B-5 (low, fixed): Merge interaction (first bad merge 97839a3ad, c5c/w3b-research): the file-stash control test trains its lever-
 
 ```json
 {
@@ -4332,7 +4332,7 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
  "area": "N_research",
  "fix": "tests/test_v5_research_adversarial.py: the stash test uses FAM_STASH = t1:rapid:cx_latched_pathway (still maximize_net; trained gain +0.30 in the probe); assertions unchanged. The whole file passes (18/18) with TMPDIR under /workspace and the test passes with TMPDIR under /tmp",
  "fixed_by": "5ccdc5e01 tests/test_v5_research_adversarial.py (branch c6/a-baseline)",
- "id": "C6-REC-5",
+ "id": "C5B-5",
  "owner": "N, H",
  "regression_tests": "tests/test_v5_research_adversarial.py::test_file_stash_outside_the_checkpoint_is_unreadable_under_the_jail",
  "requirements": [],
@@ -4346,14 +4346,14 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
 }
 ```
 
-### C6-REC-6 (low, open): tests/test_hardening.py::test_deterministic_cost_of_a_request_does_not_depend_on_whether_the_worker_is_fresh (
+### C5B-6 (low, open): tests/test_hardening.py::test_deterministic_cost_of_a_request_does_not_depend_on_whether_the_worker_is_fresh (
 
 ```json
 {
  "analysis": "Integration base: passes 3/3 (the load joined the job's anchor). c5c/w3b-kcal tip: fails 2/2 (e.g. 10907 vs 6646 work units). Recovered head: fails in the baseline and one rerun, passes in another - it depends on whether the COLD program's import-time loop takes more than 3 ms on the loaded machine. D-80 item 2 states this billing explicitly ('every unmanaged or one-shot worker bill the anchored load on top of the job'), so the test's 'a fresh worker, a warm one and a one-shot program are billed alike' is superseded for loads above the allowance.",
  "area": "A_substrate",
  "fix": "not fixed (a decision for owner A): restate the test for D-80 (first = later + anchored load bill; one-shot = first) or revise D-80 for unmanaged workers",
- "id": "C6-REC-6",
+ "id": "C5B-6",
  "owner": "A",
  "regression_tests": "tests/test_hardening.py::test_deterministic_cost_of_a_request_does_not_depend_on_whether_the_worker_is_fresh",
  "requirements": [],
@@ -4367,14 +4367,14 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
 }
 ```
 
-### C6-REC-7 (medium, open): Merge interaction: the population changes of c5c/w3b-pop (batching service for class-2/3 decisions, popweb nav
+### C5B-7 (medium, open): Merge interaction: the population changes of c5c/w3b-pop (batching service for class-2/3 decisions, popweb nav
 
 ```json
 {
  "analysis": "Each test passes on its owning tip, fails on the recovered tree in the baseline and 3 reruns, and fails in a scratch trial merge of that tip with c5c/w3b-pop only (`git merge --no-commit -X ours`): tests/test_v5_social_communities.py::test_members_govern_their_community (soc; first bad merge 8023f58d2; soc+kcal and soc+sec pass: the owner asks member 3, not the seeded most active contributor 7); tests/test_v5_domains_organization.py::test_convener_succeeds_where_idle_and_a_solo_funder_fail (obs; b1210716c); tests/test_v5_innovation_devs.py::test_a_developer_switches_a_weak_two_stage_service_to_a_workflow_of_independent_services (econ2; 0760435af); tests/test_v5_semantic_generalists.py::test_activation_persists_goals_memory_history_in_world_state (sem: 3 activations instead of 2). Not isolated to pop: tests/test_v5_semantic_generalists.py::test_a_publication_is_judged_against_the_goals_set_before_it (sem+pop passes) and tests/v5/test_gate_SP_9_12.py (obs tip passes; not trial-merged).",
  "area": "B_population",
  "fix": "not fixed: each owner re-validates its scenario against the merged population (expectation or code); the population behaviour itself is c5c/w3b-pop's intended change",
- "id": "C6-REC-7",
+ "id": "C5B-7",
  "owner": "B, C, D, G, I",
  "regression_tests": "tests/test_v5_social_communities.py::test_members_govern_their_community, tests/test_v5_domains_organization.py::test_convener_succeeds_where_idle_and_a_solo_funder_fail, tests/test_v5_innovation_devs.py::test_a_developer_switches_a_weak_two_stage_service_to_a_workflow_of_independent_services, tests/test_v5_semantic_generalists.py::test_activation_persists_goals_memory_history_in_world_state",
  "requirements": [],
@@ -4388,14 +4388,14 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
 }
 ```
 
-### C6-REC-8 (medium, open): Merge interaction (first bad merge d624a4156, c5c/w3b-pop): an emitting stream observer added to an integrated
+### C5B-8 (medium, open): Merge interaction (first bad merge d624a4156, c5c/w3b-pop): an emitting stream observer added to an integrated
 
 ```json
 {
  "analysis": "Passes on the c5c/w3b-kcal tip and at the kcal, sec and qa merges (e69eb85c8, 6c47885f4, 855c1a47a); fails at the pop merge (main_seq 1738 vs 1751), at the obs merge and on the recovered tree (1857 vs 1891; baseline + 3 reruns). Both worlds share a measurement lineage, so billing anchors are shared; the divergence appears once the population's class-2/3 decisions go through the shared batching service.",
  "area": "A_substrate",
  "fix": "not fixed (owners A and B): find which observed/batched path lets the observer change main-line events",
- "id": "C6-REC-8",
+ "id": "C5B-8",
  "owner": "A, B",
  "regression_tests": "tests/test_v5_substrate_streams.py::test_an_emitting_observer_leaves_a_civilisations_main_line_unchanged",
  "requirements": [],
@@ -4409,14 +4409,14 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
 }
 ```
 
-### C6-REC-9 (low, open): Merge interaction (first bad merge cb258e35c, c5c/w3b-econ1): two civic-economy tests that pass on the econ1 t
+### C5B-9 (low, open): Merge interaction (first bad merge cb258e35c, c5c/w3b-econ1): two civic-economy tests that pass on the econ1 t
 
 ```json
 {
  "analysis": "tests/test_v5_econ_civic.py::test_display_campaigns_randomise_eligibility_and_record_ad_response_decisions: fails in the econ1+kcal trial merge ('matching' False - the in-world ad experiment no longer reproduces Criteo's shift within the equivalence margin; balance z 1.8), passes in econ1+pop/sec/soc. ::test_activity_continues_and_incumbent_days_never_fail: no xchg.order in the last 4 days; every pairwise trial merge (kcal, sec, pop, soc) passes, so it needs qa/sem or a combination (not isolated).",
  "area": "F_commerce",
  "fix": "not fixed (owners F and A)",
- "id": "C6-REC-9",
+ "id": "C5B-9",
  "owner": "F, A",
  "regression_tests": "tests/test_v5_econ_civic.py::test_display_campaigns_randomise_eligibility_and_record_ad_response_decisions, tests/test_v5_econ_civic.py::test_activity_continues_and_incumbent_days_never_fail",
  "requirements": [],
@@ -4430,7 +4430,7 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
 }
 ```
 
-### C6-REC-10 (medium, fixed): Jailed helper processes (image decode, media tools) failed to start from large processes with 'SubprocessError
+### C5B-10 (medium, fixed): Jailed helper processes (image decode, media tools) failed to start from large processes with 'SubprocessError
 
 ```json
 {
@@ -4438,7 +4438,7 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
  "area": "O_security",
  "fix": "sandbox/isolation.py decode_image, semantic/media.py _limiter, social/render.py _limits, sandbox/learnerhost.py and sandbox/runner.py preexec functions: RLIMIT_AS is set last (same limits, same values)",
  "fixed_by": "5ccdc5e01 preexec functions set RLIMIT_AS last (branch c6/a-baseline)",
- "id": "C6-REC-10",
+ "id": "C5B-10",
  "owner": "O, D",
  "regression_tests": "tests/v5/test_gate_SP_4_5b.py::test_SP_4_5b_attention_competition_and_dynamics, tests/test_v5_security_sandbox.py, tests/test_sandbox.py",
  "requirements": [],
@@ -4452,14 +4452,14 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
 }
 ```
 
-### C6-REC-11 (low, fixed): qa.defects (Gate X.6) crashed with ValueError on DEFECTS.md record DEF-I3-1, whose source.finding was a senten
+### C5B-11 (low, fixed): qa.defects (Gate X.6) crashed with ValueError on DEFECTS.md record DEF-I3-1, whose source.finding was a senten
 
 ```json
 {
  "area": "P_qa",
  "fix": "DEF-I3-1: source.finding null, the text kept as source.location (with a note); `qa.defects()` runs again (173 records, 0 malformed, 27 open critical/high; X.6 still fails on that criterion, as on the qa tip)",
  "fixed_by": "c6/a-baseline: docs/v5/DEFECTS.md DEF-I3-1 source.finding (the commit that adds the C6-REC records, after 5ccdc5e01)",
- "id": "C6-REC-11",
+ "id": "C5B-11",
  "owner": "P, I",
  "regression_tests": "tests/v5/test_gate_X.py::test_X_6_no_open_critical_or_high_defects",
  "requirements": [
@@ -4475,13 +4475,13 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
 }
 ```
 
-### C6-REC-12 (low, open): Merge interaction: Gate E.5's static audit (no creator-assignable quality/relevance/popularity field) passes o
+### C5B-12 (low, open): Merge interaction: Gate E.5's static audit (no creator-assignable quality/relevance/popularity field) passes o
 
 ```json
 {
  "area": "D_semantic",
  "fix": "not fixed: owner D decides per finding whether it is a creator-assignable score (a defect in that module) or an evaluator/population-side quantity the audit should allow",
- "id": "C6-REC-12",
+ "id": "C5B-12",
  "owner": "D, B, I",
  "regression_tests": "tests/v5/test_gate_E.py::test_E5_no_creator_assigned_quality_scores",
  "requirements": [
@@ -4497,14 +4497,14 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
 }
 ```
 
-### C6-REC-13 (medium, open): Merge interaction (first bad merge 50ec8f1ed, c5c/w3b-civ): tests/test_v5_civ_longrun.py::test_interrupted_run
+### C5B-13 (medium, open): Merge interaction (first bad merge 50ec8f1ed, c5c/w3b-civ): tests/test_v5_civ_longrun.py::test_interrupted_run
 
 ```json
 {
  "analysis": "Recovered tree: first difference at seq 24251 (space.recorded vs cols.batch), identical in the baseline and a rerun (2 further reruns hit the 3600 s limit on the restricted CPUs); civ merge 50ec8f1ed: first difference at seq 5636 (proc.failed); civ+pop trial merge passes (36 min), so pop alone is not the cause.",
  "area": "J_civ",
  "fix": "not fixed (owner J)",
- "id": "C6-REC-13",
+ "id": "C5B-13",
  "owner": "J",
  "regression_tests": "tests/test_v5_civ_longrun.py::test_interrupted_run_resumes_at_its_checkpoint_and_matches_an_uninterrupted_run",
  "requirements": [
@@ -4520,15 +4520,15 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
 }
 ```
 
-### C6-REC-14 (high, open): Merge interaction (first bad merge 97839a3ad, c5c/w3b-research; causal change in c5c/w3b-rapid, merged at f1e1
+### C5B-14 (high, open): Merge interaction (first bad merge 97839a3ad, c5c/w3b-research; causal change in c5c/w3b-rapid, merged at f1e1
 
 ```json
 {
- "analysis": "episodes.lever_entries keeps tier-1 rapid entries with a lever view, objective maximize_net and the primitive-graph engine. c5c/w3b-rapid turned most such families into prediction tasks (objective predict_heldout, version 2): lever training families are >= 16 on the research tip (e.g. ch_constraint_tightens, cx_balancing_loop, cx_overdose ...) but 4 at the rapid merge, the research merge and the recovered head (ch_silent_reversal, cx_latched_pathway, dl_delayed_returns, dl_wear_reversal). The establish record of this run gives none of the 4 both gains >= ESTABLISH_MIN (0.05): adapter -0.27/-0.004/0.147/-0.20, weights 0.098/0.052/-0.52/0.056. The unit-test face of the same change is C6-REC-5. Gate tests affected: SP-15.0, 15.3, 15.3b, 15.4, 15.5, 15.6, 15.7, U.3, U.4, U.5, U.6, U.8 (and, inferred, SP-11.6b, SP-14.1, 14.1b, 14.4, SP-15.8, T.5, T.7, U.7).",
+ "analysis": "episodes.lever_entries keeps tier-1 rapid entries with a lever view, objective maximize_net and the primitive-graph engine. c5c/w3b-rapid turned most such families into prediction tasks (objective predict_heldout, version 2): lever training families are >= 16 on the research tip (e.g. ch_constraint_tightens, cx_balancing_loop, cx_overdose ...) but 4 at the rapid merge, the research merge and the recovered head (ch_silent_reversal, cx_latched_pathway, dl_delayed_returns, dl_wear_reversal). The establish record of this run gives none of the 4 both gains >= ESTABLISH_MIN (0.05): adapter -0.27/-0.004/0.147/-0.20, weights 0.098/0.052/-0.52/0.056. The unit-test face of the same change is C5B-5. Gate tests affected: SP-15.0, 15.3, 15.3b, 15.4, 15.5, 15.6, 15.7, U.3, U.4, U.5, U.6, U.8 (and, inferred, SP-11.6b, SP-14.1, 14.1b, 14.4, SP-15.8, T.5, T.7, U.7).",
  "area": "N_research",
  "evidence": "docs/v5/evidence/recovered/baseline.json (gate run), docs/v5/evidence/recovered/diagnosis/ (lever_entries per tree)",
  "fix": "not fixed (owners N and H decide): give the instrument lever learners for prediction tasks, keep version-1 lever families for training, or re-establish the controls on the remaining families with a larger design",
- "id": "C6-REC-14",
+ "id": "C5B-14",
  "owner": "N, H",
  "regression_tests": "tests/v5/test_gate_SP_15_3.py::test_SP15_3_curves_and_censored_acceleration, tests/v5/test_gate_U.py::test_U3_fresh_process_weights_only",
  "requirements": [

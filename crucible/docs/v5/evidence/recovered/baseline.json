@@ -1149,7 +1149,7 @@
    "time_s": 0.1,
    "class": "FLAKY",
    "diagnosis": "recovered tree: fail (baseline), fail, fail, pass; c5c/w3b-kcal tip fails 2/2, integration base passes 3/3: D-80 bills an unmanaged worker's anchored program load on top of its first job, so first != later whenever the load exceeds LOAD_FREE_NS (3 ms) - load-dependent; the D-20 expectation is superseded by D-80",
-   "defect": "C6-REC-6"
+   "defect": "C5B-6"
   },
   "tests/test_hardening.py::test_dissolving_a_company_does_not_extinguish_its_debt": {
    "run": "nongate",
@@ -4502,7 +4502,7 @@
    "time_s": 0.2,
    "class": "CODE_DEFECT",
    "diagnosis": "sandboxed `import numpy` fails with PermissionError: the machine-wide /var/tmp/crucible-sbx/_pkgs links were made by another interpreter (/venv/main) and are never repaired (runner._pkg_dir)",
-   "defect": "C6-REC-2"
+   "defect": "C5B-2"
   },
   "tests/test_sandbox.py::test_limits_and_failures": {
    "run": "nongate",
@@ -6912,7 +6912,7 @@
    "time_s": 552.2,
    "class": "INFRA_ENV",
    "diagnosis": "ModuleNotFoundError: torchvision (crucible.semantic.space.align.image_concepts); torchvision is not declared in requirements.lock.txt / pyproject, so the rebuilt venv lacks it",
-   "defect": "C6-REC-4"
+   "defect": "C5B-4"
   },
   "tests/test_v5_civ_history.py::test_entity_timeline_and_activity_series": {
    "run": "nongate",
@@ -6930,7 +6930,7 @@
    "time_s": 2419.4,
    "class": "MERGE_INTERACTION",
    "diagnosis": "passes on the c5c/w3b-civ tip (42 min); on the recovered tree the resumed run first differs at seq 24251 (space.recorded vs cols.batch) in the baseline and a rerun (2 reruns hit the 3600 s limit); fails at the civ merge 50ec8f1ed (first difference seq 5636, proc.failed); civ+pop trial merge passes",
-   "defect": "C6-REC-13"
+   "defect": "C5B-13"
   },
   "tests/test_v5_civ_longrun.py::test_suite_skips_complete_runs_and_reports_missing_ones": {
    "run": "nongate",
@@ -7355,7 +7355,7 @@
    "time_s": 2.0,
    "class": "INFRA_ENV",
    "diagnosis": "ModuleNotFoundError: torchvision (crucible.semantic.space.align.image_concepts); torchvision is not declared in requirements.lock.txt / pyproject, so the rebuilt venv lacks it",
-   "defect": "C6-REC-4"
+   "defect": "C5B-4"
   },
   "tests/test_v5_domains_content.py::test_rearranged_copies_are_copies_and_the_reference_writes_its_own_pieces": {
    "run": "nongate",
@@ -8068,7 +8068,7 @@
    "time_s": 69.0,
    "class": "MERGE_INTERACTION",
    "diagnosis": "first bad merge b1210716c (obs); obs tip passes; obs+pop trial merge fails (reference convener score 0.75, success False under the merged population)",
-   "defect": "C6-REC-7"
+   "defect": "C5B-7"
   },
   "tests/test_v5_domains_organization.py::test_definition_valid_reference_tool_only_and_measured_structure": {
    "run": "nongate",
@@ -8193,7 +8193,7 @@
    "time_s": 28.7,
    "class": "INFRA_ENV",
    "diagnosis": "ModuleNotFoundError: torchvision (crucible.semantic.space.align.image_concepts); torchvision is not declared in requirements.lock.txt / pyproject, so the rebuilt venv lacks it",
-   "defect": "C6-REC-4"
+   "defect": "C5B-4"
   },
   "tests/test_v5_econ_assoc.py::test_claims_must_qualify_and_a_patient_fraud_is_bounded_to_one_benefit_per_gap": {
    "run": "nongate",
@@ -8211,7 +8211,7 @@
    "time_s": 139.9,
    "class": "MERGE_INTERACTION",
    "diagnosis": "first bad merge cb258e35c (econ1); econ1 tip passes; no xchg.order in the last 4 days on the recovered tree (3/3); econ1+kcal/pop/sec/soc trial merges all pass, so the interaction needs qa/sem or a combination (not isolated)",
-   "defect": "C6-REC-9"
+   "defect": "C5B-9"
   },
   "tests/test_v5_econ_civic.py::test_civic_world_replays_and_regenerates_exactly": {
    "run": "nongate",
@@ -8229,7 +8229,7 @@
    "time_s": 6.4,
    "class": "MERGE_INTERACTION",
    "diagnosis": "first bad merge cb258e35c (econ1); econ1 tip passes; econ1+kcal trial merge fails ('matching' False: the in-world ad experiment no longer reproduces Criteo's shift within the equivalence margin), econ1+pop/sec/soc pass",
-   "defect": "C6-REC-9"
+   "defect": "C5B-9"
   },
   "tests/test_v5_econ_civic.py::test_labour_market_hires_individuals_who_are_paid_and_work_shifts": {
    "run": "nongate",
@@ -8667,7 +8667,7 @@
    "time_s": 95.6,
    "class": "MERGE_INTERACTION",
    "diagnosis": "first bad merge 0760435af (econ2); econ2 tip passes; econ2+pop trial merge fails (no verified workflow by the end of the run)",
-   "defect": "C6-REC-7"
+   "defect": "C5B-7"
   },
   "tests/test_v5_innovation_devs.py::test_a_workflow_budget_grows_with_its_own_profitable_use": {
    "run": "nongate",
@@ -8935,7 +8935,7 @@
    "time_s": 20.0,
    "class": "FLAKY",
    "diagnosis": "outcome set by the first CPU measurements of the sandboxed route services (meter memo anchors): passes and fails on every tree incl. the econ2 tip and the integration base; with a copied memo the outcome is reproduced exactly",
-   "defect": "C6-REC-1"
+   "defect": "C5B-1"
   },
   "tests/test_v5_innovation_needs.py::test_need_events_are_visible_to_holders_only": {
    "run": "nongate",
@@ -11433,7 +11433,7 @@
    "time_s": 108.4,
    "class": "MERGE_INTERACTION",
    "diagnosis": "first bad merge 97839a3ad (research): the test's family t1:rapid:cx_balancing_loop became a prediction task (predict_heldout, version 2) in c5c/w3b-rapid (merged at f1e1c1de0); the lever-setting stash learner scores 0 trained or not, so the control has no power",
-   "defect": "C6-REC-5"
+   "defect": "C5B-5"
   },
   "tests/test_v5_research_adversarial.py::test_fresh_child_is_jailed_and_checks_its_confinement": {
    "run": "nongate",
@@ -11708,7 +11708,7 @@
    "time_s": 0.5,
    "class": "CODE_DEFECT",
    "diagnosis": "sandboxed `import numpy` fails with PermissionError: the machine-wide /var/tmp/crucible-sbx/_pkgs links were made by another interpreter (/venv/main) and are never repaired (runner._pkg_dir)",
-   "defect": "C6-REC-2"
+   "defect": "C5B-2"
   },
   "tests/test_v5_security_sandbox.py::test_nested_jobs_share_the_enclosing_jobs_time_limit": {
    "run": "nongate",
@@ -12026,7 +12026,7 @@
    "time_s": 2.1,
    "class": "MERGE_INTERACTION",
    "diagnosis": "sem tip passes; recovered tree fails 3/3 (the publication is not counted as productive); sem+pop trial merge passes, so the interacting branch is another one merged before HEAD (not isolated)",
-   "defect": "C6-REC-7"
+   "defect": "C5B-7"
   },
   "tests/test_v5_semantic_generalists.py::test_a_reasoning_first_choice_runs_the_thinking_mode_then_picks_an_option": {
    "run": "nongate",
@@ -12049,7 +12049,7 @@
    "time_s": 0.0,
    "class": "MERGE_INTERACTION",
    "diagnosis": "sem tip passes; recovered tree fails 3/3; sem+pop trial merge fails identically (3 activations instead of 2: the merged population activates class-4 members within the hour); the sem merge 7cf52f4b8 itself did not finish within 900 s on the restricted CPUs (inconclusive)",
-   "defect": "C6-REC-7"
+   "defect": "C5B-7"
   },
   "tests/test_v5_semantic_generalists.py::test_argument_slots_offer_only_compatible_known_identifiers": {
    "run": "nongate",
@@ -12537,7 +12537,7 @@
    "time_s": 52.0,
    "class": "MERGE_INTERACTION",
    "diagnosis": "first bad merge 8023f58d2 (soc); soc tip passes; soc+pop trial merge fails, soc+kcal and soc+sec pass: the c5c/w3b-pop population changes give another member >= 3 contributions first, so the owner asks member 3, not the seeded most active contributor 7",
-   "defect": "C6-REC-7"
+   "defect": "C5B-7"
   },
   "tests/test_v5_social_communities.py::test_population_joins_and_leaves_carry_decision_provenance": {
    "run": "nongate",
@@ -12637,7 +12637,7 @@
    "time_s": 9.4,
    "class": "INFRA_ENV",
    "diagnosis": "ModuleNotFoundError: torchvision (crucible.semantic.space.align.image_concepts); torchvision is not declared in requirements.lock.txt / pyproject, so the rebuilt venv lacks it",
-   "defect": "C6-REC-4"
+   "defect": "C5B-4"
   },
   "tests/test_v5_social_recommend.py::test_a_member_asks_about_its_work_and_one_with_a_working_service_answers_naming_it": {
    "run": "nongate",
@@ -13203,7 +13203,7 @@
    "time_s": 3.1,
    "class": "MERGE_INTERACTION",
    "diagnosis": "first bad merge b1210716c (obs): activity `develop` registered by devpop (obs/dom1 software domain) and devs (econ2); behind it `shop` (mktplace vs work), 28 activities > 16 habit slots and crisis genesis without districts",
-   "defect": "C6-REC-3"
+   "defect": "C5B-3"
   },
   "tests/test_v5_substrate_modes.py::test_mode_c_requires_genuine_shared_state_composition": {
    "run": "nongate",
@@ -13696,7 +13696,7 @@
    "time_s": 30.0,
    "class": "MERGE_INTERACTION",
    "diagnosis": "first bad merge d624a4156 (pop): passes on the kcal tip and at the kcal, sec and qa merges, fails from the pop merge on (main_seq 1738 vs 1751 there, 1857 vs 1891 here): with the merged population an emitting observer changes a civilisation's main line (K2)",
-   "defect": "C6-REC-8"
+   "defect": "C5B-8"
   },
   "tests/test_v5_substrate_streams.py::test_an_emitting_observer_leaves_every_main_line_event_unchanged": {
    "run": "nongate",
@@ -13914,7 +13914,7 @@
    "declared_timeout_s": 10800,
    "class": "INFRA_ENV",
    "diagnosis": "ModuleNotFoundError: torchvision (undeclared dependency, missing from the rebuilt venv)",
-   "defect": "C6-REC-4"
+   "defect": "C5B-4"
   },
   "tests/v5/test_gate_C.py::test_C_2_discovery_channels": {
    "run": "gate",
@@ -13923,7 +13923,7 @@
    "declared_timeout_s": 10800,
    "class": "INFRA_ENV",
    "diagnosis": "ModuleNotFoundError: torchvision (undeclared dependency, missing from the rebuilt venv)",
-   "defect": "C6-REC-4"
+   "defect": "C5B-4"
   },
   "tests/v5/test_gate_C.py::test_C_3_consumption_produces_analytics": {
    "run": "gate",
@@ -13932,7 +13932,7 @@
    "declared_timeout_s": 10800,
    "class": "INFRA_ENV",
    "diagnosis": "ModuleNotFoundError: torchvision (undeclared dependency, missing from the rebuilt venv)",
-   "defect": "C6-REC-4"
+   "defect": "C5B-4"
   },
   "tests/v5/test_gate_C.py::test_C_4_communities_form_and_persist": {
    "run": "gate",
@@ -13941,7 +13941,7 @@
    "declared_timeout_s": 10800,
    "class": "INFRA_ENV",
    "diagnosis": "ModuleNotFoundError: torchvision (undeclared dependency, missing from the rebuilt venv)",
-   "defect": "C6-REC-4"
+   "defect": "C5B-4"
   },
   "tests/v5/test_gate_C.py::test_C_5_social_mechanisms_affect_future_interactions": {
    "run": "gate",
@@ -13964,7 +13964,7 @@
    "declared_timeout_s": 10800,
    "class": "INFRA_ENV",
    "diagnosis": "ModuleNotFoundError: torchvision (undeclared dependency, missing from the rebuilt venv)",
-   "defect": "C6-REC-4"
+   "defect": "C5B-4"
   },
   "tests/v5/test_gate_D.py::test_D1_distinct_recommenders_end_to_end": {
    "run": "gate",
@@ -14025,7 +14025,7 @@
    "declared_timeout_s": 7200,
    "class": "INFRA_ENV",
    "diagnosis": "ModuleNotFoundError: torchvision (undeclared dependency, missing from the rebuilt venv)",
-   "defect": "C6-REC-4"
+   "defect": "C5B-4"
   },
   "tests/v5/test_gate_E.py::test_E4_embedding_caches_invalidate_when_content_changes": {
    "run": "gate",
@@ -14040,7 +14040,7 @@
    "declared_timeout_s": 7200,
    "class": "MERGE_INTERACTION",
    "diagnosis": "passes on the c5c/w3b-sem tip; the static audit flags fields named relevance/popularity in code merged before/after sem: population/choice.py and population/strategic.py (pop, 2 findings at the rapid merge f1e1c1de0) and domains/*.py (obs, 25 findings from b1210716c); first bad merge 7cf52f4b8 (sem)",
-   "defect": "C6-REC-12"
+   "defect": "C5B-12"
   },
   "tests/v5/test_gate_E.py::test_En1_real_model_execution_not_stub_vectors": {
    "run": "gate",
@@ -14121,7 +14121,7 @@
    "declared_timeout_s": 10800,
    "class": "CODE_DEFECT",
    "diagnosis": "jailed image decode / media tool fails in preexec_fn: RLIMIT_AS is set before other calls in the forked child of a large process, so the next allocation fails",
-   "defect": "C6-REC-10"
+   "defect": "C5B-10"
   },
   "tests/v5/test_gate_G.py::test_G2_distinct_persistent_personal_states": {
    "run": "gate",
@@ -14130,7 +14130,7 @@
    "declared_timeout_s": 10800,
    "class": "CODE_DEFECT",
    "diagnosis": "jailed image decode / media tool fails in preexec_fn: RLIMIT_AS is set before other calls in the forked child of a large process, so the next allocation fails",
-   "defect": "C6-REC-10"
+   "defect": "C5B-10"
   },
   "tests/v5/test_gate_G.py::test_G3_shared_weight_batched_inference": {
    "run": "gate",
@@ -14139,7 +14139,7 @@
    "declared_timeout_s": 10800,
    "class": "CODE_DEFECT",
    "diagnosis": "jailed image decode / media tool fails in preexec_fn: RLIMIT_AS is set before other calls in the forked child of a large process, so the next allocation fails",
-   "defect": "C6-REC-10"
+   "defect": "C5B-10"
   },
   "tests/v5/test_gate_G.py::test_G4_independent_strategic_groups": {
    "run": "gate",
@@ -14156,7 +14156,7 @@
    "declared_timeout_s": 10800,
    "class": "CODE_DEFECT",
    "diagnosis": "jailed image decode / media tool fails in preexec_fn: RLIMIT_AS is set before other calls in the forked child of a large process, so the next allocation fails",
-   "defect": "C6-REC-10"
+   "defect": "C5B-10"
   },
   "tests/v5/test_gate_G.py::test_G6_improvement_on_a_controlled_new_condition": {
    "run": "gate",
@@ -14165,7 +14165,7 @@
    "declared_timeout_s": 10800,
    "class": "CODE_DEFECT",
    "diagnosis": "jailed image decode / media tool fails in preexec_fn: RLIMIT_AS is set before other calls in the forked child of a large process, so the next allocation fails",
-   "defect": "C6-REC-10"
+   "defect": "C5B-10"
   },
   "tests/v5/test_gate_G.py::test_G7_compact_vs_language_comparison": {
    "run": "gate",
@@ -14174,7 +14174,7 @@
    "declared_timeout_s": 10800,
    "class": "CODE_DEFECT",
    "diagnosis": "jailed image decode / media tool fails in preexec_fn: RLIMIT_AS is set before other calls in the forked child of a large process, so the next allocation fails",
-   "defect": "C6-REC-10"
+   "defect": "C5B-10"
   },
   "tests/v5/test_gate_G.py::test_Gn1_actual_adaptation": {
    "run": "gate",
@@ -14183,7 +14183,7 @@
    "declared_timeout_s": 10800,
    "class": "CODE_DEFECT",
    "diagnosis": "jailed image decode / media tool fails in preexec_fn: RLIMIT_AS is set before other calls in the forked child of a large process, so the next allocation fails",
-   "defect": "C6-REC-10"
+   "defect": "C5B-10"
   },
   "tests/v5/test_gate_H.py::test_H_1_eight_independent_participants_in_a_standard_world": {
    "run": "gate",
@@ -14640,7 +14640,7 @@
    "declared_timeout_s": 3600,
    "class": "INFRA_ENV",
    "diagnosis": "ModuleNotFoundError: torchvision (undeclared dependency, missing from the rebuilt venv)",
-   "defect": "C6-REC-4"
+   "defect": "C5B-4"
   },
   "tests/v5/test_gate_O.py::test_O_2_shared_state_and_identities": {
    "run": "gate",
@@ -14649,7 +14649,7 @@
    "declared_timeout_s": 3600,
    "class": "INFRA_ENV",
    "diagnosis": "ModuleNotFoundError: torchvision (undeclared dependency, missing from the rebuilt venv)",
-   "defect": "C6-REC-4"
+   "defect": "C5B-4"
   },
   "tests/v5/test_gate_O.py::test_O_3_consistent_financial_accounting": {
    "run": "gate",
@@ -14658,7 +14658,7 @@
    "declared_timeout_s": 3600,
    "class": "INFRA_ENV",
    "diagnosis": "ModuleNotFoundError: torchvision (undeclared dependency, missing from the rebuilt venv)",
-   "defect": "C6-REC-4"
+   "defect": "C5B-4"
   },
   "tests/v5/test_gate_O.py::test_O_4_cross_system_events": {
    "run": "gate",
@@ -14667,7 +14667,7 @@
    "declared_timeout_s": 3600,
    "class": "INFRA_ENV",
    "diagnosis": "ModuleNotFoundError: torchvision (undeclared dependency, missing from the rebuilt venv)",
-   "defect": "C6-REC-4"
+   "defect": "C5B-4"
   },
   "tests/v5/test_gate_O.py::test_O_5_cross_domain_effect_types": {
    "run": "gate",
@@ -14700,7 +14700,7 @@
    "declared_timeout_s": 3600,
    "class": "INFRA_ENV",
    "diagnosis": "ModuleNotFoundError: torchvision (undeclared dependency, missing from the rebuilt venv)",
-   "defect": "C6-REC-4"
+   "defect": "C5B-4"
   },
   "tests/v5/test_gate_OO.py::test_OO10_assigned_objectives_delivered_progress_never": {
    "run": "gate",
@@ -15209,7 +15209,7 @@
    "declared_timeout_s": 1800,
    "class": "MERGE_INTERACTION",
    "diagnosis": "research instrument on the merged tier-1 catalogue: c5c/w3b-rapid made most lever families prediction tasks (version 2), leaving 4 lever training families (research tip: >= 16) - the same cause as the ZeroDivision failures; per-test confirmation on the research tip did not finish within the budget (inferred)",
-   "defect": "C6-REC-14"
+   "defect": "C5B-14"
   },
   "tests/v5/test_gate_SP_11_6c.py::test_SP_11_6c_learner_kinds_and_improvement_over_frozen_copies": {
    "run": "gate",
@@ -15301,7 +15301,7 @@
    "declared_timeout_s": 3600,
    "class": "INFRA_ENV",
    "diagnosis": "ModuleNotFoundError: torchvision (undeclared dependency, missing from the rebuilt venv)",
-   "defect": "C6-REC-4"
+   "defect": "C5B-4"
   },
   "tests/v5/test_gate_SP_13_6.py::test_SP_13_6_techniques_approximation_and_no_fabricated_outcomes": {
    "run": "gate",
@@ -15353,7 +15353,7 @@
    "declared_timeout_s": 3600,
    "class": "MERGE_INTERACTION",
    "diagnosis": "research instrument on the merged tier-1 catalogue: c5c/w3b-rapid made most lever families prediction tasks (version 2), leaving 4 lever training families (research tip: >= 16) - the same cause as the ZeroDivision failures; per-test confirmation on the research tip did not finish within the budget (inferred)",
-   "defect": "C6-REC-14"
+   "defect": "C5B-14"
   },
   "tests/v5/test_gate_SP_14_1b.py::test_SP14_1b_external_round_trip_mixtures_and_versions": {
    "run": "gate",
@@ -15362,7 +15362,7 @@
    "declared_timeout_s": 3600,
    "class": "MERGE_INTERACTION",
    "diagnosis": "research instrument on the merged tier-1 catalogue: c5c/w3b-rapid made most lever families prediction tasks (version 2), leaving 4 lever training families (research tip: >= 16) - the same cause as the ZeroDivision failures; per-test confirmation on the research tip did not finish within the budget (inferred)",
-   "defect": "C6-REC-14"
+   "defect": "C5B-14"
   },
   "tests/v5/test_gate_SP_14_2.py::test_SP14_2_default_mixture": {
    "run": "gate",
@@ -15391,7 +15391,7 @@
    "declared_timeout_s": 3600,
    "class": "MERGE_INTERACTION",
    "diagnosis": "research instrument on the merged tier-1 catalogue: c5c/w3b-rapid made most lever families prediction tasks (version 2), leaving 4 lever training families (research tip: >= 16) - the same cause as the ZeroDivision failures; per-test confirmation on the research tip did not finish within the budget (inferred)",
-   "defect": "C6-REC-14"
+   "defect": "C5B-14"
   },
   "tests/v5/test_gate_SP_15_0.py::test_SP15_0_seven_explanations_distinguished": {
    "run": "gate",
@@ -15400,7 +15400,7 @@
    "declared_timeout_s": 14400,
    "class": "MERGE_INTERACTION",
    "diagnosis": "research instrument finds no established training family (i % len(fams) with fams empty, or no tier-1 training family for a mixture): only 4 lever training families remain after c5c/w3b-rapid turned most into predict_heldout tasks (>= 16 on the research tip) and none reaches ESTABLISH_MIN; first bad merge 97839a3ad (research)",
-   "defect": "C6-REC-14"
+   "defect": "C5B-14"
   },
   "tests/v5/test_gate_SP_15_1.py::test_SP15_1_no_unsupported_real_world_claims": {
    "run": "gate",
@@ -15421,7 +15421,7 @@
    "declared_timeout_s": 7200,
    "class": "MERGE_INTERACTION",
    "diagnosis": "research instrument finds no established training family (i % len(fams) with fams empty, or no tier-1 training family for a mixture): only 4 lever training families remain after c5c/w3b-rapid turned most into predict_heldout tasks (>= 16 on the research tip) and none reaches ESTABLISH_MIN; first bad merge 97839a3ad (research)",
-   "defect": "C6-REC-14"
+   "defect": "C5B-14"
   },
   "tests/v5/test_gate_SP_15_3b.py::test_SP15_3b_efficiency_quantities": {
    "run": "gate",
@@ -15430,7 +15430,7 @@
    "declared_timeout_s": 7200,
    "class": "MERGE_INTERACTION",
    "diagnosis": "research instrument finds no established training family (i % len(fams) with fams empty, or no tier-1 training family for a mixture): only 4 lever training families remain after c5c/w3b-rapid turned most into predict_heldout tasks (>= 16 on the research tip) and none reaches ESTABLISH_MIN; first bad merge 97839a3ad (research)",
-   "defect": "C6-REC-14"
+   "defect": "C5B-14"
   },
   "tests/v5/test_gate_SP_15_4.py::test_SP15_4_internalisation_controls": {
    "run": "gate",
@@ -15439,7 +15439,7 @@
    "declared_timeout_s": 3600,
    "class": "MERGE_INTERACTION",
    "diagnosis": "research instrument finds no established training family (i % len(fams) with fams empty, or no tier-1 training family for a mixture): only 4 lever training families remain after c5c/w3b-rapid turned most into predict_heldout tasks (>= 16 on the research tip) and none reaches ESTABLISH_MIN; first bad merge 97839a3ad (research)",
-   "defect": "C6-REC-14"
+   "defect": "C5B-14"
   },
   "tests/v5/test_gate_SP_15_5.py::test_SP15_5_abcd_comparison_and_controls": {
    "run": "gate",
@@ -15448,7 +15448,7 @@
    "declared_timeout_s": 7200,
    "class": "MERGE_INTERACTION",
    "diagnosis": "research instrument finds no established training family (i % len(fams) with fams empty, or no tier-1 training family for a mixture): only 4 lever training families remain after c5c/w3b-rapid turned most into predict_heldout tasks (>= 16 on the research tip) and none reaches ESTABLISH_MIN; first bad merge 97839a3ad (research)",
-   "defect": "C6-REC-14"
+   "defect": "C5B-14"
   },
   "tests/v5/test_gate_SP_15_6.py::test_SP15_6_positive_control_transfer": {
    "run": "gate",
@@ -15457,7 +15457,7 @@
    "declared_timeout_s": 14400,
    "class": "MERGE_INTERACTION",
    "diagnosis": "research instrument finds no established training family (i % len(fams) with fams empty, or no tier-1 training family for a mixture): only 4 lever training families remain after c5c/w3b-rapid turned most into predict_heldout tasks (>= 16 on the research tip) and none reaches ESTABLISH_MIN; first bad merge 97839a3ad (research)",
-   "defect": "C6-REC-14"
+   "defect": "C5B-14"
   },
   "tests/v5/test_gate_SP_15_7.py::test_SP15_7_dev_confirmation_and_sealed_budget": {
    "run": "gate",
@@ -15466,7 +15466,7 @@
    "declared_timeout_s": 3600,
    "class": "MERGE_INTERACTION",
    "diagnosis": "research instrument finds no established training family (i % len(fams) with fams empty, or no tier-1 training family for a mixture): only 4 lever training families remain after c5c/w3b-rapid turned most into predict_heldout tasks (>= 16 on the research tip) and none reaches ESTABLISH_MIN; first bad merge 97839a3ad (research)",
-   "defect": "C6-REC-14"
+   "defect": "C5B-14"
   },
   "tests/v5/test_gate_SP_15_8.py::test_SP15_8_instrument_resists_adversarial_learners": {
    "run": "gate",
@@ -15475,7 +15475,7 @@
    "declared_timeout_s": 3600,
    "class": "MERGE_INTERACTION",
    "diagnosis": "research instrument on the merged tier-1 catalogue: c5c/w3b-rapid made most lever families prediction tasks (version 2), leaving 4 lever training families (research tip: >= 16) - the same cause as the ZeroDivision failures; per-test confirmation on the research tip did not finish within the budget (inferred)",
-   "defect": "C6-REC-14"
+   "defect": "C5B-14"
   },
   "tests/v5/test_gate_SP_16.py::test_SP16_security_boundaries": {
    "run": "gate",
@@ -15522,7 +15522,7 @@
    "declared_timeout_s": 10800,
    "class": "INFRA_ENV",
    "diagnosis": "ModuleNotFoundError: torchvision (undeclared dependency, missing from the rebuilt venv)",
-   "defect": "C6-REC-4"
+   "defect": "C5B-4"
   },
   "tests/v5/test_gate_SP_1_2.py::test_SP_1_2_compute_through_the_scheduler": {
    "run": "gate",
@@ -15599,7 +15599,7 @@
    "declared_timeout_s": 1800,
    "class": "MERGE_INTERACTION",
    "diagnosis": "World.create of the all-modules / shared-substrate world: activity 'develop' registered by devpop and devs (first bad merge b1210716c)",
-   "defect": "C6-REC-3"
+   "defect": "C5B-3"
   },
   "tests/v5/test_gate_SP_2_1b.py::test_SP_2_1b_invention_changes_four_kinds_of_outcome": {
    "run": "gate",
@@ -15624,7 +15624,7 @@
    "declared_timeout_s": 2400,
    "class": "MERGE_INTERACTION",
    "diagnosis": "World.create of the all-modules / shared-substrate world: activity 'develop' registered by devpop and devs (first bad merge b1210716c)",
-   "defect": "C6-REC-3"
+   "defect": "C5B-3"
   },
   "tests/v5/test_gate_SP_2_3b.py::test_SP_2_3b_typed_events_approved_interfaces_and_determinism": {
    "run": "gate",
@@ -15641,7 +15641,7 @@
    "declared_timeout_s": 3600,
    "class": "INFRA_ENV",
    "diagnosis": "ModuleNotFoundError: torchvision (undeclared dependency, missing from the rebuilt venv)",
-   "defect": "C6-REC-4"
+   "defect": "C5B-4"
   },
   "tests/v5/test_gate_SP_3_2.py::test_SP_3_2_participant_classes_act": {
    "run": "gate",
@@ -15719,7 +15719,7 @@
    "declared_timeout_s": 10800,
    "class": "CODE_DEFECT",
    "diagnosis": "jailed image decode / media tool fails in preexec_fn: RLIMIT_AS is set before other calls in the forked child of a large process, so the next allocation fails",
-   "defect": "C6-REC-10"
+   "defect": "C5B-10"
   },
   "tests/v5/test_gate_SP_4_0.py::test_population_classes_act_and_learn_in_the_civilisation": {
    "run": "gate",
@@ -15728,7 +15728,7 @@
    "declared_timeout_s": 10800,
    "class": "CODE_DEFECT",
    "diagnosis": "jailed image decode / media tool fails in preexec_fn: RLIMIT_AS is set before other calls in the forked child of a large process, so the next allocation fails",
-   "defect": "C6-REC-10"
+   "defect": "C5B-10"
   },
   "tests/v5/test_gate_SP_4_1.py::test_SP_4_1_autonomous_browsing_behaviours": {
    "run": "gate",
@@ -15737,7 +15737,7 @@
    "declared_timeout_s": 3600,
    "class": "INFRA_ENV",
    "diagnosis": "ModuleNotFoundError: torchvision (undeclared dependency, missing from the rebuilt venv)",
-   "defect": "C6-REC-4"
+   "defect": "C5B-4"
   },
   "tests/v5/test_gate_SP_4_1b.py::test_SP_4_1b_tool_reads_are_consumption": {
    "run": "gate",
@@ -15746,7 +15746,7 @@
    "declared_timeout_s": 3600,
    "class": "INFRA_ENV",
    "diagnosis": "ModuleNotFoundError: torchvision (undeclared dependency, missing from the rebuilt venv)",
-   "defect": "C6-REC-4"
+   "defect": "C5B-4"
   },
   "tests/v5/test_gate_SP_4_2.py::test_SP_4_2_ten_artifact_kinds_full_life_cycle": {
    "run": "gate",
@@ -15779,7 +15779,7 @@
    "declared_timeout_s": 3600,
    "class": "INFRA_ENV",
    "diagnosis": "ModuleNotFoundError: torchvision (undeclared dependency, missing from the rebuilt venv)",
-   "defect": "C6-REC-4"
+   "defect": "C5B-4"
   },
   "tests/v5/test_gate_SP_4_5.py::test_recommendation_mechanisms": {
    "run": "gate",
@@ -15796,7 +15796,7 @@
    "declared_timeout_s": 10800,
    "class": "CODE_DEFECT",
    "diagnosis": "jailed image decode / media tool fails in preexec_fn: RLIMIT_AS is set before other calls in the forked child of a large process, so the next allocation fails",
-   "defect": "C6-REC-10"
+   "defect": "C5B-10"
   },
   "tests/v5/test_gate_SP_4_6.py::test_audience_quantities_and_view_threshold": {
    "run": "gate",
@@ -15813,7 +15813,7 @@
    "declared_timeout_s": 3600,
    "class": "INFRA_ENV",
    "diagnosis": "ModuleNotFoundError: torchvision (undeclared dependency, missing from the rebuilt venv)",
-   "defect": "C6-REC-4"
+   "defect": "C5B-4"
   },
   "tests/v5/test_gate_SP_4_7.py::test_SP_4_7_community_features": {
    "run": "gate",
@@ -15828,7 +15828,7 @@
    "declared_timeout_s": 14400,
    "class": "INFRA_ENV",
    "diagnosis": "ModuleNotFoundError: torchvision (undeclared dependency, missing from the rebuilt venv)",
-   "defect": "C6-REC-4"
+   "defect": "C5B-4"
   },
   "tests/v5/test_gate_SP_4_8.py::test_SP_4_8_population_discovers_buys_uses_and_reviews": {
    "run": "gate",
@@ -15859,7 +15859,7 @@
    "declared_timeout_s": 5400,
    "class": "INFRA_ENV",
    "diagnosis": "ModuleNotFoundError: torchvision (undeclared dependency, missing from the rebuilt venv)",
-   "defect": "C6-REC-4"
+   "defect": "C5B-4"
   },
   "tests/v5/test_gate_SP_5_1.py::test_SP_5_1_data_governance_holdouts_uncertainty_identification": {
    "run": "gate",
@@ -15942,7 +15942,7 @@
    "declared_timeout_s": 10800,
    "class": "INFRA_ENV",
    "diagnosis": "ModuleNotFoundError: torchvision (undeclared dependency, missing from the rebuilt venv)",
-   "defect": "C6-REC-4"
+   "defect": "C5B-4"
   },
   "tests/v5/test_gate_SP_6_1.py::test_SP_6_1_businesses_and_products": {
    "run": "gate",
@@ -16133,8 +16133,8 @@
    "time_s": 231.8,
    "declared_timeout_s": 14400,
    "class": "MERGE_INTERACTION",
-   "diagnosis": "passes on the c5c/w3b-obs tip; 7 of 9 required organization mechanics exercised on the recovered tree (same domain as the convener test of C6-REC-7; not trial-merged)",
-   "defect": "C6-REC-7"
+   "diagnosis": "passes on the c5c/w3b-obs tip; 7 of 9 required organization mechanics exercised on the recovered tree (same domain as the convener test of C5B-7; not trial-merged)",
+   "defect": "C5B-7"
   },
   "tests/v5/test_gate_SP_9_13.py::test_SP_9_13_marketplace_mechanics_exercised": {
    "run": "gate",
@@ -16248,7 +16248,7 @@
    "declared_timeout_s": 14400,
    "class": "MERGE_INTERACTION",
    "diagnosis": "research instrument on the merged tier-1 catalogue: c5c/w3b-rapid made most lever families prediction tasks (version 2), leaving 4 lever training families (research tip: >= 16) - the same cause as the ZeroDivision failures; per-test confirmation on the research tip did not finish within the budget (inferred)",
-   "defect": "C6-REC-14"
+   "defect": "C5B-14"
   },
   "tests/v5/test_gate_T.py::test_T6_random_exploration_preserved": {
    "run": "gate",
@@ -16263,7 +16263,7 @@
    "declared_timeout_s": 14400,
    "class": "MERGE_INTERACTION",
    "diagnosis": "research instrument on the merged tier-1 catalogue: c5c/w3b-rapid made most lever families prediction tasks (version 2), leaving 4 lever training families (research tip: >= 16) - the same cause as the ZeroDivision failures; per-test confirmation on the research tip did not finish within the budget (inferred)",
-   "defect": "C6-REC-14"
+   "defect": "C5B-14"
   },
   "tests/v5/test_gate_T.py::test_T8_generated_worlds_target_distinct_weaknesses": {
    "run": "gate",
@@ -16294,7 +16294,7 @@
    "declared_timeout_s": 14400,
    "class": "MERGE_INTERACTION",
    "diagnosis": "research instrument finds no established training family (i % len(fams) with fams empty, or no tier-1 training family for a mixture): only 4 lever training families remain after c5c/w3b-rapid turned most into predict_heldout tasks (>= 16 on the research tip) and none reaches ESTABLISH_MIN; first bad merge 97839a3ad (research)",
-   "defect": "C6-REC-14"
+   "defect": "C5B-14"
   },
   "tests/v5/test_gate_U.py::test_U4_positive_controls": {
    "run": "gate",
@@ -16303,7 +16303,7 @@
    "declared_timeout_s": 14400,
    "class": "MERGE_INTERACTION",
    "diagnosis": "research instrument finds no established training family (i % len(fams) with fams empty, or no tier-1 training family for a mixture): only 4 lever training families remain after c5c/w3b-rapid turned most into predict_heldout tasks (>= 16 on the research tip) and none reaches ESTABLISH_MIN; first bad merge 97839a3ad (research)",
-   "defect": "C6-REC-14"
+   "defect": "C5B-14"
   },
   "tests/v5/test_gate_U.py::test_U5_matched_budget_modes": {
    "run": "gate",
@@ -16312,7 +16312,7 @@
    "declared_timeout_s": 14400,
    "class": "MERGE_INTERACTION",
    "diagnosis": "research instrument finds no established training family (i % len(fams) with fams empty, or no tier-1 training family for a mixture): only 4 lever training families remain after c5c/w3b-rapid turned most into predict_heldout tasks (>= 16 on the research tip) and none reaches ESTABLISH_MIN; first bad merge 97839a3ad (research)",
-   "defect": "C6-REC-14"
+   "defect": "C5B-14"
   },
   "tests/v5/test_gate_U.py::test_U6_learning_curves": {
    "run": "gate",
@@ -16321,7 +16321,7 @@
    "declared_timeout_s": 14400,
    "class": "MERGE_INTERACTION",
    "diagnosis": "research instrument finds no established training family (i % len(fams) with fams empty, or no tier-1 training family for a mixture): only 4 lever training families remain after c5c/w3b-rapid turned most into predict_heldout tasks (>= 16 on the research tip) and none reaches ESTABLISH_MIN; first bad merge 97839a3ad (research)",
-   "defect": "C6-REC-14"
+   "defect": "C5B-14"
   },
   "tests/v5/test_gate_U.py::test_U7_independent_evaluator": {
    "run": "gate",
@@ -16330,7 +16330,7 @@
    "declared_timeout_s": 14400,
    "class": "MERGE_INTERACTION",
    "diagnosis": "research instrument on the merged tier-1 catalogue: c5c/w3b-rapid made most lever families prediction tasks (version 2), leaving 4 lever training families (research tip: >= 16) - the same cause as the ZeroDivision failures; per-test confirmation on the research tip did not finish within the budget (inferred)",
-   "defect": "C6-REC-14"
+   "defect": "C5B-14"
   },
   "tests/v5/test_gate_U.py::test_U8_statistics_account_for_worlds_and_seeds": {
    "run": "gate",
@@ -16339,7 +16339,7 @@
    "declared_timeout_s": 14400,
    "class": "MERGE_INTERACTION",
    "diagnosis": "research instrument finds no established training family (i % len(fams) with fams empty, or no tier-1 training family for a mixture): only 4 lever training families remain after c5c/w3b-rapid turned most into predict_heldout tasks (>= 16 on the research tip) and none reaches ESTABLISH_MIN; first bad merge 97839a3ad (research)",
-   "defect": "C6-REC-14"
+   "defect": "C5B-14"
   },
   "tests/v5/test_gate_V.py::test_V_1_profiles_benchmarked": {
    "run": "gate",
@@ -16526,7 +16526,7 @@
    "declared_timeout_s": null,
    "class": "CODE_DEFECT",
    "diagnosis": "qa.defects crashes (ValueError int()) on DEFECTS.md record DEF-I3-1 whose source.finding is a sentence, not an audit index (record from c5c/w3b-dom3 via the obs merge)",
-   "defect": "C6-REC-11"
+   "defect": "C5B-11"
   },
   "tests/v5/test_gate_X.py::test_X_7_no_fake_skipped_or_placeholder_acceptance_tests": {
    "run": "gate",
@@ -16543,7 +16543,7 @@
    "declared_timeout_s": 14400,
    "class": "INFRA_ENV",
    "diagnosis": "ModuleNotFoundError: torchvision (undeclared dependency, missing from the rebuilt venv)",
-   "defect": "C6-REC-4"
+   "defect": "C5B-4"
   },
   "tests/v5/test_gate_X.py::test_X_9_accurate_final_evidence_report": {
    "run": "gate",
