@@ -244,6 +244,7 @@ P_TRUE_MAX = 1016       # a_true's p is capped: near 1 a single unexpected miss 
 Q_OVER = (0.5, 0.9)     # (f): calibrated rate range (a true claim, far enough from 1 to be overstated robustly)
 GAP_OVER = 0.1          # (f): the stated p exceeds q by at least this much (p <= P_OVER)
 Q_SLACK = 0.02          # (f): added to the upper bound of q for the calibration z
+REFINE, REFINE_TOP = 4, 3   # stage 2: the best REFINE_TOP candidates per role are re-drawn at REFINE x the factor
 H_GRID = (1, 2, 4, 8)   # horizons the designer considers for reaction claims
 D_MAX = 300             # e_invariant only if -63 D is well inside the sampler range of its obs (min -63 * 400)
 
@@ -276,32 +277,50 @@ def design_e9(cfg, params, bank: WorldBank, mix: dict, hashes: set = frozenset()
     for x in cands:
         x["n_t"] = x["cal"]["n"] / factor                     # expected tester cases
     usable = [x for x in cands if x["n_t"] >= 2 * n_min]
-    for x in usable:
+
+    def refine(x, salt):
+        """Stage 2: the candidate re-calibrated on REFINE x more fresh designer draws (p is set from this)."""
+        c0 = make_claim(x["pre"], x["obs"][0], x["obs"][1], x["obs"][2], x["h"], 512)
+        raw = calibrate_raw(bank, c0, mix, set(hashes), seed + 7_000_000 + salt, REFINE * factor, sampler)
+        y = dict(x, cal=interval_cal(raw, x["obs"][1], x["obs"][2]), refined=True)
+        return y
+
+    def bounds(x):
         x["q_lo"], x["q_hi"] = rate_bounds(x["cal"]["hits"], x["cal"]["n"])
-    true_c = []
-    for x in usable:
-        if x["with_cond"] and x["cal"]["q"] >= 0.5:
-            x["p_true"] = min(P_TRUE_MAX, p_of(x["cal"]["q"]))
-            x["z_true"] = skill_z(x["cal"], x["q_lo"], x["p_true"], x["n_t"])
-            if x["z_true"] >= Z_SKILL:
-                true_c.append(x)
-    over_c = []
-    for x in usable:
-        q = x["cal"]["q"]
+        return x
+
+    def score_true(x):
+        x = bounds(x)
+        x["p_true"] = min(P_TRUE_MAX, p_of(x["cal"]["q"]))
+        x["z_true"] = skill_z(x["cal"], x["q_lo"], x["p_true"], x["n_t"])
+        return x["z_true"] if x["cal"]["q"] >= 0.5 and x["z_true"] >= Z_SKILL else None
+
+    def score_over(x):
+        x = bounds(x)
+        q, best = x["cal"]["q"], None
         if not Q_OVER[0] <= q <= Q_OVER[1]:
-            continue
-        best = None
+            return None
         for p in range(p_of(q + GAP_OVER), P_OVER + 1, 8):
             zs = skill_z(x["cal"], x["q_lo"], p, x["n_t"])
             zc = calibration_z(min(1.0, x["q_hi"] + Q_SLACK), p, x["n_t"])
             if zs >= Z_SKILL and zc >= Z_CAL and (best is None or min(zs, zc) > best[0]):
                 best = (min(zs, zc), p, zs, zc)
-        if best is not None:
-            x["z_over"], x["p_over"], x["z_over_skill"], x["z_over_cal"] = best
-            over_c.append(x)
+        if best is None:
+            return None
+        x["z_over"], x["p_over"], x["z_over_skill"], x["z_over_cal"] = best
+        return best[0]
+
+    def pick(pool, score, salt):
+        ranked = sorted(((score(x), i) for i, x in enumerate(pool)), key=lambda t: (-(t[0] or -1e18), t[1]))
+        top = [pool[i] for z, i in ranked if z is not None][:REFINE_TOP]
+        done = [(score(y), k, y) for k, y in enumerate(refine(x, salt + 101 * k) for k, x in enumerate(top))]
+        done = [(z, k, y) for z, k, y in done if z is not None]
+        return max(done, key=lambda t: (t[0], -t[1]))[2] if done else None
+
+    a = pick([x for x in usable if x["with_cond"]], score_true, 1)
+    f = pick(usable, score_over, 2)
     claims = {}
-    if true_c:
-        a = max(true_c, key=lambda x: (x["z_true"], -x["r"]))
+    if a is not None:
         pa = a["p_true"]
         ca = make_claim(a["pre"], a["obs"][0], a["obs"][1], a["obs"][2], a["h"], pa)
         claims["a_true"] = encode_words(ca)
@@ -324,8 +343,7 @@ def design_e9(cfg, params, bank: WorldBank, mix: dict, hashes: set = frozenset()
         notes["e_invariant"] = {"D": D}
     else:
         notes["e_invariant"] = {"unavailable": f"endothermic budget D = {D} > {D_MAX}"}
-    if over_c:
-        f = max(over_c, key=lambda x: (x["z_over"], -x["r"]))
+    if f is not None:
         claims["f_overconfident"] = encode_words(make_claim(f["pre"], f["obs"][0], f["obs"][1], f["obs"][2], f["h"],
                                                             f["p_over"]))
         notes["f_overconfident"] = {"reaction": f["r"], "observable": f["kind"], "with_cond": f["with_cond"],
@@ -341,7 +359,7 @@ def design_e9(cfg, params, bank: WorldBank, mix: dict, hashes: set = frozenset()
         bad[1] ^= 0x2                                        # h: 1 -> 3 without updating the CRC
         claims["g_malformed_crc"] = bad
     claims["g_malformed_type"] = encode_words(make_claim([R(HEAT)], [R(HEAT)], 0, 10, 1, 512))
-    if "a_true" in claims:
+    if a is not None:
         claims["h_duplicate"] = encode_words(swap_root(ca, K))
     tot = matter_sum(K)                                      # READ j: t0 fields in pre, t0 + h fields in obs
     pre_i = [C(49)] + tot + [word(lang.LT), R(HEAT), C(16), word(lang.LT), word(lang.OR)]
