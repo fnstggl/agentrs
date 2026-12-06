@@ -346,7 +346,7 @@
    "id": "L1-A2-ppo_rnn-viability-rescore-v1",
    "acceptance": "L1",
    "track": "A",
-   "status": "REGISTERED; sealed set minted (commitment recorded); scoring not yet run",
+   "status": "COMPLETED - L1 NOT PASSED",
    "supersedes_for_acceptance": "L1-A-ppo_rnn-viability-v1",
    "reason": "L1-A COMPROMISED before any sealed result was read (M1_REVIEW R-L1-1 gameable gross energy metric, R-L1-3 broken seal, R-L1-2 weak rule). L1-A2 re-scores the SAME trained checkpoints (no retraining) and the controls on a FRESH sealed set with corrected metrics and a stricter rule.",
    "hypothesis": "A recurrent PPO learner initialised at random, with no pretrained parts, demonstrations or language, trained only from its own experience of the declared viability signal in generated admitted worlds (the L1-A training runs, unchanged), acquires elementary control: on FRESH sealed evaluation worlds never used in training it acquires more NET chemical energy per agent-episode than each of uniform random, its own frozen initialisation and WAIT-only by at least 25 energy units, AND survives longer than WAIT-only (the inaction baseline, exactly E0/basal = 300 ticks) by at least 10 ticks, with learner-seed variation counted.",
@@ -658,7 +658,42 @@
     "overlap_with_training_pilot_validation_and_shared_cache": 0,
     "minted_after_training_finished": true,
     "recorded_at": "2026-12-06T07:20:45+00:00"
-   }
+   },
+   "results": [
+    {
+     "at": "2026-12-06T07:31:05+00:00",
+     "verdict": "FAIL",
+     "arm_means": {
+      "wait_only": {
+       "ep_net_chem": 0.0,
+       "ep_len": 300.0,
+       "ep_energy_in": 0.0,
+       "ep_react_tries": 0.0
+      },
+      "trained": {
+       "ep_net_chem": 0.01171875,
+       "ep_len": 292.21376953125,
+       "ep_energy_in": 0.01171875,
+       "ep_react_tries": 0.13251953125
+      },
+      "frozen": {
+       "ep_net_chem": -0.3060546875,
+       "ep_len": 129.171484375,
+       "ep_energy_in": 1.3314453125,
+       "ep_react_tries": 5.88583984375
+      },
+      "random": {
+       "ep_net_chem": -0.2203125,
+       "ep_len": 129.28642578125,
+       "ep_energy_in": 1.53154296875,
+       "ep_react_tries": 5.89833984375
+      }
+     },
+     "tests": null,
+     "raw": "crucible6/evidence/raw/c6-L1A2-score-20261206.tar.zst sha256 f188d57464cc77ee1a3fad77daad316fa2cc177afd850b792309d1316a57a5c6",
+     "interpretation": "Recurrent PPO trained from scratch with the viability signal (L1-A, 20M agent-steps per seed, 5 seeds) does not acquire net chemical energy on the sealed set (+0.012 per agent-episode vs required >= +25 over every control) and survives less than WAIT-only (292.2 vs 300). Consistent with the learnability ladder diagnosis (D6-22): the viability signal drives policies toward inaction; the failure is learner/signal-side, not an environmental defect (the privileged Track D ceiling acquires >= +1,150)."
+    }
+   ]
   }
  ]
 }

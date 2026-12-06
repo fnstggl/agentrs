@@ -559,9 +559,16 @@
      "note": "registered with L1-A2-ppo_rnn-viability-rescore-v1 before sealing/scoring; protocol sha256 128264aede8c56a22d0f1e86c16189029bd2ed6232a7a524693126ff560b723b"
     }
    ],
-   "evidence": [],
+   "evidence": [
+    {
+     "experiment": "L1-A2-ppo_rnn-viability-rescore-v1",
+     "verdict": "FAIL",
+     "raw": "crucible6/evidence/raw/c6-L1A2-score-20261206.tar.zst sha256 f188d57464cc77ee1a3fad77daad316fa2cc177afd850b792309d1316a57a5c6"
+    }
+   ],
    "review": null,
-   "note": "criteria are fixed (and registered) before the first evidence run; changes after results need a DECISION_LOG entry and an independent rerun"
+   "note": "criteria are fixed (and registered) before the first evidence run; changes after results need a DECISION_LOG entry and an independent rerun",
+   "scope_note": "L1-A2 (registered, sealed, scored by an evaluator process) FAILED: trained PPO net chemical energy +0.012, survival 292.2 < WAIT-only 300. Next: intake-signal learners (D6-22) as L1-C after a positive validation pilot."
   },
   {
    "id": "L2",
