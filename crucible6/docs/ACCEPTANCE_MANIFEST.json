@@ -502,7 +502,7 @@
    "kind": "engineering",
    "requirement": "A formal verification system accepts valid proofs and rejects invalid or circular evidence.",
    "planned_milestone": "M4",
-   "status": "IN_PROGRESS (E8/v1 registered)",
+   "status": "IN_PROGRESS (E8/v1 registered; superseding E8/v2 to be registered BEFORE any run to close review gaps G1-G11)",
    "criteria": {
     "procedure": "E8/v1 (T1-T8 per contract v4 5.6: valid accepted and true in its model; invalid mutants rejected with allowed reasons; circular/self/forward citation rejected; smuggled declarations rejected; budgets give UNKNOWN monotonically; >= 10,000 cases 100% three-way agreement kernel vs mmverify.py vs metamath-knife; determinism across processes; kernel isolation)",
     "document": "crucible6/evidence/PROCEDURES.md section E8/v1",
@@ -530,7 +530,10 @@
     }
    ],
    "evidence": [],
-   "review": null,
+   "review": {
+    "doc": "crucible6/docs/reviews/M4_FORMAL_REVIEW.md (c6/r2 da73de764)",
+    "verdict": "ACCEPT-SCOPED (F0 ACCEPT; kernel defects C6-FORM-1 to fix before evidence; E8/v1 gaps G1-G11)"
+   },
    "note": "criteria are fixed (and registered) before the first evidence run; changes after results need a DECISION_LOG entry and an independent rerun"
   },
   {

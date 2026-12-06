@@ -1,0 +1,1188 @@
+{
+ "affinity": [
+  48,
+  49,
+  50,
+  51,
+  52,
+  53,
+  54,
+  55
+ ],
+ "by_kind_op_reason": {
+  "circular | forward1 | REJECT | forward_or_self_reference": 179,
+  "circular | forward7 | REJECT | forward_or_self_reference": 179,
+  "circular | self | REJECT | forward_or_self_reference": 179,
+  "mutant | change_stmt | REJECT | final_stack": 656,
+  "mutant | delete | REJECT | dv_violation": 2,
+  "mutant | delete | REJECT | final_stack": 26,
+  "mutant | delete | REJECT | stack_underflow": 98,
+  "mutant | delete | REJECT | typecode": 252,
+  "mutant | delete | REJECT | unification": 278,
+  "mutant | duplicate | REJECT | dv_violation": 4,
+  "mutant | duplicate | REJECT | final_stack": 24,
+  "mutant | duplicate | REJECT | stack_underflow": 84,
+  "mutant | duplicate | REJECT | typecode": 225,
+  "mutant | duplicate | REJECT | unification": 319,
+  "mutant | dv_drop | REJECT | dv_violation": 123,
+  "mutant | stmt_typecode | REJECT | typecode": 656,
+  "mutant | swap | REJECT | dv_violation": 6,
+  "mutant | swap | REJECT | stack_underflow": 67,
+  "mutant | swap | REJECT | typecode": 260,
+  "mutant | swap | REJECT | unification": 323,
+  "mutant | wrong_f | REJECT | dv_violation": 16,
+  "mutant | wrong_f | REJECT | final_stack": 2,
+  "mutant | wrong_f | REJECT | unification": 633,
+  "mutant | wrong_f_typecode | REJECT | typecode": 361,
+  "random |  | REJECT | final_stack": 6,
+  "random |  | REJECT | forward_or_self_reference": 74,
+  "random |  | REJECT | stack_underflow": 122,
+  "random |  | REJECT | typecode": 7,
+  "random |  | REJECT | unification": 2,
+  "random |  | REJECT | unknown_label": 149,
+  "valid |  | ACCEPT | ": 321,
+  "valid_cite |  | ACCEPT | ": 154,
+  "valid_sat |  | ACCEPT | ": 160
+ },
+ "by_kind_op_verdicts": {
+  "circular | forward1 | REJECT | False | False": 179,
+  "circular | forward7 | REJECT | False | False": 179,
+  "circular | self | REJECT | False | False": 179,
+  "mutant | change_stmt | REJECT | False | False": 656,
+  "mutant | delete | REJECT | False | False": 656,
+  "mutant | duplicate | REJECT | False | False": 656,
+  "mutant | dv_drop | REJECT | False | False": 123,
+  "mutant | stmt_typecode | REJECT | False | False": 656,
+  "mutant | swap | REJECT | False | False": 656,
+  "mutant | wrong_f | REJECT | False | False": 651,
+  "mutant | wrong_f_typecode | REJECT | False | False": 361,
+  "random |  | REJECT | False | False": 360,
+  "valid |  | ACCEPT | True | True": 321,
+  "valid_cite |  | ACCEPT | True | True": 154,
+  "valid_sat |  | ACCEPT | True | True": 160
+ },
+ "commit": "bf85278c1d28fe44f456f22f0ad2a7481b0ccea9",
+ "foundations": [
+  {
+   "hash": "2356350b2581dd6827ee4758c75ea38b91f38fefd6260b6272a9f63aa65e02de",
+   "meta": {
+    "admission": {
+     "beta_triv": 200,
+     "sat_complete": true,
+     "sat_items": 112,
+     "x_eq_y_trivial": []
+    },
+    "candidates": 257,
+    "carriers": [
+     4,
+     4
+    ],
+    "n_consts": 2,
+    "n_dv_axioms": 0,
+    "n_eqs": 3,
+    "n_horn": 0,
+    "n_ops": 4,
+    "n_sorts": 2,
+    "ok": true
+   },
+   "n_cases": 148,
+   "seconds": 18.57,
+   "seed": 9940000,
+   "seed_used": 9940000
+  },
+  {
+   "hash": "b58c21b885fe456490e46c74c6dcaae493ff72da118d2fd16fe1aff38c7677bd",
+   "meta": {
+    "admission": {
+     "beta_triv": 200,
+     "sat_complete": true,
+     "sat_items": 38,
+     "x_eq_y_trivial": []
+    },
+    "candidates": 86,
+    "carriers": [
+     4,
+     4
+    ],
+    "n_consts": 1,
+    "n_dv_axioms": 0,
+    "n_eqs": 2,
+    "n_horn": 1,
+    "n_ops": 2,
+    "n_sorts": 2,
+    "ok": true
+   },
+   "n_cases": 148,
+   "seconds": 19.33,
+   "seed": 9940001,
+   "seed_used": 9940001
+  },
+  {
+   "hash": "e6c20c4f00c3c016b078bc2eee06bff1e3daeeb1c7d660eaf72b65c08f153c07",
+   "meta": {
+    "admission": {
+     "beta_triv": 200,
+     "sat_complete": true,
+     "sat_items": 431,
+     "x_eq_y_trivial": []
+    },
+    "candidates": 48,
+    "carriers": [
+     2,
+     2
+    ],
+    "n_consts": 2,
+    "n_dv_axioms": 0,
+    "n_eqs": 5,
+    "n_horn": 1,
+    "n_ops": 4,
+    "n_sorts": 2,
+    "ok": true
+   },
+   "n_cases": 148,
+   "seconds": 23.6,
+   "seed": 9940002,
+   "seed_used": 9940002
+  },
+  {
+   "hash": "5c3d34070e51fa4efd9cff360eedc4e9e6b95fb5d3080fa2b4d469256f1b5031",
+   "meta": {
+    "admission": {
+     "beta_triv": 200,
+     "sat_complete": true,
+     "sat_items": 443,
+     "x_eq_y_trivial": []
+    },
+    "candidates": 192,
+    "carriers": [
+     4
+    ],
+    "n_consts": 1,
+    "n_dv_axioms": 1,
+    "n_eqs": 3,
+    "n_horn": 2,
+    "n_ops": 3,
+    "n_sorts": 1,
+    "ok": true
+   },
+   "n_cases": 140,
+   "seconds": 19.15,
+   "seed": 9940003,
+   "seed_used": 9940003
+  },
+  {
+   "hash": "21273d3796e2d4ef30465daef352f817dd7498b63b3da566c9bdb52ae2992f4a",
+   "meta": {
+    "admission": {
+     "beta_triv": 200,
+     "sat_complete": true,
+     "sat_items": 119,
+     "x_eq_y_trivial": []
+    },
+    "candidates": 47,
+    "carriers": [
+     2,
+     4
+    ],
+    "n_consts": 2,
+    "n_dv_axioms": 0,
+    "n_eqs": 3,
+    "n_horn": 0,
+    "n_ops": 4,
+    "n_sorts": 2,
+    "ok": true
+   },
+   "n_cases": 148,
+   "seconds": 19.83,
+   "seed": 9940004,
+   "seed_used": 9940004
+  },
+  {
+   "hash": "03bc931626b4d4d3d12875c917b11c82f2354325e1e5070e07f61b0ee579dfe0",
+   "meta": {
+    "admission": {
+     "beta_triv": 200,
+     "sat_complete": true,
+     "sat_items": 144,
+     "x_eq_y_trivial": []
+    },
+    "candidates": 18,
+    "carriers": [
+     2,
+     3
+    ],
+    "n_consts": 1,
+    "n_dv_axioms": 2,
+    "n_eqs": 4,
+    "n_horn": 1,
+    "n_ops": 4,
+    "n_sorts": 2,
+    "ok": true
+   },
+   "n_cases": 163,
+   "seconds": 20.9,
+   "seed": 9940005,
+   "seed_used": 9940005
+  },
+  {
+   "hash": "b03aa78a04d84e2cb61aa5629ebaa943722fac5852a7e502ec3a17c449da11e1",
+   "meta": {
+    "admission": {
+     "beta_triv": 200,
+     "sat_complete": true,
+     "sat_items": 158,
+     "x_eq_y_trivial": []
+    },
+    "candidates": 44,
+    "carriers": [
+     2
+    ],
+    "n_consts": 2,
+    "n_dv_axioms": 1,
+    "n_eqs": 2,
+    "n_horn": 2,
+    "n_ops": 2,
+    "n_sorts": 1,
+    "ok": true
+   },
+   "n_cases": 134,
+   "seconds": 17.89,
+   "seed": 9940006,
+   "seed_used": 9940006
+  },
+  {
+   "hash": "66ad57442b66563d7716dfda1315505a6eece59fc4fb0210413b088295412dc5",
+   "meta": {
+    "admission": {
+     "beta_triv": 200,
+     "sat_complete": true,
+     "sat_items": 415,
+     "x_eq_y_trivial": []
+    },
+    "candidates": 273,
+    "carriers": [
+     4
+    ],
+    "n_consts": 1,
+    "n_dv_axioms": 1,
+    "n_eqs": 2,
+    "n_horn": 2,
+    "n_ops": 2,
+    "n_sorts": 1,
+    "ok": true
+   },
+   "n_cases": 121,
+   "seconds": 20.01,
+   "seed": 9940007,
+   "seed_used": 9940007
+  },
+  {
+   "hash": "a9279d4c09181979f930ded3c4590d64439680e4c03a806e762bac14c0e35062",
+   "meta": {
+    "admission": {
+     "beta_triv": 200,
+     "sat_complete": true,
+     "sat_items": 116,
+     "x_eq_y_trivial": []
+    },
+    "candidates": 10,
+    "carriers": [
+     4
+    ],
+    "n_consts": 1,
+    "n_dv_axioms": 1,
+    "n_eqs": 4,
+    "n_horn": 1,
+    "n_ops": 2,
+    "n_sorts": 1,
+    "ok": true
+   },
+   "n_cases": 119,
+   "seconds": 15.4,
+   "seed": 9940008,
+   "seed_used": 9940008
+  },
+  {
+   "hash": "225fc7bc253362a92672ec5ff025dd8ee2d1d8d2827b2822328828c997ef8794",
+   "meta": {
+    "admission": {
+     "beta_triv": 200,
+     "sat_complete": true,
+     "sat_items": 203,
+     "x_eq_y_trivial": []
+    },
+    "candidates": 169,
+    "carriers": [
+     3
+    ],
+    "n_consts": 1,
+    "n_dv_axioms": 1,
+    "n_eqs": 4,
+    "n_horn": 2,
+    "n_ops": 2,
+    "n_sorts": 1,
+    "ok": true
+   },
+   "n_cases": 104,
+   "seconds": 14.07,
+   "seed": 9940009,
+   "seed_used": 9940009
+  },
+  {
+   "hash": "fe93aba6397d110a9055b6b76694149875444bea9d68bd66872664069d0cf406",
+   "meta": {
+    "admission": {
+     "beta_triv": 200,
+     "sat_complete": true,
+     "sat_items": 63,
+     "x_eq_y_trivial": []
+    },
+    "candidates": 7,
+    "carriers": [
+     2,
+     3
+    ],
+    "n_consts": 2,
+    "n_dv_axioms": 1,
+    "n_eqs": 4,
+    "n_horn": 0,
+    "n_ops": 2,
+    "n_sorts": 2,
+    "ok": true
+   },
+   "n_cases": 149,
+   "seconds": 20.34,
+   "seed": 9940010,
+   "seed_used": 9940010
+  },
+  {
+   "hash": "277a05812bbd44ef9f2af1acb9a3537fa82c076cd40761d6deb6ac8b31a8d3a1",
+   "meta": {
+    "admission": {
+     "beta_triv": 200,
+     "sat_complete": true,
+     "sat_items": 363,
+     "x_eq_y_trivial": []
+    },
+    "candidates": 118,
+    "carriers": [
+     3,
+     2
+    ],
+    "n_consts": 1,
+    "n_dv_axioms": 1,
+    "n_eqs": 4,
+    "n_horn": 2,
+    "n_ops": 3,
+    "n_sorts": 2,
+    "ok": true
+   },
+   "n_cases": 150,
+   "seconds": 23.01,
+   "seed": 9940011,
+   "seed_used": 9940011
+  },
+  {
+   "hash": "f5e3fff8d785cc5db5ee37b44d0532fae9e8f5d54c177f5c0689dccfcf22693b",
+   "meta": {
+    "admission": {
+     "beta_triv": 200,
+     "sat_complete": true,
+     "sat_items": 132,
+     "x_eq_y_trivial": []
+    },
+    "candidates": 132,
+    "carriers": [
+     3,
+     3
+    ],
+    "n_consts": 1,
+    "n_dv_axioms": 0,
+    "n_eqs": 5,
+    "n_horn": 2,
+    "n_ops": 2,
+    "n_sorts": 2,
+    "ok": true
+   },
+   "n_cases": 148,
+   "seconds": 20.73,
+   "seed": 9940012,
+   "seed_used": 9940012
+  },
+  {
+   "hash": "9c6ed07fa67548895018c6c296a16f8f6a8969f7f43c89e997055fcbaef86473",
+   "meta": {
+    "admission": {
+     "beta_triv": 200,
+     "sat_complete": true,
+     "sat_items": 279,
+     "x_eq_y_trivial": []
+    },
+    "candidates": 345,
+    "carriers": [
+     3
+    ],
+    "n_consts": 2,
+    "n_dv_axioms": 0,
+    "n_eqs": 3,
+    "n_horn": 2,
+    "n_ops": 3,
+    "n_sorts": 1,
+    "ok": true
+   },
+   "n_cases": 111,
+   "seconds": 17.7,
+   "seed": 9940013,
+   "seed_used": 9940013
+  },
+  {
+   "hash": "9dc9e766ce58e38d7539c25bc24ee53dee53727d1c8d21902380aac4c8bae9a5",
+   "meta": {
+    "admission": {
+     "beta_triv": 200,
+     "sat_complete": true,
+     "sat_items": 337,
+     "x_eq_y_trivial": []
+    },
+    "candidates": 16,
+    "carriers": [
+     2,
+     3
+    ],
+    "n_consts": 2,
+    "n_dv_axioms": 1,
+    "n_eqs": 4,
+    "n_horn": 0,
+    "n_ops": 3,
+    "n_sorts": 2,
+    "ok": true
+   },
+   "n_cases": 154,
+   "seconds": 20.21,
+   "seed": 9940014,
+   "seed_used": 9940014
+  },
+  {
+   "hash": "75fbeb6077e66ed96026603971b943f79bf1366d3a9a22bf98f555fd4410d3af",
+   "meta": {
+    "admission": {
+     "beta_triv": 200,
+     "sat_complete": true,
+     "sat_items": 72,
+     "x_eq_y_trivial": []
+    },
+    "candidates": 46,
+    "carriers": [
+     3,
+     2
+    ],
+    "n_consts": 1,
+    "n_dv_axioms": 2,
+    "n_eqs": 4,
+    "n_horn": 1,
+    "n_ops": 2,
+    "n_sorts": 2,
+    "ok": true
+   },
+   "n_cases": 160,
+   "seconds": 19.85,
+   "seed": 9940015,
+   "seed_used": 9940015
+  },
+  {
+   "hash": "3beb7dd274e7ea6d56497aa6aad7f516dc18741d278e780804e9553584f96473",
+   "meta": {
+    "admission": {
+     "beta_triv": 200,
+     "sat_complete": true,
+     "sat_items": 161,
+     "x_eq_y_trivial": []
+    },
+    "candidates": 106,
+    "carriers": [
+     3
+    ],
+    "n_consts": 2,
+    "n_dv_axioms": 1,
+    "n_eqs": 3,
+    "n_horn": 2,
+    "n_ops": 2,
+    "n_sorts": 1,
+    "ok": true
+   },
+   "n_cases": 138,
+   "seconds": 16.26,
+   "seed": 9940016,
+   "seed_used": 9940016
+  },
+  {
+   "hash": "3ea18c00ea89d3820bda8aa408a92646b4044f6d398634e61e2a21700e93b8bb",
+   "meta": {
+    "admission": {
+     "beta_triv": 200,
+     "sat_complete": true,
+     "sat_items": 100,
+     "x_eq_y_trivial": []
+    },
+    "candidates": 180,
+    "carriers": [
+     4,
+     2
+    ],
+    "n_consts": 1,
+    "n_dv_axioms": 0,
+    "n_eqs": 2,
+    "n_horn": 2,
+    "n_ops": 4,
+    "n_sorts": 2,
+    "ok": true
+   },
+   "n_cases": 148,
+   "seconds": 17.03,
+   "seed": 9940017,
+   "seed_used": 9940017
+  },
+  {
+   "hash": "e6d85de6bd8f2fe2c6d6dbcd87d91401fc4260fcfc0d3977a4903fbe794827a2",
+   "meta": {
+    "admission": {
+     "beta_triv": 200,
+     "sat_complete": true,
+     "sat_items": 34,
+     "x_eq_y_trivial": []
+    },
+    "candidates": 18,
+    "carriers": [
+     2,
+     3
+    ],
+    "n_consts": 2,
+    "n_dv_axioms": 0,
+    "n_eqs": 2,
+    "n_horn": 0,
+    "n_ops": 2,
+    "n_sorts": 2,
+    "ok": true
+   },
+   "n_cases": 148,
+   "seconds": 15.28,
+   "seed": 9940018,
+   "seed_used": 9940018
+  },
+  {
+   "hash": "655560b9ba6d1c388d33323e79d4024793713a89a49de7fc4e37e17f164ec4b7",
+   "meta": {
+    "admission": {
+     "beta_triv": 200,
+     "sat_complete": true,
+     "sat_items": 179,
+     "x_eq_y_trivial": []
+    },
+    "candidates": 81,
+    "carriers": [
+     2,
+     3
+    ],
+    "n_consts": 1,
+    "n_dv_axioms": 1,
+    "n_eqs": 5,
+    "n_horn": 2,
+    "n_ops": 3,
+    "n_sorts": 2,
+    "ok": true
+   },
+   "n_cases": 156,
+   "seconds": 15.7,
+   "seed": 9940019,
+   "seed_used": 9940019
+  },
+  {
+   "hash": "d6df85a87c391a8c3b2c2092d888a3b75fba9badaa3109e4dff245f7fbb206d1",
+   "meta": {
+    "admission": {
+     "beta_triv": 200,
+     "sat_complete": true,
+     "sat_items": 421,
+     "x_eq_y_trivial": []
+    },
+    "candidates": 90,
+    "carriers": [
+     2
+    ],
+    "n_consts": 2,
+    "n_dv_axioms": 1,
+    "n_eqs": 4,
+    "n_horn": 1,
+    "n_ops": 3,
+    "n_sorts": 1,
+    "ok": true
+   },
+   "n_cases": 120,
+   "seconds": 13.17,
+   "seed": 9940020,
+   "seed_used": 2815203715
+  },
+  {
+   "hash": "ccd436a19b2a21a960137b6b9036958612b178b1d13fbef962767475f7733ba6",
+   "meta": {
+    "admission": {
+     "beta_triv": 200,
+     "sat_complete": true,
+     "sat_items": 6311,
+     "x_eq_y_trivial": []
+    },
+    "candidates": 46,
+    "carriers": [
+     4
+    ],
+    "n_consts": 1,
+    "n_dv_axioms": 0,
+    "n_eqs": 5,
+    "n_horn": 1,
+    "n_ops": 4,
+    "n_sorts": 1,
+    "ok": true
+   },
+   "n_cases": 132,
+   "seconds": 69.95,
+   "seed": 9940021,
+   "seed_used": 9940021
+  },
+  {
+   "hash": "14c8a98dacf9fa6873815496ebc21fbc983cde6331a84ebbf99a11b22fc87a79",
+   "meta": {
+    "admission": {
+     "beta_triv": 200,
+     "sat_complete": true,
+     "sat_items": 53,
+     "x_eq_y_trivial": []
+    },
+    "candidates": 12,
+    "carriers": [
+     4
+    ],
+    "n_consts": 2,
+    "n_dv_axioms": 0,
+    "n_eqs": 3,
+    "n_horn": 0,
+    "n_ops": 2,
+    "n_sorts": 1,
+    "ok": true
+   },
+   "n_cases": 124,
+   "seconds": 9.82,
+   "seed": 9940022,
+   "seed_used": 9940022
+  },
+  {
+   "hash": "3501c8ead5f04978fdca217d1ace9b0e8884e0282128d2cd510a8312c344c67d",
+   "meta": {
+    "admission": {
+     "beta_triv": 200,
+     "sat_complete": true,
+     "sat_items": 2523,
+     "x_eq_y_trivial": []
+    },
+    "candidates": 139,
+    "carriers": [
+     3
+    ],
+    "n_consts": 2,
+    "n_dv_axioms": 0,
+    "n_eqs": 5,
+    "n_horn": 1,
+    "n_ops": 4,
+    "n_sorts": 1,
+    "ok": true
+   },
+   "n_cases": 101,
+   "seconds": 30.59,
+   "seed": 9940023,
+   "seed_used": 9940023
+  },
+  {
+   "hash": "eb03aa5ae14f285a839f450834c15946547ddb956270ef9ebccf1e94fe7aab71",
+   "meta": {
+    "admission": {
+     "beta_triv": 200,
+     "sat_complete": true,
+     "sat_items": 124,
+     "x_eq_y_trivial": []
+    },
+    "candidates": 125,
+    "carriers": [
+     3
+    ],
+    "n_consts": 2,
+    "n_dv_axioms": 0,
+    "n_eqs": 5,
+    "n_horn": 0,
+    "n_ops": 2,
+    "n_sorts": 1,
+    "ok": true
+   },
+   "n_cases": 132,
+   "seconds": 10.79,
+   "seed": 9940024,
+   "seed_used": 9940024
+  },
+  {
+   "hash": "dc18953af263fac56c8302f791b73c66821b66cffb1e79503e2ba0ac52ea162b",
+   "meta": {
+    "admission": {
+     "beta_triv": 200,
+     "sat_complete": true,
+     "sat_items": 71,
+     "x_eq_y_trivial": []
+    },
+    "candidates": 31,
+    "carriers": [
+     4,
+     3
+    ],
+    "n_consts": 1,
+    "n_dv_axioms": 3,
+    "n_eqs": 3,
+    "n_horn": 0,
+    "n_ops": 3,
+    "n_sorts": 2,
+    "ok": true
+   },
+   "n_cases": 161,
+   "seconds": 13.79,
+   "seed": 9940025,
+   "seed_used": 9940025
+  },
+  {
+   "hash": "5b599a4666e781614ced2fde7a7591554480da0b2d08ab828e1ddc58c4ac840c",
+   "meta": {
+    "admission": {
+     "beta_triv": 200,
+     "sat_complete": true,
+     "sat_items": 214,
+     "x_eq_y_trivial": []
+    },
+    "candidates": 648,
+    "carriers": [
+     2,
+     4
+    ],
+    "n_consts": 2,
+    "n_dv_axioms": 1,
+    "n_eqs": 3,
+    "n_horn": 2,
+    "n_ops": 4,
+    "n_sorts": 2,
+    "ok": true
+   },
+   "n_cases": 152,
+   "seconds": 14.25,
+   "seed": 9940026,
+   "seed_used": 9940026
+  },
+  {
+   "hash": "aee70e2508d377d40507be8994c93ffb80c4f105237a6d578033f66c256e351a",
+   "meta": {
+    "admission": {
+     "beta_triv": 200,
+     "sat_complete": true,
+     "sat_items": 139,
+     "x_eq_y_trivial": []
+    },
+    "candidates": 27,
+    "carriers": [
+     2
+    ],
+    "n_consts": 2,
+    "n_dv_axioms": 0,
+    "n_eqs": 3,
+    "n_horn": 1,
+    "n_ops": 2,
+    "n_sorts": 1,
+    "ok": true
+   },
+   "n_cases": 132,
+   "seconds": 12.33,
+   "seed": 9940027,
+   "seed_used": 9940027
+  },
+  {
+   "hash": "0ef351904872a6431296abbaa9cd8718b47811030625436801b86fe46f640d7c",
+   "meta": {
+    "admission": {
+     "beta_triv": 200,
+     "sat_complete": true,
+     "sat_items": 587,
+     "x_eq_y_trivial": []
+    },
+    "candidates": 107,
+    "carriers": [
+     4
+    ],
+    "n_consts": 1,
+    "n_dv_axioms": 3,
+    "n_eqs": 4,
+    "n_horn": 0,
+    "n_ops": 3,
+    "n_sorts": 1,
+    "ok": true
+   },
+   "n_cases": 131,
+   "seconds": 13.85,
+   "seed": 9940028,
+   "seed_used": 9940028
+  },
+  {
+   "hash": "80c917fbd36bb7309a37c679b0691f73646994b85b4c2445648bb104dbc9b7bb",
+   "meta": {
+    "admission": {
+     "beta_triv": 200,
+     "sat_complete": true,
+     "sat_items": 102,
+     "x_eq_y_trivial": []
+    },
+    "candidates": 41,
+    "carriers": [
+     2,
+     4
+    ],
+    "n_consts": 2,
+    "n_dv_axioms": 2,
+    "n_eqs": 5,
+    "n_horn": 1,
+    "n_ops": 3,
+    "n_sorts": 2,
+    "ok": true
+   },
+   "n_cases": 158,
+   "seconds": 13.45,
+   "seed": 9940029,
+   "seed_used": 9940029
+  },
+  {
+   "hash": "6afb5e6eaf9f594d841fd1bc8abd48e4f3a03ccfc0d669d7a3eda3f23a155caa",
+   "meta": {
+    "admission": {
+     "beta_triv": 200,
+     "sat_complete": true,
+     "sat_items": 303,
+     "x_eq_y_trivial": []
+    },
+    "candidates": 29,
+    "carriers": [
+     3
+    ],
+    "n_consts": 2,
+    "n_dv_axioms": 1,
+    "n_eqs": 3,
+    "n_horn": 2,
+    "n_ops": 3,
+    "n_sorts": 1,
+    "ok": true
+   },
+   "n_cases": 120,
+   "seconds": 11.77,
+   "seed": 9940030,
+   "seed_used": 9940030
+  },
+  {
+   "hash": "222e3ff0184bbac1e4547470fb06640cec8bc346756ec18a09360646b20d348d",
+   "meta": {
+    "admission": {
+     "beta_triv": 200,
+     "sat_complete": true,
+     "sat_items": 36,
+     "x_eq_y_trivial": []
+    },
+    "candidates": 206,
+    "carriers": [
+     3,
+     4
+    ],
+    "n_consts": 2,
+    "n_dv_axioms": 1,
+    "n_eqs": 4,
+    "n_horn": 0,
+    "n_ops": 2,
+    "n_sorts": 2,
+    "ok": true
+   },
+   "n_cases": 153,
+   "seconds": 13.83,
+   "seed": 9940031,
+   "seed_used": 9940031
+  },
+  {
+   "hash": "a566e0e8a243f9a1c840edb4ce6df55798310374f0cffb0ccd73c9d7674b03d0",
+   "meta": {
+    "admission": {
+     "beta_triv": 200,
+     "sat_complete": true,
+     "sat_items": 682,
+     "x_eq_y_trivial": []
+    },
+    "candidates": 6,
+    "carriers": [
+     2
+    ],
+    "n_consts": 2,
+    "n_dv_axioms": 1,
+    "n_eqs": 4,
+    "n_horn": 0,
+    "n_ops": 4,
+    "n_sorts": 1,
+    "ok": true
+   },
+   "n_cases": 127,
+   "seconds": 15.97,
+   "seed": 9940032,
+   "seed_used": 9940032
+  },
+  {
+   "hash": "52b05509d4837d4bcb52bb26f94da01782876ef38bf9e2cc2b89df1822e96f53",
+   "meta": {
+    "admission": {
+     "beta_triv": 200,
+     "sat_complete": true,
+     "sat_items": 263,
+     "x_eq_y_trivial": []
+    },
+    "candidates": 30,
+    "carriers": [
+     2,
+     4
+    ],
+    "n_consts": 1,
+    "n_dv_axioms": 1,
+    "n_eqs": 5,
+    "n_horn": 1,
+    "n_ops": 4,
+    "n_sorts": 2,
+    "ok": true
+   },
+   "n_cases": 144,
+   "seconds": 16.29,
+   "seed": 9940033,
+   "seed_used": 9940033
+  },
+  {
+   "hash": "77dac0fd3a015345d823331febb51823246901155cc04cbc663dfb60eb04bddd",
+   "meta": {
+    "admission": {
+     "beta_triv": 200,
+     "sat_complete": true,
+     "sat_items": 301,
+     "x_eq_y_trivial": []
+    },
+    "candidates": 102,
+    "carriers": [
+     3
+    ],
+    "n_consts": 1,
+    "n_dv_axioms": 0,
+    "n_eqs": 5,
+    "n_horn": 2,
+    "n_ops": 3,
+    "n_sorts": 1,
+    "ok": true
+   },
+   "n_cases": 129,
+   "seconds": 12.46,
+   "seed": 9940034,
+   "seed_used": 2962228736
+  },
+  {
+   "hash": "2e8d931d526c3b382d8b4fa0d93e69b39b507c5a9caec794f8422c78dfe5d755",
+   "meta": {
+    "admission": {
+     "beta_triv": 200,
+     "sat_complete": true,
+     "sat_items": 168,
+     "x_eq_y_trivial": []
+    },
+    "candidates": 618,
+    "carriers": [
+     4,
+     2
+    ],
+    "n_consts": 2,
+    "n_dv_axioms": 0,
+    "n_eqs": 5,
+    "n_horn": 2,
+    "n_ops": 3,
+    "n_sorts": 2,
+    "ok": true
+   },
+   "n_cases": 148,
+   "seconds": 15.73,
+   "seed": 9940035,
+   "seed_used": 9940035
+  },
+  {
+   "hash": "ae383b8700b7ea713f845c5b2d41168ae30e598d14ee33d555a197eff400b95a",
+   "meta": {
+    "admission": {
+     "beta_triv": 200,
+     "sat_complete": true,
+     "sat_items": 311,
+     "x_eq_y_trivial": []
+    },
+    "candidates": 20,
+    "carriers": [
+     4
+    ],
+    "n_consts": 2,
+    "n_dv_axioms": 0,
+    "n_eqs": 2,
+    "n_horn": 0,
+    "n_ops": 3,
+    "n_sorts": 1,
+    "ok": true
+   },
+   "n_cases": 132,
+   "seconds": 15.47,
+   "seed": 9940036,
+   "seed_used": 9940036
+  },
+  {
+   "hash": "e3740400e329c5550b015e25056a59ceb600e8349fb7600127a30a66dbfd21da",
+   "meta": {
+    "admission": {
+     "beta_triv": 200,
+     "sat_complete": true,
+     "sat_items": 284,
+     "x_eq_y_trivial": []
+    },
+    "candidates": 116,
+    "carriers": [
+     4
+    ],
+    "n_consts": 2,
+    "n_dv_axioms": 0,
+    "n_eqs": 2,
+    "n_horn": 1,
+    "n_ops": 3,
+    "n_sorts": 1,
+    "ok": true
+   },
+   "n_cases": 132,
+   "seconds": 14.11,
+   "seed": 9940037,
+   "seed_used": 9940037
+  },
+  {
+   "hash": "401effc9d1bb9c870e42b3fb1f6995db4b495b5d6233bf1646748f9de0deb899",
+   "meta": {
+    "admission": {
+     "beta_triv": 200,
+     "sat_complete": true,
+     "sat_items": 215,
+     "x_eq_y_trivial": []
+    },
+    "candidates": 96,
+    "carriers": [
+     3
+    ],
+    "n_consts": 1,
+    "n_dv_axioms": 0,
+    "n_eqs": 3,
+    "n_horn": 2,
+    "n_ops": 2,
+    "n_sorts": 1,
+    "ok": true
+   },
+   "n_cases": 118,
+   "seconds": 13.45,
+   "seed": 9940038,
+   "seed_used": 9940038
+  },
+  {
+   "hash": "c7280e5355eac3a29432a34f0a378f2680b18adfcdc806becc5c806538c174fb",
+   "meta": {
+    "admission": {
+     "beta_triv": 200,
+     "sat_complete": true,
+     "sat_items": 407,
+     "x_eq_y_trivial": []
+    },
+    "candidates": 77,
+    "carriers": [
+     2,
+     4
+    ],
+    "n_consts": 2,
+    "n_dv_axioms": 1,
+    "n_eqs": 4,
+    "n_horn": 0,
+    "n_ops": 4,
+    "n_sorts": 2,
+    "ok": true
+   },
+   "n_cases": 148,
+   "seconds": 15.21,
+   "seed": 9940039,
+   "seed_used": 9940039
+  },
+  {
+   "hash": "935dc5aeb86eeae16e1c8fb14c6a0435c09becdf75839febc9b2c4b087541ca8",
+   "n_cases": 418,
+   "seed": "F0"
+  }
+ ],
+ "knife_vs_kernel_disagree": 0,
+ "mmverify_vs_kernel_disagree": 0,
+ "n_agree_all_three": 5947,
+ "n_cases": 5947,
+ "n_compared": 5947,
+ "n_disagree": 0,
+ "n_found": 40,
+ "n_kernel_accept": 635,
+ "n_kernel_reject": 5312,
+ "n_unknown": 0,
+ "python": "3.12.16",
+ "seed_base": 9940000,
+ "src_dirty": false,
+ "stamp": "20261206T173749Z",
+ "swap_mutants": 656,
+ "swap_tools_unanimous_accept": 0,
+ "t2_mutants_with_fixed_reason_class": 3759,
+ "t2_reason_class_violations": 0,
+ "t3_circular_cases": 537,
+ "t3_violations": 0,
+ "tools": {
+  "fetched": "2026-12-06T15:41:50Z",
+  "location": "/workspace/crucible6-work/formal-tools (outside the repo; override with C6_FORMAL_TOOLS)",
+  "metamath_knife": {
+   "binary": "bin/metamath-knife",
+   "binary_note": "the build is not claimed bit-reproducible; the sha256 identifies the binary used for the recorded runs",
+   "binary_sha256": "99c0c56ac3721fb39ae52e89f244ced04789cab9342053a27f27e6c21d8b0bdd",
+   "build": "cargo build --release --locked -j 8 (no prebuilt release binaries are published)",
+   "cargo_lock_sha256": "1e4ef9f4e07b49a99a1066a8172514dcebcf5ae7843d67b4462ecf8098d1b005",
+   "commit": "5268bcfccbbea251e9b24568938c184ee17fb604",
+   "license": "MIT OR Apache-2.0",
+   "run": "metamath-knife --verify FILE (accept iff exit 0 and '0 diagnostics issued')",
+   "source": "https://github.com/metamath/metamath-knife",
+   "tag": "v0.3.9",
+   "version": "metamath-knife 0.3.9"
+  },
+  "mmverify": {
+   "commit": "63a2aa3815cd5bf67892dbfc7f2048cbb177524c",
+   "file": "src/mmverify.py/mmverify.py",
+   "license": "MIT",
+   "run": "<venv python 3.12.16> -I mmverify.py FILE (accept iff exit 0)",
+   "sha256": "a1586636b9f3b8378932e129a1a8299dab8ad39098eca22480583947d1f644b8",
+   "source": "https://github.com/david-a-wheeler/mmverify.py"
+  },
+  "purpose": "independent Metamath verifiers for differential testing of crucible6.formal.kernel (contract v4 5.6 T6; ruling N7)",
+  "rust_toolchain": {
+   "cargo": "cargo 1.83.0 (5ffbef321 2024-10-29)",
+   "profile": "minimal; RUSTUP_HOME/CARGO_HOME under the tools directory; --no-modify-path",
+   "rustc": "rustc 1.83.0 (90b35a623 2024-11-26)",
+   "rustup_init_sha256": "b1c8cb14e30889e7e2999e6b69e62d9e9b9ffc0f4df8180564d306d9680e6c55",
+   "rustup_init_verified_against": "https://static.rust-lang.org/rustup/dist/x86_64-unknown-linux-gnu/rustup-init.sha256"
+  },
+  "schema": "crucible6.formal-tools/1",
+  "script": "crucible6/docs/env/provision-scripts/fetch_formal_tools.sh"
+ },
+ "wall_seconds": 121.3
+}
