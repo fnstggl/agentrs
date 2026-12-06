@@ -450,3 +450,121 @@ collective learning (L8); behaviour at population scale (M11: deferred to M7).
 **No pilot has been run for E7/v1** (ref v3 does not exist yet); the coverage minimums are conservative guesses
 from the M3 prototypes (2,591 listener interventions in the scout/forager prototype) and are part of the
 preregistration. A coverage shortfall is reported as FAIL of that criterion.
+
+---
+
+## E7/v2 — multiple agents exchange signals, manipulate shared artifacts and persist records  (`E7/v2`)
+
+**Deviation record (E7/v1 -> E7/v2; written before ANY E7 run: E7/v1 was registered at feat 3c62454f7 and never
+run).** While checking ref v3 against E7/v1, workstream CD found four problems (docs/status/CD.json
+contract_issues_v3); the lead ruled on them (D6-26):
+* **V3-5, line of sight (ruling M12).** Bresenham lines are not symmetric: 32 of the 120 offsets within Chebyshev 5
+  give different cell sets for A->B and B->A. The contract reading stands: the line runs from SENDER to RECEIVER
+  with the integer error form and tie-breaking of `ref.step3.bresenham` (err = dx - dy; e2 = 2 err; x steps when
+  e2 > -dy, then y steps when e2 < dx); the cells strictly between are checked and any ROCK blocks. The asymmetry is
+  a documented property of the world. E7's oracle draws sender->receiver with its own code (no import of
+  `ref.step3`). E7/v1 did not fix the direction.
+* **V3-9, heard_count (ruling M13).** `events["heard_count"][j]` = number of senders i with a non-silent end-of-tick
+  frame and reach(i->j) (contract 3.10). E7/v1 defined heard(i->j) without "i spoke"; the oracle now counts only
+  speaking senders.
+* **V3-10, utterance-cost counterfactual (high).** E7/v1 required the silent-speaker re-run to differ only in the
+  speaker's energy and the heat at its cell. Under the contract that is false: step 6 spreads the utterance heat
+  (conduction, radiation, heat-activated processes) and a speaker that pays its last energy dies (CD measured 1,027
+  exact of 2,020 paid utterances). E7/v2 replaces it with two checks with exact pass rules (E7v2.C2, E7v2.C3).
+* **V3-11, observation prerequisite.** E7/v1 named "env.observe v3 merged from c6/cd", but env/ is not CD's: EL
+  writes the reference `env.observe` v3 and WS-M has a batched `jaxb.observe_v3` (c6/m 970484256, contract 4.2).
+  E7/v2 requires both on feat/crucible-6-universe and adds an equality criterion (E7v2.C9).
+Also changed, found by the oracle pilot below: E7/v1's TRANSFER coverage could not be reached by the random
+controller on 32 x 32 worlds (0 successful TRANSFER_M in 1,800 agent-ticks: agents rarely face one another and
+start with empty carry), so TRANSFER gets its own crowded unit set with a face-and-give controller (E7-T).
+
+**Prerequisites (the runner refuses otherwise).** On feat/crucible-6-universe and merged into c6/n: (1) ref v3
+(present since feat 754f8316a); (2) the reference `env.observe` v3 (EL) and `jaxb.observe_v3` (WS-M); (3) jaxb v3
+`step` (bit-equal to ref v3; c6/m 1924c8d07) for E7v2.C8; (4) the lead's schema3 patch (CD V3-1), so that
+`config.WorldConfig` carries `m3` and `kernel.canon` hashes the FULL v3 state (header version 3; today it hashes only
+the base fields, which would make E7v2.C5 and E7v2.C8 blind to agent_utter, agent_recv_* and agent_respawn). The
+commits of all four are recorded in the evidence.
+
+**Generated units (delivery and cost).** Configurations E7-A, E7-B, E7-C exactly as in E7/v1 (v2 base, n_symbols 4,
+parallel channel, line of sight on, no voice id, shared alphabet; E7-A `M3Config()` 6 agents; E7-B bandwidth 3,
+comm_range 5, two profiles alternating (default; radius 1 with messages), 6 agents; E7-C comm_range -1, 8 agents).
+10 admitted worlds per configuration (`gen.generate_admitted`), generator seeds `8,500,000 + 100,000 *
+config_index + i` (config_index 0, 1, 2), 300 ticks each. Random controller as in E7/v1 (state-independent;
+`rng.hash4` on STREAM_LEARNER with seed `seed_used + 503`: actions uniform over all v3 action ids except that 1/4 of
+the draws are TRANSFER_E or TRANSFER_M(k); each utterance position non-silent with probability 1/2, symbol uniform
+in [1, S]). Every action and utterance is recorded.
+
+**TRANSFER units (E7-T).** 12 x 12, 8 agents, v2 base, `M3Config(comm_range=3)`; 10 admitted worlds, seeds
+`8,800,000 + i`, 300 ticks. Declared test setup: the initial state gives every agent 2 units of every species in
+carry (the rest of the admitted state unchanged). Face-and-give controller (Track D, privileged positions;
+`rng.hash4` on STREAM_LEARNER with seed `seed_used + 607`): for each alive agent, if an alive agent stands on a 4-
+neighbour cell, with probability 0.8 it turns towards the first such neighbour in the order N, E, S, W (TURN_R if
+(d - dir) mod 4 == 1, else TURN_L) and, when already facing it, gives (TRANSFER_M of its first carried species with
+probability 0.5 if it carries anything, else TRANSFER_E); otherwise MOVE with probability 0.5 or a uniform action id.
+Utterances as the random controller.
+
+**Designed units (Track D)** D1 (bonded boulder), D2 (AND-gated machine) and D3 (record after the writer's death),
+8 placement variants each, exactly as in E7/v1.
+
+**Criteria (all must hold).**
+* **E7v2.C1 delivery (M12, M13)** (generated units, every tick, every ordered pair i != j): the independent oracle
+  (`evalx.comm.e7oracle`: reach = both alive, i != j, Chebyshev distance <= comm_range or unlimited, receiver
+  profile has messages, and with line of sight no ROCK on the sender->receiver line cells) must equal (i) the
+  implementation's inbox (`ref.step3.inbox`, the observation's input), (ii) what every receiver's `env.observe` v3
+  observation encodes (grid `msg_{b}_{s}` at the sender's window cell or the `heard_{q}_{b}_{s}` summary, decoded per
+  the implemented placement rule, which is recorded), and (iii) `events["heard_count"]`, counting only speaking
+  senders (M13). Zero mismatches. Coverage minimums: >= 5,000 delivered (speaking sender, receiver) pairs, >= 5,000
+  range non-deliveries, >= 200 line-of-sight blocks, >= 500 deliveries from senders outside the receiver's window.
+* **E7v2.C2 utterance cost, local exactness (V3-10 check a)** (generated units: every alive speaker i with a
+  non-silent utterance, every tick): both arms re-run from the same state with the same actions with
+  `ref.step3.step_v3(..., environment=False)`, arm S with the utterance and arm Q with speaker i silent. Pass rule:
+  the only differences are agent_energy[i] and agent_last_denergy[i] by exactly c = n_nonsilent x utter_cost (Q - S),
+  cell_heat at i's post-action cell by exactly c (S - Q), and agent_utter[i] (the utterance itself). A speaker death
+  in S counts as expected only when energy_i in Q equals c (it paid its last energy); its consequences (slot i's own
+  fields; its carry dropped on its cell) are then allowed, and those cases are reported separately. An unaffordable
+  utterance (S sends nothing) requires S == Q on every field. Any other difference fails. Coverage: >= 5,000 paid
+  utterances checked and >= 30 unaffordable ones.
+* **E7v2.C3 utterance cost, full-dynamics accounting (V3-10 check b)** (the same utterances, both arms with the real
+  step `ref.step`): agent_energy[i] and agent_last_denergy[i] differ by exactly c (Q - S); each arm satisfies the exact
+  energy and atom identities of contract 3.10 (from the common pre-tick state); every difference in a field other
+  than the energy-carrying fields (cell_heat, ledger_energy_out) and agent_utter[i] is explained by an enumerated
+  cause and counted: **speaker death** (S kills the speaker, allowed only when energy_i in Q equals c: slot i's own
+  fields, and cell_matter within Chebyshev 1 of its cell: the dropped carry after one tick of mobility), or a
+  **heat-activated process whose threshold was crossed** (cell_matter, cell_excite, cell_bond or cell_mark within
+  Chebyshev 2 of the speaker's post-action cell, while the arms differ in at least one heat-threshold process count:
+  per-reaction spontaneous firings `rx_cell_count` (activation, heat + delta_e >= 0, heat-reading law conditions,
+  which also read neighbour sums), `ex_fired` (heat-gated excitation firing), `bond_units_broken` (bond melting).
+  Radius 2 is one tick's reach: neighbour-sum conditions (1) plus mobility or melting after conduction (1).) Any
+  unexplained difference fails. Counts per cause are reported. Reading recorded for the lead: the lead's ruling
+  names reactions; excitation firing and bond melting are the other two heat-threshold processes of v2 step 6 and are
+  enumerated the same way.
+* **E7v2.C4 shared artifact** (D1, D2; 8/8 variants each): exactly E7/v1 C2.
+* **E7v2.C5 persistent record** (D3; 8/8 variants): exactly E7/v1 C3 (with the full v3 state hashed, prerequisite 4).
+* **E7v2.C6 TRANSFER and accounting** (E7-T units, and every generated unit too; every tick): exactly E7/v1 C4's
+  rules (exact energy and atom identities; success iff an alive agent stands on the giver's front cell and n > 0;
+  giver loses exactly n, receiver gains n minus cap excess, which appears as heat at its cell; agent_recv_energy /
+  agent_recv_units equal what was received; failures move nothing, cost charged). Zero mismatches. Coverage on E7-T:
+  >= 400 successful TRANSFER_E, >= 400 successful TRANSFER_M, >= 100 failed attempts.
+* **E7v2.C7 checker power** (each fault injected into a copy of a real transition, observation or arm at a
+  hash-chosen tick; every one must be reported at that tick): E7/v1's seven kinds (a delivered symbol altered; a
+  message shown to an out-of-range receiver; a line-of-sight-blocked pair delivered; an utterance charged twice; a
+  TRANSFER_E that creates one unit of energy; a recv field off by one; the mark erased in the restored D3 state) plus
+  heard_count off by one (M13), one unit of utterance heat on a neighbour cell in the environment-free S arm (C2),
+  and a non-energy change outside the radius-2 cone in the real S arm (C3). 10/10 kinds, 100% of injections.
+* **E7v2.C8 both backends**: every generated, E7-T and designed trajectory (recorded actions and utterances) replayed
+  on jaxb v3 equals the reference bit for bit (canonical full v3 state hash and events after every tick).
+* **E7v2.C9 observation agreement (V3-11)**: for every tick of every generated and E7-T trajectory and every agent
+  slot, the reference `env.observe` v3 and `jaxb.observe_v3` give equal observations (grid and vec, bit for bit) from
+  the same end-of-tick state.
+
+**Pilot (seeds 9,800,000-9,820,001 and 9,830,000-9,830,001; raw
+`/workspace/crucible6-runs/acceptance/E7/pilot-v2-oracle/`, script and SHA256SUMS included; ref v3 at feat
+754f8316a; before this section was written).** E7-A/B/C, 2 worlds x 300 ticks each: oracle vs `ref.step3.inbox` and
+heard_count 0 mismatches; delivered pairs 144 / 271 / 6,271, range non-deliveries 3,693 / 3,848 / 0, line-of-sight
+blocks 0 / 18 / 1,324, deliveries from outside the window 0 / 133 / 6,180; check a: 2,759 exact, 30 unaffordable
+(identical arms), 7 expected deaths, 0 failures; check b: 2,759 exact (no non-energy difference), 7 explained (deaths),
+30 unaffordable, 0 unexplained. Successful transfers with the random controller: 4 TRANSFER_E, 0 TRANSFER_M. E7-T
+(2 worlds x 300 ticks): 242 TRANSFER_E and 245 TRANSFER_M successes, 71 failed attempts. The minimums above are
+about a third of 5x these pilot totals (the evidence run has 5x the worlds), lower for rare events.
+
+**Does not establish:** as E7/v1.
