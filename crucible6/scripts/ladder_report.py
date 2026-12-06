@@ -53,9 +53,14 @@ def main():
     rep = {}
     for L in (0, 1, 2, 3):
         rep[L] = level_rows(L)
-    (ROOT / "report.json").write_text(json.dumps(rep, indent=1))
+    e = ROOT / "sanity_E.json"
+    if e.exists():
+        ev = json.loads(e.read_text())["eval_validation"]["trained_chem_reward"]
+        rep["E_level0_chem_reward"] = {"ep_chem_net": ev["ep_chem_net"], "ep_len": ev["ep_len"],
+                                       "ep_react_ok": ev["ep_react_ok"]}
+    (ROOT / "report.json").write_text(json.dumps(rep, indent=1, default=str))
     for L, r in rep.items():
-        if not r:
+        if not r or not isinstance(L, int):
             continue
         print(f"\n### Level {L}\n")
         print("| policy | net chemical energy | survival (ticks) |\n|---|---|---|")

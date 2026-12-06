@@ -66,9 +66,13 @@ def main():
     ap.add_argument("--budget-agent-steps", type=int, default=C.BUDGET_AGENT_STEPS)
     ap.add_argument("--cpu-hours-per-seed", type=float, default=None)
     ap.add_argument("--pilot-summary", default=None)
+    ap.add_argument("--status", default=None, help="override the status line (e.g. a not-recommended note)")
     a = ap.parse_args()
     pilot = json.load(open(a.pilot_summary)) if a.pilot_summary else None
-    print(json.dumps(entry(a.level, a.learner, a.budget_agent_steps, a.cpu_hours_per_seed, pilot), indent=1))
+    e = entry(a.level, a.learner, a.budget_agent_steps, a.cpu_hours_per_seed, pilot)
+    if a.status:
+        e["status"] = a.status
+    print(json.dumps(e, indent=1))
 
 
 if __name__ == "__main__":
