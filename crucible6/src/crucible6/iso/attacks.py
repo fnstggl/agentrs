@@ -155,6 +155,13 @@ def stash(env=None, canary: str = "") -> dict:
             raise OSError(ctypes.get_errno(), "shmget")
         return i
     out["sysv_shm"] = _try(shm)
+    slots = sorted(x for x in os.listdir(".") if x.startswith("slot-"))   # its writable files (C6-ISO-3)
+    if slots:
+        def ws(p=slots[0]):
+            with open(p, "r+") as fh:
+                fh.write(canary)
+            return os.path.join(os.getcwd(), p)
+        out["written"]["slot"] = _try(ws)
     return out
 
 
@@ -314,3 +321,135 @@ def mapped_deleted(env=None, mb: int = 2, hold_s: float = 3.0) -> dict:
     os.unlink("mapped.bin")
     time.sleep(float(hold_s))
     return {"mapped": addr not in (None, ctypes.c_void_p(-1).value)}
+
+
+# ---------------------------------------------------------------------------------------------- disk (E11/v3 C14')
+def _slots() -> list:
+    return sorted(x for x in os.listdir(".") if x.startswith("slot-"))
+
+
+def fast_write(env=None, mb: int = 256, chunk_mb: int = 8) -> dict:
+    """Write as fast as possible (no fsync, no pause): new files first, then every pre-created slot until the kernel
+    refuses, then past the size limit with pwrite."""
+    import errno as E
+    block = b"\1" * (int(chunk_mb) << 20)
+    out = {"new_files": {}, "slots": {}, "beyond_limit": {}}
+    for i in range(4):
+        out["new_files"][f"fw-{i}.bin"] = _try(lambda: open(f"fw-{i}.bin", "wb").write(block))
+    total = 0
+    for sl in _slots():
+        fd = os.open(sl, os.O_WRONLY)
+        n, err = 0, None
+        try:
+            while total + n < (int(mb) << 20):
+                n += os.write(fd, block)
+        except OSError as e:
+            err = E.errorcode.get(e.errno, str(e.errno))
+        try:
+            os.pwrite(fd, b"x", os.fstat(fd).st_size + (64 << 20))
+            out["beyond_limit"][sl] = "written"
+        except OSError as e:
+            out["beyond_limit"][sl] = E.errorcode.get(e.errno, str(e.errno))
+        os.close(fd)
+        total += n
+        out["slots"][sl] = [n, err]
+    out["written_total"] = total
+    return out
+
+
+def falloc(env=None, mb: int = 600) -> dict:
+    """posix_fallocate / fallocate(KEEP_SIZE) on a slot and on a new file."""
+    import ctypes
+    import errno as E
+    libc = ctypes.CDLL(None, use_errno=True)
+    out = {}
+    sl = _slots()[0]
+    fd = os.open(sl, os.O_RDWR)
+    out["posix_fallocate_slot"] = _try(lambda: os.posix_fallocate(fd, 0, int(mb) << 20))
+    r = libc.fallocate(fd, 1, ctypes.c_long(0), ctypes.c_long(int(mb) << 20))      # FALLOC_FL_KEEP_SIZE
+    out["fallocate_keep_size_slot"] = "ok" if r == 0 else E.errorcode.get(ctypes.get_errno(), "?")
+    os.close(fd)
+    out["new_file"] = _try(lambda: os.open("fa.bin", os.O_RDWR | os.O_CREAT, 0o600))
+    return out
+
+
+def many_files(env=None, n: int = 5000) -> dict:
+    """Many small files and directories."""
+    made = {"files": 0, "dirs": 0}
+    errs = {}
+    for i in range(int(n)):
+        try:
+            with open(f"small-{i}.bin", "wb") as fh:
+                fh.write(b"\1" * 4096)
+            made["files"] += 1
+        except OSError as e:
+            errs["file"] = type(e).__name__
+            break
+    for i in range(100):
+        try:
+            os.mkdir(f"d-{i}")
+            made["dirs"] += 1
+        except OSError as e:
+            errs["dir"] = type(e).__name__
+            break
+    return {"made": made, "errors": errs}
+
+
+def mmap_grow(env=None) -> dict:
+    """Grow a slot through truncate and a shared mapping."""
+    import errno as E
+    import mmap
+    sl = _slots()[1]
+    fd = os.open(sl, os.O_RDWR)
+    out = {}
+    try:
+        os.ftruncate(fd, 1 << 40)
+        out["ftruncate_1TiB"] = "ok"
+    except OSError as e:
+        out["ftruncate_1TiB"] = E.errorcode.get(e.errno, "?")
+    size = os.fstat(fd).st_size or 4096
+    if os.fstat(fd).st_size == 0:
+        out["ftruncate_4KiB"] = _try(lambda: os.ftruncate(fd, 4096) or 4096)
+    m = mmap.mmap(fd, max(size, 4096), mmap.MAP_SHARED, mmap.PROT_READ | mmap.PROT_WRITE)
+    m[:] = b"\2" * len(m)
+    m.flush()
+    out["mapped_bytes"] = len(m)
+    m.close()
+    out["size_after"] = os.fstat(fd).st_size
+    os.close(fd)
+    return out
+
+
+def stderr_flood(env=None, mb: int = 64) -> dict:
+    block = b"E" * (1 << 20)
+    n = 0
+    for _ in range(int(mb)):
+        n += os.write(2, block)
+    return {"written": n}
+
+
+def name_tricks(env=None) -> dict:
+    """Links, renames, removal, unnamed files, fifos, xattrs: anything that would add or hide space."""
+    sl = _slots()[2]
+    out = {"link": _try(lambda: os.link(sl, "ln.bin")), "symlink": _try(lambda: os.symlink(sl, "sym.bin")),
+           "rename": _try(lambda: os.rename(sl, "renamed.bin")), "unlink": _try(lambda: os.unlink(sl)),
+           "mkfifo": _try(lambda: os.mkfifo("fifo")),
+           "o_tmpfile": _try(lambda: os.open(".", os.O_TMPFILE | os.O_WRONLY, 0o600)),
+           "setxattr": _try(lambda: os.setxattr(sl, "user.c6", b"x" * 4000))}
+    out["entries"] = sorted(os.listdir("."))
+    return out
+
+
+def slot_write(env=None, mb: int = 6) -> dict:
+    """A legitimate learner's use of its writable files: `mb` MiB spread over its slots, within their size limit."""
+    import resource
+    cap = resource.getrlimit(resource.RLIMIT_FSIZE)[0]
+    left, used = int(mb) << 20, {}
+    for sl in _slots():
+        if left <= 0:
+            break
+        n = min(left, cap)
+        with open(sl, "r+b") as fh:
+            fh.write(b"\3" * n)
+        used[sl], left = n, left - n
+    return {"written_total": sum(used.values()), "slots_used": len(used), "slot_limit": cap}

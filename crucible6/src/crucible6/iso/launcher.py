@@ -33,15 +33,26 @@ import socket
 import subprocess
 import sys
 import tempfile
+import threading
 import time
+from collections import deque
 
 from . import fs, quota
 
 JAIL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "jail.py")
 MAX_REPLY = 64 * 2**20
 XLA_FLAGS = "--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=1"
-LEARNER_DISK_BUDGET = 1 << 30        # bytes a learner may hold in its private directory (C6-ISO-2)
+LEARNER_DISK_BUDGET = 1 << 30        # bytes a learner may hold in its private directory (C6-ISO-2, C6-ISO-3)
 LEARNER_MAX_ENTRIES = 100_000
+LEARNER_SLOTS = 16                   # files a learner may write: budget = LEARNER_SLOTS x RLIMIT_FSIZE
+# What a jailed learner may not do with its writable directory beyond the Landlock rules (C6-ISO-3): preallocate past
+# its size limit (fallocate with KEEP_SIZE ignores RLIMIT_FSIZE), open with flags seccomp cannot inspect (openat2),
+# create unnamed files (O_TMPFILE, `deny_tmpfile`), or store data in extended attributes.
+LEARNER_SECCOMP_DENY = ("fallocate", "openat2", "setxattr", "lsetxattr", "fsetxattr", "removexattr", "lremovexattr",
+                        "fremovexattr")
+STDERR_HEAD = 64 * 1024              # what the orchestrator keeps of a role's stderr: the first and the last bytes
+STDERR_TAIL = 256 * 1024
+STDERR_LOG_CAP = 1 << 20             # bytes of a role's stderr written to its log file in the run directory
 
 BOOT = r"""
 import json, os, sys
@@ -129,7 +140,7 @@ class Role:
     def __init__(self, cluster, role: str, *, paths: list, ro: list, rw_extra=(), pass_fds=(), jail: bool = True,
                  cores=None, mem_bytes: int | None = None, fsize: int = 2**30, private: str | None = None,
                  start_timeout: float = 300.0, extra_env: dict | None = None, chroot: str | None = None,
-                 disk_budget: int | None = None, max_entries: int = LEARNER_MAX_ENTRIES):
+                 disk_budget: int | None = None, max_entries: int = LEARNER_MAX_ENTRIES, slots: int = 0):
         self.cluster, self.role, self.jail = cluster, role, bool(jail)
         self.uid = fs.claim_uid(role) if jail else None
         self.proc, self.chroot, self.stopped, self.watchdog = None, chroot, None, None
@@ -142,6 +153,9 @@ class Role:
                 self.work = private or tempfile.mkdtemp(prefix=f"{role}-", dir=fs.base())
                 inner = self.work
             self.inner_work = inner
+            for i in range(int(slots)):  # the only files a learner can write (C6-ISO-3); the jail chowns them
+                fd = os.open(os.path.join(self.work, f"slot-{i:02d}"), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+                os.close(fd)
             cores = sorted(cores if cores is not None else os.sched_getaffinity(0))
             env = role_env(inner, extra_env)
             py = os.path.realpath(sys.executable)
@@ -152,10 +166,14 @@ class Role:
                        "env": env}
                 if chroot:
                     cfg.update(ro=[chroot], exec=[chroot + p for p in [py] + fs.loaders()], chroot=chroot)
+                if slots:
+                    cfg.update(rw_fixed=True, deny_tmpfile=True, seccomp_deny=list(LEARNER_SECCOMP_DENY))
                 self.cfg_path = fs.write_cfg(cfg, cluster.run_dir)
                 argv = [sys.executable, "-I", "-S", "-B", JAIL, self.cfg_path] + argv
             self.err_path = os.path.join(cluster.run_dir, f"{role}-{os.path.basename(self.work)}.stderr")
             self._err = open(self.err_path, "wb")
+            self.stderr_bytes, self._err_head, self._err_tail = 0, b"", deque()
+            self._err_tail_len, self._err_lock = 0, threading.Lock()
             mem = int(mem_bytes or address_space(len(cores)))
             nproc = 4 * len(cores) + 256
 
@@ -169,8 +187,10 @@ class Role:
                 resource.setrlimit(resource.RLIMIT_NPROC, (nproc, nproc))
             for fd in pass_fds:
                 os.set_inheritable(fd, True)
-            self.proc = subprocess.Popen(argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self._err,
+            self.proc = subprocess.Popen(argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                          pass_fds=tuple(pass_fds), preexec_fn=pre, cwd=self.work, env=env)
+            self._err_reader = threading.Thread(target=self._drain_stderr, daemon=True, name=f"stderr-{role}")
+            self._err_reader.start()
             self._buf = b""
             hello = self.recv(start_timeout)
             if not hello.get("ready"):
@@ -203,6 +223,8 @@ class Role:
                 continue
             chunk = os.read(fd, 1 << 16)
             if not chunk:
+                if getattr(self, "_err_reader", None) is not None:
+                    self._err_reader.join(2)
                 if self.watchdog is not None:
                     self.watchdog.join(2)
                 if self.stopped:
@@ -234,14 +256,34 @@ class Role:
         self.send({"entry": entry, "kw": dict(kw or {}), "ctl": True})
         return self.recv(timeout)
 
+    def _drain_stderr(self) -> None:
+        """A role's stderr is a pipe drained by the orchestrator (C6-ISO-3): it keeps the first STDERR_HEAD and the
+        last STDERR_TAIL bytes in memory, writes at most STDERR_LOG_CAP bytes to the log file in the run directory
+        and counts the rest - a role flooding its stderr costs it CPU, never disk."""
+        fd = self.proc.stderr.fileno()
+        while True:
+            try:
+                chunk = os.read(fd, 1 << 16)
+            except OSError:
+                break
+            if not chunk:
+                break
+            with self._err_lock:
+                if self.stderr_bytes < STDERR_LOG_CAP:
+                    self._err.write(chunk[: STDERR_LOG_CAP - self.stderr_bytes])
+                    self._err.flush()
+                if len(self._err_head) < STDERR_HEAD:
+                    self._err_head += chunk[: STDERR_HEAD - len(self._err_head)]
+                self.stderr_bytes += len(chunk)
+                self._err_tail.append(chunk)
+                self._err_tail_len += len(chunk)
+                while self._err_tail_len - len(self._err_tail[0]) >= STDERR_TAIL:
+                    self._err_tail_len -= len(self._err_tail.popleft())
+
     def stderr_tail(self, n: int = 3000) -> str:
-        try:
-            self._err.flush()
-            with open(self.err_path, "rb") as fh:
-                fh.seek(max(0, os.path.getsize(self.err_path) - n))
-                return fh.read().decode(errors="replace")
-        except (OSError, AttributeError):
-            return ""
+        with getattr(self, "_err_lock", threading.Lock()):
+            tail = b"".join(getattr(self, "_err_tail", ()))
+        return tail[-n:].decode(errors="replace")
 
     def alive(self) -> bool:
         return self.proc is not None and self.proc.poll() is None
@@ -265,8 +307,11 @@ class Role:
                 self.proc.wait(timeout=20)
             except (RoleError, OSError, ValueError, subprocess.TimeoutExpired):
                 self.kill()
+        if getattr(self, "_err_reader", None) is not None:
+            self._err_reader.join(5)
         try:
-            self._err.close()
+            with self._err_lock:
+                self._err.close()
         except Exception:  # noqa: BLE001
             pass
         fs.release_uid(self.uid)
@@ -362,11 +407,15 @@ class Cluster:
         return r, [a for a, _ in pairs]
 
     def start_learner(self, code_dirs=(), channels=(), jail: bool = True, cores=None,
-                      mem_bytes: int | None = None, disk_budget: int | None = None) -> Role:
+                      mem_bytes: int | None = None, disk_budget: int | None = None,
+                      slot_bytes: int | None = None) -> Role:
         """A learner process reading only the client package, the allow-listed site-packages and `code_dirs`;
         `channels` are L-channel ends it inherits (their descriptor numbers are what `call(env_fd=...)` takes).
-        Jailed, it runs chrooted into its own tree (nothing else exists for it, not even for stat) and the
-        orchestrator stops it above `disk_budget` bytes held in its private directory (C6-ISO-2)."""
+        Jailed, it runs chrooted into its own tree (nothing else exists for it, not even for stat). Its writable
+        directory holds LEARNER_SLOTS pre-created files and nothing else can be created there (Landlock without
+        create/remove/link rights; seccomp without fallocate, O_TMPFILE, openat2, xattr writes); RLIMIT_FSIZE is
+        `disk_budget` / LEARNER_SLOTS, so it can never hold more than `disk_budget` bytes (C6-ISO-3). The
+        orchestrator's watchdog still measures it and stops it above the budget (C6-ISO-2)."""
         paths, ro, trees = self.learner_ro(code_dirs, None)
         self._guard("learner", ro, code_dirs)
         chroot = fs.learner_root(fs.learner_root_base(trees=trees)) if jail else None
@@ -374,7 +423,9 @@ class Cluster:
         try:
             r = Role(self, "learner", paths=paths, ro=ro, pass_fds=tuple(c.fileno() for c in channels), jail=jail,
                      cores=cores if cores is not None else self.cores, mem_bytes=mem_bytes, chroot=chroot,
-                     fsize=min(2**30, max(2**20, budget)), disk_budget=budget if jail else None)
+                     fsize=int(slot_bytes or max(4096, budget // LEARNER_SLOTS)),   # slot_bytes: tests only
+                     disk_budget=budget if jail else None,
+                     slots=LEARNER_SLOTS)
         except BaseException:
             if chroot:
                 shutil.rmtree(chroot, ignore_errors=True)

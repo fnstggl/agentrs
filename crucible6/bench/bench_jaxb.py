@@ -48,22 +48,32 @@ CONFIGS = {
     "default_32x32_a4_v2": dict(agent_energy_cap=BENCH_CAP, m2=True),
     "large_64x64_a16_v2": dict(height=64, width=64, n_agents=16, agent_energy_cap=BENCH_CAP, m2=True),
 }
+# agent-count scaling (M3): 32x32 worlds with 4 / 16 / 64 agents for v1, v2 (all CORE layers) and v3 (v2 base + the
+# communication layer with its defaults: parallel channel B = 2, range 3, line of sight, TRANSFER, pooled PUSH)
+for _a in (4, 16, 64):
+    CONFIGS[f"v1_32x32_a{_a}"] = dict(n_agents=_a, agent_energy_cap=BENCH_CAP)
+    CONFIGS[f"v2_32x32_a{_a}"] = dict(n_agents=_a, agent_energy_cap=BENCH_CAP, m2=True)
+    CONFIGS[f"v3_32x32_a{_a}"] = dict(n_agents=_a, agent_energy_cap=BENCH_CAP, m2=True, m3=True)
 V1_CONFIGS = "default_32x32_a4,large_64x64_a16"
 
 
 def make_cfg(name):
-    from crucible6.jaxb import m2spec
+    from crucible6.jaxb import m2spec, m3spec
     kw = dict(CONFIGS[name])
     m2 = m2spec.M2Config() if kw.pop("m2", False) else None
-    return m2spec.make_cfg(m2=m2, **kw)
+    m3 = m3spec.M3Config() if kw.pop("m3", False) else None
+    return m3spec.make_cfg(m2=m2, m3=m3, **kw)
 
 
 def make_world(cfg, seed):
     """(params, state) of a benchmark world: gen for v1 configs, v2 stress worlds for v2 configs."""
     import numpy as np
     from crucible6 import gen
-    from crucible6.jaxb import m2spec, worlds
-    if m2spec.is_v2(cfg):
+    from crucible6.jaxb import m2spec, m3spec, worlds
+    if m3spec.is_v3(cfg):
+        p = gen.generate(cfg, seed)                       # v3 generator (CD)
+        s = gen.initial_state(cfg, p, seed)
+    elif m2spec.is_v2(cfg):
         p, s = worlds.stress_world_v2(cfg, seed)
     else:
         p = gen.generate(cfg, seed)
@@ -85,7 +95,7 @@ def _cpu_list(spec: str) -> list[int]:
 
 
 def _ticks_for(B: int, cfg_name: str, quick: bool) -> int:
-    budget = 4096 if cfg_name.startswith("default") else 1024        # world-ticks per timed call
+    budget = 1024 if ("64x64" in cfg_name or cfg_name.endswith("a64")) else 4096   # world-ticks per timed call
     T = max(10, min(400, budget // B))
     return max(5, T // 4) if quick else T
 
@@ -127,11 +137,15 @@ def child(args) -> None:
             Pw = jaxb.stack([worlds[b % n_distinct][0] for b in range(B)])
             Sw = jaxb.stack([worlds[b % n_distinct][1] for b in range(B)])
             rng = np.random.default_rng(B)
-            acts = rng.integers(0, m2spec.n_actions(cfg), (T, B, cfg.n_agents)).astype(np.int32)
+            from crucible6.jaxb import m3spec
+            acts = rng.integers(0, m3spec.n_actions(cfg), (T, B, cfg.n_agents)).astype(np.int32)
+            Bw = m3spec.bandwidth(cfg)
+            utt = (rng.integers(0, cfg.n_symbols + 1, (T, B, cfg.n_agents, Bw)).astype(np.int32) if Bw else None)
 
             if D == 1:
                 put = jax.device_put
                 Pd, Sd, Ad = put(Pw), put(Sw), put(jnp.asarray(acts))
+                Ud = None if utt is None else put(jnp.asarray(utt))
             else:
                 from jax.sharding import NamedSharding
                 mesh = Mesh(np.array(jax.devices()), ("w",))
@@ -139,11 +153,12 @@ def child(args) -> None:
                 Pd = jax.device_put(Pw, sh_w)
                 Sd = jax.device_put(Sw, sh_w)
                 Ad = jax.device_put(jnp.asarray(acts), NamedSharding(mesh, P(None, "w")))
+                Ud = None if utt is None else jax.device_put(jnp.asarray(utt), NamedSharding(mesh, P(None, "w")))
             variants = []
             for chunk_arg in args.chunks.split(","):
                 chunk = None if chunk_arg == "none" else (chunk_arg if chunk_arg == "auto" else int(chunk_arg))
                 variants.append((chunk_arg, chunk, _compile(cfg, Pd, Sd, Ad, chunk, mesh if D > 1 else None,
-                                                            shard_map)))
+                                                            shard_map, Ud)))
             # timed calls of the variants are INTERLEAVED (v1, v2, ..., v1, v2, ...) so load drift on the shared host
             # hits every variant alike; each variant carries its own state forward
             states, times = {}, {name: [] for name, _, _ in variants}
@@ -152,7 +167,8 @@ def child(args) -> None:
             for _ in range(args.reps):
                 for name, _, (compiled, _, _, _) in variants:
                     t0 = time.perf_counter()
-                    states[name] = compiled(Pd, states[name], Ad)
+                    states[name] = compiled(Pd, states[name], Ad) if Ud is None else \
+                        compiled(Pd, states[name], Ad, Ud)
                     jax.block_until_ready(states[name])
                     times[name].append(time.perf_counter() - t0)
             for name, chunk, (compiled, t_compile, t_first, _) in variants:
@@ -173,30 +189,36 @@ def child(args) -> None:
                 }), flush=True)
 
 
-def _compile(cfg, Pd, Sd, Ad, chunk, mesh, shard_map):
+def _compile(cfg, Pd, Sd, Ad, chunk, mesh, shard_map, Ud=None):
     """jit + compile batch_rollout (shard_map over host devices when mesh is given); returns (compiled, compile
     seconds, first-call seconds, state after the first call)."""
     import jax
     from jax.sharding import PartitionSpec as P
     from crucible6 import jaxb
 
-    def roll(Pb, Sb, Ab):                    # per device: its B // D worlds, the public batch_rollout
-        return jaxb.batch_rollout(cfg, Pb, Sb, Ab, keep_events=False, chunk=chunk)[0]
+    if Ud is None:
+        def roll(Pb, Sb, Ab):                # per device: its B // D worlds, the public batch_rollout
+            return jaxb.batch_rollout(cfg, Pb, Sb, Ab, keep_events=False, chunk=chunk)[0]
+    else:
+        def roll(Pb, Sb, Ab, Ub):            # v3 parallel channel: utterances [T, B, A, Bw]
+            return jaxb.batch_rollout(cfg, Pb, Sb, Ab, Ub, keep_events=False, chunk=chunk)[0]
 
     if mesh is None:
         fn = jax.jit(roll)
     else:
-        specs = dict(mesh=mesh, in_specs=(P("w"), P("w"), P(None, "w")), out_specs=P("w"))
+        in_specs = (P("w"), P("w"), P(None, "w")) + (() if Ud is None else (P(None, "w"),))
+        specs = dict(mesh=mesh, in_specs=in_specs, out_specs=P("w"))
         try:                                         # worlds are independent: no replication checks needed
             sm = shard_map(roll, check_vma=False, **specs)
         except TypeError:
             sm = shard_map(roll, check_rep=False, **specs)
         fn = jax.jit(sm)
+    args = (Pd, Sd, Ad) if Ud is None else (Pd, Sd, Ad, Ud)
     t0 = time.perf_counter()
-    compiled = fn.lower(Pd, Sd, Ad).compile()
+    compiled = fn.lower(*args).compile()
     t_compile = time.perf_counter() - t0
     t0 = time.perf_counter()
-    S1 = compiled(Pd, Sd, Ad)
+    S1 = compiled(*args)
     jax.block_until_ready(S1)
     return compiled, t_compile, time.perf_counter() - t0, S1
 
@@ -214,7 +236,7 @@ def child_ref(args) -> None:
     from crucible6 import gen, ref
     from crucible6.config import WorldConfig
     for cfg_name in args.configs.split(","):
-        if CONFIGS[cfg_name].get("m2") and not _ref_accepts_v2():
+        if (CONFIGS[cfg_name].get("m2") or CONFIGS[cfg_name].get("m3")) and not _ref_accepts_v2():
             print(json.dumps({"config": cfg_name, "backend": "ref", "skipped": "ref does not accept v2 worlds yet"}),
                   flush=True)
             continue
@@ -223,11 +245,13 @@ def child_ref(args) -> None:
         rates = []
         for j in range(3):
             p, s = make_world(cfg, 7000 + j)
-            from crucible6.jaxb import m2spec
-            acts = np.random.default_rng(j).integers(0, m2spec.n_actions(cfg), (n, cfg.n_agents)).astype(np.int32)
+            from crucible6.jaxb import m3spec
+            acts = np.random.default_rng(j).integers(0, m3spec.n_actions(cfg), (n, cfg.n_agents)).astype(np.int32)
+            Bw = m3spec.bandwidth(cfg)
+            utt = np.random.default_rng(j).integers(0, cfg.n_symbols + 1, (n, cfg.n_agents, Bw)).astype(np.int32)
             t0 = time.perf_counter()
             for t in range(n):
-                s, _ = ref.step(cfg, p, s, acts[t])
+                s, _ = (ref.step(cfg, p, s, acts[t]) if not Bw else ref.step(cfg, p, s, acts[t], utter=utt[t]))
             rates.append(n / (time.perf_counter() - t0))
         print(json.dumps({"config": cfg_name, "backend": "ref", "ticks_timed_per_world": n, "worlds": 3,
                           "env_ticks_per_s_best": round(max(rates), 1),
