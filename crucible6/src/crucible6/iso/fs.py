@@ -1,0 +1,463 @@
+"""What each jailed role can read, and the identities it runs as (ISOLATION_DESIGN.md section 3; D6-13).
+
+Ported from the Crucible 5 learner jail (crucible/src/crucible/sandbox/learnerhost.py at c6/o-legacy 853c4d456:
+`jail_tree`, `_site_view`, `_protected`/`_exposure`, `_instance_uid`; DEFECTS DEF-O-31..O-33).
+
+* `client_tree()`: the client package `crucible6_client` copied into a root-owned, content-keyed directory of the
+  jail base and verified file by file on reuse - the only Crucible code a learner process can import.
+* `code_tree(name, files)`: the same for a learner's own code given as files (e.g. the Track A learner bundle).
+* `site_view(modules)`: site-packages as a directory of links to the entries the import closure of `modules` uses
+  (plus their dist-info and .libs directories) and one read-only rule per entry; site-packages itself is never
+  granted, so a role can neither list it nor open anything outside the allow-list (no crucible distribution, no .pth
+  file).
+* `protected(...)` / `exposure(...)`: the paths a role's read set may not contain (or lie inside); the launcher
+  refuses to start a role whose jail would expose one (fail closed).
+* `claim_uid(kind)` / `release_uid(uid)`: one uid per role instance, claimed machine-wide (O_EXCL claim file with the
+  launcher's pid and start time; a uid any live process runs as is skipped).
+"""
+from __future__ import annotations
+
+import glob
+import hashlib
+import json
+import os
+import shutil
+import stat
+import subprocess
+import sys
+import sysconfig
+import tempfile
+import time
+
+BASE = os.environ.get("CRUCIBLE6_JAIL_DIR", "/var/tmp/crucible6-jail")
+UID_BASE = 0x5E000000            # Crucible 6 role uids: UID_BASE + [0, UID_SPAN) (Crucible 5 uses 0x5D......)
+UID_SPAN = 0x10000
+RO_SYSTEM = ["/usr", "/lib", "/lib64", "/etc/ld.so.cache", "/etc/localtime", "/usr/share/zoneinfo",
+             "/etc/alternatives"]
+# machine-wide CPU descriptions numerical libraries read at import (no process's information)
+CPU_INFO = ("/proc/cpuinfo", "/sys/devices/system/cpu")
+CLIENT_FILES = ("crucible6_client/__init__.py", "crucible6_client/frames.py", "crucible6_client/env.py")
+# the import closure of a Track A learner; scipy.linalg because jaxlib's LAPACK kernels (QR in the orthogonal
+# initialiser) load scipy's cython_lapack lazily
+LEARNER_MODULES = ("numpy", "jax", "jax.numpy", "flax", "flax.linen", "flax.serialization", "optax", "scipy.linalg",
+                   "scipy.linalg.cython_lapack")
+WORLD_MODULES = ("numpy", "jax", "jax.numpy", "crucible6.env.vecenv", "crucible6.env.pool", "crucible6.ref",
+                 "crucible6.gen", "crucible6.jaxb")
+STALE_S = 2 * 86400
+_TREE_VERSION = b"crucible6-jail-tree/1\n"
+
+
+class IsolationError(RuntimeError):
+    pass
+
+
+def src_root() -> str:
+    """crucible6/src (holds the crucible6 and crucible6_client packages)."""
+    return os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+
+def repo_root() -> str:
+    d = os.path.realpath(src_root())
+    while d != "/":
+        if os.path.exists(os.path.join(d, ".git")):
+            return d
+        d = os.path.dirname(d)
+    return os.path.dirname(os.path.dirname(os.path.realpath(src_root())))
+
+
+def base() -> str:
+    os.makedirs(BASE, exist_ok=True)
+    os.chmod(BASE, 0o711)
+    return BASE
+
+
+def loaders() -> list[str]:
+    out = []
+    for pat in ("/lib64/ld-linux*.so*", "/lib/x86_64-linux-gnu/ld-linux*.so*",
+                "/usr/lib/x86_64-linux-gnu/ld-linux*.so*", "/lib/ld-linux*.so*", "/usr/lib64/ld-linux*.so*"):
+        out.extend(os.path.realpath(p) for p in glob.glob(pat))
+    return sorted(set(out))
+
+
+def write_cfg(cfg: dict, where: str) -> str:
+    fd, path = tempfile.mkstemp(prefix="jail-", suffix=".json", dir=where)
+    with os.fdopen(fd, "w") as fh:
+        json.dump(cfg, fh)
+    os.chmod(path, 0o600)
+    return path
+
+
+def capabilities() -> dict:
+    """What the jail needs here: root (to change uid), Landlock (ABI), libseccomp."""
+    import ctypes
+    import ctypes.util
+    out = {"root": os.geteuid() == 0, "landlock_abi": 0, "seccomp": False}
+    try:
+        libc = ctypes.CDLL(None, use_errno=True)
+        out["landlock_abi"] = max(0, int(libc.syscall(444, None, 0, 1)))
+    except OSError:
+        pass
+    out["seccomp"] = bool(ctypes.util.find_library("seccomp"))
+    return out
+
+
+def available() -> tuple[bool, str]:
+    c = capabilities()
+    if not c["root"]:
+        return False, "not running as root (cannot switch to a role uid)"
+    if c["landlock_abi"] < 1 or not c["seccomp"]:
+        return False, f"Landlock/seccomp unavailable ({c})"
+    return True, f"landlock ABI {c['landlock_abi']}, seccomp"
+
+
+# ---------------------------------------------------------------------------------------------- trees
+def _prune(prefix: str, keep: str) -> None:
+    b = base()
+    for old in os.listdir(b):
+        p = os.path.join(b, old)
+        if old.startswith(prefix) and p != keep:
+            try:
+                if time.time() - os.lstat(p).st_mtime > STALE_S:
+                    shutil.rmtree(p, ignore_errors=True)
+            except OSError:
+                pass
+
+
+def _owned_readonly(st: os.stat_result) -> bool:
+    return st.st_uid == os.getuid() and not st.st_mode & 0o022
+
+
+def tree_matches(d: str, want: dict) -> bool:
+    """Whether `d` holds exactly the files `want` (relative path -> bytes): regular files and directories owned by
+    this (root) process, writable by nobody else, no links, nothing more."""
+    found: dict = {}
+    try:
+        st = os.lstat(d)
+        if not stat.S_ISDIR(st.st_mode) or not _owned_readonly(st):
+            return False
+        for dp, dns, fns in os.walk(d):
+            for x in dns:
+                st = os.lstat(os.path.join(dp, x))
+                if not stat.S_ISDIR(st.st_mode) or not _owned_readonly(st):
+                    return False
+            for f in fns:
+                p = os.path.join(dp, f)
+                st = os.lstat(p)
+                if not stat.S_ISREG(st.st_mode) or not _owned_readonly(st):
+                    return False
+                with open(p, "rb") as fh:
+                    found[os.path.relpath(p, d)] = fh.read()
+    except OSError:
+        return False
+    return found == want
+
+
+def build_tree(prefix: str, want: dict) -> str:
+    """A root-owned, read-only directory holding exactly `want` (relative path -> bytes), keyed by its content,
+    under the jail base; verified file by file when reused."""
+    h = hashlib.sha256(_TREE_VERSION)
+    for rel in sorted(want):
+        h.update(rel.encode() + b"\0" + hashlib.sha256(want[rel]).digest())
+    dst = os.path.join(base(), f"{prefix}-{h.hexdigest()[:20]}")
+    if tree_matches(dst, want):
+        os.utime(dst)
+        return dst
+    _prune(f"{prefix}-", dst)
+    _prune(f".{prefix}-tmp-", dst)
+    tmp = tempfile.mkdtemp(prefix=f".{prefix}-tmp-", dir=base())
+    try:
+        for rel, data in want.items():
+            p = os.path.join(tmp, rel)
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            with open(p, "wb") as fh:
+                fh.write(data)
+            os.chmod(p, 0o644)
+        for dp, _, _ in os.walk(tmp):
+            os.chmod(dp, 0o755)
+        try:
+            os.rename(tmp, dst)
+        except OSError:                       # another launcher built it first
+            pass
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    if not tree_matches(dst, want):
+        raise IsolationError(f"the jail tree {dst} does not hold exactly the files it should (refusing to use it)")
+    return dst
+
+
+def client_tree() -> str:
+    """The client package for learners: CLIENT_FILES copied from this checkout."""
+    want = {}
+    for rel in CLIENT_FILES:
+        with open(os.path.join(src_root(), rel), "rb") as fh:
+            want[rel] = fh.read()
+    return build_tree("client", want)
+
+
+def code_tree(name: str, files: dict) -> str:
+    """A learner's own code given as {relative path: bytes}, as a root-owned read-only tree."""
+    return build_tree(f"code-{name}", dict(files))
+
+
+# ---------------------------------------------------------------------------------------------- site-packages view
+def site_packages() -> str:
+    import numpy
+    return os.path.dirname(os.path.dirname(os.path.abspath(numpy.__file__)))
+
+
+_CLOSURE = r"""
+import importlib, json, os, sys
+site, mods, extra = sys.argv[1], json.loads(sys.argv[2]), json.loads(sys.argv[3])
+sys.path[:0] = extra + [site]
+for m in mods:
+    importlib.import_module(m)
+tops = set()
+for mod in list(sys.modules.values()):
+    f = getattr(mod, "__file__", None)
+    if f and os.path.realpath(f).startswith(os.path.realpath(site) + "/"):
+        tops.add(os.path.relpath(os.path.realpath(f), os.path.realpath(site)).split("/")[0])
+import importlib.metadata as md
+dists = md.packages_distributions()
+names = {t[:-3] if t.endswith(".py") else t for t in tops}
+extra_entries = set()
+for t in names:
+    for dist in dists.get(t, []):
+        try:
+            d = md.distribution(dist)
+            p = getattr(d, "_path", None)
+            if p is not None and os.path.realpath(str(p)).startswith(os.path.realpath(site) + "/"):
+                extra_entries.add(os.path.basename(str(p)))
+        except Exception:
+            pass
+    if os.path.isdir(os.path.join(site, t + ".libs")):
+        extra_entries.add(t + ".libs")
+print(json.dumps(sorted(tops | extra_entries)))
+"""
+
+
+def _hidden_site_entry(name: str) -> bool:
+    n = name.lower()
+    return "crucible" in n or n.endswith((".pth", ".egg-link")) or n == "__pycache__"
+
+
+def site_closure(modules, extra_path=()) -> list[str]:
+    """The site-packages entries the import closure of `modules` uses (computed in a fresh interpreter; cached by the
+    site's listing, the module list and the extra path)."""
+    site = os.path.realpath(site_packages())
+    key = hashlib.sha256(json.dumps([site, sorted(os.listdir(site)), list(modules), list(extra_path)]).encode())
+    cache = os.path.join(base(), f"closure-{key.hexdigest()[:20]}.json")
+    try:
+        with open(cache) as fh:
+            return json.load(fh)
+    except (OSError, ValueError):
+        pass
+    r = subprocess.run([sys.executable, "-I", "-S", "-B", "-c", _CLOSURE, site, json.dumps(list(modules)),
+                        json.dumps(list(extra_path))], capture_output=True, text=True, timeout=600,
+                       env={"PATH": "/usr/bin:/bin", "JAX_PLATFORMS": "cpu"})
+    if r.returncode != 0:
+        raise IsolationError(f"cannot compute the site-packages closure of {modules}: {r.stderr[-800:]}")
+    entries = [e for e in json.loads(r.stdout.strip().splitlines()[-1]) if not _hidden_site_entry(e)]
+    tmp = cache + f".{os.getpid()}"
+    with open(tmp, "w") as fh:
+        json.dump(entries, fh)
+    os.replace(tmp, cache)
+    return entries
+
+
+def _view_matches(d: str, site: str, names: list) -> bool:
+    try:
+        st = os.lstat(d)
+        if not stat.S_ISDIR(st.st_mode) or not _owned_readonly(st) or sorted(os.listdir(d)) != names:
+            return False
+        return all(os.readlink(os.path.join(d, e)) == os.path.join(site, e) for e in names)
+    except OSError:
+        return False
+
+
+def site_view(modules, extra_path=()) -> tuple[str, list[str]]:
+    """(directory for the role's module search path, read-only paths): links to the allow-listed entries and one
+    read-only rule per entry; never site-packages itself."""
+    site = os.path.realpath(site_packages())
+    names = sorted(e for e in site_closure(modules, extra_path) if os.path.exists(os.path.join(site, e)))
+    h = hashlib.sha256("\0".join([site] + names).encode()).hexdigest()[:20]
+    dst = os.path.join(base(), f"site-{h}")
+    if _view_matches(dst, site, names):
+        os.utime(dst, follow_symlinks=False)
+    else:
+        _prune("site-", dst)
+        tmp = tempfile.mkdtemp(prefix=".site-tmp-", dir=base())
+        try:
+            for e in names:
+                os.symlink(os.path.join(site, e), os.path.join(tmp, e))
+            os.chmod(tmp, 0o755)
+            try:
+                os.rename(tmp, dst)
+            except OSError:
+                pass
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+        if not _view_matches(dst, site, names):
+            raise IsolationError(f"the site-packages view {dst} is not what the launcher built")
+    return dst, [os.path.join(site, e) for e in names]
+
+
+# ---------------------------------------------------------------------------------------------- exposure guard
+def protected(role: str, private_dirs=()) -> tuple[list[str], list[str]]:
+    """(sealed, roots) for `role`: sealed paths may neither be contained in nor contain a jail path; roots may not be
+    contained. A learner may read no Crucible source (the crucible6 and crucible packages, the original client
+    package) and nothing containing the repository; every role is kept out of the private directories of the others
+    (`private_dirs`: the orchestrator's run directory, the evaluator's salt directory, other roles' directories)."""
+    sealed = {os.path.realpath(p) for p in private_dirs}
+    roots: set = set()
+    if role == "learner":
+        src = os.path.realpath(src_root())
+        rr = repo_root()
+        sealed |= {os.path.join(src, "crucible6"), os.path.join(src, "crucible6_client"),
+                   os.path.join(rr, "crucible", "src", "crucible")}
+        roots.add(rr)
+        site = os.path.realpath(site_packages())
+        sealed |= {os.path.realpath(os.path.join(site, e)) for e in os.listdir(site) if "crucible" in e.lower()}
+    return sorted(sealed), sorted(roots)
+
+
+def exposure(paths, sealed, roots) -> str | None:
+    for p in paths:
+        rp = os.path.realpath(p)
+        for f in list(sealed) + list(roots):
+            if f == rp or f.startswith(rp.rstrip("/") + "/"):
+                return f"{p} contains {f}"
+        for f in sealed:
+            if rp.startswith(f + "/"):
+                return f"{p} lies inside {f}"
+    return None
+
+
+def _traversable(path: str) -> bool:
+    """Whether any other uid (no supplementary groups) may search every directory down to `path`."""
+    d = os.path.realpath(path)
+    while True:
+        try:
+            st = os.stat(d)
+        except OSError:
+            return False
+        if not st.st_mode & 0o001:
+            return False
+        if d == "/":
+            return True
+        d = os.path.dirname(d)
+
+
+def reachable_copy(src: str) -> str:
+    """`src` when a role uid can traverse to it, else a root-owned read-only copy under the jail base."""
+    if _traversable(src):
+        return src
+    want = {}
+    for dp, dns, fns in os.walk(src):
+        dns[:] = sorted(d for d in dns if d != "__pycache__")
+        for f in sorted(fns):
+            if not f.endswith(".pyc"):
+                p = os.path.join(dp, f)
+                with open(p, "rb") as fh:
+                    want[os.path.relpath(p, src)] = fh.read()
+    return build_tree("copy", want)
+
+
+def python_ro(sites_inside=()) -> list[str]:
+    """Interpreter paths: stdlib, lib-dynload, the interpreter's directory and lib; a virtual environment's
+    lib/pythonX.Y (which holds site-packages) is never granted whole."""
+    py = os.path.realpath(sys.executable)
+    paths = sysconfig.get_paths()
+    stdlib, plat = os.path.realpath(paths["stdlib"]), os.path.realpath(paths["platstdlib"])
+    sites = [os.path.realpath(site_packages())] + [os.path.realpath(s) for s in sites_inside]
+    plat_ro = [plat]
+    if plat != stdlib and any((s + "/").startswith(plat + "/") for s in sites):
+        plat_ro = [os.path.join(plat, e) for e in sorted(os.listdir(plat))
+                   if not any((s + "/").startswith(os.path.join(plat, e) + "/") for s in sites)]
+    return [stdlib, os.path.join(stdlib, "lib-dynload"), *plat_ro, os.path.dirname(py),
+            os.path.join(sys.base_prefix, "lib")]
+
+
+# ---------------------------------------------------------------------------------------------- uids
+def _claim_dir() -> str:
+    d = os.path.join(base(), "uid-claims")
+    os.makedirs(d, mode=0o700, exist_ok=True)
+    return d
+
+
+def _proc_start(pid: int) -> str:
+    with open(f"/proc/{pid}/stat") as fh:
+        return fh.read().rsplit(")", 1)[1].split()[19]
+
+
+def _claim_alive(path: str) -> bool:
+    try:
+        pid, start = open(path).read().split()[:2]
+        return _proc_start(int(pid)) == start
+    except (OSError, ValueError, IndexError):
+        return False
+
+
+def _uid_busy(uid: int) -> bool:
+    for d in os.listdir("/proc"):
+        if d.isdigit():
+            try:
+                if os.stat(f"/proc/{d}").st_uid == uid:
+                    return True
+            except OSError:
+                continue
+    return False
+
+
+_N = [0]
+
+
+def claim_uid(kind: str) -> int:
+    _N[0] += 1
+    start = int(hashlib.blake2b(f"{kind}|{os.getpid()}|{_N[0]}|{time.time_ns()}".encode(), digest_size=2).hexdigest(),
+                16)
+    d = _claim_dir()
+    me = f"{os.getpid()} {_proc_start(os.getpid())}"
+    for i in range(UID_SPAN):
+        uid = UID_BASE + (start + i) % UID_SPAN
+        path = os.path.join(d, str(uid))
+        if os.path.exists(path):
+            if _claim_alive(path):
+                continue
+            try:
+                os.unlink(path)
+            except OSError:
+                continue
+        try:
+            fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        except FileExistsError:
+            continue
+        with os.fdopen(fd, "w") as fh:
+            fh.write(me)
+        if _uid_busy(uid):
+            os.unlink(path)
+            continue
+        return uid
+    raise IsolationError("no free role uid")
+
+
+def release_uid(uid: int | None) -> None:
+    if uid is None:
+        return
+    path = os.path.join(_claim_dir(), str(int(uid)))
+    try:
+        if open(path).read().split()[0] == str(os.getpid()):
+            os.unlink(path)
+    except (OSError, IndexError):
+        pass
+
+
+def my_claims() -> list[int]:
+    d = _claim_dir()
+    out = []
+    for c in os.listdir(d):
+        try:
+            if open(os.path.join(d, c)).read().split()[:1] == [str(os.getpid())]:
+                out.append(int(c))
+        except (OSError, ValueError):
+            pass
+    return out
