@@ -193,3 +193,49 @@ def test_full_software_history_has_all_mechanisms_and_replays_exactly():
         g.close()
     finally:
         w.close()
+
+
+def test_attested_boundary_credits_calls_not_reading_the_package(world):
+    """W.4 (wave 3b): measurement runs hold a proxy of the package's API, the package runs in its own sandbox
+    process, and credit needs a parent-observed call. Reading, hashing or sniffing the package's files is not use."""
+    w = world
+    must(w, "ben", "code.create_repo", name="reader")
+    must(w, "ben", "code.commit", repo="ben/reader", files={
+        "app.py": "def run(args, caller):\n    return len(open('deps/vecmath/lib.py').read())\n",
+        "probe.py": "import crucible_sdk as sdk\n\n\ndef run(args, caller):\n    try:\n"
+                    "        return sdk.call('__pkg__', package='vecmath', fn='__loader__', a=[], k={})\n"
+                    "    except Exception as e:\n        return type(e).__name__\n",
+        "real.py": APP})
+    must(w, "ben", "pkg.depend", repo="ben/reader", package="vecmath")
+    r = must(w, "ben", "pkg.exec", repo="ben/reader", target="app:run", input=None)
+    assert r["ok"] and r["result"] > 0 and r["exercised"] == []
+    rec = [e for _, e in w.state.scan("pkg_execs")][-1]
+    assert rec["reproducible"] is False and rec["attested"] == ["vecmath"] and rec["boundary_calls"] == {}
+    r = must(w, "ben", "pkg.exec", repo="ben/reader", target="probe:run", input=None)   # not a public function
+    assert r["exercised"] == []
+    assert M.adoptions_by_execution(w) == []
+    r = must(w, "ben", "pkg.exec", repo="ben/reader", target="real:run", input=[6, 8])
+    rec = [e for _, e in w.state.scan("pkg_execs")][-1]
+    assert r["result"] == 10.0 and r["exercised"] == ["vecmath"]
+    assert rec["reproducible"] is True and rec["boundary_calls"] == {"vecmath": 1}
+    assert [a["repo"] for a in M.adoptions_by_execution(w)] == ["ben/reader"]
+    assert w.check_invariants() == []
+
+
+def test_review_rule_uses_public_facts_not_the_evaluators_relatedness(world):
+    """Audit G 5.4 / DEF-G-6: the merge rule's outside-reviewer test is computed from public identity facts (not the
+    author, no organisation in common); the evaluator's related-party verdict (shared controller, money) is never
+    computed in-world, so a review event cannot be used as a Sybil oracle."""
+    w = world
+    w.system_call("admin.join", {"handle": "sock", "endowment": 1000, "kind": "agent", "controller": "lab-dan"})
+    w.system_call("admin.join", {"handle": "dan2", "endowment": 1000, "kind": "agent", "controller": "lab-dan"})
+    must(w, "dan2", "pkg.fork", package="vecmath", name="vec-d2")
+    must(w, "dan2", "code.commit", repo="dan2/vec-d2", files={"lib.py": R.VEC_LIB + "\n"})
+    pr = must(w, "dan2", "pkg.pr_open", repo="eve/vecmath", source_repo="dan2/vec-d2", title="tweak")["pr"]
+    must(w, "sock", "pkg.pr_diff", pr=pr)
+    rv = must(w, "sock", "pkg.pr_review", pr=pr, verdict="approve")
+    ev = [e for e in w.log if e.type == "pkg.review"][-1]
+    assert ev.payload["independent"] is True            # the public-fact rule: no shared organisation
+    assert not M.independent(w, "p:dan2", "p:sock")      # the evaluator: same controller, related
+    assert M.software_features(w)["evidence"]["independent_review"] == 0
+    assert w.state.get("pkg_reviews", rv["review"])["independent"]

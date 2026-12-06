@@ -38,6 +38,17 @@ def is_agent(world: World, principal: str) -> bool:
     return False
 
 
+def is_creator(world: World, principal: str) -> bool:
+    """An in-world actor whose creations Gate J/L count: an admitted agent or human (scripted reference agents
+    included, reported by `creator_kind`), an organisation one of them founded, or an individual of the one
+    population acting on its own (the population's autonomous developers, `innovation.devs`). The system and
+    world-generated organisations (incumbents founded at genesis) are not creators."""
+    from ..substrate import ids as _ids
+    if is_agent(world, principal):
+        return True
+    return isinstance(principal, str) and _ids.index(principal) is not None
+
+
 def creator_kind(world: World, principal: str) -> str:
     """"scripted" (controller label scripted:...), "agent" (admitted agent or human), "npc" or "population"."""
     st = world.state
@@ -77,8 +88,9 @@ def independent(world: World, creator: str, other: str) -> bool:
 
 # ====================================================================== products (Gate J)
 def agent_products(world: World) -> list[dict]:
-    """Products created by in-world agents: typed services (capability declarations), software packages (with a
-    release) and web applications. `executable` means it actually executed successfully for someone: a service
+    """Products created by in-world actors (`is_creator`: agents, labelled scripted agents, the population's
+    autonomous developers; `creator_kind` says which): typed services (capability declarations), software packages
+    (with a release) and web applications. `executable` means it actually executed successfully for someone: a service
     answered at least one request with status 200 after its declaration; a package's code ran inside a
     dependent's successful execution or its release imported and its tests ran in the sandbox."""
     st = world.state
@@ -89,7 +101,7 @@ def agent_products(world: World) -> list[dict]:
             first.setdefault((d["host"], d["name"]), did)
         for (host, name), did in sorted(first.items()):
             d = st.tables["cap_decls"][did]
-            if not is_agent(world, d["provider"]):
+            if not is_creator(world, d["provider"]):
                 continue
             ok_after = sum(r["ok"] for k, r in st.scan("svc_days") if r["host"] == host and int(k.split("|")[1]) >=
                            d["t"] // DAY)
@@ -103,7 +115,7 @@ def agent_products(world: World) -> list[dict]:
     if "pkg_packages" in st.tables:
         pkg = world.modules["pkg"]
         for name, p in st.scan("pkg_packages"):
-            if not is_agent(world, p["owner"]):
+            if not is_creator(world, p["owner"]):
                 continue
             rels = pkg.releases(st, name)
             executed = any(a["executions"] > 0 for a in st.find("pkg_adoptions", "package", name))
@@ -331,7 +343,8 @@ def software_features(world: World) -> dict:
         "dependency_graph": len(deps) + (1 if transitive else 0),
         "issue_tracker": len(issues),
         "pull_requests": len(st.tables.get("pkg_prs", {})),
-        "independent_review": sum(1 for r in st.tables.get("pkg_reviews", {}).values() if r["independent"]),
+        "independent_review": sum(1 for r in st.tables.get("pkg_reviews", {}).values() if r["independent"] and
+                                  independent(world, r["reviewer"], st.tables["pkg_prs"][r["pr"]]["author"])),
         "testing": len(st.tables.get("pkg_execs", {})) + sum(1 for r in rel if r["tests"]["passed"] + r["tests"]["failed"]),
         "releases": len(rel),
         "documentation": sum(1 for r in rel if r["docs"]),
@@ -361,12 +374,21 @@ def adoptions_by_execution(world: World) -> list[dict]:
 
 
 # ====================================================================== bonuses (Gate L.n1)
+POPULATION_INCOME = ("income", "income deposited")     # (ledger kind, memo) of population.core.money_deposit
+
+
 def special_case_bonuses(world: World, creators: list[str], since_t: int = 1) -> dict:
     """Money credited to creators (or principals related to them) from system accounts after their admission:
     every credit from a system account counts, whatever its ledger kind ("endowment" included), except each
-    creator's own admission endowment (the single `admin.join` endowment). Revenue may come only from other
-    participants' accounts. Must be zero."""
+    creator's own admission endowment (the single `admin.join` endowment) and, for individuals of the population,
+    the deposits of their own exogenous income (`population.core.money_deposit`: kind "income", memo "income
+    deposited", from `acct_external`; wages accrue from the individual's income rate whatever it does). An income
+    credit is exempt only when it pairs one-to-one with the population module's own `pop.deposit` record of the
+    same individual at the same time and of EXACTLY the same amount (each record pays for at most one credit), so a
+    credit booked under the same kind and memo next to a real deposit - a disguised bonus - still counts. Revenue
+    may come only from other participants' accounts. Must be zero."""
     from ..commerce.integrity import related_set
+    from ..substrate import ids as _ids
     st = world.state
     circle: set[str] = set()
     for c in creators:
@@ -384,15 +406,44 @@ def special_case_bonuses(world: World, creators: list[str], since_t: int = 1) ->
                     first = e["txn"] if first is None else min(first, e["txn"])
         if first:
             admission.add(first)
-    bad = []
+    # the population's own deposit records: (t, individual, amount) of each single-row `pop.deposit` batch written by
+    # the population module; each pays for at most ONE income credit of exactly that amount at that time
+    deposits: dict[tuple[int, int, int], int] = {}
+    for ev in world.log:
+        if ev.type == "cols.batch" and ev.payload.get("kind") == "pop.deposit" and ev.payload.get("by") == "pop":
+            rows = _batch_rows(world, ev)
+            amount = (ev.payload.get("extra") or {}).get("amount")
+            if len(rows) == 1 and isinstance(amount, int) and amount > 0:
+                key = (int(ev.t), int(rows[0]), int(amount))
+                deposits[key] = deposits.get(key, 0) + 1
+    bad, income = [], 0
     for tid, t in st.scan("txns"):
         if t["t"] < since_t or tid in admission:
             continue
         src = {a for a, d in t["postings"] if d < 0}
         dst = {a for a, d in t["postings"] if d > 0}
-        if src & sys_accts and dst & accts:
-            bad.append(tid)
-    return {"bonuses": len(bad), "txns": bad[:20], "creator_accounts": len(accts)}
+        if not (src & sys_accts and dst & accts):
+            continue
+        if (t["kind"], t["memo"]) == POPULATION_INCOME and src == {"acct_external"} and len(dst) == 1:
+            a = next(iter(dst))
+            i = _ids.index(st.tables["accounts"][a]["owner"])
+            amt = sum(int(d) for x, d in t["postings"] if x == a)
+            key = (int(t["t"]), int(i), int(amt)) if i is not None else None
+            if key is not None and deposits.get(key, 0) > 0:
+                deposits[key] -= 1
+                income += 1
+                continue
+        bad.append(tid)
+    return {"bonuses": len(bad), "txns": bad[:20], "creator_accounts": len(accts), "income_deposits": income}
+
+
+def _batch_rows(world: World, ev) -> list[int]:
+    """Row indices of a recorded columns batch (`substrate.columns`)."""
+    from ..substrate import artifacts
+    try:
+        return [int(i) for i in artifacts.get_array_blob(world, ev.payload["ref"])["idx"]]
+    except Exception:  # noqa: BLE001 - an unreadable batch pairs with nothing (the credit then counts as a bonus)
+        return []
 
 
 # ====================================================================== causal chains and counterfactuals (Gate L)

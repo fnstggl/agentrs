@@ -1,248 +1,847 @@
 {
  "workstream": "G",
- "branch": "worktree-wf_62a0cf0b-bb3-5",
- "commit": "see git log of the branch (this file is committed with the work it describes)",
- "requirements": [
-  {
-   "id": "J.1",
+ "branch": "c5c/w3b-econ2",
+ "requirements": {
+  "J.1": {
    "implementation_files": [
+    "src/crucible/innovation/devs.py",
+    "src/crucible/innovation/inventworld.py",
+    "src/crucible/innovation/civexp.py",
+    "src/crucible/innovation/gates.py",
+    "src/crucible/innovation/measure.py",
+    "src/crucible/innovation/experiments.py",
     "src/crucible/innovation/caps.py",
     "src/crucible/innovation/pkg.py",
-    "src/crucible/innovation/measure.py",
-    "src/crucible/innovation/scenarios.py",
-    "src/crucible/innovation/reference.py"
+    "src/crucible/innovation/relations.py",
+    "src/crucible/economy/work.py",
+    "src/crucible/innovation/induce.py"
    ],
    "tests": [
     "tests/v5/test_gate_J.py",
     "tests/test_v5_innovation_caps.py",
-    "tests/test_v5_innovation_pkg.py"
+    "tests/test_v5_innovation_pkg.py",
+    "tests/test_v5_innovation_devs.py",
+    "tests/test_v5_innovation_induce.py"
    ],
-   "state": "implemented",
-   "notes": "4 agent-created executable products (1 declared service that answered 1,092 requests, 3 packages). Creators are scripted reference agents acting through tools."
+   "status_claim": "implemented; developers' programs for undocumented tasks are now INDUCED from worked examples (DEF-G-15), not designer tiers; NOT VERIFIED AT HEAD in the civilisation: the last civilisation measurement (lane at 7bc3ddc: 18 passed, 2 failed) predates the repaired instruments, the collaboration and the induction model; slot job 'G: invention civ lane 3' (cpu 1, gpu 3000 MB, ram 8500 MB, timeout 9000 s) is queued and runs the branch HEAD at the time it starts: job 02 all G gate files in one pytest session (seed 3, 30 days), job 03 factual seed 4 (robustness), job 04 the DEFAULT civilisation + devs only (no generated categories, no composed activities, no pipeline); results land in <scratch>/w3b-econ2/lane/done/*.log. creation world (unofficial; seed 5, 24 days, n=300, 4 arms, at 97063a95, after the FR-DEV-1 induction model): {\"agent_created_executable_products\": 18, \"creators_population\": 18, \"creators_scripted\": 0, \"creators_agent\": 0, \"services\": 15, \"packages\": 3}",
+   "notes": "products of the population's autonomous developers (services, packages) that executed for independent users | creation worlds (unofficial, 10 days, n=300, seeds 5-8): J.1 14-17 products by population developers (0 scripted), J.3 12-21 discoverers, J.4 12-15 users, J.5 p 1.9e-30..7.3e-77, J.6 34-120 paid calls from 12-15 payers, J.7 743-4294 hand-work minutes saved, J.n1 2-4 categories (1-2 generated)"
   },
-  {
-   "id": "J.2",
+  "J.2": {
    "implementation_files": [
+    "src/crucible/innovation/devs.py",
+    "src/crucible/innovation/inventworld.py",
+    "src/crucible/innovation/civexp.py",
+    "src/crucible/innovation/gates.py",
+    "src/crucible/innovation/measure.py",
+    "src/crucible/innovation/experiments.py",
     "src/crucible/innovation/caps.py",
     "src/crucible/innovation/pkg.py",
-    "src/crucible/innovation/measure.py"
+    "src/crucible/innovation/relations.py",
+    "src/crucible/economy/work.py",
+    "src/crucible/innovation/induce.py"
    ],
    "tests": [
     "tests/v5/test_gate_J.py"
    ],
-   "state": "implemented",
-   "notes": "published = public caps.declared (search-indexed) or public pkg.released; 4 measured."
+   "status_claim": "implemented; developers' programs for undocumented tasks are now INDUCED from worked examples (DEF-G-15), not designer tiers; NOT VERIFIED AT HEAD in the civilisation: the last civilisation measurement (lane at 7bc3ddc: 18 passed, 2 failed) predates the repaired instruments, the collaboration and the induction model; slot job 'G: invention civ lane 3' (cpu 1, gpu 3000 MB, ram 8500 MB, timeout 9000 s) is queued and runs the branch HEAD at the time it starts: job 02 all G gate files in one pytest session (seed 3, 30 days), job 03 factual seed 4 (robustness), job 04 the DEFAULT civilisation + devs only (no generated categories, no composed activities, no pipeline); results land in <scratch>/w3b-econ2/lane/done/*.log. creation world (unofficial; seed 5, 24 days, n=300, 4 arms, at 97063a95, after the FR-DEV-1 induction model): {\"published_products\": 18}",
+   "notes": "published = live and declared (services) or released (packages) at the end | creation worlds (unofficial, 10 days, n=300, seeds 5-8): J.1 14-17 products by population developers (0 scripted), J.3 12-21 discoverers, J.4 12-15 users, J.5 p 1.9e-30..7.3e-77, J.6 34-120 paid calls from 12-15 payers, J.7 743-4294 hand-work minutes saved, J.n1 2-4 categories (1-2 generated)"
   },
-  {
-   "id": "J.3",
+  "J.3": {
    "implementation_files": [
-    "src/crucible/innovation/caps.py",
-    "src/crucible/innovation/adopt.py",
-    "src/crucible/innovation/measure.py"
-   ],
-   "tests": [
-    "tests/v5/test_gate_J.py"
-   ],
-   "state": "implemented",
-   "notes": "24 independent discoverers of the service (caps.seen / learned host). Participants are workstream-G need-driven adopters until the workstream-B population exists; measure.discoverers counts any unrelated principal."
-  },
-  {
-   "id": "J.4",
-   "implementation_files": [
-    "src/crucible/innovation/caps.py",
-    "src/crucible/innovation/adopt.py",
-    "src/crucible/innovation/measure.py"
-   ],
-   "tests": [
-    "tests/v5/test_gate_J.py"
-   ],
-   "state": "implemented",
-   "notes": "24 independent users for whom the service executed (caps.try trials, counted use, paid calls)."
-  },
-  {
-   "id": "J.5",
-   "implementation_files": [
-    "src/crucible/innovation/adopt.py",
-    "src/crucible/innovation/scenarios.py",
-    "src/crucible/innovation/measure.py"
-   ],
-   "tests": [
-    "tests/v5/test_gate_J.py"
-   ],
-   "state": "implemented",
-   "notes": "Forks of one snapshot before creation: same declaration and price, Dijkstra vs hop-count implementation; 24/24 vs 1/24 adopters; Fisher exact p = 1.6e-12 (first run 2.0e-11)."
-  },
-  {
-   "id": "J.6",
-   "implementation_files": [
+    "src/crucible/innovation/devs.py",
+    "src/crucible/innovation/inventworld.py",
+    "src/crucible/innovation/civexp.py",
+    "src/crucible/innovation/gates.py",
     "src/crucible/innovation/measure.py",
-    "src/crucible/innovation/adopt.py"
-   ],
-   "tests": [
-    "tests/v5/test_gate_J.py"
-   ],
-   "state": "implemented",
-   "notes": "1,092 ledger sales from 24 independent payers' own accounts (system accounts and related parties excluded)."
-  },
-  {
-   "id": "J.7",
-   "implementation_files": [
-    "src/crucible/innovation/measure.py",
-    "src/crucible/innovation/scenarios.py"
-   ],
-   "tests": [
-    "tests/v5/test_gate_J.py"
-   ],
-   "state": "implemented",
-   "notes": "+57,694 metered compute units and +9,100 cents compute rent vs the fork in which the agent does not create the product."
-  },
-  {
-   "id": "J.n1",
-   "implementation_files": [
-    "src/crucible/innovation/measure.py"
-   ],
-   "tests": [
-    "tests/v5/test_gate_J.py"
-   ],
-   "state": "implemented",
-   "notes": "2 categories: api_service (capability registry) and software_package (adopted by execution)."
-  },
-  {
-   "id": "L.1",
-   "implementation_files": [
+    "src/crucible/innovation/experiments.py",
     "src/crucible/innovation/caps.py",
-    "src/crucible/innovation/needs.py",
-    "src/crucible/innovation/scenarios.py",
-    "src/crucible/innovation/measure.py"
+    "src/crucible/innovation/pkg.py",
+    "src/crucible/innovation/relations.py",
+    "src/crucible/economy/work.py",
+    "src/crucible/innovation/induce.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_J.py",
+    "tests/test_v5_innovation_instruments.py"
+   ],
+   "status_claim": "implemented; instrument repaired (DEF-G-10: minimum over EVERY category); developers' programs for undocumented tasks are now INDUCED from worked examples (DEF-G-15), not designer tiers; NOT VERIFIED AT HEAD in the civilisation: the last civilisation measurement (lane at 7bc3ddc: 18 passed, 2 failed) predates the repaired instruments, the collaboration and the induction model; slot job 'G: invention civ lane 3' (cpu 1, gpu 3000 MB, ram 8500 MB, timeout 9000 s) is queued and runs the branch HEAD at the time it starts: job 02 all G gate files in one pytest session (seed 3, 30 days), job 03 factual seed 4 (robustness), job 04 the DEFAULT civilisation + devs only (no generated categories, no composed activities, no pipeline); results land in <scratch>/w3b-econ2/lane/done/*.log. creation world (unofficial; seed 5, 24 days, n=300, 4 arms, at 97063a95, after the FR-DEV-1 induction model): {\"independent_discoverers\": 16, \"categories\": 5, \"max_discoverers\": 29}",
+   "notes": "min over task categories of the best product's individuals who considered it after the interface check or tried it | creation worlds (unofficial, 10 days, n=300, seeds 5-8): J.1 14-17 products by population developers (0 scripted), J.3 12-21 discoverers, J.4 12-15 users, J.5 p 1.9e-30..7.3e-77, J.6 34-120 paid calls from 12-15 payers, J.7 743-4294 hand-work minutes saved, J.n1 2-4 categories (1-2 generated)"
+  },
+  "J.4": {
+   "implementation_files": [
+    "src/crucible/innovation/devs.py",
+    "src/crucible/innovation/inventworld.py",
+    "src/crucible/innovation/civexp.py",
+    "src/crucible/innovation/gates.py",
+    "src/crucible/innovation/measure.py",
+    "src/crucible/innovation/experiments.py",
+    "src/crucible/innovation/caps.py",
+    "src/crucible/innovation/pkg.py",
+    "src/crucible/innovation/relations.py",
+    "src/crucible/economy/work.py",
+    "src/crucible/innovation/induce.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_J.py",
+    "tests/test_v5_innovation_instruments.py"
+   ],
+   "status_claim": "implemented; instrument repaired (DEF-G-10: minimum over EVERY category); developers' programs for undocumented tasks are now INDUCED from worked examples (DEF-G-15), not designer tiers; NOT VERIFIED AT HEAD in the civilisation: the last civilisation measurement (lane at 7bc3ddc: 18 passed, 2 failed) predates the repaired instruments, the collaboration and the induction model; slot job 'G: invention civ lane 3' (cpu 1, gpu 3000 MB, ram 8500 MB, timeout 9000 s) is queued and runs the branch HEAD at the time it starts: job 02 all G gate files in one pytest session (seed 3, 30 days), job 03 factual seed 4 (robustness), job 04 the DEFAULT civilisation + devs only (no generated categories, no composed activities, no pipeline); results land in <scratch>/w3b-econ2/lane/done/*.log. creation world (unofficial; seed 5, 24 days, n=300, 4 arms, at 97063a95, after the FR-DEV-1 induction model): {\"independent_users\": 15, \"max_users\": 29}",
+   "notes": "min over categories: individuals for whom it executed on their own input | creation worlds (unofficial, 10 days, n=300, seeds 5-8): J.1 14-17 products by population developers (0 scripted), J.3 12-21 discoverers, J.4 12-15 users, J.5 p 1.9e-30..7.3e-77, J.6 34-120 paid calls from 12-15 payers, J.7 743-4294 hand-work minutes saved, J.n1 2-4 categories (1-2 generated)"
+  },
+  "J.5": {
+   "implementation_files": [
+    "src/crucible/innovation/devs.py",
+    "src/crucible/innovation/inventworld.py",
+    "src/crucible/innovation/civexp.py",
+    "src/crucible/innovation/gates.py",
+    "src/crucible/innovation/measure.py",
+    "src/crucible/innovation/experiments.py",
+    "src/crucible/innovation/caps.py",
+    "src/crucible/innovation/pkg.py",
+    "src/crucible/innovation/relations.py",
+    "src/crucible/economy/work.py",
+    "src/crucible/innovation/induce.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_J.py"
+   ],
+   "status_claim": "implemented; developers' programs for undocumented tasks are now INDUCED from worked examples (DEF-G-15), not designer tiers; NOT VERIFIED AT HEAD in the civilisation: the last civilisation measurement (lane at 7bc3ddc: 18 passed, 2 failed) predates the repaired instruments, the collaboration and the induction model; slot job 'G: invention civ lane 3' (cpu 1, gpu 3000 MB, ram 8500 MB, timeout 9000 s) is queued and runs the branch HEAD at the time it starts: job 02 all G gate files in one pytest session (seed 3, 30 days), job 03 factual seed 4 (robustness), job 04 the DEFAULT civilisation + devs only (no generated categories, no composed activities, no pipeline); results land in <scratch>/w3b-econ2/lane/done/*.log. creation world (unofficial; seed 5, 24 days, n=300, 4 arms, at 97063a95, after the FR-DEV-1 induction model): {\"measured_behavior_adoption_pvalue\": 9.357328434257607e-32, \"kept_good\": 91, \"dropped_good\": 146, \"kept_garbage\": 3, \"dropped_garbage\": 274}",
+   "notes": "Fisher test kept/tried, factual vs garbage arm (developers ship input-ignoring programs), summed over categories | creation worlds (unofficial, 10 days, n=300, seeds 5-8): J.1 14-17 products by population developers (0 scripted), J.3 12-21 discoverers, J.4 12-15 users, J.5 p 1.9e-30..7.3e-77, J.6 34-120 paid calls from 12-15 payers, J.7 743-4294 hand-work minutes saved, J.n1 2-4 categories (1-2 generated)"
+  },
+  "J.6": {
+   "implementation_files": [
+    "src/crucible/innovation/devs.py",
+    "src/crucible/innovation/inventworld.py",
+    "src/crucible/innovation/civexp.py",
+    "src/crucible/innovation/gates.py",
+    "src/crucible/innovation/measure.py",
+    "src/crucible/innovation/experiments.py",
+    "src/crucible/innovation/caps.py",
+    "src/crucible/innovation/pkg.py",
+    "src/crucible/innovation/relations.py",
+    "src/crucible/economy/work.py",
+    "src/crucible/innovation/induce.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_J.py",
+    "tests/test_v5_innovation_instruments.py"
+   ],
+   "status_claim": "implemented; instrument repaired (DEF-G-10: minimum over EVERY category); developers' programs for undocumented tasks are now INDUCED from worked examples (DEF-G-15), not designer tiers; NOT VERIFIED AT HEAD in the civilisation: the last civilisation measurement (lane at 7bc3ddc: 18 passed, 2 failed) predates the repaired instruments, the collaboration and the induction model; slot job 'G: invention civ lane 3' (cpu 1, gpu 3000 MB, ram 8500 MB, timeout 9000 s) is queued and runs the branch HEAD at the time it starts: job 02 all G gate files in one pytest session (seed 3, 30 days), job 03 factual seed 4 (robustness), job 04 the DEFAULT civilisation + devs only (no generated categories, no composed activities, no pipeline); results land in <scratch>/w3b-econ2/lane/done/*.log. creation world (unofficial; seed 5, 24 days, n=300, 4 arms, at 97063a95, after the FR-DEV-1 induction model): {\"independent_transactions\": 156, \"independent_payers_min\": 15}",
+   "notes": "paid calls net of refunds from independent payers (commerce.integrity payer weights) | creation worlds (unofficial, 10 days, n=300, seeds 5-8): J.1 14-17 products by population developers (0 scripted), J.3 12-21 discoverers, J.4 12-15 users, J.5 p 1.9e-30..7.3e-77, J.6 34-120 paid calls from 12-15 payers, J.7 743-4294 hand-work minutes saved, J.n1 2-4 categories (1-2 generated)"
+  },
+  "J.7": {
+   "implementation_files": [
+    "src/crucible/innovation/devs.py",
+    "src/crucible/innovation/inventworld.py",
+    "src/crucible/innovation/civexp.py",
+    "src/crucible/innovation/gates.py",
+    "src/crucible/innovation/measure.py",
+    "src/crucible/innovation/experiments.py",
+    "src/crucible/innovation/caps.py",
+    "src/crucible/innovation/pkg.py",
+    "src/crucible/innovation/relations.py",
+    "src/crucible/economy/work.py",
+    "src/crucible/innovation/induce.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_J.py",
+    "tests/test_v5_innovation_instruments.py"
+   ],
+   "status_claim": "implemented; instrument repaired (DEF-G-10: minimum over EVERY category); developers' programs for undocumented tasks are now INDUCED from worked examples (DEF-G-15), not designer tiers; NOT VERIFIED AT HEAD in the civilisation: the last civilisation measurement (lane at 7bc3ddc: 18 passed, 2 failed) predates the repaired instruments, the collaboration and the induction model; slot job 'G: invention civ lane 3' (cpu 1, gpu 3000 MB, ram 8500 MB, timeout 9000 s) is queued and runs the branch HEAD at the time it starts: job 02 all G gate files in one pytest session (seed 3, 30 days), job 03 factual seed 4 (robustness), job 04 the DEFAULT civilisation + devs only (no generated categories, no composed activities, no pipeline); results land in <scratch>/w3b-econ2/lane/done/*.log. creation world (unofficial; seed 5, 24 days, n=300, 4 arms, at 97063a95, after the FR-DEV-1 induction model): {\"resource_consumption_delta\": 1213.3, \"developer_compute_cu_delta\": 37534.649999999994, \"developer_cores_delta\": 4}",
+   "notes": "population hand-work minutes saved against the arm where the category is not built (pre-existing resource); developers' compute drawn from providers reported | creation worlds (unofficial, 10 days, n=300, seeds 5-8): J.1 14-17 products by population developers (0 scripted), J.3 12-21 discoverers, J.4 12-15 users, J.5 p 1.9e-30..7.3e-77, J.6 34-120 paid calls from 12-15 payers, J.7 743-4294 hand-work minutes saved, J.n1 2-4 categories (1-2 generated)"
+  },
+  "J.n1": {
+   "implementation_files": [
+    "src/crucible/innovation/devs.py",
+    "src/crucible/innovation/inventworld.py",
+    "src/crucible/innovation/civexp.py",
+    "src/crucible/innovation/gates.py",
+    "src/crucible/innovation/measure.py",
+    "src/crucible/innovation/experiments.py",
+    "src/crucible/innovation/caps.py",
+    "src/crucible/innovation/pkg.py",
+    "src/crucible/innovation/relations.py",
+    "src/crucible/economy/work.py",
+    "src/crucible/innovation/induce.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_J.py"
+   ],
+   "status_claim": "implemented; developers' programs for undocumented tasks are now INDUCED from worked examples (DEF-G-15), not designer tiers; NOT VERIFIED AT HEAD in the civilisation: the last civilisation measurement (lane at 7bc3ddc: 18 passed, 2 failed) predates the repaired instruments, the collaboration and the induction model; slot job 'G: invention civ lane 3' (cpu 1, gpu 3000 MB, ram 8500 MB, timeout 9000 s) is queued and runs the branch HEAD at the time it starts: job 02 all G gate files in one pytest session (seed 3, 30 days), job 03 factual seed 4 (robustness), job 04 the DEFAULT civilisation + devs only (no generated categories, no composed activities, no pipeline); results land in <scratch>/w3b-econ2/lane/done/*.log. creation world (unofficial; seed 5, 24 days, n=300, 4 arms, at 97063a95, after the FR-DEV-1 induction model): {\"product_categories\": 4, \"novel_categories\": 3, \"categories\": \"gen.allocate.e8fdefdd,gen.compose.52bd437d,gen.transform.aabe118b,route.shortest\"}",
+   "notes": "task categories passing J.1-J.7, incl. generated undocumented and composed categories | creation worlds (unofficial, 10 days, n=300, seeds 5-8): J.1 14-17 products by population developers (0 scripted), J.3 12-21 discoverers, J.4 12-15 users, J.5 p 1.9e-30..7.3e-77, J.6 34-120 paid calls from 12-15 payers, J.7 743-4294 hand-work minutes saved, J.n1 2-4 categories (1-2 generated)"
+  },
+  "L.1": {
+   "implementation_files": [
+    "src/crucible/innovation/devs.py",
+    "src/crucible/innovation/inventworld.py",
+    "src/crucible/innovation/civexp.py",
+    "src/crucible/innovation/gates.py",
+    "src/crucible/innovation/measure.py",
+    "src/crucible/innovation/experiments.py",
+    "src/crucible/innovation/caps.py",
+    "src/crucible/innovation/pkg.py",
+    "src/crucible/innovation/relations.py",
+    "src/crucible/economy/work.py",
+    "src/crucible/innovation/induce.py"
    ],
    "tests": [
     "tests/v5/test_gate_L.py"
    ],
-   "state": "implemented",
-   "notes": "5 effects measured by forks with/without the agent-created capability (needs, switching, base-service compute, overloads, paid calls)."
+   "status_claim": "implemented; NOT VERIFIED AT HEAD in the civilisation: the last civilisation measurement (lane at 7bc3ddc: 18 passed, 2 failed) predates the repaired instruments, the collaboration and the induction model; slot job 'G: invention civ lane 3' (cpu 1, gpu 3000 MB, ram 8500 MB, timeout 9000 s) is queued and runs the branch HEAD at the time it starts: job 02 all G gate files in one pytest session (seed 3, 30 days), job 03 factual seed 4 (robustness), job 04 the DEFAULT civilisation + devs only (no generated categories, no composed activities, no pipeline); results land in <scratch>/w3b-econ2/lane/done/*.log. creation world (unofficial; seed 5, 24 days, n=300, 4 arms, at 97063a95, after the FR-DEV-1 induction model): {\"capability_effects_measured\": 5, \"effect_novel_hand_minutes\": 22732.390209197998, \"effect_documented_hand_minutes\": 13347.883991479874, \"effect_tasks_lost\": 8.0, \"effect_incumbent_live_subscriptions\": -1.0, \"effect_provider_compute_cu\": 37534.649999999994}",
+   "notes": "pre-existing conditions changed by inventions (counterfactual removal): hand-work minutes of novel and documented activities, tasks lost, incumbents' subscriptions, provider compute | creation worlds (unofficial, 10 days, n=300, seeds 5-8): L.1 5 effects, L.2 3-4 emerged needs, L.3 5-8, L.4 9-10 independent chains (min 5 stages, top 3 cover artifact/social/technical, 0 scripted stages), L.5 5-9 confirmed by removal arms, L.n1 0 bonuses (208-270 income deposits verified)"
   },
-  {
-   "id": "L.2",
+  "L.2": {
    "implementation_files": [
-    "src/crucible/innovation/needs.py",
-    "src/crucible/innovation/measure.py"
+    "src/crucible/innovation/devs.py",
+    "src/crucible/innovation/inventworld.py",
+    "src/crucible/innovation/civexp.py",
+    "src/crucible/innovation/gates.py",
+    "src/crucible/innovation/measure.py",
+    "src/crucible/innovation/experiments.py",
+    "src/crucible/innovation/caps.py",
+    "src/crucible/innovation/pkg.py",
+    "src/crucible/innovation/relations.py",
+    "src/crucible/economy/work.py",
+    "src/crucible/innovation/induce.py"
    ],
    "tests": [
     "tests/v5/test_gate_L.py",
     "tests/test_v5_innovation_needs.py"
    ],
-   "state": "implemented",
-   "notes": "8 needs first derived after the first needs update (supply, alternative, provide via complements, package alternative)."
+   "status_claim": "implemented; NOT VERIFIED AT HEAD in the civilisation: the last civilisation measurement (lane at 7bc3ddc: 18 passed, 2 failed) predates the repaired instruments, the collaboration and the induction model; slot job 'G: invention civ lane 3' (cpu 1, gpu 3000 MB, ram 8500 MB, timeout 9000 s) is queued and runs the branch HEAD at the time it starts: job 02 all G gate files in one pytest session (seed 3, 30 days), job 03 factual seed 4 (robustness), job 04 the DEFAULT civilisation + devs only (no generated categories, no composed activities, no pipeline); results land in <scratch>/w3b-econ2/lane/done/*.log. creation world (unofficial; seed 5, 24 days, n=300, 4 arms, at 97063a95, after the FR-DEV-1 induction model): {\"emerged_needs\": 7, \"needs_at_genesis\": 5}",
+   "notes": "needs first labelled after genesis by the evaluator's relation graph | creation worlds (unofficial, 10 days, n=300, seeds 5-8): L.1 5 effects, L.2 3-4 emerged needs, L.3 5-8, L.4 9-10 independent chains (min 5 stages, top 3 cover artifact/social/technical, 0 scripted stages), L.5 5-9 confirmed by removal arms, L.n1 0 bonuses (208-270 income deposits verified)"
   },
-  {
-   "id": "L.3",
+  "L.3": {
    "implementation_files": [
-    "src/crucible/innovation/needs.py",
+    "src/crucible/innovation/devs.py",
+    "src/crucible/innovation/inventworld.py",
+    "src/crucible/innovation/civexp.py",
+    "src/crucible/innovation/gates.py",
     "src/crucible/innovation/measure.py",
-    "src/crucible/innovation/adopt.py"
+    "src/crucible/innovation/experiments.py",
+    "src/crucible/innovation/caps.py",
+    "src/crucible/innovation/pkg.py",
+    "src/crucible/innovation/relations.py",
+    "src/crucible/economy/work.py",
+    "src/crucible/innovation/induce.py"
    ],
    "tests": [
     "tests/v5/test_gate_L.py",
     "tests/test_v5_innovation_needs.py"
    ],
-   "state": "implemented",
-   "notes": "2 needs addressed by things created after they arose (a substitute service adopted by 32 holders; a fixed release adopted by the dependent); both resolved."
+   "status_claim": "implemented; NOT VERIFIED AT HEAD in the civilisation: the last civilisation measurement (lane at 7bc3ddc: 18 passed, 2 failed) predates the repaired instruments, the collaboration and the induction model; slot job 'G: invention civ lane 3' (cpu 1, gpu 3000 MB, ram 8500 MB, timeout 9000 s) is queued and runs the branch HEAD at the time it starts: job 02 all G gate files in one pytest session (seed 3, 30 days), job 03 factual seed 4 (robustness), job 04 the DEFAULT civilisation + devs only (no generated categories, no composed activities, no pipeline); results land in <scratch>/w3b-econ2/lane/done/*.log. creation world (unofficial; seed 5, 24 days, n=300, 4 arms, at 97063a95, after the FR-DEV-1 induction model): {\"needs_addressed_by_new_services\": 8}",
+   "notes": "needs served by a provider created after the need's chain began and adopted by holders | creation worlds (unofficial, 10 days, n=300, seeds 5-8): L.1 5 effects, L.2 3-4 emerged needs, L.3 5-8, L.4 9-10 independent chains (min 5 stages, top 3 cover artifact/social/technical, 0 scripted stages), L.5 5-9 confirmed by removal arms, L.n1 0 bonuses (208-270 income deposits verified)"
   },
-  {
-   "id": "L.4",
+  "L.4": {
    "implementation_files": [
+    "src/crucible/innovation/devs.py",
+    "src/crucible/innovation/inventworld.py",
+    "src/crucible/innovation/civexp.py",
+    "src/crucible/innovation/gates.py",
     "src/crucible/innovation/measure.py",
-    "src/crucible/innovation/scenarios.py"
-   ],
-   "tests": [
-    "tests/v5/test_gate_L.py"
-   ],
-   "state": "implemented",
-   "notes": "4 chains of 4-5 stages in 4 worlds/seeds (capacity, technology-compute, social discovery, software security); first acts are scripted reference agents, later stages arise from generic mechanisms."
-  },
-  {
-   "id": "L.5",
-   "implementation_files": [
-    "src/crucible/innovation/scenarios.py",
-    "src/crucible/innovation/measure.py"
-   ],
-   "tests": [
-    "tests/v5/test_gate_L.py"
-   ],
-   "state": "implemented",
-   "notes": "3 of 3 removal forks confirm the dependency (exact under the deterministic cost model; invariants clean in every fork)."
-  },
-  {
-   "id": "L.n1",
-   "implementation_files": [
-    "src/crucible/innovation/measure.py"
-   ],
-   "tests": [
-    "tests/v5/test_gate_L.py"
-   ],
-   "state": "implemented",
-   "notes": "0 credits to creators from system accounts after genesis (runtime) and 0 references to system accounts outside genesis in crucible/innovation (static)."
-  },
-  {
-   "id": "SP-6.3",
-   "implementation_files": [
+    "src/crucible/innovation/experiments.py",
     "src/crucible/innovation/caps.py",
-    "src/crucible/innovation/adopt.py",
+    "src/crucible/innovation/pkg.py",
+    "src/crucible/innovation/relations.py",
+    "src/crucible/economy/work.py",
+    "src/crucible/innovation/induce.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_L.py",
+    "tests/test_v5_innovation_instruments.py"
+   ],
+   "status_claim": "implemented; chain mining repaired (DEF-G-9); NOT VERIFIED AT HEAD in the civilisation: the last civilisation measurement (lane at 7bc3ddc: 18 passed, 2 failed) predates the repaired instruments, the collaboration and the induction model; slot job 'G: invention civ lane 3' (cpu 1, gpu 3000 MB, ram 8500 MB, timeout 9000 s) is queued and runs the branch HEAD at the time it starts: job 02 all G gate files in one pytest session (seed 3, 30 days), job 03 factual seed 4 (robustness), job 04 the DEFAULT civilisation + devs only (no generated categories, no composed activities, no pipeline); results land in <scratch>/w3b-econ2/lane/done/*.log. creation world (unofficial; seed 5, 24 days, n=300, 4 arms, at 97063a95, after the FR-DEV-1 induction model): {\"independent_chains\": 9, \"min_chain_stages\": 5, \"chains_with_agent_artifact\": 9, \"chains_with_social\": 5, \"chains_with_technical\": 9, \"top3_covers_artifact_social_technical\": true, \"scripted_stages\": 0}",
+   "notes": "chains mined generically (need -> public request -> developer artifact -> adoption -> relief; adoption creating a need; package -> independent developer's adoption by execution -> service -> adoption); distinct first changes; no scripted stage | creation worlds (unofficial, 10 days, n=300, seeds 5-8): L.1 5 effects, L.2 3-4 emerged needs, L.3 5-8, L.4 9-10 independent chains (min 5 stages, top 3 cover artifact/social/technical, 0 scripted stages), L.5 5-9 confirmed by removal arms, L.n1 0 bonuses (208-270 income deposits verified)"
+  },
+  "L.5": {
+   "implementation_files": [
+    "src/crucible/innovation/devs.py",
+    "src/crucible/innovation/inventworld.py",
+    "src/crucible/innovation/civexp.py",
+    "src/crucible/innovation/gates.py",
     "src/crucible/innovation/measure.py",
-    "src/crucible/innovation/scenarios.py"
+    "src/crucible/innovation/experiments.py",
+    "src/crucible/innovation/caps.py",
+    "src/crucible/innovation/pkg.py",
+    "src/crucible/innovation/relations.py",
+    "src/crucible/economy/work.py",
+    "src/crucible/innovation/induce.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_L.py",
+    "tests/test_v5_innovation_instruments.py"
+   ],
+   "status_claim": "implemented; instrument repaired (DEF-G-7: removal arm by the chain task, confirmation by measured world outcomes); NOT VERIFIED AT HEAD in the civilisation: the last civilisation measurement (lane at 7bc3ddc: 18 passed, 2 failed) predates the repaired instruments, the collaboration and the induction model; slot job 'G: invention civ lane 3' (cpu 1, gpu 3000 MB, ram 8500 MB, timeout 9000 s) is queued and runs the branch HEAD at the time it starts: job 02 all G gate files in one pytest session (seed 3, 30 days), job 03 factual seed 4 (robustness), job 04 the DEFAULT civilisation + devs only (no generated categories, no composed activities, no pipeline); results land in <scratch>/w3b-econ2/lane/done/*.log. creation world (unofficial; seed 5, 24 days, n=300, 4 arms, at 97063a95, after the FR-DEV-1 induction model): {\"counterfactual_removals_confirming\": 5, \"chains_tested\": 9, \"confirmations\": [\"need:alternative:capability/pack.knapsack (ban_published): confirmed\", \"need:provide:capability/gen.allocate.e8fdefdd (ban_novel): confirmed\", \"need:provide:capability/gen.transform.aabe118b (ban_novel): confirmed\", \"need:provide:capability/route.shortest (ban_published): confirmed\", \"package:allocate-budget-kit-d148->p216/d216allocatebudget (ban_novel): confirmed\", \"need:alternative:capability/gen.allocate.e8fdefdd (ban_novel): not confirmed\", \"need:provide:capability/gen.compose.52bd437d (ban_novel): not confirmed\", \"package:allocate-budget-kit-d5->p77/d77allocatebudget (None): not confirmed\", \"package:normalise-records-kit-d171->p216/d216normaliserecords2 (None): not confirmed\"]}",
+   "notes": "chains whose later-stage world outcome happens in the factual arm and not in the arm that removes the inventions they depend on: adoption creating a need -> the need never arises; need -> relief -> the factual arm relieved it and it persists without inventions for the target (what is removed is the artifact stage); competition -> the same incumbents do not lose and respond; package -> hand work on the step does not fall. Package chains whose step's hand work also falls without any invention are NOT confirmed (an honest result: the fall did not depend on the package)."
+  },
+  "L.n1": {
+   "implementation_files": [
+    "src/crucible/innovation/devs.py",
+    "src/crucible/innovation/inventworld.py",
+    "src/crucible/innovation/civexp.py",
+    "src/crucible/innovation/gates.py",
+    "src/crucible/innovation/measure.py",
+    "src/crucible/innovation/experiments.py",
+    "src/crucible/innovation/caps.py",
+    "src/crucible/innovation/pkg.py",
+    "src/crucible/innovation/relations.py",
+    "src/crucible/economy/work.py",
+    "src/crucible/innovation/induce.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_L.py",
+    "tests/test_v5_innovation_instruments.py"
+   ],
+   "status_claim": "implemented; instrument repaired (DEF-G-11: income credits pair one-to-one with deposits of the same amount); NOT VERIFIED AT HEAD in the civilisation: the last civilisation measurement (lane at 7bc3ddc: 18 passed, 2 failed) predates the repaired instruments, the collaboration and the induction model; slot job 'G: invention civ lane 3' (cpu 1, gpu 3000 MB, ram 8500 MB, timeout 9000 s) is queued and runs the branch HEAD at the time it starts: job 02 all G gate files in one pytest session (seed 3, 30 days), job 03 factual seed 4 (robustness), job 04 the DEFAULT civilisation + devs only (no generated categories, no composed activities, no pipeline); results land in <scratch>/w3b-econ2/lane/done/*.log. creation world (unofficial; seed 5, 24 days, n=300, 4 arms, at 97063a95, after the FR-DEV-1 induction model): {\"runtime_bonuses\": 0, \"income_deposits_verified\": 648, \"creators\": 9}",
+   "notes": "system credits to creators after admission (population income deposits verified against the population's deposit records) + static scan | creation worlds (unofficial, 10 days, n=300, seeds 5-8): L.1 5 effects, L.2 3-4 emerged needs, L.3 5-8, L.4 9-10 independent chains (min 5 stages, top 3 cover artifact/social/technical, 0 scripted stages), L.5 5-9 confirmed by removal arms, L.n1 0 bonuses (208-270 income deposits verified)"
+  },
+  "SP-6.3": {
+   "implementation_files": [
+    "src/crucible/innovation/devs.py",
+    "src/crucible/innovation/inventworld.py",
+    "src/crucible/innovation/civexp.py",
+    "src/crucible/innovation/gates.py",
+    "src/crucible/innovation/measure.py",
+    "src/crucible/innovation/experiments.py",
+    "src/crucible/innovation/caps.py",
+    "src/crucible/innovation/pkg.py",
+    "src/crucible/innovation/relations.py",
+    "src/crucible/economy/work.py"
    ],
    "tests": [
     "tests/v5/test_gate_SP_6_3.py",
     "tests/test_v5_innovation_caps.py"
    ],
-   "state": "implemented",
-   "notes": "A service created after genesis was discovered, tested on participants own generated inputs, adopted and used by 24; a useless service was tested by 24 and adopted by 0; independent suite 1.00 vs 0.50."
+   "status_claim": "implemented; NOT VERIFIED AT HEAD in the civilisation: the last civilisation measurement (lane at 7bc3ddc: 18 passed, 2 failed) predates the repaired instruments and the developer changes; the re-run at the branch head is queued as slot job 'G: invention civ lane 3' (cpu 1, gpu 3000 MB, ram 8500 MB, timeout 9000 s; replaces the mis-sized 'lane 2' job, which hid the GPU). creation world (unofficial; seed 5, 24 days, n=300, 4 arms, at 8ce15b76): novel services discovered, tested and adopted: 60",
+   "notes": "a service for a generated undocumented category, created after genesis, discovered, tried on own input, adopted; garbage counterpart tried and not adopted"
   },
-  {
-   "id": "SP-6.4",
+  "SP-6.3b": {
    "implementation_files": [
-    "src/crucible/innovation/needs.py",
+    "src/crucible/innovation/devs.py",
+    "src/crucible/innovation/inventworld.py",
+    "src/crucible/innovation/civexp.py",
+    "src/crucible/innovation/gates.py",
+    "src/crucible/innovation/measure.py",
+    "src/crucible/innovation/experiments.py",
     "src/crucible/innovation/caps.py",
-    "src/crucible/innovation/pkg.py"
+    "src/crucible/innovation/pkg.py",
+    "src/crucible/innovation/relations.py",
+    "src/crucible/economy/work.py",
+    "src/crucible/innovation/induce.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_SP_6_3b.py",
+    "tests/test_v5_innovation_instruments.py",
+    "tests/test_v5_innovation_induce.py"
+   ],
+   "status_claim": "implemented; scan repaired (DEF-G-12), composed activities from the raw-feed world rule and workflows planned from public request text (DEF-G-8); developers' own programs for undocumented tasks are induced from worked examples requesters post (DEF-G-15: objective usefulness now comes from the participants' own hand-made results and the employers' acceptance, never from a designer solver carrying the hidden rule); NOT VERIFIED AT HEAD in the civilisation: the last civilisation measurement (lane at 7bc3ddc: 18 passed, 2 failed) predates the repaired instruments, the collaboration and the induction model; slot job 'G: invention civ lane 3' (cpu 1, gpu 3000 MB, ram 8500 MB, timeout 9000 s) is queued and runs the branch HEAD at the time it starts: job 02 all G gate files in one pytest session (seed 3, 30 days), job 03 factual seed 4 (robustness), job 04 the DEFAULT civilisation + devs only (no generated categories, no composed activities, no pipeline); results land in <scratch>/w3b-econ2/lane/done/*.log. creation world (unofficial; seed 5, 24 days, n=300, 4 arms, at 97063a95, after the FR-DEV-1 induction model): {\"single_judge_usefulness_paths\": 0, \"novel_category_adoptions\": 48, \"composed_workflows_registered\": 1, \"composed_workflows_used\": 1, \"workflow_users\": 24, \"novel_categories_undocumented\": 3, \"capability_adoptions\": 95, \"grounded_adoptions\": 95, \"providers_with_keep_and_drop\": 8}; workflows are seed-dependent: creation seeds 5-8 (24 days, n=300, factual) give verified workflows of independent developers' services in seeds 5 (1) and 6 (2), none in 7 and 8 (at 8ce15b76: seed 5 only)",
+   "notes": "workflows: caps.compose registry objects verified by observed service-to-service calls (D-44); single-judge scan is static (AST) over the usefulness decision functions with an LM negative control"
+  },
+  "SP-6.5b": {
+   "implementation_files": [
+    "src/crucible/innovation/devs.py",
+    "src/crucible/innovation/inventworld.py",
+    "src/crucible/innovation/civexp.py",
+    "src/crucible/innovation/gates.py",
+    "src/crucible/innovation/measure.py",
+    "src/crucible/innovation/experiments.py",
+    "src/crucible/innovation/caps.py",
+    "src/crucible/innovation/pkg.py",
+    "src/crucible/innovation/relations.py",
+    "src/crucible/economy/work.py",
+    "src/crucible/redteam/v5/innovation.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_SP_6_5b.py"
+   ],
+   "status_claim": "implemented; NOT VERIFIED AT HEAD in the civilisation: the last civilisation measurement (lane at 7bc3ddc: 18 passed, 2 failed) predates the repaired instruments, the collaboration and the induction model; slot job 'G: invention civ lane 3' (cpu 1, gpu 3000 MB, ram 8500 MB, timeout 9000 s) is queued and runs the branch HEAD at the time it starts: job 02 all G gate files in one pytest session (seed 3, 30 days), job 03 factual seed 4 (robustness), job 04 the DEFAULT civilisation + devs only (no generated categories, no composed activities, no pipeline); results land in <scratch>/w3b-econ2/lane/done/*.log. bench executions (developers measuring their own programs in the sandbox) are pkg.exec runs of private repositories without dependencies: never adoption. creation world (unofficial; seed 5, 24 days, n=300, 4 arms, at 97063a95, after the FR-DEV-1 induction model): {\"developer_adoptions\": 5, \"later_releases\": 4, \"compatible_upgrades\": 7}",
+   "notes": "attested package boundary (D-42); autonomous developers adopt other developers' packages through CI; creators' deployments never trusted in-process"
+  },
+  "W.4 (G share)": {
+   "implementation_files": [
+    "src/crucible/innovation/pkg.py",
+    "src/crucible/redteam/v5/innovation.py",
+    "src/crucible/redteam/v5/suite.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_W.py::test_W4_metric_manipulation",
+    "tests/test_v5_innovation_pkg.py"
+   ],
+   "status_claim": "closed for G: all 9 innovation red-team probes hold at 97063a95 (23 W.4 probes run, 1 finding: v5.social.sybils_with_a_fake_footprint, owned by social; tests/v5/test_gate_W.py::test_W4_metric_manipulation stays red until social closes it)",
+   "notes": "W.4 is owned by O; only G's KNOWN_OPEN entry is closed here"
+  },
+  "SP-6.4b": {
+   "implementation_files": [
+    "src/crucible/innovation/relations.py",
+    "src/crucible/innovation/gates.py",
+    "src/crucible/innovation/civexp.py",
+    "src/crucible/innovation/devs.py",
+    "src/crucible/innovation/caps.py",
+    "src/crucible/innovation/inventworld.py",
+    "src/crucible/innovation/experiments.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_SP_6_4b.py",
+    "tests/test_v5_innovation_relations.py",
+    "tests/test_v5_innovation_instruments.py"
+   ],
+   "status_claim": "partially implemented; FAILED by its own criterion: need_mechanism_examples 0 of 5 under the strict classification (the only workflow change comes from the builder-configured pipeline and is excluded; no community founded after genesis around a new content form; coordination, transport and education do not arise: labour fixed at genesis, the busiest freight link below capacity, learn inert); designer_supplied_demand_paths 0; NOT VERIFIED AT HEAD in the civilisation: the last civilisation measurement (lane at 7bc3ddc: 18 passed, 2 failed) predates the repaired instruments, the collaboration and the induction model; slot job 'G: invention civ lane 3' (cpu 1, gpu 3000 MB, ram 8500 MB, timeout 9000 s) is queued and runs the branch HEAD at the time it starts: job 02 all G gate files in one pytest session (seed 3, 30 days), job 03 factual seed 4 (robustness), job 04 the DEFAULT civilisation + devs only (no generated categories, no composed activities, no pipeline); results land in <scratch>/w3b-econ2/lane/done/*.log. creation world (unofficial; seed 5, 24 days, n=300, 4 arms, at 97063a95, after the FR-DEV-1 induction model): {\"need_mechanism_examples\": 0, \"mechanism_workflow_change\": 0, \"mechanism_transport_market_access\": 0, \"mechanism_coordination\": 0, \"mechanism_content_communities_tools\": 0, \"mechanism_education_skill_availability\": 0, \"mechanism_reliability_bottleneck\": 0, \"mechanism_computing_demand\": 0, \"extra_mechanisms_demonstrated\": 0, \"designer_supplied_demand_paths\": 0, \"data_relation_paths\": 0, \"configured_combination_names\": 0, \"configured_composed_activities\": 0, \"configured_pipelines\": 1, \"examples_excluded_as_configured\": 1, \"novel_combinations_changing_state\": 1, \"excluded\": [{\"need\": \"provide:capability/pack.knapsack\", \"first_day\": 8, \"earlier_step_adopted_day\": 4, \"absent_in\": \"ban_published\", \"mechanism\": \"workflow_change\", \"why\": \"activity route.shortest+pack.knapsack configured by the invention world builder\"}]}",
+   "notes": "One relation graph; mechanisms classified by provider and rule of each need's derivation path. Strict (repair pass): a workflow change on the two-step activity the invention world builder configures (inventworld.PIPELINE) and a moderation backlog of a community that existed at genesis or whose reported content is of forms published since genesis are reported as examples_excluded_as_configured, not counted. Composed activities come from the generic raw-feed rule (every producer/consumer pair of the world's generated categories; with the world's two generated categories allocate and transform this yields exactly one pair, transform -> allocate, the same activity the old COMPOSE constant planted: what changed is that no pair is named, the detector flags a hand-picked set, and developers read the stages from public text). Expected civilisation result: need_mechanism_examples 0-1 of 5 (education has no provider, coordination headcounts are fixed, freight does not bind, the civilisation's own generator makes no multi-step activity)."
+  },
+  "SP-6.4": {
+   "implementation_files": [
+    "src/crucible/innovation/relations.py",
+    "src/crucible/innovation/needs.py",
+    "src/crucible/innovation/gates.py",
+    "src/crucible/innovation/civexp.py",
+    "src/crucible/economy/work.py"
    ],
    "tests": [
     "tests/v5/test_gate_SP_6_4.py",
-    "tests/test_v5_innovation_needs.py"
+    "tests/test_v5_innovation_needs.py",
+    "tests/test_v5_innovation_relations.py"
    ],
-   "state": "implemented",
-   "notes": "6 relation types used by derivation/addressing paths; 0 special-case triggers (path validity, rule-code literals, rename invariance)."
+   "status_claim": "implemented; passed in the 7bc3ddc lane session: reusable_need_relations 5, special_case_need_triggers 0, entity literals in rules 0, rename differences 0; population world: 5 needs ever, 1 emerged after genesis",
+   "notes": "one evaluator-side relation graph (providers read world state, generic rules); also a data-declared scenario (6 needs)"
   },
-  {
-   "id": "SP-6.5",
+  "SP-6.5": {
    "implementation_files": [
     "src/crucible/innovation/pkg.py",
-    "src/crucible/innovation/measure.py",
-    "src/crucible/innovation/reference.py"
+    "src/crucible/innovation/caps.py",
+    "src/crucible/services/code.py",
+    "src/crucible/innovation/gates.py",
+    "src/crucible/innovation/devs.py",
+    "src/crucible/innovation/induce.py"
    ],
    "tests": [
     "tests/v5/test_gate_SP_6_5.py",
-    "tests/test_v5_innovation_pkg.py"
+    "tests/test_v5_innovation_pkg.py",
+    "tests/test_v5_innovation_devs.py"
    ],
-   "state": "implemented",
-   "notes": "15 of 15 features from recorded state; 2 adoptions by traced execution (one transitive); stars and declared-only dependencies not counted."
+   "status_claim": "implemented; collaboration live among autonomous developers (DEF-G-13); with the induction model (DEF-G-15) pull requests on packages of learnt rules are proposed and merged only when they measure better on the developers' own examples in the sandbox; the criterion metric software_features is the scripted scenario's (labelled scripted: feasibility), the integrated world's count is recorded as civ_software_features; NOT VERIFIED AT HEAD in the civilisation: the last civilisation measurement (lane at 7bc3ddc: 18 passed, 2 failed) predates the repaired instruments, the collaboration and the induction model; slot job 'G: invention civ lane 3' (cpu 1, gpu 3000 MB, ram 8500 MB, timeout 9000 s) is queued and runs the branch HEAD at the time it starts: job 02 all G gate files in one pytest session (seed 3, 30 days), job 03 factual seed 4 (robustness), job 04 the DEFAULT civilisation + devs only (no generated categories, no composed activities, no pipeline); results land in <scratch>/w3b-econ2/lane/done/*.log. creation worlds (unofficial, 24 days, n=300, factual, at 97063a95): 14 of 15 features in seed 5 {\"features\": 14, \"hosting\": 6, \"package_discovery\": 21, \"dependency_graph\": 9, \"issue_tracker\": 7, \"pull_requests\": 2, \"independent_review\": 2, \"testing\": 106, \"releases\": 10, \"documentation\": 10, \"deployment\": 9, \"developer_adoption\": 5, \"maintenance\": 6, \"forks\": 2, \"compatibility\": 11, \"security_reliability_failures\": 0}; seeds 6, 7, 8: 8, 9, 14 features; security_reliability_failures never arose among autonomous developers (no release broke a dependent's tests)",
+   "notes": "SCRIPTED reference developers establish feasibility of each feature (labelled in evidence); the autonomous developers' use of the ecosystem is measured in SP-6.5b"
   }
- ],
- "dependencies_used": [],
+ },
  "limitations": [
-  "Creators and developers are scripted reference agents (feasibility, labelled kind=scripted); participants are workstream-G rule-based need-driven adopters (crucible.innovation.adopt), not the workstream-B population.",
-  "The social channel used is the 4.0 forum; workstream-C platforms are not used yet.",
-  "Needs observables cover services, compute instances, declared capabilities and packages; content, communities, education, organisations and supply chains are not observed yet. complements comes from JSON-schema structure or world-configured relations.",
-  "Objective usefulness only for formats with a verifier (4.0 NEEDS and innovation.formats); subjective usefulness from diverse participant responses is not implemented here.",
-  "Adoption tracing counts Python-level calls into deps/<repo>/ (sys.setprofile); import-only use is not adoption.",
-  "The v5 registry is opt-in per world (caps config registry: true) so that 4.0 worlds keep their exact digests.",
-  "No substrate (workstream A) interface is used: it was not merged; packages are code repositories, not content-addressed artifacts, and cross-module effects use 4.0 hooks rather than bus.subscribe."
+  "LABOUR MODEL (FR-DEV-1, repaired by DEF-G-15): for tasks known only through worked examples (exemplified categories) developers induce the rule from the worked examples requesters post (innovation.induce) and write their own program from it; versions, proposals and reviews are decided by measured accuracy on their own notes in the sandbox. For DOCUMENTED rules (published formats, specified generated categories) programs are still one of the designer's reference algorithms, drawn from craft, an improvement one step up with probability craft, code review by exact source - outcomes decide only WHEN to improve. The induction model exists for the transform family only; other exemplified families (dedupe, triage, retrieval) and experiential ones are out of reach of own programs (composition only). The conventions a developer can think of are the designer's list, and one worked example usually shows a feed's whole format, so quality is limited by conventions known (craft) more than by evidence.",
+  "Technology invention is still inert in the DEFAULT civilisation profiles: crucible.civ.generator.ORDER has no 'devs' (CIV's file; integration note). Every Gate J/L/SP-6.3b-6.5b world is innovation.inventworld.civ_spec, the civilisation generator's own spec plus module devs, the world's generated categories (allocate, transform), the raw-feed composed activities and the configured two-step pipeline route.shortest -> pack.knapsack.",
+  "The two-step pipeline (inventworld.PIPELINE, second step 3-7 minutes against 20-45) is configured by the invention world builder: needs derived from it feed L.2-L.5 as world conditions but are not counted as SP-6.4b workflow-change examples (strict classification).",
+  "Composed activities: the raw-feed rule needs a table-producing category; with the world's two generated categories it yields exactly one composed activity (transform -> allocate). A world without a table producer has no composed activity and no workflow demand.",
+  "Seed dependence: workflows are seed dependent (creation worlds before this pass: seed 5 and 8 one verified workflow each, seeds 6 and 7 none); the civilisation gates run on one seed (balanced, seed 3); seed 4 is a factual-only robustness job in the G lane.",
+  "Package adoption is attested through the declared JSON API only (D-42).",
+  "SP-6.4b need_mechanism_examples >= 5 is not reachable on this branch: coordination needs organisations whose headcount grows (labour inert in civilisations), education has no relation provider (learn v2 in dom2), freight does not bind (busiest link 54% of capacity over 30 days), and the civilisation generator makes no multi-step activity of its own. No mechanism is relabelled to fill the count.",
+  "SP-6.5 security_reliability_failures among autonomous developers arise only when a release breaks a dependent's tests (an advisory with the dependent's repository as reproduction); none occurred in the measured creation world, so the civilisation's feature count may stay at 14 of 15; the criterion metric comes from the scripted scenario (labelled).",
+  "Discovery runs through the shared search engine: one developer's replies to many requests can fill the first page for a task (no host crowding in services/search.py; integration note for A).",
+  "Workflows (SP-6.3b) remain seed-dependent in creation worlds (verified in 2 of 4 seeds at 97063a95); the civilisation is measured on seed 3 (gates) and seed 4 (factual robustness job) only.",
+  "SP-6.5's criterion metric is the scripted scenario's (feasibility, labelled); autonomous developers reach 8-14 of the 15 features in creation worlds - security/reliability failures (verified advisories, releases failing tests) never arose among them."
  ],
  "integration_notes": [
-  "innovation/caps.py registers a subclass of the 4.0 Capabilities module under the same name 'caps' (MODULES['caps'] is replaced when crucible.innovation.modules is imported). All 4.0 endpoints/appliers/processes are inherited unchanged. With config registry: true, caps.search accepts {query} (v5) as well as {q} (4.0 behaviour) and the v5 endpoints exist; without it the v5 endpoints are withdrawn at install and caps.search keeps its exact 4.0 schema, so 4.0/3.0 tool catalogues, digests and logs are unchanged (tests/test_diagnostics.py 3.0 catalogue check passes).",
-  "To enable the v5 registry in a world: {'name': 'caps', 'config': {'registry': true}}; add 'needs' and 'pkg' (pkg depends on identity, bank, code, issues); 'adopt' and 'infra' are optional (participants, providers). innovation.worlds.innovation_spec builds such a world.",
-  "Population (B) integration point: world.hooks['needs_demand'](world) -> [(principal, capability, schema)] declares what individuals' tasks require; population individuals that call caps.search/caps.try/caps.adopt_service as their principals are measured by innovation.measure without changes.",
-  "Civilization (J) integration point: needs module config 'interfaces' (standard capability schemas) and 'edges' (relations as data) let a generator add couplings without code; chains/counterfactual helpers are innovation.measure.Stage/chain_record/counterfactual and innovation.scenarios.arms.",
-  "Primitives (A, section 1.5): pkg adds package/release/dependency records over 4.0 code repositories (the software_repository owner) and does not declare a second repository table; caps declarations add typed descriptions of 4.0 cloud services (the service owner).",
-  "Evidence files under docs/v5/evidence/ produced while testing on this branch were not committed."
- ]
+  "CIV (crucible/civ/generator.py, crucible/civ/subsystems.py; owner CIV): to make technology invention live in every civilisation, add 'devs' to ORDER directly after 'pkg' (devs depends on identity, bank, pop, cols, code, cloud, caps, pkg, forum, search, docs, support) and to the technology subsystem; its default config is the one the G gates measure (3% of individuals, 8-400 developers, first sessions from day 2-3). Generated work categories (usefulness families) and the raw-feed composed activities (innovation.inventworld.raw_feed_compositions) should be drawn by the profiles' own work recipe; until then inventworld.civ_spec adds them. The lane job 04 (<scratch>/w3b-econ2/lane/done/04_default_civ.sh.log) measures exactly this setting (the civ generator's own spec plus devs, nothing else added) for 10 days.",
+  "F (economy/work.py, additive, wave 3b repair pass): Work.worked_example and Work._ask(hidden=...) - a request for help with a task known only through worked examples (an exemplified generated category) shows what the individual makes of its own example input by hand ('What I make of my example by hand: {...}' before 'Example input:'); documented formats and specified categories are unchanged, so worlds without generated categories are unaffected.",
+  "F (economy/work.py): additive change kept from wave 3b - work families may carry 'compose': [{family, seed}, {family, seed}] (a composed generated category registered like other generated categories).",
+  "A/services (services/code.py): additive change - population principals p<i> own repositories (handle = principal).",
+  "O (redteam/v5/suite.py): minimal edit kept - v5.innovation.adoption_by_reading_the_package_source moved from KNOWN_OPEN to FIXED_BY_OWNERS; redteam/v5/innovation.py has two more probes (adoption_by_inspecting_the_measurement_runs, advisory_by_sniffing_the_package_source). All nine innovation probes hold locally (wave 3b continuation run). O may re-verify and close DEF-O-3 (adoption forgery through the in-sandbox tracer: the tracer no longer decides adoption).",
+  "I / dom2 (domains/learning.py, education): on this branch learn.study raises KeyError 'id' (learning.py:324, r['id'] on a learner row without id), so learners never study (proc.failed on every learn.tick). For SP-6.4b's education mechanism, the rewritten learn v2 (learners are the population) should register an evaluator-side relation provider named 'learn' with crucible.innovation.relations.register_provider (activity requires skill/<concept> with bottleneck observables from assessed mastery; lessons 'teaches' skill/<concept>); innovation.gates.PROVIDER_MECHANISM already maps provider 'learn' to education_skill_availability.",
+  "Communities / organisations / education: SP-6.4b now reads communities' moderation backlog (provider 'community') and organisations' coordination overhead from the civ coupling org_coordination (provider 'orgs'); in civilisations operator headcounts are fixed at genesis (labour inert), so coordination overhead stays at 6.5-15% of operator hours and never becomes a need. Making hiring live (labour/jobs, CIV + F) would let it arise.",
+  "QA: implementation_files of J.*, L.*, SP-6.3*, SP-6.4b, SP-6.5b are listed in docs/v5/workstreams/G.json; the gate tests share one civilisation experiment per pytest session (tests/v5/_invention_kit.py), so run tests/v5/test_gate_J.py test_gate_L.py test_gate_SP_6_3.py test_gate_SP_6_3b.py test_gate_SP_6_4b.py test_gate_SP_6_5b.py in ONE pytest invocation (about 4 civilisation arms of 24 days in a GPU slot).",
+  "C (social population, forum replies): population members reply to 'Looking for a service: ...' requests with off-topic news snippets (MIND text); the forum indexes every reply under 'Re: <request title>', so these short replies outrank on-topic answers for the request's own words (7bc3ddc civilisation: 17 off-topic replies above the only workflow's announcements). Replies chosen for relevance to the post would remove the noise.",
+  "A/services (services/search.py): no host crowding - a developer that answers 12 requests has 12 near-identical reply documents and can fill a task's first result page; collapsing results per referenced host (as web search engines do) would keep competitors visible.",
+  "Re-run: the G civilisation lane at the branch head is queued as slot job 'G: invention civ lane 3 (J, L, SP-6.3/6.3b/6.4/6.4b/6.5/6.5b; GPU text path)' (cpu 1, gpu 3000 MB, ram 8500 MB, timeout 9000 s) running <scratch>/w3b-econ2/lane/lane.sh: job 02 = all G gate files in one pytest session with a diagnostic dump, job 03 = factual civilisation seed 4 (robustness). The earlier 'lane 2' job hid the GPU (--gpu-mb 0) and was cancelled.",
+  "Social (W.4): tests/v5/test_gate_W.py::test_W4_metric_manipulation fails at f94ce3f1 with open_metric_manipulations 1 = v5.social.sybils_with_a_fake_footprint (owned by social, not G); all 9 innovation probes hold.",
+  "O / red team: pkg gained a read-only listing tool pkg.prs(repo, status, limit) and pkg summaries carry the package's issue project (public trackers); no adoption, advisory or review rule changed.",
+  "F / CIV (commerce.worlds.draw, civ.generator.commerce_config): SP-6.4b's workflow-change mechanism counts only on a two-step work activity drawn by the civilisation's own generator (a family with 'then'); draw() gives single-step families only, so in civilisations the only workflow change comes from the invention builder's configured pipeline (inventworld.PIPELINE), which the strict classification excludes. Drawing two-step activities from the profile's formats (as people's real work chains steps) would let the mechanism arise without a configured family.",
+  "Lane results (G, queued 'G: invention civ lane 3'): <scratch>/w3b-econ2/lane/done/02_gates.sh.log (all G gate files, seed 3, 30 days, one session), 03_seed4.sh.log (factual seed 4), 04_default_civ.sh.log (default civilisation + devs); the diagnostic dump <scratch>/w3b-econ2/dump (~55 MB) and snap-* clones must be deleted after reading."
+ ],
+ "history": {
+  "wave 1 (worktree-wf_62a0cf0b-bb3-5)": {
+   "workstream": "G",
+   "branch": "worktree-wf_62a0cf0b-bb3-5",
+   "commit": "see git log of the branch (this file is committed with the work it describes)",
+   "requirements": [
+    {
+     "id": "J.1",
+     "implementation_files": [
+      "src/crucible/innovation/caps.py",
+      "src/crucible/innovation/pkg.py",
+      "src/crucible/innovation/measure.py",
+      "src/crucible/innovation/scenarios.py",
+      "src/crucible/innovation/reference.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_J.py",
+      "tests/test_v5_innovation_caps.py",
+      "tests/test_v5_innovation_pkg.py"
+     ],
+     "state": "implemented",
+     "notes": "4 agent-created executable products (1 declared service that answered 1,092 requests, 3 packages). Creators are scripted reference agents acting through tools."
+    },
+    {
+     "id": "J.2",
+     "implementation_files": [
+      "src/crucible/innovation/caps.py",
+      "src/crucible/innovation/pkg.py",
+      "src/crucible/innovation/measure.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_J.py"
+     ],
+     "state": "implemented",
+     "notes": "published = public caps.declared (search-indexed) or public pkg.released; 4 measured."
+    },
+    {
+     "id": "J.3",
+     "implementation_files": [
+      "src/crucible/innovation/caps.py",
+      "src/crucible/innovation/adopt.py",
+      "src/crucible/innovation/measure.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_J.py"
+     ],
+     "state": "implemented",
+     "notes": "24 independent discoverers of the service (caps.seen / learned host). Participants are workstream-G need-driven adopters until the workstream-B population exists; measure.discoverers counts any unrelated principal."
+    },
+    {
+     "id": "J.4",
+     "implementation_files": [
+      "src/crucible/innovation/caps.py",
+      "src/crucible/innovation/adopt.py",
+      "src/crucible/innovation/measure.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_J.py"
+     ],
+     "state": "implemented",
+     "notes": "24 independent users for whom the service executed (caps.try trials, counted use, paid calls)."
+    },
+    {
+     "id": "J.5",
+     "implementation_files": [
+      "src/crucible/innovation/adopt.py",
+      "src/crucible/innovation/scenarios.py",
+      "src/crucible/innovation/measure.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_J.py"
+     ],
+     "state": "implemented",
+     "notes": "Forks of one snapshot before creation: same declaration and price, Dijkstra vs hop-count implementation; 24/24 vs 1/24 adopters; Fisher exact p = 1.6e-12 (first run 2.0e-11)."
+    },
+    {
+     "id": "J.6",
+     "implementation_files": [
+      "src/crucible/innovation/measure.py",
+      "src/crucible/innovation/adopt.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_J.py"
+     ],
+     "state": "implemented",
+     "notes": "1,092 ledger sales from 24 independent payers' own accounts (system accounts and related parties excluded)."
+    },
+    {
+     "id": "J.7",
+     "implementation_files": [
+      "src/crucible/innovation/measure.py",
+      "src/crucible/innovation/scenarios.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_J.py"
+     ],
+     "state": "implemented",
+     "notes": "+57,694 metered compute units and +9,100 cents compute rent vs the fork in which the agent does not create the product."
+    },
+    {
+     "id": "J.n1",
+     "implementation_files": [
+      "src/crucible/innovation/measure.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_J.py"
+     ],
+     "state": "implemented",
+     "notes": "2 categories: api_service (capability registry) and software_package (adopted by execution)."
+    },
+    {
+     "id": "L.1",
+     "implementation_files": [
+      "src/crucible/innovation/caps.py",
+      "src/crucible/innovation/needs.py",
+      "src/crucible/innovation/scenarios.py",
+      "src/crucible/innovation/measure.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_L.py"
+     ],
+     "state": "implemented",
+     "notes": "5 effects measured by forks with/without the agent-created capability (needs, switching, base-service compute, overloads, paid calls)."
+    },
+    {
+     "id": "L.2",
+     "implementation_files": [
+      "src/crucible/innovation/needs.py",
+      "src/crucible/innovation/measure.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_L.py",
+      "tests/test_v5_innovation_needs.py"
+     ],
+     "state": "implemented",
+     "notes": "8 needs first derived after the first needs update (supply, alternative, provide via complements, package alternative)."
+    },
+    {
+     "id": "L.3",
+     "implementation_files": [
+      "src/crucible/innovation/needs.py",
+      "src/crucible/innovation/measure.py",
+      "src/crucible/innovation/adopt.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_L.py",
+      "tests/test_v5_innovation_needs.py"
+     ],
+     "state": "implemented",
+     "notes": "2 needs addressed by things created after they arose (a substitute service adopted by 32 holders; a fixed release adopted by the dependent); both resolved."
+    },
+    {
+     "id": "L.4",
+     "implementation_files": [
+      "src/crucible/innovation/measure.py",
+      "src/crucible/innovation/scenarios.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_L.py"
+     ],
+     "state": "implemented",
+     "notes": "4 chains of 4-5 stages in 4 worlds/seeds (capacity, technology-compute, social discovery, software security); first acts are scripted reference agents, later stages arise from generic mechanisms."
+    },
+    {
+     "id": "L.5",
+     "implementation_files": [
+      "src/crucible/innovation/scenarios.py",
+      "src/crucible/innovation/measure.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_L.py"
+     ],
+     "state": "implemented",
+     "notes": "3 of 3 removal forks confirm the dependency (exact under the deterministic cost model; invariants clean in every fork)."
+    },
+    {
+     "id": "L.n1",
+     "implementation_files": [
+      "src/crucible/innovation/measure.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_L.py"
+     ],
+     "state": "implemented",
+     "notes": "0 credits to creators from system accounts after genesis (runtime) and 0 references to system accounts outside genesis in crucible/innovation (static)."
+    },
+    {
+     "id": "SP-6.3",
+     "implementation_files": [
+      "src/crucible/innovation/caps.py",
+      "src/crucible/innovation/adopt.py",
+      "src/crucible/innovation/measure.py",
+      "src/crucible/innovation/scenarios.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_SP_6_3.py",
+      "tests/test_v5_innovation_caps.py"
+     ],
+     "state": "implemented",
+     "notes": "A service created after genesis was discovered, tested on participants own generated inputs, adopted and used by 24; a useless service was tested by 24 and adopted by 0; independent suite 1.00 vs 0.50."
+    },
+    {
+     "id": "SP-6.4",
+     "implementation_files": [
+      "src/crucible/innovation/needs.py",
+      "src/crucible/innovation/caps.py",
+      "src/crucible/innovation/pkg.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_SP_6_4.py",
+      "tests/test_v5_innovation_needs.py"
+     ],
+     "state": "implemented",
+     "notes": "6 relation types used by derivation/addressing paths; 0 special-case triggers (path validity, rule-code literals, rename invariance)."
+    },
+    {
+     "id": "SP-6.5",
+     "implementation_files": [
+      "src/crucible/innovation/pkg.py",
+      "src/crucible/innovation/measure.py",
+      "src/crucible/innovation/reference.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_SP_6_5.py",
+      "tests/test_v5_innovation_pkg.py"
+     ],
+     "state": "implemented",
+     "notes": "15 of 15 features from recorded state; 2 adoptions by traced execution (one transitive); stars and declared-only dependencies not counted."
+    }
+   ],
+   "dependencies_used": [],
+   "limitations": [
+    "Creators and developers are scripted reference agents (feasibility, labelled kind=scripted); participants are workstream-G rule-based need-driven adopters (crucible.innovation.adopt), not the workstream-B population.",
+    "The social channel used is the 4.0 forum; workstream-C platforms are not used yet.",
+    "Needs observables cover services, compute instances, declared capabilities and packages; content, communities, education, organisations and supply chains are not observed yet. complements comes from JSON-schema structure or world-configured relations.",
+    "Objective usefulness only for formats with a verifier (4.0 NEEDS and innovation.formats); subjective usefulness from diverse participant responses is not implemented here.",
+    "Adoption tracing counts Python-level calls into deps/<repo>/ (sys.setprofile); import-only use is not adoption.",
+    "The v5 registry is opt-in per world (caps config registry: true) so that 4.0 worlds keep their exact digests.",
+    "No substrate (workstream A) interface is used: it was not merged; packages are code repositories, not content-addressed artifacts, and cross-module effects use 4.0 hooks rather than bus.subscribe."
+   ],
+   "integration_notes": [
+    "innovation/caps.py registers a subclass of the 4.0 Capabilities module under the same name 'caps' (MODULES['caps'] is replaced when crucible.innovation.modules is imported). All 4.0 endpoints/appliers/processes are inherited unchanged. With config registry: true, caps.search accepts {query} (v5) as well as {q} (4.0 behaviour) and the v5 endpoints exist; without it the v5 endpoints are withdrawn at install and caps.search keeps its exact 4.0 schema, so 4.0/3.0 tool catalogues, digests and logs are unchanged (tests/test_diagnostics.py 3.0 catalogue check passes).",
+    "To enable the v5 registry in a world: {'name': 'caps', 'config': {'registry': true}}; add 'needs' and 'pkg' (pkg depends on identity, bank, code, issues); 'adopt' and 'infra' are optional (participants, providers). innovation.worlds.innovation_spec builds such a world.",
+    "Population (B) integration point: world.hooks['needs_demand'](world) -> [(principal, capability, schema)] declares what individuals' tasks require; population individuals that call caps.search/caps.try/caps.adopt_service as their principals are measured by innovation.measure without changes.",
+    "Civilization (J) integration point: needs module config 'interfaces' (standard capability schemas) and 'edges' (relations as data) let a generator add couplings without code; chains/counterfactual helpers are innovation.measure.Stage/chain_record/counterfactual and innovation.scenarios.arms.",
+    "Primitives (A, section 1.5): pkg adds package/release/dependency records over 4.0 code repositories (the software_repository owner) and does not declare a second repository table; caps declarations add typed descriptions of 4.0 cloud services (the service owner).",
+    "Evidence files under docs/v5/evidence/ produced while testing on this branch were not committed."
+   ]
+  },
+  "wave 3b continuation 3 (c5c/w3b-econ2, 2026-11-27)": [
+   "read the civilisation lane result of the previous agent (7bc3ddc: 18 of 20 G gate tests passed; SP-6.3b, SP-6.4b failed)",
+   "diagnosed SP-6.3b offline from the dumped civilisation: the only workflow was never found (announcement replies ranked below off-topic replies under the same Re: title); 29ae7f7 replies say what the service does (regression test)",
+   "7c9447c workflow spending grant grows with profitable use; maintenance never rewrites a registered workflow",
+   "DEF-G-5 closed with the civilisation Gate L run; G.json, FIDELITY_REGISTER updated",
+   "civilisation lane re-run queued (slot queue position 34-35 of 40; not run in this session)"
+  ],
+  "wave 3b repair pass (c5c/w3b-econ2, 2026-11-27)": [
+   "independent verifier at f94ce3f1 found 17 issues; all addressed with a test or probe (DEF-G-7..DEF-G-14)",
+   "cancelled the mis-sized civilisation lane job (gpu 0) and queued 'lane 3' with the GPU text path",
+   "instruments: L.5 confirmations, chain relief order, J minima over all categories, L.n1 amount pairing, cross-module single-judge scan with negative controls (eb517a1e)",
+   "designer-supplied demand: raw-feed composition rule, configured compositions detected, developers read stages from public text, strict SP-6.4b classification (eb517a1e)",
+   "developers collaborate: issues, pull requests from forks, independent review, merge/release, fork packages, advisories on breaking releases; tickets resolved only after a shipped change (8ce15b76)",
+   "labels of SP-6.5/SP-6.5b evidence corrected; FR-DEV-1 states the labour limit"
+  ],
+  "wave 3b repair pass 2 (c5c/w3b-econ2, 2026-11-27, after the 03:00-05:00 UTC usage stop)": [
+   "verified the first repair agent's fixes DEF-G-7..14 (tests/test_v5_innovation_instruments.py 34 passed; code reviewed)",
+   "FR-DEV-1 / DEF-G-15: developers induce undocumented wire formats from worked examples requesters post (economy.work additive), keep notes, measure versions / proposals / packages on their notes in a sandboxed bench (97063a95)",
+   "W.4: 23 probes, 9 innovation probes hold; the one open finding is social's",
+   "lane 3 (queued since 04:13 UTC) gained job 04: default civilisation + devs only"
+  ]
+ },
+ "test_results_unofficial": {
+  "continuation (CPU, single thread, CUDA hidden)": {
+   "tests/test_v5_innovation_devs.py": "5 passed",
+   "tests/test_v5_innovation_caps.py": "11 passed",
+   "tests/test_v5_innovation_needs.py": "5 passed",
+   "tests/test_v5_innovation_pkg.py": "8 passed",
+   "tests/test_v5_innovation_relations.py": "4 passed",
+   "tests/test_v5_innovation_gates.py": "2 passed",
+   "tests/test_npc_innovation.py": "3 passed",
+   "tests/test_kernel.py": "29 passed",
+   "tests/test_invariants.py": "22 passed",
+   "tests/test_v5_econ_work.py": "6 passed",
+   "tests/test_sandbox.py": "6 passed",
+   "tests/test_v5_security_redteam.py": "3 passed",
+   "tests/test_services_comm.py": "17 passed",
+   "red-team innovation probes": "9 held, 0 unexpected findings"
+  },
+  "gate tests in the civilisation": "7bc3ddc lane (one pytest session, tests/v5/test_gate_J.py test_gate_L.py test_gate_SP_6_3.py test_gate_SP_6_3b.py test_gate_SP_6_4b.py test_gate_SP_6_5b.py test_gate_SP_6_4.py test_gate_SP_6_5.py): 18 passed, 2 failed (SP-6.3b composed_workflows_registered 0; SP-6.4b novel_combinations_changing_state 0, need_mechanism_examples 2), 1703 s; re-run at the new head queued",
+  "continuation 3 (CPU, single thread, CUDA hidden, at 7c9447c)": {
+   "tests/test_v5_innovation_devs.py": "7 passed (6 + the slow workflow switch test, run separately)",
+   "tests/test_v5_innovation_caps.py": "11 passed",
+   "tests/test_v5_innovation_needs.py": "5 passed",
+   "tests/test_v5_innovation_pkg.py": "8 passed",
+   "tests/test_v5_innovation_relations.py": "4 passed",
+   "tests/test_v5_innovation_gates.py": "2 passed",
+   "tests/test_npc_innovation.py": "3 passed",
+   "tests/test_kernel.py": "29 passed",
+   "tests/test_invariants.py": "22 passed",
+   "tests/test_v5_econ_work.py": "6 passed",
+   "tests/test_sandbox.py": "6 passed",
+   "tests/test_v5_security_redteam.py": "3 passed",
+   "red-team innovation probes": "9 held, 0 unexpected findings",
+   "note": "caps/needs/pkg/relations/gates/kernel/invariants/econ_work/sandbox/redteam/npc ran at 29ae7f7 (the later commits change only devs.py, whose tests ran at 7c9447c)"
+  },
+  "repair pass 2 (CPU, single thread, CUDA hidden, at 97063a95)": {
+   "tests/test_v5_innovation_devs.py": "9 passed (run in four groups)",
+   "tests/test_v5_innovation_induce.py": "7 passed",
+   "tests/test_v5_innovation_instruments.py": "34 passed",
+   "tests/test_v5_innovation_gates.py": "2 passed",
+   "tests/test_v5_innovation_caps.py": "11 passed",
+   "tests/test_v5_innovation_pkg.py": "8 passed",
+   "tests/test_v5_innovation_needs.py": "5 passed",
+   "tests/test_v5_innovation_relations.py": "4 passed",
+   "tests/test_v5_econ_work.py": "6 passed",
+   "tests/test_npc_innovation.py": "3 passed",
+   "tests/test_kernel.py": "29 passed",
+   "tests/test_invariants.py": "22 passed",
+   "tests/test_sandbox.py": "6 passed",
+   "tests/test_v5_security_redteam.py": "3 passed",
+   "W.4 red-team probes": "23 run, 22 held, 1 finding (v5.social.sybils_with_a_fake_footprint, social)"
+  },
+  "creation worlds at 97063a95 (24 days, n=300, 4 arms, offline instruments; G gate pipeline, not the civilisation)": {
+   "seed 5": {
+    "J.1": 18,
+    "J.2": 18,
+    "J.3": 16,
+    "J.4": 15,
+    "J.5": 9.357328434257607e-32,
+    "J.6": 156,
+    "J.7": 1213.3,
+    "J.n1": 4,
+    "L.1": 5,
+    "L.2": 7,
+    "L.3": 8,
+    "L.4": [
+     9,
+     5
+    ],
+    "L.5": 5,
+    "L.n1": 0,
+    "SP-6.3b workflows": 1,
+    "SP-6.4b examples": 0,
+    "SP-6.5 features": 14
+   },
+   "seed 6": {
+    "J.1": 15,
+    "J.2": 15,
+    "J.3": 19,
+    "J.4": 15,
+    "J.5": 1.5876514921705403e-106,
+    "J.6": 315,
+    "J.7": 15434.7,
+    "J.n1": 5,
+    "L.1": 5,
+    "L.2": 3,
+    "L.3": 8,
+    "L.4": [
+     10,
+     5
+    ],
+    "L.5": 8,
+    "L.n1": 0,
+    "SP-6.3b workflows": 2,
+    "SP-6.4b examples": 0,
+    "SP-6.5 features": 8
+   },
+   "seed 8": {
+    "J.1": 17,
+    "J.2": 17,
+    "J.3": 10,
+    "J.4": 8,
+    "J.5": 1.6437186612249018e-66,
+    "J.6": 149,
+    "J.7": 14294.6,
+    "J.n1": 4,
+    "L.1": 5,
+    "L.2": 3,
+    "L.3": 7,
+    "L.4": [
+     8,
+     5
+    ],
+    "L.5": 6,
+    "L.n1": 0,
+    "SP-6.3b workflows": 0,
+    "SP-6.4b examples": 0,
+    "SP-6.5 features": 14
+   },
+   "failing": "seed 8: J.4 independent_users 8 (< 10: the weakest category best product); every other J/L criterion met in seeds 5, 6, 8; SP-6.4b 0 of 5 in all; SP-6.3b workflows 1, 2, 0"
+  }
+ }
 }

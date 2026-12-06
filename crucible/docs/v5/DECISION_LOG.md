@@ -315,6 +315,66 @@ derived artifacts stay marked non-commercial research only and no MIND data is r
 agent accepted the licence on the owner's behalf or used a credential. Follow-up when the official files are available:
 verify the mirror against them (or re-fit) and record the acceptance (who, when, licence version).
 
+## D-42 Adoption by execution behind an attested package boundary (2026-11-26, workstream G, wave 3b)
+File ablation (wave 2) could not tell "the output depends on the package's files" from "the dependent uses the
+package" (KNOWN_OPEN W.4: a dependent that returns the length of the package's source was credited as adopting it;
+O's note: a program inspecting the ablation stub, or an advisory reproduction sniffing file content). Decision:
+measurement runs of `pkg.exec`, `pkg.ci` and advisory reproductions mount, in place of every locked package, a
+generated proxy of the public API its release declared; a call crosses through the parent to the package's own
+sandbox process. A package is credited only if an unablated control run (at an RNG-drawn position) reproduces the
+reported outcome exactly, the parent saw the package called in it, and in the run where the package's calls are
+refused the dependent called it and the outcome changed. Consequences: the dependent never holds the package's files
+in a measurement run (reading, hashing or listing them is not reproduced and credits nothing); a package is attested
+through its declared JSON API only (documented limit); a program that calls the package and branches on whether the
+call succeeded is credited (it executed the package). The red team's source-reading probe holds and moved from
+KNOWN_OPEN to FIXED_BY_OWNERS; two probes were added (inspecting the measurement runs, an advisory by sniffing the
+source).
+
+## D-43 Technology invention in civilisations is done by the population's autonomous developers (2026-11-26, workstream G, wave 3b)
+INT found invention inert in civilisations (no declarations, trials or packages). Decision: module `devs`
+(`crucible.innovation.devs`) makes the most technical individuals of the one population developers who act through
+the ordinary tools as themselves, from public observables only (requests for help, the registry's public counts,
+package search, their own metrics, statement and tickets), with developer labour modelled (FR-DEV-1, devs.labour:
+an understood task is written as one of its known reference approaches, chosen by craft; quality is measured by
+world physics). Gates J and L, SP-6.3, SP-6.3b and SP-6.5b are measured in civilisations built by
+`crucible.civ.generator` plus `devs` and work activities on generated, undocumented and composed task categories
+(`innovation.inventworld.civ_spec`), with counterfactual arms that differ only in the developers' module config
+(garbage programs, no building for generated categories, no building for documented formats; `innovation.civexp`).
+No creator is scripted (the wave-2 scripted creators remain for historical tests). A product's category is the task
+its users rely on it for; J.7 is the population's hand-work minutes (a pre-existing resource) saved against the arm
+in which the category is not built. Population principals `p<i>` may own repositories (additive change in
+services/code.py). Rules out: counting a scripted reference agent's product as evidence of open-ended creation in a
+civilisation.
+
+Addendum (wave 3b repair pass 2, DEF-G-15): the labour model no longer covers rules nobody documented. For a task
+known only through worked examples (an exemplified generated category) every reference tier carries the world's
+hidden rule, so a developer writing one would hold knowledge no participant can have. Decision: requesters of such a
+task post what they make of their own example by hand (`economy.work.Work.worked_example`, additive); developers keep
+notes of those worked examples and INDUCE the rule from them (`innovation.induce`; an induction model per family,
+transform first), write their program from what they induced, and decide versions, pull-request proposals and
+reviews by measured accuracy on their own notes in the sandbox (a private bench repository run with `pkg.exec`).
+Families without an induction model are out of reach of own programs (composition only). Documented rules keep the
+labour model (reference algorithms, FR-DEV-1). Rules out: an in-world program whose source contains a generated
+category's hidden rule or a reference solver of an undocumented category.
+
+## D-44 Workflows combining independently created services are registry objects (2026-11-26, workstream G, wave 3b)
+SP-6.3b requires workflows of independently created services as first-class registry objects. Decision: a
+workflow is a live service of its composer with its own capability declaration plus a `caps.compose` record naming
+>= 2 live declarations of other providers; it is `declared` until the registry observes the composer's service
+calling every component successfully (service-to-service calls through the cloud, `cap_deps`), then `verified`
+(invariant-checked). Demand for workflows comes from work activities on composed task categories ("a, then b on its
+result", `usefulness.category.compose`, registered by `economy.work` from a `compose` family: an additive change);
+developers compose when live services of other developers for both stages convert their triers, else write the
+task stage by stage. Independence of the component creators is the evaluator's verdict (`innovation.gates`).
+
+Addendum (same wave, continuation): SP-6.4b is measured on the same civilisation arms with the one relation graph,
+which gained two providers that read world state (compute providers' core capacity, `compute_market`; the freight
+network, `freight`). A mechanism counts only when a need of that kind first appears after genesis and its derivation
+path (rule plus the providers of its edges, never a node name) shows it; of Part 6.4's seven examples only the five
+SP-6.4b names (workflow change, transport or market access, coordination, content communities and tools, education)
+count towards `need_mechanism_examples`; reliability bottleneck and computing demand are reported separately.
+Mechanisms with no live module are reported as not demonstrated rather than supplied as data (relations given as
+data are SP-6.4's generality instrument and count as designer-supplied demand here).
 ## D-39 The population's economic life beyond work: exchanges, the labour market and institutions (2026-11-26, workstream F, wave 3b)
 INT found marketplaces, employment and institutions inert in every civilisation (no population activity). They now
 carry continuing activity through the ONE population's own sessions, registered by `economy.work` (which every
