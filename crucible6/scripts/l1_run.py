@@ -284,7 +284,8 @@ def main():
         if a.pilot:
             write_json(out / "pools" / "eval_pool.json", eval_pool.manifest())
     manifest["wall_s"]["pools"] = time.time() - t0
-    log(f"pools ready ({len(train_pool)} train, {len(eval_pool)} eval) in {time.time() - t0:.0f}s")
+    n_eval = 0 if a.train_only else len(eval_pool)          # train-only runs hold no evaluation pool (R-L1-3)
+    log(f"pools ready ({len(train_pool)} train, {n_eval} eval) in {time.time() - t0:.0f}s")
 
     if a.n_worlds % a.devices:
         raise SystemExit("--n-worlds must be divisible by --devices")
