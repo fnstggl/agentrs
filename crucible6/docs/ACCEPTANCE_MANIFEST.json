@@ -492,9 +492,27 @@
    "kind": "engineering",
    "requirement": "Learners cannot access hidden state, source code, reference solvers, other learners' private state or evaluation secrets.",
    "planned_milestone": "M2",
-   "status": "NOT_STARTED",
-   "criteria": null,
-   "criteria_history": [],
+   "status": "IN_PROGRESS",
+   "criteria": {
+    "procedure": "E11/v1 (isolation: orchestrator, simulator, evaluator, learner roles under separate uids; Landlock+seccomp jail from C5; client SDK only; frame audit; jail-disabled positive control per clause; Track A PPO bit-equality demo)",
+    "document": "crucible6/docs/status/O.json E11/v1 section",
+    "document_commit": "c6/iso 95a0ed825 (committed before any evidence run)",
+    "document_sha256": "4ad3d54606b4a05d153eae9c1f691b553cbba79fc2153695ae8a2b0db72f5813",
+    "rule": "all criteria E11.C1-C12 hold, each attack with its jail-disabled control succeeding"
+   },
+   "criteria_history": [
+    {
+     "at": "2026-12-06T09:15:10+00:00",
+     "criteria": {
+      "procedure": "E11/v1 (isolation: orchestrator, simulator, evaluator, learner roles under separate uids; Landlock+seccomp jail from C5; client SDK only; frame audit; jail-disabled positive control per clause; Track A PPO bit-equality demo)",
+      "document": "crucible6/docs/status/O.json E11/v1 section",
+      "document_commit": "c6/iso 95a0ed825 (committed before any evidence run)",
+      "document_sha256": "4ad3d54606b4a05d153eae9c1f691b553cbba79fc2153695ae8a2b0db72f5813",
+      "rule": "all criteria E11.C1-C12 hold, each attack with its jail-disabled control succeeding"
+     },
+     "note": "DEVIATION recorded: the criteria were committed (95a0ed825) before any evidence run, but registered by the lead only after the first evidence runs (4a540e91c, 8844d40e5). Acceptance requires an independent re-execution of the evidence by the reviewer after this registration."
+    }
+   ],
    "evidence": [],
    "review": null,
    "note": "criteria are fixed (and registered) before the first evidence run; changes after results need a DECISION_LOG entry and an independent rerun"
