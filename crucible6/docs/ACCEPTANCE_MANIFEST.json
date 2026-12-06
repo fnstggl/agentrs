@@ -212,7 +212,7 @@
    "kind": "engineering",
    "requirement": "The resulting construction changes downstream world behavior.",
    "planned_milestone": "M2",
-   "status": "IN_PROGRESS",
+   "status": "PASSED",
    "criteria": {
     "procedure": "E5/v4 (E5/v3 placebo-distribution test K=10, margin 2, + field built without heating the machine + INVALID-on-violation preconditions P1 reactants intact at both checkpoints, P2 factual >= 4 target reactions, P3 chamber sites below activation during field construction)",
     "document": "crucible6/docs/status/F.json section \"E5/v4\"",
@@ -305,23 +305,30 @@
       "scope": "engineering, Track D, designed worlds; not blind (parameters after E5/v2 data; the 7 variants passed E5/v1); procedure validated beforehand on 6 disjoint DEV variants (all criteria 6/6, archived under /workspace/crucible6-runs/development/E5v4-dev/)"
      },
      "note": "E5/v4 registered by the lead before any run on the registered variants, after dev-set validation"
+    },
+    {
+     "at": "2026-12-06T07:25:50+00:00",
+     "criteria": {
+      "procedure": "E5/v4 (E5/v3 placebo-distribution test K=10, margin 2, + field built without heating the machine + INVALID-on-violation preconditions P1 reactants intact at both checkpoints, P2 factual >= 4 target reactions, P3 chamber sites below activation during field construction)",
+      "document": "crucible6/docs/status/F.json section \"E5/v4\"",
+      "document_commit": "c6/f db901cb92 (implementation pinned c6/f 5df14acb6)",
+      "document_sha256": "e74b4f1e75e779fec92cffd35cbf4df038a2d1f7816f272ce26d6f41602743b6",
+      "rule": "no structural assertion or precondition fails AND every criterion E5v4.1-E5v4.7 holds in >= 6 of 7 registered designed variants; generated section reported only",
+      "scope": "engineering, Track D, designed worlds; not blind (parameters after E5/v2 data; the 7 variants passed E5/v1); procedure validated beforehand on 6 disjoint DEV variants (all criteria 6/6, archived under /workspace/crucible6-runs/development/E5v4-dev/)"
+     },
+     "note": "PASSED (scoped) after independent review of the E5/v4 run"
     }
    ],
    "evidence": [
     {
-     "record": "crucible6/evidence/E5v2.json (c6/f 03c110a4f)",
-     "raw": "/workspace/crucible6-runs/acceptance/E5v2/20261206T062454Z-be3482919/ (archive pending)",
-     "commit": "be3482919"
-    },
-    {
-     "record": "crucible6/evidence/E5v3.json (c6/f 6ce5536fa)",
-     "raw": "/workspace/crucible6-runs/acceptance/E5v3/20261206T064729Z-2a2e47492/",
-     "commit": "2a2e47492"
+     "record": "crucible6/evidence/E5v4.json (c6/f 828a566a4)",
+     "raw": "crucible6/evidence/raw/c6-m2-E5v2-v4-raw.tar.zst sha256 6632c23d884d8fcc8d63dccd74692d815eb48a9b10bec730a96d60255c735b9b (E5v4/20261206T071316Z-db901cb92 plus the failed v2/v3 runs)",
+     "commit": "db901cb92"
     }
    ],
-   "review": "crucible6/docs/reviews/M2_E345_REVIEW.md (c6/r 124521307): 17 criteria recomputed from raw, all 7 variants re-executed from a fresh clone (identical), no state edits, elementary actions only",
+   "review": "crucible6/docs/reviews/M2_E5v4_REVIEW.md (c6/r a600c6094): criteria/preconditions recomputed from raw (21/21 placebo verdicts match), all 7 variants re-executed from a fresh clone, the placebo test detects removals of 1 reactant unit",
    "note": "criteria are fixed (and registered) before the first evidence run; changes after results need a DECISION_LOG entry and an independent rerun",
-   "scope_note": "E5/v3 FAILED as registered (valid run, all assertions held): composite criteria 0/7 because the procedure built the placebo field beside the machine first, the agents' dissipated work heated the chamber sites above activation and the reactants reacted on heat alone during construction (12/12 converted before the test checkpoint); chamber-alone criteria 6/7. Reported generated section (staged G1G3, pre-L17): seed 2 met every criterion (composite effect 13 vs placebo max 1). Lesson: Track D procedures need precondition assertions (the tested artifact still holds its reactants at each test checkpoint) and must be validated on development variants disjoint from the registered ones. E5/v4 to follow."
+   "scope_note": "E5/v4 PASSED (after E5/v1 rejected as recorded, E5/v2 and E5/v3 FAILED): Track D on designed v2 worlds; NOT blind; one construction across 7 law variants; generated worlds 0/3 (construction affordance of generated worlds is the open E5g target); outcome saturates by tick 17-24 of 64 (an unsaturated or time-resolved outcome is required for the next version); chamber heat 93 vs activation 100 before S0, guarded by precondition P1"
   },
   {
    "id": "E6",
