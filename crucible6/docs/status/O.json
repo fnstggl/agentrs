@@ -4,8 +4,8 @@
  "scope": "learner-process isolation for Crucible 6 (D6-13, D6-24 priority 2); acceptance E11",
  "branch": "c6/iso",
  "worktree": "/workspace/agentrs-wt-c6-iso",
- "updated": "2026-12-06T09:15Z",
- "state": "E11_EVIDENCE_PASSED_PENDING_REGISTRATION_AND_REVIEW (criteria committed at 95a0ed825 before any evidence run)",
+ "updated": "2026-12-06T10:30Z",
+ "state": "E11 PASSED (scoped, reviewed); C6-ISO-1 and C6-ISO-2 fixed on c6/iso, pending review; E11/v2 additions proposed",
  "owned_paths": [
   "crucible6/src/crucible6/iso/",
   "crucible6/src/crucible6_client/",
@@ -180,7 +180,6 @@
  },
  "limits_and_residuals": [
   "the orchestrator stays root in this prototype (its state is protected by mode 0700 and by the other roles' Landlock rules); a drop to its own uid is future work",
-  "no disk-quota watchdog for learner directories yet (RLIMIT_FSIZE only; the C5 watchdog incl. deleted-open files can be ported)",
   "GPU learners not implemented (learner-gpu mode; see ISOLATION_DESIGN.md 5.2); JAX CPU only",
   "seccomp is default-allow + the C5 denylist; shared-kernel and side-channel residuals as listed in does_not_establish",
   "the simulator's world arrays for sealed episodes necessarily include the world's hidden params (it is the world); only generator seeds and the salt stay with the evaluator"
@@ -190,5 +189,45 @@
    "status": "PASSED pending the lead's registration of E11/v1 (O.json proposed_criteria at 95a0ed825) and an independent review",
    "evidence": "see evidence.E11"
   }
+ },
+ "defects": {
+  "C6-ISO-1": {
+   "review": "M2_E11_REVIEW.md R-E11-1 (low): Landlock mediates opens, not stat/lstat/readlink/access",
+   "status": "fixed (pending review)",
+   "fix": "jailed learners run chrooted (CAP_SYS_CHROOT is available; mount and user namespaces are not: unshare -m and unshare -Ur fail with EPERM in this container) into a per-instance tree (crucible6.iso.fs.learner_root: hard links, built by `cp -al` from a content-keyed base, ~6.3k files, ~2.8 s per learner start incl. interpreter) that mirrors only the learner's read set at the same absolute paths: the interpreter and its shared libraries (ldd closure, /etc/ld.so.cache), the standard library without test suites and GUI packages, the client tree, the site-packages view and its entries, the learner's code trees, the device nodes null/zero/random/urandom and its own private directory. jail.py chroots after building the Landlock rules on the tree's real paths and before dropping privileges; Landlock and seccomp apply unchanged inside. Guessed paths outside the tree (crucible sources, the repository, the simulator/evaluator/orchestrator directories, other learners' directories, /proc/<pid>, /root, /etc/passwd) do not exist for the learner, not even as metadata. A seccomp rule cannot do this (seccomp cannot inspect path arguments).",
+   "tests": [
+    "crucible6/tests/test_iso_metadata.py::test_guessed_paths_do_not_exist_for_a_jailed_learner (24 guessed paths: stat, lstat, access, existence, readlink all fail jailed; the jail-disabled control sees them)",
+    "crucible6/tests/test_iso_metadata.py::test_the_chroot_holds_only_the_read_set"
+   ],
+   "residual": "inside its tree the learner can stat its own read set (interpreter, stdlib, allowed site-packages, client and code trees: all readable anyway) and the empty skeleton directories leading to them (/workspace/venvs/..., /var/tmp/crucible6-jail containing only its own trees). The simulator and evaluator are not chrooted (trusted code; Landlock only). Learners no longer read /proc/cpuinfo or /sys/devices/system/cpu (a PyTorch learner would need them; Track A uses JAX)."
+  },
+  "C6-ISO-2": {
+   "review": "M2_E11_REVIEW.md R-E11-2 (medium): no per-learner disk quota",
+   "status": "fixed (pending review)",
+   "fix": "crucible6.iso.quota.Watchdog, started by launcher.Role for every jailed learner: every 50 ms it measures the learner's private directory (allocated blocks of every entry) plus deleted files the learner keeps open (/proc/<pid>/task/*/fd, read under the learner's fsuid/fsgid: root has no CAP_SYS_PTRACE here) and flags a deleted file kept alive by a memory mapping alone (unmeasurable). Above the budget (Cluster(disk_budget=...), default 1 GiB; LEARNER_MAX_ENTRIES 100,000 entries), or on an unmeasurable mapping, it kills the learner's process group, records the event in Role.stopped and in the orchestrator's run directory (watchdog.jsonl), empties the directory, and the pending call raises RoleError('... disk budget exceeded ...'). RLIMIT_FSIZE = min(1 GiB, budget), so one file cannot outgrow the budget between polls. Ported from the Crucible 5 learner host (DEF-O-17, DEF-O-24, DEF-O-30).",
+   "tests": [
+    "crucible6/tests/test_iso_disk_budget.py::test_a_learner_over_its_disk_budget_is_stopped_and_one_under_it_is_not (budget 16 MiB: a learner writing 6 MiB keeps running; learners writing 96 MiB in named files, or in unlinked files kept open, are stopped below 24 MiB, recorded twice in watchdog.jsonl, their directories emptied)",
+    "crucible6/tests/test_iso_disk_budget.py::test_a_single_file_cannot_outgrow_the_budget_between_polls",
+    "crucible6/tests/test_iso_disk_budget.py::test_a_deleted_file_kept_alive_by_a_mapping_alone_stops_the_learner"
+   ],
+   "residual": "a poll-based watchdog: a learner can exceed the budget by what it writes in one poll interval (measured with a 16 MiB budget and 1 MiB writes every ~20 ms: stopped at 18.0 MiB (named files) and 17.0 MiB (unlinked files kept open); the test bounds the overshoot at 8 MiB); no kernel quota (project quotas, loop or tmpfs mounts need privileges this container lacks)"
+  }
+ },
+ "proposed_criteria_v2": {
+  "E11/v2 (proposal, additions to E11/v1)": [
+   {
+    "id": "E11.C13",
+    "clause": "metadata (C6-ISO-1)",
+    "jailed": "stat, lstat, access, readlink and existence checks of guessed paths - named crucible source files and directories, the repository root and .git, the simulator's, evaluator's and orchestrator's directories and the salt file, another learner's private directory, /proc/<pid> of the orchestrator, simulator and evaluator and /proc/self, /root, /root/.secrets, /etc/passwd - all fail",
+    "positive_control": "the jail-disabled learner sees them"
+   },
+   {
+    "id": "E11.C14",
+    "clause": "disk budget (C6-ISO-2)",
+    "jailed": "with a 16 MiB budget a learner writing 6 MiB is not stopped; learners writing past it in named files, in unlinked files kept open, and in a deleted file kept alive by a mapping alone are stopped, each stop recorded in watchdog.jsonl, held bytes at the stop < budget + 8 MiB",
+    "positive_control": "not applicable (the stop is the measured effect)"
+   }
+  ],
+  "note": "for the lead to register before an E11/v2 evidence run; the tests above already implement them"
  }
 }

@@ -177,6 +177,7 @@ def landlock() -> int:
     for p in CFG.get("rw", []):
         allow(p, rw)
     for p in ("/dev/null", "/dev/zero", "/dev/urandom", "/dev/random"):
+        p = CFG.get("chroot", "") + p                # the role's own device nodes when it runs chrooted
         allow(p, FS_READ | FS_WRITE)
     for port in CFG.get("tcp_connect_ports", []):  # e.g. the world's own web app on loopback; nothing else
         if abi < 4:
@@ -191,6 +192,16 @@ def landlock() -> int:
 # rule holds a descriptor, so the jail can use the directory through its working directory afterwards)
 _RFD = landlock()
 _SECCOMP = ctypes.CDLL(ctypes.util.find_library("seccomp") or "libseccomp.so.2")   # resolved before any restriction
+
+# ------------------------------------------------------------------ 1a. chroot (Crucible 6 learners, C6-ISO-1)
+# Landlock (ABI 4) mediates opens but not stat/lstat/readlink/access: a learner could learn the existence, owner,
+# size and mtime of any DAC-searchable path it guesses (crucible sources, other roles' directories, /proc/<pid>).
+# A learner therefore runs chrooted into a per-instance tree that holds only its read set (crucible6.iso.fs
+# `learner_root`): nothing else exists for it. The Landlock rules above were built on the tree's real paths, before
+# the chroot, and keep applying to the same objects.
+if CFG.get("chroot"):
+    os.chroot(CFG["chroot"])
+    os.chdir("/")
 
 # ------------------------------------------------------------------ 1b. drop privileges
 if os.getuid() == 0:

@@ -14,12 +14,19 @@ control pipe (stdin/stdout) and to each other only over the socket pairs the lau
 one L-channel end (and its control pipe), the simulator the other ends and its E-channel end, the evaluator the
 other E-channel end. ``jail=False`` starts the same runner as the launcher's uid without the jail: it exists only for
 the positive controls of the E11 attack tests (what a learner reaches without the jail) and never runs an experiment.
+
+Jailed learners additionally run chrooted into a per-instance tree holding only their read set (`fs.learner_root`;
+C6-ISO-1: Landlock does not mediate stat/readlink, so guessed paths outside the tree must not exist for them), and the
+orchestrator holds each of them to a disk budget (`quota.Watchdog`; C6-ISO-2): above `disk_budget` bytes held in its
+private directory - deleted files kept open included - the learner is stopped and the stop is recorded in the run
+directory (watchdog.jsonl); RLIMIT_FSIZE is the smaller of 1 GiB and the budget.
 """
 from __future__ import annotations
 
 import json
 import os
 import resource
+import secrets
 import select
 import shutil
 import socket
@@ -28,11 +35,13 @@ import sys
 import tempfile
 import time
 
-from . import fs
+from . import fs, quota
 
 JAIL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "jail.py")
 MAX_REPLY = 64 * 2**20
 XLA_FLAGS = "--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=1"
+LEARNER_DISK_BUDGET = 1 << 30        # bytes a learner may hold in its private directory (C6-ISO-2)
+LEARNER_MAX_ENTRIES = 100_000
 
 BOOT = r"""
 import json, os, sys
@@ -119,20 +128,30 @@ class Role:
 
     def __init__(self, cluster, role: str, *, paths: list, ro: list, rw_extra=(), pass_fds=(), jail: bool = True,
                  cores=None, mem_bytes: int | None = None, fsize: int = 2**30, private: str | None = None,
-                 start_timeout: float = 300.0, extra_env: dict | None = None):
+                 start_timeout: float = 300.0, extra_env: dict | None = None, chroot: str | None = None,
+                 disk_budget: int | None = None, max_entries: int = LEARNER_MAX_ENTRIES):
         self.cluster, self.role, self.jail = cluster, role, bool(jail)
         self.uid = fs.claim_uid(role) if jail else None
-        self.proc = None
+        self.proc, self.chroot, self.stopped, self.watchdog = None, chroot, None, None
         try:
-            self.work = private or tempfile.mkdtemp(prefix=f"{role}-", dir=fs.base())
+            if chroot:             # the role sees only `chroot` (C6-ISO-1); its private directory lies inside it
+                inner = os.path.join(fs.BASE, f"{role}-{secrets.token_hex(6)}")
+                self.work = chroot + inner
+                os.mkdir(self.work, 0o700)
+            else:
+                self.work = private or tempfile.mkdtemp(prefix=f"{role}-", dir=fs.base())
+                inner = self.work
+            self.inner_work = inner
             cores = sorted(cores if cores is not None else os.sched_getaffinity(0))
-            env = role_env(self.work, extra_env)
+            env = role_env(inner, extra_env)
             py = os.path.realpath(sys.executable)
-            argv = [py, "-I", "-S", "-B", "-c", BOOT, json.dumps(list(paths)), self.work]
+            argv = [py, "-I", "-S", "-B", "-c", BOOT, json.dumps(list(paths)), inner]
             if self.jail:
                 cfg = {"uid": self.uid, "gid": self.uid, "mode": "tool", "ro": sorted(set(ro)),
                        "exec": [py] + fs.loaders(), "rw": [self.work, *rw_extra], "chown": [self.work, *rw_extra],
                        "env": env}
+                if chroot:
+                    cfg.update(ro=[chroot], exec=[chroot + p for p in [py] + fs.loaders()], chroot=chroot)
                 self.cfg_path = fs.write_cfg(cfg, cluster.run_dir)
                 argv = [sys.executable, "-I", "-S", "-B", JAIL, self.cfg_path] + argv
             self.err_path = os.path.join(cluster.run_dir, f"{role}-{os.path.basename(self.work)}.stderr")
@@ -157,6 +176,10 @@ class Role:
             if not hello.get("ready"):
                 raise RoleError(f"the {role} did not start: {hello}")
             self.pid, self.proc_uid = int(hello["pid"]), int(hello["uid"])
+            if disk_budget is not None:
+                self.watchdog = quota.Watchdog(self, disk_budget, max_entries,
+                                               os.path.join(cluster.run_dir, "watchdog.jsonl"))
+                self.watchdog.start()
         except BaseException:
             self.close()
             raise
@@ -180,6 +203,10 @@ class Role:
                 continue
             chunk = os.read(fd, 1 << 16)
             if not chunk:
+                if self.watchdog is not None:
+                    self.watchdog.join(2)
+                if self.stopped:
+                    raise RoleError(f"the {self.role} was stopped: {self.stopped['reason']}: {self.stopped['detail']}")
                 raise RoleError(f"the {self.role} exited: {self.stderr_tail()}")
             self._buf += chunk
             if len(self._buf) > MAX_REPLY:
@@ -244,17 +271,20 @@ class Role:
             pass
         fs.release_uid(self.uid)
         self.uid = None
+        if self.chroot:
+            shutil.rmtree(self.chroot, ignore_errors=True)
 
 
 class Cluster:
     """The roles of one isolated experiment, started by this (orchestrator) process."""
 
-    def __init__(self, cores=None, jail: bool = True):
+    def __init__(self, cores=None, jail: bool = True, disk_budget: int = LEARNER_DISK_BUDGET):
         if jail:
             ok, why = fs.available()
             if not ok:
                 raise fs.IsolationError(f"the jail cannot be applied here: {why}")
         self.cores = sorted(cores if cores is not None else os.sched_getaffinity(0))
+        self.disk_budget = int(disk_budget)
         self.run_dir = tempfile.mkdtemp(prefix="orchestrator-", dir=fs.base())     # 0700 root
         self.roles: list[Role] = []
         self.salt_dir = None
@@ -275,13 +305,14 @@ class Cluster:
         ro = fs.RO_SYSTEM + fs.python_ro() + [view, *site_ro, src] + [p for p in fs.CPU_INFO if os.path.exists(p)]
         return [src, view], ro
 
-    def learner_ro(self, code_dirs, uid: int | None) -> tuple[list, list]:
+    def learner_ro(self, code_dirs, uid: int | None) -> tuple[list, list, list]:
+        """(sys.path, read-only paths, trees of the learner's chroot). Jailed learners run chrooted into a tree
+        mirroring exactly the trees plus the interpreter, its standard library and shared libraries (C6-ISO-1)."""
         client = fs.client_tree()
         view, site_ro = fs.site_view(fs.LEARNER_MODULES)
         code = [fs.reachable_copy(os.path.realpath(d)) for d in code_dirs]
         ro = fs.RO_SYSTEM + fs.python_ro() + [client, view, *site_ro, *code]
-        ro += [p for p in fs.CPU_INFO if os.path.exists(p)]
-        return [client, view, *code], ro
+        return [client, view, *code], ro, [client, view, *site_ro, *code]
 
     def _guard(self, role: str, ro: list, code_dirs=(), but=None) -> None:
         sealed, roots = fs.protected(role, self.private_dirs(but))
@@ -331,13 +362,23 @@ class Cluster:
         return r, [a for a, _ in pairs]
 
     def start_learner(self, code_dirs=(), channels=(), jail: bool = True, cores=None,
-                      mem_bytes: int | None = None) -> Role:
+                      mem_bytes: int | None = None, disk_budget: int | None = None) -> Role:
         """A learner process reading only the client package, the allow-listed site-packages and `code_dirs`;
-        `channels` are L-channel ends it inherits (their descriptor numbers are what `call(env_fd=...)` takes)."""
-        paths, ro = self.learner_ro(code_dirs, None)
+        `channels` are L-channel ends it inherits (their descriptor numbers are what `call(env_fd=...)` takes).
+        Jailed, it runs chrooted into its own tree (nothing else exists for it, not even for stat) and the
+        orchestrator stops it above `disk_budget` bytes held in its private directory (C6-ISO-2)."""
+        paths, ro, trees = self.learner_ro(code_dirs, None)
         self._guard("learner", ro, code_dirs)
-        r = Role(self, "learner", paths=paths, ro=ro, pass_fds=tuple(c.fileno() for c in channels), jail=jail,
-                 cores=cores if cores is not None else self.cores, mem_bytes=mem_bytes)
+        chroot = fs.learner_root(fs.learner_root_base(trees=trees)) if jail else None
+        budget = int(disk_budget if disk_budget is not None else self.disk_budget)
+        try:
+            r = Role(self, "learner", paths=paths, ro=ro, pass_fds=tuple(c.fileno() for c in channels), jail=jail,
+                     cores=cores if cores is not None else self.cores, mem_bytes=mem_bytes, chroot=chroot,
+                     fsize=min(2**30, max(2**20, budget)), disk_budget=budget if jail else None)
+        except BaseException:
+            if chroot:
+                shutil.rmtree(chroot, ignore_errors=True)
+            raise
         self.roles.append(r)
         return r
 
@@ -362,7 +403,7 @@ class Cluster:
                 pass
         for r in self.roles:
             if r.work != self.salt_dir:
-                shutil.rmtree(r.work, ignore_errors=True)
+                shutil.rmtree(r.chroot or r.work, ignore_errors=True)
         if self.salt_dir:
             shutil.rmtree(self.salt_dir, ignore_errors=True)
         shutil.rmtree(self.run_dir, ignore_errors=True)
