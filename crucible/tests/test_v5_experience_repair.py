@@ -87,7 +87,10 @@ if __name__ == "__main__":                                              # only t
     from crucible.experience import remote
     if {control!r}:                               # positive control: the processes started as before the fix
         remote._without_main = contextlib.nullcontext
-    out = remote.evaluate({{"tier": 1, "name": "rapid:net_routing"}}, {learner!r}, {{"hint": {secret!r}}})
+    # the control runs the learner unjailed (a spawned child, as before DEF-O-33): the jailed learner is not a
+    # multiprocessing child at all, so only the unjailed path can show what re-running __main__ put there
+    out = remote.evaluate({{"tier": 1, "name": "rapid:net_routing"}}, {learner!r}, {{"hint": {secret!r}}},
+                          jail=not {control!r})
     print(json.dumps({{"pid": os.getpid(), "status": out["learner_status"], "result": out["learner_result"],
                       "error": out["learner_error"], "processes": out["processes"]}}))
 '''

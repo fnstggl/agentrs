@@ -25,8 +25,14 @@ Keep the evaluator handle out of the learner's process too: a learner sharing a 
 
 The evaluation entry point is `evaluate` (W.2, SP-16c, OO.4): three processes. The world - with its verifier, its
 hidden configuration and its grader - lives in a spawned world process (`host`); the evaluated learner runs in a
-second spawned process that holds nothing but the participant pipe (no environment object, no world, no evaluator
-handle, no seed); the calling process is the evaluator and verifies after the learner returns:
+second process that holds nothing but the participant pipe (no environment object, no world, no evaluator handle, no
+seed), in the learner jail of `crucible.sandbox.learnerhost` (DEFECTS DEF-O-33): its own uid, claimed per instance;
+Landlock reading only system libraries, the standard library, site-packages without crucible, the learner client tree
+(`learnerhost.JAIL_FILES`: the experience package's learner side, no world, registry, domain, rapid, research or
+evaluator code) and the learner's own code; no /proc, no sockets, no new processes. Before the fix the learner was a
+plain `multiprocessing` child of the evaluator: same uid, no jail, the whole filesystem readable - the crucible
+sources (generators, graders), the evaluator's environment and memory (`/proc/<evaluator>/environ`). The calling
+process is the evaluator and verifies after the learner returns:
 
     out = evaluate({"tier": 1, "name": "pe_rule_induction"}, "crucible.experience.remote:reference_learner",
                    {"steps": 200})
@@ -37,8 +43,10 @@ its process (Python has no access control), so `make()` is never an evaluation p
 (`sealed_seed`, 62 random bits) unless the caller names one: a learner that can guess the seed of a deterministic
 world can rebuild it in its own process and read the hidden configuration (`crucible.experience.isolation` measures
 that attack; its positive control shows that it succeeds with a small seed). Processes of one uid are kept apart by
-the kernel's ptrace rules (Yama scope >= 1: a sibling cannot read the world process's memory); stronger isolation
-(another uid, seccomp) is the sandbox's job (`crucible.sandbox.isolation`).
+the kernel's ptrace rules (Yama scope >= 1: a sibling cannot read the world process's memory); the learner jail
+adds another uid, Landlock and seccomp. Where the jail cannot be applied (no root, Landlock or seccomp) `evaluate`
+fails closed with `isolation.JailUnavailable`, unless CRUCIBLE_ALLOW_UNJAILED_TOOLS=1 names the exception explicitly
+(the record then says ``learner_jailed: False``).
 
 The world and learner processes are started without the calling program's ``__main__`` module (`_without_main`):
 multiprocessing's spawn method would otherwise re-run an evaluator script's unguarded top-level code in both, and
@@ -368,39 +376,63 @@ def _learn(target: str, kw: dict, conn, out) -> None:
         conn.close()
 
 
-def evaluate(ref: dict, learner: str, learner_kw: dict | None = None, *, timeout: float = 3600.0,
-             start_timeout: float = 900.0, seed_draws: int = 3) -> dict:
-    """Evaluate a learner out of process. `ref` names the world as `host` takes it ({"tier", "name", "seed",
-    "reward_mode", "kw"}); without ``"seed"`` the world gets a `sealed_seed` that only this process knows. `learner`
-    ("module:function" or "file.py:function") is called in its own spawned process as ``fn(participant,
-    **learner_kw)`` with a `RemoteParticipant` and must return JSON data. This process keeps the evaluator handle:
-    after the learner returns (or fails, or exceeds `timeout` seconds) it verifies, records the world's identity and
-    closes the world. Returns the evaluator's record (the seed and the verdict included: evaluator side). A world that
-    cannot be built with a drawn sealed seed (a generator failure of that seed) is redrawn up to `seed_draws` times;
-    the failed draws are recorded."""
-    ref = dict(ref)
-    sealed = "seed" not in ref or ref.get("seed") is None
-    t0 = time.perf_counter()
-    failed: list[dict] = []
-    while True:
-        if sealed:
-            ref["seed"] = sealed_seed()
-        try:
-            part, ev = host(ref, timeout=start_timeout)
-            break
-        except RemoteError as e:
-            if not sealed or len(failed) + 1 >= int(seed_draws) or "environment process failed" not in str(e):
-                raise
-            failed.append({"seed": ref["seed"], "error": str(e)[:300]})
+def _learn_jailed(target: str, kw: dict, part, timeout: float, start_timeout: float, code_dirs, mem_mb: int) -> dict:
+    """Run the learner function `target` in the learner jail (`learnerhost.LearnerHost`, protocol experience-remote)
+    with the participant pipe of `part` as its only channel. A learner named by file sees that file alone, copied into
+    a private directory: its siblings (the evaluator's own script, data) stay unreadable. Returns the learner side of
+    the evaluation record."""
+    import shutil
+    import tempfile
+    from ..sandbox.learnerhost import LearnerFunctionError, LearnerHost, LearnerHostError
+    mod, _, fn = str(target).rpartition(":")
+    code = [os.path.realpath(d) for d in code_dirs]
+    single = None
+    if mod.endswith(".py"):
+        single = tempfile.mkdtemp(prefix="crucible-evaluated-")
+        dst = os.path.join(single, os.path.basename(mod))
+        shutil.copyfile(mod, dst)
+        os.chmod(dst, 0o644)
+        os.chmod(single, 0o755)
+        code.append(single)
+    rec = {"learner_status": "crashed", "learner_result": None, "learner_error": None, "learner_pid": None,
+           "learner_uid": None, "learner_exitcode": None}
+    try:
+        with LearnerHost(None, participant=part._conn, protocol="experience-remote", code_dirs=tuple(code),
+                         kind="experience-learner", mem_mb=int(mem_mb), cpu_s=int(timeout) + 60,
+                         start_timeout=float(start_timeout), op_timeout=float(timeout)) as h:
+            part._conn.close()                   # the evaluator keeps no participant handle
+            rec.update(learner_pid=h.pid, learner_uid=h.jail_uid)
+            jt = f"{h.jail_path(os.path.join(single, os.path.basename(mod)))}:{fn}" if single else str(target)
+            try:
+                value = h.function(jt, dict(kw or {}), timeout=float(timeout))
+                data = json.dumps(value, default=_jsonable, separators=(",", ":"), allow_nan=False)
+                if len(data) > LEARNER_RESULT_MAX:
+                    rec.update(learner_status="error",
+                               learner_error=[f"the learner's result is larger than {LEARNER_RESULT_MAX} bytes"])
+                else:
+                    rec.update(learner_status="ok", learner_result=json.loads(data))
+            except LearnerFunctionError as e:
+                rec.update(learner_status="error", learner_error=[str(e.error), str(e.trace or "")])
+            except (TypeError, ValueError) as e:
+                rec.update(learner_status="malformed", learner_error=f"{type(e).__name__}: {e}")
+            except LearnerHostError as e:
+                rec.update(learner_status="timeout" if "did not answer" in str(e) else "crashed",
+                           learner_error=str(e)[:2000])
+        rec["learner_exitcode"] = h.proc.returncode
+    finally:
+        if single:
+            shutil.rmtree(single, ignore_errors=True)
+    return rec
+
+
+def _learn_spawned(target: str, kw: dict, part, timeout: float) -> dict:
+    """The learner as a plain spawned child of the evaluator (same uid, no jail): the path before DEF-O-33, kept only
+    for `evaluate(jail=False)`."""
     ctx = mp.get_context("spawn")
     r_parent, r_child = ctx.Pipe(duplex=False)
-    lp = ctx.Process(target=_learn, args=(str(learner), dict(learner_kw or {}), part._conn, r_child), daemon=True)
-    try:
-        with _without_main():
-            lp.start()
-    except BaseException:
-        ev.close()
-        raise
+    lp = ctx.Process(target=_learn, args=(str(target), dict(kw or {}), part._conn, r_child), daemon=True)
+    with _without_main():
+        lp.start()
     # the evaluator keeps no participant handle and no write end of the learner's report pipe
     part._conn.close()
     r_child.close()
@@ -418,6 +450,56 @@ def evaluate(ref: dict, learner: str, learner_kw: dict | None = None, *, timeout
         lp.terminate()
         lp.join(timeout=10)
     r_parent.close()
+    return {"learner_status": status, "learner_result": result, "learner_error": error, "learner_pid": lp.pid,
+            "learner_uid": os.getuid(), "learner_exitcode": lp.exitcode}
+
+
+def evaluate(ref: dict, learner: str, learner_kw: dict | None = None, *, timeout: float = 3600.0,
+             start_timeout: float = 900.0, seed_draws: int = 3, code_dirs: tuple[str, ...] = (),
+             learner_mem_mb: int = 3072, jail: bool = True) -> dict:
+    """Evaluate a learner out of process. `ref` names the world as `host` takes it ({"tier", "name", "seed",
+    "reward_mode", "kw"}); without ``"seed"`` the world gets a `sealed_seed` that only this process knows. `learner`
+    ("module:function" or "file.py:function") is called in the learner jail (module docstring) as ``fn(participant,
+    **learner_kw)`` with a `RemoteParticipant` and must return JSON data. A module must be importable from the jail
+    tree (`crucible.experience.remote:reference_learner`, `...:tool_value_learner`, the red team's adversaries) or
+    from `code_dirs` (read-only); a file is copied alone into a private directory. This process keeps the evaluator
+    handle: after the learner returns (or fails, or exceeds `timeout` seconds) it verifies, records the world's
+    identity and closes the world. Returns the evaluator's record (the seed and the verdict included: evaluator side).
+    A world that cannot be built with a drawn sealed seed (a generator failure of that seed) is redrawn up to
+    `seed_draws` times; the failed draws are recorded. ``jail=False`` runs the learner as a plain spawned child of this
+    process, as before DEF-O-33: it exists only for the adversarial demonstrations of `crucible.experience.isolation`
+    (positive controls showing what an unjailed learner reaches) and must never evaluate a learner."""
+    from ..sandbox import isolation
+    jailed = bool(jail)
+    if jailed:
+        ok, why = isolation.available()
+        if not ok:
+            if not isolation.allow_unjailed():
+                raise isolation.JailUnavailable(why)
+            jailed = False
+    ref = dict(ref)
+    sealed = "seed" not in ref or ref.get("seed") is None
+    t0 = time.perf_counter()
+    failed: list[dict] = []
+    while True:
+        if sealed:
+            ref["seed"] = sealed_seed()
+        try:
+            part, ev = host(ref, timeout=start_timeout)
+            break
+        except RemoteError as e:
+            if not sealed or len(failed) + 1 >= int(seed_draws) or "environment process failed" not in str(e):
+                raise
+            failed.append({"seed": ref["seed"], "error": str(e)[:300]})
+    try:
+        if jailed:
+            lr = _learn_jailed(str(learner), dict(learner_kw or {}), part, timeout, min(start_timeout, 300.0),
+                               code_dirs, learner_mem_mb)
+        else:
+            lr = _learn_spawned(str(learner), dict(learner_kw or {}), part, timeout)
+    except BaseException:
+        ev.close()
+        raise
     try:
         ev.close_participant()
         verification = ev.verify()
@@ -427,9 +509,11 @@ def evaluate(ref: dict, learner: str, learner_kw: dict | None = None, *, timeout
         ev.close()
     return {"interface": "crucible-experience-evaluation/1", "ref": ref, "seed_sealed": sealed,
             "seed_draws_failed": failed,
-            "learner": str(learner), "learner_status": status, "learner_result": result, "learner_error": error,
-            "learner_exitcode": lp.exitcode, "verification": verification, "describe": identity, "digest": digest,
-            "processes": {"evaluator": os.getpid(), "learner": lp.pid, "world": ev._proc.pid},
+            "learner": str(learner), "learner_status": lr["learner_status"], "learner_result": lr["learner_result"],
+            "learner_error": lr["learner_error"], "learner_exitcode": lr["learner_exitcode"],
+            "learner_jailed": jailed, "learner_uid": lr["learner_uid"],
+            "verification": verification, "describe": identity, "digest": digest,
+            "processes": {"evaluator": os.getpid(), "learner": lr["learner_pid"], "world": ev._proc.pid},
             "wall_s": round(time.perf_counter() - t0, 3)}
 
 

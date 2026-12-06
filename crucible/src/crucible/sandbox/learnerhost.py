@@ -40,7 +40,11 @@ install's copy, an editable install's ``.egg-link``/``.pth``/finder files), ``.p
 cannot list site-packages itself. A host whose read-only, executable or code paths would still contain this
 checkout's package, its repository root or an installed crucible (e.g. a checkout below ``/usr``, a code directory
 inside the package, crucible installed into the interpreter's own standard-library tree) refuses to start. A learner
-that needs more of crucible brings it in its own code directories; nothing else of crucible is readable.
+that needs more of crucible brings it in its own code directories; nothing else of crucible is readable. The same
+jail (`learner_jail`) runs the research instrument's hosted learners (`research.v5.hosted.HostedLearner`, DEF-O-32)
+and every learner `crucible.experience.remote.evaluate` evaluates (DEF-O-33); for the latter the jail tree also holds
+the experience package's learner side. Of /proc and /sys only the machine-wide CPU description is readable
+(`CPU_INFO`: PyTorch refuses to start without it).
 
 Limits: process-level isolation on a shared kernel (no VM); the learner may use the CPU, memory and time its
 rlimits allow and may write within its private directory (RLIMIT_FSIZE per file, a watchdog-enforced quota for the
@@ -70,15 +74,32 @@ MAX_CKPT_FILE = 256 * 2**20      # largest arch.json / params.npz the host copie
 NPROC = 512                      # tasks (threads) a learner process's own uid may hold
 DISK_POLL_S = 0.05               # how often the host measures the learner's private directory (was 0.25 s: 3x a 32 MiB quota written before a poll)
 
-# The crucible files a jailed learner process can read (DEFECTS DEF-O-31): the client SDK and the learner code shipped
-# with crucible - nothing of the worlds, domains, economy, rapid families, research instrument or evaluator. A listed
-# module may import only listed modules (tests/test_v5_learner_jail_sources.py checks it).
-JAIL_FILES = ("crucible/sandbox/learnersdk.py",        # participant protocol clients, episode driver, checkpoint writer
+# The crucible files a jailed learner process can read (DEFECTS DEF-O-31, DEF-O-32, DEF-O-33): the client SDK and the
+# learner code shipped with crucible - nothing of the worlds, domains, economy, rapid families, research instrument
+# or evaluator. A listed module may import only listed modules, except the world- or evaluator-side helpers named in
+# JAIL_LAZY_EXTERNAL, which a learner never calls and which fail in the jail by design
+# (tests/test_v5_learner_jail_sources.py checks both).
+JAIL_FILES = ("crucible/sandbox/learnersdk.py",        # participant protocol clients, episode driver, checkpoints,
+                                                       # the hosted-learner child (research/v5/hosted.py)
               "crucible/research/v5/learners.py",      # the built-in control learners (numpy only)
-              "crucible/redteam/v5/adversaries.py")    # the red team's adversarial learners (they import learners)
+              "crucible/redteam/v5/adversaries.py",    # the red team's adversarial learners (they import learners)
+              # the experience package's learner side (crucible.experience.remote.evaluate runs its learners here):
+              "crucible/experience/__init__.py",       # public names; world-side ones are imported lazily
+              "crucible/experience/observation.py", "crucible/experience/modes.py",
+              "crucible/experience/features.py", "crucible/experience/store.py", "crucible/experience/loop.py",
+              "crucible/experience/reference.py", "crucible/experience/statistical.py",
+              "crucible/experience/remote.py",         # RemoteParticipant and the built-in learner functions
+              "crucible/experience/isolation.py")      # the evaluation-path adversary (red-team probe code)
+JAIL_LAZY_EXTERNAL = ("crucible.core.evaluator_only", "crucible.core.kernel",      # experience.modes: world policies
+                      "crucible.experience.registry",                              # world construction
+                      "crucible.experience.probes", "crucible.experience.probes_tiers",   # evaluator-side probes
+                      "crucible.sandbox.learnerhost", "crucible.sandbox.isolation")   # remote.evaluate: the jail
 _TREE_VERSION = b"crucible-learner-jail-tree/1\n"
 _INIT = b'"""Learner jail copy (crucible.sandbox.learnerhost.JAIL_FILES): nothing else of crucible is here."""\n'
 STALE_S = 2 * 86400              # jail trees and site views unused this long are removed
+# Machine-wide CPU descriptions numerical libraries read at import (PyTorch's cpuinfo refuses to start without them;
+# the experience package's reference learner uses torch): no process's information, nothing of /proc/<pid>.
+CPU_INFO = ("/proc/cpuinfo", "/sys/devices/system/cpu")
 
 _BOOT = r"""
 import json, os, sys
@@ -96,6 +117,8 @@ def _jd(x):
         return x.item()
     if isinstance(x, np.ndarray):
         return x.tolist()
+    if isinstance(x, (set, frozenset)):
+        return sorted(x)
     return str(x)
 
 
@@ -108,6 +131,16 @@ def _target(spec):
     mod, _, fn = str(spec).rpartition(":")
     if not mod or not fn:
         raise ValueError("a target is named 'module:function', got %r" % (spec,))
+    if mod.endswith(".py"):                    # a learner file of a code directory (crucible.experience.remote._target)
+        from importlib import util
+        name = "crucible_evaluated_" + os.path.basename(mod)[:-3]
+        s = util.spec_from_file_location(name, mod)
+        if s is None or s.loader is None:
+            raise ImportError("cannot load %s" % mod)
+        m = util.module_from_spec(s)
+        sys.modules[name] = m
+        s.loader.exec_module(m)
+        return getattr(m, fn)
     return getattr(__import__(mod, fromlist=["_"]), fn)
 
 
@@ -156,13 +189,23 @@ for line in sys.stdin:
         else:
             out = {"ok": False, "error": "unknown op %r" % (op,)}
     except BaseException as e:
-        out = {"ok": False, "error": "%s: %s" % (type(e).__name__, str(e)[:500])}
+        import traceback
+        out = {"ok": False, "error": "%s: %s" % (type(e).__name__, str(e)[:500]),
+               "trace": traceback.format_exc(limit=6)[-4000:]}
     _reply(out)
 """
 
 
 class LearnerHostError(RuntimeError):
     pass
+
+
+class LearnerFunctionError(LearnerHostError):
+    """The learner's own code raised (`LearnerHost.function`): `error` is its "Type: message", `trace` its traceback."""
+
+    def __init__(self, msg: str, error: str | None = None, trace: str | None = None):
+        super().__init__(msg)
+        self.error, self.trace = error, trace
 
 
 def _site_packages() -> str:
@@ -419,6 +462,43 @@ def _exposure(paths, sealed: list[str], roots: list[str]) -> str | None:
     return None
 
 
+def learner_jail(uid: int, work: str, code_dirs=(), *, env: dict | None = None,
+                 protected: tuple[list[str], list[str]] | None = None) -> dict:
+    """The jail of one untrusted learner process (DEFECTS DEF-O-31; shared by `LearnerHost`, the research instrument's
+    `hosted.HostedLearner` and `crucible.experience.remote.evaluate`): {"cfg": the `isolation._write_cfg` configuration
+    for uid `uid` with read-write `work`, "sdk": the jail tree (`jail_tree`), "site": the site-packages view,
+    "code": {host code directory: the directory the jail reads}, "python": the interpreter}. Read-only: system
+    libraries, the standard library, the site-packages view, the jail tree and `code_dirs`, nothing else. Raises
+    LearnerHostError when any of its paths would expose crucible sources (fail closed)."""
+    sealed, roots = protected or _protected()
+    why = _exposure([os.path.realpath(d) for d in code_dirs], sealed, roots)
+    if why:
+        raise LearnerHostError(f"a learner code directory would expose crucible sources to the jail: {why}")
+    py = os.path.realpath(sys.executable)
+    paths = sysconfig.get_paths()
+    sdk = jail_tree()                                                    # crucible: JAIL_FILES only
+    view, site_ro = _site_view(_reachable_copy(_site_packages(), uid))
+    code = {os.path.realpath(d): _reachable_copy(os.path.realpath(d), uid) for d in code_dirs}
+    stdlib, plat = os.path.realpath(paths["stdlib"]), os.path.realpath(paths["platstdlib"])
+    sites = _site_dirs()
+    plat_ro = [plat]
+    if plat != stdlib and any((s + "/").startswith(plat + "/") for s in sites):
+        # a virtual environment's lib/pythonX.Y holds its site-packages, which only the view exposes
+        plat_ro = [os.path.join(plat, e) for e in sorted(os.listdir(plat))
+                   if not any((s + "/").startswith(os.path.join(plat, e) + "/") for s in sites)]
+    ro = isolation.RO_SYSTEM + [stdlib, os.path.join(stdlib, "lib-dynload"), *plat_ro, sdk, view, *site_ro,
+                                os.path.dirname(py), os.path.join(sys.base_prefix, "lib"), *code.values()]
+    exe = [py] + isolation._loaders()
+    why = _exposure(ro + exe + [work], sealed, roots)
+    ro += [p for p in CPU_INFO if os.path.exists(p)]
+    if why:                                                              # fail closed (module docstring)
+        raise LearnerHostError(f"the learner jail would expose crucible sources: {why}")
+    cfg = {"uid": uid, "gid": uid, "mode": "tool", "ro": sorted(set(ro)), "exec": exe, "rw": [work], "chown": [work]}
+    if env is not None:
+        cfg["env"] = dict(env)
+    return {"cfg": cfg, "sdk": sdk, "site": view, "code": code, "python": py}
+
+
 _INSTANCES = [0]
 UID_SPAN = 0x10000                # instance uids: isolation.UID_BASE + 0x10000 + [0, UID_SPAN)
 
@@ -553,31 +633,13 @@ class LearnerHost:
     def _start(self, participant, code_dirs, sealed, roots, mem_mb, cpu_s, disk_quota_mb) -> None:
         self.work = tempfile.mkdtemp(prefix="learner-", dir=isolation._base())
         self.out_dir = tempfile.mkdtemp(prefix="learner-out-")          # host side, root only
-        py = os.path.realpath(sys.executable)
-        paths = sysconfig.get_paths()
-        sdk = jail_tree()                                                # crucible: JAIL_FILES only (DEF-O-31)
-        view, site_ro = _site_view(_reachable_copy(_site_packages(), self.uid))
-        code = [_reachable_copy(os.path.realpath(d), self.uid) for d in code_dirs]
-        stdlib, plat = os.path.realpath(paths["stdlib"]), os.path.realpath(paths["platstdlib"])
-        sites = _site_dirs()
-        plat_ro = [plat]
-        if plat != stdlib and any((s + "/").startswith(plat + "/") for s in sites):
-            # a virtual environment's lib/pythonX.Y holds its site-packages, which only the view exposes
-            plat_ro = [os.path.join(plat, e) for e in sorted(os.listdir(plat))
-                       if not any((s + "/").startswith(os.path.join(plat, e) + "/") for s in sites)]
-        ro = isolation.RO_SYSTEM + [stdlib, os.path.join(stdlib, "lib-dynload"), *plat_ro, sdk, view, *site_ro,
-                                    os.path.dirname(py), os.path.join(sys.base_prefix, "lib"), *code]
-        exe = [py] + isolation._loaders()
-        why = _exposure(ro + exe + [self.work], sealed, roots)
-        if why:                                                          # fail closed (module docstring)
-            raise LearnerHostError(f"the learner jail would expose crucible sources: {why}")
-        self.ro_paths = sorted(set(ro))
-        self._cfg = isolation._write_cfg({"uid": self.uid, "gid": self.uid, "mode": "tool", "ro": self.ro_paths,
-                                          "exec": exe, "rw": [self.work],
-                                          "chown": [self.work],
-                                          "env": {"HOME": self.work, "TMPDIR": self.work, "OMP_NUM_THREADS": "1",
-                                                  "MKL_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1",
-                                                  "PYTHONHASHSEED": "0"}})
+        jail = learner_jail(self.uid, self.work, code_dirs, protected=(sealed, roots),
+                            env={"HOME": self.work, "TMPDIR": self.work, "OMP_NUM_THREADS": "1",
+                                 "MKL_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1", "PYTHONHASHSEED": "0"})
+        py, sdk, view, code = jail["python"], jail["sdk"], jail["site"], list(jail["code"].values())
+        self.code_map = dict(jail["code"])
+        self.ro_paths = jail["cfg"]["ro"]
+        self._cfg = isolation._write_cfg(jail["cfg"])
         pfd = -1
         fds: tuple = ()
         if participant is not None:
@@ -687,8 +749,17 @@ class LearnerHost:
         (protocol ``experience-remote``). Returns the function's JSON result."""
         r = self._call({"op": "function", "target": str(target), "kw": dict(kw or {})}, timeout=timeout)
         if not r.get("ok"):
-            raise LearnerHostError(f"{target} failed in the learner process: {r.get('error')}")
+            raise LearnerFunctionError(f"{target} failed in the learner process: {r.get('error')}",
+                                       error=r.get("error"), trace=r.get("trace"))
         return r.get("value")
+
+    def jail_path(self, path: str) -> str:
+        """Where the jail reads `path`, a file of one of the code directories (its reachable copy may differ)."""
+        rp = os.path.realpath(path)
+        for host, jailed in self.code_map.items():
+            if rp == host or rp.startswith(host + "/"):
+                return jailed + rp[len(host):]
+        raise LearnerHostError(f"{path} is not in a code directory of this learner")
 
     def call(self, method: str, *args) -> Any:
         """Call a public method of the learner inside its process (JSON arguments and result)."""
