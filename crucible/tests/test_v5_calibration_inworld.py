@@ -31,10 +31,13 @@ def _inputs(ctx, idx, now):
 
 def _declare(world, cols, owner):
     """The decision columns the harness reads, declared on the population table by the fixture (the population
-    declares its own when it wires the models); the population's tick may write them."""
+    declares its own when it wires the models); the population's tick may write them, and so may the fixture where
+    the population already owns one of them (c5c/w3b-pop declares `active` and `sessions` itself: without the grant
+    every population tick of the fixture world failed on the merged tree, 'may not write column pop.active')."""
     from crucible.substrate import columns
     columns.declare(world, "pop", columns.rows(world, "pop"), cols)
     columns.grant(world, "pop", list(cols), "pop")
+    columns.grant(world, "pop", list(cols), owner)
 
 
 @register_module
@@ -135,10 +138,18 @@ def test_wired_world_decisions_count_and_agree_with_check_provenance(wired):
     # the population's own provenance check sees the same organic rows (Audit raises when they diverge)
     cp = P.check_provenance(w, events=w.events_range(0), prefixes=("calibwired.",))
     assert cp["organic_population_rows"] > 0 and cp["forced_rows"] == 0
-    # the population's own session and activation decisions carry no provenance yet: counted, by kind
-    assert m["decision_events_without_model_provenance"] > 0
-    assert {"pop.session", "pop.activation"} & set(m["_without_by_kind"])
+    # every population-table decision batch without provenance is counted, by kind - recounted here from the log
+    # (on a tree where the population records its own session/activation decisions without provenance they are
+    # counted; c5c/w3b-pop records them with provenance, and the count is then 0); bookkeeping kinds never count
+    from collections import Counter
+    raw = Counter(e.payload["kind"] for e in w.log if e.type == "cols.batch" and e.payload["table"] == "pop"
+                  and IW.non_decision_reason(e.payload["kind"]) is None
+                  and not isinstance((e.payload.get("extra") or {}).get("decision"), dict))
+    assert m["decision_events_without_model_provenance"] == sum(raw.values())
+    assert m["_without_by_kind"] == dict(raw)
     assert not any(k.startswith(("attention.", "pop.init")) for k in m["_without_by_kind"])
+    # the recount is not vacuous: the population ran sessions (recorded as pop.session batches) in this world
+    assert any(e.type == "cols.batch" and e.payload["kind"] == "pop.session" for e in w.log)
 
 
 def test_wired_world_gives_four_reports_and_the_ad_holdout_matches(wired):
@@ -151,7 +162,12 @@ def test_wired_world_gives_four_reports_and_the_ad_holdout_matches(wired):
     ad = IW.ad_holdout_experiment(w, au=au)
     assert ad["protocol_violations"] == {"displayed_in_holdout": 0, "attention_without_display": 0}
     assert ad["mean_attention_displayed"] == pytest.approx([0.3] * ad["strata"])
-    assert ad["matching"], ad          # the world's display effect per attended display is Criteo's
+    # the world's display effect per attended display agrees with Criteo's (powered, not rejected) ...
+    assert ad["powered"] and abs(ad["z_shift"]) < 1.96, ad
+    # ... but 240 individuals over 16 days (7,832 decisions, 1,561 displays: 95% interval 0.84-2.32 around Criteo's
+    # 1.39) cannot show equivalence within the prespecified margin of 0.5 log-odds, so it is not a match (wave-3b
+    # repair: before, exactly this case counted as one). The gate's 21-day civilisation must be large enough.
+    assert not ad["equivalence"]["equivalent"] and not ad["matching"], ad
     with pytest.raises(IW.NotWired):
         IW.random_exposure_experiment(w, au=au)
 
@@ -232,6 +248,72 @@ def test_attention_adjusted_shift_matches_criteo_at_any_attention(attention):
     assert est["shift_ci95"][0] < m["criteo_shift"] < est["shift_ci95"][1]
     if attention < 0.5:
         assert est["shift_unadjusted"] < 0.8 * m["criteo_shift"]
+
+
+def test_an_uninformative_campaign_never_matches():
+    """Wave 3b: a campaign too small to tell the display effect from none has a wide interval, which a z test alone
+    would accept; a match also requires the world's interval to exclude a null effect."""
+    est = _campaign(0.19, n=3000, seed=3)
+    m = IW.match_criteo(est)
+    assert est["shift_ci95"][0] == 0.0 and not m["powered"] and not m["matching"], (est, m)
+    big = IW.match_criteo(_campaign(0.19))
+    assert big["powered"] and big["matching"]
+
+
+# KuaiRand's random-exposure reference as measured (open rate 0.186, own-topic log-odds ratio 0.40 on 89,752 rows)
+KR_REF = {"open_rate": 0.18645, "open_rate_se": 0.0013, "own_topic_log_odds_ratio": 0.4015,
+          "own_topic_log_odds_ratio_se": 0.0181, "rows": 89752}
+
+
+def _inserted(n, lor, seed=0):
+    rng = np.random.default_rng(seed)
+    own = rng.random(n) < 0.45
+    base = 0.155                                            # other-topic open rate so that the mixture is ~0.186
+    logit = np.log(base / (1 - base)) + np.where(own, lor, 0.0)
+    return rng.random(n) < 1 / (1 + np.exp(-logit)), own
+
+
+@pytest.mark.parametrize("n,lor,match", [(60_000, 0.40, True), (60_000, 0.0, False)])
+def test_random_exposure_matches_only_an_informative_agreeing_world(n, lor, match):
+    """Wave 3b: KuaiRand-like random insertions match; a world without the own-topic preference does not."""
+    y, own = _inserted(n, lor)
+    r = IW.random_exposure_estimate(y, own, ref=KR_REF)
+    assert r["matching"] is match and r["powered"] is match, r
+
+
+def test_a_random_exposure_experiment_too_small_to_detect_anything_never_matches():
+    """Wave 3b: with 300 insertions the z tests accept KuaiRand's values for most draws (the interval is wide); the
+    world's estimate does not detect the own-topic preference there, so it is not a match."""
+    accepted = []
+    for seed in range(40):
+        r = IW.random_exposure_estimate(*_inserted(300, 0.40, seed), ref=KR_REF)
+        if abs(r["z_open_rate"]) < 1.96 and abs(r.get("z_log_odds_ratio", 99.0)) < 1.96:
+            accepted.append(r)
+    assert len(accepted) >= 20                      # a z test alone would call these matches
+    weak = [r for r in accepted if not r["powered"]]
+    assert weak and not any(r["matching"] for r in weak)
+
+
+@pytest.mark.parametrize("seed", [1, 2, 3])
+def test_a_powered_campaign_too_imprecise_for_equivalence_is_not_a_match(seed):
+    """Wave-3b repair (verifier finding): a campaign of 6,000 individuals has an interval that excludes a null
+    effect ("powered") and a z test that does not reject Criteo's shift, yet it is far wider than the prespecified
+    equivalence margin (EQUIVALENCE["ad_shift_log_odds"]): before, it counted as a match."""
+    est = _campaign(1.0, n=6000, seed=seed)
+    m = IW.match_criteo(est)
+    assert m["powered"] and abs(m["z_shift"]) < 1.96, m
+    assert not m["equivalence"]["equivalent"] and not m["matching"], m
+    big = IW.match_criteo(_campaign(1.0))
+    assert big["equivalence"]["equivalent"] and big["matching"]
+
+
+def test_random_insertions_too_few_for_equivalence_are_not_a_match():
+    """Wave-3b repair: 1,500 insertions detect the own-topic preference and agree with KuaiRand by the z tests, but
+    the own-topic log-odds ratio is not shown equivalent within its margin (TOST): not a match."""
+    r = IW.random_exposure_estimate(*_inserted(1500, 0.40), ref=KR_REF)
+    assert r["powered"] and abs(r["z_open_rate"]) < 1.96 and abs(r["z_log_odds_ratio"]) < 1.96, r
+    assert not r["equivalence_log_odds_ratio"]["equivalent"] and not r["matching"], r
+    assert IW.random_exposure_estimate(*_inserted(60_000, 0.40), ref=KR_REF)["equivalent"]
 
 
 def test_a_world_without_display_effect_does_not_match():

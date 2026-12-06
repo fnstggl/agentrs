@@ -73,13 +73,15 @@ B_population verdict) and P's own findings.
 }
 ```
 
-### DEF-A-4 (critical, open): The duplicate-fact check is vacuous (opt-in; only assets declares). Real duplicates exist: relationships, comm
+### DEF-A-4 (critical, fixed): The duplicate-fact check is vacuous (opt-in; only assets declares). Real duplicates exist: relationships, comm
 
 ```json
 {
  "area": "A_J_substrate_civ",
+ "fixed_by": "D-21 mandatory duplicate-fact scan (crucible.substrate.facts.audit: every table, column table, column and dense array of every shipped module, installed alone; a reviewed allow-list with target owner, migration, workstream and expiry; data-level facts.world_report/world_problems on running worlds; legacy role for 4.0 tables certified by a named test), waves 1-3 on c5c/w1-kernel, c5c/w3-kernel; wave 3b (D-79): entries reviewed ahead of a sibling branch's merge are reported, never counted, and stale entries are problems. The check is no longer vacuous; the duplicates it found are tracked on the allow-list and by SP-2.3 shared_primitive_kinds (relationship and community still have copies: migrations C+A, B+C)",
  "id": "DEF-A-4",
  "owner": "A, J",
+ "regression_tests": "tests/test_v5_substrate_facts.py (9 tests: every module scanned and classified, allow-list exact incl. absent sibling entries, expiry, undeclared copies caught without declarations, off-list duplicate fails, data-level counts, legacy split, every column scanned on its own name), tests/v5/test_gate_SP_2_3.py",
  "requirements": [],
  "severity": "critical",
  "source": {
@@ -87,18 +89,20 @@ B_population verdict) and P's own findings.
   "file": "docs/v5/audit/A_J_substrate_civ.json",
   "finding": 3
  },
- "status": "open",
+ "status": "fixed",
  "summary": "The duplicate-fact check is vacuous (opt-in; only assets declares). Real duplicates exist: relationships, communities, products (D-11 open), institutions, contracts, employment, and >=6 disjoint populations."
 }
 ```
 
-### DEF-A-5 (critical, open): Cross-process snapshot resume fails with pop_adaptive: kernel replay(base_blob) runs on_load before attaching 
+### DEF-A-5 (critical, fixed): Cross-process snapshot resume fails with pop_adaptive: kernel replay(base_blob) runs on_load before attaching 
 
 ```json
 {
  "area": "A_J_substrate_civ",
+ "fixed_by": "c5c/w1-kernel (D-21): World.load/replay attach the store before Module.on_load, so a fresh process rebuilds the adaptive participants' weights from checkpoint blobs that live only in the store; wave 3 (DiskMemo) and wave 3b (D-80: anchored program loads, platform cold starts folded into the job's first measurement) removed the metering nondeterminism that made the resumed process diverge after the D-20 merge (orchestrator regression on 55433e7)",
  "id": "DEF-A-5",
  "owner": "A, J",
+ "regression_tests": "tests/test_v5_substrate_resume.py::test_a_fresh_process_resumes_a_snapshot_of_a_world_with_neural_participants (wave 3b, stage by stage on one CPU with the test's own spec: the resumed process ends at seq 9,717 with the hash and digest of an uninterrupted stored run in a new process, 58 of 192 inferences re-run, replay of the stored log exact with 0 inferences; the store-less reference stage alone exceeds 5 minutes on one CPU without GPU and runs in the slot queue), tests/test_v5_substrate_memo.py::test_a_platform_cold_start_bills_a_request_as_the_warm_run_did",
  "requirements": [],
  "severity": "critical",
  "source": {
@@ -106,18 +110,20 @@ B_population verdict) and P's own findings.
   "file": "docs/v5/audit/A_J_substrate_civ.json",
   "finding": 4
  },
- "status": "open",
+ "status": "fixed",
  "summary": "Cross-process snapshot resume fails with pop_adaptive: kernel replay(base_blob) runs on_load before attaching the store (kernel.py:1003-1008, 965-966). In-process tests hide this."
 }
 ```
 
-### DEF-A-6 (critical, open): Subscriber notification advances the emitter's RNG (kernel.py:581), so typed validation or any coupling module
+### DEF-A-6 (critical, fixed): Subscriber notification advances the emitter's RNG (kernel.py:581), so typed validation or any coupling module
 
 ```json
 {
  "area": "A_J_substrate_civ",
+ "fixed_by": "c5c/w1-kernel (D-21): same-transaction subscribers run in side contexts (their events carry `via`, their random draws come from their own stream, main-line draws are keyed by main-line positions), so an observer, a coupling module or typed validation never shifts the emitter's trajectory; wave 3b (D-80) removed the metering noise that made the observer arm's sandboxed requests bill differently after the D-20 merge",
  "id": "DEF-A-6",
  "owner": "A, J",
+ "regression_tests": "tests/test_v5_substrate_streams.py (6 passed on c5c/w3b-kcal: passive observer, emitting observer, typed validation, run-to-run hashes, the measurement-lineage confound, side-context RNG), tests/test_v5_substrate_memo.py::test_a_noisy_program_load_is_billed_by_its_anchor_like_a_job",
  "requirements": [
   "SP-10.3"
  ],
@@ -127,8 +133,102 @@ B_population verdict) and P's own findings.
   "file": "docs/v5/audit/A_J_substrate_civ.json",
   "finding": 5
  },
- "status": "open",
+ "status": "fixed",
  "summary": "Subscriber notification advances the emitter's RNG (kernel.py:581), so typed validation or any coupling module changes the trajectory, which confounds the counterfactual removal Gate O/SP-10.3 relies on. The 4.0 sandbox also makes run-to-run hashes differ."
+}
+```
+
+### DEF-A-7 (critical, fixed): D-78 blob lineage regression: lineage() cached spec.hash() at the first system-blob write while industrygen an
+
+```json
+{
+ "area": "A_J_substrate_civ",
+ "fixed_by": "c5c/w3b-kcal a99d5e1 (D-78 amendment): a module owns a detached copy of its config (kernel._detached), the lineage is World.genesis_spec (genesis note, snapshots, replays)",
+ "id": "DEF-A-7",
+ "owner": "A",
+ "regression_tests": "tests/test_v5_substrate_retention.py::test_a_module_annotating_its_config_at_genesis_keeps_the_worlds_blob_lineage, ::test_the_blob_lineage_is_the_spec_genesis_ran_from_not_the_spec_objects_later_state, ::test_a_storeless_civilisation_replays_forks_and_answers_history_queries (all three fail on 2ff5b7b)",
+ "requirements": [
+  "SP-2.1",
+  "SP-2.3",
+  "SP-2.3b"
+ ],
+ "severity": "critical",
+ "source": {
+  "audit": "verifier_w3b_kcal",
+  "file": "docs/v5/workstreams/A.json",
+  "finding": 0
+ },
+ "status": "fixed",
+ "summary": "D-78 blob lineage regression: lineage() cached spec.hash() at the first system-blob write while industrygen annotated its nested config at genesis; store-less replays, forks and history queries of all 11 civilisation profiles could not read the world's own cohort blobs (InvariantViolation / NotFound)."
+}
+```
+
+### DEF-A-8 (high, fixed): Civilisations make a cross-module state write: ops' world.hooks['txn_observers'] callback writes ops_days insi
+
+```json
+{
+ "area": "A_J_substrate_civ",
+ "fixed_by": "c5c/w3b-kcal 16ef537: kernel.derives (derived-state appliers attributed to their own module, run after the event's applier in the same transaction and in replay); ops._on_txn is a deriver of bank.txn (minimal edit in economy/operations.py, services/bank.py; trajectories unchanged)",
+ "id": "DEF-A-8",
+ "owner": "A",
+ "regression_tests": "tests/test_v5_substrate_integrity.py::test_a_derived_state_applier_writes_its_own_table_in_the_event_transaction_and_in_replay, ::test_the_ops_journal_is_a_derived_state_applier_of_bank_transactions; probe: python -m crucible.substrate.integrity trace civ 0 0.5 (0 cross-module writes with genesis)",
+ "requirements": [
+  "SP-2.3b"
+ ],
+ "severity": "high",
+ "source": {
+  "audit": "verifier_w3b_kcal",
+  "file": "docs/v5/workstreams/A.json",
+  "finding": 1
+ },
+ "status": "fixed",
+ "summary": "Civilisations make a cross-module state write: ops' world.hooks['txn_observers'] callback writes ops_days inside bank's bank.txn applier (37 writes at genesis, 60 in 30 minutes); gate SP-2.3b's metric would be >= 1 on every civ."
+}
+```
+
+### DEF-A-9 (medium, fixed): Blind spots of the SP-2.3b write trace: in-place mutation of another module's row inside an applier and writes
+
+```json
+{
+ "area": "A_J_substrate_civ",
+ "fixed_by": "c5c/w3b-kcal 16ef537: content fingerprints (untracked writes) per applier and per commit, trace_genesis, metadata key ownership (declare_meta, namespace, reviewed legacy keys), derivers traced; _rapid_hashes over every observation/action with measured steps; one-sided failures counted as mismatches",
+ "id": "DEF-A-9",
+ "owner": "A",
+ "regression_tests": "tests/test_v5_substrate_integrity.py (20 passed: nested/cached/genesis/metadata/rollback cases), tests/v5/test_gate_SP_2_3b.py positive controls (sneak_control)",
+ "requirements": [
+  "SP-2.3b"
+ ],
+ "severity": "medium",
+ "source": {
+  "audit": "verifier_w3b_kcal",
+  "file": "docs/v5/workstreams/A.json",
+  "finding": 2
+ },
+ "status": "fixed",
+ "summary": "Blind spots of the SP-2.3b write trace: in-place mutation of another module's row inside an applier and writes through cached array references gave 0 and replayed exactly; genesis was never traced (civ genesis: 17 offending pairs); module metadata keys had no ownership rule; rapid hashes fingerprinted only the outcome; a kind failing in one process was dropped."
+}
+```
+
+### DEF-A-10 (medium, fixed): Cross-process resume (K1) not reliably deterministic on the loaded machine: the first request of a site after 
+
+```json
+{
+ "area": "A_J_substrate_civ",
+ "fixed_by": "c5c/w3b-kcal aaaea6c (D-80 amendment): the first job after its program's load on a platform cold start bills its anchor without the tolerance check (minimal edit in sandbox/runner.py); restarts and unmanaged workers keep the check",
+ "id": "DEF-A-10",
+ "owner": "A",
+ "regression_tests": "tests/test_v5_substrate_memo.py::test_the_first_request_after_a_platform_cold_start_bills_its_anchor_despite_warm_up (fails before the change); tests/test_v5_substrate_resume.py; diagnosis loop with tests/v5_resume_child.py meter reports (A.json repair_pass.k1)",
+ "requirements": [
+  "SP-2.3"
+ ],
+ "severity": "medium",
+ "source": {
+  "audit": "verifier_w3b_kcal",
+  "file": "docs/v5/workstreams/A.json",
+  "finding": 3
+ },
+ "status": "fixed",
+ "summary": "Cross-process resume (K1) not reliably deterministic on the loaded machine: the first request of a site after its program's load in the resumed process measured 4.6-5.0 ms (warm-up) against an anchor below 1.3 ms and was billed fresh (3 of 6 diagnosis runs diverged)."
 }
 ```
 
@@ -406,13 +506,15 @@ B_population verdict) and P's own findings.
 }
 ```
 
-### DEF-E-3 (critical, open): FIDELITY_REGISTER rows 23-33 claim fitted in-world use 'via calibration.load' that does not happen; SP-5.4 fai
+### DEF-E-3 (critical, fixed): FIDELITY_REGISTER rows 23-33 claim fitted in-world use 'via calibration.load' that does not happen; SP-5.4 fai
 
 ```json
 {
  "area": "E_calibration",
+ "fixed_by": "c5c/w3-calib (wave 3): FIDELITY_REGISTER.md repaired (id records, the 17 dropped rows restored, superseded duplicates removed) and every in-world claim of runtime use is verified by crucible.calibration.fidelity.inworld_claims (SP-5.0 metric claimed_runtime_uses_unverified counts claims that fail verification or that the world does not exercise); the register parser no longer stops at blank lines",
  "id": "DEF-E-3",
  "owner": "E",
+ "regression_tests": "tests/v5/test_gate_SP_5_4.py (5 passed on c5c/w3b-kcal, wave 3b), tests/v5/test_gate_SP_5_0.py (claimed_runtime_uses_unverified)",
  "requirements": [
   "SP-5.4"
  ],
@@ -422,18 +524,20 @@ B_population verdict) and P's own findings.
   "file": "docs/v5/audit/E_calibration.json",
   "finding": 2
  },
- "status": "open",
+ "status": "fixed",
  "summary": "FIDELITY_REGISTER rows 23-33 claim fitted in-world use 'via calibration.load' that does not happen; SP-5.4 fails (40 modules) and its parser drops 17 rows after a blank line."
 }
 ```
 
-### DEF-E-4 (critical, open): CalibratedOpen quantile-maps affinity by rank within the session batch: p_open is exactly invariant to uniform
+### DEF-E-4 (critical, fixed): CalibratedOpen quantile-maps affinity by rank within the session batch: p_open is exactly invariant to uniform
 
 ```json
 {
  "area": "E_calibration",
+ "fixed_by": "98f28cb (wave 2, minimal edit by E in social/consumption.py): CalibratedOpen evaluates the runtime decision model article_open_semantic@1 row-wise on absolute inputs (cosine, its z-score against the viewer's own history, world counts); the batch-rank quantile mapping and the news_click@1 in-world path are retired; an undeclared affinity space is refused",
  "id": "DEF-E-4",
  "owner": "E",
+ "regression_tests": "tests/test_v5_social_calibrated.py::test_calibrated_open_is_row_wise_and_absolute (one viewer's probabilities do not depend on the batch; uniformly more relevant content raises them), ::test_retired_and_undeclared_configurations_are_refused (3 passed on c5c/w3b-kcal, wave 3b)",
  "requirements": [],
  "severity": "critical",
  "source": {
@@ -441,12 +545,12 @@ B_population verdict) and P's own findings.
   "file": "docs/v5/audit/E_calibration.json",
   "finding": 3
  },
- "status": "open",
+ "status": "fixed",
  "summary": "CalibratedOpen quantile-maps affinity by rank within the session batch: p_open is exactly invariant to uniformly better content (max |dp| = 0) and depends on other viewers in the batch, a non-transferable simulator artifact."
 }
 ```
 
-### DEF-E-5 (critical, open): Offline calibration is genuine: checksums match Zenodo, HF and GH Archive; I reproduced the Criteo full-test p
+### DEF-E-5 (critical, not_a_defect): Offline calibration is genuine: checksums match Zenodo, HF and GH Archive; I reproduced the Criteo full-test p
 
 ```json
 {
@@ -454,24 +558,27 @@ B_population verdict) and P's own findings.
  "id": "DEF-E-5",
  "owner": "E",
  "requirements": [],
+ "resolution": "A positive audit finding recorded as a critical finding: the offline calibration is genuine (checksums match Zenodo, HF and GH Archive; the Criteo full-test primary 0.114255 and session_rate deviance 3.3015 reproduce exactly; ITT kept separate from the naive exposure contrast). Gate F's F.3 recomputes every qualifying model's held-out metric from the verified datasets through crucible.calibration.runtime (tests/v5/test_gate_F.py).",
  "severity": "critical",
  "source": {
   "audit": "E_calibration",
   "file": "docs/v5/audit/E_calibration.json",
   "finding": 4
  },
- "status": "open",
+ "status": "not_a_defect",
  "summary": "Offline calibration is genuine: checksums match Zenodo, HF and GH Archive; I reproduced the Criteo full-test primary 0.114255 and session_rate deviance 3.3015 exactly; ITT (0.010) is correctly kept separate from the naive exposure contrast (0.378)."
 }
 ```
 
-### DEF-E-6 (critical, open): Protocol and licence: the E2 amendment added the eventually-kept candidates after test metrics were seen (disc
+### DEF-E-6 (critical, fixed): Protocol and licence: the E2 amendment added the eventually-kept candidates after test metrics were seen (disc
 
 ```json
 {
  "area": "E_calibration",
+ "fixed_by": "(1) amendment after test exposure: disclosed in the plan and flagged by the SP-5.5 audit (amendments_after_test_exposure) for the reviewer; the E3/E4/E5 plans were committed before any fit (commit order checked from git) - the E2 amendment itself cannot be un-seen and stays disclosed; (2) MIND: the project owner authorised MIND-small for experimental, non-commercial research (DECISION_LOG D-28), derived artifacts marked non-commercial research only (LICENSE_NOTICE.md); (3) raw GitHub ids: GH Archive derived tables hold only keyed pseudonyms whose keys live outside the data root ($CRUCIBLE_KEYS), and SP-5.1 counts values pseudonymised under a co-located key as re-identifiable (c5c/w3-calib repair pass)",
  "id": "DEF-E-6",
  "owner": "E",
+ "regression_tests": "tests/v5/test_gate_SP_5_5.py, tests/v5/test_gate_SP_5_1.py (reidentifiable_ids_in_calibration_data == 0), tests/test_v5_calibration_governance.py",
  "requirements": [
   "SP-5.5"
  ],
@@ -481,7 +588,7 @@ B_population verdict) and P's own findings.
   "file": "docs/v5/audit/E_calibration.json",
   "finding": 5
  },
- "status": "open",
+ "status": "fixed",
  "summary": "Protocol and licence: the E2 amendment added the eventually-kept candidates after test metrics were seen (disclosed; SP-5.5 passes); MIND came from an unofficial mirror that skips the licence gate; raw GitHub actor ids are kept."
 }
 ```

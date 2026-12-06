@@ -127,6 +127,22 @@ class WorldSpec:
         return digest(self.to_dict())
 
 
+def _detached(x: Any) -> Any:
+    """A copy of a JSON-like module config whose dicts and lists are new objects (other values are shared).
+
+    5.0 (D-78 repair): a module owns a copy of its config, never the spec's. `Module.__init__` copied only the top
+    level, so a module annotating a nested value of its config at genesis (`crucible.worlds.open_industry` writes each
+    chain entry's `_out`/`_mach`) changed the world's spec under it: the spec hash moved after genesis, an in-process
+    replay, fork or regeneration built from a different spec than the one a fresh process reads from the store
+    (written before genesis), and the blob lineage (the spec hash) of a store-less world no longer matched its
+    replays' and forks'."""
+    if isinstance(x, dict):
+        return {k: _detached(v) for k, v in x.items()}
+    if isinstance(x, list):
+        return [_detached(v) for v in x]
+    return x
+
+
 # ====================================================================== module system
 @dataclass
 class Endpoint:
@@ -168,6 +184,23 @@ def applier(event_type: str):
     return deco
 
 
+def derives(event_type: str):
+    """5.0 (SP-2.3b, wave-3b repair): a *derived-state applier*. The decorated module method runs right after the
+    applier of `event_type` (typically another module's typed event), in the same transaction and identically in
+    replay, and maintains state its own module declared from that event and the state the event's applier left.
+
+    It is the approved interface for a module that keeps a derived view of another module's events (the `ops`
+    journal of `bank.txn` postings). Before it, `ops` wrote that journal from inside `bank`'s applier through a
+    `world.hooks` callback, so the event's applier performed a write into another module's table (the write trace
+    counted bank -> ops_days on every civilisation) and the coupling was invisible to the event registry. Derivers of
+    one event type run in module order. A deriver may only write state its own module owns
+    (`crucible.substrate.integrity.trace_writes` attributes its writes to its module) and never emits events."""
+    def deco(fn):
+        fn.__crucible_derives__ = event_type
+        return fn
+    return deco
+
+
 def process(name: str):
     def deco(fn):
         fn.__crucible_process__ = name
@@ -204,6 +237,9 @@ class Module:
 
     def check_invariants(self, world: "World") -> list[str]:
         return []
+
+    def on_fork(self, parent: "World", child: "World") -> None:
+        """5.0: called on the child's module after `World.fork` built `child` from `parent` (runtime only)."""
 
     def blob_roots(self, world: "World"):
         """5.0 retention (crucible.substrate.retention): REFs of the blobs `on_load` reads to rebuild this module's
@@ -400,6 +436,10 @@ class Ctx:
 class World:
     def __init__(self, spec: WorldSpec, world_id: str, store=None, *, strict: bool = False):
         self.spec = spec
+        # 5.0 (D-78 repair): the hash of the spec this world's genesis ran from - the value its genesis note records.
+        # A world, its snapshots, forks and replays share it (replay takes it from the log's genesis note, a snapshot
+        # carries it), so it never depends on a later state of a spec object. It is the artifact blob lineage.
+        self.genesis_spec = spec.hash()
         self.world_id = world_id
         self.store = store
         self.strict = strict
@@ -419,6 +459,8 @@ class World:
         self.modules: dict[str, Module] = {}
         self.endpoints: dict[str, Endpoint] = {}
         self.appliers: dict[str, Callable] = {}
+        # 5.0 (wave-3b repair, `derives`): derived-state appliers by event type, run after the event's applier
+        self.derivers: dict[str, list[Callable]] = {}
         self.processes: dict[str, Callable] = {}
         self.resolvers: list[Callable[[str, str], Endpoint | None]] = []
         self.listeners: list[Callable[[Event], None]] = []
@@ -434,7 +476,7 @@ class World:
             cls = MODULES.get(m["name"])
             if cls is None:
                 raise ProtocolError(f"unknown module {m['name']!r} (registered: {sorted(MODULES)})")
-            self._add_module(cls(m.get("config")))
+            self._add_module(cls(_detached(m.get("config"))))
         for mod in self.modules.values():
             for dep in mod.depends:
                 if dep not in self.modules:
@@ -514,6 +556,8 @@ class World:
                 if et in self.appliers:
                     raise ProtocolError(f"duplicate applier {et}")
                 self.appliers[et] = bound
+            if hasattr(fn, "__crucible_derives__"):
+                self.derivers.setdefault(fn.__crucible_derives__, []).append(bound)
             if hasattr(fn, "__crucible_process__"):
                 self.processes[f"{mod.name}.{fn.__crucible_process__}"] = bound
         self.state.declaring = mod.name        # 5.0: which module declares which table (runtime, not state)
@@ -702,6 +746,10 @@ class World:
         if fn is None:
             raise ProtocolError(f"no applier for event type {ev.type!r}")
         fn(ev)
+        ds = self.derivers.get(ev.type)
+        if ds:
+            for d in ds:          # derived state of other modules (`derives`), in module order
+                d(ev)
         if ev.via is not None:
             # kernel bookkeeping reproduced identically by replay (it applies the same events): the count of side
             # events, from which main_seq is derived. Journaled, so rollbacks undo it with the events.
@@ -1075,6 +1123,8 @@ class World:
         import pickle
         payload = {"spec": self.spec.to_dict(), "world_id": self.world_id, "seq": self.seq, "hash": self.last_hash,
                    "state": self.state.dumps(), "kernel": KERNEL_VERSION}
+        if self.genesis_spec != self.spec.hash():
+            payload["genesis_spec"] = self.genesis_spec     # 5.0: only when the spec object no longer hashes to it
         roots = sorted({r for m in self.modules.values() for r in (m.blob_roots(self) or ()) if r})
         if roots or any(type(m).blob_roots is not Module.blob_roots for m in self.modules.values()):
             # 5.0: blobs a resume from this snapshot needs (retention never drops them) and its simulated time
@@ -1103,11 +1153,14 @@ class World:
             # a fork is another world: under its parent's id the store would record it as its own parent
             world_id = f"{d['world_id']}.f{d['seq']}"
         w = cls(spec, world_id or d["world_id"], store, strict=strict)
+        w.genesis_spec = d.get("genesis_spec") or w.genesis_spec
         loaded = StateStore.loads(d["state"])
         # keep table declarations from install(), take data from snapshot
         for name, fields in w.state.index_fields.items():
             loaded.declare_table(name, fields)
         loaded.declared_by = w.state.declared_by
+        loaded.array_declared_by = w.state.array_declared_by
+        loaded.meta_declared_by = w.state.meta_declared_by
         w.state = loaded
         w.seq = d["seq"]
         w.last_hash = d["hash"]
@@ -1142,9 +1195,14 @@ class World:
         return w
 
     def fork(self, world_id: str, store=None) -> "World":
-        """Copy-on-snapshot fork: an isolated world that shares history up to now and diverges afterwards."""
-        return World.from_blob(self.snapshot_blob(), world_id=world_id, store=store if store is not None else None,
-                               fork=True, strict=self.strict)
+        """Copy-on-snapshot fork: an isolated world that shares history up to now and diverges afterwards. Modules
+        that keep process resources of the parent (5.0: the artifact pool lease) hand them on in `Module.on_fork`."""
+        child = World.from_blob(self.snapshot_blob(), world_id=world_id, store=store if store is not None else None,
+                                fork=True, strict=self.strict)
+        for mod in child.modules.values():
+            if type(mod).on_fork is not Module.on_fork:
+                mod.on_fork(self, child)
+        return child
 
     def _rebuild_heap(self) -> None:
         self._heap = [(j["at"], j["prio"], j["n"], sid) for sid, j in self.state.tables["sched"].items()]
@@ -1179,6 +1237,8 @@ class World:
             w.state.begin()
             w._apply(ev)
             w.state.commit()
+            if ev.seq == 1 and ev.type == "note" and ev.payload.get("what") == "genesis" and ev.payload.get("spec"):
+                w.genesis_spec = ev.payload["spec"]      # the spec the recorded world was created from (D-78 repair)
             w.seq = ev.seq
             w.last_hash = ev.hash or h
             w.state.meta["seq"] = w.seq

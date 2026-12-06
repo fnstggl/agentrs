@@ -276,3 +276,113 @@ Measured in that mirror (single CPU, slot scheduler):
   genesis at days 45, 150 and 300 (7 / 37 / 95 s against 31 / 109 / 211 s). `state_at(..., runtime=True)` at day 45
   fails with NotFound: the checkpoint current then was superseded and collected (no retained snapshot roots it) -
   historical *state* is exact at any time, historical *runtime* (rebuilt weights) only where its checkpoint is kept.
+
+## Wave 3b (c5c/w3b-kcal, on the integration head 55433e7)
+
+What the wave-3a merges broke, what this wave's adversarial review found, and the repairs (predecessor commits
+f660be6..cf11866 plus this continuation):
+
+| finding | repair | test |
+|---|---|---|
+| snapshot bytes grew superlinearly: every system array blob (cohort decision, checkpoint, training batch, recorded inference) had an `artifacts` state row and an `artifact.stored` event, so each snapshot carried the whole blob history (222,702 rows, 15 snapshots = 120 MB at day 365) and retention iterated those rows | D-78: a system blob is named only by the hash-chained event that uses it (no state row, no event); lineage-scoped reads; a store-less fork takes over its parent's pool lease (`Module.on_fork`) | `test_v5_substrate_retention.py::test_system_array_blobs_are_not_world_state` |
+| two O(blobs) scans per compaction (pack and collect listed every blob size) and a log re-read | retention reads only the events written since its previous call, looks up exactly the sizes it needs, keeps its scan position in the store (verified against the event hash there) | `::test_periodic_compaction_reads_only_what_was_written_since_the_last_one` |
+| no measurement of "approved state interfaces" (SP-2.3b had no gate) | `crucible.substrate.integrity`: `trace_writes` attributes every state write to the module whose applier performs it (or the handler) and classifies it against the target's declaring owner; `hashes` builds a world kind in a fresh process for determinism; gate `tests/v5/test_gate_SP_2_3b.py` with a positive control | `test_v5_substrate_integrity.py` |
+| K2 observer test and K1 cross-process resume failed after the merge: the same page request was billed 0.1 ms or 2.9 ms in two runs of one spec and seed - the program-load CPU (2.9-5.8 ms on the loaded machine) straddled `LOAD_FREE_NS` and the job memo billed the noisy figure | D-80: the deterministic cost model anchors a program's load like a job (first measurement per lineage, program and target; tolerance floored at the free allowance); a platform cold start's load (the pool's first worker for a key in this host process: a resumed process, a fork) joins the job's first measurement, a restart after a death or eviction bills it on top (minimal edits in `sandbox/runner.py`, `sandbox/metering.py`) | `test_v5_substrate_memo.py::test_a_noisy_program_load_is_billed_by_its_anchor_like_a_job`, `::test_a_platform_cold_start_bills_a_request_as_the_warm_run_did`, `test_v5_substrate_streams.py`, `test_v5_substrate_resume.py` |
+| approved state interfaces were a string: any module's code could pass `_iface="attention"` to `columns.batch` and refill attention unchecked | an interface is a capability of the Python module that registered it (`register_interface` records it; `batch(_iface=...)` from other code is refused) | `test_v5_substrate_columns.py::test_a_module_cannot_write_columns_it_does_not_own[claimed_iface]` |
+| the write trace sees only writes through the state store's methods: a nested value of a returned row mutated in place (or `state.tables` changed directly) left no trace and no rollback entry | `integrity.replay_check`: a traced world must replay from its own log to its state; the gate counts worlds that do not as cross-module writes (second positive control) | `test_v5_substrate_integrity.py::test_a_write_that_bypasses_the_state_store_is_caught_by_replay`, gate SP-2.3b controls |
+| the mandatory fact scan would fail on the integration branch as soon as the Tier 2 domain branches merge (unreviewed copies of needs, institutions, products, subscriptions) | D-79: reviewed from those branches' scans before the merge (allow-list with target owner and migration); absent entries are reported (`allow_listed_absent`), stale ones are problems | `test_v5_substrate_facts.py` |
+
+Measured in wave 3b (one CPU, CUDA hidden; unofficial):
+
+* K2 diagnosis on a real population world (240 individuals, 6 sandboxed sites, 6 hours, base vs emitting observer
+  with a shared measurement lineage): before D-80 the first differing main-line event was `cloud.usage` (cpu_ms 0.125
+  vs 5.735) - base billed one request "exceeded" (load 5.8 ms, billed 2.954 ms), the observer the same request
+  "remembered" (load 3.5 ms, billed 0.097 ms); after it all 22 jobs bill "remembered" in both arms, and
+  `tests/test_v5_substrate_streams.py` passes (6).
+* K1, cross-process: a 1-day adaptive population world (150 individuals, 6 sites) snapshotted at 0.5 days, crashed
+  at 0.75 and resumed in a new process: 13 differing events with the first D-80 step (cold starts of the resumed
+  process billed their anchored load), 2 with the load tolerance unfloored (the resume itself was not
+  reproducible); with D-80 completed the resumed run ends with the uninterrupted run's hash and digest, twice. At the
+  resume test's own configuration (300 individuals, 8 sites, adaptive + strategic; snapshot day 1, crash 1.5, resume
+  to 2.5) the resumed process ends at seq 9,717 with the hash and digest of an uninterrupted stored run in another
+  new process (58 of 192 inferences re-run); replay of the stored log is exact with 0 inferences.
+* Mandatory fact scan on a scratch merge of this branch with c5c/w3b-pop, -soc, -econ1, -civ, -dom1, -econ2, -sem and
+  -perf: 327 items over 107 modules, 0 problems, 0 unreviewed; 17 of the 19 Part 2.3 primitives have no copy
+  (relationship and community remain: forum follows/boards, `pop.contacts`, `pop.communities`, the audience engine's
+  follower sets, `social.cols:follow`, `community.communities` on the allow-list).
+* Gates SP-2.1, SP-2.3, SP-2.3b, the 365-day store-growth run and the adversarial civilisation probe (K1/K2,
+  retention, data-level facts, `history.state_at`) need the slot scheduler (a civilisation runs 12 simulated hours
+  in more than 5 minutes on one CPU without the GPU); they were queued and are reported in docs/v5/workstreams/A.json
+  when they ran.
+
+### Wave 3b, third session (after the second usage-limit stop)
+
+* Mandatory fact scan on a fresh scratch merge (this branch + c5c/w3b-pop, -soc, -econ1, -civ, -dom1, -dom2, -dom3,
+  -econ2, -sem, -perf; 2026-11-27 01:50 UTC): dom3's `orgeco.org_use` was unreviewed and the `orgeco.org_props`
+  allow-list entry stale (dom3 now governs its backbone council through an `inst` charter); classified and removed.
+  Then 387 items over 115 modules, 0 problems. `measure_primitives` of gate SP-2.3 on that merge (26 s on one CPU):
+  shared_primitive_kinds 16 of 19 - product (dom3's `rcomm.rc_products`, allow-listed for I-3), relationship and
+  community keep known copies; 74 4.0 families without duplicate facts.
+* The sec/kcal conflict in `sandbox/metering.py` and `sandbox/runner.py` (per-lineage memo eviction vs D-80) has a
+  tested resolution (A.json integration_notes): sandbox and security sandbox tests 36 passed and the D-80 and disk-memo
+  tests passed on a trial merge.
+* SP-2.3b's commerce kind on the scratch merge (one CPU): 5,784 traced writes by 13 writers into 74 targets, 0
+  cross-module writes, 0 handler writes, exact replay (3,137 events). The population, social and civilisation kinds
+  need the GPU slot (a population world of 400 individuals did not finish 24 simulated hours in 280 s on the loaded
+  machine).
+* Store growth (D-78) has a durable measurement: `PYTHONPATH=src python -m crucible.substrate.bench growth --world
+  kernel|population --days 365 [--json out]` (weekly snapshot + `retention.compact(prune=True)`, per-snapshot bytes,
+  retained bytes, blobs, `artifacts` rows, payload bytes, compaction seconds; exact replay from genesis and resume at
+  the end). Kernel world, 365 days, 4 cohort batches a day (one CPU, 33 s): the snapshot stays at 187-192 KB from week
+  1 to week 52 while 1,460 system blobs are written; 0 `artifacts` rows; 15 retained snapshots hold 2.8 MB (before
+  D-78 the wave-3 population world's snapshot grew from 1.4 MB to 3.3 MB a week and 15 snapshots held 120 MB);
+  compaction 3 ms (1.5-1.8 s on the weeks it packs). Regression test
+  `test_v5_substrate_retention.py::test_a_year_of_cohort_batches_leaves_the_snapshot_size_unchanged`. The population
+  world needs the GPU slot (the shared space's Qwen text path embeds every new page on one CPU: 6 simulated hours
+  took 20 s, the next 6 more than 220 s) and was queued.
+
+### Wave 3b repair pass (independent verifier's findings, 2026-11-27)
+
+The verifier of this branch found a critical regression of D-78 and gaps in the SP-2.3b measurement. Each is fixed
+with a regression test on this branch (commits a99d5e1, 16ef537, aaaea6c, 568f11a, 6525ae5):
+
+* **Blob lineage (critical).** `artifacts.lineage()` cached `spec.hash()` at a world's first system-blob write, and a
+  module's nested config was the spec's own object (`Module.__init__` copied the top level only). The industrial
+  genesis of every civilisation (`worlds/open_industry.py`) annotates its chain entries (`_out`, `_mach`), so the spec
+  hash moved after the first cohort batch: store-less replays, forks and `history.state_at` of all 11 profiles could
+  not read the world's own blobs (gate SP-2.3b's civ trace, SP-2.1's Mode C replay and
+  `test_v5_civ_core::test_coupling_removal_and_placebo_are_operator_only` failed). Now a module owns a detached copy of
+  its config (`kernel._detached`: a world can no longer change its spec; only `industrygen` ever did, checked on
+  civ, commerce, population and social worlds) and the lineage is `World.genesis_spec` - the hash the genesis note
+  records, carried by snapshots and taken by replays from the log - never a later state of a spec object. Probes
+  p05/p07/p11/p12 of the verifier now pass (replay exact, fork advances 437 events, `state_at` works). Tests:
+  `test_v5_substrate_retention.py` (annotating module; spec object changed after genesis; store-less civilisation).
+* **Cross-module write on civilisations (high).** `ops` kept its journal of bank postings through a
+  `world.hooks["txn_observers"]` callback invoked inside bank's `bank.txn` applier, a write into `ops_days` performed
+  by bank's applier (37 at genesis, 60 in 30 minutes). New kernel interface `@derives("<event>")`: a derived-state
+  applier runs right after the event's applier, in the same transaction and in replay, and writes only its own
+  module's state; `ops._on_txn` is one (minimal edit in `economy/operations.py` and `services/bank.py`; same writes in
+  the same order - a 1-hour civilisation has the same event hash and digest before and after).
+* **Tracer blind spots (medium).** `integrity.trace_writes` now (a) fingerprints rows and arrays: a row an applier
+  read and changed without `put` is attributed to that applier when it returns, an array that changed in a
+  transaction that never asked to write it (a cached reference) is found at commit, any other in-place change at the
+  row's next write or the end of the trace (*untracked writes*, counted in `cross_module_state_writes`); (b) wraps
+  derived-state appliers; (c) traces genesis (`trace_genesis()`, used by `hashes(trace=True)`); (d) gives metadata keys
+  owners (`StateStore.declare_meta`, module/host namespace, reviewed 4.0 keys in `LEGACY_META_OWNERS`). Civilisation
+  (genesis + 30 minutes, one CPU): 1,571 traced writes, 0 cross-module, 0 handler, 0 untracked, exact replay (was 17
+  genesis pairs + bank->ops_days); commerce (genesis + 2 h): 428 writes, 0. The trace leaves the trajectory unchanged
+  (same hash and digest as an untraced run). The gate's positive controls cover each blind spot. `_rapid_hashes`
+  fingerprints every observation and action and reports measured steps; a kind that fails in one of the two
+  processes is a determinism mismatch.
+* **K1 nondeterminism (medium).** Diagnosed on the test's own spec with six stored reference/part/resume triples: 3
+  diverged, each by one job - the first `service:home` request of one site after its program's load in the resumed
+  process, 4.6-5.0 ms against an anchor below 1.3 ms (interpreter warm-up the uninterrupted world's worker had done
+  long before), billed fresh by the tolerance rule. The first job after its program's load on a platform cold start
+  now bills its anchor without the check (D-80 amendment; restarts and unmanaged workers keep it). After the repair:
+  see A.json `repair_pass.k1`. Test: `test_v5_substrate_memo.py::test_the_first_request_after_a_platform_cold_start_
+  bills_its_anchor_despite_warm_up` (fails before the change).
+* **Calibration (low).** In-world experiments match only when equivalent within prespecified margins (TOST), not
+  merely not rejected: `inworld.EQUIVALENCE` (ad shift 0.5 log-odds, open rate 0.03, own-topic LOR 0.2).
+* Integration finding: the shared semantic space's parameter hash includes absolute file paths
+  (`semantic.space.align.MAP_DIR`, `RIDGE_FILE`), so world keys - and event hashes of every world that records
+  representations - differ between checkouts in different directories (integration note for D).

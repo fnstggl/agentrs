@@ -230,6 +230,36 @@ REVIEWED: dict[str, dict] = {
     "industry.labor_days": _r(None, _V, "industrial labour hours per facility and day (production accounting)"),
     "cal.cal_invites": _r(None, _V, "calendar invitations"),
     "identity.invites": _r("organization", _P, "invitations to organisations", "identity.orgs"),
+    # ---------------------------------------------------------------- wave 3b (reviewed by A from the sibling branches'
+    # mandatory scans; see docs/v5/workstreams/A.json): population activity history (CORE-POP), Tier 2 domains (I)
+    **{f"pop.cols:pop.{c}": _r(None, _V, f"activity history of each individual for the fitted activation model "
+                                         f"({w}): a count of feed items it reached, not a product")
+       for c, w in (("hist_items", "items reached per day, ring of recent days"),
+                    ("sl_items", "items reached in sessions on earlier days"),
+                    ("td_items", "items reached today"))},
+    "popweb.cols:pop": _r("population", _X, "web-engine state of each individual (known sites, visits, pages "
+                                            "read), keyed by population row"),
+    "firms.firms_commissions": _r("contract", _P, "a client firm's request for work and its negotiation (asked "
+                                                  "contractors, offer); acceptance creates the escrowed commitment",
+                                  "contracts.contracts"),
+    "firms.firms_revenue": _r(None, _V, "private books of the autonomous firms (revenue by firm)", "firms.firms"),
+    "plantlabor.plantlabor_base": _r(None, _V, "a plant's own operator count before the labour market (a baseline "
+                                               "parameter of its production, not employment)"),
+    "techmkt.tech_needs": _r("need", _D, "improvement needs plants of the technology market publish (operation, "
+                                         "machine model) outside the needs graph"),
+    "orgeco.org_members": _r("organization", _X, "policy state (goal, slot, status) of the backbone council's "
+                                                 "autonomous member organisations, keyed by identity organisation"),
+    "orgeco.org_backbone": _r(None, _V, "the shared backbone's capacity and load (world physics of the domain)"),
+    "orgeco.org_hours": _r(None, _V, "hourly backbone telemetry (load, failures) of the domain"),
+    "orgeco.org_consider": _r(None, _V, "managers' private consideration state", "orgeco.org_members"),
+    "orgeco.org_projects": _r(None, _V, "the backbone's expansion projects under construction (domain physics)"),
+    "orgeco.org_use": _r(None, _V, "the customers' service usage per session (time, requests, successes, users), "
+                                   "recorded for the domain's evaluator (domain physics)"),
+    # (wave 3b, after c5c/w3b-dom3: the backbone council governs through an inst charter - its proposals and votes
+    # are inst decisions and ballots, so orgeco.org_props / org_votes no longer exist)
+    "rcomm.rc_products": _r("product", _D, "products launched in the research-commercialisation domain, kept "
+                                           "outside the products owner"),
+    "rcomm.rc_subs": _r("subscription", _D, "subscriptions to those products, kept outside the subscriptions owner"),
 }
 
 #: the explicit, reviewed allow-list of duplicates that exist today. Each names the decision, the owner the facts
@@ -319,6 +349,19 @@ KNOWN_DUPLICATES: dict[str, dict] = {
                       "expires": _WAVE2,
                       "migration": "v5 worlds post work through the labour market (labor posts -> offers -> "
                                    "employment contracts); the 4.0 job board stays in 4.0 families"},
+    # wave 3b: duplicates found in the Tier 2 domain branches by the mandatory scan (reviewed by A, D-79)
+    "techmkt.tech_needs": {"target_owner": "needs.needs_nodes", "decision": "D-18/D-79", "workstream": "I-2",
+                           "expires": _WAVE2,
+                           "migration": "a plant's improvement need is a node of the one needs graph (activity: "
+                                        "production on the machine model; capability: process control), published "
+                                        "through the needs module and listed from there"},
+    "rcomm.rc_products": {"target_owner": "products.products", "decision": "D-11/D-79", "workstream": "I-3",
+                          "expires": _WAVE2,
+                          "migration": "a commercialised technology is launched as a product of the products owner "
+                                       "(plans, entitlements, purchases); rcomm keeps its pilots and pitches"},
+    "rcomm.rc_subs": {"target_owner": "subs.sub_subs", "decision": "D-21/D-79", "workstream": "I-3",
+                      "expires": _WAVE2,
+                      "migration": "subscriptions to those products are subscriptions of their plans"},
 }
 
 
@@ -505,8 +548,12 @@ def _with_deps(names):
     return order
 
 
+# installation bases tried in order; the last one adds the shared semantic space (wave-3b repair: on the integrated
+# tree, I-1's `catalogue` depends on `aud`, whose shared-space encoder needs the kernel module `space` that neither
+# declares, so the mandatory scan could not install it and reported a problem)
 _BASES = (("identity", "bank", "admin"), ("identity", "bank", "admin", "artifacts", "cols", "pop"),
-          ("identity", "bank", "admin", "artifacts", "cols", "crowd"))
+          ("identity", "bank", "admin", "artifacts", "cols", "crowd"),
+          ("identity", "bank", "admin", "artifacts", "cols", "space", "pop"))
 
 
 def _install(name: str):
@@ -565,15 +612,25 @@ def scan_registry(names=None) -> dict:
 
 def audit(names=None, today=None) -> dict:
     """The registry-wide check: every item of every module classified. {modules, items, by_status, owners,
-    duplicates, known_duplicates, unreviewed, legacy, uninstallable, problems}."""
+    duplicates, known_duplicates, allow_listed_absent (allow-list entries of modules this tree does not ship),
+    unreviewed, legacy, uninstallable, problems}."""
     scan = scan_registry(names)
     bad = scan.pop("!uninstallable")
     items = [classify(k) for m in sorted(scan) for k in scan[m]]
     probs = _judge(items, today) + [f"module {m} could not be installed for the scan: {e}" for m, e in sorted(bad.items())]
+    seen = {c["key"] for c in items}
+    absent = []
     for k in KNOWN_DUPLICATES:
         r = REVIEWED.get(k)
         if r is None or r["role"] != _D:
             probs.append(f"allow-list entry {k} is not a reviewed duplicate")
+        if k not in seen:
+            # an entry for a module of a sibling branch that is not on this tree (reviewed ahead of its merge, wave
+            # 3b) is reported, never counted; an entry whose module IS here but no longer creates the item is stale
+            mod = k.split(".", 1)[0]
+            if names is None and mod in scan:
+                probs.append(f"allow-list entry {k} is stale: module {mod} no longer creates it (remove the entry)")
+            absent.append(k)
     by = {}
     for c in items:
         by[c["status"]] = by.get(c["status"], 0) + 1
@@ -582,6 +639,7 @@ def audit(names=None, today=None) -> dict:
             "owners": sorted(c["key"] for c in items if c["status"] == "owner"),
             "duplicates": sorted(c["key"] for c in dups),
             "known_duplicates": sorted(c["key"] for c in dups if c["key"] in KNOWN_DUPLICATES),
+            "allow_listed_absent": sorted(absent),
             "unreviewed": sorted(c["key"] for c in items if c["status"] == "unreviewed"),
             "legacy": sorted(c["key"] for c in items if c.get("role") == _L),
             "uninstallable": bad, "problems": probs}

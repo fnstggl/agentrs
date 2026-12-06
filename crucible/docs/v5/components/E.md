@@ -30,6 +30,18 @@ runtime models as RUNTIME.md says, adversarial worlds that stamp provenance with
 system call; the ad-holdout estimator on draws of `ad_response@2` at attention 1 to 0.19; scope ledger and syntax-tree
 scan against every bypass the verifier probed), `tests/test_v5_calibration_governance.py` (key location).
 
+## Wave 3b (kcal): what changed and where
+
+| piece | files | what it does |
+|---|---|---|
+| informative in-world matches | `inworld.py` (`match_criteo`, `random_exposure_estimate`) | a randomised in-world experiment "matches" only when the world's own estimate is informative: the ad holdout's profile-likelihood 95% interval must exclude a null display effect, and random exposure must detect the own-topic preference KuaiRand measures (\|LOR\| > 1.96 se), besides the two-sample z tests; an experiment too small to tell an effect from none (whose wide interval a z test alone accepts) never counts |
+| conversion-ratio assumption | `runtime_ext.py` (ad_response@2 limits) | the served incremental-conversion ratio 2.76 is stated as Criteo's retargeting-style compliers' ratio, transported as an assumption |
+| verified, unchanged | `inworld.py`, card `ad_exposure_response` | the ad-holdout comparison is per attended display (the world's effect A (q - p0) is matched through each stratum's mean A of its displayed rows, so A_ref = 1 is consistent with the estimand); heterogeneity is individuals' own session intensity (not a function of the active-days histogram); the E5 card's identification is `randomized_encouragement_iv` with the plan's label and the correction disclosed; the registry index pins all 17 models |
+
+Unit tests: `tests/test_v5_calibration_inworld.py::test_an_uninformative_campaign_never_matches`,
+`::test_random_exposure_matches_only_an_informative_agreeing_world`,
+`::test_a_random_exposure_experiment_too_small_to_detect_anything_never_matches`.
+
 ## World code: one entry point
 
 ```python
@@ -261,3 +273,17 @@ qualifying model.
   test users. The full-test number is the fit's own.
 * The register rows for E2 now use the cards' mechanism ids. Their categories are exactly one of the six; the
   qualifiers (observational, randomised experiment, validated on held-out users) moved to the evidence column.
+
+### Wave 3b repair pass (2026-11-27)
+
+The verifier's remaining calibration finding (low): `match_criteo` and `random_exposure_estimate` accepted a
+non-rejecting z test plus a powered estimate as a match, so an interval far wider than any useful agreement still
+"matched". A match now also needs equivalence: two one-sided tests at 5% (the 90% interval of world minus reference
+inside +-margin, `inworld.tost`) with margins fixed before any in-world run (`inworld.EQUIVALENCE`: Criteo's display
+shift 1.39 log-odds, margin 0.5; KuaiRand's random-exposure open rate 0.186, margin 0.03; own-topic log-odds ratio
+0.40, margin 0.2). A campaign of 6,000 individuals (interval 0.9-2.1, powered, z = -0.01) and 1,500 random insertions
+(powered, both z tests accept) are no longer matches; 500,000-individual campaigns at attention 1.0, 0.5 and 0.19
+and 60,000 insertions still are. Tests: `tests/test_v5_calibration_inworld.py::test_a_powered_campaign_too_imprecise_
+for_equivalence_is_not_a_match`, `::test_random_insertions_too_few_for_equivalence_are_not_a_match`. SP-5.0, SP-5.5b
+and SP-5.4 gates on the integration mirror (with the civ feed_config probe patch that J still has to make) are queued
+in the slot scheduler. MIND-small is authorised for experimental, non-commercial research (D-28).

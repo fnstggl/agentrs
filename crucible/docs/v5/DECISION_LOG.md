@@ -277,6 +277,90 @@ derived artifacts stay marked non-commercial research only and no MIND data is r
 agent accepted the licence on the owner's behalf or used a credential. Follow-up when the official files are available:
 verify the mirror against them (or re-fit) and record the acceptance (who, when, licence version).
 
+## D-78 System array blobs are not world state (2026-11-26, workstream A, wave 3b)
+Every cohort decision (`cols.batch`), neural checkpoint, training-example batch and recorded inference output is a
+content-addressed array blob. Until now each one also got an `artifacts` state row and an `artifact.stored` event, so
+the state kept one metadata row per blob for ever: 222,702 rows at day 365 of a development population world, which
+every snapshot carried (15 retained snapshots = 120 MB, growing 1.4 -> 3.3 MB per week: superlinear total), and
+retention found the blobs to pack by iterating those rows. Decision: a system array blob (`owner="sys"`,
+`kind="batch"`, `artifacts.put_array_blob`) is named only by the hash-chained event that uses it (its SHA-256 is in the
+REF the event carries); it gets no state row and no event. A world reaches one only by a REF from its own record and
+only from bytes of its own lineage (`artifacts.lineage(world)` = spec hash, shared by the world, its forks, replays and
+regenerations): its cache, its store, its read-only sources, and system blobs that its lineage wrote to the process
+pool or to a registered store; a store-less fork takes over its parent's pool lease (`Module.on_fork`, a new kernel
+hook, never defined by 4.0 modules). Participant artifacts keep rows, events and every permission rule unchanged; the
+tools never serve a system blob. Retention reads only the events written since its previous call (system-blob REFs in
+order of first appearance, `cols.batch` REFs) and looks up exactly the blob sizes it needs; the scan position is kept in
+the store (`ret/<world>/...`, verified against the event hash at that position). Consequences: v5 event logs lose the
+`artifact.stored` event per system blob (trajectories of v5 worlds change once, deterministically; 4.0 worlds have no
+artifacts module and stay byte-identical); `artifacts.export` copies every `art/` blob of the world's store (or every
+pool blob it holds); a blob that no event names is never packed. Rejected: a compact in-state blob index (still
+O(blobs) per snapshot) and per-snapshot structural sharing (keeps the state itself, its digest and its forks O(blobs)).
+Amendment (wave-3b repair, verifier finding): the lineage was first `spec.hash()` cached at the world's first
+system-blob write. A module's nested config was the spec's own object (`Module.__init__` copied only its top level),
+so the industrial genesis of every civilisation (`crucible.worlds.open_industry` annotates each chain entry with
+`_out`/`_mach`) moved the spec hash after its first cohort batch: store-less replays, forks and history queries of all
+11 profiles computed another lineage and could not read the world's own blobs (replay: InvariantViolation, fork:
+NotFound), and gate SP-2.3b's civ trace and SP-2.1's Mode C replay failed. Now a module owns a detached copy of its
+config (`kernel._detached`: a world can no longer change its spec), and the lineage is `World.genesis_spec`, the hash
+its genesis note records, carried by snapshots (when the spec object no longer hashes to it) and taken by a replay
+from the log's genesis note, so it never depends on a later state of a spec object. Regression tests in
+`tests/test_v5_substrate_retention.py` (a module annotating its config at genesis; a spec object changed after
+genesis; a store-less civilisation replays, forks and answers `history.state_at`).
+
+## D-79 Duplicate facts of sibling branches are reviewed before their merge (2026-11-26, workstream A, wave 3b)
+The mandatory duplicate-fact scan (D-21) runs over every module this tree ships. In wave 3b the Tier 2 domain
+branches (I-2, I-3) add modules whose tables copy shared facts (a plant's improvement needs outside the needs graph,
+a council's proposals and votes outside the institutions owner, products and subscriptions outside their owners).
+Workstream A reviewed them from those branches' scans before the merge: each is classified in `facts.REVIEWED` and,
+where it is a duplicate, put on the allow-list with its target owner, migration and the owning workstream (expiry
+2027-03-31), so the scan passes on the integration branch exactly when the branches merge and fails if one of them
+adds an unreviewed copy. On a tree without those modules the entries are reported (`audit()["allow_listed_absent"]`)
+and never counted; an entry whose module is shipped but no longer creates the item is a problem (stale entry), so the
+allow-list cannot drift away from the code. Rejected: waiting for the merge to classify (the integrated scan would
+fail until another wave).
+
+## D-80 The deterministic cost model anchors a program's load like a job (2026-11-26, workstream A, wave 3b)
+Every sandboxed page request of a population world loads its site program in a fresh worker before the job; load CPU
+above `LOAD_FREE_NS` (3 ms) is billed with the request (D-20, so import-time work is not free). On the shared machine
+the same load measured 2.9 ms in one run and 5.8 ms in the next: the same request then cost 0.1 ms or 2.9 ms, the
+job memo's tolerance rule billed the noisy figure ("exceeded"), and two runs of one spec and seed differed in
+`cloud.usage` (the K2 observer test and the K1 cross-process resume failed after the wave-3a merge). Decision, under
+the deterministic cost model:
+1. the load CPU is anchored like a job - the first measurement per lineage, program files and target (machine-level
+   memo, first writer wins), billed for every later load unless a fresh load exceeds `MEMO_TOL` x max(anchor,
+   `LOAD_FREE_NS`) + `MEMO_SLACK_NS` (then billed fresh and flagged, so import-time work cannot grow unbilled; the
+   floor keeps noise around a small anchor from counting as growth);
+2. why a load happens decides where it is billed (`Worker.cold`, set by `WorkerPool`): a *platform cold start* - the
+   pool's first worker for its key in this host process (a resumed process, a fork's fresh pool) - is not the
+   program's doing, so its load joins the job's FIRST measurement (the computation's anchor) and never the
+   tolerance check (`Memo.bill(check_ns=...)`): the request costs what its first measurement cost whether this host
+   process started cold or warm there, i.e. what the uninterrupted world paid; a *restart* (the pool had a worker for
+   the key: it died, was killed or was evicted) and every unmanaged or one-shot worker bill the anchored load on top
+   of the job, kept out of the job's anchor.
+The parent's raw load measurement stays in `meter.load_ns`. Measured: a 6-hour population world and its observer arm
+bill all 22 jobs identically ("remembered"; before: one "exceeded", 2.954 vs 0.097 ms); a 1-day adaptive population
+world (150 individuals, 6 sites) resumed in a new process from a snapshot continues with the uninterrupted run's last
+hash and digest, twice (before: 13, then 2 differing events). Limits: eviction points of a pool with more active
+deployments than `sandbox_max_workers` depend on the host process's history, so such a world bills evictions
+differently after a resume; a program whose first measured load was taken warm-cached pays later cold loads only
+beyond the tolerance. Minimal edits in `sandbox/runner.py` and `sandbox/metering.py` (owner: security workstream);
+regression tests `tests/test_v5_substrate_memo.py::test_a_noisy_program_load_is_billed_by_its_anchor_like_a_job` and
+`::test_a_platform_cold_start_bills_a_request_as_the_warm_run_did`.
+
+Amendment (wave-3b repair, verifier finding K1): the cross-process resume test still failed on the loaded machine
+(3 of 6 diagnosis runs). Diagnosis on the test's own spec (six stored reference / part / resume triples, the resume child
+recording every bill above tolerance): each divergence was one job, the first `service:home` request of one site
+after its program's load in the resumed process (worker cold = "process", the worker's second job after the load),
+measured 4.6-5.0 ms against an anchor below 1.3 ms - interpreter warm-up (lazily built state, caches) the
+uninterrupted world's worker had done long before - and the tolerance rule billed it fresh. Like the cold start's
+load, that warm-up is not the program's doing: the first job after its program's load on a platform cold start bills
+its anchor and skips the tolerance check (once per deployment and host process; restarts after a death or an eviction
+and unmanaged workers keep it, so a program cannot make its own workers restart to hide work). Regression test
+`tests/test_v5_substrate_memo.py::test_the_first_request_after_a_platform_cold_start_bills_its_anchor_despite_warm_up`.
+Remaining limit: a measurement above tolerance from load noise in a warm worker can still occur (how close the
+remembered jobs came to the tolerance in the runs after the repair is reported in docs/v5/workstreams/A.json).
+
 ## D-48 The Tier 2 domain contract `domains-framework/2` (2026-11-26, workstream I, wave 3b)
 Resolves the contract split of audit I_domains section 2 (DEF-I-3) on the D-17 side: `crucible.domains.base.Domain`
 is the only domain contract and `crucible.experience` consumes it unchanged. A configuration's world is

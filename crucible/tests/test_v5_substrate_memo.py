@@ -97,3 +97,154 @@ def test_the_same_world_in_two_new_processes_gives_the_same_event_hashes(tmp_pat
     assert (a["seq"], a["hash"], a["digest"]) == (b["seq"], b["hash"], b["digest"])
     c, d = run("off"), run("off")
     assert c["hash"] != d["hash"]
+
+
+def test_a_noisy_program_load_is_billed_by_its_anchor_like_a_job(monkeypatch):
+    """K2/K1 after the merge (wave 3b): every page request of a population world loads its site program in a fresh
+    worker first; the load CPU above LOAD_FREE_NS is billed with the request. On a loaded machine the same load
+    measured 2.9 ms in one run and 5.8 ms in the next, so the same request cost 0.1 ms (load free) or 2.9 ms, the
+    job memo's tolerance check billed the noisy figure ("exceeded") and two runs of one spec and seed differed in
+    `cloud.usage`. The load is now anchored like a job (first measurement per lineage, program and target; same
+    tolerance rule) and kept out of the job's own anchor. Load noise is injected here by inflating every CPU-clock
+    reading from the end of the load on (job CPU is a difference of two later readings, so only the load grows)."""
+    from crucible.sandbox import runner
+    caps = capabilities()
+    assert caps["landlock_abi"] >= 1 and caps["seccomp"], f"this test needs the sandbox: {caps}"
+    files = {"m.py": "s = 0\nfor i in range(2000):\n    s += i\n\ndef f(n, c):\n    return n + s\n"}
+    real_cpu, real_settle, extra = M.cpu_ns, M.settle, {"ns": 0, "on": False}
+
+    def noisy(pid):                   # every reading from the end of the load on is offset by the noise
+        v = real_cpu(pid)
+        return v + extra["ns"] if (v is not None and extra["on"]) else v
+
+    def settle(pid, max_s=0.005):     # first called when the worker reports the program loaded
+        extra["on"] = True
+        return real_settle(pid, max_s)
+    monkeypatch.setattr(M, "cpu_ns", noisy)
+    monkeypatch.setattr(M, "settle", settle)
+    cfg = runner.SandboxConfig(count_lines=True, meter_scope=f"load-anchor-{os.getpid()}", memo_path=None)
+
+    def run(noise_ns):
+        extra.update(ns=noise_ns, on=False)
+        r = runner.run_program(files, "m:f", 7, cfg=cfg)
+        assert r["ok"] and r["result"] == 7 + sum(range(2000)), r
+        return r
+    first = run(0)
+    assert first["meter"]["load_ns"] < M.LOAD_FREE_NS          # a small program: its load is free
+    noisy_runs = [run(int(M.LOAD_FREE_NS * 0.9)) for _ in range(3)]   # +2.7 ms of load noise each time
+    assert all(r["meter"]["load_ns"] > M.LOAD_FREE_NS for r in noisy_runs)   # measured above the free allowance
+    # ...yet billed exactly like the first run: the anchor, not the noise
+    assert {(r["cpu_ms"], r["work_lines"]) for r in noisy_runs} == {(first["cpu_ms"], first["work_lines"])}
+    assert all(r["meter"]["memo"] == "remembered" for r in noisy_runs)
+    # import-time work that really grows (far beyond the tolerance) is still billed fresh
+    grown = run(60_000_000)
+    assert grown["cpu_ms"] >= first["cpu_ms"] + 50.0
+
+
+def test_a_platform_cold_start_bills_a_request_as_the_warm_run_did(monkeypatch):
+    """K1 after the merge (wave 3b, D-80): a world resumed in a NEW process (or forked onto a fresh pool) starts
+    every sandboxed site cold where the uninterrupted run had warm workers; billing that load (anchored, 2.9-5.8 ms
+    measured, above LOAD_FREE_NS) gave the resumed run other `cloud.usage` events than the uninterrupted one. A
+    platform cold start's load now joins the job's FIRST measurement (its anchor) and never its tolerance check, so a
+    request costs what its first measurement cost whether this host process started cold or warm there; a restart
+    after the worker died (or was evicted) still bills its load on top. Load noise is injected as in the test above
+    (only while the program loads)."""
+    import sys as _sys
+    from crucible.sandbox import runner
+    caps = capabilities()
+    assert caps["landlock_abi"] >= 1 and caps["seccomp"], f"this test needs the sandbox: {caps}"
+    files = {"m.py": "s = 0\nfor i in range(2000):\n    s += i\n\ndef f(n, c):\n    return n + s\n"}
+    real_cpu, real_settle, extra = M.cpu_ns, M.settle, {"on": False}
+    noise = int(M.LOAD_FREE_NS * 1.5)                    # every load measures ~4.5 ms more: billable above 3 ms
+
+    def noisy(pid):
+        v = real_cpu(pid)
+        return v + noise if (v is not None and extra["on"]) else v
+
+    def settle(pid, max_s=0.005):
+        if "jid" not in _sys._getframe(1).f_locals:     # the settle that ends a program load (no job yet)
+            extra["on"] = True
+        return real_settle(pid, max_s)
+    real_run = runner.Worker.run
+
+    def run(self, *a, **kw):
+        extra["on"] = False
+        return real_run(self, *a, **kw)
+    monkeypatch.setattr(M, "cpu_ns", noisy)
+    monkeypatch.setattr(M, "settle", settle)
+    monkeypatch.setattr(runner.Worker, "run", run)
+    cfg = runner.SandboxConfig(count_lines=True, meter_scope=f"cold-start-{os.getpid()}", memo_path=None)
+    X = {"kind": "call", "target": "m:f", "args": 1, "caller": None}
+    Y = {"kind": "call", "target": "m:f", "args": 2, "caller": None}
+    first = runner.WorkerPool(4, cfg)                     # the uninterrupted run's host process
+    try:
+        w = first.get("site", lambda: files)
+        assert w.cold == "process"
+        x1 = w.run(dict(X))                               # cold: its load joins X's anchor
+        y1 = w.run(dict(Y))                               # warm: Y's anchor is the job alone
+        assert x1["ok"] and y1["ok"] and x1["meter"]["load_ns"] > M.LOAD_FREE_NS and y1["meter"]["load_ns"] == 0
+        assert x1["cpu_ms"] > y1["cpu_ms"] + 1.0          # the first cold measurement carries the load
+    finally:
+        first.close()
+    resumed = runner.WorkerPool(4, cfg)                   # a NEW host process resumes the world before Y
+    try:
+        w2 = resumed.get("site", lambda: files)
+        y2 = w2.run(dict(Y))                              # cold here, warm in the uninterrupted run
+        x2 = w2.run(dict(X))                              # warm here, cold in the uninterrupted run
+        assert y2["meter"]["load_ns"] > M.LOAD_FREE_NS and x2["meter"]["load_ns"] == 0
+        assert (y2["cpu_ms"], y2["work_lines"]) == (y1["cpu_ms"], y1["work_lines"])
+        assert (x2["cpu_ms"], x2["work_lines"]) == (x1["cpu_ms"], x1["work_lines"])
+        # a restart after the worker died is the program's or the pool's doing: its load is billed on top
+        w2._kill()
+        w3 = resumed.get("site", lambda: files)
+        assert w3 is not w2 and w3.cold == "restart"
+        y3 = w3.run(dict(Y))
+        assert y3["ok"] and y3["cpu_ms"] >= y1["cpu_ms"] + 1.0
+    finally:
+        resumed.close()
+
+
+def test_the_first_request_after_a_platform_cold_start_bills_its_anchor_despite_warm_up():
+    """K1 repair (wave-3b verifier: the cross-process resume test failed on the loaded machine, 3 of 6 diagnosis runs). The
+    first job after its program's load in a fresh interpreter does warm-up work the uninterrupted world's worker had
+    done long before (lazily built state, interpreter caches): on a population world resumed in a new process the
+    first `service:home` request of a site measured 5.0 ms against an anchor below 1.3 ms, the tolerance rule billed
+    it fresh ("exceeded") and the resumed run left the uninterrupted run's hashes. That warm-up is a platform cold
+    start's, not the program's: the job bills its anchor. A restart after the worker died keeps the tolerance check,
+    so a program cannot make its own workers restart to hide work."""
+    from crucible.sandbox import runner
+    caps = capabilities()
+    assert caps["landlock_abi"] >= 1 and caps["seccomp"], f"this test needs the sandbox: {caps}"
+    # the first call in a process builds a table (~20 ms of CPU), later calls only read it
+    files = {"m.py": "_t = None\n\ndef f(n, c):\n    global _t\n    if _t is None:\n"
+                     "        _t = [i * i for i in range(400000)]\n    return n + _t[n]\n"}
+    cfg = runner.SandboxConfig(count_lines=True, meter_scope=f"warm-up-{os.getpid()}", memo_path=None)
+    X = {"kind": "call", "target": "m:f", "args": 1, "caller": None}
+    Y = {"kind": "call", "target": "m:f", "args": 2, "caller": None}
+    first = runner.WorkerPool(4, cfg)                     # the uninterrupted run's host process
+    try:
+        w = first.get("site", lambda: files)
+        x1 = w.run(dict(X))                               # cold: X's anchor carries the warm-up
+        y1 = w.run(dict(Y))                               # warm: Y's anchor is the read alone
+        assert x1["ok"] and y1["ok"] and x1["meter"]["memo"] == y1["meter"]["memo"] == "first"
+        assert x1["meter"]["cpu_ns"] > M.MEMO_TOL * y1["meter"]["cpu_ns"] + M.MEMO_SLACK_NS   # the warm-up shows
+    finally:
+        first.close()
+    resumed = runner.WorkerPool(4, cfg)                   # a NEW host process resumes the world before Y
+    try:
+        w2 = resumed.get("site", lambda: files)
+        assert w2.cold == "process"
+        y2 = w2.run(dict(Y))                              # cold here (warm-up runs), warm in the uninterrupted run
+        assert y2["meter"]["cpu_ns"] > M.MEMO_TOL * y1["meter"]["cpu_ns"] + M.MEMO_SLACK_NS
+        assert y2["meter"]["memo"] == "remembered" and (y2["cpu_ms"], y2["work_lines"]) == (y1["cpu_ms"],
+                                                                                           y1["work_lines"])
+        x2 = w2.run(dict(X))                              # warm here: its anchor (with the warm-up) as before
+        assert (x2["cpu_ms"], x2["work_lines"]) == (x1["cpu_ms"], x1["work_lines"])
+        # a restart after the worker died keeps the tolerance check: the warm-up above Y's anchor is billed
+        w2._kill()
+        w3 = resumed.get("site", lambda: files)
+        assert w3.cold == "restart"
+        y3 = w3.run(dict(Y))
+        assert y3["ok"] and y3["meter"]["memo"] == "exceeded" and y3["cpu_ms"] > y1["cpu_ms"]
+    finally:
+        resumed.close()
