@@ -10,5 +10,6 @@ from .ppo_rnn import Frozen, PPOHParams, PPORNN, frozen, ppo_rnn  # noqa: F401
 from .random_policy import RandomPolicy, random_policy  # noqa: F401
 from .rnd import PPORND, RNDHParams, ppo_rnd  # noqa: F401
 from .count import CountHParams, PPOCount, ppo_count  # noqa: F401
+from .pop import PopLearner, PopulationSpec  # noqa: F401
 
 LEARNERS = {"random": RandomPolicy, "frozen": Frozen, "ppo_rnn": PPORNN, "ppo_rnd": PPORND, "ppo_count": PPOCount}
