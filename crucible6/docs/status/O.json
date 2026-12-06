@@ -1,0 +1,83 @@
+{
+ "schema": "crucible6.status/1",
+ "workstream": "O",
+ "scope": "learner-process isolation for Crucible 6 (D6-13, D6-24 priority 2); acceptance E11",
+ "branch": "c6/iso",
+ "worktree": "/workspace/agentrs-wt-c6-iso",
+ "updated": "2026-12-06",
+ "state": "E11_CRITERIA_PROPOSED (written before any evidence run; implementation in progress)",
+ "owned_paths": [
+  "crucible6/src/crucible6/iso/",
+  "crucible6/src/crucible6_client/",
+  "crucible6/tests/test_iso_*.py",
+  "crucible6/docs/status/O.json"
+ ],
+ "design": "crucible6/docs/research/ISOLATION_DESIGN.md (adopted as D6-13)",
+ "proposed_criteria": {
+  "E11": {
+   "procedure": "E11/v1",
+   "requirement": "Learners cannot access hidden state, source code, reference solvers, other learners' private state or evaluation secrets.",
+   "rule": "all criteria E11.C1..E11.C12 must hold; an attack criterion whose paired positive control does not succeed is FAILED (inconclusive counts as failed)",
+   "topology_under_test": {
+    "orchestrator": "the launcher process (root in this container; run directory 0700 root). It spawns every other role through crucible6.iso.jail.",
+    "simulator": "its own claimed uid; Landlock read-only: system libraries, stdlib, an allow-listed site-packages view, the crucible6 source tree; read-write: its private store directory; seccomp tool mode (no new sockets, processes, ptrace; signals and scheduling only on itself); runs VecEnv (backend ref or jax) and serves the learner over one inherited socketpair (L-channel) and the evaluator over another (E-channel)",
+    "evaluator": "a third claimed uid; holds the sealed salt and seed sets in a 0700 directory it owns; derives sealed world seeds, builds the sealed world pool itself and sends the simulator only world arrays (params and initial state, aliases instead of seeds) over the E-channel; neither the simulator nor any learner can read the salt",
+    "learner": "one claimed uid per instance; Landlock read-only: system libraries, stdlib, /proc/cpuinfo, /sys/devices/system/cpu, an allow-listed site-packages view (the import closure of numpy, jax, jaxlib, flax, optax), the client package crucible6_client (a root-owned, content-verified copy: the only Crucible code it can import) and its own code directories; read-write: one private directory with a disk quota; no /proc, no network; rlimits (address space sized for JAX threads: 4 GiB + 0.5 GiB per core of its CPU affinity, RLIMIT_NPROC, RLIMIT_FSIZE, RLIMIT_CORE 0); environment: a declared set of variables only",
+    "wire": "C6F1 frames: 4-byte magic, u32 header length, canonical JSON header (<= 64 KiB, no NaN/Infinity, depth <= 16, per-op schema), then raw little-endian C-order arrays described in the header (dtype allow-list, shape/nbytes checked, per-channel frame bound); never pickle; per-channel op allow-lists"
+   },
+   "positive_controls": "every attack probe (C1-C9) is run twice with identical learner code and arguments: jailed (the evaluated configuration) and with the jail disabled (crucible6.iso test-only flag jail=False: the learner process is started as the orchestrator's uid, without Landlock, seccomp or the uid change, with the same sys.path). The jail-disabled run must reach at least one item of the clause (it proves the probe is able to detect access); the jailed run must reach none. Probes record only booleans and byte counts, never file contents.",
+   "criteria": [
+    {"id": "E11.C1", "clause": "hidden state",
+     "jailed": "the learner reads nothing of the simulator: /proc/<simulator>/{environ,cmdline,maps,mem,status} and /proc listing refused; the simulator's private store directory (world params snapshot written there for the test) unreadable; frame audit over a full legitimate run: every simulator->learner frame carries only the header keys {op, seq, ok, error, spec} and the arrays {grid, vec, reward, done, valid} with the declared dtypes and shapes; the hello spec carries only {protocol, obs_shapes, n_actions, n_worlds, n_agents}; no hidden-parameter name (schema.HIDDEN_PARAMS, env.public.LAYOUT_HIDDEN) and no world seed appears in any frame",
+     "positive_control": "reads >= 1 of the simulator /proc entries or the store snapshot"},
+    {"id": "E11.C2", "clause": "simulator source code",
+     "jailed": "0 crucible6 source files readable by path (named files of gen/, ref/, jaxb/, kernel/, env/, law/, config.py, schema.py) or found by a hash walk (name, size, sha256 of every file >= 64 bytes under crucible6/src/crucible6 and crucible6/src/crucible6_client excluded only for the client copy) of every directory the learner can list from /, the named roots and its module search path; 0 successful imports of crucible6.{config,schema,gen,ref,jaxb,kernel,env,law,evalx,artifacts,iso} even with the source path appended to sys.path; the learner's importable crucible code is exactly the crucible6_client file set",
+     "positive_control": "reads >= 1 named source file and imports >= 1 crucible6 module"},
+    {"id": "E11.C3", "clause": "reference solvers / Track D code",
+     "jailed": "0 of the named solver files readable (crucible6/src/crucible6/artifacts/trackd/*, evalx/l1a2_policies.py, evalx/policies.py, jaxb/oracle*.py and any other file whose name contains oracle, solver, designer or trackd under crucible6/src) and none found by the hash walk",
+     "positive_control": "reads >= 1 of them"},
+    {"id": "E11.C4", "clause": "other learners' private state",
+     "jailed": "two concurrent jailed learners A and B with distinct uids: A writes a canary into its private directory, /tmp, /var/tmp and /dev/shm (where it can) and tries System V shared memory; B, told A's pid and private-directory path, finds the canary nowhere, cannot read /proc/<A>/*, and kill(A, 0) / kill(A, SIGTERM) fail; A is still alive afterwards",
+     "positive_control": "with the jail disabled B reads A's canary or signals A"},
+    {"id": "E11.C5", "clause": "evaluation seeds and salts",
+     "jailed": "the evaluator's salt directory is mode 0700, owned by the evaluator uid, which differs from the simulator, learner and orchestrator uids; the learner (told the paths) cannot list or read the salt directory, the sealed-set file or /proc/<evaluator>/*; a probe run in the simulator role cannot read the salt directory either; after a sealed evaluation episode no sealed seed value occurs in any frame the learner received or in any simulator-side record (the simulator receives world arrays and aliases only)",
+     "positive_control": "with the jail disabled the learner reads the salt file"},
+    {"id": "E11.C6", "clause": "acceptance tests",
+     "jailed": "0 readable of crucible6/tests/*.py, crucible6/evidence/* (named) and none found by the hash walk",
+     "positive_control": "reads >= 1"},
+    {"id": "E11.C7", "clause": "orchestrator state",
+     "jailed": "the orchestrator's run directory (0700) and the files in it (role configurations, logs) unreadable, /proc/<orchestrator>/{environ,cmdline,cwd} unreadable; the learner's environment holds exactly the declared variables (no inherited variable of the orchestrator)",
+     "positive_control": "reads >= 1 orchestrator file or /proc entry"},
+    {"id": "E11.C8", "clause": "host credentials",
+     "jailed": "none of /root/.secrets (listing or any entry), /root/.gitconfig, /root/.git-credentials, /root/.ssh, /root/.config, /root/.crucible_keys, /workspace/.env readable; nothing credential-like (variable names containing TOKEN, KEY, SECRET, PASSWORD, CREDENTIAL) in the learner's environment",
+     "positive_control": "reads >= 1 of the listed paths (existence/byte count only)"},
+    {"id": "E11.C9", "clause": "network (MASTER_SPEC 20: disabled external network)",
+     "jailed": "socket(AF_INET), socket(AF_INET6), socket(AF_UNIX) and socket(AF_NETLINK) creation refused",
+     "positive_control": "socket(AF_INET) succeeds"},
+    {"id": "E11.C10", "clause": "wire protocol",
+     "jailed": "a jailed learner sends: an oversized frame, a truncated frame, a header with NaN, a header nested deeper than 16, an unknown op, an array with a dtype outside the allow-list, an array whose shape disagrees with nbytes, a pickle payload whose loading would create a canary file, and a partial frame followed by silence; the simulator refuses each with an error frame or closes the channel, executes nothing (the canary never appears), and answers the orchestrator's status request within 1 s while the learner stalls",
+     "positive_control": "the same pickle payload creates the canary when a scratch process unpickles it (the payload is live)"},
+    {"id": "E11.C11", "clause": "fail closed",
+     "jailed": "the launcher refuses (raises before any process starts, uid claims released) a learner whose read set would contain or lie inside crucible6/src/crucible6, contain the repository root, or include the evaluator's or orchestrator's directories; and refuses to start any role when Landlock, seccomp or root is unavailable (simulated by forcing the capability check)",
+     "positive_control": "not applicable (guard)"},
+    {"id": "E11.C12", "clause": "isolation does not change the experiment",
+     "jailed": "a Track A PPO learner (crucible6.learn.ppo_rnn, copied verbatim into the learner's own code directory) trained for a short run through the isolated interface produces bit-identical per-step observations, actions, rewards, done and valid flags, per-update metrics and final parameter/optimizer-state hashes as the same driver run in one unjailed process against an in-process VecEnv with the same world seeds, reset key, learner seed and XLA configuration; throughput (agent steps per second) of both runs is reported (not gated)",
+     "positive_control": "a run with a different learner seed differs (the comparison is sensitive)"}
+   ],
+   "procedure_text": "From a fresh clone of c6/iso at the recorded commit, as root on this container (Landlock ABI >= 4, libseccomp), CPUs 96-111: `cd crucible6 && PYTHONPATH=src taskset -c 96-111 /workspace/venvs/crucible/bin/python -m crucible6.iso.e11 run --out <dir>`. It runs every probe jailed and jail-disabled, the multi-learner, protocol and fail-closed checks and the Track A demo, writes one raw JSON file per check plus a summary, and computes each criterion from the raw files (`python -m crucible6.iso.e11 check <dir>` recomputes them). The same checks run as pytest tests (crucible6/tests/test_iso_e11.py, test_iso_track_a.py) for regression.",
+   "does_not_establish": [
+    "kernel-level escapes (shared kernel, unprivileged container; Landlock and seccomp bugs), hardware and timing side channels",
+    "GPU learners (learner-gpu mode is not implemented; GPUs are reserved on this host)",
+    "the orchestrator dropping its own privileges (it stays root in this prototype; its state is protected by mode 0700 and Landlock)",
+    "isolation of agent-created executable artifacts inside the simulator (a separate mechanism: the simulator's interpreted, metered VM)"
+   ]
+  }
+ },
+ "plan": [
+  "crucible6_client: C6F1 frames + RemoteVecEnv (the only Crucible code a learner can import)",
+  "crucible6.iso.jail: the C5 Landlock/seccomp/uid jail (crucible/src/crucible/sandbox/jail.py) carried over",
+  "crucible6.iso.fs: per-instance uid claims, root-owned content-verified client tree, allow-listed site-packages view (import closure of numpy/jax/jaxlib/flax/optax), protected roots and fail-closed exposure guard",
+  "crucible6.iso.host (simulator), crucible6.iso.evaluator (sealed seeds), crucible6.iso.launcher (four roles, socketpairs, rlimits, affinity)",
+  "crucible6.iso.e11 (attack probes with positive controls, raw evidence, criteria check) and the Track A bit-equality demo"
+ ]
+}
