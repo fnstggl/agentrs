@@ -13,7 +13,9 @@ own process). Modes (same workload in all):
 
 Workload: worlds from `crucible6.gen.generate` / `initial_state` (min(B, 64) distinct generated worlds tiled to B),
 agents given 100,000 energy so every agent slot acts every tick, uniformly random valid actions pre-generated on
-the devices (time-major [T, B, A]), `jaxb.batch_rollout(..., keep_events=False)`. Reported per (config, B, mode):
+the devices (time-major [T, B, A]), `jaxb.batch_rollout(..., keep_events=False, chunk=c)` for each `--chunks`
+setting (none = all of a device's worlds vmapped at once; auto = sequential cache-sized world groups, the default of
+the API). Reported per (config, B, mode, chunk):
 compile time (lower + compile) separately from steady state; steady state = best of `reps` timed calls of T ticks
 after one warm-up call. env ticks/s = B * T / time; agent decisions/s = ticks/s * n_agents (agent slots).
 The reference backend (`crucible6.ref.step`, numpy, one process on one core) is measured on the same workload.
@@ -65,7 +67,7 @@ def child(args) -> None:
 
     from crucible6 import gen, jaxb
     from crucible6.config import WorldConfig
-    from crucible6.jaxb.core import _from_internal, _step_internal, _to_internal
+    from crucible6.jaxb.core import _chunk_size
 
     try:
         shard_map = jax.shard_map
@@ -96,56 +98,68 @@ def child(args) -> None:
             rng = np.random.default_rng(B)
             acts = rng.integers(0, cfg.n_actions, (T, B, cfg.n_agents)).astype(np.int32)
 
-            vstep = jax.vmap(lambda p, s, a: _step_internal(cfg, p, s, a))
-
-            def roll(Pb, Sb, Ab):
-                def body(st, a):
-                    return vstep(Pb, st, a)[0], None
-                st, _ = jax.lax.scan(body, _to_internal(Sb), Ab)
-                return _from_internal(st)
-
             if D == 1:
-                fn = jax.jit(roll)
                 put = jax.device_put
                 Pd, Sd, Ad = put(Pw), put(Sw), put(jnp.asarray(acts))
             else:
-                mesh = Mesh(np.array(jax.devices()), ("w",))
-                specs = dict(mesh=mesh, in_specs=(P("w"), P("w"), P(None, "w")), out_specs=P("w"))
-                try:                                         # worlds are independent: no replication checks needed
-                    sm = shard_map(roll, check_vma=False, **specs)
-                except TypeError:
-                    sm = shard_map(roll, check_rep=False, **specs)
-                fn = jax.jit(sm)
                 from jax.sharding import NamedSharding
+                mesh = Mesh(np.array(jax.devices()), ("w",))
                 sh_w = NamedSharding(mesh, P("w"))
                 Pd = jax.device_put(Pw, sh_w)
                 Sd = jax.device_put(Sw, sh_w)
                 Ad = jax.device_put(jnp.asarray(acts), NamedSharding(mesh, P(None, "w")))
-            t0 = time.perf_counter()
-            compiled = fn.lower(Pd, Sd, Ad).compile()
-            t_compile = time.perf_counter() - t0
-            t0 = time.perf_counter()
-            S1 = compiled(Pd, Sd, Ad)
-            jax.block_until_ready(S1)
-            t_first = time.perf_counter() - t0
-            times = []
-            for _ in range(args.reps):
-                t0 = time.perf_counter()
-                S1 = compiled(Pd, S1, Ad)
-                jax.block_until_ready(S1)
-                times.append(time.perf_counter() - t0)
-            best = min(times)
-            alive = float(np.asarray(S1["agent_alive"]).mean())
-            tps = B * T / best
-            print(json.dumps({
-                "config": cfg_name, "height": cfg.height, "width": cfg.width, "n_agents": cfg.n_agents,
-                "n_species": cfg.chemistry.n_species, "R_max": cfg.chemistry.n_reactions, "B": B, "devices": D,
-                "T_per_call": T, "reps": args.reps, "compile_s": round(t_compile, 3),
-                "first_call_s": round(t_first, 4), "steady_call_s_best": round(best, 5),
-                "steady_call_s_all": [round(x, 5) for x in times],
-                "env_ticks_per_s": round(tps, 1), "agent_decisions_per_s": round(tps * cfg.n_agents, 1),
-                "us_per_world_tick": round(1e6 / tps, 2), "alive_fraction_at_end": round(alive, 3),
-            }), flush=True)
+            for chunk_arg in args.chunks.split(","):
+                chunk = None if chunk_arg == "none" else (chunk_arg if chunk_arg == "auto" else int(chunk_arg))
+                row = _measure(cfg, cfg_name, B, D, T, Pd, Sd, Ad, chunk, args.reps, mesh if D > 1 else None,
+                               shard_map)
+                row["chunk"] = chunk_arg
+                row["worlds_per_chunk"] = _chunk_size(B // D, chunk, cfg)
+                print(json.dumps(row), flush=True)
+
+
+def _measure(cfg, cfg_name, B, D, T, Pd, Sd, Ad, chunk, reps, mesh, shard_map):
+    import numpy as np
+    import jax
+    from jax.sharding import PartitionSpec as P
+    from crucible6 import jaxb
+
+    def roll(Pb, Sb, Ab):                    # per device: its B // D worlds, the public batch_rollout
+        return jaxb.batch_rollout(cfg, Pb, Sb, Ab, keep_events=False, chunk=chunk)[0]
+
+    if mesh is None:
+        fn = jax.jit(roll)
+    else:
+        specs = dict(mesh=mesh, in_specs=(P("w"), P("w"), P(None, "w")), out_specs=P("w"))
+        try:                                         # worlds are independent: no replication checks needed
+            sm = shard_map(roll, check_vma=False, **specs)
+        except TypeError:
+            sm = shard_map(roll, check_rep=False, **specs)
+        fn = jax.jit(sm)
+    t0 = time.perf_counter()
+    compiled = fn.lower(Pd, Sd, Ad).compile()
+    t_compile = time.perf_counter() - t0
+    t0 = time.perf_counter()
+    S1 = compiled(Pd, Sd, Ad)
+    jax.block_until_ready(S1)
+    t_first = time.perf_counter() - t0
+    times = []
+    for _ in range(reps):
+        t0 = time.perf_counter()
+        S1 = compiled(Pd, S1, Ad)
+        jax.block_until_ready(S1)
+        times.append(time.perf_counter() - t0)
+    best = min(times)
+    alive = float(np.asarray(S1["agent_alive"]).mean())
+    tps = B * T / best
+    return ({
+        "config": cfg_name, "height": cfg.height, "width": cfg.width, "n_agents": cfg.n_agents,
+        "n_species": cfg.chemistry.n_species, "R_max": cfg.chemistry.n_reactions, "B": B, "devices": D,
+        "T_per_call": T, "reps": reps, "compile_s": round(t_compile, 3),
+        "first_call_s": round(t_first, 4), "steady_call_s_best": round(best, 5),
+        "steady_call_s_all": [round(x, 5) for x in times],
+        "env_ticks_per_s": round(tps, 1), "agent_decisions_per_s": round(tps * cfg.n_agents, 1),
+        "us_per_world_tick": round(1e6 / tps, 2), "alive_fraction_at_end": round(alive, 3),
+    })
 
 
 def child_ref(args) -> None:
@@ -210,6 +224,7 @@ def main(argv=None) -> None:
     ap.add_argument("--configs", default=",".join(CONFIGS))
     ap.add_argument("--batches", default="1,16,64,256,1024")
     ap.add_argument("--reps", type=int, default=3)
+    ap.add_argument("--chunks", default="none,auto", help="batch_rollout chunk settings to measure")
     ap.add_argument("--quick", action="store_true", help="fewer ticks per call (smoke run)")
     ap.add_argument("--cores", default="28-35", help="narrow core set: d1 and d{n} on the same cores")
     ap.add_argument("--wide-cores", default="28-43", help="wide core set for the d{n} wide mode ('' to skip)")
@@ -224,7 +239,8 @@ def main(argv=None) -> None:
 
     import jax                                    # version only (parent never computes)
     narrow, wide = _cpu_list(args.cores), (_cpu_list(args.wide_cores) if args.wide_cores else [])
-    base = ["--configs", args.configs, "--batches", args.batches, "--reps", str(args.reps)] + \
+    base = ["--configs", args.configs, "--batches", args.batches, "--reps", str(args.reps),
+            "--chunks", args.chunks] + \
         (["--quick"] if args.quick else [])
     modes = [(f"d1_c{len(narrow)}", args.cores, 1, len(narrow)),
              (f"d{len(narrow)}_c{len(narrow)}", args.cores, len(narrow), len(narrow))]
@@ -248,7 +264,8 @@ def main(argv=None) -> None:
         for r in rows:
             r["mode"], r["cores"] = name, cores
             if "env_ticks_per_s" in r:
-                print(f"  {r['config']:<18} B={r['B']:>5} D={D:>2}: {r['env_ticks_per_s']:>12,.0f} ticks/s  "
+                print(f"  {r['config']:<18} B={r['B']:>5} D={D:>2} chunk={r['chunk']:<4}: "
+                      f"{r['env_ticks_per_s']:>12,.0f} ticks/s  "
                       f"{r['agent_decisions_per_s']:>13,.0f} decisions/s  compile {r['compile_s']:.1f}s", flush=True)
         results["modes"][name] = rows
     print(f"[bench] ref on core {args.ref_core} ...", flush=True)
