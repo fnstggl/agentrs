@@ -727,7 +727,7 @@
   }
  },
  "m3": {
-  "contract": "INTERFACE_CONTRACTS_v3 (D6-25, rulings M1-M11); v3 names from CD's staged gen.schema3 via jaxb/m3spec.py",
+  "contract": "INTERFACE_CONTRACTS_v3 (D6-25, rulings M1-M11, M14); v3 config/schema from config.py / schema.py (lead applied CD's schema3 patch, 267ef1149) via jaxb/m3spec.py",
   "implemented": {
    "dispatch": "v3 worlds (cfg.m3) on a v2 base run core_v2._step_internal_v2 with static m3 gates; v1/v2 trace their old programs (v1/v2 jaxb tests unchanged, 26 passed); v3 on a v1 base is refused (NotImplementedError)",
    "channel": "M1 parallel channel: utterance of B symbols charged right after each agent's action (per-symbol cost, heat at the speaker's cell, all-or-nothing), EMIT charged and fails; emit control mode (EMIT costs utter_cost); step/batch_step/rollout/batch_rollout take utter",
@@ -735,12 +735,12 @@
    "pooled_push": "M6: PUSH records an intent in the action scan; step 2b is a lax.while_loop over the remaining unresolved intents in agent order (window flood per leader, group = same facing with front cell in C, force |G| * push_force, work 1 + (mass >> (shift + ceil_log2|G|)), whole-group failure); no per-slot flood in the action scan",
    "respawn": "3.9/M7: countdown, births in rng.hash4(STREAM_ENV) cell order at free cells, newborn fields, births booked in ledger_energy_in",
    "delivery": "[A, A] mask: both alive, range, receiver profile messages, M2 line of sight (Bresenham cells strictly between, strict comparisons as ref), sender spoke; heard_count event",
-   "observe_v3": "batched multi-agent v3 observations for B worlds in one call, agent-major layout for independent learners; base channels as env.observe via an occupancy map (O(A V^2)); profiles, msg_b_s, heard_far, assay, compass, own utterance, gifts, profile id (jaxb's reading of 4.2; env.observe has no v3 channels yet)"
+   "observe_v3": "batched multi-agent v3 observations for B worlds in one call, agent-major layout for independent learners; base channels as env.observe via an occupancy map (O(A V^2)); profiles, msg_b_s, heard_far, assay, compass, own utterance, gifts, profile id (jaxb's reading of 4.2; env.observe has no v3 channels yet); ruling M14: heard senders in unsensed cells (outside V or beyond the radius) go to heard_far when on"
   },
   "tests": {
    "test_jaxb_v3": "4 passed: jaxb v3 == ref.step v3 on 20 worlds (10 gen v3, half crowded, + 10 stress) x 300 communication-heavy ticks, every field/event; coverage asserted: 2+-agent pooled pushes, TRANSFER_M/E, heard utterances, EMIT failing on the parallel channel, line-of-sight blocking; respawn (unlimited range) and emit configs (6 worlds x 150 ticks each); reduction to v2 bit for bit; batched == single",
    "test_jaxb_obs_v3": "2 passed: base part == env.observe (allclose 1e-6), profile radius/unseen/groups/species, msg channels and heard_far == ref.step3.delivery on played states",
-   "ref_workaround": "ref.step3.phase_pooled_push indexes C with an off-grid front cell (IndexError / wrap at -1); the comparison bounds-guards that one condition in a copy (reported to the lead)",
+   "ref_workaround": "removed: ref fixed the off-grid pooled-PUSH index (791cd80f1, M-V3-1); the v3 comparison uses ref.step as is",
    "whole_suite": "crucible6/tests/ at 970484256 (merged tree incl. c6/cd v3): 571 passed, 23 skipped, 8 xfailed in 1687 s on CPUs 88-95"
   },
   "throughput": {
@@ -1082,19 +1082,19 @@
     "id": "M-V3-1",
     "severity": "high (crash)",
     "issue": "ref.step3.phase_pooled_push: `C[fj]` with an off-grid intent front cell raises IndexError (H or W) or wraps (-1); contract 3.8: off-grid is never in C. jaxb follows the contract; reported",
-    "status": "OPEN (CD)"
+    "status": "RESOLVED (ref fixed in 791cd80f1)"
    },
    {
     "id": "M-V3-2",
     "severity": "low",
     "issue": "4.2: a heard sender inside the window but beyond the receiver's sensor radius: jaxb shows it neither in the grid (unseen cells are all 0) nor in heard_far (window-outside only); the contract text does not say",
-    "status": "OPEN (lead/EL)"
+    "status": "RESOLVED by ruling M14 (implemented in observe_v3; tested)"
    },
    {
     "id": "M-V3-3",
     "severity": "low",
     "issue": "4.2 profile groups vs v1 signal channels in emit mode (agents vs messages group) and the last-action one-hot growing with TRANSFER ids: jaxb's reading, to be fixed together with env.observe v3 (EL)",
-    "status": "OPEN"
+    "status": "OPEN by design: EL writes env.observe v3 independently; a comparison test decides, disagreements go to the lead"
    }
   ],
   "limitations": [

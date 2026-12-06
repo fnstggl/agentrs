@@ -7,13 +7,16 @@ independent-learner population (one parameter set per slot, vmapped over the age
 Layout = the base observation of `crucible6.env.observe` (v1 [+ v2] channels / vec fields, unchanged order) with the
 body's sensor profile applied, then the v3 additions appended:
   grid: unseen, msg_{b}_{s} (b < B, s < S; parallel channel), assay
-  vec : last_action_{c..c+K} (the one-hot grows with the TRANSFER ids), compass_{0..3}, heard_{q}_{b}_{s} (hear_far: q in ahead/right/behind/left), own_utter_{b}_{s}, recv_energy,
+  vec : compass_{0..3}, heard_{q}_{b}_{s} (hear_far: q in ahead/right/behind/left), own_utter_{b}_{s}, recv_energy,
         recv_units, profile_{p} (obs_profile_id)
 Profile (4.1): window cells at Chebyshev distance > radius are zero in every channel with unseen = 1; switched-off
 groups are zero everywhere (heat -> heat; agents -> agent channel; bonds -> bond_fwd/bond_right; excitation ->
 excited/refractory; marks -> mark_*; messages -> msg_* and heard_*); matter_k is zeroed where
 profile_species_mask[p, k] == 0. Messages follow delivery (core_v2.delivery: range, line of sight, receiver profile)
-of senders that spoke (agent_utter non-zero) in the end-of-tick state the observation is taken from.
+of senders that spoke (agent_utter non-zero) in the end-of-tick state the observation is taken from. Ruling M14:
+a heard sender appears in the grid only in a SENSED cell (inside V and within the receiver's radius); otherwise it is
+counted in the heard_far quadrant summary when hear_far is on (M3Config.hear_far; auto: comm_range > view // 2 or
+unlimited) and is not perceived when it is off. Hearing does not depend on sight.
 
 STATUS: jaxb's reading of 4.2 (workstream M); the numpy reference observation is env.observe (workstream EL), which
 has no v3 channels yet. When it does, this module must equal it (tests compare); until then the channel names are
@@ -48,8 +51,7 @@ def obs_layout_v3(cfg) -> dict:
     """Names of the appended v3 grid channels and vec fields (after the base layout of env.observe)."""
     B, S = m3spec.bandwidth(cfg), cfg.n_symbols
     grid = ["unseen"] + [f"msg_{b}_{s}" for b in range(B) for s in range(S)] + ["assay"]
-    c3 = m3spec.base_n_actions(cfg)
-    vec = [f"last_action_{a}" for a in range(c3, c3 + cfg.chemistry.n_species + 1)] + [f"compass_{d}" for d in range(4)]
+    vec = [f"compass_{d}" for d in range(4)]
     if hear_far(cfg):
         vec += [f"heard_{q}_{b}_{s}" for q in ("ahead", "right", "behind", "left") for b in range(B) for s in range(S)]
     vec += [f"own_utter_{b}_{s}" for b in range(B) for s in range(S)] + ["recv_energy", "recv_units"]
@@ -184,11 +186,7 @@ def observe_one(cfg, params, state):
     # vec additions
     d = state["agent_dir"].astype(I32)
     compass = ((d[:, None] == jnp.arange(4)[None, :]) & s_on[:, 6][:, None]).astype(F32)
-    # the last-action one-hot (the end of the base vec) grows with n_actions: the TRANSFER ids follow it
-    la = state["agent_last_action"].astype(I32)
-    c3 = m3spec.base_n_actions(cfg)
-    la_v3 = (la[:, None] == (c3 + jnp.arange(K + 1, dtype=I32))[None, :]).astype(F32)
-    parts = [vec, la_v3, compass]
+    parts = [vec, compass]          # the base vec's last-action one-hot already spans schema.n_actions (v3 ids)
     if hear_far(cfg):
         dirs = jnp.asarray(schema.DIRS, I32)
         fwd, rgt = dirs[d], dirs[(d + 1) % 4]                            # [A, 2]
@@ -196,7 +194,9 @@ def observe_one(cfg, params, state):
         dx = pos[None, :, 1] - pos[:, None, 1]
         ahead = dy * fwd[:, None, 0] + dx * fwd[:, None, 1]
         right = dy * rgt[:, None, 0] + dx * rgt[:, None, 1]
-        far = heard & (jnp.maximum(jnp.abs(dy), jnp.abs(dx)) > c)
+        # ruling M14: a heard sender in a cell the receiver does not SENSE (outside V, or inside V beyond the
+        # profile radius r_p, i.e. unseen) goes to the quadrant summary; senders in sensed cells are in the grid
+        far = heard & (jnp.maximum(jnp.abs(dy), jnp.abs(dx)) > r[:, None])
         q = jnp.where(jnp.abs(ahead) >= jnp.abs(right), jnp.where(ahead > 0, 0, 2), jnp.where(right > 0, 1, 3))
         qh = (q[..., None] == jnp.arange(4)[None, None, :]) & far[..., None]           # [recv, send, 4]
         counts = jnp.einsum("jiq,ic->jqc", qh.astype(F32), onehot)                       # [recv, 4, Bw*S]

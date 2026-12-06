@@ -5,7 +5,8 @@
 * profiles: cells beyond the radius are unseen (all channels 0, unseen = 1); switched-off groups and invisible
   species are 0;
 * messages: the msg_* channels and heard_far counts equal what ref.step3.delivery (numpy, workstream CD: range,
-  line of sight, receiver profile, sender spoke) delivers, on states reached by random v3 play;
+  line of sight, receiver profile, sender spoke) delivers, on states reached by random v3 play; ruling M14: a heard
+  sender in a sensed cell (inside V, within the radius) is in the grid, otherwise in the heard_far summary;
 * agent_major is the [A, B, ...] transpose (independent-learner layout).
 """
 from __future__ import annotations
@@ -104,10 +105,11 @@ def test_profiles_mask_and_messages_match_ref_delivery():
                     if s["agent_utter"][i, bb] > 0:
                         oh[bb * Sy + s["agent_utter"][i, bb] - 1] = 1
                 disp = s["agent_pos"][i].astype(int) - s["agent_pos"][j].astype(int)
-                if np.abs(disp).max() <= V // 2:                      # in the window: grid (if within the radius)
+                if np.abs(disp).max() <= r:                           # a SENSED cell (ruling M14): grid
                     hit = (y[j] == s["agent_pos"][i, 0]) & (x[j] == s["agent_pos"][i, 1]) & ~unseen
+                    assert hit.sum() == 1
                     want_cells[hit] = np.maximum(want_cells[hit], oh)
-                else:                                                  # outside the window: quadrant summary
+                else:                                                  # not sensed (outside V or unseen): summary
                     ah, rt = int(disp @ fwd), int(disp @ rgt)
                     q = (0 if ah > 0 else 2) if abs(ah) >= abs(rt) else (1 if rt > 0 else 3)
                     want_far[q] += oh

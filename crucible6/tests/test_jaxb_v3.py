@@ -9,16 +9,13 @@
   no TRANSFER ids == the v2 world bit for bit;
 * batched == single for v3 worlds.
 
-REF WORKAROUND (reported to the lead): ref.step3.phase_pooled_push indexes the component mask with an intent's front
-cell even when it is off the grid (IndexError past the far edge, wrap-around at -1). Contract v3 3.8: an off-grid
-front cell is never in C. Until CD fixes it, the comparison uses ref with that one condition bounds-guarded (a copy of
-the function patched in this module only); remove `_guarded_ref` once ref has the guard.
+The earlier ref workaround (off-grid front cell in ref.step3.phase_pooled_push, M-V3-1) was removed at integration:
+CD fixed ref in 791cd80f1 (contract v3 3.8: an off-grid front cell is never in C), so the comparison uses ref as is.
 Fast by default; `-m slow` runs the long variant.
 """
 from __future__ import annotations
 
 import dataclasses
-import inspect
 import os
 
 import numpy as np
@@ -38,25 +35,17 @@ CFG3_EMIT = m3spec.make_cfg(m2=M2Config(), m3=dataclasses.replace(M3, channel="e
                             width=16, n_agents=8)
 
 
-def _guarded_ref():
-    """ref.step with phase_pooled_push's group test bounds-guarded (see module docstring); None without ref v3."""
+def _ref_step():
+    """crucible6.ref.step (v3 capable); None without ref v3."""
     try:
         from crucible6 import ref
-        from crucible6.ref import step3
+        from crucible6.ref import step3  # noqa: F401
     except ImportError:
         return None
-    src = inspect.getsource(step3.phase_pooled_push)
-    old = "if j not in resolved and dj == d and C[fj]]"
-    if old in src:
-        src = src.replace(old, "if j not in resolved and dj == d and 0 <= fj[0] < C.shape[0] and "
-                               "0 <= fj[1] < C.shape[1] and C[fj]]")
-        ns = dict(step3.__dict__)
-        exec(src, ns)
-        step3.phase_pooled_push = ns["phase_pooled_push"]
     return ref.step
 
 
-REF = _guarded_ref()
+REF = _ref_step()
 needs_ref = pytest.mark.skipif(REF is None, reason="crucible6.ref v3 (workstream CD) not available")
 
 

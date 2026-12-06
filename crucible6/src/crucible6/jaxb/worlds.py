@@ -285,14 +285,15 @@ def stress_world_v2(cfg, seed: int, full: bool = False):
     s["cell_mark"] = mk if m2.marks else np.zeros_like(mk)
     s["cell_heat"] = (s["cell_heat"] + np.where(g.random((H, W)) < 0.15, g.integers(100, 400, (H, W)), 0)
                       ).astype(np.int32)
-    fields = [n for n, _, _ in m2spec.param_fields(cfg, R, p["src_y"].shape[0])]
-    return {k: p[k] for k in fields}, {k: s[k] for k, _, _ in m2spec.state_fields(cfg)}
+    base = m2spec.v2_cfg(cfg)                      # v2 fields only (stress_world_v3 adds the v3 ones)
+    fields = [n for n, _, _ in m2spec.param_fields(base, R, p["src_y"].shape[0])]
+    return {k: p[k] for k in fields}, {k: s[k] for k, _, _ in m2spec.state_fields(base)}
 
 
 def stress_actions_v2(cfg, g: np.random.Generator, n_ticks: int) -> np.ndarray:
     """int32[T, A] construction-biased random actions for v2 worlds (random actions rarely build)."""
     from . import m2spec
-    n = m2spec.n_actions(cfg)
+    n = m2spec.n_actions(m2spec.v2_cfg(cfg))                # v2 ids only
     b = m2spec.v1_n_actions(cfg)
     K = cfg.chemistry.n_species
     w = np.ones(n)
@@ -414,7 +415,7 @@ def stress_actions_v3(cfg, g: np.random.Generator, n_ticks: int):
 def _v2_weights(cfg) -> np.ndarray:
     """The v2 construction-biased action weights over the base ids (unnormalised)."""
     from . import m2spec
-    n = m2spec.n_actions(cfg)
+    n = m2spec.n_actions(m2spec.v2_cfg(cfg))                # v2 ids only (schema counts v3 ids on v3 configs)
     b = m2spec.v1_n_actions(cfg)
     K = cfg.chemistry.n_species
     w = np.ones(n)

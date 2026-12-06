@@ -1,29 +1,27 @@
-"""Contract v3 (INTERFACE_CONTRACTS_v3.md + lead rulings M1-M11) as jaxb reads it: config, action ids, fields.
+"""Contract v3 (INTERFACE_CONTRACTS_v3.md + lead rulings M1-M14) as jaxb reads it: config, action ids, fields.
 
-Source: the staged v3 contract code of workstream CD, `crucible6.gen.schema3` (SensorProfile, M3Config,
-WorldConfigV3, v3 fields, TRANSFER ids/costs), until the lead moves it into config/schema; jaxb reads every v3 name
-through this module, so that move is a change here only.
+Source of truth: `crucible6.config` (M3Config, SensorProfile, WorldConfig.m3) and `crucible6.schema` (v3-aware:
+state/param/event fields, action ids and costs include the v3 additions on a v3 config). jaxb reads every v3 name
+through this module.
 """
 from __future__ import annotations
 
-import dataclasses
+from .. import schema as _schema
+from ..config import M3Config, SensorProfile, WorldConfig  # noqa: F401
 
-from ..config import WorldConfig
-from ..gen import schema3 as _s3
+bandwidth = _schema.utter_bandwidth          # B of agent_utter / events utter (0 in emit mode)
+base_n_actions = _schema.base_n_actions      # c: the v1 / v2 action count (TRANSFER ids follow)
+a_transfer_m = _schema.a_transfer_m
+a_transfer_e = _schema.a_transfer_e
+n_actions = _schema.n_actions
+action_cost_table = _schema.action_cost_table
+state_fields = _schema.state_fields
+param_fields = _schema.param_fields
+event_fields = _schema.event_fields
 
-M3Config = _s3.M3Config
-SensorProfile = _s3.SensorProfile
-m3_of = _s3.m3_of
-bandwidth = _s3.bandwidth
-base_n_actions = _s3.base_n_actions
-a_transfer_m = _s3.a_transfer_m
-a_transfer_e = _s3.a_transfer_e
-n_actions = _s3.n_actions
-state_fields = _s3.state_fields
-param_fields = _s3.param_fields
-event_fields = _s3.event_fields
-n_profiles = _s3.n_profiles
-respawn_energy = _s3.respawn_energy
+
+def m3_of(cfg):
+    return getattr(cfg, "m3", None)
 
 
 def is_v3(cfg) -> bool:
@@ -35,8 +33,13 @@ def parallel(cfg) -> bool:
     return m3 is not None and m3.channel == "parallel"
 
 
-def action_cost_table(cfg) -> list[int]:
-    return [_s3.action_cost(cfg, a) for a in range(n_actions(cfg))]
+def n_profiles(cfg) -> int:
+    return len(m3_of(cfg).profiles)
+
+
+def respawn_energy(cfg) -> int:
+    m3 = m3_of(cfg)
+    return cfg.agent_energy_init if m3.respawn_energy is None else int(m3.respawn_energy)
 
 
 def profile_messages(cfg) -> tuple:
@@ -44,9 +47,4 @@ def profile_messages(cfg) -> tuple:
 
 
 def make_cfg(m2=None, m3=None, **kw) -> WorldConfig:
-    """v1/v2 configs are plain WorldConfig; a v3 config is the staged WorldConfigV3 (until WorldConfig has m3)."""
-    if "m3" in {f.name for f in dataclasses.fields(WorldConfig)}:
-        return WorldConfig(m2=m2, m3=m3, **kw)
-    if m3 is None:
-        return WorldConfig(m2=m2, **kw)
-    return _s3.WorldConfigV3(m2=m2, m3=m3, **kw)
+    return WorldConfig(m2=m2, m3=m3, **kw)

@@ -271,7 +271,7 @@ def _step_internal_v2(cfg, p: dict, s: dict, actions, utter=None):
     N = int(m2.push_max_cells)
     P = N + 1 if m2.push else 2           # padding: PUSH window radius, else 2 (ATTACH/DETACH's g is <= 2 outside)
     S_WIN = 2 * P + 1
-    n_act = m2spec.n_actions(cfg) if m3 is None else m3spec.n_actions(cfg)
+    n_act = schema.n_actions(cfg)                                       # v2 or v3 count (schema is v3-aware)
     b = m2spec.v1_n_actions(cfg)
     c3 = m3spec.base_n_actions(cfg) if m3 is not None else None          # v3 3.3: TRANSFER ids follow the base
     a_react, a_heat, a_emit0 = schema.a_react(cfg), schema.a_heat(cfg), schema.a_emit(cfg, 0)
@@ -311,7 +311,7 @@ def _step_internal_v2(cfg, p: dict, s: dict, actions, utter=None):
 
     # ---------------------------------------------------------------- 2. agent actions
     order = rng.agent_order(jnp, p["seed"], t, A)
-    cost_table = jnp.asarray(m2spec.action_cost_table(cfg) if m3 is None else m3spec.action_cost_table(cfg), I32)
+    cost_table = jnp.asarray(schema.action_cost_table(cfg), I32)       # v3: TRANSFER costs, emit-mode EMIT cost
     dy_tab = jnp.asarray([d[0] for d in schema.DIRS], I32)
     dx_tab = jnp.asarray([d[1] for d in schema.DIRS], I32)
     rel_tab = jnp.asarray(REL_OFF, I32)
