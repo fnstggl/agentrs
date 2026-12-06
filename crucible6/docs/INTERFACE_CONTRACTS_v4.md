@@ -1,9 +1,39 @@
-# Crucible 6.0 interface contracts v4: DRAFT (milestone M4: scientific and mathematical discovery)
+# Crucible 6.0 interface contracts v4 (ADOPTED with rulings N1-N14) (milestone M4: scientific and mathematical discovery)
 
-Status: architect's draft for the technical lead's review (2026-12-06). It is not binding until the lead adopts it
-with a DECISION_LOG entry. Design only: it adds no simulator code. It extends v1.1, v2 (L1-L15), v2.1 (laws), v3
-(M1-M15) and decisions D6-1..D6-30. Everything not restated here is unchanged. The formal-systems survey behind
-section 5 is docs/research/M4_FORMAL_SYSTEMS.md.
+Status: **ADOPTED by the technical lead 2026-12-06 (D6-31) with rulings N1-N14 below**; the architect's draft text
+follows unchanged except where a ruling overrides it. It extends v1.1, v2 (L1-L15), v2.1 (laws), v3 (M1-M15) and
+decisions D6-1..D6-30. Everything not restated here is unchanged. The formal-systems survey behind section 5 is
+docs/research/M4_FORMAL_SYSTEMS.md.
+
+**Lead rulings (override the draft where they differ):**
+* **N1** MEASURE keeps mass (weighing is a legitimate experiment; information bought by experiment is the point).
+  Measurement noise is an [OPT] declared config, off by default (deterministic).
+* **N2** Records are written by dictation from the agent's own speech (no new output channel; one symbolic stream,
+  consistent with M8 shared alphabet). Writing therefore costs speaking.
+* **N3** Record storage int32 [H, W, 16] (all world fields stay int32/int64 for canonical serialization); revisit
+  memory in M7.
+* **N4** Claim language = the v2.1 law language plus READ0 (t0 readings) for M4. Richer observables only by a later
+  versioned extension.
+* **N5** Constructed test states count as unseen conditions for the E9 engineering test. For learning claims (L2/L9
+  science route) a SUPPORTED verdict requires support on natural and shifted sources; constructed results are reported
+  separately and never suffice alone.
+* **N6** The draft thresholds are the contract defaults now (n_min 32, N 256, INVARIANT b >= 1 - 2^-10, TRIVIAL
+  b >= 1 - 2^-6, calibration alpha 0.01, BH q 0.05). An experiment may only tighten them, declared at registration.
+* **N7** Confirmed: in-house Metamath-subset kernel (<= 500 lines, new workstream H) with differential testing against
+  mmverify.py and metamath-knife; Lean 4 only as an optional export / cross-check.
+* **N8** F0 = implicational propositional calculus plus equality (about 40 labels), written by WS-H, hashed, reviewed
+  by WS-R and differential-tested. A richer first-order core is a later enriched track.
+* **N9** Generated equational/Horn foundations are accepted as the strict-track mathematics, with the explicit scope
+  label "generated-theory mathematics" in every claim.
+* **N10** The in-world VERIFY bridge is dropped from M4 acceptance: formal mathematics stays fully isolated in M4
+  (FormalEnv). The bridge may be proposed later as [OPT] reference-only.
+* **N11** L9 math route: the primary criterion is a sealed-target hit. Downstream reuse counts only when another
+  learner reuses the result (or the same learner uses it to hit a sealed target); self-reuse alone does not.
+* **N12** The L2 prediction probe (PL.predict) is acceptable as an evaluator-only probe that never feeds training
+  (like policy_dist), declared in the registration; model-free learners get the trained linear probe of the draft.
+* **N13** Identifiability admission (k = 4 alternatives) is adopted as a family gate.
+* **N14** No claim verdicts are returned to agents in any M4 acceptance experiment. A Track B "peer review" signal
+  experiment may be proposed later and is never evidence of independent discovery.
 
 Tags: **[CORE]** is required for M4 acceptance (E8, E9 and the L2/L4/L9 procedures). **[OPT]** is an optional,
 declared configuration. **[OPEN]** is a question for the lead (section 10). Every rule ends with a *Rationale*

@@ -264,3 +264,15 @@ REACT, the current contract rule). The 14 extra v2 action ids (which fail with t
 observation channels stay (no masking); controls use the same spaces. Registrations pin the exact WorldConfig JSON and
 spec hash. jaxb v3 on a v1 base is deferred (low priority, WS-M).
 
+## D6-31 Contract v4 adopted (M4 scientific and mathematical discovery) (2026-12-06)
+INTERFACE_CONTRACTS_v4.md = the architect's draft (c6/arch 2659d43ac) + rulings N1-N14: costed in-world experiments
+(MEASURE incl. mass, dictated INSCRIBE/READ records, int32 storage), held-out mechanism splits with an identifiability
+admission gate, conditional-prediction claims in the law language with an isolated tester (constructed states count
+for E9 only; learning claims need natural + shifted support; default thresholds fixed now, tighten-only), an
+in-house Metamath-subset kernel (workstream H, F0 = implicational propositional calculus + equality, generated
+equational/Horn foundations labelled "generated-theory mathematics", differential testing vs mmverify.py and
+metamath-knife, Lean export only), formal maths fully isolated in M4 (no VERIFY bridge), L9 = sealed-target hit or
+reuse by another learner, evaluator-only prediction probe for L2, and no verdicts returned to agents. Implementation
+order: H (kernel + E8) and CD (gen/ref v4) first; then M (jaxb v4), EL (observe v4, FormalEnv, PL.predict), N
+(evalx.science, E9), F (record attribution), O (leak audit) - while M3 acceptance (E7 run, L3 pilots, E11/v4) proceeds.
+
