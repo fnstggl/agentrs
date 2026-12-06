@@ -86,6 +86,12 @@ internally `cell_bond` is [2, H, W].
 Tests: `crucible6/tests/test_jaxb_v2.py` (jaxb v2 == `ref.step` v2 on 20 worlds x 300 construction-biased ticks; v2
 oracle coverage; reduction; batched; invariants; `-m slow`: per-toggle runs and 24 x 300 per config).
 
+Throughput (`bench/results/jaxb_20261206_run5_v1_v2.json`, CPUs 96-103, shared host): v2 runs at 0.15-0.41x of v1 at
+32x32/4 and 0.08-0.24x at 64x64/16 (1 device or 8 host devices; B = 16..1024), 1.3-27x faster than ref v2 on one core. The
+overhead is PUSH: the bounded flood and the window translation are evaluated branch-free for every agent slot each
+tick (a world with push off costs about the same as v1). Directions not yet taken: a bit-parallel flood (window rows
+as uint32 masks), packing bonds/excitation/marks into one plane for the window write-back, static-shift translation.
+
 ## Other modules
 
 * `oracle_v2.py`: v2 contract oracle (the architect's prototype world with the lead rulings applied), with v2 coverage

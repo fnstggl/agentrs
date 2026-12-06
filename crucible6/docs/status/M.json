@@ -3,9 +3,9 @@
  "workstream": "M",
  "scope": "batched JAX backend (crucible6.jaxb), bit-equivalence suite vs ref, throughput benchmark",
  "branch": "c6/m",
- "updated": "2026-12-06",
- "code_commit": "3d2492820",
- "contract_version": "v1.1 (D6-11, merged at 64942bd07); ref merged from c6/cd at cf2fd60e3 (C4 at b1951b905); feat/crucible-6-universe merged at 8790e563d (kernel, env, learn; D6-12..D6-15)",
+ "updated": "2026-12-06 (C6-M-1 fix, M2 contract v2 backend)",
+ "code_commit": "2008cba2c",
+ "contract_version": "v1.1 + v2 (D6-16, rulings L1-L15) via CD's staged gen.schema2 (merged c6/cd); L15 amendment v2.1 (D2, c6/d2 6c559fd9f) read, evaluator not yet available",
  "implemented": {
   "jaxb.step(cfg, params, state, actions) -> (state, events)": "INTERFACE_CONTRACTS v1.1 3.1/3.2; jit with cfg static (WorldConfig is a frozen, hashable dataclass); pure",
   "jaxb.batch_step": "vmap over a leading world axis of params, state and actions (params may differ per world); chunk='auto' (default) runs sequential cache-sized world groups via lax.map, chunk=None vmaps all at once; results identical (tested)",
@@ -306,6 +306,34 @@
    "section": "task brief vs 3.1 step 5.3",
    "issue": "the workstream brief said 'first applicable reaction in index order per cell'; the contract says each reaction r = 0..R-1 applies at most once per cell in order (several can fire in one cell per tick). jaxb follows the contract (and ref).",
    "status": "noted"
+  },
+  {
+   "id": "M-V2-1",
+   "severity": "medium",
+   "section": "v2 section 0 (reduction) vs L14",
+   "issue": "L14 (most specific agent REACT in v2 worlds) breaks the section-0 reduction property for REACT: a v2 world with every toggle off and v1 ids differs from v1 whenever several reactions are applicable to the carry. ref.step2 documents the same exception; jaxb's reduction test excludes REACT.",
+   "status": "OPEN (lead: restate section 0 'up to L14', or apply L14 only with a toggle)"
+  },
+  {
+   "id": "M-V2-2",
+   "severity": "high (once conditions exist)",
+   "section": "L15 / amendment v2.1 1.2",
+   "issue": "v2.1 1.2 specifies SNAPSHOT semantics (all conditions evaluated once at the start of 5.4); ref.step2 calls the condition inside the reaction loop on the working state after earlier reactions (sequential). They differ whenever an earlier reaction changes a field a later condition reads. jaxb implements the v2.1 snapshot.",
+   "status": "OPEN (CD to align ref with v2.1 once adopted)"
+  },
+  {
+   "id": "M-V2-3",
+   "severity": "low",
+   "section": "code-level contract",
+   "issue": "the v2 config/schema live in CD's gen.schema2 (staged) rather than config.py/schema.py; jaxb reads them via jaxb.m2spec so the lead's move is a one-file change",
+   "status": "OPEN (lead)"
+  },
+  {
+   "id": "M-V2-4",
+   "severity": "info",
+   "section": "3.10 events / L11",
+   "issue": "jaxb emits vm_steps / vm_status as zeros and rejects m2.vm worlds (VM is reference-only in M2)",
+   "status": "noted"
   }
  ],
  "known_limitations": [
@@ -314,10 +342,328 @@
   "The benchmark measures the environment transition only (no env.observe, no policy inference, no learner).",
   "R_max > 32 switches the reaction loop to lax.scan: tested for equality with ref (test_scanned_reaction_loop_beyond_unroll_limit) but not benchmarked.",
   "Agents are processed sequentially (contract 3.1 conflict order), so per-tick cost grows linearly in n_agents; fine for micro worlds (<= 16 agents measured), meso-scale populations would need contract-level changes.",
-  "CPU only; no GPU measurements (GPUs reserved)."
+  "CPU only; no GPU measurements (GPUs reserved).",
+  "v2: no VM in jaxb (L11); L15 conditions pending D2's crucible6.law (refused, not ignored).",
+  "v2 PUSH is evaluated branch-free for every agent slot every tick (window flood + write-back), which is most of the v2 overhead; v2 compile time is several times v1's."
  ],
  "reproduce": {
   "tests": "see tests.command_fast / command_slow",
   "bench": "cd crucible6 && PYTHONPATH=src JAX_PLATFORMS=cpu taskset -c 40 /workspace/venvs/crucible/bin/python bench/bench_jaxb.py --cores 40-47 --wide-cores 40-55 --ref-core 40 --reps 3 --chunks none,auto --out bench/results/jaxb_<date>_runN.json"
+ },
+ "c6_m_1_resolution": {
+  "finding": "review R-PERF-1 / C6-M-1: chunk='auto' halved single-device throughput; cited 2-2.6x not committed",
+  "reproduced": "run3 measures explicit chunks of 1 / 4 worlds on one XLA device at 0.40-0.76x of no chunking (e.g. 32x32 B=1024: chunk 1 6,397 vs none 13,626 ticks/s), matching the reviewer's 0.51x for the old always-chunk rule (95f6d522f); the device-aware rule of e9fb8ed0f already avoided it",
+  "fix": "auto never chunks on one device; with host devices only when the per-device batch has >= 65536 cells, then 4 worlds per group (core._chunk_size, AUTO_CHUNK_MIN_CELLS / AUTO_CHUNK_WORLDS)",
+  "evidence": {
+   "file": "bench/results/jaxb_20261206_run3_chunks.json",
+   "code_commit": "cfbfed7b8",
+   "git_dirty": false,
+   "loadavg": [
+    "90.50",
+    "88.22",
+    "86.52"
+   ],
+   "auto_vs_none_where_auto_chunks": [
+    {
+     "mode": "d8_c8",
+     "config": "default_32x32_a4",
+     "B": 1024,
+     "worlds_per_chunk": 4,
+     "auto_over_none": 1.464
+    },
+    {
+     "mode": "d8_c8",
+     "config": "large_64x64_a16",
+     "B": 256,
+     "worlds_per_chunk": 1,
+     "auto_over_none": 1.394
+    },
+    {
+     "mode": "d8_c8",
+     "config": "large_64x64_a16",
+     "B": 1024,
+     "worlds_per_chunk": 1,
+     "auto_over_none": 2.053
+    },
+    {
+     "mode": "d16_c16",
+     "config": "default_32x32_a4",
+     "B": 1024,
+     "worlds_per_chunk": 4,
+     "auto_over_none": 1.323
+    },
+    {
+     "mode": "d16_c16",
+     "config": "large_64x64_a16",
+     "B": 256,
+     "worlds_per_chunk": 1,
+     "auto_over_none": 1.234
+    },
+    {
+     "mode": "d16_c16",
+     "config": "large_64x64_a16",
+     "B": 1024,
+     "worlds_per_chunk": 1,
+     "auto_over_none": 2.313
+    }
+   ],
+   "check_failures": [],
+   "env_ticks_per_s": {
+    "default_32x32_a4 | d1_c81 dev | chunk=none": {
+     "B=1": 8040,
+     "B=16": 10164,
+     "B=64": 13621,
+     "B=256": 12340,
+     "B=1024": 13626
+    },
+    "default_32x32_a4 | d1_c81 dev | chunk=auto": {
+     "B=1": 8624,
+     "B=16": 9362,
+     "B=64": 14594,
+     "B=256": 13714,
+     "B=1024": 13588
+    },
+    "default_32x32_a4 | d1_c81 dev | chunk=1": {
+     "B=1": 7759,
+     "B=16": 7940,
+     "B=64": 5611,
+     "B=256": 5392,
+     "B=1024": 6397
+    },
+    "default_32x32_a4 | d1_c81 dev | chunk=4": {
+     "B=1": 8545,
+     "B=16": 8759,
+     "B=64": 8428,
+     "B=256": 8939,
+     "B=1024": 7430
+    },
+    "large_64x64_a16 | d1_c81 dev | chunk=none": {
+     "B=1": 4336,
+     "B=16": 5239,
+     "B=64": 5606,
+     "B=256": 5118,
+     "B=1024": 4684
+    },
+    "large_64x64_a16 | d1_c81 dev | chunk=auto": {
+     "B=1": 3686,
+     "B=16": 5493,
+     "B=64": 5362,
+     "B=256": 4973,
+     "B=1024": 4710
+    },
+    "large_64x64_a16 | d1_c81 dev | chunk=1": {
+     "B=1": 4052,
+     "B=16": 3923,
+     "B=64": 3222,
+     "B=256": 3103,
+     "B=1024": 3023
+    },
+    "large_64x64_a16 | d1_c81 dev | chunk=4": {
+     "B=1": 4144,
+     "B=16": 4172,
+     "B=64": 3763,
+     "B=256": 3759,
+     "B=1024": 3411
+    },
+    "default_32x32_a4 | d8_c88 dev | chunk=none": {
+     "B=16": 30905,
+     "B=64": 47937,
+     "B=256": 30001,
+     "B=1024": 41464
+    },
+    "default_32x32_a4 | d8_c88 dev | chunk=auto": {
+     "B=16": 30168,
+     "B=64": 46828,
+     "B=256": 32566,
+     "B=1024": 60700
+    },
+    "default_32x32_a4 | d8_c88 dev | chunk=1": {
+     "B=16": 29636,
+     "B=64": 62980,
+     "B=256": 29419,
+     "B=1024": 55123
+    },
+    "default_32x32_a4 | d8_c88 dev | chunk=4": {
+     "B=16": 29139,
+     "B=64": 59902,
+     "B=256": 30084,
+     "B=1024": 60618
+    },
+    "large_64x64_a16 | d8_c88 dev | chunk=none": {
+     "B=16": 31123,
+     "B=64": 25553,
+     "B=256": 17282,
+     "B=1024": 11499
+    },
+    "large_64x64_a16 | d8_c88 dev | chunk=auto": {
+     "B=16": 30379,
+     "B=64": 23830,
+     "B=256": 24094,
+     "B=1024": 23606
+    },
+    "large_64x64_a16 | d8_c88 dev | chunk=1": {
+     "B=16": 24802,
+     "B=64": 26560,
+     "B=256": 26613,
+     "B=1024": 26925
+    },
+    "large_64x64_a16 | d8_c88 dev | chunk=4": {
+     "B=16": 33753,
+     "B=64": 28711,
+     "B=256": 32502,
+     "B=1024": 31891
+    },
+    "default_32x32_a4 | d16_c1616 dev | chunk=none": {
+     "B=16": 105303,
+     "B=64": 92224,
+     "B=256": 84012,
+     "B=1024": 68826
+    },
+    "default_32x32_a4 | d16_c1616 dev | chunk=auto": {
+     "B=16": 104505,
+     "B=64": 94046,
+     "B=256": 83747,
+     "B=1024": 91083
+    },
+    "default_32x32_a4 | d16_c1616 dev | chunk=1": {
+     "B=16": 104927,
+     "B=64": 72122,
+     "B=256": 92273,
+     "B=1024": 90815
+    },
+    "default_32x32_a4 | d16_c1616 dev | chunk=4": {
+     "B=16": 105449,
+     "B=64": 83535,
+     "B=256": 90916,
+     "B=1024": 81945
+    },
+    "large_64x64_a16 | d16_c1616 dev | chunk=none": {
+     "B=16": 41832,
+     "B=64": 52681,
+     "B=256": 28580,
+     "B=1024": 18238
+    },
+    "large_64x64_a16 | d16_c1616 dev | chunk=auto": {
+     "B=16": 44833,
+     "B=64": 49456,
+     "B=256": 35264,
+     "B=1024": 42182
+    },
+    "large_64x64_a16 | d16_c1616 dev | chunk=1": {
+     "B=16": 41258,
+     "B=64": 52170,
+     "B=256": 41788,
+     "B=1024": 44856
+    },
+    "large_64x64_a16 | d16_c1616 dev | chunk=4": {
+     "B=16": 44282,
+     "B=64": 57326,
+     "B=256": 47051,
+     "B=1024": 54781
+    }
+   }
+  },
+  "bench_fixes": "agents get 1e6 energy and a 2^30 cap (no dead slots; alive_fraction_at_end recorded, 1.0 in run3/run4), alive-agent decisions lower bound, chunk variants timed interleaved, --check flags auto < 0.8 x none where auto chunks",
+  "tests": "test_auto_chunk_rule (rule), test_chunked_batches_equal_unchunked (identical results)"
+ },
+ "m2": {
+  "implemented": {
+   "dispatch": "core._fns: cfg.m2 None -> the unchanged v1 program; set -> core_v2._step_internal_v2 (static)",
+   "actions": "ATTACH/DETACH (L2 refund + cap), PUSH (exactly N bond dilations on the (2N+3)^2 window around the front cell, inside the agent lax.scan, branch-free; translation of matter/bonds/excite/marks/origin by window dynamic slices; L3), ACTIVATE (stim), MARK, EXEC charged and fails (L11/L12); L14 most specific agent REACT; disabled layers charged and fail (L12)",
+   "environment": "excitation update (bond weights, L1 contact conduction weight 1, L5 firing cost 1 to ledger_energy_out and heat >= ex_energy + 1, L6 per-cell threshold with ex_threshold_base and species_excitability, inhibition re-arm), excitation-coupled activation (3.7), sealed mobile matter (deg = 0 edges), structural integrity (dissolution, melting, empty-cell cleanup, every v2 world), v2 events incl. origin; vm_steps/vm_status = 0",
+   "not_in_jaxb": "VM (L11: m2.vm raises NotImplementedError). L15 conditions: snapshot evaluation per v2.1 1.2 wired (law.cell_fields + law.eval_jax once per tick, rx_cond padded with law.empty rows) but crucible6.law (D2) does not exist yet; to_jax refuses non-empty condition programs meanwhile",
+   "layout": "rx_ex_drop padded like other rx fields; internal cell_bond [2, H, W]",
+   "oracle_v2": "jaxb/oracle_v2.py: the architect's prototype world with the rulings applied (second reading)"
+  },
+  "tests": {
+   "at_commit": "2008cba2c (jaxb code identical to 36363887d)",
+   "fast_v2": "crucible6/tests/test_jaxb_v2.py: 8 passed, 9 skipped (slow) in 54 s on CPUs 96-111 (load ~90)",
+   "slow_v2": "-m slow: 9 passed in 156 s: 3 configs (16x16/6, 32x32/4, rich 20x18/5 K7 R12) x 24 worlds x 300 ticks vs ref.step v2, oracle 20 x 300 (16x16, coverage asserted) and 6 x 300 (others), 6 single-toggle-off configs x 4 worlds x 100 ticks vs ref",
+   "equivalence_vs_ref": "test_jaxb_v2_equals_ref_20_worlds_300_ticks: 20 v2 worlds (10 crucible6.gen v2 worlds, every other one crowded, + 10 v2 stress worlds with pre-built bonded structures, excited/refractory cells, marks, light pushable matter) x 300 ticks of construction-biased random actions (ATTACH/DETACH/PUSH/ACTIVATE/MARK weighted up), stepped as one mixed batch; every state field and every v2 event bit-equal to ref.step (CD's step_v2) every tick",
+   "coverage": "oracle_v2 on the same seeds asserts > 0 of: attach, detach, push, multi-cell push, push blocked by target / by an agent on the component, activate, firing, inhibition re-arm, contact-conduction input, excitation-coupled firings, bond dissolution, melting, mark, L14 choosing a more specific reaction than the first applicable",
+   "other": "reduction (toggles off + v1 ids except REACT == v1 bit for bit), v1 worlds keep the v1 program, batched == single and batch_rollout for v2, v2 energy/atom invariants + bond/excite/mark structural invariants on jaxb trajectories, VM worlds rejected",
+   "v1_suite": "crucible6/tests/test_jaxb_equivalence.py: 17 passed (fast) incl. test_auto_chunk_rule; with CD's ref v2 tests 56 passed"
+  },
+  "throughput": {
+   "file": "bench/results/jaxb_20261206_run5_v1_v2.json",
+   "code_commit": "2008cba2c",
+   "git_dirty_at_start": false,
+   "loadavg": [
+    "90.39",
+    "84.91",
+    "86.77"
+   ],
+   "note": "v1 configs: gen worlds; v2 configs: v2 stress worlds (gen v2 worlds start without bonds); all v2 CORE layers on; actions uniform over each config's full action space; chunk=auto rows; agents immortal (alive_fraction 1.0); modes: 1 XLA device vs 8 host devices on the same 8 CPUs (96-103); a first v1/v2 run (run4, d1 only, before the PUSH optimisations) was aborted and is not cited.",
+   "env_ticks_per_s_auto": {
+    "default_32x32_a4 | d1_c81 dev | chunk=auto": {
+     "B=16": 6910,
+     "B=256": 14765,
+     "B=1024": 14747
+    },
+    "default_32x32_a4_v2 | d1_c81 dev | chunk=auto": {
+     "B=16": 1629,
+     "B=256": 2218,
+     "B=1024": 3804
+    },
+    "large_64x64_a16 | d1_c81 dev | chunk=auto": {
+     "B=16": 4538,
+     "B=256": 6514,
+     "B=1024": 5490
+    },
+    "large_64x64_a16_v2 | d1_c81 dev | chunk=auto": {
+     "B=16": 435,
+     "B=256": 536,
+     "B=1024": 842
+    },
+    "default_32x32_a4 | d8_c88 dev | chunk=auto": {
+     "B=16": 56629,
+     "B=256": 34937,
+     "B=1024": 48785
+    },
+    "default_32x32_a4_v2 | d8_c88 dev | chunk=auto": {
+     "B=16": 17185,
+     "B=256": 14273,
+     "B=1024": 15873
+    },
+    "large_64x64_a16 | d8_c88 dev | chunk=auto": {
+     "B=16": 38279,
+     "B=256": 34718,
+     "B=1024": 50613
+    },
+    "large_64x64_a16_v2 | d8_c88 dev | chunk=auto": {
+     "B=16": 9312,
+     "B=256": 5046,
+     "B=1024": 5770
+    }
+   },
+   "v2_over_v1_same_mode": {
+    "default_32x32_a4 D=1 B=16": 0.236,
+    "default_32x32_a4 D=1 B=256": 0.15,
+    "default_32x32_a4 D=1 B=1024": 0.258,
+    "large_64x64_a16 D=1 B=16": 0.096,
+    "large_64x64_a16 D=1 B=256": 0.082,
+    "large_64x64_a16 D=1 B=1024": 0.153,
+    "default_32x32_a4 D=8 B=16": 0.303,
+    "default_32x32_a4 D=8 B=256": 0.409,
+    "default_32x32_a4 D=8 B=1024": 0.325,
+    "large_64x64_a16 D=8 B=16": 0.243,
+    "large_64x64_a16 D=8 B=256": 0.145,
+    "large_64x64_a16 D=8 B=1024": 0.114
+   },
+   "compile_s_v1": [
+    2.373,
+    4.378
+   ],
+   "compile_s_v2": [
+    3.869,
+    7.21
+   ],
+   "ref_one_core": {
+    "default_32x32_a4": 1449.5,
+    "default_32x32_a4_v2": 677.3,
+    "large_64x64_a16": 924.2,
+    "large_64x64_a16_v2": 341.7
+   }
+  }
  }
 }
