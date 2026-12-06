@@ -131,3 +131,89 @@ def test_checks_report_injected_faults():
         return out_, e_
     rb = O.cost_full(far_matter, cfg, p, s, a, u, 0)
     assert rb["kind"] == "fail" and any(k.startswith("conservation") or k == "cell_matter" for k in rb["unexplained"])
+
+
+# ---------------------------------------------------------------------------------------------- C9 and C1(ii)
+def test_c9_tolerance_one_ulp_passes_support_difference_fails():
+    g = np.random.default_rng(0)
+    grid = (g.random((4, 7, 7, 10)) * (g.random((4, 7, 7, 10)) < 0.3)).astype(np.float32)
+    vec = (g.random((4, 30)) * (g.random((4, 30)) < 0.5)).astype(np.float32)
+    ref_obs = {"grid": grid, "vec": vec}
+    ulp = {"grid": grid.copy(), "vec": vec.copy()}
+    nz = np.argwhere(grid != 0)[0]
+    ulp["grid"][tuple(nz)] = np.nextafter(grid[tuple(nz)], np.float32(2.0))     # one ulp up (float32 log2 / division)
+    r = O.compare_observations(ref_obs, ulp)
+    assert r["pass"] and 0 < r["keys"]["grid"]["max_abs_diff"] <= O.C9_ATOL
+    supp = {"grid": grid.copy(), "vec": vec.copy()}
+    z = np.argwhere(vec == 0)[0]
+    supp["vec"][tuple(z)] = np.float32(1e-9)                                     # tiny, but a new nonzero entry
+    r = O.compare_observations(ref_obs, supp, names={"vec": [f"f{k}" for k in range(30)]})
+    assert not r["pass"] and r["keys"]["vec"]["support_mismatches"] == 1 and r["keys"]["vec"]["max_abs_diff"] < 1e-6
+    assert r["keys"]["vec"]["support_channels"] == [f"f{z[-1]}"]
+    big = {"grid": grid.copy(), "vec": vec + np.float32(1e-3) * (vec != 0)}
+    assert not O.compare_observations(ref_obs, big)["pass"]                     # same support, too far
+    assert not O.compare_observations(ref_obs, {"grid": grid})["pass"]          # a missing key
+
+
+def _msg_world(radius_rx: int, comm_range: int):
+    profiles = (SensorProfile(), SensorProfile(radius=radius_rx))
+    cfg = WorldConfigV3(height=16, width=16, n_agents=2, n_symbols=4, m2=M2Config(),
+                        m3=M3Config(comm_range=comm_range, profiles=profiles, agent_profile=(0, 1)))
+    p = gen.generate(cfg, 21)
+    s = gen.initial_state(cfg, p, 21)
+    s = {k: np.array(v, copy=True) for k, v in s.items()}
+    s["cell_terrain"][:] = 0                                                     # no rock: no line-of-sight blocks
+    s["agent_alive"][:] = 1
+    s["agent_utter"][:] = 0
+    return cfg, p, s
+
+
+def test_m14_sensed_window_and_quadrant_placement():
+    V, c = 7, 3
+    # receiver 1 (radius 1) at (8, 8) facing E; sender 0 at (6, 10): ahead = +2, right = -2 (a tie -> ahead)
+    cfg, p, s = _msg_world(radius_rx=1, comm_range=5)
+    s["agent_pos"][:] = [(6, 10), (8, 8)]
+    s["agent_dir"][:] = [0, 1]
+    s["agent_utter"][0] = (3, 0)
+    assert O.egocentric((8, 8), 1, (6, 10)) == (2, -2) and O.quadrant(2, -2) == 0
+    msg, heard = O.expected_message_obs(cfg, p, s)
+    assert O.hear_far_on(cfg) and not msg[1].any()                               # in V but beyond r_p = 1: not in grid
+    assert heard[1, 0, 0, 2] == pytest.approx(1 / 3) and heard[1].sum() == pytest.approx(1 / 3)   # M14
+    # the same receiver with the default radius senses the cell: grid at window (c - 2, c - 2), no summary entry
+    cfg2, p2, s2 = _msg_world(radius_rx=3, comm_range=5)
+    for k in ("agent_pos", "agent_dir", "agent_utter"):
+        s2[k][:] = s[k]
+    msg2, heard2 = O.expected_message_obs(cfg2, p2, s2)
+    assert msg2[1, c - 2, c - 2, 0, 2] == 1.0 and msg2[1].sum() == 1.0 and heard2[1].sum() == 0
+    # hear_far off (comm_range <= view // 2): a sender in reach but not sensed is not perceived at all
+    cfg3, p3, s3 = _msg_world(radius_rx=1, comm_range=3)
+    for k in ("agent_pos", "agent_dir", "agent_utter"):
+        s3[k][:] = s[k]
+    msg3, heard3 = O.expected_message_obs(cfg3, p3, s3)
+    assert not O.hear_far_on(cfg3) and heard3 is None and not msg3[1].any()
+    assert O.inbox(cfg3, p3, s3)[1, 0, 0] == 3                                   # heard (reach), just not perceived
+
+
+def test_check_message_obs_counts_mismatches():
+    cfg, p, s = _msg_world(radius_rx=3, comm_range=5)
+    s["agent_pos"][:] = [(6, 10), (8, 8)]
+    s["agent_dir"][:] = [0, 1]
+    s["agent_utter"][0] = (3, 1)
+    msg, heard = O.expected_message_obs(cfg, p, s)
+    B, S = 2, 4
+    gnames = ["unseen"] + [f"msg_{b}_{q}" for b in range(B) for q in range(S)]
+    vnames = [f"heard_{q}_{b}_{t}" for q in O.QUADRANTS for b in range(B) for t in range(S)]
+    grid = np.zeros((2, 7, 7, len(gnames)))
+    for b in range(B):
+        for q in range(S):
+            grid[..., gnames.index(f"msg_{b}_{q}")] = msg[..., b, q]
+    vec = np.zeros((2, len(vnames)))
+    for qi, q in enumerate(O.QUADRANTS):
+        for b in range(B):
+            for t in range(S):
+                vec[:, vnames.index(f"heard_{q}_{b}_{t}")] = heard[:, qi, b, t]
+    assert O.check_message_obs(cfg, p, s, grid, vec, gnames, vnames)["mismatches"] == 0
+    bad = grid.copy()
+    bad[1, 1, 1, gnames.index("msg_0_2")] = 0.0                                  # the delivered symbol dropped
+    bad[1, 0, 0, gnames.index("msg_1_3")] = 1.0                                  # a symbol at a wrong cell
+    assert O.check_message_obs(cfg, p, s, bad, vec, gnames, vnames)["msg_cell_mismatches"] == 2

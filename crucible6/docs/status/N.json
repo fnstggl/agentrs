@@ -241,7 +241,7 @@
   ]
  },
  "E7": {
-  "state": "E7/v2 preregistered in evidence/PROCEDURES.md (appended; E7/v1 text unchanged and never run); awaiting the lead's registration and the prerequisites",
+  "state": "E7/v2 REGISTERED (feat 8bc188727; D6-27: C3 causes accepted; C9 tolerance amended; ruling M14). Not run: waits for EL's env.observe v3 and WS-M's jaxb v3 + observe_v3 on feat (the lead starts the run)",
   "deviation_from_v1": [
    "V3-5 line of sight sender->receiver (ruling M12)",
    "V3-9 heard_count counts speaking senders only (M13)",
@@ -253,9 +253,10 @@
   "pilot": "/workspace/crucible6-runs/acceptance/E7/pilot-v2-oracle (pilot seeds 9,800,000+): 0 mismatches, check a 2,759 exact / 30 unaffordable / 7 expected deaths / 0 fail, check b 0 unexplained; E7-T 242 TRANSFER_E, 245 TRANSFER_M",
   "prerequisites_missing": [
    "reference env.observe v3 (EL)",
-   "jaxb v3 step and jaxb.observe_v3 merged into feat (c6/m 1924c8d07, 970484256)",
-   "lead's schema3 patch (CD V3-1): config.WorldConfig.m3 and kernel.canon hashing the full v3 state (lead-owned config.py / schema.py / kernel/canon.py)"
+   "jaxb v3 step and jaxb.observe_v3 on feat (c6/m 1924c8d07, 970484256)"
   ],
-  "reading_for_lead": "check b enumerates excitation firing and bond melting next to heat-activated reactions (all three are heat-threshold processes of v2 step 6)"
+  "reading_for_lead": "check b enumerates excitation firing and bond melting next to heat-activated reactions (all three are heat-threshold processes of v2 step 6)",
+  "registration_amendment_implemented": "e7oracle.compare_observations: identical support in every grid channel / vec field and max |ref - jaxb| <= 1e-6 (C9); e7oracle.expected_message_obs / check_message_obs with M14 placement (heard senders not sensed -> heard_far quadrant summary when it exists) for C1(ii)",
+  "runner_status": "the orchestrating runner (evalx/proc_e7.py: units, controllers, designed D1-D3, kernel record checks, jaxb replays) is NOT written yet; the oracle functions it needs (C1 i-iii, C2, C3, C6 accounting via ref.invariants, C9) are implemented and tested"
  }
 }

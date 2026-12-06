@@ -14,7 +14,12 @@ the transition functions under test are passed in):
 * ``inbox``: receiver j perceives sender i's frame iff reach(i -> j), else zeros.
 * ``check_delivery``: compares the oracle with the implementation's inbox and events["heard_count"], with coverage.
 * Utterance cost (V3-10): ``cost_local`` (check a: both arms with ``environment=False``) and ``cost_full`` (check
-  b: both arms with the real step, every difference explained by an enumerated cause).
+  b: both arms with the real step, every difference explained by an enumerated cause; D6-27 accepted the causes).
+* Observations: ``expected_message_obs`` / ``check_message_obs`` (C1(ii)): what each receiver's observation must
+  encode, with ruling M14 (a heard sender whose cell is not SENSED - outside V, or inside V beyond the profile radius
+  - goes to the heard_far quadrant summary when it exists; hearing does not depend on sight);
+  ``compare_observations`` (C9, registered amendment D6-27): identical support in every grid channel and vec field
+  and max |ref - jaxb| <= 1e-6.
 """
 from __future__ import annotations
 
@@ -264,5 +269,143 @@ def cost_full(step: Callable, cfg, params, state, actions, utter, i: int) -> dic
     return res
 
 
+
+
+# ---------------------------------------------------------------------------------------------- observations
+# Directions (dy, dx) indexed by agent_dir: 0 N, 1 E, 2 S, 3 W (schema.DIRS), restated here.
+_DIRS = ((-1, 0), (0, 1), (1, 0), (0, -1))
+QUADRANTS = ("ahead", "right", "behind", "left")
+C9_ATOL = 1e-6          # registered amendment (D6-27): identical support and max |ref - jaxb| <= 1e-6
+
+
+def hear_far_on(cfg) -> bool:
+    """The heard_far summary exists iff m3.hear_far is True, or "auto" and comm_range > view // 2 or unlimited."""
+    m3 = _m3(cfg)
+    if m3.hear_far in (True, False):
+        return bool(m3.hear_far)
+    return m3.comm_range < 0 or m3.comm_range > cfg.view // 2
+
+
+def profile_radius(cfg, params, j: int) -> int:
+    prof = _m3(cfg).profiles[int(np.asarray(params["agent_profile"])[j])]
+    r = getattr(prof, "radius", None)
+    return cfg.view // 2 if r is None else min(int(r), cfg.view // 2)
+
+
+def egocentric(receiver_pos, receiver_dir: int, cell) -> tuple[int, int]:
+    """(ahead, right) displacement of a world cell in the receiver's frame (forward = DIRS[dir], right =
+    DIRS[(dir + 1) % 4]); window cell = (V//2 - ahead, V//2 + right)."""
+    dy, dx = int(cell[0]) - int(receiver_pos[0]), int(cell[1]) - int(receiver_pos[1])
+    f, r = _DIRS[int(receiver_dir) % 4], _DIRS[(int(receiver_dir) + 1) % 4]
+    return dy * f[0] + dx * f[1], dy * r[0] + dx * r[1]
+
+
+def quadrant(ahead: int, right: int) -> int:
+    """Egocentric quadrant by the dominant axis, ties to ahead/behind (contract 4.2)."""
+    if abs(ahead) >= abs(right):
+        return 0 if ahead > 0 else 2
+    return 1 if right > 0 else 3
+
+
+def expected_message_obs(cfg, params, state) -> tuple[np.ndarray, np.ndarray | None]:
+    """What every receiver's observation must encode about delivered utterances (contract 4.2 with ruling M14):
+    msg[A, V, V, B, S] = 1 at the sender's window cell for heard senders whose cell is SENSED (inside the V x V
+    window and within the receiver's profile radius); heard[A, 4, B, S] = min(1, count / 3) over heard senders whose
+    cell is not sensed (outside V, or inside V beyond the radius), by egocentric quadrant, if the heard_far summary
+    exists (else None and such senders are not perceived)."""
+    A, V, S = cfg.n_agents, cfg.view, cfg.n_symbols
+    f = frames(cfg, state)
+    B = f.shape[1]
+    ib = inbox(cfg, params, state)                                   # [receiver, sender, B]
+    pos = np.asarray(state["agent_pos"]).astype(int)
+    dirs = np.asarray(state["agent_dir"]).astype(int)
+    msg = np.zeros((A, V, V, B, S), np.float64)
+    far = hear_far_on(cfg)
+    cnt = np.zeros((A, 4, B, S), np.float64)
+    c = V // 2
+    for j in range(A):
+        rj = profile_radius(cfg, params, j)
+        for i in range(A):
+            if not ib[j, i].any():
+                continue
+            ahead, right = egocentric(pos[j], dirs[j], pos[i])
+            sensed = max(abs(ahead), abs(right)) <= min(rj, c)
+            for b in range(B):
+                s = int(ib[j, i, b])
+                if s == 0:
+                    continue
+                if sensed:
+                    msg[j, c - ahead, c + right, b, s - 1] = 1.0
+                elif far:
+                    cnt[j, quadrant(ahead, right), b, s - 1] += 1.0
+    return msg, (np.minimum(1.0, cnt / 3.0) if far else None)
+
+
+def check_message_obs(cfg, params, state, grid, vec, grid_names, vec_names, atol: float = C9_ATOL) -> dict:
+    """C1(ii): compare the receivers' observed message channels (grid ``msg_{b}_{s}``, vec ``heard_{q}_{b}_{s}``,
+    located by name) with ``expected_message_obs``. grid: [A, V, V, C], vec: [A, F]. Returns mismatch counts."""
+    msg, heard = expected_message_obs(cfg, params, state)
+    A, V = cfg.n_agents, cfg.view
+    B, S = msg.shape[3], msg.shape[4]
+    gi = {n: k for k, n in enumerate(grid_names)}
+    vi = {n: k for k, n in enumerate(vec_names)}
+    out = Counter()
+    G = np.asarray(grid, np.float64)
+    for b in range(B):
+        for s in range(S):
+            name = f"msg_{b}_{s}"
+            if name not in gi:
+                out["missing_grid_channels"] += 1
+                continue
+            out["msg_cell_mismatches"] += int((np.abs(G[..., gi[name]] - msg[..., b, s]) > atol).sum())
+    names = [f"heard_{q}_{b}_{s}" for q in QUADRANTS for b in range(B) for s in range(S)]
+    present = [n in vi for n in names]
+    if heard is None:
+        out["unexpected_heard_fields"] += int(sum(present))
+    else:
+        X = np.asarray(vec, np.float64)
+        for qi, q in enumerate(QUADRANTS):
+            for b in range(B):
+                for s in range(S):
+                    n = f"heard_{q}_{b}_{s}"
+                    if n not in vi:
+                        out["missing_vec_fields"] += 1
+                        continue
+                    out["heard_mismatches"] += int((np.abs(X[:, vi[n]] - heard[:, qi, b, s]) > atol).sum())
+    out["mismatches"] = sum(v for k, v in out.items() if k != "mismatches")
+    return dict(out)
+
+
+def compare_observations(ref_obs: dict, jax_obs: dict, atol: float = C9_ATOL, names: dict | None = None) -> dict:
+    """C9 (registered amendment D6-27): for every key ("grid", "vec") the two observations must have IDENTICAL
+    SUPPORT (the same set of nonzero entries) and max |ref - jaxb| <= atol in every entry. ``names`` optionally maps
+    key -> channel / field names to report where the worst entries are."""
+    out = {"pass": True, "keys": {}}
+    for k in sorted(set(ref_obs) | set(jax_obs)):
+        if k not in ref_obs or k not in jax_obs:
+            out["keys"][k] = {"present_in_both": False}
+            out["pass"] = False
+            continue
+        a = np.asarray(ref_obs[k], np.float64)
+        b = np.asarray(jax_obs[k], np.float64)
+        if a.shape != b.shape:
+            out["keys"][k] = {"shape_ref": a.shape, "shape_jax": b.shape}
+            out["pass"] = False
+            continue
+        supp = (a != 0) != (b != 0)
+        diff = np.abs(a - b)
+        rep = {"support_mismatches": int(supp.sum()), "max_abs_diff": float(diff.max()) if diff.size else 0.0}
+        if names and k in names and diff.size:
+            last = np.unravel_index(int(np.argmax(diff)), diff.shape)[-1]
+            rep["worst_channel"] = names[k][last]
+            if supp.any():
+                rep["support_channels"] = sorted({names[k][int(ix[-1])] for ix in np.argwhere(supp)})[:20]
+        rep["pass"] = rep["support_mismatches"] == 0 and rep["max_abs_diff"] <= atol
+        out["keys"][k] = rep
+        out["pass"] = out["pass"] and rep["pass"]
+    return out
+
+
 __all__ = ["line_cells", "reach", "speaking", "heard_count", "inbox", "frames", "bandwidth", "check_delivery",
-           "cost_local", "cost_full", "CONE", "ENERGY_FIELDS"]
+           "cost_local", "cost_full", "CONE", "ENERGY_FIELDS", "hear_far_on", "profile_radius", "egocentric",
+           "quadrant", "expected_message_obs", "check_message_obs", "compare_observations", "C9_ATOL", "QUADRANTS"]
