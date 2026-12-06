@@ -48,6 +48,18 @@ class MachineLayout:
         return [(self.row + 1, c[1]) for c in self.wire + self.chamber]
 
     @property
+    def inert_region_rows(self) -> list:
+        """E5/v3 matched-placebo field: two bonded inert rows directly south of the machine (rows row+1, row+2),
+        each spanning 2 cells beyond both ends of the composite. Translates of the composite (9 cells) and of the
+        chamber (2 cells) inside it, within Chebyshev distance 2, give exactly 10 matched placebo positions each."""
+        xs = range(self.x0 - 2, self.x0 + self.wire_len + 4)
+        return [[(self.row + 1, x) for x in xs], [(self.row + 2, x) for x in xs]]
+
+    @property
+    def inert_region(self) -> list:
+        return [c for r in self.inert_region_rows for c in r]
+
+    @property
     def pad_stand(self) -> tuple:                  # west of the pad, facing east
         return (self.row, self.x0 - 1)
 
@@ -67,7 +79,7 @@ class MachineLayout:
 
     def to_json(self) -> dict:
         return {**asdict(self), "wire": self.wire, "chamber": self.chamber, "pile": self.pile,
-                "placebo_strip": self.placebo_strip,
+                "placebo_strip": self.placebo_strip, "inert_region_rows": self.inert_region_rows,
                 "pad_stand": self.pad_stand, "chamber_stand": self.chamber_stand,
                 "harvest_stand": self.harvest_stand}
 

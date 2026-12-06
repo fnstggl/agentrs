@@ -119,7 +119,7 @@ def prototype_world(H: int = 24, W: int = 32, supply_units: int = 40):
 
 # ---------------------------------------------------------------------------------------------- generated worlds
 def generated_world(seed: int, H: int = 24, W: int = 32, warmup: int = 300, energy: int = 4000,
-                    layout: str = "window"):
+                    layout: str = "window", generator: str = "default", clear_inert_region: bool = False):
     """A v2 world from the generator (crucible6.gen, contract v2 section 4: generated chemistry AND generated v2
     laws, admitted), warmed up by ``warmup`` ticks of its own dynamics (agents WAIT; the world starts cold), then the
     Track D setup: a build layout is chosen (``"window"``: a placement whose chamber heat lies inside some
@@ -132,7 +132,14 @@ def generated_world(seed: int, H: int = 24, W: int = 32, warmup: int = 300, ener
     from .design import MachineLayout
     cfg = v2_config(height=H, width=W, n_agents=2, rock_fraction=0.0, agent_energy_cap=energy,
                     agent_energy_init=energy)
-    params, state0, report, seed_used = generate_admitted(cfg, seed)
+    if generator == "default":
+        params, state0, report, seed_used = generate_admitted(cfg, seed)
+    elif generator == "G1G3":                         # CD's calibrated arm (E5g): G1 excitation-gated activation
+        from ...gen import m2gen                      # (effective view until the rx_act_offset param is stored) and
+        params, state0, report, seed_used = generate_admitted(   # G3-gated admission
+            cfg, seed, gate_g3=True, transform=None if m2gen.g1_storable(cfg) else m2gen.g1_effective_view)
+    else:
+        raise ValueError(f"generator must be 'default' or 'G1G3', got {generator!r}")
     s = state0
     acts = np.zeros(cfg.n_agents, np.int32)
     for _ in range(int(warmup)):
@@ -141,8 +148,13 @@ def generated_world(seed: int, H: int = 24, W: int = 32, warmup: int = 300, ener
     lay = MachineLayout() if layout == "default" else window_layout(s, params, H, W)
     y0, x0, y1, x1 = lay.box(1)
     py, px = lay.pile_origin
-    for sl in ((slice(max(0, y0), y1 + 1), slice(max(0, x0), x1 + 1)), (slice(py - 1, py + 3), slice(px - 1, px + 5)),
-               (slice(H - 5, H - 1), slice(1, W - 1))):
+    areas = [(slice(max(0, y0), y1 + 1), slice(max(0, x0), x1 + 1)), (slice(py - 1, py + 3), slice(px - 1, px + 5)),
+             (slice(H - 5, H - 1), slice(1, W - 1))]
+    if clear_inert_region:                            # E5/v3 matched-placebo field (rows row+1, row+2) and margin
+        reg = lay.inert_region
+        areas.append((slice(min(c[0] for c in reg), max(c[0] for c in reg) + 2),
+                      slice(max(0, min(c[1] for c in reg) - 1), max(c[1] for c in reg) + 2)))
+    for sl in areas:
         s["cell_matter"][sl] = 0
         s["cell_bond"][sl] = 0
         s["cell_mark"][sl] = 0
@@ -158,7 +170,9 @@ def generated_world(seed: int, H: int = 24, W: int = 32, warmup: int = 300, ener
             "layout": lay, "chamber_heat": [int(heat[c]) for c in lay.chamber],
             "wire_heat_min": int(min(heat[c] for c in lay.wire)),
             "heat_range": [int(heat.min()), int(heat.max())],
-            "setup": f"gen.generate_admitted(seed={seed}) v2 world {H}x{W}, rock_fraction 0; {warmup} warm-up ticks "
+            "generator": generator,
+            "setup": f"gen.generate_admitted(seed={seed}, generator {generator}) v2 world {H}x{W}, rock_fraction 0; "
+                     f"{warmup} warm-up ticks "
                      f"(agents WAIT); layout '{layout}'; build area, supply rows and agent cells cleared of "
                      f"matter/bonds/marks; agents at (1,1), ({H - 2},1) with energy {energy}; supply piles of the "
                      "design's species added"}
@@ -210,7 +224,7 @@ def window_layout(state, params, H: int, W: int):
     return best[1] if best else (fallback[1] if fallback else MachineLayout())
 
 
-def add_supply(cfg, params, state, design, margin: int = 6, n_layout_piles: int = 4):
+def add_supply(cfg, params, state, design, margin: int = 6, n_layout_piles: int = 4, extra_inert_cells: int = 0):
     """Setup: loose piles of every species the design needs on the bottom rows (split so no cell is solid)."""
     s = {k: np.array(v, copy=True) for k, v in state.items()}
     H, W = s["cell_heat"].shape
@@ -221,6 +235,8 @@ def add_supply(cfg, params, state, design, margin: int = 6, n_layout_piles: int 
     if design.inert_units:
         k = next(iter(design.inert_units))
         need[int(k)] += 1
+        for kk, u in design.inert_units.items():          # E5/v3 inert field cells
+            need[int(kk)] = need.get(int(kk), 0) + int(u) * int(extra_inert_cells)
     mass = np.asarray(params["species_mass"], np.int64)
     cells = [(y, x) for y in (H - 3, H - 4) for x in range(2, W - 2, 2)]
     supply: dict = {}

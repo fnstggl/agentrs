@@ -26,6 +26,7 @@ from .worlds import LIMIT_VARIANTS, VARIANTS, add_supply, designed_world, genera
 
 SCHEMA = "crucible6.trackd.e345/1"
 SCHEMA_E5V2 = "crucible6.trackd.e5v2/1"
+SCHEMA_E5V3 = "crucible6.trackd.e5v3/1"
 
 
 def _git() -> dict:
@@ -124,11 +125,13 @@ def main(argv=None) -> int:
     ap.add_argument("--kind", default="pilot", choices=("pilot", "evidence"))
     ap.add_argument("--out", required=True)
     ap.add_argument("--full", action="store_true", help="also write the full per-variant results")
-    ap.add_argument("--procedure", default="E5v1", choices=("E5v1", "E5v2"),
+    ap.add_argument("--procedure", default="E5v1", choices=("E5v1", "E5v2", "E5v3"),
                     help="E5v1: the registered v1 procedure; E5v2: docs/status/F.json section E5/v2 (designed variants "
                          "gate; --generated worlds are REPORTED only)")
-    ap.add_argument("--generated-reported", default="", help="E5v2: comma list of generator seeds run as a REPORTED, "
-                    "non-gating section (only once CD's calibrated generator has landed)")
+    ap.add_argument("--generated-reported", default="", help="E5v2/E5v3: comma list of generator seeds run as a "
+                    "REPORTED, non-gating section (only once CD's calibrated generator has landed)")
+    ap.add_argument("--generator", default="G1G3", choices=("default", "G1G3"),
+                    help="E5v3 generated section: CD's calibrated arm G1G3 (default) or the uncalibrated generator")
     a = ap.parse_args(argv)
     names = (list(VARIANTS) if a.variants == "all" else list(LIMIT_VARIANTS) if a.variants == "limits"
              else a.variants.split(","))
@@ -138,6 +141,8 @@ def main(argv=None) -> int:
         names = ["prototype"]
     if a.procedure == "E5v2":
         return main_e5v2(a, names)
+    if a.procedure == "E5v3":
+        return main_e5v3(a, names)
     git = _git()
     if a.kind == "evidence":
         if a.backend != "ref":
@@ -171,6 +176,67 @@ def main(argv=None) -> int:
     Path(a.out).write_text(json.dumps(out, indent=1, sort_keys=True, default=lambda o: o.tolist()
                                       if hasattr(o, "tolist") else str(o)))
     print(f"{out['passed']}/{out['total']} variants meet every proposed criterion -> {a.out}", file=sys.stderr)
+    return 0
+
+
+def run_generated_v3(seed: str, horizon: int, generator: str) -> dict:
+    """E5/v3 on one generated world (REPORTED only): CD's calibrated generator arm, inert field cleared, relaxed
+    designer that REQUIRES an inert bondable material (the matched-placebo field needs one)."""
+    cfg, params, state, info = generated_world(int(seed), generator=generator, clear_inert_region=True)
+    be = ref_backend(cfg, params)
+    lay = info["layout"]
+    try:
+        design = find_design(be, state, lay, idle_max=None, require_inert=True, max_candidates=200)
+    except LookupError as e:
+        return {"no_design": str(e), "world": {k: info[k] for k in ("variant", "setup", "generator", "chamber_heat")}}
+    state, supply = add_supply(cfg, params, state, design, extra_inert_cells=len(lay.inert_region))
+    res = run_machine_scenario(be, state, design, lay, supply=supply, horizon=horizon, idle_must_be_zero=False,
+                               procedure="E5/v3")
+    res["world"] = {k: info[k] for k in ("variant", "setup", "generator", "seed_used", "chamber_heat")}
+    return res
+
+
+def main_e5v3(a, names) -> int:
+    from .evaluate import assertions_v3, criteria_v3, verdict_v3
+    git = _git()
+    if a.kind == "evidence" and (a.backend != "ref" or git.get("src_dirty") is not False):
+        print("refused: evidence requires the reference backend and a clean, committed src tree", file=sys.stderr)
+        return 2
+    designed = [v for v in names if not v.startswith("generated:")]
+    out = {"schema": SCHEMA_E5V3, "procedure": "E5/v3", "definition": "D6-21", "track": "D", "kind": a.kind,
+           "backend": a.backend, "horizon": a.horizon, "generator_for_reported_section": a.generator,
+           "note": "TRACK D: shows the world permits construction; never evidence of learning",
+           "git": git, "simulator_hashes_v2": simulator_hashes(SIM_SOURCES_V2),
+           "host": {"python": platform.python_version(), "numpy": np.__version__, "platform": platform.platform()},
+           "full": {}, "generated_reported": {}}
+    t0 = time.time()
+    for v in designed:
+        cfg, params, state, info = designed_world(v)
+        be = ref_backend(cfg, params)
+        lay = MachineLayout()
+        design = find_design(be, state, lay)
+        res = run_machine_scenario(be, state, design, lay, supply=info["supply"], horizon=a.horizon,
+                                   procedure="E5/v3")
+        res["world"] = {"variant": v, "setup": info["setup"], "species": info["species"], "cfg_json": cfg.to_json()}
+        out["full"][v] = res
+        print(f"{v}: done ({res['wall_s']}s)", file=sys.stderr)
+    out["evaluation"] = verdict_v3(out["full"]) if out["full"] else None
+    for sd in [x for x in a.generated_reported.split(",") if x]:
+        name = f"generated:{sd}"
+        try:
+            res = run_generated_v3(sd, a.horizon, a.generator)
+        except Exception as e:                            # reported section: record, never gate
+            out["generated_reported"][name] = {"error": f"{type(e).__name__}: {e}"}
+            continue
+        if "no_design" in res:
+            out["generated_reported"][name] = res
+            continue
+        out["generated_reported"][name] = {"assertions": assertions_v3(res), "criteria": criteria_v3(res),
+                                           "world": res["world"], "design": res["design"], "E5v3": res["E5v3"]}
+    out["wall_s"] = round(time.time() - t0, 1)
+    Path(a.out).write_text(json.dumps(out, indent=1, sort_keys=True, default=lambda o: o.tolist()
+                                      if hasattr(o, "tolist") else str(o)))
+    print(f"E5/v3 -> {a.out}", file=sys.stderr)
     return 0
 
 

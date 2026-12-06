@@ -83,6 +83,9 @@ def tiny_params(cfg: WorldConfig, comp, mu=None, mass=None, cond=None, mobility=
         for name in schema.V2_SPECIES_PARAMS:
             values[name] = np.asarray(v2.pop(name, np.zeros(K)), dtype=np.int32)
         values["rx_ex_drop"] = np.array([int(rx.get("ex_drop", 0)) for rx in reactions], dtype=np.int32).reshape(R)
+        # G1 / proposed L17: kept only once the schema has the rx_act_offset param
+        values["rx_act_offset"] = np.array([int(rx.get("act_offset", 0)) for rx in reactions],
+                                           dtype=np.int32).reshape(R)
         for name in schema.V2_SCALAR_PARAMS:
             values[name] = np.int32(v2.pop(name, V2_SCALAR_DEFAULTS[name]))
         if v2:

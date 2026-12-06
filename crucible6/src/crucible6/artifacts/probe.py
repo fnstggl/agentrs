@@ -1,4 +1,11 @@
-"""Counterfactual removal probe: is an artifact functional? (INTERFACE_CONTRACTS_v2 6.4, ruling L10; acceptance E5)
+"""Counterfactual removal probe: is an artifact functional? (INTERFACE_CONTRACTS_v2 6.4, rulings L10, D6-19, D6-21)
+
+PRIMARY VERDICT (D6-21, ``placebo_distribution_test``): an artifact is FUNCTIONAL iff its removal changes a declared
+outcome TOTAL over the horizon (default: the target reaction's firings) by MORE than the largest change caused by any
+of K >= 8 matched placebo removals (same shape, cell count and internal bond strengths, in the artifact's
+neighbourhood, varied positions; ``matched_placebo_windows``) plus a preregistered margin. Per-tick divergence
+(``run_branches`` first_divergence, ``probe_with_controls``) is reported as a DIAGNOSTIC only: in a deterministic,
+thermally coupled world almost any nearby removal causes some per-tick divergence (E5/v2, D6-21).
 
 The world is deterministic, so a fork is an exact copy and any divergence between a factual branch A and a
 counterfactual branch B that differ only by a removal is caused by the removal (the noise floor is zero).
@@ -317,6 +324,110 @@ def inert_loose_placebo(backend: Backend, state, F: np.ndarray, n: int) -> np.nd
     out = np.zeros((H, W), bool)
     out[ys[sel], xs[sel]] = True
     return out
+
+
+# ====================================================================== D6-21 primary verdict
+OUTCOMES = ("target_reactions", "agent_energy", "agent_carry")
+
+
+def outcome_totals(rep: dict, outcome: str, reaction: int | None = None, species: int | None = None) -> tuple:
+    """(factual, counterfactual) TOTAL of a declared outcome over the horizon from a ``run_branches`` report:
+    target_reactions = cell + agent firings of ``reaction``; agent_energy = summed final agent energy; agent_carry =
+    summed final carry (of ``species``, or all species)."""
+    e = rep["effects"]
+    if outcome == "target_reactions":
+        return int(e["reactions_factual_per_rx"][reaction]), int(e["reactions_counterfactual_per_rx"][reaction])
+    if outcome == "agent_energy":
+        return int(sum(e["agent_energy_factual"])), int(sum(e["agent_energy_counterfactual"]))
+    if outcome == "agent_carry":
+        fa, cf = np.asarray(e["agent_carry_factual"]), np.asarray(e["agent_carry_counterfactual"])
+        if species is not None:
+            return int(fa[:, species].sum()), int(cf[:, species].sum())
+        return int(fa.sum()), int(cf.sum())
+    raise ValueError(f"outcome must be one of {OUTCOMES}")
+
+
+def _internal_bonds(state, F: np.ndarray) -> list:
+    """sorted strengths of the bonds with BOTH endpoints in F."""
+    B = np.asarray(state["cell_bond"]) if "cell_bond" in state else None
+    if B is None:
+        return []
+    out = []
+    for y, x in zip(*np.nonzero(F)):
+        if x + 1 < F.shape[1] and F[y, x + 1] and B[y, x, 0] > 0:
+            out.append(int(B[y, x, 0]))
+        if y + 1 < F.shape[0] and F[y + 1, x] and B[y, x, 1] > 0:
+            out.append(int(B[y, x, 1]))
+    return sorted(out)
+
+
+def matched_placebo_windows(state, F: np.ndarray, region: np.ndarray, K: int, d_max: int = 2) -> list:
+    """Up to K matched placebo footprints for test footprint F (D6-21): translates of F's exact cell pattern that lie
+    entirely in ``region`` (cells of inert structures), are disjoint from F, have every cell within Chebyshev
+    distance ``d_max`` of F, and have the same internal bond strengths as F (same multiset, every internal edge of
+    the translated pattern bonded). Ordered by (max cell distance to F, dy, dx); the nearest K are returned."""
+    F = np.asarray(F, bool)
+    region = np.asarray(region, bool)
+    H, W = F.shape
+    cells = np.argwhere(F)
+    if cells.size == 0:
+        return []
+    want = _internal_bonds(state, F)
+    cand = []
+    span = d_max + int(np.ptp(cells[:, 0])) + int(np.ptp(cells[:, 1])) + 1
+    for dy in range(-span, span + 1):
+        for dx in range(-span, span + 1):
+            if dy == 0 and dx == 0:
+                continue
+            t = cells + np.array([dy, dx])
+            if (t[:, 0] < 0).any() or (t[:, 0] >= H).any() or (t[:, 1] < 0).any() or (t[:, 1] >= W).any():
+                continue
+            M = np.zeros_like(F)
+            M[t[:, 0], t[:, 1]] = True
+            if (M & F).any() or not region[M].all():
+                continue
+            dist = np.max(np.abs(t[:, None, :] - cells[None, :, :]), axis=2).min(1).max()
+            if dist > d_max or _internal_bonds(state, M) != want:
+                continue
+            cand.append((int(dist), dy, dx, M))
+    cand.sort(key=lambda c: c[:3])
+    return [c[3] for c in cand[:K]]
+
+
+def placebo_distribution_test(backend: Backend, state0, F: np.ndarray, placebos: list, actions, horizon: int,
+                              mode: str = "excise", outcome: str = "target_reactions", reaction: int | None = None,
+                              species: int | None = None, margin: int = 2, positive_controls: list | None = None,
+                              secondary: tuple = ("agent_energy", "agent_carry")) -> dict:
+    """D6-21 primary verdict. Runs the test removal, every placebo removal and every positive control with the same
+    open-loop actions; |factual - counterfactual| of the declared outcome total is the effect. functional iff
+    effect(test) > max(effect(placebos)) + margin; each positive control must also exceed that bound. Per-tick
+    first-divergence ticks are kept per branch as diagnostics."""
+    kw = dict(reaction=reaction, species=species)
+
+    def one(Fm):
+        rep = run_branches(backend, state0, Fm, mode, horizon, actions)
+        a, b = outcome_totals(rep, outcome, **kw)
+        sec = {}
+        for o in secondary:
+            sa, sb = outcome_totals(rep, o, species=species)
+            sec[o] = {"factual": sa, "counterfactual": sb, "delta": abs(sa - sb)}
+        return {"cells": int(np.sum(Fm)), "totals": [a, b], "delta": abs(a - b), "secondary": sec,
+                "first_divergence": rep["first_divergence"], "probe_sink_energy": rep["probe_sink"]["total_energy"],
+                "internal_bonds": _internal_bonds(state0, Fm),
+                "invariants": {k: rep["invariants"].get(k) for k in ("factual", "counterfactual")}}
+    test = one(F)
+    plc = [one(P) for P in placebos]
+    pmax = max((p["delta"] for p in plc), default=None)
+    bound = None if pmax is None else pmax + int(margin)
+    pcs = []
+    for Pc in positive_controls or []:
+        r = one(Pc)
+        r["exceeds_placebo_bound"] = bound is not None and r["delta"] > bound
+        pcs.append(r)
+    return {"definition": "D6-21", "mode": mode, "outcome": outcome, "reaction": reaction, "margin": int(margin),
+            "horizon": int(horizon), "K": len(plc), "test": test, "placebos": plc, "placebo_max": pmax,
+            "bound": bound, "functional": bound is not None and test["delta"] > bound,
+            "positive_controls": pcs}
 
 
 def probe_with_controls(backend: Backend, state0, F: np.ndarray, actions, horizon: int, mode: str = "unbond", *,
