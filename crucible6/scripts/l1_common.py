@@ -45,8 +45,13 @@ BUDGET_AGENT_STEPS = 20_000_000         # per learner seed (sized from the pilot
 # ------------------------------------------------------------------ statistics
 BOOTSTRAP_RESAMPLES = 10_000
 ALPHA = 0.05
-METRICS = ("ep_energy_net", "ep_len")   # co-primary: net energy change per agent-episode; survival ticks
-SECONDARY = ("ep_energy_in", "ep_react_ok", "ep_return")
+# co-primary: energy acquired per agent-episode (sum of positive per-tick energy changes: only agent-catalysed
+# reactions can make an agent's energy rise) and survival ticks. Net energy change (E_end - E_0) is secondary: with
+# E_0 = 300, upkeep 1/tick and horizon 512 every agent that does not acquire >= 212 energy dies and scores exactly
+# -E_0, so net change cannot separate policies that do not acquire energy (seen in the smoke run before any pilot
+# learning result; recorded in docs/status/EL.json).
+METRICS = ("ep_energy_in", "ep_len")
+SECONDARY = ("ep_energy_net", "ep_react_ok", "ep_return")
 CONTROLS = ("random", "frozen")
 
 

@@ -39,8 +39,7 @@ def entry(budget_agent_steps: int, cpu_hours_per_seed: float, pilot: dict | None
         "hypothesis": ("A recurrent PPO learner initialised at random, with no pretrained parts, demonstrations or "
                        "language, trained only from its own experience of the declared viability signal in generated "
                        "admitted worlds, acquires elementary control: on SEALED evaluation worlds never used in "
-                       "training it achieves a higher mean per-agent net energy change per episode AND longer "
-                       "survival than (a) a uniform random policy and (b) the same network frozen at its random "
+                       "training it acquires more energy per agent-episode AND survives longer than (a) a uniform random policy and (b) the same network frozen at its random "
                        "initialisation, under a matched experience budget."),
         "signal": {"mode": C.MODE, "definition": "agent_last_denergy / 16 per tick (environment-provided, D6-7); "
                    "this is NOT an observation-only result", "intrinsic_rewards": None},
@@ -75,14 +74,18 @@ def entry(budget_agent_steps: int, cpu_hours_per_seed: float, pilot: dict | None
             "unit": "agent-episode on an evaluation world: an agent's first episode after the world's reset "
                     "(ends at death or horizon)",
             "co_primary": {
-                "ep_energy_net": "energy at episode end minus energy at episode start (dead agents end at 0)",
+                "ep_energy_in": "energy acquired: sum over the agent's ticks of max(0, agent_last_denergy); only "
+                                "agent-catalysed reactions can raise an agent's energy, so this cannot be increased "
+                                "by inaction",
                 "ep_len": "survival ticks (ticks alive, capped at the horizon)",
             },
+            "why_not_net_energy": "net energy change (E_end - E_0) is reported as secondary: with E_0 = 300, upkeep 1 "
+                                  "per tick and horizon 512, any agent that does not acquire >= 212 energy dies and "
+                                  "scores exactly -E_0, so it does not separate policies that do not acquire energy",
             "per_world_score": "mean over the world's agents and its eval episodes; trained/frozen/random scores per "
                                "world are then averaged over the 5 learner (or control) seeds",
             "secondary_reported": {
-                "ep_energy_in": "sum of positive per-tick energy changes (energy acquired beyond upkeep, i.e. from "
-                                "agent-catalysed reactions)",
+                "ep_energy_net": "energy at episode end minus energy at episode start (dead agents end at 0)",
                 "ep_react_ok": "successful REACT actions", "ep_return": "viability return",
                 "action_histograms": "per policy", "learning_curves": "per seed, training worlds",
                 "hierarchical_bootstrap": "resampling learner seeds and worlds (robustness, not gating)",
