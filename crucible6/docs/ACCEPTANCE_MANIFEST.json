@@ -408,7 +408,7 @@
    "kind": "engineering",
    "requirement": "Multiple agents can exchange signals, manipulate shared artifacts and persist records.",
    "planned_milestone": "M3",
-   "status": "PASSED (pending independent review)",
+   "status": "PASSED",
    "criteria": {
     "procedure": "E7/v3 (post-result version after E7/v2 FAILED on C7, D6-32): identical to E7/v2 except C7's scheduling (each fault kind injected at 3 events drawn by hash without replacement among the APPLICABLE (unit, tick) events recorded by the run; < 3 applicable events = coverage FAIL) and fresh evaluation seeds (E7-A 8,900,000+, E7-B 8,910,000+, E7-C 8,920,000+, E7-T 8,950,000+)",
     "document": "crucible6/evidence/PROCEDURES.md section E7/v3",
@@ -460,6 +460,19 @@
       "note": "change made AFTER observing the E7/v2 result; complete rerun of every criterion on fresh seeds and independent review required"
      },
      "note": "E7/v3 registered by the lead after E7/v2 FAILED on C7 (D6-32); before any E7/v3 evaluation-seed run"
+    },
+    {
+     "at": "2026-12-06T17:26:59+00:00",
+     "criteria": {
+      "procedure": "E7/v3 (post-result version after E7/v2 FAILED on C7, D6-32): identical to E7/v2 except C7's scheduling (each fault kind injected at 3 events drawn by hash without replacement among the APPLICABLE (unit, tick) events recorded by the run; < 3 applicable events = coverage FAIL) and fresh evaluation seeds (E7-A 8,900,000+, E7-B 8,910,000+, E7-C 8,920,000+, E7-T 8,950,000+)",
+      "document": "crucible6/evidence/PROCEDURES.md section E7/v3",
+      "document_commit": "c6/n 505519e84",
+      "document_sha256": "3e68ba9b45536f8e7e1259ce20e7fee27eed68e03fc2454c99df4b5ca1b28594",
+      "section_sha256": "1024703d6404021bf61aebdc7d3177597f123c754a052c092dfe31f179df2f0f",
+      "rule": "all criteria E7v3.C1-C9 hold (C1-C6, C8, C9 as E7/v2 incl. D6-27 amendments)",
+      "note": "change made AFTER observing the E7/v2 result; complete rerun of every criterion on fresh seeds and independent review required"
+     },
+     "note": "E7 marked PASSED after independent review ACCEPT (scope note)"
     }
    ],
    "evidence": [
@@ -472,14 +485,17 @@
     {
      "record": "crucible6/evidence/E7.json (E7/v3 registered run, dedicated detached worktree at 87e049e28)",
      "raw": "crucible6/evidence/raw/c6-E7v3-raw-87e049e28.tar.zst sha256 fa037011a0bcdb3df4a7046739a12774ed75a393c0c7e6c266cd74e05ec598c4 (run SHA256SUMS sha256 afbe803c2aebbbc57d43fb53edd4c88b96bd3adf87b77c46c3d36220c582750c)",
-     "verdict": "PASS (pending independent review)",
+     "verdict": "PASS (independent review ACCEPT, M3_E7v3_REVIEW)",
      "summary": "all E7v3.C1-C9 pass on fresh evaluation seeds: 31,216 deliveries / 37,549 range non-deliveries / 10,110 LOS blocks, 0 mismatches; 14,005 paid utterances exact or explained; D1/D2/D3 8/8; 2,459 successful transfers, 0 mismatches; C7 30/30 injected faults detected across 10 kinds; 80 bit-equal jaxb replays; 12,000 observation ticks agree (worst |diff| 6.0e-8)",
-     "provenance_note": "an earlier run of the same registered procedure (16:36, integration worktree) overlapped a concurrent merge (C6-PROC-3) and is quarantined, not evidence; its criterion values and units/designed/power outputs are byte-identical to this clean run"
+     "provenance_note": "an earlier run of the same registered procedure (16:36, integration worktree) overlapped a concurrent merge (C6-PROC-3) and is quarantined, not evidence; its RESULT files (result.json, units, designed, power, failures, trajectories, worlds) are byte-identical to this clean run; 23 log/store files differ only in timestamps and timing fields (correction of an earlier 'byte-identical' wording)"
     }
    ],
-   "review": null,
+   "review": {
+    "doc": "crucible6/docs/reviews/M3_E7v3_REVIEW.md (c6/r 2c5a0b6db)",
+    "verdict": "ACCEPT"
+   },
    "note": "criteria are fixed (and registered) before the first evidence run; changes after results need a DECISION_LOG entry and an independent rerun",
-   "status_note": "E7/v2 FAILED (C7 scheduling, D6-32). E7/v3 (registered 87e049e28) PASSES every criterion in a clean dedicated-worktree run; independent review pending."
+   "status_note": "E7 PASSED (E7/v3, independent review ACCEPT) as ENGINEERING acceptance. Established, bit-equal on ref and jaxb against an independent contract oracle: exact signal delivery (range, line of sight, profiles), utterance costs, energy- and atom-conserving TRANSFER, jointly operated artifacts (pooled PUSH boulder, AND machine) and records persisting past their writer and across a fresh-process checkpoint restore. NOT established: that learning agents do any of this (all controllers scripted); the artifact and record scenarios are three hand-designed designs with 8 symmetry variants each; runs are 300 ticks with 6-8 agents (most dead by ~tick 100). E7/v2 FAILED (C7 scheduling, D6-32). Process note: the status read 'PASSED (pending independent review)' between 416703f1b and this commit; per the manifest rule it should have read IN_REVIEW."
   },
   {
    "id": "E8",
