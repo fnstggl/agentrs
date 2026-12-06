@@ -318,3 +318,12 @@ def test_step_is_pure_and_deterministic():
     assert [n for n, _, _ in schema.state_fields(cfg)] == list(out1[0].keys())
     for name, dt, shape in schema.state_fields(cfg):
         assert out1[0][name].dtype == np.dtype(dt) and out1[0][name].shape == tuple(shape)
+
+
+def test_int32_overflow_raises_instead_of_wrapping():
+    cfg, p = world(rad_shift=40)                                        # no radiative loss at all
+    heat = np.zeros((5, 5), np.int32)
+    heat[2, 2] = 2 ** 31 - 1
+    s0 = tiny_state(cfg, heat=heat, agents=[{"pos": (2, 2), "energy": 100}])
+    with pytest.raises(OverflowError):
+        ref.step(cfg, p, s0, np.array([A_WAIT, A_WAIT], np.int32))      # basal upkeep pushes the cell past int32

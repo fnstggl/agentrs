@@ -98,7 +98,12 @@ def admit(cfg: WorldConfig, params: dict, state0: dict, ticks: int = STABILITY_T
     heat_changed = False
     for _ in range(int(ticks)):
         prev_heat = s["cell_heat"]
-        s, ev = ref.step(cfg, params, s, wait)
+        try:
+            s, ev = ref.step(cfg, params, s, wait)
+        except OverflowError:
+            max_field = max(max_field, FIELD_LIMIT + 1)
+            first_violation = int(s["tick"]) + 1
+            break
         fired += ev["rx_cell_count"]
         heat_changed |= not np.array_equal(prev_heat, s["cell_heat"])
         max_field = max(max_field, int(s["cell_heat"].max()), int(s["cell_matter"].max()))

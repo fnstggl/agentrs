@@ -14,6 +14,8 @@ Clarifications fixed here (recorded in docs/status/CD.json "contract_issues"):
   * The energy cap is applied after every charged REACT attempt (no-op unless energy > cap).
   * ``agent_last_denergy`` is 0 for agents dead at bookkeeping time (including agents that died this tick).
   * Action ids outside [0, n_actions) for alive agents raise ValueError (dead agents' entries are ignored).
+  * A grid/agent quantity leaving the int32 range raises OverflowError instead of wrapping (admission keeps
+    no-agent runs below 2**30).
 """
 from __future__ import annotations
 
@@ -24,6 +26,16 @@ from ..config import WorldConfig
 from ..schema import A_MOVE, A_TURN_L, A_TURN_R, A_WAIT, DIRS, TERRAIN_ROCK
 
 I64 = np.int64
+
+
+_I32_MIN, _I32_MAX = -2 ** 31, 2 ** 31 - 1
+
+
+def _i32(name: str, arr: np.ndarray) -> np.ndarray:
+    """Store an int64 working array back as int32; the reference refuses to wrap silently."""
+    if arr.size and (int(arr.max()) > _I32_MAX or int(arr.min()) < _I32_MIN):
+        raise OverflowError(f"{name} leaves the int32 range (max {int(arr.max())}, min {int(arr.min())})")
+    return arr.astype(np.int32)
 
 
 def _copy_state(state: dict) -> dict:
@@ -294,17 +306,17 @@ def step(cfg: WorldConfig, params: dict, state: dict, actions) -> tuple[dict, di
     out = {
         "tick": np.int64(t + 1),
         "cell_terrain": s["cell_terrain"],
-        "cell_matter": w.matter.astype(np.int32),
-        "cell_heat": w.heat.astype(np.int32),
+        "cell_matter": _i32("cell_matter", w.matter),
+        "cell_heat": _i32("cell_heat", w.heat),
         "agent_alive": w.alive.astype(np.int32),
         "agent_pos": w.pos.astype(np.int32),
         "agent_dir": w.dir.astype(np.int32),
-        "agent_energy": w.energy.astype(np.int32),
-        "agent_carry": w.carry.astype(np.int32),
+        "agent_energy": _i32("agent_energy", w.energy),
+        "agent_carry": _i32("agent_carry", w.carry),
         "agent_signal": agent_signal.astype(np.int32),
         "agent_last_action": last_action.astype(np.int32),
         "agent_last_ok": last_ok.astype(np.int32),
-        "agent_last_denergy": denergy.astype(np.int32),
+        "agent_last_denergy": _i32("agent_last_denergy", denergy),
         "agent_age": age.astype(np.int32),
         "ledger_energy_in": np.int64(int(s["ledger_energy_in"]) + energy_in),
         "ledger_energy_out": np.int64(int(s["ledger_energy_out"]) + energy_out),
