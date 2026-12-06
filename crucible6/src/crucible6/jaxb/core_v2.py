@@ -389,7 +389,7 @@ def _step_internal_v2(cfg, p: dict, s: dict, actions):
     # 5.4 spontaneous reactions (index order, at most once per cell; excitation-coupled activation) --------------
     act = p["rx_activation"]
     ex_drop = p["rx_ex_drop"]
-    cond_all = _law_conditions(p, heat, excite, bond, matter)       # L15 snapshot [R, H, W] or None
+    cond_all = _law_conditions(cfg, p, heat, excite, bond, matter)  # L15 snapshot [R_max, H, W] or None
     excited_now = excite == 1
 
     def rx_one(matter, heat, r_idx, reac_r, delta_r, act_r, drop_r, cat_r, hc_r, de_r, ok_r):
@@ -519,18 +519,21 @@ def _step_internal_v2(cfg, p: dict, s: dict, actions):
     return out, events
 
 
-def _law_conditions(p, heat, excite, bond, matter):
-    """Ruling L15 / contract amendment v2.1 section 1.2: every reaction's condition program evaluated ONCE per tick at
-    the start of step 5.4 (heat after 5.3, post-5.3 excitation, matter after 5.2, bond degree), snapshot semantics,
-    with crucible6.law.eval_jax (workstream D2): bool [R_max, H, W] (padded reactions carry all-NOP programs = true).
-    None for worlds without condition programs. layout.pad_params refuses condition programs until the law package
-    is importable, so this path only runs with D2's evaluator present."""
-    if m2spec.COND_PARAM not in p:
+def _law_conditions(cfg, p, heat, excite, bond, matter):
+    """Ruling L15 / contract amendment v2.1 section 1.2: every reaction's condition program evaluated ONCE per tick on
+    the snapshot at the start of step 5.4 (heat and excitation after 5.3, bond degree, matter after 5.2; excitation /
+    bond degree read 0 when that layer is off, as ref.conditions.snapshot), with crucible6.law.eval_jax (the budget's
+    stack_max): bool [R_max, H, W]. Padded reactions carry all-NOP rows (true) and never fire anyway (rx_valid).
+    None when the world's law_conditions is off (static: every program is empty = true, nothing to evaluate)."""
+    from .. import law
+    if not law.conditions_enabled(cfg):
         return None
-    from .. import law                                       # workstream D2
-    deg = law.bond_degree(jnp, jnp.moveaxis(bond, 0, -1))
-    fields = law.cell_fields(jnp, heat, excite, deg, matter)
-    return law.eval_jax(p[m2spec.COND_PARAM], fields) != 0
+    m2 = cfg.m2
+    zero = jnp.zeros_like(heat)
+    ex = excite if m2.excitation else zero
+    deg = law.bond_degree(jnp, jnp.moveaxis(bond, 0, -1)) if m2.bonds else zero
+    fields = law.cell_fields(jnp, heat, ex, deg, matter)                 # matter is species-major [K, H, W]
+    return law.eval_jax(p[m2spec.COND_PARAM], fields, int(law.budget_of(cfg).stack_max)) != 0
 
 
 def to_internal(s: dict) -> dict:

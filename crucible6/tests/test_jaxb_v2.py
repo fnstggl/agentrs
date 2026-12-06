@@ -34,7 +34,8 @@ CFG2_RICH = m2spec.make_cfg(m2=_m2(push_max_cells=4), height=20, width=18, n_age
                             chemistry=ChemistryBudget(n_atoms=4, n_species=7, n_reactions=12, p_catalysed=0.5))
 REQUIRED_V2 = ("attach", "detach", "push", "push_multi_cell", "push_blocked_target", "activate", "ex_fired",
                "inhibition_rearm", "contact_conduction_input", "ex_coupled_firings", "bond_dissolved", "bond_melted",
-               "mark", "agent_react_specific_over_first", "push_blocked_agent_on_component")
+               "mark", "agent_react_specific_over_first", "push_blocked_agent_on_component",
+               "condition_blocked", "condition_passed")               # L15: generated conditions gate cell reactions
 
 
 def _slow_selected(request) -> bool:
@@ -150,8 +151,28 @@ def test_jaxb_v2_equals_ref_20_worlds_300_ticks():
     run_v2(CFG2, ref_step, n_worlds=20, n_ticks=300, seed0=200)
 
 
+def test_law_conditions_off_world_equals_ref_and_skips_evaluation():
+    """law_conditions = False (amendment v2.1 1.1): empty programs, no evaluation in the traced step (static),
+    still bit-equal to ref; a world with conditions on but all-empty programs gives the same trajectory."""
+    from crucible6 import law
+    cfg_off = m2spec.make_cfg(m2=_m2(law_conditions=False), height=12, width=12, n_agents=4)
+    run_v2(cfg_off, _ref_v2() or oracle_v2.step, n_worlds=4, n_ticks=80, seed0=1200)
+    cfg_on = m2spec.make_cfg(m2=_m2(), height=12, width=12, n_agents=4)
+    p, s = worlds.stress_world_v2(cfg_off, 1300)
+    p_on = dict(p, rx_cond=law.empty(p["rx_reactants"].shape[0], cfg_on.m2.law.size_max))
+    acts = worlds.stress_actions_v2(cfg_off, np.random.default_rng(13), 40)
+    a, b_ = jaxb.to_jax(cfg_off, s), jaxb.to_jax(cfg_on, s)
+    pa, pb = jaxb.to_jax(cfg_off, p), jaxb.to_jax(cfg_on, p_on)
+    for t in range(40):
+        a, _ = jaxb.step(cfg_off, pa, a, acts[t])
+        b_, _ = jaxb.step(cfg_on, pb, b_, acts[t])
+        for k in a:
+            assert np.array_equal(np.asarray(a[k]), np.asarray(b_[k])), (t, k)
+
+
 @pytest.mark.slow
-@pytest.mark.parametrize("toggle", ["bonds", "push", "excitation", "ex_chem", "marks", "contact_conduction"])
+@pytest.mark.parametrize("toggle", ["bonds", "push", "excitation", "ex_chem", "marks", "contact_conduction",
+                                    "law_conditions"])
 def test_slow_v2_single_toggle_off(toggle, request):
     if not _slow_selected(request):
         pytest.skip("long variant: run with -m slow")

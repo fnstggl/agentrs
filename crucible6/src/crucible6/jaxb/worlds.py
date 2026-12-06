@@ -250,6 +250,9 @@ def stress_world_v2(cfg, seed: int, full: bool = False):
     p["species_econd"] = pick(0.5, 1, 3, K)
     p["species_excitability"] = g.integers(-2, 3, K).astype(np.int32)
     p["rx_ex_drop"] = pick(0.5, 1, cfg.chemistry.activation_max, R)
+    from .. import law                                    # L15: generated conditions (all-NOP rows when off)
+    p["rx_cond"] = (law.generate(cfg, int(seed), R) if law.conditions_enabled(cfg)
+                    else law.empty(R, law.budget_of(cfg).length)).astype(np.int32)
     scal = {"bond_threshold": (2, 6), "bond_melt_heat": (150, 400), "ex_min": (1, 4), "ih_min": (2, 5),
             "ex_threshold_base": (2, 3), "ex_refractory": (1, 3), "ex_energy": (1, 4), "ex_fire_heat": (128, 320),
             "econd_min": (1, 4)}

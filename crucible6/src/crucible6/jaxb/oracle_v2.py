@@ -353,6 +353,15 @@ def step(cfg, P: dict, st: dict, actions, coverage: dict | None = None):
         ex_fired = int(fired.sum())
         fire_cost = ex_fired
         bump("ex_fired", ex_fired)
+    cond_all = None                                      # L15 / amendment v2.1 1.2: snapshot at the start of 5.4
+    code = P.get("rx_cond")
+    if code is not None and np.any(np.asarray(code) != 0):
+        from .. import law
+        exs = ex if m2.excitation else np.zeros((H, W), I64)
+        degs = (law.bond_degree(np, B.astype(np.int32)) if m2.bonds else np.zeros((H, W), np.int32))
+        fields = law.cell_fields(np, heat.astype(np.int32), exs.astype(np.int32), degs,
+                                 np.moveaxis(m.astype(np.int32), -1, 0))
+        cond_all = law.eval_np(np.asarray(code, np.int32), fields) != 0
     rx_cell = [0] * R                                    # 5.4
     for r in range(R):
         act = np.full((H, W), int(P["rx_activation"][r]), I64)
@@ -364,6 +373,10 @@ def step(cfg, P: dict, st: dict, actions, coverage: dict | None = None):
         if cat[r] != -1:
             f &= m[:, :, cat[r]] >= 1
         f &= (heat >= act) & (heat + de[r] >= 0)
+        if cond_all is not None:
+            bump("condition_blocked", int((f & ~cond_all[r]).sum()))
+            bump("condition_passed", int((f & cond_all[r]).sum()))
+            f &= cond_all[r]
         if f.any():
             m[f] += prod[r] - reac[r]
             heat[f] += de[r]
