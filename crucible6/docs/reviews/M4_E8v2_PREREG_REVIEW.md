@@ -10,6 +10,11 @@ Reviewer: workstream R2 (independent; wrote neither the kernel nor the runner). 
 - `crucible6/formal/adversarial.py`: my `weird_diff.py` behind a 6-line header. I confirm that its body is my file
   byte for byte (sha256 64f4c51d…).
 
+**Merge state.** feat at d6eb52eda contains c6/h only up to **bd41487b1**. That version loads weird_diff.py by
+path, and its F0 gate is the old file scan, which any file under docs/reviews containing the F0 hash satisfies,
+including F0_REVIEW.json. The vendored generator and the manifest-based gate (a7bcc0cfa, 1753ba008, 338956850) are
+not on feat yet. Merge 338956850 or later before registering.
+
 All work ran on CPUs 48-55 with no GPU. It used only F0, my review ranges (7,700,000+), and the development/pilot
 ranges (9,991,000+, 9,999,000). It never used the evaluation seeds (8,310,000+, 8,410,000+, 8,440,000+, 8,480,000).
 
