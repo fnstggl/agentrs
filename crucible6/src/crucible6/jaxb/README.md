@@ -104,3 +104,15 @@ as uint32 masks), packing bonds/excitation/marks into one plane for the window w
   reactants/catalysts, sources on rock, large ticks, fewer reactions than R_max) and `crowd()` for generated worlds.
 
 Tests: `crucible6/tests/test_jaxb_equivalence.py` (fast by default; `-m slow` for the long variant).
+
+## Contract v3 worlds (M3; `core_v2.py` with static `m3` gates, `observe_v3.py`)
+
+`cfg.m3` set (v3 config staged by workstream CD in `crucible6.gen.schema3`, read through `m3spec.py`) on a v2 base:
+parallel channel (`step(cfg, params, state, actions, utter)`, utterances charged right after each agent's action;
+EMIT charged-and-fails), emit control mode, TRANSFER_M/E, pooled PUSH (intents in the action scan, step 2b a
+`lax.while_loop` over the unresolved intents in agent order), respawn (3.9/M7), delivery (range, receiver profile,
+line of sight on the Bresenham line, sender spoke) and the v3 events. v1/v2 worlds keep their programs. Tests:
+`tests/test_jaxb_v3.py` (== ref v3, 20 worlds x 300 ticks + respawn/emit, coverage, reduction, batched).
+`observe_v3.observe_batch(cfg, params, state, agent_major=False)`: all agent slots of B worlds in one call ([A, B, ...]
+with `agent_major=True` for independent learners). Throughput: `bench/results/jaxb_20261206_run6_agents_v1_v2_v3.json`
+and `jaxb_20261206_observe_v3.json`.

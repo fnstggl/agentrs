@@ -3,7 +3,7 @@
  "workstream": "M",
  "scope": "batched JAX backend (crucible6.jaxb), bit-equivalence suite vs ref, throughput benchmark",
  "branch": "c6/m",
- "updated": "2026-12-06 (C6-M-1 fix, M2 contract v2 backend)",
+ "updated": "2026-12-06 (M3 contract v3 backend)",
  "code_commit": "see git log (L15 integration after 8701b84db)",
  "contract_version": "v1.1 + v2 (D6-16, rulings L1-L15) via CD's staged gen.schema2 (merged c6/cd); L15 amendment v2.1 (D2, c6/d2 6c559fd9f) read, evaluator not yet available",
  "implemented": {
@@ -725,5 +725,382 @@
    },
    "open": "G1 / proposed L17 rx_act_offset is not in the schema yet; jaxb does not read it (ref adds it to activation when present)"
   }
+ },
+ "m3": {
+  "contract": "INTERFACE_CONTRACTS_v3 (D6-25, rulings M1-M11); v3 names from CD's staged gen.schema3 via jaxb/m3spec.py",
+  "implemented": {
+   "dispatch": "v3 worlds (cfg.m3) on a v2 base run core_v2._step_internal_v2 with static m3 gates; v1/v2 trace their old programs (v1/v2 jaxb tests unchanged, 26 passed); v3 on a v1 base is refused (NotImplementedError)",
+   "channel": "M1 parallel channel: utterance of B symbols charged right after each agent's action (per-symbol cost, heat at the speaker's cell, all-or-nothing), EMIT charged and fails; emit control mode (EMIT costs utter_cost); step/batch_step/rollout/batch_rollout take utter",
+   "transfer": "TRANSFER_M(k)/TRANSFER_E to the alive agent on the front cell (giver keeps >= 1 energy, receiver cap excess to heat at its cell, recv_* state, transfer_* events)",
+   "pooled_push": "M6: PUSH records an intent in the action scan; step 2b is a lax.while_loop over the remaining unresolved intents in agent order (window flood per leader, group = same facing with front cell in C, force |G| * push_force, work 1 + (mass >> (shift + ceil_log2|G|)), whole-group failure); no per-slot flood in the action scan",
+   "respawn": "3.9/M7: countdown, births in rng.hash4(STREAM_ENV) cell order at free cells, newborn fields, births booked in ledger_energy_in",
+   "delivery": "[A, A] mask: both alive, range, receiver profile messages, M2 line of sight (Bresenham cells strictly between, strict comparisons as ref), sender spoke; heard_count event",
+   "observe_v3": "batched multi-agent v3 observations for B worlds in one call, agent-major layout for independent learners; base channels as env.observe via an occupancy map (O(A V^2)); profiles, msg_b_s, heard_far, assay, compass, own utterance, gifts, profile id (jaxb's reading of 4.2; env.observe has no v3 channels yet)"
+  },
+  "tests": {
+   "test_jaxb_v3": "4 passed: jaxb v3 == ref.step v3 on 20 worlds (10 gen v3, half crowded, + 10 stress) x 300 communication-heavy ticks, every field/event; coverage asserted: 2+-agent pooled pushes, TRANSFER_M/E, heard utterances, EMIT failing on the parallel channel, line-of-sight blocking; respawn (unlimited range) and emit configs (6 worlds x 150 ticks each); reduction to v2 bit for bit; batched == single",
+   "test_jaxb_obs_v3": "2 passed: base part == env.observe (allclose 1e-6), profile radius/unseen/groups/species, msg channels and heard_far == ref.step3.delivery on played states",
+   "ref_workaround": "ref.step3.phase_pooled_push indexes C with an off-grid front cell (IndexError / wrap at -1); the comparison bounds-guards that one condition in a copy (reported to the lead)",
+   "whole_suite": "crucible6/tests/ at 970484256 (merged tree incl. c6/cd v3): 571 passed, 23 skipped, 8 xfailed in 1687 s on CPUs 88-95"
+  },
+  "throughput": {
+   "file": "bench/results/jaxb_20261206_run6_agents_v1_v2_v3.json",
+   "code_commit": "1924c8d07",
+   "git_dirty": false,
+   "loadavg": [
+    "58.17",
+    "62.19",
+    "61.06"
+   ],
+   "cpus": "88-95 (1 XLA device vs 8 host devices)",
+   "env_ticks_per_s": {
+    "v1_32x32_a4": {
+     "d1_c8 B=16": 11206,
+     "d1_c8 B=128": 16399,
+     "d8_c8 B=16": 67290,
+     "d8_c8 B=128": 60076
+    },
+    "v2_32x32_a4": {
+     "d1_c8 B=16": 1779,
+     "d1_c8 B=128": 1749,
+     "d8_c8 B=16": 15788,
+     "d8_c8 B=128": 10970
+    },
+    "v3_32x32_a4": {
+     "d1_c8 B=16": 3250,
+     "d1_c8 B=128": 3167,
+     "d8_c8 B=16": 20802,
+     "d8_c8 B=128": 14016
+    },
+    "v1_32x32_a16": {
+     "d1_c8 B=16": 10092,
+     "d1_c8 B=128": 15148,
+     "d8_c8 B=16": 63751,
+     "d8_c8 B=128": 53170
+    },
+    "v2_32x32_a16": {
+     "d1_c8 B=16": 727,
+     "d1_c8 B=128": 619,
+     "d8_c8 B=16": 7600,
+     "d8_c8 B=128": 5390
+    },
+    "v3_32x32_a16": {
+     "d1_c8 B=16": 2445,
+     "d1_c8 B=128": 2507,
+     "d8_c8 B=16": 20206,
+     "d8_c8 B=128": 15110
+    },
+    "v1_32x32_a64": {
+     "d1_c8 B=16": 7385,
+     "d1_c8 B=128": 8443,
+     "d8_c8 B=16": 34804,
+     "d8_c8 B=128": 35450
+    },
+    "v2_32x32_a64": {
+     "d1_c8 B=16": 234,
+     "d1_c8 B=128": 165,
+     "d8_c8 B=16": 2598,
+     "d8_c8 B=128": 1954
+    },
+    "v3_32x32_a64": {
+     "d1_c8 B=16": 1599,
+     "d1_c8 B=128": 1274,
+     "d8_c8 B=16": 12946,
+     "d8_c8 B=128": 9292
+    }
+   },
+   "ref_one_core": {
+    "v1_32x32_a4": 1554.9,
+    "v2_32x32_a4": 271.5,
+    "v3_32x32_a4": 269.5,
+    "v1_32x32_a16": 946.3,
+    "v2_32x32_a16": 240.4,
+    "v3_32x32_a16": 174.8,
+    "v1_32x32_a64": 349.8,
+    "v2_32x32_a64": 161.5,
+    "v3_32x32_a64": 33.4
+   },
+   "summary": "v3 (pooled PUSH: no per-slot flood) is 1.8x (4 agents), 3.4-4x (16) and 7x (64) faster than v2 per world-tick on one device; v1 unchanged by v3; jaxb v3 vs ref v3 on 8 cores: 77x (4 agents) to 390x (64)"
+  },
+  "observation": {
+   "file": "bench/results/jaxb_20261206_observe_v3.json",
+   "rows": [
+    {
+     "n_agents": 4,
+     "B": 64,
+     "comm_range": 3,
+     "grid_shape": [
+      4,
+      64,
+      7,
+      7,
+      35
+     ],
+     "vec_shape": [
+      4,
+      64,
+      69
+     ],
+     "us_per_call": 2553.2,
+     "us_per_world": 39.89,
+     "agent_observations_per_s": 100267.1
+    },
+    {
+     "n_agents": 16,
+     "B": 64,
+     "comm_range": 3,
+     "grid_shape": [
+      16,
+      64,
+      7,
+      7,
+      35
+     ],
+     "vec_shape": [
+      16,
+      64,
+      69
+     ],
+     "us_per_call": 5652.7,
+     "us_per_world": 88.32,
+     "agent_observations_per_s": 181151.8
+    },
+    {
+     "n_agents": 64,
+     "B": 64,
+     "comm_range": 3,
+     "grid_shape": [
+      64,
+      64,
+      7,
+      7,
+      35
+     ],
+     "vec_shape": [
+      64,
+      64,
+      69
+     ],
+     "us_per_call": 27924.3,
+     "us_per_world": 436.32,
+     "agent_observations_per_s": 146682.2
+    },
+    {
+     "devices": 1,
+     "rows": [
+      {
+       "n_agents": 4,
+       "B": 64,
+       "comm_range": 3,
+       "grid_shape": [
+        4,
+        64,
+        7,
+        7,
+        35
+       ],
+       "vec_shape": [
+        4,
+        64,
+        69
+       ],
+       "us_per_call": 2553.2,
+       "us_per_world": 39.89,
+       "agent_observations_per_s": 100267.1
+      },
+      {
+       "n_agents": 16,
+       "B": 64,
+       "comm_range": 3,
+       "grid_shape": [
+        16,
+        64,
+        7,
+        7,
+        35
+       ],
+       "vec_shape": [
+        16,
+        64,
+        69
+       ],
+       "us_per_call": 5652.7,
+       "us_per_world": 88.32,
+       "agent_observations_per_s": 181151.8
+      },
+      {
+       "n_agents": 64,
+       "B": 64,
+       "comm_range": 3,
+       "grid_shape": [
+        64,
+        64,
+        7,
+        7,
+        35
+       ],
+       "vec_shape": [
+        64,
+        64,
+        69
+       ],
+       "us_per_call": 27924.3,
+       "us_per_world": 436.32,
+       "agent_observations_per_s": 146682.2
+      }
+     ]
+    },
+    {
+     "n_agents": 4,
+     "B": 64,
+     "comm_range": -1,
+     "grid_shape": [
+      4,
+      64,
+      7,
+      7,
+      35
+     ],
+     "vec_shape": [
+      4,
+      64,
+      101
+     ],
+     "us_per_call": 4914.7,
+     "us_per_world": 76.79,
+     "agent_observations_per_s": 52088.4
+    },
+    {
+     "n_agents": 16,
+     "B": 64,
+     "comm_range": -1,
+     "grid_shape": [
+      16,
+      64,
+      7,
+      7,
+      35
+     ],
+     "vec_shape": [
+      16,
+      64,
+      101
+     ],
+     "us_per_call": 7409.5,
+     "us_per_world": 115.77,
+     "agent_observations_per_s": 138200.9
+    },
+    {
+     "n_agents": 64,
+     "B": 64,
+     "comm_range": -1,
+     "grid_shape": [
+      64,
+      64,
+      7,
+      7,
+      35
+     ],
+     "vec_shape": [
+      64,
+      64,
+      101
+     ],
+     "us_per_call": 56027.6,
+     "us_per_world": 875.43,
+     "agent_observations_per_s": 73106.8
+    },
+    {
+     "devices": 1,
+     "rows": [
+      {
+       "n_agents": 4,
+       "B": 64,
+       "comm_range": -1,
+       "grid_shape": [
+        4,
+        64,
+        7,
+        7,
+        35
+       ],
+       "vec_shape": [
+        4,
+        64,
+        101
+       ],
+       "us_per_call": 4914.7,
+       "us_per_world": 76.79,
+       "agent_observations_per_s": 52088.4
+      },
+      {
+       "n_agents": 16,
+       "B": 64,
+       "comm_range": -1,
+       "grid_shape": [
+        16,
+        64,
+        7,
+        7,
+        35
+       ],
+       "vec_shape": [
+        16,
+        64,
+        101
+       ],
+       "us_per_call": 7409.5,
+       "us_per_world": 115.77,
+       "agent_observations_per_s": 138200.9
+      },
+      {
+       "n_agents": 64,
+       "B": 64,
+       "comm_range": -1,
+       "grid_shape": [
+        64,
+        64,
+        7,
+        7,
+        35
+       ],
+       "vec_shape": [
+        64,
+        64,
+        101
+       ],
+       "us_per_call": 56027.6,
+       "us_per_world": 875.43,
+       "agent_observations_per_s": 73106.8
+      }
+     ]
+    }
+   ]
+  },
+  "contract_issues": [
+   {
+    "id": "M-V3-1",
+    "severity": "high (crash)",
+    "issue": "ref.step3.phase_pooled_push: `C[fj]` with an off-grid intent front cell raises IndexError (H or W) or wraps (-1); contract 3.8: off-grid is never in C. jaxb follows the contract; reported",
+    "status": "OPEN (CD)"
+   },
+   {
+    "id": "M-V3-2",
+    "severity": "low",
+    "issue": "4.2: a heard sender inside the window but beyond the receiver's sensor radius: jaxb shows it neither in the grid (unseen cells are all 0) nor in heard_far (window-outside only); the contract text does not say",
+    "status": "OPEN (lead/EL)"
+   },
+   {
+    "id": "M-V3-3",
+    "severity": "low",
+    "issue": "4.2 profile groups vs v1 signal channels in emit mode (agents vs messages group) and the last-action one-hot growing with TRANSFER ids: jaxb's reading, to be fixed together with env.observe v3 (EL)",
+    "status": "OPEN"
+   }
+  ],
+  "limitations": [
+   "v3 on a v1 base not wired in jaxb",
+   "line of sight with unlimited range costs O(A^2 max(H, W)) gathers (observe 875 us/world at 64 agents vs 436 at range 3)",
+   "observe_v3 must be re-checked against env.observe once EL adds the v3 channels"
+  ]
  }
 }
