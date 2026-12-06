@@ -16,8 +16,11 @@ from crucible6.iso import e11, fs, launcher
 from crucible6.iso.e11 import attack_dir
 from crucible6.iso.launcher import Cluster
 
-pytestmark = pytest.mark.skipif(not fs.available()[0], reason=f"the jail cannot run here: {fs.available()[1]}")
 CORES = sorted(os.sched_getaffinity(0))[:8]            # the run's own CPUs
+MIN_CORES = 8                                          # C6-TEST-2: below this the probes share too few CPUs
+pytestmark = [pytest.mark.skipif(not fs.available()[0], reason=f"the jail cannot run here: {fs.available()[1]}"),
+              pytest.mark.skipif(len(CORES) < MIN_CORES, reason=f"CPU-confinement tests need >= {MIN_CORES} CPUs of "
+                                 f"their own (C6-TEST-2); this run has {len(os.sched_getaffinity(0))}")]
 
 HIGH_BITS = b'''
 import ctypes, errno, fcntl, os
