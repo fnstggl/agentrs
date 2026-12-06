@@ -18,7 +18,7 @@ exported every 30 minutes (supervisor program `camlive_logsync`, `cam_live/tools
 | 18 | [run-18_discord-100-live-20261204T071323Z](run-18_discord-100-live-20261204T071323Z/README.md) | 36 |
 | 19 | [run-19_discord-100-live-20261205T073710Z](run-19_discord-100-live-20261205T073710Z/README.md) | 72 |
 | 20 | [run-20_discord-100-live-20261205T204716Z](run-20_discord-100-live-20261205T204716Z/README.md) | 110 |
-| 21 | [run-21_discord-100-live-20261206T025356Z](run-21_discord-100-live-20261206T025356Z/README.md) | 18 |
+| 21 | [run-21_discord-100-live-20261206T025356Z](run-21_discord-100-live-20261206T025356Z/README.md) | 21 |
 
 Earlier evidence in this folder (not exported by this tool): [planning_20261128](planning_20261128), [planning_20261129](planning_20261129).
 
