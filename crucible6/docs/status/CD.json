@@ -3,8 +3,8 @@
  "workstream": "CD",
  "scope": "world generator (crucible6.gen) + reference backend (crucible6.ref) + invariant tests; v1 and v2 worlds",
  "branch": "c6/cd",
- "updated": "2026-12-06 (E5g generator calibration: G1 staged, G3 admission, measurements)",
- "code_commit": "3890713d2",
+ "updated": "2026-12-06 (L15 law conditions integrated: config/schema/gen/ref/admission)",
+ "code_commit": "d56749665",
  "contract_version": "INTERFACE_CONTRACTS v1.1 (v1 worlds) + INTERFACE_CONTRACTS_v2 with rulings L1-L16 (v2 worlds)",
  "implemented": {
   "gen.generate(cfg, seed)": "params in schema.param_fields order/dtypes/shapes; every draw rng.hash4(np, seed, 0, STREAM_GEN, counter) with one disjoint counter range per phase (gen/draws.py); no np.random",
@@ -373,6 +373,13 @@
    "section": "kernel canon / store manifests",
    "issue": "store manifests write config.SCHEMA_VERSION (1) as schema_version even for v2 runs, and events blobs use the generic version-1 header.",
    "reading_taken": "left to WS-B: state and params blobs of v2 worlds carry header version 2; events and manifests are unchanged."
+  },
+  {
+   "id": "V2-14",
+   "severity": "medium",
+   "section": "amendment v2.1 9.1 / admission (c)",
+   "issue": "with default conditions about 38% of the reactions that reach their gate in an unbuilt world never pass it (structure-dependent conditions: bond / excitation reads) and v2 admission falls from 72.5% to 56% through check (c).",
+   "reading_taken": "(c) counts structure-gated live reactions (gate reached, condition reads bond/excite) as nondegenerate chemistry; the strict check is reported. LawBudget.family_weights left at the registered default (changing it would change D2's E6 distribution). Lead to confirm."
   }
  ],
  "schema_patch_proposal": {
@@ -539,6 +546,72 @@
     }
    },
    "reading": "G1 lifts E5g from 13% [7, 24] to 55% [43, 67]; G1 + G3 gating 58% [46, 70] (point estimates above the 50% target, lower Wilson bounds below it). G1 costs v2 admission 72.5% -> 52.5% (G1G3 50%), almost entirely through check (c) nondegenerate (first-reason count 28 -> 72): gated reactions no longer fire spontaneously in the no-agent run. Remaining E5g failures under G1G3: 14 no design, 4 Track D build errors (ATTACH on drifted material, F's P-3), 4 worlds without any matched placebo, 3 not gated."
+  }
+ },
+ "law_integration": {
+  "grant": "lead's one-time grant extended to config.py / schema.py for exactly the L15 additions",
+  "config.py": "M2Config.law_conditions: bool = True; M2Config.law: LawBudget (crucible6.law.budget, incl. stack_max); from_dict rebuilds LawBudget; M2Config.all_off() also sets law_conditions=False (v2.1 1.1 reduction)",
+  "schema.py": "v2 param rx_cond int32[R, L] (L = cfg.m2.law.size_max) right after rx_ex_drop; in V2_PARAMS, hence HIDDEN_PARAMS and env.public.WITHHELD",
+  "gen": "gen.draws reserves PHASE_LAW = 18 and PHASE_LAW_BANK = 19 (used only by crucible6.law); m2gen draws rx_cond = law.generate(cfg, seed, R) in the v2 reaction phase, law.empty(R, L) when law_conditions is off (no other param changes; verified); handmade reactions accept 'cond' words",
+  "ref": "ref.conditions.snapshot: law.cell_fields(heat after 5.3, excite after 5.3 (0 if the layer is off), law.bond_degree(cell_bond) (0 if bonds off), matter) and law.eval_np(rx_cond) evaluated ONCE at the start of 5.4 (D6-20 M-V2-2); reaction r fires in c only if all v1/v2 tests pass AND cond[r, c]; agent REACT ignores conditions; skipped entirely when every program is empty (identical semantics)",
+  "admission": "(a) law.validate(rx_cond, K, size_max, depth_max, stack_max); (m5, reported) per reaction the fraction of cell-ticks of the no-agent run whose condition held among cells where every other test passed, never_held / always_held / never_tested counts; (c) adjusted: a reaction whose condition reads bond or excitation fields and that reached its condition gate in the no-agent run counts like a spontaneous firing (structure-gated live chemistry is an intervention opportunity, not degeneracy); details.nondegenerate.strict_spontaneous reports the unadjusted check",
+  "admission_rates_200_seeds": {
+   "raw": "/workspace/crucible6-runs/research/CD-law-admission/20261206-065346 (SHA256SUMS)",
+   "config": "default WorldConfig + M2Config (32x32), seeds 0..199, first try (no re-admission)",
+   "law_conditions_off": {
+    "admitted": 145,
+    "rate": 0.725,
+    "rejected_first_reason": {
+     "m2_wire_constructible": 9,
+     "nondegenerate": 28,
+     "no reactions": 7,
+     "m3_ex_chem_reaction": 7,
+     "m1_bondable": 4
+    }
+   },
+   "conditions_strict_c": {
+    "admitted": 112,
+    "rate": 0.56,
+    "rejected_first_reason": {
+     "nondegenerate": 66,
+     "no reactions": 7,
+     "m2_wire_constructible": 7,
+     "m3_ex_chem_reaction": 5,
+     "m1_bondable": 3
+    },
+    "conditions_m5": {
+     "reactions": 1058,
+     "never_held": 205,
+     "always_held": 219,
+     "never_tested": 521,
+     "worlds_with_a_spontaneous_firing": 127
+    }
+   },
+   "conditions_adjusted_c": {
+    "admitted": 143,
+    "rate": 0.715,
+    "rejected_first_reason": {
+     "m2_wire_constructible": 9,
+     "nondegenerate": 30,
+     "no reactions": 7,
+     "m3_ex_chem_reaction": 7,
+     "m1_bondable": 4
+    },
+    "conditions_m5": {
+     "reactions": 1058,
+     "never_held": 205,
+     "always_held": 219,
+     "never_tested": 521,
+     "worlds_with_a_spontaneous_firing": 127
+    },
+    "admitted_if_c_were_strict": 112
+   }
+  },
+  "not_changed": "LawBudget defaults (incl. family_weights) are untouched: D2's registered E6 sets are defined on the default budget",
+  "verification": {
+   "bit_identity": "v1 worlds and law_conditions=False v2 worlds: states, events and observations identical to c040b679f (pre-law) over 6 worlds x 80 ticks (sha256 e134960f...)",
+   "jaxb_with_conditions": "ad-hoc check: jaxb.batch_step == ref.step on 12 generated v2 worlds (11 with non-empty conditions, CFG2 16x16x6) x 150 construction-biased ticks, 2,070 cell firings: bit-equal",
+   "tests": "owned files 188 passed; full suite 443 passed, 16 skipped, 8 xfailed, 7 failed: all 7 in tests/test_jaxb_v2.py, because jaxb/worlds.py stress_world_v2 (WS-M) builds v2 params without the new rx_cond field (KeyError 'rx_cond'); fix for M: add p['rx_cond'] = law.empty(R, cfg.m2.law.size_max) (or law.generate) there"
   }
  }
 }
