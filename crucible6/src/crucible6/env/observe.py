@@ -29,6 +29,14 @@ agent's frame: the world-frame bond toward DIRS[dir] / DIRS[(dir + 1) % 4], 0 ac
 (cell_excite == 1), `refractory` (cell_excite < 0) and `mark_1 .. mark_M` (one-hot; blank = all zero). They read
 only the state fields cell_bond, cell_excite, cell_mark and cfg.m2 (bond_max, n_marks are configuration, not laws);
 out-of-bounds window cells are 0 in every v2 channel. v1 worlds compute exactly the v1 observation.
+
+v3 worlds (cfg.m3 set; INTERFACE_CONTRACTS_v3 3.6, 4.1-4.4, rulings M12-M14) are assembled by `_observe_v3` from the
+same base pieces (`_base`, shared with v1/v2, whose observations stay bit-identical: tests/test_env_observe_v3.py
+compares them with a frozen copy of the pre-v3 code) plus the simulator-side `sensing` input built by
+`env.public.sensing_v3` (the ref.step3 inbox with its receiver-side delivery filter, the per-slot species visibility
+derived from the hidden profile_species_mask, the world-side assay map, solidity). The readings taken where the text
+is open are recorded in docs/status/EL.json "obs_v3_readings" (R1-R13); layout: `grid_channels(cfg)`,
+`vec_fields(cfg)`, `shapes(cfg)` return schema's layout (EL-V3-1 applied by the lead, ebcd90b68).
 """
 from __future__ import annotations
 
@@ -95,12 +103,11 @@ def _v2_channels(xp, cfg: WorldConfig, state, yc, xc, inb_f):
                           axis=-1)
 
 
-def observe(xp, cfg: WorldConfig, params_public, state, solid=None):
-    """Observations of every agent slot of ONE world: {"grid": f32[A, V, V, C], "vec": f32[A, D]}."""
-    _check_public(params_public)
+def _base(xp, cfg: WorldConfig, state, solid):
+    """The v1 (+ v2) pieces, unassembled: the v1/v2 observation is exactly their concatenation (observe)."""
     f32 = xp.float32
     H, W, A = cfg.height, cfg.width, cfg.n_agents
-    K, S = cfg.chemistry.n_species, cfg.n_symbols
+    S = cfg.n_symbols
 
     terrain = state["cell_terrain"]
     matter = state["cell_matter"]
@@ -139,10 +146,7 @@ def observe(xp, cfg: WorldConfig, params_public, state, solid=None):
     sig_onehot = sig[:, None] == (xp.arange(S, dtype=sig.dtype) + 1)[None, :]       # [A(other), S]
     sig_ch = xp.any(match[..., None] & sig_onehot[None, None, None, :, :], axis=-2).astype(f32)  # [A, V, V, S]
     oob = (1.0 - inb_f)[..., None]
-
-    grid = xp.concatenate([t_onehot, m_ch, h_ch, blocked, other, oob, sig_ch], axis=-1)
-    if getattr(cfg, "m2", None) is not None:
-        grid = xp.concatenate([grid, _v2_channels(xp, cfg, state, yc, xc, inb_f)], axis=-1)
+    v2 = _v2_channels(xp, cfg, state, yc, xc, inb_f) if getattr(cfg, "m2", None) is not None else None
 
     # proprioceptive / internal vector
     carry = state["agent_carry"].astype(f32)                       # [A, K]
@@ -156,4 +160,176 @@ def observe(xp, cfg: WorldConfig, params_public, state, solid=None):
     la = xp.asarray(state["agent_last_action"])
     la_onehot = (la[:, None] == xp.arange(schema.n_actions(cfg), dtype=la.dtype)[None, :]).astype(f32)
     vec = xp.concatenate([energy, den, last_ok, heat_here, carry_total, carry_k, la_onehot], axis=-1)
+    return {"t_onehot": t_onehot, "m_ch": m_ch, "h_ch": h_ch, "blocked": blocked, "other": other, "oob": oob,
+            "sig_ch": sig_ch, "v2": v2, "vec": vec, "y": y, "x": x, "yc": yc, "xc": xc, "inb": inb, "inb_f": inb_f,
+            "match": match, "eye": eye, "pos": pos}
+
+
+def observe(xp, cfg: WorldConfig, params_public, state, solid=None, sensing=None):
+    """Observations of every agent slot of ONE world: {"grid": f32[A, V, V, C], "vec": f32[A, D]}.
+
+    v3 worlds (cfg.m3 set) need `sensing`, the simulator-side input built by env.public.sensing_v3 (inbox, per-slot
+    species visibility, assay map, solidity): see _observe_v3. v1/v2 worlds ignore it."""
+    _check_public(params_public)
+    if getattr(cfg, "m3", None) is not None:
+        return _observe_v3(xp, cfg, params_public, state, solid, sensing)
+    f32 = xp.float32
+    b = _base(xp, cfg, state, solid)
+    grid = xp.concatenate([b["t_onehot"], b["m_ch"], b["h_ch"], b["blocked"], b["other"], b["oob"], b["sig_ch"]],
+                          axis=-1)
+    if b["v2"] is not None:
+        grid = xp.concatenate([grid, b["v2"]], axis=-1)
+    return {"grid": grid.astype(f32), "vec": b["vec"].astype(f32)}
+
+
+# ================================================================================================ v3 (contract v3 4.2)
+QUADRANTS = tuple(schema.OBS_QUADRANTS)                          # ("ahead", "right", "behind", "left")
+STATE_KEYS_READ_V3 = ("agent_utter", "agent_recv_energy", "agent_recv_units")   # additionally read in v3 worlds
+
+
+def _m3(cfg):
+    return getattr(cfg, "m3", None)
+
+
+def hear_far_on(cfg: WorldConfig) -> bool:
+    """M3Config.hear_far, a world setting (M14 erratum): schema.obs_hear_far."""
+    return schema.obs_hear_far(cfg)
+
+
+def obs_bandwidth(cfg: WorldConfig) -> int:
+    """B_obs (reading R2, ruling M15): schema.obs_bandwidth."""
+    return schema.obs_bandwidth(cfg)
+
+
+def agent_profiles(cfg: WorldConfig) -> list[int]:
+    ap = _m3(cfg).agent_profile
+    return [0] * cfg.n_agents if ap is None else [int(p) for p in ap]
+
+
+def profile_radius(cfg: WorldConfig, p: int) -> int:
+    r = _m3(cfg).profiles[p].radius
+    return cfg.view // 2 if r is None else min(int(r), cfg.view // 2)
+
+
+def grid_channels(cfg: WorldConfig) -> list[str]:
+    """Grid channel names: schema.obs_grid_channels (v3 names appended there since EL-V3-1 was applied)."""
+    return list(schema.obs_grid_channels(cfg))
+
+
+def vec_fields(cfg: WorldConfig) -> list[str]:
+    return list(schema.obs_vec_fields(cfg))
+
+
+def shapes(cfg: WorldConfig) -> dict:
+    return schema.obs_shapes(cfg)
+
+
+def _profile_tables(cfg: WorldConfig):
+    """Static per-slot sensor tables (numpy, from the configuration; agent_profile is public)."""
+    import numpy as np
+    m3 = _m3(cfg)
+    prof = agent_profiles(cfg)
+    P = len(m3.profiles)
+    if any(not 0 <= p < P for p in prof):
+        raise ValueError(f"agent_profile {prof} outside [0, {P})")
+    radius = np.array([profile_radius(cfg, p) for p in prof], np.int32)
+    flag = {g: np.array([bool(getattr(m3.profiles[p], g)) for p in prof], np.float32)
+            for g in ("heat", "excitation", "bonds", "marks", "agents", "compass", "assay")}
+    return np.array(prof, np.int32), radius, flag
+
+
+def _observe_v3(xp, cfg: WorldConfig, params_public, state, solid, sensing):
+    """Contract v3 4.2 (+ 3.6 delivery, 4.1 profiles, 4.3 assay, M12-M14) with the readings R1-R13 recorded in
+    docs/status/EL.json "obs_v3_readings". `sensing` (simulator role, env.public.sensing_v3): inbox int [A(receiver),
+    A(sender), B_obs]; species_seen [A, K] (the per-slot species visibility derived from the hidden
+    profile_species_mask; only its effect, zeroed matter channels, reaches the observation); assay int [H, W] (world-
+    side 4.3; may be None when no profile has assay); solid [H, W] (optional, as v1)."""
+    import numpy as np
+    m3 = _m3(cfg)
+    if m3.voice_id:
+        raise NotImplementedError("M3Config.voice_id has no observation text in contract v3 4.2 (reading R12)")
+    if sensing is None:
+        raise ValueError("a v3 observation needs the simulator-side sensing input (env.public.sensing_v3)")
+    f32 = xp.float32
+    A, V, S, K = cfg.n_agents, cfg.view, cfg.n_symbols, cfg.chemistry.n_species
+    c = V // 2
+    Bo = obs_bandwidth(cfg)
+    parallel = m3.channel == "parallel"
+    b = _base(xp, cfg, state, solid if solid is not None else sensing.get("solid"))
+    prof, radius_np, flag_np = _profile_tables(cfg)
+    radius = xp.asarray(radius_np)
+    flag = {k: xp.asarray(v) for k, v in flag_np.items()}
+
+    # sensed window (R5): Chebyshev distance from the centre <= r_p
+    idx = np.arange(V)
+    cheb = np.maximum(np.abs(idx[:, None] - c), np.abs(idx[None, :] - c)).astype(np.int32)
+    sensed = xp.asarray(cheb)[None, :, :] <= radius[:, None, None]          # [A, V, V]
+    sens_f = sensed.astype(f32)[..., None]
+
+    def g(name):                                                            # [A] -> [A, 1, 1, 1]
+        return flag[name][:, None, None, None]
+
+    # ---- delivery placement (R6, R7; M14)
+    inbox = xp.asarray(sensing["inbox"]).astype(xp.int32)                  # [A(recv), A(send), Bo]
+    sym = inbox[..., None] == (xp.arange(S, dtype=xp.int32) + 1)           # [A, A, Bo, S]
+    match_other = b["match"] & ~b["eye"][:, None, None, :]                  # [A, V, V, A(sender)]
+    placed = match_other & sensed[..., None]                               # sender's cell sensed by the receiver
+    at_cell = xp.any(placed[..., None, None] & sym[:, None, None, :, :, :], axis=3)   # [A, V, V, Bo, S]
+    pos = b["pos"]
+    dirs = xp.asarray(schema.DIRS, dtype=xp.int32)
+    d = xp.asarray(state["agent_dir"]).astype(xp.int32)
+    fwd, rgt = dirs[d], dirs[(d + 1) % 4]                                   # [A, 2]
+    disp = pos[None, :, :] - pos[:, None, :]                                # [A(recv), A(send), 2]
+    ahead = xp.sum(disp * fwd[:, None, :], axis=-1)
+    right = xp.sum(disp * rgt[:, None, :], axis=-1)
+    far = xp.maximum(xp.abs(ahead), xp.abs(right)) > radius[:, None]       # not in the sensed window
+    vert = xp.abs(ahead) >= xp.abs(right)                                   # ties to ahead / behind
+    quad = xp.where(vert, xp.where(ahead > 0, 0, 2), xp.where(right > 0, 1, 3))
+    q1 = quad[..., None] == xp.arange(4)                                    # [A, A, 4]
+    heard_cnt = xp.sum((far[..., None, None, None] & q1[..., :, None, None]
+                        & sym[:, :, None, :, :]).astype(f32), axis=1)     # [A, 4, Bo, S]
+
+    # ---- grid: base channels with profile groups (R4) and the radius (R5)
+    m_seen = xp.asarray(sensing["species_seen"]).astype(f32)[:, None, None, :]   # [A, 1, 1, K]
+    signal = at_cell[..., 0, :].astype(f32) if not parallel else xp.zeros_like(b["sig_ch"])
+    parts = [b["t_onehot"], b["m_ch"] * m_seen, b["h_ch"] * g("heat"), b["blocked"], b["other"] * g("agents"),
+             b["oob"], signal]
+    if b["v2"] is not None:
+        M = cfg.m2.n_marks
+        v2 = b["v2"]
+        parts += [v2[..., 0:2] * g("bonds"), v2[..., 2:4] * g("excitation"), v2[..., 4:4 + M] * g("marks")]
+    grid = xp.concatenate(parts, axis=-1) * sens_f
+    unseen = 1.0 - sens_f
+    extra = [unseen]
+    if parallel:
+        extra.append(at_cell.astype(f32).reshape((A, V, V, Bo * S)) * sens_f)
+    assay = sensing.get("assay")
+    if assay is not None:
+        a_win = xp.asarray(assay)[b["yc"], b["xc"]].astype(f32)
+        a_ch = (xp.log2(1.0 + a_win) / 8.0 * b["inb_f"])[..., None] * g("assay") * sens_f
+    else:
+        if bool(flag_np["assay"].any()):
+            raise ValueError("a profile has the assay sensor: sensing['assay'] (world-side map) is required")
+        a_ch = xp.zeros_like(unseen)
+    extra.append(a_ch)
+    grid = xp.concatenate([grid] + extra, axis=-1)
+
+    # ---- vec (R9)
+    vparts = [b["vec"]]
+    compass = (d[:, None] == xp.arange(4, dtype=xp.int32)[None, :]).astype(f32) * flag["compass"][:, None]
+    vparts.append(compass)
+    if hear_far_on(cfg):
+        vparts.append(xp.minimum(heard_cnt / 3.0, 1.0).reshape((A, 4 * Bo * S)))
+    if parallel:
+        own = xp.asarray(state["agent_utter"]).astype(xp.int32)            # [A, B]
+    else:
+        own = xp.asarray(state["agent_signal"]).astype(xp.int32)[:, None]  # [A, 1]
+    own_oh = (own[..., None] == (xp.arange(S, dtype=xp.int32) + 1)).astype(f32).reshape((A, Bo * S))
+    vparts.append(own_oh)
+    vparts.append(xp.minimum(xp.asarray(state["agent_recv_energy"]).astype(f32) / 32.0, 1.0)[:, None])
+    vparts.append(xp.minimum(xp.asarray(state["agent_recv_units"]).astype(f32) / 4.0, 1.0)[:, None])
+    if m3.obs_profile_id:
+        P = len(m3.profiles)
+        vparts.append(xp.asarray((prof[:, None] == np.arange(P)[None, :]).astype(np.float32)))
+    vec = xp.concatenate(vparts, axis=-1)
     return {"grid": grid.astype(f32), "vec": vec.astype(f32)}
