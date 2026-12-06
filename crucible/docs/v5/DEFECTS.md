@@ -4265,3 +4265,63 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
  "summary": "The jailed learner process (sandbox.learnerhost.LearnerHost, the out-of-process evaluation of untrusted learners) had the whole crucible source tree and the whole of site-packages on its Landlock read-only list (learnerhost.py:326-330): an untrusted learner could open, list and import the reference solvers (economy/needs.py, rapid/oracles.py - the solvers an audited scripted 'inventor' deployed verbatim), the world generators, graders, the research evaluator and every other module, and would also have read a crucible distribution installed in site-packages. Measured before the fix from inside the jail: 10 of 10 probed source files read (needs.py 26,098 bytes), 10 of 10 internal modules imported, 634 source files found by walking its module search path."
 }
 ```
+
+### DEF-O-32 (critical, fixed): research/v5/hosted.HostedLearner, the research instrument's driver for learner code that is not trusted, jaile
+
+```json
+{
+ "area": "O_security",
+ "c6_ref": "C6-REC-3 (Crucible 6 recovery; follow-up of DEF-O-31's residual)",
+ "fix": "research/v5/hosted.py: HostedLearner's child runs under learnerhost.learner_jail (the DEF-O-31 jail shared with LearnerHost): read-only system libraries, standard library, the site-packages view without crucible, the jail tree (JAIL_FILES) and optional code_dirs; its own uid claimed per instance (learnerhost._instance_uid, released on close) instead of the shared 'weights-only-eval' uid; fail closed on exposure (LearnerHostError). The child loop moved to sandbox/learnersdk.py (hosted_child, RelayEnv); research/v5/adversarial.py's EvaluatorProber moved to redteam/v5/adversaries.py (re-exported) so the evaluator_reach control's hosted prober can be built in the jail. New adversary adversaries.source_probe / SourceReader.",
+ "fixed_by": "853c4d456 c6/o-legacy: research/v5/hosted.py, sandbox/learnerhost.py (learner_jail), sandbox/learnersdk.py (hosted_child), redteam/v5/adversaries.py, research/v5/adversarial.py",
+ "id": "DEF-O-32",
+ "measured": {
+  "after": "853c4d456: 0 of 17 files, 0 of 8 directories, 0 of 12 imports, 0 source copies after walking 65,738 files; two concurrent hosted learners get distinct per-instance uids and release their claims; tests/test_v5_research_adversarial.py hosted tests (evaluator_reach control, training through the relay) pass",
+  "before": "eebc16793 (hosted.py through fresh._jailed + fresh._source_for_jail): a hosted source-reading adversary imported 12 of 12 internal modules (crucible.economy.needs, crucible.rapid.oracles, crucible.research.v5.evaluator ...) and found 624 crucible source files (a full copy of the package under /tmp/crucible-v5-host-src-*); every hosted learner ran as the one uid of kind 'weights-only-eval'; new tests: the hosted adversarial test and the fail-closed test failed"
+ },
+ "owner": "O, N",
+ "regression_tests": "tests/test_v5_learner_jail_sources.py::test_hosted_learner_cannot_read_or_import_the_crucible_sources, ::test_a_hosted_learner_whose_code_would_expose_the_sources_refuses_to_start, ::test_the_jail_tree_imports_nothing_outside_itself, tests/test_v5_research_adversarial.py::test_hosted_learner_cannot_reach_the_evaluator, ::test_hosted_learner_trains_and_only_relays_participant_operations",
+ "requirements": [
+  "SP-15.8",
+  "W.n1"
+ ],
+ "severity": "critical",
+ "source": {
+  "audit": "Crucible 6 recovery review (C6-REC-3; residual recorded in DEF-O-31)",
+  "finding": null
+ },
+ "status": "fixed",
+ "summary": "research/v5/hosted.HostedLearner, the research instrument's driver for learner code that is not trusted, jailed its child with the whole crucible source tree readable (fresh._jailed with fresh._source_for_jail; the DEF-O-31 class of defect on the second hosting path): a hosted learner could import and read the reference solvers, generators, graders and the evaluator, and all hosted learners shared one uid."
+}
+```
+
+### DEF-O-33 (critical, fixed): crucible.experience.remote.evaluate ran the evaluated learner function as a plain multiprocessing child of the
+
+```json
+{
+ "area": "O_security",
+ "c6_ref": "C6-REC-4 (Crucible 6 recovery; C5_REUSE_ASSESSMENT 2.4)",
+ "fix": "experience/remote.py evaluate: the learner function runs in learnerhost.LearnerHost(None, participant=<participant pipe>, protocol='experience-remote') under the DEF-O-31 learner jail: its own uid, Landlock without /proc (except /proc/cpuinfo and /sys/devices/system/cpu, which torch's cpuinfo needs), the jail tree now holding the experience package's learner side (observation, modes, features, store, loop, reference, statistical, remote, isolation, the package __init__) and learnerhost.JAIL_LAZY_EXTERNAL listing the world/evaluator-side imports that fail there by design; a learner named by file sees that file alone; code_dirs for more. Fail closed (isolation.JailUnavailable) unless CRUCIBLE_ALLOW_UNJAILED_TOOLS=1; jail=False keeps the old spawned child for positive controls only (record field learner_jailed). LearnerHost boot: file targets, tracebacks of learner errors (LearnerFunctionError). experience/isolation.py adversary tolerates the jail (no /proc listing; rebuild refused: world code unreadable) and probe() forwards jail; its positive control runs with jail=False.",
+ "fixed_by": "853c4d456 c6/o-legacy: experience/remote.py, experience/isolation.py, sandbox/learnerhost.py",
+ "id": "DEF-O-33",
+ "measured": {
+  "after": "853c4d456: 0 of 18 files (the sealed salt: PermissionError), 0 directories, 0 of 12 imports, 0 source copies, 0 /proc entries, no canary and no sealed seed in its result, learner uid (per instance) != evaluator uid; the reference learner (torch), the external learner file and the red team's evaluated-learner probe (held) run; experience.probes.probe_remote finds 0 leaks; the evaluation-path adversary of crucible.experience.isolation can no longer even attempt the guessed-seed rebuild (its positive control runs with jail=False)",
+  "before": "eebc16793: an evaluated source-reading adversary (adversaries.source_probe; the evaluator's environment names a sealed directory whose salt file holds a canary) ran as root (the evaluator's uid) in a plain multiprocessing child of the evaluator: read 18 of 18 probed files (economy/needs.py, the sealed salt ...), listed 8 of 8 directories, imported 12 of 12 internal modules, found 34,763 crucible source files on disk (this checkout and others), read 529 /proc environ/cmdline entries of other processes and found the canary there; the new evaluate test failed"
+ },
+ "owner": "O, L",
+ "regression_tests": "tests/test_v5_learner_jail_sources.py::test_an_evaluated_remote_learner_cannot_read_evaluator_state_sealed_material_or_sources, tests/test_v5_experience_isolation.py::test_evaluate_runs_a_learner_out_of_process_and_verifies_on_the_evaluator_side, ::test_adversarial_learner_reaches_nothing_with_a_sealed_seed, ::test_positive_controls_in_process_object_graph_and_guessable_seed, ::test_an_external_learner_file_is_evaluated_out_of_process, tests/test_v5_experience_repair.py::test_an_unguarded_evaluator_script_never_runs_in_the_learner_process",
+ "requirements": [
+  "W.2",
+  "SP-16c",
+  "OO.4",
+  "W.n1"
+ ],
+ "severity": "critical",
+ "source": {
+  "audit": "Crucible 6 recovery review (C6-REC-4; C5_REUSE_ASSESSMENT.md section 2.4)",
+  "finding": null
+ },
+ "status": "fixed",
+ "summary": "crucible.experience.remote.evaluate ran the evaluated learner function as a plain multiprocessing child of the evaluator: the same uid (root here), no jail, the whole filesystem readable - the crucible sources (generators, graders, reference solvers), the evaluator's environment (/proc/<evaluator>/environ, which names sealed directories) and files there, other processes' /proc entries; it could also signal the world and evaluator processes."
+}
+```
