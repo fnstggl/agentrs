@@ -78,14 +78,14 @@ def generate(config: str, seed: int, max_tries: int = 64) -> dict:
     return {"params": params, "state0": state0, "info": info}
 
 
-def pool_map(fn, items, procs: int):
-    """Order-preserving parallel map in fork-started worker processes (numpy-only work; never call after JAX has
-    been initialised in this process). procs <= 1 runs inline."""
+def pool_map(fn, items, procs: int, method: str = "fork"):
+    """Order-preserving parallel map in worker processes. ``method="fork"`` (default) is for numpy-only work and must
+    not be used after JAX has been initialised in this process; ``"spawn"`` is safe then. procs <= 1 runs inline."""
     items = list(items)
     if procs <= 1 or len(items) <= 1:
         return [fn(x) for x in items]
     os.environ.setdefault("OMP_NUM_THREADS", "1")
-    with get_context("fork").Pool(min(procs, len(items)), maxtasksperchild=8) as pool:
+    with get_context(method).Pool(min(procs, len(items)), maxtasksperchild=8) as pool:
         return pool.map(fn, items, chunksize=1)
 
 
