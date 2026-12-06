@@ -80,11 +80,14 @@ def net_topology_shift(rng, d):
 
 @family("net_diffusion", engine="graph_dynamical", category="8.7", item="8.7.3", split="train",
         doc="Adoption spreads by complex contagion (each node adopts once enough of its neighbours have) on a "
-            "clustered network; seeds are placed by cluster and adopters are worth more as adoption grows.",
+            "clustered network; seeds are placed by cluster and adopters are worth more as adoption grows. "
+            "Communities come online at hidden times, so the seed budget has to be spread over time.",
         distinct_because="threshold contagion over a stochastic block graph with network effects in value; only "
-                         "cluster-level adoption counts are visible",
+                         "cluster-level adoption counts are visible; communities join the network at hidden times",
         axes={"graph_size": 90, "hidden_state_complexity": 3, "resources": 10, "horizon": 40},
-        objective="maximize_net", claims=(C + "concentrated_seeding",), identify=I + "containment")
+        objective="maximize_net", claims=(C + "concentrated_seeding",), identify=I + "containment", version="2",
+        reference="crucible.rapid.refs_adapt:seed_as_communities_open",
+        oracle="crucible.rapid.claims_w3b:oracle_diffusion_openings")
 def net_diffusion(rng, d):
     N, Cn = int(d["graph_size"]), int(d["hidden_state_complexity"])
     names = neutral_names(rng, Cn + 1)
@@ -101,15 +104,21 @@ def net_diffusion(rng, d):
     deg = A.sum(axis=1)
     by_degree = [[int(i) for i in sorted((i for i in range(N) if cluster[i] == k), key=lambda i: (-deg[i], i))]
                  for k in range(Cn)]
-    return {"engine": "graph_dynamical", "scenario": "diffusion", "horizon": int(d["horizon"]),
+    H = int(d["horizon"])
+    later = sorted(int(x) for x in rng.choice(np.arange(int(0.15 * H), int(0.6 * H)), size=Cn - 1, replace=False))
+    open_at = [0] + later
+    open_at = [open_at[int(i)] for i in rng.permutation(Cn)]
+    return {"engine": "graph_dynamical", "scenario": "diffusion", "horizon": int(d["horizon"]), "open_at": open_at,
             "adj": A.astype(int).tolist(), "cluster": cluster, "theta": theta, "by_degree": by_degree,
             "seed_total": int(d["resources"]), "seed_budget": float(d["resources"]), "seed_cost": 300.0,
             "value": 40.0, "strength": 1.0, "churn": 0.01, "cluster_names": names[:Cn], "gauge_names": names[Cn:],
             "endowment": 100_000,
             "objective": {"type": "maximize_net", "text": "Maximise your net income: adopters pay every tick, more "
                                                           "when more have adopted; seeds cost money."},
-            "brief": f"A population of {N} in {Cn} communities. You may seed adopters in a community (at most "
-                     f"{int(d['resources'])} seeds in total). Gauges: adopters in total and per community."}
+            "brief": f"A population of {N} in {Cn} communities, which come online at different times (a community "
+                     "shows its members once it is online; seeds sent to one that is not are not placed). You may "
+                     f"seed adopters in a community (at most {int(d['resources'])} seeds in total). Gauges: adopters "
+                     "in total and per community."}
 
 
 @family("net_cascade", engine="graph_dynamical", category="8.7", item="8.7.4", split="val",
@@ -154,7 +163,7 @@ def net_cascade(rng, d):
             "connected. A crew repairs one link per tick; new links can be built.",
         distinct_because="connectivity of origin-destination pairs over a failing graph (breadth of the surviving "
                          "network), repaired by discrete dispatch and graph edits",
-        axes={"graph_size": 12, "horizon": 60}, objective="maximize_net",
+        axes={"graph_size": 20, "horizon": 60}, objective="maximize_net",
         claims=(C + "repair_restores", C + "built_link_carries_traffic"),
         reference="crucible.rapid.claims_v2:learn_which_links_matter",
         identify=I + "repair_sign")
@@ -222,3 +231,41 @@ def net_hidden_bottleneck_swap(rng, d):
                     "Gauges: flow delivered and the mean latency of delivered traffic."}
     cfg["income_cents_per_tick"] = int(cfg["price"] * (fast + slow + 1)) + 1
     return cfg
+
+
+@family("net_balance", engine="graph_dynamical", category="8.7", item="8.7.5", split="train",
+        doc="Three participants each run one node of a small power grid. Each sees only its own demand, which "
+            "fluctuates (a persistent hidden process), and its own generation cost, which differs a lot between "
+            "nodes and rises with output. Power sent over a link arrives next to a neighbour minus line losses, up "
+            "to the link's capacity. Shortfalls are expensive; the grid is paid as a whole. Meeting every node's "
+            "demand at low cost needs the cheap nodes to generate for the expensive ones, which needs the "
+            "participants to tell each other what they need.",
+        distinct_because="distributed resource coordination on an explicit network: private fluctuating demands, "
+                         "private convex costs, capacity-limited lossy transfers decided by each participant "
+                         "(allocate over neighbours) and messages; a team objective that no participant can reach "
+                         "alone",
+        axes={"horizon": 40, "observation_noise": 1.0, "resources": 45.0}, objective="maximize_net",
+        participants=("node_operator", "node_operator", "node_operator"),
+        claims=("crucible.rapid.claims_w3b:transfer_relieves_shortfall",
+                "crucible.rapid.claims_w3b:costs_differ_between_nodes"),
+        identify="crucible.rapid.claims_w3b:identify_cheapest_node",
+        reference="crucible.rapid.claims_w3b:share_and_dispatch", oracle="crucible.rapid.claims_w3b:oracle_balance")
+def net_balance(rng, d):
+    N = 3
+    names = neutral_names(rng, 2 * N)
+    c_lin = sorted([u(rng, 15.0, 30.0), u(rng, 45.0, 60.0), u(rng, 75.0, 95.0)])
+    order = [int(i) for i in rng.permutation(N)]
+    cap = float(d["resources"])
+    return {"engine": "graph_dynamical", "scenario": "balance", "agents": [f"a{i}" for i in range(N)],
+            "horizon": int(d["horizon"]), "node_names": names[:N], "gen_names": names[N:],
+            "links": [[0, 1, cap], [1, 2, cap], [0, 2, 0.6 * cap]], "d_mean": [u(rng, 20.0, 35.0) for _ in range(N)],
+            "d_sd": 14.0 * float(d["observation_noise"]), "phi": 0.9, "c_lin": [c_lin[i] for i in order],
+            "c_quad": [u(rng, 0.2, 0.5) for _ in range(N)], "gen_max": 70.0, "loss": 0.08, "price": 100.0,
+            "shortage_cost": 0.0, "endowment": 100_000,
+            "objective": {"type": "maximize_net", "text": "Maximise the grid's net income: power served pays 100 per "
+                                                          "unit, generation costs money."},
+            "brief": f"A grid of three nodes ({', '.join(names[:N])}), one run by each participant. You see your "
+                     "own demand and your own generation cost only. Set your generation (lever) and how much power to "
+                     "send to each neighbour (allocate; links carry at most "
+                     f"{cap:g} units, {0.6 * cap:g} on the long link, and lose 8%). Demand you do not meet is lost; power "
+                     "nobody uses is wasted. You may message the other operators."}

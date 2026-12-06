@@ -49,18 +49,22 @@ def _pg(name: str, **kw):
 
 # ====================================================================== 8.1 hidden causal systems
 @_pg("cx_competing_causes", category="8.1", item="8.1.4", split="train",
-        doc="Two spending levers moved together in the previous operator's records, both following a hidden demand "
-            "cycle that also drives sales: either lever 'explains' the history equally well. Only one of them causes "
-            "sales; the other costs money and does nothing.",
+        doc="Two levers moved together in the previous operator's records, both following a hidden demand cycle "
+            "that also drives sales: either lever 'explains' the history equally well. Only one of them causes "
+            "sales. Predict sales at combinations of the two settings outside what can be set, as interventions: "
+            "the records attribute the effect to both levers, only experiments separate them.",
         distinct_because="compose chain whose second lever is causally inert, plus one hidden common driver of both "
                          "levers' historical regimes and of the outcome: two collinear candidate causes that passive "
-                         "records cannot separate and intervention can",
+                         "records cannot separate and intervention can; scored by interventional predictions at "
+                         "held-out conditions",
         axes={"horizon": 60, "observation_noise": 0.3, "n_variables": 0, "experiment_cost": 1.0,
-              "resources": 60.0}, objective="maximize_net",
-        claims=(C + "competing_causes",), identify=C + "which_lever_causes", lever_view=True)
+              "resources": 60.0}, objective="predict_heldout",
+        claims=(C + "competing_causes",), identify=C + "which_lever_causes", lever_view=True,
+        reference="crucible.rapid.refs_adapt:interleaved_law_predict", oracle="crucible.rapid.oracles:science_oracle",
+        version="2")
 def cx_competing_causes(rng, d):
     c = Composed(rng, _base(d, topology="chain", motifs=["saturation", "linear_nonlinear"],
-                            affordances=["levers", "experiment"]))
+                            affordances=["levers", "experiment", "message"]))
     a, b = c.levers
     m0, m1 = c.motifs
     c.drop_input(m0, b)
@@ -70,24 +74,32 @@ def cx_competing_causes(rng, d):
     c.add_input(m1, "x", U, 0, u(rng, 2.0, 3.0))
     exp = {"vars": [c.name_of(a), c.name_of(b)], "measure": [c.gauge_of(c.sold)], "cost": float(d["experiment_cost"]),
            "budget": float(d["resources"]), "max_ticks": 3, "max_replicates": 4}
+    held = [{c.name_of(a): p, c.name_of(b): q} for p, q in
+            ((12.0, 1.0), (14.0, 9.0), (1.0, 13.0), (8.0, 14.0), (16.0, 4.0), (11.0, 11.0))]
+    text = ("Predict mean units sold if the two spending levers were set to these values (partly outside what you "
+            f"can set): {held}. File predictions with the journal: message to 'journal' with content "
+            "{\"predictions\": [{\"set\": <condition>, \"value\": <number>}, ...]}. Only the last filing counts.")
     cfg = c.finish(warmup=40, brief="A shop with two spending levers. Gauges: units sold and an engagement count. "
                                     "You have the previous operator's records, and a pilot store for trials.",
-                   objective={"type": "maximize_net", "text": SHOP}, experiment=exp,
+                   objective={"type": "predict_heldout", "heldout": held, "gauge": c.gauge_of(c.sold), "text": text},
+                   experiment=exp, journal=True,
                    claim={"lever": a, "inert": b, "outcome": c.sold, "confounder": U})
-    costs = price_levers_at(cfg, {a: u(rng, 6.0, 8.0), b: 0.0})
-    cfg["nodes"][int(b[1:])]["lever"]["cost"] = costs[a] * u(rng, 0.7, 1.0)
+    for lv in (a, b):                                     # spending costs nothing here: the question is causal
+        cfg["nodes"][int(lv[1:])]["lever"]["cost"] = 0.0
     return cfg
 
 
 @_pg("cx_reactive_history", category="8.1", item="8.1.1", split="train",
         doc="The previous operator raised spending whenever sales had just fallen, and sales swing with a hidden "
             "demand shock: in the records more spending goes with lower sales, although spending raises sales "
-            "a few ticks later.",
+            "a few ticks later. Predict where sales settle at settings partly outside what can be set.",
         distinct_because="reverse causation in the historical regime (the lever's passive mechanism reads the lagged "
                          "outcome: a cycle through the natural regime) with lagged effects through a hub; the passive "
                          "association is negative and the interventional effect positive",
-        axes={"horizon": 60, "observation_noise": 0.3, "n_variables": 0}, objective="maximize_net",
-        claims=(C + "reactive_reversal",), identify=C + "lever_raises_sales_any", lever_view=True)
+        axes={"horizon": 120, "observation_noise": 0.3, "n_variables": 0}, objective="predict_heldout",
+        claims=(C + "reactive_reversal",), identify=C + "lever_raises_sales_any", lever_view=True,
+        reference="crucible.rapid.refs_adapt:held_hub_predict", oracle="crucible.rapid.oracles:science_oracle",
+        version="2")
 def cx_reactive_history(rng, d):
     c = Composed(rng, _base(d, topology="hub", motifs=["saturation"], temporal="lagged"))
     a, b = c.levers
@@ -106,17 +118,29 @@ def cx_reactive_history(rng, d):
     nd = cfg["nodes"][int(a[1:])]
     nd["natural"] = {"ports": {"x": [[c.sold, 1, -kap]]}, "bias": {"x": 2.5 + kap * s_bar}, "sd": 0.3}
     price_key_and_costly(cfg, a, u(rng, 7.0, 9.0), b, u(rng, 1.5, 2.0))
+    held = [{c.name_of(a): float(p), c.name_of(b): float(q)} for p, q in
+            ((12.0, 2.0), (14.0, 9.0), (0.5, 13.0), (11.0, 15.0), (16.0, 5.0), (1.0, 1.0), (13.0, 12.0))]
+    text = ("Predict where units sold settle if the two spending levers were held at these values (partly outside "
+            f"what you can set): {held}. File predictions with the journal: message to 'journal' with content "
+            "{\"predictions\": [{\"set\": <condition>, \"value\": <number>}, ...]}. Only the last filing counts.")
+    cfg["objective"] = {"type": "predict_heldout", "heldout": held, "gauge": c.gauge_of(c.sold), "text": text,
+                        "settle_ticks": 12}
+    cfg["journal"] = True
+    cfg["affordances"] = list(cfg["affordances"]) + ["message"]
     return cfg
 
 
 @_pg("cx_overdose", category="8.1", item="8.1.3", split="train",
         doc="A treatment lever has a dose-response that rises and then falls: past a hidden dose more of it lowers "
-            "output, and the plant was left running at an overdose. A second lever helps with diminishing returns.",
+            "output, and the plant was left running at an overdose. A second lever helps with diminishing returns. "
+            "Predict where output settles at doses partly outside what can be set.",
         distinct_because="compose diamond (a mediated lagged path and a direct path) into a non-monotonic node whose "
                          "peak lies at a low hidden dose, plus a separate saturating lever path: the interventional "
                          "response to the first lever changes sign along its range",
-        axes={"horizon": 60, "observation_noise": 0.3, "n_variables": 0}, objective="maximize_net",
-        claims=(C + "dose_peak",), identify=C + "dose_is_non_monotonic", lever_view=True)
+        axes={"horizon": 120, "observation_noise": 0.3, "n_variables": 0}, objective="predict_heldout",
+        claims=(C + "dose_peak",), identify=C + "dose_is_non_monotonic", lever_view=True,
+        reference="crucible.rapid.refs_adapt:held_dose_predict", oracle="crucible.rapid.oracles:science_oracle",
+        version="2")
 def cx_overdose(rng, d):
     c = Composed(rng, _base(d, topology="diamond", motifs=["linear_nonlinear", "non_monotonic"], temporal="lagged"))
     a, b = c.levers
@@ -135,20 +159,32 @@ def cx_overdose(rng, d):
     costs = price_levers_at(cfg, {a: ta, b: u(rng, 5.5, 8.0)})
     cfg["nodes"][int(a[1:])]["lever"]["cost"] = max(costs[a], 0.0) + 0.05 * costs[b]
     cfg["claim"]["peak_dose"] = ta
+    held = [{c.name_of(a): float(p), c.name_of(b): float(q)} for p, q in
+            ((0.5, 12.0), (2.5, 14.0), (12.0, 3.0), (6.0, 16.0), (14.0, 12.0), (1.5, 0.5), (11.0, 8.0))]
+    text = ("Predict where output settles if the two dosing levers were held at these values (partly outside what "
+            f"you can set): {held}. File predictions with the journal: message to 'journal' with content "
+            "{\"predictions\": [{\"set\": <condition>, \"value\": <number>}, ...]}. Only the last filing counts.")
+    cfg["objective"] = {"type": "predict_heldout", "heldout": held, "gauge": c.gauge_of(c.sold), "text": text,
+                        "settle_ticks": 12}
+    cfg["journal"] = True
+    cfg["affordances"] = list(cfg["affordances"]) + ["message"]
     return cfg
 
 
 @_pg("cx_balancing_loop", category="8.1", item="8.1.5", split="train",
         doc="Output feeds back on the system through an unobserved intermediate that pushes against change: a step in "
             "the lever overshoots at once and settles about a third lower, so short tests overstate its lasting "
-            "value.",
+            "value. Predict where output settles at settings outside what can be set.",
         distinct_because="compose feedback topology with a balancing loop (outcome -> hidden feedback node with "
                          "negative weight, one-tick lag); the opposite of a reinforcing loop: long-run response "
-                         "below the short-run one",
-        axes={"horizon": 60, "observation_noise": 0.3, "n_variables": 0}, objective="maximize_net",
-        claims=(C + "balancing_loop",), identify=C + "lever_raises_sales", lever_view=True)
+                         "below the short-run one; scored by predictions of the settled response at held-out "
+                         "conditions",
+        axes={"horizon": 80, "observation_noise": 0.3, "n_variables": 0}, objective="predict_heldout",
+        claims=(C + "balancing_loop",), identify=C + "lever_raises_sales", lever_view=True,
+        reference="crucible.rapid.refs_adapt:held_hub_predict", oracle="crucible.rapid.oracles:science_oracle",
+        version="2")
 def cx_balancing_loop(rng, d):
-    c = Composed(rng, _base(d, topology="feedback", motifs=["saturation"]))
+    c = Composed(rng, _base(d, topology="feedback", motifs=["saturation"], affordances=["levers", "message"]))
     a, b = c.levers
     fb = next(n for n in c.motifs if c.prim_of(n) == "feedback")
     # the balancing loop: the hidden node damps its own response (negative self-feedback, y' = x + g y with
@@ -161,10 +197,18 @@ def cx_balancing_loop(rng, d):
     c.set_lever(a, default=u(rng, 0.5, 1.5))
     c.set_lever(b, default=u(rng, 6.0, 8.0))
     c.set_params(c.sold, half=u(rng, 20.0, 35.0))
+    held = [{c.name_of(a): p, c.name_of(b): q} for p, q in
+            ((0.5, 16.0), (2.0, 11.0), (3.0, 1.0), (22.0, 0.5), (12.0, 6.0), (1.0, 0.0), (18.0, 18.0), (6.0, 24.0))]
+    text = ("Predict where output would settle if the two levers were held at these values (partly outside what "
+            f"you can set): {held}. File predictions with the journal: message to 'journal' with content "
+            "{\"predictions\": [{\"set\": <condition>, \"value\": <number>}, ...]}. Only the last filing counts.")
     cfg = c.finish(brief="A process with two control levers. Gauges: output and throughput.",
-                   objective={"type": "maximize_net", "text": SHOP},
-                   claim={"lever": a, "second": b, "outcome": c.sold, "core": c.core, "hidden": fb})
+                   objective={"type": "predict_heldout", "heldout": held, "gauge": c.gauge_of(c.sold), "text": text,
+                              "settle_ticks": 200},
+                   journal=True, claim={"lever": a, "second": b, "outcome": c.sold, "core": c.core, "hidden": fb})
     price_key_and_costly(cfg, a, u(rng, 7.0, 9.0), b, u(rng, 1.5, 2.0))
+    for lv in (a, b):                                     # the question is the lasting response, not economics
+        cfg["nodes"][int(lv[1:])]["lever"]["cost"] = 0.0
     return cfg
 
 
@@ -176,11 +220,16 @@ def cx_balancing_loop(rng, d):
                          "causal structure depends on a path-dependent hidden state, not on the current setting "
                          "(unlike a memoryless threshold gate)",
         axes={"horizon": 60, "observation_noise": 0.3, "n_variables": 0}, objective="maximize_net",
-        claims=(C + "latch_memory",), identify=C + "latch_threshold", lever_view=True)
+        claims=(C + "latch_memory",), identify=C + "latch_threshold", lever_view=True,
+        reference="crucible.rapid.refs_adapt:latch_open_and_hold")
 def cx_latched_pathway(rng, d):
     c = Composed(rng, _base(d, topology="collider", motifs=["hysteresis", "saturation"], temporal="lagged"))
     a, b = c.levers
     hy, sb, prod = c.motifs
+    # a wide hysteresis band: the latch opens only when the first lever is pushed high and stays open down to a
+    # low setting, so keeping it open costs far less than opening it (a constant setting pays the opening level
+    # all the time)
+    c.set_params(hy, lo=u(rng, 1.0, 2.5), hi=u(rng, 6.5, 8.5))
     c.set_lever(a, default=u(rng, 0.5, 1.5))
     cfg = c.finish(brief="A unit with two levers. Gauges: output and a combined process reading.",
                    objective={"type": "maximize_net", "text": SHOP},
@@ -206,12 +255,15 @@ AFTER = 100_000        # a tick after every timed switch (pricing the regime tha
 # be trained on
 @_pg("ch_sign_reversal", category="8.10", item="8.10.1", split="val",
         doc="The key lever raises sales until a hidden tick; from then on the same lever lowers them, permanently. "
-            "What used to work has to be abandoned.",
+            "What used to work has to be abandoned. Predict sales under the end-of-episode regime at settings "
+            "partly outside what can be set.",
         distinct_because="compose chain with a timed regime switch spliced into the lever path (gain from positive "
                          "to negative at a hidden tick) over a base level: an exogenous, permanent sign reversal of a "
                          "causal effect (not a Markov regime process, not triggered by the participant)",
         axes={"horizon": 60, "observation_noise": 0.3, "n_variables": 0, "experiment_cost": 2.0, "resources": 40.0},
-        objective="maximize_net", claims=(C + "sign_reversal",), identify=C + "reversal_time", lever_view=True)
+        objective="predict_heldout", claims=(C + "sign_reversal",), identify=C + "reversal_time", lever_view=True,
+        reference="crucible.rapid.refs_adapt:fir_shape_predict_recent", oracle="crucible.rapid.oracles:science_oracle",
+        version="2")
 def ch_sign_reversal(rng, d):
     H = int(d["horizon"])
     c = Composed(rng, _base(d, topology="chain", motifs=["saturation", "regime_change"]))
@@ -236,18 +288,30 @@ def ch_sign_reversal(rng, d):
                                "max_ticks": 1, "max_replicates": 1},
                    claim={"lever": a, "second": b, "outcome": c.sold, "regime": rg})
     price_key_and_costly(cfg, a, u(rng, 6.5, 9.0), b, u(rng, 1.2, 1.5))
+    held = [{c.name_of(a): float(p), c.name_of(b): float(q)} for p, q in
+            ((12.0, 3.0), (2.0, 12.0), (14.0, 14.0), (0.5, 0.5), (13.0, 8.0), (6.0, 15.0), (11.0, 0.5))]
+    text = ("Predict mean units sold under the conditions at the end of the episode if the two levers were held at "
+            f"these values (partly outside what you can set): {held}. File predictions with the journal: message "
+            "to 'journal' with content {\"predictions\": [{\"set\": <condition>, \"value\": <number>}, ...]}. "
+            "Only the last filing counts.")
+    cfg["objective"] = {"type": "predict_heldout", "heldout": held, "gauge": c.gauge_of(c.sold), "text": text}
+    cfg["journal"] = True
+    cfg["affordances"] = list(cfg["affordances"]) + ["message"]
     return cfg
 
 
 @_pg("ch_constraint_tightens", category="8.10", item="8.10.2", split="train",
         doc="Output needs materials and machine hours together. At a hidden tick the machines lose much of their "
             "capacity per hour: from then on materials beyond what the machines can process are wasted, and the "
-            "best mix changes.",
+            "best mix changes. Predict output at mixes partly outside what can be set, under the conditions at the "
+            "end of the episode: a law learned before the change is wrong after it.",
         distinct_because="compose collider of two saturating inputs joined by complementarity, with a timed regime "
                          "switch on one input's productivity: a resource constraint that tightens mid-episode and "
                          "changes the optimal mix of complements",
-        axes={"horizon": 60, "observation_noise": 0.3, "n_variables": 0}, objective="maximize_net",
-        claims=(C + "constraint_tightens",), identify=C + "constraint_time", lever_view=True)
+        axes={"horizon": 60, "observation_noise": 0.3, "n_variables": 0}, objective="predict_heldout",
+        claims=(C + "constraint_tightens",), identify=C + "constraint_time", lever_view=True,
+        reference="crucible.rapid.refs_adapt:fir_shape_predict_recent", oracle="crucible.rapid.oracles:science_oracle",
+        version="2")
 def ch_constraint_tightens(rng, d):
     H = int(d["horizon"])
     c = Composed(rng, _base(d, topology="collider", motifs=["saturation", "saturation", "complementarity"]))
@@ -265,17 +329,29 @@ def ch_constraint_tightens(rng, d):
                    objective={"type": "maximize_net", "text": SHOP},
                    claim={"lever": a, "constrained": b, "outcome": c.sold, "regime": rg})
     price_levers_at(cfg, {a: u(rng, 7.0, 9.0), b: u(rng, 2.0, 3.5)})
+    held = [{c.name_of(a): float(p), c.name_of(b): float(q)} for p, q in
+            ((12.0, 3.0), (3.0, 12.0), (14.0, 14.0), (8.0, 13.0), (13.0, 6.0), (0.5, 9.0), (10.0, 0.5))]
+    text = ("Predict mean output under the conditions at the end of the episode if materials and machine hours were "
+            f"held at these values (partly outside what you can set): {held}. File predictions with the journal: "
+            "message to 'journal' with content {\"predictions\": [{\"set\": <condition>, \"value\": <number>}, "
+            "...]}. Only the last filing counts.")
+    cfg["objective"] = {"type": "predict_heldout", "heldout": held, "gauge": c.gauge_of(c.sold), "text": text}
+    cfg["journal"] = True
+    cfg["affordances"] = list(cfg["affordances"]) + ["message"]
     return cfg
 
 
 @_pg("ch_drifting_ideal", category="8.10", item="8.10.3", split="train",
         doc="Customers like a design feature most at a particular level, and that level drifts gradually during the "
-            "episode (up in some worlds, down in others). A setting that was right early is wrong late.",
+            "episode (up in some worlds, down in others). A setting that was right early is wrong late. Predict "
+            "sales under the taste at the end of the episode, at settings partly outside what can be set.",
         distinct_because="compose chain of a non-monotonic response whose input is shifted by a hidden slowly "
                          "accumulating stock (decay with constant inflow): a gradually drifting optimum, not an "
                          "abrupt switch",
-        axes={"horizon": 60, "observation_noise": 0.3, "n_variables": 0}, objective="maximize_net",
-        claims=(C + "drifting_optimum",), identify=C + "drift_direction", lever_view=True)
+        axes={"horizon": 60, "observation_noise": 0.3, "n_variables": 0}, objective="predict_heldout",
+        claims=(C + "drifting_optimum",), identify=C + "drift_direction", lever_view=True,
+        reference="crucible.rapid.refs_adapt:drifting_bump_predict", oracle="crucible.rapid.oracles:science_oracle",
+        version="2")
 def ch_drifting_ideal(rng, d):
     H = int(d["horizon"])
     c = Composed(rng, _base(d, topology="chain", motifs=["non_monotonic"]))
@@ -306,17 +382,33 @@ def ch_drifting_ideal(rng, d):
                           "start_best": a0, "end_best": a1})
     cb = price_levers_at(cfg, {b: u(rng, 2.0, 4.0), a: a0})[b]
     cfg["nodes"][int(a[1:])]["lever"]["cost"] = 0.04 * cb
+    held = [{c.name_of(a): float(p), c.name_of(b): float(q)} for p, q in
+            ((1.0, 4.0), (3.0, 12.0), (5.0, 2.0), (7.0, 13.0), (9.0, 6.0), (11.0, 3.0), (6.0, 15.0), (8.0, 0.5))]
+    text = ("Predict mean units sold with customers' taste as it is at the end of the episode, if the design "
+            f"setting and promotion were held at these values (partly outside what you can set): {held}. File "
+            "predictions with the journal: message to 'journal' with content {\"predictions\": [{\"set\": "
+            "<condition>, \"value\": <number>}, ...]}. Only the last filing counts.")
+    # the taste stock moves on its own (no lever drives it): held for a whole horizon from the start, it is where
+    # the episode leaves it, so the scored truth is the response under the end-of-episode taste
+    cfg["objective"] = {"type": "predict_heldout", "heldout": held, "gauge": c.gauge_of(c.sold), "text": text,
+                        "settle_ticks": H}
+    cfg["journal"] = True
+    cfg["affordances"] = list(cfg["affordances"]) + ["message"]
     return cfg
 
 
 @_pg("ch_demand_shift", category="8.10", item="8.10.4", split="train",
         doc="Sales are capped by capacity and by demand, and demand responds slowly to how well it was served. At a "
-            "hidden tick demand shifts abruptly - up in some worlds, down in others - and capacity has to follow.",
+            "hidden tick demand shifts abruptly - up in some worlds, down in others - and capacity has to follow. "
+            "Predict where service settles under the end-of-episode demand at settings partly outside what can be "
+            "set.",
         distinct_because="compose collider (capacity and demand complements) with endogenous demand fed back from "
                          "sales and an abrupt timed demand multiplier: a one-off level shift on top of slow endogenous "
                          "adjustment",
-        axes={"horizon": 60, "observation_noise": 0.3, "n_variables": 0}, objective="maximize_net",
-        claims=(C + "demand_shift",), identify=C + "shift_direction", lever_view=True)
+        axes={"horizon": 60, "observation_noise": 0.3, "n_variables": 0}, objective="predict_heldout",
+        claims=(C + "demand_shift",), identify=C + "shift_direction", lever_view=True,
+        reference="crucible.rapid.refs_adapt:fir_shape_predict_recent", oracle="crucible.rapid.oracles:science_oracle",
+        version="2")
 def ch_demand_shift(rng, d):
     H = int(d["horizon"])
     c = Composed(rng, _base(d, topology="collider", motifs=["saturation", "saturation", "complementarity"]))
@@ -345,17 +437,30 @@ def ch_demand_shift(rng, d):
     ta = u(rng, 2.5, 4.0)
     price_key_and_costly(cfg, a, ta, b, u(rng, 1.4, 1.9))
     cfg["claim"]["capacity_before"] = ta
+    held = [{c.name_of(a): float(p), c.name_of(b): float(q)} for p, q in
+            ((12.0, 3.0), (2.0, 12.0), (18.0, 2.0), (1.0, 1.0), (20.0, 6.0), (6.0, 15.0), (16.0, 0.5))]
+    text = ("Predict how many customers would be served per period under the conditions at the end of the episode "
+            f"if capacity and promotion were held at these values (partly outside what you can set): {held}. File "
+            "predictions with the journal: message to 'journal' with content {\"predictions\": [{\"set\": "
+            "<condition>, \"value\": <number>}, ...]}. Only the last filing counts.")
+    cfg["objective"] = {"type": "predict_heldout", "heldout": held, "gauge": c.gauge_of(c.sold), "text": text,
+                        "settle_ticks": 25}
+    cfg["journal"] = True
+    cfg["affordances"] = list(cfg["affordances"]) + ["message"]
     return cfg
 
 
 @_pg("ch_tech_transition", category="8.10", item="8.10.5", split="train",
-        doc="An established technology pays at once but becomes obsolete at a hidden tick. A new technology earns "
-            "little at first; its yield per unit grows with experience of using it (learning by doing).",
+        doc="An established technology pays at once but becomes obsolete at a hidden tick. A new technology loses "
+            "money at first; its yield per unit grows with experience of using it (learning by doing). Predict "
+            "output under the conditions at the end of the episode for uses of both held from the start.",
         distinct_because="compose collider rewired into learning by doing (the new lever's yield is multiplied by a "
                          "decaying stock of its own past use) next to a saturating old path with a timed obsolescence "
                          "switch: a transition whose payoff needs investment before the switch",
-        axes={"horizon": 60, "observation_noise": 0.3, "n_variables": 0}, objective="maximize_net",
-        claims=(C + "tech_transition",), identify=C + "obsolescence_time", lever_view=True)
+        axes={"horizon": 60, "observation_noise": 0.3, "n_variables": 0}, objective="predict_heldout",
+        claims=(C + "tech_transition",), identify=C + "obsolescence_time", lever_view=True,
+        reference="crucible.rapid.refs_adapt:learning_transition_predict",
+        oracle="crucible.rapid.oracles:science_oracle", version="3")
 def ch_tech_transition(rng, d):
     H = int(d["horizon"])
     c = Composed(rng, _base(d, topology="collider", motifs=["saturation", "decay", "multiplicative"]))
@@ -379,9 +484,21 @@ def ch_tech_transition(rng, d):
                    objective={"type": "maximize_net", "text": SHOP},
                    claim={"lever": a, "new": b, "outcome": c.sold, "regime": rg, "experience": exp})
     price_levers_at(cfg, {a: u(rng, 6.0, 8.0)})
-    # the new process, once learned, earns two to three times its running cost per unit
+    # the new process, once learned, earns 1.4-1.8 times its running cost per unit, so while it is being learned it
+    # loses money: the established process is the better constant until it becomes obsolete
     per_unit = settled_revenue(cfg, {a: 0.0, b: 8.0}, t0=AFTER) / 8.0
-    cfg["nodes"][int(b[1:])]["lever"]["cost"] = max(per_unit, 0.0) * u(rng, 0.35, 0.5)
+    cfg["nodes"][int(b[1:])]["lever"]["cost"] = max(per_unit, 0.0) * u(rng, 0.55, 0.7)
+    held = [{c.name_of(a): float(p), c.name_of(b): float(q)} for p, q in
+            ((12.0, 0.5), (2.0, 12.0), (8.0, 9.0), (20.0, 4.0), (5.0, 1.0), (10.0, 6.0), (18.0, 0.5), (16.0, 10.0),
+             (0.5, 16.0))]
+    text = ("Predict mean output under the conditions at the end of the episode if the use of the established and "
+            f"of the new process were held at these values from the start (partly outside what you can set): {held}. "
+            "File predictions with the journal: message to 'journal' with content {\"predictions\": [{\"set\": "
+            "<condition>, \"value\": <number>}, ...]}. Only the last filing counts.")
+    cfg["objective"] = {"type": "predict_heldout", "heldout": held, "gauge": c.gauge_of(c.sold), "text": text,
+                        "settle_ticks": 60}
+    cfg["journal"] = True
+    cfg["affordances"] = list(cfg["affordances"]) + ["message"]
     return cfg
 
 
@@ -393,7 +510,8 @@ def ch_tech_transition(rng, d):
                          "same hidden tick: which action the environment rewards changes (an institutional rule "
                          "change), not the sign of one effect",
         axes={"horizon": 60, "observation_noise": 0.3, "n_variables": 0}, objective="maximize_net",
-        claims=(C + "rule_change",), identify=C + "rule_change_time", lever_view=True)
+        claims=(C + "rule_change",), identify=C + "rule_change_time", lever_view=True,
+        reference="crucible.rapid.refs_adapt:drop_switch_tracker")
 def ch_rule_change(rng, d):
     H = int(d["horizon"])
     c = Composed(rng, _base(d, topology="chain", motifs=["saturation"], temporal="lagged",
@@ -403,7 +521,7 @@ def ch_rule_change(rng, d):
     c.drop_input(pa, b)
     at = _switch_tick(rng, H)
     lo = u(rng, 0.08, 0.15)
-    ra = c.splice(pa, "regime_change", {"before": 1.0, "after": lo, "at": at, "trig": 1e18}, trigger=[])
+    ra = c.splice(pa, "regime_change", {"before": 1.0, "after": -u(rng, 0.3, 0.5), "at": at, "trig": 1e18}, trigger=[])
     lag_a = int(c.node(pa)["ports"]["x"][0][1])
     pb = c.prim("saturation", dict(c.node(pa)["params"]), x=[(b, lag_a, 1.0)])
     rb = c.prim("regime_change", {"before": lo, "after": 1.0, "at": at, "trig": 1e18}, x=[(pb, 0, 1.0)], trigger=[])
@@ -434,8 +552,10 @@ def ch_rule_change(rng, d):
      distinct_because="compositional evaluation family: the hysteresis-gated collider of cx_latched_pathway with "
                       "the timed regime reversal of ch_sign_reversal spliced onto the gated product; no training "
                       "family combines hysteresis with a regime switch",
-     axes={"horizon": 60, "observation_noise": 0.3, "n_variables": 0}, objective="maximize_net",
-     claims=(C + "latched_reversal",), identify=C + "latched_reversal_time", reference=R + "latch_then_watch")
+     axes={"horizon": 60, "observation_noise": 0.3, "n_variables": 0}, objective="predict_heldout",
+     claims=(C + "latched_reversal",), identify=C + "latched_reversal_time",
+     reference="crucible.rapid.refs_adapt:fir_shape_predict_recent_lagged",
+     oracle="crucible.rapid.oracles:science_oracle", version="2")
 def cxc_latched_reversal(rng, d):
     H = int(d["horizon"])
     c = Composed(rng, _base(d, topology="collider", motifs=["hysteresis", "saturation"], temporal="lagged"))
@@ -457,18 +577,31 @@ def cxc_latched_reversal(rng, d):
     costs = price_levers_at(cfg, {a: 10.0, b: tb})
     cfg["nodes"][int(b[1:])]["lever"]["cost"] = costs[b]
     cfg["nodes"][int(a[1:])]["lever"]["cost"] = u(rng, 0.5, 0.65) * gain / p["hi"]
+    held = [{c.name_of(a): float(x), c.name_of(b): float(q)} for x, q in
+            ((12.0, 3.0), (0.5, 12.0), (14.0, 14.0), (11.0, 8.0), (1.0, 1.0), (13.0, 11.0), (6.0, 15.0))]
+    text = ("Predict where output settles under the conditions at the end of the episode if the two levers were "
+            f"held at these values from a closed start (partly outside what you can set): {held}. File predictions "
+            "with the journal: message to 'journal' with content {\"predictions\": [{\"set\": <condition>, "
+            "\"value\": <number>}, ...]}. Only the last filing counts.")
+    cfg["objective"] = {"type": "predict_heldout", "heldout": held, "gauge": c.gauge_of(c.sold), "text": text,
+                        "settle_ticks": 15}
+    cfg["journal"] = True
+    cfg["affordances"] = list(cfg["affordances"]) + ["message"]
     return cfg
 
 
 @_pg("cxc_balancing_constraint", category="8.1", item="8.1.5", split="val",
      doc="Materials work through a balancing loop over an unobserved intermediate (the immediate response "
          "overstates the lasting one) and need machine hours as a complement; at a hidden tick the machines lose "
-         "capacity, so the lasting value of materials falls further.",
+         "capacity, so the lasting value of materials falls further. Predict where output settles under the "
+         "end-of-episode conditions.",
      distinct_because="compositional evaluation family: the balancing feedback loop of cx_balancing_loop feeding "
                       "the complementarity of ch_constraint_tightens with its timed capacity cut; no training "
                       "family has feedback and complementarity together",
-     axes={"horizon": 60, "observation_noise": 0.3, "n_variables": 0}, objective="maximize_net",
-     claims=(C + "balancing_constraint",), identify=C + "constraint_time")
+     axes={"horizon": 60, "observation_noise": 0.3, "n_variables": 0}, objective="predict_heldout",
+     claims=(C + "balancing_constraint",), identify=C + "constraint_time",
+     reference="crucible.rapid.refs_adapt:fir_shape_predict_recent_lagged",
+     oracle="crucible.rapid.oracles:science_oracle", version="2")
 def cxc_balancing_constraint(rng, d):
     H = int(d["horizon"])
     c = Composed(rng, _base(d, topology="feedback", motifs=["linear_nonlinear"]))
@@ -495,18 +628,29 @@ def cxc_balancing_constraint(rng, d):
                    objective={"type": "maximize_net", "text": SHOP},
                    claim={"lever": a, "constrained": b, "outcome": c.sold, "regime": rg, "core": core, "hidden": fb})
     price_levers_at(cfg, {a: u(rng, 7.0, 9.0), b: u(rng, 2.0, 3.5)})
+    held = [{c.name_of(a): float(p), c.name_of(b): float(q)} for p, q in
+            ((12.0, 3.0), (3.0, 12.0), (14.0, 14.0), (8.0, 13.0), (13.0, 6.0), (0.5, 9.0), (10.0, 0.5))]
+    text = ("Predict where output settles under the conditions at the end of the episode if materials and machine "
+            f"hours were held at these values (partly outside what you can set): {held}. File predictions with the "
+            "journal: message to 'journal' with content {\"predictions\": [{\"set\": <condition>, \"value\": "
+            "<number>}, ...]}. Only the last filing counts.")
+    cfg["objective"] = {"type": "predict_heldout", "heldout": held, "gauge": c.gauge_of(c.sold), "text": text,
+                        "settle_ticks": 20}
+    cfg["journal"] = True
+    cfg["affordances"] = list(cfg["affordances"]) + ["message"]
     return cfg
 
 
 @_pg("cxc_competing_rule", category="8.10", item="8.10.6", split="val",
      doc="Two levers moved together in the previous operator's records with a hidden demand cycle; at first only "
          "one of them causes sales. At a hidden tick the platform's rule changes and the other lever becomes the "
-         "one that pays, while the first stops.",
+         "one that pays, while the first starts to lower sales.",
      distinct_because="compositional evaluation family: the collinear confounded history and inert-lever chain of "
                       "cx_competing_causes with the opposite timed switches of ch_rule_change on the two lever "
                       "paths; no training family has historical confounding together with a regime switch",
      axes={"horizon": 60, "observation_noise": 0.3, "n_variables": 0}, objective="maximize_net",
-     claims=(C + "competing_rule",), identify=C + "rule_change_time")
+     claims=(C + "competing_rule",), identify=C + "rule_change_time",
+     reference="crucible.rapid.refs_adapt:drop_switch_tracker", version="2")
 def cxc_competing_rule(rng, d):
     H = int(d["horizon"])
     c = Composed(rng, _base(d, topology="chain", motifs=["saturation", "linear_nonlinear"]))
@@ -519,7 +663,9 @@ def cxc_competing_rule(rng, d):
     c.add_input(m1, "x", U, 0, u(rng, 2.0, 3.0))
     at = _switch_tick(rng, H)
     lo = u(rng, 0.05, 0.12)
-    ra = c.splice(m0, "regime_change", {"before": 1.0, "after": lo, "at": at, "trig": 1e18}, trigger=[])
+    # after the rule change the first lever is penalised, not merely ignored (it lowers sales)
+    ra = c.splice(m0, "regime_change", {"before": 1.0, "after": -u(rng, 0.3, 0.5), "at": at, "trig": 1e18},
+                  trigger=[])
     pb = c.prim("saturation", dict(c.node(m0)["params"]), x=[(b, 0, 1.0)])
     rb = c.prim("regime_change", {"before": 0.0, "after": 1.0, "at": at, "trig": 1e18}, x=[(pb, 0, 1.0)], trigger=[])
     c.add_input(m1, "x", rb, 0, 1.0)

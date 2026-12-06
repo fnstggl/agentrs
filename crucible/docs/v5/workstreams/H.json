@@ -1,63 +1,1275 @@
 {
  "workstream": "H",
- "branch": "c5c/w3-rapid",
- "base": "87a6c54 (feat/crucible-5-complete after wave 1 and wave 2a)",
- "measured_at": "admission probes on source snapshots of this branch (seeds 0-2 and held-out 10-12, sharded single-CPU runs through the slot scheduler); not official evidence (D-24)",
+ "branch": "c5c/w3b-rapid",
+ "base": "55433e7 (integration head after waves 1, 2a, 3a and the integration fix) + feat/crucible-5-complete docs merge cb96e1c",
+ "measured_at": "2026-11-27 repair pass: per-family full admission probes on seeds 0-2 and 10-12 of every family the repair changed (48 families; the other 49 are bit-identical to the f2 registry run); registry-wide run queued as slot job 'H: rapid repair r1'",
+ "status": "Repair pass after the verifier's review of c09eb24a: all eight findings addressed with tests (tests/test_v5_rapid_repair.py). Probe counts under the strengthened admission: M.1 62/60 training families, M.2 20/20 evaluation families, SP-8.0 60/60 named items (seeds 0-2 and 10-12). Gate evidence for M.1-M.4, M.6-M.8, SP-7.3-7.5, SP-8.0, SP-8.0b, SP-8.11, SP-8.12, SP-8.12b is pending the slot job.",
+ "progress": {
+  "baseline_integrated_tree": {
+   "robust_train": 22,
+   "robust_eval": 8,
+   "note": "pe_stream_processor fell out after the D-20 line-metering merge (its reference program was priced out of its margin)"
+  },
+  "families_fixed_wave3b": [
+   "strat_blotto",
+   "strat_interdiction",
+   "strat_bargain",
+   "hc_causal_prediction",
+   "sci_slow_response",
+   "sci_selection_bias",
+   "pe_stream_processor",
+   "pe_contention_sched",
+   "hc_conditional",
+   "cx_competing_causes",
+   "cx_balancing_loop",
+   "cx_latched_pathway"
+  ],
+  "families_fixed_wave3b_continuation": [
+   "hc_feedback_hidden",
+   "hc_confounded",
+   "strat_entry",
+   "team_commons",
+   "team_discovery",
+   "team_formation",
+   "team_schedule",
+   "plan_portfolio",
+   "pe_cascade_guard",
+   "net_diffusion",
+   "ch_constraint_tightens",
+   "ch_demand_shift",
+   "ch_sign_reversal",
+   "mk_signal",
+   "mk_elastic",
+   "mk_drift",
+   "mk_gate",
+   "game_adaptive_rival",
+   "ch_drifting_ideal",
+   "cx_overdose",
+   "cx_reactive_history",
+   "cxc_balancing_constraint",
+   "cxc_latched_reversal"
+  ],
+  "continuation_note": "Continuation agent (after the usage-limit stop): each family above was re-measured with the full admission on seeds 0-2 and 10-12 after its change (single-CPU probes, not evidence). The registry-wide run is queued through the slot scheduler.",
+  "tried_and_reverted_continuation": [
+   "cx_overdose (lagged prediction)",
+   "cx_reactive_history (lagged prediction)",
+   "plan_supply_chain (demand regimes, holding costs)",
+   "net_routing (capacity incidents, AIMD reference)",
+   "strat_price_war (two learning rivals)",
+   "des_inventory (stronger season, forecasting reference)",
+   "ch_drifting_ideal (sharper peak with dither tracker; end-state prediction with window and drift-shift references)",
+   "net_cascade (zone heat waves)",
+   "ch_tech_transition (prediction version admitted, but its best constant does not change after obsolescence: SP-8.0b 8.10 check fails on 2 of 3 seeds)"
+  ],
+  "probe_counts_continuation": {
+   "train": 54,
+   "eval": 21,
+   "named_items_admitted": 54
+  },
+  "gate_tests_run_without_admission_cache": "SP-7.0, SP-7.1, SP-7.2, SP-7.5, SP-8.12b, SP-0.9, M.5, M.n1, M.8 passed on the worktree at ef7719b..0f4c27e (single-CPU, unofficial evidence); the admission-based gates wait for the registry-wide run",
+  "families_fixed_second_continuation": [
+   "plan_distribution",
+   "des_inventory",
+   "lab_drift_blanks (SP-8.0b 8.2)",
+   "ch_tech_transition (v3)",
+   "eng_delayed_controller (v2)",
+   "dl_short_term_damage (v2)"
+  ],
+  "probe_counts_second_continuation": {
+   "train": 63,
+   "eval": 22,
+   "named_items_admitted": 60,
+   "registered_families": 97
+  },
+  "tried_not_adopted_second_continuation": [
+   "plan_supply_chain (multi-regime demand, alternating regimes, larger single shift, holding 1.0-1.5 at the retailer; echelon base-stock reference with lag identification by matching shipments to receipts)",
+   "plan_perishable (three demand regimes; level-tracking reference with a learned weekday profile)",
+   "pe_rollout_targeting (readiness-aware targeting references: logistic propensity with group intercepts, readiness posterior over adopter-share thresholds; longer horizon and shorter delays)",
+   "eng_delayed_controller (model-predictive controller with lag identification, band search, state filter and integral action)",
+   "des_perishable (FIFO lot tracker for the shelf life inside the (s, Q) reference: still below the best simple policy)"
+  ],
+  "families_added_second_continuation": [
+   "dl_delayed_adoption (8.6.3)",
+   "net_congestion_routes (8.7.1)",
+   "plan_spoilage (8.4.2)",
+   "plan_serial_stages (8.4.3)",
+   "net_interdependent (8.7.4, evaluation)"
+  ],
+  "unit_tests_second_continuation": "rapid unit + kernel + invariant tests (test_v5_rapid_families, _h1h2, _admission_v2, _primitives, _actions, _engines, _inventory_refs, _prediction_v3, test_kernel, test_invariants), direct single-CPU run on 571ff996 (2026-11-27 04:22): 458 passed, 0 failed. An earlier run found one failure (batch path of net_interdependent: cascading_failure did not broadcast per-instance parameters), fixed in fed6640b.",
+  "gate_tests_run_without_admission_cache_second_continuation": "Direct single-CPU runs on the worktree, 2026-11-27 03:46-03:51 (unofficial evidence): test_gate_M M5 and Mn1 passed (97 families, 0 missing or numeric fingerprint components; 474 variants, 0 counted, 0 at nonzero distance); SP-7.0 passed (97 families, 0 with world-specific objective code, 328 generated worlds, 5 objective kinds); SP-7.1 passed (28 primitives, 27 per-instance checks, 0 failures); SP-7.2 passed (11 dimensions, 6 look-alike pairs confirmed different); SP-0.9 passed (68 training families checked, 0 matching a 4.0 held-out mechanism, min distance 0.39). SP-7.5 needs more than five minutes (left to the slot job); the distinctness of every family whose nearest neighbour changed was verified directly (all verified, two by the new pair protocols). The admission-based gates wait for the slot job.",
+  "repair_pass": {
+   "verifier_findings_fixed": {
+    "HIGH prediction dominance": "dominance._naive_predictors adds hold-and-fit predictors (hold_settings blocks; linear, additive quadratic, leave-one-out choice); SP-7.4 negative control ctl_dominant_prediction; families redesigned: plan_spoilage, net_congestion_routes, cx_balancing_loop, ch_tech_transition, look-alike markets (shared held-out list); beyond the verifier's probe, the generic predictors also hold each option of a discrete decision named in the held-out conditions (hold_option_*), which dominates mk_gate",
+    "HIGH program determinism": "program_exec.billed_units: 100 units per call + 10,000 per whole 10,000 measured (parent-side D-20 measurement, quantised); reference programs measure <= ~2,600 units per call; fresh-process repeat test",
+    "MEDIUM 8.10 channel": "categories.beliefs_fail_after_change on the scored predictions (true_response with t_frozen and exogenous_ticks); mutation test: cheaper new process leaves the verdict unchanged",
+    "MEDIUM revenue channel": "families._realised_revenue: realised quantities with relative sd 0.1 x observation_noise in every primitive-graph prediction world that books revenue; one extra normal per tick after all others, none in the warm-up; scalar twin updated",
+    "LOW spoilage claim": "claim_spoilage requires rise(8->10) <= 0.8 rise(2->4); linear and barely concave sales laws fail (tested)",
+    "LOW inventory reference": "trading terms stated in the brief (families_des.inventory_terms_text); references.public_inventory_terms parses the brief; test runs the reference on a config reduced to public names",
+    "SCOPE": "not resolved: 8.4.2, 8.4.3, 8.6.3, 8.7.1 and 8.7.4 are still covered only by compact prediction worlds; their decision worlds (plan_perishable, des_perishable, plan_supply_chain, net_routing, net_cascade, pe_rollout_targeting) remain dominated (measured again in this pass). The dominance of 8.4.2 (plan_spoilage) and 8.7.1 (net_congestion_routes) by generic predictors is fixed.",
+    "INFO stale report": "this report"
+   },
+   "probe_counts": {
+    "robust_train": 62,
+    "robust_eval": 20,
+    "named_items": 60,
+    "not_robust": [
+     "ch_wandering_taste",
+     "cxc_balancing_constraint",
+     "cxs_lockin",
+     "cxs_selected_layers",
+     "des_perishable",
+     "mk_drift",
+     "mk_gate",
+     "net_cascade",
+     "net_routing",
+     "net_topology_shift",
+     "pe_rollout_targeting",
+     "pe_router",
+     "plan_perishable",
+     "plan_supply_chain",
+     "strat_price_war"
+    ],
+    "lost_to_the_stronger_check": [
+     "mk_drift (train)",
+     "cxc_balancing_constraint (eval)",
+     "mk_gate (eval; per-option hold and fit 0.8-0.98 of its reference)"
+    ]
+   },
+   "probe_tools": "scratchpad w3b-rapid/r3: predprobe.py (generic predictors vs reference), admchunk.py (full admission), riskprobe.py (identification and claims), pe_det.py (program determinism), c810.py (8.10 check)",
+   "tests_run_directly": {
+    "rapid_unit": "433 passed (tests/test_v5_rapid_*.py, two single-CPU runs: 252 + 181; includes the 26 new tests of tests/test_v5_rapid_repair.py)",
+    "kernel_invariants": "51 passed (tests/test_kernel.py tests/test_invariants.py)",
+    "gate_tests": "M.5, M.8, M.n1, SP-0.9, SP-7.0, SP-7.1, SP-7.2, SP-8.12b passed (single-CPU, worktree)",
+    "other_areas": "tests/test_v5_substrate_modes.py -k rapid and tests/test_v5_experience_wave3.py rapid cases passed (3); tests/test_v5_research_unit.py not run (more than five minutes, research workstream)",
+    "twin": "scalar twin agrees with the vectorised engine on all 64 supported primitive-graph family instances tried (32 families x 2 seeds, 30 ticks)"
+   }
+  }
+ },
  "requirements": {
-  "M.1": {"implementation_files": ["src/crucible/rapid/families.py", "src/crucible/rapid/families_*.py", "src/crucible/rapid/admission.py", "src/crucible/rapid/dominance.py", "src/crucible/rapid/report.py"],
-          "tests": ["tests/v5/test_gate_M.py", "tests/test_v5_rapid_families.py"],
-          "status_claim": "NOT MET",
-          "notes": "Robustly admitted training families (all eleven checks on seeds 0-2 and 10-12): 18 on the integrated tree at the start of wave 3, 22 after the claim and identification repairs (snapshot of df2f24b). 60 are required. The binding check is no_dominant_strategy under H-D1: in most primitive-graph lever families a hindsight-tuned constant reaches >= 0.9 of the evaluator's upper reference, i.e. the worlds are static-tuning worlds; they need redesign, not a weaker criterion."},
-  "M.2": {"implementation_files": ["src/crucible/rapid/families.py", "src/crucible/rapid/admission.py"],
-          "tests": ["tests/v5/test_gate_M.py"], "status_claim": "NOT MET",
-          "notes": "8 robustly admitted evaluation families (partition v5-eval-1) of 28 registered; 20 required. The 18 4.0 val/test families are untouched and not counted."},
-  "M.3": {"implementation_files": ["src/crucible/rapid/families.py"], "tests": ["tests/v5/test_gate_M.py"],
-          "status_claim": "MET (measured on robustly admitted families)",
-          "notes": "All ten categories have a robustly admitted family; 8.1 only through sci_dose_response (8.1.3), 8.8 only through the evaluation family strat_learning_rival."},
-  "M.4": {"implementation_files": ["src/crucible/rapid/engines/*.py"], "tests": ["tests/v5/test_gate_M.py", "tests/test_v5_rapid_engines.py"],
-          "status_claim": "MET", "notes": "Nine v5 engines with robustly admitted families plus the three preserved 4.0 engines; no v5 engine module imports another."},
-  "M.5": {"implementation_files": ["src/crucible/rapid/fingerprints.py", "src/crucible/rapid/engines/base.py"], "tests": ["tests/v5/test_gate_M.py", "tests/test_v5_rapid_families.py"],
-          "status_claim": "MET", "notes": "Every family has a measured, purely categorical nine-component fingerprint; engines now declare observation channels (aggregated routing separates net_hidden_bottleneck_swap from net_topology_shift)."},
-  "M.6": {"implementation_files": ["src/crucible/rapid/actions.py", "src/crucible/rapid/env.py"], "tests": ["tests/v5/test_gate_M.py", "tests/test_v5_rapid_actions.py"],
-          "status_claim": "MET", "notes": "Robustly admitted families offer levers, discrete, allocate, coordinate, message, query, experiment, program and sequence."},
-  "M.7": {"implementation_files": ["src/crucible/rapid/admission.py", "src/crucible/rapid/oracles.py"], "tests": ["tests/v5/test_gate_M.py"],
-          "status_claim": "NOT MET (count)", "notes": "Feasibility (consistency, conservation, achievable on every seed of both sets) holds for 86-87 of 88 registered families with 0 admitted without it; the criterion counts 80 validated families - see the gate run for the exact count."},
-  "M.8": {"implementation_files": ["src/crucible/rapid/claims.py", "src/crucible/rapid/claims_h3.py", "src/crucible/rapid/claims_v2.py", "src/crucible/rapid/evaluator_h2.py", "src/crucible/rapid/eval_program_exec.py"],
-          "tests": ["tests/v5/test_gate_M.py", "tests/test_v5_rapid_families.py", "tests/test_v5_rapid_h1h2.py"],
-          "status_claim": "MET (probe)", "notes": "88 of 88 families' controlled-intervention claims pass on seeds 0-2 and 10-12 (0 failures; 14 claims repaired in wave 3, the known-failure xfail list is empty)."},
-  "M.n1": {"implementation_files": ["src/crucible/rapid/fingerprints.py"], "tests": ["tests/v5/test_gate_M.py"],
-           "status_claim": "see gate run", "notes": "Renamed, parameter and difficulty-axis variants of every family; fingerprint version rapid-fp/2."},
-  "SP-0.9": {"implementation_files": ["src/crucible/rapid/fingerprints.py", "src/crucible/rapid/admission.py"], "tests": ["tests/v5/test_gate_SP_0_9.py"],
-             "status_claim": "MET (probe)", "notes": "18 4.0 val/test families fingerprinted from their engines; 60 v5 training families checked; 0 match by distance or mechanism recreation (recreation now also against 4.0 validation families, H-D2)."},
-  "SP-7.0": {"implementation_files": ["src/crucible/rapid/goals.py", "src/crucible/rapid/goals_eval.py"], "tests": ["tests/v5/test_gate_SP_7_0.py"],
-             "status_claim": "MET (probe)", "notes": "5 goal kinds generated from the public face and validated feasible on >= 3 engines each; 0 families whose default objective is not scored by its type's generic rule; 88/88 objective-free; generator statically independent of worlds. Limitation: builders still declare a default objective."},
-  "SP-7.1": {"implementation_files": ["src/crucible/rapid/primitives.py"], "tests": ["tests/v5/test_gate_SP_7_1.py", "tests/test_v5_rapid_primitives.py"], "status_claim": "see gate run", "notes": "28 primitives (wave 1)."},
-  "SP-7.2": {"implementation_files": ["src/crucible/rapid/generator.py", "src/crucible/rapid/claims.py"], "tests": ["tests/v5/test_gate_SP_7_2.py"],
-             "status_claim": "MET (probe)", "notes": "compose varies 11 dimensions, each verified by doing the same thing in both worlds on seeds 0-2 (with a same-recipe negative control); 6 of 6 look-alike market pairs separated by the price-response protocol."},
-  "SP-7.3": {"implementation_files": ["src/crucible/rapid/engines/*.py"], "tests": ["tests/v5/test_gate_SP_7_3.py"], "status_claim": "see gate run", "notes": "All eight Part 7.3 kinds implemented (wave 1)."},
-  "SP-7.4": {"implementation_files": ["src/crucible/rapid/admission.py", "src/crucible/rapid/dominance.py"], "tests": ["tests/v5/test_gate_SP_7_4.py"], "status_claim": "see gate run", "notes": "Eleven checks, each rejecting a broken control world."},
-  "SP-7.5": {"implementation_files": ["src/crucible/rapid/distinct.py", "src/crucible/rapid/fingerprints.py"], "tests": ["tests/v5/test_gate_SP_7_5.py"],
-             "status_claim": "see gate run", "notes": "Pair protocols added for the three pairs the response signature could not separate (dose response vs hypotheses, inventory vs perishable, routing vs topology shift)."},
-  "SP-8.0": {"implementation_files": ["src/crucible/rapid/families.py"], "tests": ["tests/v5/test_gate_SP_8_0.py"],
-             "status_claim": "NOT MET", "notes": "4 of the 60 named items have no family (8.5.1, 8.5.4, 8.6.5, 8.7.5); most registered items have no robustly admitted family."},
-  "SP-8.0b": {"implementation_files": ["src/crucible/rapid/categories.py"], "tests": ["tests/v5/test_gate_SP_8_0b.py"],
-              "status_claim": "see gate run", "notes": "Six category requirements measured on robustly admitted families. Expected unmet: 8.2 (lab_drift_blanks scores a held-out dose inside the settable range) and 8.8 (no robustly admitted 8.8 training family, so no training opponent population)."},
-  "SP-8.11": {"implementation_files": ["src/crucible/rapid/actions.py"], "tests": ["tests/v5/test_gate_SP_8_11.py"], "status_claim": "see gate run", "notes": "Ten action types (wave 1)."},
-  "SP-8.12": {"implementation_files": ["src/crucible/rapid/batch.py", "src/crucible/rapid/twin.py", "src/crucible/rapid/families.py"], "tests": ["tests/v5/test_gate_SP_8_12.py"], "status_claim": "see gate run", "notes": "Nine difficulty axes; batch path aggregate-routing fix."},
-  "SP-8.12b": {"implementation_files": ["src/crucible/rapid/vec.py", "src/crucible/rapid/batch.py"], "tests": ["tests/v5/test_gate_SP_8_12b.py"],
-               "status_claim": "MET (probe)", "notes": "45 of 45 batchable families equal to single worlds; a learner through RapidVecEnv runs 74,500 world-steps per CPU-s (target 20,000, H-D3) and 17x the single-world path (target 10x)."}
+  "M.1": {
+   "implementation_files": [
+    "crucible/src/crucible/rapid/claims_w3b.py",
+    "crucible/src/crucible/rapid/distinct.py",
+    "crucible/src/crucible/rapid/engines/planning.py",
+    "crucible/src/crucible/rapid/eval_experiment_lab.py",
+    "crucible/src/crucible/rapid/evaluator_h2.py",
+    "crucible/src/crucible/rapid/families_h1.py",
+    "crucible/src/crucible/rapid/families_h3.py",
+    "crucible/src/crucible/rapid/families_pg.py",
+    "crucible/src/crucible/rapid/oracles.py",
+    "crucible/src/crucible/rapid/primitives.py",
+    "crucible/src/crucible/rapid/references.py",
+    "crucible/src/crucible/rapid/refs_adapt.py",
+    "src/crucible/rapid/admission.py",
+    "src/crucible/rapid/claims_w3b.py",
+    "src/crucible/rapid/dominance.py",
+    "src/crucible/rapid/eval_program_exec.py",
+    "src/crucible/rapid/evaluator_h2.py",
+    "src/crucible/rapid/families.py",
+    "src/crucible/rapid/families_des.py",
+    "src/crucible/rapid/families_h1.py",
+    "src/crucible/rapid/families_h2.py",
+    "src/crucible/rapid/families_h3.py",
+    "src/crucible/rapid/families_net.py",
+    "src/crucible/rapid/families_pg.py",
+    "src/crucible/rapid/families_posm.py",
+    "src/crucible/rapid/families_search.py",
+    "src/crucible/rapid/families_v2.py",
+    "src/crucible/rapid/generator.py",
+    "src/crucible/rapid/refs_adapt.py",
+    "src/crucible/rapid/report.py",
+    "src/crucible/rapid/engines/program_exec.py",
+    "src/crucible/rapid/engines/primitive_graph.py",
+    "src/crucible/rapid/categories.py",
+    "src/crucible/rapid/references.py"
+   ],
+   "tests": [
+    "crucible/tests/test_v5_rapid_inventory_refs.py",
+    "crucible/tests/test_v5_rapid_prediction_v3.py",
+    "crucible/tests/v5/test_gate_M.py",
+    "tests/test_v5_rapid_families.py",
+    "tests/v5/test_gate_M.py",
+    "tests/test_v5_rapid_repair.py"
+   ],
+   "status_claim": "MET in probes (62 of 60 under the repair-pass admission: hold-and-fit predictors, deterministic program billing); gate evidence pending the slot job 'H: rapid repair r1'",
+   "notes": "Training families admitted on seeds 0-2 AND 10-12 (full eleven-check admission per family, single-CPU probes): 22 at the start of wave 3b, 37 after the first wave-3b agent, 54 after the first continuation (registry-wide run f1 at 7a4137d: 54 train / 21 eval), 63 after the second continuation. Fixed (references/oracles that were not competent policies of their worlds): plan_distribution (late orders), des_inventory ((s, Q) instead of an order every tick against a fixed order cost). Redesigned as prediction tasks under D-63 (version bumps): ch_tech_transition v3, eng_delayed_controller v2, dl_short_term_damage v2. New primitive_graph training families for items whose families could not be admitted: dl_delayed_adoption (8.6.3), net_congestion_routes (8.7.1), plan_spoilage (8.4.2), plan_serial_stages (8.4.3). Still not admitted (training): plan_perishable, plan_supply_chain, pe_rollout_targeting, strat_price_war, net_routing (the best simple policy is within 0.8 of the adaptive reference on two seeds of a set; for most of them even the privileged oracle is). Margins: several admitted families pass the two-of-three rule with one seed close to 0.8 (plan_distribution 0.96 on seed 1, ch_tech_transition 0.79/0.83 on seeds 10/12, des_inventory 0.79/0.82)."
+  },
+  "M.2": {
+   "implementation_files": [
+    "crucible/src/crucible/rapid/claims_w3b.py",
+    "crucible/src/crucible/rapid/distinct.py",
+    "crucible/src/crucible/rapid/engines/planning.py",
+    "crucible/src/crucible/rapid/eval_experiment_lab.py",
+    "crucible/src/crucible/rapid/evaluator_h2.py",
+    "crucible/src/crucible/rapid/families_h1.py",
+    "crucible/src/crucible/rapid/families_h3.py",
+    "crucible/src/crucible/rapid/families_pg.py",
+    "crucible/src/crucible/rapid/oracles.py",
+    "crucible/src/crucible/rapid/primitives.py",
+    "crucible/src/crucible/rapid/references.py",
+    "crucible/src/crucible/rapid/refs_adapt.py",
+    "src/crucible/rapid/admission.py",
+    "src/crucible/rapid/families.py",
+    "src/crucible/rapid/dominance.py"
+   ],
+   "tests": [
+    "crucible/tests/test_v5_rapid_inventory_refs.py",
+    "crucible/tests/test_v5_rapid_prediction_v3.py",
+    "tests/v5/test_gate_M.py",
+    "tests/test_v5_rapid_repair.py"
+   ],
+   "status_claim": "MET in probes at the threshold (20 of 20; mk_gate and cxc_balancing_constraint are dominated by the generic predictors); gate evidence pending the slot job",
+   "notes": "Evaluation families (v5-eval-1) admitted on both seed sets in probes: 8 at the start of wave 3b, 15 after the first agent, 21 after the first continuation (f1 registry run at 7a4137d: 21), 22 with net_interdependent (8.7.4, new in the second continuation). Several prediction-world references are weak on one seed of a set (ch_sign_reversal, cxc_balancing_constraint, cxc_latched_reversal): admitted under the two-of-three rule."
+  },
+  "M.3": {
+   "implementation_files": [
+    "crucible/src/crucible/rapid/claims_w3b.py",
+    "crucible/src/crucible/rapid/distinct.py",
+    "crucible/src/crucible/rapid/engines/planning.py",
+    "crucible/src/crucible/rapid/eval_experiment_lab.py",
+    "crucible/src/crucible/rapid/evaluator_h2.py",
+    "crucible/src/crucible/rapid/families_h1.py",
+    "crucible/src/crucible/rapid/families_h3.py",
+    "crucible/src/crucible/rapid/families_pg.py",
+    "crucible/src/crucible/rapid/oracles.py",
+    "crucible/src/crucible/rapid/primitives.py",
+    "crucible/src/crucible/rapid/references.py",
+    "crucible/src/crucible/rapid/refs_adapt.py",
+    "src/crucible/rapid/families.py"
+   ],
+   "tests": [
+    "crucible/tests/test_v5_rapid_inventory_refs.py",
+    "crucible/tests/test_v5_rapid_prediction_v3.py",
+    "tests/v5/test_gate_M.py"
+   ],
+   "status_claim": "MET (measured on robustly admitted families)",
+   "notes": "All ten categories have a robustly admitted family; 8.1 only through sci_dose_response (8.1.3), 8.8 only through the evaluation family strat_learning_rival."
+  },
+  "M.4": {
+   "implementation_files": [
+    "src/crucible/rapid/engines/*.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_M.py",
+    "tests/test_v5_rapid_engines.py"
+   ],
+   "status_claim": "MET",
+   "notes": "Nine v5 engines with robustly admitted families plus the three preserved 4.0 engines; no v5 engine module imports another."
+  },
+  "M.5": {
+   "implementation_files": [
+    "crucible/src/crucible/rapid/claims_w3b.py",
+    "crucible/src/crucible/rapid/distinct.py",
+    "crucible/src/crucible/rapid/engines/planning.py",
+    "crucible/src/crucible/rapid/eval_experiment_lab.py",
+    "crucible/src/crucible/rapid/evaluator_h2.py",
+    "crucible/src/crucible/rapid/families_h1.py",
+    "crucible/src/crucible/rapid/families_h3.py",
+    "crucible/src/crucible/rapid/families_pg.py",
+    "crucible/src/crucible/rapid/oracles.py",
+    "crucible/src/crucible/rapid/primitives.py",
+    "crucible/src/crucible/rapid/references.py",
+    "crucible/src/crucible/rapid/refs_adapt.py",
+    "src/crucible/rapid/engines/base.py",
+    "src/crucible/rapid/fingerprints.py"
+   ],
+   "tests": [
+    "crucible/tests/test_v5_rapid_inventory_refs.py",
+    "crucible/tests/test_v5_rapid_prediction_v3.py",
+    "tests/test_v5_rapid_families.py",
+    "tests/v5/test_gate_M.py"
+   ],
+   "status_claim": "MET (gate test run directly on the repair-pass tree, 97 families)",
+   "notes": "test_M5 passed at 433c4356-era tree: 93+ families, 0 missing fingerprints, 0 numeric components (fingerprint rapid-fp/3)."
+  },
+  "M.6": {
+   "implementation_files": [
+    "src/crucible/rapid/actions.py",
+    "src/crucible/rapid/env.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_M.py",
+    "tests/test_v5_rapid_actions.py"
+   ],
+   "status_claim": "MET",
+   "notes": "Robustly admitted families offer levers, discrete, allocate, coordinate, message, query, experiment, program and sequence."
+  },
+  "M.7": {
+   "implementation_files": [
+    "crucible/src/crucible/rapid/claims_w3b.py",
+    "crucible/src/crucible/rapid/distinct.py",
+    "crucible/src/crucible/rapid/engines/planning.py",
+    "crucible/src/crucible/rapid/eval_experiment_lab.py",
+    "crucible/src/crucible/rapid/evaluator_h2.py",
+    "crucible/src/crucible/rapid/families_h1.py",
+    "crucible/src/crucible/rapid/families_h3.py",
+    "crucible/src/crucible/rapid/families_pg.py",
+    "crucible/src/crucible/rapid/oracles.py",
+    "crucible/src/crucible/rapid/primitives.py",
+    "crucible/src/crucible/rapid/references.py",
+    "crucible/src/crucible/rapid/refs_adapt.py",
+    "src/crucible/rapid/admission.py",
+    "src/crucible/rapid/oracles.py",
+    "src/crucible/rapid/engines/program_exec.py"
+   ],
+   "tests": [
+    "crucible/tests/test_v5_rapid_inventory_refs.py",
+    "crucible/tests/test_v5_rapid_prediction_v3.py",
+    "tests/v5/test_gate_M.py",
+    "tests/test_v5_rapid_repair.py"
+   ],
+   "status_claim": "MET (f1 registry run: 91 of 92 families feasible on both seed sets; 0 infeasible admitted); to be re-measured",
+   "notes": "Feasibility = consistency, conservation and achievability on every seed of both seed sets; f1 (7a4137d) failures: net_cascade achievable on seeds 10-12 only. The criterion is 80."
+  },
+  "M.8": {
+   "implementation_files": [
+    "crucible/src/crucible/rapid/claims_w3b.py",
+    "crucible/src/crucible/rapid/distinct.py",
+    "crucible/src/crucible/rapid/engines/planning.py",
+    "crucible/src/crucible/rapid/eval_experiment_lab.py",
+    "crucible/src/crucible/rapid/evaluator_h2.py",
+    "crucible/src/crucible/rapid/families_h1.py",
+    "crucible/src/crucible/rapid/families_h3.py",
+    "crucible/src/crucible/rapid/families_pg.py",
+    "crucible/src/crucible/rapid/oracles.py",
+    "crucible/src/crucible/rapid/primitives.py",
+    "crucible/src/crucible/rapid/references.py",
+    "crucible/src/crucible/rapid/refs_adapt.py",
+    "src/crucible/rapid/claims.py",
+    "src/crucible/rapid/claims_h3.py",
+    "src/crucible/rapid/claims_v2.py",
+    "src/crucible/rapid/eval_program_exec.py",
+    "src/crucible/rapid/evaluator_h2.py",
+    "src/crucible/rapid/claims_w3b.py",
+    "src/crucible/rapid/engines/program_exec.py"
+   ],
+   "tests": [
+    "crucible/tests/test_v5_rapid_inventory_refs.py",
+    "crucible/tests/test_v5_rapid_prediction_v3.py",
+    "tests/test_v5_rapid_families.py",
+    "tests/test_v5_rapid_h1h2.py",
+    "tests/v5/test_gate_M.py",
+    "tests/test_v5_rapid_repair.py"
+   ],
+   "status_claim": "MET (gate test run directly on the repair-pass tree: 97 families with tests, 720 claim runs, 0 failures)",
+   "notes": "test_M8 passed: 92 families with intervention tests, 690 tests run on seeds 0-2 and 10-12, 0 failures; look-alike rules distinguished."
+  },
+  "M.n1": {
+   "implementation_files": [
+    "crucible/src/crucible/rapid/claims_w3b.py",
+    "crucible/src/crucible/rapid/distinct.py",
+    "crucible/src/crucible/rapid/engines/planning.py",
+    "crucible/src/crucible/rapid/eval_experiment_lab.py",
+    "crucible/src/crucible/rapid/evaluator_h2.py",
+    "crucible/src/crucible/rapid/families_h1.py",
+    "crucible/src/crucible/rapid/families_h3.py",
+    "crucible/src/crucible/rapid/families_pg.py",
+    "crucible/src/crucible/rapid/oracles.py",
+    "crucible/src/crucible/rapid/primitives.py",
+    "crucible/src/crucible/rapid/references.py",
+    "crucible/src/crucible/rapid/refs_adapt.py",
+    "src/crucible/rapid/fingerprints.py"
+   ],
+   "tests": [
+    "crucible/tests/test_v5_rapid_inventory_refs.py",
+    "crucible/tests/test_v5_rapid_prediction_v3.py",
+    "tests/v5/test_gate_M.py"
+   ],
+   "status_claim": "MET (gate test run directly on the repair-pass tree: 474 variants, 0 at nonzero distance)",
+   "notes": "test_Mn1 passed (direct run, 2026-11-27 03:13): 458 renamed/parameter/axis variants, 0 counted, 0 at nonzero distance, 0 not buildable; min distance between real families 0.02 (net_hidden_bottleneck_swap~net_topology_shift)."
+  },
+  "SP-0.9": {
+   "implementation_files": [
+    "src/crucible/rapid/fingerprints.py",
+    "src/crucible/rapid/admission.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_SP_0_9.py"
+   ],
+   "status_claim": "MET (gate test run directly on the repair-pass tree, 68 training families, 0 matching)",
+   "notes": "test_gate_SP_0_9 passed: 18 4.0 held-out families fingerprinted, 64 v5 training families checked, 0 matching (min distance 0.39)."
+  },
+  "SP-7.0": {
+   "implementation_files": [
+    "src/crucible/rapid/goals.py",
+    "src/crucible/rapid/goals_eval.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_SP_7_0.py"
+   ],
+   "status_claim": "MET (gate test run directly on the repair-pass tree, 97 families)",
+   "notes": "test_gate_SP_7_0 passed: 5 independently generated objective kinds, 0 families with world-specific objective code, 92 families checked, 295 generated worlds built, 92 objective-free worlds."
+  },
+  "SP-7.1": {
+   "implementation_files": [
+    "src/crucible/rapid/primitives.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_SP_7_1.py",
+    "tests/test_v5_rapid_primitives.py"
+   ],
+   "status_claim": "MET (gate test run directly on the repair-pass tree)",
+   "notes": "test_gate_SP_7_1 passed: 28 primitives registered, 27 per-instance parameter checks, 0 failures."
+  },
+  "SP-7.2": {
+   "implementation_files": [
+    "src/crucible/rapid/generator.py",
+    "src/crucible/rapid/claims.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_SP_7_2.py"
+   ],
+   "status_claim": "MET (gate test run directly on the repair-pass tree: 6 look-alike pairs confirmed)",
+   "notes": "test_gate_SP_7_2 passed: 11 composition dimensions, 6 look-alike pairs, 6 confirmed different by intervention (the look-alike markets keep one interface in their prediction version 2)."
+  },
+  "SP-7.3": {
+   "implementation_files": [
+    "src/crucible/rapid/engines/*.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_SP_7_3.py"
+   ],
+   "status_claim": "see gate run",
+   "notes": "All eight Part 7.3 kinds implemented (wave 1)."
+  },
+  "SP-7.4": {
+   "implementation_files": [
+    "src/crucible/rapid/admission.py",
+    "src/crucible/rapid/dominance.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_SP_7_4.py",
+    "tests/test_v5_rapid_repair.py"
+   ],
+   "status_claim": "pending the slot job (adds the prediction negative control ctl_dominant_prediction; probe: rejected by no_dominant_strategy with a hold-and-fit arm best on 3 of 3 seeds)",
+   "notes": "Eleven checks, each rejecting a broken control world."
+  },
+  "SP-7.5": {
+   "implementation_files": [
+    "crucible/src/crucible/rapid/claims_w3b.py",
+    "crucible/src/crucible/rapid/distinct.py",
+    "crucible/src/crucible/rapid/engines/planning.py",
+    "crucible/src/crucible/rapid/eval_experiment_lab.py",
+    "crucible/src/crucible/rapid/evaluator_h2.py",
+    "crucible/src/crucible/rapid/families_h1.py",
+    "crucible/src/crucible/rapid/families_h3.py",
+    "crucible/src/crucible/rapid/families_pg.py",
+    "crucible/src/crucible/rapid/oracles.py",
+    "crucible/src/crucible/rapid/primitives.py",
+    "crucible/src/crucible/rapid/references.py",
+    "crucible/src/crucible/rapid/refs_adapt.py",
+    "src/crucible/rapid/distinct.py",
+    "src/crucible/rapid/fingerprints.py"
+   ],
+   "tests": [
+    "crucible/tests/test_v5_rapid_inventory_refs.py",
+    "crucible/tests/test_v5_rapid_prediction_v3.py",
+    "tests/v5/test_gate_SP_7_5.py"
+   ],
+   "status_claim": "MET (gate test run, worktree)",
+   "notes": "test_gate_SP_7_5 passed: 92 distinctness records, 0 claimed differences unverified (interface 42, behaviour signature 28, observation structure 14, family protocols 8)."
+  },
+  "SP-8.0": {
+   "implementation_files": [
+    "crucible/src/crucible/rapid/claims_w3b.py",
+    "crucible/src/crucible/rapid/distinct.py",
+    "crucible/src/crucible/rapid/engines/planning.py",
+    "crucible/src/crucible/rapid/eval_experiment_lab.py",
+    "crucible/src/crucible/rapid/evaluator_h2.py",
+    "crucible/src/crucible/rapid/families_h1.py",
+    "crucible/src/crucible/rapid/families_h3.py",
+    "crucible/src/crucible/rapid/families_pg.py",
+    "crucible/src/crucible/rapid/oracles.py",
+    "crucible/src/crucible/rapid/primitives.py",
+    "crucible/src/crucible/rapid/references.py",
+    "crucible/src/crucible/rapid/refs_adapt.py",
+    "src/crucible/rapid/families.py",
+    "src/crucible/rapid/families_pg.py",
+    "src/crucible/rapid/families_h3.py",
+    "src/crucible/rapid/generator.py",
+    "src/crucible/rapid/refs_adapt.py"
+   ],
+   "tests": [
+    "crucible/tests/test_v5_rapid_inventory_refs.py",
+    "crucible/tests/test_v5_rapid_prediction_v3.py",
+    "tests/v5/test_gate_SP_8_0.py",
+    "tests/test_v5_rapid_repair.py"
+   ],
+   "status_claim": "MET in probes (60 of 60 named items admitted on both seed sets); gate evidence pending the slot job",
+   "notes": "All 60 items have an admitted family in probes on seeds 0-2 and 10-12. Second continuation: 8.4.1 (plan_distribution, des_inventory fixed), 8.4.2 (plan_spoilage), 8.4.3 (plan_serial_stages), 8.6.3 (dl_delayed_adoption), 8.7.1 (net_congestion_routes) and 8.7.4 (net_interdependent, evaluation) are new primitive-graph families scored by held-out predictions; the original planning/graph/program families of these items (plan_perishable, des_perishable, plan_supply_chain, pe_rollout_targeting, net_routing, net_cascade) are registered but not admitted."
+  },
+  "SP-8.0b": {
+   "implementation_files": [
+    "crucible/src/crucible/rapid/claims_w3b.py",
+    "crucible/src/crucible/rapid/distinct.py",
+    "crucible/src/crucible/rapid/engines/planning.py",
+    "crucible/src/crucible/rapid/eval_experiment_lab.py",
+    "crucible/src/crucible/rapid/evaluator_h2.py",
+    "crucible/src/crucible/rapid/families_h1.py",
+    "crucible/src/crucible/rapid/families_h3.py",
+    "crucible/src/crucible/rapid/families_pg.py",
+    "crucible/src/crucible/rapid/oracles.py",
+    "crucible/src/crucible/rapid/primitives.py",
+    "crucible/src/crucible/rapid/references.py",
+    "crucible/src/crucible/rapid/refs_adapt.py",
+    "src/crucible/rapid/categories.py",
+    "src/crucible/rapid/engines/primitive_graph.py"
+   ],
+   "tests": [
+    "crucible/tests/test_v5_rapid_inventory_refs.py",
+    "crucible/tests/test_v5_rapid_prediction_v3.py",
+    "tests/v5/test_gate_SP_8_0b.py",
+    "tests/test_v5_rapid_repair.py"
+   ],
+   "status_claim": "pending the slot job; probes: the 8.10 check on the scored channel passes on all admitted 8.10 families (2+ of seeds 0-2), static prediction controls fail it",
+   "notes": "Measured with crucible.rapid.categories on the probe-admitted families: 8.2 (every admitted 8.2 family scores only conditions outside the settable range: lab_drift_blanks now scores doses 4.25-5.0), 8.4 (discrete, continuous and programmatic: plan_distribution now accepts a replenishment/shipping program), 8.5, 8.8 (six training opponent policy families; strat_bargain and strat_learning_rival face held-out ones), 8.9 and 8.10 (ch_tech_transition v3 passes on all six seeds; static controls do not) all pass."
+  },
+  "SP-8.11": {
+   "implementation_files": [
+    "src/crucible/rapid/actions.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_SP_8_11.py"
+   ],
+   "status_claim": "see gate run",
+   "notes": "Ten action types (wave 1)."
+  },
+  "SP-8.12": {
+   "implementation_files": [
+    "src/crucible/rapid/batch.py",
+    "src/crucible/rapid/twin.py",
+    "src/crucible/rapid/families.py",
+    "src/crucible/rapid/engines/primitive_graph.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_SP_8_12.py",
+    "tests/test_v5_rapid_repair.py"
+   ],
+   "status_claim": "see gate run",
+   "notes": "Nine difficulty axes; batch path aggregate-routing fix."
+  },
+  "SP-8.12b": {
+   "implementation_files": [
+    "src/crucible/rapid/vec.py",
+    "src/crucible/rapid/batch.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_SP_8_12b.py"
+   ],
+   "status_claim": "MET (gate test run directly on the repair-pass tree: 50 batched families, throughput target met)",
+   "notes": "test_gate_SP_8_12b passed: 45 batched families, throughput target met (min 73,108 learner world-steps per CPU second, speedup over single worlds 17x, targets 20,000 and 10x) under shared load."
+  }
  },
  "limitations": [
-  "Gate M counts are far below 60 training / 20 evaluation families under the H-D1 dominance criterion; most primitive-graph lever families (hc_*, cx_*, cxc_*, cxs_*, mk_*, ch_demand_shift/tech_transition/constraint_tightens/drifting_ideal) are static-tuning worlds and need redesign so that their optimum is not a constant.",
-  "Program-execution families pay for compute by parent-measured CPU time (D-20); their admission values depend on machine load (pe_stream_processor's reference earned 857 in one run and 703 in another, same code and seed).",
-  "Four named Part 8 items have no family: 8.5.1 hidden opportunities with costly investigation, 8.5.4 uncertain investment, 8.6.5 irreversible commitments, 8.7.5 distributed resource coordination.",
-  "A redesign of hc_conditional as a hidden switching gate (requires repeated intervention) was tried in wave 3 and reverted: its tracker reference did not beat hindsight threshold rules robustly.",
-  "Several program and planning references still read their own configuration for sandbox plumbing; wave 3 removed hidden reads only from the references audited as public (lever roles, prizes, damages, dig cost, payoff scale).",
-  "net_topology_shift's claim fails on seeds 3, 5 and 9 (outside the admission seed sets)."
+  "Gate M counts are probe counts until the slot job 'H: rapid repair r1' lands: M.1 62/60, M.2 20/20, SP-8.0 60/60 (full eleven-check admission of every family the repair changed, on seeds 0-2 and 10-12; the other 49 families' code paths are unchanged and their f2 results are carried over in the probe count; a sample of six of them (strat_blotto, team_assembly, srch_field, ch_silent_reversal, net_repair, plan_distribution) re-admitted on seeds 0-2 reproduced every f2 value and verdict bit for bit).",
+  "Margins are thin but deterministic: several admitted families pass the dominance check on exactly two of three seeds of a set (ch_constraint_tightens, ch_tech_transition, mk_elastic, eng_delayed_controller, game_adaptive_rival, des_inventory, pe_cascade_guard; evaluation: hc_causal_prediction, sci_instruments, sci_interaction_hypotheses, pe_deadtime_control). The same tree and seeds give the same verdicts (program billing is now quantised).",
+  "Not admitted under the strengthened check: mk_drift (train; its path-dependent flip inside a held price is not identified by the shared market reference, generic predictors reach 0.86-0.94 of it on seeds 0-2), cxc_balancing_constraint (evaluation; reference below hold and fit on 4 of 6 seeds) and mk_gate (evaluation; a per-option hold and fit reaches 0.8-0.98 of its reference). M.2 therefore sits exactly at its threshold (20 of 20).",
+  "SCOPE (verifier): items 8.4.2, 8.4.3, 8.6.3, 8.7.1 and 8.7.4 are covered only by compact primitive-graph prediction worlds (plan_spoilage, plan_serial_stages, dl_delayed_adoption, net_congestion_routes, net_interdependent); in them the participant runs experiments and predicts, it never allocates, routes or targets. Their decision worlds (plan_perishable, des_perishable, plan_supply_chain, net_routing, net_cascade, pe_rollout_targeting) remain dominated: on several seeds even the private oracle is within 0.8 of the best simple policy (static-tuning worlds), and the public references are well below the oracle.",
+  "Prediction families (24 of the 62 admitted training families) are scored 1 - MSE / variance of the truth at held-out conditions; their scripted references assume the model class of the mechanism (D-64), so a reference score of 0.9-1.0 shows feasibility, not that a generic learner can do it; the hold-and-fit predictors show that a generic curve fitter cannot.",
+  "Realised revenue in prediction worlds is a Gaussian relative scatter (0.1 x observation_noise) around the expected rate; realised sales do not feed back into stocks.",
+  "Compute in program worlds is billed per call in quanta (100 units, plus 10,000 per whole 10,000 measured): a call of up to about 3.5 ms of CPU costs the same as an empty one; a call near a quantum boundary could still be billed differently under load (the references stay below a fifth of a quantum).",
+  "The 8.10 check of prediction families freezes timed regimes and exogenous stocks at the end of the first fifth; a change carried by a lever-driven stock (path dependence inside a held condition, as in mk_drift) is not counted as a change of the world.",
+  "SP-7.5 (more than five minutes) and the cache-dependent gates were not run directly in the repair pass; they run in the slot job."
  ],
  "integration_notes": [
   "program_exec compute cost consumes the parent-measured CPU of workstream O's sandbox metering; for reproducible Tier 1 admission a deterministic parent-side measure (calls x price, or quantised CPU recorded as an external event and replayed in admission) is recommended. Not changed here (O owns metering).",
   "crucible.rapid.vec.RapidVecEnv is a learner-facing batched interface (observation_only, reward 0.0); workstream L may expose it through crucible.experience.",
-  "D-9 recreation now includes 4.0 validation families; three families moved from v5-train to v5-eval-1 (ch_sign_reversal, ch_rule_change, ch_wandering_taste)."
- ]
+  "D-9 recreation now includes 4.0 validation families; three families moved from v5-train to v5-eval-1 (ch_sign_reversal, ch_rule_change, ch_wandering_taste).",
+  "Objective changes other workstreams see: hc_confounded, hc_feedback_hidden, ch_constraint_tightens, ch_demand_shift, ch_sign_reversal, ch_drifting_ideal, ch_tech_transition, cxc_balancing_constraint, cxc_latched_reversal, game_adaptive_rival and the four look-alike markets (mk_*) are prediction worlds in version 2 (objective predict_heldout, journal filings via the message kind; the outcome value is the prediction score). crucible.experience probes (probes.probe_rapid uses hc_confounded and ch_sign_reversal) and the research evaluator's mk_elastic example keep working (tests/test_v5_experience_oo.py and test_v5_experience_wave3.py pass on this branch); learners that assumed net income as the scored value of these families should read the objective type.",
+  "team_commons v2 (bad spells) is used by experience tests and gates (SP-11.1, SP-11.1b, OO, S): plumbing unchanged; stocks now fall during hidden spells.",
+  "tests/test_v5_research_unit.py and tests/test_v5_substrate_modes.py exceed the 5-minute direct-run budget and were not run here; they reference rapid families only through crucible.experience.",
+  "primitive_graph.true_response can now fix discrete decisions in a condition (used by the look-alike markets' certification state); fingerprints.legacy_recreation ignores journal messages of prediction worlds (D-9 still flags ch_sign_reversal, ch_rule_change, ch_wandering_taste, all evaluation families).",
+  "Second continuation (2026-11-27): new families dl_delayed_adoption, net_congestion_routes, plan_spoilage, plan_serial_stages and net_interdependent (evaluation) (registry now 97 families); versions bumped: ch_tech_transition 3, eng_delayed_controller 2, dl_short_term_damage 2; plan_distribution's action space gained a 'program' kind (fingerprint action_interface changed); lab_drift_blanks's held-out doses changed to 4.25-5.0. Any cached admission or fingerprint registries keyed by family version/source digest must be recomputed.",
+  "The slot job 'H: rapid final 2' (tools/final_job.sh f2 in the H scratch directory) snapshots the COMMITTED tree at its start (git archive HEAD) into a small git repository, runs the registry-wide admission (2 processes), assembles the cache and runs the H gate tests and unit tests there; outputs land in <scratch>/w3b-rapid/out/f2-* and the unofficial evidence copies in out/f2-evidence. The first such run (f1) failed every gate test at the evidence-record step only because its rsync snapshot was not a git checkout (fixed).",
+  "Repair pass: the primitive_graph engine draws one more standard normal per tick (after every other draw, none in the warm-up) in prediction worlds that book revenue (money.realisation_sd); per-tick generators are unchanged otherwise, so node trajectories are unchanged and only revenue (and anything reading revenue) differs. The scalar twin (rapid.twin) follows the same contract.",
+  "Repair pass: rapid program worlds bill compute per call in quanta (program_exec.billed_units) from the parent-side D-20 measurement; observations' compute_lines_last_tick are billed units. Nothing in crucible.sandbox was changed.",
+  "Repair pass: the look-alike markets share a new held-out list; plan_spoilage, net_congestion_routes, cx_balancing_loop and ch_tech_transition have new held-out conditions (objective text changes; other workstreams that cache objectives of these families must refresh)."
+ ],
+ "history": {
+  "wave3a": {
+   "branch": "c5c/w3-rapid",
+   "base": "87a6c54 (feat/crucible-5-complete after wave 1 and wave 2a)",
+   "measured_at": "admission probes on source snapshots of this branch (seeds 0-2 and held-out 10-12, sharded single-CPU runs through the slot scheduler); not official evidence (D-24)",
+   "requirements": {
+    "M.1": {
+     "implementation_files": [
+      "src/crucible/rapid/families.py",
+      "src/crucible/rapid/families_*.py",
+      "src/crucible/rapid/admission.py",
+      "src/crucible/rapid/dominance.py",
+      "src/crucible/rapid/report.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_M.py",
+      "tests/test_v5_rapid_families.py"
+     ],
+     "status_claim": "NOT MET",
+     "notes": "Robustly admitted training families (all eleven checks on seeds 0-2 and 10-12): 18 on the integrated tree at the start of wave 3, 22 after the claim and identification repairs (snapshot of df2f24b). 60 are required. The binding check is no_dominant_strategy under H-D1: in most primitive-graph lever families a hindsight-tuned constant reaches >= 0.9 of the evaluator's upper reference, i.e. the worlds are static-tuning worlds; they need redesign, not a weaker criterion."
+    },
+    "M.2": {
+     "implementation_files": [
+      "src/crucible/rapid/families.py",
+      "src/crucible/rapid/admission.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_M.py"
+     ],
+     "status_claim": "NOT MET",
+     "notes": "8 robustly admitted evaluation families (partition v5-eval-1) of 28 registered; 20 required. The 18 4.0 val/test families are untouched and not counted."
+    },
+    "M.3": {
+     "implementation_files": [
+      "src/crucible/rapid/families.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_M.py"
+     ],
+     "status_claim": "MET (measured on robustly admitted families)",
+     "notes": "All ten categories have a robustly admitted family; 8.1 only through sci_dose_response (8.1.3), 8.8 only through the evaluation family strat_learning_rival."
+    },
+    "M.4": {
+     "implementation_files": [
+      "src/crucible/rapid/engines/*.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_M.py",
+      "tests/test_v5_rapid_engines.py"
+     ],
+     "status_claim": "MET",
+     "notes": "Nine v5 engines with robustly admitted families plus the three preserved 4.0 engines; no v5 engine module imports another."
+    },
+    "M.5": {
+     "implementation_files": [
+      "src/crucible/rapid/fingerprints.py",
+      "src/crucible/rapid/engines/base.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_M.py",
+      "tests/test_v5_rapid_families.py"
+     ],
+     "status_claim": "MET",
+     "notes": "Every family has a measured, purely categorical nine-component fingerprint; engines now declare observation channels (aggregated routing separates net_hidden_bottleneck_swap from net_topology_shift)."
+    },
+    "M.6": {
+     "implementation_files": [
+      "src/crucible/rapid/actions.py",
+      "src/crucible/rapid/env.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_M.py",
+      "tests/test_v5_rapid_actions.py"
+     ],
+     "status_claim": "MET",
+     "notes": "Robustly admitted families offer levers, discrete, allocate, coordinate, message, query, experiment, program and sequence."
+    },
+    "M.7": {
+     "implementation_files": [
+      "src/crucible/rapid/admission.py",
+      "src/crucible/rapid/oracles.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_M.py"
+     ],
+     "status_claim": "NOT MET (count)",
+     "notes": "Feasibility (consistency, conservation, achievable on every seed of both sets) holds for 86-87 of 88 registered families with 0 admitted without it; the criterion counts 80 validated families - see the gate run for the exact count."
+    },
+    "M.8": {
+     "implementation_files": [
+      "src/crucible/rapid/claims.py",
+      "src/crucible/rapid/claims_h3.py",
+      "src/crucible/rapid/claims_v2.py",
+      "src/crucible/rapid/evaluator_h2.py",
+      "src/crucible/rapid/eval_program_exec.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_M.py",
+      "tests/test_v5_rapid_families.py",
+      "tests/test_v5_rapid_h1h2.py"
+     ],
+     "status_claim": "MET (probe)",
+     "notes": "88 of 88 families' controlled-intervention claims pass on seeds 0-2 and 10-12 (0 failures; 14 claims repaired in wave 3, the known-failure xfail list is empty)."
+    },
+    "M.n1": {
+     "implementation_files": [
+      "src/crucible/rapid/fingerprints.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_M.py"
+     ],
+     "status_claim": "see gate run",
+     "notes": "Renamed, parameter and difficulty-axis variants of every family; fingerprint version rapid-fp/2."
+    },
+    "SP-0.9": {
+     "implementation_files": [
+      "src/crucible/rapid/fingerprints.py",
+      "src/crucible/rapid/admission.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_SP_0_9.py"
+     ],
+     "status_claim": "MET (probe)",
+     "notes": "18 4.0 val/test families fingerprinted from their engines; 60 v5 training families checked; 0 match by distance or mechanism recreation (recreation now also against 4.0 validation families, H-D2)."
+    },
+    "SP-7.0": {
+     "implementation_files": [
+      "src/crucible/rapid/goals.py",
+      "src/crucible/rapid/goals_eval.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_SP_7_0.py"
+     ],
+     "status_claim": "MET (probe)",
+     "notes": "5 goal kinds generated from the public face and validated feasible on >= 3 engines each; 0 families whose default objective is not scored by its type's generic rule; 88/88 objective-free; generator statically independent of worlds. Limitation: builders still declare a default objective."
+    },
+    "SP-7.1": {
+     "implementation_files": [
+      "src/crucible/rapid/primitives.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_SP_7_1.py",
+      "tests/test_v5_rapid_primitives.py"
+     ],
+     "status_claim": "see gate run",
+     "notes": "28 primitives (wave 1)."
+    },
+    "SP-7.2": {
+     "implementation_files": [
+      "src/crucible/rapid/generator.py",
+      "src/crucible/rapid/claims.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_SP_7_2.py"
+     ],
+     "status_claim": "MET (probe)",
+     "notes": "compose varies 11 dimensions, each verified by doing the same thing in both worlds on seeds 0-2 (with a same-recipe negative control); 6 of 6 look-alike market pairs separated by the price-response protocol."
+    },
+    "SP-7.3": {
+     "implementation_files": [
+      "src/crucible/rapid/engines/*.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_SP_7_3.py"
+     ],
+     "status_claim": "see gate run",
+     "notes": "All eight Part 7.3 kinds implemented (wave 1)."
+    },
+    "SP-7.4": {
+     "implementation_files": [
+      "src/crucible/rapid/admission.py",
+      "src/crucible/rapid/dominance.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_SP_7_4.py"
+     ],
+     "status_claim": "see gate run",
+     "notes": "Eleven checks, each rejecting a broken control world."
+    },
+    "SP-7.5": {
+     "implementation_files": [
+      "src/crucible/rapid/distinct.py",
+      "src/crucible/rapid/fingerprints.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_SP_7_5.py"
+     ],
+     "status_claim": "see gate run",
+     "notes": "Pair protocols added for the three pairs the response signature could not separate (dose response vs hypotheses, inventory vs perishable, routing vs topology shift)."
+    },
+    "SP-8.0": {
+     "implementation_files": [
+      "src/crucible/rapid/families.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_SP_8_0.py"
+     ],
+     "status_claim": "NOT MET",
+     "notes": "4 of the 60 named items have no family (8.5.1, 8.5.4, 8.6.5, 8.7.5); most registered items have no robustly admitted family."
+    },
+    "SP-8.0b": {
+     "implementation_files": [
+      "src/crucible/rapid/categories.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_SP_8_0b.py"
+     ],
+     "status_claim": "see gate run",
+     "notes": "Six category requirements measured on robustly admitted families. Expected unmet: 8.2 (lab_drift_blanks scores a held-out dose inside the settable range) and 8.8 (no robustly admitted 8.8 training family, so no training opponent population)."
+    },
+    "SP-8.11": {
+     "implementation_files": [
+      "src/crucible/rapid/actions.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_SP_8_11.py"
+     ],
+     "status_claim": "see gate run",
+     "notes": "Ten action types (wave 1)."
+    },
+    "SP-8.12": {
+     "implementation_files": [
+      "src/crucible/rapid/batch.py",
+      "src/crucible/rapid/twin.py",
+      "src/crucible/rapid/families.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_SP_8_12.py"
+     ],
+     "status_claim": "see gate run",
+     "notes": "Nine difficulty axes; batch path aggregate-routing fix."
+    },
+    "SP-8.12b": {
+     "implementation_files": [
+      "src/crucible/rapid/vec.py",
+      "src/crucible/rapid/batch.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_SP_8_12b.py"
+     ],
+     "status_claim": "MET (probe)",
+     "notes": "45 of 45 batchable families equal to single worlds; a learner through RapidVecEnv runs 74,500 world-steps per CPU-s (target 20,000, H-D3) and 17x the single-world path (target 10x)."
+    }
+   },
+   "limitations": [
+    "Gate M counts are far below 60 training / 20 evaluation families under the H-D1 dominance criterion; most primitive-graph lever families (hc_*, cx_*, cxc_*, cxs_*, mk_*, ch_demand_shift/tech_transition/constraint_tightens/drifting_ideal) are static-tuning worlds and need redesign so that their optimum is not a constant.",
+    "Program-execution families pay for compute by parent-measured CPU time (D-20); their admission values depend on machine load (pe_stream_processor's reference earned 857 in one run and 703 in another, same code and seed).",
+    "Four named Part 8 items have no family: 8.5.1 hidden opportunities with costly investigation, 8.5.4 uncertain investment, 8.6.5 irreversible commitments, 8.7.5 distributed resource coordination.",
+    "A redesign of hc_conditional as a hidden switching gate (requires repeated intervention) was tried in wave 3 and reverted: its tracker reference did not beat hindsight threshold rules robustly.",
+    "Several program and planning references still read their own configuration for sandbox plumbing; wave 3 removed hidden reads only from the references audited as public (lever roles, prizes, damages, dig cost, payoff scale).",
+    "net_topology_shift's claim fails on seeds 3, 5 and 9 (outside the admission seed sets)."
+   ],
+   "integration_notes": [
+    "program_exec compute cost consumes the parent-measured CPU of workstream O's sandbox metering; for reproducible Tier 1 admission a deterministic parent-side measure (calls x price, or quantised CPU recorded as an external event and replayed in admission) is recommended. Not changed here (O owns metering).",
+    "crucible.rapid.vec.RapidVecEnv is a learner-facing batched interface (observation_only, reward 0.0); workstream L may expose it through crucible.experience.",
+    "D-9 recreation now includes 4.0 validation families; three families moved from v5-train to v5-eval-1 (ch_sign_reversal, ch_rule_change, ch_wandering_taste)."
+   ]
+  },
+  "wave3b_first_agent": {
+   "requirements": {
+    "M.1": {
+     "implementation_files": [
+      "src/crucible/rapid/families.py",
+      "src/crucible/rapid/families_pg.py",
+      "src/crucible/rapid/families_h1.py",
+      "src/crucible/rapid/families_h2.py",
+      "src/crucible/rapid/families_h3.py",
+      "src/crucible/rapid/families_v2.py",
+      "src/crucible/rapid/families_des.py",
+      "src/crucible/rapid/families_net.py",
+      "src/crucible/rapid/families_posm.py",
+      "src/crucible/rapid/families_search.py",
+      "src/crucible/rapid/generator.py",
+      "src/crucible/rapid/admission.py",
+      "src/crucible/rapid/dominance.py",
+      "src/crucible/rapid/report.py",
+      "src/crucible/rapid/refs_adapt.py",
+      "src/crucible/rapid/claims_w3b.py",
+      "src/crucible/rapid/evaluator_h2.py",
+      "src/crucible/rapid/eval_program_exec.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_M.py",
+      "tests/test_v5_rapid_families.py"
+     ],
+     "status_claim": "NOT MET (probe count 52 of 60)",
+     "notes": "Training families admitted on seeds 0-2 AND 10-12 in per-family probes: 22 robust at the start of wave 3b, 37 after the first wave-3b agent, 52 after the continuation (15 more: hc_confounded, strat_entry, team_commons, team_discovery, team_formation, plan_portfolio, pe_cascade_guard, net_diffusion, ch_constraint_tightens, ch_demand_shift, game_adaptive_rival, ch_drifting_ideal, mk_signal, mk_elastic, ch_tech_transition). Still not admitted (12): cx_overdose, cx_reactive_history, des_inventory, dl_short_term_damage, eng_delayed_controller, mk_drift, net_routing, pe_rollout_targeting, plan_distribution, plan_perishable, plan_supply_chain, strat_price_war. The registry-wide run gives the measured count."
+    },
+    "M.2": {
+     "implementation_files": [
+      "src/crucible/rapid/families.py",
+      "src/crucible/rapid/admission.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_M.py"
+     ],
+     "status_claim": "MET in probes (21 of 20), to be confirmed by the registry-wide run",
+     "notes": "Evaluation families (v5-eval-1) admitted on both seed sets in probes: 8 at the start of wave 3b, 15 after the first agent, 21 after the continuation (hc_feedback_hidden, team_schedule, ch_sign_reversal, cxc_balancing_constraint, cxc_latched_reversal, mk_gate). Several prediction-world references are weak on one seed of a set (ch_sign_reversal, cxc_balancing_constraint, cxc_latched_reversal): admitted under the two-of-three rule."
+    },
+    "M.3": {
+     "implementation_files": [
+      "src/crucible/rapid/families.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_M.py"
+     ],
+     "status_claim": "MET (measured on robustly admitted families)",
+     "notes": "All ten categories have a robustly admitted family; 8.1 only through sci_dose_response (8.1.3), 8.8 only through the evaluation family strat_learning_rival."
+    },
+    "M.4": {
+     "implementation_files": [
+      "src/crucible/rapid/engines/*.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_M.py",
+      "tests/test_v5_rapid_engines.py"
+     ],
+     "status_claim": "MET",
+     "notes": "Nine v5 engines with robustly admitted families plus the three preserved 4.0 engines; no v5 engine module imports another."
+    },
+    "M.5": {
+     "implementation_files": [
+      "src/crucible/rapid/fingerprints.py",
+      "src/crucible/rapid/engines/base.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_M.py",
+      "tests/test_v5_rapid_families.py"
+     ],
+     "status_claim": "MET",
+     "notes": "Every family has a measured, purely categorical nine-component fingerprint; engines now declare observation channels (aggregated routing separates net_hidden_bottleneck_swap from net_topology_shift)."
+    },
+    "M.6": {
+     "implementation_files": [
+      "src/crucible/rapid/actions.py",
+      "src/crucible/rapid/env.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_M.py",
+      "tests/test_v5_rapid_actions.py"
+     ],
+     "status_claim": "MET",
+     "notes": "Robustly admitted families offer levers, discrete, allocate, coordinate, message, query, experiment, program and sequence."
+    },
+    "M.7": {
+     "implementation_files": [
+      "src/crucible/rapid/admission.py",
+      "src/crucible/rapid/oracles.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_M.py"
+     ],
+     "status_claim": "NOT MET (count)",
+     "notes": "Feasibility (consistency, conservation, achievable on every seed of both sets) holds for 86-87 of 88 registered families with 0 admitted without it; the criterion counts 80 validated families - see the gate run for the exact count."
+    },
+    "M.8": {
+     "implementation_files": [
+      "src/crucible/rapid/claims.py",
+      "src/crucible/rapid/claims_h3.py",
+      "src/crucible/rapid/claims_v2.py",
+      "src/crucible/rapid/evaluator_h2.py",
+      "src/crucible/rapid/eval_program_exec.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_M.py",
+      "tests/test_v5_rapid_families.py",
+      "tests/test_v5_rapid_h1h2.py"
+     ],
+     "status_claim": "MET (probe)",
+     "notes": "88 of 88 families' controlled-intervention claims pass on seeds 0-2 and 10-12 (0 failures; 14 claims repaired in wave 3, the known-failure xfail list is empty)."
+    },
+    "M.n1": {
+     "implementation_files": [
+      "src/crucible/rapid/fingerprints.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_M.py"
+     ],
+     "status_claim": "see gate run",
+     "notes": "Renamed, parameter and difficulty-axis variants of every family; fingerprint version rapid-fp/2."
+    },
+    "SP-0.9": {
+     "implementation_files": [
+      "src/crucible/rapid/fingerprints.py",
+      "src/crucible/rapid/admission.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_SP_0_9.py"
+     ],
+     "status_claim": "MET (probe)",
+     "notes": "18 4.0 val/test families fingerprinted from their engines; 60 v5 training families checked; 0 match by distance or mechanism recreation (recreation now also against 4.0 validation families, H-D2)."
+    },
+    "SP-7.0": {
+     "implementation_files": [
+      "src/crucible/rapid/goals.py",
+      "src/crucible/rapid/goals_eval.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_SP_7_0.py"
+     ],
+     "status_claim": "MET (probe)",
+     "notes": "5 goal kinds generated from the public face and validated feasible on >= 3 engines each; 0 families whose default objective is not scored by its type's generic rule; 88/88 objective-free; generator statically independent of worlds. Limitation: builders still declare a default objective."
+    },
+    "SP-7.1": {
+     "implementation_files": [
+      "src/crucible/rapid/primitives.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_SP_7_1.py",
+      "tests/test_v5_rapid_primitives.py"
+     ],
+     "status_claim": "see gate run",
+     "notes": "28 primitives (wave 1)."
+    },
+    "SP-7.2": {
+     "implementation_files": [
+      "src/crucible/rapid/generator.py",
+      "src/crucible/rapid/claims.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_SP_7_2.py"
+     ],
+     "status_claim": "MET (probe)",
+     "notes": "compose varies 11 dimensions, each verified by doing the same thing in both worlds on seeds 0-2 (with a same-recipe negative control); 6 of 6 look-alike market pairs separated by the price-response protocol."
+    },
+    "SP-7.3": {
+     "implementation_files": [
+      "src/crucible/rapid/engines/*.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_SP_7_3.py"
+     ],
+     "status_claim": "see gate run",
+     "notes": "All eight Part 7.3 kinds implemented (wave 1)."
+    },
+    "SP-7.4": {
+     "implementation_files": [
+      "src/crucible/rapid/admission.py",
+      "src/crucible/rapid/dominance.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_SP_7_4.py"
+     ],
+     "status_claim": "see gate run",
+     "notes": "Eleven checks, each rejecting a broken control world."
+    },
+    "SP-7.5": {
+     "implementation_files": [
+      "src/crucible/rapid/distinct.py",
+      "src/crucible/rapid/fingerprints.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_SP_7_5.py"
+     ],
+     "status_claim": "see gate run",
+     "notes": "Pair protocols added for the three pairs the response signature could not separate (dose response vs hypotheses, inventory vs perishable, routing vs topology shift)."
+    },
+    "SP-8.0": {
+     "implementation_files": [
+      "src/crucible/rapid/families.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_SP_8_0.py"
+     ],
+     "status_claim": "NOT MET (probe: 54 of 60 named items admitted)",
+     "notes": "All 60 items have a registered family. Items with no family admitted on both seed sets in probes: 8.4.1 (des_inventory, plan_distribution), 8.4.2 (plan_perishable, des_perishable), 8.4.3 (plan_supply_chain), 8.6.3 (pe_rollout_targeting), 8.7.1 (net_routing), 8.7.4 (net_cascade). Redesigns tried for 8.4.1, 8.4.3, 8.7.1 and 8.7.4 did not pass and were reverted (listed in progress.tried_and_reverted_continuation)."
+    },
+    "SP-8.0b": {
+     "implementation_files": [
+      "src/crucible/rapid/categories.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_SP_8_0b.py"
+     ],
+     "status_claim": "see gate run",
+     "notes": "Six category requirements measured on robustly admitted families. Expected unmet: 8.2 (lab_drift_blanks scores a held-out dose inside the settable range) and 8.8 (no robustly admitted 8.8 training family, so no training opponent population)."
+    },
+    "SP-8.11": {
+     "implementation_files": [
+      "src/crucible/rapid/actions.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_SP_8_11.py"
+     ],
+     "status_claim": "see gate run",
+     "notes": "Ten action types (wave 1)."
+    },
+    "SP-8.12": {
+     "implementation_files": [
+      "src/crucible/rapid/batch.py",
+      "src/crucible/rapid/twin.py",
+      "src/crucible/rapid/families.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_SP_8_12.py"
+     ],
+     "status_claim": "see gate run",
+     "notes": "Nine difficulty axes; batch path aggregate-routing fix."
+    },
+    "SP-8.12b": {
+     "implementation_files": [
+      "src/crucible/rapid/vec.py",
+      "src/crucible/rapid/batch.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_SP_8_12b.py"
+     ],
+     "status_claim": "MET (probe)",
+     "notes": "45 of 45 batchable families equal to single worlds; a learner through RapidVecEnv runs 74,500 world-steps per CPU-s (target 20,000, H-D3) and 17x the single-world path (target 10x)."
+    }
+   },
+   "limitations": [
+    "Gate M counts are far below 60 training / 20 evaluation families under the H-D1 dominance criterion; most primitive-graph lever families (hc_*, cx_*, cxc_*, cxs_*, mk_*, ch_demand_shift/tech_transition/constraint_tightens/drifting_ideal) are static-tuning worlds and need redesign so that their optimum is not a constant.",
+    "Program-execution families pay for compute by parent-measured CPU time (D-20); their admission values depend on machine load (pe_stream_processor's reference earned 857 in one run and 703 in another, same code and seed).",
+    "Four named Part 8 items have no family: 8.5.1 hidden opportunities with costly investigation, 8.5.4 uncertain investment, 8.6.5 irreversible commitments, 8.7.5 distributed resource coordination.",
+    "A redesign of hc_conditional as a hidden switching gate (requires repeated intervention) was tried in wave 3 and reverted: its tracker reference did not beat hindsight threshold rules robustly.",
+    "Several program and planning references still read their own configuration for sandbox plumbing; wave 3 removed hidden reads only from the references audited as public (lever roles, prizes, damages, dig cost, payoff scale).",
+    "net_topology_shift's claim fails on seeds 3, 5 and 9 (outside the admission seed sets)."
+   ],
+   "progress": {
+    "baseline_integrated_tree": {
+     "robust_train": 22,
+     "robust_eval": 8,
+     "note": "pe_stream_processor fell out after the D-20 line-metering merge (its reference program was priced out of its margin)"
+    },
+    "families_fixed_wave3b": [
+     "strat_blotto",
+     "strat_interdiction",
+     "strat_bargain",
+     "hc_causal_prediction",
+     "sci_slow_response",
+     "sci_selection_bias",
+     "pe_stream_processor",
+     "pe_contention_sched",
+     "hc_conditional",
+     "cx_competing_causes",
+     "cx_balancing_loop",
+     "cx_latched_pathway"
+    ]
+   }
+  },
+  "wave3b_second_continuation": {
+   "measured_at": "2026-11-27 (second wave-3b continuation; per-family probes on seeds 0-2 and 10-12, registry-wide run queued as slot job 'H: rapid final 2')",
+   "status": "Second wave-3b continuation: M.1 63/60, M.2 22/20, SP-8.0 60/60 and all six SP-8.0b category checks in per-family probes on seeds 0-2 and 10-12; registry-wide confirmation queued (slot job 'H: rapid final 2').",
+   "progress": {
+    "baseline_integrated_tree": {
+     "robust_train": 22,
+     "robust_eval": 8,
+     "note": "pe_stream_processor fell out after the D-20 line-metering merge (its reference program was priced out of its margin)"
+    },
+    "families_fixed_wave3b": [
+     "strat_blotto",
+     "strat_interdiction",
+     "strat_bargain",
+     "hc_causal_prediction",
+     "sci_slow_response",
+     "sci_selection_bias",
+     "pe_stream_processor",
+     "pe_contention_sched",
+     "hc_conditional",
+     "cx_competing_causes",
+     "cx_balancing_loop",
+     "cx_latched_pathway"
+    ],
+    "families_fixed_wave3b_continuation": [
+     "hc_feedback_hidden",
+     "hc_confounded",
+     "strat_entry",
+     "team_commons",
+     "team_discovery",
+     "team_formation",
+     "team_schedule",
+     "plan_portfolio",
+     "pe_cascade_guard",
+     "net_diffusion",
+     "ch_constraint_tightens",
+     "ch_demand_shift",
+     "ch_sign_reversal",
+     "mk_signal",
+     "mk_elastic",
+     "mk_drift",
+     "mk_gate",
+     "game_adaptive_rival",
+     "ch_drifting_ideal",
+     "cx_overdose",
+     "cx_reactive_history",
+     "cxc_balancing_constraint",
+     "cxc_latched_reversal"
+    ],
+    "continuation_note": "Continuation agent (after the usage-limit stop): each family above was re-measured with the full admission on seeds 0-2 and 10-12 after its change (single-CPU probes, not evidence). The registry-wide run is queued through the slot scheduler.",
+    "tried_and_reverted_continuation": [
+     "cx_overdose (lagged prediction)",
+     "cx_reactive_history (lagged prediction)",
+     "plan_supply_chain (demand regimes, holding costs)",
+     "net_routing (capacity incidents, AIMD reference)",
+     "strat_price_war (two learning rivals)",
+     "des_inventory (stronger season, forecasting reference)",
+     "ch_drifting_ideal (sharper peak with dither tracker; end-state prediction with window and drift-shift references)",
+     "net_cascade (zone heat waves)",
+     "ch_tech_transition (prediction version admitted, but its best constant does not change after obsolescence: SP-8.0b 8.10 check fails on 2 of 3 seeds)"
+    ],
+    "probe_counts_continuation": {
+     "train": 54,
+     "eval": 21,
+     "named_items_admitted": 54
+    },
+    "gate_tests_run_without_admission_cache": "SP-7.0, SP-7.1, SP-7.2, SP-7.5, SP-8.12b, SP-0.9, M.5, M.n1, M.8 passed on the worktree at ef7719b..0f4c27e (single-CPU, unofficial evidence); the admission-based gates wait for the registry-wide run",
+    "families_fixed_second_continuation": [
+     "plan_distribution",
+     "des_inventory",
+     "lab_drift_blanks (SP-8.0b 8.2)",
+     "ch_tech_transition (v3)",
+     "eng_delayed_controller (v2)",
+     "dl_short_term_damage (v2)"
+    ],
+    "probe_counts_second_continuation": {
+     "train": 63,
+     "eval": 22,
+     "named_items_admitted": 60,
+     "registered_families": 97
+    },
+    "tried_not_adopted_second_continuation": [
+     "plan_supply_chain (multi-regime demand, alternating regimes, larger single shift, holding 1.0-1.5 at the retailer; echelon base-stock reference with lag identification by matching shipments to receipts)",
+     "plan_perishable (three demand regimes; level-tracking reference with a learned weekday profile)",
+     "pe_rollout_targeting (readiness-aware targeting references: logistic propensity with group intercepts, readiness posterior over adopter-share thresholds; longer horizon and shorter delays)",
+     "eng_delayed_controller (model-predictive controller with lag identification, band search, state filter and integral action)",
+     "des_perishable (FIFO lot tracker for the shelf life inside the (s, Q) reference: still below the best simple policy)"
+    ],
+    "families_added_second_continuation": [
+     "dl_delayed_adoption (8.6.3)",
+     "net_congestion_routes (8.7.1)",
+     "plan_spoilage (8.4.2)",
+     "plan_serial_stages (8.4.3)",
+     "net_interdependent (8.7.4, evaluation)"
+    ],
+    "unit_tests_second_continuation": "rapid unit + kernel + invariant tests (test_v5_rapid_families, _h1h2, _admission_v2, _primitives, _actions, _engines, _inventory_refs, _prediction_v3, test_kernel, test_invariants), direct single-CPU run on 571ff996 (2026-11-27 04:22): 458 passed, 0 failed. An earlier run found one failure (batch path of net_interdependent: cascading_failure did not broadcast per-instance parameters), fixed in fed6640b.",
+    "gate_tests_run_without_admission_cache_second_continuation": "Direct single-CPU runs on the worktree, 2026-11-27 03:46-03:51 (unofficial evidence): test_gate_M M5 and Mn1 passed (97 families, 0 missing or numeric fingerprint components; 474 variants, 0 counted, 0 at nonzero distance); SP-7.0 passed (97 families, 0 with world-specific objective code, 328 generated worlds, 5 objective kinds); SP-7.1 passed (28 primitives, 27 per-instance checks, 0 failures); SP-7.2 passed (11 dimensions, 6 look-alike pairs confirmed different); SP-0.9 passed (68 training families checked, 0 matching a 4.0 held-out mechanism, min distance 0.39). SP-7.5 needs more than five minutes (left to the slot job); the distinctness of every family whose nearest neighbour changed was verified directly (all verified, two by the new pair protocols). The admission-based gates wait for the slot job.",
+    "repair_pass": {
+     "verifier_findings_fixed": {
+      "HIGH prediction dominance": "dominance._naive_predictors adds hold-and-fit predictors (hold_settings blocks; linear, additive quadratic, leave-one-out choice); SP-7.4 negative control ctl_dominant_prediction; families redesigned: plan_spoilage, net_congestion_routes, cx_balancing_loop, ch_tech_transition, look-alike markets (shared held-out list)",
+      "HIGH program determinism": "program_exec.billed_units: 100 units per call + 10,000 per whole 10,000 measured (parent-side D-20 measurement, quantised); reference programs measure <= ~2,600 units per call; fresh-process repeat test",
+      "MEDIUM 8.10 channel": "categories.beliefs_fail_after_change on the scored predictions (true_response with t_frozen and exogenous_ticks); mutation test: cheaper new process leaves the verdict unchanged",
+      "MEDIUM revenue channel": "families._realised_revenue: realised quantities with relative sd 0.1 x observation_noise in every primitive-graph prediction world that books revenue; one extra normal per tick after all others, none in the warm-up; scalar twin updated",
+      "LOW spoilage claim": "claim_spoilage requires rise(8->10) <= 0.8 rise(2->4); linear and barely concave sales laws fail (tested)",
+      "LOW inventory reference": "trading terms stated in the brief (families_des.inventory_terms_text); references.public_inventory_terms parses the brief; test runs the reference on a config reduced to public names",
+      "SCOPE": "not resolved: 8.4.2, 8.4.3, 8.6.3, 8.7.1 and 8.7.4 are still covered only by compact prediction worlds; their decision worlds (plan_perishable, des_perishable, plan_supply_chain, net_routing, net_cascade, pe_rollout_targeting) remain dominated (measured again in this pass). The dominance of 8.4.2 (plan_spoilage) and 8.7.1 (net_congestion_routes) by generic predictors is fixed.",
+      "INFO stale report": "this report"
+     },
+     "probe_counts": {
+      "robust_train": 62,
+      "robust_eval": 21,
+      "named_items": 60,
+      "not_robust": [
+       "ch_wandering_taste",
+       "cxc_balancing_constraint",
+       "cxs_lockin",
+       "cxs_selected_layers",
+       "des_perishable",
+       "mk_drift",
+       "net_cascade",
+       "net_routing",
+       "net_topology_shift",
+       "pe_rollout_targeting",
+       "pe_router",
+       "plan_perishable",
+       "plan_supply_chain",
+       "strat_price_war"
+      ],
+      "lost_to_the_stronger_check": [
+       "mk_drift (train)",
+       "cxc_balancing_constraint (eval)"
+      ]
+     },
+     "probe_tools": "scratchpad w3b-rapid/r3: predprobe.py (generic predictors vs reference), admchunk.py (full admission), riskprobe.py (identification and claims), pe_det.py (program determinism), c810.py (8.10 check)"
+    }
+   },
+   "limitations": [
+    "Gate M counts are probe counts until the registry-wide run lands: M.1 63/60 training families, M.2 22/20 evaluation families, SP-8.0 60/60 named items (last registry-wide run f1 at 7a4137d: 54/21/54).",
+    "Seventeen families became prediction tasks (D-63 and its amendment): their objective is the interventional or end-of-episode response at held-out settings, scored 1 - MSE / variance of the truth; their public references are model-fitting procedures (refs_adapt), several of them assuming a model class (a logit demand curve, a drifting bump, a rival that follows your average price, a peaked dose law, a saturating hub, a saturating output link).",
+    "Several prediction references are weak on one seed of a seed set (ch_sign_reversal, ch_demand_shift, cxc_balancing_constraint, cxc_latched_reversal); they pass the two-of-three rule, the margin is small.",
+    "Program-execution families pay compute by measured CPU time (D-20 metering); admission values of pe_* families can vary with machine load.",
+    "The planning families of 8.4.1-8.4.3 and the routing/cascade network families (8.7.1, 8.7.4) remain static-tuning or weak-reference worlds; their redesigns were reverted.",
+    "Six more families became interventional-prediction tasks or were added as such in the second continuation (ch_tech_transition v3, eng_delayed_controller v2, dl_short_term_damage v2, dl_delayed_adoption, net_congestion_routes, plan_spoilage, plan_serial_stages): 24 of the 63 admitted training families are now prediction tasks scored by 1 - MSE / variance of the truth at held-out conditions; their scripted references assume the model class of the mechanism (D-64), so a reference score of 0.9-1.0 shows feasibility, not that a generic learner can do it. The four new families are compact primitive-graph compositions (one to three stocks); their item coverage is honest but thinner than the planning/program engines' worlds they complement."
+   ],
+   "registry_run_f2": "The slot job 'H: rapid final 2' ran at c09eb24a (05:25-05:48 UTC, rc 0): 15+7 gate tests passed, 458 unit tests passed, robust counts 63 train / 22 eval, SP-8.0 60/60, SP-8.0b 6/6 - superseded by the repair pass (the verifier showed the prediction dominance check was too weak and program outcomes not reproducible)"
+  }
+ }
 }

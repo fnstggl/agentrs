@@ -10,6 +10,7 @@ see only a `PublicView` and the public part of the configuration (names, ranges,
 from __future__ import annotations
 
 import json
+import math
 
 import numpy as np
 
@@ -567,9 +568,49 @@ def cont_test(view, c: dict, ticks: int = 3) -> tuple[list[int], dict]:
     return list(best), score
 
 
+def cont_infer(view, c: dict, ticks: int = 12) -> tuple[list[int], dict]:
+    """Watch the node under the built-in rule capped at two jobs (pairs of jobs share the node for several ticks,
+    so speeds are measured cleanly over whole ticks) and explain
+    each running job's progress per inner step by the jobs it shared the node with: under each candidate split
+    of the types into two classes, a job's speed is v / (1 + kappa (n_same - 1)); v and kappa are fitted by least
+    squares (a grid over kappa), and the split that explains the observed speeds best is kept. Returns (split,
+    squared error per split)."""
+    K = int(c["inner"])
+    obs = []                                          # (job type, types running with it, observed speed)
+    prev = view.observe()["entities"]
+    for k in range(ticks):
+        if view.done:
+            break
+        # first a job alone (its speed is the unhindered speed), then pairs
+        cap = {"kind": "levers", "values": {c["cap_name"]: 1.0 if k < 2 else 2.0}}
+        cur = view.step(cap)["observation"]["entities"]
+        p = {e["id"]: e for e in prev if e.get("kind") == "running"}
+        both = [e for e in cur if e.get("kind") == "running" and e["id"] in p]
+        if len(both) == len([e for e in cur if e.get("kind") == "running"]) == len(p):
+            # the same jobs ran through the whole tick: their speeds are clean
+            types = [e["type"] for e in both]
+            for e in both:
+                obs.append((e["type"], types, (p[e["id"]]["left"] - e["left"]) / K))
+        prev = cur
+    alone = [v for _, ts, v in obs if len(ts) == 1]
+    v0 = float(np.median(alone)) if alone else 1.0           # the brief: a lone job does one work unit per step
+    err = {}
+    for cls in partitions(c["types"]):
+        of = dict(zip(c["types"], cls))
+        best = np.inf
+        y = np.asarray([v for *_, v in obs])
+        for kap in np.linspace(0.0, 4.0, 41):
+            x = np.asarray([1.0 / (1.0 + kap * (sum(1 for t in ts if of[t] == of[ty]) - 1)) for ty, ts, _ in obs])
+            if len(y):
+                best = min(best, float(np.mean((v0 * x - y) ** 2)))
+        err[tuple(cls)] = best
+    pick = min(err, key=err.get) if err and np.isfinite(min(err.values())) else tuple(partitions(c["types"])[0])
+    return list(pick), err
+
+
 def reference_contention(view, env) -> None:
     c = env._config
-    cls, _ = cont_test(view, c)
+    cls, _ = cont_infer(view, c)
     if not view.done:
         view.step({"kind": "program", "source": cont_source(c["types"], cls, 1), "ticks": view.horizon - view.t})
     finish(view)
@@ -577,7 +618,7 @@ def reference_contention(view, env) -> None:
 
 def identify_contention(env) -> dict:
     c = env._config
-    cls, score = cont_test(PublicView(env), c)
+    cls, score = cont_infer(PublicView(env), c)
     truth = c["hidden"]["cls"]
     same = cls == truth or cls == [1 - x for x in truth]
     return {"question": "which job types interfere with each other (the hidden classes)", "estimate": cls,
@@ -650,6 +691,26 @@ def act(obs, caller):
 """
 
 
+# the same estimator written to do little work per call (compute is billed by the line executed): offsets are
+# kept as a running average updated only when an audit arrives, and the median is taken by the built-in sort
+ST_LEAN_SRC = """
+def act(obs, caller):
+    m = caller.get("memory") or {"off": None, "prev": None}
+    rd = obs["readings"]
+    a = obs.get("audit")
+    if a:
+        res = [r - a["value"] for r in a["readings"]]
+        m["off"] = res if m["off"] is None else [K * o + (1 - K) * x for o, x in zip(m["off"], res)]
+    off = m["off"] or [0.0] * len(rd)
+    vals = sorted([r - o for r, o, p in zip(rd, off, m["prev"] or [None] * len(rd)) if r != p])
+    m["prev"] = rd
+    k = len(vals)
+    if not k:
+        return {"estimate": sum(rd) / len(rd), "memory": m}
+    return {"estimate": vals[k // 2] if k % 2 else 0.5 * (vals[k // 2 - 1] + vals[k // 2]), "memory": m}
+"""
+
+
 def oracle_stream(env) -> dict:
     def exact(e):
         s = e._state
@@ -660,7 +721,7 @@ def oracle_stream(env) -> dict:
 
 
 def reference_stream(view, env) -> None:
-    view.step({"kind": "program", "source": consts(W=3) + ST_CAL_SRC, "ticks": view.horizon - view.t})
+    view.step({"kind": "program", "source": consts(K=0.5) + ST_LEAN_SRC, "ticks": view.horizon - view.t})
     finish(view)
 
 
@@ -999,12 +1060,29 @@ def cg_learn(view, c: dict, ticks: int = 5) -> list:
     return [min(c["ratings"][i], trip.get(n, 1e9) - 2.0) for i, n in enumerate(names)]
 
 
-def reference_cascade_guard(view, env) -> None:
+def reference_cascade_guard(view, env, start: float = 0.6, grow: float = 1.1, back: float = 0.95,
+                            margin: float = 0.97) -> None:
+    """Public, per unit, safe exploration of the hidden capacities: deploy a guard that sheds each unit's load
+    above its capacity estimate (starting at `start` times its rating, a level every unit can carry); every tick,
+    raise the estimate of every unit that served its load without tripping by `grow` (but never above the lowest
+    load it tripped at), and set a unit that tripped to `back` times the load it tripped at; redeploy the guard
+    with the new estimates (times `margin`) each tick. Trips are reported as events with the load."""
     c = env._config
-    caps = cg_learn(view, c)
-    if not view.done:
-        view.step({"kind": "program", "source": guard_source(caps, 0.95), "ticks": view.horizon - view.t})
-    finish(view)
+    names = list(c["unit_names"])
+    est = [start * float(r) for r in c["ratings"]]
+    upper = [math.inf] * len(names)
+    while not view.done:
+        r = view.step({"kind": "program", "source": guard_source(est, margin), "ticks": 1})
+        tripped = {}
+        for e in r["observation"]["entities"]:
+            if e.get("kind") == "trip":
+                tripped[e["unit"]] = min(tripped.get(e["unit"], math.inf), float(e["load"]))
+        for i, n in enumerate(names):
+            if n in tripped:
+                upper[i] = min(upper[i], tripped[n])
+                est[i] = back * upper[i] / margin
+            else:
+                est[i] = min(est[i] * grow, back * upper[i] / margin)
 
 
 def identify_cascade_guard(env) -> dict:

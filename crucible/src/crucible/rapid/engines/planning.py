@@ -15,8 +15,9 @@ from uniforms), so two copies of a world that differ only in decisions see exact
 
 Scenarios (one per family):
 
-    distribution  a depot replenished after a hidden lead time ships stock to sites with hidden demand rates;
-                  sales are censored by stock (inventory allocation with delayed replenishment, 8.4.1)
+    distribution  a depot replenished after a hidden lead time ships stock to sites whose hidden demand rates shift
+                  at hidden times (local regimes: a site heats up or goes quiet); sales are censored by stock
+                  (inventory allocation with delayed replenishment, 8.4.1)
     perishable    daily production of a good with a hidden shelf life; customers who take only fresh units,
                   flexible ones and bargain hunters drawn by a markdown; issuing order fifo/lifo (8.4.2)
     supply_chain  a serial chain of stages with hidden shipping and production lags and backlogs; customer demand
@@ -31,6 +32,10 @@ Scenarios (one per family):
                   needs both components (complementary production capabilities, 8.9.1)
     schedule      three participants with private job queues share two machines; double bookings waste the period,
                   joint plans reserve machines (multi-agent scheduling, 8.9.4)
+    commit        sites come up for a few periods each; committing to one is irreversible (a fixed cost, a limited
+                  number of commitments, no exit) and it then pays its hidden yield every period until it fails at
+                  the hidden hazard of its type, after which it only costs upkeep; pilots give noisy yields
+                  (irreversible commitments with uncertain consequences, 8.6.5)
 """
 from __future__ import annotations
 
@@ -43,7 +48,7 @@ from .. import actions as A
 from .base import ActionError, RapidEngine, register
 
 SCENARIOS = ("distribution", "perishable", "supply_chain", "capacity", "complements", "portfolio", "assembly",
-             "schedule")
+             "schedule", "commit")
 _ND = NormalDist()
 
 
@@ -70,9 +75,9 @@ def _i(x) -> int:
 @register
 class Planning(RapidEngine):
     kind = "planning"
-    SECRET_KEYS = ("lam", "lead", "shelf", "lam_bar", "amp", "phase", "fresh_frac", "bargain", "lags", "mu0", "mu1",
+    SECRET_KEYS = ("open_at", "lam", "lam_sched", "lead", "shelf", "lam_bar", "amp", "phase", "fresh_frac", "bargain", "lags", "mu0", "mu1", "mu2", "t_change2",
                    "t_change", "path", "t_jump", "build_lag", "recipe", "dem", "work", "prod", "beta", "dud",
-                   "mu_amp", "mu_phase", "mu_mean", "true_time", "speed")
+                   "mu_amp", "mu_phase", "mu_mean", "true_time", "speed", "yields", "hazard")
 
     def __init__(self, config: dict):
         super().__init__(config)
@@ -93,6 +98,10 @@ class Planning(RapidEngine):
                                                 "default": 0.0, "integer": True}])
             kinds["allocate"] = A.allocate_schema(c["site_names"], float(c["ship_cap"]), "units shipped from the depot")
             limits["allocate_total"] = float(c["ship_cap"])
+            # a replenishment and shipping policy may be deployed as code (Part 8.4: programmatic actions)
+            kinds["program"] = A.program_schema(int(c["horizon"]), "Programs may return levers, allocate or sequence "
+                                                                   "actions (order and ship in the same period).")
+            limits["program_kinds"] = ["levers", "allocate", "sequence"]
         elif sc == "perishable":
             kinds["levers"] = A.levers_schema([
                 {"name": c["bake_name"], "min": 0.0, "max": float(c["max_bake"]), "default": 0.0, "integer": True},
@@ -123,6 +132,11 @@ class Planning(RapidEngine):
                                                 "integer": True} for n in c["make_names"]])
             others = [a for a in self.agents if a != agent]
             kinds["message"] = A.message_schema(others)
+        elif sc == "commit":
+            kinds["discrete"] = A.discrete_schema({"commit": list(c["slot_names"])})
+            limits["decisions"] = {"commit": list(c["slot_names"])}
+            q["pilot"] = (f"a pilot run of the site in a slot: a noisy estimate of its yield per period (args: "
+                          f"{{\"slot\": name}}); costs {c['pilot_cost']:g}")
         elif sc == "schedule":
             opts = ["idle"] + list(c["machine_names"])
             kinds["discrete"] = A.discrete_schema({"book": opts})
@@ -134,7 +148,7 @@ class Planning(RapidEngine):
             kinds["coordinate"] = A.coordinate_schema(others, plan)
             limits["parties"] = others
         kinds["query"] = A.query_schema(q)
-        if sc in ("distribution", "perishable", "complements", "portfolio", "schedule"):
+        if sc in ("distribution", "perishable", "complements", "portfolio", "schedule", "commit"):
             kinds["sequence"] = A.sequence_schema(sorted(k for k in kinds if k not in ("sequence", "program")))
         return A.ActionSpace(kinds, limits)
 
@@ -174,10 +188,15 @@ class Planning(RapidEngine):
                     "res0": float(sum(c["init_res"])), "R": R}
         if sc == "portfolio":
             N = len(c["proj_names"])
-            return {"work": [0.0] * N, "status": [0] * N, "alloc": [0.0] * N, "pend_cost": 0.0, "paid": [0.0] * N}
+            op = c.get("open_at") or [0] * N
+            # status: -1 not yet open (it opens at a hidden period), 0 active, 1 completed, 2 abandoned
+            return {"work": [0.0] * N, "status": [0 if int(op[j]) <= 0 else -1 for j in range(N)], "alloc": [0.0] * N,
+                    "pend_cost": 0.0, "paid": [0.0] * N}
         if sc == "assembly":
             return {"buf": [0.0, 0.0], "make": [[0.0, 0.0], [0.0, 0.0]], "pend_cost": [0.0, 0.0], "in": 0.0,
                     "out": 0.0}
+        if sc == "commit":
+            return {"active": [], "taken": [], "pend_cost": 0.0, "commits": 0, "failed": 0}
         # schedule
         nA = len(self.agents)
         return {"work": [[0.0] * len(c["jobs"][i]) for i in range(nA)],
@@ -196,7 +215,31 @@ class Planning(RapidEngine):
             j = c["proj_names"].index(name)
             state["pend_cost"] += float(c["audit_cost"])
             return {"project": name, "work_done": round(float(state["work"][j]), 6),
-                    "status": ["active", "completed", "abandoned"][state["status"][j]], "cost": float(c["audit_cost"])}
+                    "status": {-1: "not open", 0: "active", 1: "completed", 2: "abandoned"}[int(state["status"][j])],
+                    "cost": float(c["audit_cost"])}
+        if sc == "commit":
+            if k == "query" and action["target"] == "pilot":
+                slot = str((action.get("args") or {}).get("slot", ""))
+                if slot not in c["slot_names"]:
+                    raise ActionError("pilot needs args {\"slot\": <slot name>}")
+                j = self.open_site(state, slot, t)
+                state["pend_cost"] += float(c["pilot_cost"])
+                if j is None:
+                    return {"slot": slot, "site": None, "note": "no site in that slot", "cost": float(c["pilot_cost"])}
+                v = float(c["yields"][j]) + float(c["pilot_sd"]) * float(rng.standard_normal())
+                return {"slot": slot, "site": c["sites"][j]["id"], "yield_estimate": round(v, 2),
+                        "cost": float(c["pilot_cost"])}
+            if k == "discrete":
+                if state["commits"] >= int(c["capacity"]):
+                    raise ActionError("no commitments left")
+                j = self.open_site(state, action["choice"], t)
+                if j is None:
+                    raise ActionError("no site in that slot")
+                state["active"].append([j, 1])
+                state["taken"].append(j)
+                state["commits"] += 1
+                state["pend_cost"] += float(c["fixed_cost"])
+                return {"committed": c["sites"][j]["id"], "commitments_left": int(c["capacity"]) - state["commits"]}
         if sc == "distribution":
             if k == "levers":
                 q = _i(action["values"].get(c["order_name"], 0.0))
@@ -322,7 +365,7 @@ class Planning(RapidEngine):
         st["transit"] = [x for x in st["transit"] if x[0] != t]
         sold, short = [], []
         for i in range(M):
-            d = pois(float(u[i]), c["lam"][i])
+            d = pois(float(u[i]), self.site_rate(i, t))
             s = min(float(d), st["sites"][i])
             st["sites"][i] -= s
             sold.append(s)
@@ -395,7 +438,7 @@ class Planning(RapidEngine):
         a = self.agents[0]
         K = len(c["stage_names"])
         u = rng.random(1)
-        mu = float(c["mu0"]) if t < int(c["t_change"]) else float(c["mu1"])
+        mu = self.chain_mu(t)
         D = float(pois(float(u[0]), mu))
         recv = [0.0] * K
         keep = []
@@ -437,6 +480,65 @@ class Planning(RapidEngine):
             nums[f"{n}.received"] = recv[k]
             nums[f"{n}.shipped"] = shipped[k]
         return {"obs": {a: {"numbers": nums}}, "revenue": {a: rev}, "cost": {a: cost}, "info": {}}
+
+    def open_site(self, st, slot: str, t: int) -> int | None:
+        """The site open in `slot` in period t that has not been committed to (commit scenario)."""
+        for j, sd in enumerate(self.config["sites"]):
+            if sd["slot"] == slot and sd["start"] <= t < sd["end"] and j not in st["taken"]:
+                return j
+        return None
+
+    def _adv_commit(self, st, rng, t):
+        c = self.config
+        a = self.agents[0]
+        n = len(c["sites"])
+        z = rng.standard_normal(n)                     # one draw per site and period, committed or not
+        uf = rng.random(n)
+        rev, upkeep, failed_now = 0.0, 0.0, []
+        for rec in st["active"]:
+            j, alive = rec
+            if alive:
+                if uf[j] < float(c["hazard"][c["sites"][j]["type_index"]]):
+                    rec[1] = 0
+                    st["failed"] += 1
+                    failed_now.append(c["sites"][j]["id"])
+                else:
+                    rev += max(0.0, float(c["yields"][j]) + float(c["yield_sd"]) * float(z[j]))
+            if not rec[1]:
+                upkeep += float(c["upkeep"])
+        cost = st["pend_cost"] + upkeep
+        st["pend_cost"] = 0.0
+        ents = []
+        for j, sd in enumerate(c["sites"]):
+            if sd["start"] <= t + 1 < sd["end"] and j not in st["taken"]:
+                ents.append({"kind": "site", "id": sd["id"], "slot": sd["slot"], "type": sd["type"],
+                             "prospectus": sd["prospectus"], "periods_left": int(sd["end"] - (t + 1))})
+        for j, alive in st["active"]:
+            ents.append({"kind": "commitment", "id": c["sites"][j]["id"], "type": c["sites"][j]["type"],
+                         "working": bool(alive)})
+        nums = {"commitments_left": float(int(c["capacity"]) - st["commits"]),
+                "working_commitments": float(sum(1 for _, al in st["active"] if al)), "yield_income": rev}
+        txt = [f"failed: {', '.join(failed_now)}"] if failed_now else []
+        return {"obs": {a: {"numbers": nums, "entities": ents, "text": txt}}, "revenue": {a: rev},
+                "cost": {a: cost}, "info": {}}
+
+    def chain_mu(self, t: int) -> float:
+        """Mean customer demand of period t in the supply-chain world (evaluator side): it shifts at a hidden
+        period and, when the world has a second shift, again later."""
+        c = self.config
+        if c.get("t_change2") is not None and t >= int(c["t_change2"]):
+            return float(c["mu2"])
+        return float(c["mu0"]) if t < int(c["t_change"]) else float(c["mu1"])
+
+    def site_rate(self, i: int, t: int) -> float:
+        """Mean demand of site i in period t in the distribution world (evaluator side): its base rate times the
+        multiplier of the local regime in force (`lam_sched[i]`: [[start period, multiplier], ...])."""
+        c = self.config
+        m = 1.0
+        for t0, x in (c.get("lam_sched") or [[]] * (i + 1))[i]:
+            if t >= t0:
+                m = float(x)
+        return float(c["lam"][i]) * m
 
     def demand_path(self, t: int) -> float:
         """Mean demand of period t in the capacity world (evaluator side; the hidden growth scenario)."""
@@ -525,6 +627,11 @@ class Planning(RapidEngine):
         z = rng.standard_normal(N)
         rev = 0.0
         events = []
+        op = c.get("open_at") or [0] * N
+        for j in range(N):
+            if st["status"][j] == -1 and int(op[j]) <= t:
+                st["status"][j] = 0
+                events.append({"type": "project_opened", "project": c["proj_names"][j], "vis": "public"})
         for j in range(N):
             x = st["alloc"][j]
             if st["status"][j] != 0 or x <= 0:
@@ -549,12 +656,16 @@ class Planning(RapidEngine):
             W = float(c["work"][j])
             if st["status"][j] == 1:
                 frac = 1.0
+            elif st["status"][j] == -1:
+                frac = 0.0
             else:
                 frac = float(min(0.99, max(0.0, st["work"][j] / W + float(c["report_sd"]) * z[j])))
             nums[f"{n}.reported_done"] = round(frac, 4)
             nums[f"{n}.status"] = float(st["status"][j])
-            nums[f"{n}.periods_to_deadline"] = float(int(c["deadline"][j]) - t)
-        return {"obs": {a: {"numbers": nums}}, "revenue": {a: rev}, "cost": {a: cost}, "info": {},
+            if st["status"][j] != -1:                     # a project's terms are announced when it opens
+                nums[f"{n}.periods_to_deadline"] = float(int(c["deadline"][j]) - t)
+        miss = [f"{n}.periods_to_deadline" for j, n in enumerate(c["proj_names"]) if st["status"][j] == -1]
+        return {"obs": {a: {"numbers": nums, "missing": miss}}, "revenue": {a: rev}, "cost": {a: cost}, "info": {},
                 "events": events}
 
     def _adv_assembly(self, st, rng, t):
@@ -672,7 +783,7 @@ class Planning(RapidEngine):
             nodes = ["supplier", "depot"] + [f"site{i}" for i in range(len(c["site_names"]))]
             edges = [{"src": "supplier", "dst": "depot", "kind": "replenish", "lag": int(c["lead"])}]
             edges += [{"src": "depot", "dst": f"site{i}", "kind": "ship", "lag": 1} for i in range(len(c["site_names"]))]
-            hidden = {"lam": c["lam"], "lead": c["lead"]}
+            hidden = {"lam": c["lam"], "lam_sched": c.get("lam_sched"), "lead": c["lead"]}
         elif sc == "perishable":
             nodes = ["oven", "shelf", "fresh_buyers", "flexible_buyers", "bargain_buyers", "bin"]
             edges = [{"src": "oven", "dst": "shelf", "kind": "make", "lag": 0},
@@ -688,7 +799,7 @@ class Planning(RapidEngine):
             edges += [{"src": f"stage{k}", "dst": f"stage{k - 1}", "kind": "ship", "lag": int(c["lags"][k - 1])}
                       for k in range(1, K)]
             edges += [{"src": "stage0", "dst": "customers", "kind": "sell", "lag": 0}]
-            hidden = {"lags": c["lags"], "t_change": c["t_change"]}
+            hidden = {"lags": c["lags"], "t_change": c["t_change"], "t_change2": c.get("t_change2")}
         elif sc == "capacity":
             nodes = ["builder", "capacity", "market"]
             edges = [{"src": "builder", "dst": "capacity", "kind": "build", "lag": int(c["build_lag"])},
@@ -714,6 +825,12 @@ class Planning(RapidEngine):
             edges += [{"src": f"comp{k}", "dst": "assembly", "kind": "complement", "lag": 0} for k in (0, 1)]
             edges += [{"src": "assembly", "dst": "market", "kind": "sell", "lag": 0}]
             hidden = {"mu_mean": c["mu_mean"]}
+        elif sc == "commit":
+            nodes = ["sites", "commitments", "income", "failures"]
+            edges = [{"src": "sites", "dst": "commitments", "kind": "commit", "lag": 0},
+                     {"src": "commitments", "dst": "income", "kind": "yield", "lag": 1},
+                     {"src": "commitments", "dst": "failures", "kind": "hazard", "lag": 1}]
+            hidden = {"hazard": c["hazard"]}
         else:
             nodes = list(self.agents) + [f"m{k}" for k in range(len(c["machine_names"]))]
             edges = [{"src": a, "dst": f"m{k}", "kind": "book", "lag": 0} for a in self.agents
@@ -724,7 +841,8 @@ class Planning(RapidEngine):
 
     def motifs(self) -> list[str]:
         return {
-            "distribution": ["delay", "stock", "resource_competition", "selection_effect", "partial_observability"],
+            "distribution": ["delay", "stock", "resource_competition", "selection_effect", "partial_observability",
+                             "regime_change"],
             "perishable": ["stock", "decay", "substitution", "endogenous_demand", "non_monotonic"],
             "supply_chain": ["delay", "stock", "feedback", "regime_change", "partial_observability"],
             "capacity": ["delay", "stock", "path_dependence", "regime_change", "saturation"],
@@ -732,6 +850,7 @@ class Planning(RapidEngine):
             "portfolio": ["saturation", "threshold", "resource_competition", "measurement_noise", "selection_effect"],
             "assembly": ["complementarity", "stock", "partial_observability", "multiplicative"],
             "schedule": ["congestion", "resource_competition", "partial_observability", "threshold"],
+            "commit": ["path_dependence", "delay", "measurement_noise", "decay", "selection_effect"],
         }[self.sc]
 
     def latent(self, state) -> np.ndarray:
@@ -794,6 +913,11 @@ class Planning(RapidEngine):
         elif sc == "portfolio":
             if any(w2 < w1 - tol for w1, w2 in zip(before["work"], after["work"])):
                 errs.append("completed work decreased")
+        elif sc == "commit":
+            if after["commits"] > int(self.config["capacity"]) or len(after["active"]) != after["commits"]:
+                errs.append("commitments exceed the capacity or were undone")
+            if any(b[1] == 0 and a[1] == 1 for a, b in zip(after["active"], before["active"])):
+                errs.append("a failed commitment came back")
         elif sc == "schedule":
             for i in range(len(self.agents)):
                 if any(w2 < w1 - tol for w1, w2 in zip(before["work"][i], after["work"][i])):

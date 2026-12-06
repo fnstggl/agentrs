@@ -33,10 +33,12 @@ def test_a_world_solved_by_a_constant_is_rejected_and_an_adaptive_one_is_not():
     simple = D.search(env, seed=0)
     v_ref = play(F.make("ch_silent_reversal", 0))["value"]
     assert D.check(simple["default"], v_ref, simple)["ok"]
-    # a stationary lever world: the hindsight-best constant beats the generic adaptive learner
-    env = F.make("hc_confounded", 0)
+    # a stationary lever world (routing over a fixed network with fixed demand: a constant split is close to the
+    # best policy): the hindsight-best constant or a threshold rule beats the family's reference (hc_confounded,
+    # cx_overdose and dl_short_term_damage, the earlier examples, became prediction tasks in their version 2)
+    env = F.make("net_routing", 0)
     simple = D.search(env, seed=0)
-    v_ref = play(F.make("hc_confounded", 0))["value"]
+    v_ref = play(F.make("net_routing", 0))["value"]
     c = D.check(simple["default"], v_ref, simple)
     assert not c["ok"] and c["best_simple"].split(":")[0] in ("grid", "random", "coordinate", "reactive",
                                                                "repeat_best")
@@ -146,3 +148,34 @@ def test_identify_goals_are_scored_against_the_counterfactual():
     e2 = F.make("sci_functional_law", 0, objective=g)
     e2.step({"kind": "message", "to": "journal", "content": {"goal": g["id"], "sign": -int(tr["value"]) or 1}})
     assert not GE.evaluate(e2, g)["success"]
+
+
+# ====================================================================== the mechanism check (DEF-H-4)
+def test_a_family_whose_own_claims_fail_is_not_admitted():
+    """Admission's eleventh check runs the family's own controlled-intervention claims: a world built like
+    ch_silent_reversal but without its reversal keeps the family's claim, the claim fails and the mechanism check
+    rejects the world on every seed, while the real family passes it."""
+    from crucible.rapid import admission as AD
+    from crucible.rapid import claims as CL
+    from crucible.rapid.families_v2 import ch_silent_reversal
+    assert "mechanism" in AD.CHECKS
+    f = F.FAMILIES["ch_silent_reversal"]
+
+    def no_reversal(rng, d):
+        cfg = ch_silent_reversal(rng, dict(d))
+        for nd in cfg["nodes"]:
+            if nd.get("prim", "").startswith("regime_change"):
+                nd["params"]["after"] = nd["params"]["before"]
+        return cfg
+    name = "ctl_claim_without_mechanism"
+    F.FAMILIES[name] = F.Family(name, f.engine, f.category, f.item, "train", "negative control", "negative control",
+                                no_reversal, dict(f.axes), f.objective, (), f.claims, f.identify, f.reference,
+                                f.oracle)
+    try:
+        for seed in (0, 1):
+            bad = CL.run(name, seed)
+            good = CL.run("ch_silent_reversal", seed)
+            assert bad and not all(r.get("ok") for r in bad.values())
+            assert good and all(r.get("ok") for r in good.values())
+    finally:
+        F.FAMILIES.pop(name, None)

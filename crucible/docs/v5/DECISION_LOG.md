@@ -266,6 +266,135 @@ Numbering note (integration merge): workstreams P and M both wrote D-26 in paral
 D-27 on merge. targets.json still says "adopted_by": "DECISION_LOG D-26" because editing it would change the
 SHA-256 that this entry adopts; that field refers to this entry.
 
+## D-63 Static-tuning hidden-causal families become interventional prediction tasks (2026-11-26, workstream H)
+Measured on the integrated tree (wave 3b): in hc_conditional, cx_competing_causes and cx_balancing_loop a constant
+setting found in hindsight reached the oracle (oracle/simple 0.95-1.0), so no public learner could beat it by the
+H-D1 margin and the worlds taught black-box tuning, not causal inference. Decision: their version 2 keeps each
+mechanism, its claims and its identification question unchanged and scores the objective as predictions of the
+noise-free (for feedback loops, settled) response at held-out settings partly outside the settable range
+(`predict_heldout`, science oracle), the 8.1 statement "distinguish correlation from causation through intervention"
+measured directly on unobserved conditions. H-D1 (dominance fraction 0.8, 68-episode search including naive mean and
+linear predictors on random interventions) is unchanged. Rejected alternative: lowering the dominance fraction.
+Amendment (continuation, same day): the same treatment for `hc_confounded` and `hc_feedback_hidden` (v2), and, for
+changing-environment families whose one-off hidden change is visible in some reading (so a two-setting threshold rule
+tracked it), predictions of the response *under the conditions at the end of the episode* (`ch_constraint_tightens`,
+`ch_demand_shift`, `ch_sign_reversal` v2): a law learned before the change is wrong after it, which measures the 8.10
+statement "revise beliefs rather than continuing previously successful strategies" directly. Their public references
+(`refs_adapt.fir_shape_predict`, `fir_shape_predict_recent`) randomise settings, choose one shape per setting by
+cross-validation, use readings that do not respond to the settings as covariates (F test) and, for changed worlds,
+fit only the readings after the most likely change point. Later the same day: `cx_overdose` and
+`cx_reactive_history` (delayed composites, horizon 120: references hold conditions until the delayed effect has
+arrived), `ch_drifting_ideal` (truth under the end-of-episode taste), `game_adaptive_rival` (the long-run sales of a
+held price once the rival has adapted) and the four look-alike markets (one shared interface; truth from a fresh
+market). Their references fit a model class stated in their docstrings (a peaked dose law, a saturating hub, a
+drifting bump, a rival following your remembered average price, logit demand), each with a saturating output link
+where the reading saturates. Reverted: `ch_tech_transition` - its prediction version passed admission, but its best
+constant (invest in the new process from the start) does not change after obsolescence, so it fails the 8.10
+belief-revision requirement of SP-8.0b; a family is converted only if the category requirements still hold.
+
+Amendment (repair pass, 2026-11-27, after the verifier's review of c09eb24a): (1) the dominance search of
+prediction objectives was too weak - its only generic predictors set the levers at random every tick and fitted a
+mean or a line to the current setting, a strawman wherever responses are delayed or accumulate (all 37 prediction
+families were admitted, all non-admitted families were income worlds). The search now also runs *hold and fit*
+(`dominance._naive_predictors`): the corners and middle of the settable box held for equal blocks, the reading
+averaged late in each block, a line, an additive quadratic and their leave-one-out choice extrapolated to the
+public held-out list, also once per option of a discrete decision the held-out conditions name (one fit per
+option); H-D1 (0.8, two of three seeds) is unchanged and SP-7.4 has a prediction negative control
+(`ctl_dominant_prediction`: a delayed straight line that hold and fit answers as well as any reference). Families
+that the stronger search dominated were redesigned, not the check: held-out conditions moved to where the stated
+mechanism decides the answer (`plan_spoilage` production up to 45 where sales are spoilage-limited,
+`net_congestion_routes` flows up to 24 with link capacities inside the settable range, `cx_balancing_loop` settings
+in the saturated region, `ch_tech_transition` conditions weighted to the obsolete process, the four look-alike
+markets at price and promotion extremes, one shared list); `cx_balancing_loop` now uses the held-hub reference
+(hold until settled, one saturating channel of both levers, saturating output link) and `net_congestion_routes`'s
+reference designs two thirds of its tests at heavy flows and fits the BPR exponent by nonnegative least squares.
+Not repaired and not admitted: `mk_drift` (its path-dependent flip inside a held price is not identified by the
+shared market reference), and the evaluation families `cxc_balancing_constraint` (reference below hold and fit) and
+`mk_gate` (the per-option hold and fit reaches 0.8-0.98 of its reference: fitting a curve per certification state
+answers it; a rebalanced shared held-out list did not change that).
+(2) The 8.10 requirement of a prediction family is measured on its scored channel
+(`categories.beliefs_fail_after_change`): the scored truth computed for the world as it stood at the end of the
+first fifth (timed regimes frozen, the world's own drifting stocks held there) must score at least a quarter below
+perfect predictions; the income of constant settings decided the old verdict through a lever cost that never enters
+the score. (3) Prediction worlds that book revenue book realised quantities (relative sd 0.1 x observation_noise,
+fidelity record `rapid.realised_revenue`); revenue was price x the noise-free scored node, so the observation_noise
+axis did not limit what a learner knew about the scored quantity.
+
+## D-64 Public references may model the other participants' policy class (2026-11-26, workstream H)
+A family's admission reference may assume the *class* of an opponent's or counterpart's policy that the brief
+describes (a contest player best-responding to an average of past efforts, an attacker learning route values from its
+own outcomes, a negotiator conceding issues by its own weights) and fit that class's parameters from public
+observations only (rival efforts, catches and breaches, offers); it never reads hidden parameters. Where a family's
+default difficulty made it a static-tuning world, the default was changed and the family's version bumped (recorded in
+the workstream report: strat_interdiction 6 routes / learning rate 0.5, net_repair 20 nodes, pe_deadtime_control 40
+ticks with a faster setpoint schedule, des_bottleneck v2 shifting bottleneck, team_assembly holding 2 per component,
+ch_rule_change and cxc_competing_rule v2 with a penalised old lever, cx_latched_pathway wide hysteresis band).
+Amendment (continuation, same day): families where the hindsight-best constant equalled the oracle because every
+hidden quantity was fixed got hidden *events per component* that a public learner can observe and a single
+constant or two-setting threshold rule cannot follow, with a version bump: `strat_entry` v2 (incumbent takeovers),
+`team_commons` v2 (bad spells per ground), `team_discovery` v2 (ingredient depletion and replenishment),
+`team_formation` v2 (specialists and a pay budget that rules out one standing team), `team_schedule` v2 (bursts of
+jobs per participant), `plan_portfolio` v2 (projects opening at hidden times), `pe_cascade_guard` v2 (capacity
+factors that differ widely between units), `net_diffusion` v2 (communities coming online at hidden times). Each has
+a privileged oracle that knows the events (planned entry, escapement, freshest pair, per-task team, central
+schedule, planned seeding) and a public reference that acts on what it observes; two references had bugs that the
+measurements exposed and were fixed (team_formation never read the workers' claimed skills; team_schedule planned
+with the first participant's speed estimates only).
+Amendment (second continuation, 2026-11-27): two 8.4.1 references were not competent policies of their own world and
+were fixed without changing the worlds: the `plan_distribution` reference and oracle kept ordering in the last
+periods, buying units that could not reach a customer before the end (now no order once lead time plus shipping no
+longer fits); the `des_inventory` reference and oracle ordered every tick although every order pays a fixed cost (now
+an (s, Q) policy: demand = sales + customers turned away, lead time from deliveries, batches by the economic order
+quantity of the fixed and holding costs; the oracle adds (s, Q) policies with the true season and mean lead time, so
+it stays the upper reference). Both families are admitted on seeds 0-2 and 10-12 in probes. Tried and not adopted in
+this continuation (worlds unchanged): demand regimes and higher holding costs for `plan_supply_chain` (a two-setting
+rule stayed within 0.8 of the oracle on the held-out seeds), demand regimes for `plan_perishable` (reference 0.56-0.83
+of the oracle), a readiness-aware targeting reference for `pe_rollout_targeting` and a model-predictive controller for
+`eng_delayed_controller` (both still below the best simple policy on most seeds). Later the same day, three more
+training families became prediction tasks under D-63, each with a version bump and a model-class public reference
+(refs_adapt): `ch_tech_transition` v3 (the v2 prediction version restored, with a new process that loses money while
+it is learned, running cost 0.55-0.7 of its learned revenue, so the established process is the best constant until it
+becomes obsolete: the 8.10 belief-revision check of SP-8.0b now passes on all six seeds), `eng_delayed_controller` v2
+(the settled temperature of a delayed first-order plant at heater powers above the settable range; the closed-loop
+control of item 8.3.3 is the evaluation family `pe_deadtime_control`) and `dl_short_term_damage` v2 (the output of a new
+machine after forty ticks at constant drives; wear becomes visible through a noisy vibration reading, without which the
+drain and latch level were not identifiable from one episode). Two category requirements of SP-8.0b were also met by
+family changes: `plan_distribution` accepts a replenishment/shipping program (Part 8.4 asks for programmatic actions
+and no admitted 8.4 family offered one) and `lab_drift_blanks` scores only doses above its settable range.
+
+Amendment (repair pass, 2026-11-27): two world-side changes found by the verifier. (1) Program worlds billed compute
+by the parent's exact CPU measurement (D-20), memoised per process, so the same spec and seed gave different outcomes
+in fresh processes and under load (`pe_stream_processor`'s reference scored 1371.6 to 124.1 on one seed;
+`pe_contention_sched`'s claim failed once under load). Compute is now billed per call in whole quanta of the same
+parent-side measurement (`program_exec.billed_units`: 100 work units per call plus 10,000 for every whole 10,000
+measured, fidelity record `rapid.compute_quanta`); the reference programs stay below 2,600 units per call, so their
+outcomes repeat exactly in fresh processes (tested), while heavy programs still pay quantum by quantum. Nothing a
+sandboxed program reports about itself is used. (2) The inventory worlds' public reference read the fixed order cost
+and the holding cost from the private configuration; both terms (and the prices) are now stated in the brief, and
+the reference reads them from there (`references.public_inventory_terms`).
+
+## D-65 Families for the four Part 8 items that had none (2026-11-26, workstream H)
+8.5.1 `srch_leads` (a stream of expiring leads with screen/audit investigation), 8.5.4 `srch_ventures` (delayed
+lognormal returns of sectors whose hot spot rotates), 8.6.5 `plan_commit` (irreversible capacity-limited commitments
+with type-dependent hidden failure hazards) and 8.7.5 `net_balance` (three operators balancing a lossy grid with private
+demands and costs) are new training families with their own claims, identification, oracle and public reference; each
+was designed to be solvable only by acting on information gathered during the episode (fidelity records
+`rapid.leads`, `rapid.ventures`, `rapid.commit`, `rapid.balance`).
+Amendment (second continuation, 2026-11-27): 8.6.3 (delayed product adoption) had one family, `pe_rollout_targeting`,
+that no public reference could make beat waiting on the held-out seeds. A second family for the item,
+`dl_delayed_adoption` (primitive_graph), composes a delayed fading awareness stock, a hidden awareness gate, saturating
+trial, word of mouth from the installed base and a finite market, and is scored by adopters after a held-out constant
+launch (fidelity record `rapid.delayed_adoption`); `pe_rollout_targeting` is kept unchanged (not admitted). In the
+same way the other items whose families could not be admitted got one compact primitive-graph family each, scored by
+held-out predictions (D-63) with a model-class reference (D-64) and an intervention claim: 8.4.2 `plan_spoilage`
+(a perishing stock with saturating sales), 8.4.3 `plan_serial_stages` (three saturating queues in series with transit
+lags and one bottleneck), 8.7.1 `net_congestion_routes` (BPR delays on two routes sharing a link), all training, and
+8.7.4 `net_interdependent` (two coupled cascading-failure rings), evaluation split. The planning, graph and program
+families of these items (`plan_perishable`, `des_perishable`, `plan_supply_chain`, `net_routing`, `net_cascade`,
+`pe_rollout_targeting`) are kept unchanged and not admitted; they remain the richer worlds to redesign. Two new pair
+protocols (`distinct.pulse_reaches_output_later`, `distinct.small_input_is_gated`) verify by intervention the
+differences between new families whose nearest registered family has the same interface.
+
 ## D-33 Population media are rendered from the population's own writing; no image, audio or video corpus (2026-11-26, workstream C)
 The population had made only text, so 9 of 11 distributed platforms carried no population items. No real image,
 audio or video corpus exists under /workspace/data/crucible and none may be downloaded, and large generative models

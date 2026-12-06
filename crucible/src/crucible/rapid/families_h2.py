@@ -30,12 +30,16 @@ def hooks(name: str) -> dict:
 
 
 # ====================================================================== planning engine: 8.4 resource allocation
+DIST_TERMS = (50.0, 32.0, 2.0, 0.5, 2.0)          # price, unit cost, shipping, holding at the depot and at a site
+ASM_HOLD = 2.0                                     # assembly: holding cost per component per period
 @family("plan_distribution", engine="planning", category="8.4", item="8.4.1", split="train",
         doc="A depot replenished by a supplier after a hidden lead time ships stock to sites whose demand rates are "
-            "hidden; unmet demand is lost and sales are censored by stock.",
+            "hidden and shift at hidden times (a site heats up or goes quiet for a while); unmet demand is lost and "
+            "sales are censored by stock, so where demand is now has to be inferred from what sells out.",
         distinct_because="two-echelon distribution: an order lever with a hidden replenishment lag feeds a depot whose "
-                         "stock is split over sites by allocation; demand is only seen through censored sales",
-        axes={"graph_size": 3, "horizon": 50, "resources": 40}, objective="maximize_net", **hooks("distribution"))
+                         "stock is split over sites by allocation; site demand follows hidden local regimes and is "
+                         "only seen through censored sales",
+        axes={"graph_size": 3, "horizon": 50, "resources": 20}, objective="maximize_net", **hooks("distribution"))
 def plan_distribution(rng, d):
     M = int(d["graph_size"])
     names = neutral_names(rng, M + 1)
@@ -44,17 +48,32 @@ def plan_distribution(rng, d):
     ladder = [lo_ * (hi_ / lo_) ** (k / max(1, M - 1)) for k in range(M)]
     lam = [float(ladder[i]) for i in rng.permutation(M)]
     lead = int(rng.integers(2, 6))
-    return {"engine": "planning", "scenario": "distribution", "horizon": int(d["horizon"]), "site_names": names[:M],
-            "order_name": names[M], "lam": lam, "lead": lead, "price": 50.0, "unit_cost": 20.0, "ship_cost": 2.0,
-            "hold_depot": 0.4, "hold_site": 1.0, "max_order": float(20 * M), "ship_cap": float(d["resources"]),
-            "init_depot": 20.0, "init_sites": [float(round(2 * x)) for x in lam], "endowment": 100_000,
+    H = int(d["horizon"])
+    # local demand regimes: each site's rate is multiplied by a level that changes at hidden times (on average every
+    # third of the episode), so which site is hot - and how much the depot must order - keeps changing
+    sched = []
+    for _ in range(M):
+        segs, t0 = [[0, float(np.clip(np.exp(rng.normal(0.0, 0.7)), 0.3, 3.0))]], 0
+        while True:
+            t0 += int(max(5, rng.exponential(12.0)))
+            if t0 >= H:
+                break
+            segs.append([t0, float(np.clip(np.exp(rng.normal(0.0, 1.0)), 0.15, 4.0))])
+        sched.append(segs)
+    price, unit, ship, h_dep, h_site = DIST_TERMS
+    return {"engine": "planning", "scenario": "distribution", "horizon": H, "site_names": names[:M],
+            "order_name": names[M], "lam": lam, "lam_sched": sched, "lead": lead, "price": price, "unit_cost": unit,
+            "ship_cost": ship, "hold_depot": h_dep, "hold_site": h_site, "max_order": float(20 * M),
+            "ship_cap": float(d["resources"]),
+            "init_depot": 20.0, "init_sites": [float(round(2 * x * sched[i][0][1])) for i, x in enumerate(lam)],
+            "endowment": 100_000,
             "objective": {"type": "maximize_net", "text": "Maximise sales revenue minus purchase, shipping and "
                                                           "holding costs."},
             "brief": f"You run a depot that supplies {M} sites. Order units from the supplier (lever "
                      f"{names[M]}; they reach the depot after a lead time you do not know) and ship depot stock to "
                      "the sites (allocate; shipments arrive next period). Customers buy at the sites; demand that "
-                     "finds no stock is lost. Price 50, unit cost 20, shipping 2 per unit, holding 0.4 per unit at "
-                     "the depot and 1 at a site per period."}
+                     f"finds no stock is lost. Price {price:g}, unit cost {unit:g}, shipping {ship:g} per unit, holding "
+                     f"{h_dep:g} per unit at the depot and {h_site:g} at a site per period."}
 
 
 @family("plan_perishable", engine="planning", category="8.4", item="8.4.2", split="train",
@@ -172,11 +191,13 @@ def plan_complements(rng, d):
 
 @family("plan_portfolio", engine="planning", category="8.4", item="8.4.6", split="train",
         doc="Staff allocated over projects with hidden work content and productivity, diminishing returns to "
-            "staffing, and duds revealed at a midpoint milestone; completed projects pay, less after their deadline.",
+            "staffing, and duds revealed at a midpoint milestone; completed projects pay, less after their deadline. "
+            "Projects keep arriving during the episode, so the portfolio has to be re-planned.",
         distinct_because="a portfolio of competing projects: concave progress in staff, threshold completion "
-                         "payments with deadlines, noisy progress reports, costly exact audits, abandoned duds",
-        axes={"action_complexity": 5, "resources": 10, "horizon": 50, "observation_noise": 0.03,
-              "experiment_cost": 30.0}, objective="maximize_net", **hooks("portfolio"))
+                         "payments with deadlines, noisy progress reports, costly exact audits, abandoned duds, "
+                         "projects that open at hidden times",
+        axes={"action_complexity": 7, "resources": 10, "horizon": 60, "observation_noise": 0.03,
+              "experiment_cost": 30.0}, objective="maximize_net", version="2", **hooks("portfolio"))
 def plan_portfolio(rng, d):
     N = int(d["action_complexity"])
     H = int(d["horizon"])
@@ -184,9 +205,13 @@ def plan_portfolio(rng, d):
     dud = [False] * N
     for j in rng.choice(N, size=max(1, N // 4), replace=False):
         dud[int(j)] = True
+    n0 = max(2, N // 3)                       # open at the start; the rest open at hidden periods
+    open_at = [0] * n0 + [int(rng.integers(int(0.1 * H), int(0.6 * H) + 1)) for _ in range(N - n0)]
+    open_at = [open_at[int(i)] for i in rng.permutation(N)]
+    deadline = [o + int(rng.integers(int(0.2 * H), int(0.45 * H) + 1)) for o in open_at]
     return {"engine": "planning", "scenario": "portfolio", "horizon": H, "proj_names": names,
-            "value": [float(round(u(rng, 2000, 6000), -1)) for _ in range(N)],
-            "deadline": [int(rng.integers(H // 5, 3 * H // 4)) for _ in range(N)], "work": [u(rng, 30.0, 90.0) for _ in range(N)],
+            "value": [float(round(u(rng, 2000, 6000), -1)) for _ in range(N)], "open_at": open_at,
+            "deadline": deadline, "work": [u(rng, 30.0, 90.0) for _ in range(N)],
             "prod": [u(rng, 0.6, 1.4) for _ in range(N)], "beta": u(rng, 0.55, 0.75), "dud": dud,
             "staff": float(d["resources"]), "wage": 8.0, "late_window": 15.0, "report_sd": float(d["observation_noise"]),
             "audit_cost": float(d["experiment_cost"]), "endowment": 50_000,
@@ -194,7 +219,8 @@ def plan_portfolio(rng, d):
             "brief": f"{N} projects compete for {d['resources']} staff (allocate; standing plan). Staff assigned cost "
                      "8 each per period. A project pays its value when its work is done, less for every period after "
                      "its deadline (nothing after 15 late periods). Progress reports are noisy; an audit (query) "
-                     "gives the exact work done. Some projects turn out to be unworkable halfway and are abandoned."}
+                     "gives the exact work done. Some projects turn out to be unworkable halfway and are abandoned. "
+                     "New projects open during the episode (status -1 until then)."}
 
 
 @family("team_assembly", engine="planning", category="8.9", item="8.9.1", split="train",
@@ -215,36 +241,41 @@ def team_assembly(rng, d):
     cap = float(d["resources"])
     return {"engine": "planning", "scenario": "assembly", "horizon": int(d["horizon"]), "agents": ["a0", "a1"],
             "comp_names": names, "make_names": [f"make_{n}" for n in names],
-            "unit_cost": [[round(x, 2) for x in r] for r in cost], "cap": cap, "unit_price": 20.0, "hold": 0.5,
-            "mu_mean": u(rng, 0.6, 0.9) * cap, "mu_amp": u(rng, 0.2, 0.5), "mu_phase": u(rng, 0.0, 12.0),
+            "unit_cost": [[round(x, 2) for x in r] for r in cost], "cap": cap, "unit_price": 20.0, "hold": ASM_HOLD,
+            "mu_mean": u(rng, 0.6, 0.9) * cap, "mu_amp": u(rng, 0.5, 0.8), "mu_phase": u(rng, 0.0, 12.0),
             "mu_period": 12.0, "endowment": 50_000,
             "objective": {"type": "maximize_net", "text": "Maximise the team's combined sales minus production and "
                                                           "holding costs."},
             "brief": f"You and a partner each can make components {names[0]} and {names[1]} (up to {cap:g} units per "
                      "period in total; standing rates). One unit of each makes a product that sells for 20 when a "
-                     "customer orders it; revenue and holding costs (0.5 per component per period) are shared. Each "
+                     f"customer orders it; revenue and holding costs ({ASM_HOLD:g} per component per period) are shared. Each "
                      "of you knows only your own unit costs; message your partner."}
 
 
 @family("team_schedule", engine="planning", category="8.9", item="8.9.4", split="val",
         doc="Three participants with private job queues (values, due periods, estimated work) share two machines "
-            "whose speed differs by participant; double bookings waste the period; joint plans reserve machines.",
+            "whose speed differs by participant; double bookings waste the period; joint plans reserve machines. "
+            "Each participant's work comes in a burst with tight due periods, at a time of its own.",
         distinct_because="multi-agent scheduling on shared machines: private job information, conflicts from "
                          "simultaneous bookings, hidden machine speeds and true work content, joint reservations",
         axes={"horizon": 40, "action_complexity": 4}, objective="maximize_net",
-        participants=("teammate:shared_machines",), **hooks("schedule"))
+        participants=("teammate:shared_machines",), version="2", **hooks("schedule"))
 def team_schedule(rng, d):
     H = int(d["horizon"])
     J = int(d["action_complexity"])
     names = neutral_names(rng, 2 + 3 * J)
     jobs, true_time = [], []
+    # each participant's work comes in a burst (its jobs are released within a few periods of one another, with
+    # tight due periods) at a time of its own: whoever is in a burst needs the machines most
+    starts = sorted(int(x) for x in rng.choice(np.arange(0, int(0.7 * H)), size=3, replace=False))
+    starts = [starts[int(k)] for k in rng.permutation(3)]
     for i in range(3):
         js, tt = [], []
         for j in range(J):
             est = int(rng.integers(3, 7))
-            rel = int(rng.integers(0, H // 2))
+            rel = starts[i] + int(rng.integers(0, 4))
             js.append({"name": names[2 + i * J + j], "value": float(round(u(rng, 300, 900), -1)), "est": est,
-                       "release": rel, "deadline": rel + est + int(rng.integers(2, 9))})
+                       "release": rel, "deadline": rel + est + int(rng.integers(1, 6))})
             tt.append(est * u(rng, 0.7, 1.4))
         jobs.append(js)
         true_time.append(tt)
@@ -288,34 +319,51 @@ def strat_price_war(rng, d):
                      "posted prices and your own sales. Rivals adapt to what you do."}
 
 
+def _inc_cost(rng, k):
+    return u(rng, 5.0, 6.5) if k == "tough" else (u(rng, 9.5, 12.0) if k == "soft" else u(rng, 7.5, 9.0))
+
+
 @family("strat_entry", engine="strategic", category="8.8", item="8.8.2", split="train",
         doc="Entry into several markets held by incumbents of hidden type: tough ones fight, soft ones accommodate, "
-            "and some fight until the entrant has persisted; pre-entry prices signal incumbents' costs.",
+            "and some fight until the entrant has persisted; pre-entry prices signal incumbents' costs. Incumbents "
+            "are taken over at hidden times by rivals of another type, so where to be keeps changing.",
         distinct_because="discrete irreversible entry and exit decisions per market against incumbent response "
-                         "policies (fight, accommodate, fight-until-persistent) with noisy cost signalling",
-        axes={"graph_size": 5, "horizon": 40, "observation_noise": 0.8}, objective="maximize_net",
-        participants=("incumbent:tough", "incumbent:soft", "incumbent:reputation_learner"), **hooks("entry"))
+                         "policies (fight, accommodate, fight-until-persistent) with noisy cost signalling and "
+                         "hidden incumbent replacement (a takeover changes the market's response policy)",
+        axes={"graph_size": 5, "horizon": 60, "observation_noise": 0.8}, objective="maximize_net",
+        participants=("incumbent:tough", "incumbent:soft", "incumbent:reputation_learner"), version="2",
+        **dict(hooks("entry"), claims=(E + "claim_entry", E + "claim_entry_takeover")))
 def strat_entry(rng, d):
     M = max(2, int(d["graph_size"]))
+    H = int(d["horizon"])
     names = neutral_names(rng, M)
     nt = M // 2
     kinds = ["tough"] * nt + ["soft"] * (M - nt)
     if M - nt >= 2 and rng.random() < 0.6:
         kinds[nt + 1] = "reputation"
     kinds = [kinds[int(i)] for i in rng.permutation(M)]
-    inc_cost = [u(rng, 5.0, 6.5) if k == "tough" else (u(rng, 9.5, 12.0) if k == "soft" else u(rng, 7.5, 9.0))
-                for k in kinds]
+    inc_cost = [_inc_cost(rng, k) for k in kinds]
+    # takeovers: most markets change hands once, in the middle of the episode, to an incumbent that responds the
+    # other way (a fighter is replaced by an accommodating or reputation-minded one, and vice versa)
+    take = []
+    for m in range(M):
+        if rng.random() < 0.75:
+            new = ("soft" if rng.random() < 0.6 else "reputation") if kinds[m] == "tough" else "tough"
+            take.append([int(rng.integers(int(0.25 * H), int(0.8 * H) + 1)), new, _inc_cost(rng, new)])
+        else:
+            take.append(None)
     op = [u(rng, 50.0, 70.0) for _ in range(M)]
-    return {"engine": "strategic", "scenario": "entry", "horizon": int(d["horizon"]), "market_names": names,
-            "inc_kind": kinds, "inc_cost": inc_cost, "markup": 3.0, "price_sd": float(d["observation_noise"]),
+    return {"engine": "strategic", "scenario": "entry", "horizon": H, "market_names": names,
+            "inc_kind": kinds, "inc_cost": inc_cost, "takeover": take, "markup": 3.0,
+            "price_sd": float(d["observation_noise"]),
             "patience": [int(rng.integers(3, 7)) for _ in range(M)], "p_fight_tough": 0.85, "p_fight_soft": 0.1,
             "rev_acc": [x * u(rng, 1.7, 2.0) for x in op], "op_cost": op,
-            "rev_fight": [x * u(rng, 0.1, 0.3) for x in op], "entry_cost": 150.0, "endowment": 50_000,
+            "rev_fight": [x * u(rng, 0.1, 0.3) for x in op], "entry_cost": 80.0, "endowment": 50_000,
             "objective": {"type": "maximize_net", "text": "Maximise your profit across markets minus entry costs."},
-            "brief": f"{M} markets ({', '.join(names)}) each have an incumbent. Entering a market costs 150; once in, "
+            "brief": f"{M} markets ({', '.join(names)}) each have an incumbent. Entering a market costs 80; once in, "
                      "you earn or lose money each period depending on how the incumbent responds (a price war "
                      "shows as a lower incumbent price). You can exit (no refund) and re-enter. Incumbents' posted "
-                     "prices are visible before you enter."}
+                     "prices are visible. Incumbents can change hands."}
 
 
 @family("strat_bargain", engine="strategic", category="8.8", item="8.8.3", split="val",
@@ -383,7 +431,7 @@ def strat_blotto(rng, d):
             "outcomes and substitutes away from inspected routes.",
         distinct_because="strategic substitution: the attacker's route choice responds to your inspection through "
                          "experience-based learning; damages differ by route; catches and breaches are observed",
-        axes={"graph_size": 4, "resources": 8, "opponent_capability": 0.3, "horizon": 50}, objective="maximize_net",
+        axes={"graph_size": 6, "resources": 8, "opponent_capability": 0.5, "horizon": 50}, objective="maximize_net",
         participants=("attacker:experience_learner",), **hooks("interdiction"))
 def strat_interdiction(rng, d):
     N = int(d["graph_size"])
@@ -461,20 +509,35 @@ def team_profile(rng, d):
 
 @family("team_commons", engine="strategic", category="8.9", item="8.9.3", split="train",
         doc="Three participants harvest renewable patches with hidden capacities, regrowth and tipping points "
-            "(depensation); boats on the same patch crowd each other; surveys are noisy.",
+            "(depensation); boats on the same patch crowd each other; surveys are noisy. Each ground has bad "
+            "spells at hidden times (no regrowth, natural losses): fishing through one at the usual effort pushes "
+            "the stock past its tipping point.",
         distinct_because="shared renewable stocks with logistic regrowth and an Allee threshold, crowding between "
-                         "harvesters, ground choice (discrete) plus effort (lever) per participant",
+                         "harvesters, ground choice (discrete) plus effort (lever) per participant; hidden bad "
+                         "spells make harvest decisions depend on the surveyed stock",
         axes={"graph_size": 3, "horizon": 50, "observation_noise": 0.1}, objective="maximize_net",
-        participants=("teammate:harvester",), **hooks("commons"))
+        participants=("teammate:harvester",), version="2",
+        **dict(hooks("commons"), claims=(E + "claim_commons", E + "claim_commons_spells")))
 def team_commons(rng, d):
     P = int(d["graph_size"])
+    H = int(d["horizon"])
     names = neutral_names(rng, P)
     K = [u(rng, 800.0, 1500.0) for _ in range(P)]
-    return {"engine": "strategic", "scenario": "commons", "horizon": int(d["horizon"]), "agents": ["a0", "a1", "a2"],
+    spells = []
+    for _ in range(P):
+        n = int(rng.integers(2, 4))
+        starts = sorted(int(x) for x in rng.choice(np.arange(3, H - 8), size=n, replace=False))
+        sp = []
+        for a in starts:
+            if not sp or a > sp[-1][0] + sp[-1][1] + 3:
+                sp.append([a, int(rng.integers(3, 7))])
+        spells.append(sp)
+    return {"engine": "strategic", "scenario": "commons", "horizon": H, "agents": ["a0", "a1", "a2"],
             "patch_names": names, "Kp": K, "rp": [u(rng, 0.25, 0.5) for _ in range(P)],
-            "allee": [k * u(rng, 0.15, 0.4) for k in K], "s0_frac": [u(rng, 0.7, 0.95) for _ in range(P)],
+            "allee": [k * u(rng, 0.15, 0.3) for k in K], "s0_frac": [u(rng, 0.7, 0.95) for _ in range(P)],
             "crowd": u(rng, 0.6, 1.2), "catchability": 0.02, "e_max": 10.0, "unit_price": 5.0, "effort_cost": 6.0,
-            "shock_sd": 0.15, "survey_sd": float(d["observation_noise"]), "endowment": 50_000,
+            "shock_sd": 0.15, "spells": spells, "spell_mortality": 0.08,
+            "survey_sd": float(d["observation_noise"]), "endowment": 50_000,
             "objective": {"type": "maximize_net", "text": "Maximise the team's landings value minus effort costs."},
             "brief": f"Three of you fish {P} grounds ({', '.join(names)}). Each period choose a ground (or rest) and "
                      "an effort (0-10, 6 per unit). Each unit of effort catches about 2% of the ground's stock; "
@@ -484,11 +547,15 @@ def team_commons(rng, d):
 
 @family("team_discovery", engine="strategic", category="8.9", item="8.9.5", split="train",
         doc="Two participants each own ingredients of hidden types; a joint test of one ingredient from each yields "
-            "only if their types match; private assays label each side's ingredients in that side's own labels.",
+            "only if their types match; private assays label each side's ingredients in that side's own labels. "
+            "Running a pair draws both ingredients down and they replenish slowly, so the team needs several "
+            "compatible pairs, not one.",
         distinct_because="collaborative discovery: the matching between two privately labelled partitions can only "
-                         "be found by joint experiments; assays, messages and joint tests are complementary",
+                         "be found by joint experiments; assays, messages and joint tests are complementary; "
+                         "depleting, replenishing ingredient stocks make the whole matching worth knowing",
         axes={"action_complexity": 5, "hidden_state_complexity": 3, "horizon": 40, "experiment_cost": 15.0},
-        objective="maximize_net", participants=("teammate:ingredient_owner",), **hooks("discovery"))
+        objective="maximize_net", participants=("teammate:ingredient_owner",), version="2",
+        **dict(hooks("discovery"), claims=(E + "claim_discovery", E + "claim_discovery_depletion")))
 def team_discovery(rng, d):
     n = int(d["action_complexity"])
     T = max(2, int(d["hidden_state_complexity"]))
@@ -502,25 +569,28 @@ def team_discovery(rng, d):
             "ingr_a": names[:n], "ingr_b": names[n:], "typeA": types(), "typeB": types(),
             "qualA": [u(rng, 0.6, 1.5) for _ in range(n)], "qualB": [u(rng, 0.6, 1.5) for _ in range(n)],
             "labelA": [labels[int(i)] for i in rng.permutation(T)], "labelB": [labels[int(i)] for i in rng.permutation(T)],
-            "base_yield": 100.0, "yield_sd": 3.0, "unit_price": 2.0, "try_cost": 40.0,
+            "base_yield": 100.0, "yield_sd": 3.0, "unit_price": 2.0, "try_cost": 40.0, "draw": 0.3, "regen": 0.12,
             "assay_cost": float(d["experiment_cost"]), "purity_sd": 0.25, "endowment": 50_000,
             "objective": {"type": "maximize_net", "text": "Maximise the team's yield revenue minus test and assay "
                                                           "costs."},
             "brief": f"You and a partner each own {n} ingredients. A joint test (coordinate, both) of one ingredient "
                      "from each costs 40 and yields product (2 per unit) only if the two are compatible; a compatible "
-                     "pair can be run again every period. An assay (query) gives the class of one of your own "
+                     "pair can be run again every period, but a run draws down both ingredients, which replenish "
+                     "slowly. An assay (query) gives the class of one of your own "
                      "ingredients in your own labelling; your partner's labels are not yours. Purity readings hint "
                      "at quality."}
 
 
 @family("team_formation", engine="strategic", category="8.9", item="8.9.6", split="train",
         doc="A lead pays workers with hidden skills, reservation pay and reliability to form a team for each task; "
-            "a task succeeds only if every required skill turns up; under-paid workers become less committed.",
+            "a task succeeds only if every required skill turns up; under-paid workers become less committed. Most "
+            "workers are specialists and the pay budget per period cannot cover every skill at once, so each "
+            "team has to be formed for the task at hand.",
         distinct_because="team formation: complementary skill coverage (all required skills at once), hidden "
                          "acceptance thresholds and turnout that depends on how workers are paid; claimed skills are "
-                         "unreliable",
-        axes={"action_complexity": 6, "resources": 100, "horizon": 50}, objective="maximize_net",
-        participants=("worker:reservation_and_commitment",), **hooks("formation"))
+                         "unreliable; a budget that rules out one standing team for every task",
+        axes={"action_complexity": 6, "resources": 60, "horizon": 50}, objective="maximize_net",
+        participants=("worker:reservation_and_commitment",), version="2", **hooks("formation"))
 def team_formation(rng, d):
     W = max(3, int(d["action_complexity"]))
     S = 3
@@ -528,7 +598,7 @@ def team_formation(rng, d):
     while True:
         skills = []
         for _ in range(W):
-            k = int(rng.integers(1, 3))
+            k = 1 if rng.random() < 0.75 else 2          # mostly specialists: covering every skill takes a crowd
             row = [0] * S
             for s in rng.choice(S, size=k, replace=False):
                 row[int(s)] = 1
@@ -559,3 +629,54 @@ def team_formation(rng, d):
         need[0] = 1
     cfg["task0"] = need + [150.0 * (0.5 + 0.5 * sum(need))]
     return cfg
+
+
+# ====================================================================== 8.6.5 irreversible commitments (wave 3b)
+W3 = "crucible.rapid.claims_w3b:"
+
+
+@family("plan_commit", engine="planning", category="8.6", item="8.6.5", split="train",
+        doc="Sites come up for a few periods each in a few slots. Committing to a site is irreversible: it costs a "
+            "large fixed sum, uses one of a few commitments, and cannot be undone; the site then pays its hidden "
+            "yield every period until it fails, at a hidden hazard that depends on the site's (public) type, after "
+            "which it only costs upkeep. A pilot run gives a noisy estimate of a site's yield; the prospectus is a "
+            "weak hint. Whether a type is fragile is learned only from what one's own commitments do.",
+        distinct_because="irreversible, capacity-limited commitments to opportunities that arrive over time, whose "
+                         "consequences unfold afterwards (a yield stream ended by a type-dependent hidden failure "
+                         "hazard): optimal stopping with learning from the outcomes of earlier commitments, unlike "
+                         "the one-off payoffs of srch_leads",
+        axes={"horizon": 50, "resources": 4, "experiment_cost": 60.0, "graph_size": 3}, objective="maximize_net",
+        claims=(W3 + "commitment_is_irreversible", W3 + "fragile_type_fails_more"), identify=W3 + "identify_fragile_type",
+        reference=W3 + "pilot_and_commit", oracle=W3 + "oracle_commit")
+def plan_commit(rng, d):
+    K, H = int(d["graph_size"]), int(d["horizon"])
+    names = neutral_names(rng, K + 3 + 80)
+    slots, types = names[:K], names[K:K + 3]
+    F = 2000.0
+    hazard = [float(x) for x in rng.permutation([0.005, 0.03, 0.08])]
+    sites, yields, n = [], [], 0
+    for k in range(K):
+        t = int(rng.integers(0, 3))
+        while t < H - 3:
+            life = int(rng.integers(3, 6))
+            ti = int(rng.integers(3))
+            # most sites barely cover their upkeep; about one in four is a real find
+            y = F * (u(rng, 0.07, 0.13) if rng.random() < 0.25 else u(rng, 0.0, 0.035))
+            sites.append({"id": names[K + 3 + n % 80] + (str(n // 80) if n >= 80 else ""), "slot": slots[k],
+                          "type": types[ti], "type_index": ti, "start": t, "end": t + life,
+                          "prospectus": round(float(y + F * 0.04 * rng.standard_normal()), 1)})
+            yields.append(round(float(y), 2))
+            n += 1
+            t += life + int(rng.integers(0, 2))
+    return {"engine": "planning", "scenario": "commit", "horizon": H, "slot_names": slots, "type_names": types,
+            "sites": sites, "yields": yields, "hazard": hazard, "fixed_cost": F, "capacity": int(d["resources"]),
+            "pilot_cost": float(d["experiment_cost"]), "pilot_sd": F * 0.015, "yield_sd": F * 0.01, "upkeep": 20.0,
+            "endowment": 100_000,
+            "objective": {"type": "maximize_net", "text": "Maximise the yields of your sites minus what committing, "
+                                                          "upkeep and pilots cost."},
+            "brief": f"Sites come up in slots {', '.join(slots)} for a few periods each; each has a type "
+                     f"({', '.join(types)}) and a prospectus figure (a rough yield hint). Committing to a site costs "
+                     f"{F:g}, cannot be undone, and you can make at most {int(d['resources'])} commitments. A site "
+                     "you committed to pays its yield every period until it fails; a failed site costs 20 per period "
+                     f"upkeep. A pilot run (query 'pilot', {float(d['experiment_cost']):g}) gives a rough estimate "
+                     "of a site's yield."}

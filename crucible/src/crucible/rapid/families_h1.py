@@ -115,15 +115,15 @@ def pe_rule_induction(rng, d):
         distinct_because="delayed controller response executed as a program at the inner rate: a first-order lag "
                          "with pure dead time and an autoregressive unmeasured load, setpoint tracking with "
                          "actuator-move costs (no instability, no trips)",
-        axes={"horizon": 30, "observation_noise": 1.0, "resources": 1.0}, objective="maximize_net",
+        axes={"horizon": 40, "observation_noise": 1.0, "resources": 1.0}, objective="maximize_net",
         **hooks(PE, "deadtime_control", ("dead_time_exact", "aggressive_gain_oscillates")))
 def pe_deadtime_control(rng, d):
     names = neutral_names(rng, 3)
     H = int(d["horizon"])
     sched, t = [], 0
     while t < H:
-        sched.append([t, round(u(rng, 3.0, 8.0), 2)])
-        t += int(rng.integers(6, 10))
+        sched.append([t, round(u(rng, 2.0, 9.0), 2)])
+        t += int(rng.integers(3, 6))
     hid = {"G": u(rng, 0.8, 1.6), "tau": u(rng, 3.0, 8.0), "L": int(rng.integers(2, 8)), "w_sd": u(rng, 0.02, 0.05),
            "phi": u(rng, 0.9, 0.97), "load_sd": u(rng, 0.02, 0.05)}
     umax = 10.0 * float(d["resources"])
@@ -161,7 +161,8 @@ def pe_contention_sched(rng, d):
             "objective": {"type": "maximize_net", "text": "Maximise net income: completed jobs pay; waiting and "
                                                           "dropped jobs and compute cost money."},
             "brief": f"A node with {int(d['resources'])} slots runs jobs of types {names[:J]} (equally common, about "
-                     "0.45 arrivals per inner step, sizes 2-6 work units, four inner steps per tick). Jobs waiting "
+                     "0.45 arrivals per inner step, sizes 2-6 work units, four inner steps per tick; a job running "
+                     "alone does one work unit per inner step). Jobs waiting "
                      "more than 8 ticks are dropped. The lever caps how many jobs the built-in oldest-first rule "
                      "runs at once; a deployed scheduler program chooses which jobs to start."}
 
@@ -252,12 +253,13 @@ def pe_fleet_policy(rng, d):
 
 @family("pe_cascade_guard", engine="program_exec", category="8.3", item="8.3.5", split="train",
         doc="Units on a ring carry fluctuating demand; true capacities are their public ratings times hidden "
-            "factors. A tripped unit's demand moves to its working neighbours and can trip them. A guard program "
-            "sheds load every inner step.",
+            "factors that differ widely between units. A tripped unit's demand moves to its working neighbours and "
+            "can trip them. A guard program sheds load every inner step; one protection margin for all units "
+            "either sheds the strong ones needlessly or lets the weak ones trip.",
         distinct_because="cascading technical failures under an executed protection program: threshold trips "
                          "with load redistribution along a ring (a cascade) and capacities that differ from their "
-                         "ratings",
-        axes={"horizon": 30, "graph_size": 8, "observation_noise": 1.0}, objective="maximize_net",
+                         "ratings unit by unit",
+        axes={"horizon": 40, "graph_size": 8, "observation_noise": 1.0}, objective="maximize_net", version="2",
         **hooks(PE, "cascade_guard", ("trips_cascade", "capacity_below_rating")))
 def pe_cascade_guard(rng, d):
     N = max(4, int(d["graph_size"]))
@@ -265,7 +267,9 @@ def pe_cascade_guard(rng, d):
     ratings = [round(u(rng, 80.0, 120.0), 2) for _ in range(N)]
     base = [round(r * u(rng, 0.62, 0.78), 2) for r in ratings]
     phase = [round(u(rng, 0.0, 6.283), 4) for _ in range(N)]
-    hid = {"factor": [u(rng, 0.72, 1.0) for _ in range(N)]}
+    # the weakest units carry about half their rating: one margin for all cannot fit them all
+    hid = {"factor": [u(rng, 0.45, 1.0) for _ in range(N)]}
+    hid["factor"][int(rng.integers(N))] = u(rng, 0.45, 0.55)
     return {"engine": "program_exec", "scenario": "cascade_guard", "horizon": int(d["horizon"]), "inner": 6,
             "unit_names": names[:N], "margin_name": names[N], "ratings": ratings, "base": base, "phase": phase,
             "amp": 0.25, "period": 20.0, "noise_sd": 4.0 * float(d["observation_noise"]), "price": 1.0,
@@ -357,7 +361,8 @@ def lab_kinetics(rng, d):
 
 @family("lab_drift_blanks", engine="experiment_lab", category="8.2", item="8.2.5", split="train",
         doc="A small dose-response effect on a meter whose baseline drifts between ticks and whose noise has heavy "
-            "tails. Replicates in a tick share the baseline. Predict the drift-free effect at unobserved doses.",
+            "tails. Replicates in a tick share the baseline. Predict the drift-free effect at doses above the "
+            "settable range.",
         distinct_because="noisy repeated measurement: a random-walk baseline confounds readings taken at "
                          "different times and gross outliers corrupt means; only blanks interleaved in the same "
                          "tick and robust replication identify the saturating law",
@@ -370,7 +375,7 @@ def lab_drift_blanks(rng, d):
     noise = float(d["observation_noise"])
     hid = {"emax": u(rng, 0.8, 2.0), "ec50": u(rng, 1.5, 4.0), "n": u(rng, 1.0, 2.5), "drift_sd": u(rng, 0.08, 0.15),
            "base0": u(rng, -1.0, 1.0), "out_p": u(rng, 0.08, 0.15), "out_scale": u(rng, 1.5, 3.0)}
-    heldout = [{nx: x} for x in (2.5, 5.0, 6.0, 8.0)]
+    heldout = [{nx: x} for x in (4.25, 4.5, 4.75, 5.0)]       # every scored dose lies outside the settable 0-4
     cfg = dict(_lab_common(d), scenario="drift_blanks",
                vars=[{"name": nx, "min": 0.0, "max": 4.0, "default": 0.0}], quantity=q, monitor_name=mon,
                max_replicates=6, instruments={"meter": {"cost": 1.0, "measures": [q], "sd": round(0.15 * noise, 6)}},

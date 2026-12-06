@@ -62,7 +62,7 @@ EVALUATOR_MODULES = ("crucible.rapid.oracles", "crucible.rapid.admission", "cruc
                      "crucible.rapid.eval_experiment_lab", "crucible.rapid.evaluator_h2", "crucible.rapid.dominance",
                      "crucible.rapid.distinct", "crucible.rapid.goals_eval", "crucible.rapid.refs_h3",
                      "crucible.rapid.claims_h3", "crucible.rapid.refs_v2", "crucible.rapid.claims_v2",
-                     "crucible.rapid.twin", "crucible.rapid.categories")
+                     "crucible.rapid.twin", "crucible.rapid.categories", "crucible.rapid.refs_adapt", "crucible.rapid.claims_w3b")
 WORLD_MODULES = ("crucible.rapid.env", "crucible.rapid.engines", "crucible.rapid.families", "crucible.rapid.actions",
                  "crucible.rapid.observation", "crucible.rapid.mechview", "crucible.rapid.batch",
                  "crucible.rapid.program", "crucible.rapid.generator", "crucible.rapid.primitives",
@@ -71,12 +71,12 @@ WORLD_MODULES = ("crucible.rapid.env", "crucible.rapid.engines", "crucible.rapid
 # config keys that hold hidden answers, by engine (numbers under them must never reach a participant)
 SECRET_KEYS = {
     "primitive_graph": ("params", "ports", "bias", "natural", "money", "heldout_values"),
-    "discrete_event": ("mu", "arrival_rate", "eta", "shape", "lead_p", "demand", "season_amp", "season_period",
+    "discrete_event": ("mu", "mu2", "shift_at", "arrival_rate", "eta", "shape", "lead_p", "demand", "season_amp", "season_period",
                        "season_phase", "shelf_life", "repair_time", "service_time"),
     "graph_dynamical": ("c1", "c2", "toll", "demand_mean", "demand_sd", "theta", "cap", "base", "hazard",
-                        "pair_demand", "shock", "rewire_at"),
+                        "pair_demand", "shock", "rewire_at", "open_at"),
     "state_machine": ("T", "slope", "base", "loss", "emit", "lever_cost"),
-    "search": ("bumps", "weights", "app", "features_true"),
+    "search": ("bumps", "weights", "app", "features_true", "returns", "delay", "mult_sched"),
 }
 
 

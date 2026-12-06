@@ -99,14 +99,18 @@ def concede_offer(v, aspiration):
     return y
 
 
+KIND_CODE = {"tough": 0, "soft": 1, "reputation": 2}          # incumbent types of the entry scenario
+KIND_NAME = {v: k for k, v in KIND_CODE.items()}
+
+
 @register
 class Strategic(RapidEngine):
     kind = "strategic"
     SECRET_KEYS = ("rival_cost", "rival_kind", "hi", "cut", "follow", "gap", "trigger", "eta", "temp", "sens",
-                   "inc_kind", "inc_cost", "patience", "cp_v", "cp_r0", "cp_kind", "cp_e", "cp_zeta", "opp_value",
+                   "inc_kind", "inc_cost", "patience", "takeover", "cp_v", "cp_r0", "cp_kind", "cp_e", "cp_zeta", "opp_value",
                    "opp_budget", "decisive", "memory", "att_util", "penalty", "kappa", "B", "forget", "w",
-                   "value_sd", "Kp", "rp", "allee", "crowd", "shock_sd", "typeA", "typeB", "qualA", "qualB", "labelA",
-                   "labelB", "skills", "reservation", "reliability")
+                   "value_sd", "Kp", "rp", "allee", "crowd", "shock_sd", "spells", "spell_mortality", "typeA", "typeB", "qualA", "qualB", "labelA",
+                   "labelB", "skills", "reservation", "reliability", "draw", "regen")
 
     def __init__(self, config: dict):
         super().__init__(config)
@@ -196,7 +200,9 @@ class Strategic(RapidEngine):
                     "prev_profit": [0.0, 0.0], "punish_left": [0, 0], "modes": [0, 0], "cuts": [0, 0]}
         if sc == "entry":
             M = len(c["market_names"])
-            return {"active": [0] * M, "since": [0] * M, "pend_cost": 0.0, "entries": [0] * M, "fought": [0] * M}
+            return {"active": [0] * M, "since": [0] * M, "pend_cost": 0.0, "entries": [0] * M, "fought": [0] * M,
+                    "kind": [KIND_CODE[k] for k in c["inc_kind"]], "cost": [float(x) for x in c["inc_cost"]],
+                    "takeovers": 0}
         if sc == "bargain":
             st = {"x": [1.0] * len(c["issue_names"]), "deal": 0, "round": 0, "resp": None, "deals_made": 0,
                   "pend_rev": 0.0, "last_prop_v": None, "util": []}
@@ -217,7 +223,8 @@ class Strategic(RapidEngine):
             return {"S": [float(k) * float(f) for k, f in zip(c["Kp"], c["s0_frac"])], "ground": [-1] * 3,
                     "effort": [0.0] * 3, "collapsed": [0] * len(c["patch_names"])}
         if sc == "discovery":
-            return {"tests": 0, "pend_cost": [0.0, 0.0], "pend_rev": [0.0, 0.0], "found": []}
+            return {"tests": 0, "pend_cost": [0.0, 0.0], "pend_rev": [0.0, 0.0], "found": [],
+                    "sA": [1.0] * len(c["ingr_a"]), "sB": [1.0] * len(c["ingr_b"])}
         # formation
         W = len(c["worker_names"])
         return {"pay": [0.0] * W, "trust": [1.0] * W, "task": list(c["task0"]), "done": 0}
@@ -300,8 +307,14 @@ class Strategic(RapidEngine):
         if self.sc == "discovery":
             a, b = c["ingr_a"].index(plan["a"]), c["ingr_b"].index(plan["b"])
             match = c["typeA"][a] == c["typeB"][b]
-            y = float(c["base_yield"]) * float(c["qualA"][a]) * float(c["qualB"][b]) if match else 0.0
+            # yield scales with what is left of both ingredients' stocks; a run draws both down
+            fresh = float(state["sA"][a]) * float(state["sB"][b]) if "sA" in state else 1.0
+            y = float(c["base_yield"]) * float(c["qualA"][a]) * float(c["qualB"][b]) * fresh if match else 0.0
             y = max(0.0, y + float(c["yield_sd"]) * float(rng.standard_normal()))
+            if "sA" in state:
+                dr = float(c.get("draw", 0.0))
+                state["sA"][a] = float(state["sA"][a]) * (1.0 - dr)
+                state["sB"][b] = float(state["sB"][b]) * (1.0 - dr)
             state["tests"] += 1
             for p in range(n):
                 state["pend_rev"][p] += float(c["unit_price"]) * y / n
@@ -383,7 +396,7 @@ class Strategic(RapidEngine):
     # ---------------------------------------------------------------- 8.8.2
     def fight_prob(self, st, m) -> float:
         c = self.config
-        kind = c["inc_kind"][m]
+        kind = KIND_NAME[int(st["kind"][m])] if "kind" in st else c["inc_kind"][m]
         if kind == "tough":
             return float(c["p_fight_tough"])
         if kind == "soft":
@@ -400,8 +413,16 @@ class Strategic(RapidEngine):
         cost = st["pend_cost"]
         st["pend_cost"] = 0.0
         nums = {}
+        for m, tk in enumerate(c.get("takeover") or []):
+            # a takeover: the market's incumbent is replaced by one of another type at a hidden period; the newcomer
+            # has not seen the entrant persist (a reputation-minded newcomer fights it again)
+            if tk and int(tk[0]) == int(t):
+                st["kind"][m] = KIND_CODE[tk[1]]
+                st["cost"][m] = float(tk[2])
+                st["since"][m] = 0
+                st["takeovers"] += 1
         for m, n in enumerate(c["market_names"]):
-            base = float(c["inc_cost"][m]) + float(c["markup"])
+            base = float(st["cost"][m]) + float(c["markup"])
             if st["active"][m]:
                 fight = u[m] < self.fight_prob(st, m)
                 st["fought"][m] += int(fight)
@@ -639,6 +660,9 @@ class Strategic(RapidEngine):
             # logistic regrowth with a strong Allee effect: below the tipping point Al the stock shrinks
             g = r * S * (1.0 - S / K) * ((S - Al) / (S + Al)) * math.exp(float(c["shock_sd"]) * float(z[p])
                                                                         - 0.5 * float(c["shock_sd"]) ** 2)
+            # a bad spell (hidden start and length): no regrowth, and natural mortality takes a share of the stock
+            if any(int(a_) <= int(t) < int(a_) + int(n_) for a_, n_ in (c.get("spells") or [[]] * P)[p]):
+                g = -float(c["spell_mortality"]) * S
             st["S"][p] = max(0.0, S + g)
             if st["S"][p] < 0.05 * K:
                 st["collapsed"][p] = 1
@@ -661,6 +685,10 @@ class Strategic(RapidEngine):
         c = self.config
         ags = self.agents
         z = rng.standard_normal((2, len(c["ingr_a"])))
+        if "sA" in st:                                    # ingredient stocks replenish toward full
+            g = float(c.get("regen", 0.0))
+            st["sA"] = [float(x) + g * (1.0 - float(x)) for x in st["sA"]]
+            st["sB"] = [float(x) + g * (1.0 - float(x)) for x in st["sB"]]
         rev = {x: st["pend_rev"][i] for i, x in enumerate(ags)}
         cost = {x: st["pend_cost"][i] for i, x in enumerate(ags)}
         st["pend_rev"], st["pend_cost"] = [0.0, 0.0], [0.0, 0.0]
@@ -748,7 +776,7 @@ class Strategic(RapidEngine):
                      for m in range(len(c["market_names"]))]
             edges += [{"src": f"incumbent{m}", "dst": "a0", "kind": "response", "lag": 0}
                       for m in range(len(c["market_names"]))]
-            hidden = {"inc_kind": c["inc_kind"]}
+            hidden = {"inc_kind": c["inc_kind"], "takeover": c.get("takeover")}
         elif sc == "bargain":
             nodes = ["a0"] + [f"counterpart{j}" for j in range(len(c["cp_names"]))]
             edges = [{"src": "a0", "dst": f"counterpart{j}", "kind": "offer", "lag": 0} for j in range(len(c["cp_names"]))]
@@ -790,7 +818,7 @@ class Strategic(RapidEngine):
             nodes = ["a0", "a1", "test"]
             edges = [{"src": "a0", "dst": "test", "kind": "ingredient", "lag": 0},
                      {"src": "a1", "dst": "test", "kind": "ingredient", "lag": 0}]
-            hidden = {"typeA": c["typeA"], "typeB": c["typeB"]}
+            hidden = {"typeA": c["typeA"], "typeB": c["typeB"], "draw": c.get("draw")}
         else:
             nodes = ["a0"] + [f"worker{w}" for w in range(len(c["worker_names"]))] + ["task"]
             edges = [{"src": "a0", "dst": f"worker{w}", "kind": "pay", "lag": 0} for w in range(len(c["worker_names"]))]

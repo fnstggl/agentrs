@@ -124,28 +124,46 @@ def _dist_act(lam, L, depot, on_order, stocks, z_d, z_s, cover, names, order_nam
     return {"kind": "sequence", "steps": steps}
 
 
+def _rates_ahead(eng, t: int, n: int) -> list[float]:
+    """Mean hidden demand rate of each site over periods t .. t+n-1 (evaluator only: the oracle's forecast)."""
+    M = len(eng.config["site_names"])
+    return [float(np.mean([eng.site_rate(i, t + k) for k in range(max(1, n))])) for i in range(M)]
+
+
 def oracle_distribution(env) -> dict:
     eng, st, c = inside(env)
     names = c["site_names"]
+    L = int(c["lead"])
 
     def pol(z_d, z_s, cover):
         def fn(e):
             s = e._state
-            return _dist_act(c["lam"], c["lead"], s["depot"], sum(q for _, q in s["pipe"]), s["sites"], z_d, z_s,
-                             cover, names, c["order_name"], c["ship_cap"])
+            ahead = _rates_ahead(e._engine, e.t + 1, int(L + 1 + cover))     # what the depot's order must cover
+            near = _rates_ahead(e._engine, e.t + 1, int(math.ceil(cover)))   # what a shipment must cover
+            act = _dist_act(ahead, L, s["depot"], sum(q for _, q in s["pipe"]), s["sites"], z_d, z_s, cover, names,
+                            c["order_name"], c["ship_cap"])
+            ship = _dist_act(near, L, s["depot"], sum(q for _, q in s["pipe"]), s["sites"], z_d, z_s, cover,
+                             names, c["order_name"], c["ship_cap"])
+            if e.t + L + 2 >= e.horizon:          # an order placed now cannot reach a customer before the end
+                act["steps"][0]["values"][c["order_name"]] = 0.0
+            return {"kind": "sequence", "steps": act["steps"][:1] + ship["steps"][1:]}
         return fn
     return best_of(env, {f"base_stock z={zd},{zs} cover={cv}": pol(zd, zs, cv) for zd in (0.0, 1.0, 2.0)
                          for zs in (0.5, 1.5) for cv in (2.0, 2.5)})
 
 
 def reference_distribution(view, env):
-    """Public: learn each site's demand from censored sales (raised when a site ran out) and the lead time from the
-    first delivery to the depot; then a base-stock rule for the depot and order-up-to shipments to sites."""
+    """Public: track each site's demand from censored sales (a sold-out site's demand is at least what it sold, so
+    the estimate is raised; a run of sell-outs raises it faster) and learn the lead time from the first delivery to
+    the depot; then a base-stock rule for the depot and order-up-to shipments to sites. The tracker forgets old
+    sales quickly because a site's demand can shift at any time. Near the end it stops ordering: units that arrive
+    too late to be shipped and sold are a pure loss (bought at the unit cost, never sold)."""
     sp = view.action_space()
     order = _levers(sp)[0]
     names = _targets(sp)
     cap = float(sp.limits["allocate_total"])
     est = {n: 3.0 for n in names}
+    run = {n: 0 for n in names}
     L, first = None, None
     obs = view.observe()
     while not view.done:
@@ -153,16 +171,27 @@ def reference_distribution(view, env):
         if x:
             for n in names:
                 s = x[f"{n}.sold"]
-                d = s * 1.3 if x[f"{n}.stockout"] > 0 else s
-                est[n] = 0.8 * est[n] + 0.2 * d
+                if x[f"{n}.stockout"] > 0:              # censored: demand was at least the sales, probably more
+                    run[n] += 1
+                    d = s + max(1.0, 0.5 * s) * min(run[n], 3)
+                else:
+                    run[n] = 0
+                    d = s
+                est[n] = 0.65 * est[n] + 0.35 * d
             if L is None and first is not None and x["depot_received"] > 0:
                 L = view.t - 1 - first
         if first is None:
             first = view.t
         lam = [est[n] for n in names]
+        tot = sum(lam)
+        if tot > cap:                                  # the depot cannot ship more than its capacity per period
+            lam = [v * cap / tot for v in lam]
         stocks = [x.get(f"{n}.stock", 0.0) for n in names] if x else [0.0] * len(names)
-        act = _dist_act(lam, L if L is not None else 3, x.get("depot_stock", 20.0) if x else 20.0,
-                        x.get("on_order", 0.0) if x else 0.0, stocks, 1.0, 1.0, 2.0, names, order, cap)
+        LL = L if L is not None else 3
+        act = _dist_act(lam, LL, x.get("depot_stock", 20.0) if x else 20.0,
+                        x.get("on_order", 0.0) if x else 0.0, stocks, 0.5, 0.5, 1.5, names, order, cap)
+        if view.t + LL + 2 >= view.horizon:            # an order now cannot reach a customer in time
+            act["steps"][0]["values"][order] = 0.0
         obs = view.step(act)["observation"]
 
 
@@ -194,7 +223,8 @@ def claim_distribution(env) -> dict:
         if nums(ra["observation"])["depot_stock"] != nums(rb["observation"])["depot_stock"]:
             first = k
             break
-    hi, lo = int(np.argmax(c["lam"])), int(np.argmin(c["lam"]))
+    rate = _rates_ahead(eng, env.t + 3, 5)                 # the sites' hidden rates over the measured periods
+    hi, lo = int(np.argmax(rate)), int(np.argmin(rate))
     sold = {}
     for lab, i in (("high", hi), ("low", lo)):
         # ship the same 20 units to one site and count the extra sales that site makes over the next four ticks,
@@ -213,6 +243,7 @@ def claim_distribution(env) -> dict:
                 tot += nums(e.step(None)["observation"]).get(key, 0.0) - nums(f.step(None)["observation"]).get(key, 0.0)
         sold[lab] = tot / 16.0
     return {"ok": first == int(c["lead"]) and sold["high"] > sold["low"], "lead": int(c["lead"]),
+            "rate_high_site": rate[hi], "rate_low_site": rate[lo],
             "first_difference_at": first, "extra_sales_rate_high_demand_site": sold["high"],
             "extra_sales_rate_low_demand_site": sold["low"]}
 
@@ -695,57 +726,83 @@ def oracle_portfolio(env) -> dict:
     return best_of(env, pols)
 
 
-def reference_portfolio(view, env):
-    """Public: staff every project evenly for three periods, audit them all (exact work done) and read the progress
-    reports to estimate each project's work content and its team's productivity; then put all staff on the project
-    with the best estimated pay per period (if it still pays after wages), re-estimating work content from the
-    reports as it goes; abandoned projects are dropped."""
+def reference_portfolio(view, env, focus: int = 3, audit_every: int = 6, probe: float = 1.0):
+    """Public: every project that is open and unknown gets a probe staffing (`probe` staff) for three periods and
+    is then audited (exact work done) to estimate its team's productivity and, from the progress report, its work
+    content; the rest of the staff goes to the known projects with the best estimated pay per period (if they still
+    pay after wages), split in proportion to how much each earns per period of work over the top `focus` (progress
+    is concave in staff); work done is re-estimated from the reports and corrected by audits every `audit_every`
+    periods; abandoned projects are dropped, and projects that open later are probed when they open."""
     sp = view.action_space()
     names = _targets(sp)
     S = float(sp.limits["allocate_total"])
-    c = env._config                     # public: values, deadlines, wage and the lateness window are stated
+    c = env._config                     # public: values, wage and the lateness window are stated
     value = dict(zip(c["proj_names"], c["value"]))
     beta = 0.65                         # assumed returns to staffing (not known)
-    N = len(names)
-    view.step({"kind": "allocate", "amounts": {n: S / N for n in names}})
-    view.step(None)
-    view.step(None)
-    r = view.step({"kind": "sequence", "steps": [{"kind": "query", "target": "audit", "args": {"project": n}}
-                                                 for n in names]})
-    x = nums(r["observation"])
-    work = {d["project"]: d["work_done"] for d in r["result"]["results"]} if r["result"]["ok"] else {n: 1.0 for n in names}
-    rate = {n: max(1e-3, work[n] / 4.0) / (S / N) ** beta for n in names}
-    W = {n: work[n] / max(x[f"{n}.reported_done"], 0.03) for n in names}
-    done = dict(work)
-    obs = r["observation"]
+    rate, W, done, since = {}, {}, {}, {}
+    obs = view.step(None)["observation"]
     while not view.done:
         x = nums(obs)
-        best, bn = 0.0, None
-        for n in names:
-            if x[f"{n}.status"] != 0:
+        open_ = [n for n in names if x.get(f"{n}.status") == 0]
+        new = [n for n in open_ if n not in rate]
+        alloc, audits = {}, []
+        for n in new:
+            since[n] = since.get(n, 0) + 1
+            alloc[n] = probe
+            if since[n] > 3:
+                audits.append(n)
+        score = {}
+        for n in open_:
+            if n not in rate:
                 continue
             f = x[f"{n}.reported_done"]
             if f > 0.1:
                 W[n] = 0.7 * W[n] + 0.3 * done[n] / f
-            T = max(0.0, W[n] - done[n]) / (rate[n] * S ** beta)
-            late = max(0.0, T - x[f"{n}.periods_to_deadline"])
+            T = max(0.0, W[n] - done[n]) / (rate[n] * max(S - probe * len(new), 1.0) ** beta)
+            late = max(0.0, T - x.get(f"{n}.periods_to_deadline", 0.0))
             pay = value[n] * max(0.0, 1.0 - late / 15.0) - T * S * float(c["wage"])
-            if pay > 0 and pay / max(T, 1.0) > best:
-                best, bn = pay / max(T, 1.0), n
-        if bn is None:
-            obs = view.step({"kind": "allocate", "amounts": {}})["observation"]
+            if pay > 0:
+                score[n] = pay / max(T, 1.0)
+        free = S - sum(alloc.values())
+        if score and free > 0:
+            top = sorted(score, key=score.get, reverse=True)[:focus]
+            w = {n: score[n] ** (1.0 / (1.0 - beta)) for n in top}
+            tot = sum(w.values())
+            for n in top:
+                alloc[n] = alloc.get(n, 0.0) + free * w[n] / tot
+        for n, a_ in alloc.items():
+            if n in rate:
+                done[n] += rate[n] * a_ ** beta
+        if view.t % max(1, audit_every) == 0:
+            audits += [n for n in sorted(score, key=score.get, reverse=True)[:focus] if n in rate]
+        if audits:
+            steps = [{"kind": "allocate", "amounts": alloc}] + \
+                [{"kind": "query", "target": "audit", "args": {"project": n}} for n in audits]
+            r = view.step({"kind": "sequence", "steps": steps})
+            if r["result"]["ok"]:
+                for d_ in r["result"]["results"][1:]:
+                    n = d_["project"]
+                    if n not in rate:            # a probed project: productivity from its probe staffing
+                        wd = float(d_["work_done"])
+                        rate[n] = max(1e-3, wd / max(1, since[n] - 1)) / probe ** beta
+                        f = nums(r["observation"]).get(f"{n}.reported_done", 0.0)
+                        W[n] = wd / max(f, 0.03)
+                    done[n] = float(d_["work_done"])
+            obs = r["observation"]
             continue
-        done[bn] += rate[bn] * S ** beta
-        obs = view.step({"kind": "allocate", "amounts": {bn: S}})["observation"]
+        obs = view.step({"kind": "allocate", "amounts": alloc})["observation"]
 
 
 def identify_portfolio(env) -> dict:
-    """Question: which project's team does the most work per period at equal staffing? Equal staffing for four
-    periods, then an exact audit of each project."""
+    """Question: which project's team does the most work per period at equal staffing? Once every project has
+    opened, equal staffing for four periods, then an exact audit of each project."""
     view = PublicView(env)
     sp = view.action_space()
     names = _targets(sp)
     total = float(sp.limits["allocate_total"])
+    r = view.step(None)                                 # wait until every project has opened
+    while not view.done and any(nums(r["observation"]).get(f"{n}.status", 0) == -1 for n in names):
+        r = view.step(None)
     view.step({"kind": "allocate", "amounts": {n: total / len(names) for n in names}})
     for _ in range(3):
         view.step(None)
@@ -763,7 +820,8 @@ def claim_portfolio(env) -> dict:
     """Diminishing returns: doubling a project's staff less than doubles its work per period; a dud project is
     abandoned at its midpoint and never pays."""
     eng, st, c = inside(env)
-    j = 0
+    op = c.get("open_at") or [0] * len(c["proj_names"])
+    j = int(np.argmin(op))                                # a project open from the start
     n = c["proj_names"][j]
     w = {}
     for x in (2.0, 4.0):
@@ -772,6 +830,8 @@ def claim_portfolio(env) -> dict:
         w[x] = e._state["work"][j]
     d = int(np.argmax(c["dud"]))
     e = fork(env)
+    while not e.done and e._state["status"][d] == -1:      # a dud that opens later: wait for it
+        e.step(None)
     e.step({"kind": "allocate", "amounts": {c["proj_names"][d]: float(c["staff"])}})
     while not e.done and e._state["status"][d] == 0:
         e.step(None)
@@ -914,18 +974,22 @@ def claim_assembly(env) -> dict:
 
 
 # ====================================================================== 8.9.4 schedule
-def _sched_assign(jobs_of, cur_of, rem_of, speed, t, rule, nM):
-    """A machine assignment: list over machines of participant index or None."""
+def _sched_assign(jobs_of, cur_of, rem_of, speed, t, rule, nM, unblock: float = 0.0):
+    """A machine assignment: list over machines of participant index or None. With `unblock` > 0 a job is also
+    worth that share of the value of the participant's later jobs it holds up (a participant works on its jobs in
+    order of due period, so a job left unfinished blocks the rest)."""
     cand = [i for i in range(len(jobs_of)) if cur_of[i] >= 0]
     out: list = [None] * nM
     used = set()
     pairs = []
     for i in cand:
         jb = jobs_of[i][cur_of[i]]
+        behind = sum(float(j["value"]) for k, j in enumerate(jobs_of[i])
+                     if k != cur_of[i] and not j.get("finished", False)) if unblock else 0.0
         for m in range(nM):
             rem = max(1e-6, rem_of[i]) / max(1e-6, speed[i][m])
             slack = jb["deadline"] - t - rem
-            pay = jb["value"] * max(0.0, 1.0 - max(0.0, t + rem - 1 - jb["deadline"]) / 8.0)
+            pay = jb["value"] * max(0.0, 1.0 - max(0.0, t + rem - 1 - jb["deadline"]) / 8.0) + unblock * behind
             if pay <= 10.0 * rem:                        # would not pay for its machine time (public terms)
                 continue
             if rule == "pay":
@@ -978,11 +1042,11 @@ def oracle_schedule(env) -> dict:
     return best_with(env, pols, [rollout(env, cands, base, 12, f"rollout over {first['how']}")])
 
 
-def reference_schedule(view, env):
+def reference_schedule(view, env, unblock: float = 0.3):
     """Public, per participant: after the first period each participant knows its own jobs (from its own
     observation) and broadcasts them by message; then every period each participant computes the same assignment
-    from the shared job lists (estimated work, value density with urgency, machine speeds estimated from work done)
-    and submits it as a joint plan."""
+    from the shared job lists (estimated work, value density with urgency, machine speeds estimated from work done,
+    a share `unblock` of the value of the later jobs a job holds up) and submits it as a joint plan."""
     ags = view.agents()
     sp = view.action_space(ags[0])
     machines = [o for o in sp.limits["decisions"]["book"] if o != "idle"]
@@ -1025,7 +1089,10 @@ def reference_schedule(view, env):
             jobs_of.append(jl)
             cur.append(ci)
             rem.append(max(0.5, jl[ci]["est"] - jl[ci]["worked"]) if ci >= 0 else 0.0)
-        assign = _sched_assign(jobs_of, cur, rem, speed[a0], view.t, "pay", len(machines))
+        # each participant's measured speeds are its own; the shared plan uses every participant's estimate of
+        # its own speeds (pooled like the job lists)
+        spd = [speed[a][i] for i, a in enumerate(ags)]
+        assign = _sched_assign(jobs_of, cur, rem, spd, view.t, "pay", len(machines), unblock=unblock)
         last_assign = assign
         if all(x is None for x in assign):
             obs = view.step(None)["observations"]
@@ -1209,6 +1276,67 @@ def _enter(c, ms):
     return {"kind": "sequence", "steps": steps} if steps else None
 
 
+def _entry_paths(c) -> list[list[str]]:
+    """Evaluator: each market's incumbent type in every period (takeovers included)."""
+    H = int(c["horizon"])
+    out = []
+    for m, k0 in enumerate(c["inc_kind"]):
+        tk = (c.get("takeover") or [None] * len(c["inc_kind"]))[m]
+        out.append([tk[1] if tk and t >= int(tk[0]) else k0 for t in range(H)])
+    return out
+
+
+def _entry_plan(c) -> list[list[str | None]]:
+    """Evaluator: the expected-profit-maximising enter/exit schedule of every market (dynamic programming over
+    periods with states out and in-for-s-periods, knowing each incumbent's type path, its patience and the
+    takeover times). Returns per period and market the choice to send ("enter", "exit" or None)."""
+    H, M = int(c["horizon"]), len(c["market_names"])
+    paths = _entry_paths(c)
+    takes = c.get("takeover") or [None] * M
+    E = float(c["entry_cost"])
+    plan = [[None] * M for _ in range(H)]
+    for m in range(M):
+        P = int(c["patience"][m])
+        S = P + 1
+
+        def pf(t, s):
+            k = paths[m][t]
+            if k == "tough":
+                return float(c["p_fight_tough"])
+            if k == "soft":
+                return float(c["p_fight_soft"])
+            return float(c["p_fight_tough"]) if s < P else float(c["p_fight_soft"])
+
+        def prof(t, s):
+            q = pf(t, s)
+            return (1 - q) * float(c["rev_acc"][m]) + q * float(c["rev_fight"][m]) - float(c["op_cost"][m])
+        tk = takes[m]
+        V_out = [0.0] * (H + 1)
+        V_in = [[0.0] * S for _ in range(H + 1)]
+        act_out, act_in = [None] * H, [[None] * S for _ in range(H)]
+        for t in range(H - 1, -1, -1):
+            reset = bool(tk) and int(tk[0]) == t
+            enter = -E + prof(t, 0) + V_in[t + 1][min(P, 1)]
+            V_out[t], act_out[t] = (enter, "enter") if enter > V_out[t + 1] else (V_out[t + 1], None)
+            for sv in range(S):
+                s0 = 0 if reset else sv
+                stay = prof(t, s0) + V_in[t + 1][min(P, s0 + 1)]
+                V_in[t][sv], act_in[t][sv] = (stay, None) if stay >= V_out[t + 1] else (V_out[t + 1], "exit")
+        active, since = False, 0
+        for t in range(H):
+            if tk and int(tk[0]) == t and active:
+                since = 0
+            a = act_in[t][min(P, since)] if active else act_out[t]
+            plan[t][m] = a
+            if a == "enter":
+                active, since = True, 0
+            elif a == "exit":
+                active = False
+            if active:
+                since = min(P, since + 1)
+    return plan
+
+
 def oracle_entry(env) -> dict:
     import itertools
     eng, st, c = inside(env)
@@ -1218,35 +1346,70 @@ def oracle_entry(env) -> dict:
     for k in range(1, len(good) + 1):
         for sub in itertools.combinations(good, k):
             pols[f"enter {list(sub)} and stay"] = (lambda e, sub=sub: _enter(c, sub) if e.t == 0 else None)
+    plan = _entry_plan(c)
+
+    def follow(e):
+        steps = [{"kind": "discrete", "decision": c["market_names"][m], "choice": ch}
+                 for m, ch in enumerate(plan[e.t]) if ch]
+        return {"kind": "sequence", "steps": steps} if steps else None
+    pols["planned entry and exit (types and takeovers known)"] = follow
     return best_of(env, pols)
 
 
-def reference_entry(view, env):
-    """Public: watch the incumbents' prices for three periods, enter the half of the markets with the highest prices
-    (high prices signal high-cost incumbents), and exit a market after three consecutive losing periods."""
+def reference_entry(view, env, hold: int = 3, persist: int = 10, alpha: float = 0.3, band: float = 1.5,
+                    jump: float = 1.5, cheap: float = 0.62):
+    """Public: track every incumbent's posted price as a level (an average that forgets: alpha) - read directly
+    while out of a market, and while in only in periods that paid (a fight lowers the posted price). Markets whose
+    level is within `band` of the lowest level look like low-cost fighters; every other market is entered. While
+    in, a run of `hold` losing periods at posted prices far below the level (below `cheap` times it: a rival with
+    much lower costs, as after a takeover) means leave; otherwise losses are tolerated for `persist` periods, then
+    four losing periods of the last six mean leave (some incumbents fight only until the entrant has persisted). A
+    market left is re-entered only when its posted price has risen by `jump` above its average over the first
+    `hold` periods after leaving (a takeover by a higher-cost incumbent shows as a price level that moved)."""
     markets = sorted(view.action_space().limits["decisions"])
-    seen = {m: [] for m in markets}
-    for _ in range(3):
-        x = nums(view.step(None)["observation"])
-        for m in markets:
-            seen[m].append(x[f"{m}.incumbent_price"])
-    ranked = sorted(markets, key=lambda m: -np.mean(seen[m]))
-    chosen = ranked[:max(1, len(markets) // 2)]
-    obs = view.step({"kind": "sequence", "steps": [{"kind": "discrete", "decision": m, "choice": "enter"}
-                                                   for m in chosen]})["observation"]
-    losses = {m: 0 for m in chosen}
-    out = set()
+    lev = {m: None for m in markets}
+    obs = view.step(None)["observation"]
+    inside_, hist, lossp = set(), {m: [] for m in markets}, {m: [] for m in markets}
+    out_for = {m: hold for m in markets}
+    after = {m: None for m in markets}                # prices since leaving (None: never left)
     while not view.done:
         x = nums(obs)
-        act = None
-        for m in chosen:
-            if m in out:
-                continue
-            losses[m] = losses[m] + 1 if x[f"{m}.my_profit"] < 0 else 0
-            if losses[m] >= 3 and act is None:
-                act = {"kind": "discrete", "decision": m, "choice": "exit"}
-                out.add(m)
-        obs = view.step(act)["observation"]
+        for m in markets:
+            p = x[f"{m}.incumbent_price"]
+            if m in inside_:
+                lost = x[f"{m}.my_profit"] < 0
+                hist[m].append(lost)
+                if lost:
+                    lossp[m].append(p)
+                    continue
+            elif after[m] is not None:
+                after[m].append(p)
+            lev[m] = p if lev[m] is None else (1 - alpha) * lev[m] + alpha * p
+        vals = [v for v in lev.values() if v is not None]
+        floor = min(vals) + band if vals else -math.inf
+        steps = []
+        for m in markets:
+            if m in inside_:
+                h = hist[m]
+                fast = len(h) >= hold and all(h[-hold:]) and float(np.mean(lossp[m][-hold:])) < cheap * lev[m]
+                slow = len(h) >= persist and sum(h[-6:]) >= 4
+                if fast or slow:
+                    steps.append({"kind": "discrete", "decision": m, "choice": "exit"})
+                    inside_.discard(m)
+                    out_for[m] = 0
+                    after[m] = []
+            else:
+                out_for[m] += 1
+                a_ = after[m]
+                moved = a_ is None or (len(a_) >= hold + 3 and
+                                       float(np.mean(a_[-3:])) > float(np.mean(a_[:hold])) + jump)
+                if lev[m] is not None and lev[m] > floor and out_for[m] >= hold and moved:
+                    steps.append({"kind": "discrete", "decision": m, "choice": "enter"})
+                    inside_.add(m)
+                    hist[m], lossp[m] = [], []
+                    after[m] = None if a_ is None else a_
+        r = view.step({"kind": "sequence", "steps": steps} if steps else None)
+        obs = r["observation"]
 
 
 def identify_entry(env) -> dict:
@@ -1274,7 +1437,7 @@ def claim_entry(env) -> dict:
         e = replicate(env, r)
         e.step(_enter(c, range(M)))
         fought = []                                   # the incumbents' decisions, read evaluator side each period
-        for _ in range(16):
+        for _ in range(13):                         # before the earliest takeover (a quarter of the horizon)
             before = list(e._state["fought"])
             e.step(None)
             fought.append([e._state["fought"][m] > before[m] for m in range(M)])
@@ -1292,6 +1455,45 @@ def claim_entry(env) -> dict:
     if mean["reputation_early"] is not None:
         ok = ok and mean["reputation_early"] > 0.5 and mean["reputation_late"] < 0.35
     return {"ok": bool(ok), "fight_rates": mean}
+
+
+def claim_entry_takeover(env) -> dict:
+    """A takeover changes how a market answers an entrant who stays: in every market whose incumbent changes hands,
+    the fight rate of the eight periods before the takeover differs from that of the periods from four after it
+    to the end (the newcomer's own early fights excluded) by at least 0.4, in the direction of the types
+    (eight noise replicates, every market entered at the start and held)."""
+    eng, st, c = inside(env)
+    M = len(c["market_names"])
+    H = int(c["horizon"])
+    takes = [(m, tk) for m, tk in enumerate(c.get("takeover") or []) if tk]
+    if not takes:
+        return {"ok": False, "error": "no takeover in this world"}
+    before = {m: [] for m, _ in takes}
+    after = {m: [] for m, _ in takes}
+    for r in range(8):
+        e = replicate(env, r)
+        e.step(_enter(c, range(M)))
+        t = 1
+        while not e.done:
+            prev = list(e._state["fought"])
+            e.step(None)
+            for m, tk in takes:
+                f = e._state["fought"][m] > prev[m]
+                T = int(tk[0])
+                if T - 8 <= t < T:
+                    before[m].append(f)
+                elif t >= T + int(c["patience"][m]) + 1 and t < H:
+                    after[m].append(f)
+            t += 1
+    res = {}
+    ok = True
+    for m, tk in takes:
+        b, a = float(np.mean(before[m])), float(np.mean(after[m])) if after[m] else float("nan")
+        want = 1.0 if tk[1] == "tough" else -1.0
+        good = bool(np.isfinite(a) and (a - b) * want >= 0.4)
+        ok = ok and good
+        res[c["market_names"][m]] = {"before": b, "after": a, "new_type": tk[1], "ok": good}
+    return {"ok": ok, "markets": res}
 
 
 # ====================================================================== 8.8.3 bargaining
@@ -1343,15 +1545,55 @@ def oracle_bargain(env) -> dict:
     return best_of(env, {f"plan margin={d} {m}": pol(d, m) for d in (0.04, 0.06, 0.1) for m in ("late", "early")})
 
 
+def _simplex_grid(n: int, step: float) -> list[list[float]]:
+    m = int(round(1.0 / step))
+    out = []
+
+    def rec(prefix, left):
+        if len(prefix) == n - 1:
+            out.append([p * step for p in prefix] + [left * step])
+            return
+        for i in range(1, left - (n - 1 - len(prefix)) + 1):
+            rec(prefix + [i], left - i)
+    rec([], m)
+    return out
+
+
+def _fit_weights(offers: list[list[float]], grid) -> list[float]:
+    """The counterpart's issue weights (on the simplex) that best explain the offers it made: a negotiator at
+    aspiration a gives away the issues it values least first, until it has given up 1 - a of its utility, so each
+    offer y is concede_offer(v, 1 - v.y)."""
+    from .engines.strategic import concede_offer
+    best, bv = math.inf, grid[0]
+    for v in grid:
+        err = 0.0
+        for y in offers:
+            a = 1.0 - sum(vk * yk for vk, yk in zip(v, y))
+            err += sum((p - q) ** 2 for p, q in zip(concede_offer(v, a), y))
+            if err >= best:
+                break
+        if err < best:
+            best, bv = err, v
+    return bv
+
+
 def reference_bargain(view, env):
-    """Public: learn each counterpart's ranking of the issues from the order in which it gives them away in its
-    offers; propose terms that keep the issues it values least and give away the one it values most, starting
-    demanding and conceding each round; accept its offer when it is at least as good as the next proposal."""
+    """Public: for each counterpart, infer its issue weights from the offers it makes (it gives away the issues it
+    values least first, by an amount that reveals how much utility it is giving up) and read its current
+    aspiration off its offer on the table. Probe its type: open with tough terms, then make a concession it will
+    reject; a counterpart whose aspiration fell after the rejected concession concedes in kind (propose just above
+    its new aspiration at once), one whose aspiration did not move concedes with time (wait until the last rounds
+    and propose just above its aspiration then). Terms are chosen to maximise your own utility given the
+    counterpart's inferred weights; its own offer is accepted when it is at least as good."""
     c = env._config                                   # public: issue names and your own weights are in your brief
     w = c["my_w"]
     nI = len(w)
-    first_give: dict = {}
-    K = 6
+    K = 6                                             # the brief: a deal lapses after 6 rounds
+    grid = _simplex_grid(nI, 0.025 if nI <= 3 else 0.05 if nI == 4 else 0.1)
+    offers: dict = {}
+    vhat: dict = {}
+    hist: dict = {}                                   # counterpart -> [(round, aspiration read off its offer)]
+    margin = 0.035
     obs = view.step(None)["observation"]
     while not view.done:
         x = nums(obs)
@@ -1359,24 +1601,35 @@ def reference_bargain(view, env):
         cp = ent[0]["id"] if ent else "?"
         r = int(x.get("round", 0))
         offer = [x.get(f"offer.{n}", 0.0) for n in c["issue_names"]]
-        seen = first_give.setdefault(cp, [0.0] * nI)
-        for k in range(nI):
-            if offer[k] > 0 and seen[k] == 0:
-                seen[k] = 1.0 / (1 + r) + 0.01 * offer[k]
-        order = sorted(range(nI), key=lambda k: -seen[k])       # least valued by the counterpart first
-        v_hat = [0.0] * nI
-        for rank, k in enumerate(order):
-            v_hat[k] = 1.0 + rank
-        tot = sum(v_hat)
-        v_hat = [v / tot for v in v_hat]
-        a_next = max(0.45, 0.9 - 0.1 * (r + 1))
-        prop = lp_offer(w, v_hat, a_next)
+        seen = offers.setdefault(cp, [])
+        if 0 < sum(offer) < nI and offer not in seen:
+            seen.append(offer)
+            vhat[cp] = _fit_weights(seen[-8:], grid)
+        v = vhat.get(cp, [1.0 / nI] * nI)
+        asp = 1.0 - sum(a * b for a, b in zip(v, offer))
+        h = hist.setdefault(cp, [])
+        if r == 0:
+            h.clear()
+        h.append((r, asp))
+        prop = lp_offer(w, v, min(1.0, asp + margin))
         u_prop = sum(a * b for a, b in zip(w, prop))
         u_off = sum(a * b for a, b in zip(w, offer))
-        if u_off >= u_prop - 0.03 or (r >= K - 1 and u_off > 0.2):
+        # what the counterpart's own offer is worth against what negotiating on can still get: at least the terms
+        # a counterpart at a middling aspiration would accept
+        later = sum(a * b for a, b in zip(w, lp_offer(w, v, 0.6))) if r < K - 1 else 0.0
+        if u_off >= max(u_prop - 0.01, later) and u_off > 0.0:
             act = {"kind": "discrete", "decision": "respond", "choice": "accept"}
+        elif r == 0:
+            act = _bg_act(c, [1.0] * nI)                                        # tough opening
+        elif r == 1:
+            act = _bg_act(c, lp_offer(w, v, 0.5))                               # a concession it will reject
         else:
-            act = _bg_act(c, prop)
+            dropped = len(h) >= 2 and h[-1][1] < h[0][1] - 0.05
+            in_kind = r == 2 and dropped
+            if in_kind or r >= K - 2 or (len(h) >= 2 and h[-1][1] < 0.6):
+                act = _bg_act(c, prop)
+            else:
+                act = _bg_act(c, [1.0] * nI)                                    # wait: tough terms cost no concession
         obs = view.step(act)["observation"]
 
 
@@ -1503,37 +1756,82 @@ def oracle_blotto(env) -> dict:
                          for s in (0.25, 0.5) for b in (1.0, 0.8)})
 
 
+def _opp_model_predict(X, Y, r, B0, m):
+    """One-step predictions of a contest opponent that best-responds to an exponential moving average (weight m on
+    the newest period) of my allocations X, with relative site values inferred from the first-order conditions of
+    its observed efforts Y (a Tullock contest: value_k * r y^(r-1) x^r / (y^r + x^r)^2 is equal across the sites it
+    contests). Returns (predictions for periods 1..len(Y), relative values)."""
+    K = len(B0)
+    xbar = list(B0)
+    xs = []
+    for x in X:
+        xs.append(list(xbar))
+        xbar = [(1 - m) * a + m * b for a, b in zip(xbar, x)]
+    xs.append(list(xbar))                         # what the opponent will respond to next
+    logs = [[] for _ in range(K)]
+    for xb, y in zip(xs, Y):
+        for k in range(K):
+            if y[k] > 1e-6 and xb[k] > 1e-6:
+                logs[k].append(2 * math.log(y[k] ** r + xb[k] ** r) - math.log(r) - (r - 1) * math.log(y[k])
+                               - r * math.log(xb[k]))
+    have = [np.mean(v) for v in logs if v]
+    floor = (min(have) - 1.0) if have else 0.0
+    w = [math.exp(np.mean(v) - floor) if v else 1.0 for v in logs]
+    budget = float(np.mean([sum(y) for y in Y])) if Y else float(sum(B0))
+    from .engines.strategic import contest_br
+    preds = [contest_br(w, xb, budget, r) for xb in xs]
+    return preds, w
+
+
 def reference_blotto(view, env):
     """Public: estimate each site's prize from the income observed against the shares won (revenue = sum of prize x
-    share, least squares over the periods so far; prizes are not announced), the contest's decisiveness from
-    observed efforts and shares, predict the opponent's next efforts by its last ones, and best-respond."""
+    share, least squares; prizes are not announced) and the contest's decisiveness from observed efforts and
+    shares; model the opponent as a contest player that best-responds to a moving average of my past efforts -
+    its relative site values from the first-order conditions of the efforts it was seen to make, the averaging
+    weight by which weight predicts its observed efforts best - then predict its next efforts and best-respond to
+    the prediction."""
     sp = view.action_space()
     sites = _targets(sp)
+    K = len(sites)
     B = float(sp.limits["allocate_total"])
     r_est = []
     r = 1.5
-    obs = view.step({"kind": "allocate", "amounts": {s: B / len(sites) for s in sites}})["observation"]
-    last_x = {s: B / len(sites) for s in sites}
+    first = {s: B / K for s in sites}
+    obs = view.step({"kind": "allocate", "amounts": first})["observation"]
+    X, Y = [[first[s] for s in sites]], []
     S_rows, R_rows = [], []
     prize = {s: 100.0 for s in sites}
+    B0 = [B / K] * K                                  # the opponent's view of me before I have played
     while not view.done:
         x = nums(obs)
         S_rows.append([x[f"{s}.my_share"] for s in sites])
         R_rows.append(float(obs["resources"].get("revenue_cents_last_tick", 0.0)))
-        if len(S_rows) >= len(sites) + 2:
+        if len(S_rows) >= K + 2:
             est, *_ = np.linalg.lstsq(np.asarray(S_rows), np.asarray(R_rows), rcond=None)
             prize = {s: float(max(v, 1.0)) for s, v in zip(sites, est)}
         elif sum(S_rows[-1]) > 0:
             prize = {s: R_rows[-1] / sum(S_rows[-1]) for s in sites}
         y = [x[f"{s}.rival_effort"] for s in sites]
-        for s, yy in zip(sites, y):
-            sh = x[f"{s}.my_share"]
-            if 0.02 < sh < 0.98 and yy > 0 and last_x[s] > 0 and abs(math.log(last_x[s] / yy)) > 0.05:
-                r_est.append(math.log(sh / (1 - sh)) / math.log(last_x[s] / yy))
+        Y.append(y)
+        last = X[-1]
+        for k, yy in enumerate(y):
+            sh = S_rows[-1][k]
+            if 0.02 < sh < 0.98 and yy > 0 and last[k] > 0 and abs(math.log(last[k] / yy)) > 0.05:
+                r_est.append(math.log(sh / (1 - sh)) / math.log(last[k] / yy))
         if len(r_est) >= 3:
             r = float(np.clip(np.median(r_est), 0.5, 4.0))
-        alloc = _blotto_br([prize[s] for s in sites], y, r, B, 12.0, 0.5)
-        last_x = dict(zip(sites, alloc))
+        if len(Y) >= 3:
+            best = None
+            for m in (0.2, 0.4, 0.6, 0.8, 0.9, 1.0):
+                preds, _ = _opp_model_predict(X, Y, r, B0, m)
+                err = sum(sum((a - b) ** 2 for a, b in zip(p_, y_)) for p_, y_ in zip(preds[:-1], Y))
+                if best is None or err < best[0]:
+                    best = (err, preds[-1])
+            y_next = best[1]
+        else:
+            y_next = y
+        alloc = _blotto_br([prize[s] for s in sites], y_next, r, B, 12.0, 0.5)
+        X.append(list(alloc))
         obs = view.step({"kind": "allocate", "amounts": dict(zip(sites, alloc))})["observation"]
 
 
@@ -1630,49 +1928,87 @@ def oracle_interdiction(env) -> dict:
 
 
 def reference_interdiction(view, env):
-    """Public: estimate the attacker's route frequencies from catches and breaches (exponential smoothing) and each
-    route's damage per breach from the costs observed against the breaches per route (least squares over the
-    periods so far; damages are not announced), assume a moderate catch rate per inspector, and deploy to maximise
-    expected catches weighted by bounty plus damage."""
+    """Public: estimate each route's damage per breach from the costs observed against the breaches per route
+    (least squares; damages are not announced) and the catch rate per inspector from catches and breaches at the
+    deployments made (maximum likelihood of P(catch) = 1 - exp(-k x)); model the attacker as a learner that keeps a
+    value per route, updated from its own outcomes (a catch is bad for it, a breach good) and chooses by softmax:
+    fit its learning rate and choice sharpness to the attempts it was seen to make, predict its route mix for the
+    coming period, and deploy to maximise expected bounty plus damage avoided against that mix."""
     sp = view.action_space()
     routes = _targets(sp)
+    N = len(routes)
     I = float(sp.limits["allocate_total"])
     dmg = {r: 60.0 for r in routes}
     rows, costs = [], []
-    freq = {r: 1.0 / len(routes) for r in routes}
-    obs = view.step({"kind": "allocate", "amounts": {r: I / len(routes) for r in routes}})["observation"]
-    last_alloc = [I / len(routes)] * len(routes)
+    hist = []                                   # (caught per route, breaches per route) each period
+    kap = 0.35
+    obs = view.step({"kind": "allocate", "amounts": {r: I / N for r in routes}})["observation"]
+    allocs = [[I / N] * N]
     while not view.done:
         x = nums(obs)
-        # cost of a period = damage of each breach + a price per inspector deployed (both unknown)
-        rows.append([x[f"{r}.got_through"] for r in routes] + [float(sum(last_alloc))])
+        cau = [x[f"{r}.caught"] for r in routes]
+        got = [x[f"{r}.got_through"] for r in routes]
+        hist.append((cau, got))
+        rows.append(got + [float(sum(allocs[-1]))])
         costs.append(float(obs["resources"].get("cost_cents_last_tick", 0.0)))
-        if len(rows) >= len(routes) + 3:
+        if len(rows) >= N + 3:
             est, *_ = np.linalg.lstsq(np.asarray(rows), np.asarray(costs), rcond=None)
             dmg = {r: float(max(v, 0.0)) for r, v in zip(routes, est[:-1])}
-        n = sum(x[f"{r}.caught"] + x[f"{r}.got_through"] for r in routes)
-        for r in routes:
-            f = (x[f"{r}.caught"] + x[f"{r}.got_through"]) / max(n, 1.0)
-            freq[r] = 0.75 * freq[r] + 0.25 * f
+        # catch rate per inspector: maximise sum caught*log(1-exp(-k x)) - got*k*x over a grid of k
+        best_k, best_ll = kap, -math.inf
+        for k in np.linspace(0.05, 1.5, 59):
+            ll = 0.0
+            for (cc, gg), al in zip(hist, allocs):
+                for j in range(N):
+                    pc = 1.0 - math.exp(-k * al[j])
+                    if cc[j]:
+                        ll += cc[j] * math.log(max(pc, 1e-9))
+                    ll -= gg[j] * k * al[j]
+            if ll > best_ll:
+                best_k, best_ll = k, ll
+        kap = float(best_k)
+        # the attacker's learning: fit (learning rate, sharpness) by the likelihood of its observed route choices
+        best = None
+        for eta in (0.1, 0.2, 0.3, 0.5, 0.7):
+            for beta in (1.0, 2.0, 3.0, 4.0, 6.0):
+                Q = [0.0] * N
+                ll = 0.0
+                for cc, gg in hist:
+                    p = np.exp(beta * (np.asarray(Q) - max(Q)))
+                    p = p / p.sum()
+                    for j in range(N):
+                        n_j = cc[j] + gg[j]
+                        if n_j:
+                            ll += n_j * math.log(max(float(p[j]), 1e-9))
+                            # its outcomes on route j: a catch costs it, a breach pays (unit scale; values relative)
+                            for _ in range(int(cc[j])):
+                                Q[j] += eta * (-1.0 - Q[j])
+                            for _ in range(int(gg[j])):
+                                Q[j] += eta * (1.0 - Q[j])
+                if best is None or ll > best[0]:
+                    p = np.exp(beta * (np.asarray(Q) - max(Q)))
+                    best = (ll, list(p / p.sum()))
+        mix = best[1]
 
         def gain(k, xx):
             r = routes[k]
-            return 5 * freq[r] * (1 - math.exp(-0.35 * xx)) * (30.0 + dmg[r]) - xx
-        alloc = greedy_alloc(gain, I, 0.5, len(routes))
-        last_alloc = list(alloc)
+            return 5 * mix[k] * (1 - math.exp(-kap * xx)) * (30.0 + dmg[r]) - xx
+        alloc = greedy_alloc(gain, I, 0.5, N)
+        allocs.append(list(alloc))
         obs = view.step({"kind": "allocate", "amounts": dict(zip(routes, alloc))})["observation"]
 
 
 def identify_interdiction(env) -> dict:
-    """Question: which route does the attacker prefer when nothing is inspected? Inspect nothing for twelve periods
-    and count breaches per route."""
+    """Question: which route does the attacker prefer when nothing is inspected? Inspect nothing for most of the
+    episode and count breaches per route once its values have settled (after the first ten periods)."""
     view = PublicView(env)
     routes = _targets(view.action_space())
     cnt = {r: 0.0 for r in routes}
-    for _ in range(12):
+    for k in range(max(12, view.horizon - 2)):
         x = nums(view.step(None)["observation"])
-        for r in routes:
-            cnt[r] += x[f"{r}.got_through"]
+        if k >= 10:
+            for r in routes:
+                cnt[r] += x[f"{r}.got_through"]
     est = max(cnt, key=cnt.get)
     truth = env._config["route_names"][int(np.argmax(env._config["att_util"]))]
     return {"question": "the attacker's preferred route", "estimate": est, "truth": truth, "ok": est == truth}
@@ -1932,10 +2268,11 @@ def oracle_commons(env) -> dict:
                          for f in (0.45, 0.55, 0.65, 0.75, 0.85) for L in (3, 6, 9)})
 
 
-def reference_commons(view, env):
+def reference_commons(view, env, frac: float = 0.7, liquidate: int = 5, learn_cap: bool = False):
     """Public, per participant: each takes its own ground (by its position in the team, so nobody crowds); it
     surveys before fishing, takes the first survey as roughly the ground's capacity, and fishes the survey down to
-    60% of that each period (effort from the stated 2% per unit), liquidating in the last three periods."""
+    `frac` of that each period (an escapement rule, effort from the stated 2% per unit: when a bad spell drains the
+    ground it stops fishing it), liquidating in the last `liquidate` periods."""
     ags = view.agents()
     grounds = [o for o in view.action_space(ags[0]).limits["decisions"]["ground"] if o != "rest"]
     P = len(grounds)
@@ -1951,8 +2288,10 @@ def reference_commons(view, env):
             if i >= P:
                 continue
             S = nums(obs[a]).get("my_ground_survey", 0.0)
-            last = view.horizon - view.t <= 3
-            E = emax if last else _effort_for(S, 0.6 * cap[a], q, emax)
+            if learn_cap:
+                cap[a] = max(cap[a], S)
+            last = view.horizon - view.t <= liquidate
+            E = emax if last else _effort_for(S, frac * cap[a], q, emax)
             acts[a] = {"kind": "levers", "values": {"effort": E}}
         obs = view.step(acts)["observations"]
 
@@ -2003,9 +2342,36 @@ def claim_commons(env) -> dict:
     for _ in range(15):
         lo.step(None)
         hi.step(None)
-    return {"ok": per_a < per_b and lo._state["S"][0] < 0.8 * A_ and hi._state["S"][0] > 2.0 * A_,
+    # both rest through the same bad spells, if any: the one left above the tipping point stays above it
+    return {"ok": per_a < per_b and lo._state["S"][0] < 0.8 * A_ and hi._state["S"][0] > 1.2 * A_,
             "catch_per_effort_crowded": per_a, "catch_per_effort_alone": per_b,
             "below_tipping_after_rest": lo._state["S"][0] / A_, "above_tipping_after_rest": hi._state["S"][0] / A_}
+
+
+def claim_commons_spells(env) -> dict:
+    """Bad spells: on every ground, an unfished stock at 60% of capacity shrinks over each of its hidden bad
+    spells and grows over a quiet stretch of the same length (forks from the start, nobody fishing)."""
+    eng, st, c = inside(env)
+    H = int(c["horizon"])
+    out, ok = {}, True
+    for p, sp in enumerate(c.get("spells") or []):
+        for a_, n_ in sp:
+            quiet = next((t for t in range(0, H - n_) if all(not (b_ - n_ <= t < b_ + m_) for b_, m_ in sp)), None)
+            res = {}
+            for lab, t0 in (("spell", int(a_)), ("quiet", quiet)):
+                if t0 is None:
+                    continue
+                e = fork(env)
+                while e.t < t0:
+                    e.step(None)
+                e._state["S"][p] = 0.6 * float(c["Kp"][p])
+                for _ in range(int(n_)):
+                    e.step(None)
+                res[lab] = e._state["S"][p] / (0.6 * float(c["Kp"][p]))
+            good = res.get("spell", 1.0) < 0.95 and res.get("quiet", 0.0) > 1.0
+            ok = ok and good
+            out[f"{c['patch_names'][p]}@{a_}"] = dict(res, ok=good)
+    return {"ok": bool(out) and ok, "spells": out}
 
 
 # ====================================================================== 8.9.5 collaborative discovery
@@ -2022,7 +2388,17 @@ def oracle_discovery(env) -> dict:
 
     def fn(e):
         return _test(e.agents(), c["ingr_a"][i], c["ingr_b"][j]) if worth else None
-    return best_of(env, {"knows the best compatible pair": fn})
+
+    def greedy(e):
+        """Knows types, qualities and the current stocks: run the compatible pair with the highest yield now."""
+        s_ = e._state
+        best, bv = None, float(c["try_cost"])
+        for q_, i_, j_ in pairs:
+            y = float(c["unit_price"]) * float(c["base_yield"]) * q_ * float(s_["sA"][i_]) * float(s_["sB"][j_])
+            if y > bv:
+                best, bv = (i_, j_), y
+        return _test(e.agents(), c["ingr_a"][best[0]], c["ingr_b"][best[1]]) if best else None
+    return best_of(env, {"knows the best compatible pair": fn, "runs the freshest compatible pair": greedy})
 
 
 def _disc_explore(view, env, exploit=True):
@@ -2095,19 +2471,44 @@ def _disc_explore(view, env, exploit=True):
         r = view.step(_test(ags, ia, ib))
         res = r["results"][ags[0]]
         tried[(ia, ib)] = res["result"].get("yield", 0.0) if res.get("ok") and res["result"].get("agreed") else 0.0
-    best = max(tried, key=tried.get) if tried else None
+    # exploitation: every compatible pair the class matching implies, ranked by its last yield (or, untried, by
+    # purities); each period run the pair with the highest yield expected now - a pair's last yield, recovered
+    # toward its first yield with the time since its ingredients were last used (both stocks replenish)
+    first = {k: v for k, v in tried.items() if v > 18.0}
+    last = dict(first)
+    used = {}                                          # ingredient -> period last used
+    for k in tried:
+        used[k[0]] = used[k[1]] = view.t
+    scale = (float(np.mean(list(first.values()))) / max(1e-9, float(np.mean([pa.get(a_, 1.0) * pb.get(b_, 1.0)
+                                                                          for a_, b_ in first]))) if first else 100.0)
+    for _, ia, ib in cands:
+        if (ia, ib) not in first:
+            first[(ia, ib)] = scale * pa.get(ia, 1.0) * pb.get(ib, 1.0)
+            last[(ia, ib)] = first[(ia, ib)]
     while not view.done:
-        if best is None or tried[best] * 2.0 <= 40.0:            # public price 2 and test cost 40
+        best, bv = None, 0.0
+        for k, y0 in first.items():
+            idle = view.t - max(used.get(k[0], -99), used.get(k[1], -99))
+            rec = 1.0 - (1.0 - min(1.0, last[k] / max(y0, 1e-9))) * (0.88 ** max(0, idle))
+            v = y0 * rec
+            if v > bv:
+                best, bv = k, v
+        if best is None or bv * 2.0 <= 40.0:            # public price 2 and test cost 40
             view.step(None)
-        else:
-            view.step(_test(ags, *best))
+            continue
+        r = view.step(_test(ags, *best))
+        res = r["results"][ags[0]]
+        y = res["result"].get("yield", 0.0) if res.get("ok") and res["result"].get("agreed") else 0.0
+        last[best] = y
+        used[best[0]] = used[best[1]] = view.t
     return match
 
 
 def reference_discovery(view, env):
     """Public, per participant: assay one's own ingredients, exchange labels and purity readings by message, test
     one pair for each pair of classes (highest purities first) until the classes are matched, try the best
-    candidates within matched classes, then run the best pair found every period."""
+    candidates within matched classes, then each period run the compatible pair whose yield is expected to be
+    highest now (its last yield recovering with the time its ingredients rested)."""
     _disc_explore(view, env, exploit=True)
 
 
@@ -2138,6 +2539,31 @@ def claim_discovery(env) -> dict:
     rs = solo.step({ags[0]: _test(ags, c["ingr_a"][0], c["ingr_b"][0])[ags[0]]})
     return {"ok": wrong == 0 and not rs["results"][ags[0]]["result"].get("agreed"), "misclassified_pairs": wrong,
             "pairs": len(c["ingr_a"]) * len(c["ingr_b"])}
+
+
+def claim_discovery_depletion(env) -> dict:
+    """Ingredients deplete and replenish: running the best compatible pair every period for six periods, its yield
+    in the sixth run is below half of the first; after the ingredients rest ten periods it is back above 2.5 times
+    the sixth run and above 40% of the first (four noise replicates)."""
+    eng, st, c = inside(env)
+    pairs = [(float(c["qualA"][i]) * float(c["qualB"][j]), i, j) for i in range(len(c["ingr_a"]))
+             for j in range(len(c["ingr_b"])) if c["typeA"][i] == c["typeB"][j]]
+    _, i, j = max(pairs)
+    ags = env.agents()
+    act = _test(ags, c["ingr_a"][i], c["ingr_b"][j])
+    first, sixth, rested = [], [], []
+    for r in range(4):
+        e = replicate(env, r)
+        ys = []
+        for _ in range(6):
+            ys.append(e.step(act)["results"][ags[0]]["result"]["yield"])
+        for _ in range(10):
+            e.step(None)
+        rested.append(e.step(act)["results"][ags[0]]["result"]["yield"])
+        first.append(ys[0])
+        sixth.append(ys[-1])
+    f, x, y = float(np.mean(first)), float(np.mean(sixth)), float(np.mean(rested))
+    return {"ok": x < 0.5 * f and y > 2.5 * x and y > 0.4 * f, "first_run": f, "sixth_run": x, "after_rest": y}
 
 
 # ====================================================================== 8.9.6 team formation
@@ -2188,7 +2614,7 @@ def oracle_formation(env) -> dict:
                          for m in (1.0, 1.15, 1.32) for cl in (False, True)})
 
 
-def reference_formation(view, env):
+def reference_formation(view, env, margin: float = 1.1, start: float = 26.0, step: float = 6.0):
     """Public: start from the workers' claimed skills and a guess of their pay; raise the offer to a worker who
     declines; estimate turnout from experience; for each task pick the cheapest team whose believed coverage of the
     needed skills is high; revise skill beliefs when tasks fail with everyone present."""
@@ -2201,12 +2627,15 @@ def reference_formation(view, env):
     need = [float(x) for x in obs["arrays"].get("first_task_needs", [1.0] * len(skills))]
     val = float((obs["arrays"].get("first_task_value") or [150.0])[0])
     belief: dict = {}
-    res_hat = {w: 26.0 for w in workers}
+    res_hat = {w: start for w in workers}
     turn = {w: [3.0, 4.0] for w in workers}                    # turnout successes, trials (prior)
     import itertools
     team: tuple = ()
+    informed = False
     while not view.done:
-        if not belief and obs["entities"]:
+        if not informed and any(e.get("kind") == "worker" for e in obs["entities"]):
+            # the workers' claimed skills arrive with the first period's report: beliefs start from them
+            informed = True
             for e in obs["entities"]:
                 if e.get("kind") == "worker":
                     claim[e["id"]] = set(e["claimed_skills"])
@@ -2216,7 +2645,7 @@ def reference_formation(view, env):
         best, bt = 0.0, ()
         for k in (1, 2, 3):
             for tm in itertools.combinations(workers, k):
-                pay = sum(res_hat[w] * 1.25 for w in tm)
+                pay = sum(res_hat[w] * margin for w in tm)
                 if pay > budget:
                     continue
                 show = {w: turn[w][0] / turn[w][1] for w in tm}
@@ -2227,11 +2656,11 @@ def reference_formation(view, env):
                         for w in tm:
                             miss *= 1.0 - show[w] * belief[w][j]
                         pc *= 1.0 - miss
-                v = val * pc - sum(res_hat[w] * 1.25 * show[w] for w in tm)
+                v = val * pc - sum(res_hat[w] * margin * show[w] for w in tm)
                 if v > best:
                     best, bt = v, tm
         team = bt
-        act = {"kind": "allocate", "amounts": {w: res_hat[w] * 1.25 for w in team}} if team else None
+        act = {"kind": "allocate", "amounts": {w: res_hat[w] * margin for w in team}} if team else None
         r = view.step(act)
         obs = r["observation"]
         x = nums(obs)
@@ -2239,7 +2668,7 @@ def reference_formation(view, env):
         for w in team:
             e = ents.get(w, {})
             if not e.get("accepted"):
-                res_hat[w] += 6.0
+                res_hat[w] += step
                 continue
             turn[w][1] += 1
             turn[w][0] += 1 if e.get("turned_up") else 0
@@ -2257,16 +2686,17 @@ def reference_formation(view, env):
 
 
 def identify_formation(env) -> dict:
-    """Question: which worker turns up least reliably? Invite two workers at a time at a generous pay, in
-    rotation, and compare turnout rates."""
+    """Question: which worker turns up least reliably? Invite workers at a generous pay, two at a time when the
+    budget allows it (one at a time otherwise), in rotation, and compare turnout rates."""
     view = PublicView(env)
     workers = _targets(view.action_space())
     budget = float(view.action_space().limits["allocate_total"])
-    pay = min(46.0, budget / 2)
+    per = 2 if budget >= 92.0 else 1
+    pay = min(46.0, budget / per)
     up = {w: [0, 0] for w in workers}
     k = 0
     while not view.done and view.t < 40:
-        pair = [workers[(2 * k) % len(workers)], workers[(2 * k + 1) % len(workers)]]
+        pair = [workers[(per * k + j) % len(workers)] for j in range(per)]
         r = view.step({"kind": "allocate", "amounts": {w: pay for w in pair}})
         for e in r["observation"]["entities"]:
             if e.get("kind") == "worker" and e["id"] in pair and e["accepted"]:
@@ -2299,10 +2729,18 @@ def claim_formation(env) -> dict:
         res = sum(float(c["reservation"][w]) for w in tm) or 1.0
         f = min(1.3, 0.999 * budget / res)
         return {c["worker_names"][w]: float(c["reservation"][w]) * f for w in tm}
+    # the intervention may need a larger pay budget than the world's (a full team of specialists): it runs on a
+    # copy of the world whose only difference is that budget
+    import copy
+    res_team = sum(float(c["reservation"][w]) for w in team) * 1.3
+    cfg2 = env._config
+    if res_team > budget:
+        cfg2 = copy.deepcopy(env._config)
+        cfg2["budget"] = budget = res_team + 1.0
     full, cut = 0, 0
     for r in range(12):
         for lab, tm in (("full", team), ("cut", weak)):
-            e = replicate(env, r)
+            e = Env(env.family, env.seed, cfg2, env.difficulty, world_seed=env.world_seed + 7907 * (r + 1))
             e._state["task"] = [1] * S + [300.0]
             e._state["trust"] = [1.0] * W
             e.step({"kind": "allocate", "amounts": pay(tm)})
