@@ -6,7 +6,9 @@ All quantities are integers so that both backends compute bit-identical transiti
 See crucible6/docs/INTERFACE_CONTRACTS.md section 3 for the transition semantics these constants parameterise, and
 INTERFACE_CONTRACTS_v2.md (rulings L1-L16) for v2 worlds: ``WorldConfig.m2 = None`` is a v1 world (JSON omits the
 field, spec hash prefix ``crucible6/world/v1/``, schema / actions / transition exactly v1.1); ``m2 = M2Config(...)``
-is a v2 world (SCHEMA_VERSION_V2 in its spec hash and canonical serialisation).
+is a v2 world (SCHEMA_VERSION_V2 in its spec hash and canonical serialisation). INTERFACE_CONTRACTS_v3.md (rulings
+M1-M11): ``m3 = M3Config(...)`` is a v3 world over a v1 (m2 None) or v2 base (SCHEMA_VERSION_V3, prefix
+``crucible6/world/v3/``); ``m3 = None`` (JSON omits the field) keeps every v1 / v2 world, JSON and hash unchanged.
 """
 from __future__ import annotations
 
@@ -19,6 +21,7 @@ from .law.budget import LawBudget        # dependency-free module (contract amen
 
 SCHEMA_VERSION = 1           # v1 worlds (m2 is None)
 SCHEMA_VERSION_V2 = 2        # v2 worlds (contract v2 section 0)
+SCHEMA_VERSION_V3 = 3        # v3 worlds (m3 set; contract v3 section 0)
 
 
 @dataclass(frozen=True)
@@ -115,6 +118,70 @@ class M2Config:
 
 
 @dataclass(frozen=True)
+class SensorProfile:
+    """What a body senses (contract v3 4.1). radius <= view // 2 (None = view // 2); species_visible None (all), a
+    tuple of species indices, or "draw" (the generator draws round(M3Config.profile_species_frac * K) species per
+    world into the hidden param profile_species_mask)."""
+    radius: int | None = None
+    species_visible: object = None
+    heat: bool = True
+    excitation: bool = True
+    bonds: bool = True
+    marks: bool = True
+    agents: bool = True
+    messages: bool = True
+    compass: bool = False
+    assay: bool = False                # M5: an optional, declared body capability
+
+
+@dataclass(frozen=True)
+class M3Config:
+    """Contract v3 section 2 with rulings M1-M11 (communication, asymmetry, transfer, joint action, populations)."""
+    channel: str = "parallel"          # M1: "parallel" (default) or "emit" (control; reproduces the base world)
+    bandwidth: int = 2                 # B symbols per tick per agent (parallel; 1..4)
+    comm_range: int = 3                # Chebyshev radius; -1 = unlimited
+    utter_cost: int = 1                # energy per non-silent symbol (heat at the speaker's cell)
+    line_of_sight: bool = True         # M2: rock on the Bresenham line between sender and receiver blocks
+    voice_id: bool = False             # M3: no fixed voice id by default (observation side; declared experiments)
+    hear_far: str = "auto"
+    profiles: tuple = (SensorProfile(),)
+    agent_profile: tuple | None = None  # profile index per slot (None = all 0)
+    obs_profile_id: bool = True
+    transfer: bool = True
+    transfer_energy: int = 16
+    transfer_cost: int = 1
+    push_pool: bool = True             # M6: pooled PUSH (worlds with m2.push only)
+    teams: tuple | None = None         # team id per slot (signal / evaluation only; never observed)
+    respawn: bool = False              # [OPT] population turnover (3.9)
+    respawn_delay: int = 32
+    respawn_energy: int | None = None  # None = agent_energy_init; M7: booked in ledger_energy_in
+    placement: str = "random"          # "random" or "split" (profiles start in disjoint vertical bands)
+    boulder_fraction: float = 0.0      # [OPT] generator: loose heavy matter needing pooled force
+    boulder_mass_range: tuple = (900, 1500)
+    profile_species_frac: float = 1.0
+    shared_alphabet: bool = True       # M8: marks and speech share one alphabet
+
+    @staticmethod
+    def emit_control(**kw) -> "M3Config":
+        """The section 0 reduction configuration: emit channel, B = 1, no pooled push, no respawn."""
+        base = dict(channel="emit", bandwidth=1, push_pool=False, respawn=False)
+        base.update(kw)
+        return M3Config(**base)
+
+    @classmethod
+    def from_dict(cls, d: dict) -> "M3Config":
+        names = {f.name for f in dataclasses.fields(cls)}
+        unknown = set(d) - names
+        if unknown:
+            raise ValueError(f"unknown M3Config fields: {sorted(unknown)}")
+        d = dict(d)
+        if "profiles" in d:
+            d["profiles"] = tuple(SensorProfile(**{k: tuple(v) if isinstance(v, list) else v for k, v in q.items()})
+                                  for q in d["profiles"])
+        return cls(**{k: tuple(v) if isinstance(v, list) and k != "profiles" else v for k, v in d.items()})
+
+
+@dataclass(frozen=True)
 class WorldConfig:
     height: int = 32
     width: int = 32
@@ -152,26 +219,35 @@ class WorldConfig:
     heat_cost: int = 1
     horizon: int = 512               # default episode horizon for micro-world training (worlds may run longer)
     m2: M2Config | None = None       # None = v1 world; set = v2 world (contract v2)
+    m3: M3Config | None = None       # None = v1 / v2 world; set = v3 world over that base (contract v3)
 
     @property
     def schema_version(self) -> int:
+        if self.m3 is not None:
+            return SCHEMA_VERSION_V3
         return SCHEMA_VERSION if self.m2 is None else SCHEMA_VERSION_V2
 
     def to_json(self) -> str:
-        """Canonical JSON (sorted keys); ``m2`` is omitted when None so v1 worlds keep their v1 JSON and hashes."""
+        """Canonical JSON (sorted keys); ``m2`` / ``m3`` are omitted when None so v1 / v2 worlds keep their JSON and
+        hashes."""
         d = dataclasses.asdict(self)
         if d.get("m2") is None:
             d.pop("m2", None)
+        if d.get("m3") is None:
+            d.pop("m3", None)
         return json.dumps(d, sort_keys=True, separators=(",", ":"))
 
     @classmethod
     def from_json(cls, text: str) -> "WorldConfig":
         """Inverse of to_json (contract v1.1, B5): unknown keys are an error; tuples are restored; ``m2`` (if present)
-        is rebuilt as an M2Config."""
+        is rebuilt as an M2Config, ``m3`` (if present) as an M3Config."""
         d = json.loads(text)
         m2 = d.pop("m2", None)
         if m2 is not None:
             d["m2"] = M2Config.from_dict(m2)
+        m3 = d.pop("m3", None)
+        if m3 is not None:
+            d["m3"] = M3Config.from_dict(m3)
         chem = ChemistryBudget(**d.pop("chemistry"))
         names = {f.name for f in dataclasses.fields(cls)}
         unknown = set(d) - names
@@ -196,5 +272,7 @@ class WorldConfig:
 
 
 def schema_version(cfg: WorldConfig) -> int:
-    """1 for v1 worlds, 2 for v2 worlds (spec hash prefix and canonical serialisation header)."""
+    """1 for v1 worlds, 2 for v2 worlds, 3 for v3 worlds (spec hash prefix and canonical serialisation header)."""
+    if getattr(cfg, "m3", None) is not None:
+        return SCHEMA_VERSION_V3
     return SCHEMA_VERSION if getattr(cfg, "m2", None) is None else SCHEMA_VERSION_V2
