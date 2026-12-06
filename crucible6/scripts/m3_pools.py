@@ -40,7 +40,7 @@ def pool_record(pool, family, level, role, n_candidates) -> dict:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--families", nargs="+", default=list(MF.FAMILIES))
-    ap.add_argument("--levels", type=int, nargs="+", default=list(MF.LEVELS))
+    ap.add_argument("--levels", type=MF.norm_level, nargs="+", default=list(MF.LEVELS))
     ap.add_argument("--n-train", type=int, default=1024)
     ap.add_argument("--n-val", type=int, default=128)
     ap.add_argument("--workers", type=int, default=8)

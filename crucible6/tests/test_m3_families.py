@@ -120,3 +120,19 @@ def test_jax_receiver_side_delivery_equals_reference_filters():
         assert np.array_equal(np.asarray(i_jf["sent"]), i_ri["sent"]) and np.array_equal(i_ja["reach"], i_ri["reach"])
         n_heard += int(i_ri["heard_count"].sum())
     assert n_heard > 0
+
+
+def test_l1i_is_gen_m3levels_and_its_streams_are_disjoint():
+    from crucible6.gen import m3levels
+    assert MF.norm_level("l1i") == "L1i" and MF.norm_level(2) == 2
+    assert MF.pilot_cfg("F2_assay_novice", "L1i").to_json() == m3levels.l1i_cfg().to_json()
+    assert MF.cfg_record("F2_assay_novice", "L1i")["config_sha256"] == m3levels.config_record()["config_sha256"]
+    tr, va = MF.train_seeds("F2_assay_novice", "L1i", 5000), MF.validation_seeds("F2_assay_novice", "L1i", 500)
+    assert tr == m3levels.train_seeds(5000) and va == m3levels.validation_seeds(500)
+    others = set()
+    for f in MF.FAMILIES:
+        for L in MF.LEVELS:
+            others |= set(MF.train_seeds(f, L, 5000)) | set(MF.validation_seeds(f, L, 500))
+    assert not (set(tr) | set(va)) & others
+    with pytest.raises(ValueError):
+        MF.pilot_cfg("F1_scout_forager", "L1i")

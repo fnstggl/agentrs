@@ -65,9 +65,17 @@ def tree_hash(sub: str = "crucible6") -> str:
         return "unknown"
 
 
-def pools(family, level, val=True):
-    tr = MF.build_pool(family, level, MF.train_seeds(family, level, 40 * N_TRAIN), N_TRAIN, 8, POOLS)
-    va = MF.build_pool(family, level, MF.validation_seeds(family, level, 40 * N_VAL), N_VAL, 8, POOLS) if val else None
+POOL_SIZES = {"L1i": (1024, 128)}       # (train, validation) per level; the L0-L2 pilots used (256, 64)
+
+
+def pool_sizes(level):
+    return POOL_SIZES.get(MF.norm_level(level), (N_TRAIN, N_VAL))
+
+
+def pools(family, level, val=True, workers=8):
+    nt, nv = pool_sizes(level)
+    tr = MF.build_pool(family, level, MF.train_seeds(family, level, 40 * nt), nt, workers, POOLS)
+    va = MF.build_pool(family, level, MF.validation_seeds(family, level, 40 * nv), nv, workers, POOLS) if val else None
     return tr, va
 
 
@@ -465,7 +473,7 @@ def main():
     sp = ap.add_subparsers(dest="cmd", required=True)
     t = sp.add_parser("train")
     t.add_argument("--family", required=True)
-    t.add_argument("--level", type=int, default=0)
+    t.add_argument("--level", type=MF.norm_level, default=0)
     t.add_argument("--arm", choices=["channel", "nochannel", "shared"], required=True)
     t.add_argument("--signal", default="team_intake")
     t.add_argument("--seed", type=int, default=0)
@@ -484,7 +492,7 @@ def main():
     e.add_argument("--max-records", type=int, default=400)
     d = sp.add_parser("trackd")
     d.add_argument("--family", required=True)
-    d.add_argument("--level", type=int, default=0)
+    d.add_argument("--level", type=MF.norm_level, default=0)
     d.add_argument("--n-worlds", type=int, default=16)
     d.add_argument("--out", default=str(RUNS / "trackd"))
     a = ap.parse_args()
