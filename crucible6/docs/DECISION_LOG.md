@@ -165,3 +165,16 @@ own successful REACTs (exactly the L1-A2 metric's per-tick term; cycling a react
 per experiment like the others (D6-7). It is a resource signal, not observation-only learning, and every experiment
 using it says so. Next: pilots with larger budgets and non-decaying exploration (E3B / count-based) at Level 0 and the
 default level; an L1-C registration only after a pilot shows learning beyond the controls on validation worlds.
+
+## D6-23 Law integration accepted; E5g not met; L17 deferred (2026-12-06)
+CD integrated L15 (c6/cd 50832b178): rx_cond hidden v2 param, M2Config.law_conditions/law, conditions evaluated once
+per tick at the start of 5.4, v1 and law_conditions=False worlds bit-identical. V2-14 ACCEPTED: admission check (c)
+counts a reaction whose condition reads bonds or excitation and that reached its gate as live chemistry (the
+condition is construction-dependent, not degenerate); admission 71.5% with the adjusted check vs 56% strict.
+E5g (construction-capable generated worlds, target >= 50%) is NOT met: under the real E5/v4 designer the best arm
+(L17b: gated activation offset G1/G1b, mobility-correlated bondability G5, G3 and W/C/I admission N3) reaches 12%
+[6, 24] over 50 seeds; designer-side losses (world-wide inert test, wire budget, inhibitory chambers) are being fixed
+by F before generator changes are adopted. L17 (generator calibration ruling) is DEFERRED until E5g is re-measured
+with the fixed designer; the G1 schema field `rx_act_offset` stays staged. Note: CD reported that the tool permission
+system refused its edit of schema.py for rx_act_offset; the lead has not applied that edit on its behalf and has
+raised it with the owner.
