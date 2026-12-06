@@ -3,8 +3,8 @@
  "workstream": "EL",
  "branch": "c6/el",
  "worktree": "/workspace/agentrs-wt-c6-el",
- "updated": "2026-12-06T05:35Z",
- "status": "M1_MERGED; L1-B (RND) proposed, pilots done",
+ "updated": "2026-12-06T07:20Z",
+ "status": "learnability ladder done (docs/status/EL_ladder.md); no L1-C recommended",
  "merged_dependencies": [
   "c6/cd @ cf2fd60e3 (contract v1.1 C4)",
   "c6/m @ 6e7def885 (contract v1.1 C1/C4)",
@@ -90,15 +90,25 @@
   }
  ],
  "pending": [
-  "lead: register L1-B after L1-A2 lands (replace placeholder minimum effects with L1-A2's)",
-  "pilot finding: neither plain PPO nor RND (int_coef 1) acquires net chemical energy in 3M steps; both end at or below WAIT-only survival; stronger exploration (E3B, larger int_coef, curricula) is the open learner-side problem"
+  "lead: choose a next step from EL_ladder.md (chemical-intake signal mode / survival + gamma 0.999, persistent exploration, larger level-0 budget, declared cost-reduced easy level) and pilot it before any L1-B/L1-C registration",
+  "lead: register L1-B only if a pilot passes (not now)"
  ],
  "commits": [
+  "dd3413fd1 crucible6 EL: ladder report includes check E; L1-C status override; EL_ladder.md draft",
+  "6a94bc0cd crucible6 EL: ladder report script (per-level tables, paired CIs)",
+  "815daa0f7 crucible6 EL: per-tick chem_step statistic (world side), ladder sanity check E (net-chemical-energy ",
+  "e2bead382 crucible6 EL: L1-C register script (declared ladder level, L1-A2 metric/rule/sealing)",
+  "99e55551e crucible6 EL: ladder pilot driver, ladder run labels",
+  "a6f4efeb3 crucible6 EL: learnability ladder (env/ladder.py level predicates on generated+admitted worlds, Worl",
+  "9e9378e18 crucible6 EL: L1-B pilots (RND vs plain PPO, net chemical energy and survival vs WAIT-only on valida",
   "d38562e03 crucible6 EL: net chemical energy statistic (ep_chem_net, review R-L1-1) on both VecEnv backends wit",
+  "b866a2381 crucible6 R: M1 independent review (M1_REVIEW.md), adversarial tests, evidence scripts",
   "d3fa87f5c crucible6 EL: registry hardware text follows the CPU rule (never 0-23 or hyperthread siblings 56-79)",
   "516e77234 crucible6 EL: PPO-RNN + RND learner (intrinsic bonus computed by the learner; Burda et al. 2019, Cra",
+  "e9fb8ed0f jaxb: device-aware chunk='auto' (none on 1 device, cell-sized groups with host devices); bench run2",
   "324413f8c crucible6 EL: status commit list",
   "13066ce17 crucible6 EL: L1 pilots (3 variants + Track D diagnostics) folded into status; registered PPO ent_co",
+  "40ea1d412 jaxb: world chunking (chunk='auto' default, 2-2.6x at large B), R_max=0 support, first benchmark run",
   "d16ec9ae3 crucible6 EL l1_run: host device count flag first in XLA_FLAGS + jax_num_cpu_devices",
   "834207293 crucible6 EL: L1 protocol tests (seed-set disjointness incl. pilot validation set, paired bootstrap,",
   "8c8a6e313 crucible6 EL: pilot hyperparameter overrides (--hp, pilots only), per-process tmp names for pool cac",
@@ -108,8 +118,21 @@
   "ea598185e crucible6 EL: merge c6/cd + c6/m contract v1.1 C4; test that the viability signal sees the energy lo",
   "bdade6c5a crucible6 EL: status file (contract issues EL-C1..C4), L1 analysis script (paired bootstrap over wor",
   "3c8932aeb crucible6 EL: im2col 3x3 conv (XLA CPU conv grads were ~50x slower), int32 pool cursor, L1 common/re",
+  "547dde12f crucible6 contract: WorldConfig.from_json (B5); decision D6-12 (kernel store rulings)",
+  "9c0261e49 crucible6 B: status file; E12 repeated-crash test also kills before the first checkpoint",
+  "6e7def885 jaxb: contract v1.1 (C1 fixed, C4 denergy at death), species-major planes, materialised reaction con",
+  "c6fc6ec37 crucible6 kernel: jaxb replay adapter (padded params, canonical-length events) + cross-backend test",
+  "b1951b905 crucible6 CD: contract v1.1 C4 - denergy includes deaths during the tick",
   "4d2240873 crucible6 env: VecEnv (jax via jaxb.batch_step, ref via ref.step) over host-built admitted world poo",
+  "9e9ae1a2a crucible6 kernel: hash-chained chunk records, history digest, bench module",
+  "2b5e06d79 crucible6 CD: report/bench entry points, int32 overflow guard, property test",
   "62c5d8585 crucible6 learn: Track A learners (random, frozen, PPO-GRU from scratch) per contract 6, jitted pure",
+  "bba9e2962 crucible6 kernel: E12 SIGKILL/resume tests, real-world replay tests on ref, faster canonical hashing",
+  "c1a6a17ae jaxb: bit-equal to ref.step on 20 worlds x 300 ticks (gen + crowded gen + stress worlds)",
+  "ca2e10399 crucible6 CD: generator tests (schema, chemistry, terrain, structure/E6, admission)",
+  "64c87c3fd jaxb: equivalence suite (vs contract oracle now, vs ref once importable), batched-vs-single, invaria",
+  "df299feba crucible6 kernel: canon/store tests; fix fork lineage range for forks of forks",
+  "f20e2b8a1 crucible6 CD: ref semantics tests, hand-made tiny worlds, fingerprints",
   "a51b50034 crucible6 env: backend-generic egocentric observe (contract 5), signal modes, world-side solidity ma"
  ],
  "throughput": {
@@ -223,5 +246,408 @@
    "/workspace/crucible6-runs/l1/pilotB-rnd-int1-ent001-s0-20261206-050147"
   ]
  },
- "cpu_rule": "CPUs 80-95 only for EL jobs (56-79 are hyperthread siblings of live CAM cores 0-23; 24-55 L1 runs)"
+ "cpu_rule": "CPUs 80-95 only for EL jobs (56-79 are hyperthread siblings of live CAM cores 0-23; 24-55 L1 runs)",
+ "ladder": {
+  "doc": "crucible6/docs/status/EL_ladder.md",
+  "levels": "0: single-species option + abundant near agents (deposit_fraction 0.35, deposit_max 24); 1: single-species option; 2: >= 2 species needed; 3: default (crucible6/src/crucible6/env/ladder.py)",
+  "result_net_chem_survival": {
+   "0": {
+    "plain_ppo": {
+     "ep_chem_net": 0.537109375,
+     "ep_len": 279.783203125
+    },
+    "random": {
+     "ep_chem_net": 0.705078125,
+     "ep_len": 129.3359375
+    },
+    "frozen": {
+     "ep_chem_net": 0.814453125,
+     "ep_len": 129.58984375
+    },
+    "wait_only": {
+     "ep_chem_net": 0.0,
+     "ep_len": 300.0
+    },
+    "plain_ppo_ci": {
+     "ep_chem_net": {
+      "random": [
+       -2.685546875,
+       2.4355957031249993
+      ],
+      "frozen": [
+       -2.91015625,
+       2.306787109374998
+      ],
+      "wait_only": [
+       0.16196289062500013,
+       1.0020019531249993
+      ]
+     },
+     "ep_len": {
+      "random": [
+       149.20302734375,
+       151.7578125
+      ],
+      "frozen": [
+       148.85546875,
+       151.51953125
+      ],
+      "wait_only": [
+       -20.55859375,
+       -19.869140625
+      ]
+     }
+    },
+    "ppo_rnd": {
+     "ep_chem_net": 0.208984375,
+     "ep_len": 284.724609375
+    },
+    "ppo_rnd_ci": {
+     "ep_chem_net": {
+      "random": [
+       -3.084033203125,
+       2.1543457031249993
+      ],
+      "frozen": [
+       -3.37705078125,
+       2.076171875
+      ],
+      "wait_only": [
+       0.0,
+       0.529296875
+      ]
+     },
+     "ep_len": {
+      "random": [
+       154.072265625,
+       156.722705078125
+      ],
+      "frozen": [
+       153.810498046875,
+       156.466796875
+      ],
+      "wait_only": [
+       -15.646484375,
+       -14.89453125
+      ]
+     }
+    },
+    "rnd_vs_plain_ci": {
+     "ep_chem_net": [
+      -0.861328125,
+      0.16796875
+     ],
+     "ep_len": [
+      4.509765625,
+      5.37109375
+     ]
+    },
+    "trackD_ceiling": {
+     "ep_chem_net": 2109.203125,
+     "ep_len": 492.390625,
+     "worlds": "first 16 of the level-0 pilot validation pool"
+    }
+   },
+   "1": {
+    "plain_ppo": {
+     "ep_chem_net": 0.0,
+     "ep_len": 291.3984375
+    },
+    "random": {
+     "ep_chem_net": 0.443359375,
+     "ep_len": 129.373046875
+    },
+    "frozen": {
+     "ep_chem_net": 0.484375,
+     "ep_len": 129.34765625
+    },
+    "wait_only": {
+     "ep_chem_net": 0.0,
+     "ep_len": 300.0
+    },
+    "plain_ppo_ci": {
+     "ep_chem_net": {
+      "random": [
+       -1.44140625,
+       0.5098144531249993
+      ],
+      "frozen": [
+       -1.697314453125,
+       0.591796875
+      ],
+      "wait_only": [
+       0.0,
+       0.0
+      ]
+     },
+     "ep_len": {
+      "random": [
+       161.218701171875,
+       162.826220703125
+      ],
+      "frozen": [
+       161.08984375,
+       163.02734375
+      ],
+      "wait_only": [
+       -8.845703125,
+       -8.359375
+      ]
+     }
+    },
+    "ppo_rnd": {
+     "ep_chem_net": 0.046875,
+     "ep_len": 281.5625
+    },
+    "ppo_rnd_ci": {
+     "ep_chem_net": {
+      "random": [
+       -1.38671875,
+       0.5547363281249993
+      ],
+      "frozen": [
+       -1.650439453125,
+       0.6426269531249993
+      ],
+      "wait_only": [
+       0.0,
+       0.130859375
+      ]
+     },
+     "ep_len": {
+      "random": [
+       151.359375,
+       152.988330078125
+      ],
+      "frozen": [
+       151.23046875,
+       153.2109375
+      ],
+      "wait_only": [
+       -18.83203125,
+       -18.03515625
+      ]
+     }
+    },
+    "rnd_vs_plain_ci": {
+     "ep_chem_net": [
+      0.0,
+      0.130859375
+     ],
+     "ep_len": [
+      -10.228515625,
+      -9.451123046875
+     ]
+    },
+    "trackD_ceiling": {
+     "ep_chem_net": 1302.28125,
+     "ep_len": 380.390625,
+     "worlds": "first 16 of the level-1 pilot validation pool"
+    }
+   },
+   "2": {
+    "plain_ppo": {
+     "ep_chem_net": 0.0,
+     "ep_len": 296.068359375
+    },
+    "random": {
+     "ep_chem_net": -0.767578125,
+     "ep_len": 128.81640625
+    },
+    "frozen": {
+     "ep_chem_net": -0.76953125,
+     "ep_len": 128.544921875
+    },
+    "wait_only": {
+     "ep_chem_net": 0.0,
+     "ep_len": 300.0
+    },
+    "plain_ppo_ci": {
+     "ep_chem_net": {
+      "random": [
+       0.28120117187500004,
+       1.3671875
+      ],
+      "frozen": [
+       0.212890625,
+       1.48046875
+      ],
+      "wait_only": [
+       0.0,
+       0.0
+      ]
+     },
+     "ep_len": {
+      "random": [
+       166.517529296875,
+       167.988330078125
+      ],
+      "frozen": [
+       166.7890625,
+       168.271484375
+      ],
+      "wait_only": [
+       -4.09375,
+       -3.76953125
+      ]
+     }
+    },
+    "ppo_rnd": {
+     "ep_chem_net": -0.767578125,
+     "ep_len": 177.44140625
+    },
+    "ppo_rnd_ci": {
+     "ep_chem_net": {
+      "random": [
+       -0.537109375,
+       0.52734375
+      ],
+      "frozen": [
+       -0.703125,
+       0.69140625
+      ],
+      "wait_only": [
+       -1.357421875,
+       -0.2753417968750007
+      ]
+     },
+     "ep_len": {
+      "random": [
+       47.833984375,
+       49.390625
+      ],
+      "frozen": [
+       48.187451171875,
+       49.623046875
+      ],
+      "wait_only": [
+       -122.994140625,
+       -122.13671875
+      ]
+     }
+    },
+    "rnd_vs_plain_ci": {
+     "ep_chem_net": [
+      -1.357421875,
+      -0.2753417968750007
+     ],
+     "ep_len": [
+      -119.076171875,
+      -118.20703125
+     ]
+    },
+    "trackD_ceiling": {
+     "ep_chem_net": 1202.5625,
+     "ep_len": 373.5625,
+     "worlds": "first 16 of the level-2 pilot validation pool"
+    }
+   },
+   "3": {
+    "plain_ppo": {
+     "ep_chem_net": 0.0400390625,
+     "ep_len": 201.2470703125
+    },
+    "random": {
+     "ep_chem_net": 0.072265625,
+     "ep_len": 129.10546875
+    },
+    "frozen": {
+     "ep_chem_net": -0.2041015625,
+     "ep_len": 129.3525390625
+    },
+    "wait_only": {
+     "ep_chem_net": 0.0,
+     "ep_len": 300.0
+    },
+    "plain_ppo_ci": {
+     "ep_chem_net": {
+      "random": [
+       -0.7236328125,
+       0.6816650390624996
+      ],
+      "frozen": [
+       -0.5478759765625,
+       1.1045166015624996
+      ],
+      "wait_only": [
+       -0.5498291015625,
+       0.65625
+      ]
+     },
+     "ep_len": {
+      "random": [
+       71.4306640625,
+       72.8545166015625
+      ],
+      "frozen": [
+       71.1142578125,
+       72.6787109375
+      ],
+      "wait_only": [
+       -99.232421875,
+       -98.248046875
+      ]
+     }
+    },
+    "ppo_rnd": {
+     "ep_chem_net": 0.0,
+     "ep_len": 287.0302734375
+    },
+    "ppo_rnd_ci": {
+     "ep_chem_net": {
+      "random": [
+       -0.5176025390625,
+       0.34768066406249964
+      ],
+      "frozen": [
+       -0.3251953125,
+       0.798828125
+      ],
+      "wait_only": [
+       0.0,
+       0.0
+      ]
+     },
+     "ep_len": {
+      "random": [
+       157.28515625,
+       158.573291015625
+      ],
+      "frozen": [
+       157.005859375,
+       158.36328125
+      ],
+      "wait_only": [
+       -13.1884765625,
+       -12.7499755859375
+      ]
+     }
+    },
+    "rnd_vs_plain_ci": {
+     "ep_chem_net": [
+      -0.65625,
+      0.5498291015624996
+     ],
+     "ep_len": [
+      85.2646484375,
+      86.29296875
+     ]
+    },
+    "trackD_ceiling": {
+     "ep_chem_net": 1153.59375,
+     "ep_len": 364.609375,
+     "worlds": "first 16 of the level-3 pilot validation pool"
+    }
+   },
+   "E_level0_chem_reward": {
+    "ep_chem_net": 14.859375,
+    "ep_len": 140.73828125,
+    "ep_react_ok": 3.787109375
+   }
+  },
+  "pipeline_checks": "fixed-action reward learned in 0.25M steps; GRASP/REACT rewards learned slowly; rare large rewards give +2.4 SD advantages; obs shows carry and the REACT consequence (tests)",
+  "check_E": "level 0 with net-chemical-energy reward (no costs): +14.9 net chem, no collapse (viability: +0.5)",
+  "diagnosis": "not an environment defect (ceilings 1,150-2,100 at every level); learning fails already at level 0: the viability signal's dense cost gradient makes WAIT the best response for a not-yet-competent agent (collapse once the critic is accurate), and the multi-step acquisition skill is slow to learn even without costs",
+  "L1C": "not recommended; conditional entry for level 0 at /workspace/crucible6-runs/ladder/proposed_registry_entry_L1C_L0.json"
+ }
 }
