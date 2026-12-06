@@ -4,11 +4,14 @@
 agent slot of every world in one vectorised call), or agent-major [A, B, ...] with `agent_major=True`, the layout an
 independent-learner population (one parameter set per slot, vmapped over the agent axis) consumes directly.
 
-Layout = the base observation of `crucible6.env.observe` (v1 [+ v2] channels / vec fields, unchanged order) with the
-body's sensor profile applied, then the v3 additions appended:
-  grid: unseen, msg_{b}_{s} (b < B, s < S; parallel channel), assay
-  vec : compass_{0..3}, heard_{q}_{b}_{s} (hear_far: q in ahead/right/behind/left), own_utter_{b}_{s}, recv_energy,
-        recv_units, profile_{p} (obs_profile_id)
+Layout = schema.obs_grid_channels / obs_vec_fields (the single source, EL-V3-1): the base v1 [+ v2] channels / vec
+fields with the body's sensor profile applied, then the v3 additions:
+  grid: unseen, msg_{b}_{s} (parallel channel only), assay
+  vec : compass_{0..3}, heard_{q}_{b}_{s} (hear_far), own_utter_{b}_{s}, recv_energy, recv_units, profile_{p}
+with b < B_obs = schema.obs_bandwidth (B in parallel mode, 1 in emit mode). Ruling M15 (emit mode): delivery applies
+to agent_signal frames; the base signal_{s} channels show only delivered frames at the sender's sensed cell, unsensed
+delivered senders go to heard_{q}_0_{s}, the observer's own frame only to own_utter_0_{s}; in parallel mode
+signal_{s} is all zero.
 Profile (4.1): window cells at Chebyshev distance > radius are zero in every channel with unseen = 1; switched-off
 groups are zero everywhere (heat -> heat; agents -> agent channel; bonds -> bond_fwd/bond_right; excitation ->
 excited/refractory; marks -> mark_*; messages -> msg_* and heard_*); matter_k is zeroed where
@@ -24,6 +27,7 @@ listed by `obs_layout_v3` and the semantics follow the contract text.
 """
 from __future__ import annotations
 
+import dataclasses
 import functools
 
 import jax
@@ -41,23 +45,21 @@ I32 = jnp.int32
 
 
 def hear_far(cfg) -> bool:
-    m3 = m3spec.m3_of(cfg)
-    if m3.hear_far in (True, False):
-        return bool(m3.hear_far)
-    return m3.comm_range < 0 or m3.comm_range > cfg.view // 2
+    return schema.obs_hear_far(cfg)
+
+
+def obs_layout(cfg) -> dict:
+    """The full observation layout (schema is the single source, EL-V3-1): grid channel and vec field names."""
+    return {"grid": schema.obs_grid_channels(cfg), "vec": schema.obs_vec_fields(cfg)}
 
 
 def obs_layout_v3(cfg) -> dict:
-    """Names of the appended v3 grid channels and vec fields (after the base layout of env.observe)."""
-    B, S = m3spec.bandwidth(cfg), cfg.n_symbols
-    grid = ["unseen"] + [f"msg_{b}_{s}" for b in range(B) for s in range(S)] + ["assay"]
-    vec = [f"compass_{d}" for d in range(4)]
-    if hear_far(cfg):
-        vec += [f"heard_{q}_{b}_{s}" for q in ("ahead", "right", "behind", "left") for b in range(B) for s in range(S)]
-    vec += [f"own_utter_{b}_{s}" for b in range(B) for s in range(S)] + ["recv_energy", "recv_units"]
-    if m3spec.m3_of(cfg).obs_profile_id:
-        vec += [f"profile_{p}" for p in range(m3spec.n_profiles(cfg))]
-    return {"grid": grid, "vec": vec}
+    """Names of the appended v3 grid channels and vec fields (after the base v1/v2 layout), derived from schema."""
+    base = dataclasses.replace(cfg, m3=None)
+    n_grid = len(schema.obs_grid_channels(base))
+    n_vec = 5 + cfg.chemistry.n_species + schema.n_actions(cfg)       # base vec incl. the v3-sized action one-hot
+    full = obs_layout(cfg)
+    return {"grid": full["grid"][n_grid:], "vec": full["vec"][n_vec:]}
 
 
 def _profile_tables(cfg):
@@ -131,7 +133,8 @@ def observe_one(cfg, params, state):
     """All agent slots of ONE v3 world: {"grid": f32[A, V, V, C], "vec": f32[A, D]} (vmap over worlds outside)."""
     m3 = m3spec.m3_of(cfg)
     A, V, S, K = cfg.n_agents, cfg.view, cfg.n_symbols, cfg.chemistry.n_species
-    Bw = m3spec.bandwidth(cfg)
+    par = m3spec.parallel(cfg)
+    Bo = schema.obs_bandwidth(cfg)                  # B (parallel) or 1 (emit: the agent_signal frame), ruling M15
     c = V // 2
     base = _base_obs(cfg, params, state)
     grid, vec = base["grid"], base["vec"]
@@ -157,14 +160,15 @@ def observe_one(cfg, params, state):
         keep = keep.at[:, b0 + 4:].set(s_on[:, 4:5])                     # marks
     grid = jnp.where(unseen[..., None], 0.0, grid * keep[:, None, None, :].astype(F32))
 
-    # messages heard (end-of-tick state): receiver-major heard[j, i] & sender spoke
+    # frames heard (end-of-tick state): receiver-major heard[j, i] & sender spoke. A frame is the utterance (parallel)
+    # or the agent_signal symbol (emit mode, ruling M15: delivery applies to signals exactly as to utterances)
     pos = state["agent_pos"].astype(I32)
     alive = state["agent_alive"] != 0
     heard = delivery(cfg, params, state["cell_terrain"], pos, alive)    # [recv, send]
-    utt = state["agent_utter"].astype(I32)                               # [A, Bw]
-    spoke = alive & jnp.any(utt > 0, axis=1) if Bw else alive & (state["agent_signal"] > 0)
+    frames = (state["agent_utter"].astype(I32) if par else state["agent_signal"].astype(I32)[:, None])   # [A, Bo]
+    spoke = alive & jnp.any(frames > 0, axis=1)
     heard = heard & spoke[None, :] & s_on[:, 5][:, None]
-    onehot = (utt[:, :, None] == (jnp.arange(S, dtype=I32) + 1)[None, None, :]).reshape(A, Bw * S).astype(F32)
+    onehot = (frames[:, :, None] == (jnp.arange(S, dtype=I32) + 1)[None, None, :]).reshape(A, Bo * S).astype(F32)
     y, x = _obs.window_coords(jnp, cfg, pos, state["agent_dir"])        # [A, V, V]
     H, W = cfg.height, cfg.width
     # who stands in each window cell: an occupancy map (alive agents are on distinct cells) instead of an [A, V, V, A]
@@ -174,7 +178,12 @@ def observe_one(cfg, params, state):
     who = jnp.where(inb_w, occ[jnp.clip(y, 0, H - 1) * W + jnp.clip(x, 0, W - 1)], -1)        # [A, V, V]
     snd = jnp.clip(who, 0, A - 1)
     hit = (who >= 0) & jnp.take_along_axis(heard, snd.reshape(A, V * V), axis=1).reshape(A, V, V)
-    msg = jnp.where((hit & ~unseen)[..., None], onehot[snd], 0.0)                              # [A, V, V, Bw*S]
+    seen_frame = jnp.where((hit & ~unseen)[..., None], onehot[snd], 0.0)                       # [A, V, V, Bo*S]
+    # base signal_{s} channels (M15): emit mode = delivered frames at the sender's sensed cell (never the observer's
+    # own frame); parallel mode = all zero. Parallel frames are the msg_{b}_{s} channels.
+    s0 = 3 + K + 4
+    grid = grid.at[..., s0:s0 + S].set(jnp.zeros_like(grid[..., s0:s0 + S]) if par else seen_frame)
+    msg = seen_frame if par else jnp.zeros((A, V, V, 0), F32)
     # assay (4.3), only for assay bodies, inside the radius
     matter_hwk = state["cell_matter"]
     a_cell = _assay(cfg, params, matter_hwk)                             # [H, W]
@@ -199,9 +208,9 @@ def observe_one(cfg, params, state):
         far = heard & (jnp.maximum(jnp.abs(dy), jnp.abs(dx)) > r[:, None])
         q = jnp.where(jnp.abs(ahead) >= jnp.abs(right), jnp.where(ahead > 0, 0, 2), jnp.where(right > 0, 1, 3))
         qh = (q[..., None] == jnp.arange(4)[None, None, :]) & far[..., None]           # [recv, send, 4]
-        counts = jnp.einsum("jiq,ic->jqc", qh.astype(F32), onehot)                       # [recv, 4, Bw*S]
-        parts.append(jnp.minimum(counts / 3.0, 1.0).reshape(A, 4 * Bw * S))
-    own = onehot
+        counts = jnp.einsum("jiq,ic->jqc", qh.astype(F32), onehot)                       # [recv, 4, Bo*S]
+        parts.append(jnp.minimum(counts / 3.0, 1.0).reshape(A, 4 * Bo * S))
+    own = onehot                    # own last frame (emit mode: own agent_signal, never in the grid; M15)
     parts += [own, jnp.minimum(state["agent_recv_energy"].astype(F32) / 32.0, 1.0)[:, None],
               jnp.minimum(state["agent_recv_units"].astype(F32) / 4.0, 1.0)[:, None]]
     if m3.obs_profile_id:
