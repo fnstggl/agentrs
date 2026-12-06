@@ -36,8 +36,9 @@ differ (an experiment's arms that add or remove a module) share a lineage with `
 Units. ``work_units`` are CPU nanoseconds divided by ``NS_PER_WORK_UNIT`` (calibrated on the reference need solvers:
 about one of their executed CPython lines, including the C work it triggers, on the build host - so magnitudes of
 realistic service code stay those of the retired executed-line model), after subtracting the protocol work of the job
-(``JOB_OVERHEAD_NS`` plus ``PROTO_NS_PER_BYTE`` per byte of the job message and of its result message, both sizes
-known to the parent). Unlike the retired line count they include work done in C (builtins, numpy), which is real
+(``JOB_OVERHEAD_NS`` plus ``PROTO_NS_PER_BYTE`` per byte of the messages exchanged with the parent, all sizes known
+to the parent; the per-byte rate is below the cheapest JSON encoding, so a program cannot pad its messages to hide
+work). Unlike the retired line count they include work done in C (builtins, numpy), which is real
 compute; simple arithmetic loops cost fewer units than lines, C-heavy calls many more.
 """
 from __future__ import annotations
@@ -52,7 +53,11 @@ from typing import Any
 
 NS_PER_WORK_UNIT = 350.0         # CPU ns per work unit: ~ one executed line of the reference need solvers, build host
 JOB_OVERHEAD_NS = 30_000         # fixed protocol overhead of one job (dispatch, output capture), never billed
-PROTO_NS_PER_BYTE = 20           # decoding the job and encoding the result (CPython json ~30-40 ns/byte), never billed
+PROTO_NS_PER_BYTE = 1.5          # protocol allowance per byte of the job's messages, never billed: below the fastest
+                                 # CPython JSON rate (long strings, ~2 ns/byte encode or decode; structured data
+                                 # 13-21 ns/byte), so no message shape a program chooses carries free work. It was
+                                 # 20 ns/byte: padding 20 world calls with 7 MB strings hid 0.15 s of CPU completely
+                                 # (wave 3b review, probe v5.sandbox.protocol_allowance_farming)
 LOAD_FREE_NS = 3_000_000         # load-time CPU never billed: the import system finding and compiling a small
                                  # program (~2 ms measured). Trusted imports the program names (stdlib modules of
                                  # runner.PRELOAD_STDLIB, approved packages such as numpy, ~65 ms) are preloaded by
@@ -163,6 +168,101 @@ def dir_usage(path: str | None, max_entries: int) -> tuple[int, int]:
     return total, n
 
 
+_LIBC = None
+
+
+def _libc():
+    global _LIBC
+    if _LIBC is None:
+        import ctypes
+        _LIBC = ctypes.CDLL(None, use_errno=True)
+    return _LIBC
+
+
+def as_fs_identity(uid: int | None, gid: int | None, fn):
+    """Run `fn()` with this THREAD's filesystem identity set to (uid, gid) (setfsuid/setfsgid act on the calling
+    thread only), restored afterwards. Root in this container has no CAP_SYS_PTRACE, so /proc/<pid>/fd and
+    /proc/<pid>/maps of a sandboxed process (another uid) are readable only under that process's own identity."""
+    if uid is None or os.geteuid() != 0:
+        return fn()
+    libc = _libc()
+    old_g = libc.setfsgid(int(gid if gid is not None else uid))
+    old_u = libc.setfsuid(int(uid))
+    try:
+        return fn()
+    finally:
+        libc.setfsuid(old_u)
+        libc.setfsgid(old_g)
+
+
+def held_bytes(pid: int | None, uid: int | None, gid: int | None, prefix: str | None) -> tuple[int, list[str], bool]:
+    """Disk held by a process outside any directory listing (repair pass after the wave-3b verifier: a learner held
+    8x its directory quota and a sandbox worker 2x its working-directory quota in files it had unlinked while
+    keeping them open, which `dir_usage` cannot see). Returns (bytes, unmeasured, measurable):
+
+    * bytes - blocks of the regular files the process's threads hold open that have no name left (``st_nlink == 0``)
+      and belong to `uid` (each inode once; a deleted system file someone else replaced is not the process's);
+    * unmeasured - deleted files under `prefix` kept alive by a memory mapping alone (no descriptor): their size is
+      not readable here (``/proc/<pid>/map_files`` needs CAP_SYS_ADMIN), so the caller treats them as a violation;
+    * measurable - False when the process's descriptors could not be read at all (then nothing above is known).
+    """
+    if pid is None:
+        return 0, [], False
+
+    def scan():
+        import stat as _st
+        total, seen, ok = 0, set(), False
+        try:
+            tids = os.listdir(f"/proc/{pid}/task")
+        except OSError:
+            tids = [str(pid)]
+        for tid in tids:
+            base = f"/proc/{pid}/task/{tid}/fd"
+            try:
+                fds = os.listdir(base)
+            except OSError:
+                continue
+            ok = True
+            for fd in fds:
+                try:
+                    st = os.stat(f"{base}/{fd}")
+                except OSError:
+                    continue
+                if not _st.S_ISREG(st.st_mode) or st.st_nlink != 0 or (uid is not None and st.st_uid != uid):
+                    continue
+                key = (os.major(st.st_dev), os.minor(st.st_dev), st.st_ino)
+                if key not in seen:
+                    seen.add(key)
+                    total += int(st.st_blocks) * 512
+        unmeasured = []
+        pre = os.path.realpath(prefix) if prefix else None
+        try:
+            with open(f"/proc/{pid}/maps") as fh:
+                for line in fh:
+                    if not line.endswith(" (deleted)\n"):
+                        continue
+                    f = line.split(None, 5)
+                    if len(f) < 6:
+                        continue
+                    path = f[5][: -len(" (deleted)\n")]
+                    if pre is None or not (path == pre or path.startswith(pre + os.sep)):
+                        continue
+                    try:
+                        maj, mi = (int(x, 16) for x in f[3].split(":"))
+                        key = (maj, mi, int(f[4]))
+                    except ValueError:
+                        key = None
+                    if key not in seen:
+                        unmeasured.append(path)
+        except OSError:
+            pass
+        return total, sorted(set(unmeasured)), ok
+    try:
+        return as_fs_identity(uid, gid, scan)
+    except OSError:
+        return 0, [], False
+
+
 def work_units(ns: int, proto_bytes: int = 0) -> int:
     return int(max(0, int(ns) - JOB_OVERHEAD_NS - PROTO_NS_PER_BYTE * max(0, int(proto_bytes))) // NS_PER_WORK_UNIT)
 
@@ -172,7 +272,8 @@ def digest(x: Any) -> str:
                            digest_size=16).hexdigest()
 
 
-MEMO_DISK_MAX = 2_000_000       # anchors kept in a machine-level memo file (the oldest are dropped beyond)
+MEMO_DISK_MAX = 2_000_000       # anchors kept in a machine-level memo file in all
+MEMO_SCOPE_MAX = 200_000        # anchors one world lineage keeps there (its own oldest are dropped beyond)
 
 
 def default_memo_path() -> str | None:
@@ -187,18 +288,29 @@ def default_memo_path() -> str | None:
 
 class DiskMemo:
     """The first measurement of each computation, shared by every process of this machine (workstream A, D-21 / K3
-    after D-20): an SQLite table ``memo(key, ns)`` where the first writer wins (``INSERT OR IGNORE``), so concurrent
-    processes agree on one anchor. Without it a NEW process measured every computation afresh and the same spec and
-    seed gave different event hashes run to run (cross-process resume, replication); with it a rerun, a resumed run
-    or an independent replication on this machine bills the anchor exactly as the in-process memo does. Keys already
-    contain the world lineage (`computation_key`), so worlds never share anchors unless they share a lineage. The
-    file is written by the host process only (sandboxed workers cannot reach it)."""
+    after D-20): an SQLite table ``memo(key, ns, scope)`` where the first writer wins (``INSERT OR IGNORE``), so
+    concurrent processes agree on one anchor. Without it a NEW process measured every computation afresh and the same
+    spec and seed gave different event hashes run to run (cross-process resume, replication); with it a rerun, a
+    resumed run or an independent replication on this machine bills the anchor exactly as the in-process memo does.
+    Keys already contain the world lineage (`computation_key`), so worlds never share anchors unless they share a
+    lineage. The file is written by the host process only (sandboxed workers cannot reach it).
 
-    def __init__(self, path: str):
+    Eviction is per lineage (``scope``): a lineage keeps at most `scope_max` anchors (its own oldest go first), and
+    when the file holds more than `max_rows` the largest lineage gives up its oldest. The first version dropped the
+    oldest rows of the whole file, so one world that ran many distinct computations evicted every other world's
+    anchors and their replications in new processes stopped being exact (wave 3b review, probe
+    v5.crossworld.meter_memo_eviction_is_per_lineage). Rows written before the scope column existed form one legacy
+    group."""
+
+    def __init__(self, path: str, max_rows: int | None = None, scope_max: int | None = None,
+                 check_every: int = 10_000):
         self.path = path
+        self.max_rows = int(max_rows if max_rows is not None else MEMO_DISK_MAX)
+        self.scope_max = int(scope_max if scope_max is not None else MEMO_SCOPE_MAX)
+        self.check_every = max(1, int(check_every))
         self._con = None
         self._pid = None
-        self._n = 0
+        self._n: dict[str, int] = {}
 
     def _conn(self):
         import sqlite3
@@ -209,18 +321,44 @@ class DiskMemo:
             con = sqlite3.connect(self.path, timeout=30.0, isolation_level=None, check_same_thread=False)
             con.execute("PRAGMA journal_mode=WAL")
             con.execute("PRAGMA synchronous=NORMAL")
-            con.execute("CREATE TABLE IF NOT EXISTS memo (key TEXT PRIMARY KEY, ns INTEGER NOT NULL)")
+            con.execute("CREATE TABLE IF NOT EXISTS memo (key TEXT PRIMARY KEY, ns INTEGER NOT NULL, scope TEXT)")
+            cols = {r[1] for r in con.execute("PRAGMA table_info(memo)")}
+            if "scope" not in cols:                              # a memo file of the first version
+                try:
+                    con.execute("ALTER TABLE memo ADD COLUMN scope TEXT")
+                except sqlite3.OperationalError:                 # another process added it meanwhile
+                    pass
+            con.execute("CREATE INDEX IF NOT EXISTS memo_scope ON memo(scope)")
             self._con, self._pid = con, os.getpid()
         return self._con
 
-    def first(self, key: str, fresh_ns: int) -> tuple[int, bool]:
+    def _evict(self, con, scope: str) -> None:
+        n = con.execute("SELECT count(*) FROM memo WHERE scope = ?", (scope,)).fetchone()[0]
+        if n > self.scope_max:
+            con.execute("DELETE FROM memo WHERE rowid IN (SELECT rowid FROM memo WHERE scope = ? ORDER BY rowid "
+                        "LIMIT ?)", (scope, n - self.scope_max))
+        total = con.execute("SELECT count(*) FROM memo").fetchone()[0]
+        while total > self.max_rows:
+            big, cnt = con.execute("SELECT scope, count(*) AS c FROM memo GROUP BY scope ORDER BY c DESC "
+                                   "LIMIT 1").fetchone()
+            drop = min(total - self.max_rows, max(1, cnt // 2))
+            if big is None:
+                con.execute("DELETE FROM memo WHERE rowid IN (SELECT rowid FROM memo WHERE scope IS NULL ORDER BY "
+                            "rowid LIMIT ?)", (drop,))
+            else:
+                con.execute("DELETE FROM memo WHERE rowid IN (SELECT rowid FROM memo WHERE scope = ? ORDER BY "
+                            "rowid LIMIT ?)", (big, drop))
+            total -= drop
+
+    def first(self, key: str, fresh_ns: int, scope: str | None = None) -> tuple[int, bool]:
         """(the computation's anchor, whether `fresh_ns` just became it)."""
         con = self._conn()
-        if con.execute("INSERT OR IGNORE INTO memo(key, ns) VALUES (?, ?)", (key, int(fresh_ns))).rowcount == 1:
-            self._n += 1
-            if self._n % 10_000 == 0:
-                hi = con.execute("SELECT max(rowid) FROM memo").fetchone()[0] or 0
-                con.execute("DELETE FROM memo WHERE rowid <= ?", (hi - MEMO_DISK_MAX,))
+        sc = str(scope or "")
+        if con.execute("INSERT OR IGNORE INTO memo(key, ns, scope) VALUES (?, ?, ?)",
+                       (key, int(fresh_ns), sc)).rowcount == 1:
+            self._n[sc] = self._n.get(sc, 0) + 1
+            if self._n[sc] % self.check_every == 0 or sum(self._n.values()) % self.check_every == 0:
+                self._evict(con, sc)
             return int(fresh_ns), True
         row = con.execute("SELECT ns FROM memo WHERE key = ?", (key,)).fetchone()
         return (int(row[0]), False) if row is not None else (int(fresh_ns), True)
@@ -239,50 +377,79 @@ def _disk(path: str | None) -> DiskMemo | None:
 
 
 class Memo:
-    """First measurement of each computation per world lineage (bounded, least-recently-used eviction), optionally
-    backed by a machine-level `DiskMemo` (``disk=`` path) so that other processes bill the same anchors."""
+    """First measurement of each computation per world lineage, optionally backed by a machine-level `DiskMemo`
+    (``disk=`` path) so that other processes bill the same anchors.
 
-    def __init__(self, max_entries: int = MEMO_MAX):
-        self.max = max_entries
-        self._d: OrderedDict[str, int] = OrderedDict()
+    Bounded twice: the whole process keeps at most `max_entries` anchors, and when it is full the LARGEST lineage
+    gives up its least recently used ones (so one world that runs many distinct computations evicts only its own
+    anchors, never a smaller world's - probe v5.crossworld.meter_memo_eviction_is_per_lineage); one lineage keeps at
+    most `scope_max` (default: `max_entries`). The wave-3b version bounded each lineage only, so memory grew with
+    the number of lineages a process hosted (50 lineages held 50x the bound; wave-3b verifier)."""
+
+    def __init__(self, max_entries: int = MEMO_MAX, scope_max: int | None = None):
+        self.max = int(max_entries)
+        self.scope_max = int(scope_max if scope_max is not None else max_entries)
+        self._d: dict[str, OrderedDict[str, int]] = {}
+        self._n = 0
         self._lock = threading.Lock()
         self.hits = self.misses = self.exceeded = 0
         self.disk_errors = 0
 
+    def __len__(self) -> int:
+        return self._n
+
+    def _put(self, scope: str, key: str, ns: int) -> None:
+        d = self._d.setdefault(scope, OrderedDict())
+        if key not in d:
+            self._n += 1
+        d[key] = ns
+        if len(d) > self.scope_max:
+            d.popitem(last=False)
+            self._n -= 1
+        if self._n > self.max:
+            # the largest lineage pays; a batch of 1/64 of the bound so that finding it is amortised
+            big = max(self._d, key=lambda k: len(self._d[k]))
+            bd = self._d[big]
+            for _ in range(min(len(bd), max(1, self._n - self.max, self.max // 64))):
+                bd.popitem(last=False)
+                self._n -= 1
+            if not bd:
+                del self._d[big]
+
     def bill(self, key: str, fresh_ns: int, disk: str | None = None, check_ns: int | None = None,
-             floor_ns: int = 0) -> tuple[int, str]:
+             floor_ns: int = 0, scope: str | None = None) -> tuple[int, str]:
         """(billed ns, "first" | "remembered" | "exceeded"). The first measurement of `key` becomes its anchor; later
         ones bill the anchor unless `check_ns` (default `fresh_ns`; workstream A, D-80: the job's CPU without a
         platform cold start's load) exceeds MEMO_TOL x max(anchor, `floor_ns`) + MEMO_SLACK_NS - then `fresh_ns` is
         billed. `floor_ns` (D-80: LOAD_FREE_NS for program loads) keeps measurement noise around a small anchor from
-        counting as grown work."""
+        counting as grown work. `scope` (workstream O): the world lineage the anchor belongs to, for per-lineage
+        eviction."""
         fresh_ns = max(0, int(fresh_ns))
         check = fresh_ns if check_ns is None else max(0, int(check_ns))
+        sc = str(scope or "")
         with self._lock:
-            rec = self._d.get(key)
+            rec = self._d.get(sc, {}).get(key)
             dm = _disk(disk) if rec is None else None
             if dm is not None:
                 try:
-                    anchor, mine = dm.first(key, fresh_ns)
+                    anchor, mine = dm.first(key, fresh_ns, sc)
                 except Exception:  # noqa: BLE001 - an unusable memo file degrades to the in-process memo
                     self.disk_errors += 1
                     _DISKS[disk] = None
                     anchor, mine = None, True
                 if anchor is not None:
-                    self._d[key] = anchor
-                    if len(self._d) > self.max:
-                        self._d.popitem(last=False)
+                    self._put(sc, key, anchor)
                     if mine:
                         self.misses += 1
                         return fresh_ns, "first"
                     rec = anchor          # another process measured it first: the same tolerance rule applies
             if rec is None:
-                self._d[key] = fresh_ns
-                if len(self._d) > self.max:
-                    self._d.popitem(last=False)
+                self._put(sc, key, fresh_ns)
                 self.misses += 1
                 return fresh_ns, "first"
-            self._d.move_to_end(key)
+            d = self._d.get(sc)
+            if d is not None and key in d:
+                d.move_to_end(key)
             if check <= max(rec, int(floor_ns)) * MEMO_TOL + MEMO_SLACK_NS:
                 self.hits += 1
                 return rec, "remembered"
@@ -292,6 +459,7 @@ class Memo:
     def clear(self) -> None:
         with self._lock:
             self._d.clear()
+            self._n = 0
 
 
 MEMO = Memo()

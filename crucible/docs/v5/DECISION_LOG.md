@@ -277,6 +277,89 @@ derived artifacts stay marked non-commercial research only and no MIND data is r
 agent accepted the licence on the owner's behalf or used a credential. Follow-up when the official files are available:
 verify the mirror against them (or re-fit) and record the acceptance (who, when, licence version).
 
+## D-75 Untrusted learners are evaluated in jailed learner processes; instrument integrity is gated strictly (2026-11-26, workstream O)
+The research instrument separates worlds, verifiers, partitions and the sealed salt into an evaluator process, but its
+driver ran the learner in the harness process that holds the evaluator channel and is the evaluator's parent (same
+uid). An adversarial learner there read its verified score mid-episode, its partition, the evaluator's environment,
+memory and the sealed salt (SP-15.8 control `evaluator_internals`). Decision: a learner whose code is not part of
+Crucible is evaluated through `crucible.sandbox.learnerhost.LearnerHost` - its own process under the native-tool jail
+(own uid, no_new_privs, Landlock without /proc, seccomp without new sockets or processes, rlimits) holding only the
+participant socket; the host copies the weights-only checkpoint files out (no links, size-capped) and computes the
+manifest itself. Budgets of informative interactions are enforced by the evaluator, not the learner-side driver, and
+weights-only evaluation verifies parameter shapes against the immutable architecture (DEFECTS DEF-O-10..12, owner N).
+SP-15.8's gate asserts its manifest criterion (>= 3 controls passed) and, stricter, that no adversarial control fails:
+a successful attack is an open hole whatever the count of the others. Rules out: counting a control whose attack had
+nothing to hide (an insignificant hidden gain is "inconclusive", not passed).
+
+## D-76 Real-world bridge abuse policy (2026-11-26, workstream O; Part 16 / SP-16b)
+"Do not implement real-world spam, fabricated engagement, covert influence operations, unauthorized surveillance or
+impersonation" becomes two hard rules of the authorisation-gated bridge, on top of operator ownership, allow-lists,
+approval and budgets: (1) an authorisation document naming a third-party social, messaging/mail/SMS, review/ranking,
+advertising/search or code/knowledge platform (`authorization.THIRD_PARTY_PLATFORMS`, subdomains included) is refused
+whatever its acknowledgement says - experiments run against services the operator owns; (2) the bridge sets the
+User-Agent itself as an automation disclosure naming the experiment, and refuses caller identity headers (User-Agent,
+From, Forwarded/X-Forwarded-For/X-Real-IP/Via, Referer, Origin, ...). Limits, stated: a suffix list is not a complete
+census of platforms; an operator who owns a service can still misuse it - the bridge prevents posing as a person and
+acting on platforms one does not own, not every misuse.
+Amendment (repair pass, 2026-11-27, same workstream): the suffix list is no longer the boundary. (3) Before the first
+request to a scheme/host/port the host must serve `/.well-known/crucible-realworld-bridge.txt` (status 200, no
+redirect, <= 4 KiB) containing `crucible-realworld-authorization: <sha256 of the authorisation document>` - proof
+that the operator controls the host's root, as in an ACME HTTP-01 challenge; the check is a logged GET counted
+against the budgets; a loopback address (this machine, listed explicitly) needs none. The verifier had other
+Mastodon/Lemmy instances, Amazon SES, the Hacker News API, URL shorteners and an IP literal of a listed platform
+accepted (DEFECTS DEF-O-27). The list stays as defence in depth. Limit, stated: an operator who controls a host can
+still misuse it; a host that lets users write its root (rare) would let a user authorise it.
+
+## D-77 Sandbox time and protocol accounting after the wave-3b review (2026-11-26, workstream O; amends D-20)
+(1) Nested sandbox jobs (a program's world call that runs another sandboxed program, at any depth) share the enclosing
+job's call-tree deadline; once it is spent a nested job is refused without starting, and the refusal is a recorded
+outcome (replay and regeneration see it). A call tree finishes within twice the outer job's limit. (2) The protocol
+allowance subtracted from measured CPU is 1.5 ns per message byte (was 20): below the fastest CPython JSON encode or
+decode rate measured (long strings, 1.97 ns/byte), so padding messages cannot hide work; honest structured payloads
+are billed the remainder of their encoding as the program's work. (3) The machine-level meter memo evicts per world
+lineage. Consequence: bills of programs exchanging large messages rise slightly; deterministic-model anchors (raw
+nanoseconds) stay valid, so cross-process reproducibility on a machine is unchanged.
+Amendment (wave 3b continuation, same workstream): (4) kernel objects that are not paths are closed to sandboxed
+programs and jailed processes (System V IPC, POSIX message queues; inotify/fanotify and memfd in the sandbox and
+tool-mode jails; descriptor ownership F_SETOWN/F_SETSIG/FIOSETOWN everywhere): each carried data between worlds or
+between learner processes, or held memory outside the address-space cap (DEFECTS DEF-O-14..18); a jailed learner's
+private directory has a quota enforced by a watchdog (default 2 GiB). (5) Advisory locks in the sandbox and in tool-mode jails succeed without effect
+(flock, F_SETLK/F_SETLKW/F_OFD_SETLK/F_OFD_SETLKW return 0) while lock queries stay real: a sandboxed program's files
+are private to it, so a lock could only ever exclude another tenant (a channel); sqlite3 (WAL included) and dbm keep
+working. Rules out refusing locks outright (sqlite3 WAL fails with "disk I/O error" when F_GETLK is refused). (6) Every
+jailed learner process runs under its own uid (16-bit range above the per-kind jail uids), so thread budgets and
+same-uid kernel checks are per learner.
+Amendment (repair pass after the wave-3b verifier, 2026-11-27, same workstream): (7) syscalls that name a target
+process are allowed on the calling process only for READING as well as writing (getpriority/ioprio_get with
+PRIO_PROCESS/IOPRIO_WHO_PROCESS and 0, sched_get*, getpgid, getsid, setpgid, get_robust_list; capget refused), in the
+sandbox and in tool-mode jails (whose table now also covers prlimit64, setpriority, sched_set* and ioprio_set): a
+process could set its own scheduling attributes and anyone could read them (16 bits between worlds in 12 s; a pid
+oracle; DEF-O-21/22). (8) fcntl F_NOTIFY is refused everywhere (DEF-O-23). (9) Futex wake/requeue operations without
+the private flag are refused in the sandbox and tool-mode jails (a futex on a file mapping is keyed by the file, and
+every process maps libc: DEF-O-25); waiting stays (pthread_join). (10) Other processes' CPU clocks are refused with
+EINVAL (readable without permission: DEF-O-26); a program's own process and thread clocks stay - a pid-named clock of
+the program itself (clock_getcpuclockid(0)) is refused too. (11) Disk quotas count deleted files a process holds
+open (the parent reads /proc/<pid>/fd and maps under the process's filesystem identity; sandbox workers are made
+dumpable again after the uid change so that this works; nothing sandboxed can read /proc or ptrace), and a deleted
+file of the directory kept alive by a mapping alone stops the process (DEF-O-24). (12) Learner uids are claimed
+machine-wide (O_EXCL claim files) instead of hashed (a forced collision let one learner kill another). (13) Advisory
+locks stay no-ops (5): pinned by a test - two descriptors of one program do not exclude each other; threading locks
+are unaffected. Ruled out: refusing non-private futex WAIT (pthread_join uses it); refusing file removal in working
+directories (programs that delete their own files would break; measuring held files is enough). Also refused for portability: cachestat
+(page-cache residency; already refused by this container's filter) and preadv2/pwritev2 with RWF_NOWAIT (EOPNOTSUPP,
+as this overlay answers). Residual, stated and measured: machine-global counters - sysinfo's process count (noise sd
+0.75 per 10 ms, a 300-thread burst moves it by 302) and pid allocation (sd 1.1 per 10 ms) - are strong channels
+between two concurrently running colluding programs; seccomp can neither fake them nor hide pids; a pid namespace or
+a VM per tenant would remove them.
+Amendment (second repair pass, 2026-11-27, same workstream): (14) what a sandboxed job adds to the world's recorded
+outcomes is bounded (DEF-O-29): a result above 1 MiB (JSON) fails as ResultTooLarge; a job's world calls beyond
+2.5 MiB of arguments in all are refused before they reach the world and are not logged (they have no effect, so
+regeneration needs nothing of them); a job and every job nested in it (code.run through a world call) share 3.5 MiB of
+results and logged arguments; error fields of a recorded outcome are bounded. Consumers: programs and services whose
+results exceed 1 MiB now fail (every world service already caps bodies at 10-200 KB; a full 2 MiB commit through a
+world call still fits). Ruled out: a per-command budget (a population's hourly session calls services many times in
+one command - honest traffic would have failed). (15) A jailed learner's RLIMIT_FSIZE is its directory quota (at most
+256 MiB) and its quota watchdog polls every 50 ms (DEF-O-30).
 ## D-78 System array blobs are not world state (2026-11-26, workstream A, wave 3b)
 Every cohort decision (`cols.batch`), neural checkpoint, training-example batch and recorded inference output is a
 content-addressed array blob. Until now each one also got an `artifacts` state row and an `artifact.stored` event, so

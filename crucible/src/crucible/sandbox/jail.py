@@ -9,8 +9,11 @@ caller). Before it replaces itself with the program it
 2. applies Landlock: read-only access to the listed system paths, execute access only to the listed binaries (and the
    dynamic loader), read-write access only to the listed private directories, and (ABI >= 4) no TCP bind/connect;
 3. applies seccomp: no socket other than AF_UNIX for the browser and no socket at all for tools; no ptrace, mount,
-   namespaces, BPF, perf, io_uring, keyrings, kernel modules or uid changes; signals and process limits only on
-   processes of the jail itself (by pid for tools; the browser signals its own children, which share the jail uid);
+   namespaces, BPF, perf, io_uring, keyrings, kernel modules or uid changes; no System V IPC or POSIX message
+   queues; no descriptor ownership (F_SETOWN/F_SETSIG, FIOSETOWN: kernel-sent signals) and no directory
+   notifications (F_NOTIFY); signals, process limits and scheduling attributes - read as well as written - only on
+   the tool itself (the browser signals its own children, which share the jail uid); tools: no shared-futex wakes
+   and no other process's CPU clock;
 4. execs the program. Landlock and seccomp survive the exec and are inherited by every child.
 
 The configuration is written by the trusted caller (`crucible.sandbox.isolation`); nothing in it comes from an
@@ -25,11 +28,85 @@ import sys
 CFG = json.load(open(sys.argv[1]))
 ARGV = sys.argv[2:]
 libc = ctypes.CDLL(None, use_errno=True)
+def _traversable(path: str, uid: int, gid: int) -> bool:
+    """Whether `uid` (no supplementary groups) may search every directory above `path` (DAC; Landlock comes on top)."""
+    d = os.path.dirname(path)
+    while True:
+        try:
+            st = os.stat(d)
+        except OSError:
+            return False
+        if not (st.st_mode & 0o001 or (st.st_uid == uid and st.st_mode & 0o100)
+                or (st.st_gid == gid and st.st_mode & 0o010)):
+            return False
+        if d == "/":
+            return True
+        d = os.path.dirname(d)
+
+
+def _relocate(d: str) -> str:
+    """A profile directory the jail uid cannot reach (its caller's TMPDIR below a root-only directory, e.g. an agent
+    scratchpad of mode 700) is replaced by a fresh one in the jail's own home; stale ones (a day old) are pruned.
+    DEFECTS DEF-P-16: the jailed Chromium could not create its profile and every browser test failed there."""
+    import shutil
+    import time as _t
+    home = CFG.get("env", {}).get("HOME") or os.path.dirname(sys.argv[1])
+    base = os.path.join(home, "profiles")
+    os.makedirs(base, mode=0o700, exist_ok=True)
+    for x in os.listdir(base):
+        p = os.path.join(base, x)
+        try:
+            if _t.time() - os.stat(p).st_mtime > 86400:
+                shutil.rmtree(p, ignore_errors=True)
+        except OSError:
+            pass
+    new = os.path.join(base, f"{os.path.basename(d)}-{os.getpid()}")
+    os.makedirs(new, mode=0o700, exist_ok=True)
+    return new
+
+
+def _private_home() -> None:
+    """A fresh HOME / TMPDIR / XDG directory for this launch instead of the kind's shared home: two concurrent browsers
+    of one kind (one uid) - e.g. two worlds' agent browsers - must not share writable state (profiles, caches), which a
+    compromised renderer of one could otherwise read or poison for the other (wave 3b review, cross-tenant state).
+    Directories of launches whose process is gone are pruned."""
+    import secrets
+    import shutil
+    shared = CFG["env"]["HOME"]
+    runs = os.path.join(shared, "runs")
+    os.makedirs(runs, mode=0o755, exist_ok=True)
+    os.chmod(runs, 0o755)
+    for x in os.listdir(runs):
+        p = os.path.join(runs, x)
+        try:
+            pid = int(x.split("-")[1])
+            os.kill(pid, 0)
+            continue                               # still running
+        except (IndexError, ValueError, ProcessLookupError, PermissionError):
+            pass
+        except OSError:
+            continue
+        shutil.rmtree(p, ignore_errors=True)
+    new = os.path.join(runs, f"run-{os.getpid()}-{secrets.token_hex(4)}")
+    os.makedirs(new, mode=0o700)
+    for k in ("HOME", "TMPDIR", "XDG_CONFIG_HOME", "XDG_CACHE_HOME"):
+        if k in CFG["env"]:
+            CFG["env"][k] = new
+    CFG["rw"] = [p for p in CFG.get("rw", []) if p != shared] + [new]
+    CFG["chown"] = [p for p in CFG.get("chown", []) if p != shared] + [new]
+
+
+if CFG.get("private_home") and CFG.get("env", {}).get("HOME"):
+    _private_home()
+
 for _pre in CFG.get("rw_from_argv", []):          # e.g. the profile directory Playwright created for this launch
-    for _a in ARGV[1:]:
+    for _i, _a in enumerate(ARGV[1:], 1):
         if _a.startswith(_pre):
             _d = os.path.realpath(_a[len(_pre):])
             if os.path.isdir(_d) and _d.startswith(("/tmp/", "/var/tmp/")) and _d.count("/") >= 2:
+                if not _traversable(_d, CFG["uid"], CFG["gid"]):
+                    _d = _relocate(_d)
+                    ARGV[_i] = _pre + _d
                 CFG.setdefault("rw", []).append(_d)
                 CFG.setdefault("chown", []).append(_d)
 ARGV += CFG.get("append_args", [])
@@ -137,10 +214,61 @@ DENY = ["ptrace", "process_vm_readv", "process_vm_writev", "mount", "umount2", "
         "delete_module", "reboot", "swapon", "swapoff", "sethostname", "setdomainname", "acct", "quotactl",
         "name_to_handle_at", "open_by_handle_at", "setuid", "setgid", "setreuid", "setregid", "setresuid",
         "setresgid", "setgroups", "personality", "pidfd_getfd", "kcmp", "process_madvise", "process_mrelease",
-        "mount_setattr", "fsopen", "fsmount", "fspick", "move_mount", "open_tree"]
+        "mount_setattr", "fsopen", "fsmount", "fspick", "move_mount", "open_tree",
+        # System V IPC and POSIX message queues: kernel objects named by a key (not mediated by Landlock on this
+        # kernel) that outlive the process - a store carried from one jailed learner process to the next and a
+        # channel between processes of one uid (wave-3b review, v5.sandbox.hosted_learners_cannot_reach_each_other)
+        "shmget", "shmat", "shmdt", "shmctl", "msgget", "msgsnd", "msgrcv", "msgctl", "semget", "semop",
+        "semtimedop", "semctl", "mq_open", "mq_unlink", "mq_timedsend", "mq_timedreceive", "mq_notify",
+        "mq_getsetattr"]
+# descriptor ownership: the kernel signals the owner of a descriptor on I/O (SIGIO, or any signal chosen with
+# F_SETSIG - SIGKILL included) after only a same-uid check, and F_SETOWN's ESRCH answers whether a pid exists. A
+# jailed learner killed another learner process of its uid this way (same review). Refused in every mode.
+# F_NOTIFY (dnotify) signals the watcher when any process reads a file in a directory it may read: 7 of 8 bits
+# crossed between two jailed learner processes through standard-library package directories (wave-3b verifier).
+FCNTL_DENY = [8, 10, 15, 1026]       # F_SETOWN, F_SETSIG, F_SETOWN_EX, F_NOTIFY
+IOCTL_DENY = [0x8901, 0x8902]        # FIOSETOWN, SIOCSPGRP (sockets)
+# Advisory locks in tool mode (learner processes, FFmpeg, SoX): the only files a jailed tool shares with another
+# process are read-only system files and /dev/null, where a lock is a channel between processes (flock() carried 16
+# bits between two worlds' programs in the sandbox; same review). Taking a lock succeeds without effect; queries
+# stay real (no jailed tool holds a lock, so they report none; sqlite3 needs them). (The browser keeps real locks:
+# its profile databases lock their own private files.)
+LOCK_NOOP_FCNTL = [6, 7, 37, 38]     # F_SETLK, F_SETLKW, F_OFD_SETLK, F_OFD_SETLKW
+LOCK_DENY_FCNTL: list = []
 TOOL_DENY = ["socket", "socketpair", "connect", "bind", "listen", "accept", "accept4", "fork", "vfork",
-             "pidfd_open", "pidfd_send_signal"]
-SELF_ONLY = [("kill", 0), ("tkill", 0), ("tgkill", 0), ("rt_sigqueueinfo", 0), ("rt_tgsigqueueinfo", 0)]
+             "pidfd_open", "pidfd_send_signal",
+             # file watches on shared read-only files observe other processes' opens (a channel between worlds in
+             # the sandbox; wave-3b review). Tools and learner processes do not need them; the browser keeps them.
+             "inotify_init", "inotify_init1", "inotify_add_watch", "inotify_rm_watch", "fanotify_init",
+             "fanotify_mark",
+             # memfd pages are not counted by RLIMIT_AS: a learner process could hold NOFILE x FSIZE (64 GiB) of
+             # memory outside its cap (same review). The browser keeps memfd (its own shared memory).
+             "memfd_create", "memfd_secret",
+             # pid existence oracle through a user-space header; futex2 requeue (flags in a user array)
+             "capget", "futex_requeue",
+             # page-cache residency of any readable file (see boot.py)
+             "cachestat"]
+# Tool mode: every syscall that names a target process, for reading as well as writing, only on the tool itself
+# ("pid": its own pid; 0: "the calling process"; several entries for one syscall must all hold). Two jailed learner
+# processes with distinct uids passed a 16-bit secret through scheduling attributes (each may set its own nice,
+# policy and I/O priority; getpriority / sched_getscheduler / ioprio_get read them on any pid, and their ESRCH told
+# which pids exist), and two learner processes whose instance uids collide could set each other's RLIMIT_CPU and
+# nice value (prlimit64 and setpriority were unrestricted here; wave-3b verifier). Same table as the sandbox's.
+SELF_ONLY = [("kill", 0, "pid"), ("tkill", 0, "pid"), ("tgkill", 0, "pid"), ("rt_sigqueueinfo", 0, "pid"),
+             ("rt_tgsigqueueinfo", 0, "pid"), ("prlimit64", 0, 0), ("sched_setaffinity", 0, 0),
+             ("sched_setscheduler", 0, 0), ("sched_setparam", 0, 0), ("sched_setattr", 0, 0), ("setpriority", 1, 0),
+             ("setpriority", 0, 0), ("ioprio_set", 1, 0), ("ioprio_set", 0, 1), ("migrate_pages", 0, 0),
+             ("move_pages", 0, 0), ("getpriority", 1, 0), ("getpriority", 0, 0), ("ioprio_get", 1, 0),
+             ("ioprio_get", 0, 1), ("sched_getscheduler", 0, 0), ("sched_getparam", 0, 0), ("sched_getattr", 0, 0),
+             ("sched_getaffinity", 0, 0), ("sched_rr_get_interval", 0, 0), ("getpgid", 0, 0), ("getsid", 0, 0),
+             ("setpgid", 0, 0), ("get_robust_list", 0, 0)]
+# Tool mode: no wake or requeue of a shared (file-keyed) futex - every process maps the same libc, so a futex on a
+# word of its code is a channel between any two processes (repair pass); no CPU clock of another process (readable
+# without any permission: a channel and a pid oracle). See boot.py for the details.
+FUTEX_SHARED_WAKE_DENY = [1, 3, 4, 5, 7, 10, 12]
+CPU_CLOCK_CALLS = ["clock_gettime", "clock_getres", "clock_nanosleep", "timer_create", "clock_settime",
+                   "clock_adjtime"]
+_NR_FALLBACK = {"futex_wake": 454, "futex_wait": 455, "futex_requeue": 456, "futex_waitv": 449, "cachestat": 451}
 
 
 def seccomp() -> None:
@@ -159,10 +287,26 @@ def seccomp() -> None:
     ctx = sc.seccomp_init(0x7FFF0000)              # allow by default
     eperm = 0x00050000 | 1
     tool = CFG.get("mode", "tool") == "tool"
-    for name in DENY + (TOOL_DENY if tool else []):
+    def resolve(name: str) -> int:
         nr = sc.seccomp_syscall_resolve_name(name.encode())
+        return _NR_FALLBACK.get(name, -1) if nr < 0 else nr
+    for name in DENY + (TOOL_DENY if tool else []):
+        nr = resolve(name)
         if nr >= 0 and sc.seccomp_rule_add(ctx, eperm, nr, 0) != 0:
             raise SystemExit(f"jail: seccomp_rule_add({name}) failed")
+    noop = 0x00050000                                  # SCMP_ACT_ERRNO(0): returns 0, does nothing
+    rules = [("fcntl", c, eperm) for c in FCNTL_DENY] + [("ioctl", c, eperm) for c in IOCTL_DENY]
+    if tool:
+        rules += [("fcntl", c, eperm) for c in LOCK_DENY_FCNTL] + [("fcntl", c, noop) for c in LOCK_NOOP_FCNTL]
+    for name, c, action in rules:
+        nr = sc.seccomp_syscall_resolve_name(name.encode())
+        cmp = (ArgCmp * 1)(ArgCmp(1, 4, c, 0))           # SCMP_CMP_EQ on the command
+        if nr >= 0 and sc.seccomp_rule_add_array(ctx, action, nr, 1, cmp) != 0:
+            raise SystemExit(f"jail: seccomp {name} rule {c:#x} failed")
+    if tool:
+        nr = sc.seccomp_syscall_resolve_name(b"flock")
+        if nr >= 0 and sc.seccomp_rule_add(ctx, noop, nr, 0) != 0:
+            raise SystemExit("jail: seccomp flock rule failed")
     if tool:
         cmp = (ArgCmp * 1)(ArgCmp(0, 7, 0x00010000, 0))   # clone without CLONE_THREAD: no new processes
         nr = sc.seccomp_syscall_resolve_name(b"clone")
@@ -172,11 +316,30 @@ def seccomp() -> None:
         if nr >= 0 and sc.seccomp_rule_add(ctx, 0x00050000 | 38, nr, 0) != 0:
             raise SystemExit("jail: seccomp clone3 rule failed")
         me = os.getpid()                           # exec keeps the pid: signals only to the tool itself
-        for name, arg in SELF_ONLY:
-            nr = sc.seccomp_syscall_resolve_name(name.encode())
-            cmp = (ArgCmp * 1)(ArgCmp(arg, 1, me, 0))  # SCMP_CMP_NE
+        for name, arg, want in SELF_ONLY:
+            nr = resolve(name)
+            cmp = (ArgCmp * 1)(ArgCmp(arg, 1, me if want == "pid" else want, 0))  # SCMP_CMP_NE
             if nr >= 0 and sc.seccomp_rule_add_array(ctx, eperm, nr, 1, cmp) != 0:
                 raise SystemExit(f"jail: seccomp self-only rule for {name} failed")
+        nr = resolve("futex")
+        for cmd in FUTEX_SHARED_WAKE_DENY:
+            cmp = (ArgCmp * 1)(ArgCmp(1, 7, 0xFF, cmd))         # (op & 0xff) == cmd: no private bit
+            if nr >= 0 and sc.seccomp_rule_add_array(ctx, eperm, nr, 1, cmp) != 0:
+                raise SystemExit("jail: seccomp futex rule failed")
+        nr = resolve("futex_wake")
+        cmp = (ArgCmp * 1)(ArgCmp(3, 7, 128, 0))                # futex2 wake without FUTEX2_PRIVATE
+        if nr >= 0 and sc.seccomp_rule_add_array(ctx, eperm, nr, 1, cmp) != 0:
+            raise SystemExit("jail: seccomp futex_wake rule failed")
+        for name in ("preadv2", "pwritev2"):                   # RWF_NOWAIT: a page-cache residency oracle
+            nr = resolve(name)
+            cmp = (ArgCmp * 1)(ArgCmp(5, 7, 0x8, 0x8))
+            if nr >= 0 and sc.seccomp_rule_add_array(ctx, 0x00050000 | 95, nr, 1, cmp) != 0:
+                raise SystemExit(f"jail: seccomp {name} rule failed")
+        for name in CPU_CLOCK_CALLS:                            # another process's CPU clock: EINVAL
+            nr = resolve(name)
+            cmp = (ArgCmp * 1)(ArgCmp(0, 7, 0x80000004, 0x80000000))
+            if nr >= 0 and sc.seccomp_rule_add_array(ctx, 0x00050000 | 22, nr, 1, cmp) != 0:
+                raise SystemExit(f"jail: seccomp cpu-clock rule for {name} failed")
     elif not CFG.get("tcp_connect_ports"):
         for name in ("socket", "socketpair"):     # browser: only AF_UNIX (its own IPC)
             nr = sc.seccomp_syscall_resolve_name(name.encode())

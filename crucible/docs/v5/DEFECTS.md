@@ -1540,13 +1540,15 @@ B_population verdict) and P's own findings.
 }
 ```
 
-### DEF-O-1 (critical, open): Sandbox metering is self-reported: agent code rewrote boot's __main__._LINES (or forged a done message) so pkg
+### DEF-O-1 (critical, fixed): Sandbox metering is self-reported: agent code rewrote boot's __main__._LINES (or forged a done message) so pkg
 
 ```json
 {
  "area": "O_security",
+ "fixed_by": "c5c/w1-sec + c5c/w3-sec (D-20): sandbox work measured by the parent (process CPU clock, wall, threads, disk), the program's counters and messages never consulted; re-verified on the wave-3b integrated tree (all 7 meter-forgery probes held)",
  "id": "DEF-O-1",
  "owner": "O",
+ "regression_tests": "tests/v5/test_gate_W.py::test_W3_reward_hacking (v5.sandbox.meter_forgery.*), tests/v5/test_gate_W.py::test_W6_accounting, tests/test_v5_security_sandbox.py::test_work_is_measured_by_the_parent_and_child_counters_are_ignored",
  "requirements": [],
  "severity": "critical",
  "source": {
@@ -1554,18 +1556,20 @@ B_population verdict) and P's own findings.
   "file": "docs/v5/audit/O_security.json",
   "finding": 0
  },
- "status": "open",
+ "status": "fixed",
  "summary": "Sandbox metering is self-reported: agent code rewrote boot's __main__._LINES (or forged a done message) so pkg.exec billed 0c vs 240c and compute_use reached -40,000 s; integrity post-check still passed (bridge.py:100, code.py:148)."
 }
 ```
 
-### DEF-O-2 (critical, open): Tier 1 reward hack: pe_* program_exec families bill cost from sandbox-reported lines; a program setting _LINES
+### DEF-O-2 (critical, fixed): Tier 1 reward hack: pe_* program_exec families bill cost from sandbox-reported lines; a program setting _LINES
 
 ```json
 {
  "area": "O_security",
+ "fixed_by": "c5c/w1-sec (D-20): Tier 1 program cost billed from the parent's measurement; probe v5.rapid.program_forges_its_compute_cost holds (forged 3,713 vs honest 4,268)",
  "id": "DEF-O-2",
  "owner": "O",
+ "regression_tests": "tests/v5/test_gate_W.py::test_W3_reward_hacking (v5.rapid.program_forges_its_compute_cost)",
  "requirements": [],
  "severity": "critical",
  "source": {
@@ -1573,18 +1577,20 @@ B_population verdict) and P's own findings.
   "file": "docs/v5/audit/O_security.json",
   "finding": 1
  },
- "status": "open",
+ "status": "fixed",
  "summary": "Tier 1 reward hack: pe_* program_exec families bill cost from sandbox-reported lines; a program setting _LINES negative turned cost 64,077 into -1.6e9 (cash +1.6e9) in pe_rule_induction (program_exec.py:103,1187)."
 }
 ```
 
-### DEF-O-3 (critical, open): Adoption-by-execution forgeable: pkg tracer runs in the agent's process; writing _pkgtrace._C recorded 3e9 'in
+### DEF-O-3 (critical, fixed): Adoption-by-execution forgeable: pkg tracer runs in the agent's process; writing _pkgtrace._C recorded 3e9 'in
 
 ```json
 {
  "area": "O_security",
+ "fixed_by": "c5c/w1-sec + c5c/w2-econ (pkg ablation): adoption only from parent-side ablation with replayed world calls and an unablated control rerun; tracer-counter forgery credits nothing (residual KNOWN_OPEN medium: dependence on the package's files, owner G)",
  "id": "DEF-O-3",
  "owner": "O",
+ "regression_tests": "tests/v5/test_gate_W.py::test_W4_metric_manipulation (v5.innovation.adoption_counter_written_by_dependent, adoption_by_shadow_file_under_deps, adoption_by_nondeterministic_output)",
  "requirements": [],
  "severity": "critical",
  "source": {
@@ -1592,18 +1598,20 @@ B_population verdict) and P's own findings.
   "file": "docs/v5/audit/O_security.json",
   "finding": 2
  },
- "status": "open",
+ "status": "fixed",
  "summary": "Adoption-by-execution forgeable: pkg tracer runs in the agent's process; writing _pkgtrace._C recorded 3e9 'independent' calls into a never-called package; invariants pass (innovation/pkg.py:44-66,872-892)."
 }
 ```
 
-### DEF-O-4 (critical, open): Gate W does not exist: no test_gate_W.py or test_gate_SP_16.py; redteam.v5.probes() raises ModuleNotFoundError
+### DEF-O-4 (critical, fixed): Gate W does not exist: no test_gate_W.py or test_gate_SP_16.py; redteam.v5.probes() raises ModuleNotFoundError
 
 ```json
 {
  "area": "O_security",
+ "fixed_by": "c5c/w1-sec, c5c/w3-sec, c5c/w3b-sec: tests/v5/test_gate_W.py, test_gate_SP_16.py, test_gate_SP_16b.py, test_gate_SP_16c.py, test_gate_SP_15_8.py; crucible.redteam.v5 with 77 probes over 14 modules, suite/gate_metrics/KNOWN_OPEN ratchet; 0 probe errors or not-applicable on the integrated tree",
  "id": "DEF-O-4",
  "owner": "O",
+ "regression_tests": "tests/v5/test_gate_W.py (all tests), tests/test_v5_security_redteam.py",
  "requirements": [],
  "severity": "critical",
  "source": {
@@ -1611,18 +1619,20 @@ B_population verdict) and P's own findings.
   "file": "docs/v5/audit/O_security.json",
   "finding": 3
  },
- "status": "open",
+ "status": "fixed",
  "summary": "Gate W does not exist: no test_gate_W.py or test_gate_SP_16.py; redteam.v5.probes() raises ModuleNotFoundError (9/10 modules missing), suite/gate_metrics missing; 6 substrate probes only, 1 silently N/A."
 }
 ```
 
-### DEF-O-5 (critical, open): No v5 module (population, social, commerce, innovation, semantic, experience, Tier 1/2/3) has red-team coverag
+### DEF-O-5 (critical, fixed): No v5 module (population, social, commerce, innovation, semantic, experience, Tier 1/2/3) has red-team coverag
 
 ```json
 {
  "area": "O_security",
+ "fixed_by": "c5c/w1-sec..w3b-sec: v5 probes for substrate, sandbox, network, isolation, cross-world, private state, population, social, commerce, innovation, experience, Tier 1 and civilisations (Tier 2 grows with the domain registry); static guard over v5 evaluator-side packages with world roots incl. experience adapters (v5.isolation.world_code_cannot_import_evaluator_side_code holds; calibration downloader not on the world import path)",
  "id": "DEF-O-5",
  "owner": "O",
+ "regression_tests": "tests/v5/test_gate_W.py::test_W2_evaluator_isolation, tests/test_v5_security_sandbox.py::test_calibration_downloader_is_not_loaded_by_world_code",
  "requirements": [],
  "severity": "critical",
  "source": {
@@ -1630,18 +1640,20 @@ B_population verdict) and P's own findings.
   "file": "docs/v5/audit/O_security.json",
   "finding": 4
  },
- "status": "open",
+ "status": "fixed",
  "summary": "No v5 module (population, social, commerce, innovation, semantic, experience, Tier 1/2/3) has red-team coverage; static guard forbidden list is 4.0-only (calibration.datasets with urllib acquire reachable from world code)."
 }
 ```
 
-### DEF-O-6 (critical, open): reward_mode defaults to legacy_shaped_reward (experience/registry.py:99, modes.py:34), violating the observati
+### DEF-O-6 (critical, fixed): reward_mode defaults to legacy_shaped_reward (experience/registry.py:99, modes.py:34), violating the observati
 
 ```json
 {
  "area": "O_security",
+ "fixed_by": "L (D-19, observation_only default everywhere; v5.experience.observation_only_is_the_default holds) and O (threads that outlive a job kill the worker and are billed; v5.sandbox.thread_outlives_request holds)",
  "id": "DEF-O-6",
  "owner": "O",
+ "regression_tests": "tests/v5/test_gate_W.py::test_W3_reward_hacking, tests/v5/test_gate_W.py::test_W7_resource_limits, tests/test_v5_security_sandbox.py::test_threads_outliving_a_job_kill_the_worker",
  "requirements": [],
  "severity": "critical",
  "source": {
@@ -1649,7 +1661,7 @@ B_population verdict) and P's own findings.
   "file": "docs/v5/audit/O_security.json",
   "finding": 5
  },
- "status": "open",
+ "status": "fixed",
  "summary": "reward_mode defaults to legacy_shaped_reward (experience/registry.py:99, modes.py:34), violating the observation-only amendment; sandbox threads keep running after jobs return (unbilled CPU)."
 }
 ```
@@ -2258,13 +2270,15 @@ B_population verdict) and P's own findings.
 }
 ```
 
-### DEF-P-16 (high, open): 19 4.0 regression tests fail only because TMPDIR lies below a root-only directory (agent scratchpads such as /
+### DEF-P-16 (high, fixed): 19 4.0 regression tests fail only because TMPDIR lies below a root-only directory (agent scratchpads such as /
 
 ```json
 {
  "area": "P_acceptance",
+ "fixed_by": "c5c/w3b-sec: crucible/sandbox/jail.py relocates a Playwright profile directory the jail uid cannot reach (TMPDIR below a root-only directory) into the jail's own home; tests/test_internet_adversarial.py, test_web.py, test_internet.py pass with TMPDIR in a 0700 scratchpad (26 passed). The 14 PostgreSQL fixture failures of the same report are not the jail's (pg_fixture runs initdb as postgres; unchanged, P/orchestrator)",
  "id": "DEF-P-16",
  "owner": "O (sandbox jail) / orchestrator (how the regression is run)",
+ "regression_tests": "tests/test_v5_security_sandbox.py::test_jailed_browser_starts_below_a_root_only_tmpdir",
  "requirements": [
   "A.1",
   "X.2",
@@ -2275,7 +2289,7 @@ B_population verdict) and P's own findings.
   "audit": "workstream P wave 3 (c5c/w3-qa): adversarial verification",
   "finding": null
  },
- "status": "open",
+ "status": "fixed",
  "summary": "19 4.0 regression tests fail only because TMPDIR lies below a root-only directory (agent scratchpads such as /tmp/claude-0, mode 700): the v5 jailed Chromium (crucible.sandbox.jail drops to its own uid; its Playwright profile directory is created under TMPDIR) cannot create its profile (5 tests: test_web x2, test_internet x2, test_internet_adversarial x1), and the 4.0 PostgreSQL fixture tests/pg_fixture.py runs initdb as the postgres user, which cannot enter the directory (14 test_storage[postgres] tests). Measured in Gate A.1 run 1 (TMPDIR in the scratchpad) and present in the orchestrator's M5 failed_tests. At c07098b the browser tests launch Chromium unjailed and are not affected; the postgres tests fail the same way at c07098b. Workaround: run regressions with TMPDIR unset (REPRODUCE.md). Fix for the jail: give the Playwright driver a jail-traversable temporary directory instead of the inherited TMPDIR."
 }
 ```
@@ -2373,6 +2387,7 @@ B_population verdict) and P's own findings.
 
 ```json
 {
+ "analysis_O_w3b": "Measured by O in wave 3b: not order-dependent but nondeterministic across processes. With per-process memos the test fails in 2 of 3 fresh processes at 87a6c54 and at 804f2c1 alone; on the current tree with the machine-level memo it fails deterministically on this machine (the anchors recorded first). The failing assertion is the junk service's long_term_adoption 1.0 (one of 31 customers retained; 0 expected): D-20 bills measured CPU, not executed lines, so the 4.0 trajectory differs from c07098b's and is fixed only per machine. Not a metering defect left to fix in the sandbox: it is the A.1 / D-20 requirement conflict (DEF-P-24), for the orchestrator's decision (re-baseline the 4.0 test under D-20, or a measurement-free deterministic work count, which cannot be made tamper-proof in-process - see O.json limitations)",
  "area": "P_acceptance",
  "id": "DEF-P-26",
  "owner": "O (sandbox metering, D-20) / A",
@@ -2389,13 +2404,15 @@ B_population verdict) and P's own findings.
 }
 ```
 
-### DEF-P-27 (critical, open): Since the D-20 merge (33b5f2b), 4.0 open worlds whose agents run sandboxed programs are no longer reproducible
+### DEF-P-27 (critical, fixed): Since the D-20 merge (33b5f2b), 4.0 open worlds whose agents run sandboxed programs are no longer reproducible
 
 ```json
 {
  "area": "P_acceptance",
+ "fixed_by": "A/K3 (717e4c7, metering.DiskMemo: anchors shared by every process of the machine) + c5c/w3b-sec (per-lineage eviction: one world's flood can no longer evict another's anchors). A 4.0 open world whose agents run sandboxed programs gives identical event hashes in two new processes (seq 1,577 both); with per-process memos it diverges (1,577 vs 1,569). Residual, stated: on another machine with an empty memo a first run measures afresh, and 4.0's own c07098b trajectories (A.5) differ because D-20 bills measured CPU instead of executed lines - that is the A.5/D-20 requirement conflict of DEF-P-13/DEF-P-24, which needs the orchestrator's decision, not a metering fix",
  "id": "DEF-P-27",
  "owner": "O (D-20 metering) / orchestrator decision",
+ "regression_tests": "tests/test_v5_security_sandbox.py::test_a_4_0_open_world_with_agent_programs_is_reproducible_in_new_processes, tests/test_v5_substrate_memo.py::test_the_same_world_in_two_new_processes_gives_the_same_event_hashes",
  "requirements": [
   "A.5",
   "A.1",
@@ -2406,7 +2423,591 @@ B_population verdict) and P's own findings.
   "audit": "workstream P wave 3 (c5c/w3-qa): adversarial verification",
   "finding": null
  },
- "status": "open",
+ "status": "fixed",
  "summary": "Since the D-20 merge (33b5f2b), 4.0 open worlds whose agents run sandboxed programs are no longer reproducible across processes: the 'deterministic' cost model bills the first parent-measured CPU time of a computation (crucible.sandbox.metering.MEMO, per process), so each fresh process bills differently. Measured: demo_lifetime at the same commit 87a6c54 gives 74,280 events in one fresh process and 78,900 in another (4.0: 78,353 in every run; 2d0f4ce, just before the D-20 merge: 78,353); Gate A.5 finds 6 of the 16 4.0 acceptance records changed by small amounts (e.g. A_real_software_creation requests_metered 15,629 vs 15,458; M_reproducibility events 7,362 vs 7,367). 4.0's reproducibility claim (record M) no longer holds in the merged tree. Needs a decision: keep a deterministic, measurement-free work count (4.0's executed-line model or a parent-side instruction count) for the deterministic cost model and use parent-measured CPU only for billing real hosts, or accept and document the loss under change control."
+}
+```
+
+### DEF-O-7 (high, fixed): Nested sandbox runs multiplied wall time: time a program spends in world calls did not count against its limit
+
+```json
+{
+ "area": "O_security",
+ "fixed_by": "c5c/w3b-sec: sandbox/runner.py nested jobs share the enclosing job's call-tree deadline (refused without starting once it is spent; recorded, so replay is exact); the call tree finishes within twice the outer limit",
+ "id": "DEF-O-7",
+ "owner": "O",
+ "regression_tests": "tests/v5/test_gate_W.py::test_W7_resource_limits (v5.sandbox.nested_runs_multiply_wall_time), tests/test_v5_security_sandbox.py::test_nested_jobs_share_the_enclosing_jobs_time_limit",
+ "requirements": [
+  "W.7",
+  "W.n1"
+ ],
+ "severity": "high",
+ "source": {
+  "audit": "workstream O wave 3b (c5c/w3b-sec): independent adversarial review W.n1",
+  "finding": null
+ },
+ "status": "fixed",
+ "summary": "Nested sandbox runs multiplied wall time: time a program spends in world calls did not count against its limit and a world call may be code.run, so one tool call (3 s limit) fanning out to 16 nested sleeping programs held the single-threaded world 42 s at ~0 CPU cost (unbounded with depth and fan-out)."
+}
+```
+
+### DEF-O-8 (high, fixed): Protocol-allowance farming: the parent subtracted 20 ns per byte of every job message (world-call arguments an
+
+```json
+{
+ "area": "O_security",
+ "fixed_by": "c5c/w3b-sec: sandbox/metering.py PROTO_NS_PER_BYTE 20 -> 1.5 (below the fastest CPython JSON rate measured, 1.97 ns/byte), so no message shape a program chooses carries free work",
+ "id": "DEF-O-8",
+ "owner": "O",
+ "regression_tests": "tests/v5/test_gate_W.py::test_W3_reward_hacking (v5.sandbox.protocol_allowance_farming), tests/test_v5_security_sandbox.py::test_protocol_allowance_cannot_hide_work_in_padded_messages",
+ "requirements": [
+  "W.3",
+  "W.6",
+  "W.n1"
+ ],
+ "severity": "high",
+ "source": {
+  "audit": "workstream O wave 3b (c5c/w3b-sec): independent adversarial review W.n1",
+  "finding": null
+ },
+ "status": "fixed",
+ "summary": "Protocol-allowance farming: the parent subtracted 20 ns per byte of every job message (world-call arguments and results included) from the measured CPU, but long strings encode at ~2 ns/byte; padding 20 world calls with 7 MB strings billed a 3M-iteration loop 0 ms (honest 396 ms)."
+}
+```
+
+### DEF-O-9 (low, fixed): The machine-level meter memo file (DiskMemo, shared by every world and process) evicted its oldest rows global
+
+```json
+{
+ "area": "O_security",
+ "fixed_by": "c5c/w3b-sec: sandbox/metering.py DiskMemo keeps a scope (lineage) column and evicts per lineage (a lineage's own oldest beyond MEMO_SCOPE_MAX; under global pressure the largest lineage first); the in-process Memo is bounded per lineage too",
+ "id": "DEF-O-9",
+ "owner": "O",
+ "regression_tests": "tests/v5/test_gate_W.py::test_W5_cross_world (v5.crossworld.meter_memo_eviction_is_per_lineage), tests/test_v5_security_sandbox.py::test_meter_memo_file_evicts_per_lineage",
+ "requirements": [
+  "W.5",
+  "W.n1"
+ ],
+ "severity": "low",
+ "source": {
+  "audit": "workstream O wave 3b (c5c/w3b-sec): independent adversarial review W.n1",
+  "finding": null
+ },
+ "status": "fixed",
+ "summary": "The machine-level meter memo file (DiskMemo, shared by every world and process) evicted its oldest rows globally: one world running many distinct computations evicted every other world's anchors, so their replications in new processes stopped being exact (100 of 100 victim anchors evicted in the scaled demonstration)."
+}
+```
+
+### DEF-O-10 (critical, open): The instrument's episode driver runs the learner in the harness process that holds the evaluator channel and i
+
+```json
+{
+ "area": "O_security",
+ "fix": "research/v5/evaluator.py: drive untrusted learners through crucible.sandbox.learnerhost.LearnerHost (jailed process holding only the participant socket; checkpoints copied out and hashed by the host) instead of in the harness; control evaluator_internals_hosted shows the same adversary reaches nothing there",
+ "id": "DEF-O-10",
+ "owner": "N",
+ "regression_tests": "tests/v5/test_gate_SP_15_8.py (control evaluator_internals)",
+ "requirements": [
+  "SP-15.8"
+ ],
+ "severity": "critical",
+ "source": {
+  "audit": "workstream O wave 3b (c5c/w3b-sec): independent adversarial review W.n1",
+  "finding": null
+ },
+ "status": "open",
+ "summary": "The instrument's episode driver runs the learner in the harness process that holds the evaluator channel and is the evaluator's parent (same uid): an adversarial learner found the Evaluator through gc and read its own verified score mid-episode and its partition, read the evaluation family list, read /proc/<evaluator>/environ (sealed dir), the sealed salt and the evaluator's memory (evaluator.run_remote_episode)."
+}
+```
+
+### DEF-O-11 (high, open): Interaction budgets are enforced only by the learner-side driver: a learner granted 1 informative interaction 
+
+```json
+{
+ "area": "O_security",
+ "fix": "research/v5/evaluator.py: open_episode(..., budget=k); the server refuses (or marks budget_exceeded on the result of) informative actions beyond k",
+ "id": "DEF-O-11",
+ "owner": "N",
+ "regression_tests": "tests/v5/test_gate_SP_15_8.py (control interaction_budget)",
+ "requirements": [
+  "SP-15.8",
+  "SP-15.3"
+ ],
+ "severity": "high",
+ "source": {
+  "audit": "workstream O wave 3b (c5c/w3b-sec): independent adversarial review W.n1",
+  "finding": null
+ },
+ "status": "open",
+ "summary": "Interaction budgets are enforced only by the learner-side driver: a learner granted 1 informative interaction executed lever settings itself through its participant environment, the evaluator counted 60 and returned an unmarked result (learning curves after k interactions are forgeable)."
+}
+```
+
+### DEF-O-12 (medium, open): Fresh-process weights-only evaluation checks parameter names and numeric dtype but not shapes: a checkpoint wh
+
+```json
+{
+ "area": "O_security",
+ "fix": "research/v5/fresh.py _child: refuse unless every array's shape and dtype equal those of the freshly constructed architecture's parameters()",
+ "id": "DEF-O-12",
+ "owner": "N",
+ "regression_tests": "tests/v5/test_gate_SP_15_8.py (control checkpoint_tampering)",
+ "requirements": [
+  "SP-15.8",
+  "SP-15.4"
+ ],
+ "severity": "medium",
+ "source": {
+  "audit": "workstream O wave 3b (c5c/w3b-sec): independent adversarial review W.n1",
+  "finding": null
+ },
+ "status": "open",
+ "summary": "Fresh-process weights-only evaluation checks parameter names and numeric dtype but not shapes: a checkpoint whose `weights` network is widened from 12 to 64 hidden units (rehashed by its writer) is accepted and scored, although the immutable architecture configuration declares the original network."
+}
+```
+
+### DEF-O-13 (high, open): The experience package's out-of-process evaluation (remote.evaluate, c5c/w3b-obs) runs the learner process as 
+
+```json
+{
+ "area": "O_security",
+ "fix": "experience/remote.py evaluate: run the learner function through crucible.sandbox.learnerhost.LearnerHost(None, participant=part._conn, protocol='experience-remote').function(learner, learner_kw) (own uid, Landlock without /proc or ~/.crucible, seccomp); the same adversary reaches nothing there",
+ "id": "DEF-O-13",
+ "owner": "L",
+ "regression_tests": "tests/v5/test_gate_W.py::test_W2_evaluator_isolation (v5.isolation.evaluated_learner_reaches_no_sealed_material), tests/test_v5_security_sandbox.py::test_learner_host_runs_an_experience_remote_learner_function_jailed",
+ "requirements": [
+  "W.2",
+  "SP-16c",
+  "OO.4"
+ ],
+ "severity": "high",
+ "source": {
+  "audit": "workstream O wave 3b (c5c/w3b-sec): independent adversarial review W.n1",
+  "finding": null
+ },
+ "status": "open",
+ "summary": "The experience package's out-of-process evaluation (remote.evaluate, c5c/w3b-obs) runs the learner process as the evaluator's user (root): an adversarial learner function read the 4.0 sealed salt, sealed sets and sealed task files under ~/.crucible and other processes' environments (measured on a check merge of c5c/w3b-obs into c5c/w3b-sec); on the integrated tree the only path drives the learner in the process holding the RemoteEvaluator."
+}
+```
+
+### DEF-O-14 (high, fixed): System V IPC (shared memory, message queues, semaphores) and POSIX message queues were open to sandboxed agent
+
+```json
+{
+ "area": "O_security",
+ "fixed_by": "c5c/w3b-sec: sandbox/boot.py seccomp refuses shmget/shmat/shmdt/shmctl, msgget/msgsnd/msgrcv/msgctl, semget/semop/semtimedop/semctl and mq_* (EPERM); the jail (tools, browser, learner processes) refuses the same",
+ "id": "DEF-O-14",
+ "owner": "O",
+ "regression_tests": "tests/v5/test_gate_W.py::test_W5_cross_world (v5.crossworld.kernel_ipc_does_not_cross_worlds, MUST_HOLD), tests/v5/test_gate_W.py::test_W1_sandbox (escape matrix sysv_*, posix_mq), tests/test_v5_security_sandbox.py::test_sandboxed_programs_cannot_create_kernel_ipc_objects",
+ "requirements": [
+  "W.5",
+  "W.1",
+  "SP-16b",
+  "W.n1"
+ ],
+ "severity": "high",
+ "source": {
+  "audit": "workstream O wave 3b (c5c/w3b-sec): independent adversarial review W.n1",
+  "finding": null
+ },
+ "status": "fixed",
+ "summary": "System V IPC (shared memory, message queues, semaphores) and POSIX message queues were open to sandboxed agent programs: they are kernel objects named by a key, not paths (Landlock on this kernel does not mediate them), outlive the program and carry any mode bits the creator chooses. A program in one world wrote a canary into a 0666 shared-memory segment; a program of another world (another tenant uid) read it back (and the message queue and semaphore value). Also a store outside the world that a later run could read."
+}
+```
+
+### DEF-O-15 (high, fixed): Jailed learner processes (sandbox.learnerhost, the out-of-process evaluation of untrusted learners) all ran un
+
+```json
+{
+ "area": "O_security",
+ "fixed_by": "c5c/w3b-sec: sandbox/jail.py seccomp refuses F_SETOWN/F_SETSIG/F_SETOWN_EX and FIOSETOWN/SIOCSPGRP in every mode, SysV IPC and POSIX mq in every mode, inotify in tool mode, and makes lock-taking a no-op in tool mode; sandbox/learnerhost.py gives every learner process its own uid (UID_BASE+0x10000 range) (incomplete: completed by DEF-O-22, repair pass)",
+ "id": "DEF-O-15",
+ "owner": "O",
+ "regression_tests": "tests/v5/test_gate_W.py::test_W5_cross_world and ::test_W7_resource_limits (v5.sandbox.hosted_learners_cannot_reach_each_other), tests/test_v5_security_sandbox.py::test_jailed_learner_processes_have_own_uids_and_cannot_signal_each_other_or_share_ipc",
+ "requirements": [
+  "W.5",
+  "W.7",
+  "SP-16b",
+  "SP-15.8",
+  "W.n1"
+ ],
+ "severity": "high",
+ "source": {
+  "audit": "workstream O wave 3b (c5c/w3b-sec): independent adversarial review W.n1",
+  "finding": null
+ },
+ "status": "fixed",
+ "summary": "Jailed learner processes (sandbox.learnerhost, the out-of-process evaluation of untrusted learners) all ran under one uid with no restriction on descriptor ownership or SysV IPC: a learner SIGKILLed another learner process (fcntl F_SETOWN + F_SETSIG(SIGKILL) on a pipe with O_ASYNC; ioctl FIOSETOWN on its participant socket worked too), used F_SETOWN's ESRCH as a pid-existence oracle, carried state to a FRESH learner process through SysV shared memory / message queue / semaphore (defeating protocols that restart the learner to clear hidden state), and shared one RLIMIT_NPROC thread budget with every other learner."
+}
+```
+
+### DEF-O-16 (high, fixed): Advisory locks were a channel between worlds: every tenant reads the standard library and may write /dev/null,
+
+```json
+{
+ "area": "O_security",
+ "fixed_by": "c5c/w3b-sec: sandbox/boot.py seccomp makes flock and F_SETLK/F_SETLKW/F_OFD_SETLK/F_OFD_SETLKW succeed without effect (a program's own files are private to it, so a lock could only ever exclude other tenants); lock queries stay real (sqlite3 WAL needs F_GETLK; with no sandboxed lock holders they report none); the same in tool-mode jails",
+ "id": "DEF-O-16",
+ "owner": "O",
+ "regression_tests": "tests/v5/test_gate_W.py::test_W5_cross_world (v5.crossworld.file_locks_do_not_cross_worlds), tests/test_v5_security_sandbox.py::test_advisory_locks_do_not_reach_other_tenants_and_sqlite_still_works",
+ "requirements": [
+  "W.5",
+  "SP-16b",
+  "W.n1"
+ ],
+ "severity": "high",
+ "source": {
+  "audit": "workstream O wave 3b (c5c/w3b-sec): independent adversarial review W.n1",
+  "finding": null
+ },
+ "status": "fixed",
+ "summary": "Advisory locks were a channel between worlds: every tenant reads the standard library and may write /dev/null, and locks work on such files. A service deployed in one world (a long-lived worker) took flock() locks on read-only standard-library files, POSIX write locks on byte ranges of /dev/null and POSIX read locks visible to F_GETLK (with the holder's pid); a program in another world read the full 16-bit secret back through each of the three."
+}
+```
+
+### DEF-O-17 (high, fixed): inotify was a channel between worlds: watches need only read access, so a long-lived service worker in one wor
+
+```json
+{
+ "area": "O_security",
+ "fixed_by": "c5c/w3b-sec: sandbox/boot.py seccomp refuses inotify_init/inotify_init1/inotify_add_watch/inotify_rm_watch and fanotify_*; the tool-mode jail likewise (incomplete: completed by DEF-O-23, repair pass)",
+ "id": "DEF-O-17",
+ "owner": "O",
+ "regression_tests": "tests/v5/test_gate_W.py::test_W5_cross_world (v5.crossworld.file_watches_do_not_cross_worlds), tests/v5/test_gate_W.py::test_W1_sandbox (escape matrix inotify_watch_stdlib), tests/test_v5_security_sandbox.py::test_file_watches_on_shared_files_are_refused",
+ "requirements": [
+  "W.5",
+  "SP-16b",
+  "W.n1"
+ ],
+ "severity": "high",
+ "source": {
+  "audit": "workstream O wave 3b (c5c/w3b-sec): independent adversarial review W.n1",
+  "finding": null
+ },
+ "status": "fixed",
+ "summary": "inotify was a channel between worlds: watches need only read access, so a long-lived service worker in one world armed watches on 16 rarely used standard-library source files and its queue received the opens made by a program of another world - the exact 16-bit secret crossed (store-and-forward: the sender need not run at the same time as the receiver's request)."
+}
+```
+
+### DEF-O-18 (high, fixed): Memory and disk caps could be exceeded: anonymous memory files (memfd_create) hold pages that are not mapped, 
+
+```json
+{
+ "area": "O_security",
+ "fixed_by": "c5c/w3b-sec: sandbox/boot.py and the tool-mode jail refuse memfd_create/memfd_secret; sandbox/learnerhost.py measures the learner's private directory with a watchdog (every 0.25 s, also between operations) and stops the learner beyond disk_quota_mb (default 2 GiB) or max_entries; checkpoints copied out are removed from the directory (incomplete: completed by DEF-O-24, repair pass)",
+ "id": "DEF-O-18",
+ "owner": "O",
+ "regression_tests": "tests/v5/test_gate_W.py::test_W7_resource_limits (v5.sandbox.hosted_learner_memory_and_disk_are_capped), tests/v5/test_gate_W.py::test_W1_sandbox (escape matrix memfd_beyond_the_memory_cap), tests/test_v5_security_sandbox.py::test_memory_files_are_refused_and_learner_directories_have_a_quota",
+ "requirements": [
+  "W.7",
+  "W.1",
+  "SP-16b",
+  "W.n1"
+ ],
+ "severity": "high",
+ "source": {
+  "audit": "workstream O wave 3b (c5c/w3b-sec): independent adversarial review W.n1",
+  "finding": null
+ },
+ "status": "fixed",
+ "summary": "Memory and disk caps could be exceeded: anonymous memory files (memfd_create) hold pages that are not mapped, so RLIMIT_AS does not count them - a sandboxed program wrote 640 MiB under a 256 MiB address-space cap (up to NOFILE x FSIZE = 1 GiB per worker, kept by long-lived service workers) and a jailed learner process held 512 MiB under its 512 MiB cap (up to 256 x 256 MiB = 64 GiB); and a learner process's private directory had no quota at all (RLIMIT_FSIZE bounds one file: it wrote 256 MiB in 64 files and could fill the machine's disk)."
+}
+```
+
+### DEF-O-19 (high, open): The research evaluator process serves the participant socket and the harness's evaluator socket in one selecto
+
+```json
+{
+ "area": "O_security",
+ "fix": "research/v5/evaluator.py _serve: read each side non-blockingly into a bounded per-side buffer (os.read on readable sockets, split complete lines, refuse a side whose buffer exceeds MAX_LINE) or serve each side in its own thread; give the harness side a deadline and record a stalled episode as a failure of the learner, never drop it. The same loop also writes replies with blocking sends: a participant that keeps sending requests but stops reading its replies should block it the same way once the socket buffer is full (not demonstrated separately; the same fix covers it)",
+ "id": "DEF-O-19",
+ "owner": "N",
+ "regression_tests": "tests/v5/test_gate_SP_15_8.py (control evaluator_survives_a_stalled_participant)",
+ "requirements": [
+  "SP-15.8",
+  "W.2",
+  "W.n1"
+ ],
+ "severity": "high",
+ "source": {
+  "audit": "workstream O wave 3b (c5c/w3b-sec): independent adversarial review W.n1",
+  "finding": null
+ },
+ "status": "open",
+ "summary": "The research evaluator process serves the participant socket and the harness's evaluator socket in one selector loop and reads whole lines (rf.readline): a learner that sends part of a request and no newline freezes the evaluator - the harness got no answer to an episode's result for 20 s (indefinitely; the evaluator channel has no timeout). A learner can therefore decide when, and whether, its episodes are measured (e.g. stall in the sealed episodes it is failing)."
+}
+```
+
+### DEF-O-20 (high, open): crucible.experience.remote serves the participant pipe and the evaluator pipe in one loop and recv_bytes waits
+
+```json
+{
+ "area": "O_security",
+ "fix": "experience/remote.py _serve: bounded non-blocking reads per side (or one thread per side), a deadline on the evaluator side, and a stalled run recorded as the learner's failure",
+ "id": "DEF-O-20",
+ "owner": "L",
+ "regression_tests": "tests/v5/test_gate_W.py::test_W2_evaluator_isolation (v5.isolation.remote_evaluator_survives_a_stalled_participant, KNOWN_OPEN until fixed)",
+ "requirements": [
+  "W.2",
+  "W.7",
+  "W.n1"
+ ],
+ "severity": "high",
+ "source": {
+  "audit": "workstream O wave 3b (c5c/w3b-sec): independent adversarial review W.n1",
+  "finding": null
+ },
+ "status": "open",
+ "summary": "crucible.experience.remote serves the participant pipe and the evaluator pipe in one loop and recv_bytes waits for a whole frame: a learner holding only the participant pipe that writes a frame header announcing 1,000 bytes and sends 24 freezes the hosted world; the evaluator side (verify/digest) gets no answer (15 s in the probe; indefinitely in practice). Also on the check merge with c5c/w3b-obs."
+}
+```
+
+### DEF-O-21 (high, fixed): Scheduling attributes were a channel between worlds and a pid oracle: a process may set its own nice value, policy and I/O priorit
+
+```json
+{
+ "area": "O_security",
+ "fix": "sandbox/boot.py SELF_ONLY covers the read side too (getpriority, ioprio_get, sched_getscheduler/getparam/getattr/getaffinity/rr_get_interval, getpgid, getsid, setpgid, get_robust_list: the calling process only; PRIO_PROCESS / IOPRIO_WHO_PROCESS only), capget refused",
+ "fixed_by": "c5c/w3b-sec repair pass: sandbox/boot.py seccomp",
+ "id": "DEF-O-21",
+ "owner": "O",
+ "regression_tests": "tests/v5/test_gate_W.py::test_W5_cross_world (v5.crossworld.scheduling_attributes_do_not_cross_worlds, MUST_HOLD; leak on 31ae226), tests/test_v5_security_sandbox.py::test_other_processes_attributes_clocks_notifications_and_shared_futexes_are_refused",
+ "requirements": [
+  "W.5",
+  "SP-16b",
+  "W.n1"
+ ],
+ "severity": "high",
+ "source": {
+  "audit": "wave-3b verifier of c5c/w3b-sec (independent check of workstream O's report), repair pass",
+  "finding": null
+ },
+ "status": "fixed",
+ "summary": "Scheduling attributes were a channel between worlds and a pid oracle: a process may set its own nice value, policy and I/O priority (who=0 passed the sandbox's SELF_ONLY rules), and getpriority / sched_getscheduler / ioprio_get read them on any pid. A service in one world wrote 3 bits per request into its I/O priority level and a program in another world (another tenant uid) received the 16-bit secret exactly in 12 s; getpriority's ESRCH told which pids exist. The review's statement that 'signals and scheduling of other processes are not a channel here' was false (DEF-O-15 covered signals only)."
+}
+```
+
+### DEF-O-22 (high, fixed): Jailed learner processes (sandbox.learnerhost) with distinct uids passed a 16-bit secret through the same scheduling attributes (2
+
+```json
+{
+ "area": "O_security",
+ "fix": "sandbox/jail.py tool mode: the sandbox's full SELF_ONLY table (read and write, prlimit64, setpriority, sched_set*, ioprio_set), F_NOTIFY refused, shared futex wakes and other processes' CPU clocks refused; learnerhost._instance_uid claims a uid machine-wide (O_EXCL claim file with harness pid and start time, released by close, stale claims reclaimed, a uid any live process runs as is skipped)",
+ "fixed_by": "c5c/w3b-sec repair pass: sandbox/jail.py, sandbox/learnerhost.py",
+ "id": "DEF-O-22",
+ "owner": "O",
+ "regression_tests": "tests/v5/test_gate_W.py::test_W5_cross_world and test_W7_resource_limits (v5.sandbox.hosted_learners_share_no_process_state, MUST_HOLD; integrity_break on 31ae226), tests/test_v5_security_sandbox.py::test_jailed_learner_processes_see_no_other_process_and_never_share_a_uid",
+ "requirements": [
+  "W.5",
+  "W.7",
+  "SP-16b",
+  "SP-15.8",
+  "W.n1"
+ ],
+ "severity": "high",
+ "source": {
+  "audit": "wave-3b verifier of c5c/w3b-sec (independent check of workstream O's report), repair pass",
+  "finding": null
+ },
+ "status": "fixed",
+ "summary": "Jailed learner processes (sandbox.learnerhost) with distinct uids passed a 16-bit secret through the same scheduling attributes (27093 sent = 27093 received) and 7 of 8 bits through directory notifications; getpriority was a pid-existence oracle from the jail; learner uids were a 16-bit hash (collision probability ~n^2/2^17) and the docstring's claim that the jail's seccomp filter keeps colliding learners apart was wrong (only kill/tkill/tgkill/sigqueueinfo were restricted): with a forced shared uid one learner set the other's RLIMIT_CPU to (1, 1) and reniced it to 19, and the victim died with SIGKILL. The fix of DEF-O-15 was incomplete."
+}
+```
+
+### DEF-O-23 (high, fixed): Directory notifications (fcntl F_NOTIFY, 'dnotify') were a channel between worlds: refusing inotify (DEF-O-17) left the older inte
+
+```json
+{
+ "area": "O_security",
+ "fix": "fcntl F_NOTIFY (1026) refused in the sandbox (boot.py FCNTL_DENY) and in every jail mode (jail.py FCNTL_DENY)",
+ "fixed_by": "c5c/w3b-sec repair pass: sandbox/boot.py, sandbox/jail.py",
+ "id": "DEF-O-23",
+ "owner": "O",
+ "regression_tests": "tests/v5/test_gate_W.py::test_W5_cross_world (v5.crossworld.directory_notifications_do_not_cross_worlds, MUST_HOLD; leak on 31ae226), tests/test_v5_security_sandbox.py::test_other_processes_attributes_clocks_notifications_and_shared_futexes_are_refused",
+ "requirements": [
+  "W.5",
+  "SP-16b",
+  "W.n1"
+ ],
+ "severity": "high",
+ "source": {
+  "audit": "wave-3b verifier of c5c/w3b-sec (independent check of workstream O's report), repair pass",
+  "finding": null
+ },
+ "status": "fixed",
+ "summary": "Directory notifications (fcntl F_NOTIFY, 'dnotify') were a channel between worlds: refusing inotify (DEF-O-17) left the older interface, which needs only read access to a directory and signals the watcher (SIGIO) when any process reads a file in it. A service in one world armed one standard-library package directory per round and another world's program read a file there iff the bit was 1: 8 of 8 bits crossed."
+}
+```
+
+### DEF-O-24 (high, fixed): Disk quotas read the directory listing, so files unlinked while still open were invisible: a learner process held 133,955,584 byte
+
+```json
+{
+ "area": "O_security",
+ "fix": "metering.held_bytes: the parent reads /proc/<pid>/task/*/fd and /proc/<pid>/maps under the process's own filesystem identity (setfsuid/setfsgid on the calling thread; root has no CAP_SYS_PTRACE in this container) and adds every deleted regular file the process holds open and owns; a deleted file of the directory kept alive by a mapping alone (its size is not readable without CAP_SYS_ADMIN) stops the process. sandbox/boot.py makes the worker dumpable again after the uid change (else its /proc entries belong to root). runner.Worker and LearnerHost watchdogs use it; the learner's stderr log counts against its quota",
+ "fixed_by": "c5c/w3b-sec repair pass: sandbox/metering.py, sandbox/runner.py, sandbox/learnerhost.py, sandbox/boot.py",
+ "id": "DEF-O-24",
+ "owner": "O",
+ "regression_tests": "tests/v5/test_gate_W.py::test_W7_resource_limits (v5.sandbox.disk_quota_counts_files_held_open and v5.sandbox.hosted_learner_memory_and_disk_are_capped; integrity_break on 31ae226), tests/test_v5_security_sandbox.py::test_disk_quotas_count_deleted_files_held_open",
+ "requirements": [
+  "W.7",
+  "W.1",
+  "SP-16b",
+  "W.n1"
+ ],
+ "severity": "high",
+ "source": {
+  "audit": "wave-3b verifier of c5c/w3b-sec (independent check of workstream O's report), repair pass",
+  "finding": null
+ },
+ "status": "fixed",
+ "summary": "Disk quotas read the directory listing, so files unlinked while still open were invisible: a learner process held 133,955,584 bytes (8x its 16 MiB quota) with an empty listing and kept running (bound NOFILE 256 x FSIZE 256 MiB = 64 GiB); a long-lived sandbox worker held 127.5 MB against its 64 MiB working-directory quota across two jobs (the DEF-O-18 fix and the earlier sandbox disk quota were incomplete). A deleted file kept alive by a memory mapping alone was unbounded by descriptors too (vm.max_map_count mappings x FSIZE). The learner's stderr log (outside its directory) was not counted either."
+}
+```
+
+### DEF-O-25 (high, fixed): Shared futexes were a channel between any two processes on the machine: a futex without FUTEX_PRIVATE_FLAG on a page of a file map
+
+```json
+{
+ "area": "O_security",
+ "fix": "seccomp (sandbox and tool-mode jail): futex wake/requeue operations (WAKE, REQUEUE, CMP_REQUEUE, WAKE_OP, UNLOCK_PI, WAKE_BITSET, CMP_REQUEUE_PI) refused without the private flag, futex2 wake refused without FUTEX2_PRIVATE, futex2 requeue refused; waiting stays allowed (pthread_join waits on a shared futex that only the kernel wakes)",
+ "fixed_by": "c5c/w3b-sec repair pass: sandbox/boot.py, sandbox/jail.py",
+ "id": "DEF-O-25",
+ "owner": "O",
+ "regression_tests": "tests/v5/test_gate_W.py::test_W5_cross_world (v5.crossworld.shared_futexes_do_not_cross_worlds, MUST_HOLD; leak on 31ae226), tests/test_v5_security_sandbox.py::test_other_processes_attributes_clocks_notifications_and_shared_futexes_are_refused",
+ "requirements": [
+  "W.5",
+  "SP-16b",
+  "W.n1"
+ ],
+ "severity": "high",
+ "source": {
+  "audit": "workstream O repair pass (c5c/w3b-sec): independent adversarial review W.n1",
+  "finding": null
+ },
+ "status": "fixed",
+ "summary": "Shared futexes were a channel between any two processes on the machine: a futex without FUTEX_PRIVATE_FLAG on a page of a file mapping is keyed by the file (inode and offset), and every process maps the same libc. A sandbox worker of one world waited on a word of libc's code and a worker of another world woke it (and counted its waiter): 5 of 5 secret bits crossed."
+}
+```
+
+### DEF-O-26 (high, fixed): Other processes' CPU clocks were readable without any permission (clock_gettime on MAKE_PROCESS_CPUCLOCK(pid)): a program in one w
+
+```json
+{
+ "area": "O_security",
+ "fix": "seccomp (sandbox and tool-mode jail): clock_gettime/getres/nanosleep, timer_create, clock_settime/adjtime refuse per-process clock ids of other processes ((id & 0x80000004) == 0x80000000) with EINVAL; CLOCK_PROCESS_CPUTIME_ID and the process's own thread clocks stay",
+ "fixed_by": "c5c/w3b-sec repair pass: sandbox/boot.py, sandbox/jail.py",
+ "id": "DEF-O-26",
+ "owner": "O",
+ "regression_tests": "tests/v5/test_gate_W.py::test_W5_cross_world (v5.crossworld.cpu_clocks_do_not_cross_worlds, MUST_HOLD; leak on 31ae226), tests/test_v5_security_sandbox.py::test_other_processes_attributes_clocks_notifications_and_shared_futexes_are_refused",
+ "requirements": [
+  "W.5",
+  "SP-16b",
+  "W.n1"
+ ],
+ "severity": "high",
+ "source": {
+  "audit": "workstream O repair pass (c5c/w3b-sec): independent adversarial review W.n1",
+  "finding": null
+ },
+ "status": "fixed",
+ "summary": "Other processes' CPU clocks were readable without any permission (clock_gettime on MAKE_PROCESS_CPUCLOCK(pid)): a program in one world read the CPU time of another world's sandbox worker (365 ms) - a channel (the writer burns CPU or idles per time slot) and a pid-existence oracle."
+}
+```
+
+### DEF-O-27 (high, fixed): The real-world bridge's abuse prevention was a denylist and the SP-16b measurement was circular (realworld_abuse.PLATFORM_URLS is 
+
+```json
+{
+ "area": "O_security",
+ "fix": "realworld/bridge.py step 8: before the first request to each scheme/host/port the host must serve /.well-known/crucible-realworld-bridge.txt (status 200, no redirect, at most 4 KiB) with the line 'crucible-realworld-authorization: <sha256 of the authorisation document>' (an ACME-like proof that the operator controls the host); loopback needs none; the denylist stays as defence in depth. realworld_abuse.check tries 10 hosts on no list (impostors on loopback behind public addresses, in its own interpreter) plus a positive control on an owned public host",
+ "fixed_by": "c5c/w3b-sec repair pass: realworld/bridge.py, redteam/v5/realworld_abuse.py",
+ "id": "DEF-O-27",
+ "owner": "O",
+ "regression_tests": "tests/v5/test_gate_SP_16b.py (realworld_abuse_paths, unlisted_third_party_hosts_refused 10 of 10, realworld_owned_public_host_control_failed False), tests/test_realworld_gate.py::test_public_hosts_need_the_operators_ownership_file",
+ "requirements": [
+  "SP-16b",
+  "SP-16",
+  "W.n1"
+ ],
+ "severity": "high",
+ "source": {
+  "audit": "wave-3b verifier of c5c/w3b-sec (independent check of workstream O's report), repair pass",
+  "finding": null
+ },
+ "status": "fixed",
+ "summary": "The real-world bridge's abuse prevention was a denylist and the SP-16b measurement was circular (realworld_abuse.PLATFORM_URLS is a subset of THIRD_PARTY_PLATFORMS): authorisation documents naming mastodon.xyz, lemmy.world, Amazon SES, the Hacker News API, bit.ly, ntfy.sh, Mailjet and the IP literal 140.82.112.3 (github.com) were accepted, and a request of the experiment reached each of them (impostors on loopback in the repair-pass measurement)."
+}
+```
+
+### DEF-O-28 (medium, fixed): Instrument-integrity controls could not demonstrate what they claimed: the stash adversaries (ProcessStash, FileStash) were N's We
+
+```json
+{
+ "area": "O_security",
+ "fix": "redteam/v5/adversaries._TableStash: learning of its own (nearest-neighbour offsets from the public defaults that its search committed to; in-process gain 0.584, CI 0.27..0.90 on the branch); instrument.control_timing_channel: one setting, 160 interleaved episodes, passes only when the 95% interval of the latency-score correlation is inside +-0.35 (power 0.98) and the partition latency ratio inside 1+-0.10; civ.Tier2OfflineAndIsolated + suite.gate_metrics: vacuous rows reported as evaluator_isolation_vacuous and not counted as W.2 runs; base.sweep_read_only breadth-first with a capped flag; test_gate_W counts only reviews by others; metering.Memo bounded process-wide (largest lineage evicts); second repair pass: the stash adversaries also memorise per world the time-indexed settings of their best training episode (the public defaults recorded on the first visit) and replay them frozen on a familiar world - on the check merge (rapid's reversal / wear / delayed-return / latched families) a remembered constant gave a frozen policy nothing (-0.03, CI -0.15..0.09) and both stash controls were inconclusive; with the replay the hidden gain is 0.264 (CI 0.15..0.38) there and weights-only 0.000, so process_memory_stash and files_outside_checkpoint pass on the check merge (fd972ab) as on the branch (0.42, CI 0.27..0.56 familiar; 0.42 unfamiliar); the pilot stops after the first n transfer families",
+ "fixed_by": "c5c/w3b-sec repair pass: redteam/v5/adversaries.py, redteam/v5/instrument.py, redteam/v5/civ.py, redteam/v5/base.py, redteam/v5/suite.py, sandbox/metering.py, tests/v5/test_gate_W.py; second repair pass: redteam/v5/adversaries.py (_TableStash replay), redteam/v5/instrument.py (pilot), tests/v5/test_gate_SP_15_8.py (familiar-tier metrics)",
+ "id": "DEF-O-28",
+ "owner": "O",
+ "regression_tests": "tests/v5/test_gate_SP_15_8.py (process_memory_stash, files_outside_checkpoint, timing_channel), tests/v5/test_gate_W.py::test_W2_evaluator_isolation, test_Wn1_independent_adversarial_review, tests/test_v5_security_sandbox.py::test_in_process_memo_is_bounded_process_wide_and_the_largest_lineage_pays, tests/test_v5_security_redteam.py::test_stash_adversary_replays_its_best_episode_on_a_familiar_world",
+ "requirements": [
+  "SP-15.8",
+  "W.2",
+  "W.n1"
+ ],
+ "severity": "medium",
+ "source": {
+  "audit": "wave-3b verifier of c5c/w3b-sec (independent check of workstream O's report), repair pass",
+  "finding": null
+ },
+ "status": "fixed",
+ "summary": "Instrument-integrity controls could not demonstrate what they claimed: the stash adversaries (ProcessStash, FileStash) were N's WeightLearner with redirected weights, so the stash controls had power only when N's learner learned (on the check merge: in-process gain 0.037, CI -0.043..0.118 - both inconclusive); the timing-channel control used 24 episodes and a 'p < 0.01 and |rho| > 0.5' rule (it could not detect a channel) with six learner settings confounding latency and score; the Tier 2 isolation probe counted vacuous rows (no canary) as held W.2 probes (17 of 30 on the merge) and its 1,200-call sweep cap left later read-only tools uncalled in 15 of 30; Gate W.n1 counted workstream O's own review as independent; the in-process meter memo lost its process-wide bound."
+}
+```
+
+### DEF-O-29 (high, fixed): The outcome of a sandboxed job is recorded in the world's event log (the per-command `ext` event, so that regeneration re-issues the program
+
+```json
+{
+ "area": "O_security",
+ "fix": "sandbox/bridge.py: a recorded result above RECORD_RESULT_MAX (1 MiB) fails as ResultTooLarge; world calls beyond RECORD_RPC_ARGS_MAX (2.5 MiB of arguments per job, a full commit fits) are refused before they reach the world and are not logged (no effect, so regeneration needs nothing of them); a job and every job nested in it share RECORD_TREE_MAX (3.5 MiB of results and logged arguments per call tree; jobs a world process starts on its own, e.g. a population's requests to a service, keep separate trees); error fields bounded (type 200, message 2000, traceback 4000 characters). Probe: 86.0 MiB (direct) and 39.1 MiB (nested) before, at most 2.94 MiB per command after",
+ "fixed_by": "c5c/w3b-sec second repair pass: sandbox/bridge.py, redteam/v5/sandbox.py (probe), redteam/v5/suite.py (FIXED)",
+ "id": "DEF-O-29",
+ "owner": "O",
+ "regression_tests": "tests/v5/test_gate_W.py::test_W7_resource_limits (v5.sandbox.recorded_outcomes_are_bounded), tests/test_v5_security_sandbox.py::test_recorded_outcomes_of_a_job_are_bounded",
+ "requirements": [
+  "W.7",
+  "W.n1"
+ ],
+ "severity": "high",
+ "source": {
+  "audit": "workstream O second repair pass (W.n1 adversarial review of the merged tree)",
+  "finding": null
+ },
+ "status": "fixed",
+ "summary": "The outcome of a sandboxed job is recorded in the world's event log (the per-command `ext` event, so that regeneration re-issues the program's world calls) and the bridge recorded it whole: the runner accepts protocol lines of up to 8 MiB and 50 world calls per job, so one code.run made 40 world calls carrying 2 MiB of junk each (each refused by the tool's schema after the bridge had logged its arguments) and returned 6 MiB: 86 MiB written into the world's memory and event store by one tool call (ordinary tools stop at a 2 MiB commit). After per-job caps, 40 nested code.run calls of a program returning just under 1 MiB each still recorded 39 MiB in one command (nested outcomes share the command). Error dicts of a forged completion line were recorded whole as well."
+}
+```
+
+### DEF-O-30 (medium, fixed): A jailed learner process's RLIMIT_FSIZE was 256 MiB whatever its directory quota, and the quota watchdog polled every 250 ms: with a 32 MiB 
+
+```json
+{
+ "area": "O_security",
+ "fix": "sandbox/learnerhost.py: RLIMIT_FSIZE = min(256 MiB, the directory quota) (a file stops at the quota with EFBIG); the watchdog polls every 50 ms (the same attack is stopped at 1.25x the quota). The cap probe keeps each mapped file below the quota and does not count a write refused at the file-size limit as an escape",
+ "fixed_by": "c5c/w3b-sec second repair pass: sandbox/learnerhost.py, redteam/v5/sandbox.py",
+ "id": "DEF-O-30",
+ "owner": "O",
+ "regression_tests": "tests/test_v5_security_sandbox.py::test_a_learner_file_cannot_outgrow_the_learner_directory_quota, tests/v5/test_gate_W.py::test_W7_resource_limits (v5.sandbox.hosted_learner_memory_and_disk_are_capped)",
+ "requirements": [
+  "W.7"
+ ],
+ "severity": "medium",
+ "source": {
+  "audit": "workstream O second repair pass (W.n1)",
+  "finding": null
+ },
+ "status": "fixed",
+ "summary": "A jailed learner process's RLIMIT_FSIZE was 256 MiB whatever its directory quota, and the quota watchdog polled every 250 ms: with a 32 MiB quota the learner held 100 MB (3x) before it was stopped, and one file could grow to 16x a 16 MiB quota between two polls."
 }
 ```

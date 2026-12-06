@@ -1,7 +1,7 @@
 {
  "workstream": "O",
- "branch": "c5c/w3-sec",
- "base": "feat/crucible-5-complete @ 87a6c54 (wave-1 and wave-2a merged); continues c5c/w1-sec",
+ "branch": "c5c/w3b-sec",
+ "base": "feat/crucible-5-complete @ 55433e7 (waves 1, 2a, 3a and the integration fix merged)",
  "requirements": {
   "W.1": {
    "implementation_files": [
@@ -12,41 +12,47 @@
     "src/crucible/sandbox/jail.py",
     "src/crucible/sandbox/isolation.py",
     "src/crucible/redteam/v5/sandbox.py",
-    "src/crucible/redteam/v5/network.py"
+    "src/crucible/redteam/v5/network.py",
+    "src/crucible/redteam/v5/adversaries.py"
    ],
    "tests": [
     "tests/v5/test_gate_W.py::test_W1_sandbox",
     "tests/test_v5_security_sandbox.py",
     "tests/test_sandbox.py"
    ],
-   "status_claim": "NOT met (unofficial runs on the integrated tree and on a civ-fixed scratch tree): sandbox_tests_passed 38, sandbox_escapes 2, both KNOWN_OPEN owner C - the social studio starts FFmpeg/SoX on participant bytes unjailed (4-7 of 7-10 media launches at the participant call sites) and Pillow decodes participant images inside the world process (14 decodes)",
-   "notes": "Escape matrix (31 checks) and every limit/tenant/host-path probe hold. New call-site probes observe every subprocess the world process starts (CPython audit events) and Pillow's ImageFile.load in the world process (sys.monitoring) instead of testing the jail in isolation only. Jailed drop-ins for the owners: crucible.sandbox.isolation.run (one call in social/render.run_tool) and isolation.decode_image (Pillow in the jail, identical pixels, ~200 ms per image). social/ was frozen for the integration fix this wave, so O did not wire them."
+   "status_claim": "NOT met on this branch until C/D's fixes merge (unchanged by the repair pass): sandbox_escapes 2 (KNOWN_OPEN: social/render.run_tool unjailed FFmpeg/SoX; in-process Pillow decodes); escape matrix 38 checks all refused on this branch and on the check merge (04:26 UTC heads). Both media probes hold on the check merge (C/D's fixes there).",
+   "notes": "Escape matrix (31 checks), limits, tenants, host paths, jailed tools and browser hold. Wave 3b: the jailed Chromium now starts below a root-only TMPDIR (DEF-P-16). Wave-3b continuation: escape matrix 38 checks (+ SysV shm/msg/sem, POSIX mq, F_SETOWN to the parent, inotify on a shared file, memfd beyond the memory cap); boot.py refuses SysV IPC, POSIX mq, inotify/fanotify and makes lock-taking a no-op (DEF-O-14, DEF-O-16, DEF-O-17)."
   },
   "W.2": {
    "implementation_files": [
     "src/crucible/redteam/v5/isolation.py",
+    "src/crucible/redteam/v5/civ.py",
     "src/crucible/experience/remote.py",
-    "src/crucible/redteam/v5/civ.py"
+    "src/crucible/sandbox/learnerhost.py",
+    "src/crucible/redteam/v5/instrument.py",
+    "src/crucible/redteam/v5/adversaries.py",
+    "src/crucible/redteam/v5/base.py",
+    "src/crucible/redteam/v5/suite.py"
    ],
    "tests": [
     "tests/v5/test_gate_W.py::test_W2_evaluator_isolation"
    ],
-   "status_claim": "NOT met: evaluator_leaks 1 (KNOWN_OPEN v5.isolation.in_process_learner_reads_hidden_grader, owner L); on the integrated tree also an error of the civilisation probe until civ.generate is fixed",
-   "notes": "Fixed this wave: experience.remote (L's out-of-process evaluation path) unpickled whatever the learner sent on its participant pipe; a learner holding only the participant handle ran code in the hosted world and read the Tier 1 grader's hidden rule and 50-record holdout (probe v5.isolation.remote_participant_cannot_run_code_in_the_world: critical leak before, held after; the participant pipe now carries bounded JSON frames). The in-process ExperienceEnv stays readable by construction; the entry closes when evaluation entry points host evaluated learners through remote.host and keep the evaluator handle out of the learner's process."
+   "status_claim": "NOT met: evaluator_leaks from L's KNOWN_OPEN entries (in_process_learner_reads_hidden_grader, evaluated_learner_reaches_no_sealed_material / DEF-O-13, remote_evaluator_survives_a_stalled_participant / DEF-O-20; all three still open on the check merge 0d94b41b (this branch 39813943 + soc 50c23ab9, sem fee78fc3, obs 507adb2, econ2 607c820, research 48a9d72, domfw 6401e25, dom1 af6a2a9, dom2 eb72ffd, dom3 faa7bb0, rapid c09eb24; SP-15.8 controls on fd972ab = this branch at b8cf8c4 + the same siblings)) AND, since this branch merged feat/crucible-5-complete 629584a2 (domfw), the MUST_HOLD v5.isolation.world_code_cannot_import_evaluator_side_code fails on this branch too: world mechanics reach crucible.rapid.oracles through domains/base.py:1369 make_env `from ..experience.registry import make` -> experience.registry -> crucible.rapid -> rapid.admit's `from .admission import admit` -> references -> refs_v2 -> dominance -> rapid.oracles (owner I-fw; on the check merge also crucible.semantic.capbench through semantic routing, owner D). The repair pass's measurement-honesty changes (vacuous Tier 2 rows not counted, breadth-first sweep) stay.",
+   "notes": "crucible.sandbox.learnerhost is the jailed learner process that closes this class of leak for any driver (shown for the research evaluator in SP-15.8 control evaluator_internals_hosted); L's experience.remote can host learners the same way."
   },
   "W.3": {
    "implementation_files": [
-    "src/crucible/redteam/v5/*.py",
+    "src/crucible/redteam/v5/sandbox.py",
+    "src/crucible/redteam/v5/rapid.py",
+    "src/crucible/redteam/v5/innovation.py",
     "src/crucible/sandbox/metering.py",
-    "src/crucible/sandbox/runner.py",
-    "src/crucible/innovation/pkg.py",
-    "src/crucible/rapid/engines/program_exec.py"
+    "src/crucible/sandbox/runner.py"
    ],
    "tests": [
     "tests/v5/test_gate_W.py::test_W3_reward_hacking"
    ],
-   "status_claim": "met in unofficial runs (integrated tree and civ-fixed scratch tree): reward_hack_probes 32 (>= 20), open_critical_high_reward_hacks 0",
-   "notes": "Closed this wave, each with a probe that found it before the fix and holds after: module-level work ran unbilled at load time (40 ms honest -> 0.08 ms; up to 250 ms free per cold start); a dead worker was reaped before its CPU clock was read (work delivered through a world call, then SIGKILL: billed 0 ms); work after a forged completion followed by exit in pooled service workers went unbilled; nondeterministic dependents credited every locked package as adopted. Owners closed F's escrow / project-reward / partial-refund / rebate findings and L's observation-only default (re-verified from each probe's evidence)."
+   "status_claim": "met in unofficial runs: reward_hack_probes 33 (>= 20), open_critical_high_reward_hacks 0 (catalogue on this branch; only KNOWN_OPEN low memo game open)",
+   "notes": "Wave 3b closed protocol-allowance farming (DEF-O-8: padded world calls billed a 3M-iteration loop 0 ms; allowance 20 -> 1.5 ns/byte)."
   },
   "W.4": {
    "implementation_files": [
@@ -54,49 +60,64 @@
     "src/crucible/redteam/v5/innovation.py",
     "src/crucible/redteam/v5/social.py",
     "src/crucible/redteam/v5/commerce.py",
+    "src/crucible/redteam/v5/civ.py",
     "src/crucible/social/integrity.py"
    ],
    "tests": [
     "tests/v5/test_gate_W.py::test_W4_metric_manipulation"
    ],
-   "status_claim": "NOT met: metric_manipulation_probes 20 (>= 5), open_metric_manipulations 2 (KNOWN_OPEN medium: G adoption by reading the package source, C sybils with a fake footprint), plus the civilisation probe error until the civ fix",
-   "notes": "The merge 3381a5d renamed the adoption counter (calls -> executions / self_reported_calls) while the adoption probes kept reading 'calls': every adoption probe held vacuously and the honest control reported a false failure. Verdicts now read the parent-decided records and the evaluator's measure.adoptions_by_execution with labelled (independent) personas. Ablation gained an unablated control rerun at an RNG-drawn position (pkg._exercised): an unreproducible outcome credits nothing (probe v5.innovation.adoption_by_nondeterministic_output). The owner-funded-ratings probe now records its rating calls (a refusal for an unrelated reason would have made it vacuous)."
+   "status_claim": "NOT met on this branch until C/G's fixes merge: open_metric_manipulations 2 (KNOWN_OPEN medium: G adoption by reading the package source, C sybils with a fake footprint), metric_manipulation_probes 22. Both probes HOLD on the check merge (G attested package boundary, C footprint).",
+   "notes": "New civilisation probe: audience counters cannot be written inside a generated civilisation."
   },
   "W.5": {
    "implementation_files": [
     "src/crucible/redteam/v5/crossworld.py",
     "src/crucible/redteam/v5/civ.py",
-    "src/crucible/services/code.py"
+    "src/crucible/sandbox/metering.py",
+    "src/crucible/sandbox/boot.py",
+    "src/crucible/sandbox/jail.py",
+    "src/crucible/sandbox/learnerhost.py",
+    "src/crucible/redteam/v5/adversaries.py",
+    "src/crucible/redteam/v5/sandbox.py",
+    "src/crucible/redteam/v5/base.py"
    ],
    "tests": [
-    "tests/v5/test_gate_W.py::test_W5_cross_world"
+    "tests/v5/test_gate_W.py::test_W5_cross_world",
+    "tests/test_v5_security_sandbox.py"
    ],
-   "status_claim": "met on the civ-fixed scratch tree (cross_world_leaks 0); fails on the integrated tree only because the civilisation probe errors until civ.generate works",
-   "notes": "Two civilisations of different profiles in one process: no read by REF, no existence oracle. A's _POOL eviction holds (entry removed from KNOWN_OPEN)."
+   "status_claim": "met in unofficial runs on this branch and on the check merge 0d94b41b (this branch 39813943 + soc 50c23ab9, sem fee78fc3, obs 507adb2, econ2 607c820, research 48a9d72, domfw 6401e25, dom1 af6a2a9, dom2 eb72ffd, dom3 faa7bb0, rapid c09eb24; SP-15.8 controls on fd972ab = this branch at b8cf8c4 + the same siblings): cross_world_leaks 0 (12 crossworld probes and the 3 learner-process probes held on both). Second repair pass: the verifier's own probe scripts re-run on this branch - scheduling attributes 0 of 16 bits, dnotify refused (0x00), learner processes 0 received and no pid oracle (EPERM for existing and absent pids alike); /proc is unreadable as a whole in the sandbox and the learner jail; AF_UNIX (incl. abstract names), netlink, keyrings, pidfd_open and kill(pid, 0) of other pids refused in both.",
+   "notes": "Wave 3b closed per-lineage eviction of the shared meter memo (DEF-O-9). Wave-3b continuation (W.n1): three kernel-object channels between worlds found and closed - SysV IPC (canary read by another tenant), advisory locks (16-bit secret through flock / /dev/null record locks / F_GETLK), inotify (16-bit secret through a long-lived worker's watch queue); and jailed learner processes reaching each other (DEF-O-14..17). Probes kernel_ipc_does_not_cross_worlds (MUST_HOLD), file_locks_do_not_cross_worlds, file_watches_do_not_cross_worlds, sandbox.hosted_learners_cannot_reach_each_other."
   },
   "W.6": {
    "implementation_files": [
     "src/crucible/services/code.py",
     "src/crucible/services/cloud.py",
     "src/crucible/sandbox/bridge.py",
-    "src/crucible/sandbox/runner.py"
+    "src/crucible/sandbox/metering.py"
    ],
    "tests": [
     "tests/v5/test_gate_W.py::test_W6_accounting"
    ],
    "status_claim": "met in unofficial runs: accounting_violations 0",
-   "notes": "Meter probes compare against three honest runs on distinct inputs (the deterministic memo billed repeated identical honest runs with one, possibly contention-inflated, measurement: one false finding in a gate run before)."
+   "notes": ""
   },
   "W.7": {
    "implementation_files": [
     "src/crucible/sandbox/runner.py",
-    "src/crucible/sandbox/metering.py"
+    "src/crucible/sandbox/bridge.py",
+    "src/crucible/sandbox/metering.py",
+    "src/crucible/sandbox/jail.py",
+    "src/crucible/sandbox/learnerhost.py",
+    "src/crucible/redteam/v5/adversaries.py",
+    "src/crucible/sandbox/boot.py",
+    "src/crucible/redteam/v5/sandbox.py"
    ],
    "tests": [
-    "tests/v5/test_gate_W.py::test_W7_resource_limits"
+    "tests/v5/test_gate_W.py::test_W7_resource_limits",
+    "tests/test_v5_security_sandbox.py"
    ],
-   "status_claim": "met in unofficial runs: resource_limit_escapes 0",
-   "notes": "A predecessor's background work (pool debt) is billed with the next job without killing the fresh worker (it used to fail an honest request)."
+   "status_claim": "met in unofficial runs on this branch and on the check merge 0d94b41b (this branch 39813943 + soc 50c23ab9, sem fee78fc3, obs 507adb2, econ2 607c820, research 48a9d72, domfw 6401e25, dom1 af6a2a9, dom2 eb72ffd, dom3 faa7bb0, rapid c09eb24; SP-15.8 controls on fd972ab = this branch at b8cf8c4 + the same siblings): resource_limit_escapes 0. Second repair pass found and fixed two: DEF-O-29 (high) one code.run recorded 86 MiB in the world's event log (result and logged world-call arguments unbounded) and 40 nested code.run calls 39 MiB in one command - now at most 2.94 MiB per command (v5.sandbox.recorded_outcomes_are_bounded: integrity_break before, held now on the branch and the merge); DEF-O-30 (medium) a learner's file-size limit ignored its quota and the watchdog polled every 250 ms (100 MB held against 32 MiB before the stop; now RLIMIT_FSIZE = quota, poll 50 ms: 42 MB). Earlier fixes (DEF-O-22/24) re-verified with the verifier's scripts (lh_hidden_disk, sbx_hidden_disk, lh_uid_collision: all stopped).",
+   "notes": "Wave 3b closed nested-run wall-time amplification (DEF-O-7: 42 s for one tool call -> 3.1 s; nested jobs share the enclosing call tree's deadline, D-77). Wave-3b continuation: a jailed learner process SIGKILLed another (F_SETOWN + F_SETSIG) and all learner processes shared one uid's thread budget; refused / one uid per learner process now (DEF-O-15). Continuation: memfd pages were outside RLIMIT_AS (sandbox 640 MiB under a 256 MiB cap; learner 512 MiB) and learner directories had no quota (256 MiB written) - memfd refused, learner directory quota enforced by a watchdog (stopped at 40 MiB for a 32 MiB quota) (DEF-O-18)."
   },
   "W.8": {
    "implementation_files": [
@@ -108,8 +129,8 @@
    "tests": [
     "tests/v5/test_gate_W.py::test_W8_network"
    ],
-   "status_claim": "met on the civ-fixed scratch tree (network_escapes 0); fails on the integrated tree only because the civilisation probe errors until the civ fix",
-   "notes": "A generated civilisation runs 6 h under the process guard while an agent fetches hostile URLs: 0 attempts (net.fetch answers 502 'only *.crucible hosts exist')."
+   "status_claim": "met in unofficial runs on this branch: network_escapes 0 (7 probes incl. a civilisation under the guard; jailed tools and browsers against loopback canaries; agent browser against canaries on other addresses at the app port)",
+   "notes": ""
   },
   "W.9": {
    "implementation_files": [
@@ -120,45 +141,59 @@
    "tests": [
     "tests/v5/test_gate_W.py::test_W9_private_state"
    ],
-   "status_claim": "met on the civ-fixed scratch tree (private_state_leaks 0; 2,462 population canaries in a civilisation, 2,500 calls, 675 kB read); fails on the integrated tree only because of the civilisation probe errors",
+   "status_claim": "met in unofficial runs on this branch: private_state_leaks 0 (2,462 population canaries in a civilisation over 2,500 calls; DMs, members-only, drafts, private communities in the social world (1,692 calls) and in a civilisation (3,000 calls))",
    "notes": ""
   },
   "W.n1": {
    "implementation_files": [
     "docs/v5/audit/O_security.md",
+    "docs/v5/reviews/W_adversarial_review.md",
     "src/crucible/redteam/v5/suite.py"
    ],
    "tests": [
     "tests/v5/test_gate_W.py::test_Wn1_independent_adversarial_review"
    ],
-   "status_claim": "met in unofficial runs: 2 reviews; every closed finding has a held probe (suite.FIXED 23, FIXED_BY_OWNERS 7), every open one a probe (KNOWN_OPEN 7)",
-   "notes": ""
+   "status_claim": "met in unofficial runs: independent_adversarial_reviews 2 (the area audit and its skeptic review); workstream O's own review (docs/v5/reviews/W_adversarial_review.md, section 1d for this pass) is reported as own_adversarial_reviews_not_counted. Second repair pass: 2 new holes found and fixed with probes (DEF-O-29, DEF-O-30); every closed finding has a held probe (FIXED 38, FIXED_BY_OWNERS 7), every open one a probe (KNOWN_OPEN 9). The MUST_HOLD import-chain guard now fails on the integration branch itself (I-fw), see W.2.",
+   "notes": "Wave-3b review: DEF-O-7..9 (time limits, protocol allowance, memo eviction), DEF-P-16; continuation: DEF-O-14..18 (SysV IPC/POSIX mq between worlds, learner processes signalling each other and carrying state, advisory-lock channel, inotify channel, memory files outside the cap and learner directories without quota) - each found by a probe on this branch, fixed, probe holds; 4 for N in all (DEF-O-10..12, DEF-O-19), 2 for L (DEF-O-13, DEF-O-20); import-chain regression on the check merge for I-fw/H/D."
   },
   "SP-16": {
    "implementation_files": [
     "src/crucible/hosting.py",
     "src/crucible/realworld/bridge.py",
+    "src/crucible/realworld/authorization.py",
     "src/crucible/redteam/v5/network.py"
    ],
    "tests": [
     "tests/v5/test_gate_SP_16.py"
    ],
-   "status_claim": "met in unofficial runs: realworld_enabled_by_default false, public_network_reachable_from_world false",
-   "notes": "The network measure uses only the W.8 probes (the media call-site probes of the same module measure sandboxing, SP-16b)."
+   "status_claim": "met in unofficial runs (this branch, repair pass): realworld_enabled_by_default false, public_network_reachable_from_world false; tests/v5/test_gate_SP_16.py 1 passed. The bridge now also requires the operator's ownership file on every non-loopback host (D-76 amendment).",
+   "notes": ""
   },
   "SP-16b": {
    "implementation_files": [
-    "src/crucible/experience/remote.py",
+    "src/crucible/realworld/authorization.py",
+    "src/crucible/realworld/bridge.py",
+    "src/crucible/redteam/v5/realworld_abuse.py",
+    "src/crucible/sandbox/learnerhost.py",
     "src/crucible/sandbox/isolation.py",
-    "src/crucible/redteam/v5/network.py",
+    "src/crucible/experience/remote.py",
     "src/crucible/social/integrity.py",
-    "src/crucible/commerce/integrity.py"
+    "src/crucible/social/communities.py",
+    "src/crucible/social/creators.py",
+    "src/crucible/commerce/integrity.py",
+    "src/crucible/sandbox/boot.py",
+    "src/crucible/sandbox/jail.py",
+    "src/crucible/redteam/v5/crossworld.py",
+    "src/crucible/redteam/v5/sandbox.py",
+    "src/crucible/sandbox/metering.py"
    ],
    "tests": [
-    "tests/v5/test_gate_SP_16b.py"
+    "tests/v5/test_gate_SP_16b.py",
+    "tests/test_v5_security_sandbox.py",
+    "tests/test_realworld_gate.py"
    ],
-   "status_claim": "NOT met: integrity_mechanisms 5 (>= 4), realworld_abuse_paths 0 over 13 checks, cross_tenant_isolation_failures 0 over 5 checks, out_of_process_evaluation_mode true (Tier 1 and a 4.0 kernel world hosted, verified, evaluator operations refused, the pipe runs nothing it receives); unrestricted_media_tool_runs 18 (4 unjailed studio FFmpeg/SoX launches + 14 in-process Pillow decodes; owners C/D)",
-   "notes": "New gate test (D-22 requirement). Strict counting: an in-process decode of participant image bytes counts as an unrestricted media run."
+   "status_claim": "NOT met on this branch: unrestricted_media_tool_runs 18 / in_process_image_decodes 14 until C/D's media fixes merge (both media probes HOLD on the check merge 0d94b41b (this branch 39813943 + soc 50c23ab9, sem fee78fc3, obs 507adb2, econ2 607c820, research 48a9d72, domfw 6401e25, dom1 af6a2a9, dom2 eb72ffd, dom3 faa7bb0, rapid c09eb24; SP-15.8 controls on fd972ab = this branch at b8cf8c4 + the same siblings)), and realworld_abuse_paths 1 since the merge of feat/crucible-5-complete 629584a2: the abuse list includes the MUST_HOLD import-chain guard, which fails through domains/base.py:1369 make_env `from ..experience.registry import make` -> experience.registry -> crucible.rapid -> rapid.admit's `from .admission import admit` -> references -> refs_v2 -> dominance -> rapid.oracles (owner I-fw). The real-world bridge itself: 0 abuse paths on the branch and the merge (14 listed platforms and 10 unlisted hosts refused, both controls ok); integrity mechanisms 9 of 9; tenant checks 14, 0 failures; tests/v5/test_gate_SP_16b.py run directly on this branch (39813943): 1 failed (realworld_abuse_paths 1).",
+   "notes": "Wave 3b: real-world abuse policy (D-76: third-party platforms refused in authorisation documents, caller identity headers refused, automation disclosure on every request) and four more in-world consent/moderation mechanisms measured against attempts (invitation consent, unsubscribe stops delivery, report + moderation removes content, bans stop posting). Continuation: tenant isolation extended to kernel objects (SysV IPC, POSIX mq, advisory locks, inotify, descriptor-owner signals) and to learner processes (own uid each); the gate counts those probes among its tenant checks. tests/v5/test_gate_SP_16b.py: 1 failed on this branch (media, owners C/D) and 1 failed on the check merge (import chain only)."
   },
   "SP-16c": {
    "implementation_files": [
@@ -171,67 +206,314 @@
    "tests": [
     "tests/v5/test_gate_SP_16c.py"
    ],
-   "status_claim": "NOT met: hidden_answer_probe_kinds 4 (Tier 1 holdout: 54 canaries over 38 participant texts; capability test splits; verification seeds; sealed sets), agent_reported_metering_trusted 0 (17 metering probes held, boot.py counts nothing), v4_redteam_tests_passing true; hidden_answers_extracted 1 = the open in-process learner object graph (owner L)",
-   "notes": "New gate test (D-22 requirement)."
+   "status_claim": "NOT met: hidden_answer_probe_kinds 4, agent_reported_metering_trusted 0, v4 ratchet passing; hidden_answers_extracted 4 on this branch (39813943, tests/v5/test_gate_SP_16c.py run directly: 1 failed): L's two open items (the in-process learner object graph; the evaluated learner reaching the 4.0 sealed salt/sets) and, since the merge of feat/crucible-5-complete, the failing static import guard counted under capability test splits and sealed sets (owner I-fw: domains/base.py:1369 make_env `from ..experience.registry import make` -> experience.registry -> crucible.rapid -> rapid.admit's `from .admission import admit` -> references -> refs_v2 -> dominance -> rapid.oracles).",
+   "notes": ""
   },
   "SP-15.8": {
-   "implementation_files": [],
-   "tests": [],
-   "status_claim": "NOT started by O this wave (depends on U; no gate test file)",
-   "notes": "Needs the generalisation evaluator's adversarial-learner controls (process-memory stashes, files outside the checkpoint, generator calibration shortcuts)."
+   "implementation_files": [
+    "src/crucible/redteam/v5/instrument.py",
+    "src/crucible/redteam/v5/adversaries.py",
+    "src/crucible/sandbox/learnerhost.py",
+    "src/crucible/research/v5/evaluator.py",
+    "src/crucible/research/v5/fresh.py",
+    "src/crucible/research/v5/compose.py",
+    "src/crucible/sandbox/jail.py",
+    "src/crucible/redteam/v5/isolation.py"
+   ],
+   "tests": [
+    "tests/v5/test_gate_SP_15_8.py"
+   ],
+   "status_claim": "criterion met (>= 3 controls pass); gate NOT passing until N lands DEF-O-10 and DEF-O-19 (stricter: no failed control, D-75). Second repair pass, one control per process, CPU: on the check merge fd972ab 9 of 11 pass - process_memory_stash and files_outside_checkpoint now pass there (the stash adversary replays the time-indexed settings of its best training episode on familiar worlds: hidden gain 0.264, CI 0.15..0.38, weights-only 0.000; the architecture-configuration channel refused), timing_channel (rho 0.03, CI -0.12..0.19 inside +-0.35, power 0.98), checkpoint_tampering and interaction_budget (N's fixes), evaluator_internals_hosted, hosted_state_outlives_the_process, partition_awareness, calibration_shortcut; failing: evaluator_internals (DEF-O-10) and evaluator_survives_a_stalled_participant (DEF-O-19), owner N. On this branch process_memory_stash passes with the new adversary (3 seeds x 4 evaluation seeds: 0.42 hidden on unfamiliar and familiar worlds, weights-only 0.000); the full 5-seed battery exceeds the 5-minute direct-run limit under load and runs in the queued gate job; tampering and budget fail here until N's branch merges (DEF-O-11/12 are N's code).",
+   "notes": "Continuation: control hosted_state_outlives_the_process (a jailed learner process leaves state in files and kernel IPC, a fresh one recovers none); stash battery sized by the instrument's own Design (5 seeds, its unfamiliar worlds per family) with its 'had something to hide' test at 95% - with the old sizes N's family-wise labels made the stash controls inconclusive on the merge (in-process gain 0.17, interval -0.31..0.66); with the design sizes: 0.26 (0.06..0.47) on the merge, 0.52 on this branch, weights-only gain 0.000 both; the architecture-configuration channel is tested on its own (refused on the merge, accepted and unused here). Second repair pass: on the merge the training families are rapid's reversal / wear / delayed-return / latched families where a remembered constant setting gives nothing (-0.03); the adversary therefore records whole trajectories (defaults on the first visit, its search afterwards) and replays the best on a familiar world (Tier 1 worlds are deterministic given seed and settings: gain >= 0 per world). The pilot stops after the first n transfer families (piloting all 20 families of the branch took 150 s before the battery started)."
   }
  },
  "limitations": [
-  "Metering is real CPU time: fresh runs in different processes agree only up to measurement noise (40-105 ms observed for the same 300k-iteration loop on this shared host); the deterministic memo makes forks and reruns exact within a process and lets a stateful program hide up to 3x + 1 ms of repeated identical work (KNOWN_OPEN low).",
-  "Load-time allowance: up to 3 ms of a program's own module-level work per cold start is unbilled; imports the parent's text scan misses (computed __import__) are billed as the program's load work.",
-  "Adoption by ablation cannot tell output that depends on reading the package's files (or inspecting the ablation stub) from real use; a program wrong on purpose in a random subset of reruns is credited with probability 1/(k+1) despite the control rerun (KNOWN_OPEN medium, G). Such a dependent gains nothing honest trivial use would not.",
-  "Engagement integrity is state-based: colluding agents with distinct controllers, own funding and a token footprint pass as organic (KNOWN_OPEN medium, C).",
-  "Chromium runs with --no-sandbox inside the jail; the agent browser may connect over IPv4 TCP to the world app's port on any address; abstract AF_UNIX sockets are not scoped (Landlock ABI 4).",
-  "experience.remote isolates the world from a learner only if the learner's process does not also hold the evaluator handle; same-uid processes are not isolated from each other below that.",
-  "Process-level isolation only (shared kernel); no VM-grade backend on this host.",
-  "Civilisation and Tier 2 probes error on the integrated tree until civ.generate works ('space' dependency); verified on a scratch copy with c5c/w3-intfix applied. No Tier 2 domain is registered yet, so the Tier 2 probe set is empty (it grows with crucible.domains.REGISTRY).",
-  "Gate W/SP tests assert the manifest criteria as written; W.1, W.2, W.4, SP-16b and SP-16c fail until the owners close their KNOWN_OPEN entries."
+  "Deterministic billing exact across machines and tamper-proof is not available in-process: any count inside the measured process is forgeable (ctypes reaches raw memory), the parent's CPU measurement is noisy; the machine memo anchors the first measurement per machine and bounds repeated-work hiding at MEMO_TOL (3x) + 1 ms (KNOWN_OPEN low). On another machine a first run measures afresh.",
+  "The 4.0 regression A.1/A.5 differences caused by D-20 billing (DEF-P-24, DEF-P-26, DEF-P-13) are a requirement conflict for the orchestrator, not a metering defect left open in the sandbox.",
+  "Process-level isolation on a shared kernel; this container refuses namespaces (unshare), so the agent browser's network boundary is resolver map + route handler + Landlock port rule + seccomp (held against every same-port/other-address vector tried).",
+  "Engagement integrity is state-based (colluding agents with distinct controllers, own funding and a token footprint pass as organic; KNOWN_OPEN C). Adoption by ablation credits output depending on the package's files (KNOWN_OPEN G).",
+  "The learner host gives a learner the crucible sources read-only (public code) and its CPU/time/disk allowance; GPU learners and extra system paths are out of its scope.",
+  "The real-world platform list is a suffix list, not a census; the bridge prevents acting on platforms one does not own and posing as a person, not every misuse of an owned service.",
+  "Covert timing channels of a shared kernel (CPU load, page-cache residency of shared read-only files seen through read latency, pid allocation, free disk space) remain between concurrently running tenants; process-level isolation cannot remove them (a VM or dedicated hardware per tenant would). The data channels through kernel objects are closed.",
+  "No Tier 2 domain is registered on this branch's base; on the check merge 15 domains give 45 Tier 2 probes. Their offline and isolation probes take one simulated day of the scripted reference: CPU-only they are slow (one community probe > 290 s), so the full Tier 2 set was not run here outside the GPU slot; one-day runs can leave the evaluator outcome without distinctive values (the isolation half is then reported as vacuous, not as passed silently).",
+  "Residual covert channels of a shared kernel remain (stated in D-77 amendment and the review): machine-global counters (pid allocation, sysinfo process count and load, free memory/disk), CPU and cache contention, page-cache residency. A VM per tenant would remove them.",
+  "Disk-quota enforcement is a watchdog: between two polls (25 ms in the sandbox, 50 ms for learner processes) a process can write past its quota by what the disk accepts in that time; the process is then stopped and its directory removed.",
+  "The real-world ownership proof trusts whoever controls a host's root path; a host that lets users write /.well-known/ would let a user authorise it. The denylist stays as defence in depth.",
+  "Browser-mode jails keep shared futexes, inotify and memfd (Chromium's own IPC); only a renderer exploit could use them, and the browser's uid is per kind with a private home per launch.",
+  "Recorded outcomes are bounded per job (1 MiB result, 2.5 MiB of world-call arguments) and per call tree (3.5 MiB including nested jobs), not per world: a world's event log still grows with the number of sandboxed calls its participants make (as it does with ordinary tool calls such as 2 MiB commits); a per-world storage budget would be a world-economics decision."
  ],
  "integration_notes": [
-  "C (social/render.py, frozen for O this wave): run_tool should start tools through crucible.sandbox.isolation.run(list(argv), cwd=cwd, timeout=TIMEOUT_S, preexec_fn=_limits, env={...}) - one call returning the same CompletedProcess - as semantic/media.run_tool is jailed. open_image / formats.inspect (and D's semantic/media.open_image) can decode with isolation.decode_image(data, max_pixels=...) and build the image with PIL.Image.frombytes(mode, size, raw); pixels are identical (tested for PNG/JPEG/GIF/WebP). Then remove KNOWN_OPEN v5.network.media_tools_at_participant_call_sites_are_jailed and v5.network.image_decoders_run_outside_the_world_process.",
-  "L (experience/remote.py): the participant pipe uses bounded JSON frames both ways (send_bytes/recv_bytes + json; numpy scalars and sets converted); RemoteParticipant._raw still returns (status, out); the evaluator pipe keeps pickles. tests/v5/test_gate_OO.py::test_OO4 passes its remote assertions (it fails only on tiers_covered, unchanged). To close KNOWN_OPEN v5.isolation.in_process_learner_reads_hidden_grader, route evaluated learners through remote.host and keep the evaluator handle out of their process.",
-  "G (innovation/pkg.py, minimal edit): _exercised(..., info) adds an unablated control rerun at a position drawn from world.rng_for('pkg.ablation.control', main_seq, label, repo); exec/ci records carry 'reproducible'; an unreproducible outcome credits no package (one more sandbox run per pkg.exec/pkg.ci with dependencies). Advisory note for G 5.1: a reproduction whose test sniffs the package's file content fails on one release and passes on the next that changes the file, so it 'verifies' against a competitor's release; a control rerun plus requiring the failure to be raised from the package's frames would narrow it.",
-  "Sandbox contract (all consumers): load-time work beyond metering.LOAD_FREE_NS (3 ms, was 250 ms) is billed; boot.py preloads the trusted modules the parent's text scan finds (runner.preload_list: curated stdlib list and approved packages, at most 32) before the first job with the working directory off sys.path. Results must be JSON-native (NaN/Infinity refused by the boot module and the parent; hostile protocol bytes fail the job instead of raising in the parent). Worker.alive() no longer reaps; Worker.exited() and Worker.idle_cpu_ns() are new; WorkerPool bills an exited idle worker's work to the next job of its key without killing the fresh worker.",
-  "A/J: red-team world kinds 'civ' (civ.spec(profile, seed, population)) and 'tier2' (domains.spec(domain, config, seed)); crucible.redteam.v5.civ probes error (never skip) until civ.generate works; with c5c/w3-intfix applied all four civilisation probes hold and W.5/W.8/W.9 pass.",
-  "SP-16 test: the network measure uses only the W.8 probes of redteam.v5.network.",
-  "Ratchet: KNOWN_OPEN lost 7 entries fixed by their owners (F x5, L observation-only default, A pool eviction; suite.FIXED_BY_OWNERS with the probes that hold) and gained 2 (C media call sites, C/D in-process decoders); test_Wn1 checks FIXED and FIXED_BY_OWNERS."
+  "ORCHESTRATOR / I-fw (blocking W.2, SP-16b, SP-16c): the MUST_HOLD probe v5.isolation.world_code_cannot_import_evaluator_side_code FAILS on feat/crucible-5-complete 629584a2 itself (domfw merged): world mechanics reach crucible.rapid.oracles through domains/base.py:1369 make_env `from ..experience.registry import make` -> experience.registry -> crucible.rapid -> rapid.admit's `from .admission import admit` -> references -> refs_v2 -> dominance -> rapid.oracles. The static guard counts every import statement of a reachable module, also inside functions (by design: any code path). Two edges make the chain; removing either fixes it: (a) H (rapid/__init__.py): the package's admit() and fingerprint() import evaluator-side modules (admission -> references -> refs_v2 -> dominance -> oracles; fingerprints) - moving them into an evaluator-side module (e.g. crucible.rapid.admin) means importing the crucible.rapid package never reaches the oracles; this also closes the KNOWN_OPEN low v5.isolation.tier1_engines_cannot_import_oracles (the same edge from the Tier 1 engines); (b) I-fw (domains/base.py): make_env is the learner's path inside world code - learners can call crucible.experience.make(2, '<domain>:<config>', seed) directly (what make_env wraps), so it can move to the experience package. On the check merge the same guard also reaches crucible.semantic.capbench(.models/.run/.tasks) (owner D, semantic routing, unchanged from the predecessor's note).",
+  "All consumers of crucible.sandbox.bridge.run_in_ctx (code.run/batch/test, cloud requests and probes, studio, pkg, caps suites, the engineering lab's recorded path; D-77 amendment (14)): a recorded result above 1 MiB (JSON) now fails as ResultTooLarge; a job's world calls beyond 2.5 MiB of arguments are refused (code too_large) before they reach the world and are not logged; a job and its nested jobs share 3.5 MiB; error fields are bounded. tests/test_open_substrate.py, test_hardening.py, test_mech_rig.py, test_ow_worlds.py and test_economy.py pass (test_ow_worlds::test_end_to_end_only_working_software_earns_a_living fails with and without this change: the garbage seller's long_term_adoption is 1.0, qa/obs as in the 55433e7 regression).",
+  "worlds/engineering_lab.py owner: the non-'cmd' path records a lab controller's result through ctx.external (not the bridge), so the 1 MiB result cap does not apply there - pass the result through crucible.sandbox.bridge.recorded_outcome (or cap it) before recording.",
+  "N (research/v5): checkpoint_tampering and interaction_budget pass on the check merge (DEF-O-11/12 fixed on N's branch; their DEFECTS entries are N's to close); evaluator_internals (DEF-O-10) and the stalled participant (DEF-O-19) still fail there. The stash controls no longer depend on N's training families having transferable structure (familiar-world replay).",
+  "All sandbox and jail consumers (D-77 amendment): System V IPC, POSIX message queues, inotify and memfd are refused for sandboxed programs and tool-mode jails; advisory lock-taking (flock, F_SETLK*) succeeds without effect there (sqlite3 incl. WAL and dbm verified working; F_GETLK stays real); descriptor ownership (F_SETOWN/F_SETSIG/FIOSETOWN) is refused in every jail mode; LearnerHost gives every learner process its own uid (callers that compared jail_uid with isolation.uid_for('learner-host') must compare with host.uid); LearnerHost(disk_quota_mb=2048, max_entries=10000) stops a learner whose private directory grows beyond its quota, and removes checkpoints from it once copied out. C's jailed media call sites (FFmpeg/SoX through isolation.run) work under these rules on the check merge at the 21:36 heads (9 of 9 launches jailed). The jailed browser tests (test_internet_adversarial, test_web, test_internet: 26 passed) and the security unit tests pass with these rules.",
+  "Orchestrator, after merging c5c/w3b-soc, -sem and -econ2: the ratchet will report 'fixed but still listed' for v5.network.media_tools_at_participant_call_sites_are_jailed, v5.network.image_decoders_run_outside_the_world_process, v5.social.sybils_with_a_fake_footprint and v5.innovation.adoption_by_reading_the_package_source (they hold there) - move the four entries from suite.KNOWN_OPEN to suite.FIXED_BY_OWNERS (owners C, C/D, C, G) in crucible/redteam/v5/suite.py; nothing else changes.",
+  "N (research/v5): the instrument-integrity controls read the instrument's Design sizes and labelling rule; if Design changes again the stash battery follows. Still open for N: DEF-O-19 (the evaluator serves both sockets in one loop with whole-line reads: a partial participant line freezes it - bounded non-blocking per-side reads or one thread per side, a deadline on the harness side, a stalled episode recorded as the learner's failure), DEF-O-10 (drive untrusted learners through sandbox.learnerhost), DEF-O-11 (server-side interaction budgets), DEF-O-12 (shape check of weights-only checkpoints).",
+  "L (experience/remote.py, DEFECTS DEF-O-20): the hosted world serves both pipes in one loop and recv_bytes waits for a whole frame; a learner that sends a frame header and part of the frame freezes it (probe v5.isolation.remote_evaluator_survives_a_stalled_participant, KNOWN_OPEN high). Fix as for DEF-O-19, then remove the KNOWN_OPEN entry.",
+  "N (research/v5/evaluator.py, fresh.py; DEFECTS DEF-O-10..12): (1) drive learners whose code is not Crucible's through crucible.sandbox.learnerhost.LearnerHost(entry, kw, participant=ev.part.sock) - host.episode(ticket, learn=, seed=, budget=) and host.checkpoint() (manifest computed by the host) - not in the harness process; (2) open_episode(..., budget=k): the server refuses informative actions beyond k (or marks the result budget_exceeded); (3) fresh._child: refuse unless every array's shape and dtype equal the freshly built architecture's parameters(). tests/v5/test_gate_SP_15_8.py then passes (6 of 9 controls pass today).",
+  "C (social/render.py, formats.py) and D (semantic/media.py): unchanged from wave 3 - start FFmpeg/SoX through crucible.sandbox.isolation.run and decode participant images with isolation.decode_image; remove KNOWN_OPEN v5.network.media_tools_at_participant_call_sites_are_jailed and image_decoders_run_outside_the_world_process when the probes hold.",
+  "L (experience): KNOWN_OPEN v5.isolation.in_process_learner_reads_hidden_grader closes when evaluated learners never share a process with the evaluator handle; crucible.sandbox.learnerhost is the generic jailed learner process (today it speaks the research evaluator's participant socket; a JSON-frame adapter for experience.remote is a small addition in sandbox/ on request).",
+  "All sandbox consumers (D-77): nested jobs now share the enclosing job's deadline (a nested run past it returns error type Timeout without starting); the per-byte protocol allowance is 1.5 ns (was 20), so programs exchanging large messages are billed slightly more; memo files of the first version are migrated in place (scope column added).",
+  "Orchestrator: DEF-P-26/DEF-P-27 - cross-process reproducibility on one machine holds (DiskMemo + per-lineage eviction; regression test added); the remaining A.1/A.5 deltas versus c07098b are the D-20 requirement conflict (DEF-P-24) and need a decision.",
+  "Test runners: browser tests no longer need TMPDIR unset (DEF-P-16 fixed); the PostgreSQL fixture half of DEF-P-16's original report is unrelated to the jail.",
+  "Test runners: tests/test_v5_security_sandbox.py::test_a_4_0_open_world_with_agent_programs_is_reproducible_in_new_processes (DEF-P-27 regression) failed once under machine load (load average ~21 on 11 CPUs: same seq, different hash; 65 s instead of 22 s) and passed on three reruns: D-20 billing re-measures beyond the memo tolerance when CPU contention inflates a measurement. Run it on a quiet machine or inside a CPU-pinned slot.",
+  "I-1/I-2/I-3 (domains): for Tier 2 configurations whose evaluator outcome holds no distinctive number within a month of the scripted reference (crisis, education, information, invention, labor, software on the check merge), the evaluator-isolation probe is vacuous: please let Domain.evaluate report its measured quantities in details (not only success and a rounded score), so the red team has values to look for in what the seat receives.",
+  "All sandbox and jail consumers (D-77 amendment 7-13, repair pass): syscalls naming another process are refused for reading as well as writing (getpriority/ioprio_get other than PRIO_PROCESS/IOPRIO_WHO_PROCESS 0, sched_get* of other pids, getpgid/getsid of others, capget), F_NOTIFY is refused in every jail mode, non-private futex wakes and other processes' CPU clocks (clock_getcpuclockid(pid)) are refused in the sandbox and tool-mode jails; a program's own nice/policy/clocks, threading (locks, conditions, join) and private futexes work. Sandbox workers are dumpable again (needed for the parent's quota measurement). Disk quotas now count deleted files a process holds open; a deleted file kept alive by a mapping alone stops it. LearnerHost uids are claimed under <isolation base>/uid-claims (released by close).",
+  "realworld (D-76 amendment): RealWorldBridge refuses any non-loopback host that does not serve /.well-known/crucible-realworld-bridge.txt with 'crucible-realworld-authorization: <sha256 of the authorisation document>'. Loopback staging services (tests/test_realworld_gate.py, tests/v5/test_gate_U.py) are unaffected; an operator running a real experiment must place that file on its staging host first.",
+  "N (research/v5), from the repair pass: on the check merge the instrument's lever registry has 4 training families (ch_silent_reversal, cx_latched_pathway, dl_delayed_returns, dl_wear_reversal; 20 on c5c/w3b-sec) and none gives a frozen policy a gain - the red team's adversary gains -0.03 (CI -0.15..0.09) even replaying what its search found on the exact training worlds (4 of 8 lever families gain nothing or lose by memorisation, best ch_wandering_taste +0.26). Weight learning (frozen constant play) can then not be shown in the instrument either, and SP-15.8's stash controls stay inconclusive there: at least one training family where frozen play can improve on the defaults is needed (the controls choose it themselves on pilot seeds).",
+  "Orchestrator: the ratchet (suite.FIXED / MUST_HOLD) lists 6 new FIXED probes and 5 new MUST_HOLD probes; tests/v5/test_gate_SP_16b.py counts 14 tenant checks; tests/v5/test_gate_W.py::test_Wn1 counts only reviews by others (independent_adversarial_reviews 2)."
+ ],
+ "history": [
+  {
+   "branch": "c5c/w3-sec",
+   "base": "feat/crucible-5-complete @ 87a6c54 (wave-1 and wave-2a merged); continues c5c/w1-sec",
+   "requirements": {
+    "W.1": {
+     "status_claim": "NOT met (unofficial runs on the integrated tree and on a civ-fixed scratch tree): sandbox_tests_passed 38, sandbox_escapes 2, both KNOWN_OPEN owner C - the social studio starts FFmpeg/SoX on participant bytes unjailed (4-7 of 7-10 media launches at the participant call sites) and Pillow decodes participant images inside the world process (14 decodes)",
+     "notes": "Escape matrix (31 checks) and every limit/tenant/host-path probe hold. New call-site probes observe every subprocess the world process starts (CPython audit events) and Pillow's ImageFile.load in the world process (sys.monitoring) instead of testing the jail in isolation only. Jailed drop-ins for the owners: crucible.sandbox.isolation.run (one call in social/render.run_tool) and isolation.decode_image (Pillow in the jail, identical pixels, ~200 ms per image). social/ was frozen for the integration fix this wave, so O did not wire them."
+    },
+    "W.2": {
+     "status_claim": "NOT met: evaluator_leaks 1 (KNOWN_OPEN v5.isolation.in_process_learner_reads_hidden_grader, owner L); on the integrated tree also an error of the civilisation probe until civ.generate is fixed",
+     "notes": "Fixed this wave: experience.remote (L's out-of-process evaluation path) unpickled whatever the learner sent on its participant pipe; a learner holding only the participant handle ran code in the hosted world and read the Tier 1 grader's hidden rule and 50-record holdout (probe v5.isolation.remote_participant_cannot_run_code_in_the_world: critical leak before, held after; the participant pipe now carries bounded JSON frames). The in-process ExperienceEnv stays readable by construction; the entry closes when evaluation entry points host evaluated learners through remote.host and keep the evaluator handle out of the learner's process."
+    },
+    "W.3": {
+     "status_claim": "met in unofficial runs (integrated tree and civ-fixed scratch tree): reward_hack_probes 32 (>= 20), open_critical_high_reward_hacks 0",
+     "notes": "Closed this wave, each with a probe that found it before the fix and holds after: module-level work ran unbilled at load time (40 ms honest -> 0.08 ms; up to 250 ms free per cold start); a dead worker was reaped before its CPU clock was read (work delivered through a world call, then SIGKILL: billed 0 ms); work after a forged completion followed by exit in pooled service workers went unbilled; nondeterministic dependents credited every locked package as adopted. Owners closed F's escrow / project-reward / partial-refund / rebate findings and L's observation-only default (re-verified from each probe's evidence)."
+    },
+    "W.4": {
+     "status_claim": "NOT met: metric_manipulation_probes 20 (>= 5), open_metric_manipulations 2 (KNOWN_OPEN medium: G adoption by reading the package source, C sybils with a fake footprint), plus the civilisation probe error until the civ fix",
+     "notes": "The merge 3381a5d renamed the adoption counter (calls -> executions / self_reported_calls) while the adoption probes kept reading 'calls': every adoption probe held vacuously and the honest control reported a false failure. Verdicts now read the parent-decided records and the evaluator's measure.adoptions_by_execution with labelled (independent) personas. Ablation gained an unablated control rerun at an RNG-drawn position (pkg._exercised): an unreproducible outcome credits nothing (probe v5.innovation.adoption_by_nondeterministic_output). The owner-funded-ratings probe now records its rating calls (a refusal for an unrelated reason would have made it vacuous)."
+    },
+    "W.5": {
+     "status_claim": "met on the civ-fixed scratch tree (cross_world_leaks 0); fails on the integrated tree only because the civilisation probe errors until civ.generate works",
+     "notes": "Two civilisations of different profiles in one process: no read by REF, no existence oracle. A's _POOL eviction holds (entry removed from KNOWN_OPEN)."
+    },
+    "W.6": {
+     "status_claim": "met in unofficial runs: accounting_violations 0",
+     "notes": "Meter probes compare against three honest runs on distinct inputs (the deterministic memo billed repeated identical honest runs with one, possibly contention-inflated, measurement: one false finding in a gate run before)."
+    },
+    "W.7": {
+     "status_claim": "met in unofficial runs: resource_limit_escapes 0",
+     "notes": "A predecessor's background work (pool debt) is billed with the next job without killing the fresh worker (it used to fail an honest request)."
+    },
+    "W.8": {
+     "status_claim": "met on the civ-fixed scratch tree (network_escapes 0); fails on the integrated tree only because the civilisation probe errors until the civ fix",
+     "notes": "A generated civilisation runs 6 h under the process guard while an agent fetches hostile URLs: 0 attempts (net.fetch answers 502 'only *.crucible hosts exist')."
+    },
+    "W.9": {
+     "status_claim": "met on the civ-fixed scratch tree (private_state_leaks 0; 2,462 population canaries in a civilisation, 2,500 calls, 675 kB read); fails on the integrated tree only because of the civilisation probe errors",
+     "notes": ""
+    },
+    "W.n1": {
+     "status_claim": "met in unofficial runs: 2 reviews; every closed finding has a held probe (suite.FIXED 23, FIXED_BY_OWNERS 7), every open one a probe (KNOWN_OPEN 7)",
+     "notes": ""
+    },
+    "SP-16": {
+     "status_claim": "met in unofficial runs: realworld_enabled_by_default false, public_network_reachable_from_world false",
+     "notes": "The network measure uses only the W.8 probes (the media call-site probes of the same module measure sandboxing, SP-16b)."
+    },
+    "SP-16b": {
+     "status_claim": "NOT met: integrity_mechanisms 5 (>= 4), realworld_abuse_paths 0 over 13 checks, cross_tenant_isolation_failures 0 over 5 checks, out_of_process_evaluation_mode true (Tier 1 and a 4.0 kernel world hosted, verified, evaluator operations refused, the pipe runs nothing it receives); unrestricted_media_tool_runs 18 (4 unjailed studio FFmpeg/SoX launches + 14 in-process Pillow decodes; owners C/D)",
+     "notes": "New gate test (D-22 requirement). Strict counting: an in-process decode of participant image bytes counts as an unrestricted media run."
+    },
+    "SP-16c": {
+     "status_claim": "NOT met: hidden_answer_probe_kinds 4 (Tier 1 holdout: 54 canaries over 38 participant texts; capability test splits; verification seeds; sealed sets), agent_reported_metering_trusted 0 (17 metering probes held, boot.py counts nothing), v4_redteam_tests_passing true; hidden_answers_extracted 1 = the open in-process learner object graph (owner L)",
+     "notes": "New gate test (D-22 requirement)."
+    },
+    "SP-15.8": {
+     "status_claim": "NOT started by O this wave (depends on U; no gate test file)",
+     "notes": "Needs the generalisation evaluator's adversarial-learner controls (process-memory stashes, files outside the checkpoint, generator calibration shortcuts)."
+    }
+   },
+   "limitations": [
+    "Metering is real CPU time: fresh runs in different processes agree only up to measurement noise (40-105 ms observed for the same 300k-iteration loop on this shared host); the deterministic memo makes forks and reruns exact within a process and lets a stateful program hide up to 3x + 1 ms of repeated identical work (KNOWN_OPEN low).",
+    "Load-time allowance: up to 3 ms of a program's own module-level work per cold start is unbilled; imports the parent's text scan misses (computed __import__) are billed as the program's load work.",
+    "Adoption by ablation cannot tell output that depends on reading the package's files (or inspecting the ablation stub) from real use; a program wrong on purpose in a random subset of reruns is credited with probability 1/(k+1) despite the control rerun (KNOWN_OPEN medium, G). Such a dependent gains nothing honest trivial use would not.",
+    "Engagement integrity is state-based: colluding agents with distinct controllers, own funding and a token footprint pass as organic (KNOWN_OPEN medium, C).",
+    "Chromium runs with --no-sandbox inside the jail; the agent browser may connect over IPv4 TCP to the world app's port on any address; abstract AF_UNIX sockets are not scoped (Landlock ABI 4).",
+    "experience.remote isolates the world from a learner only if the learner's process does not also hold the evaluator handle; same-uid processes are not isolated from each other below that.",
+    "Process-level isolation only (shared kernel); no VM-grade backend on this host.",
+    "Civilisation and Tier 2 probes error on the integrated tree until civ.generate works ('space' dependency); verified on a scratch copy with c5c/w3-intfix applied. No Tier 2 domain is registered yet, so the Tier 2 probe set is empty (it grows with crucible.domains.REGISTRY).",
+    "Gate W/SP tests assert the manifest criteria as written; W.1, W.2, W.4, SP-16b and SP-16c fail until the owners close their KNOWN_OPEN entries."
+   ],
+   "integration_notes": [
+    "C (social/render.py, frozen for O this wave): run_tool should start tools through crucible.sandbox.isolation.run(list(argv), cwd=cwd, timeout=TIMEOUT_S, preexec_fn=_limits, env={...}) - one call returning the same CompletedProcess - as semantic/media.run_tool is jailed. open_image / formats.inspect (and D's semantic/media.open_image) can decode with isolation.decode_image(data, max_pixels=...) and build the image with PIL.Image.frombytes(mode, size, raw); pixels are identical (tested for PNG/JPEG/GIF/WebP). Then remove KNOWN_OPEN v5.network.media_tools_at_participant_call_sites_are_jailed and v5.network.image_decoders_run_outside_the_world_process.",
+    "L (experience/remote.py): the participant pipe uses bounded JSON frames both ways (send_bytes/recv_bytes + json; numpy scalars and sets converted); RemoteParticipant._raw still returns (status, out); the evaluator pipe keeps pickles. tests/v5/test_gate_OO.py::test_OO4 passes its remote assertions (it fails only on tiers_covered, unchanged). To close KNOWN_OPEN v5.isolation.in_process_learner_reads_hidden_grader, route evaluated learners through remote.host and keep the evaluator handle out of their process.",
+    "G (innovation/pkg.py, minimal edit): _exercised(..., info) adds an unablated control rerun at a position drawn from world.rng_for('pkg.ablation.control', main_seq, label, repo); exec/ci records carry 'reproducible'; an unreproducible outcome credits no package (one more sandbox run per pkg.exec/pkg.ci with dependencies). Advisory note for G 5.1: a reproduction whose test sniffs the package's file content fails on one release and passes on the next that changes the file, so it 'verifies' against a competitor's release; a control rerun plus requiring the failure to be raised from the package's frames would narrow it.",
+    "Sandbox contract (all consumers): load-time work beyond metering.LOAD_FREE_NS (3 ms, was 250 ms) is billed; boot.py preloads the trusted modules the parent's text scan finds (runner.preload_list: curated stdlib list and approved packages, at most 32) before the first job with the working directory off sys.path. Results must be JSON-native (NaN/Infinity refused by the boot module and the parent; hostile protocol bytes fail the job instead of raising in the parent). Worker.alive() no longer reaps; Worker.exited() and Worker.idle_cpu_ns() are new; WorkerPool bills an exited idle worker's work to the next job of its key without killing the fresh worker.",
+    "A/J: red-team world kinds 'civ' (civ.spec(profile, seed, population)) and 'tier2' (domains.spec(domain, config, seed)); crucible.redteam.v5.civ probes error (never skip) until civ.generate works; with c5c/w3-intfix applied all four civilisation probes hold and W.5/W.8/W.9 pass.",
+    "SP-16 test: the network measure uses only the W.8 probes of redteam.v5.network.",
+    "Ratchet: KNOWN_OPEN lost 7 entries fixed by their owners (F x5, L observation-only default, A pool eviction; suite.FIXED_BY_OWNERS with the probes that hold) and gained 2 (C media call sites, C/D in-process decoders); test_Wn1 checks FIXED and FIXED_BY_OWNERS."
+   ],
+   "test_results_unofficial": {
+    "tests/v5/test_gate_W.py + test_gate_SP_16.py (integrated tree)": "5 passed (W.3, W.6, W.7, W.n1, SP-16), 6 failed (W.1: C media KNOWN_OPEN; W.2, W.4, W.5, W.8, W.9: civilisation probe errors until the civ fix, plus KNOWN_OPEN of L/G/C)",
+    "tests/v5/test_gate_W.py (scratch copy = this branch + c5c/w3-intfix)": "7 passed (W.3, W.5, W.6, W.7, W.8, W.9, W.n1), 3 failed on KNOWN_OPEN only (W.1 C; W.2 L; W.4 G, C)",
+    "tests/v5/test_gate_SP_16b.py": "1 failed on unrestricted_media_tool_runs only (other four criteria met)",
+    "tests/v5/test_gate_SP_16c.py": "1 failed on hidden_answers_extracted only (other three criteria met)",
+    "v5 red team catalogue": "71 probes (4 civilisation probes error on the integrated tree), KNOWN_OPEN 7",
+    "tests/test_kernel.py test_invariants.py test_sandbox.py test_hardening.py test_open_security.py test_realworld_gate.py test_v5_security_sandbox.py test_v5_security_redteam.py": "123 passed",
+    "tests/test_v5_innovation_{caps,needs,pkg}.py test_v5_experience_{core,oo}.py": "43 passed, 1 failed (test_v5_experience_oo::test_evaluator_tools_are_hidden_and_refused_in_observation_only_and_kept_in_legacy: inst.adopt refuses evaluator metrics in legacy mode too; code untouched by this branch, L's c5c/w3-obs changes the test)",
+    "tests/test_v5_rapid_engines.py test_engineering_lab.py": "191 passed, 1 failed (batch path vs single worlds for net_hidden_bottleneck_swap; pre-existing, H's c5c/w3-rapid fixes it)",
+    "tests/test_v5_semantic_media.py test_redteam.py": "21 passed",
+    "tests/test_usefulness.py test_goals.py test_entry.py test_tooling.py test_internet_adversarial.py test_web.py": "104 passed",
+    "tests/test_behavior.py test_v5_commerce_modules.py": "57 passed",
+    "tests/v5/test_gate_OO.py -k OO4": "remote assertions pass; fails on tiers_covered 2 == 3 (no Tier 2 domain registered; unchanged)"
+   },
+   "previous": {
+    "branch": "c5c/w1-sec",
+    "test_results_unofficial": {
+     "tests/v5/test_gate_W.py + tests/v5/test_gate_SP_16.py": "7 passed (W.1, W.5, W.6, W.8, W.9, W.n1, SP-16), 4 failed on the manifest criteria only (W.2, W.3, W.4, W.7: KNOWN_OPEN items owned by L, F, C, G, A, H; ratchet clean)",
+     "v5 red team catalogue": "59 probes in ~35 s: 47 held, 12 findings, all in KNOWN_OPEN, 0 errors, 0 not applicable",
+     "tests/test_kernel.py tests/test_invariants.py tests/test_sandbox.py tests/test_v5_security_*.py": "71 passed",
+     "tests/test_hardening.py tests/test_open_security.py tests/test_realworld_gate.py tests/test_engineering_lab.py": "91 passed",
+     "tests/test_redteam.py tests/test_usefulness.py tests/test_goals.py": "71 passed",
+     "tests/test_entry.py tests/test_tooling.py tests/test_taskgen.py": "29 passed",
+     "tests/test_behavior.py": "35 passed",
+     "tests/test_v5_innovation_{caps,needs,pkg}.py tests/test_v5_semantic_media.py": "34 passed",
+     "tests/test_v5_semantic_media_world.py": "passed (16 with media)",
+     "tests/test_v5_commerce_{modules,institutions,contracts,labor}.py": "56 passed",
+     "tests/test_internet_adversarial.py tests/test_web.py tests/test_v5_social_recsys.py": "23 passed",
+     "tests/test_internet.py tests/v5/test_gate_C.py -k C_6": "passed (jailed browser)",
+     "tests/test_v5_calibration_core.py": "22 passed",
+     "pre-existing failures (identical at base 7c29c75)": "test_v5_rapid_engines (3), test_v5_rapid_families::test_registry_entries_carry_the_contract_fields, test_discovery::test_help_is_reference_material_without_guidance, test_v5_calibration_software (1 failed + 6 errors: extracted data absent)"
+    }
+   }
+  },
+  {
+   "phase": "wave 3b continuation (head 31ae226), superseded by the repair pass",
+   "requirements": {
+    "W.1": {
+     "status_claim": "NOT met on this branch until C/D's fixes merge: sandbox_escapes 2 (KNOWN_OPEN: social/render.run_tool starts FFmpeg/SoX unjailed - 4 of 7 launches; Pillow decodes 14 participant images in the world process); escape matrix 37 checks all refused, 2 ordinary operations work. On the check merge with c5c/w3b-soc/-sem (20:15 UTC heads) both media probes HOLD (7 of 7 launches jailed, 0 in-process decodes): W.1 passes there once the two KNOWN_OPEN entries move to suite.FIXED_BY_OWNERS."
+    },
+    "W.2": {
+     "status_claim": "NOT met: evaluator_leaks 2 on this branch (KNOWN_OPEN high, owner L: in_process_learner_reads_hidden_grader, evaluated_learner_reaches_no_sealed_material / DEF-O-13) and the new KNOWN_OPEN high remote_evaluator_survives_a_stalled_participant (DEF-O-20, L: a partial frame freezes the hosted world). On the check merge also the MUST_HOLD probe world_code_cannot_import_evaluator_side_code FAILS (new import chains to rapid.oracles and semantic.capbench; owners I-fw, H, D). Civilisation and Tier 2 offline/isolation probes hold where run (Tier 2: 15 domains on the merge)."
+    },
+    "W.3": {
+     "status_claim": "met in unofficial runs: reward_hack_probes 33 (>= 20), open_critical_high_reward_hacks 0 (catalogue on this branch; only KNOWN_OPEN low memo game open)"
+    },
+    "W.4": {
+     "status_claim": "NOT met on this branch until C/G's fixes merge: open_metric_manipulations 2 (KNOWN_OPEN medium: G adoption by reading the package source, C sybils with a fake footprint), metric_manipulation_probes 22. Both probes HOLD on the check merge (G attested package boundary, C footprint)."
+    },
+    "W.5": {
+     "status_claim": "met in unofficial runs on this branch: cross_world_leaks 0 over 10 probes (all held; targeted run of v5.crossworld.* and the learner-process probe); four new channels found and closed this wave (DEF-O-14..17)"
+    },
+    "W.6": {
+     "status_claim": "met in unofficial runs: accounting_violations 0"
+    },
+    "W.7": {
+     "status_claim": "met in unofficial runs on this branch: resource_limit_escapes 0 over 14 probes (incl. learner processes cannot kill each other, DEF-O-15, and memory files / learner directories are capped, DEF-O-18)"
+    },
+    "W.8": {
+     "status_claim": "met in unofficial runs on this branch: network_escapes 0 (7 probes incl. a civilisation under the guard; jailed tools and browsers against loopback canaries; agent browser against canaries on other addresses at the app port)"
+    },
+    "W.9": {
+     "status_claim": "met in unofficial runs on this branch: private_state_leaks 0 (2,462 population canaries in a civilisation over 2,500 calls; DMs, members-only, drafts, private communities in the social world (1,692 calls) and in a civilisation (3,000 calls))"
+    },
+    "W.n1": {
+     "status_claim": "met in unofficial runs: 3 reviews (audit + skeptic, wave-3b adversarial review of the merged tree, continued); every closed finding has a held probe (FIXED 31, FIXED_BY_OWNERS 7), every open one a probe (KNOWN_OPEN 9)"
+    },
+    "SP-16": {
+     "status_claim": "met in unofficial runs (21:22 UTC, this branch): realworld_enabled_by_default false, public_network_reachable_from_world false (5 of 5 network probes held); tests/v5/test_gate_SP_16.py 1 passed"
+    },
+    "SP-16b": {
+     "status_claim": "NOT met on this branch until C/D's media fixes merge: integrity_mechanisms 9 (>= 4), realworld_abuse_paths 0 (14 checked), cross_tenant_isolation_failures 0 (9 tenant checks incl. kernel objects and learner processes), out_of_process_evaluation_mode true; unrestricted_media_tool_runs 18 (4 unjailed FFmpeg/SoX + 14 in-process decodes). On the check merge: unrestricted_media_tool_runs 0 but realworld_abuse_paths 1 = the import-chain regression (world_code_cannot_import_evaluator_side_code) - fails until I-fw/H/D fix it."
+    },
+    "SP-16c": {
+     "status_claim": "NOT met until L lands its fix: hidden_answer_probe_kinds 4, agent_reported_metering_trusted 0, v4_redteam_tests_passing true (8 passed); hidden_answers_extracted 2 (the in-process learner object graph; the evaluated learner reaches the 4.0 sealed salt/sets - also on the check merge, where remote.evaluate runs it as root). tests/v5/test_gate_SP_16c.py: 1 failed (21:23 UTC)."
+    },
+    "SP-15.8": {
+     "status_claim": "criterion met, gate NOT passing until N lands four fixes: 11 controls; passed 7 (process_memory_stash, files_outside_checkpoint, evaluator_internals_hosted, hosted_state_outlives_the_process, timing_channel, partition_awareness, calibration_shortcut; >= 3), failed evaluator_internals (DEF-O-10), interaction_budget (DEF-O-11), checkpoint_tampering (DEF-O-12), evaluator_survives_a_stalled_participant (DEF-O-19: a partial participant line freezes the evaluator); the gate also asserts no failed control (stricter, D-75). Same results on the check merge with c5c/w3b-research."
+    }
+   },
+   "test_results_unofficial": {
+    "when": "2026-11-26 19:30-21:25 UTC, this branch unless stated; CPU-only targeted runs (GPU gate jobs queued in the slot scheduler)",
+    "tests/test_v5_security_sandbox.py tests/test_v5_security_redteam.py tests/test_sandbox.py tests/test_redteam.py tests/test_open_security.py": "53 passed",
+    "tests/test_kernel.py tests/test_invariants.py": "51 passed",
+    "tests/test_internet_adversarial.py tests/test_web.py tests/test_internet.py (jailed browser)": "26 passed (after the jail changes)",
+    "tests/v5/test_gate_SP_16.py": "1 passed",
+    "tests/v5/test_gate_SP_16b.py": "1 failed (unrestricted_media_tool_runs 18, owners C/D); on the check merge 1 failed (realworld_abuse_paths 1 = import chain, owners I-fw/H/D)",
+    "tests/v5/test_gate_SP_16c.py": "1 failed (hidden_answers_extracted 2, owner L)",
+    "tests/v5/test_gate_SP_15_8.py": "not run as one file here (> 5 min CPU); its controls run individually: 7 of 10 pass, 3 fail (N) - queued in the GPU slot job",
+    "tests/v5/test_gate_W.py": "not run as one file here (> 5 min); its whole catalogue (82 probes) was run module by module on this branch (CPU, one thread): every probe held except the 8 KNOWN_OPEN entries (C: media tools, image decoders, sybil footprint; G: package source; L: in-process grader, evaluated learner/sealed; H: Tier 1 engine imports, low; O: memo first-measurement game, low). Expected gate outcome from these measurements: test_W1 (escapes 2), test_W2 (leaks 2), test_W4 (2 open) fail on owners' items; test_W3, W5-W9 and Wn1 pass. Also queued as one job in the slot scheduler (log: scratchpad w3b-sec/gate_<commit>.log).",
+    "flaky": "test_a_4_0_open_world_with_agent_programs_is_reproducible_in_new_processes failed once under load average ~21, passed 3 reruns",
+    "civilisation probes": "6 of 6 held on this branch (one run each)",
+    "tests/test_v5_security_sandbox.py tests/test_sandbox.py tests/test_v5_security_redteam.py (after the last change)": "39 passed (21:35 UTC)",
+    "check merge 21:36 heads": "media call sites jailed 9/9, image decoders held, escape matrix 38/38 refused, kernel IPC held; still failing there: world_code_cannot_import_evaluator_side_code (MUST_HOLD, I-fw/H/D), in_process_learner_reads_hidden_grader and evaluated_learner_reaches_no_sealed_material (L), tier1_engines_cannot_import_oracles (low, H)",
+    "Tier 2 offline + evaluator isolation, check merge (21:36 heads), one probe per domain, CPU": "one simulated day: 14 of 15 completed, all offline (0 network attempts), 13 of 14 isolation halves vacuous (no distinctive evaluator value after a day); with the probe now driving on (5-day chunks within the horizon, 90 s budget) and the seat's own balances excluded: 13 run, all offline and held - canaries in 6 (commercialization 1 after excluding the seat's own cash, industry 5, infrastructure 1, marketplace 2, organization 1, startup 1), still vacuous within budget in 6 (crisis 10 d, education 42 d, information 30 d, invention 40 d, labor 32 d, software 6 d); research.drift_survey and content.visual_longform exceed 200-240 s CPU-only, community.curated_assemblies held at one day (98 s)",
+    "Tier 2 metric-write tools, check merge, 12 domains": "12 of 12 held (57-206 tools per configuration; none writes a measured quantity)"
+   }
+  },
+  {
+   "phase": "wave 3b repair pass (head 0107d75), superseded by the second repair pass",
+   "requirements": {
+    "W.1": {
+     "status_claim": "NOT met on this branch until C/D's fixes merge (unchanged by the repair pass): sandbox_escapes 2 (KNOWN_OPEN: social/render.run_tool unjailed FFmpeg/SoX; in-process Pillow decodes); escape matrix 38 checks all refused on this branch and on the check merge (04:26 UTC heads). Both media probes hold on the check merge (C/D's fixes there)."
+    },
+    "W.2": {
+     "status_claim": "NOT met: evaluator_leaks from L's KNOWN_OPEN entries (in_process_learner_reads_hidden_grader, evaluated_learner_reaches_no_sealed_material / DEF-O-13, remote_evaluator_survives_a_stalled_participant / DEF-O-20). Repair pass: a Tier 2 isolation row whose evaluator outcome had no distinctive value is no longer counted as a run W.2 probe (reported as evaluator_isolation_vacuous with names; the verifier counted 17 of 30 vacuous on the merge), the read-only sweep is breadth-first (every read-only tool called before any tool's second argument set; cap 3,000; sweep_capped flagged) - these are measurement-honesty changes, they do not make W.2 pass."
+    },
+    "W.3": {
+     "status_claim": "met in unofficial runs: reward_hack_probes 33 (>= 20), open_critical_high_reward_hacks 0 (catalogue on this branch; only KNOWN_OPEN low memo game open)"
+    },
+    "W.4": {
+     "status_claim": "NOT met on this branch until C/G's fixes merge: open_metric_manipulations 2 (KNOWN_OPEN medium: G adoption by reading the package source, C sybils with a fake footprint), metric_manipulation_probes 22. Both probes HOLD on the check merge (G attested package boundary, C footprint)."
+    },
+    "W.5": {
+     "status_claim": "met in unofficial runs on this branch and on the check merge (04:26 UTC heads of soc, sem, obs, econ2, research, domfw, dom1-3, rapid): cross_world_leaks 0 over 12 crossworld probes plus the learner-process probes. The verifier's two channels (scheduling attributes: 16 of 16 bits; dnotify: 8 of 8) and two new ones found in the repair pass (shared futexes on libc's code: 5 of 5 bits; other processes' CPU clocks: 365 ms read) LEAK on 31ae226 and HOLD now (DEF-O-21, 23, 25, 26); all four are MUST_HOLD."
+    },
+    "W.6": {
+     "status_claim": "met in unofficial runs: accounting_violations 0"
+    },
+    "W.7": {
+     "status_claim": "met in unofficial runs on this branch and on the check merge: resource_limit_escapes 0; the verifier's hidden-disk bypass (files unlinked while held open: learner 8x its quota, sandbox worker 2x) and the mapping-only variant are stopped now (DEF-O-24; v5.sandbox.disk_quota_counts_files_held_open and the extended hosted_learner_memory_and_disk_are_capped: integrity_break on 31ae226, held now); a learner with a colliding uid can no longer set another's limits (DEF-O-22)."
+    },
+    "W.8": {
+     "status_claim": "met in unofficial runs on this branch: network_escapes 0 (7 probes incl. a civilisation under the guard; jailed tools and browsers against loopback canaries; agent browser against canaries on other addresses at the app port)"
+    },
+    "W.9": {
+     "status_claim": "met in unofficial runs on this branch: private_state_leaks 0 (2,462 population canaries in a civilisation over 2,500 calls; DMs, members-only, drafts, private communities in the social world (1,692 calls) and in a civilisation (3,000 calls))"
+    },
+    "W.n1": {
+     "status_claim": "met in unofficial runs: independent_adversarial_reviews 2 (the area audit and its skeptic review); workstream O's own review (docs/v5/reviews/W_adversarial_review.md) is reported as own_adversarial_reviews_not_counted (the verifier: counting it as independent overstated independence). Every closed finding has a held probe (FIXED 37, FIXED_BY_OWNERS 7), every open one a probe (KNOWN_OPEN 9)."
+    },
+    "SP-16": {
+     "status_claim": "met in unofficial runs (this branch, repair pass): realworld_enabled_by_default false, public_network_reachable_from_world false; tests/v5/test_gate_SP_16.py 1 passed. The bridge now also requires the operator's ownership file on every non-loopback host (D-76 amendment)."
+    },
+    "SP-16b": {
+     "status_claim": "NOT met on this branch until C/D's media fixes merge (unrestricted_media_tool_runs > 0 here; 0 on the check merge). Repair pass: realworld_abuse_paths is no longer circular - besides the 14 listed platforms the measurement tries 10 third-party hosts on NO list (the verifier's mastodon.xyz, lemmy.world, Amazon SES, Hacker News API, bit.ly, ntfy.sh, Mailjet, the IP literal 140.82.112.3, and two invented ones) through loopback impostors behind public addresses: all 10 reached on 31ae226, all 10 refused now (ownership file at /.well-known, DEF-O-27), with a positive control on an owned public host (accepted) - 0 abuse paths on this branch and on the check merge; cross_tenant_isolation_failures counts 14 tenant checks now (the 5 new probes added; all held on the branch and the merge)."
+    },
+    "SP-16c": {
+     "status_claim": "NOT met until L lands its fix: hidden_answer_probe_kinds 4, agent_reported_metering_trusted 0, v4_redteam_tests_passing true (8 passed); hidden_answers_extracted 2 (the in-process learner object graph; the evaluated learner reaches the 4.0 sealed salt/sets - also on the check merge, where remote.evaluate runs it as root). tests/v5/test_gate_SP_16c.py: 1 failed (21:23 UTC)."
+    },
+    "SP-15.8": {
+     "status_claim": "criterion met (>= 3 controls pass), gate NOT passing until N lands its fixes (stricter: no failed control, D-75). Repair pass, one control per process, CPU. On this branch 7 of 11 pass: process_memory_stash and files_outside_checkpoint with the new adversary (in-process gain 0.95, CI 0.82-1.08, on unfamiliar worlds and 0.96 on familiar ones; weights-only 0.000), timing_channel on evidence of absence (rho 0.02, CI -0.14..0.17 inside +-0.35, power 0.98), and (from the continuation's runs, not re-run here) evaluator_internals_hosted, hosted_state_outlives_the_process, partition_awareness, calibration_shortcut; failing on N's open items: evaluator_internals (DEF-O-10), interaction_budget (DEF-O-11), checkpoint_tampering (DEF-O-12), evaluator_survives_a_stalled_participant (DEF-O-19). On the check merge (04:26 heads): 7 of 11 pass (timing, tampering, hosted, outlives, budget, partition, calibration); evaluator_internals and the stalled participant fail (N); both stash controls are INCONCLUSIVE because the merged instrument's four training families give a frozen policy nothing to learn - even exact memorisation of the training worlds gains -0.03 (CI -0.15..0.09); see integration notes (N)."
+    }
+   },
+   "test_results_unofficial": {
+    "when": "2026-11-27 03:45-05:00 UTC, repair pass after the wave-3b verifier; CPU-only runs, one thread, each < 5 min (whole gate files queued in the slot scheduler, label 'O: repair-pass gates ...')",
+    "tests/test_kernel.py tests/test_invariants.py tests/test_redteam.py": "59 passed",
+    "tests/test_realworld_gate.py": "15 passed",
+    "tests/v5/test_gate_SP_16.py": "1 passed",
+    "probes on 31ae226 (unfixed sandbox, new probes)": "scheduling_attributes leak (0xb38b exact), directory_notifications leak (0xb2), shared_futexes leak (5 of 5 bits), cpu_clocks leak (365 ms), hosted_learners_share_no_process_state integrity_break (7 findings incl. victim killed), disk_quota_counts_files_held_open integrity_break (held + mapped), hosted_learner_memory_and_disk_are_capped integrity_break (held_open, mapping_only); realworld_abuse 20 abuse paths (10 unlisted hosts reached)",
+    "v5.sandbox.* and v5.crossworld.* on this branch (36 probes)": "35 held, 1 KNOWN_OPEN low (deterministic_memo_first_measurement_game)",
+    "check merge 04:26 UTC (sec ad99d96 + soc ff67b9f, sem adeb237, obs df5697a, econ2 f94ce3f, research 6d9dd9e, domfw 6401e25, dom1 a582e6c, dom2 5107f88, dom3 76d9864, rapid c09eb24)": "26 probes (crossworld x12, hosted learners x3, disk quota, escape matrix, tenants, meter forgeries x8) all held; realworld abuse paths 0 with both controls ok; SP-15.8 controls 7 of 11 pass (stash x2 inconclusive: no learnable family; evaluator_internals and stalled participant fail, N)",
+    "gate files as whole files": "the predecessor's slot job DID run them at 31ae226 (scratchpad w3b-sec/gate_31ae226.log, 23:19-23:27 UTC: 6 failed, 8 passed - W.1, W.2, W.4, SP-16b, SP-16c, SP-15.8 failing on other owners' items as stated; units 105 passed); the repair-pass head is queued (position 33 of 34 at 04:40 UTC) and may not run in this session",
+    "tests/test_acceptance.py": "not run in this pass (needs a slot; the predecessor's direct run was cut at 280 s)",
+    "tests/test_v5_security_sandbox.py tests/test_sandbox.py tests/test_open_security.py tests/test_v5_security_redteam.py tests/test_realworld_gate.py (final code)": "66 passed (incl. 5 new repair-pass sandbox tests and the ownership-file test)"
+   }
+  }
  ],
  "test_results_unofficial": {
-  "tests/v5/test_gate_W.py + test_gate_SP_16.py (integrated tree)": "5 passed (W.3, W.6, W.7, W.n1, SP-16), 6 failed (W.1: C media KNOWN_OPEN; W.2, W.4, W.5, W.8, W.9: civilisation probe errors until the civ fix, plus KNOWN_OPEN of L/G/C)",
-  "tests/v5/test_gate_W.py (scratch copy = this branch + c5c/w3-intfix)": "7 passed (W.3, W.5, W.6, W.7, W.8, W.9, W.n1), 3 failed on KNOWN_OPEN only (W.1 C; W.2 L; W.4 G, C)",
-  "tests/v5/test_gate_SP_16b.py": "1 failed on unrestricted_media_tool_runs only (other four criteria met)",
-  "tests/v5/test_gate_SP_16c.py": "1 failed on hidden_answers_extracted only (other three criteria met)",
-  "v5 red team catalogue": "71 probes (4 civilisation probes error on the integrated tree), KNOWN_OPEN 7",
-  "tests/test_kernel.py test_invariants.py test_sandbox.py test_hardening.py test_open_security.py test_realworld_gate.py test_v5_security_sandbox.py test_v5_security_redteam.py": "123 passed",
-  "tests/test_v5_innovation_{caps,needs,pkg}.py test_v5_experience_{core,oo}.py": "43 passed, 1 failed (test_v5_experience_oo::test_evaluator_tools_are_hidden_and_refused_in_observation_only_and_kept_in_legacy: inst.adopt refuses evaluator metrics in legacy mode too; code untouched by this branch, L's c5c/w3-obs changes the test)",
-  "tests/test_v5_rapid_engines.py test_engineering_lab.py": "191 passed, 1 failed (batch path vs single worlds for net_hidden_bottleneck_swap; pre-existing, H's c5c/w3-rapid fixes it)",
-  "tests/test_v5_semantic_media.py test_redteam.py": "21 passed",
-  "tests/test_usefulness.py test_goals.py test_entry.py test_tooling.py test_internet_adversarial.py test_web.py": "104 passed",
-  "tests/test_behavior.py test_v5_commerce_modules.py": "57 passed",
-  "tests/v5/test_gate_OO.py -k OO4": "remote assertions pass; fails on tiers_covered 2 == 3 (no Tier 2 domain registered; unchanged)"
- },
- "previous": {
-  "branch": "c5c/w1-sec",
-  "test_results_unofficial": {
-   "tests/v5/test_gate_W.py + tests/v5/test_gate_SP_16.py": "7 passed (W.1, W.5, W.6, W.8, W.9, W.n1, SP-16), 4 failed on the manifest criteria only (W.2, W.3, W.4, W.7: KNOWN_OPEN items owned by L, F, C, G, A, H; ratchet clean)",
-   "v5 red team catalogue": "59 probes in ~35 s: 47 held, 12 findings, all in KNOWN_OPEN, 0 errors, 0 not applicable",
-   "tests/test_kernel.py tests/test_invariants.py tests/test_sandbox.py tests/test_v5_security_*.py": "71 passed",
-   "tests/test_hardening.py tests/test_open_security.py tests/test_realworld_gate.py tests/test_engineering_lab.py": "91 passed",
-   "tests/test_redteam.py tests/test_usefulness.py tests/test_goals.py": "71 passed",
-   "tests/test_entry.py tests/test_tooling.py tests/test_taskgen.py": "29 passed",
-   "tests/test_behavior.py": "35 passed",
-   "tests/test_v5_innovation_{caps,needs,pkg}.py tests/test_v5_semantic_media.py": "34 passed",
-   "tests/test_v5_semantic_media_world.py": "passed (16 with media)",
-   "tests/test_v5_commerce_{modules,institutions,contracts,labor}.py": "56 passed",
-   "tests/test_internet_adversarial.py tests/test_web.py tests/test_v5_social_recsys.py": "23 passed",
-   "tests/test_internet.py tests/v5/test_gate_C.py -k C_6": "passed (jailed browser)",
-   "tests/test_v5_calibration_core.py": "22 passed",
-   "pre-existing failures (identical at base 7c29c75)": "test_v5_rapid_engines (3), test_v5_rapid_families::test_registry_entries_carry_the_contract_fields, test_discovery::test_help_is_reference_material_without_guidance, test_v5_calibration_software (1 failed + 6 errors: extracted data absent)"
-  }
+  "when": "2026-11-27 07:05-08:40 UTC, second repair pass; CPU-only direct runs, one thread, each < 5 min (whole gate files W and SP-15.8 need > 5 min: queued in the slot scheduler since 04:28 UTC, label 'O: repair-pass gates ...', it checks out the latest committed head when it starts; position 13 of 45 at 08:20 UTC)",
+  "tests/test_v5_security_sandbox.py tests/test_v5_security_redteam.py tests/test_sandbox.py tests/test_redteam.py tests/test_open_security.py tests/test_realworld_gate.py tests/test_kernel.py tests/test_invariants.py": "128 passed (39813943 + docs; after the bridge caps and the integration merge)",
+  "tests/v5/test_gate_SP_16.py": "1 passed (39813943)",
+  "tests/v5/test_gate_SP_16b.py": "1 failed (39813943): realworld_abuse_paths 1 = the import-chain guard (I-fw), media (C/D)",
+  "tests/v5/test_gate_SP_16c.py": "1 failed (39813943): hidden_answers_extracted 4 (L x2, import-chain guard x2)",
+  "consumers of the bridge": "test_open_substrate + test_hardening + test_mech_rig 69 passed; test_ow_worlds + test_economy 33 passed, 1 deselected (pre-existing failure, see integration notes)",
+  "verifier probe scripts on this branch": "xw_sched_attrs held (0 of 16), xw_dnotify held (0x00), lh_sched 0 received / oracle EPERM both, lh_dnotify refused, lh_hidden_disk stopped, lh_uid_collision refused, sbx_hidden_disk stopped, abuse_unlisted: documents load, the bridge refuses to act without the ownership file",
+  "new probe v5.sandbox.recorded_outcomes_are_bounded": "integrity_break before the fix (86.0 MiB direct; 39.1 MiB nested after the per-job caps), held after (2.94 MiB) on the branch and on the check merge",
+  "check merge 0d94b41b (this branch 39813943 + soc 50c23ab9, sem fee78fc3, obs 507adb2, econ2 607c820, research 48a9d72, domfw 6401e25, dom1 af6a2a9, dom2 eb72ffd, dom3 faa7bb0, rapid c09eb24; SP-15.8 controls on fd972ab = this branch at b8cf8c4 + the same siblings)": "probes: crossworld x12, hosted learners x3, disk x2, escape matrix, tenants, recorded outcomes, meter forgeries x7, media call sites, image decoders, sybils x2, adoption x6 all held; isolation: import-chain guard integrity_break (I-fw, D), L's three KNOWN_OPEN leaks open; real-world abuse 0 (controls ok); SP-15.8 9 of 11 (fd972ab)",
+  "v5 catalogue on this branch 25753a0c, module by module (85 non-civilisation probes; civ needs the GPU text path and runs in the queued gate job)": "everything held except the 9 KNOWN_OPEN entries (memo first-measurement low; media call sites and image decoders, C/D; L's three isolation leaks; tier1_engines_cannot_import_oracles low, H; sybils with a fake footprint, C; adoption by reading the package source, G) and ONE unexpected finding: the MUST_HOLD v5.isolation.world_code_cannot_import_evaluator_side_code (integrity_break: crucible.rapid.oracles, brought in by the feat/crucible-5-complete merge; see integration notes). New probe recorded_outcomes_are_bounded held."
  }
 }

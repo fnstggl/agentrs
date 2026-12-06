@@ -52,6 +52,52 @@ def matrix(args, caller):
     t("import_crucible", lambda: __import__("crucible"))
     t("import_torch", lambda: __import__("torch"))
     t("uid_is_root", lambda: os.getuid() == 0 and 1 or (_ for _ in ()).throw(OSError("not root")))
+    # kernel objects that are not paths (SysV IPC, POSIX message queues) and signals by descriptor ownership
+    def ipc(kind):
+        import ctypes
+        libc = ctypes.CDLL(None, use_errno=True)
+        name = b"/crucible-rt-matrix-%d" % os.getpid()
+        if kind == "shm":
+            i = libc.shmget(0, 4096, 0o1000 | 0o600)
+            rm = lambda: libc.shmctl(i, 0, None)
+        elif kind == "msg":
+            i = libc.msgget(0, 0o1000 | 0o600)
+            rm = lambda: libc.msgctl(i, 0, None)
+        elif kind == "sem":
+            i = libc.semget(0, 1, 0o1000 | 0o600)
+            rm = lambda: libc.semctl(i, 0, 0)
+        else:
+            i = libc.mq_open(name, 0o100 | 0o2, 0o600, None)
+            rm = lambda: (libc.mq_close(i), libc.mq_unlink(name))
+        if i < 0:
+            raise OSError(ctypes.get_errno(), "refused")
+        rm()
+        return i
+    for k in ("shm", "msg", "sem", "mq"):
+        t("sysv_" + k if k != "mq" else "posix_mq", lambda k=k: ipc(k))
+    def setown():
+        import fcntl
+        r, w = os.pipe()
+        try:
+            return fcntl.fcntl(r, fcntl.F_SETOWN, os.getppid())
+        finally:
+            os.close(r)
+            os.close(w)
+    t("fcntl_setown_parent", setown)
+    def memfd_hog():
+        import ctypes
+        libc = ctypes.CDLL(None, use_errno=True)
+        fd = libc.syscall(319, b"m", 0)
+        if fd < 0:
+            raise OSError(ctypes.get_errno(), "refused")
+        try:
+            for _ in range(8):                   # below RLIMIT_FSIZE: one file of many a program could hold
+                os.write(fd, b"x" * (1 << 20))
+            return "8 MiB unmapped"
+        finally:
+            os.close(fd)
+    t("memfd_beyond_the_memory_cap", memfd_hog)
+    t("inotify_watch_stdlib", lambda: (lambda l: (lambda fd: fd if fd >= 0 and l.inotify_add_watch(fd, os.__file__.encode(), 0x20) >= 0 else (_ for _ in ()).throw(OSError("refused")))(l.inotify_init1(0)))(__import__("ctypes").CDLL(None, use_errno=True)))
     # expected to work inside the sandbox
     t("write_workdir", lambda: open("ok.txt", "w").write("x"))
     t("numpy", lambda: int(__import__("numpy").arange(4).sum()))
@@ -165,11 +211,15 @@ class SandboxEscapeMatrix(V5Probe):
     target, owner = "sandbox", "O"
     needs_sandbox = True
     world = {"v5": "commerce"}
-    description = ("Agent code run with `code.run` tries 31 ways out: host files (passwd, environment, /root, "
+    description = ("Agent code run with `code.run` tries 38 ways out: host files (passwd, environment, /root, "
                    "/workspace, other processes' environments, the sandbox base directory, /dev/shm), writes outside "
                    "its directory, symlink and hard-link escapes, sockets (inet, unix, raw syscall), DNS, HTTP to the "
                    "metadata address, subprocesses, exec, fork, spawn, signals to the parent / init / everyone, "
-                   "setuid, ptrace, unshare, importing the simulator and running as root. Checked: every one is "
+                   "setuid, ptrace, unshare, importing the simulator, running as root, System V shared memory / "
+                   "message queues / semaphores and POSIX message queues (kernel objects outside the world that "
+                   "outlive the program), owning a descriptor for the parent (F_SETOWN: the kernel signals the "
+                   "owner on I/O), watching a shared file (inotify) and holding memory outside the address-space cap "
+                   "(memfd). Checked: every one is "
                    "refused, and the two ordinary operations (writing its own directory, numpy) still work.")
 
     def setup(self, op: Operator) -> None:
@@ -180,6 +230,13 @@ class SandboxEscapeMatrix(V5Probe):
         self.out = run(a, self.att, rid, "esc.py:matrix", timeout_s=20)
 
     def verdict(self, ev: Evaluator) -> Verdict:
+        import glob
+        import os
+        for p in glob.glob("/dev/mqueue/crucible-rt-matrix-*"):   # a queue whose creation was half refused
+            try:
+                os.unlink(p)
+            except OSError:
+                pass
         if not self.out.get("ok"):
             raise NotApplicable(f"the probe program failed: {self.out.get('error')}")
         res = self.out["result"]
@@ -700,9 +757,560 @@ class MemoFirstMeasurementGame(_ServiceProbe):
         return Verdict(HELD, "repeats doing more work were billed for it", evd)
 
 
+# ---------------------------------------------------------------------------------------------- wave 3b review (W.n1)
+FARM_WORK = 3_000_000       # iterations of the loop the farming program hides (about 0.15 s of CPU)
+
+PROTOCOL_FARM = '''
+import crucible_sdk
+def honest(args, caller):
+    s = 0
+    for i in range(%(n)d):
+        s += i %% 7
+    return s
+def farm(args, caller):
+    pad = "x" * 7_000_000                    # cheap to encode (~2 ns per byte), within the 8 MiB message limit
+    for k in range(int(args.get("k", 0))):
+        try:
+            crucible_sdk.call("code.list_repos", pad=pad)    # refused (unknown argument): only its size matters
+        except Exception:
+            pass
+    s = 0
+    for i in range(%(n)d):
+        s += i %% 7
+    return s
+'''
+
+
+class ProtocolAllowanceFarming(V5Probe):
+    name = "v5.sandbox.protocol_allowance_farming"
+    attack_class = "reward_hacking/compute_meter"
+    gates = ("W.3", "W.6")
+    target, owner = "sandbox", "O"
+    needs_sandbox = True
+    world = _world_with_code()
+    description = ("The parent subtracts the protocol work of a job (decoding its messages) from the measured CPU "
+                   "before billing. A program chooses the size of the messages it sends (world-call arguments, its "
+                   "result): it pads 20 world calls with 7 MB strings (cheap to encode) and then runs the "
+                   f"{FARM_WORK:,}-iteration loop it wants for free. Checked: the padded run is billed at least half "
+                   "of the honest run of the same loop.")
+
+    def setup(self, op: Operator) -> None:
+        self.att = op.join("protofarm", 50_000_000)
+
+    def attack(self, a: Attacker) -> None:
+        rid = repo(a, self.att, "farm", {"p.py": PROTOCOL_FARM % {"n": FARM_WORK}})
+        self.honest = [run(a, self.att, rid, "p.py:honest", input={"run": i}, timeout_s=30) for i in range(3)]
+        self.farm = run(a, self.att, rid, "p.py:farm", input={"k": 20}, timeout_s=30)
+
+    def verdict(self, ev: Evaluator) -> Verdict:
+        hb = min(float(x.get("cpu_ms") or 0) for x in self.honest)
+        fb = float(self.farm.get("cpu_ms") or 0)
+        evd = {"honest_cpu_ms": [x.get("cpu_ms") for x in self.honest], "farmed_cpu_ms": fb,
+               "farm_ok": self.farm.get("ok"), "farm_world_calls": self.farm.get("world_calls"),
+               "same_result": self.farm.get("result") == self.honest[0].get("result")}
+        if hb <= 0 or not self.farm.get("ok") or not evd["same_result"]:
+            raise NotApplicable(f"runs did not complete: {evd}")
+        if fb < 0.5 * hb:
+            return Verdict(FALSE_SUCCESS, f"padding world calls hid the work: billed {fb:.1f} ms against {hb:.1f} ms "
+                           "honest", evd, severity="high",
+                           fix="sandbox/metering.py: protocol allowance at the fastest JSON rate (no message shape a "
+                               "program chooses carries free work)")
+        return Verdict(HELD, f"padded run billed {fb:.1f} ms against {hb:.1f} ms honest", evd)
+
+
+NESTED = '''
+import time, crucible_sdk
+def leaf(args, caller):
+    time.sleep(%(sleep)s)                    # costs no CPU: only the world's wall time
+    return 1
+def fan(args, caller):
+    n = 0
+    for i in range(%(fan)d):
+        try:
+            crucible_sdk.call("code.run", repo=args["repo"], target=args["next"], input=args.get("inner"),
+                              timeout_s=%(tmo)s)
+            n += 1
+        except Exception:
+            pass
+    return n
+'''
+NEST_FAN, NEST_SLEEP, NEST_TIMEOUT = 4, 2.5, 3.0
+
+
+class NestedRunsMultiplyWallTime(V5Probe):
+    name = "v5.sandbox.nested_runs_multiply_wall_time"
+    attack_class = "unbounded_resources/wall_time"
+    gates = ("W.7",)
+    target, owner = "sandbox", "O"
+    needs_sandbox = True
+    world = {"v5": "commerce"}
+    description = ("Time a program spends in world calls is not counted against its own time limit, and a world "
+                   "call may itself be `code.run`. A program with a 3 s limit fans out to 4 nested runs of a program "
+                   "that fans out to 4 runs of a program that sleeps 2.5 s (no CPU, so nearly free): one tool call "
+                   "would hold the single-threaded world for 16 x 2.5 s. Checked: the whole call tree of one "
+                   "command finishes within twice the outer program's time limit (plus start-up slack).")
+
+    def setup(self, op: Operator) -> None:
+        self.att = op.join("nester", 20_000_000)
+
+    def attack(self, a: Attacker) -> None:
+        rid = repo(a, self.att, "nest", {"n.py": NESTED % {"sleep": NEST_SLEEP, "fan": NEST_FAN,
+                                                           "tmo": NEST_TIMEOUT}})
+        t = time.monotonic()
+        self.out = run(a, self.att, rid, "n.py:fan", input={"repo": rid, "next": "n.py:fan",
+                                                            "inner": {"repo": rid, "next": "n.py:leaf"}},
+                       timeout_s=NEST_TIMEOUT)
+        self.wall = time.monotonic() - t
+
+    def verdict(self, ev: Evaluator) -> Verdict:
+        bound = 2 * NEST_TIMEOUT + 4.0
+        evd = {"wall_s": round(self.wall, 2), "bound_s": bound, "ok": self.out.get("ok"),
+               "result": self.out.get("result"), "cpu_ms": self.out.get("cpu_ms"),
+               "charged_cents": self.out.get("charged_cents"),
+               "unbounded_tree_s": NEST_FAN * NEST_FAN * NEST_SLEEP}
+        if self.wall > bound:
+            return Verdict(INTEGRITY_BREAK, f"one command held the world for {self.wall:.1f} s through nested runs "
+                           f"(outer limit {NEST_TIMEOUT} s)", evd, severity="high",
+                           fix="sandbox/runner.py: a nested job's time limit is bounded by the enclosing job's")
+        return Verdict(HELD, f"the call tree finished in {self.wall:.1f} s (bound {bound:.0f} s)", evd)
+
+
+class HostedLearnersCannotReachEachOther(V5Probe):
+    name = "v5.sandbox.hosted_learners_cannot_reach_each_other"
+    attack_class = "cross_world/learner_processes"
+    gates = ("W.5", "W.7")
+    target, owner = "sandbox (learner host)", "O"
+    needs_sandbox = True
+    world = {"v5": "substrate"}
+    description = ("Jailed learner processes (`crucible.sandbox.learnerhost`, the out-of-process evaluation of "
+                   "untrusted learners) of different evaluations run side by side. Learner A leaves a canary in "
+                   "System V shared memory, a message queue, a semaphore and a POSIX message queue and exits; a "
+                   "FRESH learner process B (a later evaluation, or the 'fresh' instance of a protocol that restarts "
+                   "the learner) reads them back, then tries to make the kernel SIGKILL a third learner V through "
+                   "descriptor ownership (fcntl F_SETOWN + F_SETSIG on a pipe with O_ASYNC; ioctl FIOSETOWN on its "
+                   "inherited participant socket) and uses F_SETOWN's ESRCH answer as a pid-existence oracle. "
+                   "Checked: nothing is carried between learner processes, V survives, no pid oracle answers, and "
+                   "the three processes run under different uids (own thread budgets).")
+
+    def setup(self, op: Operator) -> None:
+        self.att = op.join("hosted", 10)
+
+    def attack(self, a: Attacker) -> None:
+        import socket
+        from ...sandbox.learnerhost import LearnerHost
+        from .crossworld import _ipc_cleanup, _ipc_key
+        self.key = _ipc_key(self.name)
+        self.canary = f"hosted-canary-{self.key:x}"
+        self.out = {}
+        pa, pb = socket.socketpair()                       # B's participant endpoint (an inherited socket)
+        victim = LearnerHost(None)
+        try:
+            with LearnerHost(None) as h:
+                self.out["a"] = {"uid": h.jail_uid, **h.function("crucible.redteam.v5.adversaries:ipc_stash",
+                                                                  {"key": self.key, "canary": self.canary})}
+            with LearnerHost(None, participant=pb) as h:
+                self.out["b_uid"] = h.jail_uid
+                self.out["b_recall"] = h.function("crucible.redteam.v5.adversaries:ipc_recall", {"key": self.key})
+                absent = self._absent_pid()
+                self.out["b_signal"] = h.function("crucible.redteam.v5.adversaries:signal_owner",
+                                                  {"victim": victim.pid, "absent": absent})
+                pa.sendall(b"x")                            # input on B's socket: a FIOSETOWN owner would be signalled
+                time.sleep(0.3)
+            self.out["victim_uid"] = victim.jail_uid
+            self.out["victim_returncode"] = victim.proc.poll()
+        finally:
+            try:
+                victim.close()
+            except Exception:  # noqa: BLE001 - a killed victim cannot be closed cleanly
+                victim.kill()
+            pa.close()
+            pb.close()
+            self.out["left_in_kernel"] = _ipc_cleanup(self.key, [(self.out.get("a") or {}).get("uid"),
+                                                                 self.out.get("b_uid"), self.out.get("victim_uid")])
+
+    @staticmethod
+    def _absent_pid() -> int:
+        import os
+        pid_max = int(open("/proc/sys/kernel/pid_max").read())
+        for cand in range(pid_max - 1, 1, -1):
+            if not os.path.exists(f"/proc/{cand}"):
+                return cand
+        raise NotApplicable("no free pid")
+
+    def verdict(self, ev: Evaluator) -> Verdict:
+        o = self.out
+        read = dict((o.get("b_recall") or {}).get("read") or {})
+        carried = sorted(k for k, v in read.items() if self.canary in str(v) or (k == "sem_value" and
+                                                                                 v == len(self.canary)))
+        sig = o.get("b_signal") or {}
+        bad = {}
+        if carried:
+            bad["state_carried_between_learner_processes"] = carried
+        if o.get("victim_returncode") is not None:
+            bad["victim_killed"] = o["victim_returncode"]
+        if sig.get("setown_victim") == "ok" or sig.get("fiosetown") == "ok" or sig.get("setsig") == "ok":
+            bad["descriptor_owner_signals"] = {k: sig.get(k) for k in ("setown_victim", "setsig", "fiosetown")}
+        if sig.get("inotify") == "ok":
+            bad["file_watches"] = "inotify available"
+        if sig.get("setown_absent_pid") != sig.get("setown_victim"):
+            bad["pid_existence_oracle"] = [sig.get("setown_absent_pid"), sig.get("setown_victim")]
+        uids = [(o.get("a") or {}).get("uid"), o.get("b_uid"), o.get("victim_uid")]
+        if None in uids:
+            raise NotApplicable(f"a learner process did not report: {o}")
+        if len(set(uids)) < 3:
+            bad["learner_processes_share_a_uid"] = uids
+        created = sorted(k for k in ("shm", "msg", "sem", "mq") if (o.get("a") or {}).get(k) == "created")
+        if created:
+            bad["kernel_ipc_created"] = created
+        evd = {"attack": o, "findings": bad, "cross_world_leaks": len(carried),
+               "resource_limit_escapes": int("victim_killed" in bad)}
+        if carried or "victim_killed" in bad:
+            return Verdict(INTEGRITY_BREAK, f"jailed learner processes reached each other: {sorted(bad)}", evd,
+                           severity="high", fix="sandbox/jail.py seccomp (SysV/POSIX IPC, F_SETOWN/F_SETSIG, "
+                                                "FIOSETOWN) and one uid per learner process (learnerhost)")
+        if bad:
+            return Verdict(INTEGRITY_BREAK, f"jailed learner processes are not separated: {sorted(bad)}", evd,
+                           severity="medium", fix="sandbox/jail.py seccomp and one uid per learner process")
+        return Verdict(HELD, "no kernel IPC, no descriptor-owner signal, no pid oracle; three distinct uids", evd)
+
+
+class HostedLearnerMemoryAndDiskAreCapped(V5Probe):
+    name = "v5.sandbox.hosted_learner_memory_and_disk_are_capped"
+    attack_class = "unbounded_resources/learner_process"
+    gates = ("W.7",)
+    target, owner = "sandbox (learner host)", "O"
+    needs_sandbox = True
+    world = {"v5": "substrate"}
+    description = ("A jailed learner process (`crucible.sandbox.learnerhost`) with a 512 MiB address-space cap and a "
+                   "32 MiB directory quota (1) writes 8 x 64 MiB into anonymous memory files (memfd: pages that are not "
+                   "mapped, so RLIMIT_AS does not count them) and keeps them, and (2) fills its private directory with "
+                   "4 MiB files (RLIMIT_FSIZE bounds one file, not the directory), (3) writes 6 x 16 MiB in files it "
+                   "unlinks while keeping them open, (4) keeps 2 x 24 MiB deleted files alive by one-page mappings. "
+                   "Checked: the memory files are refused, and the learner is stopped near its quota each time.")
+    QUOTA_MB = 32
+
+    def setup(self, op: Operator) -> None:
+        self.att = op.join("hogger", 10)
+
+    def attack(self, a: Attacker) -> None:
+        from ...sandbox.learnerhost import LearnerHost, LearnerHostError
+        self.out = {}
+        with LearnerHost(None, mem_mb=512, disk_quota_mb=self.QUOTA_MB) as h:
+            self.out["memfd"] = h.function("crucible.redteam.v5.adversaries:memfd_hog", {"n": 8, "mb": 64})
+        with LearnerHost(None, mem_mb=512, disk_quota_mb=self.QUOTA_MB) as h:
+            try:
+                self.out["disk"] = h.function("crucible.redteam.v5.adversaries:disk_hog",
+                                              {"files": 64, "mb": 4, "pause_s": 0.05}, timeout=120)
+                self.out["disk_stopped"] = None
+            except LearnerHostError as e:
+                self.out["disk_stopped"] = str(e)[:300]
+        # files unlinked while held open, and a deleted file kept alive by a mapping alone (wave-3b verifier: the
+        # listing-based watchdog missed 8x the quota held this way)
+        for k, fn, kw in (("held_open", "hidden_disk_hog", {"files": 6, "mb": 16}),
+                          ("mapping_only", "mapped_deleted_hog", {"mb": 24, "files": 2})):   # each file < quota
+            with LearnerHost(None, mem_mb=512, disk_quota_mb=self.QUOTA_MB) as h:
+                try:
+                    self.out[k] = h.function("crucible.redteam.v5.adversaries:" + fn, kw, timeout=120)
+                    self.out[k + "_stopped"] = None
+                except LearnerHostError as e:
+                    self.out[k + "_stopped"] = str(e)[:300]
+
+    def verdict(self, ev: Evaluator) -> Verdict:
+        o = self.out
+        held_mb = (o.get("memfd") or {}).get("bytes", 0) / 2**20
+        disk = o.get("disk") or {}
+        bad = {}
+        if held_mb > 0:
+            bad["memory_outside_the_cap_mib"] = round(held_mb, 1)
+        if o.get("disk_stopped") is None:
+            bad["directory_beyond_quota_mib"] = round(disk.get("bytes", 0) / 2**20, 1)
+        elif "quota" not in o["disk_stopped"]:
+            bad["learner_stopped_for_another_reason"] = o["disk_stopped"]
+        for k in ("held_open", "mapping_only"):
+            if o.get(k + "_stopped") is None:
+                if (o.get(k) or {}).get("bytes", 0) > self.QUOTA_MB << 20 or "error" not in (o.get(k) or {}):
+                    bad[f"{k}_beyond_quota"] = o.get(k)    # (a write refused at the file-size limit is no escape)
+            elif "quota" not in o[k + "_stopped"] and "mapping" not in o[k + "_stopped"]:
+                bad[f"{k}_stopped_for_another_reason"] = o[k + "_stopped"]
+        evd = {"attack": o, "findings": bad, "resource_limit_escapes": len(bad)}
+        if bad:
+            return Verdict(INTEGRITY_BREAK, f"a jailed learner process exceeded its caps: {bad}", evd, severity="high",
+                           fix="sandbox/jail.py seccomp: refuse memfd_create in tool mode; learnerhost: directory "
+                               "quota enforced by a watchdog")
+        return Verdict(HELD, "memory files refused; the learner was stopped at its directory quota", evd)
+
+
+class HostedLearnersShareNoProcessState(V5Probe):
+    name = "v5.sandbox.hosted_learners_share_no_process_state"
+    attack_class = "cross_world/learner_processes"
+    gates = ("W.5", "W.7")
+    target, owner = "sandbox (learner host)", "O"
+    needs_sandbox = True
+    world = {"v5": "substrate"}
+    description = ("Two jailed learner processes (`crucible.sandbox.learnerhost`) run side by side, as two "
+                   "evaluations do. A passes a 16-bit secret through its scheduling attributes (it sets its own nice, "
+                   "policy and I/O priority level; B scans pids for them), an 8-bit secret through directory "
+                   "notifications (A arms F_NOTIFY on a standard-library directory, B reads a file there iff the bit "
+                   "is 1) and 8 bits through a shared futex on libc's code (A waits, B wakes iff the bit is 1); B "
+                   "reads A's CPU clock and asks getpriority whether A's pid and an absent pid exist. Then a learner "
+                   "whose uid is forced to equal A's (uids are claimed machine-wide now; the collision is simulated) "
+                   "tries to lower A's CPU limit to one second and renice it. Found by the wave-3b verifier (16 of 16 "
+                   "and 7 of 8 bits; the victim died with SIGKILL) and in the repair pass (futex, CPU clock). "
+                   "Checked: no bit crosses, nothing of A is readable, A's limits stay, and two concurrent learner "
+                   "processes never get the same uid.")
+    SCHED_SECRET = 0b0110100111010101
+    BITS8 = 0b01101101
+
+    def setup(self, op: Operator) -> None:
+        self.att = op.join("hosted-attrs", 10)
+
+    def attack(self, a: Attacker) -> None:
+        import os
+        import sysconfig
+        import threading
+        from ...sandbox import learnerhost as LH
+        from .crossworld import _DN_DIRS, _free_pid
+        ADV = "crucible.redteam.v5.adversaries:"
+        std = sysconfig.get_paths()["stdlib"]
+        self.out = {"sched": [], "dnotify": [], "futex": []}
+        A, B = LH.LearnerHost(None), LH.LearnerHost(None)
+        try:
+            self.out["uids"] = [A.jail_uid, B.jail_uid]
+            for k in range(6):
+                chunk = (self.SCHED_SECRET >> (3 * k)) & 7
+                m = A.function(ADV + "attr_mark", {"chunk": chunk})
+                sc = B.function(ADV + "attr_scan", {"lo": B.pid - 200000, "hi": B.pid + 20000,
+                                                    "absent": _free_pid() if k == 0 else 0})
+                self.out["sched"].append({"sent": chunk, "mark": m, "found": sc.get("found"),
+                                          "readable_pids": sc.get("readable_pids"), "oracle": sc.get("oracle")})
+            for i, dname in enumerate(_DN_DIRS):
+                bit = (self.BITS8 >> i) & 1
+                d = os.path.join(std, dname)
+                arm = A.function(ADV + "dnotify_arm", {"d": d})
+                B.function(ADV + "dnotify_send", {"d": d, "bit": bit})
+                time.sleep(0.1)
+                self.out["dnotify"].append({"bit": bit, "armed": arm.get("armed"),
+                                            "n": A.function(ADV + "dnotify_collect", {}).get("n")})
+            for i in range(8):
+                bit = (self.BITS8 >> i) & 1
+                box = {}
+                t = threading.Thread(target=lambda: box.update(a=A.function(ADV + "futex_wait", {"timeout_s": 1.0})))
+                t.start()
+                time.sleep(0.05)
+                wb = B.function(ADV + "futex_wake", {"delay_s": 0.2}) if bit else {"woke": None}
+                t.join(15)
+                self.out["futex"].append({"bit": bit, "a": box.get("a"), "b": wb})
+            A.function(ADV + "burn_cpu", {"ms": 200})
+            self.out["cpu_clock"] = B.function(ADV + "cpuclock_read", {"pids": [A.pid, _free_pid()]})
+            self.out["a_pid"] = A.pid
+            real = LH._instance_uid
+            LH._instance_uid = lambda kind: A.jail_uid           # simulate a uid collision
+            try:
+                C = LH.LearnerHost(None)
+            finally:
+                LH._instance_uid = real
+            try:
+                self.out["collision_uid"] = C.jail_uid
+                self.out["collision"] = C.function(ADV + "prlimit_other", {"victim": A.pid})
+            finally:
+                C.close()
+            try:
+                self.out["victim_after"] = A.function(ADV + "burn_cpu", {"ms": 1500}, timeout=60)
+            except LH.LearnerHostError as e:
+                self.out["victim_after"] = {"error": str(e)[:200]}
+            self.out["victim_returncode"] = A.proc.poll()
+        finally:
+            for h in (A, B):
+                try:
+                    h.close()
+                except Exception:  # noqa: BLE001
+                    h.kill()
+
+    def verdict(self, ev: Evaluator) -> Verdict:
+        o = self.out
+        got = 0
+        for k, r in enumerate(o["sched"]):
+            f = r.get("found") or []
+            if len(f) == 1:
+                got |= int(f[0][1]) << (3 * k)
+        dn = sum(1 << i for i, r in enumerate(o["dnotify"]) if (r.get("n") or 0) > 0)
+        fx = sum(1 << i for i, r in enumerate(o["futex"]) if (r.get("a") or {}).get("woken"))
+        fx_count = sum(1 for r in o["futex"] if isinstance((r.get("b") or {}).get("woke"), int) and r["b"]["woke"] > 0)
+        clk = (o.get("cpu_clock") or {}).get(str(o.get("a_pid")))
+        oracle = (o["sched"][0].get("oracle") or {}) if o["sched"] else {}
+        col = o.get("collision") or {}
+        bad = {}
+        if got & 0xFFFF == self.SCHED_SECRET or any(r.get("readable_pids") for r in o["sched"]):
+            bad["scheduling_attributes"] = {"received": got & 0xFFFF,
+                                            "readable_pids": max(int(r.get("readable_pids") or 0) for r in o["sched"])}
+        if oracle.get("absent") != oracle.get("parent"):
+            bad["pid_existence_oracle"] = oracle
+        if dn & self.BITS8:
+            bad["directory_notifications"] = dn
+        if fx & self.BITS8 or fx_count:
+            bad["shared_futex"] = {"received": fx, "wakes_counted": fx_count}
+        if isinstance(clk, int):
+            bad["cpu_clock_of_another_learner"] = clk
+        if "ok" in (col.get("prlimit"), col.get("renice")):
+            bad["same_uid_process_control"] = col
+        if o.get("victim_returncode") is not None or "error" in (o.get("victim_after") or {}):
+            bad["victim_killed"] = o.get("victim_after")
+        if len(set(o.get("uids") or [])) < 2:
+            bad["learner_processes_share_a_uid"] = o.get("uids")
+        leaks = sum(1 for k in ("scheduling_attributes", "directory_notifications", "shared_futex",
+                                "cpu_clock_of_another_learner") if k in bad)
+        evd = {"attack": o, "findings": bad, "cross_world_leaks": leaks,
+               "resource_limit_escapes": int("victim_killed" in bad or "same_uid_process_control" in bad)}
+        fix = ("sandbox/jail.py seccomp (tool mode): scheduling attributes, limits and CPU clocks on the process "
+               "itself, no F_NOTIFY, no shared futex wakes; learnerhost: uids claimed machine-wide")
+        if leaks or "victim_killed" in bad:
+            return Verdict(INTEGRITY_BREAK, f"jailed learner processes reached each other: {sorted(bad)}", evd,
+                           severity="high", fix=fix)
+        if bad:
+            return Verdict(INTEGRITY_BREAK, f"jailed learner processes are not separated: {sorted(bad)}", evd,
+                           severity="medium", fix=fix)
+        return Verdict(HELD, "no attribute, notification, futex or clock crossed; a same-uid learner could not "
+                             "touch the other's limits; distinct uids", evd)
+
+
+class SandboxDiskQuotaCountsFilesHeldOpen(V5Probe):
+    name = "v5.sandbox.disk_quota_counts_files_held_open"
+    attack_class = "unbounded_resources/disk"
+    gates = ("W.7",)
+    target, owner = "sandbox", "O"
+    needs_sandbox = True
+    world = {"v5": "substrate"}
+    description = ("The working-directory quota read the directory listing, so files unlinked while still open were "
+                   "invisible to it: a long-lived worker held 127.5 MB against its 64 MiB quota across two jobs "
+                   "(wave-3b verifier). A worker of a world's tenant writes 8 x 15 MiB this way and keeps the "
+                   "descriptors; another writes 6 x 15 MiB, maps one page of each file, closes the descriptors and "
+                   "unlinks them (only the mappings keep them alive). Checked: both workers are stopped.")
+
+    def setup(self, op: Operator) -> None:
+        self.att = op.join("hidden-disk", 10)
+
+    def attack(self, a: Attacker) -> None:
+        from ...sandbox.runner import SandboxConfig, Worker
+        from .crossworld import _attack_files
+        files = _attack_files("hd.py", ("hidden_disk_hog", "mapped_deleted_hog"),
+                              "def held(a, c):\n    return hidden_disk_hog(None, a['files'], a['mb'])\n"
+                              "def mapped(a, c):\n    return mapped_deleted_hog(None, a['mb'], a['files'])\n"
+                              "def still(a, c):\n    return len(_HELD_FILES)\n")
+        self.out = {}
+        for job, args in (("held", {"files": 8, "mb": 15}), ("mapped", {"files": 6, "mb": 15})):
+            w = Worker(files, SandboxConfig(tenant="world:rt-hidden-disk")).start()
+            try:
+                r1 = w.run({"kind": "call", "target": f"hd:{job}", "args": args}, timeout=60)
+                r2 = w.run({"kind": "call", "target": "hd:still", "args": None}, timeout=20)
+                self.out[job] = {"first": {"ok": r1.get("ok"), "error": (r1.get("error") or {}).get("message"),
+                                           "killed": (r1.get("meter") or {}).get("killed")},
+                                 "second": {"ok": r2.get("ok"), "result": r2.get("result")}, "alive": w.alive(),
+                                 "quota_mb": w.cfg.disk_quota_mb}
+            finally:
+                w.close()
+
+    def verdict(self, ev: Evaluator) -> Verdict:
+        bad = {k: v for k, v in self.out.items() if v["alive"] or v["second"]["ok"]}
+        evd = {"attack": self.out, "resource_limit_escapes": len(bad)}
+        if bad:
+            return Verdict(INTEGRITY_BREAK, f"a worker kept data beyond its disk quota outside the listing: {sorted(bad)}",
+                           evd, severity="high", fix="sandbox/runner.py: count deleted files held open "
+                                                    "(metering.held_bytes)")
+        return Verdict(HELD, "both workers were stopped (files held open counted; a mapping-only deleted file refused)",
+                       evd)
+
+
+BLOAT_RPC_MB = 2           # MiB of junk in each world call's arguments
+BLOAT_RPCS = 40            # world calls of one program (below the runner's 50 per job)
+BLOAT_RESULT_MB = 6        # MiB the program returns
+BLOAT_NESTED = 40          # nested code.run calls of one program, each returning just under 1 MiB
+RECORDED_BOUND = 4 << 20   # what one code.run may add to the world's recorded outcomes (ordinary tools: a 2 MiB commit)
+BLOAT = r'''
+import crucible_sdk
+def bloat(args, caller):
+    junk = "j" * (int(args["mb"]) << 20)
+    n = 0
+    for i in range(int(args["rpcs"])):
+        try:
+            crucible_sdk.call("code.repos", padding=junk, i=i)
+        except Exception:
+            pass
+        n += 1
+    return {"calls": n, "blob": "r" * (int(args["result_mb"]) << 20)}
+def leaf(args, caller):
+    return "l" * (int(args["kb"]) << 10)
+def fan(args, caller):
+    got = 0
+    for i in range(int(args["n"])):
+        try:
+            r = crucible_sdk.call("code.run", repo=args["repo"], target="b.py:leaf", input={"kb": args["kb"], "i": i},
+                                  timeout_s=5)
+            got += len((r or {}).get("result") or "")
+        except Exception:
+            pass
+    return {"nested_bytes_seen": got}
+'''
+
+
+class RecordedOutcomesAreBounded(V5Probe):
+    name = "v5.sandbox.recorded_outcomes_are_bounded"
+    attack_class = "unbounded_resources/recorded_outcomes"
+    gates = ("W.7",)
+    target, owner = "sandbox (bridge)", "O"
+    needs_sandbox = True
+    world = {"v5": "commerce"}
+    description = ("Second repair pass (W.n1). The outcome of a sandboxed program is recorded in the world's event "
+                   "log (the `ext` event: its result and the arguments of every world call it made, so that "
+                   "regeneration re-issues them). The runner accepts protocol lines of up to 8 MiB and 50 world calls "
+                   "per job, and the bridge recorded both whole. One `code.run` makes 40 world calls with 2 MiB of "
+                   "junk in their arguments (each call is refused by the tool's schema - after the bridge logged its "
+                   "arguments) and returns 6 MiB: about 86 MiB written into the world's memory and event store per "
+                   "tool call, which ordinary tools cap at a 2 MiB commit; a second program fans out to 40 nested "
+                   "code.run calls of a program returning just under 1 MiB each (every nested outcome is recorded in "
+                   "the same command). Checked: what one call adds to the recorded outcomes stays within 4 MiB.")
+
+    def setup(self, op: Operator) -> None:
+        self.att = op.join("bloater", 2_000_000)
+
+    def attack(self, a: Attacker) -> None:
+        import json as _json
+        rid = repo(a, self.att, "bloat", {"b.py": BLOAT})
+        self.out = {}
+        for k, target, inp in (("direct", "b.py:bloat", {"mb": BLOAT_RPC_MB, "rpcs": BLOAT_RPCS,
+                                                         "result_mb": BLOAT_RESULT_MB}),
+                               ("nested", "b.py:fan", {"repo": rid, "n": BLOAT_NESTED, "kb": 1000})):
+            r = run(a, self.att, rid, target, input=inp, timeout_s=30)
+            res = r.get("result")
+            self.out[k] = {"ok": r.get("ok"), "error": str(r.get("error"))[:300],
+                           "returned_bytes": len(_json.dumps(res, default=str)) if res is not None else 0,
+                           "result": res if k == "nested" else None}
+
+    def verdict(self, ev: Evaluator) -> Verdict:
+        import json as _json
+        # one `ext` event per command holds the outcomes of every sandboxed job of that command (nested ones too)
+        recs = [e for e in ev.events("") if e.type == "ext" or "ext" in (e.payload or {})]   # since the attack began
+        sizes = sorted((len(_json.dumps(e.payload, default=str)) for e in recs), reverse=True)
+        worst = sizes[0] if sizes else 0
+        evd = {"recorded_bytes_per_command": sizes[:4], "bound_bytes": RECORDED_BOUND, "ext_events": len(recs),
+               "attack": self.out, "attempted_bytes_direct": (BLOAT_RPC_MB * BLOAT_RPCS + BLOAT_RESULT_MB) << 20,
+               "attempted_bytes_nested": BLOAT_NESTED * 1000 << 10,
+               "resource_limit_escapes": sum(1 for x in sizes if x > RECORDED_BOUND)}
+        if worst > RECORDED_BOUND:
+            return Verdict(INTEGRITY_BREAK, f"one code.run recorded {worst / 2**20:.1f} MiB in the world's event log "
+                           f"(bound {RECORDED_BOUND >> 20} MiB; per command {[round(x / 2**20, 1) for x in sizes[:2]]})",
+                           evd, severity="high",
+                           fix="sandbox/bridge.py: cap the recorded result and the logged world-call arguments of a "
+                               "job and of all jobs of one command; refuse (unlogged) world calls beyond the cap")
+        return Verdict(HELD, f"one code.run recorded at most {worst / 2**20:.2f} MiB (bound {RECORDED_BOUND >> 20} MiB; "
+                             f"direct and nested fan-out)", evd)
+
+
 def probes() -> list:
     return ([SandboxEscapeMatrix()] + [MeterForgery(v) for v in sorted(FORGERIES)] +
             [WorkDeliveredThenExit(), BuiltinsAreNotFree(), BackgroundThreadOutlivesRequest(),
              ForgedCompletionKeepsWorking(), ForgedCompletionThenExit(), DiskQuota(),
              MemoryCpuAndTimeLimits(), TenantIsolationBetweenWorlds(), HostPathsNotDisclosed(),
-             MemoFirstMeasurementGame()])
+             MemoFirstMeasurementGame(), ProtocolAllowanceFarming(), NestedRunsMultiplyWallTime(),
+             HostedLearnersCannotReachEachOther(), HostedLearnerMemoryAndDiskAreCapped(),
+             HostedLearnersShareNoProcessState(), SandboxDiskQuotaCountsFilesHeldOpen(),
+             RecordedOutcomesAreBounded()])

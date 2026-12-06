@@ -16,7 +16,12 @@ Layers (all verified by tests/test_sandbox.py):
 8. accounting from outside (D-20, `crucible.sandbox.metering`): CPU, wall time, memory, threads and disk are measured
    by the parent; the process only supplies the program's output. Threads that outlive a job, work done while idle
    and a working directory over its quota kill the worker; per-tenant uids (`SandboxConfig.tenant`) keep one world's
-   processes out of another world's process budget.
+   processes out of another world's process budget;
+9. nested jobs (a program's world call that runs another sandboxed program, at any depth) share the enclosing job's
+   time limit: the time a program spends in world calls is not counted against its own limit, so without this a
+   fan-out of nested runs of sleeping programs held the single-threaded world for hours at no CPU cost (wave 3b
+   review, probe v5.sandbox.nested_runs_multiply_wall_time). A whole call tree finishes within twice the outer
+   job's limit (its own time plus the nested jobs').
 
 If Landlock or seccomp is unavailable the runner refuses to start unless `allow_weak=True` is passed explicitly.
 """
@@ -89,6 +94,26 @@ class SandboxConfig:
 
 class SandboxUnavailable(RuntimeError):
     pass
+
+
+# ---------------------------------------------------------------------------------------------- nested time limits
+NEST_MIN_S = 0.05               # a nested job with less time than this left is refused without starting
+_NEST = threading.local()       # absolute monotonic deadline of the enclosing job's call tree (None: not nested)
+
+
+def nest_left() -> float | None:
+    """Seconds left to the enclosing job's call tree, or None when no sandboxed job is running on this thread (the
+    caller is a top-level command, a process tick or trusted code)."""
+    d = getattr(_NEST, "deadline", None)
+    return None if d is None else d - time.monotonic()
+
+
+def nested_refusal(left: float) -> dict:
+    """The outcome of a nested job refused because the enclosing job's time limit is spent (nothing ran)."""
+    return {"ok": False, "result": None, "stdout": "", "cpu_ms": 0.0, "wall_ms": 0.0, "rpc_calls": 0,
+            "error": {"type": "Timeout", "message": "the calling program's time limit is spent (nested runs share "
+                                                    f"it; {max(0.0, left):.2f}s left)"},
+            "meter": {"cpu_ns": 0, "billed_ns": 0, "killed": None, "nested_refused": True}}
 
 
 def tenant_ids(cfg: SandboxConfig) -> tuple[int, int]:
@@ -235,6 +260,7 @@ class Worker:
         # killed or evicted)
         self.cold = "always"
         self.uid: int | None = None
+        self.gid: int | None = None
         self._last_bytes = 0
 
     # ------------------------------------------------------------------ lifecycle
@@ -247,7 +273,7 @@ class Worker:
         if len(self.files) > cfg.max_files:
             raise ValueError("too many files")
         uid, gid = tenant_ids(cfg)
-        self.uid = uid
+        self.uid, self.gid = uid, gid
         os.makedirs(cfg.base_dir, exist_ok=True)
         os.chmod(cfg.base_dir, 0o711)
         with _lock:
@@ -417,12 +443,23 @@ class Worker:
         self._kill()
         return c
 
-    def _over_quota(self) -> str | None:
+    def disk_held(self) -> tuple[int, int, list[str]]:
+        """(bytes in the working directory, entries, deleted files kept alive by a mapping alone): the directory
+        listing plus the files the worker holds open after unlinking them (metering.held_bytes; a worker kept 2x
+        its quota on disk this way across jobs - wave-3b verifier)."""
         b, n = M.dir_usage(self.workdir, self.cfg.max_entries)
+        hidden, unmeasured, _ok = M.held_bytes(self.proc.pid if self.proc is not None else None, self.uid, self.gid,
+                                               self.workdir)
+        return b + hidden, n, unmeasured
+
+    def _over_quota(self) -> str | None:
+        b, n, unmeasured = self.disk_held()
         if n > self.cfg.max_entries:
             return f"more than {self.cfg.max_entries} files in the working directory"
         if b > self.cfg.disk_quota_mb * 2**20:
-            return f"working directory exceeds its {self.cfg.disk_quota_mb} MiB quota"
+            return f"working directory exceeds its {self.cfg.disk_quota_mb} MiB quota (including deleted files held open)"
+        if unmeasured:
+            return "a deleted file of the working directory is kept alive by a memory mapping alone (its size cannot be measured)"
         return None
 
     def _finish(self, ok: bool, result: Any, error: dict | None, stdout: str, *, cpu: int, job: dict,
@@ -446,7 +483,7 @@ class Worker:
                        "error": [(error or {}).get("type"), (error or {}).get("message")] if error else None}
             billed, memo = M.MEMO.bill(M.computation_key(self.cfg.meter_scope, self.files_digest, job, transcript,
                                                          outcome), cpu + fold, disk=self.cfg.memo_path,
-                                    check_ns=0 if warmup else cpu)
+                                    check_ns=0 if warmup else cpu, scope=self.cfg.meter_scope)
         billed, cpu = billed + load, cpu + fold + load
         meter = {**meter, "cpu_ns": cpu, "billed_ns": int(billed), "wall_ms": round(wall_s * 1000.0, 3),
                  **({"memo": memo} if memo else {})}
@@ -472,7 +509,20 @@ class Worker:
                                 cpu=bg, job=job, transcript=[], wall_s=0.0, meter={**empty, "background_ns": bg})
         pid = self.proc.pid
         timeout = timeout or self.cfg.job_wall_s
+        tree = getattr(_NEST, "deadline", None)          # set when this job is nested in another sandboxed job
+        if tree is not None:
+            left = tree - time.monotonic()
+            if left < NEST_MIN_S:
+                return nested_refusal(left)
+            timeout = min(float(timeout), left)
         transcript: list = []
+        _NEST.deadline = (time.monotonic() + float(timeout)) if tree is None else tree
+        try:
+            return self._run_job(job, rpc, timeout, max_rpc, t0, pid, transcript, tree, empty)
+        finally:
+            _NEST.deadline = tree
+
+    def _run_job(self, job, rpc, timeout, max_rpc, t0, pid, transcript, tree, empty) -> dict:
         # 1. work done since the previous job's result (threads or code left running): billed here, worker killed.
         # A predecessor's background work (carry_ns, the pool's debt of a worker it already killed) is billed with
         # this job too, but does not stop this fresh worker.
@@ -544,7 +594,8 @@ class Worker:
             # noisy figure ("exceeded"): another event hash.
             anchored, lv = M.MEMO.bill(M.computation_key(self.cfg.meter_scope, self.files_digest,
                                                          {"kind": "load", "target": target}, [], {}),
-                                       load_ns, disk=self.cfg.memo_path, floor_ns=M.LOAD_FREE_NS)
+                                       load_ns, disk=self.cfg.memo_path, floor_ns=M.LOAD_FREE_NS,
+                                       scope=self.cfg.meter_scope)
         else:
             anchored, lv = load_ns, None
         load_bill = max(0, anchored - M.LOAD_FREE_NS)
@@ -583,7 +634,10 @@ class Worker:
                     pause = time.monotonic()
                     ok, val = rpc(str(msg.get("tool", "")), msg.get("args") if isinstance(msg.get("args"), dict) else {})
                     spent = time.monotonic() - pause
-                    deadline += spent                 # time spent in the broker is not the program's
+                    if tree is None:                  # time spent in the broker is not the program's own ...
+                        deadline += spent
+                    else:                             # ... but a nested job never outlives its call tree
+                        deadline = min(deadline + spent, tree)
                     broker_s += spent
                 transcript.append([str(msg.get("tool", "")), M.digest(msg.get("args")), bool(ok), M.digest(val)])
                 reply = {"op": "rpc_result", "id": rid, "ok": ok, **({"result": val} if ok else {"error": val})}
@@ -600,7 +654,7 @@ class Worker:
                 c_end = M.cpu_ns(pid)
                 n_thr = M.threads(pid)
                 hwm = M.hwm_kb(pid)
-                disk, _n = M.dir_usage(self.workdir, self.cfg.max_entries)
+                disk, _n, _unm = self.disk_held()
                 killed = None
                 if n_thr > 1:
                     killed = f"{n_thr - 1} thread(s) outlived the job"

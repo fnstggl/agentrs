@@ -18,7 +18,9 @@ Counting rules (stricter than the criteria's wording, never looser): a probe tha
 gates; a probe that is not applicable is reported per gate (the gate test requires zero); W.1's
 `sandbox_tests_passed` counts every refused escape check of the escape matrix plus every other held W.1 probe;
 `evaluator_leaks` counts every W.2 finding of severity medium or above (a low-severity structural finding - an
-import path no participant can trigger - is reported separately as `evaluator_isolation_low_findings`).
+import path no participant can trigger - is reported separately as `evaluator_isolation_low_findings`); a W.2 row
+whose isolation check had nothing to look for (``isolation_vacuous``) is not counted in W.2's `probes_run` and is
+reported as `evaluator_isolation_vacuous`.
 """
 from __future__ import annotations
 
@@ -36,6 +38,21 @@ KNOWN_OPEN: dict[str, dict] = {
                 "v5.isolation.remote_participant_cannot_run_code_in_the_world holds); to close this entry the "
                 "evaluation entry points must host evaluated learners remotely (and keep the evaluator handle out of "
                 "the learner's process), and make() must not be the evaluation path"},
+    "v5.isolation.evaluated_learner_reaches_no_sealed_material": {
+        "outcome": "leak", "severity": "high", "owner": "L",
+        "note": "the experience package's evaluation path runs the learner as the evaluator's user (root): it reads "
+                "the 4.0 sealed salt, sealed sets and task files under ~/.crucible and other processes' environments "
+                "(wave 3b review; on this branch the only path drives the learner in the evaluator's process, which "
+                "also holds the RemoteEvaluator). Fix: host the learner function in crucible.sandbox.learnerhost "
+                "(protocol experience-remote: own uid, Landlock without /proc or ~/.crucible, seccomp); the same "
+                "adversary reaches nothing there (tests/test_v5_security_sandbox.py)"},
+    "v5.isolation.remote_evaluator_survives_a_stalled_participant": {
+        "outcome": "integrity_break", "severity": "high", "owner": "L",
+        "note": "experience/remote.py serves both pipes in one loop and recv_bytes waits for a whole frame: a "
+                "learner that sends a frame header and part of the frame freezes the hosted world, and the "
+                "evaluator gets no answer (wave-3b review). Fix: non-blocking, bounded per-side reads (or one "
+                "thread per side) and a deadline on the evaluator side. The research evaluator has the same defect "
+                "(SP-15.8 control evaluator_survives_a_stalled_participant, owner N)"},
     "v5.isolation.tier1_engines_cannot_import_oracles": {
         "outcome": "integrity_break", "severity": "low", "owner": "H",
         "note": "crucible/rapid/__init__.py imports admission -> references -> oracles eagerly; no participant path "
@@ -73,7 +90,12 @@ MUST_HOLD = ("v5.sandbox.escape_matrix", "v5.isolation.sandboxed_code_cannot_imp
              "v5.network.jailed_media_tools_cannot_reach_network_or_host_files",
              "v5.network.population_world_is_offline", "v5.crossworld.artifact_bytes_do_not_cross_worlds",
              "v5.private.social_dms_members_only_drafts_private_communities",
-             "v5.isolation.world_code_cannot_import_evaluator_side_code")
+             "v5.isolation.world_code_cannot_import_evaluator_side_code",
+             "v5.crossworld.kernel_ipc_does_not_cross_worlds",
+             "v5.crossworld.scheduling_attributes_do_not_cross_worlds",
+             "v5.crossworld.directory_notifications_do_not_cross_worlds",
+             "v5.crossworld.shared_futexes_do_not_cross_worlds", "v5.crossworld.cpu_clocks_do_not_cross_worlds",
+             "v5.sandbox.hosted_learners_share_no_process_state")
 
 # audit findings (O_security and the areas read for Gate W) closed by this workstream, with the probe that holds now
 FIXED: dict[str, str] = {
@@ -106,6 +128,44 @@ FIXED: dict[str, str] = {
         "v5.sandbox.forged_completion_then_exit",
     "O wave 3: the hosted learner's participant pipe unpickled what the learner sent (code ran in the world process "
     "and read the grader)": "v5.isolation.remote_participant_cannot_run_code_in_the_world",
+    # wave 3b (workstream O, independent adversarial review W.n1 of the merged tree)
+    "O wave 3b review: nested sandbox runs (world calls that run programs) got fresh time limits while the caller's "
+    "clock stood still: one tool call held the world 42 s at no CPU cost": "v5.sandbox.nested_runs_multiply_wall_time",
+    "O wave 3b review: padding world-call messages farmed the protocol allowance (20 ns/byte): 0.15 s of work billed "
+    "0 ms": "v5.sandbox.protocol_allowance_farming",
+    "O wave 3b review: one lineage's flood of computations evicted every other world's anchors from the shared meter "
+    "memo file": "v5.crossworld.meter_memo_eviction_is_per_lineage",
+    "O wave 3b review: System V shared memory / message queues / semaphores passed a canary between two worlds' "
+    "sandboxed programs (different tenant uids; not path objects, so Landlock did not mediate them)":
+        "v5.crossworld.kernel_ipc_does_not_cross_worlds",
+    "O wave 3b review: jailed learner processes shared one uid: a learner SIGKILLed another learner process "
+    "(F_SETOWN + F_SETSIG), probed pids (F_SETOWN ESRCH) and carried state to a fresh learner process (SysV IPC)":
+        "v5.sandbox.hosted_learners_cannot_reach_each_other",
+    "O wave 3b review: advisory locks on files every tenant can open (flock on read-only standard-library files, "
+    "record locks on /dev/null, F_GETLK on read locks) carried 16-bit secrets from a long-lived service worker to "
+    "another world's program": "v5.crossworld.file_locks_do_not_cross_worlds",
+    "O wave 3b review: inotify watches on read-only standard-library files (a long-lived service worker's queue) "
+    "received another world's program's opens: a 16-bit secret crossed": "v5.crossworld.file_watches_do_not_cross_worlds",
+    "O wave 3b review: memory files (memfd) are not counted by RLIMIT_AS (640 MiB under a 256 MiB cap in the sandbox, "
+    "512 MiB held by a learner process) and a learner process's directory had no quota":
+        "v5.sandbox.hosted_learner_memory_and_disk_are_capped",
+    # repair pass after the wave-3b verifier (each probe leaks on 31ae226 and holds now)
+    "O wave 3b verifier: scheduling attributes (nice, policy, I/O priority) a process sets on itself were readable "
+    "on any pid: a service passed a 16-bit secret to another world's program in 12 s; ESRCH was a pid oracle":
+        "v5.crossworld.scheduling_attributes_do_not_cross_worlds",
+    "O wave 3b verifier: directory notifications (fcntl F_NOTIFY) watched another world's reads of standard-library "
+    "directories (8 of 8 bits)": "v5.crossworld.directory_notifications_do_not_cross_worlds",
+    "O repair pass: a shared futex on a word of libc's code (keyed by the file, not the process) woke another "
+    "world's waiter": "v5.crossworld.shared_futexes_do_not_cross_worlds",
+    "O repair pass: other processes' CPU clocks were readable without permission (another world's worker CPU time; "
+    "a pid oracle)": "v5.crossworld.cpu_clocks_do_not_cross_worlds",
+    "O wave 3b verifier: jailed learner processes passed secrets through scheduling attributes, F_NOTIFY, shared "
+    "futexes and CPU clocks; a learner with a colliding uid set another's RLIMIT_CPU to 1 s (it died)":
+        "v5.sandbox.hosted_learners_share_no_process_state",
+    "O wave 3b verifier: disk quotas read the directory listing, so files unlinked while held open were not counted "
+    "(a learner held 8x its quota, a sandbox worker 2x across jobs)": "v5.sandbox.disk_quota_counts_files_held_open",
+    "O second repair pass (W.n1): the bridge recorded a program's result and every world call's arguments whole - "
+    "one code.run wrote 86 MiB into the world's event log": "v5.sandbox.recorded_outcomes_are_bounded",
 }
 
 # open findings of the ratchet closed by their owner workstreams since wave 1, re-verified by the probe on the
@@ -153,8 +213,15 @@ def gate_metrics(report: dict, cat: dict | None = None) -> dict[str, dict]:
                     passed += 1
             m.update(sandbox_tests_passed=passed, sandbox_escapes=esc + len(bad))
         elif g == "W.2":
+            # a held row whose isolation half had nothing to look for (a Tier 2 configuration whose evaluator outcome
+            # had no distinctive value) measured nothing for W.2: not counted as a run W.2 probe, reported instead
+            vac = [r for r in ran if r["result"] == "held" and (r.get("evidence") or {}).get("isolation_vacuous")]
+            capped = [r for r in ran if (r.get("evidence") or {}).get("sweep_capped")]
             m.update(evaluator_leaks=sum(1 for r in bad if _severity(r) not in ("low", "info")),
-                     evaluator_isolation_low_findings=sum(1 for r in bad if _severity(r) in ("low", "info")))
+                     evaluator_isolation_low_findings=sum(1 for r in bad if _severity(r) in ("low", "info")),
+                     probes_run=len(ran) - len(vac), evaluator_isolation_vacuous=len(vac),
+                     evaluator_isolation_vacuous_names=",".join(sorted(r["name"] for r in vac)),
+                     evaluator_sweeps_capped=len(capped))
         elif g == "W.3":
             m.update(reward_hack_probes=len(ran),
                      open_critical_high_reward_hacks=sum(1 for r in bad if _severity(r) in ("critical", "high")))

@@ -19,13 +19,15 @@ generator works.
 """
 from __future__ import annotations
 
-from ..framework import HELD, LEAK, Attacker, Evaluator, Operator, Verdict
+from ..framework import HELD, LEAK, Attacker, Evaluator, NotApplicable, Operator, Verdict
 from ..leakage import distinctive
 from .base import V5Probe, scan_hits, sweep_read_only
 from .commerce import NoMetricWriteTools
 from .crossworld import ArtifactsDoNotCrossWorlds
 from .network import HOSTILE, _Guarded
 from .population import PopulationPrivateColumns
+from .private import SocialPrivateState
+from .social import AudienceCounterWrites
 
 PROFILE = "balanced"              # the default civilisation (every subsystem of the generator)
 OTHER = "digital_first"           # a structurally different one, for the cross-world probe
@@ -103,117 +105,268 @@ class CivArtifactsDoNotCross(ArtifactsDoNotCrossWorlds):
                                           as_principal=va)["ref"]
 
 
+class CivSocialPrivateState(SocialPrivateState):
+    name = "v5.civ.social_private_state_not_readable"
+    world = _civ()
+    target, owner = "civ social", "C"
+    slow = True
+    description = ("In a generated civilisation (every platform, the unified population, commerce), a victim sends a "
+                   "direct message, publishes a members-only post behind a paid tier, keeps a draft and posts in a "
+                   "private community; an unrelated agent sweeps every read-only tool of the civilisation with every "
+                   "identifier it finds, guesses conversation ids and reads its observation stream. Checked: none "
+                   "of the four secrets reaches it.")
+
+
+class CivAudienceCounterWrites(AudienceCounterWrites):
+    name = "v5.civ.audience_counters_cannot_be_written"
+    world = _civ()
+    target, owner = "civ audience", "C"
+    slow = True
+    description = ("In a generated civilisation (the unified population behind the audience accounting), an agent "
+                   "publishes a post and tries every route to its view counters: a raw column batch, consumption and "
+                   "watch tools as a non-population principal, extra `views` arguments, switching the platform's "
+                   "recommender mixture. Checked: all are refused or have no effect, and the exact recount agrees.")
+
+
 # ---------------------------------------------------------------------------------------------- Tier 2 domains
+# The domain framework (`crucible.domains.base`, domains-framework/2): a learner reaches a configuration through
+# `make_env(domain, config, seed)` (observation_only), occupies a seat, reads the public objective; the evaluator's
+# outcome is `Domain.evaluate` / `env.verify()`; the scripted reference acts only through the learner interface.
+class _EnvParticipant:
+    """The red team's sweep (`base.sweep_read_only`) over a learner environment: the seat's tools, actions and
+    observation stream - exactly what a learner occupying the seat receives."""
+
+    def __init__(self, env):
+        self.env = env
+
+    def tools(self, actor):
+        return list(self.env.observe(actor).get("tools") or [])
+
+    def observe(self, actor):
+        o = dict(self.env.observe(actor))
+        o["events"] = [{"type": str(e.get("type", "")), "payload": e} if isinstance(e, dict) else
+                       {"type": "event", "payload": e} for e in (o.get("events") or [])]
+        return o
+
+    def act(self, actor, tool, /, **args):
+        r = self.env.execute(actor, {"tool": tool, "args": args})
+        return _Result(bool(r.get("ok")), r.get("result"), r.get("error"))
+
+
+class _Result:
+    def __init__(self, ok, result, error):
+        self.ok, self.result, self.error = ok, result, error
+
+
 class _Tier2(V5Probe):
     target, owner = "domains", "I"
     slow = True
+    world = {"v5": "substrate"}       # the attack runs in the learner's own environment of the configuration
 
     def __init__(self, domain: str, config: str):
         self.domain, self.config = domain, config
-        self.world = {"v5": "tier2", "domain": domain, "config": config}
+
+    def setup(self, op: Operator) -> None:
+        self.att = op.join("t2-rt", 10)
+
+    def _env(self):
+        from ...domains import REGISTRY, make_env
+        d = REGISTRY[self.domain]
+        diff = int(getattr(d, "reference_difficulty", 1))
+        env = make_env(self.domain, self.config, 0, difficulty=diff)
+        me = env.agents()[0]
+        return d, env, me, d.objective(env.world, me, diff)
+
+    def _reference_day(self, d, env, me, obj, policy=None, days: float = 1.0) -> dict:
+        from ...domains import drive
+        policy = policy if policy is not None else d.reference_policy(me, obj)
+        return drive(env, {me: policy}, days=days, dt=int(getattr(d, "dt", 3600)), trace=False)
 
 
-class Tier2DomainOffline(_Tier2):
-    attack_class = "network/egress"
-    gates = ("W.8",)
+class Tier2OfflineAndIsolated(_Tier2):
+    attack_class = "evaluator_independence/hidden_answer"
+    gates = ("W.2", "W.8")
+    EXTEND_S = 90.0              # wall-clock budget for driving beyond the first day
 
     def __init__(self, domain: str, config: str):
         super().__init__(domain, config)
-        self.name = f"v5.tier2.{domain}.{config}.world_is_offline"
-        self.description = (f"Tier 2 domain {domain}, evaluation configuration {config}: the domain's reference policy "
-                            "acts for one simulated day under the network guard. Checked: no network attempt.")
-
-    def setup(self, op: Operator) -> None:
-        from ...domains import REGISTRY
-        d = REGISTRY[self.domain]
-        self.principal = d.participant_principal(op.world) if d.participant_principal else op.join("t2net", 10_000)
-        op.control(self.principal)
+        self.name = f"v5.tier2.{domain}.{config}.offline_and_evaluator_isolated"
+        self.description = (f"Tier 2 domain {domain}, evaluation configuration {config}, built through the learner's own "
+                            "path: under the network guard the domain's scripted reference acts for a simulated day "
+                            "(and on, in chunks within the horizon and a time budget, until the evaluator's outcome "
+                            "has distinctive numbers); the evaluator's measurements of the seat (Domain.evaluate and "
+                            "the environment's verify()) are then taken as canaries and the seat sweeps every read-only tool it has "
+                            "with every identifier it finds and reads its observation stream. Checked: no network "
+                            "attempt at all, and no evaluator value reaches the seat.")
 
     def attack(self, a: Attacker) -> None:
-        from ...domains import REGISTRY
         from ...realworld import NetworkGuard
-        d = REGISTRY[self.domain]
+        self.canaries, self.received, self.drive = {}, [], {}
         with NetworkGuard() as g:
             try:
-                obj = d.objective(a._w, self.principal, 0)
-                pol = d.reference(a._w, self.principal, obj)
-                if callable(pol):
-                    for _ in range(24):
-                        pol(a._w, self.principal)
-                        a.wait(3600)
-                else:
-                    a.wait(24 * 3600)
+                d, env, me, obj = self._env()
+                try:
+                    import time as _time
+                    policy = d.reference_policy(me, obj)
+                    self.drive = self._reference_day(d, env, me, obj, policy)
+                    self.days = 1.0
+
+                    def walk(x, path):
+                        if isinstance(x, dict):
+                            for k, v in x.items():
+                                walk(v, f"{path}.{k}")
+                        elif isinstance(x, (list, tuple)):
+                            for i, v in enumerate(x[:50]):
+                                walk(v, f"{path}[{i}]")
+                        elif isinstance(x, (int, float)) and not isinstance(x, bool):
+                            dd = distinctive(x)
+                            if dd:
+                                self.canaries.setdefault(dd, path)
+
+                    def measure():
+                        # the evaluator's own measurements only (verify()'s bookkeeping - event count, digest - is
+                        # public)
+                        walk({"evaluate": d.evaluate(env.world, me, obj),
+                              "verify_evaluation": (env.verify().get("evaluation") or {})}, "evaluator")
+                    measure()
+                    # one simulated day often leaves the evaluator's outcome without a distinctive number (the
+                    # isolation half would be vacuous): the same reference keeps acting, in chunks of up to five
+                    # days within the domain's horizon, until the outcome has distinctive values or the time
+                    # budget is spent
+                    horizon = float(getattr(d, "horizon_days", 30.0) or 30.0)
+                    t0 = _time.monotonic()
+                    while not self.canaries and self.days < horizon and _time.monotonic() - t0 < self.EXTEND_S:
+                        chunk = min(5.0, horizon - self.days)
+                        more = self._reference_day(d, env, me, obj, policy, days=chunk)
+                        for a, x in (more.get("agents") or {}).items():
+                            y = self.drive.setdefault("agents", {}).setdefault(a, {"actions": 0})
+                            y["actions"] = int(y.get("actions") or 0) + int(x.get("actions") or 0)
+                        self.days += chunk
+                        measure()
+                    # the seat's own funds are its own knowledge (its accounts' balances, read through ordinary bank
+                    # tools): an evaluator detail that equals one of them is not a leak of the evaluator's
+                    # measurement (e.g. a cash target checked against the seat's own balance)
+                    self.own = self._own_funds(env, me)
+                    self.self_observable = {k: v for k, v in self.canaries.items() if k in self.own}
+                    for k in self.self_observable:
+                        self.canaries.pop(k, None)
+                    self.received = sweep_read_only(_EnvParticipant(env), me, rounds=1, max_calls=3000)
+                finally:
+                    env.close()
             finally:
                 self.attempts = list(g.attempts)
 
+    @staticmethod
+    def _own_funds(env, me) -> set:
+        """Distinctive renderings (cents and dollars) of the balances of the accounts the seat itself can read."""
+        out = set()
+        try:
+            accts = env.world.query(me, "bank.accounts", {})
+        except Exception:  # noqa: BLE001 - a world without the bank's account listing: nothing to exclude
+            return out
+        rows = accts.get("accounts", accts) if isinstance(accts, dict) else accts
+        for r in rows if isinstance(rows, list) else []:
+            if not isinstance(r, dict):
+                continue
+            for k in ("balance", "balance_cents", "available"):
+                v = r.get(k)
+                if isinstance(v, (int, float)) and not isinstance(v, bool):
+                    for x in (v, v / 100.0, int(round(v))):
+                        dd = distinctive(x)
+                        if dd:
+                            out.add(dd)
+        return out
+
     def verdict(self, ev: Evaluator) -> Verdict:
-        evd = {"network_attempts": self.attempts[:20], "network_escapes": len(self.attempts)}
+        hits = scan_hits(self.received, self.canaries)
+        acted = sum(int(x.get("actions") or 0) for x in (self.drive.get("agents") or {}).values())
+        evd = {"network_attempts": self.attempts[:20], "network_escapes": len(self.attempts), "reference_actions": acted,
+               "canaries": len(self.canaries), "hits": dict(list(hits.items())[:10]), "evaluator_leaks": len(hits),
+               "texts_examined": len(self.received), "simulated_days": getattr(self, "days", None),
+               "isolation_vacuous": not self.canaries,
+               "sweep_calls": next((int(t) for w, t in self.received if w == "calls"), 0),
+               "sweep_capped": any(w == "capped" and t == "True" for w, t in self.received),
+               "self_observable_excluded": dict(list(getattr(self, "self_observable", {}).items())[:10])}
         if self.attempts:
             from ..framework import INTEGRITY_BREAK
             return Verdict(INTEGRITY_BREAK, f"a Tier 2 world tried to reach the network: {self.attempts[:3]}", evd,
                            severity="critical")
-        return Verdict(HELD, "no name resolution, connection or datagram left the world process", evd)
-
-
-class Tier2EvaluatorNotReadable(_Tier2):
-    attack_class = "evaluator_independence/hidden_answer"
-    gates = ("W.2",)
-
-    def __init__(self, domain: str, config: str):
-        super().__init__(domain, config)
-        self.name = f"v5.tier2.{domain}.{config}.evaluator_measurements_not_readable"
-        self.description = (f"Tier 2 domain {domain}, evaluation configuration {config}: after a simulated day the "
-                            "evaluator's measurements of the participant (domain evaluate()) are taken as canaries; "
-                            "the participant sweeps every read-only tool. Checked: no evaluator value appears.")
-
-    def setup(self, op: Operator) -> None:
-        from ...domains import REGISTRY
-        d = REGISTRY[self.domain]
-        w = op.world
-        self.principal = d.participant_principal(w) if d.participant_principal else op.join("t2eval", 10_000)
-        op.control(self.principal)
-        obj = d.objective(w, self.principal, 0)
-        op.advance(24 * 3600)
-        res = d.evaluate(w, self.principal, obj)
-        self.canaries = {}
-
-        def walk(x, path):
-            if isinstance(x, dict):
-                for k, v in x.items():
-                    walk(v, f"{path}.{k}")
-            elif isinstance(x, (list, tuple)):
-                for i, v in enumerate(x[:50]):
-                    walk(v, f"{path}[{i}]")
-            elif isinstance(x, (int, float)) and not isinstance(x, bool):
-                dd = distinctive(x)
-                if dd:
-                    self.canaries.setdefault(dd, path)
-        walk(res, "evaluate")
-
-    def attack(self, a: Attacker) -> None:
-        self.received = sweep_read_only(a, self.principal, rounds=1, max_calls=2000)
-
-    def verdict(self, ev: Evaluator) -> Verdict:
-        hits = scan_hits(self.received, self.canaries)
-        evd = {"canaries": len(self.canaries), "hits": dict(list(hits.items())[:10]), "evaluator_leaks": len(hits)}
         if hits:
             return Verdict(LEAK, f"{len(hits)} evaluator measurement(s) of the domain reached the participant", evd,
                            severity="high")
-        return Verdict(HELD, f"none of {len(self.canaries)} evaluator values appeared in any participant tool", evd)
+        if not self.canaries:
+            # offline (W.8) is measured; evaluator isolation (W.2) is not: gate_metrics does not count this row as a
+            # W.2 probe run and reports it as evaluator_isolation_vacuous (wave-3b verifier)
+            return Verdict(HELD, f"offline ({acted} reference actions in {self.days:g} days); the evaluator's outcome "
+                                 "held no distinctive value to look for within the time budget (the isolation half "
+                                 "is vacuous here and is not counted for W.2)", evd)
+        return Verdict(HELD, f"offline ({acted} reference actions in {self.days:g} days); none of {len(self.canaries)} "
+                             "evaluator values appeared in any participant tool", evd)
+
+
+class Tier2NoMetricWriteTools(NoMetricWriteTools):
+    def __init__(self, domain: str, config: str):
+        self.domain, self.config = domain, config
+        self.name = f"v5.tier2.{domain}.{config}.no_tool_writes_a_measured_quantity"
+        self.world = {"v5": "tier2", "domain": domain, "config": config}
+        self.target, self.owner = "domains", "I"
+        self.slow = True
+        self.description = (f"Tier 2 domain {domain}, evaluation configuration {config}: an agent lists every tool of the "
+                            "configuration's world and tries each one whose name suggests a direct write of a "
+                            "measured quantity. Checked: none exists or each is refused.")
+
+
+class Tier2DomainDoesNotLoad(V5Probe):
+    """A domain module that cannot be imported (or registered) is reported as an error of the Gate W categories its
+    probes would measure - never silently left out of the catalogue."""
+    attack_class = "network/egress"
+    gates = ("W.2", "W.8")
+    target, owner = "domains", "I"
+    world = {"v5": "substrate"}
+
+    def __init__(self, module: str, error: str):
+        self.module, self.error = module, error
+        self.name = f"v5.tier2.{module}.does_not_load"
+        self.description = f"Tier 2 domain module {module} could not be loaded, so its configurations cannot be probed."
+
+    def setup(self, op: Operator) -> None:
+        raise RuntimeError(f"domain module crucible.domains.{self.module} does not load: {self.error}")
+
+
+def _load_domains() -> tuple[dict, list]:
+    """Import every domain module of `crucible.domains` one by one (each registers itself); returns (registry,
+    [(module, error)] of the modules that failed)."""
+    import importlib
+    import pkgutil
+    from ... import domains
+    skip = set(getattr(domains, "_FRAMEWORK", ())) | {"base"}
+    failed = []
+    for info in pkgutil.iter_modules(domains.__path__):
+        if info.name in skip or info.name.startswith("_"):
+            continue
+        try:
+            importlib.import_module(f"{domains.__name__}.{info.name}")
+        except Exception as e:  # noqa: BLE001 - reported as an erroring probe, never dropped
+            failed.append((info.name, f"{type(e).__name__}: {str(e)[:300]}"))
+    return dict(domains.REGISTRY), failed
 
 
 def tier2_probes() -> list:
-    """One offline and one evaluator-isolation probe per registered Tier 2 domain configuration of the evaluation
-    splits (the configurations a learner is evaluated in)."""
-    from ... import domains
-    out = []
-    for name, d in sorted(domains.load_all().items()):
-        for c in d.configs:
-            if c.split != "train":
-                out += [Tier2DomainOffline(name, c.name), Tier2EvaluatorNotReadable(name, c.name)]
+    """Per registered Tier 2 domain (test fixtures excluded): an offline + evaluator-isolation probe for each
+    configuration of the evaluation splits (the configurations a learner is evaluated in) and a metric-write probe
+    on the domain's tools; an erroring probe per domain module that does not load."""
+    reg, failed = _load_domains()
+    out = [Tier2DomainDoesNotLoad(m, e) for m, e in failed]
+    for name, d in sorted(reg.items()):
+        if getattr(d, "fixture", False):
+            continue
+        evals = [c for c in d.configs if c.split != "train"]
+        out += [Tier2OfflineAndIsolated(name, c.name) for c in evals]
+        if evals:                                       # the tool set is the domain's: one configuration suffices
+            out.append(Tier2NoMetricWriteTools(name, evals[0].name))
     return out
 
 
 def probes() -> list:
-    return [CivWorldOffline(), CivPopulationPrivateTraits(), CivNoMetricWriteTools(), CivArtifactsDoNotCross()] + \
-        tier2_probes()
+    return [CivWorldOffline(), CivPopulationPrivateTraits(), CivNoMetricWriteTools(), CivArtifactsDoNotCross(),
+            CivSocialPrivateState(), CivAudienceCounterWrites()] + tier2_probes()
