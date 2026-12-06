@@ -122,7 +122,7 @@ class WorldPool:
         for i, (p, s) in enumerate(zip(self.params, self.states)):
             arrays.update({f"p{i}/{k}": v for k, v in p.items()})
             arrays.update({f"s{i}/{k}": v for k, v in s.items()})
-        tmp = d / f"pool-{key}.tmp.npz"
+        tmp = d / f"pool-{key}.{os.getpid()}.tmp.npz"
         np.savez_compressed(tmp, **arrays)
         os.replace(tmp, d / f"pool-{key}.npz")
         (d / f"pool-{key}.json").write_text(json.dumps(self.manifest(), indent=1))

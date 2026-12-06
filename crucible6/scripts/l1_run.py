@@ -154,6 +154,7 @@ def main():
     ap.add_argument("--control-rollouts", type=int, default=8)
     ap.add_argument("--devices", type=int, default=1, help="XLA host devices for data-parallel training (pmap)")
     ap.add_argument("--allow-public-salt", action="store_true")
+    ap.add_argument("--hp", nargs="*", default=[], help="PPO hyperparameter overrides key=value (pilots only)")
     a = ap.parse_args()
 
     commit = sh(["git", "-C", str(C.ROOT), "rev-parse", "HEAD"])
@@ -163,6 +164,13 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     cfg = C.CFG
     hp_base = dict(C.PPO)
+    if a.hp and not a.pilot:
+        raise SystemExit("--hp overrides are for pilots; a registered run uses l1_common.PPO")
+    for kv in a.hp:
+        k, v = kv.split("=", 1)
+        if k not in hp_base:
+            raise SystemExit(f"unknown hyperparameter {k}")
+        hp_base[k] = type(hp_base[k])(v) if not isinstance(hp_base[k], bool) else v.lower() in ("1", "true", "yes")
     steps_per_update = hp_base["n_steps"] * a.n_worlds * cfg.n_agents
     n_updates = max(1, -(-a.agent_steps // steps_per_update))
     n_updates = -(-n_updates // a.chunk) * a.chunk
@@ -174,7 +182,7 @@ def main():
     manifest = {
         "experiment": C.EXPERIMENT_ID, "pilot": bool(a.pilot), "run_id": run_id, "commit": commit,
         "worktree_dirty": dirty, "argv": sys.argv, "config": json.loads(cfg.to_json()), "mode": C.MODE,
-        "horizon": C.HORIZON, "ppo": hp.to_dict(), "learner_seeds": a.seeds, "n_worlds_parallel": a.n_worlds,
+        "horizon": C.HORIZON, "ppo": hp.to_dict(), "hp_overrides": a.hp, "learner_seeds": a.seeds, "n_worlds_parallel": a.n_worlds,
         "budget": {"agent_steps_requested": a.agent_steps, "n_updates": n_updates, "steps_per_update": steps_per_update,
                    "agent_steps_per_seed": n_updates * steps_per_update},
         "train_world_seeds": {"first": tr_seeds[0], "count": len(tr_seeds)},
