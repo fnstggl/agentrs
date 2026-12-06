@@ -76,7 +76,14 @@ def admit(cfg: WorldConfig, params: dict, state0: dict, ticks: int = STABILITY_T
     if R == 0:
         reasons.append("no reactions")
 
-    # (b) stable + (c) nondegenerate: a no-agent run on the reference backend
+    # (b) stable + (c) nondegenerate: a no-agent run on the reference backend (skipped for malformed worlds)
+    if not checks["well_formed"]:
+        checks["stable"] = checks["nondegenerate"] = False
+        details["stable"] = details["nondegenerate"] = {"skipped": "not well-formed"}
+        checks["intervention_opportunity"] = checks["observable_consequence"] = False
+        details["intervention"] = {"skipped": "not well-formed"}
+        reasons += [n for n, ok in checks.items() if not ok]
+        return {"admitted": False, "checks": checks, "details": details, "reasons": reasons}
     s0 = {k: np.array(v, copy=True) for k, v in state0.items()}
     s0["agent_alive"][:] = 0
     s0["agent_energy"][:] = 0
