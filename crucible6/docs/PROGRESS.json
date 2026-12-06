@@ -27,12 +27,14 @@
    "done": [
     "Crucible 5 recovered and pushed (feat/crucible-5-recovered, tag c5-recovered-20261206)",
     "contracts v1 written (config/schema/rng, INTERFACE_CONTRACTS, ARCHITECTURE)",
-    "records created (MASTER_SPEC verbatim, RECOVERY, DECISION_LOG, DEFECTS, ACCEPTANCE_MANIFEST, EXPERIMENT_REGISTRY, WORKSTREAMS)"
+    "records created (MASTER_SPEC verbatim, RECOVERY, DECISION_LOG, DEFECTS, ACCEPTANCE_MANIFEST, EXPERIMENT_REGISTRY, WORKSTREAMS)",
+    "environment provisioned (venv /workspace/venvs/crucible, 8 models, 4/5 datasets; record in docs/env/)",
+    "research: C5 reuse assessment (D6-8) and external implementations survey (D6-10) committed",
+    "contract v1.1 (D6-11)"
    ],
    "running": [
-    "provisioning venv /workspace/venvs/crucible + public datasets + HF weights",
-    "research: external implementations survey",
-    "research: C5 reuse assessment"
+    "WS-A: Crucible 5 regression baseline (c6/a-baseline)",
+    "WS-O: legacy learner-jail fix (c6/o-legacy)"
    ],
    "remaining": [
     "C5 regression baseline with the provisioned env (WS-A)",
@@ -43,7 +45,7 @@
   {
    "id": "M1",
    "title": "Minimal learnable universe",
-   "status": "NOT_STARTED",
+   "status": "IN_PROGRESS",
    "deliverables": [
     "gen + ref backend with exact invariants (E2)",
     "jaxb backend bit-equal to ref (E10 partial) + measured throughput",
@@ -51,6 +53,19 @@
     "OOD chemistry generation (E6)",
     "env observe/signals/VecEnv",
     "Track A random/frozen/recurrent PPO; L1 experiment registered then run"
+   ],
+   "merged": [
+    {
+     "branch": "c6/cd",
+     "merge": "16f0500cd",
+     "what": "generator + reference backend",
+     "lead_verification": "72 tests passed on merged tree; independent spot check 6 fresh worlds x 300 ticks: exact energy/atom balance, bit-identical reruns"
+    }
+   ],
+   "running": [
+    "c6/m JAX backend (bit-equal vs ref reported at c1a6a17ae; C4 mirror pending)",
+    "c6/b kernel store",
+    "c6/el env + learners"
    ]
   }
  ],
