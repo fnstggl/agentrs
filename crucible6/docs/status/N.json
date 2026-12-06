@@ -239,5 +239,23 @@
     "what": "v3 observe must accept a delivery filter (controls.OnlineControl.deliver) applied to receivers' view only, so C1-C4 never change the world state or speakers' costs"
    }
   ]
+ },
+ "E7": {
+  "state": "E7/v2 preregistered in evidence/PROCEDURES.md (appended; E7/v1 text unchanged and never run); awaiting the lead's registration and the prerequisites",
+  "deviation_from_v1": [
+   "V3-5 line of sight sender->receiver (ruling M12)",
+   "V3-9 heard_count counts speaking senders only (M13)",
+   "V3-10 cost counterfactual replaced by check a (environment=False) and check b (full dynamics, enumerated causes)",
+   "V3-11 env.observe v3 (EL) + jaxb.observe_v3 (WS-M) required, with an equality criterion",
+   "TRANSFER coverage moved to a crowded E7-T unit with a face-and-give controller (pilot: 0 TRANSFER_M with the random controller)"
+  ],
+  "oracle": "evalx/comm/e7oracle.py: own sender->receiver Bresenham (equal to ref.step3.bresenham on all offsets within Chebyshev 6; 32/120 asymmetric within Chebyshev 5), reach, speaking, heard_count (M13), inbox, check_delivery with coverage, cost_local (check a), cost_full (check b with causes speaker_death / heat_threshold:{reaction, excitation, bond_melt})",
+  "pilot": "/workspace/crucible6-runs/acceptance/E7/pilot-v2-oracle (pilot seeds 9,800,000+): 0 mismatches, check a 2,759 exact / 30 unaffordable / 7 expected deaths / 0 fail, check b 0 unexplained; E7-T 242 TRANSFER_E, 245 TRANSFER_M",
+  "prerequisites_missing": [
+   "reference env.observe v3 (EL)",
+   "jaxb v3 step and jaxb.observe_v3 merged into feat (c6/m 1924c8d07, 970484256)",
+   "lead's schema3 patch (CD V3-1): config.WorldConfig.m3 and kernel.canon hashing the full v3 state (lead-owned config.py / schema.py / kernel/canon.py)"
+  ],
+  "reading_for_lead": "check b enumerates excitation firing and bond melting next to heat-activated reactions (all three are heat-threshold processes of v2 step 6)"
  }
 }

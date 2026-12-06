@@ -197,3 +197,19 @@ statistics with evaluator-registered meanings, shared-policy runs report-only, c
 Scripted prototypes show the configured worlds reward communication (not that any learner learns it). Given
 single-agent learning reaches ~1.3% of the ceiling today (EL_intake.md), M3 learning starts on the easiest
 scout/forager and expert/novice levels.
+
+## D6-26 E7 oracle readings (M12, M13) and E7/v2 before any E7 run (2026-12-06)
+CD's ref v3 check against the registered E7/v1 found four problems (docs/status/CD.json V3-5, V3-9, V3-10, V3-11).
+Rulings: **M12** line of sight is drawn from sender to receiver with ref.step3.bresenham's integer error form and
+tie-breaking, cells strictly between, any ROCK blocks; the asymmetry (32 of 120 offsets within Chebyshev 5) is a
+documented property of the world, and E7's oracle reproduces it with its own code. **M13** heard_count[j] counts only
+senders with a non-silent end-of-tick frame in reach (contract 3.10). **V3-10**: E7/v1's "only the speaker's energy and
+the heat at its cell differ" is false under the contract (step 6 spreads the heat; a speaker paying its last energy
+dies); E7/v2 replaces it with (a) local exactness with step_v3(..., environment=False) in both arms (only energy_i,
+last_denergy_i and the heat at pos_i differ, by c; a speaker death is expected only when energy_i == c before paying
+and is reported separately) and (b) full-dynamics accounting with the real step (speaker energy and last_denergy
+differ by exactly c, energy conserved in each arm, every other difference explained by an enumerated cause and
+counted). **V3-11**: env.observe v3 (EL) and jaxb.observe_v3 (WS-M) must both be on feat/crucible-6-universe before
+E7 runs, with a test that they are equal. E7/v1 is superseded by E7/v2 (crucible6/evidence/PROCEDURES.md) BEFORE any
+E7 run; E7/v1 was never run.
+

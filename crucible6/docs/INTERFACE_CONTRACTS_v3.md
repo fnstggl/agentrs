@@ -27,6 +27,14 @@ ablation). The draft text below is binding except where the rulings in section L
 * **M10** shared-policy runs are report-only and never count as evidence that two learners agreed on a protocol (L3
   requires independently learning agents).
 * **M11** chunked delivery for populations >= 1,000 is deferred to M7.
+* **M12** (added 2026-12-06, D6-26; CD issue V3-5) line of sight runs from SENDER to RECEIVER on the integer-error
+  Bresenham line of `ref.step3.bresenham` (err = dx - dy; e2 = 2 err; x steps when e2 > -dy, then y steps when
+  e2 < dx); the cells strictly between are checked and any ROCK blocks. Lines are not symmetric (32 of the 120
+  offsets within Chebyshev 5 give different cell sets in the two directions): a documented property of the world.
+  Oracles reproduce sender->receiver with their own code.
+* **M13** (added 2026-12-06, D6-26; CD issue V3-9) `events["heard_count"][j]` = number of senders i with a non-silent
+  end-of-tick frame (agent_utter; agent_signal in emit mode) and reach(i -> j). Silent senders in reach are not
+  counted.
 
 # Crucible 6.0 interface contracts v3: DRAFT (milestone M3: multi-agent learning and communication)
 
