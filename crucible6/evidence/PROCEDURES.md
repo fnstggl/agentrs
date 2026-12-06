@@ -278,3 +278,99 @@ re-invoked until it completes. (3) Compare with the reference and replay-verify 
 resumption of the L1 PPO training loop (`learn/train.py`, `scripts/l1_run.py` have no checkpoint/resume: review
 R-K-4; proposed to workstream EL in docs/status/N.json), so E12 covers kernel-recorded world experiments with a
 stand-in stateful learner only; concurrent writers and storage corruption (C6-K-1, C6-K-2).
+
+---
+
+## E6/v2 — hidden-law structures outside the training structural distribution, on v2 worlds with generated law conditions  (`E6/v2`)
+
+**Why a new version.** E6/v1 FAILED as registered (record `crucible6/evidence/E6.json`, commit b30608a42: 0/200 OOD
+worlds with a novel law form, 14 = 14 forms under every v1 budget; review M1_REVIEW R-E6-1, defect C6-E6-1). Contract
+v2 ruling L15 and amendment v2.1 (`docs/INTERFACE_CONTRACTS_v2_1_LAW.md`, workstream D2) add generated reaction
+CONDITIONS written in a typed, bounded law-expression language, so the structure of a hidden law can now grow with a
+budget. E6/v1 stays as it is; this section is new.
+
+**Prerequisites (the runner refuses otherwise).** (1) Workstream CD's integration of amendment v2.1 sections 1, 5 and
+9.1-9.2 is merged into c6/n: `gen.generate_admitted(cfg, seed)` draws `params["rx_cond"]` (int32[R, L], one condition
+per reaction) for v2 worlds with `cfg.m2.law_conditions` True, admission re-validates it (check (a)), and `ref.step`
+gates spontaneous reactions with it; the commit of that integration is recorded in the evidence. (2) The lead has
+registered E6/v2 in ACCEPTANCE_MANIFEST.json against this file's sha256.
+
+**Sets** (FULL v2 world generation with admission, conditions on; every world from `gen.generate_admitted` with the
+deterministic seed walk, seed_used and tries recorded):
+
+| set | config | generator seeds | role |
+|---|---|---|---|
+| REF | `WorldConfig(m2=M2Config())`: default chemistry, default `LawBudget()` (D4, S8), `law_conditions=True` | 7,000,000 + i, i < 1,000 | training vocabulary |
+| SAME | as REF | 7,100,000 + i, i < 500 | same-budget baseline (held out; a world whose seed_used equals a REF world's is dropped and counted) |
+| OOD-LAW | as REF but `M2Config(law=LawBudget(depth_max=6, size_max=16))` | 7,200,000 + i, i < 200 | structural OOD (the amendment's reference OOD law budget) |
+| OOD-CHEM | as REF but the E6/v1 OOD chemistry (`ChemistryBudget(n_atoms=5, max_atoms_per_species=5, n_species=10)`), default `LawBudget()` | 7,300,000 + i, i < 200 | chemistry-only arm: must stay near 0 (a chemistry budget alone creates no new law form) |
+
+These seeds are disjoint from E6/v1 (6,000,000-6,400,199), D2's registered sets (0-999, 1,000,000-1,000,499,
+2,000,000-2,000,199, 3,000,000-3,000,199), D2's calibration pilot (5,000,000+) and every pilot of this workstream
+(>= 9,000,000).
+
+**Fingerprint (structural, not coefficient-level): the condition skeleton** (`law.fingerprint(rx_cond, K, "skeleton",
+params)`, amendment 7.1): every leaf becomes `x`; operators are reduced to arity classes (A = + - * min max, U = >>,
+T = ITE, C = < ==, B = and or, N = not) after AC-canonicalisation, all children sorted. It is the nesting form of the
+law: no constant, shift amount, species index, species role, field family, threshold or energy enters it, so worlds
+that differ only in numbers or in which quantities are read have equal skeletons, while a new skeleton is a new way
+of composing a local law. K, compositions and coefficient patterns (the R-E6-1 artefact) cannot enter it; the
+OOD-CHEM arm measures exactly that. `V` = the set of skeletons over all REF conditions. For a set X:
+`world_unseen(X)` = fraction of X's worlds with at least one condition whose skeleton is not in V;
+`mech_unseen(X)` = the same over conditions.
+
+**Nontriviality on realistic fields** (OOD-LAW worlds; the same measurements are reported for SAME and OOD-CHEM).
+For each world, the reference backend runs 300 ticks from the admitted initial state with every agent acting by
+the state-independent rule `rng.uniform_int(seed_used + 401, tick, STREAM_LEARNER, agent, n_actions)` (uniform over
+all v2 actions, so bonds and excitation can occur). After ticks 25, 50, ..., 300 the fields
+`law.cell_fields(np, cell_heat, cell_excite, law.bond_degree(np, cell_bond), matter planes)` are built from the state
+and every condition is evaluated with `law.eval_np` on the non-rock cells. A condition is *constant* if it takes one
+truth value on every non-rock cell at all 12 samples (always true or always false), else *non-constant*. A second,
+counterfactual run uses identical params except `rx_cond` = `law.empty(R, L)` (every condition true) and the same
+actions; a reaction's *firing changed* if its total spontaneous firing count over the 300 ticks (sum of
+`events["rx_cell_count"]`) differs between the two runs.
+
+**Criteria (all must hold).**
+* **E6v2.C1** all 1,000 / 500 / 200 / 200 admitted worlds generated (SAME after dropping duplicates), no failure; in
+  every world `rx_cond` has R rows, every row is non-empty and valid under its world's budget
+  (`law.validate(row, K, size_max, depth_max, stack_max)`).
+* **E6v2.C2** OOD-LAW `world_unseen`: Wilson 95% lower bound >= 0.50.
+* **E6v2.C3** same-budget baseline: SAME `world_unseen`: Wilson 95% upper bound <= 0.05.
+* **E6v2.C4** chemistry-only arm: OOD-CHEM `world_unseen`: Wilson 95% upper bound <= 0.05.
+* **E6v2.C5** OOD-LAW minus SAME `world_unseen`: unpaired bootstrap (10,000 resamples, seed 6) 95% CI lower bound
+  >= 0.40.
+* **E6v2.C6** among OOD-LAW conditions with an unseen skeleton, the fraction non-constant on realistic fields: Wilson
+  95% lower bound >= 0.50.
+* **E6v2.C7** OOD-LAW worlds in which at least one reaction whose condition has an unseen skeleton has its firing
+  changed against the all-true counterfactual: Wilson 95% lower bound >= 0.50 (over all 200 OOD-LAW worlds).
+
+**Diagnostics (reported, not gating).**
+* **D1, is the novelty only size?** OOD-LAW conditions split into those within the default limits (size <= 8 and
+  depth <= 4) and beyond them: `mech_unseen` and `world_unseen` (worlds with an unseen skeleton among their
+  within-limit conditions) for each part, the size and depth distributions of unseen skeletons, and the number of
+  distinct unseen skeletons. Expected: within the limits 0, because REF covers the default budget's skeleton support
+  (D2 measured 0/394 within-limit conditions unseen; this workstream's pilot 0/165). If so, a PASS of E6/v2 means:
+  the generator produces law structures that are LARGER compositions (more nodes, deeper nesting) whose skeletons
+  never occur in training, not new skeletons at the training sizes. The record states this reading explicitly.
+* **D2** the `ops`, `shape` and `exact` levels and the network fingerprint for every set (identity-level at the
+  default budget: fresh same-budget worlds look new there too; not novelty evidence); distinct skeletons per set.
+* **D3** constancy (always true / always false / non-constant) and firing changes for every set and for all
+  conditions, not only unseen ones; bond and excitation occupancy of the sampled fields.
+* **D4** admission with conditions on: tries, rejection reasons per set, and the admission report's per-reaction
+  condition statistics (amendment 9.1 (m5)) where present.
+
+**Pilot (seeds 9,700,000-9,710,059, run before this section was committed; raw
+`/workspace/crucible6-runs/acceptance/E6/pilot-v2-20261206-47d312569/`, script and SHA256SUMS included).** CD's gen
+integration had not landed, so conditions were injected: 60 admitted v2 worlds from the current generator (conditions
+off), `law.generate(cfg, seed_used, R, budget)` added as `rx_cond`, applied by the reference backend through
+`ref.conditions.set_evaluator` (per-reaction evaluation inside the loop, not the contract's snapshot: an
+approximation acceptable for calibration only); skeleton vocabulary from 1,000 default-budget conditions sets
+(36 skeletons). OOD-LAW budget: 58/60 worlds and 189/354 conditions with an unseen skeleton; within the default limits
+0/165 unseen; unseen-skeleton conditions on realistic fields: 120 non-constant, 29 always true, 40 always false
+(0.63 non-constant); worlds where an unseen-skeleton condition changed a reaction's firing: 46/60 (0.77). Default
+budget: 0/354 unseen; 225/354 non-constant. Bonds and excitation were rare in the sampled fields (130 bonded and 41
+excited cell-samples in total). The thresholds of C6 and C7 (0.50) sit below these pilot rates with margin for the
+integrated pipeline's differences (snapshot evaluation, admission with conditions on).
+
+**Does not establish:** that learners can infer or transfer to these laws (L2/L4); novelty within the training size
+limits (D1); behaviour of the batched backend's condition gate (an E10/v2 matter).
