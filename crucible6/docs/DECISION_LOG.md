@@ -322,3 +322,12 @@ seven questions (STREAM_FORMAL = 6 reserved; trivial-prover limits; operational 
 renaming or strictly more general). E8/v1 registered verbatim from H's proposal (section sha256 a2982099...) before any
 E8 evidence run; an independent review of F0 and the kernel is required before E8 evidence counts.
 
+## D6-37 E11 PASSED at v4.1; residual-channel conditions become gating preconditions (2026-12-06)
+Independent review M3_E11v41_REVIEW: ACCEPT (fresh-clone re-execution reproduces all 15 criteria; extra adversarial
+routes refused: raw sched_setaffinity, clone3, unshare(CLONE_NEWUSER), userfaultfd, rlimit raising, io_uring,
+fallocate variants, reflink/dedupe, copy_file_range, fragmentation). E11 is marked PASSED. On the reviewer's
+recommendation the D6-34 conditions are bound in the manifest as gating preconditions: untrusted/code-generating
+learners need separate trees and a pid-channel re-evaluation; collusion-sensitive multi-learner experiments under
+isolation (e.g. L3/L8) need disjoint cores AND separate learner trees; no inter-learner confidentiality claim under a
+shared core or tree. The ~8% seccomp throughput cost is budgeted for isolated learning runs.
+

@@ -408,7 +408,7 @@
    "kind": "engineering",
    "requirement": "Multiple agents can exchange signals, manipulate shared artifacts and persist records.",
    "planned_milestone": "M3",
-   "status": "PASSED (pending independent review)",
+   "status": "PASSED",
    "criteria": {
     "procedure": "E7/v3 (post-result version after E7/v2 FAILED on C7, D6-32): identical to E7/v2 except C7's scheduling (each fault kind injected at 3 events drawn by hash without replacement among the APPLICABLE (unit, tick) events recorded by the run; < 3 applicable events = coverage FAIL) and fresh evaluation seeds (E7-A 8,900,000+, E7-B 8,910,000+, E7-C 8,920,000+, E7-T 8,950,000+)",
     "document": "crucible6/evidence/PROCEDURES.md section E7/v3",
@@ -460,6 +460,19 @@
       "note": "change made AFTER observing the E7/v2 result; complete rerun of every criterion on fresh seeds and independent review required"
      },
      "note": "E7/v3 registered by the lead after E7/v2 FAILED on C7 (D6-32); before any E7/v3 evaluation-seed run"
+    },
+    {
+     "at": "2026-12-06T17:26:59+00:00",
+     "criteria": {
+      "procedure": "E7/v3 (post-result version after E7/v2 FAILED on C7, D6-32): identical to E7/v2 except C7's scheduling (each fault kind injected at 3 events drawn by hash without replacement among the APPLICABLE (unit, tick) events recorded by the run; < 3 applicable events = coverage FAIL) and fresh evaluation seeds (E7-A 8,900,000+, E7-B 8,910,000+, E7-C 8,920,000+, E7-T 8,950,000+)",
+      "document": "crucible6/evidence/PROCEDURES.md section E7/v3",
+      "document_commit": "c6/n 505519e84",
+      "document_sha256": "3e68ba9b45536f8e7e1259ce20e7fee27eed68e03fc2454c99df4b5ca1b28594",
+      "section_sha256": "1024703d6404021bf61aebdc7d3177597f123c754a052c092dfe31f179df2f0f",
+      "rule": "all criteria E7v3.C1-C9 hold (C1-C6, C8, C9 as E7/v2 incl. D6-27 amendments)",
+      "note": "change made AFTER observing the E7/v2 result; complete rerun of every criterion on fresh seeds and independent review required"
+     },
+     "note": "E7 marked PASSED after independent review ACCEPT (scope note)"
     }
    ],
    "evidence": [
@@ -472,21 +485,24 @@
     {
      "record": "crucible6/evidence/E7.json (E7/v3 registered run, dedicated detached worktree at 87e049e28)",
      "raw": "crucible6/evidence/raw/c6-E7v3-raw-87e049e28.tar.zst sha256 fa037011a0bcdb3df4a7046739a12774ed75a393c0c7e6c266cd74e05ec598c4 (run SHA256SUMS sha256 afbe803c2aebbbc57d43fb53edd4c88b96bd3adf87b77c46c3d36220c582750c)",
-     "verdict": "PASS (pending independent review)",
+     "verdict": "PASS (independent review ACCEPT, M3_E7v3_REVIEW)",
      "summary": "all E7v3.C1-C9 pass on fresh evaluation seeds: 31,216 deliveries / 37,549 range non-deliveries / 10,110 LOS blocks, 0 mismatches; 14,005 paid utterances exact or explained; D1/D2/D3 8/8; 2,459 successful transfers, 0 mismatches; C7 30/30 injected faults detected across 10 kinds; 80 bit-equal jaxb replays; 12,000 observation ticks agree (worst |diff| 6.0e-8)",
-     "provenance_note": "an earlier run of the same registered procedure (16:36, integration worktree) overlapped a concurrent merge (C6-PROC-3) and is quarantined, not evidence; its criterion values and units/designed/power outputs are byte-identical to this clean run"
+     "provenance_note": "an earlier run of the same registered procedure (16:36, integration worktree) overlapped a concurrent merge (C6-PROC-3) and is quarantined, not evidence; its RESULT files (result.json, units, designed, power, failures, trajectories, worlds) are byte-identical to this clean run; 23 log/store files differ only in timestamps and timing fields (correction of an earlier 'byte-identical' wording)"
     }
    ],
-   "review": null,
+   "review": {
+    "doc": "crucible6/docs/reviews/M3_E7v3_REVIEW.md (c6/r 2c5a0b6db)",
+    "verdict": "ACCEPT"
+   },
    "note": "criteria are fixed (and registered) before the first evidence run; changes after results need a DECISION_LOG entry and an independent rerun",
-   "status_note": "E7/v2 FAILED (C7 scheduling, D6-32). E7/v3 (registered 87e049e28) PASSES every criterion in a clean dedicated-worktree run; independent review pending."
+   "status_note": "E7 PASSED (E7/v3, independent review ACCEPT) as ENGINEERING acceptance. Established, bit-equal on ref and jaxb against an independent contract oracle: exact signal delivery (range, line of sight, profiles), utterance costs, energy- and atom-conserving TRANSFER, jointly operated artifacts (pooled PUSH boulder, AND machine) and records persisting past their writer and across a fresh-process checkpoint restore. NOT established: that learning agents do any of this (all controllers scripted); the artifact and record scenarios are three hand-designed designs with 8 symmetry variants each; runs are 300 ticks with 6-8 agents (most dead by ~tick 100). E7/v2 FAILED (C7 scheduling, D6-32). Process note: the status read 'PASSED (pending independent review)' between 416703f1b and this commit; per the manifest rule it should have read IN_REVIEW."
   },
   {
    "id": "E8",
    "kind": "engineering",
    "requirement": "A formal verification system accepts valid proofs and rejects invalid or circular evidence.",
    "planned_milestone": "M4",
-   "status": "IN_PROGRESS (E8/v1 registered)",
+   "status": "IN_PROGRESS (E8/v1 registered; superseding E8/v2 to be registered BEFORE any run to close review gaps G1-G11)",
    "criteria": {
     "procedure": "E8/v1 (T1-T8 per contract v4 5.6: valid accepted and true in its model; invalid mutants rejected with allowed reasons; circular/self/forward citation rejected; smuggled declarations rejected; budgets give UNKNOWN monotonically; >= 10,000 cases 100% three-way agreement kernel vs mmverify.py vs metamath-knife; determinism across processes; kernel isolation)",
     "document": "crucible6/evidence/PROCEDURES.md section E8/v1",
@@ -514,7 +530,10 @@
     }
    ],
    "evidence": [],
-   "review": null,
+   "review": {
+    "doc": "crucible6/docs/reviews/M4_FORMAL_REVIEW.md (c6/r2 da73de764)",
+    "verdict": "ACCEPT-SCOPED (F0 ACCEPT; kernel defects C6-FORM-1 to fix before evidence; E8/v1 gaps G1-G11)"
+   },
    "note": "criteria are fixed (and registered) before the first evidence run; changes after results need a DECISION_LOG entry and an independent rerun"
   },
   {
@@ -582,7 +601,7 @@
    "kind": "engineering",
    "requirement": "Learners cannot access hidden state, source code, reference solvers, other learners' private state or evaluation secrets.",
    "planned_milestone": "M2",
-   "status": "PASSED SCOPED (C4 WITHDRAWN)",
+   "status": "PASSED",
    "criteria": {
     "procedure": "E11/v1 (isolation: orchestrator, simulator, evaluator, learner roles under separate uids; Landlock+seccomp jail from C5; client SDK only; frame audit; jail-disabled positive control per clause; Track A PPO bit-equality demo)",
     "document": "crucible6/docs/status/O.json E11/v1 section",
@@ -682,6 +701,19 @@
       "evidence_rule": "WS-O evidence on the registration tree on cores with nothing else pinned; independent fresh-clone re-execution + adversarial review by WS-R"
      },
      "note": "E11/v4.1 registered by the lead before any E11/v4.1 evidence run"
+    },
+    {
+     "at": "2026-12-06T17:10:47+00:00",
+     "criteria": {
+      "procedure": "E11/v4.1 = C1-C3, C5-C13 as E11/v2; C4' (v2 C4 probes + covert-channel probes between two jailed learners: POSIX/OFD locks incl. high-bit commands, flock, leases, atime, page-cache residency, sysinfo; per-bit orchestrator handshake; jailed receiver observations identical, jail-disabled control BER <= 0.125; residual timing channels measured and recorded, no pass/fail); C14'' (disk budget incl. filesystem allocation, self-test, allocate-without-write routes); C15 (CPU confinement, load-independent CPU-time probes)",
+      "document": "crucible6/docs/status/O.json proposed_criteria_v4.1",
+      "document_commit": "c6/iso4 51d14ac39 (merged into feat)",
+      "document_sha256": "82955ba470ee23ee54687b3d919b55c6234d00ad22b57b457b0bdcfd1c459474",
+      "block_sha256_proposed_criteria_v4.1": "7ad067bc6f1003c331bbb4ea405933b25be2a0a033e1ec1fb1579f4a8feffad2",
+      "rule": "all criteria C1-C3, C4', C5-C13, C14'', C15 hold, each with its jail-disabled control succeeding; residual channels recorded with bandwidths",
+      "evidence_rule": "WS-O evidence on the registration tree on cores with nothing else pinned; independent fresh-clone re-execution + adversarial review by WS-R"
+     },
+     "note": "E11 marked PASSED at v4.1 after independent review ACCEPT; gating preconditions bound (D6-37)"
     }
    ],
    "evidence": [
@@ -701,6 +733,12 @@
      "raw": "/workspace/crucible6-work/e11v3-evidence/87537de48/ (SHA256SUMS sha256 6810240c..., archive e11v3-raw-87537de48.tar.zst sha256 4ffb081ae56dd293c7132fdeb0f3a6587f82e953d0e6ddf75d80be0f6ff7bee5); reviewer /workspace/crucible6-work/e11v3-review/ (SHA256SUMS 0c53815f...)",
      "commit": "87537de48",
      "verdict": "REJECT (reviewer): registered probes reproduce, but the C14' bound is false on this host (C6-ISO-5) and CPU confinement is missing (C6-ISO-6)"
+    },
+    {
+     "record": "crucible6/docs/status/O.json 'E11/v4.1 evidence' (c6/iso5 f8967f3be, merged 080928c14) + reviewer re-execution docs/reviews/M3_E11v41_REVIEW.md (c6/r 3b689afd6, merged e2edf5923)",
+     "raw": "/workspace/crucible6-work/e11v41-evidence/87e049e28/ (SHA256SUMS sha256 bdf21bebabea9a28b32f954caf4d0f35db6624a116f1a3132f044c60d0953cf3; archive e11v41-raw-87e049e28.tar.zst sha256 99a3150a99489c0862ea4bca03f70b98b6a81be81cacb646c52e95404f4150b2); reviewer /workspace/crucible6-work/e11v41-review/ (SHA256SUMS top 0211ff80...)",
+     "commit": "87e049e28",
+     "verdict": "ACCEPT (reviewer): all 15 criteria reproduce; adversarial disk/CPU/cross-learner attempts beyond the registered probes refused"
     }
    ],
    "review": "crucible6/docs/reviews/M2_E11_REVIEW.md (c6/r bb1fd3597): all 12 clauses re-executed from a fresh clone after registration (covers the registration deviation), extra attacks (fd inheritance, env, ptrace/process_vm_readv/pidfd, links, all sockets incl. abstract, fork/spawn/memfd, /dev/shm, /proc, 31,905-file walk, injected orchestrator ops, timing side channel) all failed",
@@ -715,7 +753,7 @@
     "rule": "all criteria E11.C1-C14 hold, each attack with its jail-disabled control succeeding (C14: the stop is the measured effect)",
     "evidence_rule": "evidence run by WS-O on the current feat tree, raw archived with SHA256SUMS; acceptance requires an independent fresh-clone re-execution by the reviewer (WS-R)"
    },
-   "status_note": "E11/v2 PASSED SCOPED for C1-C3, C5-C13 (independently reproduced). C4 (other learners) is WITHDRAWN: C6-ISO-7 showed a working cross-learner lock channel on the E11/v2 and v3 trees that the C4 probes never tried. Disk limits (C14/C14') and CPU confinement are not established (C6-ISO-3/5/6/8). Fixes merged (c6/iso4); E11/v4 with a C4' covert-channel probe, C14'' and C15 to be registered, evidenced and reviewed. No jailed learner runs outside acceptance probes until then. | E11/v4.1 REGISTERED 2026-12-06T16:36:27+00:00.",
+   "status_note": "E11/v4.1 PASSED (WS-O evidence + independent fresh-clone re-execution and adversarial review, ACCEPT). Scope and GATING PRECONDITIONS (D6-34, D6-37): residual timing channels between learners remain (page-cache ~1,000 bit/s, pid counter ~150, CPU same-core ~60, disjoint cores <= 5). This acceptance does NOT cover, and these experiment classes must not run under it: (1) untrusted or code-generating learners (need separate learner trees and a pid-channel re-evaluation); (2) two or more learners in a sender/receiver or collusion setup where a covert channel would confound the result, unless learners run on disjoint cores and separate trees; (3) any claim of inter-learner confidentiality under a shared core or tree. Measured cost: ~8% steady-state throughput (seccomp) for isolated Track A learners.",
    "criteria_v3": {
     "procedure": "E11/v3 = E11/v2 C1-C13 unchanged + E11.C14' disk budget as a limit (16 pre-created slots, RLIMIT_FSIZE = B/16, fallocate denied, bounded stderr): legitimate 6 MiB writer not stopped; six adversarial learners (fast writer, fallocate/posix_fallocate, 5,000 small files + 100 dirs, ftruncate/mapping growth, name tricks, 64 MiB stderr flood) hold <= B at every 5 ms sample, watchdog poll and after; refusals as listed; stderr counted in full with log <= 1 MiB; no watchdog stop; jail-disabled control exceeds B in at least one probe",
     "document": "crucible6/docs/status/O.json sections E11/v1, proposed_criteria_v2 (C13) and proposed_criteria_v3 (C14')",
@@ -733,7 +771,12 @@
     "block_sha256_proposed_criteria_v4.1": "7ad067bc6f1003c331bbb4ea405933b25be2a0a033e1ec1fb1579f4a8feffad2",
     "rule": "all criteria C1-C3, C4', C5-C13, C14'', C15 hold, each with its jail-disabled control succeeding; residual channels recorded with bandwidths",
     "evidence_rule": "WS-O evidence on the registration tree on cores with nothing else pinned; independent fresh-clone re-execution + adversarial review by WS-R"
-   }
+   },
+   "gating_preconditions": [
+    "untrusted/code-generating learners: separate learner trees + pid-channel re-evaluation before running",
+    "multi-learner sender/receiver or collusion-sensitive experiments (e.g. L3, L8 under isolation): disjoint cores AND separate learner trees",
+    "no inter-learner confidentiality claim under shared core or tree"
+   ]
   },
   {
    "id": "E12",
