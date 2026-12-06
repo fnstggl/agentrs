@@ -108,6 +108,11 @@ def _jit_dist(net):
 
 
 @functools.lru_cache(maxsize=None)
+def _jit_init(net):
+    return jax.jit(net.init)
+
+
+@functools.lru_cache(maxsize=None)
 def _jit_value(net):
     return jax.jit(lambda params, hidden, obs, first: _flat_heads(net, params, hidden, obs, first)[3])
 
@@ -214,7 +219,7 @@ class PopLearner:
         net = self.nets[g]
         grid = jnp.zeros((1, 1) + tuple(self.obs_shapes["grid"]), F32)
         vec = jnp.zeros((1, 1, self.vec_dim), F32)
-        params = jax.jit(net.init)(k, jnp.zeros((1, self.hps[g].hidden), F32), grid, vec, jnp.zeros((1, 1), bool))
+        params = _jit_init(net)(k, jnp.zeros((1, self.hps[g].hidden), F32), grid, vec, jnp.zeros((1, 1), bool))
         return {"params": params, "opt_state": self.txs[g].init(params),
                 "rng": jax.random.fold_in(k, 1), "n_updates": jnp.zeros((), jnp.int32)}
 
@@ -310,36 +315,41 @@ class PopLearner:
                 "value": self._scatter(vv, B), "rec_state_next": hn}
 
     # ------------------------------------------------------------------ learning
+    def _group_batch(self, batch, g):
+        """The group's own slots of a [T, B, A, ...] batch, flattened to [T, B * n_g, ...]; masked slots invalid."""
+        slots = self.groups[g]
+        sl = jnp.asarray(list(slots))
+        T, B = batch["first"].shape[:2]
+        n = B * len(slots)
+
+        def take(x, tail):
+            x = jnp.asarray(x)[:, :, sl]
+            return x.reshape((T, n) + tail)
+
+        vec = jnp.asarray(batch["vec"], F32)[:, :, sl]
+        if self.id_input:
+            oh = jnp.broadcast_to(jnp.eye(self.A, dtype=F32)[sl], vec.shape[:3] + (self.A,))
+            vec = jnp.concatenate([vec, oh], axis=-1)
+        mask = jnp.asarray(self.train_mask)
+        return {"grid": take(batch["grid"], tuple(self.obs_shapes["grid"])), "vec": vec.reshape((T, n, -1)),
+                "first": take(batch["first"], ()), "action": take(batch["action"], ()).astype(jnp.int32),
+                "utter": take(batch["utter"], (self.Bw,)).astype(jnp.int32), "logp": take(batch["logp"], ()),
+                "value": take(batch["value"], ()), "reward": take(batch["reward"], ()),
+                "done": take(batch["done"], ()),
+                "valid": take(jnp.asarray(batch["valid"]) & mask[None, None, :], ()),
+                "init_hidden": batch["init_hidden"][g],
+                "last_value": jnp.asarray(batch["last_value"])[:, sl].reshape(n)}
+
     def update(self, ls, batch):
         """batch (slots on axis 2): grid/vec [T, B, A, ...], first/action/logp/value/reward/done/valid [T, B, A],
         utter [T, B, A, Bw], init_hidden (list per group, [B * n_g, H]), last_value [B, A]. Each group is updated on
         its own slots only, with masked (train_mask = 0) slots' steps excluded."""
         groups = list(ls["groups"])
         metrics = {}
-        mask = jnp.asarray(self.train_mask)
         for g, slots in enumerate(self.groups):
             if not self.train_mask[list(slots)].any():
                 continue
-            sl = jnp.asarray(list(slots))
-            T, B = batch["first"].shape[:2]
-            n = B * len(slots)
-
-            def take(x, tail):
-                x = jnp.asarray(x)[:, :, sl]
-                return x.reshape((T, n) + tail)
-
-            vec = jnp.asarray(batch["vec"], F32)[:, :, sl]
-            if self.id_input:
-                oh = jnp.broadcast_to(jnp.eye(self.A, dtype=F32)[sl], vec.shape[:3] + (self.A,))
-                vec = jnp.concatenate([vec, oh], axis=-1)
-            gb = {"grid": take(batch["grid"], tuple(self.obs_shapes["grid"])), "vec": vec.reshape((T, n, -1)),
-                  "first": take(batch["first"], ()), "action": take(batch["action"], ()).astype(jnp.int32),
-                  "utter": take(batch["utter"], (self.Bw,)).astype(jnp.int32), "logp": take(batch["logp"], ()),
-                  "value": take(batch["value"], ()), "reward": take(batch["reward"], ()),
-                  "done": take(batch["done"], ()),
-                  "valid": take(jnp.asarray(batch["valid"]) & mask[None, None, :], ()),
-                  "init_hidden": batch["init_hidden"][g],
-                  "last_value": jnp.asarray(batch["last_value"])[:, sl].reshape(n)}
+            gb = self._group_batch(batch, g)
             st = groups[g]
             p, o, r, m = _jit_update(self.nets[g], self.hps[g])(st["params"], st["opt_state"], gb, st["rng"])
             groups[g] = {"params": p, "opt_state": o, "rng": r, "n_updates": st["n_updates"] + 1}
@@ -415,3 +425,91 @@ def train_python(E, PL: PopLearner, ls, n_updates: int, key, n_steps: int = 16):
         m.update(update=u + 1, reward_mean=float(batch["reward"][batch["valid"]].mean()))
         curve.append(m)
     return ls, curve
+
+
+def make_pop_train(fe, PL: PopLearner, n_steps: int = 16):
+    """Fused population trainer over a FunctionalEnv (VecEnv(cfg_v3, "jax").functional(), or a functional toy): the
+    same algorithm as train_python (identical key schedule), compiled as one lax.scan over updates, each a rollout of
+    `n_steps` (every group acts with its own parameters) and one factorised-PPO update per trainable group on its own
+    slots' valid steps (train_mask = 0 slots act but are never learned from).
+
+        init, train = make_pop_train(fe, PL, n_steps)
+        carry = init(ls, key)
+        carry, metrics = train(carry, n_updates)          # jitted; call repeatedly (checkpoint between calls)
+        ls = carry["ls"]                                 # PopLearner state (groups, hidden)
+    metrics: per group g/{loss, pg_loss, v_loss, entropy, approx_kl} and reward_mean, each [n_updates]."""
+    B, A, Bw, G = fe.n_worlds, fe.n_agents, PL.Bw, len(PL.groups)
+    if (fe.n_agents, int(getattr(fe, "utter_bandwidth", 0))) != (PL.A, Bw):
+        raise ValueError("the environment and the population disagree on n_agents or utter_bandwidth")
+    trainable = [bool(PL.train_mask[list(sl)].any()) for sl in PL.groups]
+    upd = [functools.partial(fppo_update, net=PL.nets[g], tx=PL.txs[g], hp=PL.hps[g]) for g in range(G)]
+
+    def scatter(parts, tail, dtype):
+        out = jnp.zeros((B, A) + tail, dtype)
+        for g, x in enumerate(parts):
+            out = out.at[:, jnp.asarray(PL.groups[g])].set(x.reshape((B, len(PL.groups[g])) + tail).astype(dtype))
+        return out
+
+    def heads(gparams, hidden, obs, first):
+        outs = []
+        for g, sl in enumerate(PL.groups):
+            f = first[:, jnp.asarray(sl)].reshape(-1)
+            outs.append(_flat_heads(PL.nets[g], gparams[g], hidden[g], PL._group_obs(obs, g), f))
+        return outs
+
+    def env_step(es, a, u):
+        return fe.step(es, a, u) if Bw else fe.step(es, a)
+
+    def one_update(carry, _):
+        ls = carry["ls"]
+        gparams = [gr["params"] for gr in ls["groups"]]
+        h0 = list(ls["hidden"])
+
+        def rollout(c, _):
+            es, obs, first, hidden, key = c
+            key, k = jax.random.split(key)
+            acts, utts, lps, vals, hid = [], [], [], [], []
+            for g, (h, logits, sym, value) in enumerate(heads(gparams, hidden, obs, first)):
+                ka, ks = jax.random.split(jax.random.fold_in(k, g))
+                a = nets.categorical_sample(ka, logits)
+                u = nets.categorical_sample(ks, sym)
+                acts.append(a)
+                utts.append(u)
+                lps.append(nets.categorical_logp(logits, a) + jnp.sum(nets.categorical_logp(sym, u), axis=-1))
+                vals.append(value)
+                hid.append(h)
+            a, u = scatter(acts, (), jnp.int32), scatter(utts, (Bw,), jnp.int32)
+            es2, obs2, r, done, info = env_step(es, a, u)
+            row = {"grid": obs["grid"], "vec": obs["vec"], "first": first, "action": a, "utter": u,
+                   "logp": scatter(lps, (), F32), "value": scatter(vals, (), F32), "reward": r.astype(F32),
+                   "done": done.astype(bool), "valid": info["valid"].astype(bool)}
+            return (es2, obs2, done.astype(bool), hid, key), row
+
+        (es, obs, first, hidden, key), batch = jax.lax.scan(
+            rollout, (carry["es"], carry["obs"], carry["first"], h0, carry["key"]), None, n_steps)
+        last = [o[3] for o in heads(gparams, hidden, obs, first)]
+        batch = dict(batch, init_hidden=h0, last_value=scatter(last, (), F32))
+        groups, mets = list(ls["groups"]), {}
+        for g in range(G):
+            if not trainable[g]:
+                continue
+            st = groups[g]
+            p, o, rr, m = upd[g](st["params"], st["opt_state"], PL._group_batch(batch, g), st["rng"])
+            groups[g] = {"params": p, "opt_state": o, "rng": rr, "n_updates": st["n_updates"] + 1}
+            mets.update({f"g{g}/{kk}": v for kk, v in m.items()})
+        vm = batch["valid"].astype(F32)
+        mets["reward_mean"] = jnp.sum(batch["reward"] * vm) / jnp.maximum(jnp.sum(vm), 1.0)
+        return {"es": es, "obs": obs, "first": first, "key": key, "ls": dict(ls, groups=groups, hidden=hidden)}, mets
+
+    def init(ls, key):
+        key, k = jax.random.split(key)
+        es, obs = jax.jit(fe.reset)(k)
+        hidden = [jnp.zeros((B * len(sl), PL.hps[g].hidden), F32) for g, sl in enumerate(PL.groups)]
+        return {"es": es, "obs": obs, "first": jnp.ones((B, A), bool), "key": key,
+                "ls": {"groups": list(ls["groups"]), "hidden": hidden}}
+
+    @functools.partial(jax.jit, static_argnums=1)
+    def train(carry, n_updates: int):
+        return jax.lax.scan(one_update, carry, None, n_updates)
+
+    return init, train

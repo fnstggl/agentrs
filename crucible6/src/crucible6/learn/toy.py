@@ -89,3 +89,40 @@ class UtterBandit:
             self.ret[:] = 0
         self.cue = self.g.integers(0, min(self.n_actions, self.n_symbols), (self.n_worlds, self.n_agents))
         return self._obs(), r, done, info
+
+
+def utter_bandit(n_worlds: int = 4, n_agents: int = 3, n_actions: int = 4, n_symbols: int = 4, bandwidth: int = 2,
+                 ep_len: int = 8) -> FunctionalEnv:
+    """UtterBandit in the FunctionalEnv protocol (step(env_state, actions, utter)), for the fused population trainer:
+    a fresh cue per agent and step (one-hot in vec); reward 0.5 for action == cue plus 0.5 for utterance position 0
+    == cue + 1; all agents of a world end together after ep_len steps."""
+    import jax
+    import jax.numpy as jnp
+    B, A = int(n_worlds), int(n_agents)
+    nc = min(n_actions, n_symbols)
+
+    def observe(cue):
+        return {"grid": jnp.zeros((B, A, 3, 3, 1), jnp.float32), "vec": jax.nn.one_hot(cue, n_actions, dtype=jnp.float32)}
+
+    def reset(key):
+        k1, k2 = jax.random.split(key)
+        cue = jax.random.randint(k1, (B, A), 0, nc)
+        return {"cue": cue, "t": jnp.zeros((), jnp.int32), "key": k2, "ret": jnp.zeros((B, A), jnp.float32)}, observe(cue)
+
+    def step(st, actions, utter):
+        cue = st["cue"]
+        r = 0.5 * (actions == cue) + 0.5 * (utter[..., 0] == cue + 1)
+        r = r.astype(jnp.float32)
+        ret, t = st["ret"] + r, st["t"] + 1
+        end = t >= ep_len
+        done = jnp.full((B, A), end)
+        info = {"valid": jnp.ones((B, A), bool), "ep_done": done, "ep_return": ret, "ep_len": jnp.full((B, A), t),
+                "world_done": jnp.full((B,), end)}
+        key, k = jax.random.split(st["key"])
+        cue2 = jax.random.randint(k, (B, A), 0, nc)
+        st2 = {"cue": cue2, "t": jnp.where(end, 0, t), "key": key, "ret": jnp.where(end, 0.0, ret)}
+        return st2, observe(cue2), r, done, info
+
+    return FunctionalEnv(n_worlds=B, n_agents=A, n_actions=int(n_actions),
+                         obs_shapes={"grid": (3, 3, 1), "vec": (int(n_actions),)}, reset=reset, step=step,
+                         horizon=int(ep_len), utter_bandwidth=int(bandwidth), n_symbols=int(n_symbols))

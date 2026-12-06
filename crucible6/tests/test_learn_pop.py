@@ -9,10 +9,11 @@ import numpy as np
 import pytest
 
 from crucible6 import gen, schema
-from crucible6.config import M3Config, WorldConfig
+from crucible6.config import M2Config, M3Config, WorldConfig
 from crucible6.learn import PPOHParams, PopLearner, PopulationSpec
-from crucible6.learn.pop import train_python
-from crucible6.learn.toy import UtterBandit
+from crucible6.env.functional import ObjectEnv
+from crucible6.learn import make_pop_train, train_python
+from crucible6.learn.toy import UtterBandit, utter_bandit
 
 SMALL = PPOHParams(lr=3e-3, n_steps=8, n_minibatches=2, update_epochs=4, hidden=32, conv_channels=4, vec_hidden=16,
                    ent_coef=0.003)
@@ -75,10 +76,29 @@ def test_policy_dist_is_pure_and_matches_act_logp():
     np.testing.assert_allclose(lp, ls2["last_logp"], rtol=1e-4, atol=1e-5)
 
 
-def test_independent_learners_learn_factorised_task_and_train_mask_freezes():
-    PL = PopLearner(TOY, PopulationSpec("independent", train_mask=(1, 1, 0)), 0, hp=SMALL)
+def test_fused_trainer_equals_python_loop():
+    """make_pop_train (one jitted scan) and train_python (contract-level loop) on the same functional toy and key:
+    identical parameters after two updates (same key schedule, same update function)."""
+    fe = utter_bandit()
+    PL = PopLearner(fe, PopulationSpec("groups", groups=((0, 2), (1,)), agent_id_input=True, train_mask=(1, 1, 0)),
+                    0, hp=SMALL)
     ls0 = PL.init()
-    ls, curve = train_python(TOY, PL, ls0, n_updates=60, key=jax.random.PRNGKey(0), n_steps=8)
+    init, train = make_pop_train(fe, PL, n_steps=8)
+    carry, m = train(init(ls0, jax.random.PRNGKey(0)), 2)
+    lsp, curve = train_python(ObjectEnv(fe), PL, ls0, n_updates=2, key=jax.random.PRNGKey(0), n_steps=8)
+    assert _same(carry["ls"]["groups"], lsp["groups"])
+    np.testing.assert_allclose(np.asarray(m["reward_mean"]), [c["reward_mean"] for c in curve], rtol=1e-6)
+    with pytest.raises(ValueError):
+        make_pop_train(utter_bandit(bandwidth=1), PL)
+
+
+def test_independent_learners_learn_factorised_task_and_train_mask_freezes():
+    fe = utter_bandit()
+    PL = PopLearner(fe, PopulationSpec("independent", train_mask=(1, 1, 0)), 0, hp=SMALL)
+    ls0 = PL.init()
+    init, train = make_pop_train(fe, PL, n_steps=8)
+    carry, _ = train(init(ls0, jax.random.PRNGKey(0)), 60)
+    ls = carry["ls"]
     assert _same(ls["groups"][2]["params"], ls0["groups"][2]["params"])           # masked slot: never updated
     assert not _same(ls["groups"][0]["params"], ls0["groups"][0]["params"])
     obs = TOY.reset()
@@ -140,6 +160,16 @@ def test_population_acts_in_a_v3_world_and_message_intervention_hook():
         assert np.array_equal(cf["grid"][j], fact["grid"][j]) and np.array_equal(cf["vec"][j], fact["vec"][j])
     out = intervene(PL.policy_dist, ls, cfg, p, st, None, [0], lambda sent: sent * 0)
     assert out["obs_changed"] and out["factual"]["action_probs"].shape == (1, schema.n_actions(cfg))
+    # the fused trainer runs on the jax backend's functional v3 env (jaxb: v3 on a v2 base)
+    cfg2 = WorldConfig(height=10, width=10, n_agents=4, m2=M2Config(), m3=M3Config(bandwidth=2, respawn=True))
+    p2 = gen.generate(cfg2, 6)
+    pool2 = WorldPool(cfg2, [6], [p2], [gen.initial_state(cfg2, p2, 6)],
+                      [{"seed_requested": 6, "seed_used": 6, "tries": 1, "rejections": []}])
+    fe = VecEnv(cfg2, "jax", n_worlds=2, mode="team_intake", pool=pool2, horizon=5).functional()
+    PL2 = PopLearner(cfg2, PopulationSpec("groups", groups=((0, 1), (2, 3))), 0, hp=SMALL)
+    init, train = make_pop_train(fe, PL2, n_steps=3)
+    carry, m = train(init(PL2.init(), jax.random.PRNGKey(1)), 1)
+    assert np.isfinite(np.asarray(m["g0/loss"])).all() and int(carry["ls"]["groups"][1]["n_updates"]) == 1
     # the hook is never reachable from the learner role
     import re
     root = pathlib.Path(__file__).resolve().parents[1] / "src"
