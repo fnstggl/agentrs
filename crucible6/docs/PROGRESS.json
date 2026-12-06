@@ -14,7 +14,7 @@
   }
  },
  "constraints": [
-  "CPU cores 24-111 only (0-23 reserved for live CAM)",
+  "CPU: cores 0-23 reserved for live CAM and CPUs 56-79 are their hyperthread siblings: run heavy jobs only on 24-55 and 80-111 (lscpu -e verified 2026-12-06)",
   "no GPU use (0-1 live CAM, 2-3 CAM pool) until the owner grants one",
   "never touch feat/cam-* branches, /workspace/agentrs main checkout, CAM venvs or runs",
   "/workspace is NOT a persistent volume: push every coherent step"

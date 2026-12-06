@@ -27,7 +27,7 @@ exothermic intervention and perceptibility of its consequence. No reference agen
 
 ## D6-6 CPU-only until a GPU is granted (2026-12-06)
 GPUs 0-1 belong to live CAM and GPUs 2-3 to the CAM sessions' shared pool (reserved per the owner's directive).
-Crucible 6 runs on CPU cores 24-111 (cores 0-23 are reserved for live CAM) with bounded thread counts. JAX CPU.
+Crucible 6 runs on CPU cores 24-55 and 80-111 (cores 0-23 are reserved for live CAM and 56-79 are their hyperthread siblings, verified with lscpu -e) with bounded thread counts. JAX CPU.
 
 ## D6-7 M1 signal modes (2026-12-06)
 Environment-provided signals are declared per experiment: observation_only (0), viability (energy change), survival
