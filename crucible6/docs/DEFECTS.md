@@ -203,3 +203,16 @@ evidence, fix commit and regression test when fixed.
   worktree 2 min 12 s after the start, while the run was in its jaxb/observation phase. Run quarantined, not evidence;
   re-run from a dedicated detached worktree. Rule: evidence runs only in dedicated worktrees.
 
+### C6-FORM-1 (medium, open): formal kernel defects found by independent review M4_FORMAL_REVIEW (R2-F1, F2, F3, F11)
+* R2-F1: through the in-process object API, verify / Registry.submit ACCEPT false statements given str/tuple subclasses
+  with permissive equality or a Foundation mutated after hashing; an honest text submission citing such an entry then
+  proves |- x = y. (No false ACCEPT via the text channel or FormalEnv.) R2-F2: >4,300-digit thm./h. indices raise
+  ValueError (verdict depends on PYTHONINTMAXSTRDIGITS). R2-F3: NaN budget caps disable every cap; malformed budgets /
+  registries raise instead of a verdict. R2-F11: parse_theorem is quadratic in uncapped $e/$d lines (DoS). Strict-xfail
+  regression tests: tests/test_review_formal_kernel.py (8). Candidate patch in docs/reviews/m4_formal_evidence/.
+  Owner: WS-H. Must be fixed before any E8 evidence run.
+### C6-FORM-2 (medium, open): registry metadata (submitter, scope) not tamper-evident (R2-F4) - matters for L9 credit
+### C6-FORM-3 (medium for L9, open): triviality by kernel steps on concrete statements counts padded instances as
+  non-trivial (R2-F8: |- f^20(x) = f^20(x) at beta 400); the trivial prover missed a 199-step proof at beta 200 (R2-F7,
+  1 of 12,888). L9 must define triviality on normalised statements before registration. Owners: WS-N with WS-H.
+
