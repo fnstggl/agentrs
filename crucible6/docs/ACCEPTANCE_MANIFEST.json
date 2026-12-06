@@ -410,12 +410,17 @@
    "planned_milestone": "M3",
    "status": "IN_PROGRESS",
    "criteria": {
-    "procedure": "E7/v1 (generated v3 configurations + designed scenarios; delivery oracle, utterance cost, pooled PUSH and AND machine with both agents as users, marks persisting past the writer, TRANSFER accounting, injected faults, jaxb v3 bit-equality)",
-    "document": "crucible6/evidence/PROCEDURES.md section E7/v1",
-    "document_commit": "c6/n 5e6135635",
-    "document_sha256": "5a70a29e294eac77f5562fc94c302748bfdf93354a7d5e462f12ffe14caeceb4",
-    "rule": "all criteria E7.C1-C6 hold",
-    "note": "no pilot: coverage minima are prior guesses; a shortfall is a FAIL, a new version would be needed"
+    "procedure": "E7/v2 (pre-run amendment of E7/v1: M12 sender->receiver line of sight, M13 heard_count of speaking senders, utterance cost split into local exactness (environment=False) and full-dynamics accounting, TRANSFER unit E7-T, 10 fault kinds, jaxb v3 bit-equality, reference vs jaxb observation agreement)",
+    "document": "crucible6/evidence/PROCEDURES.md section E7/v2",
+    "document_commit": "c6/n fa661fe95",
+    "document_sha256": "a7e3da9070d0c69c03fa226840d6a4f0f77e82680a7d5165130db0795ec8156a",
+    "section_sha256": "679df67824d440ef4ead3e6b20d6a6d8f5508ba5664629297c68ccf4a08c7d71",
+    "rule": "all criteria E7v2.C1-C9 hold",
+    "registration_amendments": [
+     "C3 enumerated causes include ex_fired and bond_units_broken (heat-gated excitation, bond melting) besides heat-activated reactions (accepted as written)",
+     "C9: observation agreement = identical support in every channel/field and max |ref - jaxb| <= 1e-6 (instead of bit for bit; float32 numpy vs XLA rounding), D6-27"
+    ],
+    "note": "oracle pilot on pilot seeds only (9,800,000+ / 9,830,000+); coverage minima derived from the pilot; runner refuses until env.observe v3 (EL) and jaxb v3 + observe_v3 (M) are on feat"
    },
    "criteria_history": [
     {
@@ -429,6 +434,23 @@
       "note": "no pilot: coverage minima are prior guesses; a shortfall is a FAIL, a new version would be needed"
      },
      "note": "registered by the lead before any run (ref v3 and jaxb v3 not yet landed)"
+    },
+    {
+     "at": "2026-12-06T12:17:19+00:00",
+     "criteria": {
+      "procedure": "E7/v2 (pre-run amendment of E7/v1: M12 sender->receiver line of sight, M13 heard_count of speaking senders, utterance cost split into local exactness (environment=False) and full-dynamics accounting, TRANSFER unit E7-T, 10 fault kinds, jaxb v3 bit-equality, reference vs jaxb observation agreement)",
+      "document": "crucible6/evidence/PROCEDURES.md section E7/v2",
+      "document_commit": "c6/n fa661fe95",
+      "document_sha256": "a7e3da9070d0c69c03fa226840d6a4f0f77e82680a7d5165130db0795ec8156a",
+      "section_sha256": "679df67824d440ef4ead3e6b20d6a6d8f5508ba5664629297c68ccf4a08c7d71",
+      "rule": "all criteria E7v2.C1-C9 hold",
+      "registration_amendments": [
+       "C3 enumerated causes include ex_fired and bond_units_broken (heat-gated excitation, bond melting) besides heat-activated reactions (accepted as written)",
+       "C9: observation agreement = identical support in every channel/field and max |ref - jaxb| <= 1e-6 (instead of bit for bit; float32 numpy vs XLA rounding), D6-27"
+      ],
+      "note": "oracle pilot on pilot seeds only (9,800,000+ / 9,830,000+); coverage minima derived from the pilot; runner refuses until env.observe v3 (EL) and jaxb v3 + observe_v3 (M) are on feat"
+     },
+     "note": "E7/v1 superseded by E7/v2 before any E7 run (D6-26 rulings M12/M13, V3-10, V3-11; D6-27 C9 tolerance). Registered by the lead; no E7 evidence exists."
     }
    ],
    "evidence": [],

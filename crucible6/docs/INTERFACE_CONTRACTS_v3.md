@@ -35,6 +35,10 @@ ablation). The draft text below is binding except where the rulings in section L
 * **M13** (added 2026-12-06, D6-26; CD issue V3-9) `events["heard_count"][j]` = number of senders i with a non-silent
   end-of-tick frame (agent_utter; agent_signal in emit mode) and reach(i -> j). Silent senders in reach are not
   counted.
+* **M14** (added 2026-12-06, D6-27; WS-M issue M-V3-2) the "window" of 3.6 is the receiver's SENSED window: the
+  cells of the V x V window at Chebyshev distance <= r_p of its profile. A heard sender whose cell is not sensed
+  (outside V, or inside V beyond r_p, where every channel is 0 and unseen = 1) appears in the `heard_{q}_{b}_{s}`
+  quadrant summary if the profile has hear_far, and is not perceived otherwise. Hearing does not depend on sight.
 
 # Crucible 6.0 interface contracts v3: DRAFT (milestone M3: multi-agent learning and communication)
 

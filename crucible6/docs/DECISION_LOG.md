@@ -213,3 +213,18 @@ counted). **V3-11**: env.observe v3 (EL) and jaxb.observe_v3 (WS-M) must both be
 E7 runs, with a test that they are equal. E7/v1 is superseded by E7/v2 (crucible6/evidence/PROCEDURES.md) BEFORE any
 E7 run; E7/v1 was never run.
 
+## D6-27 Ruling M14 (heard senders beyond sensor radius) and E7/v2 registration (2026-12-06)
+**M14** (WS-M M-V3-2): a heard sender in a window cell the receiver does not sense (beyond its profile radius r_p,
+unseen = 1) was perceived nowhere under the literal text (the grid cell is zeroed, heard_far covers only cells
+outside V). Ruling: the 3.6 "window" is the sensed window; such senders go to the heard_far quadrant summary when the
+profile has hear_far. Hearing is independent of sight. jaxb.observe_v3 (M) and the reference env.observe v3 (EL)
+implement it.
+**E7/v2 registered** (c6/n fa661fe95; section sha256 679df678...; PROCEDURES.md sha256 a7e3da90...), before any E7 run,
+with two lead decisions recorded at registration: (1) the enumerated C3 causes include heat-gated excitation firing
+(ex_fired) and bond melting (bond_units_broken) besides heat-activated reactions, as written by N; (2) **C9 tolerance**:
+"bit for bit" for observations is replaced by: identical support (the same set of nonzero entries in every grid
+channel and vec field) and max |ref - jaxb| <= 1e-6 in every entry. Reason: observations are float32 and numpy vs
+XLA may differ by one ulp in log2 (assay) and in divisions by non-powers of two; a rounding difference is not a
+disagreement about the contract. This is the only change to the registered text; it is made before any run and
+before either observation implementation was compared on E7 seeds.
+
