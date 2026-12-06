@@ -309,3 +309,117 @@ def stress_actions_v2(cfg, g: np.random.Generator, n_ticks: int) -> np.ndarray:
     w[m2spec.a_exec(cfg)] = 0.3
     w /= w.sum()
     return g.choice(n, size=(n_ticks, cfg.n_agents), p=w).astype(np.int32)
+
+
+# ---------------------------------------------------------------- v3 stress worlds (contract v3; see m3spec)
+def stress_world_v3(cfg, seed: int, full: bool = False):
+    """(params, state0) for a v3-on-v2 world: the v2 stress world (bonded structures, excitation, conditions) plus
+    v3 params (profiles per slot, profile species masks) and v3 state; agents clustered (TRANSFER needs an agent on
+    the front cell, pooled PUSH needs several agents behind one structure) and some heavy bonded blocks that need
+    pooled force (> push_force)."""
+    from . import m2spec, m3spec
+    m3 = m3spec.m3_of(cfg)
+    p, s = stress_world_v2(cfg, seed, full=full)
+    g = np.random.default_rng([0xC6, 0x43, int(seed)])
+    H, W, A = cfg.height, cfg.width, cfg.n_agents
+    K = cfg.chemistry.n_species
+    nP = len(m3.profiles)
+    p["agent_profile"] = (np.asarray(m3.agent_profile, np.int32) if m3.agent_profile is not None
+                          else g.integers(0, nP, A).astype(np.int32))
+    p["profile_species_mask"] = (g.random((nP, K)) < 0.7).astype(np.int32)
+    # heavy bonded 2-cell blocks (mass > push_force, <= 2 * push_force): pooled pushes needed
+    m2 = m2spec.m2_of(cfg)
+    mass = p["species_mass"].astype(np.int64)
+    kh = int(np.argmax(mass))
+    blocks = []
+    for _ in range(max(1, (H * W) // 128)):
+        y, x = int(g.integers(2, H - 3)), int(g.integers(1, W - 3))
+        if (s["cell_terrain"][y - 1:y + 2, x:x + 2] == schema.TERRAIN_ROCK).any():
+            continue
+        per_cell = int(g.integers(m2.push_force // 2 + 1, m2.push_force + 1))      # block mass in (F, 2F]
+        units = max(1, -(-per_cell // int(mass[kh])))
+        s["cell_matter"][y, x:x + 2] = 0
+        s["cell_matter"][y, x:x + 2, kh] = units
+        s["cell_bond"][y, x, 0] = 1 if m2.bonds else 0
+        s["cell_bond"][y - 1:y + 2, x - 1:x + 2, :] = np.where(
+            (np.arange(3)[:, None, None] == 1) & (np.arange(3)[None, :, None] == 1) & (np.arange(2) == 0),
+            s["cell_bond"][y - 1:y + 2, x - 1:x + 2, :], 0)                        # isolate the block
+        s["cell_bond"][y, x + 1, :] = 0
+        s["cell_bond"][y, x, 1] = 0
+        s["cell_excite"][y, x:x + 2] = 0
+        s["cell_mark"][y, x:x + 2] = 0
+        for cy in (y - 1, y + 1):                                                  # pushers' and destination row
+            s["cell_matter"][cy, x:x + 2] = 0
+            s["cell_bond"][cy, x:x + 2] = 0
+            s["cell_excite"][cy, x:x + 2] = 0
+            s["cell_mark"][cy, x:x + 2] = 0
+        s["cell_bond"][y - 1, x - 1, 0] = 0
+        s["cell_bond"][y + 1, x - 1, 0] = 0
+        s["cell_bond"][y, x - 1, 0] = 0
+        blocks.append((y, x))
+    if blocks and A >= 2 and m2.push:                       # two agents side by side, both facing one block
+        y, x = blocks[0]
+        occupied = {tuple(v) for v in s["agent_pos"][2:]}
+        if (y - 1, x) not in occupied and (y - 1, x + 1) not in occupied:
+            s["agent_pos"][0] = (y - 1, x)
+            s["agent_pos"][1] = (y - 1, x + 1)
+            s["agent_dir"][0:2] = 2
+            s["agent_alive"][0:2] = 1
+            s["agent_energy"][0:2] = np.maximum(s["agent_energy"][0:2], 200)
+    st = dict(s)
+    st["agent_utter"] = np.zeros((A, m3spec.bandwidth(cfg)), np.int32)
+    st["agent_recv_energy"] = np.zeros(A, np.int32)
+    st["agent_recv_units"] = np.zeros(A, np.int32)
+    st["agent_respawn"] = np.zeros(A, np.int32)
+    R, S = p["rx_reactants"].shape[0], p["src_y"].shape[0]
+    return ({k: p[k] for k, _, _ in m3spec.param_fields(cfg, R, S)},
+            {k: st[k] for k, _, _ in m3spec.state_fields(cfg)})
+
+
+def stress_actions_v3(cfg, g: np.random.Generator, n_ticks: int):
+    """(actions int32[T, A], utter int32[T, A, Bw] or None): communication- and interaction-heavy random actions
+    (TRANSFER_M/E, PUSH, MOVE/TURN weighted up; v2 construction actions kept) and random utterances (about half the
+    symbols silent) for parallel-channel worlds."""
+    from . import m3spec
+    n = m3spec.n_actions(cfg)
+    base = m3spec.base_n_actions(cfg)
+    K = cfg.chemistry.n_species
+    w = np.zeros(n)
+    w[:base] = _v2_weights(cfg)
+    w[base:base + K] = 1.2
+    w[base + K] = 2.5
+    w /= w.sum()
+    A = cfg.n_agents
+    acts = g.choice(n, size=(n_ticks, A), p=w).astype(np.int32)
+    joint = g.random(n_ticks)                               # coordination bias: everyone does the same thing
+    from . import m2spec
+    joint[0] = 0.0                                          # tick 0: joint PUSH (the placed pusher pair)
+    acts[joint < 0.12] = m2spec.a_push(cfg)
+    acts[(joint >= 0.12) & (joint < 0.18)] = base + K       # TRANSFER_E
+    B = m3spec.bandwidth(cfg)
+    if B == 0:
+        return acts, None
+    utter = g.integers(1, cfg.n_symbols + 1, (n_ticks, A, B)).astype(np.int32)
+    utter[g.random((n_ticks, A, B)) < 0.5] = 0
+    return acts, utter
+
+
+def _v2_weights(cfg) -> np.ndarray:
+    """The v2 construction-biased action weights over the base ids (unnormalised)."""
+    from . import m2spec
+    n = m2spec.n_actions(cfg)
+    b = m2spec.v1_n_actions(cfg)
+    K = cfg.chemistry.n_species
+    w = np.ones(n)
+    w[schema.A_MOVE] = 4.0
+    w[schema.A_TURN_L] = w[schema.A_TURN_R] = 2.0
+    w[4:4 + 2 * K] = 0.5
+    w[schema.a_react(cfg)] = 2.0
+    w[schema.a_emit(cfg, 0):b] = 0.2
+    w[m2spec.a_attach(cfg, 0):m2spec.a_attach(cfg, 0) + 3] = 3.0
+    w[m2spec.a_detach(cfg, 0):m2spec.a_detach(cfg, 0) + 3] = 1.0
+    w[m2spec.a_push(cfg)] = 6.0
+    w[m2spec.a_activate(cfg)] = 3.0
+    w[m2spec.a_mark(cfg, 0):m2spec.a_mark(cfg, 0) + m2spec.m2_of(cfg).n_marks + 1] = 0.6
+    w[m2spec.a_exec(cfg)] = 0.3
+    return w

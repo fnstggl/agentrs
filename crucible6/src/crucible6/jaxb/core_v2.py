@@ -15,7 +15,7 @@ import jax.numpy as jnp
 from jax import lax
 
 from .. import rng, schema
-from . import m2spec
+from . import m2spec, m3spec
 from .core import _edge_flow, _net_change
 
 I32 = jnp.int32
@@ -58,18 +58,175 @@ def check_supported(cfg) -> None:
     m = m2spec.m2_of(cfg)
     if m is not None and getattr(m, "vm", False):
         raise NotImplementedError("contract v2 ruling L11: the VM (EXEC) runs on the reference backend only")
+    m3 = m3spec.m3_of(cfg)
+    if m3 is not None:
+        if m is None:
+            raise NotImplementedError("jaxb implements v3 on a v2 base (m2 set); v3 on a v1 base is not wired yet")
+        if m3.respawn:
+            raise NotImplementedError("v3 respawn [OPT] is not implemented in jaxb yet")
 
 
-def _step_internal_v2(cfg, p: dict, s: dict, actions):
-    """One tick of one v2 world on the internal layout (cell_matter [K,H,W], cell_bond [2,H,W])."""
+def _ceil_log2(n):
+    """ceil(log2(n)) for 1 <= n < 2**8 (count of powers 2**b, b >= 0, below n)."""
+    return jnp.sum((jnp.left_shift(1, jnp.arange(8, dtype=I32)) < n).astype(I32))
+
+
+def _pooled_push(cfg, p, order, terr_p, inb_p, matter, bond, excite, mark, origin, heat, energy, last_ok, ok_ev,
+                 pmass, pos, alive_b, intent, f_int, d_int, P, S_WIN):
+    """Contract v3 3.8 step 2b (ruling M6): intents processed in agent order; the first unresolved intent i floods C
+    from f_i on the current state, its group is every unresolved intent with the same facing whose front cell lies
+    in C (all marked resolved); the v2 PUSH conditions hold with force |G| * push_force; every member pays
+    w = 1 + (mass(C) >> (push_mass_shift + ceil_log2|G|)) (heat at its own cell) and the whole group fails if one
+    member cannot. A lax.while_loop over the remaining unresolved intents (worlds with few pushes do few iterations;
+    under vmap the batch maximum), each iteration on the (2P+1)^2 window around the leader's front cell.
+    Grids are padded by P; returns the updated grids/energies, last_ok/ok events, push_mass and push_group."""
     m2 = m2spec.m2_of(cfg)
+    H, W, A = cfg.height, cfg.width, cfg.n_agents
+    K = cfg.chemistry.n_species
+    N = int(m2.push_max_cells)
+    dy_tab = jnp.asarray([d[0] for d in schema.DIRS], I32)
+    dx_tab = jnp.asarray([d[1] for d in schema.DIRS], I32)
+    mass64 = p["species_mass"].astype(I64)
+    rank = jnp.zeros(A, I32).at[order].set(jnp.arange(A, dtype=I32))
+    wy = jnp.arange(S_WIN, dtype=I32)[:, None]
+    wx = jnp.arange(S_WIN, dtype=I32)[None, :]
+    z0 = jnp.zeros((), I32)
+    group0 = jnp.full(A, -1, I32)
+
+    def body(st):
+        matter, bond, excite, mark, origin, heat, energy, last_ok, ok_ev, pmass, group, unres = st
+        i = jnp.argmin(jnp.where(unres, rank, A)).astype(I32)
+        fy, fx = f_int[i, 0], f_int[i, 1]
+        d = d_int[i]
+        ddy, ddx = dy_tab[d], dx_tab[d]
+        inb = (fy >= 0) & (fy < H) & (fx >= 0) & (fx < W)
+        fyc, fxc = jnp.clip(fy, 0, H - 1).astype(I32), jnp.clip(fx, 0, W - 1).astype(I32)
+        w0 = (fyc, fxc)
+        Wm = lax.dynamic_slice(matter, (z0,) + w0, (K, S_WIN, S_WIN))
+        Wb = lax.dynamic_slice(bond, (z0,) + w0, (2, S_WIN, S_WIN))
+        We = lax.dynamic_slice(excite, w0, (S_WIN, S_WIN))
+        Wk = lax.dynamic_slice(mark, w0, (S_WIN, S_WIN))
+        Wo = lax.dynamic_slice(origin, w0, (S_WIN, S_WIN))
+        Wt = lax.dynamic_slice(terr_p, w0, (S_WIN, S_WIN))
+        Wi = lax.dynamic_slice(inb_p, w0, (S_WIN, S_WIN))
+        be_w, bs_w = (Wb[0] > 0)[:, :-1], (Wb[1] > 0)[:-1, :]
+
+        def dilate(_, M):
+            e = jnp.pad(M[:, 1:] & be_w, ((0, 0), (0, 1)))
+            w_ = jnp.pad(M[:, :-1] & be_w, ((0, 0), (1, 0)))
+            so = jnp.pad(M[1:, :] & bs_w, ((0, 1), (0, 0)))
+            no = jnp.pad(M[:-1, :] & bs_w, ((1, 0), (0, 0)))
+            return M | e | w_ | so | no
+        C = lax.fori_loop(0, N, dilate, (wy == P) & (wx == P))
+        holds_w = jnp.sum(Wm, axis=0, dtype=I32) > 0
+        deg_w = _deg(Wb)
+        seed_ok = inb & (Wt[P, P] != ROCK) & (holds_w[P, P] | (deg_w[P, P] > 0))
+        valid_c = seed_ok & (jnp.sum(C, dtype=I32) <= N)
+        # group: unresolved intents with the same facing whose front cell is in C (i itself always)
+        ry, rx_ = f_int[:, 0] - fyc + P, f_int[:, 1] - fxc + P
+        inwin = (ry >= 0) & (ry < S_WIN) & (rx_ >= 0) & (rx_ < S_WIN)
+        in_c = inwin & C[jnp.clip(ry, 0, S_WIN - 1), jnp.clip(rx_, 0, S_WIN - 1)]
+        G = (unres & (d_int == d) & in_c & valid_c) | (jnp.arange(A) == i)
+        nG = jnp.sum(G, dtype=I32)
+        Cd = _shift_dyn(C, ddy, ddx, False)
+        T = Cd & ~C
+        vac = C & ~Cd
+        holds_w, deg_w, Cd, T, vac = lax.optimization_barrier((holds_w, deg_w, Cd, T, vac))
+        good_cells = ~jnp.any(Cd & ~(Wi & (Wt != ROCK)))
+        good_target = ~jnp.any(T & (holds_w | (deg_w > 0) | (We != 0)))
+        ay, ax = pos[:, 0] - fyc + P, pos[:, 1] - fxc + P
+        ainw = (ay >= 0) & (ay < S_WIN) & (ax >= 0) & (ax < S_WIN)
+        agent_block = jnp.any(alive_b & ainw & (C | T)[jnp.clip(ay, 0, S_WIN - 1), jnp.clip(ax, 0, S_WIN - 1)])
+        cmass = jnp.sum(jnp.where(C[None], Wm, 0).astype(I64) * mass64[:, None, None])
+        force = nG.astype(I64) * m2.push_force
+        w_push = (1 + (cmass >> (m2.push_mass_shift + _ceil_log2(nG)).astype(I64))).astype(I32)
+        afford = jnp.all(jnp.where(G, energy >= w_push, True))
+        ok = valid_c & good_cells & good_target & (~agent_block) & (cmass <= force) & afford
+
+        def moved(x, fill):
+            return jnp.where(Cd, _shift_dyn(jnp.where(C, x, fill), ddy, ddx, fill), jnp.where(vac, fill, x))
+        matter = lax.dynamic_update_slice(matter, jnp.where(ok, moved(Wm, 0), Wm), (z0,) + w0)
+        bond = lax.dynamic_update_slice(bond, jnp.where(ok, moved(Wb, 0), Wb), (z0,) + w0)
+        excite = lax.dynamic_update_slice(excite, jnp.where(ok, moved(We, 0), We), w0)
+        mark = lax.dynamic_update_slice(mark, jnp.where(ok, moved(Wk, 0), Wk), w0)
+        origin = lax.dynamic_update_slice(origin, jnp.where(ok, moved(Wo, -1), Wo), w0)
+        paid = G & ok
+        energy = energy - jnp.where(paid, w_push, 0)
+        heat = heat.at[pos[:, 0] + P, pos[:, 1] + P].add(jnp.where(paid, w_push, 0))
+        last_ok = jnp.where(paid, 1, last_ok)
+        ok_ev = jnp.where(paid, 1, ok_ev)
+        pmass = jnp.where(paid, cmass.astype(I32), pmass)
+        group = jnp.where(G, i, group)
+        return matter, bond, excite, mark, origin, heat, energy, last_ok, ok_ev, pmass, group, unres & ~G
+
+    st = (matter, bond, excite, mark, origin, heat, energy, last_ok, ok_ev, pmass, group0, intent)
+    st = lax.while_loop(lambda st: jnp.any(st[-1]), body, st)
+    return st[:-1]
+
+
+def delivery(cfg, p, terrain, pos, alive_b):
+    """Contract v3 3.6 + ruling M2: heard[j, i] (receiver j, sender i): both alive, i != j, Chebyshev distance <=
+    comm_range (-1 unlimited), j's profile hears messages, and (line_of_sight) no ROCK cell strictly between them on
+    the integer Bresenham line from the sender to the receiver. PROVISIONAL line-of-sight definition until the
+    reference v3 fixes one (contract v3 left it open, ruling M2 turned it on)."""
+    m3 = m3spec.m3_of(cfg)
+    A = cfg.n_agents
+    y, x = pos[:, 0], pos[:, 1]
+    dy = y[:, None] - y[None, :]                       # [recv, send]
+    dx = x[:, None] - x[None, :]
+    cheb = jnp.maximum(jnp.abs(dy), jnp.abs(dx))
+    ok = alive_b[:, None] & alive_b[None, :] & ~jnp.eye(A, dtype=bool)
+    if m3.comm_range >= 0:
+        ok = ok & (cheb <= m3.comm_range)
+    hears = jnp.asarray(m3spec.profile_messages(cfg), bool)[p["agent_profile"]]
+    ok = ok & hears[:, None]
+    if m3.line_of_sight:
+        ok = ok & _bresenham_clear(cfg, terrain, y[None, :], x[None, :], y[:, None], x[:, None])
+    return ok
+
+
+def _bresenham_clear(cfg, terrain, y0, x0, y1, x1):
+    """True where no ROCK lies strictly between (y0, x0) and (y1, x1) on the integer Bresenham line (lockstep over
+    all pairs, division-free, a fixed number of iterations = the largest possible Chebyshev distance)."""
+    H, W = cfg.height, cfg.width
+    m3 = m3spec.m3_of(cfg)
+    n_it = (max(H, W) if m3.comm_range < 0 else m3.comm_range)
+    y0, x0, y1, x1 = jnp.broadcast_arrays(y0, x0, y1, x1)
+    ddx, ddy = jnp.abs(x1 - x0), -jnp.abs(y1 - y0)
+    sx, sy = jnp.where(x0 < x1, 1, -1), jnp.where(y0 < y1, 1, -1)
+    err = ddx + ddy
+    cy, cx = y0, x0
+    clear = jnp.ones(y0.shape, bool)
+    for _ in range(max(0, n_it)):
+        e2 = 2 * err
+        stepx = e2 >= ddy
+        stepy = e2 <= ddx
+        moving = (cy != y1) | (cx != x1)
+        err = err + jnp.where(moving & stepx, ddy, 0) + jnp.where(moving & stepy, ddx, 0)
+        cx = jnp.where(moving & stepx, cx + sx, cx)
+        cy = jnp.where(moving & stepy, cy + sy, cy)
+        inner = moving & ((cy != y1) | (cx != x1))
+        rock = terrain[jnp.clip(cy, 0, H - 1), jnp.clip(cx, 0, W - 1)] == ROCK
+        clear = clear & ~(inner & rock)
+    return clear
+
+
+def _step_internal_v2(cfg, p: dict, s: dict, actions, utter=None):
+    """One tick of one v2 (or v3-on-v2) world on the internal layout (cell_matter [K,H,W], cell_bond [2,H,W]).
+    v3 additions (contract v3, rulings M1-M11) are behind static `m3` gates, so a v2 world traces the v2 program."""
+    m2 = m2spec.m2_of(cfg)
+    m3 = m3spec.m3_of(cfg)
+    pool = bool(m3 is not None and m3.push_pool and m2.push)          # M6: pooled PUSH in v3 worlds
+    par = m3spec.parallel(cfg)                                          # M1: parallel channel
+    BW = m3spec.bandwidth(cfg)
     H, W, A = cfg.height, cfg.width, cfg.n_agents
     K = cfg.chemistry.n_species
     N = int(m2.push_max_cells)
     P = N + 1 if m2.push else 2           # padding: PUSH window radius, else 2 (ATTACH/DETACH's g is <= 2 outside)
     S_WIN = 2 * P + 1
-    n_act = m2spec.n_actions(cfg)
+    n_act = m2spec.n_actions(cfg) if m3 is None else m3spec.n_actions(cfg)
     b = m2spec.v1_n_actions(cfg)
+    c3 = m3spec.base_n_actions(cfg) if m3 is not None else None          # v3 3.3: TRANSFER ids follow the base
     a_react, a_heat, a_emit0 = schema.a_react(cfg), schema.a_heat(cfg), schema.a_emit(cfg, 0)
     a_push, a_act, a_mark0 = m2spec.a_push(cfg), m2spec.a_activate(cfg), m2spec.a_mark(cfg, 0)
     a_exec = m2spec.a_exec(cfg)
@@ -107,7 +264,7 @@ def _step_internal_v2(cfg, p: dict, s: dict, actions):
 
     # ---------------------------------------------------------------- 2. agent actions
     order = rng.agent_order(jnp, p["seed"], t, A)
-    cost_table = jnp.asarray(m2spec.action_cost_table(cfg), I32)
+    cost_table = jnp.asarray(m2spec.action_cost_table(cfg) if m3 is None else m3spec.action_cost_table(cfg), I32)
     dy_tab = jnp.asarray([d[0] for d in schema.DIRS], I32)
     dx_tab = jnp.asarray([d[1] for d in schema.DIRS], I32)
     rel_tab = jnp.asarray(REL_OFF, I32)
@@ -133,7 +290,7 @@ def _step_internal_v2(cfg, p: dict, s: dict, actions):
 
     def agent_body(carry, i):
         (heat, matter, bond, excite, mark, origin, stim, pos, dirs, energy, cr, sig, last_a, last_ok, ok_ev,
-         rxa, front, adir, pmass, made) = carry
+         rxa, front, adir, pmass, made, x3) = carry
         a = actions[i]
         al = alive_b[i]
         e0 = energy[i]
@@ -210,7 +367,7 @@ def _step_internal_v2(cfg, p: dict, s: dict, actions):
         if not m2.bonds:
             ok_attach = ok_detach = jnp.zeros((), bool)
 
-        if m2.push:
+        if m2.push and not pool:
             # PUSH, branch-free for every agent slot (under vmap a lax.cond becomes a select over the full padded
             # planes, measured slower than selecting only the window). The write-back of the (2P+1)^2 window happens
             # here (identity unless this agent pushes successfully); single-cell effects below are zero for pushes.
@@ -281,24 +438,49 @@ def _step_internal_v2(cfg, p: dict, s: dict, actions):
         if not m2.marks:
             ok_mark = jnp.zeros((), bool)
 
-        ok = jnp.select([is_move, is_grasp, is_rel, is_react, is_heat, is_attach, is_detach, is_push, is_act, is_mark,
-                         is_exec],
-                        [ok_move, ok_grasp, ok_rel, ok_react, ok_heat, ok_attach, ok_detach, ok_push, ok_act, ok_mark,
-                         jnp.zeros((), bool)], default=True)
+        conds = [is_move, is_grasp, is_rel, is_react, is_heat, is_attach, is_detach, is_push, is_act, is_mark, is_exec]
+        oks = [ok_move, ok_grasp, ok_rel, ok_react, ok_heat, ok_attach, ok_detach, ok_push, ok_act, ok_mark,
+               jnp.zeros((), bool)]
+        if m3 is not None:
+            # TRANSFER (v3 3.7): target = the alive agent j != i on the front cell; gifts, no consent needed
+            is_tm = (a >= c3) & (a < c3 + K)
+            is_te = a == c3 + K
+            tmask = alive_b & (slots != i) & (pos[:, 0] == fy) & (pos[:, 1] == fx)
+            has_t = jnp.any(tmask)
+            jt = jnp.argmax(tmask)
+            kt = jnp.clip(a - c3, 0, K - 1)
+            n_tm = jnp.minimum(jnp.minimum(I32(cfg.grasp_units), ci[kt]),
+                               cfg.carry_cap - jnp.sum(cr[jt], dtype=I32))
+            n_te = jnp.minimum(I32(m3.transfer_energy), e1 - 1)
+            ok_tm = has_t & (n_tm > 0) & m3.transfer
+            ok_te = has_t & (n_te > 0) & m3.transfer
+            conds += [is_tm, is_te]
+            oks += [ok_tm, ok_te]
+            if par:                                                    # parallel channel: EMIT charged and fails
+                conds += [is_emit]
+                oks += [jnp.zeros((), bool)]
+        ok = jnp.select(conds, oks, default=True)
         eff = pay & ok
         e_move, e_grasp, e_rel, e_react = eff & is_move, eff & is_grasp, eff & is_rel, eff & is_react
         e_heat, e_att, e_det, e_push = eff & is_heat, eff & is_attach, eff & is_detach, eff & is_push
         e_act, e_mark = eff & is_act, eff & is_mark
+        if m3 is not None:
+            e_tm, e_te = eff & is_tm, eff & is_te
 
         e2 = (e1 + jnp.where(e_react, de_star, 0) - jnp.where(e_heat, n_h, 0) - jnp.where(e_att, m2.bond_energy, 0)
               + jnp.where(e_det, m2.bond_energy, 0) - jnp.where(e_push, w_push, 0)
               - jnp.where(e_act, m2.spark_energy, 0))
+        if m3 is not None:
+            e2 = e2 - jnp.where(e_te, n_te, 0)
         excess = jnp.where(pay & (is_react | e_det), jnp.maximum(e2 - cap, 0), 0)    # REACT (v1) and DETACH (L2) cap
         e2 = e2 - excess
         hp = hp + excess + jnp.where(e_push, w_push, 0)
 
         dm = (jnp.where(e_rel & (kvec == kr), n_r, 0) - jnp.where(e_grasp & (kvec == kg), n_g, 0)).astype(I32)
         ci2 = ci - dm + jnp.where(e_react, delta_star, 0)
+        if m3 is not None:
+            give_u = jnp.where(e_tm & (kvec == kt), n_tm, 0).astype(I32)
+            ci2 = ci2 - give_u
         heat = heat.at[y + P, x + P].add(hp)
         heat = heat.at[Fy, Fx].add(jnp.where(e_heat, n_h, 0) + jnp.where(e_act, m2.spark_energy, 0))
         matter = matter.at[:, Fy, Fx].add(dm)
@@ -322,14 +504,51 @@ def _step_internal_v2(cfg, p: dict, s: dict, actions):
         adir = adir.at[i].set(jnp.where(al, d, -1))
         pmass = pmass.at[i].set(jnp.where(e_push, cmass, 0).astype(I32))
         made = made + e_att.astype(I32)
+        if m3 is not None:
+            (utter_next, recv_e, recv_u, tr_e, tr_u, intent, f_int, d_int) = x3
+            # TRANSFER effects on the receiver (after the giver's own update)
+            cr = cr.at[jt].add(give_u)
+            add_e = jnp.where(e_te, n_te, 0)
+            ej = energy[jt] + add_e
+            exc_j = jnp.where(e_te, jnp.maximum(ej - cap, 0), 0)
+            energy = energy.at[jt].set(ej - exc_j)
+            heat = heat.at[pos[jt, 0] + P, pos[jt, 1] + P].add(exc_j)
+            recv_e = recv_e.at[jt].add(add_e - exc_j)
+            recv_u = recv_u.at[jt].add(jnp.sum(give_u, dtype=I32))
+            tr_e = tr_e.at[i].set(add_e)
+            tr_u = tr_u.at[i].set(jnp.sum(give_u, dtype=I32))
+            if par:                                                    # 3.5: utterance right after the action
+                u = utter[i]
+                c_u = jnp.sum(u > 0, dtype=I32) * m3.utter_cost
+                ei = energy[i]
+                ok_u = al & (ei >= c_u)
+                energy = energy.at[i].set(ei - jnp.where(ok_u, c_u, 0))
+                heat = heat.at[new_pos[0] + P, new_pos[1] + P].add(jnp.where(ok_u, c_u, 0))
+                utter_next = utter_next.at[i].set(jnp.where(ok_u, u, 0))
+            if pool:                                                   # 3.8: PUSH records an intent
+                intent = intent.at[i].set(pay & is_push)
+                f_int = f_int.at[i].set(jnp.stack([fy, fx]))
+                d_int = d_int.at[i].set(d)
+            x3 = (utter_next, recv_e, recv_u, tr_e, tr_u, intent, f_int, d_int)
         return (heat, matter, bond, excite, mark, origin, stim, pos, dirs, energy, cr, sig, last_a, last_ok, ok_ev,
-                rxa, front, adir, pmass, made), None
+                rxa, front, adir, pmass, made, x3), None
 
+    x3 = ()
+    if m3 is not None:
+        if par:
+            utter = jnp.zeros((A, BW), I32) if utter is None else jnp.asarray(utter).astype(I32).reshape(A, BW)
+        x3 = (jnp.zeros((A, BW), I32), jnp.zeros(A, I32), jnp.zeros(A, I32), jnp.zeros(A, I32), jnp.zeros(A, I32),
+              jnp.zeros(A, bool), jnp.zeros((A, 2), I32), jnp.zeros(A, I32))
     init = (heat, matter, bond, excite, mark, origin, stim, pos, s["agent_dir"], energy, s["agent_carry"],
             jnp.zeros(A, I32), s["agent_last_action"], s["agent_last_ok"], jnp.zeros(A, I32), jnp.zeros(R, I32),
-            jnp.full((A, 2), -1, I32), jnp.full((A,), -1, I32), jnp.zeros(A, I32), jnp.zeros((), I32))
+            jnp.full((A, 2), -1, I32), jnp.full((A,), -1, I32), jnp.zeros(A, I32), jnp.zeros((), I32), x3)
     (heat, matter, bond, excite, mark, origin, stim, pos, dirs, energy, carry, sig, last_a, last_ok, ok_ev, rxa,
-     front, adir, pmass, made), _ = lax.scan(agent_body, init, order)
+     front, adir, pmass, made, x3), _ = lax.scan(agent_body, init, order)
+    push_group = None
+    if pool:                                                            # 2b: pooled PUSH resolution (3.8)
+        (matter, bond, excite, mark, origin, heat, energy, last_ok, ok_ev, pmass, push_group) = _pooled_push(
+            cfg, p, order, terr_p, inb_p, matter, bond, excite, mark, origin, heat, energy, last_ok, ok_ev, pmass,
+            pos, alive_b, x3[5], x3[6], x3[7], P, S_WIN)
     heat, matter, bond, excite, mark, origin, stim = (unpad(heat), unpad(matter), unpad(bond), unpad(excite),
                                                       unpad(mark), unpad(origin), unpad(stim))
 
@@ -516,6 +735,20 @@ def _step_internal_v2(cfg, p: dict, s: dict, actions):
         "vm_steps": jnp.zeros(A, I32),            # L11: no VM in jaxb (EXEC charged and fails)
         "vm_status": jnp.zeros(A, I32),
     }
+    if m3 is not None:                           # v3 3.1 / 3.10 (appended)
+        (utter_next, recv_e, recv_u, tr_e, tr_u, _, _, _) = x3
+        sent = jnp.any(utter_next > 0, axis=1) if par else (sig > 0)
+        heard = delivery(cfg, p, terrain, pos, alive_new != 0)
+        out["agent_utter"] = utter_next
+        out["agent_recv_energy"] = recv_e
+        out["agent_recv_units"] = recv_u
+        out["agent_respawn"] = s["agent_respawn"]
+        events["utter"] = utter_next
+        events["heard_count"] = jnp.sum(heard & sent[None, :], axis=1, dtype=I32)
+        events["transfer_e"] = tr_e
+        events["transfer_units"] = tr_u
+        events["push_group"] = push_group if push_group is not None else jnp.full(A, -1, I32)
+        events["born"] = jnp.zeros(A, I32)
     return out, events
 
 
