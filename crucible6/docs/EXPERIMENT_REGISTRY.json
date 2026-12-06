@@ -341,6 +341,316 @@
      "consequence": "L1-A runs are allowed to finish (training used only training worlds and the viability reward, which is not gameable: cycling costs energy). Their registered read-out will be reported, labelled compromised. The acceptance decision for L1 moves to L1-A2: the trained checkpoints and controls re-scored by an evaluator-role procedure on a FRESH sealed set (new salt never present in any training process) with corrected metrics and a stricter rule, registered before scoring."
     }
    ]
+  },
+  {
+   "id": "L1-A2-ppo_rnn-viability-rescore-v1",
+   "acceptance": "L1",
+   "track": "A",
+   "status": "REGISTERED (sealed set commitment PENDING: minted after L1-A training ends; nothing scored)",
+   "supersedes_for_acceptance": "L1-A-ppo_rnn-viability-v1",
+   "reason": "L1-A COMPROMISED before any sealed result was read (M1_REVIEW R-L1-1 gameable gross energy metric, R-L1-3 broken seal, R-L1-2 weak rule). L1-A2 re-scores the SAME trained checkpoints (no retraining) and the controls on a FRESH sealed set with corrected metrics and a stricter rule.",
+   "hypothesis": "A recurrent PPO learner initialised at random, with no pretrained parts, demonstrations or language, trained only from its own experience of the declared viability signal in generated admitted worlds (the L1-A training runs, unchanged), acquires elementary control: on FRESH sealed evaluation worlds never used in training it acquires more NET chemical energy per agent-episode than each of uniform random, its own frozen initialisation and WAIT-only by at least 25 energy units, AND survives longer than WAIT-only (the inaction baseline, exactly E0/basal = 300 ticks) by at least 10 ticks, with learner-seed variation counted.",
+   "signal": {
+    "mode": "viability",
+    "definition": "agent_last_denergy / 16 per tick (training only; unchanged from L1-A, not gameable by cycling since cycling costs energy)"
+   },
+   "world": {
+    "config": {
+     "agent_energy_cap": 2000,
+     "agent_energy_init": 300,
+     "basal_cost": 1,
+     "carry_cap": 24,
+     "chemistry": {
+      "activation_max": 64,
+      "atom_energy_max": 30,
+      "bond_energy_max": 40,
+      "max_atoms_per_species": 3,
+      "max_coeff": 2,
+      "n_atoms": 3,
+      "n_reactions": 8,
+      "n_species": 6,
+      "p_catalysed": 0.25
+     },
+     "chunk": 16,
+     "cond_shift": 7,
+     "deposit_fraction": 0.1,
+     "deposit_max": 12,
+     "emit_cost": 1,
+     "grasp_cost": 1,
+     "grasp_units": 1,
+     "heat_cost": 1,
+     "heat_units": 8,
+     "height": 32,
+     "horizon": 512,
+     "mobility_shift": 5,
+     "move_cost": 2,
+     "n_agents": 4,
+     "n_sources": 6,
+     "n_symbols": 4,
+     "rad_shift": 6,
+     "react_cost": 1,
+     "release_cost": 1,
+     "rock_fraction": 0.12,
+     "solid_mass": 400,
+     "source_period_range": [
+      4,
+      24
+     ],
+     "sun_fraction": 0.35,
+     "sun_max": 3,
+     "turn_cost": 1,
+     "view": 7,
+     "width": 32
+    },
+    "horizon": 512,
+    "observation": "crucible6.env.observe v1 (contract 5)",
+    "n_actions": 22,
+    "admission": "gen.generate_admitted (contract 2), seed walk recorded per world"
+   },
+   "learner": {
+    "name": "ppo_rnn",
+    "checkpoints": {
+     "run_dirs": [
+      "/workspace/crucible6-runs/l1/L1A-reg-s012",
+      "/workspace/crucible6-runs/l1/L1A-reg-s34"
+     ],
+     "files": "seed<s>/learner.msgpack (L.load; header must match the run manifest hyperparameters)",
+     "training_commit": "95f6d522f2e5fe9d8658ae019ff26198a273bbc3",
+     "integrity": "sha256 of each checkpoint checked against the run's SHA256SUMS (written when the run finished) and recorded; checkpoint mtime must precede the sealed set's creation"
+    },
+    "declared_priors": "as registered for L1-A (Track A: no pretrained weights/encoders, demonstrations or language)"
+   },
+   "seeds": {
+    "learner_seeds": [
+     0,
+     1,
+     2,
+     3,
+     4
+    ],
+    "train_world_seeds": {
+     "rule": "1000000 + i for i < 512 (L1-A, unchanged)",
+     "count": 512
+    },
+    "sealed_eval_world_seeds": {
+     "count": 256,
+     "rule": "sha256('crucible6/L1-A2-ppo_rnn-viability-rescore-v1/sealed/<salt>/<i>')[:4] little-endian | 2**31, first N distinct",
+     "salt": "FRESH secrets.token_hex(32) minted by the evaluator procedure scripts/l1a2_seal.py, stored only in /root/.crucible6_sealed/l1a2/salt (dir 0700, files 0600); never in any environment variable and never present in any training process (sealing refuses while l1_run.py processes are alive or when a *SALT* environment variable is set); L1-A's salt and seed rule are not reused",
+     "disjointness": "requested and walked seeds checked against the 512 training seeds (rule), the pilot validation and public-default sets, and every pool manifest in the shared cache /workspace/crucible6-runs/pools (incl. the compromised L1-A sealed set); counts only",
+     "storage": "sealed pool generated with cache_dir=None and stored only in /root/.crucible6_sealed/l1a2; never in /workspace/crucible6-runs/pools or any shared cache",
+     "sha256_commitment": "PENDING: minted by scripts/l1a2_seal.py after registration and after L1-A training has finished; the lead records it here (amendment) BEFORE scripts/l1a2_score.py runs",
+     "commitment_format": "sha256(json.dumps(list of the N sealed seeds in derivation order)) (L1-A format)"
+    },
+    "eval_episodes_per_world": 2,
+    "wait_only_episodes_per_world": 1,
+    "policy_key_rule": "jax.random.PRNGKey(uint32 little-endian of sha256('crucible6/L1-A2/policy/<arm>/<seed>/<episode>')[:4])"
+   },
+   "controls": {
+    "trained": "L1-A PPO-RNN checkpoint of learner seed s (L.load of seed<s>/learner.msgpack); acts by sampling",
+    "random": "uniform random over the 22 elementary actions; action-sampling seed s",
+    "frozen": "Frozen(cfg, s, hp): exactly the initial weights of learner seed s, never updated; acts by sampling",
+    "wait_only": "Track D inaction baseline: every agent always WAITs (deterministic); GATING control for survival and for net energy",
+    "note": "WAIT-only is GATING here (it was a non-gating diagnostic in L1-A); every control is scored on the same sealed worlds by the same harness"
+   },
+   "metrics": {
+    "unit": "an agent's first episode on a sealed world (death or horizon); per-(seed, world) score = mean over the world's agents and its eval episodes",
+    "co_primary": {
+     "ep_net_chem": "NET chemical energy acquired per agent-episode: signed sum over the agent's successful REACT actions of rx_delta_e[r*] of the reaction r* it catalysed, minus any excess above agent_energy_cap released as heat on that REACT. r* is attributed exactly by replaying the REACT rule on the pre-tick state (evaluator side, never from learner claims) and is verified against the world every tick (energy change, success flag, carry change). rx_delta_e = mu(reactants) - mu(products), so a reaction and its reverse (or any cycle returning the carry to its composition) nets exactly 0, strictly negative after the REACT costs: cycling cannot raise it.",
+     "ep_len": "survival ticks (alive, capped at the horizon 512); exact bound ep_len <= E0 + ep_net_chem (basal 1, every cost >= 0), so exceeding WAIT-only's 300 needs net acquisition"
+    },
+    "diagnostic_only": {
+     "ep_energy_in": "the L1-A co-primary (gross sum of positive per-tick energy changes); reported, never used for the decision",
+     "others": [
+      "ep_energy_net",
+      "ep_return",
+      "ep_react_ok",
+      "ep_react_tries",
+      "ep_rx_gain",
+      "ep_rx_loss",
+      "ep_cap_spill",
+      "ep_rx_reversals",
+      "beyond_wait (fraction of agent-episodes with ep_len > 300)",
+      "per-reaction agent counts",
+      "action histograms",
+      "per-seed deltas",
+      "L1-A's registered statistics on the new data"
+     ]
+    }
+   },
+   "statistics": {
+    "per_seed_world_score": "mean over the world's 4 agents and its eval episodes (first episode of every agent)",
+    "test": "hierarchical bootstrap, 10000 replicates: each replicate resamples the sealed worlds with replacement (the same draw for every arm: paired by world) and, independently per arm, the 5 learner/control seeds with replacement (WAIT-only: 1 deterministic row); statistic = difference of the arms' means over the drawn seeds and worlds. Seed variation counts: the CI is about the training procedure, not only these 5 runs.",
+    "rng": "SplitMix64 counter streams keyed by sha256('crucible6/L1-A2/bootstrap/v1/<metric>/worlds' | '/seeds/<arm>'), index = mix64(base + (c+1)*0x9E3779B97F4A7C15) mod n, c = replicate*n + position (crucible6.evalx.l1a2.resample_indices; numpy-independent, golden-tested)",
+    "tests": [
+     {
+      "metric": "ep_net_chem",
+      "control": "random",
+      "margin": 25.0
+     },
+     {
+      "metric": "ep_net_chem",
+      "control": "frozen",
+      "margin": 25.0
+     },
+     {
+      "metric": "ep_net_chem",
+      "control": "wait_only",
+      "margin": 25.0
+     },
+     {
+      "metric": "ep_len",
+      "control": "wait_only",
+      "margin": 10.0
+     }
+    ],
+    "p_value": "one-sided, H0: delta <= margin: (1 + #{replicate delta - margin <= 0}) / (10000 + 1)",
+    "ci": "two-sided 95% percentile interval of the hierarchical bootstrap distribution of (candidate - control)",
+    "multiplicity": "Holm-Bonferroni over the 4 tests",
+    "alpha": 0.05
+   },
+   "decision_rule": {
+    "min_effect": {
+     "ep_net_chem": 25.0,
+     "ep_len": 10.0
+    },
+    "min_effect_rationale": "net energy: 25 units/agent-episode = 8.3% of E0 = 300 (pilot 2b's gross gain over random was 0.8 units; the privileged Track D controller nets ~+335 on training worlds); survival: +10 ticks over WAIT-only's 300, which by the exact bound needs >= 10 net units more than every cost the agent paid",
+    "PASS": "L1 PASSES iff all 4 tests pass: (i) ep_net_chem(trained) - ep_net_chem(c) > 25 for c in {random, frozen, wait_only} and (ii) ep_len(trained) - ep_len(wait_only) > 10, each with the two-sided 95% hierarchical-bootstrap CI lower bound above the margin and the Holm-adjusted one-sided p < 0.05.",
+    "FAIL": "anything else (reported with every diagnostic, incl. the per-seed deltas and L1-A's old metric)",
+    "INVALID": "(not PASS, not FAIL; nothing is concluded) if any attribution check mismatches, any agent-episode is unrecorded, the survival bound is violated, the sealed set fails verification (salt -> seeds -> registered commitment, content hashes, regenerated spot checks), a checkpoint fails its SHA256SUMS or postdates the sealed set, or this entry's protocol hash differs from the scoring code's",
+    "rejects_by_construction": "WAIT-only (delta 0 on both metrics) and the reviewer's react-cycling reflex (dies before 300 ticks; net <= 0) - demonstrated on training worlds, see evidence"
+   },
+   "procedure": [
+    "1. lead registers this entry (protocol_sha256 below must match crucible6.evalx.l1a2.protocol_sha256()).",
+    "2. after every L1-A training process has exited: evaluator role runs `CUDA_VISIBLE_DEVICES='' taskset -c <cores> python crucible6/scripts/l1a2_seal.py` in a fresh shell (no *SALT* variable); it mints the salt, derives the seeds, generates and stores the pool in /root/.crucible6_sealed/l1a2 and prints only the commitment.",
+    "3. lead records the printed sha256_commitment in this entry (amendment) before any scoring.",
+    "4. evaluator runs `python crucible6/scripts/l1a2_score.py` (a process that never trains): it checks this entry, verifies the sealed set and the checkpoints, scores trained/frozen/random (5 seeds x 2 episodes) and WAIT-only, applies the rule and writes raw per-(arm, seed, episode, world, agent) metrics + SHA256SUMS to /workspace/crucible6-runs/l1a2/<run_id>/ (world indices only; no seeds)."
+   ],
+   "sealing_caveat": "Procedural sealing: all processes on this host run as root and could read the sealed directory; separation rests on the procedure (fresh salt minted after training ended, never in an environment, private 0700 directory, no shared cache, separate scoring process, checkpoint mtimes before the seal) until the separate-uid evaluator design D6-13 is implemented.",
+   "budget": {
+    "eval_passes": 31,
+    "pass": "256 worlds x 4 agents x 512 ticks",
+    "agent_steps": 16252928,
+    "sealing": "generate + admit 256 worlds (2000-tick reference admission run each)",
+    "hardware": "CPU only, 8 cores (taskset -c 104-111), CUDA_VISIBLE_DEVICES=''",
+    "training": "none (the L1-A checkpoints are re-scored)"
+   },
+   "evidence_training_worlds": {},
+   "protocol_sha256": "128264aede8c56a22d0f1e86c16189029bd2ed6232a7a524693126ff560b723b",
+   "protocol": {
+    "experiment": "L1-A2-ppo_rnn-viability-rescore-v1",
+    "protocol_version": 1,
+    "supersedes": "L1-A-ppo_rnn-viability-v1",
+    "config": {
+     "agent_energy_cap": 2000,
+     "agent_energy_init": 300,
+     "basal_cost": 1,
+     "carry_cap": 24,
+     "chemistry": {
+      "activation_max": 64,
+      "atom_energy_max": 30,
+      "bond_energy_max": 40,
+      "max_atoms_per_species": 3,
+      "max_coeff": 2,
+      "n_atoms": 3,
+      "n_reactions": 8,
+      "n_species": 6,
+      "p_catalysed": 0.25
+     },
+     "chunk": 16,
+     "cond_shift": 7,
+     "deposit_fraction": 0.1,
+     "deposit_max": 12,
+     "emit_cost": 1,
+     "grasp_cost": 1,
+     "grasp_units": 1,
+     "heat_cost": 1,
+     "heat_units": 8,
+     "height": 32,
+     "horizon": 512,
+     "mobility_shift": 5,
+     "move_cost": 2,
+     "n_agents": 4,
+     "n_sources": 6,
+     "n_symbols": 4,
+     "rad_shift": 6,
+     "react_cost": 1,
+     "release_cost": 1,
+     "rock_fraction": 0.12,
+     "solid_mass": 400,
+     "source_period_range": [
+      4,
+      24
+     ],
+     "sun_fraction": 0.35,
+     "sun_max": 3,
+     "turn_cost": 1,
+     "view": 7,
+     "width": 32
+    },
+    "horizon": 512,
+    "mode": "viability",
+    "learner_seeds": [
+     0,
+     1,
+     2,
+     3,
+     4
+    ],
+    "l1a_train_commit": "95f6d522f2e5fe9d8658ae019ff26198a273bbc3",
+    "n_sealed_worlds": 256,
+    "eval_episodes": 2,
+    "wait_episodes": 1,
+    "candidate": "trained",
+    "controls": [
+     "random",
+     "frozen",
+     "wait_only"
+    ],
+    "primary": [
+     "ep_net_chem",
+     "ep_len"
+    ],
+    "decision": {
+     "alpha": 0.05,
+     "ci": "two-sided 95% percentile interval of the hierarchical bootstrap distribution of (candidate - control)",
+     "bootstrap_resamples": 10000,
+     "bootstrap_stream": "crucible6/L1-A2/bootstrap/v1",
+     "min_effect": {
+      "ep_net_chem": 25.0,
+      "ep_len": 10.0
+     },
+     "tests": [
+      [
+       "ep_net_chem",
+       "random"
+      ],
+      [
+       "ep_net_chem",
+       "frozen"
+      ],
+      [
+       "ep_net_chem",
+       "wait_only"
+      ],
+      [
+       "ep_len",
+       "wait_only"
+      ]
+     ],
+     "multiplicity": "Holm-Bonferroni over the 4 tests"
+    },
+    "unit": "an agent's first episode on a sealed world (death or horizon); per-(seed, world) score = mean over the world's agents and its eval episodes",
+    "policy_key_rule": "jax.random.PRNGKey(uint32 little-endian of sha256('crucible6/L1-A2/policy/<arm>/<seed>/<episode>')[:4])",
+    "sealed_seed_rule": "sha256('crucible6/L1-A2-ppo_rnn-viability-rescore-v1/sealed/<salt>/<i>')[:4] little-endian | 2**31, first N distinct"
+   },
+   "code_commit_at_proposal": "ce22c94edb6522fd72059f3bd43814993d2d5bc8",
+   "registered_at": "2026-12-06T05:57:53+00:00",
+   "registered_by": "technical lead",
+   "code_commit_at_registration": "d92a50b1fc29f899e08a887947159d523f12b9cc",
+   "lead_notes": [
+    "Registered before any sealing or scoring. Evidence on 128 TRAINING worlds only: the L1-A rule passes both reviewer reflex policies, the L1-A2 rule fails them and WAIT-only; a privileged Track D controller passes (so the rule is attainable by genuine acquisition).",
+    "The trained checkpoints were produced by L1-A (registered 95f6d522f); training is not repeated. Plain-PPO pilots on validation worlds acquired no net chemical energy, so the expected outcome is FAIL; the experiment is run because negative results are informative and the rule must be applied as registered."
+   ]
   }
  ]
 }

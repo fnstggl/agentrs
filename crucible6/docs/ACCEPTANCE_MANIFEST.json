@@ -399,7 +399,7 @@
    "requirement": "A randomly initialized learner acquires elementary control beyond random and frozen baselines.",
    "planned_milestone": "M1",
    "status": "IN_PROGRESS",
-   "criteria": null,
+   "criteria": "L1 PASSES iff all 4 tests pass: (i) ep_net_chem(trained) - ep_net_chem(c) > 25 for c in {random, frozen, wait_only} and (ii) ep_len(trained) - ep_len(wait_only) > 10, each with the two-sided 95% hierarchical-bootstrap CI lower bound above the margin and the Holm-adjusted one-sided p < 0.05.",
    "criteria_history": [
     {
      "at": "2026-12-06T04:22:05+00:00",
@@ -410,6 +410,11 @@
      "at": "2026-12-06T04:57:31+00:00",
      "criteria": null,
      "note": "L1-A criteria withdrawn as gameable/unsealed (review R-L1-1..3) before any sealed result was read; replacement criteria registered with L1-A2"
+    },
+    {
+     "at": "2026-12-06T05:57:53+00:00",
+     "criteria": "L1 PASSES iff all 4 tests pass: (i) ep_net_chem(trained) - ep_net_chem(c) > 25 for c in {random, frozen, wait_only} and (ii) ep_len(trained) - ep_len(wait_only) > 10, each with the two-sided 95% hierarchical-bootstrap CI lower bound above the margin and the Holm-adjusted one-sided p < 0.05.",
+     "note": "registered with L1-A2-ppo_rnn-viability-rescore-v1 before sealing/scoring; protocol sha256 128264aede8c56a22d0f1e86c16189029bd2ed6232a7a524693126ff560b723b"
     }
    ],
    "evidence": [],
