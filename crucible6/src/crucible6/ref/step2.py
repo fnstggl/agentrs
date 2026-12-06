@@ -3,8 +3,9 @@
 Order of one tick (v2 3.4): 1 basal; 2 agent actions (v1 actions unchanged except REACT choice (L14); ATTACH,
 DETACH (L2), PUSH (L3), ACTIVATE, MARK, EXEC); 3 signals; 4 deaths; 5.1 sunlight; 5.2 sources; 5.3 excitation
 (L1 contact conduction, L5 firing cost, L6 per-cell thresholds); 5.4 spontaneous reactions with excitation-coupled
-activation and the L15 condition hook; 5.5 heat diffusion; 5.6 sealed mobile matter; 5.7 structural integrity;
-5.8 radiation; 6 bookkeeping. The v1 phases are the functions of ``ref.step`` (shared code, so a v2 world with
+activation, gated by the L15 conditions (amendment v2.1: evaluated once on the snapshot at the start of 5.4, see
+ref.conditions); 5.5 heat diffusion; 5.6 sealed mobile matter; 5.7 structural integrity; 5.8 radiation;
+6 bookkeeping. The v1 phases are the functions of ``ref.step`` (shared code, so a v2 world with
 every toggle off and only v1 action ids reproduces v1, up to the L14 REACT choice).
 
 Readings fixed here (docs/status/CD.json "contract_issues", v2 section):
@@ -33,6 +34,10 @@ from . import conditions
 from .step import (I64, _i32, _World, charge, finish_v1, phase_actions, phase_basal, phase_deaths,
                    phase_diffusion, phase_mobile, phase_radiation, phase_reactions, phase_sunlight_sources, prepare,
                    v1_effect, v1_events)
+
+COND_DIAG = None
+"""Admission-side diagnostics (gen.admit sets it to {"tested": int64[R], "held": int64[R]} during its no-agent run):
+per reaction, cells where every non-condition test passed, and of those, cells where the condition held."""
 
 V1_KINDS = ("WAIT", "MOVE", "TURN_L", "TURN_R", "GRASP", "RELEASE", "REACT", "APPLY_HEAT", "EMIT")
 REL_OFF = (3, 0, 1)            # ATTACH/DETACH rel: 0 left, 1 ahead, 2 right of the front cell
@@ -375,23 +380,6 @@ def phase_integrity(w: _World2, params: dict) -> int:
     return broken
 
 
-def _condition_hook(params: dict):
-    """L15: a condition(r, w) callable when params carry condition programs, else None (always true)."""
-    if not conditions.has_conditions(params):
-        return None
-
-    def cond(r, w):
-        ctx = {"heat": w.heat, "excite": w.excite, "matter": w.matter, "terrain": w.terrain,
-               "bond_deg": degree(w.bond), "bond_count": _bond_count(w.bond)}
-        mask = conditions.cell_condition(params, r, ctx)
-        return True if mask is None else mask
-    return cond
-
-
-def _bond_count(bond: np.ndarray) -> np.ndarray:
-    return degree((bond > 0).astype(I64))
-
-
 # ---------------------------------------------------------------------------------------------- the v2 tick
 def step_v2(cfg, params: dict, state: dict, actions) -> tuple[dict, dict]:
     """One tick of a v2 world (INTERFACE_CONTRACTS_v2 3.4). Pure: returns (state, events); inputs untouched."""
@@ -414,7 +402,15 @@ def step_v2(cfg, params: dict, state: dict, actions) -> tuple[dict, dict]:
         if not m2.ex_chem:
             return base
         return np.where(w.excite == 1, max(0, base - int(ex_drop[r])), base)
-    rx_cell_count = phase_reactions(w, params, activation, _condition_hook(params))
+    cond_all = conditions.snapshot(cfg, params, w.heat, w.excite, w.bond, w.matter)   # L15: once, start of 5.4
+    diag = COND_DIAG
+
+    def condition(r, _w, passing):
+        if diag is not None:                                                 # admission statistics (m5)
+            diag["tested"][r] += int(passing.sum())
+            diag["held"][r] += int((passing & cond_all[r]).sum())
+        return cond_all[r]
+    rx_cell_count = phase_reactions(w, params, activation, None if cond_all is None else condition)
     phase_diffusion(w, params)                                               # 5.5
     phase_mobile(w, params, free=degree(w.bond) == 0)                        # 5.6 sealing
     broken = phase_integrity(w, params)                                      # 5.7

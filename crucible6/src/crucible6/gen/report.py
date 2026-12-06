@@ -37,9 +37,9 @@ BUDGETS = {
 V2_ARMS = {"default": (False, False), "G1": (True, False), "G1G3": (True, True)}   # (G1 view, G3 gating)
 
 
-def _admit_one(seed: int, v2: bool = False, arm: str = "default"):
+def _admit_one(seed: int, v2: bool = False, arm: str = "default", conditions: bool = True):
     from .m2gen import g1_effective_view
-    cfg = WorldConfig(m2=M2Config()) if v2 else WorldConfig()
+    cfg = WorldConfig(m2=M2Config(law_conditions=conditions)) if v2 else WorldConfig()
     p = generate(cfg, seed)
     g1, g3 = V2_ARMS[arm] if v2 else (False, False)
     if g1:
@@ -48,17 +48,19 @@ def _admit_one(seed: int, v2: bool = False, arm: str = "default"):
     extra = rep["details"].get("m2", {})
     return (seed, rep["admitted"], rep["reasons"], int(p["rx_reactants"].shape[0]),
             extra.get("fraction_ticks_with_firing"), extra.get("inhibitory_excitable_exists"),
-            extra.get("g3", {}).get("ok"), extra.get("g3", {}).get("fraction_passing"))
+            extra.get("g3", {}).get("ok"), extra.get("g3", {}).get("fraction_passing"),
+            rep["details"].get("conditions_m5"),
+            rep["details"].get("nondegenerate", {}).get("strict_spontaneous"))
 
 
 def _admit_job(job):
-    seed, v2, arm = job
-    return _admit_one(seed, v2, arm)
+    seed, v2, arm, conditions = job
+    return _admit_one(seed, v2, arm, conditions)
 
 
-def admission_stats(n_seeds: int, procs: int, v2: bool = False, arm: str = "default") -> dict:
+def admission_stats(n_seeds: int, procs: int, v2: bool = False, arm: str = "default", conditions: bool = True) -> dict:
     with Pool(procs) as pool:
-        res = pool.map(_admit_job, [(s, v2, arm) for s in range(n_seeds)])
+        res = pool.map(_admit_job, [(s, v2, arm, conditions) for s in range(n_seeds)])
     reasons = collections.Counter(r for _, ok, rs, *_ in res if not ok for r in rs)
     first = collections.Counter(rs[0] for _, ok, rs, *_ in res if not ok)
     out = {"seeds": f"0..{n_seeds - 1}", "admitted": sum(r[1] for r in res), "n": n_seeds,
@@ -67,6 +69,15 @@ def admission_stats(n_seeds: int, procs: int, v2: bool = False, arm: str = "defa
            "n_reactions_hist": dict(sorted(collections.Counter(r[3] for r in res).items()))}
     if v2:
         out["arm"] = arm
+        out["law_conditions"] = conditions
+        out["admitted_with_strict_c"] = sum(bool(r[1]) and bool(r[9]) for r in res)
+        m5 = [r[8] for r in res if r[8]]
+        if m5:
+            nt = sum(len(m["held_fraction"]) for m in m5)
+            out["conditions_m5"] = {
+                "reactions": nt, "never_held": sum(m["never_held"] for m in m5),
+                "always_held": sum(m["always_held"] for m in m5), "never_tested": sum(m["never_tested"] for m in m5),
+                "worlds_with_a_spontaneous_firing": sum(m["fired_spontaneously"] > 0 for m in m5)}
         out["g3_ok_all_worlds"] = sum(bool(r[6]) for r in res)
         out["g3_ok_admitted_worlds"] = sum(bool(r[6]) for r in res if r[1])
         fr = sorted(r[4] for r in res if r[4] is not None)
@@ -111,12 +122,14 @@ def main(argv=None):
     ap.add_argument("--out", default=None)
     ap.add_argument("--skip-admission", action="store_true")
     ap.add_argument("--v2", action="store_true", help="admission rate of default v2 worlds only")
+    ap.add_argument("--no-conditions", action="store_true", help="v2 worlds with law_conditions=False")
     ap.add_argument("--arm", default="default", choices=sorted(V2_ARMS),
                     help="v2 generator arm: default, G1 (gated activation, proposed L17), G1G3 (+ G3 gating)")
     args = ap.parse_args(argv)
     t0 = time.time()
     if args.v2:
-        rep = {"admission_default_v2": admission_stats(args.seeds, args.procs, v2=True, arm=args.arm),
+        rep = {"admission_default_v2": admission_stats(args.seeds, args.procs, v2=True, arm=args.arm,
+                                                       conditions=not args.no_conditions),
                "wall_s": round(time.time() - t0, 1)}
         print(json.dumps(rep, indent=1))
         if args.out:

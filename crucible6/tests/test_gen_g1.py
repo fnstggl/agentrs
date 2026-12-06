@@ -145,3 +145,59 @@ def test_g1_worlds_conserve_energy_and_atoms_under_construction():
             s, _ = ref.step(cfg, p, s, r.choice(acts, cfg.n_agents).astype(np.int32))
             rep = ref.invariants(cfg, p, s0, s)
             assert rep["ok"], rep
+
+
+# ------------------------------------------------------------------ G5 correlated properties and N3 capability
+from crucible6.config import ChemistryBudget                                       # noqa: E402
+from crucible6.gen.admission import capability_report                             # noqa: E402
+from crucible6.gen.m2gen import G5_STAGED, draw_g5, l17_view                       # noqa: E402
+
+
+def test_g5_correlates_bondability_with_immobility_and_only_redraws_two_params():
+    cfg = WorldConfig(height=12, width=12, n_agents=2, m2=M2Config(), chemistry=ChemistryBudget(n_species=10))
+    imm = [0, 0]
+    mob = [0, 0]
+    for seed in range(60):
+        p = gen.generate(cfg, seed)
+        v = l17_view(cfg, p, g1b=False)
+        g1 = g1_effective_view(cfg, p)
+        for k in p:
+            if k not in ("species_bond_aff", "species_excit"):
+                assert np.array_equal(v[k], g1[k]), k
+        vb = l17_view(cfg, p)                                  # G1b: thermal firing above the gated range
+        hi = G1_STAGED["gated_activation_range"][1]
+        assert hi < int(vb["ex_fire_heat"]) <= hi + 128
+        assert all(np.array_equal(vb[k], v[k]) for k in p if k != "ex_fire_heat")
+        a, e = draw_g5(cfg, seed, p)
+        assert np.array_equal(a, v["species_bond_aff"]) and np.array_equal(e, v["species_excit"])
+        m = p["species_mobility"] > 0
+        imm[0] += int((a[~m] > 0).sum()); imm[1] += int((~m).sum())
+        mob[0] += int((a[m] > 0).sum()); mob[1] += int(m.sum())
+    assert abs(imm[0] / imm[1] - G5_STAGED["p_bondable_immobile"]) < 0.08
+    assert abs(mob[0] / mob[1] - G5_STAGED["p_bondable_mobile"]) < 0.08
+
+
+def _cap_world(**over):
+    cfg = tiny_config(H=4, W=4, n_species=4, n_agents=1, m2=M2Config())
+    comp = [[1, 0], [0, 1], [1, 1], [0, 2]]          # 0 wire/glue, 1 + ... reactants, 3 inert glue
+    rx = [{"reactants": {0: 1, 1: 1}, "products": {2: 1}, "ex_drop": 100, "activation": 20}]
+    laws = {"species_bond_aff": [3, 0, 0, 3], "species_excit": [3, 0, 0, 0], "species_inhib": [0, 0, 0, 0]}
+    laws.update({k: v for k, v in over.items() if k.startswith("species_") and k != "species_mobility"})
+    p = tiny_params(cfg, comp, mu=(30, 30, 20, 20), reactions=rx, v2=laws,
+                    mobility=over.get("species_mobility", [0, 0, 0, 0]))
+    return cfg, p
+
+
+def test_capability_wire_chamber_inert():
+    cfg, p = _cap_world()
+    c = capability_report(cfg, p)
+    assert c["W"] and c["C"] and c["I"] and c["inert_species"] == [3] and c["chamber_reactions"] == [0]
+    cfg, p = _cap_world(species_mobility=[1, 0, 0, 0])        # the only wire species is mobile
+    c = capability_report(cfg, p)
+    assert not c["W"] and not c["C"]
+    cfg, p = _cap_world(species_mobility=[0, 2, 0, 0])        # a reactant is mobile: no gated chamber
+    assert capability_report(cfg, p)["W"] and not capability_report(cfg, p)["C"]
+    cfg, p = _cap_world(species_bond_aff=[3, 0, 0, 0])        # no inert glue
+    assert not capability_report(cfg, p)["I"]
+    cfg, p = _cap_world(species_excit=[3, 0, 0, 3])           # the glue is excitable: not inert structure
+    assert not capability_report(cfg, p)["I"]

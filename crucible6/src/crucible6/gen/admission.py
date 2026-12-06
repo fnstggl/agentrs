@@ -55,7 +55,7 @@ def obtainable_species(cfg: WorldConfig, params: dict, state0: dict, steps: int 
 
 
 def admit(cfg: WorldConfig, params: dict, state0: dict, ticks: int = STABILITY_TICKS,
-          gate_g3: bool | None = None) -> dict:
+          gate_g3: bool | None = None, gate_capability: bool = False) -> dict:
     """Admission report {"admitted": bool, "checks": {name: bool}, "details": {...}, "reasons": [...]}.
 
     v2 worlds also get check G3 (proposed ruling L17): reported always, gating when ``gate_g3`` is True; the default
@@ -76,9 +76,18 @@ def admit(cfg: WorldConfig, params: dict, state0: dict, ticks: int = STABILITY_T
                                    params["rx_products"].astype(np.int64) @ mu))
     schema_errs = (_schema_ok(schema.param_fields(cfg, R, S), params) +
                    _schema_ok(schema.state_fields(cfg), state0))
-    checks["well_formed"] = all(conserving) and delta_ok and not schema_errs and R > 0
+    cond_errs = []
+    if cfg.m2 is not None and "rx_cond" in params and not schema_errs:      # amendment v2.1 9.1: (a) validates rx_cond
+        from .. import law
+        b = law.budget_of(cfg)
+        try:
+            law.validate(np.asarray(params["rx_cond"]), cfg.chemistry.n_species, b.size_max, b.depth_max,
+                         b.stack_max)
+        except law.InvalidProgram as e:
+            cond_errs.append(str(e))
+    checks["well_formed"] = all(conserving) and delta_ok and not schema_errs and not cond_errs and R > 0
     details["well_formed"] = {"n_reactions": R, "all_conserve_atoms": all(conserving), "delta_e_consistent": delta_ok,
-                              "schema_errors": schema_errs}
+                              "schema_errors": schema_errs, "condition_errors": cond_errs}
     if R == 0:
         reasons.append("no reactions")
 
@@ -94,43 +103,39 @@ def admit(cfg: WorldConfig, params: dict, state0: dict, ticks: int = STABILITY_T
     s0["agent_alive"][:] = 0
     s0["agent_energy"][:] = 0
     s0["agent_carry"][:] = 0
-    s = s0
-    wait = np.zeros(cfg.n_agents, dtype=np.int32)
-    max_field = 0
-    conserved = True
-    nonneg = True
-    first_violation = None
-    fired = np.zeros(R, dtype=np.int64)
-    ex_ticks = 0
-    heat_changed = False
-    for _ in range(int(ticks)):
-        prev_heat = s["cell_heat"]
-        try:
-            s, ev = ref.step(cfg, params, s, wait)
-        except OverflowError:
-            max_field = max(max_field, FIELD_LIMIT + 1)
-            first_violation = int(s["tick"]) + 1
-            break
-        fired += ev["rx_cell_count"]
-        ex_ticks += int(int(ev.get("ex_fired", 0)) > 0)
-        heat_changed |= not np.array_equal(prev_heat, s["cell_heat"])
-        max_field = max(max_field, int(s["cell_heat"].max()), int(s["cell_matter"].max()))
-        inv = ref.invariants(cfg, params, s0, s)
-        if not (inv["energy_ok"] and inv["atoms_ok"]):
-            conserved = False
-        if not inv["nonnegative_ok"]:
-            nonneg = False
-        if (not conserved or not nonneg or max_field > FIELD_LIMIT) and first_violation is None:
-            first_violation = int(s["tick"])
-        if first_violation is not None:
-            break
+    import importlib
+    step2 = importlib.import_module("crucible6.ref.step2")
+    diag = {"tested": np.zeros(R, np.int64), "held": np.zeros(R, np.int64)} if cfg.m2 is not None else None
+    step2.COND_DIAG = diag                      # per-reaction condition statistics (m5); reset afterwards
+    try:
+        s, fired, ex_ticks, heat_changed, max_field, conserved, nonneg, first_violation = _no_agent_run(
+            cfg, params, s0, ticks, R, ref)
+    finally:
+        step2.COND_DIAG = None
     checks["stable"] = conserved and nonneg and max_field <= FIELD_LIMIT
+    if diag is not None:                                       # (m5, reported): amendment v2.1 9.1
+        tested, held = diag["tested"], diag["held"]
+        details["conditions_m5"] = {
+            "held_fraction": [None if t == 0 else round(float(h) / float(t), 4) for t, h in zip(tested, held)],
+            "never_held": int(((tested > 0) & (held == 0)).sum()), "always_held": int(((tested > 0) &
+                                                                                      (held == tested)).sum()),
+            "never_tested": int((tested == 0).sum()), "fired_spontaneously": int((fired > 0).sum())}
     details["stable"] = {"ticks": int(s["tick"]), "max_cell_field": max_field, "conserved": conserved,
                          "nonnegative": nonneg, "first_violation_tick": first_violation}
     heat_spatial = bool(s["cell_heat"].min() != s["cell_heat"].max())
-    checks["nondegenerate"] = bool(fired.sum() > 0) and heat_spatial and heat_changed
+    # (c) with L15 conditions (CD reading, amendment v2.1 9.1): a reaction whose condition reads bonds or excitation
+    # and that reached its condition gate in the no-agent run (every other test passed somewhere) is live chemistry
+    # waiting for a structure, not degeneracy: it satisfies the "some reaction" part like a spontaneous firing.
+    live = []
+    if diag is not None and "rx_cond" in params:
+        live = [r for r in range(R) if diag["tested"][r] > 0 and structure_dependent(params["rx_cond"][r],
+                                                                                        cfg.chemistry.n_species)]
+    spontaneous = bool(fired.sum() > 0)
+    checks["nondegenerate"] = (spontaneous or bool(live)) and heat_spatial and heat_changed
     details["nondegenerate"] = {"spontaneous_firings": fired.tolist(), "heat_spatially_varied": heat_spatial,
-                                "heat_changed_over_time": bool(heat_changed)}
+                                "heat_changed_over_time": bool(heat_changed),
+                                "strict_spontaneous": spontaneous and heat_spatial and heat_changed,
+                                "structure_gated_live_reactions": live}
 
     # (d) intervention opportunity + (e) observable consequence
     have = obtainable_species(cfg, params, state0)
@@ -154,6 +159,10 @@ def admit(cfg: WorldConfig, params: dict, state0: dict, ticks: int = STABILITY_T
         m2_checks, m2_details = admit_m2(cfg, params, have)
         checks.update(m2_checks)
         m2_details["fraction_ticks_with_firing"] = ex_ticks / max(1, int(s["tick"]))
+        cap = capability_report(cfg, params)
+        m2_details["capability"] = cap
+        if gate_capability:                                   # N3 (proposed L17): construction-capable worlds
+            checks["capability_wci"] = cap["W"] and cap["C"] and cap["I"]
         if cfg.m2.excitation and cfg.m2.ex_chem:
             g3 = g3_report(cfg, params, have, s["cell_heat"], state0["cell_terrain"])
             m2_details["g3"] = g3
@@ -205,6 +214,104 @@ def admit_m2(cfg, params: dict, have: np.ndarray) -> tuple[dict, dict]:
         checks["m3_ex_chem_reaction"] = bool(sens)
         details["ex_sensitive_obtainable_reactions"] = sens
     return checks, details
+
+
+def _no_agent_run(cfg, params, s0, ticks, R, ref):
+    """The admission run: ``ticks`` no-agent ticks on the reference backend with exact invariants every tick."""
+    s = s0
+    wait = np.zeros(cfg.n_agents, dtype=np.int32)
+    max_field, conserved, nonneg, first_violation = 0, True, True, None
+    fired = np.zeros(R, dtype=np.int64)
+    ex_ticks, heat_changed = 0, False
+    for _ in range(int(ticks)):
+        prev_heat = s["cell_heat"]
+        try:
+            s, ev = ref.step(cfg, params, s, wait)
+        except OverflowError:
+            max_field = max(max_field, FIELD_LIMIT + 1)
+            first_violation = int(s["tick"]) + 1
+            break
+        fired += ev["rx_cell_count"]
+        ex_ticks += int(int(ev.get("ex_fired", 0)) > 0)
+        heat_changed |= not np.array_equal(prev_heat, s["cell_heat"])
+        max_field = max(max_field, int(s["cell_heat"].max()), int(s["cell_matter"].max()))
+        inv = ref.invariants(cfg, params, s0, s)
+        if not (inv["energy_ok"] and inv["atoms_ok"]):
+            conserved = False
+        if not inv["nonnegative_ok"]:
+            nonneg = False
+        if (not conserved or not nonneg or max_field > FIELD_LIMIT) and first_violation is None:
+            first_violation = int(s["tick"])
+        if first_violation is not None:
+            break
+    return s, fired, ex_ticks, heat_changed, max_field, conserved, nonneg, first_violation
+
+
+def _props(params: dict, comp: dict) -> dict:
+    tot = lambda name: sum(int(params[name][k]) * min(n, 3) for k, n in comp.items())   # noqa: E731
+    return {"aff": tot("species_bond_aff"), "exv": tot("species_excit"), "ihv": tot("species_inhib"),
+            "th": max(1, int(params["ex_threshold_base"]) - tot("species_excitability"))}
+
+
+def _comps(species, max_units: int = 3, max_species: int = 2):
+    import itertools
+    for n in range(1, max_species + 1):
+        for ks in itertools.combinations(species, n):
+            for us in itertools.product(range(1, max_units + 1), repeat=n):
+                yield dict(zip(ks, us))
+
+
+def capability_report(cfg, params: dict) -> dict:
+    """Law-level construction capability (workstream F's Track D designer requirements, F.json notes_for_CD_E5g;
+    proposed N3 for L17): W an immobile wire composition (<= 2 immobile species, 1-3 units: bondable to a copy of
+    itself, excitable, not inhibitory, per-cell threshold <= bond_max); C an excitation-gated reaction whose reactants
+    and catalyst are immobile and whose chamber (a W composition + 6 reactant sets + 1 catalyst) is bondable to itself
+    and to the wire, excitable, with threshold <= bond_max; I an inert structural species: immobile, bondable alone,
+    not excitable at that size, and neither reactant nor catalyst of any reaction. Obtainability is not required
+    (Track D setup supplies matter)."""
+    K = cfg.chemistry.n_species
+    thr, exmin, ihmin, bmax = (int(params["bond_threshold"]), int(params["ex_min"]), int(params["ih_min"]),
+                               cfg.m2.bond_max)
+    mob = np.asarray(params["species_mobility"]) > 0
+    immobile = [k for k in range(K) if not mob[k]]
+    reac = np.asarray(params["rx_reactants"])
+    cat = np.asarray(params["rx_catalyst"])
+    drop = np.asarray(params["rx_ex_drop"])
+    involved = {int(k) for k in np.flatnonzero(reac.sum(0))} | {int(c) for c in cat if c >= 0}
+
+    def wire_ok(c):
+        p = _props(params, c)
+        return 2 * p["aff"] >= thr and p["exv"] >= exmin and p["ihv"] < ihmin and p["th"] <= bmax
+    wires = [c for c in _comps(immobile) if wire_ok(c)]
+    inert = [k for k in immobile if k not in involved and any(
+        2 * _props(params, {k: u})["aff"] >= thr and _props(params, {k: u})["exv"] < exmin for u in (1, 2, 3))]
+    gated = [r for r in range(len(drop)) if drop[r] > 0 and all(not mob[k] for k in np.flatnonzero(reac[r])) and
+             (cat[r] < 0 or not mob[cat[r]])]
+    chamber = []
+    for r in gated:
+        for w in wires:
+            cu = dict(w)
+            for k in np.flatnonzero(reac[r]):
+                cu[int(k)] = cu.get(int(k), 0) + 6 * int(reac[r, k])
+            if cat[r] >= 0:
+                cu[int(cat[r])] = cu.get(int(cat[r]), 0) + 1
+            pc, pw = _props(params, cu), _props(params, w)
+            if 2 * pc["aff"] >= thr and pc["aff"] + pw["aff"] >= thr and pc["exv"] >= exmin and pc["th"] <= bmax:
+                chamber.append(r)
+                break
+    return {"W": bool(wires), "C": bool(chamber), "I": bool(inert), "wire_compositions": len(wires),
+            "chamber_reactions": chamber, "inert_species": inert, "n_mobile": int(mob.sum()),
+            "reaction_free_species": K - len(involved)}
+
+
+def structure_dependent(program, K: int) -> bool:
+    """True if a condition program reads a bond or excitation field (its own cell's or a neighbour sum)."""
+    from .. import law
+    from ..law import lang
+    t = law.decode(np.asarray(program, np.int32), K)
+    if t is None:
+        return False
+    return any(op == lang.READ and lang.field_info(arg, K)[0] in ("bond", "excite") for op, arg, _ in lang.iter_nodes(t))
 
 
 def gated_window(params: dict, r: int) -> tuple[int, int] | None:
@@ -276,7 +383,7 @@ def seed_walk(seed: int, i: int) -> int:
 
 
 def generate_admitted(cfg: WorldConfig, seed: int, max_tries: int = 64, ticks: int = STABILITY_TICKS,
-                      gate_g3: bool | None = None, transform=None):
+                      gate_g3: bool | None = None, transform=None, gate_capability: bool = False):
     """Walk seeds deterministically until a world is admitted. Returns (params, state0, report, seed_used); the
     report carries "rejections": [{"seed", "reasons"}] for every rejected seed. Raises RuntimeError if none of
     max_tries seeds is admitted. ``transform(cfg, params) -> params`` (measurement/staging only, e.g.
@@ -292,7 +399,13 @@ def generate_admitted(cfg: WorldConfig, seed: int, max_tries: int = 64, ticks: i
         except ValueError as e:
             rejections.append({"seed": s, "reasons": [f"generation_error: {e}"]})
             continue
-        rep = admit(cfg, params, state0, ticks=ticks, gate_g3=gate_g3)
+        if gate_capability and cfg.m2 is not None:            # static N3 check first: skip the run when it fails
+            cap = capability_report(cfg, params)
+            if not (cap["W"] and cap["C"] and cap["I"]):
+                rejections.append({"seed": s, "reasons": ["capability_wci"],
+                                   "capability": {k: cap[k] for k in ("W", "C", "I")}})
+                continue
+        rep = admit(cfg, params, state0, ticks=ticks, gate_g3=gate_g3, gate_capability=gate_capability)
         if rep["admitted"]:
             rep["rejections"] = rejections
             rep["tries"] = i + 1
