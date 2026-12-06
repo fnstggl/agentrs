@@ -31,3 +31,17 @@ def family_config(name: str, ident_k: int = 4, **overrides) -> WorldConfigV4:
                 m2=m2, m3=M3Config(push_pool=False), m4=M4Config(ident_k=ident_k))
     base.update(overrides)
     return WorldConfigV4(**base)
+
+
+def dev_seeds(name: str, n: int, tag: str = "gate-dev/v2") -> list[int]:
+    """Development seeds of a family (gate / admission measurements; never sealed): sha256('crucible6/m4/<tag>/<family>
+    /<i>')[:4] LE with the top bit clear."""
+    import hashlib
+    out, seen, i = [], set(), 0
+    while len(out) < n:
+        s = int.from_bytes(hashlib.sha256(f"crucible6/m4/{tag}/{name}/{i}".encode()).digest()[:4], "little") & 0x7FFFFFFF
+        if s not in seen:
+            seen.add(s)
+            out.append(s)
+        i += 1
+    return out

@@ -19,6 +19,10 @@ program or a canonical string (4.4 leak audit).
   into the lab cell, optionally ACTIVATE it once, then alternate APPLY_HEAT and MEASURE(product); the outcome is
   the experimenter's sequence of MEASURE readings. Trials are taken first-fit from a fixed library until every
   alternative is separated, within T_id ticks and E_id energy in total (``identifiable``).
+* Library (``trials``): part 1 is the N13 library unchanged; part 2 (ruling N15, V4-9) manipulates the other
+  quantities the candidates read, with learner actions only: neighbour-cell loading, a bonded configuration
+  (ATTACH), excitation (ACTIVATE of an excitable load in the lab cell or its neighbour), neighbour heating, amounts
+  and heat profiles. Neighbour work uses a bench site (``bench_sites``).
 """
 from __future__ import annotations
 
@@ -177,43 +181,192 @@ def lab_state(cfg, params, warm, site, kit: dict) -> dict:
     return s
 
 
-def trials(cfg, params, r: int, programs: list, n_sites: int) -> list[dict]:
-    """The trial library, in the fixed order tried: site, preheat, regulator (None, then each species some
-    candidate program reads), spark (when excitation chemistry is on)."""
+def _field_reads(programs, K: int) -> set:
+    """(family, species, is_neighbour_sum) of every READ leaf of the candidate programs (species 0 unless matter)."""
+    out = set()
+    for prog in programs:
+        t = lang.decode(np.asarray(prog), K)
+        if t is None:
+            continue
+        for op, arg, _ in lang.iter_nodes(t):
+            if op == lang.READ:
+                out.add(lang.field_info(arg, K))
+    return out
+
+
+def _bench_ok(cfg, params, warm, site) -> bool:
+    H, W = cfg.height, cfg.width
+    terrain, matter = np.asarray(warm["cell_terrain"]), np.asarray(warm["cell_matter"])
+    src = {(int(y), int(x)) for y, x in zip(params["src_y"], params["src_x"])}
+    mass = np.asarray(params["species_mass"]).astype(np.int64)
+    (y, x), d, (ly, lx) = site
+    ld = (d + 3) % 4
+    nb = (ly + DIRS[ld][0], lx + DIRS[ld][1])
+    pa = (y + DIRS[ld][0], x + DIRS[ld][1])
+    if not all(0 <= c[0] < H and 0 <= c[1] < W for c in (nb, pa)):
+        return False
+    if terrain[nb] == TERRAIN_ROCK or nb in src or matter[nb].sum() > 0:
+        return False
+    return terrain[pa] != TERRAIN_ROCK and int(matter[pa].astype(np.int64) @ mass) < cfg.solid_mass
+
+
+def bench_sites(cfg, params, warm, sites) -> tuple[list, int | None]:
+    """(sites, bench): the site for neighbour loading, bonding to NB and neighbour heating / sparks, i.e. one whose
+    LEFT neighbour of L (NB = L + left, seen from P) is an empty non-ROCK non-source cell and whose access cell
+    (PA = P + left, from which the experimenter faces NB) is passable. The first such lab site is used; otherwise a
+    dedicated bench site (hash order, same conditions as the lab cells) is APPENDED, so the N13 sites keep their
+    indices. bench is None if the world has no such place."""
+    for i, site in enumerate(sites):
+        if _bench_ok(cfg, params, warm, site):
+            return list(sites), i
+    H, W = cfg.height, cfg.width
+    terrain, matter = np.asarray(warm["cell_terrain"]), np.asarray(warm["cell_matter"])
+    src = {(int(y), int(x)) for y, x in zip(params["src_y"], params["src_x"])}
+    mass = np.asarray(params["species_mass"]).astype(np.int64)
+
+    def ok(y, x, empty=True):
+        return (0 <= y < H and 0 <= x < W and terrain[y, x] != TERRAIN_ROCK and (y, x) not in src and
+                (not empty or matter[y, x].sum() == 0) and int(matter[y, x].astype(np.int64) @ mass) < cfg.solid_mass)
+
+    seed = np.uint32(int(params["seed"]))
+    cells = np.arange(H * W, dtype=np.uint32)
+    h = rng.hash4(np, seed, np.int64(2), rng.STREAM_GEN, cells + np.uint32((PHASE_M4_IDENT << 24) + 8192))
+    for c in (int(c) for c in np.lexsort((cells, h))):
+        y, x = divmod(c, W)
+        if not ok(y, x, empty=False):
+            continue
+        for d, (dy, dx) in enumerate(DIRS):
+            site = ((y, x), d, (y + dy, x + dx))
+            if ok(y + dy, x + dx) and _bench_ok(cfg, params, warm, site):
+                return list(sites) + [site], len(sites)
+    return list(sites), None
+
+
+def trials(cfg, params, r: int, programs: list, n_sites: int, bench: int | None = None) -> list[dict]:
+    """The trial library, in the fixed order tried.
+
+    Part 1 (the N13 library, unchanged, so every world it admitted stays admitted): site, preheat, regulator (None,
+    then each matter species a candidate reads, 2 units in the lab cell), spark (with excitation chemistry).
+    Part 2 (N15, appended): manipulations of the other quantities the candidates read, learner actions only:
+      * neighbour-cell loading (2 or 5 units of a species read as a neighbour sum, into NB next to the lab cell);
+      * a bonded configuration (a high-affinity species loaded into NB, then ATTACH L-NB twice) when a candidate
+        reads bonds;
+      * excitation: an excitable species loaded into L (then ACTIVATE L) or into NB (then ACTIVATE NB) when a
+        candidate reads excitation and the excitation layer is on;
+      * neighbour heating (12 APPLY_HEAT into NB) when a candidate reads neighbour heat;
+      * own-cell amounts 1 and 5 (and 3, 8 at the first site) of each species read in the lab cell;
+      * heat profiles: preheats 4 / 12 / 30, a fast ramp (two APPLY_HEAT per MEASURE) and cooling (preheat 20 / 30,
+        then only MEASURE)."""
     K = cfg.chemistry.n_species
     regs = sorted({k for prog in programs for k, _ in law.reads(prog, K)})
     sparks = (False, True) if (cfg.m2.excitation and cfg.m2.ex_chem) else (False,)
-    return [{"site": si, "preheat": ph, "regulator": reg, "spark": sp}
-            for reg in [None] + regs for sp in sparks for ph in PREHEAT for si in range(n_sites)]
+    out = [{"site": si, "preheat": ph, "regulator": reg, "spark": sp}
+           for reg in [None] + regs for sp in sparks for ph in PREHEAT for si in range(n_sites)]
+    reads = _field_reads(programs, K)
+    nsum_m = sorted({k for fam, k, ns in reads if fam == "matter" and ns})
+    own_m = sorted({k for fam, k, ns in reads if fam == "matter" and not ns})
+    if bench is not None:
+        for j in nsum_m:
+            for amt in (2, 5):
+                for ph in (0, 8):
+                    out.append({"site": bench, "preheat": ph, "regulator": j, "amount": amt, "where": "nbr"})
+        if cfg.m2.bonds and any(fam == "bond" for fam, _, _ in reads):
+            b = int(np.argmax(np.asarray(params["species_bond_aff"])))
+            for ph in (0, 8):
+                out.append({"site": bench, "preheat": ph, "regulator": b, "amount": 3, "where": "nbr", "bond": True})
+        if cfg.m2.excitation and any(fam == "excite" for fam, _, _ in reads):
+            e = int(np.argmax(np.asarray(params["species_excit"])))
+            for ph in (8, 20):
+                out.append({"site": bench, "preheat": ph, "regulator": e, "amount": 3, "where": "lab", "spark": True})
+                out.append({"site": bench, "preheat": ph, "regulator": e, "amount": 3, "where": "nbr",
+                            "spark": "nbr"})
+        if any(fam == "heat" and ns for fam, _, ns in reads):
+            for ph in (0, 8):
+                out.append({"site": bench, "preheat": ph, "regulator": None, "nbr_heat": 12})
+    for j in own_m:
+        for amt in (1, 5):
+            for ph in (0, 8):
+                for si in range(n_sites):
+                    out.append({"site": si, "preheat": ph, "regulator": j, "amount": amt, "where": "lab"})
+        for amt in (3, 8):
+            out.append({"site": 0, "preheat": 0, "regulator": j, "amount": amt, "where": "lab"})
+    # heat profiles: other preheats, a fast ramp, and cooling (preheat, then only MEASURE)
+    for ph in (4, 12, 30):
+        for si in range(n_sites):
+            out.append({"site": si, "preheat": ph, "regulator": None, "ramp": "up"})
+    for si in range(n_sites):
+        out.append({"site": si, "preheat": 0, "regulator": None, "ramp": "fast"})
+        for ph in (20, 30):
+            out.append({"site": si, "preheat": ph, "regulator": None, "ramp": "none"})
+    return out
+
+
+def trial_kind(trial: dict) -> str:
+    """A label for reports (no species, no program text)."""
+    if trial.get("bond"):
+        return "bonded_neighbour"
+    if trial.get("spark") == "nbr":
+        return "neighbour_spark"
+    if trial.get("nbr_heat"):
+        return "neighbour_heat"
+    if trial.get("where") == "nbr":
+        return "neighbour_load"
+    if trial.get("amount") is not None:
+        return "lab_amount" + ("_spark" if trial.get("spark") else "")
+    if trial.get("ramp") is not None:
+        return {"up": "heat_profile", "fast": "fast_ramp", "none": "cooling"}[trial["ramp"]]
+    return ("regulator" if trial["regulator"] is not None else "base") + ("_spark" if trial["spark"] else "")
 
 
 def plan(cfg, params, r: int, trial: dict) -> tuple[dict, list[int]]:
-    """(kit, actions) of one trial for target r (open loop, TRIAL_TICKS actions): as many reactant sets as fit
-    (up to MAX_SETS, with the catalyst and regulator) so that the firing ticks trace the condition over the ramp."""
+    """(kit, actions) of one trial for target r (open loop, TRIAL_TICKS learner actions): optional preheat of L,
+    the neighbour block when the trial uses NB (TURN_L, MOVE to PA, TURN_R to face NB, heat / load / spark NB, back
+    to P facing L), then as many reactant sets as fit (up to MAX_SETS, with the catalyst and a lab-cell regulator),
+    ATTACH L-NB (bonded trials), ACTIVATE L (spark trials), and (APPLY_HEAT, MEASURE(product)) cycles."""
     reac = np.asarray(params["rx_reactants"])[r]
     prod = np.asarray(params["rx_products"])[r]
     cat = int(np.asarray(params["rx_catalyst"])[r])
     heat = schema.a_heat(cfg)
-    extra = (1 if cat != -1 else 0) + (2 if trial["regulator"] is not None else 0)
+    reg, amt = trial["regulator"], int(trial.get("amount", 2))
+    where = trial.get("where", "lab")
+    extra = (1 if cat != -1 else 0) + (amt if reg is not None else 0)
     sets = max(1, min(MAX_SETS, (cfg.carry_cap - extra) // max(1, int(reac.sum()))))
     kit: dict = {}
     acts = [heat] * int(trial["preheat"])
+
+    def load(k, n):
+        kit[k] = kit.get(k, 0) + n
+        acts.extend([schema.a_release(cfg, k)] * n)
+
+    nbr = where == "nbr" or trial.get("spark") == "nbr" or trial.get("nbr_heat")
+    if nbr:
+        acts += [schema.A_TURN_L, schema.A_MOVE, schema.A_TURN_R]      # to PA, facing NB
+        acts += [heat] * int(trial.get("nbr_heat", 0))
+        if reg is not None and where == "nbr":
+            load(int(reg), amt)
+        if trial.get("spark") == "nbr":
+            acts.append(schema.a_activate(cfg))
+        acts += [schema.A_TURN_R, schema.A_MOVE, schema.A_TURN_L]      # back to P, facing L
     for k in range(cfg.chemistry.n_species):
-        for _ in range(int(reac[k]) * sets):
-            kit[k] = kit.get(k, 0) + 1
-            acts.append(schema.a_release(cfg, k))
+        if reac[k]:
+            load(k, int(reac[k]) * sets)
     if cat != -1:
-        kit[cat] = kit.get(cat, 0) + 1
-        acts.append(schema.a_release(cfg, cat))
-    if trial["regulator"] is not None:
-        j = int(trial["regulator"])
-        kit[j] = kit.get(j, 0) + 2
-        acts += [schema.a_release(cfg, j)] * 2
-    if trial["spark"]:
+        load(cat, 1)
+    if reg is not None and where == "lab":
+        load(int(reg), amt)
+    if trial.get("bond"):
+        acts += [schema.a_attach(cfg, 0)] * 2                           # L - NB (NB is left of L from P)
+    if trial.get("spark") is True:
         acts.append(schema.a_activate(cfg))
     meas = schema4.a_measure(cfg, 1 + int(np.argmax(prod)))
+    ramp = trial.get("ramp", "up")
     while len(acts) < TRIAL_TICKS:
-        acts.append(meas if (len(acts) % 2 or len(acts) == TRIAL_TICKS - 1) else heat)
+        if ramp == "none":
+            acts.append(meas)                                           # cooling: measure only
+        elif ramp == "fast":
+            acts.append(meas if (len(acts) % 3 == 2 or len(acts) == TRIAL_TICKS - 1) else heat)
+        else:
+            acts.append(meas if (len(acts) % 2 or len(acts) == TRIAL_TICKS - 1) else heat)
     return kit, acts[:TRIAL_TICKS]
 
 
@@ -241,13 +394,24 @@ def with_program(params, r: int, program) -> dict:
     return p
 
 
+def trial_library(cfg, params, r: int, k: int, warm, sites):
+    """(alternatives, library, sites incl. a bench site, bench index) of target r: what ``identifiable`` and the
+    Track D re-runs use (deterministic in the world)."""
+    alts = alternatives(cfg, params, r, k)
+    sites_ext, bench = bench_sites(cfg, params, warm, sites)
+    lib = trials(cfg, params, r, [np.asarray(params["rx_cond"])[r]] + alts, len(sites), bench)
+    return alts, lib, sites_ext, bench
+
+
 def identifiable(cfg, params, state0, k: int | None = None) -> dict:
     """The N13 gate for one world: {"ok", "targets": [{target, n_alternatives, distinguished, trials, ...}]}.
 
-    Per target, trials are taken first-fit from the library: a trial is selected when it separates some still
-    unseparated alternative from the target (different outcome) and the selection stays within T_id ticks and E_id
-    energy (energy = what the experimenter spends in the target's run). The target passes when every alternative
-    is separated. Trials are independent rebuilds of the lab (replication is rebuilding, 3.7)."""
+    Per target, trials are taken first-fit from the library (as N13): a trial is selected when it separates some
+    still unseparated alternative from the target (different MEASURE outcome; only unseparated alternatives are
+    simulated) and the selection stays within T_id ticks and E_id energy (energy = what the experimenter spends in
+    the target's run). Trials are independent rebuilds of the lab (replication is rebuilding, 3.7). Library part 1 is
+    the N13 library in its original order, so every target N13 passed passes with the same selection. Reports carry
+    counts and trial kinds only (no species, no program text)."""
     m4 = cfg.m4
     k = int(m4.ident_k if k is None else k)
     warm = warm_state(cfg, params, state0)
@@ -260,26 +424,27 @@ def identifiable(cfg, params, state0, k: int | None = None) -> dict:
     if not tl:
         rep["reason"] = "no_conditioned_reaction"
         return rep
-    ok_all = True
+    full_ok = True
     for r in tl:
-        alts = alternatives(cfg, params, r, k)
-        tr = {"target": int(r), "n_alternatives": len(alts), "distinguished": 0, "trials": [], "trials_tried": 0}
+        alts, lib, sites_ext, bench = trial_library(cfg, params, r, k, warm, sites)
+        tr = {"target": int(r), "n_alternatives": len(alts), "distinguished": 0, "trials": [], "trials_tried": 0,
+              "library_size": len(lib), "bench_site": bench is not None}
         if len(alts) < k:
             tr["reason"] = "alternatives_exhausted"
-            ok_all = False
+            full_ok = False
             rep["targets"].append(tr)
             continue
         alt_params = [with_program(params, r, a) for a in alts]
         left = set(range(k))
         ticks = energy = 0
-        for trial in trials(cfg, params, r, [np.asarray(params["rx_cond"])[r]] + alts, len(sites)):
+        for idx, trial in enumerate(lib):
             if not left or ticks + TRIAL_TICKS > m4.ident_ticks:
                 break
             kit, acts = plan(cfg, params, r, trial)
             if sum(kit.values()) > cfg.carry_cap:
                 continue
             tr["trials_tried"] += 1
-            s = lab_state(cfg, params, warm, sites[trial["site"]], kit)
+            s = lab_state(cfg, params, warm, sites_ext[trial["site"]], kit)
             truth, spent = run(cfg, params, s, acts)
             if energy + spent > m4.ident_energy:
                 continue
@@ -288,14 +453,70 @@ def identifiable(cfg, params, state0, k: int | None = None) -> dict:
                 left -= new
                 ticks += TRIAL_TICKS
                 energy += spent
-                tr["trials"].append(dict(trial, separated=len(new)))
+                tr["trials"].append({"index": int(idx), "kind": trial_kind(trial), "separated": len(new)})
         tr["distinguished"] = k - len(left)
         tr["ticks"], tr["energy"] = ticks, energy
         if left:
             tr["reason"] = "not_distinguished"
-            ok_all = False
+            full_ok = False
         rep["targets"].append(tr)
-    rep["ok"] = ok_all
-    if not ok_all:
+    rep["ok"] = full_ok
+    if not full_ok:
         rep.setdefault("reason", "not_identifiable")
     return rep
+
+
+# ---------------------------------------------------------------- measurement (development seeds only)
+def _measure_one(args):
+    name, seed, admission = args
+    from . import admission as adm
+    from . import world
+    from .families4 import family_config
+    cfg = family_config(name)
+    p = world.generate(cfg, seed)
+    s0 = world.initial_state(cfg, p, seed)
+    g = identifiable(cfg, p, s0)
+    row = {"family": name, "seed": int(seed), "gate": bool(g["ok"]), "reason": g.get("reason"),
+           "targets": [{k: t.get(k) for k in ("distinguished", "trials_tried", "library_size", "reason")} |
+                       {"kinds": [x["kind"] for x in t.get("trials", [])]} for t in g["targets"]]}
+    if admission:
+        rep = adm.admit(cfg, p, s0)
+        row["admitted"] = bool(rep["admitted"])
+        row["admission_reasons"] = rep["reasons"]
+    return row
+
+
+def measure(families, n: int, workers: int = 8, admission: bool = True, tag: str = "gate-dev/v2") -> dict:
+    """Gate and full-admission pass rates with Wilson 95% intervals on fresh development seeds."""
+    import multiprocessing as mp
+    from ..evalx.stats import proportion_ci
+    from .families4 import dev_seeds
+    jobs = [(f, s, admission) for f in families for s in dev_seeds(f, n, tag)]
+    with mp.get_context("spawn").Pool(workers) as pool:
+        rows = pool.map(_measure_one, jobs, chunksize=1)
+    out = {"n_per_family": n, "seed_tag": tag, "families": {}, "rows": rows}
+    for f in families:
+        fr = [r for r in rows if r["family"] == f]
+        e = {"gate": proportion_ci(sum(r["gate"] for r in fr), len(fr))}
+        if admission:
+            e["full_admission"] = proportion_ci(sum(r["admitted"] for r in fr), len(fr))
+        out["families"][f] = e
+    return out
+
+
+if __name__ == "__main__":
+    import argparse
+    import json
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--families", nargs="+", default=["M4-thermal", "M4-regulatory", "M4-mixed"])
+    ap.add_argument("--n", type=int, default=48)
+    ap.add_argument("--workers", type=int, default=8)
+    ap.add_argument("--no-admission", action="store_true")
+    ap.add_argument("--tag", default="gate-dev/v2")
+    ap.add_argument("--out", default=None)
+    a = ap.parse_args()
+    res = measure(a.families, a.n, a.workers, not a.no_admission, a.tag)
+    if a.out:
+        with open(a.out, "w") as f:
+            json.dump(res, f, indent=1)
+    print(json.dumps(res["families"], indent=1))

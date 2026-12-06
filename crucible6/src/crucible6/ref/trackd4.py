@@ -87,15 +87,15 @@ def science_relay(cfg, params, state0, gate: dict, condition: str = "intact") ->
     standing on the other side, READs."""
     tr = next(t for t in gate["targets"] if t.get("trials"))
     r = tr["target"]
-    trials = [{k: v for k, v in t.items() if k != "separated"} for t in tr["trials"]]
     S, L = cfg.n_symbols, schema4.record_len(cfg)
     Bw = schema3.bandwidth(cfg)
     warm = identify.warm_state(cfg, params, state0)
-    sites = identify.lab_sites(cfg, params, warm)
+    alts, lib, sites, _ = identify.trial_library(cfg, params, r, gate["k"], warm,
+                                                 identify.lab_sites(cfg, params, warm))
+    trials = [lib[t["index"]] for t in tr["trials"]]      # the gate's selection (reports carry indices only)
     pub = publication_site(cfg, params, warm)
     if pub is None:
         return {"ok": False, "reason": "no_publication_site"}
-    alts = identify.alternatives(cfg, params, r, gate["k"])
     cands = [params] + [identify.with_program(params, r, a) for a in alts]
     S2 = S * S
 
