@@ -3,12 +3,13 @@
  "workstream": "EL",
  "branch": "c6/el",
  "worktree": "/workspace/agentrs-wt-c6-el",
- "updated": "2026-12-06T04:20Z",
- "status": "M1_DELIVERED_PENDING_REGISTRATION",
+ "updated": "2026-12-06T05:35Z",
+ "status": "M1_MERGED; L1-B (RND) proposed, pilots done",
  "merged_dependencies": [
   "c6/cd @ cf2fd60e3 (contract v1.1 C4)",
   "c6/m @ 6e7def885 (contract v1.1 C1/C4)",
-  "feat/crucible-6-universe @ 64942bd07 (contract v1.1, D6-11)"
+  "feat/crucible-6-universe @ 64942bd07 (contract v1.1, D6-11)",
+  "feat/crucible-6-universe @ a454c3963 (review R-L1-1..3, L1-A2 started)"
  ],
  "implements": {
   "contract_5": {
@@ -16,7 +17,8 @@
    "signal": "crucible6/src/crucible6/env/signals.py (observation_only, viability, survival)",
    "VecEnv": "crucible6/src/crucible6/env/vecenv.py (backend jax via jaxb.batch_step, ref via ref.step; same semantics, tested equal)",
    "world_pools": "crucible6/src/crucible6/env/pool.py (gen.generate_admitted on the host in spawned workers, padded params, disk cache, disjointness check; optimistic indexed resets)",
-   "functional_api": "crucible6/src/crucible6/env/functional.py (FunctionalEnv for jitted trainers, ObjectEnv adapter)"
+   "functional_api": "crucible6/src/crucible6/env/functional.py (FunctionalEnv for jitted trainers, ObjectEnv adapter)",
+   "net_chemical_energy": "VecEnv info ep_chem_net (both backends): signed sum of the agent's own REACT energy; reaction/reverse cycles net 0 (test). ep_energy_in kept as GROSS, gameable (R-L1-1)."
   },
   "contract_6": {
    "random_policy": "crucible6/src/crucible6/learn/random_policy.py",
@@ -24,14 +26,16 @@
    "ppo_rnn": "crucible6/src/crucible6/learn/ppo_rnn.py (purejaxrl/Craftax_Baselines PPO-RNN, written from scratch, cited; valid mask for agents dead before the world resets)",
    "network": "crucible6/src/crucible6/learn/nets.py (2 x 3x3 conv as im2col+Dense, vec MLP, GRU core, actor/critic heads)",
    "trainers": "crucible6/src/crucible6/learn/train.py (FusedTrainer jitted rollout+update, rollout_metrics, make_evaluator, train_python contract loop)",
-   "data_parallel": "FusedTrainer(n_devices=d): pmap over XLA host devices, pmean gradients per minibatch, psum statistics (test: replicas identical + learns, subprocess with 2 devices)"
+   "data_parallel": "FusedTrainer(n_devices=d): pmap over XLA host devices, pmean gradients per minibatch, psum statistics (test: replicas identical + learns, subprocess with 2 devices)",
+   "ppo_rnd": "crucible6/src/crucible6/learn/rnd.py: PPO-RNN + RND (Burda et al. 2019; Craftax_Baselines ppo_rnd.py, MIT, attribution in header). Intrinsic bonus computed by the learner from its own next observations inside update_ex; target fixed, predictor trained; running obs normalisation; reward forward-filter normalisation; 2 value heads; A = A_ext + int_coef * A_int (int_coef 1.0); episodic intrinsic. Trainer batches carry the environment signal only; intrinsic metrics logged under separate keys."
   },
   "l1": {
    "register": "crucible6/scripts/l1_register.py (prints the proposed registry entry; does not write the registry)",
    "run": "crucible6/scripts/l1_run.py",
    "analyze": "crucible6/scripts/l1_analyze.py",
    "common": "crucible6/scripts/l1_common.py",
-   "diagnostics_trackD": "crucible6/scripts/l1_world_diagnostics.py (privileged; never evidence)"
+   "diagnostics_trackD": "crucible6/scripts/l1_world_diagnostics.py (privileged; never evidence)",
+   "L1-B": "scripts/l1b_register.py (proposed entry on the L1-A2 metric/rule/sealing; copy at /workspace/crucible6-runs/l1/proposed_registry_entry_L1B.json), l1_run --learner ppo_rnd --train-only (evaluator-only sealing: no salt, no eval pool), scripts/l1_reeval.py (pilot checkpoints only)"
   }
  },
  "tests": {
@@ -40,10 +44,11 @@
    "crucible6/tests/test_env_signals.py",
    "crucible6/tests/test_env_vecenv.py",
    "crucible6/tests/test_learn_ppo.py",
-   "crucible6/tests/test_learn_l1_protocol.py"
+   "crucible6/tests/test_learn_l1_protocol.py",
+   "crucible6/tests/test_learn_rnd.py"
   ],
-  "command": "cd crucible6 && CUDA_VISIBLE_DEVICES='' PYTHONPATH=src taskset -c 24-39 python -m pytest -q tests/test_env_*.py tests/test_learn_*.py",
-  "result": "31 passed, 1 skipped (opt-in slow GRU memory test, CRUCIBLE6_SLOW=1) in 79 s on 16 cores"
+  "command": "cd crucible6 && CUDA_VISIBLE_DEVICES='' PYTHONPATH=src taskset -c 80-95 python -m pytest -q tests/test_env_*.py tests/test_learn_*.py",
+  "result": "35 passed, 2 skipped (opt-in slow: GRU memory, 2-device subprocess; CRUCIBLE6_SLOW=1) in 105 s on 16 CPUs at machine load ~80"
  },
  "contract_issues": [
   {
@@ -85,11 +90,14 @@
   }
  ],
  "pending": [
-  "lead: register L1 (entry printed by l1_register.py) and launch with the private eval salt",
-  "lead: rule on EL-C1 (solid map), EL-C2 (layout masks withheld), EL-C3 (act first=)",
-  "later milestone: intrinsic-motivation variants (RND/ICM/E3B) for the energy-acquisition gap"
+  "lead: register L1-B after L1-A2 lands (replace placeholder minimum effects with L1-A2's)",
+  "pilot finding: neither plain PPO nor RND (int_coef 1) acquires net chemical energy in 3M steps; both end at or below WAIT-only survival; stronger exploration (E3B, larger int_coef, curricula) is the open learner-side problem"
  ],
  "commits": [
+  "d38562e03 crucible6 EL: net chemical energy statistic (ep_chem_net, review R-L1-1) on both VecEnv backends wit",
+  "d3fa87f5c crucible6 EL: registry hardware text follows the CPU rule (never 0-23 or hyperthread siblings 56-79)",
+  "516e77234 crucible6 EL: PPO-RNN + RND learner (intrinsic bonus computed by the learner; Burda et al. 2019, Cra",
+  "324413f8c crucible6 EL: status commit list",
   "13066ce17 crucible6 EL: L1 pilots (3 variants + Track D diagnostics) folded into status; registered PPO ent_co",
   "d16ec9ae3 crucible6 EL l1_run: host device count flag first in XLA_FLAGS + jax_num_cpu_devices",
   "834207293 crucible6 EL: L1 protocol tests (seed-set disjointness incl. pilot validation set, paired bootstrap,",
@@ -125,5 +133,95 @@
    "prediction": "with the registered config survival will very likely pass; energy acquired is uncertain and may fail"
   },
   "integrity": "pilot 1 evaluated on the public-default-salt set; afterwards pilots use their own validation set and registered runs refuse to start without the orchestrator's private salt (CRUCIBLE6_L1_EVAL_SALT)"
- }
+ },
+ "review_response": {
+  "R-L1-1": "accepted: ep_energy_in is gross and gameable by REACT cycles (my error); ep_chem_net added and tested",
+  "R-L1-3": "accepted: sealed (non-pilot) pools are no longer cached or written by l1_run; --train-only for evaluator-only sealing; pilots use only the shared validation set",
+  "R-L1-2": "L1-B proposal gates on a hierarchical bootstrap with minimum effects and WAIT-only for survival (L1-A2)"
+ },
+ "l1b_pilots": {
+  "note": "L1-B pilots: 1 seed each, ~3.1M agent-steps (190 updates x 16384), default WorldConfig, viability signal (extrinsic) + learner-computed RND bonus. All policies re-evaluated (scripts/l1_reeval.py) on the shared L1 pilot VALIDATION set (128 worlds x 2 episodes; commitment 119e19d8...), never a sealed set. Metrics per review R-L1-1/2: NET chemical energy (ep_chem_net) and survival vs WAIT-only. Single-seed paired-bootstrap CIs over worlds, indicative only.",
+  "eval_v2_means": {
+   "wait_only_trackD": {
+    "net_chem": 0.0,
+    "survival": 300.0
+   },
+   "random": {
+    "net_chem": 0.07,
+    "survival": 129.1
+   },
+   "frozen": {
+    "net_chem": -0.2,
+    "survival": 129.4
+   },
+   "plain_ppo_ent0.01 (pilot1)": {
+    "net_chem": 0.0,
+    "survival": 300.0
+   },
+   "plain_ppo_gamma0.999 (pilot2a)": {
+    "net_chem": 0.0,
+    "survival": 297.6
+   },
+   "plain_ppo_ent0.05 (pilot2b, = L1-A config)": {
+    "net_chem": 0.04,
+    "survival": 201.3
+   },
+   "rnd_int1_ent0.05": {
+    "net_chem": 0.0,
+    "survival": 287.0
+   },
+   "rnd_int1_ent0.01": {
+    "net_chem": 0.0,
+    "survival": 298.8
+   }
+  },
+  "ci95": {
+   "rnd_int1_ent0.05": {
+    "net_chem_vs_random": [
+     -0.52,
+     0.35
+    ],
+    "net_chem_vs_frozen": [
+     -0.33,
+     0.8
+    ],
+    "survival_vs_wait_only": [
+     -13.19,
+     -12.75
+    ],
+    "net_chem_vs_plain_ppo_ent0.05": [
+     -0.66,
+     0.55
+    ],
+    "survival_vs_plain_ppo_ent0.05": [
+     85.26,
+     86.29
+    ]
+   },
+   "rnd_int1_ent0.01": {
+    "survival_vs_wait_only": [
+     -1.25,
+     -1.13
+    ],
+    "net_chem_vs_plain_ppo_ent0.01": [
+     0.0,
+     0.0
+    ],
+    "survival_vs_plain_ppo_ent0.01": [
+     -1.22,
+     -1.09
+    ]
+   }
+  },
+  "curves": {
+   "rnd_int1_ent0.05": "explored for 2.5M steps (entropy ~3.0, gross positive energy 1.4-2.5 like plain PPO ent0.05) while the raw intrinsic reward decayed 0.49 -> 0.22, then collapsed to WAIT (entropy 0.31, WAIT 93%) by 3.1M",
+   "rnd_int1_ent0.01": "collapsed to WAIT by ~1.1M steps (as plain PPO ent0.01)"
+  },
+  "throughput": "RND adds ~50% per update (4 XLA host devices on CPUs 80-95: ~5.5k agent-steps/s vs ~8.2k plain)",
+  "runs": [
+   "/workspace/crucible6-runs/l1/pilotB-rnd-int1-s0-20261206-044723",
+   "/workspace/crucible6-runs/l1/pilotB-rnd-int1-ent001-s0-20261206-050147"
+  ]
+ },
+ "cpu_rule": "CPUs 80-95 only for EL jobs (56-79 are hyperthread siblings of live CAM cores 0-23; 24-55 L1 runs)"
 }

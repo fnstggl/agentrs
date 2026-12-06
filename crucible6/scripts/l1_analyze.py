@@ -25,8 +25,11 @@ def load(run_dirs, comparison_dirs=(), eval_subdir="eval"):
     data = {}
     sets = set()
     for d, comp in [(Path(r), False) for r in run_dirs] + [(Path(r), True) for r in comparison_dirs]:
-        man = json.loads((d / "manifest.json").read_text())
-        sets.add(man["eval_world_seeds"]["sha256_commitment"])
+        marker = d / eval_subdir / "WORLD_SET_COMMITMENT"      # written by l1_reeval.py
+        if marker.exists():
+            sets.add(marker.read_text().strip())
+        else:
+            sets.add(json.loads((d / "manifest.json").read_text())["eval_world_seeds"]["sha256_commitment"])
         for f in sorted((d / eval_subdir).glob("*.npz")):
             name = f.stem
             if name == "wait_only":

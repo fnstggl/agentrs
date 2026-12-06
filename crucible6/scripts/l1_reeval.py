@@ -55,6 +55,7 @@ def main():
         fz_eval = make_evaluator(fe, Frozen(cfg, seeds[0], hp=hp), C.HORIZON)
         out = run / "eval_v2"
         out.mkdir(exist_ok=True)
+        (out / "WORLD_SET_COMMITMENT").write_text(C.seed_commitment(val) + "\n")
         summary = {}
         for s in seeds:
             L = mk(s)
