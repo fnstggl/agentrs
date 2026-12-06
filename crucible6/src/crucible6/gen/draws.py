@@ -34,6 +34,8 @@ PHASE_L17 = 20           # staged G5 correlated species-property draws (proposed
 PHASE_M3_PROFILES = 21   # contract v3: profile species masks ("draw" profiles)
 PHASE_M3_BOULDERS = 22   # contract v3: loose heavy matter (boulder_fraction)
 PHASE_M3_PLACEMENT = 23  # contract v3: "split" placement (STREAM_INIT)
+PHASE_M4_IDENT = 24      # contract v4 4.3: identifiability target choice and lab placement (evaluator-side)
+PHASE_M4_ALT = 25        # contract v4 4.3: skeleton-matched alternative programs (evaluator-side)
 
 _PHASE_BITS = 24
 

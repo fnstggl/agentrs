@@ -15,7 +15,7 @@ import numpy as np
 from .. import schema
 from ..config import ChemistryBudget, M2Config, WorldConfig
 from ..schema import A_WAIT
-from . import schema3
+from . import schema3, schema4
 
 # defaults of the v2 hidden params of hand-made worlds (the prototype circuit laws, docs/research/M2_PROTOTYPES)
 V2_SCALAR_DEFAULTS = {"bond_threshold": 4, "bond_melt_heat": 300, "ex_min": 3, "ih_min": 3, "ex_threshold_base": 2,
@@ -23,13 +23,15 @@ V2_SCALAR_DEFAULTS = {"bond_threshold": 4, "bond_melt_heat": 300, "ex_min": 3, "
 
 
 def tiny_config(H: int = 5, W: int = 5, n_agents: int = 2, n_species: int = 3, n_atoms: int = 2, n_symbols: int = 2,
-                m2: M2Config | None = None, m3=None, **overrides) -> WorldConfig:
+                m2: M2Config | None = None, m3=None, m4=None, **overrides) -> WorldConfig:
     """A small WorldConfig (a v2 world when ``m2`` is given). rad_shift defaults to 30 (no radiative loss at
     small heat) so heat bookkeeping in unit tests is exact; pass rad_shift=... to change it."""
     chem = ChemistryBudget(n_atoms=n_atoms, n_species=n_species)
     base = dict(height=H, width=W, n_agents=n_agents, n_symbols=n_symbols, chemistry=chem, rad_shift=30,
                 n_sources=0)
     base.update(overrides)
+    if m4 is not None:                                 # v4 world (staged config, gen.schema4)
+        return schema4.WorldConfigV4(m2=m2, m3=m3, m4=m4, **base)
     if m3 is not None:                                 # v3 world (staged config, gen.schema3)
         return schema3.WorldConfigV3(m2=m2, m3=m3, **base)
     return WorldConfig(m2=m2, **base)
@@ -105,11 +107,11 @@ def tiny_params(cfg: WorldConfig, comp, mu=None, mass=None, cond=None, mobility=
         from .m3gen import generate_m3
         values.update(generate_m3(cfg, seed))
     return {name: np.asarray(values[name]).astype(dt).reshape(shape)
-            for name, dt, shape in schema3.param_fields(cfg, R, S) if name in values}
+            for name, dt, shape in schema4.param_fields(cfg, R, S) if name in values}
 
 
 def tiny_state(cfg: WorldConfig, terrain=None, matter=None, heat=None, agents=(), tick: int = 0, bond=None,
-               excite=None, mark=None) -> dict:
+               excite=None, mark=None, record=None) -> dict:
     """State dict in schema order. agents: up to n_agents dicts with pos (y, x), dir, energy, optional carry
     ({species: units}), alive (default 1), signal, age; unlisted slots are dead with zero energy at (0, 0)."""
     H, W, A = cfg.height, cfg.width, cfg.n_agents
@@ -152,7 +154,13 @@ def tiny_state(cfg: WorldConfig, terrain=None, matter=None, heat=None, agents=()
         st.setdefault("agent_recv_energy", np.zeros(A_, np.int32))
         st.setdefault("agent_recv_units", np.zeros(A_, np.int32))
         st.setdefault("agent_respawn", np.zeros(A_, np.int32))
-    return {name: np.asarray(st[name]).astype(dt).reshape(shape) for name, dt, shape in schema3.state_fields(cfg)}
+    if schema4.m4_of(cfg) is not None:
+        L = schema4.record_len(cfg)
+        st.setdefault("agent_reading", np.zeros((A, 2), np.int32))
+        st.setdefault("agent_speech", np.zeros((A, L), np.int32))
+        st.setdefault("agent_read", np.zeros((A, L), np.int32))
+        st["cell_record"] = np.zeros((H, W, L), np.int32) if record is None else np.asarray(record, np.int32)
+    return {name: np.asarray(st[name]).astype(dt).reshape(shape) for name, dt, shape in schema4.state_fields(cfg)}
 
 
 def set_bond(state: dict, a: tuple, b: tuple, strength: int) -> None:

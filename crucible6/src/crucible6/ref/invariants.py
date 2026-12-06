@@ -70,8 +70,28 @@ def invariants(cfg: WorldConfig, params: dict, state0: dict, state: dict) -> dic
         report["utter_range_ok"] = bool(u.size == 0 or ((u >= 0).all() and (u <= cfg.n_symbols).all()))
         report["v3_nonnegative_ok"] = bool(all((np.asarray(state[f]) >= 0).all() for f in
                                                ("agent_recv_energy", "agent_recv_units", "agent_respawn")))
+    if getattr(cfg, "m4", None) is not None:                      # v4 3.9
+        report.update(v4_structure(cfg, state))
     report["ok"] = all(v for k, v in report.items() if k.endswith("_ok"))
     return report
+
+
+def v4_structure(cfg, state: dict) -> dict:
+    """INTERFACE_CONTRACTS_v4 3.9 tick-boundary conditions: records non-blank only on non-ROCK cells holding matter,
+    every record / speech / read symbol in [0, S], readings (q + 1) in [0, Q + 1]."""
+    S = cfg.n_symbols
+    rec = np.asarray(state["cell_record"])
+    hold = np.asarray(state["cell_matter"]).sum(axis=-1) > 0
+    rock = np.asarray(state["cell_terrain"]) == TERRAIN_ROCK
+    nonblank = rec.any(axis=-1)
+    in_range = lambda a: bool(a.size == 0 or ((a >= 0).all() and (a <= S).all()))   # noqa: E731
+    q = np.asarray(state["agent_reading"])[:, 0]
+    Q = cfg.chemistry.n_species + 4
+    return {"records_on_matter_ok": bool((~nonblank | (hold & ~rock)).all()),
+            "records_range_ok": in_range(rec),
+            "speech_range_ok": in_range(np.asarray(state["agent_speech"])),
+            "read_range_ok": in_range(np.asarray(state["agent_read"])),
+            "reading_q_ok": bool(((q >= 0) & (q <= Q + 1)).all())}
 
 
 def v2_structure(cfg: WorldConfig, params: dict, state: dict) -> dict:

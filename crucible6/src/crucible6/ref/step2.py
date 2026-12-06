@@ -122,6 +122,7 @@ class _World2(_World):
         self.bond = s["cell_bond"].astype(I64)
         self.excite = s["cell_excite"].astype(I64)
         self.mark = s["cell_mark"].astype(I64)
+        self.record = s["cell_record"].astype(I64) if "cell_record" in s else None    # v4 records (3.5)
         H, W, A = cfg.height, cfg.width, cfg.n_agents
         self.origin = np.arange(H * W, dtype=I64).reshape(H, W)
         self.stim = np.zeros((H, W), dtype=I64)
@@ -243,23 +244,34 @@ def _push(w: _World2, i: int) -> int:
     # 4 effect: pay the work (heat at the agent's cell), translate every cell of C simultaneously
     w.energy[i] -= work
     w.heat[y, x] += work
-    saved = [(c, w.matter[c].copy(), w.bond[c].copy(), int(w.excite[c]), int(w.mark[c]), int(w.origin[c]))
-             for c in cells]
+    translate(w, cells, dy, dx)
+    w.push_mass[i] = mass_c
+    return 1
+
+
+def translate(w: _World2, cells: list, dy: int, dx: int) -> None:
+    """Move every cell of a component by (dy, dx) simultaneously: matter, bonds, excitation, marks, the origin map
+    and (v4 worlds) records (v2 3.5.3, v3 3.8, v4 3.5)."""
+    rec = w.record
+    saved = [(c, w.matter[c].copy(), w.bond[c].copy(), int(w.excite[c]), int(w.mark[c]), int(w.origin[c]),
+              None if rec is None else rec[c].copy()) for c in cells]
     for c in cells:                                       # vacate (cells also in C + d are refilled below)
         w.matter[c] = 0
         w.bond[c] = 0
         w.excite[c] = 0
         w.mark[c] = 0
         w.origin[c] = -1
-    for (cy, cx), m, b, e, mk, o in saved:
+        if rec is not None:
+            rec[c] = 0
+    for (cy, cx), m, b, e, mk, o, rc in saved:
         t = (cy + dy, cx + dx)
         w.matter[t] = m
         w.bond[t] = b
         w.excite[t] = e
         w.mark[t] = mk
         w.origin[t] = o
-    w.push_mass[i] = mass_c
-    return 1
+        if rec is not None:
+            rec[t] = rc
 
 
 def _activate(w: _World2, i: int) -> int:
@@ -377,6 +389,8 @@ def phase_integrity(w: _World2, params: dict) -> int:
     w.heat = w.heat + np.where(empty & (w.excite == 1), int(params["ex_energy"]), 0)
     w.excite = np.where(empty, 0, w.excite)
     w.mark = np.where(empty, 0, w.mark)
+    if w.record is not None:                           # v4 3.3 step 6: records are cleared with their matter
+        w.record = np.where(empty[:, :, None], 0, w.record)
     return broken
 
 

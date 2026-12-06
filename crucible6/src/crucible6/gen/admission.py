@@ -74,9 +74,9 @@ def admit(cfg: WorldConfig, params: dict, state0: dict, ticks: int = STABILITY_T
     delta_ok = bool(np.array_equal(params["rx_delta_e"].astype(np.int64),
                                    params["rx_reactants"].astype(np.int64) @ mu -
                                    params["rx_products"].astype(np.int64) @ mu))
-    from . import schema3
-    schema_errs = (_schema_ok(schema3.param_fields(cfg, R, S), params) +
-                   _schema_ok(schema3.state_fields(cfg), state0))
+    from . import schema4
+    schema_errs = (_schema_ok(schema4.param_fields(cfg, R, S), params) +
+                   _schema_ok(schema4.state_fields(cfg), state0))
     cond_errs = []
     if cfg.m2 is not None and "rx_cond" in params and not schema_errs:      # amendment v2.1 9.1: (a) validates rx_cond
         from .. import law

@@ -174,15 +174,17 @@ def _transfer(w, cfg, i: int, kind: str, k: int) -> int:
     return 1
 
 
-def make_handler(cfg, base_handler, utter):
+def make_handler(cfg, base_handler, utter, decode=None):
     """Agent-phase handler for v3 worlds: TRANSFER, pooled-PUSH intents, EMIT by channel mode, base actions, then
-    the agent's utterance (parallel mode)."""
+    the agent's utterance (parallel mode). ``decode`` (default schema3.decode) lets a v4 world pass its own ids to
+    ``base_handler``."""
     m3 = cfg.m3
     pooled = bool(cfg.m2 is not None and cfg.m2.push and m3.push_pool)
     parallel = m3.channel == "parallel"
+    decode = schema3.decode if decode is None else decode
 
     def act(w, params, i, a, signal_next, rx_agent_count):
-        kind, arg = schema3.decode(cfg, a)
+        kind, arg = decode(cfg, a)
         f, d = _front(w, i)
         intercepted = kind in ("TRANSFER_M", "TRANSFER_E", "EMIT") or (kind == "PUSH" and pooled)
         if intercepted and hasattr(w, "act_front"):
@@ -222,7 +224,7 @@ def make_handler(cfg, base_handler, utter):
 # ---------------------------------------------------------------------------------------------- 2b pooled PUSH
 def phase_pooled_push(cfg, w, acts: dict) -> None:
     """3.8: resolve the recorded intents in agent order."""
-    from .step2 import flood
+    from .step2 import flood, translate
     m2 = cfg.m2
     N = m2.push_max_cells
     resolved = set()
@@ -272,21 +274,7 @@ def phase_pooled_push(cfg, w, acts: dict) -> None:
             acts["ok"][j] = 1
             acts["last_ok"][j] = 1
             w.push_mass[j] = mass_c
-        saved = [(c, w.matter[c].copy(), w.bond[c].copy(), int(w.excite[c]), int(w.mark[c]), int(w.origin[c]))
-                 for c in cells]
-        for c in cells:
-            w.matter[c] = 0
-            w.bond[c] = 0
-            w.excite[c] = 0
-            w.mark[c] = 0
-            w.origin[c] = -1
-        for (cy, cx), m, b, e, mk, o in saved:
-            t = (cy + dy, cx + dx)
-            w.matter[t] = m
-            w.bond[t] = b
-            w.excite[t] = e
-            w.mark[t] = mk
-            w.origin[t] = o
+        translate(w, cells, dy, dx)                    # v4: records move with their matter
 
 
 # ---------------------------------------------------------------------------------------------- respawn (3.9)
@@ -351,20 +339,25 @@ def _check_utter(cfg, utter) -> np.ndarray:
     return u
 
 
-def step_v3(cfg, params: dict, state: dict, actions, utter=None, *, environment: bool = True) -> tuple[dict, dict]:
+def step_v3(cfg, params: dict, state: dict, actions, utter=None, *, environment: bool = True,
+            _ext=None) -> tuple[dict, dict]:
     """One tick of a v3 world. Pure: returns (state, events); inputs untouched.
 
     ``environment=False`` skips step 6 (environment processes: sunlight, sources, reactions, conduction, mobility,
     integrity, radiation) and is NOT a world transition: it is a diagnostic for per-tick counterfactual oracles
     (e.g. E7.C1's silent-speaker re-run), whose end-of-tick comparison otherwise also sees the utterance heat spread
-    by conduction and radiation. Bookkeeping (tick, ages, ledgers, events) runs as usual, so the invariants hold."""
+    by conduction and radiation. Bookkeeping (tick, ages, ledgers, events) runs as usual, so the invariants hold.
+
+    ``_ext`` is the v4 layer (``ref.step4.V4Layer``): its own action ids, working fields, the speech FIFO (step 4)
+    and the v4 state fields / events; None for v3 worlds."""
     from .step2 import _agent_action_v2, _World2, env_v2, finish_v2
     m3 = cfg.m3
     utter = _check_utter(cfg, utter)
     s, actions = prepare(cfg, params, state, actions, cfg.n_agents)
+    n_act = schema3.n_actions(cfg) if _ext is None else _ext.n_actions
     for a, al in zip(actions, s["agent_alive"]):
-        if al == 1 and not 0 <= int(a) < schema3.n_actions(cfg):
-            raise ValueError(f"action id {int(a)} outside [0, {schema3.n_actions(cfg)})")
+        if al == 1 and not 0 <= int(a) < n_act:
+            raise ValueError(f"action id {int(a)} outside [0, {n_act})")
     t = int(s["tick"])
     v2 = cfg.m2 is not None
     w = _World2(cfg, params, s) if v2 else _World(cfg, params, s)
@@ -381,11 +374,18 @@ def step_v3(cfg, params: dict, state: dict, actions, utter=None, *, environment:
     w.v3_respawn = s["agent_respawn"].astype(I64)
     energy_before = w.energy.copy()
     alive_at_start = w.alive.copy()
+    base = _agent_action_v2 if v2 else _agent_action
+    if _ext is not None:
+        _ext.init(w, s, t)
+        base = _ext.wrap(base)
     phase_basal(w)                                                                     # 1
-    handler = make_handler(cfg, _agent_action_v2 if v2 else _agent_action, utter)
+    # v3 worlds keep the 3-argument call (evaluator instrumentation, e.g. evalx.proc_e7.transfer_probe, wraps it)
+    handler = make_handler(cfg, base, utter) if _ext is None else make_handler(cfg, base, utter, _ext.decode)
     acts = phase_actions(w, params, s, actions, t, handler)                            # 2
     if w.v3_intents:
         phase_pooled_push(cfg, w, acts)                                                # 2b
+    if _ext is not None:
+        _ext.speech_fifo(w, acts)                                                      # 3 (v4: speech FIFO)
     died = phase_deaths(w)                                                             # 4
     births = phase_respawn(cfg, params, w, acts, died, t)                              # 4 (3.9)
     if environment:
@@ -407,7 +407,9 @@ def step_v3(cfg, params: dict, state: dict, actions, utter=None, *, environment:
     out["agent_recv_energy"] = _i32("agent_recv_energy", w.v3_recv_energy)
     out["agent_recv_units"] = _i32("agent_recv_units", w.v3_recv_units)
     out["agent_respawn"] = w.v3_respawn.astype(np.int32)
-    out = {name: out[name] for name, _, _ in schema3.state_fields(cfg)}
+    if _ext is not None:
+        _ext.finish(w, out)
+    out = {name: out[name] for name, _, _ in (schema3.state_fields(cfg) if _ext is None else _ext.state_fields)}
     heard = delivery(cfg, params, out)
     ev.update({
         "utter": w.v3_utter_next.astype(np.int32).reshape(A, B),
@@ -417,4 +419,6 @@ def step_v3(cfg, params: dict, state: dict, actions, utter=None, *, environment:
         "push_group": w.v3_push_group.astype(np.int32),
         "born": w.v3_born.astype(np.int32),
     })
+    if _ext is not None:
+        _ext.events(w, ev)
     return out, ev
