@@ -232,8 +232,15 @@ def test_used_world_walk():
 
 def test_prerequisite_gate(monkeypatch):
     assert E.check_prerequisites(True) is None                      # pilots run (labelled)
+    monkeypatch.delenv("E9_O_SIGNOFF", raising=False)
     why = E.check_prerequisites(False)
-    assert why and ("S = 4" in why or "helper" in why or "E9_O_SIGNOFF" in why)
+    assert why and ("helper" in why or "E9_O_SIGNOFF" in why)
+    mod = types.ModuleType("crucible6.artifacts.claims")
+    mod.strip_symbols = lambda cfg, state, head, along: []
+    monkeypatch.setitem(sys.modules, "crucible6.artifacts.claims", mod)
+    assert "E9_O_SIGNOFF" in E.check_prerequisites(False)
+    monkeypatch.setenv("E9_O_SIGNOFF", "WS-O E9 audit procedure")
+    assert E.check_prerequisites(False) is None
 
 
 def _unit(i, verdicts, **kw):

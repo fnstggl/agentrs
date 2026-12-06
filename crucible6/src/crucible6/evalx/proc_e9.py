@@ -1,4 +1,5 @@
-"""E9 runner (crucible6/evidence/PROCEDURES.md section E9/v1; contract v4 6.6; rulings N4-N6, N13-N15, N17).
+"""E9 runner for the proposed E9/v2 (E9/v1 amended before any run: docs/status/N.json M5; PROCEDURES.md E9/v1 for
+everything unchanged; contract v4 6.6; rulings N4-N6, N13-N15, N17).
 
 Per scientist world (seed walk 8,600,000 + i; pilots 9,972,000 + i):
 1. designer (designer information only): the world, its no-agent stand-in trajectory, the designer's 4 relayout worlds,
@@ -15,10 +16,11 @@ Per scientist world (seed walk 8,600,000 + i; pilots 9,972,000 + i):
 5. re-run: a fresh process rebuilds everything from the store (claims.json, trace, seeds) and re-runs the tester.
 Criteria E9.C0-C8 exactly as registered. Evidence records come only from full-scale, non-pilot runs (accept.py).
 
-The registered world config (family_config("M4-thermal"): S = 4) cannot carry c6claim/1 symbols (6.1 needs S >= 16),
-so non-pilot runs refuse until the lead registers the amendment (docs/status/N.json, key M5): the scientist worlds are
-``inscribe.e9_config()`` (S = 16, record_len 64, energy cap 16,384; hidden law unchanged) and the strip is rewritten per
-claim with a checkpoint after each (records of a 12 x 12 world cannot hold ten strips). Pilots use the amendment.
+E9/v1's registered world config (family_config("M4-thermal"): S = 4) cannot carry c6claim/1 symbols (6.1 needs
+S >= 16), so this runner implements E9/v2: scientist worlds ``inscribe.e9_config()`` (S = 16, record_len 64, energy cap
+16,384; hidden law unchanged) and one strip rewritten per claim with a checkpoint after each. accept.py refuses
+non-pilot runs until PROCEDURES.md defines `E9/v2`; ``check_prerequisites`` also needs WS-F's helper and WS-O's
+sign-off.
 """
 from __future__ import annotations
 
@@ -43,7 +45,7 @@ from .science.sources import field_hashes, relayout
 from .science.tester import verdicts_digest
 from .science.trackd import EXPECTED, design_e9
 
-VERSION = "E9/v1"
+VERSION = "E9/v2"
 LABELS = tuple(EXPECTED)
 STAT = {"a_true": 3, "b_false": 1, "i_trivial": 1}           # max mismatching used worlds (f: over m_f worlds)
 F_MAX_MISS = 1
@@ -59,20 +61,13 @@ PLANS = {
     "quick": {"W": 1, "m_f": 0, "walk": 6, "T": 32, "mix": {"natural": 64, "constructed": 192}, "N": 256,
               "factor": 1, "horizons": (1,), "n_layouts": 1},
 }
-AMENDMENT_MARK = "inscribe.e9_config()"      # the registered E9 text must name the amended world config
 
 
 # ---------------------------------------------------------------------------------------------- prerequisites
 def check_prerequisites(pilot: bool) -> str | None:
-    """accept.py's refusal hook (non-pilot runs only)."""
+    """accept.py's refusal hook (non-pilot runs only; accept.py itself refuses unless PROCEDURES.md defines E9/v2)."""
     if pilot:
         return None
-    from . import provenance as P
-    text = P.PROCEDURES_MD.read_text() if P.PROCEDURES_MD.exists() else ""
-    sec = text[text.find("(`E9/v1`)"):] if "(`E9/v1`)" in text else ""
-    if AMENDMENT_MARK not in sec:
-        return ("E9/v1's registered world config has S = 4 and cannot carry c6claim/1 symbols (6.1 needs S >= 16); "
-                "awaiting the lead's amendment (docs/status/N.json M5)")
     if I.load_strip_helper() is None:
         return f"WS-F's claim-strip helper {I.STRIP_HELPER} is not on this tree (E9 prerequisite 2)"
     if not os.environ.get("E9_O_SIGNOFF"):
@@ -83,7 +78,7 @@ def check_prerequisites(pilot: bool) -> str | None:
 def prerequisites_status() -> dict:
     return {"strip_helper": I.STRIP_HELPER if I.load_strip_helper() else None,
             "o_signoff": os.environ.get("E9_O_SIGNOFF"),
-            "world_config": "inscribe.e9_config() (S = 16, record_len 64, agent_energy_cap 16384; amendment pending)"}
+            "world_config": "inscribe.e9_config() (S = 16, record_len 64, agent_energy_cap 16384)"}
 
 
 # ---------------------------------------------------------------------------------------------- phase 1: designer
