@@ -214,3 +214,94 @@ def crowd(cfg: WorldConfig, params: dict, state: dict, seed: int) -> dict:
         if g.random() < 0.33:
             s["agent_energy"][i] = int(g.integers(1, 30))
     return s
+
+
+# ---------------------------------------------------------------- v2 stress worlds (contract v2; see m2spec)
+def stress_world_v2(cfg, seed: int, full: bool = False):
+    """(params, state0) for a v2 world: the v1 stress world plus v2 params (drawn in the contract's ranges, biased so
+    that bonding, excitation, contact conduction, inhibition, ex-coupled reactions and melting occur) and a v2 state
+    with pre-built bonded structures, excited/refractory cells and marks near the agents. Matter is lighter than in
+    v1 stress worlds so that components are pushable (push_force)."""
+    from . import m2spec
+    m2 = m2spec.m2_of(cfg)
+    base_cfg = cfg
+    p, s = stress_world(base_cfg, seed, full=full)
+    g = np.random.default_rng([0xC6, 0x42, int(seed)])
+    H, W = cfg.height, cfg.width
+    K = cfg.chemistry.n_species
+    R = p["rx_reactants"].shape[0]
+    terrain = s["cell_terrain"]
+    # lighter matter: most deposit cells hold 1-6 units in total
+    m = s["cell_matter"].copy()
+    light = (g.random((H, W)) < 0.8) & (terrain != schema.TERRAIN_ROCK)
+    m[light] = np.minimum(m[light], g.integers(0, 3, (int(light.sum()), K)))
+    extra = (g.random((H, W)) < 0.25) & (terrain != schema.TERRAIN_ROCK)
+    m[extra, g.integers(0, K)] += g.integers(1, 4, int(extra.sum())).astype(np.int32)
+    s["cell_matter"] = m.astype(np.int32)
+
+    def pick(prob, lo, hi, size):
+        v = g.integers(lo, hi + 1, size)
+        return np.where(g.random(size) < prob, v, 0).astype(np.int32)
+
+    p["species_bond_aff"] = pick(0.75, 1, 3, K)
+    p["species_excit"] = pick(0.6, 1, 3, K)
+    p["species_inhib"] = pick(0.34, 1, 3, K)
+    p["species_econd"] = pick(0.5, 1, 3, K)
+    p["species_excitability"] = g.integers(-2, 3, K).astype(np.int32)
+    p["rx_ex_drop"] = pick(0.5, 1, cfg.chemistry.activation_max, R)
+    scal = {"bond_threshold": (2, 6), "bond_melt_heat": (150, 400), "ex_min": (1, 4), "ih_min": (2, 5),
+            "ex_threshold": (2, 3), "ex_refractory": (1, 3), "ex_energy": (1, 4), "ex_fire_heat": (128, 320),
+            "econd_min": (1, 4)}
+    for k, (lo, hi) in scal.items():
+        p[k] = np.int32(g.integers(lo, hi + 1))
+    p["vm_material"] = np.int32(-1)
+
+    # pre-built bonds between valid neighbouring cells (no border bonds), excitation and marks
+    hold = s["cell_matter"].sum(-1) > 0
+    aff = (np.minimum(s["cell_matter"], 3).astype(np.int64) @ p["species_bond_aff"].astype(np.int64))
+    bond = np.zeros((H, W, 2), np.int32)
+    for ch, (dy, dx) in ((0, (0, 1)), (1, (1, 0))):
+        nb_hold = np.zeros((H, W), bool)
+        nb_aff = np.zeros((H, W), np.int64)
+        nb_hold[:H - dy, :W - dx] = hold[dy:, dx:]
+        nb_aff[:H - dy, :W - dx] = aff[dy:, dx:]
+        ok = hold & nb_hold & (aff + nb_aff >= int(p["bond_threshold"])) & (g.random((H, W)) < 0.3)
+        bond[..., ch] = np.where(ok, g.integers(1, m2.bond_max + 1, (H, W)), 0)
+    bond[:, W - 1, 0] = 0
+    bond[H - 1, :, 1] = 0
+    s["cell_bond"] = bond if m2.bonds else np.zeros_like(bond)
+    exv = np.minimum(s["cell_matter"], 3).astype(np.int64) @ p["species_excit"].astype(np.int64)
+    excitable = (terrain != schema.TERRAIN_ROCK) & (exv >= int(p["ex_min"])) & hold
+    e = np.zeros((H, W), np.int32)
+    u = g.random((H, W))
+    e[excitable & (u < 0.15)] = 1
+    e[excitable & (u >= 0.15) & (u < 0.25)] = -int(g.integers(1, int(p["ex_refractory"]) + 1))
+    s["cell_excite"] = e if m2.excitation else np.zeros_like(e)
+    mk = np.where(hold & (g.random((H, W)) < 0.1), g.integers(1, m2.n_marks + 1, (H, W)), 0).astype(np.int32)
+    s["cell_mark"] = mk if m2.marks else np.zeros_like(mk)
+    s["cell_heat"] = (s["cell_heat"] + np.where(g.random((H, W)) < 0.15, g.integers(100, 400, (H, W)), 0)
+                      ).astype(np.int32)
+    fields = [n for n, _, _ in m2spec.param_fields(cfg, R, p["src_y"].shape[0])]
+    return {k: p[k] for k in fields}, {k: s[k] for k, _, _ in m2spec.state_fields(cfg)}
+
+
+def stress_actions_v2(cfg, g: np.random.Generator, n_ticks: int) -> np.ndarray:
+    """int32[T, A] construction-biased random actions for v2 worlds (random actions rarely build)."""
+    from . import m2spec
+    n = m2spec.n_actions(cfg)
+    b = m2spec.v1_n_actions(cfg)
+    K = cfg.chemistry.n_species
+    w = np.ones(n)
+    w[schema.A_MOVE] = 4.0
+    w[schema.A_TURN_L] = w[schema.A_TURN_R] = 2.0
+    w[4:4 + 2 * K] = 0.5
+    w[schema.a_react(cfg)] = 2.0
+    w[schema.a_emit(cfg, 0):b] = 0.2
+    w[m2spec.a_attach(cfg, 0):m2spec.a_attach(cfg, 0) + 3] = 4.0
+    w[m2spec.a_detach(cfg, 0):m2spec.a_detach(cfg, 0) + 3] = 1.5
+    w[m2spec.a_push(cfg)] = 5.0
+    w[m2spec.a_activate(cfg)] = 4.0
+    w[m2spec.a_mark(cfg, 0):m2spec.a_mark(cfg, 0) + m2spec.m2_of(cfg).n_marks + 1] = 0.6
+    w[m2spec.a_exec(cfg)] = 0.3
+    w /= w.sum()
+    return g.choice(n, size=(n_ticks, cfg.n_agents), p=w).astype(np.int32)

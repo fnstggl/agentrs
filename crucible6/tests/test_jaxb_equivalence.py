@@ -363,7 +363,7 @@ def test_auto_chunk_rule():
     assert _chunk_size(64, "auto", c32, n_devices=8) == 4                # 64 x 1024 cells: 4 worlds per group
     assert _chunk_size(128, "auto", c32, n_devices=8) == 4
     assert _chunk_size(8, "auto", c64, n_devices=8) == 8                 # 8 x 4096 cells: no chunking
-    assert _chunk_size(16, "auto", c64, n_devices=16) == 1               # 16 x 4096 cells: one world per group
+    assert _chunk_size(16, "auto", c64, n_devices=16) == 4               # 16 x 4096 cells: 4 worlds per group
     assert AUTO_CHUNK_MIN_CELLS == 65536
     assert _chunk_size(6, 4, c32) == 3 and _chunk_size(6, None, c32) == 6 and _chunk_size(6, 8, c32) == 6
 

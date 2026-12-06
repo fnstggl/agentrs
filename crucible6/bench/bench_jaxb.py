@@ -43,7 +43,33 @@ BENCH_CAP = 1 << 30
 CONFIGS = {
     "default_32x32_a4": dict(agent_energy_cap=BENCH_CAP),
     "large_64x64_a16": dict(height=64, width=64, n_agents=16, agent_energy_cap=BENCH_CAP),
+    # contract v2 worlds (all CORE layers on, defaults; EXEC off): worlds from jaxb.worlds.stress_world_v2 until the
+    # v2 generator exists; actions uniform over the full v2 action space
+    "default_32x32_a4_v2": dict(agent_energy_cap=BENCH_CAP, m2=True),
+    "large_64x64_a16_v2": dict(height=64, width=64, n_agents=16, agent_energy_cap=BENCH_CAP, m2=True),
 }
+V1_CONFIGS = "default_32x32_a4,large_64x64_a16"
+
+
+def make_cfg(name):
+    from crucible6.jaxb import m2spec
+    kw = dict(CONFIGS[name])
+    m2 = m2spec.M2Config() if kw.pop("m2", False) else None
+    return m2spec.make_cfg(m2=m2, **kw)
+
+
+def make_world(cfg, seed):
+    """(params, state) of a benchmark world: gen for v1 configs, v2 stress worlds for v2 configs."""
+    import numpy as np
+    from crucible6 import gen
+    from crucible6.jaxb import m2spec, worlds
+    if m2spec.is_v2(cfg):
+        p, s = worlds.stress_world_v2(cfg, seed)
+    else:
+        p = gen.generate(cfg, seed)
+        s = gen.initial_state(cfg, p, seed)
+    s = dict(s, agent_energy=np.full(cfg.n_agents, BENCH_ENERGY, np.int32), agent_alive=np.ones(cfg.n_agents, np.int32))
+    return p, s
 AUTO_REGRESSION_LIMIT = 0.8      # --check fails if chunk=auto runs below this fraction of chunk=none (noise ~+-20%)
 
 
@@ -73,6 +99,7 @@ def child(args) -> None:
 
     from crucible6 import gen, jaxb
     from crucible6.config import WorldConfig
+    from crucible6.jaxb import m2spec
     from crucible6.jaxb.core import _chunk_size
 
     try:
@@ -82,13 +109,11 @@ def child(args) -> None:
 
     D = jax.device_count()
     for cfg_name in args.configs.split(","):
-        cfg = WorldConfig(**CONFIGS[cfg_name])
+        cfg = make_cfg(cfg_name)
         n_distinct = 64
         worlds = []
         for j in range(n_distinct):
-            p = gen.generate(cfg, 7000 + j)
-            s = gen.initial_state(cfg, p, 7000 + j)
-            s = dict(s, agent_energy=np.full(cfg.n_agents, BENCH_ENERGY, np.int32))
+            p, s = make_world(cfg, 7000 + j)
             worlds.append((jaxb.to_jax(cfg, p), jaxb.to_jax(cfg, s)))
         for B in [int(b) for b in args.batches.split(",")]:
             if B % D and B < D:
@@ -102,7 +127,7 @@ def child(args) -> None:
             Pw = jaxb.stack([worlds[b % n_distinct][0] for b in range(B)])
             Sw = jaxb.stack([worlds[b % n_distinct][1] for b in range(B)])
             rng = np.random.default_rng(B)
-            acts = rng.integers(0, cfg.n_actions, (T, B, cfg.n_agents)).astype(np.int32)
+            acts = rng.integers(0, m2spec.n_actions(cfg), (T, B, cfg.n_agents)).astype(np.int32)
 
             if D == 1:
                 put = jax.device_put
@@ -176,19 +201,28 @@ def _compile(cfg, Pd, Sd, Ad, chunk, mesh, shard_map):
     return compiled, t_compile, time.perf_counter() - t0, S1
 
 
+def _ref_accepts_v2() -> bool:
+    import inspect
+    from crucible6 import ref
+    return "cell_bond" in inspect.getsource(ref.step) or hasattr(ref, "step_v2")
+
+
 def child_ref(args) -> None:
     import numpy as np
     from crucible6 import gen, ref
     from crucible6.config import WorldConfig
     for cfg_name in args.configs.split(","):
-        cfg = WorldConfig(**CONFIGS[cfg_name])
+        if CONFIGS[cfg_name].get("m2") and not _ref_accepts_v2():
+            print(json.dumps({"config": cfg_name, "backend": "ref", "skipped": "ref does not accept v2 worlds yet"}),
+                  flush=True)
+            continue
+        cfg = make_cfg(cfg_name)
         n = args.ref_ticks if cfg_name.startswith("default") else max(50, args.ref_ticks // 4)
         rates = []
         for j in range(3):
-            p = gen.generate(cfg, 7000 + j)
-            s = gen.initial_state(cfg, p, 7000 + j)
-            s = dict(s, agent_energy=np.full(cfg.n_agents, BENCH_ENERGY, np.int32))
-            acts = np.random.default_rng(j).integers(0, cfg.n_actions, (n, cfg.n_agents)).astype(np.int32)
+            p, s = make_world(cfg, 7000 + j)
+            from crucible6.jaxb import m2spec
+            acts = np.random.default_rng(j).integers(0, m2spec.n_actions(cfg), (n, cfg.n_agents)).astype(np.int32)
             t0 = time.perf_counter()
             for t in range(n):
                 s, _ = ref.step(cfg, p, s, acts[t])
@@ -235,7 +269,7 @@ def main(argv=None) -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--child", action="store_true")
     ap.add_argument("--child-ref", action="store_true")
-    ap.add_argument("--configs", default=",".join(CONFIGS))
+    ap.add_argument("--configs", default=V1_CONFIGS, help=f"comma list of {list(CONFIGS)}")
     ap.add_argument("--batches", default="1,16,64,256,1024")
     ap.add_argument("--reps", type=int, default=3)
     ap.add_argument("--chunks", default="none,auto", help="batch_rollout chunk settings to measure")
@@ -288,7 +322,8 @@ def main(argv=None) -> None:
     results["ref"] = _run_child(["--child-ref", "--configs", args.configs, "--ref-ticks", str(args.ref_ticks)],
                                 args.ref_core, 1, 1)
     for r in results["ref"]:
-        print(f"  ref {r['config']:<18}: {r['env_ticks_per_s_best']:,.0f} ticks/s", flush=True)
+        if "env_ticks_per_s_best" in r:
+            print(f"  ref {r['config']:<18}: {r['env_ticks_per_s_best']:,.0f} ticks/s", flush=True)
     ratios, bad = [], []
     for name, rows in results["modes"].items():
         by = {(r["config"], r["B"], r.get("chunk")): r for r in rows if "env_ticks_per_s" in r}

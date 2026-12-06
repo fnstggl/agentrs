@@ -1,0 +1,532 @@
+"""Batched JAX transition for v2 worlds (INTERFACE_CONTRACTS_v2 section 3 with lead rulings L1-L15).
+
+Separate from the v1 path (`core._step_internal`), which v1 worlds (cfg.m2 is None) keep using unchanged: the dispatch
+is static, so v1 throughput and bit-identity are untouched. Disabled v2 layers are removed at trace time; their
+actions are charged and fail (L12). EXEC is not implemented in jaxb (L11): a world with m2.vm raises.
+
+Internal layout: cell_matter [K, H, W]; cell_bond [2, H, W] (channel 0 = east edge, 1 = south edge, as the schema's
+[H, W, 2]); during the agent scan every grid plane is padded by P = push_max_cells + 1 on each side so that PUSH can
+work on the (2P+1)^2 window around the front cell with fixed shapes (dynamic_slice / dynamic_update_slice).
+"""
+from __future__ import annotations
+
+import jax
+import jax.numpy as jnp
+from jax import lax
+
+from .. import rng, schema
+from . import m2spec
+from .core import _edge_flow, _net_change
+
+I32 = jnp.int32
+I64 = jnp.int64
+ROCK = schema.TERRAIN_ROCK
+REL_OFF = (3, 0, 1)                       # ATTACH/DETACH rel 0 left, 1 ahead, 2 right of the facing direction
+RX_UNROLL_MAX = 32
+
+
+def _shift(x, dy: int, dx: int, fill=0):
+    """out[.., y, x] = x[.., y - dy, x - dx] (content moved by (dy, dx)); `fill` enters from outside."""
+    lead = [(0, 0)] * (x.ndim - 2)
+    p = jnp.pad(x, lead + [(max(dy, 0), max(-dy, 0)), (max(dx, 0), max(-dx, 0))], constant_values=fill)
+    H, W = x.shape[-2], x.shape[-1]
+    y0, x0 = max(-dy, 0), max(-dx, 0)
+    return p[..., y0:y0 + H, x0:x0 + W]
+
+
+def _shift_dyn(x, dy, dx, fill=0):
+    """Same as _shift for traced (dy, dx) in {-1, 0, 1}: pad by 1 and slice dynamically."""
+    lead = [(0, 0)] * (x.ndim - 2)
+    p = jnp.pad(x, lead + [(1, 1), (1, 1)], constant_values=fill)
+    z = jnp.zeros((), I32)
+    start = (z,) * (x.ndim - 2) + (jnp.asarray(1 - dy, I32), jnp.asarray(1 - dx, I32))
+    return lax.dynamic_slice(p, start, x.shape)
+
+
+def _sat_dot(matter, coef):
+    """sum_k coef[k] * min(matter[k], 3) over species planes [K, ...] -> [...] (int32)."""
+    return jnp.sum(coef.reshape((-1,) + (1,) * (matter.ndim - 1)) * jnp.minimum(matter, 3), axis=0, dtype=I32)
+
+
+def _deg(bond):
+    """Bond degree per cell from bond planes [2, ..., H, W] (east, south)."""
+    bE, bS = bond[0], bond[1]
+    return bE + bS + _shift(bE, 0, 1) + _shift(bS, 1, 0)
+
+
+def check_supported(cfg) -> None:
+    m = m2spec.m2_of(cfg)
+    if m is not None and getattr(m, "vm", False):
+        raise NotImplementedError("contract v2 ruling L11: the VM (EXEC) runs on the reference backend only")
+
+
+def _step_internal_v2(cfg, p: dict, s: dict, actions):
+    """One tick of one v2 world on the internal layout (cell_matter [K,H,W], cell_bond [2,H,W])."""
+    m2 = m2spec.m2_of(cfg)
+    H, W, A = cfg.height, cfg.width, cfg.n_agents
+    K = cfg.chemistry.n_species
+    N = int(m2.push_max_cells)
+    P = N + 1
+    S_WIN = 2 * P + 1
+    n_act = m2spec.n_actions(cfg)
+    b = m2spec.v1_n_actions(cfg)
+    a_react, a_heat, a_emit0 = schema.a_react(cfg), schema.a_heat(cfg), schema.a_emit(cfg, 0)
+    a_push, a_act, a_mark0 = m2spec.a_push(cfg), m2spec.a_activate(cfg), m2spec.a_mark(cfg, 0)
+    a_exec = m2spec.a_exec(cfg)
+
+    t = s["tick"]
+    terrain = s["cell_terrain"]
+    alive = s["agent_alive"]
+    alive_b = alive != 0
+    energy_start = s["agent_energy"]
+    actions = jnp.asarray(actions).astype(I32)
+    cap = cfg.agent_energy_cap
+
+    def padg(x, fill=0):
+        lead = [(0, 0)] * (x.ndim - 2)
+        return jnp.pad(x, lead + [(P, P), (P, P)], constant_values=fill)
+
+    def unpad(x):
+        return x[..., P:P + H, P:P + W]
+
+    terr_p = padg(terrain, ROCK)
+    inb_p = padg(jnp.ones((H, W), bool), False)
+    heat = padg(s["cell_heat"])
+    matter = padg(s["cell_matter"])
+    bond = padg(s["cell_bond"])
+    excite = padg(s["cell_excite"])
+    mark = padg(s["cell_mark"])
+    origin = padg(jnp.arange(H * W, dtype=I32).reshape(H, W), -1)
+    stim = jnp.zeros_like(heat)
+
+    # ---------------------------------------------------------------- 1. basal upkeep
+    pos = s["agent_pos"]
+    c = jnp.where(alive_b, jnp.minimum(I32(cfg.basal_cost), energy_start), 0).astype(I32)
+    energy = energy_start - c
+    heat = heat.at[pos[:, 0] + P, pos[:, 1] + P].add(c)
+
+    # ---------------------------------------------------------------- 2. agent actions
+    order = rng.agent_order(jnp, p["seed"], t, A)
+    cost_table = jnp.asarray(m2spec.action_cost_table(cfg), I32)
+    dy_tab = jnp.asarray([d[0] for d in schema.DIRS], I32)
+    dx_tab = jnp.asarray([d[1] for d in schema.DIRS], I32)
+    rel_tab = jnp.asarray(REL_OFF, I32)
+    mass = p["species_mass"]
+    mass64 = mass.astype(I64)
+    aff_k = p["species_bond_aff"]
+    reac = p["rx_reactants"]
+    prod = p["rx_products"]
+    cat = p["rx_catalyst"]
+    has_cat = cat >= 0
+    cat_c = jnp.clip(cat, 0, K - 1)
+    de = p["rx_delta_e"]
+    rx_valid = p["rx_valid"] != 0
+    rx_delta = prod - reac
+    R = reac.shape[0]
+    rx_units = jnp.sum(reac, axis=1, dtype=I32)
+    rx_rank = rx_units * (R + 1) + (R - jnp.arange(R, dtype=I32))     # L14: most units, then lowest index
+    slots = jnp.arange(A, dtype=I32)
+    kvec = jnp.arange(K, dtype=I32)
+    bond_thr = p["bond_threshold"]
+    wy = jnp.arange(S_WIN, dtype=I32)[:, None]
+    wx = jnp.arange(S_WIN, dtype=I32)[None, :]
+
+    def agent_body(carry, i):
+        (heat, matter, bond, excite, mark, origin, stim, pos, dirs, energy, cr, sig, last_a, last_ok, ok_ev,
+         rxa, front, adir, pmass, made) = carry
+        a = actions[i]
+        al = alive_b[i]
+        e0 = energy[i]
+        y, x = pos[i, 0], pos[i, 1]
+        d = dirs[i]
+        cost = cost_table[jnp.clip(a, 0, n_act - 1)]
+        pay = al & (e0 >= cost)
+        e1 = jnp.where(pay, e0 - cost, e0)
+        hp = jnp.where(pay, cost, 0)                                   # heat at the agent's cell
+
+        ddy, ddx = dy_tab[d], dx_tab[d]
+        fy, fx = y + ddy, x + ddx
+        inb = (fy >= 0) & (fy < H) & (fx >= 0) & (fx < W)
+        fyc, fxc = jnp.clip(fy, 0, H - 1), jnp.clip(fx, 0, W - 1)
+        Fy, Fx = fyc + P, fxc + P                                      # padded coordinates of the (clipped) front
+        notrock = terr_p[Fy, Fx] != ROCK
+        mf = matter[:, Fy, Fx]
+        holds_f = jnp.sum(mf) > 0
+        solid = (~notrock) | (jnp.sum(mf.astype(I64) * mass64) >= cfg.solid_mass)
+        occ = jnp.any(alive_b & (slots != i) & (pos[:, 0] == fy) & (pos[:, 1] == fx))
+        ci = cr[i]
+
+        is_move = a == schema.A_MOVE
+        is_tl = a == schema.A_TURN_L
+        is_tr = a == schema.A_TURN_R
+        is_grasp = (a >= 4) & (a < 4 + K)
+        is_rel = (a >= 4 + K) & (a < 4 + 2 * K)
+        is_react = a == a_react
+        is_heat = a == a_heat
+        is_emit = (a >= a_emit0) & (a < b)
+        is_attach = (a >= b) & (a < b + 3)
+        is_detach = (a >= b + 3) & (a < b + 6)
+        is_push = a == a_push
+        is_act = a == a_act
+        is_mark = (a >= a_mark0) & (a <= a_mark0 + m2.n_marks)
+        is_exec = a == a_exec
+
+        # v1 actions --------------------------------------------------------------------------------------------
+        ok_move = inb & (~solid) & (~occ)
+        kg = jnp.clip(a - 4, 0, K - 1)
+        n_g = jnp.minimum(jnp.minimum(I32(cfg.grasp_units), mf[kg]), cfg.carry_cap - jnp.sum(ci, dtype=I32))
+        ok_grasp = inb & notrock & (n_g > 0)
+        kr = jnp.clip(a - 4 - K, 0, K - 1)
+        n_r = jnp.minimum(I32(cfg.grasp_units), ci[kr])
+        ok_rel = inb & notrock & (~occ) & (n_r > 0)
+        if R:
+            feas = (rx_valid & jnp.all(ci[None, :] >= reac, axis=1) & ((~has_cat) | (ci[cat_c] >= 1))
+                    & (e1 + de >= 0))
+            ok_react = jnp.any(feas)
+            r_star = jnp.argmax(jnp.where(feas, rx_rank, -1))             # L14 (v2 worlds)
+            de_star, delta_star = de[r_star], rx_delta[r_star]
+        else:
+            ok_react = jnp.zeros((), bool)
+            r_star, de_star, delta_star = 0, I32(0), jnp.zeros(K, I32)
+        n_h = jnp.minimum(I32(cfg.heat_units), e1)
+        ok_heat = inb & notrock & (n_h > 0)
+
+        # ATTACH / DETACH -----------------------------------------------------------------------------------------
+        rel = jnp.where(is_attach, jnp.clip(a - b, 0, 2), jnp.clip(a - b - 3, 0, 2))
+        gd = (d + rel_tab[rel]) % 4
+        gy, gx = fy + dy_tab[gd], fx + dx_tab[gd]
+        inb_g = (gy >= 0) & (gy < H) & (gx >= 0) & (gx < W)
+        Gy, Gx = jnp.clip(gy, -1, H) + P, jnp.clip(gx, -1, W) + P
+        owner_is_f = (gd == 1) | (gd == 2)                                   # g east or south of f
+        Oy, Ox = jnp.where(owner_is_f, Fy, Gy), jnp.where(owner_is_f, Fx, Gx)
+        ch = jnp.where((gd == 1) | (gd == 3), 0, 1)
+        s_bond = bond[ch, Oy, Ox]
+        mg = matter[:, Gy, Gx]
+        holds_g = jnp.sum(mg) > 0
+        aff_f, aff_g = _sat_dot(mf, aff_k), _sat_dot(mg, aff_k)
+        ok_attach = (inb & inb_g & notrock & (terr_p[Gy, Gx] != ROCK) & holds_f & holds_g
+                     & (aff_f + aff_g >= bond_thr) & (s_bond < m2.bond_max) & (e1 >= m2.bond_energy))
+        ok_detach = inb & inb_g & (s_bond >= 1)
+        if not m2.bonds:
+            ok_attach = ok_detach = jnp.zeros((), bool)
+
+        # PUSH (window of side 2P+1 centred on the clipped front cell; f in bounds whenever a push can succeed) -----
+        w0 = (fyc.astype(I32), fxc.astype(I32))                              # window origin in padded coordinates
+        z0 = jnp.zeros((), I32)
+        Wm = lax.dynamic_slice(matter, (z0,) + w0, (K, S_WIN, S_WIN))
+        Wb = lax.dynamic_slice(bond, (z0,) + w0, (2, S_WIN, S_WIN))
+        We = lax.dynamic_slice(excite, w0, (S_WIN, S_WIN))
+        Wk = lax.dynamic_slice(mark, w0, (S_WIN, S_WIN))
+        Wo = lax.dynamic_slice(origin, w0, (S_WIN, S_WIN))
+        Wt = lax.dynamic_slice(terr_p, w0, (S_WIN, S_WIN))
+        Wi = lax.dynamic_slice(inb_p, w0, (S_WIN, S_WIN))
+        be, bs = Wb[0] > 0, Wb[1] > 0
+        M = (wy == P) & (wx == P)
+        for _ in range(N):                                                   # exactly N bond dilations
+            M = (M | _shift(M & be, 0, 1, False) | (_shift(M, 0, -1, False) & be)
+                 | _shift(M & bs, 1, 0, False) | (_shift(M, -1, 0, False) & bs))
+        C = M
+        small = jnp.sum(C, dtype=I32) <= N
+        holds_w = jnp.sum(Wm, axis=0, dtype=I32) > 0
+        deg_w = _deg(Wb)
+        Cd = _shift_dyn(C, ddy, ddx, False)
+        T = Cd & ~C
+        vac = C & ~Cd
+        good_cells = ~jnp.any(Cd & ~(Wi & (Wt != ROCK)))
+        good_target = ~jnp.any(T & (holds_w | (deg_w > 0) | (We != 0)))
+        ry, rx_ = pos[:, 0] - fyc + P, pos[:, 1] - fxc + P
+        inwin = (ry >= 0) & (ry < S_WIN) & (rx_ >= 0) & (rx_ < S_WIN)
+        ryc, rxc = jnp.clip(ry, 0, S_WIN - 1), jnp.clip(rx_, 0, S_WIN - 1)
+        agent_block = jnp.any(alive_b & inwin & (C | T)[ryc, rxc])
+        cmass = jnp.sum(jnp.where(C[None], Wm, 0).astype(I64) * mass64[:, None, None])
+        w_push = (1 + (cmass >> m2.push_mass_shift)).astype(I32)
+        seed_ok = inb & notrock & (holds_f | (deg_w[P, P] > 0))
+        ok_push = (seed_ok & small & good_cells & good_target & (~agent_block) & (cmass <= m2.push_force)
+                   & (e1 >= w_push))
+        if not m2.push:
+            ok_push = jnp.zeros((), bool)
+
+        # ACTIVATE / MARK ----------------------------------------------------------------------------------------
+        ok_act = inb & notrock & (e1 >= m2.spark_energy)
+        if not m2.excitation:
+            ok_act = jnp.zeros((), bool)
+        mark_v = jnp.clip(a - a_mark0, 0, m2.n_marks)
+        ok_mark = inb & notrock & holds_f
+        if not m2.marks:
+            ok_mark = jnp.zeros((), bool)
+
+        ok = jnp.select([is_move, is_grasp, is_rel, is_react, is_heat, is_attach, is_detach, is_push, is_act, is_mark,
+                         is_exec],
+                        [ok_move, ok_grasp, ok_rel, ok_react, ok_heat, ok_attach, ok_detach, ok_push, ok_act, ok_mark,
+                         jnp.zeros((), bool)], default=True)
+        eff = pay & ok
+        e_move, e_grasp, e_rel, e_react = eff & is_move, eff & is_grasp, eff & is_rel, eff & is_react
+        e_heat, e_att, e_det, e_push = eff & is_heat, eff & is_attach, eff & is_detach, eff & is_push
+        e_act, e_mark = eff & is_act, eff & is_mark
+
+        # PUSH write-back first (identity unless e_push), then single-cell effects (all zero when pushing) ---------
+        def moved(x, fill):
+            return jnp.where(Cd, _shift_dyn(jnp.where(C, x, fill), ddy, ddx, fill), jnp.where(vac, fill, x))
+        Wm2 = jnp.where(e_push, moved(Wm, 0), Wm)
+        Wb2 = jnp.where(e_push, moved(Wb, 0), Wb)
+        We2 = jnp.where(e_push, moved(We, 0), We)
+        Wk2 = jnp.where(e_push, moved(Wk, 0), Wk)
+        Wo2 = jnp.where(e_push, moved(Wo, -1), Wo)
+        matter = lax.dynamic_update_slice(matter, Wm2, (z0,) + w0)
+        bond = lax.dynamic_update_slice(bond, Wb2, (z0,) + w0)
+        excite = lax.dynamic_update_slice(excite, We2, w0)
+        mark = lax.dynamic_update_slice(mark, Wk2, w0)
+        origin = lax.dynamic_update_slice(origin, Wo2, w0)
+
+        e2 = (e1 + jnp.where(e_react, de_star, 0) - jnp.where(e_heat, n_h, 0) - jnp.where(e_att, m2.bond_energy, 0)
+              + jnp.where(e_det, m2.bond_energy, 0) - jnp.where(e_push, w_push, 0)
+              - jnp.where(e_act, m2.spark_energy, 0))
+        excess = jnp.where(pay & (is_react | e_det), jnp.maximum(e2 - cap, 0), 0)    # REACT (v1) and DETACH (L2) cap
+        e2 = e2 - excess
+        hp = hp + excess + jnp.where(e_push, w_push, 0)
+
+        dm = (jnp.where(e_rel & (kvec == kr), n_r, 0) - jnp.where(e_grasp & (kvec == kg), n_g, 0)).astype(I32)
+        ci2 = ci - dm + jnp.where(e_react, delta_star, 0)
+        heat = heat.at[y + P, x + P].add(hp)
+        heat = heat.at[Fy, Fx].add(jnp.where(e_heat, n_h, 0) + jnp.where(e_act, m2.spark_energy, 0))
+        matter = matter.at[:, Fy, Fx].add(dm)
+        bond = bond.at[ch, Oy, Ox].add(jnp.where(e_att, 1, 0) - jnp.where(e_det, 1, 0))
+        stim = stim.at[Fy, Fx].add(jnp.where(e_act, m2.act_stim, 0))
+        mark = mark.at[Fy, Fx].set(jnp.where(e_mark, mark_v, mark[Fy, Fx]))
+
+        new_pos = jnp.where(e_move, jnp.stack([fy, fx]), pos[i])
+        pos = pos.at[i].set(new_pos)
+        nd = jnp.where(pay & is_tl, (d + 3) % 4, jnp.where(pay & is_tr, (d + 1) % 4, d))
+        dirs = dirs.at[i].set(nd)
+        energy = energy.at[i].set(e2)
+        cr = cr.at[i].set(ci2)
+        sig = sig.at[i].set(jnp.where(pay & is_emit, a - a_emit0 + 1, 0))
+        last_a = last_a.at[i].set(jnp.where(al, a, last_a[i]))
+        last_ok = last_ok.at[i].set(jnp.where(al, eff.astype(I32), last_ok[i]))
+        ok_ev = ok_ev.at[i].set(eff.astype(I32))
+        if R:
+            rxa = rxa.at[r_star].add(e_react.astype(I32))
+        front = front.at[i].set(jnp.where(al, jnp.stack([fy, fx]), -1))
+        adir = adir.at[i].set(jnp.where(al, d, -1))
+        pmass = pmass.at[i].set(jnp.where(e_push, cmass, 0).astype(I32))
+        made = made + e_att.astype(I32)
+        return (heat, matter, bond, excite, mark, origin, stim, pos, dirs, energy, cr, sig, last_a, last_ok, ok_ev,
+                rxa, front, adir, pmass, made), None
+
+    init = (heat, matter, bond, excite, mark, origin, stim, pos, s["agent_dir"], energy, s["agent_carry"],
+            jnp.zeros(A, I32), s["agent_last_action"], s["agent_last_ok"], jnp.zeros(A, I32), jnp.zeros(R, I32),
+            jnp.full((A, 2), -1, I32), jnp.full((A,), -1, I32), jnp.zeros(A, I32), jnp.zeros((), I32))
+    (heat, matter, bond, excite, mark, origin, stim, pos, dirs, energy, carry, sig, last_a, last_ok, ok_ev, rxa,
+     front, adir, pmass, made), _ = lax.scan(agent_body, init, order)
+    heat, matter, bond, excite, mark, origin, stim = (unpad(heat), unpad(matter), unpad(bond), unpad(excite),
+                                                      unpad(mark), unpad(origin), unpad(stim))
+
+    # ---------------------------------------------------------------- 3. signals; 4. deaths
+    died = alive_b & (energy == 0)
+    drop = jnp.where(died[:, None], carry, 0)
+    matter = matter.at[:, pos[:, 0], pos[:, 1]].add(drop.T)
+    carry = jnp.where(died[:, None], 0, carry)
+    alive_new = jnp.where(died, 0, alive).astype(I32)
+
+    # ---------------------------------------------------------------- 5. environment
+    notrock_c = terrain != ROCK
+    heat = heat + p["sun"]                                                      # 5.1
+    energy_in = jnp.sum(p["sun"].astype(I64))
+    sy, sx, sk = p["src_y"], p["src_x"], p["src_species"]                      # 5.2 (C1)
+    fire_src = ((p["src_valid"] != 0) & ((t + p["src_phase"].astype(I64)) % p["src_period"].astype(I64) == 0)
+                & (terrain[sy, sx] != ROCK))
+    matter = matter.at[sk, sy, sx].add(fire_src.astype(I32))
+    atoms_in = jnp.sum(jnp.where(fire_src[:, None], p["species_comp"][sk].astype(I64), 0), axis=0)
+    energy_in = energy_in + jnp.sum(jnp.where(fire_src, p["species_mu"][sk].astype(I64), 0))
+    fire_cost = jnp.zeros((), I64)
+
+    # 5.3 excitation (simultaneous, from pre-step excite) -------------------------------------------------------
+    ex_fired = jnp.zeros((), I32)
+    if m2.excitation:
+        e = excite
+        bE, bS = bond[0], bond[1]
+        exv = _sat_dot(matter, p["species_excit"])
+        ihv = _sat_dot(matter, p["species_inhib"])
+        excitable = notrock_c & (exv >= p["ex_min"])
+        src = jnp.where(e == 1, jnp.where(ihv >= p["ih_min"], -1, 1), 0).astype(I32)
+        nbs = ((_shift(bS, 1, 0), _shift(src, 1, 0)),          # north neighbour: bond owned by it (south channel)
+               (bE, _shift(src, 0, -1)),                        # east
+               (bS, _shift(src, -1, 0)),                        # south
+               (_shift(bE, 0, 1), _shift(src, 0, 1)))           # west
+        inp = stim
+        for bnd, sn in nbs:
+            inp = inp + bnd * sn
+        if m2.contact_conduction:                               # L1: weight 1 across unbonded edges
+            cc = _sat_dot(matter, p["species_econd"]) >= p["econd_min"]
+            ccn = (_shift(cc, 1, 0, False), _shift(cc, 0, -1, False), _shift(cc, -1, 0, False),
+                   _shift(cc, 0, 1, False))
+            for (bnd, sn), cn in zip(nbs, ccn):
+                inp = inp + jnp.where((bnd == 0) & cc & cn, sn, 0)
+        th = jnp.maximum(1, p["ex_threshold"] - _sat_dot(matter, p["species_excitability"]))    # L6
+        ex_e = p["ex_energy"]
+        fire = ((e == 0) & excitable & (heat >= ex_e + 1)                                      # L5
+                & ((inp >= th) | ((heat >= p["ex_fire_heat"]) & (inp >= 0))))
+        refr = -p["ex_refractory"]
+        e_new = jnp.where(fire, 1, jnp.where(e == 1, refr, jnp.where((e <= 0) & (inp < 0), refr,
+                                                                       jnp.where(e < 0, e + 1, 0))))
+        heat = heat - jnp.where(fire, ex_e + 1, 0) + jnp.where(e == 1, ex_e, 0)
+        excite = e_new.astype(I32)
+        ex_fired = jnp.sum(fire, dtype=I32)
+        fire_cost = ex_fired.astype(I64)
+
+    # 5.4 spontaneous reactions (index order, at most once per cell; excitation-coupled activation) --------------
+    act = p["rx_activation"]
+    ex_drop = p["rx_ex_drop"]
+    cond_hook = _law_conditions(cfg, p)
+    excited_now = excite == 1
+
+    def rx_one(matter, heat, r_idx, reac_r, delta_r, act_r, drop_r, cat_r, hc_r, de_r, ok_r):
+        if m2.ex_chem:
+            act_c = jnp.where(excited_now, jnp.maximum(0, act_r - drop_r), act_r)
+        else:
+            act_c = act_r
+        cond = notrock_c & ok_r & (heat >= act_c) & (heat + de_r >= 0)
+        catv = matter[0]
+        for k in range(K):
+            cond = cond & (matter[k] >= reac_r[k])
+            if k:
+                catv = jnp.where(cat_r == k, matter[k], catv)
+        cond = cond & ((~hc_r) | (catv >= 1))
+        if cond_hook is not None:
+            cond = cond & cond_hook(r_idx, matter, heat, excite, bond)
+        cond = lax.optimization_barrier(cond)
+        matter = matter + jnp.where(cond[None], delta_r[:, None, None], 0)
+        heat = heat + jnp.where(cond, de_r, 0)
+        matter, heat = lax.optimization_barrier((matter, heat))
+        return matter, heat, jnp.sum(cond, dtype=I32)
+
+    rx_args = (jnp.arange(R, dtype=I32), reac, rx_delta, act, ex_drop, cat_c, has_cat, de, rx_valid)
+    if R <= RX_UNROLL_MAX:
+        counts = []
+        for r in range(R):
+            matter, heat, n = rx_one(matter, heat, *(a_[r] for a_ in rx_args))
+            counts.append(n)
+        rx_cell = jnp.stack(counts) if R else jnp.zeros(0, I32)
+    else:
+        def rx_body(mh, r_args):
+            m_, h_, n = rx_one(*mh, *r_args)
+            return (m_, h_), n
+        (matter, heat), rx_cell = lax.scan(rx_body, (matter, heat), rx_args)
+
+    # 5.5 heat diffusion (v1) ------------------------------------------------------------------------------------
+    gc = jnp.minimum(16, p["terrain_cond"][terrain] + _sat_dot(matter, p["species_cond"]))
+    gh = jnp.minimum(gc[:, :-1], gc[:, 1:])
+    gv = jnp.minimum(gc[:-1, :], gc[1:, :])
+    fh = _edge_flow(heat[:, :-1], heat[:, 1:], gh, cfg.cond_shift)
+    fv = _edge_flow(heat[:-1, :], heat[1:, :], gv, cfg.cond_shift)
+    heat = heat + _net_change(fh, fv)
+
+    # 5.6 mobile matter on edges whose two cells are non-ROCK and unbonded -----------------------------------------
+    free = notrock_c & (_deg(bond) == 0)
+    mob = p["species_mobility"][:, None, None]
+    eh = free[:, :-1] & free[:, 1:]
+    ev_ = free[:-1, :] & free[1:, :]
+    mh = jnp.where(eh[None], _edge_flow(matter[:, :, :-1], matter[:, :, 1:], mob, cfg.mobility_shift), 0)
+    mv = jnp.where(ev_[None], _edge_flow(matter[:, :-1, :], matter[:, 1:, :], mob, cfg.mobility_shift), 0)
+    matter = matter + _net_change(mh, mv)
+
+    # 5.7 structural integrity (from the field after 5.6; releases applied at once) -------------------------------
+    holds = jnp.sum(matter, axis=0, dtype=I32) > 0
+    broken = jnp.zeros((), I32)
+    release = jnp.zeros((H, W), I32)
+    if m2.bonds:
+        affc = _sat_dot(matter, aff_k)
+        new_planes = []
+        for chn, (dy, dx) in ((0, (0, 1)), (1, (1, 0))):
+            sb = bond[chn]
+            hb = _shift(holds, -dy, -dx, False)                 # holds(b), b = the east / south neighbour
+            ab = _shift(affc, -dy, -dx)
+            hn = _shift(heat, -dy, -dx)
+            valid = holds & hb & (affc + ab >= bond_thr)
+            brk = (sb > 0) & ~valid
+            melt = (sb > 0) & valid & (jnp.maximum(heat, hn) >= p["bond_melt_heat"])
+            release = release + jnp.where(brk, sb * m2.bond_energy, 0) + jnp.where(melt, m2.bond_energy, 0)
+            broken = broken + jnp.sum(jnp.where(brk, sb, 0), dtype=I32) + jnp.sum(melt, dtype=I32)
+            new_planes.append(jnp.where(brk, 0, jnp.where(melt, sb - 1, sb)))
+        bond = jnp.stack(new_planes)
+    empty = ~holds
+    if m2.excitation:
+        release = release + jnp.where(empty & (excite == 1), p["ex_energy"], 0)
+        excite = jnp.where(empty, 0, excite)
+    if m2.marks:
+        mark = jnp.where(empty, 0, mark)
+    heat = heat + release
+
+    # 5.8 radiation ----------------------------------------------------------------------------------------------
+    loss = heat >> cfg.rad_shift
+    heat = heat - loss
+    energy_out = jnp.sum(loss.astype(I64)) + fire_cost                        # L5: firing cost to the sink
+
+    # ---------------------------------------------------------------- 6. bookkeeping
+    alive_end = alive_new != 0
+    out = {
+        "tick": t + 1,
+        "cell_terrain": terrain,
+        "cell_matter": matter,
+        "cell_heat": heat,
+        "agent_alive": alive_new,
+        "agent_pos": pos,
+        "agent_dir": dirs,
+        "agent_energy": energy,
+        "agent_carry": carry,
+        "agent_signal": sig,
+        "agent_last_action": last_a,
+        "agent_last_ok": last_ok,
+        "agent_last_denergy": jnp.where(alive_b, energy - energy_start, 0).astype(I32),
+        "agent_age": s["agent_age"] + alive_end.astype(I32),
+        "ledger_energy_in": s["ledger_energy_in"] + energy_in,
+        "ledger_energy_out": s["ledger_energy_out"] + energy_out,
+        "ledger_atoms_in": s["ledger_atoms_in"] + atoms_in,
+        "ledger_atoms_out": s["ledger_atoms_out"],
+        "cell_bond": bond,
+        "cell_excite": excite,
+        "cell_mark": mark,
+    }
+    events = {
+        "actions": actions,
+        "ok": ok_ev,
+        "died": died.astype(I32),
+        "rx_cell_count": rx_cell,
+        "rx_agent_count": rxa,
+        "energy_in": energy_in,
+        "energy_out": energy_out,
+        "atoms_in": atoms_in,
+        "act_front": front,
+        "act_dir": adir,
+        "origin": origin,
+        "ex_fired": ex_fired,
+        "bond_units_made": made,
+        "bond_units_broken": broken,
+        "push_mass": pmass,
+    }
+    return out, events
+
+
+def _law_conditions(cfg, p):
+    """Ruling L15 hook: per-reaction cell condition masks from generated law expressions (workstream D2,
+    crucible6.law.eval_jax). Returns None while worlds carry no condition bytecode / the package is absent."""
+    if "rx_cond" not in p:
+        return None
+    from .. import law  # noqa: F401  (D2; raises ImportError until it lands)
+    return lambda r, matter, heat, excite, bond: law.eval_jax(cfg, p, r, matter, heat, excite, bond)
+
+
+def to_internal(s: dict) -> dict:
+    s = dict(s)
+    s["cell_matter"] = jnp.moveaxis(s["cell_matter"], -1, -3)
+    if "cell_bond" in s:
+        s["cell_bond"] = jnp.moveaxis(s["cell_bond"], -1, -3)
+    return s
+
+
+def from_internal(s: dict) -> dict:
+    s = dict(s)
+    s["cell_matter"] = jnp.moveaxis(s["cell_matter"], -3, -1)
+    if "cell_bond" in s:
+        s["cell_bond"] = jnp.moveaxis(s["cell_bond"], -3, -1)
+    return s
