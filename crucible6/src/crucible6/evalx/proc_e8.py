@@ -61,7 +61,7 @@ MINIMA = {
     "T6": {"compared": 10_000, "accept": 1200, "per_reason": 20},
     "T9": {"compared": 6000, "accept": 1900, "accept_dv": 1000, "accept_conditional": 1200, "accept_citing": 390},
     "T10": {"fg_theorems": 600, "fg_conditional": 1000, "f0_theorems": 35, "f0_conditional": 10},
-    "T12": {"env_appended": 85, "env_conditional_goals_accepted": 1},
+    "T12": {"env_appended": 85, "replay_accept": 120, "env_conditional_entries": 80},
 }
 T6_REASONS = ("unknown_label", "forward_or_self_reference", "stack_underflow", "unification", "dv_violation",
               "final_stack", "typecode")
@@ -434,9 +434,14 @@ def _t12(u: _Unit, fd, reg, extra, d, episodes: int, goals, holds):
     if episodes <= 0:
         return
     env_reg = Registry(fd, "e8-env")
-    ev = e8cases.env_drive(fd, env_reg, d, episodes, goals)
+    ev = e8cases.env_drive(fd, env_reg, d, episodes, [(t.stmt, t.ehyps) for t in goals])
     for k, n in ev.items():
         u.count[f"env_{k}"] += n
+    rp = e8cases.env_replay(fd, env_reg, goals)          # scripted replays: conditional goals, h.i / thm.k actions
+    for k, n in rp.items():
+        u.count[f"replay_{k}"] += n
+    if rp["not_accepted"]:
+        u.bad("T12b", f"{rp['not_accepted']} replayed kernel-valid proofs not ACCEPTed through FormalEnv")
     from ..formal.logic import Grammar
     g = Grammar(fd)
     for i, e in enumerate(env_reg.entries):
@@ -518,7 +523,7 @@ def t1_unit(args) -> dict:
                 if (vr.reason, vr.detail) != ("malformed", "registry_foundation"):
                     u.bad("T4b", f"F0 corpus {i} against this foundation's registry: {vr.reason} {vr.detail}")
     if tools:
-        goals = [(t.stmt, t.ehyps) for t in cuts[:8]] + [(t.stmt, t.ehyps) for t in refs[:4]]
+        goals = cuts[:8] + refs[:4]
         _t12(u, fd, reg, walks[0] if walks else None,
              Draws(hash4(seed, PH_AGENT, STREAM_FORMAL, 0), PH_AGENT), cfg["episodes"] if battery else 0,
              goals, holds)
@@ -554,7 +559,7 @@ def f0_t1_unit(args) -> dict:
                      [((), t) for t in walks], dw, holds, "f0")
     _t11(u, fd, (), items[0][1])
     if tools:
-        goals = [(t.stmt, t.ehyps) for t in cuts[:8]] + [(t.stmt, t.ehyps) for _n, t, _v in items[:4]]
+        goals = cuts[:8] + [t for _n, t, _v in items[:4] if not any(x.startswith("thm.") for x in t.proof)]
         _t12(u, fd, reg, walks[0] if walks else None, Draws(f0_seed, PH_AGENT), cfg["episodes"], goals, holds)
     return u.result(foundation=fd.hash)
 
@@ -859,8 +864,8 @@ def run(ctx: Context) -> dict:
                           {"failures": 0, "units": min(len(t1r), N_T4 + 1)},
                           {"failures": f11, "cases": n11, "examples": examples(ok1, "T11")},
                           f11 == 0 and all(n11.values())))
-    cov12 = {"env_appended": tot(ok1, "env_appended"),
-             "env_conditional_goals_accepted": tot(ok1, "env_conditional_entries")}
+    cov12 = {"env_appended": tot(ok1, "env_appended"), "replay_accept": tot(ok1, "replay_accept"),
+             "env_conditional_entries": tot(ok1, "env_conditional_entries")}
     f12 = fails(ok1, "T12a", "T12b")
     crit.append(criterion("E8.T12", "registry integrity and the learner channel: every tamper refused against the "
                           "anchored head; FormalEnv random episodes: every appended entry reverifies, reproduces from "
@@ -869,6 +874,9 @@ def run(ctx: Context) -> dict:
                           {"failures": f12, "coverage": cov12, "tamper_cases": tot(ok1, "T12a"),
                            "env_events": {k: tot(ok1, f"env_{k}") for k in ("accept", "reject", "step_failed",
                                                                              "budget", "other")},
+                           "replay": {k: tot(ok1, f"replay_{k}") for k in ("replayed", "accept", "appended",
+                                                                           "conditional_appended", "skipped",
+                                                                           "not_accepted")},
                            "examples": examples(ok1, "T12a", "T12b")},
                           not any(f12.values()) and tot(ok1, "T12a") > 0 and cov_ok(cov12, MINIMA["T12"])))
     # ---- T7

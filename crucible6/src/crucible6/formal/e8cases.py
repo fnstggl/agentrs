@@ -193,6 +193,41 @@ def env_drive(fd: Foundation, reg: Registry, d, episodes: int, goals=None, actio
     return ev
 
 
+def env_replay(fd: Foundation, reg: Registry, thms) -> dict:
+    """Replay known proofs through FormalEnv actions (a scripted Track-D agent): goal (stmt, ehyps), then one push
+    action per proof label (foundation label, h.<i>, thm.<k> of `reg`). Exercises conditional goals, the
+    hypothesis actions and the $d recorder on the learner channel. Proofs citing registry theorems (thm.k) are
+    skipped: they were built against another registry. Returns counts."""
+    from .env import FormalEnv, FormalEnvConfig
+    ev = {"replayed": 0, "accept": 0, "appended": 0, "conditional_appended": 0, "skipped": 0, "not_accepted": 0}
+    for t in thms:
+        cfg = FormalEnvConfig(episode_actions=len(t.proof) + 2, max_hyps=max(8, len(t.ehyps)))
+        env = FormalEnv(fd, reg, cfg, submitter="e8-replay")
+        idx = {lab: i for i, lab in enumerate(env.labels)}
+        acts = []
+        for lab in t.proof:
+            hi = kernel._index(lab, kernel.HYP)
+            acts.append(idx[lab] if lab in idx else env.A_HYP + hi if hi is not None and hi >= 0 else None)
+        if None in acts:
+            ev["skipped"] += 1
+            continue
+        env.reset(goal=(tuple(t.stmt), tuple(t.ehyps)))
+        info, done = {}, False
+        for a in acts:
+            _o, _s, done, info = env.step(a)
+            if done:
+                break
+        ev["replayed"] += 1
+        v = info.get("verdict")
+        if v is not None and v.accepted:
+            ev["accept"] += 1
+            ev["appended"] += bool(info.get("appended"))
+            ev["conditional_appended"] += bool(info.get("appended") and t.ehyps)
+        else:
+            ev["not_accepted"] += 1
+    return ev
+
+
 # ---------------------------------------------------------------------------------------------- batteries
 class _EqTuple(tuple):
     def __eq__(self, other):
