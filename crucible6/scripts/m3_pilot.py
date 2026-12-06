@@ -90,7 +90,7 @@ def learner(cfg, arm, seed, n_updates, silence_bias=0.0):
 def cmd_train(a):
     import jax
     from crucible6.env import VecEnv
-    from crucible6.learn import make_pop_train
+    from crucible6.learn import make_pop_train, unreplicate
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     log = open(out / "train.log", "a")
@@ -103,7 +103,10 @@ def cmd_train(a):
 
     cfg = MF.pilot_cfg(a.family, a.level)
     tr, _ = pools(a.family, a.level, val=False)
-    E = VecEnv(cfg, "jax", n_worlds=N_WORLDS, mode=a.signal, pool=tr, order="shuffle", horizon=cfg.horizon,
+    D = int(a.devices)
+    if N_WORLDS % D:
+        raise ValueError(f"{N_WORLDS} worlds do not split over {D} devices")
+    E = VecEnv(cfg, "jax", n_worlds=N_WORLDS // D, mode=a.signal, pool=tr, order="shuffle", horizon=cfg.horizon,
                deliver="ablated" if a.arm == "nochannel" else "intact")
     fe = E.functional()
     PL = learner(cfg, a.arm, a.seed, a.updates, a.silence_bias)
@@ -125,9 +128,11 @@ def cmd_train(a):
             "population": PL.declared_priors()["population"], "param_count": PL.param_count(), "tree": tree_hash(),
             "trees": {"src": tree_hash("crucible6/src"), "scripts": tree_hash("crucible6/scripts")},
             "deliver": "ablated" if a.arm == "nochannel" else "intact", "started": time.time(),
-            "silence_bias": a.silence_bias, "resumed_from": a.resume or None, "resumed_at_update": start}
+            "silence_bias": a.silence_bias, "resumed_from": a.resume or None, "resumed_at_update": start,
+            "devices": int(a.devices), "worlds_per_device": N_WORLDS // int(a.devices)}
     (out / "meta.json").write_text(json.dumps(meta, indent=1, default=str))
-    init, train = make_pop_train(fe, PL, n_steps=HP["n_steps"])
+    init, train = make_pop_train(fe, PL, n_steps=HP["n_steps"], n_devices=D)
+    state_of = (lambda c: c["ls"]) if D == 1 else (lambda c: unreplicate(c))  # noqa: E731
     carry = init(ls0, jax.random.PRNGKey(int(a.seed) + 7919 * start))
     done, t0 = start, time.time()
     curve = open(out / "curve.jsonl", "a")
@@ -135,6 +140,8 @@ def cmd_train(a):
         k = min(a.chunk, a.updates - done)
         carry, m = train(carry, k)
         m = jax.device_get(m)
+        if D > 1:                                       # metrics are reduced across devices: identical replicas
+            m = {kk: np.asarray(v)[0] for kk, v in m.items()}
         for i in range(k):
             row = {kk: float(np.asarray(v)[i]) for kk, v in m.items()}
             row["update"] = done + i + 1
@@ -147,11 +154,11 @@ def cmd_train(a):
             f"reward {float(np.mean(m['reward_mean'])):.4f} team-chem/world-ep {team:.2f} "
             f"world-eps {st.get('stats/n_world_ep', 0):.0f} {(time.time() - t0) / (done - start):.2f} s/update")
         if done % a.ckpt_every == 0 or done == a.updates:
-            (out / f"ckpt_{done:05d}.msgpack").write_bytes(PL.save(carry["ls"]))
+            (out / f"ckpt_{done:05d}.msgpack").write_bytes(PL.save(state_of(carry)))
         if a.deadline and time.time() > a.deadline:
             say(f"deadline reached after {done} updates")
             break
-    (out / "final.msgpack").write_bytes(PL.save(carry["ls"]))
+    (out / "final.msgpack").write_bytes(PL.save(state_of(carry)))
     meta.update(updates_run=done, agent_steps_run=done * meta["agent_steps_per_update"], wall_s=time.time() - t0)
     (out / "meta.json").write_text(json.dumps(meta, indent=1, default=str))
     say(f"FINAL updates_run={done} agent_steps={meta['agent_steps_run']:,} wall={meta['wall_s']:.0f}s")
@@ -483,6 +490,8 @@ def main():
     t.add_argument("--deadline", type=float, default=0.0)
     t.add_argument("--out", required=True)
     t.add_argument("--silence-bias", type=float, default=0.0)
+    t.add_argument("--devices", type=int, default=1, help="XLA host devices (data parallel; set XLA_FLAGS="
+                                                          "--xla_force_host_platform_device_count)")
     t.add_argument("--resume", default="")
     e = sp.add_parser("eval")
     e.add_argument("--run", required=True)
