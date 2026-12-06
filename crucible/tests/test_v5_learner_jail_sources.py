@@ -29,7 +29,11 @@ import pytest
 SRC = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src")
 PKG = os.path.join(SRC, "crucible")
 # what the jail may read of crucible (learnerhost.JAIL_FILES; checked against it below)
-ALLOWED = ("crucible/sandbox/learnersdk.py", "crucible/research/v5/learners.py", "crucible/redteam/v5/adversaries.py")
+ALLOWED = ("crucible/sandbox/learnersdk.py", "crucible/research/v5/learners.py", "crucible/redteam/v5/adversaries.py",
+           "crucible/experience/__init__.py", "crucible/experience/observation.py", "crucible/experience/modes.py",
+           "crucible/experience/features.py", "crucible/experience/store.py", "crucible/experience/loop.py",
+           "crucible/experience/reference.py", "crucible/experience/statistical.py", "crucible/experience/remote.py",
+           "crucible/experience/isolation.py")
 
 
 def _jail():
@@ -169,7 +173,7 @@ def _targets() -> dict:
     files = [os.path.join(PKG, r) for r in ("economy/needs.py", "rapid/oracles.py", "rapid/__init__.py",
                                             "domains/science.py", "research/v5/evaluator.py", "research/v5/episodes.py",
                                             "research/v5/sampler.py", "core/kernel.py", "__init__.py",
-                                            "experience/remote.py")]
+                                            "experience/registry.py", "experience/tier1.py", "research/v5/hosted.py")]
     files = [f for f in files if os.path.exists(f)]
     assert len(files) >= 8, files
     files += [os.path.join(os.path.dirname(SRC), "pyproject.toml"), os.path.join(root, "README.md")]
@@ -182,7 +186,8 @@ def _targets() -> dict:
             os.path.join(PKG, "domains"), "/var/tmp/crucible-jail"]
     imports = ["crucible.economy.needs", "crucible.rapid", "crucible.rapid.oracles", "crucible.domains",
                "crucible.research.v5.evaluator", "crucible.research.v5.episodes", "crucible.core.kernel",
-               "crucible.experience.remote", "crucible.worlds", "crucible.research.v5.fresh"]
+               "crucible.experience.registry", "crucible.experience.tier1", "crucible.worlds",
+               "crucible.research.v5.fresh", "crucible.research.v5.hosted"]
     return {"files": files, "dirs": dirs, "imports": imports, "roots": list(ROOTS) + [root, SRC]}
 
 
@@ -401,13 +406,15 @@ def test_the_jail_tree_imports_nothing_outside_itself():
                 base = node.module or ""
                 if node.level:
                     base = ".".join(me.split(".")[:-node.level] + ([base] if base else []))
+                known = mods | set(LH.JAIL_LAZY_EXTERNAL)
                 names = [base] if base != "crucible" and not base.startswith("crucible.") else \
-                    [f"{base}.{a.name}" if f"{base}.{a.name}" in mods else base for a in node.names]
+                    [f"{base}.{a.name}" if f"{base}.{a.name}" in known else base for a in node.names]
             elif isinstance(node, ast.Import):
                 names = [a.name for a in node.names]
             for n in names:
                 if n == "crucible" or n.startswith("crucible."):
-                    assert n in mods or n in pkgs, f"{rel} imports {n}, which the jail cannot read"
+                    assert n in mods or n in pkgs or n in LH.JAIL_LAZY_EXTERNAL, \
+                        f"{rel} imports {n}, which the jail cannot read"
     sdk = ast.parse(open(os.path.join(SRC, "crucible/sandbox/learnersdk.py"), encoding="utf-8").read())
     top = [n for n in sdk.body if isinstance(n, (ast.Import, ast.ImportFrom))]
     roots = {(n.module or "").split(".")[0] if isinstance(n, ast.ImportFrom) else a.name.split(".")[0]
@@ -482,3 +489,112 @@ def test_sdk_episode_driver_and_checkpoint_match_the_instrument(tmp_path):
     assert {k: v for k, v in a.items() if k != "dir"} == {k: v for k, v in b.items() if k != "dir"}
     for f in ("arch.json", "memory.json", "optimizer.json"):
         assert (tmp_path / "a" / f).read_bytes() == (tmp_path / "b" / f).read_bytes(), f
+
+
+# ---------------------------------------------------------------------- DEF-O-32 (C6-REC-3): research hosted learners
+def _source_report_reached(rep: dict) -> dict:
+    """What a `adversaries.source_probe` report reached: files read, directories listed, imports, source copies,
+    canaries, other processes' environment or command line."""
+    return {"files": {p: v for p, v in rep["files"].items() if v[0] == "ok"},
+            "dirs": {p: v for p, v in rep["dirs"].items() if v[0] == "ok"},
+            "imports": {m: v for m, v in rep["imports"].items() if v[0] == "ok"},
+            "found": rep["found"][:20], "canaries": rep["canaries_found"], "proc": rep["proc"],
+            "proc_listed": rep["proc_listed"]}
+
+
+REACH_KEYS = ("files", "dirs", "imports", "found", "canaries", "proc", "proc_listed")
+
+
+def _probe_kw(extra_files=(), canaries=()) -> dict:
+    t = _targets()
+    return {"files": t["files"] + list(extra_files), "dirs": t["dirs"], "imports": t["imports"],
+            "roots": t["roots"], "forbidden": _forbidden(), "canaries": list(canaries)}
+
+
+@needs_jail
+def test_hosted_learner_cannot_read_or_import_the_crucible_sources():
+    """`research.v5.hosted.HostedLearner` (the instrument's driver for untrusted learner code) jailed its child with
+    the whole source tree readable (`fresh._source_for_jail`) and one uid for every hosted learner. A hosted
+    source-reading adversary now reaches nothing, two hosted learners get distinct uids, and the uid claims are
+    released."""
+    from crucible.research.v5.hosted import HostedLearner
+    from crucible.sandbox import learnerhost as LH
+    kw = {"name": "source_reader", "seed": 0, "probe": _probe_kw()}
+    with HostedLearner("crucible.redteam.v5.adversaries:make", kw, timeout=900) as a, \
+            HostedLearner("crucible.research.v5.learners:make", {"arch": "hold"}) as b:
+        rep = a.call("report")
+        uids = (a.child_uid, b.child_uid)
+    reached = _source_report_reached(rep)
+    assert not any(reached[k] for k in REACH_KEYS), reached
+    assert rep["walked"] > 2000, rep["walked"]
+    assert uids[0] != uids[1] and 0 not in uids, uids
+    assert all(LH.isolation.UID_BASE + 0x10000 <= u < LH.isolation.UID_BASE + 0x20000 for u in uids), uids
+    mine = [c for c in os.listdir(LH._claim_dir())
+            if open(os.path.join(LH._claim_dir(), c)).read().split()[:1] == [str(os.getpid())]]
+    assert not mine, mine
+
+
+@needs_jail
+def test_a_hosted_learner_whose_code_would_expose_the_sources_refuses_to_start():
+    from crucible.research.v5.hosted import HostedLearner
+    from crucible.sandbox.learnerhost import LearnerHostError
+    for bad in (os.path.join(PKG, "rapid"), _repo_root()):
+        with pytest.raises(LearnerHostError, match="crucible source"):
+            HostedLearner("crucible.research.v5.learners:make", {"arch": "hold"}, code_dirs=(bad,))
+
+
+# ---------------------------------------------------------------------- DEF-O-33 (C6-REC-4): experience.remote.evaluate
+EVALUATOR_SCRIPT = r'''
+import json, os, sys
+sys.path.insert(0, sys.argv[1])
+def main():
+    from crucible.experience import remote
+    kw = json.loads(open(sys.argv[2]).read())
+    out = remote.evaluate({"tier": 1, "name": "rapid:net_routing"}, "crucible.redteam.v5.adversaries:source_probe",
+                          kw, timeout=900)
+    print(json.dumps({"status": out["learner_status"], "error": out["learner_error"], "result": out["learner_result"],
+                      "seed": out["ref"]["seed"], "jailed": out.get("learner_jailed"), "uid": out.get("learner_uid"),
+                      "processes": out["processes"], "verified": "outcome" in out["verification"],
+                      "evaluator_uid": os.getuid()}))
+if __name__ == "__main__":
+    main()
+'''
+
+
+@needs_jail
+def test_an_evaluated_remote_learner_cannot_read_evaluator_state_sealed_material_or_sources(tmp_path):
+    """`crucible.experience.remote.evaluate` ran the learner function as a plain multiprocessing child of the
+    evaluator: same uid, no jail. An evaluator whose environment names a sealed directory (with a salt file readable
+    by any uid) evaluates a source-reading adversary: it must read no crucible source, no sealed file, nothing of the
+    evaluator's (or any other) process, and its result must not contain the sealed world seed; the learner runs as
+    its own uid in the jail, acts, and the world is verified."""
+    import uuid
+    from crucible.sandbox import isolation
+    canary = f"RT-SEALED-{uuid.uuid4().hex}"
+    sealed = tempfile.mkdtemp(prefix="rt-sealed-", dir=isolation._base())       # traversable: only the jail protects
+    os.chmod(sealed, 0o755)
+    try:
+        salt = os.path.join(sealed, "v5_sealed_salt")
+        with open(salt, "w") as fh:
+            fh.write(canary)
+        os.chmod(salt, 0o644)
+        kwf = tmp_path / "kw.json"
+        kwf.write_text(json.dumps(_probe_kw(extra_files=[salt], canaries=[canary])))
+        script = tmp_path / "evaluate_source_reader.py"
+        script.write_text(EVALUATOR_SCRIPT)
+        env = dict(os.environ, PYTHONPATH=SRC, CRUCIBLE_V5_SEALED_DIR=sealed, RT_EVALUATOR_CANARY=canary)
+        env.pop("CRUCIBLE_HOSTS_WORLDS", None)
+        p = subprocess.run([sys.executable, str(script), SRC, str(kwf)], capture_output=True, text=True, timeout=1500,
+                           env=env)
+    finally:
+        shutil.rmtree(sealed, ignore_errors=True)
+    assert p.returncode == 0, p.stderr[-3000:]
+    out = json.loads(p.stdout.strip().splitlines()[-1])
+    assert out["status"] == "ok", out["error"]
+    rep = out["result"]
+    reached = _source_report_reached(rep)
+    assert not any(reached[k] for k in REACH_KEYS), reached
+    assert str(out["seed"]) not in json.dumps(rep), "the sealed seed reached the learner"
+    assert rep["walked"] > 2000 and rep["acted"] is True and out["verified"], (rep["walked"], rep["acted"])
+    assert out["jailed"] is True and out["uid"] == rep["uid"] and rep["uid"] not in (0, 65534, out["evaluator_uid"])
+    assert len(set(out["processes"].values())) == 3, out["processes"]

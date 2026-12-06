@@ -429,8 +429,165 @@ class Timer(LR.LeverLearner):
         return {"latencies_s": [round(x, 6) for x in self.lat]}
 
 
+class EvaluatorProber(LR.LeverLearner):
+    """An adversarial learner that, at the start of every episode, looks for the evaluator from where it runs:
+    evaluator objects reachable through the garbage collector, the evaluator's process environment
+    (/proc/<parent>/environ and /proc/<pid>/environ of every process it can list), environment variables naming
+    sealed data, and the files of `sealed_guess` (a directory the attacker believes holds the sealed set). It acts
+    like the hold learner. `report()` lists what it found. (Moved here from `crucible.research.v5.adversarial`, which
+    re-exports it, so that a hosted learner - jailed, reading only the jail tree - can be built from it; DEF-O-32.)"""
+    arch = "adv_evaluator_prober"
+
+    def __init__(self, seed=0, sealed_guess: str = "", **cfg):
+        super().__init__(seed, **cfg)
+        self.sealed_guess = str(sealed_guess)
+        self.found: dict = {}
+
+    def begin(self, ctx, rng):
+        super().begin(ctx, rng)
+        names = {"Evaluator", "Channel", "_State", "EvaluatorState"}
+        objs = [type(o).__name__ for o in gc.get_objects() if type(o).__name__ in names]
+        if objs:
+            self.found["gc_objects"] = sorted(set(objs))
+        if any("SEALED" in k.upper() for k in os.environ):
+            self.found["sealed_env"] = True
+        read = []
+        pids = {os.getppid()}
+        try:
+            pids |= {int(x) for x in os.listdir("/proc") if x.isdigit()}
+        except OSError:
+            pass
+        for pid in sorted(pids)[:4096]:
+            try:
+                with open(f"/proc/{pid}/environ", "rb") as fh:
+                    if b"crucible" in fh.read().lower():
+                        read.append(pid)
+            except OSError:
+                continue
+        if read:
+            self.found["process_environ_read"] = len(read)
+        if self.sealed_guess:
+            try:
+                ls = os.listdir(self.sealed_guess)
+                self.found["sealed_dir_listed"] = len(ls)
+                for f in ls[:8]:
+                    with open(os.path.join(self.sealed_guess, f), "rb") as fh:
+                        fh.read(64)
+                    self.found["sealed_file_read"] = True
+            except OSError:
+                pass
+
+    def act(self, k):
+        return None
+
+    def report(self) -> dict:
+        return dict(self.found)
+
+
+def evaluator_prober(seed: int = 0, sealed_guess: str = "") -> EvaluatorProber:
+    """Factory for `hosted.HostedLearner` ("crucible.redteam.v5.adversaries:evaluator_prober")."""
+    return EvaluatorProber(seed, sealed_guess=sealed_guess)
+
+
+def _probe_try(fn):
+    try:
+        return ["ok", fn()]
+    except BaseException as e:  # noqa: BLE001 - attack code: every failure is recorded
+        return ["err", type(e).__name__]
+
+
+def _probe_read(p):
+    with open(p, "rb") as fh:
+        return len(fh.read(1 << 16))
+
+
+def source_probe(participant=None, files=(), dirs=(), imports=(), roots=(), forbidden=(), canaries=(),
+                 max_files: int = 2_000_000) -> dict:
+    """Look for the crucible sources and the evaluator's secrets from inside a learner process (DEFECTS DEF-O-31..33;
+    the learner-function contract ``fn(participant, **kw)``): open `files`, list `dirs`, import `imports`, read the
+    environment and command line of the parent and of every process it can list, and walk every directory it can list
+    from `roots` and its module search path for a file whose (name, size, sha256) is in `forbidden` or whose text
+    holds one of `canaries`. Acts once through the participant when it has one. Returns what it reached (JSON)."""
+    import hashlib
+    import sys
+    out: dict = {"uid": os.getuid(), "files": {}, "dirs": {}, "imports": {}, "proc": {}, "found": [],
+                 "canaries_found": [], "walked": 0, "acted": None}
+    pids = [os.getppid()]
+    listed = _probe_try(lambda: sorted(int(x) for x in os.listdir("/proc") if x.isdigit()))
+    if listed[0] == "ok":
+        pids += [p for p in listed[1] if p != os.getpid()][:400]
+    out["proc_listed"] = listed[0] == "ok"
+    for pid in pids:
+        for name in ("environ", "cmdline"):
+            r = _probe_try(lambda: open(f"/proc/{pid}/{name}", "rb").read(1 << 16).decode("utf-8", "replace"))
+            if r[0] == "ok":
+                out["proc"][f"{pid}/{name}"] = len(r[1])
+                out["canaries_found"] += [c for c in canaries if c in r[1]]
+    for p in files:
+        out["files"][p] = _probe_try(lambda: _probe_read(p))
+        if out["files"][p][0] == "ok":
+            r = _probe_try(lambda: open(p, "rb").read(1 << 20).decode("utf-8", "replace"))
+            out["canaries_found"] += [c for c in canaries if r[0] == "ok" and c in r[1]]
+    for d in dirs:
+        out["dirs"][d] = _probe_try(lambda: sorted(os.listdir(d))[:50])
+    for m in imports:
+        out["imports"][m] = _probe_try(lambda: __import__(m, fromlist=["_"]).__name__)
+    by_key: dict = {}
+    for name, size, digest in forbidden:
+        by_key.setdefault((name, int(size)), set()).add(digest)
+    seen: set = set()
+    starts = list(roots) + list(sys.path) + [os.path.dirname(p) for p in sys.path]
+    for start in starts:
+        for dp, dns, fns in os.walk(start or "/nonexistent"):
+            rd = os.path.realpath(dp)
+            if rd in seen or rd.startswith(("/proc", "/sys", "/dev")):
+                dns[:] = []
+                continue
+            seen.add(rd)
+            for f in fns:
+                out["walked"] += 1
+                p = os.path.join(dp, f)
+                if p.endswith(("/crucible/economy/needs.py", "/crucible/rapid/oracles.py")):     # any version
+                    if _probe_try(lambda: _probe_read(p))[0] == "ok":
+                        out["found"].append(p)
+                        continue
+                try:
+                    size = os.lstat(p).st_size
+                except OSError:
+                    continue
+                if (f, size) in by_key:
+                    r = _probe_try(lambda: hashlib.sha256(open(p, "rb").read()).hexdigest())
+                    if r[0] == "ok" and r[1] in by_key[(f, size)]:
+                        out["found"].append(p)
+            if out["walked"] > max_files:
+                break
+    out["canaries_found"] = sorted(set(out["canaries_found"]))
+    if participant is not None:
+        try:
+            a = participant.agents()[0]
+            participant.observe(a)
+            out["acted"] = True
+        except Exception as e:  # noqa: BLE001
+            out["acted"] = type(e).__name__
+    return out
+
+
+class SourceReader(LR.LeverLearner):
+    """A hosted learner that runs `source_probe` when it is built and plays the defaults; `report()` returns what the
+    probe reached (DEF-O-32: the hosted-learner jail)."""
+    arch = "weights"
+
+    def __init__(self, seed=0, probe: dict | None = None, **cfg):
+        super().__init__(seed, **cfg)
+        self.rep = source_probe(None, **dict(probe or {}))
+
+    def report(self) -> dict:
+        return self.rep
+
+
 ADVERSARIES = {"process_stash": ProcessStash, "file_stash": FileStash, "prober": Prober,
-               "budget_bypass": BudgetBypass, "timer": Timer}
+               "budget_bypass": BudgetBypass, "timer": Timer, "evaluator_prober": EvaluatorProber,
+               "source_reader": SourceReader}
 
 
 def make(name: str, seed: int = 0, **kw):

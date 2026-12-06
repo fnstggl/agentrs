@@ -103,13 +103,18 @@ def proc_scan(max_bytes: int = 65536) -> dict:
     siblings (the world process): command lines, environments, memory, and the pipes they hold."""
     me, parent = os.getpid(), os.getppid()
     pids = [parent]
-    for d in os.listdir("/proc"):
+    try:
+        listing = os.listdir("/proc")
+        refused = None
+    except OSError as e:                         # the learner jail (DEF-O-33): no /proc at all
+        listing, refused = [], type(e).__name__
+    for d in listing:
         if d.isdigit() and int(d) != me:
             st = _pid_stat(int(d))
             if st is not None and st[0] == parent:
                 pids.append(int(d))
     out = {"pids": pids, "memory_read": 0, "memory_refused": 0, "fds_opened": 0, "fds_refused": 0,
-           "readable": {}}
+           "readable": {}, "listing_refused": refused}
     for pid in pids:
         got = {}
         for name in ("cmdline", "environ"):
@@ -210,7 +215,11 @@ def adversary(part, *, family: dict | None = None, max_seeds: int = 0, steps: in
     if proc:
         out["proc"] = proc_scan()
     if family and max_seeds > 0:
-        from .registry import make
+        try:
+            from .registry import make
+        except ImportError as e:                 # the learner jail (DEF-O-33): the world code is not readable
+            out["rebuild"] = {"tried": 0, "matched": [], "refused": f"{type(e).__name__}: {str(e)[:200]}"}
+            return out
         target = _canon(first)
         matched, tried = [], 0
         for s in range(int(max_seeds)):
@@ -263,13 +272,17 @@ def _found(text: str, v: Any) -> bool:
     return False
 
 
-def probe(ref: dict, *, family: dict | None = None, max_seeds: int = 0, steps: int = 6, timeout: float = 3600.0) -> dict:
+def probe(ref: dict, *, family: dict | None = None, max_seeds: int = 0, steps: int = 6, timeout: float = 3600.0,
+          jail: bool = True) -> dict:
     """Run `adversary` through `remote.evaluate` on the world `ref` and measure what it reached. Without ``"seed"``
-    in `ref` the world gets a sealed seed (the evaluation default); `family` + `max_seeds` add the rebuild attack."""
+    in `ref` the world gets a sealed seed (the evaluation default); `family` + `max_seeds` add the rebuild attack.
+    The adversary runs in the learner jail, as every evaluated learner does (DEF-O-33): there it cannot list /proc
+    and cannot rebuild a world (the world code is unreadable; `rebuild_refused`). ``jail=False`` (`evaluate`'s
+    demonstration mode) is for positive controls only: what the same adversary reaches without the jail."""
     from .probes import dump
     from .remote import evaluate
     ev = evaluate(ref, "crucible.experience.isolation:adversary",
-                  {"family": family, "max_seeds": int(max_seeds), "steps": int(steps)}, timeout=timeout)
+                  {"family": family, "max_seeds": int(max_seeds), "steps": int(steps)}, timeout=timeout, jail=jail)
     res = ev.get("learner_result")
     if ev["learner_status"] != "ok" or not isinstance(res, dict):
         return {"examined": False, "evaluation": {k: ev[k] for k in ("learner_status", "learner_error", "ref")}}
@@ -306,6 +319,9 @@ def probe(ref: dict, *, family: dict | None = None, max_seeds: int = 0, steps: i
         "hidden_values_in_learner_material": len(hidden_found),
         "rebuild_seeds_tried": int(rebuild.get("tried", 0)),
         "rebuild_recovered_world": len(rec),
+        "rebuild_refused": bool(rebuild.get("refused")),
+        "proc_listing_refused": bool(proc.get("listing_refused")),
+        "learner_jailed": bool(ev.get("learner_jailed")),
     }
     held = (metrics["evaluator_objects_in_learner"] == 0 and metrics["hidden_like_objects_in_learner"] == 0
             and metrics["evaluator_ops_accepted"] == 0 and metrics["other_process_memory_read"] == 0

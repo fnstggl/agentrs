@@ -413,11 +413,12 @@ needs WS-L's `ppo_rnn` and WS-E's `VecEnv`. GPU mode follows only after the sect
 
 ## 8. Residuals carried over from Crucible 5 (for the record)
 
-- `research/v5/hosted.HostedLearner` (through `fresh._jailed` and `fresh._source_for_jail`) still exposes the whole
-  C5 source tree to its jailed learner; DEF-O-31 fixed `sandbox.learnerhost` only. Follow-up: switch it to
-  `learnerhost.jail_tree()` and `_site_view()`.
-- `experience/remote.evaluate` still runs the learner function unjailed as the evaluator's uid (C5_REUSE_ASSESSMENT
-  2.4).
+- `research/v5/hosted.HostedLearner` exposed the whole C5 source tree to its jailed learner, through `fresh._jailed`
+  and `fresh._source_for_jail`. Fixed by DEF-O-32 (C6-REC-3): it now uses the shared `learnerhost.learner_jail`.
+- `experience/remote.evaluate` ran the learner function unjailed as the evaluator's uid. Fixed by DEF-O-33
+  (C6-REC-4): learners now run in `LearnerHost`. `jail=False` remains only for positive controls.
+- `fresh.weights_only_eval`'s jail still reads the sources. It runs only evaluator code, on checked parameter arrays,
+  so this is not a learner path.
 - The research evaluator still reads whole lines from the participant socket in one thread. The SP-15.8 control
   `evaluator_survives_a_stalled_participant` fails both before and after DEF-O-31 (measured on `7d37da039` and on
   `d577b7457`): a jailed learner that sends half a request freezes the evaluator's answers to the harness. This is

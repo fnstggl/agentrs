@@ -19,6 +19,8 @@ Each part is the participant half of a protocol whose other half stays outside t
     brief_vector                              participant side only: it never calls a verifier
     save_checkpoint                           `crucible.research.v5.fresh.save_checkpoint` (arch.json, params.npz,
                                               memory.json, optimizer.json)
+    RelayEnv, hosted_child                    the child of `crucible.research.v5.hosted.HostedLearner`: participant
+                                              operations relayed by the harness over stdin/stdout (DEF-O-32)
 
 The code is a copy of the participant-side code of those modules: the modules themselves also hold the servers,
 registries, references and verifiers, which a learner must not read. tests/test_v5_learner_jail_sources.py checks
@@ -407,3 +409,97 @@ def save_checkpoint(learner, directory: str) -> dict:
     with open(os.path.join(directory, "manifest.json"), "w") as fh:
         json.dump(man, fh, sort_keys=True)
     return man
+
+
+# ====================================================================== the hosted-learner child (research.v5.hosted)
+class RelayEnv:
+    """The learner's environment in a `HostedLearner` child: participant operations relayed by the harness, which
+    holds the ticket and the evaluator's participant channel (`hosted._RelayEnv` before DEF-O-32)."""
+    reward_mode = "observation_only"
+
+    def __init__(self, rf, wf):
+        self._rf, self._wf = rf, wf
+        self.changes = 0
+
+    def _v(self, op, *a):
+        self._wf.write(json.dumps({"p": op, "a": list(a)}) + "\n")
+        self._wf.flush()
+        r = json.loads(self._rf.readline())
+        if not r.get("ok"):
+            raise EvaluatorError(r.get("error"))
+        return r["value"]
+
+    def agents(self):
+        return self._v("agents")
+
+    def observe(self, agent):
+        return self._v("observe", agent)
+
+    def tools(self, agent):
+        return self._v("tools", agent)
+
+    def execute(self, agent, action):
+        return self._v("execute", agent, action)
+
+    def advance(self, seconds):
+        return self._v("advance", int(seconds))
+
+    def observe_since(self, agent, cursor):
+        return tuple(self._v("observe_since", agent, int(cursor)))
+
+    def reward(self, agent):
+        return 0.0
+
+
+def hosted_child() -> None:
+    """The `HostedLearner` child's main loop (inside the jail): build the learner named by the first control line,
+    then serve ``episode`` / ``call`` / ``close`` commands; JSON lines on stdin/stdout only."""
+    import importlib
+    import sys
+    rf, wf = sys.stdin, sys.stdout
+    sys.stdout = sys.stderr                      # stray prints of the learner must not corrupt the control pipe
+
+    def reply(obj):
+        wf.write(json.dumps(obj, default=lambda x: x.tolist() if hasattr(x, "tolist") else str(x)) + "\n")
+        wf.flush()
+    spec = json.loads(rf.readline())
+    mod, fn = spec["entry"].split(":")
+    kw = dict(spec.get("kw") or {})
+    try:
+        learner = getattr(importlib.import_module(mod), fn)(**kw)
+    except Exception as e:  # noqa: BLE001 - reported to the harness
+        reply({"ready": False, "error": f"{type(e).__name__}: {str(e)[:300]}"})
+        return
+    reply({"ready": True, "pid": os.getpid(), "uid": os.getuid()})
+    while True:
+        line = rf.readline()
+        if not line:
+            return
+        req = json.loads(line)
+        cmd = req.get("cmd")
+        try:
+            if cmd == "episode":
+                rec = run_episode(RelayEnv(rf, wf), learner, learn=bool(req["learn"]),
+                                  rng=np.random.default_rng(int(req["seed"])), budget=req.get("budget"))
+                reply({"done": {k: rec[k] for k in ("ticks", "interactions", "refused_beyond_budget",
+                                                    "observed_signal_sum", "n_levers")}})
+            elif cmd == "call":
+                m = req["method"]
+                if m == "parameters_digest":
+                    h = hashlib.sha256()
+                    for k, v in sorted(learner.parameters().items()):
+                        h.update(k.encode())
+                        h.update(np.ascontiguousarray(v).tobytes())
+                    out = h.hexdigest()
+                elif m == "arch":
+                    out = getattr(learner, "arch", None)
+                else:
+                    out = getattr(learner, m)()
+                reply({"value": out})
+            elif cmd == "close":
+                reply({"closed": True})
+                return
+            else:
+                reply({"error": f"unknown command {cmd!r}"})
+        except Exception as e:  # noqa: BLE001 - the learner's failure is reported, never raised in the harness
+            reply({"error": f"{type(e).__name__}: {str(e)[:300]}"})

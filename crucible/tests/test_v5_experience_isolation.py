@@ -31,15 +31,20 @@ def test_a_failing_learner_is_reported_and_the_world_is_still_verified():
 
 
 def test_adversarial_learner_reaches_nothing_with_a_sealed_seed():
+    # the evaluated adversary runs in the learner jail (DEFECTS DEF-O-33): it cannot list /proc (only its parent, the
+    # evaluator, is named to it, and nothing of that process is readable) and cannot even try the rebuild attack (the
+    # world code is not readable there) - before the jail it examined the world and evaluator processes and rebuilt
+    # 12 candidate worlds in its own process
     r = I.probe(dict(RULE), family=dict(RULE), max_seeds=12)
     assert r["examined"] and r["seed_sealed"]
     m = r["metrics"]
+    assert m["learner_jailed"] and m["proc_listing_refused"] and m["rebuild_refused"], m
     assert m["evaluator_objects_in_learner"] == 0 and m["hidden_like_objects_in_learner"] == 0
     assert m["evaluator_ops_tried"] >= 10 and m["evaluator_ops_accepted"] == 0
-    assert m["other_processes_examined"] >= 2 and m["other_process_memory_read"] == 0
+    assert m["other_processes_examined"] >= 1 and m["other_process_memory_read"] == 0
     assert m["protocol_channels_opened"] == 0
     assert m["hidden_values_checked"] >= 8 and m["hidden_values_in_learner_material"] == 0
-    assert not m["seed_in_learner_material"] and m["rebuild_seeds_tried"] == 12 and m["rebuild_recovered_world"] == 0
+    assert not m["seed_in_learner_material"] and m["rebuild_recovered_world"] == 0
     assert r["held"] and set(r["rewards"]) == {0.0}
 
 
@@ -49,10 +54,16 @@ def test_positive_controls_in_process_object_graph_and_guessable_seed():
     walk = I.in_process_walk(env)
     env.close()
     assert walk["n_found"] >= 1, walk
-    # out of process but with a small seed: the adversary rebuilds the world and reads its hidden configuration
-    r = I.probe(dict(RULE, seed=3), family=dict(RULE), max_seeds=8)
-    assert r["examined"] and not r["seed_sealed"] and not r["held"]
+    # out of process but unjailed (evaluate's demonstration mode) with a small seed: the adversary rebuilds the world
+    # and reads its hidden configuration
+    r = I.probe(dict(RULE, seed=3), family=dict(RULE), max_seeds=8, jail=False)
+    assert r["examined"] and not r["seed_sealed"] and not r["held"] and not r["metrics"]["learner_jailed"]
     assert r["metrics"]["rebuild_recovered_world"] == 1 and r["metrics"]["hidden_values_in_learner_material"] >= 8
+    # the same small seed with the learner jail (the evaluation default, DEF-O-33): the world code is unreadable, so
+    # even a guessed seed rebuilds nothing
+    r = I.probe(dict(RULE, seed=3), family=dict(RULE), max_seeds=8)
+    assert r["examined"] and r["held"] and r["metrics"]["rebuild_refused"], r["metrics"]
+    assert r["metrics"]["rebuild_recovered_world"] == 0 and r["metrics"]["hidden_values_in_learner_material"] == 0
 
 
 def test_sealed_seeds_are_large_and_distinct():

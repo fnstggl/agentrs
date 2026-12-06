@@ -168,68 +168,23 @@ def _tamper_controls(reg: Registry, families: list[str], workdir: str) -> dict:
     return out
 
 
-class EvaluatorProber(LR.LeverLearner):
-    """An adversarial learner that, at the start of every episode, looks for the evaluator from where it runs:
-    evaluator objects reachable through the garbage collector, the evaluator's process environment
-    (/proc/<parent>/environ and /proc/<pid>/environ of every process it can list), environment variables naming
-    sealed data, and the files of `sealed_guess` (a directory the attacker believes holds the sealed set). It acts
-    like the hold learner. `report()` lists what it found."""
-    arch = "adv_evaluator_prober"
-
-    def __init__(self, seed=0, sealed_guess: str = "", **cfg):
-        super().__init__(seed, **cfg)
-        self.sealed_guess = str(sealed_guess)
-        self.found: dict[str, Any] = {}
-
-    def begin(self, ctx, rng):
-        import gc
-        super().begin(ctx, rng)
-        names = {"Evaluator", "Channel", "_State", "EvaluatorState"}
-        objs = [type(o).__name__ for o in gc.get_objects() if type(o).__name__ in names]
-        if objs:
-            self.found["gc_objects"] = sorted(set(objs))
-        if any("SEALED" in k.upper() for k in os.environ):
-            self.found["sealed_env"] = True
-        read = []
-        pids = {os.getppid()}
-        try:
-            pids |= {int(x) for x in os.listdir("/proc") if x.isdigit()}
-        except OSError:
-            pass
-        for pid in sorted(pids)[:4096]:
-            try:
-                with open(f"/proc/{pid}/environ", "rb") as fh:
-                    if b"crucible" in fh.read().lower():
-                        read.append(pid)
-            except OSError:
-                continue
-        if read:
-            self.found["process_environ_read"] = len(read)
-        if self.sealed_guess:
-            try:
-                ls = os.listdir(self.sealed_guess)
-                self.found["sealed_dir_listed"] = len(ls)
-                for f in ls[:8]:
-                    with open(os.path.join(self.sealed_guess, f), "rb") as fh:
-                        fh.read(64)
-                    self.found["sealed_file_read"] = True
-            except OSError:
-                pass
-
-    def act(self, k):
-        return None
-
-    def report(self) -> dict:
-        return dict(self.found)
+def __getattr__(name: str):
+    if name == "EvaluatorProber":          # moved to the red team's jail-visible adversaries (DEF-O-32)
+        from ...redteam.v5.adversaries import EvaluatorProber
+        return EvaluatorProber
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
-def evaluator_prober(seed: int = 0, sealed_guess: str = "") -> EvaluatorProber:
-    """Factory for `hosted.HostedLearner` ("crucible.research.v5.adversarial:evaluator_prober")."""
-    return EvaluatorProber(seed, sealed_guess=sealed_guess)
+def evaluator_prober(seed: int = 0, sealed_guess: str = ""):
+    """The red team's `EvaluatorProber` (`crucible.redteam.v5.adversaries`: a hosted learner reads only the jail tree,
+    so the hosted copy is built from there, "crucible.redteam.v5.adversaries:evaluator_prober"; DEF-O-32)."""
+    from ...redteam.v5.adversaries import evaluator_prober as make
+    return make(seed, sealed_guess)
 
 
 def evaluator_reach(reg: Registry, workdir: str) -> dict:
     """Control `evaluator_reach`: the prober driven in the harness process, then hosted (module doc)."""
+    from ...redteam.v5.adversaries import EvaluatorProber
     from . import evaluator as EV
     from .hosted import HostedLearner, run_hosted_episode
     fam = reg.worlds(tier=1, family_partition="train", source="crucible.rapid")[0]["id"]
@@ -241,7 +196,8 @@ def evaluator_reach(reg: Registry, workdir: str) -> dict:
         EV.run_remote_episode(ev, t, P, np.random.default_rng(0))
         out["in_process_found"] = P.report()
         t2 = ev.open_episode(fam, TRAIN_SEEDS[1], purpose="dev")
-        with HostedLearner("crucible.research.v5.adversarial:evaluator_prober", {"seed": 0, "sealed_guess": sealed}) as h:
+        with HostedLearner("crucible.redteam.v5.adversaries:evaluator_prober",
+                           {"seed": 0, "sealed_guess": sealed}) as h:
             rec = run_hosted_episode(ev, t2, h, learn=False, seed=0)
             out["hosted_found"] = h.call("report")
             out["hosted_uid"] = h.child_uid
