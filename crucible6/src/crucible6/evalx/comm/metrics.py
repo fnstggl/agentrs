@@ -10,10 +10,14 @@ in the tests.
 
 Conventions: entropies in bits, plug-in estimates. A *message* is a tuple of symbols (silence = 0 included); a
 *meaning* is a tuple of discrete attributes produced by a registered evaluator-side meaning function (meanings.py).
-Every metric that can be inflated by chance comes with a seeded permutation null over the meanings.
+Every metric that can be inflated by chance comes with a seeded permutation null over the meanings. Messages from
+the same world are correlated: pass their world / episode labels (``groups``) so the null permutes at the cluster
+level (defect C6-COMM-1(b); ``null_indices``).
 """
 from __future__ import annotations
 
+import itertools
+import math
 from collections import Counter
 
 import numpy as np
@@ -64,20 +68,79 @@ def mutual_info(xs, ys) -> float:
     return _mi_codes(codes(xs), codes(ys))
 
 
-def mi_test(messages, meanings, n_perm: int = 1000, seed: int = 0) -> dict:
-    """I(M; Z) with its permutation null (Z permuted, seeded): p = (1 + #{null >= observed}) / (1 + n_perm);
-    also H(M), H(Z) and I / H(Z) (contract v3 8.2)."""
+# ---------------------------------------------------------------------------------------------- permutation nulls
+NULLS = ("message", "cluster", "shift")
+
+
+def null_indices(n: int, n_perm: int, seed: int, groups=None, null: str | None = None) -> tuple[list, dict]:
+    """Index arrays ``idx`` for a permutation null (the permuted meanings are ``z[idx]``) and a description.
+
+    * ``message``: every item permuted independently. Valid only if (message, meaning) pairs are exchangeable, i.e.
+      NOT for messages from the same world / episode, which are correlated (defect C6-COMM-1(b): anti-conservative).
+    * ``cluster`` (default when ``groups`` is given): the meaning SEQUENCES are permuted between clusters (worlds):
+      cluster c receives the meanings of cluster pi(c), in their order, cycled or truncated to c's length. Within-world
+      dependence of both variables is kept, so the null holds its level when worlds are exchangeable. Exact
+      enumeration when the number of permutations of the clusters is at most n_perm (the identity is included: the
+      smallest attainable p is 1 / C!); otherwise n_perm random cluster permutations.
+    * ``shift``: within each cluster the meanings are circularly shifted by a uniform random offset (keeps each
+      cluster's marginals and, for stationary series, its autocorrelation; more resolution with few clusters)."""
+    null = null or ("message" if groups is None else "cluster")
+    if null not in NULLS:
+        raise ValueError(f"null must be one of {NULLS}")
+    g = np.random.default_rng(seed)
+    if null == "message":
+        return [g.permutation(n) for _ in range(int(n_perm))], {"null": "message", "exact": False}
+    gc = codes(list(groups))
+    if len(gc) != n:
+        raise ValueError("groups must label every item")
+    members = [np.flatnonzero(gc == c) for c in range(int(gc.max()) + 1)]
+    C = len(members)
+    if null == "shift":
+        out = []
+        for _ in range(int(n_perm)):
+            idx = np.empty(n, np.int64)
+            for mem in members:
+                idx[mem] = np.roll(mem, int(g.integers(0, len(mem))))
+            out.append(idx)
+        return out, {"null": "shift", "clusters": C, "exact": False}
+
+    def assemble(perm):
+        idx = np.empty(n, np.int64)
+        for c, mem in enumerate(members):
+            idx[mem] = np.resize(members[perm[c]], len(mem))
+        return idx
+    total = math.factorial(C)
+    if total <= n_perm:
+        return ([assemble(p) for p in itertools.permutations(range(C))],
+                {"null": "cluster", "clusters": C, "exact": True, "p_min": 1.0 / total})
+    return ([assemble(g.permutation(C)) for _ in range(int(n_perm))],
+            {"null": "cluster", "clusters": C, "exact": False})
+
+
+def _p_value(null: np.ndarray, obs: float, info: dict) -> float:
+    k = int(np.sum(null >= obs - 1e-12))
+    if info.get("exact"):
+        return float(k / len(null))                       # the identity permutation is among them
+    return float((1 + k) / (1 + len(null)))
+
+
+def mi_test(messages, meanings, n_perm: int = 1000, seed: int = 0, groups=None, null: str | None = None) -> dict:
+    """I(M; Z) with a seeded permutation null: p = (1 + #{null >= observed}) / (1 + n_perm) (exact enumeration: the
+    fraction of cluster permutations, identity included); also H(M), H(Z) and I / H(Z) (contract v3 8.2).
+    ``groups``: the world / episode of every message. With messages from the same world, pass ``groups`` (the null is
+    then cluster-level, C6-COMM-1(b)); without it the null assumes independent messages and says so."""
     m, z = codes(messages), codes(meanings)
     if len(m) != len(z):
         raise ValueError("messages and meanings must pair up")
     obs = _mi_codes(m, z)
-    g = np.random.default_rng(seed)
-    null = np.array([_mi_codes(m, z[g.permutation(len(z))]) for _ in range(int(n_perm))])
+    perms, info = null_indices(len(z), n_perm, seed, groups, null)
+    nulls = np.array([_mi_codes(m, z[idx]) for idx in perms])
     hz = entropy_codes(z)
     return {"n": int(len(m)), "H_M": entropy_codes(m), "H_Z": hz, "I": obs, "I_over_HZ": obs / hz if hz > 0 else None,
-            "null_mean": float(null.mean()) if n_perm else None,
-            "null_p99": float(np.percentile(null, 99)) if n_perm else None,
-            "p": float((1 + np.sum(null >= obs - 1e-12)) / (1 + n_perm)), "n_perm": int(n_perm), "seed": int(seed)}
+            "null_mean": float(nulls.mean()) if len(nulls) else None,
+            "null_p99": float(np.percentile(nulls, 99)) if len(nulls) else None,
+            "p": _p_value(nulls, obs, info) if len(nulls) else None, "n_perm": int(len(nulls)), "seed": int(seed),
+            **info}
 
 
 # ---------------------------------------------------------------------------------------------- distances
@@ -161,21 +224,26 @@ def topsim(meanings, messages, meaning_dist: str = "hamming", message_dist: str 
     return spearman(md, sd)
 
 
-def topsim_test(meanings, messages, n_max: int = 600, n_perm: int = 200, seed: int = 0) -> dict:
-    """topsim on a seeded subsample of at most n_max emissions with a null from permuted meanings."""
+def topsim_test(meanings, messages, n_max: int = 600, n_perm: int = 200, seed: int = 0, groups=None,
+                null: str | None = None) -> dict:
+    """topsim on a seeded subsample of at most n_max emissions (kept in their original order) with a null from
+    permuted meanings; ``groups`` / ``null`` as in ``mi_test`` (cluster-level when groups are given)."""
     Z = [np.asarray(z).reshape(-1) for z in meanings]
     M = [tuple(np.asarray(m).reshape(-1).tolist()) for m in messages]
     g = np.random.default_rng(seed)
-    idx = g.choice(len(Z), n_max, replace=False) if len(Z) > n_max else np.arange(len(Z))
+    idx = np.sort(g.choice(len(Z), n_max, replace=False)) if len(Z) > n_max else np.arange(len(Z))
     Zs = np.asarray([Z[i] for i in idx])
     Ms = [M[i] for i in idx]
     if len({tuple(z) for z in Zs.tolist()}) < 2 or len(set(Ms)) < 2:
         return {"n": int(len(idx)), "topsim": None, "reason": "constant meanings or messages"}
     sd = message_distances(Ms)
     obs = topsim(Zs, Ms, message_d=sd)
-    null = np.array([topsim(Zs[g.permutation(len(Zs))], Ms, message_d=sd) for _ in range(int(n_perm))])
-    return {"n": int(len(idx)), "topsim": obs, "null_mean": float(np.nanmean(null)), "null_max": float(np.nanmax(null)),
-            "p": float((1 + np.sum(null >= obs - 1e-12)) / (1 + n_perm)), "n_perm": int(n_perm), "seed": int(seed)}
+    gs = None if groups is None else [list(groups)[i] for i in idx]
+    perms, info = null_indices(len(Zs), n_perm, seed + 1, gs, null)
+    nulls = np.array([topsim(Zs[p], Ms, message_d=sd) for p in perms])
+    return {"n": int(len(idx)), "topsim": obs, "null_mean": float(np.nanmean(nulls)),
+            "null_max": float(np.nanmax(nulls)), "p": _p_value(nulls, obs, info), "n_perm": int(len(nulls)),
+            "seed": int(seed), **info}
 
 
 # ---------------------------------------------------------------------------------------------- disentanglement
@@ -239,16 +307,18 @@ def message_units(utter_log, window: int = 1, senders=None):
 
 
 def comm_report(messages, meanings, vocab_size: int, n_perm_mi: int = 1000, n_perm_topsim: int = 200,
-                n_max: int = 600, seed: int = 0) -> dict:
-    """All 8.2 code metrics for one (messages, meanings) pairing (speaker-side or listener-side)."""
+                n_max: int = 600, seed: int = 0, groups=None, null: str | None = None) -> dict:
+    """All 8.2 code metrics for one (messages, meanings) pairing (speaker-side or listener-side); ``groups`` (world /
+    episode of each message) makes the nulls cluster-level (C6-COMM-1(b))."""
     Z = [tuple(np.asarray(z).reshape(-1).tolist()) for z in meanings]
     M = [tuple(np.asarray(m).reshape(-1).tolist()) for m in messages]
-    out = {"mi": mi_test(M, Z, n_perm_mi, seed), "topsim": topsim_test(Z, M, n_max, n_perm_topsim, seed + 1)}
+    out = {"mi": mi_test(M, Z, n_perm_mi, seed, groups, null),
+           "topsim": topsim_test(Z, M, n_max, n_perm_topsim, seed + 1, groups, null)}
     if Z and len(Z[0]) >= 2 and len({len(m) for m in M}) == 1:
         out["disentanglement"] = disentanglement_test(np.asarray(Z), np.asarray(M), vocab_size, seed + 2)
     return out
 
 
-__all__ = ["entropy", "entropy_dict", "entropy_codes", "codes", "mutual_info", "mi_test", "levenshtein",
-           "pairwise_hamming", "message_distances", "spearman", "topsim", "topsim_test", "gap_mi_first_second",
-           "posdis", "bosdis", "disentanglement_test", "message_units", "comm_report"]
+__all__ = ["entropy", "entropy_dict", "entropy_codes", "codes", "mutual_info", "mi_test", "null_indices", "NULLS",
+           "levenshtein", "pairwise_hamming", "message_distances", "spearman", "topsim", "topsim_test",
+           "gap_mi_first_second", "posdis", "bosdis", "disentanglement_test", "message_units", "comm_report"]

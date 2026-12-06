@@ -176,7 +176,7 @@ def test_l3_rule_passes_only_with_benefit_influence_learning_and_independence():
     assert not few["pass"] and not few["population"]["seeds_ok"]
     gated = decision.l3_template("L3-test", "y", 0.5, gate_secondary=True)
     r = decision.evaluate_l3(gated, Y, Yi, cic, {"mode": "independent", "n_learners": 2},
-                             secondary={"mi": {"p": 0.2}})
+                             secondary={"mi": {"p": 0.2, "null": "cluster"}})
     assert r["primary_pass"] and not r["pass"]                         # secondary gates only when registered so
 
 

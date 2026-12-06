@@ -49,12 +49,14 @@ def mapping_overlap(map_a: dict, map_b: dict) -> dict:
 
 
 def protocol_persistence(generations, n_perm: int = 1000, seed: int = 0) -> list[dict]:
-    """T3: generations = [(meanings, messages), ...] in order. Per generation: I(M; Z) test, overlap with generation
-    0 and with the previous generation."""
-    maps = [code_mapping(z, m) for z, m in generations]
+    """T3: generations = [(meanings, messages), ...] or [(meanings, messages, groups), ...] in order (groups = the
+    world / episode of each message: cluster-level null, C6-COMM-1(b)). Per generation: I(M; Z) test, overlap with
+    generation 0 and with the previous generation."""
+    gens = [tuple(x) + (None,) * (3 - len(x)) for x in generations]
+    maps = [code_mapping(z, m) for z, m, _ in gens]
     out = []
-    for g, (z, m) in enumerate(generations):
-        row = {"generation": g, "mi": mi_test(m, z, n_perm, seed + g)}
+    for g, (z, m, grp) in enumerate(gens):
+        row = {"generation": g, "mi": mi_test(m, z, n_perm, seed + g, grp)}
         if g > 0:
             row["overlap_gen0"] = mapping_overlap(maps[g], maps[0])
             row["overlap_prev"] = mapping_overlap(maps[g], maps[g - 1])
@@ -63,10 +65,10 @@ def protocol_persistence(generations, n_perm: int = 1000, seed: int = 0) -> list
 
 
 def adoption(newcomer_meanings, newcomer_messages, incumbent_meanings, incumbent_messages, n_perm: int = 1000,
-             seed: int = 0) -> dict:
-    """T2: does the newcomer speak the incumbents' code? Its I(M; Z) (null-tested) and its mapping overlap with
-    the incumbents' mapping."""
-    return {"newcomer_mi": mi_test(newcomer_messages, newcomer_meanings, n_perm, seed),
+             seed: int = 0, newcomer_groups=None) -> dict:
+    """T2: does the newcomer speak the incumbents' code? Its I(M; Z) (null-tested; cluster-level with
+    ``newcomer_groups``) and its mapping overlap with the incumbents' mapping."""
+    return {"newcomer_mi": mi_test(newcomer_messages, newcomer_meanings, n_perm, seed, newcomer_groups),
             "overlap_with_incumbents": mapping_overlap(code_mapping(newcomer_meanings, newcomer_messages),
                                                        code_mapping(incumbent_meanings, incumbent_messages))}
 
