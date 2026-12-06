@@ -307,3 +307,14 @@ def test_vision_max_pixels_bounds_image_tokens(tiny_vlm, tmp_path):
     p.write_bytes(buf.getvalue())
     a, b = bb.embed_visual([buf.getvalue()]), bb.embed_visual([str(p)])
     assert torch.equal(a, b) and not a.requires_grad
+
+
+def test_the_agents_own_observation_items_carry_the_image(tmp_path):
+    """The live agent converts observations with ``agent.observation_item`` (not ``tokens.to_items``): an image
+    observation's stored image must travel there too, or CAM would never see its screenshots."""
+    from cam_live.agent import observation_item
+    from cam_live.harness.perception import Perception
+    per = Perception()
+    p = _png(tmp_path / "shot.png")
+    assert observation_item(per.image(p, ref=p)).image == p
+    assert observation_item(per.document("text", uri="https://example.org/")).image == ""

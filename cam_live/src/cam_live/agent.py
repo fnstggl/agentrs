@@ -352,8 +352,12 @@ _OBS_KIND = {"event": ItemKind.EVENT, "document": ItemKind.DOCUMENT, "error": It
 
 
 def observation_item(o: Observation, max_text: int = 2000) -> ExperienceItem:
+    """The agent's experience item of an observation. MM: an image observation's stored image travels with it
+    (``nn.tokens.image_ref``; model-free, read by the model only with ``backbone.vision`` on)."""
+    from .nn.tokens import image_ref
     return ExperienceItem(kind=_OBS_KIND.get(o.kind, ItemKind.OBSERVATION), text=(o.text or "")[:max_text], ts=o.ts,
-                          quantities=list(o.quantities), ref=o.obs_id, trust=o.provenance.trust or Trust.UNTRUSTED)
+                          quantities=list(o.quantities), ref=o.obs_id, trust=o.provenance.trust or Trust.UNTRUSTED,
+                          image=image_ref(o))
 
 
 def action_item(a: ActionSpec, ts: float, result: Optional[ActionResult] = None) -> ExperienceItem:
