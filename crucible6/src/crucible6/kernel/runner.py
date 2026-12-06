@@ -43,15 +43,14 @@ class RunResult:
         return self.ticks_run / self.wall_s if self.wall_s > 0 else float("nan")
 
 
-def generate_world(cfg: WorldConfig, seed: int):
-    """(params, state0) from the world generator (admitted worlds only)."""
+def generate_world(cfg: WorldConfig, seed: int, with_info: bool = False):
+    """(params, state0) of the admitted world for (cfg, seed) from ``gen.generate_admitted`` (which walks seeds
+    deterministically until a world is admitted). ``with_info`` adds {"seed_used", "tries", "rejections"}."""
     from .. import gen
-    if hasattr(gen, "generate_admitted"):
-        out = gen.generate_admitted(cfg, seed)
-        params = out[0] if isinstance(out, tuple) else out
-    else:
-        params = gen.generate(cfg, seed)
-    return params, gen.initial_state(cfg, params, seed)
+    params, state0, report, seed_used = gen.generate_admitted(cfg, seed)
+    info = {"seed_used": int(seed_used), "tries": int(report.get("tries", 1)),
+            "rejections": len(report.get("rejections", []))}
+    return (params, state0, info) if with_info else (params, state0)
 
 
 def run(cfg: WorldConfig, seed: int, policy_fn: PolicyFn, n_ticks: int, store: RunStore,
@@ -64,13 +63,13 @@ def run(cfg: WorldConfig, seed: int, policy_fn: PolicyFn, n_ticks: int, store: R
     step = step_fn or resolve_step(backend)
     resumed_from = None
     if store.run_id is None or not store.exists():
+        m = dict(meta or {})
         if params is None:
-            params, gstate = generate_world(cfg, seed)
+            params, gstate, m["generator"] = generate_world(cfg, seed, with_info=True)
             state0 = gstate if state0 is None else state0
         elif state0 is None:
             from .. import gen
-            state0 = gen.initial_state(cfg, params, seed)
-        m = dict(meta or {})
+            state0 = gen.initial_state(cfg, params, int(np.asarray(params["seed"])))
         m.update(checkpoint_every=checkpoint_every, chunk_ticks=chunk_ticks)
         store.init(cfg, seed, params, m, trace_level=trace_level)
     else:
@@ -83,9 +82,9 @@ def run(cfg: WorldConfig, seed: int, policy_fn: PolicyFn, n_ticks: int, store: R
             raise StoreError(f"run {store.run_id} was created with trace level {man['trace_level']}")
     params = store.params
     if store.start_tick is None:
-        if state0 is None:
+        if state0 is None:                     # crashed between init and the first checkpoint
             from .. import gen
-            state0 = gen.initial_state(cfg, params, seed)
+            state0 = gen.initial_state(cfg, params, int(np.asarray(params["seed"])))
         state = {k: np.asarray(v) for k, v in state0.items()}
         sha = store.checkpoint(state, save_learner() if save_learner else None)
     else:

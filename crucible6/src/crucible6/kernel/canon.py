@@ -19,6 +19,7 @@ is given) any field name/dtype/shape mismatch.
 """
 from __future__ import annotations
 
+import functools
 import hashlib
 import struct
 from typing import Iterable, Iterator, Mapping, Sequence
@@ -54,48 +55,80 @@ def _check_schema(schema: Schema) -> None:
             raise CanonError(f"field name {name!r} must be non-empty ascii")
 
 
-def _as_field(name: str, value, dtype: str, shape: tuple) -> np.ndarray:
+def _as_field(name: str, value, dtype: str, shape: tuple, want: np.dtype) -> np.ndarray:
     """Exact-dtype, exact-shape view of ``value``. Python ints (not numpy values) are accepted for 0-d fields and
     converted if representable; numpy/jax arrays must already have the schema dtype (a wrong dtype is a backend
     bug that hashing must not hide)."""
-    if isinstance(value, (bool, int)) and not isinstance(value, np.generic) and tuple(shape) == ():
-        info = np.iinfo(dtype) if np.dtype(dtype).kind in "iu" else None
-        if info is not None and not (info.min <= int(value) <= info.max):
-            raise CanonError(f"field {name!r}: value {value} out of range for {dtype}")
-        return np.asarray(value, dtype=dtype)
-    arr = np.asarray(value)
-    if arr.dtype.name != dtype:
+    if isinstance(value, np.ndarray):
+        arr = value
+    elif isinstance(value, (bool, int)) and not isinstance(value, np.generic) and shape == ():
+        if want.kind in "iu":
+            info = np.iinfo(want)
+            if not (info.min <= int(value) <= info.max):
+                raise CanonError(f"field {name!r}: value {value} out of range for {dtype}")
+        return np.asarray(value, dtype=want)
+    else:
+        arr = np.asarray(value)
+    if arr.dtype != want and arr.dtype.name != dtype:
         raise CanonError(f"field {name!r}: dtype {arr.dtype.name} != schema {dtype}")
-    if tuple(arr.shape) != tuple(shape):
+    if arr.shape != shape:
         raise CanonError(f"field {name!r}: shape {tuple(arr.shape)} != schema {tuple(shape)}")
     return arr
 
 
-def _le_bytes(arr: np.ndarray):
+_LE_NATIVE = np.little_endian
+
+
+def _le_bytes(arr: np.ndarray, want: np.dtype):
     """Little-endian C-order buffer of ``arr`` (zero-copy when it already is one)."""
-    a = np.ascontiguousarray(arr, dtype=arr.dtype.newbyteorder("<"))
-    return a.reshape(-1).view(np.uint8).data if a.size else b""
+    if arr.size == 0:
+        return b""
+    if not (_LE_NATIVE and arr.dtype == want and arr.flags.c_contiguous):
+        arr = np.ascontiguousarray(arr, dtype=want.newbyteorder("<"))
+    return arr
+
+
+@functools.lru_cache(maxsize=256)
+def _compile(schema: tuple) -> tuple:
+    """Per-schema constants: the file header and, per field, (name, dtype name, shape, numpy dtype, header)."""
+    _check_schema(schema)
+    out = []
+    for name, dtype, shape in schema:
+        want = np.dtype(dtype)
+        nb, db = name.encode("ascii"), dtype.encode("ascii")
+        head = struct.pack("<H", len(nb)) + nb + struct.pack("<B", len(db)) + db
+        head += struct.pack("<B", len(shape)) + b"".join(struct.pack("<Q", int(d)) for d in shape)
+        head += struct.pack("<Q", int(np.prod(shape, dtype=np.int64)) * want.itemsize)
+        out.append((name, dtype, shape, want, head))
+    names = frozenset(n for n, _, _ in schema)
+    return MAGIC + struct.pack("<II", SCHEMA_VERSION, len(schema)), tuple(out), names
+
+
+def _freeze(schema: Schema) -> tuple:
+    if isinstance(schema, tuple):
+        try:
+            hash(schema)
+            return schema
+        except TypeError:
+            pass
+    return tuple((n, d, tuple(int(x) for x in s)) for n, d, s in schema)
 
 
 def iter_pieces(fields: Mapping[str, object], schema: Schema) -> Iterator[bytes]:
-    """The serialisation as a sequence of byte pieces (``b"".join`` of them is ``serialize``)."""
-    schema = [(n, d, tuple(s)) for n, d, s in schema]
-    _check_schema(schema)
-    names = [n for n, _, _ in schema]
-    extra = set(fields) - set(names)
-    missing = [n for n in names if n not in fields]
-    if extra or missing:
+    """The serialisation as a sequence of buffers (``b"".join`` of them is ``serialize``)."""
+    header, comp, names = _compile(_freeze(schema))
+    if len(fields) != len(names) or not names.issuperset(fields):
+        extra = set(fields) - names
+        missing = [c[0] for c in comp if c[0] not in fields]
         raise CanonError(f"field mismatch: missing={missing} unexpected={sorted(extra)}")
-    yield MAGIC + struct.pack("<II", SCHEMA_VERSION, len(schema))
-    for name, dtype, shape in schema:
-        arr = _as_field(name, fields[name], dtype, shape)
-        nb = name.encode("ascii")
-        db = dtype.encode("ascii")
-        head = struct.pack("<H", len(nb)) + nb + struct.pack("<B", len(db)) + db
-        head += struct.pack("<B", len(shape)) + b"".join(struct.pack("<Q", int(d)) for d in shape)
-        head += struct.pack("<Q", int(arr.size) * arr.dtype.itemsize)
-        yield head
-        yield _le_bytes(arr)
+    pieces = [header]
+    for name, dtype, shape, want, head in comp:
+        if name not in fields:
+            raise CanonError(f"field mismatch: missing=[{name!r}]")
+        arr = _as_field(name, fields[name], dtype, shape, want)
+        pieces.append(head)
+        pieces.append(_le_bytes(arr, want))
+    return iter(pieces)
 
 
 def serialize(fields: Mapping[str, object], schema: Schema) -> bytes:
@@ -103,18 +136,12 @@ def serialize(fields: Mapping[str, object], schema: Schema) -> bytes:
 
 
 def digest(fields: Mapping[str, object], schema: Schema) -> str:
-    """sha256 hex of ``serialize(fields, schema)``, computed without materialising the whole byte string."""
-    h = hashlib.sha256()
-    for p in iter_pieces(fields, schema):
-        h.update(p)
-    return h.hexdigest()
+    """sha256 hex of ``serialize(fields, schema)``."""
+    return hashlib.sha256(b"".join(iter_pieces(fields, schema))).hexdigest()
 
 
 def digest_bytes(fields: Mapping[str, object], schema: Schema) -> bytes:
-    h = hashlib.sha256()
-    for p in iter_pieces(fields, schema):
-        h.update(p)
-    return h.digest()
+    return hashlib.sha256(b"".join(iter_pieces(fields, schema))).digest()
 
 
 def deserialize(blob: bytes, schema: Schema | None = None) -> dict[str, np.ndarray]:
@@ -183,8 +210,13 @@ def header_version(blob: bytes) -> int:
 
 
 # ------------------------------------------------------------------ world-specific schemas and hashes
-def state_schema(cfg: WorldConfig) -> list[tuple[str, str, tuple]]:
-    return _schema.state_fields(cfg)
+@functools.lru_cache(maxsize=64)
+def _state_schema_cached(cfg: WorldConfig) -> tuple:
+    return tuple((n, d, tuple(s)) for n, d, s in _schema.state_fields(cfg))
+
+
+def state_schema(cfg: WorldConfig) -> tuple:
+    return _state_schema_cached(cfg)
 
 
 def params_schema(cfg: WorldConfig, params: Mapping[str, object] | None = None, *, n_reactions: int | None = None,
