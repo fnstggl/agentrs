@@ -12,7 +12,8 @@ Checks, then scores (refuses on any failed check -> INVALID):
   than the seal's receipt;
 * then evaluates on the sealed pool (m3_pilot.evaluate_run): Y per (seed, world) for C0, C1, C2, C3, init, random
   (C0 run) and C0 of the C5 run; CIC of the trained and the initial networks per (seed, episode); and applies the
-  DECISION of the protocol: evalx.comm.decision.evaluate_l3 (a, c, d, population), (c') and the per-seed rule.
+  DECISION of the protocol: evalx.comm.decision.evaluate_l3 (a, c, d, population), (c': CIC of the C0-trained minus
+  the C5-trained networks, C6-COMM-1(a)) and the per-seed rule.
 """
 from __future__ import annotations
 
@@ -93,7 +94,7 @@ def main():
             Y[c].append(np.asarray(r0["conditions"][c]["team_chem"], np.float64).mean(0))
         Y["C5"].append(np.asarray(r5["conditions"]["C0"]["team_chem"], np.float64).mean(0))
         ct = r0["comm"].get("cic_by_episode") or {}
-        ci = r0["comm"].get("cic_init_by_episode") or {}
+        ci = r5["comm"].get("cic_by_episode") or {}               # C6-COMM-1(a): compare with the C5 networks
         if len(ct) != L.EVAL_EPISODES or len(ci) != L.EVAL_EPISODES:
             raise Invalid(f"seed {s}: CIC records missing for some evaluation episode")
         cic_t.append([ct[k] for k in sorted(ct)])
@@ -113,7 +114,7 @@ def main():
     seeds_pos = sum(1 for x in per_seed if x > 0)
     verdict = "PASS" if (res["pass"] and cp["pass"] and seeds_pos >= 4) else "FAIL"
     out = {"experiment": L.EXPERIMENT_ID, "protocol_sha256": L.protocol_sha256(), "seal": seal,
-           "evaluate_l3": res, "c_prime_cic_vs_init": cp, "per_seed_C0_minus_C1": per_seed,
+           "evaluate_l3": res, "c_prime_cic_vs_C5": cp, "per_seed_C0_minus_C1": per_seed,
            "positive_seeds": seeds_pos, "verdict": verdict,
            "Y_means": {c: float(v.mean()) for c, v in Yn.items()}}
     Path(a.out).mkdir(parents=True, exist_ok=True)

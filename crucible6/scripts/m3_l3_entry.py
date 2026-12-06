@@ -25,18 +25,22 @@ def git(*args) -> str:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--report", required=True)
-    ap.add_argument("--delta-y", type=float, required=True)
-    ap.add_argument("--cic-min", type=float, required=True)
+    ap.add_argument("--delta-y", type=float, default=None)
+    ap.add_argument("--cic-min", type=float, default=None)
+    ap.add_argument("--defer", action="store_true", help="the pilots do not support registration: write a DEFERRED "
+                                                         "proposal (no thresholds) with the next design")
     ap.add_argument("--pilot-notes", default="")
     ap.add_argument("--out", default=str(ROOT / "docs/status/EL_L3_entry.json"))
     a = ap.parse_args()
     L.DECISION["delta_Y"] = a.delta_y
     L.DECISION["cic_min_bits"] = a.cic_min
-    L.DECISION["c_prime_causal_influence_vs_untrained"] = (
-        f"mean CIC of the trained listeners minus the mean CIC of the same networks at initialisation (same records "
-        f"design), hierarchical bootstrap over seeds x evaluation episodes: CI lower bound > {a.cic_min} bits. "
-        "Added because the template's (c) alone is met by ANY network whose action distribution depends on the "
-        "message input at all (an untrained network has CIC ~ 1e-8 > 0 in the pilots)")
+    L.DECISION["c_prime_causal_influence_vs_C5"] = (
+        f"mean listener CIC of the channel-trained (C0) networks minus the mean CIC of the matched no-channel-trained "
+        f"(C5) networks on the same sealed worlds and records design, hierarchical bootstrap over seeds x evaluation "
+        f"episodes: CI lower bound > cic_min = {a.cic_min} bits (absolute minimum). C6-COMM-1(a): the template's (c) "
+        "is met by ANY network whose action distribution depends on the message input at all, and trained-vs-init "
+        "is met by weight drift alone (pilots: no-channel networks that never received a message reach 0.85-5.1e-6 "
+        "bits vs 1.5e-9 at initialisation)")
     proto = L.protocol()
     rep = json.loads(Path(a.report).read_text())
     fam = rep["families"].get(L.FAMILY, {})
@@ -120,7 +124,15 @@ def main():
                               f"first {L.N_SEALED_WORLDS} candidates (in order) matching the level and admitted",
                       "sha256_commitment": "recorded by the evaluator at sealing (after training ends)"}},
         "statistics": L.DECISION,
-        "budget": {},
+        "budget": {"agent_steps_per_seed_and_arm": L.BUDGET_AGENT_STEPS,
+                   "updates_per_seed_and_arm": L.BUDGET_AGENT_STEPS // (L.N_WORLDS_PARALLEL * 2 * L.HP["n_steps"]),
+                   "runs": f"{len(L.LEARNER_SEEDS)} seeds x 2 arms (C0 channel, C5 no-channel) = "
+                           f"{2 * len(L.LEARNER_SEEDS)} runs",
+                   "throughput": "pilot: ~1,800 agent-steps/s per 2-CPU process without core-sibling contention "
+                                 "(F2 L0, 2 bodies, 64 worlds) -> ~7.7 h per run; 10 runs on 20 CPUs ~8 h wall",
+                   "isolation_cost": "+8% wall clock if run E11-isolated instead (D6-37)",
+                   "record": "updates actually run per seed are recorded in each run's meta.json and must equal the "
+                             "registered count (the scorer refuses otherwise)"},
         "sealing": {"procedure": "as L1-C: after ALL training has ended and the run digests (SHA256SUMS written after "
                                  "each run's final log line) are committed, `python crucible6/scripts/m3_l3_seal.py "
                                  "mint` (evaluator role) mints a NEW salt (secrets.token_hex(32)) and the sealed pool "
@@ -132,9 +144,55 @@ def main():
                                "and the checkpoints' SHA256SUMS (older than the seal), evaluates C0-C3, init, random "
                                "and C5 with m3_pilot.make_eval on the sealed pool, CIC with policy_dist + the "
                                "env.intervention hook, and applies DECISION"},
-        "procedure": None, "pilot": None, "amendments": []}
+        "procedure": ("train every (seed, arm) with `m3_pilot.py train --family F --level L --arm channel|nochannel "
+                      "--seed s --updates U` on the registered training pool (no deadline); write each run's "
+                      "SHA256SUMS after its final log line; commit the run digests; then `m3_l3_seal.py mint`; then "
+                      "`m3_l3_score.py --runs ... --entry ... --out ...` in a separate process"),
+        "pilot": None, "amendments": []}
     entry["pilot"] = {"note": "VALIDATION worlds only (64 per family/level), never evidence; see EL_M3_pilots.md",
                       "report": a.report, "family": fam, "notes": a.pilot_notes}
+    if a.defer:
+        entry["status"] = "DEFERRED: recommendation NOT to register L3 now (lead decides)"
+        entry["recommendation"] = (
+            "Do not register: on validation worlds the pilots (F2 / F1 L0, v2-off base, 9-25M agent-steps per run, "
+            "default and silence-prior heads) show no listener-side effect (C0 - C1 within +-0.44 team chem; C2 / C3 "
+            "often above C0), no channel-vs-no-channel effect (CIs span 0), CIC at weight-drift level matched by "
+            "no-channel networks (<= 1e-5 bits), and task outcomes at 0-3 team chem vs random 0.6 / oracle 2,315 "
+            "(intake learned on training worlds only: generalisation gap). A registered run is expected to fail.")
+        entry["statistics"]["delta_Y"] = None
+        entry["statistics"]["cic_min_bits"] = None
+        entry["statistics"]["thresholds_note"] = ("not fixed: the pilots contain no communication effect to size "
+                                                  "them from; to be fixed from the next validation pilot "
+                                                  "(readiness_criteria)")
+        entry["power"] = {
+            "source": "variance components of per-world differences on validation (F2; report_common.json, "
+                      "report_diag_long.json, report_diag_sb4.json), extrapolated to 5 seeds x 128 sealed worlds",
+            "C0_minus_C1": {"se": 0.07, "mde80_team_chem": 0.2},
+            "C0_minus_C5": {"se": "0.37-1.84", "mde80_team_chem": "1.0-5.2"},
+            "trained_minus_init": {"mde80_team_chem": "1.5-1.9"},
+            "reading": "the registered design would detect a channel benefit of ~1-5 team net chem per world episode "
+                       "(far below the Track D prototype gaps of 68-185); the absent effect is not a power problem"}
+        entry["next_design"] = {
+            "training_worlds": "1,024 per family/level (as L1-C), against the generalisation gap",
+            "level": "F2 'L1i' (information-bearing): family densities; some option needs ONE species present at t = 0; "
+                     "NO cell of it within the novice's radius 3 at t = 0 but one within the assay body's radius 5 "
+                     "(predicate in m3_families, world side); F1 analogue at L1 densities with the fuel outside the "
+                     "forager's window",
+            "admission": "a Track D pair with vs without the channel on the generated L1i validation worlds must show a "
+                         "gap first (contract 5 family admission; CD / lead)",
+            "arms": "independent C0 and C5, each with and without the silence prior (b = 4.0), 2 seeds per cell; "
+                    "shared report-only optional",
+            "evaluation": "CIC vs C5 networks (C6-COMM-1a); world-level MI nulls (C6-COMM-1b)",
+            "budget": "50M agent-steps per run (L1-C budget); ~1,800 agent-steps/s per 2-CPU process -> ~7.7 h per "
+                      "run; 8 runs on CPUs 24-39 -> ~8 h wall + ~1 h evaluation (a data-parallel make_pop_train "
+                      "over XLA host devices would cut this ~3x)"}
+        entry["readiness_criteria"] = [
+            "no-channel arm generalises: validation team chem >= 25 per world episode in every seed",
+            "channel arm: validation C0 - C1 CI lower bound > 0 in every seed AND C0 - C5 point estimate > 0 in every seed",
+            "CIC(channel-trained) - CIC(C5-trained) >= 1e-3 bits per record (mean over seeds)",
+            "then: delta_Y = half the smaller pilot C0 - C1 / C0 - C5 effect, never below the registered design's "
+            "MDE80; cic_min = half the observed CIC excess; if the first criterion holds but the others fail at 50M, "
+            "change family (F4), not budget"]
     Path(a.out).write_text(json.dumps(entry, indent=1, default=float))
     print(a.out)
 

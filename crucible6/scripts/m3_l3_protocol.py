@@ -57,13 +57,14 @@ DECISION = {
     "c_causal_influence": "mean listener CIC (JS divergence of the listener's action distribution under K = 8 "
                           "counterfactual messages from P_hat(M), PopLearner.policy_dist + env.intervention hook) "
                           "per (seed, evaluation episode): hierarchical CI lower bound > 0",
-    "c_prime_causal_influence_vs_untrained": None,     # fixed from pilots: CIC(trained) - CIC(init) lower bound > cic_min
+    "c_prime_causal_influence_vs_C5": None,            # C6-COMM-1(a): CIC(C0-trained) - CIC(C5-trained) > cic_min
     "d_learned": "Y_trained(C0) - Y_init(C0) > delta_Y and Y(C0) - Y(C5) > delta_Y (C5: matched-compute training with "
                  "receivers always given silence, same seeds, worlds, budget); Holm over the two",
     "population": "mode independent, 2 bodies (scout/forager or assay/novice); shared-policy runs are report-only",
     "per_seed": "at least 4 of the 5 learner seeds individually have Y(C0) - Y(C1) > 0 (mean over sealed worlds)",
-    "secondary_reported_not_gating": ["I(M; Z) vs a 1000-permutation null for Z = the world's fuel species "
-                                      "(m3_families.fuel_species; evaluator-side meaning)", "H(M)", "silence fraction",
+    "secondary_reported_not_gating": ["I(M; Z) vs a 1000-permutation null that permutes Z at the WORLD level "
+                                      "(C6-COMM-1(b)) for Z = the world's fuel species (m3_families.fuel_species; "
+                                      "evaluator-side meaning)", "H(M)", "silence fraction",
                                       "speaker-slot MI", "C1-C3 per condition means", "survival ticks"],
     "verdict": "PASS iff (a), (c), (c'), (d), the population rule and the per-seed rule all hold; INVALID if any "
                "validity check fails (missing (seed, world) cell, mismatched checkpoints, seal or code-tree check); "
