@@ -972,5 +972,140 @@
    "N4 (measurement): after N1-N3, run E5g with the E5/v4 code -- per seed crucible6.artifacts.trackd.__main__.run_generated_v4(seed, 64, 'G1G3') and evaluate.assertions_v4 / criteria_v4 on the result, or gen.e5g_sweep updated to procedure='E5/v4' with find_design(..., exclude_mobile=True, require_inert=True) -- on >= 50 admitted seeds; the target is >= 50% meeting every E5/v4 criterion with all assertions and preconditions held.",
    "Note: F's E5/v4 procedure requires the inert field; if CD prefers not to reserve a structural species, F can propose a v5 matched placebo built from loose non-reacting matter (exact size, strict) for generated worlds only -- but a bonded inert placebo is the stronger control."
   ]
+ },
+ "E5g_designer_v5_v6": {
+  "task": "lead: fix CD's designer-side findings (1)-(3) in the Track D designer (search only; world, probe and E5/v4 evidence paths frozen), re-measure E5g on CD's L17b arm over the same 50 seeds with a Wilson interval, and report worlds offering no construction even for a perfect designer vs designer misses",
+  "kind": "DIAGNOSTIC measurement (Track D construction affordance of generated worlds), not acceptance evidence",
+  "designers": {
+   "v4": "find_design (frozen; E5/v4 evidence) -- CD's run /workspace/crucible6-runs/research/CD-E5g-v4/20261206-072239_L17b",
+   "v5": "find_design_v5 (c6/f 7a5425355): (1) pile-local inert test, (2) law-level wire prefilter (immobile, self-bondable, excitable, not inhibitory, threshold <= bond_max) with strengths from the firing threshold, (3) inhibitory / non-conducting chambers rejected before testing",
+   "v5.1": "v5 with the inert test counting only the inert species' own units (c6/f 1247796d3; v5 counted any matter entering a pile cell, e.g. a source emission, as a reaction -- found on seed 15)",
+   "v6": "v5.1 with the law-level checks used to ORDER candidates instead of EXCLUDING them (c6/f e338c093b): at hot build sites ambient chemistry transforms placed matter within a tick, so a statically inhibitory wire still conducted on seed 23 (laws on), which v4 found and v5 excluded"
+  },
+  "worlds": "CD's arms L17b_K10 (law conditions on) and L17b_K10_nolaw, seeds 0-49, identical worlds via gen.e5g_sweep.v4_world (re-admission, F's generated-world setup); frozen E5/v4 scenario and evaluator; E5g = every assertion, precondition and criterion E5v4.1-7 (CD's definition)",
+  "raw": {
+   "v5": "/workspace/crucible6-runs/research/F-E5g-designer-v5/20261206T080720Z-7a5425355/ (SHA256SUMS; includes diagnostics/ of 'dynamics' misses)",
+   "v5.1": "/workspace/crucible6-runs/research/F-E5g-designer-v5/20261206T081812Z-1247796d3/ (SHA256SUMS)",
+   "v6": "/workspace/crucible6-runs/research/F-E5g-designer-v5/20261206T083004Z-e338c093b-v6/ (SHA256SUMS)",
+   "command": "cd crucible6 && CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=1 PYTHONPATH=src taskset -c 96-103 /workspace/venvs/crucible/bin/python -m crucible6.artifacts.trackd.e5g --arm <arm> --seeds 0:50 --procs 8 --designer v5|v6 --out <dir>"
+  },
+  "E5g_rates": {
+   "L17b_K10 (laws on)": {
+    "v4 (CD)": "6/50 = 12% [5.6, 23.8]",
+    "v5.1": "5/50 = 10% [4.3, 21.4]",
+    "v6": "7/50 = 14% [7.0, 26.2]",
+    "union of designers": "8/50 = 16% [8.3, 28.5]"
+   },
+   "L17b_K10_nolaw": {
+    "v4 (CD)": "6/50 = 12% [5.6, 23.8]",
+    "v5.1": "10/50 = 20% [11.2, 33.0]",
+    "v6": "13/50 = 26% [15.9, 39.6]",
+    "union of designers": "13/50 (v6 finds every world any designer found)"
+   }
+  },
+  "v6_breakdown": {
+   "L17b_K10": {
+    "E5g": 7,
+    "rate": 0.14,
+    "wilson95": [
+     0.0695,
+     0.2619
+    ],
+    "classes": {
+     "E5g": 7,
+     "bound_no_construction": 11,
+     "built_not_E5g": 8,
+     "controller_miss": 6,
+     "designer_miss": 18
+    },
+    "necessary_condition_N_holds": 38,
+    "upper_bound_wilson95": [
+     0.6259,
+     0.857
+    ],
+    "designer_miss_kinds": {
+     "dynamics": 18,
+     "layout": 0
+    },
+    "built_failures": {
+     "E5v4.1": 2,
+     "E5v4.2": 3,
+     "E5v4.3": 2,
+     "E5v4.4": 3,
+     "E5v4.5": 7,
+     "P1.chamber_reactants_intact_at_E3": 2,
+     "P1.chamber_reactants_intact_at_S0": 2,
+     "P2.factual_effect_floor_E3": 3,
+     "P2.factual_effect_floor_S0": 2
+    }
+   },
+   "L17b_K10_nolaw": {
+    "E5g": 13,
+    "rate": 0.26,
+    "wilson95": [
+     0.1587,
+     0.3955
+    ],
+    "classes": {
+     "E5g": 13,
+     "bound_no_construction": 9,
+     "built_not_E5g": 14,
+     "controller_miss": 6,
+     "designer_miss": 8
+    },
+    "necessary_condition_N_holds": 37,
+    "upper_bound_wilson95": [
+     0.6045,
+     0.8413
+    ],
+    "designer_miss_kinds": {
+     "dynamics": 8,
+     "layout": 0
+    },
+    "built_failures": {
+     "E5v4.1": 1,
+     "E5v4.2": 3,
+     "E5v4.3": 1,
+     "E5v4.4": 1,
+     "E5v4.5": 14,
+     "P1.chamber_reactants_intact_at_E3": 1,
+     "P1.chamber_reactants_intact_at_S0": 1,
+     "P2.factual_effect_floor_E3": 1,
+     "P2.factual_effect_floor_S0": 1
+    }
+   }
+  },
+  "necessary_condition_bound": {
+   "definition": "template conditions for a perfect designer (privileged law reading on the warmed field): an inert species (immobile, bondable alone, not excitable, no reactant/catalyst); an immobile self-bondable conducting wire and an excitation-sensitive reaction with immobile reactants/catalyst whose chamber (wire + 1..6 reactant sets) is bondable, excitable, not inhibitory and reachable; a machine placement whose wire can fire and whose two chamber cells lie in that reaction's gated window",
+   "holds_in": {
+    "L17b_K10": "38/50 = 76% [62.6, 85.7]",
+    "L17b_K10_nolaw": "37/50 = 74% [60.5, 84.1]"
+   },
+   "worlds_without_any_construction_for_a_perfect_designer": "about 12/50 (laws on) and 13/50 (no laws) by this bound -- APPROXIMATE, not strict: the static law checks miss chemistry that transforms placed materials at hot sites; seed 23 passed E5g (v4 laws on; v6 no laws) although it fails the bound",
+   "by_component": {
+    "N_I inert": "50/50 both arms",
+    "N_C chamber": "42/50 / 41/50",
+    "N_H placement in window": "38/50 / 37/50"
+   }
+  },
+  "losses_given_bound_v6": {
+   "L17b_K10": "of 38 bound-feasible worlds: 7 E5g, 18 designer misses (all with window_layout's chamber inside a feasible reaction's window: the scratch chamber test never shows >= 4 excitation-driven firings), 6 controller misses, 8 built but not E5g (incl. 1 seed outside the bound)",
+   "L17b_K10_nolaw": "of 37: 13 E5g (incl. seed 23 outside the bound), 8 designer misses (dynamics), 6 controller misses, 14 built but not E5g",
+   "designer_miss_diagnostics (v5 sample, archived)": "chamber never fires (seed 5); first chamber cell fires but the second never does (15, 19); the target reaction's reactants consumed by other chemistry at the chamber site even when idle (19; G3's no-ambient-consumer check covers only its own window site) -- world dynamics the static bound cannot see, so many 'designer misses' are not search failures",
+   "built_not_E5g": "dominated by E5v4.5 (the chamber's second-cell positive control must exceed the placebo bound: 7/8 laws on, 14/14 no laws) -- in generated worlds the second chamber cell often contributes few firings",
+   "controller_misses": "Track D scripting in generated worlds: 'no way to face', 'cannot reach', ATTACH failed (bond 0), 'no loose source' (supply consumed or reacted), 6000-tick limit"
+  },
+  "findings": [
+   "Fix (1) (inert test) as CD measured: the nolaw arm rises from 12% (v4) to 20% (v5.1) and 26% (v6); with law conditions on, rates stay at 10-16%.",
+   "Fixes (2)-(3) as EXCLUSIONS cost real designs (seeds 13, 23, 33 laws on; 13, 46 no laws were E5g under v4 but not v5.1): static composition does not decide conduction where ambient chemistry transforms placed matter. Using the same checks only to ORDER candidates (v6) recovers them and is the recommended designer.",
+   "The E5g target (>= 50%) is NOT reached: best 26% [15.9, 39.6] (v6, no laws), 14% [7.0, 26.2] (v6, laws on).",
+   "Remaining losses, largest first (v6, no laws): built but E5v4.5 fails (14), bound-infeasible (13 incl. 1 counterexample), designer dynamics misses (8), controller misses (6)."
+  ],
+  "next_steps_proposed": [
+   "designer v7 (F): during the scratch chamber test also require that the second chamber cell contributes (excising it reduces firings by > margin + 1), so designs that would fail E5v4.5 are skipped in favour of alternatives; and test the scratch design at the placement's heat for the full horizon (catch ambient consumers of the reactants at the site).",
+   "controller (F): re-plan around blocked stand cells and refill supply when a pile is consumed; raise the 6000-tick construction limit in generated worlds.",
+   "generator (CD): extend G3's no-ambient-consumer check to the chamber site chosen by the layout (or report it), and prefer exothermic/mildly endothermic gated reactions so windows are reachable at lit heat.",
+   "E5g with law conditions: the law arm is consistently lower (14% vs 26% with v6); reaction-condition expressions can block the gated reaction in the chamber cell; a law-aware designer (evaluate rx_cond in the chamber's context before testing) is a further F step."
+  ]
  }
 }
