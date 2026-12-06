@@ -14,7 +14,7 @@
    "kind": "engineering",
    "requirement": "A persistent world can run, checkpoint, restore and replay with equivalent state.",
    "planned_milestone": "M1",
-   "status": "IN_PROGRESS",
+   "status": "PASSED",
    "criteria": {
     "procedure": "E1/v1",
     "document": "crucible6/evidence/PROCEDURES.md",
@@ -33,18 +33,36 @@
       "rule": "all criteria E1.C* in that section must hold"
      },
      "note": "registered by the lead before any evidence run"
+    },
+    {
+     "at": "2026-12-06T05:54:58+00:00",
+     "criteria": {
+      "procedure": "E1/v1",
+      "document": "crucible6/evidence/PROCEDURES.md",
+      "document_commit": "c6/n b30608a42",
+      "document_sha256": "a461a9f54a916ae8571d77eac3e5c96be7838a9c3cbb60b96815d451b26e9c25",
+      "rule": "all criteria E1.C* in that section must hold"
+     },
+     "note": "status set to PASSED by the lead after independent review"
     }
    ],
-   "evidence": [],
-   "review": null,
-   "note": "criteria are fixed (and registered) before the first evidence run; changes after results need a DECISION_LOG entry and an independent rerun"
+   "evidence": [
+    {
+     "record": "crucible6/evidence/E1.json (c6/n d76f7407f)",
+     "raw": "GitHub pre-release c6-m1-evidence-20261206 asset c6-m1-acceptance-raw-b30608a42.tar.zst sha256 9890590f3dbe0d3923f1fd4fbe98bc4123cf0bb0a05a86367385dc3320447fc7",
+     "commit": "b30608a42"
+    }
+   ],
+   "review": "crucible6/docs/reviews/M1_ACCEPTANCE_REVIEW.md (c6/r ec07f23ca): criteria recomputed from raw files, ~10% re-executed from a fresh clone, all reproduce",
+   "note": "criteria are fixed (and registered) before the first evidence run; changes after results need a DECISION_LOG entry and an independent rerun",
+   "scope_note": "scope: contract v1 at b30608a42; in default worlds agents are dead after ~150 ticks, so only 4/13 fresh-process continuations start with a living agent; re-run on v2 worlds required for M2"
   },
   {
    "id": "E2",
    "kind": "engineering",
    "requirement": "Physical and material interactions obey declared invariants and resource accounting.",
    "planned_milestone": "M1",
-   "status": "IN_PROGRESS",
+   "status": "PASSED",
    "criteria": {
     "procedure": "E2/v1",
     "document": "crucible6/evidence/PROCEDURES.md",
@@ -63,11 +81,29 @@
       "rule": "all criteria E2.C* in that section must hold"
      },
      "note": "registered by the lead before any evidence run"
+    },
+    {
+     "at": "2026-12-06T05:54:58+00:00",
+     "criteria": {
+      "procedure": "E2/v1",
+      "document": "crucible6/evidence/PROCEDURES.md",
+      "document_commit": "c6/n b30608a42",
+      "document_sha256": "a461a9f54a916ae8571d77eac3e5c96be7838a9c3cbb60b96815d451b26e9c25",
+      "rule": "all criteria E2.C* in that section must hold"
+     },
+     "note": "status set to PASSED by the lead after independent review"
     }
    ],
-   "evidence": [],
-   "review": null,
-   "note": "criteria are fixed (and registered) before the first evidence run; changes after results need a DECISION_LOG entry and an independent rerun"
+   "evidence": [
+    {
+     "record": "crucible6/evidence/E2.json (c6/n d76f7407f)",
+     "raw": "GitHub pre-release c6-m1-evidence-20261206 asset c6-m1-acceptance-raw-b30608a42.tar.zst sha256 9890590f3dbe0d3923f1fd4fbe98bc4123cf0bb0a05a86367385dc3320447fc7",
+     "commit": "b30608a42"
+    }
+   ],
+   "review": "crucible6/docs/reviews/M1_ACCEPTANCE_REVIEW.md (c6/r ec07f23ca): criteria recomputed from raw files, ~10% re-executed from a fresh clone, all reproduce",
+   "note": "criteria are fixed (and registered) before the first evidence run; changes after results need a DECISION_LOG entry and an independent rerun",
+   "scope_note": "scope: contract v1 at b30608a42; 14 of 23 checks had no preregistered fault, the reviewer injected targeted faults and all fired; re-run on v2 worlds (bond/excitation energy) required for M2"
   },
   {
    "id": "E3",
@@ -170,7 +206,7 @@
    "kind": "engineering",
    "requirement": "Hidden-law structures can be generated outside the training structural distribution.",
    "planned_milestone": "M1",
-   "status": "IN_PROGRESS",
+   "status": "FAILED",
    "criteria": {
     "procedure": "E6/v1",
     "document": "crucible6/evidence/PROCEDURES.md",
@@ -189,11 +225,29 @@
       "rule": "all criteria E6.C* in that section must hold"
      },
      "note": "registered by the lead before any evidence run; preregistered as expected to FAIL under contract v1 (review R-E6-1); re-run on v2 worlds with the law-expression language later"
+    },
+    {
+     "at": "2026-12-06T05:54:58+00:00",
+     "criteria": {
+      "procedure": "E6/v1",
+      "document": "crucible6/evidence/PROCEDURES.md",
+      "document_commit": "c6/n b30608a42",
+      "document_sha256": "a461a9f54a916ae8571d77eac3e5c96be7838a9c3cbb60b96815d451b26e9c25",
+      "rule": "all criteria E6.C* in that section must hold"
+     },
+     "note": "status set to FAILED by the lead after independent review"
     }
    ],
-   "evidence": [],
-   "review": null,
-   "note": "criteria are fixed (and registered) before the first evidence run; changes after results need a DECISION_LOG entry and an independent rerun"
+   "evidence": [
+    {
+     "record": "crucible6/evidence/E6.json (c6/n d76f7407f)",
+     "raw": "GitHub pre-release c6-m1-evidence-20261206 asset c6-m1-acceptance-raw-b30608a42.tar.zst sha256 9890590f3dbe0d3923f1fd4fbe98bc4123cf0bb0a05a86367385dc3320447fc7",
+     "commit": "b30608a42"
+    }
+   ],
+   "review": "crucible6/docs/reviews/M1_ACCEPTANCE_REVIEW.md (c6/r ec07f23ca): criteria recomputed from raw files, ~10% re-executed from a fresh clone, all reproduce",
+   "note": "criteria are fixed (and registered) before the first evidence run; changes after results need a DECISION_LOG entry and an independent rerun",
+   "scope_note": "law-form novelty 0/200 OOD vs 0/200 held-out (contract v1 rule schema); to be re-run as E6/v2 on law-expression worlds (D2)"
   },
   {
    "id": "E7",
@@ -255,11 +309,29 @@
       "rule": "all criteria E10.C* in that section must hold"
      },
      "note": "registered by the lead before any evidence run"
+    },
+    {
+     "at": "2026-12-06T05:54:58+00:00",
+     "criteria": {
+      "procedure": "E10/v1 (M1 scope: reference vs batched backend)",
+      "document": "crucible6/evidence/PROCEDURES.md",
+      "document_commit": "c6/n b30608a42",
+      "document_sha256": "a461a9f54a916ae8571d77eac3e5c96be7838a9c3cbb60b96815d451b26e9c25",
+      "rule": "all criteria E10.C* in that section must hold"
+     },
+     "note": "status set to IN_PROGRESS by the lead after independent review"
     }
    ],
-   "evidence": [],
-   "review": null,
-   "note": "criteria are fixed (and registered) before the first evidence run; changes after results need a DECISION_LOG entry and an independent rerun"
+   "evidence": [
+    {
+     "record": "crucible6/evidence/E10.json (c6/n d76f7407f)",
+     "raw": "GitHub pre-release c6-m1-evidence-20261206 asset c6-m1-acceptance-raw-b30608a42.tar.zst sha256 9890590f3dbe0d3923f1fd4fbe98bc4123cf0bb0a05a86367385dc3320447fc7",
+     "commit": "b30608a42"
+    }
+   ],
+   "review": "crucible6/docs/reviews/M1_ACCEPTANCE_REVIEW.md (c6/r ec07f23ca): criteria recomputed from raw files, ~10% re-executed from a fresh clone, all reproduce",
+   "note": "criteria are fixed (and registered) before the first evidence run; changes after results need a DECISION_LOG entry and an independent rerun",
+   "scope_note": "partial evidence: reference vs batched JAX backend bit-equivalence at micro scale PASSED its v1 procedure (110 trajectories x 1,000 ticks); the requirement (multiple world SCALES share validated semantics) is not yet covered; source padding and the >32-reaction path covered only by review tests"
   },
   {
    "id": "E11",
@@ -297,11 +369,29 @@
       "rule": "all criteria E12.C* in that section must hold"
      },
      "note": "registered by the lead before any evidence run"
+    },
+    {
+     "at": "2026-12-06T05:54:58+00:00",
+     "criteria": {
+      "procedure": "E12/v1",
+      "document": "crucible6/evidence/PROCEDURES.md",
+      "document_commit": "c6/n b30608a42",
+      "document_sha256": "a461a9f54a916ae8571d77eac3e5c96be7838a9c3cbb60b96815d451b26e9c25",
+      "rule": "all criteria E12.C* in that section must hold"
+     },
+     "note": "status set to IN_PROGRESS by the lead after independent review"
     }
    ],
-   "evidence": [],
-   "review": null,
-   "note": "criteria are fixed (and registered) before the first evidence run; changes after results need a DECISION_LOG entry and an independent rerun"
+   "evidence": [
+    {
+     "record": "crucible6/evidence/E12.json (c6/n d76f7407f)",
+     "raw": "GitHub pre-release c6-m1-evidence-20261206 asset c6-m1-acceptance-raw-b30608a42.tar.zst sha256 9890590f3dbe0d3923f1fd4fbe98bc4123cf0bb0a05a86367385dc3320447fc7",
+     "commit": "b30608a42"
+    }
+   ],
+   "review": "crucible6/docs/reviews/M1_ACCEPTANCE_REVIEW.md (c6/r ec07f23ca): criteria recomputed from raw files, ~10% re-executed from a fresh clone, all reproduce",
+   "note": "criteria are fixed (and registered) before the first evidence run; changes after results need a DECISION_LOG entry and an independent rerun",
+   "scope_note": "partial evidence: kernel-recorded world runs resume byte-identically after 27 landed kills (PASSED its v1 procedure); not covered: a negative control showing a broken resume is detected, learner-training resume (R-K-4), power loss; 21/27 kills resumed worlds with no agent alive"
   },
   {
    "id": "L1",
