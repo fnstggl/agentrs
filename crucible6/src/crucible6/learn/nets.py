@@ -1,0 +1,78 @@
+"""Actor-critic network with a GRU core (Track A: random initialisation, no pretrained parts).
+
+Follows purejaxrl `ppo_rnn.py` (C. Lu et al., 2022, https://github.com/luchris429/purejaxrl) and Craftax_Baselines
+`ppo_rnn.py`: a ScannedRNN (flax `nn.scan` over time of a GRUCell whose carry is reset to zeros where `first` is
+set), orthogonal initialisation (gain sqrt(2) for hidden layers, 0.01 for the policy head, 1.0 for the value head),
+zero biases. Added here: a small conv encoder over the egocentric grid and an MLP over the internal vector
+(contract 6: "conv encoder over the grid + MLP over vec + GRU core").
+"""
+from __future__ import annotations
+
+import functools
+
+import flax.linen as nn
+import jax
+import jax.numpy as jnp
+import numpy as np
+from flax.linen.initializers import constant, orthogonal
+
+
+class ScannedGRU(nn.Module):
+    features: int
+
+    @functools.partial(nn.scan, variable_broadcast="params", in_axes=0, out_axes=0, split_rngs={"params": False})
+    @nn.compact
+    def __call__(self, carry, x):
+        ins, first = x
+        carry = jnp.where(first[:, None], jnp.zeros_like(carry), carry)
+        carry, y = nn.GRUCell(features=self.features)(carry, ins)
+        return carry, y
+
+
+class ActorCriticGRU(nn.Module):
+    n_actions: int
+    hidden: int = 128
+    conv_channels: int = 32
+    vec_hidden: int = 64
+    head_gain: float = 0.01      # policy-head init gain (purejaxrl default 0.01 -> near-uniform initial policy)
+
+    @nn.compact
+    def __call__(self, h, grid, vec, first):
+        """h f32[N, H]; grid f32[T, N, V, V, C]; vec f32[T, N, D]; first bool[T, N] -> h', logits [T,N,A], value [T,N]."""
+        T, N = first.shape
+        g = grid.reshape((T * N,) + grid.shape[2:]).astype(jnp.float32)
+        g = nn.relu(nn.Conv(self.conv_channels, (3, 3), padding="SAME", kernel_init=orthogonal(np.sqrt(2)),
+                            bias_init=constant(0.0))(g))
+        g = nn.relu(nn.Conv(self.conv_channels, (3, 3), padding="SAME", kernel_init=orthogonal(np.sqrt(2)),
+                            bias_init=constant(0.0))(g))
+        g = g.reshape((T * N, -1))
+        g = nn.relu(nn.Dense(self.hidden, kernel_init=orthogonal(np.sqrt(2)), bias_init=constant(0.0))(g))
+        v = vec.reshape((T * N,) + vec.shape[2:]).astype(jnp.float32)
+        v = nn.relu(nn.Dense(self.vec_hidden, kernel_init=orthogonal(np.sqrt(2)), bias_init=constant(0.0))(v))
+        z = jnp.concatenate([g, v], axis=-1)
+        z = nn.relu(nn.Dense(self.hidden, kernel_init=orthogonal(np.sqrt(2)), bias_init=constant(0.0))(z))
+        z = z.reshape((T, N, self.hidden))
+        h, z = ScannedGRU(self.hidden)(h, (z, first))
+        a = nn.relu(nn.Dense(self.hidden, kernel_init=orthogonal(np.sqrt(2)), bias_init=constant(0.0))(z))
+        logits = nn.Dense(self.n_actions, kernel_init=orthogonal(self.head_gain), bias_init=constant(0.0))(a)
+        c = nn.relu(nn.Dense(self.hidden, kernel_init=orthogonal(np.sqrt(2)), bias_init=constant(0.0))(z))
+        value = nn.Dense(1, kernel_init=orthogonal(1.0), bias_init=constant(0.0))(c)
+        return h, logits, value[..., 0]
+
+
+def log_softmax(logits):
+    return jax.nn.log_softmax(logits.astype(jnp.float32), axis=-1)
+
+
+def categorical_logp(logits, actions):
+    lp = log_softmax(logits)
+    return jnp.take_along_axis(lp, actions[..., None].astype(jnp.int32), axis=-1)[..., 0]
+
+
+def categorical_entropy(logits):
+    lp = log_softmax(logits)
+    return -jnp.sum(jnp.exp(lp) * lp, axis=-1)
+
+
+def categorical_sample(key, logits):
+    return jax.random.categorical(key, logits.astype(jnp.float32), axis=-1).astype(jnp.int32)

@@ -1,0 +1,11 @@
+"""Track A learners (INTERFACE_CONTRACTS section 6): random policy, frozen random-init network, recurrent PPO.
+
+    L = ppo_rnn(cfg, seed) | frozen(cfg, init_seed) | random_policy(cfg, seed)
+    ls = L.init(); a, ls = L.act(ls, obs, key, first=None); ls, metrics = L.update(ls, batch)
+    L.save(ls) -> bytes; L.load(bytes) -> ls; L.param_count(); L.declared_priors()
+"""
+from .base import LearnerBase, spec_of  # noqa: F401
+from .ppo_rnn import Frozen, PPOHParams, PPORNN, frozen, ppo_rnn  # noqa: F401
+from .random_policy import RandomPolicy, random_policy  # noqa: F401
+
+LEARNERS = {"random": RandomPolicy, "frozen": Frozen, "ppo_rnn": PPORNN}
