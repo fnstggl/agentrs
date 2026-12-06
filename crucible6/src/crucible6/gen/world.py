@@ -11,11 +11,9 @@ import numpy as np
 from .. import rng, schema
 from ..config import WorldConfig
 from ..schema import A_WAIT, TERRAIN_ROCK
-from . import schema2
 from .chemistry import generate_chemistry
 from .draws import PHASE_PLACEMENT, Draws
 from .m2gen import generate_m2
-from .schema2 import m2_of
 from .terrain import TERRAIN_COND, make_deposits, make_sources, make_sun, make_terrain
 
 
@@ -44,9 +42,9 @@ def generate(cfg: WorldConfig, seed: int) -> dict:
         **sources,
     }
     R, S = chem["rx_reactants"].shape[0], sources["src_species"].shape[0]
-    if m2_of(cfg) is not None:                       # v2 world: hidden v2 laws appended (contract v2 section 4)
+    if cfg.m2 is not None:                           # v2 world: hidden v2 laws appended (contract v2 section 4)
         values.update(generate_m2(cfg, seed, chem))
-    return _ordered(schema2.param_fields(cfg, R, S), values)
+    return _ordered(schema.param_fields(cfg, R, S), values)
 
 
 def generation_info(cfg: WorldConfig, seed: int) -> dict:
@@ -93,13 +91,13 @@ def initial_state(cfg: WorldConfig, params: dict, seed: int) -> dict:
         "ledger_atoms_in": np.zeros(NA, dtype=np.int64),
         "ledger_atoms_out": np.zeros(NA, dtype=np.int64),
     }
-    if m2_of(cfg) is not None:                       # v2: no bonds, excitation or marks at the start
+    if cfg.m2 is not None:                           # v2: no bonds, excitation or marks at the start
         values["cell_bond"] = np.zeros((H, W, 2), dtype=np.int32)
         values["cell_excite"] = np.zeros((H, W), dtype=np.int32)
         values["cell_mark"] = np.zeros((H, W), dtype=np.int32)
-    return _ordered(schema2.state_fields(cfg), values)
+    return _ordered(schema.state_fields(cfg), values)
 
 
 def public_params(params: dict) -> dict:
-    """params without any hidden key (schema.HIDDEN_PARAMS, plus the v2 hidden params in v2 worlds)."""
-    return {k: v for k, v in params.items() if k not in schema2.HIDDEN_PARAMS_V2}
+    """params without any schema.HIDDEN_PARAMS key (v1 and v2 laws, batched layout masks)."""
+    return {k: v for k, v in params.items() if k not in schema.HIDDEN_PARAMS}

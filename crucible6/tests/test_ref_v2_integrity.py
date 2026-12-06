@@ -3,8 +3,8 @@ bonds dissolve when their cells stop gluing and melt in heat; marks and excitati
 import numpy as np
 
 from crucible6 import ref, schema
+from crucible6.config import M2Config
 from crucible6.gen.handmade import set_bond, tiny_config, tiny_params, tiny_state
-from crucible6.gen.schema2 import M2Config
 from crucible6.schema import A_WAIT
 
 COMP = [[1, 0], [0, 1], [1, 1]]

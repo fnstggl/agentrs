@@ -28,7 +28,6 @@ import numpy as np
 
 from .. import rng, schema
 from ..config import WorldConfig
-from ..gen.schema2 import m2_of
 from ..schema import A_MOVE, A_TURN_L, A_TURN_R, A_WAIT, DIRS, TERRAIN_ROCK
 
 I64 = np.int64
@@ -353,7 +352,7 @@ def phase_radiation(w: _World) -> int:
 
 def finish_v1(cfg: WorldConfig, s: dict, w: _World, acts: dict, energy_before: np.ndarray,
               alive_at_start: np.ndarray, energy_in: int, energy_out: int, atoms_in: np.ndarray) -> dict:
-    """6. Bookkeeping; returns the v1 state fields (schema order)."""
+    """6. Bookkeeping; returns the v1 state fields in schema order (a v2 step appends its fields afterwards)."""
     t = int(s["tick"])
     denergy = np.where(alive_at_start == 1, w.energy - energy_before, 0)   # v1.1: deaths this tick included
     age = s["agent_age"].astype(I64) + (w.alive == 1)
@@ -377,7 +376,7 @@ def finish_v1(cfg: WorldConfig, s: dict, w: _World, acts: dict, energy_before: n
         "ledger_atoms_in": (s["ledger_atoms_in"].astype(I64) + atoms_in).astype(np.int64),
         "ledger_atoms_out": s["ledger_atoms_out"].astype(np.int64),
     }
-    return {name: out[name] for name, _, _ in schema.state_fields(cfg)}
+    return {name: out[name] for name, _, _ in schema.state_fields(cfg) if name in out}   # v2 fields: step_v2
 
 
 def v1_events(actions: np.ndarray, acts: dict, alive_at_start: np.ndarray, died: np.ndarray,
@@ -424,7 +423,7 @@ def step_v1(cfg: WorldConfig, params: dict, state: dict, actions) -> tuple[dict,
 def step(cfg: WorldConfig, params: dict, state: dict, actions) -> tuple[dict, dict]:
     """One tick of the world. Pure: returns (new state, events); inputs untouched. v1 worlds (cfg.m2 None):
     INTERFACE_CONTRACTS v1.1 3.1; v2 worlds: INTERFACE_CONTRACTS_v2 3.4 (``ref.step2.step_v2``)."""
-    if m2_of(cfg) is None:
+    if cfg.m2 is None:
         return step_v1(cfg, params, state, actions)
     from .step2 import step_v2
     return step_v2(cfg, params, state, actions)

@@ -19,10 +19,9 @@ from collections import deque
 
 import numpy as np
 
-from ..config import ChemistryBudget
-from ..gen import schema2
+from .. import schema
+from ..config import ChemistryBudget, M2Config, WorldConfig
 from ..gen.handmade import tiny_params, tiny_state
-from ..gen.schema2 import M2Config, WorldConfigV2
 from ..schema import DIRS, TERRAIN_ROCK
 from .invariants import invariants
 from .step import step
@@ -35,7 +34,7 @@ INHIB = {E: 1, I: 1}
 
 def proto_world(H: int = 32, W: int = 40, A: int = 3, ex_refractory: int = 2, m2: M2Config | None = None):
     """(cfg, params, state) of the prototype laws: a blank floor world, sun 1 everywhere, agents with large energy."""
-    cfg = WorldConfigV2(height=H, width=W, n_agents=A, n_symbols=2, n_sources=0, carry_cap=400,
+    cfg = WorldConfig(height=H, width=W, n_agents=A, n_symbols=2, n_sources=0, carry_cap=400,
                         agent_energy_cap=1_000_000, agent_energy_init=100_000,
                         chemistry=ChemistryBudget(n_atoms=3, n_species=6), m2=m2 if m2 is not None else M2Config())
     comp = [[1, 0, 0], [0, 1, 0], [0, 0, 1], [1, 0, 1], [1, 0, 2], [0, 2, 0]]
@@ -182,7 +181,7 @@ def bond(w: World, i: int, a: tuple, b: tuple, strength: int):
         raise RuntimeError((a, b, d))
     oy, ox, ch = bond_slot(a, b)
     while int(w.st["cell_bond"][oy, ox, ch]) < strength:
-        yield schema2.a_attach(w.cfg, rel[0])
+        yield schema.a_attach(w.cfg, rel[0])
         if not w.last_ok(i):
             raise RuntimeError(f"ATTACH failed {a}-{b}")
 
@@ -273,7 +272,7 @@ def build_circuits(ex_refractory: int = 2):
 def wire_test(built: World, wire: list) -> dict:
     wt = built.fork()
     wt.run({0: goto_face(wt, 0, wire[0])})
-    tr = excited_trace(wt, wire, 30, {0: [schema2.a_activate(wt.cfg), 0, 0]})
+    tr = excited_trace(wt, wire, 30, {0: [schema.a_activate(wt.cfg), 0, 0]})
     return {"excited_ticks": tr,
             "one_cell_per_tick": all(tr[c] == [k] for k, c in enumerate(wire)),
             "single_pulse": all(len(v) == 1 for v in tr.values()), "invariant_failures": len(wt.inv_fail)}
@@ -282,7 +281,7 @@ def wire_test(built: World, wire: list) -> dict:
 def gate_table(built: World, g: dict) -> dict:
     gw = built.fork()
     gw.run({0: goto_face(gw, 0, g["padA"], avoid=(g["padB"],)), 1: goto_face(gw, 1, g["padB"], avoid=(g["padA"],))})
-    act = schema2.a_activate(gw.cfg)
+    act = schema.a_activate(gw.cfg)
     table, fails = {}, 0
     for a in (0, 1):
         for b in (0, 1):
@@ -303,7 +302,7 @@ def latch_test(built: World, latch: dict, ex_refractory: int) -> dict:
     lw.P = dict(lw.P, ex_refractory=np.int32(ex_refractory))
     lw.run({0: goto_face(lw, 0, latch["set"]), 1: goto_face(lw, 1, latch["reset"])})
     base = lw.fork()
-    act = schema2.a_activate(lw.cfg)
+    act = schema.a_activate(lw.cfg)
     SET, RESET = [act, 0, 0], [0, act, 0]
     tr = excited_trace(lw, [latch["out"]] + latch["ring"], 150, {10: SET, 50: RESET, 80: SET, 120: RESET})
     out = tr[latch["out"]]
@@ -355,7 +354,7 @@ def build_machine():
         def g():
             yield from goto_face(w, 0, tgt, avoid=avoid)
             assert tuple(int(v) for v in w.st["agent_pos"][0]) == stand
-            yield schema2.a_push(cfg)
+            yield schema.a_push(cfg)
         return g()
     e_before = int(w.st["agent_energy"][0])
     w.run({0: push_from((14, 19), 1)})
@@ -374,7 +373,7 @@ def machine_sequence(cfg, n: int = 70) -> list:
     """Open loop: agent 0 activates the wire pad every 4 ticks for 40 ticks; agent 1 then grasps Z 10 times."""
     seq = []
     for k in range(n):
-        a0 = schema2.a_activate(cfg) if (k < 40 and k % 4 == 0) else 0
+        a0 = schema.a_activate(cfg) if (k < 40 and k % 4 == 0) else 0
         a1 = 4 + Z if 45 <= k < 55 else 0
         seq.append([a0, a1])
     return seq
@@ -390,7 +389,7 @@ def unbond(cfg, params, state, footprint: np.ndarray) -> dict:
     Fe[:, :-1] |= F[:, 1:]
     Fs = F.copy()
     Fs[:-1, :] |= F[1:, :]
-    sink = schema2.m2_of(cfg).bond_energy * int(np.where(Fe, B[:, :, 0], 0).sum() + np.where(Fs, B[:, :, 1], 0).sum())
+    sink = cfg.m2.bond_energy * int(np.where(Fe, B[:, :, 0], 0).sum() + np.where(Fs, B[:, :, 1], 0).sum())
     B[:, :, 0] = np.where(Fe, 0, B[:, :, 0])
     B[:, :, 1] = np.where(Fs, 0, B[:, :, 1])
     sink += int(params["ex_energy"]) * int(((s["cell_excite"] == 1) & F).sum())

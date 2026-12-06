@@ -5,12 +5,14 @@ import numpy as np
 import pytest
 
 from crucible6 import gen, schema
-from crucible6.config import WorldConfig
-from crucible6.gen import schema2
+from crucible6.config import M2Config, WorldConfig
 from crucible6.gen.admission import admit_m2
 from crucible6.gen.handmade import tiny_config, tiny_params
 from crucible6.gen.m2gen import cell_compositions, composition_props
-from crucible6.gen.schema2 import M2Config, WorldConfigV2, v2_config
+
+
+def v2_config(m2=None, **kw):
+    return WorldConfig(m2=m2 if m2 is not None else M2Config(), **kw)
 
 
 def test_v2_world_keeps_every_v1_param_and_state_field_of_the_same_seed():
@@ -34,11 +36,11 @@ def test_v2_params_follow_schema_and_draw_ranges(m2):
     for seed in range(12):
         p = gen.generate(cfg, seed)
         R, S = p["rx_reactants"].shape[0], p["src_species"].shape[0]
-        fields = schema2.param_fields(cfg, R, S)
+        fields = schema.param_fields(cfg, R, S)
         assert list(p) == [f[0] for f in fields]
         for name, dt, shape in fields:
             assert p[name].dtype == np.dtype(dt) and p[name].shape == tuple(shape), name
-        aff, ex, ih, ec, xab = (p[k] for k in schema2.V2_SPECIES_PARAMS)
+        aff, ex, ih, ec, xab = (p[k] for k in schema.V2_SPECIES_PARAMS)
         assert ((aff >= 0) & (aff <= m2.bond_aff_max)).all() and ((ex >= 0) & (ex <= 3)).all()
         assert ((ih >= 0) & (ih <= 3)).all() and ((ec >= 0) & (ec <= 3)).all()
         assert ((xab >= m2.excitability_range[0]) & (xab <= m2.excitability_range[1])).all()
@@ -71,20 +73,22 @@ def test_v2_generation_deterministic_and_toggle_stable():
 
 
 def test_v2_config_identity_and_json_roundtrip():
-    v1 = WorldConfigV2()
+    v1 = WorldConfig(m2=None)
     assert v1.spec_hash(3) == WorldConfig().spec_hash(3) and '"m2"' not in v1.to_json()
     v2 = v2_config()
     assert v2.spec_hash(3) != v1.spec_hash(3) and '"m2"' in v2.to_json()
-    assert WorldConfigV2.from_json(v2.to_json()) == v2 and WorldConfigV2.from_json(v1.to_json()) == v1
+    assert WorldConfig.from_json(v2.to_json()) == v2 and WorldConfig.from_json(v1.to_json()) == v1
+    assert v1.schema_version == 1 and v2.schema_version == 2
     assert v2_config(M2Config(bond_max=3)).spec_hash(3) != v2.spec_hash(3)
-    assert v2.n_actions == schema.n_actions(v2) + 10 + v2.m2.n_marks
+    assert v2.n_actions == schema.n_actions(v2) == schema.v1_n_actions(v2) + 10 + v2.m2.n_marks
 
 
 def test_public_params_drop_v2_hidden_params():
     p = gen.generate(v2_config(), 0)
     pub = gen.public_params(p)
-    assert not set(pub) & set(schema2.HIDDEN_PARAMS_V2)
-    assert set(pub) | set(schema2.HIDDEN_PARAMS_V2) == set(p)
+    assert not set(pub) & set(schema.HIDDEN_PARAMS)
+    assert set(pub) | (set(schema.HIDDEN_PARAMS) & set(p)) == set(p)
+    assert set(schema.V2_PARAMS) <= set(p) and not set(schema.LAYOUT_PARAMS) & set(p)
 
 
 def _laws(**over):
@@ -135,3 +139,12 @@ def test_default_v2_world_admitted_with_m_checks():
     for k in ("m1_bondable", "m2_wire_constructible", "m3_ex_chem_reaction"):
         assert rep["checks"][k]
     assert 0.0 <= rep["details"]["m2"]["fraction_ticks_with_firing"] <= 1.0
+
+
+def test_deprecated_schema2_shim_reexports_the_contract_code():
+    from crucible6.gen import schema2
+    assert schema2.M2Config is M2Config and schema2.WorldConfigV2 is WorldConfig
+    cfg = schema2.v2_config()
+    assert schema2.n_actions(cfg) == schema.n_actions(cfg) and schema2.decode is schema.decode_action
+    assert schema2.state_fields(cfg) == schema.state_fields(cfg) and schema2.HIDDEN_PARAMS_V2 == schema.HIDDEN_PARAMS
+    assert schema2.m2_of(cfg) is cfg.m2 and schema2.EX_FIRE_COST == schema.EX_FIRE_COST

@@ -12,10 +12,8 @@ import numpy as np
 from .. import rng, schema
 from ..config import WorldConfig
 from ..schema import TERRAIN_ROCK
-from . import schema2
 from .draws import PHASE_SEED_WALK, counter_base
 from .m2gen import cell_compositions, composition_props
-from .schema2 import m2_of
 from .world import generate, initial_state
 
 STABILITY_TICKS = 2000
@@ -72,8 +70,8 @@ def admit(cfg: WorldConfig, params: dict, state0: dict, ticks: int = STABILITY_T
     delta_ok = bool(np.array_equal(params["rx_delta_e"].astype(np.int64),
                                    params["rx_reactants"].astype(np.int64) @ mu -
                                    params["rx_products"].astype(np.int64) @ mu))
-    schema_errs = (_schema_ok(schema2.param_fields(cfg, R, S), params) +
-                   _schema_ok(schema2.state_fields(cfg), state0))
+    schema_errs = (_schema_ok(schema.param_fields(cfg, R, S), params) +
+                   _schema_ok(schema.state_fields(cfg), state0))
     checks["well_formed"] = all(conserving) and delta_ok and not schema_errs and R > 0
     details["well_formed"] = {"n_reactions": R, "all_conserve_atoms": all(conserving), "delta_e_consistent": delta_ok,
                               "schema_errors": schema_errs}
@@ -148,7 +146,7 @@ def admit(cfg: WorldConfig, params: dict, state0: dict, ticks: int = STABILITY_T
                                "exothermic_obtainable_reactions": opportunities,
                                "observable_reactions": observable}
 
-    if m2_of(cfg) is not None:
+    if cfg.m2 is not None:
         m2_checks, m2_details = admit_m2(cfg, params, have)
         checks.update(m2_checks)
         m2_details["fraction_ticks_with_firing"] = ex_ticks / max(1, int(s["tick"]))
@@ -169,7 +167,7 @@ def admit_m2(cfg, params: dict, have: np.ndarray) -> tuple[dict, dict]:
     (m3) ex_chem: some reaction with rx_ex_drop > 0 has all reactants in Omega.
     (m4) stability (E_v2 conserved in the no-agent run) is part of check (b). Reported, not gated: whether an
     inhibitory excitable composition exists, and the fraction of no-agent ticks with a firing."""
-    m2 = m2_of(cfg)
+    m2 = cfg.m2
     omega = [int(k) for k in np.flatnonzero(have)]
     thr = int(params["bond_threshold"])
     checks, details = {}, {"omega": omega}

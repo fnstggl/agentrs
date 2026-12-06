@@ -10,15 +10,13 @@ import importlib
 import numpy as np
 
 from crucible6 import gen, ref, schema
-from crucible6.config import ChemistryBudget, WorldConfig
-from crucible6.gen import schema2
-from crucible6.gen.schema2 import M2Config, WorldConfigV2
+from crucible6.config import ChemistryBudget, M2Config, WorldConfig
 
 TICKS = 500
 v1mod = importlib.import_module("crucible6.ref.step")
 
-DEFAULT2 = WorldConfigV2(m2=M2Config())
-DENSE2 = WorldConfigV2(height=12, width=12, n_agents=6, solid_mass=200, deposit_fraction=0.3,
+DEFAULT2 = WorldConfig(m2=M2Config())
+DENSE2 = WorldConfig(height=12, width=12, n_agents=6, solid_mass=200, deposit_fraction=0.3,
                        chemistry=dataclasses.replace(ChemistryBudget(), p_catalysed=0.5), m2=M2Config())
 WORLDS = [(DEFAULT2, s) for s in (31, 32, 33, 34, 35)] + [(DENSE2, s) for s in (41, 42, 43, 44, 45, 46)]
 
@@ -32,21 +30,21 @@ def construction_actions(cfg, r):
         if u < 0.22:
             out[i] = schema.a_release(cfg, int(r.integers(K)))
         elif u < 0.40:
-            out[i] = schema2.a_attach(cfg, int(r.integers(3)))
+            out[i] = schema.a_attach(cfg, int(r.integers(3)))
         elif u < 0.44:
-            out[i] = schema2.a_detach(cfg, int(r.integers(3)))
+            out[i] = schema.a_detach(cfg, int(r.integers(3)))
         elif u < 0.52:
-            out[i] = schema2.a_push(cfg)
+            out[i] = schema.a_push(cfg)
         elif u < 0.62:
-            out[i] = schema2.a_activate(cfg)
+            out[i] = schema.a_activate(cfg)
         elif u < 0.67:
-            out[i] = schema2.a_mark(cfg, int(r.integers(cfg.m2.n_marks + 1)))
+            out[i] = schema.a_mark(cfg, int(r.integers(cfg.m2.n_marks + 1)))
         elif u < 0.79:
             out[i] = schema.A_MOVE
         elif u < 0.87:
             out[i] = int(r.integers(2, 4))
         else:
-            out[i] = int(r.integers(schema2.n_actions(cfg)))
+            out[i] = int(r.integers(schema.n_actions(cfg)))
     return out.astype(np.int32)
 
 
@@ -67,7 +65,7 @@ def test_exact_v2_conservation_over_generated_worlds():
             rep = ref.invariants(cfg, p, s0, s1)
             assert rep["ok"], (cfg.height, seed, int(s1["tick"]), rep)
             for i in range(cfg.n_agents):
-                kind = schema2.decode(cfg, int(a[i]))[0]
+                kind = schema.decode_action(cfg, int(a[i]))[0]
                 if ev["ok"][i] and kind in cov:
                     cov[kind] += 1
                 if kind == "PUSH" and ev["ok"][i] and int(ev["push_mass"][i]) > 0:
@@ -101,7 +99,7 @@ def _reduction_run(cfg1, cfg2, seed, monkeypatch, with_react, inert=False, ticks
     for k in p1:
         assert np.array_equal(p1[k], p2[k]), k
     if inert:
-        for k in schema2.V2_SPECIES_PARAMS:
+        for k in schema.V2_SPECIES_PARAMS:
             p2[k] = np.zeros_like(p2[k])
     s1, s2 = gen.initial_state(cfg1, p1, seed), gen.initial_state(cfg2, p2, seed)
     for k in s1:
@@ -127,29 +125,29 @@ def _reduction_run(cfg1, cfg2, seed, monkeypatch, with_react, inert=False, ticks
 
 def test_reduction_layers_off_equals_v1_without_react(monkeypatch):
     cfg1 = WorldConfig()
-    cfg2 = WorldConfigV2(m2=M2Config.all_off())
+    cfg2 = WorldConfig(m2=M2Config.all_off())
     for seed in (1, 2, 3):
         _reduction_run(cfg1, cfg2, seed, monkeypatch, with_react=False)
 
 
 def test_reduction_layers_off_equals_v1_with_l14_react(monkeypatch):
     cfg1 = WorldConfig(height=12, width=12, n_agents=6)
-    cfg2 = WorldConfigV2(height=12, width=12, n_agents=6, m2=M2Config.all_off())
+    cfg2 = WorldConfig(height=12, width=12, n_agents=6, m2=M2Config.all_off())
     for seed in (4, 5, 6):
         _reduction_run(cfg1, cfg2, seed, monkeypatch, with_react=True)
 
 
 def test_reduction_layers_on_with_inert_species_equals_v1(monkeypatch):
     cfg1 = WorldConfig(height=12, width=12, n_agents=6)
-    cfg2 = WorldConfigV2(height=12, width=12, n_agents=6, m2=M2Config())
+    cfg2 = WorldConfig(height=12, width=12, n_agents=6, m2=M2Config())
     for seed in (7, 8):
         _reduction_run(cfg1, cfg2, seed, monkeypatch, with_react=True, inert=True)
 
 
-def test_v1_config_through_v2_staging_is_still_v1():
-    cfg = WorldConfigV2()
+def test_v1_config_with_m2_none_is_still_v1():
+    cfg = WorldConfig(m2=None)
     assert cfg.to_json() == WorldConfig().to_json() and cfg.spec_hash(5) == WorldConfig().spec_hash(5)
-    assert schema2.state_fields(cfg) == schema.state_fields(cfg)
+    assert schema.state_fields(cfg) == schema.state_fields(cfg)
     p = gen.generate(cfg, 3)
     s0 = gen.initial_state(cfg, p, 3)
     a = np.zeros(cfg.n_agents, np.int32)
