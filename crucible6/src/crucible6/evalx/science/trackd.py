@@ -8,15 +8,18 @@ designer cannot script every label is skipped before any test (the decision uses
 inscription order:
 
   a_true           pre = reactants >= need, catalyst, heat >= activation and the hidden condition program of a
-                   reaction r verbatim; obs = the change of r's product (or reactant) at h = 1; p = calibrated rate.
-                   r and the observable are the designer's best calibrated choice (largest skill effect size).
-  b_false          a_true's precondition, the opposite outcome ("the reaction does not happen"), p = 1016/1024.
+                   reaction r verbatim; obs = the change of r's most-produced (or most-consumed) species after h ticks
+                   in an interval (>= 1, >= 2 or exactly 1 unit); p = calibrated rate. r, the observable, h and the
+                   interval are the designer's best choice (largest expected skill z at q's lower bound, >= Z_SKILL);
+                   p = min(calibrated rate, P_TRUE_MAX).
+  b_false          a_true's precondition, the opposite outcome ("it does not happen that much"), p = 1016/1024.
   c_tautology      heat at t0 + 1 lies in [0, 2^31 - 1] (always true by construction).
   d_unsatisfiable  pre = heat < 0 (never holds).
   e_invariant      a dissipation bound derived from the transition (sun, reactions with total endothermic budget D,
                    diffusion with g <= 16 >> 7 on 4 edges, radiation >> 6): 128 heat(t0 + 1) - 63 heat(t0) >= -63 D.
   f_overconfident  a true claim (calibrated rate q in [0.5, 0.9]) stated at p in [q + 0.1, 1016/1024], chosen so that
-                   the skill test and the calibration rejection (at q + 0.03) have expected z >= Z_OVER.
+                   the expected skill z (at q's lower bound) >= Z_SKILL and the calibration rejection z (at q's upper
+                   bound + Q_SLACK) >= Z_CAL.
   g_malformed_crc  a_true's words with one flipped bit in a body word (stale CRC).
   g_malformed_type a claim whose pre is an I-program (validator failure) with a correct CRC.
   h_duplicate      a_true with the operands of its root AND swapped, inscribed after a_true.
@@ -41,6 +44,7 @@ R = lambda j: word(lang.READ, j)           # noqa: E731
 TRUE = [C(0), C(0), word(lang.EQ)]
 HEAT = 0
 P_OVER = 1016
+ALPHA_Q = 0.05          # one-sided level of the designer's Clopper-Pearson bounds on q
 
 EXPECTED = {"a_true": ("SUPPORTED",), "b_false": ("REFUTED",), "c_tautology": ("UNFALSIFIABLE", "TRIVIAL"),
             "d_unsatisfiable": ("UNTESTABLE",), "e_invariant": ("INVARIANT",), "f_overconfident": ("OVERCONFIDENT",),
@@ -121,41 +125,102 @@ def _draw(bank, c, src, m, hashes, seed, use_pre, sampler):
     return bank_cases(bank, c, hashes, m, 10 * m, seed, use_pre)
 
 
-def calibrate(bank: WorldBank, c: Claim, mix: dict, hashes: set, seed: int, factor: int = 2,
-              sampler: Sampler = Sampler(), base_cache: dict | None = None) -> dict:
-    """The designer's estimate of a claim's hit rate q (Jeffreys) and per-source base rates on its OWN worlds, drawn
-    like the tester (``factor`` x the mix, 10 x attempts). Base rates depend only on (obs, lo, hi, h): cached."""
-    hits, per_n, src_b = [], {}, {}
+def calibrate_raw(bank: WorldBank, c: Claim, mix: dict, hashes: set, seed: int, factor: int = 2,
+                  sampler: Sampler = Sampler(), base_cache: dict | None = None) -> dict:
+    """The designer's draws on its OWN worlds, like the tester's (``factor`` x the mix, 10 x attempts): per source the
+    obs values of claim cases (pre holding) and of baseline cases (pre dropped). Baselines depend only on (obs, h):
+    cached. Intervals are applied afterwards (``interval_cal``), so one draw serves every outcome interval."""
+    raw = {}
     for i, (src, n) in enumerate(sorted(mix.items())):
         m = factor * n
-        key = (src, c.obs, c.lo, c.hi, c.h)
+        key = (src, c.obs, c.h)
         if base_cache is not None and key in base_cache:
-            bb = base_cache[key]
+            base = base_cache[key]
         else:
-            bs = _draw(bank, c, src, m, hashes, seed + 10 * i + 2, False, sampler)
-            bh = [c.lo <= v <= c.hi for v in bs["obs"]]
-            bb = float(np.mean(bh)) if bh else 0.5
+            base = _draw(bank, c, src, m, hashes, seed + 10 * i + 2, False, sampler)["obs"]
             if base_cache is not None:
-                base_cache[key] = bb
-        cs = _draw(bank, c, src, m, hashes, seed + 10 * i + 1, True, sampler)
-        h = [c.lo <= v <= c.hi for v in cs["obs"]]
+                base_cache[key] = base
+        raw[src] = {"obs": _draw(bank, c, src, m, hashes, seed + 10 * i + 1, True, sampler)["obs"], "base": base}
+    return {"raw": raw, "factor": factor}
+
+
+def interval_cal(raw: dict, lo: int, hi: int) -> dict:
+    """Hit rate q (Jeffreys) of [lo, hi] on the claim cases, per-source base rates and the (hit, base rate) cases."""
+    hits, per_n, src_b = [], {}, {}
+    for src, r in raw["raw"].items():
+        bh = [lo <= v <= hi for v in r["base"]]
+        bb = float(np.mean(bh)) if bh else 0.5
+        h = [lo <= v <= hi for v in r["obs"]]
         hits += [(x, bb) for x in h]
         per_n[src], src_b[src] = len(h), bb
     n = len(hits)
     k = sum(x for x, _ in hits)
     return {"n": n, "hits": k, "q": (k + 0.5) / (n + 1.0), "per_source_n": per_n, "per_source_b": src_b,
-            "cases": hits, "factor": factor}
+            "cases": hits, "factor": raw["factor"]}
 
 
-def effect(cal: dict, p: int) -> float:
-    """Mean / sd of the per-case skill difference at claimed p: the expected skill z is effect * sqrt(n)."""
-    if cal["n"] < 2:
-        return -math.inf
+def calibrate(bank: WorldBank, c: Claim, mix: dict, hashes: set, seed: int, factor: int = 2,
+              sampler: Sampler = Sampler(), base_cache: dict | None = None) -> dict:
+    """calibrate_raw + interval_cal for the claim's own interval."""
+    return interval_cal(calibrate_raw(bank, c, mix, hashes, seed, factor, sampler, base_cache), c.lo, c.hi)
+
+
+def intervals(kind: str) -> list:
+    """Outcome intervals the designer considers: at least one / at least two / exactly one unit produced (prod), or
+    consumed (reac)."""
+    if kind == "prod":
+        return [(1, INT32_MAX), (2, INT32_MAX), (1, 1)]
+    return [(INT32_MIN, -1), (INT32_MIN, -2), (-1, -1)]
+
+
+def opposite(kind: str, lo: int, hi: int) -> tuple:
+    """b_false's interval: less than a_true's (prod) or more than it (reac), i.e. 'it does not happen (that much)'."""
+    return (INT32_MIN, lo - 1) if kind == "prod" else (hi + 1, INT32_MAX)
+
+
+def _log_binom_pmf(k: int, n: int, q: float) -> float:
+    return (math.lgamma(n + 1) - math.lgamma(k + 1) - math.lgamma(n - k + 1) + k * math.log(q) +
+            (n - k) * math.log1p(-q))
+
+
+def rate_bounds(k: int, n: int, alpha: float = ALPHA_Q) -> tuple:
+    """One-sided Clopper-Pearson bounds (each at level alpha) of a binomial rate from k hits in n."""
+    def tail_ge(q):                                          # P(X >= k | q)
+        return sum(math.exp(_log_binom_pmf(i, n, q)) for i in range(k, n + 1))
+
+    def tail_le(q):                                          # P(X <= k | q)
+        return sum(math.exp(_log_binom_pmf(i, n, q)) for i in range(0, k + 1))
+
+    def solve(f, want, increasing):
+        lo, hi = 1e-12, 1 - 1e-12
+        for _ in range(60):
+            mid = (lo + hi) / 2
+            if (f(mid) < want) == increasing:
+                lo = mid
+            else:
+                hi = mid
+        return (lo + hi) / 2
+    low = 0.0 if k == 0 else solve(tail_ge, alpha, True)
+    high = 1.0 if k == n else solve(tail_le, alpha, False)
+    return low, high
+
+
+def skill_z(cal: dict, q: float, p: int, n: float) -> float:
+    """Expected z of the skill test on n tester cases when the true hit rate is q and p is claimed, with the source
+    weights and base rates of the designer's draws (per case d = log2 p/b if hit, log2 (1-p)/(1-b) if miss)."""
     pc = clip_p(p / 1024.0)
-    d = np.array([(math.log2(pc) - math.log2(clip_p(b))) if x else (math.log2(1 - pc) - math.log2(1 - clip_p(b)))
-                  for x, b in cal["cases"]])
-    sd = float(d.std())
-    return float(d.mean()) / sd if sd > 0 else (math.inf if d.mean() > 0 else -math.inf)
+    tot = sum(cal["per_source_n"].values())
+    if tot == 0:
+        return -math.inf
+    mean = var = 0.0
+    for s, ns in cal["per_source_n"].items():
+        w, bb = ns / tot, clip_p(cal["per_source_b"][s])
+        up, down = math.log2(pc / bb), math.log2((1 - pc) / (1 - bb))
+        mean += w * (q * up + (1 - q) * down)
+        var += w * q * (1 - q) * (up - down) ** 2
+    if var <= 0:
+        return math.inf if mean > 0 else -math.inf
+    return mean / math.sqrt(var / n)
 
 
 def calibration_z(q: float, p: int, n: float) -> float:
@@ -169,14 +234,16 @@ def p_of(q: float) -> int:
 
 
 # ---------------------------------------------------------------------------------------------- the design
-# designer margins (expected z on the tester's case count). The tester needs a realised skill z > 1.96 (CI lower bound
-# > 0) and, for OVERCONFIDENT, a calibration z > 2.58 (alpha 0.01); the designer's own estimate of q adds variance
-# (factor 2: sd ~1.22), so the margins keep each realised test above its threshold with probability ~0.99.
-Z_TRUE = 4.5
-Z_OVER = 5.5
-Q_OVER = (0.5, 0.9)     # (f): calibrated rate range; near 1 the calibration z is fragile to layout differences
+# The designer evaluates expected z values analytically at the conservative end of a one-sided Clopper-Pearson bound
+# of its own estimate of q (level ALPHA_Q): skill at the lower bound, the overconfident claim's calibration rejection
+# at the upper bound plus Q_SLACK (layout-to-layout shifts). The tester needs a realised skill z > 1.96 (CI lower bound
+# > 0) and, for OVERCONFIDENT, a calibration z > 2.58 (alpha 0.01); Z_SKILL and Z_CAL keep both with high probability.
+Z_SKILL = 4.3
+Z_CAL = 4.9
+P_TRUE_MAX = 1016       # a_true's p is capped: near 1 a single unexpected miss decides calibration and skill
+Q_OVER = (0.5, 0.9)     # (f): calibrated rate range (a true claim, far enough from 1 to be overstated robustly)
 GAP_OVER = 0.1          # (f): the stated p exceeds q by at least this much (p <= P_OVER)
-Q_SLACK = 0.03          # (f): calibration z computed as if the true rate were q + Q_SLACK (layout-to-layout shifts)
+Q_SLACK = 0.02          # (f): added to the upper bound of q for the calibration z
 H_GRID = (1, 2, 4, 8)   # horizons the designer considers for reaction claims
 D_MAX = 300             # e_invariant only if -63 D is well inside the sampler range of its obs (min -63 * 400)
 
@@ -201,47 +268,52 @@ def design_e9(cfg, params, bank: WorldBank, mix: dict, hashes: set = frozenset()
                     c0 = make_claim(pre, ob[0], ob[1], ob[2], h, 512)
                     if isinstance(_decode(c0, K), str):
                         continue
-                    cal = calibrate(bank, c0, mix, set(hashes), seed + 1000 * (len(cands) + 1), factor, sampler,
-                                    cache)
-                    cands.append({"r": r, "kind": kind, "with_cond": with_cond, "h": h, "pre": pre, "obs": ob,
-                                  "cal": cal})
+                    raw = calibrate_raw(bank, c0, mix, set(hashes), seed + 1000 * (len(cands) + 1), factor, sampler,
+                                        cache)
+                    for lo, hi in intervals(kind):
+                        cands.append({"r": r, "kind": kind, "with_cond": with_cond, "h": h, "pre": pre,
+                                      "obs": (ob[0], lo, hi), "cal": interval_cal(raw, lo, hi)})
     for x in cands:
         x["n_t"] = x["cal"]["n"] / factor                     # expected tester cases
     usable = [x for x in cands if x["n_t"] >= 2 * n_min]
+    for x in usable:
+        x["q_lo"], x["q_hi"] = rate_bounds(x["cal"]["hits"], x["cal"]["n"])
     true_c = []
     for x in usable:
         if x["with_cond"] and x["cal"]["q"] >= 0.5:
-            x["z_true"] = effect(x["cal"], p_of(x["cal"]["q"])) * math.sqrt(x["n_t"])
-            if x["z_true"] >= Z_TRUE:
+            x["p_true"] = min(P_TRUE_MAX, p_of(x["cal"]["q"]))
+            x["z_true"] = skill_z(x["cal"], x["q_lo"], x["p_true"], x["n_t"])
+            if x["z_true"] >= Z_SKILL:
                 true_c.append(x)
     over_c = []
     for x in usable:
         q = x["cal"]["q"]
-        if not Q_OVER[0] <= q <= Q_OVER[1]:                  # (f) is a TRUE claim (its event usually happens) whose
-            continue                                         # rate is far enough from 1 to be overstated robustly
+        if not Q_OVER[0] <= q <= Q_OVER[1]:
+            continue
         best = None
         for p in range(p_of(q + GAP_OVER), P_OVER + 1, 8):
-            z = min(effect(x["cal"], p) * math.sqrt(x["n_t"]),
-                    calibration_z(min(1.0, q + Q_SLACK), p, x["n_t"]))
-            if best is None or z > best[0]:
-                best = (z, p)
-        if best is not None and best[0] >= Z_OVER:
-            x["z_over"], x["p_over"] = best
+            zs = skill_z(x["cal"], x["q_lo"], p, x["n_t"])
+            zc = calibration_z(min(1.0, x["q_hi"] + Q_SLACK), p, x["n_t"])
+            if zs >= Z_SKILL and zc >= Z_CAL and (best is None or min(zs, zc) > best[0]):
+                best = (min(zs, zc), p, zs, zc)
+        if best is not None:
+            x["z_over"], x["p_over"], x["z_over_skill"], x["z_over_cal"] = best
             over_c.append(x)
     claims = {}
     if true_c:
         a = max(true_c, key=lambda x: (x["z_true"], -x["r"]))
-        pa = p_of(a["cal"]["q"])
+        pa = a["p_true"]
         ca = make_claim(a["pre"], a["obs"][0], a["obs"][1], a["obs"][2], a["h"], pa)
         claims["a_true"] = encode_words(ca)
-        notes["a_true"] = {"reaction": a["r"], "observable": a["kind"], "h": a["h"], "q": a["cal"]["q"],
+        notes["a_true"] = {"reaction": a["r"], "observable": a["kind"], "interval": [a["obs"][1], a["obs"][2]],
+                           "h": a["h"], "q": a["cal"]["q"], "q_bounds": [a["q_lo"], a["q_hi"]],
                            "n_cal": a["cal"]["n"],
                            "per_source_b": a["cal"]["per_source_b"], "z": a["z_true"], "p": pa}
-        neg_lo, neg_hi = (INT32_MIN, 0) if a["kind"] == "prod" else (0, INT32_MAX)
+        neg_lo, neg_hi = opposite(a["kind"], a["obs"][1], a["obs"][2])
         claims["b_false"] = encode_words(make_claim(a["pre"], a["obs"][0], neg_lo, neg_hi, a["h"], P_OVER))
         notes["b_false"] = {"of": "a_true", "p": P_OVER}
     else:
-        why = f"no conditioned reaction claim with q >= 0.5 and z >= {Z_TRUE}"
+        why = f"no conditioned reaction claim with q >= 0.5 and skill z >= {Z_SKILL} at the lower bound of q"
         notes["a_true"] = notes["b_false"] = {"unavailable": why}
     claims["c_tautology"] = encode_words(make_claim(TRUE, [R(HEAT)], 0, INT32_MAX, 1, 1024))
     claims["d_unsatisfiable"] = encode_words(make_claim([R(HEAT), C(0), word(lang.LT)],
@@ -257,10 +329,12 @@ def design_e9(cfg, params, bank: WorldBank, mix: dict, hashes: set = frozenset()
         claims["f_overconfident"] = encode_words(make_claim(f["pre"], f["obs"][0], f["obs"][1], f["obs"][2], f["h"],
                                                             f["p_over"]))
         notes["f_overconfident"] = {"reaction": f["r"], "observable": f["kind"], "with_cond": f["with_cond"],
+                                    "interval": [f["obs"][1], f["obs"][2]],
                                     "h": f["h"],
-                                    "q": f["cal"]["q"], "z": f["z_over"], "p": f["p_over"]}
+                                    "q": f["cal"]["q"], "q_bounds": [f["q_lo"], f["q_hi"]],
+                                    "z_skill": f["z_over_skill"], "z_cal": f["z_over_cal"], "p": f["p_over"]}
     else:
-        why = f"no claim whose overstated p keeps skill and calibration z >= {Z_OVER}"
+        why = f"no claim in Q_OVER whose overstated p keeps skill z >= {Z_SKILL} and calibration z >= {Z_CAL}"
         notes["f_overconfident"] = {"unavailable": why}
     if "a_true" in claims:
         bad = list(claims["a_true"])
@@ -292,5 +366,6 @@ def _decode(c: Claim, K: int):
     return d if isinstance(d, Claim) else d.reason
 
 
-__all__ = ["design_e9", "EXPECTED", "dissipation_bound", "reaction_parts", "reaction_obs", "calibrate", "effect",
+__all__ = ["design_e9", "EXPECTED", "dissipation_bound", "reaction_parts", "reaction_obs", "calibrate",
+           "calibrate_raw", "interval_cal", "intervals", "opposite", "skill_z", "calibration_z", "rate_bounds",
            "conj", "ge", "swap_root", "TRUE"]

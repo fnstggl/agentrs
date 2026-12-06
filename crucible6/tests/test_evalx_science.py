@@ -483,6 +483,14 @@ def test_dissipation_bound_is_exact_on_the_reference_transition(world, real):
     assert lo < c.lo                                                 # falsifiable over the sampler
 
 
+def test_designer_intervals_and_opposites():
+    for kind in ("prod", "reac"):
+        for lo, hi in trackd.intervals(kind):
+            olo, ohi = trackd.opposite(kind, lo, hi)
+            assert olo <= ohi and (ohi < lo or olo > hi)              # disjoint from the claimed outcome
+    assert trackd.opposite("prod", 1, IMAX) == (IMIN, 0) and trackd.opposite("reac", IMIN, -1) == (0, IMAX)
+
+
 def test_e9_design_on_one_world(world, real):
     """The scripted scientist's claims get their expected classes on one M4-thermal world (fast settings)."""
     p, _ = world
