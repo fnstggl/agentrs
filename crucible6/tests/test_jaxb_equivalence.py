@@ -298,24 +298,6 @@ def _energy_atoms(p, s):
     return E, atoms
 
 
-def _source_chem_energy(p, s_before):
-    """Chemical energy (mu) of the matter the sources inject during the tick that starts at s_before, when it is NOT
-    already credited to ledger_energy_in. CONTRACT ISSUE CI-1 (docs/status/M.json): 3.1 step 5.2 as written credits
-    source matter to ledger_atoms_in only, so the 3.4 energy identity misses exactly this term; ref (and jaxb, via
-    SOURCE_MU_TO_ENERGY_LEDGER) add it to ledger_energy_in, in which case this returns 0."""
-    from crucible6.jaxb.core import SOURCE_MU_TO_ENERGY_LEDGER
-    if SOURCE_MU_TO_ENERGY_LEDGER:
-        return 0
-    t = int(s_before["tick"])
-    e = 0
-    for i in range(p["src_species"].shape[0]):
-        y, x = int(p["src_y"][i]), int(p["src_x"][i])
-        if (t + int(p["src_phase"][i])) % int(p["src_period"][i]) == 0 and \
-                s_before["cell_terrain"][y, x] != schema.TERRAIN_ROCK:
-            e += int(p["species_mu"][int(p["src_species"][i])])
-    return e
-
-
 def test_jaxb_invariants_conservation_and_nonnegativity():
     cfg = CFG_DEFAULT
     T = 200
@@ -324,19 +306,15 @@ def test_jaxb_invariants_conservation_and_nonnegativity():
     S = jaxb.stack([jaxb.to_jax(cfg, s) for _, s, _ in ws])
     acts = np.stack([worlds.stress_actions(cfg, np.random.default_rng([51, b]), T) for b in range(len(ws))], 1)
     base = [(_energy_atoms(p, s), s) for p, s, _ in ws]
-    prev = [s for _, s, _ in ws]
-    src_e = [0] * len(ws)
     for t in range(T):
         S, _ = jaxb.batch_step(cfg, P, S, acts[t])
         for b, st in enumerate(jaxb.to_numpy(cfg, S)):
             p = ws[b][0]
             (E0, at0), s0 = base[b]
-            src_e[b] += _source_chem_energy(p, prev[b])
-            prev[b] = st
             E, at = _energy_atoms(p, st)
             dE = (int(st["ledger_energy_in"]) - int(s0["ledger_energy_in"])
                   - int(st["ledger_energy_out"]) + int(s0["ledger_energy_out"]))
-            assert E == E0 + dE + src_e[b], (b, t)
+            assert E == E0 + dE, (b, t)          # [v1.1] C1: source mu is in ledger_energy_in
             dat = (st["ledger_atoms_in"] - s0["ledger_atoms_in"]) - (st["ledger_atoms_out"] - s0["ledger_atoms_out"])
             assert np.array_equal(at, at0 + dat), (b, t)
             for f in ("cell_matter", "cell_heat", "agent_energy", "agent_carry"):

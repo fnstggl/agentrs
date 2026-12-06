@@ -17,7 +17,6 @@ import numpy as np
 
 from .. import rng, schema
 from ..config import WorldConfig
-from .core import SOURCE_MU_TO_ENERGY_LEDGER
 
 ROCK = schema.TERRAIN_ROCK
 _I32 = np.iinfo(np.int32)
@@ -199,8 +198,7 @@ def step(cfg: WorldConfig, params: dict, state: dict, actions, coverage: dict | 
             if terrain[y, x] != ROCK:
                 matter[y, x, k] += 1
                 atoms_in += comp[k]
-                if SOURCE_MU_TO_ENERGY_LEDGER:          # contract issue CI-1, see core.py
-                    energy_in += int(params["species_mu"][k])
+                energy_in += int(params["species_mu"][k])           # [v1.1] C1: chemical energy is input
                 _bump(coverage, "source_emit")
             else:
                 _bump(coverage, "source_on_rock_skipped")
@@ -245,7 +243,8 @@ def step(cfg: WorldConfig, params: dict, state: dict, actions, coverage: dict | 
     energy_out = int(loss.sum())
 
     # 6. bookkeeping
-    denergy = [energy[i] - e_start[i] if alive[i] else 0 for i in range(A)]
+    alive_start = [int(v) for v in state["agent_alive"]]
+    denergy = [energy[i] - e_start[i] if alive_start[i] else 0 for i in range(A)]      # [v1.1] C4
     age = [age[i] + 1 if alive[i] else age[i] for i in range(A)]
     out = {
         "tick": np.int64(t + 1),
