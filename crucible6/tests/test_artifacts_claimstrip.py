@@ -6,6 +6,7 @@ import pytest
 
 from crucible6 import ref, schema
 from crucible6.artifacts import Tracker
+from crucible6.artifacts import claims
 from crucible6.artifacts import claimstrip as cs
 from crucible6.config import M2Config, M3Config
 from crucible6.evalx.science import ClaimLedger
@@ -125,17 +126,21 @@ def test_strip_records_written_directly_decode_and_scan():
     assert cs.decode_strip(s, cells[-1], W_, K).status == "MALFORMED"     # read backwards from the tail
 
 
-@pytest.mark.parametrize("case,reason", [
-    ("truncated", "CRC mismatch|too few words|overruns|does not end|multiple of 8"),
-    ("unbonded_tail", "CRC mismatch|too few words|overruns|does not end|multiple of 8"),
-    ("corrupt_symbol", "CRC mismatch"),
-    ("blank_inside_record", "blank symbol inside record"),
-    ("destroyed_middle_record", "blank record"),
-    ("trailing_record", "CRC mismatch|does not end at the CRC word"),
-    ("bad_magic", "bad magic"),
-    ("not_multiple_of_8", "multiple of 8"),
+TRUNC = "CRC mismatch|too few words|overruns|does not end|multiple of 8"
+
+
+@pytest.mark.parametrize("layout", ["cut", "per_record"])
+@pytest.mark.parametrize("case,cut_reason,per_record_reason", [
+    ("truncated", TRUNC, TRUNC),
+    ("unbonded_tail", TRUNC, TRUNC),
+    ("corrupt_symbol", "CRC mismatch", "CRC mismatch"),
+    ("blank_inside_record", TRUNC, "blank symbol inside record"),
+    ("destroyed_middle_record", TRUNC, "blank record"),
+    ("trailing_record", "CRC mismatch|does not end at the CRC word", "CRC mismatch|does not end at the CRC word"),
+    ("bad_magic", "bad magic", "bad magic"),
+    ("not_multiple_of_8", "multiple of 8", "multiple of 8"),
 ])
-def test_adversarial_strips_are_malformed_never_raise(case, reason):
+def test_adversarial_strips_are_malformed_never_raise(case, cut_reason, per_record_reason, layout):
     import re
     cfg, p = world()
     s, cells, ch = _placed(cfg)
@@ -155,16 +160,21 @@ def test_adversarial_strips_are_malformed_never_raise(case, reason):
         extra = (3, 1 + len(ch))
         s["cell_matter"][extra][0] = 1
         set_bond(s, cells[-1], extra, 1)
-        rec[extra][:8] = 5
+        rec[cells[-1]][len([v for v in rec[cells[-1]] if v]):] = 5       # fill the padding, then a full record
+        rec[extra][:16] = 5
     elif case == "bad_magic":
         rec[cells[0]][0] = 1 + (rec[cells[0]][0] % 16)
     elif case == "not_multiple_of_8":
         last = [int(v) for v in rec[cells[-1]] if v]
         rec[cells[-1]] = 0
         rec[cells[-1]][:len(last) - 3] = last[:-3]
-    r = cs.decode_strip(s, cells[0], E_, K)
-    assert r.status == "MALFORMED" and re.search(reason, r.reason), (case, r.reason)
+    r = cs.decode_strip(s, cells[0], E_, K, layout=layout)
+    reason = cut_reason if layout == "cut" else per_record_reason
+    assert r.status == "MALFORMED" and re.search(reason, r.reason), (case, layout, r.reason)
     assert r.sha256 is not None and r.claim is None
+    if layout == "cut":
+        r2 = claims.decode_claim(cfg, s, cells[0], E_)
+        assert r2.status == "MALFORMED" and r2.reason == r.reason and r2.symbols == r.symbols
 
 
 def test_symbol_out_of_range_and_wrong_world():
@@ -253,3 +263,108 @@ def test_ledger_handoff_for_symbol_level_failures():
     r = cs.decode_claim_symbols(cl.words_to_symbols(WORDS)[:-3], K)
     e = cs.to_ledger(led, r, author="slot0", tick=5)
     assert e["status"] == "MALFORMED" and e["words"] is None and e["sha256"] == r.sha256
+
+
+# ---------------------------------------------------------------------------------------------- the E9 interface
+def _spec_oracle(state, head, along):
+    """The agreed semantics written out naively (test oracle)."""
+    from crucible6.schema import DIRS
+    rec, m, B = state["cell_record"], state["cell_matter"], state["cell_bond"]
+    H, W = rec.shape[:2]
+    out, prev = [], None
+    y, x = head
+    while 0 <= y < H and 0 <= x < W and m[y, x].sum() > 0:
+        if prev is not None:
+            (py, px) = prev
+            if y == py:
+                b = B[y, min(x, px), 0]
+            else:
+                b = B[min(y, py), x, 1]
+            if b < 1:
+                break
+        out += [int(v) for v in rec[y, x]]
+        prev = (y, x)
+        y, x = y + DIRS[along][0], x + DIRS[along][1]
+    return out[:out.index(0)] if 0 in out else out
+
+
+def test_strip_symbols_matches_the_agreed_semantics_and_never_raises():
+    cfg, p = world()
+    s, cells, ch = _placed(cfg)
+    assert claims.strip_symbols(cfg, s, cells[0], E_) == cl.words_to_symbols(WORDS)
+    r = claims.decode_claim(cfg, s, cells[0], E_)
+    assert r.ok and r.claim == CLAIM and r.words == [int(w) for w in WORDS] and r.head == cells[0]
+    assert claims.find_strips(cfg, s) == [(cells[0], E_)]
+    try:
+        from crucible6.evalx.science.inscribe import reference_strip_symbols as ref_reader
+    except ImportError:
+        ref_reader = None
+    g = np.random.default_rng(11)
+    for trial in range(200):
+        s2 = {k: np.array(v, copy=True) for k, v in s.items()}
+        for _ in range(int(g.integers(0, 4))):
+            c = cells[int(g.integers(0, len(cells)))]
+            what = int(g.integers(0, 4))
+            if what == 0:
+                s2["cell_record"][c][int(g.integers(0, 16))] = int(g.integers(0, 17))
+            elif what == 1:
+                s2["cell_matter"][c] = 0
+            elif what == 2 and c != cells[-1]:
+                set_bond(s2, c, (c[0], c[1] + 1), 0)
+            else:
+                s2["cell_record"][c] = 0
+        head = cells[int(g.integers(0, len(cells)))] if trial % 3 else cells[0]
+        along = int(g.integers(0, 4))
+        want = _spec_oracle(s2, head, along)
+        assert claims.strip_symbols(cfg, s2, head, along) == want
+        if ref_reader is not None:                         # WS-N's stand-in, once merged: differential check
+            assert ref_reader(cfg, s2, head, along) == want
+        rr = claims.decode_claim(cfg, s2, head, along)
+        assert rr.status in ("OK", "MALFORMED")
+    for bad in [((99, 99), 1), ((-1, 0), 2), (None, 0), ((3, 1), 9), ((3, 1), "x")]:
+        assert isinstance(claims.strip_symbols(cfg, s, *bad), list)
+        assert claims.decode_claim(cfg, s, *bad).status in ("OK", "MALFORMED")
+    assert claims.strip_symbols(cfg, {}, cells[0], E_) == [] and claims.find_strips(cfg, {}) == []
+    assert claims.decode_claim(cfg, {}, cells[0], E_).status == "MALFORMED"
+
+
+def test_e9_geometry_round_trip_record_len_64_bandwidth_2():
+    """The E9 world's layout (record_len 64, B_s 2: 32 frames per record): dictate, INSCRIBE, decode with the agreed
+    interface; the second record is padded with blanks."""
+    cfg = tiny_config(H=6, W=8, n_agents=2, n_species=K, n_atoms=2, n_symbols=16,
+                      m2=M2Config(law_conditions=False), m3=M3Config(push_pool=False, bandwidth=2),
+                      m4=M4Config(record_len=64), agent_energy_cap=4000)
+    p = tiny_params(cfg, [[1, 0], [0, 1]], mu=(10, 10), mass=(1, 50), v2={"species_bond_aff": [3, 3]})
+    ch = cs.claim_records(WORDS, cs.record_capacity(64, 2))
+    assert len(ch) == 2 and len(ch[0]) == 64
+    cells = [(2, 2), (2, 3)]
+    m = np.zeros((6, 8, K), np.int32)
+    for c in cells:
+        m[c][0] = 1
+    s = tiny_state(cfg, matter=m, agents=[dict(pos=(3, 2), dir=N_, energy=4000), dict(pos=(0, 0), dir=E_, energy=10)])
+    set_bond(s, cells[0], cells[1], 1)
+    tr = Tracker(cfg)
+    ts = tr.init(s)
+
+    def tick(a0, fr=None):
+        nonlocal s, ts
+        u = np.zeros((2, 2), np.int32)
+        if fr is not None:
+            u[0] = fr
+        s1, ev = ref.step(cfg, p, s, np.array([a0, A_WAIT], np.int32), utter=u)
+        assert ref.invariants(cfg, p, s, s1)["ok"]
+        ts, _ = tr.step(ts, s1, ev)
+        s = s1
+        return ev
+    for k, chunk in enumerate(ch):
+        for fr in cs.dictation_frames(chunk, 2, 64):
+            tick(A_WAIT, fr)
+        assert ev_ok(tick(schema4.a_inscribe(cfg)))
+        if k == 0:
+            tick(A_TURN_R)
+            tick(A_MOVE)
+            tick(A_TURN_L)
+    assert s["cell_record"][cells[1]][len(ch[1]):].sum() == 0
+    r = claims.decode_claim(cfg, s, cells[0], E_, book=ts.book)
+    assert r.ok and r.claim == CLAIM and r.authors == [0], r.reason
+    assert claims.find_strips(cfg, s) == [(cells[0], E_)]

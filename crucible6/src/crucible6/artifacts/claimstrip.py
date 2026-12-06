@@ -4,15 +4,16 @@ Decodes c6claim/1 claims from in-world records (or from a dictated symbol stream
 parser. It never raises on bad input: every failure is a ``MALFORMED`` result with a reason, so a partial, truncated,
 corrupted or interleaved strip becomes a MALFORMED claim (verdict class MALFORMED), never an exception.
 
-**Strip layout (contract 6.1, F's reading, shared with WS-N's Track D inscription script):**
+**Strip layout (contract 6.1; the interface agreed with WS-N, docs/status/N.json M5.strip_helper_interface_for_WS_F;
+the E9 runner calls ``crucible6.artifacts.claims.strip_symbols``):**
 
-* A claim strip is a straight line of cells joined by bonds (strength >= 1), read from its HEAD cell in facing
-  order: head, head + d, head + 2d, ... while the next cell is in bounds and bonded to the previous one.
-* Each cell's record (``cell_record``, L_rec symbols, written by dictation + INSCRIBE) carries a chunk of the claim's
-  symbol stream. A record's trailing blanks (0) are padding; claim symbols are 1..16 (nibble + 1), never 0.
-* Stream = concatenation over the strip of each record with its trailing blanks removed. A blank inside a record's
-  data, or an entirely blank record before the last data record, makes the strip MALFORMED ("blank inside the
-  strip"): a strip with a destroyed or unwritten middle record is partial.
+* A claim strip is a straight line of cells read from its HEAD cell in facing order: head, head + d, head + 2d, ...
+  while the cell is in bounds, holds matter and (after the head) is bonded (>= 1) to the previous cell.
+* Records (``cell_record``, L_rec symbols each, written by dictation + INSCRIBE) are concatenated in that order and
+  the stream is CUT AT THE FIRST BLANK (0): claim symbols are 1..16 (nibble + 1), never 0, and the claim's last record
+  is padded with blanks. A destroyed or unwritten middle record therefore truncates the claim (MALFORMED).
+* Worlds whose dictated records carry fewer than L_rec symbols (L_rec % B_s != 0) need ``layout="per_record"``
+  (each record's trailing blanks are padding).
 * Words = 8 symbols each, little-endian nibbles (``claim.symbols_to_words``); then ``claim.decode_words(words, K)``
   (MAGIC, h, p, rho, lo, hi, n_pre, pre, n_obs, obs, CRC32).
 * Record capacity under dictation: the speech FIFO holds ``F = L_rec // B_s`` frames of ``B_s`` symbols, so a record
@@ -180,20 +181,35 @@ def _provenance(cells, book):
     return authors, (max(ticks) if ticks else None), rids
 
 
-def decode_strip(state, head, direction: int, K: int, book=None, max_cells: int = 256) -> ClaimStrip:
-    """Decode the claim on the strip from ``head`` in ``direction``; attach authors / tick from the tracker's
-    record book (``TrackerState.book``) when given. Never raises."""
+def decode_strip(state, head, direction: int, K: int, book=None, max_cells: int = 256,
+                 layout: str = "cut") -> ClaimStrip:
+    """Decode the claim on the strip from ``head`` in ``direction``; attach authors / tick from the tracker's record
+    book (``TrackerState.book``) when given. Never raises.
+
+    ``layout="cut"`` (default; the agreed E9 interface, ``artifacts.claims.strip_symbols``): cells while in bounds,
+    holding matter and bonded to the previous one; records concatenated; cut at the first blank. ``layout=
+    "per_record"``: each record's trailing blanks are padding (for worlds whose dictated records carry fewer than
+    L_rec symbols, L_rec % B_s != 0); a blank inside a record or a blank record before the last data record is
+    MALFORMED."""
     try:
         if "cell_record" not in state:
             return _malformed("no records in this world (v4 cell_record missing)", head=tuple(head),
                               direction=int(direction))
-        cells = strip_cells(state, head, direction, max_cells)
+        if layout == "cut":
+            from . import claims
+            cells = claims.strip_cells(None, state, head, direction)
+        else:
+            cells = strip_cells(state, head, direction, max_cells)
         recs = [[int(v) for v in np.asarray(state["cell_record"])[c]] for c in cells]
         authors, tick, rids = _provenance(cells, book)
         meta = dict(head=(int(head[0]), int(head[1])), direction=int(direction), cells=cells, records=recs,
                     authors=authors, tick=tick, record_ids=rids)
         if not cells:
-            return _malformed("head cell out of bounds", **meta)
+            return _malformed("no strip at the head (out of bounds, no matter, or no records)", **meta)
+        if layout == "cut":
+            flat = [v for r in recs for v in r]
+            syms = flat[:flat.index(0)] if 0 in flat else flat
+            return decode_claim_symbols(syms, K, **meta)
         syms, why = stream_from_records(recs)
         if syms is None:
             flat = [v for r in recs for v in r]
@@ -210,7 +226,7 @@ def _starts_with_magic(rec) -> bool:
     return sum((r[i] - 1) << (4 * i) for i in range(8)) == MAGIC
 
 
-def scan_claim_strips(state, K: int, book=None) -> list:
+def scan_claim_strips(state, K: int, book=None, layout: str = "cut") -> list:
     """Every strip whose head record starts with the c6claim/1 MAGIC word (6.2 collection). For a head cell bonded
     to several neighbours, every direction is decoded and the OK one is kept (else the longest attempt). Ordered by
     (tick, head). Never raises."""
@@ -223,7 +239,7 @@ def scan_claim_strips(state, K: int, book=None) -> list:
         for y, x in zip(*np.nonzero(rec.any(-1))):
             if not _starts_with_magic(rec[y, x]):
                 continue
-            tries = [decode_strip(state, (int(y), int(x)), d, K, book) for d in range(4)]
+            tries = [decode_strip(state, (int(y), int(x)), d, K, book, layout=layout) for d in range(4)]
             okk = [t for t in tries if t.ok]
             best = okk[0] if okk else max(tries, key=lambda t: (len(t.cells), -t.direction))
             out.append(best)
