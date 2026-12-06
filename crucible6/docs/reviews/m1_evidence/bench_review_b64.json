@@ -1,0 +1,168 @@
+{
+ "schema": "crucible6.bench.jaxb/1",
+ "started_utc": "2026-12-06T04:45:14+00:00",
+ "code_commit": "95f6d522f2e5fe9d8658ae019ff26198a273bbc3",
+ "git_dirty": false,
+ "jax": "0.12.1",
+ "jaxlib": "0.12.1",
+ "numpy": "2.5.4",
+ "python": "3.12.16",
+ "hardware": {
+  "CPU(s)": "112",
+  "Model name": "Intel(R) Xeon(R) Gold 6330 CPU @ 2.00GHz",
+  "Thread(s) per core": "2",
+  "Core(s) per socket": "28",
+  "Socket(s)": "2",
+  "Flags": "fma avx avx2 avx512f avx512dq avx512ifma avx512cd avx512bw avx512vl avx512vbmi avx512_vbmi2 avx512_vnni avx512_bitalg avx512_vpopcntdq",
+  "L2 cache": "70 MiB (56 instances)",
+  "L3 cache": "84 MiB (2 instances)",
+  "NUMA node0 CPU(s)": "0-27,56-83",
+  "NUMA node1 CPU(s)": "28-55,84-111",
+  "cores_used": [
+   "96-103",
+   "96-103",
+   "100"
+  ],
+  "loadavg_at_start": [
+   "99.79",
+   "94.63",
+   "86.07"
+  ],
+  "note": "shared machine: other workloads run on the same host, pinned cores may be shared with them; numbers are best-of-reps on a loaded host, not an isolated machine"
+ },
+ "workload": "worlds from `crucible6.gen.generate` / `initial_state` (min(B, 64) distinct generated worlds tiled to B),\nagents given 100,000 energy so every agent slot acts every tick, uniformly random valid actions pre-generated on\nthe devices (time-major [T, B, A]), `jaxb.batch_rollout(..., keep_events=False, chunk=c)` for each `--chunks`\nsetting (none = all of a device's worlds vmapped at once; auto = sequential cache-sized world groups, the default of\nthe API). Reported per (config, B, mode, chunk):\ncompile time (lower + compile) separately from steady state; steady state = best of `reps` timed calls of T ticks\nafter one warm-up call. env ticks/s = B * T / time; agent decisions/s = ticks/s * n_agents (agent slots).",
+ "modes": {
+  "d1_c8": [
+   {
+    "config": "default_32x32_a4",
+    "height": 32,
+    "width": 32,
+    "n_agents": 4,
+    "n_species": 6,
+    "R_max": 8,
+    "B": 64,
+    "devices": 1,
+    "T_per_call": 64,
+    "reps": 3,
+    "compile_s": 5.496,
+    "first_call_s": 0.4714,
+    "steady_call_s_best": 0.40139,
+    "steady_call_s_all": [
+     0.4165,
+     0.40139,
+     0.50172
+    ],
+    "env_ticks_per_s": 10204.5,
+    "agent_decisions_per_s": 40818.1,
+    "us_per_world_tick": 98.0,
+    "alive_fraction_at_end": 1.0,
+    "chunk": "none",
+    "worlds_per_chunk": 64,
+    "mode": "d1_c8",
+    "cores": "96-103"
+   },
+   {
+    "config": "default_32x32_a4",
+    "height": 32,
+    "width": 32,
+    "n_agents": 4,
+    "n_species": 6,
+    "R_max": 8,
+    "B": 64,
+    "devices": 1,
+    "T_per_call": 64,
+    "reps": 3,
+    "compile_s": 4.966,
+    "first_call_s": 0.5434,
+    "steady_call_s_best": 0.59174,
+    "steady_call_s_all": [
+     0.59174,
+     0.67912,
+     0.74224
+    ],
+    "env_ticks_per_s": 6922.0,
+    "agent_decisions_per_s": 27687.9,
+    "us_per_world_tick": 144.47,
+    "alive_fraction_at_end": 1.0,
+    "chunk": "auto",
+    "worlds_per_chunk": 4,
+    "mode": "d1_c8",
+    "cores": "96-103"
+   }
+  ],
+  "d8_c8": [
+   {
+    "config": "default_32x32_a4",
+    "height": 32,
+    "width": 32,
+    "n_agents": 4,
+    "n_species": 6,
+    "R_max": 8,
+    "B": 64,
+    "devices": 8,
+    "T_per_call": 64,
+    "reps": 3,
+    "compile_s": 4.829,
+    "first_call_s": 0.1271,
+    "steady_call_s_best": 0.08082,
+    "steady_call_s_all": [
+     0.08944,
+     0.09561,
+     0.08082
+    ],
+    "env_ticks_per_s": 50678.4,
+    "agent_decisions_per_s": 202713.5,
+    "us_per_world_tick": 19.73,
+    "alive_fraction_at_end": 1.0,
+    "chunk": "none",
+    "worlds_per_chunk": 8,
+    "mode": "d8_c8",
+    "cores": "96-103"
+   },
+   {
+    "config": "default_32x32_a4",
+    "height": 32,
+    "width": 32,
+    "n_agents": 4,
+    "n_species": 6,
+    "R_max": 8,
+    "B": 64,
+    "devices": 8,
+    "T_per_call": 64,
+    "reps": 3,
+    "compile_s": 5.33,
+    "first_call_s": 0.1143,
+    "steady_call_s_best": 0.08127,
+    "steady_call_s_all": [
+     0.08149,
+     0.09019,
+     0.08127
+    ],
+    "env_ticks_per_s": 50401.1,
+    "agent_decisions_per_s": 201604.3,
+    "us_per_world_tick": 19.84,
+    "alive_fraction_at_end": 1.0,
+    "chunk": "auto",
+    "worlds_per_chunk": 4,
+    "mode": "d8_c8",
+    "cores": "96-103"
+   }
+  ]
+ },
+ "ref": [
+  {
+   "config": "default_32x32_a4",
+   "backend": "ref",
+   "ticks_timed_per_world": 600,
+   "worlds": 3,
+   "env_ticks_per_s_best": 796.3,
+   "env_ticks_per_s_all": [
+    715.2,
+    796.3,
+    452.8
+   ],
+   "agent_decisions_per_s_best": 3185.0
+  }
+ ],
+ "finished_utc": "2026-12-06T04:46:08+00:00"
+}
