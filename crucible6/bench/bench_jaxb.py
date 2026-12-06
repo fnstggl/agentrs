@@ -202,9 +202,11 @@ def _compile(cfg, Pd, Sd, Ad, chunk, mesh, shard_map):
 
 
 def _ref_accepts_v2() -> bool:
-    import inspect
-    from crucible6 import ref
-    return "cell_bond" in inspect.getsource(ref.step) or hasattr(ref, "step_v2")
+    try:
+        from crucible6.ref import step2  # noqa: F401
+    except ImportError:
+        return False
+    return True
 
 
 def child_ref(args) -> None:

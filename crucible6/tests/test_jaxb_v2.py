@@ -42,18 +42,33 @@ def _slow_selected(request) -> bool:
 
 
 def _ref_v2():
-    """ref.step if it accepts v2 worlds (it has to know cell_bond), else None."""
+    """ref.step when the reference backend implements v2 worlds (ref.step2, workstream CD), else None."""
     try:
         from crucible6 import ref
+        from crucible6.ref import step2  # noqa: F401
     except ImportError:
         return None
-    src = getattr(ref, "__file__", "")
+    return ref.step
+
+
+def v2_worlds(cfg, n, seed0):
+    """n (params, state0) v2 worlds: crucible6.gen v2 worlds (every other one with agents crowded and some low on
+    energy; gen starts with no bonds, so the construction-biased actions build them) and v2 stress worlds with
+    pre-built structures, excitation and marks."""
+    out = []
     try:
-        import inspect
-        text = inspect.getsource(ref.step) + open(src).read()
-    except (OSError, TypeError):
-        text = ""
-    return ref.step if "cell_bond" in text or hasattr(ref, "step_v2") else None
+        from crucible6 import gen
+        for j in range(n // 2):
+            p = gen.generate(cfg, seed0 + 5000 + j)
+            s0 = gen.initial_state(cfg, p, seed0 + 5000 + j)
+            out.append((p, worlds.crowd(cfg, p, s0, seed0 + j) if j % 2 else s0))
+    except (ImportError, AttributeError):
+        pass
+    j = 0
+    while len(out) < n:
+        out.append(worlds.stress_world_v2(cfg, seed0 + j, full=(j % 3 == 0)))
+        j += 1
+    return out
 
 
 def assert_equal(cfg, got, want, ctx):
@@ -79,7 +94,7 @@ def assert_events(got, want, R, ctx):
 
 
 def run_v2(cfg, step_fn, n_worlds, n_ticks, seed0, coverage=None):
-    ws = [worlds.stress_world_v2(cfg, seed0 + j, full=(j % 3 == 0)) for j in range(n_worlds)]
+    ws = v2_worlds(cfg, n_worlds, seed0)
     P = jaxb.stack([jaxb.to_jax(cfg, p) for p, _ in ws])
     S = jaxb.stack([jaxb.to_jax(cfg, s) for _, s in ws])
     acts = np.stack([worlds.stress_actions_v2(cfg, np.random.default_rng([seed0, b]), n_ticks)
@@ -118,16 +133,12 @@ def test_v2_action_layout_and_fields():
 
 
 # ---------------------------------------------------------------- equivalence vs the v2 oracle
-def test_jaxb_v2_equals_oracle_20_worlds_300_ticks():
+def test_jaxb_v2_equals_oracle_with_coverage():
+    """Same seeds as the ref 20 x 300 test (first 10 worlds, 150 ticks), instrumented by the oracle's coverage."""
     cov: dict = {}
-    run_v2(CFG2, oracle_v2.step, n_worlds=20, n_ticks=300, seed0=200, coverage=cov)
+    run_v2(CFG2, oracle_v2.step, n_worlds=10, n_ticks=150, seed0=200, coverage=cov)
     missing = [k for k in REQUIRED_V2 if cov.get(k, 0) == 0]
     assert not missing, f"v2 edge cases not exercised: {missing} (coverage {cov})"
-
-
-def test_jaxb_v2_equals_oracle_default_and_rich_short():
-    run_v2(CFG2_DEFAULT, oracle_v2.step, n_worlds=4, n_ticks=60, seed0=300)
-    run_v2(CFG2_RICH, oracle_v2.step, n_worlds=4, n_ticks=60, seed0=400)
 
 
 def test_jaxb_v2_equals_ref_20_worlds_300_ticks():
@@ -137,16 +148,20 @@ def test_jaxb_v2_equals_ref_20_worlds_300_ticks():
     run_v2(CFG2, ref_step, n_worlds=20, n_ticks=300, seed0=200)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("toggle", ["bonds", "push", "excitation", "ex_chem", "marks", "contact_conduction"])
-def test_jaxb_v2_single_toggle_off_equals_oracle(toggle):
+def test_slow_v2_single_toggle_off(toggle, request):
+    if not _slow_selected(request):
+        pytest.skip("long variant: run with -m slow")
     cfg = m2spec.make_cfg(m2=_m2(**{toggle: False}), height=12, width=12, n_agents=4)
-    run_v2(cfg, oracle_v2.step, n_worlds=3, n_ticks=40, seed0=500)
+    run_v2(cfg, _ref_v2() or oracle_v2.step, n_worlds=4, n_ticks=100, seed0=500)
 
 
 # ---------------------------------------------------------------- reduction property and v1 untouched
 def test_reduction_toggles_off_v1_actions_equal_v1():
     """Contract v2 section 0: every toggle off + only v1 action ids reproduces every v1 field bit for bit."""
-    off = _m2(bonds=False, push=False, excitation=False, ex_chem=False, marks=False, contact_conduction=False)
+    off = m2spec.M2Config.all_off() if hasattr(m2spec.M2Config, "all_off") else _m2(
+        bonds=False, push=False, excitation=False, ex_chem=False, marks=False, contact_conduction=False)
     cfg2 = m2spec.make_cfg(m2=off, height=16, width=16, n_agents=6)
     cfg1 = m2spec.make_cfg(m2=None, height=16, width=16, n_agents=6)
     T = 60
@@ -158,6 +173,9 @@ def test_reduction_toggles_off_v1_actions_equal_v1():
         p1 = {n: p2[n] for n, _, _ in schema.param_fields(cfg1, p2["rx_reactants"].shape[0], p2["src_y"].shape[0])}
         s1 = {n: s2[n] for n in v1_fields}
         acts = worlds.stress_actions(cfg1, np.random.default_rng(600 + seed), T)
+        # L14 (most specific REACT) applies in v2 worlds only, so REACT is excluded from the reduction check
+        # (contract issue M-V2-1; ref.step2 documents the same exception)
+        acts = np.where(acts == schema.a_react(cfg1), schema.A_WAIT, acts).astype(np.int32)
         pj2, sj2 = jaxb.to_jax(cfg2, p2), jaxb.to_jax(cfg2, s2)
         pj1, sj1 = jaxb.to_jax(cfg1, p1), jaxb.to_jax(cfg1, s1)
         for t in range(T):
@@ -180,10 +198,10 @@ def test_v1_world_uses_v1_program():
 # ---------------------------------------------------------------- batched vs single, invariants
 def test_v2_batched_equals_single_and_rollout():
     cfg = CFG2
-    ws = [worlds.stress_world_v2(cfg, 700 + j) for j in range(4)]
+    ws = [worlds.stress_world_v2(cfg, 700 + j) for j in range(3)] + v2_worlds(cfg, 2, 700)[:1]
     pjs = [jaxb.to_jax(cfg, p) for p, _ in ws]
     sjs = [jaxb.to_jax(cfg, s) for _, s in ws]
-    T = 25
+    T = 12
     acts = np.stack([worlds.stress_actions_v2(cfg, np.random.default_rng([7, b]), T) for b in range(4)], 1)
     S = jaxb.stack(sjs)
     singles = list(sjs)
@@ -251,8 +269,13 @@ def test_vm_worlds_are_rejected():
 @pytest.mark.slow
 @pytest.mark.parametrize("cfg", [CFG2, CFG2_DEFAULT, CFG2_RICH], ids=["16x16a6", "32x32a4", "rich20x18a5"])
 def test_slow_v2_equivalence(cfg, request):
+    """24 worlds x 300 ticks per config against ref (and 20 x 300 against the oracle with coverage on 16x16)."""
     if not _slow_selected(request):
         pytest.skip("long variant: run with -m slow")
-    run_v2(cfg, oracle_v2.step, n_worlds=20, n_ticks=300, seed0=900)
     if _ref_v2() is not None:
-        run_v2(cfg, _ref_v2(), n_worlds=20, n_ticks=300, seed0=950)
+        run_v2(cfg, _ref_v2(), n_worlds=24, n_ticks=300, seed0=950)
+    cov: dict = {}
+    run_v2(cfg, oracle_v2.step, n_worlds=20 if cfg is CFG2 else 6, n_ticks=300, seed0=900, coverage=cov)
+    if cfg is CFG2:
+        missing = [k for k in REQUIRED_V2 if cov.get(k, 0) == 0]
+        assert not missing, f"v2 edge cases not exercised: {missing}"

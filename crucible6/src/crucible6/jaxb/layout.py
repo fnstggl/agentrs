@@ -59,6 +59,10 @@ def pad_params(cfg: WorldConfig, params: dict, rmax: int | None = None, smax: in
     smax = s_max(cfg) if smax is None else int(smax)
     R = int(np.asarray(params["rx_reactants"]).shape[0])
     S = int(np.asarray(params["src_species"]).shape[0])
+    code = params.get(m2spec.COND_PARAM)
+    if code is not None and np.any(np.asarray(code) != 0):
+        raise NotImplementedError("params carry L15 condition programs (rx_cond); jaxb integrates crucible6.law "
+                                  "when it lands - refusing to ignore them silently")
     if R > rmax or S > smax:
         raise ValueError(f"params have R={R}, S={S}; layout maxima are R_max={rmax}, S_max={smax}")
     out = {}

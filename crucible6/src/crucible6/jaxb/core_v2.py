@@ -362,7 +362,7 @@ def _step_internal_v2(cfg, p: dict, s: dict, actions):
                    _shift(cc, 0, 1, False))
             for (bnd, sn), cn in zip(nbs, ccn):
                 inp = inp + jnp.where((bnd == 0) & cc & cn, sn, 0)
-        th = jnp.maximum(1, p["ex_threshold"] - _sat_dot(matter, p["species_excitability"]))    # L6
+        th = jnp.maximum(1, p["ex_threshold_base"] - _sat_dot(matter, p["species_excitability"]))    # L6
         ex_e = p["ex_energy"]
         fire = ((e == 0) & excitable & (heat >= ex_e + 1)                                      # L5
                 & ((inp >= th) | ((heat >= p["ex_fire_heat"]) & (inp >= 0))))
@@ -434,7 +434,7 @@ def _step_internal_v2(cfg, p: dict, s: dict, actions):
     holds = jnp.sum(matter, axis=0, dtype=I32) > 0
     broken = jnp.zeros((), I32)
     release = jnp.zeros((H, W), I32)
-    if m2.bonds:
+    if True:                                     # integrity runs in every v2 world (no-op without bonds/marks/ex)
         affc = _sat_dot(matter, aff_k)
         new_planes = []
         for chn, (dy, dx) in ((0, (0, 1)), (1, (1, 0))):
@@ -450,11 +450,9 @@ def _step_internal_v2(cfg, p: dict, s: dict, actions):
             new_planes.append(jnp.where(brk, 0, jnp.where(melt, sb - 1, sb)))
         bond = jnp.stack(new_planes)
     empty = ~holds
-    if m2.excitation:
-        release = release + jnp.where(empty & (excite == 1), p["ex_energy"], 0)
-        excite = jnp.where(empty, 0, excite)
-    if m2.marks:
-        mark = jnp.where(empty, 0, mark)
+    release = release + jnp.where(empty & (excite == 1), p["ex_energy"], 0)
+    excite = jnp.where(empty, 0, excite)
+    mark = jnp.where(empty, 0, mark)
     heat = heat + release
 
     # 5.8 radiation ----------------------------------------------------------------------------------------------
@@ -503,17 +501,19 @@ def _step_internal_v2(cfg, p: dict, s: dict, actions):
         "bond_units_made": made,
         "bond_units_broken": broken,
         "push_mass": pmass,
+        "vm_steps": jnp.zeros(A, I32),            # L11: no VM in jaxb (EXEC charged and fails)
+        "vm_status": jnp.zeros(A, I32),
     }
     return out, events
 
 
 def _law_conditions(cfg, p):
     """Ruling L15 hook: per-reaction cell condition masks from generated law expressions (workstream D2,
-    crucible6.law.eval_jax). Returns None while worlds carry no condition bytecode / the package is absent."""
-    if "rx_cond" not in p:
+    crucible6.law.eval_jax, contract amendment v2.1). None while worlds carry no condition bytecode; worlds that do
+    are refused at conversion (layout.pad_params) until the evaluator is integrated."""
+    if m2spec.COND_PARAM not in p:
         return None
-    from .. import law  # noqa: F401  (D2; raises ImportError until it lands)
-    return lambda r, matter, heat, excite, bond: law.eval_jax(cfg, p, r, matter, heat, excite, bond)
+    raise NotImplementedError("L15 condition programs: crucible6.law.eval_jax not integrated yet")
 
 
 def to_internal(s: dict) -> dict:

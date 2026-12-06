@@ -250,7 +250,7 @@ def stress_world_v2(cfg, seed: int, full: bool = False):
     p["species_excitability"] = g.integers(-2, 3, K).astype(np.int32)
     p["rx_ex_drop"] = pick(0.5, 1, cfg.chemistry.activation_max, R)
     scal = {"bond_threshold": (2, 6), "bond_melt_heat": (150, 400), "ex_min": (1, 4), "ih_min": (2, 5),
-            "ex_threshold": (2, 3), "ex_refractory": (1, 3), "ex_energy": (1, 4), "ex_fire_heat": (128, 320),
+            "ex_threshold_base": (2, 3), "ex_refractory": (1, 3), "ex_energy": (1, 4), "ex_fire_heat": (128, 320),
             "econd_min": (1, 4)}
     for k, (lo, hi) in scal.items():
         p[k] = np.int32(g.integers(lo, hi + 1))

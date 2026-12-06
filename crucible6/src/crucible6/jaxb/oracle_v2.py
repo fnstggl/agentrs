@@ -339,7 +339,7 @@ def step(cfg, P: dict, st: dict, actions, coverage: dict | None = None):
                 add = np.where((bnd == 0) & cc & cn, sn, 0)
                 inp += add
                 bump("contact_conduction_input", int((add != 0).sum()))
-        th = np.maximum(1, int(P["ex_threshold"]) - _sat_dot(m, P["species_excitability"]))
+        th = np.maximum(1, int(P["ex_threshold_base"]) - _sat_dot(m, P["species_excitability"]))
         exe = int(P["ex_energy"])
         excitable = not_rock & (exv >= int(P["ex_min"]))
         fired = ((ex == 0) & excitable & (heat >= exe + 1)
@@ -380,10 +380,10 @@ def step(cfg, P: dict, st: dict, actions, coverage: dict | None = None):
         mk = int(P["species_mobility"][k])
         if mk > 0:
             m[:, :, k] = m[:, :, k] + _edge_flows(m[:, :, k], fv * mk, fh * mk, cfg.mobility_shift)
-    hold = m.sum(-1) > 0                                 # 5.7
+    hold = m.sum(-1) > 0                                 # 5.7 (every v2 world)
     rel = np.zeros((H, W), I64)
     broken = 0
-    if m2.bonds:
+    if True:
         affv = _sat_dot(m, P["species_bond_aff"])
         for ch, (dy, dx) in ((0, (0, 1)), (1, (1, 0))):
             s_ = B[:, :, ch]
@@ -399,11 +399,9 @@ def step(cfg, P: dict, st: dict, actions, coverage: dict | None = None):
             bump("bond_melted", int(melt.sum()))
             B[:, :, ch] = np.where(brk, 0, np.where(melt, s_ - 1, s_))
     empty = ~hold
-    if m2.excitation:
-        rel += np.where(empty & (ex == 1), int(P["ex_energy"]), 0)
-        ex = np.where(empty, 0, ex)
-    if m2.marks:
-        mark = np.where(empty, 0, mark)
+    rel += np.where(empty & (ex == 1), int(P["ex_energy"]), 0)
+    ex = np.where(empty, 0, ex)
+    mark = np.where(empty, 0, mark)
     heat = heat + rel
     loss = heat >> cfg.rad_shift                         # 5.8
     heat = heat - loss
@@ -447,5 +445,7 @@ def step(cfg, P: dict, st: dict, actions, coverage: dict | None = None):
         "bond_units_made": np.int32(ev["bond_units_made"]),
         "bond_units_broken": np.int32(broken),
         "push_mass": np.asarray(ev["push_mass"], np.int32),
+        "vm_steps": np.zeros(A, np.int32),
+        "vm_status": np.zeros(A, np.int32),
     }
     return out, events
