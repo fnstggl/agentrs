@@ -70,3 +70,6 @@ def test_one_step_invariants_on_arbitrary_states(world_seed, state_seed):
                 if solid0[y, x]:
                     assert s0["cell_terrain"][y, x] != TERRAIN_ROCK and (y, x) in grasped_from
     assert (ev["ok"][s0["agent_alive"] == 0] == 0).all()
+    # contract v1.1 (C4): denergy for every agent alive at the start of the tick, deaths included
+    expect = np.where(s0["agent_alive"] == 1, s1["agent_energy"].astype(np.int64) - s0["agent_energy"], 0)
+    assert np.array_equal(s1["agent_last_denergy"], expect)

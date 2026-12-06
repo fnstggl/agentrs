@@ -6,13 +6,14 @@ each cell runs r = 0..R-1 in order, which is a sequential loop over reactions ap
 where the contract defines simultaneous updates from a pre-update field (diffusion, mobile matter, radiation).
 Internal arithmetic is int64; results are stored back into the schema dtypes.
 
-Clarifications fixed here (recorded in docs/status/CD.json "contract_issues"):
+Clarifications fixed here (recorded in docs/status/CD.json "contract_issues"; C1/C4 adopted in contract v1.1):
   * C1 (energy ledger of sources): a source emission brings ``species_mu[species]`` of chemical energy into the
     world, so it is added to ``ledger_energy_in`` (and ``events["energy_in"]``); without it the section 3.4 energy
     invariant cannot hold.
   * The agent-order seed is ``params["seed"]``.
   * The energy cap is applied after every charged REACT attempt (no-op unless energy > cap).
-  * ``agent_last_denergy`` is 0 for agents dead at bookkeeping time (including agents that died this tick).
+  * [v1.1, C4] ``agent_last_denergy`` covers every agent alive at the START of the tick, including agents that die
+    during it (energy_after = 0, so the loss at death is visible); 0 only for agents already dead before the tick.
   * Action ids outside [0, n_actions) for alive agents raise ValueError (dead agents' entries are ignored).
   * A grid/agent quantity leaving the int32 range raises OverflowError instead of wrapping (admission keeps
     no-agent runs below 2**30).
@@ -300,7 +301,7 @@ def step(cfg: WorldConfig, params: dict, state: dict, actions) -> tuple[dict, di
     energy_out = int(loss.sum())
 
     # 6. bookkeeping
-    denergy = np.where(w.alive == 1, w.energy - energy_before, 0)
+    denergy = np.where(alive_at_start == 1, w.energy - energy_before, 0)   # v1.1: deaths this tick included
     age = s["agent_age"].astype(I64) + (w.alive == 1)
 
     out = {
