@@ -99,21 +99,24 @@ def test_fused_trainer_equals_python_loop():
 
 
 def test_independent_learners_learn_factorised_task_and_train_mask_freezes():
+    """C6-TEST-1: evaluated on EVERY cue for every slot (not on the shared TOY's random cue draws, whose state depends
+    on which tests ran earlier in the same worker process), after 100 updates (per-slot probabilities >= 0.98 for
+    XLA intra-op threads 1, 2 and 8 in the pilot check), with per-slot thresholds far below that."""
     fe = utter_bandit()
     PL = PopLearner(fe, PopulationSpec("independent", train_mask=(1, 1, 0)), 0, hp=SMALL)
     ls0 = PL.init()
     init, train = make_pop_train(fe, PL, n_steps=8)
-    carry, _ = train(init(ls0, jax.random.PRNGKey(0)), 60)
+    carry, _ = train(init(ls0, jax.random.PRNGKey(0)), 100)
     ls = carry["ls"]
     assert _same(ls["groups"][2]["params"], ls0["groups"][2]["params"])           # masked slot: never updated
     assert not _same(ls["groups"][0]["params"], ls0["groups"][0]["params"])
-    obs = TOY.reset()
+    cue = np.tile(np.arange(4)[:, None], (1, 3))                                  # world b shows cue b to all slots
+    obs = {"grid": np.zeros((4, 3, 3, 3, 1), np.float32), "vec": np.eye(4, dtype=np.float32)[cue]}
     d = PL.policy_dist(ls, obs, [jnp.zeros((4, 32))] * 3, first=np.ones((4, 3), bool))
-    cue = TOY.cue
-    p_act = np.take_along_axis(d["action_probs"], cue[..., None], -1)[..., 0]
-    p_sym = np.take_along_axis(d["symbol_probs"][:, :, 0], (cue + 1)[..., None], -1)[..., 0]
-    assert p_act[:, :2].mean() > 0.6 and p_sym[:, :2].mean() > 0.6               # trained slots learned both heads
-    assert p_act[:, 2].mean() < 0.4                                                # the frozen slot did not
+    p_act = np.take_along_axis(d["action_probs"], cue[..., None], -1)[..., 0].mean(0)        # per slot, all cues
+    p_sym = np.take_along_axis(d["symbol_probs"][:, :, 0], (cue + 1)[..., None], -1)[..., 0].mean(0)
+    assert (p_act[:2] > 0.8).all() and (p_sym[:2] > 0.8).all()                    # each trained slot, both heads
+    assert p_act[2] < 0.4 and p_sym[2] < 0.4                                       # the frozen slot did not
 
 
 def test_shared_update_ignores_masked_slots_data():
