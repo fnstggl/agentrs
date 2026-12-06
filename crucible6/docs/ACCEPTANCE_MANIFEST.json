@@ -159,12 +159,17 @@
    "requirement": "A randomly initialized learner acquires elementary control beyond random and frozen baselines.",
    "planned_milestone": "M1",
    "status": "IN_PROGRESS",
-   "criteria": "L1 PASSES iff for BOTH controls and BOTH co-primary metrics the paired-bootstrap 95% CI lower bound of (trained - control) is > 0 and the Holm-adjusted p < 0.05. Anything else is reported as L1 NOT PASSED, with the diagnostics (WAIT-only comparison, energy acquired, action histograms) used to separate learner limitations from environmental defects.",
+   "criteria": null,
    "criteria_history": [
     {
      "at": "2026-12-06T04:22:05+00:00",
      "criteria": "L1 PASSES iff for BOTH controls and BOTH co-primary metrics the paired-bootstrap 95% CI lower bound of (trained - control) is > 0 and the Holm-adjusted p < 0.05. Anything else is reported as L1 NOT PASSED, with the diagnostics (WAIT-only comparison, energy acquired, action histograms) used to separate learner limitations from environmental defects.",
      "note": "registered with experiment L1-A-ppo_rnn-viability-v1 before any evidence run"
+    },
+    {
+     "at": "2026-12-06T04:57:31+00:00",
+     "criteria": null,
+     "note": "L1-A criteria withdrawn as gameable/unsealed (review R-L1-1..3) before any sealed result was read; replacement criteria registered with L1-A2"
     }
    ],
    "evidence": [],
