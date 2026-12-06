@@ -32,6 +32,7 @@ REQUIREMENTS = {
     "E6": "Hidden-law structures can be generated outside the training structural distribution.",
     "E10": "Multiple world scales share validated semantics (M1 scope: reference vs batched JAX backend).",
     "E12": "Experiments resume reproducibly after process or machine interruption.",
+    "E8": "A formal verification system accepts valid proofs and rejects invalid or circular evidence.",
 }
 
 

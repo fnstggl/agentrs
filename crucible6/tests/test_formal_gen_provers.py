@@ -96,3 +96,21 @@ def test_derive_items_are_kernel_valid_with_exact_costs():
         t = node_theorem(e.g, e.rule_by_label, materialize(it, {}))
         v = verify(fd, empty(fd), t)
         assert v.accepted and v.steps == it.cost, (v, it.cost)
+
+
+def test_model_holds_fast_equals_reference_definition():
+    """gen.model_holds (broadcast tables) agrees with the assignment-by-assignment definition."""
+    n = 0
+    for seed in (SEEDS[0], SEEDS[2]):
+        G = gen.foundation(seed)
+        g = Grammar(G.foundation)
+        e = derive(G.foundation, 5, 150, 3000)
+        for it in e.items:
+            st = g.stmt(it.stmt)
+            if len({s for s in st if s in G.foundation.var_index}) > 4:
+                continue
+            for cand in (st, tuple("a1" if s == "a0" else s for s in st)):
+                if g.parse_stmt(cand) is not None:
+                    assert gen.model_holds(g, G.model, cand) == gen.model_holds_slow(g, G.model, cand)
+                    n += 1
+    assert n >= 50

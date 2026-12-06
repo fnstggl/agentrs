@@ -18,6 +18,7 @@ thm.<k>. The canonical corpus text (all submissions concatenated) is pinned by C
 from __future__ import annotations
 
 import hashlib
+import itertools
 import os
 
 from .kernel import Budget, Foundation
@@ -117,3 +118,55 @@ def corpus_text() -> str:
 
 
 CORPUS_SHA256 = "4b3f7356cf7339a3bacd13714ffa09e545d635bf9b62f9ad4bb08ea6f2d45145"
+
+
+def f0_models(n: int = 6):
+    """Finite test models of F0 (E8 T1(d)): two-valued wffs; term domain {0, 1, 2} with tables for f and g and a
+    value for 0. Model k: 0 -> k mod 3, f(a) = (a (k + 1) + k) mod 3, g(a, b) = (2 a + b (k + 2) + k^2) mod 3."""
+    out = []
+    for k in range(n):
+        f = {a: (a * (k + 1) + k) % 3 for a in range(3)}
+        g = {(a, b): (a * 2 + b * (k + 2) + k * k) % 3 for a in range(3) for b in range(3)}
+        out.append((k % 3, f, g))
+    return out
+
+
+def f0_holds(stmt, models=None) -> bool:
+    """Is the F0 |- statement true for every assignment in every given model (default: f0_models())?"""
+    from .logic import Grammar
+    fd = load_f0()
+    body = Grammar(fd).parse_stmt(tuple(stmt))
+    if body is None:
+        return False
+    wv, tv = [], []
+
+    def collect(t):
+        if isinstance(t, tuple):
+            for c in t[1:]:
+                collect(c)
+        elif t not in wv and t not in tv:
+            (wv if fd.sort[t] == "wff" else tv).append(t)
+    collect(body)
+    for zero, f, gg in models or f0_models():
+        def term(t, env):
+            if not isinstance(t, tuple):
+                return env[t]
+            if t[0] == "t0":
+                return zero
+            if t[0] == "tf":
+                return f[term(t[1], env)]
+            return gg[(term(t[1], env), term(t[2], env))]
+
+        def wff(t, env):
+            if not isinstance(t, tuple):
+                return env[t]
+            if t[0] == "wi":
+                return (not wff(t[1], env)) or wff(t[2], env)
+            return term(t[1], env) == term(t[2], env)
+        for wvals in itertools.product((False, True), repeat=len(wv)):
+            for tvals in itertools.product(range(3), repeat=len(tv)):
+                env = dict(zip(wv, wvals))
+                env.update(zip(tv, tvals))
+                if not wff(body, env):
+                    return False
+    return True

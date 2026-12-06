@@ -78,6 +78,26 @@ def random_proof(fd, entries, thm: Theorem, d: Draws, max_len: int = 40) -> Theo
     return Theorem(thm.foundation, thm.stmt, thm.ehyps, thm.dv, tuple(p))
 
 
+def t1_theorems(fd, seed: int, sat, n_ref: int = 8, n_cite: int = 4, beta_triv: int = 200):
+    """E8 T1 theorems of one generated foundation: (reference theorems, registry R_s of the first 3 of them,
+    citing theorems). Reference: `reference_theorems(fd, seed, n_ref, beta_triv)`; citing: the first n_cite of
+    `reference_theorems(fd, seed + 1, 3 * n_cite, beta_triv, registry=R_s)` whose proof cites some thm.k."""
+    from .provers import reference_theorems
+    from .registry import Registry
+    refs = [t for t, _s in reference_theorems(fd, seed, n_ref, beta_triv, sat=sat)]
+    reg = Registry(fd)
+    for t in refs[:3]:
+        reg.submit(t)
+    cites = []
+    if len(reg):
+        for t, _s in reference_theorems(fd, seed + 1, 3 * n_cite, beta_triv, sat=sat, registry=reg):
+            if any(lab.startswith(kernel.THM) for lab in t.proof):
+                cites.append(t)
+            if len(cites) >= n_cite:
+                break
+    return refs, reg, cites
+
+
 def cases_for(fd, seed: int, n_ref: int = 8, n_cite: int = 4, n_random: int = 6, beta_triv: int = 200,
               extra=(), n_sat: int = 4):
     """Cases of one foundation: [(kind, op, entries, Theorem)]. kind in valid (reference prover) / valid_cite
@@ -85,21 +105,10 @@ def cases_for(fd, seed: int, n_ref: int = 8, n_cite: int = 4, n_random: int = 6,
     random / circular (E8 T3 self and forward citations of every 4th valid case). extra: [(entries, Theorem)]
     valid cases supplied by the caller (e.g. the F0 corpus)."""
     from .mutate import circular, mutants
-    from .provers import Saturation, reference_theorems
-    from .registry import Registry
+    from .provers import Saturation
     sat = Saturation(fd, beta_triv)
-    base = [((), t) for t, _s in reference_theorems(fd, seed, n_ref, beta_triv, sat=sat)]
-    reg = Registry(fd)
-    for _e, t in base[:3]:
-        reg.submit(t)
-    cite = []
-    if len(reg):
-        for t, _s in reference_theorems(fd, seed + 1, 3 * n_cite, beta_triv, sat=sat, registry=reg):
-            if any(lab.startswith(kernel.THM) for lab in t.proof):
-                cite.append((reg.entries, t))
-            if len(cite) >= n_cite:
-                break
-    out = [("valid", "", e, t) for e, t in base] + [("valid_cite", "", e, t) for e, t in cite]
+    refs, reg, cites = t1_theorems(fd, seed, sat, n_ref, n_cite, beta_triv)
+    out = [("valid", "", (), t) for t in refs] + [("valid_cite", "", reg.entries, t) for t in cites]
     if n_sat and sat.items:
         from .logic import node_theorem
         from .provers import materialize
@@ -118,3 +127,26 @@ def cases_for(fd, seed: int, n_ref: int = 8, n_cite: int = 4, n_random: int = 6,
         if t is not None:
             out.append(("random", "", e, random_proof(fd, e, t, d)))
     return out
+
+
+def f0_cases(seed: int, n_random: int = 40, limit: int = None):
+    """E8 T6 cases of F0: the corpus in registry order (valid / valid_cite), each theorem's per_op = 2 mutants
+    (mutants(..., seed, corpus index)) and circular variants, then n_random random label sequences drawn with
+    Draws(seed, PH_CASES). limit: only the first `limit` corpus theorems (quick scale)."""
+    from . import f0
+    from .mutate import circular, mutants
+    fd = f0.load_f0()
+    items, reg = f0.corpus()
+    items = items[:limit] if limit else items
+    cases = []
+    for i, (_n, t, _v) in enumerate(items):
+        e = reg.prefix(i).entries
+        cases.append(("valid" if not e else "valid_cite", "", e, t))
+        cases += [("mutant", op, e, m) for op, _k, m in mutants(fd, e, t, seed, i, per_op=2)]
+        cases += [("circular", name, e, m) for name, m in circular(e, t)]
+    d = Draws(seed, PH_CASES)
+    for _r in range(n_random):
+        i = d.below(len(items))
+        e = reg.prefix(i).entries
+        cases.append(("random", "", e, random_proof(fd, e, items[i][1], d)))
+    return cases
