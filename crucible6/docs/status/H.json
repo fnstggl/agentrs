@@ -5,7 +5,7 @@
  "branch": "c6/h2 (C6-ISO-11 formal side; from c6/h ba47a6e88 + feat 56f622f97)",
  "updated": "2026-12-06",
  "code_commit": "eda422a20",
- "state": "C6-FORM-1/2 fixed; E8/v2 revision 3 (after R2's pre-registration review: B1, R1-R4, N1-N12) implemented and piloted at full counts on development seeds, all criteria holding at the final commit; E8/v2 proposal below supersedes E8/v1 (never run). No evaluation seeds run. C6-ISO-11 (R-E11v5-2) formal side delivered on c6/h2: formal.store (RegistryBudget, BoundedStore commit/restore, load_log/snapshot) + Registry.truncate, tested in-process; the verifier wiring is WS-O's (store_integration_for_O).",
+ "state": "C6-FORM-1/2 fixed; E8/v2 revision 3 (after R2's pre-registration review: B1, R1-R4, N1-N12) implemented and piloted at full counts on development seeds, all criteria holding at the final commit; E8/v2 proposal below supersedes E8/v1 (never run). No evaluation seeds run. C6-ISO-11 (R-E11v5-2) formal side delivered on c6/h2: formal.store (RegistryBudget, BoundedStore commit/restore, load_log/snapshot) (registry.py unchanged), tested in-process; the verifier wiring is WS-O's (store_integration_for_O).",
  "design": {
   "kernel": "formal/kernel.py, the only trusted file. Foundation(text): strict canonical Metamath-subset database ($c, $v, one global $f per variable in $v order, $a optionally in ${ $} with sorted $d pairs and $e; no $p, no comments, no includes); parse + re-serialise must reproduce the bytes; identity sha256(bytes). Theorem(foundation_hash, stmt, ehyps, dv, proof): declaration-free; proof labels = foundation $f/$a labels, h.<i> (own hypotheses), thm.<k> (registry, k < len(registry)). verify(): static checks (structure, foundation and registry hash, proof_len cap, symbols/dv/label syntax, typecodes, expr_len cap), label resolution in proof order (unknown_label / forward_or_self_reference / foreign_dependency), then Metamath RPN semantics per step (underflow, $f typecodes, $e unification, $d, expr_len, steps, stack_depth), final stack == stmt. Cost per label = 1 + len(pushed expression), exact integers; any cap exceeded -> UNKNOWN, never ACCEPT. ACCEPT carries steps, deps (all foundation $a used, transitively through cited registry entries, in foundation order) and conditional (non-empty ehyps). verify_text() parses c6thm/1 text: any Metamath declaration token anywhere ($a $c $v $f ${ $} $( $) $[ $]) -> REJECT malformed/declaration_token. reverify(foundation, registry_prefix, entry) re-checks an entry from scratch incl. proof hash and deps. step()/resolve() are exposed for FormalEnv. Pure Python, imports only hashlib/dataclasses, no I/O, deterministic (no set iteration reaches outputs).",
   "stricter_than_metamath": [
@@ -76,10 +76,6 @@
    "total": 63,
    "code": 41
   },
-  "formal/registry.py": {
-   "total": 216,
-   "code": 149
-  },
   "formal/foundations/F0.mm": {
    "total": 36
   },
@@ -126,12 +122,16 @@
   "kernel_limit_N7": "kernel.py: 499 lines total (401 code) <= 500",
   "note": "formal/adversarial.py is R2's code (vendored), not H's",
   "formal/store.py": {
-   "total": 297,
-   "code": 208
+   "total": 313,
+   "code": 217
   },
   "tests/test_formal_store.py": {
-   "total": 346,
-   "code": 281
+   "total": 367,
+   "code": 297
+  },
+  "formal/registry.py": {
+   "total": 203,
+   "code": 140
   }
  },
  "tests": {
@@ -763,9 +763,9 @@
  "C6_ISO_11": {
   "defect": "registry unbounded; post-cap reload uncapped (R-E11v5-2, M4_E11v5_REVIEW); formal side owned by WS-H",
   "delivered": [
-   "src/crucible6/formal/store.py: RegistryBudget, BoundedStore (bounded submit/submit_text, commit, restore, usage, snapshot, write_snapshot), read_log, load_log",
-   "src/crucible6/formal/registry.py: Registry.truncate(n) (additive; O(removed entries), repairs an append interrupted part-way)",
-   "tests/test_formal_store.py"
+   "src/crucible6/formal/store.py: RegistryBudget, BoundedStore (bounded submit/submit_text, commit, restore, usage, snapshot, write_snapshot), read_log, load_log, and the rollback _truncate (kept out of Registry so that Registry still has no mutation method; O(removed entries), repairs an append interrupted part-way)",
+   "tests/test_formal_store.py",
+   "registry.py and kernel.py are unchanged (byte-identical to ba47a6e88)"
   ],
   "reproduction_in_process": {
    "case": "40 distinct conditional theorems '$e |- ph $.' x (15,000 + i), 180,092-180,560 bytes each, then one of 60,000 hypotheses, time_cap_s 0.3 (ITIMER_PROF), the verifier's request path",
@@ -788,7 +788,7 @@
    "cpus": "108-111, no GPU"
   },
   "tests": [
-   "reviewer reproduction with the E11/v5 path as control (store: capped request < cap + 0.25 s CPU and < 2 s wall; control > 10x cap; bytes written < 8 MB vs > 50 MB; still serving after the cap)",
+   "reviewer reproduction (in a fresh subprocess, as the verifier role is) with the E11/v5 path as control (store: capped request < cap + 0.25 s CPU, wall < half the control's; control > 10x cap; bytes written < 8 MB vs > 50 MB; still serving after the cap)",
    "commit appends exactly the new lines; anchor.json = committed anchor; dedup writes nothing",
    "budgets: learner entries (two channels mapped to one learner), run entries, learner bytes, run bytes; refused appends rolled back; duplicates still get their index; usage bytes = log file bytes",
    "budget validation; a store never adopts an existing log",
@@ -798,7 +798,7 @@
    "the F0 corpus registers in order through the store (kernel resolves thm.k against it); FormalEnv appends through it and is bounded by it",
    "fail closed after a failed restore"
   ],
-  "deviation_note": "Made after E8/v2 revision 3 (08077787...) was proposed for registration. Gated behind the registry/verifier layer: new module formal/store.py, which neither the kernel nor the E8 runner, e8cases or the E8 tests import, and the additive Registry.truncate, which nothing E8 calls. kernel.py (499 lines) and Registry.submit/submit_text/loads/dumps/anchor/alpha_key are byte-for-byte unchanged, so nothing E8/v2 measures changes.",
+  "deviation_note": "Made after E8/v2 revision 3 (08077787...) was proposed for registration. Confined to the registry/verifier layer: one new module, formal/store.py, which neither the kernel nor the E8 runner, e8cases or the E8 tests import. kernel.py, registry.py, env.py and every other file E8/v2 measures are byte-identical to the registered c6/h commit ba47a6e88, so nothing E8/v2 measures changes.",
   "e8_invariance": {
    "check": "E8 quick run (development seeds, --scale quick, CPUs 108-111) at ba47a6e88 (the c6/h commit merged for registration) and at c6/h2 eda422a20",
    "commits": [

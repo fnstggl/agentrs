@@ -4,7 +4,8 @@ The verifier role (iso/verifier.py) used to rewrite the whole registry file afte
 after a request interrupted by its CPU cap, rebuilt the registry by replaying every entry through the kernel with
 no cap of its own (7.58 s for a 0.3 s cap after 40 entries of 180 KB). Nothing bounded the registry. `BoundedStore`
 fixes the three, in the registry/verifier layer only: kernel.py, kernel semantics and `Registry`'s verification,
-dedup, dumps and loads are unchanged (E8/v2 measures those and never uses this module).
+dedup, dumps and loads are unchanged, and Registry keeps no mutation method (E8/v2 measures those and never uses
+this module; the rollback below is this module's own `_truncate`).
 
 - **Budget** (`RegistryBudget`, declared by the experiment): entries and bytes per run and per learner. Bytes are the
   log-file bytes: the run total is the whole file, a learner's total is the bytes of its entries' lines. A submission
@@ -16,7 +17,7 @@ dedup, dumps and loads are unchanged (E8/v2 measures those and never uses this m
   `registry.log` as JSON lines (opened O_APPEND, fsynced), then the small `anchor.json` is replaced atomically.
   Bytes written per append = that entry's line.
 - **Capped recovery** (`restore`, after an interrupted request): truncate the in-memory registry back to the last
-  committed entry (`Registry.truncate`, O(removed entries), no kernel work) and check it against the committed
+  committed entry (`_truncate`, O(removed entries), no kernel work) and check it against the committed
   anchor. On any mismatch the store fails closed: every later submit is UNKNOWN registry "unavailable" and commit
   raises. Nothing is ever replayed through the kernel inside a learner request.
 - **Evaluator-side reading** (`load_log`): the full re-verification of a log against an anchor recorded outside the
@@ -36,7 +37,7 @@ import os
 from dataclasses import asdict, dataclass
 
 from .kernel import Budget, Foundation, Theorem, Verdict
-from .registry import SCHEMA, Registry, RegistryError
+from .registry import SCHEMA, Registry, RegistryError, alpha_key
 
 LOG_SCHEMA = "c6reglog/1"
 LOG_NAME, ANCHOR_NAME, SNAPSHOT_NAME = "registry.log", "anchor.json", "registry.json"
@@ -54,6 +55,21 @@ class RegistryBudget:
     def ok(self) -> bool:
         return all(type(getattr(self, k)) is int and getattr(self, k) >= 0
                    for k in ("entries", "bytes", "learner_entries", "learner_bytes"))
+
+
+def _truncate(reg: Registry, n: int) -> None:
+    """Drop reg's entries with index >= n, with their blobs and dedup keys: the rollback of an interrupted or refused
+    append, done here so that Registry itself keeps no mutation method. O(removed entries), no kernel work.
+    Registry.submit appends the entry first and sets its blob and key after it, so this also repairs an append
+    interrupted part-way (and a _truncate interrupted part-way can simply be repeated)."""
+    if type(n) is not int or not 0 <= n <= len(reg._entries):
+        raise RegistryError(f"truncate: n must be an int in [0, {len(reg._entries)}]")
+    for e in reg._entries[n:]:
+        reg._blobs.pop(e.proof_hash, None)
+        k = alpha_key(reg._fd, e.stmt, e.ehyps, e.dv)
+        if reg._keys.get(k, -1) >= n:
+            del reg._keys[k]
+    del reg._entries[n:]
 
 
 def _dump_line(obj) -> bytes:
@@ -186,7 +202,7 @@ class BoundedStore:
             return v, idx
         over = self._over()
         if over:
-            self.reg.truncate(before)
+            _truncate(self.reg, before)
             for i in [i for i in self._pending if i >= before]:
                 del self._pending[i]
             return Verdict("UNKNOWN", REASON, over), None
@@ -232,7 +248,7 @@ class BoundedStore:
         against the committed anchor. Raises RegistryError and fails closed if it does not match."""
         try:
             if len(self.reg) > self._committed:
-                self.reg.truncate(self._committed)
+                _truncate(self.reg, self._committed)
             self._pending.clear()
             if self.reg.anchor() != self.committed_anchor:
                 raise RegistryError("in-memory registry does not match the committed anchor")

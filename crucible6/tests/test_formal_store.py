@@ -92,34 +92,55 @@ def _cond(k: int) -> str:
     return _header() + "\n" + "$e |- ph $.\n" * k + "$p |- ph $= h.0 $.\n"
 
 
-def test_reviewer_reproduction_capped_request_returns_at_the_cap(tmp_path):
-    """R-E11v5-2: 40 distinct ~180 KB conditional theorems ACCEPTed under a 0.3 s cap, then one request over the cap.
-    E11/v5 (legacy control) needs seconds for the capped request (the reviewer measured 7.58 s); the store returns
-    at the cap, writes each entry once, and keeps serving."""
+def _reproduce(directory: str) -> dict:
+    """The reviewer's case on the store path and on the E11/v5 path (control). Run in a fresh process, as the
+    verifier role is: ITIMER_PROF counts the whole process's CPU, so threads left by other tests in a pytest worker
+    must not share it."""
     fd = f0.load_f0()
     texts, heavy = [_cond(15_000 + i) for i in range(40)], _cond(60_000)
-    assert 180_000 <= len(texts[0]) <= 181_000
-    res = {}
+    res = {"text_bytes": [len(texts[0]), len(texts[-1]), len(heavy)]}
     for legacy in (False, True):
-        d = tmp_path / ("legacy" if legacy else "store")
-        d.mkdir()
-        h = _Harness(str(d), fd, 0.3, legacy=legacy)
+        d = os.path.join(directory, "legacy" if legacy else "store")
+        os.mkdir(d)
+        h = _Harness(d, fd, 0.3, legacy=legacy)
         reps = [h.submit(t) for t in texts]
-        assert [r.get("index") for r in reps] == list(range(40)), reps
         c0, w0 = _cpu(), time.monotonic()
         rep = h.submit(heavy)
-        res[legacy] = {"cpu": _cpu() - c0, "wall": time.monotonic() - w0, "written": h.written, "rep": rep}
-        assert rep == {"status": "UNKNOWN", "cap": "time"}
-        assert len(h.reg) == 40 and h.reg.anchor()["n"] == 40
-        assert h.submit(_cond(3)) == {"status": "ACCEPT", "index": 40}          # still serving, nothing lost
+        r = {"indices": [x.get("index") for x in reps], "capped": rep, "cpu": _cpu() - c0,
+             "wall": time.monotonic() - w0, "written": h.written, "n_after": len(h.reg)}
+        r["after"] = h.submit(_cond(3))                                            # still serving, nothing lost
         if not legacy:
-            log = os.path.getsize(d / store.LOG_NAME)
-            header = store._dump_line(read_log((d / store.LOG_NAME).read_bytes())[0])
-            assert log == h.reg.usage()["bytes"] == h.written + len(header)       # each entry written once
-            assert load_log((d / store.LOG_NAME).read_bytes(), fd, expected=h.reg.committed_anchor).head == h.reg.head
-    new, old = res[False], res[True]
-    assert new["cpu"] < 0.3 + 0.25 and new["wall"] < 2.0, new                     # at the cap (+ restore, tiny)
-    assert old["cpu"] > 10 * 0.3, old                                              # the control reproduces the defect
+            data = open(os.path.join(d, store.LOG_NAME), "rb").read()
+            r["log_bytes"], r["usage_bytes"] = len(data), h.reg.usage()["bytes"]
+            r["header_bytes"] = len(store._dump_line(read_log(data)[0]))
+            r["written"] = h.written
+            r["log_reproduces"] = load_log(data, fd, expected=h.reg.committed_anchor).head == h.reg.head
+        res["legacy" if legacy else "store"] = r
+    return res
+
+
+def test_reviewer_reproduction_capped_request_returns_at_the_cap(tmp_path):
+    """R-E11v5-2: 40 distinct ~180 KB conditional theorems ACCEPTed under a 0.3 s cap, then one request over the cap.
+    The E11/v5 path (control) needs seconds for the capped request (the reviewer measured 7.58 s); the store returns
+    at the cap, writes each entry once, and keeps serving."""
+    import subprocess
+    import crucible6
+    path = os.pathsep.join([os.path.dirname(os.path.dirname(crucible6.__file__)), os.path.dirname(__file__)])
+    code = "import json, sys, test_formal_store as T; print(json.dumps(T._reproduce(sys.argv[1])))"
+    p = subprocess.run([sys.executable, "-c", code, str(tmp_path)], capture_output=True, text=True, timeout=900,
+                       env=dict(os.environ, PYTHONPATH=path))
+    assert p.returncode == 0, p.stderr[-3000:]
+    res = json.loads(p.stdout.strip().splitlines()[-1])
+    assert 180_000 <= res["text_bytes"][0] <= 181_000
+    new, old = res["store"], res["legacy"]
+    for r in (new, old):
+        assert r["indices"] == list(range(40)), r["indices"]
+        assert r["capped"] == {"status": "UNKNOWN", "cap": "time"} and r["n_after"] == 40, r
+        assert r["after"] == {"status": "ACCEPT", "index": 40}, r["after"]
+    assert new["log_bytes"] == new["usage_bytes"] == new["written"] + new["header_bytes"] and new["log_reproduces"]
+    assert new["cpu"] < 0.3 + 0.25, new                       # at the CPU cap (+ restore, tiny); CPU time is what
+    assert old["cpu"] > 10 * 0.3, old                         # the cap measures, so this holds on a loaded machine;
+    assert new["wall"] < old["wall"] / 2, (new, old)          # wall only relative to the control (about 15x idle)
     assert new["written"] < 8_000_000 < 50_000_000 < old["written"], (new, old)    # linear vs O(N^2) bytes
 
 
