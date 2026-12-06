@@ -281,11 +281,13 @@ def test_formal_bridge_and_short_records_refused():
         jaxb.step(bridge, jaxb.to_jax(CFG4, p), jaxb.to_jax(CFG4, s), acts)
     short = m4spec.make_cfg(m2=M2Config(), m3=M3Config(bandwidth=4), m4=M4Config(record_len=3), height=8, width=8,
                             n_agents=2)
-    from crucible6 import gen
-    p = gen.generate(short, 1)
-    s = gen.initial_state(short, p, 1)
+    from crucible6 import gen, schema
+    # M-V4-1 is enforced by the lead in schema.check_v4_config, so the configuration is refused everywhere (already at
+    # generation), not only by jaxb.
     with pytest.raises(ValueError, match="M-V4-1"):
-        jaxb.step(short, jaxb.to_jax(short, p), jaxb.to_jax(short, s), np.zeros(2, np.int32))
+        schema.check_v4_config(short)
+    with pytest.raises(ValueError, match="M-V4-1"):
+        gen.generate(short, 1)
 
 
 @pytest.mark.slow

@@ -112,6 +112,8 @@ def check_v4_config(cfg: WorldConfig) -> None:
         raise ValueError("records need m2.marks = True (contract v4 section 0)")
     if m4.formal_bridge:
         raise NotImplementedError("formal_bridge / VERIFY is dropped from M4 (ruling N10)")
+    if m4.records and int(m4.record_len) < speech_bandwidth(cfg):
+        raise ValueError("record_len must be >= the speech bandwidth B_s (M-V4-1: the speech FIFO holds no frame)")
 
 
 def a_measure(cfg: WorldConfig, q: int) -> int:
