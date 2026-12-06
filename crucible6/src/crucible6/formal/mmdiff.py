@@ -79,9 +79,10 @@ def random_proof(fd, entries, thm: Theorem, d: Draws, max_len: int = 40) -> Theo
 
 
 def cases_for(fd, seed: int, n_ref: int = 8, n_cite: int = 4, n_random: int = 6, beta_triv: int = 200,
-              extra=()):
-    """Cases of one foundation: [(kind, op, entries, Theorem)]. kind in valid / valid_cite / mutant / random.
-    extra: [(entries, Theorem)] valid cases supplied by the caller (e.g. the F0 corpus)."""
+              extra=(), n_sat: int = 4):
+    """Cases of one foundation: [(kind, op, entries, Theorem)]. kind in valid (reference prover) / valid_cite
+    (reference prover citing registry entries) / valid_sat (trivial-prover items, cheap proofs) / mutant /
+    random. extra: [(entries, Theorem)] valid cases supplied by the caller (e.g. the F0 corpus)."""
     from .mutate import mutants
     from .provers import Saturation, reference_theorems
     from .registry import Registry
@@ -98,6 +99,12 @@ def cases_for(fd, seed: int, n_ref: int = 8, n_cite: int = 4, n_random: int = 6,
             if len(cite) >= n_cite:
                 break
     out = [("valid", "", e, t) for e, t in base] + [("valid_cite", "", e, t) for e, t in cite]
+    if n_sat and sat.items:
+        from .logic import node_theorem
+        from .provers import materialize
+        stride = max(1, len(sat.items) // n_sat)
+        for it in sat.items[stride - 1::stride][:n_sat]:
+            out.append(("valid_sat", "", (), node_theorem(sat.g, sat.rule_by_label, materialize(it, {}))))
     out += [("valid", "", e, t) for e, t in extra]
     valid = list(out)
     for ci, (_k, _o, e, t) in enumerate(valid):
