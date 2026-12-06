@@ -10,31 +10,38 @@ from crucible6 import gen, ref, schema
 from crucible6.env import observe as observe_v2
 from crucible6.evalx import proc_e7 as E
 from crucible6.evalx.comm import e7oracle as O
-from crucible6.evalx.common import Context
+from crucible6.evalx.common import Context, events_digest
+from crucible6.kernel import canon
 from crucible6.ref.step3 import inbox, step_v3
 
 
 def _names(cfg):
-    B, S = O.bandwidth(cfg), cfg.n_symbols
-    g = list(schema.obs_grid_channels(cfg)) + ["unseen"] + [f"msg_{b}_{s}" for b in range(B) for s in range(S)]
-    v = list(schema.obs_vec_fields(cfg))
-    if O.hear_far_on(cfg):
-        v += [f"heard_{q}_{b}_{s}" for q in O.QUADRANTS for b in range(B) for s in range(S)]
-    return g, v
+    return E.ref_obs_names(cfg)                                   # schema's layout (v3 names appended, EL-V3-1)
 
 
 def fake_observe(cfg, params, state, drop_messages=False):
+    """Stand-in for EL's env.observe v3 on schema's layout: the base (v1 + v2) prefix from env.observe, the message
+    channels from the oracle's expectation (M14 placement), every other v3 entry zero."""
+    gnames, vnames = _names(cfg)
     base = observe_v2(np, cfg, gen.public_params(params), state)
-    msg, heard = O.expected_message_obs(cfg, params, state)
     A, V = cfg.n_agents, cfg.view
-    if drop_messages:
-        msg = np.zeros_like(msg)
-    grid = np.concatenate([np.asarray(base["grid"], np.float32), np.zeros((A, V, V, 1), np.float32),
-                           msg.reshape(A, V, V, -1).astype(np.float32)], axis=-1)
-    vec = [np.asarray(base["vec"], np.float32)]
+    grid = np.zeros((A, V, V, len(gnames)), np.float32)
+    vec = np.zeros((A, len(vnames)), np.float32)
+    nb_g, nb_v = np.asarray(base["grid"]).shape[-1], np.asarray(base["vec"]).shape[-1]
+    assert gnames.index("unseen") == nb_g and vnames.index("compass_0") == nb_v      # base = schema's prefix
+    grid[..., :nb_g] = base["grid"]
+    vec[:, :nb_v] = base["vec"]
+    msg, heard = O.expected_message_obs(cfg, params, state)
+    if not drop_messages:
+        for b in range(msg.shape[3]):
+            for q in range(msg.shape[4]):
+                grid[..., gnames.index(f"msg_{b}_{q}")] = msg[..., b, q]
     if heard is not None:
-        vec.append(heard.reshape(A, -1).astype(np.float32))
-    return {"grid": grid, "vec": np.concatenate(vec, axis=-1)}
+        for qi, q in enumerate(O.QUADRANTS):
+            for b in range(heard.shape[2]):
+                for t in range(heard.shape[3]):
+                    vec[:, vnames.index(f"heard_{q}_{b}_{t}")] = heard[:, qi, b, t]
+    return {"grid": grid, "vec": vec}
 
 
 def fakes(**kw) -> E.Backends:
@@ -140,3 +147,28 @@ def test_quick_run_with_stubs_passes_and_faulty_stubs_are_caught(tmp_path):
              backends=fakes(observe_ref=lambda c, p, s: fake_observe(c, p, s, drop_messages=True)))
     r = E.unit_task(t)
     assert r["c1"]["observation_mismatches"] > 0 or r["c1"].get("delivered_pairs", 0) == 0
+
+
+def test_real_jaxb_v3_adapter_matches_reference_when_present():
+    """C8 / C9 plumbing with the real batched backend (merged from c6/m): the adapter's jaxb step equals the
+    reference step on an E7 world (pilot seed), and observe_v3 returns schema's layout."""
+    B = E.detect_backends()
+    if not (B.status["jaxb_v3_step"]["present"] and B.status["jaxb_observe_v3"]["present"]):
+        pytest.skip("jaxb v3 not present")
+    for name in ("E7-B", "E7-T"):
+        cfg = E.build_cfg(name)
+        params, s0, _, used = gen.generate_admitted(cfg, E.PILOT_SEED_BASE[name])
+        ctrl = E.random_controller(cfg, used + 503)
+        sr = sj = s0
+        for _ in range(12):
+            a, u = ctrl(sr)
+            sr, er = B.step_ref(cfg, params, sr, a, u)
+            sj, ej = B.step_jax(cfg, params, sj, a, u)
+            R = int(params["rx_reactants"].shape[0])
+            assert canon.state_digest(sr, cfg) == canon.state_digest(sj, cfg)
+            assert events_digest(er, R) == events_digest(ej, R)
+        o = B.observe_jax(cfg, params, sr)
+        g, v = E.ref_obs_names(cfg)
+        assert o["grid"].shape == (cfg.n_agents, cfg.view, cfg.view, len(g)) and o["vec"].shape == (cfg.n_agents, len(v))
+        rep = O.check_message_obs(cfg, params, sr, o["grid"], o["vec"], g, v)
+        assert rep["mismatches"] == 0, rep                            # jaxb's message channels follow M14 too

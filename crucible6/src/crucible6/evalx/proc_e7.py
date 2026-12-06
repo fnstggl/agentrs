@@ -142,18 +142,28 @@ def detect_backends(jax: bool = True) -> Backends:
     B = Backends(step_ref=lambda c, p, s, a, u: ref.step(c, p, s, a, utter=u),
                  step_envfree=lambda c, p, s, a, u: step_v3(c, p, s, a, utter=u, environment=False),
                  inbox=lambda c, p, s: _inbox(c, p, s))
-    # env.observe v3 (EL): layout with the contract 4.2 names and a sensing route
+    # env.observe v3 (EL): the layout is schema's (EL-V3-1 appends the contract 4.2 names); the reference
+    # observation must accept the sensing input and produce exactly that layout on a probe v3 world
     try:
         obsm = importlib.import_module("crucible6.env.observe")
         pub = importlib.import_module("crucible6.env.public")
         cfg = _probe_cfg()
-        names = _ref_obs_names(obsm, cfg)
+        g, v = ref_obs_names(cfg)
         need_g, need_v = ("unseen", "msg_0_0", "assay"), ("own_utter_0_0", "recv_energy", "recv_units", "compass_0")
-        ok = all(n in names[0] for n in need_g) and all(n in names[1] for n in need_v) and hasattr(pub, "sensing_v3")
-        st["env_observe_v3"] = {"present": bool(ok), "detail": "grid/vec names include " + ", ".join(need_g + need_v)
-                                + "; env.public.sensing_v3" if ok else "v3 layout or sensing_v3 missing"}
+        names_ok = all(n in g for n in need_g) and all(n in v for n in need_v)
+        api_ok = hasattr(pub, "sensing_v3") and "sensing" in inspect.signature(obsm.observe).parameters
+        shape_ok = False
+        if names_ok and api_ok:
+            from .. import gen
+            pp = gen.generate(cfg, 9_999_999)
+            o = _observe_ref(obsm, pub, cfg, pp, gen.initial_state(cfg, pp, 9_999_999))
+            shape_ok = o["grid"].shape[-1] == len(g) and o["vec"].shape[-1] == len(v)
+        ok = names_ok and api_ok and shape_ok
+        st["env_observe_v3"] = {"present": bool(ok), "detail": (
+            f"schema layout with 4.2 names: {names_ok}; observe(..., sensing=env.public.sensing_v3(...)): {api_ok}; "
+            f"output matches the schema layout on a probe world: {shape_ok}")}
         if ok:
-            B.obs_names = lambda c: _ref_obs_names(obsm, c)
+            B.obs_names = ref_obs_names
             B.observe_ref = lambda c, p, s: _observe_ref(obsm, pub, c, p, s)
     except Exception as e:                                       # noqa: BLE001
         st["env_observe_v3"] = {"present": False, "detail": repr(e)[:200]}
@@ -199,10 +209,8 @@ def detect_backends(jax: bool = True) -> Backends:
     return B
 
 
-def _ref_obs_names(obsm, cfg):
-    for g, v in (("grid_channels", "vec_fields"),):
-        if hasattr(obsm, g) and hasattr(obsm, v):
-            return list(getattr(obsm, g)(cfg)), list(getattr(obsm, v)(cfg))
+def ref_obs_names(cfg):
+    """The observation layout: schema.obs_grid_channels / obs_vec_fields (v1 + v2 + the appended v3 names, EL-V3-1)."""
     return list(schema.obs_grid_channels(cfg)), list(schema.obs_vec_fields(cfg))
 
 

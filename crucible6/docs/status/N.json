@@ -261,8 +261,11 @@
   "pilot_runner": {
    "raw": "/workspace/crucible6-runs/acceptance/E7/pilot-pilot-20261206T125527Z-2715c9862 (pilot seeds 9,850,000+, 2 worlds x 120 ticks per config)",
    "reference_only_results": "C1 inbox/heard_count 0 mismatches (delivered 6,239; range 7,922; line of sight 1,852; outside window 5,541); C2 2,824 paid / 0 fail / 30 unaffordable / 11 expected deaths; C3 0 unexplained; C4 D1 8/8, D2 8/8; C6 0 mismatches, 291 TRANSFER_E / 267 TRANSFER_M / 51 failed (E7-T); C7 9/10 kinds",
-   "not_evaluated": "C1(ii), C5 (needs the reader's observation), C7 mark-erased kind, C8, C9: env.observe v3 and jaxb v3 / observe_v3 not on feat",
-   "stub_tests": "tests/test_evalx_e7_runner.py: with stub backends (v2 observe + oracle message channels; ref as jaxb) every criterion passes at quick scale and faulty stubs are caught (C8 field change, C9 support change, C1(ii) dropped messages, D3 mark erased, forged TRANSFER turn)"
-  }
+   "not_evaluated": "C1(ii), C5, C7 mark-erased kind, C9: EL's env.observe v3 not on feat",
+   "stub_tests": "tests/test_evalx_e7_runner.py: with stub backends (v2 observe + oracle message channels; ref as jaxb) every criterion passes at quick scale and faulty stubs are caught (C8 field change, C9 support change, C1(ii) dropped messages, D3 mark erased, forged TRANSFER turn)",
+   "raw_latest": "/workspace/crucible6-runs/acceptance/E7/pilot-pilot-20261206T133106Z-b374e646f (after merging feat with c6/m: jaxb v3 + observe_v3 present)",
+   "c8_real": "C8 with the real jaxb v3: 48 trajectories (8 generated, 40 designed episodes) bit-equal to the reference"
+  },
+  "adapter": "layout = schema.obs_grid_channels / obs_vec_fields (EL-V3-1); env.observe v3 detected only if observe(..., sensing=env.public.sensing_v3(...)) exists and returns schema's layout on a probe world; jaxb observe_v3 message channels checked against the M14 oracle in tests (0 mismatches)"
  }
 }
