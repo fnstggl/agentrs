@@ -2,7 +2,9 @@
 rulings M1-M11), STAGED here by workstream CD.
 
 ``config.py`` / ``schema.py`` are lead-owned; the exact patch is in docs/status/CD.json "schema3_patch_for_lead".
-gen and ref read every v3 name through this module, so moving it into config/schema is a change here only:
+gen and ref read every v3 name through this module. Once the patch is applied (``config.M3Config`` exists) the
+block at the end of this module turns it into a thin re-export of config / schema, so applying the patch needs no
+change to gen or ref (verified: identical v1 / v2 / v3 trajectories and the owned test suite with and without it).
 
 * ``SensorProfile`` (4.1) and ``M3Config`` (section 2 with M1 parallel channel, M2 line of sight, M3 no voice id,
   M5 assay as a declared profile capability, M6 pooled PUSH, M7 explicit respawn source, M8 shared alphabet).
@@ -18,6 +20,7 @@ import hashlib
 import json
 from dataclasses import dataclass, field
 
+from .. import config as _config
 from .. import schema
 from ..config import M2Config, WorldConfig
 
@@ -236,3 +239,17 @@ def event_fields(cfg, n_reactions: int) -> list[tuple[str, str, tuple]]:
     A, B = cfg.n_agents, bandwidth(cfg)
     return out + [("utter", "int32", (A, B)), ("heard_count", "int32", (A,)), ("transfer_e", "int32", (A,)),
                   ("transfer_units", "int32", (A,)), ("push_group", "int32", (A,)), ("born", "int32", (A,))]
+
+
+# ---------------------------------------------------------------- once config / schema carry v3 (lead patch applied)
+if hasattr(_config, "M3Config"):
+    from ..config import SCHEMA_VERSION_V3, M3Config, SensorProfile  # noqa: F811
+    WorldConfigV3 = WorldConfig                                           # noqa: F811
+    emit_control = M3Config.emit_control                                  # noqa: F811
+    bandwidth = schema.utter_bandwidth                                    # noqa: F811
+    base_n_actions = schema.base_n_actions                                # noqa: F811
+    a_transfer_m, a_transfer_e = schema.a_transfer_m, schema.a_transfer_e  # noqa: F811
+    n_actions, decode, action_cost = schema.n_actions, schema.decode_action, schema.action_cost  # noqa: F811
+    action_factors, ACTION_TYPES = schema.action_factors, schema.ACTION_TYPES  # noqa: F811
+    state_fields, param_fields, event_fields = schema.state_fields, schema.param_fields, schema.event_fields  # noqa
+    V3_HIDDEN_PARAMS, HIDDEN_PARAMS_V3 = schema.V3_PARAMS, schema.HIDDEN_PARAMS  # noqa: F811

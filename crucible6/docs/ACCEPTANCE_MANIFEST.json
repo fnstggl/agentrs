@@ -408,9 +408,29 @@
    "kind": "engineering",
    "requirement": "Multiple agents can exchange signals, manipulate shared artifacts and persist records.",
    "planned_milestone": "M3",
-   "status": "NOT_STARTED",
-   "criteria": null,
-   "criteria_history": [],
+   "status": "IN_PROGRESS",
+   "criteria": {
+    "procedure": "E7/v1 (generated v3 configurations + designed scenarios; delivery oracle, utterance cost, pooled PUSH and AND machine with both agents as users, marks persisting past the writer, TRANSFER accounting, injected faults, jaxb v3 bit-equality)",
+    "document": "crucible6/evidence/PROCEDURES.md section E7/v1",
+    "document_commit": "c6/n 5e6135635",
+    "document_sha256": "5a70a29e294eac77f5562fc94c302748bfdf93354a7d5e462f12ffe14caeceb4",
+    "rule": "all criteria E7.C1-C6 hold",
+    "note": "no pilot: coverage minima are prior guesses; a shortfall is a FAIL, a new version would be needed"
+   },
+   "criteria_history": [
+    {
+     "at": "2026-12-06T11:06:48+00:00",
+     "criteria": {
+      "procedure": "E7/v1 (generated v3 configurations + designed scenarios; delivery oracle, utterance cost, pooled PUSH and AND machine with both agents as users, marks persisting past the writer, TRANSFER accounting, injected faults, jaxb v3 bit-equality)",
+      "document": "crucible6/evidence/PROCEDURES.md section E7/v1",
+      "document_commit": "c6/n 5e6135635",
+      "document_sha256": "5a70a29e294eac77f5562fc94c302748bfdf93354a7d5e462f12ffe14caeceb4",
+      "rule": "all criteria E7.C1-C6 hold",
+      "note": "no pilot: coverage minima are prior guesses; a shortfall is a FAIL, a new version would be needed"
+     },
+     "note": "registered by the lead before any run (ref v3 and jaxb v3 not yet landed)"
+    }
+   ],
    "evidence": [],
    "review": null,
    "note": "criteria are fixed (and registered) before the first evidence run; changes after results need a DECISION_LOG entry and an independent rerun"

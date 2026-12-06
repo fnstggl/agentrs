@@ -3,7 +3,7 @@
 Format "C6S1" (all header integers little-endian):
 
     b"C6S1"                     magic
-    u32  schema_version         1 for v1 worlds, 2 for v2 worlds (crucible6.config.schema_version(cfg))
+    u32  schema_version         1 / 2 / 3 for v1 / v2 / v3 worlds (crucible6.config.schema_version(cfg))
     u32  n_fields
     per field, in schema order:
       u16 len(name)  name (ascii)
@@ -28,12 +28,12 @@ from typing import Iterable, Iterator, Mapping, Sequence
 
 import numpy as np
 
-from ..config import SCHEMA_VERSION, SCHEMA_VERSION_V2, WorldConfig, schema_version
+from ..config import SCHEMA_VERSION, SCHEMA_VERSION_V2, SCHEMA_VERSION_V3, WorldConfig, schema_version
 from .. import schema as _schema
 
 MAGIC = b"C6S1"
 SUPPORTED_SCHEMA_VERSIONS = (SCHEMA_VERSION,)          # what a generic (world-less) deserialize accepts
-WORLD_SCHEMA_VERSIONS = (SCHEMA_VERSION, SCHEMA_VERSION_V2)   # per-world headers (config.schema_version(cfg))
+WORLD_SCHEMA_VERSIONS = (SCHEMA_VERSION, SCHEMA_VERSION_V2, SCHEMA_VERSION_V3)   # per-world headers (config.schema_version(cfg))
 ALLOWED_DTYPES = ("bool", "int8", "int16", "int32", "int64", "uint8", "uint16", "uint32", "uint64",
                   "float32", "float64")
 _MAX_NDIM = 32

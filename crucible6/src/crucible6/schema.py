@@ -1,7 +1,8 @@
-"""State, parameter, action, event and observation schema (v1, and v2 for worlds with ``cfg.m2`` set) shared by every
-backend and tool. v2 fields, params, action ids and observation channels are APPENDED after the v1 ones
-(INTERFACE_CONTRACTS_v2 section 0), so every v1 name, position and action id keeps its meaning; a v1 world
-(``cfg.m2 is None``) sees exactly the v1 schema.
+"""State, parameter, action, event and observation schema (v1, v2 for worlds with ``cfg.m2`` set, v3 for worlds with
+``cfg.m3`` set) shared by every backend and tool. v2 fields, params, action ids and observation channels are APPENDED
+after the v1 ones (INTERFACE_CONTRACTS_v2 section 0), and v3 ones after the base (v1 or v2) ones (INTERFACE_CONTRACTS_v3
+section 0), so every v1 / v2 name, position and action id keeps its meaning; a world with ``cfg.m3 is None`` sees
+exactly the v1 / v2 schema.
 
 A world STATE is a flat dict of named arrays (numpy on the reference backend, jax.numpy on the batched backend;
 the batched backend adds one leading world axis to every field). World PARAMS (the generated laws and fixed maps)
@@ -30,11 +31,13 @@ A_TURN_L = 2
 A_TURN_R = 3
 # then GRASP(k) for k < K, RELEASE(k) for k < K, REACT, APPLY_HEAT, EMIT(s) for s < n_symbols (v1);
 # v2 worlds append ATTACH(rel) rel < 3, DETACH(rel) rel < 3, PUSH, ACTIVATE, MARK(v) v <= n_marks, EXEC
-# (INTERFACE_CONTRACTS_v2 3.3; rel: 0 left, 1 ahead, 2 right of the front cell). Reserved for later milestones:
-# RECORD_READ, RECORD_WRITE, TRANSFER (to another agent), MEASURE (instrument read).
+# (INTERFACE_CONTRACTS_v2 3.3; rel: 0 left, 1 ahead, 2 right of the front cell); v3 worlds append TRANSFER_M(k)
+# k < K, TRANSFER_E after the base ids c = base_n_actions (INTERFACE_CONTRACTS_v3 3.3). Reserved for later
+# milestones: RECORD_READ, RECORD_WRITE, MEASURE (instrument read).
 ACTION_TYPES = ("WAIT", "MOVE", "TURN_L", "TURN_R", "GRASP", "RELEASE", "REACT", "APPLY_HEAT", "EMIT",
-                "ATTACH", "DETACH", "PUSH", "ACTIVATE", "MARK", "EXEC")
+                "ATTACH", "DETACH", "PUSH", "ACTIVATE", "MARK", "EXEC", "TRANSFER_M", "TRANSFER_E")
 V2_ACTION_TYPES = ("ATTACH", "DETACH", "PUSH", "ACTIVATE", "MARK", "EXEC")
+V3_ACTION_TYPES = ("TRANSFER_M", "TRANSFER_E")
 
 # ---------------------------------------------------------------- v2 transition constants (contract v2)
 EX_FIRE_COST = 1          # L5: every firing radiates 1 energy unit (cell heat -> ledger_energy_out)
@@ -66,9 +69,38 @@ def v1_n_actions(cfg: WorldConfig) -> int:
     return 6 + 2 * cfg.chemistry.n_species + cfg.n_symbols
 
 
-def n_actions(cfg: WorldConfig) -> int:
+def base_n_actions(cfg: WorldConfig) -> int:
+    """The v1 or v2 action count (c in INTERFACE_CONTRACTS_v3 3.3; the v3 TRANSFER ids follow)."""
     m2 = getattr(cfg, "m2", None)
     return v1_n_actions(cfg) if m2 is None else v1_n_actions(cfg) + 10 + m2.n_marks
+
+
+def n_actions(cfg: WorldConfig) -> int:
+    c = base_n_actions(cfg)
+    return c if getattr(cfg, "m3", None) is None else c + cfg.chemistry.n_species + 1
+
+
+def _require_m3(cfg: WorldConfig):
+    m3 = getattr(cfg, "m3", None)
+    if m3 is None:
+        raise ValueError("v3 action ids exist only in v3 worlds (cfg.m3 set)")
+    return m3
+
+
+def a_transfer_m(cfg: WorldConfig, k: int) -> int:
+    _require_m3(cfg)
+    return base_n_actions(cfg) + k
+
+
+def a_transfer_e(cfg: WorldConfig) -> int:
+    _require_m3(cfg)
+    return base_n_actions(cfg) + cfg.chemistry.n_species
+
+
+def utter_bandwidth(cfg: WorldConfig) -> int:
+    """B of the v3 utterance layout (agent_utter, events utter): 0 unless a v3 world with the parallel channel."""
+    m3 = getattr(cfg, "m3", None)
+    return 0 if m3 is None or m3.channel == "emit" else int(m3.bandwidth)
 
 
 def _require_m2(cfg: WorldConfig):
@@ -108,7 +140,7 @@ def a_exec(cfg: WorldConfig) -> int:
 
 
 def decode_action(cfg: WorldConfig, a: int) -> tuple[str, int]:
-    """Flat action id -> (action type, argument) for v1 and v2 worlds; ValueError outside [0, n_actions)."""
+    """Flat action id -> (action type, argument) for v1, v2 and v3 worlds; ValueError outside [0, n_actions)."""
     K, S = cfg.chemistry.n_species, cfg.n_symbols
     b = v1_n_actions(cfg)
     m2 = getattr(cfg, "m2", None)
@@ -143,6 +175,12 @@ def decode_action(cfg: WorldConfig, a: int) -> tuple[str, int]:
             return "MARK", a - b - 8
         if a == b + 9 + m2.n_marks:
             return "EXEC", 0
+    if getattr(cfg, "m3", None) is not None:
+        c = base_n_actions(cfg)
+        if c <= a < c + K:
+            return "TRANSFER_M", a - c
+        if a == c + K:
+            return "TRANSFER_E", 0
     raise ValueError(f"action id {a} outside [0, {n_actions(cfg)})")
 
 
@@ -154,6 +192,13 @@ def action_factors(cfg: WorldConfig) -> list[tuple[str, int]]:
 def action_cost(cfg: WorldConfig, a: int) -> int:
     K = cfg.chemistry.n_species
     m2 = getattr(cfg, "m2", None)
+    m3 = getattr(cfg, "m3", None)
+    if m3 is not None:
+        kind, _ = decode_action(cfg, a)
+        if kind in V3_ACTION_TYPES:
+            return m3.transfer_cost
+        if kind == "EMIT" and m3.channel == "emit":
+            return m3.utter_cost                 # v3 3.5: the emit control mode charges utter_cost for EMIT
     if m2 is not None and a >= v1_n_actions(cfg):
         kind, _ = decode_action(cfg, a)
         return {"ATTACH": m2.attach_cost, "DETACH": m2.detach_cost, "PUSH": m2.push_cost,
@@ -202,7 +247,7 @@ def state_fields(cfg: WorldConfig) -> list[tuple[str, str, tuple]]:
         ("ledger_energy_out", "int64", ()),      # explicit sinks (radiation)
         ("ledger_atoms_in", "int64", (NA,)),     # explicit matter sources (atom units)
         ("ledger_atoms_out", "int64", (NA,)),    # explicit matter sinks (none in M1; kept for the invariant)
-    ] + _v2_state_fields(cfg)
+    ] + _v2_state_fields(cfg) + _v3_state_fields(cfg)
 
 
 def _v2_state_fields(cfg: WorldConfig) -> list[tuple[str, str, tuple]]:
@@ -214,6 +259,19 @@ def _v2_state_fields(cfg: WorldConfig) -> list[tuple[str, str, tuple]]:
         ("cell_bond", "int32", (H, W, 2)),       # [y,x,0] bond (y,x)-(y,x+1) east; [y,x,1] bond (y,x)-(y+1,x) south
         ("cell_excite", "int32", (H, W)),        # 1 excited, 0 rest, -r..-1 refractory
         ("cell_mark", "int32", (H, W)),          # 0 blank, 1..n_marks (only on cells holding matter)
+    ]
+
+
+def _v3_state_fields(cfg: WorldConfig) -> list[tuple[str, str, tuple]]:
+    """INTERFACE_CONTRACTS_v3 3.1 (appended after the base fields; empty unless cfg.m3 is set)."""
+    if getattr(cfg, "m3", None) is None:
+        return []
+    A, B = cfg.n_agents, utter_bandwidth(cfg)
+    return [
+        ("agent_utter", "int32", (A, B)),       # the utterance sent during the last tick (0 = silent, s + 1)
+        ("agent_recv_energy", "int32", (A,)),   # energy received by TRANSFER_E during the last tick
+        ("agent_recv_units", "int32", (A,)),    # matter units received by TRANSFER_M during the last tick
+        ("agent_respawn", "int32", (A,)),       # ticks until a dead slot respawns (0 otherwise)
     ]
 
 
@@ -241,7 +299,7 @@ def param_fields(cfg: WorldConfig, n_reactions: int, n_sources: int) -> list[tup
         ("src_x", "int32", (S,)),
         ("src_period", "int32", (S,)),
         ("src_phase", "int32", (S,)),
-    ] + _v2_param_fields(cfg, R)
+    ] + _v2_param_fields(cfg, R) + _v3_param_fields(cfg)
 
 
 V2_SPECIES_PARAMS = ("species_bond_aff", "species_excit", "species_inhib", "species_econd", "species_excitability")
@@ -261,28 +319,45 @@ def _v2_param_fields(cfg: WorldConfig, R: int) -> list[tuple[str, str, tuple]]:
             [(name, "int32", ()) for name in V2_SCALAR_PARAMS])
 
 
+V3_PARAMS = ("profile_species_mask",)                                           # hidden (v3 3.2)
+
+
+def _v3_param_fields(cfg: WorldConfig) -> list[tuple[str, str, tuple]]:
+    """INTERFACE_CONTRACTS_v3 3.2 (appended; empty unless cfg.m3 is set). agent_profile is public (a body knows its
+    own profile); profile_species_mask is hidden."""
+    m3 = getattr(cfg, "m3", None)
+    if m3 is None:
+        return []
+    return [("profile_species_mask", "int32", (len(m3.profiles), cfg.chemistry.n_species)),
+            ("agent_profile", "int32", (cfg.n_agents,))]
+
+
 LAYOUT_PARAMS = ("rx_valid", "src_valid")
 """Batched-layout masks (INTERFACE_CONTRACTS v1.1 params layouts): they reveal reaction/source counts (D6-14, EL-C2)."""
 
 HIDDEN_PARAMS = ("species_comp", "species_mu", "species_mass", "species_cond", "species_mobility", "rx_reactants",
                  "rx_products", "rx_activation", "rx_catalyst", "rx_delta_e", "terrain_cond", "src_period",
-                 "src_phase", "seed") + V2_PARAMS + LAYOUT_PARAMS
+                 "src_phase", "seed") + V2_PARAMS + LAYOUT_PARAMS + V3_PARAMS
 """Params a learner must never receive (evaluator / world side only). Observations are physical measurements of
 the local neighbourhood (crucible6.env.observe); laws are only knowable through their consequences. Includes the v2
 laws (absent from v1 params) and the batched layout masks (D6-14)."""
 
 
-# ---------------------------------------------------------------- events (fixed shapes, v1.1 3.2 then v2 3.10)
+# ---------------------------------------------------------------- events (fixed shapes, v1.1 3.2, v2 3.10, v3 3.10)
 def event_fields(cfg: WorldConfig, n_reactions: int) -> list[tuple[str, str, tuple]]:
     A, NA, H, W = cfg.n_agents, cfg.chemistry.n_atoms, cfg.height, cfg.width
     out = [("actions", "int32", (A,)), ("ok", "int32", (A,)), ("died", "int32", (A,)),
            ("rx_cell_count", "int32", (n_reactions,)), ("rx_agent_count", "int32", (n_reactions,)),
            ("energy_in", "int64", ()), ("energy_out", "int64", ()), ("atoms_in", "int64", (NA,))]
-    if getattr(cfg, "m2", None) is None:
-        return out
-    return out + [("act_front", "int32", (A, 2)), ("act_dir", "int32", (A,)), ("origin", "int32", (H, W)),
-                  ("ex_fired", "int32", ()), ("bond_units_made", "int32", ()), ("bond_units_broken", "int32", ()),
-                  ("push_mass", "int32", (A,)), ("vm_steps", "int32", (A,)), ("vm_status", "int32", (A,))]
+    if getattr(cfg, "m2", None) is not None:
+        out += [("act_front", "int32", (A, 2)), ("act_dir", "int32", (A,)), ("origin", "int32", (H, W)),
+                ("ex_fired", "int32", ()), ("bond_units_made", "int32", ()), ("bond_units_broken", "int32", ()),
+                ("push_mass", "int32", (A,)), ("vm_steps", "int32", (A,)), ("vm_status", "int32", (A,))]
+    if getattr(cfg, "m3", None) is not None:
+        B = utter_bandwidth(cfg)
+        out += [("utter", "int32", (A, B)), ("heard_count", "int32", (A,)), ("transfer_e", "int32", (A,)),
+                ("transfer_units", "int32", (A,)), ("push_group", "int32", (A,)), ("born", "int32", (A,))]
+    return out
 
 
 # ---------------------------------------------------------------- observation layout (elementary interface, Track A)

@@ -374,3 +374,79 @@ integrated pipeline's differences (snapshot evaluation, admission with condition
 
 **Does not establish:** that learners can infer or transfer to these laws (L2/L4); novelty within the training size
 limits (D1); behaviour of the batched backend's condition gate (an E10/v2 matter).
+
+---
+
+## E7/v1 — multiple agents exchange signals, manipulate shared artifacts and persist records  (`E7/v1`)
+
+Contract: INTERFACE_CONTRACTS_v3 (adopted D6-25, rulings M1-M11), sections 3.5-3.10 (utterances, delivery,
+TRANSFER, pooled PUSH, invariants), 4.1-4.2 (profiles, observation v3), 7 (marks as records), 9 (E7) and 8.5 ("E7
+passes on both backends"). Engineering acceptance, Track D (scripted controllers with privileged design, honest
+perception); nothing here is evidence of learning or of agents choosing to communicate.
+
+**Prerequisites (the runner refuses otherwise).** ref v3 (`ref.step(cfg, params, state, actions, utter)`,
+`env.observe` v3) is merged into c6/n from c6/cd; the commit is recorded. jaxb v3 is required for E7.C6 only: if it is
+not available at run time, C6 is recorded as FAIL ("batched backend unavailable") and E7 cannot pass; the same
+version is rerun once jaxb v3 lands (criteria unchanged).
+
+**Generated units.** Three v3 configurations on the default v2 base, `n_symbols = 4`, parallel channel (ruling M1),
+line of sight on (ruling M2 default), no voice id (M3), shared mark/speech alphabet (M8):
+* `E7-A`: `M3Config()` defaults (bandwidth 2, comm_range 3, default profile), 6 agents;
+* `E7-B`: bandwidth 3, comm_range 5 (`hear_far` on), two profiles alternating over slots (default; radius 1 with
+  messages), 6 agents;
+* `E7-C`: comm_range -1 (unlimited), 8 agents.
+10 admitted worlds per configuration (`gen.generate_admitted`, seeds `8,000,000 + 100,000 * config_index + i`),
+300 ticks each. Controller (state-independent, `rng.hash4` on STREAM_LEARNER with seed `seed_used + 503`): actions
+uniform over all v3 action ids, except that 1/4 of the draws are TRANSFER_E or TRANSFER_M(k); each utterance position
+is non-silent with probability 1/2, symbol uniform in [1, S]. Every action and utterance is recorded.
+
+**Designed units (Track D, `crucible6.artifacts.trackd` designs).** 8 placement variants each (4 rotations x mirror)
+of: (D1) a bonded boulder of mass in (push_force, 2 push_force] between two agents; (D2) a designed AND-gated
+excitation machine with two activation pads; (D3) a record scenario: agent A writes a mark (MARK v) on a matter cell
+and then dies of energy exhaustion; agent B walks to a cell from which the marked cell is in its window.
+
+**Criteria (all must hold).**
+* **E7.C1 delivery and cost** (generated units, every tick, every ordered pair i != j): an independent delivery
+  oracle written from the contract text decides `heard(i -> j)` = both alive AND Chebyshev distance <= comm_range
+  (or unlimited) AND j's profile has `messages` AND no ROCK cell strictly between them on the lattice line
+  (Bresenham). The receiver's observation must encode exactly the senders the oracle says it hears, with exactly
+  the symbols sent (grid `msg_{b}_{s}` at the sender's window cell, or the `heard_{q}_{b}_{s}` summary, as the
+  implemented observation places it; the placement rule found in the code is recorded); `events["heard_count"]`
+  must equal the oracle's count. Cost, by a per-tick counterfactual (the same tick re-run from the same state with
+  speaker i silent, same actions): speaker i's energy differs by exactly `n_nonsilent * utter_cost` and the heat at
+  its post-action cell by the same amount when affordable, with every other field equal except utterance fields
+  and events; when unaffordable, `agent_utter[i]` is all zero and nothing differs. Zero mismatches. Coverage
+  minimums: >= 5,000 delivered utterance-receiver pairs, >= 5,000 range non-deliveries, >= 50 line-of-sight
+  blocks, >= 200 `hear_far` summary deliveries (E7-B/E7-C), >= 20 unaffordable (lost) utterances.
+* **E7.C2 shared artifact** (D1, D2; 8/8 variants each): a single agent's pooled PUSH on the boulder fails (no
+  displacement, push_cost charged); two agents' simultaneous same-direction intents with front cells in the
+  component move it exactly one cell, each paying `w = 1 + (mass >> (push_mass_shift + 1))`, with exact
+  invariants; the AND-gated machine converts only in ticks where both pads were activated in coincidence (>= 1
+  conversion per variant with coincident activation, 0 in a single-agent control episode of equal length and
+  activation budget); the v2 6.3 artifact tracker records both agents as users of the moved component and of the
+  machine.
+* **E7.C3 persistent record** (D3; 8/8 variants): after A's death, B's observation shows the mark (marks channel
+  = v at the marked cell). The run is recorded in a `kernel.RunStore` (trace level 3) with a checkpoint after A's
+  death; a fresh process restores that checkpoint and replays to B's perception tick: every replayed state hash
+  equals the live run's and B's observation there equals the live observation byte for byte.
+* **E7.C4 TRANSFER and accounting** (generated units, every tick): the energy and atom identities of contract
+  v3 3.10 hold exactly (utterance cost as heat; births ledgered if any); every TRANSFER attempt succeeds iff an
+  alive agent stands on the giver's front cell and the amount n of contract 3.7 is > 0; on success the giver loses
+  exactly n (energy, or units of k), the receiver gains n minus any cap excess (which appears as heat at the
+  receiver's cell), and the receiver's `agent_recv_energy` / `agent_recv_units` after the tick equal what it
+  received; failed transfers move nothing (cost charged). Zero mismatches. Coverage minimums: >= 200 successful
+  TRANSFER_E, >= 100 successful TRANSFER_M, >= 200 failed transfers.
+* **E7.C5 checker power** (negative controls, each injected into a copy of a real transition or observation at a
+  hash-chosen tick; every one must be reported at that tick): a delivered symbol altered; a message shown to an
+  out-of-range receiver; a line-of-sight-blocked pair delivered; an utterance charged twice; a TRANSFER_E that
+  creates one unit of energy; a `recv_*` field off by one; the mark erased in the restored D3 state. 7/7 kinds
+  detected, 100% of injections.
+* **E7.C6 both backends**: every generated trajectory (recorded actions and utterances) and every designed episode
+  replayed on jaxb v3 equals the reference bit for bit (canonical state hash and events after every tick).
+
+**Does not establish:** that learners exchange signals or that signals carry meaning (L3); that records improve
+collective learning (L8); behaviour at population scale (M11: deferred to M7).
+
+**No pilot has been run for E7/v1** (ref v3 does not exist yet); the coverage minimums are conservative guesses
+from the M3 prototypes (2,591 listener interventions in the scout/forager prototype) and are part of the
+preregistration. A coverage shortfall is reported as FAIL of that criterion.

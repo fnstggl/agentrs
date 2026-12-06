@@ -156,6 +156,32 @@ def unpaired_bootstrap(a: Iterable[float], b: Iterable[float], n_resamples: int 
             "low_n": min(len(a), len(b)) < MIN_N, "dropped": da_ + db_}
 
 
+def hierarchical_bootstrap(diff, n_resamples: int = BOOTSTRAP_RESAMPLES, seed: int = 0, delta: float = 0.0,
+                           level: float = 0.95) -> dict:
+    """Paired hierarchical bootstrap of a crossed design: ``diff[S, W]`` = (condition - control) per learner seed s
+    and evaluation world w (both conditions on the same seeds and worlds). Each resample draws seeds and worlds with
+    replacement (crossed: the same world indices for every drawn seed) and takes the mean. Returns the observed
+    mean, the percentile CI and the one-sided p for H0: mean <= delta, ``(1 + #{means <= delta}) / (R + 1)``.
+    Non-finite cells raise (a failed run is never dropped silently)."""
+    D = np.asarray(diff, dtype=np.float64)
+    if D.ndim != 2 or D.size == 0:
+        raise ValueError("diff must be a non-empty [seeds, worlds] array")
+    if not np.all(np.isfinite(D)):
+        raise NonFiniteError("non-finite cell in the hierarchical design")
+    S, W = D.shape
+    g = np.random.default_rng(seed)
+    means = np.empty(int(n_resamples))
+    for r in range(int(n_resamples)):
+        si = g.integers(0, S, S)
+        wi = g.integers(0, W, W)
+        means[r] = D[np.ix_(si, wi)].mean()
+    q = round(50.0 * (1.0 - level), 12)
+    lo, hi = np.percentile(means, [q, 100 - q])
+    return {"mean": float(D.mean()), "ci": [float(lo), float(hi)], "level": level, "delta": float(delta),
+            "p_one_sided": float((1 + np.sum(means <= delta)) / (n_resamples + 1)), "n_seeds": int(S),
+            "n_worlds": int(W), "n_resamples": int(n_resamples), "seed": int(seed), "low_n": S < MIN_N}
+
+
 # ---------------------------------------------------------------------------- multiple comparisons
 def holm(p_values: Sequence[float]) -> list[float]:
     """Holm step-down adjusted p-values, in the input order (C5 ``holm``)."""
@@ -188,4 +214,4 @@ def holm_dict(pvals: Mapping[str, float], alpha: float = ALPHA) -> dict:
 
 
 __all__ = ["MIN_N", "BOOTSTRAP_RESAMPLES", "ALPHA", "NonFiniteError", "mean_ci", "proportion_ci", "paired_bootstrap",
-           "one_sided_bootstrap_p", "sign_flip_p", "unpaired_bootstrap", "holm", "holm_dict"]
+           "one_sided_bootstrap_p", "sign_flip_p", "unpaired_bootstrap", "hierarchical_bootstrap", "holm", "holm_dict"]

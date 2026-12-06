@@ -214,5 +214,30 @@
     "D5_isolated_unseen_conditions_change_firing": "126/195"
    }
   }
+ },
+ "M3": {
+  "contract": "INTERFACE_CONTRACTS_v3 (adopted D6-25, rulings M1-M11), merged at feat b8c7a7803",
+  "implemented": {
+   "evalx.comm.metrics": "EGG v0.1.0 ports (numpy only): entropy / entropy_dict, mutual_info, mi_test (permutation null, p = (1 + #{null >= obs}) / (1 + P), I/H(Z)), levenshtein, pairwise Hamming, message distances (edit = Levenshtein / mean length), spearman (average ranks), topsim + topsim_test (seeded subsample <= 600, permuted-Z null), gap_mi_first_second, posdis, bosdis (symbol 0 ignored), disentanglement_test (permuted-Z controls), message_units (window W_m), comm_report",
+   "evalx.comm.meanings": "MeaningRegistry: register (rationale + asymmetry reason required) -> seal (manifest with source sha256, refuses to overwrite a different one) -> assert_sealed_before(run start) -> evaluate; refuses roots inside crucible6/src; obs_decodability (held-out ridge decoder from the listener's own observation features vs majority baseline, permutation p)",
+   "evalx.comm.controls": "C1 ablate, C2 shuffle (Sattolo derangement over evaluation episodes per sender slot), C3 random from the pooled non-silent channel marginal (silence kept), C4 delay k, apply_control (offline), OnlineControl (per-tick delivery filter for rollouts), matched_compute_mismatches (C5)",
+   "evalx.comm.causal": "js_divergence; cic (policy-level, K counterfactual messages from P_hat(M), via an evaluator-only policy_dist probe, bootstrap CIs, flip rate); flip_rate (deterministic listeners); message_swap_fork (world fork: deep copy, sender's agent_utter replaced, both branches rolled out with the same policies; listener first-action flip, first divergent tick, outcome difference); swap_study",
+   "evalx.comm.transmission": "code_mapping, mapping_overlap, protocol_persistence (T3), adoption (T2), curve_auc, newcomer_gain (T1, paired by seed), cross_play (self- vs cross-play gap with a population bootstrap)",
+   "evalx.comm.decision": "l3_template / evaluate_l3 (PRIMARY meaning-free: task benefit vs C1-C3 with hierarchical bootstrap + Holm vs delta_Y, CIC CI > 0, learned vs init and vs C5; >= 2 independent learners or groups and >= n_seeds_min; shared-policy runs report-only per M10; SECONDARY I(M;Z) gating only if registered), l8_template / evaluate_l8 (AUC vs C5 and marks-off, mid-training ablation, record removal probes)",
+   "evalx.stats.hierarchical_bootstrap": "paired crossed bootstrap over learner seeds x worlds with one-sided p vs delta"
+  },
+  "golden": "posdis 0.978656 on EGG's torch-seeded sample (embedded; also checked against torch regeneration) incl. zero padding; bosdis 1.0 (Chaabouni example); topsim 1.0 (Hamming and edit); entropy_dict / calc_entropy doctests; spearman and Hamming equal scipy",
+  "tests": "tests/test_evalx_comm_metrics.py (8), tests/test_evalx_comm_layer.py (9); all evalx tests 46 passed, 4 skipped (slow / integration-dependent)",
+  "E7": "procedure + criteria preregistered as PROCEDURES.md E7/v1 (append only); not implemented or run: waits for ref v3 on c6/cd (C1-C5) and jaxb v3 (C6)",
+  "needs_from_other_workstreams": [
+   {
+    "to": "EL",
+    "what": "PopLearner.policy_dist(ls, obs, rec_state) evaluator-only probe (contract 6) for causal.cic; an intervene(obs, m') helper on the v3 observation layout (msg_{b}_{s} grid channels / heard_{q}_{b}_{s} summary) or the layout spec so evalx writes it; logs of delivered utterances per episode for C2/C3"
+   },
+   {
+    "to": "CD",
+    "what": "v3 observe must accept a delivery filter (controls.OnlineControl.deliver) applied to receivers' view only, so C1-C4 never change the world state or speakers' costs"
+   }
+  ]
  }
 }
