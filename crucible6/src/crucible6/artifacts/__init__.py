@@ -18,7 +18,8 @@ from .labelling import components_bfs, degree, label, labels_of, support  # noqa
 from .spec import ArtifactSpec  # noqa: F401
 from .tracker import (ArtifactInfo, Tracker, TrackerState, describe, footprint, root_of, shape_hash,  # noqa: F401
                       subtree, track_sequence)
-from .probe import loose_matter_placebo, probe, removal, run, run_branches  # noqa: F401
+from . import probe  # noqa: F401  (module: removal, run_branches, probe_with_controls, run)
+from .probe import loose_matter_placebo, probe_with_controls, removal, run_branches  # noqa: F401
 from .lineage import (LineageLog, dependency_edges, depth, evaluate_dependencies, reuse_events,  # noqa: F401
                       reuse_summary, track_store)
 from .backends import Backend, prototype_backend, ref_backend, ref_v2_available, store_backend  # noqa: F401

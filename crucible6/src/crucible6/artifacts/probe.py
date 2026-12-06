@@ -5,7 +5,7 @@ counterfactual branch B that differ only by a removal is caused by the removal (
 
     s_b, sink = removal(backend, state_t0, F, "unbond")        # explicit probe-sink accounting
     rep = run_branches(backend, state_t0, F, "unbond", horizon, actions)          # one probe
-    rep = probe(backend, state_t0, F, actions, horizon, placebo=F_inert)          # + mandatory controls, verdict
+    rep = probe_with_controls(backend, state_t0, F, actions, horizon, placebo=F_inert)   # + controls, verdict
     rep = run(store, sha, F, "unbond", horizon)                                   # kernel run store: open loop
                                                                                   # on the recorded actions
 
@@ -225,7 +225,7 @@ def loose_matter_placebo(state, F: np.ndarray, n: int | None = None, avoid_agent
     return out
 
 
-def probe(backend: Backend, state0, F: np.ndarray, actions, horizon: int, mode: str = "unbond", *,
+def probe_with_controls(backend: Backend, state0, F: np.ndarray, actions, horizon: int, mode: str = "unbond", *,
           placebo: np.ndarray | None = None, placebo_kind: str | None = None, policy_factory=None,
           keep_series: bool = False) -> dict:
     """The removal probe of F with both mandatory controls and a structured verdict (contract 6.4, E5).
@@ -259,7 +259,7 @@ def probe(backend: Backend, state0, F: np.ndarray, actions, horizon: int, mode: 
 
 
 def compact(report: dict) -> dict:
-    """A short view of a ``probe`` / ``run_branches`` report (verdict, divergence ticks, effect sizes)."""
+    """A short view of a ``probe_with_controls`` / ``run_branches`` report (verdict, divergence ticks, effect sizes)."""
     def one(r):
         e = r["effects"]
         return {"functional": r["functional"], "footprint_cells": r["footprint_cells"],
@@ -297,7 +297,8 @@ def run(store, sha: str, F: np.ndarray, mode: str = "unbond", horizon: int = 64,
     else:
         seq = actions
     if controls:
-        rep = probe(be, state0, F, seq, horizon, mode, placebo=placebo, policy_factory=policy_factory)
+        rep = probe_with_controls(be, state0, F, seq, horizon, mode, placebo=placebo,
+                                  policy_factory=policy_factory)
     else:
         rep = run_branches(be, state0, F, mode, horizon, seq, policy_factory=policy_factory)
     rep["store"] = {"run_id": store.run_id, "sha": sha, "t0": t0}

@@ -74,7 +74,7 @@ def evaluate_dependencies(backend, state0, ts: TrackerState, actions, horizon: i
         if not F.any():
             continue
         if controls:
-            rep = pr.probe(backend, state0, F, actions, horizon, mode)
+            rep = pr.probe_with_controls(backend, state0, F, actions, horizon, mode)
             ok = rep["verdict"] == "functional"
         else:
             rep = pr.run_branches(backend, state0, F, mode, horizon, actions)
@@ -240,6 +240,6 @@ def functional_artifacts(backend, state0, ts: TrackerState, actions, horizon: in
         rep = pr.run_branches(backend, state0, F, mode, horizon, actions)
         out[aid] = pr.compact(rep)
         n_func += bool(rep["functional"])
-    ctl = pr.probe(backend, state0, np.zeros((backend.spec.H, backend.spec.W), bool), actions, horizon, mode)
+    ctl = pr.probe_with_controls(backend, state0, np.zeros((backend.spec.H, backend.spec.W), bool), actions, horizon, mode)
     return {"artifacts": out, "n_functional": n_func, "n_probed": len(out),
             "controls": {"null_ok": ctl["controls"]["null"]["ok"], "placebo_ok": ctl["controls"]["placebo"]["ok"]}}

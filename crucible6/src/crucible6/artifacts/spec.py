@@ -160,21 +160,26 @@ class ArtifactSpec:
         return int(f[0]) + DIRS[gd][0], int(f[1]) + DIRS[gd][1]
 
 
-def check_codec_against_schema(spec: ArtifactSpec, cfg) -> None:
-    """Cross-check the contract arithmetic against ``schema.action_factors(cfg)`` (ruling L13) when the schema
-    provides it. Raises AssertionError on the first mismatch; silently returns when the schema has no factors."""
-    try:
-        from .. import schema
-    except ImportError:                                   # pragma: no cover
-        return
+def schema_action_factors(cfg):
+    """``action_factors(cfg)`` (ruling L13) from the lead's schema, else CD's staged ``gen.schema2``, else None."""
+    from .. import schema
     fac = getattr(schema, "action_factors", None)
     if fac is None:
-        return
-    table = fac(cfg)
+        try:
+            from ..gen import schema2
+            fac = schema2.action_factors
+        except ImportError:                               # pragma: no cover
+            return None
+    return fac(cfg)
+
+
+def check_codec_against_schema(spec: ArtifactSpec, cfg) -> int:
+    """Cross-check the contract arithmetic against the schema's ``action_factors`` table. Raises AssertionError on
+    the first mismatch; returns the number of ids compared (0 when no table exists)."""
+    table = schema_action_factors(cfg)
+    if table is None:
+        return 0
+    assert len(table) == spec.n_actions, (len(table), spec.n_actions)
     for a, entry in enumerate(table):
-        kind, arg = spec.decode(a)
-        name = str(entry[0]).upper()
-        assert name.replace("APPLYHEAT", "APPLY_HEAT").replace("TURNL", "TURN_L").replace("TURNR", "TURN_R") == kind \
-            or name.startswith(kind), (a, entry, kind, arg)
-        assert int(entry[1]) == arg or kind in (WAIT, MOVE, TURN_L, TURN_R, REACT, APPLY_HEAT, PUSH, ACTIVATE,
-                                                EXEC), (a, entry, kind, arg)
+        assert (str(entry[0]), int(entry[1])) == spec.decode(a), (a, entry, spec.decode(a))
+    return len(table)

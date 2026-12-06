@@ -53,9 +53,17 @@ class Backend:
 
 
 def ref_v2_available() -> bool:
-    """True once the lead's schema v2 (``WorldConfig.m2``) exists, i.e. ref can run v2 worlds."""
+    """True when the reference backend can run v2 worlds: the lead's ``WorldConfig.m2`` exists, or CD's staged
+    schema (``crucible6.gen.schema2``) and ``ref.step2`` are importable."""
     from ..config import WorldConfig
-    return any(f.name == "m2" for f in dataclasses.fields(WorldConfig))
+    if any(f.name == "m2" for f in dataclasses.fields(WorldConfig)):
+        return True
+    try:
+        from ..gen import schema2  # noqa: F401
+        from ..ref import step2  # noqa: F401
+    except ImportError:
+        return False
+    return True
 
 
 def ref_backend(cfg, params) -> Backend:
