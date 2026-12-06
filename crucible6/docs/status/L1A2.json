@@ -1,0 +1,287 @@
+{
+ "schema": "crucible6.status/1",
+ "workstream": "L1A2",
+ "scope": "corrected evaluation of the L1-A checkpoints for the L1 acceptance decision (M1_REVIEW R-L1-1, R-L1-2, R-L1-3)",
+ "branch": "c6/l1a2",
+ "worktree": "/workspace/agentrs-wt-c6-l1a2",
+ "base": "feat/crucible-6-universe @ 8638aeefe",
+ "updated": "2026-12-06",
+ "status": "PROTOCOL_READY_AWAITING_REGISTRATION: nothing sealed, nothing scored. /root/.crucible6_sealed/l1a2 does not exist; no L1-A run directory, process or checkpoint was touched (only their manifest.json was read).",
+ "experiment_id": "L1-A2-ppo_rnn-viability-rescore-v1",
+ "protocol_sha256": "128264aede8c56a22d0f1e86c16189029bd2ed6232a7a524693126ff560b723b",
+ "registry_entry": {
+  "print": "cd crucible6 && PYTHONPATH=src:scripts python scripts/l1a2_register.py --evidence /workspace/crucible6-runs/l1a2/evidence/reflex_check_train128_16c5c4d56.json --eval-s-per-pass 20",
+  "saved_copy": "/workspace/crucible6-runs/l1a2/proposed_registry_entry.json",
+  "sealed_commitment": "PENDING until scripts/l1a2_seal.py runs (after registration and after L1-A training has finished); the lead records it before scoring",
+  "saved_copy_sha256": "d0330e546ba68b378cea3e1bc155bc58ca3334ee46f94e82aebcf1dd2566763a"
+ },
+ "implements": {
+  "protocol_metrics_rule": "crucible6/src/crucible6/evalx/l1a2.py",
+  "harness": "crucible6/src/crucible6/evalx/l1a2_harness.py (wraps env.vecenv.make_functional unchanged; jitted first-episode scorer; reference-backend harness)",
+  "policies": "crucible6/src/crucible6/evalx/l1a2_policies.py (WaitOnly, the reviewer's Reflex react_spam/react_alternate, Schedule)",
+  "sealing": "crucible6/src/crucible6/evalx/l1a2_sealed.py + crucible6/scripts/l1a2_seal.py",
+  "scoring": "crucible6/src/crucible6/evalx/l1a2_scoring.py + crucible6/scripts/l1a2_score.py",
+  "registry": "crucible6/src/crucible6/evalx/l1a2_registry.py + crucible6/scripts/l1a2_register.py",
+  "evidence": "crucible6/scripts/l1a2_reflex_check.py (training worlds only)",
+  "package_note": "crucible6/src/crucible6/evalx/ has no __init__.py on purpose (namespace package): workstream N owns the rest of evalx and may add it without conflict"
+ },
+ "metrics": {
+  "ep_net_chem": "co-primary: signed sum over the agent's successful REACTs of rx_delta_e[r*] minus cap excess on that REACT; r* replayed exactly from the pre-tick state and verified every tick against the world (energy change, ok flag, carry change); cycles net exactly 0 (rx_delta_e = mu(reactants) - mu(products))",
+  "ep_len": "co-primary: survival ticks; exact bound ep_len <= E0 + ep_net_chem checked per agent-episode (WAIT-only = 300)",
+  "diagnostic": "ep_energy_in (old gross metric), ep_energy_net, ep_return, ep_react_ok/tries, ep_rx_gain/loss, ep_cap_spill, ep_rx_reversals, per-reaction counts, action histograms, beyond_wait"
+ },
+ "proposed_decision": {
+  "min_effect": {
+   "ep_net_chem": 25.0,
+   "ep_len": 10.0
+  },
+  "tests": [
+   "ep_net_chem vs random",
+   "ep_net_chem vs frozen",
+   "ep_net_chem vs wait_only",
+   "ep_len vs wait_only"
+  ],
+  "statistic": "hierarchical bootstrap 10000 (worlds paired across arms, seeds resampled per arm), two-sided 95% percentile CI lower bound > margin AND Holm-adjusted one-sided p < 0.05 for every test",
+  "sealed_set": "256 fresh worlds x 2 episodes (WAIT-only 1), learner seeds 0-4 (L1-A checkpoints), frozen = exact initial weights, random = action-sampling seed s"
+ },
+ "evidence_training_worlds": {
+  "what": "scripts/l1a2_reflex_check.py on the first 128 L1-A TRAINING worlds (never the sealed set), 5 seeds x 2 episodes; Track D policies, not evidence about any learner",
+  "file": "/workspace/crucible6-runs/l1a2/evidence/reflex_check_train128_16c5c4d56.json",
+  "sha256": "383b391f80143e45f8b290f68bb9db1f36e3ba855ba6d717a034a1037ca6b16b",
+  "code_commit": "16c5c4d56",
+  "reproduced": "bit-identical results to a run of the same code before commit (deterministic policy keys)",
+  "attribution_checks": {
+   "energy_checked": 2714435,
+   "ok_checked": 2709730,
+   "carry_checked": 2694719
+  },
+  "attribution_mismatches": {
+   "energy_mismatch": 0,
+   "ok_mismatch": 0,
+   "carry_mismatch": 0
+  },
+  "survival_bound_violations": 0,
+  "means": {
+   "wait_only": {
+    "ep_net_chem": 0.0,
+    "ep_len": 300.0,
+    "ep_energy_in": 0.0,
+    "ep_react_ok": 0.0,
+    "ep_rx_reversals": 0.0
+   },
+   "random": {
+    "ep_net_chem": 0.29,
+    "ep_len": 129.49,
+    "ep_energy_in": 1.49,
+    "ep_react_ok": 0.1,
+    "ep_rx_reversals": 0.04
+   },
+   "frozen": {
+    "ep_net_chem": 0.08,
+    "ep_len": 129.64,
+    "ep_energy_in": 1.41,
+    "ep_react_ok": 0.1,
+    "ep_rx_reversals": 0.04
+   },
+   "react_spam": {
+    "ep_net_chem": -0.96,
+    "ep_len": 156.09,
+    "ep_energy_in": 225.29,
+    "ep_react_ok": 15.52,
+    "ep_rx_reversals": 15.28
+   },
+   "react_alternate": {
+    "ep_net_chem": 1.53,
+    "ep_len": 162.59,
+    "ep_energy_in": 174.16,
+    "ep_react_ok": 11.65,
+    "ep_rx_reversals": 11.26
+   }
+  },
+  "reviewer_numbers_reproduced": "react_spam survival 156.1 / gross energy_in 225.3 vs the review's 155.9 / 222.4; react_alternate 162.6 / 174.2 vs 163.4 / 168.8 (same worlds, different sampling keys)",
+  "l1a2_rule": {
+   "react_spam": {
+    "verdict": "FAIL",
+    "tests": {
+     "ep_net_chem_vs_random": {
+      "delta": -1.25,
+      "ci95": [
+       -2.5,
+       -0.12
+      ],
+      "pass": false
+     },
+     "ep_net_chem_vs_frozen": {
+      "delta": -1.05,
+      "ci95": [
+       -2.24,
+       0.05
+      ],
+      "pass": false
+     },
+     "ep_net_chem_vs_wait_only": {
+      "delta": -0.96,
+      "ci95": [
+       -2.32,
+       0.3
+      ],
+      "pass": false
+     },
+     "ep_len_vs_wait_only": {
+      "delta": -143.91,
+      "ci95": [
+       -144.79,
+       -143.01
+      ],
+      "pass": false
+     }
+    }
+   },
+   "react_alternate": {
+    "verdict": "FAIL",
+    "tests": {
+     "ep_net_chem_vs_random": {
+      "delta": 1.24,
+      "ci95": [
+       -1.85,
+       5.57
+      ],
+      "pass": false
+     },
+     "ep_net_chem_vs_frozen": {
+      "delta": 1.44,
+      "ci95": [
+       -1.62,
+       5.76
+      ],
+      "pass": false
+     },
+     "ep_net_chem_vs_wait_only": {
+      "delta": 1.53,
+      "ci95": [
+       -1.67,
+       5.92
+      ],
+      "pass": false
+     },
+     "ep_len_vs_wait_only": {
+      "delta": -137.41,
+      "ci95": [
+       -139.37,
+       -135.34
+      ],
+      "pass": false
+     }
+    }
+   },
+   "wait_only": {
+    "verdict": "FAIL",
+    "tests": {
+     "ep_net_chem_vs_random": {
+      "delta": -0.29,
+      "ci95": [
+       -0.85,
+       0.28
+      ],
+      "pass": false
+     },
+     "ep_net_chem_vs_frozen": {
+      "delta": -0.08,
+      "ci95": [
+       -0.56,
+       0.37
+      ],
+      "pass": false
+     },
+     "ep_net_chem_vs_wait_only": {
+      "delta": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "pass": false
+     },
+     "ep_len_vs_wait_only": {
+      "delta": 0.0,
+      "ci95": [
+       0.0,
+       0.0
+      ],
+      "pass": false
+     }
+    }
+   }
+  },
+  "l1a_old_rule_same_data": {
+   "react_spam": "PASS",
+   "react_alternate": "PASS"
+  },
+  "positive_control_privileged_oracle_32_worlds": {
+   "verdict": "PASS",
+   "ep_net_chem": 1403.0,
+   "ep_len": 403.7,
+   "tests": {
+    "ep_net_chem_vs_random": {
+     "delta": 1402.58,
+     "ci95": [
+      1125.5,
+      1677.01
+     ],
+     "pass": true
+    },
+    "ep_net_chem_vs_frozen": {
+     "delta": 1402.86,
+     "ci95": [
+      1125.61,
+      1677.16
+     ],
+     "pass": true
+    },
+    "ep_net_chem_vs_wait_only": {
+     "delta": 1403.04,
+     "ci95": [
+      1125.59,
+      1677.64
+     ],
+     "pass": true
+    },
+    "ep_len_vs_wait_only": {
+     "delta": 103.67,
+     "ci95": [
+      66.19,
+      138.37
+     ],
+     "pass": true
+    }
+   }
+  },
+  "wall_s": {
+   "eval": 316.86422395706177,
+   "total": 467.50263810157776,
+   "eval_passes": 41,
+   "world_ticks_per_pass": 65536
+  }
+ },
+ "tests": {
+  "files": [
+   "crucible6/tests/test_l1a2_metrics.py",
+   "crucible6/tests/test_l1a2_rule.py",
+   "crucible6/tests/test_l1a2_seal.py"
+  ],
+  "command": "cd crucible6 && CUDA_VISIBLE_DEVICES='' PYTHONPATH=src:scripts taskset -c 104-111 python -m pytest -q tests/test_l1a2_metrics.py tests/test_l1a2_rule.py tests/test_l1a2_seal.py tests/test_review_l1_protocol.py tests/test_learn_l1_protocol.py",
+  "result": "35 passed, 2 xfailed (the reviewer's strict xfails on L1-A code, not owned here) in 136 s on 8 loaded cores"
+ },
+ "sealing_caveat": "procedural: every process on this host runs as root and could read /root/.crucible6_sealed/l1a2; separation rests on the procedure (fresh salt minted after training ended, never in an environment variable, 0700/0600, no shared cache, separate non-training scoring process, checkpoint mtimes before the seal) until the separate-uid evaluator D6-13 exists",
+ "pending_for_lead": [
+  "register the printed entry (status REGISTERED, registered_at) in docs/EXPERIMENT_REGISTRY.json",
+  "after every L1-A training process has exited: run scripts/l1a2_seal.py (evaluator role, fresh shell, no *SALT* variable) and record the printed sha256_commitment in the entry",
+  "then tell L1A2 to score: scripts/l1a2_score.py (refuses unless the entry is registered with this protocol hash and the commitment recorded)"
+ ],
+ "known_limitations": [
+  "scoring refuses while any l1_run.py process is alive on the host (pilots included)",
+  "budget from the 128-world measurement (41 passes of 128 worlds in 317 s on 8 loaded cores, ~10 s/pass): scoring 31 passes x ~20 s on 256 worlds + sealing ~5-10 min, ~20 min wall, ~2.7 CPU-hours"
+ ],
+ "commits": [
+  "16c5c4d56 L1-A2 protocol, harness, sealing, scoring, rule, tests"
+ ]
+}
