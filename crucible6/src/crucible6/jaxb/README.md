@@ -63,7 +63,9 @@ reactions/sources than the maxima are rejected (`ValueError`); pass `rmax`/`smax
 * World chunking (`chunk=` on `batch_step` / `batch_rollout`): worlds are processed in sequential groups (lax.map over
   vmapped groups) so each group's working set stays in cache; results are identical. `chunk="auto"` (default) does
   not chunk on a single XLA device (XLA's intra-op threads want large ops; chunking measured 1.4-2x slower there)
-  and uses ~4096 cells per group with several host devices (measured up to 2.5x faster at B=1024).
+  and uses ~4096 cells per group with several host devices (measured up to 2.5x faster at B=1024). The choice is
+  made from `jax.device_count()` at trace time: a caller that runs an UNSHARDED batch on a host with several XLA
+  devices should pass `chunk=None` (that combination was not measured).
 
 ## Other modules
 
