@@ -122,9 +122,10 @@ def validate_entry(entry: Mapping) -> list[str]:
     if _empty(_get(entry, "metric", "metrics")):
         probs.append("missing metric(s)")
     # decision_rule.PASS is the L1-A2 registry layout (lead integration fix, 2026-12-06)
-    if _empty(_get(entry, "thresholds", "statistics.threshold_preregistered", "criteria", "decision_rule.PASS")):
+    if _empty(_get(entry, "thresholds", "statistics.threshold_preregistered", "criteria", "decision_rule.PASS",
+                   "statistics.decision")):
         probs.append("missing preregistered thresholds (thresholds | statistics.threshold_preregistered | criteria | "
-                     "decision_rule.PASS)")
+                     "decision_rule.PASS | statistics.decision)")
     if _empty(entry.get("controls")):
         probs.append("missing controls" + (" (engineering: negative controls showing the checks can fail)"
                                            if kind == "engineering" else ""))
