@@ -62,8 +62,55 @@ def check_supported(cfg) -> None:
     if m3 is not None:
         if m is None:
             raise NotImplementedError("jaxb implements v3 on a v2 base (m2 set); v3 on a v1 base is not wired yet")
-        if m3.respawn:
-            raise NotImplementedError("v3 respawn [OPT] is not implemented in jaxb yet")
+
+
+def _respawn(cfg, p, t, terrain, matter, alive, died, pos, dirs, energy, carry, last_a, last_ok, sig, x3, counter):
+    """v3 3.9 (ref.step3.phase_respawn): slots dead before this tick with a running counter count down in slot order;
+    at 0 the slot is born at the first cell, in rng.hash4(seed, tick, STREAM_ENV, cell) order (ties by index), that is
+    not ROCK, not solid and not occupied by an alive agent (earlier newborns included); no free cell: retry next tick
+    (counter 1). Newborns: energy respawn_energy (booked as external input, M7), empty carry, dir from the same stream
+    (index H*W + slot), utterance 0, last_action WAIT, last_ok 1, signal 0. This tick's deaths start their counter."""
+    H, W, A = cfg.height, cfg.width, cfg.n_agents
+    m3 = m3spec.m3_of(cfg)
+    e_born = int(m3spec.respawn_energy(cfg))
+    cells = jnp.arange(H * W, dtype=jnp.uint32)
+    keys = rng.hash4(jnp, p["seed"], t, rng.STREAM_ENV, cells)
+    order_c = jnp.lexsort((cells, keys)).astype(I32)                  # birth-cell order
+    mass64 = p["species_mass"].astype(I64)
+    solid = (terrain == ROCK) | (jnp.sum(matter.astype(I64) * mass64[:, None, None], axis=0) >= cfg.solid_mass)
+    blocked0 = solid.reshape(-1)
+    dir_born = (rng.hash4(jnp, p["seed"], t, rng.STREAM_ENV, jnp.uint32(H * W) + jnp.arange(A, dtype=jnp.uint32))
+                % jnp.uint32(4)).astype(I32)
+    (utter_next, recv_e, recv_u, tr_e, tr_u, intent, f_int, d_int) = x3
+
+    def body(c, j):
+        alive, pos, counter, born = c
+        waiting = (alive[j] == 0) & (~died[j]) & (counter[j] > 0)
+        cnt = jnp.where(waiting, counter[j] - 1, counter[j])
+        due = waiting & (cnt == 0)
+        occ = jnp.zeros(H * W, bool).at[pos[:, 0] * W + pos[:, 1]].max(alive != 0)
+        free_sorted = ~(blocked0 | occ)[order_c]
+        has = jnp.any(free_sorted)
+        cell = order_c[jnp.argmax(free_sorted)]
+        b = due & has
+        cnt = jnp.where(due & ~has, 1, cnt)
+        alive = alive.at[j].set(jnp.where(b, 1, alive[j]))
+        pos = pos.at[j].set(jnp.where(b, jnp.stack([cell // W, cell % W]), pos[j]))
+        return (alive, pos, counter.at[j].set(cnt), born.at[j].set(b)), None
+
+    (alive, pos, counter, born), _ = lax.scan(body, (alive, pos, counter, jnp.zeros(A, bool)),
+                                              jnp.arange(A, dtype=I32))
+    counter = jnp.where(died, max(1, int(m3.respawn_delay)), counter)
+    dirs = jnp.where(born, dir_born, dirs)
+    energy = jnp.where(born, e_born, energy)
+    carry = jnp.where(born[:, None], 0, carry)
+    last_a = jnp.where(born, schema.A_WAIT, last_a)
+    last_ok = jnp.where(born, 1, last_ok)
+    sig = jnp.where(born, 0, sig)
+    utter_next = jnp.where(born[:, None], 0, utter_next)
+    x3 = (utter_next, recv_e, recv_u, tr_e, tr_u, intent, f_int, d_int)
+    births_energy = jnp.sum(born.astype(I64)) * e_born
+    return alive, pos, dirs, energy, carry, last_a, last_ok, sig, x3, born, counter, births_energy
 
 
 def _ceil_log2(n):
@@ -156,7 +203,7 @@ def _pooled_push(cfg, p, order, terr_p, inb_p, matter, bond, excite, mark, origi
         last_ok = jnp.where(paid, 1, last_ok)
         ok_ev = jnp.where(paid, 1, ok_ev)
         pmass = jnp.where(paid, cmass.astype(I32), pmass)
-        group = jnp.where(G, i, group)
+        group = jnp.where(G & valid_c, i, group)        # an intent failing its own seed/size check: no group (-1)
         return matter, bond, excite, mark, origin, heat, energy, last_ok, ok_ev, pmass, group, unres & ~G
 
     st = (matter, bond, excite, mark, origin, heat, energy, last_ok, ok_ev, pmass, group0, intent)
@@ -166,9 +213,9 @@ def _pooled_push(cfg, p, order, terr_p, inb_p, matter, bond, excite, mark, origi
 
 def delivery(cfg, p, terrain, pos, alive_b):
     """Contract v3 3.6 + ruling M2: heard[j, i] (receiver j, sender i): both alive, i != j, Chebyshev distance <=
-    comm_range (-1 unlimited), j's profile hears messages, and (line_of_sight) no ROCK cell strictly between them on
-    the integer Bresenham line from the sender to the receiver. PROVISIONAL line-of-sight definition until the
-    reference v3 fixes one (contract v3 left it open, ruling M2 turned it on)."""
+    comm_range (-1 unlimited), j's profile hears messages, and (line_of_sight, ruling M2) no ROCK cell strictly
+    between them on the integer Bresenham line from the sender to the receiver (ref.step3.bresenham). Callers AND
+    it with "the sender spoke" (ref.step3.speaking)."""
     m3 = m3spec.m3_of(cfg)
     A = cfg.n_agents
     y, x = pos[:, 0], pos[:, 1]
@@ -199,8 +246,8 @@ def _bresenham_clear(cfg, terrain, y0, x0, y1, x1):
     clear = jnp.ones(y0.shape, bool)
     for _ in range(max(0, n_it)):
         e2 = 2 * err
-        stepx = e2 >= ddy
-        stepy = e2 <= ddx
+        stepx = e2 > ddy                               # ref.step3.bresenham: e2 > -dy, e2 < dx (strict)
+        stepy = e2 < ddx
         moving = (cy != y1) | (cx != x1)
         err = err + jnp.where(moving & stepx, ddy, 0) + jnp.where(moving & stepy, ddx, 0)
         cx = jnp.where(moving & stepx, cx + sx, cx)
@@ -494,7 +541,7 @@ def _step_internal_v2(cfg, p: dict, s: dict, actions, utter=None):
         dirs = dirs.at[i].set(nd)
         energy = energy.at[i].set(e2)
         cr = cr.at[i].set(ci2)
-        sig = sig.at[i].set(jnp.where(pay & is_emit, a - a_emit0 + 1, 0))
+        sig = sig.at[i].set(jnp.where((eff if par else pay) & is_emit, a - a_emit0 + 1, 0))   # v3 parallel: fails
         last_a = last_a.at[i].set(jnp.where(al, a, last_a[i]))
         last_ok = last_ok.at[i].set(jnp.where(al, eff.astype(I32), last_ok[i]))
         ok_ev = ok_ev.at[i].set(eff.astype(I32))
@@ -558,6 +605,12 @@ def _step_internal_v2(cfg, p: dict, s: dict, actions, utter=None):
     matter = matter.at[:, pos[:, 0], pos[:, 1]].add(drop.T)
     carry = jnp.where(died[:, None], 0, carry)
     alive_new = jnp.where(died, 0, alive).astype(I32)
+    born = None
+    births_energy = jnp.zeros((), I64)
+    if m3 is not None and m3.respawn:                                      # v3 3.9 / M7 (ref.step3.phase_respawn)
+        (alive_new, pos, dirs, energy, carry, last_a, last_ok, sig, x3, born, respawn_next,
+         births_energy) = _respawn(cfg, p, t, terrain, matter, alive_new, died, pos, dirs, energy, carry, last_a,
+                                   last_ok, sig, x3, s["agent_respawn"])
 
     # ---------------------------------------------------------------- 5. environment
     notrock_c = terrain != ROCK
@@ -569,6 +622,7 @@ def _step_internal_v2(cfg, p: dict, s: dict, actions, utter=None):
     matter = matter.at[sk, sy, sx].add(fire_src.astype(I32))
     atoms_in = jnp.sum(jnp.where(fire_src[:, None], p["species_comp"][sk].astype(I64), 0), axis=0)
     energy_in = energy_in + jnp.sum(jnp.where(fire_src, p["species_mu"][sk].astype(I64), 0))
+    energy_in = energy_in + births_energy                                        # v3 M7: births are a source
     fire_cost = jnp.zeros((), I64)
 
     # 5.3 excitation (simultaneous, from pre-step excite) -------------------------------------------------------
@@ -742,13 +796,15 @@ def _step_internal_v2(cfg, p: dict, s: dict, actions, utter=None):
         out["agent_utter"] = utter_next
         out["agent_recv_energy"] = recv_e
         out["agent_recv_units"] = recv_u
-        out["agent_respawn"] = s["agent_respawn"]
+        out["agent_respawn"] = respawn_next if born is not None else s["agent_respawn"]
+        if born is not None:                   # newborn: age 0 at birth, then aged in step 6 like everyone alive
+            out["agent_age"] = jnp.where(born, 1, out["agent_age"]).astype(I32)
         events["utter"] = utter_next
         events["heard_count"] = jnp.sum(heard & sent[None, :], axis=1, dtype=I32)
         events["transfer_e"] = tr_e
         events["transfer_units"] = tr_u
         events["push_group"] = push_group if push_group is not None else jnp.full(A, -1, I32)
-        events["born"] = jnp.zeros(A, I32)
+        events["born"] = born.astype(I32) if born is not None else jnp.zeros(A, I32)
     return out, events
 
 
