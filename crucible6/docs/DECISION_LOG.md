@@ -243,3 +243,15 @@ utterance only in own_utter; a control must differ from the treatment only in th
 parallel), not in what can be heard. WS-M changes observe_v3's emit path. EL-V3-1 applied: schema.obs_grid_channels /
 obs_vec_fields append the v3 names (section 4.2 order), with schema.obs_hear_far and schema.obs_bandwidth.
 
+## D6-29 L1-C result and the survival gate (2026-12-06)
+L1-C (registered b0a77f4d6, amendment ae13520df) trained 5 seeds x 50M agent-steps on CPUs 24-55 (run-A 0,2,4; run-B
+1,3), was sealed after both training processes exited (commitment a0c0b42a..., 14:00:02Z; recorded on c6/el 1c0b35713
+and feat f517d80e8 before scoring) and scored in a separate process: PASS under its registered rule (net chemical
+energy 86.0 per agent-episode vs 1.6 / 1.7 / 0.0 for random / frozen / WAIT-only; 5/5 seeds; CI lower bounds >= 63).
+The survival gate of the original L1 criteria (ep_len(trained) - ep_len(WAIT-only) > 10) was dropped in the L1-C
+registration after L1-A2 failed partly on survival; the change was recorded in the registry lead notes before any
+L1-C data existed, but NOT in ACCEPTANCE_MANIFEST until now (recorded late, flagged). Under the old gate L1-C would
+fail (168.1 vs 300). L1 stays IN_REVIEW: an independent reviewer judges the result and the legitimacy of the change.
+The result is reported as "elementary control of resource intake under a declared resource signal on curriculum
+level 0", not as survival competence and not as observation-only learning.
+

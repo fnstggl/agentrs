@@ -1,0 +1,362 @@
+{
+ "experiment": "L1-C-L0-ppo_rnn-intake-v1",
+ "verdict": "PASS",
+ "validity": {
+  "valid": true,
+  "all_recorded": true,
+  "attribution_mismatches": {
+   "energy_mismatch": 0,
+   "ok_mismatch": 0,
+   "carry_mismatch": 0,
+   "credit_mismatch": 0
+  },
+  "checked": {
+   "energy_checked": 363202,
+   "ok_checked": 362574,
+   "carry_checked": 360874,
+   "credit_checked": 7148461
+  },
+  "survival_bound_violations": 0
+ },
+ "decision": {
+  "verdict": "PASS",
+  "tests": {
+   "ep_net_chem_vs_random": {
+    "metric": "ep_net_chem",
+    "control": "random",
+    "candidate_mean": 86.021484375,
+    "control_mean": 1.6326171875,
+    "delta": 84.3888671875,
+    "margin": 25.0,
+    "ci95": [
+     63.1015185546875,
+     107.69290039062501
+    ],
+    "ci95_lo_minus_margin": 38.1015185546875,
+    "p_one_sided": 9.999000099990002e-05,
+    "per_candidate_seed_delta": [
+     84.9142578125,
+     96.6896484375,
+     87.4865234375,
+     71.92109375,
+     80.9328125
+    ],
+    "n_seeds": {
+     "candidate": 5,
+     "control": 5
+    },
+    "n_worlds": 128,
+    "p_holm": 0.00029997000299970003,
+    "pass": true
+   },
+   "ep_net_chem_vs_frozen": {
+    "metric": "ep_net_chem",
+    "control": "frozen",
+    "candidate_mean": 86.021484375,
+    "control_mean": 1.69765625,
+    "delta": 84.323828125,
+    "margin": 25.0,
+    "ci95": [
+     63.039746093750004,
+     107.5581298828125
+    ],
+    "ci95_lo_minus_margin": 38.039746093750004,
+    "p_one_sided": 9.999000099990002e-05,
+    "per_candidate_seed_delta": [
+     84.84921875,
+     96.624609375,
+     87.421484375,
+     71.8560546875,
+     80.8677734375
+    ],
+    "n_seeds": {
+     "candidate": 5,
+     "control": 5
+    },
+    "n_worlds": 128,
+    "p_holm": 0.00029997000299970003,
+    "pass": true
+   },
+   "ep_net_chem_vs_wait_only": {
+    "metric": "ep_net_chem",
+    "control": "wait_only",
+    "candidate_mean": 86.021484375,
+    "control_mean": 0.0,
+    "delta": 86.021484375,
+    "margin": 25.0,
+    "ci95": [
+     64.420693359375,
+     109.45750976562499
+    ],
+    "ci95_lo_minus_margin": 39.420693359374994,
+    "p_one_sided": 9.999000099990002e-05,
+    "per_candidate_seed_delta": [
+     86.546875,
+     98.322265625,
+     89.119140625,
+     73.5537109375,
+     82.5654296875
+    ],
+    "n_seeds": {
+     "candidate": 5,
+     "control": 1
+    },
+    "n_worlds": 128,
+    "p_holm": 0.00029997000299970003,
+    "pass": true
+   }
+  },
+  "per_seed_rule": {
+   "per_seed_delta_vs_random": [
+    84.9142578125,
+    96.6896484375,
+    87.4865234375,
+    71.92109375,
+    80.9328125
+   ],
+   "positive_seeds": 5,
+   "required": 4,
+   "pass": true
+  },
+  "survival_reported": {
+   "ep_len": {
+    "random": {
+     "delta": 38.29218749999998,
+     "ci95": [
+      31.10034667968749,
+      45.7712646484375
+     ],
+     "gating": false
+    },
+    "frozen": {
+     "delta": 38.29296875,
+     "ci95": [
+      31.085361328125018,
+      45.864301757812484
+     ],
+     "gating": false
+    },
+    "wait_only": {
+     "delta": -131.925,
+     "ci95": [
+      -139.1765087890625,
+      -124.26435058593749
+     ],
+     "gating": false
+    }
+   }
+  },
+  "alpha": 0.05,
+  "bootstrap_resamples": 10000
+ },
+ "arm_means": {
+  "wait_only": {
+   "ep_cap_spill": 0.0,
+   "ep_chem_net": 0.0,
+   "ep_energy_in": 0.0,
+   "ep_energy_net": -300.0,
+   "ep_len": 300.0,
+   "ep_net_chem": 0.0,
+   "ep_react_ok": 0.0,
+   "ep_react_tries": 0.0,
+   "ep_return": 0.0,
+   "ep_rx_gain": 0.0,
+   "ep_rx_loss": 0.0,
+   "ep_rx_ok": 0.0,
+   "ep_rx_reversals": 0.0,
+   "ep_spill_unattributed": 0.0,
+   "beyond_wait": 0.0,
+   "action_frac": [
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rx_counts_by_index": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "n_seeds": 1
+  },
+  "trained": {
+   "ep_cap_spill": 0.16328125,
+   "ep_chem_net": 86.021484375,
+   "ep_energy_in": 195.59453125,
+   "ep_energy_net": -283.8931640625,
+   "ep_len": 168.075,
+   "ep_net_chem": 86.021484375,
+   "ep_react_ok": 7.5490234375,
+   "ep_react_tries": 12.2841796875,
+   "ep_return": 5.3763427734375,
+   "ep_rx_gain": 204.9869140625,
+   "ep_rx_loss": -118.9654296875,
+   "ep_rx_ok": 7.5490234375,
+   "ep_rx_reversals": 3.5572265625,
+   "ep_spill_unattributed": 0.0,
+   "beyond_wait": 0.0720703125,
+   "action_frac": [
+    0.0382,
+    0.043,
+    0.0364,
+    0.0392,
+    0.0661,
+    0.06,
+    0.0604,
+    0.0685,
+    0.0606,
+    0.0651,
+    0.0366,
+    0.0359,
+    0.0363,
+    0.0368,
+    0.0353,
+    0.0361,
+    0.0731,
+    0.0263,
+    0.0362,
+    0.0369,
+    0.0371,
+    0.0359
+   ],
+   "rx_counts_by_index": [
+    10743,
+    9384,
+    5530,
+    5724,
+    3482,
+    2416,
+    624,
+    748
+   ],
+   "n_seeds": 5
+  },
+  "frozen": {
+   "ep_cap_spill": 0.0,
+   "ep_chem_net": 1.69765625,
+   "ep_energy_in": 10.41875,
+   "ep_energy_net": -300.0,
+   "ep_len": 129.78203125,
+   "ep_net_chem": 1.69765625,
+   "ep_react_ok": 0.5615234375,
+   "ep_react_tries": 5.9169921875,
+   "ep_return": 0.106103515625,
+   "ep_rx_gain": 11.0310546875,
+   "ep_rx_loss": -9.3333984375,
+   "ep_rx_ok": 0.5615234375,
+   "ep_rx_reversals": 0.198828125,
+   "ep_spill_unattributed": 0.0,
+   "beyond_wait": 0.0,
+   "action_frac": [
+    0.0455,
+    0.0453,
+    0.0453,
+    0.0458,
+    0.0453,
+    0.0454,
+    0.0455,
+    0.0451,
+    0.0458,
+    0.0457,
+    0.0458,
+    0.0452,
+    0.0455,
+    0.0457,
+    0.0452,
+    0.0457,
+    0.0456,
+    0.0453,
+    0.0453,
+    0.0451,
+    0.0456,
+    0.0453
+   ],
+   "rx_counts_by_index": [
+    592,
+    566,
+    442,
+    470,
+    336,
+    227,
+    126,
+    116
+   ],
+   "n_seeds": 5
+  },
+  "random": {
+   "ep_cap_spill": 0.0,
+   "ep_chem_net": 1.6326171875,
+   "ep_energy_in": 11.1533203125,
+   "ep_energy_net": -300.0,
+   "ep_len": 129.7828125,
+   "ep_net_chem": 1.6326171875,
+   "ep_react_ok": 0.59765625,
+   "ep_react_tries": 5.9296875,
+   "ep_return": 0.10203857421875,
+   "ep_rx_gain": 11.7912109375,
+   "ep_rx_loss": -10.15859375,
+   "ep_rx_ok": 0.59765625,
+   "ep_rx_reversals": 0.2234375,
+   "ep_spill_unattributed": 0.0,
+   "beyond_wait": 0.0,
+   "action_frac": [
+    0.0451,
+    0.0457,
+    0.0451,
+    0.0452,
+    0.0455,
+    0.0454,
+    0.0455,
+    0.0456,
+    0.0455,
+    0.0452,
+    0.0452,
+    0.0459,
+    0.0455,
+    0.0456,
+    0.0456,
+    0.0456,
+    0.0457,
+    0.0454,
+    0.0457,
+    0.0453,
+    0.0454,
+    0.0451
+   ],
+   "rx_counts_by_index": [
+    583,
+    650,
+    463,
+    464,
+    384,
+    281,
+    125,
+    110
+   ],
+   "n_seeds": 5
+  }
+ }
+}
