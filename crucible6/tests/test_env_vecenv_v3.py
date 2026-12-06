@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from crucible6 import gen, schema
-from crucible6.config import M3Config, WorldConfig
+from crucible6.config import M2Config, M3Config, SensorProfile, WorldConfig
 from crucible6.env import VecEnv
 from crucible6.env.handbuilt import blank_params, blank_state
 from crucible6.env.observe import shapes
@@ -62,8 +62,14 @@ def test_shapes_and_factorised_inputs():
     Ee.reset(None)
     obs, r, done, info = Ee.step(np.zeros((1, 4), np.int32))                         # emit mode: no utterance
     assert obs["vec"].shape == (1, 4) + shapes(cfg_e)["vec"]
-    with pytest.raises(NotImplementedError):
+    with pytest.raises(ValueError):                                                  # controls: ref backend only
+        VecEnv(cfg, "jax", n_worlds=1, mode="intake", pool=_pool(cfg, [3]), deliver_filter=lambda b, s: s)
+    with pytest.raises(NotImplementedError):                                         # jaxb: v3 on a v2 base only
         VecEnv(cfg, "jax", n_worlds=1, mode="intake", pool=_pool(cfg, [3]))
+    with pytest.raises(ValueError):
+        Ee.step(np.zeros((1, 4), np.int32), np.ones((1, 4, 1), np.int32))           # emit mode: no utterance input
+    with pytest.raises(ValueError):
+        E.step(np.zeros((2, 4), np.int32), np.full((2, 4, 3), cfg.n_symbols + 1))      # symbol out of range
 
 
 def test_respawn_episodes_and_world_continuation():
@@ -143,3 +149,73 @@ def test_intake_world_identity_on_played_v3_states():
                 n_react += int(ev["rx_agent_count"].sum())
             s = s1
     assert n_react > 20
+
+
+# ------------------------------------------------------------------ jax backend == reference backend
+_SP = SensorProfile
+JAX_CASES = {
+    "parallel_profiles_respawn": (WorldConfig(height=12, width=12, n_agents=6, m2=M2Config(), m3=M3Config(
+        bandwidth=2, comm_range=4, respawn=True, respawn_delay=2, respawn_energy=40,
+        profiles=(_SP(), _SP(radius=1, assay=True, compass=True), _SP(species_visible="draw")),
+        agent_profile=(0, 1, 2, 0, 1, 2), profile_species_frac=0.5)), "intake"),
+    "parallel_team_unlimited": (WorldConfig(height=12, width=12, n_agents=6, m2=M2Config(), m3=M3Config(
+        bandwidth=3, comm_range=-1, teams=(0, 0, 0, 1, 1, 1))), "team_intake"),
+    "emit_control": (WorldConfig(height=12, width=12, n_agents=6, m2=M2Config(),
+                                 m3=M3Config.emit_control(comm_range=4)),
+                     "survival"),
+}
+
+
+def _actions(cfg, g, B):
+    A = cfg.n_agents
+    acts = g.integers(0, schema.n_actions(cfg), (B, A)).astype(np.int32)
+    u = g.random((B, A))
+    acts[u < 0.25] = schema.a_react(cfg)
+    acts[(u >= 0.25) & (u < 0.35)] = schema.a_transfer_e(cfg)
+    acts[(u >= 0.35) & (u < 0.6)] = schema.A_MOVE
+    Bw = schema.utter_bandwidth(cfg)
+    if Bw == 0:
+        acts[(u >= 0.6) & (u < 0.8)] = schema.a_emit(cfg, 0) + g.integers(0, cfg.n_symbols, ((u >= 0.6) & (u < 0.8)).sum())
+        return acts, None
+    utter = (g.integers(1, cfg.n_symbols + 1, (B, A, Bw)) * (g.random((B, A, Bw)) < .5)).astype(np.int32)
+    return acts, utter
+
+
+@pytest.mark.parametrize("name", list(JAX_CASES))
+def test_jax_backend_equals_reference_backend(name):
+    """Same pool, order and actions: observations (same support, |diff| <= 1e-6), rewards, done and every info
+    field agree on both backends, through deaths, births and world resets."""
+    cfg, mode = JAX_CASES[name]
+    pool = _pool(cfg, [41, 42, 43])
+    for s in pool.states:                                   # some agents start weak: deaths (and births) happen
+        s["agent_energy"][::2] = np.minimum(s["agent_energy"][::2], 6)
+        s["agent_carry"][:] = np.minimum(s["agent_carry"] + 1, cfg.carry_cap)
+    Er = VecEnv(cfg, "ref", n_worlds=2, mode=mode, pool=pool, order="sequential", horizon=9)
+    Ej = VecEnv(cfg, "jax", n_worlds=2, mode=mode, pool=pool, order="sequential", horizon=9)
+    assert Ej.functional().utter_bandwidth == schema.utter_bandwidth(cfg)
+
+    def same_obs(a, b):
+        for k in ("grid", "vec"):
+            assert a[k].shape == b[k].shape
+            assert np.array_equal(a[k] != 0, b[k] != 0) and np.abs(a[k] - b[k]).max() <= 1e-6, k
+
+    same_obs(Er.reset(None), Ej.reset(None))
+    g = np.random.default_rng(3)
+    n = {"born": 0, "world_done": 0, "heard": 0}
+    for t in range(24):
+        acts, utter = _actions(cfg, g, 2)
+        orr, rr, dr, ir = Er.step(acts, utter)
+        oj, rj, dj, ij = Ej.step(acts, utter)
+        same_obs(orr, oj)
+        np.testing.assert_allclose(rj, rr, rtol=0, atol=1e-6)
+        assert np.array_equal(dj, dr), t
+        assert set(ij) == set(ir)
+        for k in ir:
+            np.testing.assert_allclose(np.asarray(ij[k], np.float64), np.asarray(ir[k], np.float64), rtol=0,
+                                       atol=1e-5, err_msg=f"{k} at step {t}")
+        n["born"] += int(ir["born"].sum())
+        n["world_done"] += int(ir["world_done"].sum())
+        n["heard"] += int(ir["heard_count"].sum())
+    assert n["world_done"] >= 2 and n["heard"] > 0
+    if cfg.m3.respawn:
+        assert n["born"] > 0

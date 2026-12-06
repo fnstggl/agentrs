@@ -743,7 +743,7 @@
  "m3": {
   "branch": "c6/el3",
   "worktree": "/workspace/agentrs-wt-c6-el3",
-  "phase": "1: reference env.observe v3",
+  "phase": "2: VecEnv v3 (ref + jax backends); 3: PopLearner in progress",
   "phase1": {
    "tests": "tests/test_env_observe_v3.py: 14 passed; full suite 619 passed, 20 skipped, 8 xfailed",
    "files": [
@@ -774,6 +774,15 @@
     "hear_far 'on' / 'off'": "jaxb observe_v3.hear_far tests only True/False; the strings fall to auto (env.observe follows schema.obs_hear_far). Reported to the lead"
    },
    "note_unreachable": "parallel mode with agent_signal > 0 (unreachable: EMIT ids fail under L12): env.observe zeroes signal_{s} as M15 states, jaxb renders agent_signal. Not tested; reported for information"
+  },
+  "phase2": {
+   "api": "VecEnv(cfg_v3, backend='ref'|'jax', ...).step(actions int32[B, A], utter int32[B, A, Bw]) -> obs, r[B, A], done[B, A], info; emit mode: step(actions) (utter None); FunctionalEnv.step(env_state, actions, utter) for jitted trainers (fields utter_bandwidth, n_symbols)",
+   "factorisation": "one action head over schema.n_actions(cfg) (incl. TRANSFER ids) + Bw symbol heads over 0..n_symbols (0 = silent); VecEnv validates shape and range",
+   "episodes": "an agent's episode ends at death or the horizon; a respawned slot's birth tick has done = True (fresh recurrent state, first = True) and restarts its accumulators and start energy; a world resets at the horizon, or when all agents are dead and respawn is off",
+   "signals": "MODES + team_intake (mean intake over the slot's team, D6-22 v3 correction: intake excludes received gifts and adds the utterance cost)",
+   "info": "valid, ep_done, world_done, born, heard_count (M13), ep_return, ep_len, ep_energy_net, ep_energy_in, ep_react_ok, ep_chem_net, chem_step",
+   "jax_backend": "jaxb.batch_step with utter + the reference env.observe v3 traced with jnp from env.public.sensing_v3_jax (jaxb.core_v2.delivery as reach); requires cfg.m2 (jaxb implements v3 on a v2 base only); deliver_filter (evaluation controls) only on backend='ref'",
+   "tests": "tests/test_env_vecenv_v3.py: shapes/validation, respawn episodes, team_intake + intake exactness, world identity, jax == ref (3 configs: parallel+profiles+drawn masks+assay+respawn, team_intake unlimited, emit) through deaths, births and world resets"
   }
  },
  "obs_v3_readings": {

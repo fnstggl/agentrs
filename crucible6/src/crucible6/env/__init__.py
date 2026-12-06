@@ -6,7 +6,7 @@
 """
 from .observe import observe, window_coords  # noqa: F401
 from .observe import grid_channels as obs_grid_channels, vec_fields as obs_vec_fields, shapes as obs_shapes  # noqa
-from .public import assay_map, cell_solid, public_params, sensing_v3  # noqa: F401
+from .public import assay_map, cell_solid, public_params, sensing_v3, sensing_v3_jax  # noqa: F401
 from .signals import MODES, signal  # noqa: F401
 
 

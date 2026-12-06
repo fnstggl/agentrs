@@ -3,6 +3,7 @@
     fe = FunctionalEnv(...)
     env_state, obs = fe.reset(key)
     env_state, obs, reward, done, info = fe.step(env_state, actions)      # actions int32[B, A]
+    env_state, obs, reward, done, info = fe.step(env_state, actions, utter)   # v3 parallel channel: utter[B, A, Bw]
 
 Shapes: obs {"grid": f32[B, A, V, V, C], "vec": f32[B, A, D]}, reward f32[B, A], done bool[B, A]. Every agent slot is
 an independent actor. `done[b, a]` is True on the step that ends agent a's episode (death or horizon) and for every
@@ -31,6 +32,8 @@ class FunctionalEnv(NamedTuple):
     step: Callable[[Any, Any], tuple]
     horizon: int = 0
     info_keys: tuple = ("valid", "ep_done", "ep_return", "ep_len", "world_done")
+    utter_bandwidth: int = 0          # v3 parallel channel: step(env_state, actions, utter[B, A, Bw]) (contract v3 6)
+    n_symbols: int = 0                # utterance symbols 1..n_symbols (0 = silent)
 
 
 class ObjectEnv:
@@ -51,8 +54,11 @@ class ObjectEnv:
         self.env_state, obs = self._reset(key)
         return jax.device_get(obs)
 
-    def step(self, actions):
+    def step(self, actions, utter=None):
         import jax
         import jax.numpy as jnp
-        self.env_state, obs, r, done, info = self._step(self.env_state, jnp.asarray(actions, jnp.int32))
+        args = (self.env_state, jnp.asarray(actions, jnp.int32))
+        if utter is not None:
+            args += (jnp.asarray(utter, jnp.int32),)
+        self.env_state, obs, r, done, info = self._step(*args)
         return jax.device_get((obs, r, done, info))

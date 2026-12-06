@@ -132,6 +132,108 @@ def make_functional(cfg: WorldConfig, pool: WorldPool, n_worlds: int, mode: str,
                          info_keys=("valid", "ep_done", "world_done") + EP_KEYS)
 
 
+V3_INFO_KEYS = ("valid", "ep_done", "world_done", "born", "heard_count") + EP_KEYS
+
+
+def make_functional_v3(cfg: WorldConfig, pool: WorldPool, n_worlds: int, mode: str, horizon: int,
+                       order: str = "shuffle") -> FunctionalEnv:
+    """v3 worlds on the jax backend (contract v3 6): jaxb.batch_step with the utterance, the reference observation
+    env.observe v3 traced with jnp from the simulator-side jax sensing input (env.public.sensing_v3_jax), the same
+    episode semantics as _RefVecEnvV3 (respawn: the birth tick ends the dead slot's episode with done = True and
+    starts fresh accumulators; a world resets at the horizon, or when all agents are dead and respawn is off).
+    step(env_state, actions int32[B, A], utter int32[B, A, Bw]) in parallel mode; step(env_state, actions) in emit
+    mode (Bw = 0)."""
+    from .. import jaxb                                    # enables x64
+    import jax
+    import jax.numpy as jnp
+    from .public import sensing_v3_jax
+
+    if mode not in MODES:
+        raise ValueError(f"unknown signal mode {mode!r}")
+    B, A, P = int(n_worlds), cfg.n_agents, len(pool)
+    Bw = schema.utter_bandwidth(cfg)
+    respawn = bool(cfg.m3.respawn)
+    pool_p = {k: jnp.asarray(v) for k, v in pool.padded_params().items()}
+    pool_s = {k: jnp.asarray(v) for k, v in pool.stacked_states().items()}
+    react = schema.a_react(cfg)
+
+    def obs_of(p, s):
+        return jax.vmap(lambda pp, ss: observe(jnp, cfg, public_params(pp), ss, sensing=sensing_v3_jax(cfg, pp, ss)))(p, s)
+
+    def take(tree, idx):
+        return {k: jnp.take(v, idx, axis=0) for k, v in tree.items()}
+
+    def zeros_acc():
+        return {k: jnp.zeros((B, A), jnp.float32) for k in ("ret", "ein", "react", "chem")} | \
+            {"len": jnp.zeros((B, A), jnp.int32)}
+
+    def reset(key):
+        if order == "sequential":
+            ordr = jnp.arange(P, dtype=jnp.int32)
+        else:
+            ordr = jax.random.permutation(key, P).astype(jnp.int32)
+        idx = ordr[jnp.arange(B) % P]
+        p, s = take(pool_p, idx), take(pool_s, idx)
+        es = {"pool_p": pool_p, "pool_s": pool_s, "order": ordr, "next": jnp.asarray(B % P, jnp.int32),
+              "params": p, "state": s, "t": jnp.zeros((B,), jnp.int32), "acc": zeros_acc(),
+              "e0": s["agent_energy"], "slot_world": idx.astype(jnp.int32)}
+        return es, obs_of(p, s)
+
+    def step(es, actions, utter=None):
+        p, s = es["params"], es["state"]
+        if Bw:
+            utter = jnp.zeros((B, A, Bw), jnp.int32) if utter is None else jnp.asarray(utter, jnp.int32)
+            s1, ev = jaxb.batch_step(cfg, p, s, jnp.asarray(actions, jnp.int32), utter)
+        else:
+            s1, ev = jaxb.batch_step(cfg, p, s, jnp.asarray(actions, jnp.int32))
+        r = signal(jnp, cfg, mode, s, s1)
+        alive_prev = s["agent_alive"] > 0
+        alive_next = s1["agent_alive"] > 0
+        born = ev["born"] > 0
+        t1 = es["t"] + 1
+        horizon_hit = t1 >= horizon
+        world_done = horizon_hit | (~jnp.any(alive_next, axis=-1) & (not respawn))
+        agent_done = alive_prev & (~alive_next | horizon_hit[:, None])
+        done = agent_done | world_done[:, None] | born
+        vf = alive_prev.astype(jnp.float32)
+        den = s1["agent_last_denergy"].astype(jnp.float32)
+        acc = es["acc"]
+        react_ok = ((s1["agent_last_action"] == react) & (s1["agent_last_ok"] > 0)) * vf
+        chem = intake_energy(jnp, cfg, s, s1).astype(jnp.float32)
+        acc = {"ret": acc["ret"] + r, "ein": acc["ein"] + jnp.maximum(den, 0.0) * vf,
+               "react": acc["react"] + react_ok, "chem": acc["chem"] + chem,
+               "len": acc["len"] + alive_prev.astype(jnp.int32)}
+        info = {"valid": alive_prev, "ep_done": agent_done | (world_done[:, None] & alive_prev),
+                "world_done": world_done, "born": born, "heard_count": ev["heard_count"],
+                "ep_return": acc["ret"], "ep_len": acc["len"],
+                "ep_energy_net": (s1["agent_energy"] - es["e0"]).astype(jnp.float32),
+                "ep_energy_in": acc["ein"], "ep_react_ok": acc["react"], "ep_chem_net": acc["chem"],
+                "chem_step": chem}
+        acc = {kk: jnp.where(born, jnp.zeros_like(v), v) for kk, v in acc.items()}      # newborns: fresh episode
+        e0 = jnp.where(born, s1["agent_energy"], es["e0"])
+        k = jnp.cumsum(world_done.astype(jnp.int32), dtype=jnp.int32) - 1
+        new_idx = es["order"][(es["next"] + k) % P]
+        idx = jnp.where(world_done, new_idx, es["slot_world"]).astype(jnp.int32)
+        nxt = ((es["next"] + jnp.sum(world_done, dtype=jnp.int32)) % P).astype(jnp.int32)
+        fresh_p, fresh_s = take(es["pool_p"], new_idx), take(es["pool_s"], new_idx)
+
+        def sel(new, cur):
+            m = world_done.reshape((B,) + (1,) * (cur.ndim - 1))
+            return jnp.where(m, new, cur)
+
+        p2 = {kk: sel(fresh_p[kk], p[kk]) for kk in p}
+        s2 = {kk: sel(fresh_s[kk], s1[kk]) for kk in s1}
+        wd = world_done[:, None]
+        acc = {kk: jnp.where(wd, jnp.zeros_like(v), v) for kk, v in acc.items()}
+        es2 = dict(es, params=p2, state=s2, t=jnp.where(world_done, 0, t1), acc=acc, next=nxt, slot_world=idx,
+                   e0=jnp.where(wd, s2["agent_energy"], e0))
+        return es2, obs_of(p2, s2), r, done, info
+
+    return FunctionalEnv(n_worlds=B, n_agents=A, n_actions=schema.n_actions(cfg), obs_shapes=schema.obs_shapes(cfg),
+                         reset=reset, step=step, horizon=int(horizon), info_keys=V3_INFO_KEYS,
+                         utter_bandwidth=Bw, n_symbols=int(cfg.n_symbols))
+
+
 # ---------------------------------------------------------------------------------------------- reference backend
 class _RefVecEnv:
     """Same semantics with crucible6.ref.step in a Python loop over worlds (tests, replay-grade checks)."""
@@ -327,7 +429,15 @@ class VecEnv:
                 self._fe = None
                 self._impl = _RefVecEnvV3(cfg, pool, self.n_worlds, mode, self.horizon, order, deliver_filter)
                 return
-            raise NotImplementedError("VecEnv v3 on the jax backend needs jaxb v3 (c6/m), not merged yet")
+            if backend != "jax":
+                raise ValueError(f"unknown backend {backend!r} (jax | ref)")
+            if deliver_filter is not None:
+                raise ValueError("deliver_filter (evaluation controls) runs on backend='ref'")
+            if getattr(cfg, "m2", None) is None:
+                raise NotImplementedError("jaxb implements v3 on a v2 base only (cfg.m2 set); use backend='ref'")
+            self._fe = make_functional_v3(cfg, pool, self.n_worlds, mode, self.horizon, order)
+            self._impl = ObjectEnv(self._fe)
+            return
         if backend == "jax":
             self._fe = make_functional(cfg, pool, self.n_worlds, mode, self.horizon, order)
             self._impl = ObjectEnv(self._fe)
@@ -347,6 +457,17 @@ class VecEnv:
 
     def step(self, actions, utter=None):
         if self.v3:
+            B, A, Bw = self.n_worlds, self.n_agents, self.utter_bandwidth
+            if Bw:
+                utter = np.zeros((B, A, Bw), np.int32) if utter is None else np.asarray(utter, np.int32)
+                if utter.shape != (B, A, Bw):
+                    raise ValueError(f"utter must be int32[{B}, {A}, {Bw}], got {utter.shape}")
+                if (utter < 0).any() or (utter > self.n_symbols).any():
+                    raise ValueError(f"utterance symbols must be in [0, {self.n_symbols}] (0 = silent)")
+            elif utter is not None and np.size(utter):
+                raise ValueError("emit mode: the channel is the EMIT action; utter must be None")
+            else:
+                utter = None
             return self._impl.step(actions, utter)
         if utter is not None:
             raise ValueError("utter exists only in v3 worlds")

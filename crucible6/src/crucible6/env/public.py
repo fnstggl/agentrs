@@ -74,3 +74,25 @@ def sensing_v3(cfg: WorldConfig, params: dict, state: dict, deliver_filter=None)
     return {"inbox": np.asarray(inbox, np.int32), "species_seen": mask[prof],
             "assay": assay_map(np, cfg, params, state) if has_assay else None,
             "solid": np.asarray(cell_solid(np, cfg, params, state))}
+
+
+def sensing_v3_jax(cfg: WorldConfig, params: dict, state: dict) -> dict:
+    """sensing_v3 for ONE world on the jax backend (jaxb-layout params, traceable; vmap over worlds outside). The
+    same four entries; reach is jaxb.core_v2.delivery (contract 3.6 + M2; equal to ref.step3.reach, tested in C9 and
+    the VecEnv backend comparison). No delivery filter: the receiver-side evaluation controls run on the reference
+    backend (VecEnv(backend="ref", deliver_filter=...))."""
+    import jax.numpy as jnp
+    from ..jaxb.core_v2 import delivery
+    m3 = cfg.m3
+    alive = state["agent_alive"] != 0
+    reach = delivery(cfg, params, state["cell_terrain"], state["agent_pos"].astype(jnp.int32), alive)  # [recv, send]
+    if schema.utter_bandwidth(cfg) == 0:
+        sent = state["agent_signal"].astype(jnp.int32)[:, None]
+    else:
+        sent = state["agent_utter"].astype(jnp.int32)
+    inbox = jnp.where(reach[:, :, None], sent[None, :, :], 0).astype(jnp.int32)
+    mask = jnp.asarray(params["profile_species_mask"]).astype(jnp.int32)
+    has_assay = any(bool(p.assay) for p in m3.profiles)
+    return {"inbox": inbox, "species_seen": mask[params["agent_profile"]],
+            "assay": assay_map(jnp, cfg, params, state) if has_assay else None,
+            "solid": cell_solid(jnp, cfg, params, state)}
