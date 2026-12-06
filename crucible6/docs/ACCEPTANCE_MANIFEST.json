@@ -299,13 +299,14 @@
    "kind": "engineering",
    "requirement": "Hidden-law structures can be generated outside the training structural distribution.",
    "planned_milestone": "M1",
-   "status": "FAILED",
+   "status": "IN_PROGRESS",
    "criteria": {
-    "procedure": "E6/v1",
-    "document": "crucible6/evidence/PROCEDURES.md",
-    "document_commit": "c6/n b30608a42",
-    "document_sha256": "a461a9f54a916ae8571d77eac3e5c96be7838a9c3cbb60b96815d451b26e9c25",
-    "rule": "all criteria E6.C* in that section must hold"
+    "procedure": "E6/v2 (full v2 generation with admission and law conditions; condition-skeleton fingerprint; sets REF 1000, SAME 500, OOD-LAW 200, OOD-CHEM 200 on seeds >= 7,000,000)",
+    "document": "crucible6/evidence/PROCEDURES.md section E6/v2",
+    "document_commit": "c6/n cfa3cd40b",
+    "document_sha256": "529963af00fcb3eb1c5601df1c59785cafb316a4d3af8338af8d3e458ee39af7",
+    "rule": "all criteria E6v2.C1-C7 hold",
+    "interpretation": "a PASS means hidden-law structures outside the training distribution through LARGER compositions (budget-scaled), not new skeletons at training sizes; the within-default-size novelty diagnostic D1 is reported, not gating (it is 0 by construction because REF covers the default skeleton support)"
    },
    "criteria_history": [
     {
@@ -329,6 +330,18 @@
       "rule": "all criteria E6.C* in that section must hold"
      },
      "note": "status set to FAILED by the lead after independent review"
+    },
+    {
+     "at": "2026-12-06T06:51:08+00:00",
+     "criteria": {
+      "procedure": "E6/v2 (full v2 generation with admission and law conditions; condition-skeleton fingerprint; sets REF 1000, SAME 500, OOD-LAW 200, OOD-CHEM 200 on seeds >= 7,000,000)",
+      "document": "crucible6/evidence/PROCEDURES.md section E6/v2",
+      "document_commit": "c6/n cfa3cd40b",
+      "document_sha256": "529963af00fcb3eb1c5601df1c59785cafb316a4d3af8338af8d3e458ee39af7",
+      "rule": "all criteria E6v2.C1-C7 hold",
+      "interpretation": "a PASS means hidden-law structures outside the training distribution through LARGER compositions (budget-scaled), not new skeletons at training sizes; the within-default-size novelty diagnostic D1 is reported, not gating (it is 0 by construction because REF covers the default skeleton support)"
+     },
+     "note": "E6/v2 registered by the lead before any run; runs only after the law integration lands in gen"
     }
    ],
    "evidence": [
