@@ -1,6 +1,7 @@
 """Development pilot of the proposed E9/v1 (docs/status/N.json, key M4): the scripted designer's ten claims per
-M4-thermal world, tested by evalx.science.Tester exactly as E9/v1 fixes it (mix natural 128 + constructed 128, mode
-"e9", contract-default thresholds, relayout natural worlds, keep_hashes). Not evidence.
+M4-thermal world, tested by evalx.science.Tester exactly as E9/v1 fixes it (N = 512 declared, mix natural 128 +
+constructed 384, mode "e9", other thresholds at the contract defaults, relayout natural worlds, keep_hashes,
+designer factor 1). Not evidence.
 
 Differences from E9/v1: no in-world inscription (the claims go straight into the ledger, so C3 and C5(a) are not
 exercised); the scientist's trajectory is a stand-in (its world without agents for 128 ticks). Pilot seeds only
@@ -17,13 +18,14 @@ import sys
 import time
 
 from crucible6 import gen
-from crucible6.evalx.science import ClaimLedger, Tester, WorldBank, remove_agents
+from crucible6.evalx.science import ClaimLedger, Tester, Thresholds, WorldBank, remove_agents
 from crucible6.evalx.science.sources import field_hashes, relayout
 from crucible6.evalx.science.tester import verdicts_digest
 from crucible6.evalx.science.trackd import EXPECTED, design_e9
 from crucible6.gen.families4 import family_config
 
-MIX = {"natural": 128, "constructed": 128}
+MIX = {"natural": 128, "constructed": 384}             # N = 512: a declared tightening of N6's N = 256
+TH = Thresholds(N=512)
 
 
 def one_world(cfg, seed: int) -> dict:
@@ -34,15 +36,15 @@ def one_world(cfg, seed: int) -> dict:
     hashes = field_hashes(cfg, sci.fields[0])
     des = WorldBank([(cfg,) + relayout(cfg, params, 10_000_000 + 4 * seed + j) for j in range(4)], T=128).run()
     nat = WorldBank([(cfg,) + relayout(cfg, params, 20_000_000 + 4 * seed + j) for j in range(4)], T=128).run()
-    d = design_e9(cfg, params, des, MIX, hashes, seed=seed)
+    d = design_e9(cfg, params, des, MIX, hashes, seed=seed, factor=1)
     out = {"seed": seed, "seed_used": int(used), "notes": d["notes"], "labels": list(d["claims"]),
            "missing": [lab for lab in EXPECTED if lab not in d["claims"]]}
     led = ClaimLedger(K)
     for tick, words in enumerate(d["claims"].values()):
         led.add("scientist", 1000 + tick, words=words)
     led.freeze()
-    rep = Tester(K, {"natural": nat}, constructed_bank=nat, mix=MIX, mode="e9", seed=seed, keep_hashes=True).test(
-        led, {"scientist": hashes})
+    rep = Tester(K, {"natural": nat}, constructed_bank=nat, mix=MIX, mode="e9", thresholds=TH, seed=seed,
+                 keep_hashes=True).test(led, {"scientist": hashes})
     seen = {h.hex() for h in hashes}
     rows = {}
     for lab, r in zip(d["claims"], rep["claims"]):
