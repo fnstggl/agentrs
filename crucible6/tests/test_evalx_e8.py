@@ -33,18 +33,57 @@ def test_constants_and_seed_disjointness():
 
 def test_gate():
     pre = P.prerequisites()
-    good = dict(pre, f0_review_records=["docs/reviews/x.md"], head_detached=True)
-    for k, pin in (("mmverify", "mmverify_sha256"), ("knife", "knife_sha256"), ("r2_weird_diff",
-                                                                                "r2_weird_diff_sha256")):
+    review = {"record": {"doc": "crucible6/docs/reviews/M4_FORMAL_REVIEW.md", "f0_sha256": P.PINS["f0_sha256"],
+                         "verdict": "ACCEPT-SCOPED"}, "doc_exists": True}
+    good = dict(pre, f0_review=review, head_detached=True)
+    for k, pin in (("mmverify", "mmverify_sha256"), ("knife", "knife_sha256"), ("adversarial", "adversarial_sha256")):
         good[k] = dict(pre[k], sha256=P.PINS[pin])
     assert P.gate(good, pilot=False) is None
-    assert "review" in P.gate(dict(good, f0_review_records=[]), pilot=False)
-    assert P.gate(dict(good, f0_review_records=[], head_detached=False), pilot=True) is None
+    for bad in ({"record": None, "doc_exists": False}, dict(review, doc_exists=False),
+                dict(review, record=dict(review["record"], f0_sha256="0" * 64)),
+                dict(review, record=dict(review["record"], verdict="REJECT"))):
+        assert "f0_review" in P.gate(dict(good, f0_review=bad), pilot=False)
+        assert P.gate(dict(good, f0_review=bad), pilot=True) is None
     assert "detached" in P.gate(dict(good, head_detached=False), pilot=False)
-    assert "r2_weird_diff" in P.gate(dict(good, r2_weird_diff={"path": "x", "sha256": None}), pilot=True)
+    assert "adversarial" in P.gate(dict(good, adversarial=dict(pre["adversarial"], sha256=None)), pilot=True)
+    assert "body" in P.gate(dict(good, adversarial=dict(good["adversarial"], body_sha256="0")), pilot=True)
     assert "kernel.py" in P.gate(dict(good, kernel_lines=501), pilot=True)
     assert pre["kernel_lines"] <= 500 and pre["f0_sha256"] == P.PINS["f0_sha256"]
-    assert pre["r2_weird_diff"]["sha256"] == P.PINS["r2_weird_diff_sha256"] == e8cases.R2_WEIRD_SHA256
+    assert pre["adversarial"]["sha256"] == P.PINS["adversarial_sha256"] == e8cases.ADVERSARIAL_SHA256
+    assert pre["adversarial"]["body_sha256"] == P.PINS["adversarial_body_sha256"] == e8cases.R2_ORIGINAL_SHA256
+
+
+def test_f0_review_read_from_manifest(tmp_path, monkeypatch):
+    from crucible6.evalx import provenance
+    man = {"requirements": [{"id": "E8", "f0_review": {"doc": "rev.md", "f0_sha256": P.PINS["f0_sha256"],
+                                                       "verdict": "ACCEPT"}}]}
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs" / "ACCEPTANCE_MANIFEST.json").write_text(json.dumps(man))
+    monkeypatch.setattr(provenance, "C6_DIR", tmp_path)
+    monkeypatch.setattr(provenance, "REPO_DIR", tmp_path)
+    got = P.f0_review_record()
+    assert got["record"]["verdict"] == "ACCEPT" and not got["doc_exists"]
+    (tmp_path / "rev.md").write_text("review")
+    assert P.f0_review_record()["doc_exists"]
+
+
+def test_vendored_generator_is_r2s_and_behaves_identically():
+    """formal/adversarial.py = R2's weird_diff.py plus a comment header; same cases for the same seeds."""
+    import hashlib
+    import importlib.util
+    from crucible6.evalx.provenance import C6_DIR
+    orig = C6_DIR / "docs" / "reviews" / "m4_formal_evidence" / "weird_diff.py"
+    if orig.exists():
+        assert hashlib.sha256(orig.read_bytes()).hexdigest() == e8cases.R2_ORIGINAL_SHA256
+        spec = importlib.util.spec_from_file_location("r2_weird_diff_original", orig)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        ven = e8cases.r2_generator()
+        for seed in (P.SEEDS["pilot"]["T9"], P.SEEDS["pilot"]["T9"] + 1):
+            a, b = mod.cases_for(seed, 8), ven.cases_for(seed, 8)
+            assert a[0].hash == b[0].hash
+            assert [(k, len(e), kernel.format_theorem(t)) for k, e, t in a[1]] == \
+                [(k, len(e), kernel.format_theorem(t)) for k, e, t in b[1]]
 
 
 def test_t8_scans(tmp_path, monkeypatch):
