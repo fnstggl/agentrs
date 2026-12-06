@@ -3,7 +3,7 @@
  "workstream": "EL",
  "branch": "c6/el",
  "worktree": "/workspace/agentrs-wt-c6-el",
- "updated": "2026-12-06T10:40Z",
+ "updated": "2026-12-06T11:30Z",
  "status": "L1-C proposal per the lead's rulings committed; awaiting registration before launch",
  "merged_dependencies": [
   "c6/cd @ cf2fd60e3 (contract v1.1 C4)",
@@ -99,6 +99,14 @@
    "resolution_in_EL": "single definition env.signals.intake_energy; equality with evalx.l1a2.react_attribution enforced by a fuzz test",
    "request": "evalx.l1a2 could import env.signals.intake_energy",
    "status": "resolved at 202967922: evalx.l1a2 takes the per-tick credit from env.signals.intake_energy (VecEnv info chem_step) and keeps its attribution as a cross-check (credit_mismatch)"
+  },
+  {
+   "id": "EL-V3-1",
+   "severity": "medium",
+   "section": "schema (observation layout v3)",
+   "issue": "schema.obs_grid_channels / obs_vec_fields / obs_shapes have no v3 entries; EL may not edit schema.py",
+   "resolution_in_EL": "env.observe.grid_channels / vec_fields / shapes return the v3 layout (R1) and delegate to schema for v1/v2",
+   "request": "proposed schema diff: in obs_grid_channels append, when cfg.m3 is set, ['unseen'] + [f'msg_{b}_{s}' for b in range(utter_bandwidth(cfg)) for s in range(S)] + ['assay']; in obs_vec_fields append ['compass_0', ..., 'compass_3'] + ([f'heard_{q}_{b}_{s}' for q in ('ahead','right','behind','left') for b in range(B_obs) for s in range(S)] if hear_far on) + [f'own_utter_{b}_{s}' for b in range(B_obs) for s in range(S)] + ['recv_energy', 'recv_units'] + ([f'profile_{p}' for p in range(P)] if obs_profile_id); B_obs = utter_bandwidth(cfg) or 1 (emit); hear_far resolution per R8"
   }
  ],
  "pending": [
@@ -731,5 +739,26 @@
   "seal": "crucible6/scripts/l1c_seal.py mint (after training)",
   "score": "crucible6/scripts/l1c_score.py",
   "training_pool": "level 0, 1,024 worlds, cached (seeds 3,000,000..3,003,240 selected)"
+ },
+ "m3": {
+  "branch": "c6/el3",
+  "worktree": "/workspace/agentrs-wt-c6-el3",
+  "phase": "1: reference env.observe v3"
+ },
+ "obs_v3_readings": {
+  "R0_scope": "written from INTERFACE_CONTRACTS_v3 3.6, 4.1-4.4 and rulings M12-M14 only; WS-M's jaxb.observe_v3 not read before this implementation and its tests were committed",
+  "R1_layout": "v1 (+v2) channels and vec fields unchanged and first; then, in this order. GRID: unseen; msg_{b}_{s} (parallel mode only; b-major then s; b < B, s < S); assay (always present; zero unless the profile has assay). VEC: compass_0..3 (always present, zeros without the compass sensor); heard_{q}_{b}_{s} (only when hear_far is on; q-major (ahead, right, behind, left), then b, then s); own_utter_{b}_{s}; recv_energy; recv_units; profile_{p} (p < P, only if obs_profile_id). The base last_action one-hot spans schema.n_actions(cfg), which in a v3 world includes the TRANSFER_M(k) and TRANSFER_E ids (it grows by K + 1 at the end of the one-hot, before the v3 vec fields).",
+  "R2_bandwidth_in_obs": "B_obs = M3Config.bandwidth in parallel mode; 1 in emit mode (the inbox frame of an emit world is agent_signal, ref.step3.sent_frames). msg channels exist only in parallel mode; heard_ and own_utter_ use B_obs in both modes.",
+  "R3_emit_mode_signal_channel": "in a v3 world the base grid channels signal_{s} carry DELIVERED emit frames: symbol s at a sender's sensed window cell iff the inbox (ref.step3.inbox: reach incl. comm_range, line of sight, receiver profile messages, deliver_filter) delivers s from that sender; the observer's own signal is NOT shown (3.6 i != j; it is in own_utter_0_s). In parallel mode signal_{s} is all zero (EMIT fails, L12). v1/v2 worlds keep the v1 semantics (raw agent_signal, self included).",
+  "R4_profile_groups": "groups act on GRID channels only ('0 in every cell'): heat -> heat; excitation -> excited, refractory; bonds -> bond_fwd, bond_right; marks -> mark_*; agents -> agent; messages -> signal_s (emit) / msg_* and heard_* (via reach, which already requires the receiver's messages); species mask -> matter_k with mask 0; assay -> assay; compass -> vec compass_*. Not affected: terrain_*, blocked, out_of_bounds (inside the radius), and every base vec field (energy, denergy, last_ok, heat_here, carry_*, last_action_*), own_utter, recv_*, profile_*.",
+  "R5_radius": "a window cell at Chebyshev distance > r_p from the observer has EVERY grid channel 0 (including terrain, blocked, out_of_bounds, signal, msg, assay) and unseen = 1; unseen = 0 everywhere else (out-of-bounds cells within r_p keep out_of_bounds = 1, unseen = 0). r_p = min(radius, view // 2), None -> view // 2 (gen.schema3.profile_radius).",
+  "R6_delivery_input": "the inbox [receiver, sender, B_obs] of ref.step3.inbox(cfg, params, state, deliver_filter) is the only message input; a sender is heard by j iff inbox[j, i] has a nonzero entry; symbol s at position b iff inbox[j, i, b] == s + 1. Placement (M14): if the sender's cell is in j's SENSED window (rotated |ahead|, |right| <= r_p) -> grid msg_{b}_{s} = 1 at that cell (emit: signal_s); otherwise -> heard_{q}_{b}_{s} if hear_far is on, not perceived if off. Hearing does not depend on the agents group.",
+  "R7_quadrants": "d = pos_sender - pos_receiver (world); ahead = d . DIRS[dir], right = d . DIRS[(dir + 1) % 4] of the receiver; |ahead| >= |right| -> ahead (ahead > 0) or behind (ahead < 0) (ties to ahead/behind); else right (right > 0) or left. heard value = min(count / 3, 1) where count = number of far heard senders in quadrant q whose position-b symbol is s.",
+  "R8_hear_far": "M3Config.hear_far: 'auto' -> on iff comm_range == -1 or comm_range > view // 2; 'on'/True -> on; 'off'/False -> off. M14's 'profile has hear_far' is read as: hear_far is on in the configuration AND the receiver hears at all (its profile has messages; otherwise reach excludes it). SensorProfile has no hear_far field.",
+  "R9_vec_values": "compass_d = 1 iff own dir == d (world frame 0 N, 1 E, 2 S, 3 W) and the profile has compass; own_utter_{b}_{s} = 1 iff own agent_utter[b] == s + 1 (emit: agent_signal == s + 1); recv_energy = min(agent_recv_energy / 32, 1); recv_units = min(agent_recv_units / 4, 1); profile_p = 1 iff own profile == p.",
+  "R10_assay": "assay(c) = max(0, max over valid reactions r (rx_valid when the params are jaxb-padded) with matter[c] >= rx_reactants[r] elementwise and (rx_catalyst[r] == -1 or matter[c, catalyst] >= 1) of rx_delta_e[r]); grid value log2(1 + assay) / 8 on sensed in-bounds cells of assay profiles, else 0. Only the 4.3 formula: no v2 law-expression conditions, no activation.",
+  "R11_hidden_route": "observe never receives a hidden param. The SIMULATOR role builds a per-world sensing input with env.public.sensing_v3(cfg, params, state, deliver_filter=None) = {inbox [A, A, B_obs] (ref.step3.inbox), species_seen [A, K] (= profile_species_mask[agent_profile[a]]), assay [H, W] (world-side 4.3, only when some profile has assay), solid [H, W]} and passes it to observe(xp, cfg, params_public, state, sensing=...). observe applies the per-slot species mask to the grid; neither profile_species_mask nor species_seen nor the assay map is part of the observation (only their masked/sensed effect is). Learners receive only observe output.",
+  "R12_voice_id": "M3Config.voice_id=True has no observation text in 4.2: observe raises NotImplementedError",
+  "R13_dead_slots": "dead slots get an observation computed from their slot as in v1/v2 (callers mask them); reach excludes dead receivers, so they hear nothing"
  }
 }
