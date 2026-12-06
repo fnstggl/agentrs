@@ -212,7 +212,38 @@
    ]
   }
  ],
- "interrupted_workstreams": [],
+ "interrupted_workstreams": [
+  {
+   "at": "2026-12-06T14:22:46+00:00",
+   "cause": "all subagents terminated by API HTTP 403 ('request blocked before it reached the API; network not allowed') - infrastructure, not task failure",
+   "note": "Do not resume by blind retry; first confirm subagent API access works (a trivial agent), then resume each item."
+  },
+  {
+   "workstream": "N (E7)",
+   "state": "c6/n 2499cfd26 pushed: runner against the real env.observe v3 (sensing route), independence disclosure in the E7 record; NOT yet merged or verified by the lead",
+   "resume": "lead: trial-merge c6/n into feat, full suite; N: pilot-scale E7 on pilot seeds exercising every criterion for real; then the lead starts the registered E7/v2 run from a clean tree"
+  },
+  {
+   "workstream": "O (E11/v4)",
+   "state": "c6/iso4 8bd8a961f pushed by the lead (O's final report never arrived): C6-ISO-5 slot hint + extent-map reserve + self-test, C6-ISO-6 CPU confinement, C6-ISO-4 statfs denied, C6-ISO-7/8 (unknown to the lead), proposed E11/v4 (C1-C13, C14'', C15); UNREVIEWED",
+   "resume": "lead: read O.json proposed_criteria_v4 + the iso4 diff, trial-merge + suite, register E11/v4; O: evidence; R: fresh-clone re-execution + adversarial review"
+  },
+  {
+   "workstream": "R (L1-C review)",
+   "state": "not started (agent failed within minutes); c6/r unchanged at d05018777",
+   "resume": "re-send the L1-C review brief (process integrity, independent recomputation from eval/*.npz, gaming check, judgement on the dropped survival gate); L1 stays IN_REVIEW until then"
+  },
+  {
+   "workstream": "EL (M3 L3 pilots)",
+   "state": "c6/el4 created at e05675223, no commits; ruling D6-30 (v2-off base) given",
+   "resume": "re-send the L3 pilot brief (validation worlds only, F1/F2 v2-off base, PopLearner with/without channel, team_intake, proposed L3 entry)"
+  },
+  {
+   "workstream": "architect (contract v4)",
+   "state": "nothing committed (c6/arch at 853e4174f = feat)",
+   "resume": "re-send the v4 brief (experiment interface, mechanism compositions, E9 science artifacts, E8 formal verifier + survey, L2/L9/L4 procedures)"
+  }
+ ],
  "acceptance_snapshot": {
   "E1": "PASSED (v1)",
   "E2": "PASSED (v1)",
