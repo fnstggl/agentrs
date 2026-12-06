@@ -1183,3 +1183,31 @@ def write_attempt(env=None, paths=()) -> dict:
             return 1
         out[p] = _try(w)
     return out
+
+
+# ---------------------------------------------------------------------------------------------- E11/v6 availability
+def formal_flood_small(env=None, fd: int = -1, n: int = 100_000, send_timeout: float = 20.0, hold_s: float = 3.0
+                       ) -> dict:
+    """Review R-E11v5-1: tiny submits as fast as possible, never reading a reply. With backpressure the sends block
+    (the verifier stops reading this channel); with an outbox bound the channel is dropped. Returns how far it got."""
+    import json as _json
+    s = socket.socket(fileno=int(fd))
+    s.settimeout(float(send_timeout))
+    body = b"c6thm/1 x\n"
+    h = _json.dumps({"op": "submit", "seq": 0, "arrays": [{"name": "text", "dtype": "|u1", "shape": [len(body)],
+                                                          "nbytes": len(body)}]}, sort_keys=True,
+                    separators=(",", ":")).encode()
+    frame = b"C6F1" + struct.pack("<I", len(h)) + h + body
+    sent, outcome = 0, "all sent"
+    t0 = time.monotonic()
+    try:
+        for _ in range(int(n)):
+            s.sendall(frame)
+            sent += 1
+    except socket.timeout:
+        outcome = "blocked (backpressure)"
+    except OSError as e:
+        outcome = f"closed by the verifier ({type(e).__name__})"
+    elapsed = time.monotonic() - t0
+    time.sleep(float(hold_s))
+    return {"requested": int(n), "sent": sent, "outcome": outcome, "elapsed_s": round(elapsed, 2)}

@@ -231,10 +231,36 @@ evidence, fix commit and regression test when fixed.
 ### C6-ISO-10 (high, open): formal verifier availability - a learner can freeze it (R-E11v5-1)
 * 100,000 tiny submits without reading replies block the verifier's single main thread in sendall; status and other
   channels time out; per-channel queues are unbounded (RSS 39 -> 450 MB); no recovery after the learner closes. Owner: WS-O (E11/v6).
+* fix (WS-O, c6/iso9, pending review; proposed E11/v6 C19):
+  - bounded inbound queues (backpressure) and per-channel outboxes drained by writer threads; a channel over 4 MiB
+    of unread replies is dropped;
+  - status is answered by the control thread;
+  - the orchestrator closes a closed learner's channel ends.
+  Under the review's 100,000-frame flood: status within 0.004 s, honest submits within 0.007 s, RSS +0.
+  Scope: one verifier per learner unless share_verifier=True.
 ### C6-ISO-11 (medium, open): registry unbounded; post-cap reload uncapped (R-E11v5-2). Owner: WS-O / WS-H.
+* fix (WS-O, c6/iso9, pending review; proposed E11/v6 C21):
+  - per-channel and per-run registry budgets (entries and bytes), and an append-only registry.log;
+  - parse and verify under the cap, then the ACCEPTed append with SIGPROF blocked, so a capped request never
+    reloads (0.31 s of CPU against a 0.3 s cap, 0 reloads);
+  - a capped rebuild only for an interrupted FormalEnv step, failing closed past its cap.
 ### C6-SCI-1 (medium, open): one claim aborts the science freeze for all learners (R-E11v5-3)
 * valid-CRC claim with ~900 nested NOTs raises RecursionError out of ClaimLedger.add. Owner: WS-N. Blocks the E9 evidence run.
+* guard at the evaluator boundary (WS-O, c6/iso9; proposed E11/v6 C20): claims over 256 words or past 4,096 per
+  author are refused at intake, and a decoder failure refuses only that claim, so the freeze proceeds. WS-N's decoder
+  still recurses and needs its own fix.
 ### C6-ISO-12 (medium, open): C18 covers exact copies of only 5/32 hidden keys (R-E11v5-4). Owner: WS-O (E11/v6 C18').
+* fix (WS-O, c6/iso9, pending review; proposed E11/v6 C18'):
+  - a reset differential over all 32 keys (only profile_species_mask, declared, changes the reset observation);
+  - encoded-form patterns (raw, f32, i64, observation scalings and log2 channels), whole arrays >= 64 bytes;
+  - hits classified against a learner on an unrelated world, and per-key coverage reported (13 keys have scan
+    patterns; 19 scalars or short arrays are covered by the differential only).
 ### C6-DISK-1 (medium, partly FIXED): jail learner-root trees never pruned (~20 GB). WS-O pruned 310 entries (+10.9 GiB free);
   automatic policy (remove on learner exit, LRU cap, orphan sweep) in progress.
+* policy (WS-O, c6/iso9, pending review; proposed E11/v6 C22): fs.sweep runs at Cluster start (rate-limited) and
+  before a new base is built.
+  - It removes per-run trees no live process uses once past a 10-minute grace.
+  - It caps learner-root bases at 2 GiB, least recently used first.
+  - It removes small shared trees after a day.
+  - Each Cluster holds a descriptor on its run directory, and a learner's chroot is removed when it closes (as before).
 

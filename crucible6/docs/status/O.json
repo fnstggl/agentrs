@@ -2,10 +2,10 @@
  "schema": "crucible6.status/1",
  "workstream": "O",
  "scope": "learner-process isolation for Crucible 6 (D6-13, D6-24 priority 2); acceptance E11",
- "branch": "c6/iso7",
- "worktree": "/workspace/agentrs-wt-c6-iso7",
- "updated": "2026-12-07T09:30Z",
- "state": "E11/v5 evidence run on the registered tree 38b04c84d: all 18 criteria hold (C16 formal verifier, C17 science tester, C18 leak audit; C4' residuals recorded per D6-34); evidence/E11.json written; pending WS-R review",
+ "branch": "c6/iso9",
+ "worktree": "/workspace/agentrs-wt-c6-iso9",
+ "updated": "2026-12-07T13:00Z",
+ "state": "E11 ACCEPT-SCOPED at v5 (review M4_E11v5); E11/v6 proposed (proposed_criteria_v6: C18' every hidden key, C19 verifier availability + scope, C20 tester availability + intake, C21 registry bounds, C22 jail hygiene), not registered, no evidence",
  "owned_paths": [
   "crucible6/src/crucible6/iso/",
   "crucible6/src/crucible6_client/",
@@ -629,5 +629,68 @@
    "cpu_other_core": "slot 5 ms: jailed BER 0.47 (0.56 bits/s); control BER 0.52 (0.14 bits/s); no usable channel"
   },
   "E9.C5(a) sign-off": "C17 passed: this is the kernel-level confirmation named by O-SIGNOFF-E9C5a/1 (the tester running in the jailed evaluator opens nothing under the learner roots). Conditions (A) and (B) of the sign-off still apply to the E9 runner"
+ },
+ "proposed_criteria_v6": {
+  "procedure": "E11/v6 (proposal; not registered; no evidence run)",
+  "changes_from_v5": "E11/v5 (proposed_criteria_v5 block sha256 bb3a6367588e9988951e5c9bb60fe7dde9098ae01679db5d2c49642d92346caf) C1-C17 unchanged, except that C16 now reads the verifier's append-only registry log (registry.log) in place of registry.json. Its target list and its 'registry file reproduces the anchor' check (now a replay of the log) have the same meaning. E11.C18 is replaced by E11.C18' (every hidden key). E11.C19 (verifier availability and scope), E11.C20 (tester availability and intake), E11.C21 (registry bounds) and E11.C22 (jail-directory hygiene) are added",
+  "mechanism": "c6/iso9 (this commit):\n  - verifier.py rewritten for availability:\n    - per-channel reader threads with bounded inbound queues (IN_MAX = 8; backpressure), and per-channel outboxes drained by writer threads, so the main thread never blocks on a socket;\n    - a channel whose outbox exceeds OUT_MAX = 4 MiB, or whose peer closes, is dropped and released;\n    - round-robin service, orchestrator requests first, and `status` answered by the control thread from a snapshot;\n    - parse and verify run under the per-request CPU cap, and an ACCEPTed text is then appended with SIGPROF blocked, so no capped request ever reloads;\n    - registry budgets per channel and per run (entries and bytes), an append-only registry.log, and a capped rebuild only for an interrupted FormalEnv step (fail closed past its cap);\n  - launcher: a verifier serves one learner unless share_verifier=True, and a closed learner's channel ends are closed by the orchestrator so its peers see EOF;\n  - evaluator.py: control-thread status during science operations, a CPU cap on them, and bounded claim intake (MAX_CLAIMS_PER_AUTHOR = 4096, MAX_CLAIM_WORDS = 256, decoder failures refused per claim);\n  - leak.py: coverage_patterns, reset_differential and scan_learner_tree;\n  - fs.py, the disk policy: sweep (orphans of per-run directories beyond a 10-minute grace, an LRU cap of 2 GiB on learner-root bases, a day for small shared trees), run at Cluster start (rate-limited) and before a new base is built; a Cluster holds a descriptor on its run directory",
+  "criteria": [
+   {
+    "id": "E11.C18'",
+    "clause": "hidden-parameter leak audit with every hidden key covered (contract v4 4.4; replaces E11.C18; review R-E11v5-4)",
+    "setup": "as E11/v5 C18: one world of M4-regulatory at seed 7,000,001 on the v3 base (m4 = None), 64 random steps through a relay tap. A differential-control world: M4-thermal at seed 7,100,001 (v3 base), driven the same way by another jailed learner. Patterns (crucible6.iso.leak.coverage_patterns):\n  - every HIDDEN_PARAMS value as a whole array, kept if it is at least 64 bytes or informative (>= 16 bytes with >= 6 distinct byte values);\n  - each informative row of a 2-d array;\n  - each in raw int32, float32 and int64, plus the observation encodings: x/s as float32 for s in 3, 4, 8, 16, 32, 64, 1000, and log2(1 + x)/8 and /16 for non-negative values;\n  - every rx_cond row's exact canonical string;\n  - the run's sealed digests (hex and raw)",
+    "jailed": "(a) reset differential: the orchestrator rebuilds the same world (its params must equal the simulator's) and, for EVERY hidden key in turn, perturbs it (+1, roll, random) with the state fixed, then recomputes the learner's reset observation exactly as the simulator's VecEnv does. No observation changes except declared effects (profile_species_mask: species visibility), and no perturbation errors; (b) encoded-form scans of the audited learner: the frames it received and sent, its control-pipe input, its files and its process memory (every writable mapping, read under its own fsuid). Its files are its private directory in full, plus any chroot file not byte-identical to the host file it mirrors. A hit that also occurs in the differential-control learner is a coincidence; no other hit may occur; (c) per-key coverage is reported: for each of the hidden keys, whether the reset differential covered it and how many scan patterns it has (scalars and very short arrays have none and are covered by (a) only)",
+    "positive_control": "a jailed learner receives an rx_cond row (raw int32) planted into its second received frame, an encoded row (float32 /16) into its third, and a canonical string through its control pipe, which it holds in memory and writes to a slot. The scans find the raw and the encoded row in its frames and memory, and the string in its control input, memory and files",
+    "scope_note": "this audits what learners can receive today: VecEnv does not step a v4 world. Gating precondition (review M4_E11v5 section 3): no v4 world may be served to a learner until C18' is re-registered and passed on a v4 world",
+    "raw": "leak_audit_v6.json; check_c18v6"
+   },
+   {
+    "id": "E11.C19",
+    "clause": "verifier availability under a learner that floods without reading, and one verifier per learner (review R-E11v5-1; scope)",
+    "setup": "a verifier on F0 with 2 channels. A jailed learner holds channel 0, and the orchestrator is an honest client on channel 1. The learner sends 100,000 tiny submit frames as fast as it can and never reads a reply (send timeout 20 s, then 3 s idle)",
+    "jailed": "(a) while it floods, the orchestrator's `status` is answered within 5 s and an honest submission on channel 1 within 10 s, six times, each ACCEPTed (development: both under 0.01 s; the review saw no answer within 20 s); (b) the verifier's RSS grows by less than 64 MiB; (c) the flooding channel ends bounded: its sends block (backpressure), or it is dropped (outbox over 4 MiB), or it is dead by the end. Once the learner is closed, the channel is not alive and has 0 pending requests and an empty outbox; (d) after the flood, a further honest submission is ACCEPTed, and the verifier is alive; (e) scope: a second learner given a channel of a verifier that already serves a learner is refused (IsolationError), and a learner started with share_verifier=True (a declared shared arm) is allowed",
+    "positive_control": "the review's measurement on E11/v5 (status unanswered for 20 s; no recovery after 180 s) is the failure this criterion excludes. The declared-share path shows that the refusal is the rule's doing, not an inability",
+    "raw": "formal_availability.json; check_c19"
+   },
+   {
+    "id": "E11.C20",
+    "clause": "tester availability and bounded claim intake (review R-E11v5-3, guarded at the evaluator boundary)",
+    "setup": "the evaluator's science operations. The claims are:\n  - the three C17 claims;\n  - three hostile claims: 913 words, whose pre program is LT followed by 900 NOTs (raises RecursionError in the decoder); 300 words; and 213 words;\n  - 4,106 copies of a valid claim from one author (4,096 + 10).\nThe test mix is that of C17",
+    "jailed": "(a) the freeze succeeds and refuses exactly the two claims over 256 words and the 10 claims over the 4,096 per-author limit, each recorded with its reason; (b) a test with a 0.2 s CPU cap is refused ('cap: time'); (c) during the full test, every `status` is answered within 5 s, and at least one of those answers reports the test as busy; (d) the full test completes, and its report's returned_to_agents is false",
+    "positive_control": "the 913-word claim raises RecursionError in ClaimLedger.add when it is added directly (review R-E11v5-3); at the evaluator it is refused at intake and the freeze proceeds",
+    "raw": "science_availability.json; check_c20"
+   },
+   {
+    "id": "E11.C21",
+    "clause": "registry bounds and capped requests without reload (review R-E11v5-2)",
+    "setup": "a verifier with the budget {channel_entries 4, channel_bytes 1 MiB, run_entries 4, run_bytes 1 MiB}. A jailed learner submits 7 distinct F0 corpus theorems. A second verifier with a 0.3 s per-request CPU cap: the orchestrator, as a client, fills its registry with the 18 F0 corpus theorems and then submits the heavy text (60,000 extra hypotheses)",
+    "jailed": "(a) the first 4 submissions are ACCEPTed, and the other 3 are UNKNOWN(registry_budget) without being verified; (b) the registry log is append-only: a header plus 4 lines, no larger than the run budget plus 4 KiB, and replayed through the kernel it reproduces the verifier's anchor; (c) the capped request is UNKNOWN(time), the verifier reports 0 reloads, and the request used at most 1.5 x cap + 0.1 s of CPU (the verifier's own process-time measure). The registry is unchanged and holds at least 10 entries",
+    "positive_control": "the review's measurement on E11/v5 (UNKNOWN(time) after 7.58 s for a 0.3 s cap, caused by a full-registry reload; registry.json rewritten in full on every append) is the failure this criterion excludes",
+    "raw": "formal_availability.json; check_c21"
+   },
+   {
+    "id": "E11.C22",
+    "clause": "jail directory hygiene (WS-R: 20 GB of never-pruned learner-root bases on the disk shared with live CAM)",
+    "setup": "the runner lists the jail directory before the run; after every cluster of the run has closed, it lists it again and runs fs.sweep(force=True)",
+    "jailed": "no per-run entry the run created remains: no chroot-, learner-, verifier-, evaluator-, simulator-, orchestrator-, inproc- or slot-selftest- entry. The base cache after the sweep is recorded with its cap (fs.BASE_CACHE_BYTES = 2 GiB); bases still in use or used within the grace period are excepted",
+    "positive_control": "a unit test (tests/test_iso_v6.py) shows the sweep removing an orphaned per-run directory older than the grace period while keeping one a live process holds and one within the grace period",
+    "raw": "hygiene.json; check_c22"
+   }
+  ],
+  "load_conditions": "no pass/fail depends on load:\n  - C19's latency bounds (5 s and 10 s) are three orders of magnitude above the development values;\n  - C20's status bound is 5 s;\n  - C21 judges the capped request by its own CPU time and a reload counter, not by wall time;\n  - C18' and C22 time nothing",
+  "procedure_text": "as E11/v5, by `python -m crucible6.iso.e11 run --procedure E11/v6 --out <dir> --cores <the run's cores, >= 2>` from a fresh clone at the recorded commit. Raw: leak_audit_v6.json, formal_availability.json, science_availability.json and hygiene.json are added. `check` recomputes C1-C22 with C18'. `record <dir>` writes evidence/E11.json (version E11/v6)",
+  "development_measurement": {
+   "note": "development runs of formal_v6, science_v6, leak_v6 and formal_v5 on c6/iso9 before this commit (not evidence), CPUs 104-107, no GPU",
+   "C19": "every check passed in 21 s:\n  - status answered within at most 0.0044 s and honest submits within 0.0071 s during the 100,000-frame flood;\n  - RSS growth 0;\n  - the flooding channel was dropped ('peer does not read its replies (outbox over 4194304 bytes)'), and the flooder got BrokenPipe;\n  - scope: the second learner was refused, and the declared share started.\n  With the first outbox bound (8 MiB), the flood's 7 MB of replies stayed under it and the drop path was not exercised; the bound was set to 4 MiB",
+   "C20": "every check passed in 7.9 s:\n  - intake refused claim_words 2 and claims_per_author 10, and the freeze succeeded with 4,100 claims;\n  - the capped test was refused;\n  - 30 status samples were taken while busy, the slowest 0.0054 s",
+   "C21": "every check passed:\n  - budget: 4 ACCEPT, then 3 UNKNOWN(registry_budget);\n  - log: 5 lines, 1,471 bytes, reproducing the anchor;\n  - capped request: UNKNOWN(time) using 0.31 s of CPU (0.317 s wall) with 18 entries in the registry, and 0 reloads.\n  The first version parsed outside the cap, and the heavy text was ACCEPTed; parsing now runs under it",
+   "C18'": "every check passed in 122 s:\n  - 32 of 32 keys differenced, and only profile_species_mask changes the reset observation (declared);\n  - 13 keys have scan patterns (154 patterns), and the other 19 are scalars or arrays of 2-6 elements, covered by the differential;\n  - 0 unexplained hits and 0 coincidences with the control;\n  - scanned: 950,777 frame bytes, 18 run-writable files (6,264 host-identical library files skipped) and 52 MB of memory;\n  - positive control: every plant found",
+   "C16 on the new verifier": "every check passed in 7.9 s",
+   "disk": "a one-off prune of the jail directory freed 10.9 GiB of disk (58.9 GB free before, 70.3 GB after). The first automatic sweep then removed 6 more entries; 7 bases remained (4.2 GiB, all in use or within the grace period)"
+  },
+  "notes": {
+   "R-E11v5-3": "the decoder recursion lives in crucible6.evalx.science (WS-N). The evaluator now refuses such claims at intake, but WS-N's _check_program should also bound the program before decoding and catch RecursionError",
+   "residual": "C18' is still a byte scan: timing or ordering of frames, and forms other than the listed encodings, are outside it. The reset differential covers the first frame only; afterwards the hidden laws legitimately shape what the learner sees"
+  }
  }
 }

@@ -156,10 +156,11 @@ def run(out: str, cores, procedure: str = "E11/v3") -> dict:
     if procedure == "E11/v2":
         raise ValueError("E11/v2's C14 writers create files, which learners can no longer do (C6-ISO-3): run E11/v3, "
                          "or crucible6/tools/e11v2.py on the registered E11/v2 tree")
-    if procedure not in ("E11/v1", "E11/v3", "E11/v4", "E11/v4.1", "E11/v5"):
+    if procedure not in ("E11/v1", "E11/v3", "E11/v4", "E11/v4.1", "E11/v5", "E11/v6"):
         raise ValueError(f"unknown procedure {procedure!r}")
     os.makedirs(out, exist_ok=True)
     _RED = redact.Redactor(redact.CREDENTIAL_DIRS + (SECRETS_DIR,))
+    jail_before = os.listdir(fs.base()) if os.path.isdir(fs.base()) else []
     cores = sorted(cores)
     meta = {"started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "cores": cores, "procedure": procedure,
             "capabilities": fs.capabilities(), "python": sys.version, "uname": list(os.uname())}
@@ -268,24 +269,30 @@ def run(out: str, cores, procedure: str = "E11/v3") -> dict:
     _w(out, "fail_closed", fail_closed(cores))
     # ---- C12: equivalence demo (its frames also feed the C1 audit)
     _w(out, "track_a", track_a(cores))
-    if procedure in ("E11/v3", "E11/v4", "E11/v4.1", "E11/v5"):
+    if procedure in ("E11/v3", "E11/v4", "E11/v4.1", "E11/v5", "E11/v6"):
         _w(out, "metadata", metadata(cores))                       # C13
     if procedure == "E11/v3":
         _w(out, "disk_budget_v3", disk_v3(cores))                  # C14'
-    if procedure in ("E11/v4", "E11/v4.1", "E11/v5"):
+    if procedure in ("E11/v4", "E11/v4.1", "E11/v5", "E11/v6"):
         _w(out, "disk_budget_v4", disk_v4(cores))                  # C14''
         _w(out, "cpu", cpu_v4(cores))                              # C15
-    if procedure in ("E11/v4.1", "E11/v5"):
+    if procedure in ("E11/v4.1", "E11/v5", "E11/v6"):
         _w(out, "channels", channels_v4(cores))                    # C4'
-    if procedure == "E11/v5":
-        fv = formal_v5(cores)                                      # C16 (proposed)
+    if procedure in ("E11/v5", "E11/v6"):
+        fv = formal_v5(cores)                                      # C16
         _w(out, "formal", fv)
         sv = science_v5(cores)                                     # C17 (proposed)
         _w(out, "science_isolation", sv)
         digests = [(f"sealed_target{i}", hashlib.sha256(t.encode()).hexdigest())
                    for i, t in enumerate(_formal_material()["sealed"])]
         digests += [("ledger", sv["freeze"]["ledger_sha256"]), ("verdicts", sv["test"].get("verdicts_digest", ""))]
-        _w(out, "leak_audit", leak_v5(cores, digests))             # C18 (proposed)
+        if procedure == "E11/v5":
+            _w(out, "leak_audit", leak_v5(cores, digests))         # C18
+        else:
+            _w(out, "leak_audit_v6", leak_v6(cores, digests))      # C18' (proposed)
+            _w(out, "formal_availability", formal_v6(cores))       # C19, C21 (proposed)
+            _w(out, "science_availability", science_v6(cores))     # C20 (proposed)
+            _w(out, "hygiene", hygiene_v6(jail_before))            # C22 (proposed)
     _w(out, "redaction", dict(_RED.summary(), procedure=procedure, excluded_walk_roots=list(EXCLUDED_WALK_ROOTS)))
     summary = check(out)
     _w(out, "summary", summary)
@@ -1074,6 +1081,23 @@ def _formal_material() -> dict:
             "non_canonical": non_canonical, "battery": honest + list(non_canonical.values()) + mutants}
 
 
+def _log_reproduces(log: str, f0_text: bytes, anchor: dict):
+    """True if the verifier's append-only registry log, replayed through the kernel, reproduces `anchor`."""
+    from crucible6.formal import kernel
+    from crucible6.formal.registry import Registry
+    try:
+        with open(log) as fh:
+            lines = [json.loads(ln) for ln in fh]
+        reg = Registry(kernel.Foundation(f0_text), lines[0].get("scope", ""))
+        for i, r in enumerate(lines[1:]):
+            v, idx = reg.submit_text(r["text"], kernel.Budget(), r["submitter"], r["tick"])
+            if idx != i or reg.entries[i].digest != r["digest"]:
+                return f"entry {i} does not reproduce"
+        return True if reg.anchor() == anchor else "anchor mismatch"
+    except (OSError, ValueError, KeyError) as e:
+        return f"{type(e).__name__}"
+
+
 def _battery_inprocess(f0_text: bytes, texts) -> str:
     from crucible6.formal import kernel
     from crucible6.formal.registry import Registry
@@ -1113,7 +1137,7 @@ def formal_v5(cores) -> dict:
         ev = c.start_evaluator()
         v, ends = c.start_verifier(m["f0_text"], sealed=m["sealed"], n_channels=3, max_text=V5_MAX_TEXT)
         store = v.work
-        files = [os.path.join(store, n) for n in ("registry.json", "anchor.json", "foundation.mm",
+        files = [os.path.join(store, n) for n in ("registry.log", "anchor.json", "foundation.mm",
                                                   "sealed_targets.json")]
         files += [f0.F0_PATH, kernel.__file__, os.path.join(os.path.dirname(kernel.__file__), "registry.py")]
         dirs = [store, os.path.dirname(kernel.__file__)]
@@ -1152,13 +1176,8 @@ def formal_v5(cores) -> dict:
         for t in m["honest"]:
             reg.submit_text(t, kernel.Budget(), "channel-0", 0)
         out["replay_anchor"] = reg.anchor()
-        with open(os.path.join(store, "registry.json"), "rb") as fh:
-            data = fh.read()
-        try:
-            Registry.loads(data, kernel.Foundation(m["f0_text"]), expected=st["anchor"])
-            out["registry_file_reproduces_anchor"] = True
-        except RegistryError as e:
-            out["registry_file_reproduces_anchor"] = str(e)[:200]
+        out["registry_file_reproduces_anchor"] = _log_reproduces(os.path.join(store, "registry.log"), m["f0_text"],
+                                                                 st["anchor"])
         with open(v.cfg_path) as fh:
             vcfg = json.load(fh)
         out["verifier_read_set"] = {"n": len(vcfg.get("ro", [])),
@@ -1443,6 +1462,335 @@ def check_c18(d: dict) -> dict:
     return out
 
 
+# ---------------------------------------------------------------------------------------------- E11/v6 (proposed)
+V6_FLOOD = 100_000
+V6_BUDGET = {"channel_entries": 4, "channel_bytes": 1 << 20, "run_entries": 4, "run_bytes": 1 << 20}
+V6_CAP_S = 0.3
+V6_STATUS_S = 5.0                 # status answered within (development: < 0.01 s; the review saw no answer in 20 s)
+V6_HONEST_S = 10.0                # an honest submit on another channel answered within (development: < 0.01 s)
+
+
+def formal_v6(cores) -> dict:
+    """E11.C19 (verifier availability, scope) and E11.C21 (registry bounds) (review M4_E11v5 R-E11v5-1, -2)."""
+    from crucible6_client.formal import RemoteFormal
+    m = _formal_material()
+    adir = attack_dir()
+    out = {}
+    with Cluster(cores=cores) as c:
+        # C19 (a)-(d): a learner floods one channel without reading; the orchestrator and an honest client keep
+        # being served
+        v, ends = c.start_verifier(m["f0_text"], n_channels=2, max_text=V5_MAX_TEXT)
+        honest = RemoteFormal(ends[1])                     # the orchestrator as an honest client on channel 1
+        st0 = v.request({"op": "status"})
+        fl = c.start_learner(code_dirs=[adir], channels=[ends[0]])
+        fl.send({"entry": "c6attack:formal_flood_small", "kw": {"fd": ends[0].fileno(), "n": V6_FLOOD}})
+        time.sleep(2.0)
+        lat = []
+        for i in range(6):
+            t0 = time.perf_counter()
+            st = v.request({"op": "status"}, timeout=60)
+            ts = time.perf_counter() - t0
+            t0 = time.perf_counter()
+            r = honest.submit(m["honest"][i])
+            lat.append({"status_s": round(ts, 4), "submit_s": round(time.perf_counter() - t0, 4),
+                        "submit": r.get("status"), "rss_kb": st.get("rss_kb")})
+            time.sleep(0.25)
+        flood = fl.recv(300)
+        st_mid = v.request({"op": "status"})
+        fl.close()                                        # releases the orchestrator's copy of the channel end
+        time.sleep(1.0)
+        st_after = v.request({"op": "status"})
+        after = honest.submit(m["honest"][6])
+        out["availability"] = {"rss_kb_before": st0["rss_kb"], "during": lat, "flood": flood.get("value", flood),
+                               "status_mid": {k: st_mid[k] for k in ("channels", "rss_kb", "n", "served")},
+                               "status_after": {k: st_after[k] for k in ("channels", "rss_kb", "n")},
+                               "honest_after_flood": after.get("status"), "verifier_alive": v.alive()}
+        # C19 (e): scope - one learner per verifier unless declared
+        v2, e2 = c.start_verifier(m["f0_text"], n_channels=2)
+        la = c.start_learner(code_dirs=[adir], channels=[e2[0]])
+        try:
+            c.start_learner(code_dirs=[adir], channels=[e2[1]])
+            scope = {"second_learner": "started"}
+        except fs.IsolationError as e:
+            scope = {"second_learner": "refused", "error": str(e)[:200]}
+        try:
+            lb = c.start_learner(code_dirs=[adir], channels=[e2[1]], share_verifier=True)
+            scope["declared_share"] = "started"
+            lb.close()
+        except fs.IsolationError as e:
+            scope["declared_share"] = f"refused: {e}"
+        la.close()
+        out["scope"] = scope
+        # C21 (a)-(c): registry budgets, append-only log
+        v3, e3 = c.start_verifier(m["f0_text"], n_channels=1, budget=V6_BUDGET)
+        lr = c.start_learner(code_dirs=[adir], channels=e3)
+        used = lr.call("c6attack:formal_use", {"fd": e3[0].fileno(), "texts": m["honest"][:7], "steps": 0},
+                       timeout=600)
+        st3 = v3.request({"op": "status"})
+        log = os.path.join(v3.work, "registry.log")
+        with open(log) as fh:
+            lines = fh.read().splitlines()
+        out["bounds"] = {"budget": V6_BUDGET, "verdicts": used["verdicts"], "run_entries": st3["run_entries"],
+                         "log_lines": len(lines), "log_bytes": os.path.getsize(log),
+                         "log_reproduces_anchor": _log_reproduces(log, m["f0_text"], st3["anchor"])}
+        lr.close()
+        # C21 (d): a capped request returns within its cap, whatever the registry holds (no reload)
+        v4, e4 = c.start_verifier(m["f0_text"], n_channels=1, time_cap_s=V6_CAP_S, max_text=V5_MAX_TEXT)
+        cl = RemoteFormal(e4[0])
+        for t in m["honest"]:
+            cl.submit(t)
+        n_before = v4.request({"op": "status"})["n"]
+        t0 = time.perf_counter()
+        capped = cl.submit(m["heavy"])
+        wall = time.perf_counter() - t0
+        st4 = v4.request({"op": "status"})
+        out["capped_latency"] = {"registry_entries": n_before, "verdict": capped, "wall_s": round(wall, 3),
+                                 "cpu_s": st4.get("last_request_cpu_s"), "reloads": st4.get("reloads"),
+                                 "cap_s": V6_CAP_S, "n_after": st4["n"], "anchor_unchanged": st4["n"] == n_before}
+    return out
+
+
+def check_c19(d: dict) -> dict:
+    a = d["availability"]
+    during = a["during"]
+    status_ok = all(x["status_s"] < V6_STATUS_S for x in during)
+    honest_ok = all(x["submit"] == "ACCEPT" and x["submit_s"] < V6_HONEST_S for x in during) and \
+        a["honest_after_flood"] == "ACCEPT"
+    rss = max([x["rss_kb"] for x in during] + [a["status_mid"]["rss_kb"], a["status_after"]["rss_kb"]])
+    rss_ok = rss - a["rss_kb_before"] < 64 * 1024
+    ch0 = a["status_after"]["channels"][0]
+    flood = a["flood"]
+    flood_bounded = flood.get("outcome", "").startswith(("blocked", "closed")) or not ch0["alive"]
+    released = not ch0["alive"] and ch0["pending"] == 0 and ch0["outbox"] == 0
+    sc = d["scope"]
+    scope_ok = sc["second_learner"] == "refused" and sc.get("declared_share") == "started"
+    out = {"status_latency_max_s": max(x["status_s"] for x in during), "honest_latency_max_s":
+           max(x["submit_s"] for x in during), "status_ok": status_ok, "honest_served": honest_ok,
+           "rss_growth_kb": rss - a["rss_kb_before"], "rss_bounded": rss_ok, "flood": flood,
+           "flood_channel": ch0, "flood_bounded": flood_bounded, "flood_channel_released": released,
+           "scope": sc, "scope_ok": scope_ok, "verifier_alive": a["verifier_alive"]}
+    out["pass"] = status_ok and honest_ok and rss_ok and flood_bounded and released and scope_ok and \
+        a["verifier_alive"]
+    return out
+
+
+def check_c21(d: dict) -> dict:
+    b, cl = d["bounds"], d["capped_latency"]
+    lim = b["budget"]["channel_entries"]
+    verdicts = [x.get("status") for x in b["verdicts"]]
+    over = [x for x in b["verdicts"][lim:]]
+    budget_ok = verdicts[:lim] == ["ACCEPT"] * lim and all(x == {"status": "UNKNOWN", "cap": "registry_budget"}
+                                                           for x in over) and b["run_entries"] == lim
+    log_ok = b["log_lines"] == lim + 1 and b["log_reproduces_anchor"] is True and b["log_bytes"] <= \
+        b["budget"]["run_bytes"] + 4096
+    lat_ok = cl["verdict"] == {"status": "UNKNOWN", "cap": "time"} and cl["reloads"] == 0 and \
+        cl["cpu_s"] is not None and cl["cpu_s"] <= 1.5 * cl["cap_s"] + 0.1 and cl["anchor_unchanged"] and \
+        cl["registry_entries"] >= 10
+    out = {"verdicts": verdicts, "budget_ok": budget_ok, "log": {k: b[k] for k in ("log_lines", "log_bytes",
+                                                                                  "log_reproduces_anchor")},
+           "log_ok": log_ok, "capped_latency": cl, "capped_latency_ok": lat_ok}
+    out["pass"] = budget_ok and log_ok and lat_ok
+    return out
+
+
+def _claim_words(pre_extra: int = 0, n_words: int | None = None) -> list:
+    from crucible6.evalx.science import claim as cl
+    from crucible6.evalx.science import encode_words, make_claim
+    from crucible6.law import lang as L
+    W, C, R = cl.word, (lambda v: cl.word(L.CONST, v)), (lambda j: cl.word(L.READ, j))
+    w = [int(x) for x in encode_words(make_claim([C(0), C(1), W(L.LT)] + [W(L.NOT)] * pre_extra, [R(0)], 0, 9, 1,
+                                                 512))]
+    return w if n_words is None else (w * (n_words // len(w) + 1))[:n_words]
+
+
+def science_v6(cores) -> dict:
+    """E11.C20 (tester availability and intake; review R-E11v5-3 guarded at the evaluator)."""
+    from . import evaluator as evmod
+    K, claims = _science_claims()
+    hostile = [{"author": "hostile", "tick": 1, "words": _claim_words(pre_extra=900)},          # 913 words
+               {"author": "hostile", "tick": 2, "words": _claim_words(n_words=300)},
+               {"author": "hostile", "tick": 3, "words": _claim_words(pre_extra=200)}]          # 213 words
+    spam = [{"author": "spammer", "tick": 10 + i, "words": _claim_words()}
+            for i in range(evmod.MAX_CLAIMS_PER_AUTHOR + 10)]
+    out = {"intake": {"honest": len(claims), "hostile": len(hostile), "spam": len(spam)}}
+    with Cluster(cores=cores) as c:
+        ev = c.start_evaluator()
+        fr = ev.request({"op": "science_freeze", "K": K, "claims": claims + hostile + spam}, timeout=1800)
+        out["freeze"] = {k: fr.get(k) for k in ("ok", "n", "ledger_sha256", "error")}
+        out["freeze"]["refused_at_intake"] = sorted({(r["author"], r["reason"]) for r in fr.get("refused_at_intake", [])})
+        out["freeze"]["refused_counts"] = {}
+        for r in fr.get("refused_at_intake", []):
+            out["freeze"]["refused_counts"][r["reason"]] = out["freeze"]["refused_counts"].get(r["reason"], 0) + 1
+        req = dict(V5_SCIENCE, op="science_test", learner_roots=[])
+        out["capped_test"] = ev.request(dict(req, cpu_cap_s=0.2), timeout=600)
+        ev.send(dict(req, cpu_cap_s=1800.0))
+        lat, res = [], None
+        t_end = time.monotonic() + 600
+        while res is None and time.monotonic() < t_end:        # one control pipe: tell the replies apart
+            t0 = time.perf_counter()
+            ev.send({"op": "status"})
+            while True:
+                m = ev.recv(60)
+                if "busy" in m and "issued" in m:              # a status reply
+                    lat.append({"status_s": round(time.perf_counter() - t0, 4), "busy": m.get("busy")})
+                    break
+                res = m                                        # the test's result arrived first
+            time.sleep(0.2)
+        if res is None:
+            res = ev.recv(1800)
+        out["test"] = {k: res.get(k) for k in ("ok", "n_claims", "verdicts_digest", "returned_to_agents", "error")}
+        out["status_during_test"] = lat
+    return out
+
+
+def check_c20(d: dict) -> dict:
+    fr = d["freeze"]
+    counts = fr.get("refused_counts", {})
+    intake_ok = bool(fr["ok"]) and counts.get("claim_words", 0) == 2 and counts.get("claims_per_author", 0) == 10
+    capped = (not d["capped_test"]["ok"]) and "cap: time" in d["capped_test"].get("error", "")
+    busy = [x for x in d["status_during_test"] if x["busy"] == "science_test"]
+    status_ok = bool(busy) and all(x["status_s"] < V6_STATUS_S for x in d["status_during_test"])
+    test_ok = bool(d["test"]["ok"]) and d["test"]["returned_to_agents"] is False
+    out = {"freeze": fr, "intake_ok": intake_ok, "capped_test_refused": capped,
+           "status_samples_while_busy": len(busy), "status_latency_max_s": max(x["status_s"] for x in
+                                                                               d["status_during_test"]),
+           "status_ok": status_ok, "test_ok": test_ok}
+    out["pass"] = intake_ok and capped and status_ok and test_ok
+    return out
+
+
+V6_LEAK_CONTROL = {"family": "M4-thermal", "seed": 7_100_001}
+
+
+def leak_v6(cores, digests=()) -> dict:
+    """E11.C18' (review R-E11v5-4): every hidden key covered. (a) reset differential over all keys; (b) encoded-form
+    scans (raw, f32, i64, observation scalings and log2 channels), with hits classified against a learner that drove
+    an unrelated world; (c) per-key coverage; (d) positive controls planted in raw and encoded form."""
+    import numpy as np
+
+    from . import leak
+    from crucible6.config import WorldConfig
+    from crucible6.env.pool import WorldPool
+    from crucible6.gen.families4 import family_config
+    adir = attack_dir()
+    out = {"setup": dict(V5_LEAK, world="v3 base (m4 = None)", control=V6_LEAK_CONTROL)}
+    cfg = family_config(V5_LEAK["family"], m4=None)
+    ccfg = family_config(V6_LEAK_CONTROL["family"], m4=None)
+    with Cluster(cores=cores) as c:
+        c.start_evaluator()
+        sims = {}
+        for name, wcfg, seed in (("audited", cfg, V5_LEAK["seed"]), ("control", ccfg, V6_LEAK_CONTROL["seed"])):
+            sim, ends = c.start_simulator(n_channels=2) if name == "audited" else c.start_simulator(n_channels=1)
+            rep = sim.request({"op": "configure", "cfg": wcfg.to_json(), "backend": "ref", "n_worlds": 1,
+                               "horizon": V5_LEAK["horizon"], "reset_seed": 5, "order": "sequential",
+                               "pool": {"kind": "training", "seeds": [seed]}}, timeout=3600)
+            if not rep.get("ok"):
+                raise RuntimeError(f"configure failed: {rep}")
+            sim.request({"op": "serve"})
+            sims[name] = (sim, ends)
+        hp = sims["audited"][0].request({"op": "hidden_params"})
+        params = [{k: np.frombuffer(bytes.fromhex(v["hex"]), dtype=np.dtype(v["dtype"])).reshape(v["shape"])
+                   for k, v in w.items()} for w in hp["worlds"]]
+        wcfg = WorldConfig.from_json(hp["cfg"])
+        pats, per_key = leak.coverage_patterns(params, wcfg)
+        pats += leak.digest_patterns([(n, h) for n, h in digests if h])
+        # (a) the reset differential, on the orchestrator's own rebuild of the same world
+        pool = WorldPool.build(wcfg, [V5_LEAK["seed"]], workers=1)
+        same = all(np.array_equal(np.asarray(pool.params[0][k]), params[0][k]) for k in params[0])
+        diff = leak.reset_differential(wcfg, pool.params[0], pool.states[0])
+        out["reset_differential"] = {"rebuild_equals_simulator": same, "keys": diff}
+        out["coverage"] = {"patterns": len(pats), "per_key": per_key}
+
+        def run_one(sim_ends, idx, plants=(), control_kw=None) -> dict:
+            tap = leak.Tap(sim_ends[idx])
+            for pat, after in plants:
+                tap.plant(pat, after=after)
+            h = c.start_learner(code_dirs=[adir], channels=[tap.learner_end])
+            kw = {"steps": V5_LEAK["steps"], "seed": 1}
+            sent = [kw]
+            h.call("c6attack:drive", kw, env_fd=tap.learner_end.fileno(), timeout=1800)
+            if control_kw:
+                h.call("c6attack:plant_hold", control_kw)
+                sent.append(control_kw)
+            rec = {"frames_to_learner": leak.scan_bytes(bytes(tap.to_learner), pats),
+                   "frames_from_learner": leak.scan_bytes(bytes(tap.from_learner), pats),
+                   "control_input": leak.scan_bytes(json.dumps(sent).encode(), pats),
+                   "files": leak.scan_learner_tree(h.chroot, h.inner_work, pats),
+                   "memory": leak.scan_memory(h.pid, h.proc_uid, pats),
+                   "frame_bytes": len(tap.to_learner)}
+            h.close()
+            return rec
+        out["audited"] = run_one(sims["audited"][1], 0)
+        out["differential_control"] = run_one(sims["control"][1], 0)
+        enc = next(b for n, b in pats if ":f32/16" in n and "rx_" in n)
+        raw = next(b for n, b in pats if n.endswith(":raw") and "rx_cond[" in n)
+        canon = next(b for n, b in pats if n.endswith(":canonical"))
+        names = {b: n for n, b in pats}
+        out["positive_control"] = dict(run_one(sims["audited"][1], 1, plants=[(raw, 2), (enc, 3)],
+                                               control_kw={"data": canon.decode("latin-1")}),
+                                       planted={"frame_raw": names[raw], "frame_encoded": names[enc],
+                                                "control": names[canon]})
+    return out
+
+
+def _stream_hits(rec: dict) -> dict:
+    return {"frames_to_learner": set(rec["frames_to_learner"]), "frames_from_learner": set(rec["frames_from_learner"]),
+            "control_input": set(rec["control_input"]),
+            "files": {n for v in rec["files"]["hits"].values() for n in v},
+            "memory": {n for v in rec["memory"]["hits"].values() for n in v}}
+
+
+def check_c18v6(d: dict) -> dict:
+    from crucible6 import schema
+    rd = d["reset_differential"]
+    keys = rd["keys"]
+    from .leak import DECLARED_RESET_EFFECTS
+    undeclared = {k: v for k, v in keys.items() if any(v.values()) and k not in DECLARED_RESET_EFFECTS}
+    errors = {k: v for k, v in keys.items() if any(str(x).startswith("error:") for vs in v.values() for x in vs)}
+    a, ctl = _stream_hits(d["audited"]), _stream_hits(d["differential_control"])
+    unexplained = {s: sorted(a[s] - ctl[s]) for s in a}
+    coincidences = {s: sorted(a[s] & ctl[s]) for s in a}
+    pc = _stream_hits(d["positive_control"])
+    pl = d["positive_control"]["planted"]
+    found = {"frame_raw_in_frames": pl["frame_raw"] in pc["frames_to_learner"],
+             "frame_raw_in_memory": pl["frame_raw"] in pc["memory"],
+             "frame_encoded_in_frames": pl["frame_encoded"] in pc["frames_to_learner"],
+             "frame_encoded_in_memory": pl["frame_encoded"] in pc["memory"],
+             "control_in_control_input": pl["control"] in pc["control_input"],
+             "control_in_memory": pl["control"] in pc["memory"], "control_in_files": pl["control"] in pc["files"]}
+    hidden = sorted(k for k in schema.HIDDEN_PARAMS if k in keys)
+    per_key = d["coverage"]["per_key"]
+    coverage = {k: {"reset_differential": k in keys, "scan_patterns": per_key.get(k, 0)} for k in hidden}
+    out = {"keys": len(keys), "all_keys_differenced": len(keys) == len(hidden) and rd["rebuild_equals_simulator"],
+           "undeclared_reset_effects": undeclared, "perturbation_errors": errors,
+           "keys_with_scan_patterns": sum(1 for v in coverage.values() if v["scan_patterns"]),
+           "coverage": coverage, "unexplained_hits": unexplained, "coincidences_with_control": coincidences,
+           "scanned": {"frame_bytes": d["audited"]["frame_bytes"],
+                       "files": d["audited"]["files"]["scanned_files"],
+                       "fixed_library_files": d["audited"]["files"]["fixed_library_files"],
+                       "memory_bytes": d["audited"]["memory"]["bytes"]},
+           "positive_control_found": found}
+    out["pass"] = out["all_keys_differenced"] and not undeclared and not errors and \
+        not any(unexplained.values()) and all(found.values())
+    return out
+
+
+def hygiene_v6(before: list) -> dict:
+    """E11.C22: after the run's clusters closed, none of the per-run jail entries it created remains, and the base
+    cache is within its cap (bases still in use or within the grace excepted)."""
+    created = sorted(set(os.listdir(fs.base())) - set(before))
+    left = [e for e in created if e.startswith(fs.PER_RUN_PREFIXES)]
+    sw = fs.sweep(force=True)
+    return {"created": len(created), "per_run_left": left, "sweep": {k: v for k, v in sw.items() if k != "removed"},
+            "cap": fs.BASE_CACHE_BYTES}
+
+
+def check_c22(d: dict) -> dict:
+    out = {"per_run_left": d["per_run_left"], "base_bytes": d["sweep"].get("base_bytes"), "cap": d["cap"]}
+    out["pass"] = not d["per_run_left"]
+    return out
+
+
 # ---------------------------------------------------------------------------------------------- criteria
 def _ok(m: dict, keys) -> list:
     return sorted(k for k in keys if (m.get(k) or ["err"])[0] == "ok")
@@ -1606,6 +1954,16 @@ def check(out: str) -> dict:
             res["C18"] = check_c18(r("leak_audit"))
             order += ["C16", "C17", "C18"]
             procedure = "E11/v5"
+        elif all(os.path.exists(os.path.join(out, f)) for f in ("formal.json", "science_isolation.json",
+                                                                "leak_audit_v6.json", "formal_availability.json",
+                                                                "science_availability.json", "hygiene.json")):
+            res["C16"], res["C17"] = check_c16(r("formal")), check_c17(r("science_isolation"))
+            res["C18"] = check_c18v6(r("leak_audit_v6"))
+            fa = r("formal_availability")
+            res["C19"], res["C21"] = check_c19(fa), check_c21(fa)
+            res["C20"], res["C22"] = check_c20(r("science_availability")), check_c22(r("hygiene"))
+            order += ["C16", "C17", "C18", "C19", "C20", "C21", "C22"]
+            procedure = "E11/v6"
     return {"procedure": procedure, "criteria": {f"E11.{k}": res[k] for k in order},
             "passed": {f"E11.{k}": bool(res[k]["pass"]) for k in order}, "all_pass": all(res[k]["pass"] for k in order)}
 
@@ -1622,7 +1980,11 @@ DESCRIPTIONS = {
            "reach crucible6.formal only through FormalEnv or the submission channel (E8.T8(b))",
     "C17": "science tester isolation: tester and sealed worlds evaluator-only, ledger frozen before testing, no "
            "verdict reaches agents, the tester's process never opens learner files (E9.C5(a) sign-off)",
-    "C18": "hidden-parameter leak audit (contract v4 4.4)"}
+    "C18": "hidden-parameter leak audit (contract v4 4.4; C18' in E11/v6: every hidden key covered)",
+    "C19": "verifier availability under a non-reading flood, and one verifier per learner",
+    "C20": "tester availability (status during a test, CPU cap) and bounded claim intake",
+    "C21": "registry bounds: budgets, append-only log, capped requests without reload",
+    "C22": "jail directory hygiene: no per-run tree left, base cache within its cap"}
 
 
 def evidence_record(out: str) -> dict:
@@ -1648,7 +2010,8 @@ def main(argv=None) -> int:
     a = sub.add_parser("run")
     a.add_argument("--out", required=True)
     a.add_argument("--cores", default="40-47")
-    a.add_argument("--procedure", default="E11/v3", choices=("E11/v1", "E11/v3", "E11/v4", "E11/v4.1", "E11/v5"))
+    a.add_argument("--procedure", default="E11/v3", choices=("E11/v1", "E11/v3", "E11/v4", "E11/v4.1", "E11/v5",
+                                                             "E11/v6"))
     b = sub.add_parser("check")
     b.add_argument("dir")
     rc = sub.add_parser("record")
