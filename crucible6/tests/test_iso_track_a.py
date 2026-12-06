@@ -1,6 +1,8 @@
 """Isolation does not change the experiment (E11.C12, small regression size): a Track A PPO learner trained through
 the jailed learner/simulator topology equals, bit for bit, the same driver against an in-process VecEnv; a different
 learner seed differs (the comparison is sensitive)."""
+import os
+
 import pytest
 
 from crucible6.config import WorldConfig
@@ -13,7 +15,7 @@ EXP = {"cfg": WorldConfig(height=12, width=12, n_agents=3, n_sources=3, horizon=
        "seeds": [101, 102, 103], "seed": 3, "n_updates": 2,
        "hp": {"hidden": 32, "conv_channels": 8, "vec_hidden": 16, "n_steps": 8, "n_minibatches": 2,
               "update_epochs": 2}}
-CORES = [96, 97, 98, 99]
+CORES = sorted(os.sched_getaffinity(0))[:4]          # the run's own CPUs (roles may not leave them)
 
 
 def test_isolated_training_equals_in_process_training_bit_for_bit():

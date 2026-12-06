@@ -11,7 +11,7 @@ from crucible6.iso.e11 import attack_dir
 from crucible6.iso.launcher import Cluster
 
 pytestmark = pytest.mark.skipif(not fs.available()[0], reason=f"the jail cannot run here: {fs.available()[1]}")
-CORES = [96, 97, 98, 99]
+CORES = sorted(os.sched_getaffinity(0))[:4]          # the run's own CPUs (roles may not leave them)
 
 
 def _paths(c, sim, ev, other) -> list:

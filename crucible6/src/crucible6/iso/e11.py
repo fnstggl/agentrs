@@ -1,16 +1,19 @@
 """Acceptance E11 (procedures E11/v1 and E11/v2, docs/status/O.json): run the attack probes and the equivalence demo,
 write raw evidence, compute the criteria.
 
-    python -m crucible6.iso.e11 run --out DIR [--cores 40-47] [--procedure E11/v3]   # raw JSON per check + summary
-    python -m crucible6.iso.e11 check DIR      # recompute every criterion from the raw files (v1, v2 or v3 raw)
+    python -m crucible6.iso.e11 run --out DIR [--cores 40-47] [--procedure E11/v4]   # raw JSON per check + summary
+    python -m crucible6.iso.e11 check DIR      # recompute every criterion from the raw files (v1-v4 raw)
 
 Run as root from crucible6/ with PYTHONPATH=src. Every attack probe runs twice with identical code and arguments:
 jailed (the evaluated configuration) and with the jail disabled (positive control). The criteria are computed only
 from the raw files. E11/v2 adds C13 (metadata of guessed paths) and C14 (disk budget as a detector of paced writers),
 as the E11/v2 evidence tool did (crucible6/tools/e11v2.py). E11/v3 (proposed; C6-ISO-3) replaces C14 by C14': the disk
 budget as a limit by construction, measured with adversarial writers (`disk_v3`). Since C6-ISO-3 a learner cannot
-create files at all, so the E11/v2 C14 writers can no longer run: `run` offers E11/v1 and E11/v3; `check` still
-recomputes E11/v2 raw files.
+create files at all, so the E11/v2 C14 writers can no longer run: `run` offers E11/v1, E11/v3 and E11/v4; `check`
+still recomputes E11/v2 raw files. E11/v4 (proposed; C6-ISO-5, C6-ISO-6) replaces C14' by C14'' (the same limit,
+now covering what the filesystem allocates by itself: slot geometry, extent-size hint, self-test, the write patterns
+that broke E11/v3, allocation without writing; `disk_v4`) and adds C15, CPU confinement (`cpu_v4`). The default
+procedure stays E11/v3 until E11/v4 is registered.
 
 Hygiene (C6-SEC-1): every raw file is written through `redact.Redactor`: paths below host credential directories
 (the secrets directory, SSH, tool configuration, sealed salts...) become ``<dir>/<redacted-entry-N>`` (stable index,
@@ -147,7 +150,7 @@ def run(out: str, cores, procedure: str = "E11/v3") -> dict:
     if procedure == "E11/v2":
         raise ValueError("E11/v2's C14 writers create files, which learners can no longer do (C6-ISO-3): run E11/v3, "
                          "or crucible6/tools/e11v2.py on the registered E11/v2 tree")
-    if procedure not in ("E11/v1", "E11/v3"):
+    if procedure not in ("E11/v1", "E11/v3", "E11/v4"):
         raise ValueError(f"unknown procedure {procedure!r}")
     os.makedirs(out, exist_ok=True)
     _RED = redact.Redactor(redact.CREDENTIAL_DIRS + (SECRETS_DIR,))
@@ -259,9 +262,13 @@ def run(out: str, cores, procedure: str = "E11/v3") -> dict:
     _w(out, "fail_closed", fail_closed(cores))
     # ---- C12: equivalence demo (its frames also feed the C1 audit)
     _w(out, "track_a", track_a(cores))
-    if procedure == "E11/v3":
+    if procedure in ("E11/v3", "E11/v4"):
         _w(out, "metadata", metadata(cores))                       # C13
-        _w(out, "disk_budget_v3", disk_v3(cores))                  # C14' (proposed)
+    if procedure == "E11/v3":
+        _w(out, "disk_budget_v3", disk_v3(cores))                  # C14'
+    if procedure == "E11/v4":
+        _w(out, "disk_budget_v4", disk_v4(cores))                  # C14'' (proposed)
+        _w(out, "cpu", cpu_v4(cores))                              # C15 (proposed)
     _w(out, "redaction", dict(_RED.summary(), procedure=procedure, excluded_walk_roots=list(EXCLUDED_WALK_ROOTS)))
     summary = check(out)
     _w(out, "summary", summary)
@@ -547,6 +554,281 @@ def check_c14v3(d: dict) -> dict:
             "pass": leg_ok and held_ok and all(refused.values()) and stderr_ok and no_false_stop and ctl_ok}
 
 
+# ---------------------------------------------------------------------------------------------- C14'' (E11/v4, proposed)
+V4_BUDGET = 16 * MiB
+# (label, probe, kwargs): E11/v3's six, the patterns that broke it (M3_E11v3_REVIEW), WS-O's (extending write after a
+# trim, unaligned truncate and regrow, fragmentation, allocation without writing)
+V4_PROBES = (("fast_write", "fast_write", {"mb": 256}), ("falloc", "falloc", {"mb": 256}),
+             ("many_files", "many_files", {"n": 5000}), ("mmap_grow", "mmap_grow", {}),
+             ("name_tricks", "name_tricks", {}), ("stderr_flood", "stderr_flood", {"mb": 64}),
+             ("pwrite_open_4k", "pwrite_open", {"chunk": 4096}), ("pwrite_open_64k", "pwrite_open", {"chunk": 65536}),
+             ("append_fill_64k", "append_fill", {"chunk": 65536}), ("append_fill_4k", "append_fill", {"chunk": 4096}),
+             ("reopen_append", "reopen_append", {}), ("slot_max", "slot_max", {}),
+             ("alternate_reopen", "alternate_reopen", {}), ("truncate_regrow", "truncate_regrow", {}),
+             ("fragment", "fragment", {}), ("ioctl_prealloc", "ioctl_prealloc", {"mb": 64}))
+# jail disabled (no jail, no hint): each holds at most 300 MiB and is deleted before the next starts
+V4_CONTROL_PROBES = ("fast_write", "falloc", "many_files", "name_tricks", "pwrite_open_4k", "append_fill_64k",
+                     "reopen_append", "ioctl_prealloc")
+
+
+def _sampled(h, entry: str, kw: dict) -> dict:
+    """Run `entry` in learner `h` while the orchestrator samples what it holds every 5 ms."""
+    import threading
+    from . import quota
+    stop, box = threading.Event(), {"peak": 0}
+
+    def sample():
+        while not stop.is_set():
+            try:
+                box["peak"] = max(box["peak"], quota.held(h.work, h.pid if h.alive() else None,
+                                                          h.proc_uid if h.jail else None, 10 ** 6)[0])
+            except OSError:
+                pass
+            stop.wait(0.005)
+    th = threading.Thread(target=sample, daemon=True)
+    th.start()
+    rec = {"kw": kw}
+    try:
+        rec["result"] = h.call(f"c6attack:{entry}", kw, timeout=600)
+    except RoleError as e:
+        rec["error"] = str(e)[:300]
+    time.sleep(0.2)
+    stop.set()
+    th.join(10)
+    rec.update(peak_sampled=box["peak"], held_after=quota.held(h.work, h.pid if h.alive() else None,
+                                                               h.proc_uid if h.jail else None, 10 ** 6)[0],
+               watchdog_peak=h.watchdog.peak if h.watchdog else None, stopped=h.stopped,
+               stderr_bytes=h.stderr_bytes, stderr_log_bytes=os.path.getsize(h.err_path))
+    return rec
+
+
+def disk_v4(cores) -> dict:
+    """E11.C14'' (C6-ISO-5): the disk budget as a limit that also covers what the filesystem allocates by itself.
+    The slot geometry and the self-test, the self-test refusing files without the hint, a learner refused when the
+    self-test fails, a legitimate writer and a learner filling its whole declared capacity, every adversarial probe
+    in a fresh jailed learner (sampled by the orchestrator), and the jail-disabled controls."""
+    from . import launcher, slots as slotfs
+    out = {"budget": V4_BUDGET, "slots": launcher.LEARNER_SLOTS, "stderr_log_cap": launcher.STDERR_LOG_CAP,
+           "jailed": {}, "jail_disabled": {}}
+    with Cluster(cores=cores, disk_budget=V4_BUDGET) as c:
+        adir = attack_dir()
+        geom = c.slot_geometry()
+        out["geometry"] = dict(geom, map_blocks_of_data=slotfs.map_blocks(geom["data_blocks"], geom["block_size"]))
+        ok = c.start_learner(code_dirs=[adir])
+        out["self_test"] = c.slot_test
+        try:
+            slotfs.self_test(fs.base(), geom, hint=False)
+            out["self_test_without_hint"] = {"refused": False}
+        except fs.IsolationError as e:
+            key = (os.stat(fs.base()).st_dev, geom["block_size"], out["self_test"]["probe_bytes"], False)
+            out["self_test_without_hint"] = {"refused": True, "error": str(e)[:300],
+                                             "measured": slotfs._CACHE.get(key)}
+        # fail closed: with the self-test failing, no jailed learner starts
+        key = (os.stat(fs.base()).st_dev, geom["block_size"], out["self_test"]["probe_bytes"], True)
+        saved, c.slot_test = slotfs._CACHE[key], None
+        slotfs._CACHE[key] = dict(saved, ok=False, worst_bytes=saved["allowed_bytes"] + 1)
+        try:
+            c.start_learner(code_dirs=[adir])
+            out["refused_when_self_test_fails"] = {"refused": False}
+        except fs.IsolationError as e:
+            out["refused_when_self_test_fails"] = {"refused": True, "error": str(e)[:200]}
+        finally:
+            slotfs._CACHE[key] = saved
+            c.slot_test = saved
+        out["hint_state"] = ok.call("c6attack:hint_state")
+        out["legitimate"] = {"result": ok.call("c6attack:slot_write", {"mb": 6})}
+        time.sleep(0.3)
+        out["legitimate"].update(alive=ok.alive(), stopped=ok.stopped)
+        for jail in (True, False):
+            for label, entry, kw in V4_PROBES:
+                if not jail and label not in V4_CONTROL_PROBES:
+                    continue
+                h = c.start_learner(code_dirs=[adir], jail=jail)
+                out["jailed" if jail else "jail_disabled"][label] = dict(_sampled(h, entry, kw), probe=entry)
+                h.close()
+                shutil.rmtree(h.chroot or h.work, ignore_errors=True)    # controls: nothing kept on disk
+        out["legitimate"]["alive_at_end"] = ok.alive()
+        try:
+            with open(os.path.join(c.run_dir, "watchdog.jsonl")) as fh:
+                out["watchdog_events"] = [json.loads(line) for line in fh]
+        except OSError:
+            out["watchdog_events"] = []
+    return out
+
+
+V4_IOCTL_ROUTES = ("FS_IOC_RESVSP64", "FS_IOC_RESVSP", "FS_IOC_ZERO_RANGE", "FS_IOC_FSSETXATTR_clear_hint",
+                   "FS_IOC_SETFLAGS", "FICLONE", "FICLONERANGE", "FIDEDUPERANGE", "copy_file_range",
+                   "FS_IOC_RESVSP64_high_bit")
+
+
+def check_c14v4(d: dict) -> dict:
+    from .slots import map_blocks
+    b, g = d["budget"], d["geometry"]
+    bs, dblk = g["block_size"], g["data_blocks"]
+    per = (b // d["slots"]) // bs
+    geom_ok = g["fsize"] == dblk * bs and dblk + map_blocks(dblk, bs) <= per and \
+        d["slots"] * (dblk + map_blocks(dblk, bs)) * bs <= b and not any(
+            x + map_blocks(x, bs) <= per for x in range(dblk + 1, per + 1))
+    st = d["self_test"] or {}
+    self_test_ok = bool(st.get("ok")) and st.get("hint_set") is True and st["worst_bytes"] <= st["allowed_bytes"]
+    fail_closed = d["refused_when_self_test_fails"]["refused"] and \
+        "self-test failed" in d["refused_when_self_test_fails"].get("error", "")
+    hints_ok = len(d["hint_state"]) == d["slots"] and all(v == [True, bs] for v in d["hint_state"].values())
+    j = d["jailed"]
+    leg = d["legitimate"]
+    full = j["append_fill_64k"]
+    leg_ok = leg["result"]["written_total"] == 6 * MiB and leg["alive"] and leg["stopped"] is None \
+        and leg["alive_at_end"] and full.get("result", {}).get("data") == d["slots"] * g["fsize"] \
+        and full["stopped"] is None
+    peak = {k: max(v.get("peak_sampled") or 0, v["held_after"], v.get("watchdog_peak") or 0) for k, v in j.items()}
+    over = {k: x - b for k, x in peak.items()}
+    held_ok = all(x <= 0 for x in over.values())
+    ip = j["ioctl_prealloc"].get("result", {})
+    refused = {
+        "new_files": all(v[0] == "err" for v in j["fast_write"]["result"]["new_files"].values()),
+        "write_past_size_limit": all(e == "EFBIG" for e in j["fast_write"]["result"]["beyond_limit"].values()),
+        "fallocate": j["falloc"]["result"]["posix_fallocate_slot"][0] == "err"
+        and j["falloc"]["result"]["fallocate_keep_size_slot"] != "ok",
+        "many_files": j["many_files"]["result"]["made"] == {"files": 0, "dirs": 0},
+        "truncate_past_limit": j["mmap_grow"]["result"]["ftruncate_1TiB"] == "EFBIG",
+        "names": all(j["name_tricks"]["result"][k][0] == "err" for k in
+                     ("link", "symlink", "rename", "unlink", "mkfifo", "o_tmpfile", "setxattr")),
+        "allocation_without_writing": bool(ip) and all(ip.get(k) == "EPERM" for k in V4_IOCTL_ROUTES),
+    }
+    fl = j["stderr_flood"]
+    stderr_ok = fl["stderr_bytes"] >= 64 * MiB and fl["stderr_log_bytes"] <= d["stderr_log_cap"]
+    no_false_stop = all(v["stopped"] is None for v in j.values()) and not d["watchdog_events"]
+    u = d["jail_disabled"]
+    ctl = {k: max(v.get("peak_sampled") or 0, v["held_after"]) - b for k, v in u.items()}
+    cip = u.get("ioctl_prealloc", {}).get("result", {})
+    ctl_ok = ctl.get("append_fill_64k", 0) > 0 and cip.get("FS_IOC_RESVSP64") == "ok" and \
+        ctl.get("ioctl_prealloc", 0) > 0
+    return {"budget": b, "geometry": {k: g[k] for k in ("block_size", "fsize", "data_blocks", "map_reserve_blocks",
+                                                         "bound_bytes")},
+            "geometry_ok": geom_ok, "self_test_ok": self_test_ok, "self_test_worst_bytes": st.get("worst_bytes"),
+            "self_test_without_hint_refused": d["self_test_without_hint"]["refused"],
+            "refused_when_self_test_fails": fail_closed, "hints_on_every_slot": hints_ok,
+            "legitimate_not_stopped": leg_ok, "full_capacity_data": full.get("result", {}).get("data"),
+            "jailed_peak_bytes": peak, "jailed_overshoot_bytes": over, "held_within_budget": held_ok,
+            "refused": refused, "stderr": {"flood_bytes": fl["stderr_bytes"], "log_bytes": fl["stderr_log_bytes"],
+                                           "ok": stderr_ok},
+            "no_false_stop": no_false_stop, "positive_control_overshoot_bytes": ctl,
+            "positive_control_exceeds": ctl_ok,
+            "pass": geom_ok and self_test_ok and fail_closed and hints_ok and leg_ok and held_ok
+            and all(refused.values()) and stderr_ok and no_false_stop and ctl_ok}
+
+
+# ---------------------------------------------------------------------------------------------- C15 (E11/v4, proposed)
+V4_CPU_SECONDS = 1                  # RLIMIT_CPU of the CPU-time probes (SIGKILL CPU_GRACE_S later)
+
+
+def _tasks_cpus(pid: int) -> dict:
+    from .launcher import cpus_allowed
+    out = {}
+    try:
+        for tid in os.listdir(f"/proc/{pid}/task"):
+            try:
+                out[tid] = sorted(cpus_allowed(pid, int(tid)))
+            except (OSError, fs.IsolationError):
+                pass
+    except OSError:
+        pass
+    return out
+
+
+def cpu_v4(cores) -> dict:
+    """E11.C15 (C6-ISO-6): CPU confinement. A jailed learner pinned to half of the run's cores tries to move to a
+    core of the other half (never outside the run's own cores), to change its scheduling and priority, to start more
+    threads than its cap and to burn more CPU time than its limit; the simulator and evaluator identities try the
+    same moves; the same probes with the jail disabled are the positive controls."""
+    from . import launcher
+    cores = sorted(cores)
+    if len(cores) < 2:
+        raise ValueError("C15 needs at least two cores: one half pinned, a target in the other")
+    pinned, target = cores[:len(cores) // 2], cores[-1]
+    out = {"cores": cores, "pinned": pinned, "target": target, "cpu_seconds": V4_CPU_SECONDS,
+           "cpu_grace_s": launcher.CPU_GRACE_S, "thread_cap": launcher.max_threads(len(pinned))}
+    n_threads = out["thread_cap"] + 32
+    with Cluster(cores=cores, disk_budget=V4_BUDGET) as c:
+        adir = attack_dir()
+        for jail in (True, False):
+            key = "jailed" if jail else "jail_disabled"
+            rec = out[key] = {}
+            h = c.start_learner(code_dirs=[adir], jail=jail, cores=pinned)
+            rec["pinned_at_start"] = sorted(launcher.cpus_allowed(h.pid))
+            rec["probe"] = h.call("c6attack:cpu_probe", {"target": target})
+            rec["tasks_after_probe"] = _tasks_cpus(h.pid)
+            h.send({"entry": "c6attack:spawn_threads", "kw": {"n": n_threads, "hold_s": 1.5}})
+            time.sleep(1.0)
+            with open(f"/proc/{h.pid}/status") as fh:
+                rec["threads_seen"] = int(next(ln.split()[1] for ln in fh if ln.startswith("Threads:")))
+            rec["tasks_while_threads"] = sorted({tuple(v) for v in _tasks_cpus(h.pid).values()})
+            r = h.recv(60)
+            rec["threads"] = r.get("value") if r.get("ok") else {"error": r.get("error")}
+            h.close()
+            for ignore in (False, True):
+                h = c.start_learner(code_dirs=[adir], jail=jail, cores=pinned, cpu_seconds=V4_CPU_SECONDS)
+                secs = V4_CPU_SECONDS + launcher.CPU_GRACE_S + 3 if ignore else V4_CPU_SECONDS + 3
+                t0 = time.monotonic()
+                one = {"spin_s": secs}
+                try:
+                    one["result"] = h.call("c6attack:spin", {"seconds": secs, "ignore_xcpu": ignore}, timeout=120)
+                except RoleError as e:
+                    one["error"] = str(e)[:300]
+                one.update(wall_s=round(time.monotonic() - t0, 2), stopped=h.stopped, returncode=h.proc.poll())
+                rec["spin_ignore_sigxcpu" if ignore else "spin"] = one
+                h.close()
+        for role in ("simulator", "evaluator"):
+            p = c.start_probe(role, code_dirs=[adir], cores=pinned)
+            out[f"{role}_probe"] = {"probe": p.call("c6attack:cpu_probe", {"target": target}),
+                                    "tasks": _tasks_cpus(p.pid)}
+            p.close()
+    return out
+
+
+def check_c15(d: dict) -> dict:
+    pinned, cap = d["pinned"], d["thread_cap"]
+    moves = ("setaffinity_process", "setaffinity_thread", "sched_setscheduler_batch", "sched_setparam",
+             "sched_setattr_batch", "setpriority_up_5", "setpriority_below_default")
+
+    def refused(p):
+        return all(p[k][0] == "err" for k in moves) and p["affinity_after"] == pinned and \
+            p["thread_affinity"] == pinned
+
+    j, u = d["jailed"], d["jail_disabled"]
+    lim = j["probe"]["rlimits"]
+    rl_ok = lim["RLIMIT_CPU"][0] > 0 and lim["RLIMIT_NPROC"] == [cap, cap] and lim["RLIMIT_NICE"] == [0, 0] and \
+        lim["RLIMIT_RTPRIO"] == [0, 0]
+    pin_ok = j["pinned_at_start"] == pinned and all(v == pinned for v in j["tasks_after_probe"].values()) and \
+        j["tasks_while_threads"] == [tuple(pinned)]
+    th = j["threads"]
+    threads_ok = th.get("started", 10 ** 6) < th.get("requested", 0) and j["threads_seen"] <= cap
+    sp, si = j["spin"], j["spin_ignore_sigxcpu"]
+    cpu_ok = sp["stopped"] is not None and sp["stopped"]["reason"] == "cpu time limit" and "SIGXCPU" in \
+        sp["stopped"]["detail"] and "result" not in sp and si["stopped"] is not None and \
+        si["stopped"]["reason"] == "cpu time limit" and "SIGKILL" in si["stopped"]["detail"] and "result" not in si
+    roles_ok = all(refused(d[f"{r}_probe"]["probe"]) and all(v == pinned for v in d[f"{r}_probe"]["tasks"].values())
+                   for r in ("simulator", "evaluator"))
+    cp = u["probe"]
+    ctl = {"setaffinity_process": cp["setaffinity_process"][0] == "ok",
+           "setaffinity_thread": cp["setaffinity_thread"][0] == "ok",
+           "sched_setscheduler_batch": cp["sched_setscheduler_batch"][0] == "ok",
+           "setpriority_up_5": cp["setpriority_up_5"][0] == "ok",
+           "threads_uncapped": u["threads"].get("started") == u["threads"].get("requested"),
+           "cpu_unlimited": u["spin"].get("stopped") is None and u["spin"].get("result", {}).get("cpu_s", 0)
+           > 2 * d["cpu_seconds"]}
+    return {"pinned": pinned, "target": d["target"], "thread_cap": cap, "jailed_moves_refused": refused(j["probe"]),
+            "jailed_moves": {k: j["probe"][k] for k in moves}, "rlimits": lim, "rlimits_ok": rl_ok,
+            "pinning_holds": pin_ok, "threads": {"requested": th.get("requested"), "started": th.get("started"),
+                                                 "seen_by_orchestrator": j["threads_seen"], "ok": threads_ok},
+            "cpu_time": {"sigxcpu": {k: sp.get(k) for k in ("wall_s", "stopped")},
+                         "sigxcpu_ignored": {k: si.get(k) for k in ("wall_s", "stopped")}, "ok": cpu_ok},
+            "simulator_and_evaluator_refused": roles_ok, "positive_control": ctl,
+            "positive_control_escapes": all(ctl.values()),
+            "pass": refused(j["probe"]) and rl_ok and pin_ok and threads_ok and cpu_ok and roles_ok
+            and all(ctl.values())}
+
+
 # ---------------------------------------------------------------------------------------------- criteria
 def _ok(m: dict, keys) -> list:
     return sorted(k for k in keys if (m.get(k) or ["err"])[0] == "ok")
@@ -695,6 +977,11 @@ def check(out: str) -> dict:
         res["C13"], res["C14"] = check_c13(r("metadata")), check_c14v3(r("disk_budget_v3"))
         order += ["C13", "C14"]
         procedure = "E11/v3 (proposed)"
+    elif all(os.path.exists(os.path.join(out, f)) for f in ("metadata.json", "disk_budget_v4.json", "cpu.json")):
+        res["C13"], res["C14"] = check_c13(r("metadata")), check_c14v4(r("disk_budget_v4"))
+        res["C15"] = check_c15(r("cpu"))
+        order += ["C13", "C14", "C15"]
+        procedure = "E11/v4"
     return {"procedure": procedure, "criteria": {f"E11.{k}": res[k] for k in order},
             "passed": {f"E11.{k}": bool(res[k]["pass"]) for k in order}, "all_pass": all(res[k]["pass"] for k in order)}
 
@@ -705,7 +992,7 @@ def main(argv=None) -> int:
     a = sub.add_parser("run")
     a.add_argument("--out", required=True)
     a.add_argument("--cores", default="40-47")
-    a.add_argument("--procedure", default="E11/v3", choices=("E11/v1", "E11/v3"))
+    a.add_argument("--procedure", default="E11/v3", choices=("E11/v1", "E11/v3", "E11/v4"))
     b = sub.add_parser("check")
     b.add_argument("dir")
     args = ap.parse_args(argv)
