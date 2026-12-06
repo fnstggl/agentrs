@@ -14,7 +14,8 @@ Layout under ``root`` (one store; many runs share its blobs so forks never copy 
     runs/<run_id>/log/<tick0>.json          chunk record (written last = commit): file checksums, trace level,
                                             per-chunk summary (trace >= 1), end-of-chunk state hash
     runs/<run_id>/forks/<branch>.json       children forked from this run (informational)
-    runs/<run_id>/abandoned/<n>/            uncommitted tails moved aside by resume() (forensics)
+    runs/<run_id>/abandoned/<n>/{log,checkpoints}/  tails moved aside by resume(): superseded history that a fork
+                                            made earlier may still depend on (never delete; read by lineage)
     runs/<run_id>/runner.jsonl              wall-clock metadata of runner sessions (never hashed, never replayed)
 
 Write discipline: every file is written to a temporary name, fsynced and renamed (``durable=True`` also fsyncs
@@ -25,6 +26,11 @@ committed log and moves anything after it aside, so a re-invoked run continues b
 
 Wall time, hostnames and timestamps live only in manifest/runner metadata, never in blobs, chunk records or
 summaries: two identical runs produce byte-identical blobs, logs and checkpoint records.
+
+Nothing committed is ever deleted. A fork pins the digest of the parent's chunk record at the fork tick in its
+manifest (``parent.history_digest``); readers follow the record hash chain back from that pin, through the parent's
+live log or its ``abandoned/`` segments, so a parent that later resumes below the fork tick (and writes a different
+tail) cannot change or remove the history its forks were made from.
 """
 from __future__ import annotations
 
@@ -144,6 +150,27 @@ def atomic_write(path: Path, data: bytes, durable: bool = True) -> None:
         except FileNotFoundError:
             pass
         raise
+    if durable:
+        _fsync_dir(path.parent)
+
+
+def atomic_create(path: Path, data: bytes, durable: bool = True) -> None:
+    """Publish a complete file at ``path`` only if ``path`` does not exist (temp file + ``link``, which fails
+    atomically on an existing name): never overwrites, even under a race. Raises FileExistsError."""
+    path = Path(path)
+    tmp = path.with_name(f".{path.name}.tmp-{os.getpid()}-{uuid.uuid4().hex[:8]}")
+    try:
+        with open(tmp, "wb") as f:
+            f.write(data)
+            if durable:
+                f.flush()
+                os.fsync(f.fileno())
+        os.link(tmp, path)
+    finally:
+        try:
+            tmp.unlink()
+        except FileNotFoundError:
+            pass
     if durable:
         _fsync_dir(path.parent)
 
@@ -391,38 +418,58 @@ class RunStore:
 
     def init(self, cfg: WorldConfig, seed: int, params: Mapping, meta: Mapping | None = None, *,
              trace_level: int = 1) -> str:
-        """Create a run: store the params blob and write manifest.json. Returns the run id."""
+        """Create a run: store the params blob and publish manifest.json. Returns the run id.
+
+        The manifest is created exclusively (never overwritten) after taking the run's lock and re-checking, so a
+        racing ``init`` of the same id fails with FileExistsError instead of replacing another run's manifest. A
+        generated id that collides is regenerated."""
         if trace_level not in TRACE_LEVELS:
             raise StoreError(f"trace level must be one of {TRACE_LEVELS}")
         meta = dict(meta or {})
-        run_id = self.run_id or meta.pop("run_id", None) or \
-            f"{cfg.spec_hash(seed)[:12]}-{_dt.datetime.now(_dt.timezone.utc):%Y%m%dT%H%M%S}-{uuid.uuid4().hex[:6]}"
-        if not _ID_RE.match(run_id):
-            raise StoreError(f"invalid run id {run_id!r}")
-        rd = self.runs_dir / run_id
-        if (rd / "manifest.json").exists():
-            raise FileExistsError(f"run {run_id} already exists under {self.root}")
-        self.run_id = run_id
-        self._reset_cache()
-        self._lock()
+        given = self.run_id or meta.pop("run_id", None)
         pdata = canon.serialize_params(params, cfg)
-        psha = self._put_blob(pdata, ".c6s")
-        manifest = {
-            "format": RUN_FORMAT, "run_id": run_id, "schema_version": SCHEMA_VERSION,
-            "cfg": json.loads(cfg.to_json()), "cfg_json": cfg.to_json(), "seed": int(seed),
-            "spec_hash": cfg.spec_hash(seed), "params_hash": psha,
-            "state_layout": canon.layout(canon.state_schema(cfg)),
-            "params_layout": canon.layout(canon.params_schema(cfg, params)),
-            "trace_level": int(trace_level), "parent": None, "branch": None,
-            "code": code_commit(), "created_at": _now(),
-            "host": {"python": platform.python_version(), "numpy": np.__version__, "platform": platform.platform()},
-            "meta": meta,
-        }
-        for sub in ("log", "checkpoints"):
-            (rd / sub).mkdir(parents=True, exist_ok=True)
-        self._write(rd / "manifest.json", json.dumps(manifest, sort_keys=True, indent=1).encode())
-        self._manifest = manifest
-        return run_id
+        for _attempt in range(16):
+            run_id = given or (f"{cfg.spec_hash(seed)[:12]}-{_dt.datetime.now(_dt.timezone.utc):%Y%m%dT%H%M%S}-"
+                               f"{uuid.uuid4().hex[:12]}")
+            if not _ID_RE.match(run_id):
+                raise StoreError(f"invalid run id {run_id!r}")
+            rd = self.runs_dir / run_id
+            try:
+                if (rd / "manifest.json").exists():
+                    raise FileExistsError(f"run {run_id} already exists under {self.root}")
+                self.close()
+                self.run_id = run_id
+                self._reset_cache()
+                self._lock()
+                if (rd / "manifest.json").exists():          # re-check under the lock (a racing init finished)
+                    raise FileExistsError(f"run {run_id} already exists under {self.root}")
+                psha = self._put_blob(pdata, ".c6s")
+                manifest = {
+                    "format": RUN_FORMAT, "run_id": run_id, "schema_version": SCHEMA_VERSION,
+                    "cfg": json.loads(cfg.to_json()), "cfg_json": cfg.to_json(), "seed": int(seed),
+                    "spec_hash": cfg.spec_hash(seed), "params_hash": psha,
+                    "state_layout": canon.layout(canon.state_schema(cfg)),
+                    "params_layout": canon.layout(canon.params_schema(cfg, params)),
+                    "trace_level": int(trace_level), "parent": None, "branch": None,
+                    "code": code_commit(), "created_at": _now(),
+                    "host": {"python": platform.python_version(), "numpy": np.__version__,
+                             "platform": platform.platform()},
+                    "meta": meta,
+                }
+                for sub in ("log", "checkpoints"):
+                    (rd / sub).mkdir(parents=True, exist_ok=True)
+                atomic_create(rd / "manifest.json", json.dumps(manifest, sort_keys=True, indent=1).encode(),
+                              self.durable)
+            except (FileExistsError, StoreLocked):
+                self.close()
+                self._reset_cache()
+                if given:
+                    raise
+                self.run_id = None
+                continue
+            self._manifest = manifest
+            return run_id
+        raise StoreError("could not allocate a fresh run id")
 
     # ------------------------------------------------------------------ blobs
     def blob_path(self, sha: str, ext: str) -> Path:
@@ -431,9 +478,15 @@ class RunStore:
         return self.blob_dir / f"{sha}{ext}"
 
     def _put_blob(self, data: bytes, ext: str) -> str:
+        """Store ``data`` under its sha256 (dedup). An existing blob is verified (size and hash) and rewritten
+        atomically if it is torn or corrupt, so re-checkpointing a state repairs its blob."""
         sha = _sha(data)
         p = self.blob_path(sha, ext)
-        if not p.exists():                       # content-addressed: an existing blob is the same bytes (dedup)
+        try:
+            ok = p.stat().st_size == len(data) and _sha(p.read_bytes()) == sha
+        except FileNotFoundError:
+            ok = False
+        if not ok:
             self._write(p, data)
         return sha
 
@@ -545,11 +598,13 @@ class RunStore:
         return self._scan_chunks(run_id)
 
     # ------------------------------------------------------------------ lineage (forks share parent history)
-    def lineage(self) -> list[tuple[str, int, int | None]]:
-        """[(run_id, lo, hi)] from this run to the root: run ``run_id`` is authoritative for ticks in [lo, hi)
-        (hi None = open-ended). A fork's history below its fork tick lives in its ancestors."""
+    def _lineage_full(self) -> list[tuple[str, int, int | None, str | None]]:
+        """[(run_id, lo, hi, pin)] from this run to the root. Run ``run_id`` is authoritative for ticks [lo, hi)
+        (hi None = open-ended); ``pin`` is the chunk-record digest at tick ``hi`` recorded by the descendant fork
+        that set ``hi`` (None for manifests without one): it selects the exact version of the ancestor's history
+        the fork was made from, even if the ancestor later resumed below ``hi`` and rewrote its tail."""
         out = []
-        rid, hi = self.run_dir().name, None
+        rid, hi, pin = self.run_dir().name, None, None
         seen = set()
         while rid is not None:
             if rid in seen:
@@ -557,32 +612,101 @@ class RunStore:
             seen.add(rid)
             m = self.manifest_of(rid)
             par = m.get("parent")
-            ck = self.checkpoints(rid)
-            lo = int(par["tick"]) if par else (int(ck[0]["tick"]) if ck else 0)
-            out.append((rid, lo, hi))
             if par:
-                rid, hi = par["run_id"], (int(par["tick"]) if hi is None else min(hi, int(par["tick"])))
+                lo = int(par["tick"])
+            else:
+                ck = self._scan_ckpts(rid) if rid != self.run_id else (self._ensure_index() or self._ckpts)
+                lo = min(ck) if ck else 0
+            out.append((rid, lo, hi, pin))
+            if par:
+                pt = int(par["tick"])
+                if hi is None or pt < hi:
+                    hi, pin = pt, par.get("history_digest")
+                rid = par["run_id"]
             else:
                 rid = None
         return out
 
+    def lineage(self) -> list[tuple[str, int, int | None]]:
+        """[(run_id, lo, hi)] from this run to the root: run ``run_id`` is authoritative for ticks in [lo, hi)
+        (hi None = open-ended). A fork's history below its fork tick lives in its ancestors."""
+        return [(rid, lo, hi) for rid, lo, hi, _ in self._lineage_full()]
+
+    def _chunk_versions(self, run_id: str) -> dict[str, dict]:
+        """Every chunk record of a run, live or superseded (moved to abandoned/ by resume), by record sha.
+        Superseded records carry an in-memory ``_dir`` (where their payload files are)."""
+        out = {r["record_sha"]: r for r in self.chunks(run_id)}
+        ab = self.runs_dir / run_id / "abandoned"
+        if ab.is_dir():
+            for d in sorted(ab.iterdir()):
+                ld = d / "log" if (d / "log").is_dir() else d
+                for p in sorted(ld.glob("*.json")):
+                    if p.name.startswith("."):
+                        continue
+                    raw = p.read_bytes()
+                    try:
+                        rec = json.loads(raw)
+                    except ValueError:
+                        continue
+                    if not isinstance(rec, dict) or rec.get("format") != CHUNK_FORMAT:
+                        continue
+                    sha = _sha(raw)
+                    if sha not in out:
+                        rec["record_sha"], rec["_dir"] = sha, str(ld)
+                        out[sha] = rec
+        return out
+
+    def _segment_chunks(self, rid: str, lo: int, hi: int | None, pin: str | None) -> list[dict]:
+        """The chunks of ancestor ``rid`` that make up the pinned history [lo, hi) (live log when it matches)."""
+        live = self.chunks(rid)
+        if hi is None or pin is None or hi <= lo:
+            return live
+        for r in live:
+            if r["tick0"] + r["ticks"] == hi:
+                if r["record_sha"] == pin:
+                    return live
+                break
+        vers = self._chunk_versions(rid)
+        out, cur = [], pin
+        while True:
+            r = vers.get(cur)
+            if r is None:
+                raise LogCorrupt(f"run {rid}: the history up to tick {hi} that a fork depends on (record "
+                                 f"{str(cur)[:12]}) is missing from its log and abandoned/ segments")
+            out.append(r)
+            if r["tick0"] <= lo:
+                break
+            cur = r.get("prev")
+        out.reverse()
+        if out[0]["tick0"] != lo or out[-1]["tick0"] + out[-1]["ticks"] != hi or any(
+                b["tick0"] != a["tick0"] + a["ticks"] for a, b in zip(out, out[1:])):
+            raise LogCorrupt(f"run {rid}: pinned history [{lo}, {hi}) is not contiguous")
+        return out
+
     def lineage_checkpoints(self) -> list[dict]:
         out = {}
-        for rid, lo, hi in reversed(self.lineage()):
+        for rid, lo, hi, pin in reversed(self._lineage_full()):
+            ok_ticks = None
+            if hi is not None and pin is not None and hi > lo:
+                seg = self._segment_chunks(rid, lo, hi, pin)
+                live_end = {r["tick0"] + r["ticks"]: r["record_sha"] for r in self.chunks(rid)}
+                ok_ticks = {lo} | {r["tick0"] + r["ticks"] for r in seg
+                                   if live_end.get(r["tick0"] + r["ticks"]) == r["record_sha"]}
             for rec in self.checkpoints(rid):
                 t = int(rec["tick"])
-                if t >= lo and (hi is None or t <= hi):
+                if t >= lo and (hi is None or t <= hi) and (ok_ticks is None or t in ok_ticks):
                     out[t] = rec
         return [out[t] for t in sorted(out)]
 
     def _lineage_chunks(self, t0: int, t1: int) -> Iterator[tuple[str, dict]]:
-        """Committed chunks (run_id, record) covering [t0, t1) in tick order, across the fork lineage."""
-        segs = list(reversed(self.lineage()))
+        """Committed chunks (run_id, record) covering [t0, t1) in tick order, across the fork lineage (each
+        ancestor contributes the version of its history pinned by the fork below it)."""
+        segs = list(reversed(self._lineage_full()))
         t = t0
-        for rid, lo, hi in segs:
+        for rid, lo, hi, pin in segs:
             if hi is not None and t >= hi:
                 continue
-            for rec in self.chunks(rid):
+            for rec in self._segment_chunks(rid, lo, hi, pin):
                 a, b = rec["tick0"], rec["tick0"] + rec["ticks"]
                 if b <= t:
                     continue
@@ -603,7 +727,7 @@ class RunStore:
         f = rec["files"].get(kind)
         if f is None:
             return None
-        p = self.runs_dir / rid / "log" / f["name"]
+        p = (Path(rec["_dir"]) if rec.get("_dir") else self.runs_dir / rid / "log") / f["name"]
         try:
             data = p.read_bytes()
         except FileNotFoundError:
@@ -675,6 +799,9 @@ class RunStore:
         if prev is not None:
             if prev["state_sha"] != sha or (lsha is not None and prev.get("learner_sha") != lsha):
                 raise StoreError(f"a different checkpoint is already recorded at tick {tick}")
+            self._put_blob(data, ".c6s")                     # idempotent, but repairs a damaged blob
+            if learner_state is not None:
+                self._put_blob(lbytes, ".lrn")
             return sha
         self._put_blob(data, ".c6s")
         if learner_state is not None:
@@ -869,22 +996,37 @@ class RunStore:
         cd = self.runs_dir / child
         if (cd / "manifest.json").exists():
             raise FileExistsError(f"run {child} already exists")
+        # pin the exact history the child inherits: the digest of the lineage chunk record ending at the fork tick
+        root_start = int(self.lineage_checkpoints()[0]["tick"])
+        pin = None
+        if tick > root_start:
+            last = None
+            for _rid, last in self._lineage_chunks(root_start, tick):
+                pass
+            if last is None or last["tick0"] + last["ticks"] != tick:
+                raise LogCorrupt(f"no committed chunk ends at the fork tick {tick}")
+            pin = last["record_sha"]
         m = self.manifest
         cm = {k: m[k] for k in ("format", "schema_version", "cfg", "cfg_json", "seed", "spec_hash", "params_hash",
                                 "state_layout", "params_layout", "trace_level")}
-        cm.update({"run_id": child, "parent": {"run_id": self.run_id, "sha": sha, "tick": tick}, "branch": branch,
+        cm.update({"run_id": child, "branch": branch,
+                   "parent": {"run_id": self.run_id, "sha": sha, "tick": tick, "history_digest": pin},
                    "code": code_commit(), "created_at": _now(),
                    "host": {"python": platform.python_version(), "numpy": np.__version__,
                             "platform": platform.platform()}, "meta": {}})
         cs = RunStore(self.root, child, durable=self.durable)
-        cs._lock()
-        for sub in ("log", "checkpoints"):
-            (cd / sub).mkdir(parents=True, exist_ok=True)
-        crec = {"format": CKPT_FORMAT, "tick": tick, "state_sha": sha, "learner_sha": rec.get("learner_sha"),
-                "learner_size": rec.get("learner_size")}
-        cs._write(cd / "checkpoints" / f"{tick:0{_TICK_W}d}.json", _json_bytes(crec))
-        cs._write(cd / "manifest.json", json.dumps(cm, sort_keys=True, indent=1).encode())
-        cs.close()
+        try:
+            cs._lock()
+            if (cd / "manifest.json").exists():               # re-check under the child's lock
+                raise FileExistsError(f"run {child} already exists")
+            for sub in ("log", "checkpoints"):
+                (cd / sub).mkdir(parents=True, exist_ok=True)
+            crec = {"format": CKPT_FORMAT, "tick": tick, "state_sha": sha, "learner_sha": rec.get("learner_sha"),
+                    "learner_size": rec.get("learner_size")}
+            cs._write(cd / "checkpoints" / f"{tick:0{_TICK_W}d}.json", _json_bytes(crec))
+            atomic_create(cd / "manifest.json", json.dumps(cm, sort_keys=True, indent=1).encode(), self.durable)
+        finally:
+            cs.close()
         (self.run_dir() / "forks").mkdir(exist_ok=True)
         self._write(self.run_dir() / "forks" / f"{branch}.json",
                     _json_bytes({"child": child, "sha": sha, "tick": tick}))
@@ -914,7 +1056,9 @@ class RunStore:
                 n = 1 + max([int(x.name) for x in ab.iterdir() if x.name.isdigit()] or [0])
                 moved_to = ab / f"{n:04d}"
                 moved_to.mkdir()
-            os.replace(p, moved_to / p.name)
+            sub = moved_to / p.parent.name                 # log/ or checkpoints/ (same names may exist in both)
+            sub.mkdir(exist_ok=True)
+            os.replace(p, sub / p.name)
             abandoned.append(str(p.relative_to(rd)))
 
         for sub in ("log", "checkpoints"):
