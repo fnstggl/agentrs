@@ -21,10 +21,11 @@ import numpy as np
 
 from ..backends import prototype_backend, ref_backend
 from .design import MachineLayout, find_design
-from .machine import run_machine_scenario, simulator_hashes
+from .machine import SIM_SOURCES_V2, run_machine_scenario, simulator_hashes
 from .worlds import LIMIT_VARIANTS, VARIANTS, add_supply, designed_world, generated_world, prototype_world
 
 SCHEMA = "crucible6.trackd.e345/1"
+SCHEMA_E5V2 = "crucible6.trackd.e5v2/1"
 
 
 def _git() -> dict:
@@ -77,7 +78,7 @@ def summarize(res: dict) -> dict:
     }
 
 
-def run_variant(variant: str, backend_name: str, horizon: int) -> dict:
+def run_variant(variant: str, backend_name: str, horizon: int, procedure: str = "E5/v1") -> dict:
     """One world: a designed variant, ``generated:<seed>`` (gen v2 world, coldest layout, relaxed designer:
     activation must add >= 4 reactions over idle; inert placebo optional), or the prototype."""
     t = time.time()
@@ -92,7 +93,8 @@ def run_variant(variant: str, backend_name: str, horizon: int) -> dict:
                                                    "chamber_heat": info["chamber_heat"],
                                                    "heat_range": info["heat_range"]}}
         state, supply = add_supply(cfg, params, state, design)
-        res = run_machine_scenario(be, state, design, lay, supply=supply, horizon=horizon, idle_must_be_zero=False)
+        res = run_machine_scenario(be, state, design, lay, supply=supply, horizon=horizon, idle_must_be_zero=False,
+                                   procedure=procedure)
         res["design_wall_s"] = round(time.time() - t - res["wall_s"], 2)
         res["world"] = {"variant": variant, "setup": info["setup"], "seed_used": info["seed_used"],
                         "chamber_heat": info["chamber_heat"], "heat_range": info["heat_range"],
@@ -106,7 +108,7 @@ def run_variant(variant: str, backend_name: str, horizon: int) -> dict:
         be = ref_backend(cfg, params)
     lay = MachineLayout()
     design = find_design(be, state, lay)
-    res = run_machine_scenario(be, state, design, lay, supply=info["supply"], horizon=horizon)
+    res = run_machine_scenario(be, state, design, lay, supply=info["supply"], horizon=horizon, procedure=procedure)
     res["design_wall_s"] = round(time.time() - t - res["wall_s"], 2)
     res["world"] = {"variant": variant, "setup": info["setup"], "species": info["species"],
                     "cfg_json": cfg.to_json() if hasattr(cfg, "to_json") else repr(cfg)}
@@ -122,6 +124,11 @@ def main(argv=None) -> int:
     ap.add_argument("--kind", default="pilot", choices=("pilot", "evidence"))
     ap.add_argument("--out", required=True)
     ap.add_argument("--full", action="store_true", help="also write the full per-variant results")
+    ap.add_argument("--procedure", default="E5v1", choices=("E5v1", "E5v2"),
+                    help="E5v1: the registered v1 procedure; E5v2: docs/status/F.json section E5/v2 (designed variants "
+                         "gate; --generated worlds are REPORTED only)")
+    ap.add_argument("--generated-reported", default="", help="E5v2: comma list of generator seeds run as a REPORTED, "
+                    "non-gating section (only once CD's calibrated generator has landed)")
     a = ap.parse_args(argv)
     names = (list(VARIANTS) if a.variants == "all" else list(LIMIT_VARIANTS) if a.variants == "limits"
              else a.variants.split(","))
@@ -129,6 +136,8 @@ def main(argv=None) -> int:
         names = [f"generated:{x}" for x in a.generated.split(",")]
     if a.backend == "prototype":
         names = ["prototype"]
+    if a.procedure == "E5v2":
+        return main_e5v2(a, names)
     git = _git()
     if a.kind == "evidence":
         if a.backend != "ref":
@@ -162,6 +171,44 @@ def main(argv=None) -> int:
     Path(a.out).write_text(json.dumps(out, indent=1, sort_keys=True, default=lambda o: o.tolist()
                                       if hasattr(o, "tolist") else str(o)))
     print(f"{out['passed']}/{out['total']} variants meet every proposed criterion -> {a.out}", file=sys.stderr)
+    return 0
+
+
+def main_e5v2(a, names) -> int:
+    from .evaluate import assertions, criteria, verdict
+    git = _git()
+    if a.kind == "evidence" and (a.backend != "ref" or git.get("src_dirty") is not False):
+        print("refused: evidence requires the reference backend and a clean, committed src tree", file=sys.stderr)
+        return 2
+    designed = [v for v in names if not v.startswith("generated:")]
+    out = {"schema": SCHEMA_E5V2, "procedure": "E5/v2", "track": "D", "kind": a.kind, "backend": a.backend,
+           "horizon": a.horizon, "note": "TRACK D: shows the world permits construction; never evidence of learning",
+           "git": git, "simulator_hashes_v2": simulator_hashes(SIM_SOURCES_V2),
+           "host": {"python": platform.python_version(), "numpy": np.__version__, "platform": platform.platform()},
+           "full": {}, "generated_reported": {}}
+    t0 = time.time()
+    for v in designed:
+        out["full"][v] = run_variant(v, a.backend, a.horizon, procedure="E5/v2")
+        print(f"{v}: done ({out['full'][v]['wall_s']}s)", file=sys.stderr)
+    out["evaluation"] = verdict(out["full"]) if out["full"] else None
+    for sd in [x for x in a.generated_reported.split(",") if x]:
+        name = f"generated:{sd}"
+        try:
+            res = run_variant(name, "ref", a.horizon, procedure="E5/v2")
+        except Exception as e:                            # reported section: record, never gate
+            out["generated_reported"][name] = {"error": f"{type(e).__name__}: {e}"}
+            continue
+        if "no_design" in res:
+            out["generated_reported"][name] = res
+            continue
+        out["generated_reported"][name] = {"assertions": assertions(res), "criteria": criteria(res),
+                                           "world": res["world"], "design": res["design"]}
+    out["wall_s"] = round(time.time() - t0, 1)
+    Path(a.out).write_text(json.dumps(out, indent=1, sort_keys=True, default=lambda o: o.tolist()
+                                      if hasattr(o, "tolist") else str(o)))
+    ev = out["evaluation"]
+    print(f"E5/v2 -> {a.out}" + (f" (evaluation written; verdict field: {ev['verdict']})" if ev else ""),
+          file=sys.stderr)
     return 0
 
 

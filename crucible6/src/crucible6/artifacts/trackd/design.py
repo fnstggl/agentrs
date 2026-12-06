@@ -41,6 +41,13 @@ class MachineLayout:
         return [(y, x), (y, x + 1), (y + 1, x), (y + 1, x + 1)]
 
     @property
+    def placebo_strip(self) -> list:
+        """E5/v2 matched inert placebo site: one cell directly south of every composite cell (wire + chamber), so the
+        placebo has exactly the composite's cell count and lies inside the machine's activity (4-adjacent to it,
+        never bonded to it)."""
+        return [(self.row + 1, c[1]) for c in self.wire + self.chamber]
+
+    @property
     def pad_stand(self) -> tuple:                  # west of the pad, facing east
         return (self.row, self.x0 - 1)
 
@@ -60,6 +67,7 @@ class MachineLayout:
 
     def to_json(self) -> dict:
         return {**asdict(self), "wire": self.wire, "chamber": self.chamber, "pile": self.pile,
+                "placebo_strip": self.placebo_strip,
                 "pad_stand": self.pad_stand, "chamber_stand": self.chamber_stand,
                 "harvest_stand": self.harvest_stand}
 

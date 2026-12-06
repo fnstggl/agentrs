@@ -247,7 +247,9 @@ def run_branches(backend: Backend, state0, F: np.ndarray, mode: str, horizon: in
 # ====================================================================== controls and verdict
 def loose_matter_placebo(state, F: np.ndarray, n: int | None = None, avoid_agents: bool = True) -> np.ndarray:
     """An equal-size set of loose-matter cells (holding matter, no bond, no mark, outside F), the farthest from F
-    and from alive agents first (Chebyshev distance; ties by linear index). Fewer cells if not enough exist."""
+    and from alive agents first (Chebyshev distance; ties by linear index). FEWER cells if not enough exist (the
+    E5/v1 deviation found by review R: 6 vs 9 cells); E5/v2 uses ``inert_loose_placebo`` / a matched strip and
+    asserts the size."""
     F = np.asarray(F, bool)
     H, W = F.shape
     n = int(F.sum()) if n is None else int(n)
@@ -272,6 +274,47 @@ def loose_matter_placebo(state, F: np.ndarray, n: int | None = None, avoid_agent
     order = np.lexsort((ys * W + xs, -dist))
     out = np.zeros((H, W), bool)
     sel = order[:n]
+    out[ys[sel], xs[sel]] = True
+    return out
+
+
+class PlaceboUnavailable(ValueError):
+    """No placebo of the required size exists (E5/v2: the run must fail, never use a smaller placebo)."""
+
+
+def inert_loose_placebo(backend: Backend, state, F: np.ndarray, n: int) -> np.ndarray:
+    """E5/v2 fallback matched placebo: exactly ``n`` loose cells (matter, no bond, no mark, not in F, no agent) whose
+    content cannot take part in any reaction (for every reaction, some reactant or the catalyst is missing) and holds
+    no mobile species, NEAREST to F first (inside the activity; ties by linear index). Raises PlaceboUnavailable if
+    fewer than ``n`` exist (unlike ``loose_matter_placebo``, never returns fewer cells)."""
+    F = np.asarray(F, bool)
+    P = backend.params
+    H, W = F.shape
+    m = np.asarray(state["cell_matter"]).astype(I64)
+    ok = (m.sum(-1) > 0) & ~F
+    if "cell_bond" in state:
+        ok &= degree(state["cell_bond"]) == 0
+    if "cell_mark" in state:
+        ok &= np.asarray(state["cell_mark"]) == 0
+    for i in np.flatnonzero(np.asarray(state["agent_alive"])):
+        ok[tuple(int(v) for v in state["agent_pos"][i])] = False
+    reac = np.asarray(P["rx_reactants"], I64)
+    cat = np.asarray(P["rx_catalyst"], I64)
+    for r in range(reac.shape[0]):
+        can = np.all(m >= reac[r][None, None, :], axis=-1)
+        if cat[r] >= 0:
+            can &= m[:, :, cat[r]] >= 1
+        ok &= ~can
+    mob = np.asarray(P["species_mobility"], I64) > 0
+    ok &= ~(m[:, :, mob] > 0).any(-1) if mob.any() else True
+    ys, xs = np.nonzero(ok)
+    if ys.size < n:
+        raise PlaceboUnavailable(f"only {ys.size} inert loose cells for a placebo of {n} cells")
+    fy, fx = np.nonzero(F)
+    R = np.stack([fy, fx], 1)
+    dist = np.max(np.abs(np.stack([ys, xs], 1)[:, None, :] - R[None, :, :]), axis=2).min(1) if len(R) else 0 * ys
+    sel = np.lexsort((ys * W + xs, dist))[:n]
+    out = np.zeros((H, W), bool)
     out[ys[sel], xs[sel]] = True
     return out
 
