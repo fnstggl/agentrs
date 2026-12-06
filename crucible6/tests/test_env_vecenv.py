@@ -144,3 +144,29 @@ def test_net_chemical_energy_is_not_gameable_by_reaction_cycles(backend):
     assert info["ep_energy_in"][0, 0] == 5 * (20 - 2)          # the gross metric counts only the forward halves
     assert info["ep_energy_net"][0, 0] == -20                  # upkeep + REACT costs: 10 x (1 + 1)
     assert info["ep_chem_net"][0, 1] == 0.0 and info["ep_react_ok"][0, 1] == 0
+
+
+@pytest.mark.parametrize("backend", ["jax", "ref"])
+def test_observation_shows_carried_species_and_reaction_consequence(backend):
+    """The learner can perceive what it grasped (carry_k) and, one step after REACT, the energy change (denergy),
+    the success flag and the new carry composition."""
+    pool = _cycle_pool()
+    pool.states[0]["agent_carry"][:] = 0
+    pool.states[0]["agent_dir"][0] = 1                              # facing east, towards (2, 3)
+    pool.states[0]["cell_matter"][2, 3, 0] = 5                      # species A in the front cell
+    E = VecEnv(CFG, backend, n_worlds=1, mode="viability", pool=pool, order="sequential", horizon=10)
+    VEC = {n: i for i, n in enumerate(schema.obs_vec_fields(CFG))}
+    GRID = {n: i for i, n in enumerate(schema.obs_grid_channels(CFG))}
+    obs = E.reset(None)
+    c = CFG.view // 2
+    assert obs["grid"][0, 0, c - 1, c, GRID["matter_0"]] > 0          # the deposit is visible ahead
+    obs, r, _, _ = E.step(np.array([[schema.a_grasp(CFG, 0), 0, 0]], np.int32))
+    v = obs["vec"][0, 0]
+    assert v[VEC["carry_0"]] == pytest.approx(1 / CFG.carry_cap) and v[VEC["last_ok"]] == 1
+    assert v[VEC[f"last_action_{schema.a_grasp(CFG, 0)}"]] == 1
+    assert obs["grid"][0, 0, c - 1, c, GRID["matter_0"]] == pytest.approx(np.log2(1 + 4) / 8)
+    obs, r, _, _ = E.step(np.array([[schema.a_react(CFG), 0, 0]], np.int32))
+    v = obs["vec"][0, 0]
+    assert v[VEC["denergy"]] == pytest.approx((20 - 2) / 32)          # +20 from A -> B, minus upkeep and REACT cost
+    assert v[VEC["carry_0"]] == 0 and v[VEC["carry_1"]] == pytest.approx(1 / CFG.carry_cap)
+    assert v[VEC["last_ok"]] == 1 and r[0, 0] == pytest.approx(18 / 16)

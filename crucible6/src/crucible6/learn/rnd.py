@@ -210,7 +210,9 @@ def _update_ex(core: _Core, params, opt_state, extra, batch, rng, axis_name=None
                    adv_ext_std=jnp.sqrt(jnp.sum(jnp.square(adv_e - jnp.sum(adv_e * vm) / vs) * vm) / vs),
                    adv_int_std=jnp.sqrt(jnp.sum(jnp.square(adv_i - jnp.sum(adv_i * vm) / vs) * vm) / vs),
                    value_ext_mean=jnp.sum(ve * vm) / vs, value_int_mean=jnp.sum(vi * vm) / vs,
-                   int_ret_std=jnp.sqrt(extra["ret_rms"]["var"]))
+                   int_ret_std=jnp.sqrt(extra["ret_rms"]["var"]),
+                   explained_var=1.0 - (jnp.sum(jnp.square(tgt_e - ve) * vm) / vs) /
+                   jnp.maximum(jnp.sum(jnp.square(tgt_e - jnp.sum(tgt_e * vm) / vs) * vm) / vs, 1e-8))
     if axis_name is not None:
         metrics = jax.lax.pmean(metrics, axis_name)
     return params, opt_state, extra, rng, metrics

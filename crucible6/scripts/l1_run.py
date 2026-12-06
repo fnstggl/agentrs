@@ -162,6 +162,9 @@ def main():
     ap.add_argument("--hp", nargs="*", default=[], help="PPO hyperparameter overrides key=value (pilots only)")
     ap.add_argument("--learner", choices=("ppo_rnn", "ppo_rnd"), default="ppo_rnn")
     ap.add_argument("--rnd", nargs="*", default=[], help="RND hyperparameter overrides key=value (pilots only)")
+    ap.add_argument("--level", type=int, choices=(0, 1, 2, 3), default=None,
+                    help="learnability-ladder level (crucible6.env.ladder): its config, training pool and pilot "
+                         "validation pool; pilots or --train-only only")
     ap.add_argument("--train-only", action="store_true",
                     help="train and save checkpoints only: no evaluation pool, no salt (evaluator-only sealing, L1-A2)")
     ap.add_argument("--experiment", choices=("L1-A", "L1-B"), default=None,
@@ -173,7 +176,10 @@ def main():
     run_id = a.run_id or f"{'pilot-' if a.pilot else ''}{time.strftime('%Y%m%d-%H%M%S')}-{commit[:9]}"
     out = Path(a.out or f"/workspace/crucible6-runs/l1/{run_id}")
     out.mkdir(parents=True, exist_ok=True)
-    cfg = C.CFG
+    if a.level is not None and not (a.pilot or a.train_only):
+        raise SystemExit("--level runs are pilots (validation set) or --train-only")
+    from crucible6.env import ladder
+    cfg = C.CFG if a.level is None else ladder.level_cfg(a.level)
     hp_base = dict(C.PPO)
     if a.hp and not a.pilot:
         raise SystemExit("--hp overrides are for pilots; a registered run uses l1_common.PPO")
@@ -228,9 +234,26 @@ def main():
 
     # ---------------------------------------------------------------- pools
     t0 = time.time()
-    train_pool = WorldPool.build(cfg, tr_seeds, workers=a.workers, cache_dir=a.pool_cache, log=log)
+    if a.level is not None:
+        import ladder_pools
+        train_pool, lv_val = ladder_pools.pools(a.level, workers=a.workers, log=log)
+        tr_seeds = train_pool.seeds
+        if not a.train_only:
+            ev_seeds = lv_val.seeds
+            manifest["eval_world_seeds"] = {"count": len(ev_seeds), "sha256_commitment": C.seed_commitment(ev_seeds),
+                                            "set": f"ladder level {a.level} pilot validation (not sealed)",
+                                            "salt_public": True}
+        manifest["ladder"] = {"level": a.level, **ladder.describe()}
+        manifest["train_world_seeds"] = {"first": tr_seeds[0], "count": len(tr_seeds)}
+        manifest["config"] = json.loads(cfg.to_json())
+        write_json(out / "manifest.json", manifest)
+    else:
+        train_pool = WorldPool.build(cfg, tr_seeds, workers=a.workers, cache_dir=a.pool_cache, log=log)
     write_json(out / "pools" / "train_pool.json", train_pool.manifest())
-    if not a.train_only:
+    if a.level is not None and not a.train_only:
+        eval_pool = lv_val
+        write_json(out / "pools" / "eval_pool.json", eval_pool.manifest())
+    elif not a.train_only:
         # sealed (non-pilot) pools are never cached on disk and their seeds never written (review R-L1-3)
         eval_pool = WorldPool.build(cfg, ev_seeds, workers=a.workers, cache_dir=a.pool_cache if a.pilot else None,
                                     log=log)
