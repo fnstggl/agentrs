@@ -24,6 +24,10 @@ PHASE_SUN = 10
 PHASE_DEPOSITS = 11
 PHASE_PLACEMENT = 12     # STREAM_INIT
 PHASE_SEED_WALK = 13     # generate_admitted successor seeds
+PHASE_M2_SPECIES = 14    # contract v2 section 4
+PHASE_M2_REACTIONS = 15
+PHASE_M2_SCALARS = 16
+PHASE_M2_VM = 17
 
 _PHASE_BITS = 24
 
