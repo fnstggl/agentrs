@@ -1,0 +1,843 @@
+{
+ "schema": "crucible6.evidence/1",
+ "id": "E7",
+ "kind": "engineering",
+ "requirement": "Multiple agents can exchange signals, manipulate shared artifacts and persist records.",
+ "procedure": {
+  "version": "E7/v2",
+  "definition": "crucible6/evidence/PROCEDURES.md",
+  "procedures_md_sha256": "a7e3da9070d0c69c03fa226840d6a4f0f77e82680a7d5165130db0795ec8156a",
+  "procedures_md_git_blob": "8b8bae5774695167f7dee0c25284bee8c5460ae8",
+  "defined_in_procedures_md": true
+ },
+ "verdict": "FAIL",
+ "criteria": [
+  {
+   "id": "E7v2.C1",
+   "description": "delivery (M12, M13): oracle == implementation inbox, receivers' observations (M14 placement) and events heard_count; zero mismatches; coverage minimums",
+   "threshold": {
+    "mismatches": 0,
+    "delivered_pairs": 5000,
+    "range_non_deliveries": 5000,
+    "line_of_sight_blocks": 200,
+    "hear_far_deliveries": 500
+   },
+   "value": {
+    "inbox_mismatch_pairs": 0,
+    "heard_count_mismatch": 0,
+    "observation_mismatches": 0,
+    "delivered_pairs": 30308,
+    "range_non_deliveries": 38597,
+    "line_of_sight_blocks": 10710,
+    "hear_far_deliveries": 26353
+   },
+   "pass": true,
+   "shortfalls": {}
+  },
+  {
+   "id": "E7v2.C2",
+   "description": "utterance cost, local exactness (check a, environment=False): zero failures; coverage",
+   "threshold": {
+    "fail": 0,
+    "paid_checked": 5000,
+    "unaffordable": 30
+   },
+   "value": {
+    "exact": 14061,
+    "expected_death": 47,
+    "unaffordable": 148,
+    "paid_checked": 14108
+   },
+   "pass": true,
+   "expected_deaths": 47
+  },
+  {
+   "id": "E7v2.C3",
+   "description": "utterance cost, full-dynamics accounting (check b): zero unexplained differences; counts per enumerated cause",
+   "threshold": {
+    "fail": 0
+   },
+   "value": {
+    "exact": 14059,
+    "explained": 49,
+    "unaffordable": 148,
+    "causes": {
+     "speaker_death": 101,
+     "speaker_death_events": 47,
+     "heat_threshold:reaction": 3
+    }
+   },
+   "pass": true
+  },
+  {
+   "id": "E7v2.C4",
+   "description": "shared artifact: D1 (pooled PUSH) and D2 (AND-gated machine), every variant",
+   "threshold": "8/8 each",
+   "value": {
+    "D1": "8/8",
+    "D2": "8/8"
+   },
+   "pass": true
+  },
+  {
+   "id": "E7v2.C5",
+   "description": "persistent record: D3, mark perceived after the writer's death; fresh-process restore and replay reproduce hashes and the reader's observation",
+   "threshold": "8/8",
+   "value": "8/8",
+   "pass": true
+  },
+  {
+   "id": "E7v2.C6",
+   "description": "TRANSFER and accounting: zero mismatches (turns, recv fields, identities); E7-T coverage",
+   "threshold": {
+    "mismatches": 0,
+    "transfer_e_ok": 400,
+    "transfer_m_ok": 400,
+    "transfer_failed": 100
+   },
+   "value": {
+    "turn_mismatches": 0,
+    "recv_mismatches": 0,
+    "identity_violations": 0,
+    "transfer_e_ok": 1276,
+    "transfer_m_ok": 1263,
+    "transfer_failed": 428
+   },
+   "pass": true,
+   "shortfalls": {}
+  },
+  {
+   "id": "E7v2.C7",
+   "description": "checker power: every injected fault reported at its tick; 10/10 kinds",
+   "threshold": {
+    "kinds": 10
+   },
+   "value": {
+    "detected": 5,
+    "injected": 10,
+    "kinds_detected": [
+     "heard_count_off_by_one",
+     "los_blocked_delivered",
+     "mark_erased_after_restore",
+     "non_energy_change_outside_cone",
+     "transfer_creates_energy"
+    ]
+   },
+   "pass": false
+  },
+  {
+   "id": "E7v2.C8",
+   "description": "both backends: every trajectory replayed on jaxb v3 equals the reference (canonical full v3 state hash and events after every tick)",
+   "threshold": {
+    "mismatching": 0
+   },
+   "value": {
+    "trajectories": 80,
+    "mismatching": 0
+   },
+   "pass": true,
+   "first_mismatch": []
+  },
+  {
+   "id": "E7v2.C9",
+   "description": "observation agreement: ref env.observe v3 vs jaxb.observe_v3, identical support and max |diff| <= 1e-06 on every tick of every generated and E7-T trajectory",
+   "threshold": {
+    "failures": 0,
+    "atol": 1e-06
+   },
+   "value": {
+    "ticks": 12000,
+    "failures": 0,
+    "worst_max_abs_diff": 5.960464477539063e-08,
+    "support_mismatches": 0
+   },
+   "pass": true,
+   "examples": []
+  }
+ ],
+ "metrics": {
+  "units": 40,
+  "designed": {
+   "D1": 8,
+   "D2": 8,
+   "D3": 8
+  },
+  "c1": {
+   "inbox_mismatch_pairs": 0,
+   "heard_count_mismatch": 0,
+   "range_non_deliveries": 38597,
+   "observation_mismatches": 0,
+   "observation_ticks_checked": 9000,
+   "delivered_pairs": 30308,
+   "hear_far_deliveries": 26353,
+   "line_of_sight_blocks": 10710
+  },
+  "c2": {
+   "exact": 14061,
+   "expected_death": 47,
+   "unaffordable": 148
+  },
+  "c3": {
+   "exact": 14059,
+   "explained": 49,
+   "unaffordable": 148
+  },
+  "c3_causes": {
+   "speaker_death": 101,
+   "speaker_death_events": 47,
+   "heat_threshold:reaction": 3
+  },
+  "c6_all": {
+   "transfer_failed": 7168,
+   "transfer_m_ok": 1263,
+   "transfer_e_ok": 1276
+  },
+  "c6_E7T": {
+   "transfer_failed": 428,
+   "transfer_m_ok": 1263,
+   "transfer_e_ok": 1276
+  },
+  "designed_detail": [
+   {
+    "variant": 0,
+    "mass": 1200,
+    "single_fails": true,
+    "joint_moves": true,
+    "work_each": 19,
+    "users": {
+     "0": 1,
+     "1": 1
+    },
+    "tracker_both_users": true,
+    "pass": true,
+    "unit": "D1"
+   },
+   {
+    "variant": 0,
+    "conversions_coincident": 8,
+    "conversions_single": 0,
+    "activations": {
+     "coincident": 16,
+     "single": 16
+    },
+    "users": {
+     "0": 8,
+     "1": 8
+    },
+    "invariants_ok": true,
+    "tracker_both_users": true,
+    "pass": true,
+    "unit": "D2"
+   },
+   {
+    "variant": 0,
+    "death_tick": 5,
+    "marked": true,
+    "perception_tick": 8,
+    "replay": {
+     "from_tick": 8,
+     "to_tick": 8,
+     "hash_equal": true,
+     "observation_equal": true,
+     "perceives_after_restore": true,
+     "pid_differs": true,
+     "detail": null
+    },
+    "pass": true,
+    "unit": "D3"
+   },
+   {
+    "variant": 1,
+    "mass": 1200,
+    "single_fails": true,
+    "joint_moves": true,
+    "work_each": 19,
+    "users": {
+     "0": 1,
+     "1": 1
+    },
+    "tracker_both_users": true,
+    "pass": true,
+    "unit": "D1"
+   },
+   {
+    "variant": 1,
+    "conversions_coincident": 8,
+    "conversions_single": 0,
+    "activations": {
+     "coincident": 16,
+     "single": 16
+    },
+    "users": {
+     "0": 8,
+     "1": 8
+    },
+    "invariants_ok": true,
+    "tracker_both_users": true,
+    "pass": true,
+    "unit": "D2"
+   },
+   {
+    "variant": 1,
+    "death_tick": 5,
+    "marked": true,
+    "perception_tick": 8,
+    "replay": {
+     "from_tick": 8,
+     "to_tick": 8,
+     "hash_equal": true,
+     "observation_equal": true,
+     "perceives_after_restore": true,
+     "pid_differs": true,
+     "detail": null
+    },
+    "pass": true,
+    "unit": "D3"
+   },
+   {
+    "variant": 2,
+    "mass": 1200,
+    "single_fails": true,
+    "joint_moves": true,
+    "work_each": 19,
+    "users": {
+     "0": 1,
+     "1": 1
+    },
+    "tracker_both_users": true,
+    "pass": true,
+    "unit": "D1"
+   },
+   {
+    "variant": 2,
+    "conversions_coincident": 8,
+    "conversions_single": 0,
+    "activations": {
+     "coincident": 16,
+     "single": 16
+    },
+    "users": {
+     "0": 8,
+     "1": 8
+    },
+    "invariants_ok": true,
+    "tracker_both_users": true,
+    "pass": true,
+    "unit": "D2"
+   },
+   {
+    "variant": 2,
+    "death_tick": 5,
+    "marked": true,
+    "perception_tick": 8,
+    "replay": {
+     "from_tick": 8,
+     "to_tick": 8,
+     "hash_equal": true,
+     "observation_equal": true,
+     "perceives_after_restore": true,
+     "pid_differs": true,
+     "detail": null
+    },
+    "pass": true,
+    "unit": "D3"
+   },
+   {
+    "variant": 3,
+    "mass": 1200,
+    "single_fails": true,
+    "joint_moves": true,
+    "work_each": 19,
+    "users": {
+     "0": 1,
+     "1": 1
+    },
+    "tracker_both_users": true,
+    "pass": true,
+    "unit": "D1"
+   },
+   {
+    "variant": 3,
+    "conversions_coincident": 8,
+    "conversions_single": 0,
+    "activations": {
+     "coincident": 16,
+     "single": 16
+    },
+    "users": {
+     "0": 8,
+     "1": 8
+    },
+    "invariants_ok": true,
+    "tracker_both_users": true,
+    "pass": true,
+    "unit": "D2"
+   },
+   {
+    "variant": 3,
+    "death_tick": 5,
+    "marked": true,
+    "perception_tick": 8,
+    "replay": {
+     "from_tick": 8,
+     "to_tick": 8,
+     "hash_equal": true,
+     "observation_equal": true,
+     "perceives_after_restore": true,
+     "pid_differs": true,
+     "detail": null
+    },
+    "pass": true,
+    "unit": "D3"
+   },
+   {
+    "variant": 4,
+    "mass": 1200,
+    "single_fails": true,
+    "joint_moves": true,
+    "work_each": 19,
+    "users": {
+     "0": 1,
+     "1": 1
+    },
+    "tracker_both_users": true,
+    "pass": true,
+    "unit": "D1"
+   },
+   {
+    "variant": 4,
+    "conversions_coincident": 8,
+    "conversions_single": 0,
+    "activations": {
+     "coincident": 16,
+     "single": 16
+    },
+    "users": {
+     "0": 8,
+     "1": 8
+    },
+    "invariants_ok": true,
+    "tracker_both_users": true,
+    "pass": true,
+    "unit": "D2"
+   },
+   {
+    "variant": 4,
+    "death_tick": 5,
+    "marked": true,
+    "perception_tick": 8,
+    "replay": {
+     "from_tick": 8,
+     "to_tick": 8,
+     "hash_equal": true,
+     "observation_equal": true,
+     "perceives_after_restore": true,
+     "pid_differs": true,
+     "detail": null
+    },
+    "pass": true,
+    "unit": "D3"
+   },
+   {
+    "variant": 5,
+    "mass": 1200,
+    "single_fails": true,
+    "joint_moves": true,
+    "work_each": 19,
+    "users": {
+     "0": 1,
+     "1": 1
+    },
+    "tracker_both_users": true,
+    "pass": true,
+    "unit": "D1"
+   },
+   {
+    "variant": 5,
+    "conversions_coincident": 8,
+    "conversions_single": 0,
+    "activations": {
+     "coincident": 16,
+     "single": 16
+    },
+    "users": {
+     "0": 8,
+     "1": 8
+    },
+    "invariants_ok": true,
+    "tracker_both_users": true,
+    "pass": true,
+    "unit": "D2"
+   },
+   {
+    "variant": 5,
+    "death_tick": 5,
+    "marked": true,
+    "perception_tick": 8,
+    "replay": {
+     "from_tick": 8,
+     "to_tick": 8,
+     "hash_equal": true,
+     "observation_equal": true,
+     "perceives_after_restore": true,
+     "pid_differs": true,
+     "detail": null
+    },
+    "pass": true,
+    "unit": "D3"
+   },
+   {
+    "variant": 6,
+    "mass": 1200,
+    "single_fails": true,
+    "joint_moves": true,
+    "work_each": 19,
+    "users": {
+     "0": 1,
+     "1": 1
+    },
+    "tracker_both_users": true,
+    "pass": true,
+    "unit": "D1"
+   },
+   {
+    "variant": 6,
+    "conversions_coincident": 8,
+    "conversions_single": 0,
+    "activations": {
+     "coincident": 16,
+     "single": 16
+    },
+    "users": {
+     "0": 8,
+     "1": 8
+    },
+    "invariants_ok": true,
+    "tracker_both_users": true,
+    "pass": true,
+    "unit": "D2"
+   },
+   {
+    "variant": 6,
+    "death_tick": 5,
+    "marked": true,
+    "perception_tick": 8,
+    "replay": {
+     "from_tick": 8,
+     "to_tick": 8,
+     "hash_equal": true,
+     "observation_equal": true,
+     "perceives_after_restore": true,
+     "pid_differs": true,
+     "detail": null
+    },
+    "pass": true,
+    "unit": "D3"
+   },
+   {
+    "variant": 7,
+    "mass": 1200,
+    "single_fails": true,
+    "joint_moves": true,
+    "work_each": 19,
+    "users": {
+     "0": 1,
+     "1": 1
+    },
+    "tracker_both_users": true,
+    "pass": true,
+    "unit": "D1"
+   },
+   {
+    "variant": 7,
+    "conversions_coincident": 8,
+    "conversions_single": 0,
+    "activations": {
+     "coincident": 16,
+     "single": 16
+    },
+    "users": {
+     "0": 8,
+     "1": 8
+    },
+    "invariants_ok": true,
+    "tracker_both_users": true,
+    "pass": true,
+    "unit": "D2"
+   },
+   {
+    "variant": 7,
+    "death_tick": 5,
+    "marked": true,
+    "perception_tick": 8,
+    "replay": {
+     "from_tick": 8,
+     "to_tick": 8,
+     "hash_equal": true,
+     "observation_equal": true,
+     "perceives_after_restore": true,
+     "pid_differs": true,
+     "detail": null
+    },
+    "pass": true,
+    "unit": "D3"
+   }
+  ],
+  "power": [
+   {
+    "kind": "symbol_altered",
+    "unit": "E7-C",
+    "tick": null,
+    "scheduled": 145,
+    "detected": false,
+    "note": "not applicable within the scanned ticks"
+   },
+   {
+    "kind": "out_of_range_shown",
+    "unit": "E7-A",
+    "tick": null,
+    "scheduled": 104,
+    "detected": false,
+    "note": "not applicable within the scanned ticks"
+   },
+   {
+    "kind": "los_blocked_delivered",
+    "unit": "E7-C",
+    "tick": 20,
+    "scheduled": 20,
+    "detected": true
+   },
+   {
+    "kind": "utterance_charged_twice",
+    "unit": "E7-A",
+    "tick": null,
+    "scheduled": 138,
+    "detected": false,
+    "note": "not applicable within the scanned ticks"
+   },
+   {
+    "kind": "transfer_creates_energy",
+    "unit": "E7-T",
+    "tick": 77,
+    "scheduled": 76,
+    "detected": true
+   },
+   {
+    "kind": "recv_off_by_one",
+    "unit": "E7-T",
+    "tick": null,
+    "scheduled": 110,
+    "detected": false,
+    "note": "not applicable within the scanned ticks"
+   },
+   {
+    "kind": "mark_erased_after_restore",
+    "unit": "D3 v0",
+    "tick": 8,
+    "detected": true,
+    "note": null
+   },
+   {
+    "kind": "heard_count_off_by_one",
+    "unit": "E7-A",
+    "tick": 14,
+    "scheduled": 14,
+    "detected": true
+   },
+   {
+    "kind": "utterance_heat_on_neighbour",
+    "unit": "E7-A",
+    "tick": null,
+    "scheduled": 108,
+    "detected": false,
+    "note": "not applicable within the scanned ticks"
+   },
+   {
+    "kind": "non_energy_change_outside_cone",
+    "unit": "E7-A",
+    "tick": 73,
+    "scheduled": 73,
+    "detected": true
+   }
+  ],
+  "c8": {
+   "trajectories": 80,
+   "mismatching": 0,
+   "first_mismatch": []
+  },
+  "c9": {
+   "ticks": 12000,
+   "failures": 0,
+   "worst_max_abs_diff": 5.960464477539063e-08,
+   "support_mismatches": 0,
+   "examples": []
+  },
+  "examples": []
+ },
+ "plan": {
+  "worlds": 10,
+  "ticks": 300,
+  "variants": 8
+ },
+ "config": {
+  "E7-A": "{\"agent_energy_cap\":2000,\"agent_energy_init\":300,\"basal_cost\":1,\"carry_cap\":24,\"chemistry\":{\"activation_max\":64,\"atom_energy_max\":30,\"bond_energy_max\":40,\"max_atoms_per_species\":3,\"max_coeff\":2,\"n_atoms\":3,\"n_reactions\":8,\"n_species\":6,\"p_catalysed\":0.25},\"chunk\":16,\"cond_shift\":7,\"deposit_fraction\":0.1,\"deposit_max\":12,\"emit_cost\":1,\"grasp_cost\":1,\"grasp_units\":1,\"heat_cost\":1,\"heat_units\":8,\"height\":32,\"horizon\":512,\"m2\":{\"act_stim\":8,\"activate_cost\":1,\"attach_cost\":1,\"bond_aff_max\":3,\"bond_energy\":4,\"bond_max\":4,\"bond_melt_range\":[192,384],\"bond_threshold_range\":[2,6],\"bonds\":true,\"contact_conduction\":true,\"detach_cost\":1,\"econd_min_range\":[2,6],\"ex_chem\":true,\"ex_energy_range\":[1,4],\"ex_fire_heat_range\":[128,320],\"ex_min_range\":[2,6],\"ex_refractory_range\":[1,3],\"ex_threshold_base_range\":[2,3],\"excitability_range\":[-1,1],\"excitation\":true,\"exec_cost\":1,\"ih_min_range\":[2,6],\"law\":{\"const_bits\":9,\"depth_max\":4,\"family_weights\":[1,1,1,1],\"max_tries\":64,\"nontrivial_1024\":32,\"p_const_1024\":256,\"p_neg_1024\":128,\"shift_max\":4,\"size_max\":8,\"stack_max\":8},\"law_conditions\":true,\"mark_cost\":1,\"marks\":true,\"n_marks\":4,\"p_bondable\":0.5,\"p_econd\":0.25,\"p_ex_sensitive\":0.5,\"p_excitability\":0.5,\"p_excitable\":0.5,\"p_inhibitor\":0.34,\"push\":true,\"push_cost\":1,\"push_force\":800,\"push_mass_shift\":5,\"push_max_cells\":8,\"spark_energy\":4,\"vm\":false,\"vm_bootstrap\":\"genesis\",\"vm_call_depth\":2,\"vm_instr_cost\":1,\"vm_max_len\":32,\"vm_max_steps\":64,\"vm_stack\":8},\"m3\":{\"agent_profile\":null,\"bandwidth\":2,\"boulder_fraction\":0.0,\"boulder_mass_range\":[900,1500],\"channel\":\"parallel\",\"comm_range\":3,\"hear_far\":\"auto\",\"line_of_sight\":true,\"obs_profile_id\":true,\"placement\":\"random\",\"profile_species_frac\":1.0,\"profiles\":[{\"agents\":true,\"assay\":false,\"bonds\":true,\"compass\":false,\"excitation\":true,\"heat\":true,\"marks\":true,\"messages\":true,\"radius\":null,\"species_visible\":null}],\"push_pool\":true,\"respawn\":false,\"respawn_delay\":32,\"respawn_energy\":null,\"shared_alphabet\":true,\"teams\":null,\"transfer\":true,\"transfer_cost\":1,\"transfer_energy\":16,\"utter_cost\":1,\"voice_id\":false},\"mobility_shift\":5,\"move_cost\":2,\"n_agents\":6,\"n_sources\":6,\"n_symbols\":4,\"rad_shift\":6,\"react_cost\":1,\"release_cost\":1,\"rock_fraction\":0.12,\"solid_mass\":400,\"source_period_range\":[4,24],\"sun_fraction\":0.35,\"sun_max\":3,\"turn_cost\":1,\"view\":7,\"width\":32}",
+  "E7-B": "{\"agent_energy_cap\":2000,\"agent_energy_init\":300,\"basal_cost\":1,\"carry_cap\":24,\"chemistry\":{\"activation_max\":64,\"atom_energy_max\":30,\"bond_energy_max\":40,\"max_atoms_per_species\":3,\"max_coeff\":2,\"n_atoms\":3,\"n_reactions\":8,\"n_species\":6,\"p_catalysed\":0.25},\"chunk\":16,\"cond_shift\":7,\"deposit_fraction\":0.1,\"deposit_max\":12,\"emit_cost\":1,\"grasp_cost\":1,\"grasp_units\":1,\"heat_cost\":1,\"heat_units\":8,\"height\":32,\"horizon\":512,\"m2\":{\"act_stim\":8,\"activate_cost\":1,\"attach_cost\":1,\"bond_aff_max\":3,\"bond_energy\":4,\"bond_max\":4,\"bond_melt_range\":[192,384],\"bond_threshold_range\":[2,6],\"bonds\":true,\"contact_conduction\":true,\"detach_cost\":1,\"econd_min_range\":[2,6],\"ex_chem\":true,\"ex_energy_range\":[1,4],\"ex_fire_heat_range\":[128,320],\"ex_min_range\":[2,6],\"ex_refractory_range\":[1,3],\"ex_threshold_base_range\":[2,3],\"excitability_range\":[-1,1],\"excitation\":true,\"exec_cost\":1,\"ih_min_range\":[2,6],\"law\":{\"const_bits\":9,\"depth_max\":4,\"family_weights\":[1,1,1,1],\"max_tries\":64,\"nontrivial_1024\":32,\"p_const_1024\":256,\"p_neg_1024\":128,\"shift_max\":4,\"size_max\":8,\"stack_max\":8},\"law_conditions\":true,\"mark_cost\":1,\"marks\":true,\"n_marks\":4,\"p_bondable\":0.5,\"p_econd\":0.25,\"p_ex_sensitive\":0.5,\"p_excitability\":0.5,\"p_excitable\":0.5,\"p_inhibitor\":0.34,\"push\":true,\"push_cost\":1,\"push_force\":800,\"push_mass_shift\":5,\"push_max_cells\":8,\"spark_energy\":4,\"vm\":false,\"vm_bootstrap\":\"genesis\",\"vm_call_depth\":2,\"vm_instr_cost\":1,\"vm_max_len\":32,\"vm_max_steps\":64,\"vm_stack\":8},\"m3\":{\"agent_profile\":[0,1,0,1,0,1],\"bandwidth\":3,\"boulder_fraction\":0.0,\"boulder_mass_range\":[900,1500],\"channel\":\"parallel\",\"comm_range\":5,\"hear_far\":\"auto\",\"line_of_sight\":true,\"obs_profile_id\":true,\"placement\":\"random\",\"profile_species_frac\":1.0,\"profiles\":[{\"agents\":true,\"assay\":false,\"bonds\":true,\"compass\":false,\"excitation\":true,\"heat\":true,\"marks\":true,\"messages\":true,\"radius\":null,\"species_visible\":null},{\"agents\":true,\"assay\":false,\"bonds\":true,\"compass\":false,\"excitation\":true,\"heat\":true,\"marks\":true,\"messages\":true,\"radius\":1,\"species_visible\":null}],\"push_pool\":true,\"respawn\":false,\"respawn_delay\":32,\"respawn_energy\":null,\"shared_alphabet\":true,\"teams\":null,\"transfer\":true,\"transfer_cost\":1,\"transfer_energy\":16,\"utter_cost\":1,\"voice_id\":false},\"mobility_shift\":5,\"move_cost\":2,\"n_agents\":6,\"n_sources\":6,\"n_symbols\":4,\"rad_shift\":6,\"react_cost\":1,\"release_cost\":1,\"rock_fraction\":0.12,\"solid_mass\":400,\"source_period_range\":[4,24],\"sun_fraction\":0.35,\"sun_max\":3,\"turn_cost\":1,\"view\":7,\"width\":32}",
+  "E7-C": "{\"agent_energy_cap\":2000,\"agent_energy_init\":300,\"basal_cost\":1,\"carry_cap\":24,\"chemistry\":{\"activation_max\":64,\"atom_energy_max\":30,\"bond_energy_max\":40,\"max_atoms_per_species\":3,\"max_coeff\":2,\"n_atoms\":3,\"n_reactions\":8,\"n_species\":6,\"p_catalysed\":0.25},\"chunk\":16,\"cond_shift\":7,\"deposit_fraction\":0.1,\"deposit_max\":12,\"emit_cost\":1,\"grasp_cost\":1,\"grasp_units\":1,\"heat_cost\":1,\"heat_units\":8,\"height\":32,\"horizon\":512,\"m2\":{\"act_stim\":8,\"activate_cost\":1,\"attach_cost\":1,\"bond_aff_max\":3,\"bond_energy\":4,\"bond_max\":4,\"bond_melt_range\":[192,384],\"bond_threshold_range\":[2,6],\"bonds\":true,\"contact_conduction\":true,\"detach_cost\":1,\"econd_min_range\":[2,6],\"ex_chem\":true,\"ex_energy_range\":[1,4],\"ex_fire_heat_range\":[128,320],\"ex_min_range\":[2,6],\"ex_refractory_range\":[1,3],\"ex_threshold_base_range\":[2,3],\"excitability_range\":[-1,1],\"excitation\":true,\"exec_cost\":1,\"ih_min_range\":[2,6],\"law\":{\"const_bits\":9,\"depth_max\":4,\"family_weights\":[1,1,1,1],\"max_tries\":64,\"nontrivial_1024\":32,\"p_const_1024\":256,\"p_neg_1024\":128,\"shift_max\":4,\"size_max\":8,\"stack_max\":8},\"law_conditions\":true,\"mark_cost\":1,\"marks\":true,\"n_marks\":4,\"p_bondable\":0.5,\"p_econd\":0.25,\"p_ex_sensitive\":0.5,\"p_excitability\":0.5,\"p_excitable\":0.5,\"p_inhibitor\":0.34,\"push\":true,\"push_cost\":1,\"push_force\":800,\"push_mass_shift\":5,\"push_max_cells\":8,\"spark_energy\":4,\"vm\":false,\"vm_bootstrap\":\"genesis\",\"vm_call_depth\":2,\"vm_instr_cost\":1,\"vm_max_len\":32,\"vm_max_steps\":64,\"vm_stack\":8},\"m3\":{\"agent_profile\":null,\"bandwidth\":2,\"boulder_fraction\":0.0,\"boulder_mass_range\":[900,1500],\"channel\":\"parallel\",\"comm_range\":-1,\"hear_far\":\"auto\",\"line_of_sight\":true,\"obs_profile_id\":true,\"placement\":\"random\",\"profile_species_frac\":1.0,\"profiles\":[{\"agents\":true,\"assay\":false,\"bonds\":true,\"compass\":false,\"excitation\":true,\"heat\":true,\"marks\":true,\"messages\":true,\"radius\":null,\"species_visible\":null}],\"push_pool\":true,\"respawn\":false,\"respawn_delay\":32,\"respawn_energy\":null,\"shared_alphabet\":true,\"teams\":null,\"transfer\":true,\"transfer_cost\":1,\"transfer_energy\":16,\"utter_cost\":1,\"voice_id\":false},\"mobility_shift\":5,\"move_cost\":2,\"n_agents\":8,\"n_sources\":6,\"n_symbols\":4,\"rad_shift\":6,\"react_cost\":1,\"release_cost\":1,\"rock_fraction\":0.12,\"solid_mass\":400,\"source_period_range\":[4,24],\"sun_fraction\":0.35,\"sun_max\":3,\"turn_cost\":1,\"view\":7,\"width\":32}",
+  "E7-T": "{\"agent_energy_cap\":2000,\"agent_energy_init\":300,\"basal_cost\":1,\"carry_cap\":24,\"chemistry\":{\"activation_max\":64,\"atom_energy_max\":30,\"bond_energy_max\":40,\"max_atoms_per_species\":3,\"max_coeff\":2,\"n_atoms\":3,\"n_reactions\":8,\"n_species\":6,\"p_catalysed\":0.25},\"chunk\":16,\"cond_shift\":7,\"deposit_fraction\":0.1,\"deposit_max\":12,\"emit_cost\":1,\"grasp_cost\":1,\"grasp_units\":1,\"heat_cost\":1,\"heat_units\":8,\"height\":12,\"horizon\":512,\"m2\":{\"act_stim\":8,\"activate_cost\":1,\"attach_cost\":1,\"bond_aff_max\":3,\"bond_energy\":4,\"bond_max\":4,\"bond_melt_range\":[192,384],\"bond_threshold_range\":[2,6],\"bonds\":true,\"contact_conduction\":true,\"detach_cost\":1,\"econd_min_range\":[2,6],\"ex_chem\":true,\"ex_energy_range\":[1,4],\"ex_fire_heat_range\":[128,320],\"ex_min_range\":[2,6],\"ex_refractory_range\":[1,3],\"ex_threshold_base_range\":[2,3],\"excitability_range\":[-1,1],\"excitation\":true,\"exec_cost\":1,\"ih_min_range\":[2,6],\"law\":{\"const_bits\":9,\"depth_max\":4,\"family_weights\":[1,1,1,1],\"max_tries\":64,\"nontrivial_1024\":32,\"p_const_1024\":256,\"p_neg_1024\":128,\"shift_max\":4,\"size_max\":8,\"stack_max\":8},\"law_conditions\":true,\"mark_cost\":1,\"marks\":true,\"n_marks\":4,\"p_bondable\":0.5,\"p_econd\":0.25,\"p_ex_sensitive\":0.5,\"p_excitability\":0.5,\"p_excitable\":0.5,\"p_inhibitor\":0.34,\"push\":true,\"push_cost\":1,\"push_force\":800,\"push_mass_shift\":5,\"push_max_cells\":8,\"spark_energy\":4,\"vm\":false,\"vm_bootstrap\":\"genesis\",\"vm_call_depth\":2,\"vm_instr_cost\":1,\"vm_max_len\":32,\"vm_max_steps\":64,\"vm_stack\":8},\"m3\":{\"agent_profile\":null,\"bandwidth\":2,\"boulder_fraction\":0.0,\"boulder_mass_range\":[900,1500],\"channel\":\"parallel\",\"comm_range\":3,\"hear_far\":\"auto\",\"line_of_sight\":true,\"obs_profile_id\":true,\"placement\":\"random\",\"profile_species_frac\":1.0,\"profiles\":[{\"agents\":true,\"assay\":false,\"bonds\":true,\"compass\":false,\"excitation\":true,\"heat\":true,\"marks\":true,\"messages\":true,\"radius\":null,\"species_visible\":null}],\"push_pool\":true,\"respawn\":false,\"respawn_delay\":32,\"respawn_energy\":null,\"shared_alphabet\":true,\"teams\":null,\"transfer\":true,\"transfer_cost\":1,\"transfer_energy\":16,\"utter_cost\":1,\"voice_id\":false},\"mobility_shift\":5,\"move_cost\":2,\"n_agents\":8,\"n_sources\":6,\"n_symbols\":4,\"rad_shift\":6,\"react_cost\":1,\"release_cost\":1,\"rock_fraction\":0.12,\"solid_mass\":400,\"source_period_range\":[4,24],\"sun_fraction\":0.35,\"sun_max\":3,\"turn_cost\":1,\"view\":7,\"width\":12}"
+ },
+ "seeds": {
+  "bases": {
+   "E7-A": 8500000,
+   "E7-B": 8600000,
+   "E7-C": 8700000,
+   "E7-T": 8800000
+  },
+  "rule": "base + i (i < worlds); gen.generate_admitted",
+  "seeds_used": {
+   "E7-A": [
+    8500000,
+    8500001,
+    8500002,
+    397698664,
+    8500004,
+    2819037094,
+    8500006,
+    8500007,
+    8500008,
+    8500009
+   ],
+   "E7-B": [
+    8600000,
+    425217637,
+    8600002,
+    4165792028,
+    8600004,
+    8600005,
+    8600006,
+    8600007,
+    8600008,
+    8600009
+   ],
+   "E7-C": [
+    8700000,
+    8700001,
+    8700002,
+    1270998829,
+    8700004,
+    135721618,
+    8700006,
+    8700007,
+    8700008,
+    8700009
+   ],
+   "E7-T": [
+    8800000,
+    8800001,
+    858865491,
+    8800003,
+    1650946686,
+    8800005,
+    759949628,
+    2145296770,
+    908637381,
+    2464093370
+   ]
+  },
+  "controllers": {
+   "random": 503,
+   "give": 607
+  }
+ },
+ "prerequisites": {
+  "ref_v3": {
+   "present": true,
+   "detail": "ref.step(utter=...), ref.step3.step_v3",
+   "commit": "48e92d910aae9a8bd3ebed59e3cfe5b3ff159920"
+  },
+  "env_observe_v3": {
+   "present": true,
+   "detail": "schema layout with 4.2 names: True; observe(..., sensing=env.public.sensing_v3(...)): True; output matches the schema layout on a probe world: True",
+   "commit": "10e3ab73bd9f4107ea1208474712d105d38d0835"
+  },
+  "jaxb_v3_step": {
+   "present": true,
+   "detail": "jaxb.step(..., utter)",
+   "commit": "f2f1e392c5a164e0f18cd5fc4ff496693f910b11"
+  },
+  "jaxb_observe_v3": {
+   "present": true,
+   "detail": "jaxb.observe_v3.observe_batch",
+   "commit": "9d9a7ea45b7aa6e66777c2082e513f6eaa6cd81b"
+  },
+  "schema3_patch": {
+   "present": true,
+   "detail": "WorldConfig.m3, schema_version(cfg) == 3",
+   "commit": "267ef11495ba8e4c64123ab5a4eaf9976efcb208"
+  }
+ },
+ "independence": {
+  "oracle": "evalx.comm.e7oracle is written by workstream N from the contract text (v3 3.5-3.10, 4.2, rulings M12-M14); it never imports ref.step3, env.observe or jaxb (the implementations under test are passed in)",
+  "disclosures": [
+   "EL (author of the reference env.observe v3) disclosed that it opened evalx/comm/e7oracle.py once (the function list and check_delivery only) before being told not to; it did not read the placement or decoding code (expected_message_obs, check_message_obs). Reported by the lead, 2026-12-06."
+  ]
+ },
+ "code": {
+  "commit": "74dc1141437ce534345a63947b64a73ca0349f06",
+  "branch": "feat/crucible-6-universe",
+  "dirty": false,
+  "dirty_files": [],
+  "procedures_md_git_blob": "8b8bae5774695167f7dee0c25284bee8c5460ae8"
+ },
+ "dependency_versions": {
+  "python": "3.12.16",
+  "numpy": "2.5.4",
+  "platform": "Linux-6.8.0-59-generic-x86_64-with-glibc2.39",
+  "jax": "0.12.1",
+  "jaxlib": "0.12.1"
+ },
+ "hardware": {
+  "cpu_model": "Intel(R) Xeon(R) Gold 6330 CPU @ 2.00GHz",
+  "affinity": "24-39",
+  "n_affinity_cores": 16,
+  "n_cpus_host": 112,
+  "mem_total_mib": 515597,
+  "loadavg_at_start": [
+   46.5361328125,
+   42.60302734375,
+   40.91943359375
+  ],
+  "CUDA_VISIBLE_DEVICES": "",
+  "OMP_NUM_THREADS": null,
+  "XLA_FLAGS": "",
+  "gpu_used": false,
+  "loadavg_at_end": [
+   57.15576171875,
+   51.86376953125,
+   46.2939453125
+  ]
+ },
+ "started_at": "2026-12-06T15:27:21Z",
+ "finished_at": "2026-12-06T15:35:56Z",
+ "wall_s": 515.4,
+ "cpu_s": 1143.4,
+ "raw": {
+  "dir": "/workspace/crucible6-runs/acceptance/E7/74dc1141437ce534345a63947b64a73ca0349f06",
+  "sha256sums_sha256": "01fc1fa227fe788eaadc29f6260e3a003819ca6fb39facf395165be809542b66",
+  "n_files": 689,
+  "bytes": 5633430,
+  "top_level_files": [
+   "SHA256SUMS",
+   "designed.jsonl",
+   "failures.jsonl",
+   "power.jsonl",
+   "result.json",
+   "run.log",
+   "units.jsonl"
+  ]
+ },
+ "failures": [],
+ "reproduction": "cd crucible6 && git checkout 74dc1141437ce534345a63947b64a73ca0349f06 && CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=1 PYTHONPATH=src taskset -c 24-39 /workspace/venvs/crucible/bin/python -m crucible6.evalx.accept E7 --version E7/v2 --procs 14",
+ "pilot": false,
+ "scale": "full",
+ "proposed_status": "FAILED"
+}
