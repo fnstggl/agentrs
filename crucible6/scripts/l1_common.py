@@ -57,8 +57,12 @@ ALPHA = 0.05
 # E_0 = 300, upkeep 1/tick and horizon 512 every agent that does not acquire >= 212 energy dies and scores exactly
 # -E_0, so net change cannot separate policies that do not acquire energy (seen in the smoke run before any pilot
 # learning result; recorded in docs/status/EL.json).
-METRICS = ("ep_energy_in", "ep_len")
+METRICS = ("ep_energy_in", "ep_len")     # L1-A as registered (COMPROMISED, review R-L1-1..3)
 SECONDARY = ("ep_energy_net", "ep_react_ok", "ep_return")
+# L1-A2 / L1-B: NET chemical energy (signed sum of the agent's own REACT energy; reaction cycles net <= 0) and
+# survival, with WAIT-only as a gating control for survival (review R-L1-1/R-L1-2; evaluator crucible6.evalx.l1a2)
+METRICS_V2 = ("ep_chem_net", "ep_len")
+CONTROLS_V2 = ("random", "frozen", "wait_only")
 CONTROLS = ("random", "frozen")
 
 

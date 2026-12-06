@@ -16,7 +16,11 @@ Semantics (identical on both backends; tested against each other):
 * info (fixed shapes): valid (agent alive when it acted), ep_done (valid & episode ended now), world_done[B], and
   per-agent episode totals reported where ep_done: ep_return (signal sum), ep_len (ticks alive), ep_energy_net
   (energy at the end minus energy at the start; dead agents end at 0), ep_energy_in (sum of positive per-tick
-  energy changes, i.e. energy acquired beyond upkeep), ep_react_ok (successful REACT actions).
+  energy changes; GROSS, gameable by cycling a reaction and its reverse, review R-L1-1), ep_react_ok (successful REACT
+  actions), ep_chem_net (NET chemical energy: signed sum over the agent's successful REACT ticks of the energy the
+  reaction credited, = agent_last_denergy + basal_cost + react_cost on such a tick by the order of operations of
+  contract 3.1 (a successful REACT implies upkeep and its cost were fully paid); a reaction followed by its reverse
+  nets 0, cap losses make it <= 0).
 * Learners receive only `obs` (env.observe) and the declared signal; info is evaluator/statistics data.
 """
 from __future__ import annotations
@@ -34,7 +38,7 @@ from .pool import WorldPool
 from .public import cell_solid, public_params
 from .signals import MODES, signal
 
-EP_KEYS = ("ep_return", "ep_len", "ep_energy_net", "ep_energy_in", "ep_react_ok")
+EP_KEYS = ("ep_return", "ep_len", "ep_energy_net", "ep_energy_in", "ep_react_ok", "ep_chem_net")
 
 
 def _first_order(key, n_pool: int, order: str):
@@ -57,6 +61,7 @@ def make_functional(cfg: WorldConfig, pool: WorldPool, n_worlds: int, mode: str,
     pool_p = {k: jnp.asarray(v) for k, v in pool.padded_params().items()}
     pool_s = {k: jnp.asarray(v) for k, v in pool.stacked_states().items()}
     react = schema.a_react(cfg)
+    chem_offset = float(cfg.basal_cost + cfg.react_cost)
 
     def obs_of(p, s):
         return jax.vmap(lambda pp, ss: observe(jnp, cfg, public_params(pp), ss, solid=cell_solid(jnp, cfg, pp, ss)))(p, s)
@@ -65,7 +70,8 @@ def make_functional(cfg: WorldConfig, pool: WorldPool, n_worlds: int, mode: str,
         return {k: jnp.take(v, idx, axis=0) for k, v in tree.items()}
 
     def zeros_acc():
-        return {k: jnp.zeros((B, A), jnp.float32) for k in ("ret", "ein", "react")} | {"len": jnp.zeros((B, A), jnp.int32)}
+        return {k: jnp.zeros((B, A), jnp.float32) for k in ("ret", "ein", "react", "chem")} | \
+            {"len": jnp.zeros((B, A), jnp.int32)}
 
     def reset(key):
         if order == "sequential":
@@ -93,13 +99,14 @@ def make_functional(cfg: WorldConfig, pool: WorldPool, n_worlds: int, mode: str,
         vf = alive_prev.astype(jnp.float32)
         den = s1["agent_last_denergy"].astype(jnp.float32)
         acc = es["acc"]
+        react_ok = ((s1["agent_last_action"] == react) & (s1["agent_last_ok"] > 0)) * vf
         acc = {"ret": acc["ret"] + r, "ein": acc["ein"] + jnp.maximum(den, 0.0) * vf,
-               "react": acc["react"] + ((s1["agent_last_action"] == react) & (s1["agent_last_ok"] > 0)) * vf,
+               "react": acc["react"] + react_ok, "chem": acc["chem"] + react_ok * (den + chem_offset),
                "len": acc["len"] + alive_prev.astype(jnp.int32)}
         info = {"valid": alive_prev, "ep_done": ep_done, "world_done": world_done,
                 "ep_return": acc["ret"], "ep_len": acc["len"],
                 "ep_energy_net": (s1["agent_energy"] - es["e0"]).astype(jnp.float32),
-                "ep_energy_in": acc["ein"], "ep_react_ok": acc["react"]}
+                "ep_energy_in": acc["ein"], "ep_react_ok": acc["react"], "ep_chem_net": acc["chem"]}
         # world resets from the pool (optimistic: indexing, no generation)
         k = jnp.cumsum(world_done.astype(jnp.int32), dtype=jnp.int32) - 1
         new_idx = es["order"][(es["next"] + k) % P]
@@ -152,7 +159,7 @@ class _RefVecEnv:
             self._load(b, int(self.order[b % self.P]))
         self.next = self.B % self.P
         self.t = np.zeros(self.B, np.int32)
-        self.acc = {k: np.zeros((self.B, self.A), np.float32) for k in ("ret", "ein", "react")}
+        self.acc = {k: np.zeros((self.B, self.A), np.float32) for k in ("ret", "ein", "react", "chem")}
         self.acc["len"] = np.zeros((self.B, self.A), np.int32)
         self.e0 = np.stack([s["agent_energy"] for s in self.state])
         return self._obs()
@@ -177,12 +184,14 @@ class _RefVecEnv:
         a = self.acc
         a["ret"] = a["ret"] + r
         a["ein"] = a["ein"] + np.maximum(den, 0) * vf
-        a["react"] = a["react"] + ((stackn["agent_last_action"] == schema.a_react(cfg)) & (stackn["agent_last_ok"] > 0)) * vf
+        react_ok = ((stackn["agent_last_action"] == schema.a_react(cfg)) & (stackn["agent_last_ok"] > 0)) * vf
+        a["react"] = a["react"] + react_ok
+        a["chem"] = a["chem"] + react_ok * (den + float(cfg.basal_cost + cfg.react_cost))
         a["len"] = a["len"] + alive_prev.astype(np.int32)
         info = {"valid": alive_prev, "ep_done": done & alive_prev, "world_done": world_done,
                 "ep_return": a["ret"].copy(), "ep_len": a["len"].copy(),
                 "ep_energy_net": (stackn["agent_energy"] - self.e0).astype(np.float32),
-                "ep_energy_in": a["ein"].copy(), "ep_react_ok": a["react"].copy()}
+                "ep_energy_in": a["ein"].copy(), "ep_react_ok": a["react"].copy(), "ep_chem_net": a["chem"].copy()}
         self.state = nxt
         for b in range(B):
             if world_done[b]:

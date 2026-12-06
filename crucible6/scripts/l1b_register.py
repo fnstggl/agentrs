@@ -68,6 +68,49 @@ def entry(budget_agent_steps: int, cpu_hours_per_seed: float | None, pilot: dict
                       "L1-B --learner ppo_rnd --seeds <s...> --devices 4 --out <rnd run>; the same with --learner "
                       "ppo_rnn --out <ppo run>; then python crucible6/scripts/l1_analyze.py <rnd runs> --comparison "
                       "<ppo runs>. Pilots used the shared L1 pilot validation set only.")
+    # ---- L1-A2 metric, decision rule and sealing (review R-L1-1..3; evaluator crucible6.evalx.l1a2 on c6/l1a2)
+    e["reuses"] = ("L1-A2 (crucible6/src/crucible6/evalx/l1a2.py, branch c6/l1a2): metric definitions, decision rule, "
+                   "minimum effects and evaluator-only sealing are taken from the registered L1-A2 entry verbatim; "
+                   "where L1-A2's registered numbers differ from the placeholders below, L1-A2's numbers apply")
+    e["metrics"] = {
+        "unit": "agent-episode on an evaluation world (first episode after the world's reset; ends at death or horizon)",
+        "co_primary": {
+            "net_chemical_energy": "signed sum of the energy the agent's own successful REACTs credited (VecEnv "
+                                   "info ep_chem_net = agent_last_denergy + basal_cost + react_cost on those ticks); "
+                                   "a reaction followed by its reverse nets 0, so REACT cycling cannot inflate it",
+            "survival_ticks": "ticks alive, capped at the horizon; gated against WAIT-only (inaction alone survives "
+                              "E0 / basal_cost = 300 ticks)"},
+        "secondary_reported": {"gross_positive_energy (ep_energy_in, COMPROMISED as a primary metric, R-L1-1)": "",
+                               "net energy change": "", "successful REACTs": "", "action histograms": "",
+                               "learning curves incl. intrinsic and extrinsic reward logged separately": ""}}
+    e["controls"]["wait_only"] = ("Track D scripted WAIT-only policy: GATING control for survival (D6-15, R-L1-2); "
+                                  "its net chemical energy is 0 by construction")
+    e["controls"].pop("diagnostic_not_evidence", None)
+    e["statistics"] = {
+        "test": "hierarchical bootstrap over learner seeds x evaluation worlds (seeds and worlds resampled; worlds "
+                "paired across policies), 95% percentile CI of mean(treatment - control), as in L1-A2",
+        "family": "net chemical energy vs random and frozen; survival vs random, frozen and WAIT-only; Holm",
+        "threshold_preregistered": (
+            "L1-B PASSES iff every test of the family has CI95 lower bound > the L1-A2 preregistered minimum effect "
+            "(placeholders until L1-A2 is registered: net chemical energy >= +10 energy per agent-episode, survival "
+            ">= +10 ticks over WAIT-only) and Holm-adjusted p < 0.05, and >= 4 of 5 seeds are individually above "
+            "each control's mean. A survival-only gain is degenerate control (D6-15), never a pass."),
+        "per_seed": "reported for every seed and metric"}
+    e["comparisons_secondary"]["plain_ppo"]["test"] = (
+        "hierarchical bootstrap of mean(RND - plain PPO) on net chemical energy and survival, Holm over the 2; the "
+        "claim 'the intrinsic bonus helps' requires the net-chemical-energy CI95 lower bound > the L1-A2 minimum "
+        "effect. Separate family; not part of the L1 pass rule.")
+    e["sealing"] = ("evaluator-only (L1-A2 procedure): training runs use `l1_run.py --train-only` (they never derive "
+                    "evaluation seeds, never hold the salt, never build or cache an evaluation pool) and save "
+                    "checkpoints; the evaluator role alone derives the sealed set from its private salt, builds it "
+                    "in memory (never in the shared pool cache), evaluates the frozen checkpoints and publishes only "
+                    "the commitment and the per-world metrics")
+    e["seeds"]["sealed_eval_world_seeds"] = {"count": C.N_EVAL_WORLDS, "derivation": "L1-A2 evaluator procedure with "
+                                             "the L1-B experiment id; commitment published by the evaluator at "
+                                             "registration (not computed by this script)"}
+    e["procedure"] = ("python crucible6/scripts/l1_run.py --experiment L1-B --learner ppo_rnd --train-only --seeds "
+                      "<s...> --devices 4 --out <rnd run>; the same with --learner ppo_rnn --out <ppo run>; then the "
+                      "L1-A2 evaluator on both runs' checkpoints. Pilots used only the shared L1 pilot validation set.")
     e["status"] = "proposed (not registered until the lead appends it; not run)"
     return e
 

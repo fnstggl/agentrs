@@ -19,7 +19,7 @@ import l1_common as C
 import numpy as np
 
 
-def load(run_dirs, comparison_dirs=()):
+def load(run_dirs, comparison_dirs=(), eval_subdir="eval"):
     """(policy, seed) -> {metric: [K, W, A]}. Runs in `comparison_dirs` contribute only their trained learner, under
     the policy name "ppo_plain" (L1-B's plain PPO arm); their controls duplicate the treatment runs' and are skipped."""
     data = {}
@@ -27,7 +27,7 @@ def load(run_dirs, comparison_dirs=()):
     for d, comp in [(Path(r), False) for r in run_dirs] + [(Path(r), True) for r in comparison_dirs]:
         man = json.loads((d / "manifest.json").read_text())
         sets.add(man["eval_world_seeds"]["sha256_commitment"])
-        for f in sorted((d / "eval").glob("*.npz")):
+        for f in sorted((d / eval_subdir).glob("*.npz")):
             name = f.stem
             if name == "wait_only":
                 if comp:
@@ -58,8 +58,12 @@ def analyze(data: dict, metrics=C.METRICS, controls=C.CONTROLS) -> dict:
     out = {"learner_seeds": seeds, "metrics": list(metrics),
            "complete": len(seeds) >= len(C.LEARNER_SEEDS), "tests": {}, "secondary": {}}
     pvals = {}
-    for metric in list(metrics) + list(C.SECONDARY):
-        S = {pol: np.stack([per_world(data[(pol, s)], metric) for s in seeds]) for pol in ("trained",) + tuple(controls)}
+    present = set(next(iter(data.values())).keys())
+    secondary = [m for m in ("ep_chem_net", "ep_len", "ep_energy_in", "ep_energy_net", "ep_react_ok", "ep_return")
+                 if m not in metrics and m in present]
+    for metric in list(metrics) + secondary:
+        S = {pol: (np.stack([per_world(data[("wait_only", 0)], metric)] * len(seeds)) if pol == "wait_only" else
+                   np.stack([per_world(data[(pol, s)], metric) for s in seeds])) for pol in ("trained",) + tuple(controls)}
         if any(p == "ppo_plain" for p, _ in data):
             ps = sorted({s for (p, s) in data if p == "ppo_plain"})
             means_plain = float(np.stack([per_world(data[("ppo_plain", s)], metric) for s in ps]).mean())
@@ -159,11 +163,14 @@ def main():
     ap.add_argument("--out", default=None)
     ap.add_argument("--curves", action="store_true", help="print the training-curve read-out instead")
     ap.add_argument("--comparison", nargs="*", default=[], help="L1-B plain PPO runs (secondary comparison)")
+    ap.add_argument("--eval-subdir", default="eval", help="eval (as run) or eval_v2 (l1_reeval.py)")
+    ap.add_argument("--metrics", nargs="*", default=list(C.METRICS))
+    ap.add_argument("--controls", nargs="*", default=list(C.CONTROLS), help="random frozen [wait_only]")
     a = ap.parse_args()
     if a.curves:
         print(json.dumps({r: curve_summary(r) for r in a.runs}, indent=1))
         return
-    res = analyze(load(a.runs, a.comparison))
+    res = analyze(load(a.runs, a.comparison, a.eval_subdir), metrics=tuple(a.metrics), controls=tuple(a.controls))
     txt = json.dumps(res, indent=1)
     if a.out:
         Path(a.out).write_text(txt)

@@ -110,3 +110,37 @@ def test_jax_backend_matches_reference_backend(pool):
         np.testing.assert_array_equal(dj, dr)
         for k in ir:
             np.testing.assert_array_equal(np.asarray(ij[k]), np.asarray(ir[k]), err_msg=f"info {k} at step {t}")
+
+
+def _cycle_pool():
+    """Hand-built world: r0 A -> B releases 20, r1 B -> A absorbs 20 (its reverse); agent 0 carries one A."""
+    from crucible6.env.handbuilt import blank_params, blank_state
+    p = blank_params(CFG, n_reactions=2, n_sources=0)
+    p["species_comp"][:, 0] = 1
+    p["species_mu"][:] = 10
+    p["species_mu"][0], p["species_mu"][1] = 50, 30
+    p["rx_reactants"][0, 0] = p["rx_products"][0, 1] = 1
+    p["rx_reactants"][1, 1] = p["rx_products"][1, 0] = 1
+    p["rx_delta_e"][:] = (20, -20)
+    p["rx_activation"][:] = 10**6
+    p["seed"] = np.uint32(5)
+    s = blank_state(CFG)
+    s["agent_pos"][:] = [(2, 2), (5, 5), (8, 8)]
+    s["agent_carry"][0, 0] = 1
+    return WorldPool(CFG, [1], [p], [s], [{"seed_requested": 1, "seed_used": 1, "tries": 1, "rejections": []}])
+
+
+@pytest.mark.parametrize("backend", ["jax", "ref"])
+def test_net_chemical_energy_is_not_gameable_by_reaction_cycles(backend):
+    """Review R-L1-1: REACT alternates A->B (+20) and B->A (-20); the gross positive-energy flow grows by 18 every
+    second tick while the net chemical energy of the cycle is 0."""
+    E = VecEnv(CFG, backend, n_worlds=1, mode="viability", pool=_cycle_pool(), order="sequential", horizon=10)
+    E.reset(None)
+    react = schema.a_react(CFG)
+    for t in range(10):
+        _, _, _, info = E.step(np.array([[react, 0, 0]], np.int32))
+    assert info["ep_done"][0, 0] and info["ep_react_ok"][0, 0] == 10
+    assert info["ep_chem_net"][0, 0] == 0.0                    # 5 x (+20) + 5 x (-20)
+    assert info["ep_energy_in"][0, 0] == 5 * (20 - 2)          # the gross metric counts only the forward halves
+    assert info["ep_energy_net"][0, 0] == -20                  # upkeep + REACT costs: 10 x (1 + 1)
+    assert info["ep_chem_net"][0, 1] == 0.0 and info["ep_react_ok"][0, 1] == 0

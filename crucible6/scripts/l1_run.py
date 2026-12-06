@@ -162,6 +162,8 @@ def main():
     ap.add_argument("--hp", nargs="*", default=[], help="PPO hyperparameter overrides key=value (pilots only)")
     ap.add_argument("--learner", choices=("ppo_rnn", "ppo_rnd"), default="ppo_rnn")
     ap.add_argument("--rnd", nargs="*", default=[], help="RND hyperparameter overrides key=value (pilots only)")
+    ap.add_argument("--train-only", action="store_true",
+                    help="train and save checkpoints only: no evaluation pool, no salt (evaluator-only sealing, L1-A2)")
     ap.add_argument("--experiment", choices=("L1-A", "L1-B"), default=None,
                     help="sealed seed set / id (default: L1-A for ppo_rnn, L1-B for ppo_rnd)")
     a = ap.parse_args()
@@ -198,11 +200,13 @@ def main():
 
     def make_learner(s):
         return PPORND(cfg, s, hp=hp, rnd=rnd_hp) if a.learner == "ppo_rnd" else PPORNN(cfg, s, hp=hp)
-    if not a.pilot and C.salt_is_public() and not a.allow_public_salt:
+    if a.train_only and not C.salt_is_public():
+        raise SystemExit(f"--train-only runs must not hold the evaluation salt (unset ${C.EVAL_SALT_ENV})")
+    if not a.pilot and not a.train_only and C.salt_is_public() and not a.allow_public_salt:
         raise SystemExit(f"registered runs need the orchestrator's private salt in ${C.EVAL_SALT_ENV} "
                          "(or --allow-public-salt, recorded in the manifest)")
     tr_seeds = C.train_seeds(a.n_train_worlds)
-    ev_seeds = C.eval_seeds(a.n_eval_worlds, pilot=a.pilot, experiment=exp_id)
+    ev_seeds = [] if a.train_only else C.eval_seeds(a.n_eval_worlds, pilot=a.pilot, experiment=exp_id)
     manifest = {
         "experiment": exp_id, "learner": a.learner, "rnd": rnd_hp.to_dict() if a.learner == "ppo_rnd" else None,
         "pilot": bool(a.pilot), "run_id": run_id, "commit": commit,
@@ -211,9 +215,11 @@ def main():
         "budget": {"agent_steps_requested": a.agent_steps, "n_updates": n_updates, "steps_per_update": steps_per_update,
                    "agent_steps_per_seed": n_updates * steps_per_update},
         "train_world_seeds": {"first": tr_seeds[0], "count": len(tr_seeds)},
-        "eval_world_seeds": {"count": len(ev_seeds), "sha256_commitment": C.seed_commitment(ev_seeds),
-                             "set": "pilot validation (not the sealed set)" if a.pilot else "sealed",
-                             "salt_public": True if a.pilot else C.salt_is_public()},
+        "eval_world_seeds": ({"set": "none: evaluated by the evaluator role from the saved checkpoints"}
+                             if a.train_only else
+                             {"count": len(ev_seeds), "sha256_commitment": C.seed_commitment(ev_seeds),
+                              "set": "pilot validation (not the sealed set)" if a.pilot else "sealed",
+                              "salt_public": True if a.pilot else C.salt_is_public()}),
         "eval_episodes": a.eval_episodes, "devices": a.devices, "versions": versions(), "hardware": hardware(),
         "started": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "wall_s": {},
     }
@@ -223,10 +229,14 @@ def main():
     # ---------------------------------------------------------------- pools
     t0 = time.time()
     train_pool = WorldPool.build(cfg, tr_seeds, workers=a.workers, cache_dir=a.pool_cache, log=log)
-    eval_pool = WorldPool.build(cfg, ev_seeds, workers=a.workers, cache_dir=a.pool_cache, log=log)
-    assert_disjoint(train_pool, eval_pool)
     write_json(out / "pools" / "train_pool.json", train_pool.manifest())
-    write_json(out / "pools" / "eval_pool.json", eval_pool.manifest())
+    if not a.train_only:
+        # sealed (non-pilot) pools are never cached on disk and their seeds never written (review R-L1-3)
+        eval_pool = WorldPool.build(cfg, ev_seeds, workers=a.workers, cache_dir=a.pool_cache if a.pilot else None,
+                                    log=log)
+        assert_disjoint(train_pool, eval_pool)
+        if a.pilot:
+            write_json(out / "pools" / "eval_pool.json", eval_pool.manifest())
     manifest["wall_s"]["pools"] = time.time() - t0
     log(f"pools ready ({len(train_pool)} train, {len(eval_pool)} eval) in {time.time() - t0:.0f}s")
 
@@ -235,9 +245,10 @@ def main():
     # with d devices each device runs n_worlds / d world slots (same total experience per update)
     E_train = VecEnv(cfg, "jax", n_worlds=a.n_worlds // a.devices, mode=C.MODE, pool=train_pool, horizon=C.HORIZON,
                      order="shuffle")
-    E_eval = VecEnv(cfg, "jax", n_worlds=len(eval_pool), mode=C.MODE, pool=eval_pool, horizon=C.HORIZON,
-                    order="sequential")
-    fe_tr, fe_ev = E_train.functional(), E_eval.functional()
+    fe_tr = E_train.functional()
+    if not a.train_only:
+        fe_ev = VecEnv(cfg, "jax", n_worlds=len(eval_pool), mode=C.MODE, pool=eval_pool, horizon=C.HORIZON,
+                       order="sequential").functional()
 
     # ---------------------------------------------------------------- controls on the training schedule (curves)
     t0 = time.time()
@@ -272,6 +283,12 @@ def main():
         write_json(out / "manifest.json", manifest)
 
     # ---------------------------------------------------------------- sealed evaluation
+    if a.train_only:
+        manifest["finished"] = time.strftime("%Y-%m-%dT%H:%M:%S%z")
+        write_json(out / "manifest.json", manifest)
+        checksums(out)
+        log(f"done (train only): {out}")
+        return
     t0 = time.time()
     ev_dir = out / "eval"
     ev_dir.mkdir(exist_ok=True)
