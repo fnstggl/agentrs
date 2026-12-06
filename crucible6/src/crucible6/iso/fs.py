@@ -36,7 +36,8 @@ RO_SYSTEM = ["/usr", "/lib", "/lib64", "/etc/ld.so.cache", "/etc/localtime", "/u
              "/etc/alternatives"]
 # machine-wide CPU descriptions numerical libraries read at import (no process's information)
 CPU_INFO = ("/proc/cpuinfo", "/sys/devices/system/cpu")
-CLIENT_FILES = ("crucible6_client/__init__.py", "crucible6_client/frames.py", "crucible6_client/env.py")
+CLIENT_FILES = ("crucible6_client/__init__.py", "crucible6_client/frames.py", "crucible6_client/env.py",
+                "crucible6_client/formal.py")
 # the import closure of a Track A learner; scipy.linalg because jaxlib's LAPACK kernels (QR in the orthogonal
 # initialiser) load scipy's cython_lapack lazily
 LEARNER_MODULES = ("numpy", "jax", "jax.numpy", "flax", "flax.linen", "flax.serialization", "optax", "scipy.linalg",

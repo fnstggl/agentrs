@@ -1,0 +1,780 @@
+{
+ "axioms": [
+  {
+   "counterexample": null,
+   "label": "ax-1",
+   "locally_valid": true,
+   "parses": {
+    "hyps": [],
+    "stmt": 1
+   },
+   "stmt": "|- ( ph -> ( ps -> ph ) )"
+  },
+  {
+   "counterexample": null,
+   "label": "ax-2",
+   "locally_valid": true,
+   "parses": {
+    "hyps": [],
+    "stmt": 1
+   },
+   "stmt": "|- ( ( ph -> ( ps -> ch ) ) -> ( ( ph -> ps ) -> ( ph -> ch ) ) )"
+  },
+  {
+   "counterexample": null,
+   "label": "ax-3",
+   "locally_valid": true,
+   "parses": {
+    "hyps": [],
+    "stmt": 1
+   },
+   "stmt": "|- ( ( ( ph -> ps ) -> ph ) -> ph )"
+  },
+  {
+   "counterexample": null,
+   "label": "ax-mp",
+   "locally_valid": true,
+   "parses": {
+    "hyps": [
+     1,
+     1
+    ],
+    "stmt": 1
+   },
+   "stmt": "|- ps"
+  },
+  {
+   "counterexample": null,
+   "label": "ax-eqr",
+   "locally_valid": true,
+   "parses": {
+    "hyps": [],
+    "stmt": 1
+   },
+   "stmt": "|- x = x"
+  },
+  {
+   "counterexample": null,
+   "label": "ax-eqe",
+   "locally_valid": true,
+   "parses": {
+    "hyps": [],
+    "stmt": 1
+   },
+   "stmt": "|- ( x = y -> ( x = z -> y = z ) )"
+  },
+  {
+   "counterexample": null,
+   "label": "ax-cf",
+   "locally_valid": true,
+   "parses": {
+    "hyps": [],
+    "stmt": 1
+   },
+   "stmt": "|- ( x = y -> ( f x ) = ( f y ) )"
+  },
+  {
+   "counterexample": null,
+   "label": "ax-cg1",
+   "locally_valid": true,
+   "parses": {
+    "hyps": [],
+    "stmt": 1
+   },
+   "stmt": "|- ( x = y -> ( g x z ) = ( g y z ) )"
+  },
+  {
+   "counterexample": null,
+   "label": "ax-cg2",
+   "locally_valid": true,
+   "parses": {
+    "hyps": [],
+    "stmt": 1
+   },
+   "stmt": "|- ( x = y -> ( g z x ) = ( g z y ) )"
+  }
+ ],
+ "corpus": [
+  {
+   "cites": [],
+   "conditional": false,
+   "counterexample": null,
+   "deps": [
+    "wi",
+    "ax-1",
+    "ax-2",
+    "ax-mp"
+   ],
+   "ehyps": [],
+   "kernel": "ACCEPT",
+   "knife": true,
+   "locally_valid": true,
+   "mmverify": true,
+   "name": "id",
+   "parses": [
+    1
+   ],
+   "steps": 272,
+   "stmt": "|- ( ph -> ph )"
+  },
+  {
+   "cites": [],
+   "conditional": true,
+   "counterexample": null,
+   "deps": [
+    "wi",
+    "ax-1",
+    "ax-mp"
+   ],
+   "ehyps": [
+    "|- ph"
+   ],
+   "kernel": "ACCEPT",
+   "knife": true,
+   "locally_valid": true,
+   "mmverify": true,
+   "name": "a1i",
+   "parses": [
+    1,
+    1
+   ],
+   "steps": 43,
+   "stmt": "|- ( ps -> ph )"
+  },
+  {
+   "cites": [],
+   "conditional": true,
+   "counterexample": null,
+   "deps": [
+    "wi",
+    "ax-2",
+    "ax-mp"
+   ],
+   "ehyps": [
+    "|- ( ph -> ( ps -> ch ) )"
+   ],
+   "kernel": "ACCEPT",
+   "knife": true,
+   "locally_valid": true,
+   "mmverify": true,
+   "name": "a2i",
+   "parses": [
+    1,
+    1
+   ],
+   "steps": 130,
+   "stmt": "|- ( ( ph -> ps ) -> ( ph -> ch ) )"
+  },
+  {
+   "cites": [
+    "thm.2"
+   ],
+   "conditional": true,
+   "counterexample": null,
+   "deps": [
+    "wi",
+    "ax-2",
+    "ax-mp"
+   ],
+   "ehyps": [
+    "|- ( ph -> ps )",
+    "|- ( ph -> ( ps -> ch ) )"
+   ],
+   "kernel": "ACCEPT",
+   "knife": true,
+   "locally_valid": true,
+   "mmverify": true,
+   "name": "mpd",
+   "parses": [
+    1,
+    1,
+    1
+   ],
+   "steps": 75,
+   "stmt": "|- ( ph -> ch )"
+  },
+  {
+   "cites": [
+    "thm.1",
+    "thm.3"
+   ],
+   "conditional": true,
+   "counterexample": null,
+   "deps": [
+    "wi",
+    "ax-1",
+    "ax-2",
+    "ax-mp"
+   ],
+   "ehyps": [
+    "|- ( ph -> ps )",
+    "|- ( ps -> ch )"
+   ],
+   "kernel": "ACCEPT",
+   "knife": true,
+   "locally_valid": true,
+   "mmverify": true,
+   "name": "syl",
+   "parses": [
+    1,
+    1,
+    1
+   ],
+   "steps": 57,
+   "stmt": "|- ( ph -> ch )"
+  },
+  {
+   "cites": [
+    "thm.1",
+    "thm.3"
+   ],
+   "conditional": true,
+   "counterexample": null,
+   "deps": [
+    "wi",
+    "ax-1",
+    "ax-2",
+    "ax-mp"
+   ],
+   "ehyps": [
+    "|- ps",
+    "|- ( ph -> ( ps -> ch ) )"
+   ],
+   "kernel": "ACCEPT",
+   "knife": true,
+   "locally_valid": true,
+   "mmverify": true,
+   "name": "mpi",
+   "parses": [
+    1,
+    1,
+    1
+   ],
+   "steps": 43,
+   "stmt": "|- ( ph -> ch )"
+  },
+  {
+   "cites": [
+    "thm.2",
+    "thm.4"
+   ],
+   "conditional": true,
+   "counterexample": null,
+   "deps": [
+    "wi",
+    "ax-1",
+    "ax-2",
+    "ax-mp"
+   ],
+   "ehyps": [
+    "|- ( ph -> ( ps -> ch ) )"
+   ],
+   "kernel": "ACCEPT",
+   "knife": true,
+   "locally_valid": true,
+   "mmverify": true,
+   "name": "com12",
+   "parses": [
+    1,
+    1
+   ],
+   "steps": 92,
+   "stmt": "|- ( ps -> ( ph -> ch ) )"
+  },
+  {
+   "cites": [
+    "thm.4"
+   ],
+   "conditional": true,
+   "counterexample": null,
+   "deps": [
+    "wi",
+    "ax-1",
+    "ax-2",
+    "ax-mp"
+   ],
+   "ehyps": [
+    "|- ( ph -> ps )"
+   ],
+   "kernel": "ACCEPT",
+   "knife": true,
+   "locally_valid": true,
+   "mmverify": true,
+   "name": "a1d",
+   "parses": [
+    1,
+    1
+   ],
+   "steps": 54,
+   "stmt": "|- ( ph -> ( ch -> ps ) )"
+  },
+  {
+   "cites": [
+    "thm.1",
+    "thm.2"
+   ],
+   "conditional": true,
+   "counterexample": null,
+   "deps": [
+    "wi",
+    "ax-1",
+    "ax-2",
+    "ax-mp"
+   ],
+   "ehyps": [
+    "|- ( ph -> ps )"
+   ],
+   "kernel": "ACCEPT",
+   "knife": true,
+   "locally_valid": true,
+   "mmverify": true,
+   "name": "imim2i",
+   "parses": [
+    1,
+    1
+   ],
+   "steps": 58,
+   "stmt": "|- ( ( ch -> ph ) -> ( ch -> ps ) )"
+  },
+  {
+   "cites": [
+    "thm.1",
+    "thm.3",
+    "thm.4"
+   ],
+   "conditional": true,
+   "counterexample": null,
+   "deps": [
+    "wi",
+    "ax-1",
+    "ax-2",
+    "ax-mp"
+   ],
+   "ehyps": [
+    "|- ( ph -> ps )"
+   ],
+   "kernel": "ACCEPT",
+   "knife": true,
+   "locally_valid": true,
+   "mmverify": true,
+   "name": "imim1i",
+   "parses": [
+    1,
+    1
+   ],
+   "steps": 277,
+   "stmt": "|- ( ( ps -> ch ) -> ( ph -> ch ) )"
+  },
+  {
+   "cites": [
+    "thm.0",
+    "thm.3"
+   ],
+   "conditional": true,
+   "counterexample": null,
+   "deps": [
+    "wi",
+    "ax-1",
+    "ax-2",
+    "ax-mp"
+   ],
+   "ehyps": [
+    "|- ( ph -> ( ph -> ps ) )"
+   ],
+   "kernel": "ACCEPT",
+   "knife": true,
+   "locally_valid": true,
+   "mmverify": true,
+   "name": "pm2.43i",
+   "parses": [
+    1,
+    1
+   ],
+   "steps": 37,
+   "stmt": "|- ( ph -> ps )"
+  },
+  {
+   "cites": [],
+   "conditional": true,
+   "counterexample": null,
+   "deps": [
+    "wi",
+    "ax-3",
+    "ax-mp"
+   ],
+   "ehyps": [
+    "|- ( ( ph -> ps ) -> ph )"
+   ],
+   "kernel": "ACCEPT",
+   "knife": true,
+   "locally_valid": true,
+   "mmverify": true,
+   "name": "peircei",
+   "parses": [
+    1,
+    1
+   ],
+   "steps": 65,
+   "stmt": "|- ph"
+  },
+  {
+   "cites": [
+    "thm.5"
+   ],
+   "conditional": false,
+   "counterexample": null,
+   "deps": [
+    "wi",
+    "weq",
+    "ax-1",
+    "ax-2",
+    "ax-mp",
+    "ax-eqr",
+    "ax-eqe"
+   ],
+   "ehyps": [],
+   "kernel": "ACCEPT",
+   "knife": true,
+   "locally_valid": true,
+   "mmverify": true,
+   "name": "eqcom",
+   "parses": [
+    1
+   ],
+   "steps": 78,
+   "stmt": "|- ( x = y -> y = x )"
+  },
+  {
+   "cites": [
+    "thm.12"
+   ],
+   "conditional": true,
+   "counterexample": null,
+   "deps": [
+    "wi",
+    "weq",
+    "ax-1",
+    "ax-2",
+    "ax-mp",
+    "ax-eqr",
+    "ax-eqe"
+   ],
+   "ehyps": [
+    "|- x = y"
+   ],
+   "kernel": "ACCEPT",
+   "knife": true,
+   "locally_valid": true,
+   "mmverify": true,
+   "name": "eqcomi",
+   "parses": [
+    1,
+    1
+   ],
+   "steps": 49,
+   "stmt": "|- y = x"
+  },
+  {
+   "cites": [
+    "thm.12",
+    "thm.4"
+   ],
+   "conditional": false,
+   "counterexample": null,
+   "deps": [
+    "wi",
+    "weq",
+    "ax-1",
+    "ax-2",
+    "ax-mp",
+    "ax-eqr",
+    "ax-eqe"
+   ],
+   "ehyps": [],
+   "kernel": "ACCEPT",
+   "knife": true,
+   "locally_valid": true,
+   "mmverify": true,
+   "name": "eqtr",
+   "parses": [
+    1
+   ],
+   "steps": 115,
+   "stmt": "|- ( x = y -> ( y = z -> x = z ) )"
+  },
+  {
+   "cites": [
+    "thm.14"
+   ],
+   "conditional": true,
+   "counterexample": null,
+   "deps": [
+    "wi",
+    "weq",
+    "ax-1",
+    "ax-2",
+    "ax-mp",
+    "ax-eqr",
+    "ax-eqe"
+   ],
+   "ehyps": [
+    "|- x = y",
+    "|- y = z"
+   ],
+   "kernel": "ACCEPT",
+   "knife": true,
+   "locally_valid": true,
+   "mmverify": true,
+   "name": "eqtri",
+   "parses": [
+    1,
+    1,
+    1
+   ],
+   "steps": 118,
+   "stmt": "|- x = z"
+  },
+  {
+   "cites": [],
+   "conditional": true,
+   "counterexample": null,
+   "deps": [
+    "wi",
+    "weq",
+    "ax-mp",
+    "ax-eqe"
+   ],
+   "ehyps": [
+    "|- x = y",
+    "|- x = z"
+   ],
+   "kernel": "ACCEPT",
+   "knife": true,
+   "locally_valid": true,
+   "mmverify": true,
+   "name": "eqtr3i",
+   "parses": [
+    1,
+    1,
+    1
+   ],
+   "steps": 118,
+   "stmt": "|- y = z"
+  },
+  {
+   "cites": [
+    "thm.4"
+   ],
+   "conditional": false,
+   "counterexample": null,
+   "deps": [
+    "wi",
+    "weq",
+    "tf",
+    "ax-1",
+    "ax-2",
+    "ax-mp",
+    "ax-cf"
+   ],
+   "ehyps": [],
+   "kernel": "ACCEPT",
+   "knife": true,
+   "locally_valid": true,
+   "mmverify": true,
+   "name": "ffcong",
+   "parses": [
+    1
+   ],
+   "steps": 186,
+   "stmt": "|- ( x = y -> ( f ( f x ) ) = ( f ( f y ) ) )"
+  },
+  {
+   "cites": [
+    "thm.15"
+   ],
+   "conditional": true,
+   "counterexample": null,
+   "deps": [
+    "wi",
+    "weq",
+    "tg",
+    "ax-1",
+    "ax-2",
+    "ax-mp",
+    "ax-eqr",
+    "ax-eqe",
+    "ax-cg1",
+    "ax-cg2"
+   ],
+   "ehyps": [
+    "|- x = y",
+    "|- z = w"
+   ],
+   "kernel": "ACCEPT",
+   "knife": true,
+   "locally_valid": true,
+   "mmverify": true,
+   "name": "gcongi",
+   "parses": [
+    1,
+    1,
+    1
+   ],
+   "steps": 244,
+   "stmt": "|- ( g x z ) = ( g y w )"
+  },
+  {
+   "cites": [
+    "thm.4"
+   ],
+   "conditional": false,
+   "counterexample": null,
+   "deps": [
+    "wi",
+    "weq",
+    "tf",
+    "tg",
+    "ax-1",
+    "ax-2",
+    "ax-mp",
+    "ax-cf",
+    "ax-cg1"
+   ],
+   "ehyps": [],
+   "kernel": "ACCEPT",
+   "knife": true,
+   "locally_valid": true,
+   "mmverify": true,
+   "name": "gfcong",
+   "parses": [
+    1
+   ],
+   "steps": 203,
+   "stmt": "|- ( x = y -> ( g ( f x ) z ) = ( g ( f y ) z ) )"
+  },
+  {
+   "cites": [
+    "thm.12"
+   ],
+   "conditional": false,
+   "counterexample": null,
+   "deps": [
+    "wi",
+    "weq",
+    "t0",
+    "tf",
+    "tg",
+    "ax-1",
+    "ax-2",
+    "ax-mp",
+    "ax-eqr",
+    "ax-eqe"
+   ],
+   "ehyps": [],
+   "kernel": "ACCEPT",
+   "knife": true,
+   "locally_valid": true,
+   "mmverify": true,
+   "name": "eqcom2",
+   "parses": [
+    1
+   ],
+   "steps": 47,
+   "stmt": "|- ( ( f x ) = ( g y 0 ) -> ( g y 0 ) = ( f x ) )"
+  }
+ ],
+ "corpus_summary": {
+  "all_kernel_accept": true,
+  "all_locally_valid": true,
+  "all_tools_accept": true,
+  "all_unambiguous": true,
+  "n": 21,
+  "unconditional": 6
+ },
+ "f0_sha256": "935dc5aeb86eeae16e1c8fb14c6a0435c09becdf75839febc9b2c4b087541ca8",
+ "model_sizes": [
+  1,
+  2,
+  3,
+  4
+ ],
+ "n_labels": 32,
+ "n_models": 729,
+ "non_theorems": [
+  {
+   "counterexample": {
+    "env": {
+     "ph": false
+    },
+    "n": 1
+   },
+   "stmt": "|- ph",
+   "valid": false
+  },
+  {
+   "counterexample": {
+    "env": {
+     "x": 0,
+     "y": 1
+    },
+    "n": 2
+   },
+   "stmt": "|- x = y",
+   "valid": false
+  },
+  {
+   "counterexample": {
+    "env": {
+     "x": 1
+    },
+    "n": 2
+   },
+   "stmt": "|- ( f x ) = x",
+   "valid": false
+  },
+  {
+   "counterexample": {
+    "env": {
+     "x": 0,
+     "y": 1
+    },
+    "n": 2
+   },
+   "stmt": "|- ( g x y ) = ( g y x )",
+   "valid": false
+  },
+  {
+   "counterexample": {
+    "env": {
+     "ph": false,
+     "ps": false
+    },
+    "n": 1
+   },
+   "stmt": "|- ( ( ph -> ps ) -> ps )",
+   "valid": false
+  },
+  {
+   "counterexample": {
+    "env": {
+     "x": 1
+    },
+    "n": 2
+   },
+   "stmt": "|- ( f x ) = 0",
+   "valid": false
+  },
+  {
+   "counterexample": {
+    "env": {
+     "ph": false,
+     "x": 0,
+     "y": 1
+    },
+    "n": 2
+   },
+   "stmt": "|- ( ( x = y -> ph ) -> ph )",
+   "valid": false
+  }
+ ]
+}
