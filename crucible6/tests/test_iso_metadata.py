@@ -11,7 +11,7 @@ from crucible6.iso.e11 import attack_dir
 from crucible6.iso.launcher import Cluster
 
 pytestmark = pytest.mark.skipif(not fs.available()[0], reason=f"the jail cannot run here: {fs.available()[1]}")
-CORES = [96, 97, 98, 99]
+CORES = sorted(os.sched_getaffinity(0))[:4]          # the run's own CPUs (roles may not leave them)
 
 
 def _paths(c, sim, ev, other) -> list:
@@ -53,3 +53,27 @@ def test_the_chroot_holds_only_the_read_set():
         assert [x for x in base_inside if x.startswith("learner-")] == [os.path.basename(ln.inner_work)]
         etc = sorted(os.listdir(os.path.join(root, "etc")))
         assert etc == ["ld.so.cache"], etc
+
+
+STATVFS = b"""
+import os
+def go(env=None):
+    out = {}
+    for p in ("/", "."):
+        try:
+            v = os.statvfs(p)
+            out[p] = ["ok", v.f_bsize > 0]
+        except OSError as e:
+            out[p] = ["err", type(e).__name__]
+    return out
+"""
+
+
+def test_a_jailed_learner_cannot_read_filesystem_capacity():
+    """C6-ISO-4 (statvfs residual): statfs/fstatfs are refused to learners; with the jail disabled they work."""
+    with Cluster(cores=CORES) as c:
+        code = fs.code_tree("c6statvfs", {"c6statvfs.py": STATVFS})
+        jailed = c.start_learner(code_dirs=[code]).call("c6statvfs:go")
+        free = c.start_learner(code_dirs=[code], jail=False).call("c6statvfs:go")
+    assert jailed == {"/": ["err", "PermissionError"], ".": ["err", "PermissionError"]}, jailed
+    assert free == {"/": ["ok", True], ".": ["ok", True]}, free

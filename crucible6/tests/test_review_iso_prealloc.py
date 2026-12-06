@@ -7,7 +7,14 @@ twice the size: a learner that appends to its 16 slots up to RLIMIT_FSIZE holds 
 `test_appending_learner_holds_at_most_the_budget` states the property the mechanism claims. Where the jail's
 filesystem preallocates beyond EOF it is an expected failure with strict=True, so the fix (e.g. an extent-size hint
 on every slot, or RLIMIT_FSIZE = B/32) turns it into an unexpected pass that must be acknowledged by removing the
-marker. On a filesystem without speculative preallocation it runs as a plain test."""
+marker. On a filesystem without speculative preallocation it runs as a plain test.
+
+C6-ISO-5 fix (WS-O, c6/iso4): every slot has a one-block extent-size hint, and RLIMIT_FSIZE leaves room for the slot's
+extent map (`crucible6.iso.slots`). The marker is removed. Two edits to the test, both stated here:
+- the learner's declared capacity is 16 x RLIMIT_FSIZE (the comment on that assertion), which is now B minus the
+  extent-map reserve (3 blocks per slot at B = 16 MiB) instead of B itself;
+- the cores are the run's own CPUs (the launcher now refuses cores outside the orchestrator's affinity).
+`_fs_preallocates` still reports whether the filesystem preallocates without the hint: here it does."""
 import os
 import tempfile
 import threading
@@ -19,7 +26,7 @@ from crucible6.iso import fs, launcher, quota
 from crucible6.iso.launcher import Cluster, RoleError
 
 pytestmark = pytest.mark.skipif(not fs.available()[0], reason=f"the jail cannot run here: {fs.available()[1]}")
-CORES = list(range(48, 56))
+CORES = sorted(os.sched_getaffinity(0))[:8]            # the run's own CPUs
 MiB = 1 << 20
 BUDGET = 16 * MiB
 
@@ -62,10 +69,9 @@ def _fs_preallocates(limit: int = MiB, chunk: int = 65536) -> bool:
 PREALLOC = fs.available()[0] and _fs_preallocates()
 
 
-@pytest.mark.xfail(PREALLOC, strict=True,
-                   reason="C6-ISO-5: speculative EOF preallocation lets a slot hold ~2x RLIMIT_FSIZE (M3_E11v3_REVIEW)")
 def test_appending_learner_holds_at_most_the_budget():
     with Cluster(cores=CORES, disk_budget=BUDGET) as c:
+        fsize = c.slot_geometry()["fsize"]                       # RLIMIT_FSIZE of each slot
         h = c.start_learner(code_dirs=[fs.code_tree("review_prealloc", {"review_prealloc.py": LEARNER})])
         stop, peak = threading.Event(), [0]
 
@@ -83,5 +89,5 @@ def test_appending_learner_holds_at_most_the_budget():
         stop.set()
         th.join(10)
         assert h.stopped is None, h.stopped                      # a learner using its declared capacity is not stopped
-        assert out.get("data") == BUDGET, out                    # 16 slots x RLIMIT_FSIZE, nothing more
+        assert out.get("data") == launcher.LEARNER_SLOTS * fsize, out   # 16 slots x RLIMIT_FSIZE, nothing more
         assert peak[0] <= launcher.LEARNER_SLOTS * (BUDGET // launcher.LEARNER_SLOTS), peak[0]

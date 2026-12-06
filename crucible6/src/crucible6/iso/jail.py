@@ -15,7 +15,10 @@ replaces itself with the program it
    new processes, no ptrace, mount, namespaces, BPF, perf, io_uring, keyrings, uid changes, System V IPC, POSIX
    message queues, inotify/fanotify or memfd; no descriptor ownership (F_SETOWN/F_SETSIG, FIOSETOWN) or directory
    notifications (F_NOTIFY); signals, process limits and scheduling attributes - read as well as written - only on
-   the process itself; no shared-futex wakes and no other process's CPU clock; advisory locks are no-ops;
+   the process itself; no shared-futex wakes and no other process's CPU clock; advisory locks are no-ops; no
+   preallocation, hint/flag change or reflink through file ioctls (C6-ISO-5); with ``cpu_lock`` (every role the
+   Crucible 6 launcher pins) no affinity, scheduling-policy or priority change at all (C6-ISO-6). Command arguments
+   of fcntl/ioctl are compared on their low 32 bits, which is what the kernel uses (C6-ISO-7);
 4. execs the program. Landlock and seccomp survive the exec.
 
 The configuration is written by the trusted launcher; nothing in it comes from a learner. Standard library only.
@@ -245,6 +248,17 @@ DENY = ["ptrace", "process_vm_readv", "process_vm_writev", "mount", "umount2", "
 # crossed between two jailed learner processes through standard-library package directories (wave-3b verifier).
 FCNTL_DENY = [8, 10, 15, 1026]       # F_SETOWN, F_SETSIG, F_SETOWN_EX, F_NOTIFY
 IOCTL_DENY = [0x8901, 0x8902]        # FIOSETOWN, SIOCSPGRP (sockets)
+# What no role may do to a file through ioctl (C6-ISO-5; values from crucible6.iso.slots.DENY_IOCTLS, which the
+# tests compare with this list):
+# - FSSETXATTR / SETFLAGS: clear the extent-size hint of a learner's slot;
+# - RESVSP / UNRESVSP (and the 64-bit forms) and ZERO_RANGE: fallocate behind an ioctl. It ignores RLIMIT_FSIZE, and
+#   a jailed learner reserved 8 MiB in a 1 MiB slot this way;
+# - FICLONE / FICLONERANGE / FIDEDUPERANGE: shared extents, whose copy-on-write allocates outside the slot's map.
+FS_IOCTL_DENY = [0x401C5820, 0x40086602, 0x40046602, 0x40305828, 0x40305829, 0x4030582A, 0x4030582B, 0x40305839,
+                 0x40049409, 0x4020940D, 0xC0189436]
+# Roles pinned by the orchestrator (C6-ISO-6): affinity, scheduling policy and priority are refused for every pid.
+# Before this, the self-only table let a jailed learner re-pin itself to any CPU of the container.
+CPU_LOCK_DENY = ["sched_setaffinity", "sched_setscheduler", "sched_setparam", "sched_setattr", "setpriority"]
 # Advisory locks in tool mode (learner processes, FFmpeg, SoX): the only files a jailed tool shares with another
 # process are read-only system files and /dev/null, where a lock is a channel between processes (flock() carried 16
 # bits between two worlds' programs in the sandbox; same review). Taking a lock succeeds without effect; queries
@@ -307,7 +321,8 @@ def seccomp() -> None:
     def resolve(name: str) -> int:
         nr = sc.seccomp_syscall_resolve_name(name.encode())
         return _NR_FALLBACK.get(name, -1) if nr < 0 else nr
-    for name in DENY + (TOOL_DENY if tool else []) + list(CFG.get("seccomp_deny", [])):
+    locked = CPU_LOCK_DENY if CFG.get("cpu_lock") else []
+    for name in DENY + (TOOL_DENY if tool else []) + list(CFG.get("seccomp_deny", [])) + locked:
         nr = resolve(name)
         if nr >= 0 and sc.seccomp_rule_add(ctx, eperm, nr, 0) != 0:
             raise SystemExit(f"jail: seccomp_rule_add({name}) failed")
@@ -320,12 +335,15 @@ def seccomp() -> None:
             if nr >= 0 and sc.seccomp_rule_add_array(ctx, eperm, nr, 1, cmp) != 0:
                 raise SystemExit(f"jail: seccomp O_TMPFILE rule for {name} failed")
     noop = 0x00050000                                  # SCMP_ACT_ERRNO(0): returns 0, does nothing
-    rules = [("fcntl", c, eperm) for c in FCNTL_DENY] + [("ioctl", c, eperm) for c in IOCTL_DENY]
+    rules = [("fcntl", c, eperm) for c in FCNTL_DENY] + [("ioctl", c, eperm) for c in IOCTL_DENY + FS_IOCTL_DENY]
     if tool:
         rules += [("fcntl", c, eperm) for c in LOCK_DENY_FCNTL] + [("fcntl", c, noop) for c in LOCK_NOOP_FCNTL]
     for name, c, action in rules:
         nr = sc.seccomp_syscall_resolve_name(name.encode())
-        cmp = (ArgCmp * 1)(ArgCmp(1, 4, c, 0))           # SCMP_CMP_EQ on the command
+        # the kernel takes the command as a 32-bit unsigned int; seccomp sees the whole 64-bit register. Compare
+        # the low 32 bits only: with a full-width compare, a command with any high bit set passed every rule here
+        # and the kernel then ran it (fcntl F_SETOWN went through a jailed learner's filter that way; C6-ISO-7).
+        cmp = (ArgCmp * 1)(ArgCmp(1, 7, 0xFFFFFFFF, c))  # SCMP_CMP_MASKED_EQ: (cmd & 0xffffffff) == c
         if nr >= 0 and sc.seccomp_rule_add_array(ctx, action, nr, 1, cmp) != 0:
             raise SystemExit(f"jail: seccomp {name} rule {c:#x} failed")
     if tool:
@@ -342,6 +360,8 @@ def seccomp() -> None:
             raise SystemExit("jail: seccomp clone3 rule failed")
         me = os.getpid()                           # exec keeps the pid: signals only to the tool itself
         for name, arg, want in SELF_ONLY:
+            if name in locked:                     # refused outright above
+                continue
             nr = resolve(name)
             cmp = (ArgCmp * 1)(ArgCmp(arg, 1, me if want == "pid" else want, 0))  # SCMP_CMP_NE
             if nr >= 0 and sc.seccomp_rule_add_array(ctx, eperm, nr, 1, cmp) != 0:

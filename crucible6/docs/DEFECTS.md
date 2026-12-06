@@ -92,6 +92,9 @@ evidence, fix commit and regression test when fixed.
 
 ### C6-ISO-4 (low, open): learner can count other learner trees (st_nlink) and read host free space (statvfs "/")
 * area: isolation (chroot hard-link read sets). Review M3_E11v2_REVIEW §3. Owner: WS-O (mitigation proposal).
+* status (WS-O, c6/iso4): statfs/fstatfs denied to learners. statvfs fails with PermissionError in the jail and
+  C12 stays bit-identical (separate commit). st_nlink: accepted as a documented residual by the coordinator (it
+  reveals only the number of learner trees).
 
 ### C6-PROC-1 (medium, open): E11/v2 runner tools/e11v2.py not versioned (only its sha256 in run_meta)
 * fix: commit it into crucible6/ (WS-O, with C6-ISO-3 work) and pin its hash in the manifest.
@@ -104,6 +107,17 @@ evidence, fix commit and regression test when fixed.
   REDUCED (no unbounded growth: about 2x) but not closed. Regression test tests/test_review_iso_prealloc.py (strict
   xfail). Owner: WS-O (extent-size hint per slot or RLIMIT_FSIZE = B/32 with an honest 2x bound; fail-closed startup
   self-test; E11/v4 C14'').
+* fix (WS-O, c6/iso4, pending review):
+  - every slot gets a one-block extent-size hint (no speculative preallocation). A larger hint re-allocates up to
+    hint - 1 block past EOF after a trim (measured 2x with a 1 MiB hint).
+  - RLIMIT_FSIZE = bs x the largest d with d + m(d) <= B/16/bs, where m bounds the extent-map blocks. So data
+    plus map stays <= B for every write pattern. Fragmented slots measured B + 44 KiB with the hint and
+    RLIMIT_FSIZE = B/16, hence the reserve.
+  - a fail-closed self-test (crucible6.iso.slots) runs on the jail's filesystem before the first jailed learner.
+  - development run at B = 16 MiB: worst jailed peak B - 64 KiB over E11/v3's probes, R's probes and WS-O's; the
+    full-capacity appender is not stopped.
+  - test_review_iso_prealloc.py is flipped (marker removed). Its capacity assertion now reads 16 x RLIMIT_FSIZE
+    (B minus 3 blocks per slot), and its cores are the run's own.
 
 ### C6-ISO-6 (medium, host risk, open): jailed learner can change its CPU affinity; no CPU-time limit (review M3_E11v3_REVIEW)
 * area: isolation (seccomp / rlimits)
@@ -111,4 +125,36 @@ evidence, fix commit and regression test when fixed.
   are reachable; no RLIMIT_CPU; up to 288 threads. The reviewer did not move onto reserved cores. Owner: WS-O (deny
   affinity/scheduler changes after pinning, CPU-time budget, thread cap; E11/v4 C15). Until fixed: no jailed learner
   runs outside acceptance probes.
+* fix (WS-O, c6/iso4, pending review), for every jailed role (learner, simulator, evaluator, probes):
+  - seccomp cpu_lock refuses sched_setaffinity, sched_setscheduler, sched_setparam, sched_setattr and setpriority
+    for every pid, after the orchestrator pins the role;
+  - RLIMIT_CPU (default 24 h x cores; SIGXCPU, then SIGKILL 10 s later), recorded as a 'cpu time limit' stop;
+  - RLIMIT_NPROC of the role's uid = 6 x cores + 32; RLIMIT_NICE = RLIMIT_RTPRIO = 0;
+  - the pinning is checked from /proc after start;
+  - Cluster, start_learner, start_probe and bundle.in_process refuse cores outside the orchestrator's own
+    affinity. test_iso_track_a / test_iso_metadata hard-coded CPUs 96-99 and were pinned there even when the suite
+    ran under taskset 40-47 (WS-O's earlier suite runs); fixed.
+
+### C6-ISO-7 (medium, fixed on c6/iso4, pending review): seccomp fcntl/ioctl rules bypassed with high command bits
+* area: isolation (jail.py seccomp argument compares). Found by WS-O while fixing C6-ISO-6.
+* summary: the deny and no-op rules for fcntl/ioctl commands (F_SETOWN, F_SETSIG, F_SETOWN_EX, F_NOTIFY, FIOSETOWN,
+  SIOCSPGRP; the no-op'd lock commands F_SETLK/F_SETLKW/F_OFD_SETLK/F_OFD_SETLKW) compared all 64 bits. The kernel
+  uses the low 32 bits of the command, so a command with bit 32 set passed every rule and the kernel ran it.
+  Measured on the registered E11/v3 tree (87537de48): F_SETOWN went through. Two jailed learners (distinct uids,
+  own chroots) had a channel: learner A took a real read lock on a hard-linked standard-library file, and learner B
+  saw it, with A's pid, through F_GETLK. This is a C4-class channel that E11's C4 probes did not try.
+* fix: every fcntl/ioctl command rule compares (cmd & 0xffffffff), with libseccomp MASKED_EQ. Afterwards the
+  channel shows no lock (test_iso_cpu.py::test_fcntl_commands_with_high_bits_are_refused, plus a two-learner
+  check during development).
+
+### C6-ISO-8 (high, fixed on c6/iso4, pending review): allocation without writing through file ioctls and reflinks
+* area: isolation (seccomp; disk budget). Found by WS-O while fixing C6-ISO-5.
+* summary: FS_IOC_RESVSP64 (fallocate KEEP_SIZE behind an ioctl; RLIMIT_FSIZE does not apply) reserved 8 MiB in a
+  1 MiB slot inside the jail on the registered E11/v3 tree. One call can reserve as much as the filesystem has
+  free, faster than the watchdog's 50 ms poll: the same class as E11/v2's fallocate (600 MiB in one poll), but the
+  fallocate deny did not cover it. Also open: FSSETXATTR/SETFLAGS (the slot owner could clear the extent-size
+  hint), and FICLONE/FICLONERANGE/FIDEDUPERANGE/copy_file_range (shared extents, then copy-on-write allocations).
+  Not probed at a large size (disk safety).
+* fix: these ioctls are denied for every role, compared on the low 32 bits (slots.DENY_IOCTLS equals jail.py
+  FS_IOCTL_DENY, which is tested); copy_file_range is denied for learners. E11/v4 C14'' (f)/(g) probes every route.
 

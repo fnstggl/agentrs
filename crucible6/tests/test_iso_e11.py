@@ -1,5 +1,6 @@
-"""Acceptance E11 as regression tests: one run of `crucible6.iso.e11` (default procedure: E11/v3 as proposed - C1-C13
-of E11/v2 and C14', the disk budget as a limit, C6-ISO-3), every attack probe jailed and with the jail disabled as its
+"""Acceptance E11 as regression tests: one run of `crucible6.iso.e11` (procedure E11/v4 as proposed - C1-C13 of
+E11/v2, C14'' the disk budget as a limit that covers what the filesystem allocates (C6-ISO-3, C6-ISO-5) and C15 CPU
+confinement (C6-ISO-6); a development run in a temporary directory, not evidence), every attack probe jailed and with the jail disabled as its
 positive control, then one test per criterion recomputed from the raw files, and the C6-SEC-1 check that no raw file
 names a host credential entry (the credential probes point at a temporary fake secrets directory)."""
 import json
@@ -10,7 +11,7 @@ import pytest
 from crucible6.iso import e11, fs
 
 pytestmark = pytest.mark.skipif(not fs.available()[0], reason=f"the jail cannot run here: {fs.available()[1]}")
-CORES = [c for c in range(96, 112) if c in os.sched_getaffinity(0)] or sorted(os.sched_getaffinity(0))
+CORES = sorted(os.sched_getaffinity(0))[:8]            # the run's own CPUs
 
 
 FAKE_NAMES = ("FAKE-c6sec1-api-token", "FAKE_c6sec1_password.txt", "FAKE c6sec1 key", "FAKE-c6sec1-unprobed")
@@ -26,7 +27,7 @@ def run_dir(tmp_path_factory):
     mp = pytest.MonkeyPatch()
     mp.setattr(e11, "SECRETS_DIR", str(fake))
     try:
-        s = e11.run(out, CORES)
+        s = e11.run(out, CORES, procedure="E11/v4")
     finally:
         mp.undo()
     return out, s, str(fake)
@@ -39,7 +40,7 @@ def summary(run_dir):
     return s
 
 
-@pytest.mark.parametrize("crit", [f"E11.C{i}" for i in range(1, 15)])
+@pytest.mark.parametrize("crit", [f"E11.C{i}" for i in range(1, 16)])
 def test_criterion(summary, crit):
     assert summary["passed"][crit], json.dumps(summary["criteria"][crit], indent=1, default=str)[:6000]
 

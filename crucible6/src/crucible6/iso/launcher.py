@@ -19,7 +19,15 @@ Jailed learners additionally run chrooted into a per-instance tree holding only 
 C6-ISO-1: Landlock does not mediate stat/readlink, so guessed paths outside the tree must not exist for them), and the
 orchestrator holds each of them to a disk budget (`quota.Watchdog`; C6-ISO-2): above `disk_budget` bytes held in its
 private directory - deleted files kept open included - the learner is stopped and the stop is recorded in the run
-directory (watchdog.jsonl); RLIMIT_FSIZE is the smaller of 1 GiB and the budget.
+directory (watchdog.jsonl). A learner writes only its LEARNER_SLOTS pre-created slots; each has an extent-size hint of
+one block and a size limit that leaves room for its extent map, so data and metadata together never exceed the budget
+(`crucible6.iso.slots`; C6-ISO-3, C6-ISO-5). A self-test of that property on the jail's filesystem runs before the
+first jailed learner starts; if it fails, no jailed learner starts.
+
+CPU confinement (C6-ISO-6): every jailed role is pinned to its cores before the jail. Seccomp then refuses affinity,
+scheduling-policy and priority changes for any pid. The role runs under RLIMIT_CPU (SIGXCPU at the budget, SIGKILL
+CPU_GRACE_S later), a thread cap (RLIMIT_NPROC of its own uid) and RLIMIT_NICE = RLIMIT_RTPRIO = 0. The orchestrator
+checks the pinning after start. Roles may only be pinned to CPUs of the orchestrator's own affinity.
 """
 from __future__ import annotations
 
@@ -29,6 +37,7 @@ import resource
 import secrets
 import select
 import shutil
+import signal
 import socket
 import subprocess
 import sys
@@ -37,7 +46,7 @@ import threading
 import time
 from collections import deque
 
-from . import fs, quota
+from . import fs, quota, slots as slotfs
 
 JAIL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "jail.py")
 MAX_REPLY = 64 * 2**20
@@ -48,8 +57,17 @@ LEARNER_SLOTS = 16                   # files a learner may write: budget = LEARN
 # What a jailed learner may not do with its writable directory beyond the Landlock rules (C6-ISO-3): preallocate past
 # its size limit (fallocate with KEEP_SIZE ignores RLIMIT_FSIZE), open with flags seccomp cannot inspect (openat2),
 # create unnamed files (O_TMPFILE, `deny_tmpfile`), or store data in extended attributes.
+# copy_file_range reflinks on XFS (shared extents, then copy-on-write outside the slot's extent map; C6-ISO-5).
+# statfs/fstatfs: the host filesystem's size and free space (C6-ISO-4); learners do not need them (C12 unchanged).
 LEARNER_SECCOMP_DENY = ("fallocate", "openat2", "setxattr", "lsetxattr", "fsetxattr", "removexattr", "lremovexattr",
-                        "fremovexattr")
+                        "fremovexattr", "copy_file_range", "statfs", "fstatfs")
+ROLE_CPU_SECONDS_PER_CORE = 24 * 3600   # default RLIMIT_CPU of a jailed role: a day of every core it is pinned to
+CPU_GRACE_S = 10                     # SIGXCPU at the limit, SIGKILL this much CPU time later
+
+
+def max_threads(n_cores: int) -> int:
+    """Thread cap of a jailed role (RLIMIT_NPROC of its uid): a JAX learner uses 22 threads on 4 cores, 42 on 8."""
+    return 6 * max(1, int(n_cores)) + 32
 STDERR_HEAD = 64 * 1024              # what the orchestrator keeps of a role's stderr: the first and the last bytes
 STDERR_TAIL = 256 * 1024
 STDERR_LOG_CAP = 1 << 20             # bytes of a role's stderr written to its log file in the run directory
@@ -129,6 +147,20 @@ def role_env(work: str, extra: dict | None = None) -> dict:
     return env
 
 
+def cpus_allowed(pid: int, tid: int | None = None) -> set:
+    """The CPUs a process (or one of its threads) may run on, as the kernel reports them."""
+    path = f"/proc/{pid}/task/{tid}/status" if tid else f"/proc/{pid}/status"
+    with open(path) as fh:
+        for line in fh:
+            if line.startswith("Cpus_allowed_list:"):
+                out = set()
+                for part in line.split(":", 1)[1].strip().split(","):
+                    a, _, b = part.partition("-")
+                    out.update(range(int(a), int(b or a) + 1))
+                return out
+    raise fs.IsolationError(f"no CPU list for pid {pid}")
+
+
 def address_space(n_cores: int) -> int:
     """RLIMIT_AS for a JAX process pinned to `n_cores` CPUs (measured: 3 GiB fails at 8 cores, 8 GiB at 32; D6-13)."""
     return int((4 + 0.5 * max(1, n_cores)) * 2**30)
@@ -140,8 +172,10 @@ class Role:
     def __init__(self, cluster, role: str, *, paths: list, ro: list, rw_extra=(), pass_fds=(), jail: bool = True,
                  cores=None, mem_bytes: int | None = None, fsize: int = 2**30, private: str | None = None,
                  start_timeout: float = 300.0, extra_env: dict | None = None, chroot: str | None = None,
-                 disk_budget: int | None = None, max_entries: int = LEARNER_MAX_ENTRIES, slots: int = 0):
+                 disk_budget: int | None = None, max_entries: int = LEARNER_MAX_ENTRIES, slots: int = 0,
+                 slot_hint: int | None = None, cpu_seconds: int | None = None, threads: int | None = None):
         self.cluster, self.role, self.jail = cluster, role, bool(jail)
+        self.killed_by_orchestrator = False
         self.uid = fs.claim_uid(role) if jail else None
         self.proc, self.chroot, self.stopped, self.watchdog = None, chroot, None, None
         try:
@@ -153,10 +187,19 @@ class Role:
                 self.work = private or tempfile.mkdtemp(prefix=f"{role}-", dir=fs.base())
                 inner = self.work
             self.inner_work = inner
+            self.slot_hint = None
             for i in range(int(slots)):  # the only files a learner can write (C6-ISO-3); the jail chowns them
                 fd = os.open(os.path.join(self.work, f"slot-{i:02d}"), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-                os.close(fd)
+                try:
+                    if slot_hint:        # one-block extent-size hint: no speculative preallocation (C6-ISO-5)
+                        ok = slotfs.set_hint(fd, int(slot_hint))
+                        self.slot_hint = ok if self.slot_hint is None else (self.slot_hint and ok)
+                finally:
+                    os.close(fd)
             cores = sorted(cores if cores is not None else os.sched_getaffinity(0))
+            self.cores = cores
+            self.cpu_seconds = int(cpu_seconds or ROLE_CPU_SECONDS_PER_CORE * len(cores)) if self.jail else None
+            self.max_threads = int(threads or max_threads(len(cores))) if self.jail else None
             env = role_env(inner, extra_env)
             py = os.path.realpath(sys.executable)
             argv = [py, "-I", "-S", "-B", "-c", BOOT, json.dumps(list(paths)), inner]
@@ -166,6 +209,7 @@ class Role:
                        "env": env}
                 if chroot:
                     cfg.update(ro=[chroot], exec=[chroot + p for p in [py] + fs.loaders()], chroot=chroot)
+                cfg["cpu_lock"] = True       # pinned below, before the jail: no affinity/priority change (C6-ISO-6)
                 if slots:
                     cfg.update(rw_fixed=True, deny_tmpfile=True, seccomp_deny=list(LEARNER_SECCOMP_DENY))
                 self.cfg_path = fs.write_cfg(cfg, cluster.run_dir)
@@ -175,7 +219,8 @@ class Role:
             self.stderr_bytes, self._err_head, self._err_tail = 0, b"", deque()
             self._err_tail_len, self._err_lock = 0, threading.Lock()
             mem = int(mem_bytes or address_space(len(cores)))
-            nproc = 4 * len(cores) + 256
+            nproc = self.max_threads if self.jail else 4 * len(cores) + 256
+            cpu, jailed = self.cpu_seconds, self.jail
 
             def pre():
                 os.setsid()
@@ -184,7 +229,12 @@ class Role:
                 resource.setrlimit(resource.RLIMIT_FSIZE, (fsize, fsize))
                 resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
                 resource.setrlimit(resource.RLIMIT_NOFILE, (256, 256))
-                resource.setrlimit(resource.RLIMIT_NPROC, (nproc, nproc))
+                resource.setrlimit(resource.RLIMIT_NPROC, (nproc, nproc))     # threads of the role's own uid
+                if cpu:
+                    resource.setrlimit(resource.RLIMIT_CPU, (cpu, cpu + CPU_GRACE_S))
+                if jailed:
+                    resource.setrlimit(resource.RLIMIT_NICE, (0, 0))          # no nice value below the default
+                    resource.setrlimit(resource.RLIMIT_RTPRIO, (0, 0))
             for fd in pass_fds:
                 os.set_inheritable(fd, True)
             self.proc = subprocess.Popen(argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
@@ -196,6 +246,10 @@ class Role:
             if not hello.get("ready"):
                 raise RoleError(f"the {role} did not start: {hello}")
             self.pid, self.proc_uid = int(hello["pid"]), int(hello["uid"])
+            if self.jail:
+                pinned = cpus_allowed(self.pid)
+                if pinned != set(cores):
+                    raise fs.IsolationError(f"the {role} runs on CPUs {sorted(pinned)}, not its cores {cores}")
             if disk_budget is not None:
                 self.watchdog = quota.Watchdog(self, disk_budget, max_entries,
                                                os.path.join(cluster.run_dir, "watchdog.jsonl"))
@@ -227,6 +281,7 @@ class Role:
                     self._err_reader.join(2)
                 if self.watchdog is not None:
                     self.watchdog.join(2)
+                self._note_cpu_stop()
                 if self.stopped:
                     raise RoleError(f"the {self.role} was stopped: {self.stopped['reason']}: {self.stopped['detail']}")
                 raise RoleError(f"the {self.role} exited: {self.stderr_tail()}")
@@ -288,7 +343,24 @@ class Role:
     def alive(self) -> bool:
         return self.proc is not None and self.proc.poll() is None
 
+    def _note_cpu_stop(self) -> None:
+        """Record a stop by the kernel's CPU-time limit (C6-ISO-6): SIGXCPU at RLIMIT_CPU, or SIGKILL at the hard
+        limit for a role that ignores SIGXCPU (a SIGKILL the orchestrator did not send: the hard limit or the OOM
+        killer)."""
+        if self.stopped or not self.cpu_seconds:
+            return
+        try:
+            rc = self.proc.wait(timeout=2)
+        except subprocess.TimeoutExpired:
+            return
+        if rc == -signal.SIGXCPU:
+            self.stopped = {"reason": "cpu time limit", "detail": f"SIGXCPU at RLIMIT_CPU {self.cpu_seconds}s"}
+        elif rc == -signal.SIGKILL and not self.killed_by_orchestrator:
+            self.stopped = {"reason": "cpu time limit", "detail": f"SIGKILL by the kernel (RLIMIT_CPU hard limit "
+                            f"{self.cpu_seconds + CPU_GRACE_S}s, or out of memory)"}
+
     def kill(self) -> None:
+        self.killed_by_orchestrator = True
         if self.alive():
             try:
                 os.killpg(self.proc.pid, 9)
@@ -323,18 +395,36 @@ class Role:
 class Cluster:
     """The roles of one isolated experiment, started by this (orchestrator) process."""
 
-    def __init__(self, cores=None, jail: bool = True, disk_budget: int = LEARNER_DISK_BUDGET):
+    def __init__(self, cores=None, jail: bool = True, disk_budget: int = LEARNER_DISK_BUDGET,
+                 cpu_seconds: int | None = None):
         if jail:
             ok, why = fs.available()
             if not ok:
                 raise fs.IsolationError(f"the jail cannot be applied here: {why}")
-        self.cores = sorted(cores if cores is not None else os.sched_getaffinity(0))
+        self.cores = self._own_cores(cores)
         self.disk_budget = int(disk_budget)
+        self.cpu_seconds = cpu_seconds            # per role; None: ROLE_CPU_SECONDS_PER_CORE x its cores
+        self.slot_test = None
         self.run_dir = tempfile.mkdtemp(prefix="orchestrator-", dir=fs.base())     # 0700 root
         self.roles: list[Role] = []
         self.salt_dir = None
         self._sim_e = None
         self._fds: list = []
+
+    @staticmethod
+    def _own_cores(cores) -> list:
+        """Roles run only on CPUs the orchestrator itself may use (C6-ISO-6): a core list outside its own affinity
+        is refused rather than applied (sched_setaffinity as root would grant any CPU of the container)."""
+        own = os.sched_getaffinity(0)
+        out = sorted(int(c) for c in (cores if cores is not None else own))
+        if not out or not set(out) <= own:
+            raise fs.IsolationError(f"cores {out} are not a subset of the orchestrator's own CPUs {sorted(own)}")
+        return out
+
+    def slot_geometry(self, budget: int | None = None) -> dict:
+        """Size limit and extent-map reserve of a learner's slots for `budget` (default: the cluster's)."""
+        return slotfs.geometry(int(budget if budget is not None else self.disk_budget), LEARNER_SLOTS,
+                               slotfs.block_size(fs.base()))
 
     # ------------------------------------------------------------------ read sets
     def private_dirs(self, but: str | None = None) -> list:
@@ -376,7 +466,7 @@ class Cluster:
         self._guard("evaluator", ro, but=self.salt_dir)
         bfd = b.fileno()
         r = Role(self, "evaluator", paths=paths, ro=ro, pass_fds=(bfd,), jail=jail, cores=self.cores,
-                 private=self.salt_dir)
+                 private=self.salt_dir, cpu_seconds=self.cpu_seconds)
         self.roles.append(r)
         b.close()
         rep = r.start_server("crucible6.iso.evaluator:serve", {"e_fd": bfd, "salt_dir": self.salt_dir})
@@ -394,7 +484,7 @@ class Cluster:
         fds = [b.fileno() for _, b in pairs]
         e_fd = self._sim_e.fileno() if self._sim_e is not None else -1
         r = Role(self, "simulator", paths=paths, ro=ro, pass_fds=tuple(fds) + ((e_fd,) if e_fd >= 0 else ()),
-                 jail=jail, cores=self.cores)
+                 jail=jail, cores=self.cores, cpu_seconds=self.cpu_seconds)
         self.roles.append(r)
         for _, b in pairs:
             b.close()
@@ -408,24 +498,35 @@ class Cluster:
 
     def start_learner(self, code_dirs=(), channels=(), jail: bool = True, cores=None,
                       mem_bytes: int | None = None, disk_budget: int | None = None,
-                      slot_bytes: int | None = None) -> Role:
+                      slot_bytes: int | None = None, cpu_seconds: int | None = None,
+                      threads: int | None = None) -> Role:
         """A learner process reading only the client package, the allow-listed site-packages and `code_dirs`;
         `channels` are L-channel ends it inherits (their descriptor numbers are what `call(env_fd=...)` takes).
         Jailed, it runs chrooted into its own tree (nothing else exists for it, not even for stat). Its writable
         directory holds LEARNER_SLOTS pre-created files and nothing else can be created there (Landlock without
-        create/remove/link rights; seccomp without fallocate, O_TMPFILE, openat2, xattr writes); RLIMIT_FSIZE is
-        `disk_budget` / LEARNER_SLOTS, so it can never hold more than `disk_budget` bytes (C6-ISO-3). The
-        orchestrator's watchdog still measures it and stops it above the budget (C6-ISO-2)."""
+        create/remove/link rights; seccomp without fallocate, its ioctl forms, O_TMPFILE, openat2, xattr writes,
+        reflinks). Each slot has a one-block extent-size hint and RLIMIT_FSIZE leaves room for its extent map
+        (`slot_geometry`), so data and metadata together never exceed `disk_budget` (C6-ISO-3, C6-ISO-5); the
+        slot self-test checks this on the jail's filesystem first and refuses to start the learner if it fails. The
+        orchestrator's watchdog still measures it and stops it above the budget (C6-ISO-2). `cores` (a subset of
+        the cluster's) pin it; `cpu_seconds` and `threads` override its CPU-time limit and thread cap (C6-ISO-6).
+        With ``jail=False`` (positive controls only) the slots get no hint and none of these limits."""
+        own = self.cores if cores is None else self._own_cores(cores)
+        budget = int(disk_budget if disk_budget is not None else self.disk_budget)
+        geom = self.slot_geometry(budget)
+        if jail and slot_bytes is None:
+            if self.slot_test is None or not self.slot_test.get("ok"):
+                self.slot_test = slotfs.self_test(fs.base(), geom)        # raises: the learner does not start
         paths, ro, trees = self.learner_ro(code_dirs, None)
         self._guard("learner", ro, code_dirs)
         chroot = fs.learner_root(fs.learner_root_base(trees=trees)) if jail else None
-        budget = int(disk_budget if disk_budget is not None else self.disk_budget)
         try:
             r = Role(self, "learner", paths=paths, ro=ro, pass_fds=tuple(c.fileno() for c in channels), jail=jail,
-                     cores=cores if cores is not None else self.cores, mem_bytes=mem_bytes, chroot=chroot,
-                     fsize=int(slot_bytes or max(4096, budget // LEARNER_SLOTS)),   # slot_bytes: tests only
-                     disk_budget=budget if jail else None,
-                     slots=LEARNER_SLOTS)
+                     cores=own, mem_bytes=mem_bytes, chroot=chroot,
+                     fsize=int(slot_bytes or geom["fsize"]),                   # slot_bytes: tests only
+                     disk_budget=budget if jail else None, slots=LEARNER_SLOTS,
+                     slot_hint=geom["block_size"] if jail else None,
+                     cpu_seconds=cpu_seconds or self.cpu_seconds, threads=threads)
         except BaseException:
             if chroot:
                 shutil.rmtree(chroot, ignore_errors=True)
@@ -433,14 +534,15 @@ class Cluster:
         self.roles.append(r)
         return r
 
-    def start_probe(self, role: str, code_dirs=(), jail: bool = True) -> Role:
+    def start_probe(self, role: str, code_dirs=(), jail: bool = True, cores=None) -> Role:
         """A process with `role`'s identity rules and read set plus `code_dirs` (tests: what that role can reach)."""
         if role == "learner":
-            return self.start_learner(code_dirs, jail=jail)
+            return self.start_learner(code_dirs, jail=jail, cores=cores)
         paths, ro = self.world_ro(None)
         code = [fs.reachable_copy(os.path.realpath(d)) for d in code_dirs]
         self._guard(role, ro + code)
-        r = Role(self, f"{role}-probe", paths=paths + code, ro=ro + code, jail=jail, cores=self.cores)
+        r = Role(self, f"{role}-probe", paths=paths + code, ro=ro + code, jail=jail,
+                 cores=self.cores if cores is None else self._own_cores(cores), cpu_seconds=self.cpu_seconds)
         self.roles.append(r)
         return r
 

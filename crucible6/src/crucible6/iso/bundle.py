@@ -223,11 +223,11 @@ print("C6RESULT " + json.dumps(out))
 
 def in_process(exp: dict, cores, timeout: float = 3600.0) -> dict:
     """The driver in one unjailed process with an in-process VecEnv (same env vars, affinity, XLA flags)."""
-    from .launcher import address_space, role_env
+    from .launcher import Cluster, address_space, role_env
     import tempfile
+    cores = Cluster._own_cores(cores)          # never pinned outside the caller's own CPUs (C6-ISO-6)
     work = tempfile.mkdtemp(prefix="inproc-", dir=fs.base())
     spec = dict(exp, paths=[track_a_bundle(), fs.src_root(), fs.site_packages()])
-    cores = sorted(cores)
 
     def pre():
         import resource
