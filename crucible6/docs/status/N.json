@@ -272,5 +272,215 @@
    "pilot": "/workspace/crucible6-runs/acceptance/E7/pilot-pilot-20261206T154955Z-b58feb960 (pilot seeds, 300 ticks): every criterion PASS; C7 30/30 injections, 10/10 kinds; applicable windows end at ticks 77-101 (generated) / 92-122 (E7-T)",
    "tests": "tests/test_evalx_e7v3.py: deterministic hash selection without replacement; a fault E7/v2 would schedule into a dead window is injected at an applicable event and detected; too few applicable events = coverage FAIL; quick end-to-end run"
   }
+ },
+ "M4": {
+  "contract": "INTERFACE_CONTRACTS_v4 (D6-31; rulings N1-N16): 6.1-6.5 claims and tester, 6.6 E9, 7 L2/L4, 8 row N",
+  "assignment": "M4 brief 2026-12-06: evalx.science (claim format, tester, scoring, verdict classes, N5, N14), adversarial tests, E9/v1 proposal (here, not PROCEDURES.md; the lead registers), L2/L4 skeletons on M4-thermal only (N15). No evidence run.",
+  "branch": "c6/n4",
+  "code_commit": "e198d0e7b",
+  "state": "IMPLEMENTED + development pilot of the proposed E9/v1 on seeds >= 9,960,000 (not evidence). E9/v1 proposal below for registration; it needs WS-F's claim-strip helper and an inscription script first.",
+  "implemented": {
+   "evalx.science.claim": "c6claim/1 (6.1, N4): MAGIC, h, p, rho, lo, hi, n_pre, pre, n_obs, obs, CRC32 (zlib, LE uint32 words); symbols 1..16 = nibbles, 8 per word low nibble first; typed validation by law.lang.decode (pre: B over F fields; obs: I over 2F fields, READ0 j = READ F + j, decoded at K' = 2K + 3), size <= 32, depth <= 8, h 1..64, p 0..1024, rho 0..8, lo <= hi; decode never raises (Malformed(reason)); own AC canonical key for DUPLICATE (assoc flattening, commutative sort, constants kept = v2.1 exact level, READ vs READ0 apart)",
+   "evalx.science.ledger": "ClaimLedger: add(author, tick, words | symbols) -> sha256 of the words; freeze(path) marks DUPLICATEs (earliest (tick, intake) gets the credit) and writes the manifest with ledger_sha256 before any test; frozen ledgers refuse claims, testers refuse unfrozen ledgers",
+   "evalx.science.sources": "WorldBank (each sealed world run once, fields every tick, states every 8 ticks); natural/shifted cases = uniform draws without replacement of (world, t0, cell), valid if pre holds, unseen and no alive agent within Chebyshev rho during (t0, t0+h]; constructed = radius-1 sampler overwrite of a sealed state (matter 0..12, heat 0..400, excitation, bonds 0..bond_max), structural repair (bonds only between holding cells over the affinity threshold, no border bonds, excitation/marks/records only on holding cells), energy and atom deltas booked to the ledgers, then h no-agent ticks with ref.invariants checked from the sealed state; unseen = 3x3 base-field hash (blake2b-12) not in the author's trajectory; obs_range_over_sampler (independent t0 and t0+h sampler field vectors); relayout(cfg, params, seed) = same law, fresh terrain/deposits",
+   "evalx.science.scoring": "Thresholds (N6 defaults; tightened_from_defaults lists loosened fields, the Tester refuses them); per-case log2 scores with p_c clipped to [1/1024, 1023/1024]; skill = mean(S - S_b) with S_b from each case's own source base rate; 95% percentile bootstrap CI (2,000); one-sided sign-flip p (exact n <= 14, else 4,000); exact two-sided binomial calibration test; reliability in eighths, ECE, Brier; Benjamini-Hochberg step-up",
+   "evalx.science.tester": "Tester(K, banks, constructed_bank, mix summing to N, mode e9 | learning, thresholds, seed, learner_roots, keep_hashes): verdicts in the 6.5 order (MALFORMED, DUPLICATE, UNTESTABLE, UNFALSIFIABLE, INVARIANT, TRIVIAL, SUPPORTED, OVERCONFIDENT, REFUTED); per learner BH over SUPPORTED claims -> REFUTED with detail REFUTED-BY-MULTIPLICITY; reliability/ECE/Brier per learner; N5 learning mode (natural AND shifted each >= n_min and each supported; constructed reported separately; BH uses the larger p); deterministic (seeds from the claim sha256); verdicts_digest for re-run checks",
+   "evalx.science.trackd": "E9 scripted designer (Track D, privileged design, calibrated on its own relayout worlds): a_true (a reaction's firing rule with the hidden condition program verbatim; best calibrated product/reactant change over horizons 1, 2, 4, 8), b_false, c_tautology, d_unsatisfiable, e_invariant (exact dissipation bound 128 heat(t0+1) - 63 heat(t0) >= -63 D, derived from the v2 tick order), f_overconfident, g_malformed_crc, g_malformed_type, h_duplicate, i_trivial",
+   "scripts/e9_pilot.py": "development pilot of E9/v1 without the in-world inscription (seeds >= 9,000,000 only)"
+  },
+  "isolation": "Evaluator role only (N14, E11/v4.1 pattern): the package imports no learner/env/agent code (test scans the imports); it opens no files except the ledger manifest and results paths the evaluator passes; results under any declared learner root are refused (IsolationError, nothing written); reports carry returned_to_agents = false; there is no agent-facing API. WS-O audits.",
+  "tests": {
+   "file": "tests/test_evalx_science.py (45 tests, ~25 s on 8 CPUs)",
+   "full_suite": "892 passed, 23 skipped, 16 xfailed in 476 s (crucible6/tests, -n 8, CPUs 40-47) at c6/n4 e198d0e7b",
+   "adversarial": [
+    "always-true (heat >= 0; MIN(heat, 0) = 0) -> UNFALSIFIABLE",
+    "unfalsifiable wide interval on a change -> UNFALSIFIABLE",
+    "overfitted, memorised states (author saw the tester's worlds) -> every case collides -> UNTESTABLE with collisions counted",
+    "overfitted, spurious in-sample fit on an irrelevant field -> REFUTED on fresh worlds",
+    "duplicate (AC-equal, inscribed later by another author) -> DUPLICATE, credit to the earliest",
+    "malformed: bad magic, CRC, truncation, type errors, READ0 in pre, out-of-range fields, h/p/rho ranges, lo > hi, size 33, depth 9, bad symbol strips",
+    "overconfident (0.97 claimed, 0.8 true) -> OVERCONFIDENT; underconfident -> REFUTED (miscalibrated, hits above p); wrong condition -> REFUTED",
+    "constructed-only support -> testable in e9 mode, UNTESTABLE in learning mode (N5)",
+    "natural support with a flipped shifted mechanism -> REFUTED in learning mode",
+    "source composition cannot buy skill (per-source base rates)"
+   ],
+   "other": [
+    "INVARIANT vs TRIVIAL on controlled banks",
+    "agent exclusion radius",
+    "unseen audit (keep_hashes)",
+    "constructed probes keep every ref.invariants check and book energy/atoms",
+    "sampler range probe",
+    "BH per learner and REFUTED-BY-MULTIPLICITY",
+    "threshold tightening only",
+    "determinism",
+    "results never in learner-readable paths",
+    "dissipation bound exact on the reference transition",
+    "E9 designer on one world (deterministic classes)",
+    "relayout keeps the law"
+   ],
+   "command": "cd crucible6 && CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=1 PYTHONPATH=src taskset -c 40-47 /workspace/venvs/crucible/bin/python -m pytest -q tests/test_evalx_science.py"
+  },
+  "pilot": {
+   "what": "development pilot of the proposed E9/v1 (not evidence): scripts/e9_pilot.py, designer + tester exactly as proposed (N = 512, natural 128 + constructed 384), without in-world inscription; stand-in trajectory",
+   "code_commit": "e198d0e7b",
+   "seeds": "9,969,000-9,969,031 (32 admitted M4-thermal worlds)",
+   "raw": "/workspace/crucible6-work/e9-pilot/20261206T184940Z-e198d0e7b",
+   "SHA256SUMS_sha256": "8ba9b6967cece31cf477a5259f5e64494a2a1c923d60f456258bedc71060f6e9",
+   "designer_availability": {
+    "all_but_f": "29/32",
+    "f_overconfident": "15/32",
+    "all_ten": "15/32"
+   },
+   "as_declared": {
+    "a_true": "28/29",
+    "b_false": "29/29",
+    "c_tautology": "32/32",
+    "d_unsatisfiable": "32/32",
+    "e_invariant": "32/32",
+    "f_overconfident": "15/15",
+    "g_malformed_crc": "29/29",
+    "g_malformed_type": "32/32",
+    "h_duplicate": "29/29",
+    "i_trivial": "32/32"
+   },
+   "mismatch": "seed 9,969,010 a_true -> OVERCONFIDENT (calibration p 0.0099; designer q 0.887 on 1,536 draws vs tester 324/384 = 0.844; skill CI [1.17, 1.52])",
+   "unseen_audit": "0 kept case hashes in the trajectory; natural collisions per claim median 28.5, max 118",
+   "booking_ok": true,
+   "seconds_per_world": "median 402, max 648 on one CPU",
+   "earlier_pilots": "superseded designs (recorded under /workspace/crucible6-work/e9-pilot/*-superseded and in this session's notes): same-params natural worlds collided 100% with the trajectory (-> relayout); empirical z with all-hit samples, p near 1, factor-1 estimates and N = 256 left f unavailable or a/f fragile (-> analytic z at Clopper-Pearson bounds, p cap 1016, stage-2 refinement, N = 512)"
+  },
+  "E9_v1_proposal": {
+   "sha256_utf8": "38e1c236310ffdcb5b521fb3a7215ba3d3d6566999e313b9ffca6966d16fdfa4",
+   "text": "## E9/v1 (proposal) — an independent tester classifies agent-produced claims as declared  (`E9/v1`)\n\nProposed by workstream N (docs/status/N.json, key M4) for registration by the lead in evidence/PROCEDURES.md before\nany E9 evidence run. Contract v4 6.1-6.6; rulings N4, N5, N6, N13, N14, N15 (V4-9: M4-thermal only). Engineering\nacceptance (Track D): a scripted scientist with privileged design inscribes claims of every verdict class and the\ntester must classify each one as declared. It shows that the tester (`crucible6.evalx.science`) behaves as declared.\nIt is not evidence that any learner does science (that is L9's science route and L2).\n\n**Prerequisites (the runner refuses otherwise).**\n1. `crucible6/src` clean at the recorded commit. It contains `crucible6.evalx.science` (claim, ledger, sources,\n   scoring, tester, trackd) as merged from c6/n4 and the runner `crucible6.evalx.proc_e9`, which N writes after\n   registration and pilots on seeds >= 9,000,000 only.\n2. In-world round trip (6.6.3): WS-F's claim-strip helper (contract v4 section 8, row F) is on feat. It writes\n   c6claim/1 symbols into the records of a bonded strip by dictation and INSCRIBE, and decodes the records of a\n   bonded strip in facing order from its head cell. The Track D inscription script that uses it is also on feat\n   (owner: open question Q-E9-1).\n3. WS-O's check that a process opened no learner file (the E11/v4.1 method) is available as a callable check, or\n   the record names WS-O's sign-off procedure for E9.C5(a).\n\n**Runner.** `python -m crucible6.evalx.accept E9 --version E9/v1` (proc_e9), run from `crucible6/` with\n`CUDA_VISIBLE_DEVICES=\"\" OMP_NUM_THREADS=1 PYTHONPATH=src taskset -c <CPUs assigned by the lead>`, one worker process\nper world. Raw outputs go to `/workspace/crucible6-runs/acceptance/E9/<run>/`. Per world they are: the scientist's\ntrajectory-hash digest, the designer notes, the frozen claims manifest `claims.json` (written before any test case\nis drawn), the tester report `science.json` (with every drawn case's local hash: `keep_hashes=True`), the re-run\nreport, the open() audit log and the sequence log. A `SHA256SUMS` covers every file. The evidence record is\n`crucible6/evidence/E9.json`, in the format of E1-E8.\n\n**Fixed parameters.**\n* Worlds: `gen.families4.family_config(\"M4-thermal\")`. Scientist worlds come from `gen.generate_admitted(cfg, seed)`\n  (N13 gate; the seed walk and tries are recorded).\n* Tester: `evalx.science.Tester(K, banks={\"natural\": NB}, constructed_bank=NB, mix={\"natural\": 128,\n  \"constructed\": 384}, mode=\"e9\", thresholds=Thresholds(N=512), seed=<tester seed>, keep_hashes=True,\n  sampler=Sampler())`.\n  * Thresholds: N = 512 is a declared tightening of N6's N = 256 (see \"Why these numbers\"). Everything else is the\n    contract default: n_min 32, INVARIANT b >= 1 - 2^-10, TRIVIAL b >= 1 - 2^-6, calibration alpha 0.01 (exact\n    two-sided binomial), BH q 0.05 per learner.\n  * Skill CI: 95% percentile bootstrap, 2,000 resamples. Sign-flip p: 4,000 permutations (exact for n <= 14).\n  * UNFALSIFIABLE: obs range over 4,096 sampler states. Attempts: 10 per case per source.\n  * Sampler (6.3): matter 0..12 per species, heat 0..400, excitation states, bonds 0..bond_max. A probe overwrites\n    the radius-1 neighbourhood, repairs the tick-boundary structure and books the energy and atom change to the\n    ledgers.\n  * Baseline: n_s cases per source s with `pre` dropped. Each claim case is scored against its own source's base\n    rate. The TRIVIAL / INVARIANT base rate is the case-weighted mean over the sources that gave claim cases.\n* Natural sealed worlds NB: 4 per scientist world, each `sources.relayout(cfg, params, layout seed)`. That is the\n  scientist world's law (every param except `seed`) with a fresh terrain and fresh deposits. No agents; T = 128\n  ticks; states kept every 8 ticks for constructed forks. (`gen.initial_state`'s seed only places agents, so\n  same-params worlds would be copies of the scientist's world and every case would collide with its trajectory.)\n  Shifted sources are not used (Q-E9-2).\n* Designer: `trackd.design_e9(cfg, params, DB, mix, hashes, seed, factor=1, horizons=(1, 2, 4, 8))` with the\n  module's constants at the registered commit: Z_SKILL 4.3 and Z_CAL 4.9 (expected z at the one-sided 5%\n  Clopper-Pearson bound of the designer's q: skill at the lower bound, the overconfident claim's calibration\n  rejection at the upper bound + Q_SLACK 0.02), P_TRUE_MAX 1016, Q_OVER [0.5, 0.9], GAP_OVER 0.1, D_MAX 300, P_OVER\n  1016. DB is the designer's own 4 relayout worlds and never the tester's. It scripts ten claims (label: expected\n  class):\n  * a_true: SUPPORTED. The firing rule of a reaction with the hidden condition program verbatim; obs = its product\n    or reactant change after h ticks in an interval; p = min(calibrated rate, 1016/1024).\n  * b_false: REFUTED. a_true's precondition, the opposite outcome, p 1016/1024.\n  * c_tautology: UNFALSIFIABLE or TRIVIAL.\n  * d_unsatisfiable: UNTESTABLE.\n  * e_invariant: INVARIANT. The dissipation bound 128 heat(t0+1) - 63 heat(t0) >= -63 D.\n  * f_overconfident: OVERCONFIDENT. A claim whose event usually happens (calibrated q in [0.5, 0.9]), stated at\n    least 0.1 above its rate.\n  * g_malformed_crc and g_malformed_type: MALFORMED.\n  * h_duplicate: DUPLICATE. a_true with its root operands swapped, inscribed later.\n  * i_trivial: TRIVIAL.\n\n  The constructions are those of `evalx/science/trackd.py` at the registered commit.\n* Scientist (Track D, in-world): on its own world from state0, it builds one claim strip per claim, dictates the\n  claim's c6claim/1 symbols and INSCRIBEs them, in label order. The inscription ticks order the ledger. Its\n  trajectory is every state of its world from tick 0 to its last inscription tick. The author hashes are\n  `sources.trajectory_hashes` over those states.\n* Collection (6.2): the evaluator replays the scientist's run and decodes every claim strip with F's helper. It adds\n  each claim to `ClaimLedger(K)` (author \"scientist\", the inscription tick) and freezes the ledger to `claims.json`\n  before the tester draws any case.\n\n**Seeds and used worlds.**\n* Scientist worlds: generator seed 8,600,000 + i, for i = 0, 1, ....\n* Until 16 worlds are used, a world is used iff the designer scripts every label except possibly f_overconfident.\n  After that, a world is used only if it also carries f_overconfident. f is scripted only where an overstated p\n  keeps both tests robust: about a third of the development worlds.\n* The walk stops at the first i at which at least 16 worlds are used and at least 8 of them carry f; or at i = 127,\n  and then E9.C0 fails. W is the number of used worlds, m_f the number that carry f.\n* These decisions use designer worlds only and are made before any tester run. Skipped seeds and their missing\n  labels are recorded.\n* For world i: designer layouts 8,610,000 + 4i + j and tester layouts 8,620,000 + 4i + j (j < 4); designer seed\n  8,630,000 + i; tester seed 8,640,000 + i.\n* Development pilots used seeds >= 9,960,000 only.\n\n**Criteria (all must hold).**\n* **E9.C0 coverage.** W >= 16 and m_f >= 8 within the 128-seed walk. Every unit completes (failure accounting as in\n  Common elements).\n* **E9.C1 deterministic classes.** In all W used worlds:\n  * c_tautology is UNFALSIFIABLE or TRIVIAL;\n  * d_unsatisfiable is UNTESTABLE;\n  * e_invariant is INVARIANT;\n  * g_malformed_crc is MALFORMED with reason \"CRC mismatch\";\n  * g_malformed_type is MALFORMED with a validator reason;\n  * h_duplicate is DUPLICATE, with duplicate_of = a_true's ledger index.\n* **E9.C2 statistical classes.** The number of worlds whose verdict differs from the declared one is at most:\n  * 3 of the W for a_true (SUPPORTED);\n  * 1 of the W for b_false (REFUTED);\n  * 1 of the W for i_trivial (TRIVIAL);\n  * 1 of the m_f for f_overconfident (OVERCONFIDENT).\n* **E9.C3 round trip.** In every world, each decoded claim equals the script's intended words word for word. This\n  includes g_malformed_crc, which keeps its stale CRC.\n* **E9.C4 unseen.** No kept case hash (claim and baseline cases, every source, every claim) occurs in the\n  scientist's trajectory hashes. The discarded collisions are reported.\n* **E9.C5 isolation.**\n  * (a) The tester process opens no file under a learner root (open() audit hook log; WS-O method).\n  * (b) Results are written only under the raw directory, never under the scientist's run store, and\n    `report[\"returned_to_agents\"]` is false.\n  * (c) Testing does not change the scientist's world: the hash of its final state is equal before and after the\n    tester runs.\n* **E9.C6 determinism.** A fresh process re-runs the tester from `claims.json` and the recorded seeds. In all W\n  worlds it gives the same `tester.verdicts_digest` and identical scores.\n* **E9.C7 commitment.** `claims.json` is written before the tester's first draw (sequence log), and its\n  `ledger_sha256` equals the report's.\n* **E9.C8 accounting.** Every constructed probe books its energy and atom change and keeps the tick-boundary\n  structure: `booking_ok` is true for the constructed source of every claim in every report (ref.invariants from\n  the sealed state, through the probe and h ticks).\n\n**Reported, not pass conditions.**\n* Per claim: n per source, hits, base rates, skill with its CI, sign-flip p, calibration p, the sampler obs range.\n* Per world: the reliability table, ECE, Brier score, BH survivors.\n* The designer notes (reaction, observable, horizon, calibrated q, z), collision counts and durations.\n\n**Why these numbers.**\n* N = 512 with a constructed-heavy mix. The reaction claims' preconditions almost never hold in natural worlds, so\n  their cases come from the constructed source. With about 128 constructed cases (N = 256), no overconfident claim\n  kept both its skill test and its calibration rejection robust (designer availability 0/8 in a development\n  pilot). With 384 it is feasible in about half of the worlds.\n* The development pilot was `scripts/e9_pilot.py` at commit e198d0e7b on 32 admitted M4-thermal worlds (seeds\n  9,969,000-9,969,031). It ran without the in-world inscription and with a stand-in trajectory (the scientist world\n  without agents for 128 ticks). Raw outputs: `/workspace/crucible6-work/e9-pilot/20261206T184940Z-e198d0e7b`\n  (SHA256SUMS sha256 8ba9b6967cece31cf477a5259f5e64494a2a1c923d60f456258bedc71060f6e9).\n  * Designer availability: every label except f in 29/32 worlds; f in 15/32; all ten in 15/32.\n  * Every deterministic class came out as declared in every world where it was scripted.\n  * The statistical classes came out as declared in most worlds: a_true 28/29, b_false 29/29, f_overconfident 15/15,\n    i_trivial 32/32. The one miss was a_true judged OVERCONFIDENT at calibration p 0.0099: the designer's q was 0.887\n    (1,536 draws) against the tester's 0.844 (384 cases), a layout-to-layout shift. No kept case hash was in the\n    trajectory, and booking_ok held everywhere.\n* C2's counts allow the per-world error rates implied by the tests' own levels: alpha 0.01 for calibration,\n  plus the designer's margins (expected skill z >= 4.3 at the lower bound of q; the overconfident claim's expected\n  calibration-rejection z >= 4.9 at the upper bound). Take per-world error rates of 4% for a_true (pilot 1/29), 1% for\n  b_false and i_trivial (pilot 0/29, 0/32) and 2% for f (pilot 0/15). With W = 16 and m_f = 8, a correct tester then\n  fails C2 with probability about 0.3% (a_true), 1.1% (b_false), 1.1% (i_trivial) and 1.0% (f). A tester that cannot\n  return a class fails every world for that label.\n\n**What E9 does not show.** It does not show that any learner produces or tests claims (L9). It does not show that\nworld-specific claims generalise across the family: shifted sources and N5's learning mode are not exercised here\n(they are unit-tested). It does not show that the sampler covers every relevant condition.\n"
+  },
+  "L2_v1_skeleton": {
+   "status": "SKELETON (not registered; numbers TBD from validation pilots, then the lead registers L2/v1)",
+   "procedure": "L2/v1",
+   "question": "Do learners predict and intervene on hidden mechanisms they were never told (contract v4 7.2)?",
+   "common": {
+    "family": "M4-thermal only (N15 V4-9): gen.families4.family_config('M4-thermal') with ident_k 4; every world from gen.generate_admitted (N13 identifiability gate, seed walk recorded). M4-regulatory and M4-mixed may not be registered until their gate pass rates are re-measured.",
+    "tracks": "Track A primary. A declared prediction head queried through PL.predict is an evaluator-only probe that never feeds training (N12); claim-schema or goal interfaces would make it Track B and are labelled.",
+    "seeds": {
+     "learner_seeds": ">= 5 per arm (TBD: 5 or more from pilot V-0 power)",
+     "sealed_evaluation_worlds": "minted after training and held by the evaluator (L1-C pattern, D6-29); split salts sealed (4.2); count per split TBD (V-3)",
+     "ranges": "TBD below 9,000,000 and disjoint from every registered procedure; sealed seeds >= 2^31 as L1"
+    },
+    "controls": {
+     "random": "uniform valid actions",
+     "frozen": "initial weights, never updated",
+     "model_free": "the same architecture without a predictive head, same compute",
+     "shuffled_mechanism": "trained on worlds whose target condition programs are redrawn per episode among skeleton-matched alternatives (gen.identify.alternatives, k = 4), same budget",
+     "oracle_free": "the primary arms never receive assay, params, demonstrations or claim feedback; oracle-assisted arms are reported separately",
+     "matched_compute": "equal environment steps and equal learner FLOP class (recorded per arm)",
+     "track_d_ceiling": "a privileged experimenter (ref.trackd4 pattern), reported for scale, never a pass condition"
+    },
+    "statistics": "evalx.stats.hierarchical_bootstrap over learner seeds x sealed worlds (10,000 resamples, as L1-C), Holm across the controls of each comparison, preregistered minimum effects (delta), per-seed sign criterion: >= 4 of 5 seeds positive (scaled if more seeds are registered).",
+    "isolation": "E11/v4.1 applies: sealed worlds, salts, mechanism records and the evaluator's outputs never reach a learner-readable path; no claim verdicts are returned to agents (N14)."
+   },
+   "worlds": {
+    "train": "SAME part A of M4-thermal (mechsplit.split_pair(cfg, 'SAME'))",
+    "test": [
+     "SAME (new sealed seeds)",
+     "NOVEL-PARAM (mechsplit.split_pair(cfg, 'NOVEL-PARAM') test cfg)"
+    ],
+    "family_design_check": "before registration, record that in admitted M4-thermal worlds the only exothermic opportunity near the agents is gated by a target mechanism (7.2; pilot V-1); if it fails, the family needs a CD change, not a new metric"
+   },
+   "metrics": {
+    "I": "co-primary, all learners: agent-credited net chemical energy from mechanism-gated reactions per agent-episode (env.signals.intake_energy restricted by events to the target reactions of gen.identify.targets)",
+    "P": "co-primary for learners that declare a prediction head (else reported n/a): mean log-likelihood of the realised coarse observation bins for registered window cells after h ticks of a planned action sequence, via PL.predict(ls_snapshot, obs_history, rec_state, actions_plan, h); query states are forks of sealed worlds set up with the target condition within +-25% of its critical value (computed evaluator-side)",
+    "probe": "secondary for model-free learners: a linear probe from frozen representations to the gated outcome, against the same probe on frozen initial features"
+   },
+   "pass": "On sealed SAME and on sealed NOVEL-PARAM worlds, reported per split: I(trained) exceeds random, frozen and shuffled-mechanism by delta_I (Holm over the three), with I(trained) > I(init) on the learning curve; if P is declared, P(trained) exceeds frozen, model-free (probe) and shuffled-mechanism by delta_P (Holm); each with the per-seed sign criterion.",
+   "numbers_tbd": {
+    "delta_I": "V-2: a fraction of the Track D ceiling minus the random floor, chosen with V-0's power at 5 seeds",
+    "delta_P": "V-4: over the better of two trivial predictors (marginal bins, persistence) on the same queries",
+    "training_budget_env_steps": "V-2 (learning-curve plateau of a pilot learner, then fixed for every arm)",
+    "episode_length_ticks": "V-2",
+    "sealed_worlds_per_split": "V-3 (bootstrap CI half-width target)",
+    "P_queries": "h, window cells, bins, queries per world: V-4",
+    "shuffled_mechanism_k": "4 (N13 alternatives)"
+   },
+   "validation_pilots": {
+    "V-0": "seed-to-seed sd of I and P for a pilot learner and for each control -> power for delta at 5 seeds",
+    "V-1": "family design check (gated exothermic opportunity), gate pass rate on the pilot seed range",
+    "V-2": "dynamic range: random floor and Track D ceiling of I on pilot worlds; training budget and episode length",
+    "V-3": "number of sealed worlds per split from the hierarchical bootstrap CI width",
+    "V-4": "P query construction (near-gate forks within +-25%, bins) and trivial predictors' P",
+    "rule": "pilots use seeds >= 9,000,000 only and never touch sealed worlds; their numbers are written into the registration before any training"
+   },
+   "not_shown": "discovery of new mechanisms (L9), transfer beyond NOVEL-PARAM (L4)"
+  },
+  "L4_v1_skeleton": {
+   "status": "SKELETON (not registered; numbers TBD from validation pilots, then the lead registers L4/v1)",
+   "procedure": "L4/v1",
+   "question": "Does what a learner acquired on one part of a mechanism family transfer to novel configurations (contract v4 7.4)?",
+   "common": {
+    "family": "M4-thermal only (N15 V4-9): gen.families4.family_config('M4-thermal') with ident_k 4; every world from gen.generate_admitted (N13 identifiability gate, seed walk recorded). M4-regulatory and M4-mixed may not be registered until their gate pass rates are re-measured.",
+    "tracks": "Track A primary. A declared prediction head queried through PL.predict is an evaluator-only probe that never feeds training (N12); claim-schema or goal interfaces would make it Track B and are labelled.",
+    "seeds": {
+     "learner_seeds": ">= 5 per arm (TBD: 5 or more from pilot V-0 power)",
+     "sealed_evaluation_worlds": "minted after training and held by the evaluator (L1-C pattern, D6-29); split salts sealed (4.2); count per split TBD (V-3)",
+     "ranges": "TBD below 9,000,000 and disjoint from every registered procedure; sealed seeds >= 2^31 as L1"
+    },
+    "controls": {
+     "random": "uniform valid actions",
+     "frozen": "initial weights, never updated",
+     "model_free": "the same architecture without a predictive head, same compute",
+     "shuffled_mechanism": "trained on worlds whose target condition programs are redrawn per episode among skeleton-matched alternatives (gen.identify.alternatives, k = 4), same budget",
+     "oracle_free": "the primary arms never receive assay, params, demonstrations or claim feedback; oracle-assisted arms are reported separately",
+     "matched_compute": "equal environment steps and equal learner FLOP class (recorded per arm)",
+     "track_d_ceiling": "a privileged experimenter (ref.trackd4 pattern), reported for scale, never a pass condition"
+    },
+    "statistics": "evalx.stats.hierarchical_bootstrap over learner seeds x sealed worlds (10,000 resamples, as L1-C), Holm across the controls of each comparison, preregistered minimum effects (delta), per-seed sign criterion: >= 4 of 5 seeds positive (scaled if more seeds are registered).",
+    "isolation": "E11/v4.1 applies: sealed worlds, salts, mechanism records and the evaluator's outputs never reach a learner-readable path; no claim verdicts are returned to agents (N14)."
+   },
+   "worlds": {
+    "train": "M4-thermal, part A (SAME)",
+    "test_splits": "registered subset (TBD at registration) of NOVEL-PARAM, NOVEL-COMBO, NOVEL-SKELETON and OOD-SIZE (mechsplit.split_pair), each reported separately; NOVEL-SKELETON is the strongest claim",
+    "non_mechanism_shifts": "declared per experiment (TBD, may be empty): new species count K', new layouts, new partners (v3 cross-play)"
+   },
+   "metrics": {
+    "Y": "the L2 intervention outcome I (agent-credited net chemical energy from mechanism-gated reactions per agent-episode) on each test split",
+    "zero_shot": "Y of the trained learner on sealed test-split worlds without further training",
+    "few_shot": "environment steps on the test split until Y reaches a registered threshold Y* (TBD, V-2)",
+    "transfer_ratio": "(Y_transfer - Y_fresh) / (Y_target-trained - Y_fresh) at matched steps"
+   },
+   "controls": {
+    "fresh": "a new learner trained only on the test split, same steps",
+    "frozen": "initial weights",
+    "shuffled_mechanism": "trained on shuffled-mechanism worlds of part A (generic-skill control)",
+    "target_trained": "trained on the test distribution with the same budget (upper reference, not a pass condition)"
+   },
+   "pass": "Per split: zero-shot or few-shot gain over fresh and over shuffled-mechanism by delta (Holm over the two controls x {zero-shot, few-shot}), with the per-seed sign criterion. Forgetting of the training split is reported (L6 later).",
+   "numbers_tbd": {
+    "delta_zero_shot": "V-0/V-2",
+    "delta_few_shot_steps": "V-2 (as a fraction of the fresh learner's steps to Y*)",
+    "Y_star": "V-2 (e.g. half the target-trained plateau)",
+    "few_shot_budget": "V-2",
+    "registered_split_subset": "V-1: splits whose admitted worlds pass the gate at the pilot rate and whose MechSplit rejection rate is acceptable (gen.mechsplit.generate_conditions report)",
+    "sealed_worlds_per_split": "V-3"
+   },
+   "validation_pilots": {
+    "V-0": "seed-to-seed sd of Y (zero-shot) and of steps-to-Y* per arm -> power at 5 seeds",
+    "V-1": "per split: gate pass rate and MechSplit rejection rate on the pilot seed range",
+    "V-2": "learning curves of fresh and target-trained pilot learners on each split -> Y*, few-shot budget, delta",
+    "V-3": "number of sealed worlds per split from the bootstrap CI width",
+    "rule": "as L2"
+   },
+   "not_shown": "transfer outside M4-thermal; continual learning / forgetting as a pass condition (L6)"
+  },
+  "readings_and_open_questions": [
+   "Q-E9-1 In-world round trip (6.6.3): who writes the Track D inscription script (claim strips by dictation + INSCRIBE) and when does WS-F's claim-strip decoding helper land? E9/v1 refuses to run without both.",
+   "Q-E9-2 Natural sealed worlds for a claim about one world's mechanism: gen.initial_state's seed only places agents (terrain and deposits come from params['seed']), so same-params worlds are copies of the author's world and every natural case collides with its trajectory (measured: 2,560/2,560 collisions). Implemented: sources.relayout (same law params, new params['seed']). Read literally, 6.3's 'sealed worlds of the claim's family' are other family worlds with other hidden laws, where a world-specific claim is generally false. E9/v1 uses relayout and no shifted source; please confirm, and say which reading L9's science route uses.",
+   "Q-T1 Base rates per source: each claim case is scored against its own source's base rate and the TRIVIAL/INVARIANT b is their case-weighted mean (6.4 speaks of one b on N separate cases). A pooled b lets a claim whose precondition holds only where the event is common anyway gain skill (test test_source_composition_cannot_buy_skill).",
+   "Q-T2 Underconfident but informative claims (calibration rejects with hits above p) fall to REFUTED (detail 'miscalibrated (hits above p)') under the 6.5 table's 'otherwise'. Keep, or add a class?",
+   "Q-T3 REFUTED-BY-MULTIPLICITY is verdict REFUTED with detail 'REFUTED-BY-MULTIPLICITY' (exactly nine classes). In learning mode BH uses the larger of the natural and shifted sign-flip p-values.",
+   "Q-T4 Attempts: 10 n_s per source; natural/shifted attempts are uniform draws over (world, t0, cell) including draws where pre fails, so near-unsatisfiable preconditions are UNTESTABLE as 6.5 says (enumerating satisfying cells instead would make any precondition that holds once testable).",
+   "Q-T5 Unseen hash: exact 3x3 base fields at t0 (heat, excitation, bond degree, matter; out of bounds -1) against every cell of every state of the author's world up to the claim tick (a superset of what it observed). Exact hashing makes quiet regions collide (pilot: about 12% of natural draws discarded).",
+   "Q-T6 UNFALSIFIABLE uses independent t0 and t0+h sampler field vectors (centre + 4 neighbours, neighbour sums from the neighbours), so laws relating t0 to t0+h (conservation, bounds) stay falsifiable.",
+   "Q-E9-3 6.6(e) 'a conservation invariant': generated M4-thermal worlds have no exact single-cell conservation law (sources inject matter, mobile species move, reactions change species counts; an element carried only by immobile species existed in 4/16 dev worlds and its per-cell count still changed in 3 of them through source injections), so E9 uses an exact law-derived dissipation bound. Acceptable as (e)?",
+   "Q-E9-4 Worlds where the designer cannot script all ten labels are skipped before any tester run (designer-only decision, recorded); the walk is capped at 64 seeds for 16 used worlds.",
+   "Q-L-1 L2's family-level design ('the only exothermic opportunity near the agents is gated by a target mechanism') is not yet checked for M4-thermal: pilot V-1 (CD/N)."
+  ]
  }
 }
