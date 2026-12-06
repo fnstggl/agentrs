@@ -19,20 +19,34 @@ import l1_common as C
 import numpy as np
 
 
-def load(run_dirs):
-    data = {}                                   # (policy, seed) -> {metric: [K, W, A]}
-    for d in map(Path, run_dirs):
-        for f in sorted((d / "eval").glob("*.npz")):
+def load(run_dirs, comparison_dirs=(), eval_subdir="eval"):
+    """(policy, seed) -> {metric: [K, W, A]}. Runs in `comparison_dirs` contribute only their trained learner, under
+    the policy name "ppo_plain" (L1-B's plain PPO arm); their controls duplicate the treatment runs' and are skipped."""
+    data = {}
+    sets = set()
+    for d, comp in [(Path(r), False) for r in run_dirs] + [(Path(r), True) for r in comparison_dirs]:
+        marker = d / eval_subdir / "WORLD_SET_COMMITMENT"      # written by l1_reeval.py
+        if marker.exists():
+            sets.add(marker.read_text().strip())
+        else:
+            sets.add(json.loads((d / "manifest.json").read_text())["eval_world_seeds"]["sha256_commitment"])
+        for f in sorted((d / eval_subdir).glob("*.npz")):
             name = f.stem
             if name == "wait_only":
+                if comp:
+                    continue
                 key = ("wait_only", 0)
             else:
                 pol, s = name.rsplit("_seed", 1)
-                key = (pol, int(s))
+                if comp and pol != "trained":
+                    continue
+                key = ("ppo_plain" if comp else pol, int(s))
             if key in data:
                 raise ValueError(f"duplicate evaluation {key} in {f}")
             z = np.load(f)
             data[key] = {k: z[k] for k in z.files}
+    if len(sets) != 1:
+        raise ValueError("runs were evaluated on different world sets; paired comparison impossible")
     return data
 
 
@@ -44,14 +58,25 @@ def per_world(ev: dict, metric: str) -> np.ndarray:
 
 def analyze(data: dict, metrics=C.METRICS, controls=C.CONTROLS) -> dict:
     seeds = sorted({s for (p, s) in data if p == "trained"})
-    out = {"experiment": C.EXPERIMENT_ID, "learner_seeds": seeds, "metrics": list(metrics),
+    out = {"learner_seeds": seeds, "metrics": list(metrics),
            "complete": len(seeds) >= len(C.LEARNER_SEEDS), "tests": {}, "secondary": {}}
     pvals = {}
-    for metric in list(metrics) + list(C.SECONDARY):
-        S = {pol: np.stack([per_world(data[(pol, s)], metric) for s in seeds]) for pol in ("trained",) + tuple(controls)}
+    present = set(next(iter(data.values())).keys())
+    secondary = [m for m in ("ep_chem_net", "ep_len", "ep_energy_in", "ep_energy_net", "ep_react_ok", "ep_return")
+                 if m not in metrics and m in present]
+    for metric in list(metrics) + secondary:
+        S = {pol: (np.stack([per_world(data[("wait_only", 0)], metric)] * len(seeds)) if pol == "wait_only" else
+                   np.stack([per_world(data[(pol, s)], metric) for s in seeds])) for pol in ("trained",) + tuple(controls)}
+        if any(p == "ppo_plain" for p, _ in data):
+            ps = sorted({s for (p, s) in data if p == "ppo_plain"})
+            means_plain = float(np.stack([per_world(data[("ppo_plain", s)], metric) for s in ps]).mean())
+        else:
+            means_plain = None
         means = {pol: float(v.mean()) for pol, v in S.items()}
         if ("wait_only", 0) in data:
             means["wait_only (Track D diagnostic)"] = float(per_world(data[("wait_only", 0)], metric).mean())
+        if means_plain is not None:
+            means["ppo_plain (comparison)"] = means_plain
         row = {"means": means}
         for ctl in controls:
             diff = S["trained"].mean(0) - S[ctl].mean(0)
@@ -72,6 +97,18 @@ def analyze(data: dict, metrics=C.METRICS, controls=C.CONTROLS) -> dict:
         passed = passed and r["pass"]
     out["verdict"] = ("PASS" if passed else "NOT PASSED") if out["complete"] else \
         f"INCOMPLETE ({len(seeds)} of {len(C.LEARNER_SEEDS)} registered seeds; pilot read-out, no claim)"
+    if any(p == "ppo_plain" for p, _ in data):           # L1-B secondary family: RND vs plain PPO
+        ps = sorted({s for (p, s) in data if p == "ppo_plain"})
+        fam, pv = {}, {}
+        for metric in metrics:
+            a = np.stack([per_world(data[("trained", s)], metric) for s in seeds]).mean(0)
+            b = np.stack([per_world(data[("ppo_plain", s)], metric) for s in ps]).mean(0)
+            fam[metric] = C.paired_bootstrap(a - b)
+            pv[metric] = fam[metric]["p_one_sided"]
+        for k, (padj, rej) in C.holm(pv).items():
+            fam[k]["p_holm"] = padj
+            fam[k]["supports_improvement"] = bool(rej and fam[k]["ci95"][0] > 0)
+        out["vs_plain_ppo"] = {"plain_ppo_seeds": ps, "tests": fam}
     hist = {}
     for (pol, s), ev in data.items():
         h = ev["action_hist"].sum(0)
@@ -128,11 +165,15 @@ def main():
     ap.add_argument("runs", nargs="+")
     ap.add_argument("--out", default=None)
     ap.add_argument("--curves", action="store_true", help="print the training-curve read-out instead")
+    ap.add_argument("--comparison", nargs="*", default=[], help="L1-B plain PPO runs (secondary comparison)")
+    ap.add_argument("--eval-subdir", default="eval", help="eval (as run) or eval_v2 (l1_reeval.py)")
+    ap.add_argument("--metrics", nargs="*", default=list(C.METRICS))
+    ap.add_argument("--controls", nargs="*", default=list(C.CONTROLS), help="random frozen [wait_only]")
     a = ap.parse_args()
     if a.curves:
         print(json.dumps({r: curve_summary(r) for r in a.runs}, indent=1))
         return
-    res = analyze(load(a.runs))
+    res = analyze(load(a.runs, a.comparison, a.eval_subdir), metrics=tuple(a.metrics), controls=tuple(a.controls))
     txt = json.dumps(res, indent=1)
     if a.out:
         Path(a.out).write_text(txt)

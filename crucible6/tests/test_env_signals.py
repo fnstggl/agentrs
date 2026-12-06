@@ -18,7 +18,7 @@ def _pair():
 
 
 def test_modes_are_declared():
-    assert MODES == ("observation_only", "viability", "survival")
+    assert MODES == ("observation_only", "viability", "survival", "intake")
     with pytest.raises(ValueError):
         signal(np, CFG, "evaluator_score", *_pair())
 
@@ -41,3 +41,16 @@ def test_signal_jax_batched_matches_numpy():
         out = np.asarray(signal(jnp, CFG, m, bp, bn))
         assert out.shape == (3, 4)
         np.testing.assert_allclose(out[1], signal(np, CFG, m, prev, nxt))
+
+
+def test_intake_values():
+    from crucible6 import schema
+    prev, nxt = _pair()
+    nxt["agent_last_action"][:] = [schema.a_react(CFG), schema.a_react(CFG), schema.A_MOVE, schema.a_react(CFG)]
+    nxt["agent_last_ok"][:] = [1, 0, 1, 1]
+    nxt["agent_last_denergy"][:] = [18, -2, -3, 40]
+    r = signal(np, CFG, "intake", prev, nxt)
+    # agent 0: successful REACT credited 18 + basal 1 + REACT cost 1 = 20; agent 1 failed; agent 2 did not REACT;
+    # agent 3 was already dead
+    np.testing.assert_allclose(r, [20 / 16, 0.0, 0.0, 0.0])
+    assert "intake" in MODES
