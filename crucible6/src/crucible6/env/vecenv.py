@@ -389,7 +389,8 @@ class _RefVecEnvV3:
             if utter.shape != (B, A, self.Bw):
                 raise ValueError(f"utter must be int32[{B}, {A}, {self.Bw}], got {utter.shape}")
         prev = self.state
-        res = [step3.step_v3(cfg, self.params[b], prev[b], actions[b], utter[b] if self.Bw else None)
+        from ..ref import step as ref_step              # v4 worlds: ref.step dispatches to step4.step_v4
+        res = [ref_step(cfg, self.params[b], prev[b], actions[b], utter[b] if self.Bw else None)
                for b in range(B)]
         nxt = [r_[0] for r_ in res]
         ev = {k: np.stack([r_[1][k] for r_ in res]) for k in ("born", "heard_count")}
