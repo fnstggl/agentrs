@@ -83,6 +83,30 @@ def test_pause_resume_stop(tmp_path):
     assert rt2.run(max_iterations=5) == STOPPED and lab.world._n_exec == n_exec
 
 
+def test_operator_message_reaches_the_learner_as_an_operator_trust_event(tmp_path):
+    """Command Center (operator -> CAM): a signed operator message is delivered into the learner's observation
+    stream as an OPERATOR-trust event (the ``operator`` digest block); it carries no authorization. An unsigned
+    message on the control channel is refused, because it would be OPERATOR-trust content from anyone who can
+    write the file (``message`` is privileged)."""
+    lab = make_lab(str(tmp_path / "run"), lab_cfg=LabConfig(seed=3, target=10000))
+    op = OperatorControl(lab.run_dir)
+    for _ in range(3):
+        lab.rt.step()
+    text = "Focus on the #resources channel and publish the toolkit page."
+    cid = op.message(text)
+    for _ in range(3):
+        lab.rt.step()
+    res = op.result(cid)
+    assert res is not None and res["ok"] is True and res["authenticated"] is True, res
+    obs = [e for e in RunReader(lab.run_dir).records(RunFiles.EVENTS, types=["observation"])
+           if e["data"]["observation"].get("text") == text]
+    assert obs and obs[-1]["trust"] == "operator", obs
+    cid2 = op.channel.send("message", text="unsigned attempt")          # no signer -> unsigned
+    lab.rt.step()
+    res2 = op.result(cid2)
+    assert res2 is not None and res2["ok"] is False and "signed with the operator's key" in res2["detail"], res2
+
+
 def test_emergency_stop_through_the_policy_engine(tmp_path):
     lab = make_lab(str(tmp_path / "run"), lab_cfg=LabConfig(seed=3, target=10000))
     for _ in range(5):

@@ -38,10 +38,11 @@ from ..contracts import Clock, PolicyEngine, RunFiles, WallClock, new_id
 from .logs import atomic_write_json, atomic_write_text, read_json
 
 COMMANDS = ("pause", "resume", "stop", "approve", "reject", "approval_notice", "assign_objective",
-            "export_checkpoint", "wake")
+            "export_checkpoint", "wake", "message")
 PID_FILE = "runtime.pid"
-#: commands applied only with a valid operator signature
-PRIVILEGED = ("resume", "approve", "reject", "assign_objective", "export_checkpoint")
+#: commands applied only with a valid operator signature. ``message`` is privileged: an operator message enters the
+#: learner's cognition as OPERATOR-trust content, so only the signed operator may send one (not any control writer).
+PRIVILEGED = ("resume", "approve", "reject", "assign_objective", "export_checkpoint", "message")
 OPERATOR_DIR, OPERATOR_KEY, CONTROL_PUB = "operator", "control.key", "control.pub"
 
 
@@ -300,6 +301,12 @@ class OperatorControl:
 
     def resume(self, wake: bool = True) -> str:
         return self._send("resume", wake=wake)
+
+    def message(self, text: str) -> str:
+        """Deliver a free-text operator instruction or question into CAM's observation stream. Signed; the runtime
+        applies it as an OPERATOR-trust event the learner reads in its ``operator`` digest block at its next
+        decision. It carries no authorization and changes no objective; it is input the learner reasons about."""
+        return self._send("message", text=str(text))
 
     def stop(self, reason: str = "", emergency: bool = False) -> str:
         if emergency and self.policy is not None:
