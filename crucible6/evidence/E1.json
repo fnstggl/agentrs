@@ -1,0 +1,403 @@
+{
+ "schema": "crucible6.evidence/1",
+ "id": "E1",
+ "kind": "engineering",
+ "requirement": "A persistent world can run, checkpoint, restore and replay with equivalent state.",
+ "procedure": {
+  "version": "E1/v1",
+  "definition": "crucible6/evidence/PROCEDURES.md",
+  "procedures_md_sha256": "a461a9f54a916ae8571d77eac3e5c96be7838a9c3cbb60b96815d451b26e9c25",
+  "procedures_md_git_blob": "2d046221e62d3c32ca372b77ae6863d77cebfc3e",
+  "defined_in_procedures_md": true
+ },
+ "verdict": "PASS",
+ "criteria": [
+  {
+   "id": "E1.C1",
+   "description": ">= 10 worlds (+1 long run) recorded to completion with joint world+learner checkpoints",
+   "threshold": {
+    "worlds": 10,
+    "long_runs": 1
+   },
+   "value": {
+    "worlds": 12,
+    "complete": 13,
+    "units": 13,
+    "failed_units": 0
+   },
+   "pass": true
+  },
+  {
+   "id": "E1.C2",
+   "description": "restore: every checkpoint loads to a state whose canonical hash equals its record and the live state at that tick; every learner blob equals the live learner state",
+   "threshold": "13/13",
+   "value": "13/13",
+   "pass": true
+  },
+  {
+   "id": "E1.C3",
+   "description": "replay: the whole recorded run and a random segment replay with every recorded check verified and reproduce the live state",
+   "threshold": "13/13",
+   "value": "13/13",
+   "pass": true,
+   "ticks_verified": 44000,
+   "tick_hashes_verified": 24000
+  },
+  {
+   "id": "E1.C4",
+   "description": "a fresh process restoring a checkpoint (world + learner) and continuing with the live policy regenerates the recorded actions and the live final state",
+   "threshold": "13/13",
+   "value": "13/13",
+   "pass": true
+  },
+  {
+   "id": "E1.C5",
+   "description": "the recorded log replays with verification on the batched JAX backend to the same final state",
+   "threshold": "13/13",
+   "value": "13/13",
+   "pass": true
+  },
+  {
+   "id": "E1.C6",
+   "description": "counterfactual fork (different policy from a checkpoint with a living agent) diverges, starts from the parent's exact state, and leaves the parent run byte-identical",
+   "threshold": "13/13",
+   "value": "13/13",
+   "pass": true
+  },
+  {
+   "id": "E1.C7",
+   "description": "identical-policy fork reproduces the parent's per-tick state hashes and actions",
+   "threshold": "13/13",
+   "value": "13/13",
+   "pass": true
+  },
+  {
+   "id": "E1.C8",
+   "description": "negative control: a forged log (one action changed, recorded hashes kept) is rejected at the forged tick (trace 3) / the first verification point after it (trace 1)",
+   "threshold": "13/13",
+   "value": "13/13",
+   "pass": true
+  }
+ ],
+ "metrics": {
+  "units": 13,
+  "worlds": 12,
+  "ticks_recorded": 44000,
+  "ticks_replay_verified_ref": 44000,
+  "tick_hashes_verified_ref": 24000,
+  "checkpoints_restored": 263,
+  "per_unit": [
+   {
+    "label": "long",
+    "config": "default",
+    "seed_used": 4050000,
+    "ticks": 20000,
+    "trace_level": 1,
+    "fork_tick": 0,
+    "first_divergent_tick": 1,
+    "forged_tick": 138,
+    "forged_caught": {
+     "tick": 200,
+     "kind": "chunk_end_hash"
+    },
+    "continue_from": 4000
+   },
+   {
+    "label": "w",
+    "config": "default",
+    "seed_used": 351964769,
+    "ticks": 2000,
+    "trace_level": 3,
+    "fork_tick": 100,
+    "first_divergent_tick": 101,
+    "forged_tick": 152,
+    "forged_caught": {
+     "tick": 153,
+     "kind": "tick_hash"
+    },
+    "continue_from": 1500
+   },
+   {
+    "label": "w",
+    "config": "default",
+    "seed_used": 4000001,
+    "ticks": 2000,
+    "trace_level": 3,
+    "fork_tick": 100,
+    "first_divergent_tick": 101,
+    "forged_tick": 144,
+    "forged_caught": {
+     "tick": 145,
+     "kind": "tick_hash"
+    },
+    "continue_from": 1100
+   },
+   {
+    "label": "w",
+    "config": "default",
+    "seed_used": 1545691726,
+    "ticks": 2000,
+    "trace_level": 3,
+    "fork_tick": 100,
+    "first_divergent_tick": 101,
+    "forged_tick": 142,
+    "forged_caught": {
+     "tick": 143,
+     "kind": "tick_hash"
+    },
+    "continue_from": 1700
+   },
+   {
+    "label": "w",
+    "config": "default",
+    "seed_used": 4000003,
+    "ticks": 2000,
+    "trace_level": 3,
+    "fork_tick": 100,
+    "first_divergent_tick": 101,
+    "forged_tick": 143,
+    "forged_caught": {
+     "tick": 144,
+     "kind": "tick_hash"
+    },
+    "continue_from": 1300
+   },
+   {
+    "label": "w",
+    "config": "default",
+    "seed_used": 4000004,
+    "ticks": 2000,
+    "trace_level": 3,
+    "fork_tick": 100,
+    "first_divergent_tick": 101,
+    "forged_tick": 166,
+    "forged_caught": {
+     "tick": 167,
+     "kind": "tick_hash"
+    },
+    "continue_from": 800
+   },
+   {
+    "label": "w",
+    "config": "default",
+    "seed_used": 1456874171,
+    "ticks": 2000,
+    "trace_level": 3,
+    "fork_tick": 100,
+    "first_divergent_tick": 101,
+    "forged_tick": 56,
+    "forged_caught": {
+     "tick": 57,
+     "kind": "tick_hash"
+    },
+    "continue_from": 1600
+   },
+   {
+    "label": "w",
+    "config": "dense",
+    "seed_used": 4100000,
+    "ticks": 2000,
+    "trace_level": 3,
+    "fork_tick": 800,
+    "first_divergent_tick": 801,
+    "forged_tick": 693,
+    "forged_caught": {
+     "tick": 694,
+     "kind": "tick_hash"
+    },
+    "continue_from": 1600
+   },
+   {
+    "label": "w",
+    "config": "dense",
+    "seed_used": 4100001,
+    "ticks": 2000,
+    "trace_level": 3,
+    "fork_tick": 1000,
+    "first_divergent_tick": 1001,
+    "forged_tick": 1177,
+    "forged_caught": {
+     "tick": 1178,
+     "kind": "tick_hash"
+    },
+    "continue_from": 200
+   },
+   {
+    "label": "w",
+    "config": "ood_chem",
+    "seed_used": 2672828452,
+    "ticks": 2000,
+    "trace_level": 3,
+    "fork_tick": 600,
+    "first_divergent_tick": 601,
+    "forged_tick": 613,
+    "forged_caught": {
+     "tick": 614,
+     "kind": "tick_hash"
+    },
+    "continue_from": 200
+   },
+   {
+    "label": "w",
+    "config": "ood_chem",
+    "seed_used": 4200001,
+    "ticks": 2000,
+    "trace_level": 3,
+    "fork_tick": 500,
+    "first_divergent_tick": 501,
+    "forged_tick": 320,
+    "forged_caught": {
+     "tick": 321,
+     "kind": "tick_hash"
+    },
+    "continue_from": 1300
+   },
+   {
+    "label": "w",
+    "config": "large",
+    "seed_used": 4300000,
+    "ticks": 2000,
+    "trace_level": 3,
+    "fork_tick": 500,
+    "first_divergent_tick": 501,
+    "forged_tick": 546,
+    "forged_caught": {
+     "tick": 547,
+     "kind": "tick_hash"
+    },
+    "continue_from": 200
+   },
+   {
+    "label": "w",
+    "config": "large",
+    "seed_used": 4300001,
+    "ticks": 2000,
+    "trace_level": 3,
+    "fork_tick": 500,
+    "first_divergent_tick": 501,
+    "forged_tick": 599,
+    "forged_caught": {
+     "tick": 600,
+     "kind": "tick_hash"
+    },
+    "continue_from": 400
+   }
+  ]
+ },
+ "plan": {
+  "counts": {
+   "default": 6,
+   "dense": 2,
+   "ood_chem": 2,
+   "large": 2
+  },
+  "ticks": 2000,
+  "checkpoint_every": 100,
+  "chunk_ticks": 50,
+  "trace_level": 3,
+  "long": {
+   "config": "default",
+   "ticks": 20000,
+   "checkpoint_every": 2000,
+   "chunk_ticks": 100,
+   "trace_level": 1
+  }
+ },
+ "config": {
+  "large": "{\"agent_energy_cap\":2000,\"agent_energy_init\":1000,\"basal_cost\":1,\"carry_cap\":24,\"chemistry\":{\"activation_max\":64,\"atom_energy_max\":30,\"bond_energy_max\":40,\"max_atoms_per_species\":3,\"max_coeff\":2,\"n_atoms\":3,\"n_reactions\":8,\"n_species\":6,\"p_catalysed\":0.25},\"chunk\":16,\"cond_shift\":7,\"deposit_fraction\":0.1,\"deposit_max\":12,\"emit_cost\":1,\"grasp_cost\":1,\"grasp_units\":1,\"heat_cost\":1,\"heat_units\":8,\"height\":64,\"horizon\":512,\"mobility_shift\":5,\"move_cost\":2,\"n_agents\":16,\"n_sources\":24,\"n_symbols\":4,\"rad_shift\":6,\"react_cost\":1,\"release_cost\":1,\"rock_fraction\":0.12,\"solid_mass\":400,\"source_period_range\":[4,24],\"sun_fraction\":0.35,\"sun_max\":3,\"turn_cost\":1,\"view\":7,\"width\":64}",
+  "default": "{\"agent_energy_cap\":2000,\"agent_energy_init\":300,\"basal_cost\":1,\"carry_cap\":24,\"chemistry\":{\"activation_max\":64,\"atom_energy_max\":30,\"bond_energy_max\":40,\"max_atoms_per_species\":3,\"max_coeff\":2,\"n_atoms\":3,\"n_reactions\":8,\"n_species\":6,\"p_catalysed\":0.25},\"chunk\":16,\"cond_shift\":7,\"deposit_fraction\":0.1,\"deposit_max\":12,\"emit_cost\":1,\"grasp_cost\":1,\"grasp_units\":1,\"heat_cost\":1,\"heat_units\":8,\"height\":32,\"horizon\":512,\"mobility_shift\":5,\"move_cost\":2,\"n_agents\":4,\"n_sources\":6,\"n_symbols\":4,\"rad_shift\":6,\"react_cost\":1,\"release_cost\":1,\"rock_fraction\":0.12,\"solid_mass\":400,\"source_period_range\":[4,24],\"sun_fraction\":0.35,\"sun_max\":3,\"turn_cost\":1,\"view\":7,\"width\":32}",
+  "ood_chem": "{\"agent_energy_cap\":2000,\"agent_energy_init\":1000,\"basal_cost\":1,\"carry_cap\":24,\"chemistry\":{\"activation_max\":64,\"atom_energy_max\":30,\"bond_energy_max\":40,\"max_atoms_per_species\":5,\"max_coeff\":2,\"n_atoms\":5,\"n_reactions\":8,\"n_species\":10,\"p_catalysed\":0.25},\"chunk\":16,\"cond_shift\":7,\"deposit_fraction\":0.1,\"deposit_max\":12,\"emit_cost\":1,\"grasp_cost\":1,\"grasp_units\":1,\"heat_cost\":1,\"heat_units\":8,\"height\":32,\"horizon\":512,\"mobility_shift\":5,\"move_cost\":2,\"n_agents\":4,\"n_sources\":6,\"n_symbols\":4,\"rad_shift\":6,\"react_cost\":1,\"release_cost\":1,\"rock_fraction\":0.12,\"solid_mass\":400,\"source_period_range\":[4,24],\"sun_fraction\":0.35,\"sun_max\":3,\"turn_cost\":1,\"view\":7,\"width\":32}",
+  "dense": "{\"agent_energy_cap\":1510,\"agent_energy_init\":1500,\"basal_cost\":1,\"carry_cap\":24,\"chemistry\":{\"activation_max\":64,\"atom_energy_max\":30,\"bond_energy_max\":40,\"max_atoms_per_species\":3,\"max_coeff\":2,\"n_atoms\":3,\"n_reactions\":12,\"n_species\":8,\"p_catalysed\":0.6},\"chunk\":16,\"cond_shift\":7,\"deposit_fraction\":0.1,\"deposit_max\":12,\"emit_cost\":1,\"grasp_cost\":1,\"grasp_units\":1,\"heat_cost\":1,\"heat_units\":8,\"height\":12,\"horizon\":512,\"mobility_shift\":5,\"move_cost\":2,\"n_agents\":8,\"n_sources\":6,\"n_symbols\":4,\"rad_shift\":6,\"react_cost\":1,\"release_cost\":1,\"rock_fraction\":0.12,\"solid_mass\":60,\"source_period_range\":[4,24],\"sun_fraction\":0.35,\"sun_max\":3,\"turn_cost\":1,\"view\":7,\"width\":12}"
+ },
+ "seeds": {
+  "rule": "worlds.seed_base('E1', config) + i (long run: + 50_000); gen.generate_admitted",
+  "generator_seeds": [
+   4050000,
+   4000000,
+   4000001,
+   4000002,
+   4000003,
+   4000004,
+   4000005,
+   4100000,
+   4100001,
+   4200000,
+   4200001,
+   4300000,
+   4300001
+  ],
+  "seeds_used": [
+   4050000,
+   351964769,
+   4000001,
+   1545691726,
+   4000003,
+   4000004,
+   1456874171,
+   4100000,
+   4100001,
+   2672828452,
+   4200001,
+   4300000,
+   4300001
+  ],
+  "learner_seed_rule": "seed_used + 211; counterfactual policy seed = learner seed ^ 0xC0FFEE"
+ },
+ "code": {
+  "commit": "b30608a42274f29895d7680b33aa8a41db5cd049",
+  "branch": "c6/n",
+  "dirty": false,
+  "dirty_files": [],
+  "procedures_md_git_blob": "2d046221e62d3c32ca372b77ae6863d77cebfc3e"
+ },
+ "dependency_versions": {
+  "python": "3.12.16",
+  "numpy": "2.5.4",
+  "platform": "Linux-6.8.0-59-generic-x86_64-with-glibc2.39",
+  "jax": "0.12.1",
+  "jaxlib": "0.12.1"
+ },
+ "hardware": {
+  "cpu_model": "Intel(R) Xeon(R) Gold 6330 CPU @ 2.00GHz",
+  "affinity": "88-103",
+  "n_affinity_cores": 16,
+  "n_cpus_host": 112,
+  "mem_total_mib": 515597,
+  "loadavg_at_start": [
+   78.98974609375,
+   83.60009765625,
+   85.78466796875
+  ],
+  "CUDA_VISIBLE_DEVICES": "",
+  "OMP_NUM_THREADS": "1",
+  "XLA_FLAGS": "",
+  "gpu_used": false,
+  "loadavg_at_end": [
+   117.189453125,
+   95.44677734375,
+   89.18701171875
+  ]
+ },
+ "started_at": "2026-12-06T05:21:24Z",
+ "finished_at": "2026-12-06T05:27:12Z",
+ "wall_s": 346.1,
+ "cpu_s": 711.7,
+ "raw": {
+  "dir": "/workspace/crucible6-runs/acceptance/E1/20261206T052124Z-b30608a42",
+  "sha256sums_sha256": "da4fa2d0f1ace4cbb3c1f1e47bd659537069ffb7e76ad47dd18fd9995c26d193",
+  "n_files": 8323,
+  "bytes": 42866048,
+  "top_level_files": [
+   "SHA256SUMS",
+   "failures.jsonl",
+   "result.json",
+   "run.log",
+   "worlds.jsonl"
+  ]
+ },
+ "failures": [],
+ "reproduction": "cd crucible6 && git checkout b30608a42274f29895d7680b33aa8a41db5cd049 && CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=1 PYTHONPATH=src taskset -c 88-103 /workspace/venvs/crucible/bin/python -m crucible6.evalx.accept E1 --procs 14",
+ "pilot": false,
+ "scale": "full",
+ "proposed_status": "PASSED (pending independent review)"
+}

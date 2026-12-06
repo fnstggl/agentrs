@@ -1,0 +1,280 @@
+# Crucible 6 engineering acceptance procedures (M1): E1, E2, E6, E10, E12
+
+Workstream N. This file is the **preregistration** of the evidence procedures run by
+`python -m crucible6.evalx.accept <ID>` (MASTER_SPEC Parts 18-19, 23; INTERFACE_CONTRACTS v1.1 sections 2-4, 7).
+It is committed before any evidence run. The runner refuses to produce an evidence record unless this file and
+`crucible6/src` are clean at the recorded commit and this file defines the procedure version (e.g. `E2/v1`).
+Changing a procedure or a criterion after an evidence run requires a new version (`E2/v2`) with a recorded reason
+and a rerun; the old record stays in `crucible6/evidence/<ID>.json` under `previous`.
+
+Engineering acceptance shows that the world **permits** something and behaves as declared. None of it is evidence
+of learning. Status changes in ACCEPTANCE_MANIFEST.json are made by the lead after independent review; this
+workstream only proposes them (docs/status/N.json).
+
+## Common elements
+
+**Commit and environment.** Every record holds the full commit, the dirty flag (must be false), the sha256 and git
+blob of this file, dependency versions, CPU model, affinity, load average, wall and CPU time. Runs use CPU only:
+`CUDA_VISIBLE_DEVICES="" OMP_NUM_THREADS=1 PYTHONPATH=src taskset -c 88-103 python -m crucible6.evalx.accept <ID>
+--procs 14` from `crucible6/`.
+
+**Raw outputs and the committed manifest.** Raw outputs go to `/workspace/crucible6-runs/acceptance/<ID>/<run>/`
+(`<run>` = UTC stamp + short commit) with `SHA256SUMS` over every file. The committed evidence record
+`crucible6/evidence/<ID>.json` (small JSON) holds config, seeds, procedure version, metrics, pass/fail per
+criterion, durations, hardware, the raw directory, its file count and bytes, and the sha256 of its `SHA256SUMS`
+(the committed manifest of the raw outputs).
+
+**World configurations** (`crucible6.evalx.worlds.CONFIGS`; every field is part of a world's identity):
+
+| name | grid | agents | chemistry budget | other |
+|---|---|---|---|---|
+| `default` | 32x32 | 4 | NA3 M3 K6 R8 (default) | WorldConfig() = the L1 training config |
+| `dense` | 12x12 | 8 | K8 R12, p_catalysed 0.6 | solid_mass 60; agent energy 1500, cap 1510 (REACT gains overflow the cap) |
+| `ood_chem` | 32x32 | 4 | NA5 M5 K10 R8 | agent energy 1000 |
+| `large` | 64x64 | 16 | default | 24 sources; agent energy 1000 |
+| `ood_e6` | 32x32 | 4 | NA5 M5 K10 R8 | everything else default (E6 only) |
+
+**World seeds.** Generator seed of world i of (procedure, config) = `PROC_BASE + 100_000 * config_index + i` with
+PROC_BASE E2 2,000,000; E10 3,000,000; E1 4,000,000; E12 5,000,000; E6 6,000,000; config_index in the table order
+(default 0, dense 1, ood_chem 2, large 3, ood_e6 4). Every world comes from `gen.generate_admitted` (deterministic
+seed walk; the seed actually used and the tries are recorded). Pilots use only seeds >= 9,000,000; the L1
+experiment uses 1,000,000-1,000,511 and sealed seeds >= 2^31: all disjoint.
+
+**Test controllers** (`crucible6.evalx.policies`; deterministic, `rng.hash4` on STREAM_LEARNER only):
+`random` (uniform over all action ids); `chemist` (privileged, stateless: reads the hidden reaction table and
+REACTs when its carry enables a reaction, GRASPs reactants/catalysts in front of it, RELEASEs, moves, turns,
+heats, emits); `OnlineLearner` (stateful: integer running value per action from `agent_last_denergy`,
+epsilon-greedy with chemist exploration; its state is checkpointed with the world). These are test controllers,
+not learners.
+
+**Failure accounting.** A unit (world, run) that raises is recorded with its traceback and makes the completion
+criterion fail; nothing is dropped.
+
+## Pilots run before this file was committed (instrument checks only)
+
+All on pilot seeds (>= 9,000,000), never on the evidence seeds below. Raw outputs under
+`/workspace/crucible6-runs/acceptance/<ID>/pilot-*`.
+
+* **E2 pilot 1** (11 worlds: 6 default, 2 dense, 2 ood_chem, 1 large; 2 policies x 2,000 ticks): zero violations of
+  every check (44,000 transitions). Two instrument gaps found and fixed before preregistration: (a) the
+  energy-cap path was never exercised (0 agent-ticks at the cap), so the `dense` cap was lowered from 3000 to 1510;
+  (b) faults were scheduled up to tick 1,010, after most agents had died, so `move_into_heavy_cell` was never
+  applicable; injection ticks moved into the first 100 ticks and power worlds raised to 2 per config.
+* **E2 pilot 2** (same worlds, after the fixes): zero violations; 58/58 injected faults detected, all 9 kinds;
+  coverage per 44,000 transitions: deaths 128, successful REACT 9,834 (1,304 catalysed, 4,942 endothermic),
+  spontaneous reactions 841,286 (33,340 catalysed, 419,791 endothermic), source atom units 71,262, heavy-cell
+  cell-ticks 373,806, MOVEs blocked by a heavy cell 203, same-tick MOVE conflicts 3, agent-ticks at the energy cap
+  2, RELEASE 478, APPLY_HEAT 1,435, EMIT 4,706, GRASP 1,371, MOVE 4,014. E2.C5 minimums are set at roughly a third
+  to a half of 5x these (the evidence run is exactly 5x the pilot's composition), lower for the rare events.
+* **E1, E10, E12 quick runs** (2-3 tiny worlds) and **pilot-scale runs** (E1: 4 worlds x 2,000 ticks + a 4,000-tick
+  long run; E10: 6 worlds x 2 policies x 300 ticks; E12: 4 runs x 1,500 ticks, 9 planned kills, 8 landed): every
+  criterion met. Change made after them: E1's forged-action tick fell back to tick 0 when no agent was alive after
+  the hash-chosen tick; it now falls back to the last tick with an agent able to TURN.
+* **E6 pilot** (300 training / 100 held-out / 100 OOD admitted worlds): see E6 below. After it, the independent
+  review (R-E6-1) was merged and the gating fingerprint changed from the atom-level rewrite class to the
+  species-level law form, with the rewrite class kept as a secondary, non-gating measure.
+
+---
+
+## E1 — persistent world: run, checkpoint, restore, replay with equivalent state  (`E1/v1`)
+
+**Units.** 12 worlds (6 default, 2 dense, 2 ood_chem, 2 large) x 2,000 ticks, trace level 3 (actions, per-tick
+events and per-tick state hashes), checkpoint every 100 ticks, chunk 50; plus 1 long run (default config, generator
+seed E1 base + 50,000) x 20,000 ticks at trace level 1 (actions + chunk summaries + chunk-end hashes), checkpoint
+every 2,000, chunk 100. Policy: `OnlineLearner` (seed = seed_used + 211) whose state is saved with every checkpoint.
+
+**Procedure per unit.** Live run through `kernel.runner.run` into a `kernel.RunStore`, keeping in memory the live
+state hash after every tick and the live learner state at every checkpoint. Then:
+1. restore every checkpoint (`store.load`) and its learner blob;
+2. replay the whole log from the first checkpoint with verification (`store.replay`, every recorded tick hash,
+   event, checkpoint, chunk-end hash and summary checked) and a segment from a hash-chosen checkpoint to a
+   hash-chosen tick;
+3. in a fresh OS process, restore a hash-chosen interior checkpoint (world + learner) and continue with the live
+   policy to the end, regenerating the actions;
+4. replay the whole log on the batched JAX backend (`backend="jaxb"`) with verification;
+5. counterfactual fork: at the latest checkpoint <= T/2 with a living agent (else the latest with a living agent),
+   fork branch `cf` and run the remaining ticks with a different policy (`random`, seed = learner seed ^ 0xC0FFEE);
+   digest the parent run directory (all files except `forks/` and `runner.jsonl`) before and after;
+6. identical-policy fork `rep` at the same checkpoint with a fresh learner restored from the checkpoint;
+7. negative control: a separate run `forged` gets the live log with ONE action changed (at the first tick >=
+   a hash-chosen tick where an agent can afford a TURN, or, if there is none, the last such tick; the action
+   becomes TURN_L, or TURN_R if it was TURN_L),
+   keeping every recorded hash, event and summary; it is replayed with verification.
+
+**Criteria (all must hold).**
+* **E1.C1** >= 10 worlds (+ the long run) complete with joint world+learner checkpoints; no unit fails.
+* **E1.C2** every restored checkpoint hashes to its record AND equals the live state at that tick; every learner
+  blob equals the live learner state (13/13 units).
+* **E1.C3** the full verified replay and the segment replay reproduce the live states with zero divergences
+  (13/13).
+* **E1.C4** the fresh-process continuation regenerates exactly the recorded actions and the live final state hash
+  (13/13).
+* **E1.C5** the jaxb replay verifies and reaches the live final state (13/13).
+* **E1.C6** each counterfactual fork starts from the parent's exact state, diverges from the parent (some later
+  state hash differs), and the parent directory is byte-identical before/after (13/13).
+* **E1.C7** each identical-policy fork reproduces the parent's per-tick state hashes and actions (13/13).
+* **E1.C8** each forged log is rejected by replay at exactly the forged tick + 1 (trace 3: `tick_hash`), or at
+  the first verification point after it (trace 1: the end of the chunk containing it) (13/13).
+
+**Does not establish:** persistence across machines or storage media failure; runs with learner state beyond the
+stand-in learner (the L1 PPO trainer has no checkpoint/resume: review R-K-4); the open run-store defects C6-K-1..3
+(concurrent `init` race, re-checkpoint not repairing a corrupt blob, a parent's resume fallback breaking a fork):
+single writer, no corruption and no parent resume after a fork in this procedure.
+
+## E2 — declared invariants and resource accounting  (`E2/v1`)
+
+**Units.** 55 worlds (30 default, 10 dense, 10 ood_chem, 5 large), each run on the reference backend for 2,000
+ticks under BOTH `random` (seed = seed_used + 17) and `chemist` (seed = seed_used + 29): 110 runs, 220,000
+transitions.
+
+**Checks per transition** (`crucible6.evalx.invariants.TransitionChecker`, written from the contract text,
+independent of the step functions):
+* contract 3.4: energy balance and atom balance against the initial state through the ledgers, no negative
+  quantity, at most one alive agent per cell, alive agents in bounds and not on rock, rock holds no matter, no
+  agent moves into a solid cell (sound bound: pre-tick mass minus everything other agents' successful GRASPs
+  could have removed);
+* resource accounting: per-tick energy change = the tick's `energy_in - energy_out`, per-tick atom change = the
+  tick's `atoms_in`, ledger deltas = the events, `ledger_atoms_out` constant (no matter sink in M1), events
+  non-negative;
+* lifecycle/kinematics (contract 3.1): tick + 1, terrain static, no resurrection, dead agents hold no energy or
+  carry and do not move/turn, death events consistent, energy <= cap, position changes only by a successful MOVE
+  one step in the facing direction, heading changes only by a successful TURN by the declared rotation, signal =
+  s + 1 iff a successful EMIT(s), last_action/last_ok recorded, agent_last_denergy rule (v1.1).
+
+**Checker power.** On the first 2 worlds of each config, during the `chemist` run, each of 9 faults is injected
+into a COPY of a real transition at the first applicable tick >= `5 + hash4(seed_used, 0, STREAM_LEARNER,
+7_000_000 + fault_index) % 100`: heat_leak, atom_creation, ledger_forgery, negative_heat, agent_onto_rock,
+agents_share_cell, move_into_heavy_cell (forged successful MOVE into a certainly-solid cell), teleport (2-cell
+jump), resurrection. The main run continues on the true transition.
+
+**Criteria (all must hold).**
+* **E2.C1** >= 50 admitted worlds; all 110 runs complete 2,000 ticks; no unit fails.
+* **E2.C2** zero violations of the 8 contract 3.4 checks over all transitions.
+* **E2.C3** zero violations of the 4 resource-accounting checks.
+* **E2.C4** zero violations of the 11 lifecycle/kinematic checks.
+* **E2.C5** coverage totals at least: deaths 300; successful REACT 20,000; agent-catalysed reactions with a
+  catalyst 2,000; endothermic agent reactions 5,000; spontaneous reactions 1,500,000 (catalysed 50,000;
+  endothermic 500,000); source atom units in 100,000; heavy (solid, non-rock) cell-ticks 500,000; MOVEs blocked by
+  a heavy cell 300; same-tick MOVE conflicts on one front cell 3; agent-ticks at the energy cap 1; RELEASE 800;
+  APPLY_HEAT 2,000; EMIT 5,000; GRASP 2,000; MOVE 5,000.
+* **E2.C6** every injected fault is detected at its tick by all of its expected checks, and all 9 fault kinds are
+  injected at least once.
+
+**Does not establish:** invariants of the batched backend directly (E10 shows it equals the reference bit for
+bit); behaviour for action ids outside [0, n_actions) (undefined by contract v1.1).
+
+## E6 — hidden-law structures outside the training structural distribution  (`E6/v1`)
+
+**Expected outcome for M1: FAIL.** The independent review (docs/reviews/M1_REVIEW.md R-E6-1, defect C6-E6-1) found
+that every chemistry budget of contract v1 draws from the same fixed rule schema (each side <= 2 units, at most
+one catalyst), so the default and OOD budgets share the same 14 reaction shapes, and that the fingerprints used so
+far called 48-61% of fresh SAME-budget worlds "unseen". This procedure is designed so that a fingerprint artefact
+cannot pass it: every OOD fraction is reported beside the same fraction for fresh same-budget worlds, and the
+gating fingerprint is the structure an agent can actually encounter. Genuine structural OOD needs new rule forms
+(the law-expression language, contract v2 ruling L15); E6 will be rerun on v2 worlds as `E6/v2`.
+
+**Sets** (all ADMITTED by `gen.generate_admitted`: well-formed, stable, nondegenerate, with an intervention
+opportunity and an observable consequence):
+* training: 1,000 worlds, config `default` (the L1 training config), seeds 6,000,000 + i;
+* same-budget baseline (held out): 200 worlds, config `default`, seeds 6,050,000 + i (a held-out world whose
+  seed_used equals a training world's is dropped and counted);
+* out-of-distribution: 200 worlds, config `ood_e6` (ChemistryBudget NA5 M5 K10 R8, everything else default),
+  seeds 6,400,000 + i.
+
+**Gating fingerprint: the law form** (`crucible6.evalx.structure.law_form`; the review's "rewrite shape"): for
+each reaction, the sorted stoichiometric coefficient pattern of each side at the SPECIES level plus whether a
+catalyst is required, e.g. `X + Y -> Z + W [cat]`, `2X -> Y`. A world is *novel* if it has a law form absent from
+the union of the training worlds' law forms. Justification: agents observe species, never atoms (atom types are
+hidden by design), and every coefficient (energies, activation thresholds, masses, conductances, mobilities) and
+every label is excluded, so two worlds with the same law forms present the same kinds of transformation and differ
+only in which species play which role and in numbers; a novel law form is a kind of transformation the training
+worlds never contain. Under contract v1 the expressible universe is 18 forms for ANY budget
+(`structure.law_form_universe`: reactant and product patterns in {1, 2, 1+1}, catalysed or not); 4 of them
+(`X -> Y`, `2X -> 2Y`, with/without catalyst) can never conserve atoms between two distinct compositions, so every
+budget yields at most the same 14 (the default budget's enumerated support has exactly these 14).
+
+**Secondary fingerprints (reported with their own same-budget baseline; NOT gating):**
+* atom-level *rewrite class* (`structure.reaction_class`): the hidden atomic rearrangement, canonical under
+  renaming of atom types, plus catalysis (e.g. `AB + CDE -> ABC + DE`); with the exhaustively enumerated default
+  support (166 classes). It separates the budgets, but only because OOD molecules have 4-5 atoms and up to 5
+  interacting atom types: extrapolation along the composition-size axis of the same law form, invisible to an
+  agent except through which species can transform into which;
+* molecule-size motif (`gen.fingerprint.reaction_motif`) and WL topology hash of the species/reaction graph (the
+  latter is so fine that same-budget worlds look novel too);
+* functional novelty: whether a novel structure's reaction fired spontaneously in the 2,000-tick admission run or
+  is an obtainable exothermic reaction (an intervention opportunity).
+
+**Pilot (seeds >= 9,600,000; run with the rewrite class as the then-candidate primary, before the review).** Non-
+admitted chemistries (1,000 training, 300 held-out, 300 OOD): 151 of the 166 support classes seen in training;
+2/294 held-out and 188/229 OOD worlds with reactions novel by rewrite class. Admitted worlds (300 / 100 / 100;
+raw `acceptance/E6/pilot-pilot-20261206T045304Z-*`): rewrite-class novelty held-out 8/100, OOD 74/100 (all outside
+the default support; novel classes involve 4-5-atom molecules in 272 of 297 occurrences); 73/74 novel OOD worlds
+functional; size-motif novelty held-out 0/100, OOD 69/100; WL novelty held-out 75/100, OOD 100/100. Law forms
+were not computed in that pilot; the review measured 14 = 14 shapes. The thresholds below apply to law forms.
+
+**Criteria (all must hold; gating fingerprint = law form).**
+* **E6.C1** all 1,000 / 200 / 200 admitted worlds generated (held-out after dropping duplicates); no failure.
+* **E6.C2** OOD worlds with a novel law form: Wilson 95% lower bound >= 0.50.
+* **E6.C3** same-budget baseline: held-out worlds with a novel law form: Wilson 95% upper bound <= 0.10.
+* **E6.C4** OOD minus baseline: unpaired bootstrap (10,000 resamples, seed 6) 95% CI lower bound >= 0.40.
+* **E6.C5** among OOD worlds with a novel law form, the fraction where a novel-form reaction fired spontaneously
+  in the admission run or is an obtainable exothermic reaction: Wilson 95% lower bound >= 0.50 (fails if there is
+  no novel OOD world).
+
+**Does not establish:** that learners can discover or transfer to any structure (L2/L4). A FAIL here is the
+expected and correct M1 result, not a defect of this procedure.
+
+## E10 — reference and batched backends share validated semantics  (`E10/v1`, M1 scope)
+
+**Units.** 55 worlds (30 default, 10 dense, 10 ood_chem, 5 large) x 2 policies (`random` seed_used + 101;
+`chemist` seed_used + 103) x 1,000 ticks: 110 trajectories.
+
+**Procedure.** Phase A (reference, worker processes): closed-loop `ref.step` runs record actions, the canonical
+state digest after every tick (`kernel.canon.state_digest`) and a canonical digest of every tick's events (sorted
+keys, int64, reaction counts truncated to the world's R). Phase B (JAX on CPU, one process): the recorded actions
+drive (1) `jaxb.step` per world, comparing state and events digests after every tick; (2) `jaxb.batch_step` with
+all trajectories of a config in ONE batch (different reaction and source counts: padded layout), every tick;
+(3) `jaxb.rollout` and (4) `jaxb.batch_rollout` (scan, chunk="auto"), final states. Power control: per config,
+the first trajectory is re-run through `jaxb.step` with one action changed (first tick >= `T // 10 +
+hash4(seed_used, 0, STREAM_LEARNER, 8_000_000) % (T // 2)` with an agent able to TURN; TURN_L <-> TURN_R).
+
+**Criteria (all must hold).**
+* **E10.C1** >= 50 admitted worlds; all 110 reference trajectories recorded and compared; no unit fails.
+* **E10.C2** `jaxb.step`: state digest and events digest equal after every tick of every trajectory.
+* **E10.C3** `jaxb.batch_step` (one batch per config): equal after every tick of every trajectory.
+* **E10.C4** `jaxb.rollout` and `jaxb.batch_rollout` final states equal the reference final state.
+* **E10.C5** each power control's first mismatch is exactly the perturbed tick (4/4 configs).
+
+**Does not establish:** semantics across world *scales* in the M7 sense (coarse-grained vs fine worlds); GPU or
+multi-host backends.
+
+## E12 — experiments resume reproducibly after interruption  (`E12/v1`)
+
+**Units.** 12 runs (6 default, 3 dense, 3 ood_chem) x 1,500 ticks, each a recorded world experiment executed as a
+separate OS process (`python -m crucible6.evalx.proc_e12 job ...`): `kernel.runner` on the reference backend,
+trace level 3, checkpoint every 100, chunk 25, durable (fsynced) writes, `OnlineLearner` (seed_used + 307) whose
+state is checkpointed with the world.
+
+**Procedure per run.** (1) Reference: the job command runs uninterrupted into its own store. (2) Interrupted: the
+identical command, into a second store, is SIGKILLed per `proc_e12.kill_plan(seed_used)`: 2 kills (one external,
+one internal, hash-chosen order) plus a third of hash-chosen kind in about half of the runs. Positions are fractions
+(hash-chosen) of the run REMAINING at each attempt: external = the orchestrator polls the committed log and kills
+when it reaches the target tick, after a further hash-chosen 0-30 ms delay (an arbitrary point of the process's
+work); internal = the job kills itself at the k-th occurrence of a write-protocol stage (after a chunk's actions /
+events / hashes payload, after its commit record, after checkpoint blobs, after a checkpoint record) or mid-tick
+(between the policy call and the transition at a target tick). After the planned kills the identical command is
+re-invoked until it completes. (3) Compare with the reference and replay-verify the interrupted store.
+
+**Criteria (all must hold).**
+* **E12.C1** >= 10 runs; every run has >= 1 landed kill (SIGKILL while its final checkpoint was not yet
+  committed); >= 20 landed kills in total, >= 8 external and >= 8 internal; no unit fails.
+* **E12.C2** every interrupted run completes with the reference's final state hash (12/12).
+* **E12.C3** history digest (hash-chained log) and final learner state equal the reference (12/12).
+* **E12.C4** the committed `log/` and `checkpoints/` directories are byte-identical to the reference's (abandoned
+  tails set aside), no referenced blob missing (12/12).
+* **E12.C5** every resumed run passes a full verified replay (every tick's state hash) (12/12).
+
+**Does not establish:** recovery from machine/power loss (fsync ordering is exercised but not a real power cut);
+resumption of the L1 PPO training loop (`learn/train.py`, `scripts/l1_run.py` have no checkpoint/resume: review
+R-K-4; proposed to workstream EL in docs/status/N.json), so E12 covers kernel-recorded world experiments with a
+stand-in stateful learner only; concurrent writers and storage corruption (C6-K-1, C6-K-2).
