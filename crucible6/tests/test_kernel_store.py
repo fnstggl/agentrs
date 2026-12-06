@@ -51,9 +51,23 @@ def tree_digest(path: Path, skip=()):
     return out
 
 
+def rechain(store: RunStore, rid: str):
+    """Recompute the hash chain of a run's chunk records after a deliberate edit (what a forger would do)."""
+    logd = store.run_dir(rid) / "log"
+    ck = store._scan_ckpts(rid)
+    prev = ck[min(ck)]["state_sha"]
+    for rec in store._scan_chunks_unchecked(rid):
+        rec.pop("record_sha", None)
+        rec["prev"] = prev
+        raw = st._json_bytes(rec)
+        (logd / f"{rec['tick0']:012d}.json").write_bytes(raw)
+        prev = hashlib.sha256(raw).hexdigest()
+    store._reset_cache()
+
+
 def rewrite_chunk_actions(store: RunStore, rid: str, tick: int, agent: int = 0, delta: int = 1):
-    """A *consistent* forgery: change one recorded action and update the chunk record's checksum, so only
-    re-execution can notice."""
+    """A *consistent* forgery: change one recorded action, update the chunk record's checksum and re-chain the
+    records, so only re-execution can notice."""
     for rec in store.chunks(rid):
         if rec["tick0"] <= tick < rec["tick0"] + rec["ticks"]:
             a = store.chunk_actions(rid, rec)
@@ -62,8 +76,9 @@ def rewrite_chunk_actions(store: RunStore, rid: str, tick: int, agent: int = 0, 
             logd = store.run_dir(rid) / "log"
             (logd / rec["files"]["actions"]["name"]).write_bytes(data)
             rec["files"]["actions"].update(sha256=hashlib.sha256(data).hexdigest(), size=len(data))
+            rec.pop("record_sha")
             (logd / f"{rec['tick0']:012d}.json").write_bytes(st._json_bytes(rec))
-            store._reset_cache()
+            rechain(store, rid)
             return
     raise AssertionError("tick not in log")
 
@@ -226,6 +241,27 @@ def test_raw_tampering_is_log_corruption(tmp_path, cfg):
         store.head_tick
 
 
+def test_chunk_records_are_hash_chained(tmp_path, cfg):
+    store, res, _, _ = do_run(tmp_path, cfg, "r", n=100, trace=1, ckpt=50, chunk=10)
+    recs = store.chunks()
+    assert recs[0]["prev"] == store.checkpoints()[0]["state_sha"]
+    assert all(b["prev"] == a["record_sha"] for a, b in zip(recs, recs[1:]))
+    assert store.history_digest == recs[-1]["record_sha"]
+    # editing a committed record (here: its summary) without re-chaining is detected without any replay
+    rec = recs[3]
+    rec.pop("record_sha")
+    rec["summary"]["energy_in"] += 1
+    (store.run_dir() / "log" / f"{rec['tick0']:012d}.json").write_bytes(st._json_bytes(rec))
+    store._reset_cache()
+    with pytest.raises(LogCorrupt, match="chain"):
+        store.chunks()
+    # a forger who re-chains passes the integrity scan but not replay (summary check at that chunk's end)
+    rechain(store, "r")
+    with pytest.raises(ReplayDivergence) as ei:
+        store.verify(dummy_step)
+    assert ei.value.kind == "summary" and ei.value.tick == rec["tick0"] + rec["ticks"]
+
+
 # ---------------------------------------------------------------------------------------------- forks
 def test_fork_shares_history_and_diverges_independently(tmp_path, cfg):
     store, res, params, s0 = do_run(tmp_path, cfg, "p", n=200, trace=3, ckpt=50, chunk=25)
@@ -239,6 +275,7 @@ def test_fork_shares_history_and_diverges_independently(tmp_path, cfg):
     cm = json.loads((tmp_path / "runs" / child / "manifest.json").read_text())
     assert cm["parent"] == {"run_id": "p", "sha": sha100, "tick": 100}
     assert not list((tmp_path / "runs" / child / "log").iterdir())
+    assert RunStore(tmp_path, child).history_digest == sha100
     # child: a different policy from tick 100 (the counterfactual)
     cs = RunStore(tmp_path, child, durable=False)
     cres = runner.run(cfg, SEED, hash_policy(cfg, 2), 150, cs, checkpoint_every=50, trace_level=3,

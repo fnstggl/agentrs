@@ -65,7 +65,8 @@ JOB = textwrap.dedent('''
     store = st.RunStore(root, run_id)
     res = runner.run(cfg, 7, policy, n_ticks, store, checkpoint_every=ckpt, trace_level=3, step_fn=step,
                      params=params, state0=s0, chunk_ticks=chunk, save_learner=L.save, load_learner=L.load)
-    print(json.dumps({"tick": res.tick, "sha": res.sha, "resumed_from": res.resumed_from}))
+    print(json.dumps({"tick": res.tick, "sha": res.sha, "resumed_from": res.resumed_from,
+                      "history": res.history_digest}))
 ''')
 
 
@@ -113,7 +114,7 @@ def test_resume_after_sigkill_reaches_same_final_hash(tmp_path, baseline, crash)
     r2 = _job(tmp_path, root, "e12", "none")
     assert r2.returncode == 0, r2.stderr
     out = json.loads(r2.stdout.strip().splitlines()[-1])
-    assert out["tick"] == N_TICKS and out["sha"] == base["sha"]
+    assert out["tick"] == N_TICKS and out["sha"] == base["sha"] and out["history"] == base["history"]
     assert out["resumed_from"] is not None and out["resumed_from"] < N_TICKS
     rd = root / "runs" / "e12"
     assert _tree(rd / "log") == base_log

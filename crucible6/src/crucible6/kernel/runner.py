@@ -37,6 +37,7 @@ class RunResult:
     ticks_run: int
     resumed_from: int | None
     wall_s: float
+    history_digest: str | None = None
 
     @property
     def ticks_per_s(self) -> float:
@@ -135,8 +136,9 @@ def run(cfg: WorldConfig, seed: int, policy_fn: PolicyFn, n_ticks: int, store: R
     store.write_runner_meta({"kind": "session", "started_at": started, "from_tick": from_tick, "to_tick": tick,
                              "resumed_from": resumed_from, "wall_s": round(wall, 6),
                              "ticks_per_s": round((tick - from_tick) / wall, 3) if wall > 0 else None,
-                             "trace_level": level, "chunk_ticks": chunk_ticks, "checkpoint_every": checkpoint_every})
-    return RunResult(store.run_id, state, tick, sha, tick - from_tick, resumed_from, wall)
+                             "trace_level": level, "chunk_ticks": chunk_ticks, "checkpoint_every": checkpoint_every,
+                             "final_sha": sha, "history_digest": store.history_digest})
+    return RunResult(store.run_id, state, tick, sha, tick - from_tick, resumed_from, wall, store.history_digest)
 
 
 __all__ = ["run", "RunResult", "generate_world"]

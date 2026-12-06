@@ -28,10 +28,12 @@ summaries: two identical runs produce byte-identical blobs, logs and checkpoint 
 """
 from __future__ import annotations
 
+import copy
 import dataclasses
 import datetime as _dt
 import errno
 import fcntl
+import functools
 import hashlib
 import io
 import json
@@ -156,7 +158,17 @@ def _npy_load(data: bytes) -> np.ndarray:
     return np.load(io.BytesIO(data), allow_pickle=False)
 
 
+@functools.lru_cache(maxsize=1)
+def _code_commit_cached() -> tuple:
+    return tuple(sorted(_code_commit().items()))
+
+
 def code_commit() -> dict:
+    """Git commit of the crucible6 sources (metadata only, looked up once per process)."""
+    return dict(_code_commit_cached())
+
+
+def _code_commit() -> dict:
     """Git commit of the crucible6 sources (metadata only); None when git or the repository is unavailable."""
     here = Path(__file__).resolve().parent
     out = {"commit": None, "dirty": None}
@@ -437,19 +449,35 @@ class RunStore:
                 out[int(rec["tick"])] = rec
         return out
 
-    def _scan_chunks(self, run_id: str) -> list[dict]:
+    def _scan_chunks_unchecked(self, run_id: str) -> list[dict]:
         d = self.runs_dir / run_id / "log"
         recs = []
         if d.is_dir():
             for p in sorted(d.glob("*.json")):
                 if p.name.startswith("."):
                     continue
-                recs.append(json.loads(p.read_text()))
+                raw = p.read_bytes()
+                rec = json.loads(raw)
+                rec["record_sha"] = _sha(raw)          # in memory only: identity of the committed record
+                recs.append(rec)
         recs.sort(key=lambda r: r["tick0"])
+        return recs
+
+    def _scan_chunks(self, run_id: str) -> list[dict]:
+        recs = self._scan_chunks_unchecked(run_id)
         for a, b in zip(recs, recs[1:]):
             if b["tick0"] != a["tick0"] + a["ticks"]:
                 raise LogCorrupt(f"run {run_id}: committed log is not contiguous at tick {a['tick0'] + a['ticks']}"
                                  f" (next chunk starts at {b['tick0']})")
+            if b.get("prev") != a["record_sha"]:
+                raise LogCorrupt(f"run {run_id}: chunk record at tick {b['tick0']} does not chain to its predecessor")
+        if recs:
+            ck = self._scan_ckpts(run_id) if run_id != self.run_id or self._ckpts is None else self._ckpts
+            if not ck or recs[0]["tick0"] != min(ck):
+                raise LogCorrupt(f"run {run_id}: log starts at {recs[0]['tick0']}, first checkpoint at "
+                                 f"{min(ck) if ck else None}")
+            if recs[0].get("prev") != ck[min(ck)]["state_sha"]:
+                raise LogCorrupt(f"run {run_id}: first chunk does not chain to the run's start state")
         return recs
 
     def _ensure_index(self) -> None:
@@ -457,10 +485,11 @@ class RunStore:
             rid = self.run_dir().name
             self.manifest  # noqa: B018 (validates the run)
             self._ckpts = self._scan_ckpts(rid)
-            self._chunks = self._scan_chunks(rid)
-            if self._chunks and self._ckpts and self._chunks[0]["tick0"] != min(self._ckpts):
-                raise LogCorrupt(f"run {rid}: log starts at {self._chunks[0]['tick0']}, first checkpoint at "
-                                 f"{min(self._ckpts)}")
+            try:
+                self._chunks = self._scan_chunks(rid)
+            except BaseException:
+                self._ckpts = None
+                raise
 
     @property
     def start_tick(self) -> int | None:
@@ -474,6 +503,15 @@ class RunStore:
         if self._chunks:
             return self._chunks[-1]["tick0"] + self._chunks[-1]["ticks"]
         return self.start_tick
+
+    @property
+    def history_digest(self) -> str | None:
+        """Identity of the run's whole recorded history: the sha256 of the last chunk record (records are hash
+        chained, the first one to the run's start state, a fork's start state to its parent's checkpoint)."""
+        self._ensure_index()
+        if self._chunks:
+            return self._chunks[-1]["record_sha"]
+        return self._ckpts[min(self._ckpts)]["state_sha"] if self._ckpts else None
 
     @property
     def head_tick(self) -> int | None:
@@ -493,7 +531,7 @@ class RunStore:
     def chunks(self, run_id: str | None = None) -> list[dict]:
         if run_id is None or run_id == self.run_id:
             self._ensure_index()
-            return list(self._chunks)
+            return copy.deepcopy(self._chunks)
         return self._scan_chunks(run_id)
 
     # ------------------------------------------------------------------ lineage (forks share parent history)
@@ -694,13 +732,16 @@ class RunStore:
             self._write(logd / name, data)
             files[kind] = {"name": name, "sha256": _sha(data), "size": len(data)}
             _fault(f"append:{kind}_written")
+        prev = self._chunks[-1]["record_sha"] if self._chunks else self._ckpts[min(self._ckpts)]["state_sha"]
         rec = {"format": CHUNK_FORMAT, "tick0": int(tick0), "ticks": T, "n_agents": A, "trace_level": level,
                "files": files, "summary": dict(summary) if (level >= 1 and summary is not None) else None,
-               "end_state_hash": end_state_hash}
-        self._write(logd / f"{stem}.json", _json_bytes(rec))
+               "end_state_hash": end_state_hash, "prev": prev}
+        raw = _json_bytes(rec)
+        self._write(logd / f"{stem}.json", raw)
         _fault("append:committed")
+        rec["record_sha"] = _sha(raw)
         self._chunks.append(rec)
-        return rec
+        return dict(rec)
 
     def write_runner_meta(self, record: Mapping) -> None:
         """Append one line of wall-clock metadata (never hashed, never replayed; a torn last line is ignored)."""
