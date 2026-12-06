@@ -43,11 +43,13 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from . import recordbook as rb
 from .labelling import labels_of
-from .spec import ATTACH, BUILD_KINDS, DETACH, DIRS, GRASP, MARK, PUSH, USE_KINDS, ArtifactSpec
+from .spec import ATTACH, BUILD_KINDS, DETACH, DIRS, GRASP, INSCRIBE, MARK, PUSH, READ, USE_KINDS, ArtifactSpec
 
 I64 = np.int64
 TRACKER_FORMAT = "crucible6.artifacts.tracker/1"
+TRACKER_FORMAT_2 = "crucible6.artifacts.tracker/2"      # + the record book (v4 worlds)
 
 
 @dataclass
@@ -96,32 +98,42 @@ class TrackerState:
     tick: int
     info: dict                                # id -> ArtifactInfo (treated as immutable; copied on write)
     init_records: tuple = ()
+    book: object = None                       # recordbook.BookState (v4 worlds with cell_record), else None
 
     # ------------------------------------------------------------------ canonical serialisation (E12 resume)
     def to_bytes(self) -> bytes:
         H, W = self.art.shape
-        head = {"format": TRACKER_FORMAT, "H": H, "W": W, "next_id": int(self.next_id), "tick": int(self.tick),
+        head = {"format": TRACKER_FORMAT if self.book is None else TRACKER_FORMAT_2, "H": H, "W": W,
+                "next_id": int(self.next_id), "tick": int(self.tick),
                 "info": [self.info[k].to_json() for k in sorted(self.info)]}
+        if self.book is not None:
+            head["book"] = rb.book_to_json(self.book)
         hb = json.dumps(head, sort_keys=True, separators=(",", ":")).encode()
         buf = io.BytesIO()
         buf.write(len(hb).to_bytes(8, "little"))
         buf.write(hb)
         buf.write(np.ascontiguousarray(self.art, dtype="<i8").tobytes())
         buf.write(np.ascontiguousarray(self.part, dtype="<i8").tobytes())
+        if self.book is not None:
+            for a in rb.book_arrays(self.book):
+                buf.write(a.tobytes())
         return buf.getvalue()
 
     @classmethod
     def from_bytes(cls, data: bytes) -> "TrackerState":
         n = int.from_bytes(data[:8], "little")
         head = json.loads(data[8:8 + n].decode())
-        if head.get("format") != TRACKER_FORMAT:
+        if head.get("format") not in (TRACKER_FORMAT, TRACKER_FORMAT_2):
             raise ValueError(f"not a tracker state: {head.get('format')!r}")
         H, W = int(head["H"]), int(head["W"])
         off = 8 + n
         art = np.frombuffer(data, "<i8", H * W, off).reshape(H, W).astype(I64)
         part = np.frombuffer(data, "<i8", H * W, off + 8 * H * W).reshape(H, W).astype(I64)
         info = {int(d["id"]): ArtifactInfo.from_json(d) for d in head["info"]}
-        return cls(art=art, part=part, next_id=int(head["next_id"]), tick=int(head["tick"]), info=info)
+        book = None
+        if head["format"] == TRACKER_FORMAT_2:
+            book, _ = rb.book_from(head["book"], data, off + 16 * H * W, H, W)
+        return cls(art=art, part=part, next_id=int(head["next_id"]), tick=int(head["tick"]), info=info, book=book)
 
     def sha256(self) -> str:
         return hashlib.sha256(self.to_bytes()).hexdigest()
@@ -132,14 +144,16 @@ class TrackerState:
 
 # ====================================================================== shape hash (copy detection, 6.3 step 7)
 def shape_hash(state, mask: np.ndarray) -> str:
-    """sha256 of the component's canonical relative layout: rows (dy, dx, matter[K], bond E, bond S, mark) from its
-    min corner, sorted, minimised over the 4 rotations (contract 6.3 step 7). Translation and rotation invariant;
-    sensitive to composition, bond strengths and marks."""
+    """sha256 of the component's canonical relative layout: rows (dy, dx, matter[K], bond E, bond S, mark[, record
+    symbols L_rec]) from its min corner, sorted, minimised over the 4 rotations (contract 6.3 step 7; v4 3.8: records
+    included, so a copied inscription has the same hash). Translation and rotation invariant; sensitive to
+    composition, bond strengths, marks and records. States without ``cell_record`` hash exactly as before."""
     ys, xs = np.nonzero(mask)
     if ys.size == 0:
         return hashlib.sha256(b"").hexdigest()
     m = np.asarray(state["cell_matter"])[ys, xs].astype(I64)
     mk = np.asarray(state["cell_mark"])[ys, xs].astype(I64) if "cell_mark" in state else np.zeros(ys.size, I64)
+    rc = np.asarray(state["cell_record"])[ys, xs].astype(I64) if "cell_record" in state else None
     B = np.asarray(state["cell_bond"]) if "cell_bond" in state else None
     H, W = mask.shape
     edges = []
@@ -169,7 +183,8 @@ def shape_hash(state, mask: np.ndarray) -> str:
         rows = []
         for i, p in enumerate(pts):
             q = pos[p]
-            rows.append((q[0], q[1], *m[i].tolist(), bonds.get((q, 0), 0), bonds.get((q, 1), 0), int(mk[i])))
+            row = (q[0], q[1], *m[i].tolist(), bonds.get((q, 0), 0), bonds.get((q, 1), 0), int(mk[i]))
+            rows.append(row if rc is None else row + tuple(rc[i].tolist()))
         rows.sort()
         blob = np.asarray(rows, dtype="<i8").tobytes()
         if best is None or blob < best:
@@ -188,6 +203,10 @@ def describe(state, mask: np.ndarray, with_shape: bool = True) -> dict:
         out["bond_units"] = 0
     out["composition"] = np.asarray(state["cell_matter"])[mask].astype(I64).sum(0).tolist()
     out["marks"] = int((np.asarray(state["cell_mark"])[mask] > 0).sum()) if "cell_mark" in state else 0
+    if "cell_record" in state:
+        rec = np.asarray(state["cell_record"])[mask]
+        out["records"] = int((rec != 0).any(-1).sum())
+        out["record_symbols"] = int((rec != 0).sum())
     if n:
         ys, xs = np.nonzero(mask)
         out["bbox"] = [int(ys.min()), int(xs.min()), int(ys.max()), int(xs.max())]
@@ -200,8 +219,11 @@ def describe(state, mask: np.ndarray, with_shape: bool = True) -> dict:
 
 # ====================================================================== the tracker
 class Tracker:
-    def __init__(self, spec_or_cfg):
+    def __init__(self, spec_or_cfg, order=None):
+        """``order``: optional ``tick -> agent order`` (e.g. ``lambda t: rng.agent_order(np, params["seed"], t, A)``,
+        evaluator side) used by the record book to order same-tick INSCRIBE / READ on the same cell exactly."""
         self.spec = spec_or_cfg if isinstance(spec_or_cfg, ArtifactSpec) else ArtifactSpec.from_config(spec_or_cfg)
+        self.order = order
 
     # ------------------------------------------------------------------ init
     def init(self, state) -> TrackerState:
@@ -222,7 +244,12 @@ class Tracker:
             records.append({"tick": t, "kind": "create", "id": nid, "parents": [], "absorbed": [], "agents": {},
                             "init": True, **describe(state, C)})
             nid += 1
-        return TrackerState(art=art, part=art.copy(), next_id=nid, tick=t, info=info, init_records=tuple(records))
+        book = None
+        if "cell_record" in state:                            # v4: the record book (authors, readers, motion)
+            book, brec = rb.book_init(state, t)
+            records.extend(brec)
+        return TrackerState(art=art, part=art.copy(), next_id=nid, tick=t, info=info, init_records=tuple(records),
+                            book=book)
 
     # ------------------------------------------------------------------ step
     def step(self, ts: TrackerState, state, events) -> tuple[TrackerState, list[dict]]:
@@ -301,6 +328,11 @@ class Tracker:
         ev = events or {}
         acts, ok = ev.get("actions"), ev.get("ok")
         front, adir = ev.get("act_front"), ev.get("act_dir")
+        inv = {}                                          # tick-start location -> final cell (moved content)
+        if o is not None:
+            for c_lin in np.flatnonzero(o >= 0):
+                if int(o[c_lin]) != int(c_lin):
+                    inv[int(o[c_lin])] = (int(c_lin) // W, int(c_lin) % W)
         if acts is not None and ok is not None and front is not None:
             acts, ok, front = np.asarray(acts), np.asarray(ok), np.asarray(front)
             adir = np.asarray(adir) if adir is not None else None
@@ -322,16 +354,18 @@ class Tracker:
                     cands = [f, sp.edge_target(f, d, arg)]
                 else:
                     cands = [f]
+                # content that was at f and was pushed away this tick (records follow their matter, v4 3.5)
+                cands += [inv[c[0] * W + c[1]] for c in list(cands) if (c[0] * W + c[1]) in inv]
                 cands = [c for c in cands if sp.in_bounds(*c)]
                 aid = next((int(new_art[c]) for c in cands if new_art[c] > 0), 0)
-                if aid == 0 and kind in (DETACH, GRASP):
+                if aid == 0 and kind in (DETACH, GRASP, READ, INSCRIBE):
                     aid = next((int(P[c]) for c in cands if P[c] > 0), 0)
                 if aid == 0:
                     continue
                 tgt = modify if kind in BUILD_KINDS else use
                 tgt.setdefault(aid, {})
                 tgt[aid][i] = tgt[aid].get(i, 0) + 1
-                if kind in (ATTACH, MARK):
+                if kind in (ATTACH, MARK, INSCRIBE):
                     attachers.setdefault(aid, {})
                     attachers[aid][i] = attachers[aid].get(i, 0) + 1
 
@@ -380,7 +414,12 @@ class Tracker:
                         "shape_hash": None}
                 records.append({"tick": t, "kind": kind, "id": aid, "parents": [], "absorbed": [], "agents": agents,
                                 **cache[aid]})
-        return TrackerState(art=new_art, part=new_part, next_id=nid, tick=t, info=info), records
+        book = ts.book
+        if book is not None and "cell_record" in state:
+            order = None if self.order is None else self.order(t - 1)
+            book, brec = rb.book_step(book, state, events, sp, order=order)
+            records.extend(brec)
+        return TrackerState(art=new_art, part=new_part, next_id=nid, tick=t, info=info, book=book), records
 
     # ------------------------------------------------------------------ queries
     def summary(self, ts: TrackerState, state) -> dict:

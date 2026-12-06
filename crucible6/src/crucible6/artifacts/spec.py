@@ -23,9 +23,11 @@ REL_OFF = (3, 0, 1)                           # ATTACH/DETACH rel 0 left, 1 ahea
 WAIT, MOVE, TURN_L, TURN_R, GRASP, RELEASE, REACT, APPLY_HEAT, EMIT = (
     "WAIT", "MOVE", "TURN_L", "TURN_R", "GRASP", "RELEASE", "REACT", "APPLY_HEAT", "EMIT")
 ATTACH, DETACH, PUSH, ACTIVATE, MARK, EXEC = "ATTACH", "DETACH", "PUSH", "ACTIVATE", "MARK", "EXEC"
+MEASURE, INSCRIBE, READ, VERIFY = "MEASURE", "INSCRIBE", "READ", "VERIFY"     # contract v4 3.2
 
-BUILD_KINDS = frozenset({ATTACH, DETACH, RELEASE, GRASP, MARK})   # 6.3 step 6: `build` (modify) attribution
-USE_KINDS = frozenset({ACTIVATE, EXEC, PUSH})                     # 6.3 step 6: `use` attribution
+# 6.3 step 6 attribution (v4 3.8: INSCRIBE is `build`, READ is `use`)
+BUILD_KINDS = frozenset({ATTACH, DETACH, RELEASE, GRASP, MARK, INSCRIBE})
+USE_KINDS = frozenset({ACTIVATE, EXEC, PUSH, READ})
 
 
 @dataclass(frozen=True)
@@ -41,6 +43,8 @@ class ArtifactSpec:
     bond_energy: int = 4
     bond_max: int = 4
     push_max_cells: int = 8
+    factors: tuple = ()       # schema.action_factors(cfg) when available (v3/v4 ids); () = contract v2 arithmetic
+    record_len: int = 0       # v4 L_rec (0: no records)
 
     # ------------------------------------------------------------------ construction
     @classmethod
@@ -53,6 +57,12 @@ class ArtifactSpec:
             if m2 is not None:
                 base.update(n_marks=int(m2.n_marks), bond_energy=int(m2.bond_energy), bond_max=int(m2.bond_max),
                             push_max_cells=int(m2.push_max_cells))
+            table = schema_action_factors(cfg)
+            if table is not None and (getattr(cfg, "m3", None) is not None or getattr(cfg, "m4", None) is not None):
+                base["factors"] = tuple((str(k), int(a)) for k, a in table)   # v3/v4 ids: the lead's schema decides
+            if getattr(cfg, "m4", None) is not None:
+                from .. import schema
+                base["record_len"] = int(schema.record_len(cfg))
             return cls(**base)
         return cls(H=int(cfg.H), W=int(cfg.W), A=int(cfg.A), K=int(cfg.K), NA=int(cfg.NA),
                    n_symbols=int(cfg.n_symbols), v2=True, n_marks=int(cfg.n_marks), bond_energy=int(cfg.bond_energy),
@@ -65,6 +75,8 @@ class ArtifactSpec:
 
     @property
     def n_actions(self) -> int:
+        if self.factors:
+            return len(self.factors)
         return self.v1_n_actions + (10 + self.n_marks if self.v2 else 0)
 
     def a_grasp(self, k: int) -> int:
@@ -114,6 +126,11 @@ class ArtifactSpec:
 
     def decode(self, a: int) -> tuple[str, int]:
         """(kind, argument) of action id ``a`` (contract v1.1 3.1 / v2 3.3)."""
+        if self.factors:
+            a = int(a)
+            if not 0 <= a < len(self.factors):
+                raise ValueError(f"action id {a} outside [0, {len(self.factors)})")
+            return self.factors[a]
         a = int(a)
         K, S, b = self.K, self.n_symbols, self.v1_n_actions
         if a == 0:
@@ -148,6 +165,19 @@ class ArtifactSpec:
             if a == b + 9 + self.n_marks:
                 return EXEC, 0
         raise ValueError(f"action id {a} outside [0, {self.n_actions})")
+
+    def action_id(self, kind: str, arg: int = 0) -> int:
+        """The flat id of (kind, arg) from the schema table (v3/v4 worlds), e.g. ("INSCRIBE", 0), ("READ", 0)."""
+        key = (str(kind), int(arg))
+        if self.factors:
+            try:
+                return self.factors.index(key)
+            except ValueError:
+                raise ValueError(f"no action {key} in this world") from None
+        for a in range(self.n_actions):
+            if self.decode(a) == key:
+                return a
+        raise ValueError(f"no action {key} in this world")
 
     # ------------------------------------------------------------------ geometry
     def in_bounds(self, y: int, x: int) -> bool:

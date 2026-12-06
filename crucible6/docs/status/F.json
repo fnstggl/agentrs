@@ -1107,5 +1107,66 @@
    "generator (CD): extend G3's no-ambient-consumer check to the chamber site chosen by the layout (or report it), and prefer exothermic/mildly endothermic gated reactions so windows are reachable at lit heat.",
    "E5g with law conditions: the law arm is consistently lower (14% vs 26% with v6); reaction-condition expressions can block the gated reaction in the chamber cell; a law-aware designer (evaluate rx_cond in the chamber's context before testing) is a further F step."
   ]
+ },
+ "M4": {
+  "assignment": "records as artifacts (contract v4 3.8: author and reader attribution, motion with matter, destruction, removal probe and placebos) and the E9 claim-strip helper (N17 / Q-E9-1)",
+  "branch": "c6/f4 (worktree /workspace/agentrs-wt-c6-f4, from origin/feat a1588af79)",
+  "implemented": {
+   "artifacts/recordbook.py": "BookState (record id per cell, last cell_record, last agent_speech, RecordInfo registry). Per tick: INSCRIBE -> new record (author, tick, cell, exact symbols = the inscriber's start-of-tick speech buffer, cross-checked with events['inscribed']); READ -> attributed to the record whose symbols the reader received (agent_read), at its front cell or pushed next to it, earlier same-tick inscriptions first in action order; record_moved via events['origin']; record_destroyed with cause cleared (matter gone, 5.7) | overwritten (by agent) | erased (blank INSCRIBE) | transient (written and destroyed in the same tick); record_unexplained for any non-blank record no event accounts for. Optional order fn (evaluator side: rng.agent_order with the params seed) resolves identical-content same-tick conflicts; without it such reads are flagged ambiguous.",
+   "artifacts/tracker.py": "support = deg > 0 or mark > 0 or non-blank record; INSCRIBE = build, READ = use (6.3 step 6); action attribution follows content pushed within the tick (origin inverse); create/merge records name inscribers; TrackerState.book; format /2 (records) with /1 unchanged for v1-v3; shape_hash and describe include records (copy detection: equal hash = equal matter, bonds, marks and symbols up to rotation/translation); v1-v3 hashes unchanged.",
+   "artifacts/spec.py": "action decoding from the lead's schema.action_factors for v3/v4 worlds; action_id(kind, arg).",
+   "artifacts/probe.py": "removal modes unrecord (records only, no energy) and scramble (content control: non-blank symbols rotated); every other mode also clears records in F; matched_record_placebos (translates with equal per-cell symbol counts on matter, within d_max); placebo_distribution_test(policy_factory=...) for closed-loop record tests; O6 (agent_read or records outside F diverge; reported only, v4 states only); outcome 'reads' (successful READs over the horizon).",
+   "artifacts/backends.py": "ref_backend passes silent utterances in v3/v4 parallel-speech worlds (ref.step requires utter there); a policy may return (actions, utter).",
+   "artifacts/claimstrip.py": "the claim-strip helper (interface below).",
+   "artifacts/claims.py": "the E9 interface agreed with WS-N (docs/status/N.json M5.strip_helper_interface_for_WS_F): strip_symbols(cfg, state, head, along) -> list[int] (records of head, head + DIRS[along], ... while in bounds, holding matter and bonded to the previous cell; concatenated; cut at the first 0; [] for unusable input); decode_claim(cfg, state, head, along, K=None, book=None) -> ClaimStrip (c6claim/1 via evalx.science, MALFORMED never raising); find_strips(cfg, state) -> [(head, along)]. F's own implementation, differential-tested against a spec oracle and, once merged, against WS-N's stand-in reader."
+  },
+  "claim_strip_interface": {
+   "E9 runner (agreed)": "crucible6.artifacts.claims.strip_symbols(cfg, state, head, along) -> list[int]; decode_claim(cfg, state, head, along, K=None, book=None) -> ClaimStrip; find_strips(cfg, state) -> [(head, along)]",
+   "general helper": "crucible6.artifacts.claimstrip: decode_claim_symbols(symbols, K, dictated=False), decode_strip(state, head, direction, K, book=None, layout='cut'|'per_record'), scan_claim_strips(state, K, book=None), to_ledger(ledger, r, author=None, tick=None); writer side claim_records(words_or_claim, capacity), record_capacity(L_rec, Bs), dictation_frames(chunk, Bs, L_rec)",
+   "ClaimStrip": "status OK | MALFORMED, reason, claim (evalx.science Claim), words, symbols, sha256, head, direction, cells, records, authors, tick, record_ids",
+   "never raises": "every input error returns MALFORMED with a reason (fuzz-tested: 300 streams, 260 strips, bad heads/directions/states)"
+  },
+  "tests": {
+   "files": [
+    "tests/test_artifacts_records.py (14)",
+    "tests/test_artifacts_claimstrip.py (26)"
+   ],
+   "covers": "author/reader attribution; same-tick INSCRIBE/READ in both action orders (with and without the order fn); read then pushed and pushed then read in one tick (sequential PUSH); destroyed mid-read (read, then the last unit grasped); transient record read within its own tick; erase and overwrite; exact serialisation and resume; copy detection; record removal with 8 matched placebos (open loop 'reads': 20 vs 0, placebos 0; closed loop agent energy 12 vs 0); scramble content control; unrecord keeps matter/bonds and invariants; in-world dictation + INSCRIBE round trip on ref v4 (B_s 4, 7 records); adversarial strips (truncated, unbonded tail, corrupt symbol, blank inside, destroyed middle record, trailing record, bad magic, not a multiple of 8, symbol > 16, no records, out of bounds, empty, unreadable); strip pushed (decodes at its new place with its record ids) then partially destroyed (MALFORMED); 300 fuzzed streams + 60 fuzzed strips never raise."
+  },
+  "contract_issues": [
+   {
+    "id": "F4-1",
+    "for": "lead / WS-N",
+    "issue": "The agreed E9 layout cuts the concatenated records at the first blank, so every record before the claim's last one must be full: L_rec must be a multiple of the speech bandwidth B_s (a dictated record carries F * B_s symbols, F = L_rec // B_s). The E9 world (record_len 64, B_s 2) satisfies it. In worlds with L_rec % B_s != 0 (e.g. B_s 3, L_rec 16: 15 symbols per record) multi-record claims would be cut after the first record; claimstrip.decode_strip(layout='per_record') reads them. Implemented exactly as agreed; no divergence."
+   },
+   {
+    "id": "F4-2",
+    "for": "lead",
+    "issue": "6.1 'read from the records of a bonded strip, in facing order, from its head cell' is read as: a straight line from the head cell, following bonds; one claim per strip; records beyond the claim's CRC word make it MALFORMED (no prefix decoding). Bent strips are not followed."
+   },
+   {
+    "id": "F4-3",
+    "for": "lead / CD",
+    "issue": "M4 families use sequential PUSH (push_pool = False), so a record can move between an INSCRIBE and a READ in the same tick and same-tick attribution depends on the action order. The evaluator can compute it from the params seed (rng.agent_order); collectors should pass Tracker(cfg, order=...). Without it, only reads where two candidate records have identical symbols are ambiguous (flagged)."
+   },
+   {
+    "id": "F4-4",
+    "for": "WS-B / WS-N",
+    "issue": "Open-loop removal probes from a kernel run store replay actions only; in v3/v4 parallel-speech worlds the recorded utterances are also needed to reproduce INSCRIBE contents. probe.run(store, ...) currently replays with silence: use in-memory probes (or record utterances) for record tests until the store's v4 replay carries utterances."
+   },
+   {
+    "id": "F4-5",
+    "for": "lead",
+    "issue": "A record's effect under the open-loop D6-21 test can only show in READ outcomes (the declared outcome 'reads' or O6); a change of O1-O3 needs a closed-loop reader (policy_factory). Proposal: record-effect registrations declare either 'reads' (open loop) or a closed-loop policy and an O1-O3 outcome."
+   },
+   {
+    "id": "F4-6",
+    "for": "lead",
+    "issue": "MEASURE of an artifact cell is not attributed as use (3.8 names INSCRIBE and READ only). Say if it should be."
+   }
+  ],
+  "not_done": [
+   "a jaxb-states parity test of the tracker (covered indirectly: the tracker is a pure function of states and events, and WS-M's suite asserts every v4 event equal to ref, incl. act_front, act_dir, origin, inscribed, read_ok)"
+  ]
  }
 }
