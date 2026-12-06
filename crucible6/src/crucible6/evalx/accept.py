@@ -34,9 +34,21 @@ REQUIREMENTS = {
 }
 
 
-def _module(ident: str):
+VERSIONS = {"E6": {"E6/v1": "proc_e6", "E6/v2": "proc_e6v2"}}     # every other id has one version (proc_<id>)
+LATEST = {"E6": "E6/v2"}
+
+
+def _module(ident: str, version: str | None = None):
     import importlib
-    return importlib.import_module(f"crucible6.evalx.proc_{ident.lower()}")
+    if ident in VERSIONS:
+        version = version or LATEST[ident]
+        if version not in VERSIONS[ident]:
+            raise SystemExit(f"unknown procedure version {version!r} for {ident}: {sorted(VERSIONS[ident])}")
+        return importlib.import_module(f"crucible6.evalx.{VERSIONS[ident][version]}")
+    mod = importlib.import_module(f"crucible6.evalx.proc_{ident.lower()}")
+    if version is not None and version != mod.VERSION:
+        raise SystemExit(f"{ident} has only version {mod.VERSION}")
+    return mod
 
 
 def procedures_check(version: str) -> dict:
@@ -71,11 +83,12 @@ def main(argv=None) -> int:
     ap.add_argument("--scale", choices=("full", "pilot", "quick"), default=None,
                     help="procedure scale; evidence records come only from full scale (pilot/quick imply --pilot)")
     ap.add_argument("--evidence-dir", default=str(P.EVIDENCE_DIR))
+    ap.add_argument("--version", default=None, help="procedure version (default: the latest, e.g. E6/v2)")
     a = ap.parse_args(argv)
     scale = a.scale or ("quick" if a.quick else "full")
     pilot = a.pilot or scale != "full"
     ident = a.id
-    mod = _module(ident)
+    mod = _module(ident, a.version)
     git = P.git_state()
     proc = procedures_check(mod.VERSION)
     why = refusal(git, proc, mod.VERSION, pilot)
@@ -126,8 +139,9 @@ def main(argv=None) -> int:
                 "top_level_files": top},
         "failures": res.get("failures", []),
         "reproduction": (f"cd crucible6 && git checkout {git['commit']} && CUDA_VISIBLE_DEVICES='' "
-                         f"OMP_NUM_THREADS=1 PYTHONPATH=src taskset -c 88-103 "
-                         f"/workspace/venvs/crucible/bin/python -m crucible6.evalx.accept {ident} --procs {a.procs}"),
+                         f"OMP_NUM_THREADS=1 PYTHONPATH=src taskset -c {hw['affinity']} "
+                         f"/workspace/venvs/crucible/bin/python -m crucible6.evalx.accept {ident} --version "
+                         f"{mod.VERSION} --procs {a.procs}"),
         "pilot": pilot,
         "scale": scale,
         "proposed_status": None if pilot else ("PASSED (pending independent review)" if passed else "FAILED"),
