@@ -1,0 +1,233 @@
+"""Vectorised episode API over worlds (INTERFACE_CONTRACTS section 5, "Episode API").
+
+    E = VecEnv(cfg, backend="jax", n_worlds=B, mode="viability", world_seeds=seeds, horizon=cfg.horizon)
+    obs = E.reset(key) ; obs, r, done, info = E.step(actions[B, A])
+    fe = E.functional()                       # pure reset/step for jitted trainers (backend="jax")
+
+Semantics (identical on both backends; tested against each other):
+* A WorldPool of admitted worlds is built on the host from `world_seeds` (crucible6.env.pool); a world slot resets by
+  taking the next pool world in `order` ("shuffle": a permutation of the pool drawn from the reset key, cycled;
+  "sequential": pool order, so with n_worlds == len(pool) slot b holds pool world b, which is what evaluation uses).
+* Each world slot runs one episode for all its agents. An agent's episode ends at its death or when the world has
+  run `horizon` ticks since its reset; the world resets as soon as every agent is done (all dead, or the horizon).
+* reward = env.signal(mode) for agents alive at the start of the step, 0 otherwise.
+* done[b, a] is True on the step that ends agent a's episode and for every slot of a world that resets on this step;
+  the returned observation is then the first observation of the next episode (auto-reset).
+* info (fixed shapes): valid (agent alive when it acted), ep_done (valid & episode ended now), world_done[B], and
+  per-agent episode totals reported where ep_done: ep_return (signal sum), ep_len (ticks alive), ep_energy_net
+  (energy at the end minus energy at the start; dead agents end at 0), ep_energy_in (sum of positive per-tick
+  energy changes, i.e. energy acquired beyond upkeep), ep_react_ok (successful REACT actions).
+* Learners receive only `obs` (env.observe) and the declared signal; info is evaluator/statistics data.
+"""
+from __future__ import annotations
+
+import copy
+import itertools
+
+import numpy as np
+
+from .. import schema
+from ..config import WorldConfig
+from .functional import FunctionalEnv, ObjectEnv
+from .observe import observe
+from .pool import WorldPool
+from .public import cell_solid, public_params
+from .signals import MODES, signal
+
+EP_KEYS = ("ep_return", "ep_len", "ep_energy_net", "ep_energy_in", "ep_react_ok")
+
+
+def _first_order(key, n_pool: int, order: str):
+    if order == "sequential" or key is None:
+        return np.arange(n_pool, dtype=np.int32)
+    import jax
+    return np.asarray(jax.random.permutation(key, n_pool)).astype(np.int32)
+
+
+# ---------------------------------------------------------------------------------------------- jax backend
+def make_functional(cfg: WorldConfig, pool: WorldPool, n_worlds: int, mode: str, horizon: int,
+                    order: str = "shuffle") -> FunctionalEnv:
+    from .. import jaxb                                    # enables x64
+    import jax
+    import jax.numpy as jnp
+
+    if mode not in MODES:
+        raise ValueError(f"unknown signal mode {mode!r}")
+    B, A, P = int(n_worlds), cfg.n_agents, len(pool)
+    pool_p = {k: jnp.asarray(v) for k, v in pool.padded_params().items()}
+    pool_s = {k: jnp.asarray(v) for k, v in pool.stacked_states().items()}
+    react = schema.a_react(cfg)
+
+    def obs_of(p, s):
+        return jax.vmap(lambda pp, ss: observe(jnp, cfg, public_params(pp), ss, solid=cell_solid(jnp, cfg, pp, ss)))(p, s)
+
+    def take(tree, idx):
+        return {k: jnp.take(v, idx, axis=0) for k, v in tree.items()}
+
+    def zeros_acc():
+        return {k: jnp.zeros((B, A), jnp.float32) for k in ("ret", "ein", "react")} | {"len": jnp.zeros((B, A), jnp.int32)}
+
+    def reset(key):
+        if order == "sequential":
+            ordr = jnp.arange(P, dtype=jnp.int32)
+        else:
+            ordr = jax.random.permutation(key, P).astype(jnp.int32)
+        idx = ordr[jnp.arange(B) % P]
+        p, s = take(pool_p, idx), take(pool_s, idx)
+        es = {"pool_p": pool_p, "pool_s": pool_s, "order": ordr, "next": jnp.asarray(B % P, jnp.int32),
+              "params": p, "state": s, "t": jnp.zeros((B,), jnp.int32), "acc": zeros_acc(),
+              "e0": s["agent_energy"], "slot_world": idx}
+        return es, obs_of(p, s)
+
+    def step(es, actions):
+        p, s = es["params"], es["state"]
+        s1, _ = jaxb.batch_step(cfg, p, s, jnp.asarray(actions, jnp.int32))
+        r = signal(jnp, cfg, mode, s, s1)
+        alive_prev = s["agent_alive"] > 0
+        alive_next = s1["agent_alive"] > 0
+        t1 = es["t"] + 1
+        horizon_hit = t1 >= horizon
+        world_done = horizon_hit | ~jnp.any(alive_next, axis=-1)
+        done = (alive_prev & (~alive_next | horizon_hit[:, None])) | world_done[:, None]
+        ep_done = done & alive_prev
+        vf = alive_prev.astype(jnp.float32)
+        den = s1["agent_last_denergy"].astype(jnp.float32)
+        acc = es["acc"]
+        acc = {"ret": acc["ret"] + r, "ein": acc["ein"] + jnp.maximum(den, 0.0) * vf,
+               "react": acc["react"] + ((s1["agent_last_action"] == react) & (s1["agent_last_ok"] > 0)) * vf,
+               "len": acc["len"] + alive_prev.astype(jnp.int32)}
+        info = {"valid": alive_prev, "ep_done": ep_done, "world_done": world_done,
+                "ep_return": acc["ret"], "ep_len": acc["len"],
+                "ep_energy_net": (s1["agent_energy"] - es["e0"]).astype(jnp.float32),
+                "ep_energy_in": acc["ein"], "ep_react_ok": acc["react"]}
+        # world resets from the pool (optimistic: indexing, no generation)
+        k = jnp.cumsum(world_done.astype(jnp.int32)) - 1
+        new_idx = es["order"][(es["next"] + k) % P]
+        idx = jnp.where(world_done, new_idx, es["slot_world"])
+        nxt = (es["next"] + jnp.sum(world_done.astype(jnp.int32))) % P
+        fresh_p, fresh_s = take(es["pool_p"], new_idx), take(es["pool_s"], new_idx)
+
+        def sel(new, cur):
+            m = world_done.reshape((B,) + (1,) * (cur.ndim - 1))
+            return jnp.where(m, new, cur)
+
+        p2 = {kk: sel(fresh_p[kk], p[kk]) for kk in p}
+        s2 = {kk: sel(fresh_s[kk], s1[kk]) for kk in s1}
+        wd = world_done[:, None]
+        acc = {kk: jnp.where(wd, jnp.zeros_like(v), v) for kk, v in acc.items()}
+        es2 = dict(es, params=p2, state=s2, t=jnp.where(world_done, 0, t1), acc=acc, next=nxt, slot_world=idx,
+                   e0=jnp.where(wd, s2["agent_energy"], es["e0"]))
+        return es2, obs_of(p2, s2), r, done, info
+
+    return FunctionalEnv(n_worlds=B, n_agents=A, n_actions=schema.n_actions(cfg), obs_shapes=schema.obs_shapes(cfg),
+                         reset=reset, step=step, horizon=int(horizon),
+                         info_keys=("valid", "ep_done", "world_done") + EP_KEYS)
+
+
+# ---------------------------------------------------------------------------------------------- reference backend
+class _RefVecEnv:
+    """Same semantics with crucible6.ref.step in a Python loop over worlds (tests, replay-grade checks)."""
+
+    def __init__(self, cfg, pool, n_worlds, mode, horizon, order):
+        if mode not in MODES:
+            raise ValueError(f"unknown signal mode {mode!r}")
+        self.cfg, self.pool, self.B, self.mode, self.horizon, self.order_kind = cfg, pool, n_worlds, mode, horizon, order
+        self.A, self.P = cfg.n_agents, len(pool)
+
+    def _obs(self):
+        cfg = self.cfg
+        outs = [observe(np, cfg, public_params(p), s, solid=cell_solid(np, cfg, p, s)) for p, s in zip(self.params, self.state)]
+        return {k: np.stack([o[k] for o in outs]) for k in ("grid", "vec")}
+
+    def _load(self, b, w):
+        self.params[b] = self.pool.params[w]
+        self.state[b] = copy.deepcopy(self.pool.states[w])
+        self.slot_world[b] = w
+
+    def reset(self, key):
+        self.order = _first_order(key, self.P, self.order_kind)
+        self.params, self.state = [None] * self.B, [None] * self.B
+        self.slot_world = np.zeros(self.B, np.int32)
+        for b in range(self.B):
+            self._load(b, int(self.order[b % self.P]))
+        self.next = self.B % self.P
+        self.t = np.zeros(self.B, np.int32)
+        self.acc = {k: np.zeros((self.B, self.A), np.float32) for k in ("ret", "ein", "react")}
+        self.acc["len"] = np.zeros((self.B, self.A), np.int32)
+        self.e0 = np.stack([s["agent_energy"] for s in self.state])
+        return self._obs()
+
+    def step(self, actions):
+        from .. import ref
+        cfg, B = self.cfg, self.B
+        actions = np.asarray(actions, np.int32)
+        prev = self.state
+        nxt = [ref.step(cfg, self.params[b], prev[b], actions[b])[0] for b in range(B)]
+        stackp = {k: np.stack([s[k] for s in prev]) for k in ("agent_alive",)}
+        stackn = {k: np.stack([s[k] for s in nxt]) for k in ("agent_alive", "agent_last_denergy", "agent_energy",
+                                                             "agent_last_action", "agent_last_ok")}
+        r = signal(np, cfg, self.mode, stackp, stackn)
+        alive_prev, alive_next = stackp["agent_alive"] > 0, stackn["agent_alive"] > 0
+        t1 = self.t + 1
+        horizon_hit = t1 >= self.horizon
+        world_done = horizon_hit | ~alive_next.any(-1)
+        done = (alive_prev & (~alive_next | horizon_hit[:, None])) | world_done[:, None]
+        vf = alive_prev.astype(np.float32)
+        den = stackn["agent_last_denergy"].astype(np.float32)
+        a = self.acc
+        a["ret"] = a["ret"] + r
+        a["ein"] = a["ein"] + np.maximum(den, 0) * vf
+        a["react"] = a["react"] + ((stackn["agent_last_action"] == schema.a_react(cfg)) & (stackn["agent_last_ok"] > 0)) * vf
+        a["len"] = a["len"] + alive_prev.astype(np.int32)
+        info = {"valid": alive_prev, "ep_done": done & alive_prev, "world_done": world_done,
+                "ep_return": a["ret"].copy(), "ep_len": a["len"].copy(),
+                "ep_energy_net": (stackn["agent_energy"] - self.e0).astype(np.float32),
+                "ep_energy_in": a["ein"].copy(), "ep_react_ok": a["react"].copy()}
+        self.state = nxt
+        for b in range(B):
+            if world_done[b]:
+                self._load(b, int(self.order[self.next % self.P]))
+                self.next = (self.next + 1) % self.P
+                for k in a:
+                    a[k][b] = 0
+                self.e0[b] = self.state[b]["agent_energy"]
+        self.t = np.where(world_done, 0, t1).astype(np.int32)
+        return self._obs(), r, done, info
+
+
+# ---------------------------------------------------------------------------------------------- public class
+class VecEnv:
+    def __init__(self, cfg: WorldConfig, backend: str = "jax", n_worlds: int = 1, mode: str = "viability",
+                 world_seeds=(), horizon: int | None = None, *, pool: WorldPool | None = None,
+                 pool_size: int | None = None, order: str = "shuffle", workers: int = 8, cache_dir=None, log=None):
+        if pool is None:
+            seeds = list(itertools.islice(iter(world_seeds), pool_size) if pool_size else world_seeds)
+            if not seeds:
+                raise ValueError("VecEnv needs world_seeds (or a prebuilt pool)")
+            pool = WorldPool.build(cfg, seeds, workers=workers, cache_dir=cache_dir, log=log)
+        if order not in ("shuffle", "sequential"):
+            raise ValueError("order must be 'shuffle' or 'sequential'")
+        self.cfg, self.pool, self.backend, self.mode = cfg, pool, backend, mode
+        self.n_worlds, self.n_agents = int(n_worlds), cfg.n_agents
+        self.n_actions, self.obs_shapes = schema.n_actions(cfg), schema.obs_shapes(cfg)
+        self.horizon = int(horizon if horizon is not None else cfg.horizon)
+        self.order = order
+        if backend == "jax":
+            self._fe = make_functional(cfg, pool, self.n_worlds, mode, self.horizon, order)
+            self._impl = ObjectEnv(self._fe)
+        elif backend == "ref":
+            self._fe = None
+            self._impl = _RefVecEnv(cfg, pool, self.n_worlds, mode, self.horizon, order)
+        else:
+            raise ValueError(f"unknown backend {backend!r} (jax | ref)")
+
+    def functional(self) -> FunctionalEnv:
+        if self._fe is None:
+            raise ValueError("functional() needs backend='jax'")
+        return self._fe
+
+    def reset(self, key):
+        return self._impl.reset(key)
+
+    def step(self, actions):
+        return self._impl.step(actions)

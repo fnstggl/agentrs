@@ -36,7 +36,8 @@ STATE_KEYS_READ = ("cell_terrain", "cell_matter", "cell_heat", "agent_alive", "a
 def _check_public(params_public) -> None:
     if params_public is None:
         return
-    leaked = [k for k in schema.HIDDEN_PARAMS if k in params_public]
+    from .public import WITHHELD
+    leaked = [k for k in WITHHELD if k in params_public]
     if leaked:
         raise ValueError(f"observe() received hidden params {leaked}; pass env.public.public_params(params)")
 

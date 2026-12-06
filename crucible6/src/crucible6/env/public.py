@@ -13,8 +13,15 @@ from .. import schema
 from ..config import WorldConfig
 
 
+# jaxb layout masks: rx_valid reveals the number of reactions (a property of the hidden law set), src_valid the
+# number of sources. Not in schema.HIDDEN_PARAMS (they are backend layout, not schema params) but withheld the same
+# way (contract issue EL-C2).
+LAYOUT_HIDDEN = ("rx_valid", "src_valid")
+WITHHELD = tuple(schema.HIDDEN_PARAMS) + LAYOUT_HIDDEN
+
+
 def public_params(params: dict) -> dict:
-    return {k: v for k, v in params.items() if k not in schema.HIDDEN_PARAMS}
+    return {k: v for k, v in params.items() if k not in WITHHELD}
 
 
 def cell_solid(xp, cfg: WorldConfig, params: dict, state: dict):
