@@ -60,9 +60,14 @@ def pad_params(cfg: WorldConfig, params: dict, rmax: int | None = None, smax: in
     R = int(np.asarray(params["rx_reactants"]).shape[0])
     S = int(np.asarray(params["src_species"]).shape[0])
     code = params.get(m2spec.COND_PARAM)
-    if code is not None and np.any(np.asarray(code) != 0):
-        raise NotImplementedError("params carry L15 condition programs (rx_cond); jaxb integrates crucible6.law "
-                                  "when it lands - refusing to ignore them silently")
+    law = None
+    if code is not None:
+        try:
+            from .. import law                       # workstream D2 (contract amendment v2.1)
+        except ImportError:
+            if np.any(np.asarray(code) != 0):
+                raise NotImplementedError("params carry L15 condition programs (rx_cond) but crucible6.law is not "
+                                          "available; refusing to ignore them silently")
     if R > rmax or S > smax:
         raise ValueError(f"params have R={R}, S={S}; layout maxima are R_max={rmax}, S_max={smax}")
     out = {}
@@ -76,6 +81,9 @@ def pad_params(cfg: WorldConfig, params: dict, rmax: int | None = None, smax: in
             pad = np.full((smax - S,) + a.shape[1:], SRC_PAD_VALUE[name], dtype=a.dtype)
             a = np.concatenate([a, pad], axis=0)
         out[name] = np.asarray(a, order="C")
+    if code is not None and law is not None:          # L15 programs: padded with all-NOP rows (always true)
+        code = np.asarray(code, np.int32)
+        out[m2spec.COND_PARAM] = np.concatenate([code, np.asarray(law.empty(rmax - R, code.shape[1]), np.int32)])
     out["rx_valid"] = (np.arange(rmax) < R).astype(np.int32)
     out["src_valid"] = (np.arange(smax) < S).astype(np.int32)
     return out
@@ -89,6 +97,8 @@ def unpad_params(cfg: WorldConfig, padded: dict) -> dict:
     if not (rv[:R].all() and sv[:S].all()):
         raise ValueError("rx_valid/src_valid must mark a prefix")
     out = {}
+    if m2spec.COND_PARAM in padded:
+        out_cond = np.asarray(padded[m2spec.COND_PARAM])[:R]
     for name, dt, shape in m2spec.param_fields(cfg, R, S):
         a = np.asarray(padded[name])
         if name in RX_FIELDS:
@@ -98,6 +108,8 @@ def unpad_params(cfg: WorldConfig, padded: dict) -> dict:
         a = np.asarray(a.astype(dt, copy=False), order="C")
         _check(name, a, dt, shape)
         out[name] = a
+    if m2spec.COND_PARAM in padded:
+        out[m2spec.COND_PARAM] = np.asarray(out_cond, np.int32)
     return out
 
 

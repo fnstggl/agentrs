@@ -66,7 +66,7 @@ def _step_internal_v2(cfg, p: dict, s: dict, actions):
     H, W, A = cfg.height, cfg.width, cfg.n_agents
     K = cfg.chemistry.n_species
     N = int(m2.push_max_cells)
-    P = N + 1
+    P = N + 1 if m2.push else 2           # padding: PUSH window radius, else 2 (ATTACH/DETACH's g is <= 2 outside)
     S_WIN = 2 * P + 1
     n_act = m2spec.n_actions(cfg)
     b = m2spec.v1_n_actions(cfg)
@@ -210,41 +210,67 @@ def _step_internal_v2(cfg, p: dict, s: dict, actions):
         if not m2.bonds:
             ok_attach = ok_detach = jnp.zeros((), bool)
 
-        # PUSH (window of side 2P+1 centred on the clipped front cell; f in bounds whenever a push can succeed) -----
-        w0 = (fyc.astype(I32), fxc.astype(I32))                              # window origin in padded coordinates
-        z0 = jnp.zeros((), I32)
-        Wm = lax.dynamic_slice(matter, (z0,) + w0, (K, S_WIN, S_WIN))
-        Wb = lax.dynamic_slice(bond, (z0,) + w0, (2, S_WIN, S_WIN))
-        We = lax.dynamic_slice(excite, w0, (S_WIN, S_WIN))
-        Wk = lax.dynamic_slice(mark, w0, (S_WIN, S_WIN))
-        Wo = lax.dynamic_slice(origin, w0, (S_WIN, S_WIN))
-        Wt = lax.dynamic_slice(terr_p, w0, (S_WIN, S_WIN))
-        Wi = lax.dynamic_slice(inb_p, w0, (S_WIN, S_WIN))
-        be, bs = Wb[0] > 0, Wb[1] > 0
-        M = (wy == P) & (wx == P)
-        for _ in range(N):                                                   # exactly N bond dilations
-            M = (M | _shift(M & be, 0, 1, False) | (_shift(M, 0, -1, False) & be)
-                 | _shift(M & bs, 1, 0, False) | (_shift(M, -1, 0, False) & bs))
-        C = M
-        small = jnp.sum(C, dtype=I32) <= N
-        holds_w = jnp.sum(Wm, axis=0, dtype=I32) > 0
-        deg_w = _deg(Wb)
-        Cd = _shift_dyn(C, ddy, ddx, False)
-        T = Cd & ~C
-        vac = C & ~Cd
-        good_cells = ~jnp.any(Cd & ~(Wi & (Wt != ROCK)))
-        good_target = ~jnp.any(T & (holds_w | (deg_w > 0) | (We != 0)))
-        ry, rx_ = pos[:, 0] - fyc + P, pos[:, 1] - fxc + P
-        inwin = (ry >= 0) & (ry < S_WIN) & (rx_ >= 0) & (rx_ < S_WIN)
-        ryc, rxc = jnp.clip(ry, 0, S_WIN - 1), jnp.clip(rx_, 0, S_WIN - 1)
-        agent_block = jnp.any(alive_b & inwin & (C | T)[ryc, rxc])
-        cmass = jnp.sum(jnp.where(C[None], Wm, 0).astype(I64) * mass64[:, None, None])
-        w_push = (1 + (cmass >> m2.push_mass_shift)).astype(I32)
-        seed_ok = inb & notrock & (holds_f | (deg_w[P, P] > 0))
-        ok_push = (seed_ok & small & good_cells & good_target & (~agent_block) & (cmass <= m2.push_force)
-                   & (e1 >= w_push))
-        if not m2.push:
+        if m2.push:
+            # PUSH, branch-free for every agent slot (under vmap a lax.cond becomes a select over the full padded
+            # planes, measured slower than selecting only the window). The write-back of the (2P+1)^2 window happens
+            # here (identity unless this agent pushes successfully); single-cell effects below are zero for pushes.
+            def push_branch(ops):
+                matter, bond, excite, mark, origin = ops
+                w0 = (fyc.astype(I32), fxc.astype(I32))                          # window origin (padded coordinates)
+                z0 = jnp.zeros((), I32)
+                Wm = lax.dynamic_slice(matter, (z0,) + w0, (K, S_WIN, S_WIN))
+                Wb = lax.dynamic_slice(bond, (z0,) + w0, (2, S_WIN, S_WIN))
+                We = lax.dynamic_slice(excite, w0, (S_WIN, S_WIN))
+                Wk = lax.dynamic_slice(mark, w0, (S_WIN, S_WIN))
+                Wo = lax.dynamic_slice(origin, w0, (S_WIN, S_WIN))
+                Wt = lax.dynamic_slice(terr_p, w0, (S_WIN, S_WIN))
+                Wi = lax.dynamic_slice(inb_p, w0, (S_WIN, S_WIN))
+                be_w, bs_w = (Wb[0] > 0)[:, :-1], (Wb[1] > 0)[:-1, :]
+
+                def dilate(_, M):                                                # one bond dilation (pads of slices)
+                    e = jnp.pad(M[:, 1:] & be_w, ((0, 0), (0, 1)))              # reached from the east neighbour
+                    w_ = jnp.pad(M[:, :-1] & be_w, ((0, 0), (1, 0)))            # from the west neighbour
+                    so = jnp.pad(M[1:, :] & bs_w, ((0, 1), (0, 0)))             # from the south neighbour
+                    no = jnp.pad(M[:-1, :] & bs_w, ((1, 0), (0, 0)))            # from the north neighbour
+                    return M | e | w_ | so | no
+                # exactly N dilations in a fori_loop (each iteration materialises M; unrolled, XLA re-derived the
+                # chain inside every consumer: the reaction-loop fusion pathology)
+                C = lax.fori_loop(0, N, dilate, (wy == P) & (wx == P))
+                small = jnp.sum(C, dtype=I32) <= N
+                holds_w = jnp.sum(Wm, axis=0, dtype=I32) > 0
+                deg_w = _deg(Wb)
+                Cd = _shift_dyn(C, ddy, ddx, False)
+                T = Cd & ~C
+                vac = C & ~Cd
+                holds_w, deg_w, Cd, T, vac = lax.optimization_barrier((holds_w, deg_w, Cd, T, vac))
+                good_cells = ~jnp.any(Cd & ~(Wi & (Wt != ROCK)))
+                good_target = ~jnp.any(T & (holds_w | (deg_w > 0) | (We != 0)))
+                ry, rx_ = pos[:, 0] - fyc + P, pos[:, 1] - fxc + P
+                inwin = (ry >= 0) & (ry < S_WIN) & (rx_ >= 0) & (rx_ < S_WIN)
+                ryc, rxc = jnp.clip(ry, 0, S_WIN - 1), jnp.clip(rx_, 0, S_WIN - 1)
+                agent_block = jnp.any(alive_b & inwin & (C | T)[ryc, rxc])
+                cmass = jnp.sum(jnp.where(C[None], Wm, 0).astype(I64) * mass64[:, None, None])
+                w_push = (1 + (cmass >> m2.push_mass_shift)).astype(I32)
+                seed_ok = inb & notrock & (holds_f | (deg_w[P, P] > 0))
+                ok = (seed_ok & small & good_cells & good_target & (~agent_block) & (cmass <= m2.push_force)
+                      & (e1 >= w_push))
+
+                def moved(x, fill):
+                    return jnp.where(Cd, _shift_dyn(jnp.where(C, x, fill), ddy, ddx, fill), jnp.where(vac, fill, x))
+                wb = ok & pay & is_push
+                matter = lax.dynamic_update_slice(matter, jnp.where(wb, moved(Wm, 0), Wm), (z0,) + w0)
+                bond = lax.dynamic_update_slice(bond, jnp.where(wb, moved(Wb, 0), Wb), (z0,) + w0)
+                excite = lax.dynamic_update_slice(excite, jnp.where(wb, moved(We, 0), We), w0)
+                mark = lax.dynamic_update_slice(mark, jnp.where(wb, moved(Wk, 0), Wk), w0)
+                origin = lax.dynamic_update_slice(origin, jnp.where(wb, moved(Wo, -1), Wo), w0)
+                return (matter, bond, excite, mark, origin), ok, w_push, cmass
+
+            (matter, bond, excite, mark, origin), ok_push, w_push, cmass = push_branch(
+                (matter, bond, excite, mark, origin))
+        else:
             ok_push = jnp.zeros((), bool)
+            w_push = I32(0)
+            cmass = jnp.zeros((), I64)
 
         # ACTIVATE / MARK ----------------------------------------------------------------------------------------
         ok_act = inb & notrock & (e1 >= m2.spark_energy)
@@ -263,20 +289,6 @@ def _step_internal_v2(cfg, p: dict, s: dict, actions):
         e_move, e_grasp, e_rel, e_react = eff & is_move, eff & is_grasp, eff & is_rel, eff & is_react
         e_heat, e_att, e_det, e_push = eff & is_heat, eff & is_attach, eff & is_detach, eff & is_push
         e_act, e_mark = eff & is_act, eff & is_mark
-
-        # PUSH write-back first (identity unless e_push), then single-cell effects (all zero when pushing) ---------
-        def moved(x, fill):
-            return jnp.where(Cd, _shift_dyn(jnp.where(C, x, fill), ddy, ddx, fill), jnp.where(vac, fill, x))
-        Wm2 = jnp.where(e_push, moved(Wm, 0), Wm)
-        Wb2 = jnp.where(e_push, moved(Wb, 0), Wb)
-        We2 = jnp.where(e_push, moved(We, 0), We)
-        Wk2 = jnp.where(e_push, moved(Wk, 0), Wk)
-        Wo2 = jnp.where(e_push, moved(Wo, -1), Wo)
-        matter = lax.dynamic_update_slice(matter, Wm2, (z0,) + w0)
-        bond = lax.dynamic_update_slice(bond, Wb2, (z0,) + w0)
-        excite = lax.dynamic_update_slice(excite, We2, w0)
-        mark = lax.dynamic_update_slice(mark, Wk2, w0)
-        origin = lax.dynamic_update_slice(origin, Wo2, w0)
 
         e2 = (e1 + jnp.where(e_react, de_star, 0) - jnp.where(e_heat, n_h, 0) - jnp.where(e_att, m2.bond_energy, 0)
               + jnp.where(e_det, m2.bond_energy, 0) - jnp.where(e_push, w_push, 0)
@@ -377,7 +389,7 @@ def _step_internal_v2(cfg, p: dict, s: dict, actions):
     # 5.4 spontaneous reactions (index order, at most once per cell; excitation-coupled activation) --------------
     act = p["rx_activation"]
     ex_drop = p["rx_ex_drop"]
-    cond_hook = _law_conditions(cfg, p)
+    cond_all = _law_conditions(p, heat, excite, bond, matter)       # L15 snapshot [R, H, W] or None
     excited_now = excite == 1
 
     def rx_one(matter, heat, r_idx, reac_r, delta_r, act_r, drop_r, cat_r, hc_r, de_r, ok_r):
@@ -392,8 +404,8 @@ def _step_internal_v2(cfg, p: dict, s: dict, actions):
             if k:
                 catv = jnp.where(cat_r == k, matter[k], catv)
         cond = cond & ((~hc_r) | (catv >= 1))
-        if cond_hook is not None:
-            cond = cond & cond_hook(r_idx, matter, heat, excite, bond)
+        if cond_all is not None:
+            cond = cond & cond_all[r_idx]
         cond = lax.optimization_barrier(cond)
         matter = matter + jnp.where(cond[None], delta_r[:, None, None], 0)
         heat = heat + jnp.where(cond, de_r, 0)
@@ -507,13 +519,18 @@ def _step_internal_v2(cfg, p: dict, s: dict, actions):
     return out, events
 
 
-def _law_conditions(cfg, p):
-    """Ruling L15 hook: per-reaction cell condition masks from generated law expressions (workstream D2,
-    crucible6.law.eval_jax, contract amendment v2.1). None while worlds carry no condition bytecode; worlds that do
-    are refused at conversion (layout.pad_params) until the evaluator is integrated."""
+def _law_conditions(p, heat, excite, bond, matter):
+    """Ruling L15 / contract amendment v2.1 section 1.2: every reaction's condition program evaluated ONCE per tick at
+    the start of step 5.4 (heat after 5.3, post-5.3 excitation, matter after 5.2, bond degree), snapshot semantics,
+    with crucible6.law.eval_jax (workstream D2): bool [R_max, H, W] (padded reactions carry all-NOP programs = true).
+    None for worlds without condition programs. layout.pad_params refuses condition programs until the law package
+    is importable, so this path only runs with D2's evaluator present."""
     if m2spec.COND_PARAM not in p:
         return None
-    raise NotImplementedError("L15 condition programs: crucible6.law.eval_jax not integrated yet")
+    from .. import law                                       # workstream D2
+    deg = law.bond_degree(jnp, jnp.moveaxis(bond, 0, -1))
+    fields = law.cell_fields(jnp, heat, excite, deg, matter)
+    return law.eval_jax(p[m2spec.COND_PARAM], fields) != 0
 
 
 def to_internal(s: dict) -> dict:
