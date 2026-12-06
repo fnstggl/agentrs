@@ -188,3 +188,12 @@ Priority order from here: (1) a genuine positive learning control (L1) - without
 (L5, L7) are moot; (2) isolation for untrusted learners (E11) before any long autonomous run; (3) communication (E7,
 M3); (4) E5g/designer v7 and generator G3-at-layout-site at low priority; (5) jaxb v2 PUSH performance. E5g remains a
 prerequisite for L5, not for M3/M4 work.
+
+## D6-25 Contract v3 adopted (M3 communication) (2026-12-06)
+INTERFACE_CONTRACTS_v3.md = the architect's draft (c6/arch b0867cc55) + rulings M1-M11: parallel channel default,
+line-of-sight speech, no default voice id, team_intake as the declared cooperative default for L3, assay off by
+default, v3-only pooled PUSH, explicit respawn source, shared speech/mark alphabet, meaning-free primary L3
+statistics with evaluator-registered meanings, shared-policy runs report-only, chunked delivery deferred to M7.
+Scripted prototypes show the configured worlds reward communication (not that any learner learns it). Given
+single-agent learning reaches ~1.3% of the ceiling today (EL_intake.md), M3 learning starts on the easiest
+scout/forager and expert/novice levels.
