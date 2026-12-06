@@ -17,13 +17,16 @@ from crucible6.env.pool import WorldPool
 CACHE = "/workspace/crucible6-runs/pools"
 
 
-def pools(level: int, n_train: int = 256, n_val: int = 64, workers: int = 12, log=print):
+def pools(level: int, n_train: int = 256, n_val: int = 64, workers: int = 12, log=print, validation: bool = True):
+    """(training pool, pilot validation pool or None). Registered (--train-only) runs pass validation=False."""
     cfg = ladder.level_cfg(level)
     if level == 3:
         return (WorldPool.build(cfg, C.train_seeds(), workers=workers, cache_dir=CACHE, log=log),
-                WorldPool.build(cfg, C.eval_seeds(pilot=True), workers=workers, cache_dir=CACHE, log=log))
+                WorldPool.build(cfg, C.eval_seeds(pilot=True), workers=workers, cache_dir=CACHE, log=log)
+                if validation else None)
     tr = WorldPool.build_selected(cfg, ladder.train_seeds(level, 20 * n_train), n_train, level, workers, CACHE, log)
-    va = WorldPool.build_selected(cfg, ladder.validation_seeds(level, 20 * n_val), n_val, level, workers, CACHE, log)
+    va = (WorldPool.build_selected(cfg, ladder.validation_seeds(level, 20 * n_val), n_val, level, workers, CACHE, log)
+          if validation else None)
     return tr, va
 
 

@@ -169,6 +169,9 @@ def main():
     ap.add_argument("--level", type=int, choices=(0, 1, 2, 3), default=None,
                     help="learnability-ladder level (crucible6.env.ladder): its config, training pool and pilot "
                          "validation pool; pilots or --train-only only")
+    ap.add_argument("--level-train-worlds", type=int, default=256, help="training-pool size of a ladder level")
+    ap.add_argument("--experiment-id", default=None,
+                    help="registered experiment id written to the manifest (registered --train-only runs)")
     ap.add_argument("--train-only", action="store_true",
                     help="train and save checkpoints only: no evaluation pool, no salt (evaluator-only sealing, L1-A2)")
     ap.add_argument("--experiment", choices=("L1-A", "L1-B"), default=None,
@@ -177,6 +180,7 @@ def main():
 
     commit = sh(["git", "-C", str(C.ROOT), "rev-parse", "HEAD"])
     dirty = sh(["git", "-C", str(C.ROOT), "status", "--porcelain", "--", "src", "scripts"]) != ""
+    code_trees = {t: sh(["git", "-C", str(C.ROOT), "rev-parse", f"HEAD:crucible6/{t}"]) for t in ("src", "scripts")}
     run_id = a.run_id or f"{'pilot-' if a.pilot else ''}{time.strftime('%Y%m%d-%H%M%S')}-{commit[:9]}"
     out = Path(a.out or f"/workspace/crucible6-runs/l1/{run_id}")
     out.mkdir(parents=True, exist_ok=True)
@@ -223,10 +227,10 @@ def main():
     tr_seeds = C.train_seeds(a.n_train_worlds)
     ev_seeds = [] if a.train_only else C.eval_seeds(a.n_eval_worlds, pilot=a.pilot, experiment=exp_id)
     manifest = {
-        "experiment": exp_id, "signal_mode": MODE, "learner": a.learner, "rnd": rnd_hp.to_dict() if a.learner == "ppo_rnd" else None,
+        "experiment": a.experiment_id or exp_id, "signal_mode": MODE, "learner": a.learner, "rnd": rnd_hp.to_dict() if a.learner == "ppo_rnd" else None,
         "count": C.COUNT if a.learner == "ppo_count" else None,
         "pilot": bool(a.pilot), "run_id": run_id, "commit": commit,
-        "worktree_dirty": dirty, "argv": sys.argv, "config": json.loads(cfg.to_json()), "mode": MODE,
+        "worktree_dirty": dirty, "code_trees": code_trees, "argv": sys.argv, "config": json.loads(cfg.to_json()), "mode": MODE,
         "horizon": C.HORIZON, "ppo": hp.to_dict(), "hp_overrides": a.hp, "learner_seeds": a.seeds, "n_worlds_parallel": a.n_worlds,
         "budget": {"agent_steps_requested": a.agent_steps, "n_updates": n_updates, "steps_per_update": steps_per_update,
                    "agent_steps_per_seed": n_updates * steps_per_update},
@@ -253,7 +257,8 @@ def main():
     t0 = time.time()
     if a.level is not None:
         import ladder_pools
-        train_pool, lv_val = ladder_pools.pools(a.level, workers=a.workers, log=log)
+        train_pool, lv_val = ladder_pools.pools(a.level, n_train=a.level_train_worlds, workers=a.workers, log=log,
+                                                validation=not a.train_only)
         tr_seeds = train_pool.seeds
         if not a.train_only:
             ev_seeds = lv_val.seeds
@@ -261,7 +266,7 @@ def main():
                                             "set": f"ladder level {a.level} pilot validation (not sealed)",
                                             "salt_public": True}
         manifest["ladder"] = {"level": a.level, **ladder.describe()}
-        manifest["experiment"] = f"ladder-L{a.level}-{a.learner} (pilot)"
+        manifest["experiment"] = a.experiment_id or f"ladder-L{a.level}-{a.learner} (pilot)"
         manifest["train_world_seeds"] = {"first": tr_seeds[0], "count": len(tr_seeds)}
         manifest["config"] = json.loads(cfg.to_json())
         write_json(out / "manifest.json", manifest)
