@@ -61,6 +61,12 @@ def test_act_shapes_independence_and_shared_label():
     assert PopLearner(TOY, PopulationSpec("independent"), 0, hp=SMALL).declared_priors()["track"] == "A"
     with pytest.raises(ValueError):
         PopLearner(TOY, PopulationSpec("shared"), 0, hp=SMALL).reinit(PL.init(), [1], 5)   # part of a shared group
+    # heterogeneous architectures per group
+    PH = PopLearner(TOY, PopulationSpec("groups", groups=((0, 1), (2,)), arch={1: {"hidden": 16}}), 0, hp=SMALL)
+    lh = PH.init(n_worlds=4)
+    assert [h.shape for h in lh["hidden"]] == [(8, 32), (4, 16)] and PH.hps[1].hidden == 16
+    (a, u), lh2 = PH.act(lh, obs, jax.random.PRNGKey(2))
+    assert a.shape == (4, 3) and u.shape == (4, 3, 2) and lh2["hidden"][1].shape == (4, 16)
 
 
 def test_policy_dist_is_pure_and_matches_act_logp():
@@ -126,6 +132,33 @@ def test_shared_update_ignores_masked_slots_data():
     l2, _ = PL.update(ls, b2)
     for x, y in zip(_leaves(l1["groups"]), _leaves(l2["groups"])):
         np.testing.assert_allclose(x, y, rtol=1e-5, atol=1e-6)
+
+
+def test_vmapped_class_update_equals_each_group_alone():
+    """Groups of one class (identical net, hyperparameters, size) are stacked and vmapped (contract v3 6); each
+    group's result equals its own unvmapped update with its own optimiser state and RNG."""
+    import functools
+    from crucible6.learn.pop import fppo_update
+    PL = PopLearner(TOY, PopulationSpec("independent"), 2, hp=SMALL)
+    assert PL.classes == [(0, 1, 2)]
+    assert PopLearner(TOY, PopulationSpec("groups", groups=((0, 1), (2,))), 0, hp=SMALL).classes == [(0,), (1,)]
+    ls = PL.init(n_worlds=4)
+    g = np.random.default_rng(1)
+    T, B, A = 4, 4, 3
+    batch = {"grid": jnp.zeros((T, B, A, 3, 3, 1)), "vec": jnp.asarray(g.random((T, B, A, 4)), jnp.float32),
+             "first": jnp.zeros((T, B, A), bool), "action": jnp.asarray(g.integers(0, 4, (T, B, A))),
+             "utter": jnp.asarray(g.integers(0, 5, (T, B, A, 2))), "logp": jnp.full((T, B, A), -4.0),
+             "value": jnp.zeros((T, B, A)), "reward": jnp.asarray(g.random((T, B, A)), jnp.float32),
+             "done": jnp.zeros((T, B, A), bool), "valid": jnp.ones((T, B, A), bool),
+             "init_hidden": [jnp.zeros((B, 32))] * 3, "last_value": jnp.zeros((B, A))}
+    l1, _ = PL.update(ls, batch)
+    for k in range(3):
+        st = ls["groups"][k]
+        f = jax.jit(functools.partial(fppo_update, net=PL.nets[k], tx=PL.txs[k], hp=PL.hps[k]))
+        p, _, r, _ = f(st["params"], st["opt_state"], PL._group_batch(batch, k), st["rng"])
+        for x, y in zip(_leaves(p), _leaves(l1["groups"][k]["params"])):
+            np.testing.assert_allclose(x, y, rtol=1e-5, atol=1e-6)
+        assert np.array_equal(np.asarray(r), np.asarray(l1["groups"][k]["rng"]))
 
 
 def test_save_load_and_reinit_newcomer():
