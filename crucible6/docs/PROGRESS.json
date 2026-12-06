@@ -66,11 +66,40 @@
      "merge": "098cb5baf",
      "what": "kernel persistence: canon C6S1, RunStore, replay with verification, forks, crash resume (E1/E12 evidence in tests)",
      "lead_verification": "122 passed / 1 skipped (jaxb pending) on merged tree; independent: 600-tick ref run, replay from tick 0 reproduces final hash, fork ok, 1-bit action-log tamper -> LogCorrupt"
+    },
+    {
+     "branch": "c6/m",
+     "merge": "5d75e46a2",
+     "what": "batched JAX backend, padded params layout, benchmarks",
+     "lead_verification": "138 passed/4 skipped; independent ref-vs-jaxb: 6 fresh worlds x 250 ticks on 2 configs (one non-default 20x24, 6 agents, K=8, R=10), all bit-equal"
+    },
+    {
+     "branch": "c6/el",
+     "merge": "a2c346d3e",
+     "what": "observe/signal/VecEnv + Track A random/frozen/PPO-GRU + L1 scripts",
+     "lead_verification": "169 passed/5 skipped on merged tree"
     }
    ],
    "running": [
-    "c6/m JAX backend (C4 mirror pending; B found jaxb != ref only in denergy at death, tick 112)",
-    "c6/el env + learners"
+    "L1-A registered runs",
+    "WS-R skeptical M1 review (c6/r)",
+    "WS-N engineering acceptance evidence E1/E2/E6/E10/E12 (c6/n)",
+    "EL: RND intrinsic-motivation learner + proposed L1-B (c6/el)",
+    "architect: contract v2 draft for M2 (c6/arch)",
+    "WS-A Crucible 5 regression baseline (c6/a-baseline)",
+    "WS-O legacy jail fixes C6-REC-3/4 (c6/o-legacy)"
+   ],
+   "experiments": [
+    {
+     "id": "L1-A-ppo_rnn-viability-v1",
+     "registered": "95f6d522f",
+     "status": "RUNNING",
+     "runs": [
+      "/workspace/crucible6-runs/l1/L1A-reg-s012 (seeds 0-2, cores 24-39)",
+      "/workspace/crucible6-runs/l1/L1A-reg-s34 (seeds 3-4, cores 40-55)"
+     ],
+     "pilot_finding": "plain PPO collapses to WAIT at ent 0.01 (survival by inaction, energy acquired 0); ent 0.05 avoids collapse but energy gain vs random not separable in 1-seed pilot"
+    }
    ]
   }
  ],

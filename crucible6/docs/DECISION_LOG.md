@@ -87,3 +87,16 @@ orchestrator never needs them and holding them there widens the attack surface. 
 libraries, the stdlib, an allow-listed site-packages view, a separate client package and their own code; frames
 are a JSON header plus raw little-endian arrays (size-bounded, dtype allow-list), never pickle. JAX learners in the
 jail need an address-space limit that grows with thread count (measured: >3 GiB for 8 cores, >8 GiB for 32).
+
+## D6-14 Contract v1.2: experience-interface rulings (workstream EL, 2026-12-06)
+EL-C1: `observe` may receive simulator-derived physical observables (e.g. the `solid` map) as explicit arguments;
+it never receives the hidden params they are computed from (`species_mass`). EL-C2: the batched padding masks
+`rx_valid` / `src_valid` reveal reaction/source counts and are hidden params too. EL-C3: recurrent learners get an
+episode-start flag (`act(..., first=)`). EL-C4: world pools are indexed deterministically; reset keys never select
+evaluation worlds. Contract text updated in INTERFACE_CONTRACTS v1.2 at the next contract revision (M2).
+
+## D6-15 L1 decision rule and the inaction trap (2026-12-06)
+Survival can be raised by inaction alone (WAIT-only survives exactly E0/basal ticks), and plain PPO collapses to it.
+L1 therefore needs both co-primary metrics (energy acquired, which only agent-catalysed reactions can raise, and
+survival). A survival-only gain is reported as degenerate control, never as L1 passing. Intrinsic-motivation
+learners (computed by the learner, Track A) are the next registered treatment (L1-B), not an environment change.
