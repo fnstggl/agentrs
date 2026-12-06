@@ -4,7 +4,7 @@
  "scope": "universe kernel persistence layer (crucible6.kernel): canonical serialisation, content-addressed run store, checkpoint/restore, action-log replay with verification, counterfactual forks, trace levels, learner-state checkpoints, crash-safe resume",
  "branch": "c6/b",
  "updated": "2026-12-06",
- "code_commit": "see git log c6/b (status written after c6fc6ec37; kernel code unchanged since)",
+ "code_commit": "c6fc6ec37 (kernel code and tests; status file and one extra E12 crash case at 9c0261e49)",
  "contract_version": "INTERFACE_CONTRACTS v1.1 section 4 (section 4 unchanged from v1); merged c6/cd at cf2fd60e3 (gen + ref, contract v1.1)",
  "implemented": {
   "kernel.canon": "C6S1 format: magic 'C6S1', u32 schema version, u32 field count, per field in schema order u16 name, u8 dtype name, u8 ndim + u64 dims, u64 nbytes, little-endian C-order bytes. serialize/deserialize, state_hash/state_digest/params_hash (sha256 of the canonical bytes), state/params schemas (params R and S read from the params' own shapes, per v1.1 canonical unpadded params). Refuses unknown schema versions, bad magic, unknown dtypes, truncated/trailing bytes, missing/extra fields, wrong dtype or shape (no silent casts; Python ints accepted for 0-d fields when in range). Representation independent (byte order, memory layout). Golden hash pinned in tests.",
