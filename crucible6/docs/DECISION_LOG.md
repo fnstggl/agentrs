@@ -131,3 +131,13 @@ reaction's activation (<= 64), so excitation-gated chemistry rarely matters and 
 a functional construction in pilots. Calibration target for the v2 generator (E5g, required before L5): >= 50% of
 admitted generated v2 worlds contain an ambient-blocked, excitation-unblocked reaction AND admit a functional Track D
 construction under the excise probe.
+
+## D6-20 jaxb v2 rulings; v2 performance status (2026-12-06)
+M-V2-1: covered by L16 (reduction to v1 holds up to L14). M-V2-2: generated reaction conditions (L15, amendment
+v2.1) are evaluated ONCE per tick on the fields at the start of the cell-reaction stage, as v2.1 specifies; the
+reference backend must evaluate them the same way (not inside the reaction loop after earlier reactions) - owner CD
+when the law package lands. M-V2-3: the v2 schema lives in config.py/schema.py since the schema patch; jaxb's
+m2spec reads from there (gen.schema2 is a deprecated shim). Performance: jaxb v2 is bit-equal to ref v2 but runs at
+0.08-0.41x of v1 (8 host devices: 32x32/4 14-17k ticks/s v2 vs 35-57k v1; 64x64/16 5-9k vs 35-51k), dominated by the
+bounded PUSH flood computed for every agent slot every tick; a bit-parallel flood / packed planes is the next
+optimisation (WS-M), measured before any claim.
