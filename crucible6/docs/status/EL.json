@@ -1,0 +1,58 @@
+{
+ "schema": "crucible6.status/1",
+ "workstream": "EL",
+ "branch": "c6/el",
+ "worktree": "/workspace/agentrs-wt-c6-el",
+ "updated": "2026-12-06",
+ "status": "IN_PROGRESS",
+ "merged_dependencies": ["c6/cd @ ca2e10399", "c6/m @ c1a6a17ae", "feat/crucible-6-universe @ 64942bd07 (contract v1.1, D6-11)"],
+ "implements": {
+  "contract_5": {
+   "observe": "crucible6/src/crucible6/env/observe.py (numpy and jax.numpy, vmappable; rejects hidden params)",
+   "signal": "crucible6/src/crucible6/env/signals.py (observation_only, viability, survival)",
+   "VecEnv": "crucible6/src/crucible6/env/vecenv.py (backend jax via jaxb.batch_step, ref via ref.step; same semantics, tested equal)",
+   "world_pools": "crucible6/src/crucible6/env/pool.py (gen.generate_admitted on the host in spawned workers, padded params, disk cache, disjointness check; optimistic indexed resets)",
+   "functional_api": "crucible6/src/crucible6/env/functional.py (FunctionalEnv for jitted trainers, ObjectEnv adapter)"
+  },
+  "contract_6": {
+   "random_policy": "crucible6/src/crucible6/learn/random_policy.py",
+   "frozen": "crucible6/src/crucible6/learn/ppo_rnn.py:Frozen (exact initial weights of PPORNN with the same seed)",
+   "ppo_rnn": "crucible6/src/crucible6/learn/ppo_rnn.py (purejaxrl/Craftax_Baselines PPO-RNN, written from scratch, cited; valid mask for agents dead before the world resets)",
+   "network": "crucible6/src/crucible6/learn/nets.py (2 x 3x3 conv as im2col+Dense, vec MLP, GRU core, actor/critic heads)",
+   "trainers": "crucible6/src/crucible6/learn/train.py (FusedTrainer jitted rollout+update, rollout_metrics, make_evaluator, train_python contract loop)"
+  },
+  "l1": {
+   "register": "crucible6/scripts/l1_register.py (prints the proposed registry entry; does not write the registry)",
+   "run": "crucible6/scripts/l1_run.py",
+   "analyze": "crucible6/scripts/l1_analyze.py",
+   "common": "crucible6/scripts/l1_common.py"
+  }
+ },
+ "tests": {
+  "files": ["crucible6/tests/test_env_observe.py", "crucible6/tests/test_env_signals.py", "crucible6/tests/test_env_vecenv.py", "crucible6/tests/test_learn_ppo.py"],
+  "command": "cd crucible6 && CUDA_VISIBLE_DEVICES='' taskset -c 40-55 PYTHONPATH=src python -m pytest -q tests/test_env_*.py tests/test_learn_*.py",
+  "result": "28 passed, 1 skipped (opt-in slow GRU memory test, CRUCIBLE6_SLOW=1) in 68 s on 16 cores"
+ },
+ "contract_issues": [
+  {"id": "EL-C1", "severity": "medium", "section": "5 (observe) vs schema.HIDDEN_PARAMS",
+   "issue": "The `blocked (solid)` observation channel needs `matter . species_mass >= solid_mass`, but species_mass is a hidden param, so observe(xp, cfg, params_public, state) cannot compute it.",
+   "resolution_in_EL": "observe takes an extra optional argument `solid` (bool [H,W]) computed on the world side by env.public.cell_solid(xp, cfg, params, state) with the full params; observe only reads that map. Without it, blocked falls back to terrain == ROCK.",
+   "request": "Lead: either add `solid` (or a derived state field cell_solid) to the observe signature in contract 5, or declare solidity a perceivable derived quantity computed by the simulator."},
+  {"id": "EL-C2", "severity": "low", "section": "5 / D6-11 C2",
+   "issue": "The padded batched params carry rx_valid/src_valid masks; rx_valid reveals the number of reactions of the hidden law set but is not in schema.HIDDEN_PARAMS.",
+   "resolution_in_EL": "env.public.public_params withholds HIDDEN_PARAMS + (rx_valid, src_valid); observe rejects all of them.",
+   "request": "Lead: add the layout masks to the withheld set in the contract (or to schema)."},
+  {"id": "EL-C3", "severity": "low", "section": "6 (Learner interface)",
+   "issue": "The contract act(ls, obs, key) has no episode-start flags, which a recurrent learner needs to reset its state.",
+   "resolution_in_EL": "compatible extension act(ls, obs, key, first=None); obs may have any leading axes; Learner(cfg) also accepts any object with obs_shapes/n_actions (toy tasks).",
+   "request": "Lead: record the `first` argument in contract 6."},
+  {"id": "EL-C4", "severity": "note", "section": "5 (VecEnv)",
+   "issue": "The contract does not say how a world's reset key relates to world seeds.",
+   "resolution_in_EL": "world seeds define the pool; the reset key only permutes the visiting order (order='shuffle'); order='sequential' puts pool world b in slot b (evaluation)."}
+ ],
+ "pending": [
+  "re-merge c6/cd and c6/m when their D6-11 C4 commits (denergy at death) land, rerun tests",
+  "L1 pilot (1 seed, small budget) and the proposed registry entry"
+ ],
+ "commits": []
+}
