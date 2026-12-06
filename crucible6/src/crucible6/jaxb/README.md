@@ -1,0 +1,71 @@
+# `crucible6.jaxb`: batched JAX backend (workstream M)
+
+Implements INTERFACE_CONTRACTS v1.1 section 3.1/3.2 bit for bit (3.3), vectorised over cells and vmapped over worlds.
+Importing the package enables JAX x64 (`tick` and the ledgers are int64; grid and agent fields stay int32).
+
+```python
+from crucible6 import gen, jaxb
+p = gen.generate(cfg, seed); s = gen.initial_state(cfg, p, seed)          # canonical numpy params/state
+pj, sj = jaxb.to_jax(cfg, p), jaxb.to_jax(cfg, s)                          # padded params, same state fields
+s1, ev = jaxb.step(cfg, pj, sj, actions)                                   # int32[A]; cfg is a static jit argument
+S1, EV = jaxb.batch_step(cfg, P, S, actions)                               # every field + actions: leading axis B
+sT, evs = jaxb.rollout(cfg, pj, sj, actions_seq)                           # int32[T, A], lax.scan; evs [T, ...]
+ST, EVS = jaxb.batch_rollout(cfg, P, S, actions_seq)                       # time-major int32[T, B, A]; EVS [T, B, ...]
+P = jaxb.stack([pj0, pj1, ...]); jaxb.unstack(P); jaxb.broadcast(pj, B)    # batch helpers
+jaxb.to_numpy(cfg, tree)                                                   # params unpadded; batched -> list of dicts
+```
+`keep_events=False` on the rollouts returns `None` for events. Events have the 3.2 fields; `rx_cell_count` /
+`rx_agent_count` keep the `R_max` padding (always 0 there) unless `to_numpy(cfg, ev, n_reactions=R)` truncates them.
+Dtypes: `actions/ok/died/rx_*` int32, `energy_in/energy_out/atoms_in` int64.
+
+## Params layout (adopted by contract v1.1 as the batched params layout)
+
+Canonical params (`schema.param_fields`, what `gen` returns and `ref` consumes) have per-world lengths R and S. The
+batched layout pads them to cfg-derived maxima so that every world of a config has identical shapes and mixed
+chemistries batch together:
+
+| fields | padded length | padding value | mask |
+|---|---|---|---|
+| `rx_reactants`, `rx_products` (R, K) | `R_max = cfg.chemistry.n_reactions` | 0 | `rx_valid` int32[R_max] |
+| `rx_activation` | R_max | INT32_MAX | |
+| `rx_catalyst` | R_max | -1 | |
+| `rx_delta_e` | R_max | 0 | |
+| `src_species`, `src_y`, `src_x`, `src_phase` | `S_max = cfg.n_sources` | 0 | `src_valid` int32[S_max] |
+| `src_period` | S_max | 1 | |
+
+Real entries form a prefix (mask = 1). Padded reactions never fire (the mask is checked) and are inert by value too
+(zero reactants and products, no energy change); padded sources never emit (mask checked). `pad_params` /
+`unpad_params` convert exactly (`to_numpy(cfg, to_jax(cfg, p)) == p` field for field, tested). Params with more
+reactions/sources than the maxima are rejected (`ValueError`); pass `rmax`/`smax` to `to_jax` for a larger layout.
+
+## Semantics notes
+
+* Agents act sequentially in `rng.agent_order(jnp, params["seed"], tick, A)` (lax.scan over the ordered slots); each
+  action type is computed branch-free and committed with masks (no `lax.switch`).
+* Spontaneous reactions: each cell runs r = 0..R-1 in order, each applied at most once (contract 3.1 step 5.3).
+* v1.1 rulings implemented: C1 (source emission adds `species_mu` to `ledger_energy_in` / `events["energy_in"]`),
+  C4 (`agent_last_denergy` for every agent alive at the start of the tick, deaths included).
+* Invalid action ids (outside `[0, n_actions)`) are undefined behaviour in jaxb (contract v1.1); `ref` raises.
+* Overflow: `ref` raises if a grid/agent quantity leaves int32; jaxb cannot raise inside jit and would wrap. Admission
+  keeps worlds below 2**30, so this only matters for hand-made extreme states. Intermediate products are exact:
+  `(|d| * g) >> s` is computed as `(|d| >> s) * g + (((|d| & (2**s-1)) * g) >> s)` in int32, the solidity mass and
+  ledger sums in int64.
+
+## Implementation / performance notes
+
+* `cell_matter` is held as species-major planes [K, H, W] inside the step; `step`/`batch_step` transpose at entry and
+  exit, the rollouts once around the scan.
+* The reaction loop is unrolled (R_max <= 32, else lax.scan) and each reaction's cell condition is materialised with
+  `lax.optimization_barrier`. Without it XLA re-derives the K-plane condition inside every consumer fusion (K times
+  per cell for the matter update, compounding across reactions): 3-10x slower. Same trick for diffusion flows.
+* Multi-core: XLA host devices (`--xla_force_host_platform_device_count=D`) + `shard_map` over the world axis; see
+  `crucible6/bench/bench_jaxb.py` and `bench/results/`.
+
+## Other modules
+
+* `oracle.py`: an independent loop-level reading of the contract (NOT the reference backend). Used to test jaxb before
+  ref existed and as a second reading to expose contract ambiguities; it reports branch coverage.
+* `worlds.py`: schema-valid stress worlds (solid cells, clustered agents, low energies, near-cap energies, carried
+  reactants/catalysts, sources on rock, large ticks, fewer reactions than R_max) and `crowd()` for generated worlds.
+
+Tests: `crucible6/tests/test_jaxb_equivalence.py` (fast by default; `-m slow` for the long variant).

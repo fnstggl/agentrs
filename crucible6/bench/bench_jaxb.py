@@ -1,0 +1,268 @@
+"""Throughput of the batched JAX backend vs batch size, XLA host-device count and config (CPU only).
+
+    cd crucible6 && PYTHONPATH=src /workspace/venvs/crucible/bin/python bench/bench_jaxb.py \
+        --cores 28-35 --wide-cores 28-43 [--quick] [--out bench/results/jaxb_<date>.json]
+
+The parent process only orchestrates: every measurement runs in a child process pinned with `taskset` to the given
+cores (`--xla_force_host_platform_device_count` must be set before jax is imported, so each device count is its
+own process). Modes (same workload in all):
+
+  * d1_c{n}    one XLA device on n cores (XLA's CPU runtime decides its own intra-op threading)
+  * d{n}_c{n}  n XLA host devices on the same n cores; the world axis is split over the devices with shard_map
+               (no cross-device communication: worlds are independent)
+
+Workload: worlds from `crucible6.gen.generate` / `initial_state` (min(B, 64) distinct generated worlds tiled to B),
+agents given 100,000 energy so every agent slot acts every tick, uniformly random valid actions pre-generated on
+the devices (time-major [T, B, A]), `jaxb.batch_rollout(..., keep_events=False)`. Reported per (config, B, mode):
+compile time (lower + compile) separately from steady state; steady state = best of `reps` timed calls of T ticks
+after one warm-up call. env ticks/s = B * T / time; agent decisions/s = ticks/s * n_agents (agent slots).
+The reference backend (`crucible6.ref.step`, numpy, one process on one core) is measured on the same workload.
+Wall time is measurement metadata only; nothing here touches world state semantics.
+"""
+from __future__ import annotations
+
+import argparse
+import datetime
+import json
+import os
+import platform
+import subprocess
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SRC = os.path.join(os.path.dirname(HERE), "src")
+
+CONFIGS = {
+    "default_32x32_a4": dict(),
+    "large_64x64_a16": dict(height=64, width=64, n_agents=16),
+}
+
+
+def _cpu_list(spec: str) -> list[int]:
+    out = []
+    for part in spec.split(","):
+        if "-" in part:
+            a, b = part.split("-")
+            out += list(range(int(a), int(b) + 1))
+        else:
+            out.append(int(part))
+    return out
+
+
+def _ticks_for(B: int, cfg_name: str, quick: bool) -> int:
+    budget = 4096 if cfg_name.startswith("default") else 1024        # world-ticks per timed call
+    T = max(10, min(400, budget // B))
+    return max(5, T // 4) if quick else T
+
+
+# ---------------------------------------------------------------- child: one process = one device count
+def child(args) -> None:
+    import numpy as np
+    import jax
+    import jax.numpy as jnp
+    from jax.sharding import Mesh, PartitionSpec as P
+
+    from crucible6 import gen, jaxb
+    from crucible6.config import WorldConfig
+    from crucible6.jaxb.core import _from_internal, _step_internal, _to_internal
+
+    try:
+        shard_map = jax.shard_map
+    except AttributeError:                                   # older jax
+        from jax.experimental.shard_map import shard_map
+
+    D = jax.device_count()
+    for cfg_name in args.configs.split(","):
+        cfg = WorldConfig(**CONFIGS[cfg_name])
+        n_distinct = 64
+        worlds = []
+        for j in range(n_distinct):
+            p = gen.generate(cfg, 7000 + j)
+            s = gen.initial_state(cfg, p, 7000 + j)
+            s = dict(s, agent_energy=np.full(cfg.n_agents, 100_000, np.int32))
+            worlds.append((jaxb.to_jax(cfg, p), jaxb.to_jax(cfg, s)))
+        for B in [int(b) for b in args.batches.split(",")]:
+            if B % D and B < D:
+                print(json.dumps({"config": cfg_name, "B": B, "devices": D, "skipped": f"B < devices"}), flush=True)
+                continue
+            if B % D:
+                print(json.dumps({"config": cfg_name, "B": B, "devices": D, "skipped": "B % devices != 0"}),
+                      flush=True)
+                continue
+            T = _ticks_for(B, cfg_name, args.quick)
+            Pw = jaxb.stack([worlds[b % n_distinct][0] for b in range(B)])
+            Sw = jaxb.stack([worlds[b % n_distinct][1] for b in range(B)])
+            rng = np.random.default_rng(B)
+            acts = rng.integers(0, cfg.n_actions, (T, B, cfg.n_agents)).astype(np.int32)
+
+            vstep = jax.vmap(lambda p, s, a: _step_internal(cfg, p, s, a))
+
+            def roll(Pb, Sb, Ab):
+                def body(st, a):
+                    return vstep(Pb, st, a)[0], None
+                st, _ = jax.lax.scan(body, _to_internal(Sb), Ab)
+                return _from_internal(st)
+
+            if D == 1:
+                fn = jax.jit(roll)
+                put = jax.device_put
+                Pd, Sd, Ad = put(Pw), put(Sw), put(jnp.asarray(acts))
+            else:
+                mesh = Mesh(np.array(jax.devices()), ("w",))
+                specs = dict(mesh=mesh, in_specs=(P("w"), P("w"), P(None, "w")), out_specs=P("w"))
+                try:                                         # worlds are independent: no replication checks needed
+                    sm = shard_map(roll, check_vma=False, **specs)
+                except TypeError:
+                    sm = shard_map(roll, check_rep=False, **specs)
+                fn = jax.jit(sm)
+                from jax.sharding import NamedSharding
+                sh_w = NamedSharding(mesh, P("w"))
+                Pd = jax.device_put(Pw, sh_w)
+                Sd = jax.device_put(Sw, sh_w)
+                Ad = jax.device_put(jnp.asarray(acts), NamedSharding(mesh, P(None, "w")))
+            t0 = time.perf_counter()
+            compiled = fn.lower(Pd, Sd, Ad).compile()
+            t_compile = time.perf_counter() - t0
+            t0 = time.perf_counter()
+            S1 = compiled(Pd, Sd, Ad)
+            jax.block_until_ready(S1)
+            t_first = time.perf_counter() - t0
+            times = []
+            for _ in range(args.reps):
+                t0 = time.perf_counter()
+                S1 = compiled(Pd, S1, Ad)
+                jax.block_until_ready(S1)
+                times.append(time.perf_counter() - t0)
+            best = min(times)
+            alive = float(np.asarray(S1["agent_alive"]).mean())
+            tps = B * T / best
+            print(json.dumps({
+                "config": cfg_name, "height": cfg.height, "width": cfg.width, "n_agents": cfg.n_agents,
+                "n_species": cfg.chemistry.n_species, "R_max": cfg.chemistry.n_reactions, "B": B, "devices": D,
+                "T_per_call": T, "reps": args.reps, "compile_s": round(t_compile, 3),
+                "first_call_s": round(t_first, 4), "steady_call_s_best": round(best, 5),
+                "steady_call_s_all": [round(x, 5) for x in times],
+                "env_ticks_per_s": round(tps, 1), "agent_decisions_per_s": round(tps * cfg.n_agents, 1),
+                "us_per_world_tick": round(1e6 / tps, 2), "alive_fraction_at_end": round(alive, 3),
+            }), flush=True)
+
+
+def child_ref(args) -> None:
+    import numpy as np
+    from crucible6 import gen, ref
+    from crucible6.config import WorldConfig
+    for cfg_name in args.configs.split(","):
+        cfg = WorldConfig(**CONFIGS[cfg_name])
+        n = args.ref_ticks if cfg_name.startswith("default") else max(50, args.ref_ticks // 4)
+        rates = []
+        for j in range(3):
+            p = gen.generate(cfg, 7000 + j)
+            s = gen.initial_state(cfg, p, 7000 + j)
+            s = dict(s, agent_energy=np.full(cfg.n_agents, 100_000, np.int32))
+            acts = np.random.default_rng(j).integers(0, cfg.n_actions, (n, cfg.n_agents)).astype(np.int32)
+            t0 = time.perf_counter()
+            for t in range(n):
+                s, _ = ref.step(cfg, p, s, acts[t])
+            rates.append(n / (time.perf_counter() - t0))
+        print(json.dumps({"config": cfg_name, "backend": "ref", "ticks_timed_per_world": n, "worlds": 3,
+                          "env_ticks_per_s_best": round(max(rates), 1),
+                          "env_ticks_per_s_all": [round(r, 1) for r in rates],
+                          "agent_decisions_per_s_best": round(max(rates) * cfg.n_agents, 1)}), flush=True)
+
+
+# ---------------------------------------------------------------- parent: orchestration + hardware record
+def _run_child(mode_args: list[str], cores: str, devices: int, threads: int) -> list[dict]:
+    env = dict(os.environ)
+    env.update({
+        "CUDA_VISIBLE_DEVICES": "", "JAX_PLATFORMS": "cpu", "PYTHONPATH": SRC,
+        "OMP_NUM_THREADS": str(min(16, threads)), "MKL_NUM_THREADS": str(min(16, threads)),
+        "XLA_FLAGS": f"--xla_force_host_platform_device_count={devices} --xla_cpu_multi_thread_eigen=true",
+    })
+    cmd = ["taskset", "-c", cores, sys.executable, os.path.abspath(__file__)] + mode_args
+    out = subprocess.run(cmd, env=env, capture_output=True, text=True, check=False)
+    if out.returncode != 0:
+        raise RuntimeError(f"child failed ({cmd}):\n{out.stderr[-4000:]}")
+    rows = [json.loads(line) for line in out.stdout.splitlines() if line.startswith("{")]
+    return rows
+
+
+def _hardware(cores_used: list[str]) -> dict:
+    lscpu = subprocess.run(["lscpu"], capture_output=True, text=True).stdout
+    info = {}
+    for line in lscpu.splitlines():
+        k, _, v = line.partition(":")
+        if k.strip() in ("Model name", "CPU(s)", "Thread(s) per core", "Core(s) per socket", "Socket(s)",
+                         "L2 cache", "L3 cache", "NUMA node0 CPU(s)", "NUMA node1 CPU(s)", "Flags"):
+            info[k.strip()] = v.strip() if k.strip() != "Flags" else " ".join(
+                f for f in v.split() if f.startswith(("avx", "fma")))
+    info["cores_used"] = cores_used
+    info["loadavg_at_start"] = open("/proc/loadavg").read().split()[:3]
+    info["note"] = ("shared machine: other workloads run on the same host, pinned cores may be shared with them; "
+                    "numbers are best-of-reps on a loaded host, not an isolated machine")
+    return info
+
+
+def main(argv=None) -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--child", action="store_true")
+    ap.add_argument("--child-ref", action="store_true")
+    ap.add_argument("--configs", default=",".join(CONFIGS))
+    ap.add_argument("--batches", default="1,16,64,256,1024")
+    ap.add_argument("--reps", type=int, default=3)
+    ap.add_argument("--quick", action="store_true", help="fewer ticks per call (smoke run)")
+    ap.add_argument("--cores", default="28-35", help="narrow core set: d1 and d{n} on the same cores")
+    ap.add_argument("--wide-cores", default="28-43", help="wide core set for the d{n} wide mode ('' to skip)")
+    ap.add_argument("--ref-core", default="28")
+    ap.add_argument("--ref-ticks", type=int, default=600)
+    ap.add_argument("--out", default=None)
+    args = ap.parse_args(argv)
+    if args.child:
+        return child(args)
+    if args.child_ref:
+        return child_ref(args)
+
+    import jax                                    # version only (parent never computes)
+    narrow, wide = _cpu_list(args.cores), (_cpu_list(args.wide_cores) if args.wide_cores else [])
+    base = ["--configs", args.configs, "--batches", args.batches, "--reps", str(args.reps)] + \
+        (["--quick"] if args.quick else [])
+    modes = [(f"d1_c{len(narrow)}", args.cores, 1, len(narrow)),
+             (f"d{len(narrow)}_c{len(narrow)}", args.cores, len(narrow), len(narrow))]
+    if wide:
+        modes.append((f"d{len(wide)}_c{len(wide)}", args.wide_cores, len(wide), len(wide)))
+    started = datetime.datetime.now(datetime.timezone.utc)
+    hw = _hardware([m[1] for m in modes] + [args.ref_core])
+    results = {"schema": "crucible6.bench.jaxb/1", "started_utc": started.isoformat(timespec="seconds"),
+               "code_commit": subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True,
+                                             cwd=HERE).stdout.strip(),
+               "git_dirty": bool(subprocess.run(["git", "status", "--porcelain", "--", "src", "bench"],
+                                                capture_output=True, text=True, cwd=os.path.dirname(HERE)
+                                                ).stdout.strip()),
+               "jax": jax.__version__, "jaxlib": __import__("jaxlib").__version__,
+               "numpy": __import__("numpy").__version__, "python": platform.python_version(),
+               "hardware": hw, "workload": __doc__.split("Workload:")[1].split("The reference")[0].strip(),
+               "modes": {}, "ref": []}
+    for name, cores, D, n in modes:
+        print(f"[bench] mode {name} on cores {cores} ...", flush=True)
+        rows = _run_child(["--child"] + base, cores, D, n)
+        for r in rows:
+            r["mode"], r["cores"] = name, cores
+            if "env_ticks_per_s" in r:
+                print(f"  {r['config']:<18} B={r['B']:>5} D={D:>2}: {r['env_ticks_per_s']:>12,.0f} ticks/s  "
+                      f"{r['agent_decisions_per_s']:>13,.0f} decisions/s  compile {r['compile_s']:.1f}s", flush=True)
+        results["modes"][name] = rows
+    print(f"[bench] ref on core {args.ref_core} ...", flush=True)
+    results["ref"] = _run_child(["--child-ref", "--configs", args.configs, "--ref-ticks", str(args.ref_ticks)],
+                                args.ref_core, 1, 1)
+    for r in results["ref"]:
+        print(f"  ref {r['config']:<18}: {r['env_ticks_per_s_best']:,.0f} ticks/s", flush=True)
+    results["finished_utc"] = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
+    out = args.out or os.path.join(HERE, "results", f"jaxb_{started.strftime('%Y%m%d')}.json")
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    with open(out, "w") as f:
+        json.dump(results, f, indent=1)
+    print(f"[bench] wrote {out}")
+
+
+if __name__ == "__main__":
+    main()
