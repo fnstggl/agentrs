@@ -1,14 +1,21 @@
 """Batched JAX transition function (INTERFACE_CONTRACTS 3.1 / 3.2), bit-identical to the reference backend.
 
 Layout: see `layout.py` (state = schema fields; params = schema fields padded to cfg maxima + rx_valid/src_valid).
-Structure (per world; `batch_step` vmaps over a leading world axis):
+Internally `cell_matter` is held as K planes [K, H, W] (species-major) so that every per-cell rule is plain
+elementwise arithmetic on contiguous planes; `step` / `batch_step` transpose at entry and exit, `rollout` /
+`batch_rollout` only once around the whole lax.scan.
+
+Structure (per world; the batched entry points vmap over a leading world axis):
 
   1 basal upkeep          vectorised over agents (scatter-add into heat)
   2 agent actions         lax.scan over the agents in rng.agent_order (earlier agents' effects are visible to later
-                          ones); every action type is evaluated branch-free and selected with masks
+                          ones); every action type is evaluated branch-free and committed with masks
   3-4 signals, deaths     vectorised over agents
-  5 environment           vectorised over cells; spontaneous reactions are a lax.scan over reaction index r with all
-                          cells updated at once (each reaction applies at most once per cell, in index order)
+  5 environment           vectorised over cells. Spontaneous reactions run r = 0..R-1 in order over all cells at once
+                          (each reaction applies at most once per cell); the loop over r is unrolled (R <=
+                          RX_UNROLL_MAX) so XLA fuses the R sequential reactions into one pass over the cells, the
+                          condition `matter >= reactants` is an AND over K planes and the catalyst plane is chosen by
+                          selects (no gathers)
   6 bookkeeping
 
 Integer exactness: grid fields stay int32. Products that could exceed int32 are computed without overflow:
@@ -33,12 +40,8 @@ from ..config import WorldConfig  # noqa: E402
 I32 = jnp.int32
 I64 = jnp.int64
 ROCK = schema.TERRAIN_ROCK
+RX_UNROLL_MAX = 32          # reactions are unrolled up to this R_max, scanned beyond it (compile time)
 
-# Contract issue CI-1 (docs/status/M.json): 3.1 step 5.2 credits source emissions to ledger_atoms_in only, which
-# contradicts the 3.4 energy identity (an emitted unit carries species_mu of chemical energy). The reference backend
-# resolves it by adding species_mu[species] to ledger_energy_in and events["energy_in"] (CD clarification C1);
-# jaxb follows ref (bit-equivalence) pending the lead's decision. The contract oracle reads the same switch.
-SOURCE_MU_TO_ENERGY_LEDGER = True
 
 
 def _mulshift(ad, g, s: int):
@@ -54,15 +57,29 @@ def _edge_flow(a, b, g, s: int):
     return jnp.sign(d) * _mulshift(jnp.abs(d), g, s)
 
 
-def _apply_edge_flows(fh, fv, pad_trailing=()):
-    """Net change per cell from horizontal flows fh[y, x] (x -> x+1) and vertical flows fv[y, x] (y -> y+1)."""
-    z = [(0, 0)] * len(pad_trailing)
-    dh = jnp.pad(-fh, [(0, 0), (0, 1)] + z) + jnp.pad(fh, [(0, 0), (1, 0)] + z)
-    dv = jnp.pad(-fv, [(0, 1), (0, 0)] + z) + jnp.pad(fv, [(1, 0), (0, 0)] + z)
+def _net_change(fh, fv):
+    """Net change per cell (last two axes = y, x) from flows fh[.., y, x] (x -> x+1) and fv[.., y, x] (y -> y+1)."""
+    fh, fv = lax.optimization_barrier((fh, fv))        # each flow feeds two cells: compute it once
+    lead = [(0, 0)] * (fh.ndim - 2)
+    dh = jnp.pad(-fh, lead + [(0, 0), (0, 1)]) + jnp.pad(fh, lead + [(0, 0), (1, 0)])
+    dv = jnp.pad(-fv, lead + [(0, 1), (0, 0)]) + jnp.pad(fv, lead + [(1, 0), (0, 0)])
     return dh + dv
 
 
-def _step_impl(cfg: WorldConfig, p: dict, s: dict, actions):
+def _to_internal(s: dict) -> dict:
+    s = dict(s)
+    s["cell_matter"] = jnp.moveaxis(s["cell_matter"], -1, -3)        # [.., H, W, K] -> [.., K, H, W]
+    return s
+
+
+def _from_internal(s: dict) -> dict:
+    s = dict(s)
+    s["cell_matter"] = jnp.moveaxis(s["cell_matter"], -3, -1)
+    return s
+
+
+def _step_internal(cfg: WorldConfig, p: dict, s: dict, actions):
+    """One tick of one world on the internal layout (cell_matter as [K, H, W])."""
     H, W, A = cfg.height, cfg.width, cfg.n_agents
     K = cfg.chemistry.n_species
     n_act = schema.n_actions(cfg)
@@ -70,7 +87,7 @@ def _step_impl(cfg: WorldConfig, p: dict, s: dict, actions):
 
     t = s["tick"]
     terrain = s["cell_terrain"]
-    matter = s["cell_matter"]
+    matter = s["cell_matter"]                                         # [K, H, W]
     heat = s["cell_heat"]
     alive = s["agent_alive"]
     alive_b = alive != 0
@@ -95,10 +112,12 @@ def _step_impl(cfg: WorldConfig, p: dict, s: dict, actions):
     has_cat = cat >= 0
     cat_c = jnp.clip(cat, 0, K - 1)
     de = p["rx_delta_e"]
+    act = p["rx_activation"]
     rx_valid = p["rx_valid"] != 0
     rx_delta = prod - reac
     R = reac.shape[0]
     slots = jnp.arange(A, dtype=I32)
+    kvec = jnp.arange(K, dtype=I32)
 
     def agent_body(carry, i):
         heat, matter, pos, dirs, energy, cr, sig, last_a, last_ok, ok_ev, rxa = carry
@@ -118,7 +137,7 @@ def _step_impl(cfg: WorldConfig, p: dict, s: dict, actions):
         fyc = jnp.clip(fy, 0, H - 1)
         fxc = jnp.clip(fx, 0, W - 1)
         notrock = terrain[fyc, fxc] != ROCK
-        mf = matter[fyc, fxc]
+        mf = matter[:, fyc, fxc]
         solid = (~notrock) | (jnp.sum(mf.astype(I64) * mass64) >= cfg.solid_mass)
         occ = jnp.any(alive_b & (slots != i) & (pos[:, 0] == fy) & (pos[:, 1] == fx))
         ci = cr[i]
@@ -166,13 +185,12 @@ def _step_impl(cfg: WorldConfig, p: dict, s: dict, actions):
         e2 = e2 - excess
         hp = hp + excess
 
-        kvec = jnp.arange(K, dtype=I32)
         dm = (jnp.where(e_rel & (kvec == kr), n_r, 0) - jnp.where(e_grasp & (kvec == kg), n_g, 0)).astype(I32)
         ci2 = ci - dm + jnp.where(e_react, rx_delta[r_star], 0)
 
         heat = heat.at[y, x].add(hp)
         heat = heat.at[fyc, fxc].add(jnp.where(e_heat, n_h, 0))
-        matter = matter.at[fyc, fxc].add(dm)
+        matter = matter.at[:, fyc, fxc].add(dm)
         new_pos = jnp.where(e_move, jnp.stack([fy, fx]), pos[i])
         pos = pos.at[i].set(new_pos)
         nd = jnp.where(pay & is_tl, (d + 3) % 4, jnp.where(pay & is_tr, (d + 1) % 4, d))
@@ -193,7 +211,7 @@ def _step_impl(cfg: WorldConfig, p: dict, s: dict, actions):
     # ---------------------------------------------------------------- 3. signals; 4. deaths
     died = alive_b & (energy == 0)
     drop = jnp.where(died[:, None], carry, 0)
-    matter = matter.at[pos[:, 0], pos[:, 1]].add(drop)
+    matter = matter.at[:, pos[:, 0], pos[:, 1]].add(drop.T)
     carry = jnp.where(died[:, None], 0, carry)
     alive_new = jnp.where(died, 0, alive).astype(I32)
 
@@ -206,41 +224,56 @@ def _step_impl(cfg: WorldConfig, p: dict, s: dict, actions):
     sy, sx, sk = p["src_y"], p["src_x"], p["src_species"]
     fire = ((p["src_valid"] != 0) & ((t + p["src_phase"].astype(I64)) % p["src_period"].astype(I64) == 0)
             & (terrain[sy, sx] != ROCK))
-    matter = matter.at[sy, sx, sk].add(fire.astype(I32))
+    matter = matter.at[sk, sy, sx].add(fire.astype(I32))
     atoms_in = jnp.sum(jnp.where(fire[:, None], p["species_comp"][sk].astype(I64), 0), axis=0)
-    if SOURCE_MU_TO_ENERGY_LEDGER:
-        energy_in = energy_in + jnp.sum(jnp.where(fire, p["species_mu"][sk].astype(I64), 0))
+    energy_in = energy_in + jnp.sum(jnp.where(fire, p["species_mu"][sk].astype(I64), 0))      # [v1.1] C1
 
     # 5.3 spontaneous reactions: index order, each at most once per cell, all cells at once
-    def rx_body(carry, r):
-        matter, heat = carry
-        reac_r, delta_r, act_r, cat_r, hc_r, de_r, ok_r = r
-        catv = lax.dynamic_index_in_dim(matter, cat_r, axis=2, keepdims=False)
-        cond = (notrock_c & ok_r & jnp.all(matter >= reac_r, axis=-1) & ((~hc_r) | (catv >= 1))
-                & (heat >= act_r) & (heat + de_r >= 0))
-        matter = matter + jnp.where(cond[..., None], delta_r, 0)
+    def rx_one(matter, heat, reac_r, delta_r, act_r, cat_r, hc_r, de_r, ok_r):
+        cond = notrock_c & ok_r & (heat >= act_r) & (heat + de_r >= 0)
+        catv = matter[0]
+        for k in range(K):
+            cond = cond & (matter[k] >= reac_r[k])
+            if k:
+                catv = jnp.where(cat_r == k, matter[k], catv)
+        cond = cond & ((~hc_r) | (catv >= 1))
+        # materialise the condition once: without the barrier XLA re-derives it inside every consumer fusion (K
+        # times per cell for the matter update, compounding across unrolled reactions): ~3-10x slower
+        cond = lax.optimization_barrier(cond)
+        matter = matter + jnp.where(cond[None], delta_r[:, None, None], 0)
         heat = heat + jnp.where(cond, de_r, 0)
-        return (matter, heat), jnp.sum(cond, dtype=I32)
+        matter, heat = lax.optimization_barrier((matter, heat))
+        return matter, heat, jnp.sum(cond, dtype=I32)
 
-    (matter, heat), rx_cell = lax.scan(
-        rx_body, (matter, heat), (reac, rx_delta, p["rx_activation"], cat_c, has_cat, de, rx_valid))
+    rx_args = (reac, rx_delta, act, cat_c, has_cat, de, rx_valid)
+    if R <= RX_UNROLL_MAX:
+        counts = []
+        for r in range(R):
+            matter, heat, n = rx_one(matter, heat, *(a_[r] for a_ in rx_args))
+            counts.append(n)
+        rx_cell = jnp.stack(counts) if R else jnp.zeros(0, I32)
+    else:
+        def rx_body(mh, r_args):
+            m, h, n = rx_one(*mh, *r_args)
+            return (m, h), n
+        (matter, heat), rx_cell = lax.scan(rx_body, (matter, heat), rx_args)
 
     # 5.4 heat diffusion (simultaneous, pre-diffusion field)
     gc = jnp.minimum(16, p["terrain_cond"][terrain]
-                     + jnp.sum(p["species_cond"] * jnp.minimum(matter, 3), axis=-1, dtype=I32))
+                     + jnp.sum(p["species_cond"][:, None, None] * jnp.minimum(matter, 3), axis=0, dtype=I32))
     gh = jnp.minimum(gc[:, :-1], gc[:, 1:])
     gv = jnp.minimum(gc[:-1, :], gc[1:, :])
     fh = _edge_flow(heat[:, :-1], heat[:, 1:], gh, cfg.cond_shift)
     fv = _edge_flow(heat[:-1, :], heat[1:, :], gv, cfg.cond_shift)
-    heat = heat + _apply_edge_flows(fh, fv)
+    heat = heat + _net_change(fh, fv)
 
-    # 5.5 mobile matter (per species, edges between two non-ROCK cells)
-    mob = p["species_mobility"]
-    eh = (notrock_c[:, :-1] & notrock_c[:, 1:])[..., None]
-    ev = (notrock_c[:-1, :] & notrock_c[1:, :])[..., None]
-    mh = jnp.where(eh, _edge_flow(matter[:, :-1], matter[:, 1:], mob, cfg.mobility_shift), 0)
-    mv = jnp.where(ev, _edge_flow(matter[:-1, :], matter[1:, :], mob, cfg.mobility_shift), 0)
-    matter = matter + _apply_edge_flows(mh, mv, pad_trailing=(K,))
+    # 5.5 mobile matter (per species plane, edges between two non-ROCK cells)
+    mob = p["species_mobility"][:, None, None]
+    eh = notrock_c[:, :-1] & notrock_c[:, 1:]
+    ev = notrock_c[:-1, :] & notrock_c[1:, :]
+    mh = jnp.where(eh[None], _edge_flow(matter[:, :, :-1], matter[:, :, 1:], mob, cfg.mobility_shift), 0)
+    mv = jnp.where(ev[None], _edge_flow(matter[:, :-1, :], matter[:, 1:, :], mob, cfg.mobility_shift), 0)
+    matter = matter + _net_change(mh, mv)
 
     # 5.6 radiation
     loss = heat >> cfg.rad_shift
@@ -262,7 +295,7 @@ def _step_impl(cfg: WorldConfig, p: dict, s: dict, actions):
         "agent_signal": sig,
         "agent_last_action": last_a,
         "agent_last_ok": last_ok,
-        "agent_last_denergy": jnp.where(alive_end, energy - energy_start, 0).astype(I32),
+        "agent_last_denergy": jnp.where(alive_b, energy - energy_start, 0).astype(I32),     # [v1.1] C4
         "agent_age": s["agent_age"] + alive_end.astype(I32),
         "ledger_energy_in": s["ledger_energy_in"] + energy_in,
         "ledger_energy_out": s["ledger_energy_out"] + energy_out,
@@ -280,6 +313,12 @@ def _step_impl(cfg: WorldConfig, p: dict, s: dict, actions):
         "atoms_in": atoms_in,
     }
     return out, events
+
+
+def _step_impl(cfg: WorldConfig, p: dict, s: dict, actions):
+    """One tick of one world on the schema layout."""
+    out, ev = _step_internal(cfg, p, _to_internal(s), actions)
+    return _from_internal(out), ev
 
 
 # ---------------------------------------------------------------- public, jit-compiled entry points
@@ -300,17 +339,19 @@ def rollout(cfg: WorldConfig, params: dict, state: dict, actions_seq, keep_event
     """T ticks of one world via lax.scan. actions_seq: int32[T, A]. Returns (final state, events stacked [T, ...]
     or None when keep_events=False)."""
     def body(st, a):
-        st2, ev = _step_impl(cfg, params, st, a)
+        st2, ev = _step_internal(cfg, params, st, a)
         return st2, (ev if keep_events else None)
-    return lax.scan(body, state, actions_seq)
+    s_int, evs = lax.scan(body, _to_internal(state), actions_seq)
+    return _from_internal(s_int), evs
 
 
 @functools.partial(jax.jit, static_argnums=0, static_argnames=("keep_events",))
 def batch_rollout(cfg: WorldConfig, params: dict, state: dict, actions_seq, keep_events: bool = True):
     """T ticks of B worlds. actions_seq is time-major int32[T, B, A]; events come back as [T, B, ...]."""
-    vstep = jax.vmap(lambda p, s, a: _step_impl(cfg, p, s, a))
+    vstep = jax.vmap(lambda p, s, a: _step_internal(cfg, p, s, a))
 
     def body(st, a):
         st2, ev = vstep(params, st, a)
         return st2, (ev if keep_events else None)
-    return lax.scan(body, state, actions_seq)
+    s_int, evs = lax.scan(body, _to_internal(state), actions_seq)
+    return _from_internal(s_int), evs
