@@ -149,7 +149,8 @@ def test_resume_after_external_sigkill(tmp_path, baseline):
 def test_repeated_crashes_then_resume(tmp_path, baseline):
     base, base_log, _ = baseline
     root = tmp_path / "store"
-    for crash in ("tick:60", "stage:append:actions_written:3", "tick:330", "stage:append:committed:2"):
+    for crash in ("stage:checkpoint:blobs_written:1", "tick:60", "stage:append:actions_written:3", "tick:330",
+                  "stage:append:committed:2"):
         r = _job(tmp_path, root, "e12", crash)
         assert r.returncode == -signal.SIGKILL, (crash, r.stderr)
     r = _job(tmp_path, root, "e12", "none")
