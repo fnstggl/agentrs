@@ -13,7 +13,9 @@ from ..config import WorldConfig
 from ..schema import A_WAIT, TERRAIN_ROCK
 from .chemistry import generate_chemistry
 from .draws import PHASE_PLACEMENT, Draws
+from . import schema3
 from .m2gen import generate_m2
+from .m3gen import add_boulders, generate_m3, split_placement
 from .terrain import TERRAIN_COND, make_deposits, make_sources, make_sun, make_terrain
 
 
@@ -44,7 +46,9 @@ def generate(cfg: WorldConfig, seed: int) -> dict:
     R, S = chem["rx_reactants"].shape[0], sources["src_species"].shape[0]
     if cfg.m2 is not None:                           # v2 world: hidden v2 laws appended (contract v2 section 4)
         values.update(generate_m2(cfg, seed, chem))
-    return _ordered(schema.param_fields(cfg, R, S), values)
+    if schema3.m3_of(cfg) is not None:                # v3 world: profile masks and agent profiles appended
+        values.update(generate_m3(cfg, seed))
+    return _ordered(schema3.param_fields(cfg, R, S), values)
 
 
 def generation_info(cfg: WorldConfig, seed: int) -> dict:
@@ -63,6 +67,9 @@ def initial_state(cfg: WorldConfig, params: dict, seed: int) -> dict:
     terrain = make_terrain(cfg, wseed)
     matter = make_deposits(cfg, wseed, terrain)
     mass = params["species_mass"].astype(np.int64)
+    m3 = schema3.m3_of(cfg)
+    if m3 is not None:
+        matter = add_boulders(cfg, wseed, terrain, matter, mass)
     solid = (terrain == TERRAIN_ROCK) | ((matter.astype(np.int64) @ mass) >= cfg.solid_mass)
     free = np.flatnonzero(~solid.reshape(-1))
     if len(free) < A:
@@ -71,6 +78,8 @@ def initial_state(cfg: WorldConfig, params: dict, seed: int) -> dict:
     cells = [int(free[j]) for j in d.sample(len(free), A)]
     pos = np.array([(c // W, c % W) for c in cells], dtype=np.int32).reshape(A, 2)
     dirs = np.array([d.below(4) for _ in range(A)], dtype=np.int32)
+    if m3 is not None and m3.placement == "split":
+        pos, dirs = split_placement(cfg, seed, free)
     values = {
         "tick": np.int64(0),
         "cell_terrain": terrain,
@@ -95,9 +104,15 @@ def initial_state(cfg: WorldConfig, params: dict, seed: int) -> dict:
         values["cell_bond"] = np.zeros((H, W, 2), dtype=np.int32)
         values["cell_excite"] = np.zeros((H, W), dtype=np.int32)
         values["cell_mark"] = np.zeros((H, W), dtype=np.int32)
-    return _ordered(schema.state_fields(cfg), values)
+    if m3 is not None:                               # v3: silent, no gifts received, no respawn countdown
+        values["agent_utter"] = np.zeros((A, schema3.bandwidth(cfg)), dtype=np.int32)
+        values["agent_recv_energy"] = np.zeros(A, dtype=np.int32)
+        values["agent_recv_units"] = np.zeros(A, dtype=np.int32)
+        values["agent_respawn"] = np.zeros(A, dtype=np.int32)
+    return _ordered(schema3.state_fields(cfg), values)
 
 
 def public_params(params: dict) -> dict:
-    """params without any schema.HIDDEN_PARAMS key (v1 and v2 laws, batched layout masks)."""
-    return {k: v for k, v in params.items() if k not in schema.HIDDEN_PARAMS}
+    """params without any hidden key (schema.HIDDEN_PARAMS: v1 and v2 laws, batched layout masks; v3: the profile
+    species mask)."""
+    return {k: v for k, v in params.items() if k not in schema3.HIDDEN_PARAMS_V3}
