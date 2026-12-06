@@ -212,7 +212,7 @@
    "kind": "engineering",
    "requirement": "The resulting construction changes downstream world behavior.",
    "planned_milestone": "M2",
-   "status": "IN_PROGRESS",
+   "status": "FAILED",
    "criteria": {
     "procedure": "E5/v2 (Track D, designed v2 worlds: 7 variants; matched inert placebo with asserted size, excise primary per D6-19, positive controls, identities reported only)",
     "document": "crucible6/docs/status/F.json section \"E5/v2\"",
@@ -257,18 +257,30 @@
       "scope": "engineering; Track D with privileged design search on designed worlds; confirms a known construction (thresholds carried over from v1), one construction across 7 law variants; placebo matched in cell count and bond strength, not composition"
      },
      "note": "E5/v2 registered by the lead before any E5/v2 evidence run, replacing E5/v1 after the independent review rejected E5/v1 as recorded (E5.5 placebo not equal-size)"
+    },
+    {
+     "at": "2026-12-06T06:39:05+00:00",
+     "criteria": {
+      "procedure": "E5/v2 (Track D, designed v2 worlds: 7 variants; matched inert placebo with asserted size, excise primary per D6-19, positive controls, identities reported only)",
+      "document": "crucible6/docs/status/F.json section \"E5/v2\"",
+      "document_commit": "c6/f be3482919 (implementation pinned c6/f dff1da921)",
+      "document_sha256": "a17a7f4f3640588a73933a41963cbf8068dff42bd478740bc6721351a1516b92",
+      "rule": "no structural assertion fails in any variant AND every criterion E5v2.1-E5v2.9 holds in >= 6 of 7 variants",
+      "scope": "engineering; Track D with privileged design search on designed worlds; confirms a known construction (thresholds carried over from v1), one construction across 7 law variants; placebo matched in cell count and bond strength, not composition"
+     },
+     "note": "E5/v2 evidence run FAILED E5v2.7; status FAILED pending a new registered version"
     }
    ],
    "evidence": [
     {
-     "record": "crucible6/evidence/E3E4E5.json (c6/f bbc486fc7)",
-     "raw": "crucible6/evidence/raw/c6-m2-E3E4E5-raw-c2581a8f9.tar.zst sha256 95d0fc7c2078d7b3aa2beb3978ca95e9abacbec0c0f34a288e537c723b0ba857",
-     "commit": "c2581a8f9"
+     "record": "crucible6/evidence/E5v2.json (c6/f 03c110a4f)",
+     "raw": "/workspace/crucible6-runs/acceptance/E5v2/20261206T062454Z-be3482919/ (archive pending)",
+     "commit": "be3482919"
     }
    ],
    "review": "crucible6/docs/reviews/M2_E345_REVIEW.md (c6/r 124521307): 17 criteria recomputed from raw, all 7 variants re-executed from a fresh clone (identical), no state edits, elementary actions only",
    "note": "criteria are fixed (and registered) before the first evidence run; changes after results need a DECISION_LOG entry and an independent rerun",
-   "scope_note": "E5/v1 NOT PASSED as recorded: criterion E5.5 requires an equal-size loose-matter placebo; the placebo removed 6 cells vs the composite 9 in all 7 variants (deviation found by the independent review). The downstream effect itself held (unbond: target reactions 12 -> 0, harvest 6 -> 0; idle 0). E5/v2 (matched inert placebo with asserted size, excise for the chamber test, falsifiable controls) to be registered and run."
+   "scope_note": "E5/v2 FAILED as registered (valid run, all structural assertions held): 8 of 9 criteria held 7/7; E5v2.7 held 1/7 - excising the 2-cell matched placebo next to the chamber shifted heat conduction by ~1 unit and the timing of near-threshold heat-driven reactions (O2/O3 per-tick divergence from tick +15, totals 12 vs 12). Finding: per-tick divergence is too sensitive a functionality test in a deterministic world with thermal coupling. Next: E5/v3 defines function by the effect on outcome totals relative to a distribution of matched placebos (randomisation test), registered before any run."
   },
   {
    "id": "E6",

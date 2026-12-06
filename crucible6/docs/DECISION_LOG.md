@@ -141,3 +141,12 @@ m2spec reads from there (gen.schema2 is a deprecated shim). Performance: jaxb v2
 0.08-0.41x of v1 (8 host devices: 32x32/4 14-17k ticks/s v2 vs 35-57k v1; 64x64/16 5-9k vs 35-51k), dominated by the
 bounded PUSH flood computed for every agent slot every tick; a bit-parallel flood / packed planes is the next
 optimisation (WS-M), measured before any claim.
+
+## D6-21 Functionality test must be a placebo-distribution test, not "any divergence" (2026-12-06)
+E5/v2 (valid run) failed because excising two inert cells beside the chamber perturbed heat conduction by ~1 unit and
+shifted the timing of near-threshold reactions: in a deterministic, thermally coupled world almost any nearby removal
+causes SOME per-tick divergence. D6-19's definition is therefore refined: an artifact is FUNCTIONAL iff its removal
+changes a declared outcome TOTAL over the horizon (e.g. target reactions, matter transformed, agent energy) by more
+than the largest change caused by any of K >= 8 matched placebo removals (same cell count and bond strength, placed
+in the artifact's neighbourhood), with a preregistered margin; per-tick divergence is reported, never gating. This
+is the definition L5/L7 invention metrics will use. E5/v3 implements it.
