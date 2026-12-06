@@ -3,26 +3,26 @@
  "workstream": "B",
  "scope": "universe kernel persistence layer (crucible6.kernel): canonical serialisation, content-addressed run store, checkpoint/restore, action-log replay with verification, counterfactual forks, trace levels, learner-state checkpoints, crash-safe resume",
  "branch": "c6/b",
- "updated": "2026-12-06",
- "code_commit": "c6fc6ec37 (kernel code and tests; status file and one extra E12 crash case at 9c0261e49)",
- "contract_version": "INTERFACE_CONTRACTS v1.1 section 4 (section 4 unchanged from v1); merged c6/cd at cf2fd60e3 (gen + ref, contract v1.1)",
+ "updated": "2026-12-06 (review defects C6-K-1..3 fixed)",
+ "code_commit": "bd404ecde (C6-K-1..3 fixes + regression tests); previous kernel state c6fc6ec37",
+ "contract_version": "INTERFACE_CONTRACTS v1.1 section 4 (unchanged in v2 per INTERFACE_CONTRACTS_v2.md); merged feat/crucible-6-universe 8638aeefe (review, contract v2)",
  "implemented": {
   "kernel.canon": "C6S1 format: magic 'C6S1', u32 schema version, u32 field count, per field in schema order u16 name, u8 dtype name, u8 ndim + u64 dims, u64 nbytes, little-endian C-order bytes. serialize/deserialize, state_hash/state_digest/params_hash (sha256 of the canonical bytes), state/params schemas (params R and S read from the params' own shapes, per v1.1 canonical unpadded params). Refuses unknown schema versions, bad magic, unknown dtypes, truncated/trailing bytes, missing/extra fields, wrong dtype or shape (no silent casts; Python ints accepted for 0-d fields when in range). Representation independent (byte order, memory layout). Golden hash pinned in tests.",
   "kernel.store.RunStore(root)": "store root with shared blobs/ and runs/<run_id>/ (one directory per run). init(cfg, seed, params, meta, trace_level) writes params blob + manifest.json (format, run_id, schema_version, cfg + exact cfg_json, seed, spec_hash, params_hash, state/params layouts, trace level, parent, code commit + dirty flag, created_at, host versions, meta). checkpoint(state, learner_state) -> state sha: blobs/<sha>.c6s (deduplicated across checkpoints, runs and forks) + blobs/<sha>.lrn learner blob with its own hash, one joint record checkpoints/<tick>.json; the state must be the run's head (checkpoints lie on segment boundaries). load(sha) / load_learner(sha) hash-verify. append(tick0, actions[T,A], events, tick_hashes, end_state_hash, summary, trace_level) writes one segment: actions .npy (always), per-tick events as a C6S1 blob (trace >= 2), uint8[T,32] per-tick state digests (trace 3), and a chunk record written last as the commit, holding file checksums, the per-chunk summary (trace >= 1: sums of every event field), the end-of-chunk state hash and prev = sha256 of the previous record (hash chain anchored at the run's start state). history_digest = last record sha (identity of the whole recorded history). replay(from_sha, to_tick, step_fn=None, backend='ref', verify=True) re-executes recorded actions across the fork lineage, verifying every recorded checkpoint hash, chunk-end hash and summary, and per tick the events (trace 2) and state hash (trace 3); raises ReplayDivergence(tick, kind, last_verified_tick). verify() replays a whole lineage. fork(sha, branch) -> child run whose manifest references (parent run, sha, tick); history below the fork tick is read from ancestors, no blob or log copied (O(1)). resume() -> (state, tick, sha, learner_state) at the last joint checkpoint covered by the committed log; later chunks, uncommitted payloads and temp files are moved to abandoned/<n>/; resume(replay_tail=True) instead re-executes and verifies the committed tail. Atomic writes (temp + fsync + rename + dir fsync with durable=True); exclusive flock per written run (released on SIGKILL).",
   "kernel.runner.run": "run(cfg, seed, policy_fn, n_ticks, store, checkpoint_every, trace_level, step_fn, *, backend, params, state0, chunk_ticks=64, save_learner, load_learner, on_step, meta): initialises a fresh run (gen.generate_admitted unless params/state0 given; seed_used/tries recorded in meta) or resumes an existing one and restores the learner; segment boundaries are absolute (tick % chunk_ticks, checkpoint ticks, final tick) so a re-invoked run writes byte-identical chunks; checkpoints at tick % checkpoint_every == 0 and at the end with save_learner() bytes; wall time only in runner.jsonl metadata. Returns RunResult(run_id, state, tick, sha, ticks_run, resumed_from, wall_s, history_digest).",
-  "kernel.store.resolve_step": "'ref' -> crucible6.ref.step; 'jaxb' -> adapter padding params to the jaxb layout once and truncating padded rx_* event counts back to canonical R (validated out of tree against c6/m@fd8f8ac46, see observations)",
+  "kernel.store.resolve_step": "'ref' -> crucible6.ref.step; 'jaxb' -> adapter padding params to the jaxb layout once and truncating padded rx_* event counts back to canonical R (tested in-tree: test_cross_backend_replay_jaxb)",
   "kernel.testing": "dummy world/step (pure, integer, action-sensitive) used by tests before ref existed; hash_policy (stateless) and CounterLearner (stateful, save/load) policies",
   "kernel.bench": "python -m crucible6.kernel.bench: checkpoint size/time, load time, raw ref step, recording and replay throughput per trace level, kernel-only cost via a lookup step, storage bytes per tick, fork and resume times"
  },
  "tests": {
   "files": [
    "tests/test_kernel_canon.py (13)",
-   "tests/test_kernel_store.py (19)",
+   "tests/test_kernel_store.py (24)",
    "tests/test_kernel_resume.py (7)",
-   "tests/test_kernel_ref.py (11, 1 skipped until jaxb is merged)"
+   "tests/test_kernel_ref.py (11)"
   ],
-  "result": "49 passed, 1 skipped (kernel); full crucible6 suite on c6/b after merging c6/cd: 121 passed",
-  "command": "cd crucible6 && CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=4 PYTHONPATH=src taskset -c 24-111 /workspace/venvs/crucible/bin/python -m pytest -q tests/test_kernel_*.py",
+  "result": "kernel: 55 passed (incl. the cross-backend jaxb replay test, now that jaxb is merged); test_review_kernel.py: 4 passed + 3 XPASS(strict) (7 passed with --runxfail)",
+  "command": "cd crucible6 && CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=4 PYTHONPATH=src taskset -c 80-95 /workspace/venvs/crucible/bin/python -m pytest -q tests/test_kernel_*.py tests/test_review_kernel.py",
   "evidence": {
    "round_trip": "every allowed dtype (bool, int8..uint64, float32/64) x shapes (), (5,), (2,3,4), (0,), (3,0,2); extreme integer values; world state and params (incl. R below budget)",
    "hash_stability": "two fresh subprocesses (PYTHONHASHSEED=random) give the in-process state and params hashes; golden state hash pinned",
@@ -30,7 +30,8 @@
    "divergence_detection": "a consistently forged action at tick 137 (payload checksum and hash chain rewritten) is reported at tick 138 kind tick_hash at trace 3 (exact), tick 138 kind events at trace 2, the chunk end 160 at trace 1, checkpoint 200 at trace 0; same exact-tick result on real worlds; a backend that differs at one tick is caught at that tick; raw tampering of log files, blobs or records -> LogCorrupt without replay",
    "fork_independence": "child forked at tick 100 with a different policy diverges; parent files unchanged and parent still verifies and continues to tick 300 after the fork; child verifies across the lineage (parent ticks 0-100 + own log); fork of a fork at an ancestor checkpoint; no blob copied",
    "E12_resume_after_crash": "job process SIGKILLed mid-tick, between a chunk's payload and its record, between a chunk commit and the checkpoint, between checkpoint blobs and record, right after a checkpoint, externally at a random moment, and 5 times in a row (incl. before the first checkpoint); re-invoking the same command reaches the uninterrupted final state hash and history digest, writes byte-identical log and checkpoint directories, and the resumed run verifies end to end (trace 3). Also on the default generated world with ref (kill at tick 101, resume from 80). Durable writes, stateful learner checkpointed beside the world.",
-   "no_metadata_in_hashed_records": "two identical runs produce byte-identical blobs, chunk records and checkpoint records"
+   "no_metadata_in_hashed_records": "two identical runs produce byte-identical blobs, chunk records and checkpoint records",
+   "review_defect_regressions": "test_init_never_overwrites_an_existing_run (deterministic interleaving; 6 spawned processes racing to init the same id: exactly one wins and its manifest survives; colliding generated ids at a frozen timestamp are regenerated), test_recheckpoint_and_reinit_repair_damaged_blobs (truncated / bit-flipped / empty state, learner and params blobs repaired by idempotent re-checkpoint, another run's checkpoint, and re-init), test_parent_resume_below_fork_tick_keeps_child_history (parent's learner blob rots, resume falls back to 50, parent then rewrites 50..150 with a different learner; child still has its original actions/hashes and verifies 0..140 to its recorded final hash; grandchild and a new fork of the rewritten parent pin the right versions; removing abandoned/ is detected)"
   }
  },
  "measurements": {
@@ -131,10 +132,27 @@
    "issue": "Contract v1 trace levels are per run; nothing says whether they may change.",
    "reading_taken": "the level is recorded per chunk (default from the manifest), so it may change at segment boundaries; replay verifies what each chunk holds.",
    "status": "OPEN (documentation)"
+  },
+  {
+   "id": "B8",
+   "severity": "low",
+   "section": "4 fork / resume",
+   "issue": "Fix of C6-K-3 adds a manifest field and changes what abandoned/ means.",
+   "reading_taken": "child manifests carry parent.history_digest (absent in pre-fix manifests: those read the live log as before); runs/<id>/abandoned/<n>/{log,checkpoints}/ holds superseded history that forks may depend on and must not be deleted (GC must treat pins as roots).",
+   "status": "OPEN (documentation)"
+  },
+  {
+   "id": "B9",
+   "severity": "info",
+   "section": "v2 section 6",
+   "issue": "INTERFACE_CONTRACTS_v2 section 6 names the tracker kernel.artifacts.Tracker, while workstream F builds it in crucible6/src/crucible6/artifacts/.",
+   "reading_taken": "no kernel change; workstream F has not requested kernel support yet (c6/f has no commits beyond 8638aeefe).",
+   "status": "OPEN (lead to settle the module path)"
   }
  ],
  "observations": [
-  "Cross-backend replay through the kernel, run out of tree with c6/m@fd8f8ac46's jaxb on a ref-recorded default world (seed 7, hash policy 1): every tick is bit-equal up to tick 111, then the state at tick 112 differs only in agent_last_denergy of an agent dying during tick 111 (ref -2, jaxb 0). This is contract v1.1 C4, which ref implements (b1951b905) and that jaxb commit does not yet. tests/test_kernel_ref.py::test_cross_backend_replay_jaxb will check it once jaxb is merged."
+  "Cross-backend replay through the kernel, run out of tree with c6/m@fd8f8ac46's jaxb on a ref-recorded default world (seed 7, hash policy 1): every tick is bit-equal up to tick 111, then the state at tick 112 differs only in agent_last_denergy of an agent dying during tick 111 (ref -2, jaxb 0). This is contract v1.1 C4, which ref implements (b1951b905) and that jaxb commit does not yet. tests/test_kernel_ref.py::test_cross_backend_replay_jaxb will check it once jaxb is merged.",
+  "With jaxb merged (feat 8638aeefe), test_kernel_ref.py::test_cross_backend_replay_jaxb passes: a ref-recorded default-world run verifies tick by tick on jaxb, and a jaxb-recorded run has the same final state hash and history digest as the ref-recorded one (the earlier C4 divergence at tick 112 is gone)."
  ],
  "known_limitations": [
   "One world per run: no batched recorder yet for vmapped jaxb worlds (B worlds x K ticks per segment write) and no device-side digests; per-tick hashing is host sha256 of the full canonical state (~53 us at 32x32), not a chunk Merkle tree.",
@@ -144,7 +162,19 @@
   "Learner blobs are opaque bytes; the kernel does not validate their format (learn owns save/load)."
  ],
  "reproduce": [
-  "cd crucible6 && CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=4 PYTHONPATH=src taskset -c 24-111 /workspace/venvs/crucible/bin/python -m pytest -q tests/test_kernel_*.py",
-  "cd crucible6 && CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=1 PYTHONPATH=src taskset -c 24-111 /workspace/venvs/crucible/bin/python -m crucible6.kernel.bench --ticks 3000"
- ]
+  "cd crucible6 && CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=4 PYTHONPATH=src taskset -c 80-95 /workspace/venvs/crucible/bin/python -m pytest -q tests/test_kernel_*.py tests/test_review_kernel.py",
+  "cd crucible6 && CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=1 PYTHONPATH=src taskset -c 80-95 /workspace/venvs/crucible/bin/python -m crucible6.kernel.bench --ticks 3000"
+ ],
+ "defects_fixed": {
+  "C6-K-1 (R-K-1)": "RunStore.init re-checks manifest existence under the run lock and publishes manifest.json with atomic_create (temp file + os.link, fails on an existing name), so a racing init can never overwrite another run's manifest; the loser gets FileExistsError (or StoreLocked) and releases the lock. Generated run ids now carry 48 random bits and are regenerated on collision. fork() creates child manifests the same way.",
+  "C6-K-2 (R-K-2)": "_put_blob verifies an existing blob (size + sha256) and rewrites a torn/bit-rotted one atomically; the idempotent checkpoint path re-puts its state and learner blobs. Re-checkpointing the same state (same or another run) or re-initialising with the same params repairs the blob.",
+  "C6-K-3 (R-K-3)": "fork() pins parent.history_digest = digest of the lineage chunk record ending at the fork tick. Lineage readers (replay, verify, actions, tick_hashes, events, lineage_checkpoints) follow the record hash chain back from the pin through the ancestor's live log or its abandoned/<n>/log segments, so a parent that resumes below a fork tick (and rewrites its tail, even differently) cannot remove or alter the fork's history; ancestor checkpoint records are used only where they belong to the pinned version. resume() now keeps log/ and checkpoints/ apart inside abandoned/<n>/ (previously a chunk record and a checkpoint record of the same tick could overwrite each other there). Nothing committed is ever deleted; removing abandoned/ that a fork depends on is reported as LogCorrupt."
+ },
+ "review_xfails_flipped": [
+  "tests/test_review_kernel.py::test_init_race_does_not_overwrite_existing_run (R-K-1)",
+  "tests/test_review_kernel.py::test_recheckpoint_repairs_a_corrupt_blob (R-K-2)",
+  "tests/test_review_kernel.py::test_parent_resume_fallback_does_not_break_child (R-K-3)",
+  "all three now XPASS(strict); with --runxfail all 7 tests of test_review_kernel.py pass. Markers left for the lead to remove (test_review_*.py not edited)."
+ ],
+ "environment_note": "since the lead's message: CPU cores 80-95 only (56-79 are hyperthread siblings of the reserved live-CAM cores); the earlier bench numbers were measured on 24-111"
 }
