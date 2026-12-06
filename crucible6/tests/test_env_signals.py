@@ -18,7 +18,7 @@ def _pair():
 
 
 def test_modes_are_declared():
-    assert MODES == ("observation_only", "viability", "survival")
+    assert MODES == ("observation_only", "viability", "survival", "intake")
     with pytest.raises(ValueError):
         signal(np, CFG, "evaluator_score", *_pair())
 
