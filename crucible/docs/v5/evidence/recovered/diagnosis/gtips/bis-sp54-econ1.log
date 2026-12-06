@@ -1,0 +1,22 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+__________ test_SP_5_4_fidelity_record_for_every_important_mechanism ___________
+
+    def test_SP_5_4_fidelity_record_for_every_important_mechanism():
+        m = FI.sp54_metrics()
+        metrics = {k: v for k, v in m.items() if not k.startswith("_")}
+        record("SP-5.4", metrics, command="PYTHONPATH=src python -m crucible.acceptance.v5 run --requirement SP-5.4",
+               artifacts=[FI.REGISTER_MD, os.path.join(os.path.dirname(FI.REGISTER_MD), "..", "..", "src", "crucible",
+                                                       "evaluation", "fidelity.py")],
+               notes=f"missing: {m['_missing']}; incomplete: {m['_incomplete']}; in-world claims: "
+                     f"{ {k: v['ok'] for k, v in m['_claims'].items()} }")
+        # every v5 row is well formed, ids are unique, and every claimed in-world use verifies
+>       assert not m["_row_problems"], m["_row_problems"]
+E       AssertionError: {'labor.working_time': ["category 'stylised (statutory limits, not measured behaviour)' is not one of ('empirically fi...ally validated', 'inspired by research', 'plausible, unvalidated', 'deliberate simplification', 'known unrealistic')"]}
+E       assert not {'labor.working_time': ["category 'stylised (statutory limits, not measured behaviour)' is not one of ('empirically fi...ally validated', 'inspired by research', 'plausible, unvalidated', 'deliberate simplification', 'known unrealistic')"]}
+
+tests/v5/test_gate_SP_5_4.py:28: AssertionError
+=========================== short test summary info ============================
+FAILED tests/v5/test_gate_SP_5_4.py::test_SP_5_4_fidelity_record_for_every_important_mechanism
+1 failed in 5.25s
+exit 1

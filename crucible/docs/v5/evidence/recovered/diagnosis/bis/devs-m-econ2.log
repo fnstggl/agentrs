@@ -1,0 +1,28 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_ test_a_developer_switches_a_weak_two_stage_service_to_a_workflow_of_independent_services _
+
+arm5 = {'kind': 'creation', 'arm': 'factual', 'seed': 5, 'profile': 'balanced', ...}
+
+    @pytest.mark.slow
+    @pytest.mark.timeout(900)
+    def test_a_developer_switches_a_weak_two_stage_service_to_a_workflow_of_independent_services(arm5):
+        """A developer whose own program for the composed task converts poorly finds, through the registry's public
+        counts, services of two other providers that people keep for the two stages and rebuilds its service as a
+        workflow on the same host and declaration; the registry verifies it from the service's own calls."""
+        w = arm5["world"]
+        if True:
+            st = w.state
+            wfs = [x for _, x in st.scan("cap_workflows")]
+            # a workflow is verified by the registry once its service's own calls to the components are observed; one
+            # switched near the end of the run may still be declared (not called yet)
+            assert all(x["status"] in ("verified", "declared") for x in wfs)
+            verified = [x for x in wfs if x["status"] == "verified"]
+>           assert verified
+E           assert []
+
+tests/test_v5_innovation_devs.py:224: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_v5_innovation_devs.py::test_a_developer_switches_a_weak_two_stage_service_to_a_workflow_of_independent_services
+1 failed in 204.39s (0:03:24)
+exit 1

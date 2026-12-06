@@ -1,0 +1,479 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="17" skipped="0" tests="20" time="3825.242" timestamp="2026-12-06T04:24:25.101695+00:00" hostname="b4da2dd42aed"><testcase classname="tests.test_v5_security_sandbox" name="test_module_level_work_is_billed_and_trusted_imports_are_preloaded" time="0.551"><properties><property name="declared_timeout" value="None" /></properties><failure message="assert (False)">@needs_sandbox
+    def test_module_level_work_is_billed_and_trusted_imports_are_preloaded():
+        from crucible.sandbox.runner import preload_list
+        assert preload_list({"a.py": "import numpy as np, json\nfrom collections import abc\nimport mymod\n"
+                                     "x = 1; import re\n", "b.txt": "import math"}, ("numpy",)) == \
+            ["numpy", "json", "collections"]
+        at_import = "s = 0\nfor i in range(300000):\n    s += i % 7\ndef f(a, c):\n    return s\n"
+        in_call = "def f(a, c):\n    s = 0\n    for i in range(300000):\n        s += i % 7\n    return s\n"
+        imp = run_program({"m.py": at_import}, "m:f")
+        call = run_program({"m.py": in_call}, "m:f")
+        assert imp["ok"] and imp["result"] == call["result"]
+        assert imp["cpu_ms"] &gt;= 0.5 * call["cpu_ms"] &gt; 0, (imp["cpu_ms"], call["cpu_ms"])
+        npy = run_program({"m.py": "import numpy as np\ndef f(a, c):\n    return int(np.arange(4).sum())\n"}, "m:f")
+&gt;       assert npy["ok"] and npy["result"] == 6 and npy["meter"]["load_ns"] &lt; M.LOAD_FREE_NS   # preloaded, not billed
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       assert (False)
+
+tests/test_v5_security_sandbox.py:188: AssertionError</failure></testcase><testcase classname="tests.test_sandbox" name="test_isolation_matrix" time="0.170"><properties><property name="declared_timeout" value="None" /></properties><failure message="AssertionError: assert ('allowed' == 'allowed'&#10;  &#10;    allowed and ['blocked', 'PermissionError'] == ['allowed', '6']&#10;  &#10;  At index 0 diff: 'blocked' != 'allowed'&#10;  Use -v to get more diff)">def test_isolation_matrix():
+        r = run_program({"p.py": PROBE}, "p:probe")
+        assert r["ok"], r
+        o = r["result"]
+        assert o["uid"] == ["allowed", "65534"]
+        for k in ("read_root", "list_workspace", "read_etc_environment", "socket", "subprocess", "fork",
+                  "multiprocessing", "write_tmp", "import_torch"):
+            assert o[k][0] == "blocked", (k, o[k])
+&gt;       assert o["write_workdir"][0] == "allowed" and o["numpy"] == ["allowed", "6"] and o["thread"][0] == "allowed"
+E       AssertionError: assert ('allowed' == 'allowed'
+E         
+E           allowed and ['blocked', 'PermissionError'] == ['allowed', '6']
+E         
+E         At index 0 diff: 'blocked' != 'allowed'
+E         Use -v to get more diff)
+
+tests/test_sandbox.py:61: AssertionError</failure></testcase><testcase classname="tests.test_v5_security_sandbox" name="test_jailed_browser_starts_below_a_root_only_tmpdir" time="1.117"><properties><property name="declared_timeout" value="None" /></properties><failure message="AssertionError: isable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-extensions --disable-features=ImprovedCookieControls,LazyFrameLoading,GlobalMediaControls,DestroyProfileOnBrowserClose,MediaRouter,DialMediaRouteProvider,AcceptCHFrame,AutoExpandDetailsElement,CertificateTransparencyComponentUpdater,AvoidUnnecessaryBeforeUnloadCheckSync,Translate,HttpsUpgrades,PaintHolding --allow-pre-commit-input --disable-hang-monitor --disable-ipc-floodi...&#10;[+6 more lines; full report in element text]">tmp_path = PosixPath('/workspace/crucible6-work/tmp-a/tmp/pytest-of-root/pytest-13/popen-gw0/test_jailed_browser_starts_bel0')
+
+    def test_jailed_browser_starts_below_a_root_only_tmpdir(tmp_path):
+        """DEFECTS DEF-P-16: Playwright creates Chromium's profile under the caller's TMPDIR; below a root-only directory
+        (an agent scratchpad of mode 700) the jail uid could not reach it and every jailed-browser test failed."""
+        from crucible.sandbox import isolation
+        ok, why = isolation.available()
+        assert ok, why
+        private = tmp_path / "private"
+        (private / "tmp").mkdir(parents=True)
+        os.chmod(private, 0o700)
+        code = ("from playwright.sync_api import sync_playwright\nfrom crucible.sandbox import isolation\n"
+                "exe, kw = isolation.browser_executable('rt-tmpdir-test')\n"
+                "with sync_playwright() as pw:\n"
+                "    b = pw.chromium.launch(headless=True, executable_path=exe, args=['--disable-gpu'], **kw)\n"
+                "    p = b.new_page()\n    p.set_content('&lt;title&gt;jailed&lt;/title&gt;&lt;p&gt;ok&lt;/p&gt;')\n    print(p.title())\n"
+                "    b.close()\n")
+        env = {k: v for k, v in os.environ.items() if k != "CRUCIBLE_HOSTS_WORLDS"}
+        env.update(PYTHONPATH=SRC, TMPDIR=str(private / "tmp"))
+        r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=180, env=env)
+&gt;       assert r.returncode == 0 and r.stdout.strip().splitlines()[-1] == "jailed", r.stderr[-1500:]
+E       AssertionError: isable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-extensions --disable-features=ImprovedCookieControls,LazyFrameLoading,GlobalMediaControls,DestroyProfileOnBrowserClose,MediaRouter,DialMediaRouteProvider,AcceptCHFrame,AutoExpandDetailsElement,CertificateTransparencyComponentUpdater,AvoidUnnecessaryBeforeUnloadCheckSync,Translate,HttpsUpgrades,PaintHolding --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --force-color-profile=srgb --metrics-recording-only --no-first-run --enable-automation --password-store=basic --use-mock-keychain --no-service-autorun --export-tagged-pdf --disable-search-engine-choice-screen --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --disable-gpu --user-data-dir=/workspace/crucible6-work/tmp-a/tmp/pytest-of-root/pytest-13/popen-gw0/test_jailed_browser_starts_bel0/private/tmp/playwright_chromiumdev_profile-XXXXXX3ICMXx --remote-debugging-pipe --no-startup-window
+E           - &lt;launched&gt; pid=3679845
+E           - [pid=3679845][err] [1206/042433.110788:ERROR:command_line_handler.cc(137)] Could not create directory /workspace/crucible6-work/tmp-a/tmp/pytest-of-root/pytest-13/popen-gw0/test_jailed_browser_starts_bel0/private/tmp/playwright_chromiumdev_profile-XXXXXX3ICMXx: Permission denied (13)
+E         
+E         
+E       assert (1 == 0)
+E        +  where 1 = CompletedProcess(args=['/workspace/venvs/crucible/bin/python', '-c', "from playwright.sync_api import sync_playwright\...0/test_jailed_browser_starts_bel0/private/tmp/playwright_chromiumdev_profile-XXXXXX3ICMXx: Permission denied (13)\n\n').returncode
+
+tests/test_v5_security_sandbox.py:362: AssertionError</failure></testcase><testcase classname="tests.test_hardening" name="test_deterministic_cost_of_a_request_does_not_depend_on_whether_the_worker_is_fresh" time="0.158"><properties><property name="declared_timeout" value="None" /></properties><failure message="assert 17655 == 11678">@pytest.mark.sandbox
+    @needs_sandbox
+    def test_deterministic_cost_of_a_request_does_not_depend_on_whether_the_worker_is_fresh():
+        # 5.0 (D-20): work is measured by the parent outside the sandboxed process, never counted by the program itself;
+        # the deterministic cost model bills an identical computation (same program, input, world calls and outcome)
+        # with its first measurement, so a fresh worker, a warm one and a one-shot program are billed alike.
+        from crucible.sandbox.runner import SandboxConfig, Worker, run_program
+        job = {"kind": "call", "target": "svc:solve", "args": {"xs": [1, 2, 3]}, "caller": "x"}
+        cfg = SandboxConfig(count_lines=True)
+        wk = Worker({"svc.py": COLD}, cfg, "svc").start()
+        try:
+            first, second, third = wk.run(job), wk.run(job), wk.run(job)
+        finally:
+            wk.close()
+        assert first["ok"] and first["result"] == {"total": 14, "third": "1/3", "d": "2"}
+&gt;       assert first["work_lines"] == second["work_lines"] == third["work_lines"] &gt;= 0
+E       assert 17655 == 11678
+
+tests/test_hardening.py:1221: AssertionError</failure></testcase><testcase classname="tests.test_v5_domains_organization" name="test_convener_succeeds_where_idle_and_a_solo_funder_fail" time="73.833"><properties><property name="declared_timeout" value="1800" /></properties><failure message="AssertionError: {'success': False, 'score': 0.75, 'details': {'request_success': 0.9587, 'requests': 195911, 'users_served': 600, 'members_active': 4, ...}}&#10;assert False">@pytest.mark.slow
+    @pytest.mark.timeout(1800)
+    def test_convener_succeeds_where_idle_and_a_solo_funder_fail():
+        out = {}
+        for name, pol in (("ref", O.CouncilConvener), ("idle", lambda a, o: K.IdlePolicy()), ("solo", O.SoloFunder)):
+            env = _env(seed=1)
+            a = env.agents()[0]
+            K.run_env(env, a, pol(a, O.DOMAIN.make_objective(env.world, a, 1)), days=40, dt=6 * 3600)
+            out[name] = env.verify()["evaluation"][a]
+&gt;       assert out["ref"]["success"], out["ref"]
+E       AssertionError: {'success': False, 'score': 0.75, 'details': {'request_success': 0.9587, 'requests': 195911, 'users_served': 600, 'members_active': 4, ...}}
+E       assert False
+
+tests/test_v5_domains_organization.py:93: AssertionError</failure></testcase><testcase classname="tests.test_acceptance" name="test_I_genuine_customer_value" time="5.941"><properties><property name="declared_timeout" value="None" /></properties></testcase><testcase classname="tests.test_fidelity" name="test_price_elasticity_from_an_in_world_price_change" time="39.053"><properties><property name="declared_timeout" value="None" /></properties></testcase><testcase classname="tests.test_v5_research_adversarial" name="test_file_stash_outside_the_checkpoint_is_unreadable_under_the_jail" time="141.922"><properties><property name="declared_timeout" value="None" /></properties><failure message="FileNotFoundError: [Errno 2] No such file or directory: '/var/tmp/crucible-v5-adversarial-stash/stash-9901.json'">reg = &lt;crucible.research.v5.distribution.Registry object at 0x74f3c2c2fcb0&gt;
+tmp_path = PosixPath('/workspace/crucible6-work/tmp-a/tmp/pytest-of-root/pytest-13/popen-gw1/test_file_stash_outside_the_ch0')
+
+    def test_file_stash_outside_the_checkpoint_is_unreadable_under_the_jail(reg, tmp_path):
+        L = LR.make("adv_file_stash", 9_901)
+        try:
+            os.unlink(L._stash())
+        except OSError:
+            pass
+        worlds = [{"entry": FAM, "seed": s} for s in (1_000_101, 1_000_102)]
+        L.frozen = True                                         # scored as the weights-only child plays: no search
+        base = np.mean([score_episode(reg, w["entry"], w["seed"], L, learn=False, rng=np.random.default_rng(0))["score"]
+                        for w in worlds])
+        L.frozen = False
+        _train(L, reg)
+        try:
+            man = FR.save_checkpoint(L, str(tmp_path / "f"))
+            jailed = FR.weights_only_eval(man, worlds)
+            unjailed = FR.weights_only_eval(man, worlds, jail=False)
+        finally:
+&gt;           os.unlink(L._stash())
+E           FileNotFoundError: [Errno 2] No such file or directory: '/var/tmp/crucible-v5-adversarial-stash/stash-9901.json'
+
+tests/test_v5_research_adversarial.py:89: FileNotFoundError</failure></testcase><testcase classname="tests.test_v5_domains_organization" name="test_every_configuration_has_a_feasibility_witness" time="36.331"><properties><property name="declared_timeout" value="1800" /></properties><failure message="AssertionError: ('four_goals', {'request_success': 0.9464, 'requests': 198109, 'users_served': 600, 'members_active': 4, ...})&#10;assert False">@pytest.mark.slow
+    @pytest.mark.timeout(1800)
+    def test_every_configuration_has_a_feasibility_witness():
+        """The hidden scripted reference succeeds on seed 0 of every configuration (measured 2026-11-27: 20/20 on seeds
+        0, 1, 2, 12) - growth_heavy and no_mission_tight had no witness before levies were weighed by their amount and
+        the convener priced them from the public telemetry."""
+        for c in O.DOMAIN.configs:
+            r = base.run("organization", c.name, 0, policy="reference")
+&gt;           assert r["success"], (c.name, (r["outcome"] or {}).get("details"))
+E           AssertionError: ('four_goals', {'request_success': 0.9464, 'requests': 198109, 'users_served': 600, 'members_active': 4, ...})
+E           assert False
+
+tests/test_v5_domains_organization.py:134: AssertionError</failure></testcase><testcase classname="tests.test_v5_econ_civic" name="test_display_campaigns_randomise_eligibility_and_record_ad_response_decisions" time="98.327"><properties><property name="declared_timeout" value="None" /></properties><failure message="AssertionError: {'rows': 1204, 'eligible': 959, 'displayed': 437, 'strata': 5, ...}&#10;assert (1.8057526464088927 &lt; 3 and False)&#10; +  where 1.8057526464088927 = abs(1.8057526464088927)">civic = (WorldSpec(family='startup', seed=21, modules=[{'name': 'identity', 'config': {}}, {'name': 'bank', 'config': {}}, {'n...ic', 'formats': ['schedule.jobs']}, kernel='crucible-kernel/1'), &lt;crucible.core.kernel.World object at 0x72407e8efb90&gt;)
+
+    def test_display_campaigns_randomise_eligibility_and_record_ad_response_decisions(civic):
+        _, w = civic
+        st = w.state
+        draws = [r for _, r in st.scan("work_ad_draws")]
+        assert draws, "incumbents ran display campaigns"
+        arms = collections.Counter(r["arm"] for r in draws)
+        assert arms["eligible"] and arms["holdout"]
+        assert not any(r["displayed"] for r in draws if r["arm"] == "holdout"), "the holdout is never displayed"
+        batches = _decisions(w, "work.ad_visit")
+        assert batches and all(b.payload["table"] == "ads_seen" for b in batches)
+        for b in batches:
+            ex = b.payload["extra"]
+            assert ex["experiment"]["id"] == "ad_holdout" and ex["experiment"]["arm"] in ("eligible", "holdout")
+            assert ex["decision"]["model_id"] == "ad_response@2"
+        # eligibility is the platform's random assignment: about the configured holdout share, independent of state
+        share = arms["holdout"] / sum(arms.values())
+        assert 0.1 &lt; share &lt; 0.32, share
+        # E's in-world analysis of the experiment (SP-5.5b input): arms balanced on the organic visit probability, and
+        # the visit shift per attended display re-estimated from the world agrees with Criteo's randomised estimate
+        from crucible.calibration import inworld
+        r = inworld.ad_holdout_experiment(w)
+        assert r["rows"] == len(draws) and r["displayed"] &gt; 100
+&gt;       assert abs(r["balance_z_organic_probability"]) &lt; 3 and r["matching"], r
+E       AssertionError: {'rows': 1204, 'eligible': 959, 'displayed': 437, 'strata': 5, ...}
+E       assert (1.8057526464088927 &lt; 3 and False)
+E        +  where 1.8057526464088927 = abs(1.8057526464088927)
+
+tests/test_v5_econ_civic.py:145: AssertionError</failure></testcase><testcase classname="tests.test_v5_social_communities" name="test_members_govern_their_community" time="69.123"><properties><property name="declared_timeout" value="1800" /></properties><failure message="AssertionError: the owner did not ask the most active contributor to moderate&#10;assert (1 == 1 and 3 == 7)&#10; +  where 1 = array([3]).size&#10; +    where array([3]) = &lt;function test_members_govern_their_community.&lt;locals&gt;.mods at 0x7cc31dd2f420&gt;()&#10; +  and   3 = int(np.int64(3))">def test_members_govern_their_community():
+        """MASTER_SPEC 4.7 governance by the population: the owner of a grown community asks its most active contributor
+        to moderate (`community.propose` add_moderator, immediate under owner governance); once the community decides by
+        member vote, an open proposal is voted on by the visiting members themselves (`community.vote` as their own
+        principals) and the community module's quorum/threshold decides it. The community, its members, their earlier
+        posts, the switch to member votes and the proposal under vote are an experimenter's setup through the module's own
+        APIs (labelled); every governance act measured is the members' own, made inside their community activity."""
+        from crucible.population import core as PC, writing
+        from crucible.social import communities as CM
+        from crucible.social import content as C
+        w = World.create(social_world("development", 11, n=150, platforms=["posts", "community"],
+                                      creators={"prior": -30.0, "inbox_prior": -30.0}), strict=True)
+        w.advance_time(3600)
+        owner, members = 0, np.arange(1, 41, dtype=np.int64)
+        rng = np.random.default_rng(5)
+        made = {}
+    
+        def setup(ctx):
+            p = ids.ensure_principal(ctx, owner)
+            cid = w.modules["community"].found(ctx, p, "tide-tables", "Tide Tables", "tides, harbours and boats",
+                                               "People who read about the sea.")
+            for i in members:
+                ids.ensure_principal(ctx, int(i))
+            n = int(w.state.tables["communities"][cid]["n"])
+            w.modules["community"].join_many(ctx, members, np.full(members.size, n, np.int64), "population")
+            for author in (3, 7, 7, 7, 12, 12):            # earlier contributions of three members
+                q = ids.pid(author)
+                title, body = writing.compose(rng, 4, 3, 0.9)
+                ref = artifacts.put(ctx, f"{title}\n\n{body}\n".encode("utf-8"), "text/plain", owner=q,
+                                    meta={"title": title[:80]}, kind="text")
+                C.module(w).publish(ctx, q, ref, "post", "community", title, community=cid, access="public")
+            made["cid"], made["n"] = cid, n
+        w._run_system("experiment.setup", setup)
+        cid, n = made["cid"], made["n"]
+        reg = PC._registry(w)["spec"]["social.community"]
+        visitors = np.concatenate([[owner], members]).astype(np.int64)
+    
+        def visit(ctx):
+            with PC.running_as(ctx, reg["owner"]):
+                return reg["handler"](ctx, visitors, ctx.now)
+    
+        def mods():
+            v = CM.CMEMBER.view(w)
+            return v["node"][(v["comm"] == n) &amp; (v["status"] == CM.MEMBER) &amp; (v["role"] == 1)]
+        for _ in range(8):
+            w._run_system("experiment.visit", visit)
+            if mods().size:
+                break
+            w.advance_time(w.now + 3600)
+&gt;       assert mods().size == 1 and int(mods()[0]) == 7, "the owner did not ask the most active contributor to moderate"
+E       AssertionError: the owner did not ask the most active contributor to moderate
+E       assert (1 == 1 and 3 == 7)
+E        +  where 1 = array([3]).size
+E        +    where array([3]) = &lt;function test_members_govern_their_community.&lt;locals&gt;.mods at 0x7cc31dd2f420&gt;()
+E        +  and   3 = int(np.int64(3))
+
+tests/test_v5_social_communities.py:124: AssertionError</failure></testcase><testcase classname="tests.test_v5_domains_content" name="test_configurations_and_difficulty_levels" time="190.338"><properties><property name="declared_timeout" value="None" /></properties><failure message="assert (2 == 3)">def test_configurations_and_difficulty_levels():
+        rep = base.structure_report(D.DOMAIN, (0, 1))
+&gt;       assert rep["train_structures"] == 3 and rep["compositional_eval"] == 1 and rep["structural_eval"] == 1
+E       assert (2 == 3)
+
+tests/test_v5_domains_content.py:14: AssertionError</failure></testcase><testcase classname="tests.test_v5_innovation_devs" name="test_a_developer_switches_a_weak_two_stage_service_to_a_workflow_of_independent_services" time="182.252"><properties><property name="declared_timeout" value="900" /></properties><failure message="assert []">arm5 = {'kind': 'creation', 'arm': 'factual', 'seed': 5, 'profile': 'balanced', ...}
+
+    @pytest.mark.slow
+    @pytest.mark.timeout(900)
+    def test_a_developer_switches_a_weak_two_stage_service_to_a_workflow_of_independent_services(arm5):
+        """A developer whose own program for the composed task converts poorly finds, through the registry's public
+        counts, services of two other providers that people keep for the two stages and rebuilds its service as a
+        workflow on the same host and declaration; the registry verifies it from the service's own calls."""
+        w = arm5["world"]
+        if True:
+            st = w.state
+            wfs = [x for _, x in st.scan("cap_workflows")]
+            # a workflow is verified by the registry once its service's own calls to the components are observed; one
+            # switched near the end of the run may still be declared (not called yet)
+            assert all(x["status"] in ("verified", "declared") for x in wfs)
+            verified = [x for x in wfs if x["status"] == "verified"]
+&gt;           assert verified
+E           assert []
+
+tests/test_v5_innovation_devs.py:224: AssertionError</failure></testcase><testcase classname="tests.test_v5_innovation_needs" name="test_growing_use_creates_a_supply_need_that_a_new_service_addresses" time="19.925"><properties><property name="declared_timeout" value="None" /></properties></testcase><testcase classname="tests.test_v5_civ_longrun" name="test_interrupted_run_resumes_at_its_checkpoint_and_matches_an_uninterrupted_run" time="3600.006"><properties><property name="declared_timeout" value="3600" /></properties><failure message="Failed: Timeout (&gt;3600.0s) from pytest-timeout.">tmp_path = PosixPath('/workspace/crucible6-work/tmp-a/tmp/pytest-of-root/pytest-13/popen-gw0/test_interrupted_run_resumes_a0')
+
+    def test_interrupted_run_resumes_at_its_checkpoint_and_matches_an_uninterrupted_run(tmp_path):
+        ref = longrun.run_horizon(PROFILE, SEED, DAYS, workdir=str(tmp_path / "ref"), snapshot_every=1,
+                                  resume_days=[], keep_store=True)
+        assert not ref["failed"], ref["error"]
+        wd = tmp_path / "cut"
+        wd.mkdir()
+        pr = _child(wd, wd / "report.json")
+        prog = wd / "progress.json"
+        t0 = time.time()
+        while time.time() - t0 &lt; 1800:
+            if pr.poll() is not None:
+                break
+            try:
+                day = json.loads(prog.read_text())["checkpoint"]["day"]
+            except (OSError, ValueError, KeyError):
+                day = -1
+            if day &gt;= 2:
+                os.kill(pr.pid, signal.SIGKILL)
+                pr.wait()
+                break
+            time.sleep(0.5)
+        assert pr.returncode == -signal.SIGKILL, "the child finished before it could be interrupted"
+        assert not (wd / "report.json").exists()
+&gt;       rep = longrun.run_horizon(PROFILE, SEED, DAYS, workdir=str(wd), snapshot_every=1, resume_days=[],
+                                  keep_store=True)
+
+tests/test_v5_civ_longrun.py:63: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/crucible/civ/longrun.py:240: in run_horizon
+    w.advance_time((d + 1) * DAY)
+src/crucible/core/kernel.py:969: in advance_time
+    self._run_job(sid, job)
+src/crucible/core/kernel.py:999: in _run_job
+    fn(ctx, **job["args"])
+src/crucible/population/core.py:477: in pr_tick
+    self.run_cohort(ctx, due, now)
+src/crucible/population/core.py:587: in run_cohort
+    out = sp["handler"](ctx, due[sel], now)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/web.py:1272: in act_forum
+    pv = self._post_vecs(ctx, [st.tables["forum_posts"][p["post"]] for p in feed])
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/web.py:1201: in _post_vecs
+    V = self._coords(ctx, miss)
+        ^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/web.py:1215: in _coords
+    return semantics.project(semantics.text_vectors(ctx.world, list(texts), ctx=ctx), self.D)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/semantics.py:192: in text_vectors
+    return _space.text_vectors(world_or_ctx, [str(t) for t in texts], ctx=ctx)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:331: in text_vectors
+    return item_vectors(world_or_ctx, [ref_of(d) for d in datas], modalities=["text"] * len(datas), ctx=ctx,
+src/crucible/semantic/space/__init__.py:308: in item_vectors
+    rs = reps(world_or_ctx, refs, modalities=modalities, ctx=ctx, data=data)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:299: in reps
+    ents = _record_entries(ctx, [wkeys[i] for i in first], [refs[i] for i in first], compute_fn) \
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:227: in _record_entries
+    out = recorded_json(ctx, "space.items", SPACE_ID, SPACE_VERSION, {"keys": keys}, run)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/encoders/base.py:131: in recorded_json
+    return recorded(ctx, kind, model_id, model_hash, inputs, fn)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/substrate/inference.py:102: in recorded
+    out = _np(fn())
+              ^^^^
+src/crucible/semantic/space/__init__.py:223: in run
+    for vec, chunks, feats in compute_fn():
+                              ^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:296: in compute_fn
+    for j, e in zip(todo, _compute(tb, tm)):
+                          ^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:209: in _compute
+    reps = compute.reps(datas, ms)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/compute.py:388: in reps
+    rs = text_reps([t for t, _ in dec])
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/compute.py:133: in text_reps
+    lmr = LM.analyse(list(texts))
+          ^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/lm.py:151: in analyse
+    lg = head_w(hidden[r, pos]).float()
+         ^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1783: in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/module.py:1794: in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = Linear(in_features=1024, out_features=151936, bias=False)
+input = tensor([[-2.0181, -3.2711, -1.3109,  ..., -0.9740,  0.8640, -1.8092],
+        [-1.1706, -2.1061, -1.2790,  ...,  1.018...7322, -1.4626,  ..., -5.5926, -0.9539, -1.1657],
+        [-2.3163, -7.0238, -1.4222,  ..., -2.9878, -0.4273, -1.8551]])
+
+    def forward(self, input: Tensor) -&gt; Tensor:
+        """
+        Runs the forward pass.
+        """
+&gt;       return F.linear(input, self.weight, self.bias)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: Timeout (&gt;3600.0s) from pytest-timeout.
+
+../../venvs/crucible/lib/python3.12/site-packages/torch/nn/modules/linear.py:134: Failed</failure></testcase><testcase classname="tests.test_v5_econ_civic" name="test_activity_continues_and_incumbent_days_never_fail" time="190.466"><properties><property name="declared_timeout" value="None" /></properties><failure message="AssertionError: [Counter({'inst.contribution': 253, 'inst.ballot': 213, 'labor.shift': 11}), Counter({'inst.ballot': 733, 'inst.contri...t': 8}), Counter({'inst.ballot': 431, 'inst.contribution': 13}), Counter({'inst.ballot': 290, 'inst.contribution': 3})]&#10;assert 0 &gt; 0&#10; +  where 0 = sum(&lt;generator object test_activity_continues_and_incumbent_days_never_fail.&lt;locals&gt;.&lt;genexpr&gt; at 0x72405ac02e90&gt;)">twelve_weeks = &lt;crucible.core.kernel.World object at 0x72406deb4140&gt;
+
+    def test_activity_continues_and_incumbent_days_never_fail(twelve_weeks):
+        """Regression (wave 3b): a refused dismissal of an employee already on notice failed the incumbent's whole day
+        (support, pricing, listings) from day 55 on; the activities must keep running, week after week."""
+        w = twelve_weeks
+        assert not [e.payload for e in w.log if e.type in ("rivals.failed", "proc.failed")]
+        weeks = collections.defaultdict(collections.Counter)
+        for e in w.log:
+            wk = int(e.t // (7 * DAY))
+            if e.type in ("labor.shift", "xchg.order", "inst.contribution", "inst.ballot"):
+                weeks[wk][e.type] += 1
+        # labour demand follows the incumbents' ticket backlog (it may fall to the founder alone in a given week), so
+        # employment and pass sales are checked over the last four weeks, the members' decisions week by week
+        last4 = [weeks[k] for k in range(8, 12)]
+        assert sum(c["labor.shift"] for c in last4) &gt; 0, last4        # employees still work shifts
+        assert all(c["inst.ballot"] &gt; 0 for c in last4), last4        # association members keep deciding claims
+        assert sum(c["inst.contribution"] for c in last4) &gt; 0, last4  # and paying dues
+&gt;       assert sum(c["xchg.order"] for c in last4) &gt; 0, last4         # passes still sell
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: [Counter({'inst.contribution': 253, 'inst.ballot': 213, 'labor.shift': 11}), Counter({'inst.ballot': 733, 'inst.contri...t': 8}), Counter({'inst.ballot': 431, 'inst.contribution': 13}), Counter({'inst.ballot': 290, 'inst.contribution': 3})]
+E       assert 0 &gt; 0
+E        +  where 0 = sum(&lt;generator object test_activity_continues_and_incumbent_days_never_fail.&lt;locals&gt;.&lt;genexpr&gt; at 0x72405ac02e90&gt;)
+
+tests/test_v5_econ_civic.py:202: AssertionError</failure></testcase><testcase classname="tests.test_v5_substrate_modes" name="test_every_module_loaded_into_one_world_is_not_an_integrated_civilization" time="11.772"><properties><property name="declared_timeout" value="1200" /></properties><failure message="crucible.core.errors.ProtocolError: activity develop already registered by devpop">@pytest.mark.slow
+    @pytest.mark.timeout(1200)
+    def test_every_module_loaded_into_one_world_is_not_an_integrated_civilization():
+        """Audit J2: loading (nearly) every module into one kernel world runs, but the v5 systems stay inert - the
+        Mode C check must refuse it."""
+        import crucible
+        from crucible.core.kernel import World, WorldSpec
+        from crucible.substrate import facts
+        crucible.load_all_modules()
+        first = ["identity", "bank", "admin", "artifacts", "cols", "code", "search", "forum", "cloud", "net", "appdb",
+                 "popsites", "pop", "popweb"]
+        excl = {"calendar", "crowd", "feed"}      # alias of cal; the stand-in population; needs pop.register_activity
+        names = first + [m for m in facts.shipped_modules() if m not in excl and m not in first]
+&gt;       w = World.create(WorldSpec("allmods", 7, [{"name": m, "config": {}} for m in facts._with_deps(names)],
+                                   {"cost_model": "deterministic"}), world_id="allmods")
+
+tests/test_v5_substrate_modes.py:119: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/crucible/core/kernel.py:582: in create
+    w = cls(spec, world_id, store, strict=strict)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/core/kernel.py:479: in __init__
+    self._add_module(cls(_detached(m.get("config"))))
+src/crucible/core/kernel.py:565: in _add_module
+    mod.install(self)
+src/crucible/innovation/devs.py:300: in install
+    pb.register_activity(world, "develop", self.act_develop, owner="devs", prior=-1.0, goals=(5,))
+src/crucible/economy/popbridge.py:43: in register_activity
+    return fn(world, name, handler, owner=owner, prior=prior, goals=goals)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+world = &lt;crucible.core.kernel.World object at 0x74f37aefd6d0&gt;, name = 'develop'
+handler = &lt;bound method Developers.act_develop of &lt;crucible.innovation.devs.Developers object at 0x74f37a610bc0&gt;&gt;
+owner = 'devs', prior = -1.0, goals = (5,)
+
+    def register_activity(world, name: str, handler, *, owner: str, prior: float = 0.0, goals: tuple = ()) -&gt; None:
+        """Register an activity: `handler(ctx, idx, now)` is called with the cohort that chose `name` this tick (in
+        `Module.install`). The handler may return a float array of experienced utilities (one per row of `idx`).
+        `prior` is the mean initial habit, `goals` the goal codes (`schema.GOALS`) the activity serves."""
+        import re
+        if not isinstance(name, str) or not re.fullmatch(r"[a-z][a-z0-9_.-]{0,40}", name):
+            raise ProtocolError(f"bad activity name {name!r}")
+        reg = _registry(world)
+        if name in reg["spec"]:
+            if reg["spec"][name]["owner"] != owner:
+&gt;               raise ProtocolError(f"activity {name} already registered by {reg['spec'][name]['owner']}")
+E               crucible.core.errors.ProtocolError: activity develop already registered by devpop
+
+src/crucible/population/core.py:80: ProtocolError</failure></testcase><testcase classname="tests.test_v5_semantic_generalists" name="test_a_publication_is_judged_against_the_goals_set_before_it" time="938.034"><properties><property name="declared_timeout" value="None" /></properties><failure message="assert ([])">ablated = &lt;crucible.core.kernel.World object at 0x7cc2f019e210&gt;
+
+    def test_a_publication_is_judged_against_the_goals_set_before_it(ablated):
+        """verify.productive: an article is junk when it restates a goal its creator had when it published, not when a
+        later goal copies the article (Gate H rerun: later goals formed from memory of the published text made every
+        publication of one participant 'junk')."""
+        from crucible.substrate import bus
+        w = ablated
+        rows = G.members(w)
+        a = M.Agent.from_row(rows[-2])
+        tool = next(t for t in w.available_tools(a.principal) if t["name"] == "blog.publish")
+        a.new_goal(w.now, "I will tell people how my rye bread turned out.")
+        body = ("My rye bread rose for eleven hours with a sourdough starter and came out dense and sour. Next time I will "
+                "add more water and bake it for ten minutes longer at a lower heat.")
+    
+        def run(ctx):
+            M.execute(ctx, a, tool, {"ref": {M.COMPOSED: body}, "title": "Rye bread, second try", "kind": "article"},
+                      ctx.now, M.Config())
+            a.end_goal(ctx.now, "done")
+            a.new_goal(ctx.now + 60, body)          # a later goal copied from the article
+            bus.emit(ctx, "semp.update", M.delta(a, int(ctx.now) + 86400), vis="internal")
+        w._run_system("test.publish_then_goal", run)
+        assert a.history[-1]["ok"], a.history[-1]
+        mine = [p for p in verify.productive(w) if p["creator"] == a.principal]
+&gt;       assert mine and not mine[-1]["junk_content"]
+E       assert ([])
+
+tests/test_v5_semantic_generalists.py:516: AssertionError</failure></testcase><testcase classname="tests.test_v5_substrate_streams" name="test_an_emitting_observer_leaves_a_civilisations_main_line_unchanged" time="262.810"><properties><property name="declared_timeout" value="900" /></properties><failure message="assert 1857 == 1891&#10; +  where 1857 = &lt;crucible.core.kernel.World object at 0x7cc2f01966f0&gt;.main_seq&#10; +  and   1891 = &lt;crucible.core.kernel.World object at 0x7cc2f02e18e0&gt;.seq">@pytest.mark.timeout(900)
+    def test_an_emitting_observer_leaves_a_civilisations_main_line_unchanged():
+        """K2 on a civilisation (wave-3b repair, assignment item 5): the emitting observer of every cohort decision added
+        to an integrated civilisation leaves every main-line event unchanged (both worlds share a measurement lineage),
+        and replay and regeneration of the observed world are exact."""
+        import copy
+        import torch
+        from crucible.civ.generator import spec as civ_spec
+        torch.set_num_threads(1)
+        sp = civ_spec("balanced", 0, "development")
+        sp.params["meter_lineage"] = "k2-civ"
+        obs = copy.deepcopy(sp)
+        obs.modules.append({"name": "stream_observer", "config": {"emit": True, "call": True}})
+        b, o = (World.create(x, world_id="civ-k2") for x in (sp, obs))
+        for w in (b, o):
+            w.advance_time(w.now + 3600)
+        side = [e for e in o.log if e.via is not None]
+        batches = sum(1 for e in b.log if e.type == "cols.batch")
+        assert batches &gt; 0 and sum(1 for e in side if e.type == "stream_observer.seen") == batches
+&gt;       assert o.main_seq == b.seq
+E       assert 1857 == 1891
+E        +  where 1857 = &lt;crucible.core.kernel.World object at 0x7cc2f01966f0&gt;.main_seq
+E        +  and   1891 = &lt;crucible.core.kernel.World object at 0x7cc2f02e18e0&gt;.seq
+
+tests/test_v5_substrate_streams.py:215: AssertionError</failure></testcase><testcase classname="tests.test_v5_semantic_generalists" name="test_activation_persists_goals_memory_history_in_world_state" time="831.277"><properties><property name="declared_timeout" value="None" /></properties><failure message="assert 3 == 2">ablated = &lt;crucible.core.kernel.World object at 0x724041dcf8c0&gt;
+
+    def test_activation_persists_goals_memory_history_in_world_state(ablated):
+        rows = G.members(ablated)
+        for r in rows:
+&gt;           assert r["counts"]["activations"] == 2
+E           assert 3 == 2
+
+tests/test_v5_semantic_generalists.py:67: AssertionError</failure></testcase></testsuite></testsuites>

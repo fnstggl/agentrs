@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="2" time="42.074" timestamp="2026-12-06T04:57:29.859897+00:00" hostname="b4da2dd42aed"><testcase classname="tests.test_hardening" name="test_deterministic_cost_of_a_request_does_not_depend_on_whether_the_worker_is_fresh" time="0.208"><failure message="assert 10907 == 6646">@pytest.mark.sandbox
+    @needs_sandbox
+    def test_deterministic_cost_of_a_request_does_not_depend_on_whether_the_worker_is_fresh():
+        # 5.0 (D-20): work is measured by the parent outside the sandboxed process, never counted by the program itself;
+        # the deterministic cost model bills an identical computation (same program, input, world calls and outcome)
+        # with its first measurement, so a fresh worker, a warm one and a one-shot program are billed alike.
+        from crucible.sandbox.runner import SandboxConfig, Worker, run_program
+        job = {"kind": "call", "target": "svc:solve", "args": {"xs": [1, 2, 3]}, "caller": "x"}
+        cfg = SandboxConfig(count_lines=True)
+        wk = Worker({"svc.py": COLD}, cfg, "svc").start()
+        try:
+            first, second, third = wk.run(job), wk.run(job), wk.run(job)
+        finally:
+            wk.close()
+        assert first["ok"] and first["result"] == {"total": 14, "third": "1/3", "d": "2"}
+&gt;       assert first["work_lines"] == second["work_lines"] == third["work_lines"] &gt;= 0
+E       assert 10907 == 6646
+
+tests/test_hardening.py:1221: AssertionError</failure></testcase><testcase classname="tests.test_fidelity" name="test_price_elasticity_from_an_in_world_price_change" time="36.305" /></testsuite></testsuites>

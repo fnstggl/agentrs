@@ -63,9 +63,11 @@ def _limits():
     os.setsid()
     resource.setrlimit(resource.RLIMIT_CPU, (CPU_S, CPU_S + 5))
     mem = MEM_MB * 1024 * 1024
-    resource.setrlimit(resource.RLIMIT_AS, (mem, mem))
     resource.setrlimit(resource.RLIMIT_FSIZE, (MAX_OUT * 4, MAX_OUT * 4))
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+    # RLIMIT_AS last (C6-REC-10): this runs in the forked child of a large parent; once the address-space limit
+    # is below the inherited size, any further allocation in this function fails
+    resource.setrlimit(resource.RLIMIT_AS, (mem, mem))
 
 
 def _jailed(argv: Sequence[str], cwd: str, timeout: float):

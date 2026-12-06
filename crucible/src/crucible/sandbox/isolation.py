@@ -179,10 +179,12 @@ def decode_image(data: bytes, *, max_pixels: int = 40_000_000, timeout: float = 
 
         def pre():
             os.setsid()
-            resource.setrlimit(resource.RLIMIT_AS, (lim[0], lim[0]))
             resource.setrlimit(resource.RLIMIT_CPU, (lim[1], lim[1] + 5))
             resource.setrlimit(resource.RLIMIT_FSIZE, (lim[2], lim[2]))
             resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+            # RLIMIT_AS last (C6-REC-10): this runs in the forked child of a large parent (models loaded); once the
+            # address-space limit is below the inherited size, any further allocation in this function fails
+            resource.setrlimit(resource.RLIMIT_AS, (lim[0], lim[0]))
         try:
             subprocess.run(cmd, cwd=work, capture_output=True, timeout=timeout, preexec_fn=pre,
                            env={"PATH": "/usr/bin:/bin", "LC_ALL": "C"})

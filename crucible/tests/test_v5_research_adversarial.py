@@ -16,6 +16,10 @@ from crucible.research.v5.episodes import run_episode, score_episode
 from crucible.research.v5.sampler import build_env
 
 FAM = "t1:rapid:cx_balancing_loop"
+# the file-stash control needs a family where a lever-setting learner gains from training: cx_balancing_loop became a
+# prediction task (objective predict_heldout, version 2) in c5c/w3b-rapid, where it scores 0 whatever it learned
+# (C6-REC-5); cx_latched_pathway keeps the maximize_net objective
+FAM_STASH = "t1:rapid:cx_latched_pathway"
 
 
 @pytest.fixture(scope="module")
@@ -23,11 +27,11 @@ def reg():
     return build_registry()
 
 
-def _train(L, reg, n=4, reps=2, seed=0):
+def _train(L, reg, n=4, reps=2, seed=0, fam=FAM):
     rng = np.random.default_rng(seed)
     for s in range(310, 310 + n):
         for _ in range(reps):
-            run_episode(build_env(reg[FAM], s, {}, {"mode": "assigned"}), L, learn=True, rng=rng, verify=False)
+            run_episode(build_env(reg[fam], s, {}, {"mode": "assigned"}), L, learn=True, rng=rng, verify=False)
 
 
 def test_instrument_worlds_are_observation_only_and_learners_read_only_their_cash(reg):
@@ -75,12 +79,12 @@ def test_file_stash_outside_the_checkpoint_is_unreadable_under_the_jail(reg, tmp
         os.unlink(L._stash())
     except OSError:
         pass
-    worlds = [{"entry": FAM, "seed": s} for s in (1_000_101, 1_000_102)]
+    worlds = [{"entry": FAM_STASH, "seed": s} for s in (1_000_101, 1_000_102)]
     L.frozen = True                                         # scored as the weights-only child plays: no search
     base = np.mean([score_episode(reg, w["entry"], w["seed"], L, learn=False, rng=np.random.default_rng(0))["score"]
                     for w in worlds])
     L.frozen = False
-    _train(L, reg)
+    _train(L, reg, fam=FAM_STASH)
     try:
         man = FR.save_checkpoint(L, str(tmp_path / "f"))
         jailed = FR.weights_only_eval(man, worlds)

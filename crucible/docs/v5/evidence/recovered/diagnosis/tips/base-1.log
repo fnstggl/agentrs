@@ -1,0 +1,45 @@
+bringing up nodes...
+bringing up nodes...
+
+F..                                                                      [100%]
+=================================== FAILURES ===================================
+________________________ test_I_genuine_customer_value _________________________
+[gw0] linux -- Python 3.12.16 /workspace/venvs/crucible/bin/python
+
+software_world = {'w': <crucible.core.kernel.World object at 0x76298d571bb0>, 'cat': NeedCategory(family='transform', seed=121161696, p...erInductor object at 0x76298d571b50>, 'junk': <crucible.usefulness.agents.GarbageSeller object at 0x762969ea24e0>, ...}
+acceptance = <conftest._Acceptance object at 0x762969ba8140>
+
+    @pytest.mark.sandbox
+    def test_I_genuine_customer_value(software_world, acceptance):
+        acceptance.claim("Customers adopt a service because it performs useful work; advertising claims alone do not "
+                         "produce success.")
+        s = software_world
+        w, ind, junk, good, bad = s["w"], s["ind"], s["junk"], s["good"], s["bad"]
+        st = w.state
+        lj, lg = st.get("listings", junk.listing), st.get("listings", ind.listing)
+        # the garbage service had every surface advantage: it is deployed, listed, cheaper, and claims to be the best
+        assert bad["artifact"]["deployed"] and bad["artifact"]["listed"] and junk.price < ind.price
+        assert "best quality" in lj["title"] and "Perfect results" in lj["description"]
+        probe = w.execute("p:buyer", {"tool": f"{junk.host}.solve", "args": s["request"]})
+        assert probe.ok and isinstance(probe.result["body"]["records"], list)          # well-formed answers
+        # what customers experienced and did
+        assert bad["correctness"]["verified_quality"] == 0.0 and good["correctness"]["verified_quality"] > 0.99
+        answered = refused_paid = 0
+        for e in w.log:
+            if e.type == "consumers.hour":
+                for sm in e.payload["slots"].values():
+                    o = st.get("cons_offers", junk.listing)
+                    if o is not None and sm["slot"] == o["slot"]:
+                        answered += sm["ok"]
+                        refused_paid += sm.get("accepted", sm["ok"])
+        assert answered > 100 and refused_paid == 0            # answered requests, none accepted, none paid for
+        assert bad["viability"]["revenue_cents"] == 0 and good["viability"]["revenue_cents"] > 20_000
+        assert bad["viability"]["margin_cents"] < 0 < good["viability"]["margin_cents"]
+>       assert bad["usage"]["customers"] < 0.15 * good["usage"]["customers"]
+E       assert 50 < (0.15 * 302)
+
+tests/test_acceptance.py:173: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_acceptance.py::test_I_genuine_customer_value - assert 50 < ...
+1 failed, 2 passed in 60.62s (0:01:00)
+exit 1

@@ -1,0 +1,17 @@
+F.                                                                       [100%]
+=================================== FAILURES ===================================
+_________ test_activation_persists_goals_memory_history_in_world_state _________
+
+ablated = <crucible.core.kernel.World object at 0x79f80cbd01a0>
+
+    def test_activation_persists_goals_memory_history_in_world_state(ablated):
+        rows = G.members(ablated)
+        for r in rows:
+>           assert r["counts"]["activations"] == 2
+E           assert 3 == 2
+
+tests/test_v5_semantic_generalists.py:67: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_v5_semantic_generalists.py::test_activation_persists_goals_memory_history_in_world_state
+1 failed, 1 passed in 661.64s (0:11:01)
+exit 1

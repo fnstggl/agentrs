@@ -1,0 +1,69 @@
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+__________________ test_E5_no_creator_assigned_quality_scores __________________
+
+    def test_E5_no_creator_assigned_quality_scores():
+        rep = A.quality_fields()
+        in_scope_reads = sum(1 for r in rep["violations"] if r["participant_scope"])
+        dyn = _metadata_invariance()
+        metrics = {"creator_assigned_quality_fields_read": rep["creator_assigned_quality_fields_read"],
+                   "creator_assignable_fields": rep["creator_assignable_count"],
+                   "participant_scope_reads": in_scope_reads, "files_scanned": rep["files_scanned"],
+                   "quality_like_reads_anywhere": rep["reads"], "exempt_lines": len(rep["exempt"]),
+                   "out_of_scope_files": len(rep["out_of_scope_files"]), **dyn}
+        record("E.5", metrics, command=CMD, notes=(
+            "Static audit (crucible.semantic.encoders.audit.quality_fields) over src/crucible: tool input schemas of "
+            "every registered module and public functions of content/participant packages for quality/virality/"
+            "relevance-like fields, and every read of such a field. Out-of-scope reads (not content scores): "
+            f"{rep['out_of_scope_files']}. Exempt lines: {rep['exempt']}. Encoders take only artifact bytes; "
+            "no metadata argument exists through which a score could reach them. Dynamic check: identical bytes "
+            "published with different creator-controlled titles, tags and descriptions (some claiming quality, "
+            "virality, relevance) on the social internet of the population get identical distributed representations "
+            "and legibility."))
+>       assert rep["creator_assigned_quality_fields_read"] == 0, rep["violations"]
+E       AssertionError: [{'file': 'population/choice.py', 'line': 43, 'field': 'relevance', 'kind': 'dict_key', ...}, {'file': 'population/strategic.py', 'line': 86, 'field': 'popularity', 'kind': 'attribute', ...}]
+E       assert 2 == 0
+
+tests/v5/test_gate_E.py:391: AssertionError
+____________ test_SP_13_7b_budgets_tenants_and_no_external_compute _____________
+
+    def test_SP_13_7b_budgets_tenants_and_no_external_compute():
+        ad = K.targets_adoption(K.ROOT)
+        now = time.time()
+        bpath = os.path.join(slots.slots_root(), "budget.json")
+        import json
+        bud = json.load(open(bpath)) if os.path.exists(bpath) else {}
+        budgets_before = bool(ad["all_adopted"] and ad["current_committed"] and ad["first_commit_time"]
+                              and ad["first_commit_time"] < now and bud.get("created", now) < now and bud.get("hardware"))
+        probe = govprobe.run_all(tempfile.mkdtemp(prefix="sp137b-"), only=["foreign", "escape"])
+        unstopped = [r for r in slots.usage(slots.slots_root()) if r.get("v") == 2
+                     for v in r.get("violations") or () if v.get("action") not in ("killed", "repinned", "observed")]
+        incidents = len(unstopped) + sum(0 if probe[k]["contained"] else 1 for k in probe)
+        src = os.path.join(K.ROOT, "src")
+        hits = []
+        for dp, _, fn in os.walk(src):
+            for f in fn:
+                if f.endswith(".py"):
+                    t = open(os.path.join(dp, f), errors="replace").read()
+                    if CLOUD.search(t):
+                        hits.append(os.path.relpath(os.path.join(dp, f), src))
+        outbound = _network_probe()
+        m = {"budgets_recorded_before_stress_tests": budgets_before, "tenant_interference_incidents": incidents,
+             "external_compute_purchases": len(hits) + len(outbound), "cloud_api_files": len(hits),
+             "outbound_connections": len(outbound), "hardware_inspected": bool(bud.get("hardware")),
+             "governor_budget_cpus": int((bud.get("budget") or {}).get("cpus", 0))}
+        evidence.record("SP-13.7b", m, command=CMD, notes=f"cloud API files {hits}; outbound {outbound[:20]}; "
+                                                          f"unstopped {unstopped[:10]}; probes {probe}")
+        assert m["budgets_recorded_before_stress_tests"] and m["hardware_inspected"]
+>       assert m["tenant_interference_incidents"] == 0 and m["external_compute_purchases"] == 0
+E       assert (1 == 0)
+
+tests/v5/test_gate_SP_13_7b.py:85: AssertionError
+----------------------------- Captured stderr call -----------------------------
+[crucible.scale.slots] job 20261206064000-3963024-f0e3d8 stopped: orphans [{'dim': 'orphans', 'value': 1.0, 'limit': 0.0, 'action': 'killed', 't': 1796539201.385}]
+[crucible.scale.slots] job 20261206064001-3963050-4c45a2 stopped: ram [{'dim': 'ram', 'value': 247.084, 'limit': 200.0, 'action': 'killed', 't': 1796539202.662}]
+=========================== short test summary info ============================
+FAILED tests/v5/test_gate_E.py::test_E5_no_creator_assigned_quality_scores - ...
+FAILED tests/v5/test_gate_SP_13_7b.py::test_SP_13_7b_budgets_tenants_and_no_external_compute
+2 failed in 220.97s (0:03:40)
+exit 1

@@ -1,0 +1,277 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_______________ test_SP_4_5b_attention_competition_and_dynamics ________________
+
+    def test_SP_4_5b_attention_competition_and_dynamics():
+        plats = ["posts", "blog", "pics", "shorts"]
+        w = World.create(social_world("development", 45, n=2000, platforms=plats,
+                                      feed={"platforms": {"posts": POSTS}, "train_interval_s": 6 * 3600},
+                                      creators={"prior": -0.4}, params={"log_retain": 6_000_000}), strict=True)
+        n = AUD.n_people(w)
+        interests0 = columns.col(w, "pop", "interests").astype(np.float32).copy()
+        value0 = columns.col(w, "pop", "soc_med_value").astype(np.float32).copy()
+        active_days = []
+        for d in range(3):
+            s0 = w.seq
+>           w.advance_time((d + 1) * DAY)
+
+tests/v5/test_gate_SP_4_5b.py:66: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/crucible/core/kernel.py:969: in advance_time
+    self._run_job(sid, job)
+src/crucible/core/kernel.py:999: in _run_job
+    fn(ctx, **job["args"])
+src/crucible/population/core.py:477: in pr_tick
+    self.run_cohort(ctx, due, now)
+src/crucible/population/core.py:587: in run_cohort
+    out = sp["handler"](ctx, due[sel], now)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/social/popcreate.py:533: in act_create
+    cid = C.module(w).publish(ctx, p, ref, kind, plat, title)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/social/content.py:337: in publish
+    self._distribute(ctx, content_id)
+src/crucible/social/content.py:347: in _distribute
+    item = integration.index_published(ctx, rec, words)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/social/integration.py:50: in index_published
+    return int(AUD.index_item(ctx, rec["ref"], rec["kind"], rec["platform"], rec["creator"], rec["title"],
+src/crucible/social/audience.py:218: in index_item
+    emb, terms, words, legib, rep = mod.encode(ctx.world, ref, a["mime"], ctx=ctx,
+src/crucible/social/audience.py:594: in encode
+    vec, feats = semantics.item_rep(world, ref, ctx=ctx)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/semantics.py:228: in item_rep
+    vec, _, feats = _reps(world_or_ctx, [ref], ctx)[0]
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/population/semantics.py:202: in _reps
+    return _space.reps(world_or_ctx, list(refs), ctx=ctx)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:299: in reps
+    ents = _record_entries(ctx, [wkeys[i] for i in first], [refs[i] for i in first], compute_fn) \
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:227: in _record_entries
+    out = recorded_json(ctx, "space.items", SPACE_ID, SPACE_VERSION, {"keys": keys}, run)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/encoders/base.py:131: in recorded_json
+    return recorded(ctx, kind, model_id, model_hash, inputs, fn)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/substrate/inference.py:102: in recorded
+    out = _np(fn())
+              ^^^^
+src/crucible/semantic/space/__init__.py:223: in run
+    for vec, chunks, feats in compute_fn():
+                              ^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:296: in compute_fn
+    for j, e in zip(todo, _compute(tb, tm)):
+                          ^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/__init__.py:209: in _compute
+    reps = compute.reps(datas, ms)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/space/compute.py:396: in reps
+    rs = [video_rep(d) for d in ds]
+          ^^^^^^^^^^^^
+src/crucible/semantic/space/compute.py:299: in video_rep
+    info = MD.probe(data)
+           ^^^^^^^^^^^^^^
+src/crucible/semantic/media.py:173: in probe
+    out = w.run([FFPROBE, "-hide_banner", "-loglevel", "error", "-protocol_whitelist", "file,pipe",
+src/crucible/semantic/media.py:157: in run
+    return run_tool(argv, cwd=self.dir, lim=self.lim, stdin=stdin)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/crucible/semantic/media.py:103: in run_tool
+    p = subprocess.run(cmd, cwd=cwd, input=stdin, capture_output=True, timeout=lim.timeout_s,
+../../venvs/.python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/subprocess.py:548: in run
+    with Popen(*popenargs, **kwargs) as process:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../venvs/.python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/subprocess.py:1026: in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <Popen: returncode: 255 args: ['/workspace/venvs/crucible/bin/python', '-I',...>
+args = ['/workspace/venvs/crucible/bin/python', '-I', '-S', '-B', '/workspace/agentrs-wt-c6-a/crucible/src/crucible/sandbox/jail.py', '/var/tmp/crucible-jail/jail-tfgsjgfk.json', ...]
+executable = b'/workspace/venvs/crucible/bin/python'
+preexec_fn = <function _limiter.<locals>.pre at 0x73038d80ba60>
+close_fds = True, pass_fds = ()
+cwd = '/workspace/crucible6-work/tmp-a/tmp/crucible-media-76p_ok62'
+env = {'PATH': '/usr/bin:/bin', 'LC_ALL': 'C', 'MALLOC_ARENA_MAX': '2'}
+startupinfo = None, creationflags = 0, shell = False, p2cread = -1
+p2cwrite = -1, c2pread = 11, c2pwrite = 12, errread = 13, errwrite = 14
+restore_signals = True, gid = None, gids = None, uid = None, umask = -1
+start_new_session = False, process_group = -1
+
+    def _execute_child(self, args, executable, preexec_fn, close_fds,
+                       pass_fds, cwd, env,
+                       startupinfo, creationflags, shell,
+                       p2cread, p2cwrite,
+                       c2pread, c2pwrite,
+                       errread, errwrite,
+                       restore_signals,
+                       gid, gids, uid, umask,
+                       start_new_session, process_group):
+        """Execute program (POSIX version)"""
+    
+        if isinstance(args, (str, bytes)):
+            args = [args]
+        elif isinstance(args, os.PathLike):
+            if shell:
+                raise TypeError('path-like args is not allowed when '
+                                'shell is true')
+            args = [args]
+        else:
+            args = list(args)
+    
+        if shell:
+            # On Android the default shell is at '/system/bin/sh'.
+            unix_shell = ('/system/bin/sh' if
+                      hasattr(sys, 'getandroidapilevel') else '/bin/sh')
+            args = [unix_shell, "-c"] + args
+            if executable:
+                args[0] = executable
+    
+        if executable is None:
+            executable = args[0]
+    
+        sys.audit("subprocess.Popen", executable, args, cwd, env)
+    
+        if (_USE_POSIX_SPAWN
+                and os.path.dirname(executable)
+                and preexec_fn is None
+                and not close_fds
+                and not pass_fds
+                and cwd is None
+                and (p2cread == -1 or p2cread > 2)
+                and (c2pwrite == -1 or c2pwrite > 2)
+                and (errwrite == -1 or errwrite > 2)
+                and not start_new_session
+                and process_group == -1
+                and gid is None
+                and gids is None
+                and uid is None
+                and umask < 0):
+            self._posix_spawn(args, executable, env, restore_signals,
+                              p2cread, p2cwrite,
+                              c2pread, c2pwrite,
+                              errread, errwrite)
+            return
+    
+        orig_executable = executable
+    
+        # For transferring possible exec failure from child to parent.
+        # Data format: "exception name:hex errno:description"
+        # Pickle is not used; it is complex and involves memory allocation.
+        errpipe_read, errpipe_write = os.pipe()
+        # errpipe_write must not be in the standard io 0, 1, or 2 fd range.
+        low_fds_to_close = []
+        while errpipe_write < 3:
+            low_fds_to_close.append(errpipe_write)
+            errpipe_write = os.dup(errpipe_write)
+        for low_fd in low_fds_to_close:
+            os.close(low_fd)
+        try:
+            try:
+                # We must avoid complex work that could involve
+                # malloc or free in the child process to avoid
+                # potential deadlocks, thus we do all this here.
+                # and pass it to fork_exec()
+    
+                if env is not None:
+                    env_list = []
+                    for k, v in env.items():
+                        k = os.fsencode(k)
+                        if b'=' in k:
+                            raise ValueError("illegal environment variable name")
+                        env_list.append(k + b'=' + os.fsencode(v))
+                else:
+                    env_list = None  # Use execv instead of execve.
+                executable = os.fsencode(executable)
+                if os.path.dirname(executable):
+                    executable_list = (executable,)
+                else:
+                    # This matches the behavior of os._execvpe().
+                    executable_list = tuple(
+                        os.path.join(os.fsencode(dir), executable)
+                        for dir in os.get_exec_path(env))
+                fds_to_keep = set(pass_fds)
+                fds_to_keep.add(errpipe_write)
+                self.pid = _fork_exec(
+                        args, executable_list,
+                        close_fds, tuple(sorted(map(int, fds_to_keep))),
+                        cwd, env_list,
+                        p2cread, p2cwrite, c2pread, c2pwrite,
+                        errread, errwrite,
+                        errpipe_read, errpipe_write,
+                        restore_signals, start_new_session,
+                        process_group, gid, gids, uid, umask,
+                        preexec_fn, _USE_VFORK)
+                self._child_created = True
+            finally:
+                # be sure the FD is closed no matter what
+                os.close(errpipe_write)
+    
+            self._close_pipe_fds(p2cread, p2cwrite,
+                                 c2pread, c2pwrite,
+                                 errread, errwrite)
+    
+            # Wait for exec to fail or succeed; possibly raising an
+            # exception (limited in size)
+            errpipe_data = bytearray()
+            while True:
+                part = os.read(errpipe_read, 50000)
+                errpipe_data += part
+                if not part or len(errpipe_data) > 50000:
+                    break
+        finally:
+            # be sure the FD is closed no matter what
+            os.close(errpipe_read)
+    
+        if errpipe_data:
+            try:
+                pid, sts = os.waitpid(self.pid, 0)
+                if pid == self.pid:
+                    self._handle_exitstatus(sts)
+                else:
+                    self.returncode = sys.maxsize
+            except ChildProcessError:
+                pass
+    
+            try:
+                exception_name, hex_errno, err_msg = (
+                        errpipe_data.split(b':', 2))
+                # The encoding here should match the encoding
+                # written in by the subprocess implementations
+                # like _posixsubprocess
+                err_msg = err_msg.decode()
+            except ValueError:
+                exception_name = b'SubprocessError'
+                hex_errno = b'0'
+                err_msg = 'Bad exception data from child: {!r}'.format(
+                              bytes(errpipe_data))
+            child_exception_type = getattr(
+                    builtins, exception_name.decode('ascii'),
+                    SubprocessError)
+            if issubclass(child_exception_type, OSError) and hex_errno:
+                errno_num = int(hex_errno, 16)
+                if err_msg == "noexec:chdir":
+                    err_msg = ""
+                    # The error must be from chdir(cwd).
+                    err_filename = cwd
+                elif err_msg == "noexec":
+                    err_msg = ""
+                    err_filename = None
+                else:
+                    err_filename = orig_executable
+                if errno_num != 0:
+                    err_msg = os.strerror(errno_num)
+                if err_filename is not None:
+                    raise child_exception_type(errno_num, err_msg, err_filename)
+                else:
+                    raise child_exception_type(errno_num, err_msg)
+>           raise child_exception_type(err_msg)
+E           subprocess.SubprocessError: Exception occurred in preexec_fn.
+
+../../venvs/.python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/subprocess.py:1958: SubprocessError
+=========================== short test summary info ============================
+FAILED tests/v5/test_gate_SP_4_5b.py::test_SP_4_5b_attention_competition_and_dynamics
+1 failed in 52.68s
+exit 1

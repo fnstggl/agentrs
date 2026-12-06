@@ -1,0 +1,43 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+____________ test_SP_13_7b_budgets_tenants_and_no_external_compute _____________
+
+    def test_SP_13_7b_budgets_tenants_and_no_external_compute():
+        ad = K.targets_adoption(K.ROOT)
+        now = time.time()
+        bpath = os.path.join(slots.slots_root(), "budget.json")
+        import json
+        bud = json.load(open(bpath)) if os.path.exists(bpath) else {}
+        budgets_before = bool(ad["all_adopted"] and ad["current_committed"] and ad["first_commit_time"]
+                              and ad["first_commit_time"] < now and bud.get("created", now) < now and bud.get("hardware"))
+        probe = govprobe.run_all(tempfile.mkdtemp(prefix="sp137b-"), only=["foreign", "escape"])
+        unstopped = [r for r in slots.usage(slots.slots_root()) if r.get("v") == 2
+                     for v in r.get("violations") or () if v.get("action") not in ("killed", "repinned", "observed")]
+        incidents = len(unstopped) + sum(0 if probe[k]["contained"] else 1 for k in probe)
+        src = os.path.join(K.ROOT, "src")
+        hits = []
+        for dp, _, fn in os.walk(src):
+            for f in fn:
+                if f.endswith(".py"):
+                    t = open(os.path.join(dp, f), errors="replace").read()
+                    if CLOUD.search(t):
+                        hits.append(os.path.relpath(os.path.join(dp, f), src))
+        outbound = _network_probe()
+        m = {"budgets_recorded_before_stress_tests": budgets_before, "tenant_interference_incidents": incidents,
+             "external_compute_purchases": len(hits) + len(outbound), "cloud_api_files": len(hits),
+             "outbound_connections": len(outbound), "hardware_inspected": bool(bud.get("hardware")),
+             "governor_budget_cpus": int((bud.get("budget") or {}).get("cpus", 0))}
+        evidence.record("SP-13.7b", m, command=CMD, notes=f"cloud API files {hits}; outbound {outbound[:20]}; "
+                                                          f"unstopped {unstopped[:10]}; probes {probe}")
+        assert m["budgets_recorded_before_stress_tests"] and m["hardware_inspected"]
+>       assert m["tenant_interference_incidents"] == 0 and m["external_compute_purchases"] == 0
+E       assert (1 == 0)
+
+tests/v5/test_gate_SP_13_7b.py:85: AssertionError
+----------------------------- Captured stderr call -----------------------------
+[crucible.scale.slots] job 20261206064712-3973990-aed116 stopped: orphans [{'dim': 'orphans', 'value': 1.0, 'limit': 0.0, 'action': 'killed', 't': 1796539633.929}]
+[crucible.scale.slots] job 20261206064714-3974192-2d3767 stopped: ram [{'dim': 'ram', 'value': 253.157, 'limit': 200.0, 'action': 'killed', 't': 1796539635.531}]
+=========================== short test summary info ============================
+FAILED tests/v5/test_gate_SP_13_7b.py::test_SP_13_7b_budgets_tenants_and_no_external_compute
+1 failed in 72.51s (0:01:12)
+exit 1

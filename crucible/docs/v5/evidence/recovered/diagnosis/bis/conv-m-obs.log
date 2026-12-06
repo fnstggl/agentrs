@@ -1,0 +1,22 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+___________ test_convener_succeeds_where_idle_and_a_solo_funder_fail ___________
+
+    @pytest.mark.slow
+    @pytest.mark.timeout(1800)
+    def test_convener_succeeds_where_idle_and_a_solo_funder_fail():
+        out = {}
+        for name, pol in (("ref", O.CouncilConvener), ("idle", lambda a, o: K.IdlePolicy()), ("solo", O.SoloFunder)):
+            env = _env(seed=1)
+            a = env.agents()[0]
+            K.run_env(env, a, pol(a, O.DOMAIN.make_objective(env.world, a, 1)), days=40, dt=6 * 3600)
+            out[name] = env.verify()["evaluation"][a]
+>       assert out["ref"]["success"], out["ref"]
+E       AssertionError: {'success': False, 'score': 0.75, 'details': {'request_success': 0.9604, 'requests': 194519, 'users_served': 600, 'members_active': 4, ...}}
+E       assert False
+
+tests/test_v5_domains_organization.py:93: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_v5_domains_organization.py::test_convener_succeeds_where_idle_and_a_solo_funder_fail
+1 failed in 100.57s (0:01:40)
+exit 1

@@ -1,0 +1,35 @@
+bringing up nodes...
+bringing up nodes...
+
+.FF                                                                      [100%]
+=================================== FAILURES ===================================
+______________ test_every_configuration_has_a_feasibility_witness ______________
+[gw0] linux -- Python 3.12.16 /workspace/venvs/crucible/bin/python
+
+    @pytest.mark.slow
+    @pytest.mark.timeout(1800)
+    def test_every_configuration_has_a_feasibility_witness():
+        """The hidden scripted reference succeeds on seed 0 of every configuration (measured 2026-11-27: 20/20 on seeds
+        0, 1, 2, 12) - growth_heavy and no_mission_tight had no witness before levies were weighed by their amount and
+        the convener priced them from the public telemetry."""
+        for c in O.DOMAIN.configs:
+            r = base.run("organization", c.name, 0, policy="reference")
+>           assert r["success"], (c.name, (r["outcome"] or {}).get("details"))
+E           AssertionError: ('growth_rivals', {'request_success': 0.9108, 'requests': 250424, 'users_served': 600, 'members_active': 4, ...})
+E           assert False
+
+tests/test_v5_domains_organization.py:134: AssertionError
+__________________ test_configurations_and_difficulty_levels ___________________
+[gw1] linux -- Python 3.12.16 /workspace/venvs/crucible/bin/python
+
+    def test_configurations_and_difficulty_levels():
+        rep = base.structure_report(D.DOMAIN, (0, 1))
+>       assert rep["train_structures"] == 3 and rep["compositional_eval"] == 1 and rep["structural_eval"] == 1
+E       assert (2 == 3)
+
+tests/test_v5_domains_content.py:14: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_v5_domains_organization.py::test_every_configuration_has_a_feasibility_witness
+FAILED tests/test_v5_domains_content.py::test_configurations_and_difficulty_levels
+2 failed, 1 passed in 322.00s (0:05:21)
+exit 1

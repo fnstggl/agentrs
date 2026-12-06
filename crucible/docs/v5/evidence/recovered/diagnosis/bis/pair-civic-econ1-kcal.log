@@ -1,0 +1,38 @@
+F.                                                                       [100%]
+=================================== FAILURES ===================================
+_ test_display_campaigns_randomise_eligibility_and_record_ad_response_decisions _
+
+civic = (WorldSpec(family='startup', seed=21, modules=[{'name': 'identity', 'config': {}}, {'name': 'bank', 'config': {}}, {'n...ic', 'formats': ['schedule.jobs']}, kernel='crucible-kernel/1'), <crucible.core.kernel.World object at 0x797f7a7a3620>)
+
+    def test_display_campaigns_randomise_eligibility_and_record_ad_response_decisions(civic):
+        _, w = civic
+        st = w.state
+        draws = [r for _, r in st.scan("work_ad_draws")]
+        assert draws, "incumbents ran display campaigns"
+        arms = collections.Counter(r["arm"] for r in draws)
+        assert arms["eligible"] and arms["holdout"]
+        assert not any(r["displayed"] for r in draws if r["arm"] == "holdout"), "the holdout is never displayed"
+        batches = _decisions(w, "work.ad_visit")
+        assert batches and all(b.payload["table"] == "ads_seen" for b in batches)
+        for b in batches:
+            ex = b.payload["extra"]
+            assert ex["experiment"]["id"] == "ad_holdout" and ex["experiment"]["arm"] in ("eligible", "holdout")
+            assert ex["decision"]["model_id"] == "ad_response@2"
+        # eligibility is the platform's random assignment: about the configured holdout share, independent of state
+        share = arms["holdout"] / sum(arms.values())
+        assert 0.1 < share < 0.32, share
+        # E's in-world analysis of the experiment (SP-5.5b input): arms balanced on the organic visit probability, and
+        # the visit shift per attended display re-estimated from the world agrees with Criteo's randomised estimate
+        from crucible.calibration import inworld
+        r = inworld.ad_holdout_experiment(w)
+        assert r["rows"] == len(draws) and r["displayed"] > 100
+>       assert abs(r["balance_z_organic_probability"]) < 3 and r["matching"], r
+E       AssertionError: {'rows': 1224, 'eligible': 979, 'displayed': 482, 'strata': 5, ...}
+E       assert (1.7981552888836763 < 3 and False)
+E        +  where 1.7981552888836763 = abs(1.7981552888836763)
+
+tests/test_v5_econ_civic.py:145: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_v5_econ_civic.py::test_display_campaigns_randomise_eligibility_and_record_ad_response_decisions
+1 failed, 1 passed in 168.20s (0:02:48)
+exit 1

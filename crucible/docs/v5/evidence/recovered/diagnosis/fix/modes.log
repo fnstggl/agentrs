@@ -1,0 +1,55 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+__ test_every_module_loaded_into_one_world_is_not_an_integrated_civilization ___
+
+    @pytest.mark.slow
+    @pytest.mark.timeout(1200)
+    def test_every_module_loaded_into_one_world_is_not_an_integrated_civilization():
+        """Audit J2: loading (nearly) every module into one kernel world runs, but the v5 systems stay inert - the
+        Mode C check must refuse it."""
+        import crucible
+        from crucible.core.kernel import World, WorldSpec
+        from crucible.substrate import facts
+        crucible.load_all_modules()
+        first = ["identity", "bank", "admin", "artifacts", "cols", "code", "search", "forum", "cloud", "net", "appdb",
+                 "popsites", "pop", "popweb"]
+        excl = {"calendar", "crowd", "feed"}      # alias of cal; the stand-in population; needs pop.register_activity
+        names = first + [m for m in facts.shipped_modules() if m not in excl and m not in first]
+        # every registered population activity needs a habit slot: with the Tier 2 domain modules (wave 3b) the modules
+        # register 28 activities, more than the default profile's 16 slots (C6-REC-3)
+        cfg = {"pop": {"dims": {"H": 32}}}
+>       w = World.create(WorldSpec("allmods", 7, [{"name": m, "config": cfg.get(m, {})} for m in facts._with_deps(names)],
+                                   {"cost_model": "deterministic"}), world_id="allmods")
+
+tests/test_v5_substrate_modes.py:122: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/crucible/core/kernel.py:585: in create
+    w._run_system("world.genesis", lambda ctx: w._genesis(ctx))
+src/crucible/core/kernel.py:946: in _run_system
+    fn(ctx)
+src/crucible/core/kernel.py:585: in <lambda>
+    w._run_system("world.genesis", lambda ctx: w._genesis(ctx))
+                                               ^^^^^^^^^^^^^^^
+src/crucible/core/kernel.py:596: in _genesis
+    mod.genesis(ctx)
+src/crucible/domains/crisis.py:248: in genesis
+    base = self.districts[int(brng.integers(0, len(self.districts)))]
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+numpy/random/_generator.pyx:682: in numpy.random._generator.Generator.integers
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+>   ???
+E   ValueError: high <= 0
+
+numpy/random/_bounded_integers.pyx:1334: ValueError
+=============================== warnings summary ===============================
+tests/test_v5_substrate_modes.py::test_every_module_loaded_into_one_world_is_not_an_integrated_civilization
+  /workspace/venvs/crucible/lib/python3.12/site-packages/fastapi/telemetry/_api.py:10: DeprecationWarning: The opentelemetry._logs module is deprecated since version 1.46.0 and will be removed in a future release. Use opentelemetry.logs instead.
+    from opentelemetry._logs import Logger, LoggerProvider, SeverityNumber
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_v5_substrate_modes.py::test_every_module_loaded_into_one_world_is_not_an_integrated_civilization
+1 failed, 1 warning in 10.84s
+exit 1
