@@ -113,3 +113,19 @@ def test_e12_sigkill_resume_real_world(tmp_path):
     for sub in ("log", "checkpoints"):
         assert _tree(root / "runs" / "e12" / sub) == _tree(base_root / "runs" / "e12" / sub)
     RunStore(root, "e12").verify(resolve_step("ref"))
+
+
+def test_cross_backend_replay_jaxb(tmp_path):
+    """A run recorded with the reference backend replays and verifies tick by tick on the batched backend, and
+    vice versa (contract 3.3 through the kernel). Skipped until crucible6.jaxb is merged into this branch."""
+    pytest.importorskip("crucible6.jaxb")
+    cfg = CONFIGS["default"]
+    params, s0 = runner.generate_world(cfg, 7)
+    a = RunStore(tmp_path, "ref", durable=False)
+    ra = runner.run(cfg, 7, hash_policy(cfg, 1), 200, a, checkpoint_every=50, trace_level=3, backend="ref",
+                    params=params, state0=s0, chunk_ticks=25)
+    assert a.verify(resolve_step("jaxb"))["tick_hashes"] == 200
+    b = RunStore(tmp_path, "jaxb", durable=False)
+    rb = runner.run(cfg, 7, hash_policy(cfg, 1), 200, b, checkpoint_every=50, trace_level=3, backend="jaxb",
+                    params=params, state0=s0, chunk_ticks=25)
+    assert rb.sha == ra.sha and rb.history_digest == ra.history_digest

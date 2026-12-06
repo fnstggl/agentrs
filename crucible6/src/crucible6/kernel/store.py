@@ -239,11 +239,21 @@ def resolve_step(backend: str) -> StepFn:
         from .. import ref
         return ref.step
     if backend in ("jax", "jaxb"):
-        from .. import jaxb
+        from .. import jaxb                      # one world per call; params padded to the jaxb layout once
+        cache: dict = {}
 
         def step(cfg, params, state, actions):
-            s, e = jaxb.step(cfg, params, state, actions)
-            return ({k: np.asarray(v) for k, v in s.items()}, {k: np.asarray(v) for k, v in e.items()})
+            key = (id(params), cfg)
+            if cache.get("key") != key:
+                cache.update(key=key, params=params, jp=jaxb.params_to_jax(cfg, params))
+            s, e = jaxb.step(cfg, cache["jp"], jaxb.state_to_jax(cfg, state),
+                             np.asarray(actions, dtype=np.int32))
+            e = {k: np.asarray(v) for k, v in e.items()}
+            R = int(np.shape(params["rx_reactants"])[0])
+            for k in ("rx_cell_count", "rx_agent_count"):   # padded reactions never fire: back to canonical R
+                if k in e and e[k].shape[-1] > R and not e[k][..., R:].any():
+                    e[k] = e[k][..., :R]
+            return {k: np.asarray(v) for k, v in s.items()}, e
         return step
     raise StoreError(f"unknown backend {backend!r}")
 
