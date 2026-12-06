@@ -35,9 +35,11 @@ A_TURN_R = 3
 # k < K, TRANSFER_E after the base ids c = base_n_actions (INTERFACE_CONTRACTS_v3 3.3). Reserved for later
 # milestones: RECORD_READ, RECORD_WRITE, MEASURE (instrument read).
 ACTION_TYPES = ("WAIT", "MOVE", "TURN_L", "TURN_R", "GRASP", "RELEASE", "REACT", "APPLY_HEAT", "EMIT",
-                "ATTACH", "DETACH", "PUSH", "ACTIVATE", "MARK", "EXEC", "TRANSFER_M", "TRANSFER_E")
+                "ATTACH", "DETACH", "PUSH", "ACTIVATE", "MARK", "EXEC", "TRANSFER_M", "TRANSFER_E",
+                "MEASURE", "INSCRIBE", "READ", "VERIFY")
 V2_ACTION_TYPES = ("ATTACH", "DETACH", "PUSH", "ACTIVATE", "MARK", "EXEC")
 V3_ACTION_TYPES = ("TRANSFER_M", "TRANSFER_E")
+V4_ACTION_TYPES = ("MEASURE", "INSCRIBE", "READ", "VERIFY")   # contract v4 3.2: after d = v3_n_actions
 
 # ---------------------------------------------------------------- v2 transition constants (contract v2)
 EX_FIRE_COST = 1          # L5: every firing radiates 1 energy unit (cell heat -> ledger_energy_out)
@@ -75,9 +77,71 @@ def base_n_actions(cfg: WorldConfig) -> int:
     return v1_n_actions(cfg) if m2 is None else v1_n_actions(cfg) + 10 + m2.n_marks
 
 
-def n_actions(cfg: WorldConfig) -> int:
+def v3_n_actions(cfg: WorldConfig) -> int:
+    """The v1 / v2 / v3 action count (d in INTERFACE_CONTRACTS_v4 3.2; the v4 ids follow)."""
     c = base_n_actions(cfg)
     return c if getattr(cfg, "m3", None) is None else c + cfg.chemistry.n_species + 1
+
+
+def n_quantities(cfg: WorldConfig) -> int:
+    """Q = K + 4 MEASURE quantities (contract v4 3.4: heat, matter_k, excite, deg, mass)."""
+    return cfg.chemistry.n_species + 4
+
+
+def n_actions(cfg: WorldConfig) -> int:
+    d = v3_n_actions(cfg)
+    return d if getattr(cfg, "m4", None) is None else d + n_quantities(cfg) + 3
+
+
+def _require_m4(cfg: WorldConfig):
+    m4 = getattr(cfg, "m4", None)
+    if m4 is None:
+        raise ValueError("v4 action ids exist only in v4 worlds (cfg.m4 set)")
+    return m4
+
+
+def check_v4_config(cfg: WorldConfig) -> None:
+    """Contract v4 section 0: a v4 world needs m2 and m3; records need m2.marks; formal_bridge is not part of M4
+    (N10)."""
+    m4 = getattr(cfg, "m4", None)
+    if m4 is None:
+        return
+    if getattr(cfg, "m2", None) is None or getattr(cfg, "m3", None) is None:
+        raise ValueError("a v4 world needs m2 and m3 (contract v4 section 0)")
+    if m4.records and not cfg.m2.marks:
+        raise ValueError("records need m2.marks = True (contract v4 section 0)")
+    if m4.formal_bridge:
+        raise NotImplementedError("formal_bridge / VERIFY is dropped from M4 (ruling N10)")
+
+
+def a_measure(cfg: WorldConfig, q: int) -> int:
+    _require_m4(cfg)
+    return v3_n_actions(cfg) + q
+
+
+def a_inscribe(cfg: WorldConfig) -> int:
+    _require_m4(cfg)
+    return v3_n_actions(cfg) + n_quantities(cfg)
+
+
+def a_read(cfg: WorldConfig) -> int:
+    _require_m4(cfg)
+    return v3_n_actions(cfg) + n_quantities(cfg) + 1
+
+
+def a_verify(cfg: WorldConfig) -> int:
+    _require_m4(cfg)
+    return v3_n_actions(cfg) + n_quantities(cfg) + 2
+
+
+def record_len(cfg: WorldConfig) -> int:
+    """L_rec (contract v4 section 2, N3)."""
+    return int(_require_m4(cfg).record_len)
+
+
+def speech_bandwidth(cfg: WorldConfig) -> int:
+    """B_s of the v4 speech FIFO: the v3 bandwidth, or 1 symbol per frame in emit mode."""
+    return max(1, utter_bandwidth(cfg))
 
 
 def _require_m3(cfg: WorldConfig):
@@ -140,7 +204,7 @@ def a_exec(cfg: WorldConfig) -> int:
 
 
 def decode_action(cfg: WorldConfig, a: int) -> tuple[str, int]:
-    """Flat action id -> (action type, argument) for v1, v2 and v3 worlds; ValueError outside [0, n_actions)."""
+    """Flat action id -> (action type, argument) for v1 - v4 worlds; ValueError outside [0, n_actions)."""
     K, S = cfg.chemistry.n_species, cfg.n_symbols
     b = v1_n_actions(cfg)
     m2 = getattr(cfg, "m2", None)
@@ -181,6 +245,16 @@ def decode_action(cfg: WorldConfig, a: int) -> tuple[str, int]:
             return "TRANSFER_M", a - c
         if a == c + K:
             return "TRANSFER_E", 0
+    if getattr(cfg, "m4", None) is not None:
+        d, Q = v3_n_actions(cfg), n_quantities(cfg)
+        if d <= a < d + Q:
+            return "MEASURE", a - d
+        if a == d + Q:
+            return "INSCRIBE", 0
+        if a == d + Q + 1:
+            return "READ", 0
+        if a == d + Q + 2:
+            return "VERIFY", 0
     raise ValueError(f"action id {a} outside [0, {n_actions(cfg)})")
 
 
@@ -193,6 +267,12 @@ def action_cost(cfg: WorldConfig, a: int) -> int:
     K = cfg.chemistry.n_species
     m2 = getattr(cfg, "m2", None)
     m3 = getattr(cfg, "m3", None)
+    m4 = getattr(cfg, "m4", None)
+    if m4 is not None:
+        kind, _ = decode_action(cfg, a)
+        if kind in V4_ACTION_TYPES:              # contract v4 section 2 (VERIFY: verify_step_cost)
+            return {"MEASURE": m4.measure_cost, "INSCRIBE": m4.inscribe_cost, "READ": m4.read_cost,
+                    "VERIFY": m4.verify_step_cost}[kind]
     if m3 is not None:
         kind, _ = decode_action(cfg, a)
         if kind in V3_ACTION_TYPES:
@@ -247,7 +327,7 @@ def state_fields(cfg: WorldConfig) -> list[tuple[str, str, tuple]]:
         ("ledger_energy_out", "int64", ()),      # explicit sinks (radiation)
         ("ledger_atoms_in", "int64", (NA,)),     # explicit matter sources (atom units)
         ("ledger_atoms_out", "int64", (NA,)),    # explicit matter sinks (none in M1; kept for the invariant)
-    ] + _v2_state_fields(cfg) + _v3_state_fields(cfg)
+    ] + _v2_state_fields(cfg) + _v3_state_fields(cfg) + _v4_state_fields(cfg)
 
 
 def _v2_state_fields(cfg: WorldConfig) -> list[tuple[str, str, tuple]]:
@@ -272,6 +352,19 @@ def _v3_state_fields(cfg: WorldConfig) -> list[tuple[str, str, tuple]]:
         ("agent_recv_energy", "int32", (A,)),   # energy received by TRANSFER_E during the last tick
         ("agent_recv_units", "int32", (A,)),    # matter units received by TRANSFER_M during the last tick
         ("agent_respawn", "int32", (A,)),       # ticks until a dead slot respawns (0 otherwise)
+    ]
+
+
+def _v4_state_fields(cfg: WorldConfig) -> list[tuple[str, str, tuple]]:
+    """INTERFACE_CONTRACTS_v4 3.1 (appended after the v3 fields; empty unless cfg.m4 is set). v4 adds no params."""
+    if getattr(cfg, "m4", None) is None:
+        return []
+    A, H, W, L = cfg.n_agents, cfg.height, cfg.width, record_len(cfg)
+    return [
+        ("agent_reading", "int32", (A, 2)),      # last MEASURE: (q + 1, value); (0, 0) if none succeeded last tick
+        ("agent_speech", "int32", (A, L)),       # own last L // B_s speech frames, oldest first; silence = 0
+        ("agent_read", "int32", (A, L)),         # record read by READ last tick (0 otherwise)
+        ("cell_record", "int32", (H, W, L)),     # record symbols 0..S; non-blank only on cells holding matter
     ]
 
 
@@ -343,7 +436,7 @@ the local neighbourhood (crucible6.env.observe); laws are only knowable through 
 laws (absent from v1 params) and the batched layout masks (D6-14)."""
 
 
-# ---------------------------------------------------------------- events (fixed shapes, v1.1 3.2, v2 3.10, v3 3.10)
+# ---------------------------------------------------------------- events (fixed shapes, v1.1 3.2, v2 3.10, v3 3.10, v4 3.9)
 def event_fields(cfg: WorldConfig, n_reactions: int) -> list[tuple[str, str, tuple]]:
     A, NA, H, W = cfg.n_agents, cfg.chemistry.n_atoms, cfg.height, cfg.width
     out = [("actions", "int32", (A,)), ("ok", "int32", (A,)), ("died", "int32", (A,)),
@@ -357,6 +450,9 @@ def event_fields(cfg: WorldConfig, n_reactions: int) -> list[tuple[str, str, tup
         B = utter_bandwidth(cfg)
         out += [("utter", "int32", (A, B)), ("heard_count", "int32", (A,)), ("transfer_e", "int32", (A,)),
                 ("transfer_units", "int32", (A,)), ("push_group", "int32", (A,)), ("born", "int32", (A,))]
+    if getattr(cfg, "m4", None) is not None:     # verify_* are always present (all zero without the bridge)
+        out += [("measure_q", "int32", (A,)), ("inscribed", "int32", (A,)), ("read_ok", "int32", (A,)),
+                ("verify_status", "int32", (A,)), ("verify_steps", "int32", (A,))]
     return out
 
 
@@ -373,10 +469,13 @@ def obs_grid_channels(cfg: WorldConfig) -> list[str]:
         msg = ([f"msg_{b}_{s}" for b in range(int(m3.bandwidth)) for s in range(S)] if m3.channel == "parallel"
                else [])
         out += ["unseen"] + msg + ["assay"]
+    if getattr(cfg, "m4", None) is not None:     # INTERFACE_CONTRACTS_v4 3.6 (appended)
+        out += ["record"]
     return out
 
 
-OBS_QUADRANTS = ("ahead", "right", "behind", "left")       # contract v3 4.2 heard_{q}_{b}_{s}
+OBS_QUADRANTS = ("ahead", "right", "behind", "left")
+READING_BITS = 24                                          # contract v4 3.6 reading_bit_{0..23}       # contract v3 4.2 heard_{q}_{b}_{s}
 
 
 def obs_hear_far(cfg: WorldConfig) -> bool:
@@ -415,6 +514,10 @@ def obs_vec_fields(cfg: WorldConfig) -> list[str]:
         out += [f"own_utter_{b}_{s}" for b in range(Bo) for s in range(S)] + ["recv_energy", "recv_units"]
         if m3.obs_profile_id:
             out += [f"profile_{p}" for p in range(len(m3.profiles))]
+    if getattr(cfg, "m4", None) is not None:     # INTERFACE_CONTRACTS_v4 3.6 (appended)
+        Q, L = n_quantities(cfg), record_len(cfg)
+        out += ([f"reading_q_{q}" for q in range(Q + 2)] + ["reading_neg"] +
+                [f"reading_bit_{b}" for b in range(READING_BITS)] + [f"read_{l}_{s}" for l in range(L) for s in range(S)])
     return out
 
 

@@ -9,6 +9,9 @@ field, spec hash prefix ``crucible6/world/v1/``, schema / actions / transition e
 is a v2 world (SCHEMA_VERSION_V2 in its spec hash and canonical serialisation). INTERFACE_CONTRACTS_v3.md (rulings
 M1-M11): ``m3 = M3Config(...)`` is a v3 world over a v1 (m2 None) or v2 base (SCHEMA_VERSION_V3, prefix
 ``crucible6/world/v3/``); ``m3 = None`` (JSON omits the field) keeps every v1 / v2 world, JSON and hash unchanged.
+INTERFACE_CONTRACTS_v4.md (rulings N1-N14): ``m4 = M4Config(...)`` is a v4 world over a v3 world with m2 set
+(SCHEMA_VERSION_V4, prefix ``crucible6/world/v4/``); ``m4 = None`` keeps every v1 / v2 / v3 world, JSON and hash
+unchanged (the v4 profile flag ``SensorProfile.instruments`` is omitted from the JSON when True).
 """
 from __future__ import annotations
 
@@ -22,6 +25,9 @@ from .law.budget import LawBudget        # dependency-free module (contract amen
 SCHEMA_VERSION = 1           # v1 worlds (m2 is None)
 SCHEMA_VERSION_V2 = 2        # v2 worlds (contract v2 section 0)
 SCHEMA_VERSION_V3 = 3        # v3 worlds (m3 set; contract v3 section 0)
+SCHEMA_VERSION_V4 = 4        # v4 worlds (m4 set; contract v4 section 0)
+MECH_LEVELS = ("skeleton", "ops", "shape", "exact", "network")   # MechSplit levels (contract v4 4.2)
+CLAIM_SCHEMAS = ("none", "c6claim/1")                              # M4Config.claim_schema (contract v4 section 2)
 
 
 @dataclass(frozen=True)
@@ -132,6 +138,7 @@ class SensorProfile:
     messages: bool = True
     compass: bool = False
     assay: bool = False                # M5: an optional, declared body capability
+    instruments: bool = True           # v4 section 2: MEASURE needs it (omitted from the JSON when True)
 
 
 @dataclass(frozen=True)
@@ -182,6 +189,71 @@ class M3Config:
 
 
 @dataclass(frozen=True)
+class MechSplit:
+    """Contract v4 4.2: a condition is in part "A" or "B" by ``sha256(salt || canonical_form_level(condition))[0] &
+    1`` (level "network": the world's law.network_fingerprint). ``salt_id`` names a salt held by the evaluator (ids
+    starting with "public:" have a published derived salt); the salt itself never enters a config or params."""
+    salt_id: str
+    part: str = "A"
+    level: str = "skeleton"
+
+    def __post_init__(self):
+        if self.part not in ("A", "B"):
+            raise ValueError("MechSplit.part must be 'A' or 'B'")
+        if self.level not in MECH_LEVELS:
+            raise ValueError(f"MechSplit.level must be one of {MECH_LEVELS}")
+
+
+@dataclass(frozen=True)
+class M4Config:
+    """Contract v4 section 2 with rulings N1-N3 and N10, plus the generator knobs of sections 4.2 / 4.3."""
+    instruments: bool = True          # MEASURE(q) available (bodies also need SensorProfile.instruments)
+    records: bool = True              # INSCRIBE / READ, record storage and the speech FIFO
+    record_len: int = 16              # L_rec (N3: int32 [H, W, L_rec])
+    measure_cost: int = 1
+    inscribe_cost: int = 1            # base cost; INSCRIBE also pays inscribe_cost per non-blank symbol written
+    read_cost: int = 1
+    formal_bridge: bool = False       # [OPT] VERIFY (5.8); dropped from M4 by N10 (VERIFY is charged and fails)
+    verify_step_cost: int = 1         # [OPT] energy per kernel step; also VERIFY's action cost
+    verify_budget: int = 4096
+    thm_max: int = 256
+    claim_schema: str = "none"        # "none" (strict Track A) or "c6claim/1" (Track B, declared)
+    measure_noise: int = 0            # N1 [OPT]: MEASURE adds a uniform integer in [-n, n]; 0 = exact (default)
+    mech_split: tuple = ()            # 4.2: MechSplit constraints every generated condition (or network) must meet
+    ident_k: int = 0                  # 4.3 / N13 identifiability gate: alternatives per target (0 = gate off)
+    ident_ticks: int = 192            # T_id: total experiment ticks per target
+    ident_energy: int = 1200          # E_id: total energy the experimenter may spend per target
+    ident_targets: int = 1            # targets per world (hash-ordered reactions with a condition); 0 = all
+
+    def __post_init__(self):
+        if self.claim_schema not in CLAIM_SCHEMAS:
+            raise ValueError(f"claim_schema must be one of {CLAIM_SCHEMAS}")
+        if not 1 <= int(self.record_len) <= 64:
+            raise ValueError("record_len must be in [1, 64]")
+        if int(self.measure_noise) < 0:
+            raise ValueError("measure_noise must be >= 0")
+        object.__setattr__(self, "mech_split", tuple(
+            s if isinstance(s, MechSplit) else MechSplit(**s) for s in self.mech_split))
+
+    @staticmethod
+    def all_off(**kw) -> "M4Config":
+        """The section 0 reduction configuration: instruments = records = formal_bridge = False."""
+        base = dict(instruments=False, records=False, formal_bridge=False)
+        base.update(kw)
+        return M4Config(**base)
+
+    @classmethod
+    def from_dict(cls, d: dict) -> "M4Config":
+        names = {f.name for f in dataclasses.fields(cls)}
+        unknown = set(d) - names
+        if unknown:
+            raise ValueError(f"unknown M4Config fields: {sorted(unknown)}")
+        d = dict(d)
+        d["mech_split"] = tuple(MechSplit(**s) for s in d.get("mech_split", ()))
+        return cls(**d)
+
+
+@dataclass(frozen=True)
 class WorldConfig:
     height: int = 32
     width: int = 32
@@ -220,27 +292,32 @@ class WorldConfig:
     horizon: int = 512               # default episode horizon for micro-world training (worlds may run longer)
     m2: M2Config | None = None       # None = v1 world; set = v2 world (contract v2)
     m3: M3Config | None = None       # None = v1 / v2 world; set = v3 world over that base (contract v3)
+    m4: M4Config | None = None       # None = v1 / v2 / v3 world; set = v4 world (contract v4; needs m2 and m3)
 
     @property
     def schema_version(self) -> int:
+        if self.m4 is not None:
+            return SCHEMA_VERSION_V4
         if self.m3 is not None:
             return SCHEMA_VERSION_V3
         return SCHEMA_VERSION if self.m2 is None else SCHEMA_VERSION_V2
 
     def to_json(self) -> str:
-        """Canonical JSON (sorted keys); ``m2`` / ``m3`` are omitted when None so v1 / v2 worlds keep their JSON and
-        hashes."""
+        """Canonical JSON (sorted keys); ``m2`` / ``m3`` / ``m4`` are omitted when None and a profile's
+        ``instruments`` when True, so v1 / v2 / v3 worlds keep their JSON and hashes."""
         d = dataclasses.asdict(self)
-        if d.get("m2") is None:
-            d.pop("m2", None)
-        if d.get("m3") is None:
-            d.pop("m3", None)
+        for k in ("m2", "m3", "m4"):
+            if d.get(k) is None:
+                d.pop(k, None)
+        for p in (d.get("m3") or {}).get("profiles", ()):
+            if p.get("instruments", True) is True:
+                p.pop("instruments", None)
         return json.dumps(d, sort_keys=True, separators=(",", ":"))
 
     @classmethod
     def from_json(cls, text: str) -> "WorldConfig":
         """Inverse of to_json (contract v1.1, B5): unknown keys are an error; tuples are restored; ``m2`` (if present)
-        is rebuilt as an M2Config, ``m3`` (if present) as an M3Config."""
+        is rebuilt as an M2Config, ``m3`` (if present) as an M3Config, ``m4`` (if present) as an M4Config."""
         d = json.loads(text)
         m2 = d.pop("m2", None)
         if m2 is not None:
@@ -248,6 +325,9 @@ class WorldConfig:
         m3 = d.pop("m3", None)
         if m3 is not None:
             d["m3"] = M3Config.from_dict(m3)
+        m4 = d.pop("m4", None)
+        if m4 is not None:
+            d["m4"] = M4Config.from_dict(m4)
         chem = ChemistryBudget(**d.pop("chemistry"))
         names = {f.name for f in dataclasses.fields(cls)}
         unknown = set(d) - names
@@ -272,7 +352,9 @@ class WorldConfig:
 
 
 def schema_version(cfg: WorldConfig) -> int:
-    """1 for v1 worlds, 2 for v2 worlds, 3 for v3 worlds (spec hash prefix and canonical serialisation header)."""
+    """1 / 2 / 3 / 4 for v1 / v2 / v3 / v4 worlds (spec hash prefix and canonical serialisation header)."""
+    if getattr(cfg, "m4", None) is not None:
+        return SCHEMA_VERSION_V4
     if getattr(cfg, "m3", None) is not None:
         return SCHEMA_VERSION_V3
     return SCHEMA_VERSION if getattr(cfg, "m2", None) is None else SCHEMA_VERSION_V2
