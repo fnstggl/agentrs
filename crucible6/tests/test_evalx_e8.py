@@ -120,5 +120,9 @@ def test_quick_run_end_to_end(tmp_path):
     assert crit["E8.T8"]["value"]["a"]["pass"]
     assert rc == (0 if crit["E8.T8"]["pass"] else 1)
     assert rec["seeds"]["T1"][0] >= 9_900_000 and rec["seeds"]["F0"] >= 9_900_000
-    assert (runs[0] / "SHA256SUMS").exists() and any((runs[0] / "mm").rglob("*.mm"))
+    assert (runs[0] / "SHA256SUMS").exists() and not (runs[0] / "rows").exists()
+    rows = [json.loads(x) for x in (runs[0] / "cases.jsonl").read_text().splitlines()]
+    n_mm = len(list((runs[0] / "mm").rglob("*.mm")))
+    assert n_mm == rec["metrics"]["mm_files"] and n_mm >= len([r for r in rows if r["t"] in ("T1", "T2", "T3a", "T6")])
+    assert {r["t"] for r in rows} >= {"T1", "T1b", "T2", "T3a", "T6"}
     assert len({(s["stream_sha256"], s["foundations_sha256"]) for s in crit["E8.T7"]["value"]["subprocesses"]}) == 1

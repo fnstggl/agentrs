@@ -24,8 +24,8 @@ a2982099..., D6-36; contract v4 5.6; rulings N7-N9, N16). Entry points (identica
 * T7: the verdict stream (status, reason, detail, steps, deps of every T1, T2, T3 and T5 kernel check, in order) and
   the 300 foundation hashes are digested by this run and recomputed by three subprocesses (PYTHONHASHSEED 0, 1, 12345)
   pinned to the two halves of the run's CPU set (88-91 and 92-95 under taskset 88-95).
-Raw outputs: foundations/, mm/ (every case given to the external verifiers, as a .mm file), rows/ (one jsonl per
-unit: every kernel and tool verdict), t7/, plus accept's result.json, run.log and SHA256SUMS.
+Raw outputs: foundations/, mm/ (every T1, T2, T3 and T6 case as a full .mm file), cases.jsonl (every kernel and
+tool verdict, unit by unit), t7/, plus accept's result.json, evidence(.pilot).json, run.log and SHA256SUMS.
 """
 from __future__ import annotations
 
@@ -149,8 +149,8 @@ class _Unit:
         if len(self.examples) < 20:
             self.examples.append(f"{self.group}:{self.seed} {key}: {what}"[:400])
 
-    def ext(self, fd, entries, thm, label: str):
-        """Run both external verifiers on the case's .mm (saved under mm/); returns (mmverify_ok, knife_ok)."""
+    def save(self, fd, entries, thm, label: str) -> str:
+        """Write the case as a full .mm file under mm/<group>/<seed>/ (raw runs only); returns the text."""
         from ..formal import mmdiff
         text = mmdiff.to_mm(fd, entries, thm)
         if self.raw is not None:
@@ -158,7 +158,12 @@ class _Unit:
             p.parent.mkdir(parents=True, exist_ok=True)
             p.write_text(text)
         self.n_mm += 1
-        res = mmdiff.run_tools(text)
+        return text
+
+    def ext(self, fd, entries, thm, label: str):
+        """Save the case's .mm and run both external verifiers on it; returns (mmverify_ok, knife_ok)."""
+        from ..formal import mmdiff
+        res = mmdiff.run_tools(self.save(fd, entries, thm, label))
         return res["mmverify"][0], res["knife"][0]
 
     def row(self, **kw):
@@ -238,6 +243,8 @@ def _theorem_checks(u: _Unit, fd, entries, thm, ci: int, seed: int, case0: int, 
         if ALLOWED[op] is not None:
             if not (vm.status == "REJECT" and vm.reason in ALLOWED[op]):
                 u.bad("T2a", f"{op} mutant of {ci}: {vm.status} {vm.reason} {vm.detail}")
+            if u.tools:
+                u.save(fd, entries, m, f"t2-{ci}-{op}-{k}")
         elif u.tools:
             mm, kn = u.ext(fd, entries, m, f"t2-{ci}-{op}-{k}")
             row.update(mmverify=mm, knife=kn)
@@ -552,6 +559,16 @@ def run(ctx: Context) -> dict:
             if (i + 1) % 25 == 0 or i + 1 == len(futs):
                 ctx.log(f"  units {i + 1}/{len(futs)}")
     errors = {k: r["error"][-1500:] for k, r in results.items() if "error" in r}
+    rows_dir = Path(raw) / "rows"                    # one cases.jsonl in unit order (F0 T1, T1 seeds, F0 T6, T6)
+    with open(Path(raw) / "cases.jsonl", "w") as out:
+        for k, _a in tasks:
+            group, seed = ("T1", "F0") if k == "F0T1" else ("T6", "F0") if k == "F0T6" else k.split(":")
+            f = rows_dir / f"{group}-{seed}.jsonl"
+            if f.exists():
+                out.write(f.read_text())
+                f.unlink()
+    if rows_dir.exists() and not any(rows_dir.iterdir()):
+        rows_dir.rmdir()
     t1r = [results["F0T1"]] + [results[f"T1:{s}"] for s in s1]
     t6r = [results["F0T6"]] + [results[f"T6:{s}"] for s in s6]
     ok1 = [r for r in t1r if "error" not in r]
