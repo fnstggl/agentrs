@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CAM Live — Command Center</title>
+<style>
+  :root{
+    --bg:#0b0f14; --panel:#131a22; --panel2:#0f141b; --ink:#e7eef6; --muted:#8aa0b4;
+    --accent:#4cc2ff; --ok:#49d17d; --warn:#ffcf5c; --bad:#ff6b6b; --border:#223041;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+  header{display:flex;align-items:center;gap:14px;padding:14px 18px;border-bottom:1px solid var(--border);background:var(--panel2);position:sticky;top:0}
+  header h1{font-size:15px;margin:0;letter-spacing:.3px}
+  .pill{padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--border)}
+  .pill.running{color:var(--ok);border-color:var(--ok)} .pill.paused{color:var(--warn);border-color:var(--warn)}
+  .pill.stopped,.pill.exhausted,.pill.failed{color:var(--bad);border-color:var(--bad)}
+  .muted{color:var(--muted)} .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  .wrap{display:grid;grid-template-columns:minmax(320px,1fr) minmax(320px,1.2fr);gap:16px;padding:16px;max-width:1200px;margin:0 auto}
+  @media(max-width:780px){.wrap{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:16px}
+  .card h2{font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin:0 0 10px}
+  textarea{width:100%;min-height:80px;background:var(--panel2);color:var(--ink);border:1px solid var(--border);border-radius:8px;padding:10px;resize:vertical;font:inherit}
+  input[type=text]{width:100%;background:var(--panel2);color:var(--ink);border:1px solid var(--border);border-radius:8px;padding:8px 10px;font:inherit}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+  button{background:var(--accent);color:#04121c;border:0;border-radius:8px;padding:9px 14px;font-weight:600;cursor:pointer}
+  button.ghost{background:transparent;color:var(--ink);border:1px solid var(--border)}
+  button.warn{background:var(--warn);color:#2a2000} button.bad{background:var(--bad);color:#2a0000}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13px}
+  .kv div:nth-child(odd){color:var(--muted)}
+  .list{max-height:260px;overflow:auto;border-top:1px solid var(--border);margin-top:8px;padding-top:8px}
+  .item{padding:6px 0;border-bottom:1px solid var(--border);font-size:13px}
+  .item:last-child{border-bottom:0}
+  .tag{font-size:11px;padding:1px 6px;border-radius:5px;border:1px solid var(--border);color:var(--muted);margin-right:6px}
+  .bar{height:8px;background:var(--panel2);border-radius:6px;overflow:hidden;margin-top:6px}
+  .bar>span{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--ok))}
+  .err{color:var(--bad)} .small{font-size:12px}
+  .flash{padding:8px 10px;border-radius:8px;margin-top:10px;font-size:13px;display:none}
+  .flash.ok{display:block;background:rgba(73,209,125,.12);color:var(--ok)}
+  .flash.bad{display:block;background:rgba(255,107,107,.12);color:var(--bad)}
+</style>
+</head>
+<body>
+<header>
+  <h1>CAM&nbsp;Live&nbsp;· Command&nbsp;Center</h1>
+  <span id="status" class="pill muted">connecting…</span>
+  <span id="runid" class="muted mono small"></span>
+  <span style="flex:1"></span>
+  <span id="updated" class="muted small"></span>
+</header>
+
+<div class="wrap">
+  <div class="col">
+    <div class="card">
+      <h2>Talk to CAM</h2>
+      <textarea id="msg" placeholder="Type an instruction, a question, or information for CAM. Delivered into its observation stream as an authenticated operator message (it carries no authorization and changes no objective)."></textarea>
+      <div class="row">
+        <button id="send">Send to CAM</button>
+        <span id="msgflash" class="flash"></span>
+      </div>
+      <div class="row">
+        <input type="text" id="reason" placeholder="reason (for pause / stop)" style="flex:1">
+      </div>
+      <div class="row">
+        <button class="ghost warn" data-cmd="pause">Pause</button>
+        <button class="ghost" data-cmd="resume">Resume</button>
+        <button class="ghost bad" data-cmd="stop">Stop</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Command &amp; communication history</h2>
+      <div id="history" class="list"><div class="muted small">—</div></div>
+    </div>
+  </div>
+
+  <div class="col">
+    <div class="card">
+      <h2>Objective &amp; progress</h2>
+      <div id="objective" class="small">—</div>
+      <div id="progress"></div>
+      <div class="bar"><span id="progbar" style="width:0%"></span></div>
+      <div class="kv" id="counters" style="margin-top:10px"></div>
+    </div>
+    <div class="card">
+      <h2>Messages CAM has received</h2>
+      <div id="messages" class="list"><div class="muted small">—</div></div>
+    </div>
+    <div class="card">
+      <h2>Open operator requests &amp; obstacles</h2>
+      <div id="requests" class="small muted">—</div>
+    </div>
+    <div class="card">
+      <h2>Recent decisions</h2>
+      <div id="decisions" class="list"><div class="muted small">—</div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s==null?"":s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const t = ts => ts ? new Date(ts*1000).toISOString().slice(11,19)+"Z" : "";
+
+async function getState(){
+  try{
+    const r = await fetch("api/state",{headers:{Accept:"application/json"}});
+    const s = await r.json();
+    renderState(s);
+  }catch(e){ $("#status").textContent = "unreachable"; $("#status").className="pill bad"; }
+}
+async function getHistory(){
+  try{
+    const r = await fetch("api/history"); const d = await r.json();
+    const h = (d.history||[]).slice().reverse();
+    $("#history").innerHTML = h.length ? h.map(e=>{
+      const res = e.result||{}; const ok = res.ok;
+      const label = e.cmd==="message" ? ("“"+esc((e.text||"").slice(0,200))+"”") : (esc(e.cmd)+(e.reason?(" — "+esc(e.reason)):""));
+      return `<div class="item"><span class="tag">${esc(e.cmd)}</span>${label}
+        <div class="small ${ok?'muted':'err'}">${t(e.t)} · ${ok?('sent'+(res.id?(' · '+esc(res.id)):'')):('failed: '+esc(res.error||''))}</div></div>`;
+    }).join("") : '<div class="muted small">no commands yet</div>';
+  }catch(e){}
+}
+function renderState(s){
+  if(!s || !s.ok){ $("#status").textContent = s&&s.error?s.error:"no run"; $("#status").className="pill bad"; return; }
+  const st = (s.status||"").toLowerCase();
+  $("#status").textContent = s.status || "—"; $("#status").className = "pill "+st;
+  $("#runid").textContent = s.run_id||"";
+  $("#updated").textContent = "updated "+t(s.server_time);
+  $("#objective").textContent = s.objective || "—";
+  const v = s.verified||{};
+  if(v.value!=null || v.target!=null){
+    const val = v.value==null?0:v.value, tg = v.target||0;
+    $("#progress").innerHTML = `<span class="muted small">${esc(v.metric||"progress")}:</span> <b>${esc(val)}</b> <span class="muted">of ${esc(tg)}</span>`
+      + (v.at?` <span class="muted small">(verified ${t(v.at)})</span>`:"");
+    $("#progbar").style.width = tg?Math.max(0,Math.min(100,100*val/tg))+"%":"0%";
+  } else { $("#progress").innerHTML = '<span class="muted small">no verified reading yet</span>'; }
+  const c = s.counters||{}, lim = s.limits||{};
+  const rows = [["decisions",c.decisions],["actions executed",c.actions_executed],["external actions",c.external_actions],["failures",c.failures]];
+  if(lim.compute_s) rows.push(["compute s",Math.round(lim.compute_s.used||0)+" / "+(lim.compute_s.limit||0)]);
+  if(lim.max_decisions) rows.push(["decision budget",(lim.max_decisions.used||0)+" / "+(lim.max_decisions.limit||0)]);
+  $("#counters").innerHTML = rows.filter(r=>r[1]!=null).map(r=>`<div>${esc(r[0])}</div><div>${esc(r[1])}</div>`).join("");
+  const msgs = (s.messages_seen||[]).slice().reverse();
+  $("#messages").innerHTML = msgs.length? msgs.map(m=>`<div class="item">${esc(m.text)}<div class="small muted">${t(m.ts)}</div></div>`).join("") : '<div class="muted small">CAM has received no operator messages yet</div>';
+  const reqs = s.open_requests||[];
+  $("#requests").innerHTML = (reqs.length? reqs.map(r=>`<div class="item"><span class="tag">${esc(r.kind||'request')}</span>${esc(r.title||r.id)}</div>`).join("") : "none")
+    + (s.obstacles_open? `<div class="small muted" style="margin-top:6px">obstacles open: ${esc(s.obstacles_open)}</div>`:"");
+  const ds = s.recent_decisions||[];
+  $("#decisions").innerHTML = ds.length? ds.slice().reverse().map(d=>`<div class="item"><span class="mono">${esc(d.operation||'?')}</span> <span class="tag">${esc((d.provenance||'').split('+')[0])}</span><span class="small muted">${t(d.ts)}</span></div>`).join("") : '<div class="muted small">—</div>';
+}
+async function post(cmd, body){
+  const flash = $("#msgflash");
+  try{
+    const r = await fetch("api/command",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign({cmd},body||{}))});
+    const d = await r.json();
+    flash.className = "flash "+(d.ok?"ok":"bad");
+    flash.textContent = d.ok ? (cmd==="message"?"Delivered to CAM.":cmd+" sent.") : ("Failed: "+(d.error||""));
+  }catch(e){ flash.className="flash bad"; flash.textContent="Failed: "+e; }
+  getHistory(); getState();
+  setTimeout(()=>{flash.className="flash";}, 4000);
+}
+$("#send").onclick = ()=>{ const m=$("#msg").value.trim(); if(!m) return; post("message",{text:m}); $("#msg").value=""; };
+document.querySelectorAll("button[data-cmd]").forEach(b=> b.onclick=()=>post(b.dataset.cmd,{reason:$("#reason").value}));
+getState(); getHistory();
+setInterval(getState, 4000); setInterval(getHistory, 8000);
+</script>
+</body>
+</html>

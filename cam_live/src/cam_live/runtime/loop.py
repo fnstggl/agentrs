@@ -1021,6 +1021,16 @@ class LiveRuntime:
             return self._export(str(args.get("dest", "")))
         if cmd == "assign_objective":
             return self._assign(str(args.get("path", "")), str(args.get("sha256", "")), by)
+        if cmd == "message":
+            text = " ".join(str(args.get("text") or "").split())[:4000]
+            if not text:
+                return False, "an operator message needs text"
+            now = self.clock.now()
+            self._review_obs.append(Observation(
+                obs_id=new_id("obs"), ts=now, kind="event", text=text,
+                provenance=Provenance(source="operator", retrieved_at=now, trust=Trust.OPERATOR)))
+            self._triggers.append("operator_message")
+            return True, "delivered to the learner's observation stream"
         return False, f"unknown command {cmd!r}"
 
     def _pause(self, reason: str, commit: bool = True) -> None:
