@@ -84,6 +84,18 @@
      "merge": "cdfba5209",
      "what": "independent M1 review + adversarial tests (11 strict xfails = documented defects)",
      "lead_verification": "184 passed / 5 skipped / 11 xfailed"
+    },
+    {
+     "branch": "c6/b",
+     "merge": "367e6ab3b",
+     "what": "run-store fixes C6-K-1..3",
+     "lead_verification": "192 passed; 3 review xfails flipped to regression tests"
+    },
+    {
+     "branch": "c6/n",
+     "merge": "d419e9d2f",
+     "what": "evalx + engineering evidence: E1 PASS, E2 PASS, E10 PASS (M1 scope), E12 PASS (kernel world runs), E6 FAIL (as preregistered)",
+     "lead_verification": "301 passed; raw evidence archived as GitHub pre-release c6-m1-evidence-20261206 (sha256 9890590f...); manifest status pending independent acceptance review (c6/r)"
     }
    ],
    "running": [
@@ -125,7 +137,10 @@
      "seed sets disjoint",
      "kernel replay/resume robust"
     ]
-   }
+   },
+   "learning_findings": [
+    "plain PPO and PPO+RND: no net chemical energy, no survival beyond WAIT-only in default M1 worlds (validation pilots); learnability ladder running (D6-18)"
+   ]
   },
   {
    "id": "M2",
@@ -133,10 +148,18 @@
    "status": "IN_PROGRESS",
    "contract": "INTERFACE_CONTRACTS_v2.md (D6-16, rulings L1-L15)",
    "running": [
-    "CD: gen v2 + ref v2 (c6/cd)",
-    "M: jaxb v2 + chunk fix (c6/m)",
-    "D2: law-expression language v2.1 (c6/d2)",
-    "F: artifact tracker, removal probe, Track D builders for E3-E5 (c6/f)"
+    "CD: apply schema patch + v2 observe (one-time grant)",
+    "M: jaxb v2 + chunk fix",
+    "D2: law-expression language",
+    "F: artifact tracker + removal probe"
+   ],
+   "merged": [
+    {
+     "branch": "c6/cd",
+     "merge": "(v2) see git log",
+     "what": "contract v2 in gen+ref, VM ref-only, Track D constructions reproduce prototypes",
+     "lead_verification": "275 passed at merge; independent v2 spot check ok"
+    }
    ]
   }
  ],
