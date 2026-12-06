@@ -190,3 +190,14 @@ evidence, fix commit and regression test when fixed.
     >= 2,000 bits/s. Closed by per-learner reflink trees at about 650 MB of disk quota and +0.2 s per learner.
   - the global pid counter: about 200-250 bits/s. Needs a pid namespace, which is unavailable here.
   - CPU contention on a shared core: 55-207 bits/s. Disjoint physical cores: about 2 bits/s.
+
+### C6-TEST-1 (low, open): two tests are load-sensitive under pytest-xdist (pass alone, fail intermittently with -n 7 on 8 cores)
+* tests/test_iso_e11.py::test_criterion[E11.C15] (CPU-time/thread timing; owner WS-O) and
+  tests/test_learn_pop.py::test_independent_learners_learn_factorised_task_and_train_mask_freezes (learning threshold;
+  likely XLA thread-count-dependent float results; owner WS-EL). Fix: serial xdist group or fixed XLA threads and
+  load-independent assertions. Evidence procedures must not depend on machine load.
+* status of the C15 part (WS-O, c6/iso4, pending review): C15's CPU-time probes now burn CPU time (getrusage) with a
+  900 s wall bound instead of spinning for a wall time, and C4' closed channels use a per-bit handshake. The full
+  suite under pytest -n 7 on CPUs 40-47 passed (706 passed). In development, C15 and C4' also passed with 8 busy
+  loops on those cores.
+

@@ -31,11 +31,12 @@ def _git(*args, cwd=None) -> str | None:
 
 
 def git_state() -> dict:
-    """HEAD commit, branch, and whether the evidence-relevant paths are dirty: crucible6/src (tracked changes AND
-    untracked files: a new module changes behaviour) and crucible6/evidence/PROCEDURES.md (the preregistration)."""
+    """HEAD commit, branch, and whether the evidence-relevant paths are dirty: crucible6/src and crucible6/scripts
+    (tracked changes AND untracked files: a new module changes behaviour) and crucible6/evidence/PROCEDURES.md (the
+    preregistration)."""
     commit = _git("rev-parse", "HEAD")
     branch = _git("rev-parse", "--abbrev-ref", "HEAD")
-    paths = [str(C6_DIR / "src"), str(PROCEDURES_MD)]
+    paths = [str(C6_DIR / "src"), str(C6_DIR / "scripts"), str(PROCEDURES_MD)]
     st = _git("status", "--porcelain", "--untracked-files=all", "--", *paths)
     dirty_files = [ln[3:] for ln in (st or "").splitlines() if ln.strip() and "__pycache__" not in ln]
     proc_blob = _git("rev-parse", f"HEAD:crucible6/evidence/PROCEDURES.md")

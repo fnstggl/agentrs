@@ -26,6 +26,7 @@ from . import provenance as P
 from .common import Context
 
 REQUIREMENTS = {
+    "E7": "Multiple agents can exchange signals, manipulate shared artifacts and persist records.",
     "E1": "A persistent world can run, checkpoint, restore and replay with equivalent state.",
     "E2": "Physical and material interactions obey declared invariants and resource accounting.",
     "E6": "Hidden-law structures can be generated outside the training structural distribution.",
@@ -92,12 +93,16 @@ def main(argv=None) -> int:
     git = P.git_state()
     proc = procedures_check(mod.VERSION)
     why = refusal(git, proc, mod.VERSION, pilot)
+    if not why and hasattr(mod, "check_prerequisites"):          # procedures with code prerequisites (E7/v2)
+        why = mod.check_prerequisites(pilot)
     if why:
         print(f"refusing: {why}", file=sys.stderr)
         return 2
     stamp = P.utc_stamp()
     short = (git["commit"] or "nogit")[:9]
     run_name = f"{'pilot-' if pilot else ''}{scale + '-' if scale != 'full' else ''}{stamp}-{short}"
+    if ident == "E7" and not pilot:                               # E7: acceptance/E7/<commit>/ (lead's layout)
+        run_name = git["commit"] if not (Path(a.out) / ident / git["commit"]).exists() else f"{git['commit']}-{stamp}"
     raw_dir = Path(a.out) / ident / run_name
     raw_dir.mkdir(parents=True, exist_ok=False)
     ctx = Context(raw_dir=raw_dir, procs=a.procs, pilot=pilot, quick=scale == "quick", scale=scale)
@@ -128,6 +133,8 @@ def main(argv=None) -> int:
         "plan": res.get("plan"),
         "config": res.get("config"),
         "seeds": res.get("seeds"),
+        "prerequisites": res.get("prerequisites"),
+        "independence": res.get("independence"),
         "code": git,
         "dependency_versions": P.versions(),
         "hardware": dict(hw, loadavg_at_end=list(__import__("os").getloadavg())),
