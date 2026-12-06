@@ -101,6 +101,7 @@ def _reduction_run(cfg1, cfg2, seed, monkeypatch, with_react, inert=False, ticks
     if inert:
         for k in schema.V2_SPECIES_PARAMS:
             p2[k] = np.zeros_like(p2[k])
+    assert not np.asarray(p2["rx_cond"]).any()                         # reduction configs carry no conditions
     s1, s2 = gen.initial_state(cfg1, p1, seed), gen.initial_state(cfg2, p2, seed)
     for k in s1:
         assert np.array_equal(s1[k], s2[k]), k
@@ -139,7 +140,7 @@ def test_reduction_layers_off_equals_v1_with_l14_react(monkeypatch):
 
 def test_reduction_layers_on_with_inert_species_equals_v1(monkeypatch):
     cfg1 = WorldConfig(height=12, width=12, n_agents=6)
-    cfg2 = WorldConfig(height=12, width=12, n_agents=6, m2=M2Config())
+    cfg2 = WorldConfig(height=12, width=12, n_agents=6, m2=M2Config(law_conditions=False))   # v2.1 1.1
     for seed in (7, 8):
         _reduction_run(cfg1, cfg2, seed, monkeypatch, with_react=True, inert=True)
 

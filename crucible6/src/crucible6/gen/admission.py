@@ -76,9 +76,18 @@ def admit(cfg: WorldConfig, params: dict, state0: dict, ticks: int = STABILITY_T
                                    params["rx_products"].astype(np.int64) @ mu))
     schema_errs = (_schema_ok(schema.param_fields(cfg, R, S), params) +
                    _schema_ok(schema.state_fields(cfg), state0))
-    checks["well_formed"] = all(conserving) and delta_ok and not schema_errs and R > 0
+    cond_errs = []
+    if cfg.m2 is not None and "rx_cond" in params and not schema_errs:      # amendment v2.1 9.1: (a) validates rx_cond
+        from .. import law
+        b = law.budget_of(cfg)
+        try:
+            law.validate(np.asarray(params["rx_cond"]), cfg.chemistry.n_species, b.size_max, b.depth_max,
+                         b.stack_max)
+        except law.InvalidProgram as e:
+            cond_errs.append(str(e))
+    checks["well_formed"] = all(conserving) and delta_ok and not schema_errs and not cond_errs and R > 0
     details["well_formed"] = {"n_reactions": R, "all_conserve_atoms": all(conserving), "delta_e_consistent": delta_ok,
-                              "schema_errors": schema_errs}
+                              "schema_errors": schema_errs, "condition_errors": cond_errs}
     if R == 0:
         reasons.append("no reactions")
 
@@ -94,43 +103,39 @@ def admit(cfg: WorldConfig, params: dict, state0: dict, ticks: int = STABILITY_T
     s0["agent_alive"][:] = 0
     s0["agent_energy"][:] = 0
     s0["agent_carry"][:] = 0
-    s = s0
-    wait = np.zeros(cfg.n_agents, dtype=np.int32)
-    max_field = 0
-    conserved = True
-    nonneg = True
-    first_violation = None
-    fired = np.zeros(R, dtype=np.int64)
-    ex_ticks = 0
-    heat_changed = False
-    for _ in range(int(ticks)):
-        prev_heat = s["cell_heat"]
-        try:
-            s, ev = ref.step(cfg, params, s, wait)
-        except OverflowError:
-            max_field = max(max_field, FIELD_LIMIT + 1)
-            first_violation = int(s["tick"]) + 1
-            break
-        fired += ev["rx_cell_count"]
-        ex_ticks += int(int(ev.get("ex_fired", 0)) > 0)
-        heat_changed |= not np.array_equal(prev_heat, s["cell_heat"])
-        max_field = max(max_field, int(s["cell_heat"].max()), int(s["cell_matter"].max()))
-        inv = ref.invariants(cfg, params, s0, s)
-        if not (inv["energy_ok"] and inv["atoms_ok"]):
-            conserved = False
-        if not inv["nonnegative_ok"]:
-            nonneg = False
-        if (not conserved or not nonneg or max_field > FIELD_LIMIT) and first_violation is None:
-            first_violation = int(s["tick"])
-        if first_violation is not None:
-            break
+    import importlib
+    step2 = importlib.import_module("crucible6.ref.step2")
+    diag = {"tested": np.zeros(R, np.int64), "held": np.zeros(R, np.int64)} if cfg.m2 is not None else None
+    step2.COND_DIAG = diag                      # per-reaction condition statistics (m5); reset afterwards
+    try:
+        s, fired, ex_ticks, heat_changed, max_field, conserved, nonneg, first_violation = _no_agent_run(
+            cfg, params, s0, ticks, R, ref)
+    finally:
+        step2.COND_DIAG = None
     checks["stable"] = conserved and nonneg and max_field <= FIELD_LIMIT
+    if diag is not None:                                       # (m5, reported): amendment v2.1 9.1
+        tested, held = diag["tested"], diag["held"]
+        details["conditions_m5"] = {
+            "held_fraction": [None if t == 0 else round(float(h) / float(t), 4) for t, h in zip(tested, held)],
+            "never_held": int(((tested > 0) & (held == 0)).sum()), "always_held": int(((tested > 0) &
+                                                                                      (held == tested)).sum()),
+            "never_tested": int((tested == 0).sum()), "fired_spontaneously": int((fired > 0).sum())}
     details["stable"] = {"ticks": int(s["tick"]), "max_cell_field": max_field, "conserved": conserved,
                          "nonnegative": nonneg, "first_violation_tick": first_violation}
     heat_spatial = bool(s["cell_heat"].min() != s["cell_heat"].max())
-    checks["nondegenerate"] = bool(fired.sum() > 0) and heat_spatial and heat_changed
+    # (c) with L15 conditions (CD reading, amendment v2.1 9.1): a reaction whose condition reads bonds or excitation
+    # and that reached its condition gate in the no-agent run (every other test passed somewhere) is live chemistry
+    # waiting for a structure, not degeneracy: it satisfies the "some reaction" part like a spontaneous firing.
+    live = []
+    if diag is not None and "rx_cond" in params:
+        live = [r for r in range(R) if diag["tested"][r] > 0 and structure_dependent(params["rx_cond"][r],
+                                                                                        cfg.chemistry.n_species)]
+    spontaneous = bool(fired.sum() > 0)
+    checks["nondegenerate"] = (spontaneous or bool(live)) and heat_spatial and heat_changed
     details["nondegenerate"] = {"spontaneous_firings": fired.tolist(), "heat_spatially_varied": heat_spatial,
-                                "heat_changed_over_time": bool(heat_changed)}
+                                "heat_changed_over_time": bool(heat_changed),
+                                "strict_spontaneous": spontaneous and heat_spatial and heat_changed,
+                                "structure_gated_live_reactions": live}
 
     # (d) intervention opportunity + (e) observable consequence
     have = obtainable_species(cfg, params, state0)
@@ -205,6 +210,47 @@ def admit_m2(cfg, params: dict, have: np.ndarray) -> tuple[dict, dict]:
         checks["m3_ex_chem_reaction"] = bool(sens)
         details["ex_sensitive_obtainable_reactions"] = sens
     return checks, details
+
+
+def _no_agent_run(cfg, params, s0, ticks, R, ref):
+    """The admission run: ``ticks`` no-agent ticks on the reference backend with exact invariants every tick."""
+    s = s0
+    wait = np.zeros(cfg.n_agents, dtype=np.int32)
+    max_field, conserved, nonneg, first_violation = 0, True, True, None
+    fired = np.zeros(R, dtype=np.int64)
+    ex_ticks, heat_changed = 0, False
+    for _ in range(int(ticks)):
+        prev_heat = s["cell_heat"]
+        try:
+            s, ev = ref.step(cfg, params, s, wait)
+        except OverflowError:
+            max_field = max(max_field, FIELD_LIMIT + 1)
+            first_violation = int(s["tick"]) + 1
+            break
+        fired += ev["rx_cell_count"]
+        ex_ticks += int(int(ev.get("ex_fired", 0)) > 0)
+        heat_changed |= not np.array_equal(prev_heat, s["cell_heat"])
+        max_field = max(max_field, int(s["cell_heat"].max()), int(s["cell_matter"].max()))
+        inv = ref.invariants(cfg, params, s0, s)
+        if not (inv["energy_ok"] and inv["atoms_ok"]):
+            conserved = False
+        if not inv["nonnegative_ok"]:
+            nonneg = False
+        if (not conserved or not nonneg or max_field > FIELD_LIMIT) and first_violation is None:
+            first_violation = int(s["tick"])
+        if first_violation is not None:
+            break
+    return s, fired, ex_ticks, heat_changed, max_field, conserved, nonneg, first_violation
+
+
+def structure_dependent(program, K: int) -> bool:
+    """True if a condition program reads a bond or excitation field (its own cell's or a neighbour sum)."""
+    from .. import law
+    from ..law import lang
+    t = law.decode(np.asarray(program, np.int32), K)
+    if t is None:
+        return False
+    return any(op == lang.READ and lang.field_info(arg, K)[0] in ("bond", "excite") for op, arg, _ in lang.iter_nodes(t))
 
 
 def gated_window(params: dict, r: int) -> tuple[int, int] | None:

@@ -34,7 +34,7 @@
   "E2": "PASSED pending independent review (reference backend; jaxb by E10 equivalence)",
   "E10": "PASSED for the M1 scope (reference vs batched JAX backend) pending independent review; the M7 'world scales' sense stays open",
   "E12": "PASSED for kernel-recorded world experiments pending independent review; learning experiments (L1 PPO training) cannot resume yet (R-K-4), so the lead may prefer IN_PROGRESS until EL adds training checkpoints",
-  "E6": "FAILED for M1 (contract v1 law forms are a fixed schema); rerun as E6/v2 on law-expression-language worlds"
+  "E6": "PASSED under E6/v2 pending independent review, with the registered reading: out-of-distribution law structures through larger, budget-scaled compositions (0/464 OOD conditions within the default size/depth limits have an unseen skeleton; 669/670 beyond them do), not new skeletons at training sizes. E6/v1 (v1 chemistry law forms) stays FAILED in the record."
  },
  "proposals_to_other_workstreams": [
   {
@@ -169,5 +169,50 @@
   "E1: in the 20,000-tick long run every agent was dead by the second checkpoint, so its counterfactual fork is at tick 0 (preregistered fallback rule); its forged action is at tick 138, caught at the chunk end (tick 200).",
   "E2: the checker found zero violations in 220,000 transitions; the instrument was validated by 67 fault injections and by two pilots that changed only the instrument (dense energy cap, fault timing).",
   "E6 secondary (not gating): atom-level rewrite classes separate the budgets completely (OOD 168/200 novel, all outside the enumerated 166-class default support; same-budget baseline 0/200 with 156/166 classes seen in 1,000 training worlds; 166/168 novel worlds functional), size motifs likewise (161/200 vs 0/200), WL topology does not (baseline 125/200). The rewrite-class novelty is hidden composition: 550 of 593 novel occurrences involve 4-5-atom molecules, the rest 4-5 interacting atom types; agents see only species, whose law forms are identical. It is evidence that the v1 generator extrapolates along the composition-size axis, not that it produces new law forms."
- ]
+ ],
+ "E6_v2": {
+  "state": "EVIDENCE RECORDED: E6/v2 PASS (7/7 criteria) at clean c6/n a6492017427d428fef7c10d431cd2c491ad2276c (CD's L15 integration origin/c6/cd 17b1a1a75 merged; PROCEDURES.md sha256 529963af...e39af7 as registered)",
+  "reasons_for_new_version": "E6/v1 FAILED as registered; review R-E6-1 / C6-E6-1; contract v2.1 law-expression language (D2)",
+  "gating": "condition skeleton world_unseen: OOD-LAW Wilson lo >= 0.50, SAME Wilson hi <= 0.05, OOD-CHEM Wilson hi <= 0.05, OOD-LAW - SAME CI lo >= 0.40; nontriviality C6 (unseen conditions non-constant on realistic fields) and C7 (firing changed vs all-true counterfactual), Wilson lo >= 0.50",
+  "not_gating": "D1 size split (lead: a PASS means OOD law structures through larger, budget-scaled compositions, not new skeletons at training sizes); D2 other levels; D3/D4; D5 isolated counterfactual (added in the implementation, reported only: C7 as registered does not attribute a firing change to the unseen condition itself because trajectories diverge once any condition blocks a firing)",
+  "pilots": {
+   "injected_conditions_60_worlds": "/workspace/crucible6-runs/acceptance/E6/pilot-v2-20261206-47d312569 (before preregistration): OOD 58/60 worlds unseen, within-limit 0/165, unseen conditions 0.63 non-constant, firing changed 46/60",
+   "pilot_scale_inject_mode": "/workspace/crucible6-runs/acceptance/E6/pilot-pilot-20261206T065248Z-cfa3cd40b (after registration, pilot seeds 9,750,000+): OOD-LAW 39/40, SAME 1/60 (REF only 200), OOD-CHEM 0/40, C6 92/142 = 0.65, C7 32/40 = 0.80; C1 fails only because gen does not yet draw rx_cond; C3/C4 fail only from n (0/40 has Wilson hi 0.088)"
+  },
+  "estimated_cost_full": "about 40 min on 8 cores (88-95)",
+  "evidence": {
+   "record": "crucible6/evidence/E6.json (E6/v1 FAIL kept under previous)",
+   "raw_dir": "/workspace/crucible6-runs/acceptance/E6/20261206T072112Z-a64920174",
+   "sha256sums_sha256": "bc1b66ec51d8ff2d7a0a050bdfc78683ad94c3174beaedbe7b3363eae86c0e88",
+   "wall_s": 2972.8,
+   "cpu_s": 16072.3,
+   "criteria": {
+    "E6v2.C1": true,
+    "E6v2.C2": true,
+    "E6v2.C3": true,
+    "E6v2.C4": true,
+    "E6v2.C5": true,
+    "E6v2.C6": true,
+    "E6v2.C7": true
+   },
+   "numbers": {
+    "ref_skeleton_vocabulary": 37,
+    "world_unseen_skeleton": {
+     "SAME": "0/500",
+     "OOD-LAW": "195/200",
+     "OOD-CHEM": "0/200"
+    },
+    "ood_minus_same_ci": [
+     0.95,
+     0.995
+    ],
+    "unseen_conditions_non_constant": "439/669",
+    "worlds_firing_changed": "156/200",
+    "D1_within_limits_unseen": "0/464",
+    "D1_beyond_limits_unseen": "669/670",
+    "distinct_unseen_skeletons": 509,
+    "D5_isolated_unseen_conditions_change_firing": "126/195"
+   }
+  }
+ }
 }

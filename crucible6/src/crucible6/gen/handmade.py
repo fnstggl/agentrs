@@ -46,7 +46,8 @@ def tiny_params(cfg: WorldConfig, comp, mu=None, mass=None, cond=None, mobility=
     "activation" (default 0) and "catalyst" (default -1); rx_delta_e is derived from mu. sources: dicts with
     species, y, x, period, phase. terrain_cond defaults to zeros (no heat diffusion) for exact unit tests.
     v2 worlds: ``v2`` overrides the v2 hidden params (species_* arrays and scalars; defaults: all species inert,
-    V2_SCALAR_DEFAULTS); a reaction dict may carry "ex_drop" (rx_ex_drop, default 0)."""
+    V2_SCALAR_DEFAULTS); a reaction dict may carry "ex_drop" (rx_ex_drop, default 0), "cond" (rx_cond row: postfix
+    crucible6.law words, NOP-padded; default no condition) and "act_offset" (staged G1 offset)."""
     K, NA, H, W = cfg.chemistry.n_species, cfg.chemistry.n_atoms, cfg.height, cfg.width
     comp = np.asarray(comp, dtype=np.int32).reshape(K, NA)
     mu = np.asarray(mu if mu is not None else comp.sum(axis=1) * 10, dtype=np.int32)
@@ -83,6 +84,13 @@ def tiny_params(cfg: WorldConfig, comp, mu=None, mass=None, cond=None, mobility=
         for name in schema.V2_SPECIES_PARAMS:
             values[name] = np.asarray(v2.pop(name, np.zeros(K)), dtype=np.int32)
         values["rx_ex_drop"] = np.array([int(rx.get("ex_drop", 0)) for rx in reactions], dtype=np.int32).reshape(R)
+        # L15 conditions: a reaction dict may carry "cond" (postfix words, see crucible6.law); default no condition
+        L = int(cfg.m2.law.size_max)
+        cond = np.zeros((R, L), dtype=np.int32)
+        for r, rx in enumerate(reactions):
+            words = list(rx.get("cond", ()))
+            cond[r, :len(words)] = words
+        values["rx_cond"] = cond
         # G1 / proposed L17: kept only once the schema has the rx_act_offset param
         values["rx_act_offset"] = np.array([int(rx.get("act_offset", 0)) for rx in reactions],
                                            dtype=np.int32).reshape(R)
