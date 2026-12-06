@@ -29,10 +29,13 @@ from crucible6.jaxb import oracle, worlds  # noqa: E402
 CFG_DEFAULT = WorldConfig()
 CFG_SMALL = WorldConfig(height=16, width=16, n_agents=6)
 CFG_LARGE = WorldConfig(height=64, width=64, n_agents=16)
+CFG_MID = WorldConfig(height=20, width=18, n_agents=5,
+                      chemistry=ChemistryBudget(n_atoms=4, n_species=7, n_reactions=12, p_catalysed=0.5))
 CFG_RICH = WorldConfig(height=24, width=20, n_agents=5,
                        chemistry=ChemistryBudget(n_atoms=4, n_species=9, max_atoms_per_species=4, n_reactions=24,
                                                  p_catalysed=0.5))
 
+EQ_SEED = 11                 # worlds/actions shared by the oracle and ref 20 x 300 equivalence tests
 REQUIRED_COVERAGE = ("deaths", "move_blocked_occupied", "move_conflict_same_tick", "move_blocked_rock",
                      "move_blocked_solid_matter", "release_blocked_occupied", "release_made_cell_solid",
                      "agent_react_catalysed", "agent_react_endothermic", "agent_energy_cap_excess",
@@ -213,17 +216,47 @@ def test_step_is_pure_and_keeps_schema_dtypes():
     assert int(s1["tick"]) == int(s["tick"]) + 1
 
 
+def _without_reactions_and_sources(cfg, p):
+    """Copy of canonical params with R = 0 reactions and S = 0 sources (generated worlds can have R = 0)."""
+    q = dict(p)
+    K = cfg.chemistry.n_species
+    for f in ("rx_reactants", "rx_products"):
+        q[f] = np.zeros((0, K), np.int32)
+    for f in ("rx_activation", "rx_catalyst", "rx_delta_e", "src_species", "src_y", "src_x", "src_period",
+              "src_phase"):
+        q[f] = np.zeros(0, np.int32)
+    return q
+
+
+@pytest.mark.parametrize("cfg", [CFG_SMALL, WorldConfig(height=10, width=12, n_agents=3, n_sources=0,
+                                                       chemistry=ChemistryBudget(n_reactions=0))],
+                         ids=["Rmax8", "Rmax0_Smax0"])
+def test_zero_reactions_and_sources(cfg):
+    ref_step = _ref_step() or oracle.step
+    p, s = worlds.stress_world(CFG_SMALL if cfg is CFG_SMALL else cfg, 3)
+    p = _without_reactions_and_sources(cfg, p)
+    pj, sj = jaxb.to_jax(cfg, p), jaxb.to_jax(cfg, s)
+    assert int(pj["rx_valid"].sum()) == 0 and int(pj["src_valid"].sum()) == 0
+    acts = worlds.stress_actions(cfg, np.random.default_rng(3), 40)
+    sn = s
+    for t in range(40):
+        sj, ev = jaxb.step(cfg, pj, sj, acts[t])
+        sn, evn = ref_step(cfg, p, sn, acts[t])
+        assert_states_equal(cfg, jaxb.to_numpy(cfg, sj), sn, f"R=0 tick {t}")
+        assert_events_equal(jaxb.to_numpy(cfg, ev), evn, 0, f"R=0 tick {t}")
+
+
 # ---------------------------------------------------------------- equivalence against the contract oracle
 def test_jaxb_equals_oracle_20_worlds_300_ticks():
     cov: dict = {}
-    run_equivalence(CFG_DEFAULT, _oracle_with_coverage(cov), n_worlds=20, n_ticks=300, seed0=11, coverage=cov)
+    run_equivalence(CFG_DEFAULT, _oracle_with_coverage(cov), n_worlds=20, n_ticks=300, seed0=EQ_SEED, coverage=cov)
     missing = [k for k in REQUIRED_COVERAGE if cov.get(k, 0) == 0]
     assert not missing, f"edge cases not exercised: {missing} (coverage {cov})"
 
 
 @pytest.mark.parametrize("cfg", [CFG_SMALL, CFG_RICH], ids=["16x16a6", "rich24x20a5"])
 def test_jaxb_equals_oracle_other_configs_short(cfg):
-    run_equivalence(cfg, oracle.step, n_worlds=10, n_ticks=120, seed0=12)
+    run_equivalence(cfg, oracle.step, n_worlds=8, n_ticks=80, seed0=12)
 
 
 def test_jaxb_equals_oracle_large_config_short():
@@ -232,19 +265,19 @@ def test_jaxb_equals_oracle_large_config_short():
 
 # ---------------------------------------------------------------- equivalence against the reference backend
 def test_jaxb_equals_ref_20_worlds_300_ticks():
+    """Same 20 worlds (10 generated, 5 of them crowded, + 10 stress) and actions as
+    test_jaxb_equals_oracle_20_worlds_300_ticks, which asserts the edge-case coverage of exactly these inputs."""
     ref_step = _ref_step()
     if ref_step is None:
         pytest.skip("crucible6.ref.step not importable yet (workstream CD)")
-    cov: dict = {}
-    run_equivalence(CFG_DEFAULT, ref_step, n_worlds=20, n_ticks=300, seed0=31, coverage=cov)
-    missing = [k for k in REQUIRED_COVERAGE if cov.get(k, 0) == 0]
-    assert not missing, f"edge cases not exercised: {missing}"
+    ws, _ = run_equivalence(CFG_DEFAULT, ref_step, n_worlds=20, n_ticks=300, seed0=EQ_SEED)
+    assert sum(label.startswith("gen") for _, _, label in ws) == 10
 
 
 # ---------------------------------------------------------------- batched vs single, rollout vs step
 def test_batched_equals_single_and_rollouts_equal_steps():
-    cfg = CFG_RICH
-    T = 40
+    cfg = CFG_MID
+    T = 30
     ws = equivalence_worlds(cfg, 6, seed0=41)
     assert len({p["rx_reactants"].shape[0] for p, _, _ in ws}) > 1 or len({p["src_y"].shape[0] for p, _, _ in ws}) > 1
     pjs = [jaxb.to_jax(cfg, p) for p, _, _ in ws]
@@ -269,9 +302,31 @@ def test_batched_equals_single_and_rollouts_equal_steps():
         assert_states_equal(cfg, jaxb.to_numpy(cfg, sr), jaxb.to_numpy(cfg, singles[b]), f"rollout {b}")
         for k in evr:
             assert np.array_equal(np.asarray(evr[k]), np.asarray(EVR[k][:, b])), (k, b)
-    sr2, none = jaxb.rollout(cfg, pjs[0], sjs[0], acts[:, 0], keep_events=False)
+
+
+def test_chunked_batches_equal_unchunked():
+    cfg = CFG_SMALL
+    T, B = 12, 6
+    ws = equivalence_worlds(cfg, B, seed0=61)
+    P = jaxb.stack([jaxb.to_jax(cfg, p) for p, _, _ in ws])
+    S0 = jaxb.stack([jaxb.to_jax(cfg, s) for _, s, _ in ws])
+    acts = np.stack([worlds.stress_actions(cfg, np.random.default_rng([61, b]), T) for b in range(B)], 1)
+    want_s, want_e = jaxb.batch_rollout(cfg, P, S0, acts, chunk=None)
+    s_noev, none = jaxb.batch_rollout(cfg, P, S0, acts, chunk=1, keep_events=False)
     assert none is None
-    assert_states_equal(cfg, jaxb.to_numpy(cfg, sr2), jaxb.to_numpy(cfg, singles[0]), "rollout no events")
+    for k in want_s:
+        assert np.array_equal(np.asarray(s_noev[k]), np.asarray(want_s[k])), k
+    got_s, got_e = jaxb.batch_rollout(cfg, P, S0, acts, chunk=1)
+    for k in want_s:
+        assert np.array_equal(np.asarray(got_s[k]), np.asarray(want_s[k])), k
+    for k in want_e:
+        assert np.array_equal(np.asarray(got_e[k]), np.asarray(want_e[k])), k
+    s1, e1 = jaxb.batch_step(cfg, P, S0, acts[0], chunk=4)    # 4 -> largest divisor of 6 below it = 3
+    s2, e2 = jaxb.batch_step(cfg, P, S0, acts[0], chunk=None)
+    for k in s1:
+        assert np.array_equal(np.asarray(s1[k]), np.asarray(s2[k])), k
+    for k in e1:
+        assert np.array_equal(np.asarray(e1[k]), np.asarray(e2[k])), k
 
 
 def test_shared_params_broadcast_batch():

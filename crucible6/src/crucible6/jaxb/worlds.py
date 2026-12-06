@@ -80,7 +80,7 @@ def stress_world(cfg: WorldConfig, seed: int, full: bool = False):
     H, W, A = cfg.height, cfg.width, cfg.n_agents
     K, NA = cfg.chemistry.n_species, cfg.chemistry.n_atoms
     Rm, Sm = cfg.chemistry.n_reactions, cfg.n_sources
-    R_req = Rm if full else int(g.integers(max(1, Rm // 2), Rm + 1))
+    R_req = Rm if (full or Rm == 0) else int(g.integers(max(1, Rm // 2), Rm + 1))
     p = {"seed": np.uint32(g.integers(0, 2**32))}
     p.update(_chemistry(cfg, g, R_req))
     p["terrain_cond"] = np.asarray([8, 1, 12], dtype=np.int32)
@@ -90,7 +90,7 @@ def stress_world(cfg: WorldConfig, seed: int, full: bool = False):
     band = (np.arange(H)[:, None] + np.arange(W)[None, :] * 0 + int(g.integers(H))) % H < max(1, H // 3)
     p["sun"] = np.where(band, g.integers(1, cfg.sun_max + 1, (H, W)), 0).astype(np.int32)
 
-    S = Sm if full else int(g.integers(max(1, Sm // 2), Sm + 1))
+    S = Sm if (full or Sm == 0) else int(g.integers(max(1, Sm // 2), Sm + 1))
     ys, xs = g.integers(0, H, S), g.integers(0, W, S)
     p["src_species"] = g.integers(0, K, S).astype(np.int32)
     p["src_y"], p["src_x"] = ys.astype(np.int32), xs.astype(np.int32)

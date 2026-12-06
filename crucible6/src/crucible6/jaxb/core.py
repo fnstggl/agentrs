@@ -162,10 +162,15 @@ def _step_internal(cfg: WorldConfig, p: dict, s: dict, actions):
         n_r = jnp.minimum(I32(cfg.grasp_units), ci[kr])
         ok_rel = inb & notrock & (~occ) & (n_r > 0)
         # REACT: first reaction in index order that is feasible against the pre-reaction carry/energy
-        feas = (rx_valid & jnp.all(ci[None, :] >= reac, axis=1) & ((~has_cat) | (ci[cat_c] >= 1))
-                & (e1 + de >= 0))
-        ok_react = jnp.any(feas)
-        r_star = jnp.argmax(feas)
+        if R:
+            feas = (rx_valid & jnp.all(ci[None, :] >= reac, axis=1) & ((~has_cat) | (ci[cat_c] >= 1))
+                    & (e1 + de >= 0))
+            ok_react = jnp.any(feas)
+            r_star = jnp.argmax(feas)
+            de_star, delta_star = de[r_star], rx_delta[r_star]
+        else:                                              # R_max = 0: REACT always fails
+            ok_react = jnp.zeros((), bool)
+            r_star, de_star, delta_star = 0, I32(0), jnp.zeros(K, I32)
         # APPLY_HEAT
         n_h = jnp.minimum(I32(cfg.heat_units), e1)
         ok_heat = inb & notrock & (n_h > 0)
@@ -180,13 +185,13 @@ def _step_internal(cfg: WorldConfig, p: dict, s: dict, actions):
         e_heat = eff & is_heat
 
         # energy (REACT: cap after the reaction; the excess is released as heat at the agent's cell)
-        e2 = e1 + jnp.where(e_react, de[r_star], 0) - jnp.where(e_heat, n_h, 0)
+        e2 = e1 + jnp.where(e_react, de_star, 0) - jnp.where(e_heat, n_h, 0)
         excess = jnp.where(pay & is_react, jnp.maximum(e2 - cfg.agent_energy_cap, 0), 0)
         e2 = e2 - excess
         hp = hp + excess
 
         dm = (jnp.where(e_rel & (kvec == kr), n_r, 0) - jnp.where(e_grasp & (kvec == kg), n_g, 0)).astype(I32)
-        ci2 = ci - dm + jnp.where(e_react, rx_delta[r_star], 0)
+        ci2 = ci - dm + jnp.where(e_react, delta_star, 0)
 
         heat = heat.at[y, x].add(hp)
         heat = heat.at[fyc, fxc].add(jnp.where(e_heat, n_h, 0))
@@ -201,7 +206,8 @@ def _step_internal(cfg: WorldConfig, p: dict, s: dict, actions):
         last_a = last_a.at[i].set(jnp.where(al, a, last_a[i]))
         last_ok = last_ok.at[i].set(jnp.where(al, eff.astype(I32), last_ok[i]))
         ok_ev = ok_ev.at[i].set(eff.astype(I32))
-        rxa = rxa.at[r_star].add(e_react.astype(I32))
+        if R:
+            rxa = rxa.at[r_star].add(e_react.astype(I32))
         return (heat, matter, pos, dirs, energy, cr, sig, last_a, last_ok, ok_ev, rxa), None
 
     init = (heat, matter, pos, s["agent_dir"], energy, s["agent_carry"], jnp.zeros(A, I32),
@@ -328,10 +334,51 @@ def step(cfg: WorldConfig, params: dict, state: dict, actions):
     return _step_impl(cfg, params, state, actions)
 
 
-@functools.partial(jax.jit, static_argnums=0)
-def batch_step(cfg: WorldConfig, params: dict, state: dict, actions):
-    """One tick of B worlds: every params/state field and `actions` carry a leading world axis of length B."""
-    return jax.vmap(lambda p, s, a: _step_impl(cfg, p, s, a))(params, state, actions)
+AUTO_CHUNK_CELLS = 4096     # chunk="auto": about this many grid cells per world group (1 world at 64x64, 4 at 32x32)
+
+
+def _chunk_size(B: int, chunk, cfg: WorldConfig) -> int:
+    """Worlds per sequential group: the largest divisor of B that is <= chunk ("auto": AUTO_CHUNK_CELLS // (H * W);
+    None or >= B: no chunking). Chunking never changes results (worlds are independent); it keeps each group's
+    working set in cache, which measured 2-2.6x faster at large B (bench/results)."""
+    if chunk == "auto":
+        chunk = max(1, AUTO_CHUNK_CELLS // (cfg.height * cfg.width))
+    if chunk is None or chunk >= B:
+        return B
+    c = max(1, int(chunk))
+    while B % c:
+        c -= 1
+    return c
+
+
+def _split(tree, c: int, axis: int = 0):
+    """[.., B, ..] -> [B // c, .., c, ..]: the world axis `axis` split into (chunks, c) with chunks moved to front."""
+    def f(x):
+        x = jnp.reshape(x, x.shape[:axis] + (x.shape[axis] // c, c) + x.shape[axis + 1:])
+        return jnp.moveaxis(x, axis, 0)
+    return jax.tree.map(f, tree)
+
+
+def _merge(tree, axis: int = 0):
+    """Inverse of _split."""
+    def f(x):
+        x = jnp.moveaxis(x, 0, axis)
+        return jnp.reshape(x, x.shape[:axis] + (x.shape[axis] * x.shape[axis + 1],) + x.shape[axis + 2:])
+    return jax.tree.map(f, tree)
+
+
+@functools.partial(jax.jit, static_argnums=0, static_argnames=("chunk",))
+def batch_step(cfg: WorldConfig, params: dict, state: dict, actions, chunk="auto"):
+    """One tick of B worlds: every params/state field and `actions` carry a leading world axis of length B.
+    chunk: process the worlds in sequential groups of `chunk` (largest divisor of B not above it; "auto" = by grid
+    size; None = all at once), each group vmapped; identical results, better cache locality for large B."""
+    vstep = jax.vmap(lambda p, s, a: _step_impl(cfg, p, s, a))
+    B = actions.shape[0]
+    c = _chunk_size(B, chunk, cfg)
+    if c == B:
+        return vstep(params, state, actions)
+    out = lax.map(lambda args: vstep(*args), _split((params, state, actions), c))
+    return _merge(out)
 
 
 @functools.partial(jax.jit, static_argnums=0, static_argnames=("keep_events",))
@@ -345,13 +392,27 @@ def rollout(cfg: WorldConfig, params: dict, state: dict, actions_seq, keep_event
     return _from_internal(s_int), evs
 
 
-@functools.partial(jax.jit, static_argnums=0, static_argnames=("keep_events",))
-def batch_rollout(cfg: WorldConfig, params: dict, state: dict, actions_seq, keep_events: bool = True):
-    """T ticks of B worlds. actions_seq is time-major int32[T, B, A]; events come back as [T, B, ...]."""
+@functools.partial(jax.jit, static_argnums=0, static_argnames=("keep_events", "chunk"))
+def batch_rollout(cfg: WorldConfig, params: dict, state: dict, actions_seq, keep_events: bool = True,
+                  chunk="auto"):
+    """T ticks of B worlds. actions_seq is time-major int32[T, B, A]; events come back as [T, B, ...].
+    chunk: run the whole T-tick rollout for sequential groups of `chunk` worlds (worlds are independent, so the
+    result is identical); keeps each group's working set in cache across all T ticks."""
     vstep = jax.vmap(lambda p, s, a: _step_internal(cfg, p, s, a))
 
-    def body(st, a):
-        st2, ev = vstep(params, st, a)
-        return st2, (ev if keep_events else None)
-    s_int, evs = lax.scan(body, _to_internal(state), actions_seq)
-    return _from_internal(s_int), evs
+    def roll(p, st, acts):
+        def body(st, a):
+            st2, ev = vstep(p, st, a)
+            return st2, (ev if keep_events else None)
+        s_int, evs = lax.scan(body, _to_internal(st), acts)
+        return _from_internal(s_int), evs
+
+    B = actions_seq.shape[1]
+    c = _chunk_size(B, chunk, cfg)
+    if c == B:
+        return roll(params, state, actions_seq)
+    s_out, evs = lax.map(lambda args: roll(*args), (_split(params, c), _split(state, c), _split(actions_seq, c, 1)))
+    s_out = _merge(s_out)
+    if evs is not None:
+        evs = _merge(evs, axis=1)          # [chunks, T, c, ..] -> [T, B, ..]
+    return s_out, evs
