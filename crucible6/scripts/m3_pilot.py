@@ -71,11 +71,11 @@ def pools(family, level, val=True):
     return tr, va
 
 
-def learner(cfg, arm, seed, n_updates):
+def learner(cfg, arm, seed, n_updates, silence_bias=0.0):
     from crucible6.learn import PPOHParams, PopLearner, PopulationSpec
     hp = PPOHParams(**HP, anneal_updates=int(n_updates))
     spec = PopulationSpec("shared" if arm == "shared" else "independent")
-    return PopLearner(cfg, spec, int(seed), hp=hp, sym_ent_coef=SYM_ENT)
+    return PopLearner(cfg, spec, int(seed), hp=hp, sym_ent_coef=SYM_ENT, sym_silence_bias=float(silence_bias))
 
 
 # ------------------------------------------------------------------ training
@@ -98,19 +98,29 @@ def cmd_train(a):
     E = VecEnv(cfg, "jax", n_worlds=N_WORLDS, mode=a.signal, pool=tr, order="shuffle", horizon=cfg.horizon,
                deliver="ablated" if a.arm == "nochannel" else "intact")
     fe = E.functional()
-    PL = learner(cfg, a.arm, a.seed, a.updates)
+    PL = learner(cfg, a.arm, a.seed, a.updates, a.silence_bias)
     ls0 = PL.init()
     (out / "init.msgpack").write_bytes(PL.save(ls0))
+    start = 0
+    if a.resume:                                 # diagnostic continuation: params + optimiser state of a finished run
+        src = Path(a.resume)
+        sm = json.loads((src / "meta.json").read_text())
+        old = learner(cfg, sm["arm"], sm["seed"], sm["planned_updates"], sm.get("silence_bias", 0.0))
+        ls_r = old.load((src / "final.msgpack").read_bytes())
+        start = int(sm["updates_run"])
+        (out / "init.msgpack").write_bytes(PL.save(old.load((src / "init.msgpack").read_bytes())))  # true init
+        ls0 = {"groups": ls_r["groups"], "hidden": ls0["hidden"]}
     meta = {"family": a.family, "level": a.level, "arm": a.arm, "signal": a.signal, "seed": a.seed,
             "planned_updates": a.updates, "n_worlds": N_WORLDS, "hp": HP, "sym_ent_coef": SYM_ENT,
             "agent_steps_per_update": N_WORLDS * cfg.n_agents * HP["n_steps"], "config": MF.cfg_record(a.family, a.level),
             "train_pool": {"n": len(tr), "seeds_sha256": hashlib.sha256(json.dumps(tr.seeds).encode()).hexdigest()},
             "population": PL.declared_priors()["population"], "param_count": PL.param_count(), "tree": tree_hash(),
-            "deliver": "ablated" if a.arm == "nochannel" else "intact", "started": time.time()}
+            "deliver": "ablated" if a.arm == "nochannel" else "intact", "started": time.time(),
+            "silence_bias": a.silence_bias, "resumed_from": a.resume or None, "resumed_at_update": start}
     (out / "meta.json").write_text(json.dumps(meta, indent=1, default=str))
     init, train = make_pop_train(fe, PL, n_steps=HP["n_steps"])
-    carry = init(ls0, jax.random.PRNGKey(int(a.seed)))
-    done, t0 = 0, time.time()
+    carry = init(ls0, jax.random.PRNGKey(int(a.seed) + 7919 * start))
+    done, t0 = start, time.time()
     curve = open(out / "curve.jsonl", "a")
     while done < a.updates:
         k = min(a.chunk, a.updates - done)
@@ -126,7 +136,7 @@ def cmd_train(a):
         team = st.get("stats/ep_chem_net_sum", 0.0) / max(st.get("stats/n_world_ep", 0.0), 1.0)
         say(f"update {done}/{a.updates} agent-steps {done * meta['agent_steps_per_update']:,} "
             f"reward {float(np.mean(m['reward_mean'])):.4f} team-chem/world-ep {team:.2f} "
-            f"world-eps {st.get('stats/n_world_ep', 0):.0f} {(time.time() - t0) / done:.2f} s/update")
+            f"world-eps {st.get('stats/n_world_ep', 0):.0f} {(time.time() - t0) / (done - start):.2f} s/update")
         if done % a.ckpt_every == 0 or done == a.updates:
             (out / f"ckpt_{done:05d}.msgpack").write_bytes(PL.save(carry["ls"]))
         if a.deadline and time.time() > a.deadline:
@@ -246,7 +256,7 @@ def cmd_eval(a):
     meta = json.loads((run / "meta.json").read_text())
     cfg = MF.pilot_cfg(meta["family"], meta["level"])
     _, va = pools(meta["family"], meta["level"])
-    PL = learner(cfg, meta["arm"], meta["seed"], meta["planned_updates"])
+    PL = learner(cfg, meta["arm"], meta["seed"], meta["planned_updates"], meta.get("silence_bias", 0.0))
     ck = run / (f"{a.ckpt}.msgpack" if not a.ckpt.endswith(".msgpack") else a.ckpt)
     ls_tr = PL.load(ck.read_bytes())
     ls_in = PL.load((run / "init.msgpack").read_bytes())
@@ -439,6 +449,8 @@ def main():
     t.add_argument("--ckpt-every", type=int, default=100)
     t.add_argument("--deadline", type=float, default=0.0)
     t.add_argument("--out", required=True)
+    t.add_argument("--silence-bias", type=float, default=0.0)
+    t.add_argument("--resume", default="")
     e = sp.add_parser("eval")
     e.add_argument("--run", required=True)
     e.add_argument("--ckpt", default="final")

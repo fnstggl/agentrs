@@ -216,9 +216,10 @@ class PopLearner:
     version = 1
 
     def __init__(self, cfg, spec: PopulationSpec, seed: int, hp: PPOHParams | None = None,
-                 sym_ent_coef: float | None = None):
+                 sym_ent_coef: float | None = None, sym_silence_bias: float = 0.0):
         self.cfg, self.spec, self.seed = cfg, spec, int(seed)
         self.sym_ent_coef = None if sym_ent_coef is None else float(sym_ent_coef)
+        self.sym_silence_bias = float(sym_silence_bias)
         self.A = cfg.n_agents
         self.obs_shapes, self.n_actions = spec_of(cfg)
         from ..config import WorldConfig
@@ -236,7 +237,8 @@ class PopLearner:
         self.vec_dim = int(self.obs_shapes["vec"][0]) + (self.A if self.id_input else 0)
         self.nets = [nets.FactorisedActorCriticGRU(n_actions=self.n_actions, n_sym_heads=self.Bw, n_sym=self.S + 1,
                                                    hidden=h.hidden, conv_channels=h.conv_channels,
-                                                   vec_hidden=h.vec_hidden, head_gain=h.head_gain) for h in self.hps]
+                                                   vec_hidden=h.vec_hidden, head_gain=h.head_gain,
+                                                   sym_silence_bias=self.sym_silence_bias) for h in self.hps]
         self.txs = [make_optimizer(h) for h in self.hps]
         cls = {}
         for g, slots in enumerate(self.groups):
@@ -425,6 +427,7 @@ class PopLearner:
                                   "per_group_hparams": [h.to_dict() for h in self.hps],
                                   "symbol_entropy_coef": self.sym_ent_coef if self.sym_ent_coef is not None
                                   else "= ent_coef",
+                                  "symbol_silence_bias": self.sym_silence_bias,
                                   "agent_id_input": self.id_input},
                     rewards="the environment signal mode declared by the experiment (e.g. team_intake, D6-25); no "
                             "reward for communicating",
@@ -436,6 +439,8 @@ class PopLearner:
              "Bw": self.Bw, "S": self.S, "hparams": [h.to_dict() for h in self.hps]}
         if self.sym_ent_coef is not None:
             h["sym_ent_coef"] = self.sym_ent_coef
+        if self.sym_silence_bias:
+            h["sym_silence_bias"] = self.sym_silence_bias
         return h
 
     def save(self, ls) -> bytes:
