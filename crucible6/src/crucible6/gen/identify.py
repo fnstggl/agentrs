@@ -13,8 +13,8 @@ program or a canonical string (4.4 leak audit).
   (an alternative no state can tell apart is not a fair alternative).
 * Lab (privileged design, honest perception): the world after WARMUP_TICKS no-agent ticks (``warm_state``: ambient
   heat set by sunlight); one experimenter (slot 0) next to an empty non-ROCK lab cell (hot, cold-insulated and open
-  designs, ``lab_sites``), carrying a kit (the target's reactants, its catalyst, two units of a probed regulator species); every other
-  agent removed for the experiment.
+  designs, ``lab_sites``), carrying a kit (up to 3 sets of the target's reactants, its catalyst, two units of a
+  probed regulator species); every other agent removed for the experiment.
 * Trials (open loop, so outcomes differ only through the mechanism): optional preheat (APPLY_HEAT), RELEASE the kit
   into the lab cell, optionally ACTIVATE it once, then alternate APPLY_HEAT and MEASURE(product); the outcome is
   the experimenter's sequence of MEASURE readings. Trials are taken first-fit from a fixed library until every

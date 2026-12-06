@@ -278,7 +278,7 @@ V3_BASES = {"v2base": WorldConfig(height=12, width=12, n_agents=4, m2=M2Config()
 def test_v4_world_reproduces_its_v3_world_on_v3_action_ids(base, m4):
     b = V3_BASES[base]
     import dataclasses
-    v4 = WorldConfigV4(**{f.name: getattr(b, f.name) for f in dataclasses.fields(WorldConfig)}, m4=m4)
+    v4 = dataclasses.replace(WorldConfigV4(**{f.name: getattr(b, f.name) for f in dataclasses.fields(b)}), m4=m4)
     for seed in (1, 2):
         pb, p4 = gen.generate(b, seed), gen.generate(v4, seed)
         assert list(pb) == list(p4) and all(np.array_equal(pb[k], p4[k]) for k in pb)

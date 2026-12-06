@@ -50,7 +50,7 @@ def test_v4_worlds_need_their_bases(bad):
 # ------------------------------------------------------------------ schema (3.1, 3.2, 3.6, 3.9)
 def test_schema_appends_after_v3():
     c = v4()
-    b = WorldConfig(**{f.name: getattr(c, f.name) for f in dataclasses.fields(WorldConfig)})
+    b = dataclasses.replace(c, m4=None)                    # its v3 world (staged or patched config alike)
     K, Q = c.chemistry.n_species, c.chemistry.n_species + 4
     d = schema3.n_actions(b)
     assert schema4.v3_n_actions(c) == d and schema4.n_actions(c) == d + Q + 3
@@ -77,7 +77,7 @@ def test_schema_appends_after_v3():
 @pytest.mark.parametrize("m4", [M4Config(), M4Config.all_off()], ids=["on", "off"])
 def test_v4_world_is_its_v3_world_plus_fields(m4):
     c = v4(m4=m4)
-    b = WorldConfig(**{f.name: getattr(c, f.name) for f in dataclasses.fields(WorldConfig)})
+    b = dataclasses.replace(c, m4=None)                    # its v3 world (staged or patched config alike)
     for seed in (0, 3):
         pb, p4 = gen.generate(b, seed), gen.generate(c, seed)
         assert list(pb) == list(p4) and all(np.array_equal(pb[k], p4[k]) for k in pb)   # v4 adds no params
