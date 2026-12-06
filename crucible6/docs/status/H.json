@@ -1,0 +1,225 @@
+{
+ "schema": "crucible6.status/1",
+ "workstream": "H",
+ "scope": "formal reasoning system crucible6.formal (contract v4 section 5; rulings N7-N11): Metamath-subset kernel, F0, generated foundations FG, append-only registry, trivial/reference provers, differential testing vs mmverify.py and metamath-knife, FormalEnv API, E8 proposal",
+ "branch": "c6/h",
+ "updated": "2026-12-06",
+ "code_commit": "6104c010a438db9f012975067dbc4bb3fa9dab2b",
+ "state": "IMPLEMENTED + development differential run (no E8 evidence run). E8/v1 proposal below for the lead to register.",
+ "design": {
+  "kernel": "formal/kernel.py, the only trusted file. Foundation(text): strict canonical Metamath-subset database ($c, $v, one global $f per variable in $v order, $a optionally in ${ $} with sorted $d pairs and $e; no $p, no comments, no includes); parse + re-serialise must reproduce the bytes; identity sha256(bytes). Theorem(foundation_hash, stmt, ehyps, dv, proof): declaration-free; proof labels = foundation $f/$a labels, h.<i> (own hypotheses), thm.<k> (registry, k < len(registry)). verify(): static checks (structure, foundation and registry hash, proof_len cap, symbols/dv/label syntax, typecodes, expr_len cap), label resolution in proof order (unknown_label / forward_or_self_reference / foreign_dependency), then Metamath RPN semantics per step (underflow, $f typecodes, $e unification, $d, expr_len, steps, stack_depth), final stack == stmt. Cost per label = 1 + len(pushed expression), exact integers; any cap exceeded -> UNKNOWN, never ACCEPT. ACCEPT carries steps, deps (all foundation $a used, transitively through cited registry entries, in foundation order) and conditional (non-empty ehyps). verify_text() parses c6thm/1 text: any Metamath declaration token anywhere ($a $c $v $f ${ $} $( $) $[ $]) -> REJECT malformed/declaration_token. reverify(foundation, registry_prefix, entry) re-checks an entry from scratch incl. proof hash and deps. step()/resolve() are exposed for FormalEnv. Pure Python, imports only hashlib/dataclasses, no I/O, deterministic (no set iteration reaches outputs).",
+  "stricter_than_metamath": [
+   "first symbol of a submitted statement / hypothesis must be a typecode of the foundation (Metamath accepts any constant)",
+   "statements have >= 2 symbols",
+   "labels and math symbols are disjoint; foundation labels may not start with 'thm.' or 'h.'",
+   "foundations are canonical byte strings (one statement per line, global $f, $d only inside axiom blocks)",
+   "submissions carry no labels; their hypotheses are cited positionally as h.<i>"
+  ],
+  "F0": "formal/foundations/F0.mm, sha256 935dc5aeb86eeae16e1c8fb14c6a0435c09becdf75839febc9b2c4b087541ca8, 32 labels (16 $f, 5 syntax $a, ax-1, ax-2, ax-3 = Peirce, ax-mp + its 2 $e, ax-eqr, ax-eqe (Euclid), 3 congruence axioms for f, g). Implicational propositional calculus (classical via Peirce) + equality over terms 0, ( f x ), ( g x y ). Sound for two-valued wffs and = as identity, so |- ph and |- x = y are underivable. Corpus: 21 hand-written theorems (id, a1i, a2i, mpd, syl, mpi, com12, a1d, imim2i, imim1i, pm2.43i, peircei, eqcom, eqcomi, eqtr, eqtri, eqtr3i, ffcong, gcongi, gfcong, eqcom2; 6 unconditional, 15 conditional) built with logic.Builder, later ones citing earlier ones; corpus text sha256 4b3f7356cf7339a3bacd13714ffa09e545d635bf9b62f9ad4bb08ea6f2d45145. Needs WS-R review (N8).",
+  "FG": "formal/gen.py foundation(seed, FormalBudget()): 1-2 sorts, 2-4 operators (arity 1-2), 1-2 constants, fully parenthesised prefix notation (unambiguous), 6 variables per sort, per-sort equality rules (refl, sym, trans as $e rules), one congruence rule per operator, 2-5 generated equations, 0-2 generated one-premise Horn rules, some equations with a $d pair. A finite model M (carriers 2-4; operators affine mod n or random tables) is drawn FIRST and every generated axiom is kept only if valid in M (checked on all assignments): so every theorem is true in M and x = y is underivable -- consistent and non-trivial by construction (the Horn theory's term model also exists). Admission additionally runs the contract's bounded check (trivial prover at beta_triv = 200 does not derive x = y); seed walk recorded. Scope label 'generated-theory mathematics' (N9) on every Generated and FG registry. Symbol names carry no meaning (s<k>, o<k>, c<k>, a<i>/b<i>). Draws: formal/rand.py, pure-Python counter-based hash bit-identical to crucible6.rng.hash4, new stream STREAM_FORMAL = 6.",
+  "registry": "formal/registry.py: entries appended only by Registry.submit after kernel ACCEPT; index order = citation DAG; each entry (index, stmt, ehyps, dv, proof, proof_hash = sha256 of canonical c6thm/1 text stored as a blob, deps, steps, submitter, tick, prev, digest) is hash-chained from a genesis digest of (schema, foundation hash, scope); duplicates (same stmt, ehyps, dv) are verified but not appended (credit to the earliest); dumps()/loads() replays every submission through the kernel and refuses non-reproducing digests; no edit/remove API.",
+  "provers": "formal/provers.py, evaluator-side and untrusted (every output kernel-checked). Items are most-general derivations combined by typed first-order unification over parse trees (condensed-detachment-style lifting); exact kernel-cost bookkeeping per item (cost, per-variable occurrence profiles A_v, F_v; instance cost = cost + sum A_v(|sigma v|-1) + F_v(syn(sigma v)-3)), tested equal to the kernel's step count on every item. Trivial prover = Saturation(fd, beta): uniform-cost (breadth-first by kernel steps) saturation, dedup by canonical statement keeping the cheapest derivation, cost-bound pruning, integer caps max_items/max_work; find(stmt) = cheapest kernel-verified instance proof <= beta. Reference prover = derive() (seeded forward random derivation) + reference_theorems() (unconditional theorems with cost > beta_triv that the trivial prover cannot find).",
+  "FormalEnv": "formal/env.py: object API stub for EL. reset(goal=None|(stmt, ehyps)), step(action) -> obs, signal, done, info. Actions: push foundation label / goal hypothesis / registry theorem, append conjecture symbol, END (conjecture becomes target), SUBMIT. Kernel step semantics per push (failure ends the episode); automatic submission when the stack is exactly [target]; ACCEPT appends to the registry. Observations are integer ids only (no names). $d: all distinct pairs allowed during the episode; the submission states exactly the pairs the kernel checked (minimal). signal_fn declared per experiment (default 0); info carries the verdict for the evaluator side only.",
+  "differential_harness": "formal/mmdiff.py: to_mm() translates (foundation, registry prefix, submission) into one full .mm file (entries as ${ $d.. thm.k.h.i $e.. thm.k $p .. $}); run_tools() runs python3 -I mmverify.py and metamath-knife --verify in subprocesses; cases_for() builds reference, citing, trivial-prover, mutant, circular and random cases. formal/mutate.py: mutation operators with their reason classes (argued guaranteed rejections), circular() and smuggled_texts() case builders. scripts/formal_difftest.py runs everything in a process pool and writes cases.jsonl, summary.json, SHA256SUMS."
+ },
+ "lines": {
+  "counting": "total = wc -l; code = non-blank lines that are neither comments nor docstrings",
+  "formal/kernel.py": {
+   "total": 449,
+   "code": 352
+  },
+  "formal/registry.py": {
+   "total": 150,
+   "code": 106
+  },
+  "formal/logic.py": {
+   "total": 337,
+   "code": 252
+  },
+  "formal/provers.py": {
+   "total": 394,
+   "code": 316
+  },
+  "formal/gen.py": {
+   "total": 310,
+   "code": 247
+  },
+  "formal/f0.py": {
+   "total": 119,
+   "code": 85
+  },
+  "formal/mutate.py": {
+   "total": 144,
+   "code": 106
+  },
+  "formal/mmdiff.py": {
+   "total": 120,
+   "code": 87
+  },
+  "formal/env.py": {
+   "total": 173,
+   "code": 120
+  },
+  "formal/rand.py": {
+   "total": 60,
+   "code": 38
+  },
+  "formal/__init__.py": {
+   "total": 15,
+   "code": 0
+  },
+  "formal/foundations/F0.mm": {
+   "total": 36
+  },
+  "scripts/formal_difftest.py": {
+   "total": 161,
+   "code": 137
+  },
+  "tests/formal_helpers.py": {
+   "total": 98,
+   "code": 75
+  },
+  "tests/test_formal_env.py": {
+   "total": 80,
+   "code": 63
+  },
+  "tests/test_formal_gen_provers.py": {
+   "total": 98,
+   "code": 78
+  },
+  "tests/test_formal_kernel.py": {
+   "total": 364,
+   "code": 299
+  },
+  "tests/test_formal_mutate_diff.py": {
+   "total": 96,
+   "code": 74
+  },
+  "tests/test_formal_registry.py": {
+   "total": 96,
+   "code": 79
+  },
+  "kernel_limit_N7": "kernel.py: 449 lines total (352 code) <= 500"
+ },
+ "tests": {
+  "files": [
+   "tests/test_formal_kernel.py",
+   "tests/test_formal_registry.py",
+   "tests/test_formal_gen_provers.py",
+   "tests/test_formal_mutate_diff.py",
+   "tests/test_formal_env.py",
+   "tests/formal_helpers.py"
+  ],
+  "covers": [
+   "kernel <= 500 lines; imports only __future__/hashlib/dataclasses; no open/exec/eval/time/random",
+   "F0 pinned hash and 32 labels; 13 non-canonical foundation variants rejected; $d order canonical",
+   "T1: 21-theorem F0 corpus ACCEPTed, reverified, unconditional ones true in finite models; id = 272 steps",
+   "every REJECT reason class with exact detail (17 parametrised cases) + malformed structures, registry-foundation mismatch",
+   "$d: required pair missing, same-variable substitution, substituted terms, cited theorem keeps only mandatory $d pairs",
+   "T3: self, forward and mutual citation in both orders rejected, nothing appended; legitimate earlier citation accepted",
+   "T4: 10 declaration-token texts rejected; text format strictness; undeclared symbol; foundation-hash pinning; foreign dependency via a fake registry; conditional flagged",
+   "T5: steps-1 -> UNKNOWN(steps), exact budget -> ACCEPT; proof_len, expr_len, stack_depth caps; monotonicity over random budgets on the corpus and all its mutants",
+   "T7: verdict-stream digest identical in-process and across 3 processes with different PYTHONHASHSEED",
+   "fuzz: 400 random stack-machine walks (every ACCEPTed statement true in the F0 models, step counts equal) + random label sequences; 3,000 byte-level mutations of foundation and submission texts never raise",
+   "registry: only ACCEPTs enter, hash chain, duplicates not appended, no mutation API, dumps/loads round trip, metadata/reorder/proof/history tampering detected, reverify detects deps/proof/prefix inconsistencies, prefix views limit citations",
+   "gen: rand.hash4 == crucible6.rng.hash4; 6 dev seeds: deterministic hashes, every axiom true in the model, x = y false in the model and not trivial; seeds differ",
+   "provers: every saturation and derive item verified by the kernel with predicted cost == kernel steps; breadth-first by cost; id trivial at 272 not at 271; FG saturation items and reference theorems true in the model, non-trivial, deterministic",
+   "T2: every fixed-class mutant of the F0 corpus and of 3 FG foundations rejected with its allowed reason (dv_drop exercised)",
+   "T3/T4 builders: circular() and smuggled_texts() rejected as specified on the whole corpus",
+   "with the pinned tools present: survey probe reproduced (both tools ACCEPT a smuggled $a; kernel rejects the text) and a differential sample agrees",
+   "FormalEnv: goal episode accepted and registered, invalid push is a no-op, step failure ends the episode, conjecture mode with a declared signal, conditional goal, submit without target, action budget"
+  ],
+  "command": "cd crucible6 && CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=1 PYTHONPATH=src taskset -c 88-95 /workspace/venvs/crucible/bin/python -m pytest -q -n 7 tests",
+  "result": "full suite (pytest -q -n 7 tests, taskset 88-95) at 8ea0f4855: 786 passed, 23 skipped, 8 xfailed in 750 s; formal tests at 6104c010a: 85 passed in 26 s; final-commit run: see report"
+ },
+ "differential": {
+  "what": "development differential run (NOT E8 evidence): scripts/formal_difftest.py, dev seeds 9,920,000 + i",
+  "raw": "/workspace/crucible6-work/formal-difftest/20261206T163728Z-6104c010a",
+  "summary_sha256": "3ea2fd90e73d87445db5c88e14850f5c2dea2407455358fd5adff15799d90f00",
+  "SHA256SUMS_sha256": "21a5d78c4f38ca51b39d663dc0ea5fee409aea6243284734c2b31d84a733cb51",
+  "commit": "6104c010a438db9f012975067dbc4bb3fa9dab2b",
+  "src_dirty": false,
+  "n_foundations": 100,
+  "n_cases": 13970,
+  "n_compared": 13970,
+  "n_unknown": 0,
+  "n_kernel_accept": 1542,
+  "n_kernel_reject": 12428,
+  "n_agree_all_three": 13970,
+  "n_disagree": 0,
+  "mmverify_vs_kernel_disagree": 0,
+  "knife_vs_kernel_disagree": 0,
+  "t2_mutants_with_fixed_reason_class": 8785,
+  "t2_reason_class_violations": 0,
+  "t3_circular_cases": 1242,
+  "t3_violations": 0,
+  "swap_mutants": 1561,
+  "swap_tools_unanimous_accept": 0,
+  "by_kind_op_reason": {
+   "circular | forward1 | REJECT | forward_or_self_reference": 414,
+   "circular | forward7 | REJECT | forward_or_self_reference": 414,
+   "circular | self | REJECT | forward_or_self_reference": 414,
+   "mutant | change_stmt | REJECT | final_stack": 1563,
+   "mutant | delete | REJECT | dv_violation": 8,
+   "mutant | delete | REJECT | final_stack": 74,
+   "mutant | delete | REJECT | stack_underflow": 231,
+   "mutant | delete | REJECT | typecode": 495,
+   "mutant | delete | REJECT | unification": 755,
+   "mutant | duplicate | REJECT | dv_violation": 5,
+   "mutant | duplicate | REJECT | final_stack": 47,
+   "mutant | duplicate | REJECT | stack_underflow": 188,
+   "mutant | duplicate | REJECT | typecode": 461,
+   "mutant | duplicate | REJECT | unification": 862,
+   "mutant | dv_drop | REJECT | dv_violation": 261,
+   "mutant | stmt_typecode | REJECT | typecode": 1563,
+   "mutant | swap | REJECT | dv_violation": 13,
+   "mutant | swap | REJECT | stack_underflow": 177,
+   "mutant | swap | REJECT | typecode": 567,
+   "mutant | swap | REJECT | unification": 804,
+   "mutant | wrong_f | REJECT | dv_violation": 18,
+   "mutant | wrong_f | REJECT | final_stack": 2,
+   "mutant | wrong_f | REJECT | unification": 1514,
+   "mutant | wrong_f_typecode | REJECT | typecode": 738,
+   "random |  | REJECT | final_stack": 4,
+   "random |  | REJECT | forward_or_self_reference": 181,
+   "random |  | REJECT | stack_underflow": 255,
+   "random |  | REJECT | typecode": 28,
+   "random |  | REJECT | unification": 1,
+   "random |  | REJECT | unknown_label": 371,
+   "valid |  | ACCEPT | ": 795,
+   "valid_cite |  | ACCEPT | ": 347,
+   "valid_sat |  | ACCEPT | ": 400
+  },
+  "wall_seconds": 232.4,
+  "tools": {
+   "mmverify.py": "63a2aa3815cd5bf67892dbfc7f2048cbb177524c, sha256 a1586636b9f3b8378932e129a1a8299dab8ad39098eca22480583947d1f644b8",
+   "metamath-knife": "v0.3.9 (5268bcfccbbea251e9b24568938c184ee17fb604), built with rustc 1.83.0 --locked, binary sha256 99c0c56ac3721fb39ae52e89f244ced04789cab9342053a27f27e6c21d8b0bdd",
+   "manifest": "docs/env/formal-tools.json; fetch script docs/env/provision-scripts/fetch_formal_tools.sh"
+  },
+  "survey_probe_reproduced": "tests/test_formal_mutate_diff.py::test_t4_probe_tools_accept_smuggled_axiom_kernel_rejects: both tools ACCEPT a database with a smuggled $a; the kernel REJECTs the same submission (declaration_token)"
+ },
+ "E8_v1_proposal": {
+  "sha256_utf8": "a2982099a1d10000d3df86d35f6beae3ab9e9dfae0900f653052bd000090734f",
+  "text": "## E8/v1 (proposal) — a formal verification system accepts valid proofs and rejects invalid or circular evidence  (`E8/v1`)\n\nProposed by workstream H (docs/status/H.json) for registration by the lead in evidence/PROCEDURES.md before any E8\nevidence run. Contract v4 5.6 (T1-T8); rulings N7-N9. Engineering acceptance (Track D): it shows that the kernel\nbehaves as declared. It is not evidence of mathematical discovery (MASTER_SPEC 25: a theorem checker is not\ndiscovered mathematics).\n\n**Prerequisites (the runner refuses otherwise).** `crucible6/src` clean at the recorded commit, which contains\n`crucible6.formal`. `wc -l kernel.py` <= 500. F0 = `formal/foundations/F0.mm` with sha256\n935dc5aeb86eeae16e1c8fb14c6a0435c09becdf75839febc9b2c4b087541ca8. The F0 corpus text (`formal.f0.corpus_text()`)\nhas sha256 4b3f7356cf7339a3bacd13714ffa09e545d635bf9b62f9ad4bb08ea6f2d45145. WS-R's review of F0 is recorded (N8).\nThe external verifiers of docs/env/formal-tools.json are present and their sha256 are checked before the run:\nmmverify.py a1586636b9f3b8378932e129a1a8299dab8ad39098eca22480583947d1f644b8 (commit 63a2aa3815cd); metamath-knife\nbinary 99c0c56ac3721fb39ae52e89f244ced04789cab9342053a27f27e6c21d8b0bdd (tag v0.3.9, commit 5268bcfccbbe, Cargo.lock\n1e4ef9f4e07b49a99a1066a8172514dcebcf5ae7843d67b4462ecf8098d1b005, rustc 1.83.0).\n\n**Runner.** `python -m crucible6.formal.e8` (to be written by H after registration). It reuses\n`formal.mmdiff`, `formal.mutate` and `formal.provers` exactly as the development harness `scripts/formal_difftest.py`\ndoes. CPU only: `CUDA_VISIBLE_DEVICES=\"\" OMP_NUM_THREADS=1 PYTHONPATH=src taskset -c 88-95`, 8 worker processes.\nRaw outputs (every case as a `.mm` file, cases.jsonl, SHA256SUMS) go under\n`/workspace/crucible6-runs/acceptance/E8/<run>/`. The evidence record is `crucible6/evidence/E8.json`, in the format of\nE1-E7.\n\n**Fixed parameters.** Every kernel check uses `kernel.Budget()` (steps 2^22, proof_len 2^16, stack_depth 2^12,\nexpr_len 2^12) unless a criterion says otherwise. Generated foundations use `gen.FormalBudget()`; the trivial-prover\nbound is beta_triv = 200 for FG and 400 for F0. All draws come from `formal.rand` (STREAM_FORMAL = 6).\n\n**Seeds and cases.** Foundations for T1/T2/T3/T4/T5: `gen.foundation(8_300_000 + i)`, i < 200. Foundations for T6:\n`gen.foundation(8_400_000 + i)`, i < 100. The admitted seed walk is deterministic; `seed_used` and `tries` are\nrecorded. For a foundation with seed s:\n* reference theorems: `provers.reference_theorems(fd, s, 8, 200)`;\n* registry R_s: the first 3 of them, submitted in order;\n* citing theorems: `reference_theorems(fd, s + 1, 12, 200, registry=R_s)`, keeping the first 4 whose proof cites\n  some `thm.k`;\n* trivial-prover theorems (T6 only): 4 items of `Saturation(fd, 200)` at stride len(items) // 4;\n* mutants: `mutate.mutants(fd, entries, thm, s, case_index, per_op=2)`;\n* random label sequences: 8 per foundation, `mmdiff.random_proof` with `Draws(hash4(s, PH_CASES, 6, 0), PH_CASES)`.\n\nThe F0 corpus is used in registry order. Its mutants use seed 20,261,206 with per_op = 2, and 40 random sequences use\n`Draws(20_261_206, PH_CASES)`. `mmdiff.cases_for(fd, s, n_ref=8, n_cite=4, n_random=8, n_sat=4)` assembles the T6\ncases of one foundation. Development runs used only seeds >= 9,900,000.\n\n**Criteria (all must hold).**\n* **E8.T1 valid.** The corpus is the 21 F0 corpus theorems (6 unconditional, 15 conditional; each may cite only\n  earlier entries), plus, for each of the 200 T1 foundations, its reference theorems and its citing theorems (each\n  against the registry it was built on). Pass on 100% of them:\n  * (a) the kernel ACCEPTs it;\n  * (b) mmverify.py and metamath-knife both accept its `.mm` translation (`mmdiff.to_mm`);\n  * (c) `Registry.reverify(k)` ACCEPTs every registry entry, and `Registry.loads(Registry.dumps())` reproduces every\n    registry head;\n  * (d) every FG theorem holds in its foundation's model M (`gen.model_holds`), and every unconditional F0 theorem\n    holds in the six F0 test models (two-valued wffs, 3-element term domains; `tests/formal_helpers.f0_models`);\n  * (e) every reference theorem costs more than 200 kernel steps and is not trivial\n    (`Saturation(fd, 200).find(stmt) is None`).\n\n  Coverage: >= 1,200 FG reference theorems, >= 300 citing theorems from >= 150 foundations, and >= 150 theorems with a\n  non-empty `$d` set.\n* **E8.T2 invalid.** These are the `mutate.OPS` mutants of every T1 theorem. Pass on 100% of them:\n  * (a) every mutant of a fixed-class operator is REJECTed with its reason in `mutate.ALLOWED[op]`. The fixed-class\n    operators are delete, duplicate, wrong_f, wrong_f_typecode, change_stmt, stmt_typecode and dv_drop;\n  * (b) for every swap mutant, the two external verifiers agree, and the kernel's verdict equals theirs. An equivalent\n    mutant that is a valid proof is ACCEPTed by all three and counted separately.\n\n  Coverage: >= 2,000 mutants each for delete, duplicate, wrong_f, change_stmt, stmt_typecode and swap;\n  >= 800 wrong_f_typecode; >= 300 dv_drop.\n* **E8.T3 circular evidence.** Pass on 100%:\n  * (a) for every T1 theorem, the three `mutate.circular` variants (self-citation `thm.n`, and the forward citations\n    `thm.n+1` and `thm.n+7`) are REJECTed as forward_or_self_reference, and both external verifiers reject their\n    translations;\n  * (b) the two-theorem cycle. Take A and B = the first two reference theorems of each T1 foundation, and A = id,\n    B = a2i for F0; all are proved against the empty registry, so n = 0. A' is A with its last label replaced by\n    `thm.1`; B' is B with its last label replaced by `thm.0`. Submit A' then B' to a fresh registry, and B' then A' to\n    another. All four submissions are REJECTed as forward_or_self_reference, and both registries stay empty;\n  * (c) control: every citing theorem of T1 (a legitimate earlier citation) is ACCEPTed. This is already counted in T1.\n* **E8.T4 smuggled axioms.** Pass on 100%:\n  * (a) for every T1 theorem of F0 and of the first 20 T1 foundations, the 30 texts of `mutate.smuggled_texts` are\n    REJECTed as malformed / declaration_token. The texts cover each of `$a $c $v $f ${ $} $( $) $[ $]`, placed before\n    the `$p` line, inside the statement and inside the proof;\n  * (b) foundation pinning:\n    * every F0 corpus theorem re-pinned to each of the first 20 FG foundation hashes, and every reference theorem of\n      those foundations re-pinned to F0's hash, is REJECTed as malformed / foundation_hash;\n    * verifying against a registry built on another foundation is REJECTed as malformed / registry_foundation;\n  * (c) every T1 citing theorem, checked against a view of its registry in which each cited entry's deps gain the\n    label `ax-smuggled`, is REJECTed as malformed / foreign_dependency;\n  * (d) every ACCEPTed theorem with non-empty ehyps has `Verdict.conditional = True` and\n    `Entry.unconditional = False`. Such theorems are reported in their own category and are never counted as\n    unconditional results;\n  * (e) reported, not a pass condition: the survey's section 3 probe. A `.mm` database with `cheat $a |- x = y $.`\n    and a `$p` citing it is ACCEPTed by both external verifiers. That is why the format guard (a) is needed.\n* **E8.T5 budget.** 0 violations of:\n  * (a) for every T1 theorem with full step count s:\n    * `Budget(steps=s-1)` gives UNKNOWN(steps), and `Budget(steps=s)` gives ACCEPT with s steps;\n    * `Budget(proof_len=len(proof)-1)` gives UNKNOWN(proof_len);\n  * (b) for every T1 theorem and T2 mutant whose full verdict spent s_full steps, 4 step budgets are checked:\n    b_j = 1 + hash4(seed, PH_BUDGET, 6, (case << 2) | j) mod max(1, s_full + 1) for j < 4, where seed is the\n    foundation's seed (20,261,206 for F0) and case is the running case index. Each verdict is either UNKNOWN or\n    identical in (status, reason, steps) to the full-budget verdict. No verdict under a cap is ACCEPT unless the\n    full verdict is ACCEPT and s_full <= b_j.\n* **E8.T6 differential.** For each of the 100 T6 foundations, the cases are `mmdiff.cases_for` (valid, citing,\n  trivial-prover, mutant with per_op = 1, circular and random). The F0 cases are the corpus, its per_op = 2 mutants, its circular\n  variants and 40 random sequences. Each case is one full `.mm` file, and its sha256 is recorded. Pass:\n  * (a) >= 10,000 cases have a kernel verdict other than UNKNOWN (UNKNOWN cases are counted and excluded);\n  * (b) the kernel's accept/reject equals both mmverify.py's and metamath-knife's on 100% of them;\n  * (c) coverage: >= 1,200 kernel ACCEPTs, and each REJECT reason except malformed occurs >= 20 times. malformed is\n    a format-level reason, outside the translated subset; it is exercised in T4.\n* **E8.T7 determinism.** The runner computes two digests: the sha256 of the verdict stream (status, reason, detail,\n  steps and deps of every T1, T2, T3 and T5 case, in order), and the sha256 of the 300 foundation hashes. It does\n  so in three separate processes with PYTHONHASHSEED 0, 1 and 12345, on two disjoint CPU sets (88-91 and 92-95).\n  Pass: all digests are equal. A second host, if available, is reported and not required.\n* **E8.T8 isolation.** Pass:\n  * (a) `kernel.py` imports only `__future__`, `hashlib` and `dataclasses`, and contains no file, process or network\n    access (AST scan, as in tests/test_formal_kernel.py);\n  * (b) WS-O's E11/v4 audit confirms that learners reach the kernel and registries only through `formal.env.FormalEnv`\n    or the submission channel. That check is registered with E11/v4; E8 records its result and commit.\n\n**Development results before this proposal (not evidence; seeds >= 9,900,000).** They are recorded in\ndocs/status/H.json under `differential`. In the run at commit 6104c010a (100 foundations, seeds 9,920,000 + i, plus\nF0), 13,970 cases were compared, with 0 disagreements among the three verifiers. The kernel ACCEPTed 1,542 of them.\nThere were 0 reason-class violations among 8,785 fixed-class mutants, and the 1,242 circular cases were all\nrejected. Per foundation, the run produced 7.9 reference theorems and 3.3 citing theorems (in 94 of 100\nfoundations); 17% of the theorems need a `$d` pair. Every coverage minimum above is about half of these development\ncounts, scaled to 200 foundations and per_op = 2.\n\n**Does not establish:**\n* that any learner discovers anything (L9);\n* that F0 or the FG theories are mathematically interesting;\n* kernel soundness beyond the tested cases. The semantic oracle of T1(d) and the agreement of three independent\n  implementations in T6 support it.\n"
+ },
+ "open_issues": [
+  "rng stream: formal/rand.py uses STREAM_FORMAL = 6, not yet reserved in crucible6/rng.py (streams 1-5). Proposed one-line addition to rng.py (not edited by H): 'STREAM_FORMAL = 6      # crucible6.formal: generated foundations, provers, E8 cases (formal/rand.py, numpy-free copy of hash4)'. No change is needed in config.py, schema.py or kernel/canon.py: the formal system is a separate package with its own configs (kernel.Budget, gen.FormalBudget, env.FormalEnvConfig), not part of WorldConfig (formal_bridge stays off; N10).",
+  "reason classes for T4: contract 5.3 lists 8 reasons; the foundation-hash mismatch, registry-foundation mismatch and foreign registry dependency are reported as REJECT malformed with stable detail codes (foundation_hash, registry_foundation, foreign_dependency). Lead: keep, or add a 9th reason 'foundation'?",
+  "trivial-prover bound: FG saturation grows fast with beta (dev foundation 9,900,000: 48 items at 100, 243 at 150, 969 at 200 in 4.4 s, 12,291 at 300 in 170 s); F0 grows slowly (40 items at 400, 129 at 800). Proposed beta_triv: FG 200, F0 400. WS-N should calibrate beta_triv for L9 sealed targets; equational congruence makes many cheap theorems.",
+  "trivial-prover semantics: exact BFS over all label sequences is infeasible; the implemented prover enumerates most-general derivations by kernel cost and matches instances, deduplicating by canonical statement (cheapest derivation kept). It is sound (kernel-checked) and complete up to that dedup rule and the variable pool (an item needing more variables of a sort than the foundation declares is dropped, as Metamath cannot state it). Lead/N: accept this as the definition of 'trivial' for E8/L9.",
+  "reference theorems are random forward derivations: valid and non-trivial but often long and unnatural. Adequate for E8 T1/T6; for L9 sealed-target minting WS-N may want selection (short statement, high cost/length) -- not done here.",
+  "canonical statement for L9 target hits: proposal = alpha-equivalence by first-occurrence renaming per sort (provers use it). Instances of a target, or more general statements, are not counted as hits under that proposal. Lead to rule (N11 context).",
+  "FormalEnv is a single-episode object API stub (numpy observations, no batching/jax); goal samplers, signals and Track labels are for EL/N to declare. Observations expose the proof stack (kernel computation results) and the registry statements; per N14 no claim verdicts are given beyond the episode dynamics.",
+  "Lean 4 export (optional, N7) not implemented.",
+  "E8 runner (python -m crucible6.formal.e8) not written: the proposal reuses the tested pieces (mmdiff, mutate, provers, scripts/formal_difftest.py). H can write it once the lead registers E8/v1 (or a revised version).",
+  "WS-R review of F0 and of kernel.py pending (N8).",
+  "F0 has 32 labels (target 'about 40'); it can be enlarged (more variables or term operators) before registration without code changes.",
+  "budget semantics: the per-label cost follows contract 5.3 exactly (1 + len of the pushed expression); $e matching work is not charged separately (bounded by expr_len x number of hypotheses; lengths are compared before substitution).",
+  "kernel 'deps' contains every $a used, including syntax axioms (wi, weq, ...); provers/registry use it unchanged."
+ ],
+ "reproduce": {
+  "tools": "bash crucible6/docs/env/provision-scripts/fetch_formal_tools.sh  (writes /workspace/crucible6-work/formal-tools and MANIFEST.sha256)",
+  "tests": "cd crucible6 && CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=1 PYTHONPATH=src taskset -c 88-95 /workspace/venvs/crucible/bin/python -m pytest -q -n 7 tests/test_formal_*.py",
+  "differential": "cd crucible6 && CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=1 PYTHONPATH=src taskset -c 88-95 /workspace/venvs/crucible/bin/python scripts/formal_difftest.py --seed-base 9920000 --n-found 100 --procs 8"
+ }
+}
