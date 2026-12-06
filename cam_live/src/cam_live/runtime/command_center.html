@@ -7,21 +7,21 @@
 <style>
   :root{
     --bg:#0b0f14; --panel:#131a22; --panel2:#0f141b; --ink:#e7eef6; --muted:#8aa0b4;
-    --accent:#4cc2ff; --ok:#49d17d; --warn:#ffcf5c; --bad:#ff6b6b; --border:#223041;
+    --accent:#4cc2ff; --ok:#49d17d; --warn:#ffcf5c; --bad:#ff6b6b; --border:#223041; --cam:#172433; --op:#1b2a1f;
   }
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
-  header{display:flex;align-items:center;gap:14px;padding:14px 18px;border-bottom:1px solid var(--border);background:var(--panel2);position:sticky;top:0}
+  header{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--border);background:var(--panel2);position:sticky;top:0;z-index:2;flex-wrap:wrap}
   header h1{font-size:15px;margin:0;letter-spacing:.3px}
-  .pill{padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--border)}
-  .pill.running{color:var(--ok);border-color:var(--ok)} .pill.paused{color:var(--warn);border-color:var(--warn)}
-  .pill.stopped,.pill.exhausted,.pill.failed{color:var(--bad);border-color:var(--bad)}
+  .pill{padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--border);white-space:nowrap}
+  .pill.running,.pill.live{color:var(--ok);border-color:var(--ok)} .pill.paused,.pill.reconnecting,.pill.stale{color:var(--warn);border-color:var(--warn)}
+  .pill.stopped,.pill.exhausted,.pill.failed,.pill.bad{color:var(--bad);border-color:var(--bad)}
   .muted{color:var(--muted)} .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
-  .wrap{display:grid;grid-template-columns:minmax(320px,1fr) minmax(320px,1.2fr);gap:16px;padding:16px;max-width:1200px;margin:0 auto}
-  @media(max-width:780px){.wrap{grid-template-columns:1fr}}
+  .wrap{display:grid;grid-template-columns:minmax(320px,1.15fr) minmax(320px,1fr);gap:16px;padding:16px;max-width:1280px;margin:0 auto}
+  @media(max-width:820px){.wrap{grid-template-columns:1fr;padding:12px}}
   .card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:16px}
   .card h2{font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin:0 0 10px}
-  textarea{width:100%;min-height:80px;background:var(--panel2);color:var(--ink);border:1px solid var(--border);border-radius:8px;padding:10px;resize:vertical;font:inherit}
+  textarea{width:100%;min-height:76px;background:var(--panel2);color:var(--ink);border:1px solid var(--border);border-radius:8px;padding:10px;resize:vertical;font:inherit}
   input[type=text]{width:100%;background:var(--panel2);color:var(--ink);border:1px solid var(--border);border-radius:8px;padding:8px 10px;font:inherit}
   .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
   button{background:var(--accent);color:#04121c;border:0;border-radius:8px;padding:9px 14px;font-weight:600;cursor:pointer}
@@ -30,32 +30,56 @@
   button:disabled{opacity:.5;cursor:not-allowed}
   .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13px}
   .kv div:nth-child(odd){color:var(--muted)}
-  .list{max-height:260px;overflow:auto;border-top:1px solid var(--border);margin-top:8px;padding-top:8px}
+  .list{max-height:300px;overflow:auto;border-top:1px solid var(--border);margin-top:8px;padding-top:8px}
   .item{padding:6px 0;border-bottom:1px solid var(--border);font-size:13px}
   .item:last-child{border-bottom:0}
   .tag{font-size:11px;padding:1px 6px;border-radius:5px;border:1px solid var(--border);color:var(--muted);margin-right:6px}
   .bar{height:8px;background:var(--panel2);border-radius:6px;overflow:hidden;margin-top:6px}
   .bar>span{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--ok))}
   .err{color:var(--bad)} .small{font-size:12px}
-  .flash{padding:8px 10px;border-radius:8px;margin-top:10px;font-size:13px;display:none}
-  .flash.ok{display:block;background:rgba(73,209,125,.12);color:var(--ok)}
-  .flash.bad{display:block;background:rgba(255,107,107,.12);color:var(--bad)}
+  .flash{padding:6px 10px;border-radius:8px;font-size:13px;display:none}
+  .flash.ok{display:inline-block;background:rgba(73,209,125,.12);color:var(--ok)}
+  .flash.bad{display:inline-block;background:rgba(255,107,107,.12);color:var(--bad)}
+  .banner{display:none;margin:12px auto 0;max-width:1248px;padding:10px 14px;border-radius:8px;font-size:13px}
+  .banner.show{display:block} .banner.warn{background:rgba(255,207,92,.1);color:var(--warn);border:1px solid rgba(255,207,92,.35)}
+  .banner.bad{background:rgba(255,107,107,.1);color:var(--bad);border:1px solid rgba(255,107,107,.35)}
+  .banner.info{background:rgba(76,194,255,.1);color:var(--accent);border:1px solid rgba(76,194,255,.35)}
+  .thread{max-height:560px;overflow:auto;display:flex;flex-direction:column;gap:12px;padding-right:4px}
+  .turn{display:flex;flex-direction:column;gap:6px}
+  .bubble{border-radius:10px;padding:10px 12px;border:1px solid var(--border);white-space:pre-wrap;word-wrap:break-word}
+  .bubble.op{background:var(--op);align-self:flex-end;max-width:92%}
+  .bubble.cam{background:var(--cam);align-self:flex-start;max-width:92%}
+  .bubble.sys{background:transparent;align-self:center;font-size:12px;color:var(--muted);padding:4px 10px}
+  .who{font-size:11px;letter-spacing:.4px;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+  .stages{display:flex;gap:4px;flex-wrap:wrap;align-self:flex-end}
+  .chip{font-size:11px;padding:1px 7px;border-radius:999px;border:1px solid var(--border);color:var(--muted);white-space:nowrap}
+  .chip.done{color:var(--ok);border-color:rgba(73,209,125,.6)} .chip.now{color:var(--warn);border-color:rgba(255,207,92,.6)}
+  .chip.fail{color:var(--bad);border-color:rgba(255,107,107,.6)}
+  .legend{font-size:12px;color:var(--muted);margin-top:8px}
 </style>
 </head>
 <body>
 <header>
   <h1>CAM&nbsp;Live&nbsp;· Command&nbsp;Center</h1>
-  <span id="status" class="pill muted">connecting…</span>
+  <span id="conn" class="pill reconnecting" title="connection to the command center">connecting…</span>
+  <span id="status" class="pill" title="CAM run status">—</span>
   <span id="runid" class="muted mono small"></span>
   <span style="flex:1"></span>
+  <span id="activity" class="muted small"></span>
   <span id="updated" class="muted small"></span>
 </header>
+<div id="banner" class="banner"></div>
 
 <div class="wrap">
   <div class="col">
     <div class="card">
+      <h2>Conversation with CAM</h2>
+      <div id="thread" class="thread"><div class="muted small">—</div></div>
+      <div class="legend">Each message moves through <b>submitted</b> (signed, on the control channel) → <b>received</b> (CAM's runtime verified it and put it in CAM's observation stream) → <b>incorporated</b> (it was in CAM's experience window when CAM made a decision) → <b>completed</b> (CAM replied and incorporated it). CAM's replies are generated by CAM itself: its own model, conditioned on its current belief state. Nobody else writes them.</div>
+    </div>
+    <div class="card">
       <h2>Talk to CAM</h2>
-      <textarea id="msg" placeholder="Type an instruction, a question, or information for CAM. Delivered into its observation stream as an authenticated operator message (it carries no authorization and changes no objective)."></textarea>
+      <textarea id="msg" placeholder="Ask CAM a question, or give it an instruction or information. Ctrl/⌘+Enter sends. It goes into CAM's observation stream as a signed operator message. It grants no authorization and does not change CAM's objective; CAM decides for itself how to take it into account."></textarea>
       <div class="row">
         <button id="send">Send to CAM</button>
         <span id="msgflash" class="flash"></span>
@@ -69,23 +93,15 @@
         <button class="ghost bad" data-cmd="stop">Stop</button>
       </div>
     </div>
-    <div class="card">
-      <h2>Command &amp; communication history</h2>
-      <div id="history" class="list"><div class="muted small">—</div></div>
-    </div>
   </div>
 
   <div class="col">
     <div class="card">
       <h2>Objective &amp; progress</h2>
       <div id="objective" class="small">—</div>
-      <div id="progress"></div>
+      <div id="progress" style="margin-top:6px"></div>
       <div class="bar"><span id="progbar" style="width:0%"></span></div>
       <div class="kv" id="counters" style="margin-top:10px"></div>
-    </div>
-    <div class="card">
-      <h2>Messages CAM has received</h2>
-      <div id="messages" class="list"><div class="muted small">—</div></div>
     </div>
     <div class="card">
       <h2>Open operator requests &amp; obstacles</h2>
@@ -100,34 +116,133 @@
 
 <script>
 const $ = s => document.querySelector(s);
-const esc = s => String(s==null?"":s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const esc = s => String(s==null?"":s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const t = ts => ts ? new Date(ts*1000).toISOString().slice(11,19)+"Z" : "";
+const ago = s => s<90 ? Math.round(s)+"s ago" : s<5400 ? Math.round(s/60)+" min ago" : Math.round(s/3600)+" h ago";
 
-async function getState(){
-  try{
-    const r = await fetch("api/state",{headers:{Accept:"application/json"}});
-    const s = await r.json();
-    renderState(s);
-  }catch(e){ $("#status").textContent = "unreachable"; $("#status").className="pill bad"; }
+// ---- auth: the token link's ?token= is kept for this tab and sent as a header (cookie-independent) -----------
+let TOKEN = "";
+try{
+  const u = new URL(location.href); const q = u.searchParams.get("token");
+  if(q){ sessionStorage.setItem("cc_token", q); TOKEN = q; }
+  else { TOKEN = sessionStorage.getItem("cc_token") || ""; }
+}catch(e){}
+function api(path, opts){
+  opts = opts || {}; opts.headers = Object.assign({Accept:"application/json"}, opts.headers||{});
+  if(TOKEN) opts.headers["Authorization"] = "Bearer "+TOKEN;
+  opts.cache = "no-store"; opts.credentials = "same-origin";
+  return fetch(path, opts);
 }
-async function getHistory(){
+
+// ---- connection manager: one poll at a time, backoff on failure, immediate re-sync on focus -------------------
+const POLL_MS = 3000;
+let lastOk = 0, failures = 0, timer = null, inflight = false, lastRun = null, lastState = null, pending = [];
+function setConn(cls, text, title){ const c=$("#conn"); c.className="pill "+cls; c.textContent=text; c.title=title||""; }
+function banner(cls, html){ const b=$("#banner"); if(!html){ b.className="banner"; b.innerHTML=""; return; } b.className="banner show "+cls; b.innerHTML=html; }
+function schedule(ms){ clearTimeout(timer); timer = setTimeout(poll, ms); }
+async function poll(){
+  if(inflight) return; inflight = true;
+  let next = POLL_MS;
   try{
-    const r = await fetch("api/history"); const d = await r.json();
-    const h = (d.history||[]).slice().reverse();
-    $("#history").innerHTML = h.length ? h.map(e=>{
-      const res = e.result||{}; const ok = res.ok;
-      const label = e.cmd==="message" ? ("“"+esc((e.text||"").slice(0,200))+"”") : (esc(e.cmd)+(e.reason?(" — "+esc(e.reason)):""));
-      return `<div class="item"><span class="tag">${esc(e.cmd)}</span>${label}
-        <div class="small ${ok?'muted':'err'}">${t(e.t)} · ${ok?('sent'+(res.id?(' · '+esc(res.id)):'')):('failed: '+esc(res.error||''))}</div></div>`;
-    }).join("") : '<div class="muted small">no commands yet</div>';
-  }catch(e){}
+    const ctl = new AbortController(); const to = setTimeout(()=>ctl.abort(), 10000);
+    const r = await api("api/state", {signal: ctl.signal}); clearTimeout(to);
+    if(r.status===401 || r.status===403){
+      failures++; setConn("bad","auth required","the command center refused this browser's credentials");
+      banner("bad","This page's access token was not accepted. Open the Command Center again with your token link (<span class='mono'>…/?token=&lt;instance token&gt;</span>). The page keeps retrying.");
+      next = 15000;
+    } else if(!r.ok){ throw new Error("HTTP "+r.status); }
+    else {
+      const s = await r.json();
+      failures = 0; lastOk = Date.now();
+      setConn("live","live","connected to the command center; refreshed every "+(POLL_MS/1000)+" s");
+      if(lastRun && s.run_id && s.run_id!==lastRun){
+        banner("info","Switched to the active run <span class='mono'>"+esc(s.run_id)+"</span> (previously <span class='mono'>"+esc(lastRun)+"</span>). The conversation history carries over.");
+        setTimeout(()=>banner(),15000);
+      } else if(!s.ok){ banner("warn", esc(s.error||"no active run")+": waiting for a run to start; the page reconnects to it on its own."); }
+      else if($("#banner").classList.contains("warn") || $("#banner").classList.contains("bad")){ banner(); }
+      if(s.run_id) lastRun = s.run_id;
+      lastState = s; render(s);
+    }
+  }catch(e){
+    failures++;
+    next = Math.min(30000, 2000*Math.pow(1.7, Math.min(failures,8)));
+    setConn("reconnecting","reconnecting…","attempt "+failures+": "+(e&&e.message?e.message:e));
+    banner("warn","Lost contact with the command center (attempt "+failures+"). Retrying in "+Math.round(next/1000)+" s. CAM keeps running either way; what you see here is the last known state.");
+  }finally{ inflight = false; schedule(document.hidden ? Math.max(next, 15000) : next); }
 }
-function renderState(s){
-  if(!s || !s.ok){ $("#status").textContent = s&&s.error?s.error:"no run"; $("#status").className="pill bad"; return; }
+document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) schedule(0); });
+window.addEventListener("online", ()=>schedule(0));
+window.addEventListener("focus", ()=>schedule(0));
+setInterval(()=>{                                   // staleness ticker
+  if(!lastOk){ return; }
+  const s = (Date.now()-lastOk)/1000;
+  $("#updated").textContent = "updated "+ago(s);
+  if(s > 20 && failures===0) setConn("stale","stale","no fresh state for "+Math.round(s)+" s");
+}, 1000);
+
+// ---- rendering ------------------------------------------------------------------------------------------------
+const STAGES = [["submitted","submitted"],["received","received"],["incorporated","incorporated"],["completed","completed"]];
+function chips(c){
+  const st = c.stages||{}; const out = [];
+  if(c.status==="not_submitted") return `<span class="chip fail">not submitted: ${esc(c.detail||"")}</span>`;
+  for(const [k,label] of STAGES){
+    if(c.cmd!=="message" && k==="incorporated") continue;
+    if(st[k]!=null){
+      let extra = "";
+      if(k==="incorporated" && c.decision_id) extra = " · decision "+esc(String(c.decision_id).slice(-8));
+      if(k==="incorporated" && c.incorporated_inferred) extra = " (inferred)";
+      out.push(`<span class="chip done" title="${esc(k)} at ${t(st[k])}">✓ ${label} ${t(st[k])}${extra}</span>`);
+    } else if(c.status==="refused" && k==="received"){
+      out.push(`<span class="chip fail" title="${esc(c.detail||'')}">✗ refused</span>`); break;
+    } else {
+      out.push(`<span class="chip now">… ${label}</span>`); break;
+    }
+  }
+  return out.join("");
+}
+function renderThread(conv){
+  const th = $("#thread");
+  const atBottom = th.scrollHeight - th.scrollTop - th.clientHeight < 40;
+  const ids = new Set(conv.map(c=>c.id));
+  pending = pending.filter(p=>!ids.has(p.id) && Date.now()-p.at < 120000);
+  const rows = conv.slice();
+  for(const p of pending) rows.push({id:p.id, cmd:p.cmd, text:p.text, reason:p.reason, stages:{submitted:p.at/1000}, status:"submitted"});
+  if(!rows.length){ th.innerHTML = '<div class="muted small">No messages yet. Ask CAM something below.</div>'; return; }
+  let prevRun = null;
+  th.innerHTML = rows.map(c=>{
+    let h = "";
+    if(c.run_id && c.run_id!==prevRun){ h += `<div class="bubble sys">run <span class="mono">${esc(c.run_id)}</span></div>`; prevRun = c.run_id; }
+    if(c.cmd==="message"){
+      h += `<div class="turn"><div class="bubble op"><div class="who">You · ${t((c.stages||{}).submitted)}</div>${esc(c.text)}</div><div class="stages">${chips(c)}</div>`;
+      if(c.reply){
+        const ri = c.reply_info||{};
+        const meta = ["CAM's own reply (its model, conditioned on its belief state)"];
+        if(ri.seconds!=null) meta.push(Number(ri.seconds).toFixed(1)+" s");
+        if(ri.window_items!=null) meta.push(ri.window_items+" experience items in view");
+        if(ri.adapter_version!=null) meta.push("adapters v"+ri.adapter_version);
+        h += `<div class="bubble cam"><div class="who">CAM · ${t(c.replied_at)}</div>${esc(c.reply)}<div class="small muted" style="margin-top:6px">${esc(meta.join(" · "))}</div></div>`;
+      } else if(c.reply_unavailable){
+        h += `<div class="bubble sys">no reply: ${esc(c.reply_unavailable)}</div>`;
+      } else if(c.status==="received" || c.status==="incorporated"){
+        h += `<div class="bubble sys">CAM received this; its reply appears here when generated.</div>`;
+      }
+      h += `</div>`;
+    } else {
+      h += `<div class="turn"><div class="bubble sys"><b>${esc(c.cmd)}</b>${c.reason?(" ("+esc(c.reason)+")"):""} · ${t((c.stages||{}).submitted)}</div><div class="stages" style="align-self:center">${chips(c)}</div></div>`;
+    }
+    return h;
+  }).join("");
+  if(atBottom) th.scrollTop = th.scrollHeight;
+}
+function render(s){
+  renderThread(s.conversation||[]);
+  if(!s.ok){ $("#status").textContent = "no run"; $("#status").className="pill bad"; $("#runid").textContent=""; return; }
   const st = (s.status||"").toLowerCase();
   $("#status").textContent = s.status || "—"; $("#status").className = "pill "+st;
+  $("#status").title = s.status_reason || "";
   $("#runid").textContent = s.run_id||"";
-  $("#updated").textContent = "updated "+t(s.server_time);
+  const act = s.activity||{};
+  $("#activity").textContent = act.what ? ("CAM: "+act.what+(act.detail?(" ("+act.detail+")"):"")) : "";
   $("#objective").textContent = s.objective || "—";
   const v = s.verified||{};
   if(v.value!=null || v.target!=null){
@@ -140,9 +255,8 @@ function renderState(s){
   const rows = [["decisions",c.decisions],["actions executed",c.actions_executed],["external actions",c.external_actions],["failures",c.failures]];
   if(lim.compute_s) rows.push(["compute s",Math.round(lim.compute_s.used||0)+" / "+(lim.compute_s.limit||0)]);
   if(lim.max_decisions) rows.push(["decision budget",(lim.max_decisions.used||0)+" / "+(lim.max_decisions.limit||0)]);
+  if(s.updated_at) rows.push(["run state written", t(s.updated_at)]);
   $("#counters").innerHTML = rows.filter(r=>r[1]!=null).map(r=>`<div>${esc(r[0])}</div><div>${esc(r[1])}</div>`).join("");
-  const msgs = (s.messages_seen||[]).slice().reverse();
-  $("#messages").innerHTML = msgs.length? msgs.map(m=>`<div class="item">${esc(m.text)}<div class="small muted">${t(m.ts)}</div></div>`).join("") : '<div class="muted small">CAM has received no operator messages yet</div>';
   const reqs = s.open_requests||[];
   $("#requests").innerHTML = (reqs.length? reqs.map(r=>`<div class="item"><span class="tag">${esc(r.kind||'request')}</span>${esc(r.title||r.id)}</div>`).join("") : "none")
     + (s.obstacles_open? `<div class="small muted" style="margin-top:6px">obstacles open: ${esc(s.obstacles_open)}</div>`:"");
@@ -152,18 +266,23 @@ function renderState(s){
 async function post(cmd, body){
   const flash = $("#msgflash");
   try{
-    const r = await fetch("api/command",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign({cmd},body||{}))});
-    const d = await r.json();
+    const r = await api("api/command",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign({cmd},body||{}))});
+    const d = await r.json().catch(()=>({ok:false,error:"HTTP "+r.status}));
     flash.className = "flash "+(d.ok?"ok":"bad");
-    flash.textContent = d.ok ? (cmd==="message"?"Delivered to CAM.":cmd+" sent.") : ("Failed: "+(d.error||""));
-  }catch(e){ flash.className="flash bad"; flash.textContent="Failed: "+e; }
-  getHistory(); getState();
-  setTimeout(()=>{flash.className="flash";}, 4000);
+    flash.textContent = d.ok ? (cmd==="message"?"Submitted. Watch its progress in the conversation.":cmd+" submitted.") : ("Failed: "+(d.error||""));
+    if(d.ok && d.id){ pending.push({id:d.id, cmd, text:(body||{}).text||"", reason:(body||{}).reason||"", at:Date.now()}); if(lastState) renderThread(lastState.conversation||[]); }
+    return !!d.ok;
+  }catch(e){ flash.className="flash bad"; flash.textContent="Failed: "+e; return false; }
+  finally{ schedule(300); setTimeout(()=>{flash.className="flash";}, 6000); }
 }
-$("#send").onclick = ()=>{ const m=$("#msg").value.trim(); if(!m) return; post("message",{text:m}); $("#msg").value=""; };
-document.querySelectorAll("button[data-cmd]").forEach(b=> b.onclick=()=>post(b.dataset.cmd,{reason:$("#reason").value}));
-getState(); getHistory();
-setInterval(getState, 4000); setInterval(getHistory, 8000);
+async function sendMsg(){ const m=$("#msg").value.trim(); if(!m) return; $("#send").disabled=true; if(await post("message",{text:m})) $("#msg").value=""; $("#send").disabled=false; }
+$("#send").onclick = sendMsg;
+$("#msg").addEventListener("keydown", e=>{ if((e.ctrlKey||e.metaKey) && e.key==="Enter"){ e.preventDefault(); sendMsg(); }});
+document.querySelectorAll("button[data-cmd]").forEach(b=> b.onclick=()=>{
+  if(b.dataset.cmd==="stop" && !confirm("Stop CAM's run? (Pause keeps it resumable.)")) return;
+  post(b.dataset.cmd,{reason:$("#reason").value});
+});
+poll();
 </script>
 </body>
 </html>

@@ -296,6 +296,10 @@ class LiveRuntime:
         self._adaptive: Optional[AdaptiveSettings] = None        # AR: limits.adaptive of the task (None = fixed limits)
         self._budget: Optional[Budget] = None                    # AR: the soft budgets of the current objective
         self._review_obs: List[Observation] = []                 # AR: review observations for the next cycle
+        #: CC (operator <-> CAM): operator messages received and not yet incorporated by a decision
+        #: ({cmd_id, obs_id, text, received_at, answered}); the reply is generated in the cycle that ingests them
+        self._operator_inbox: List[Dict[str, Any]] = []
+        self._last_decision_id = ""
         self._wal_known: set = set()                             # action ids with a begin entry in this generation
         self._red_cache: Dict[str, str] = {}
         self._wal_fh = None
@@ -1026,12 +1030,56 @@ class LiveRuntime:
             if not text:
                 return False, "an operator message needs text"
             now = self.clock.now()
-            self._review_obs.append(Observation(
-                obs_id=new_id("obs"), ts=now, kind="event", text=text,
-                provenance=Provenance(source="operator", retrieved_at=now, trust=Trust.OPERATOR)))
+            cid = str((self._cmd_in_progress or {}).get("id", ""))
+            o = Observation(obs_id=new_id("obs"), ts=now, kind="event", text=text,
+                            provenance=Provenance(source="operator", retrieved_at=now, trust=Trust.OPERATOR),
+                            data={"operator_cmd_id": cid} if cid else {})
+            self._review_obs.append(o)
+            self._operator_inbox.append({"cmd_id": cid, "obs_id": o.obs_id, "text": text, "received_at": now,
+                                         "answered": False})
+            del self._operator_inbox[:-50]
             self._triggers.append("operator_message")
             return True, "delivered to the learner's observation stream"
         return False, f"unknown command {cmd!r}"
+
+    # ---- CC: operator <-> CAM conversation ------------------------------------------------------------------------
+    def _answer_operator(self) -> None:
+        """CAM's reply to each operator message ingested this cycle (``agent.operator_reply``: the backbone with its
+        trained adapters, conditioned on the belief its experiential core reads from the window that holds the
+        message). Logged as ``operator_reply`` (SELF trust) with the command id it answers; an agent without the
+        capability, or an empty generation, is logged as ``operator_reply_unavailable``. A reply is text only: it is
+        never executed and goes through no tool."""
+        todo = [m for m in self._operator_inbox if not m.get("answered")]
+        if not todo:
+            return
+        can = callable(getattr(self.agent, "operator_reply", None))
+        for m in todo:
+            m["answered"] = True
+            if not can:
+                self.log.event("operator_reply_unavailable", {"cmd_id": m["cmd_id"], "obs_id": m["obs_id"],
+                                                              "reason": "this agent has no reply capability"})
+                continue
+            self._set_activity("answering", "operator message")
+            res = self._agent_try("operator_reply", m["text"], m["obs_id"], default=None)
+            reply = str((res or {}).get("reply") or "").strip() if isinstance(res, dict) else ""
+            if not reply:
+                self.log.event("operator_reply_unavailable", {"cmd_id": m["cmd_id"], "obs_id": m["obs_id"],
+                                                              "reason": "no reply was generated (see errors)"})
+                continue
+            info = {k: res.get(k) for k in ("latent_conditioned", "in_window", "window_items", "adapter_version",
+                                            "seconds", "prompt_sha256")}
+            self.log.event("operator_reply", {"cmd_id": m["cmd_id"], "obs_id": m["obs_id"],
+                                              "in_reply_to": m["text"][:500], "reply": self.log.redact.text(reply[:6000]),
+                                              **info}, consequential=True, trust=Trust.SELF)
+
+    def _operator_incorporated(self) -> None:
+        """Messages that were in CAM's experience window when it made a decision: ``operator_message_incorporated``
+        with that decision's id (the message conditioned the belief the decision was made from)."""
+        done = [m for m in self._operator_inbox if m.get("answered")]
+        for m in done:
+            self.log.event("operator_message_incorporated", {"cmd_id": m["cmd_id"], "obs_id": m["obs_id"],
+                                                             "decision_id": self._last_decision_id})
+        self._operator_inbox = [m for m in self._operator_inbox if not m.get("answered")]
 
     def _pause(self, reason: str, commit: bool = True) -> None:
         self._finish_wait()
@@ -1548,6 +1596,7 @@ class LiveRuntime:
         if not isinstance(decision, Decision) or not isinstance(decision.chosen, ActionSpec):
             return False
         action = decision.chosen
+        self._last_decision_id = decision.decision_id
         # ---- registered before anything is executed (steps 7-8 -> disk); learner-filled outcomes are cleared ----
         all_preds, cleared = [], 0
         for e in evals:
@@ -2418,6 +2467,7 @@ class LiveRuntime:
         beliefs = self._agent_try("update_beliefs", default={})                    # step 5
         self.log.event("beliefs_updated", {"learner_report": beliefs if isinstance(beliefs, dict) else
                                            {"value": str(beliefs)[:500]}})
+        self._answer_operator()                                                    # CC: CAM's own replies
         acted = False
         self._decision_failed_now = False
         if not terminal and not exhausted and not settling:
@@ -2428,6 +2478,8 @@ class LiveRuntime:
                     self._failed_decisions = 0 if decided else getattr(self, "_failed_decisions", 0) + 1
                     self._decision_failed_now = not decided
                     acted = decided or acted
+                    if decided:
+                        self._operator_incorporated()
             except Exception as e:  # noqa: BLE001
                 self._note_error("runtime", "decide_and_act", e)
         rep["acted"] = acted

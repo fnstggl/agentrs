@@ -215,3 +215,21 @@ def test_environment_measurements_are_never_marked_verified(tmp_path):
     outs = RunReader(str(tmp_path / "run")).records(RunFiles.EVENTS, types=["outcome"])
     assert outs and all(o["data"]["observation"]["verified"] is False for o in outs)
     assert all(o["trust"] == "untrusted" for o in outs)
+
+
+def test_operator_message_to_an_agent_without_reply_capability_is_reported_not_faked(tmp_path):
+    """CC: the runtime never fabricates CAM's reply: an agent without ``operator_reply`` yields an explicit
+    ``operator_reply_unavailable`` (the message is still delivered and incorporated by the next decision)."""
+    lab = make_lab(str(tmp_path / "run"), lab_cfg=LabConfig(seed=3, target=10000))
+    op = OperatorControl(lab.run_dir)
+    for _ in range(2):
+        lab.rt.step()
+    cid = op.message("status?")
+    for _ in range(3):
+        lab.rt.step()
+    r = RunReader(lab.run_dir)
+    un = [e["data"] for e in r.records(RunFiles.EVENTS, types=["operator_reply_unavailable"])]
+    assert un and un[-1]["cmd_id"] == cid
+    assert not r.records(RunFiles.EVENTS, types=["operator_reply"])
+    inc = [e["data"] for e in r.records(RunFiles.EVENTS, types=["operator_message_incorporated"])]
+    assert inc and inc[-1]["cmd_id"] == cid and inc[-1]["decision_id"]

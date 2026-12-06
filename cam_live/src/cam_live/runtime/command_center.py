@@ -9,6 +9,15 @@ conduit:
   signs each one with the run's operator Ed25519 key: ``message`` (free text into CAM's observation stream),
   ``pause``, ``resume``, ``stop``. No Claude or other model sits between the operator and CAM.
 
+Operator <-> CAM conversation (CC): a message is answered by CAM itself in the run (``LiveRuntime._answer_operator``
+-> ``CamLiveAgent.operator_reply``: its backbone with its trained adapters, conditioned on the belief its experiential
+core reads from the window holding the message); this service only displays that reply. Every command carries a
+lifecycle built from durable records: **submitted** (signed and written to the control channel: the history file),
+**received** (the runtime verified and applied it: ``operator_command``), **incorporated** (a message was in CAM's
+experience window when it made a decision: ``operator_message_incorporated``), **completed** (a message: CAM replied
+and incorporated it; pause / resume / stop: applied). Run logs are followed incrementally (only appended bytes are
+parsed), so polling stays cheap as a run's logs grow.
+
 It auto-connects to the run named in the pointer file (``--pointer``, default ``/root/.config/camlive/current_run``)
 so the operator never configures a run directory by hand, and it persists the command / communication history to a
 durable file (``--history``) so it survives run transitions and restarts. It binds to ``127.0.0.1`` and is meant to
@@ -28,9 +37,11 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Dict, List, Optional
 
+from collections import OrderedDict, deque
+
 from ..contracts import RunFiles
 from .control import OperatorControl
-from .logs import RunReader
+from .logs import RunReader, _open_log_read
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PAGE = os.path.join(HERE, "command_center.html")
@@ -48,6 +59,212 @@ def resolve_run(pointer: str, override: str) -> str:
             return f.read().strip()
     except OSError:
         return ""
+
+
+# ------------------------------------------------------------------------------------------ incremental run view
+class _Follow:
+    """Incremental reader of one append-only JSONL file: each poll parses only the complete lines appended since the
+    previous one. A replaced or truncated file (another inode, a smaller size) is read again from the start
+    (``reset`` is then True for that poll). ``keep(raw_line)`` filters lines before JSON parsing."""
+
+    MAX_READ = 256 << 20
+
+    def __init__(self, path: str, keep: Any = None):
+        self.path, self.keep = path, keep
+        self.ino: Optional[int] = None
+        self.off = 0
+        self.buf = b""
+
+    def poll(self) -> "tuple[bool, List[Dict[str, Any]]]":
+        try:
+            st = os.stat(self.path)
+        except OSError:
+            return False, []
+        reset = False
+        if self.ino != st.st_ino or st.st_size < self.off:
+            reset = self.ino is not None
+            self.ino, self.off, self.buf = st.st_ino, 0, b""
+        if st.st_size == self.off:
+            return reset, []
+        f = _open_log_read(self.path)
+        if f is None:
+            return reset, []
+        with f:
+            f.seek(self.off)
+            chunk = f.read(min(st.st_size - self.off, self.MAX_READ))
+        self.off += len(chunk)
+        lines = (self.buf + chunk).split(b"\n")
+        self.buf = lines.pop()                             # an incomplete last line waits for the next poll
+        out = []
+        for ln in lines:
+            if not ln.strip() or (self.keep is not None and not self.keep(ln)):
+                continue
+            try:
+                out.append(json.loads(ln))
+            except ValueError:
+                continue
+        return reset, out
+
+
+_OP_TYPES = (b'"operator_command"', b'"operator_reply"', b'"operator_reply_unavailable"',
+             b'"operator_message_incorporated"')
+
+
+def _event_line_of_interest(ln: bytes) -> bool:
+    if b'"type": "observation"' in ln or b'"type":"observation"' in ln:
+        return b'"trust": "operator"' in ln or b'"trust":"operator"' in ln
+    return any(t in ln for t in _OP_TYPES)
+
+
+class RunView:
+    """What the command center shows of one run, kept current by following its event and decision logs."""
+
+    def __init__(self, run_dir: str):
+        self.run_dir = run_dir
+        r = RunReader(run_dir)
+        self.events = _Follow(r.path(RunFiles.EVENTS), _event_line_of_interest)
+        self.decisions_f = _Follow(r.path(RunFiles.DECISIONS),
+                                   lambda ln: b'"type": "decision"' in ln or b'"type":"decision"' in ln)
+        self._clear()
+        self.lock = threading.Lock()
+
+    def _clear(self) -> None:
+        self.decisions: "deque[Dict[str, Any]]" = deque(maxlen=15)
+        self.decision_ts: "deque[float]" = deque(maxlen=4000)
+        self.messages: "deque[Dict[str, Any]]" = deque(maxlen=12)
+        self.cmds: "OrderedDict[str, Dict[str, Any]]" = OrderedDict()
+
+    def _cmd(self, cid: str) -> Dict[str, Any]:
+        d = self.cmds.get(cid)
+        if d is None:
+            d = self.cmds[cid] = {}
+            while len(self.cmds) > 500:
+                self.cmds.popitem(last=False)
+        return d
+
+    def refresh(self) -> None:
+        with self.lock:
+            r1, evs = self.events.poll()
+            r2, decs = self.decisions_f.poll()
+            if r1 or r2:                                   # a log was replaced: rebuild from the start next time
+                self._clear()
+                self.events = _Follow(self.events.path, self.events.keep)
+                self.decisions_f = _Follow(self.decisions_f.path, self.decisions_f.keep)
+                _, evs = self.events.poll()
+                _, decs = self.decisions_f.poll()
+            for e in decs:
+                if "rid" not in e:
+                    continue
+                d = (e.get("data") or {}).get("decision") or {}
+                ch = d.get("chosen") or {}
+                self.decisions.append({"decision_id": d.get("decision_id"), "ts": d.get("ts"),
+                                       "operation": ch.get("operation"), "provenance": ch.get("provenance")})
+                try:
+                    self.decision_ts.append(float(d.get("ts") or e.get("ts") or 0.0))
+                except (TypeError, ValueError):
+                    pass
+            for e in evs:
+                if "rid" not in e:
+                    continue
+                t, data, ts = e.get("type"), e.get("data") or {}, e.get("ts")
+                if t == "observation":
+                    o = data.get("observation") or {}
+                    if e.get("trust") == "operator" and o.get("kind") == "event" and str(o.get("text") or "").strip():
+                        self.messages.append({"ts": o.get("ts"), "text": str(o.get("text"))[:1000],
+                                              "cmd_id": (o.get("data") or {}).get("operator_cmd_id", "")})
+                elif t == "operator_command" and data.get("id"):
+                    self._cmd(str(data["id"])).update(received_at=ts, ok=bool(data.get("ok")),
+                                                      detail=str(data.get("detail") or "")[:300],
+                                                      authenticated=bool(data.get("authenticated")))
+                elif t == "operator_reply" and data.get("cmd_id"):
+                    self._cmd(str(data["cmd_id"])).update(
+                        replied_at=ts, reply=str(data.get("reply") or ""),
+                        reply_info={k: data.get(k) for k in ("latent_conditioned", "in_window", "window_items",
+                                                             "adapter_version", "seconds")})
+                elif t == "operator_reply_unavailable" and data.get("cmd_id"):
+                    self._cmd(str(data["cmd_id"])).update(reply_unavailable=str(data.get("reason") or ""),
+                                                          unavailable_at=ts)
+                elif t == "operator_message_incorporated" and data.get("cmd_id"):
+                    self._cmd(str(data["cmd_id"])).update(incorporated_at=ts,
+                                                          decision_id=str(data.get("decision_id") or ""))
+
+    def first_decision_after(self, ts: float) -> Optional[float]:
+        for t in self.decision_ts:
+            if t > ts:
+                return t
+        return None
+
+
+_VIEWS: "OrderedDict[str, RunView]" = OrderedDict()
+_VIEWS_LOCK = threading.Lock()
+
+
+def run_view(run_dir: str) -> RunView:
+    with _VIEWS_LOCK:
+        v = _VIEWS.get(run_dir)
+        if v is None:
+            v = _VIEWS[run_dir] = RunView(run_dir)
+            while len(_VIEWS) > 4:
+                _VIEWS.popitem(last=False)
+        else:
+            _VIEWS.move_to_end(run_dir)
+    v.refresh()
+    return v
+
+
+def lifecycle(entry: Dict[str, Any], view: Optional[RunView]) -> Dict[str, Any]:
+    """One command of the history with its stages (unix times; None = not reached) and its current status."""
+    res = entry.get("result") or {}
+    cid, cmd = str(res.get("id") or ""), str(entry.get("cmd") or "")
+    out: Dict[str, Any] = {"id": cid, "cmd": cmd, "text": entry.get("text", ""), "reason": entry.get("reason", ""),
+                           "run_dir": entry.get("run_dir", ""), "run_id": os.path.basename(entry.get("run_dir", "")),
+                           "stages": {"submitted": entry.get("t") if res.get("ok") else None, "received": None,
+                                      "incorporated": None, "completed": None}}
+    if not res.get("ok"):
+        out.update(status="not_submitted", detail=str(res.get("error") or ""))
+        return out
+    st = out["stages"]
+    rec = (view.cmds.get(cid) if view is not None and cid else None) or {}
+    if rec.get("received_at") is None:
+        out["status"] = "submitted"
+        return out
+    st["received"] = rec["received_at"]
+    if not rec.get("ok"):
+        out.update(status="refused", detail=rec.get("detail", ""))
+        return out
+    if cmd != "message":
+        st["completed"] = rec["received_at"]
+        out.update(status="completed", detail=rec.get("detail", ""))
+        return out
+    if rec.get("incorporated_at") is not None:
+        st["incorporated"] = rec["incorporated_at"]
+        out["decision_id"] = rec.get("decision_id", "")
+    elif view is not None:                                 # a run without the explicit record: a decision after
+        later = view.first_decision_after(float(rec["received_at"]))   # receipt read the window that held it
+        if later is not None:
+            st["incorporated"], out["incorporated_inferred"] = later, True
+    if rec.get("reply"):
+        out.update(reply=rec["reply"], reply_info=rec.get("reply_info") or {}, replied_at=rec.get("replied_at"))
+    if rec.get("reply_unavailable"):
+        out["reply_unavailable"] = rec["reply_unavailable"]
+    if out.get("reply") and st["incorporated"] is not None:
+        st["completed"] = max(float(rec.get("replied_at") or 0.0), float(st["incorporated"]))
+        out["status"] = "completed"
+    elif st["incorporated"] is not None:
+        out["status"] = "incorporated"
+    else:
+        out["status"] = "received"
+    return out
+
+
+def conversation(history: str, n: int = 60) -> List[Dict[str, Any]]:
+    out, views = [], {}
+    for e in read_history(history, n):
+        rd = str(e.get("run_dir") or "")
+        if rd not in views:
+            views[rd] = run_view(rd) if rd and os.path.isdir(rd) else None
+        out.append(lifecycle(e, views[rd]))
+    return out
 
 
 def _recent_decisions(r: RunReader, n: int) -> List[Dict[str, Any]]:
@@ -90,10 +307,17 @@ def _open_requests(run_dir: str) -> List[Dict[str, Any]]:
             for d in latest.values() if d.get("status") == "open"]
 
 
+def _activity(a: Any) -> Dict[str, Any]:
+    if not isinstance(a, dict):
+        return {}
+    return {"what": str(a.get("phase") or ""), "detail": str(a.get("detail") or "")[:200], "since": a.get("since")}
+
+
 def build_state(run_dir: str) -> Dict[str, Any]:
     if not run_dir or not os.path.isdir(run_dir):
         return {"ok": False, "error": "no active run", "run_dir": run_dir}
     r = RunReader(run_dir)
+    view = run_view(run_dir)
     st = r.state() or {}
     task = st.get("task") or {}
     success = task.get("success") if isinstance(task.get("success"), dict) else {}
@@ -113,9 +337,10 @@ def build_state(run_dir: str) -> Dict[str, Any]:
         "limits": {k: {"used": v.get("used"), "limit": v.get("limit")}
                    for k, v in limits.items() if isinstance(v, dict)},
         "awaiting_operator": st.get("awaiting_operator"),
+        "activity": _activity(st.get("activity")),
         "obstacles_open": st.get("obstacles_open"),
-        "recent_decisions": _recent_decisions(r, 15),
-        "messages_seen": _operator_messages_seen(r, 12),
+        "recent_decisions": list(view.decisions),
+        "messages_seen": list(view.messages),
         "open_requests": _open_requests(run_dir),
         "updated_at": st.get("updated_at"),
         "server_time": time.time(),
@@ -193,7 +418,15 @@ def make_handler(pointer: str, override: str, history: str):
                 self.wfile.write(data)
                 return
             if path == "/api/state":
-                self._json(200, build_state(resolve_run(pointer, override)))
+                st = build_state(resolve_run(pointer, override))
+                try:
+                    st["conversation"] = conversation(history, 60)
+                except Exception as e:  # noqa: BLE001 - the status view never fails on the conversation
+                    st["conversation_error"] = f"{type(e).__name__}: {e}"
+                self._json(200, st)
+                return
+            if path == "/api/conversation":
+                self._json(200, {"ok": True, "conversation": conversation(history, 200)})
                 return
             if path == "/api/history":
                 self._json(200, {"ok": True, "history": read_history(history, 200)})
