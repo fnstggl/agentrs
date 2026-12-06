@@ -284,3 +284,13 @@ seeing this is a post-result change: E7/v3 (only the C7 scheduling rule changes:
 events, with a minimum count per kind) must be registered before a complete rerun of every criterion on fresh
 evaluation seeds, followed by an independent review. No criterion threshold changes.
 
+## D6-33 L1 marked PASSED-SCOPED; process rules from the L1-C review (2026-12-06)
+Independent review M1_L1C_REVIEW: L1-C ACCEPT (fresh-clone re-score bit-identical; independent statistics agree;
+no gaming: reaction energy is a state function, credit/energy attribution 0 mismatches over 7.1M checks). L1 is marked
+PASSED-SCOPED with the reviewer's wording (manifest scope_note); viability is opened as L1-V. Adopted process rules:
+(a) a registration that changes an acceptance criterion updates the manifest's criteria in the same commit, and when an
+earlier experiment on that requirement has failed, gets a DECISION_LOG entry at registration time; (b) run SHA256SUMS
+digests are committed before a seal is minted; SHA256SUMS is written after the final log line; stdout is never
+redirected into a scored output directory; (c) budget deviations are recorded: L1-C ran 3,060 updates per seed
+(50,135,040 agent-steps) vs the registry's 3,052 (+0.27%, identical for every seed, from rounding to whole updates).
+
