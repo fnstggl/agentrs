@@ -533,7 +533,11 @@ def _law_conditions(cfg, p, heat, excite, bond, matter):
     ex = excite if m2.excitation else zero
     deg = law.bond_degree(jnp, jnp.moveaxis(bond, 0, -1)) if m2.bonds else zero
     fields = law.cell_fields(jnp, heat, ex, deg, matter)                 # matter is species-major [K, H, W]
-    return law.eval_jax(p[m2spec.COND_PARAM], fields, int(law.budget_of(cfg).stack_max)) != 0
+    fields = lax.optimization_barrier(fields)          # built once (neighbour sums), not re-derived per READ
+    cond = law.eval_jax(p[m2spec.COND_PARAM], fields, int(law.budget_of(cfg).stack_max)) != 0
+    # materialise the [R, H, W] masks once: unmaterialised, XLA re-derives the unrolled stack machine inside each
+    # reaction's fusion (measured ~11x the isolated evaluation cost)
+    return lax.optimization_barrier(cond)
 
 
 def to_internal(s: dict) -> dict:
