@@ -66,7 +66,7 @@ def _count_actions(w, spec) -> dict:
 
 def run_machine_scenario(backend, state, design: MachineDesign, layout: MachineLayout | None = None,
                          supply: dict | None = None, horizon: int = 64, n_act: int = 10,
-                         harvest: tuple = (45, 55), max_ticks: int = 6000) -> dict:
+                         harvest: tuple = (45, 55), max_ticks: int = 6000, idle_must_be_zero: bool = True) -> dict:
     t_start = time.time()
     layout = layout or MachineLayout()
     sp = backend.spec
@@ -74,13 +74,14 @@ def run_machine_scenario(backend, state, design: MachineDesign, layout: MachineL
     s_marks0 = int((np.asarray(state["cell_mark"]) > 0).sum())
     hashes_before = simulator_hashes()
     w = TrackDWorld(backend, state)
-    prefer = list((supply or {}).values())
+    prefer = [c for v in (supply or {}).values() for c in (v if isinstance(v, list) else [v])]
     sites = layout.wire + layout.chamber + layout.pile
     s = design.bond_strength
     period = design.period
     res: dict = {"track": TRACK, "backend": backend.describe(), "design": design.to_json(),
                  "layout": layout.to_json(), "horizon": horizon,
-                 "setup": {"bonds": s_bonds0, "marks": s_marks0, "artifacts": len(w.ts.live_ids())}}
+                 "setup": {"bonds": s_bonds0, "marks": s_marks0, "artifacts": len(w.ts.live_ids())},
+                 "idle_must_be_zero": idle_must_be_zero}
 
     # ------------------------------------------------------------------ E3: chamber from loose matter (agent 1)
     C1, C2 = layout.chamber
@@ -125,30 +126,34 @@ def run_machine_scenario(backend, state, design: MachineDesign, layout: MachineL
                  "composite_parts": sorted(int(v) for v in np.unique(w.ts.part[w.ts.art == comp_id]) if v > 0)}
 
     # ------------------------------------------------------------------ inert placebo pile + PUSH (agent 0)
-    pile = layout.pile
-    pile_bonds = [(pile[0], pile[1], 1), (pile[2], pile[3], 1), (pile[0], pile[2], 1), (pile[1], pile[3], 1)]
-    w.run({0: build(w, 0, [(c, design.inert_units) for c in pile], pile_bonds, protected=sites, prefer=prefer)},
-          max_ticks)
-    pile_id = w.art_at(pile[0])
-    pushes = {}
-    e_before = int(w.state["agent_energy"][0])
-    w.run({0: push_from(w, 0, (pile[0][0], pile[0][1] - 1), 1, walk_avoid=set(pile))}, max_ticks)
-    pushes["pile_east"] = {"ok": w.ok_log[-1][0], "id_before": pile_id, "id_after": w.art_at((pile[0][0],
-                                                                                              pile[0][1] + 1)),
-                           "push_mass": int(np.asarray(w.last_events["push_mass"])[0]),
-                           "energy_spent": e_before - int(w.state["agent_energy"][0])}
-    moved = [(c[0], c[1] + 1) for c in pile]
-    obstacle = (moved[1][0], moved[1][1] + 1)
-    k_obs = next(iter(design.inert_units))
-    w.run({0: place_cells(w, 0, [(obstacle, {k_obs: 1})], protected=set(sites) | set(moved), prefer=prefer)},
-          max_ticks)
-    w.run({0: push_from(w, 0, (moved[0][0], moved[0][1] - 1), 1, walk_avoid=set(moved))}, max_ticks)
-    pushes["pile_into_obstacle"] = {"ok": w.ok_log[-1][0]}
+    pile_id_now = None
+    if design.inert_units is not None:
+        pile = layout.pile
+        pile_bonds = [(pile[0], pile[1], 1), (pile[2], pile[3], 1), (pile[0], pile[2], 1), (pile[1], pile[3], 1)]
+        w.run({0: build(w, 0, [(c, design.inert_units) for c in pile], pile_bonds, protected=sites,
+                        prefer=prefer)}, max_ticks)
+        pile_id = w.art_at(pile[0])
+        pushes = {}
+        e_before = int(w.state["agent_energy"][0])
+        w.run({0: push_from(w, 0, (pile[0][0], pile[0][1] - 1), 1, walk_avoid=set(pile))}, max_ticks)
+        pushes["pile_east"] = {"ok": w.ok_log[-1][0], "id_before": pile_id,
+                               "id_after": w.art_at((pile[0][0], pile[0][1] + 1)),
+                               "push_mass": int(np.asarray(w.last_events["push_mass"])[0]),
+                               "energy_spent": e_before - int(w.state["agent_energy"][0])}
+        moved = [(c[0], c[1] + 1) for c in pile] if pushes["pile_east"]["ok"] else list(pile)
+        obstacle = (moved[1][0], moved[1][1] + 1)
+        k_obs = next(iter(design.inert_units))
+        w.run({0: place_cells(w, 0, [(obstacle, {k_obs: 1})], protected=set(sites) | set(moved), prefer=prefer)},
+              max_ticks)
+        w.run({0: push_from(w, 0, (moved[0][0], moved[0][1] - 1), 1, walk_avoid=set(moved))}, max_ticks)
+        pushes["pile_into_obstacle"] = {"ok": w.ok_log[-1][0]}
+        pile_id_now = w.art_at(moved[0])
+    else:
+        pushes = {"skipped": "no inert bondable material in this world"}
     n_comp = int((w.ts.art == comp_id).sum())
     w.run({0: push_from(w, 0, layout.pad_stand, 1)}, max_ticks)
     pushes["composite_too_large"] = {"ok": w.ok_log[-1][0], "composite_cells": n_comp,
                                      "push_max_cells": int(sp.push_max_cells)}
-    pile_id_now = w.art_at(moved[0])
     res["push"] = pushes
 
     # ------------------------------------------------------------------ E5: positions, checkpoint S0, probes
@@ -163,15 +168,17 @@ def run_machine_scenario(backend, state, design: MachineDesign, layout: MachineL
     F_comp = footprint(ts0, comp_id)
     F_wire = footprint(ts0, comp_id, part=wire_id)
     F_chamber = footprint(ts0, comp_id, part=chamber_id, exact_part=True)
-    F_pile = footprint(ts0, pile_id_now)
-    main = pr.probe_with_controls(backend, S0.state, F_comp, seq, horizon, "unbond", placebo=F_pile, placebo_kind="inert_artifact")
+    F_pile = footprint(ts0, pile_id_now) if pile_id_now else None
+    main = pr.probe_with_controls(backend, S0.state, F_comp, seq, horizon, "unbond", placebo=F_pile,
+                                  placebo_kind="inert_artifact" if F_pile is not None else "loose_matter")
     probes = {
         "composite_unbond": pr.compact(main),
         "composite_excise": pr.compact(pr.run_branches(backend, S0.state, F_comp, "excise", horizon, seq)),
         "composite_relocate": pr.compact(pr.run_branches(backend, S0.state, F_comp, "relocate", horizon, seq)),
         "wire_part_unbond": pr.compact(pr.run_branches(backend, S0.state, F_wire, "unbond", horizon, seq)),
         "chamber_part_unbond": pr.compact(pr.run_branches(backend, S0.state, F_chamber, "unbond", horizon, seq)),
-        "inert_pile_excise": pr.compact(pr.run_branches(backend, S0.state, F_pile, "excise", horizon, seq)),
+        "inert_pile_excise": (pr.compact(pr.run_branches(backend, S0.state, F_pile, "excise", horizon, seq))
+                              if F_pile is not None else None),
         "loose_matter_placebo_unbond": pr.compact(pr.run_branches(
             backend, S0.state, pr.loose_matter_placebo(S0.state, F_comp), "unbond", horizon, seq)),
         "loose_matter_placebo_excise": pr.compact(pr.run_branches(
@@ -238,11 +245,13 @@ def evaluate_criteria(res: dict) -> dict:
         main["test"]["first_divergence"]["O2"] is not None
     c["E5.effect_size"] = (main["test"]["reactions"][0] - main["test"]["reactions"][1]) >= 4
     c["E5.null_zero"] = all(v is None for v in main["null"]["first_divergence"].values())
-    c["E5.inert_placebo_zero"] = not main["placebo"]["functional"]
+    c["E5.inert_placebo_zero"] = (not main["placebo"]["functional"]) if main["placebo"]["kind"] == \
+        "inert_artifact" else None
     c["E5.loose_placebo_zero"] = not e5["probes"]["loose_matter_placebo_unbond"]["functional"]
-    c["E5.idle_control_zero"] = e5["idle_control"]["reactions"] == 0
+    c["E5.idle_control_zero"] = e5["idle_control"]["reactions"] == 0 if res.get("idle_must_be_zero", True) else \
+        e5["idle_control"]["reactions"] <= main["test"]["reactions"][0] - 4
     c["E5.invariants_exact"] = all(all(v for v in p.get("invariants", p.get("test", {}).get("invariants", {})).values())
                                    for p in [main["test"], main["null"], main["placebo"]]) and \
         e5["factual"]["invariant_failures"] == 0
-    c["all"] = all(c.values())
+    c["all"] = all(v for v in c.values() if v is not None)
     return c

@@ -181,7 +181,7 @@ def place_cells(w, i: int, cells_units, protected=(), prefer=()):
                 batch = min(batch, cap - other)
                 yield from gather(w, i, k, max(need, min(batch, cap)), protected, prefer)
             yield from goto_face(w, i, cell)
-            while int(w.state["cell_matter"][cell][k]) < u:
+            for _ in range(need):                         # count releases: matter may react away meanwhile
                 yield w.spec.a_release(k)
                 if not w.last_ok(i):
                     raise ScriptError(f"agent {i}: RELEASE of species {k} at {cell} failed")

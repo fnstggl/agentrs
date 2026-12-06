@@ -68,7 +68,7 @@ class MachineLayout:
 class MachineDesign:
     wire_units: dict
     chamber_units: dict
-    inert_units: dict
+    inert_units: dict | None
     bond_strength: int
     reaction: int
     product: int
@@ -78,7 +78,7 @@ class MachineDesign:
     def to_json(self) -> dict:
         d = asdict(self)
         for k in ("wire_units", "chamber_units", "inert_units"):
-            d[k] = {str(a): int(b) for a, b in d[k].items()}
+            d[k] = None if d[k] is None else {str(a): int(b) for a, b in d[k].items()}
         return d
 
 
@@ -202,9 +202,13 @@ def _compositions(K: int, max_species: int = 2, max_units: int = 3):
 
 
 def find_design(backend, state, layout: MachineLayout, n_sets: int = 6, period: int = 4, n_act: int = 10,
-                max_candidates: int = 400) -> MachineDesign:
+                max_candidates: int = 400, idle_max: int | None = 0, min_gain: int = 4,
+                require_inert: bool = True) -> MachineDesign:
     """Search wire materials (fewest units first), then excitation-sensitive reactions and chamber recipes, then an
-    inert pile material, testing each by scratch simulation. Raises LookupError if no machine is found."""
+    inert pile material, testing each by scratch simulation. A chamber qualifies when activation adds at least
+    ``min_gain`` reactions over the idle run and (unless ``idle_max`` is None) the idle run has at most
+    ``idle_max``. Without an inert material the design has ``inert_units = None`` (the scenario then uses only the
+    loose-matter placebo) unless ``require_inert``. Raises LookupError if no machine is found."""
     P = backend.params
     sp = backend.spec
     K = sp.K
@@ -243,9 +247,15 @@ def find_design(backend, state, layout: MachineLayout, n_sets: int = 6, period: 
                     cu[int(cat[r])] = cu.get(int(cat[r]), 0) + 1
                 if sum(cu.values()) > cap or not (bondable(P, cu, cu) and bondable(P, wu, cu)):
                     continue
-                tried["chamber"] += 1
-                ct = chamber_test(backend, state, layout, wu, cu, strength, r, n_act, period)
-                if ct["activated"]["reactions"] >= 4 and ct["idle"]["reactions"] == 0:
+                ok = False
+                for s2 in range(strength, bond_max + 1):   # the chamber's own threshold may need stronger bonds
+                    tried["chamber"] += 1
+                    ct = chamber_test(backend, state, layout, wu, cu, s2, r, n_act, period)
+                    gain = ct["activated"]["reactions"] - ct["idle"]["reactions"]
+                    if gain >= min_gain and (idle_max is None or ct["idle"]["reactions"] <= idle_max):
+                        ok, s_used = True, s2
+                        break
+                if ok:
                     product = int(np.argmax(prod[r] - reac[r]))
                     for iu in sorted(_compositions(K, 1), key=lambda u: (sum(u.values()), sorted(u.items()))):
                         k = next(iter(iu))
@@ -255,8 +265,12 @@ def find_design(backend, state, layout: MachineLayout, n_sets: int = 6, period: 
                         it = inert_test(backend, state, layout, iu)
                         if it["fired"] == 0 and it["reactions"] == 0:
                             return MachineDesign(wire_units=wu, chamber_units=cu, inert_units=iu,
-                                                 bond_strength=strength, reaction=r, product=product, period=period,
+                                                 bond_strength=s_used, reaction=r, product=product, period=period,
                                                  scratch={"wire": wt, "chamber": ct, "inert": it, "tried": tried})
+                    if not require_inert:
+                        return MachineDesign(wire_units=wu, chamber_units=cu, inert_units=None,
+                                             bond_strength=s_used, reaction=r, product=product, period=period,
+                                             scratch={"wire": wt, "chamber": ct, "inert": None, "tried": tried})
     raise LookupError(f"no wire + chamber machine found (tried {tried})")
 
 

@@ -115,3 +115,126 @@ def prototype_world(H: int = 24, W: int = 32, supply_units: int = 40):
         supply[k] = cell
     return cfg, P, st, {"variant": "prototype", "species": dict(zip("EIXYZG", range(6))), "supply": supply,
                         "setup": "prototype world (DRAFT semantics), same setup as designed_world"}
+
+
+# ---------------------------------------------------------------------------------------------- generated worlds
+def generated_world(seed: int, H: int = 24, W: int = 32, warmup: int = 300, energy: int = 4000,
+                    layout: str = "window"):
+    """A v2 world from the generator (crucible6.gen, contract v2 section 4: generated chemistry AND generated v2
+    laws, admitted), warmed up by ``warmup`` ticks of its own dynamics (agents WAIT; the world starts cold), then the
+    Track D setup: a build layout is chosen (``"window"``: a placement whose chamber heat lies inside some
+    excitation-sensitive reaction's window, see ``window_layout``; ``"default"``: MachineLayout()), the build area, supply rows and agents' cells are cleared of matter, bonds and
+    marks, and the two agents are placed at (1, 1) and (H-2, 1) with ``energy``. rock_fraction = 0 so a layout fits
+    (terrain is not what is tested). Supply piles are added after the design is known (``add_supply``)."""
+    from ... import ref
+    from ...gen.admission import generate_admitted
+    from ...gen.schema2 import v2_config
+    from .design import MachineLayout
+    cfg = v2_config(height=H, width=W, n_agents=2, rock_fraction=0.0, agent_energy_cap=energy,
+                    agent_energy_init=energy)
+    params, state0, report, seed_used = generate_admitted(cfg, seed)
+    s = state0
+    acts = np.zeros(cfg.n_agents, np.int32)
+    for _ in range(int(warmup)):
+        s, _ = ref.step(cfg, params, s, acts)
+    s = {k: np.array(v, copy=True) for k, v in s.items()}
+    lay = MachineLayout() if layout == "default" else window_layout(s, params, H, W)
+    y0, x0, y1, x1 = lay.box(1)
+    py, px = lay.pile_origin
+    for sl in ((slice(max(0, y0), y1 + 1), slice(max(0, x0), x1 + 1)), (slice(py - 1, py + 3), slice(px - 1, px + 5)),
+               (slice(H - 5, H - 1), slice(1, W - 1))):
+        s["cell_matter"][sl] = 0
+        s["cell_bond"][sl] = 0
+        s["cell_mark"][sl] = 0
+        s["cell_excite"][sl] = 0
+    for i, pos in enumerate(((1, 1), (H - 2, 1))):
+        s["cell_matter"][pos] = 0
+        s["agent_pos"][i] = pos
+        s["agent_dir"][i] = 1
+        s["agent_alive"][i] = 1
+        s["agent_energy"][i] = energy
+    heat = s["cell_heat"]
+    info = {"variant": f"generated:{seed}", "seed_used": int(seed_used), "species": None, "supply": {},
+            "layout": lay, "chamber_heat": [int(heat[c]) for c in lay.chamber],
+            "wire_heat_min": int(min(heat[c] for c in lay.wire)),
+            "heat_range": [int(heat.min()), int(heat.max())],
+            "setup": f"gen.generate_admitted(seed={seed}) v2 world {H}x{W}, rock_fraction 0; {warmup} warm-up ticks "
+                     f"(agents WAIT); layout '{layout}'; build area, supply rows and agent cells cleared of "
+                     f"matter/bonds/marks; agents at (1,1), ({H - 2},1) with energy {energy}; supply piles of the "
+                     "design's species added"}
+    return cfg, params, s, info
+
+
+def reaction_windows(params) -> list:
+    """Per excitation-sensitive reaction r: the chamber heat window [lo, hi] in which r runs only when the cell is
+    excited (privileged law reading): lo = max(ex_energy + 2 (L5 firing needs ex_energy + 1), activation - ex_drop,
+    -delta_e for endothermic r), hi = activation - 1 (idle cells stay below activation)."""
+    out = []
+    e = int(params["ex_energy"])
+    for r in range(int(np.asarray(params["rx_reactants"]).shape[0])):
+        drop = int(params["rx_ex_drop"][r])
+        if drop <= 0:
+            continue
+        act, de = int(params["rx_activation"][r]), int(params["rx_delta_e"][r])
+        lo, hi = max(e + 2, act - drop, -de if de < 0 else 0), act - 1
+        if lo <= hi:
+            out.append((r, lo, hi))
+    return out
+
+
+def window_layout(state, params, H: int, W: int):
+    """The MachineLayout (pile 3 rows below the wire) whose two chamber cells lie inside the widest-margin heat
+    window of some excitation-sensitive reaction while every wire cell can fire (heat >= ex_energy + 2); without any
+    such placement, the coldest placement whose chamber can still fire. Clear of the supply rows."""
+    from .design import MachineLayout
+    heat = np.asarray(state["cell_heat"], np.int64)
+    e = int(params["ex_energy"])
+    wins = reaction_windows(params)
+    best, fallback = None, None
+    for row in range(2, H - 9):
+        for x0 in range(2, W - 12):
+            lay = MachineLayout(row=row, x0=x0, pile_origin=(row + 3, x0 + 2))
+            if min(heat[c] for c in lay.wire) < e + 2:
+                continue
+            hs = [int(heat[c]) for c in lay.chamber]
+            for r, lo, hi in wins:
+                if lo <= min(hs) and max(hs) <= hi:
+                    margin = min(min(hs) - lo, hi - max(hs))
+                    key = (-margin, row, x0)
+                    if best is None or key < best[0]:
+                        best = (key, lay)
+            if min(hs) >= e + 2:
+                key = (max(hs), row, x0)
+                if fallback is None or key < fallback[0]:
+                    fallback = (key, lay)
+    return best[1] if best else (fallback[1] if fallback else MachineLayout())
+
+
+def add_supply(cfg, params, state, design, margin: int = 6, n_layout_piles: int = 4):
+    """Setup: loose piles of every species the design needs on the bottom rows (split so no cell is solid)."""
+    s = {k: np.array(v, copy=True) for k, v in state.items()}
+    H, W = s["cell_heat"].shape
+    need: dict = {}
+    for units, n in ((design.wire_units, 7), (design.chamber_units, 2), (design.inert_units or {}, n_layout_piles)):
+        for k, u in units.items():
+            need[int(k)] = need.get(int(k), 0) + int(u) * n
+    if design.inert_units:
+        k = next(iter(design.inert_units))
+        need[int(k)] += 1
+    mass = np.asarray(params["species_mass"], np.int64)
+    cells = [(y, x) for y in (H - 3, H - 4) for x in range(2, W - 2, 2)]
+    supply: dict = {}
+    j = 0
+    for k in sorted(need):
+        left = need[k] + margin
+        per = max(1, (int(cfg.solid_mass) - 1) // max(1, int(mass[k])))
+        while left > 0:
+            if j >= len(cells):
+                raise ValueError("not enough supply cells")
+            c = cells[j]
+            j += 1
+            n = min(left, per)
+            s["cell_matter"][c][k] += n
+            supply.setdefault(k, []).append(c)
+            left -= n
+    return s, supply

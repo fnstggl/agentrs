@@ -22,7 +22,7 @@ import numpy as np
 from ..backends import prototype_backend, ref_backend
 from .design import MachineLayout, find_design
 from .machine import run_machine_scenario, simulator_hashes
-from .worlds import LIMIT_VARIANTS, VARIANTS, designed_world, prototype_world
+from .worlds import LIMIT_VARIANTS, VARIANTS, add_supply, designed_world, generated_world, prototype_world
 
 SCHEMA = "crucible6.trackd.e345/1"
 
@@ -65,6 +65,7 @@ def summarize(res: dict) -> dict:
                "idle_reactions": e5["idle_control"]["reactions"],
                "harvested_product": e5["factual"]["agent1_carry_product"],
                "excise_functional": e5["probes"]["composite_excise"]["functional"],
+               "placebo_kind": main["placebo"]["kind"],
                "relocate_functional": e5["probes"]["composite_relocate"]["functional"],
                "dependency_depth": e5["dependency"]["depth"], "probe_sink": e5["main_probe_sink"]},
         "reuse": res["lineage"]["reuse"],
@@ -74,6 +75,26 @@ def summarize(res: dict) -> dict:
 
 
 def run_variant(variant: str, backend_name: str, horizon: int) -> dict:
+    """One world: a designed variant, ``generated:<seed>`` (gen v2 world, coldest layout, relaxed designer:
+    activation must add >= 4 reactions over idle; inert placebo optional), or the prototype."""
+    t = time.time()
+    if variant.startswith("generated:"):
+        cfg, params, state, info = generated_world(int(variant.split(":", 1)[1]))
+        be = ref_backend(cfg, params)
+        lay = info["layout"]
+        try:
+            design = find_design(be, state, lay, idle_max=None, require_inert=False, max_candidates=200)
+        except LookupError as e:
+            return {"no_design": str(e), "world": {"variant": variant, "setup": info["setup"],
+                                                   "chamber_heat": info["chamber_heat"],
+                                                   "heat_range": info["heat_range"]}}
+        state, supply = add_supply(cfg, params, state, design)
+        res = run_machine_scenario(be, state, design, lay, supply=supply, horizon=horizon, idle_must_be_zero=False)
+        res["design_wall_s"] = round(time.time() - t - res["wall_s"], 2)
+        res["world"] = {"variant": variant, "setup": info["setup"], "seed_used": info["seed_used"],
+                        "chamber_heat": info["chamber_heat"], "heat_range": info["heat_range"],
+                        "cfg_json": cfg.to_json()}
+        return res
     if backend_name == "prototype":
         cfg, params, state, info = prototype_world()
         be = prototype_backend(cfg, params)
@@ -81,7 +102,6 @@ def run_variant(variant: str, backend_name: str, horizon: int) -> dict:
         cfg, params, state, info = designed_world(variant)
         be = ref_backend(cfg, params)
     lay = MachineLayout()
-    t = time.time()
     design = find_design(be, state, lay)
     res = run_machine_scenario(be, state, design, lay, supply=info["supply"], horizon=horizon)
     res["design_wall_s"] = round(time.time() - t - res["wall_s"], 2)
@@ -93,6 +113,7 @@ def run_variant(variant: str, backend_name: str, horizon: int) -> dict:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--variants", default="all", help="comma list of designed-world variants, 'all', or 'limits'")
+    ap.add_argument("--generated", default="", help="comma list of generator seeds (gen v2 worlds; replaces --variants)")
     ap.add_argument("--backend", default="ref", choices=("ref", "prototype"))
     ap.add_argument("--horizon", type=int, default=64, help="probe horizon N (fixed in the registry, ruling L10)")
     ap.add_argument("--kind", default="pilot", choices=("pilot", "evidence"))
@@ -101,6 +122,8 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
     names = (list(VARIANTS) if a.variants == "all" else list(LIMIT_VARIANTS) if a.variants == "limits"
              else a.variants.split(","))
+    if a.generated:
+        names = [f"generated:{x}" for x in a.generated.split(",")]
     if a.backend == "prototype":
         names = ["prototype"]
     git = _git()
@@ -119,7 +142,12 @@ def main(argv=None) -> int:
     t0 = time.time()
     for v in names:
         res = run_variant(v, a.backend, a.horizon)
+        if "no_design" in res:
+            out["variants"][v] = {"checks": {"all": False}, "no_design": res["no_design"], "world": res["world"]}
+            print(f"{v}: no machine found ({res['no_design'][:80]})", file=sys.stderr)
+            continue
         out["variants"][v] = summarize(res)
+        out["variants"][v]["world"] = {k: res["world"][k] for k in res["world"] if k != "cfg_json"}
         if a.full:
             out["full"][v] = res
         print(f"{v}: all={res['checks']['all']} E5={res['E5']['verdict']} "
