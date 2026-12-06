@@ -21,10 +21,11 @@ evidence, fix commit and regression test when fixed.
   a root-owned copy of a self-contained client SDK (+ two control modules), a filtered site-packages view, and the
   host refuses to start if any jail path would expose the package or the repo.
 
-### C6-REC-3 (high, open): research/v5/hosted.HostedLearner jail still exposes the whole source tree
+### C6-REC-3 (high, FIXED): research/v5/hosted.HostedLearner jail still exposed the whole source tree
 * area: legacy isolation, crucible/src/crucible/research/v5/hosted.py (same pattern as C6-REC-2)
-* owner: WS-O (next)
+* fixed: d2d8438b9 on feat/crucible-5-recovered (DEF-O-32): shared SDK-only learner jail, one uid per hosted learner
 
-### C6-REC-4 (high, open): experience.remote.evaluate runs the learner unjailed as the evaluator's uid
+### C6-REC-4 (high, FIXED): experience.remote.evaluate ran the learner unjailed as the evaluator's uid
 * area: legacy isolation, crucible/src/crucible/experience/remote.py
-* owner: WS-O (next); Crucible 6 must not inherit this (ISOLATION_DESIGN.md)
+* fixed: d2d8438b9 on feat/crucible-5-recovered (DEF-O-33): learner runs in LearnerHost under a separate uid; fails closed
+  without the jail; before the fix the learner read the sealed salt and 529 /proc entries, after: none
