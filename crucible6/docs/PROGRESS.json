@@ -60,11 +60,16 @@
      "merge": "16f0500cd",
      "what": "generator + reference backend",
      "lead_verification": "72 tests passed on merged tree; independent spot check 6 fresh worlds x 300 ticks: exact energy/atom balance, bit-identical reruns"
+    },
+    {
+     "branch": "c6/b",
+     "merge": "098cb5baf",
+     "what": "kernel persistence: canon C6S1, RunStore, replay with verification, forks, crash resume (E1/E12 evidence in tests)",
+     "lead_verification": "122 passed / 1 skipped (jaxb pending) on merged tree; independent: 600-tick ref run, replay from tick 0 reproduces final hash, fork ok, 1-bit action-log tamper -> LogCorrupt"
     }
    ],
    "running": [
-    "c6/m JAX backend (bit-equal vs ref reported at c1a6a17ae; C4 mirror pending)",
-    "c6/b kernel store",
+    "c6/m JAX backend (C4 mirror pending; B found jaxb != ref only in denergy at death, tick 112)",
     "c6/el env + learners"
    ]
   }
