@@ -213,10 +213,7 @@ def _code_commit() -> dict:
 
 def config_from_json(text: str) -> WorldConfig:
     """Inverse of ``WorldConfig.to_json`` (verified: re-serialising gives the identical string)."""
-    d = json.loads(text)
-    chem = ChemistryBudget(**d.pop("chemistry"))
-    d = {k: (tuple(v) if isinstance(v, list) else v) for k, v in d.items()}
-    cfg = WorldConfig(chemistry=chem, **d)
+    cfg = WorldConfig.from_json(text)       # v1 and v2 (m2 rebuilt as M2Config; V2-12)
     if cfg.to_json() != text:
         raise StoreError("config json does not round-trip through WorldConfig")
     return cfg

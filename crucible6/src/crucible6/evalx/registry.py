@@ -30,7 +30,7 @@ from typing import Any, Mapping
 
 MUTABLE_FIELDS = ("results", "status")
 # Fields a result may never carry: they belong to the registered criteria.
-CRITERIA_KEYS = ("hypothesis", "metric", "metrics", "thresholds", "threshold_preregistered", "criteria", "seeds",
+CRITERIA_KEYS = ("hypothesis", "metric", "metrics", "thresholds", "threshold_preregistered", "criteria", "decision_rule", "seeds",
                  "controls", "budget", "statistics", "procedure", "procedure_version")
 # "outputs" holds the evaluation outputs / metric values ("metrics" is the registered metric DEFINITION, a criteria
 # field, so a result never uses that key).
@@ -121,8 +121,10 @@ def validate_entry(entry: Mapping) -> list[str]:
         probs.append("missing hypothesis")
     if _empty(_get(entry, "metric", "metrics")):
         probs.append("missing metric(s)")
-    if _empty(_get(entry, "thresholds", "statistics.threshold_preregistered", "criteria")):
-        probs.append("missing preregistered thresholds (thresholds | statistics.threshold_preregistered | criteria)")
+    # decision_rule.PASS is the L1-A2 registry layout (lead integration fix, 2026-12-06)
+    if _empty(_get(entry, "thresholds", "statistics.threshold_preregistered", "criteria", "decision_rule.PASS")):
+        probs.append("missing preregistered thresholds (thresholds | statistics.threshold_preregistered | criteria | "
+                     "decision_rule.PASS)")
     if _empty(entry.get("controls")):
         probs.append("missing controls" + (" (engineering: negative controls showing the checks can fail)"
                                            if kind == "engineering" else ""))
