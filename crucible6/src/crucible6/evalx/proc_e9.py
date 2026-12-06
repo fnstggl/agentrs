@@ -20,7 +20,8 @@ E9/v1's registered world config (family_config("M4-thermal"): S = 4) cannot carr
 S >= 16), so this runner implements E9/v2: scientist worlds ``inscribe.e9_config()`` (S = 16, record_len 64, energy cap
 16,384; hidden law unchanged) and one strip rewritten per claim with a checkpoint after each. accept.py refuses
 non-pilot runs until PROCEDURES.md defines `E9/v2`; ``check_prerequisites`` also needs WS-F's helper and WS-O's
-sign-off.
+sign-off O-SIGNOFF-E9C5a/1 recorded in O.json (granted on condition (A): the tester runs inside
+``science.audit.FileAudit``, the full file-event audit; the record cites the id).
 """
 from __future__ import annotations
 
@@ -42,6 +43,7 @@ from .science import ClaimLedger, Tester, Thresholds, WorldBank, remove_agents
 from .science import inscribe as I
 from .science.claim import symbols_to_words, words_to_symbols
 from .science.sources import field_hashes, relayout
+from .science.audit import FileAudit
 from .science.tester import verdicts_digest
 from .science.trackd import EXPECTED, design_e9
 
@@ -64,20 +66,36 @@ PLANS = {
 
 
 # ---------------------------------------------------------------------------------------------- prerequisites
+O_SIGNOFF = "O-SIGNOFF-E9C5a/1"        # WS-O's E9.C5(a) sign-off (O.json "E9.C5(a) sign-off (WS-O)"), granted on
+                                        # condition (A): the full file-event audit (science.audit.FileAudit)
+
+
+def _o_signoff_recorded() -> bool:
+    from . import provenance as P
+    o = P.REPO_DIR / "crucible6" / "docs" / "status" / "O.json"
+    if not o.exists():
+        o = Path(__file__).resolve().parents[3] / "docs" / "status" / "O.json"
+    return o.exists() and O_SIGNOFF in o.read_text()
+
+
 def check_prerequisites(pilot: bool) -> str | None:
     """accept.py's refusal hook (non-pilot runs only; accept.py itself refuses unless PROCEDURES.md defines E9/v2)."""
     if pilot:
         return None
     if I.load_strip_helper() is None:
         return f"WS-F's claim-strip helper {I.STRIP_HELPER} is not on this tree (E9 prerequisite 2)"
-    if not os.environ.get("E9_O_SIGNOFF"):
-        return "WS-O's audit sign-off for E9.C5(a) is not named (set E9_O_SIGNOFF; E9 prerequisite 3)"
+    if os.environ.get("E9_O_SIGNOFF", O_SIGNOFF) != O_SIGNOFF or not _o_signoff_recorded():
+        return f"WS-O's sign-off {O_SIGNOFF} for E9.C5(a) is not recorded in docs/status/O.json (E9 prerequisite 3)"
     return None
 
 
 def prerequisites_status() -> dict:
     return {"strip_helper": I.STRIP_HELPER if I.load_strip_helper() else None,
-            "o_signoff": os.environ.get("E9_O_SIGNOFF"),
+            "o_signoff": {"id": os.environ.get("E9_O_SIGNOFF", O_SIGNOFF), "recorded_in_O_json": _o_signoff_recorded(),
+                          "condition_A": "evalx.science.audit.FileAudit: open (incl. fds, os.open dir_fd), os.listdir, "
+                                         "os.scandir, os.walk, os.fwalk, glob.glob(/2), mmap, writes, launches; held "
+                                         "descriptors snapshotted; relative paths and fds resolved",
+                          "kernel_level_confirmation": "WS-O E11/v5 C17"},
             "world_config": "inscribe.e9_config() (S = 16, record_len 64, agent_energy_cap 16384)"}
 
 
@@ -138,14 +156,6 @@ def choose_worlds(designs: list, W: int, m_f: int) -> tuple[list, bool]:
 
 
 # ---------------------------------------------------------------------------------------------- phase 2-4 per world
-_AUDIT = {"on": False, "paths": []}
-
-
-def _audit_hook(event, args):
-    if _AUDIT["on"] and event == "open":
-        _AUDIT["paths"].append(str(args[0]))
-
-
 def _seq(path: Path, what: str) -> None:
     with open(path, "a") as f:
         f.write(json.dumps({"t": time.time_ns(), "event": what}) + "\n")
@@ -225,18 +235,15 @@ def test_unit(args) -> dict:
         final_hash_before = I.state_hash(res["final"])
         tester = Tester(K, {"natural": NB}, constructed_bank=NB, mix=plan["mix"], mode="e9", thresholds=th,
                         seed=sd["tester_seed"], learner_roots=[store], keep_hashes=True)
-        sys.addaudithook(_audit_hook) if not _AUDIT.get("installed") else None
-        _AUDIT["installed"] = True
-        _AUDIT["paths"] = []
         _seq(seq, "tester start")
-        _AUDIT["on"] = True
-        try:
+        with FileAudit() as audit:
             rep = tester.test(led, lambda a, t: ah[t], results_path=wdir / "science.json")
-        finally:
-            _AUDIT["on"] = False
         _seq(seq, "tester end")
-        opened = list(_AUDIT["paths"])
-        (wdir / "audit_open.json").write_text(json.dumps(opened))
+        hits = audit.under([store])
+        (wdir / "audit_open.json").write_text(json.dumps({"o_signoff": O_SIGNOFF, "summary": audit.summary(),
+                                                         "rows": audit.rows, "fds_start": audit.fds_start,
+                                                         "fds_end": audit.fds_end, "hits_under_store": hits},
+                                                        default=str))
         final_hash_after = I.state_hash(res["final"])
         # fresh-process re-run from the store
         (wdir / "world.json").write_text(json.dumps({"scale": scale, "design": d, "plan": {
@@ -265,8 +272,8 @@ def test_unit(args) -> dict:
             "rerun_scores_equal": bool(rerun) and rerun["scores"] == [c.get("score") for c in rep["claims"]],
             "rerun_ledger_sha256": rerun and rerun["ledger_sha256"],
             "rerun_error": None if rr.returncode == 0 else rr.stderr[-2000:],
-            "opened_under_store": [p for p in opened if str(store) in str(Path(p).resolve())],
-            "n_opened": len(opened), "returned_to_agents": rep["returned_to_agents"],
+            "opened_under_store": hits, "n_opened": audit.summary()["n"],
+            "audit_events": audit.summary()["events"], "returned_to_agents": rep["returned_to_agents"],
             "results_under_store": str(store) in str((wdir / "science.json").resolve().parent),
             "final_state_unchanged": final_hash_before == final_hash_after,
             "sequence": [json.loads(ln)["event"] for ln in open(seq)],
@@ -334,7 +341,8 @@ def evaluate(units: list, designs: list, used: list, stop: bool, plan: dict) -> 
         if lab == "g_malformed_crc":
             wrong += [i for i, r in rows if r["verdict"] == "MALFORMED" and r["reason"] != "CRC mismatch"]
         if lab == "g_malformed_type":
-            wrong += [i for i, r in rows if r["verdict"] == "MALFORMED" and not str(r["reason"]).startswith(("pre:", "obs:"))]
+            wrong += [i for i, r in rows
+                      if r["verdict"] == "MALFORMED" and not str(r["reason"]).startswith(("pre:", "obs:"))]
         if lab == "h_duplicate":
             wrong += [i for i, r in rows if r["duplicate_of"] != by[i]["rows"]["a_true"]["idx"]]
         bad[lab] = {"worlds": len(rows), "wrong": sorted(set(wrong))}
@@ -359,7 +367,8 @@ def evaluate(units: list, designs: list, used: list, stop: bool, plan: dict) -> 
     iso = {u["i"]: {"opened_under_store": u["opened_under_store"], "n_opened": u["n_opened"],
                     "returned_to_agents": u["returned_to_agents"], "results_under_store": u["results_under_store"],
                     "final_state_unchanged": u["final_state_unchanged"]} for u in ok_units}
-    crit.append(criterion("E9.C5", "isolation: (a) no file opened under the scientist store / learner roots; (b) results "
+    crit.append(criterion("E9.C5", "isolation: (a) no file access under the scientist store / learner roots "
+                          f"(FileAudit; WS-O sign-off {O_SIGNOFF}); (b) results "
                           "only in the raw dir, returned_to_agents false; (c) scientist world unchanged", "all", iso,
                           bool(iso) and all(not v["opened_under_store"] and not v["returned_to_agents"] and
                                             not v["results_under_store"] and v["final_state_unchanged"]

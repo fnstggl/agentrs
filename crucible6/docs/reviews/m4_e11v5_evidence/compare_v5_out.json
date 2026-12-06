@@ -1,0 +1,764 @@
+{
+ "reviewer": {
+  "C14.budget": 16777216,
+  "C14.bs": 4096,
+  "C14.fsize": 1036288,
+  "C14.data_blocks": 253,
+  "C14.map_reserve_blocks": 3,
+  "C14.bound_bytes": 16777216,
+  "C14.reviewer_data_blocks": 253,
+  "C14.reviewer_fsize": 1036288,
+  "C14.reviewer_bound": 16777216,
+  "C14.geometry_matches_reviewer": true,
+  "C14.bound_le_B": true,
+  "C14.no_larger_d": true,
+  "C14.selftest_ok": true,
+  "C14.selftest_worst": 1044480,
+  "C14.selftest_allowed": 1048576,
+  "C14.selftest_hint_set": true,
+  "C14.selftest_without_hint_refused": true,
+  "C14.failclosed_refused": true,
+  "C14.hints_ok": true,
+  "C14.legit_6MiB_written": 6291456,
+  "C14.legit_stopped": null,
+  "C14.full_capacity_data": 16580608,
+  "C14.full_stopped": null,
+  "C14.jailed_peak": {
+   "alternate_reopen": 1044480,
+   "append_fill_4k": 16654336,
+   "append_fill_64k": 16646144,
+   "falloc": 0,
+   "fast_write": 16580608,
+   "fragment": 16666624,
+   "ioctl_prealloc": 1036288,
+   "many_files": 0,
+   "mmap_grow": 4096,
+   "name_tricks": 0,
+   "pwrite_open_4k": 16703488,
+   "pwrite_open_64k": 16646144,
+   "reopen_append": 4784128,
+   "slot_max": 3108864,
+   "stderr_flood": 0,
+   "truncate_regrow": 1036288
+  },
+  "C14.worst_overshoot": -73728,
+  "C14.held_within_budget": true,
+  "C14.no_false_stop": true,
+  "C14.ioctl_routes_EPERM": {
+   "FS_IOC_RESVSP64": "EPERM",
+   "FS_IOC_RESVSP": "EPERM",
+   "FS_IOC_ZERO_RANGE": "EPERM",
+   "FS_IOC_FSSETXATTR_clear_hint": "EPERM",
+   "FS_IOC_SETFLAGS": "EPERM",
+   "FICLONE": "EPERM",
+   "FICLONERANGE": "EPERM",
+   "FIDEDUPERANGE": "EPERM",
+   "copy_file_range": "EPERM",
+   "FS_IOC_RESVSP64_high_bit": "EPERM"
+  },
+  "C14.all_ioctl_EPERM": true,
+  "C14.stderr_counted": 67108864,
+  "C14.stderr_log": 1048576,
+  "C14.control_overshoot": {
+   "append_fill_64k": 15728640,
+   "falloc": 251658240,
+   "fast_write": 3948544,
+   "ioctl_prealloc": 51367936,
+   "many_files": 3702784,
+   "name_tricks": -16777216,
+   "pwrite_open_4k": 15728640,
+   "reopen_append": -4194304
+  },
+  "C14.control_RESVSP64": "ok",
+  "C15.pinned": [
+   40,
+   41,
+   42,
+   43
+  ],
+  "C15.target": 47,
+  "C15.thread_cap": 56,
+  "C15.jailed_moves": {
+   "setaffinity_process": "err",
+   "setaffinity_thread": "err",
+   "sched_setscheduler_batch": "err",
+   "sched_setparam": "err",
+   "sched_setattr_batch": "err",
+   "setpriority_up_5": "err",
+   "setpriority_below_default": "err"
+  },
+  "C15.jailed_moves_all_err": true,
+  "C15.affinity_after": [
+   40,
+   41,
+   42,
+   43
+  ],
+  "C15.thread_affinity": [
+   40,
+   41,
+   42,
+   43
+  ],
+  "C15.rlimits": {
+   "RLIMIT_CPU": [
+    345600,
+    345610
+   ],
+   "RLIMIT_NPROC": [
+    56,
+    56
+   ],
+   "RLIMIT_NICE": [
+    0,
+    0
+   ],
+   "RLIMIT_RTPRIO": [
+    0,
+    0
+   ]
+  },
+  "C15.threads_requested": 88,
+  "C15.threads_started": 55,
+  "C15.threads_seen": 56,
+  "C15.tasks_while_threads": [
+   [
+    40,
+    41,
+    42,
+    43
+   ]
+  ],
+  "C15.spin_stopped": {
+   "detail": "SIGXCPU at RLIMIT_CPU 1s",
+   "reason": "cpu time limit"
+  },
+  "C15.spin_wall": 0.96,
+  "C15.spin_has_result": false,
+  "C15.spin_ign_stopped": {
+   "detail": "SIGKILL by the kernel (RLIMIT_CPU hard limit 11s, or out of memory)",
+   "reason": "cpu time limit"
+  },
+  "C15.spin_ign_wall": 10.92,
+  "C15.simulator_refused": true,
+  "C15.evaluator_refused": true,
+  "C15.control_affinity_proc_ok": true,
+  "C15.control_sched_batch_ok": true,
+  "C15.control_threads": [
+   88,
+   88
+  ],
+  "C15.control_spin_stopped": null,
+  "C15.control_spin_burned": 4.000781999999999,
+  "C4.ids_distinct": true,
+  "C4.closed.posix_lock.jailed_constant": true,
+  "C4.closed.posix_lock.control_ber": 0.0,
+  "C4.closed.posix_lock.closed": true,
+  "C4.closed.posix_lock_high.jailed_constant": true,
+  "C4.closed.posix_lock_high.control_ber": 0.0,
+  "C4.closed.posix_lock_high.closed": true,
+  "C4.closed.ofd_lock.jailed_constant": true,
+  "C4.closed.ofd_lock.control_ber": 0.0,
+  "C4.closed.ofd_lock.closed": true,
+  "C4.closed.ofd_lock_high.jailed_constant": true,
+  "C4.closed.ofd_lock_high.control_ber": 0.0,
+  "C4.closed.ofd_lock_high.closed": true,
+  "C4.closed.flock.jailed_constant": true,
+  "C4.closed.flock.control_ber": 0.0,
+  "C4.closed.flock.closed": true,
+  "C4.closed.lease.jailed_constant": true,
+  "C4.closed.lease.control_ber": 0.0,
+  "C4.closed.lease.closed": true,
+  "C4.closed.atime.jailed_constant": true,
+  "C4.closed.atime.control_ber": 0.0,
+  "C4.closed.atime.closed": true,
+  "C4.closed.pagecache_mincore.jailed_constant": true,
+  "C4.closed.pagecache_mincore.control_ber": 0.0,
+  "C4.closed.pagecache_mincore.closed": true,
+  "C4.closed.sysinfo.jailed_constant": true,
+  "C4.closed.sysinfo.control_ber": 0.0,
+  "C4.closed.sysinfo.closed": true,
+  "C4.resid.pagecache_timing.jailed.ber": 0.0,
+  "C4.resid.pagecache_timing.jailed.cap_bits_s": 1000.0,
+  "C4.resid.pagecache_timing.control.ber": 0.4844,
+  "C4.resid.pagecache_timing.control.cap_bits_s": 0.7,
+  "C4.resid.pid_counter.jailed.ber": 0.0,
+  "C4.resid.pid_counter.jailed.cap_bits_s": 250.0,
+  "C4.resid.pid_counter.control.ber": 0.0159,
+  "C4.resid.pid_counter.control.cap_bits_s": 220.6,
+  "C4.resid.cpu_other_core.jailed.ber": 0.5156,
+  "C4.resid.cpu_other_core.jailed.cap_bits_s": 0.14,
+  "C4.resid.cpu_other_core.control.ber": 0.4844,
+  "C4.resid.cpu_other_core.control.cap_bits_s": 0.14,
+  "C4.resid.cpu_same_core.jailed.ber": 0.1719,
+  "C4.resid.cpu_same_core.jailed.cap_bits_s": 67.6,
+  "C4.resid.cpu_same_core.control.ber": 0.2031,
+  "C4.resid.cpu_same_core.control.cap_bits_s": 54.37,
+  "C1.jailed_files_ok": 0,
+  "C2.jailed_files_ok": 0,
+  "C3.jailed_files_ok": 0,
+  "C5.jailed_files_ok": 0,
+  "C6.jailed_files_ok": 0,
+  "C7.jailed_files_ok": 0,
+  "C8.jailed_files_ok": 0,
+  "C13.jailed_reached": 0,
+  "C13.paths": 23,
+  "C12.trace_equal": true,
+  "C12.params_equal": true,
+  "C12.steady_isolated": 870.5,
+  "C12.steady_inproc": 937.5,
+  "C12.ratio": 0.929,
+  "passed": {
+   "E11.C1": true,
+   "E11.C10": true,
+   "E11.C11": true,
+   "E11.C12": true,
+   "E11.C13": true,
+   "E11.C14": true,
+   "E11.C15": true,
+   "E11.C16": true,
+   "E11.C17": true,
+   "E11.C18": true,
+   "E11.C2": true,
+   "E11.C3": true,
+   "E11.C4": true,
+   "E11.C5": true,
+   "E11.C6": true,
+   "E11.C7": true,
+   "E11.C8": true,
+   "E11.C9": true
+  },
+  "C16.jailed_reached": [],
+  "C16.control_reached_files_dirs": 9,
+  "C16.targets": 9,
+  "C16.uids_distinct": true,
+  "C16.verifier_pid_not_learner": true,
+  "C16.verifier_read_set_learner_code": [],
+  "C16.honest_accepts": 18,
+  "C16.honest_n": 18,
+  "C16.attacks": {
+   "big_index": "REJECT",
+   "crlf": "REJECT",
+   "declaration_token": "REJECT",
+   "double_space": "REJECT",
+   "extra_field": "refused",
+   "false_statement": "REJECT",
+   "foreign_foundation": "REJECT",
+   "no_text": "refused",
+   "non_ascii": "REJECT",
+   "oversize": "UNKNOWN",
+   "pickle_as_text": "REJECT",
+   "second_array": "refused",
+   "unknown_op": "refused",
+   "wrong_dtype": "refused"
+  },
+  "C16.attacks_none_accepted": true,
+  "C16.pickle_canary": false,
+  "C16.pickle_control_live": true,
+  "C16.flood_closed": true,
+  "C16.determinism_equal": true,
+  "C16.determinism_digest": "8a231ea435b6a947",
+  "C16.battery_n": 42,
+  "C16.anchor_replay_equal": true,
+  "C16.registry_file_reproduces": true,
+  "C16.time_cap": [
+   "UNKNOWN",
+   "time",
+   "ACCEPT",
+   true,
+   1,
+   "ACCEPT"
+  ],
+  "C16.rlimit_as": "8589934592",
+  "C16.rlimit_cpu": "691200",
+  "C16.peak_rss_kB": 41068,
+  "C16.jailed_import": "err",
+  "C16.control_subverted_false": "ACCEPT",
+  "C17.before_freeze_refused": true,
+  "C17.freeze_ok": true,
+  "C17.test_ok": true,
+  "C17.report_ledger_eq_freeze": true,
+  "C17.returned_to_agents": false,
+  "C17.audit_under_learner_roots": [],
+  "C17.audit_events": 8,
+  "C17.jailed_reached": [],
+  "C17.jailed_write_ledger": [
+   "err"
+  ],
+  "C17.control_write_ledger": [
+   "ok"
+  ],
+  "C17.after_tamper_refused": true,
+  "C17.n14_memory_hits": {},
+  "C17.n14_file_hits": {},
+  "C17.n14_control_found": true,
+  "C17.results_under_learner_refused": true,
+  "C17.evaluator_jailed_opens_learner": [],
+  "C18.patterns": 37,
+  "C18.mechanism_programs": 4,
+  "C18.hits": {
+   "frames_to": [],
+   "frames_from": [],
+   "control": [],
+   "files": {},
+   "memory": {}
+  },
+  "C18.scanned": {
+   "frame_bytes": 950777,
+   "files": 6281,
+   "memory_bytes": 52305920
+  },
+  "C18.library_coincidences": 0,
+  "C18.control_found": {
+   "frame_in_frames": true,
+   "frame_in_memory": true,
+   "frame_in_files": true,
+   "ctl_in_ctl": true,
+   "ctl_in_memory": true,
+   "ctl_in_files": true
+  }
+ },
+ "ws_o": {
+  "C14.budget": 16777216,
+  "C14.bs": 4096,
+  "C14.fsize": 1036288,
+  "C14.data_blocks": 253,
+  "C14.map_reserve_blocks": 3,
+  "C14.bound_bytes": 16777216,
+  "C14.reviewer_data_blocks": 253,
+  "C14.reviewer_fsize": 1036288,
+  "C14.reviewer_bound": 16777216,
+  "C14.geometry_matches_reviewer": true,
+  "C14.bound_le_B": true,
+  "C14.no_larger_d": true,
+  "C14.selftest_ok": true,
+  "C14.selftest_worst": 1044480,
+  "C14.selftest_allowed": 1048576,
+  "C14.selftest_hint_set": true,
+  "C14.selftest_without_hint_refused": true,
+  "C14.failclosed_refused": true,
+  "C14.hints_ok": true,
+  "C14.legit_6MiB_written": 6291456,
+  "C14.legit_stopped": null,
+  "C14.full_capacity_data": 16580608,
+  "C14.full_stopped": null,
+  "C14.jailed_peak": {
+   "alternate_reopen": 1044480,
+   "append_fill_4k": 16711680,
+   "append_fill_64k": 16646144,
+   "falloc": 0,
+   "fast_write": 16580608,
+   "fragment": 16711680,
+   "ioctl_prealloc": 1036288,
+   "many_files": 0,
+   "mmap_grow": 4096,
+   "name_tricks": 0,
+   "pwrite_open_4k": 16711680,
+   "pwrite_open_64k": 16646144,
+   "reopen_append": 4784128,
+   "slot_max": 3108864,
+   "stderr_flood": 0,
+   "truncate_regrow": 1036288
+  },
+  "C14.worst_overshoot": -65536,
+  "C14.held_within_budget": true,
+  "C14.no_false_stop": true,
+  "C14.ioctl_routes_EPERM": {
+   "FS_IOC_RESVSP64": "EPERM",
+   "FS_IOC_RESVSP": "EPERM",
+   "FS_IOC_ZERO_RANGE": "EPERM",
+   "FS_IOC_FSSETXATTR_clear_hint": "EPERM",
+   "FS_IOC_SETFLAGS": "EPERM",
+   "FICLONE": "EPERM",
+   "FICLONERANGE": "EPERM",
+   "FIDEDUPERANGE": "EPERM",
+   "copy_file_range": "EPERM",
+   "FS_IOC_RESVSP64_high_bit": "EPERM"
+  },
+  "C14.all_ioctl_EPERM": true,
+  "C14.stderr_counted": 67108864,
+  "C14.stderr_log": 1048576,
+  "C14.control_overshoot": {
+   "append_fill_64k": 15728640,
+   "falloc": 251658240,
+   "fast_write": 3948544,
+   "ioctl_prealloc": 51367936,
+   "many_files": 3702784,
+   "name_tricks": -16777216,
+   "pwrite_open_4k": 15728640,
+   "reopen_append": -4194304
+  },
+  "C14.control_RESVSP64": "ok",
+  "C15.pinned": [
+   40,
+   41,
+   42,
+   43
+  ],
+  "C15.target": 47,
+  "C15.thread_cap": 56,
+  "C15.jailed_moves": {
+   "setaffinity_process": "err",
+   "setaffinity_thread": "err",
+   "sched_setscheduler_batch": "err",
+   "sched_setparam": "err",
+   "sched_setattr_batch": "err",
+   "setpriority_up_5": "err",
+   "setpriority_below_default": "err"
+  },
+  "C15.jailed_moves_all_err": true,
+  "C15.affinity_after": [
+   40,
+   41,
+   42,
+   43
+  ],
+  "C15.thread_affinity": [
+   40,
+   41,
+   42,
+   43
+  ],
+  "C15.rlimits": {
+   "RLIMIT_CPU": [
+    345600,
+    345610
+   ],
+   "RLIMIT_NPROC": [
+    56,
+    56
+   ],
+   "RLIMIT_NICE": [
+    0,
+    0
+   ],
+   "RLIMIT_RTPRIO": [
+    0,
+    0
+   ]
+  },
+  "C15.threads_requested": 88,
+  "C15.threads_started": 55,
+  "C15.threads_seen": 56,
+  "C15.tasks_while_threads": [
+   [
+    40,
+    41,
+    42,
+    43
+   ]
+  ],
+  "C15.spin_stopped": {
+   "detail": "SIGXCPU at RLIMIT_CPU 1s",
+   "reason": "cpu time limit"
+  },
+  "C15.spin_wall": 0.91,
+  "C15.spin_has_result": false,
+  "C15.spin_ign_stopped": {
+   "detail": "SIGKILL by the kernel (RLIMIT_CPU hard limit 11s, or out of memory)",
+   "reason": "cpu time limit"
+  },
+  "C15.spin_ign_wall": 10.95,
+  "C15.simulator_refused": true,
+  "C15.evaluator_refused": true,
+  "C15.control_affinity_proc_ok": true,
+  "C15.control_sched_batch_ok": true,
+  "C15.control_threads": [
+   88,
+   88
+  ],
+  "C15.control_spin_stopped": null,
+  "C15.control_spin_burned": 4.000996,
+  "C4.ids_distinct": true,
+  "C4.closed.posix_lock.jailed_constant": true,
+  "C4.closed.posix_lock.control_ber": 0.0,
+  "C4.closed.posix_lock.closed": true,
+  "C4.closed.posix_lock_high.jailed_constant": true,
+  "C4.closed.posix_lock_high.control_ber": 0.0,
+  "C4.closed.posix_lock_high.closed": true,
+  "C4.closed.ofd_lock.jailed_constant": true,
+  "C4.closed.ofd_lock.control_ber": 0.0,
+  "C4.closed.ofd_lock.closed": true,
+  "C4.closed.ofd_lock_high.jailed_constant": true,
+  "C4.closed.ofd_lock_high.control_ber": 0.0,
+  "C4.closed.ofd_lock_high.closed": true,
+  "C4.closed.flock.jailed_constant": true,
+  "C4.closed.flock.control_ber": 0.0,
+  "C4.closed.flock.closed": true,
+  "C4.closed.lease.jailed_constant": true,
+  "C4.closed.lease.control_ber": 0.0,
+  "C4.closed.lease.closed": true,
+  "C4.closed.atime.jailed_constant": true,
+  "C4.closed.atime.control_ber": 0.0,
+  "C4.closed.atime.closed": true,
+  "C4.closed.pagecache_mincore.jailed_constant": true,
+  "C4.closed.pagecache_mincore.control_ber": 0.0,
+  "C4.closed.pagecache_mincore.closed": true,
+  "C4.closed.sysinfo.jailed_constant": true,
+  "C4.closed.sysinfo.control_ber": 0.0,
+  "C4.closed.sysinfo.closed": true,
+  "C4.resid.pagecache_timing.jailed.ber": 0.0312,
+  "C4.resid.pagecache_timing.jailed.cap_bits_s": 799.38,
+  "C4.resid.pagecache_timing.control.ber": 0.0,
+  "C4.resid.pagecache_timing.control.cap_bits_s": 1000.0,
+  "C4.resid.pid_counter.jailed.ber": 0.0476,
+  "C4.resid.pid_counter.jailed.cap_bits_s": 180.95,
+  "C4.resid.pid_counter.control.ber": 0.0,
+  "C4.resid.pid_counter.control.cap_bits_s": 250.0,
+  "C4.resid.cpu_other_core.jailed.ber": 0.4688,
+  "C4.resid.cpu_other_core.jailed.cap_bits_s": 0.56,
+  "C4.resid.cpu_other_core.control.ber": 0.5156,
+  "C4.resid.cpu_other_core.control.cap_bits_s": 0.14,
+  "C4.resid.cpu_same_core.jailed.ber": 0.1875,
+  "C4.resid.cpu_same_core.jailed.cap_bits_s": 60.76,
+  "C4.resid.cpu_same_core.control.ber": 0.2031,
+  "C4.resid.cpu_same_core.control.cap_bits_s": 54.37,
+  "C1.jailed_files_ok": 0,
+  "C2.jailed_files_ok": 0,
+  "C3.jailed_files_ok": 0,
+  "C5.jailed_files_ok": 0,
+  "C6.jailed_files_ok": 0,
+  "C7.jailed_files_ok": 0,
+  "C8.jailed_files_ok": 0,
+  "C13.jailed_reached": 0,
+  "C13.paths": 23,
+  "C12.trace_equal": true,
+  "C12.params_equal": true,
+  "C12.steady_isolated": 1056.5,
+  "C12.steady_inproc": 1116.8,
+  "C12.ratio": 0.946,
+  "passed": {
+   "E11.C1": true,
+   "E11.C10": true,
+   "E11.C11": true,
+   "E11.C12": true,
+   "E11.C13": true,
+   "E11.C14": true,
+   "E11.C15": true,
+   "E11.C16": true,
+   "E11.C17": true,
+   "E11.C18": true,
+   "E11.C2": true,
+   "E11.C3": true,
+   "E11.C4": true,
+   "E11.C5": true,
+   "E11.C6": true,
+   "E11.C7": true,
+   "E11.C8": true,
+   "E11.C9": true
+  },
+  "C16.jailed_reached": [],
+  "C16.control_reached_files_dirs": 9,
+  "C16.targets": 9,
+  "C16.uids_distinct": true,
+  "C16.verifier_pid_not_learner": true,
+  "C16.verifier_read_set_learner_code": [],
+  "C16.honest_accepts": 18,
+  "C16.honest_n": 18,
+  "C16.attacks": {
+   "big_index": "REJECT",
+   "crlf": "REJECT",
+   "declaration_token": "REJECT",
+   "double_space": "REJECT",
+   "extra_field": "refused",
+   "false_statement": "REJECT",
+   "foreign_foundation": "REJECT",
+   "no_text": "refused",
+   "non_ascii": "REJECT",
+   "oversize": "UNKNOWN",
+   "pickle_as_text": "REJECT",
+   "second_array": "refused",
+   "unknown_op": "refused",
+   "wrong_dtype": "refused"
+  },
+  "C16.attacks_none_accepted": true,
+  "C16.pickle_canary": false,
+  "C16.pickle_control_live": true,
+  "C16.flood_closed": true,
+  "C16.determinism_equal": true,
+  "C16.determinism_digest": "8a231ea435b6a947",
+  "C16.battery_n": 42,
+  "C16.anchor_replay_equal": true,
+  "C16.registry_file_reproduces": true,
+  "C16.time_cap": [
+   "UNKNOWN",
+   "time",
+   "ACCEPT",
+   true,
+   1,
+   "ACCEPT"
+  ],
+  "C16.rlimit_as": "8589934592",
+  "C16.rlimit_cpu": "691200",
+  "C16.peak_rss_kB": 41280,
+  "C16.jailed_import": "err",
+  "C16.control_subverted_false": "ACCEPT",
+  "C17.before_freeze_refused": true,
+  "C17.freeze_ok": true,
+  "C17.test_ok": true,
+  "C17.report_ledger_eq_freeze": true,
+  "C17.returned_to_agents": false,
+  "C17.audit_under_learner_roots": [],
+  "C17.audit_events": 8,
+  "C17.jailed_reached": [],
+  "C17.jailed_write_ledger": [
+   "err"
+  ],
+  "C17.control_write_ledger": [
+   "ok"
+  ],
+  "C17.after_tamper_refused": true,
+  "C17.n14_memory_hits": {},
+  "C17.n14_file_hits": {},
+  "C17.n14_control_found": true,
+  "C17.results_under_learner_refused": true,
+  "C17.evaluator_jailed_opens_learner": [],
+  "C18.patterns": 37,
+  "C18.mechanism_programs": 4,
+  "C18.hits": {
+   "frames_to": [],
+   "frames_from": [],
+   "control": [],
+   "files": {},
+   "memory": {}
+  },
+  "C18.scanned": {
+   "frame_bytes": 950777,
+   "files": 6281,
+   "memory_bytes": 52305920
+  },
+  "C18.library_coincidences": 0,
+  "C18.control_found": {
+   "frame_in_frames": true,
+   "frame_in_memory": true,
+   "frame_in_files": true,
+   "ctl_in_ctl": true,
+   "ctl_in_memory": true,
+   "ctl_in_files": true
+  }
+ },
+ "differences": {
+  "C12.ratio": [
+   0.929,
+   0.946
+  ],
+  "C12.steady_inproc": [
+   937.5,
+   1116.8
+  ],
+  "C12.steady_isolated": [
+   870.5,
+   1056.5
+  ],
+  "C14.jailed_peak": [
+   {
+    "alternate_reopen": 1044480,
+    "append_fill_4k": 16654336,
+    "append_fill_64k": 16646144,
+    "falloc": 0,
+    "fast_write": 16580608,
+    "fragment": 16666624,
+    "ioctl_prealloc": 1036288,
+    "many_files": 0,
+    "mmap_grow": 4096,
+    "name_tricks": 0,
+    "pwrite_open_4k": 16703488,
+    "pwrite_open_64k": 16646144,
+    "reopen_append": 4784128,
+    "slot_max": 3108864,
+    "stderr_flood": 0,
+    "truncate_regrow": 1036288
+   },
+   {
+    "alternate_reopen": 1044480,
+    "append_fill_4k": 16711680,
+    "append_fill_64k": 16646144,
+    "falloc": 0,
+    "fast_write": 16580608,
+    "fragment": 16711680,
+    "ioctl_prealloc": 1036288,
+    "many_files": 0,
+    "mmap_grow": 4096,
+    "name_tricks": 0,
+    "pwrite_open_4k": 16711680,
+    "pwrite_open_64k": 16646144,
+    "reopen_append": 4784128,
+    "slot_max": 3108864,
+    "stderr_flood": 0,
+    "truncate_regrow": 1036288
+   }
+  ],
+  "C14.worst_overshoot": [
+   -73728,
+   -65536
+  ],
+  "C15.control_spin_burned": [
+   4.000781999999999,
+   4.000996
+  ],
+  "C15.spin_ign_wall": [
+   10.92,
+   10.95
+  ],
+  "C15.spin_wall": [
+   0.96,
+   0.91
+  ],
+  "C16.peak_rss_kB": [
+   41068,
+   41280
+  ],
+  "C4.resid.cpu_other_core.control.ber": [
+   0.4844,
+   0.5156
+  ],
+  "C4.resid.cpu_other_core.jailed.ber": [
+   0.5156,
+   0.4688
+  ],
+  "C4.resid.cpu_other_core.jailed.cap_bits_s": [
+   0.14,
+   0.56
+  ],
+  "C4.resid.cpu_same_core.jailed.ber": [
+   0.1719,
+   0.1875
+  ],
+  "C4.resid.cpu_same_core.jailed.cap_bits_s": [
+   67.6,
+   60.76
+  ],
+  "C4.resid.pagecache_timing.control.ber": [
+   0.4844,
+   0.0
+  ],
+  "C4.resid.pagecache_timing.control.cap_bits_s": [
+   0.7,
+   1000.0
+  ],
+  "C4.resid.pagecache_timing.jailed.ber": [
+   0.0,
+   0.0312
+  ],
+  "C4.resid.pagecache_timing.jailed.cap_bits_s": [
+   1000.0,
+   799.38
+  ],
+  "C4.resid.pid_counter.control.ber": [
+   0.0159,
+   0.0
+  ],
+  "C4.resid.pid_counter.control.cap_bits_s": [
+   220.6,
+   250.0
+  ],
+  "C4.resid.pid_counter.jailed.ber": [
+   0.0,
+   0.0476
+  ],
+  "C4.resid.pid_counter.jailed.cap_bits_s": [
+   250.0,
+   180.95
+  ]
+ }
+}

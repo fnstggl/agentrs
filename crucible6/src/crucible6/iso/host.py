@@ -218,6 +218,14 @@ class _Server:
         if op == "audit":
             with self.lock:
                 return {"ok": True, "audit": list(self.audit)}
+        if op == "hidden_params":       # leak audit (E11/v5 C18): the scan patterns' source, for the orchestrator only
+            from crucible6 import schema
+            if self.world is None:
+                return {"ok": False, "error": "not configured"}
+            worlds = [{k: {"dtype": np.asarray(v).dtype.str, "shape": list(np.shape(v)),
+                           "hex": np.ascontiguousarray(np.asarray(v)).tobytes().hex()}
+                       for k, v in p.items() if k in schema.HIDDEN_PARAMS} for p in self.world.pool.params]
+            return {"ok": True, "cfg": self.world.cfg.to_json(), "worlds": worlds}
         if op == "probe_paths":         # audit (E11.C5): what this role itself reaches of named paths
             out = {}
             for p in req.get("paths", []):

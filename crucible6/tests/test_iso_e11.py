@@ -42,6 +42,8 @@ def summary(run_dir):
 
 @pytest.mark.parametrize("crit", [f"E11.C{i}" for i in range(1, 16)])
 def test_criterion(summary, crit):
+    if crit == "E11.C15" and len(CORES) < 8:                  # C6-TEST-2: CPU confinement needs its own 8 CPUs
+        pytest.skip(f"C15 (CPU confinement) needs >= 8 CPUs of its own (C6-TEST-2); this run has {len(CORES)}")
     assert summary["passed"][crit], json.dumps(summary["criteria"][crit], indent=1, default=str)[:6000]
 
 

@@ -351,3 +351,12 @@ the channel beats it without the channel; 1,024 training worlds; C0/C5 x silence
 > 0 and C0 - C5 > 0 in every seed; CIC excess over C5 >= 1e-3 bits. If task learning holds but communication fails at
 50M, switch family (F4) rather than budget.
 
+## D6-40 E11/v5 PASSED-SCOPED; new gating preconditions; E9 evidence waits for C6-SCI-1 (2026-12-06)
+Independent review M4_E11v5_REVIEW: re-execution clean; isolation (integrity, confidentiality) holds for the formal
+verifier and the science tester; no hidden-key dependence of learner observations found by perturbation. Defects:
+verifier availability (C6-ISO-10, high), registry bounds (C6-ISO-11), claim recursion aborting the science freeze
+(C6-SCI-1), C18 coverage (C6-ISO-12). Wording adopted: C16 = integrity and confidentiality, not availability; C18 =
+exact-copy audit of 5/32 keys. Gating preconditions: no v4 world to learners before C18 on v4 with full coverage; one
+verifier per isolated learner or arm; no hostile learner talks to the verifier or tester before E11/v6. E8.T8(b)'s use of
+C16 (integrity) is valid. The E9/v2 evidence run waits for the C6-SCI-1 fix.
+

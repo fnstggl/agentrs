@@ -77,7 +77,11 @@ def evaluate_l3(rule: dict, Y: dict, Y_init, cic_by_seed_episode, population: di
     primary_pass = all(r["pass"] for r in a.values()) and cic["pass"] and all(r["pass"] for r in dd.values())
     sec = {}
     if secondary and secondary.get("mi") is not None:
+        if secondary["mi"].get("null", "message") == "message":
+            raise ValueError("the MI secondary needs a cluster-level null: mi_test(..., groups=<world of each "
+                             "message>) (C6-COMM-1(b): a per-message null is anti-conservative)")
         sec["mi_above_null"] = bool(secondary["mi"]["p"] < rule["secondary"]["mi_alpha"])
+        sec["mi_null"] = secondary["mi"]["null"]
     sec_ok = (not rule["secondary"]["gating"]) or sec.get("mi_above_null", False)
     out = {"rule": rule["rule"], "experiment_id": rule["experiment_id"],
            "a_task_benefit_vs_controls": a, "c_causal_influence": cic, "d_learned": dd,
