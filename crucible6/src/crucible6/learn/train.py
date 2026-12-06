@@ -25,17 +25,31 @@ def _flat(x, n):
     return jnp.reshape(x, (n,) + x.shape[2:])
 
 
-def episode_stats(info, action, valid, n_actions):
-    """Aggregate one rollout's info [T, B, A] into scalar means over ended episodes + an action histogram."""
+def _row(metrics: dict, i: int) -> dict:
+    """Host-side row i of stacked metrics; episode means are None when no episode ended in that rollout."""
+    row = {k: (np.asarray(v[i]).tolist() if k == "action_hist" else float(v[i])) for k, v in metrics.items()}
+    if row.get("episodes", 1) == 0:
+        for k in row:
+            if k.startswith("ep_"):
+                row[k] = None
+    return row
+
+
+def episode_stats(info, action, valid, reward, n_actions, axis_name=None):
+    """Aggregate one rollout's info [T, B, A] into scalar means over ended episodes, the mean step reward over valid
+    steps and an action histogram (sums are combined across devices first when `axis_name` is given)."""
     m = info["ep_done"].astype(F32)
-    cnt = jnp.sum(m)
-    out = {"episodes": cnt}
-    for k, v in info.items():
-        if k.startswith("ep_") and k != "ep_done":
-            out[k] = jnp.sum(v.astype(F32) * m) / jnp.maximum(cnt, 1.0)
     vf = valid.astype(F32)
-    out["valid_frac"] = jnp.mean(vf)
-    out["action_hist"] = jnp.sum(jax.nn.one_hot(action, n_actions, dtype=F32) * vf[..., None], axis=(0, 1))
+    sums = {k: jnp.sum(v.astype(F32) * m) for k, v in info.items() if k.startswith("ep_") and k != "ep_done"}
+    sums.update(episodes=jnp.sum(m), n_valid=jnp.sum(vf), n_steps=jnp.asarray(vf.size, F32),
+                reward_sum=jnp.sum(reward * vf),
+                action_hist=jnp.sum(jax.nn.one_hot(action, n_actions, dtype=F32) * vf[..., None], axis=(0, 1)))
+    if axis_name is not None:
+        sums = jax.lax.psum(sums, axis_name)
+    cnt = sums["episodes"]
+    out = {k: v / jnp.maximum(cnt, 1.0) for k, v in sums.items() if k.startswith("ep_")}
+    out.update(episodes=cnt, valid_frac=sums["n_valid"] / sums["n_steps"], action_hist=sums["action_hist"],
+               reward_mean=sums["reward_sum"] / jnp.maximum(sums["n_valid"], 1.0))
     return out
 
 
@@ -62,11 +76,19 @@ def make_rollout(fe: FunctionalEnv, learner, n_steps: int, keep_obs: bool = True
 
 
 class FusedTrainer:
-    def __init__(self, fe: FunctionalEnv, learner, n_steps: int | None = None, chunk: int = 10):
+    """`n_devices` > 1 runs one copy per XLA host device (pmap; start the process with
+    XLA_FLAGS=--xla_force_host_platform_device_count=n): `fe` then describes ONE device's worlds, gradients are averaged
+    across devices every minibatch and statistics are summed across devices, so a run with d devices x B/d worlds is
+    the same algorithm as one device with B worlds (up to minibatch composition and advantage normalisation, which
+    are per device)."""
+
+    def __init__(self, fe: FunctionalEnv, learner, n_steps: int | None = None, chunk: int = 10, n_devices: int = 1):
         self.fe, self.L = fe, learner
         self.n_steps = int(n_steps or learner.hp.n_steps)
         self.chunk = int(chunk)
-        self.N = fe.n_worlds * fe.n_agents
+        self.n_dev = int(n_devices)
+        self.N = fe.n_worlds * fe.n_agents          # actors per device
+        axis = "dev" if self.n_dev > 1 else None
         rollout = make_rollout(fe, learner, self.n_steps, keep_obs=True)
         L, N = learner, self.N
 
@@ -78,38 +100,59 @@ class FusedTrainer:
             last_value = L.policy_value(params, hidden, fo, first)
             batch = {k: tr[k] for k in ("grid", "vec", "first", "action", "logp", "value", "reward", "done", "valid")}
             batch["init_hidden"], batch["last_value"] = h0, last_value
-            params, opt_state, urng, metrics = L.update_pure(params, opt_state, batch, urng)
-            metrics.update(episode_stats(tr["info"], tr["action"], tr["valid"], fe.n_actions))
-            metrics["reward_mean"] = jnp.sum(tr["reward"] * tr["valid"]) / jnp.maximum(jnp.sum(tr["valid"]), 1)
+            params, opt_state, urng, metrics = L.update_pure(params, opt_state, batch, urng, axis_name=axis)
+            metrics.update(episode_stats(tr["info"], tr["action"], tr["valid"], tr["reward"], fe.n_actions, axis))
             return (params, opt_state, urng, env_state, obs, first, hidden, key), metrics
 
-        self._chunk = jax.jit(lambda carry: jax.lax.scan(one_update, carry, None, self.chunk))
+        body = lambda carry: jax.lax.scan(one_update, carry, None, self.chunk)  # noqa: E731
+        if self.n_dev > 1:
+            self.devices = jax.devices()[: self.n_dev]
+            if len(self.devices) < self.n_dev:
+                raise RuntimeError(f"{self.n_dev} devices requested, {len(self.devices)} available (set XLA_FLAGS="
+                                   f"--xla_force_host_platform_device_count={self.n_dev} before importing jax)")
+            self._chunk = jax.pmap(body, axis_name="dev", devices=self.devices)
+        else:
+            self._chunk = jax.jit(body)
 
     def init_carry(self, ls, env_key, rollout_key):
-        env_state, obs = self.fe.reset(env_key)
-        first = jnp.ones((self.N,), bool)
-        return (ls["params"], ls["opt_state"], ls["rng"], env_state, obs, first, self.L.initial_hidden(self.N),
-                rollout_key)
+        if self.n_dev == 1:
+            env_state, obs = self.fe.reset(env_key)
+            first = jnp.ones((self.N,), bool)
+            return (ls["params"], ls["opt_state"], ls["rng"], env_state, obs, first, self.L.initial_hidden(self.N),
+                    rollout_key)
+        d = self.n_dev
+        env_state, obs = jax.pmap(self.fe.reset, devices=self.devices)(jax.random.split(env_key, d))
+        rep = lambda x: jnp.broadcast_to(x, (d,) + jnp.shape(x))  # noqa: E731  (pmap shards the leading axis)
+        hidden = jnp.broadcast_to(self.L.initial_hidden(self.N), (d,) + self.L.initial_hidden(self.N).shape)
+        return (jax.tree_util.tree_map(rep, ls["params"]), jax.tree_util.tree_map(rep, ls["opt_state"]),
+                jax.random.split(ls["rng"], d), env_state, obs, jnp.ones((d, self.N), bool), hidden,
+                jax.random.split(rollout_key, d))
 
     def run(self, ls, n_updates: int, env_key, rollout_key, log=None, carry=None):
         """Train for n_updates (rounded up to a multiple of `chunk`). Returns (ls, carry, curve list)."""
         carry = carry if carry is not None else self.init_carry(ls, env_key, rollout_key)
         curve = []
-        steps_per_update = self.n_steps * self.N
+        steps_per_update = self.n_steps * self.N * self.n_dev
         n_chunks = -(-n_updates // self.chunk)
         t0 = time.time()
         for c in range(n_chunks):
             carry, metrics = self._chunk(carry)
             metrics = jax.device_get(metrics)
+            if self.n_dev > 1:                      # reduced across devices: identical on every device
+                metrics = {k: v[0] for k, v in metrics.items()}
             for i in range(self.chunk):
                 u = c * self.chunk + i + 1
-                row = {k: (np.asarray(v[i]).tolist() if k == "action_hist" else float(v[i])) for k, v in metrics.items()}
+                row = _row(metrics, i)
                 row.update(update=u, agent_steps=u * steps_per_update, wall_s=time.time() - t0)
                 curve.append(row)
             if log:
                 log(curve[-1])
-        params, opt_state, urng = carry[0], carry[1], carry[2]
-        ls = dict(ls, params=params, opt_state=opt_state, rng=urng, hidden=carry[6],
+        params, opt_state, urng, hidden = carry[0], carry[1], carry[2], carry[6]
+        if self.n_dev > 1:
+            first_dev = lambda x: x[0]  # noqa: E731
+            params, opt_state = jax.tree_util.tree_map(first_dev, params), jax.tree_util.tree_map(first_dev, opt_state)
+            urng, hidden = urng[0], jnp.reshape(hidden, (-1,) + hidden.shape[2:])
+        ls = dict(ls, params=params, opt_state=opt_state, rng=urng, hidden=hidden,
                   n_updates=ls["n_updates"] + n_chunks * self.chunk)
         return ls, carry, curve
 
@@ -122,16 +165,13 @@ def rollout_metrics(fe: FunctionalEnv, learner, ls, n_rollouts: int, n_steps: in
 
     def one(carry, _):
         carry, tr = rollout(params, carry)
-        m = episode_stats(tr["info"], tr["action"], tr["valid"], fe.n_actions)
-        m["reward_mean"] = jnp.sum(tr["reward"] * tr["valid"]) / jnp.maximum(jnp.sum(tr["valid"]), 1)
-        return carry, m
+        return carry, episode_stats(tr["info"], tr["action"], tr["valid"], tr["reward"], fe.n_actions)
 
     env_state, obs = fe.reset(env_key)
     carry = (env_state, obs, jnp.ones((N,), bool), learner.initial_hidden(N), key)
     _, ms = jax.jit(lambda c: jax.lax.scan(one, c, None, n_rollouts))(carry)
     ms = jax.device_get(ms)
-    return [{k: (np.asarray(v[i]).tolist() if k == "action_hist" else float(v[i])) for k, v in ms.items()}
-            for i in range(n_rollouts)]
+    return [_row(ms, i) for i in range(n_rollouts)]
 
 
 def make_evaluator(fe: FunctionalEnv, learner, n_steps: int | None = None):

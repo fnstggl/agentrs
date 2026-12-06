@@ -180,3 +180,33 @@ def test_patch_conv_equals_standard_conv():
     k = p["params"]["Dense_0"]["kernel"].reshape(3, 3, 4, 6)          # (dy, dx, c) order of the patch concat
     cp = {"params": {"kernel": k, "bias": p["params"]["Dense_0"]["bias"]}}
     np.testing.assert_allclose(np.asarray(pc.apply(p, x)), np.asarray(conv.apply(cp, x)), rtol=1e-5, atol=1e-5)
+
+
+def test_data_parallel_host_devices_keep_replicas_identical_and_learn():
+    """FusedTrainer over 2 XLA host devices (subprocess: the device count is fixed at jax import)."""
+    import subprocess
+    import sys
+    import textwrap
+    code = textwrap.dedent("""
+        import jax, numpy as np
+        from crucible6.learn import PPORNN, PPOHParams
+        from crucible6.learn.toy import bandit
+        from crucible6.learn.train import FusedTrainer
+        assert len(jax.devices()) == 2
+        fe = bandit(n_worlds=4, n_agents=2, n_actions=4, ep_len=8)        # per device
+        hp = PPOHParams(lr=3e-3, n_steps=16, n_minibatches=2, hidden=32, conv_channels=4, vec_hidden=16, ent_coef=0.003)
+        L = PPORNN(fe, 0, hp=hp)
+        tr = FusedTrainer(fe, L, chunk=40, n_devices=2)
+        ls, carry, curve = tr.run(L.init(), 80, jax.random.PRNGKey(1), jax.random.PRNGKey(2))
+        for x in jax.tree_util.tree_leaves(carry[0]):
+            x = np.asarray(x)
+            assert np.array_equal(x[0], x[1])
+        assert curve[-1]["agent_steps"] == 80 * 16 * 16
+        print("RESULT", curve[0]["reward_mean"], np.mean([c["reward_mean"] for c in curve[-5:]]))
+    """)
+    env = dict(os.environ, XLA_FLAGS="--xla_force_host_platform_device_count=2", JAX_PLATFORMS="cpu",
+               PYTHONPATH=os.path.join(os.path.dirname(__file__), "..", "src"))
+    out = subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, text=True, timeout=300)
+    assert out.returncode == 0, out.stderr[-3000:]
+    first, last = map(float, out.stdout.split("RESULT")[1].split())
+    assert first < 0.45 and last > 0.85, (first, last)

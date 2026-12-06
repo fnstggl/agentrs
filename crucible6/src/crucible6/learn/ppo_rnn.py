@@ -102,9 +102,11 @@ def make_optimizer(hp: PPOHParams):
     return optax.chain(optax.clip_by_global_norm(hp.max_grad_norm), optax.adam(learning_rate=lr, eps=1e-5))
 
 
-def ppo_update(params, opt_state, batch, rng, *, apply_fn, tx, hp: PPOHParams):
+def ppo_update(params, opt_state, batch, rng, *, apply_fn, tx, hp: PPOHParams, axis_name=None):
     """One PPO update on a rollout batch. batch: grid/vec [T,N,...], first/action/logp/value/reward/done/valid [T,N],
-    init_hidden [N,H], last_value [N]. Returns params, opt_state, rng, metrics (means over epochs and minibatches)."""
+    init_hidden [N,H], last_value [N]. Returns params, opt_state, rng, metrics (means over epochs and minibatches).
+    With `axis_name` (inside pmap over XLA host devices) every minibatch gradient is averaged across devices
+    (lax.pmean), so replicated params stay identical; each device holds its own actors."""
     adv, targets = compute_gae(batch["reward"].astype(F32), batch["value"], batch["done"], batch["last_value"],
                                hp.gamma, hp.gae_lambda)
     N = batch["first"].shape[1]
@@ -130,6 +132,8 @@ def ppo_update(params, opt_state, batch, rng, *, apply_fn, tx, hp: PPOHParams):
             params, opt_state = carry
             mb, h0, a, t = xs
             (_, aux), grads = grad_fn(params, apply_fn, hp, h0, mb, a, t)
+            if axis_name is not None:
+                grads = jax.lax.pmean(grads, axis_name)
             updates, opt_state = tx.update(grads, opt_state, params)
             params = optax.apply_updates(params, updates)
             return (params, opt_state), aux
@@ -143,6 +147,8 @@ def ppo_update(params, opt_state, batch, rng, *, apply_fn, tx, hp: PPOHParams):
     msum = jnp.maximum(jnp.sum(m), 1.0)
     metrics["value_mean"] = jnp.sum(batch["value"] * m) / msum
     metrics["adv_mean"] = jnp.sum(adv * m) / msum
+    if axis_name is not None:
+        metrics = jax.lax.pmean(metrics, axis_name)
     return params, opt_state, rng, metrics
 
 
@@ -222,8 +228,9 @@ class PPORNN(LearnerBase):
         return _jit_value(self.net)(params, hidden, obs, first)
 
     # ---------------------------------------------------------------- learning
-    def update_pure(self, params, opt_state, batch, rng):
-        return ppo_update(params, opt_state, batch, rng, apply_fn=self.net.apply, tx=self.tx, hp=self.hp)
+    def update_pure(self, params, opt_state, batch, rng, axis_name=None):
+        return ppo_update(params, opt_state, batch, rng, apply_fn=self.net.apply, tx=self.tx, hp=self.hp,
+                          axis_name=axis_name)
 
     def update(self, ls, batch):
         params, opt_state, rng, metrics = self._update_jit(ls["params"], ls["opt_state"], batch, ls["rng"])

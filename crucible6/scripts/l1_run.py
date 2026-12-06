@@ -31,6 +31,12 @@ from pathlib import Path
 
 import l1_common as C
 
+if "--devices" in sys.argv:                  # XLA host devices must be configured before jax is imported
+    _nd = int(sys.argv[sys.argv.index("--devices") + 1])
+    if _nd > 1:
+        os.environ["XLA_FLAGS"] = (os.environ.get("XLA_FLAGS", "") +
+                                   f" --xla_force_host_platform_device_count={_nd}").strip()
+
 import jax  # noqa: E402
 import jax.numpy as jnp  # noqa: E402
 import numpy as np  # noqa: E402
@@ -146,6 +152,7 @@ def main():
     ap.add_argument("--run-id", default=None)
     ap.add_argument("--pilot", action="store_true", help="label the run as a pilot (not the registered experiment)")
     ap.add_argument("--control-rollouts", type=int, default=8)
+    ap.add_argument("--devices", type=int, default=1, help="XLA host devices for data-parallel training (pmap)")
     a = ap.parse_args()
 
     commit = sh(["git", "-C", str(C.ROOT), "rev-parse", "HEAD"])
@@ -169,7 +176,7 @@ def main():
         "train_world_seeds": {"first": tr_seeds[0], "count": len(tr_seeds)},
         "eval_world_seeds": {"count": len(ev_seeds), "sha256_commitment": C.seed_commitment(ev_seeds),
                              "salt_public": C.salt_is_public()},
-        "eval_episodes": a.eval_episodes, "versions": versions(), "hardware": hardware(),
+        "eval_episodes": a.eval_episodes, "devices": a.devices, "versions": versions(), "hardware": hardware(),
         "started": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "wall_s": {},
     }
     write_json(out / "manifest.json", manifest)
@@ -185,7 +192,11 @@ def main():
     manifest["wall_s"]["pools"] = time.time() - t0
     log(f"pools ready ({len(train_pool)} train, {len(eval_pool)} eval) in {time.time() - t0:.0f}s")
 
-    E_train = VecEnv(cfg, "jax", n_worlds=a.n_worlds, mode=C.MODE, pool=train_pool, horizon=C.HORIZON, order="shuffle")
+    if a.n_worlds % a.devices:
+        raise SystemExit("--n-worlds must be divisible by --devices")
+    # with d devices each device runs n_worlds / d world slots (same total experience per update)
+    E_train = VecEnv(cfg, "jax", n_worlds=a.n_worlds // a.devices, mode=C.MODE, pool=train_pool, horizon=C.HORIZON,
+                     order="shuffle")
     E_eval = VecEnv(cfg, "jax", n_worlds=len(eval_pool), mode=C.MODE, pool=eval_pool, horizon=C.HORIZON,
                     order="sequential")
     fe_tr, fe_ev = E_train.functional(), E_eval.functional()
@@ -193,7 +204,7 @@ def main():
     # ---------------------------------------------------------------- controls on the training schedule (curves)
     t0 = time.time()
     ctrl = {}
-    for name, L in (("random", RandomPolicy(cfg, 0)), ("frozen", Frozen(cfg, a.seeds[0], hp=hp))):
+    for name, L in (("random", RandomPolicy(cfg, 0)), ("frozen", Frozen(cfg, a.seeds[0], hp=hp))):   # 1 device
         ctrl[name] = rollout_metrics(fe_tr, L, L.init(), a.control_rollouts, hp.n_steps, jax.random.PRNGKey(7),
                                      jax.random.PRNGKey(8))
     write_json(out / "control_curves.json", ctrl)
@@ -203,12 +214,14 @@ def main():
     for s in a.seeds:
         t0 = time.time()
         L = PPORNN(cfg, s, hp=hp)
-        trainer = FusedTrainer(fe_tr, L, chunk=a.chunk)
+        trainer = FusedTrainer(fe_tr, L, chunk=a.chunk, n_devices=a.devices)
 
         def lg(row, s=s):
-            log(f"seed {s} update {row['update']} steps {row['agent_steps']:.3g} ret {row.get('ep_return', 0):.2f} "
-                f"energy_net {row.get('ep_energy_net', 0):.1f} len {row.get('ep_len', 0):.1f} "
-                f"react {row.get('ep_react_ok', 0):.2f} ent {row['entropy']:.3f} wall {row['wall_s']:.0f}s")
+            f = {k: (row.get(k) if row.get(k) is not None else float("nan"))
+                 for k in ("ep_return", "ep_energy_in", "ep_len", "ep_react_ok")}
+            log(f"seed {s} update {row['update']} steps {row['agent_steps']:.3g} ret {f['ep_return']:.2f} "
+                f"energy_in {f['ep_energy_in']:.1f} len {f['ep_len']:.1f} react {f['ep_react_ok']:.2f} "
+                f"ent {row['entropy']:.3f} wall {row['wall_s']:.0f}s")
 
         ls, _, curve = trainer.run(L.init(), n_updates, jax.random.PRNGKey(10_000 + s), jax.random.PRNGKey(20_000 + s),
                                    log=lg)
