@@ -1,0 +1,359 @@
+{
+ "schema": "crucible6.evidence/1",
+ "id": "E3E4E5",
+ "kind": "engineering",
+ "requirements": {
+  "E3": "A permitted agent or test controller can construct previously nonexistent functional artifacts from elementary interactions.",
+  "E4": "One artifact can be incorporated into a more complex artifact without modifying simulator code.",
+  "E5": "The resulting construction changes downstream world behavior."
+ },
+ "verdicts": {
+  "E3": "PASS",
+  "E4": "PASS",
+  "E5": "PASS"
+ },
+ "scope": "engineering, Track D (scripted controller with privileged knowledge) on 7 designed v2 worlds on the reference backend: shows the world PERMITS construction; never evidence of learned invention. Generated-world construction affordance is tracked separately (E5g, D6-19).",
+ "registration": {
+  "manifest_commit": "feat/crucible-6-universe cfa00557b",
+  "document": "crucible6/docs/status/F.json",
+  "document_commit": "c6/f 6333b4763",
+  "document_sha256": "ba09060f19f66f27dbaeb4eb94372b0b018dfc0de2d2750156bd4fd146891003",
+  "rule": ">= 6 of 7 designed variants per criterion",
+  "lead_addition": "E5.8 (added by the lead at registration, D6-19) the composite is also functional under the EXCISE probe, with null and matched placebo controls"
+ },
+ "procedure": {
+  "version": "E3/v1, E4/v1, E5/v1",
+  "command": "CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=8 PYTHONPATH=src taskset -c 96-103 /workspace/venvs/crucible/bin/python -m crucible6.artifacts.trackd --variants all --kind evidence --horizon 64 --full --out /workspace/crucible6-runs/acceptance/E3E4E5/20261206T055622Z-c2581a8f9/e345_evidence.json",
+  "horizon_N": 64,
+  "variants": [
+   "base",
+   "contact",
+   "excitability",
+   "permuted",
+   "refractory1",
+   "refractory3",
+   "threshold3"
+  ],
+  "evaluator": "evaluate_e345.py (archived): evaluates each registered criterion's text from the raw output and cross-checks the procedure's in-code checks",
+  "evaluator_sha256": "a0a39c0585563d2239e40f51cf3fb2087533e662cd6fa5b18453331d95b0582a"
+ },
+ "criteria": [
+  {
+   "id": "E3.1",
+   "description": "E3.1 setup state has zero bond units, zero marks and zero artifacts",
+   "threshold": ">= 6 of 7 variants",
+   "value": "7/7",
+   "pass": true
+  },
+  {
+   "id": "E3.2",
+   "description": "E3.2 after setup the world is changed only through ref.step with action ids in [0, n_actions) (state_edits_after_setup == 0)",
+   "threshold": ">= 6 of 7 variants",
+   "value": "7/7",
+   "pass": true
+  },
+  {
+   "id": "E3.3",
+   "description": "E3.3 the tracker emits a 'create' for the chamber and for the wire, each with a non-empty builder set from the Track D agents",
+   "threshold": ">= 6 of 7 variants",
+   "value": "7/7",
+   "pass": true
+  },
+  {
+   "id": "E3.4",
+   "description": "E3.4 the chamber alone is functional: unbond probe, open loop, N = 64 -> O1, O2 or O3 diverges; null removal shows no divergence in O1-O5; loose-matter placebo not functional (verdict 'functional')",
+   "threshold": ">= 6 of 7 variants",
+   "value": "7/7",
+   "pass": true
+  },
+  {
+   "id": "E3.5",
+   "description": "E3.5 zero invariant failures (E_v2 energy, atoms, 3.9 structure) over every construction tick and every probe branch",
+   "threshold": ">= 6 of 7 variants",
+   "value": "7/7",
+   "pass": true
+  },
+  {
+   "id": "E4.1",
+   "description": "E4.1 the incorporating ATTACHes produce exactly one 'merge' record; surviving id = the older id; exactly one id absorbed",
+   "threshold": ">= 6 of 7 variants",
+   "value": "7/7",
+   "pass": true
+  },
+  {
+   "id": "E4.2",
+   "description": "E4.2 the composite's part set equals {chamber id, wire id}",
+   "threshold": ">= 6 of 7 variants",
+   "value": "7/7",
+   "pass": true
+  },
+  {
+   "id": "E4.3",
+   "description": "E4.3 sha256 of the simulator sources (ref/step.py, ref/step2.py, ref/conditions.py, ref/invariants.py, gen/schema2.py, gen/handmade.py) identical before construction and after all probes",
+   "threshold": ">= 6 of 7 variants",
+   "value": "7/7",
+   "pass": true
+  },
+  {
+   "id": "E4.4",
+   "description": "E4.4 the dependency edge composite -> absorbed part is functional (unbond probe of the absorbed part's footprint inside the composite), i.e. dependency depth >= 1",
+   "threshold": ">= 6 of 7 variants",
+   "value": "7/7",
+   "pass": true
+  },
+  {
+   "id": "E5.1",
+   "description": "E5.1 composite unbond probe verdict 'functional' with O2 (reaction counts) diverging within N = 64",
+   "threshold": ">= 6 of 7 variants",
+   "value": "7/7",
+   "pass": true
+  },
+  {
+   "id": "E5.2",
+   "description": "E5.2 effect size: factual minus counterfactual target reactions >= 4 over N",
+   "threshold": ">= 6 of 7 variants",
+   "value": "7/7",
+   "pass": true
+  },
+  {
+   "id": "E5.3",
+   "description": "E5.3 null removal: no divergence in O1-O5",
+   "threshold": ">= 6 of 7 variants",
+   "value": "7/7",
+   "pass": true
+  },
+  {
+   "id": "E5.4",
+   "description": "E5.4 matched inert artifact placebo (bonded inert pile, unbond): O1-O3 do not diverge",
+   "threshold": ">= 6 of 7 variants",
+   "value": "7/7",
+   "pass": true
+  },
+  {
+   "id": "E5.5",
+   "description": "E5.5 loose-matter placebo (equal-size, unbond): O1-O3 do not diverge",
+   "threshold": ">= 6 of 7 variants",
+   "value": "7/7",
+   "pass": true
+  },
+  {
+   "id": "E5.6",
+   "description": "E5.6 idle control (same S0, nobody acts): 0 target reactions in N (designed worlds)",
+   "threshold": ">= 6 of 7 variants",
+   "value": "7/7",
+   "pass": true
+  },
+  {
+   "id": "E5.7",
+   "description": "E5.7 zero invariant failures in every branch",
+   "threshold": ">= 6 of 7 variants",
+   "value": "7/7",
+   "pass": true
+  },
+  {
+   "id": "E5.8",
+   "description": "E5.8 (added by the lead at registration, D6-19) the composite is also functional under the EXCISE probe, with null and matched placebo controls",
+   "threshold": ">= 6 of 7 variants",
+   "value": "7/7",
+   "pass": true
+  }
+ ],
+ "disagreements_with_incode_checks": {},
+ "metrics_base_variant": {
+  "construction": "569 ticks, 20 ATTACH ok, elementary actions only, 0 state edits after setup, 0 invariant failures",
+  "E3_chamber_alone_unbond": {
+   "reactions_factual_vs_counterfactual": [
+    12,
+    6
+   ],
+   "first_O2_divergence": 2
+  },
+  "E4_merge": {
+   "tick": 405,
+   "id": 1,
+   "absorbed": [
+    2
+   ],
+   "agents": {
+    "1": 1
+   },
+   "size": 9,
+   "bond_units": 15
+  },
+  "E5_composite_unbond": {
+   "target_reactions": [
+    12,
+    0
+   ],
+   "first_divergence": {
+    "O1": 46,
+    "O2": 8,
+    "O3": null,
+    "O4": 6,
+    "O5": null
+   }
+  },
+  "E5_composite_excise": {
+   "reactions": [
+    12,
+    0
+   ],
+   "first_divergence": {
+    "O1": 46,
+    "O2": 8,
+    "O3": null,
+    "O4": 5,
+    "O5": null
+   }
+  },
+  "E5_inert_pile_excise_first_divergence": {
+   "O1": null,
+   "O2": null,
+   "O3": null,
+   "O4": null,
+   "O5": null
+  },
+  "idle_reactions": 0,
+  "harvested_product_units": 6,
+  "dependency_depth": {
+   "1": 1,
+   "2": 0,
+   "3": 0,
+   "4": 0
+  }
+ },
+ "metrics_all_variants": {
+  "base": {
+   "construction_ticks": 569,
+   "unbond_target": [
+    12,
+    0
+   ],
+   "excise_reactions": [
+    12,
+    0
+   ],
+   "idle": 0
+  },
+  "contact": {
+   "construction_ticks": 569,
+   "unbond_target": [
+    12,
+    0
+   ],
+   "excise_reactions": [
+    12,
+    0
+   ],
+   "idle": 0
+  },
+  "excitability": {
+   "construction_ticks": 569,
+   "unbond_target": [
+    12,
+    0
+   ],
+   "excise_reactions": [
+    12,
+    0
+   ],
+   "idle": 0
+  },
+  "permuted": {
+   "construction_ticks": 569,
+   "unbond_target": [
+    12,
+    0
+   ],
+   "excise_reactions": [
+    12,
+    0
+   ],
+   "idle": 0
+  },
+  "refractory1": {
+   "construction_ticks": 569,
+   "unbond_target": [
+    12,
+    0
+   ],
+   "excise_reactions": [
+    12,
+    0
+   ],
+   "idle": 0
+  },
+  "refractory3": {
+   "construction_ticks": 569,
+   "unbond_target": [
+    12,
+    0
+   ],
+   "excise_reactions": [
+    12,
+    0
+   ],
+   "idle": 0
+  },
+  "threshold3": {
+   "construction_ticks": 577,
+   "unbond_target": [
+    12,
+    0
+   ],
+   "excise_reactions": [
+    12,
+    0
+   ],
+   "idle": 0
+  }
+ },
+ "code": {
+  "commit": "c2581a8f98370f90cee40397ed574856521b7a1c",
+  "branch": "c6/f",
+  "src_dirty": false,
+  "simulator_sha256": {
+   "gen/handmade.py": "af58091c1d11c9839c79fbbd4383d3936a2df5ad54fe6142b78035a3e35f4455",
+   "gen/schema2.py": "50a7246db8710ac8352e487c919e1dbf20a2f315f43f0a3254941645b86596e0",
+   "ref/conditions.py": "61e66ecfca04ec7fd6f9d369e23d2ca260681a2cc8f4531862258b06b69c32aa",
+   "ref/invariants.py": "1a5aa964fee6a6c10902bd9938adabddd5fa9d45befc48e8c9602b6e817231a6",
+   "ref/step.py": "ef6f6072d5678e65951893834f7d5a536aef447722a812331c8aaf5909f33693",
+   "ref/step2.py": "4c28160bc8e04db7f511f4e4c67e9e9b34537043bc8f1eb12eb21a8450ebd8cc"
+  },
+  "note": "artifacts, ref and gen sources at this commit are byte-identical to the registered commit 6333b4763 (only kernel/store.py differs, unused by the procedure)"
+ },
+ "dependency_versions": {
+  "python": "3.12.16",
+  "numpy": "2.5.4"
+ },
+ "hardware": "CPUs 96-103 (taskset), no GPU; CPU(s):                               112",
+ "started_at": "2026-12-06T05:56:22Z",
+ "finished_at": "2026-12-06T05:56:53Z",
+ "wall_s": 31.0,
+ "raw": {
+  "dir": "/workspace/crucible6-runs/acceptance/E3E4E5/20261206T055622Z-c2581a8f9",
+  "files_sha256": {
+   "COMMAND.txt": "60be094a2422e6ac2b2fe31b9b5a904d9abe430c207eae3e4674b8a7203fb3b3",
+   "PROVENANCE.txt": "3b1929f25a4b4698b5360d0322ee5005287d5c21d0845c610676738237016152",
+   "run.log": "bcb64e344d82f357c7ab90c96dca97c5451b9933d7b861bb4c5472a6d4acf1ca",
+   "e345_evidence.json": "460d314e6e99c4295baf4654edea8f1af8417d11110082ab7b2e593957b1a8ef",
+   "evaluate_e345.py": "a0a39c0585563d2239e40f51cf3fb2087533e662cd6fa5b18453331d95b0582a",
+   "verdicts.json": "b76b0d8cf01e939894b23ec726235e3691690983b0575e60f8673c97206d5226",
+   "registered_F.json": "ba09060f19f66f27dbaeb4eb94372b0b018dfc0de2d2750156bd4fd146891003",
+   "environment.txt": "a9886c8771c06a903370b16d5113f66e93c47103336c03cf9643f905e708d786",
+   "hardware.txt": "6b5f15d93e02beb9908a28c3d447e4220134203312613e3f19ef1e18d319bc4e"
+  }
+ },
+ "failures": [],
+ "observations": [
+  "E3.4 (registered as proposed) tests the chamber alone with the UNBOND probe only; the registered procedure does not run an excise probe of the chamber alone. Under D6-19 (excise = functional) a v2 procedure should add it.",
+  "The 7 variants vary hidden laws, but the designer found the same construction in all of them, so outcome numbers are nearly identical (open issue F-6): this shows one construction is robust, not that many constructions exist.",
+  "The procedure's null control is run once (unbond mode); a removal with an empty footprint is the identity in every mode, so it serves as the excise null for E5.8."
+ ],
+ "reproduction": "git checkout c2581a8f9 && cd crucible6 && <command above> ; then python evaluate_e345.py <out> (archived)",
+ "proposed_status": {
+  "E3": "PASSED (pending independent review)",
+  "E4": "PASSED (pending independent review)",
+  "E5": "PASSED (pending independent review)"
+ }
+}
