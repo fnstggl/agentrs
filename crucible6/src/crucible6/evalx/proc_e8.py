@@ -12,6 +12,7 @@ development (pilot, quick) are in SEEDS; development seeds are >= 9,900,000. Qui
 not enforce coverage minima. Every case outcome is pass / fail; an exception in a unit, a crash or timeout of an
 external verifier, or a kernel exception is a FAIL (never a skip). Cases with an empty proof are not given to the
 external verifiers (mmverify.py crashes on `$= $.`); the kernel must REJECT them as final_stack.
+T9's generator is R2's weird_diff.py vendored verbatim as crucible6.formal.adversarial (sha256 pinned).
 Raw outputs: foundations/, mm/ (every case given to the external verifiers and every T1/T2/T3/T6/T9 case, as a .mm
 file), cases.jsonl, t7/, run.log, result.json, evidence(.pilot).json, SHA256SUMS.
 """
@@ -52,7 +53,8 @@ PINS = {
     "corpus_sha256": "4b3f7356cf7339a3bacd13714ffa09e545d635bf9b62f9ad4bb08ea6f2d45145",
     "mmverify_sha256": "a1586636b9f3b8378932e129a1a8299dab8ad39098eca22480583947d1f644b8",
     "knife_sha256": "99c0c56ac3721fb39ae52e89f244ced04789cab9342053a27f27e6c21d8b0bdd",
-    "r2_weird_diff_sha256": "64f4c51d924cb4d8c9414e448a1a5852956ff09a9c31b05362395334e8087488",
+    "adversarial_sha256": "b046f06a5fb487120de0c83bc9c4d3a3c1c147f666eb4ce7a78bdb299ee0bb74",
+    "adversarial_body_sha256": "64f4c51d924cb4d8c9414e448a1a5852956ff09a9c31b05362395334e8087488",
 }
 MINIMA = {
     "T1": {"fg_reference": 1200, "citing": 300, "citing_foundations": 150, "dv_theorems": 150},
@@ -82,25 +84,32 @@ def _sha(path) -> str | None:
         return None
 
 
+def f0_review_record() -> dict:
+    """The lead's record of the F0 review: ACCEPTANCE_MANIFEST.json requirement E8, field `f0_review`
+    {doc, f0_sha256, verdict}. Returns {record, doc_exists}."""
+    from .provenance import C6_DIR, REPO_DIR
+    try:
+        d = json.loads((C6_DIR / "docs" / "ACCEPTANCE_MANIFEST.json").read_text())
+        rec = next((r for r in d.get("requirements", []) if isinstance(r, dict) and r.get("id") == "E8"), {})
+        rec = rec.get("f0_review")
+    except (OSError, ValueError):
+        rec = None
+    doc = rec.get("doc") if isinstance(rec, dict) else None
+    exists = bool(doc) and any((base / doc).is_file() for base in (REPO_DIR, C6_DIR))
+    return {"record": rec, "doc_exists": exists}
+
+
 def prerequisites() -> dict:
     from ..formal import e8cases, f0, kernel, mmdiff
-    from .provenance import C6_DIR, _git
-    reviews = []
-    for p in sorted(glob.glob(str(C6_DIR / "docs" / "reviews" / "**" / "*"), recursive=True)):
-        if os.path.isfile(p) and p.endswith((".md", ".json", ".txt")):
-            try:
-                if PINS["f0_sha256"] in Path(p).read_text(errors="replace"):
-                    reviews.append(str(Path(p).relative_to(C6_DIR)))
-            except OSError:
-                pass
+    from .provenance import _git
     return {
         "kernel_lines": len(Path(kernel.__file__).read_text().splitlines()),
         "f0_sha256": hashlib.sha256(Path(f0.F0_PATH).read_bytes()).hexdigest(),
         "corpus_sha256": hashlib.sha256(f0.corpus_text().encode()).hexdigest(),
         "mmverify": {"path": mmdiff.MMVERIFY, "sha256": _sha(mmdiff.MMVERIFY)},
         "knife": {"path": mmdiff.KNIFE, "sha256": _sha(mmdiff.KNIFE)},
-        "r2_weird_diff": {"path": str(e8cases.R2_WEIRD), "sha256": _sha(e8cases.R2_WEIRD)},
-        "f0_review_records": reviews,
+        "adversarial": e8cases.adversarial_digests(),
+        "f0_review": f0_review_record(),
         "head_detached": _git("rev-parse", "--abbrev-ref", "HEAD") == "HEAD",
     }
 
@@ -112,13 +121,18 @@ def gate(pre: dict, pilot: bool) -> str | None:
     for k in ("f0_sha256", "corpus_sha256"):
         if pre[k] != PINS[k]:
             bad.append(f"{k} {pre[k]} != {PINS[k]}")
-    for k, pin in (("mmverify", "mmverify_sha256"), ("knife", "knife_sha256"), ("r2_weird_diff",
-                                                                                "r2_weird_diff_sha256")):
+    for k, pin in (("mmverify", "mmverify_sha256"), ("knife", "knife_sha256"), ("adversarial",
+                                                                                "adversarial_sha256")):
         if pre[k]["sha256"] != PINS[pin]:
             bad.append(f"{k} at {pre[k]['path']}: sha256 {pre[k]['sha256']} != {PINS[pin]}")
+    if pre["adversarial"]["body_sha256"] != PINS["adversarial_body_sha256"]:
+        bad.append("formal/adversarial.py body differs from R2's weird_diff.py")
     if not pilot:
-        if not pre["f0_review_records"]:
-            bad.append("no F0 review record (a file under crucible6/docs/reviews/ containing the F0 sha256)")
+        rv = pre["f0_review"]["record"]
+        if not (isinstance(rv, dict) and rv.get("f0_sha256") == PINS["f0_sha256"]
+                and str(rv.get("verdict", "")).startswith("ACCEPT") and pre["f0_review"]["doc_exists"]):
+            bad.append("ACCEPTANCE_MANIFEST.json E8 has no f0_review {doc (existing), f0_sha256 = F0's, verdict "
+                       f"ACCEPT*}} recorded by the lead (got {rv!r})")
         if not pre["head_detached"]:
             bad.append("HEAD is not detached: evidence runs only from a dedicated detached worktree (D6-35)")
     return "; ".join(bad) if bad else None

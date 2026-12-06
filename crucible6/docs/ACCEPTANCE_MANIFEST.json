@@ -534,23 +534,30 @@
     "doc": "crucible6/docs/reviews/M4_FORMAL_REVIEW.md (c6/r2 da73de764)",
     "verdict": "ACCEPT-SCOPED (F0 ACCEPT; kernel defects C6-FORM-1 to fix before evidence; E8/v1 gaps G1-G11)"
    },
-   "note": "criteria are fixed (and registered) before the first evidence run; changes after results need a DECISION_LOG entry and an independent rerun"
+   "note": "criteria are fixed (and registered) before the first evidence run; changes after results need a DECISION_LOG entry and an independent rerun",
+   "f0_review": {
+    "doc": "crucible6/docs/reviews/F0_REVIEW.json",
+    "f0_sha256": "935dc5aeb86eeae16e1c8fb14c6a0435c09becdf75839febc9b2c4b087541ca8",
+    "verdict": "ACCEPT",
+    "recorded_by": "lead",
+    "note": "F0 ACCEPT (M4_FORMAL_REVIEW section 3), confirmed unchanged at c6/h 338956850 (M4_E8v2_PREREG_REVIEW); recorded by the lead"
+   }
   },
   {
    "id": "E9",
    "kind": "engineering",
    "requirement": "Agent-produced science can be independently tested under unseen conditions.",
    "planned_milestone": "M4",
-   "status": "IN_PROGRESS (E9/v1 registered)",
+   "status": "IN_PROGRESS (E9/v2 registered)",
    "criteria": {
-    "procedure": "E9/v1 (Track D scripted scientist on M4-thermal, world-law scope: labelled claims of every verdict class tested by evalx.science on unseen conditions (relayout + constructed), N = 512 declared tightening; pass rules per class over W >= 16 worlds)",
-    "document": "crucible6/evidence/PROCEDURES.md section E9/v1",
-    "document_commit": "text from c6/n4 4f4788073 docs/status/N.json M4.E9_v1_proposal",
-    "section_sha256": "38e1c236310ffdcb5b521fb3a7215ba3d3d6566999e313b9ffca6966d16fdfa4",
-    "document_sha256": "6ecc4cf6e95391c7212b0ffb80faaa65e230aef87f21f3a417cdd70f5b6579fc",
-    "rule": "all E9/v1 criteria hold",
-    "prerequisites": "WS-F claim-strip helper; WS-N Track D inscription script; runner (not yet written)",
-    "note": "registered before any E9 evidence run; pilot on development seeds only"
+    "procedure": "E9/v2 (pre-run amendment of E9/v1, never run: scientist worlds = M4-thermal with n_symbols 16, record_len 64, agent_energy_cap 16384, claim_schema c6claim/1 (same hidden law, params bit-identical); one bonded strip rewritten per claim with a checkpoint after each claim, decoded by the evaluator at each checkpoint; scientist trajectory defined; replay equality added to C3; C5(a)/C6 procedures precised; everything else E9/v1 verbatim)",
+    "document": "crucible6/evidence/PROCEDURES.md section E9/v2",
+    "document_commit": "text from c6/n5 87dabe6a2 docs/status/N.json M5.E9_v2_proposal",
+    "section_sha256": "187e457665494893eda1f97a458705e0b9c1c9d3dee2dcfd44d2bb7520c2d1e2",
+    "document_sha256": "02de71e7c90e4f585fc3d187280e3b6c827f153e1f01bd9a66780ad76a5cd272",
+    "rule": "all E9/v2 criteria hold",
+    "prerequisites": "WS-F claim-strip helper on feat (c6/f4); WS-O sign-off for C5(a) (E11/v5 C17); evidence from a dedicated detached worktree (D6-35)",
+    "note": "E9/v1 superseded before any run because its S = 4 worlds cannot carry c6claim/1 nibbles (contract 6.1 needs S >= 16)"
    },
    "criteria_history": [
     {
@@ -566,6 +573,20 @@
       "note": "registered before any E9 evidence run; pilot on development seeds only"
      },
      "note": "E9/v1 registered by the lead before any evidence run (N17)"
+    },
+    {
+     "at": "2026-12-06T20:56:10+00:00",
+     "criteria": {
+      "procedure": "E9/v2 (pre-run amendment of E9/v1, never run: scientist worlds = M4-thermal with n_symbols 16, record_len 64, agent_energy_cap 16384, claim_schema c6claim/1 (same hidden law, params bit-identical); one bonded strip rewritten per claim with a checkpoint after each claim, decoded by the evaluator at each checkpoint; scientist trajectory defined; replay equality added to C3; C5(a)/C6 procedures precised; everything else E9/v1 verbatim)",
+      "document": "crucible6/evidence/PROCEDURES.md section E9/v2",
+      "document_commit": "text from c6/n5 87dabe6a2 docs/status/N.json M5.E9_v2_proposal",
+      "section_sha256": "187e457665494893eda1f97a458705e0b9c1c9d3dee2dcfd44d2bb7520c2d1e2",
+      "document_sha256": "02de71e7c90e4f585fc3d187280e3b6c827f153e1f01bd9a66780ad76a5cd272",
+      "rule": "all E9/v2 criteria hold",
+      "prerequisites": "WS-F claim-strip helper on feat (c6/f4); WS-O sign-off for C5(a) (E11/v5 C17); evidence from a dedicated detached worktree (D6-35)",
+      "note": "E9/v1 superseded before any run because its S = 4 worlds cannot carry c6claim/1 nibbles (contract 6.1 needs S >= 16)"
+     },
+     "note": "E9/v2 registered by the lead; supersedes E9/v1 before any run"
     }
    ],
    "evidence": [],
@@ -927,12 +948,13 @@
    "kind": "learning",
    "requirement": "Two or more learners acquire a useful communication protocol without supplied semantics.",
    "planned_milestone": "M3",
-   "status": "NOT_STARTED",
+   "status": "DEFERRED (M3 pilots: no listening, no channel benefit, CIC not above no-channel networks on validation worlds; D6-39)",
    "criteria": null,
    "criteria_history": [],
    "evidence": [],
    "review": null,
-   "note": "criteria are fixed (and registered) before the first evidence run; changes after results need a DECISION_LOG entry and an independent rerun"
+   "note": "criteria are fixed (and registered) before the first evidence run; changes after results need a DECISION_LOG entry and an independent rerun",
+   "scope_note": "See docs/status/EL_M3_pilots.md and EL_L3_entry.json (status DEFERRED). Next: F2 L1i information-bearing level with Track D channel admission, 1,024 training worlds, 50M agent-steps per run, readiness criteria in D6-39."
   },
   {
    "id": "L4",

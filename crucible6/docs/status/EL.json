@@ -813,5 +813,17 @@
   "R13_dead_slots": "dead slots get an observation computed from their slot as in v1/v2 (callers mask them); reach excludes dead receivers, so they hear nothing",
   "R14_channel_names": "exactly the contract 4.2 names: grid unseen, msg_{b}_{s}, assay; vec compass_{0..3}, heard_{q}_{b}_{s} (q in ahead/right/behind/left), own_utter_{b}_{s}, recv_energy, recv_units, profile_{p}. Since EL-V3-1 was applied (ebcd90b68) env.observe.grid_channels / vec_fields / shapes return schema.obs_grid_channels / obs_vec_fields / obs_shapes unchanged (no local append).",
   "independence_disclosure": "written from the contract text only; jaxb/observe_v3.py not read. Before the lead's correction arrived, evalx/comm/e7oracle.py was opened once while searching for how hear_far is resolved: its function list and check_delivery (coverage counting, which counts hear_far_deliveries when distance > view // 2) were seen; its placement/decoding functions were not read"
+ },
+ "m3_pilots": {
+  "branch": "c6/el4",
+  "report": "docs/status/EL_M3_pilots.md",
+  "proposed_entry": "docs/status/EL_L3_entry.json (status DEFERRED)",
+  "config_module": "scripts/m3_families.py (D6-30 v2-off base; ladder L0-L2; seed streams)",
+  "runner": "scripts/m3_pilot.py (train / eval / trackd), launchers m3_pilot_runs*.sh, m3_diag_runs.sh, m3_pilot_eval.sh, m3_diag_eval.sh; report m3_pilot_report.py",
+  "l3_scripts": "m3_l3_protocol.py, m3_l3_seal.py, m3_l3_score.py (never run), m3_l3_entry.py",
+  "outcome": "validation: no listener-side effect, no channel-vs-no-channel effect, CIC at weight-drift level (matched by no-channel networks), task outcome 0-3 team chem (intake learned on training worlds only); recommendation: DEFER L3, next pilot on an information-bearing F2 level with 1,024 training worlds and 50M agent-steps",
+  "methodology_findings": "C6-COMM-1 (a) (c') must compare with C5-trained networks; (b) MI null must permute at the world level",
+  "raw_outputs": "/workspace/crucible6-runs/m3-pilots/{runs,diag,trackd,pools}; digests SHA256SUMS.eval and per-run SHA256SUMS",
+  "C6-TEST-1": "fixed in ab48e321a"
  }
 }

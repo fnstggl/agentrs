@@ -36,8 +36,12 @@ class Backend:
     evidence_grade: bool
     semantics: str                          # human-readable provenance of the transition semantics
 
-    def step(self, state, actions):
-        return self.step_fn(state, np.asarray(actions, dtype=np.int32))
+    def step(self, state, actions, utter=None):
+        """One tick. ``actions`` may be an int[A] vector, or a pair (actions, utter) for v3/v4 parallel-speech worlds
+        (utter int[A, B]); without utterances every agent is silent."""
+        if isinstance(actions, tuple) and len(actions) == 2 and utter is None:
+            actions, utter = actions
+        return self.step_fn(state, np.asarray(actions, dtype=np.int32), utter)
 
     def invariants(self, state0, state) -> dict:
         if self.invariants_fn is None:
@@ -71,10 +75,30 @@ def ref_backend(cfg, params) -> Backend:
     v2 = getattr(cfg, "m2", None) is not None
     return Backend(
         name="ref", cfg=cfg, params=params,
-        step_fn=lambda s, a: ref.step(cfg, params, s, a),
+        step_fn=_with_speech(cfg, lambda s, a, u: ref.step(cfg, params, s, a, utter=u) if u is not None or
+                             _bandwidth(cfg) else ref.step(cfg, params, s, a)),
         invariants_fn=lambda s0, s1: ref.invariants(cfg, params, s0, s1),
         spec=ArtifactSpec.from_config(cfg), evidence_grade=v2,
         semantics="crucible6.ref (contract v2 + rulings L1-L15)" if v2 else "crucible6.ref (contract v1.1)")
+
+
+def _bandwidth(cfg) -> int:
+    """v3 parallel speech bandwidth (0 in emit mode and in v1/v2 worlds)."""
+    if getattr(cfg, "m3", None) is None:
+        return 0
+    from ..gen import schema3
+    return int(schema3.bandwidth(cfg))
+
+
+def _with_speech(cfg, fn):
+    """(state, actions, utter) -> step; silent utterances when a parallel-speech world gets none."""
+    B = _bandwidth(cfg)
+
+    def step(s, a, u=None):
+        if B and u is None:
+            u = np.zeros((cfg.n_agents, B), np.int32)
+        return fn(s, a, u)
+    return step
 
 
 def store_backend(store, backend: str = "ref") -> Backend:
@@ -84,7 +108,7 @@ def store_backend(store, backend: str = "ref") -> Backend:
     from ..kernel.store import resolve_step
     step = resolve_step(backend)
     from .. import ref
-    return Backend(name=backend, cfg=cfg, params=params, step_fn=lambda s, a: step(cfg, params, s, a),
+    return Backend(name=backend, cfg=cfg, params=params, step_fn=lambda s, a, u=None: step(cfg, params, s, a),
                    invariants_fn=lambda s0, s1: ref.invariants(cfg, params, s0, s1),
                    spec=ArtifactSpec.from_config(cfg), evidence_grade=getattr(cfg, "m2", None) is not None,
                    semantics=f"crucible6.{backend} (bit-equal to ref by the equivalence suite)")
@@ -106,6 +130,6 @@ def prototype_backend(cfg, params) -> Backend:
         r = dict(mw.check_invariants(cfg, params, s0, s1))
         r["ok"] = all(bool(v) for v in r.values())
         return r
-    return Backend(name="prototype", cfg=cfg, params=params, step_fn=lambda s, a: mw.step(cfg, params, s, a),
+    return Backend(name="prototype", cfg=cfg, params=params, step_fn=lambda s, a, u=None: mw.step(cfg, params, s, a),
                    invariants_fn=inv, spec=ArtifactSpec.from_config(cfg), evidence_grade=False,
                    semantics="M2 prototype m2world.py (contract v2 DRAFT, no rulings L1-L15): development only")
