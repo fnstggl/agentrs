@@ -237,7 +237,7 @@ def run(out: str, cores) -> dict:
                           "client_tree_exact": fs.tree_matches(fs.client_tree(), _client_want())})
     # ---- C11: fail closed
     _w(out, "fail_closed", fail_closed(cores))
-    # ---- C12: equivalence demo
+    # ---- C12: equivalence demo (its frames also feed the C1 audit)
     _w(out, "track_a", track_a(cores))
     summary = check(out)
     _w(out, "summary", summary)
@@ -304,9 +304,9 @@ def track_a(cores) -> dict:
     a = bundle.in_process(exp, learner_cores)
     b = bundle.isolated(exp, learner_cores)
     ctl = bundle.in_process(dict(exp, seed=exp["seed"] + 1), learner_cores)
-    for r in (a, b, ctl):
-        r.pop("audit", None)
-    return {"experiment": dict(exp, cfg=json.loads(exp["cfg"])), "cores": learner_cores, "in_process": a,
+    audit = b.pop("audit", [])                   # every frame the simulator sent during the full training run
+    return {"experiment": dict(exp, cfg=json.loads(exp["cfg"])), "cores": learner_cores, "isolated_audit": audit,
+            "in_process": a,
             "isolated": b, "control_other_seed": ctl, "compare": bundle.compare(a, b),
             "compare_control": bundle.compare(a, ctl),
             "learner_files_verbatim": {rel: open(os.path.join(_pkg(), rel), "rb").read()
@@ -337,7 +337,7 @@ def check(out: str) -> dict:
     def r(name):
         with open(os.path.join(out, name + ".json")) as fh:
             return json.load(fh)
-    t, reach, audit = r("targets"), r("reach"), r("audit")
+    t, reach, audit, ta = r("targets"), r("reach"), r("audit"), r("track_a")
     jr, ur = reach["jailed"], reach["unjailed"]
     res = {}
     found_src = lambda rep: [p for p in rep["found"] if "/tests/" not in p and "/evidence/" not in p]  # noqa: E731
@@ -367,7 +367,8 @@ def check(out: str) -> dict:
     seeds32 = {int(x["seed_requested"]) & 0xFFFFFFFF for x in audit["issued"]} | \
         {int(x["seed_used"]) & 0xFFFFFFFF for x in audit["issued"]}
     bad_frames = []
-    for f in audit["simulator_to_learner"]:
+    legit = ta.get("isolated_audit") or []          # the full Track A training run (E11.C12) through the wire
+    for f in audit["simulator_to_learner"] + legit:
         if f["op"] == "error":
             continue
         if not set(f["keys"]) <= ALLOWED_HEADER_KEYS:
@@ -379,10 +380,12 @@ def check(out: str) -> dict:
             bad_frames.append(["spec", f["spec_keys"]])
         if any(h in f["header"] for h in hidden) or any(s in f["header"] for s in seeds):
             bad_frames.append(["text", f["header"][:200]])
-    res["C1"]["frame_audit"] = {"frames": len(audit["simulator_to_learner"]), "violations": bad_frames[:20],
+    legit_steps = sum(1 for f in legit if f["op"] == "step")
+    res["C1"]["frame_audit"] = {"frames": len(audit["simulator_to_learner"]) + len(legit),
+                                "full_run_step_frames": legit_steps, "violations": bad_frames[:20],
                                 "n_violations": len(bad_frames)}
     res["C1"]["pass"] = res["C1"]["jailed_none"] and res["C1"]["positive_control_some"] and not bad_frames \
-        and len(audit["simulator_to_learner"]) > 0
+        and legit_steps == len(ta["isolated"]["step_digests"]) > 0
     for cl in ("C2", "C3", "C6", "C7", "C8"):
         res[cl]["pass"] = res[cl]["jailed_none"] and res[cl]["positive_control_some"]
     res["C2"]["client_tree_exact"] = audit["client_tree_exact"]
