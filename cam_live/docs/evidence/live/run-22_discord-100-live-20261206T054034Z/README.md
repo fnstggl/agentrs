@@ -4,41 +4,41 @@ CAM's own recorded logs of live run 22 (objective discord-100-live), exported fr
 
 ## Files
 
-### decisions.jsonl — 170 lines, 28.8 MB, 37 part(s)
+### decisions.jsonl — 177 lines, 29.7 MB, 38 part(s)
 
 one line per decision: the candidates considered (with their provenance), CAM's native reasoning (each sample's beginning and end), the backbone's proposals, the selection rule's probabilities (LCL: p_base, utilities, support, the ordinary / experiment / probe / diverse distributions, the mode drawn), the chosen action, predictions and the decision diagnostics (timing, offer, prompt fit).
 
-[part-0001.jsonl](decisions/part-0001.jsonl) (1-7), [part-0002.jsonl](decisions/part-0002.jsonl) (8-11), [part-0003.jsonl](decisions/part-0003.jsonl) (12-16), [part-0004.jsonl](decisions/part-0004.jsonl) (17-20), [part-0005.jsonl](decisions/part-0005.jsonl) (21-25), [part-0006.jsonl](decisions/part-0006.jsonl) (26-30), [part-0007.jsonl](decisions/part-0007.jsonl) (31-34), [part-0008.jsonl](decisions/part-0008.jsonl) (35-38), [part-0009.jsonl](decisions/part-0009.jsonl) (39-44), [part-0010.jsonl](decisions/part-0010.jsonl) (45-48), [part-0011.jsonl](decisions/part-0011.jsonl) (49-53), [part-0012.jsonl](decisions/part-0012.jsonl) (54-59), [part-0013.jsonl](decisions/part-0013.jsonl) (60-63), [part-0014.jsonl](decisions/part-0014.jsonl) (64-67), [part-0015.jsonl](decisions/part-0015.jsonl) (68-70), [part-0016.jsonl](decisions/part-0016.jsonl) (71-74), [part-0017.jsonl](decisions/part-0017.jsonl) (75-78), [part-0018.jsonl](decisions/part-0018.jsonl) (79-88), [part-0019.jsonl](decisions/part-0019.jsonl) (89-92), [part-0020.jsonl](decisions/part-0020.jsonl) (93-98), [part-0021.jsonl](decisions/part-0021.jsonl) (99-102), [part-0022.jsonl](decisions/part-0022.jsonl) (103-106), [part-0023.jsonl](decisions/part-0023.jsonl) (107-110), [part-0024.jsonl](decisions/part-0024.jsonl) (111-116), [part-0025.jsonl](decisions/part-0025.jsonl) (117-120), [part-0026.jsonl](decisions/part-0026.jsonl) (121-125), [part-0027.jsonl](decisions/part-0027.jsonl) (126-128), [part-0028.jsonl](decisions/part-0028.jsonl) (129-134), [part-0029.jsonl](decisions/part-0029.jsonl) (135-138), [part-0030.jsonl](decisions/part-0030.jsonl) (139-143), [part-0031.jsonl](decisions/part-0031.jsonl) (144-149), [part-0032.jsonl](decisions/part-0032.jsonl) (150-152), [part-0033.jsonl](decisions/part-0033.jsonl) (153-156), [part-0034.jsonl](decisions/part-0034.jsonl) (157-161), [part-0035.jsonl](decisions/part-0035.jsonl) (162-165), [part-0036.jsonl](decisions/part-0036.jsonl) (166-169), [part-0037.jsonl](decisions/part-0037.jsonl) (170-170)
+[part-0001.jsonl](decisions/part-0001.jsonl) (1-7), [part-0002.jsonl](decisions/part-0002.jsonl) (8-11), [part-0003.jsonl](decisions/part-0003.jsonl) (12-16), [part-0004.jsonl](decisions/part-0004.jsonl) (17-20), [part-0005.jsonl](decisions/part-0005.jsonl) (21-25), [part-0006.jsonl](decisions/part-0006.jsonl) (26-30), [part-0007.jsonl](decisions/part-0007.jsonl) (31-34), [part-0008.jsonl](decisions/part-0008.jsonl) (35-38), [part-0009.jsonl](decisions/part-0009.jsonl) (39-44), [part-0010.jsonl](decisions/part-0010.jsonl) (45-48), [part-0011.jsonl](decisions/part-0011.jsonl) (49-53), [part-0012.jsonl](decisions/part-0012.jsonl) (54-59), [part-0013.jsonl](decisions/part-0013.jsonl) (60-63), [part-0014.jsonl](decisions/part-0014.jsonl) (64-67), [part-0015.jsonl](decisions/part-0015.jsonl) (68-70), [part-0016.jsonl](decisions/part-0016.jsonl) (71-74), [part-0017.jsonl](decisions/part-0017.jsonl) (75-78), [part-0018.jsonl](decisions/part-0018.jsonl) (79-88), [part-0019.jsonl](decisions/part-0019.jsonl) (89-92), [part-0020.jsonl](decisions/part-0020.jsonl) (93-98), [part-0021.jsonl](decisions/part-0021.jsonl) (99-102), [part-0022.jsonl](decisions/part-0022.jsonl) (103-106), [part-0023.jsonl](decisions/part-0023.jsonl) (107-110), [part-0024.jsonl](decisions/part-0024.jsonl) (111-116), [part-0025.jsonl](decisions/part-0025.jsonl) (117-120), [part-0026.jsonl](decisions/part-0026.jsonl) (121-125), [part-0027.jsonl](decisions/part-0027.jsonl) (126-128), [part-0028.jsonl](decisions/part-0028.jsonl) (129-134), [part-0029.jsonl](decisions/part-0029.jsonl) (135-138), [part-0030.jsonl](decisions/part-0030.jsonl) (139-143), [part-0031.jsonl](decisions/part-0031.jsonl) (144-149), [part-0032.jsonl](decisions/part-0032.jsonl) (150-152), [part-0033.jsonl](decisions/part-0033.jsonl) (153-156), [part-0034.jsonl](decisions/part-0034.jsonl) (157-161), [part-0035.jsonl](decisions/part-0035.jsonl) (162-165), [part-0036.jsonl](decisions/part-0036.jsonl) (166-169), [part-0037.jsonl](decisions/part-0037.jsonl) (170-172), [part-0038.jsonl](decisions/part-0038.jsonl) (173-177)
 
-### events.jsonl — 3440 lines, 6.4 MB, 8 part(s)
+### events.jsonl — 3569 lines, 6.6 MB, 8 part(s)
 
 the runtime's event log: actions started and their results, observations, authorization decisions, verified outcomes, budget reviews, checkpoints, operator commands, errors.
 
-[part-0001.jsonl](events/part-0001.jsonl) (1-638), [part-0002.jsonl](events/part-0002.jsonl) (639-1185), [part-0003.jsonl](events/part-0003.jsonl) (1186-1442), [part-0004.jsonl](events/part-0004.jsonl) (1443-1691), [part-0005.jsonl](events/part-0005.jsonl) (1692-2102), [part-0006.jsonl](events/part-0006.jsonl) (2103-2736), [part-0007.jsonl](events/part-0007.jsonl) (2737-3333), [part-0008.jsonl](events/part-0008.jsonl) (3334-3440)
+[part-0001.jsonl](events/part-0001.jsonl) (1-638), [part-0002.jsonl](events/part-0002.jsonl) (639-1185), [part-0003.jsonl](events/part-0003.jsonl) (1186-1442), [part-0004.jsonl](events/part-0004.jsonl) (1443-1691), [part-0005.jsonl](events/part-0005.jsonl) (1692-2102), [part-0006.jsonl](events/part-0006.jsonl) (2103-2736), [part-0007.jsonl](events/part-0007.jsonl) (2737-3333), [part-0008.jsonl](events/part-0008.jsonl) (3334-3569)
 
-### learning_updates.jsonl — 765 lines, 1.7 MB, 2 part(s)
+### learning_updates.jsonl — 797 lines, 1.7 MB, 2 part(s)
 
 every neural learning update: losses, gradient norms, parameter groups, behavioural change.
 
-[part-0001.jsonl](learning_updates/part-0001.jsonl) (1-413), [part-0002.jsonl](learning_updates/part-0002.jsonl) (414-765)
+[part-0001.jsonl](learning_updates/part-0001.jsonl) (1-413), [part-0002.jsonl](learning_updates/part-0002.jsonl) (414-797)
 
-### meta_updates.jsonl — 168 lines, 0.2 MB, 1 part(s)
+### meta_updates.jsonl — 175 lines, 0.2 MB, 1 part(s)
 
 updates of the learned reward (meta-learning).
 
-[part-0001.jsonl](meta_updates/part-0001.jsonl) (1-168)
+[part-0001.jsonl](meta_updates/part-0001.jsonl) (1-175)
 
-### predictions.jsonl — 15788 lines, 17.7 MB, 20 part(s)
+### predictions.jsonl — 16299 lines, 18.3 MB, 21 part(s)
 
 the predictions registered for later verification and their resolution.
 
-[part-0001.jsonl](predictions/part-0001.jsonl) (1-813), [part-0002.jsonl](predictions/part-0002.jsonl) (814-1611), [part-0003.jsonl](predictions/part-0003.jsonl) (1612-2420), [part-0004.jsonl](predictions/part-0004.jsonl) (2421-3217), [part-0005.jsonl](predictions/part-0005.jsonl) (3218-4024), [part-0006.jsonl](predictions/part-0006.jsonl) (4025-4826), [part-0007.jsonl](predictions/part-0007.jsonl) (4827-5632), [part-0008.jsonl](predictions/part-0008.jsonl) (5633-6430), [part-0009.jsonl](predictions/part-0009.jsonl) (6431-7228), [part-0010.jsonl](predictions/part-0010.jsonl) (7229-8051), [part-0011.jsonl](predictions/part-0011.jsonl) (8052-8859), [part-0012.jsonl](predictions/part-0012.jsonl) (8860-9653), [part-0013.jsonl](predictions/part-0013.jsonl) (9654-10450), [part-0014.jsonl](predictions/part-0014.jsonl) (10451-11255), [part-0015.jsonl](predictions/part-0015.jsonl) (11256-12067), [part-0016.jsonl](predictions/part-0016.jsonl) (12068-12864), [part-0017.jsonl](predictions/part-0017.jsonl) (12865-13673), [part-0018.jsonl](predictions/part-0018.jsonl) (13674-14459), [part-0019.jsonl](predictions/part-0019.jsonl) (14460-15253), [part-0020.jsonl](predictions/part-0020.jsonl) (15254-15788)
+[part-0001.jsonl](predictions/part-0001.jsonl) (1-813), [part-0002.jsonl](predictions/part-0002.jsonl) (814-1611), [part-0003.jsonl](predictions/part-0003.jsonl) (1612-2420), [part-0004.jsonl](predictions/part-0004.jsonl) (2421-3217), [part-0005.jsonl](predictions/part-0005.jsonl) (3218-4024), [part-0006.jsonl](predictions/part-0006.jsonl) (4025-4826), [part-0007.jsonl](predictions/part-0007.jsonl) (4827-5632), [part-0008.jsonl](predictions/part-0008.jsonl) (5633-6430), [part-0009.jsonl](predictions/part-0009.jsonl) (6431-7228), [part-0010.jsonl](predictions/part-0010.jsonl) (7229-8051), [part-0011.jsonl](predictions/part-0011.jsonl) (8052-8859), [part-0012.jsonl](predictions/part-0012.jsonl) (8860-9653), [part-0013.jsonl](predictions/part-0013.jsonl) (9654-10450), [part-0014.jsonl](predictions/part-0014.jsonl) (10451-11255), [part-0015.jsonl](predictions/part-0015.jsonl) (11256-12067), [part-0016.jsonl](predictions/part-0016.jsonl) (12068-12864), [part-0017.jsonl](predictions/part-0017.jsonl) (12865-13673), [part-0018.jsonl](predictions/part-0018.jsonl) (13674-14459), [part-0019.jsonl](predictions/part-0019.jsonl) (14460-15253), [part-0020.jsonl](predictions/part-0020.jsonl) (15254-16047), [part-0021.jsonl](predictions/part-0021.jsonl) (16048-16299)
 
-### obstacles.jsonl — 98 lines, 0.1 MB, 1 part(s)
+### obstacles.jsonl — 106 lines, 0.2 MB, 1 part(s)
 
 obstacles CAM met (refusals, unavailable resources, failures) as recorded.
 
-[part-0001.jsonl](obstacles/part-0001.jsonl) (1-98)
+[part-0001.jsonl](obstacles/part-0001.jsonl) (1-106)
 
 Not written by this run: experiments.jsonl.
 
@@ -218,3 +218,10 @@ Reasoning finished: samples whose reasoning concluded within the budget, of thos
 | 168 | 2026-12-06 16:19:39 | ordinary | `internal.inspect` | 4/4 | [part 0036](decisions/part-0036.jsonl) |
 | 169 | 2026-12-06 16:23:38 | ordinary | `sandbox.list_files` | 4/4 | [part 0036](decisions/part-0036.jsonl) |
 | 170 | 2026-12-06 16:32:07 | experiment | `sandbox.python` | 4/4 | [part 0037](decisions/part-0037.jsonl) |
+| 171 | 2026-12-06 16:38:30 | ordinary | `sandbox.python` | 4/4 | [part 0037](decisions/part-0037.jsonl) |
+| 172 | 2026-12-06 16:45:43 | ordinary | `publish.draft` | 4/4 | [part 0037](decisions/part-0037.jsonl) |
+| 173 | 2026-12-06 16:58:07 | experiment | `sandbox.list_files` | 2/4 | [part 0038](decisions/part-0038.jsonl) |
+| 174 | 2026-12-06 16:59:29 | ordinary | `discord.get_member_events` | 0/0 | [part 0038](decisions/part-0038.jsonl) |
+| 175 | 2026-12-06 17:00:57 | ordinary | `discord.get_guild_stats` | 0/0 | [part 0038](decisions/part-0038.jsonl) |
+| 176 | 2026-12-06 17:03:55 | recovery | `sandbox.read_file` | 4/4 | [part 0038](decisions/part-0038.jsonl) |
+| 177 | 2026-12-06 17:05:42 | experiment | `sandbox.read_file` | 0/0 | [part 0038](decisions/part-0038.jsonl) |
