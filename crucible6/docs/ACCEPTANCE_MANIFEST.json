@@ -759,6 +759,20 @@
       "evidence_rule": "WS-O evidence on the registration tree on cores with nothing else pinned; independent fresh-clone re-execution + adversarial review by WS-R"
      },
      "note": "E11 marked PASSED at v4.1 after independent review ACCEPT; gating preconditions bound (D6-37)"
+    },
+    {
+     "at": "2026-12-06T21:13:24+00:00",
+     "criteria": {
+      "procedure": "E11/v5 = E11/v4.1 unchanged + C16 formal verifier isolation (verifier role: own process/uid/dir; canonical-text channel only; pickles and non-canonical inputs refused; learner cannot reach verifier files or import the kernel; cross-process determinism; input/budget/CPU/memory caps) + C17 science tester isolation (evaluator-only sealed worlds, frozen ledger bytes re-checked, results never leave the evaluator, audit hook) + C18 hidden-parameter leak audit (frames, control input, files, process memory; planted-pattern positive control; v3 base until VecEnv supports v4)",
+      "document": "crucible6/docs/status/O.json proposed_criteria_v5",
+      "document_commit": "c6/iso6 f2fde7683 (merged)",
+      "document_sha256": "70992e9dcdaa3b5f5b3ab1cd5576cb69c2c3f7770a6b18cc25f3ed5fdef06236",
+      "block_sha256_proposed_criteria_v5": "bb3a6367588e9988951e5c9bb60fe7dde9098ae01679db5d2c49642d92346caf",
+      "rule": "all criteria C1-C3, C4', C5-C13, C14'', C15-C18 hold with their controls; residual channels recorded (D6-34/D6-37)",
+      "evidence_rule": "WS-O evidence from a dedicated detached worktree at the registration commit (D6-35) on cores with nothing else pinned; independent fresh-clone re-execution + adversarial review (WS-R)",
+      "consumers": "E8/v2 T8(b) matches exactly version 'E11/v5' and criterion 'E11.C16'; E9 C5(a) cites O-SIGNOFF-E9C5a/1 and E11/v5 C17"
+     },
+     "note": "E11/v5 registered by the lead before any E11/v5 evidence run; E11 stays PASSED at v4.1 meanwhile"
     }
    ],
    "evidence": [
@@ -821,7 +835,17 @@
     "untrusted/code-generating learners: separate learner trees + pid-channel re-evaluation before running",
     "multi-learner sender/receiver or collusion-sensitive experiments (e.g. L3, L8 under isolation): disjoint cores AND separate learner trees",
     "no inter-learner confidentiality claim under shared core or tree"
-   ]
+   ],
+   "criteria_v5": {
+    "procedure": "E11/v5 = E11/v4.1 unchanged + C16 formal verifier isolation (verifier role: own process/uid/dir; canonical-text channel only; pickles and non-canonical inputs refused; learner cannot reach verifier files or import the kernel; cross-process determinism; input/budget/CPU/memory caps) + C17 science tester isolation (evaluator-only sealed worlds, frozen ledger bytes re-checked, results never leave the evaluator, audit hook) + C18 hidden-parameter leak audit (frames, control input, files, process memory; planted-pattern positive control; v3 base until VecEnv supports v4)",
+    "document": "crucible6/docs/status/O.json proposed_criteria_v5",
+    "document_commit": "c6/iso6 f2fde7683 (merged)",
+    "document_sha256": "70992e9dcdaa3b5f5b3ab1cd5576cb69c2c3f7770a6b18cc25f3ed5fdef06236",
+    "block_sha256_proposed_criteria_v5": "bb3a6367588e9988951e5c9bb60fe7dde9098ae01679db5d2c49642d92346caf",
+    "rule": "all criteria C1-C3, C4', C5-C13, C14'', C15-C18 hold with their controls; residual channels recorded (D6-34/D6-37)",
+    "evidence_rule": "WS-O evidence from a dedicated detached worktree at the registration commit (D6-35) on cores with nothing else pinned; independent fresh-clone re-execution + adversarial review (WS-R)",
+    "consumers": "E8/v2 T8(b) matches exactly version 'E11/v5' and criterion 'E11.C16'; E9 C5(a) cites O-SIGNOFF-E9C5a/1 and E11/v5 C17"
+   }
   },
   {
    "id": "E12",
