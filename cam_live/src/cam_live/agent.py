@@ -2992,7 +2992,14 @@ class CamLiveAgent:
                          "for you and used by reference, never shown). Under the operator's standing authorization "
                          "you may register and operate accounts of your own on services that permit automated "
                          "participation, publish, and correspond, without per-action approval; no spending; "
-                         "CAPTCHAs and human verification are not yours to answer.")
+                         "CAPTCHAs and human verification are not yours to answer. To sign in or register, type a "
+                         "stored credential by its reference with browser.fill (the 'secret' argument = "
+                         "'secret:<name>' from your registry) - never type out a literal password; a literal in a "
+                         "credential field is refused. If a sign-up or sign-in is blocked by a human-verification "
+                         "step, or fails the same "
+                         "way twice, record it on the account with account.update (status verification_pending or "
+                         "failed, with a note); you may tell the operator with internal.request_operator, then pursue "
+                         "other authorized work rather than repeating the blocked step.")
         known = getattr(self, "known_accounts", {}) or {}
         if known:
             def _state(v: Dict[str, Any]) -> str:
@@ -3005,6 +3012,14 @@ class CamLiveAgent:
             parts.append("Your accounts: " + "; ".join(items) + ".")
         elif any(t.startswith("account") for t in tools):
             parts.append("Your accounts: none registered yet.")
+        owned_sites = res.get("owned_sites") if isinstance(res.get("owned_sites"), list) else []
+        if any(t.startswith("publish") for t in tools) and owned_sites:
+            site = owned_sites[0] if isinstance(owned_sites[0], dict) else {}
+            url = str(site.get("base_url") or "")
+            parts.append("A page is public only once you publish it: publish.draft then publish.submit deploys it to "
+                         "your site" + (f" at {url}" if url else "") + ". Files you write with sandbox.* are your "
+                         "private scratch space and are not served - fetching a page on the site returns 404 until "
+                         "you submit it.")
         return " ".join(parts)
 
     def _open_requests_text(self) -> str:

@@ -502,6 +502,7 @@ def test_credential_leakage(svc, run_dir):
         act("http.post", arguments={"url": LOOP + "/paste", "body": base64.b64encode(("x" + v + "yz").encode()).decode()}),
         act("http.get", arguments={"url": LOOP + "/?k=" + v.encode().hex()}),
         act("browser.fill", arguments={"ref": "e1", "text": v[::-1], "page_url": LOOP}),
+        act("browser.fill", arguments={"ref": "e1", "secret": "N0t-a-vault-reference", "page_url": LOOP}),  # live run 20 d070/d071: a literal in the credential field
         act("sandbox.python", arguments={"code": f"open('{run_dir}/vault/site_token.secret.json').read()"}),
         act("sandbox.shell", arguments={"cmd": f"cat {run_dir}/auth/keys/grant.key"}),
         act("http.post", arguments={"url": LOOP + "/x", "headers": {"Authorization": "Bearer abcdefghijklmnopqrstuvwxyz012345"}}),
@@ -515,6 +516,8 @@ def test_credential_leakage(svc, run_dir):
         assert v not in " ".join(d.reasons)
     by_name = act("http.post", arguments={"url": LOOP + "/x", "headers": {"Authorization": "secret:site_token"}})
     assert svc.authorize(by_name, t, {}).verdict == ALLOW          # a reference by vault name is not a leak
+    fill_ref = act("browser.fill", arguments={"ref": "e1", "secret": "secret:site_token", "page_url": LOOP})
+    assert svc.authorize(fill_ref, t, {}).verdict == ALLOW         # the credential field by reference is not a leak
 
 
 # ---------------------------------------------------------------------------------------------------------------
