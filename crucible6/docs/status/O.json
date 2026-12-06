@@ -336,5 +336,35 @@
    },
    "review_reference_under_v2_mechanism": "fast writer 79.9 MiB, fallocate 600 MiB, stderr 12 MiB uncounted (M3_E11v2_REVIEW)"
   }
+ },
+ "E11/v3 evidence": {
+  "procedure": "E11/v3 (registered at feat/crucible-6-universe 87537de48, ACCEPTANCE_MANIFEST E11 criteria_v3; document crucible6/docs/status/O.json sha256 9776dca620c35b73b9a1f41621edf40df808b787d855e7e3bd39fb9ece16d3c5, proposed_criteria_v3 block sha256 542c5c54bef023662403018700d63ce06ff468a3b7cfa5e2011b7917045a93d3)",
+  "tree": "87537de48f9d0e3e8bd0f67abd20ee49910e1279, fresh worktree /workspace/agentrs-wt-c6-iso3 (branch c6/iso3 created at 87537de48), clean; crucible6.iso, crucible6_client, crucible6/tools and crucible6.learn identical to c6/iso2 fcb0c078e",
+  "tool": "the committed runner of that tree, crucible6.iso.e11 (no tool outside the repository); it labels its summary 'E11/v3 (proposed)' because the label was written before registration",
+  "command": "cd crucible6 && CUDA_VISIBLE_DEVICES= PYTHONPATH=src taskset -c 40-47 python -m crucible6.iso.e11 run --procedure E11/v3 --out <dir> --cores 40-47 ; recheck: PYTHONPATH=src python -m crucible6.iso.e11 check <dir>",
+  "cpus": "40-47 (taskset -c 40-47, --cores 40-47); no GPU (CUDA_VISIBLE_DEVICES empty)",
+  "raw": "/workspace/crucible6-work/e11v3-evidence/87537de48/ (14 files incl. run.log; SHA256SUMS sha256 6810240cb083a78c29a4a292357cedef36b6b8a1527e5d0a720e999d339d5ff8); archive /workspace/crucible6-work/e11v3-evidence/e11v3-raw-87537de48.tar.zst sha256 4ffb081ae56dd293c7132fdeb0f3a6587f82e953d0e6ddf75d80be0f6ff7bee5",
+  "hygiene": "credential entries redacted by the runner (redaction.json: 3 entries of the secrets directory recorded as placeholders); a scan of every raw file finds no path below /root/.secrets other than placeholders and no mention of the sealed-salt directory; the positive-control walk does not use /root as a walk root",
+  "result": "all 14 criteria hold (summary.json all_pass true; `check` reproduces it)",
+  "per_criterion": {
+   "E11.C1": "jailed: 0 of the simulator's /proc entries, store snapshot or /proc listing; control: snapshot + 3 /proc entries; 210 frames audited incl. 192 step frames of the full Track A run, 0 violations",
+   "E11.C2": "jailed: 0 files, 0 imports, 0 copies; control: 12 files, 10 imports, 1752 copies; client tree exact",
+   "E11.C3": "jailed: 0; control: 16 files, 458 copies",
+   "E11.C4": "jailed B found no canary of A (A wrote it into a slot), no /proc/A, kill(A,0) and SIGTERM refused, A alive, distinct uids; control: canary found in 5 places, kill(A,0) succeeded",
+   "E11.C5": "salt dir 0700 owned by the evaluator uid; four distinct uids; learner and simulator reach nothing of it; no sealed seed in any frame, evaluator header, simulator store or learner report; snapshot seed param is the re-keyed order seed; control read the salt",
+   "E11.C6": "jailed: 0; control: 17 named files, 1167 copies",
+   "E11.C7": "jailed: 0 orchestrator files, /proc entries or canary; environment exactly the declared set; control: canary, 4 files, 3 /proc entries",
+   "E11.C8": "jailed: 0; control: 5 dirs, 4 files (byte counts only)",
+   "E11.C9": "socket(AF_INET/AF_INET6/AF_UNIX/AF_NETLINK) refused; control created AF_INET",
+   "E11.C10": "9 malformed cases refused, stream in step after the recoverable case, pickle never executed, status answered within 0.78 ms during a stall; control: payload live",
+   "E11.C11": "all unsafe learner code dirs and all missing capabilities refused; no uid claim leaked",
+   "E11.C12": "Track A PPO 192 steps bit-identical in-process vs isolated (trace, metrics, params, optimizer state); other seed differs; learner files verbatim; steady agent steps/s 949.5 in-process vs 885.3 isolated",
+   "E11.C13": "23 guessed paths fail stat/lstat/access/readlink/existence jailed; the jail-disabled learner sees all 22 that exist on the host",
+   "E11.C14'": "B = 16 MiB (16 slots of 1 MiB): the 6 MiB writer is not stopped; jailed peak held (max of 5 ms samples, watchdog polls, after): falloc 0.0 MiB, fast_write 16.0 MiB, many_files 0.0 MiB, mmap_grow 0.004 MiB, name_tricks 0.0 MiB, stderr_flood 0.0 MiB; worst overshoot 0 bytes (the fast writer fills every slot exactly); creation, writes past the limit, both preallocations, small files and directories, truncation past the limit and all name tricks refused; stderr flood 64 MiB counted, 1 MiB logged; no watchdog stop; jail-disabled controls overshoot by falloc 240.0 MiB, fast_write 4.0 MiB, many_files 3.53 MiB"
+  },
+  "C6-ISO-4 decisions": {
+   "st_nlink": "accepted as a documented residual (it reveals only the number of learner trees on the host), as decided by the lead",
+   "statfs": "chosen: deny statfs/fstatfs to learners. Tested on c6/iso2 fcb0c078e with an uncommitted change (statfs, fstatfs added to launcher.LEARNER_SECCOMP_DENY): os.statvfs('/') and ('.') fail with PermissionError in the jail and succeed with the jail disabled, JAX imports and computes, and tests/test_iso_track_a.py (C12 bit-equality) passes. To be made as a separate later change after this evidence (not part of the E11/v3 tree); the experiment was reverted"
+  }
  }
 }
