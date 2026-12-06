@@ -502,7 +502,7 @@
    "kind": "engineering",
    "requirement": "A formal verification system accepts valid proofs and rejects invalid or circular evidence.",
    "planned_milestone": "M4",
-   "status": "IN_PROGRESS (E8/v2 rev 3 registered)",
+   "status": "IN_REVIEW (E8/v2 rev 3: PASS 12/12)",
    "criteria": {
     "procedure": "E8/v2 rev 3 (supersedes E8/v1, never run): T1-T12 incl. T9 adversarial-shape differential (vendored generator), T10 semantic checks with meaningful conditional theorems (registered minima), T11 object-API/input-size battery, T12 registry tamper + FormalEnv in the verifier role; T8(b) requires the committed non-pilot E11 record with version 'E11/v5' and E11.C16 passing; exceptions, crashes, timeouts count as FAIL",
     "document": "crucible6/evidence/PROCEDURES.md section E8/v2",
@@ -541,7 +541,14 @@
      "note": "E8/v2 rev 3 registered by the lead before any E8 evaluation-seed run; supersedes E8/v1"
     }
    ],
-   "evidence": [],
+   "evidence": [
+    {
+     "record": "crucible6/evidence/E8.json (E8/v2 rev 3 registered run, dedicated detached worktree at 78d24fbd2)",
+     "raw": "crucible6/evidence/raw/c6-E8v2-raw-78d24fbd2.tar.zst sha256 8606dcbdeb2b8aaabeb5e29ae957b8b700960f3d18a58b5887e16664349c0b2b (run SHA256SUMS sha256 4f2d8c7415eeb447b4f80050f273e7e37250ee67ea2c1729fb3b2c8e4056dfd3)",
+     "verdict": "PASS 12/12 (IN_REVIEW)",
+     "summary": "T1-T12 pass on evaluation seeds: 13,974 standard and 12,957 adversarial-shape differential cases with 0 disagreements; 6,618 circular cases and 201 cycle scenarios rejected; ~34,000 mutants rejected with allowed reasons; 1,403 FG + 93 F0 walk theorems and 2,499 + 70 meaningful conditional theorems valid in their models; 987 object/text battery cases; 1,784 registry tamper cases refused; one determinism digest across 4 processes; T8(b) satisfied by E11/v5 C16"
+    }
+   ],
    "review": {
     "doc": "crucible6/docs/reviews/M4_FORMAL_REVIEW.md (c6/r2 da73de764)",
     "verdict": "ACCEPT-SCOPED (F0 ACCEPT; kernel defects C6-FORM-1 to fix before evidence; E8/v1 gaps G1-G11)"
