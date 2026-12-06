@@ -162,6 +162,9 @@ def main():
     ap.add_argument("--hp", nargs="*", default=[], help="PPO hyperparameter overrides key=value (pilots only)")
     ap.add_argument("--learner", choices=("ppo_rnn", "ppo_rnd"), default="ppo_rnn")
     ap.add_argument("--rnd", nargs="*", default=[], help="RND hyperparameter overrides key=value (pilots only)")
+    ap.add_argument("--mode", choices=("viability", "intake"), default=None,
+                    help="declared environment signal mode (default: l1_common.MODE = viability)")
+    ap.add_argument("--ckpt-every", type=int, default=5, help="checkpoint every N chunks (resumable, R-K-4)")
     ap.add_argument("--level", type=int, choices=(0, 1, 2, 3), default=None,
                     help="learnability-ladder level (crucible6.env.ladder): its config, training pool and pilot "
                          "validation pool; pilots or --train-only only")
@@ -180,6 +183,7 @@ def main():
         raise SystemExit("--level runs are pilots (validation set) or --train-only")
     from crucible6.env import ladder
     cfg = C.CFG if a.level is None else ladder.level_cfg(a.level)
+    MODE = a.mode or C.MODE
     hp_base = dict(C.PPO)
     if a.hp and not a.pilot:
         raise SystemExit("--hp overrides are for pilots; a registered run uses l1_common.PPO")
@@ -214,9 +218,9 @@ def main():
     tr_seeds = C.train_seeds(a.n_train_worlds)
     ev_seeds = [] if a.train_only else C.eval_seeds(a.n_eval_worlds, pilot=a.pilot, experiment=exp_id)
     manifest = {
-        "experiment": exp_id, "learner": a.learner, "rnd": rnd_hp.to_dict() if a.learner == "ppo_rnd" else None,
+        "experiment": exp_id, "signal_mode": MODE, "learner": a.learner, "rnd": rnd_hp.to_dict() if a.learner == "ppo_rnd" else None,
         "pilot": bool(a.pilot), "run_id": run_id, "commit": commit,
-        "worktree_dirty": dirty, "argv": sys.argv, "config": json.loads(cfg.to_json()), "mode": C.MODE,
+        "worktree_dirty": dirty, "argv": sys.argv, "config": json.loads(cfg.to_json()), "mode": MODE,
         "horizon": C.HORIZON, "ppo": hp.to_dict(), "hp_overrides": a.hp, "learner_seeds": a.seeds, "n_worlds_parallel": a.n_worlds,
         "budget": {"agent_steps_requested": a.agent_steps, "n_updates": n_updates, "steps_per_update": steps_per_update,
                    "agent_steps_per_seed": n_updates * steps_per_update},
@@ -229,6 +233,13 @@ def main():
         "eval_episodes": a.eval_episodes, "devices": a.devices, "versions": versions(), "hardware": hardware(),
         "started": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "wall_s": {},
     }
+    if (out / "manifest.json").exists():                     # a restart: keep the run's history
+        prev = json.loads((out / "manifest.json").read_text())
+        for k in ("started", "wall_s", "train_agent_steps_per_s", "resumes", "run_id"):
+            if k in prev:
+                manifest[k] = prev[k]
+        manifest.setdefault("resumes", []).append({"process_restart_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+                                                   "commit": commit})
     write_json(out / "manifest.json", manifest)
     log(f"run {run_id} -> {out}; {n_updates} updates x {steps_per_update} agent-steps per seed")
 
@@ -267,11 +278,11 @@ def main():
     if a.n_worlds % a.devices:
         raise SystemExit("--n-worlds must be divisible by --devices")
     # with d devices each device runs n_worlds / d world slots (same total experience per update)
-    E_train = VecEnv(cfg, "jax", n_worlds=a.n_worlds // a.devices, mode=C.MODE, pool=train_pool, horizon=C.HORIZON,
+    E_train = VecEnv(cfg, "jax", n_worlds=a.n_worlds // a.devices, mode=MODE, pool=train_pool, horizon=C.HORIZON,
                      order="shuffle")
     fe_tr = E_train.functional()
     if not a.train_only:
-        fe_ev = VecEnv(cfg, "jax", n_worlds=len(eval_pool), mode=C.MODE, pool=eval_pool, horizon=C.HORIZON,
+        fe_ev = VecEnv(cfg, "jax", n_worlds=len(eval_pool), mode=MODE, pool=eval_pool, horizon=C.HORIZON,
                        order="sequential").functional()
 
     # ---------------------------------------------------------------- controls on the training schedule (curves)
@@ -286,6 +297,9 @@ def main():
     # ---------------------------------------------------------------- training
     for s in a.seeds:
         t0 = time.time()
+        if (out / f"seed{s}" / "learner.msgpack").exists():
+            log(f"seed {s}: already trained (resume), skipping")
+            continue
         L = make_learner(s)
         trainer = FusedTrainer(fe_tr, L, chunk=a.chunk, n_devices=a.devices)
 
@@ -297,13 +311,23 @@ def main():
                 f"energy_in {f['ep_energy_in']:.1f} len {f['ep_len']:.1f} react {f['ep_react_ok']:.2f} "
                 f"ent {row['entropy']:.3f}{ri} wall {row['wall_s']:.0f}s")
 
+        def lg2(row, s=s):
+            if "resumed_from_update" in row:
+                log(f"seed {s}: resumed from checkpoint at update {row['resumed_from_update']}")
+                manifest.setdefault("resumes", []).append({"seed": s, "update": row["resumed_from_update"],
+                                                           "at": time.strftime("%Y-%m-%dT%H:%M:%S%z")})
+            else:
+                lg(row)
+
         ls, _, curve = trainer.run(L.init(), n_updates, jax.random.PRNGKey(10_000 + s), jax.random.PRNGKey(20_000 + s),
-                                   log=lg)
+                                   log=lg2, ckpt_dir=out / f"seed{s}" / "ckpt", ckpt_every=a.ckpt_every,
+                                   meta={"seed": s, "run_id": run_id})
         d = out / f"seed{s}"
         write_json(d / "curve.json", curve)
         (d / "learner.msgpack").write_bytes(L.save(ls))
-        manifest["wall_s"][f"train_seed{s}"] = time.time() - t0
-        manifest.setdefault("train_agent_steps_per_s", {})[str(s)] = n_updates * steps_per_update / (time.time() - t0)
+        train_wall = curve[-1]["wall_s"] if curve else time.time() - t0     # includes time before any resume
+        manifest["wall_s"][f"train_seed{s}"] = train_wall
+        manifest.setdefault("train_agent_steps_per_s", {})[str(s)] = n_updates * steps_per_update / max(train_wall, 1e-9)
         write_json(out / "manifest.json", manifest)
 
     # ---------------------------------------------------------------- sealed evaluation

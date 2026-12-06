@@ -170,3 +170,54 @@ def test_observation_shows_carried_species_and_reaction_consequence(backend):
     assert v[VEC["denergy"]] == pytest.approx((20 - 2) / 32)          # +20 from A -> B, minus upkeep and REACT cost
     assert v[VEC["carry_0"]] == 0 and v[VEC["carry_1"]] == pytest.approx(1 / CFG.carry_cap)
     assert v[VEC["last_ok"]] == 1 and r[0, 0] == pytest.approx(18 / 16)
+
+
+def test_intake_signal_nets_zero_on_reaction_cycles():
+    E = VecEnv(CFG, "jax", n_worlds=1, mode="intake", pool=_cycle_pool(), order="sequential", horizon=10)
+    E.reset(None)
+    react = schema.a_react(CFG)
+    rs = []
+    for t in range(10):
+        _, r, _, info = E.step(np.array([[react, 0, 0]], np.int32))
+        rs.append(float(r[0, 0]))
+    assert rs[0] == pytest.approx(20 / 16) and rs[1] == pytest.approx(-20 / 16)
+    assert sum(rs) == 0.0 and info["ep_return"][0, 0] == 0.0 and info["ep_chem_net"][0, 0] == 0.0
+
+
+@pytest.mark.parametrize("backend", ["ref", "jax"])
+def test_intake_equals_l1a2_attribution_bit_for_bit(backend):
+    """The training signal `intake` and the L1-A2 metric's per-tick term agree exactly on adversarial transitions
+    (energies near the cap -> spill, endothermic and catalysed reactions, carried reactants, deaths)."""
+    from crucible6 import ref
+    from crucible6.env.signals import intake_energy
+    from crucible6.evalx import l1a2
+    from crucible6.jaxb.worlds import stress_actions, stress_world
+    cfg = WorldConfig(height=12, width=12, n_agents=6, n_sources=3)
+    if backend == "jax":
+        import jax.numpy as jnp
+        from crucible6 import jaxb
+    react = schema.a_react(cfg)
+    n_ok = n_spill = 0
+    for seed in range(6):
+        params, st = stress_world(cfg, seed)
+        g = np.random.default_rng(seed)
+        acts = stress_actions(cfg, g, 30)
+        acts[g.random(acts.shape) < 0.5] = react                     # many REACTs
+        pb = {k: np.asarray(v)[None] for k, v in params.items()}
+        if backend == "jax":
+            pj = jaxb.to_jax(cfg, params)
+        for t in range(30):
+            a = acts[t]
+            att = l1a2.react_attribution(np, cfg, pb, {k: np.asarray(v)[None] for k, v in st.items()}, a[None])
+            if backend == "ref":
+                st1, _ = ref.step(cfg, params, st, a)
+                got = intake_energy(np, cfg, st, st1)
+            else:
+                st1 = {k: np.asarray(v) for k, v in jaxb.step(cfg, pj, jaxb.to_jax(cfg, st), jnp.asarray(a))[0].items()}
+                got = np.asarray(intake_energy(jnp, cfg, {k: jnp.asarray(v) for k, v in st.items()},
+                                               {k: jnp.asarray(v) for k, v in st1.items()}))
+            np.testing.assert_array_equal(got, att["credited"][0].astype(np.int32), err_msg=f"seed {seed} t {t}")
+            n_ok += int(att["ok"].sum())
+            n_spill += int((att["spill"] > 0).sum())
+            st = st1
+    assert n_ok > 50 and n_spill > 0                                 # the fuzz exercised reactions and cap spills

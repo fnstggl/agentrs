@@ -132,14 +132,29 @@ class FusedTrainer:
                 jax.tree_util.tree_map(rep, extra), jax.random.split(ls["rng"], d), env_state, obs,
                 jnp.ones((d, self.N), bool), hidden, jax.random.split(rollout_key, d))
 
-    def run(self, ls, n_updates: int, env_key, rollout_key, log=None, carry=None):
-        """Train for n_updates (rounded up to a multiple of `chunk`). Returns (ls, carry, curve list)."""
+    def run(self, ls, n_updates: int, env_key, rollout_key, log=None, carry=None, ckpt_dir=None, ckpt_every: int = 1,
+            meta: dict | None = None):
+        """Train for n_updates (rounded up to a multiple of `chunk`). Returns (ls, carry, curve list).
+
+        With `ckpt_dir` (crucible6.learn.checkpoint): resumes from the newest valid checkpoint there, if any (then
+        n_updates is the TOTAL target and the returned curve includes the rows before the checkpoint), and saves an
+        atomic checkpoint after every `ckpt_every` chunks and at the end."""
+        from . import checkpoint
         carry = carry if carry is not None else self.init_carry(ls, env_key, rollout_key)
-        curve = []
+        curve, done = [], 0
+        pool_sha = None
+        if ckpt_dir is not None:
+            pool_sha = checkpoint.pool_hash(carry)
+            hit = checkpoint.load(ckpt_dir, carry)
+            if hit is not None:
+                carry, curve, done, _ = hit
+                if log:
+                    log({"resumed_from_update": done})
         steps_per_update = self.n_steps * self.N * self.n_dev
         n_chunks = -(-n_updates // self.chunk)
-        t0 = time.time()
-        for c in range(n_chunks):
+        start = done // self.chunk
+        t0 = time.time() - (curve[-1]["wall_s"] if curve else 0.0)
+        for c in range(start, n_chunks):
             carry, metrics = self._chunk(carry)
             metrics = jax.device_get(metrics)
             if self.n_dev > 1:                      # reduced across devices: identical on every device
@@ -151,6 +166,8 @@ class FusedTrainer:
                 curve.append(row)
             if log:
                 log(curve[-1])
+            if ckpt_dir is not None and ((c + 1 - start) % ckpt_every == 0 or c == n_chunks - 1):
+                checkpoint.save(ckpt_dir, carry, curve, (c + 1) * self.chunk, meta, pool_sha=pool_sha)
         params, opt_state, extra, urng, hidden = carry[0], carry[1], carry[2], carry[3], carry[7]
         if self.n_dev > 1:
             first_dev = lambda x: x[0]  # noqa: E731

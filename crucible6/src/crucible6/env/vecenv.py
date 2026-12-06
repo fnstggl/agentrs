@@ -36,7 +36,7 @@ from .functional import FunctionalEnv, ObjectEnv
 from .observe import observe
 from .pool import WorldPool
 from .public import cell_solid, public_params
-from .signals import MODES, signal
+from .signals import MODES, intake_energy, signal
 
 EP_KEYS = ("ep_return", "ep_len", "ep_energy_net", "ep_energy_in", "ep_react_ok", "ep_chem_net")
 
@@ -61,7 +61,6 @@ def make_functional(cfg: WorldConfig, pool: WorldPool, n_worlds: int, mode: str,
     pool_p = {k: jnp.asarray(v) for k, v in pool.padded_params().items()}
     pool_s = {k: jnp.asarray(v) for k, v in pool.stacked_states().items()}
     react = schema.a_react(cfg)
-    chem_offset = float(cfg.basal_cost + cfg.react_cost)
 
     def obs_of(p, s):
         return jax.vmap(lambda pp, ss: observe(jnp, cfg, public_params(pp), ss, solid=cell_solid(jnp, cfg, pp, ss)))(p, s)
@@ -100,14 +99,15 @@ def make_functional(cfg: WorldConfig, pool: WorldPool, n_worlds: int, mode: str,
         den = s1["agent_last_denergy"].astype(jnp.float32)
         acc = es["acc"]
         react_ok = ((s1["agent_last_action"] == react) & (s1["agent_last_ok"] > 0)) * vf
+        chem = intake_energy(jnp, cfg, s, s1).astype(jnp.float32)
         acc = {"ret": acc["ret"] + r, "ein": acc["ein"] + jnp.maximum(den, 0.0) * vf,
-               "react": acc["react"] + react_ok, "chem": acc["chem"] + react_ok * (den + chem_offset),
+               "react": acc["react"] + react_ok, "chem": acc["chem"] + chem,
                "len": acc["len"] + alive_prev.astype(jnp.int32)}
         info = {"valid": alive_prev, "ep_done": ep_done, "world_done": world_done,
                 "ep_return": acc["ret"], "ep_len": acc["len"],
                 "ep_energy_net": (s1["agent_energy"] - es["e0"]).astype(jnp.float32),
                 "ep_energy_in": acc["ein"], "ep_react_ok": acc["react"], "ep_chem_net": acc["chem"],
-                "chem_step": react_ok * (den + chem_offset)}           # this tick's chemical energy (diagnostics)
+                "chem_step": chem}                                    # this tick's chemical energy (diagnostics)
         # world resets from the pool (optimistic: indexing, no generation)
         k = jnp.cumsum(world_done.astype(jnp.int32), dtype=jnp.int32) - 1
         new_idx = es["order"][(es["next"] + k) % P]
@@ -171,7 +171,7 @@ class _RefVecEnv:
         actions = np.asarray(actions, np.int32)
         prev = self.state
         nxt = [ref.step(cfg, self.params[b], prev[b], actions[b])[0] for b in range(B)]
-        stackp = {k: np.stack([s[k] for s in prev]) for k in ("agent_alive",)}
+        stackp = {k: np.stack([s[k] for s in prev]) for k in ("agent_alive", "agent_energy")}
         stackn = {k: np.stack([s[k] for s in nxt]) for k in ("agent_alive", "agent_last_denergy", "agent_energy",
                                                              "agent_last_action", "agent_last_ok")}
         r = signal(np, cfg, self.mode, stackp, stackn)
@@ -186,14 +186,15 @@ class _RefVecEnv:
         a["ret"] = a["ret"] + r
         a["ein"] = a["ein"] + np.maximum(den, 0) * vf
         react_ok = ((stackn["agent_last_action"] == schema.a_react(cfg)) & (stackn["agent_last_ok"] > 0)) * vf
+        chem = intake_energy(np, cfg, stackp, stackn).astype(np.float32)
         a["react"] = a["react"] + react_ok
-        a["chem"] = a["chem"] + react_ok * (den + float(cfg.basal_cost + cfg.react_cost))
+        a["chem"] = a["chem"] + chem
         a["len"] = a["len"] + alive_prev.astype(np.int32)
         info = {"valid": alive_prev, "ep_done": done & alive_prev, "world_done": world_done,
                 "ep_return": a["ret"].copy(), "ep_len": a["len"].copy(),
                 "ep_energy_net": (stackn["agent_energy"] - self.e0).astype(np.float32),
                 "ep_energy_in": a["ein"].copy(), "ep_react_ok": a["react"].copy(), "ep_chem_net": a["chem"].copy(),
-                "chem_step": (react_ok * (den + float(cfg.basal_cost + cfg.react_cost))).astype(np.float32)}
+                "chem_step": chem}
         self.state = nxt
         for b in range(B):
             if world_done[b]:
