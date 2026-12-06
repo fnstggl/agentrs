@@ -267,3 +267,27 @@ def test_the_identity_line_keeps_each_accounts_credential_reference(tmp_path):
             b.close()
     finally:
         a.close()
+
+
+def test_the_identity_line_guides_credential_use_deploy_and_blockers(tmp_path):
+    """PT (2026-12-06, live run 20): the password fills were refused for a literal in the credential field (d070/d071),
+    pages 404ed because they were drafted but never submitted, and the HN/Reddit human-verification blocker was never
+    recorded so CAM retried it. The identity line now states each, so CAM reads them every decision."""
+    t = TaskSpec(objective_id="o", objective="x", interfaces=["api", "internal", "structured_browser"], mode="staging",
+                 resources={"identity": {"name": "Cam Brown", "email": "camlive@agentmail.to"},
+                            "authorized_tools": ["account.*", "publish.*", "browser.*"],
+                            "owned_sites": [{"name": "cam-site", "base_url": "http://site.example/"}]})
+    a = CamLiveAgent(agent_config(seed=0, id_salt="id", proposer_identity=True), tempfile.mkdtemp(dir=str(tmp_path)),
+                     clock=SimClock(), task=t)
+    try:
+        d = a._digest()
+        # fix 1: a credential is typed by reference, never a literal password
+        assert "browser.fill (the 'secret' argument" in d and "never type out a literal password" in d
+        # fix 3: a blocked registration is recorded and not retried
+        assert "account.update (status verification_pending or failed" in d
+        assert "rather than repeating the blocked step" in d
+        # fix 2: a page is public only after publish.submit; the sandbox is not served
+        assert "publish.submit deploys it to your site at http://site.example/" in d
+        assert "sandbox.* are your private scratch space and are not served" in d
+    finally:
+        a.close()

@@ -861,9 +861,12 @@ TOOLS: List[ToolDescriptor] = [
           {**_TARGET, "double": {"type": "boolean"}, "button": {"type": "string", "enum": ["left", "right", "middle"]}},
           (), "external_write", "browser.write"),
     _tool("browser.fill", "Replace the content of a form field with text, or type a stored secret into a password "
-          "field by reference ('secret:<name>'; the value is fetched at the moment of use and never returned).",
+          "field by reference ('secret:<name>'; the value is fetched at the moment of use and never returned). For a "
+          "password field, pass the stored credential's reference in 'secret' - never type out a literal password: a "
+          "literal credential value is refused.",
           {**_TARGET, "text": {"type": "string"},
-           "secret": {"type": "string", "description": "reference of a stored secret: 'secret:<name>'"}},
+           "secret": {"type": "string", "description": "reference of a stored secret ('secret:<name>' from "
+                      "account.list); never a literal password - a literal is refused"}},
           (), "local", "browser.write"),
     _tool("browser.select_option", "Choose an option of a select element by label or value.",
           {**_TARGET, "label": {"type": "string"}, "value": {"type": "string"}}, (), "local", "browser.write"),
