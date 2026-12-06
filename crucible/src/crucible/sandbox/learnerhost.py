@@ -12,11 +12,11 @@ All four were measured on the integrated tree (SP-15.8 gate, control ``evaluator
 
 `LearnerHost` runs the learner in its own process under the native-tool jail (`crucible.sandbox.jail`, as for
 FFmpeg and Chromium): its own unprivileged uid (not root, not a sandbox tenant's), ``no_new_privs``, Landlock
-(read-only: system libraries, the Python standard library and packages, the crucible sources and the learner's
-own code directories; read-write: one private working directory; no ``/proc``, no TCP), seccomp (no new sockets,
-no new processes, no ptrace, signals only to itself) and rlimits. It inherits exactly one descriptor beyond its
-pipes: the participant channel. The harness talks to it over a JSON-lines control pipe and never deserialises
-anything else from it:
+(read-only: system libraries, the Python standard library, site-packages without any crucible distribution, the
+learner client SDK and the learner's own code directories; read-write: one private working directory; no ``/proc``,
+no TCP), seccomp (no new sockets, no new processes, no ptrace, signals only to itself) and rlimits. It inherits
+exactly one descriptor beyond its pipes: the participant channel. The harness talks to it over a JSON-lines control
+pipe and never deserialises anything else from it:
 
     host = LearnerHost("crucible.research.v5.learners:make", {"arch": "weights", "seed": 0},
                        participant=ev.part.sock)           # the evaluator's participant socket
@@ -29,9 +29,22 @@ What the learner reports (its episode record) is diagnostics; outcomes come from
 checkpoint is the two files the weights-only protocol loads (``arch.json``, ``params.npz``), opened without
 following links, size-capped and hashed by the host; the learner's own manifest is never read.
 
+What the learner reads of crucible (DEFECTS DEF-O-31, C6-REC-2). The jail used to read the whole crucible source
+tree and the whole of site-packages: an untrusted learner could open and import the reference solvers
+(``economy/needs.py``, ``rapid/oracles.py``), world generators, graders and the evaluator. Now `crucible` comes from
+`jail_tree()`, a root-owned copy of `JAIL_FILES` alone - the client SDK (`crucible.sandbox.learnersdk`: the two
+participant protocols, the lever episode driver, the checkpoint writer) and the learner modules shipped with crucible
+(the control learners, the red team's adversaries) - under empty package files. Site-packages is seen through
+`_site_view()`: one link per entry and a read-only rule per entry, without any crucible distribution (a regular
+install's copy, an editable install's ``.egg-link``/``.pth``/finder files), ``.pth`` or ``.egg-link`` file; the jail
+cannot list site-packages itself. A host whose read-only, executable or code paths would still contain this
+checkout's package, its repository root or an installed crucible (e.g. a checkout below ``/usr``, a code directory
+inside the package, crucible installed into the interpreter's own standard-library tree) refuses to start. A learner
+that needs more of crucible brings it in its own code directories; nothing else of crucible is readable.
+
 Limits: process-level isolation on a shared kernel (no VM); the learner may use the CPU, memory and time its
 rlimits allow and may write within its private directory (RLIMIT_FSIZE per file, a watchdog-enforced quota for the
-directory); it reads the crucible sources (public code, no secrets). Learners that need a GPU or extra system paths are out of scope here.
+directory). Learners that need a GPU or extra system paths are out of scope here.
 """
 from __future__ import annotations
 
@@ -57,10 +70,20 @@ MAX_CKPT_FILE = 256 * 2**20      # largest arch.json / params.npz the host copie
 NPROC = 512                      # tasks (threads) a learner process's own uid may hold
 DISK_POLL_S = 0.05               # how often the host measures the learner's private directory (was 0.25 s: 3x a 32 MiB quota written before a poll)
 
+# The crucible files a jailed learner process can read (DEFECTS DEF-O-31): the client SDK and the learner code shipped
+# with crucible - nothing of the worlds, domains, economy, rapid families, research instrument or evaluator. A listed
+# module may import only listed modules (tests/test_v5_learner_jail_sources.py checks it).
+JAIL_FILES = ("crucible/sandbox/learnersdk.py",        # participant protocol clients, episode driver, checkpoint writer
+              "crucible/research/v5/learners.py",      # the built-in control learners (numpy only)
+              "crucible/redteam/v5/adversaries.py")    # the red team's adversarial learners (they import learners)
+_TREE_VERSION = b"crucible-learner-jail-tree/1\n"
+_INIT = b'"""Learner jail copy (crucible.sandbox.learnerhost.JAIL_FILES): nothing else of crucible is here."""\n'
+STALE_S = 2 * 86400              # jail trees and site views unused this long are removed
+
 _BOOT = r"""
 import json, os, sys
-work, src, site, entry, kw, pfd, proto, code = sys.argv[1:9]
-sys.path[:0] = [src, site] + json.loads(code)          # the learner's own code directories are importable too
+work, sdk, site, entry, kw, pfd, proto, code = sys.argv[1:9]
+sys.path[:0] = [sdk, site] + json.loads(code)          # the learner's own code directories are importable too
 os.chdir(work)
 _proto = os.fdopen(os.dup(1), "w", buffering=1)
 os.dup2(2, 1)                                 # anything the learner prints goes to stderr, never into the protocol
@@ -93,11 +116,11 @@ try:
     chan = None
     if int(pfd) >= 0 and proto == "research-evaluator":
         import socket
-        from crucible.research.v5.evaluator import Channel
+        from crucible.sandbox.learnersdk import Channel
         chan = Channel(socket.socket(fileno=int(pfd)))
     elif int(pfd) >= 0:                        # crucible.experience.remote: JSON frames on a multiprocessing pipe
         from multiprocessing.connection import Connection
-        from crucible.experience.remote import PARTICIPANT_OPS, RemoteParticipant
+        from crucible.sandbox.learnersdk import PARTICIPANT_OPS, RemoteParticipant
         chan = RemoteParticipant(Connection(int(pfd)), PARTICIPANT_OPS)
     _reply({"ok": True, "ready": True, "pid": os.getpid(), "uid": os.getuid()})
 except BaseException as e:
@@ -109,14 +132,13 @@ for line in sys.stdin:
         req = json.loads(line)
         op = req.get("op")
         if op == "episode":
-            from crucible.research.v5.evaluator import ParticipantEnv
-            from crucible.research.v5.episodes import run_episode
+            from crucible.sandbox.learnersdk import ParticipantEnv, run_episode
             env = ParticipantEnv(chan, str(req["ticket"]))
             rec = run_episode(env, learner, learn=bool(req.get("learn")), rng=np.random.default_rng(int(req["seed"])),
-                              budget=req.get("budget"), verify=False)
+                              budget=req.get("budget"))
             out = {"ok": True, "record": rec}
         elif op == "checkpoint":
-            from crucible.research.v5.fresh import save_checkpoint
+            from crucible.sandbox.learnersdk import save_checkpoint
             n_ckpt += 1
             d = os.path.join(work, "ckpt-%d" % n_ckpt)
             save_checkpoint(learner, d)
@@ -218,6 +240,185 @@ def _reachable_copy(src: str, uid: int) -> str:
     return dst
 
 
+def _prune(prefix: str, keep: str) -> None:
+    """Remove the jail base's `prefix`* entries (other than `keep`) unused for STALE_S."""
+    base = isolation._base()
+    for old in os.listdir(base):
+        p = os.path.join(base, old)
+        if old.startswith(prefix) and p != keep:
+            try:
+                if time.time() - os.lstat(p).st_mtime > STALE_S:
+                    shutil.rmtree(p, ignore_errors=True)
+            except OSError:
+                pass
+
+
+def _owned_readonly(st: os.stat_result) -> bool:
+    return st.st_uid == os.getuid() and not st.st_mode & 0o022
+
+
+def _tree_matches(d: str, want: dict[str, bytes]) -> bool:
+    """Whether `d` holds exactly the files `want` (relative path -> bytes): regular files and directories owned by
+    this (root) process and writable by nobody else, no links, nothing more."""
+    found: dict[str, bytes] = {}
+    try:
+        if not _owned_readonly(os.lstat(d)) or not stat.S_ISDIR(os.lstat(d).st_mode):
+            return False
+        for dp, dns, fns in os.walk(d):
+            for x in dns:
+                st = os.lstat(os.path.join(dp, x))
+                if not stat.S_ISDIR(st.st_mode) or not _owned_readonly(st):
+                    return False
+            for f in fns:
+                p = os.path.join(dp, f)
+                st = os.lstat(p)
+                if not stat.S_ISREG(st.st_mode) or not _owned_readonly(st):
+                    return False
+                with open(p, "rb") as fh:
+                    found[os.path.relpath(p, d)] = fh.read()
+    except OSError:
+        return False
+    return found == want
+
+
+def jail_tree() -> str:
+    """The directory a jailed learner imports `crucible` from (DEFECTS DEF-O-31): the files of `JAIL_FILES` copied
+    from this checkout, under package ``__init__`` files that hold nothing. Built once per content (keyed by the
+    files' SHA-256) under the jail base, owned by root, directories 0755 and files 0644 - the jail uid reads it and
+    cannot change it - and verified file by file whenever it is reused."""
+    root = _src_root()
+    want: dict[str, bytes] = {}
+    for rel in JAIL_FILES:
+        with open(os.path.join(root, rel), "rb") as fh:
+            want[rel] = fh.read()
+    for rel in JAIL_FILES:
+        parts = rel.split("/")
+        for i in range(1, len(parts)):
+            want.setdefault("/".join(parts[:i] + ["__init__.py"]), _INIT)
+    h = hashlib.sha256(_TREE_VERSION)
+    for rel in sorted(want):
+        h.update(rel.encode() + b"\0" + hashlib.sha256(want[rel]).digest())
+    dst = os.path.join(isolation._base(), f"sdk-{h.hexdigest()[:20]}")
+    if _tree_matches(dst, want):
+        os.utime(dst)
+        return dst
+    _prune("sdk-", dst)
+    _prune(".sdk-tmp-", dst)
+    tmp = tempfile.mkdtemp(prefix=".sdk-tmp-", dir=isolation._base())
+    try:
+        for rel, data in want.items():
+            p = os.path.join(tmp, rel)
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            with open(p, "wb") as fh:
+                fh.write(data)
+            os.chmod(p, 0o644)
+        for dp, _, _ in os.walk(tmp):
+            os.chmod(dp, 0o755)
+        try:
+            os.rename(tmp, dst)
+        except OSError:                   # another host built it first
+            pass
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    if not _tree_matches(dst, want):
+        raise LearnerHostError(f"the learner jail tree {dst} does not hold exactly JAIL_FILES (refusing to use it)")
+    return dst
+
+
+def _hidden_site_entry(name: str) -> bool:
+    """Site-packages entries a jailed learner never sees: anything of a crucible distribution (a regular install's
+    package and metadata, an editable install's ``.egg-link``, ``.pth`` and finder files), every ``.pth`` and
+    ``.egg-link`` file (read only by the `site` module, which the jail's ``-S`` interpreter does not run; they name
+    checkouts) and the top-level ``__pycache__``."""
+    n = name.lower()
+    return "crucible" in n or n.endswith((".pth", ".egg-link")) or n == "__pycache__"
+
+
+def _view_matches(d: str, site: str, names: list[str]) -> bool:
+    try:
+        st = os.lstat(d)
+        if not stat.S_ISDIR(st.st_mode) or not _owned_readonly(st) or sorted(os.listdir(d)) != names:
+            return False
+        return all(os.readlink(os.path.join(d, e)) == os.path.join(site, e) for e in names)
+    except OSError:
+        return False
+
+
+def _site_view(site: str) -> tuple[str, list[str]]:
+    """(directory for the jail's module search path, read-only paths) exposing `site` without the entries
+    `_hidden_site_entry` names (DEFECTS DEF-O-31). The directory, under the jail base and owned by root, holds one
+    symbolic link per visible entry; the read-only paths are the visible entries themselves (Landlock checks a link's
+    target), never `site`: the jail can neither list site-packages nor open anything of a hidden entry."""
+    site = os.path.realpath(site)
+    names = sorted(e for e in os.listdir(site) if not _hidden_site_entry(e))
+    h = hashlib.sha256("\0".join([site] + names).encode()).hexdigest()[:20]
+    dst = os.path.join(isolation._base(), f"site-{h}")
+    if _view_matches(dst, site, names):
+        os.utime(dst, follow_symlinks=False)
+    else:
+        _prune("site-", dst)
+        _prune(".site-tmp-", dst)
+        tmp = tempfile.mkdtemp(prefix=".site-tmp-", dir=isolation._base())
+        try:
+            for e in names:
+                os.symlink(os.path.join(site, e), os.path.join(tmp, e))
+            os.chmod(tmp, 0o755)
+            try:
+                os.rename(tmp, dst)
+            except OSError:               # another host built it first
+                pass
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+        if not _view_matches(dst, site, names):
+            raise LearnerHostError(f"the site-packages view {dst} is not what the host built (refusing to use it)")
+    return dst, [os.path.join(site, e) for e in names]
+
+
+def _site_dirs() -> list[str]:
+    """The site directories whose entries the host inspects: numpy's and every site-/dist-packages on sys.path."""
+    out = {os.path.realpath(_site_packages())}
+    for p in sys.path:
+        if os.path.basename(os.path.normpath(p or ".")) in ("site-packages", "dist-packages") and os.path.isdir(p):
+            out.add(os.path.realpath(p))
+    return sorted(out)
+
+
+def _protected() -> tuple[list[str], list[str]]:
+    """(sealed, roots): paths a jail path may neither contain nor lie inside - this checkout's crucible package and
+    every crucible distribution in a site directory - and paths it may not contain - the checkout's repository root
+    (the nearest directory above the sources holding ``.git``; else the project directory)."""
+    src = os.path.realpath(_src_root())
+    sealed = {os.path.join(src, "crucible")}
+    for s in _site_dirs():
+        try:
+            names = os.listdir(s)
+        except OSError:
+            continue
+        sealed |= {os.path.realpath(os.path.join(s, e)) for e in names if "crucible" in e.lower()}
+    d, roots = src, set()
+    while d != "/":
+        if os.path.exists(os.path.join(d, ".git")):
+            roots.add(d)
+            break
+        d = os.path.dirname(d)
+    else:
+        roots.add(os.path.dirname(src))
+    return sorted(sealed), sorted(roots)
+
+
+def _exposure(paths, sealed: list[str], roots: list[str]) -> str | None:
+    """Why one of `paths` would show the jail crucible sources, or None."""
+    for p in paths:
+        rp = os.path.realpath(p)
+        for f in sealed + roots:
+            if f == rp or f.startswith(rp.rstrip("/") + "/"):
+                return f"{p} contains {f}"
+        for f in sealed:
+            if rp.startswith(f + "/"):
+                return f"{p} lies inside {f}"
+    return None
+
+
 _INSTANCES = [0]
 UID_SPAN = 0x10000                # instance uids: isolation.UID_BASE + 0x10000 + [0, UID_SPAN)
 
@@ -301,10 +502,11 @@ def _release_uid(uid: int | None) -> None:
 
 class LearnerHost:
     """One learner in its own jailed process (module docstring). `entry` is ``"module:factory"`` (importable from the
-    crucible sources or `code_dirs`), called as ``factory(**kw)`` inside the jail to build a lever learner (or None:
-    only `function` is used). `participant` is the participant endpoint the jail inherits: the research evaluator's
-    participant socket (``protocol="research-evaluator"``) or the participant pipe of `crucible.experience.remote.host`
-    (``protocol="experience-remote"``, anything with a ``fileno()``)."""
+    jail tree - `JAIL_FILES` - or `code_dirs`), called as ``factory(**kw)`` inside the jail to build a lever learner
+    (or None: only `function` is used). `participant` is the participant endpoint the jail inherits: the research
+    evaluator's participant socket (``protocol="research-evaluator"``) or the participant pipe of
+    `crucible.experience.remote.host` (``protocol="experience-remote"``, anything with a ``fileno()``). `code_dirs`
+    inside the crucible package, or containing the checkout, are refused (DEFECTS DEF-O-31)."""
 
     def __init__(self, entry: str | None, kw: dict | None = None, *, participant=None,
                  protocol: str = "research-evaluator", code_dirs: tuple[str, ...] = (), kind: str = "learner-host",
@@ -317,19 +519,61 @@ class LearnerHost:
             raise ValueError(f"unknown participant protocol {protocol!r}")
         self.entry, self.kw, self.protocol = str(entry or ""), dict(kw or {}), protocol
         self.op_timeout = float(op_timeout)
+        sealed, roots = _protected()
+        why = _exposure([os.path.realpath(d) for d in code_dirs], sealed, roots)
+        if why:
+            raise LearnerHostError(f"a learner code directory would expose crucible sources to the jail: {why}")
         self.uid = _instance_uid(kind)
+        try:
+            self._start(participant, code_dirs, sealed, roots, mem_mb, cpu_s, disk_quota_mb)
+        except BaseException:
+            self.close()
+            raise
+        self._buf = b""
+        try:
+            hello = self._read(start_timeout)
+        except LearnerHostError:
+            self.close()                         # releases the uid claim and the directories
+            raise
+        if not hello.get("ready"):
+            err = hello.get("error") or self.stderr_tail()
+            self.close()
+            raise LearnerHostError(f"the learner process did not start: {err}")
+        self.pid, self.jail_uid = int(hello["pid"]), int(hello["uid"])
+        # The private directory has no per-directory rlimit (RLIMIT_FSIZE bounds one file): a watchdog measures it
+        # while the process lives - also between operations, when a learner's own threads may keep writing - and
+        # stops the learner beyond its quota (wave-3b review: a learner could fill the machine's disk).
+        self.disk_quota = int(disk_quota_mb) * 2**20
+        self.max_entries = int(max_entries)
+        self.dead_reason: str | None = None
+        import threading
+        self._watch = threading.Thread(target=self._watchdog, name="learner-disk-watchdog", daemon=True)
+        self._watch.start()
+
+    def _start(self, participant, code_dirs, sealed, roots, mem_mb, cpu_s, disk_quota_mb) -> None:
         self.work = tempfile.mkdtemp(prefix="learner-", dir=isolation._base())
         self.out_dir = tempfile.mkdtemp(prefix="learner-out-")          # host side, root only
         py = os.path.realpath(sys.executable)
         paths = sysconfig.get_paths()
-        site = _reachable_copy(_site_packages(), self.uid)
-        src = _reachable_copy(_src_root(), self.uid)
+        sdk = jail_tree()                                                # crucible: JAIL_FILES only (DEF-O-31)
+        view, site_ro = _site_view(_reachable_copy(_site_packages(), self.uid))
         code = [_reachable_copy(os.path.realpath(d), self.uid) for d in code_dirs]
-        ro = isolation.RO_SYSTEM + [paths["stdlib"], paths["platstdlib"], os.path.join(paths["stdlib"], "lib-dynload"),
-                                    site, src, os.path.dirname(py), os.path.join(sys.base_prefix, "lib"),
-                                    *code]
-        self._cfg = isolation._write_cfg({"uid": self.uid, "gid": self.uid, "mode": "tool", "ro": sorted(set(ro)),
-                                          "exec": [py] + isolation._loaders(), "rw": [self.work],
+        stdlib, plat = os.path.realpath(paths["stdlib"]), os.path.realpath(paths["platstdlib"])
+        sites = _site_dirs()
+        plat_ro = [plat]
+        if plat != stdlib and any((s + "/").startswith(plat + "/") for s in sites):
+            # a virtual environment's lib/pythonX.Y holds its site-packages, which only the view exposes
+            plat_ro = [os.path.join(plat, e) for e in sorted(os.listdir(plat))
+                       if not any((s + "/").startswith(os.path.join(plat, e) + "/") for s in sites)]
+        ro = isolation.RO_SYSTEM + [stdlib, os.path.join(stdlib, "lib-dynload"), *plat_ro, sdk, view, *site_ro,
+                                    os.path.dirname(py), os.path.join(sys.base_prefix, "lib"), *code]
+        exe = [py] + isolation._loaders()
+        why = _exposure(ro + exe + [self.work], sealed, roots)
+        if why:                                                          # fail closed (module docstring)
+            raise LearnerHostError(f"the learner jail would expose crucible sources: {why}")
+        self.ro_paths = sorted(set(ro))
+        self._cfg = isolation._write_cfg({"uid": self.uid, "gid": self.uid, "mode": "tool", "ro": self.ro_paths,
+                                          "exec": exe, "rw": [self.work],
                                           "chown": [self.work],
                                           "env": {"HOME": self.work, "TMPDIR": self.work, "OMP_NUM_THREADS": "1",
                                                   "MKL_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1",
@@ -341,7 +585,7 @@ class LearnerHost:
             os.set_inheritable(pfd, True)
             fds = (pfd,)
         cmd = [sys.executable, "-I", "-S", "-B", isolation.JAIL, self._cfg, py, "-I", "-S", "-B", "-c", _BOOT,
-               self.work, src, site, self.entry, json.dumps(self.kw), str(pfd), self.protocol, json.dumps(code)]
+               self.work, sdk, view, self.entry, json.dumps(self.kw), str(pfd), self.protocol, json.dumps(code)]
         # one file may not be larger than the whole directory quota (second repair pass: with a 16 MiB quota a file
         # could still grow to MAX_CKPT_FILE between two watchdog polls; the quota watchdog bounds the sum)
         fsize = max(2**20, min(MAX_CKPT_FILE, int(disk_quota_mb) * 2**20))
@@ -359,23 +603,6 @@ class LearnerHost:
         self.proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self._err,
                                      pass_fds=fds, preexec_fn=pre, cwd=self.work,
                                      env={"PATH": "/usr/bin:/bin", "LC_ALL": "C"})
-        self._buf = b""
-        hello = self._read(start_timeout)
-        if not hello.get("ready"):
-            err = hello.get("error") or self.stderr_tail()
-            self.close()
-            raise LearnerHostError(f"the learner process did not start: {err}")
-        self.pid, self.jail_uid = int(hello["pid"]), int(hello["uid"])
-        # The private directory has no per-directory rlimit (RLIMIT_FSIZE bounds one file): a watchdog measures it
-        # while the process lives - also between operations, when a learner's own threads may keep writing - and
-        # stops the learner beyond its quota (wave-3b review: a learner could fill the machine's disk).
-        self.disk_quota = int(disk_quota_mb) * 2**20
-        self.max_entries = int(max_entries)
-        self.dead_reason: str | None = None
-        import threading
-        self._watch = threading.Thread(target=self._watchdog, name="learner-disk-watchdog", daemon=True)
-        self._watch.start()
-
     def disk_held(self) -> tuple[int, int, list[str]]:
         """(bytes, entries, unmeasured) the learner holds on disk: its private directory's listing, the files it
         holds open after unlinking them (metering.held_bytes - the listing alone missed 8x the quota held this way;
