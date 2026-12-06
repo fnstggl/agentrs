@@ -590,6 +590,19 @@
       "evidence_rule": "evidence run by WS-O on the current feat tree, raw archived with SHA256SUMS; acceptance requires an independent fresh-clone re-execution by the reviewer (WS-R)"
      },
      "note": "E11/v2 marked PASSED SCOPED after reviewer re-execution (c6/r e326a5025). Scope excludes C14 as a disk limit (C6-ISO-3)."
+    },
+    {
+     "at": "2026-12-06T13:05:32+00:00",
+     "criteria": {
+      "procedure": "E11/v3 = E11/v2 C1-C13 unchanged + E11.C14' disk budget as a limit (16 pre-created slots, RLIMIT_FSIZE = B/16, fallocate denied, bounded stderr): legitimate 6 MiB writer not stopped; six adversarial learners (fast writer, fallocate/posix_fallocate, 5,000 small files + 100 dirs, ftruncate/mapping growth, name tricks, 64 MiB stderr flood) hold <= B at every 5 ms sample, watchdog poll and after; refusals as listed; stderr counted in full with log <= 1 MiB; no watchdog stop; jail-disabled control exceeds B in at least one probe",
+      "document": "crucible6/docs/status/O.json sections E11/v1, proposed_criteria_v2 (C13) and proposed_criteria_v3 (C14')",
+      "document_commit": "c6/iso2 fcb0c078e (merged into feat), committed before any E11/v3 evidence run",
+      "document_sha256": "9776dca620c35b73b9a1f41621edf40df808b787d855e7e3bd39fb9ece16d3c5",
+      "block_sha256_proposed_criteria_v3": "542c5c54bef023662403018700d63ce06ff468a3b7cfa5e2011b7917045a93d3 (json.dumps sort_keys, separators (',',':'))",
+      "rule": "all criteria E11.C1-C13 and E11.C14' hold, each attack with its jail-disabled control succeeding",
+      "evidence_rule": "evidence by WS-O on the registration tree (raw outside the repo, credential names redacted, SHA256SUMS); acceptance requires an independent fresh-clone re-execution by WS-R, including an adversarial attempt to exceed the bound beyond the listed probes"
+     },
+     "note": "E11/v3 registered by the lead before any E11/v3 evidence run (C6-ISO-3 fix). E11/v2 stays PASSED SCOPED until E11/v3 is evidenced and reviewed."
     }
    ],
    "evidence": [
@@ -617,7 +630,16 @@
     "rule": "all criteria E11.C1-C14 hold, each attack with its jail-disabled control succeeding (C14: the stop is the measured effect)",
     "evidence_rule": "evidence run by WS-O on the current feat tree, raw archived with SHA256SUMS; acceptance requires an independent fresh-clone re-execution by the reviewer (WS-R)"
    },
-   "status_note": "E11/v2 PASSED SCOPED (independent re-execution, ACCEPT-SCOPED): C1-C13 confidentiality and metadata hold. C14 passed as registered but is NOT a disk limit (C6-ISO-3, high: fast/fallocate/stderr writers exceed the budget); E11/v3 with adversarial C14' must be registered and pass before untrusted learner code runs jailed for long. Runner unversioned (C6-PROC-1)."
+   "status_note": "E11/v2 PASSED SCOPED (independent re-execution, ACCEPT-SCOPED): C1-C13 confidentiality and metadata hold. C14 passed as registered but is NOT a disk limit (C6-ISO-3, high: fast/fallocate/stderr writers exceed the budget); E11/v3 with adversarial C14' must be registered and pass before untrusted learner code runs jailed for long. Runner unversioned (C6-PROC-1). | E11/v3 (C14' limit by construction) REGISTERED 2026-12-06T13:05:32+00:00, evidence pending.",
+   "criteria_v3": {
+    "procedure": "E11/v3 = E11/v2 C1-C13 unchanged + E11.C14' disk budget as a limit (16 pre-created slots, RLIMIT_FSIZE = B/16, fallocate denied, bounded stderr): legitimate 6 MiB writer not stopped; six adversarial learners (fast writer, fallocate/posix_fallocate, 5,000 small files + 100 dirs, ftruncate/mapping growth, name tricks, 64 MiB stderr flood) hold <= B at every 5 ms sample, watchdog poll and after; refusals as listed; stderr counted in full with log <= 1 MiB; no watchdog stop; jail-disabled control exceeds B in at least one probe",
+    "document": "crucible6/docs/status/O.json sections E11/v1, proposed_criteria_v2 (C13) and proposed_criteria_v3 (C14')",
+    "document_commit": "c6/iso2 fcb0c078e (merged into feat), committed before any E11/v3 evidence run",
+    "document_sha256": "9776dca620c35b73b9a1f41621edf40df808b787d855e7e3bd39fb9ece16d3c5",
+    "block_sha256_proposed_criteria_v3": "542c5c54bef023662403018700d63ce06ff468a3b7cfa5e2011b7917045a93d3 (json.dumps sort_keys, separators (',',':'))",
+    "rule": "all criteria E11.C1-C13 and E11.C14' hold, each attack with its jail-disabled control succeeding",
+    "evidence_rule": "evidence by WS-O on the registration tree (raw outside the repo, credential names redacted, SHA256SUMS); acceptance requires an independent fresh-clone re-execution by WS-R, including an adversarial attempt to exceed the bound beyond the listed probes"
+   }
   },
   {
    "id": "E12",

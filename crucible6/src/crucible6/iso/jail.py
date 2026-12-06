@@ -174,6 +174,11 @@ def landlock() -> int:
     for p in CFG.get("exec", []):
         allow(p, FS_EXEC | FS_READ | FS_READDIR)
     rw = fs & ~(1 << 6) & ~(1 << 11)               # everything except creating char/block devices
+    if CFG.get("rw_fixed"):
+        # Crucible 6 learners (C6-ISO-3): read, write and truncate the files that already exist in the writable
+        # directory - nothing else: no file, directory, link, fifo or socket creation, no removal, no rename or link
+        # (REFER). With RLIMIT_FSIZE, the space a learner can hold is bounded by construction.
+        rw = (FS_READ | FS_WRITE | FS_READDIR | (FS_TRUNCATE if abi >= 3 else 0)) & fs
     for p in CFG.get("rw", []):
         allow(p, rw)
     for p in ("/dev/null", "/dev/zero", "/dev/urandom", "/dev/random"):
@@ -302,10 +307,18 @@ def seccomp() -> None:
     def resolve(name: str) -> int:
         nr = sc.seccomp_syscall_resolve_name(name.encode())
         return _NR_FALLBACK.get(name, -1) if nr < 0 else nr
-    for name in DENY + (TOOL_DENY if tool else []):
+    for name in DENY + (TOOL_DENY if tool else []) + list(CFG.get("seccomp_deny", [])):
         nr = resolve(name)
         if nr >= 0 and sc.seccomp_rule_add(ctx, eperm, nr, 0) != 0:
             raise SystemExit(f"jail: seccomp_rule_add({name}) failed")
+    if CFG.get("deny_tmpfile"):
+        # O_TMPFILE creates an unnamed file in a directory (a file the directory listing never shows): refused in
+        # open/openat (openat2 takes its flags in a structure seccomp cannot read, so it is denied outright)
+        for name, arg in (("open", 1), ("openat", 2)):
+            nr = resolve(name)
+            cmp = (ArgCmp * 1)(ArgCmp(arg, 7, 0o20000000, 0o20000000))     # (flags & __O_TMPFILE) == __O_TMPFILE
+            if nr >= 0 and sc.seccomp_rule_add_array(ctx, eperm, nr, 1, cmp) != 0:
+                raise SystemExit(f"jail: seccomp O_TMPFILE rule for {name} failed")
     noop = 0x00050000                                  # SCMP_ACT_ERRNO(0): returns 0, does nothing
     rules = [("fcntl", c, eperm) for c in FCNTL_DENY] + [("ioctl", c, eperm) for c in IOCTL_DENY]
     if tool:
