@@ -17,10 +17,17 @@ from crucible6.evalx import stats
 from crucible6.evalx.comm import decision
 
 
+SELECT = ""
+
+
 def load(runs: Path, ckpt: str):
     out = {}
-    for d in sorted(p for p in runs.iterdir() if p.is_dir()):
-        f = d / f"eval_{ckpt}.json"
+    for d in sorted(p for p in runs.iterdir() if p.is_dir() and SELECT in p.name):
+        if ckpt == "common":
+            cands = sorted(d.glob("eval_ckpt_*.json"))
+            f = cands[-1] if cands else d / "missing"
+        else:
+            f = d / f"eval_{ckpt}.json"
         meta = json.loads((d / "meta.json").read_text()) if (d / "meta.json").exists() else None
         if meta is None:
             continue
@@ -53,6 +60,27 @@ def Y(ev, cond):
     return np.asarray(ev["conditions"][cond]["team_chem"], np.float64).mean(0)
 
 
+def variance_components(diff_sw):
+    """Crossed seeds x worlds random-effects moments of a [S, W] difference: seed, world and residual variances."""
+    D = np.asarray(diff_sw, np.float64)
+    S, W = D.shape
+    m = D.mean()
+    ms_s = W * ((D.mean(1) - m) ** 2).sum() / max(S - 1, 1)
+    ms_w = S * ((D.mean(0) - m) ** 2).sum() / max(W - 1, 1)
+    res = D - D.mean(1, keepdims=True) - D.mean(0, keepdims=True) + m
+    ms_r = (res ** 2).sum() / max((S - 1) * (W - 1), 1)
+    return {"var_seed": max((ms_s - ms_r) / W, 0.0), "var_world": max((ms_w - ms_r) / S, 0.0), "var_resid": ms_r,
+            "S": S, "W": W}
+
+
+def power(diff_sw, S=5, W=128, delta=0.0):
+    """Approximate minimum true mean difference detectable with ~80% power by 'CI95 lower bound > delta' in the
+    registered design (S seeds x W sealed worlds), from the pilot's variance components."""
+    vc = variance_components(diff_sw)
+    se = float(np.sqrt(vc["var_seed"] / S + vc["var_world"] / W + vc["var_resid"] / (S * W)))
+    return {"se_registered_design": se, "mde80": float(delta + (1.96 + 0.84) * se), **vc}
+
+
 def boot(diff_sw, seed=0, delta=0.0):
     r = stats.hierarchical_bootstrap(np.asarray(diff_sw, np.float64), 10_000, seed, delta=delta)
     return {"mean": r["mean"], "ci": [float(r["ci"][0]), float(r["ci"][1])], "p_one_sided": r["p_one_sided"]}
@@ -61,11 +89,14 @@ def boot(diff_sw, seed=0, delta=0.0):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--runs", default="/workspace/crucible6-runs/m3-pilots/runs")
+    ap.add_argument("--select", default="", help="substring a run directory name must contain")
     ap.add_argument("--ckpt", default="final")
     ap.add_argument("--trackd", default="/workspace/crucible6-runs/m3-pilots/trackd")
     ap.add_argument("--delta", type=float, default=0.0)
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
+    global SELECT
+    SELECT = a.select
     runs = load(Path(a.runs), a.ckpt)
     rep = {"runs": {}, "families": {}}
     for name, r in runs.items():
@@ -94,6 +125,12 @@ def main():
             F["Y_channel"] = {c: float(v.mean()) for c, v in YC.items()}
             F["channel_C0_minus"] = {c: boot(YC["C0"] - YC[c], seed=i) for i, c in
                                      enumerate(("C1", "C2", "C3", "init", "random"))}
+            F["power_C0_minus"] = {c: power(YC["C0"] - YC[c], delta=a.delta) for c in ("C1", "C2", "C3", "init")}
+            F["per_seed"] = {f"s{x['meta']['seed']}": {c: float(Y(x["eval"], c).mean()) for c in
+                                                       ("C0", "C1", "C2", "C3", "init", "random")} for x in ch}
+            ct = [x["eval"]["comm"].get("cic", {}).get("cic_mean") for x in ch]
+            ci = [x["eval"]["comm"].get("cic_init", {}).get("cic_mean") for x in ch]
+            F["cic_trained_vs_init_per_seed"] = list(zip(ct, ci))
             cic = [[v for _, v in sorted((x["eval"]["comm"].get("cic_by_episode") or {}).items())] for x in ch]
             if all(cic) and len({len(c) for c in cic}) == 1:
                 F["cic_channel"] = boot(np.asarray(cic), seed=99)
@@ -103,6 +140,9 @@ def main():
                 F["Y_nochannel"] = {c: float(v.mean()) for c, v in YN.items()}
                 n = min(len(ch), len(nc))
                 F["channel_C0_minus_nochannel_C0"] = boot(YC["C0"][:n] - YN["C0"][:n], seed=7)
+                F["power_C0_minus_C5"] = power(YC["C0"][:n] - YN["C0"][:n], delta=a.delta)
+                F["per_seed_nochannel"] = {f"s{x['meta']['seed']}": {c: float(Y(x["eval"], c).mean()) for c in
+                                                                    ("C0", "init", "random")} for x in nc}
                 F["nochannel_C0_minus_init"] = boot(YN["C0"] - YN["init"], seed=8)
                 if "cic_channel" in F:
                     rule = decision.l3_template(f"L3-pilot-{fam}", "team net chemical energy per world episode",
