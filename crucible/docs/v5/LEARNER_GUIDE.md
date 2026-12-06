@@ -133,9 +133,18 @@ unless legacy is named; a raw `World.create` keeps the 4.0 contract):
   module process receive participant views (before wave 3 a deferred job returned the `score` a direct `rig.read`
   strips);
 * the verifier lives on the evaluator side. In one process Python cannot stop a learner from reading the object it
-  drives, so evaluated runs that need isolation host the world in its own process:
-  `part, ev = crucible.experience.host({"tier": 1, "name": ..., "seed": ...})` gives the learner `part` (the
-  participant protocol only; anything else is refused by the world's process) and the evaluator `ev.verify()`.
+  drives (the object `make()` returns leads to the world's hidden configuration and the grader's holdout), so
+  `make()` is the in-process **development** path and never an evaluation path. **Evaluation goes through
+  `crucible.experience.remote.evaluate(ref, "module:function", learner_kw)`** (CLI: `python -m crucible.experience
+  evaluate`): three processes - the world (with its verifier, hidden configuration and grader) in one, the learner in
+  another that holds nothing but the participant pipe (bounded JSON frames; every evaluator operation and attribute
+  access refused), the evaluator in the calling process, which verifies after the learner returns. The world gets a
+  **sealed seed** (62 random bits only the evaluator knows) unless the caller names one: a learner that can guess the
+  seed of a deterministic world rebuilds it in its own process and reads the hidden configuration (measured by
+  `crucible.experience.isolation`: with seed 3 the rebuild attack recovers all ten hidden parameters of the Tier 1
+  rule-induction world; with a sealed seed none). The learner function is called as `fn(participant, **learner_kw)`
+  and returns JSON; `crucible.experience.remote:reference_learner` drives the reference learner that way. The lower
+  level `part, ev = crucible.experience.host(ref)` hosts a world; keep `ev` out of the learner's process.
 
 Legitimate world observations stay: revenue, costs, balances, readings, requests, purchases, analytics a participant
 could compute. Leakage is tested by information-flow probes (`crucible.experience.probes` and
@@ -174,13 +183,22 @@ make(0, "<4.0 world family>", seed, agents=[...])   # any 4.0 family or WorldSpe
 
 A tier whose package has not landed raises `TierUnavailable`; nothing falls back to another world type.
 
-* **Tier 2** consumes the canonical domain contract `crucible.domains.base.Domain` (decision D-17): the world is
-  `domains.base.spec(domain, config, seed, overrides)`, the learner occupies `Domain.participant_principal(world)`
-  (else a new participant), its objective is `Domain.objective(world, principal, difficulty)` (public text in
-  `obs["objective"]`), and `Domain.evaluate(world, principal, objective)` is the evaluator in `verify()`. The domain's
-  scripted `reference` is never reachable. The path is tested with a minimal conforming domain in
-  `tests/test_v5_experience_oo.py`; no v5 domain is registered in this checkout yet (`crucible.domains.base.REGISTRY`
-  is empty: the domains become configurations of the civilisation generator, D-17).
+* **Tier 2** consumes the canonical domain contract `crucible.domains.base.Domain` (`domains-framework/2`, decisions
+  D-17/D-48): names are `"<domain>"` (its first training configuration), `"<domain>:<config>"`,
+  `"tier2:<domain>/<config>"` or `"d5_<domain>_<config>"`. The world is `domains.base.spec(domain, config, seed,
+  overrides)` - a restriction of the civilisation generator (execution mode C) or a standalone semantic world (mode
+  B) - plus the learner-side modules `exp` and `goals` (as in Tier 3). Learners occupy the domain's seats
+  (`Domain.seats`: every seat by default, `agents=n` the first n; explicit handles are new participants); each gets
+  `Domain.objective(world, principal, difficulty)` (its public text is `obs["objective"]`) and
+  `Domain.evaluate(world, principal, objective)` is the evaluator in `verify()` (`verify()["evaluation"]`, never an
+  observation). The domain's scripted reference acts only through this interface and is never reachable. Only the
+  Part 9 domains count as Tier 2 (`crucible.experience.registry.domains()`); a test fixture (`fixture=True`) can be
+  built by name but is never counted (`tier2_domains()` lists what counts). All fifteen Part 9 domains are
+  registered on the wave-3b branch: startup (9.1), software (9.2), content (9.3), community (9.4), research (9.5),
+  invention (9.6), infrastructure (9.7), industry (9.8), labor (9.9), education (9.10), information (9.11),
+  organization (9.12), marketplace (9.13), crisis (9.14), commercialization (9.15). A domain world composes only its
+  configuration's subsystems: a tool family you know from another world (cloud, forum, mail) may be absent - discover
+  what exists with `env.tools(agent)`.
 * **Tier 3** expects of the civilisation generator (`crucible.experience.registry.CIV_ENTRY_POINT`):
   `crucible.civ.generate(profile: str, seed: int, *, population: str = "development", overrides: dict | None = None)
   -> World` and `crucible.civ.PROFILES`. The registry passes `overrides = {"params": {"evaluator_access": ...}}` and
@@ -189,7 +207,7 @@ A tier whose package has not landed raises `TierUnavailable`; nothing falls back
   learner-side modules `goals` (self-set goals) and `exp` (self-generated experiments) are added to the
   civilisation's spec (`registry.civ_world`: `crucible.civ.spec(...)` plus those modules, with `generate`'s world-id
   rule); without them the world is `crucible.civ.generate(...)` itself. A civilisation has no objective of its own:
-  an operator assigns one with `env.set_objective(agent, GoalContract(...))`. Tier 2 domains become configurations of
+  an operator assigns one with `env.set_objective(agent, GoalContract(...))`. Tier 2 domains are configurations of
   the same generator (D-17).
 * Kernel worlds take `agents=[handles]`, `endowment`, `objectives` (a `GoalContract` or any
   `begin/step_reward/status` object per agent), `extra_modules`.
@@ -204,7 +222,24 @@ A tier whose package has not landed raises `TierUnavailable`; nothing falls back
 * `ReferenceLearner` - `act`, `observe`, `update` (GAE bootstraps V(s_{t+1}) from the next observation),
   `learn_from_records` (recurrent state reset whenever the agent, world or episode changes), `save`/`load` (weights,
   optimiser, RNG, and the recurrent state with the buffered and in-flight transitions: a mid-episode resume continues
-  exactly; `weights_only` loading), `params_blob`/`load_params`.
+  exactly; `weights_only` loading), `params_blob`/`load_params`. String arguments draw from the ids and short name
+  tokens it was shown under the argument's name (`ArgumentMemory`: a `listing` argument from the `listing` ids of its
+  results, a `site` argument from the ids of the `sites` it was shown; an episodic memory saved with its state, not
+  part of `params_blob`); integer arguments are ints (an integer schema rejects `2.0`). A nested object whose fields
+  are all optional ("set any subset", e.g. a rig's levers) gets each field by a learned Bernoulli per field (before
+  wave 3b's repair it was always sent empty, so no lever could ever change).
+* `ToolValueLearner` (`crucible.experience.statistical`) - the statistical reference learner: per tool, the
+  recency-weighted mean of the observed change of its own money after the tool against the median change per step
+  (what its money does on its own), a softmax over those values at max(temperature, median absolute deviation) -
+  the default temperature is $0.50 a call -, optional multi-step credit (`credit_horizon`), any signal the learner
+  chooses (`signal_keys`, e.g. its forum replies and followers), the same argument memory; `python -m
+  crucible.experience run --learner tool-value`, `remote.tool_value_learner` for the evaluation path. Transparent and
+  fast to learn; state-independent values and one-step credit are its limits. ``arg_levels=k`` offers a tool with
+  bounded numbers as k arms that set every bounded number (the fields of a "set any subset" object included) to the
+  same fraction 0 .. 1 of its range, so what it learns does not depend on argument names (Tier 1 families draw new
+  lever names per world). Gate SP-11.6c measures its improvement over a frozen copy AND over doing nothing in every
+  tier (Tier 1 with ``arg_levels=5`` in `rapid:mk_signal`; kernel tiers on the money it earns, endowments and grants
+  excluded; D-68 amendment).
 * `VecExperience(envs)` steps environments in one process; `FarmRun(learner, worlds, n_workers=...)` runs them in
   worker processes through `crucible.scale.RolloutFarm`; its concurrency is measured from worker-side timestamps and
   bounded by the number of distinct worker processes.
@@ -240,9 +275,12 @@ a participant can observe and report met/missed at their due time (`goals.mine`)
   Self-play leagues saved before reward modes existed reload in the mode they ran in (legacy).
 * **Tool-world policies** (`agents.base.Policy`) run under `Runner`/`AsyncRunner` as before; 4.0 world families,
   scripted agents and recorded logs are unchanged (a raw world keeps the 4.0 evaluator-access contract).
-* **AGENTRS superlearner**: families `crucible/<goal>` are observation-only (no native invalid-call penalty, no
-  termination on the verifier's outcome, `goal()` without the evaluator's metric name and target, `evaluate_goal`
-  reports the verified label only); `crucible-legacy/<goal>` are the 4.0 adapter.
+* **AGENTRS superlearner and CAM 2.0 adapters** (`crucible/integrations/agentrs_*.py`, 4.0 code that imports CAM
+  learner code): Crucible must not import CAM (RP.1, Clarification 1), so the v5 probes and tests no longer exercise
+  them; the QA workstream relocates them to the learner's side. Their observation-only behaviour (no native
+  invalid-call penalty, no termination on the verifier's outcome, no evaluator metric in the goal) is checked on the
+  architecture-neutral stand-in, the batched adapter of the CAM Unified shape in
+  `examples/experience_external_adapter.py` (probe surface `external`).
 
 ## 9. How a future CAM version connects
 
@@ -277,8 +315,9 @@ Compatibility gaps found by reading the CAM 7 checkout (read only, never importe
 
 To connect a new learner: write an adapter like `examples/experience_external_adapter.py` in the learner's own
 repository, importing only `crucible.experience`; decide what the learner values (it computes its own reward, as
-`examples/external_learner/curiosity_learner.py` does); drive it with your own loop or `run_learner`; host the world
-with `crucible.experience.host` when the evaluation must be isolated. No Crucible file changes
+`examples/external_learner/curiosity_learner.py` does); drive it with your own loop or `run_learner`; evaluate it with
+`crucible.experience.remote.evaluate` (the learner in its own process with only the participant pipe, a sealed world
+seed). No Crucible file changes
 (`tests/v5/test_gate_SP_11_6.py`, `tests/v5/test_gate_OO.py::test_OO6_an_external_learner_supplies_its_own_rewards`).
 
 ## 10. Commands
@@ -287,6 +326,8 @@ with `crucible.experience.host` when the evaluation must be isolated. No Crucibl
 PYTHONPATH=src python -m crucible.experience tiers
 PYTHONPATH=src python -m crucible.experience run --tier 1 --name rapid:net_routing --seed 0 --steps 300 \
     --store /tmp/exp --checkpoint /tmp/ref.pt --out /tmp/run.json           # observation_only by default
+PYTHONPATH=src python -m crucible.experience evaluate --tier 1 --name pe_rule_induction \
+    --learner crucible.experience.remote:reference_learner --learner-kw '{"steps": 200}'  # out of process, sealed seed
 PYTHONPATH=src python -m crucible.experience.probes                         # the information-flow probes
 PYTHONPATH=src python examples/external_learner/curiosity_learner.py 1 rapid:net_routing 200
 PYTHONPATH=src python -m pytest -q tests/v5/test_gate_R.py tests/v5/test_gate_OO.py tests/v5/test_gate_SP_11_6.py
@@ -297,11 +338,16 @@ and world digest (Gate S.8, for a mechanism and a rapid world).
 
 ## 11. What is not there yet
 
-* No v5 Tier 2 domain is registered (`crucible.domains.base.REGISTRY` is empty; D-17 makes the domains
-  configurations of `crucible.civ`). Every gate that needs Tier 2 fails and says so.
-* Tier 3 is reached through `crucible.civ`; on the wave-2a integration commit its generator raised (a duplicate
-  `space` module, fixed by the concurrent integration work). The Tier 3 gates fail until that fix is merged and pass
-  through the same code once it is (verified locally against the integration branch's tree).
+* Tier 2: the fifteen Part 9 domains are registered and every Tier 2 part of Gates R, S, OO and SP-11 iterates over
+  all of them (D-68: in a restricted domain world a consequence or leak channel whose mechanism the world does not
+  compose is recorded as not present, never as clean). The gates' Tier 2 runs are measured on GPU slots; see
+  docs/v5/workstreams/L.json for which have been run on the integrated tree.
+* Tier 3 is reached through `crucible.civ` (all eleven profiles); every Tier 3 part of Gates R, S, OO and SP-11 runs
+  on real civilisations.
+* Learning improvement (SP-11.6c): the reference learner beats a frozen copy of itself in Tier 1 only through
+  learned inaction (it equals the do-nothing outcome), and in a civilisation neither copy changes its cash within the
+  budget: the reference learner cannot find income among ~580 tools in a few hundred decisions. An algorithmic
+  limitation of the interface-proof learner, not an environment failure.
 * In-world simulated participants that act through tools now receive participant views (the nested-call fix); what a
   module reads directly from world state for its own physics is reviewed per module, not filtered (population and
   goods choices read the artifact- and physics-derived attributes, not creator labels; D-15/D-18). The 4.0

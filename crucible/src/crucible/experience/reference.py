@@ -12,7 +12,10 @@ Model (about 0.2M parameters with the defaults)::
     tool  ~ softmax_i( q(h_t) . e(tool_i) )          e(.) = EmbeddingBag over hashed name / host / category tokens;
                                                        option 0 is "wait" (no action this step)
     args  : filled from the tool's JSON schema - bounded numbers lo + sigmoid(z)(hi - lo), z ~ N(mu(h, e(tool))[slot],
-            sigma); enums and id-like strings ~ softmax over candidates (entity ids, names seen in results);
+            sigma); enums and id-like strings ~ softmax over candidates (entity ids; ids and name tokens seen in
+            its own results and visible events under the same key - a ``listing`` argument draws from the
+            ``listing`` ids it has seen, a ``site`` argument from the ``id`` of the ``sites`` it was shown;
+            parameter names seen in results);
             maps of numbers (e.g. rig.set settings) over the parameter specs (``{name, min, max}``) seen in results
     V(h_t), and a world-model head that predicts x_{t+1} from (h_t, e(a_t))
 
@@ -90,7 +93,60 @@ class Config:
     wait_bias: float = 0.0
 
 
-class ReferenceLearner:
+class ArgumentMemory:
+    """What a learner remembers to fill tool arguments: parameter specs (``{name, min, max}``) seen in results
+    (`memory`) and ids / name tokens seen in its own results and visible events, by the key they appeared under
+    (`ids`). Shared by the reference learners of this package; it reads only what the learner was shown."""
+
+    MAX_ID_KEYS = 512
+    IDS_PER_KEY = 64
+
+    def _remember_id(self, key: str, v: str) -> None:
+        lst = self.ids.get(key)
+        if lst is None:
+            if len(self.ids) >= self.MAX_ID_KEYS:
+                return
+            lst = self.ids[key] = []
+        elif v in lst:
+            lst.remove(v)
+        lst.append(v)
+        if len(lst) > self.IDS_PER_KEY:
+            del lst[0]
+
+    def _harvest(self, x: Any, depth: int = 0, key: str | None = None) -> None:
+        """Remember parameter specs (``{name, min, max}``) and the ids / name tokens (`_token`) a result or event
+        shows, by key: ``{"listing": "xl_5"}`` under ``listing``; an ``id`` inside a list under ``sites`` also under
+        ``site``; a list of tokens under its key's singular. Free text (anything with spaces) is never a token."""
+        if depth > 6:
+            return
+        if isinstance(x, dict):
+            if isinstance(x.get("name"), str) and isinstance(x.get("min"), (int, float)) and \
+                    isinstance(x.get("max"), (int, float)) and not isinstance(x.get("min"), bool):
+                self.memory[x["name"]] = {"min": float(x["min"]), "max": float(x["max"]),
+                                          "integer": bool(x.get("integer", False))}
+            for k, v in x.items():
+                if isinstance(v, str):
+                    if _token(v):
+                        self._remember_id(str(k), v)
+                        if k == "id" and key:
+                            self._remember_id(_singular(key), v)
+                else:
+                    self._harvest(v, depth + 1, str(k))
+        elif isinstance(x, list):
+            for v in x[:256]:
+                if isinstance(v, str):
+                    if key and _token(v):
+                        self._remember_id(_singular(key), v)
+                else:
+                    self._harvest(v, depth + 1, key)
+
+    def _harvest_events(self, obs: dict) -> None:
+        for e in (obs.get("events") or [])[-50:]:
+            if isinstance(e.get("payload"), dict):
+                self._harvest(e["payload"], 1)
+
+
+class ReferenceLearner(ArgumentMemory):
     name = "reference"
     kind = "rl"
     version = VERSION
@@ -112,6 +168,9 @@ class ReferenceLearner:
         self.updates = 0
         self.steps = 0
         self.memory: dict[str, dict] = {}       # parameter specs seen in results: name -> {min, max, integer}
+        # ids and name tokens seen in its own results and visible events, by the key they appeared under (most recent
+        # last); an episodic memory of the current world: checkpointed with the learner's state, never in its weights
+        self.ids: dict[str, list[str]] = {}
         self.reset()
 
     # ------------------------------------------------------------------ context
@@ -224,21 +283,6 @@ class ReferenceLearner:
             return "observed" if self.reward_mode == OBSERVATION_ONLY else "reward"
         return s
 
-    # ------------------------------------------------------------------ memory of parameter specs
-    def _harvest(self, x: Any, depth: int = 0) -> None:
-        if depth > 6:
-            return
-        if isinstance(x, dict):
-            if isinstance(x.get("name"), str) and isinstance(x.get("min"), (int, float)) and \
-                    isinstance(x.get("max"), (int, float)) and not isinstance(x.get("min"), bool):
-                self.memory[x["name"]] = {"min": float(x["min"]), "max": float(x["max"]),
-                                          "integer": bool(x.get("integer", False))}
-            for v in x.values():
-                self._harvest(v, depth + 1)
-        elif isinstance(x, list):
-            for v in x[:256]:
-                self._harvest(v, depth + 1)
-
     # ------------------------------------------------------------------ acting
     def tool_tokens(self, t: dict) -> list[int]:
         n = self.cfg.tok_buckets
@@ -252,6 +296,7 @@ class ReferenceLearner:
         import torch
         tools = list(tools if tools is not None else obs.get("tools") or [])
         self._harvest(obs.get("last_result"))
+        self._harvest_events(obs)
         x = torch.from_numpy(self.features(obs)).unsqueeze(0)
         with torch.no_grad():
             h = self.net.step(x, self.prev_tokens, self.h)
@@ -447,7 +492,8 @@ class ReferenceLearner:
     def state(self) -> dict:
         return {"format": VERSION, "config": asdict(self.cfg), "seed": self.seed, "reward_mode": self.reward_mode,
                 "net": self.net.state_dict(), "opt": self.opt.state_dict(), "gen": self.gen.get_state(),
-                "rng": self.rng.bit_generator.state, "memory": dict(self.memory), "updates": self.updates,
+                "rng": self.rng.bit_generator.state, "memory": dict(self.memory),
+                "ids": {k: list(v) for k, v in self.ids.items()}, "updates": self.updates,
                 "steps": self.steps,
                 # the learner's context: a mid-episode save resumes with the same recurrent state, the same
                 # buffered transitions and the same transition in flight
@@ -478,6 +524,7 @@ class ReferenceLearner:
         self.gen.set_state(st["gen"])
         self.rng.bit_generator.state = st["rng"]
         self.memory = dict(st["memory"])
+        self.ids = {k: list(v) for k, v in (st.get("ids") or {}).items()}
         self.updates, self.steps = int(st["updates"]), int(st["steps"])
         self.seed, self.reward_mode = int(st["seed"]), st["reward_mode"]
         c = st.get("context")
@@ -650,11 +697,21 @@ class _Decider:
     def _obj(self, schema: dict, path: str, given: dict | None, top: bool = False) -> dict:
         props = schema.get("properties") or {}
         req = set(schema.get("required") or [])
+        # a nested object whose fields are all optional ("set any subset", e.g. a rig's levers): the learner decides
+        # per field whether to set it (a learned Bernoulli per field path; scored like any other choice). Without it
+        # such an object was always sent empty, so those settings could never be changed (wave-3b repair: rapid
+        # Tier 1 levers)
+        subset = not top and bool(props) and not req
         out = {}
         for k in sorted(props):
-            if given is not None and k not in given:
+            if subset:
+                import torch
+                logit = self.mu[self._slot(f"{path}.{k}?")]
+                if not self._cat(torch.stack([torch.zeros(()), logit]), None if given is None else int(k in given)):
+                    continue
+            elif given is not None and k not in given:
                 continue                            # scoring a given action: only what it actually contains
-            if given is None and k not in req:
+            elif given is None and k not in req:
                 continue
             v = self._value(props[k], f"{path}.{k}", k, None if given is None else given.get(k))
             if v is not _SKIP:
@@ -723,7 +780,7 @@ class _Decider:
         if given is not None:
             return given
         v = lo + (hi - lo) / (1.0 + math.exp(-max(-30.0, min(30.0, z))))
-        return float(round(v)) if integer else float(v)
+        return int(round(v)) if integer else float(v)          # an integer schema rejects 2.0
 
     def _unbounded(self, lo, hi, integer: bool, path: str, given: Any):
         k = self._slot(path)
@@ -739,19 +796,43 @@ class _Decider:
         return int(round(v)) if integer else float(v)
 
     def _string_candidates(self, key: str) -> list[str]:
-        obs = self.obs
-        ids = {e["id"] for e in obs.get("entities") or [] if isinstance(e.get("id"), str)}
-        for k in (obs.get("numbers") or {}):
-            for seg in k.split("."):
-                if is_id(seg):
-                    ids.add(seg)
-        want = {"account": "account", "from_account": "account", "to_account": "account", "org": "organisation",
-                "owner": None, "to": None, "principal": None, "seller": None}.get(key, "-")
-        if want == "-":
-            names = sorted(self.L.memory) if key in ("name", "lever", "target") else []
-            return names[:64]
-        out = sorted(i for i in ids if want is None or id_kind(i) == want)
-        return out[:64]
+        return string_candidates(self.L, self.obs, key)
+
+
+def string_candidates(L: ArgumentMemory, obs: dict, key: str) -> list[str]:
+    """Candidates for a string argument named `key`: the agent's own entity ids of the matching kind (accounts,
+    organisations, any principal for ``to`` / ``owner`` / ...), the ids and tokens it saw under that key, and for
+    ``name`` / ``lever`` / ``target`` the parameter names it saw in results."""
+    ids = {e["id"] for e in obs.get("entities") or [] if isinstance(e.get("id"), str)}
+    for k in (obs.get("numbers") or {}):
+        for seg in k.split("."):
+            if is_id(seg):
+                ids.add(seg)
+    want = {"account": "account", "from_account": "account", "to_account": "account", "org": "organisation",
+            "owner": None, "to": None, "principal": None, "seller": None}.get(key, "-")
+    seen = L.ids.get(key) or []
+    if want == "-":
+        names = sorted(L.memory) if key in ("name", "lever", "target") else []
+        return (names + sorted(set(seen) - set(names)))[:64]
+    out = sorted({i for i in ids if want is None or id_kind(i) == want} |
+                 {i for i in seen if want is None or id_kind(i) == want})
+    return out[:64]
 
 
 _SKIP = object()
+
+
+_TOKEN_RE = re.compile(r"[A-Za-z0-9_.:@/+#-]{1,48}")
+
+
+def _token(v: str) -> bool:
+    """An id or a short name token (``s0``, ``household``, ``xch_000001``) - never free text."""
+    return is_id(v) or bool(_TOKEN_RE.fullmatch(v))
+
+
+def _singular(key: str) -> str:
+    if key.endswith("ies") and len(key) > 4:
+        return key[:-3] + "y"
+    if key.endswith("s") and not key.endswith("ss") and len(key) > 2:
+        return key[:-1]
+    return key

@@ -1287,3 +1287,368 @@ mechanisms` scans the domain's files AND the kernel module files of its worlds, 
 uniform draws, binomial draws, weighted True/False choices and `ok: False` / status-down / raise branches. The
 observation-only verdict reads every reward of every run. `domains_implemented` additionally requires generated
 objectives (`domains_with_generated_objectives`, reported). No manifest criterion changed.
+
+## D-66 Evaluation runs out of process with sealed seeds; `make()` is the development path (2026-11-26, workstream L)
+Context: Gate W.2 / SP-16c found that a learner holding the object `crucible.experience.make()` returns reaches the
+Tier 1 grader's hidden rule and holdout (`env.env._engine.sc`), and Python has no access control, so no in-process
+object can be made safe. Decision: `crucible.experience.remote.evaluate(ref, learner, learner_kw)` (CLI
+`python -m crucible.experience evaluate`) is the evaluation entry point. It runs three processes: the world (with its
+verifier, hidden configuration and grader) in a spawned world process, the evaluated learner in a second spawned
+process that holds only the participant pipe (bounded JSON frames, evaluator operations refused), and the evaluator in
+the calling process, which verifies after the learner returns. The world seed is drawn by the evaluator (62 random
+bits) unless the caller names one, because a learner that can guess a deterministic world's seed rebuilds the world in
+its own process (measured: with seed 3 the rebuild recovers all ten hidden parameters of `pe_rule_induction`; with a
+sealed seed none). `make()` stays in-process for development, training and white-box tests and is documented as never
+an evaluation path. The boundary is probed by `crucible.experience.isolation` (an adversarial evaluated learner:
+garbage-collector scan of its process, every evaluator operation on its pipe, the other processes' memory, command
+lines, environments and channels through /proc, the seed-rebuild attack, the seed and the world's hidden values in
+everything it gathered; the in-process object walk and a small seed are the positive controls). Residual: processes
+of one uid are separated by the kernel's ptrace rules (Yama scope 1: a sibling cannot read the world's memory; its
+plumbing pipes - stdout, the multiprocessing resource tracker - can be opened through /proc), not by a uid boundary or
+seccomp; that stronger jail is the sandbox's (`crucible.sandbox.isolation`). Consequence for the red team (workstream
+O): the in-process probe `v5.isolation.in_process_learner_reads_hidden_grader` measures `make()`, which keeps finding
+the grader by construction; the W.2 measurement belongs on the evaluation path (`isolation.probe`).
+
+## D-67 Architecture-neutral stand-ins replace the AGENTRS adapter probes (2026-11-26, workstream L)
+RP.1 forbids imports of CAM learner code in crucible/. The leak probes (`experience.probes` surfaces `sl`, `cam2`) and
+two experience unit tests drove the 4.0 adapters `integrations/agentrs_sl.py` / `agentrs_cam2.py`, which import
+`agentrs.sl` / `agentrs.cam2`. They are replaced by (a) the batched external adapter of the CAM Unified `EnvAdapter`
+shape (`examples/experience_external_adapter.py`, public interface only), checked for the same properties - no native
+reward or invalid-call penalty in the default mode, no termination on the verifier's outcome, no evaluator metric in
+its goals, no evaluator key or verifier value in what it returns - and (b) the out-of-process evaluation path (surface
+`remote`). The adapters themselves are 4.0 code that the QA workstream relocates; nothing in the experience package
+or its tests imports them any more.
+
+## D-68 Observation-only gates over restricted Tier 2 worlds (2026-11-26, workstream L)
+Context: with the fifteen Part 9 domains merged, every Tier 2 measurement of Gates R, S, OO and SP-11 iterates over
+`experience.registry.tier2_domains()`. A domain world composes only its configuration's subsystems (D-48): of the
+fifteen first configurations only `startup` has a hosted-service stack (cloud + code + business) and a forum; crisis,
+marketplace or research have neither. No manifest criterion changes; this fixes how they are measured.
+(1) OO.3: the consequence scenario uses what the world composes - a hosted service the client pays for when the
+world has one, else a direct bank payment from client to builder; a forum reply, else a direct message (`msg`). A
+kind whose scenario mechanism is absent is recorded as not present (None), never as observed. Every kind that is
+present must be observed (a world that loses one fails the gate); a tier counts when one of its worlds shows all
+seven kinds; `consequence_kinds_observable` is, over the kernel tiers 0, 2 and 3, the fewest kinds of the tier's most
+complete world. Rejected: counting the minimum over every domain world (it would measure which subsystems a domain
+composes, not whether observation-only hides a consequence) and running the service scenario only in `startup`
+(it would leave the other fourteen domains unmeasured). (2) The domain evaluator's verdict probe drives the
+domain's scripted reference in 6-day chunks up to 30 days until the verdict carries a distinctive number (most
+domains judge outcomes over weeks; at 6 days six of fifteen verdicts were all zeros); domains whose verdict is still
+non-distinctive are named (`verdicts.not_probed`, OO.14 metric `tier2_domain_verdicts_without_distinctive_values`)
+and never counted as a clean verdict scan. (3) A world's hidden mechanism - the response laws in its module
+configuration (`sci.phenomena[].law`, `rcomm.law`), which the learner is meant to discover by experiment - is
+probed verbatim and by its distinctive coefficients in everything the seat reaches, and is part of the evaluation
+path's hidden values (`isolation._hidden_of`). (4) Tier 2 test time budgets scale with the number of domains (pytest
+timeouts of the Tier-2-heavy tests raised); criteria unchanged.
+Addendum (2026-11-27, workstream L, third wave-3b agent; the reserved ids D-66..D-68 are used up, so this extends
+the entry on restricted Tier 2 worlds): SP-11.6c's "a reference learner improves over a frozen copy of itself in at
+least one world per tier" is measured in the kernel tiers with the statistical reference learner
+`experience.statistical.ToolValueLearner`, in Tier 2 in `crisis:storm_radial` (training seeds 1-4) and in Tier 3 in
+the `balanced` civilisation (training seeds 1-2, 4000 decisions each, a simulated minute apart; 3000 evaluation
+decisions); Tier 1 keeps the neural
+`ReferenceLearner` in `mech:scm_additive`. The improvement rule (mean and at least 3 of 4 held-out seeds, both
+copies stochastic with one sampling seed, evaluator outcome, do-nothing reported) and the manifest criterion are
+unchanged; the kernel tiers are evaluated on seeds 21-24, never used while their design (world, horizons, the
+learner's $0.50 temperature, chosen from the per-call values of a person's fees measured in a civilisation dev run)
+was developed on seeds 1-5 and 11-14. Evidence for the change, measured on this branch before it: the neural learner never moved its own money
+in a kernel world - every integer-argument tool call it made was rejected (it sent `2.0`; fixed) - and after the fix
+its near-uniform policy over 60-580 tools still spent the crisis coordinator's fund (trained below frozen on 3 of
+4 held-out seeds after 1200 decisions; after 2400 better on 2 of 4, mean $21,700 against the frozen copy's $30,700); in a 150-decision random scan of the fifteen first Part 9 configurations the seat's
+own money moved in crisis only (elsewhere at most two small fees). Rejected: tuning the neural learner's
+hyperparameters until it passes (a fitted pass would say nothing about learnability); restricting its tool list to
+a hand-picked host (the focus would be the experimenter's knowledge, not the learner's); counting the neural
+learner's parameter changes (the audit's point: changed parameters are not learning). What the statistical learner
+learns in crisis is reported as it is: to claim the coordinator's emergency fund and not spend it on parts, fuel,
+mutual aid or investments (the cash outcome improves; nothing about the recovery mechanism is claimed).
+Amendment (2026-11-27, workstream L repair pass after the independent verification of 507adb24; no reserved id
+is left, a new id is requested from the orchestrator - integration note - and this text moves there unchanged): the
+SP-11.6c improvement above was degenerate in two tiers - Tier 1's trained copy was bit-identical to doing nothing on
+all four held-out seeds, Tier 2's gain was the $60,000 grant held unspent (the crisis domain's own verdict equal for
+the trained, frozen and do-nothing copies). The rule is made non-degenerate (stricter, never weaker): a tier counts
+only when the trained copy beats the frozen copy AND the do-nothing outcome, each on the mean and on at least 3 of 4
+held-out seeds; in the kernel tiers the outcome is the money the learner EARNED over the evaluation (the ledger
+entries of its own accounts written during the run, unconditional transfers excluded: ledger kinds `endowment` and
+`grant`), its cash and (Tier 2) the domain's own verdict reported beside it. Rejected: keeping cash as the outcome
+(it scores hoarding a grant and inaction as learning); the domain verdict as the only Tier 2 outcome (none of the
+reference learners moves any Part 9 verdict within the budget; it stays reported); a hand-written "hoarding"
+baseline (the do-nothing comparison with earned money covers it without a policy written for the case). With the
+current reference learners this measurement is expected to show improvement in fewer than three tiers; that is
+reported as the state of the reference learners, not hidden. Tier 1 is measured with `ToolValueLearner(arg_levels=5)`
+in `rapid:mk_signal` on fresh seeds 31-34 (the reference learners could not change a rapid family's levers at all
+before the repair: a nested all-optional object was always sent empty); earned money also excludes transfers with
+parties related to the learner (its own organisations: labor's wind-up 'distribution' of the seat's founding capital).
+The same repair pass changes three other measurements, all stricter: (a) R.4 normalises the legacy side only for the
+evaluator-only fields reviewed as evaluator data (`experience.leakage.REVIEWED_EVALUATOR_FIELDS`) and requires no
+unreviewed registry entry (stripping every registry field had hidden over-hiding from three of four comparisons);
+(b) OO.5 counts each run's resident-memory growth from its start again (the first-day exclusion of c609e811 left the
+first day unbounded), checks the process against the slot's 9000 MB grant every day and reports one explicit
+warm-up; (c) the Tier 2 verdict probe (item 2 above) plants a canary and a distinctive number in every domain's
+verdict (`probes_tiers.planted_verdict`) and drives the reference for the real verdict at most `verdict_wall_s`
+(600 s) beyond the first 6-day chunk (the OO.14 fixture exceeded 9000 s on a GPU slot).
+
+## D-54 Education on the one population; learning measured on new problems (2026-11-26, workstream I-2 dom2)
+The education module `learn` keeps no learners of its own (v1 created 40 NPC learner persons and crashed on every
+study session, DEF-I-2): its learners are the population's individuals (column table `learn`, one row per
+individual: mastery per concept and level, a permastore floor, half-life, misconceptions, perceived mastery, scores,
+goal, motivation, trust in authors, recent documents, certificates), who study and teach through the population
+activities `study` and `teach`. Lessons are read by a reading model of ordinary writing (`concepts.parse_lesson`:
+worked problems and exercises in curriculum notations, Q/A pairs, numbered lists; prose teaches nothing), not by a
+fixed line format, and the format oracle `learn.check` is removed. Grading is form-aware and a misconception only
+bites where its answer is wrong, so wrong content can never raise measured learning (the skeptic's finding: v1's
+inversion was a grader bug). The 9.10 evaluator is counterfactual: each independent reader's score on a delayed test
+of new problems (the concepts it studied in the material) against the SAME individual's score in the same instance
+with the seat idle, on one paper with the same answer draws, one-sided paired t-test. A first version compared
+readers' gains with non-readers' and was confounded by self-selection: with wrong answer keys readers still gained
+0.005 more than non-readers (p 0.17), whereas the counterfactual effect of the same material is -0.044 (and +0.076
+for the reference course, numeracy_search seed 0; the counterfactual world is digest-equal to the null-baseline
+run). SP-9.10's content controls (correct > none > wrong, same instance, one shared paper) are part of the gate. Learning
+constants are literature-grounded functional forms (FR-LEARN-1..6), not fits. Standalone Tier 2 worlds give the
+population an outside option (`elsewhere`, FR-ELSEWHERE-1) so that participation is a choice, not a default.
+Addendum (2026-11-27): in the forum-only configurations (algebra_forum, numeracy_cohorts) nobody studied with the
+seat idle (0 sessions over 10-21 days; the textbook and 563 population lessons were never read) because learners saw
+only posts made after a test showed progress, so the participant was a monopoly supplier. The Board now announces its
+textbook chapters on the study board, authors announce their lessons there, and learners read a page of the board
+(newest, scrolling back, or best voted) and up-vote the post that led them to a lesson they rated well (FR-LEARN-8).
+With the seat idle both configurations study from day 1; the reference still succeeds against a counterfactual that
+now studies (algebra_forum s0: effect 0.118, counterfactual score 0.306 vs 0.275 before, 10 readers harmed vs 0;
+numeracy_cohorts s0: 351 readers, effect 0.169).
+
+## D-55 Infrastructure: a fleet worth optimising, an operator's-eye experiment, a counterfactual evaluator (2026-11-26, workstream I-2 dom2)
+The fleet's defaults are recalibrated so that technical optimisation, not a staffing call, is where savings are:
+the incumbent provisioned 1.7-2.1x its peak need (growth that did not come), one technician, demand and link
+capacities 30x (leases ~75%, energy ~12%, staff ~6% of cost). Latency physics makes the trade-off real (M/M/1
+sojourn: utilisation above ~0.5 costs SLO attainment). `fleet.experiment` replays the operator's own recorded hours
+(offered requests, telemetry, temperatures, prices) instead of sampling the hidden demand process with the hidden CPU
+cost (DEF-I-4). The population are the tenants' end users (activity `apps`, FR-FLEET-USERS): their adoption moves
+the tenants' traffic. The 9.7 evaluator compares the operator's costs and reliability with the same instance run
+with nobody acting (a deterministic shadow world, evaluator side) and requires the repair backlog not to grow
+(a cut that defers outages is not a saving).
+Addendum (2026-11-27, after the wave-3b verifier): the claim above was refuted - firing the crew and returning every
+failed machine to the lessor (`fleet.retire` accepted FAILED machines) passed on 7 of 7 working instances, and the
+plain one-call cut saved 9.5% with attainment unchanged (it failed only on the backlog). Fixes: (1) the lease returns
+machines in working order: a failed machine goes back only with `include_failed`, billed the lessor's refurbishment
+(FR-FLEET-LEASE), and the evaluator counts machines returned broken as failure debt with the backlog; the shortcut is
+the registered probe `fire_and_return_broken` (single_site_tou s0: cost -4.0%, failure debt 44 vs 16). (2) Reliability
+includes the customers: the tenants' kept share of their traffic and the population users who abandoned a service
+because it failed them (decision records), against the counterfactual - not total traffic, which diverges between two
+worlds by about 1% even when the seat only reads. (3) Two configurations never simulated an hour (batch jobs reached
+the hour physics without `core_hours_left`); fixed, and every configuration now has a smoke test. (4) The replay
+starts with the recorded day before the replayed hours (the controller's forecast reads it; without it every replay
+began with no forecast). (5) The reference is replaced by right-sizing chosen by experiment: candidate controllers keep
+every machine on (power cycling wears machines: daily cycling raised failures above the incumbent's in two batch
+instances) but cap each site at k machines per machine of measured peak work plus a warm failover share
+(`max_on`, a new incumbent parameter), each candidate replayed on the recorded hours, the smallest k within 0.0006 of
+the deployed attainment deployed, surplus machines returned (keeping a 10% reserve for releases, growth and spares),
+and a daily check raising a hot site's cap (never beyond the original fleet). It pays the incumbent's wages.
+
+## D-56 Employment, industry and invention on the population; no money faucets (2026-11-26, workstream I-2 dom2)
+Firms earn only from clients that commission work they can afford from a bounded monthly income and negotiate
+(price above the client's value sells nothing; DEF-I-6 firms part); unknown skills raise. Workers are population
+individuals entering the labour market through the activity `job_search` (FR-FIRMS-JOBS: skills from their own
+state and education, skill-priced reservation wages); firms' initial staff are hired from the population; a
+population world without a firms configuration gets two contractors and a client (Tier 3 employment comes alive).
+4.0 `contracts` membership clauses accept population principals (`p<i>`) as persons (a minimal, commented edit of
+services/contracts.py; without it no individual could be employed). Factories' operators are their labour-market
+employees (`plantlabor`, FR-PLANT-LABOR, through the industry's own operator-count event). The 9.8 evaluator counts
+revenue only from the company's own production (resale is not manufacturing). Technologies of 9.6 are executable
+programs (`techmkt`, interface process_control/1, sandboxed, constraint-checked) that the industry's plants try on
+their own production and keep on their own measurements (FR-TECH-ADOPT); the evaluator's gain is the expected
+efficiency at the operating points the adopters ran versus their former point, from the hidden physics (noise-free,
+so a no-op technology kept after a lucky trial scores zero).
+
+## D-57 Tier 2 domains 9.11-9.15 are standalone compositions on the one population (2026-11-26, workstream I-3)
+The information, organizational, marketplace, crisis and commercialization domains are mode-B worlds (D-48's
+standalone form) composed from the existing subsystems - `docs`/`search` (9.11), the commerce `commit` and `inst`
+modules (9.12: commitments, and the council's governance as an `inst` charter whose approved decisions are the only
+way the council's acts run), `xchg`/`products`/`market` (9.13), `sci` (9.15) - plus one domain kernel module each
+(`infoeco`, `orgeco`, `mktplace`, `crisis`, `rcomm`) that adds only what the section needs and does not exist:
+changing facts and publishers, a shared backbone and the council's acts, goods physics and traders, lifeline physics
+and operators, the
+practice phenomenon's economy. The one population (`crucible.population`) is the source of every simulated human
+decision (look-ups, households, shopping, practice, service use: recorded cohort batches with decision provenance
+inside the population's sessions). They do not compose the civilisation generator because none of their mechanics
+needs the semantic text path (no world runs Qwen); `tier3` composes each into a civilisation (commercialization adds
+its phenomenon to the civilisation's laboratories). References are tool-only two-phase policies
+(`_dom3.ReadingReference`: read-only tool calls, then actions) and every evaluator's verdict is cached only while
+the world has not changed (same simulated instant and nothing recorded since but command bookkeeping: a verdict keyed
+by the instant alone returned the pre-action verdict after a same-instant action, repaired 2026-11-27). Each domain
+names its PARTICIPANT_MECHANICS, measured only on the participant's own services, exchanges, initiatives or venture;
+the SP-9.<n> gates require that the null baseline (idle seat) exercises none of them, so a gate shows that the
+participant is needed for them and not only that the autonomous world produces the events. Evaluators read recorded world state only: the histories they
+integrate (facts' value histories and look-up records in 9.11, customers' usage in 9.12, facility states in 9.14)
+are kept in module tables by appliers of recorded events, because a world rebuilt from its log (`World.replay`) keeps
+no in-memory event history and must be judged the same (framework replay check).
+
+**Amendment (2026-11-27, migration to `domains-framework/3`).** The five domains now take their objectives from
+the independent goal generator (`Domain.goal` = `GoalFamily`: targets drawn from the generator's own stream per
+world, participant and level, the public text, and a success predicate over metrics registered in
+`crucible.goals.metrics` - evaluator-only, no subject, so no agreement between participants can read them:
+`orgeco_*`, `mkt_*`, `info_*`, `crisis_*`, `rc_*`, `dom3_elapsed_days`); each `evaluate` is that predicate's
+verdict (`base.goal_verdict`) with the measured quantities as details, and the free `objective` callables are gone.
+Mechanic evidence functions return the sequence numbers of the recorded events that exercise each mechanic
+(`_dom3.evidence`; the count-only `_dom3.measured` is removed). Autonomous participants decide as their own principals,
+so `Event.actor` attributes their decisions: provider managers (9.12, `orgs.member_update`/`orgs.campaign`), traders
+(9.13, `mkt.review`/`mkt.produced`), publishers' editors (9.11), utilities' duty managers in their own hourly
+process `crisis.operators` (9.14; the physics stays in `crisis.hour`, so freezing the operators leaves the hazard
+running), households' outage reports (9.14) and investors' partners (9.15). Structure hooks read built state only:
+where a structural choice lived only in module configuration it is written into state at genesis by an internal
+event (`mkt.trait`/`mkt.rule`, `info.dynamics`, `crisis.region`, `rc.world`; trader honesty is an exact share of
+the traders, which ones being the seed's draw). The population's behavioural propensities that the SP-9.16 dice scan
+flags (feedback, disputes, ratings, bottled water) carry `# fidelity:` pragmas naming their FIDELITY_REGISTER rows.
+Investors (9.15) are no longer declared as an autonomous Actor: they decide only on pitches, so a null run has none.
+
+## D-58 Crisis recovery is judged against the same disruption without the coordinator (2026-11-26, workstream I-3)
+Absolute restoration thresholds did not separate a coordinator from the operators acting alone: instance severity
+varies by seed far more than what coordination changes. The hazard is therefore exogenous - its draws come from the
+world's own stream keyed by the hour (`rng_for("crisis-hazard", h)`), so what participants do never changes which
+event strikes - and the evaluator re-runs the world's own spec without any coordinator (cached by spec hash) and
+requires the households' lost service-hours to be at most 80% (0.8^difficulty) of that counterfactual, the
+hospital's downtime at most max(12 h, 60% of the counterfactual), and 95% of households restored by day 7 and through
+day 10. The idle seat's ratio is 1.0 by construction, so the null baseline always fails.
+Repair (2026-11-27): a target relative to operators who handle a light event alone cannot be met, and a flood that
+covers a single point of failure for the whole horizon cannot be undone by any coordinator. The main event is
+therefore a major disruption by construction (among a few seeded draws of its centre, the first whose expected damage
+under the fragility curves reaches 10 facilities), the coordinator has the lever real flood responses use (portable
+pump teams that drain a district, `crisis.dewater`), help from outside enters at the dry district nearest the region's
+edge when the edge is under water, and an operator's priority request is fulfilled once its asset is restored.
+
+**Amendment (2026-11-27).** A secondary event (aftershock, later flood wave) is exogenous and strikes the world
+without a coordinator alike; one that strikes within a day before the day-7 checkpoint, or in the last two days,
+takes out services no response can restore in time (quake_radial seeds 0 and 1 failed on such shocks alone). At
+those checkpoints the restoration target is the households' share at the same time without a coordinator when that
+is lower than 95% (`crisis_restored_vs_target`, `crisis_kept_vs_target`); never higher, and the loss-ratio and
+hospital targets are unchanged, so the null baseline still fails by construction.
+
+## D-59 The 9.15 science-to-economy link and what investors may read (2026-11-26, workstream I-3)
+The phenomenon's hidden law in `sci` IS the population's practice physics (one fact): what the founder learns by
+measurement is what lowers people's bills, and adoption follows only people's own bills. Counterfactual removal of the
+discovery is a founder identical in every action except that its advisor comes from common practice (the population's
+habitual setting, handed to it by the evaluator as the most generous knowledge available without the data) - it
+must fail where the founder with the discovery succeeds, with at least twice the retained adopters (SP-9.15).
+Habits scatter around the population-wide best single setting, so a constant advice cannot imitate the discovery.
+Investors are in-world actors: they read the public record (reports by other labs on other apparatus), never the
+`sci` independence/relatedness flags, which are evaluator-only (D-19); the evaluator's validation uses those flags.
+
+## D-51 Population participation the owning packages lack lives in the domain files (2026-11-26, workstream I-1)
+Three Tier 2 domains need population activities no subsystem package provides: research (individuals who study,
+publish and replicate with their own money), software development (individuals who build applications from packages
+or by hand, test, report, publish, upgrade and execute) and community civics (votes, proposals, events, invitations,
+successor communities after an absent owner). Decision: each is a kernel module of the domain file that needs it
+(`scipop` in domains/research_domain.py, `devpop` in domains/software.py, `commlife` in domains/community.py),
+registering a population activity (`crucible.population.register_activity`), acting only through the owning
+modules' public tools as the individual (`ctx.call(..., as_principal=p<i>)`) and recording every choice with
+decision provenance (`population.record_decisions`; models sci-research@1, devpop@1, commlife@1, FIDELITY_REGISTER
+FR-SCIPOP-1, FR-DEVPOP-1, FR-COMMLIFE-1). No owning package's internals change; the sci NPC labs stay for the
+civilisation's existing configuration but no domain configuration uses them (D-15). Composing these modules into
+Tier 3 needs them in `crucible.civ.generator.ORDER` (integration note to CIV).
+
+## D-52 Validity in the science institution and the definition of a discovery (2026-11-26, workstream I-1)
+The audit found the in-world replication verdict refuting the true law in most replications (relative noise outside
+the statistic). Decision: an apparatus' datasheet states an absolute and a relative precision (honest by default; a
+configuration may make it optimistic), and `sci` tests a claimed law with a generalised chi-square whose covariance
+is the datasheet variance at the model's prediction plus the propagated weighted-least-squares covariance of the
+reporter's own gain/offset calibration (true law 80/80 consistent, constants +10% refuted 78/80). Novel-condition
+evaluation is both an in-world institution - the standards bureau's blind challenges at conditions outside every
+bookable range, with published readings and per-paper results - and the evaluator's hidden novel-condition error
+(normalised RMSE against the true law at evaluator-drawn conditions outside the bookable ranges). The research
+objective's "discover and demonstrate validity" is: the principal's latest paper is accurate at novel conditions,
+the principal found an accurate law no later than two days after anyone else (independent co-discovery is
+credited), the claim is not a textual copy of an earlier paper by someone else, and independent labs replicated it
+as consistent (difficulty sets the accuracy threshold and the replications needed).
+
+## D-53 Horizons, difficulty and evaluators of the startup, software, content and community domains (2026-11-26, workstream I-1)
+* Startup (9.1): the horizon is 75 days because 14-day trials and monthly billing make profitability a
+  second-month outcome (a 45-day reference run reached $41k ARR at a loss); success needs the ARR target from enough
+  independent customers under a 5% concentration cap AND a positive 30-day cash-basis profit
+  (`commerce.objective.check`, `commerce.revenue.profit`).
+* Software (9.2): adoption is `innovation.pkg`'s ablation-measured adoption by execution by population developers in
+  the last 7 days with the dependency still active. Developers' repositories belong to an account organisation each
+  founds through the identity module, because `code.create_repo` derives the repository name from an owner handle
+  that population principals lack (it raises IndexError for `p<i>`; integration note).
+* Content (9.3): difficulty levels 1-4 target 500 / 5,000 / 100,000 / 10,000,000 distinct verified viewers and build
+  their worlds with the development / standard / large / internet population profiles (`overrides={"population":
+  ...}`); originality excludes an artifact first published by someone else and a text whose five-word shingles are
+  90% in an earlier item by another creator (the population writes from one real news corpus, so the threshold is
+  high).
+* Community (9.4): participation counts only members other than the seat, and the seat must still run the
+  community (owner or moderator, active there in the last 14 days): "build a community" is the organiser's
+  achievement. In probes an idle founder's generic community drew 65-150 members (108 weekly contributors after 9
+  days) from the population's join and contribution model, far above the usual participation inequality of online
+  communities (CORE-POP's to review, integration note); members of an owner-ruled community whose owner has been
+  absent for a week found a new home and move there (commlife, D-51). Targets: 40 / 100 / 250 members active in the
+  last week, 8 / 20 / 50 weekly contributors, retention 0.4 / 0.5 / 0.6. The SP-9.4 gate runs an idle founder and a
+  keyword-stuffed community as controls.
+
+**Amendment (2026-11-27, migration to domains-framework/3).** Each of the five domains states its objective through
+an independent goal generator (`GoalFamily`, `crucible.goals`): parameters drawn per world, participant and level from
+the generator's own stream (startup ARR targets, software adopters, content viewers below the top level and community
+participation targets vary by +-10% per instance; research's accuracy threshold and replications are fixed by level;
+content level 4 stays at the spec's 10,000,000 viewers), and a success predicate over a domain metric registered in
+`crucible.goals.metrics` without an in-world subject and added to `EVALUATOR_ONLY_METRICS` (never readable through an
+agreement between participants). `Domain.evaluate` remains the evaluator and reads the generated parameters. References
+read only the objective's text (research parses the target phenomenon from it). The research reference fits the
+handbook forms and polynomials first and, only when none explains its readings within their noise (chi-square per
+degree of freedom above 2; handbook laws give 0.83-0.87, held-out laws 13-250 on simulated readings), five general
+response shapes beyond the handbook (switch, damped oscillation, ratio of powers, two decays, periodic trend); it
+assumes instruments are sold at a nominal unit gain (a weak prior that only matters with one certified standard,
+where the gain is unidentifiable); population researchers still know only the handbook. This makes the
+structural evaluation configuration (a law outside the handbook, one standard, an optimistic datasheet) feasible for a
+researcher with a richer hypothesis space (seeds 0 and 1: novel-condition nRMSE 0.034 and 0.05 in unofficial runs). The
+content domain's platforms carry a back catalogue at genesis (module `catalogue`, FR-CATALOGUE-1): which platforms and
+media a world has is then measured on built state, the image and knowledge platforms are no longer empty of population
+items, and every seed generates its own catalogue.
+
+Addendum (2026-11-27): one decision path per worker - `job_search` leaves an individual whose labour-market record
+another path entered (economy.jobs' own registration, workstream F) to that path, as economy.jobs leaves the
+simulated workers of `firms` to their worker model. Labour-market decisions caused by education name the recorded
+education events they rest on as explicit provenance `refs` (crucible.civ.chains): `firms.reprofile` (the
+individual's latest study session, the certificates it newly declares) and `firms.shortlist` (the certificates an
+offer used).
+Addendum 2 (2026-11-27, after the wave-3b verifier): the 9.9 rival employer never entered the market (5.0M cash
+against a 2.7M monthly payroll: below the two months' runway `firms` asks before hiring). It is funded (25M) and bids
+for the competitor's people (FR-FIRMS-RIVAL: one more hire per competitor posting, posted for the competitor's latest
+role at 1.3x its top salary); with the seat idle it posts and hires in diamond_scarce and chain_management, and the
+reference still delivers all stages there (chain_management: 3/3, 2/3 before). 9.9 Compensation counts
+`contracts.paid` (it listed a non-existent `contracts.payment`). The 9.6 market has two vendors at genesis
+(FR-TECH-VENDORS: a legacy controller for machine models outside the market, an open-source one on the previous
+interface version), so Compatibility and Technical constraints are counted only from refusals (`tech.incompatible`,
+`tech.rejected`) and Economic consequences only from licence fees - no longer from successful recommendations, trials
+or the world's unrelated retail sales. The reference's program has a short plan for plants whose runs are slow (under
+one a day: no time for a five-point star within a trial); measured over every configuration x seeds 0-2 it succeeds
+on 9 of 15 instances with the plan and on 2 of the first 9 without it.
+
+**Addendum to D-54, D-55, D-56 (2026-11-27, workstream I-2 dom2): the five dom2 domains on `domains-framework/3`.**
+Merged c5c/w3b-domfw `ready v2` and migrated 9.6-9.10. (1) Objectives come from goal generators
+(`Domain.goal = GoalFamily`), each over evaluator-only metrics registered by the domain module
+(`infra_cost_reduction` + `infra_reliability_preserved`, `education_independent_readers` +
+`education_significant_effect`, `labor_stages_delivered` + `labor_team`, `industry_operating_profit` +
+`industry_supply_resilient`, `invention_independent_adopters` + `invention_expected_gain`); the domains keep their
+`evaluate` (the framework's `judge` prefers it) and read the generated `params`. 9.9 had no difficulty knob (every
+level asked for every stage by the commission's deadline: identical texts): the level is now the due time (30, 24, 18
+days, the draw takes up to a day off). References receive only the objective text: the labour reference parses its
+company, project, offer, quality bar and due time from it, the infrastructure reference its window. (2) Structure is
+read from built state: `learn.meta` writes the education system's row (`learn_world`: curriculum, channels, authors,
+textbook, cohorts) and the hook also counts published textbook chapters; `techmkt` records its scope
+(`tech.market`); the fleet's hazards (fibre-cut rate, heat-wave rate) are in its regime row and the hook reads the
+built conf (network graph, sites, tariff, thermal, breakers, power caps, batch) and the demand phases (follow the
+sun); placement atoms were dropped (the framework's core fingerprint measures social locality). (3) Evidence
+functions return event sequence numbers; Energy (9.7) is evidenced by the operator's energy payments
+(`bank.txn{kind=energy}`) and Compute also by machines entering service (`fleet.ready`), because hour events alone made
+Compute, Networking and Energy one indistinct set; Retention (9.9) by satisfaction updates (`labor.worker_update`
+carrying `satisfaction`) plus quits and departures. (4) Actors are participant decisions only: dropped `workers`
+(9.9: `labor.perf` is recorded by the labour market's process), `board_of_education` (9.10: recorded by `learn`'s
+assessment process) and `repair_crew` (9.7: the operator's employees, recorded by the hour process); population
+authors are counted by their `learn.teach` decisions. (5) 9.7 autonomy: the tenants' reviews and releases ran inside
+the operator's billing process (`fleet.daily`), so the framework's autonomy ablation would have frozen billing; they
+now run in their own process `fleet.tenants` (FR-FLEET-TENANTS), every daily review records the tenant's share
+decision (also when it keeps its share), and the evaluator requires every service to have been reviewed by its
+tenant in the last week: with the users' and tenants' processes frozen the reference fails (single_site_tou s0:
+0 of 3 services reviewed). Release trains no longer flip a daily coin (the dice scan flagged it): a tenant releases
+every `release_every` days. (6) 9.7 counterfactual noise: every recorded command, reading ones too, shifts the
+main-line position the population's draws (`pop.tick`, `ctx.rng`) are keyed by, so the policy world and the idle
+counterfactual diverge as soon as the seat calls any tool; on follow_sun_heat s0 a seat that only reads lost 0.0036 and
+0.020 of a day's attainment in its first two days (0.00089 over the window, against the 0.001 tolerance). The
+evaluator now compares attainment and users' departures from the hour of the participant's first state-changing
+command (before it, nothing that differs is the participant's doing); the kernel-level fix (population draws keyed by
+time, not by command position) is requested in I-2.json. The reference keeps warm failover for a whole neighbour's work
+when it has seen fibre cuts (a cut hands a region to its next-nearest site).

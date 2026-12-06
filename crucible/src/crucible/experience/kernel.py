@@ -66,7 +66,11 @@ class KernelExperienceEnv(BaseExperienceEnv):
                  extra_modules: Iterable[str] = (), experiments: bool = True, store=None, strict: bool = False,
                  max_events: int = 500, max_text: int = 200, max_artifacts: int = 200, join_kind: str = "agent",
                  evaluator: Callable[[Any, str], dict] | None = None, world_id: str | None = None,
-                 semantic: bool | str = "auto", max_semantic: int = 8):
+                 semantic: bool | str = "auto", max_semantic: int = 8, controllers: dict | str | None = None):
+        """`controllers` declares who controls the admitted participants (K_selfplay 3.4): one label for all of them
+        (a learner driving several seats), or ``{handle: label}`` per participant; participants with one label are
+        one controller for the evaluator's relatedness analysis (`commerce.integrity`), so revenue between them is
+        never independent. Unlabelled participants are independent of each other (the 4.0 behaviour)."""
         from ..core.kernel import World
         import crucible
         crucible.load_all_modules()
@@ -98,6 +102,7 @@ class KernelExperienceEnv(BaseExperienceEnv):
         self.gate = RewardGate(self.reward_mode)
         self.evaluator = evaluator
         self._agents: list[str] = []
+        self._gone: dict[str, int] = {}          # visible events that left the in-memory window unobserved (no store)
         self._vis: dict[str, list[int]] = {}
         self._cause: dict[str, dict[int, dict]] = {}
         self._cursor: dict[str, int] = {}
@@ -116,7 +121,9 @@ class KernelExperienceEnv(BaseExperienceEnv):
         self._tools_cache: dict[str, tuple[int, list[dict]]] = {}
         names = [f"agent{i}" for i in range(int(agents))] if isinstance(agents, int) else list(agents)
         for h in names:
-            self.add_agent(h, endowment=endowment, kind=join_kind)
+            ctl = (controllers.get(h, controllers.get(h[2:] if h.startswith("p:") else f"p:{h}", ""))
+                   if isinstance(controllers, dict) else (controllers or ""))
+            self.add_agent(h, endowment=endowment, kind=join_kind, controller=str(ctl))
         objs = objectives if isinstance(objectives, dict) else ({a: objectives for a in self._agents}
                                                                  if objectives is not None else {})
         for a, o in objs.items():
@@ -136,17 +143,31 @@ class KernelExperienceEnv(BaseExperienceEnv):
         from ..worldgen import generate
         return generate(world if isinstance(world, (dict, str)) else str(world), int(seed))
 
-    def add_agent(self, handle: str, *, endowment: int = 1_000_000, kind: str = "agent") -> str:
-        """Admit a participant (recorded `admin.join`) or adopt an existing principal (``"p:..."``)."""
+    def add_agent(self, handle: str, *, endowment: int = 1_000_000, kind: str = "agent", controller: str = "") -> str:
+        """Admit a participant (recorded `admin.join`, with its `controller` label when one is given) or adopt an
+        existing principal (``"p:..."``). An existing principal's label was fixed when it was created (a Tier 2 seat:
+        the `seat` module's configuration, which `registry.make(2, ..., controllers=)` writes): a `controller` that
+        differs from it raises instead of being dropped silently."""
         w = self.world
         if handle.startswith(("p:", "svc:")) and w.principal(handle) is not None:
             p = handle
+            if controller:
+                from ..commerce.integrity import _persons_info
+                have = _persons_info(w.state, p).get("controller", "")
+                if str(have or "") != str(controller):
+                    raise ValueError(f"{p} exists with controller label {have!r}; a label ({controller!r}) can only "
+                                     "be given when the participant is created (admin.join, or a Tier 2 seat through "
+                                     "make(2, ..., controllers=))")
         else:
-            p = w.system_call("admin.join", {"handle": handle, "endowment": int(endowment), "kind": kind})["principal"]
+            args = {"handle": handle, "endowment": int(endowment), "kind": kind}
+            if controller:
+                args["controller"] = str(controller)
+            p = w.system_call("admin.join", args)["principal"]
         if p in self._vis:
             return p
         self._agents.append(p)
         self._vis[p], self._cause[p], self._artifacts[p] = [], {}, {}
+        self._gone[p] = 0
         self._cursor[p] = w.seq
         self._last_result[p] = None
         self._objective_text[p] = None
@@ -213,6 +234,22 @@ class KernelExperienceEnv(BaseExperienceEnv):
         cut = w.now - 86400
         if self._public and self._public[0][0] < cut:
             self._public = [x for x in self._public if x[0] >= cut]
+
+    def _retained(self, agent: str) -> None:
+        """Forget the visible events that left the world's in-memory window (`params.log_retain`) when the world keeps
+        no event store: they cannot be delivered any more. How many were never observed is counted for the next
+        observation's `missing` note; the bookkeeping of the forgotten ones is dropped (bounded memory in long runs)."""
+        w = self.world
+        if w.store is not None:
+            return
+        vis = self._vis[agent]
+        k = bisect_right(vis, int(w.log_base))
+        if not k:
+            return
+        self._gone[agent] += sum(1 for q in vis[:k] if q > self._cursor[agent])
+        for q in vis[:k]:
+            self._cause[agent].pop(q, None)
+        del vis[:k]
 
     def _event(self, agent: str, seq: int) -> dict:
         e = self.world.participant_event(self.world.events_range(seq - 1, seq)[0])
@@ -304,6 +341,7 @@ class KernelExperienceEnv(BaseExperienceEnv):
         cursor is then the last returned seq, otherwise the world's current seq)."""
         self._check(agent)
         self._scan()
+        self._retained(agent)
         vis = self._vis[agent]
         i = bisect_right(vis, int(cursor))
         page = vis[i:i + PAGE]
@@ -313,6 +351,7 @@ class KernelExperienceEnv(BaseExperienceEnv):
     def observe(self, agent: str) -> Observation:
         self._check(agent)
         self._scan()
+        self._retained(agent)
         w = self.world
         vis = self._vis[agent]
         i = bisect_right(vis, self._cursor[agent])
@@ -343,6 +382,11 @@ class KernelExperienceEnv(BaseExperienceEnv):
         if len(deliver) < len(pending):
             missing.append(f"events: {len(pending) - len(deliver)} more visible events after cursor {cursor}; read "
                            f"them with observe_since(agent, {cursor})")
+        if self._gone[agent]:
+            missing.append(f"events: {self._gone[agent]} visible events left the world's in-memory window "
+                           f"(params.log_retain = {w.spec.params.get('log_retain')}) before they were observed; this world "
+                           f"keeps no event store to read them from")
+            self._gone[agent] = 0
         if self._encode is not None:
             arrays.update(self._semantic(arts, missing))
         missing += self._pending_notes(agent)

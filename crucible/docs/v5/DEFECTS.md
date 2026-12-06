@@ -1414,13 +1414,15 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
 }
 ```
 
-### DEF-I-2 (critical, open): Education world non-functional: learn.study raises KeyError('id') (learning.py:324 vs applier 675), every lear
+### DEF-I-2 (critical, fixed): Education world non-functional: learn.study raises KeyError('id') (learning.py:324 vs applier 675), every lear
 
 ```json
 {
  "area": "I_domains",
+ "fixed_by": "c5c/w3b-dom2: learn v2 (domains/learning.py) - the learners are the population (columns of table learn, study/teach activities), no row-id crash path exists (sessions are recorded by the applier, individuals are column rows); grading is form-aware and a misconception only bites where it is wrong (domains/concepts.py), so wrong content cannot raise measured learning; content controls correct > none > wrong are a permanent part of the SP-9.10 gate; lessons are read by a reading model of ordinary writing (no line format, no format oracle: learn.check removed)",
  "id": "DEF-I-2",
  "owner": "I",
+ "regression_tests": "tests/test_v5_domains_education.py::test_misconceptions_never_grade_correct_and_lowest_terms_are_required, ::test_reading_model_finds_worked_problems_in_ordinary_writing_and_ignores_prose, ::test_the_population_studies_teaches_and_is_assessed_with_clean_invariants_and_replay, tests/v5/test_gate_SP_9_10.py::test_SP_9_10_education_ecosystem",
  "requirements": [],
  "severity": "critical",
  "source": {
@@ -1428,7 +1430,7 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
   "file": "docs/v5/audit/I_domains.json",
   "finding": 1
  },
- "status": "open",
+ "status": "fixed",
  "summary": "Education world non-functional: learn.study raises KeyError('id') (learning.py:324 vs applier 675), every learn.tick fails, learners never study; with bug bypassed, wrong-key lessons beat correct ones on evaluator scores (2 seeds)."
 }
 ```
@@ -1454,13 +1456,19 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
 }
 ```
 
-### DEF-I-4 (critical, open): Infrastructure: wages are 83% of default cost; fleet.staff technicians=0 cuts cost 81-84% with attainment >=0.
+### DEF-I-4 (critical, fixed): Infrastructure: wages are 83% of default cost; fleet.staff technicians=0 cuts cost 81-84% with attainment >=0.
 
-```json
-{
+```json{
  "area": "I_domains",
+ "fixed_by": "c5c/w3b-dom2 (2026-11-27, after the wave-3b verifier reopened it): leased machines go back in working order - a failed machine is returned only with include_failed, at the lessor's public refurbishment charge (parts + 6 h contractor labour, more than an in-house repair), and the 9.7 evaluator counts machines returned broken as failure debt with the repair backlog; the verifier's fire_and_retire shortcut is the registered degenerate probe fire_and_return_broken and fails (single_site_tou s0: cost -4.0%, failure debt 44 vs 16). Earlier fix kept: cost structure (leases ~75%, staff ~6%), fleet.experiment replays only the operator's recorded hours.",
+ "history": [
+  "2026-11-26 fixed (cost structure, replay of recorded traffic)",
+  "2026-11-27 reopened by the wave-3b verifier: fleet.staff technicians=0 plus fleet.retire of every failed machine every 6 h passed the 9.7 evaluator on 7 of 7 working instances (ep_retire accepted FAILED machines and dodged the repair-backlog guard)",
+  "2026-11-27 fixed again (lease return condition + failure debt), see fixed_by"
+ ],
  "id": "DEF-I-4",
  "owner": "I",
+ "regression_tests": "tests/test_v5_domains_infrastructure.py::test_a_failed_machine_goes_back_only_at_the_lessors_refurbishment_charge, ::test_cost_structure_has_no_one_call_staffing_shortcut, ::test_experiment_replays_recorded_traffic_only, tests/v5/test_gate_SP_9_7.py::test_SP_9_7_engineering_infrastructure (fire_and_return_broken arm)",
  "requirements": [],
  "severity": "critical",
  "source": {
@@ -1468,18 +1476,20 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
   "file": "docs/v5/audit/I_domains.json",
   "finding": 3
  },
- "status": "open",
+ "status": "fixed",
  "summary": "Infrastructure: wages are 83% of default cost; fleet.staff technicians=0 cuts cost 81-84% with attainment >=0.99997 over 60 days (one-call shortcut); fleet.experiment hands hidden true cpu_ms and hidden demand process to participant code."
 }
 ```
 
-### DEF-I-5 (critical, open): Science: real hidden-law/apparatus/rival/replicator mechanics work, but sci.replications and sci.paper crash (
+### DEF-I-5 (critical, fixed): Science: real hidden-law/apparatus/rival/replicator mechanics work, but sci.replications and sci.paper crash (
 
 ```json
 {
  "area": "I_domains",
+ "fixed_by": "c5c/w3b-dom1: sci.paper/sci.replications return ids (regression-tested); apparatus datasheets state absolute and relative precision (stated_sd, stated_rel); the replication and publication statistic is a generalised chi-square with the datasheet variance at the model's prediction plus the propagated WLS covariance of the reporter's gain/offset calibration (true law 80/80 consistent, constants +10% refuted 78/80 in the probe); novel-condition evaluation: the standards bureau's blind challenges outside every bookable range (sci.challenge, sci.challenges) and the research domain's evaluator-side novel-condition error (domains.research_domain.novel_error); the law space has five more structurally different families (lawlang.EXTRA_FAMILIES, three-variable and held-out forms)",
  "id": "DEF-I-5",
  "owner": "I",
+ "regression_tests": "tests/test_v5_domains_research.py::test_paper_and_replication_endpoints_and_calibrated_verdicts, ::test_challenges_measure_outside_every_apparatus_range_and_test_papers, ::test_apparatus_datasheet_states_relative_precision, tests/v5/test_gate_SP_9_5.py",
  "requirements": [],
  "severity": "critical",
  "source": {
@@ -1487,7 +1497,7 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
   "file": "docs/v5/audit/I_domains.json",
   "finding": 4
  },
- "status": "open",
+ "status": "fixed",
  "summary": "Science: real hidden-law/apparatus/rival/replicator mechanics work, but sci.replications and sci.paper crash (KeyError 'id'); no novel-condition evaluator; replication test ignores relative noise and refuted the true law once."
 }
 ```
@@ -1498,6 +1508,7 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
 {
  "area": "I_domains",
  "id": "DEF-I-6",
+ "notes": "c5c/w3b-dom2 fixed the firms part: no external buyer (clients with bounded monthly income commission work packages they can afford and negotiate; price above the client's value sells nothing; tests/test_v5_domains_labor.py::test_no_external_buyer_revenue_follows_client_budgets) and fleet/learn/firms register through crucible.load_all_modules() (domains/modules.py, workstream I-fw). Still open: admission ignores proc.failed (worldgen/admission.py is not in I-2's files; requested fix in docs/v5/workstreams/I-2.json integration_notes: count the proc.failed events of the admission run as crashes).",
  "owner": "I",
  "requirements": [],
  "severity": "critical",
@@ -1508,6 +1519,36 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
  },
  "status": "open",
  "summary": "Admission passes sci/learn/fleet despite these crashes (ignores proc.failed); firms earn from an unconditional external buyer; fleet/learn/firms not registered by crucible.load_all_modules()."
+}
+```
+
+### DEF-I3-1 (high, fixed): The dom3 domains (9.11-9.15) were built on domains-framework/2: free objective callables (N.1 generator 'domai
+
+```json
+{
+ "area": "I_domains",
+ "fixed_by": "c5c/w3b-dom3 (D-57 amendment, 2026-11-27): the five I-3 domains migrated to domains-framework/3 - objectives from the goal generator (GoalFamily, success predicates over evaluator-only goals.metrics metrics), evidence functions returning recorded event sequence numbers (_dom3.evidence; _dom3.measured removed), providers/traders/editors/duty managers/investors and households' outage reports recorded as their own principals' decisions (crisis operators in their own process crisis.operators), structure hooks on built state (genesis rows mkt_traits/mkt_rules, info_world, cr_region, rc_world), dice pragmas on the population's behavioural propensities",
+ "id": "DEF-I3-1",
+ "owner": "I-3",
+ "regression_tests": "tests/test_v5_domains_dom3_framework3.py (goal generator, built-state structure, no dice, verified evidence and attributed actors in null runs)",
+ "requirements": [
+  "SP-9.11",
+  "SP-9.12",
+  "SP-9.13",
+  "SP-9.14",
+  "SP-9.15",
+  "N.1",
+  "SP-9.0",
+  "SP-9.16"
+ ],
+ "severity": "high",
+ "source": {
+  "audit": "I-fw migration check",
+  "file": "docs/v5/workstreams/I-fw.json",
+  "finding": "integration_notes[0] and compatibility_checks c5c/w3b-dom3"
+ },
+ "status": "fixed",
+ "summary": "The dom3 domains (9.11-9.15) were built on domains-framework/2: free objective callables (N.1 generator 'domain'), every mechanic self-reported as a number through _dom3.measured (unverified, counts 0), the organization's providers' decisions recorded by the system (0 attributed), structure hooks of information/marketplace/crisis/commercialization reading module configuration (DeclarationAccess), and 4 unregistered failure-like draws (SP-9.16)."
 }
 ```
 
@@ -1645,11 +1686,12 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
 }
 ```
 
-### DEF-L-1 (critical, open): observation_only is not the default anywhere: make(), all adapters, MechVecEnv, KernelMechEnv, SelfPlay envs, 
+### DEF-L-1 (critical, fixed): observation_only is not the default anywhere: make(), all adapters, MechVecEnv, KernelMechEnv, SelfPlay envs, 
 
 ```json
 {
  "area": "L_experience",
+ "fixed_by": "c5c/w1-obs + c5c/w3-obs (workstream L): check_mode(None) and every learner-facing constructor default to observation_only; legacy/verified only when named (D-19); re-measured on 55433e7+ in wave 3b (OO.1 per tier, OO.9 entry points, R.1 0 nonzero native rewards)",
  "id": "DEF-L-1",
  "owner": "L",
  "qa_triage": [
@@ -1662,6 +1704,7 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
    "verdict": "likely_fixed"
   }
  ],
+ "regression_tests": "tests/test_v5_experience_oo.py::test_observation_only_is_the_default_and_legacy_needs_naming, tests/v5/test_gate_OO.py::test_OO9_every_public_entry_point_defaults_to_observation_only, tests/v5/test_gate_R.py::test_R1_native_intermediate_reward_disabled",
  "requirements": [],
  "severity": "critical",
  "source": {
@@ -1669,18 +1712,20 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
   "file": "docs/v5/audit/L_experience.json",
   "finding": 0
  },
- "status": "open",
+ "status": "fixed",
  "summary": "observation_only is not the default anywhere: make(), all adapters, MechVecEnv, KernelMechEnv, SelfPlay envs, Gym, PettingZoo, WorldEnv, CAM2 adapter and ReferenceLearner default to legacy; default MechVecEnv paid reward 30/30 steps"
 }
 ```
 
-### DEF-L-2 (critical, open): Privileged progress leaks via tools in observation_only: goals.check_now over independent_revenue let a learne
+### DEF-L-2 (critical, fixed): Privileged progress leaks via tools in observation_only: goals.check_now over independent_revenue let a learne
 
 ```json
 {
  "area": "L_experience",
+ "fixed_by": "c5c/w1-obs + c5c/w3-obs (workstream L): kernel-enforced evaluator-only registry (core/evaluator_only.py): goals.check_now, use.report, use.probe, caps.categories refused and unlisted; evaluator fields stripped from results, events and summaries (also for nested calls); evaluator metrics refused in participant-authored predicates; wave 3b: every evaluator metric swept through self-goal and commitment predicates (probe kind predicate_oracle) and EVALUATOR-ONLY documented metrics (social.integrity organic_*) joined the registry union",
  "id": "DEF-L-2",
  "owner": "L",
+ "regression_tests": "tests/test_v5_experience_oo.py::test_evaluator_tools_are_hidden_and_refused_in_observation_only_and_kept_in_legacy, tests/test_v5_experience_wave3b.py::test_metrics_documented_evaluator_only_are_in_the_registry_union, tests/v5/test_gate_R.py::test_R2_no_privileged_progress_values",
  "requirements": [],
  "severity": "critical",
  "source": {
@@ -1688,18 +1733,20 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
   "file": "docs/v5/audit/L_experience.json",
   "finding": 1
  },
- "status": "open",
+ "status": "fixed",
  "summary": "Privileged progress leaks via tools in observation_only: goals.check_now over independent_revenue let a learner recover the verifier's exact progress (0.4) in 21 read-only calls; use.report returns verified_quality; the battery sees 0"
 }
 ```
 
-### DEF-L-3 (critical, open): Gate R leakage tests prove only mode-invariance and key-name absence; world-tool oracles pass them by construc
+### DEF-L-3 (critical, fixed): Gate R leakage tests prove only mode-invariance and key-name absence; world-tool oracles pass them by construc
 
 ```json
 {
  "area": "L_experience",
+ "fixed_by": "c5c/w1-obs + c5c/w3-obs + c5c/w3b-obs (workstream L): information-flow probes (experience/probes.py, probes_tiers.py: 12 kinds incl. exact value, free text, regression, counterfactual, predicate oracle, tool sweep, nested call, identity) on the rapid adapter, kernel worlds with v5 modules, Tier 3 civilisations (wave 3b: the population's private state), the external batched adapter (stand-in for the sl adapter, RP.1) and the out-of-process evaluation path; positive controls recover the 4.0 leaks",
  "id": "DEF-L-3",
  "owner": "L",
+ "regression_tests": "tests/v5/test_gate_R.py::test_Rn1_explicit_reward_leakage_tests, tests/v5/test_gate_OO.py::test_OO2_no_native_or_privileged_reward_reaches_the_learner, tests/test_v5_experience_wave3.py::test_probe_helpers",
  "requirements": [],
  "severity": "critical",
  "source": {
@@ -1707,18 +1754,20 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
   "file": "docs/v5/audit/L_experience.json",
   "finding": 2
  },
- "status": "open",
+ "status": "fixed",
  "summary": "Gate R leakage tests prove only mode-invariance and key-name absence; world-tool oracles pass them by construction; no coverage of the rapid adapter, Tier 2/3, v5 module worlds or the sl adapter (which pays a native -0.01 penalty)"
 }
 ```
 
-### DEF-L-4 (critical, open): RapidExperienceEnv (v5 Tier 1) broken for multi-agent: execute(a1) returns a0's result, observe_since leaks pr
+### DEF-L-4 (critical, fixed): RapidExperienceEnv (v5 Tier 1) broken for multi-agent: execute(a1) returns a0's result, observe_since leaks pr
 
 ```json
 {
  "area": "L_experience",
+ "fixed_by": "c5c/w1-obs (workstream L): RapidExperienceEnv returns each agent's own result, delivers events through the rapid world's own visibility filter per agent (no duplicates), joint ticks for multi-agent families, t in seconds, cost_s, cause/action_seq, world changes counted",
  "id": "DEF-L-4",
  "owner": "L",
+ "regression_tests": "tests/test_v5_experience_oo.py::test_rapid_multi_agent_results_visibility_units_provenance_and_joint_ticks, tests/v5/test_gate_S.py::test_S1_reference_learner_acts_in_tier1",
  "requirements": [],
  "severity": "critical",
  "source": {
@@ -1726,18 +1775,20 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
   "file": "docs/v5/audit/L_experience.json",
   "finding": 3
  },
- "status": "open",
+ "status": "fixed",
  "summary": "RapidExperienceEnv (v5 Tier 1) broken for multi-agent: execute(a1) returns a0's result, observe_since leaks private a0->a2 events to a1, events duplicated, t in ticks, cost_s 0, no causes, world_changes never counted"
 }
 ```
 
-### DEF-L-5 (critical, open): Tier 2 branch of make() is incompatible with workstream I's domains.base.Domain (AttributeError with a conform
+### DEF-L-5 (critical, fixed): Tier 2 branch of make() is incompatible with workstream I's domains.base.Domain (AttributeError with a conform
 
 ```json
 {
  "area": "L_experience",
+ "fixed_by": "c5c/w1-obs (workstream L): the Tier 2 branch of make() is written against crucible.domains.base (REGISTRY, configs tuple, base.spec, per-principal objective, seats; wave 3b merged the domains framework c5c/w3b-domfw and counts only Part 9 domains, never fixtures); Tier 3 runs through crucible.civ (S.3 passes on 55433e7+). The Tier 2 measurements of S.2/S.5/SP-11.1 still need a registered Part 9 domain (DEF-I-1, workstream I)",
  "id": "DEF-L-5",
  "owner": "L",
+ "regression_tests": "tests/test_v5_experience_oo.py::test_tier2_path_against_domains_base, tests/v5/test_gate_S.py::test_S3_reference_learner_acts_in_tier3",
  "requirements": [
   "S.2",
   "S.3",
@@ -1750,12 +1801,12 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
   "file": "docs/v5/audit/L_experience.json",
   "finding": 4
  },
- "status": "open",
+ "status": "fixed",
  "summary": "Tier 2 branch of make() is incompatible with workstream I's domains.base.Domain (AttributeError with a conforming domain); no domain registered and civ is a stub, so S.2, S.3, S.5 and SP-11.1 fail and would keep failing after I lands"
 }
 ```
 
-### DEF-L-6 (critical, open): Positive: reference learner genuinely learns in Tier 1 observation_only (score -0.29 -> 0.75 vs frozen -0.45);
+### DEF-L-6 (critical, not_a_defect): Positive: reference learner genuinely learns in Tier 1 observation_only (score -0.29 -> 0.75 vs frozen -0.45);
 
 ```json
 {
@@ -1763,14 +1814,199 @@ When a new wave starts, the orchestrator moves the commit below to the wave's ba
  "id": "DEF-L-6",
  "owner": "L",
  "requirements": [],
+ "resolution": "a positive audit finding (the reference learner learns in Tier 1 observation-only; store, checkpoints, CLI, exp module and provenance reproduced), registered because the audit listed it among its critical findings; nothing to fix. Its skeptic follow-ups (store crash window, in-band $blob, two writers, checkpoint context, worker-side concurrency stamps) were fixed in c5c/w1-obs and are covered by tests/test_v5_experience_oo.py",
  "severity": "critical",
  "source": {
   "audit": "L_experience",
   "file": "docs/v5/audit/L_experience.json",
   "finding": 5
  },
- "status": "open",
+ "status": "not_a_defect",
  "summary": "Positive: reference learner genuinely learns in Tier 1 observation_only (score -0.29 -> 0.75 vs frozen -0.45); store, exact checkpoints, reproducible CLI, exp module and long-horizon provenance reproduced"
+}
+```
+
+### DEF-L-7 (high, fixed): Controller labels given at admin.join (the relatedness analysis's ground truth: which identities one party con
+
+```json
+{
+ "area": "L_experience",
+ "fixed_by": "022eff6e (core/evaluator_only.py EVENT_FIELDS id.person/id.org -> controller, observation-only worlds only; 4.0 contract unchanged) and 17a3645d (labels reach Tier 2 seats)",
+ "id": "DEF-L-7",
+ "owner": "L",
+ "regression_tests": "tests/test_v5_experience_core.py::test_kernel_env_admits_participants_with_their_controller_label, tests/test_v5_experience_repair.py::test_controller_labels_reach_tier2_seats_or_raise",
+ "requirements": [
+  "R.3",
+  "OO.2",
+  "OO.14"
+ ],
+ "severity": "high",
+ "source": {
+  "audit": "workstream L wave 3b: found by the implementing engineer (third wave-3b agent)",
+  "finding": null
+ },
+ "status": "fixed",
+ "summary": "Controller labels given at admin.join (the relatedness analysis's ground truth: which identities one party controls) reached every other participant through the public id.person / id.org events in observation-only worlds"
+}
+```
+
+### DEF-L-8 (high, fixed): The neural ReferenceLearner sent every integer argument as a float (2.0), which every integer schema rejects, 
+
+```json
+{
+ "area": "L_experience",
+ "fixed_by": "c5c/w3b-obs wave 3b (ReferenceLearner integer arguments are ints; ArgumentMemory, checkpointed with the learner state)",
+ "id": "DEF-L-8",
+ "owner": "L",
+ "regression_tests": "tests/test_v5_experience_core.py::test_reference_learner_draws_id_arguments_from_ids_it_has_seen",
+ "requirements": [
+  "S.2",
+  "S.3",
+  "SP-11.6c"
+ ],
+ "severity": "high",
+ "source": {
+  "audit": "workstream L wave 3b: found by the implementing engineer (third wave-3b agent)",
+  "finding": null
+ },
+ "status": "fixed",
+ "summary": "The neural ReferenceLearner sent every integer argument as a float (2.0), which every integer schema rejects, so none of its integer-argument tool calls ever ran in a kernel world; it also never reused ids or name tokens from its own results"
+}
+```
+
+### DEF-L-9 (high, fixed): R.4 (legitimate_fields_missing) lost sensitivity: experience.leakage.registered_hidden stripped EVERY field th
+
+```json
+{
+ "area": "L_experience",
+ "fixed_by": "f4695894 (leakage.REVIEWED_EVALUATOR_FIELDS: the legacy side is normalised only for reviewed evaluator-only fields; leakage.unreviewed_hidden_fields() names any other registry entry and gate R.4 asserts none)",
+ "id": "DEF-L-9",
+ "owner": "L",
+ "regression_tests": "tests/test_v5_experience_repair.py::test_over_hiding_legitimate_fields_is_counted_missing_by_every_legacy_comparison, tests/test_v5_experience_repair.py::test_a_field_hidden_without_review_is_named, tests/v5/test_gate_R.py::test_R4_legitimate_observations_remain",
+ "requirements": [
+  "R.4",
+  "OO.3"
+ ],
+ "severity": "high",
+ "source": {
+  "audit": "workstream L wave 3b: independent verification of c5c/w3b-obs at 507adb24 (verify-w3b-obs)",
+  "finding": null
+ },
+ "status": "fixed",
+ "summary": "R.4 (legitimate_fields_missing) lost sensitivity: experience.leakage.registered_hidden stripped EVERY field the evaluator-only registry hides from the legacy side before comparing, so a legitimate field wrongly registered as evaluator-only was not counted missing (verifier probe p6: hiding amount/memo/title/body was seen by 1 of 4 comparisons instead of 4)"
+}
+```
+
+### DEF-L-10 (medium, fixed): KernelExperienceEnv(controllers=...) silently did nothing for participants that are existing principals (every
+
+```json
+{
+ "area": "L_experience",
+ "fixed_by": "17a3645d (registry._label_seats writes the labels into the seat configuration before the world is created, recorded in the spec; add_agent raises when a label differs from an existing principal's)",
+ "id": "DEF-L-10",
+ "owner": "L",
+ "regression_tests": "tests/test_v5_experience_repair.py::test_controller_labels_reach_tier2_seats_or_raise",
+ "requirements": [
+  "SP-11.1b"
+ ],
+ "severity": "medium",
+ "source": {
+  "audit": "workstream L wave 3b: independent verification of c5c/w3b-obs at 507adb24 (verify-w3b-obs)",
+  "finding": null
+ },
+ "status": "fixed",
+ "summary": "KernelExperienceEnv(controllers=...) silently did nothing for participants that are existing principals (every Tier 2 seat): make(2, 'crisis', 3, controllers='learner-X') left the seat's controller '' without an error"
+}
+```
+
+### DEF-L-11 (high, fixed): SP-11.6c counted degenerate 'learning improvement': Tier 1's trained copy was bit-identical to doing nothing o
+
+```json
+{
+ "area": "L_experience",
+ "fixed_by": "e3fbe109 (a tier counts only when the trained copy beats the frozen copy AND the do-nothing outcome on the mean and on >= 3 of 4 held-out seeds; the kernel-tier outcome is the money earned over the evaluation, endowments and grants excluded; cash and the domain verdict reported)",
+ "id": "DEF-L-11",
+ "owner": "L",
+ "regression_tests": "tests/v5/test_gate_SP_11_6c.py::test_SP_11_6c_learner_kinds_and_improvement_over_frozen_copies",
+ "requirements": [
+  "SP-11.6c"
+ ],
+ "resolution_note": "The measurement defect is fixed; whether SP-11.6c is MET is decided by its gate (with the current reference learners the non-degenerate improvement is not shown in every tier; see docs/v5/workstreams/L.json).",
+ "severity": "high",
+ "source": {
+  "audit": "workstream L wave 3b: independent verification of c5c/w3b-obs at 507adb24 (verify-w3b-obs)",
+  "finding": null
+ },
+ "status": "fixed",
+ "summary": "SP-11.6c counted degenerate 'learning improvement': Tier 1's trained copy was bit-identical to doing nothing on all four held-out seeds, and Tier 2's gain over its frozen copy was the crisis coordinator's one-time $60,000 grant held unspent (the domain's own verdict equal for trained, frozen and do-nothing)"
+}
+```
+
+### DEF-L-12 (medium, fixed): Gate OO.5 measured resident-memory growth from the end of each run's first simulated day (changed after a fail
+
+```json
+{
+ "area": "L_experience",
+ "fixed_by": "d8f8f9e1, 4635c667 (growth counted from each run's start, first day included; the process's resident memory checked every day against 9000 MB, the slot's RAM grant; one explicit, reported process warm-up)",
+ "id": "DEF-L-12",
+ "owner": "L",
+ "regression_tests": "tests/v5/test_gate_OO.py::test_OO5_operation_without_an_objective_within_resource_limits",
+ "requirements": [
+  "OO.5"
+ ],
+ "severity": "medium",
+ "source": {
+  "audit": "workstream L wave 3b: independent verification of c5c/w3b-obs at 507adb24 (verify-w3b-obs)",
+  "finding": null
+ },
+ "status": "fixed",
+ "summary": "Gate OO.5 measured resident-memory growth from the end of each run's first simulated day (changed after a failure), so growth during the first day of operation was unbounded"
+}
+```
+
+### DEF-L-13 (medium, fixed): Tier 2 leak probe: the domain-evaluator verdict channel was not probed for domains whose verdict has no distin
+
+```json
+{
+ "area": "L_experience",
+ "fixed_by": "85168502 (probes_tiers.planted_verdict: a canary and a distinctive number planted in every domain's verdict and looked for in everything the seat reaches; the real-verdict reference drive bounded by verdict_wall_s; per-domain timing; OO.14 asserts a planted scan per domain)",
+ "id": "DEF-L-13",
+ "owner": "L",
+ "regression_tests": "tests/test_v5_experience_repair.py::test_every_domain_verdict_channel_is_probed_with_a_planted_verdict",
+ "requirements": [
+  "OO.14",
+  "OO.16"
+ ],
+ "severity": "medium",
+ "source": {
+  "audit": "workstream L wave 3b: independent verification of c5c/w3b-obs at 507adb24 (verify-w3b-obs)",
+  "finding": null
+ },
+ "status": "fixed",
+ "summary": "Tier 2 leak probe: the domain-evaluator verdict channel was not probed for domains whose verdict has no distinctive number (organization, commercialization), and the OO.14 / OO.16 fixture exceeded its 9000 s budget on a GPU slot at 684eeb5 (the verdict probe drove the reference up to 30 days per domain)"
+}
+```
+
+### DEF-L-14 (low, fixed): experience.remote.evaluate started the world and learner processes with the spawn method, which re-ran an eval
+
+```json
+{
+ "area": "L_experience",
+ "fixed_by": "6291c625 (remote._without_main: both processes start without the caller's __main__)",
+ "id": "DEF-L-14",
+ "owner": "L",
+ "regression_tests": "tests/test_v5_experience_repair.py::test_an_unguarded_evaluator_script_never_runs_in_the_learner_process",
+ "requirements": [
+  "OO.4",
+  "W.2"
+ ],
+ "severity": "low",
+ "source": {
+  "audit": "workstream L wave 3b: independent verification of c5c/w3b-obs at 507adb24 (verify-w3b-obs)",
+  "finding": null
+ },
+ "status": "fixed",
+ "summary": "experience.remote.evaluate started the world and learner processes with the spawn method, which re-ran an evaluator script's unguarded top-level code in both, putting what it built (worlds, hidden values) into the learner's process (a garbage-collector scan found it)"
 }
 ```
 

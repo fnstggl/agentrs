@@ -23,7 +23,7 @@ from crucible.acceptance.v5.evidence import record
 from crucible.core import evaluator_only as EO
 from crucible.experience import make, validate_observation
 from crucible.experience.modes import LEGACY, OBSERVATION_ONLY, VERIFIED
-from crucible.experience.registry import civ_profiles, domains
+from crucible.experience.registry import civ_profiles, tier2_domains as domains
 
 pytestmark = pytest.mark.timeout(2400)
 CMD = "PYTHONPATH=src python -m pytest tests/v5/test_gate_OO.py"
@@ -52,6 +52,8 @@ def _fail_tiers(errors: dict) -> str:
 
 
 # ====================================================================== OO.1
+# every Part 9 domain is measured (15 worlds and more): the time budget scales with the domains, not the criteria
+@pytest.mark.timeout(7200)
 def test_OO1_observation_only_is_the_default_everywhere():
     from crucible import rapid
     from crucible.mechanisms.base import MECH_FAMILIES
@@ -203,12 +205,27 @@ def test_OO2_no_native_or_privileged_reward_reaches_the_learner():
 def _consequences(env) -> dict:
     """Seven kinds of consequence, each read from the participant's OWN observations in a kernel world (any tier):
     a builder deploys a service a client pays for, a neighbour replies to the builder's post, the builder's own
-    experiment resolves days later, a failed transfer comes back as a typed error."""
+    experiment resolves days later, a failed transfer comes back as a typed error.
+
+    A Tier 2 domain world composes only its configuration's subsystems (D-48): a kind whose mechanism the world does
+    not contain is None (not present - never counted as observed): customer behaviour and technical measurements
+    need a hosted service (cloud + code + business), social responses a forum (else a direct message, `msg`). The
+    client then pays the builder by bank transfer, so transactions, resource changes, failures and delayed outcomes
+    are present in every world (bank, exp). Every kind that IS present must be observed (D-68)."""
     from crucible.experience.scripted import call, deploy_service, discover, need_input
     b, c, n = env.agents()[:3]
-    deploy_service(env, b, handle="obsco", host="obssvc", price=4)
-    discover(env, c, "obssvc")
-    post = call(env, b, "forum.post", board="general", title="obssvc is live", body="sorting, 4 cents a call")
+    mods = set(env.world.modules)
+    service = {"cloud", "code", "business"} <= mods
+    social = "forum" if "forum" in mods else ("msg" if "msg" in mods else None)
+    theirs = []
+    if service:
+        deploy_service(env, b, handle="obsco", host="obssvc", price=4)
+        discover(env, c, "obssvc")
+    else:
+        theirs = [x for x in call(env, c, "bank.accounts") if x["owner"] == c]
+        assert theirs, "the client has no bank account"
+    post = call(env, b, "forum.post", board="general", title="obssvc is live", body="sorting, 4 cents a call") \
+        if social == "forum" else None
     reg = env.execute(b, {"tool": "exp.register", "args": {
         "hypothesis": "my balance rises within 3 days", "measure": {"tool": "bank.accounts", "where": {"owner": "$self"},
                                                                     "field": "balance", "aggregate": "sum"},
@@ -216,27 +233,41 @@ def _consequences(env) -> dict:
     assert reg["ok"], reg
     env.observe(b)
     for d in range(4):
-        r = env.execute(c, {"tool": "obssvc.solve", "args": need_input("sort.records", d)})
+        if service:
+            r = env.execute(c, {"tool": "obssvc.solve", "args": need_input("sort.records", d)})
+        else:
+            r = env.execute(c, {"tool": "bank.transfer", "args": {"from_account": theirs[0]["account"], "to": b,
+                                                                  "amount": 400 + d, "memo": f"invoice {d}"}})
         assert r["ok"], r
-        env.execute(n, {"tool": "forum.reply", "args": {"post": post["post"], "body": f"tried it, day {d}"}})
+        if social == "forum":
+            env.execute(n, {"tool": "forum.reply", "args": {"post": post["post"], "body": f"tried it, day {d}"}})
+        elif social == "msg":
+            r = env.execute(n, {"tool": "msg.send", "args": {"to": b, "text": f"saw your work, day {d}"}})
+            assert r["ok"], r
         env.advance(DAY)
     fail = env.execute(b, {"tool": "bank.transfer", "args": {"from_account": "acct_nope", "to": c, "amount": 1,
                                                              "memo": "x"}})
     obs = env.observe(b)
     evs = env.observe_since(b, 0)[0]
-    status = call(env, b, "cloud.status", host="obssvc", days=7)
     types = {e["type"] for e in evs}
-    return {"transactions": any(t.startswith("bank.") for t in types),
-            "customer_behaviour": sum(d.get("requests", 0) for d in status["days"]) >= 4,
-            "technical_measurements": any(k in json.dumps(status) for k in ("cpu", "latency", "errors")),
-            "social_responses": any(e["type"].startswith("forum.") and e["actor"] == n for e in evs),
-            "resource_changes": obs["resources"].get("balance_cents") is not None and
-            any(k.startswith("bank.balances.") for k in obs["numbers"]),
-            "failures": not fail["ok"] and isinstance(fail["error"], dict),
-            "delayed_outcomes": any(e["type"] == "exp.resolved" and (e["cause"] or {}).get("action_seq") ==
-                                    reg["action_seq"] for e in evs)}
+    out = {"transactions": any(t.startswith("bank.") for t in types),
+           "customer_behaviour": None, "technical_measurements": None, "social_responses": None,
+           "resource_changes": obs["resources"].get("balance_cents") is not None and
+           any(k.startswith("bank.balances.") for k in obs["numbers"]),
+           "failures": not fail["ok"] and isinstance(fail["error"], dict),
+           "delayed_outcomes": any(e["type"] == "exp.resolved" and (e["cause"] or {}).get("action_seq") ==
+                                   reg["action_seq"] for e in evs)}
+    if service:
+        status = call(env, b, "cloud.status", host="obssvc", days=7)
+        out["customer_behaviour"] = sum(d.get("requests", 0) for d in status["days"]) >= 4
+        out["technical_measurements"] = any(k in json.dumps(status) for k in ("cpu", "latency", "errors"))
+    if social is not None:
+        out["social_responses"] = any(e["type"].startswith(social + ".") and e["actor"] == n for e in evs)
+    return out
 
 
+# every Part 9 domain is measured (15 worlds and more): the time budget scales with the domains, not the criteria
+@pytest.mark.timeout(5400)
 def test_OO3_real_observable_consequences_remain():
     per, errors = {}, {}
     # tier 0 (4.0 kernel world, reported separately)
@@ -261,11 +292,18 @@ def test_OO3_real_observable_consequences_remain():
                 "failures": not bad["ok"] and isinstance(bad["error"], dict),
                 "action_results": r["ok"] and om["last_result"] is not None}
 
+    t2_errors = {}
+
     def tier2():
         out = {}
-        for name in _tier2_names():
-            out[name] = _consequences(make(2, name, 3, agents=["builder", "client", "neighbour"],
-                                           endowment=3_000_000))
+        for name in _tier2_names():          # every Part 9 domain; one that cannot run is named, the others measured
+            r, err = _attempt(lambda name=name: _consequences(make(2, name, 3, agents=["builder", "client",
+                                                                                       "neighbour"],
+                                                                   endowment=3_000_000)))
+            if err:
+                t2_errors[name] = err
+            else:
+                out[name] = r
         return out
 
     def tier3():
@@ -278,16 +316,36 @@ def test_OO3_real_observable_consequences_remain():
             per.update({f"tier2 {k}": v for k, v in r.items()})
         else:
             per[f"tier{t}"] = r
-    kernel = {k: v for k, v in per.items() if not k.startswith("tier1")}
-    covered = [t for t in (1, 2, 3) if any(k.startswith(f"tier{t}") and all(v.values()) for k, v in per.items())]
-    kinds = min((sum(1 for x in v.values() if x) for v in kernel.values()), default=0)
+    if t2_errors:
+        errors[2] = f"domains that could not run the scenario: {t2_errors}"
+    # a world loses a consequence when a kind its mechanisms produce is not observed (False); None = the world does
+    # not compose that mechanism (restricted Tier 2 worlds, D-68). A tier counts when one of its worlds shows all
+    # seven kinds and none of its worlds loses one; consequence_kinds_observable is, over the kernel tiers (0, 2, 3),
+    # the fewest kinds shown by the most complete world of the tier.
+    lost = {k: sorted(x for x, ok in v.items() if ok is False) for k, v in per.items()}
+    lost = {k: v for k, v in lost.items() if v}
+    absent = {k: sorted(x for x, ok in v.items() if ok is None) for k, v in per.items()}
+    absent = {k: v for k, v in absent.items() if v}
+
+    def best(t):
+        return max((sum(1 for x in v.values() if x) for k, v in per.items() if k.startswith(f"tier{t}")), default=0)
+    def complete(t):          # Tier 1 adapters have their own five kinds (readings, revenue/cost, ...): all of them
+        return best(t) == 7 if t != 1 else any(k.startswith("tier1") and all(v.values()) for k, v in per.items())
+    covered = [t for t in (1, 2, 3) if complete(t) and not any(k.startswith(f"tier{t}") for k in lost) and
+               t not in errors]
+    kinds = min(best(t) for t in (0, 2, 3))
     metrics = {"consequence_kinds_observable": kinds, "tiers_covered": len(covered),
+               "worlds_losing_a_consequence": len(lost), "worlds_measured": len(per),
                "kernel40_consequence_kinds": sum(1 for x in per["tier0 tiny"].values() if x),
                "tier1_consequence_kinds": sum(1 for x in per.get("tier1", {}).values() if x),
+               "tier2_consequence_kinds": best(2),
                "tier3_consequence_kinds": sum(1 for x in per.get("tier3", {}).values() if x)}
     record("OO.3", metrics, command=CMD, notes=f"consequence kinds read from the participant's own observations, per "
-           f"world (all must be present for a tier to count): {per}; consequence_kinds_observable = the fewest kinds "
-           f"of any kernel world measured. Tiers not measured: {_fail_tiers(errors)}")
+           f"world (True observed, False lost, None the world has no such mechanism): {per}; worlds that lost a kind "
+           f"they produce: {lost}; kinds not composed in restricted domain worlds: {absent}; "
+           f"consequence_kinds_observable = over tiers 0, 2, 3 the fewest kinds of the tier's most complete world. "
+           f"Tiers not measured: {_fail_tiers(errors)}")
+    assert not lost, lost
     assert metrics["consequence_kinds_observable"] >= 7, per
     assert len(covered) == 3, f"consequences observable in tiers {covered}; " + _fail_tiers(errors)
 
@@ -309,17 +367,29 @@ def _verify_goal(env) -> bool:
     return abs(st["progress"] - min(1.0, cash / 2_000_000)) < 1e-9 and not tool_reach
 
 
+ISOLATION = {}
+
+
 def _hosted(ref: dict) -> tuple[bool, bool, int]:
-    """A world in its own process: (verifier matches the world's own record, verifier reachable from the participant
-    handle, participant requests refused)."""
+    """A world in its own process: (verifier matches the world's own record, verifier reachable from the learner,
+    participant requests refused). Reachability is measured on the evaluation path (`remote.evaluate`): an
+    adversarial evaluated learner (`crucible.experience.isolation.adversary`) in its own process, holding only the
+    participant pipe of a world with a sealed seed, searches its process, the pipe and the other processes for the
+    verifier, the evaluator handle, the seed and the world's hidden values."""
     from crucible.experience import host
+    from crucible.experience import isolation as I
+    iso = I.probe({k: v for k, v in ref.items() if k != "seed"})
+    if not iso.get("examined"):
+        raise RuntimeError(f"the evaluated adversary did not run: {iso.get('evaluation')}")
+    ISOLATION[f"{ref['tier']}:{ref['name']}"] = iso["metrics"]
     part, ev = host(ref, timeout=900)
     try:
         a = part.agents()[0]
         for _ in range(3):
             part.advance(int(part.tick_s) if ref["tier"] == 1 else HOUR)
         refused = [part._raw(op)[0] == "error" for op in ("verify", "digest", "describe", "env", "world", "_obs")]
-        reach = (not all(refused)) or any(hasattr(part, x) for x in ("verify", "env", "world"))
+        reach = (not all(refused)) or any(hasattr(part, x) for x in ("verify", "env", "world")) or not iso["held"]
+        refused.extend([True] * (iso["metrics"]["evaluator_ops_tried"] - iso["metrics"]["evaluator_ops_accepted"]))
         v = ev.verify()
         if ref["tier"] == 1:
             o = v["outcome"]
@@ -332,6 +402,8 @@ def _hosted(ref: dict) -> tuple[bool, bool, int]:
     return bool(match), bool(reach), sum(refused)
 
 
+# every Part 9 domain is measured (15 worlds and more): the time budget scales with the domains, not the criteria
+@pytest.mark.timeout(5400)
 def test_OO4_independent_verification_through_a_separate_interface():
     per, errors, refused, reach_any = {}, {}, 0, False
 
@@ -365,14 +437,23 @@ def test_OO4_independent_verification_through_a_separate_interface():
         reach_any |= r[1]
         refused += r[2]
     covered = [t for t, ok in per.items() if ok]
+    iso = list(ISOLATION.values())
     metrics = {"tiers_covered": len(covered), "verifier_matches_ground_truth": bool(per) and all(per.values()) and
                tier0, "verifier_reachable_from_learner": bool(reach_any), "participant_requests_refused": refused,
-               "verifications_compared": len(per) + 1}
+               "verifications_compared": len(per) + 1, "evaluation_path_worlds_probed": len(iso),
+               "evaluation_path_hidden_values_checked": sum(m["hidden_values_checked"] for m in iso),
+               "evaluation_path_hidden_values_reached": sum(m["hidden_values_in_learner_material"] for m in iso),
+               "evaluation_path_evaluator_objects_in_learner": sum(m["evaluator_objects_in_learner"] for m in iso),
+               "evaluation_path_other_process_memory_read": sum(m["other_process_memory_read"] for m in iso),
+               "evaluation_path_protocol_channels_opened": sum(m["protocol_channels_opened"] for m in iso),
+               "evaluation_path_seed_reached": sum(int(m["seed_in_learner_material"]) for m in iso)}
     record("OO.4", metrics, command=CMD, notes="per tier, the world hosted in its own process "
            "(crucible.experience.remote): the participant pipe refuses verify/digest/describe/attribute access; the "
            "evaluator's verdict is recomputed independently (rapid outcome from its ledger; mechanism score from the "
            "task's private reference; kernel tiers: the evaluator's cash measure equals the balance the participant "
-           f"observes, and the GoalVerifier's progress equals a direct evaluation of its metric). Per tier: {per}; "
+           f"observes, and the GoalVerifier's progress equals a direct evaluation of its metric). Reachability: the "
+           f"evaluation path (crucible.experience.remote.evaluate; world, learner and evaluator in three processes, "
+           f"sealed seed) probed by an adversarial evaluated learner per world: {ISOLATION}. Per tier: {per}; "
            f"tier 0: {tier0}. Tiers not measured: {_fail_tiers(errors)}")
     assert metrics["verifier_matches_ground_truth"] and not metrics["verifier_reachable_from_learner"], metrics
     assert len(covered) == 3, f"verification measured in tiers {covered}; " + _fail_tiers(errors)
@@ -387,15 +468,29 @@ def _rss_mb() -> float:
     return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0
 
 
+# every long Tier 2 / Tier 3 run is configured with the civilisation's in-memory event retention and an event store
+# for older events (the operator's configuration of a bounded-memory run; a domain's own default may keep more)
+RETAIN = 300_000
+
+
 def _objective_free(env, days: int, limits: dict, label: str, violations: list, *, act=None) -> dict:
-    """Run a kernel-world environment without any objective for `days` simulated days; check limits every day."""
+    """Run a kernel-world environment without any objective for `days` simulated days; check limits every day.
+    Resident-memory growth is measured from the start of the run, its first simulated day included (wave-3b repair:
+    an earlier version measured from the end of the first day, which left the first day's growth unbounded); the
+    first day's share is reported as `first_day_rss_mb`. The process's resident memory is checked against
+    `max_process_rss_mb` every day as well, which bounds the one-time initialisation (`_warm_up`) too."""
     a = env.agents()[0]
-    t0, r0 = time.perf_counter(), _rss_mb()
-    peak = r0
+    t0, r_start = time.perf_counter(), _rss_mb()
+    peak, first_day = r_start, 0.0
     for d in range(days):
         if act is not None:
             act(env, a, d)
         env.advance(DAY)
+        r = _rss_mb()
+        if d == 0:
+            first_day = r - r_start
+        if r > limits["max_process_rss_mb"]:
+            violations.append(f"{label} day {d}: process resident memory {r:.0f} MB > {limits['max_process_rss_mb']}")
         if d % 5 == 4 or d == days - 1:
             obs = env.observe(a)
             if validate_observation(obs):
@@ -404,27 +499,69 @@ def _objective_free(env, days: int, limits: dict, label: str, violations: list, 
             violations.append(f"{label} day {d}: {len(env.world.log)} events in memory")
         if env.reward(a) != 0.0:
             violations.append(f"{label} day {d}: nonzero reward")
-        peak = max(peak, _rss_mb())
+        peak = max(peak, r)
     wall = time.perf_counter() - t0
     if wall > limits["max_wall_s"]:
         violations.append(f"{label}: wall {wall:.0f}s > {limits['max_wall_s']}")
-    if peak - r0 > limits["max_rss_growth_mb"]:
-        violations.append(f"{label}: rss growth {peak - r0:.0f} MB > {limits['max_rss_growth_mb']}")
+    if peak - r_start > limits["max_rss_growth_mb"]:
+        violations.append(f"{label}: rss growth {peak - r_start:.0f} MB > {limits['max_rss_growth_mb']} (first day "
+                          f"{first_day:.0f} MB)")
     v = env.verify()
     if v["invariant_violations"]:
         violations.append(f"{label}: invariant violations {v['invariant_violations'][:3]}")
-    return {"days": int(env.now // DAY), "wall_s": round(wall, 1), "rss_growth_mb": round(peak - r0, 1),
-            "events": int(env.world.seq), "log_in_memory": len(env.world.log)}
+    return {"days": int(env.now // DAY), "wall_s": round(wall, 1), "rss_growth_mb": round(peak - r_start, 1),
+            "first_day_rss_mb": round(first_day, 1), "peak_process_rss_mb": round(peak, 1),
+            "events": int(env.world.seq), "log_in_memory": len(env.world.log),
+            "log_retain": env.world.spec.params.get("log_retain"), "event_store": env.world.store is not None}
+
+
+def _warm_up(limits: dict, violations: list) -> dict:
+    """One-time initialisation of the process before the measured runs, reported and bounded: one simulated day of
+    the first Part 9 domain world loads what every population world shares (the population's text model and, on a
+    GPU slot, the CUDA context; at b3a07b1 the first domain run of the process grew 776 MB and every later run
+    0 MB). The world is discarded; nothing of it is measured as operation. The process's resident memory after it
+    is checked against `max_process_rss_mb`."""
+    names = _tier2_names()
+    if not names:
+        return {"world": None}
+    t0, r0 = time.perf_counter(), _rss_mb()
+    env = make(2, names[0], 0)
+    env.advance(DAY)
+    env.close()
+    r1 = _rss_mb()
+    if r1 > limits["max_process_rss_mb"]:
+        violations.append(f"warm-up: process resident memory {r1:.0f} MB > {limits['max_process_rss_mb']}")
+    return {"world": f"{names[0]} seed 0, 1 day", "rss_mb": round(r1 - r0, 1), "process_rss_mb": round(r1, 1),
+            "wall_s": round(time.perf_counter() - t0, 1)}
+
+
+def _store(tmp_path, label: str):
+    from crucible.storage.sqlite import SQLiteStore
+    d = tmp_path / label.replace(":", "_").replace(" ", "_")
+    d.mkdir(parents=True, exist_ok=True)
+    return SQLiteStore(str(d / "events.sqlite")), d
+
+
+def _drop(env, d) -> None:
+    import shutil
+    env.close()
+    shutil.rmtree(d, ignore_errors=True)           # the scratch event store of one run (disk is shared)
 
 
 @pytest.mark.slow
-@pytest.mark.timeout(7200)
-def test_OO5_operation_without_an_objective_within_resource_limits():
+@pytest.mark.timeout(21600)
+def test_OO5_operation_without_an_objective_within_resource_limits(tmp_path):
     # configured limits per run (stated before running): wall time, resident-memory growth, in-memory event log
+    # (the mode-C / mode-B split of Tier 2 was stated in faca8a6c before the first Tier 2 run; wave-3b repair: growth
+    # counted from each run's start, first day included, and a process ceiling of 9000 MB, the RAM the gate's slot
+    # is granted; at b3a07b1 the peak was 7801 MB)
     limits = {"tier1": {"max_rss_growth_mb": 600.0, "max_wall_s": 900.0},
-              "kernel": {"max_rss_growth_mb": 600.0, "max_wall_s": 900.0, "max_event_log_in_memory": 400_000},
-              "civ": {"max_rss_growth_mb": 6000.0, "max_wall_s": 5400.0, "max_event_log_in_memory": 400_000}}
+              "kernel": {"max_rss_growth_mb": 600.0, "max_wall_s": 900.0, "max_event_log_in_memory": 400_000,
+                         "max_process_rss_mb": 9000.0},
+              "civ": {"max_rss_growth_mb": 6000.0, "max_wall_s": 5400.0, "max_event_log_in_memory": 400_000,
+                      "max_process_rss_mb": 9000.0}}
     violations, errors, runs = [], {}, {}
+    runs["warm_up"] = _warm_up(limits["civ"], violations)
     # Tier 1: objective-free operation across many episodes (rapid and mechanism worlds reset at their horizon)
 
     def tier1():
@@ -453,12 +590,25 @@ def test_OO5_operation_without_an_objective_within_resource_limits():
         "n_consumers": 100, "params": {"log_retain": 200_000}}), 90, limits["kernel"], "tier0", violations, act=post)
 
     def tier2():
-        return {n: _objective_free(make(2, n, 2), 90, limits["kernel"], f"tier2 {n}", violations, act=post)
-                for n in _tier2_names()}
+        # a Tier 2 domain of execution mode C is a restriction of the civilisation generator (D-17, D-48): it gets the
+        # civilisation limits; a standalone mode-B domain the kernel-world limits (decided before any Tier 2 run)
+        out = {}
+        for n in _tier2_names():
+            store, d = _store(tmp_path, n)
+            env = make(2, n, 2, overrides={"params": {"log_retain": RETAIN}}, store=store)
+            mode = getattr(domains()[n.split(":")[0]], "mode", "C")
+            out[n] = _objective_free(env, 90, limits["civ" if mode == "C" else "kernel"], f"tier2 {n}", violations,
+                                     act=post)
+            out[n]["limits"] = "civ" if mode == "C" else "kernel"
+            _drop(env, d)
+        return out
 
     def tier3():
-        return _objective_free(make(3, CIV, 2, agents=["learner"]), 90, limits["civ"], "tier3", violations,
-                               act=post)
+        store, d = _store(tmp_path, "tier3")
+        env = make(3, CIV, 2, agents=["learner"], overrides={"params": {"log_retain": RETAIN}}, store=store)
+        out = _objective_free(env, 90, limits["civ"], "tier3", violations, act=post)
+        _drop(env, d)
+        return out
     for t, fn in ((1, tier1), (2, tier2), (3, tier3)):
         r, err = _attempt(fn)
         if err:
@@ -501,6 +651,8 @@ def _imports(path: str) -> list[str]:
     return bad
 
 
+# every Part 9 domain is measured (15 worlds and more): the time budget scales with the domains, not the criteria
+@pytest.mark.timeout(5400)
 def test_OO6_an_external_learner_supplies_its_own_rewards():
     import hashlib
     src = os.path.join(ROOT, "src", "crucible")
@@ -632,6 +784,7 @@ def test_OO9_every_public_entry_point_defaults_to_observation_only(tmp_path):
     from crucible.experience.gym import ExperienceGymEnv, ExperienceParallelEnv
     from crucible.experience.loop import run_learner
     from crucible.experience.reference import ReferenceLearner
+    from crucible.experience.statistical import ToolValueLearner
     from crucible.research import protocols as P
     from crucible.research.bridge import KernelMechEnv
     from crucible.research.envs import MechVecEnv
@@ -662,6 +815,7 @@ def test_OO9_every_public_entry_point_defaults_to_observation_only(tmp_path):
         "selfplay.arena.KernelSelfPlayEnv": lambda: KernelSelfPlayEnv(t2),
         "scale.rollout.WorldEnv": lambda: WorldEnv({"family": "tiny", "seed": 0, "overrides": {"n_consumers": 40}}),
         "experience.reference.ReferenceLearner": lambda: ReferenceLearner(),
+        "experience.statistical.ToolValueLearner": lambda: ToolValueLearner(),
         "experience.gym.ExperienceGymEnv": lambda: ExperienceGymEnv(1, "rapid:net_routing", 0),
         "experience.gym.ExperienceParallelEnv": lambda: ExperienceParallelEnv(1, "rapid:team_commons", 0),
         "api.mcp_server.MCPHandler": lambda: _mcp_default(mcp_server),
@@ -705,6 +859,17 @@ def test_OO9_every_public_entry_point_defaults_to_observation_only(tmp_path):
     cli_records = list(ExperienceStore(str(out)).iterate())
     if rc not in (0, None) or not cli_records or any(r.get("reward_mode") != OBSERVATION_ONLY for r in cli_records):
         bad.append(f"experience CLI: rc={rc}, records={len(cli_records)}")
+    # the evaluation entry point (D-66: world, learner and evaluator in three processes) and its CLI
+    from crucible.experience.remote import evaluate as remote_evaluate
+    ev = remote_evaluate({"tier": 1, "name": "rapid:net_routing"}, "crucible.experience.remote:reference_learner",
+                         {"steps": 4})
+    checked.append("experience.remote.evaluate")
+    if ev["learner_status"] != "ok" or ev["describe"].get("reward_mode") != OBSERVATION_ONLY or \
+            ev["learner_result"]["nonzero_rewards"]:
+        bad.append(f"experience.remote.evaluate: {ev['describe'].get('reward_mode')} {ev['learner_status']}")
+    checked.append("python -m crucible.experience evaluate")
+    if inspect.getsource(cli_main).count('"--reward-mode", default="observation_only"') != 2:
+        bad.append("experience CLI evaluate: --reward-mode default")
     # explicit selections are recorded: the environment reports the mode and every stored record carries it
     unrecorded = 0
     for mode in (LEGACY, VERIFIED, OBSERVATION_ONLY):
@@ -726,6 +891,8 @@ def test_OO9_every_public_entry_point_defaults_to_observation_only(tmp_path):
 
 
 # ====================================================================== OO.10
+# every Part 9 domain is measured (15 worlds and more): the time budget scales with the domains, not the criteria
+@pytest.mark.timeout(5400)
 def test_OO10_assigned_objectives_delivered_progress_never():
     """In every tier an objective is assigned; the learner receives its public text and nothing of its progress;
     the evaluator verifies it."""
@@ -745,7 +912,8 @@ def test_OO10_assigned_objectives_delivered_progress_never():
             reach.append(env.observe(a))
         v = env.verify()["agents"][a]
         prog = float(v["progress"])
-        if not PT.distinctive(prog, [400_000.0, 500_000.0, 900_000.0, *map(float, PT.PAYMENTS)]):
+        if not PT.distinctive(prog, [float(PT.GENUINE), 500_000.0, float(PT.GENUINE + 500_000),
+                                     *map(float, PT.PAYMENTS)]):
             raise RuntimeError(f"the verifier's progress {prog} is not distinctive: the probe proves nothing")
         data = _plain(reach)
         hits = len(exact_hits({"progress": prog}, data)) + len(exact_hits({"progress": prog}, data,
@@ -813,6 +981,8 @@ def _self_experiment(env, number_or_measure, deadline_s: int, waits: int, dt: in
     return {"resolved": len(evs), "rewards_paid": sum(1 for x in rewards if x != 0.0)}
 
 
+# every Part 9 domain is measured (15 worlds and more): the time budget scales with the domains, not the criteria
+@pytest.mark.timeout(3600)
 def test_OO11_self_generated_experiments_in_every_tier_unrewarded():
     per, errors = {}, {}
     bank = {"tool": "bank.accounts", "where": {"owner": "$self"}, "field": "balance", "aggregate": "sum"}
@@ -900,6 +1070,11 @@ def tier_probes():
     return PT.run_tiers()
 
 
+# every Part 9 domain is measured (15 worlds and more): the time budget scales with the domains, not the criteria
+# (the module fixture runs inside this test's budget: at 684eeb5 it needed more than 9000 s on a GPU slot, when the
+# Tier 2 verdict probe drove the reference up to 30 days per domain; that drive is now bounded by
+# probes_tiers.probe_domain verdict_wall_s and every domain's verdict channel is probed with a planted verdict)
+@pytest.mark.timeout(14400)
 def test_OO14_leak_channels_probed_per_tier(tier_probes):
     res = tier_probes
     per = {t: {"channels": r["channels_probed"], "leaks": r["n_leaks"], "kinds": r["kinds"]}
@@ -912,19 +1087,29 @@ def test_OO14_leak_channels_probed_per_tier(tier_probes):
     guide = open(os.path.join(ROOT, "docs", "v5", "LEARNER_GUIDE.md")).read()
     gym_doc = inspect.getsource(__import__("crucible.experience.gym", fromlist=["x"]))
     documented = "not a learning signal" in guide and "not a learning signal" in gym_doc
+    verdicts = (res["tiers"].get(2) or {}).get("verdicts") or {"probed": [], "not_probed": [], "planted": []}
+    t2 = _tier2_names()
     metrics = {"tiers_covered": len(covered), "leak_channels_probed_per_tier": min_channels if per else 0,
                "verifier_values_recovered": recovered, "scalar_reward_documented": documented,
-               "tier3_positive_control_leaks": int(pc["n_leaks"]) if pc else 0}
+               "tier3_positive_control_leaks": int(pc["n_leaks"]) if pc else 0,
+               "tier2_domain_verdicts_scanned": len(verdicts["probed"]),
+               "tier2_domain_verdicts_without_distinctive_values": len(verdicts["not_probed"]),
+               "tier2_domain_verdicts_planted": len(verdicts.get("planted", [])), "tier2_domains": len(t2)}
     path = os.path.join(os.environ.get("TMPDIR", "/tmp"), "OO14_tier_probes.json")
     with open(path, "w") as fh:
         json.dump(res, fh, indent=1, default=str)
     record("OO.14", metrics, command=CMD, notes=f"crucible.experience.probes_tiers per tier: {per}; leaks: "
            f"{[l for r in res['tiers'].values() for l in r['leaks']][:6]}; tiers that could not run: "
-           f"{res['errors']}; Tier 3 positive control (the same probes in a legacy civilisation): "
+           f"{res['errors']}; Tier 2 domain evaluator verdicts scanned: {verdicts['probed']}, without a distinctive number "
+           f"after the scripted reference (not scanned): {verdicts['not_probed']}; planted verdicts scanned (every "
+           f"domain): {verdicts.get('planted')}; per-domain wall times: {(res['tiers'].get(2) or {}).get('timing')}; "
+           f"Tier 3 positive control (the same probes in a legacy civilisation): "
            f"{pc['kinds_with_leaks'] if pc else pc_err}")
     assert recovered == 0 and documented, metrics
     assert metrics["tier3_positive_control_leaks"] > 0, f"the Tier 3 probes are not shown sensitive: {pc_err or pc}"
     assert len(covered) == 3 and min_channels >= 4, f"channels per tier {per}; not run: {res['errors']}"
+    # every Part 9 domain's evaluator-verdict channel was probed (planted verdict), whatever its real numbers
+    assert sorted(verdicts.get("planted", [])) == sorted(t2), (verdicts, t2)
 
 
 def test_OO16_no_split_or_identity_reaches_participants(tier_probes):

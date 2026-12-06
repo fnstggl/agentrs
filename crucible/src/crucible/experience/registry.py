@@ -26,6 +26,8 @@ missing - it never falls back silently to another world type.
 """
 from __future__ import annotations
 
+import copy
+
 import importlib
 from typing import Any
 
@@ -59,9 +61,10 @@ def _rapid():
     return mod if hasattr(mod, "make") else None
 
 
-def domains() -> dict[str, Any]:
-    """v5 Tier 2 domains present in this checkout: name -> `crucible.domains.base.Domain` (every domain module of
-    `crucible.domains` registers itself with `base.register` at import; `load_all()` imports them)."""
+def domains(include_fixtures: bool = True) -> dict[str, Any]:
+    """Every registered v5 Tier 2 domain: name -> `crucible.domains.base.Domain` (every domain module of
+    `crucible.domains` registers itself with `base.register` at import; `load_all()` imports them), test fixtures
+    included (they can be built by name). What COUNTS as Tier 2 is `tier2_domains()`."""
     try:
         pkg = importlib.import_module("crucible.domains")
         base = importlib.import_module("crucible.domains.base")
@@ -70,7 +73,18 @@ def domains() -> dict[str, Any]:
     load = getattr(pkg, "load_all", None)
     if callable(load):
         load()
-    return dict(sorted(getattr(base, "REGISTRY", {}).items()))
+    reg = dict(sorted(getattr(base, "REGISTRY", {}).items()))
+    if include_fixtures:
+        return reg
+    return {n: d for n, d in reg.items() if (d.is_part9() if hasattr(d, "is_part9") else not getattr(d, "fixture",
+                                                                                                         False))}
+
+
+def tier2_domains() -> dict[str, Any]:
+    """The domains that count as Tier 2 in every measurement: the Part 9 domains (`Domain.is_part9`). Test fixtures
+    (`fixture=True`, e.g. tests/v5/_domain_fixture.py) and test domains outside Part 9 are left out, so a fixture
+    registered by another test in the same process never stands in for a real domain in a gate."""
+    return domains(include_fixtures=False)
 
 
 def civ_available() -> bool:
@@ -90,12 +104,13 @@ def civ_profiles() -> list[str]:
 
 def tiers_available() -> dict[int, bool]:
     from ..mechanisms.base import MECH_FAMILIES  # noqa: F401 - Tier 1 always exists (4.0 mechanisms)
-    return {1: True, 2: bool(domains()), 3: civ_available()}
+    return {1: True, 2: bool(tier2_domains()), 3: civ_available()}
 
 
 def domain_and_config(name: str, doms: dict | None = None) -> tuple[Any, Any]:
     """(Domain, DomainConfig) for ``"<domain>"``, ``"<domain>:<config>"`` or ``"d5_<domain>_<config>"``; a bare
-    domain name means its first training configuration."""
+    domain name means its first training configuration. Any registered domain can be built by name (fixtures
+    included); only `tier2_domains()` decides what counts as Tier 2."""
     doms = domains() if doms is None else doms
     if not doms:
         raise TierUnavailable("no v5 Tier 2 domain is present (crucible.domains.base.REGISTRY is empty; "
@@ -168,6 +183,16 @@ def _make_domain(name: str, seed: int, mode: str, kw: dict):
     dom, cfg = domain_and_config(name)
     difficulty = int(kw.pop("difficulty", 1))
     spec = prepare_spec(base.spec(dom.name, cfg.name, seed, kw.pop("overrides", None)), mode)
+    # learner-side modules (as Tier 3 worlds get them, `LEARNER_MODULES`): self-generated experiments and self-set
+    # goals read only what the agent may read and pay nothing (OO.11); recorded in the spec, so replay keeps them
+    have = {m["name"] for m in spec.modules}
+    for m in kw.pop("learner_modules", LEARNER_MODULES) or ():
+        if m not in have:
+            spec.modules.append({"name": m, "config": {}})
+            have.add(m)
+    # controller labels of the domain's own seats are given where the seats are created (the `seat` module's
+    # genesis): a seat is an existing principal when the learner adopts it, and admin.join cannot relabel it
+    _label_seats(spec, kw.get("controllers"))
     import crucible
     crucible.load_all_modules()
     from ..api.local import ensure_modules
@@ -179,6 +204,24 @@ def _make_domain(name: str, seed: int, mode: str, kw: dict):
     attach_domain(env, dom, difficulty)
     env.domain, env.domain_config = dom.name, cfg.name
     return env
+
+
+def _label_seats(spec, controllers) -> None:
+    """Write the `controllers` labels (one label for every seat, or ``{handle or "p:handle": label}``) into the
+    seat configuration of a domain world's spec before it is created (recorded in the spec, so replay keeps them)."""
+    if not controllers:
+        return
+    for m in spec.modules:
+        if m["name"] != "seat":
+            continue
+        m["config"] = copy.deepcopy(m.get("config") or {})          # never the domain's own configuration objects
+        for s in m["config"].get("seats") or []:
+            if isinstance(controllers, dict):
+                lab = controllers.get(s["handle"], controllers.get(f"p:{s['handle']}", ""))
+            else:
+                lab = str(controllers)
+            if lab:
+                s["controller"] = str(lab)
 
 
 def _domain_agents(dom, world, agents):

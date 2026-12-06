@@ -313,24 +313,34 @@ def test_reference_learner_bootstraps_next_state_resets_between_worlds_and_check
     assert out["resets"] == 1 and out["transitions"] == 4
 
 
-# ---------------------------------------------------------------------------------------------- AGENTRS sl adapter
-def test_sl_adapter_pays_nothing_and_never_ends_on_the_verifier_by_default():
-    import sys
-    src = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "src"))
-    if src not in sys.path:
-        sys.path.insert(0, src)
-    from agentrs.sl.world import Task
-    from crucible.integrations.agentrs_sl import CrucibleSLWorld
-    for mode in (None, LEGACY):
-        w = CrucibleSLWorld("solvency", "tiny", 0, 3600, max_decisions=4, reward_mode=mode)
-        w.initialize_world(Task("crucible/solvency", 1, "train"))
-        w.execute("0", ["wait", "END"])
-        w.last_invalid = True
-        c = w.observe_consequences()
-        g = w.goal()
-        if mode is None:
-            assert c.reward == 0.0 and not any(t.startswith("metric:") for t in g.tokens) and "target" not in g.numbers
-            assert EO.hidden(w.world)
-        else:
-            assert c.reward < 0 and any(t.startswith("metric:") for t in g.tokens)
-        w.close()
+# ---------------------------------------------------------------------------------------------- external adapters
+def test_external_adapter_pays_nothing_and_never_ends_on_the_verifier_by_default():
+    """Architecture-neutral stand-in for the 4.0 AGENTRS superlearner adapter check (RP.1): the batched external
+    adapter in its default mode pays no native penalty for schema-invalid calls, keeps serving after the verifier saw
+    success and names no evaluator metric in its goals (probe surface 'external')."""
+    from crucible.experience.probes import probe_external
+    r = probe_external(steps=6)
+    assert r["n_leaks"] == 0, r["leaks"]
+    assert r["kinds"]["reward_scalar"]["checked"] >= 18 and r["kinds"]["termination"]["checked"] == 1
+    assert not r["notes"], r["notes"]                      # the verifier's success was reached (termination exercised)
+
+
+def test_events_that_left_the_in_memory_window_are_reported_missing_not_fatal():
+    """A world without an event store keeps `params.log_retain` events in memory. Visible events that left that
+    window before the participant observed them cannot be delivered: the observation says how many (missing),
+    observe_since returns what is still there, the adapter's bookkeeping of them is dropped (bounded memory) and
+    verification still runs. Gate OO.5's 90-day civilisation run failed here with a ProtocolError."""
+    from crucible.experience import make
+    env = make(0, "tiny", 2, agents=["learner"], overrides={"n_consumers": 100, "params": {"log_retain": 3000}})
+    a = env.agents()[0]
+    notes = []
+    for d in range(30):
+        env.execute(a, {"tool": "forum.post", "args": {"board": "general", "title": f"day {d}", "body": "notes"}})
+        env.advance(86400)
+        if d % 5 == 4:
+            notes += [m for m in env.observe(a)["missing"] if "in-memory window" in m]
+    assert env.world.log_base > 0 and notes                      # events were dropped and the observation said so
+    assert all(q > env.world.log_base for q in env._vis[a])
+    evs, cur = env.observe_since(a, 0)
+    assert evs and all(e["seq"] > env.world.log_base for e in evs) and cur == env.world.seq
+    assert env.verify()["invariant_violations"] == []

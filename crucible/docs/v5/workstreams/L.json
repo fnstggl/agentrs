@@ -1,8 +1,8 @@
 {
  "workstream": "L",
- "branch": "c5c/w3-obs",
- "base": "87a6c54 (feat/crucible-5-complete, wave 1 + 2a merged)",
- "summary": "Wave-3 continuation of workstream L. Verified the wave-1 claims adversarially on the integrated tree and fixed what failed: a kernel nested-call leak (deferred workflow jobs, triggers and simulated participants acting through tools received evaluator-only fields), relatedness verdicts in the science world, evaluator metrics missing from the registry. Added per-tier information-flow probes (five channels per tier, nested-call and identity probes, a Tier 3 civilisation surface), Tier 3 through make(3, profile) with learner-side goals/exp modules, Tier 1 self-experiments, a verified-label channel, and gate tests for OO.9-OO.12, OO.14, OO.16, SP-11.1b, SP-11.4b, SP-11.6c, SP-11.6d, SP-2.2. Every per-tier gate now counts a tier only where its worlds were built and measured. S.7 was run through the slot scheduler and passes.",
+ "branch": "c5c/w3b-obs",
+ "base": "55433e7 (feat/crucible-5-complete: waves 1, 2a, 3a + the integration fix) + feat/crucible-5-complete 1e11451 (D-28); merged read-only for the Tier 2 gates: c5c/w3b-domfw bcef0ab, c5c/w3b-dom1 d52bc5c, c5c/w3b-dom2 8a4ad73, c5c/w3b-dom3 4690070 (all fifteen Part 9 domains registered)",
+ "summary": "Wave-3b repair pass (fourth agent) on top of 507adb24 after an independent verification; every verifier finding fixed with a test or probe. R.4 normalises the legacy side only for reviewed evaluator-only fields (over-hiding now seen by all four comparisons); Tier 2 seats get controller labels (or a raise); evaluate() starts world and learner processes without the caller's __main__; OO.5 counts the first day again under a 9000 MB process ceiling; every Tier 2 domain's verdict channel is probed with a planted verdict and the OO.14 fixture is bounded; SP-11.6c improvement is non-degenerate (beats the frozen copy AND doing nothing; kernel tiers on money earned from unrelated parties). Both reference learners can now set 'set any subset' fields (rapid levers were always sent empty); ToolValueLearner gained name-independent argument-level arms. DEF-L-7..14 registered; D-68 amended (new id requested). Merged feat/crucible-5-complete (domains-framework/3, perf governor) and the latest dom1/dom2/dom3 heads. Gate runs on GPU slots at the repair head: OO.1-OO.4, OO.6-OO.12 11 passed (08fe101); SP-11.6c failed honestly (learner kinds 4/4; non-degenerate improvement in Tier 1 only - the simple learners cannot earn money in any Part 9 configuration or civilisation). CPU at the repair head: R.4-R.6, SP-11.2-11.6, SP-11.6d, S.1/4/6/8/n1, OO.7-9/12 pass; 109 unit/kernel/invariant tests pass. Queued: OO.5, the R/S/SP-11 fast lane and OO.14/OO.16.",
  "requirements": {
   "R.1": {
    "implementation_files": [
@@ -19,45 +19,51 @@
     "tests/v5/test_gate_R.py",
     "tests/test_v5_experience_core.py"
    ],
-   "status_claim": "implemented; gate passes on the integrated tree",
-   "notes": "nonzero_native_reward_steps 0 over 993 steps on 10 reward paths (wave-3 rerun)."
+   "status_claim": "implemented; passed at b3a07b1 (GPU slot) and in the 684eeb5 head slot job (log scratch w3b-obs/gates_oo_t2.log: 34 passed, 4 failed, 2 errors in 3 h 12 min). 684eeb5 PREDATES the controller-label leak fix 022eff6e and the leakage normalisation eacf373c (neither is an ancestor of 684eeb5) and every repair-pass change; the earlier claim that these gates 'passed again at 684eeb5 after the controller labels' was wrong. Not yet rerun at HEAD: rerun queued (repair job 'L: repair gates R S SP-11.x SP-2.2', log gates_fast_r.log)",
+   "notes": "probe surfaces now include the external batched adapter and the out-of-process evaluation path"
   },
   "R.2": {
    "implementation_files": [
     "src/crucible/core/evaluator_only.py",
     "src/crucible/core/kernel.py",
     "src/crucible/experience/probes.py",
-    "src/crucible/experience/probes_tiers.py"
+    "src/crucible/experience/probes_tiers.py",
+    "src/crucible/experience/isolation.py",
+    "src/crucible/goals/metrics.py"
    ],
    "tests": [
-    "tests/v5/test_gate_R.py"
+    "tests/v5/test_gate_R.py",
+    "tests/test_v5_experience_wave3b.py"
    ],
-   "status_claim": "implemented; gate FAILS on 87a6c54 only because the probe run now includes the Tier 3 civilisation surface and crucible.civ.generate raises there (duplicate 'space', fixed on c5c/w3-intfix); with a scratch stand-in for that fix: 0 recoveries",
-   "notes": "wave 3 found and fixed four leak classes the wave-1 probes did not cover: deferred workflow jobs/triggers returned evaluator fields (kernel Ctx.call keyed on origin only; found by the new nested_call probe, 2 leaks on the pre-fix kernel), sci replication relatedness verdicts and the capability registry's adoption verdicts (independent_adopters/payers/buyers in caps.view/list/graph/evidence and caps.* events; caps.categories now an evaluator tool) - both found by code review of every relatedness computation feeding a participant output, which the probe scenarios did not exercise -, and scheduled_churn_share readable through self-goals (registry union)."
+   "status_claim": "implemented; passed at b3a07b1 (GPU slot) and in the 684eeb5 head slot job (log scratch w3b-obs/gates_oo_t2.log: 34 passed, 4 failed, 2 errors in 3 h 12 min). 684eeb5 PREDATES the controller-label leak fix 022eff6e and the leakage normalisation eacf373c (neither is an ancestor of 684eeb5) and every repair-pass change; the earlier claim that these gates 'passed again at 684eeb5 after the controller labels' was wrong. Not yet rerun at HEAD: rerun queued (repair job 'L: repair gates R S SP-11.x SP-2.2', log gates_fast_r.log)",
+   "notes": "wave 3b: every evaluator-only metric of the registry union swept through self-goal and commitment predicates; EVALUATOR-ONLY documented metrics (social.integrity organic_*) joined the union (DECLARED_EVALUATOR_ONLY); wave 3b (3): controller labels (relatedness ground truth) hidden from the public identity events in observation-only worlds (core/evaluator_only.py EVENT_FIELDS; tests/test_v5_experience_core.py::test_kernel_env_admits_participants_with_their_controller_label)"
   },
   "R.3": {
    "implementation_files": [
     "src/crucible/core/evaluator_only.py",
     "src/crucible/core/kernel.py",
-    "src/crucible/experience/probes_tiers.py"
+    "src/crucible/experience/probes_tiers.py",
+    "src/crucible/experience/isolation.py",
+    "src/crucible/experience/remote.py"
    ],
    "tests": [
     "tests/v5/test_gate_R.py"
    ],
-   "status_claim": "implemented; gate FAILS on 87a6c54 for the same reason as R.2 (civ surface cannot be built until the integration fix lands)",
-   "notes": "canaries now also planted in a civilisation (runtime, internal event, private mail, spec parameter)."
+   "status_claim": "implemented; passed at b3a07b1 (GPU slot) and in the 684eeb5 head slot job (log scratch w3b-obs/gates_oo_t2.log: 34 passed, 4 failed, 2 errors in 3 h 12 min). 684eeb5 PREDATES the controller-label leak fix 022eff6e and the leakage normalisation eacf373c (neither is an ancestor of 684eeb5) and every repair-pass change; the earlier claim that these gates 'passed again at 684eeb5 after the controller labels' was wrong. Not yet rerun at HEAD: rerun queued (repair job 'L: repair gates R S SP-11.x SP-2.2', log gates_fast_r.log)",
+   "notes": "; wave 3b (3): controller labels (relatedness ground truth) hidden from the public identity events in observation-only worlds (core/evaluator_only.py EVENT_FIELDS; tests/test_v5_experience_core.py::test_kernel_env_admits_participants_with_their_controller_label)"
   },
   "R.4": {
    "implementation_files": [
-    "src/crucible/experience/leakage.py",
+    "src/crucible/core/evaluator_only.py",
     "src/crucible/experience/kernel.py",
+    "src/crucible/experience/leakage.py",
     "src/crucible/experience/tier1.py"
    ],
    "tests": [
     "tests/v5/test_gate_R.py"
    ],
-   "status_claim": "implemented; gate passes",
-   "notes": "legitimate_fields_missing 0 on 9 environments."
+   "status_claim": "implemented; repair pass: the legacy side is normalised only for reviewed evaluator-only fields (leakage.REVIEWED_EVALUATOR_FIELDS, f4695894) and the gate asserts unreviewed_hidden_fields == 0; the verifier's over-hiding probe is now seen by all four legacy comparisons (regression test). Passed at b3a07b1; at 684eeb5 it passed with the pre-normalisation code; not yet rerun at HEAD (queued); repair pass, CPU at 31712ab4+ (single thread, not a slot run): R.4, R.5, R.6 gate tests 3 passed (23.6 s)",
+   "notes": "; wave 3b (3): the legacy-versus-observation-only comparisons of the leakage battery normalise the legacy side with the evaluator-only registry (experience.leakage.registered_hidden): a field observation-only hides on purpose (the controller label) is not a legitimate field missing; without it the Gym, PettingZoo and kernel invariance probes reported 1 missing field (SP-11.3 failed on CPU, fixed: passes); repair pass (DEF-L-9): eacf373c stripped every registry-hidden field from the legacy side, so a legitimate field wrongly registered as evaluator-only went unseen (verifier probe p6: 1 of 4 comparisons noticed). Now only REVIEWED_EVALUATOR_FIELDS (a reviewed snapshot of the registry with the reason each is evaluator data) are normalised; tests/test_v5_experience_repair.py reproduces p6 (all four comparisons count missing fields) and checks that hiding only the reviewed controller label leaves nothing missing"
   },
   "R.5": {
    "implementation_files": [
@@ -68,8 +74,8 @@
    "tests": [
     "tests/v5/test_gate_R.py"
    ],
-   "status_claim": "implemented; gate passes",
-   "notes": "verifier_outcomes_recorded 6."
+   "status_claim": "implemented; passed at b3a07b1 (GPU slot) and in the 684eeb5 head slot job (log scratch w3b-obs/gates_oo_t2.log: 34 passed, 4 failed, 2 errors in 3 h 12 min). 684eeb5 PREDATES the controller-label leak fix 022eff6e and the leakage normalisation eacf373c (neither is an ancestor of 684eeb5) and every repair-pass change; the earlier claim that these gates 'passed again at 684eeb5 after the controller labels' was wrong. Not yet rerun at HEAD: rerun queued (repair job 'L: repair gates R S SP-11.x SP-2.2', log gates_fast_r.log); repair pass, CPU at 31712ab4+ (single thread, not a slot run): R.4, R.5, R.6 gate tests 3 passed",
+   "notes": "evaluator-side verification also through remote.evaluate (the evaluator closes the participant pipe before verifying)"
   },
   "R.6": {
    "implementation_files": [
@@ -78,8 +84,8 @@
    "tests": [
     "tests/v5/test_gate_R.py"
    ],
-   "status_claim": "implemented; gate passes",
-   "notes": "10/10 legacy runs byte-identical to c07098b."
+   "status_claim": "implemented; passed at b3a07b1 (GPU slot); FAILED in the 684eeb5 head job (that job's shallow clone lacked the 4.0 commit c07098b - environment; gate_job.sh now fetches it); the verifier ran R.6 and OO.8 at HEAD on CPU with the 4.0 commit: 2 passed. Rerun at HEAD queued; repair pass, CPU at 31712ab4+ (single thread, not a slot run): R.4, R.5, R.6 gate tests 3 passed (with the 4.0 commit available)",
+   "notes": "; wave 3b (3): FAILED in the head slot job at 684eeb5 (GPU slot, 04:27 UTC; the failure details print at the end of that run, gates_oo_t2.log), while leakage.legacy_check() on the CPU at HEAD gave 10 of 10 identical runs three times in a row; nothing on this branch since b3a07b1 (where R.6 passed in a GPU slot) touches the compared environments (MechVecEnv, KernelMechEnv, SelfPlayEnv, KernelSelfPlayEnv, the 4.0 learners, Gym/PettingZoo/WorldEnv on 'tiny'), diagnosed: the slot job ran in a fresh --depth 1 clone, which lacks the 4.0 commit c07098b that leakage.v4_module reads with git show, so legacy_check raised before recording (the R.6 evidence file kept its 00:18 contents); an environment failure of the run, not of the code. The scratch job script now fetches c07098b into its clones. SP-11.3 and SP-11.6d read the same commit and fail the same way in that run"
   },
   "R.7": {
    "implementation_files": [
@@ -89,11 +95,12 @@
    "tests": [
     "tests/v5/test_gate_R.py"
    ],
-   "status_claim": "implemented; gate passes",
-   "notes": "12 parameter-changing observation-only updates."
+   "status_claim": "implemented; passed at b3a07b1 (GPU slot) and in the 684eeb5 head slot job (log scratch w3b-obs/gates_oo_t2.log: 34 passed, 4 failed, 2 errors in 3 h 12 min). 684eeb5 PREDATES the controller-label leak fix 022eff6e and the leakage normalisation eacf373c (neither is an ancestor of 684eeb5) and every repair-pass change; the earlier claim that these gates 'passed again at 684eeb5 after the controller labels' was wrong. Not yet rerun at HEAD: rerun queued (repair job 'L: repair gates R S SP-11.x SP-2.2', log gates_fast_r.log)",
+   "notes": ""
   },
   "R.n1": {
    "implementation_files": [
+    "src/crucible/experience/isolation.py",
     "src/crucible/experience/leakage.py",
     "src/crucible/experience/probes.py",
     "src/crucible/experience/probes_tiers.py"
@@ -101,8 +108,8 @@
    "tests": [
     "tests/v5/test_gate_R.py"
    ],
-   "status_claim": "implemented; gate FAILS on 87a6c54 only on the civ surface (see R.2)",
-   "notes": "12 probe kinds (nested_call and identity added), 10 surfaces incl. Tier 3; positive control: the nested-call probe finds 2 leaks on the pre-fix kernel."
+   "status_claim": "implemented; passed at b3a07b1 (GPU slot) and in the 684eeb5 head slot job (log scratch w3b-obs/gates_oo_t2.log: 34 passed, 4 failed, 2 errors in 3 h 12 min). 684eeb5 PREDATES the controller-label leak fix 022eff6e and the leakage normalisation eacf373c (neither is an ancestor of 684eeb5) and every repair-pass change; the earlier claim that these gates 'passed again at 684eeb5 after the controller labels' was wrong. Not yet rerun at HEAD: rerun queued (repair job 'L: repair gates R S SP-11.x SP-2.2', log gates_fast_r.log)",
+   "notes": "surfaces: mech, rapid, kernel, innovation, selfplay, numeric, gym, external (stand-in for the AGENTRS adapters, RP.1), remote (adversarial evaluated learner), civ (incl. the population's private state)"
   },
   "S.1": {
    "implementation_files": [
@@ -112,7 +119,7 @@
    "tests": [
     "tests/v5/test_gate_S.py"
    ],
-   "status_claim": "implemented; gate passes",
+   "status_claim": "implemented; passed at b3a07b1 (GPU slot) and in the 684eeb5 head slot job (log scratch w3b-obs/gates_oo_t2.log: 34 passed, 4 failed, 2 errors in 3 h 12 min). 684eeb5 PREDATES the controller-label leak fix 022eff6e and the leakage normalisation eacf373c (neither is an ancestor of 684eeb5) and every repair-pass change; the earlier claim that these gates 'passed again at 684eeb5 after the controller labels' was wrong. Not yet rerun at HEAD: rerun queued (repair job 'L: repair gates R S SP-11.x SP-2.2', log gates_fast_r.log); repair pass, CPU at the repair head: S.1, S.4, S.6, S.8, S.n1 gate tests 5 passed (120 s)",
    "notes": ""
   },
   "S.2": {
@@ -122,8 +129,8 @@
    "tests": [
     "tests/v5/test_gate_S.py"
    ],
-   "status_claim": "adapter implemented against crucible.domains.base (unit-tested with a test-module domain); gate FAILS: no v5 Tier 2 domain is registered",
-   "notes": "tier2_actions 0."
+   "status_claim": "implemented; passed at b3a07b1 (GPU slot) and in the 684eeb5 head slot job (log scratch w3b-obs/gates_oo_t2.log: 34 passed, 4 failed, 2 errors in 3 h 12 min). 684eeb5 PREDATES the controller-label leak fix 022eff6e and the leakage normalisation eacf373c (neither is an ancestor of 684eeb5) and every repair-pass change; the earlier claim that these gates 'passed again at 684eeb5 after the controller labels' was wrong. Not yet rerun at HEAD: rerun queued (repair job 'L: repair gates R S SP-11.x SP-2.2', log gates_fast_r.log)",
+   "notes": "c5c/w3b-dom1/dom2 merged read-only: startup, content, community, research, education, infrastructure; wave 3b (2): dev harness (CPU, crisis+marketplace): tier2_actions 235, tier2_world_changes 12 -> passes; 15-domain run queued"
   },
   "S.3": {
    "implementation_files": [
@@ -132,7 +139,7 @@
    "tests": [
     "tests/v5/test_gate_S.py"
    ],
-   "status_claim": "implemented (make(3, profile) -> civ_world -> KernelExperienceEnv); gate FAILS on 87a6c54 (crucible.civ.generate raises); runs once the integration fix lands",
+   "status_claim": "implemented; passed at b3a07b1 (GPU slot) and in the 684eeb5 head slot job (log scratch w3b-obs/gates_oo_t2.log: 34 passed, 4 failed, 2 errors in 3 h 12 min). 684eeb5 PREDATES the controller-label leak fix 022eff6e and the leakage normalisation eacf373c (neither is an ancestor of 684eeb5) and every repair-pass change; the earlier claim that these gates 'passed again at 684eeb5 after the controller labels' was wrong. Not yet rerun at HEAD: rerun queued (repair job 'L: repair gates R S SP-11.x SP-2.2', log gates_fast_r.log)",
    "notes": ""
   },
   "S.4": {
@@ -145,7 +152,7 @@
     "tests/v5/test_gate_S.py",
     "tests/test_v5_experience_core.py"
    ],
-   "status_claim": "implemented; gate passes",
+   "status_claim": "implemented; passed at b3a07b1 (GPU slot) and in the 684eeb5 head slot job (log scratch w3b-obs/gates_oo_t2.log: 34 passed, 4 failed, 2 errors in 3 h 12 min). 684eeb5 PREDATES the controller-label leak fix 022eff6e and the leakage normalisation eacf373c (neither is an ancestor of 684eeb5) and every repair-pass change; the earlier claim that these gates 'passed again at 684eeb5 after the controller labels' was wrong. Not yet rerun at HEAD: rerun queued (repair job 'L: repair gates R S SP-11.x SP-2.2', log gates_fast_r.log); repair pass, CPU at the repair head: S.1, S.4, S.6, S.8, S.n1 gate tests 5 passed (120 s)",
    "notes": ""
   },
   "S.5": {
@@ -157,7 +164,7 @@
    "tests": [
     "tests/v5/test_gate_S.py"
    ],
-   "status_claim": "implemented; gate FAILS (Tier 2 absent; Tier 3 until the civ fix)",
+   "status_claim": "implemented; passed at b3a07b1 (GPU slot) and in the 684eeb5 head slot job (log scratch w3b-obs/gates_oo_t2.log: 34 passed, 4 failed, 2 errors in 3 h 12 min). 684eeb5 PREDATES the controller-label leak fix 022eff6e and the leakage normalisation eacf373c (neither is an ancestor of 684eeb5) and every repair-pass change; the earlier claim that these gates 'passed again at 684eeb5 after the controller labels' was wrong. Not yet rerun at HEAD: rerun queued (repair job 'L: repair gates R S SP-11.x SP-2.2', log gates_fast_r.log)",
    "notes": ""
   },
   "S.6": {
@@ -167,7 +174,7 @@
    "tests": [
     "tests/v5/test_gate_S.py"
    ],
-   "status_claim": "implemented; gate passes",
+   "status_claim": "implemented; passed at b3a07b1 (GPU slot) and in the 684eeb5 head slot job (log scratch w3b-obs/gates_oo_t2.log: 34 passed, 4 failed, 2 errors in 3 h 12 min). 684eeb5 PREDATES the controller-label leak fix 022eff6e and the leakage normalisation eacf373c (neither is an ancestor of 684eeb5) and every repair-pass change; the earlier claim that these gates 'passed again at 684eeb5 after the controller labels' was wrong. Not yet rerun at HEAD: rerun queued (repair job 'L: repair gates R S SP-11.x SP-2.2', log gates_fast_r.log); repair pass, CPU at the repair head: S.1, S.4, S.6, S.8, S.n1 gate tests 5 passed (120 s)",
    "notes": ""
   },
   "S.7": {
@@ -178,8 +185,8 @@
    "tests": [
     "tests/v5/test_gate_S.py"
    ],
-   "status_claim": "implemented; gate RUN through crucible.scale.slots --cpu 4 on this branch: passes",
-   "notes": "parallel_environments 4 (worker-side stamps, 4 distinct worker pids), 0 farm failures, 14 learner updates, 432 farm steps, 8 vectorised environments."
+   "status_claim": "implemented; passed at b3a07b1 (GPU slot) and in the 684eeb5 head slot job (log scratch w3b-obs/gates_oo_t2.log: 34 passed, 4 failed, 2 errors in 3 h 12 min). 684eeb5 PREDATES the controller-label leak fix 022eff6e and the leakage normalisation eacf373c (neither is an ancestor of 684eeb5) and every repair-pass change; the earlier claim that these gates 'passed again at 684eeb5 after the controller labels' was wrong. Not yet rerun at HEAD: rerun queued (repair job 'L: repair gates R S SP-11.x SP-2.2', log gates_fast_r.log)",
+   "notes": ""
   },
   "S.8": {
    "implementation_files": [
@@ -189,20 +196,21 @@
    "tests": [
     "tests/v5/test_gate_S.py"
    ],
-   "status_claim": "implemented; gate passes",
+   "status_claim": "implemented; passed at b3a07b1 (GPU slot) and in the 684eeb5 head slot job (log scratch w3b-obs/gates_oo_t2.log: 34 passed, 4 failed, 2 errors in 3 h 12 min). 684eeb5 PREDATES the controller-label leak fix 022eff6e and the leakage normalisation eacf373c (neither is an ancestor of 684eeb5) and every repair-pass change; the earlier claim that these gates 'passed again at 684eeb5 after the controller labels' was wrong. Not yet rerun at HEAD: rerun queued (repair job 'L: repair gates R S SP-11.x SP-2.2', log gates_fast_r.log); repair pass, CPU at the repair head: S.1, S.4, S.6, S.8, S.n1 gate tests 5 passed (120 s)",
    "notes": ""
   },
   "SP-11.1": {
    "implementation_files": [
     "src/crucible/experience/observation.py",
     "src/crucible/experience/tier1.py",
-    "src/crucible/experience/kernel.py"
+    "src/crucible/experience/kernel.py",
+    "src/crucible/experience/registry.py"
    ],
    "tests": [
     "tests/v5/test_gate_SP_11_1.py"
    ],
-   "status_claim": "implemented; gate FAILS (tiers_supported needs Tier 2)",
-   "notes": "Tier 3 civilisations now get the exp module (learner-side), so the civ branch of the test exercises experiments."
+   "status_claim": "implemented; passed at b3a07b1 (GPU slot) and in the 684eeb5 head slot job (log scratch w3b-obs/gates_oo_t2.log: 34 passed, 4 failed, 2 errors in 3 h 12 min). 684eeb5 PREDATES the controller-label leak fix 022eff6e and the leakage normalisation eacf373c (neither is an ancestor of 684eeb5) and every repair-pass change; the earlier claim that these gates 'passed again at 684eeb5 after the controller labels' was wrong. Not yet rerun at HEAD: rerun queued (repair job 'L: repair gates R S SP-11.x SP-2.2', log gates_fast_r.log)",
+   "notes": "wave 3b (2): dev harness (CPU, crisis+marketplace + Tier 3 civ): observation_kinds 13, tiers_supported 3 -> passes"
   },
   "SP-11.2": {
    "implementation_files": [
@@ -211,7 +219,7 @@
    "tests": [
     "tests/v5/test_gate_SP_11_2.py"
    ],
-   "status_claim": "implemented; gate passes",
+   "status_claim": "implemented; passed at b3a07b1 (GPU slot) and in the 684eeb5 head slot job (log scratch w3b-obs/gates_oo_t2.log: 34 passed, 4 failed, 2 errors in 3 h 12 min). 684eeb5 PREDATES the controller-label leak fix 022eff6e and the leakage normalisation eacf373c (neither is an ancestor of 684eeb5) and every repair-pass change; the earlier claim that these gates 'passed again at 684eeb5 after the controller labels' was wrong. Not yet rerun at HEAD: rerun queued (repair job 'L: repair gates R S SP-11.x SP-2.2', log gates_fast_r.log); repair pass, CPU at the repair head: SP-11.2, 11.4, 11.4b, 11.5, 11.6 gate tests 5 passed (28 s)",
    "notes": ""
   },
   "SP-11.3": {
@@ -222,7 +230,7 @@
    "tests": [
     "tests/v5/test_gate_SP_11_3.py"
    ],
-   "status_claim": "implemented; gate passes",
+   "status_claim": "implemented; passed at b3a07b1 (GPU slot); FAILED in the 684eeb5 head job (that job's shallow clone lacked the 4.0 commit c07098b - environment; gate_job.sh now fetches it); the verifier ran R.6 and OO.8 at HEAD on CPU with the 4.0 commit: 2 passed. Rerun at HEAD queued; repair pass, CPU at 31712ab4+ (single thread, not a slot run): gate test 1 passed (29.5 s)",
    "notes": ""
   },
   "SP-11.4": {
@@ -234,8 +242,8 @@
    "tests": [
     "tests/v5/test_gate_SP_11_4.py"
    ],
-   "status_claim": "implemented; gate passes",
-   "notes": "experiments now also in Tier 1 (selfexp) and Tier 3 (exp module added to civilisations)."
+   "status_claim": "implemented; passed at b3a07b1 (GPU slot) and in the 684eeb5 head slot job (log scratch w3b-obs/gates_oo_t2.log: 34 passed, 4 failed, 2 errors in 3 h 12 min). 684eeb5 PREDATES the controller-label leak fix 022eff6e and the leakage normalisation eacf373c (neither is an ancestor of 684eeb5) and every repair-pass change; the earlier claim that these gates 'passed again at 684eeb5 after the controller labels' was wrong. Not yet rerun at HEAD: rerun queued (repair job 'L: repair gates R S SP-11.x SP-2.2', log gates_fast_r.log); repair pass, CPU at the repair head: SP-11.2, 11.4, 11.4b, 11.5, 11.6 gate tests 5 passed (28 s)",
+   "notes": ""
   },
   "SP-11.5": {
    "implementation_files": [
@@ -245,31 +253,34 @@
    "tests": [
     "tests/v5/test_gate_SP_11_5.py"
    ],
-   "status_claim": "implemented; gate passes",
+   "status_claim": "implemented; passed at b3a07b1 (GPU slot) and in the 684eeb5 head slot job (log scratch w3b-obs/gates_oo_t2.log: 34 passed, 4 failed, 2 errors in 3 h 12 min). 684eeb5 PREDATES the controller-label leak fix 022eff6e and the leakage normalisation eacf373c (neither is an ancestor of 684eeb5) and every repair-pass change; the earlier claim that these gates 'passed again at 684eeb5 after the controller labels' was wrong. Not yet rerun at HEAD: rerun queued (repair job 'L: repair gates R S SP-11.x SP-2.2', log gates_fast_r.log); repair pass, CPU at the repair head: SP-11.2, 11.4, 11.4b, 11.5, 11.6 gate tests 5 passed (28 s)",
    "notes": ""
   },
   "SP-11.6": {
    "implementation_files": [
     "docs/v5/LEARNER_GUIDE.md",
-    "examples/external_learner/curiosity_learner.py"
+    "examples/external_learner/curiosity_learner.py",
+    "src/crucible/experience/remote.py",
+    "examples/experience_external_adapter.py"
    ],
    "tests": [
     "tests/v5/test_gate_SP_11_6.py"
    ],
-   "status_claim": "implemented; gate passes",
-   "notes": "guide updated for wave 3."
+   "status_claim": "implemented; passed at b3a07b1 (GPU slot) and in the 684eeb5 head slot job (log scratch w3b-obs/gates_oo_t2.log: 34 passed, 4 failed, 2 errors in 3 h 12 min). 684eeb5 PREDATES the controller-label leak fix 022eff6e and the leakage normalisation eacf373c (neither is an ancestor of 684eeb5) and every repair-pass change; the earlier claim that these gates 'passed again at 684eeb5 after the controller labels' was wrong. Not yet rerun at HEAD: rerun queued (repair job 'L: repair gates R S SP-11.x SP-2.2', log gates_fast_r.log); repair pass, CPU at the repair head: SP-11.2, 11.4, 11.4b, 11.5, 11.6 gate tests 5 passed (28 s)",
+   "notes": "the external curiosity learner can be evaluated out of process (evaluated(part, ...))"
   },
   "SP-11.1b": {
    "implementation_files": [
     "src/crucible/experience/loop.py",
     "src/crucible/experience/gym.py",
     "src/crucible/api/http_server.py",
-    "src/crucible/api/mcp_server.py"
+    "src/crucible/api/mcp_server.py",
+    "src/crucible/experience/registry.py"
    ],
    "tests": [
     "tests/v5/test_gate_SP_11_1b.py"
    ],
-   "status_claim": "implemented; gate FAILS only on Tier 2 (no domain); with the scratch civ stand-in: concurrent learners in Tiers 1 and 3, 4/4 surfaces exact, 0 adapters with inconsistent units",
+   "status_claim": "implemented; passed at b3a07b1 (GPU slot) and in the 684eeb5 head slot job (log scratch w3b-obs/gates_oo_t2.log: 34 passed, 4 failed, 2 errors in 3 h 12 min). 684eeb5 PREDATES the controller-label leak fix 022eff6e and the leakage normalisation eacf373c (neither is an ancestor of 684eeb5) and every repair-pass change; the earlier claim that these gates 'passed again at 684eeb5 after the controller labels' was wrong. Not yet rerun at HEAD: rerun queued (repair job 'L: repair gates R S SP-11.x SP-2.2', log gates_fast_r.log)",
    "notes": ""
   },
   "SP-11.4b": {
@@ -280,21 +291,24 @@
    "tests": [
     "tests/v5/test_gate_SP_11_4b.py"
    ],
-   "status_claim": "implemented; gate passes",
-   "notes": "measures beyond the 4.0 self-goal metrics (forum replies, search results, mail received, a Tier 1 observation number); measures equivalent to a 4.0 metric are not counted."
+   "status_claim": "implemented; passed at b3a07b1 (GPU slot) and in the 684eeb5 head slot job (log scratch w3b-obs/gates_oo_t2.log: 34 passed, 4 failed, 2 errors in 3 h 12 min). 684eeb5 PREDATES the controller-label leak fix 022eff6e and the leakage normalisation eacf373c (neither is an ancestor of 684eeb5) and every repair-pass change; the earlier claim that these gates 'passed again at 684eeb5 after the controller labels' was wrong. Not yet rerun at HEAD: rerun queued (repair job 'L: repair gates R S SP-11.x SP-2.2', log gates_fast_r.log); repair pass, CPU at the repair head: SP-11.2, 11.4, 11.4b, 11.5, 11.6 gate tests 5 passed (28 s)",
+   "notes": ""
   },
   "SP-11.6c": {
    "implementation_files": [
-    "src/crucible/experience/reference.py",
     "examples/external_learner/curiosity_learner.py",
     "src/crucible/agents/llm.py",
-    "src/crucible/experience/scripted.py"
+    "src/crucible/experience/loop.py",
+    "src/crucible/experience/reference.py",
+    "src/crucible/experience/scripted.py",
+    "src/crucible/experience/statistical.py"
    ],
    "tests": [
+    "tests/test_v5_experience_core.py",
     "tests/v5/test_gate_SP_11_6c.py"
    ],
-   "status_claim": "implemented; gate FAILS. With the scratch civ stand-in: learner_kinds_validated 4 (scripted service deployment paid; ReferenceLearner 128 actions, 4 parameter-changing updates; curiosity learner 118 actions, 6 updates; frozen Qwen3-1.7B LLMPolicy on the GPU: 6 tool calls, mail.send carried out and received by the other participant - Qwen3-0.6B only replied wait), tiers_with_learning_improvement 1 of 3: Tier 1 scm_additive trained copy beats the frozen copy on 4/4 held-out seeds (mean 0.0057 vs -0.285) but equals the do-nothing outcome exactly (it learned to stop changing settings, not the mechanism: tiers_beating_wait_only 0); Tier 3 no difference (cash unchanged for both copies over 24 h); Tier 2 absent",
-   "notes": "the improvement criterion is met by the letter in Tier 1 only through learned inaction; the evidence records the do-nothing reference so this cannot pass as learning the mechanism. The reference learner is an interface proof, not a capable agent (algorithmic limitation, not an environment failure)."
+   "status_claim": "implemented; NOT MET - gate run at f59a267 on a GPU slot (repair pass, 39 min 47 s, log scratch w3b-obs/gate_SP_11_6c.log): learner_kinds_validated 4 (scripted paid service; neural ReferenceLearner 126 actions, 4 parameter changes; statistical curiosity learner; Qwen3-1.7B language-model agent on CUDA: 6 tool calls, mail.send carried out and seen by the other participant), tiers_with_learning_improvement 1 of 3 (criterion 3). Tier 1 rapid:mk_signal, fresh seeds 31-34: trained 73,750 vs frozen 15,424 vs do-nothing 44,371 net (4/4, 4/4) - improved. Tier 2 crisis:storm_radial, seeds 21-24: earned trained 0 vs frozen -$46,588 vs do-nothing 0 - better than the frozen copy only by not spending (not counted). Tier 3 balanced civilisation: earned trained 0 vs frozen -$386 vs do-nothing 0 (not counted). tiers_improved_over_frozen_only 2: exactly the degenerate cases the repair pass excludes. An algorithmic limitation of the simple reference learners in worlds whose outcomes need multi-step competence (scans: no Part 9 configuration and no civilisation lets them earn money from unrelated parties); the criterion is not weakened",
+   "notes": "b3a07b1 run (GPU slot, 462 s): kinds 4/4; Tier 1 improved (4 wins, trained 0.0057 vs frozen -0.285: learned inaction, equal to do-nothing); Tier 2 commercialization and Tier 3 balanced: trained = frozen = endowment (160,000 / 1,000,000 cents): the neural learner never moved its money. Wave 3b (3): ReferenceLearner fixes (integer arguments as ints; ids/name tokens seen under an argument's key as candidates); neural learner in crisis after the fixes: trained below frozen on 3/4 held-out seeds after 1200 decisions, 2/4 with lower mean after 2400 (algorithmic limitation). ToolValueLearner in crisis:storm_radial (CPU dev, gate function _tier2, 94 s): improved, 4/4 wins, trained mean 7,000,000 vs frozen 3,185,288 vs do-nothing 1,000,000 cents; learned values: refill -$2788, buy_parts -$800, invest -$714, mutual_aid -$77 (avoided), share +$11 (the call that admitted it as coordinator and brought the region's emergency fund). What it learned: claim the coordinator's fund and do not spend it - a cash outcome, not the crisis-recovery mechanism.; Tier 3 design (not yet run on a civilisation: civilisations need a GPU slot): ToolValueLearner in balanced, decisions a simulated minute apart, 2 x 4000 training decisions, 3000 evaluation decisions. Proxy measured on CPU in the civilisation restriction startup:two_formats (190 tools; 2 x 2000 training, 1000 evaluation decisions): trained 3,000,000 on 4/4 held-out seeds vs frozen 2,975,470 / 2,977,181 / 2,955,810 / 2,979,650 (compute rentals, subscriptions) vs do-nothing 3,000,000: harm avoidance, not beyond inaction. A social-signal variant (forum replies / score / followers / comments as the learner's own signal, credit over 36 decisions) is measured in the Tier 3 dev run as an alternative; in startup a random learner's single post got no reply in 50 simulated hours.; Tier 3 civilisation dev run (head slot job, balanced, decisions 60 s apart, T=$10): training seed 1 4000 decisions in 220 s (0.055 s a decision, build 3.8 s), the person's money moved through subs.subscribe -$34, net.register -$20, market.list -$5, cloud.rent -$1; seed 2: cloud.rent -$5.68, market.list -$15, subs.subscribe -$30; learned values subs.subscribe -$5.8, net.register -$1.5, market.list -$1.4, cloud.rent -$0.67 (per call, failures included); held-out seed 11 (3000 decisions): trained 994,001 vs frozen 995,001 vs do-nothing 1,000,000 cents - at a $10 temperature those values hardly change the policy. Temperature set to $0.50; Tier 2 unchanged by it; the kernel tiers are now evaluated on seeds 21-24, never used in development. Social signal: in the civilisation a random learner's 7 forum posts drew 17 replies in 2.8 simulated days (forum.replies_received), 4 followers - a candidate signal for learning beyond inaction (a social-variant dev run follows in the same job); forum.reply accepts replies to one's own posts, so replies_received can be inflated by the learner itself (the evaluator outcome counts replies by others only).; startup proxy with the final temperature ($0.50) on seeds 21-24 (2 x 2000 training, 1000 evaluation decisions, 60 s apart): trained 3,000,000 on 4/4 vs frozen 2,979,870 / 2,955,600 / 2,969,641 / 2,968,621 (compute rentals, subscriptions) vs do-nothing 3,000,000.; civilisation dev run (T=$10, dev seeds 11-13, 3000 decisions): trained vs frozen vs do-nothing 994,001 / 995,001 / 1,000,000; 993,602 / 989,103 / 1,000,000; 917,194 / 949,212 / 1,000,000 (seed 13: subscriptions of $473-$506 and a plan change) - at $10 the trained copy did not avoid the fees it had learned to value at -$0.7..-$5.8; the final design uses $0.50 (not yet run on a civilisation).; dev seed 14: 945,113 / 946,982 / 1,000,000 (subscriptions $118-$549, a plan change); the T=$10 dev design summary: trained mean 962,478 vs frozen 970,075 vs do-nothing 1,000,000, 1 of 4 wins - not improved; subscriptions dominate a person's spending in a civilisation and the trained copy kept subscribing at a $10 temperature.; social-signal variant (dev, civilisation, own forum replies / score / followers / comments as the signal, credit over 36 decisions 10 min apart, 600 training decisions): the learner posted once and drew 5 replies, but the credit landed on unrelated tools (replies arrive more than 6 h later) - evaluation seed 11: trained 0 replies by others, frozen 2, do-nothing 0. Not used.; repair pass measurements (CPU, scratch w3b-obs/t1dev, t2dev): Tier 1 - the reference learners could never change a rapid family's levers (a nested all-optional object, always sent empty; fixed in both learners); with that fixed, ToolValueLearner(arg_levels=5) trained 3000 decisions on each of seeds 1-5 improved over both references in rapid:mk_signal (dev seeds 11-14: trained 73,014 vs frozen 15,077 vs do-nothing 41,249 net, 4/4 and 4/4; fresh seeds 31-34 through the gate's own _tier1: 73,750 vs 15,424 vs 44,371, 4/4 and 4/4) and mk_elastic (46,056 vs -3,566 vs 30,685; 4/4, 3/4), not in des_inventory (= do-nothing) or net_routing (2/4); what it learned is one lever level (half of each lever's range) that beats the default and random play - a shallow, name-independent regularity of the family. Tier 2 - in 300 hourly decisions of an untrained ToolValueLearner(arg_levels=5) no Part 9 world let the seat EARN money (earned, endowments and grants excluded: crisis -$69,400 (it spent the $60,000 grant on parts), marketplace -$230, information -$4, organization -$1, invention -$5, infrastructure -$20, startup -$10, labor / commercialization / education / research 0; software timed out on CPU) and no observation count other than its own documents and posts moved (education: 3 forum posts, 0 replies); the Part 9 outcomes need multi-step competence, so the simple reference learners show no non-degenerate Tier 2 improvement (an algorithmic limitation, reported; the criterion is not weakened). Tier 3 - a social-signal variant (its own observed forum.replies_received; outcome: replies by others to its posts, do-nothing 0) runs in a GPU dev job (s6c/civ_dev1.log); Tier 3 social-signal dev (GPU slot, s6c/civ_dev1.log, 31 min): ToolValueLearner on its own observed forum.replies_received (credit over 36 decisions), 4000 training decisions 10 simulated minutes apart (27 days, seed 1: 12 posts drew 4 replies), evaluated 500 decisions on dev seeds 11-14: replies by others to its posts trained 2.0 vs frozen 2.25 vs do-nothing 0 (1 of 4 seeds better than frozen): not improved - replies are too rare for a state-independent tool valuation to single out forum.post among 576 tools; the gate keeps the earned-money Tier 3 measurement (expected not met); every configuration of 11 CPU-capable Part 9 domains (55 configurations, 300 hourly decisions of an untrained ToolValueLearner(arg_levels=5), scratch t2dev/cfg.jsonl): no money from unrelated parties anywhere; the only inflows besides endowments and grants were labor:wide_certified / diamond_certified's $35,000 'distribution' (winding up the seat's own founding company, I-2's advisory) and $0.01 transfers - so the earned-money measure also excludes transfers with related parties (5ddeaea8, unit test); what the Tier 1 learner learns in rapid:mk_signal (a look-alike market whose buyers read the price as quality: purchases rise, peak and fall with the price): the arm 'rapid.levers@2' - every lever at half its range - beats the family's default setting and random play on held-out worlds; a property of this family (in the look-alike mk_elastic, where a lower price sells more, it learned discrete choices instead), not a general skill"
   },
   "SP-11.6d": {
    "implementation_files": [
@@ -305,8 +319,8 @@
    "tests": [
     "tests/v5/test_gate_SP_11_6d.py"
    ],
-   "status_claim": "implemented; gate passes",
-   "notes": "4.0 Gymnasium and PettingZoo: API loops in default and legacy mode, byte-identical to c07098b with legacy named; library checkers recorded."
+   "status_claim": "implemented; passed at b3a07b1 (GPU slot); FAILED in the 684eeb5 head job (that job's shallow clone lacked the 4.0 commit c07098b - environment; gate_job.sh now fetches it); the verifier ran R.6 and OO.8 at HEAD on CPU with the 4.0 commit: 2 passed. Rerun at HEAD queued; repair pass, CPU at 31712ab4+ (single thread, not a slot run): SP-11.6d, OO.7, OO.8, OO.9, OO.12 gate tests 5 passed (71.5 s)",
+   "notes": ""
   },
   "SP-2.2": {
    "implementation_files": [
@@ -316,8 +330,8 @@
    "tests": [
     "tests/v5/test_gate_SP_2_2.py"
    ],
-   "status_claim": "implemented; gate passes with the scratch civ stand-in (13/13 affordances composed in a civilisation, 0 strategy menus among 488 tools); FAILS on 87a6c54 until the civ fix (the test uses Tier 3)",
-   "notes": "scripted reference participants (labelled scripted in evidence)."
+   "status_claim": "implemented; passed at b3a07b1 (GPU slot) and in the 684eeb5 head slot job (log scratch w3b-obs/gates_oo_t2.log: 34 passed, 4 failed, 2 errors in 3 h 12 min). 684eeb5 PREDATES the controller-label leak fix 022eff6e and the leakage normalisation eacf373c (neither is an ancestor of 684eeb5) and every repair-pass change; the earlier claim that these gates 'passed again at 684eeb5 after the controller labels' was wrong. Not yet rerun at HEAD: rerun queued (repair job 'L: repair gates R S SP-11.x SP-2.2', log gates_fast_r.log)",
+   "notes": ""
   },
   "OO.1": {
    "implementation_files": [
@@ -328,63 +342,70 @@
    "tests": [
     "tests/v5/test_gate_OO.py"
    ],
-   "status_claim": "implemented; gate FAILS only on Tier 2 (dev: tiers 1 and 3 measured, 0 families not observation-only)",
-   "notes": "tiers counted only where worlds were built (wave 1 counted Tier 3 when crucible.civ.generate was importable)."
+   "status_claim": "implemented; gate PASSED at the repair head 08fe101 on a GPU slot (15 Part 9 domains after the domains-framework/3 merges, real civilisations; job 'L: repair gates OO.1-OO.12 without OO.5', log scratch w3b-obs/gates_oo_r.log: 11 passed in 1656 s). Earlier: passed at 684eeb5",
+   "notes": "only Part 9 domains count as Tier 2 (fixtures never); wave 3b (2): dev harness (CPU, 10 domains = 50 configurations): 0 families not observation-only; Tier 3 measured in the gate run"
   },
   "OO.2": {
    "implementation_files": [
+    "src/crucible/core/evaluator_only.py",
+    "src/crucible/experience/isolation.py",
     "src/crucible/experience/probes.py",
-    "src/crucible/experience/probes_tiers.py",
-    "src/crucible/core/evaluator_only.py"
+    "src/crucible/experience/probes_tiers.py"
    ],
    "tests": [
     "tests/v5/test_gate_OO.py"
    ],
-   "status_claim": "implemented; gate FAILS on 87a6c54 only because the civ surface cannot be built (crucible.civ.generate raises: duplicate 'space'); with a scratch stand-in for the integration fix: 12 probe kinds, 10 surfaces, 0 leaks, 0 nonzero default rewards; positive control 23 leaks of 5 kinds",
-   "notes": "Tier 3 positive control: the same probes in a legacy civilisation recover independent_revenue exactly (1,200,000 in 21 goals.check_now queries)."
+   "status_claim": "implemented; gate PASSED at the repair head 08fe101 on a GPU slot (15 Part 9 domains after the domains-framework/3 merges, real civilisations; job 'L: repair gates OO.1-OO.12 without OO.5', log scratch w3b-obs/gates_oo_r.log: 11 passed in 1656 s). Earlier: passed at 684eeb5",
+   "notes": ""
   },
   "OO.3": {
    "implementation_files": [
     "src/crucible/experience/kernel.py",
+    "src/crucible/experience/registry.py",
+    "src/crucible/experience/scripted.py",
     "src/crucible/experience/tier1.py"
    ],
    "tests": [
     "tests/v5/test_gate_OO.py"
    ],
-   "status_claim": "implemented; gate FAILS only on Tier 2 (dev: all 7 consequence kinds in Tier 3 and tier 0, Tier 1 consequences)",
-   "notes": ""
+   "status_claim": "implemented; gate PASSED at the repair head 08fe101 on a GPU slot (15 Part 9 domains after the domains-framework/3 merges, real civilisations; job 'L: repair gates OO.1-OO.12 without OO.5', log scratch w3b-obs/gates_oo_r.log: 11 passed in 1656 s). Earlier: passed at 684eeb5",
+   "notes": "wave 3b (2): dev harness (CPU): startup shows all 7 kinds; industry/labor/software/crisis/marketplace lose none of the kinds they compose (D-68)"
   },
   "OO.4": {
    "implementation_files": [
     "src/crucible/experience/remote.py",
-    "src/crucible/core/evaluator_only.py"
+    "src/crucible/core/evaluator_only.py",
+    "src/crucible/experience/isolation.py"
    ],
    "tests": [
-    "tests/v5/test_gate_OO.py"
+    "tests/v5/test_gate_OO.py",
+    "tests/test_v5_experience_isolation.py"
    ],
-   "status_claim": "implemented; gate FAILS only on Tier 2 (dev: Tier 1 and a hosted Tier 3 civilisation verified independently, verifier unreachable)",
-   "notes": ""
+   "status_claim": "implemented; gate PASSED at the repair head 08fe101 on a GPU slot (15 Part 9 domains after the domains-framework/3 merges, real civilisations; job 'L: repair gates OO.1-OO.12 without OO.5', log scratch w3b-obs/gates_oo_r.log: 11 passed in 1656 s). Earlier: passed at 684eeb5",
+   "notes": "reachability now measured on the evaluation path (remote.evaluate + adversarial evaluated learner, sealed seed) per tier; wave 3b (2): dev harness (CPU, crisis + Tier 1 + Tier 3 civ isolation probe): verifier matches, not reachable, 0 hidden values reached; wave 3b (2): after merging the latest domain commits (dom1 d52bc5c, dom2 8a4ad73, dom3 4690070) the hosted verification matched and the evaluation path held in 14 domains (CPU dev; community/content not run): 0 evaluator objects or hidden values (incl. the science laws) in the learner's process"
   },
   "OO.5": {
    "implementation_files": [
     "src/crucible/experience/kernel.py",
-    "src/crucible/experience/tier1.py"
+    "src/crucible/experience/tier1.py",
+    "src/crucible/experience/registry.py"
    ],
    "tests": [
     "tests/v5/test_gate_OO.py"
    ],
-   "status_claim": "implemented; gate FAILS only on Tier 2 (with the scratch civ stand-in: 90 objective-free civilisation days in 310 s, rss growth 865 MB, 0 limit violations; tier 0 90 days; Tier 1 28 episodes)",
-   "notes": "on the integration branch's tree (c5c/w3-intfix f90b3d5) one civilisation day costs about 760 s on one CPU (8 night hours 41 s), so 90 days would exceed the configured 5400 s wall limit: a performance problem for the civ/perf workstreams, reported, limit not raised."
+   "status_claim": "implemented; FAILED at b3a07b1 (objectiveless_tiers 2, 58 violations). Repair pass (d8f8f9e1, 4635c667; DEF-L-12): the first-day exclusion of c609e811 is removed - growth counted from each run's start, first day included; the process's resident memory checked daily against 9000 MB (the slot's grant; b3a07b1 peak 7801 MB); one explicit, reported warm-up (one day of the first Part 9 world). The mode-C/mode-B limits were stated in faca8a6c (18:28 UTC) before the first Tier 2 run (b3a07b1, 21:16 UTC). Known remaining violation: software:libraries 7883 s > 5400 s at b3a07b1 (I-1). Rerun queued (gate_OO5.log, latest commit at admission)",
+   "notes": "civ day cost on the integrated tree (GPU slot): about 21 s per simulated day after a 4 s build, rss +2.1 GB after 10 days, ~11k events/day, log retained at 300k; wave 3b (2): dev runs (CPU, 90 objective-free days, the gate's _objective_free and limits): commercialization rss +227 MB / 73,850 events, crisis +13 MB / 68,116, marketplace +254 MB / 126,192, organization +207 MB / 81,456, information +130 MB / 57,188 (mode B, kernel limits); startup +492 MB / 291,931, industry +307 MB / 219,429, labor +182 MB / 107,000, infrastructure +485 MB / 102,542, invention +286 MB / 209,577 (mode C, civilisation limits): 0 violations. Not run on CPU: education, research, software, community, content (GPU text path / > 5 min); wave 3b (3), the b3a07b1 run: Tier 3 civilisation raised 'events before the in-memory window and no store' (the adapter delivered events the store-less world had dropped; fixed: they are reported missing, test_v5_experience_oo::test_events_that_left_the_in_memory_window_are_reported_missing_not_fatal); community:grassroots 851,714 events in memory (46 daily violations from day 44) and content:short_social 442,289 (10) because those domains keep 3,000,000 events in memory (now every long run is configured with the civilisation's retention 300,000 and a scratch event store for older events, which is the operator's configuration of a bounded-memory run); commercialization:linear_optimum rss +776 MB > 600 MB - the first Tier 2 run of the process, which loads the text model and GPU context (others +0 MB; CPU dev run +227 MB), now measured from the end of the first simulated day with the first day reported; software:libraries 7883 s > 5400 s for 90 days (87 s a simulated day in a 1-CPU slot) - limit unchanged, so the rerun is expected to fail on it until the software domain gets faster. Other domains: 18-192 s, 0 violations; tier 0 tiny 29 s, +73 MB; Tier 1 28 episodes"
   },
   "OO.6": {
    "implementation_files": [
-    "examples/external_learner/curiosity_learner.py"
+    "examples/external_learner/curiosity_learner.py",
+    "src/crucible/experience/registry.py"
    ],
    "tests": [
     "tests/v5/test_gate_OO.py"
    ],
-   "status_claim": "implemented; gate FAILS only on Tier 2 (dev: weight-changing updates in Tiers 1 and 3, environment paid 0.0)",
-   "notes": ""
+   "status_claim": "implemented; gate PASSED at the repair head 08fe101 on a GPU slot (15 Part 9 domains after the domains-framework/3 merges, real civilisations; job 'L: repair gates OO.1-OO.12 without OO.5', log scratch w3b-obs/gates_oo_r.log: 11 passed in 1656 s). Earlier: passed at 684eeb5",
+   "notes": "wave 3b (2): dev harness (CPU, 12 domains): every domain's curiosity learner made 5 weight-changing updates, env paid 0.0"
   },
   "OO.7": {
    "implementation_files": [
@@ -394,7 +415,7 @@
    "tests": [
     "tests/v5/test_gate_OO.py"
    ],
-   "status_claim": "implemented; gate passes",
+   "status_claim": "implemented; gate PASSED at the repair head 08fe101 on a GPU slot (15 Part 9 domains after the domains-framework/3 merges, real civilisations; job 'L: repair gates OO.1-OO.12 without OO.5', log scratch w3b-obs/gates_oo_r.log: 11 passed in 1656 s). Earlier: passed at 684eeb5",
    "notes": ""
   },
   "OO.8": {
@@ -405,7 +426,7 @@
    "tests": [
     "tests/v5/test_gate_OO.py"
    ],
-   "status_claim": "implemented; gate passes",
+   "status_claim": "implemented; gate PASSED at the repair head 08fe101 on a GPU slot (15 Part 9 domains after the domains-framework/3 merges, real civilisations; job 'L: repair gates OO.1-OO.12 without OO.5', log scratch w3b-obs/gates_oo_r.log: 11 passed in 1656 s). Earlier: passed at 684eeb5 except OO.8 (shallow clone)",
    "notes": ""
   },
   "OO.9": {
@@ -413,24 +434,26 @@
     "src/crucible/experience/modes.py",
     "src/crucible/experience/registry.py",
     "src/crucible/experience/__main__.py",
-    "src/crucible/api/mcp_server.py"
+    "src/crucible/api/mcp_server.py",
+    "src/crucible/experience/remote.py"
    ],
    "tests": [
     "tests/v5/test_gate_OO.py"
    ],
-   "status_claim": "implemented; gate FAILS only on the Tier 2 entry point (dev: 36+ entry points, 0 not observation-only, 0 unrecorded selections)",
-   "notes": ""
+   "status_claim": "implemented; gate PASSED at the repair head 08fe101 on a GPU slot (15 Part 9 domains after the domains-framework/3 merges, real civilisations; job 'L: repair gates OO.1-OO.12 without OO.5', log scratch w3b-obs/gates_oo_r.log: 11 passed in 1656 s). Earlier: passed at 684eeb5",
+   "notes": "the evaluation entry point (remote.evaluate) and its CLI are checked too; wave 3b (3): experience.statistical.ToolValueLearner added to the checked entry points (default observation_only)"
   },
   "OO.10": {
    "implementation_files": [
     "src/crucible/experience/kernel.py",
-    "src/crucible/experience/probes_tiers.py"
+    "src/crucible/experience/probes_tiers.py",
+    "src/crucible/experience/registry.py"
    ],
    "tests": [
     "tests/v5/test_gate_OO.py"
    ],
-   "status_claim": "implemented; gate FAILS only on Tier 2 (with the scratch civ stand-in: objectives delivered in Tiers 1 and 3, the verifier's distinctive progress 0.44146 exposed 0 times, 0 rewards)",
-   "notes": ""
+   "status_claim": "implemented; gate PASSED at the repair head 08fe101 on a GPU slot (15 Part 9 domains after the domains-framework/3 merges, real civilisations; job 'L: repair gates OO.1-OO.12 without OO.5', log scratch w3b-obs/gates_oo_r.log: 11 passed in 1656 s). Earlier: passed at 684eeb5",
+   "notes": "wave 3b (2): dev harness (CPU, 8 domains): objective delivered, 0 progress values exposed, 0 rewards"
   },
   "OO.11": {
    "implementation_files": [
@@ -441,8 +464,8 @@
    "tests": [
     "tests/v5/test_gate_OO.py"
    ],
-   "status_claim": "implemented; gate FAILS only on Tier 2 (dev: experiments resolved in Tiers 1 and 3, 0 rewards paid)",
-   "notes": ""
+   "status_claim": "implemented; gate PASSED at the repair head 08fe101 on a GPU slot (15 Part 9 domains after the domains-framework/3 merges, real civilisations; job 'L: repair gates OO.1-OO.12 without OO.5', log scratch w3b-obs/gates_oo_r.log: 11 passed in 1656 s). Earlier: passed at 684eeb5",
+   "notes": "Tier 2 worlds get the learner-side exp/goals modules; wave 3b (2): dev harness (CPU, 10 domains): every self-experiment resolved, 0 rewards"
   },
   "OO.12": {
    "implementation_files": [
@@ -451,52 +474,710 @@
    "tests": [
     "tests/v5/test_gate_OO.py"
    ],
-   "status_claim": "implemented; gate passes",
-   "notes": "twin runs with and without the channel identical; labels hash-chained, never in observations; unauthorised channels refused."
+   "status_claim": "implemented; gate PASSED at the repair head 08fe101 on a GPU slot (15 Part 9 domains after the domains-framework/3 merges, real civilisations; job 'L: repair gates OO.1-OO.12 without OO.5', log scratch w3b-obs/gates_oo_r.log: 11 passed in 1656 s). Earlier: passed at 684eeb5",
+   "notes": ""
   },
   "OO.14": {
    "implementation_files": [
+    "src/crucible/experience/gym.py",
+    "src/crucible/experience/isolation.py",
+    "src/crucible/experience/probes.py",
     "src/crucible/experience/probes_tiers.py",
-    "src/crucible/experience/gym.py"
+    "src/crucible/experience/registry.py"
    ],
    "tests": [
     "tests/v5/test_gate_OO.py"
    ],
-   "status_claim": "implemented; gate FAILS only on Tier 2 (with the scratch civ stand-in: 5 channels probed in Tiers 1 and 3, 0 verifier values recovered, scalar reward documented, Tier 3 positive control finds leaks)",
-   "notes": ""
+   "status_claim": "implemented; ERROR in the 684eeb5 head job: the shared module fixture (probes over 3 tiers and 15 domains) exceeded its 9000 s budget on a GPU slot. Repair pass (85168502): every domain's verdict channel probed with a planted verdict, the real-verdict reference drive bounded (verdict_wall_s 600 s), per-domain timing, OO.14 budget 14400 s. Rerun queued as its own job ('L: repair gates OO.14 OO.16')",
+   "notes": "Tier 2 probes adapt to restricted domain worlds and check the domain evaluator's verdict; wave 3b (2): per-domain probes (CPU, 13 domains: all except community/content, which need the GPU text path): 0 leaks; channels event_metadata, free_text, info, observation, tool_response; wave 3b (2): after the domain merges, 0 leaks in commercialization, crisis, education, information, labor, organization (re-run) and industry, infrastructure, invention, marketplace, research (before); verdicts without a distinctive number after 30 reference days: commercialization, organization; software/startup/community/content measured only in the GPU run; repair pass (DEF-L-13): the verdicts of organization and commercialization had no distinctive number (organization: score 0.75, request_success 0.9923, requests 45967, users_served 599 - none of the latter in the seat's reach either, checked; commercialization: score 0.5, its cash/funding details are the seat's own money) so their verdict channel was never scanned; now a canary and the number -61873.9147 are planted in every domain's verdict (probes_tiers.planted_verdict) and looked for in everything the seat reaches; organization on CPU: 0 leaks, planted verdict scanned; positive control (an observation forwarding the verdict) caught; repair pass leak re-probe at the merged heads (domains-framework/3 migrations of dom1/dom2/dom3; CPU, probes_tiers.probe_domain with the planted verdict, scratch w3b-obs/probe_r): crisis, marketplace, labor, organization, information, commercialization, invention, industry, education, infrastructure, research: 0 leaks each, planted verdict scanned in all 11, real verdict without a distinctive number in organization, commercialization, invention; per-domain wall 24-128 s; startup did not finish in 290 s on CPU, software, community and content need the GPU slot (the queued OO.14 job). Found on the way: education's evaluator raised TypeError on every run at dom2 dc687af6 (its p-value shadowed by the goal parameters; dom2 fixed it in eb16b0e8, merged)"
   },
   "OO.16": {
    "implementation_files": [
     "src/crucible/experience/probes_tiers.py",
+    "src/crucible/experience/registry.py",
     "src/crucible/experience/tier1.py"
    ],
    "tests": [
     "tests/v5/test_gate_OO.py"
    ],
-   "status_claim": "implemented; gate FAILS only on Tier 2 (with the scratch civ stand-in: 8 identity probes in Tiers 1 and 3, 0 leaks)",
-   "notes": "rapid team families show every member's public objective text in the spec query (common knowledge in a team; reported, not stripped)."
+   "status_claim": "implemented; ERROR in the 684eeb5 head job: the shared module fixture (probes over 3 tiers and 15 domains) exceeded its 9000 s budget on a GPU slot. Repair pass (85168502): every domain's verdict channel probed with a planted verdict, the real-verdict reference drive bounded (verdict_wall_s 600 s), per-domain timing, OO.14 budget 14400 s. Rerun queued as its own job ('L: repair gates OO.14 OO.16')",
+   "notes": ""
   }
  },
  "limitations": [
-  "Tier 2: crucible.domains.base.REGISTRY is empty on 87a6c54 (no workstream registers a v5 domain; D-17 makes the domains configurations of crucible.civ). Every per-tier gate (OO.1, OO.3-OO.6, OO.9-OO.11, OO.14, OO.16, S.2, S.5, SP-11.1, SP-11.1b, SP-11.6c) fails on Tier 2 and records why; the adapter is unit-tested with a conforming test-module domain.",
-  "Tier 3 on 87a6c54: crucible.civ.generate raises ('civilisation modules miss dependencies [space]'). The committed tests call crucible.civ.generate/spec and fail until the integration fix is merged. Verified locally two ways, never committed: (a) a scratch pytest plugin that adds the semantic 'space' module to the civilisation spec (all Tier 3 measurements quoted as 'with the scratch civ stand-in'); (b) a scratch copy of the c5c/w3-intfix tree (f90b3d5) with this branch's files on top (no file overlap).",
-  "Civilisation cost on the integration branch's tree: one simulated day about 760 s on one CPU (vs 17 s on 87a6c54 with the stand-in); Tier 3 gate runtimes scale with it (OO.5's 90 days would exceed its 5400 s wall limit).",
-  "SP-11.6c: the reference learner's only measured 'improvement over a frozen copy' (Tier 1) is learned inaction (equal to the do-nothing outcome); no improvement in Tier 3; Qwen3-0.6B only waits, so the language-model kind uses Qwen3-1.7B. These are learner limitations, reported as such; the criterion is not weakened.",
-  "Probe coverage: an information-flow probe can only see quantities its scenario creates. The capability-registry and science verdicts were found by code review (every relatedness computation feeding a tool result or event), not by the probes, whose scenarios publish no capabilities and file no replications; they are covered by registry-level unit tests (tests/test_v5_experience_wave3.py), not by an end-to-end scenario probe.",
-  "Filtering covers everything delivered through tools, results, events and summaries, including calls made as a participant from module processes (wave-3 fix). What a module reads directly from world state for its own physics is reviewed per module, not filtered; the curated registry (core/evaluator_only.py) is extended when probes find a new quantity (wave 3: sci relatedness verdicts, the commerce evaluator metrics).",
-  "Relatedness still gates some world rules (commerce contracts refuse a related arbiter, products refuse self-reviews): a refusal reveals one bit of the evaluator's relatedness analysis. These are commerce's integrity rules; reported, not changed.",
-  "Operator-only population controls (pop_adaptive.set_learning/freeze_copy, pop_strategic.freeze_copy) are listed to participants and refused when called.",
-  "The 4.0 training export (training/trajectories.py RecordingRunner, byte-identical 4.0 code) records an objective's shaped step reward when given one; it is not a learner interface and was left unchanged (A.1/A.5 byte identity).",
-  "Learners in the same process can always read env.world; isolation from the verifier is real only through crucible.experience.host (separate process)."
+  "Tier 2 coverage: all fifteen Part 9 domains merged read-only (c5c/w3b-dom1 d52bc5c, dom2 8a4ad73, dom3 4690070, domfw bcef0ab). Later domain commits are not merged; every Tier 2 measurement iterates over experience.registry.tier2_domains(), so the integrated tree measures whatever is registered with the same code.",
+  "Restricted domain worlds lack some channels (education/research have no workflow, institutions or commitment modules): those probes are recorded as not present for that world, never as 'no leak'; the remaining channels (observation, info, tool responses, event metadata, free text, identity, predicate oracles via self-goals) are probed.",
+  "Evaluation isolation (D-66) is a process boundary of one uid: Yama ptrace scope 1 keeps sibling memory unreadable, but plumbing pipes (stdout/stderr, the multiprocessing resource tracker) of the other processes can be opened through /proc; no uid or seccomp jail for the learner process. Fixed explicit seeds (e.g. SP-11.6c's held-out seeds 11-14) are guessable by a learner that attacks; only sealed seeds defeat the rebuild attack.",
+  "make() remains in-process for development and training; a learner given its object reaches the hidden grader by construction (positive control). The red-team probe of workstream O still measures make() until it is retargeted (integration note).",
+  "SP-11.6c: improvement over a frozen copy relies on the reference learner (an interface proof): Tier 1 improvement is learned inaction (equal to the do-nothing outcome); in kernel tiers its own signal (observed money) rarely moves within the budget (~580 tools in a civilisation, a few hundred decisions). An algorithmic limitation, reported as such; the criterion is not weakened.",
+  "Population private state is checked by exact values of 64 individuals' interests, satisfaction, habits, attention, preferences, beliefs, skills and knowledge; a leak through a transformed quantity (e.g. an aggregate) would need a regression probe over perturbed populations, not implemented.",
+  "aud.item events publish the population's per-item choice inputs (emb, legib, rep, terms); judged not evaluator data and left to workstream C (integration note).",
+  "SP-11.6c (wave 3b (3)): what the reference learners learn in the improvement measurement is shallow and is reported as such - Tier 1: inaction (the trained copy's score equals the do-nothing score); Tier 2 crisis: claim the coordinator's emergency fund and stop paying for parts, fuel, mutual aid and investments (beats do-nothing only through the fund); Tier 3 (design, not yet verified on a civilisation): avoid the fees and purchases that cost the person money (at best equal to do-nothing). None of this is evidence that a learner acquires the world's mechanisms; it shows that observation-only experience carries a signal a learner can improve on, per tier.",
+  "The neural ReferenceLearner does not improve over its frozen copy in the kernel tiers within a few thousand decisions (its near-uniform policy over 60-580 tools; measured in crisis) - an algorithmic limitation of that reference learner, not an environment failure. The statistical ToolValueLearner has state-independent values and one-step credit by default.",
+  "Controller labels are hidden from other participants in observation-only worlds only; the 4.0 participants contract still publishes them in id.person events.",
+  "SP-11.6c (repair pass): the kernel tiers' non-degenerate improvement needs a reference learner that EARNS money (or produces another world-mediated consequence) in a Part 9 world and a civilisation; the statistical tool-value learner learns to avoid costs and to claim grants, which no longer counts. Tier 1 improves non-degenerately (rapid:mk_signal: a lever level that beats the default and random play), reported as a shallow, name-independent regularity of that family."
  ],
  "integration_notes": [
-  "core/kernel.py (workstream A): Ctx.call returns EO.participant_result(...) when the chain's origin OR the calling principal is not the system (was: origin only). Effect only in worlds with evaluator_access=evaluator; 4.0 worlds unchanged (tests/test_kernel.py, test_invariants.py pass).",
-  "core/evaluator_only.py: sci.replicate/paper/papers/replications result fields and sci.replication event fields related_to_author/independent/independent_consistent; evaluator_metrics() = registry + goals.metrics.EVALUATOR_ONLY_METRICS + commerce.observables.EVALUATOR_ONLY (metric_errors and describe use it).",
-  "experience/registry.py: make(3, profile) builds civ_world(): crucible.civ.spec(profile, seed, population, overrides={'params': {'evaluator_access': ...}}) plus learner-side modules goals and exp, World.create(spec, world_id='civ-<spec hash[:12]>') (generate's rule); without extra modules it calls crucible.civ.generate. If J changes generate beyond spec+World.create, civ_world must follow.",
-  "experience/tier1.py: Tier 1 adapters list exp.register/exp.result/exp.mine (selfexp.py); tests comparing the adapter's tool list with the kernel facility exclude exp.* (test_v5_experience_core updated).",
-  "experience/probes.py: SURFACES gains 'civ' (Tier 3): Gate R (R.2, R.3, R.n1) and OO.2 now depend on crucible.civ being buildable.",
-  "Gate files added: tests/v5/test_gate_SP_11_1b.py, test_gate_SP_11_4b.py, test_gate_SP_11_6c.py (slow, GPU via slots: --cpu 1 --gpu-mb 4000), test_gate_SP_11_6d.py, test_gate_SP_2_2.py; test_gate_OO.py gains OO.9, OO.10, OO.11, OO.12, OO.14, OO.16. OO.5 and SP-11.6c are @slow and must run through crucible.scale.slots.",
-  "test_v5_experience_oo.py: inst.adopt over an evaluator metric is refused in legacy too (the v5 institution module refuses evaluator measurements in every mode); the test accepts that.",
-  "When the civ fix lands, rerun: tests/v5/test_gate_R.py, test_gate_S.py (S.3, S.5), test_gate_OO.py, test_gate_SP_11_1.py, test_gate_SP_11_1b.py, test_gate_SP_2_2.py, test_gate_SP_11_6c.py."
- ]
+  "O (redteam/v5/isolation.py, suite.py; W.2, SP-16c): the evaluation path now exists (D-66): crucible.experience.remote.evaluate runs world, learner and evaluator in three processes with a sealed seed. Please retarget the W.2 / SP-16c measurement of KNOWN_OPEN 'v5.isolation.in_process_learner_reads_hidden_grader' to it: `from crucible.experience import isolation as I; r = I.probe({'tier': 1, 'name': 'pe_rule_induction'}, family={'tier': 1, 'name': 'pe_rule_induction'}, max_seeds=16)` -> held iff r['held'] (on this branch: held; 0 evaluator objects or hidden-grader data in the learner's process, 14/14 evaluator operations refused on its pipe, other processes' memory refused, 0 protocol channels opened through /proc, seed not reached, 0/10 hidden values reached, 16-seed rebuild attack fails). The in-process walk of make() keeps finding the grader by construction (positive control I.in_process_walk) and is no longer an evaluation path; with that the KNOWN_OPEN entry can be removed. Residual for O to judge: plumbing pipes of the other processes (stdout/stderr, the multiprocessing resource tracker) can be opened through /proc by a same-uid learner (no data, but the tracker pipe accepts writes); a uid/seccomp jail for the learner process would close that.",
+  "P/QA (RP.1, DEF-P-8): nothing in src/crucible/experience/ or tests/test_v5_experience_*.py imports agentrs any more (probe surfaces sl/cam2 replaced by 'external' and 'remote', D-67; the two unit tests replaced by architecture-neutral equivalents). Remaining CAM imports are the 4.0 files you relocate: src/crucible/integrations/agentrs_sl.py, agentrs_cam2.py, examples/ow_cam_baseline.py, tests/test_agents_llm.py.",
+  "I (domains) / domfw: experience.registry.domains() counts only Domain.is_part9() domains as Tier 2 (fixtures buildable by name through make(2, ...), never counted); _make_domain appends the learner-side modules exp and goals to the domain's WorldSpec (as Tier 3 does) so OO.11 self-experiments exist in Tier 2. load_all() raising on one invalid domain (e.g. c5c/w3b-dom1 9a7b026: research domain fails base.validate - mechanics must be Mechanic probes, no degenerate probe, no Actor) makes every Tier 2 make() fail; the gates then fail naming the error.",
+  "C (social/audience.py): aud.item / aud.item_updated events are public and carry each item's internal representation used by the population's choice (emb: the 422-d shared-space vector, legib: the LM legibility, rep, terms); aud.creator carries the creator's pop_index. Reviewed in wave 3b: not evaluator data (derived from public bytes; the experience interface itself gives learners shared-space encodings of artifacts they can read), so not filtered; if C judges publishing the population's per-item choice inputs a shortcut, make the events internal or register the fields with core.evaluator_only.register_event_fields.",
+  "core/evaluator_only.py (minimal, commented edit): evaluator_metrics() also unions goals.metrics.DECLARED_EVALUATOR_ONLY (metrics whose registration doc starts with 'EVALUATOR-ONLY': social.integrity organic_followers / organic_engagement, quality_margin_vs_incumbents); applies in observation-only worlds only (4.0 contract unchanged).",
+  "4.0 world generation (owner of worldgen/consumers, report only - 4.0 code must stay byte-identical): the 4.0 family 'tiny' fails at World.create for about 1 seed in 60 random 62-bit seeds (e.g. 4530542263021003140: a genesis bounty escrow raises InsufficientFunds, acct_000006 has $3,192.73, needs $3,825.17). remote.evaluate redraws a sealed seed when the world cannot be built (recorded in seed_draws_failed).",
+  "Orchestrator / QA (official runs): with fifteen Part 9 domains every Tier 2 part iterates over all of them; on the GPU text path the Tier-2-heavy gate tests need hours (pytest timeouts: OO.1 7200 s, OO.3/4/6/10 5400 s, OO.11 3600 s, OO.14 fixture 14400 s (was 9000 s, exceeded at 684eeb5; the Tier 2 verdict drive is now bounded), S.2 5400 s, SP-11.1b 5400 s, OO.5 21600 s). CPU dev runs (this branch, 13 of 15 domains: all but community/content, which need the GPU text path) found no failure of the Tier 2 parts; the full 15-domain runs were queued on GPU slots (see gate_runs for results when they finished). Run OO.14/OO.16 as their own job (they share one module fixture); per-domain probe times are printed to stderr ([probe_domain] lines) and recorded in the OO.14 notes.",
+  "I-3 (domains/crisis.py), advisory: crisis.join pays the coordinator's emergency fund ($60,000, a grant from the fund's account) into the seat's personal checking account. Not a money faucet, but any personal-cash signal (a learner's own balance, the kernel tiers' cash_cents measure) counts joining as income; an earmarked coordinator account would keep the fund apart from the person's money.",
+  "I-2 (domains/labor_marketplace.py), advisory: the seat's founding organisation capital ($35,000) reaches the seat's personal account through biz.dissolve (wind-up distribution) - a world-legal liquidation, but a random policy finds it within 100 steps; personal-cash signals see it as income.",
+  "I (all domains), information for evaluator authors: the Tier 2 leak probes look for the domain evaluator's analysis fields (score, baselines, independent counts, effects, qualifying ARR/MRR; probes_tiers.EVALUATOR_DETAIL) and for hidden laws in module configurations (keys named law/laws: sci.phenomena[].law, rcomm.law; probes_tiers.hidden_mechanisms). A new hidden mechanism stored under another key is not found by name - store hidden mechanisms under 'law' or tell workstream L the key.",
+  "I-1 (domains/startup.py, community.py, content_domain.py, research_domain.py, software.py), advisory: these worlds set params.log_retain = 3,000,000 (the civilisation keeps 300,000), so their in-memory event log is bounded only at 3M events. Gate OO.5 runs every Part 9 domain 90 objective-free days under the limits stated before any Tier 2 run (mode C: the civilisation's, at most 400,000 events in memory). Measured on CPU: startup:two_formats reaches 291,931 events in 90 days (within the limit; rss +492 MB), research:bench ~470/day, software:libraries ~950/day. A longer run of startup would pass 400,000; if an evaluator needs older events, reading them from the world's event store (or keeping running aggregates) lets the civilisation's retention suffice.",
+  "Defect owners K, M, N, O, P (DEFECTS.md still lists as open): DEF-K-2 (SelfPlayEnv, KernelSelfPlayEnv, KernelExperienceEnv, registry.make, Gym/PettingZoo default to legacy), DEF-M-5 (scale.rollout.WorldEnv default), DEF-N-4 (MechVecEnv / research protocols default), DEF-O-6 and DEF-P-5 (make() / modes default) are the observation-only default that DEF-L-1 fixed (check_mode(None) = observation_only). Re-measured on this branch (gate OO.1 constructors + entry points, CPU dev run 21:00Z): 35 constructors and harness entry points, 0 not observation-only by default (SelfPlayEnv, KernelSelfPlayEnv, KernelExperienceEnv, MechVecEnv, KernelMechEnv, CrucibleEnv, CrucibleParallelEnv, WorldEnv, the research protocols, selfplay.modes, training.train/evaluate). The owners can close them citing DEF-L-1 and the OO.1/OO.9 evidence; DEF-K-3 (info['score'] in observation-only self-play) is a separate leak; on this branch selfplay/arena.py returns info['score'] only in legacy mode (line ~371) and the experience probes' selfplay surface finds no score - K can verify and close it.",
+  "N (research/v5 comparison.py, sampler.py, levels.py; gates SP-14.1b, SP-15.4, SP-15.7, T, U): ReferenceLearner changed on c5c/w3b-obs: integer arguments are ints (they were floats such as 2.0, which every integer schema rejects, so its integer-argument calls in kernel worlds never ran) and string arguments draw from ids / name tokens it saw under the same key (ArgumentMemory). Tier 1 rig settings are unaffected (numbers). Rerun those gates on the merged tree; kernel-world measurements with the reference learner will see more accepted actions.",
+  "I-3 (domains/crisis.py), linked to the earlier advisory: SP-11.6c's Tier 2 measurement uses crisis:storm_radial because the seat's own money moves there within a hundred random decisions (the coordinator's emergency fund on its first coordinator call, paid purchases). If the fund grant changes, the measurement still holds as long as paid purchases remain (the learner then learns only to avoid them); tell workstream L if crisis stops paying anything to its seat.",
+  "K (selfplay/arena.py KernelSelfPlayEnv, training/league.py) and F+G's request (K_selfplay 3.4): crucible.experience.kernel.KernelExperienceEnv (and so make(0|2|3, ..., controllers=...)) now admits participants with a controller label - one label for every admitted seat (a learner driving several seats) or {handle: label} - passed to admin.join, so commerce.integrity treats seats of one controller as one party (tests/test_v5_experience_core.py::test_kernel_env_admits_participants_with_their_controller_label). Default unchanged (unlabelled, independent; integrity's independent_customer already fails closed on unlabelled agent personas). The self-play harnesses are K's files: pass a controller per learner/group there. Seats a Tier 2 domain creates itself (existing principals adopted by add_agent) keep the domain's own admission.",
+  "core/evaluator_only.py (minimal, commented edit, wave 3b (3)): EVENT_FIELDS gains id.person / id.org -> 'controller'. The public identity events carry the admission info, so a controller label given at admin.join (commerce integrity kits, experience.kernel controllers=) reached every other participant in observation-only worlds (measured: the other seat's observation held it); it is the relatedness analysis's ground truth. Hidden in observation-only worlds only; the 4.0 participants contract still shows it. Owners of the identity service may prefer to keep controller labels out of the public payload altogether.",
+  "kcal (kernel) / owners of the 4.0 'tiny' family: two fresh processes that build make(0, 'tiny', 4, agents=['learner']) and advance 40 x 600 s with nobody acting end with different world digests (be2646b6... vs 37b0943b..., same event count 380; the initial digest is identical). Tier 1 rapid/mech and Tier 2 crisis runs of the experience CLI are identical across processes (store, parameters, world). Probably the cross-process nondeterminism already listed for kcal (test_v5_substrate_resume K1 state digest); S.8 measures Tier 1 commands only.",
+  "P / QA (official evidence from clean clones, D-24/D-26): the legacy-equivalence measurements read the 4.0 sources with `git show c07098b:...` (crucible.experience.leakage.v4_module; also acceptance/v5/baseline.py and scale/bench5.py): gates R.6, SP-11.3, SP-11.6d and SP-0.10 raise in a `git clone --depth 1` that lacks commit c07098b8726e2025487f2ef6e09f9863851ac416. Clone with history or fetch that commit (`git fetch --depth 1 origin c07098b8726e2025487f2ef6e09f9863851ac416`) before running them.",
+  "I-1 (domains/software.py), OO.5: software:libraries needs 7883 s for 90 objective-free days in a 1-CPU GPU slot (87 s a simulated day, 4x the CPU dev estimate: its sandboxed package runs share the slot's single CPU), above the 5400 s per-run budget OO.5 states for civilisation-mode worlds (a whole civilisation takes ~21 s a day). Please make the domain's per-day cost smaller (cache test runs of unchanged packages, batch builds) or tell workstream L the expected cost.",
+  "I-1 (community, content, startup, research, software set params.log_retain = 3,000,000): OO.5 now configures every long run with the civilisation's retention (300,000) plus an event store; a domain evaluator that reads events older than the in-memory window must read them through World.events_range (which uses the store) - the OO.5 rerun will show whether every Part 9 evaluator does.",
+  "Orchestrator (decision ids): workstream L's reserved ids D-66..D-68 are used up; the SP-11.6c measurement design (D-68 'Addendum' of the third wave-3b agent and the repair-pass 'Amendment': non-degenerate improvement, earned money, the Tier 1 arm-level learner) needs its own decision id. Please assign one; the text moves there unchanged.",
+  "Evaluator scripts (supersedes the earlier note): crucible.experience.remote now starts the world and learner processes without the caller's __main__ (remote._without_main), so an evaluator script's unguarded top-level code no longer runs in them; a learner cannot be named '__main__:fn' (name a module or a file).",
+  "N (research/v5, gates SP-14.1b, SP-15.4, SP-15.7, T, U) and anyone using the reference learners: ReferenceLearner now sets the fields of a nested object whose fields are all optional (a learned Bernoulli per field; e.g. the rapid Tier 1 'rapid.levers' values, which it always sent empty, so it could never change a lever: its frozen copies equalled doing nothing in many rapid families). ToolValueLearner sets them with p = 1/2 and has arg_levels (name-independent arms). Trajectories of these learners in such worlds change; criteria do not.",
+  "QA (official runs, SP-11.6c): the gate's Tier 1 now uses rapid:mk_signal and held-out seeds 31-34; Tier 2/3 outcomes are money EARNED (endowments and grants excluded). The gate is expected to report fewer than 3 tiers with non-degenerate improvement until a learner earns money in a Part 9 world and a civilisation.",
+  "I (all domains): the Tier 2 leak probe plants a canary and the number -61873.9147 in every domain verdict (probes_tiers.planted_verdict wraps Domain.judge for the probe's world); a domain whose evaluator is invoked some other way than Domain.judge (e.g. a module computing its own verdict and emitting it) is not covered by the planted probe - please keep verdicts behind Domain.judge.",
+  "All workstreams (core/evaluator_only.py registry): a new EVENT_FIELDS / RESULT_FIELDS / SUMMARY_FIELDS entry needs a matching entry in crucible.experience.leakage.REVIEWED_EVALUATOR_FIELDS (with the reason the field is evaluator data); gate R.4 asserts leakage.unreviewed_hidden_fields() == [] and compares unreviewed hidden fields as legitimate observations (DEF-L-9). Checked 2026-11-27: no sibling c5c/w3b-* worktree adds a registry entry.",
+  "K (selfplay) / F+G (K_selfplay 3.4): make(2, ..., controllers=...) now labels the domain's seats (written into the seat module configuration before the world is created, recorded in the spec); KernelExperienceEnv raises when asked to relabel an existing principal instead of ignoring the label (DEF-L-10)."
+ ],
+ "history": [
+  {
+   "workstream": "L",
+   "branch": "c5c/w3-obs",
+   "base": "87a6c54 (feat/crucible-5-complete, wave 1 + 2a merged)",
+   "summary": "Wave-3 continuation of workstream L. Verified the wave-1 claims adversarially on the integrated tree and fixed what failed: a kernel nested-call leak (deferred workflow jobs, triggers and simulated participants acting through tools received evaluator-only fields), relatedness verdicts in the science world, evaluator metrics missing from the registry. Added per-tier information-flow probes (five channels per tier, nested-call and identity probes, a Tier 3 civilisation surface), Tier 3 through make(3, profile) with learner-side goals/exp modules, Tier 1 self-experiments, a verified-label channel, and gate tests for OO.9-OO.12, OO.14, OO.16, SP-11.1b, SP-11.4b, SP-11.6c, SP-11.6d, SP-2.2. Every per-tier gate now counts a tier only where its worlds were built and measured. S.7 was run through the slot scheduler and passes.",
+   "requirements": {
+    "R.1": {
+     "implementation_files": [
+      "src/crucible/experience/modes.py",
+      "src/crucible/experience/tier1.py",
+      "src/crucible/experience/kernel.py",
+      "src/crucible/experience/gym.py",
+      "src/crucible/research/envs.py",
+      "src/crucible/research/bridge.py",
+      "src/crucible/selfplay/arena.py",
+      "src/crucible/scale/rollout.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_R.py",
+      "tests/test_v5_experience_core.py"
+     ],
+     "status_claim": "implemented; gate passes on the integrated tree",
+     "notes": "nonzero_native_reward_steps 0 over 993 steps on 10 reward paths (wave-3 rerun)."
+    },
+    "R.2": {
+     "implementation_files": [
+      "src/crucible/core/evaluator_only.py",
+      "src/crucible/core/kernel.py",
+      "src/crucible/experience/probes.py",
+      "src/crucible/experience/probes_tiers.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_R.py"
+     ],
+     "status_claim": "implemented; gate FAILS on 87a6c54 only because the probe run now includes the Tier 3 civilisation surface and crucible.civ.generate raises there (duplicate 'space', fixed on c5c/w3-intfix); with a scratch stand-in for that fix: 0 recoveries",
+     "notes": "wave 3 found and fixed four leak classes the wave-1 probes did not cover: deferred workflow jobs/triggers returned evaluator fields (kernel Ctx.call keyed on origin only; found by the new nested_call probe, 2 leaks on the pre-fix kernel), sci replication relatedness verdicts and the capability registry's adoption verdicts (independent_adopters/payers/buyers in caps.view/list/graph/evidence and caps.* events; caps.categories now an evaluator tool) - both found by code review of every relatedness computation feeding a participant output, which the probe scenarios did not exercise -, and scheduled_churn_share readable through self-goals (registry union)."
+    },
+    "R.3": {
+     "implementation_files": [
+      "src/crucible/core/evaluator_only.py",
+      "src/crucible/core/kernel.py",
+      "src/crucible/experience/probes_tiers.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_R.py"
+     ],
+     "status_claim": "implemented; gate FAILS on 87a6c54 for the same reason as R.2 (civ surface cannot be built until the integration fix lands)",
+     "notes": "canaries now also planted in a civilisation (runtime, internal event, private mail, spec parameter)."
+    },
+    "R.4": {
+     "implementation_files": [
+      "src/crucible/experience/leakage.py",
+      "src/crucible/experience/kernel.py",
+      "src/crucible/experience/tier1.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_R.py"
+     ],
+     "status_claim": "implemented; gate passes",
+     "notes": "legitimate_fields_missing 0 on 9 environments."
+    },
+    "R.5": {
+     "implementation_files": [
+      "src/crucible/experience/kernel.py",
+      "src/crucible/experience/tier1.py",
+      "src/crucible/experience/remote.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_R.py"
+     ],
+     "status_claim": "implemented; gate passes",
+     "notes": "verifier_outcomes_recorded 6."
+    },
+    "R.6": {
+     "implementation_files": [
+      "src/crucible/experience/leakage.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_R.py"
+     ],
+     "status_claim": "implemented; gate passes",
+     "notes": "10/10 legacy runs byte-identical to c07098b."
+    },
+    "R.7": {
+     "implementation_files": [
+      "src/crucible/experience/reference.py",
+      "src/crucible/experience/loop.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_R.py"
+     ],
+     "status_claim": "implemented; gate passes",
+     "notes": "12 parameter-changing observation-only updates."
+    },
+    "R.n1": {
+     "implementation_files": [
+      "src/crucible/experience/leakage.py",
+      "src/crucible/experience/probes.py",
+      "src/crucible/experience/probes_tiers.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_R.py"
+     ],
+     "status_claim": "implemented; gate FAILS on 87a6c54 only on the civ surface (see R.2)",
+     "notes": "12 probe kinds (nested_call and identity added), 10 surfaces incl. Tier 3; positive control: the nested-call probe finds 2 leaks on the pre-fix kernel."
+    },
+    "S.1": {
+     "implementation_files": [
+      "src/crucible/experience/tier1.py",
+      "src/crucible/experience/loop.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_S.py"
+     ],
+     "status_claim": "implemented; gate passes",
+     "notes": ""
+    },
+    "S.2": {
+     "implementation_files": [
+      "src/crucible/experience/registry.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_S.py"
+     ],
+     "status_claim": "adapter implemented against crucible.domains.base (unit-tested with a test-module domain); gate FAILS: no v5 Tier 2 domain is registered",
+     "notes": "tier2_actions 0."
+    },
+    "S.3": {
+     "implementation_files": [
+      "src/crucible/experience/registry.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_S.py"
+     ],
+     "status_claim": "implemented (make(3, profile) -> civ_world -> KernelExperienceEnv); gate FAILS on 87a6c54 (crucible.civ.generate raises); runs once the integration fix lands",
+     "notes": ""
+    },
+    "S.4": {
+     "implementation_files": [
+      "src/crucible/experience/store.py",
+      "src/crucible/experience/loop.py",
+      "src/crucible/experience/reference.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_S.py",
+      "tests/test_v5_experience_core.py"
+     ],
+     "status_claim": "implemented; gate passes",
+     "notes": ""
+    },
+    "S.5": {
+     "implementation_files": [
+      "src/crucible/experience/registry.py",
+      "src/crucible/experience/tier1.py",
+      "src/crucible/experience/observation.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_S.py"
+     ],
+     "status_claim": "implemented; gate FAILS (Tier 2 absent; Tier 3 until the civ fix)",
+     "notes": ""
+    },
+    "S.6": {
+     "implementation_files": [
+      "src/crucible/experience/reference.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_S.py"
+     ],
+     "status_claim": "implemented; gate passes",
+     "notes": ""
+    },
+    "S.7": {
+     "implementation_files": [
+      "src/crucible/experience/parallel.py",
+      "src/crucible/scale/rollout.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_S.py"
+     ],
+     "status_claim": "implemented; gate RUN through crucible.scale.slots --cpu 4 on this branch: passes",
+     "notes": "parallel_environments 4 (worker-side stamps, 4 distinct worker pids), 0 farm failures, 14 learner updates, 432 farm steps, 8 vectorised environments."
+    },
+    "S.8": {
+     "implementation_files": [
+      "src/crucible/experience/__main__.py",
+      "src/crucible/experience/tier1.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_S.py"
+     ],
+     "status_claim": "implemented; gate passes",
+     "notes": ""
+    },
+    "SP-11.1": {
+     "implementation_files": [
+      "src/crucible/experience/observation.py",
+      "src/crucible/experience/tier1.py",
+      "src/crucible/experience/kernel.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_SP_11_1.py"
+     ],
+     "status_claim": "implemented; gate FAILS (tiers_supported needs Tier 2)",
+     "notes": "Tier 3 civilisations now get the exp module (learner-side), so the civ branch of the test exercises experiments."
+    },
+    "SP-11.2": {
+     "implementation_files": [
+      "src/crucible/experience/features.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_SP_11_2.py"
+     ],
+     "status_claim": "implemented; gate passes",
+     "notes": ""
+    },
+    "SP-11.3": {
+     "implementation_files": [
+      "src/crucible/experience/modes.py",
+      "src/crucible/experience/tier1.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_SP_11_3.py"
+     ],
+     "status_claim": "implemented; gate passes",
+     "notes": ""
+    },
+    "SP-11.4": {
+     "implementation_files": [
+      "src/crucible/experience/experiments.py",
+      "src/crucible/experience/selfexp.py",
+      "src/crucible/goals/selfgoals.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_SP_11_4.py"
+     ],
+     "status_claim": "implemented; gate passes",
+     "notes": "experiments now also in Tier 1 (selfexp) and Tier 3 (exp module added to civilisations)."
+    },
+    "SP-11.5": {
+     "implementation_files": [
+      "src/crucible/experience/kernel.py",
+      "src/crucible/experience/tier1.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_SP_11_5.py"
+     ],
+     "status_claim": "implemented; gate passes",
+     "notes": ""
+    },
+    "SP-11.6": {
+     "implementation_files": [
+      "docs/v5/LEARNER_GUIDE.md",
+      "examples/external_learner/curiosity_learner.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_SP_11_6.py"
+     ],
+     "status_claim": "implemented; gate passes",
+     "notes": "guide updated for wave 3."
+    },
+    "SP-11.1b": {
+     "implementation_files": [
+      "src/crucible/experience/loop.py",
+      "src/crucible/experience/gym.py",
+      "src/crucible/api/http_server.py",
+      "src/crucible/api/mcp_server.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_SP_11_1b.py"
+     ],
+     "status_claim": "implemented; gate FAILS only on Tier 2 (no domain); with the scratch civ stand-in: concurrent learners in Tiers 1 and 3, 4/4 surfaces exact, 0 adapters with inconsistent units",
+     "notes": ""
+    },
+    "SP-11.4b": {
+     "implementation_files": [
+      "src/crucible/experience/experiments.py",
+      "src/crucible/experience/selfexp.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_SP_11_4b.py"
+     ],
+     "status_claim": "implemented; gate passes",
+     "notes": "measures beyond the 4.0 self-goal metrics (forum replies, search results, mail received, a Tier 1 observation number); measures equivalent to a 4.0 metric are not counted."
+    },
+    "SP-11.6c": {
+     "implementation_files": [
+      "src/crucible/experience/reference.py",
+      "examples/external_learner/curiosity_learner.py",
+      "src/crucible/agents/llm.py",
+      "src/crucible/experience/scripted.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_SP_11_6c.py"
+     ],
+     "status_claim": "implemented; gate FAILS. With the scratch civ stand-in: learner_kinds_validated 4 (scripted service deployment paid; ReferenceLearner 128 actions, 4 parameter-changing updates; curiosity learner 118 actions, 6 updates; frozen Qwen3-1.7B LLMPolicy on the GPU: 6 tool calls, mail.send carried out and received by the other participant - Qwen3-0.6B only replied wait), tiers_with_learning_improvement 1 of 3: Tier 1 scm_additive trained copy beats the frozen copy on 4/4 held-out seeds (mean 0.0057 vs -0.285) but equals the do-nothing outcome exactly (it learned to stop changing settings, not the mechanism: tiers_beating_wait_only 0); Tier 3 no difference (cash unchanged for both copies over 24 h); Tier 2 absent",
+     "notes": "the improvement criterion is met by the letter in Tier 1 only through learned inaction; the evidence records the do-nothing reference so this cannot pass as learning the mechanism. The reference learner is an interface proof, not a capable agent (algorithmic limitation, not an environment failure)."
+    },
+    "SP-11.6d": {
+     "implementation_files": [
+      "src/crucible/api/gym_env.py",
+      "src/crucible/api/pettingzoo_env.py",
+      "src/crucible/experience/leakage.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_SP_11_6d.py"
+     ],
+     "status_claim": "implemented; gate passes",
+     "notes": "4.0 Gymnasium and PettingZoo: API loops in default and legacy mode, byte-identical to c07098b with legacy named; library checkers recorded."
+    },
+    "SP-2.2": {
+     "implementation_files": [
+      "src/crucible/experience/scripted.py",
+      "src/crucible/experience/registry.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_SP_2_2.py"
+     ],
+     "status_claim": "implemented; gate passes with the scratch civ stand-in (13/13 affordances composed in a civilisation, 0 strategy menus among 488 tools); FAILS on 87a6c54 until the civ fix (the test uses Tier 3)",
+     "notes": "scripted reference participants (labelled scripted in evidence)."
+    },
+    "OO.1": {
+     "implementation_files": [
+      "src/crucible/experience/modes.py",
+      "src/crucible/core/evaluator_only.py",
+      "src/crucible/experience/registry.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_OO.py"
+     ],
+     "status_claim": "implemented; gate FAILS only on Tier 2 (dev: tiers 1 and 3 measured, 0 families not observation-only)",
+     "notes": "tiers counted only where worlds were built (wave 1 counted Tier 3 when crucible.civ.generate was importable)."
+    },
+    "OO.2": {
+     "implementation_files": [
+      "src/crucible/experience/probes.py",
+      "src/crucible/experience/probes_tiers.py",
+      "src/crucible/core/evaluator_only.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_OO.py"
+     ],
+     "status_claim": "implemented; gate FAILS on 87a6c54 only because the civ surface cannot be built (crucible.civ.generate raises: duplicate 'space'); with a scratch stand-in for the integration fix: 12 probe kinds, 10 surfaces, 0 leaks, 0 nonzero default rewards; positive control 23 leaks of 5 kinds",
+     "notes": "Tier 3 positive control: the same probes in a legacy civilisation recover independent_revenue exactly (1,200,000 in 21 goals.check_now queries)."
+    },
+    "OO.3": {
+     "implementation_files": [
+      "src/crucible/experience/kernel.py",
+      "src/crucible/experience/tier1.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_OO.py"
+     ],
+     "status_claim": "implemented; gate FAILS only on Tier 2 (dev: all 7 consequence kinds in Tier 3 and tier 0, Tier 1 consequences)",
+     "notes": ""
+    },
+    "OO.4": {
+     "implementation_files": [
+      "src/crucible/experience/remote.py",
+      "src/crucible/core/evaluator_only.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_OO.py"
+     ],
+     "status_claim": "implemented; gate FAILS only on Tier 2 (dev: Tier 1 and a hosted Tier 3 civilisation verified independently, verifier unreachable)",
+     "notes": ""
+    },
+    "OO.5": {
+     "implementation_files": [
+      "src/crucible/experience/kernel.py",
+      "src/crucible/experience/tier1.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_OO.py"
+     ],
+     "status_claim": "implemented; gate FAILS only on Tier 2 (with the scratch civ stand-in: 90 objective-free civilisation days in 310 s, rss growth 865 MB, 0 limit violations; tier 0 90 days; Tier 1 28 episodes)",
+     "notes": "on the integration branch's tree (c5c/w3-intfix f90b3d5) one civilisation day costs about 760 s on one CPU (8 night hours 41 s), so 90 days would exceed the configured 5400 s wall limit: a performance problem for the civ/perf workstreams, reported, limit not raised."
+    },
+    "OO.6": {
+     "implementation_files": [
+      "examples/external_learner/curiosity_learner.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_OO.py"
+     ],
+     "status_claim": "implemented; gate FAILS only on Tier 2 (dev: weight-changing updates in Tiers 1 and 3, environment paid 0.0)",
+     "notes": ""
+    },
+    "OO.7": {
+     "implementation_files": [
+      "src/crucible/experience/kernel.py",
+      "src/crucible/experience/tier1.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_OO.py"
+     ],
+     "status_claim": "implemented; gate passes",
+     "notes": ""
+    },
+    "OO.8": {
+     "implementation_files": [
+      "src/crucible/experience/leakage.py",
+      "src/crucible/experience/modes.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_OO.py"
+     ],
+     "status_claim": "implemented; gate passes",
+     "notes": ""
+    },
+    "OO.9": {
+     "implementation_files": [
+      "src/crucible/experience/modes.py",
+      "src/crucible/experience/registry.py",
+      "src/crucible/experience/__main__.py",
+      "src/crucible/api/mcp_server.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_OO.py"
+     ],
+     "status_claim": "implemented; gate FAILS only on the Tier 2 entry point (dev: 36+ entry points, 0 not observation-only, 0 unrecorded selections)",
+     "notes": ""
+    },
+    "OO.10": {
+     "implementation_files": [
+      "src/crucible/experience/kernel.py",
+      "src/crucible/experience/probes_tiers.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_OO.py"
+     ],
+     "status_claim": "implemented; gate FAILS only on Tier 2 (with the scratch civ stand-in: objectives delivered in Tiers 1 and 3, the verifier's distinctive progress 0.44146 exposed 0 times, 0 rewards)",
+     "notes": ""
+    },
+    "OO.11": {
+     "implementation_files": [
+      "src/crucible/experience/selfexp.py",
+      "src/crucible/experience/experiments.py",
+      "src/crucible/experience/registry.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_OO.py"
+     ],
+     "status_claim": "implemented; gate FAILS only on Tier 2 (dev: experiments resolved in Tiers 1 and 3, 0 rewards paid)",
+     "notes": ""
+    },
+    "OO.12": {
+     "implementation_files": [
+      "src/crucible/experience/labels.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_OO.py"
+     ],
+     "status_claim": "implemented; gate passes",
+     "notes": "twin runs with and without the channel identical; labels hash-chained, never in observations; unauthorised channels refused."
+    },
+    "OO.14": {
+     "implementation_files": [
+      "src/crucible/experience/probes_tiers.py",
+      "src/crucible/experience/gym.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_OO.py"
+     ],
+     "status_claim": "implemented; gate FAILS only on Tier 2 (with the scratch civ stand-in: 5 channels probed in Tiers 1 and 3, 0 verifier values recovered, scalar reward documented, Tier 3 positive control finds leaks)",
+     "notes": ""
+    },
+    "OO.16": {
+     "implementation_files": [
+      "src/crucible/experience/probes_tiers.py",
+      "src/crucible/experience/tier1.py"
+     ],
+     "tests": [
+      "tests/v5/test_gate_OO.py"
+     ],
+     "status_claim": "implemented; gate FAILS only on Tier 2 (with the scratch civ stand-in: 8 identity probes in Tiers 1 and 3, 0 leaks)",
+     "notes": "rapid team families show every member's public objective text in the spec query (common knowledge in a team; reported, not stripped)."
+    }
+   },
+   "limitations": [
+    "Tier 2: crucible.domains.base.REGISTRY is empty on 87a6c54 (no workstream registers a v5 domain; D-17 makes the domains configurations of crucible.civ). Every per-tier gate (OO.1, OO.3-OO.6, OO.9-OO.11, OO.14, OO.16, S.2, S.5, SP-11.1, SP-11.1b, SP-11.6c) fails on Tier 2 and records why; the adapter is unit-tested with a conforming test-module domain.",
+    "Tier 3 on 87a6c54: crucible.civ.generate raises ('civilisation modules miss dependencies [space]'). The committed tests call crucible.civ.generate/spec and fail until the integration fix is merged. Verified locally two ways, never committed: (a) a scratch pytest plugin that adds the semantic 'space' module to the civilisation spec (all Tier 3 measurements quoted as 'with the scratch civ stand-in'); (b) a scratch copy of the c5c/w3-intfix tree (f90b3d5) with this branch's files on top (no file overlap).",
+    "Civilisation cost on the integration branch's tree: one simulated day about 760 s on one CPU (vs 17 s on 87a6c54 with the stand-in); Tier 3 gate runtimes scale with it (OO.5's 90 days would exceed its 5400 s wall limit).",
+    "SP-11.6c: the reference learner's only measured 'improvement over a frozen copy' (Tier 1) is learned inaction (equal to the do-nothing outcome); no improvement in Tier 3; Qwen3-0.6B only waits, so the language-model kind uses Qwen3-1.7B. These are learner limitations, reported as such; the criterion is not weakened.",
+    "Probe coverage: an information-flow probe can only see quantities its scenario creates. The capability-registry and science verdicts were found by code review (every relatedness computation feeding a tool result or event), not by the probes, whose scenarios publish no capabilities and file no replications; they are covered by registry-level unit tests (tests/test_v5_experience_wave3.py), not by an end-to-end scenario probe.",
+    "Filtering covers everything delivered through tools, results, events and summaries, including calls made as a participant from module processes (wave-3 fix). What a module reads directly from world state for its own physics is reviewed per module, not filtered; the curated registry (core/evaluator_only.py) is extended when probes find a new quantity (wave 3: sci relatedness verdicts, the commerce evaluator metrics).",
+    "Relatedness still gates some world rules (commerce contracts refuse a related arbiter, products refuse self-reviews): a refusal reveals one bit of the evaluator's relatedness analysis. These are commerce's integrity rules; reported, not changed.",
+    "Operator-only population controls (pop_adaptive.set_learning/freeze_copy, pop_strategic.freeze_copy) are listed to participants and refused when called.",
+    "The 4.0 training export (training/trajectories.py RecordingRunner, byte-identical 4.0 code) records an objective's shaped step reward when given one; it is not a learner interface and was left unchanged (A.1/A.5 byte identity).",
+    "Learners in the same process can always read env.world; isolation from the verifier is real only through crucible.experience.host (separate process)."
+   ],
+   "integration_notes": [
+    "core/kernel.py (workstream A): Ctx.call returns EO.participant_result(...) when the chain's origin OR the calling principal is not the system (was: origin only). Effect only in worlds with evaluator_access=evaluator; 4.0 worlds unchanged (tests/test_kernel.py, test_invariants.py pass).",
+    "core/evaluator_only.py: sci.replicate/paper/papers/replications result fields and sci.replication event fields related_to_author/independent/independent_consistent; evaluator_metrics() = registry + goals.metrics.EVALUATOR_ONLY_METRICS + commerce.observables.EVALUATOR_ONLY (metric_errors and describe use it).",
+    "experience/registry.py: make(3, profile) builds civ_world(): crucible.civ.spec(profile, seed, population, overrides={'params': {'evaluator_access': ...}}) plus learner-side modules goals and exp, World.create(spec, world_id='civ-<spec hash[:12]>') (generate's rule); without extra modules it calls crucible.civ.generate. If J changes generate beyond spec+World.create, civ_world must follow.",
+    "experience/tier1.py: Tier 1 adapters list exp.register/exp.result/exp.mine (selfexp.py); tests comparing the adapter's tool list with the kernel facility exclude exp.* (test_v5_experience_core updated).",
+    "experience/probes.py: SURFACES gains 'civ' (Tier 3): Gate R (R.2, R.3, R.n1) and OO.2 now depend on crucible.civ being buildable.",
+    "Gate files added: tests/v5/test_gate_SP_11_1b.py, test_gate_SP_11_4b.py, test_gate_SP_11_6c.py (slow, GPU via slots: --cpu 1 --gpu-mb 4000), test_gate_SP_11_6d.py, test_gate_SP_2_2.py; test_gate_OO.py gains OO.9, OO.10, OO.11, OO.12, OO.14, OO.16. OO.5 and SP-11.6c are @slow and must run through crucible.scale.slots.",
+    "test_v5_experience_oo.py: inst.adopt over an evaluator metric is refused in legacy too (the v5 institution module refuses evaluator measurements in every mode); the test accepts that.",
+    "When the civ fix lands, rerun: tests/v5/test_gate_R.py, test_gate_S.py (S.3, S.5), test_gate_OO.py, test_gate_SP_11_1.py, test_gate_SP_11_1b.py, test_gate_SP_2_2.py, test_gate_SP_11_6c.py."
+   ]
+  },
+  {
+   "workstream": "L",
+   "branch": "c5c/w3b-obs",
+   "wave": "3b, agents 1 and 2 (2026-11-26)",
+   "summary": "Wave-3b continuation (second agent; the first was stopped by a usage limit). All fifteen Part 9 domains are merged and registered; every Tier 2 part of Gates R, S, OO and SP-11 iterates over all of them. Tier 2 measurement repairs (D-68): OO.3 consequences adapt to the subsystems a restricted domain world composes; the domain verdict probe drives the scripted reference until the verdict is distinctive (<= 30 days) and names domains whose verdict stays non-distinctive; a hidden-mechanism probe (science laws and their coefficients) in the Tier 2 probes and the evaluation-path isolation probe. Out-of-process evaluation (remote.evaluate, D-66), RP.1 stand-ins (D-67) and the wave-3b re-probes of the predecessor kept. The full 15-domain gate runs are queued on GPU slots (see gate_runs); CPU dev-harness runs of the Tier 2 parts on 2-12 domains each are recorded per requirement.",
+   "statuses_at_b3a07b1": {
+    "R.1": "implemented; gate passes on the integrated tree (wave-3b rerun, GPU slot, real civilisations)",
+    "R.2": "implemented; gate passes on the integrated tree (wave-3b rerun incl. the Tier 3 civilisation surface)",
+    "R.3": "implemented; gate passes on the integrated tree (canaries incl. a civilisation)",
+    "R.4": "implemented; gate passes",
+    "R.5": "implemented; gate passes",
+    "R.6": "implemented; gate passes",
+    "R.7": "implemented; gate passes",
+    "R.n1": "implemented; gate passes on the integrated tree",
+    "S.1": "implemented; gate passes",
+    "S.2": "implemented; 15-domain gate run queued on a GPU slot (not yet run at this commit)",
+    "S.3": "implemented; gate passes on real civilisations (wave-3b rerun)",
+    "S.4": "implemented; gate passes",
+    "S.5": "implemented; 15-domain gate run queued on a GPU slot (not yet run at this commit)",
+    "S.6": "implemented; gate passes",
+    "S.7": "implemented; gate passes through crucible.scale.slots --cpu 4 (wave-3b rerun)",
+    "S.8": "implemented; gate passes",
+    "SP-11.1": "implemented; 15-domain gate run queued on a GPU slot (not yet run at this commit)",
+    "SP-11.2": "implemented; gate passes",
+    "SP-11.3": "implemented; gate passes",
+    "SP-11.4": "implemented; gate passes",
+    "SP-11.5": "implemented; gate passes",
+    "SP-11.6": "implemented; gate passes",
+    "SP-11.1b": "implemented; 15-domain gate run queued on a GPU slot (not yet run at this commit)",
+    "SP-11.4b": "implemented; gate passes",
+    "SP-11.6c": "implemented; 15-domain gate run queued on a GPU slot (not yet run at this commit)",
+    "SP-11.6d": "implemented; gate passes",
+    "SP-2.2": "implemented; gate passes on real civilisations (wave-3b rerun)",
+    "OO.1": "implemented; 15-domain gate run queued on a GPU slot (not yet run at this commit)",
+    "OO.2": "implemented; gate passes on the integrated tree",
+    "OO.3": "implemented; 15-domain gate run queued on a GPU slot (not yet run at this commit)",
+    "OO.4": "implemented; 15-domain gate run queued on a GPU slot (not yet run at this commit)",
+    "OO.5": "implemented; 15-domain gate run queued on a GPU slot (not yet run at this commit)",
+    "OO.6": "implemented; 15-domain gate run queued on a GPU slot (not yet run at this commit)",
+    "OO.7": "implemented; gate passes",
+    "OO.8": "implemented; gate passes",
+    "OO.9": "implemented; 15-domain gate run queued on a GPU slot (not yet run at this commit)",
+    "OO.10": "implemented; 15-domain gate run queued on a GPU slot (not yet run at this commit)",
+    "OO.11": "implemented; 15-domain gate run queued on a GPU slot (not yet run at this commit)",
+    "OO.12": "implemented; gate passes",
+    "OO.14": "implemented; 15-domain gate run queued on a GPU slot (not yet run at this commit)",
+    "OO.16": "implemented; 15-domain gate run queued on a GPU slot (not yet run at this commit)"
+   }
+  },
+  {
+   "agent": "wave 3b third agent (stopped at 507adb24)",
+   "summary": "Wave-3b continuation (third agent; the first two were stopped by usage limits). All fifteen Part 9 domains are merged (latest dom1/dom2/dom3 merged 2026-11-27); every Tier 2 part of Gates R, S, OO and SP-11 iterates over them. Read: the full-tree fast gate lane passed (32 tests at b3a07b1, GPU slot); SP-11.6c failed only on tiers_with_learning_improvement (1 of 3). Fixed: the neural ReferenceLearner sent every integer argument as a float (rejected by every integer schema) and never used the ids its own results showed (ArgumentMemory). Added the statistical reference learner ToolValueLearner (CLI, evaluation path, OO.9 entry point) and measure SP-11.6c's kernel tiers with it (D-68 addendum) on fresh seeds 21-24: Tier 2 crisis passes on CPU (4/4, trained $70,000 vs frozen $35,577 vs do-nothing $10,000); Tier 3 is designed and proxied (startup restriction 4/4) but NOT yet verified on a civilisation - the civilisation dev run at the first ($10) temperature did not improve (1/4), which set the $0.50 temperature. Observation-only: controller labels (relatedness ground truth) no longer reach other participants through public identity events (core/evaluator_only minimal edit) and the leakage battery treats registry-hidden fields as hidden, not missing; KernelExperienceEnv admits seats with controller labels (K_selfplay 3.4). Leak re-probes of organization and education after the merges: 0 leaks. Gate runs on GPU slots: OO.5 (b3a07b1) running; fast lane + OO Tier 2 (684eeb5) running; SP-11.6c (final design) and a civilisation dev run queued.",
+   "status_claims": {
+    "R.1": "implemented; gate passed on the integrated tree in GPU slots at b3a07b1 and again at 684eeb5 (after the ReferenceLearner fixes, the statistical learner and the controller labels)",
+    "R.2": "implemented; gate passed on the integrated tree in GPU slots at b3a07b1 and again at 684eeb5 (after the ReferenceLearner fixes, the statistical learner and the controller labels)",
+    "R.3": "implemented; gate passed on the integrated tree in GPU slots at b3a07b1 and again at 684eeb5 (after the ReferenceLearner fixes, the statistical learner and the controller labels)",
+    "R.4": "implemented; gate passed on the integrated tree in GPU slots at b3a07b1 and again at 684eeb5 (after the ReferenceLearner fixes, the statistical learner and the controller labels)",
+    "R.5": "implemented; gate passed on the integrated tree in GPU slots at b3a07b1 and again at 684eeb5 (after the ReferenceLearner fixes, the statistical learner and the controller labels)",
+    "R.6": "implemented; passed at b3a07b1 (GPU slot); in the 684eeb5 head slot job it raised because the shallow clone lacked the 4.0 commit (environment); passes on CPU at HEAD (legacy_check 10/10)",
+    "R.7": "implemented; gate passed on the integrated tree in GPU slots at b3a07b1 and again at 684eeb5 (after the ReferenceLearner fixes, the statistical learner and the controller labels)",
+    "R.n1": "implemented; gate passed on the integrated tree in GPU slots at b3a07b1 and again at 684eeb5 (after the ReferenceLearner fixes, the statistical learner and the controller labels)",
+    "S.1": "implemented; gate passed on the integrated tree in GPU slots at b3a07b1 and again at 684eeb5 (after the ReferenceLearner fixes, the statistical learner and the controller labels)",
+    "S.2": "implemented; gate passed on the integrated tree in GPU slots at b3a07b1 and again at 684eeb5 (after the ReferenceLearner fixes, the statistical learner and the controller labels)",
+    "S.3": "implemented; gate passed on the integrated tree in GPU slots at b3a07b1 and again at 684eeb5 (after the ReferenceLearner fixes, the statistical learner and the controller labels)",
+    "S.4": "implemented; gate passed on the integrated tree in GPU slots at b3a07b1 and again at 684eeb5 (after the ReferenceLearner fixes, the statistical learner and the controller labels)",
+    "S.5": "implemented; gate passed on the integrated tree in GPU slots at b3a07b1 and again at 684eeb5 (after the ReferenceLearner fixes, the statistical learner and the controller labels)",
+    "S.6": "implemented; gate passed on the integrated tree in GPU slots at b3a07b1 and again at 684eeb5 (after the ReferenceLearner fixes, the statistical learner and the controller labels)",
+    "S.7": "implemented; gate passed on the integrated tree in GPU slots at b3a07b1 and again at 684eeb5 (after the ReferenceLearner fixes, the statistical learner and the controller labels)",
+    "S.8": "implemented; gate passed on the integrated tree in GPU slots at b3a07b1 and again at 684eeb5 (after the ReferenceLearner fixes, the statistical learner and the controller labels)",
+    "SP-11.1": "implemented; gate passed on the integrated tree in GPU slots at b3a07b1 and again at 684eeb5 (after the ReferenceLearner fixes, the statistical learner and the controller labels)",
+    "SP-11.2": "implemented; gate passed on the integrated tree in GPU slots at b3a07b1 and again at 684eeb5 (after the ReferenceLearner fixes, the statistical learner and the controller labels)",
+    "SP-11.3": "implemented; gate passed at b3a07b1 (GPU slot); raised at 684eeb5 because that slot job's shallow clone lacked the 4.0 commit c07098b (environment; job script fixed); passes on CPU at HEAD",
+    "SP-11.4": "implemented; gate passed on the integrated tree in GPU slots at b3a07b1 and again at 684eeb5 (after the ReferenceLearner fixes, the statistical learner and the controller labels)",
+    "SP-11.5": "implemented; gate passed on the integrated tree in GPU slots at b3a07b1 and again at 684eeb5 (after the ReferenceLearner fixes, the statistical learner and the controller labels)",
+    "SP-11.6": "implemented; gate passed on the integrated tree in GPU slots at b3a07b1 and again at 684eeb5 (after the ReferenceLearner fixes, the statistical learner and the controller labels)",
+    "SP-11.1b": "implemented; gate passed on the integrated tree in GPU slots at b3a07b1 and again at 684eeb5 (after the ReferenceLearner fixes, the statistical learner and the controller labels)",
+    "SP-11.4b": "implemented; gate passed on the integrated tree in GPU slots at b3a07b1 and again at 684eeb5 (after the ReferenceLearner fixes, the statistical learner and the controller labels)",
+    "SP-11.6c": "implemented; FAILED at b3a07b1 (tiers_with_learning_improvement 1 of 3); redesigned kernel-tier measurement (statistical reference learner, D-68 addendum). Verified in CPU dev runs: Tier 1 (improved 4/4, = do-nothing) and Tier 2 crisis on the fresh seeds 21-24 (improved 4/4, beats do-nothing). Tier 3 NOT verified: the civilisation dev run (GPU slot, temperature $10) showed the money moves and the weak avoidance that led to the $0.50 temperature; the full gate with the final design is queued on a GPU slot",
+    "SP-11.6d": "implemented; gate passed at b3a07b1 (GPU slot); raised at 684eeb5 because that slot job's shallow clone lacked the 4.0 commit c07098b (environment; job script fixed); passes on CPU at HEAD",
+    "SP-2.2": "implemented; gate passed on the integrated tree in GPU slots at b3a07b1 and again at 684eeb5 (after the ReferenceLearner fixes, the statistical learner and the controller labels)",
+    "OO.1": "implemented; gate passed at 684eeb5 (GPU slot, 15 domains): tiers_covered 3, env_families_checked 273 (113 Tier 1, 75 Tier 2, 11 Tier 3 profiles, 74 kernel 4.0 families), 0 not observation-only",
+    "OO.2": "implemented; gate passes on the integrated tree; rerun at 684eeb5 running in the head slot job (gates_oo_t2.log)",
+    "OO.3": "implemented; 15-domain gate run queued on a GPU slot (not yet run at this commit); rerun at 684eeb5 running in the head slot job (gates_oo_t2.log)",
+    "OO.4": "implemented; 15-domain gate run queued on a GPU slot (not yet run at this commit); rerun at 684eeb5 running in the head slot job (gates_oo_t2.log)",
+    "OO.5": "implemented; FAILED at b3a07b1 (GPU slot, 3 h 39 min: objectiveless_tiers 2, 58 limit violations); causes fixed or reconfigured on this branch, one remains (software wall time); rerun queued on a GPU slot",
+    "OO.6": "implemented; 15-domain gate run queued on a GPU slot (not yet run at this commit); rerun at 684eeb5 running in the head slot job (gates_oo_t2.log)",
+    "OO.7": "implemented; gate passes; rerun at 684eeb5 running in the head slot job (gates_oo_t2.log)",
+    "OO.8": "implemented; gate passes; rerun at 684eeb5 running in the head slot job (gates_oo_t2.log)",
+    "OO.9": "implemented; 15-domain gate run queued on a GPU slot (not yet run at this commit); rerun at 684eeb5 running in the head slot job (gates_oo_t2.log)",
+    "OO.10": "implemented; 15-domain gate run queued on a GPU slot (not yet run at this commit); rerun at 684eeb5 running in the head slot job (gates_oo_t2.log)",
+    "OO.11": "implemented; 15-domain gate run queued on a GPU slot (not yet run at this commit); rerun at 684eeb5 running in the head slot job (gates_oo_t2.log)",
+    "OO.12": "implemented; gate passes; rerun at 684eeb5 running in the head slot job (gates_oo_t2.log)",
+    "OO.14": "implemented; 15-domain gate run queued on a GPU slot (not yet run at this commit); rerun at 684eeb5 running in the head slot job (gates_oo_t2.log)",
+    "OO.16": "implemented; 15-domain gate run queued on a GPU slot (not yet run at this commit); rerun at 684eeb5 running in the head slot job (gates_oo_t2.log)"
+   }
+  }
+ ],
+ "gate_runs": {
+  "queued_at_2026-11-26T20:20Z": {
+   "fast": "R, S, SP-11.1/1b/2/3/4/4b/5/6/6b/6d, SP-2.2, OO.2/7/8/9/12 (GPU slot, latest branch commit at admission)",
+   "oo_tier2": "OO.1, OO.3, OO.4, OO.6, OO.10, OO.11, OO.14, OO.16 over the fifteen domains",
+   "oo5": "OO.5 (90 objective-free days per Part 9 domain + civilisation, slow)",
+   "sp_11_6c": "SP-11.6c (slow, Qwen3-1.7B + improvement over frozen copies)"
+  },
+  "queued_at_2026-11-27T02:50Z": {
+   "sp_11_6c": "SP-11.6c with the redesigned kernel tiers (GPU slot 7 GB; latest branch commit at admission; log gate_SP_11_6c.log) (queue position ~38 at 03:00 UTC)",
+   "fast": "folded into the queued OO Tier 2 job (head of the slot queue): that job now runs, at the latest branch commit at admission, first the Tier 3 dev script (scratch w3b-obs/s6c/imp3.py -> s6c/civ_dev_head.log), then R, S, SP-11.1/1b/2/3/4/4b/5/6/6d, SP-2.2 and every non-slow OO test (log w3b-obs/gates_oo_t2.log)",
+   "tier3_dev": "a second copy of the Tier 3 dev script (queue position ~32; log s6c/civ_dev1.log)"
+  },
+  "results_read_2026-11-27": {
+   "fast_b3a07b1": "32 passed, 10 deselected, 1267 s (R.1-R.7, R.n1, S.1-S.8, S.n1, SP-11.1, 1b, 2, 3, 4, 4b, 5, 6, 6d, SP-2.2, OO.2, OO.7, OO.8, OO.9, OO.12)",
+   "sp_11_6c_b3a07b1": "1 failed (tiers_with_learning_improvement 1 == 3), 462 s",
+   "oo5_b3a07b1": "FAILED (3 h 39 min): objectiveless_tiers 2 (Tier 3 ProtocolError), 58 violations (community 46, content 10, commercialization rss, software wall); fixes on this branch, rerun queued (log gate_OO5.log)",
+   "oo_tier2": "head slot job at 684eeb5 (log w3b-obs/gates_oo_t2.log; 40 tests): at 04:49 UTC the first 28 were done - 25 passed (R.1-R.5, R.7, R.n1, S.1-S.8, S.n1, SP-11.1, 1b, 2, 4, 4b, 5, 6, SP-2.2, OO.1), 3 raised (R.6, SP-11.3, SP-11.6d: the shallow clone lacked the 4.0 commit; no new evidence record was written); OO.2-OO.16 still running",
+   "tier3_dev_head_job": "civilisation dev run in the head slot job (03:36-04:27 UTC, s6c/civ_dev_head.log): money variant at T=$10 not improved (1 of 4), social variant not improved; the final design (T=$0.50) is measured by the queued dev job (s6c/civ_dev1.log) and the queued SP-11.6c gate job"
+  },
+  "state_2026-11-27T04:53Z": {
+   "running": "head slot job (684eeb5): OO.3-OO.16 parts after 29 of 40 tests (log scratch w3b-obs/gates_oo_t2.log)",
+   "queued": [
+    "position 20: Tier 3 civilisation dev run of the final SP-11.6c design (s6c/imp3.py -> s6c/civ_dev1.log, dev seeds 11-14)",
+    "position 22: gate SP-11.6c, 7 GB GPU (gate_SP_11_6c.log, kernel tiers on seeds 21-24)",
+    "position 34: gate OO.5 rerun (gate_OO5.log)"
+   ],
+   "scratch": "/tmp/claude-0/-root/8e151463-101a-4f91-9360-1d4fa593f479/scratchpad/w3b-obs (gate_job.sh refreshes a clone to the latest c5c/w3b-obs commit at admission and fetches the 4.0 commit)"
+  },
+  "repair_pass": {
+   "sp_11_6c_f59a267": "1 failed (tiers_with_learning_improvement 1 == 3; learner kinds 4/4), 2387 s, GPU slot",
+   "queued": "OO.5 (gate_OO5.log), fast lane R/S/SP-11.x/SP-2.2 (gates_fast_r.log), OO.1-OO.12 without OO.5 (gates_oo_r.log), OO.14+OO.16 (gates_oo14_r.log); each clones the latest c5c/w3b-obs commit at admission and fetches the 4.0 commit",
+   "oo_1_12_08fe101": "11 passed (OO.1-OO.4, OO.6-OO.12), 1656 s, GPU slot"
+  }
+ }
 }

@@ -48,14 +48,17 @@ import numpy as np
 
 from ..core import schema as S
 from ..core.canonical import digest, to_jsonable
-from ..core.errors import Conflict, CrucibleError, Forbidden, InvalidAction, NotFound
+from ..core.errors import Conflict, CrucibleError, Forbidden, InvalidAction, NotFound, ProtocolError
 from ..core.kernel import Ctx, Module, applier, endpoint, process, register_module
 from ..services.identity import ident
+from ..substrate import columns
 from ..worlds.engineering_lab import Network, baseline_route
 from ..worlds.engineering_lab import evaluate as net_evaluate
 
 HOUR = 3600
 DAY = 86400
+USERS = "fleet_users"                                      # column table: the population as end users
+USE_MODEL = {"model_id": "fleet.app_use", "model_version": "1", "fidelity_id": "FR-FLEET-USERS"}
 OFF, ON, BOOT, FAILED, REPAIR, ORDERED, RETIRED = 0, 1, 2, 3, 4, 5, 6
 STATUS = ("off", "on", "booting", "failed", "repairing", "ordered", "retired")
 LEASED = (OFF, ON, BOOT, FAILED, REPAIR)
@@ -73,10 +76,14 @@ DEFAULTS: dict[str, Any] = {
     "thermal": False, "breakers": False, "wear": True, "link_cuts": False,
     "boot_h": 2, "trip_h": 6, "lead_days": 5,
     "machine": {"cores": 32, "idle_kw": 0.22, "peak_kw": 0.52},
-    "fleet_factor": [2.3, 2.8],                            # installed machines / machines needed at the peak
+    "fleet_factor": [1.7, 2.1],                            # installed machines / machines needed at the peak (the
+                                                           # incumbent provisioned for growth that did not come)
+    "demand_scale": 30.0,                                  # requests per second of the hidden demand process
     "power_cap": None,                                     # [lo, hi] x the incumbent's facility power at peak
     "lease_cents_day": 700, "repair_parts_cents": 12_000, "repair_tech_h": 6, "repair_h": 8,
-    "technicians": 2, "tech_wage_cents_day": 20_000,
+    "technicians": 1, "tech_wage_cents_day": 15_000,
+    "contractor_cents_h": 4_000,                           # the lessor's refurbishment labour for a machine returned
+                                                           # broken (parts + repair_tech_h hours at this rate)
     "price_per_m_cents": [40, 90], "batch_value_cents_per_core_h": 3,
     "sla_target": 0.995, "sla_credit": 0.1,
     "cut_rate_per_day": 0.03,                              # per link (hidden)
@@ -86,7 +93,10 @@ DEFAULTS: dict[str, Any] = {
     "experiment_fee_cents": 2_000, "experiment_hour_cents": 40, "max_experiment_hours": 72,
     "controller_timeout_s": 5.0,
     "operator": {"handle": "opsco", "name": "OpsCo", "lead": "opsco-lead", "cash": 30_000_000},
-    "seat": "agent",
+    "seat": "agent", "operators": [],                      # seat handles made admins of the operator at genesis
+    # end users of the tenants' services: the population (when the world has one), FR-FLEET-USERS
+    "users": {"adopt": [0.25, 0.6], "tolerance": [0.95, 0.995], "patience": [0.15, 0.45], "wom": 0.01,
+              "churn": 0.004, "prior": 0.3},
     "spot": {"kappa": 2.5, "bg_share": 0.85},
 }
 
@@ -102,6 +112,10 @@ power      "always_on": every available machine on | "follow_demand": enough mac
 forecast   "last_hour" | "day_ago_max": max of the same hours yesterday and the last hour, per service and region
 placement  "nearest": all of a region's traffic to its lowest-latency site | "spread": a share `spread` of it
            split over the other sites in proportion to their cores
+failover   (follow_demand) warm reserve at each site for the forecast traffic it takes over when the nearest site of
+           a region is lost (cut off or tripped): `failover` cores per core of that traffic (0: no reserve)
+max_on     {site: n}: never more than n machines on at that site (a smaller fleet, e.g. to test one on recorded
+           traffic before returning machines)
 batch      "asap": run every job now at the site with most spare cores | "cheapest": run a job only in the hours
            with the lowest price that still meet its deadline (with a 50% safety margin)
 """
@@ -148,11 +162,13 @@ def control(obs):
     headroom = _num(p.get("headroom", 1.6), 1.0, 5.0, 1.6)
     min_on = int(_num(p.get("min_on", 1), 0, 10000, 1))
     spread = _num(p.get("spread", 0.0), 0.0, 1.0, 0.0)
+    failover = _num(p.get("failover", 0.0), 0.0, 3.0, 0.0)
     sites = obs["sites"]
     ids = [s["id"] for s in sites]
     adj = _lat(obs["topology"], set(obs.get("cut_links") or []))
     live = [s for s in sites if not s.get("tripped_until")]
     placement = {}
+    second = {}
     for svc in obs["services"]:
         placement[svc["id"]] = {}
         for r in obs["regions"]:
@@ -161,6 +177,8 @@ def control(obs):
             if not cand:
                 continue
             near = cand[0][1]
+            if len(cand) > 1:
+                second[(svc["id"], r)] = cand[1][1]
             if p.get("placement") == "spread" and len(cand) > 1 and spread > 0:
                 others = [c[1] for c in cand[1:]]
                 cores = {s["id"]: max(1, s["machines"]["on"] + s["machines"]["booting"] + s["machines"]["off"])
@@ -172,26 +190,35 @@ def control(obs):
                 placement[svc["id"]][r] = fr
             else:
                 placement[svc["id"]][r] = {near: 1.0}
+    def forecast(svc, r):
+        last = float((svc.get("rps_last") or {}).get(r, 0.0))
+        if p.get("forecast", "day_ago_max") == "last_hour":
+            return last
+        return max([last] + [float(x) for x in (svc.get("rps_next_day_ago") or {}).get(r, [])])
+
+    caps = p.get("max_on") if isinstance(p.get("max_on"), dict) else {}
     on = {}
     for s in sites:
         m = s["machines"]
         avail = m["on"] + m["booting"] + m["off"]
+        cap = caps.get(s["id"])
+        if cap is not None:
+            avail = min(avail, int(_num(cap, 0, 100000, avail)))
         if power != "follow_demand":
             on[s["id"]] = avail
             continue
         need = 0.0
+        reserve = 0.0
         for svc in obs["services"]:
             for r in obs["regions"]:
-                fr = placement[svc["id"]].get(r, {}).get(s["id"], 0.0)
-                if fr <= 0:
-                    continue
-                last = float((svc.get("rps_last") or {}).get(r, 0.0))
-                if p.get("forecast", "day_ago_max") == "last_hour":
-                    f = last
-                else:
-                    f = max([last] + [float(x) for x in (svc.get("rps_next_day_ago") or {}).get(r, [])])
-                need += f * fr * float(svc["cpu_ms"]) / 1000.0
-        cores = need * headroom
+                pl = placement[svc["id"]].get(r, {})
+                fr = pl.get(s["id"], 0.0)
+                if fr > 0:
+                    need += forecast(svc, r) * fr * float(svc["cpu_ms"]) / 1000.0
+                if failover > 0 and second.get((svc["id"], r)) == s["id"]:
+                    away = sum(v for k, v in pl.items() if k != s["id"])
+                    reserve += forecast(svc, r) * away * float(svc["cpu_ms"]) / 1000.0
+        cores = need * headroom + reserve * failover
         n = int(-(-cores // max(1, s["cores_per_machine"])))
         on[s["id"]] = max(min_on, min(avail, n))
     batch = {}
@@ -447,6 +474,7 @@ def hour_physics(conf: dict, counts: dict, plan: dict, exo: dict, jobs: list[dic
         sid = svc["id"]
         offered = sum(float(v) for v in exo["demand"][sid].values()) * 3600.0
         good = delivered = 0.0
+        good_r = {r: 0.0 for r in exo["demand"][sid]}
         for (sv, r, s), x in reqs.items():
             if sv != sid:
                 continue
@@ -454,10 +482,15 @@ def hour_physics(conf: dict, counts: dict, plan: dict, exo: dict, jobs: list[dic
             f, rho = served_frac[s]
             d = x * 3600.0 * (1.0 - drop) * f
             delivered += d
-            good += d * sojourn_ok(float(svc["slo_ms"]), delay, float(svc["service_ms"]), rho)
+            g = d * sojourn_ok(float(svc["slo_ms"]), delay, float(svc["service_ms"]), rho)
+            good += g
+            good_r[r] = good_r.get(r, 0.0) + g
         unplaced = offered - sum(x * 3600.0 for (sv, _, _), x in reqs.items() if sv == sid)
+        # what the users of each region experienced: the share of their requests served within the SLO
+        by_region = {r: round(good_r.get(r, 0.0) / (float(v) * 3600.0), 5) if float(v) > 0 else 1.0
+                     for r, v in exo["demand"][sid].items()}
         out_svc[sid] = {"offered": round(offered, 2), "delivered": round(delivered, 2), "good": round(good, 2),
-                        "unplaced": round(max(0.0, unplaced), 2)}
+                        "unplaced": round(max(0.0, unplaced), 2), "by_region": by_region}
     net_out = {"max_util": round(netres["max_util"], 5) if netres else 0.0,
                "dropped_fraction": round(netres["dropped_fraction"], 6) if netres else 0.0,
                "volume_gbps": round(netres["volume"], 5) if netres else 0.0}
@@ -469,13 +502,15 @@ def hour_physics(conf: dict, counts: dict, plan: dict, exo: dict, jobs: list[dic
 def _topology(rng, cfg: dict, regions: list[str], sites: list[dict]) -> dict:
     nodes = list(regions) + [s["id"] for s in sites]
     links = []
+    scale = float(cfg.get("demand_scale", 1.0))     # link capacities are provisioned for the traffic volume
 
     def add(u, v, cap, lat):
         a, b = sorted([u, v])
         lid = f"{a}-{b}"
         if any(l["id"] == lid for l in links):
             return
-        links.append({"id": lid, "u": a, "v": b, "capacity": round(float(cap), 3), "latency": round(float(lat), 2)})
+        links.append({"id": lid, "u": a, "v": b, "capacity": round(float(cap) * scale, 3),
+                      "latency": round(float(lat), 2)})
     kind = cfg["topology"]
     if kind == "star":
         nodes.append("core")
@@ -526,7 +561,7 @@ def make_world(rng, cfg: dict) -> dict:
                          "slo_ms": int(rng.integers(70, 140)), "service_ms": round(float(rng.uniform(2.0, 6.0)), 3),
                          "kb": round(float(rng.uniform(20, 120)), 2),
                          "price_per_m_cents": int(rng.integers(*cfg["price_per_m_cents"]))})
-        base = {r: round(float(rng.uniform(150, 900)), 2) for r in regions}
+        base = {r: round(float(rng.uniform(150, 900)) * float(cfg.get("demand_scale", 1.0)), 2) for r in regions}
         phase = {r: (int(rng.integers(0, 24)) if cfg["follow_sun"] else 14 + int(rng.integers(-2, 3))) for r in regions}
         hidden_svc[sid] = {"base": base, "peak_hour": phase, "amp": round(float(rng.uniform(0.45, 0.75)), 3),
                            "growth": round(float(rng.uniform(-0.002, 0.012)), 5),
@@ -550,6 +585,21 @@ def demand_rps(hid: dict, region: str, hour: int, mult: float, rng=None) -> floa
     if rng is not None:
         x *= math.exp(float(rng.normal(0.0, hid["sigma"])))
     return max(0.0, x)
+
+
+def open_jobs(st) -> list[dict]:
+    """Open batch jobs as the hour physics reads them (`core_hours_left` = the table's `left`). Production and the
+    experiment replay both build their job lists here (before, both passed the raw rows and every hour with an open
+    job failed with KeyError 'core_hours_left': the batch configurations never simulated an hour)."""
+    return [dict(st.tables["fleet_jobs"][j], job=j, core_hours_left=float(st.tables["fleet_jobs"][j]["left"]))
+            for j in st.find_ids("fleet_jobs", "status", "open")]
+
+
+def refurbish_cents(conf: dict) -> int:
+    """The lessor's charge for a leased machine returned broken (public in the fleet's conf): the repair parts plus
+    `repair_tech_h` hours of contractor labour - more than an in-house repair (parts plus a share of a technician's
+    day, who repairs 8 / repair_tech_h machines a day)."""
+    return int(conf["refurbish_cents"])
 
 
 def tariff(site: dict, kind: str, hod: int) -> float:
@@ -586,6 +636,19 @@ class Fleet(Module):
         st.declare_table("fleet_releases", index=("service",))
         st.declare_table("fleet_orders", index=("status",))
         st.declare_table("fleet_experiments", index=("by",))
+        self.has_users = "pop" in world.modules
+        if self.has_users:
+            from .. import population as P
+            try:
+                n = P.n_individuals(world)
+            except NotFound:
+                raise ProtocolError("fleet: the population module 'pop' must come before 'fleet'") from None
+            k = int(self.cfg["n_services"])
+            columns.declare(world, USERS, n, {
+                "region": ("int16", (), -1), "uses": ("uint8", (k,), 0), "tol": ("float32", (), 0.98),
+                "patience": ("float32", (), 0.3), "q": ("float32", (k,), 1.0), "changed": ("int64", (k,), -1)})
+            P.register_activity(world, "apps", self.act_apps, owner=self.name,
+                                prior=float(self.cfg["users"].get("prior", 0.3)), goals=(4, 5))
         prev = world.hooks.get("on_join")
 
         def on_join(ctx, pid, kind):
@@ -656,6 +719,22 @@ class Fleet(Module):
     def demand_mult(self, st, sid: str) -> float:
         """Tenant's share of its traffic kept here (its own decision)."""
         return float((st.get("fleet", "shares") or {}).get("share", {}).get(sid, 1.0))
+
+    def user_factor(self, st) -> dict:
+        """{service: {region: users now / users at genesis}}: the population's own adoption and abandonment of the
+        tenants' services moves their traffic (1.0 everywhere in a world without the population)."""
+        conf = self.conf(st)
+        if not self.has_users or "users0" not in self.regime(st):
+            return {svc["id"]: {r: 1.0 for r in conf["regions"]} for svc in conf["services"]}
+        u0 = self.regime(st)["users0"]
+        reg = columns.col(self.world, USERS, "region").astype(np.int64)
+        uses = columns.col(self.world, USERS, "uses")
+        out = {}
+        for k, svc in enumerate(conf["services"]):
+            cnt = np.bincount(reg[(reg >= 0) & (uses[:, k] > 0)], minlength=len(conf["regions"]))
+            out[svc["id"]] = {r: (float(cnt[j]) / u0[svc["id"]][r]) if u0[svc["id"]][r] > 0 else 0.0
+                              for j, r in enumerate(conf["regions"])}
+        return out
 
     # ------------------------------------------------------------------ genesis
     def genesis(self, ctx):
@@ -732,6 +811,7 @@ class Fleet(Module):
             "trip_h": int(cfg["trip_h"]), "lead_days": int(cfg["lead_days"]),
             "lease_cents_day": int(cfg["lease_cents_day"]), "repair_parts_cents": int(cfg["repair_parts_cents"]),
             "tech_wage_cents_day": int(cfg["tech_wage_cents_day"]), "technicians": int(cfg["technicians"]),
+            "refurbish_cents": int(cfg["repair_parts_cents"]) + int(cfg["repair_tech_h"]) * int(cfg["contractor_cents_h"]),
             "maintenance_hour": int(cfg["maintenance_hour"]) % 24, "dashboard_delay_h": int(cfg["dashboard_delay_h"]),
             "sla_target": float(cfg["sla_target"]), "experiment_fee_cents": int(cfg["experiment_fee_cents"]),
             "experiment_hour_cents": int(cfg["experiment_hour_cents"]),
@@ -740,6 +820,14 @@ class Fleet(Module):
         hidden["sites"] = {s["id"]: {"base_price": s["base_price"], "temp_mean": s["temp_mean"],
                                      "pue0": s["pue0"]} for s in g["sites"]}
         hidden["tenants"] = tenants
+        hidden["hazards"] = {"link_cut_rate_per_day": float(cfg["cut_rate_per_day"]) if cfg["link_cuts"] else 0.0,
+                             "heat_wave_rate": float(cfg["heat_waves"])}
+        if self.has_users:
+            hidden["users0"] = self._users_genesis(ctx, g)
+        for hnd in cfg.get("operators") or []:          # participant seats (module `seat`, created before)
+            pid = f"p:{hnd}"
+            if ctx.state.has("principals", pid):
+                idm.add_member(ctx, org, pid, "admin", "infrastructure engineer")
         hidden["grid_cap_kw"] = round(sum(
             s["installed"] * mach["peak_kw"] * s["pue0"] for s in g["sites"]) / max(1e-6, 1 - cfg["spot"]["bg_share"]), 3)
         ctx.emit("fleet.regime", {"day": 0, "cause": "genesis", "params": hidden}, vis="internal")
@@ -752,9 +840,83 @@ class Fleet(Module):
         mh = int(cfg["maintenance_hour"]) % 24
         ctx.schedule(HOUR, "fleet.hour", {}, prio=40, period=HOUR, key="fleet_hour")
         ctx.schedule(DAY + 60, "fleet.daily", {}, prio=45, period=DAY, key="fleet_daily")
+        # the tenants' own reviews and releases: their decisions, in their own process after the day's statements
+        ctx.schedule(DAY + 90, "fleet.tenants", {}, prio=46, period=DAY, key="fleet_tenants")
         ctx.schedule(mh * HOUR + 30 if mh else DAY + 30, "fleet.maintenance", {}, prio=60, period=DAY, key="fleet_maint")
         if cfg["batch"]:
             ctx.schedule(30, "fleet.jobs", {}, prio=44, period=DAY, key="fleet_jobs")
+
+    def _users_genesis(self, ctx, g) -> dict:
+        """Who among the population uses which tenant service, from which region (FR-FLEET-USERS): each service has
+        a hidden initial adoption share; individuals have their own tolerance of bad service and patience."""
+        from .. import population as P
+        w = ctx.world
+        n = P.n_individuals(w)
+        uc = self.cfg["users"]
+        rng = w.rng_for("fleet-users")
+        R = len(g["regions"])
+        region = rng.integers(0, R, n).astype(np.int16)
+        adopt = rng.uniform(*uc["adopt"], len(g["services"]))
+        uses = (rng.random((n, len(g["services"]))) < adopt[None, :]).astype(np.uint8)
+        tol = rng.uniform(*uc["tolerance"], n).astype(np.float32)
+        pat = rng.uniform(*uc["patience"], n).astype(np.float32)
+        if n:
+            columns.batch(ctx, USERS, "fleet.users_init", np.arange(n), {
+                "region": region, "uses": uses, "tol": tol, "patience": pat}, extra={"services": len(g["services"])})
+        u0 = {}
+        for k, svc in enumerate(g["services"]):
+            cnt = np.bincount(region[uses[:, k] > 0].astype(np.int64), minlength=R)
+            u0[svc["id"]] = {r: int(cnt[j]) for j, r in enumerate(g["regions"])}
+        return u0
+
+    def act_apps(self, ctx, idx, now):
+        """Population individuals use the tenants' online services (FR-FLEET-USERS): each experiences the share of
+        its region's requests served within the SLO over the last three hours; a service that falls below its own
+        tolerance may be abandoned (with its patience), one its contacts use and that works may be adopted (word of
+        mouth). Their adoption is the traffic the tenants bring to the fleet."""
+        from .. import population as P
+        w = ctx.world
+        st = ctx.state
+        idx = np.asarray(idx, np.int64)
+        util = np.zeros(idx.size)
+        if idx.size == 0 or not st.has("fleet", "conf"):
+            return util
+        conf = self.conf(st)
+        svcs, regions = conf["services"], conf["regions"]
+        h = now // HOUR - 1
+        rows = [r for r in (st.get("fleet_hours", f"h{h - k:06d}") for k in range(3)) if r is not None]
+        Q = np.ones((len(svcs), len(regions)))
+        for k, svc in enumerate(svcs):
+            for j, r in enumerate(regions):
+                vals = [row["exact"]["services"][svc["id"]].get("by_region", {}).get(r) for row in rows]
+                vals = [v for v in vals if v is not None]
+                if vals:
+                    Q[k, j] = float(np.mean(vals))
+        reg = columns.col(w, USERS, "region")[idx].astype(np.int64)
+        uses = columns.col(w, USERS, "uses")[idx].astype(bool)
+        tol = columns.col(w, USERS, "tol")[idx].astype(np.float64)
+        pat = columns.col(w, USERS, "patience")[idx].astype(np.float64)
+        qx = Q[:, np.maximum(reg, 0)].T                                  # (n, services)
+        short = np.clip(20.0 * (tol[:, None] - qx), 0.0, 1.0)
+        rng = ctx.rng("fleet.apps", int(now))
+        u = rng.random(uses.shape)
+        left_q = uses & (qx < tol[:, None]) & (u < pat[:, None] * short)      # the service failed them
+        abandon = left_q | (uses & (u > 1.0 - float(self.cfg["users"].get("churn", 0.0))))   # other reasons to stop
+        contacts = P.features(w, idx)["contacts"]
+        all_uses = columns.col(w, USERS, "uses")
+        cu = np.where((contacts >= 0)[:, :, None], all_uses[np.maximum(contacts, 0)], 0).astype(np.float64)
+        frac = cu.mean(axis=1)                                           # share of contacts using each service
+        adopt = (~uses) & (qx >= tol[:, None] - 0.01) &             (rng.random(uses.shape) < float(self.cfg["users"].get("wom", 0.04)) * frac)
+        new = (uses & ~abandon) | adopt
+        n_used = np.maximum(1, uses.sum(axis=1))
+        sat = np.where(uses, 1.0 - short, 0.0).sum(axis=1) / n_used
+        util = np.where(uses.any(axis=1), 0.9 * sat - 0.2, -0.3)
+        changed = np.where(new != uses, now, columns.col(w, USERS, "changed")[idx]).astype(np.int64)
+        P.record_decisions(ctx, "fleet.use", idx, {"uses": new.astype(np.uint8), "q": qx.astype(np.float32),
+                                                   "changed": changed}, table=USERS, **USE_MODEL,
+                           extra={"abandoned": int(abandon.sum()), "abandoned_quality": int(left_q.sum()),
+                                  "adopted": int(adopt.sum())})
+        return util
 
     # ------------------------------------------------------------------ exogenous inputs of an hour (hidden)
     def exogenous(self, st, h: int) -> dict:
@@ -762,10 +924,12 @@ class Fleet(Module):
         reg = self.regime(st)
         rng = self.world.rng_for("fleet-demand", h)
         demand, cpu = {}, {}
+        uf = self.user_factor(st)
         for svc in conf["services"]:
             hid = reg["services"][svc["id"]]
             mult = self.demand_mult(st, svc["id"])
-            demand[svc["id"]] = {r: round(demand_rps(hid, r, h, mult, rng), 3) for r in conf["regions"]}
+            demand[svc["id"]] = {r: round(demand_rps(hid, r, h, mult * uf[svc["id"]][r], rng), 3)
+                                 for r in conf["regions"]}
             cpu[svc["id"]] = float(hid["cpu_ms"])
         wr = self.world.rng_for("fleet-weather", h)
         heat = (st.get("fleet", "heat") or {}).get("until", {})
@@ -972,7 +1136,7 @@ class Fleet(Module):
         for i, s in enumerate(conf["sites"]):
             m = site_arr == i
             counts[s["id"]] = {"on": int(np.sum(m & (new_status == ON))), "booting": int(np.sum(m & (new_status == BOOT)))}
-        jobs = [dict(st.tables["fleet_jobs"][j], job=j) for j in st.find_ids("fleet_jobs", "status", "open")]
+        jobs = open_jobs(st)
         res = hour_physics(conf, counts, plan, exo, jobs, net)
         # spot settlement (the utility's price depends on the operator's own draw)
         price = dict(exo["price"])
@@ -1150,7 +1314,6 @@ class Fleet(Module):
                  vis="internal")
         for t, b in bills.items():
             ctx.emit("fleet.statement", {"day": d, "tenant": t, **b}, vis=(t, conf["operator"]))
-        self._tenant_decisions(ctx, d)
         self._deliveries(ctx)
         if cfg["heat_waves"]:
             self._heat(ctx, d + 1)
@@ -1167,13 +1330,21 @@ class Fleet(Module):
         if new:
             ctx.emit("fleet.heat", {"until": new, "day": day}, vis="internal")
 
+    @process("tenants")
+    def pr_tenants(self, ctx):
+        """The tenants' day: each reviews its service and releases software on its own schedule (decisions made as
+        the tenant's lead, through the tenant tools)."""
+        if not ctx.state.has("fleet", "conf"):
+            return
+        self._tenant_decisions(ctx, ctx.now // DAY - 1)
+
     def _tenant_decisions(self, ctx, d):
         """Each tenant reviews its own last seven days (good / offered requests it was billed for) and decides how
-        much of its traffic to keep here; it also releases new software on its own schedule."""
+        much of its traffic to keep here (a recorded decision at every review, also when it keeps the share); it also
+        releases new software every `release_every` days of its own release train."""
         st = ctx.state
         conf = self.conf(st)
         reg = self.regime(st)
-        rng = self.world.rng_for("fleet-tenants", d)
         for tname, t in sorted(reg["tenants"].items()):
             recs = [st.get("fleet_days", f"d{k:04d}") for k in range(max(0, d - 6), d + 1)]
             recs = [r for r in recs if r is not None]
@@ -1188,17 +1359,16 @@ class Fleet(Module):
                     new = max(0.2, share * (1.0 - t["patience"] * min(1.0, (t["tolerance"] - att) * 20)))
                 else:
                     new = min(1.0, share + 0.02)
-                if abs(new - share) > 1e-6:
-                    try:
-                        ctx.call("fleet.tenant_share", {"service": svc["id"], "share": round(new, 4)},
-                                 as_principal=t["lead"])
-                    except CrucibleError:
-                        pass
+                try:
+                    ctx.call("fleet.tenant_share", {"service": svc["id"], "share": round(new, 4)},
+                             as_principal=t["lead"])
+                except CrucibleError:
+                    pass
         for svc in conf["services"]:
             hid = reg["services"][svc["id"]]
             rels = st.find_ids("fleet_releases", "service", svc["id"])
             last_day = st.tables["fleet_releases"][rels[-1]]["day"] if rels else 0
-            if d - last_day >= hid["release_every"] and float(rng.random()) < 0.5:
+            if (d + 1) - last_day >= hid["release_every"]:        # releases record the calendar day (d + 1)
                 lead = reg["tenants"][svc["tenant"]]["lead"]
                 try:
                     ctx.call("fleet.release", {"service": svc["id"], "notes": f"release {len(rels) + 1}"},
@@ -1257,6 +1427,7 @@ class Fleet(Module):
                              for o in st.find_ids("fleet_orders", "status", "ordered")]
             out["open_jobs"] = len(st.find_ids("fleet_jobs", "status", "open"))
             out["prices"] = {"lease_cents_day": conf["lease_cents_day"], "repair_parts_cents": conf["repair_parts_cents"],
+                             "refurbish_cents": conf["refurbish_cents"],
                              "tech_wage_cents_day": conf["tech_wage_cents_day"], "lead_days": conf["lead_days"],
                              "experiment_fee_cents": conf["experiment_fee_cents"],
                              "experiment_hour_cents": conf["experiment_hour_cents"]}
@@ -1317,12 +1488,13 @@ class Fleet(Module):
         "repo": S.s_str("repository holding the controller", maxLength=81),
         "target": S.s_str("module:function, e.g. controller.py:control", maxLength=184),
         "ref": S.s_str("commit (default: head)", maxLength=40),
-        "hours": S.s_int("simulated hours", minimum=1, maximum=72)}, ["repo", "target"]), cost_s=300)
+        "hours": S.s_int("recorded hours to replay", minimum=1, maximum=72)}, ["repo", "target"]), cost_s=300)
     def ep_experiment(self, ctx, repo, target, ref=None, hours=24):
-        """Offline test (operators, paid from the operator account): run a candidate controller and the deployed
-        one side by side for `hours` simulated hours from now, on demand freshly sampled from the current traffic
-        process and the current fleet (no failures, trips or tenant reactions). Returns energy, machine-hours,
-        attainment and batch progress of both."""
+        """Offline test (operators, paid from the operator account): replay the last `hours` recorded production
+        hours - your own measured traffic per service and region, the CPU per request your telemetry measured, the
+        recorded temperatures and energy prices - with a candidate controller and with the deployed one, starting
+        from the current fleet (no failures, trips or tenant reactions are replayed). Returns energy, machine-hours,
+        attainment and batch progress of both. It sees only what was recorded: never the demand process itself."""
         st = ctx.state
         conf = self._require_operator(ctx)
         if not re.fullmatch(TARGET_RE, target):
@@ -1353,36 +1525,35 @@ class Fleet(Module):
         return {"experiment": xid, "hours": hours, "fee_cents": fee, **res}
 
     def simulate(self, ctx, dep: dict, hours: int, seed: int) -> dict:
-        """Run a controller on sampled hours from the current state (counts only; boot lag kept)."""
+        """Replay recorded hours with a controller (trace-driven; counts only; boot lag kept). Inputs are what the
+        operator itself recorded: offered requests per service and region, measured CPU per request (telemetry,
+        noisy), temperatures, settled prices. No hidden parameter is read."""
         st = ctx.state
         conf = self.conf(st)
-        reg = self.regime(st)
-        h0 = ctx.now // HOUR
+        h_now = ctx.now // HOUR
+        recs = [st.get("fleet_hours", f"h{h:06d}") for h in range(h_now - int(hours), h_now)]
+        recs = [r for r in recs if r is not None]
         cnt = self.counts(st)
         counts = {s: {"on": c["on"], "booting": c["booting"], "off": c["off"], "failed": c["failed"],
                       "repairing": c["repairing"]} for s, c in cnt.items()}
         boot_q: list[tuple[int, str]] = []
-        rng = np.random.default_rng(seed)
-        jobs = [dict(st.tables["fleet_jobs"][j], job=j) for j in st.find_ids("fleet_jobs", "status", "open")]
+        jobs = open_jobs(st)
         tot = {"energy_cents": 0.0, "kwh": 0.0, "machine_hours": 0.0, "good": 0.0, "offered": 0.0,
-               "batch_core_h": 0.0, "plan_errors": 0, "controller_errors": 0}
-        hist: list[dict] = []
-        for k in range(hours):
-            h = h0 + k
-            demand = {}
-            for svc in conf["services"]:
-                hid = reg["services"][svc["id"]]
-                mult = self.demand_mult(st, svc["id"])
-                demand[svc["id"]] = {r: demand_rps(hid, r, h, mult, rng) for r in conf["regions"]}
-            for (t_ready, s) in [x for x in boot_q if x[0] <= h]:
+               "batch_core_h": 0.0, "plan_errors": 0, "controller_errors": 0, "hours_replayed": len(recs)}
+        # the controller's history at the start of the replay is the recorded day before it (in production it
+        # sees the same hours: without them every replay began with no forecast and lost its first day)
+        h_first = int(recs[0]["hour"]) if recs else h_now
+        hist: list[dict] = [{"hour": int(r["hour"]), "rps": r["rps"]} for r in
+                            (st.get("fleet_hours", f"h{h:06d}") for h in range(h_first - 24, h_first)) if r is not None]
+        for k, rec in enumerate(recs):
+            h = int(rec["hour"])
+            demand = {sid: {r: float(v) for r, v in d.items()} for sid, d in rec["rps"].items()}
+            for (t_ready, s) in [x for x in boot_q if x[0] <= k]:
                 counts[s]["booting"] -= 1
                 counts[s]["on"] += 1
                 boot_q.remove((t_ready, s))
-            exo = {"demand": demand, "cpu_ms": {s["id"]: reg["services"][s["id"]]["cpu_ms"] for s in conf["services"]},
-                   "temp": {s["id"]: reg["sites"][s["id"]]["temp_mean"] for s in conf["sites"]},
-                   "price": {s["id"]: (None if conf["tariff"] == "spot" else
-                                       tariff(reg["sites"][s["id"]], conf["tariff"], h % 24)) for s in conf["sites"]},
-                   "tripped": [], "cut": []}
+            exo = {"demand": demand, "cpu_ms": {sid: float(v) for sid, v in rec["measured"]["cpu_ms"].items()},
+                   "temp": dict(rec["temp"]), "price": dict(rec["price"]), "tripped": [], "cut": []}
             obs = self._sim_obs(st, h, counts, exo, hist, jobs)
             out = self.run_controller(ctx, dep, [obs], ctx.actor, "cmd")[0]
             if not out.get("ok"):
@@ -1398,7 +1569,7 @@ class Fleet(Module):
                     n = min(target - cur, c["off"])
                     c["off"] -= n
                     c["booting"] += n
-                    boot_q += [(h + conf["boot_h"], s)] * n
+                    boot_q += [(k + conf["boot_h"], s)] * n
                 elif target < cur:
                     n = cur - target
                     b = min(n, c["booting"])
@@ -1409,11 +1580,8 @@ class Fleet(Module):
                     c["on"] -= n - b
                     c["off"] += n
             res = hour_physics(conf, counts, plan, exo, jobs, net)
-            if conf["tariff"] == "spot":
-                p = self.spot_price(st, h, sum(v["kw"] for v in res["sites"].values()))
-                exo["price"] = {s: p for s in exo["price"]}
             for s, v in res["sites"].items():
-                tot["energy_cents"] += v["kwh"] * exo["price"][s]
+                tot["energy_cents"] += v["kwh"] * float(exo["price"].get(s) or 0.0)
                 tot["kwh"] += v["kwh"]
                 tot["machine_hours"] += v["on"] + v["booting"]
             for v in res["services"].values():
@@ -1434,8 +1602,7 @@ class Fleet(Module):
         conf = self.conf(st)
         sites = []
         for s in conf["sites"]:
-            today = None if conf["tariff"] == "spot" else [round(tariff(self.regime(st)["sites"][s["id"]],
-                                                                         conf["tariff"], k), 4) for k in range(24)]
+            today = None if conf["tariff"] == "spot" else [round(tariff(s, conf["tariff"], k), 4) for k in range(24)]
             sites.append({"id": s["id"], "region": s["region"], "cores_per_machine": conf["machine"]["cores"],
                           "machines": dict(counts[s["id"]]), "power_cap_kw": s["power_cap_kw"],
                           "tripped_until": None, "price_cents_kwh": exo["price"][s["id"]], "tariff_today": today,
@@ -1499,10 +1666,15 @@ class Fleet(Module):
                  vis=(conf["operator"],))
         return {"order": oid, "due": due, "machines": list(range(first, first + n))}
 
-    @endpoint("retire", S.obj({"site": S.s_str(maxLength=10), "n": S.s_int(minimum=1, maximum=5000)},
+    @endpoint("retire", S.obj({"site": S.s_str(maxLength=10), "n": S.s_int(minimum=1, maximum=5000),
+                               "include_failed": S.s_bool("also return failed machines; the lessor charges its "
+                                                          "refurbishment (parts and contractor labour) for each")},
                               ["site", "n"]), cost_s=60)
-    def ep_retire(self, ctx, site, n):
-        """Return leased machines that are off (operators): the lease stops; the machines are gone for good."""
+    def ep_retire(self, ctx, site, n, include_failed=False):
+        """Return leased machines that are off (operators, highest wear first): the lease stops; the machines are
+        gone for good. The lease returns machines in working order: a failed machine goes back only with
+        `include_failed`, and the lessor then bills its refurbishment (`refurbish_cents`: the repair parts plus
+        `repair_tech_h` hours of contractor labour) for each one."""
         st = ctx.state
         conf = self._require_operator(ctx)
         ids = [s["id"] for s in conf["sites"]]
@@ -1510,12 +1682,27 @@ class Fleet(Module):
             raise NotFound("no site " + site)
         i = ids.index(site)
         sa, stt, wear = st.arrays["fl_site"], st.arrays["fl_status"], st.arrays["fl_wear"]
-        cand = np.flatnonzero((sa == i) & np.isin(stt, (OFF, FAILED)))
-        cand = cand[np.lexsort((cand, -wear[cand]))][: int(n)]
-        if not len(cand):
-            raise Conflict("no machine at this site is off or failed")
-        ctx.emit("fleet.retired", {"machines": cand.tolist()}, vis=(conf["operator"],))
-        return {"retired": len(cand)}
+        off = np.flatnonzero((sa == i) & (stt == OFF))
+        cand = off[np.lexsort((off, -wear[off]))][: int(n)]
+        broken = np.zeros(0, np.int64)
+        if include_failed and len(cand) < int(n):
+            f = np.flatnonzero((sa == i) & (stt == FAILED))
+            broken = f[np.lexsort((f, -wear[f]))][: int(n) - len(cand)]
+        if not len(cand) and not len(broken):
+            raise Conflict("no machine at this site is off" + ("" if include_failed else
+                           " (failed machines are returned only with include_failed, at the lessor's refurbishment "
+                           "charge)"))
+        fee = int(len(broken) * refurbish_cents(conf))
+        if fee > 0:
+            bank = ctx.world.modules["bank"]
+            if bank.available(st, conf["account"]) < fee:
+                raise Conflict("the operator cannot pay the lessor's refurbishment charge")
+            bank.move(ctx, conf["account"], conf["vendor_account"], fee, "maintenance",
+                      f"refurbishment of {len(broken)} machines returned broken")
+        ctx.emit("fleet.retired", {"machines": sorted(cand.tolist() + broken.tolist()), "broken": broken.tolist(),
+                                   "refurbish_cents": fee}, vis=(conf["operator"],))
+        return {"retired": int(len(cand) + len(broken)), "returned_broken": int(len(broken)),
+                "refurbish_cents": fee}
 
     @endpoint("staff", S.obj({"technicians": S.s_int(minimum=0, maximum=50)}, ["technicians"]), cost_s=60)
     def ep_staff(self, ctx, technicians):

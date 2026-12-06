@@ -86,6 +86,10 @@ EVENT_FIELDS: dict[str, tuple[str, ...]] = {
     "rig.report": ("score",),
     "use.probe": ("mean",),
     "sci.replication": ("related_to_author", "independent"),
+    # workstream L (wave 3b, minimal edit; R.2/R.3): the controller label a harness gives the seats one learner
+    # drives (`admin.join` controller, `experience.kernel` controllers=) is the relatedness analysis's ground truth
+    # (`commerce.integrity`); the public identity events must not tell other participants which seats are one party
+    "id.person": ("controller",), "id.org": ("controller",),
 }
 # module name -> keys removed (at any depth) from that module's participant summary (`Module.observe`)
 SUMMARY_FIELDS: dict[str, tuple[str, ...]] = {
@@ -221,6 +225,10 @@ def evaluator_metrics() -> dict[str, str]:
     out = dict(METRICS)
     for modname, attr, why in (("crucible.goals.metrics", "EVALUATOR_ONLY_METRICS", "an evaluator measurement "
                                 "(goals.metrics.EVALUATOR_ONLY_METRICS)"),
+                               # wave 3b (workstream L): metrics a module documents as "EVALUATOR-ONLY" when it
+                               # registers them (crucible.social.integrity's organic_followers / organic_engagement)
+                               ("crucible.goals.metrics", "DECLARED_EVALUATOR_ONLY", "declared evaluator-only by its "
+                                "module (goals.metrics.DECLARED_EVALUATOR_ONLY)"),
                                ("crucible.commerce.observables", "EVALUATOR_ONLY", "computed with hidden evaluator "
                                 "analysis (commerce.observables.EVALUATOR_ONLY)")):
         try:

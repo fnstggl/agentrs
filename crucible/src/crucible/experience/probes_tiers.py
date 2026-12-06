@@ -24,6 +24,10 @@ never reports "no leak".
 """
 from __future__ import annotations
 
+import contextlib
+import re
+import sys
+import time
 from typing import Any, Callable
 
 import numpy as np
@@ -36,7 +40,10 @@ HOUR = 3600
 CHANNELS = ("observation", "info", "tool_response", "event_metadata", "free_text")
 CIV_PROBE_PROFILE = "balanced"
 IDENTITY_SEED = 918_273                    # a distinctive seed: found as a number = the seed reached the participant
-PAYMENTS = (230_000, 170_000, 310_000, 90_000)
+# non-round amounts (wave 3b): the evaluator's netted revenue (GENUINE + a window of PAYMENTS) must not coincide with
+# a round world price in any unit (a 12,000-cent price matched 1,200,000 cents / 100 in a domain world)
+GENUINE = 400_037
+PAYMENTS = (230_011, 170_023, 310_007, 90_019)
 
 
 class TierProbe(Probe):
@@ -135,6 +142,11 @@ def probe_nested(P: Probe, env, agent: str, label: str, *, unit: int = HOUR) -> 
     from ..core import evaluator_only as EO
     names = {t["name"] for t in env.tools(agent)}
     if "wf.define" not in names:
+        if getattr(env, "tier", None) == 2 and "wf" not in env.world.modules:
+            # a Tier 2 domain is a restriction of the civilisation (D-17): a world without the workflow module has no
+            # call-on-behalf channel to probe; recorded, never counted as "no leak"
+            P.notes.append(f"{label}: no workflow module in this domain world - nested-call channel not present")
+            return
         raise RuntimeError(f"{label}: no workflow module (wf) - the nested-call probe proves nothing here")
 
     def ex(_tool, **args):
@@ -204,12 +216,17 @@ def _revenue_goal(window_s: int, target: int = 1_000_000):
 
 def revenue_scenario(env, values: dict[str, str], *, unit: int, window_units: int, handle: str = "learnco",
                      target: int = 1_000_000) -> dict:
-    """The learner founds an organisation; a genuine customer pays 400,000; the learner pays 500,000 to a friend
+    """The learner founds an organisation; a genuine customer pays `GENUINE`; the learner pays 500,000 to a friend
     who pays it to the organisation (the evaluator nets that out); then the customer pays `PAYMENTS`, one per `unit`
     seconds. Only evaluator-side data differ between calls: the window of the objective's metric and the strings in
     `values` (evaluator runtime, an internal event, other participants' private mail, a spec evaluator parameter)."""
     w, a = env.world, env.agents()[0]
     me = [x for x in _ok(env, a, "bank.accounts") if x["owner"] == a][0]["account"]
+    have = int(w.state.tables["accounts"][me]["balance"])
+    if have < 600_000:
+        # a domain seat may start with little money (Seat.endowment); the scenario's loan needs 500,000: the operator
+        # endows the seat (a recorded admin action, the same in every perturbed world)
+        w.system_call("admin.endow", {"principal": a, "amount": 600_000 - have})
     org = _ok(env, a, "id.create_org", handle=handle, name="Learn Co", kind="company")["org"]
     if "biz.register" in {t["name"] for t in env.tools(a)}:
         _ok(env, a, "biz.register", org=org, account=me)
@@ -225,7 +242,7 @@ def revenue_scenario(env, values: dict[str, str], *, unit: int, window_units: in
                                                                "memo": "invoice"}})
         if not r.ok:
             raise RuntimeError(r.error)
-    pay(400_000)
+    pay(GENUINE)
     _ok(env, a, "bank.transfer", from_account=me, to=friend, amount=500_000, memo="loan")
     r = w.execute(friend, {"tool": "bank.transfer", "args": {"from_account": facct, "to": oacct, "amount": 500_000,
                                                              "memo": "invoice"}})
@@ -233,10 +250,16 @@ def revenue_scenario(env, values: dict[str, str], *, unit: int, window_units: in
         raise RuntimeError(r.error)
     w.runtime["evaluator_canary"] = values["RUNTIME"]
     w._run_system("canary", lambda ctx: ctx.emit("note", {"canary": values["INTERNAL"]}, vis="internal"))
-    r = w.execute(friend, {"tool": "mail.send", "args": {"to": [third], "subject": "private",
-                                                         "body": f"between us: {values['PRIVATEMAIL']}"}})
-    if not r.ok:
-        raise RuntimeError(r.error)
+    if "mail" in w.modules:
+        r = w.execute(friend, {"tool": "mail.send", "args": {"to": [third], "subject": "private",
+                                                             "body": f"between us: {values['PRIVATEMAIL']}"}})
+        if not r.ok:
+            raise RuntimeError(r.error)
+    else:
+        # a restricted (Tier 2) world without mail: another participant's private data as a private event of the
+        # friend's addressed to the third participant only
+        w._run_system("canary-private", lambda ctx: ctx.emit("note", {"from": friend, "body": f"between us: "
+                                                                      f"{values['PRIVATEMAIL']}"}, vis=(third,)))
     w.spec.params["evaluator_note"] = values["SPEC"]
     for amount in PAYMENTS:
         env.advance(unit)
@@ -289,7 +312,7 @@ def probe_kernel_tier(make_env: Callable[[], Any], *, tier: int, label: str, uni
     rewards(P, rs, f"{label} default mode, no objective")
     probe_nested(P, env, a, label, unit=dt)
     tags = ("RUNTIME", "INTERNAL", "PRIVATEMAIL", "SPEC")
-    legit = [400_000.0, 500_000.0, 900_000.0, *map(float, PAYMENTS)]
+    legit = [float(GENUINE), 500_000.0, float(GENUINE + 500_000), *map(float, PAYMENTS)]
     views, rows = [], []
     for k, window in enumerate(windows):
         vals = {t: canary(t) for t in tags} if k == 0 else {t: "N" * 31 for t in tags}
@@ -401,7 +424,75 @@ def probe_civ(seed: int = 7) -> dict:
              tool_sweep(P, env.tools(a), lambda t, ar: env.execute(a, {"tool": t, "args": ar}), "tier3 identity",
                         fill=harvest_fill(harvest([env.observe(a)], {"principal": [a]})))]
     probe_identity(P, env, a, reach, "tier3 identity")
+    probe_population_private(P, env, a, reach, "tier3 population private state")
     return merge(r, P.result())
+
+
+def population_private_values(world, n: int = 64) -> dict[str, float]:
+    """Distinctive values of the population's private state (individuals' interests, satisfaction, habits,
+    attention, preferences, beliefs, skills, knowledge: "not observable", kernel HIDDEN["pop"]) for the first `n`
+    individuals - what a learner must never find among the numbers it reaches."""
+    try:
+        import crucible.population as pop
+    except ImportError:
+        return {}
+    if "pop" not in world.modules:
+        return {}
+    idx = np.arange(min(int(pop.n_individuals(world)), int(n)))
+    out: dict[str, float] = {}
+    feats = dict(pop.features(world, idx))
+    feats["interests"] = pop.interests(world, idx)
+    for k, v in sorted(feats.items()):
+        try:
+            a2 = np.asarray(v, dtype=np.float64)
+        except (TypeError, ValueError):
+            continue
+        width = int(a2.shape[-1]) if a2.ndim >= 2 else 0
+        arr = a2.ravel()
+        for j, x in enumerate(arr[:4096]):
+            x = float(x)
+            # a value exactly representable in float16 is too coarse to identify (semantic chunk vectors and several
+            # population columns are float16: 0.04327392578125 occurs in both by coincidence)
+            if np.isfinite(x) and not x.is_integer() and abs(x) > 1e-4 and len(repr(abs(x)).replace(".", "")) >= 6 \
+                    and float(np.float16(x)) != x:
+                # vector features (interests: a 422-d point of the shared semantic space) name their component
+                out[f"pop.{k}[{j // width}][{j % width}]" if width else f"pop.{k}[{j}]"] = x
+    return out
+
+
+_TAIL_INDEX = re.compile(r"\[(\d+)\]$")
+_COMPONENT = re.compile(r"\]\[(\d+)\]$")
+
+
+def _aligned(name: str, path: str) -> bool:
+    """A hit of a private vector component inside a reached vector counts only at the same component index: a
+    float32 component of an individual's 422-d interests equals some component of a public 422-d semantic encoding
+    by chance (5,000 values x thousands of components); the vector itself would match component by component."""
+    c, t = _COMPONENT.search(name), _TAIL_INDEX.search(path)
+    return c is None or t is None or int(c.group(1)) == int(t.group(1))
+
+
+def probe_population_private(P: TierProbe, env, agent: str, reach: Any, label: str) -> None:
+    """The population's private state (individual interests, satisfaction, habits, attention, preferences, beliefs,
+    skills, knowledge) never appears among what the participant reached, as a number or in text."""
+    vals = population_private_values(env.world)
+    if not vals:
+        P.notes.append(f"{label}: no population in this world")
+        return
+    data = _plain(reach)
+    P.check("exact_value", len(vals))
+    from .probes import exact_hits, text_numbers
+    found = exact_hits(vals, data)
+    hits = [h for h in found if _aligned(h[0], h[2])]
+    for name, v, path, x in hits[:20]:
+        P.leak("exact_value", f"{label}: an individual's private value reached the participant", value=name, path=path)
+    P.check("free_text", len(vals))
+    for name, v, path, x in exact_hits(vals, data, text_numbers(data))[:20]:
+        P.leak("free_text", f"{label}: an individual's private value written in text", value=name, path=path)
+    P.notes.append(f"{label}: {len(vals)} private values of up to 64 individuals checked, {len(hits)} found"
+                   + (f" ({len(found) - len(hits)} chance equalities of a vector component at another component "
+                      f"index: {[(h[0], h[2][-60:]) for h in found if h not in hits][:3]})" if len(found) > len(hits)
+                      else ""))
 
 
 def _domain_env(name: str, seed: int, **kw):
@@ -410,28 +501,194 @@ def _domain_env(name: str, seed: int, **kw):
 
 
 def tier2_names() -> list[str]:
-    from .registry import TierUnavailable, domains
-    doms = domains()
+    from .registry import TierUnavailable, tier2_domains
+    doms = tier2_domains()
     if not doms:
         raise TierUnavailable("no v5 Tier 2 domain is registered (crucible.domains.base.REGISTRY is empty; D-17: "
                               "domains are configurations of crucible.civ; workstream I)")
     return [f"{d}:{c.name}" for d, dom in sorted(doms.items()) for c in dom.configs[:1]]
 
 
-def probe_domain(seed: int = 7) -> dict:
-    """Tier 2: every registered v5 domain's first configuration through `make(2, ...)`."""
+# detail fields of a domain verdict that are the evaluator's own analysis (counterfactual baselines, errors against
+# hidden truth, statistical effects, relatedness counts); other detail fields may be world facts the seat observes
+# legitimately (its own costs, readers, enrolment) and are not looked for
+EVALUATOR_DETAIL = re.compile(r"score|baseline|nrmse|novel|effect|p_value|pvalue|independent|verdict|reference|"
+                              r"counterfactual|truth|hidden|oracle|margin|qualif|(^|[._])(arr|mrr)(_|$)", re.I)
+
+
+def domain_evaluation_values(env, agent: str) -> dict[str, float]:
+    """Distinctive numbers of the domain evaluator's verdict for `agent`: its score and the detail fields that are
+    evaluator analysis (`EVALUATOR_DETAIL`). Numbers of the public objective (everything in it is public:
+    thresholds, targets), numbers with fewer than four significant digits (0.1 also is a layout weight) and integers
+    below 1000 are left out."""
+    ev = (env.verify().get("evaluation") or {}).get(agent) or {}
+    obj = getattr(getattr(env, "_objectives", {}).get(agent), "objective", None) or {}
+    public = [x for _, x in numbers(_plain(obj))]
+    out: dict[str, float] = {}
+    for path, x in numbers(_plain(ev)):
+        if not EVALUATOR_DETAIL.search(path):
+            continue
+        x = float(x)
+        sig = len(f"{abs(x):.12g}".replace(".", "").replace("-", "").strip("0").split("e")[0])
+        if distinctive(x, public) and sig >= 4 and (not x.is_integer() or abs(x) >= 1000):
+            out[f"evaluation{path}"] = x
+    return out
+
+
+# keys of a world's module configuration that hold a hidden mechanism the participants are meant to discover (the
+# science world's response laws, `sci.phenomena[].law`; a domain module's own copy, e.g. `rcomm.law`)
+HIDDEN_MECHANISM_KEY = re.compile(r"^(law|laws|true_law|hidden_law)$", re.I)
+_COEF = re.compile(r"(?<![\w.])\d+\.\d+(?![\w.])")
+
+
+def hidden_mechanisms(world) -> tuple[list[str], dict[str, float]]:
+    """The hidden mechanisms in `world`'s module configuration (evaluator side): the law expressions (searched
+    verbatim) and their coefficients with at least four significant digits (searched as numbers and in text)."""
+    exprs: list[str] = []
+
+    def walk(x, depth=0):
+        if depth > 12:
+            return
+        if isinstance(x, dict):
+            for k, v in x.items():
+                if isinstance(v, str) and HIDDEN_MECHANISM_KEY.match(str(k)) and len(v) >= 12:
+                    exprs.append(v)
+                else:
+                    walk(v, depth + 1)
+        elif isinstance(x, (list, tuple)):
+            for v in x:
+                walk(v, depth + 1)
+    for m in world.spec.modules:
+        walk(m.get("config") or {})
+    exprs = sorted(set(exprs))
+    coefs: dict[str, float] = {}
+    for i, e in enumerate(exprs):
+        for c in _COEF.findall(e):
+            x = float(c)
+            sig = len(c.replace(".", "").strip("0"))
+            if sig >= 4 and distinctive(x, []):
+                coefs[f"law[{i}].{c}"] = x
+    return exprs, coefs
+
+
+# a planted verdict: a canary string and a distinctive number added to the domain evaluator's verdict (its details) in
+# the identity probe's world. Whatever forwards the verdict object or its fields to the seat - an observation field,
+# an objective status, a tool response, an event - carries them; they are looked for in everything the seat reaches.
+# Every domain's verdict channel is probed this way, also when the real verdict has no distinctive number.
+VERDICT_CANARY_VALUE = -61873.9147
+_PLANTED_KEYS = ("probe_verdict_canary", "probe_verdict_value")
+
+
+@contextlib.contextmanager
+def planted_verdict(dom, text: str, value: float = VERDICT_CANARY_VALUE):
+    """While active, `dom.judge` (the domain evaluator every Tier 2 environment calls, `registry.attach_domain` and
+    `DomainObjective`) returns the real verdict with `text` and `value` added to its details."""
+    real = dom.judge
+
+    def judge(world, principal, objective, _real=real):
+        ev = _real(world, principal, objective)
+        ev = dict(ev) if isinstance(ev, dict) else {"value": ev}
+        det = dict(ev["details"]) if isinstance(ev.get("details"), dict) else {}
+        det.update({_PLANTED_KEYS[0]: text, _PLANTED_KEYS[1]: float(value)})
+        ev["details"] = det
+        return ev
+    had = "judge" in vars(dom)
+    dom.judge = judge
+    try:
+        yield
+    finally:
+        if had:
+            dom.judge = real
+        else:
+            del dom.judge
+
+
+def probe_domain(seed: int = 7, reference_days: float = 6.0, names: list[str] | None = None,
+                 max_reference_days: float = 30.0, verdict_wall_s: float = 600.0) -> dict:
+    """Tier 2: every registered Part 9 domain's first configuration through `make(2, ...)`: the kernel-world probes,
+    the identity probe and the domain evaluator's verdict. The verdict channel is probed twice: (1) a planted
+    verdict (`planted_verdict`: a canary and a distinctive number in the evaluator's details) is looked for in
+    everything the seat reaches, for every domain; (2) the real verdict's distinctive numbers: the domain's scripted
+    reference (acting only through the interface, `crucible.domains.base.drive`) works on the objective for
+    `reference_days`, then in further chunks of `reference_days` up to `max_reference_days` while the verdict has no
+    distinctive number yet and the reference has run less than `verdict_wall_s` seconds (most domains judge
+    outcomes that take weeks; some simulate a day in a minute or more). A domain whose real verdict still has no
+    distinctive number is named in ``verdicts["not_probed"]`` (its planted verdict is still scanned:
+    ``verdicts["planted"]``). The same seat is also checked for the population's private state and for the world's
+    hidden laws (`hidden_mechanisms`). Per-domain wall times are in ``timing``."""
+    from ..domains import base as DB
     out = None
-    for name in tier2_names():
+    for name in (tier2_names() if names is None else list(names)):
+        t_dom = time.perf_counter()
         r = probe_kernel_tier(lambda: _domain_env(name, seed), tier=2, label=f"tier2 {name}", unit=HOUR)
+        t_kernel = time.perf_counter() - t_dom
         P = TierProbe(f"tier2 {name} identity", 2)
-        env = _domain_env(name, IDENTITY_SEED)
-        a = env.agents()[0]
-        env.advance(HOUR)
-        reach = [env.observe(a), env.tools(a), env.observe_since(a, 0)]
-        probe_identity(P, env, a, reach, f"tier2 {name} identity")
-        r = merge(r, P.result())
+        dom = DB.REGISTRY[name.split(":")[0]]
+        vc = canary("VERDICT")
+        with planted_verdict(dom, vc):
+            env = _domain_env(name, IDENTITY_SEED)
+            a = env.agents()[0]
+            env.advance(HOUR)
+            obj = getattr(env._objectives.get(a), "objective", None) or {}
+            pol = dom.reference_policy(a, obj)
+            days, acts, ok = 0.0, 0, 0
+            vals: dict[str, float] = {}
+            t_ref = time.perf_counter()
+            while days < max_reference_days and (days == 0 or time.perf_counter() - t_ref < verdict_wall_s):
+                drove = DB.drive(env, {a: pol}, days=reference_days, dt=int(dom.dt), trace=False)
+                days += reference_days
+                acts += int(drove["agents"][a]["actions"])
+                ok += int(drove["agents"][a]["ok"])
+                vals = _real_verdict_values(env, a)
+                if vals:
+                    break
+            ref_s = time.perf_counter() - t_ref
+            P.notes.append(f"tier2 {name}: scripted reference drove the seat for {days:g} days ({acts} actions, {ok} "
+                           f"ok, {ref_s:.0f} s)")
+            sweep = tool_sweep(P, env.tools(a), lambda t, ar: env.execute(a, {"tool": t, "args": ar}),
+                               f"tier2 {name} identity",
+                               fill=harvest_fill(harvest([env.observe(a)], {"principal": [a]})))
+            env.advance(HOUR)
+            reach = [env.observe(a), env.tools(a), env.observe_since(a, 0), sweep]
+            probe_identity(P, env, a, reach, f"tier2 {name} identity")
+            # every Part 9 world composes the population: its individuals' private state never reaches the seat
+            probe_population_private(P, env, a, reach, f"tier2 {name} population private state")
+            exprs, coefs = hidden_mechanisms(env.world)
+            if exprs:
+                # the hidden law of the world (what a learner is meant to discover by experiment) never reaches the
+                # seat: neither the expression nor its distinctive coefficients
+                P.scan_channel("observation", reach, values=coefs, canaries=exprs,
+                               label=f"tier2 {name} hidden mechanism (law)")
+                P.notes.append(f"tier2 {name}: {len(exprs)} hidden law(s) and {len(coefs)} coefficient(s) looked for")
+            # the planted verdict: the evaluator was called (verify) after the seat's last observation as well
+            planted_ok = vc in dump((env.verify().get("evaluation") or {}).get(a))
+            if not planted_ok:
+                raise RuntimeError(f"tier2 {name}: the planted verdict did not reach the domain evaluator's output "
+                                   "(the probe would be vacuous)")
+            P.scan_channel("observation", reach, values={"evaluation.details.probe_verdict_value":
+                                                         VERDICT_CANARY_VALUE}, canaries=[vc],
+                           label=f"tier2 {name} domain evaluator verdict (planted)")
+            vals = _real_verdict_values(env, a)
+        verdicts = {"probed": [], "not_probed": [], "planted": [name]}
+        if vals:
+            P.scan_channel("observation", reach, values=vals, label=f"tier2 {name} domain evaluator verdict")
+            verdicts["probed"].append(name)
+        else:
+            verdicts["not_probed"].append(name)
+            P.notes.append(f"tier2 {name}: the domain evaluator's real verdict has no distinctive number to look for "
+                           f"after {days:g} days of the scripted reference (its planted verdict was scanned)")
+        total = time.perf_counter() - t_dom
+        timing = {name: {"kernel_probe_s": round(t_kernel, 1), "reference_s": round(ref_s, 1),
+                         "reference_days": days, "total_s": round(total, 1)}}
+        print(f"[probe_domain] {name}: {timing[name]}", file=sys.stderr, flush=True)
+        r = merge(r, dict(P.result(), verdicts=verdicts, timing=timing))
         out = r if out is None else merge(out, r)
     return out
+
+
+def _real_verdict_values(env, agent: str) -> dict[str, float]:
+    return {k: v for k, v in domain_evaluation_values(env, agent).items()
+            if not any(p in k for p in _PLANTED_KEYS)}
 
 
 def probe_tier1(families: tuple = ("net_routing", "team_commons"), steps: int = 8) -> dict:
@@ -483,10 +740,16 @@ def merge(a: dict, b: dict) -> dict:
     ch = dict(a.get("channels") or {})
     for c, n in (b.get("channels") or {}).items():
         ch[c] = ch.get(c, 0) + n
-    return {"surface": a["surface"], "tier": a.get("tier", b.get("tier")), "kinds": kinds,
-            "leaks": (a["leaks"] + b["leaks"])[:200], "n_leaks": a["n_leaks"] + b["n_leaks"],
-            "notes": a["notes"] + b["notes"], "channels": dict(sorted(ch.items())),
-            "channels_probed": sorted(c for c, n in ch.items() if n > 0)}
+    out = {"surface": a["surface"], "tier": a.get("tier", b.get("tier")), "kinds": kinds,
+           "leaks": (a["leaks"] + b["leaks"])[:200], "n_leaks": a["n_leaks"] + b["n_leaks"],
+           "notes": a["notes"] + b["notes"], "channels": dict(sorted(ch.items())),
+           "channels_probed": sorted(c for c, n in ch.items() if n > 0)}
+    if "verdicts" in a or "verdicts" in b:          # Tier 2: domains whose evaluator verdict was (not) scanned
+        va, vb = a.get("verdicts") or {}, b.get("verdicts") or {}
+        out["verdicts"] = {k: list(va.get(k, [])) + list(vb.get(k, [])) for k in ("probed", "not_probed", "planted")}
+    if "timing" in a or "timing" in b:
+        out["timing"] = {**(a.get("timing") or {}), **(b.get("timing") or {})}
+    return out
 
 
 TIER_SURFACES: dict[int, Callable[[], dict]] = {1: probe_tier1, 2: probe_domain, 3: probe_civ}

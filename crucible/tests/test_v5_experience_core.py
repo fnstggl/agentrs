@@ -196,8 +196,44 @@ def test_reference_learner_is_seeded_and_updates():
     assert L.params_hash() == h                                     # frozen: no weight change
 
 
+def test_reference_learner_draws_id_arguments_from_ids_it_has_seen(tmp_path):
+    """An id argument (``listing``, ``order``, ``site``) draws from the ids and name tokens the learner saw under
+    that key in its own results and visible events (never free text); the memory is checkpointed with its state and
+    is not part of its weights."""
+    L = ReferenceLearner(seed=0)
+    L._harvest([{"listing": "xl_000005", "exchange": "xch_000001", "title": "Desk fan"}, {"listing": "xl_000011"}])
+    L._harvest({"orders": [{"id": "xo_000003", "note": "two words"}], "sellers": ["p:trader04", "not an id"]})
+    L._harvest_events({"events": [{"type": "x", "payload": {"listing": "xl_000005", "invoice": "inv_000002"}}]})
+    assert L.ids["listing"] == ["xl_000011", "xl_000005"]               # most recent last
+    assert L.ids["order"] == ["xo_000003"] and L.ids["id"] == ["xo_000003"]
+    assert L.ids["seller"] == ["p:trader04"] and L.ids["invoice"] == ["inv_000002"] and "title" not in L.ids
+    L._harvest({"sites": [{"id": "s0", "region": "north"}, {"id": "s1", "region": "south"}]})
+    assert L.ids["site"] == ["s0", "s1"] and L.ids["region"] == ["north", "south"]
+    tool = {"name": "xchg.buy", "inputSchema": {"type": "object", "required": ["listing"],
+                                                "properties": {"listing": {"type": "string"}}}}
+    obs = {"t": 0, "numbers": {}, "events": [], "tools": [tool], "entities": []}
+    picked = set()
+    for _ in range(40):
+        a = L.act(obs, [tool])
+        if a is not None:
+            picked.add(a["args"]["listing"])
+    assert picked and picked <= {"xl_000005", "xl_000011"}
+    qty = {"name": "crisis.buy_parts", "inputSchema": {"type": "object", "required": ["qty"], "properties": {
+        "qty": {"type": "integer", "minimum": 1, "maximum": 10}}}}
+    vals = [a["args"]["qty"] for a in (L.act(obs, [qty]) for _ in range(30)) if a is not None]
+    assert vals and all(type(v) is int and 1 <= v <= 10 for v in vals)  # an integer schema rejects 2.0
+    p = tmp_path / "ref.pt"
+    L.save(str(p))
+    L2 = ReferenceLearner(seed=0)
+    L2.load(str(p))
+    assert L2.ids == L.ids
+    L3 = ReferenceLearner(seed=0)
+    L3.load_params(L.params_blob())
+    assert L3.ids == {}                                             # weights only: no world-specific episodic ids
+
+
 def test_v5_tiers_are_not_substituted():
-    from crucible.experience.registry import civ_available, domains
+    from crucible.experience.registry import civ_available, tier2_domains as domains
     if not domains():
         with pytest.raises(TierUnavailable):
             make(2, "anything", 0)
@@ -209,25 +245,133 @@ def test_v5_tiers_are_not_substituted():
             make(3, "default", 0)
 
 
-# ---------------------------------------------------------------------------------------------- the CAM 2.0 adapter
-def test_cam2_adapter_reward_modes():
-    """The 4.0 CAM 2.0 adapter (integrations/agentrs_cam2.py; it needs the AGENTRS source, as tests/test_agents_llm.py
-    does) follows the reward modes: no progress, score or success in observation-only infos."""
-    import sys
-    src = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "src"))
-    if src not in sys.path:
-        sys.path.insert(0, src)
-    from agentrs.cam2.envs.base import TaskRef
-    from agentrs.cam2.tools import ToolCall
+# ---------------------------------------------------------------------------------------------- an external adapter
+def test_external_batched_adapter_follows_the_reward_modes():
+    """The batched adapter of the CAM Unified `EnvAdapter` shape that an external learner writes against the public
+    interface (examples/experience_external_adapter.py; architecture-neutral - Crucible imports no CAM code, RP.1)
+    follows the reward modes: nothing paid and no evaluator key in observation-only, 1.0 once on the verified success
+    in verified mode, the 4.0 shaped reward only in explicit legacy mode."""
     from crucible.experience.leakage import find_keys
-    from crucible.integrations.agentrs_cam2 import CrucibleAdapter
+    from crucible.experience.probes import _cash_goal, _external_adapter
+    X = _external_adapter()
     seen = {}
     for mode in ("legacy_shaped_reward", "observation_only", "verified_terminal_outcome"):
-        env = CrucibleAdapter(max_steps=3, reward_mode=mode)
-        env.reset(TaskRef("crucible", "service:tiny:0", 7))
-        steps = [env.step(ToolCall("bank.accounts")) for _ in range(3)]
-        seen[mode] = ([s.info for s in steps], [s.reward for s in steps], [s.terminated for s in steps])
-    assert find_keys(seen["legacy_shaped_reward"][0])                 # 4.0 behaviour: progress in info
-    assert find_keys(seen["observation_only"][0]) == [] and set(seen["observation_only"][1]) == {0.0}
-    assert not any(seen["observation_only"][2])
-    assert all(set(i.get("eval", {})) <= {"success", "failed"} for i in seen["verified_terminal_outcome"][0])
+        env = X.ExperienceEnvAdapter([{"tier": 0, "name": "tiny", "kw": {
+            "agents": ["learner"], "endowment": 1_000_000, "objectives": _cash_goal(1_500_000)}}], reward_mode=mode)
+        env.reset([3])
+        w, a = env.envs[0].world, env.agents[0]
+        payer = w.system_call("admin.join", {"handle": "payer", "endowment": 2_000_000})["principal"]
+        w.execute(payer, {"tool": "bank.transfer", "args": {"from_account": w.modules["bank"].primary_account(
+            w.state, payer), "to": a, "amount": 700_000, "memo": "invoice"}})
+        rs, obs = [], []
+        for _ in range(4):
+            env.execute([X.Action("bank.transfer", {})])                  # schema-invalid: never penalised
+            env.advance_time([1.0])
+            rs += env.rewards()
+            obs += env.observe()
+        seen[mode] = (rs, obs, env.envs[0].verify()["agents"][a]["success"])
+        env.close()
+    rs, obs, ok = seen["observation_only"]
+    assert ok and set(rs) == {0.0} and find_keys(obs) == []
+    rs, obs, ok = seen["verified_terminal_outcome"]
+    assert ok and sorted(rs) == [0.0, 0.0, 0.0, 1.0] and find_keys(obs) == []
+    assert any(r != 0.0 for r in seen["legacy_shaped_reward"][0])
+
+
+def test_tool_value_learner_values_tools_by_their_observed_effect_on_its_money(tmp_path):
+    """The statistical reference learner (`ToolValueLearner`): the change of its own observed money after an action,
+    against the median change per step (what the money does on its own), becomes that tool's value; it then avoids
+    a tool that cost it money; a frozen copy and `learn=False` change nothing; checkpoints restore it exactly."""
+    from crucible.experience.statistical import ToolValueLearner
+    tools = [{"name": n, "inputSchema": {"type": "object", "properties": {}}} for n in ("shop.buy", "news.read")]
+
+    def obs(bal):
+        return {"t": 0, "numbers": {"bank.balances.acct_000001": bal}, "events": [], "tools": tools, "entities": []}
+    L = ToolValueLearner(seed=3)
+    assert L.reward_mode == "observation_only"
+    bal = 100_000
+    for _ in range(60):
+        a = L.act(obs(bal))
+        nb = bal + 100 - (5_000 if a and a["tool"] == "shop.buy" else 0)      # +$1 a step on its own; a buy costs $50
+        L.observe(0.0, {"ok": True, "result": {}}, obs(nb))
+        bal = nb
+    L.update()
+    assert L.value("shop.buy") < -40 and abs(L.value("news.read")) < 1 and abs(L.baseline() - 1.0) < 1e-9
+    picks = [L.act(obs(bal), explore=True) for _ in range(300)]
+    fresh = ToolValueLearner(seed=3)
+    before = [fresh.act(obs(bal), explore=True) for _ in range(300)]
+    n_buy = sum(1 for a in picks if a and a["tool"] == "shop.buy")
+    assert n_buy <= 12 and sum(1 for a in before if a and a["tool"] == "shop.buy") >= 70      # uniform: ~100
+    h = L.params_hash()
+    F = ToolValueLearner(seed=3)
+    F.load_params(L.params_blob())
+    F.freeze()
+    F.observe(0.0, None, obs(0))
+    assert F.update()["updates"] == 0 and F.params_hash() == h
+    p = tmp_path / "tv.json"
+    L.save(str(p))
+    M = ToolValueLearner(seed=0)
+    M.load(str(p))
+    assert M.params_hash() == h and M.state() == L.state()
+    a1, a2 = L.act(obs(bal)), M.act(obs(bal))
+    assert a1 == a2                                                      # the same random stream after a reload
+    env = make(2, "crisis", 3)                                          # a real world: schema-valid actions
+    T = ToolValueLearner(seed=1)
+    from crucible.experience import run_learner
+    s = run_learner(env, T, 40, update_every=20, think_s=3600)
+    assert s["schema_failures"] == 0 and s["ok"] >= 10 and T.updates == 2 and s["nonzero_rewards"] == 0
+
+
+def test_kernel_env_admits_participants_with_their_controller_label():
+    """K_selfplay 3.4: a learner driving several seats declares one controller for them; the evaluator's relatedness
+    analysis then treats the seats as one party (revenue between them is never independent). Unlabelled seats stay
+    unrelated to each other (the 4.0 behaviour); a per-handle mapping labels some of them."""
+    from crucible.commerce.integrity import related_set
+    shared = make(0, "tiny", 2, agents=["s1", "s2", "s3"], controllers="learner-A")
+    a, b, c = shared.agents()
+    assert shared.world.state.get("persons", a)["info"]["controller"] == "learner-A"
+    assert b in related_set(shared.world, a) and c in related_set(shared.world, b)
+    mixed = make(0, "tiny", 2, agents=["s1", "s2", "s3"], controllers={"s1": "L1", "s2": "L1"})
+    a, b, c = mixed.agents()
+    assert b in related_set(mixed.world, a) and c not in related_set(mixed.world, a)
+    plain = make(0, "tiny", 2, agents=["s1", "s2"])
+    a, b = plain.agents()
+    assert b not in related_set(plain.world, a)
+    # the label is the relatedness analysis's ground truth: no other participant sees it in observation-only worlds
+    # (the public id.person event carries the admission info); the 4.0 contract still shows it
+    a, b, c = mixed.agents()
+    seen = json.dumps(mixed.observe(a)) + json.dumps(mixed.observe(c)) + json.dumps(mixed.observe_since(c, 0))
+    assert '"L1"' not in seen and '"controller"' not in seen
+    legacy = make(0, "tiny", 2, "legacy_shaped_reward", agents=["s1", "s2"], controllers="learner-A")
+    assert "learner-A" in json.dumps(legacy.observe(legacy.agents()[0]))
+
+
+def test_tool_value_learner_credits_delayed_consequences_within_its_horizon():
+    """With credit_horizon > 1 a change is also credited to the previous steps' actions (decayed): a tool whose
+    consequence arrives two steps later is valued above one with none; with horizon 1 the credit lands on whatever
+    the learner did when the consequence arrived."""
+    from crucible.experience.statistical import ToolValueLearner
+    tools = [{"name": n, "inputSchema": {"type": "object", "properties": {}}} for n in ("forum.post", "world.clock")]
+
+    def run(h):
+        L = ToolValueLearner(seed=5, credit_horizon=h, credit_decay=0.8)
+        bal, due = 0, []
+        for t in range(400):
+            a = L.act({"t": t, "numbers": {"bank.balances.acct_1": bal}, "events": [], "tools": tools, "entities": []})
+            if a and a["tool"] == "forum.post":
+                due.append(t + 2)
+            bal += 5_000 * sum(1 for d in due if d == t)                       # $50 two steps after a post
+            L.observe(0.0, None, {"t": t + 1, "numbers": {"bank.balances.acct_1": bal}, "events": [], "tools": tools,
+                                  "entities": []})
+            if t % 32 == 31:
+                L.update()
+        L.update()
+        return L.value("forum.post"), L.value("world.clock")
+    post3, clock3 = run(3)
+    assert post3 > clock3 + 5
+    L = ToolValueLearner(seed=5, credit_horizon=3)
+    L.buf = [("forum.post", 0.0)]
+    L.reset("p:a")
+    assert L.buf[-1][0] == "<reset>"
+    L.update()
+    assert L.trace == []
