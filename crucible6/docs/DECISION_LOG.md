@@ -79,3 +79,11 @@ record per-tick events / state hashes; B3 `replay` takes an injectable `step_fn`
 B4 `checkpoint` records the run's latest state only (other states enter through `fork`); B5 `WorldConfig.from_json`
 added to the contract code; B6 the manifest records the requested and the admitted seed, the spec hash uses the
 admitted one; B7 the trace level is recorded per chunk and may change between chunks.
+
+## D6-13 Isolation topology (2026-12-06, from docs/research/ISOLATION_DESIGN.md)
+Four roles under separate uids (orchestrator, simulator, evaluator, learner; one uid per learner instance). The
+EVALUATOR, not the orchestrator, holds sealed evaluation seeds and probes (amends INTERFACE_CONTRACTS section 8): the
+orchestrator never needs them and holding them there widens the attack surface. Learners read only system
+libraries, the stdlib, an allow-listed site-packages view, a separate client package and their own code; frames
+are a JSON header plus raw little-endian arrays (size-bounded, dtype allow-list), never pickle. JAX learners in the
+jail need an address-space limit that grows with thread count (measured: >3 GiB for 8 cores, >8 GiB for 32).
