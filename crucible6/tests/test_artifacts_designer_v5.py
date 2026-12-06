@@ -47,3 +47,15 @@ def test_necessary_conditions_on_a_designed_world_and_wilson():
     nc = necessary_conditions(cfg, P, s, cfg.height, cfg.width)
     assert nc["N_I"] and nc["N_C_reactions"] == [0] and nc["N"]
     assert wilson(0, 50)[0] == 0.0 and abs(wilson(25, 50)[0] - 0.366) < 0.01
+
+
+def test_v6_orders_instead_of_excluding_and_matches_v5_on_a_designed_world():
+    from crucible6.artifacts.trackd.design import find_design_v6
+    cfg, P, s, info = designed_world("base")
+    be = ref_backend(cfg, P)
+    lay = MachineLayout()
+    d5 = find_design_v5(be, s, lay, idle_max=0)
+    d6 = find_design_v6(be, s, lay, idle_max=0)
+    assert (d6.wire_units, d6.chamber_units, d6.inert_units, d6.bond_strength) == \
+        (d5.wire_units, d5.chamber_units, d5.inert_units, d5.bond_strength)
+    assert d6.scratch["tried"]["designer"] == "find_design/v6"

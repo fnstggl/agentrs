@@ -114,16 +114,19 @@ def necessary_conditions(cfg, P, state, H: int, W: int, n_sets=(6, 5, 4, 3, 2, 1
 
 
 def run_seed(job) -> dict:
-    seed, arm = job
+    seed, arm = job[:2]
+    designer = job[2] if len(job) > 2 else "v5"
     t0 = time.time()
     from ...gen.e5g_sweep import H, W, v4_world
     from ..backends import ref_backend
-    from .design import find_design_v5
+    from .design import find_design_v5, find_design_v6
     from .evaluate import assertions_v4, criteria_v4
     from .machine import gated_activation, run_machine_scenario
     from .worlds import add_supply
-    from .design import DESIGNER_V5
-    out = {"seed": seed, "arm": arm, "designer": DESIGNER_V5, "procedure": "E5/v4 (frozen)"}
+    from .design import DESIGNER_V5, DESIGNER_V6
+    fd = find_design_v6 if designer == "v6" else find_design_v5
+    out = {"seed": seed, "arm": arm, "designer": DESIGNER_V6 if designer == "v6" else DESIGNER_V5,
+           "procedure": "E5/v4 (frozen)"}
     try:
         cfg, P, s, lay, info = v4_world(seed, arm)
     except RuntimeError as e:
@@ -139,7 +142,7 @@ def run_seed(job) -> dict:
     out["layout"] = {"row": lay.row, "x0": lay.x0, "chamber_heat": ch, "feasible_reactions_in_window": in_win}
     be = ref_backend(cfg, P)
     try:
-        d = find_design_v5(be, s, lay, idle_max=None, require_inert=True, max_candidates=200, exclude_mobile=True)
+        d = fd(be, s, lay, idle_max=None, require_inert=True, max_candidates=200, exclude_mobile=True)
     except LookupError as e:
         out.update(result="no_design", reason=str(e)[:200], E5g=False, wall=round(time.time() - t0, 1))
         out["class"] = "designer_miss" if nc["N"] else "bound_no_construction"
@@ -199,10 +202,11 @@ def main(argv=None):
     ap.add_argument("--arm", default="L17b_K10")
     ap.add_argument("--seeds", default="0:50")
     ap.add_argument("--procs", type=int, default=8)
+    ap.add_argument("--designer", default="v5", choices=("v5", "v6"))
     ap.add_argument("--out", required=True)
     a = ap.parse_args(argv)
     lo, hi = (int(x) for x in a.seeds.split(":"))
-    jobs = [(s, arm) for arm in a.arm.split(",") for s in range(lo, hi)]
+    jobs = [(s, arm, a.designer) for arm in a.arm.split(",") for s in range(lo, hi)]
     os.makedirs(a.out, exist_ok=True)
     t0 = time.time()
     with Pool(a.procs) as pool:
@@ -211,8 +215,7 @@ def main(argv=None):
         for r in rows:
             f.write(json.dumps(r, sort_keys=True, default=str) + "\n")
     summ = {arm: summarise([r for r in rows if r["arm"] == arm]) for arm in sorted({r["arm"] for r in rows})}
-    from .design import DESIGNER_V5
-    summ["_meta"] = {"wall_s": round(time.time() - t0, 1), "jobs": len(jobs), "designer": DESIGNER_V5,
+    summ["_meta"] = {"wall_s": round(time.time() - t0, 1), "jobs": len(jobs), "designer": a.designer,
                      "procedure": "E5/v4 frozen (run_machine_scenario + assertions_v4/criteria_v4)"}
     with open(os.path.join(a.out, "summary.json"), "w") as f:
         json.dump(summ, f, indent=1, sort_keys=True)
