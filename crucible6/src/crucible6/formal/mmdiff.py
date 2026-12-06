@@ -1,0 +1,120 @@
+"""Differential testing of the kernel against mmverify.py and metamath-knife (contract v4 5.6 T2, T4, T6).
+
+`to_mm(fd, entries, thm)` translates one case into a full Metamath database: the foundation text, then each
+registry entry k as `${ $d.. thm.k.h.i $e.. thm.k $p .. $}`, then the submission as `thm.n` (n = len(entries)).
+Proof labels `h.i` become `thm.n.h.i`; every other label is kept, so unknown, inactive (`mp.1`), forward and self
+citations stay what they are. The external tools are run as separate processes on the file
+(`python3 -I mmverify.py FILE`, `metamath-knife --verify FILE`); a tool ACCEPTs iff it exits 0.
+
+Tool locations (pinned, see docs/env/formal-tools.json): $C6_FORMAL_TOOLS or /workspace/crucible6-work/formal-tools.
+`cases_for(...)` builds the development / E8-style case set of one foundation: reference proofs (with and without
+registry citations), the F0 corpus where applicable, every mutation operator, and random label sequences.
+"""
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+import tempfile
+
+from . import kernel
+from .kernel import HYP, Theorem, _index
+from .rand import PH_CASES, STREAM_FORMAL, Draws, hash4
+
+TOOLS = os.environ.get("C6_FORMAL_TOOLS", "/workspace/crucible6-work/formal-tools")
+MMVERIFY = os.path.join(TOOLS, "src", "mmverify.py", "mmverify.py")
+KNIFE = os.path.join(TOOLS, "bin", "metamath-knife")
+
+
+def tools_available() -> dict:
+    return {"mmverify": os.path.isfile(MMVERIFY), "knife": os.path.isfile(KNIFE) and os.access(KNIFE, os.X_OK)}
+
+
+def _block(label: str, stmt, ehyps, dv, proof) -> list:
+    out = ["${"] + [f"$d {a} {b} $." for (a, b) in dv]
+    out += [f"{label}.h.{i} $e {' '.join(h)} $." for i, h in enumerate(ehyps)]
+    pl = [f"{label}.{lab}" if _index(lab, HYP) is not None else lab for lab in proof]
+    out += [f"{label} $p {' '.join(stmt)} $= {' '.join(pl)} $.", "$}"]
+    return out
+
+
+def to_mm(fd, entries, thm: Theorem) -> str:
+    out = [fd.text.decode("ascii").rstrip("\n")]
+    for e in entries:
+        out += _block(f"thm.{e.index}", e.stmt, e.ehyps, e.dv, e.proof)
+    out += _block(f"thm.{len(entries)}", thm.stmt, thm.ehyps, thm.dv, thm.proof)
+    return "\n".join(out) + "\n"
+
+
+def run_tools(mm_text: str, workdir: str = None, timeout: float = 120.0) -> dict:
+    """{'mmverify': (ok, tail of output), 'knife': (ok, tail)}; a tool that is missing is omitted."""
+    av = tools_available()
+    res = {}
+    with tempfile.TemporaryDirectory(dir=workdir) as td:
+        path = os.path.join(td, "case.mm")
+        with open(path, "w", encoding="ascii") as fh:
+            fh.write(mm_text)
+        env = {"PATH": "/usr/bin:/bin", "LC_ALL": "C"}
+        if av["mmverify"]:
+            r = subprocess.run([sys.executable, "-I", MMVERIFY, path], cwd=td, capture_output=True, text=True,
+                               timeout=timeout, env=env)
+            res["mmverify"] = (r.returncode == 0, (r.stdout + r.stderr)[-300:])
+        if av["knife"]:
+            r = subprocess.run([KNIFE, "--verify", path], cwd=td, capture_output=True, text=True,
+                               timeout=timeout, env=env)
+            out = r.stdout + r.stderr
+            res["knife"] = (r.returncode == 0 and "0 diagnostics issued" in out, out[-300:])
+    return res
+
+
+def random_proof(fd, entries, thm: Theorem, d: Draws, max_len: int = 40) -> Theorem:
+    """A random label sequence over the labels the submission may cite (plus occasional invalid ones)."""
+    labels = [lab for (lab, _tc, _v) in fd.floats] + [ax.label for ax in fd.axioms]
+    labels += [f"h.{i}" for i in range(len(thm.ehyps))] + [f"thm.{e.index}" for e in entries]
+    extra = [f"thm.{len(entries)}", f"thm.{len(entries) + 1}", "h.9", "nolabel"] + \
+        [lab for ax in fd.axioms for (lab, _e) in ax.ehyps][:2]
+    n = 1 + d.below(max_len)
+    p = [extra[d.below(len(extra))] if d.below(16) == 0 else labels[d.below(len(labels))] for _ in range(n)]
+    return Theorem(thm.foundation, thm.stmt, thm.ehyps, thm.dv, tuple(p))
+
+
+def cases_for(fd, seed: int, n_ref: int = 8, n_cite: int = 4, n_random: int = 6, beta_triv: int = 200,
+              extra=(), n_sat: int = 4):
+    """Cases of one foundation: [(kind, op, entries, Theorem)]. kind in valid (reference prover) / valid_cite
+    (reference prover citing registry entries) / valid_sat (trivial-prover items, cheap proofs) / mutant /
+    random / circular (E8 T3 self and forward citations of every 4th valid case). extra: [(entries, Theorem)]
+    valid cases supplied by the caller (e.g. the F0 corpus)."""
+    from .mutate import circular, mutants
+    from .provers import Saturation, reference_theorems
+    from .registry import Registry
+    sat = Saturation(fd, beta_triv)
+    base = [((), t) for t, _s in reference_theorems(fd, seed, n_ref, beta_triv, sat=sat)]
+    reg = Registry(fd)
+    for _e, t in base[:3]:
+        reg.submit(t)
+    cite = []
+    if len(reg):
+        for t, _s in reference_theorems(fd, seed + 1, 3 * n_cite, beta_triv, sat=sat, registry=reg):
+            if any(lab.startswith(kernel.THM) for lab in t.proof):
+                cite.append((reg.entries, t))
+            if len(cite) >= n_cite:
+                break
+    out = [("valid", "", e, t) for e, t in base] + [("valid_cite", "", e, t) for e, t in cite]
+    if n_sat and sat.items:
+        from .logic import node_theorem
+        from .provers import materialize
+        stride = max(1, len(sat.items) // n_sat)
+        for it in sat.items[stride - 1::stride][:n_sat]:
+            out.append(("valid_sat", "", (), node_theorem(sat.g, sat.rule_by_label, materialize(it, {}))))
+    out += [("valid", "", e, t) for e, t in extra]
+    valid = list(out)
+    for ci, (_k, _o, e, t) in enumerate(valid):
+        out += [("mutant", op, e, m) for op, _k2, m in mutants(fd, e, t, seed, ci)]
+        if ci % 4 == 0:
+            out += [("circular", name, e, m) for name, m in circular(e, t)]
+    d = Draws(hash4(seed, PH_CASES, STREAM_FORMAL, 0), PH_CASES)
+    for _r in range(n_random):
+        _k, _o, e, t = valid[d.below(len(valid))] if valid else ("", "", (), None)
+        if t is not None:
+            out.append(("random", "", e, random_proof(fd, e, t, d)))
+    return out
