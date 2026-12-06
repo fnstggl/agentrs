@@ -1,0 +1,80 @@
+--- a/crucible6/src/crucible6/formal/kernel.py
++++ b/crucible6/src/crucible6/formal/kernel.py
+@@ -56,7 +56,7 @@
+     d = s[len(prefix):]
+     if not d.isdigit() or not d.isascii() or (len(d) > 1 and d[0] == "0"):
+         return None
+-    return int(d)
++    return int(d) if len(d) <= 18 else 10 ** 18
+ 
+ 
+ @dataclass(frozen=True)
+@@ -132,6 +132,12 @@
+     return ("\n".join(out) + "\n").encode("ascii")
+ 
+ 
++class _RO(dict):
++    def _no(self, *a, **k):
++        raise TypeError("read-only")
++    __setitem__ = __delitem__ = update = pop = popitem = clear = setdefault = _no
++
++
+ class Foundation:
+     """A parsed, validated, canonical foundation. `Foundation(text_bytes)`; identity `.hash`."""
+ 
+@@ -188,6 +194,13 @@
+         if format_foundation(self.consts, self.vars, self.floats, self.axioms) != self.text:
+             raise FormalError("not_canonical")
+         self.hash = hashlib.sha256(self.text).hexdigest()
++        self.labels = _RO(self.labels)
++        self._frozen = True
++
++    def __setattr__(self, k, v):
++        if getattr(self, "_frozen", False):
++            raise AttributeError("Foundation is immutable")
++        object.__setattr__(self, k, v)
+ 
+     @staticmethod
+     def _decl(row, kw):
+@@ -263,7 +276,7 @@
+         raise FormalError("syntax")
+     k = r.index("$=")
+     thm = Theorem(rows[0][1], tuple(r[1:k]), tuple(ehyps), tuple(dv), tuple(r[k + 1:-1]))
+-    if any(t.startswith("$") for t in thm.stmt + thm.proof + sum(thm.ehyps, ()) + sum(thm.dv, ())):
++    if any(t.startswith("$") for part in (thm.stmt, thm.proof) + thm.ehyps + thm.dv for t in part):
+         raise FormalError("syntax")
+     if format_theorem(thm) != text:
+         raise FormalError("not_canonical")
+@@ -281,16 +294,21 @@
+ def _check_input(fd: Foundation, registry, thm: Theorem, budget: Budget):
+     """Static checks before the stack machine; returns a Verdict or None."""
+     def tup(x, n=None):
+-        return isinstance(x, tuple) and (n is None or len(x) == n)
++        return type(x) is tuple and (n is None or len(x) == n)
+     if not (tup(thm.stmt) and tup(thm.ehyps) and all(tup(e) for e in thm.ehyps) and tup(thm.dv)
+             and all(tup(p, 2) for p in thm.dv) and tup(thm.proof)):
+         return _reject("malformed", "structure")
++    if type(thm.foundation) is not str or not all(type(x) is str for part in (thm.stmt, thm.proof) + thm.ehyps
++                                                  + thm.dv for x in part):
++        return _reject("malformed", "types")
+     if not (isinstance(thm.foundation, str) and len(thm.foundation) == 64 and set(thm.foundation) <= _HEX):
+         return _reject("malformed", "foundation_hash_format")
+     if thm.foundation != fd.hash:
+         return _reject("malformed", "foundation_hash")
+     if getattr(registry, "foundation", None) != fd.hash:
+         return _reject("malformed", "registry_foundation")
++    if type(getattr(registry, "entries", None)) not in (tuple, list):
++        return _reject("malformed", "registry_entries")
+     if len(thm.proof) > budget.proof_len:
+         return _unknown("proof_len", f"proof_len={len(thm.proof)}")
+     for e in (thm.stmt,) + thm.ehyps:
+@@ -351,6 +369,9 @@
+     load); only entries with index < len(entries) can be cited."""
+     if not isinstance(thm, Theorem) or not isinstance(fd, Foundation) or not isinstance(budget, Budget):
+         return _reject("malformed", "types")
++    if not all(type(c) is int and c >= 0 for c in (budget.steps, budget.proof_len, budget.stack_depth,
++                                                    budget.expr_len)):
++        return _reject("malformed", "budget")
+     bad = _check_input(fd, registry, thm, budget)
+     if bad is not None:
+         return bad
