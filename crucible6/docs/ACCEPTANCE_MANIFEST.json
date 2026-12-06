@@ -214,12 +214,12 @@
    "planned_milestone": "M2",
    "status": "IN_PROGRESS",
    "criteria": {
-    "procedure": "E5/v2 (Track D, designed v2 worlds: 7 variants; matched inert placebo with asserted size, excise primary per D6-19, positive controls, identities reported only)",
-    "document": "crucible6/docs/status/F.json section \"E5/v2\"",
-    "document_commit": "c6/f be3482919 (implementation pinned c6/f dff1da921)",
-    "document_sha256": "a17a7f4f3640588a73933a41963cbf8068dff42bd478740bc6721351a1516b92",
-    "rule": "no structural assertion fails in any variant AND every criterion E5v2.1-E5v2.9 holds in >= 6 of 7 variants",
-    "scope": "engineering; Track D with privileged design search on designed worlds; confirms a known construction (thresholds carried over from v1), one construction across 7 law variants; placebo matched in cell count and bond strength, not composition"
+    "procedure": "E5/v4 (E5/v3 placebo-distribution test K=10, margin 2, + field built without heating the machine + INVALID-on-violation preconditions P1 reactants intact at both checkpoints, P2 factual >= 4 target reactions, P3 chamber sites below activation during field construction)",
+    "document": "crucible6/docs/status/F.json section \"E5/v4\"",
+    "document_commit": "c6/f db901cb92 (implementation pinned c6/f 5df14acb6)",
+    "document_sha256": "e74b4f1e75e779fec92cffd35cbf4df038a2d1f7816f272ce26d6f41602743b6",
+    "rule": "no structural assertion or precondition fails AND every criterion E5v4.1-E5v4.7 holds in >= 6 of 7 registered designed variants; generated section reported only",
+    "scope": "engineering, Track D, designed worlds; not blind (parameters after E5/v2 data; the 7 variants passed E5/v1); procedure validated beforehand on 6 disjoint DEV variants (all criteria 6/6, archived under /workspace/crucible6-runs/development/E5v4-dev/)"
    },
    "criteria_history": [
     {
@@ -257,31 +257,85 @@
       "scope": "engineering; Track D with privileged design search on designed worlds; confirms a known construction (thresholds carried over from v1), one construction across 7 law variants; placebo matched in cell count and bond strength, not composition"
      },
      "note": "E5/v2 registered by the lead before any E5/v2 evidence run, replacing E5/v1 after the independent review rejected E5/v1 as recorded (E5.5 placebo not equal-size)"
+    },
+    {
+     "at": "2026-12-06T06:39:05+00:00",
+     "criteria": {
+      "procedure": "E5/v2 (Track D, designed v2 worlds: 7 variants; matched inert placebo with asserted size, excise primary per D6-19, positive controls, identities reported only)",
+      "document": "crucible6/docs/status/F.json section \"E5/v2\"",
+      "document_commit": "c6/f be3482919 (implementation pinned c6/f dff1da921)",
+      "document_sha256": "a17a7f4f3640588a73933a41963cbf8068dff42bd478740bc6721351a1516b92",
+      "rule": "no structural assertion fails in any variant AND every criterion E5v2.1-E5v2.9 holds in >= 6 of 7 variants",
+      "scope": "engineering; Track D with privileged design search on designed worlds; confirms a known construction (thresholds carried over from v1), one construction across 7 law variants; placebo matched in cell count and bond strength, not composition"
+     },
+     "note": "E5/v2 evidence run FAILED E5v2.7; status FAILED pending a new registered version"
+    },
+    {
+     "at": "2026-12-06T06:47:06+00:00",
+     "criteria": {
+      "procedure": "E5/v3 (D6-21 placebo-distribution test: outcome = target-reaction total over N=64; functional iff effect > max over K=10 matched placebos + margin 2; positive controls must clear the same bound)",
+      "document": "crucible6/docs/status/F.json section \"E5/v3\"",
+      "document_commit": "c6/f 2a2e47492 (implementation pinned c6/f 5a06f0e35)",
+      "document_sha256": "eafd03d50c2170ee73d5623a55df2c501210f1a162bdf0e74801793a80ececb4",
+      "rule": "no structural assertion fails AND every criterion E5v3.1-E5v3.7 holds in >= 6 of 7 designed variants; the generated-world section (staged G1G3 generator, seeds 0-2) is reported only",
+      "scope": "engineering, Track D, designed worlds; NOT BLIND: K, margin and outcome were chosen after seeing the E5/v2 raw data of the same deterministic variants (stated in the proposal)"
+     },
+     "note": "E5/v3 registered by the lead before any E5/v3 evidence run, after E5/v2 FAILED (D6-21)"
+    },
+    {
+     "at": "2026-12-06T06:53:07+00:00",
+     "criteria": {
+      "procedure": "E5/v3 (D6-21 placebo-distribution test: outcome = target-reaction total over N=64; functional iff effect > max over K=10 matched placebos + margin 2; positive controls must clear the same bound)",
+      "document": "crucible6/docs/status/F.json section \"E5/v3\"",
+      "document_commit": "c6/f 2a2e47492 (implementation pinned c6/f 5a06f0e35)",
+      "document_sha256": "eafd03d50c2170ee73d5623a55df2c501210f1a162bdf0e74801793a80ececb4",
+      "rule": "no structural assertion fails AND every criterion E5v3.1-E5v3.7 holds in >= 6 of 7 designed variants; the generated-world section (staged G1G3 generator, seeds 0-2) is reported only",
+      "scope": "engineering, Track D, designed worlds; NOT BLIND: K, margin and outcome were chosen after seeing the E5/v2 raw data of the same deterministic variants (stated in the proposal)"
+     },
+     "note": "E5/v3 evidence run FAILED (procedural: reactant depletion before test); status FAILED pending E5/v4"
+    },
+    {
+     "at": "2026-12-06T07:12:55+00:00",
+     "criteria": {
+      "procedure": "E5/v4 (E5/v3 placebo-distribution test K=10, margin 2, + field built without heating the machine + INVALID-on-violation preconditions P1 reactants intact at both checkpoints, P2 factual >= 4 target reactions, P3 chamber sites below activation during field construction)",
+      "document": "crucible6/docs/status/F.json section \"E5/v4\"",
+      "document_commit": "c6/f db901cb92 (implementation pinned c6/f 5df14acb6)",
+      "document_sha256": "e74b4f1e75e779fec92cffd35cbf4df038a2d1f7816f272ce26d6f41602743b6",
+      "rule": "no structural assertion or precondition fails AND every criterion E5v4.1-E5v4.7 holds in >= 6 of 7 registered designed variants; generated section reported only",
+      "scope": "engineering, Track D, designed worlds; not blind (parameters after E5/v2 data; the 7 variants passed E5/v1); procedure validated beforehand on 6 disjoint DEV variants (all criteria 6/6, archived under /workspace/crucible6-runs/development/E5v4-dev/)"
+     },
+     "note": "E5/v4 registered by the lead before any run on the registered variants, after dev-set validation"
     }
    ],
    "evidence": [
     {
-     "record": "crucible6/evidence/E3E4E5.json (c6/f bbc486fc7)",
-     "raw": "crucible6/evidence/raw/c6-m2-E3E4E5-raw-c2581a8f9.tar.zst sha256 95d0fc7c2078d7b3aa2beb3978ca95e9abacbec0c0f34a288e537c723b0ba857",
-     "commit": "c2581a8f9"
+     "record": "crucible6/evidence/E5v2.json (c6/f 03c110a4f)",
+     "raw": "/workspace/crucible6-runs/acceptance/E5v2/20261206T062454Z-be3482919/ (archive pending)",
+     "commit": "be3482919"
+    },
+    {
+     "record": "crucible6/evidence/E5v3.json (c6/f 6ce5536fa)",
+     "raw": "/workspace/crucible6-runs/acceptance/E5v3/20261206T064729Z-2a2e47492/",
+     "commit": "2a2e47492"
     }
    ],
    "review": "crucible6/docs/reviews/M2_E345_REVIEW.md (c6/r 124521307): 17 criteria recomputed from raw, all 7 variants re-executed from a fresh clone (identical), no state edits, elementary actions only",
    "note": "criteria are fixed (and registered) before the first evidence run; changes after results need a DECISION_LOG entry and an independent rerun",
-   "scope_note": "E5/v1 NOT PASSED as recorded: criterion E5.5 requires an equal-size loose-matter placebo; the placebo removed 6 cells vs the composite 9 in all 7 variants (deviation found by the independent review). The downstream effect itself held (unbond: target reactions 12 -> 0, harvest 6 -> 0; idle 0). E5/v2 (matched inert placebo with asserted size, excise for the chamber test, falsifiable controls) to be registered and run."
+   "scope_note": "E5/v3 FAILED as registered (valid run, all assertions held): composite criteria 0/7 because the procedure built the placebo field beside the machine first, the agents' dissipated work heated the chamber sites above activation and the reactants reacted on heat alone during construction (12/12 converted before the test checkpoint); chamber-alone criteria 6/7. Reported generated section (staged G1G3, pre-L17): seed 2 met every criterion (composite effect 13 vs placebo max 1). Lesson: Track D procedures need precondition assertions (the tested artifact still holds its reactants at each test checkpoint) and must be validated on development variants disjoint from the registered ones. E5/v4 to follow."
   },
   {
    "id": "E6",
    "kind": "engineering",
    "requirement": "Hidden-law structures can be generated outside the training structural distribution.",
    "planned_milestone": "M1",
-   "status": "FAILED",
+   "status": "IN_PROGRESS",
    "criteria": {
-    "procedure": "E6/v1",
-    "document": "crucible6/evidence/PROCEDURES.md",
-    "document_commit": "c6/n b30608a42",
-    "document_sha256": "a461a9f54a916ae8571d77eac3e5c96be7838a9c3cbb60b96815d451b26e9c25",
-    "rule": "all criteria E6.C* in that section must hold"
+    "procedure": "E6/v2 (full v2 generation with admission and law conditions; condition-skeleton fingerprint; sets REF 1000, SAME 500, OOD-LAW 200, OOD-CHEM 200 on seeds >= 7,000,000)",
+    "document": "crucible6/evidence/PROCEDURES.md section E6/v2",
+    "document_commit": "c6/n cfa3cd40b",
+    "document_sha256": "529963af00fcb3eb1c5601df1c59785cafb316a4d3af8338af8d3e458ee39af7",
+    "rule": "all criteria E6v2.C1-C7 hold",
+    "interpretation": "a PASS means hidden-law structures outside the training distribution through LARGER compositions (budget-scaled), not new skeletons at training sizes; the within-default-size novelty diagnostic D1 is reported, not gating (it is 0 by construction because REF covers the default skeleton support)"
    },
    "criteria_history": [
     {
@@ -305,6 +359,18 @@
       "rule": "all criteria E6.C* in that section must hold"
      },
      "note": "status set to FAILED by the lead after independent review"
+    },
+    {
+     "at": "2026-12-06T06:51:08+00:00",
+     "criteria": {
+      "procedure": "E6/v2 (full v2 generation with admission and law conditions; condition-skeleton fingerprint; sets REF 1000, SAME 500, OOD-LAW 200, OOD-CHEM 200 on seeds >= 7,000,000)",
+      "document": "crucible6/evidence/PROCEDURES.md section E6/v2",
+      "document_commit": "c6/n cfa3cd40b",
+      "document_sha256": "529963af00fcb3eb1c5601df1c59785cafb316a4d3af8338af8d3e458ee39af7",
+      "rule": "all criteria E6v2.C1-C7 hold",
+      "interpretation": "a PASS means hidden-law structures outside the training distribution through LARGER compositions (budget-scaled), not new skeletons at training sizes; the within-default-size novelty diagnostic D1 is reported, not gating (it is 0 by construction because REF covers the default skeleton support)"
+     },
+     "note": "E6/v2 registered by the lead before any run; runs only after the law integration lands in gen"
     }
    ],
    "evidence": [

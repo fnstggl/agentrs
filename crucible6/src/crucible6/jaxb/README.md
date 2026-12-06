@@ -69,7 +69,7 @@ reactions/sources than the maxima are rejected (`ValueError`); pass `rmax`/`smax
 
 ## Contract v2 worlds (M2; `core_v2.py`)
 
-`cfg.m2` set (the v2 config is staged by workstream CD in `crucible6.gen.schema2`; jaxb reads it only through
+`cfg.m2` set (v2 config and fields from `crucible6.config` / `crucible6.schema`; jaxb reads them only through
 `m2spec.py`) dispatches statically to `core_v2._step_internal_v2`; v1 worlds keep the v1 program unchanged.
 Implemented: ATTACH/DETACH (L2 refund), PUSH (bounded flood of exactly N bond dilations on the (2N+3)^2 window around
 the front cell, translation of matter/bonds/excitation/marks/origin by window dynamic slices, inside the agent scan,
@@ -96,7 +96,7 @@ as uint32 masks), packing bonds/excitation/marks into one plane for the window w
 
 * `oracle_v2.py`: v2 contract oracle (the architect's prototype world with the lead rulings applied), with v2 coverage
   counters; a second reading next to ref v2.
-* `m2spec.py`: the v2 names (config, action ids, fields) jaxb uses, read from `gen.schema2` until config/schema v2.
+* `m2spec.py`: the v2 names (config, action ids, fields) jaxb uses, read from `config` / `schema`.
 * `oracle.py`: an independent loop-level reading of the contract (NOT the reference backend). Used to test jaxb before
   ref existed and as a second reading to expose contract ambiguities; it reports branch coverage.
 * `worlds.py`: schema-valid stress worlds (solid cells, clustered agents, low energies, near-cap energies, carried
