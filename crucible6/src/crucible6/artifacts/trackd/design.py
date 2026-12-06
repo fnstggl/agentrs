@@ -301,3 +301,149 @@ def find_design(backend, state, layout: MachineLayout, n_sets: int = 6, period: 
 
 def neighbours(c):
     return [(c[0] + dy, c[1] + dx) for dy, dx in DIRS]
+
+
+# ====================================================================== find_design v5 (designer search only)
+DESIGNER_V5 = "find_design/v5"
+
+
+def law_props(params, units: dict) -> dict:
+    """Saturated composition sums of a cell content and its L6 firing threshold (privileged law reading; mirrors the
+    reference transition's definitions)."""
+    def tot(name):
+        v = params.get(name)
+        if v is None:
+            return 0
+        return sum(int(np.asarray(v)[int(k)]) * min(int(n), 3) for k, n in units.items())
+    base = int(np.asarray(params.get("ex_threshold_base", params.get("ex_threshold", 2))))
+    p = {"aff": tot("species_bond_aff"), "exv": tot("species_excit"), "ihv": tot("species_inhib"),
+         "xab": tot("species_excitability")}
+    p["th"] = max(1, base - p["xab"])
+    return p
+
+
+def conducts_law(params, units: dict, bond_max: int) -> bool:
+    """excitable, not inhibitory, and a bond can reach its firing threshold."""
+    p = law_props(params, units)
+    return p["exv"] >= int(np.asarray(params["ex_min"])) and p["ihv"] < int(np.asarray(params["ih_min"])) and \
+        p["th"] <= int(bond_max)
+
+
+def inert_test_local(backend, state, layout: MachineLayout, units: dict) -> dict:
+    """Scratch: a bonded 2x2 pile of ``units``; ACTIVATE one cell repeatedly; count firing IN THE PILE and reactions
+    IN THE PILE (any change of a pile cell's matter) -- not reactions anywhere in the world (the v4 test's world-wide
+    rx count rejected every inert material whenever ambient chemistry ran elsewhere; CD E5g finding (1))."""
+    sp = backend.spec
+    pile = layout.pile
+    stand = (pile[0][0], pile[0][1] - 1)
+    s = _scratch(backend, state, layout, 0, stand, 1)
+    for c in pile:
+        s["cell_matter"][c] = _vec(units, sp.K)
+        s["cell_bond"][c] = 0
+        s["cell_terrain"][c] = 0
+    for a, b in ((pile[0], pile[1]), (pile[2], pile[3]), (pile[0], pile[2]), (pile[1], pile[3])):
+        _bond(s, a, b, 1)
+    acts = np.zeros(sp.A, np.int32)
+    fired = rx = 0
+    for t in range(24):
+        before = [np.array(s["cell_matter"][c]) for c in pile]
+        acts[0] = sp.a_activate if t % 4 == 0 else 0
+        s, _ = backend.step(s, acts)
+        fired += int(sum(int(s["cell_excite"][c]) == 1 for c in pile))
+        rx += int(sum(not np.array_equal(b, s["cell_matter"][c]) for b, c in zip(before, pile)))
+    return {"fired": fired, "reactions_in_pile": rx}
+
+
+def find_design_v5(backend, state, layout: MachineLayout, n_sets: int = 6, period: int = 4, n_act: int = 10,
+                   max_candidates: int = 200, idle_max: int | None = None, min_gain: int = 4,
+                   require_inert: bool = True, exclude_mobile: bool = True) -> MachineDesign:
+    """Designer v5: the same scratch-simulation search as find_design (v4, frozen for the E5/v4 evidence paths), with
+    three SEARCH fixes from CD's E5g sweep (they change how the scripted Track D designer searches, never the world,
+    the probe or the evaluation):
+      (1) the inert-material test counts firing and reactions inside the scratch pile only (``inert_test_local``);
+      (2) wire candidates are filtered at law level before any scratch test (immobile when ``exclude_mobile``,
+          bondable to themselves, excitable, not inhibitory, threshold reachable by a bond), and bond strengths start
+          at the composition's firing threshold, so the test budget is not spent on non-conducting compositions;
+      (3) chamber compositions that are inhibitory, not excitable, or whose threshold no bond reaches are rejected
+          before testing (an inhibitory first chamber cell blocks the second), and chamber bond strengths start at
+          max(wire strength, chamber threshold)."""
+    P = backend.params
+    sp = backend.spec
+    K = sp.K
+    bond_max = int(sp.bond_max)
+    tried = {"wire": 0, "chamber": 0, "inert": 0, "designer": DESIGNER_V5}
+    mobile = {int(k) for k in np.flatnonzero(np.asarray(P["species_mobility"]) > 0)} if exclude_mobile else set()
+    wires = [wu for wu in _compositions(K) if not (set(wu) & mobile) and bondable(P, wu, wu)
+             and conducts_law(P, wu, bond_max)]
+    wires.sort(key=lambda u: (sum(u.values()), len(u), sorted(u.items())))
+    R = int(np.asarray(P["rx_reactants"]).shape[0])
+    ex_drop = np.asarray(P["rx_ex_drop"], np.int64)
+    reac = np.asarray(P["rx_reactants"], np.int64)
+    prod = np.asarray(P["rx_products"], np.int64)
+    cat = np.asarray(P["rx_catalyst"], np.int64)
+    reactants_any = set(int(k) for k in np.flatnonzero(reac.sum(0))) | {int(c) for c in cat if c >= 0}
+    cap = int(backend.cfg.carry_cap)
+    inert_cache: dict = {}
+
+    def find_inert(wu):
+        for iu in sorted(_compositions(K, 1), key=lambda u: (sum(u.values()), sorted(u.items()))):
+            k = next(iter(iu))
+            if k in reactants_any or k in wu or k in mobile or not bondable(P, iu, iu):
+                continue
+            key = tuple(sorted(iu.items()))
+            if key not in inert_cache:
+                tried["inert"] += 1
+                inert_cache[key] = inert_test_local(backend, state, layout, iu)
+            it = inert_cache[key]
+            if it["fired"] == 0 and it["reactions_in_pile"] == 0:
+                return iu, it
+        return None, None
+    for wu in wires:
+        if tried["wire"] >= max_candidates:
+            break
+        strength = None
+        for s_ in range(max(1, law_props(P, wu)["th"]), bond_max + 1):
+            tried["wire"] += 1
+            wt = wire_test(backend, state, layout, wu, s_)
+            if wt["all_fired"]:
+                strength = s_
+                break
+        if strength is None:
+            continue
+        for r in range(R):
+            if ex_drop[r] <= 0:
+                continue
+            rk = {int(k) for k in np.flatnonzero(reac[r])} | ({int(cat[r])} if cat[r] >= 0 else set())
+            if rk & mobile:
+                continue
+            for sets in (n_sets, max(1, n_sets // 2)):
+                cu = dict(wu)
+                for k in np.flatnonzero(reac[r]):
+                    cu[int(k)] = cu.get(int(k), 0) + sets * int(reac[r, k])
+                if cat[r] >= 0:
+                    cu[int(cat[r])] = cu.get(int(cat[r]), 0) + 1
+                if sum(cu.values()) > cap or set(cu) & mobile or not (bondable(P, cu, cu) and bondable(P, wu, cu)):
+                    continue
+                if not conducts_law(P, cu, bond_max):
+                    continue
+                ok = False
+                for s2 in range(max(strength, law_props(P, cu)["th"]), bond_max + 1):
+                    tried["chamber"] += 1
+                    ct = chamber_test(backend, state, layout, wu, cu, s2, r, n_act, period)
+                    gain = ct["activated"]["reactions"] - ct["idle"]["reactions"]
+                    if gain >= min_gain and (idle_max is None or ct["idle"]["reactions"] <= idle_max):
+                        ok, s_used = True, s2
+                        break
+                if not ok:
+                    continue
+                product = int(np.argmax(prod[r] - reac[r]))
+                iu, it = find_inert(wu)
+                if iu is not None:
+                    return MachineDesign(wire_units=wu, chamber_units=cu, inert_units=iu, bond_strength=s_used,
+                                         reaction=r, product=product, period=period,
+                                         scratch={"wire": wt, "chamber": ct, "inert": it, "tried": tried})
+                if not require_inert:
+                    return MachineDesign(wire_units=wu, chamber_units=cu, inert_units=None, bond_strength=s_used,
+                                         reaction=r, product=product, period=period,
+                                         scratch={"wire": wt, "chamber": ct, "inert": None, "tried": tried})
+    raise LookupError(f"no wire + chamber machine found (tried {tried})")
