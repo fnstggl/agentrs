@@ -771,9 +771,10 @@
    ],
    "xfail_strict": {
     "emit_control, emit comm_range 3": "M15 pending in jaxb (own frame at the centre cell; no own_utter field)",
-    "hear_far 'on' / 'off'": "jaxb observe_v3.hear_far tests only True/False; the strings fall to auto (env.observe follows schema.obs_hear_far). Reported to the lead"
+    "hear_far 'on' / 'off'": "jaxb hear_far strings pending (M): lead ruling, schema.obs_hear_far is the single rule; jaxb falls through to auto"
    },
-   "note_unreachable": "parallel mode with agent_signal > 0 (unreachable: EMIT ids fail under L12): env.observe zeroes signal_{s} as M15 states, jaxb renders agent_signal. Not tested; reported for information"
+   "note_unreachable": "parallel mode with agent_signal > 0 (unreachable: EMIT ids fail under L12): env.observe zeroes signal_{s} (M15; lead ruling: correct, WS-M to zero it too)",
+   "integration_fix": "794e6f2ef: tests/test_jaxb_obs_v3.py::test_layout_and_base_part_equal_env_observe takes the base part from the full v3 observation built with sensing_v3 (lead-approved)"
   },
   "phase2": {
    "api": "VecEnv(cfg_v3, backend='ref'|'jax', ...).step(actions int32[B, A], utter int32[B, A, Bw]) -> obs, r[B, A], done[B, A], info; emit mode: step(actions) (utter None); FunctionalEnv.step(env_state, actions, utter) for jitted trainers (fields utter_bandwidth, n_symbols)",

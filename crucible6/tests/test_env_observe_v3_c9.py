@@ -10,8 +10,9 @@ assay + compass bodies, drawn species masks, no profile id, bandwidth 1 and 4.
 Known disagreements, marked xfail(strict=True) so they flip when the fix merges:
 * emit mode: ruling M15 (D6-28) adopts env.observe's reading (the emit observation applies delivery; the own frame
   only in own_utter_0_s; B_obs = 1); jaxb still shows every emitted signal in view and has no own_utter field.
-* hear_far given as the documented strings "on" / "off": schema.obs_hear_far and env.observe honour them; jaxb's
-  observe_v3.hear_far only tests True / False, so the strings fall through to "auto" (reported to the lead).
+* hear_far given as the strings "on" / "off": schema.obs_hear_far is the single rule ("auto" / "on" / "off" / True /
+  False; lead ruling 2026-12-06) and env.observe follows it; jaxb's observe_v3.hear_far still tests only True / False,
+  so the strings fall through to "auto" until WS-M switches it to schema.obs_hear_far.
 """
 import os
 
@@ -64,9 +65,9 @@ XFAIL = {
     "emit_range3": (WorldConfig(height=14, width=14, n_agents=8, m3=M3Config.emit_control(comm_range=3)),
                     "M15 pending in jaxb"),
     "hear_far_string_on": (_cfg(comm_range=3, hear_far="on", profiles=(SP(), SP(radius=1)), agent_profile=(0, 1) * 4),
-                           "jaxb observe_v3.hear_far ignores the 'on'/'off' strings (falls to auto); reported"),
+                           "jaxb hear_far strings pending (M)"),
     "hear_far_string_off": (_cfg(comm_range=-1, hear_far="off"),
-                            "jaxb observe_v3.hear_far ignores the 'on'/'off' strings (falls to auto); reported"),
+                            "jaxb hear_far strings pending (M)"),
 }
 
 
